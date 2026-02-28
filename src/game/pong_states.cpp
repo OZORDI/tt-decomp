@@ -46,7 +46,7 @@ extern void* xe_EC88(uint32_t size);               // @ 0x820DEC88
 extern void nop_8240E6D0(const char* fmt, ...);    // @ 0x8240E6D0 — debug logger
 
 // Field registration helper (rage serialization system)
-extern void game_8F58(void* obj, const void* key, void* fieldPtr, const void* desc, uint32_t flags);
+extern void RegisterSerializedField(void* obj, const void* key, void* fieldPtr, const void* desc, uint32_t flags);
 
 // ── Additional helpers used in pong_states.cpp ────────────────────────────
 
@@ -54,8 +54,8 @@ extern void  util_94B8(void* obj, void* arg);                         // @ 0x823
 extern void  pg_6000_g(void* obj);                         // page group helper
 extern void  pongAttractState_Shutdown(void* state);       // attract state cleanup
 extern void  xe_main_thread_init_0038();                   // thread init
-extern void  game_F4C0(void* ctx, void* arg);              // helper
-extern void  rage_ADF8(void* obj, void* arg2 = nullptr);                         // rage helper
+extern void  InitializePageGroup(void* pageGroup);         // @ 0x8231F4C0 - page group constructor
+extern void  rage_RegisterUIContext(void* obj, uint32_t categoryId, const char* nameStr);  // @ 0x822EADF8
 
 // Allocation macro (SDA[0] = main alloc table, slot 1 = Alloc)
 extern uint32_t g_mainAllocTable[];  // SDA global
@@ -145,12 +145,12 @@ void creditsData::RegisterFields() {
     // Register m_pEntries array field
     extern const void* g_creditsEntriesFieldDesc;   // @ lbl_825CAF00 area
     extern const void* g_creditsEntriesSchema;      // @ lbl_82079E18 area
-    game_8F58(this, &g_creditsEntriesSchema, &m_pEntries, &g_creditsEntriesFieldDesc, 0);
+    RegisterSerializedField(this, &g_creditsEntriesSchema, &m_pEntries, &g_creditsEntriesFieldDesc, 0);
 
     // Register m_strName string field
     extern const void* g_creditsNameFieldDesc;
     extern const void* g_creditsNameSchema;
-    game_8F58(this, &g_creditsNameSchema, &m_strName, &g_creditsNameFieldDesc, 0);
+    RegisterSerializedField(this, &g_creditsNameSchema, &m_strName, &g_creditsNameFieldDesc, 0);
 }
 
 /**
@@ -265,16 +265,16 @@ void creditsSettings::RegisterFields() {
     extern const char* k_pageSpacing;   // 26016
     extern const char* k_colourField;   // 26032 (with different schema @ -20592)
 
-    game_8F58(this, k_scrollSpeed,  (uint8_t*)this + 16, &g_creditsSettingsSchema, 0);
-    game_8F58(this, k_fadeInTime,   (uint8_t*)this + 20, &g_creditsSettingsSchema, 0);
-    game_8F58(this, k_fadeOutTime,  (uint8_t*)this + 24, &g_creditsSettingsSchema, 0);
-    game_8F58(this, k_holdTime,     (uint8_t*)this + 28, &g_creditsSettingsSchema, 0);
-    game_8F58(this, k_textScale,    (uint8_t*)this + 32, &g_creditsSettingsSchema, 0);
-    game_8F58(this, k_lineSpacing,  (uint8_t*)this + 36, &g_creditsSettingsSchema, 0);
-    game_8F58(this, k_pageSpacing,  (uint8_t*)this + 40, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_scrollSpeed,  (uint8_t*)this + 16, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_fadeInTime,   (uint8_t*)this + 20, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_fadeOutTime,  (uint8_t*)this + 24, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_holdTime,     (uint8_t*)this + 28, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_textScale,    (uint8_t*)this + 32, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_lineSpacing,  (uint8_t*)this + 36, &g_creditsSettingsSchema, 0);
+    RegisterSerializedField(this, k_pageSpacing,  (uint8_t*)this + 40, &g_creditsSettingsSchema, 0);
 
     extern const void* g_creditsColourSchema;   // @ lbl_825CAF9C (-20592)
-    game_8F58(this, k_colourField,  (uint8_t*)this + 44, &g_creditsColourSchema,   0);
+    RegisterSerializedField(this, k_colourField,  (uint8_t*)this + 44, &g_creditsColourSchema,   0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -431,9 +431,9 @@ void pongCreditsContext::OnExitCredits() {
  *   1. Calls xe_main_thread_init_0038 to assert we're on the main thread.
  *   2. Allocates a 220-byte page group object from the main thread allocator
  *      (via vtable slot 1 of the SDA-resident allocator table).
- *   3. If allocation succeeds, calls game_F4C0 to construct the page group.
+ *   3. If allocation succeeds, calls InitializePageGroup to construct the page group.
  *   4. Stores the result in m_pPageGroup (this+24).
- *   5. Calls rage_ADF8 to bind this context to the credits roll system,
+ *   5. Calls rage_RegisterUIContext to bind this context to the credits roll system,
  *      passing the credits roll name string and the category tag 202.
  *
  * Debug note: the strings "cfail" / "yreadyfail" are debug log tags
@@ -458,7 +458,7 @@ void pongCreditsContext::RegisterWithCreditsRoll() {
 
     if (pageGroupMem != nullptr) {
         // Construct the page group object
-        /* game_F4C0 call - TODO: fix return type */
+        InitializePageGroup(pageGroupMem);  // Construct the page group object
     } else {
         pageGroupMem = nullptr;
     }
@@ -470,7 +470,7 @@ void pongCreditsContext::RegisterWithCreditsRoll() {
     // for this context lives at offset +50 within that object.
     extern void* g_pCreditsRollObj;   // @ lbl_82606520 [.data sz:4, SDA +25888]
     const char* nameStr = (const char*)((uint8_t*)g_pCreditsRollObj + 50);
-    rage_ADF8(this, /*category=*/202, nameStr);
+    rage_RegisterUIContext(this, /*category=*/202, nameStr);
 
     // Exit debug bookend: "yreadyfail" @ 0x8205ED80
     // nop_8240E6D0("yreadyfail");   // stripped in release
@@ -580,7 +580,7 @@ void* pongCreditsState::GetContext() {
  *                     enable the HSM manager's overlay (byte +576), bump
  *                     the credits-roll entry counter, notify the manager.
  *   prevState == 12 → Immediate return (transient pass-through state).
- *   other           → Post a transition request via game_28B8 / nop.
+ *   other           → Post a transition request via PostStateTransitionRequest / nop.
  *
  * Also enables the page group's auto-advance (+85) if present.
  */
@@ -630,7 +630,7 @@ void pongCreditsState::OnEnter(int prevStateIdx) {
     }
 
     // Generic previous-state: post a transition request
-    void* transReq = game_28B8(m_pHSMContext, prevStateIdx);
+    void* transReq = PostStateTransitionRequest(m_pHSMContext, prevStateIdx);
     // Notify credits-roll of transition (address of static table entry)
     extern void* g_creditsTransTable;   // @ lbl_8205F2D4 - 4712 area
     nop_8240E6D0(g_creditsTransTable, transReq, prevStateIdx);
@@ -643,7 +643,7 @@ void pongCreditsState::OnEnter(int prevStateIdx) {
  *
  *   nextState == 6  → Set credits-roll mode to 3 (leaving via attract).
  *   nextState == 12 → Immediate return.
- *   other           → Post transition via game_28B8 / nop.
+ *   other           → Post transition via PostStateTransitionRequest / nop.
  *
  * Disables page group auto-advance on exit.
  */
@@ -667,7 +667,7 @@ void pongCreditsState::OnExit(int nextStateIdx) {
     }
 
     // Generic next-state: post a transition request
-    void* transReq = game_28B8(m_pHSMContext, nextStateIdx);
+    void* transReq = PostStateTransitionRequest(m_pHSMContext, nextStateIdx);
     extern void* g_creditsExitTable;   // @ lbl_8205F2D4 - 4660 area
     nop_8240E6D0(g_creditsExitTable, transReq, nextStateIdx);
 }
@@ -968,12 +968,12 @@ void pongLegalsState::Init() {
  *                     active session, set up notification, clear context
  *                     active flag, show legals page group, set credits
  *                     roll mode = 2 and store context.
- *   other           → Generic: post transition via game_28B8.
+ *   other           → Generic: post transition via PostStateTransitionRequest.
  */
 void pongLegalsState::OnEnter(int prevStateIdx) {
     if (prevStateIdx != 3) {
         // Generic previous state: post a transition request
-        void* transReq = game_28B8(m_pHSMContext, prevStateIdx);
+        void* transReq = PostStateTransitionRequest(m_pHSMContext, prevStateIdx);
         nop_8240E6D0("pongLegalsState::OnEnter generic", transReq, prevStateIdx);
         return;
     }
@@ -1021,12 +1021,12 @@ void pongLegalsState::OnEnter(int prevStateIdx) {
  *
  *   nextState == 6  → Leaving to attract/frontend: call game_AAF8
  *                     on the credits roll with (0, 0).
- *   other           → Post transition via game_28B8 + log.
+ *   other           → Post transition via PostStateTransitionRequest + log.
  */
 void pongLegalsState::OnExit(int nextStateIdx) {
     if (nextStateIdx != 6) {
         // Generic next state
-        void* transReq = game_28B8(m_pHSMContext, nextStateIdx);
+        void* transReq = PostStateTransitionRequest(m_pHSMContext, nextStateIdx);
         nop_8240E6D0("pongLegalsState::OnExit generic", transReq, nextStateIdx);
         return;
     }
@@ -1083,7 +1083,7 @@ static void pongDialogContext_secondaryBase_dtor(void* base, bool shouldFree) {
  *   3. Constructs the page group via game_1620.
  *   4. Stores the result in m_pPageGroup (+24).
  *   5. Loads the dialog manager name from g_pDialogRollObj (+50).
- *   6. Registers this context via rage_ADF8 with category 204.
+ *   6. Registers this context via rage_RegisterUIContext with category 204.
  *   7. Stores the page group in g_dialogPageGroup global.
  */
 void pongDialogContext::Register() {
@@ -1106,7 +1106,7 @@ void pongDialogContext::Register() {
     // Register with the dialog manager
     extern void* g_pDialogRollObj;   // @ 0x82606514  [.data, 4 bytes]
     const char* nameStr = (const char*)((uint8_t*)g_pDialogRollObj + 50);
-    rage_ADF8(this, /*category=*/204, nameStr);
+    rage_RegisterUIContext(this, /*category=*/204, nameStr);
 
     // Store page group in global
     extern void* g_dialogPageGroup;   // @ 0x82606628  [.data, 4 bytes]
@@ -1302,7 +1302,7 @@ void pongDialogState::Init() {
  *       If overlay was previously off, calls SetVisible on the page group
  *       and sets m_bSkipClose.
  *
- *   other → Generic: posts a transition request via game_28B8.
+ *   other → Generic: posts a transition request via PostStateTransitionRequest.
  */
 void pongDialogState::OnEnter(int prevStateIdx) {
     pg_E6E0(2051 /*DIALOG_ENTER_MSG*/, 64, 0, 0);
@@ -1352,7 +1352,7 @@ void pongDialogState::OnEnter(int prevStateIdx) {
     }
 
     // Generic previous state: post transition
-    void* transReq = game_28B8(m_pHSMContext, prevStateIdx);
+    void* transReq = PostStateTransitionRequest(m_pHSMContext, prevStateIdx);
     nop_8240E6D0("pongDialogState::OnEnter generic", transReq, prevStateIdx);
 }
 
@@ -1363,7 +1363,7 @@ void pongDialogState::OnEnter(int prevStateIdx) {
  *   - Posts DIALOG_EXIT_MSG.
  *   - If saved overlay was 0, restores HSM overlay to 0.
  *   - If nextState in [5..11] or 13: calls game_AAF8 on credits roll.
- *   - Otherwise: posts generic transition via game_28B8.
+ *   - Otherwise: posts generic transition via PostStateTransitionRequest.
  */
 void pongDialogState::OnExit(int nextStateIdx) {
     pg_E6E0(2052 /*DIALOG_EXIT_MSG*/, 64, 0, 0);
@@ -1395,8 +1395,8 @@ extern uint32_t g_frontendAssetId_B;   // @ 0x825C803C (.data, 4 bytes)
 extern uint32_t g_frontendAssetId_C;   // @ 0x825C8038 (.data, 4 bytes)
 
 // External field registration helper
-// Signature: game_8F58(obj, fieldNameStr, fieldPtr, schemaDesc, flags)
-extern void game_8F58(void* obj, const char* fieldName, void* fieldPtr, 
+// Signature: RegisterSerializedField(obj, fieldNameStr, fieldPtr, schemaDesc, flags)
+extern void RegisterSerializedField(void* obj, const char* fieldName, void* fieldPtr, 
                       const void* schemaDesc, int flags);   // @ 0x821A8F58
 
 /**
@@ -1449,12 +1449,12 @@ void frontendData::RegisterFields() {
     extern const void* g_frontendFieldSchema_2;   // @ 0x825CAF94
     
     // Register first field at offset +16
-    // game_8F58(this, fieldNameStr, &field, &schemaDesc, flags)
-    game_8F58(this, k_frontendFieldName_1, (uint8_t*)this + 16, 
+    // RegisterSerializedField(this, fieldNameStr, &field, &schemaDesc, flags)
+    RegisterSerializedField(this, k_frontendFieldName_1, (uint8_t*)this + 16, 
               &g_frontendFieldSchema_1, 0);
     
     // Register second field at offset +20
-    game_8F58(this, k_frontendFieldName_2, (uint8_t*)this + 20, 
+    RegisterSerializedField(this, k_frontendFieldName_2, (uint8_t*)this + 20, 
               &g_frontendFieldSchema_2, 0);
 }
 
@@ -1522,12 +1522,12 @@ void dialogData::RegisterFields() {
     extern const void* g_dialogFieldSchema;   // @ 0x825CAF90
     
     // Register m_dialogType field at offset +16
-    // game_8F58(this, fieldNameStr, &field, &schemaDesc, flags)
-    game_8F58(this, k_dialogTypeField, (uint8_t*)this + 16, 
+    // RegisterSerializedField(this, fieldNameStr, &field, &schemaDesc, flags)
+    RegisterSerializedField(this, k_dialogTypeField, (uint8_t*)this + 16, 
               &g_dialogFieldSchema, 0);
     
     // Register m_buttonCount field at offset +20
-    game_8F58(this, k_buttonCountField, (uint8_t*)this + 20, 
+    RegisterSerializedField(this, k_buttonCountField, (uint8_t*)this + 20, 
               &g_dialogFieldSchema, 0);
 }
 

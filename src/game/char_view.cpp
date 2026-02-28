@@ -12,7 +12,7 @@
 
 // External function declarations
 extern "C" {
-    void rage_free_00C0(void* ptr);
+    void rage_free(void* ptr);
     void* xe_EC88(uint32_t size);
     void xe_main_thread_init_0038();
     void atSingleton_9420(void* obj);
@@ -23,7 +23,7 @@ extern "C" {
     int32_t util_2458_FindCharacterIndex(void* gameData, const char* name);
     void nop_8240E6D0(const char* message, void* a, void* b);
     void pg_E6E0(int code, int param1, int param2, int param3);
-    void game_28B8(void* manager, int32_t eventType);
+    void PostStateTransitionRequest(void* manager, int32_t eventType);
     void pg_61E8_g(void* context, float param, int p2, int p3, int p4, int p5);
 }
 
@@ -102,7 +102,7 @@ void pongAttractState::OnEvent(int32_t eventType) {
         return;
     } else {
         // Forward unhandled event to manager
-        game_28B8(m_pManager, eventType);
+        PostStateTransitionRequest(m_pManager, eventType);
         
         // Log unhandled event error
         nop_8240E6D0(g_error_unhandled_event, m_pManager, (void*)(intptr_t)eventType);
@@ -233,7 +233,7 @@ uint32_t charViewCharData::GetDataInfo() {
 charViewData::~charViewData() {
     // Free allocated array if it exists
     if (m_allocatedSize > 0 && m_pAllocatedData != nullptr) {
-        rage_free_00C0(m_pAllocatedData);
+        rage_free(m_pAllocatedData);
     }
     
     // Call base class destructor
