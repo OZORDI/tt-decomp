@@ -125,7 +125,7 @@ struct sysMemSimpleAllocator {
     virtual void* GetBucketHead(uint32_t sizeClass);   // [4] @ 0x82187840  returns bucket[sizeClass] or overflowHead
     virtual uint32_t GetLargestAvailBlock();            // [5] @ 0x82187838  returns largestAvailBlock
     virtual void Init();                               // [6] @ 0x82186df0  initializes allocator state
-    virtual void vfn_7();                              // [7] @ 0x82186d98
+    virtual void SetBreakAllocIndex(uint32_t index);    // [7] @ 0x82186d98  sets maxAllocCount (trap when reached)
     virtual void Lock();                               // [8] @ 0x82187860  sets isLocked = 1
     virtual void Unlock();                             // [9] @ 0x82187870  sets isLocked = 0
     virtual void SetLockState(bool lock);              // [10] @ 0x82187880  dispatches to Lock/Unlock
