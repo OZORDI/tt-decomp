@@ -172,6 +172,7 @@ bool MatchScore::IsMatchPoint() const {
            (m_points[1] >= m_points[0] && m_games[1] >= gamesBeforeLast);
 }
 
+/** MatchScore::IsServeChange @ 0x82101480 | size: 0x6C */
 bool MatchScore::IsServeChange() const {
     const MatchSettingsView* const settings = GetSettings();
     const int32_t lastPoints = settings->m_pointsToWin - 1;
