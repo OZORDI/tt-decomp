@@ -25,9 +25,6 @@ extern uint32_t g_grcDevicePtr;              // @ 0x8260637C  guest address
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
-// Not decompiled.
-void* game_8DD8(void* pFactory, const char* pFileName, int unk1, int unk2);           // @ 0x82178DD8
-
 // These globals have names from other files. What they hold is given here.
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pCamShotMgr;                  // @ 0x8271A318  camShotMgr*
@@ -74,29 +71,29 @@ static ActiveCamera* GetActiveCamera() {
 
 // ── Tuning values ───────────────────────────────────────────────────────────
 
-static const void* FindTuningValue(const char* pName) {
-    cameraTuningTable* pTable = GetCameraManager()->m_pCMCamera->m_pMachine->m_pTuning;
-    return pTable->GetValue(pTable->Find(pName));
+static const rage::cmValue* FindTuningValue(const char* pName) {
+    const rage::cmTuningSet* const pTuning = GetCameraManager()->m_pCMCamera->m_pMachine->m_pTuning;
+    return pTuning->GetValue(pTuning->FindIndex(pName));
 }
 
 /** pongCameraMgr_GetTuningFloat @ 0x821734D0 (was pongCameraMgr_34D0_2hr) | size: 0x78 */
 float pongCameraMgr_GetTuningFloat(const char* pName) {
-    return *static_cast<const float*>(FindTuningValue(pName));
+    return FindTuningValue(pName)->m_float;
 }
 
 /** pongCameraMgr_GetTuningInt @ 0x82173548 (was pongCameraMgr_3548_2hr) | size: 0x78 */
 uint32_t pongCameraMgr_GetTuningInt(const char* pName) {
-    return *static_cast<const uint32_t*>(FindTuningValue(pName));
+    return static_cast<uint32_t>(FindTuningValue(pName)->m_int);
 }
 
 /** pongCameraMgr_GetTuningBool @ 0x821735C0 (was pongCameraMgr_35C0_2h) | size: 0x78 */
 uint8_t pongCameraMgr_GetTuningBool(const char* pName) {
-    return *static_cast<const uint8_t*>(FindTuningValue(pName));
+    return FindTuningValue(pName)->m_bool;
 }
 
 /** pongCameraMgr_GetTuningVector @ 0x82173638 (was pongCameraMgr_3638_2h) | size: 0x8C */
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
-    return *static_cast<const rage::cmVec4*>(FindTuningValue(pName));
+    return FindTuningValue(pName)->m_vector;
 }
 
 /** cameraShake::LoadTuning @ 0x8216D0C0 | size: 0x128 (was pongCameraMgr_D0C0) */
@@ -565,7 +562,7 @@ void camShotMgr::LoadTuning() {
         const char* const pFileName = pShot->m_pDefinition->m_pCam->m_pTuningFileName;
         if (pFileName != nullptr && *pFileName != '\0') {
             fiAssetManager_PushFolder(&g_assetManager, "$/tune/camera");
-            pShot->m_pTuning = game_8DD8(GetCameraManager()->m_pCMCamera->m_pTuningFactory, pFileName, 1, 1);
+            pShot->m_pTuning = GetCameraManager()->m_pCMCamera->m_pTuning->LoadDiff(pFileName);
             --g_assetManager.m_folderDepth;
         }
     }

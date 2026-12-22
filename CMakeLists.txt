@@ -143,6 +143,7 @@ set(SOURCES
     src/rage/misc/rage_cm_probe.cpp
     src/rage/misc/rage_cm_state.cpp
     src/rage/misc/rage_cm_value_set.cpp
+    src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
     src/rage/rage_engine_dtors.cpp
 

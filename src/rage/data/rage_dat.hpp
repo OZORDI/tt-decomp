@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include "dat_base.hpp"
+
 #include <cstdint>
 
 class dcamPolarCam;
@@ -15,11 +17,6 @@ class dcamPolarCam;
 int DrawDebugText(int x, int y, const char* text, std::uint32_t color);
 
 namespace rage {
-
-// Common RTTI root for many small RAGE data objects.
-struct datBase {
-    void* m_pVtable;
-};
 
 namespace datBitBuffer {
 

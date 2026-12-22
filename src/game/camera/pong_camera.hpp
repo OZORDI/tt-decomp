@@ -11,6 +11,7 @@
 #include "cm_cam_actions.hpp"
 #include "game/data/xml_data_node.hpp"
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/parFileIO.hpp"
 
 class camViewCS;
@@ -147,7 +148,7 @@ public:
     bool CanTransitionTo(int /*nextState*/) const override { return true; }   // [14] not in the original
 
     const gdShotData* m_pDefinition = nullptr;            // +0x08
-    void*             m_pTuning = nullptr;                // +0x0C  what 0x82178DD8 made of the tuning file, if there is one
+    rage::cmTuningDiff* m_pTuning = nullptr;              // +0x0C  the tunables of this shot, if it has a file
 
 private:
     const char* GetShotName() const;
@@ -182,17 +183,10 @@ public:
     int32_t m_shotSetIndex = -1;                          // +0x1C  set by those who call SetShot
 };
 
-/** Values of the camera tuning file, by name. Slots are those of the original vtable. */
-class cameraTuningTable {
-public:
-    virtual void* GetValue(void* pEntry) = 0;             // [2]
-    virtual void* Find(const char* pName) = 0;            // [3]
-};
-
 /** The camera machine that pongCMCamera (vtable @ 0x82036508) runs. */
 struct cameraMachine {
     uint8_t              m_unk00[0x34];
-    cameraTuningTable*   m_pTuning;                       // +0x34
+    rage::cmTuningSet*   m_pTuning;                       // +0x34
     uint8_t              m_unk38[4];
     const cmCamTunables* m_pTunables;                     // +0x3C
 };
@@ -207,7 +201,7 @@ struct pongCMCamera {
 
     cameraMachine* m_pMachine;                            // +0x04
     uint8_t        m_unk08[0xC];
-    void*          m_pTuningFactory;                      // +0x14  first argument of 0x82178DD8
+    rage::cmDiffTuningSet* m_pTuning;                     // +0x14  the tunables of all shots
 };
 
 /**
