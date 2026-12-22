@@ -82,5 +82,5 @@ struct fragChildBits {
     const uint32_t** m_words;          // +0x1D0
 };
 
-/** True if more than one of the first type->m_unk1AB bits is set. @ 0x82127BD8 */
+/** True if more than one of the first type->m_unk1AB bits is clear. @ 0x82127BD8 */
 bool pongCreatureInst_7BD8_h(const fragChildBits* owner, const fragType* type);

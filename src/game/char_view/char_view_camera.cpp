@@ -48,7 +48,8 @@ struct SoundManagerView {
 
 /** The upper limit wins if the limits are the wrong way round. */
 float Clamp(float value, float minimum, float maximum) {
-    return std::min(std::max(value, minimum), maximum);
+    const float raised = value >= minimum ? value : minimum;
+    return raised >= maximum ? maximum : raised;
 }
 
 float Lerp(float from, float to, float t) {
@@ -84,16 +85,7 @@ float LimitSpeed(float speed, float maxSpeed, float position, float slowZone) {
 
 /** charViewCS::charViewCS @ 0x8216BC48 | size: 0xD8 */
 charViewCS::charViewCS() {
-    // Values of the base constructor @ 0x8216D9B8, which camBaseCS does not set.
-    m_matrix = {};
-    m_matrix.m_aRows[0].x = m_matrix.m_aRows[1].y = m_matrix.m_aRows[2].z = 1.0f;
-    m_matrix50 = m_matrix;
-    m_unk9C = 1.2f;
-    m_blendGoal = 1.0f;
-    m_fieldOfView = 65.0f;
-    m_nearClip = 0.25f;
-    m_farClip = 150.0f;
-
+    m_isTimeWarpIgnored = true;
     audControl_SetGroup(&m_sound, static_cast<SoundManagerView*>(g_pAudioManager)->m_pUnk38);
     m_sound.SetSound("HUD:CHARVIEW_CAMERA_LP");
 }
@@ -162,20 +154,20 @@ void charViewCS::ReadController(int controller) {
 
     const float rotation = -ReadStick(input.m_rotationStick, deadZone);
     if (rotation != 0.0f) {
-        Accelerate(rotation, CHAR_VIEW_ROTATION);
+        Accelerate(CHAR_VIEW_ROTATION, rotation);
     }
     const float zoom = ReadStick(input.m_zoomStick, deadZone);
     if (zoom != 0.0f) {
-        Accelerate(zoom, CHAR_VIEW_ZOOM);
+        Accelerate(CHAR_VIEW_ZOOM, zoom);
     }
     const float height = -ReadStick(input.m_heightStick, deadZone);
     if (height != 0.0f) {
-        Accelerate(height, CHAR_VIEW_HEIGHT);
+        Accelerate(CHAR_VIEW_HEIGHT, height);
     }
 }
 
 /** charViewCS::Accelerate @ 0x8216C100 | size: 0x78 */
-void charViewCS::Accelerate(float input, int axis) {
+void charViewCS::Accelerate(int axis, float input) {
     const CharViewAxis& settings = m_pSettings->m_axes[axis];
     const float speed = settings.m_acceleration * GetTimeStep() * input + m_speeds[axis];
     m_speeds[axis] = Clamp(speed, -settings.m_maxSpeed, settings.m_maxSpeed);

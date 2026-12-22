@@ -9,6 +9,7 @@
 #pragma once
 
 #include "creature_internal.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 /** Object at +0xC0 of a controller. Only slot 8 is known. */
 struct LocomotionMatrixSource {
@@ -46,7 +47,7 @@ struct LocomotionController {
     virtual bool  vfn_10();                          // [10] @ 0x820DF5C8
     virtual float GetDistanceToEdge(float angle);    // [11] @ 0x820E6C48
     virtual bool  GetBounds(float* lower, float* upper);  // [12] @ 0x820DF618
-    virtual void  GetPosition(float* position) = 0;  // [13] @ 0x820E6C38
+    virtual rage::cmVec4 GetPosition() const = 0;   // [13] @ 0x820E6C38
     virtual bool  vfn_14() { return false; }         // [14] true when the angles are turned by half a circle
     virtual void  vfn_15() = 0;                      // [15] @ 0x820D3478
     virtual void  vfn_16() = 0;                      // [16] @ 0x822C94F0
@@ -83,7 +84,7 @@ struct LocomotionControllerCreature {
 struct pongLocomotionController : LocomotionController {
     float GetDistanceToEdge(float angle) override;           // [11] @ 0x820D3F18
     bool  GetBounds(float* lower, float* upper) override;    // [12] @ 0x820D3F68
-    void  GetPosition(float* position) override;             // [13] @ 0x820D3FA8
+    rage::cmVec4 GetPosition() const override;               // [13] @ 0x820D3FA8
     bool  vfn_14() override;                                 // [14] @ 0x820D3EF0
 
     uint8_t                       m_pad134[0x1C];  // +0x134

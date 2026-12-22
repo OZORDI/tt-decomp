@@ -23,6 +23,7 @@ class camViewCS;
  */
 class camBaseCS {
 public:
+    camBaseCS();                                     //      @ 0x8216D9B8
     virtual ~camBaseCS() = default;                  // [0]  @ 0x8216DAA0
     virtual void Reset() = 0;                        // [8]
     virtual void Update() = 0;                       // [9]
@@ -31,15 +32,21 @@ public:
     /** Attaches the camera to a view and to its viewport. Inlined in the original. */
     void SetView(camViewCS* pView);
 
+    uint32_t         m_unk04 = 0;                    // +0x04
+    uint32_t         m_unk08 = 0;                    // +0x08
     rage::cmMatrix34 m_matrix;                       // +0x10
-    uint8_t          m_unk50[0x44];
+    rage::cmMatrix34 m_matrix50;                     // +0x50
+    const rage::cmMatrix34* m_pTarget = nullptr;     // +0x90  charViewCS adds its translation to the position
     camViewCS*       m_pView = nullptr;              // +0x94
     cameraViewport*  m_pViewport = nullptr;          // +0x98
-    float            m_unk9C = 0.0f;
-    float            m_blendGoal = 0.0f;             // +0xA0
-    float            m_fieldOfView = 0.0f;           // +0xA4  degrees
-    float            m_nearClip = 0.0f;              // +0xA8
-    float            m_farClip = 0.0f;               // +0xAC
+    float            m_unk9C = 1.2f;                 // +0x9C  "BlendTime"
+    float            m_blendGoal = 1.0f;             // +0xA0
+    float            m_fieldOfView = 65.0f;          // +0xA4  degrees
+    float            m_nearClip = 0.25f;             // +0xA8
+    float            m_farClip = 150.0f;             // +0xAC
+    float            m_unkB0 = 0.0f;                 // +0xB0
+    bool             m_isTimeWarpIgnored = false;    // +0xB4  "IgnoreTimeWarp"
+    uint8_t          m_padB5[0x0B] = {};             // +0xB5  derived classes start at +0xC0
 };
 
 /** A camera that moves from one camera to another. Its original class name is not known. */

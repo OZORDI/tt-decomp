@@ -145,7 +145,7 @@ bool fragType::HasFlagBit2() const {
 bool pongCreatureInst_7BD8_h(const fragChildBits* owner, const fragType* type) {
     int found = 0;
     for (int i = 0; i < type->m_unk1AB; i++) {
-        if ((*owner->m_words)[i / 32] & (1u << (i % 32))) {
+        if (!((*owner->m_words)[i / 32] & (1u << (i % 32)))) {
             if (found > 0) {
                 return true;
             }

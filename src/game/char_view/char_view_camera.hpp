@@ -44,11 +44,6 @@ public:
     /** Starts moving to the near or far view. @ 0x8216C178 */
     void StartTransition(View view);
 
-    // The next two belong to the base class, which only reserves the space.
-    rage::cmMatrix34        m_matrix50;                 // +0x50  second matrix, moved along by Translate
-    const rage::cmMatrix34* m_pTarget = nullptr;        // +0x90  its translation is added to the position
-    float                   m_unkB0 = 0.0f;             // +0xB0
-    bool                    m_isTimeWarpIgnored = true; // +0xB4  "IgnoreTimeWarp"
     float                   m_values[CHAR_VIEW_AXIS_COUNT] = {};        // +0xC0
     float                   m_startValues[CHAR_VIEW_AXIS_COUNT] = {};   // +0xDC  written by StartTransition
     charViewData*           m_pSettings = nullptr;      // +0xF8
@@ -62,7 +57,7 @@ private:
     float GetTimeStep() const;                          // expanded inline
     float GetZoomFraction() const;                      // expanded inline
     void ReadController(int controller);                // @ 0x8216BF18
-    void Accelerate(float input, int axis);             // @ 0x8216C100
+    void Accelerate(int axis, float input);             // @ 0x8216C100
     void UpdateValues(float timeStep);                  // part of Update
     void UpdateMatrix();                                // part of Update
     void UpdateSound();                                 // @ 0x8216C710

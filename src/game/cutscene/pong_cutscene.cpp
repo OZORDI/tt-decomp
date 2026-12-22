@@ -100,12 +100,13 @@ struct AmbientManagerView {
 
 /**
  * CMtoCSAdapter — vtable @ 0x82036844, the camera that shows matches. Only
- * what cut scenes write; the meaning of the first two fields is not known.
+ * what cut scenes write; the meaning of the first fields is not known.
  */
 class CMtoCSAdapter : public camBaseCS {
 public:
-    uint8_t m_unkB0[0x15];
+    uint8_t m_unkC0[5];
     bool    m_unkC5;                    // +0xC5  set for each new shot
+    uint8_t m_padC6[0x0A];
     float   m_unkD0[4];                 // +0xD0  cleared for each new shot, except within a sequence
     float   m_startTime;                // +0xE0  how far into its movement the shot starts
 };

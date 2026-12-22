@@ -78,10 +78,9 @@ float LocomotionController::GetDistanceToEdge(float angle) {
         return FLT_MAX;
     }
 
-    alignas(16) float position[4];
-    GetPosition(position);
-    const float x = Clamp(position[0], lower[0], upper[0]);
-    const float z = Clamp(position[2], lower[2], upper[2]);
+    const rage::cmVec4 position = GetPosition();
+    const float x = Clamp(position.x, lower[0], upper[0]);
+    const float z = Clamp(position.z, lower[2], upper[2]);
 
     const float size = std::fabs(angle);
     float distance = FLT_MAX;
@@ -110,10 +109,9 @@ float LocomotionController::SteerAlongEdge(float angle) {
         return angle;
     }
 
-    alignas(16) float position[4];
-    GetPosition(position);
-    const float x = Clamp(position[0], lower[0], upper[0]);
-    const float z = Clamp(position[2], lower[2], upper[2]);
+    const rage::cmVec4 position = GetPosition();
+    const float x = Clamp(position.x, lower[0], upper[0]);
+    const float z = Clamp(position.z, lower[2], upper[2]);
 
     const LocomotionSpeedSettings& settings = m_speedSettings[m_speedIndex];
     const float nearDistance = settings.m_nearDistance;
@@ -200,8 +198,9 @@ bool pongLocomotionController::GetBounds(float* lower, float* upper) {
 }
 
 /** pongLocomotionController::GetPosition @ 0x820D3FA8 | size: 0x18 */
-void pongLocomotionController::GetPosition(float* position) {
-    std::memcpy(position, &m_creature->m_instance->m_matrix[12], 4 * sizeof(float));
+rage::cmVec4 pongLocomotionController::GetPosition() const {
+    const float* const translation = &m_creature->m_instance->m_matrix[12];
+    return {translation[0], translation[1], translation[2], translation[3]};
 }
 
 /** pongLocomotionController::vfn_14 @ 0x820D3EF0 | size: 0x28 */

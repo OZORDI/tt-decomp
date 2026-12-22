@@ -249,8 +249,7 @@ void AddNodeType(XmlTree& tree, const char* name, xmlDataNode* (*create)()) {
  * Resets the object at 0x8271A2F0, except for its first word, and what is
  * remembered about the last selection. The original writes every field twice.
  */
-void ResetSelection() {
-    MatchFlowView* const flow = static_cast<MatchFlowView*>(g_charViewData_ptr);
+void ResetSelection(MatchFlowView* flow) {
     for (MatchFlowView::Player& player : flow->m_players) {
         player = {};
     }
@@ -806,7 +805,7 @@ void pongCharViewState::onEnterState(int previousState) {
     case GAME_STATE_FRONTEND:
         GetContextStack()->SetPending(m_pContext);
         m_pContext->Enter();
-        ResetSelection();
+        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
         g_pShell->m_bClearDepth = 1;
         SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
         break;
@@ -827,7 +826,7 @@ void pongCharViewState::onExitState(int nextState) {
         StopAllCharacterLoad(GetPlayerManager());
         CameraMachine_SetActive(g_pCameraMgr, 0);
         ResetViewBound(m_pContext, nullptr);
-        ResetSelection();
+        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
         g_pShell->m_bClearDepth = 0;
         SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
         break;

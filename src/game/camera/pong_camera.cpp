@@ -264,6 +264,12 @@ pongCineCamMgr::~pongCineCamMgr() {
 
 // ── camViewCS ───────────────────────────────────────────────────────────────
 
+/** camBaseCS::camBaseCS @ 0x8216D9B8 | size: 0xE8 */
+camBaseCS::camBaseCS() : m_matrix{}, m_matrix50{} {
+    m_matrix.m_aRows[0].x = m_matrix.m_aRows[1].y = m_matrix.m_aRows[2].z = 1.0f;
+    m_matrix50.m_aRows[0].x = m_matrix50.m_aRows[1].y = m_matrix50.m_aRows[2].z = 1.0f;
+}
+
 void camBaseCS::SetView(camViewCS* pView) {
     m_pView = pView;
     if (pView != nullptr) {
