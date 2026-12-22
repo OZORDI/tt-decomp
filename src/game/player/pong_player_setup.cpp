@@ -9,6 +9,8 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_context.hpp"
 
+#include <initializer_list>
+
 using namespace pongGuest;
 
 struct pongCreature;
@@ -41,7 +43,6 @@ extern void fxString_Init(void* string, void* skeleton);        // @ 0x82383070
 extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
 extern void game_F188(void* hair);                              // @ 0x820FF188
 extern void LocomotionStateAnim_FDC0_g(void* hairList, const void* frame, void* skeleton);  // @ 0x820FFDC0
-extern void pongPlayer_5F70_g(void* shotEntry);                 // @ 0x821D5F70
 extern int  pongPlayer_0A10_g(void* aiPlayer);                  // @ 0x821A0A10
 extern int32_t game_F550(void* controllers, const char* name);  // @ 0x8220F550  index of a rumble effect
 extern bool game_CFE0(void* replayMgr, int32_t slot);           // @ 0x821CCFE0
@@ -82,30 +83,6 @@ struct StringPart {
     uint16_t m_pointCount;  // +0x04
     uint8_t  _pad06[2];     // +0x06
     uint8_t  m_unk08;       // +0x08
-};
-
-/** The object at pongPlayer +0x17F0. */
-struct PlayerUnk17F0 {
-    float   m_unk00;        // +0x00
-    float   m_unk04;        // +0x04
-    float   m_unk08;        // +0x08
-    float   m_unk0C;        // +0x0C
-    float   m_unk10;        // +0x10
-    float   m_unk14;        // +0x14
-    uint8_t _pad18[4];      // +0x18
-    uint8_t m_unk1C;        // +0x1C
-    uint8_t m_unk1D;        // +0x1D
-    uint8_t m_unk1E;        // +0x1E
-    uint8_t m_unk1F;        // +0x1F
-    uint8_t m_unk20;        // +0x20
-    uint8_t m_unk21;        // +0x21
-    uint8_t m_unk22;        // +0x22
-    int32_t m_unk24;        // +0x24
-    float   m_unk28;        // +0x28
-    uint8_t m_unk2C;        // +0x2C
-    float   m_unk30;        // +0x30
-    uint8_t m_unk34;        // +0x34
-    float   m_unk38;        // +0x38
 };
 
 template <typename T>
@@ -219,7 +196,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->RegisterDebugDrawEntries();
     player->m_unk18F0 = 0.0f;
     player->m_unk18F4 = 0.0f;
-    player->m_unk1918.Reset();
+    player->m_footSounds.Reset();
     player->m_unk1984    = 0.0f;
     player->m_unk1950    = 1;
     player->m_unk1954    = 0.0f;
@@ -401,29 +378,29 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     shot->Unlock();
-    pongPlayer_5F70_g(shot);
+    shot->Reset();
     shot->Lock();
 
-    PlayerUnk17F0* const unk17F0 = static_cast<PlayerUnk17F0*>(player->m_unk17F0);
-    unk17F0->m_unk1C = 0;
-    unk17F0->m_unk00 = 0.0f;
-    unk17F0->m_unk1D = 1;
-    unk17F0->m_unk08 = 0.0f;
-    unk17F0->m_unk1E = 0;
-    unk17F0->m_unk04 = 0.0f;
-    unk17F0->m_unk1F = 0;
-    unk17F0->m_unk0C = 0.0f;
-    unk17F0->m_unk20 = 0;
-    unk17F0->m_unk10 = 0.0f;
-    unk17F0->m_unk21 = 0;
-    unk17F0->m_unk14 = 0.0f;
-    unk17F0->m_unk24 = 0;
-    unk17F0->m_unk28 = 0.0f;
-    unk17F0->m_unk2C = 0;
-    unk17F0->m_unk30 = 0.0f;
-    unk17F0->m_unk34 = 0;
-    unk17F0->m_unk38 = 0.0f;
-    unk17F0->m_unk22 = 0;
+    pongServeMeter* const meter = player->m_pServeMeter;
+    meter->m_isRising = 0;
+    meter->m_unk00 = 0.0f;
+    meter->m_isIdle = 1;
+    meter->m_riseTime = 0.0f;
+    meter->m_isStopRequested = 0;
+    meter->m_riseTimeLeft = 0.0f;
+    meter->m_isStopped = 0;
+    meter->m_fallTimeLeft = 0.0f;
+    meter->m_unk20 = 0;
+    meter->m_fallTime = 0.0f;
+    meter->m_unk21 = 0;
+    meter->m_stoppedValue = 0.0f;
+    meter->m_turnCount = 0;
+    meter->m_difficulty = 0.0f;
+    meter->m_stopsWhenFull = 0;
+    meter->m_fillTime = 0.0f;
+    meter->m_isPrepared = 0;
+    meter->m_speed = 0.0f;
+    meter->m_unk22 = 0;
 
     FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = 1;
@@ -553,7 +530,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19EC = 0;
     for (uint32_t offset = 0x40; offset < 0x1C0; offset += 0x40)
         SetIdentity(&FieldAt<float[4]>(player, offset));
-    player->m_unk1918.Reset();
+    player->m_footSounds.Reset();
     player->m_unk19A8 = 0.0f;
     player->m_unk19D6 = 0;
     player->m_unk19FC = 0.0f;

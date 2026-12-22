@@ -72,7 +72,7 @@ void DeactivatePlayerIfRequested(PlayerManagerView* manager, int slot) {
 
     if (manager->m_pPlayers[player] != nullptr) {
         rage_debugLog("[PLAYERMGR] Deactivating Player[%d]", slot);
-        pongPlayer_Deactivate(manager->m_pPlayers[player]);
+        pongPlayer_Deactivate(reinterpret_cast<pongPlayer*>(manager->m_pPlayers[player]));
         manager->m_pPlayers[player] = nullptr;
     } else {
         rage_debugLog("[PLAYERMGR] no need to deactivate player[%d]", slot);

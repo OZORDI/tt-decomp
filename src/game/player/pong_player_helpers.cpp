@@ -16,10 +16,6 @@ extern uint8_t g_replayStateData[];                          // @ 0x825CB3C0
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
 namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
-extern int  fxBallSplash2D_5998_g(void* shotEntry);                      // @ 0x821D5998
-extern void pongPlayer_4EA0_g(void* vector, float x, float y);           // @ 0x821D4EA0
-extern void pongPlayer_5010_g(void* vector, void* output, void* object,
-                              int mode);                                 // @ 0x821D5010
 
 namespace {
 
@@ -136,64 +132,6 @@ void pongPlayer_4438_fw(void* transition) {
         blend->m_reached = blend->m_section;
         blend->m_value   = goal;
     }
-}
-
-/**
- * pongPlayer_7F98_g @ 0x821A7F98 | size: 0x84
- *
- * Percentage of a timer. With the byte at +0x1C set it is the part of the
- * first timer (+0x04 of +0x08) that is left; if that timer is invalid the
- * result is 0. Otherwise it is the part of the second (+0x0C of +0x10) that
- * has passed. Values that are not positive give 0.
- */
-extern "C" float pongPlayer_7F98_g(void* self) {
-    if (FieldAt<uint8_t>(self, 0x1C)) {
-        const float current = FieldAt<float>(self, 0x04);
-        const float total   = FieldAt<float>(self, 0x08);
-        if (!(current > 0.0f) || !(total > 0.0f))
-            return 0.0f;
-        return (total - current) / total * 100.0f;  // @ 0x8202D118
-    }
-
-    const float current = FieldAt<float>(self, 0x0C);
-    const float total   = FieldAt<float>(self, 0x10);
-    if (!(current > 0.0f) || !(total > 0.0f))
-        return 0.0f;
-    return (1.0f - (total - current) / total) * 100.0f;
-}
-
-/**
- * pongPlayer_6360_g @ 0x821D6360 | size: 0x84
- *
- * Sets the vector at +0x40 to {bounds[3] - bounds[2], bounds[0] - bounds[1], 0}
- * and updates the data at +0x50 that is derived from it.
- */
-extern "C" void pongPlayer_6360_g(void* self, void* bounds) {
-    const float* rect = static_cast<const float*>(bounds);
-    float* vector = &FieldAt<float>(self, 0x40);
-
-    vector[0] = rect[3] - rect[2];
-    vector[2] = g_kFloatZero;
-    vector[1] = rect[0] - rect[1];
-    pongPlayer_4EA0_g(vector, g_kFloatZero, g_kFloatOne);
-    pongPlayer_5010_g(vector, vector + 4, self, 1);
-}
-
-/**
- * pongPlayer_63E8_g @ 0x821D63E8 | size: 0x88
- *
- * Like pongPlayer_6360_g, but adds to the vector.
- */
-extern "C" void pongPlayer_63E8_g(void* self, void* bounds) {
-    const float* rect = static_cast<const float*>(bounds);
-    float* vector = &FieldAt<float>(self, 0x40);
-
-    vector[1] += rect[0] - rect[1];
-    vector[0] += rect[3] - rect[2];
-    // TODO 0x821D63E8: 0x821D4EA0 also reads a second float, which the original
-    // leaves unset here. The value 1 is what pongPlayer_6360_g passes.
-    pongPlayer_4EA0_g(vector, g_kFloatZero, g_kFloatOne);
-    pongPlayer_5010_g(vector, vector + 4, self, 1);
 }
 
 /**
@@ -340,7 +278,7 @@ void pongPlayer_D6C8_fw(void* object) {
  * Whether 0x821D5998 returns 1 for the current input slot's shot entry.
  */
 uint8_t pongPlayer_0C58_g() {
-    return fxBallSplash2D_5998_g(ShotEntry(g_currentInputSlot)) == 1;
+    return ShotEntry(g_currentInputSlot)->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_X;
 }
 
 /**

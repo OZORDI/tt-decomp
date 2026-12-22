@@ -13,7 +13,6 @@ using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
 
-extern void pongPlayer_5F70_g(void* shotEntry);  // @ 0x821D5F70
 extern void ref_fi_FCD8(void* tracker);          // @ 0x8219FCD8
 
 /**
@@ -122,7 +121,7 @@ void pongSwingTracker::ResetTrackingState() {
  */
 void pongSwingTracker::FinalizeServeSetup() {
     if (m_pOwner->m_inputSlotIdx != -1)
-        pongPlayer_5F70_g(ShotEntry(m_pOwner->m_inputSlotIdx));
+        ShotEntry(m_pOwner->m_inputSlotIdx)->Reset();
 
     ShotEntry(m_pOwner->m_inputSlotIdx)->m_bUseFixedTarget = m_unk1580;
     m_pOwner->m_unk18EC = 0;

@@ -143,27 +143,73 @@ struct pongCreatureState {
 };
 
 
-/** Part of pongPlayer at +0x1918; what it is for is not known. */
-struct pongPlayerUnk1918 {
-    int32_t m_unk00;   // +0x00  1 when reset
-    int32_t m_unk04;   // +0x04  1 when reset
-    float   m_unk08[4];  // +0x08
-    float   m_unk18[4];  // +0x18
-    float   m_unk28;   // +0x28
-    float   m_unk2C;   // +0x2C
-    uint8_t m_unk30;   // +0x30
-    float   m_unk34;   // +0x34
+/** What pongPlayer_UpdateFootSounds knows of the two feet, left one first (pongPlayer +0x1918). */
+struct pongFootSounds {
+    int32_t m_isPlanted[2];             // +0x00  the foot is on the ground and nearly still
+    float   m_previousPosition[2][4];   // +0x08
+    float   m_previousDistance[2];      // +0x28  covered in the last step
+    uint8_t m_wasSettled;               // +0x30  the locomotion alone moved the body in the last step
+    float   m_lastSoundTime;            // +0x34
 
     void Reset() {
         for (int i = 0; i < 4; ++i)
-            m_unk08[i] = m_unk18[i] = 0.0f;
-        m_unk28 = 0.0f;
-        m_unk00 = 1;
-        m_unk2C = 0.0f;
-        m_unk04 = 1;
-        m_unk34 = 0.0f;
-        m_unk30 = 0;
+            m_previousPosition[0][i] = m_previousPosition[1][i] = 0.0f;
+        m_previousDistance[0] = 0.0f;
+        m_isPlanted[0] = 1;
+        m_previousDistance[1] = 0.0f;
+        m_isPlanted[1] = 1;
+        m_lastSoundTime = 0.0f;
+        m_wasSettled = 0;
     }
+};
+
+struct pongPlayer;
+
+/** The meter that a serve is loaded with. */
+struct pongServeMeter {
+    float   m_unk00;            // +0x00
+    float   m_riseTimeLeft;     // +0x04
+    float   m_riseTime;         // +0x08
+    float   m_fallTimeLeft;     // +0x0C
+    float   m_fallTime;         // +0x10
+    float   m_stoppedValue;     // +0x14  0 to 100, 0 while it runs
+    uint8_t _pad18[4];          // +0x18
+    uint8_t m_isRising;         // +0x1C
+    uint8_t m_isIdle;           // +0x1D
+    uint8_t m_isStopRequested;  // +0x1E
+    uint8_t m_isStopped;        // +0x1F
+    uint8_t m_unk20;            // +0x20  set by every update
+    uint8_t m_unk21;            // +0x21
+    uint8_t m_unk22;            // +0x22
+    int32_t m_turnCount;        // +0x24  changes of direction
+    float   m_difficulty;       // +0x28  0 to 1; makes the meter faster
+    uint8_t m_stopsWhenFull;    // +0x2C  stops by itself at the end of the next fall
+    float   m_fillTime;         // +0x30  the first five rises
+    uint8_t m_isPrepared;       // +0x34  m_difficulty has been set
+    float   m_speed;            // +0x38
+
+    float   GetSpeed(int32_t turnCount) const;  // @ 0x821A7BF8
+    void    Stop();                             // @ 0x821A7E08
+    float   GetValue() const;                   // @ 0x821A7F98
+    /** @param isFull the serve has all the power it can get */
+    void    Update(bool isFull);                // @ 0x821A7C60
+};
+
+/** Values for the shaders of a player. The two sources are not identified. */
+struct pongPlayerShaderParams {
+    uint8_t     _pad00[4];      // +0x00
+    pongPlayer* m_player;       // +0x04
+    const void* m_unk08;        // +0x08
+    const void* m_unk0C;        // +0x0C
+    uint8_t     m_isEnabled;    // +0x10
+    uint8_t     _pad11[0x1B];   // +0x11
+    float       m_unk2C;        // +0x2C  from m_unk0C
+    float       m_unk30;        // +0x30  from m_unk08
+    float       m_unk34;        // +0x34
+    uint8_t     _pad38[4];      // +0x38
+    float       m_unk3C;        // +0x3C  25 times the difference, -1 to 1
+
+    void UpdateParams();
 };
 
 /** A call that waits until something else has happened. */
@@ -253,8 +299,9 @@ struct pongPlayer {
     uint8_t             _pad1F8[5616];       // +0x1F8
     float               m_unk17E8;           // +0x17E8
     uint32_t            m_unk17EC;           // +0x17EC
-    void*               m_unk17F0;           // +0x17F0  0x3C bytes, see pongPlayer_Reset
-    uint8_t             _pad17F4[8];         // +0x17F4
+    pongServeMeter*     m_pServeMeter;       // +0x17F0
+    pongPlayerShaderParams* m_pShaderParams;  // +0x17F4
+    uint8_t             _pad17F8[4];         // +0x17F8
     void*               m_pClothes;          // +0x17FC  pongPartList
     void*               m_pHair;             // +0x1800  pongPartList
     void*               m_pCreatureSlots[4]; // +0x1804
@@ -306,7 +353,7 @@ struct pongPlayer {
     float               m_unk190C;           // +0x190C
     float               m_unk1910;           // +0x1910
     float               m_unk1914;           // +0x1914
-    pongPlayerUnk1918   m_unk1918;           // +0x1918
+    pongFootSounds      m_footSounds;          // +0x1918
     uint8_t             m_unk1950;           // +0x1950
     uint8_t             _pad1951[3];         // +0x1951
     float               m_unk1954;           // +0x1954
@@ -316,7 +363,7 @@ struct pongPlayer {
     uint8_t             _pad195E[2];         // +0x195E
     float               m_unk1960;           // +0x1960
     float               m_unk1964;           // +0x1964
-    uint8_t             _pad1968[4];         // +0x1968
+    float               m_unk1968;           // +0x1968  0 to 1; follows the byte +0xC4 of the player in the match data
     uint8_t             m_unk196C;           // +0x196C
     uint8_t             m_unk196D;           // +0x196D
     uint8_t             _pad196E[2];         // +0x196E
@@ -432,7 +479,7 @@ struct pongPlayer {
 
 static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_inputSlotIdx) == 0x1D0
                                      && offsetof(pongPlayer, m_unk17E8) == 0x17E8
-                                     && offsetof(pongPlayer, m_unk1918) == 0x1918
+                                     && offsetof(pongPlayer, m_footSounds) == 0x1918
                                      && offsetof(pongPlayer, m_unk19FC) == 0x19FC),
               "pongPlayer layout");
 

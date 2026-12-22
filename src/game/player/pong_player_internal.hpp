@@ -370,6 +370,23 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset);              // @ 0
 void pongPlayer_AddToLevel(pongPlayer* player);                           // @ 0x8218E890
 void pongPlayer_RemoveFromLevel(pongPlayer* player);                      // @ 0x8218E920
 
+void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair);  // @ 0x8218CE00
+
+// pong_player_update.cpp
+void pongPlayer_Update1(pongPlayer* player);                              // @ 0x8218CF30
+void pongPlayer_Update2(pongPlayer* player);                              // @ 0x8218D200
+void pongPlayer_UpdateServeAndHit(pongPlayer* player);                    // @ 0x8218D450
+void pongPlayer_UpdateAttachments(pongPlayer* player);                    // @ 0x8218D818
+void pongPlayer_UpdateFootSounds(pongPlayer* player);                     // @ 0x8218DBD8
+void pongPlayer_E038(pongPlayer* player);                                 // @ 0x8218E038
+bool pongPlayer_IsOnFarSide(const pongPlayer* player);                    // @ 0x8218E5C8
+void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive);         // @ 0x82192818
+bool pongPlayer_CheckServeTimeout(pongPlayer* player);                    // @ 0x82193008
+
+// pong_serve_meter.cpp
+void pongPlayer_UpdateServeMeter(pongPlayer* player);                     // @ 0x8218F6D0
+void pongPlayer_UpdateServe(pongPlayer* player);                          // @ 0x8218F260
+
 // pong_player_state.cpp
 bool pongPlayer_IsInReturnPosition(void* playerState);                    // @ 0x820CDE98 (was pongPlayer_DE98_g)
 void game_D468(void* playerState, vec3* targetPosition);                  // @ 0x820CD468
