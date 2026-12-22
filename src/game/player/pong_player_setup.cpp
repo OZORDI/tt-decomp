@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "ai_player.hpp"
 #include "pong_blender.hpp"
 
 #include "game/creature/pong_mover.hpp"
@@ -43,7 +44,6 @@ extern void fxString_Init(void* string, void* skeleton);        // @ 0x82383070
 extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
 extern void game_F188(void* hair);                              // @ 0x820FF188
 extern void LocomotionStateAnim_FDC0_g(void* hairList, const void* frame, void* skeleton);  // @ 0x820FFDC0
-extern int  pongPlayer_0A10_g(void* aiPlayer);                  // @ 0x821A0A10
 extern int32_t game_F550(void* controllers, const char* name);  // @ 0x8220F550  index of a rumble effect
 extern bool game_CFE0(void* replayMgr, int32_t slot);           // @ 0x821CCFE0
 extern void game_D460(void* replayMgr, int32_t slot, const void* matrix, const void* frame,
@@ -148,18 +148,20 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     FieldAt<int32_t>(player->m_unk1840, 0x24) = player->m_inputSlotIdx;
     FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
 
-    uint8_t* const ai = static_cast<uint8_t*>(player->m_pActionState);
+    aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
     player->m_unk1C0 = FieldAt<uint32_t>(GuestPtr<void>(g_gameBallStatePtr), 0);
-    FieldAt<uint32_t>(ai, 0x30)  = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player));
-    FieldAt<uint32_t>(ai, 0xAA8) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(ai));
-    for (uint32_t base : {0x7CCu, 0x95Cu}) {
-        for (int i = 0; i < 5; ++i) {
-            FieldAt<uint8_t>(ai, base + i * 0x50)     = 0;
-            FieldAt<uint8_t>(ai, base + i * 0x50 + 1) = 1;
-        }
+    ai->m_pPlayer = player;
+    ai->m_memory.m_ai = ai;
+    for (aiShotMemory::Entry& entry : ai->m_memory.m_shots) {
+        entry.m_unk4C = 0;
+        entry.m_unk4D = 1;
     }
-    FieldAt<uint32_t>(ai, 0x750) = 0;
-    pongPlayer_0A10_g(ai);
+    for (aiShotMemory::Entry& entry : ai->m_memory.m_positions) {
+        entry.m_unk4C = 0;
+        entry.m_unk4D = 1;
+    }
+    ai->m_unk750 = 0;
+    ai->Reset();
 
     CallVirtual(player->m_pMessageHandler, 1, player);
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
@@ -470,7 +472,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         creature->m_bSwingActive = 0;
     }
     player->m_unk18CB = 1;
-    pongPlayer_0A10_g(player->m_pActionState);
+    static_cast<aiPlayer*>(player->m_pActionState)->Reset();
     player->m_unk17E8 = 0.0f;
     player->m_unk17EC = 0;
     player->m_unk18D0 = 0.0f;

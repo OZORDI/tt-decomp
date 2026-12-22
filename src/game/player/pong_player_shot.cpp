@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 
 #include "game/creature/pong_mover.hpp"
@@ -19,8 +20,6 @@ extern void pongPlayer_EF38_g(void* tracker, float strengthX, float strengthY, u
                               float recordValue, uint8_t inPlayMode4, uint8_t side,
                               uint8_t isShotType3);                          // @ 0x8219EF38
 extern void pongPlayer_F2A0_g(void* tracker, const void* position);          // @ 0x8219F2A0
-extern void pongPlayer_5DF8_g(void* actionState, const void* position,
-                              float unk1, float unk2);                       // @ 0x821A5DF8
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
@@ -95,58 +94,6 @@ void pongBallHitData::UpdateGravity(float inputPower) {
 }
 
 /**
- * pongPlayer_6A98_g @ 0x821A6A98 | size: 0xE4
- *
- * Draws two new random values (base + range * [0, 1)) and restarts what counts
- * towards them. The object type is not established.
- */
-void pongPlayer_6A98_g(void* object) {
-    struct RandomTimers {
-        uint32_t m_unk00;       // +0x00
-        float    m_firstValue;  // +0x04
-        float    m_firstBase;   // +0x08
-        uint8_t  _pad0C[4];     // +0x0C
-        float    m_firstRange;  // +0x10
-        float    m_unk14;       // +0x14
-        float    m_unk18;       // +0x18  restored from +0x14
-        uint8_t  _pad1C[20];    // +0x1C
-        float    m_unk30;       // +0x30
-        float    m_unk34;       // +0x34
-        uint8_t  m_unk38;       // +0x38
-        uint8_t  m_unk39;       // +0x39
-        uint8_t  _pad3A[2];     // +0x3A
-        float    m_secondBase;  // +0x3C
-        float    m_secondRange; // +0x40
-        float    m_secondValue; // +0x44
-        float    m_unk48;       // +0x48
-        uint8_t  m_unk4C;       // +0x4C
-        uint8_t  m_unk4D;       // +0x4D
-    };
-    static_assert(sizeof(RandomTimers) == 0x50, "layout");
-
-    const auto random = [](float base, float range) {
-        const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-        g_prngState[0] = static_cast<uint32_t>(next);
-        g_prngState[1] = static_cast<uint32_t>(next >> 32);
-        const float bits = static_cast<float>(g_prngState[0] & 0x7FFFFF);
-        return __builtin_fmaf(bits * range, 1.0f / 8388608.0f, base);  // @ 0x82079E68
-    };
-
-    RandomTimers* timers = static_cast<RandomTimers*>(object);
-    timers->m_unk38 = 0;
-    timers->m_unk18 = timers->m_unk14;
-    timers->m_unk39 = 0;
-    timers->m_firstValue = random(timers->m_firstBase, timers->m_firstRange);
-    timers->m_unk34 = 0.0f;
-    timers->m_unk30 = 0.0f;
-
-    timers->m_unk48 = 0.0f;
-    timers->m_unk4C = 0;
-    timers->m_unk4D = 1;
-    timers->m_secondValue = random(timers->m_secondBase, timers->m_secondRange);
-}
-
-/**
  * pongPlayer::UpdateSwingTrajectory @ 0x82192CD0 | size: 0xB4
  *
  * Passes the swing strength and the player's position to the swing tracker.
@@ -177,7 +124,7 @@ void pongPlayer::InitMovementAndContact() {
     float restMatrix[16];
     pongMover::CalcInitMatrix(restMatrix, static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound),
                               false);
-    pongPlayer_5DF8_g(m_pActionState, restMatrix + 12, 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
+    static_cast<aiPlayer*>(m_pActionState)->WalkTo(reinterpret_cast<vec3*>(restMatrix + 12), 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
 }
 
 /**

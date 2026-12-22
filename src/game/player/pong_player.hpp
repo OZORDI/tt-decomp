@@ -319,7 +319,9 @@ struct pongPlayer {
     uint8_t             m_unk1860;           // +0x1860
     uint8_t             _pad1861[1];         // +0x1861
     uint8_t             m_unk1862;           // +0x1862
-    uint8_t             _pad1863[73];        // +0x1863
+    uint8_t             _pad1863[1];         // +0x1863
+    float               m_focusMeter;        // +0x1864  0 to 1000; the computer uses it by gdaiMeterLogic
+    uint8_t             _pad1868[68];        // +0x1868
     uint32_t            m_unk18AC;           // +0x18AC  cleared by UpdateCreatureSlotAnims
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38

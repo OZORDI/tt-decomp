@@ -7,6 +7,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "ai_player.hpp"
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
@@ -35,13 +36,11 @@ extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 extern const char* g_optionNoPonytail[];   // @ 0x825CAF68
 extern const char* g_unkOption825CAF2C[];  // @ 0x825CAF2C  turns the serve time limit off
 extern float    g_gameTime;                // @ 0x825CAECC  seconds
-extern uint32_t g_prngState[2];            // @ 0x825CA2C8  value, carry
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 // Not decompiled.
 extern void pongPlayer_StartSwing(pongPlayer* player);             // @ 0x82190ED8
-extern void pongPlayer_0388_g(void* aiPlayer);                     // @ 0x821A0388
 extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
 extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
 extern void pongPlayer_9390_g(void* unk, bool isRunning, float unk1960, int32_t slot, bool isUnseen);  // @ 0x82199390
@@ -93,13 +92,6 @@ float Distance(const float* a, const float* b) {
     return squared * (1.0f / std::sqrt(squared));
 }
 
-float NextRandomFraction() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(g_prngState[0] & 0x7FFFFF) * 1.1920929e-07f;
-}
-
 }  // namespace
 
 // ── The two updates ─────────────────────────────────────────────────────────
@@ -117,7 +109,7 @@ void pongPlayer_Update1(pongPlayer* player) {
 
     const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
     if (controlMode == 0 || player->m_unk1988 || pongPlayer_5B60_gen(player)) {
-        pongPlayer_0388_g(player->m_pActionState);
+        static_cast<aiPlayer*>(player->m_pActionState)->Update();
         player->m_pOpponent->UpdatePhysicsAndSwingInput();
     } else if (controlMode == 2) {
         CallVirtual(player->m_pMessageHandler, 2);

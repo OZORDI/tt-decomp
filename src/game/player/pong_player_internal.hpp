@@ -312,6 +312,16 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
+// Zero for a vector without length. The original refines the reciprocal root
+// estimate once, so the last bits can differ.
+inline vec3 NormalizeOrZero(const vec3& v) {
+    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+    if (lengthSquared == 0.0f)
+        return {};
+    const float scale = 1.0f / __builtin_sqrtf(lengthSquared);
+    return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
+}
+
 inline pongMatchSlots* MatchSlots() {
     return static_cast<pongMatchSlots*>(g_pGameData);
 }
@@ -352,7 +362,9 @@ extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
 extern void pongPlayer_05A8_g(void* inputRecord, uint8_t side,
                               int32_t configValue);                       // @ 0x821E05A8
-extern void pongPlayer_InitActionState(void* actionState, int released);  // @ 0x821A1460
+extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
+extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
+extern void pongPlayer_InitActionState(void* actionState, int released);  // @ 0x821A1460  aiPlayer
 
 // ── Functions defined in the pong_player*.cpp files ──────────────────────
 

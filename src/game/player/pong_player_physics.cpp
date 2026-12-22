@@ -41,16 +41,6 @@ vec3 Cross(const vec3& a, const vec3& b) {
     };
 }
 
-// Zero for a vector without length. The original refines the reciprocal root
-// estimate once, so the last bits can differ.
-vec3 NormalizeOrZero(const vec3& v) {
-    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    if (lengthSquared == 0.0f)
-        return {};
-    const float scale = 1.0f / std::sqrt(lengthSquared);
-    return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
-}
-
 float DistanceIntoRange(float value, float lower, float upper) {
     if (value < lower)
         return lower - value;

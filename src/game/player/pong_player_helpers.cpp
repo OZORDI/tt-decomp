@@ -150,22 +150,6 @@ bool pongPlayer_6050_p46(int32_t shotType) {
 }
 
 /**
- * pongPlayer_0F10_g @ 0x821A0F10 | size: 0xB8
- *
- * Writes -1 or 1 according to the X position of the other player: -1 when it
- * is at or above zero. Leaves the output alone inside the dead zone.
- */
-void pongPlayer_0F10_g(void* tracker, float* outSign, float deadZone) {
-    const pongPlayer* player = ReadGuestPtr<pongPlayer>(tracker, 0x30);
-    const int other = player->m_inputSlotIdx == 0 ? 1 : 0;
-    const float x = FieldAt<float>(MatchSlots()->m_pTransform[other], 0x30);
-
-    if (!(__builtin_fabsf(x) >= deadZone))
-        return;
-    *outSign = x >= g_kFloatZero ? g_kFloatMinusOne : g_kFloatOne;
-}
-
-/**
  * pongPlayer_AE10_g @ 0x8218AE10 | size: 0xBC
  *
  * Destroys one level of detail of a player. The table has two cells of 24 bytes
@@ -228,32 +212,6 @@ void pongPlayer_D6C8_fw(void* object) {
  */
 uint8_t pongPlayer_0C58_g() {
     return ShotEntry(g_currentInputSlot)->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_X;
-}
-
-/**
- * pongPlayer_6080_p33 @ 0x821A6080 | size: 0x8C
- *
- * Resets ten entries of 80 bytes, starting at +0x04, and the two words that
- * follow them.
- */
-void pongPlayer_6080_p33(void* object) {
-    struct Entry {
-        uint32_t m_unk00;      // +0x00
-        uint8_t  _pad04[68];   // +0x04
-        uint8_t  m_unk48;      // +0x48
-        uint8_t  m_unk49;      // +0x49
-        uint8_t  _pad4A[6];    // +0x4A
-    };
-    static_assert(sizeof(Entry) == 80, "entry stride");
-
-    Entry* entries = &FieldAt<Entry>(object, 0x04);
-    for (int i = 0; i < 10; ++i) {
-        entries[i].m_unk00 = 0;
-        entries[i].m_unk48 = 0;
-        entries[i].m_unk49 = 1;
-    }
-    FieldAt<uint32_t>(object, 0x320) = 0;
-    FieldAt<uint32_t>(object, 0x324) = 0;
 }
 
 /**

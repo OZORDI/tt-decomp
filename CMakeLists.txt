@@ -261,12 +261,16 @@ set(SOURCES
     src/game/network/pong_network_helpers.cpp
     src/game/network/pong_network_props.cpp
     src/game/player/pong_blender.cpp
+    src/game/player/ai_player.cpp
+    src/game/player/ai_player_aim.cpp
+    src/game/player/ai_player_move.cpp
     src/game/player/pong_player.cpp
     src/game/player/pong_player_swing.cpp
     src/game/player/pong_player_grid.cpp
     src/game/player/pong_player_helpers.cpp
     src/game/player/pong_player_input.cpp
     src/game/player/pong_player_net.cpp
+    src/game/player/pong_player_move.cpp
     src/game/player/pong_player_physics.cpp
     src/game/player/pong_player_recovery.cpp
     src/game/player/pong_player_setup.cpp
