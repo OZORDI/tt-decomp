@@ -14,7 +14,6 @@
 #include "ph_physics_internal.hpp"
 
 extern void util_B8A0(void* drawable);  // rmcDrawable constructor @ 0x8225B8A0
-extern bool fiAsciiTokenizer_2110_gen(void* first, void* second, void* third);  // @ 0x82292110
 extern "C" void fiAsciiTokenizer_3310_g(void* memory);  // called by the exception destructor @ 0x82433310
 void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
@@ -143,13 +142,6 @@ void* phNamedNode_Init(void* node, const void* data) {
     FieldAt<uint32_t>(node, 0x8) = AddressOf(node);
     memcpy(SubObject(node, 0x10), data, 20);
     return node;
-}
-
-/** phInitAsciiTokenizer @ 0x820C2DF0 | size: 0x18 — rage::fiAsciiTokenizer constructor */
-void* phInitAsciiTokenizer(void* tokenizer) {
-    FieldAt<uint32_t>(tokenizer, 0x00) = 0x8202777C;
-    FieldAt<uint32_t>(tokenizer, 0xA0) = 0;
-    return tokenizer;
 }
 
 /** ph_ctor_0460 @ 0x82430460 | size: 0x24 — std::exception destructor; +0x8 tells if the text is owned */
@@ -339,11 +331,6 @@ extern "C" void fragDrawable_0AA0_2h(void* table, void* owner, uint32_t value, v
 
     recordCount++;
     records[recordIndex] = { value, static_cast<uint16_t>(AddressOf(tag)), 0 };
-}
-
-/** ph_20D0 @ 0x822920D0 | size: 0x40 — forwards to 0x82292110 */
-bool ph_20D0(void* first, void* second, void* third) {
-    return fiAsciiTokenizer_2110_gen(first, second, third);
 }
 
 /** rage::phSleep slot 1 @ 0x822DD238 | size: 0xC */

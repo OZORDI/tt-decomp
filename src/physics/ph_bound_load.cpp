@@ -4,6 +4,7 @@
  */
 
 #include "ph_archetype_internal.hpp"
+#include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
 
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
@@ -13,7 +14,6 @@ void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  //
 void fiPath_GetFolder(char* out, int size, const char* path);               // @ 0x822E31E0
 const char* fiPath_GetFileName(const char* path);                           // @ 0x822E3170
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
-bool ph_20D0(void* bound, void* fileName, void* unknown);                   // @ 0x822920D0, loads a version 1.01 mesh
 
 void ph_ctor_FFD8(void* bound, void* resource);                             // @ 0x822AFFD8
 void phCollisionPairArrayInit(void* polygon);                               // @ 0x8221FD78
@@ -167,7 +167,7 @@ void* phBound_LoadFile(const char* name) {
             if (bound != nullptr) {
                 phBoundGeometry_Constructor(bound);
             }
-            if (!ph_20D0(bound, const_cast<char*>(name), nullptr)) {
+            if (!phBoundGeometry_LoadFile(bound, name, nullptr)) {
                 if (bound != nullptr) {
                     phGuestVCall<0>(bound, 1);
                 }

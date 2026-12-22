@@ -235,7 +235,7 @@ struct phBoundGeometryLayout : phBoundLayout {  // vtable 0x82058494
     uint32_t m_polygonCount;     // +0x98
     uint32_t m_unk9C;            // +0x9C
     uint32_t m_pMaterials;       // +0xA0  pointer array
-    uint32_t m_pCurrentMaterial; // +0xA4
+    uint32_t m_currentMaterial; // +0xA4
     uint8_t  m_materialCount;    // +0xA8
     uint8_t  m_unkA9[7];         // +0xA9
 };

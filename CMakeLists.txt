@@ -316,6 +316,7 @@ set(SOURCES
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp
+    src/physics/ph_bound_geometry_load.cpp
     src/physics/ph_bound_geometry_tests.cpp
     src/physics/ph_mesh_inertia.cpp
     src/physics/ph_bound_octree.cpp

@@ -122,33 +122,6 @@ void ph_SetCollisionBits(uint32_t bits, bool enable) {
 // Miscellaneous
 // =============================================================================
 
-/**
- * ph_SetBoundVector @ 0x8228D1B8 | size: 0x18
- *
- * Stores the vector at +0x50 and sets the byte at +6.
- */
-void ph_SetBoundVector(void* bound, const void* vector) {
-    memcpy(SubObject(bound, 0x50), vector, 16);
-    FieldAt<uint8_t>(bound, 6) = 1;
-}
-
-/**
- * ph_InitPhysicsConfig @ 0x822E5278 | size: 0x34
- *
- * Fills part of a 160-byte structure with the two arguments and constants. The
- * purpose of the fields is not established.
- */
-void ph_InitPhysicsConfig(void* config, uint32_t value4, uint32_t valueC) {
-    FieldAt<uint32_t>(config, 0x04) = value4;
-    FieldAt<uint32_t>(config, 0x08) = 1;
-    FieldAt<uint32_t>(config, 0x0C) = valueC;
-    FieldAt<uint32_t>(config, 0x10) = 32;
-    FieldAt<uint32_t>(config, 0x14) = 2;
-    FieldAt<uint32_t>(config, 0x18) = 0;
-    FieldAt<uint8_t>(config, 0x1C) = 0;
-    FieldAt<uint32_t>(config, 0x9C) = 0;
-}
-
 /** ph_GetBoundPointer @ 0x822AFFB8 | size: 0x1C — reads +0x42A0 or +0x42A4 */
 void* ph_GetBoundPointer(const void* object, bool useFirst) {
     return PointerAt(object, useFirst ? 0x42A0 : 0x42A4);

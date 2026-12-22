@@ -15,7 +15,7 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 /** Consumes the next token and returns non-zero if it equals name, else leaves it unread. */
-extern int fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
+extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
 /** Reads a word; returns its length, 0 for an empty one. */
 extern "C" int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
@@ -48,7 +48,7 @@ void CopyMatrix(float* out, const float* matrix) {
 }
 
 bool MatchToken(rage::fiAsciiTokenizer* tokenizer, const char* name) {
-    return (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1) & 0xFF) != 0;
+    return fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1);
 }
 
 void ReadName(rage::fiAsciiTokenizer* tokenizer, char (&name)[256]) {

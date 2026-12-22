@@ -26,3 +26,4 @@ inline void phBoundPolyhedron_CopyArrays(phBoundGeometryLayout* bound, const phB
 }
 
 void phBoundGeometry_FindNeighbours(void* self, const char* fileName);  // @ 0x822B02A0
+bool phBoundGeometry_LoadFile(void* self, const char* name, const float* scale);  // @ 0x822920D0

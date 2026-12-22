@@ -42,7 +42,7 @@ void phBoundGeometry_Constructor(void* self) {
     bound->m_vertexCount = 0;
     bound->m_polygonCount = 0;
     bound->m_pMaterials = 0;
-    bound->m_pCurrentMaterial = 0;
+    bound->m_currentMaterial = 0;
     bound->m_materialCount = 0;
     for (uint8_t& unknown : bound->m_unkA9) {
         unknown = 0;
@@ -191,7 +191,7 @@ int phBoundGeometry_GetMaterialIndexFromPartIndex(const void* self, int partInde
         nop_8240E6D0("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
         nop_8240E6D0("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
-    const int current = static_cast<int>(bound->m_pCurrentMaterial);
+    const int current = static_cast<int>(bound->m_currentMaterial);
     if (current != kNoCurrentMaterial) {
         return current;
     }
@@ -288,13 +288,13 @@ void phBoundGeometry::SetAllMaterials(void* material) {
     for (int i = 0; i < bound->m_materialCount; i++) {
         materials[i] = value;
     }
-    bound->m_pCurrentMaterial = value;
+    bound->m_currentMaterial = value;
 }
 
 /** Slot 15 @ 0x82293CF8 | size: 0x54. Selects the current material, the only one, or the default. */
 void phBoundGeometry::SelectMaterialForRendering() {
     const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(this);
-    const int current = static_cast<int>(bound->m_pCurrentMaterial);
+    const int current = static_cast<int>(bound->m_currentMaterial);
     if (current != kNoCurrentMaterial) {
         phGuestVCall<11>(this, current);
     } else if (bound->m_materialCount == 1) {
