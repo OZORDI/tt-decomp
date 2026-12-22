@@ -1081,3 +1081,26 @@ void phMat44_TravelOfPoint(const phMat44* matrix, const phMat44* lastMatrix, con
     }
     *outTravel = phTransformPoint(change, local);
 }
+
+/** phSegment_ComesNearOrigin @ 0x8228D788 | size: 0xB4 */
+bool phSegment_ComesNearOrigin(float radiusSq, const phVec4* start, const phVec4* end) {
+    const phVec4 delta = *end - *start;
+    const float along = phDot3(*start, delta);
+    if (along >= 0.0f) {
+        return phDot3(*start, *start) <= radiusSq;
+    }
+    const float lengthSq = phDot3(delta, delta);
+    if (-along >= lengthSq) {
+        return phDot3(*end, *end) <= radiusSq;
+    }
+    // The nearest point lies between the ends.
+    return phDot3(*start, *start) * lengthSq - along * along <= lengthSq * radiusSq;
+}
+
+/** phMat44_TransformPoints @ 0x82296DB8 | size: 0x370. Sets w to 0. The original handles four points per loop. */
+void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4* out, int count) {
+    for (int i = count - 1; i >= 0; i--) {
+        out[i] = phTransformPoint(*matrix, points[i]);
+        out[i].w = 0.0f;
+    }
+}

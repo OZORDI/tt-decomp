@@ -23,7 +23,7 @@ bool phLines_Nearest(const phVec4* startA, const phVec4* deltaA, const phVec4* s
                      float* outA, float* outB);                                              // @ 0x8223D1C0
 bool phLine_NearestToYAxis(const phVec4* start, const phVec4* delta, float y0, float y1, float* outSegment,
                            float* outAxis);                                                  // @ 0x8223D350
-bool phSegment_FootIsInside(const phVec4* point, const phVec4* start, const phVec4* end);    // @ 0x8228D788
+bool phSegment_ComesNearOrigin(float radiusSq, const phVec4* start, const phVec4* end);       // @ 0x8228D788
 
 bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* deltaA, const phVec4* startB,
                         const phVec4* endB, const phVec4* deltaB, const phVec4* travelB, phVec4* outA,
@@ -93,6 +93,7 @@ int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phV
 
 // ── Matrices ────────────────────────────────────────────────────────────────
 
+void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4* out, int count);  // @ 0x82296DB8
 void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);                           // @ 0x820D2038
 float phMat44_Determinant(const phMat44* matrix);                                            // @ 0x8223F008
 void phMat44_Inverse(phMat44* out, const phMat44* matrix);                                   // @ 0x8223F140

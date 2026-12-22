@@ -65,6 +65,8 @@ PH_CHECK_OFFSET(phImpactListLayout, m_pMatrix, 0x4210);
 PH_CHECK_OFFSET(phImpactListLayout, m_pBound, 0x42A0);
 static_assert(sizeof(phImpactListLayout) == 0x42B8, "phImpactListLayout");
 
+extern const phVec4 g_phZeroVector;  // @ 0x82606740
+
 void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32_t elementB, float depth,
                   const phVec4* positionA, const phVec4* positionB, const phVec4* normal, uint8_t unk5C);  // @ 0x82411168
 void phImpact_Reverse(phImpactLayout* impact);                                            // @ 0x82411218

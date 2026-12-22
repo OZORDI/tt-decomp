@@ -5,6 +5,8 @@
 
 #include "ph_impact_list.hpp"
 
+const phVec4 g_phZeroVector = {0.0f, 0.0f, 0.0f, 0.0f};
+
 extern "C" uint32_t g_phCollisionFlags;        // @ 0x825C48E8
 extern "C" void nop_8240E6D0(const char* fmt, ...);       // @ 0x8240E6D0, prints nothing
 
