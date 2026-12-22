@@ -29,6 +29,7 @@ struct audCommandHeader {
 enum audCommandId : uint16_t {
     kAudSystemInit              = 0x1000,
     kAudSystemShutdown          = 0x1001,
+    kAudSystemUnk1005           = 0x1005,  // ignored by this version of the mixer
     kAudSystemAllocStreamBuffer = 0x1006,
     kAudSystemFreeStreamBuffer  = 0x1007,
     kAudSystemLoadBank          = 0x1009,
@@ -36,6 +37,7 @@ enum audCommandId : uint16_t {
     kAudSystemSetReverbVolume   = 0x100D,
     kAudSystemSetReverbPreset   = 0x100E,
     kAudSystemSetReverb         = 0x100F,
+    kAudSystemUnk1014           = 0x1014,  // ignored by this version of the mixer
     kAudSystemSetListener       = 0x1015,
     kAudSystemSetCategoryVolume = 0x101A,
     kAudSystemPauseCategory     = 0x101B,

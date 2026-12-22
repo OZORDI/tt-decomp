@@ -430,12 +430,12 @@ void xact2ExecuteSystemCommand(uint16_t commandId, const uint32_t* pParams) {
 
         case 0x1002:
         case 0x1004:
-        case 0x1005:
+        case kAudSystemUnk1005:
         case 0x100B:
         case 0x100C:
         case 0x1010:
         case 0x1013:
-        case 0x1014:
+        case kAudSystemUnk1014:
             break;
         default:
             if (pParams[0] != 0) {

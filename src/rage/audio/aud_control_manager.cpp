@@ -15,6 +15,7 @@ namespace rage {
 
 char*       g_audBankPath = nullptr;  // @ 0x825EBCB4
 const char* g_audPathArgument = nullptr;  // @ 0x825CA90C  value of the command line option "audiopath"
+float       g_audUnk825EBCA4 = 0.0f;
 
 bool g_audHandles3d = false;
 bool g_audHandlesAttenuation = false;
@@ -51,8 +52,7 @@ audControlMgr::~audControlMgr() {
 /**
  * audControlMgr::Init @ 0x82160280 | size: 0x294
  *
- * The parameters are those of audDriver_Start. The original also sets a float at 0x825EBCA4, which belongs to the
- * game's sound manager, to 0.
+ * The parameters are those of audDriver_Start.
  */
 void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap, audHeap* pDriverHeap) {
     if (m_isEnabled) {
@@ -70,6 +70,7 @@ void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap*
     g_pAudBankMgr = new audBankMgr;
     g_audBankPath = rage_strDuplicate(path.c_str());
 
+    g_audUnk825EBCA4 = 0.0f;
     g_audControls = nullptr;
     g_audDefaultGroup = nullptr;
     audVoiceSfx::CreateVoices(g_audNumSfx);

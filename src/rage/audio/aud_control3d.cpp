@@ -89,7 +89,7 @@ audControl3d::audControl3d() {
 /** audControl3d::Update @ 0x821608A8 | size: 0x100 */
 void audControl3d::Update() {
     if (!m_isDone) {
-        constexpr uint32_t kSpatialChanges = kAudChangePosition | kAudChangeDistances | kAudChangeUnk200;
+        constexpr uint32_t kSpatialChanges = kAudChangePosition | kAudChangeDistances | kAudChangeRolloff;
         if ((m_changes & kSpatialChanges) || g_audHasListenerMoved || g_audForceSpatialUpdate) {
             UpdateSpatial();
         }

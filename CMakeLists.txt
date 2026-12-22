@@ -175,8 +175,19 @@ set(SOURCES
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
+    src/game/audio/pong_announcer.cpp
+    src/game/audio/pong_audio_effect_manager.cpp
     src/game/audio/pong_audio_effects.cpp
     src/game/audio/pong_audio_filters.cpp
+    src/game/audio/pong_audio_manager.cpp
+    src/game/audio/pong_audio_play.cpp
+    src/game/audio/pong_audio_tuning.cpp
+    src/game/audio/pong_control_group.cpp
+    src/game/audio/pong_message_sink.cpp
+    src/game/audio/pong_music_player.cpp
+    src/game/audio/pong_narrator.cpp
+    src/game/audio/pong_sound_tracker.cpp
+    src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_hit_data.cpp
@@ -285,7 +296,6 @@ set(SOURCES
     src/game/match/pong_states.cpp
     src/game/match/match_rtti_strings.cpp
     src/game/match/logic_spectator.cpp
-    src/game/match/match_cues.cpp
     src/game/match/match_score.cpp
     src/game/match/pong_context.cpp
     src/game/match/pong_dialog.cpp

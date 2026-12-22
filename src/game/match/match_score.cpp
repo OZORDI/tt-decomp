@@ -20,7 +20,7 @@ struct MatchSettingsView {
     uint8_t m_unk134[4];
     int32_t m_pointsToWin;      // +0x138
     int32_t m_gamesToWin;       // +0x13C
-    uint8_t m_unk140[4];
+    int32_t m_servesPerTurn;    // +0x140
     int32_t m_leadToWin;        // +0x144
 };
 static_assert(offsetof(MatchSettingsView, m_leadToWin) == 0x144, "match settings layout");
@@ -170,6 +170,13 @@ bool MatchScore::IsMatchPoint() const {
     const int32_t gamesBeforeLast = settings->m_gamesToWin - 1;
     return (m_points[0] >= m_points[1] && m_games[0] >= gamesBeforeLast) ||
            (m_points[1] >= m_points[0] && m_games[1] >= gamesBeforeLast);
+}
+
+bool MatchScore::IsServeChange() const {
+    const MatchSettingsView* const settings = GetSettings();
+    const int32_t lastPoints = settings->m_pointsToWin - 1;
+    return (m_points[0] + m_points[1]) % settings->m_servesPerTurn == 0 ||
+           (m_points[0] >= lastPoints && m_points[1] >= lastPoints);
 }
 
 bool MatchScore::IsLastGameOver() const {

@@ -78,7 +78,7 @@ enum audControlChange : uint32_t {
     kAudChangeEffect       = 0x040,
     kAudChangePosition     = 0x080,
     kAudChangeDistances    = 0x100,
-    kAudChangeUnk200       = 0x200,  // only tested together with the previous two
+    kAudChangeRolloff      = 0x200,
 };
 
 enum audControlState : int32_t {
@@ -118,6 +118,17 @@ public:
 
     void Link();
     void Unlink();  // @ 0x821624C8
+
+    // Inlined in the original.
+    void SetReverbVolume(float volume) {
+        m_reverbVolume = volume;
+        m_changes |= kAudChangeReverbVolume;
+    }
+    void SetEffect(int32_t effect) {
+        m_effect = effect;
+        m_isEffectEnabled = true;
+        m_changes |= kAudChangeEffect;
+    }
 
     audVoice*        m_pVoice = nullptr;                // +0x04
     audBankEntry*    m_pEntry = nullptr;                // +0x08
@@ -184,6 +195,11 @@ public:
     bool IsActive() const override;                                      // @ 0x821609A8
 
     void SetPosition(const audVector& position);                         // @ 0x82160C98
+    void SetDistances(float minimum, float maximum);                     // inlined in the original
+    void SetRolloff(float rolloff) {                                     // inlined in the original
+        m_rolloff = rolloff;
+        m_changes |= kAudChangeRolloff;
+    }
     void UpdateSpatial();                                                // @ 0x82160D08
     void ComputeSpatial(const audListener& listener, const audVector& position, float& attenuation, float& pan);
                                                                          // @ 0x821610B8
@@ -225,6 +241,7 @@ extern bool g_audHandlesAttenuation;  // @ 0x825EB9EE
 extern bool g_audHandlesDoppler;      // @ 0x825EBCA0
 extern bool g_audHandlesGroups;       // @ 0x82606418
 
+extern float            g_audUnk825EBCA4;          // @ 0x825EBCA4  see pongAudioManager::Init
 extern audControl*      g_audControls;             // @ 0x825EBCA8  linked controls
 extern audControlGroup* g_audDefaultGroup;         // @ 0x825EBCAC
 extern audControlGroup* g_audControlGroups;        // @ 0x82606414
@@ -235,6 +252,14 @@ extern bool             g_audForceSpatialUpdate;   // @ 0x8260640F
 
 /** Levels below this count as silence. */
 static constexpr float kAudSilence = 0.005f;  // @ 0x8202D17C
+
+inline void audControl3d::SetDistances(float minimum, float maximum) {
+    const float limited = maximum >= minimum ? maximum : minimum;
+    m_minimumDistance = minimum;
+    m_maximumDistance = limited;
+    m_cullDistanceSquared = limited * limited;
+    m_changes |= kAudChangeDistances;
+}
 
 /** Adds the control to the front of the list. Inlined in the original. */
 inline void audControl::Link() {
