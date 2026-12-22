@@ -1,43 +1,87 @@
 /**
- * pong_save_file.cpp — Save file holding five profile slots
+ * pong_save_file.cpp — the save file: the descriptions of four profiles and of the settings
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * TODO: the functions that load and save, 0x821C52F0 to 0x821C6320, are not written.
  */
 
 #include "pong_save_file.hpp"
 
-#include <stddef.h>
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiStreamBuf.h"
+#include "rage/par_manager.hpp"
 
-extern "C" void rage_free(void* ptr);                                                          // @ 0x820C00C0
-extern "C" void parStructure_ReleaseInstances(void* node) __asm__("_util_CE30");    // @ 0x8234CE30 - destructor
+extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
+extern "C" int MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
+                                   int outLength);                                    // @ 0x82566FA8
+extern "C" void rage_atStringCopy(const char* stringId, char* out, int outSize);      // @ 0x82228990  a text by its name
 namespace rage {
 // Reads an event's arguments into the pointers that follow, as format describes.
 void NotifyObservers(void* event, void* format, unsigned int* outValue);            // @ 0x8225E998
 }
 
-pongSaveSlot::~pongSaveSlot() {
-    parStructure_ReleaseInstances(m_node);
+// The receivers of messages, see pong_context.cpp.
+extern "C" {
+extern uint32_t g_messageSinkCount;         // @ 0x825F3864
+extern void* g_messageSinks[256];           // @ 0x825F3868
+extern uint32_t g_messageSinkGroups[256];   // @ 0x825F3968
+extern uint8_t g_messageSinkTargets[64];    // @ 0x825F3A68
 }
 
-pongSaveFileBase::~pongSaveFileBase() {
-    if (m_entryCapacity != 0) {
-        rage_free(m_pEntries);
-    }
+namespace {
+
+/** Reads a text of the language as UTF-16. Inlined by the original. */
+void GetWideText(const char* stringId, char16_t (&out)[pongSaveFile::NAME_LENGTH]) {
+    constexpr uint32_t UTF8_CODE_PAGE = 65001;
+    char text[pongSaveFile::NAME_LENGTH];
+    rage_atStringCopy(stringId, text, sizeof(text));
+    MultiByteToWideChar(UTF8_CODE_PAGE, 0, text, -1, out, pongSaveFile::NAME_LENGTH);
 }
+
+} // namespace
 
 /**
- * pongSaveFile::~pongSaveFile @ 0x821C5260 | size: 0x90
+ * mcSegmentContainer::Save @ 0x8221EE40 | size: 0x178
  *
- * Destroys the slots, last first, then the base class's array; both happen
- * after this body. The deleting destructor @ 0x821C5210 is this plus freeing
- * the object.
+ * The compiler gave the original the buffer of its only caller, 0x4000 bytes at 0x825EE698,
+ * as a constant.
  */
-pongSaveFile::~pongSaveFile() {}
+int mcSegmentContainer::Save(rage::parStructure& structure, int slot, void* buffer, int bufferSize) {
+    for (int i = 0; i < m_segments.GetCount(); ++i) {
+        m_segments[i]->OnSave(slot);
+    }
+
+    char fileName[0x80];
+    rage_snprintf(fileName, sizeof(fileName), "memory:$%p,%d,%d:%s", buffer, bufferSize, 0, "SAVEFILE");
+    fiStreamBuf* const stream = fiAssetManager_Create(&g_assetManager, fileName, "");
+
+    rage::parTree* const tree = new rage::parTree;
+    tree->m_root = structure.BuildTree();
+    const bool isSaved = g_parManager->SaveTree(stream, tree, rage::parManager::TYPE_RBF);
+    delete tree;
+
+    const int size = isSaved ? static_cast<int>(stream->m_basePosition) + stream->m_cursor : -1;
+    if (stream != nullptr) {
+        fiStreamBuf_Close(stream);
+    }
+    return size;
+}
+
+/** pongSaveFile::pongSaveFile @ 0x821C5090 | size: 0x180 */
+pongSaveFile::pongSaveFile() {
+    const uint32_t index = g_messageSinkCount++;
+    g_messageSinkTargets[index] = 0x80;
+    g_messageSinks[index] = static_cast<pongSaveMessageSink*>(this);
+    g_messageSinkGroups[index] = 16;
+
+    GetWideText("savegame_displayname", m_gameName);
+    GetWideText("settings_displayname", m_settingsName);
+}
 
 /**
  * pongSaveFile::HandleEvent @ 0x821C7680 | size: 0x9C
  *
- * Resets the state of the slot named by a save or load event. The original is
- * entered with `this` pointing at the secondary base (+0x0C).
+ * Resets the state of the slot named by a save or load event.
  */
 void pongSaveFile::HandleEvent(const uint16_t* event) {
     if (*event != EVENT_SAVE_WRITE && *event != EVENT_SAVE_LOAD) {
@@ -49,16 +93,7 @@ void pongSaveFile::HandleEvent(const uint16_t* event) {
     rage::NotifyObservers(const_cast<uint16_t*>(event), format, &slotIndex);
 
     pongSaveSlot& slot = m_slots[slotIndex];
-    slot.m_unk00 = 0;
-    slot.m_unk04 = 0;
-    slot.m_unk05 = 0;
+    slot.m_state = 0;
+    slot.m_unk04 = false;
+    slot.m_unk05 = false;
 }
-
-/** pongSaveFile::DestructorThunk @ 0x821C7720 | size: 0x8 — destroys through the secondary base. */
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Winvalid-offsetof"
-void pongSaveFile::DestructorThunk(void* secondaryBase) {
-    const uintptr_t offset = offsetof(pongSaveFile, m_secondaryVtable);  // 0xC in the original
-    reinterpret_cast<pongSaveFile*>(reinterpret_cast<uintptr_t>(secondaryBase) - offset)->~pongSaveFile();
-}
-#pragma clang diagnostic pop

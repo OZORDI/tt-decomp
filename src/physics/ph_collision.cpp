@@ -7,10 +7,10 @@
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
+#include "rage/par_manager.hpp"
 
 extern uint8_t g_physicsDisabled;     // @ 0x826064E0
 extern "C" uint32_t g_phCollisionFlags;   // @ 0x825C48E8
-extern uint32_t g_phCollisionSolver;  // @ 0x8271A374
 
 extern void ph_1310(void* object, void* loader);    // phBoundGeometry load constructor @ 0x82291310
 extern void ph_9BC0(void* pointerField);            // resource pointer fix-up @ 0x82299BC0
@@ -18,7 +18,6 @@ extern uint32_t ph_3760(uint32_t tokenizer, uint32_t bound, uint32_t materialInd
 extern void ph_1EF8(uint32_t tokenizer, uint32_t a, uint32_t b, uint8_t* outA, uint32_t c, uint8_t* outB, uint32_t d,
                     uint32_t e);                     // @ 0x82121EF8
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* expectedToken, bool consume);  // @ 0x822E5908 (was ph_5908)
-extern void rage_3F18(uint32_t context, uint32_t value, void* outField);                   // @ 0x82123F18
 
 namespace {
 
@@ -203,12 +202,14 @@ void phContactManager_RegisterSurface(void* self, const void* source) {
 /**
  * phPool_ResolveHandleLocked @ 0x82123608 | size: 0x74
  *
- * Reads one block from a tokenizer: checks the opening token, lets rage_3F18 fill
- * the field at +0xA4 and checks the closing token.
+ * Reads one block from a tokenizer: checks the opening token, lets the parser create
+ * the object for the field at +0xA4 and checks the closing token.
  */
 void phPool_ResolveHandleLocked(void* self, const void* source) {
     fiAsciiTokenizer_CheckToken(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "{", true);
-    rage_3F18(g_phCollisionSolver, FieldAt<uint32_t>(PointerAt(source, 4), 0xC), SubObject(self, 0xA4));
+    void* object;
+    g_parManager->LoadObject(static_cast<fiStreamBuf*>(PointerAt(PointerAt(source, 4), 0xC)), &object);
+    FieldAt<uint32_t>(self, 0xA4) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
     fiAsciiTokenizer_CheckToken(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "}", true);
 }
 

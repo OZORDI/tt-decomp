@@ -114,7 +114,6 @@ set(SOURCES
     src/rage/memory/bit_reader.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
-    src/rage/io/rage_par.cpp
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
@@ -128,13 +127,18 @@ set(SOURCES
     src/rage/io/fiPackfile.cpp
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/pgStreamer.cpp
-    src/rage/io/cmOperatorAttributes.cpp
-    src/rage/io/cmOperatorTree.cpp
-    src/rage/io/parMemberArray.cpp
-    src/rage/io/parMemberSimple.cpp
-    src/rage/io/parMemberString.cpp
-    src/rage/io/parMemberStruct.cpp
     src/rage/io/token_stream_fields.cpp
+    src/rage/parser/par_element.cpp
+    src/rage/parser/par_manager.cpp
+    src/rage/parser/par_member.cpp
+    src/rage/parser/par_member_array.cpp
+    src/rage/parser/par_member_struct.cpp
+    src/rage/parser/par_stream_in_rbf.cpp
+    src/rage/parser/par_stream_in_xml.cpp
+    src/rage/parser/par_stream_out_rbf.cpp
+    src/rage/parser/par_stream_out_xml.cpp
+    src/rage/parser/par_structure.cpp
+    src/rage/parser/par_tree.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
     src/rage/network/session_events.cpp

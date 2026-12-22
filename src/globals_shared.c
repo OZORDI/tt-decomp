@@ -162,6 +162,8 @@ TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
 TT_ALIGN16 uint32_t lbl_82619AF0[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  ControllerInput per pad
 void* g_animState = NULL;  // @ 0x826063C4
 
+void* g_parManager = NULL;  // @ 0x8271A374  rage::parManager
+
 // ============================================================================
 // Physics.
 // ============================================================================
@@ -169,7 +171,6 @@ void* g_animState = NULL;  // @ 0x826063C4
 uint16_t g_phDefaultPropertyFlags = 0;  // @ 0x826065E8
 uint8_t g_phBoundRefCounting = 0;  // @ 0x826064E1
 uint8_t g_physicsDisabled = 0;  // @ 0x826064E0
-uint32_t g_phCollisionSolver = 0u;  // @ 0x8271A374
 void* g_phArchetypeMgr = NULL;  // @ 0x826065EC
 float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 float g_phRangeFactor = 1.2f;  // @ 0x825C5834

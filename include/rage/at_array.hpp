@@ -48,6 +48,32 @@ public:
         return m_data[m_count++];
     }
 
+    /** Adds an element to an array that is not full, which is not checked. */
+    void Add(const T& value) { m_data[m_count++] = value; }
+
+    /** Sets the number of elements of an empty array. Memory is only allocated if there is none yet. */
+    void Resize(uint16_t count) {
+        if (m_capacity == 0) {
+            m_capacity = count;
+            m_data = count != 0 ? new T[count] : nullptr;
+        }
+        m_count = count;
+    }
+
+    /** Allocates memory for an empty array that has none. */
+    void Reserve(uint16_t capacity) {
+        m_data = capacity != 0 ? new T[capacity] : nullptr;
+        m_capacity = capacity;
+    }
+
+    /** Forgets the elements and frees the memory. */
+    void Reset() {
+        delete[] m_data;
+        m_data = nullptr;
+        m_count = 0;
+        m_capacity = 0;
+    }
+
     /** Forgets the elements and keeps the memory. */
     void Clear() { m_count = 0; }
 
