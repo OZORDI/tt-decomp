@@ -752,7 +752,7 @@ void Sound::Destroy() {
             // Deletes the whole array: bit 0 frees it, bit 1 marks an array.
             CallSlot(&m_pRpcInstances->m_vtable04, 0, 3u);
         } else {
-            thunk_rage_free(count);
+            rage_free(count);
         }
     }
     if ((m_flags & kSoundOwnedByCue) != 0) {

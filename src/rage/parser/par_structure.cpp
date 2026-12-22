@@ -53,9 +53,9 @@ void parStructure::SetMembers(parMemberData* const* list) {
     while (list[count] != nullptr) {
         ++count;
     }
-    m_members.Reserve(count);
+    m_members.Create(count);
     for (int i = 0; list[i] != nullptr; ++i) {
-        m_members.Add(parMember::Create(list[i]));
+        m_members.Append() = parMember::Create(list[i]);
     }
 }
 
@@ -135,7 +135,7 @@ void parStructure::ResetMembers(void* instance) {
 
 /** Inlined by the original, in 0x821C5090. */
 parRTStructure::parRTStructure() {
-    m_members.Reserve(MAX_MEMBERS);
+    m_members.Create(MAX_MEMBERS);
 }
 
 /** rage::parRTStructure::parRTStructure @ 0x8234D680 | size: 0x68 */
@@ -157,7 +157,7 @@ void parRTStructure::AddMember(const char* name, int /*unused*/, void* value, pa
     data.m_default = 0.0f;
     data.m_flags = PAR_MEMBER_IS_STATIC;
     data.m_subType = 0;
-    m_members.Add(new parMemberSimple(&data));
+    m_members.Append() = new parMemberSimple(&data);
 }
 
 /** rage::parRTStructure::AddStructure @ 0x8234D6E8 | size: 0xE0 */
@@ -170,7 +170,7 @@ void parRTStructure::AddStructure(const char* name, parStructure* structure) {
     data.m_type = PAR_MEMBER_STRUCT;
     data.m_subType = 0;
     data.m_structureName = nullptr;
-    m_members.Add(new parMemberStruct(&data));
+    m_members.Append() = new parMemberStruct(&data);
 }
 
 } // namespace rage

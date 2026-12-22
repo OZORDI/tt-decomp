@@ -17,6 +17,9 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/data/gd_cr_data.hpp"
+#include "pong_blender.hpp"
 
 using namespace pongGuest;
 
@@ -27,32 +30,25 @@ extern uint32_t g_messageSinks[];       // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
-namespace rage {
-void UnbindObject(void* object, void* arg);                                 // @ 0x8218B410
-}
+extern void pongPlayer_Destruct(void* self);                                // @ 0x8218B410
 extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
 extern void phBoundCapsule_A080_g(void* physicsBound);                      // @ 0x820CA080
-extern void phBoundCapsule_0880_g(void* source, vec3* outMatrix,
-                                  uint32_t param);                          // @ 0x821D0880
 extern void pongLerpQueue_3410_g(void* queue);                              // @ 0x821D3410
 extern void pongCreature_59C0_g(void* creature);                            // @ 0x820C59C0
-extern bool pongPlayer_7F40(void* swing, const uint32_t* swingFlags, float strength,
-                            bool wasKind1, bool wasKind2);                  // @ 0x820D7F40
-extern bool pongPlayer_6F48_g(void* locoState, void* otherLocoState);       // @ 0x820D6F48
-extern bool game_C2C0(void* playerState);                                   // @ 0x820CC2C0
-extern void game_E170(void* playerState);                                   // @ 0x820CE170
-extern void pg_6CF8(pongPlayer* player, int32_t playMode);                  // @ 0x820C6CF8
-extern void pongPlayer_BBE0_g(pongPlayer* player, int32_t enable);          // @ 0x8218BBE0
+extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
+extern void* g_pMatchData;                                                  // @ 0x825EAB2C
+extern void* lbl_8260639C;                                                  // @ 0x8260639C  network coordinator
+extern int32_t g_unk825C9A2C;                                               // @ 0x825C9A2C
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
  * pongPlayer::ScalarDtor @ 0x8218B3C0 | size: 0x50
  *
- * Deleting destructor (vtable slot 0): runs the base destructor and frees the
+ * Deleting destructor (vtable slot 0): runs the destructor body and frees the
  * object when bit 0 of `flags` is set.
  */
 void pongPlayer::ScalarDtor(int flags) {
-    rage::UnbindObject(this, nullptr);
+    pongPlayer_Destruct(this);
     if (flags & 1)
         rage_free(this);
 }
@@ -151,7 +147,7 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
     }
 
     if (reselect) {
-        pongTimingSubState* const byKindAndSide[6] = {
+        pcrSwingSolver* const byKindAndSide[6] = {
             state->m_pSwingSlots[1], state->m_pSwingSlots[0],
             state->m_pSwingSlots[3], state->m_pSwingSlots[2],
             state->m_pSwingSlots[4], state->m_pSwingSlots[4],
@@ -161,15 +157,15 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
         const int kind = (flags & 0x2) ? 1 : (flags & 0x4) ? 2 : 0;
 
         state->m_pSwingSubState = byKindAndSide[kind * 2 + side];
-        if (pongPlayer_7F40(state->m_pSwingSubState, swingFlags, strength, false, false))
+        if (state->m_pSwingSubState->Select(swingFlags, strength, false, false))
             state->m_swingSelectResult = 0;
 
-        void* const selectedLoco = state->m_pSwingSubState->m_locoState;
-        if (kind != 0 && !pongPlayer_IsLocoStateReady(selectedLoco)) {
-            pongTimingSubState* const fallback = byKindAndSide[side];
-            if (pongPlayer_7F40(fallback, swingFlags, strength, kind == 1, kind == 2)) {
+        SwingPlan* const selectedPlan = &state->m_pSwingSubState->m_plan;
+        if (kind != 0 && !pongPlayer_IsLocoStateReady(selectedPlan)) {
+            pcrSwingSolver* const fallback = byKindAndSide[side];
+            if (fallback->Select(swingFlags, strength, kind == 1, kind == 2)) {
                 if (state->m_swingSelectResult == 1
-                    || pongPlayer_6F48_g(fallback->m_locoState, selectedLoco))
+                    || fallback->m_plan.IsBetterThan(selectedPlan))
                     state->m_pSwingSubState = fallback;
                 state->m_swingSelectResult = 0;
             }
@@ -181,11 +177,11 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
 
     const int32_t player = static_cast<const pongPlayerState*>(state)->PlayerIndex();
     if ((MatchSlots()->m_controlMode[player] == 1
-         && (state->m_pSwingSubState->m_locoFlags & 0x2))
-        || game_C2C0(state))
+         && (state->m_pSwingSubState->m_plan.m_flags & SwingPlan::kInTime))
+        || pongBlender_MustQueueSwing(static_cast<pongPlayerState*>(state), &state->m_pSwingSubState->m_plan))
         return state->m_swingSelectResult = 2;
 
-    game_E170(state);
+    pongBlender_StartSwing(static_cast<pongPlayerState*>(state));
     return state->m_swingSelectResult = 0;
 }
 
@@ -298,14 +294,14 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     }
 
     player->m_playMode = playMode;
-    pg_6CF8(player->m_pOpponent, playMode);
+    pongCreature_SetPlayMode(reinterpret_cast<pongCreature*>(player->m_pOpponent), playMode);
 
     int32_t* modeTable = ReadGuestPtr<int32_t>(g_pCameraMgr, 0x30);
     modeTable[player->m_inputSlotIdx + 0x81] = player->m_playMode;
 
     const bool disable = playMode == 0 || playMode == 2 || playMode == 3
                       || playMode == 4 || playMode == 7;
-    pongPlayer_BBE0_g(player, disable ? 0 : 1);
+    pongPlayer_ShowAccessories(player, disable ? 0 : 1);
 }
 
 /**
@@ -381,13 +377,34 @@ void pongPlayer::UpdateOpponentBoundTransform() {
 
     const pongPlayerState* state = m_pOpponent->m_pPlayerState;
     void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->PlayerIndex()));
-    void* source = ReadGuestPtr<void>(ReadGuestPtr<void>(record, 0x2C), 0x144);
+    const gdCrData* data = ReadGuestPtr<gdCrData>(record, 0x2C);
 
     vec3 matrix[4];
-    phBoundCapsule_0880_g(source, matrix,
-                          static_cast<uint32_t>(reinterpret_cast<uintptr_t>(state->m_pParent)));
+    data->m_attachments[gdCrData::ATTACHMENT_PADDLE]->GetPropMatrix(
+        reinterpret_cast<phMat44*>(matrix), static_cast<AnimSkeleton*>(state->m_pParent));
 
     vec3* destination = reinterpret_cast<vec3*>(static_cast<uint8_t*>(m_pLocoState2) + 0x20);
     for (int row = 0; row < 4; ++row)
         destination[row] = matrix[row];
+}
+
+/**
+ * pongPlayer_IsServing @ 0x8218C690 | size: 0x118 (was game_C690)
+ *
+ * In mode 1 of g_unk825C9A2C only slot 0 serves, and only while the word +0x54
+ * of the network coordinator is 1 or 2. Otherwise the match data tell. (In mode
+ * 2 the original also casts the coordinator and does not use the result.)
+ */
+bool pongPlayer_IsServing(const pongPlayer* player) {
+    switch (g_unk825C9A2C) {
+    case 0:
+    case 2:
+        return FieldAt<int32_t>(g_pMatchData, 0x128) == player->m_inputSlotIdx;
+    case 1: {
+        const int32_t unk54 = FieldAt<int32_t>(lbl_8260639C, 0x54);
+        return player->m_inputSlotIdx == 0 && (unk54 == 1 || unk54 == 2);
+    }
+    default:
+        return false;
+    }
 }

@@ -19,7 +19,6 @@ extern "C" void sysMemAllocator_InitMainThread(void);          // @ 0x820C0038 -
 
 namespace rage {
     void  ReleaseSingleton(void* obj);               // @ 0x821A9420
-    void* UnregisterSingleton(const void* key);      // @ 0x820C29E0
 }
 
 // RAGE allocator structure (minimal definition for this file)

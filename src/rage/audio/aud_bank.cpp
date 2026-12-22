@@ -6,6 +6,10 @@
 
 #include <cstring>
 
+#include "aud_text_file.hpp"
+
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
+extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
 extern "C" void Sleep(int milliseconds);  // @ 0x82566C80
 
 namespace rage {
@@ -37,6 +41,70 @@ audBank::~audBank() {
     }
 }
 
+/**
+ * audBank::LoadDescription @ 0x82164DC8 | size: 0x374
+ *
+ * Reads $/audio/TDFiles/<name>.td, creates the entries under "<key>:<entry name>" and, unless onlyDescription is set,
+ * loads the bank. Versions before 5 have no packet size.
+ */
+bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDescription) {
+    static constexpr float kOldestVersion = 4.0f;
+    static constexpr float kVersionWithPacketSize = 5.0f;
+
+    fiAssetManager_PushFolder(&g_assetManager, "$/audio/TDFiles");
+    auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, pName, "td", 0, 1));
+    --g_assetManager.m_folderDepth;
+    if (pStream == nullptr) {
+        return false;
+    }
+
+    fiAsciiTokenizer tokenizer;
+    audOpenTokenizer(&tokenizer, pName, pStream);
+    audSkipLabel(&tokenizer);
+    const float version = tokenizer.GetFloat();
+    if (!(version >= kOldestVersion)) {
+        rage_DebugLog("audBank::LoadBank - TD file for bank: '%s' uses an old version (%3.2f)", pKey, version);
+        fiStreamBuf_Close(pStream);
+        return false;
+    }
+
+    audSkipLabel(&tokenizer);
+    m_type = tokenizer.GetInt() != 0 ? 2 : 1;
+    char aPath[256];
+    if (version >= kVersionWithPacketSize) {
+        audSkipLabel(&tokenizer);
+        m_packetSize = tokenizer.GetInt();
+        audSkipLabel(&tokenizer);
+        m_unk1C = tokenizer.GetInt();
+        for (int32_t i = 0; i < m_unk1C; ++i) {
+            tokenizer.GetToken(aPath, sizeof(aPath));
+        }
+    }
+
+    audSkipLabel(&tokenizer);
+    m_numEntries = tokenizer.GetInt();
+    for (int32_t i = 0; i < m_numEntries; ++i) {
+        char aName[128];
+        tokenizer.GetToken(aName, sizeof(aName));
+        rage_snprintf(aPath, sizeof(aPath), "%s:%s", pKey, aName);
+        for (char* pChar = aPath; *pChar != '\0'; ++pChar) {
+            if (*pChar == ' ') {
+                *pChar = '_';
+            }
+        }
+
+        const int32_t sound = tokenizer.GetInt();
+        const bool restartWhenAudible = tokenizer.GetInt() != 0;
+        const int32_t unk10 = tokenizer.GetInt();
+        m_entries.Insert(aPath, new audBankEntry{0, m_bank, sound, static_cast<uint8_t>(m_type), restartWhenAudible,
+                                                 unk10});
+    }
+
+    const bool isLoaded = onlyDescription || LoadBank(true, 0, -1);
+    fiStreamBuf_Close(pStream);
+    return isLoaded;
+}
+
 /** Gives every entry a bank number, or -1. Inlined in the original. */
 void audBank::SetEntryBank(int32_t bank) {
     m_entries.ForEach([bank](audBankEntry* pEntry) {
@@ -49,9 +117,9 @@ void audBank::SetEntryBank(int32_t bank) {
  * audBank::LoadBank @ 0x82164768 | size: 0x344
  *
  * Adds a user. For the first one, loads the bank and waits until the driver has finished. Returns false after 60
- * seconds or when the driver reports a failure. LoadDescription passes -1 for unk.
+ * seconds or when the driver reports a failure. The stream buffer -1 means that the mixer allocates one.
  */
-bool audBank::LoadBank(int32_t unk) {
+bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuffer) {
     if (m_numUsers++ != 0 || !audIsEnabled()) {
         return true;
     }
@@ -70,10 +138,10 @@ bool audBank::LoadBank(int32_t unk) {
     SetEntryBank(m_bank);
 
     // The original leaves the bytes after the terminator undefined.
-    uint32_t aParams[5 + 64] = {static_cast<uint32_t>(m_bank), m_type != 1, static_cast<uint32_t>(m_unk18), 0,
-                                static_cast<uint32_t>(unk)};
+    uint32_t aParams[5 + 64] = {static_cast<uint32_t>(m_bank), m_type != 1, static_cast<uint32_t>(m_packetSize), 0,
+                                static_cast<uint32_t>(streamBuffer)};
     std::memcpy(&aParams[5], path.c_str(), path.size() + 1);
-    audDriver_Send(kAudCommandSystem, 0x1009, aParams, static_cast<uint8_t>(path.size() / 4 + 6));
+    audDriver_Send(kAudCommandSystem, kAudSystemLoadBank, aParams, static_cast<uint8_t>(path.size() / 4 + 6));
     FlushDriver();
 
     int32_t elapsed = 0;
@@ -105,7 +173,7 @@ void audBank::RemoveUser(bool wait) {
         g_pAudBankMgr->m_usedBanks &= ~(uint64_t{1} << m_bank);
         if (IsLoaded()) {
             const uint32_t bank = m_bank;
-            audDriver_Send(kAudCommandSystem, 0x100A, &bank, 1);
+            audDriver_Send(kAudCommandSystem, kAudSystemUnloadBank, &bank, 1);
             FlushDriver();
             if (wait) {
                 int32_t elapsed = 0;
@@ -127,7 +195,7 @@ bool audBank::IsLoaded() const {
         return false;
     }
     const int8_t state = g_audDriverStatus->m_aBankStates[m_bank];
-    return state == kAudBankLoaded || state == kAudBankLoadedAlt;
+    return state == kAudBankLoaded || state == kAudBankUnloading;
 }
 
 /** audBank::IsLoading @ 0x82164D90 | size: 0x38 */

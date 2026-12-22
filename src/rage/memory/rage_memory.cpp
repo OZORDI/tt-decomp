@@ -45,14 +45,6 @@ void rage_free(void* ptr) {
 // ============================================================================
 
 /**
- * UnbindObject @ 0x8218B410 | size: 0x2E0
- *
- * Stand-in that does nothing. The original is the body of pongPlayer's
- * destructor; see pongPlayer_Destruct() in atSingleton.cpp.
- */
-void UnbindObject(void* obj1, void* obj2) {
-    (void)obj1;
-    (void)obj2;
 }
 
 /**

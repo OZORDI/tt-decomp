@@ -111,7 +111,30 @@ struct pongTableDims {
                         uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
 };
 
-constexpr int32_t kShotEntrySize = sizeof(pongBallHitData);
+constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
+
+// Objects that follow a player and fade in and out together (pongPlayer +0x1814);
+// see 0x82384438 and 0x82384510.
+struct TransitionBlend {
+    uint8_t  _pad00[4];      // +0x00
+    uint32_t m_pObjects;     // +0x04  guest array of guest pointers
+    uint16_t m_objectCount;  // +0x08
+    uint8_t  _pad0A[38];     // +0x0A
+    float    m_value;        // +0x30  0 to 1
+    uint8_t  m_section;      // +0x34  non-zero moves the value to 1, zero to 0
+    uint8_t  _pad35[3];      // +0x35
+    float    m_duration;     // +0x38  seconds
+    uint8_t  m_reached;      // +0x3C  section whose goal has been reached
+    uint8_t  m_disabled;     // +0x3D
+    uint8_t  m_unk3E;        // +0x3E
+};
+
+// Parts of a player such as hair (pongPlayer +0x17FC and +0x1800).
+struct pongPartList {
+    uint8_t  _pad00[0x24];   // +0x00
+    uint32_t m_pParts;       // +0x24  guest array of guest pointers
+    uint16_t m_partCount;    // +0x28
+};
 
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.
@@ -160,7 +183,7 @@ struct pongSyncRecord {
     uint8_t       m_unk4C;         // +0x4C
     uint8_t       m_unk4D;         // +0x4D
 
-    void ResetValues(uint32_t word);                // @ 0x82199310
+    void ResetValues(float unused, uint32_t word);  // @ 0x82199310
     void Reset();                                   // @ 0x821992A0
     void LowerValueA(float delta);                  // @ 0x82199C08
     void RaiseValueB(float delta, uint32_t playerBit);  // @ 0x82199AE0
@@ -235,6 +258,8 @@ struct pongSwingGrid {
 };
 
 // Object at pongPlayer +0x1EC.
+struct pongHitTiming;  // pong_hit_timing.hpp
+
 struct pongSwingTracker {
     uint8_t     _pad0000[4];       // +0x0000
     float       m_unk0004;         // +0x0004
@@ -287,6 +312,16 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
+// Zero for a vector without length. The original refines the reciprocal root
+// estimate once, so the last bits can differ.
+inline vec3 NormalizeOrZero(const vec3& v) {
+    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+    if (lengthSquared == 0.0f)
+        return {};
+    const float scale = 1.0f / __builtin_sqrtf(lengthSquared);
+    return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
+}
+
 inline pongMatchSlots* MatchSlots() {
     return static_cast<pongMatchSlots*>(g_pGameData);
 }
@@ -296,6 +331,9 @@ inline pongTableDims* TableDims() {
 inline pongBallHitData* ShotEntry(int32_t slot) {
     return reinterpret_cast<pongBallHitData*>(
         g_ballSplashArray + 0x30 + slot * kShotEntrySize);
+}
+inline pongHitTiming* HitTiming(pongPlayer* player) {
+    return reinterpret_cast<pongHitTiming*>(player->_pad1F8);
 }
 // Record index assigned to a player slot, -1 when there is none.
 inline int32_t PlayerRecordIndex(int32_t slot) {
@@ -307,6 +345,14 @@ inline ControllerRecord* PlayerRecord(int32_t recordIndex) {
         static_cast<uint8_t*>(g_pPlayerDataTable) + 12 + recordIndex * 808);
 }
 
+// Swing data of the player state that owns a physics bound: bound +0x70 ->
+// +0xBC (player state) -> +0x94. Null when no swing is set.
+inline pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound) {
+    const void* owner = pongGuest::ReadGuestPtr<void>(physicsBound, 0x70);
+    const void* playerState = pongGuest::ReadGuestPtr<void>(owner, 0xBC);
+    return pongGuest::ReadGuestPtr<pongSwingData>(playerState, 0x94);
+}
+
 // ── Functions of other modules ───────────────────────────────────────────
 extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
 extern void rage_debugLog(const char* format, ...);                       // @ 0x8240E6D0
@@ -316,7 +362,8 @@ extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
 extern void pongPlayer_05A8_g(void* inputRecord, uint8_t side,
                               int32_t configValue);                       // @ 0x821E05A8
-extern void pongPlayer_InitActionState(void* actionState, int released);  // @ 0x821A1460
+extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
+extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
 
 // ── Functions defined in the pong_player*.cpp files ──────────────────────
 
@@ -325,6 +372,36 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
                           float strength, bool reselect);                 // @ 0x820CBF18
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00 (was pongPlayer_5C00_g)
 void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column);  // @ 0x8218AE10
+
+// pong_player_helpers.cpp
+extern "C" void pongPlayer_4510_wrh(void* accessory);                      // @ 0x82384510
+
+// pong_player_setup.cpp
+void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot);               // @ 0x8218B6F0
+void pongPlayer_StartCloth(pongPlayer* player);                           // @ 0x8218BAD0
+void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section);     // @ 0x8218BBE0
+void pongPlayer_Activate(pongPlayer* player);                             // @ 0x8218BCD8
+void pongPlayer_Deactivate(pongPlayer* player);                           // @ 0x8218BDC0
+void pongPlayer_Reset(pongPlayer* player, bool isFullReset);              // @ 0x8218BEE0
+void pongPlayer_AddToLevel(pongPlayer* player);                           // @ 0x8218E890
+void pongPlayer_RemoveFromLevel(pongPlayer* player);                      // @ 0x8218E920
+
+void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair);  // @ 0x8218CE00
+
+// pong_player_update.cpp
+void pongPlayer_Update1(pongPlayer* player);                              // @ 0x8218CF30
+void pongPlayer_Update2(pongPlayer* player);                              // @ 0x8218D200
+void pongPlayer_UpdateServeAndHit(pongPlayer* player);                    // @ 0x8218D450
+void pongPlayer_UpdateAttachments(pongPlayer* player);                    // @ 0x8218D818
+void pongPlayer_UpdateFootSounds(pongPlayer* player);                     // @ 0x8218DBD8
+void pongPlayer_E038(pongPlayer* player);                                 // @ 0x8218E038
+bool pongPlayer_IsOnFarSide(const pongPlayer* player);                    // @ 0x8218E5C8
+void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive);         // @ 0x82192818
+bool pongPlayer_CheckServeTimeout(pongPlayer* player);                    // @ 0x82193008
+
+// pong_serve_meter.cpp
+void pongPlayer_UpdateServeMeter(pongPlayer* player);                     // @ 0x8218F6D0
+void pongPlayer_UpdateServe(pongPlayer* player);                          // @ 0x8218F260
 
 // pong_player_state.cpp
 bool pongPlayer_IsInReturnPosition(void* playerState);                    // @ 0x820CDE98 (was pongPlayer_DE98_g)

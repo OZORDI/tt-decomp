@@ -9,6 +9,7 @@
 #include "pong_player_internal.hpp"
 
 #include "../network/pong_net_message_data.hpp"
+#include "anim/pcr_swing_blender.hpp"
 
 using namespace pongGuest;
 
@@ -17,8 +18,6 @@ extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
 extern int32_t     g_unk825C9A2C;         // @ 0x825C9A2C  -1 in the image; 1 skips a call in game_D060
 
 extern void game_E0F0(void* gameData);                                    // @ 0x821CE0F0
-extern void LocomotionStateAnim_BBF8_g(vec3* outOffset, void* transform,
-                                       float start, float end);           // @ 0x820DBBF8
 
 namespace {
 
@@ -47,20 +46,6 @@ struct RecoveryClip {
     }
 };
 
-// One entry per player at 0x82619990, 80 bytes each.
-struct RecoveryPlayback {
-    uint8_t m_bActive;        // +0x00
-    uint8_t m_bKindIsOne;     // +0x01
-    uint8_t _pad02[6];        // +0x02
-    float   m_endTime;        // +0x08  match clock when the clip ends
-    uint8_t _pad0C[4];        // +0x0C
-    vec3    m_startPosition;  // +0x10
-    float   m_frame1CTime;    // +0x20  match clock at the clip's frame +0x1C
-    uint8_t _pad24[12];       // +0x24
-    vec3    m_framePosition;  // +0x30
-    uint8_t _pad40[16];       // +0x40
-};
-
 const RecoveryClip* CurrentClip(const pongRecoveryState* recovery) {
     return static_cast<const RecoveryClip*>(recovery->m_pFollowAction);
 }
@@ -78,8 +63,6 @@ vec3 AddVec(const vec3& a, const vec3& b) {
 }
 
 }  // namespace
-
-extern uint8_t g_recoveryPlayback[];  // @ 0x82619990
 
 // ===========================================================================
 // SetupRecoverySlots  @ 0x820C7248 | size: 0x19C
@@ -245,23 +228,23 @@ void game_D3E8(const void* recoveryState) {
     const pongRecoveryState* recovery = static_cast<const pongRecoveryState*>(recoveryState);
     const RecoveryClip* clip = CurrentClip(recovery);
     const int32_t player = recovery->m_playerIndex;
-    RecoveryPlayback* entry = reinterpret_cast<RecoveryPlayback*>(g_recoveryPlayback) + player;
+    pcrPlayback* entry = PlaybackOf(player);
 
-    entry->m_bKindIsOne  = clip->m_kind == 1;
+    entry->m_isKindOne   = clip->m_kind == 1;
     entry->m_endTime     = clip->Length() + MatchClock();
-    entry->m_bActive     = 1;
-    entry->m_frame1CTime = recovery->m_startTime
+    entry->m_isServe     = 1;
+    entry->m_contactTime = recovery->m_startTime
                          + static_cast<float>(clip->m_frame1C) * g_kFloatOneThirtieth;
 
     const uint32_t* transforms = GuestPtr<uint32_t>(clip->m_ppTransforms);
     void* transform = GuestPtr<void>(transforms[recovery->m_transformIndex]);
     const vec3 position = FieldAt<vec3>(MatchSlots()->m_pTransform[player], 0x30);
-    entry->m_startPosition = AddVec(FieldAt<vec3>(transform, 0x60), position);
+    entry->m_endPosition = AddVec(FieldAt<vec3>(transform, 0x60), position);
 
     vec3 offset;
-    LocomotionStateAnim_BBF8_g(&offset, transform, g_kFloatZero,
+    ClipStack_GetMotion(&offset, static_cast<const ClipStack*>(transform), g_kFloatZero,
                                clip->Fraction(clip->m_frame1C));
-    entry->m_framePosition = AddVec(offset, position);
+    entry->m_contactPosition = AddVec(offset, position);
 }
 
 /**

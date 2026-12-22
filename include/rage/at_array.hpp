@@ -9,9 +9,13 @@
 /** The original is 8 bytes: data +0x00, count +0x04, capacity +0x06. */
 template <class T> class atArray {
 public:
-    atArray() = default;
+    atArray() : m_data(nullptr), m_count(0), m_capacity(0) {}
     explicit atArray(uint16_t capacity)
-        : m_data(capacity != 0 ? new T[capacity] : nullptr), m_capacity(capacity) {}
+        : m_data(capacity != 0 ? new T[capacity] : nullptr), m_count(0), m_capacity(capacity) {}
+    /** For an array in a loaded resource: only moves the pointer. */
+    template <class ResourceMap> explicit atArray(const ResourceMap& map) {
+        map.Fixup(m_data);
+    }
     atArray(const atArray&) = delete;
     ~atArray() {
         if (m_capacity != 0) {
@@ -48,30 +52,28 @@ public:
         return m_data[m_count++];
     }
 
-    /** Adds an element to an array that is not full, which is not checked. */
-    void Add(const T& value) { m_data[m_count++] = value; }
+    /** Adds an element, which the caller fills. There must be room for it. */
+    T& Append() { return m_data[m_count++]; }
 
     /** Sets the number of elements of an empty array. Memory is only allocated if there is none yet. */
     void Resize(uint16_t count) {
         if (m_capacity == 0) {
-            m_capacity = count;
-            m_data = count != 0 ? new T[count] : nullptr;
+            Create(count);
         }
         m_count = count;
     }
 
-    /** Allocates memory for an empty array that has none. */
-    void Reserve(uint16_t capacity) {
+    /** Gets memory for an array without any. */
+    void Create(uint16_t capacity) {
         m_data = capacity != 0 ? new T[capacity] : nullptr;
         m_capacity = capacity;
     }
 
-    /** Forgets the elements and frees the memory. */
+    /** Frees the memory. */
     void Reset() {
         delete[] m_data;
         m_data = nullptr;
-        m_count = 0;
-        m_capacity = 0;
+        m_count = m_capacity = 0;
     }
 
     /** Forgets the elements and keeps the memory. */
@@ -83,7 +85,7 @@ public:
     const T& operator[](int index) const { return m_data[index]; }
 
 private:
-    T* m_data = nullptr;
-    uint16_t m_count = 0;
-    uint16_t m_capacity = 0;
+    T* m_data;
+    uint16_t m_count;
+    uint16_t m_capacity;
 };

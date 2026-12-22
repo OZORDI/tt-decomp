@@ -50,7 +50,7 @@ int32_t  rage_3198(void* rpcInstance, void* engine, void* sound,
 uint32_t msgMsgSink_40C8_p39(void* sound, uint8_t index);         // @ 0x824540C8  offset of an RPC
 void*    rage_8D90(void* engine, uint32_t rpcOffset);             // @ 0x82448D90
 extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
-void     thunk_rage_free(void* memory);                           // @ 0x820C0120  operator delete
+extern "C" void rage_free(void* memory);                      // @ 0x820C00C0, through the jump at 0x820C0120
 void     atSingleton_27C0(void* scheduledEvent);                  // @ 0x824527C0  cancel
 void     atSingleton_28A8_g_28A8_1(void* scheduledEvent);         // @ 0x824528A8  schedule again
 int32_t  game_A758_h(void* scheduledEvent);                       // @ 0x8245A758

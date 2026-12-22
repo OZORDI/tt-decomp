@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "rage/fiStreamBuf.h"
 #include "ph_archetype.hpp"
 
 #include "rage/fiAssetManager.hpp"

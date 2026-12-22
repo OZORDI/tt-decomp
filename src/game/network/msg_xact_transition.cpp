@@ -556,7 +556,7 @@ Result VariationSelector::SelectByValue(float value, uint16_t* index, uint32_t* 
         *soundOffset = ranges[chosen].m_soundOffset;
         *index = chosen;
     }
-    thunk_rage_free(matches);
+    rage_free(matches);
     return kOk;
 }
 

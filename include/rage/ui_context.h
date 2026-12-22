@@ -33,17 +33,6 @@ void rage_RegisterUIContext(void* pContext, uint32_t categoryId, const char* nam
  */
 void rage_RenderDebugOverlay(void);
 
-/**
- * rage_SetRenderMode @ 0x8214F9A8 | size: 0xB0
- * 
- * Configures the render mode and FPS target. Sets up render device
- * parameters and initializes the rendering pipeline.
- * 
- * @param targetFPS  Target frames per second (typically 30 or 60)
- * @param flags      Render mode flags
- */
-void rage_SetRenderMode(int32_t targetFPS, int32_t flags);
-
 #ifdef __cplusplus
 }
 #endif

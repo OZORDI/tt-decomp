@@ -4,6 +4,7 @@
  */
 
 #include "ph_bound_layout.hpp"
+#include "ph_segment_tests.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 
@@ -205,4 +206,61 @@ void phBoundGeometry_ComputeSphereAndBox(const void* self, phVec4* outCentre, fl
         outMax->y = high.y;
         outMax->z = high.z;
     }
+}
+
+/** Whether a line crosses a triangle: against its normal, or from either side if `twoSided`. */
+static bool CrossesTriangle(const phVec4& start, const phVec4& delta, const phVec4& v0, const phVec4& v1,
+                            const phVec4& v2, bool twoSided, bool* isParallel) {
+    const phVec4 side1 = v1 - v0;
+    const phVec4 side2 = v2 - v0;
+    const phVec4 across = phCross3(delta, side2);
+    float determinant = phDot3(side1, across);
+    float sign = 1.0f;
+    if (twoSided && !(determinant > 0.0f)) {
+        determinant = -determinant;
+        sign = -1.0f;
+    }
+    *isParallel = determinant < 7.62939453e-06f;  // 2^-17
+    if (*isParallel) {
+        return false;
+    }
+    const phVec4 fromCorner = start - v0;
+    const float u = phDot3(fromCorner, across) * sign;
+    if (u < 0.0f || u > determinant) {
+        return false;
+    }
+    const float v = phDot3(delta, phCross3(fromCorner, side1)) * sign;
+    return !(v < 0.0f) && !(v + u > determinant);
+}
+
+static bool CrossesPolygon(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
+                           const phVec4* end, bool twoSided) {
+    const phVec4& v0 = vertices[polygon->m_vertex[0]];
+    const phVec4& v2 = vertices[polygon->m_vertex[2]];
+    const phVec4 delta = *end - *start;
+    bool isParallel;
+    if (CrossesTriangle(*start, delta, v0, vertices[polygon->m_vertex[1]], v2, twoSided, &isParallel)) {
+        return true;
+    }
+    if (isParallel || polygon->m_vertex[3] == 0) {
+        return false;
+    }
+    return CrossesTriangle(*start, delta, v0, v2, vertices[polygon->m_vertex[3]], twoSided, &isParallel);
+}
+
+/**
+ * phPolygonLayout_LineEnters @ 0x822203C8 | size: 0x1E4
+ *
+ * Whether the line through two points passes through a polygon against its
+ * normal. The points only give the direction; where they lie does not matter.
+ */
+bool phPolygonLayout_LineEnters(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
+                                const phVec4* end) {
+    return CrossesPolygon(polygon, vertices, start, end, false);
+}
+
+/** phPolygonLayout_LineCrosses @ 0x822205B0 | size: 0x238. The same from either side. */
+bool phPolygonLayout_LineCrosses(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
+                                 const phVec4* end) {
+    return CrossesPolygon(polygon, vertices, start, end, true);
 }

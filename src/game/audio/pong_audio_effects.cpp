@@ -1,702 +1,714 @@
-// Forward declaration: sin() shim used by SetParameter (definition below)
-extern "C" double sin(double);
-static double sin_compat(double x) { return sin(x); }
-
 /**
- * pong_audio_effects.cpp — XAudio2 IXAPO Audio Effect Implementations
+ * pong_audio_effects.cpp — CPeakMeterEffect, CCompEffect and CDelayEffect
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * @ 0x821AD040-0x821B26A8
- *
- * Implements the IXAPO + IXAPOParameters surface for all in-game effects.
- * The observed vtable re-uses slots 3 and 4 as parameter get/set by index
- * (IXAPOParameters), guarded by a process-wide XAPO critical section.
- *
- * Effects implemented in this file:
- *   - CShelvingFilterEffect  (low/high shelf EQ)
- *   - CPeakMeterEffect       (audio level metering)
- *   - CCompEffect            (dynamic range compressor)
- *   - CBiquadFilterEffect    (parametric biquad IIR)
+ * SetParameter takes the spin lock of the audio library and, as in the original, keeps it
+ * when it refuses a value.
  */
 
-#include "pong_audio.hpp"
-#include <cstdint>
-#include <cstring>
+#include "pong_audio_effects.hpp"
 
-// ── External kernel / XAPO runtime helpers ─────────────────────────────────
-// ke_EnterOrLeaveXapoLock takes an encoded <class:slot> identifier; the
-// caller selects Enter vs. Leave by passing kXapoLockParamEnter /
-// kXapoLockParamLeave. All parameter accessors wrap their work in this pair.
-extern "C" void ke_EnterOrLeaveXapoLock(uint32_t lockSelector);
-extern "C" void xapo_UnpackBuffer(const void* desc, void* outInfo);
-// Natural-log and pow helpers used by SetParameter on dB / Q inputs.
-extern "C" double rage_pow_decibel_to_linear(double valueDb);  // 10^(x/20)
-extern "C" double rage_pow10(double exponent);                  // 10^x
+#include <math.h>
+#include <new>
+#include <string.h>
+
+extern "C" int32_t XAudioGetSpeakerConfig(uint32_t* config);
 
 namespace {
 
-using pong_audio::kXapoLockParamEnter;
-using pong_audio::kXapoLockParamLeave;
-using pong_audio::kHrOk;
-using pong_audio::kHrInvalidArg;
+constexpr float kSampleRate         = 48000.0f;
+constexpr float kMinusSampleSeconds = -4.58333343e-05f;  // @ 0x82079E8C  -2.2 / 48000
 
-// Width of the IXAPOParameters value slot (two 32-bit words — float value
-// plus padding, copied as a single 64-bit store in the scaffold).
-struct ParamSlot {
-    float    value;
-    uint32_t _tailPad;
-};
-
-// ── Reference constant pools extracted from lbl_8202D0E8 and friends ──
-// These were literal pools near the switch tables.  We expose them as named
-// constants so the function bodies stay free of hex and magic-number
-// literals.
-constexpr float kOne              = 1.0f;
-constexpr float kSampleRateLoHz   = 1.0f;       // min allowed sample rate
-constexpr float kFreqRangeLo      = 10.0f;      // min allowed cut-off (Hz)
-constexpr float kFreqRangeHi      = 22000.0f;   // Nyquist-ish upper bound
-constexpr float kGainDbLo         = -96.0f;     // min allowed gain (dB)
-constexpr float kGainDbHi         = 24.0f;      // max allowed gain (dB)
-constexpr float kQLo              = 0.1f;
-constexpr float kQHi              = 10.0f;
-constexpr float kShelfModeLo      = 1.0f;
-constexpr float kShelfModeHi      = 3.0f;
-constexpr float kTwoPi            = 6.2831853071795864769f;
-
-// RAII for the XAPO parameter critical section so every early return is
-// balanced without repeating the Leave call.
-class XapoParamLock {
-public:
-    XapoParamLock()  { ke_EnterOrLeaveXapoLock(kXapoLockParamEnter); }
-    ~XapoParamLock() { ke_EnterOrLeaveXapoLock(kXapoLockParamLeave); }
-    XapoParamLock(const XapoParamLock&) = delete;
-    XapoParamLock& operator=(const XapoParamLock&) = delete;
-};
-
-// Buffer descriptor emitted by xapo_UnpackBuffer (see Process paths).
-struct UnpackedBuffer {
-    uint8_t  _pad0;
-    uint8_t  channelCount;
-    uint8_t  _pad2[6];
-    float*   pSamples;
-};
-
-// Clamp helper that avoids pulling in <algorithm> in a freestanding unit.
-inline bool inRangeInclusive(float value, float lo, float hi) {
-    return value >= lo && value <= hi;
+/** 10 to the power of an exponent, computed in double precision as in the original */
+inline float Pow10(double exponent) {
+    return static_cast<float>(pow(10.0, exponent));
 }
 
-inline void writeFloatSlot(void* outValue, float v) {
-    ParamSlot slot{v, 0u};
-    std::memcpy(outValue, &slot, sizeof(slot));
+inline float ToDecibels(float linear) {
+    return static_cast<float>(log10(linear) * 20.0);
 }
 
-inline float readFloatSlot(const void* pValue) {
-    float v;
-    std::memcpy(&v, pValue, sizeof(v));
-    return v;
+inline bool IsOutside(float value, float low, float high) {
+    return value > high || value < low;
 }
 
-} // anonymous namespace
-
-
-// ===========================================================================
-// CShelvingFilterEffect — Low/High Shelf EQ Filter
-// vtable @ 0x8203B288
-// ===========================================================================
-
-// ---------------------------------------------------------------------------
-// CShelvingFilterEffect::GetRegistrationProperties @ 0x821AE198
-//
-// Minimal IXAPO registration metadata.  The scaffold zeroes a small header
-// struct and sets the "valid" byte to 1.  Layout of the output record:
-//   +0x00 valid flag (u8 = 1)
-//   +0x02 flags     (u16 = 0)
-//   +0x04 reserved  (u8  = 0)
-// ---------------------------------------------------------------------------
-void CShelvingFilterEffect::GetRegistrationProperties(void* outProps) {
-    struct XapoRegistration {
-        uint8_t  valid;
-        uint8_t  _pad1;
-        uint16_t flags;
-        uint8_t  reserved;
-    };
-    XapoRegistration record{};
-    record.valid    = 1;
-    record.flags    = 0;
-    record.reserved = 0;
-    std::memcpy(outProps, &record, sizeof(record));
+inline void WriteFloat(audEffectParam* out, float value) {
+    audEffectParam result;
+    result.m_bits = 0;
+    result.m_float = value;
+    *out = result;
 }
 
-// ---------------------------------------------------------------------------
-// CShelvingFilterEffect::GetParameter @ 0x821AE1B8 | size 0x10C
-//
-// IXAPOParameters::GetParameter style accessor.  Selects one of seven scalar
-// fields by index and writes it into a float-sized output slot.  Returns
-// E_INVALIDARG for any out-of-range index.
-// ---------------------------------------------------------------------------
-int CShelvingFilterEffect::GetParameter(uint8_t paramIndex, void* outValue) {
-    XapoParamLock lock;
+} // namespace
 
-    ParamSlot slot{0.0f, 0u};
-    int hr = kHrOk;
+// =============================================================================
+// CPeakMeterEffect
+// =============================================================================
 
-    switch (paramIndex) {
-        case 0: slot.value = static_cast<float>(this->m_sampleRate); break;
-        case 1: slot.value = this->m_frequency;                      break;
-        case 2: slot.value = this->m_lowGain;                        break;
-        case 3: slot.value = this->m_highGain;                       break;
-        case 4: slot.value = this->m_lowQ;                           break;
-        case 5: slot.value = this->m_highQ;                          break;
-        case 6: slot.value = static_cast<float>(this->m_mode);       break;
-        default: hr = kHrInvalidArg; break;
-    }
-    std::memcpy(outValue, &slot, sizeof(slot));
-    return hr;
+/** The other two history arrays and +0x28 stay unset until Init, as in the original. */
+CPeakMeterEffect::CPeakMeterEffect() {
+    m_refCount = 1;
+    m_allocator = nullptr;
+    m_writeIndex = 0;
+    m_clipCounts = nullptr;
+    m_historyFull = 0;
+    m_format = audEffectFormat();
 }
 
-// ---------------------------------------------------------------------------
-// CShelvingFilterEffect::SetParameter @ 0x821AE2C8 | size 0x218
-//
-// Range-validates the incoming float against each parameter's permitted
-// interval, then stores it.  Index 1 (frequency) additionally precomputes
-// m_sinFreq = sin(2π·f / sampleRate) · 0.5f — used as the output gain of
-// the cascaded biquad in Process.
-// ---------------------------------------------------------------------------
-int CShelvingFilterEffect::SetParameter(uint8_t paramIndex, const void* pValue) {
-    XapoParamLock lock;
+/** CPeakMeterEffect::Init @ 0x821AD6B0 | size: 0xD4 */
+int32_t CPeakMeterEffect::Init(const audEffectFormat* format, audEffectAllocator* allocator) {
+    m_format = *format;
+    m_allocator = allocator;
 
-    if (paramIndex > 6) {
-        return kHrInvalidArg;
-    }
-    const float v = readFloatSlot(pValue);
-
-    switch (paramIndex) {
-        case 0: {
-            // sampleRate: validated against [kSampleRateLoHz, kFreqRangeHi],
-            // stored as int32.
-            if (!inRangeInclusive(v, kSampleRateLoHz, kFreqRangeHi)) {
-                return kHrInvalidArg;
-            }
-            this->m_sampleRate = static_cast<int32_t>(v);
-            return kHrOk;
-        }
-        case 1: {
-            if (!inRangeInclusive(v, kFreqRangeLo, kFreqRangeHi)) {
-                return kHrInvalidArg;
-            }
-            this->m_frequency = v;
-            // Precompute the biquad output scaling factor.
-            const double twoPiF = static_cast<double>(kTwoPi) * static_cast<double>(v);
-            const double sampleRate = static_cast<double>(this->m_sampleRate);
-            const double arg = (sampleRate > 0.0) ? (twoPiF / sampleRate) : 0.0;
-            // atSingleton_1308 is the game's sin() wrapper — results get
-            // scaled by 0.5 (lbl_8202D128+0 literal) in the scaffold.
-            this->m_sinFreq = static_cast<float>(0.5 * sin_compat(arg));
-            return kHrOk;
-        }
-        case 2: {
-            if (!inRangeInclusive(v, kGainDbLo, kGainDbHi)) return kHrInvalidArg;
-            this->m_lowGain  = v; return kHrOk;
-        }
-        case 3: {
-            if (!inRangeInclusive(v, kGainDbLo, kGainDbHi)) return kHrInvalidArg;
-            this->m_highGain = v; return kHrOk;
-        }
-        case 4: {
-            if (!inRangeInclusive(v, kQLo, kQHi)) return kHrInvalidArg;
-            this->m_lowQ     = v; return kHrOk;
-        }
-        case 5: {
-            if (!inRangeInclusive(v, kQLo, kQHi)) return kHrInvalidArg;
-            this->m_highQ    = v; return kHrOk;
-        }
-        case 6: {
-            if (!inRangeInclusive(v, kShelfModeLo, kShelfModeHi)) return kHrInvalidArg;
-            this->m_mode     = static_cast<int32_t>(v);
-            return kHrOk;
-        }
-    }
-    return kHrInvalidArg;
-
-    // ── Note: sin_compat() is provided by the rage math shim.  On the 360
-    //    build it routes to atSingleton_1308 (the f64 sin wrapper at
-    //    0x82431308).  The 0.5× scale comes from the literal at
-    //    lbl_8202D128+0x00 (stored as a double pair).
+    const uint32_t size = m_format.m_historyLength * m_format.m_channelCount * sizeof(float);
+    m_clipCounts = static_cast<float*>(allocator->Alloc(size));
+    memset(m_clipCounts, 0, size);
+    m_peaks = static_cast<float*>(allocator->Alloc(size));
+    memset(m_peaks, 0, size);
+    m_rmsLevels = static_cast<float*>(allocator->Alloc(size));
+    memset(m_rmsLevels, 0, size);
+    return kEffectOk;
 }
 
-// ---------------------------------------------------------------------------
-// CShelvingFilterEffect::UnlockForProcess @ 0x821AE4E0 | size 0x10
-//
-// Copies the effect-wide ref-count / status word (+0x04) to the caller.
-// No allocation is freed because the biquad state is embedded in the
-// object itself.
-// ---------------------------------------------------------------------------
-int CShelvingFilterEffect::UnlockForProcess(void* outParam) {
-    std::memcpy(outParam, &this->m_refCount, sizeof(int32_t));
-    return kHrOk;
-}
+/**
+ * CPeakMeterEffect::Process @ 0x821AD788 | size: 0x24C
+ *
+ * Measures the block and leaves the samples alone.
+ */
+int32_t CPeakMeterEffect::Process(void* frameBuffer) {
+    audEffectBlock block;
+    xaudGetEffectBlock(frameBuffer, &block);
 
-// ---------------------------------------------------------------------------
-// CShelvingFilterEffect::Process @ 0x821ADE28 | size 0x36C
-//
-// Cascaded transposed-direct-form-II biquad shelf filter.  For each
-// interleaved channel it applies the low-shelf and/or high-shelf section
-// based on m_mode, then scales the output by m_sinFreq.
-//
-// Coefficient layout (per section, 5 floats each):
-//   low shelf  : this + 0x0C ..0x1C  (b0,b1,b2,a1,a2)
-//   high shelf : this + 0x20 ..0x30
-//
-// State layout (per channel, 2 floats per section, interleaved):
-//   low shelf  : this + 0x34..+0x38 for ch0, +0x4C..+0x50 for ch1
-//   high shelf : this + 0x64..+0x68 for ch0, +0x7C..+0x80 for ch1
-//
-// The game always feeds a 64-frame block.  No state is required between
-// blocks besides what is stored on the object.
-// ---------------------------------------------------------------------------
-void CShelvingFilterEffect::Process(void* pInputBuffer) {
-    UnpackedBuffer info{};
-    xapo_UnpackBuffer(pInputBuffer, &info);
-    if (info.channelCount == 0) return;
+    const uint32_t channelCount = m_format.m_channelCount;
+    const uint32_t filled = block.m_channelCount < channelCount ? block.m_channelCount : channelCount;
+    const uint32_t row = (m_writeIndex % m_format.m_historyLength) * channelCount;
 
-    // Coefficients — hoisted out of the per-sample loop.
-    auto* coeffsBase = reinterpret_cast<const float*>(
-        reinterpret_cast<const uint8_t*>(this) + 12);
-    const float b0Lo = coeffsBase[0];
-    const float b1Lo = coeffsBase[1];
-    const float b2Lo = coeffsBase[2];
-    const float a1Lo = coeffsBase[3];
-    const float a2Lo = coeffsBase[4];
-    const float b0Hi = coeffsBase[5];
-    const float b1Hi = coeffsBase[6];
-    const float b2Hi = coeffsBase[7];
-    const float a1Hi = coeffsBase[8];
-    const float a2Hi = coeffsBase[9];
-
-    const int   mode       = this->m_mode;
-    const float outputGain = this->m_sinFreq;
-
-    // Per-channel state base pointer — indexed as state[ch * 6 + i].
-    auto* stateBase = reinterpret_cast<float*>(
-        reinterpret_cast<uint8_t*>(this) + 52);
-
-    constexpr int kFramesPerBlock = 64;
-    const int channelCount = info.channelCount;
-
-    for (int ch = 0; ch < channelCount; ++ch) {
-        float* loState = &stateBase[ch * 6 + 0];
-        float* hiState = &stateBase[ch * 6 + 2];
-
-        for (int frame = 0; frame < kFramesPerBlock; ++frame) {
-            const int sampleIdx = frame * channelCount + ch;
-            float x = info.pSamples[sampleIdx];
-            float y = x;
-
-            if (mode == 1 || mode == 3) {
-                // Low shelf, transposed direct form II.
-                const float out = b0Lo * x + loState[0];
-                loState[0] = b1Lo * x - a1Lo * out + loState[1];
-                loState[1] = b2Lo * x - a2Lo * out;
-                y = out;
-            }
-            if (mode == 2 || mode == 3) {
-                const float in = y;
-                const float out = b0Hi * in + hiState[0];
-                hiState[0] = b1Hi * in - a1Hi * out + hiState[1];
-                hiState[1] = b2Hi * in - a2Hi * out;
-                y = out;
-            }
-
-            info.pSamples[sampleIdx] = outputGain * y;
-        }
-    }
-}
-
-
-// ===========================================================================
-// CPeakMeterEffect — Audio Level Meter
-// vtable @ 0x8203B260
-// ===========================================================================
-
-// ---------------------------------------------------------------------------
-// CPeakMeterEffect::GetRegistrationProperties @ 0x821AD9D8 | size 0x1C
-//
-// Same shape as the shelving filter's variant — zero, then mark valid.
-// ---------------------------------------------------------------------------
-void CPeakMeterEffect::GetRegistrationProperties(void* outProps) {
-    struct XapoRegistration {
-        uint8_t  valid;
-        uint8_t  _pad1;
-        uint16_t flags;
-        uint8_t  reserved;
-    };
-    XapoRegistration record{};
-    record.valid    = 1;
-    record.flags    = 0;
-    record.reserved = 0;
-    std::memcpy(outProps, &record, sizeof(record));
-}
-
-// ---------------------------------------------------------------------------
-// CPeakMeterEffect::GetPeakValues @ 0x821AD9F8 | size 0x248
-//
-// Parameter-style getter that also *recomputes* the current peak values
-// across the active channels.  For each channel the routine scans
-// m_frameCount samples (unrolled 4×) and tracks the maximum absolute value
-// seen in two parallel taps (m_pInputBufA/B vs. m_pInputBufC/D — the scaffold
-// reads from four parallel base pointers, matching the four stored
-// m_pInputBuf* pointers in the object).
-//
-// The `channelMask` argument matches a subset of channels to expose.  A non-
-// zero `channelMask` with no active channels short-circuits with E_INVALIDARG,
-// the same behaviour the scaffold shows at loc_821ADA38.
-//
-// Output layout (per scaffold):
-//   +0x04        refCount (m_refCount copied through)
-//   +0x00,+0x20  peak values for ch0 / ch1 (packed into the output struct
-//                 supplied by the caller at 'outPeaks'; treated as opaque
-//                 40-byte record elsewhere).
-//
-// Only the higher-level summary writes are lifted here — the detailed per-
-// frame unroll is preserved with the same semantics but in normal C++ form.
-// ---------------------------------------------------------------------------
-int CPeakMeterEffect::GetPeakValues(uint8_t channelMask, void* outPeaks) {
-    XapoParamLock lock;
-
-    // The scaffold treats a non-zero channelMask byte as "invalid", i.e. the
-    // effect only exposes the aggregate [ch0 + ch1] snapshot — callers must
-    // pass 0 to get the full record.
-    if (channelMask != 0) {
-        return kHrInvalidArg;
-    }
-
-    // outPeaks is a struct written via an output pointer that is itself
-    // fetched from *(void**)pPeakRecord — we mirror that indirection.
-    void* pPeakRecord = *reinterpret_cast<void**>(outPeaks);
-
-    // Copy through the ref-count snapshot so callers can detect stale data.
-    const int32_t refSnapshot = this->m_refCount;
-    std::memcpy(static_cast<uint8_t*>(pPeakRecord) + 4, &refSnapshot, sizeof(refSnapshot));
-
-    const int32_t frameCount = this->m_frameCount;
-    if (frameCount <= 0) {
-        return kHrOk;
-    }
-
-    float peakL = 0.0f;
-    float peakR = 0.0f;
-
-    // Walk the two parallel taps for each channel.  The scaffold unrolls by
-    // 4 for the common path; a tail loop handles the remainder.
-    const float* inputA = this->m_pInputBufA;
-    const float* inputB = this->m_pInputBufB;
-    const float* inputC = this->m_pInputBufC;
-    const float* inputD = this->m_pInputBufD;
-    if (inputA == nullptr || inputB == nullptr || inputC == nullptr || inputD == nullptr) {
-        return kHrOk;
-    }
-
-    const uint32_t channelCount = this->m_channelCount;
-    const int strideElements = static_cast<int>(channelCount);
-
-    auto accumulate = [&](const float* src, float& peak) {
-        const int unrolled = frameCount & ~3;
-        int i = 0;
-        for (; i < unrolled; i += 4) {
-            const float v0 = src[(i + 0) * strideElements];
-            const float v1 = src[(i + 1) * strideElements];
-            const float v2 = src[(i + 2) * strideElements];
-            const float v3 = src[(i + 3) * strideElements];
-            if (peak < v0) peak = v0;
-            if (peak < v1) peak = v1;
-            if (peak < v2) peak = v2;
-            if (peak < v3) peak = v3;
-        }
-        for (; i < frameCount; ++i) {
-            const float v = src[i * strideElements];
-            if (peak < v) peak = v;
-        }
-    };
-
-    accumulate(inputA, peakL);
-    accumulate(inputC, peakR);
-
-    // Peak values live at +0x00 and +0x20 inside the peak record.
-    std::memcpy(static_cast<uint8_t*>(pPeakRecord) + 0x00, &peakL, sizeof(peakL));
-    std::memcpy(static_cast<uint8_t*>(pPeakRecord) + 0x20, &peakR, sizeof(peakR));
-
-    return kHrOk;
-}
-
-// ---------------------------------------------------------------------------
-// CPeakMeterEffect::LockForProcess @ 0x821ADC40 | size 0x6C
-//
-// Validates the caller-supplied `mode` byte and acquires the XAPO parameter
-// lock.  The scaffold keeps two code paths:
-//   * mode != 0  → return E_INVALIDARG without releasing the enter lock (the
-//                  caller is expected to retry).  We preserve that behaviour.
-//   * mode == 0  → take the Leave transition to pair with a later Enter and
-//                  return S_OK.
-// ---------------------------------------------------------------------------
-int CPeakMeterEffect::LockForProcess(uint8_t mode) {
-    ke_EnterOrLeaveXapoLock(kXapoLockParamEnter);
-    if (mode != 0) {
-        return kHrInvalidArg;
-    }
-    ke_EnterOrLeaveXapoLock(kXapoLockParamLeave);
-    return kHrOk;
-}
-
-// ---------------------------------------------------------------------------
-// CPeakMeterEffect::UnlockForProcess @ 0x82468980 | size 0x10
-//
-// Publishes the currently-cached peak snapshot flags to the caller.
-// ---------------------------------------------------------------------------
-int CPeakMeterEffect::UnlockForProcess(void* outFlags) {
-    std::memcpy(outFlags, &this->m_peakSnapshotFlags, sizeof(uint32_t));
-    return kHrOk;
-}
-
-// ---------------------------------------------------------------------------
-// CPeakMeterEffect::Process @ 0x821AD788 | size 0x250
-//
-// Audio pass-through with peak accumulation.  The effect does not modify the
-// sample data; it scans the interleaved buffer and updates the internal peak
-// tracker for the 40-byte output record read later by GetPeakValues().
-// ---------------------------------------------------------------------------
-void CPeakMeterEffect::Process(void* pInputBuffer) {
-    UnpackedBuffer info{};
-    xapo_UnpackBuffer(pInputBuffer, &info);
-    if (info.channelCount == 0) return;
-
-    const int channelCount  = info.channelCount;
-    const int frameCount    = this->m_frameCount;
-    if (frameCount <= 0) return;
-
-    float* samples = info.pSamples;
-    for (int ch = 0; ch < channelCount; ++ch) {
+    const float* sample = block.m_samples;
+    for (uint8_t channel = 0; channel < channelCount; channel++) {
         float peak = 0.0f;
-        for (int frame = 0; frame < frameCount; ++frame) {
-            const float v = samples[frame * channelCount + ch];
-            const float a = (v < 0.0f) ? -v : v;
-            if (peak < a) peak = a;
+        float clipCount = 0.0f;
+        float power = 0.0f;
+        float rms = 0.0f;
+        if (channel < filled) {
+            for (uint32_t i = 0; i < kEffectBlockSamples; i++, sample++) {
+                const float magnitude = fabsf(*sample);
+                power = *sample * *sample + power;
+                if (!(peak > magnitude)) {
+                    peak = magnitude;
+                }
+                if (magnitude > 2.0f) {
+                    clipCount += 1.0f;
+                }
+            }
+            rms = static_cast<float>(sqrt(power * (1.0f / kEffectBlockSamples)));
         }
-        // Publish the latest peak into the per-channel slot of the output
-        // record.  The record base lives at m_pInputBufA and each channel
-        // takes 32 bytes.
-        if (this->m_pInputBufA != nullptr) {
-            std::memcpy(reinterpret_cast<uint8_t*>(this->m_pInputBufA) + ch * 0x20,
-                        &peak, sizeof(peak));
-        }
+        m_rmsLevels[row + channel] = rms;
+        m_clipCounts[row + channel] = clipCount;
+        m_peaks[row + channel] = peak;
     }
+
+    if (channelCount == 8 && filled == 6) {
+        DownmixToStereo(block.m_samples);
+    }
+
+    m_writeIndex++;
+    if (m_writeIndex == channelCount) {  // the original compares with the channel count, not the history
+        m_historyFull = 1;
+    }
+    return kEffectOk;
 }
 
+/** Part of Process: stores a stereo mix of 5.1 sound as channels 6 and 7, always in the first history row. */
+void CPeakMeterEffect::DownmixToStereo(const float* samples) {
+    const float* left = samples;
+    const float* right = samples + kEffectBlockSamples;
+    const float* centre = samples + 2 * kEffectBlockSamples;
+    const float* leftRear = samples + 4 * kEffectBlockSamples;
+    const float* rightRear = samples + 5 * kEffectBlockSamples;
 
-// ===========================================================================
-// CCompEffect — Compressor / Limiter
-// vtable @ 0x8203B54C
-// ===========================================================================
-
-// ---------------------------------------------------------------------------
-// CCompEffect::GetParameter @ 0x821B1260 | size 0x140
-//
-// Compressor parameters (index → field, inferred from scaffold+layout):
-//   0: m_threshold  (dB)
-//   1: m_ratio
-//   2: m_attackMs
-//   3: m_releaseMs
-//   4: m_makeupDb
-// The actual field offsets live past the 32-byte biquad prologue the effect
-// shares with the other XAPOs; callers always go through this accessor so
-// the concrete offsets do not leak out.
-// ---------------------------------------------------------------------------
-int CCompEffect::GetParameter(uint8_t paramIndex, void* outValue) {
-    XapoParamLock lock;
-
-    if (paramIndex > 4) {
-        return kHrInvalidArg;
-    }
-
-    // Field offsets for compressor parameters (reconstructed from the
-    // scaffold's switch targets).  Kept internal to the accessor.
-    static constexpr size_t kCompParamOffsets[5] = {
-        /* threshold  */ 0x80,
-        /* ratio      */ 0x84,
-        /* attackMs   */ 0x88,
-        /* releaseMs  */ 0x8c,
-        /* makeupDb   */ 0x90,
-    };
-
-    const auto* base = reinterpret_cast<const uint8_t*>(this);
-    float value;
-    std::memcpy(&value, base + kCompParamOffsets[paramIndex], sizeof(value));
-    writeFloatSlot(outValue, value);
-    return kHrOk;
-}
-
-// ---------------------------------------------------------------------------
-// CCompEffect::SetParameter @ 0x821B13A0 | size 0x2F4
-//
-// Range-validates each compressor parameter against its allowed interval
-// and stores the normalised value back on the effect object.  The exact
-// conversion used by each case (pow10 on dB, ms→seconds on time constants,
-// etc.) mirrors the scaffold's pow/div sequences.
-// ---------------------------------------------------------------------------
-int CCompEffect::SetParameter(uint8_t paramIndex, const void* pValue) {
-    XapoParamLock lock;
-
-    if (paramIndex > 4) {
-        return kHrInvalidArg;
-    }
-    const float v = readFloatSlot(pValue);
-
-    // Ranges cribbed from the literal pool referenced by the scaffold.
-    struct ParamDef { float lo, hi; size_t offset; bool decibelToLinear; };
-    static constexpr ParamDef kParams[5] = {
-        /* threshold  */ { -60.0f,   0.0f, 0x80, true  },
-        /* ratio      */ {   1.0f,  20.0f, 0x84, false },
-        /* attackMs   */ {   0.1f, 500.0f, 0x88, false },
-        /* releaseMs  */ {   1.0f, 5000.f, 0x8c, false },
-        /* makeupDb   */ {   0.0f,  24.0f, 0x90, true  },
-    };
-
-    const ParamDef& def = kParams[paramIndex];
-    if (!inRangeInclusive(v, def.lo, def.hi)) {
-        return kHrInvalidArg;
-    }
-
-    const float stored = def.decibelToLinear
-        ? static_cast<float>(rage_pow_decibel_to_linear(static_cast<double>(v)))
-        : v;
-
-    auto* base = reinterpret_cast<uint8_t*>(this);
-    std::memcpy(base + def.offset, &stored, sizeof(stored));
-    return kHrOk;
-}
-
-
-// ===========================================================================
-// CBiquadFilterEffect — Parametric Biquad IIR
-// vtable @ 0x8203B598
-// ===========================================================================
-
-// ---------------------------------------------------------------------------
-// CBiquadFilterEffect::GetParameter @ 0x821B22F0 | size 0x118
-//
-// Parameter indices:
-//   0: m_sampleRate   (int32, returned as float)
-//   1: m_centerFreq
-//   2: m_gainDb       (scaled: log10-based, via the game's pow helper)
-//   3: m_bandwidth
-//   4: m_qFactor      (scaled through pow10 on return)
-//
-// The scaffold reads a default value of 1.0f from a constant pool before the
-// switch (lbl_8202D128-0x18) and overwrites it on every successful index.
-// ---------------------------------------------------------------------------
-int CBiquadFilterEffect::GetParameter(uint8_t paramIndex, void* outValue) {
-    XapoParamLock lock;
-
-    if (paramIndex > 4) {
-        writeFloatSlot(outValue, kOne);
-        return kHrInvalidArg;
-    }
-
-    float value = kOne;
-    switch (paramIndex) {
-        case 0:
-            value = static_cast<float>(this->m_sampleRate);
-            break;
-        case 1:
-            value = this->m_centerFreq;
-            break;
-        case 2: {
-            // Stored as natural gain; surfaced as dB via 20·log10.
-            const double linear = static_cast<double>(this->m_gainDb);
-            const double scale  = static_cast<double>(kOne); // lbl_8202D128+0x00
-            value = static_cast<float>(rage_pow10(linear) * scale);
-            break;
-        }
-        case 3:
-            value = this->m_bandwidth;
-            break;
-        case 4: {
-            const double linear = static_cast<double>(this->m_qFactor);
-            const double scale  = static_cast<double>(kOne);
-            value = static_cast<float>(rage_pow10(linear) * scale);
-            break;
+    float peak[2] = {0.0f, 0.0f};
+    float clipCount[2] = {0.0f, 0.0f};
+    for (uint32_t i = 0; i < kEffectBlockSamples; i++) {
+        const float middle = centre[i] * 0.75f;
+        const float mix[2] = {
+            (leftRear[i] * 0.5f + left[i]) + middle,
+            (rightRear[i] * 0.5f + right[i]) + middle,
+        };
+        for (uint32_t side = 0; side < 2; side++) {
+            const float magnitude = fabsf(mix[side]);
+            if (!(peak[side] > magnitude)) {
+                peak[side] = magnitude;
+            }
+            if (magnitude > 2.0f) {
+                clipCount[side] += 1.0f;
+            }
         }
     }
-
-    writeFloatSlot(outValue, value);
-    return kHrOk;
+    for (uint32_t side = 0; side < 2; side++) {
+        m_clipCounts[6 + side] = clipCount[side];
+        m_peaks[6 + side] = peak[side];
+    }
 }
 
-// ---------------------------------------------------------------------------
-// CBiquadFilterEffect::SetParameter @ 0x821B2408 | size 0x214
-//
-// Mirror of the getter: validate against the allowed interval, then store.
-// Parameter 2 and 4 apply a log10 conversion before storage so that the
-// cached value is the natural-domain exponent used inside Process.
-// ---------------------------------------------------------------------------
-int CBiquadFilterEffect::SetParameter(uint8_t paramIndex, const void* pValue) {
-    XapoParamLock lock;
-
-    if (paramIndex > 4) {
-        return kHrInvalidArg;
-    }
-    const float v = readFloatSlot(pValue);
-
-    struct ParamDef { float lo, hi; };
-    static constexpr ParamDef kParams[5] = {
-        /* sampleRate */ { kSampleRateLoHz, kFreqRangeHi },
-        /* centerFreq */ { kFreqRangeLo,    kFreqRangeHi },
-        /* gainDb     */ { kGainDbLo,       kGainDbHi    },
-        /* bandwidth  */ { kQLo,            kQHi         },
-        /* qFactor    */ { kQLo,            kQHi         },
-    };
-    const ParamDef& def = kParams[paramIndex];
-    if (!inRangeInclusive(v, def.lo, def.hi)) {
-        return kHrInvalidArg;
-    }
-
-    switch (paramIndex) {
-        case 0: this->m_sampleRate = static_cast<int32_t>(v); return kHrOk;
-        case 1: this->m_centerFreq = v;                        return kHrOk;
-        case 2:
-            // Store as ln/pow domain so Process can multiply without an
-            // extra conversion.
-            this->m_gainDb = static_cast<float>(
-                rage_pow_decibel_to_linear(static_cast<double>(v)));
-            return kHrOk;
-        case 3: this->m_bandwidth = v;                         return kHrOk;
-        case 4:
-            this->m_qFactor = static_cast<float>(
-                rage_pow_decibel_to_linear(static_cast<double>(v)));
-            return kHrOk;
-    }
-    return kHrInvalidArg;
+/** CPeakMeterEffect::GetInfo @ 0x821AD9D8 | size: 0x1C — shared with the compressor */
+int32_t CPeakMeterEffect::GetInfo(audEffectInfo* info) {
+    info->m_unk00 = 1;
+    info->m_unk02 = 1;
+    info->m_unk04 = 0;
+    return kEffectOk;
 }
 
-// ===========================================================================
-// Local math shim — sin() routed through the game's atSingleton_1308 on the
-// 360 build.  The host build just pulls the libc symbol; this unit stays
-// free of <cmath> to match the rest of the decomp.
-// ===========================================================================
-// sin_compat moved to top of file (forward declaration before use)
+/** CPeakMeterEffect::GetParameter @ 0x821AD9F8 | size: 0x248 — value points to an audPeakMeterReading */
+int32_t CPeakMeterEffect::GetParameter(uint8_t index, uint32_t, audEffectParam* value) {
+    int32_t status = kEffectOk;
 
-//
-// ── TODOs ─────────────────────────────────────────────────────────────────
-//  * CCompEffect::Process @ 0x821B0FD8 — RMS → envelope → gain-reduction
-//    loop.  Scaffold has no pseudocode; needs hand-lift from the PPC asm.
-//  * CBiquadFilterEffect::Process @ 0x821B1FA0 — standard biquad direct
-//    form II; state layout matches the shelving filter but without the
-//    mode switch.  Straightforward once coefficient offsets are confirmed.
-//  * CBiquadFilterEffect::CalcInputFrames @ 0x821B1F40 — small, likely
-//    a pass-through.
-//  * CDelayEffect full surface (vfn_1/2/3/4/6/7) — not touched in this
-//    batch.
-//  * rage_pow10 / rage_pow_decibel_to_linear / sin_compat — all three
-//    stubs rely on host-side math runtime; swap for atSingleton_1308 and
-//    the pow helper @ 0x82432450 when lifting those call sites.
-//
+    xaudLock(kAudLockSpinEnter);
+    if (index != 0) {
+        status = kEffectFail;
+    } else {
+        audPeakMeterReading* reading = static_cast<audPeakMeterReading*>(value->m_pointer);
+        reading->m_writeIndex = m_writeIndex;
+
+        const uint32_t historyLength = m_format.m_historyLength;
+        const uint32_t channelCount = m_format.m_channelCount;
+        for (uint32_t channel = 0; channel < channelCount; channel++) {
+            float clipCount = 0.0f;
+            float peak = 0.0f;
+            float rms = 0.0f;
+            for (uint32_t row = 0; row < historyLength; row++) {
+                const uint32_t entry = row * channelCount + channel;
+                clipCount += m_clipCounts[entry];
+                if (!(peak > m_peaks[entry])) {
+                    peak = m_peaks[entry];
+                }
+                if (!(rms > m_rmsLevels[entry])) {
+                    rms = m_rmsLevels[entry];
+                }
+            }
+            reading->m_clipRatio[channel] =
+                clipCount / static_cast<float>(historyLength) * (1.0f / kEffectBlockSamples);
+            reading->m_peak[channel] = peak;
+            reading->m_rms[channel] = rms;
+        }
+        reading->m_historyFull = m_historyFull;
+    }
+    xaudLock(kAudLockSpinLeave);
+    return status;
+}
+
+/** CPeakMeterEffect::SetParameter @ 0x821ADC40 | size: 0x6C — nothing can be set */
+int32_t CPeakMeterEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam*) {
+    xaudLock(kAudLockSpinEnter);
+    if (index != 0) {
+        return kEffectFail;
+    }
+    xaudLock(kAudLockSpinLeave);
+    return kEffectOk;
+}
+
+/** Library code shared @ 0x82468980 */
+int32_t CPeakMeterEffect::GetContext(uint32_t* context) {
+    *context = m_format.m_context;
+    return kEffectOk;
+}
+
+/** CPeakMeterEffect_GetSize @ 0x821ADCB0 | size: 0x2C — the object is 0x34 bytes in the original */
+int32_t CPeakMeterEffect_GetSize(const audEffectFormat* format, uint32_t* size) {
+    *size = format->m_historyLength * format->m_channelCount * 3 * sizeof(float) + sizeof(CPeakMeterEffect);
+    return kEffectOk;
+}
+
+/** CPeakMeterEffect_Create @ 0x821ADCE0 | size: 0xA8 — a failed allocation is not handled */
+int32_t CPeakMeterEffect_Create(const audEffectFormat* format, audEffectAllocator* allocator,
+                                IXAudioEffect** effect) {
+    void* memory = allocator->Alloc(sizeof(CPeakMeterEffect));
+    CPeakMeterEffect* meter = memory != nullptr ? new (memory) CPeakMeterEffect() : nullptr;
+    meter->Init(format, allocator);
+    *effect = meter;
+    return kEffectOk;
+}
+
+/** CPeakMeterEffect::AddRef @ 0x821ADD88 | size: 0x14 */
+uint32_t CPeakMeterEffect::AddRef() {
+    return ++m_refCount;
+}
+
+/** CPeakMeterEffect::Release @ 0x821ADDA0 | size: 0x28 — the memory belongs to the voice */
+uint32_t CPeakMeterEffect::Release() {
+    m_refCount--;
+    if (m_refCount == 0) {
+        m_clipCounts = nullptr;
+        m_peaks = nullptr;
+    }
+    return m_refCount;
+}
+
+// =============================================================================
+// CCompEffect
+// =============================================================================
+
+/** Shared code @ 0x821B26A8 */
+uint32_t CCompEffect::AddRef() {
+    return ++m_refCount;
+}
+
+/** Shared code @ 0x821AE618 */
+uint32_t CCompEffect::Release() {
+    return --m_refCount;
+}
+
+/** Shared code @ 0x821AD9D8 */
+int32_t CCompEffect::GetInfo(audEffectInfo* info) {
+    info->m_unk00 = 1;
+    info->m_unk02 = 1;
+    info->m_unk04 = 0;
+    return kEffectOk;
+}
+
+/** Shared code @ 0x821AE4E0 */
+int32_t CCompEffect::GetContext(uint32_t* context) {
+    *context = m_context;
+    return kEffectOk;
+}
+
+/** CCompEffect::CCompEffect @ 0x821B0DE0 | size: 0x1F4 */
+CCompEffect::CCompEffect(uint32_t context) {
+    m_context = context;
+    m_refCount = 1;
+    m_linkFront = 0;
+    m_threshold = 0.5f;
+    m_thresholdDb = -6.0f;
+    m_gainDb = 0.0f;
+    m_gain = 1.0f;
+    m_ratio = 2.0f;
+    m_attack = 0.005f;
+    m_release = 0.12f;
+    m_average = 0.06f;
+    for (uint32_t detector = 0; detector < 2; detector++) {
+        m_level[detector] = 0.0f;
+        m_targetGain[detector] = 0.0f;
+        m_smoothedGain[detector] = 0.0f;
+    }
+
+    m_attackRate = 1.0f - static_cast<float>(exp(kMinusSampleSeconds / m_attack));
+    m_releaseRate = 1.0f - static_cast<float>(exp(kMinusSampleSeconds / m_release));
+    const float averagedSamples = m_average * kSampleRate;
+    m_averageKeep = averagedSamples - 1.0f;
+    m_reductionSlope = 1.0f - 1.0f / m_ratio;
+    m_averageScale = 1.0f / averagedSamples;
+
+    for (int32_t decibels = 0; decibels < static_cast<int32_t>(kGainRows); decibels++) {
+        for (uint32_t quarter = 0; quarter < 4; quarter++) {
+            const float reduction = static_cast<float>(decibels) + static_cast<float>(quarter) * 0.25f;
+            m_gainTable[decibels][quarter] = Pow10(reduction * -0.05f);
+        }
+    }
+
+    uint32_t speakerConfig;
+    XAudioGetSpeakerConfig(&speakerConfig);
+    if ((speakerConfig & 0x10000) != 0) {
+        m_linkFront = 1;
+    }
+}
+
+/** Part of Process: the gain for an input level above the threshold, interpolated in the table */
+float CCompEffect::ReductionGain(float level) const {
+    constexpr float kLog10Of2 = 0.301f;  // @ 0x8202D1A0
+    constexpr float kMaxReduction = 96.0f;
+
+    // The original uses the processor's estimate of the base-2 logarithm.
+    float reduction = (log2f(level) * kLog10Of2 * 20.0f - m_thresholdDb) * m_reductionSlope;
+    if (!(reduction >= 0.0f)) {
+        reduction = 0.0f;
+    }
+    if (reduction >= kMaxReduction) {
+        reduction = kMaxReduction;
+    }
+
+    const int32_t decibels = static_cast<int32_t>(reduction);
+    float         fraction = reduction - static_cast<float>(decibels);
+    int32_t       quarter = 0;
+    if (fraction >= 0.75f) {
+        quarter = 3;
+        fraction -= 0.75f;
+    } else if (fraction >= 0.5f) {
+        quarter = 2;
+        fraction -= 0.5f;
+    } else if (fraction >= 0.25f) {
+        quarter = 1;
+        fraction -= 0.25f;
+    }
+
+    const float* entry = &m_gainTable[decibels][quarter];
+    return (entry[1] - entry[0]) * (fraction * 4.0f) + entry[0];
+}
+
+/** CCompEffect::Process @ 0x821B0FD8 | size: 0x288 — channel 3, the subwoofer, is left alone */
+int32_t CCompEffect::Process(void* frameBuffer) {
+    constexpr int32_t kSubwoofer = 3;
+
+    audEffectBlock block;
+    xaudGetEffectBlock(frameBuffer, &block);
+
+    for (int32_t channel = 0; channel < block.m_channelCount; channel++) {
+        if (channel == kSubwoofer) {
+            continue;
+        }
+        const bool     isFront = channel <= 2;
+        const uint32_t detector = m_linkFront != 0 && !isFront ? 1 : 0;
+
+        float* samples = block.m_samples + channel * kEffectBlockSamples;
+        for (uint32_t i = 0; i < kEffectBlockSamples; i++) {
+            float level = (m_averageKeep * m_level[detector] + fabsf(samples[i])) * m_averageScale;
+            m_level[detector] = level;
+            if (level == 0.0f) {
+                level = 9.99999982e-15f;  // keeps the logarithm finite
+            }
+
+            const float gain = level > m_threshold ? ReductionGain(level) : 1.0f;
+            const float rate = gain > m_targetGain[detector] ? m_attackRate : m_releaseRate;
+            const float smoothed =
+                (gain - m_smoothedGain[detector]) * rate + m_smoothedGain[detector];
+            samples[i] = m_gain * smoothed * samples[i];
+            m_targetGain[detector] = gain;
+            m_smoothedGain[detector] = smoothed;
+        }
+    }
+    return kEffectOk;
+}
+
+/** CCompEffect::GetParameter @ 0x821B1260 | size: 0x140 */
+int32_t CCompEffect::GetParameter(uint8_t index, uint32_t, audEffectParam* value) {
+    float   result = 0.0f;
+    int32_t status = kEffectOk;
+
+    xaudLock(kAudLockSpinEnter);
+    switch (index) {
+    case 0:
+        result = m_threshold;
+        m_thresholdDb = ToDecibels(m_threshold);
+        break;
+    case 1:
+        result = m_thresholdDb;
+        m_threshold = Pow10(m_thresholdDb * 0.05);
+        break;
+    case 2:  result = m_ratio; break;
+    case 3:  result = m_attack; break;
+    case 4:  result = m_release; break;
+    case 5:  result = m_gain; break;
+    case 6:  result = m_gainDb; break;
+    case 7:  result = m_average; break;
+    default: status = kEffectFail; break;
+    }
+    WriteFloat(value, result);
+    xaudLock(kAudLockSpinLeave);
+    return status;
+}
+
+/** CCompEffect::SetParameter @ 0x821B13A0 | size: 0x2F4 — the threshold in decibels (1) is read-only */
+int32_t CCompEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam* value) {
+    constexpr float kMinus96Decibels = 1.58489311e-05f;
+
+    xaudLock(kAudLockSpinEnter);
+    switch (index) {
+    case 0:
+        if (IsOutside(value->m_float, kMinus96Decibels, 1.0f)) {
+            return kEffectFail;
+        }
+        m_threshold = value->m_float;
+        m_thresholdDb = ToDecibels(m_threshold);
+        break;
+    case 2: {
+        const float ratio = value->m_float;
+        if (IsOutside(ratio, 0.001f, 1000.0f)) {
+            return kEffectFail;
+        }
+        m_ratio = ratio;
+        m_reductionSlope = 1.0f - 1.0f / ratio;
+        break;
+    }
+    case 3: {
+        const float seconds = value->m_float;
+        if (IsOutside(seconds, 0.001f, 1.0f)) {
+            return kEffectFail;
+        }
+        m_attack = seconds;
+        m_attackRate = 1.0f - static_cast<float>(exp(kMinusSampleSeconds / seconds));
+        break;
+    }
+    case 4: {
+        const float seconds = value->m_float;
+        if (IsOutside(seconds, 0.001f, 2.0f)) {
+            return kEffectFail;
+        }
+        m_release = seconds;
+        m_releaseRate = 1.0f - static_cast<float>(exp(kMinusSampleSeconds / seconds));
+        break;
+    }
+    case 5:
+        if (IsOutside(value->m_float, kMinus96Decibels, 100.0f)) {
+            return kEffectFail;
+        }
+        m_gain = value->m_float;
+        m_gainDb = ToDecibels(m_gain);
+        break;
+    case 6:
+        if (IsOutside(value->m_float, -96.0f, 40.0f)) {
+            return kEffectFail;
+        }
+        m_gainDb = value->m_float;
+        m_gain = Pow10(m_gainDb * 0.05);
+        break;
+    case 7: {
+        const float seconds = value->m_float;
+        if (IsOutside(seconds, 9.99999975e-06f, 1.0f)) {
+            return kEffectFail;
+        }
+        m_average = seconds;
+        const float averagedSamples = seconds * kSampleRate;
+        m_averageKeep = averagedSamples - 1.0f;
+        m_averageScale = 1.0f / averagedSamples;
+        break;
+    }
+    default:
+        return kEffectFail;
+    }
+    xaudLock(kAudLockSpinLeave);
+    return kEffectOk;
+}
+
+/**
+ * CCompEffect_GetSize @ 0x821B1698 | size: 0x10
+ *
+ * The original reports 0x66C bytes, 16 less than its constructor fills: the last row of
+ * the gain table lies outside. Here the whole object is counted.
+ */
+int32_t CCompEffect_GetSize(const audEffectFormat*, uint32_t* size) {
+    *size = sizeof(CCompEffect);
+    return kEffectOk;
+}
+
+/** CCompEffect_Create @ 0x821B16A8 | size: 0x70 */
+int32_t CCompEffect_Create(const audEffectFormat* format, audEffectAllocator* allocator, IXAudioEffect** effect) {
+    void* memory = allocator->Alloc(sizeof(CCompEffect));
+    *effect = memory != nullptr ? new (memory) CCompEffect(format->m_context) : nullptr;
+    return kEffectOk;
+}
+
+// =============================================================================
+// CDelayEffect
+// =============================================================================
+
+namespace {
+
+constexpr uint32_t kDelayLineBytes = 0x54600;  // six channels of 300 ms
+
+/** Length of a channel's ring in the delay line @ 0x825CB088, a variable never written in the original */
+constexpr int32_t kDelayRingSamples = 14400;
+
+} // namespace
+
+/** Shared code @ 0x821B26A8 */
+uint32_t CDelayEffect::AddRef() {
+    return ++m_refCount;
+}
+
+/** Shared code @ 0x821AE4E0 */
+int32_t CDelayEffect::GetContext(uint32_t* context) {
+    *context = m_context;
+    return kEffectOk;
+}
+
+/** Part of the constructor and of SetParameter: first-order high cut and low cut filters */
+void CDelayEffect::UpdateCoefficients() {
+    constexpr float kTwoPi = 6.28318548f;
+    constexpr float kTwiceSampleRate = 96000.0f;
+
+    const float highCut = m_highCutFrequency * kTwoPi;
+    const float highCutScale = 1.0f / (highCut + kTwiceSampleRate);
+    m_highCutB0 = highCutScale * highCut;
+    m_highCutB1 = highCutScale * highCut;
+    m_highCutA1 = (kTwiceSampleRate - highCut) * highCutScale;
+
+    const float lowCut = m_lowCutFrequency * kTwoPi;
+    const float lowCutScale = 1.0f / (lowCut + kTwiceSampleRate);
+    m_lowCutB0 = lowCutScale * kTwiceSampleRate;
+    m_lowCutB1 = -(lowCutScale * kTwiceSampleRate);
+    m_lowCutA1 = (kTwiceSampleRate - lowCut) * lowCutScale;
+}
+
+/** CDelayEffect::CDelayEffect @ 0x821B1718 | size: 0xF0 */
+CDelayEffect::CDelayEffect(uint32_t context) {
+    m_context = context;
+    m_refCount = 1;
+    m_position = 0;
+    m_delayTime = 100.0f;
+    m_delaySamples = 4800;
+    m_gain = 0.5f;
+    m_feedback = 0.75f;
+    m_highCutFrequency = 2000.0f;
+    m_lowCutFrequency = 200.0f;
+    for (uint32_t channel = 0; channel < kEffectMaxChannels; channel++) {
+        m_highCutInput[channel] = 0.0f;
+        m_highCutOutput[channel] = 0.0f;
+        m_lowCutInput[channel] = 0.0f;
+        m_lowCutOutput[channel] = 0.0f;
+    }
+    UpdateCoefficients();
+}
+
+/** CDelayEffect::Init @ 0x821B1808 | size: 0x5C */
+int32_t CDelayEffect::Init(const audEffectFormat*, audEffectAllocator* allocator) {
+    m_delayLine = static_cast<float*>(allocator->Alloc(kDelayLineBytes));
+    memset(m_delayLine, 0, kDelayLineBytes);
+    return kEffectOk;
+}
+
+/** Part of Process: what is fed back into the delay line */
+float CDelayEffect::FilterEcho(uint32_t channel, float input) {
+    const float warm = m_highCutB1 * m_highCutInput[channel] +
+                       (m_highCutB0 * input + m_highCutA1 * m_highCutOutput[channel]);
+    m_highCutInput[channel] = input;
+    m_highCutOutput[channel] = warm;
+
+    const float echo = m_lowCutA1 * m_lowCutOutput[channel] +
+                       (m_lowCutB1 * m_lowCutInput[channel] + m_lowCutB0 * warm);
+    m_lowCutInput[channel] = warm;
+    m_lowCutOutput[channel] = echo;
+    return echo;
+}
+
+/**
+ * CDelayEffect::Process @ 0x821B1868 | size: 0x1C4
+ *
+ * The second write to the delay line wraps the channel's offset as well, so every channel
+ * writes to the first ring, over the attenuated value of channel 0. That is what the
+ * original does.
+ */
+int32_t CDelayEffect::Process(void* frameBuffer) {
+    constexpr uint32_t kRing = kDelayRingSamples;
+
+    audEffectBlock block;
+    xaudGetEffectBlock(frameBuffer, &block);
+
+    float echo = 0.0f;
+    for (int32_t channel = 0; channel < block.m_channelCount; channel++) {
+        const uint32_t ringStart = channel * kRing;
+        float*         samples = block.m_samples + channel * kEffectBlockSamples;
+        for (uint32_t i = 0; i < kEffectBlockSamples; i++) {
+            const uint32_t writeIndex = kRing + m_position + i;
+            const float    input = samples[i];
+            if (m_delaySamples != 0) {
+                const float delayed = m_delayLine[ringStart + (writeIndex - m_delaySamples) % kRing];
+                const float output = delayed * m_gain + input;
+                samples[i] = output;
+                echo = FilterEcho(channel, output);
+                m_delayLine[ringStart + writeIndex % kRing] = m_feedback * echo;
+            } else {
+                samples[i] = (m_gain + 1.0f) * input;
+            }
+            m_delayLine[(ringStart + i + m_position) % kRing] = echo;
+        }
+    }
+    m_position = static_cast<int32_t>(m_position + kEffectBlockSamples) % kDelayRingSamples;
+    return kEffectOk;
+}
+
+/** CDelayEffect::GetInfo @ 0x821B1A30 | size: 0x20 */
+int32_t CDelayEffect::GetInfo(audEffectInfo* info) {
+    info->m_unk00 = 1;
+    info->m_unk02 = 0x400;
+    info->m_unk04 = 0;
+    return kEffectOk;
+}
+
+/** CDelayEffect::GetParameter @ 0x821B1A50 | size: 0xD8 */
+int32_t CDelayEffect::GetParameter(uint8_t index, uint32_t, audEffectParam* value) {
+    float   result = 0.0f;
+    int32_t status = kEffectOk;
+
+    xaudLock(kAudLockSpinEnter);
+    switch (index) {
+    case 0:  result = m_delayTime; break;
+    case 1:  result = m_gain; break;
+    case 2:  result = m_feedback; break;
+    case 3:  result = m_highCutFrequency; break;
+    case 4:  result = m_lowCutFrequency; break;
+    default: status = kEffectFail; break;
+    }
+    WriteFloat(value, result);
+    xaudLock(kAudLockSpinLeave);
+    return status;
+}
+
+/** CDelayEffect::SetParameter @ 0x821B1B28 | size: 0x278 */
+int32_t CDelayEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam* value) {
+    constexpr float kSamplesPerMillisecond = 48.0f;
+
+    xaudLock(kAudLockSpinEnter);
+    switch (index) {
+    case 0: {
+        const float milliseconds = value->m_float;
+        if (IsOutside(milliseconds, 0.0f, 300.0f)) {
+            return kEffectFail;
+        }
+        m_delayTime = milliseconds;
+        m_delaySamples = static_cast<int32_t>(milliseconds * kSamplesPerMillisecond);
+        break;
+    }
+    case 1:
+        if (IsOutside(value->m_float, 0.0f, 1.0f)) {
+            return kEffectFail;
+        }
+        m_gain = value->m_float;
+        break;
+    case 2:
+        if (IsOutside(value->m_float, 0.0f, 1.0f)) {
+            return kEffectFail;
+        }
+        m_feedback = value->m_float;
+        break;
+    case 3:
+        if (IsOutside(value->m_float, 20.0f, 16000.0f)) {
+            return kEffectFail;
+        }
+        m_highCutFrequency = value->m_float;
+        UpdateCoefficients();
+        break;
+    case 4:
+        if (IsOutside(value->m_float, 20.0f, 10000.0f)) {
+            return kEffectFail;
+        }
+        m_lowCutFrequency = value->m_float;
+        UpdateCoefficients();
+        break;
+    default:
+        return kEffectFail;
+    }
+    xaudLock(kAudLockSpinLeave);
+    return kEffectOk;
+}
+
+/** CDelayEffect_GetSize @ 0x821B1DA0 | size: 0x14 — 0x546A4 in the original */
+int32_t CDelayEffect_GetSize(const audEffectFormat*, uint32_t* size) {
+    *size = sizeof(CDelayEffect) + kDelayLineBytes;
+    return kEffectOk;
+}
+
+/** CDelayEffect_Create @ 0x821B1DB8 | size: 0x78 — a failed allocation is not handled */
+int32_t CDelayEffect_Create(const audEffectFormat* format, audEffectAllocator* allocator, IXAudioEffect** effect) {
+    void* memory = allocator->Alloc(sizeof(CDelayEffect));
+    CDelayEffect* delay = memory != nullptr ? new (memory) CDelayEffect(format->m_context) : nullptr;
+    delay->Init(format, allocator);
+    *effect = delay;
+    return kEffectOk;
+}
+
+/** CDelayEffect::Release @ 0x821B1E30 | size: 0x24 — the memory belongs to the voice */
+uint32_t CDelayEffect::Release() {
+    m_refCount--;
+    if (m_refCount == 0) {
+        m_delayLine = nullptr;
+    }
+    return m_refCount;
+}

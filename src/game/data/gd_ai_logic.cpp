@@ -4,22 +4,21 @@
  */
 
 #include "gd_ai_data.hpp"
+#include "gd_ai_data_mgr.hpp"
 
+extern void* g_pAIDataMgr;                              // @ 0x8271A330
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
-
-enum : uint32_t {
-    TYPE_AI_METER_LOGIC = 0x825C60B4,
-    TYPE_AI_COME_BACK_LOGIC = 0x825C60C8,
-    TYPE_AI_DEFICIT = 0x825C60CC,
-    TYPE_AI_LEAD = 0x825C60D0,
-};
 
 // @ 0x821EDB80, only called for a count above zero.
 void AllocateList(gdaiComeBackLogic::NodeList& list, uint16_t count) {
     list.m_ppNodes = count != 0 ? new gdaiScoreGapNode*[count] : nullptr;
     list.m_capacity = count;
+}
+
+int Distance(int a, int b) {
+    return b - a < 0 ? a - b : b - a;
 }
 
 void AppendNode(gdaiComeBackLogic::NodeList& list, xmlNode* node, int32_t listIndex) {
@@ -34,9 +33,14 @@ void AppendNode(gdaiComeBackLogic::NodeList& list, xmlNode* node, int32_t listIn
 // gdaiMeterLogic
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** gdaiMeterLogic::PostLoadProperties @ 0x821E9370 | size: 0x4 */
+void gdaiMeterLogic::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
+}
+
 /** gdaiMeterLogic::IsType @ 0x821E91C0 | size: 0x48 */
 bool gdaiMeterLogic::IsType(uint32_t typeId) const {
-    return IsTypeOrBase(typeId, TYPE_AI_METER_LOGIC);
+    return IsTypeOrBase(typeId, kTypeId);
 }
 
 /** gdaiMeterLogic::RegisterFields @ 0x821E92B0 | size: 0xC0 */
@@ -72,9 +76,9 @@ void gdaiComeBackLogic::PostLoadChildren() {
     uint16_t deficitCount = 0;
     uint16_t leadCount = 0;
     for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
-        if (child->IsType(TYPE_AI_DEFICIT)) {
+        if (child->IsType(gdaiDeficit::kTypeId)) {
             ++deficitCount;
-        } else if (child->IsType(TYPE_AI_LEAD)) {
+        } else if (child->IsType(gdaiLead::kTypeId)) {
             ++leadCount;
         } else {
             rage_debugLog("unknown node type found in shots.xml: %s", child->GetName());
@@ -87,9 +91,9 @@ void gdaiComeBackLogic::PostLoadChildren() {
     int32_t deficitIndex = 0;
     int32_t leadIndex = 0;
     for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
-        if (child->IsType(TYPE_AI_DEFICIT)) {
+        if (child->IsType(gdaiDeficit::kTypeId)) {
             AppendNode(m_deficits, child, deficitIndex++);
-        } else if (child->IsType(TYPE_AI_LEAD)) {
+        } else if (child->IsType(gdaiLead::kTypeId)) {
             AppendNode(m_leads, child, leadIndex++);
         }
     }
@@ -97,10 +101,39 @@ void gdaiComeBackLogic::PostLoadChildren() {
 
 /** gdaiComeBackLogic::IsType @ 0x821EA0C8 | size: 0x48 */
 bool gdaiComeBackLogic::IsType(uint32_t typeId) const {
-    return IsTypeOrBase(typeId, TYPE_AI_COME_BACK_LOGIC);
+    return IsTypeOrBase(typeId, kTypeId);
 }
 
 /** gdaiComeBackLogic::GetTypeName @ 0x821EA110 | size: 0xC */
 const char* gdaiComeBackLogic::GetTypeName() const {
     return "gdaiComeBackLogic";
+}
+
+/** gdaiComeBackLogic::CreateDefaults @ 0x821EA368 | size: 0x14C */
+void gdaiComeBackLogic::CreateDefaults() {
+    AllocateList(m_leads, 1);
+    AllocateList(m_deficits, 1);
+    gdaiScoreGapNode* const deficit = new gdaiDeficit;
+    gdaiScoreGapNode* const lead = new gdaiLead;
+    m_leads.m_ppNodes[m_leads.m_count++] = lead;
+    m_deficits.m_ppNodes[m_deficits.m_count++] = deficit;
+}
+
+/**
+ * gdaiComeBackLogic::OnScoreChanged @ 0x821EA4B8 | size: 0x1B4
+ *
+ * Every entry for this change of the gap applies its offset to the difficulty
+ * that was chosen, and what the player had learned so far is forgotten.
+ */
+void gdaiComeBackLogic::OnScoreChanged(int previousOwn, int previousOther, int own, int other) const {
+    const int gap = Distance(own, other);
+    const int previousGap = Distance(previousOwn, previousOther);
+    const NodeList& list = other - own <= 0 ? m_deficits : m_leads;
+    gdaiDataMgr* const manager = static_cast<gdaiDataMgr*>(g_pAIDataMgr);
+    for (int i = 0; i < list.m_count; ++i) {
+        const gdaiScoreGapNode* const entry = list.m_ppNodes[i];
+        if (entry->m_previousGap == previousGap && entry->m_currentGap == gap) {
+            manager->SetDifficultyOffset(entry->m_difficultyOffset);
+        }
+    }
 }

@@ -62,3 +62,19 @@ public:
     ~AlternateAllocatorScope() {}
 #endif
 };
+
+/** True if the thread's current allocator builds a resource file (virtual slot 17 of the allocator). */
+inline bool IsBuildingResource() {
+#if defined(__powerpc__)
+    struct Allocator {
+        typedef bool (*Query)(Allocator*);
+        Query* m_pVtable;
+    };
+    char** tls;
+    __asm__("mr %0,13" : "=r"(tls));
+    Allocator* const pAllocator = *reinterpret_cast<Allocator**>(*tls + 4);
+    return pAllocator->m_pVtable[17](pAllocator);
+#else
+    return false;
+#endif
+}

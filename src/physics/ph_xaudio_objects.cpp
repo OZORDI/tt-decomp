@@ -21,7 +21,7 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t allocationTag);       // rage
 extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage free @ 0x820C02D0 (was _locale_register)
 }
 
-extern void  thunk_rage_free(void* memory);         // @ 0x820C0120
+extern "C" void rage_free(void* memory);            // @ 0x820C00C0, through the jump at 0x820C0120
 extern int32_t msgMsgSink_84C0_gen(void* object);   // compares the calling thread with +0x14 @ 0x824484C0
 extern int32_t ph_vt5CD8_15_D080(void* object, uint32_t flags, uint32_t operationSet);  // @ 0x8246D080
 extern "C" void phDemoWorld_67D0_g(void* allocator, void* memory, uint32_t allocationTag);  // @ 0x824667D0
@@ -180,7 +180,7 @@ void ph_A2A0(void* object) {
 void* ph_A330(void* object, uint32_t flags) {
     ph_A2A0(object);
     if (flags & 1) {
-        thunk_rage_free(object);
+        rage_free(object);
     }
     return object;
 }
