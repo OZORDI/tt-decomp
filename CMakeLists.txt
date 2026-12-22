@@ -184,6 +184,7 @@ set(SOURCES
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
+    src/game/audio/pong_ambience_player.cpp
     src/game/audio/pong_announcer.cpp
     src/game/audio/pong_audio_effect_manager.cpp
     src/game/audio/pong_audio_effects.cpp

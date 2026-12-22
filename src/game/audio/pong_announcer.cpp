@@ -15,14 +15,8 @@
 #include "rage/audio/aud_control_pool.hpp"
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern void* g_pPongNet;      // @ 0x8271A328
 extern void* g_pLiveManager;  // @ 0x8271A7B0
 
-extern "C" uint8_t lbl_825E0AFC[];  // type descriptor of PongNetGameModeCoordinator
-extern "C" uint8_t lbl_825E0B54[];  // type descriptor of PongNetRoundRobinCoordinator
-
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 int32_t PongNetRoundRobinCoordinator_0E48_g(void* tournament);  // @ 0x82210E48  id of the winner, -1 for a tie
 
 namespace {
@@ -63,21 +57,6 @@ int32_t GetPointsPerGame(int32_t pointsSetting) {
             return 21;
     }
 }
-
-struct NetView {
-    struct Session {
-        uint8_t m_unk00[0x2C];
-        void*   m_pCoordinator;  // +0x2C  a PongNetGameModeCoordinator
-    };
-
-    uint8_t  m_unk00[8];
-    Session* m_pSession;         // +0x08
-};
-
-struct RoundRobinView {
-    uint8_t m_unk00[0x54];
-    void*   m_pTournament;       // +0x54
-};
 
 struct LiveManagerView {
     struct Player {
@@ -163,9 +142,7 @@ void pongAnnouncer::SayGameWon(int32_t player, bool isMatch, bool isMatchSilent)
 
 /** pongAnnouncer::SayTournamentResult @ 0x821B3118 | size: 0x124 — for the end of a tournament on the network. */
 void pongAnnouncer::SayTournamentResult() {
-    const auto* const pCoordinator = static_cast<const RoundRobinView*>(rlEvent_Init(
-        static_cast<const NetView*>(g_pPongNet)->m_pSession->m_pCoordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0));
-    const int32_t winner = PongNetRoundRobinCoordinator_0E48_g(pCoordinator->m_pTournament);
+    const int32_t winner = PongNetRoundRobinCoordinator_0E48_g(GetAudioRoundRobin());
 
     char aCue[kCueNameSize];
     if (winner == -1) {

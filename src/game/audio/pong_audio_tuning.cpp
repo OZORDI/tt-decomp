@@ -103,9 +103,15 @@ bool pongAudioTuning::Load() {
         reader.Read(m_unk12C);
         reader.Read(m_unk134);
         reader.Read(m_unk13C);
-        reader.Read(m_unk144);
-        reader.Read(m_unk1A4);
-        reader.Read(m_unk1B0);
+        reader.Read(m_priorityDropDelay);
+        reader.Read(m_cueEndingTime);
+        reader.Read(m_shortCueMoveTime);
+        reader.Read(m_idleNoiseDelay);
+        reader.Read(m_reactionDelay);
+        reader.Read(m_maxEmoteChants);
+        reader.Read(m_maxAnticipationChants);
+        reader.Read(m_unk1AC);
+        reader.Read(m_matchPointChantPercent);
 
         reader.Read(m_slowMotionFadeRate);
         reader.Read(m_slowMotionReturnRate);

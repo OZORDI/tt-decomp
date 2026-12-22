@@ -159,7 +159,7 @@ void pongAudioManager::Play3dSound(const char* pName, rage::audControlGroup* pGr
 /** pongAudioManager::PlayPlayerSound @ 0x821B6118 | size: 0x90 — a sound that moves along with a player. */
 void pongAudioManager::PlayPlayerSound(const char* pName, int32_t player, rage::audControlGroup* pGroup,
                                        pongSoundPoint point) {
-    if (m_unk4D || m_unk4E || m_unk55) {
+    if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi) {
         return;
     }
     if (!m_onlyVisiblePlayers || pongAudio_IsPlayerVisible(player)) {
@@ -183,7 +183,7 @@ void pongAudioManager::PlayFootstep(int32_t player, int32_t unused, const rage::
     constexpr int32_t kMessageIdle = 0x1813;
     constexpr float kSlowestSpeed = 0.0001f;
 
-    if (m_unk4D || m_unk4E || m_unk55 || (m_onlyVisiblePlayers && !pongAudio_IsPlayerVisible(player))) {
+    if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi || (m_onlyVisiblePlayers && !pongAudio_IsPlayerVisible(player))) {
         return;
     }
 
