@@ -697,7 +697,7 @@ bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const p
     hit->m_materialId = phPolygon_GetMaterialIndex(polygon);
     const bool fromFront = startHeight > 0.0f;
     hit->m_depth = -(fromFront ? endHeight : startHeight);
-    hit->m_unk44 = fromFront;
+    hit->m_startsOutside = fromFront;
     return true;
 }
 

@@ -150,9 +150,9 @@ uint8_t phBoundSphere_ContainsPoint(const void* thisPtr, const phVec4* point, ph
     hit->m_depth = depth;
     hit->m_materialId = sphere->m_materialId;
     hit->m_unk3C = -1;
-    hit->m_unk40 = 0;
-    hit->m_unk42 = 2;
-    hit->m_unk44 = 0;
+    hit->m_part = 0;
+    hit->m_feature = 2;
+    hit->m_startsOutside = 0;
     hit->m_unk46 = 0;
     return 1;
 }
@@ -183,9 +183,9 @@ uint8_t phBoundSphere_TestSegment(const void* thisPtr, const phSegment* segment,
     if (hit != nullptr) {
         const phVec4 travelled = delta * t;
         hit->m_t = t;
-        hit->m_unk40 = 0;
-        hit->m_unk42 = 2;
-        hit->m_unk44 = 1;
+        hit->m_part = 0;
+        hit->m_feature = 2;
+        hit->m_startsOutside = 1;
         hit->m_unk46 = 0;
         hit->m_materialId = sphere->m_materialId;
         hit->m_unk3C = -1;

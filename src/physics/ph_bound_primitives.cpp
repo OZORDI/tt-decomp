@@ -182,7 +182,7 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
     phSegmentHit hit;
     memset(&hit, 0, sizeof hit);
     hit.m_unk3C = -1;
-    hit.m_unk40 = 0xFFFF;
+    hit.m_part = 0xFFFF;
 
     query->m_hitCount = 0;
     for (int32_t i = 0; i < query->m_segmentCount; i++) {
@@ -210,9 +210,9 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
             callerHit->m_depth = hit.m_depth;
             callerHit->m_materialId = hit.m_materialId;
             callerHit->m_unk3C = hit.m_unk3C;
-            callerHit->m_unk40 = hit.m_unk40;
-            callerHit->m_unk42 = hit.m_unk42;
-            callerHit->m_unk44 = hit.m_unk44;
+            callerHit->m_part = hit.m_part;
+            callerHit->m_feature = hit.m_feature;
+            callerHit->m_startsOutside = hit.m_startsOutside;
             callerHit->m_unk46 = hit.m_unk46;
         }
     }

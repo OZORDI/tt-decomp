@@ -2,10 +2,11 @@
  * ph_bound_geometry.cpp — rage::phBoundGeometry, the polygon mesh bound.
  * Vtable 0x82058494. Fields are read through phBoundGeometryLayout.
  *
- * Slots 3, 9, 18..22, 28..31, 36, 38 and 39 are not decompiled.
+ * The point, segment and sphere tests are in ph_bound_geometry_tests.cpp.
+ * TODO: slots 28..31, 36, 38 and 39 are not decompiled.
  */
 
-#include "ph_bound_layout.hpp"
+#include "ph_bound_geometry.hpp"
 #include "ph_physics.hpp"
 
 static const int32_t kNoCurrentMaterial = -1;
@@ -14,6 +15,9 @@ extern uint32_t g_phDebugFlags;  // @ 0x825C48E8, bit 0x200 enables the message 
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 namespace rage { void rage_1058(void*); }                                  // @ 0x82291058, frees the mesh arrays
+extern "C" void sysMemAllocator_InitMainThread();                          // @ 0x820C0038
+extern "C" uint32_t* g_sda_base;                                          // thread-local storage block (r13)
+void phCollisionPairArrayInit(void* polygon);                             // @ 0x8221FD78, resets one phPolygonLayout
 extern "C" void rage_free(void*);                                    // @ 0x820C00C0
 extern void ph_AdvanceSegmentedPtr(void* param, void* dest);     // @ 0x820C3870
 void* ph_GetSimulationContext(void* thisPtr);                    // @ 0x820F95A8
@@ -26,14 +30,14 @@ void phBoundGeometry_Constructor(void* self) {
     bound->m_pVtable = 0x82058494;
     bound->m_type = PH_BOUND_GEOMETRY;
     bound->m_pVertices = 0;
-    bound->m_unk74 = 0;
+    bound->m_pWorldVertices = 0;
     bound->m_pPolygons = 0;
-    bound->m_unk7C = 0;
-    bound->m_unk80 = 0;
-    bound->m_unk84[0] = 0xFFFFFFFF;
-    bound->m_unk84[1] = 0;
-    bound->m_unk84[2] = 0xFFFFFFFF;
-    bound->m_unk84[3] = 0;
+    bound->m_pWorldPolygons = 0;
+    bound->m_isCulled = 0;
+    bound->m_listedPolygonCount = 0xFFFFFFFF;
+    bound->m_pListedPolygons = 0;
+    bound->m_unk8C = 0xFFFFFFFF;
+    bound->m_unk90 = 0;
     bound->m_vertexCount = 0;
     bound->m_polygonCount = 0;
     bound->m_pMaterials = 0;
@@ -51,10 +55,10 @@ void phBoundGeometry_Constructor(void* self) {
 void ph_ctor_FFD8(void* self, void* resource) {
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     bound->m_pVtable = 0x82058DD4;
-    bound->m_unk84[0] = 0xFFFFFFFF;
-    bound->m_unk84[1] = 0;
-    bound->m_unk84[2] = 0xFFFFFFFF;
-    bound->m_unk84[3] = 0;
+    bound->m_listedPolygonCount = 0xFFFFFFFF;
+    bound->m_pListedPolygons = 0;
+    bound->m_unk8C = 0xFFFFFFFF;
+    bound->m_unk90 = 0;
     for (uint32_t offset = 0x70; offset <= 0x7C; offset += 4) {
         ph_AdvanceSegmentedPtr(resource, static_cast<uint8_t*>(self) + offset);
     }
@@ -71,6 +75,82 @@ void* phBoundGeometryIntermediate_Constructor(void* self, void* resource) {
     ph_GetSimulationContext(self);
     ph_AdvanceSegmentedPtr(resource, &bound->m_pMaterials);
     return self;
+}
+
+/** Allocates from the thread's current heap, 16-byte aligned. */
+static uint32_t AllocateFromHeap(uint32_t size) {
+    sysMemAllocator_InitMainThread();
+    void* heap = phGuestPtr<void>(phGuestPtr<uint32_t>(g_sda_base[0])[1]);
+    return phGuestVCall<1, uint32_t>(heap, size, 0x10u);
+}
+
+/** Size of an array; as large as possible if it does not fit in 32 bits. */
+static uint32_t ArraySize(uint32_t count, uint32_t elementSize) {
+    return count > 0xFFFFFFFFu / elementSize ? 0xFFFFFFFFu : count * elementSize;
+}
+
+/**
+ * phBoundGeometry_Allocate @ 0x822910D0 | size: 0x190
+ *
+ * Allocates the arrays, those for the world copies included. Room is made for
+ * a multiple of four vertices.
+ */
+void phBoundGeometry_Allocate(void* self, uint32_t vertexCount, uint8_t materialCount, uint32_t polygonCount) {
+    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+    bound->m_vertexCount = vertexCount;
+    bound->m_polygonCount = polygonCount;
+    bound->m_materialCount = materialCount;
+    const uint32_t polygons = AllocateFromHeap(ArraySize(polygonCount, sizeof(phPolygonLayout)));
+    if (polygons != 0) {
+        for (int i = 0; i < static_cast<int>(polygonCount); i++) {
+            phCollisionPairArrayInit(phGuestPtr<phPolygonLayout>(polygons) + i);
+        }
+    }
+    bound->m_pPolygons = polygons;
+    bound->m_pWorldPolygons = AllocateFromHeap(ArraySize(bound->m_polygonCount, sizeof(phPolygonLayout)));
+    bound->m_pVertices = AllocateFromHeap(ArraySize((bound->m_vertexCount + 3) & ~3u, sizeof(phVec4)));
+    bound->m_pWorldVertices = AllocateFromHeap(ArraySize((bound->m_vertexCount + 3) & ~3u, sizeof(phVec4)));
+    bound->m_pMaterials = AllocateFromHeap(bound->m_materialCount * sizeof(uint32_t));
+}
+
+/** @ 0x82294100 | size: 0xCC. Copies the fields of a polyhedron; the arrays are shared afterwards. */
+void phBoundPolyhedron_CopyFields(void* self, const void* source) {
+    phBound_CopyBase(self, source);
+    const size_t offset = offsetof(phBoundGeometryLayout, m_pVertices);
+    memcpy(static_cast<uint8_t*>(self) + offset, static_cast<const uint8_t*>(source) + offset,
+           offsetof(phBoundGeometryLayout, m_pMaterials) - offset);
+}
+
+/** @ 0x82294070 | size: 0x8C */
+static void CopyFields(void* self, const void* source) {
+    phBoundPolyhedron_CopyFields(self, source);
+    const size_t offset = offsetof(phBoundGeometryLayout, m_pMaterials);
+    memcpy(static_cast<uint8_t*>(self) + offset, static_cast<const uint8_t*>(source) + offset,
+           sizeof(phBoundGeometryLayout) - offset);
+}
+
+/** Slot 34 @ 0x822941D0 | size: 0x15C. Makes this mesh a copy with arrays of its own. */
+void phBoundGeometry_Copy(void* self, const void* other) {
+    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+    const phBoundGeometryLayout* source = phLayout<phBoundGeometryLayout>(other);
+    const uint8_t materialCount = phGuestVCall<10, uint8_t>(const_cast<void*>(other));
+    phBoundGeometry_Allocate(self, source->m_vertexCount, materialCount, source->m_polygonCount);
+
+    // The world copies are lost here: the fields below point to those of `other`.
+    const uint32_t vertices = bound->m_pVertices;
+    const uint32_t polygons = bound->m_pPolygons;
+    const uint32_t materials = bound->m_pMaterials;
+    CopyFields(self, other);
+    if (g_phBoundRefCounting != 0) {
+        bound->m_refCount = 1;
+    }
+    bound->m_pVertices = vertices;
+    bound->m_pPolygons = polygons;
+    bound->m_pMaterials = materials;
+    phBoundPolyhedron_CopyArrays(bound, source);
+    for (int i = 0; i < bound->m_materialCount; i++) {
+        phGuestPtr<uint32_t>(bound->m_pMaterials)[i] = phGuestPtr<const uint32_t>(source->m_pMaterials)[i];
+    }
 }
 
 /** Slot 8 @ 0x822B9468 | size: 0x64. Divergence theorem: area * (normal . vertex) / 3. */

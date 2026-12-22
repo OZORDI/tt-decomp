@@ -34,7 +34,7 @@ void phBoundOctree_Constructor(void* self) {
     phBoundGeometry_Constructor(self);
 
     phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
-    bound->m_unk80 = 1;
+    bound->m_isCulled = 1;
     bound->m_pVtable = 0x8205872C;
     ph_9BC0(&bound->m_pTree);
     bound->m_type = PH_BOUND_OCTREE;
@@ -49,7 +49,7 @@ void phBoundQuadtree_Constructor(void* self) {
     phBoundGeometry_Constructor(self);
 
     phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
-    bound->m_unk80 = 1;
+    bound->m_isCulled = 1;
     bound->m_pVtable = 0x82058C34;
     ph_FA58(&bound->m_pTree);
     bound->m_type = PH_BOUND_QUADTREE;

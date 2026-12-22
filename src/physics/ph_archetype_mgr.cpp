@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ph_mesh_inertia.hpp"
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
@@ -22,11 +23,6 @@ extern bool atSingleton_6B60_g(void* map, const char* name, void* value);  // In
 extern bool rage_6D50(void* map, const char* name);                    // Remove @ 0x82176D50
 
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
-
-// Mass and angular inertia of a triangle mesh @ 0x82411C18
-extern void ph_1C18(int unknown, const phVec4* vertices, const phPolygonLayout* polygons, uint32_t polygonCount,
-                    const phVec4* cgOffset, float* outMass, float* outInertia, int unknown2, int unknown3,
-                    float density);
 
 extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
 
@@ -276,8 +272,9 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
     case PH_BOUND_OCTREE:
     case PH_BOUND_QUADTREE: {
         const phBoundGeometryLayout* mesh = static_cast<const phBoundGeometryLayout*>(bound);
-        ph_1C18(0, phGuestPtr<const phVec4>(mesh->m_pVertices), phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
-                mesh->m_polygonCount, &mesh->m_cgOffset, &mass, &inertia.x, 0, 0, density);
+        phMesh_MassAndInertia(density, phGuestPtr<const phVec4>(mesh->m_pVertices),
+                              phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
+                              static_cast<int>(mesh->m_polygonCount), &mesh->m_cgOffset, &mass, &inertia.x);
         break;
     }
     case PH_BOUND_COMPOSITE: {

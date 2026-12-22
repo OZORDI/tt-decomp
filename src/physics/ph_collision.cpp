@@ -33,11 +33,11 @@ phPolygonLayout* AsPolygon(void* polygon) {
 // =============================================================================
 
 /**
- * phGetStateCodeFromFlag22 @ 0x8221FD58 | size: 0x18
+ * phPolygon_VertexCount @ 0x8221FD58 | size: 0x18
  *
  * Returns the number of vertices of a polygon: 3 when the fourth index is zero.
  */
-int phGetStateCodeFromFlag22(const void* polygon) {
+int phPolygon_VertexCount(const void* polygon) {
     return static_cast<const phPolygonLayout*>(polygon)->m_vertex[3] == 0 ? 3 : 4;
 }
 

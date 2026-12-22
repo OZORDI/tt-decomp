@@ -126,9 +126,9 @@ uint8_t phBoundCapsule_ContainsPoint(void* thisPtr, const phVec4* point, phSegme
     hit->m_depth = depth;
     hit->m_materialId = capsule->m_materialId;
     hit->m_unk3C = -1;
-    hit->m_unk40 = part;
-    hit->m_unk42 = 2;
-    hit->m_unk44 = 0;
+    hit->m_part = part;
+    hit->m_feature = 2;
+    hit->m_startsOutside = 0;
     hit->m_unk46 = 0;
     return 1;
 }
@@ -342,7 +342,7 @@ static void WriteCrossing(const phBoundCapsuleLayout* capsule, const phSegment* 
  *
  * Both crossings of a local-space segment: `first` for one before `maxT`,
  * `last` for one after `minT`. Either may be null. A single crossing can fill
- * both but counts once, as `first`. Unlike the sphere, this sets m_unk44 if the
+ * both but counts once, as `first`. Unlike the sphere, this sets m_startsOutside if the
  * start (or for a second crossing the end) of the segment is inside.
  */
 int phBoundCapsule_TestSegmentBothWays(const void* thisPtr, const phSegment* segment, phSegmentHit* first,
@@ -738,7 +738,7 @@ static void FindMovingCapsuleImpacts(phBoundCapsuleLayout* capsuleA, phBoundCaps
         const phVec4 positionA = phTransformPoint(*matrixA, hit.m_position);
         const phVec4 positionB = worldTravel * remaining + positionA;
         phImpactList_Add(impacts, &positionA, &positionB, &normal, phSelect(depth, depth, 0.0f), PH_IMPACT_GENERAL,
-                         static_cast<int16_t>(hit.m_unk40), end, nullptr, 0);
+                         static_cast<int16_t>(hit.m_part), end, nullptr, 0);
         earliest = end == 0 ? hit.m_t : phSelect(hit.m_t - earliest, earliest, hit.m_t);
     }
 
@@ -766,7 +766,7 @@ static void FindMovingCapsuleImpacts(phBoundCapsuleLayout* capsuleA, phBoundCaps
         const phVec4 positionB = phTransformPoint(*matrixB, hit.m_position);
         const phVec4 positionA = positionB - travelA * remaining;
         phImpactList_Add(impacts, &positionA, &positionB, &normal, phSelect(depth, depth, 0.0f), PH_IMPACT_GENERAL, end,
-                         static_cast<int16_t>(hit.m_unk40), nullptr, 0);
+                         static_cast<int16_t>(hit.m_part), nullptr, 0);
         earliest = phSelect(hit.m_t - earliest, earliest, hit.m_t);
     }
 }

@@ -75,7 +75,7 @@ static phVec4 FromBoxFrame(const phBoundBoxLayout* box, const phVec4& point) {
 static void SetHit(const phBoundBoxLayout* box, phSegmentHit* hit, float t, float depth, int element, int feature,
                    uint8_t outside, const phVec4& position, const phVec4& normal) {
     phSegmentHit_SetCommon(hit, t, depth, static_cast<uint16_t>(element), box->m_materialId, outside);
-    hit->m_unk42 = static_cast<uint16_t>(feature);
+    hit->m_feature = static_cast<uint16_t>(feature);
     hit->m_position = position;
     hit->m_normal = normal;
 }

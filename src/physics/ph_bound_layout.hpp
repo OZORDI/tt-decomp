@@ -222,12 +222,15 @@ inline void phPolygon_SetMaterialIndex(phPolygonLayout* polygon, uint8_t index) 
 
 struct phBoundGeometryLayout : phBoundLayout {  // vtable 0x82058494
     uint32_t m_pVertices;        // +0x70  phVec4[]
-    uint32_t m_unk74;            // +0x74
+    uint32_t m_pWorldVertices;   // +0x74  phVec4[], may be null
     uint32_t m_pPolygons;        // +0x78  phPolygonLayout[]
-    uint32_t m_unk7C;            // +0x7C
-    uint8_t  m_unk80;            // +0x80  1 for an octree or quadtree
+    uint32_t m_pWorldPolygons;   // +0x7C  phPolygonLayout[], may be null
+    uint8_t  m_isCulled;         // +0x80  tests use only the listed polygons; 1 for an octree or quadtree
     uint8_t  m_unk81[3];         // +0x81
-    uint32_t m_unk84[4];         // +0x84
+    uint32_t m_listedPolygonCount;  // +0x84
+    uint32_t m_pListedPolygons;  // +0x88  uint16_t[]
+    uint32_t m_unk8C;            // +0x8C
+    uint32_t m_unk90;            // +0x90
     uint32_t m_vertexCount;      // +0x94
     uint32_t m_polygonCount;     // +0x98
     uint32_t m_unk9C;            // +0x9C
@@ -330,9 +333,9 @@ struct phSegmentHit {
     float    m_depth;          // +0x34  how far the segment end lies behind the surface
     uint32_t m_materialId;     // +0x38
     int32_t  m_unk3C;          // +0x3C  set to -1
-    uint16_t m_unk40;          // +0x40  0, or for a capsule 0 = -y cap, 1 = +y cap, 2 = side
-    uint16_t m_unk42;          // +0x42  2 for a sphere or capsule
-    uint8_t  m_unk44;          // +0x44  1 if the probe started outside the surface
+    uint16_t m_part;           // +0x40  polygon, edge or vertex; for a capsule 0 = -y cap, 1 = +y cap, 2 = side
+    uint16_t m_feature;        // +0x42  phPolygonFeature; 2 for a sphere or capsule
+    uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
     uint8_t  m_unk45;          // +0x45
     uint16_t m_unk46;          // +0x46  0
     uint8_t  m_unk48[8];       // +0x48
@@ -349,22 +352,22 @@ inline void phSegmentHit_Reset(phSegmentHit* hit) {
     hit->m_depth = 0.0f;
     hit->m_materialId = 0;
     hit->m_unk3C = -1;
-    hit->m_unk40 = 0xFFFF;
-    hit->m_unk42 = 0;
-    hit->m_unk44 = 0;
+    hit->m_part = 0xFFFF;
+    hit->m_feature = 0;
+    hit->m_startsOutside = 0;
     hit->m_unk46 = 0;
 }
 
 /** Fields that every shape with one material sets the same way. */
 inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint16_t part, uint32_t materialId,
-                                   uint8_t unk44) {
+                                   uint8_t startsOutside) {
     hit->m_t = t;
     hit->m_depth = depth;
     hit->m_materialId = materialId;
     hit->m_unk3C = -1;
-    hit->m_unk40 = part;
-    hit->m_unk42 = 2;
-    hit->m_unk44 = unk44;
+    hit->m_part = part;
+    hit->m_feature = 2;
+    hit->m_startsOutside = startsOutside;
     hit->m_unk46 = 0;
 }
 

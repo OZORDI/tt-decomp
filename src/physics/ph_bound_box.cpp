@@ -9,7 +9,8 @@
  * the arguments that the code reads.
  */
 
-#include "ph_bound_layout.hpp"
+#include "ph_bound_geometry.hpp"
+#include "ph_bound_load.hpp"
 
 void phCollisionPairArrayInit(void* polygon);  // @ 0x8221FD78, resets one phPolygonLayout
 
@@ -161,4 +162,44 @@ float phBoundBox_GetReach(const void* self, const phVec4* direction, uint8_t fro
     const float reach =
         fabsf(direction->z * halfSize.z) + fabsf(direction->y * halfSize.y) + fabsf(direction->x * halfSize.x);
     return fromCentroid ? reach : phDot3(bound->m_centroidOffset, *direction) + reach;
+}
+
+/** Slot 34 @ 0x822B99F0 | size: 0xE8. The vertices and polygons are inside the object, so they are copied over. */
+void phBoundBox_Copy(void* self, const void* other) {
+    phBoundGeometryLayout* box = phLayout<phBoundGeometryLayout>(self);
+    const uint32_t vertices = box->m_pVertices;
+    const uint32_t polygons = box->m_pPolygons;
+    phBoundPolyhedron_CopyFields(self, other);
+    if (g_phBoundRefCounting != 0) {
+        box->m_refCount = 1;
+    }
+    box->m_pVertices = vertices;
+    box->m_pPolygons = polygons;
+    phBoundPolyhedron_CopyArrays(box, phLayout<phBoundGeometryLayout>(other));
+}
+
+/** Slot 36, Load_v110 @ 0x822A75D0 | size: 0x210. A label and the edge lengths come first. */
+bool phBoundBox_Load(void* self, void* tokenizer) {
+    phBoundBoxLayout* box = phLayout<phBoundBoxLayout>(self);
+    char label[64];
+    label[0] = '\0';
+    phTokenizer_GetToken(tokenizer, label, static_cast<int>(sizeof label));
+    phVec4 size;
+    phTokenizer_GetVector3(tokenizer, &size.x);
+    box->m_size = size;
+    for (int i = 7; i >= 0; i--) {
+        const phVec4& unit = kUnitCorners[i];
+        const phVec4 corner = {size.x * unit.x, size.y * unit.y, size.z * unit.z, size.w * unit.w};
+        box->m_corners[i] = corner + box->m_centroidOffset;
+    }
+    for (int i = 5; i >= 0; i--) {
+        phPolygon_ComputeNormalAndArea(&box->m_polygons[i], box->m_corners);
+    }
+    phGuestVCall<37>(self);
+    phBoundLoad_Centroids(self, tokenizer);
+    if (phBoundLoad_MaterialCount(tokenizer) == 1) {
+        box->m_materialId = phBound_LoadMaterial(tokenizer);
+    }
+    phGuestVCall<37>(self);
+    return true;
 }

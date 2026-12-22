@@ -57,6 +57,11 @@ bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const p
                                          const phSegment* segment, phSegmentHit* hit, float firstT,
                                          float lastT);                                       // @ 0x82220248
 
+bool phPolygonLayout_LineEnters(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
+                                const phVec4* end);                                          // @ 0x822203C8
+bool phPolygonLayout_LineCrosses(const phPolygonLayout* polygon, const phVec4* vertices, const phVec4* start,
+                                 const phVec4* end);                                         // @ 0x822205B0
+
 /** What phEdge_TestCapsule found; the two "crossing" values touch an edge from the side. */
 enum phEdgeContact : int {
     PH_EDGE_VERTEX = 0,       // an end of the edge
