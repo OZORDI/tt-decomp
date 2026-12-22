@@ -19,8 +19,8 @@ enum phImpactCull : int {
 /** What touches what, seen from object A. @ 0x820290AC gives the reversed value. */
 enum phImpactKind : uint32_t {
     PH_IMPACT_GENERAL = 0,
-    PH_IMPACT_FACE_ON_A = 1,
-    PH_IMPACT_FACE_ON_B = 2,
+    PH_IMPACT_FACE_ON_B = 1,  // a vertex of A
+    PH_IMPACT_FACE_ON_A = 2,  // a vertex of B
     PH_IMPACT_EDGES = 3,
 };
 

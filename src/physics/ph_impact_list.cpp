@@ -6,7 +6,7 @@
 #include "ph_impact_list.hpp"
 
 extern "C" uint32_t g_phCollisionFlags;        // @ 0x825C48E8
-void nop_8240E6D0(const char* fmt, ...);       // @ 0x8240E6D0, prints nothing
+extern "C" void nop_8240E6D0(const char* fmt, ...);       // @ 0x8240E6D0, prints nothing
 
 namespace {
 

@@ -336,6 +336,10 @@ set(SOURCES
     src/physics/ph_bound_sphere.cpp
     src/physics/ph_impact_list.cpp
     src/physics/ph_segment_tests.cpp
+    src/physics/ph_sphere_sweep.cpp
+    src/physics/ph_polygon_overlap.cpp
+    src/physics/ph_bound_box_tests.cpp
+    src/physics/ph_bound_box_impacts.cpp
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp

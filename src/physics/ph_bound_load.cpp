@@ -7,7 +7,7 @@
 #include "ph_bound_load.hpp"
 
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
-const char* rage_StringFindChar(const char* text, int character);           // @ 0x824321B0
+extern "C" const char* rage_StringFindChar(const char* text, char character);          // @ 0x824321B0
 void rage_StringCopy(char* out, const char* text, int size);                // @ 0x820F0908
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 void fiPath_GetFolder(char* out, int size, const char* path);               // @ 0x822E31E0
@@ -158,7 +158,7 @@ void* phBound_LoadFile(const char* name) {
         phTokenizer_GetToken(&tokenizer, token, 30);
 
         if (_stricmp(token, "1.01") == 0) {
-            fiStreamBuf_Close(stream);
+            fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
             if (inFolder) {
                 PopFolder();
                 inFolder = false;
@@ -193,7 +193,7 @@ void* phBound_LoadFile(const char* name) {
                 }
             }
             bound = FinishLoad(bound, &tokenizer);
-            fiStreamBuf_Close(stream);
+            fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
         } else {
             if (HasDebugOutput(0x200)) {
                 nop_8240E6D0("phBound:Load - unknown version");

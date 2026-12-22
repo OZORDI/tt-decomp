@@ -2,8 +2,8 @@
  * ph_bound_box.cpp — rage::phBoundBox. Vtable 0x82058B8C.
  *
  * A box is laid out like a phBoundGeometry whose eight vertices and six
- * quads are stored inside the object. Slots 18..22, 28 and 36 are not
- * decompiled.
+ * quads are stored inside the object. The point, segment and sphere tests are
+ * in ph_bound_box_tests.cpp and the contacts in ph_bound_box_impacts.cpp.
  *
  * These are free functions because the declarations in ph_shapes.hpp lack
  * the arguments that the code reads.

@@ -28,6 +28,9 @@ bool phSegment_FootIsInside(const phVec4* point, const phVec4* start, const phVe
 bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* deltaA, const phVec4* startB,
                         const phVec4* endB, const phVec4* deltaB, const phVec4* travelB, phVec4* outA,
                         phVec4* outB);                                                       // @ 0x8223D588
+void phEdges_Overlap(const phVec4* startA, const phVec4* endA, const phVec4* deltaA, const phVec4* startB,
+                     const phVec4* endB, const phVec4* deltaB, phVec4* outNormal, phVec4* outA, phVec4* outB,
+                     float* outDepth, uint8_t* outCrosses, const phVec4* fixedNormal);       // @ 0x822B4960
 
 // ── Polygons ────────────────────────────────────────────────────────────────
 
@@ -87,4 +90,6 @@ int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phV
 
 void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);                           // @ 0x820D2038
 float phMat44_Determinant(const phMat44* matrix);                                            // @ 0x8223F008
-void phMat44_Inverse(phMat44* out, const phMat44* matrix);                   // @ 0x8223F140
+void phMat44_Inverse(phMat44* out, const phMat44* matrix);                                   // @ 0x8223F140
+void phMat44_TravelOfPoint(const phMat44* matrix, const phMat44* lastMatrix, const phVec4* point,
+                           phVec4* outTravel);                                               // @ 0x822B65E0

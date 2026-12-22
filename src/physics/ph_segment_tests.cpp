@@ -334,6 +334,77 @@ bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* 
     return true;
 }
 
+/** @ 0x822B48F8 | size: 0x68. Whether two values have the same sign and neither is under 1% of the other. */
+static bool AreOnSameSide(const float* a, const float* b) {
+    if (*a > 0.0f) {
+        return *b > *a * 0.01f && *a > *b * 0.01f;
+    }
+    return *b < *a * 0.01f && *a < *b * 0.01f;
+}
+
+/** The point of a segment where a value that is `atStart` and `atEnd` at its ends would be zero. */
+static phVec4 ZeroPoint(const phVec4& start, const phVec4& end, float atStart, float atEnd) {
+    const float difference = atEnd - atStart;
+    if (fabsf(difference) > 1e-12f) {
+        return phScale3(start * atEnd - end * atStart, 1.0f / difference);
+    }
+    return phScale3(end + start, 0.5f);
+}
+
+/**
+ * @ 0x822B4960 | size: 0x3C0
+ *
+ * Two edges that cross when seen along their common normal. `outNormal` points
+ * from B to A and `outDepth` is their distance along it. With `fixedNormal`
+ * that direction is used instead, if it is not at a right angle. If they do not
+ * cross `outCrosses` is 0, and the other results may be partly written.
+ */
+void phEdges_Overlap(const phVec4* startA, const phVec4* endA, const phVec4* deltaA, const phVec4* startB,
+                     const phVec4* endB, const phVec4* deltaB, phVec4* outNormal, phVec4* outA, phVec4* outB,
+                     float* outDepth, uint8_t* outCrosses, const phVec4* fixedNormal) {
+    *outNormal = phCross3(*deltaA, *deltaB);
+    const float lengthSq = phDot3(*outNormal, *outNormal);
+    if (!(lengthSq > 1e-12f)) {
+        *outCrosses = 0;
+        return;
+    }
+    *outNormal = *outNormal * (1.0f / sqrtf(lengthSq));
+    const phVec4 between = *startA - *startB;
+    *outDepth = phDot3(*outNormal, between);
+    if (*outDepth < 0.0f) {
+        *outDepth = -*outDepth;
+        *outNormal = -*outNormal;
+    }
+    if (fixedNormal != nullptr) {
+        const float cosine = phDot3(*outNormal, *fixedNormal);
+        if (!(cosine > 1e-6f)) {
+            *outCrosses = 0;
+            return;
+        }
+        *outNormal = *fixedNormal;
+        *outDepth = *outDepth / cosine;
+    }
+
+    const phVec4 acrossB = phCross3(*outNormal, *deltaB);
+    const float startSideA = phDot3(between, acrossB);
+    const float endSideA = phDot3(*endA - *startB, acrossB);
+    if (AreOnSameSide(&startSideA, &endSideA)) {
+        *outCrosses = 0;
+        return;
+    }
+    *outA = ZeroPoint(*startA, *endA, startSideA, endSideA);
+
+    const phVec4 acrossA = phCross3(*outNormal, *deltaA);
+    const float startSideB = -phDot3(between, acrossA);
+    const float endSideB = phDot3(*endB - *startA, acrossA);
+    if (AreOnSameSide(&startSideB, &endSideB)) {
+        *outCrosses = 0;
+        return;
+    }
+    *outB = ZeroPoint(*startB, *endB, startSideB, endSideB);
+    *outCrosses = 1;
+}
+
 // ── Polygons ────────────────────────────────────────────────────────────────
 
 /**
@@ -999,4 +1070,14 @@ void phMat44_Inverse(phMat44* out, const phMat44* matrix) {
             (&out->row[row].x)[column] = (row + column) & 1 ? -value : value;
         }
     }
+}
+
+/** @ 0x822B65E0 | size: 0xC8. How far a point that is fixed to an object moved since the last step. */
+void phMat44_TravelOfPoint(const phMat44* matrix, const phMat44* lastMatrix, const phVec4* point, phVec4* outTravel) {
+    const phVec4 local = phUnrotate(*matrix, *point - matrix->row[3]);
+    phMat44 change;
+    for (int i = 0; i < 4; i++) {
+        change.row[i] = matrix->row[i] - lastMatrix->row[i];
+    }
+    *outTravel = phTransformPoint(change, local);
 }
