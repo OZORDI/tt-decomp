@@ -5,19 +5,21 @@
  * Loading a movie, advancing it, queueing it for drawing, and the semaphore
  * that keeps the game thread and the render thread out of the same movie.
  *
- * Not lifted: 0x822EB380 (the drawing itself), 0x822EBF88 (controller button
- * prompts) and 0x822EC418 (the FSCommand handler that measures strings).
+ * TODO: hudFlashBase::Renderable::Draw, the drawing itself (0x822EB380, 0x890 bytes).
  */
 
 #include "hud.hpp"
 
 #include <cstdio>
 #include <cstring>
+#include <new>
 
+#include "../game/pong_controls.hpp"
 #include "../game/pong_render.hpp"
 #include "rage/game_loop_types.h"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
+extern ControllerRecords* g_pInputDataMgr;   // @ 0x8271A31C
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
 
@@ -37,19 +39,13 @@ extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folde
 extern void fiAssetManager_BuildPath(fiAssetManager* manager, char* out, int outSize,
                                      const char* name, const char* extension, int unk); // @ 0x822E2B50
 
-// Loads a resource file and returns its root object. The two outputs go to
-// flashResource_InitFixup below. @ 0x820F9380
-extern FlashMovieFile* flashResource_Load(const char* path, int resourceVersion,
-                                          uint32_t* outA, uint32_t* outB);
-struct FlashResourceFixup { uint8_t m_data[0x60]; };                            // stack object at sp+0x60
-extern void flashResource_InitFixup(FlashResourceFixup* fixup, void* resource, uint32_t a, uint32_t b); // @ 0x82188190
-extern void flashResource_ApplyFixup(FlashMovieFile* movie, FlashResourceFixup* fixup);                 // @ 0x823F9EA0
-extern void flashResource_FreeFixup(FlashResourceFixup* fixup);                                         // @ 0x82188220
+// Loads a resource file. `base` is the address it was saved for. @ 0x820F9380
+extern void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size);
 
 extern uint8_t g_flashLoadUnk1C;                                                // @ 0x8260660D
-typedef void (*FlashCommandHandler)(const char* command);
-extern FlashCommandHandler g_flashCommandHandler;                               // @ 0x826066D4
-extern void hudFlash_OnFsCommand(const char* command);                          // @ 0x822EC418
+extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
+extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814
+extern rage::swfFILE* g_pSwfFile;                                               // @ 0x82602838
 
 struct datRefCounted {
     virtual ~datRefCounted();
@@ -87,12 +83,12 @@ void ReleaseReference(datRefCounted* object) {
 
 // Every screen's constructor expands this inline; the four pool counts are
 // always equal.
-FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t poolBytes)
-    : m_objectCount(poolCount),
-      m_poolCount1(poolCount),
-      m_poolCount2(poolCount),
-      m_poolCount3(poolCount),
-      m_poolBytes(poolBytes),
+FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t stringBytes)
+    : m_instanceCount(poolCount),
+      m_eventCount(poolCount),
+      m_symbolCount(poolCount),
+      m_objectCount(poolCount),
+      m_stringBytes(stringBytes),
       m_unk1C(0) {
     SetName(name);
 }
@@ -149,8 +145,8 @@ hudFlashBase::hudFlashBase()
       m_unk48(1.0f),
       m_unk4C(1.4f),
       m_unk50(0.0f),
-      m_bShowControllerPrompts(0),
-      m_unk55(1),
+      m_bUpdateControllers(0),
+      m_bReportButtons(1),
       m_unk56{0, 0},
       m_pMovieFile(nullptr),
       m_pFlashContext(nullptr) {}
@@ -164,6 +160,43 @@ hudFlashBase::hudFlashBase()
 hudFlashBase::~hudFlashBase() {
     ReleaseReference(m_pUnk38);
     ReleaseReference(m_pUnk3C);
+}
+
+/**
+ * OnFlashCommand @ 0x822EC418 | size: 0x1A8
+ *
+ * Handles `FSCommand:MeasureString`: measures the text in one variable of the
+ * movie and writes the width to another.
+ */
+static void OnFlashCommand(const char* command, rage::swfVALUE*) {
+    if (strcmp(command, "FSCommand:MeasureString") != 0) {
+        return;
+    }
+    rage::swfFILE* const file = g_pSwfFile;
+    rage::swfCONTEXT* const context = g_pSwfContext;
+
+    char fontName[0x40];
+    if (const rage::swfVALUE* const font = context->FindVariable("fs_measure_font")) {
+        const char* text = font->ToString(fontName, sizeof(fontName));
+        if (text != fontName) {
+            char* end = fontName;
+            while (end < fontName + sizeof(fontName) - 1 && *text != '\0') {
+                *end++ = *text++;
+            }
+            *end = '\0';
+        }
+    }
+    float size = 0.0f;
+    if (const rage::swfVALUE* const variable = context->FindVariable("fs_measure_size")) {
+        size = variable->ToFloat();
+    }
+    float width = 0.0f;
+    if (const rage::swfVALUE* const text = context->FindVariable("fs_measure_string")) {
+        width = file->MeasureText(fontName, size, text->m_string);
+    }
+    if (rage::swfVALUE* const result = context->FindOrAddVariable("fs_measure_result")) {
+        *result = rage::swfVALUE(width);
+    }
 }
 
 /**
@@ -184,24 +217,23 @@ void hudFlashBase::Load(int resourceVersion) {
         fiAssetManager_BuildPath(&g_assetManager, builtPath, sizeof(builtPath), movieName, "swf", 0);
 
         snprintf(resourcePath, sizeof(resourcePath), "%s/%s", "$/resource/flash", movieName);
-        uint32_t loadResultA;
-        uint32_t loadResultB;
-        m_pMovieFile = flashResource_Load(resourcePath, resourceVersion, &loadResultA, &loadResultB);
-        if (m_pMovieFile != nullptr) {
-            FlashResourceFixup fixup;
-            flashResource_InitFixup(&fixup, m_pMovieFile, loadResultA, loadResultB);
-            flashResource_ApplyFixup(m_pMovieFile, &fixup);
-            flashResource_FreeFixup(&fixup);
+        uint32_t fileBase;
+        uint32_t fileSize;
+        void* const image = rage_LoadResource(resourcePath, resourceVersion, &fileBase, &fileSize);
+        if (image != nullptr) {
+            const rage::datResourceMap map(image, fileBase, fileSize);
+            new (image) rage::swfFILE(map);
         }
+        m_pMovieFile = static_cast<rage::swfFILE*>(image);
         --g_assetManager.m_folderDepth;
 
         const bool locked = LockFlash();
-        m_pFlashContext = FlashContext_Create(m_pMovieFile,
-                                              static_cast<uint16_t>(m_pMovieInfo->m_objectCount),
-                                              static_cast<uint16_t>(m_pMovieInfo->m_poolCount1),
-                                              static_cast<uint16_t>(m_pMovieInfo->m_poolCount2),
-                                              static_cast<uint16_t>(m_pMovieInfo->m_poolCount3),
-                                              m_pMovieInfo->m_poolBytes);
+        m_pFlashContext = new rage::swfCONTEXT(m_pMovieFile,
+                                               static_cast<uint16_t>(m_pMovieInfo->m_instanceCount),
+                                               static_cast<uint16_t>(m_pMovieInfo->m_eventCount),
+                                               static_cast<uint16_t>(m_pMovieInfo->m_symbolCount),
+                                               static_cast<uint16_t>(m_pMovieInfo->m_objectCount),
+                                               m_pMovieInfo->m_stringBytes);
         if (locked) {
             UnlockFlash();
         }
@@ -212,13 +244,13 @@ void hudFlashBase::Load(int resourceVersion) {
                       m_pMovieInfo->GetName());
     }
 
-    g_flashCommandHandler = hudFlash_OnFsCommand;
+    g_flashCommandHandler = OnFlashCommand;
 }
 
 /** hudFlashBase::AdvanceOneFrame @ 0x822EAFC8 | size: 0x90 */
 void hudFlashBase::AdvanceOneFrame() {
     const bool locked = LockFlash();
-    Advance(256.0f / static_cast<float>(m_pFlashContext->m_pMovieFile->m_frameRateFixed));
+    Advance(256.0f / static_cast<float>(m_pFlashContext->m_pFile->m_frameRateFixed));
     if (locked) {
         UnlockFlash();
     }
@@ -232,10 +264,10 @@ void hudFlashBase::Update() {
 /** hudFlashBase::Advance @ 0x822EB058 | size: 0x8C */
 void hudFlashBase::Advance(float seconds) {
     const bool locked = LockFlash();
-    if (m_bShowControllerPrompts) {
-        UpdateControllerPrompts();
+    if (m_bUpdateControllers) {
+        UpdateControllers();
     }
-    m_pFlashContext->Advance(seconds, 1, 0);
+    m_pFlashContext->Advance(seconds, true, false);
     if (locked) {
         UnlockFlash();
     }
@@ -245,7 +277,7 @@ void hudFlashBase::Advance(float seconds) {
 void hudFlashBase::RestartMovie() {
     const bool locked = LockFlash();
     if (m_pFlashContext != nullptr) {
-        FlashContext_Restart(m_pFlashContext);
+        m_pFlashContext->Restart();
     }
     if (locked) {
         UnlockFlash();
@@ -264,7 +296,7 @@ void hudFlashBase::Draw() {
 }
 
 /** hudFlashBase::GetFlashContext @ 0x822EB1E8 | size: 0xBC */
-FlashContext* hudFlashBase::GetFlashContext() {
+rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
     if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
         rage_debugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
     }
@@ -292,4 +324,52 @@ void hudFlashBase::UnlockFlash() {
 
     sysIpcReleaseSema(renderThread->m_hFlashSemaphore, 1, 0);
     g_bNetworkDebugFlag = 0;
+}
+
+/** hudFlashBase::GetElement @ 0x822EBC10 | size: 0x88 */
+void hudFlashBase::GetElement(const rage::swfVALUE& array, int index, rage::swfVALUE& value) {
+    rage::swfVALUE length;      // read in the original too, and not used
+    array.m_object->GetMember(rage::swfVALUE("length"), length);
+    array.m_object->GetMember(rage::swfVALUE(static_cast<int32_t>(index)), value);
+}
+
+/** hudFlashBase::SetElement @ 0x822EBC98 | size: 0x88 */
+void hudFlashBase::SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value) {
+    rage::swfVALUE length;      // see above
+    array.m_object->GetMember(rage::swfVALUE("length"), length);
+    array.m_object->SetMember(rage::swfVALUE(static_cast<int32_t>(index)), value);
+}
+
+/** hudFlashBase::UpdateControllers @ 0x822EBF88 | size: 0x298 */
+void hudFlashBase::UpdateControllers() {
+    enum : int32_t { kUp = 0, kPressed = 1, kReleased = 2, kDown = 3 };
+    static const int32_t kButtons[] = {
+        0x12, 0x13, 0x14, 0x15, 0x02, 0x04, 0x03, 0x0B, 0x1A, 0x1B, 0x00, 0x04, 0x1C, 0x1D,
+    };  // @ 0x8202C51C
+
+    const bool locked = LockFlash();
+    const rage::swfVALUE& controllers = *m_pFlashContext->FindVariable("controllers");
+    for (int i = 0; i < 4; ++i) {
+        rage::swfVALUE buttons;
+        GetElement(controllers, i, buttons);
+        for (int k = 0; k < static_cast<int>(sizeof(kButtons) / sizeof(kButtons[0])); ++k) {
+            rage::swfVALUE state(static_cast<int32_t>(kUp));
+            if (m_bReportButtons) {
+                const ControllerRecord& controller = g_pInputDataMgr->m_records[i];
+                const int button = kButtons[k];
+                if (CheckButtonPressed(&controller.m_pButtons[controller.RemapButton(button)])) {
+                    state = rage::swfVALUE(static_cast<int32_t>(kPressed));
+                } else if (CheckButtonReleased(&controller.m_pButtons[controller.RemapButton(button)])) {
+                    state = rage::swfVALUE(static_cast<int32_t>(kReleased));
+                } else if (controller.IsButtonDown(button)) {
+                    state = rage::swfVALUE(static_cast<int32_t>(kDown));
+                }
+            }
+            SetElement(buttons, k, state);
+        }
+        SetElement(controllers, i, buttons);
+    }
+    if (locked) {
+        UnlockFlash();
+    }
 }

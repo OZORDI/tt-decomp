@@ -1,290 +1,713 @@
 /**
- * swf_instance.cpp — rage::swfINSTANCE, an object on the display list
+ * swf_instance.cpp — characters on the stage of a Flash movie
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
-#include "swf_internal.hpp"
+
+#include "rage/swf_internal.hpp"
+
+#include <cfloat>
+#include <cmath>
+#include <cstring>
+
+class grcTextureFactory {
+public:
+    grcTexture* LookupReference(const char* name);              // @ 0x82151990
+};
+
+extern "C" {
+extern grcTextureFactory* g_pGrcTextureFactory;                 // @ 0x82606404
+extern int32_t g_mouseX;                                        // @ 0x825F312C
+extern int32_t g_mouseY;                                        // @ 0x825F3138
+}
+
+uint16_t g_swfMaskDepth = 0;                                    // @ 0x826066CC
 
 namespace rage {
 
-// ===========================================================================
-// swfINSTANCE — Flash display object instance
-// ===========================================================================
+extern uint32_t ComputeHash(const char* text);                  // @ 0x8223A818
 
-/**
- * swfINSTANCE::~swfINSTANCE() @ 0x823FB600 | size: 0x70
- *
- * Destructor. Cleans up a Flash display object instance and unlinks it
- * from the instance pool.
- */
+constexpr float kPixelsPerTwip = 0.05f;
+
+/** swfINSTANCE::swfINSTANCE @ 0x823FB570 | size: 0x90 */
+swfINSTANCE::swfINSTANCE() {}
+
+/** swfINSTANCE::~swfINSTANCE @ 0x823FB670 | size: 0xF0 */
 swfINSTANCE::~swfINSTANCE() {
-    swfInstance_Cleanup(this);
+    for (swfINSTANCE* child = m_pFirstChild; child != nullptr;) {
+        swfINSTANCE* const next = child->m_pNextSibling;
+        delete child;
+        child = next;
+    }
+    delete m_pMembers;
+    DeleteEvents();
 }
 
-void swfINSTANCE_ScalarDestructor(swfINSTANCE* obj, int flags) {
-    swfInstance_Cleanup(obj);
-
-    if (flags & 0x1) {
-        if (obj) {
-            // Unlink from global instance pool
-            void* pool = g_swfInstancePool;  // SDA offset 19536
-            void* tail = *((void**)((char*)pool + 12));
-            *((void**)((char*)obj + 0)) = tail;
-
-            uint16_t count = *((uint16_t*)((char*)pool + 6));
-            *((uint16_t*)((char*)pool + 6)) = count + 1;
-            *((void**)((char*)pool + 12)) = obj;
-        }
+void swfINSTANCE::DeleteEvents() {
+    EventNode* node = m_pEvents;
+    m_pEvents = nullptr;
+    while (node != nullptr) {
+        EventNode* const next = node->m_pNext;
+        delete node;
+        node = next;
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// swfINSTANCE — Flash display list instance (MovieClip)
-//
-// Memory layout (key fields):
-//   +0x00: vtable          +0x04: m_pDefinition (swfFILE/sprite def)
-//   +0x48: m_pActionList    +0xA0: m_pSprite (child sprite/shape)
-//   +0xA4: m_currentFrame   +0xA6: m_depth
-//   +0xA8: m_clipDepth      +0xAA: m_bIsPlaying (bool)
-//   +0xAB: m_bDirty         +0xAC: m_bVisible
-//   +0xB0: m_pParent        +0xB4: m_pChildList
-//   +0xB8: m_pNextSibling
-// ─────────────────────────────────────────────────────────────────────────────
+/** swfINSTANCE::PlaceChild @ 0x823FC908 | size: 0x148 */
+swfINSTANCE* swfINSTANCE::PlaceChild(uint16_t depth, uint16_t clipDepth, swfOBJECT* object) {
+    swfINSTANCE* child = FindChild(depth);
+    if (child == nullptr) {
+        child = new swfINSTANCE;
+        swfINSTANCE** const link = FindChildLink(depth);
+        child->m_pParent = this;
+        child->m_depth = depth;
+        child->m_clipDepth = clipDepth;
+        child->m_pNextSibling = *link;
+        *link = child;
+    }
+    child->SetObject(object);
+    return child;
+}
 
-/**
- * swfINSTANCE::GotoFrame @ 0x823FB7A8 | size: 0xF8
- *
- * Advances the timeline to target frame, executing frame commands along
- * the way. If the target is past the last frame, wraps to 0 and clears
- * all child instances' dirty flags. On each frame step, executes the
- * frame's command list (DoAction tags) if skipActions==0.
- */
-void swfINSTANCE::GotoFrame(uint16_t targetFrame, uint8_t skipActions) {
-    void* def = SwfGetDefinition(this);
-    uint16_t totalFrames = SwfGetTotalFrames(def);
+/** swfINSTANCE::Mark @ 0x823FED18 | size: 0xD0 */
+void swfINSTANCE::Mark() {
+    if (m_pNextSibling != nullptr) {
+        m_pNextSibling->Mark();
+    }
+    if (m_pFirstChild != nullptr) {
+        m_pFirstChild->Mark();
+    }
+    if (m_pMembers != nullptr) {
+        m_pMembers->Mark();
+    }
+    if (m_drawState.m_pText != nullptr) {
+        m_drawState.m_pText->Mark();
+    }
+}
 
-    if (targetFrame >= totalFrames) return;
+// ─── Timeline ────────────────────────────────────────────────────────────────
 
-    uint16_t& currentFrame = SwfCurrentFrameRef(this);
-    uint16_t curFrame = currentFrame;
-    if (curFrame == targetFrame) return;
+/** swfINSTANCE::Play @ 0x823FB760 | size: 0x48  also starts the parent of anything but a sprite */
+void swfINSTANCE::Play() {
+    m_bPlayRequested = true;
+    if (m_pParent != nullptr && m_pObject != nullptr && m_pObject->m_type != swfOBJECT::kSprite) {
+        m_pParent->Play();
+    }
+}
 
-    while (curFrame != targetFrame) {
-        uint16_t nextFrame = (currentFrame + 1) & 0xFFFF;
-        uint16_t maxFrames = SwfGetTotalFrames(SwfGetDefinition(this));
+/** swfINSTANCE::Stop @ 0x823FB150 | size: 0x10 */
+void swfINSTANCE::Stop() {
+    m_bStopRequested = true;
+}
 
-        if (nextFrame >= maxFrames) {
-            for (swfINSTANCE* child = SwfChildList(this); child; child = SwfNextSibling(child)) {
-                SwfWrapResetFlagRef(child) = 0;
+/** swfINSTANCE::GotoFrame @ 0x823FB7A8 | size: 0xF8 */
+void swfINSTANCE::GotoFrame(uint16_t frame, bool execute) {
+    if (frame >= static_cast<swfSPRITE*>(m_pObject)->m_frameCount || m_frame == frame) {
+        return;
+    }
+    do {
+        ++m_frame;
+        if (m_frame >= static_cast<swfSPRITE*>(m_pObject)->m_frameCount) {
+            for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+                child->m_bVisible = false;
             }
-            nextFrame = 0;
+            m_frame = 0;
         }
-        currentFrame = nextFrame;
-
-        if (skipActions == 0) {
-            void* curDef2 = SwfGetDefinition(this);
-            uint16_t frameIdx = currentFrame;
-            void* frameTable = SwfGetFrameTable(curDef2);
-            void* cmdList = *(void**)((char*)frameTable + frameIdx * 8 + 4);
-            while (cmdList) {
-                typedef void (*ExecFunc)(void*, swfINSTANCE*);
-                void** cmdVtable = *(void***)cmdList;
-                ExecFunc exec = (ExecFunc)cmdVtable[2];
-                exec(cmdList, this);
-                cmdList = *(void**)((char*)cmdList + 12);
-            }
+        if (execute) {
+            m_pObject->Execute(this);
         } else {
-            void* curDef2 = SwfGetDefinition(this);
-            typedef void (*DefExecFunc)(void*, swfINSTANCE*);
-            void** defVtable = *(void***)curDef2;
-            DefExecFunc defExec = (DefExecFunc)defVtable[2];
-            defExec(curDef2, this);
+            swfCMD* command = static_cast<swfSPRITE*>(m_pObject)->m_pFrames[m_frame].m_pCommands;
+            for (; command != nullptr; command = command->m_pNext) {
+                command->ExecuteSkipped(this);
+            }
         }
-
-        curFrame = currentFrame;
-    }
+    } while (m_frame != frame);
 }
 
-/**
- * swfINSTANCE::NextFrame @ 0x823FB8A0 | size: 0x80
- *
- * Advances to next frame with wrapping. Saves and restores the
- * m_bIsPlaying flag, calling GotoFrame with play=true.
- */
-void swfINSTANCE::NextFrame(void* context) {
-    uint16_t curFrame = SwfCurrentFrameRef(this);
-    uint16_t nextFrame = (curFrame + 1) & 0xFFFF;
-    uint16_t maxFrames = SwfGetTotalFrames(SwfGetDefinition(this));
-
-    if (nextFrame >= maxFrames) {
-        nextFrame = 0;
-    }
-
-    uint8_t& isPlaying = SwfIsPlayingRef(this);
-    uint8_t savedPlaying = isPlaying;
-    isPlaying = 1;
-
-    this->GotoFrame(nextFrame, (uint8_t)(uintptr_t)context);
-
-    isPlaying = savedPlaying;
+/** swfINSTANCE::NextFrame @ 0x823FB8A0 | size: 0x80 */
+void swfINSTANCE::NextFrame(bool execute) {
+    const int frameCount = static_cast<swfSPRITE*>(m_pObject)->m_frameCount;
+    const uint16_t frame = m_frame + 1 < frameCount ? static_cast<uint16_t>(m_frame + 1) : 0;
+    const bool wasPlaying = m_bPlaying;
+    m_bPlaying = true;
+    GotoFrame(frame, execute);
+    m_bPlaying = wasPlaying;
 }
 
-/**
- * swfINSTANCE::PrevFrame @ 0x823FB920 | size: 0x50
- *
- * Goes to previous frame. If at frame 0, wraps to last frame.
- * Calls GotoFrame (vtable slot 1) with stop flag.
- */
+/** swfINSTANCE::PrevFrame @ 0x823FB920 | size: 0x50 */
 void swfINSTANCE::PrevFrame() {
-    uint16_t curFrame = SwfCurrentFrameRef(this);
-
-    if (curFrame == 0) {
-        uint16_t maxFrames = SwfGetTotalFrames(SwfGetDefinition(this));
-        uint16_t lastFrame = (maxFrames + 0x10000 - 1) & 0xFFFF;
-        this->GotoFrame(lastFrame, 0);
+    if (m_frame == 0) {
+        GotoFrame(static_cast<uint16_t>(static_cast<swfSPRITE*>(m_pObject)->m_frameCount - 1), false);
     } else {
-        uint16_t prevFrame = (curFrame + 0x10000 - 1) & 0xFFFF;
-        this->GotoFrame(prevFrame, 0);
+        GotoFrame(static_cast<uint16_t>(m_frame - 1), false);
+    }
+}
+
+/** swfINSTANCE::Update @ 0x823FD078 | size: 0x2A8 */
+void swfINSTANCE::Update() {
+    if (m_pOnEnterFrame != nullptr) {
+        m_pOnEnterFrame->Call(0, nullptr, this, nullptr);
+    }
+    m_pObject->Execute(this);
+
+    if (g_pSwfFocus == this) {
+        if (g_pSwfInput->IsKeyPressed(swfINPUT::kKeyEnter)) {
+            m_pObject->ChangeButtonState(this, SWF_BUTTON_OVER, SWF_BUTTON_DOWN);
+        } else if (g_pSwfInput->IsKeyReleased(swfINPUT::kKeyEnter)) {
+            m_pObject->ChangeButtonState(this, SWF_BUTTON_DOWN, SWF_BUTTON_OVER);
+        }
+    }
+
+    if (m_pOnRelease != nullptr && g_pSwfInput->IsKeyReleased(swfINPUT::kKeySpace)) {
+        const float mouseX = static_cast<float>(g_mouseX);
+        const float mouseY = static_cast<float>(g_mouseY);
+        float left = 0.0f;
+        float top = 0.0f;
+        const float width = GetWidth(&left);
+        const float height = GetHeight(&top);
+        m_drawState.UpdateMatrix();
+        // Compares with two corners of the parent's space, not of the screen.
+        const swfMATRIX& matrix = m_drawState.m_localMatrix;
+        const float right = left + width;
+        const float bottom = top + height;
+        if (mouseX >= matrix.m_c * top + matrix.m_a * left + matrix.m_x &&
+            mouseX <= matrix.m_c * bottom + matrix.m_a * right + matrix.m_x &&
+            mouseY >= matrix.m_b * left + matrix.m_d * top + matrix.m_y &&
+            mouseY <= matrix.m_d * bottom + matrix.m_b * right + matrix.m_y) {
+            m_pOnRelease->Call(0, nullptr, this, nullptr);
+        }
+    }
+
+    for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        child->Update();
+    }
+}
+
+// ─── Events ──────────────────────────────────────────────────────────────────
+
+/** swfINSTANCE::SetEventHandlers @ 0x823FD320 | size: 0xC8 */
+void swfINSTANCE::SetEventHandlers(uint32_t unk1, swfEVENTHANDLER* handlers, int count) {
+    if (count <= 0 || handlers == nullptr) {
+        return;
+    }
+    DeleteEvents();
+    m_unkC4 = unk1;
+    for (int i = count - 1; i >= 0; --i) {
+        m_pEvents = new EventNode{&handlers[i], m_pEvents};
+    }
+}
+
+/** swfINSTANCE::FireEvent @ 0x823FD3E8 | size: 0x68 */
+void swfINSTANCE::FireEvent(uint32_t events) {
+    for (const EventNode* node = m_pEvents; node != nullptr; node = node->m_pNext) {
+        if ((node->m_pHandler->m_events & events) != 0) {
+            node->m_pHandler->m_pActions->Run(this);
+        }
+    }
+}
+
+// ─── Focus ───────────────────────────────────────────────────────────────────
+
+constexpr int kMaxFocusCandidates = 32;
+static int s_focusCandidateCount = 0;                           // @ 0x8260484C
+static int s_selectedCandidate = 0;                             // @ 0x82604C64
+static swfINSTANCE* s_focusCandidates[kMaxFocusCandidates];     // @ 0x82604C68
+
+/** swfINSTANCE::CollectFocusCandidates @ 0x823FCA50 | size: 0x118 */
+void swfINSTANCE::CollectFocusCandidates() {
+    const bool parentPlays = m_pParent != nullptr && m_pParent->m_bPlaying;
+    if (m_bCanFocus && !parentPlays && m_pObject->CanFocus() && s_focusCandidateCount < kMaxFocusCandidates) {
+        if (g_pSwfFocus == this) {
+            s_selectedCandidate = s_focusCandidateCount;
+        }
+        s_focusCandidates[s_focusCandidateCount] = this;
+        ++s_focusCandidateCount;
+    } else if (g_pSwfFocus == this) {
+        m_pObject->ChangeButtonState(this, SWF_BUTTON_OVER, SWF_BUTTON_UP);
+        g_pSwfFocus = nullptr;
+    }
+
+    for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        child->CollectFocusCandidates();
     }
 }
 
 /**
- * swfINSTANCE::MarkDirty @ 0x823FB760 | size: 0x48
- *
- * Sets the dirty flag (+171) to 1. If the parent sprite at +176 exists
- * and its definition type byte is not 2 (shape), calls the sprite's
- * Advance method (vtable slot 4).
+ * The closest candidate in one direction, or `current` if there is none.
+ * Across the direction it may be at most `tolerance` away.
  */
-void swfINSTANCE::MarkDirty() {
-    *(uint8_t*)((char*)this + 171) = 1;  // m_bDirty = true
-
-    // Parent is another display-list instance (swfINSTANCE).
-    swfINSTANCE* parentSprite = *(swfINSTANCE**)((char*)this + 176);
-    if (!parentSprite) return;
-
-    void* memberTable = *(void**)((char*)this + 4);
-    if (!memberTable) return;
-
-    uint8_t defType = *(uint8_t*)((char*)memberTable + 4);
-    if (defType == 2) return;  // shapes don't need advance
-
-    // Call parent's MarkDirty (virtual slot 4) via virtual dispatch
-    parentSprite->MarkDirty();
+static int FindNextCandidate(int current, float swfMATRIX::*along, float swfMATRIX::*across, bool forward,
+                             float tolerance) {
+    const swfMATRIX& from = s_focusCandidates[current]->m_drawState.m_worldMatrix;
+    int best = current;
+    float bestDistance = 99999.0f;
+    for (int i = 0; i < s_focusCandidateCount; ++i) {
+        const swfMATRIX& matrix = s_focusCandidates[i]->m_drawState.m_worldMatrix;
+        if (i == current) {
+            continue;
+        }
+        if (forward ? matrix.*along < from.*along : matrix.*along > from.*along) {
+            continue;
+        }
+        const float distance = fabsf(matrix.*along - from.*along);
+        if (fabsf(matrix.*across - from.*across) < tolerance && distance < bestDistance) {
+            bestDistance = distance;
+            best = i;
+        }
+    }
+    return best;
 }
 
-/**
- * swfINSTANCE::SetVisible @ 0x823FB150 | size: 0x8
- *
- * Sets the visibility flag at +172 to true.
- */
-void swfINSTANCE::SetVisible() {
-    *(uint8_t*)((char*)this + 172) = 1;
+/** swfINSTANCE::UpdateFocus @ 0x823FCB68 | size: 0x510 */
+void swfINSTANCE::UpdateFocus() {
+    constexpr float kColumnTolerance = 60.0f;                   // @ 0x825C4948
+    constexpr float kRowTolerance = 10.0f;                      // @ 0x825C8A50
+
+    if (g_pSwfInput->IsKeyDown(swfINPUT::kKeyEnter)) {
+        return;
+    }
+
+    s_focusCandidateCount = 0;
+    s_selectedCandidate = -1;
+    CollectFocusCandidates();
+
+    if (s_selectedCandidate == -1) {
+        if (s_focusCandidateCount == 0) {
+            return;
+        }
+        // Start with the candidate nearest to the top left corner.
+        s_selectedCandidate = 0;
+        const swfMATRIX& first = s_focusCandidates[0]->m_drawState.m_worldMatrix;
+        float bestDistance = first.m_y * 2.0f + first.m_x;
+        for (int i = 1; i < s_focusCandidateCount; ++i) {
+            const swfMATRIX& matrix = s_focusCandidates[i]->m_drawState.m_worldMatrix;
+            const float distance = matrix.m_y * 2.0f + matrix.m_x;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                s_selectedCandidate = i;
+            }
+        }
+        swfINSTANCE* const selected = s_focusCandidates[s_selectedCandidate];
+        selected->m_pObject->ChangeButtonState(selected, SWF_BUTTON_UP, SWF_BUTTON_OVER);
+        g_pSwfFocus = s_focusCandidates[s_selectedCandidate];
+        return;
+    }
+
+    const int previous = s_selectedCandidate;
+    int next;
+    if (g_pSwfInput->IsKeyPressed(swfINPUT::kKeyDown)) {
+        next = FindNextCandidate(previous, &swfMATRIX::m_y, &swfMATRIX::m_x, true, kColumnTolerance);
+    } else if (g_pSwfInput->IsKeyPressed(swfINPUT::kKeyUp)) {
+        next = FindNextCandidate(previous, &swfMATRIX::m_y, &swfMATRIX::m_x, false, kColumnTolerance);
+    } else if (g_pSwfInput->IsKeyPressed(swfINPUT::kKeyRight)) {
+        next = FindNextCandidate(previous, &swfMATRIX::m_x, &swfMATRIX::m_y, true, kRowTolerance);
+    } else if (g_pSwfInput->IsKeyPressed(swfINPUT::kKeyLeft)) {
+        next = FindNextCandidate(previous, &swfMATRIX::m_x, &swfMATRIX::m_y, false, kRowTolerance);
+    } else {
+        return;
+    }
+    s_selectedCandidate = next;
+    if (next == previous) {
+        return;
+    }
+
+    swfINSTANCE* const from = s_focusCandidates[previous];
+    from->m_pObject->ChangeButtonState(from, SWF_BUTTON_OVER, SWF_BUTTON_UP);
+    swfINSTANCE* const to = s_focusCandidates[s_selectedCandidate];
+    to->m_pObject->ChangeButtonState(to, SWF_BUTTON_UP, SWF_BUTTON_OVER);
+    g_pSwfFocus = s_focusCandidates[s_selectedCandidate];
 }
 
-/**
- * swfINSTANCE::EnumerateMembers @ 0x823FED18 | size: 0xBC
- *
- * Recursively enumerates all members: calls EnumerateMembers (vtable
- * slot 6) on the next sibling (+184), child list (+180), and sprite
- * (+160). Also walks the action list at +72, setting bit 0 of each
- * node's flags (+12).
- */
-void swfINSTANCE::EnumerateMembers() {
-    // Enumerate next sibling (another swfINSTANCE on the display list)
-    swfINSTANCE* sibling = *(swfINSTANCE**)((char*)this + 184);
-    if (sibling) {
-        sibling->EnumerateMembers();
+// ─── Drawing ─────────────────────────────────────────────────────────────────
+
+/** swfINSTANCE::Draw @ 0x823FD450 | size: 0x438 */
+void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
+    if (!m_bVisible) {
+        return;
     }
 
-    // Enumerate child list (head of children, also a swfINSTANCE)
-    swfINSTANCE* childList = *(swfINSTANCE**)((char*)this + 180);
-    if (childList) {
-        childList->EnumerateMembers();
+    const float oldX = m_drawState.m_worldMatrix.m_x;
+    const float oldY = m_drawState.m_worldMatrix.m_y;
+    if (m_drawState.m_bMatrixChanged) {
+        m_drawState.UpdateMatrix();
+    }
+    m_drawState.m_worldMatrix.SetProduct(m_drawState.m_localMatrix, parent.m_worldMatrix);
+    m_drawState.m_bTextureSet = parent.m_bTextureSet;
+    m_drawState.m_worldColor.SetProduct(m_drawState.m_localColor, parent.m_worldColor, parent.GetRgb(),
+                                        parent.m_color[3]);
+    if (m_drawState.IsHidden()) {
+        return;
     }
 
-    // Enumerate attached sprite/definition at +160.
-    // This is a swfSCRIPTOBJECT-derived resource (sprite definition).
-    swfSCRIPTOBJECT* sprite = *(swfSCRIPTOBJECT**)((char*)this + 160);
-    if (sprite) {
-        sprite->EnumerateMembers();
+    if (m_drawState.m_pTexture != nullptr) {
+        hudFlashBase_76F8_g(0, 0, m_drawState.m_pTexture);
+        grcFlushStates();
+        m_drawState.m_bTextureSet = true;
     }
 
-    // Walk action list and set the visited bit without clobbering the next link.
-    void* actionNode = *(void**)((char*)this + 72);
-    while (actionNode) {
-        void* nextNode = *(void**)((char*)actionNode + 12);
-        *(uint32_t*)((char*)actionNode + 12) = ((uint32_t)(uintptr_t)nextNode) | SWF_ACTION_NODE_VISITED_BIT;
-        actionNode = nextNode;
+    // A mask goes into the depth buffer only. It covers the depths up to m_clipDepth.
+    if (m_clipDepth != 0) {
+        grcClear(false, 0, true, 1.0f, 0);
+        grcSetState(kGrcStateUnk24, 0);
+        grcSetState(kGrcStateUnk18, 3);
+        g_swfMaskDepth = static_cast<uint16_t>(GetTotalDepth() + m_clipDepth);
+    }
+
+    if (m_drawState.m_drawCallback >= 0 && g_pSwfContext->m_drawCallback.m_kind != netCallback::kNone) {
+        g_pSwfContext->m_drawCallback.Invoke(&m_drawState.m_drawCallback);
+    }
+
+    const int32_t oldState = g_grcState[kGrcStateUnk18];
+    if (m_drawState.m_bSeamFix) {
+        grcSetState(kGrcStateUnk18, 2);
+    }
+
+    if (m_pFirstChild != nullptr) {
+        for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+            child->Draw(m_drawState);
+        }
+    } else {
+        if (g_swfMaskDepth != 0 && GetTotalDepth() > g_swfMaskDepth) {
+            grcSetState(kGrcStateUnk18, 3);
+            g_swfMaskDepth = 0;
+        }
+        if (!m_drawState.IsHidden()) {
+            swfBUTTONSTATE state = SWF_BUTTON_UP;
+            if (g_pSwfFocus == this) {
+                state = g_pSwfInput->IsKeyDown(swfINPUT::kKeyEnter) ? SWF_BUTTON_DOWN : SWF_BUTTON_OVER;
+            }
+            m_pObject->Draw(m_drawState, state);
+        }
+        const bool moved = m_drawState.m_worldMatrix.m_x != oldX || m_drawState.m_worldMatrix.m_y != oldY;
+        m_bCanFocus = m_drawState.m_worldColor.m_multiply[3] == 0x40 && !moved;
+    }
+
+    if (m_drawState.m_bSeamFix) {
+        grcSetState(kGrcStateUnk18, oldState);
+    }
+    if (m_clipDepth != 0) {
+        grcSetState(kGrcStateUnk24, 15);
+        grcSetState(kGrcStateUnk18, 5);
     }
 }
 
-/**
- * swfINSTANCE::GetMemberCount @ 0x823FB160 | size: 0x28
- *
- * Returns member count by delegating to the sprite at +160.
- * If no sprite, returns 0.
- */
+static void Extend(float start, float size, float* minimum, float* maximum) {
+    if (start < *minimum) {
+        *minimum = start;
+    }
+    if (start + size > *maximum) {
+        *maximum = start + size;
+    }
+}
+
+/** swfINSTANCE::GetWidth @ 0x823FEF98 | size: 0x140  ignores the matrices of the children */
+float swfINSTANCE::GetWidth(float* left) {
+    float minimum = FLT_MAX;
+    float maximum = -FLT_MAX;
+    if (const swfRECT* const bounds = m_pObject->GetBounds()) {
+        Extend(static_cast<float>(bounds->m_left) * kPixelsPerTwip,
+               static_cast<float>(bounds->m_right - bounds->m_left) * kPixelsPerTwip, &minimum, &maximum);
+    }
+    for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        float start;
+        const float size = child->GetWidth(&start);
+        Extend(start, size, &minimum, &maximum);
+    }
+    if (minimum == FLT_MAX || maximum == -FLT_MAX) {
+        return 0.0f;
+    }
+    if (left != nullptr) {
+        *left = minimum;
+    }
+    return maximum - minimum;
+}
+
+/** swfINSTANCE::GetHeight @ 0x823FF0D8 | size: 0x140  asks the children for their width, not their height */
+float swfINSTANCE::GetHeight(float* top) {
+    float minimum = FLT_MAX;
+    float maximum = -FLT_MAX;
+    if (const swfRECT* const bounds = m_pObject->GetBounds()) {
+        Extend(static_cast<float>(bounds->m_top) * kPixelsPerTwip,
+               static_cast<float>(bounds->m_bottom - bounds->m_top) * kPixelsPerTwip, &minimum, &maximum);
+    }
+    for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        float start;
+        const float size = child->GetWidth(&start);
+        Extend(start, size, &minimum, &maximum);
+    }
+    if (minimum == FLT_MAX || maximum == -FLT_MAX) {
+        return 0.0f;
+    }
+    if (top != nullptr) {
+        *top = minimum;
+    }
+    return maximum - minimum;
+}
+
+// ─── Members ─────────────────────────────────────────────────────────────────
+
+/** swfINSTANCE::GetMemberCount @ 0x823FB160 | size: 0x28 */
 int swfINSTANCE::GetMemberCount() {
-    swfSCRIPTOBJECT* sprite = *(swfSCRIPTOBJECT**)((char*)this + 160);
-    if (!sprite) return 0;
-
-    // Virtual GetMemberCount (slot 8) via virtual dispatch
-    return sprite->GetMemberCount();
+    return m_pMembers != nullptr ? m_pMembers->GetMemberCount() : 0;
 }
 
-/**
- * swfINSTANCE::VisitMembers @ 0x823FBF98 | size: 0x28
- *
- * Delegates to sprite at +160's VisitMembers (vtable slot 9).
- * If no sprite, returns 0.
- */
-int swfINSTANCE::VisitMembers() {
-    swfSCRIPTOBJECT* sprite = *(swfSCRIPTOBJECT**)((char*)this + 160);
-    if (!sprite) return 0;
-
-    // Virtual VisitMembers (slot 9) via virtual dispatch
-    return sprite->VisitMembers();
+/** swfINSTANCE::GetMemberByIndex @ 0x823FBF98 | size: 0x28 */
+bool swfINSTANCE::GetMemberByIndex(int index, char* name, swfVALUE* value) {
+    return m_pMembers != nullptr ? m_pMembers->GetMemberByIndex(index, name, value) : false;
 }
 
-// swfINSTANCE overrides for Flash display object properties:
-// slot 10 = GetMember (770 lines — dispatches "this", "_parent", "_root", textColor,
-//          _name, _width, _height, _xscale, _yscale, _alpha, _rotation, _x, _y, etc.)
-bool swfINSTANCE::GetMember(const char* name, void* result) {
-    // Full body @ 0x823FB970 is a 770-line property dispatcher that fans
-    // out to "this", "_parent", "_root", textColor, _name, _width,
-    // _height, _xscale, _yscale, _alpha, _rotation, _x, _y and friends
-    // before falling back to the script-object base. Pending dedicated
-    // lift; forwarding to base keeps non-display lookups working today.
-    return swfSCRIPTOBJECT::GetMember(name, result);
+/** swfINSTANCE::GetMember @ 0x823FB970 | size: 0x628 */
+bool swfINSTANCE::GetMember(const swfVALUE& name, swfVALUE& value) {
+    const char* const text = name.ToString(g_swfStringBuffer, kSwfStringBufferSize);
+    if (strcmp(text, "this") == 0) {
+        value = swfVALUE(this);
+        return true;
+    }
+    if (strcmp(text, "_root") == 0) {
+        value = swfVALUE(g_pSwfRoot);
+        return true;
+    }
+    if (strcmp(text, "_global") == 0) {
+        value = swfVALUE(g_pSwfGlobal);
+        return true;
+    }
+    if (strcmp(text, "textColor") == 0) {
+        value = swfVALUE(static_cast<int32_t>(m_drawState.GetRgb()));
+        return true;
+    }
+    if (strcmp(text, "_parent") == 0) {
+        value = swfVALUE(m_pParent != nullptr ? m_pParent : this);
+        return true;
+    }
+    if (strcmp(text, "onEnterFrame") == 0) {
+        value = swfVALUE(m_pOnEnterFrame);
+        return true;
+    }
+    if (strcmp(text, "_name") == 0) {
+        value = swfVALUE(m_name);
+        return true;
+    }
+
+    value.m_type = SWF_VALUE_FLOAT;
+    if (strcmp(text, "_x") == 0) {
+        value.m_float = m_drawState.m_x;
+        return true;
+    }
+    if (strcmp(text, "_y") == 0) {
+        value.m_float = m_drawState.m_y;
+        return true;
+    }
+    if (strcmp(text, "_width") == 0) {
+        value.m_float = GetWidth(nullptr);
+        return true;
+    }
+    if (strcmp(text, "_height") == 0) {
+        value.m_float = GetHeight(nullptr);
+        return true;
+    }
+    if (strcmp(text, "_xscale") == 0) {
+        value.m_float = m_drawState.m_scaleX;
+        return true;
+    }
+    if (strcmp(text, "_yscale") == 0) {
+        value.m_float = m_drawState.m_scaleY;
+        return true;
+    }
+    if (strcmp(text, "_alpha") == 0) {
+        value.m_float = static_cast<float>(m_drawState.m_color[3]) * 100.0f * (1.0f / 255.0f);
+        return true;
+    }
+    if (strcmp(text, "_rotation") == 0) {
+        value.m_float = m_drawState.m_rotation;
+        return true;
+    }
+
+    if (m_pObject->GetMember(text, value)) {
+        return true;
+    }
+    if (m_pMembers != nullptr && m_pMembers->GetMember(swfVALUE(text), value)) {
+        return true;
+    }
+    // Drops the old members, if there are any, without deleting them.
+    m_pMembers = new swfSCRIPTOBJECT;
+    return m_pMembers->GetMember(swfVALUE(text), value);
 }
 
-// slot 11 = SetMember (736 lines — handles _x, _y, _xscale, _yscale, _alpha,
-//          _rotation, _name, __texturename, __drawcallback, textColor, _visible, etc.)
-void swfINSTANCE::SetMember(const char* name, void* value) {
-    // Full body @ 0x823FC1A8 (736 lines) mirrors GetMember on the write side:
-    // _x, _y, _xscale, _yscale, _alpha, _rotation, _name, __texturename,
-    // __drawcallback, textColor, _visible, etc. Pending dedicated lift;
-    // forwarding to the script-object base covers plain member writes.
-    swfSCRIPTOBJECT::SetMember(name, value);
+/** swfINSTANCE::SetMember @ 0x823FC1A8 | size: 0x5F0 */
+bool swfINSTANCE::SetMember(const swfVALUE& name, const swfVALUE& value) {
+    const char* const text = name.ToString(g_swfStringBuffer, kSwfStringBufferSize);
+    if (strcmp(text, "_x") == 0) {
+        m_drawState.m_x = value.ToFloat();
+        m_drawState.m_bMatrixChanged = true;
+        return true;
+    }
+    if (strcmp(text, "_y") == 0) {
+        m_drawState.m_y = value.ToFloat();
+        m_drawState.m_bMatrixChanged = true;
+        return true;
+    }
+    if (strcmp(text, "_xscale") == 0) {
+        m_drawState.m_scaleX = value.ToFloat();
+        m_drawState.m_bMatrixChanged = true;
+        return true;
+    }
+    if (strcmp(text, "_yscale") == 0) {
+        m_drawState.m_scaleY = value.ToFloat();
+        m_drawState.m_bMatrixChanged = true;
+        return true;
+    }
+    if (strcmp(text, "text") == 0) {
+        char buffer[256];
+        const char* const newText = value.ToString(buffer, sizeof(buffer));
+        if (m_drawState.m_pText != nullptr) {
+            m_drawState.m_pText->Free();
+        }
+        m_drawState.m_pText = swfSTRING::Create(newText);
+        return true;
+    }
+    if (strcmp(text, "_alpha") == 0) {
+        m_drawState.m_color[3] = static_cast<uint8_t>(value.ToInt() * 255 / 100);
+        return true;
+    }
+    if (strcmp(text, "textColor") == 0) {
+        const int color = value.ToInt();
+        m_drawState.m_color[0] = static_cast<uint8_t>(color >> 16);
+        m_drawState.m_color[1] = static_cast<uint8_t>(color >> 8);
+        m_drawState.m_color[2] = static_cast<uint8_t>(color);
+        return true;
+    }
+    if (strcmp(text, "_rotation") == 0) {
+        m_drawState.m_rotation = static_cast<float>(fmod(value.ToFloat(), 360.0));
+        m_drawState.m_bMatrixChanged = true;
+        return true;
+    }
+    if (strcmp(text, "__texturename") == 0) {
+        m_drawState.m_pTexture = g_pGrcTextureFactory->LookupReference(value.m_string);
+        return true;
+    }
+    if (strcmp(text, "__drawcallback") == 0) {
+        m_drawState.m_drawCallback = value.ToInt();
+        return true;
+    }
+    if (strcmp(text, "_seamFix") == 0) {
+        m_drawState.m_bSeamFix = value.ToInt() > 0;
+        return true;
+    }
+    if (strcmp(text, "onEnterFrame") == 0) {
+        m_pOnEnterFrame = value.ToObject();
+        return true;
+    }
+    if (strcmp(text, "onRelease") == 0) {
+        m_pOnRelease = value.ToObject();
+        return true;
+    }
+
+    if (m_pObject->SetMember(text, value)) {
+        return true;
+    }
+    if (m_pMembers == nullptr) {
+        m_pMembers = new swfSCRIPTOBJECT;
+    }
+    return m_pMembers->SetMember(name, value);
 }
 
-// slot 12 = DeleteMember (same as base — no special display property handling)
-void swfINSTANCE::DeleteMember(const char* name) {
-    swfSCRIPTOBJECT::DeleteMember(name);
+/** swfINSTANCE::DeleteMember @ 0x823FC798 | size: 0xB0 */
+void swfINSTANCE::DeleteMember(const char* name, swfVALUE& oldValue) {
+    GetMember(swfVALUE(name), oldValue);
+    if (strcmp(name, "onEnterFrame") == 0) {
+        m_pOnEnterFrame = nullptr;
+    } else if (m_pMembers != nullptr) {
+        m_pMembers->DeleteMember(name, oldValue);
+    }
 }
 
-// slot 13 = Invoke (dispatches gotoAndPlay, gotoAndStop, play, nextFrame, prevFrame,
-//          getBytesLoaded, getBytesTotal, attachMovie + falls through to base)
-void swfINSTANCE::Invoke(const char* methodName, void* args, int argCount, void* outResult) {
-    // Full body @ 0x823FE500 dispatches gotoAndPlay, gotoAndStop, play,
-    // nextFrame, prevFrame, getBytesLoaded, getBytesTotal, attachMovie,
-    // then falls through to the script-object base. Pending dedicated
-    // lift; base Invoke handles the non-display-list AS methods.
-    swfSCRIPTOBJECT::Invoke(methodName, args, argCount, outResult);
+// ─── Methods ─────────────────────────────────────────────────────────────────
+
+/** swfINSTANCE::CallMethod @ 0x823FE500 | size: 0x3D0 */
+void swfINSTANCE::CallMethod(const char* name, int argumentCount, swfVALUE* arguments, swfVALUE& result) {
+    if (strcmp(name, "gotoAndPlay") == 0) {
+        if (!m_bPlaying) {
+            GotoFrame(static_cast<uint16_t>(arguments[0].ToInt() - 1), false);
+            Play();
+        }
+    } else if (strcmp(name, "gotoAndStop") == 0) {
+        GotoFrame(static_cast<uint16_t>(arguments[0].ToInt() - 1), false);
+        Stop();
+    } else if (strcmp(name, "play") == 0) {
+        Play();
+    } else if (strcmp(name, "stop") == 0) {
+        Stop();
+    } else if (strcmp(name, "nextFrame") == 0) {
+        NextFrame(false);
+    } else if (strcmp(name, "prevFrame") == 0) {
+        PrevFrame();
+    } else if (strcmp(name, "getBytesLoaded") == 0) {
+        result = swfVALUE(0);
+    } else if (strcmp(name, "getBytesTotal") == 0) {
+        result = swfVALUE(0);
+    } else if (strcmp(name, "attachMovie") == 0) {
+        char buffer[64];
+        result.m_type = SWF_VALUE_OBJECT;
+        swfBASE* const members = arguments[3].ToObject();
+        const int depth = arguments[2].ToInt();
+        const char* const instanceName = arguments[1].ToString(buffer, sizeof(buffer));
+        result.m_object = AttachMovie(arguments[0].m_string, instanceName, depth, members);
+    } else {
+        CallGlobalMethod(name, argumentCount, arguments, result);
+    }
 }
 
-// ── swfINSTANCE::FindOrCreateChildByDepth @ 0x823FC908 size:0x144 ──
-// Looks up a child instance by 16-bit depth key (+164/+166/+168/+176/+184).
-// Allocates from g_swfInstancePool when missing. Pending full decomp.
-void swfINSTANCE::FindOrCreateChildByDepth() {}
+/** swfINSTANCE::CallGlobalMethod @ 0x823FE8D0 | size: 0x158 */
+void swfINSTANCE::CallGlobalMethod(const char* name, int argumentCount, swfVALUE* arguments, swfVALUE& result) {
+    if (const swfVALUE* const builtin = g_pSwfBuiltins->Find(name)) {
+        result = swfVALUE(static_cast<swfBASE*>(nullptr));
+        builtin->m_native(this, argumentCount, arguments, &result);
+        return;
+    }
+
+    swfVALUE member;
+    const swfVALUE* const movieClip = g_pSwfBuiltins->Find("MovieClip");
+    if (movieClip != nullptr && movieClip->m_object->GetMember(swfVALUE("prototype"), member) &&
+        member.m_object->GetMember(swfVALUE(name), member)) {
+        result = swfVALUE(static_cast<swfBASE*>(nullptr));
+        member.m_object->Call(argumentCount, arguments, this, nullptr);
+    } else {
+        rage_debugLog("GlobalMethod %s does not exist!\n", name);
+    }
+}
+
+/** Index of an exported character, or 0. */
+uint16_t swfEXPORTMAP::Find(const char* name) const {
+    if (m_bucketCount != 0) {
+        for (const Entry* entry = m_ppBuckets[ComputeHash(name) % m_bucketCount]; entry != nullptr;
+             entry = entry->m_pNext) {
+            if (strcmp(name, entry->m_name) == 0) {
+                return entry->m_objectId;
+            }
+        }
+    }
+    return 0;
+}
+
+/** swfINSTANCE::AttachMovie @ 0x823FEDE8 | size: 0x1B0 */
+swfINSTANCE* swfINSTANCE::AttachMovie(const char* exportName, const char* instanceName, int depth,
+                                      swfBASE* members) {
+    swfOBJECT* const object = g_pSwfFile->m_ppObjects[g_pSwfFile->m_exports.Find(exportName)];
+    if (object == nullptr) {
+        rage_debugLog("Unable to find dictionary object: %s", exportName);
+        return nullptr;
+    }
+
+    swfINSTANCE* const child = PlaceChild(static_cast<uint16_t>(depth + 1), 0, object);
+    child->m_name = swfInternName(instanceName);
+    const int memberCount = members->GetMemberCount();
+    for (int i = 0; i < memberCount; ++i) {
+        char name[64];
+        swfVALUE value;
+        members->GetMemberByIndex(i, name, &value);
+        child->SetMember(swfVALUE(swfInternName(name)), value);
+    }
+    child->m_bVisible = true;
+    return child;
+}
 
 }  // namespace rage

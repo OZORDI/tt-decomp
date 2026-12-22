@@ -12,10 +12,6 @@
 #include "char_view_types.hpp"
 #include "ui/hud_internal.hpp"
 
-/** Sets an element of a two-dimensional array of a movie. @ 0x823F96D0, not decompiled */
-extern void SinglesNetworkClient_96D0_g(FlashContext* movie, const char* arrayName, int row, int column,
-                                        const FlashVariable* value);
-
 namespace {
 
 constexpr int kStatCount = 4;
@@ -71,9 +67,9 @@ void hudCharViewScreen::OnEnter() {
     {
         FlashLock lock(this);
         m_movieState = -1;
-        FlashContext* const movie = GetFlashContext();
-        FlashContext_SetInt(movie, "aspect", GetMovieAspect());
-        FlashContext_SetInt(movie, "CMD_RESET", 1);
+        rage::swfCONTEXT* const movie = GetFlashContext();
+        movie->SetInt("aspect", GetMovieAspect());
+        movie->SetInt("CMD_RESET", 1);
 
         if (m_isFirstEntry) {
             m_isFirstEntry = 0;
@@ -81,10 +77,8 @@ void hudCharViewScreen::OnEnter() {
             const GameCharacters* const game = GetGameCharacters();
             for (int i = 0; i < game->m_characterCount; ++i) {
                 for (int stat = 0; stat < kStatCount; ++stat) {
-                    FlashVariable value;
-                    value.m_int = game->m_ppCharacters[i]->m_stats[stat];
-                    value.m_type = FLASH_VARIABLE_INT;
-                    SinglesNetworkClient_96D0_g(movie, "characterStats", i, stat, &value);
+                    movie->SetArrayElement("characterStats", i, stat,
+                                           rage::swfVALUE(static_cast<int32_t>(game->m_ppCharacters[i]->m_stats[stat])));
                 }
             }
         }
@@ -98,13 +92,13 @@ void hudCharViewScreen::OnEnter() {
 void hudCharViewScreen::LoadLabels() {
     for (int i = 0; i < 12; ++i) {
         CopyLocalizedText(kLabels[i].m_stringId, m_labels[i], sizeof(m_labels[i]));
-        FlashContext_SetString(GetFlashContext(), kLabels[i].m_variable, m_labels[i]);
+        GetFlashContext()->SetString(kLabels[i].m_variable, m_labels[i]);
     }
     CopyLocalizedText("stxt_loading", m_loadingText, sizeof(m_loadingText));
-    FlashContext_SetString(GetFlashContext(), "t_loading", m_loadingText);
+    GetFlashContext()->SetString("t_loading", m_loadingText);
     for (int i = 0; i < 4; ++i) {
         CopyLocalizedText(kFactLabels[i].m_stringId, m_factLabels[i], sizeof(m_factLabels[i]));
-        FlashContext_SetString(GetFlashContext(), kFactLabels[i].m_variable, m_factLabels[i]);
+        GetFlashContext()->SetString(kFactLabels[i].m_variable, m_factLabels[i]);
     }
 }
 
@@ -114,18 +108,18 @@ void hudCharViewScreen::Update() {
     Advance(kFrameTime);
 
     FlashLock lock(this);
-    if (const FlashVariable* state = FlashContext_FindVariable(GetFlashContext(), "CURRENT_STATE")) {
-        m_movieState = FlashVariable_ToInt(state);
+    if (const rage::swfVALUE* state = GetFlashContext()->FindVariable("CURRENT_STATE")) {
+        m_movieState = state->ToInt();
     }
 }
 
 /** hudCharViewScreen::GoToView @ 0x82320DF8 | size: 0xD0 */
 void hudCharViewScreen::GoToView(int view) {
     FlashLock lock(this);
-    FlashContext_SetInt(GetFlashContext(), "CMD_GOTO_VIEW", view);
-    FlashContext_SetInt(GetFlashContext(), "CMD_SHOW_CONFIRM", 0);
-    FlashContext_SetInt(GetFlashContext(), "CMD_SHOW_BACK", 0);
-    FlashContext_SetInt(GetFlashContext(), "CMD_SHOW_X", 0);
+    GetFlashContext()->SetInt("CMD_GOTO_VIEW", view);
+    GetFlashContext()->SetInt("CMD_SHOW_CONFIRM", 0);
+    GetFlashContext()->SetInt("CMD_SHOW_BACK", 0);
+    GetFlashContext()->SetInt("CMD_SHOW_X", 0);
 }
 
 /** hudCharViewScreen::ShowCharacter @ 0x82320EC8 | size: 0x250 */
@@ -139,36 +133,36 @@ void hudCharViewScreen::ShowCharacter(int character) {
     LoadFact("weight", name, m_weight);
 
     FlashLock lock(this);
-    FlashContext* const movie = GetFlashContext();
-    FlashContext_SetString(movie, "t_name", m_name);
-    FlashContext_SetInt(movie, "CHARACTER", character);
-    FlashContext_SetString(movie, "t_strengths", m_strengths);
-    FlashContext_SetString(movie, "t_born_desc", m_born);
-    FlashContext_SetString(movie, "t_age_desc", m_age);
-    FlashContext_SetString(movie, "t_height_desc", m_height);
-    FlashContext_SetString(movie, "t_weight_desc", m_weight);
+    rage::swfCONTEXT* const movie = GetFlashContext();
+    movie->SetString("t_name", m_name);
+    movie->SetInt("CHARACTER", character);
+    movie->SetString("t_strengths", m_strengths);
+    movie->SetString("t_born_desc", m_born);
+    movie->SetString("t_age_desc", m_age);
+    movie->SetString("t_height_desc", m_height);
+    movie->SetString("t_weight_desc", m_weight);
 }
 
 /** hudCharViewScreen::SetPartShown @ 0x82321118 | size: 0x74 */
 void hudCharViewScreen::SetPartShown(const char* command, bool isShown) {
     FlashLock lock(this);
-    FlashContext_SetInt(GetFlashContext(), command, isShown ? 2 : 0);
+    GetFlashContext()->SetInt(command, isShown ? 2 : 0);
 }
 
 /** hudCharViewScreen::SetArrowsHidden @ 0x823215A8 | size: 0x74 */
 void hudCharViewScreen::SetArrowsHidden(bool isHidden) {
     FlashLock lock(this);
-    FlashContext_SetInt(GetFlashContext(), "arrows_alpha", isHidden ? 0 : 100);
+    GetFlashContext()->SetInt("arrows_alpha", isHidden ? 0 : 100);
 }
 
 void hudCharViewScreen::SetActiveController(int controller) {
     FlashLock lock(this);
-    FlashContext_SetInt(GetFlashContext(), "ACTIVE_CONTROLLER", controller);
+    GetFlashContext()->SetInt("ACTIVE_CONTROLLER", controller);
 }
 
 bool hudCharViewScreen::IsFadedOut() {
     FlashLock lock(this);
     // Without the variable the original compares an unset register.
-    const FlashVariable* const fade = FlashContext_FindVariable(GetFlashContext(), "FADE");
-    return fade != nullptr && FlashVariable_ToInt(fade) == 2;
+    const rage::swfVALUE* const fade = GetFlashContext()->FindVariable("FADE");
+    return fade != nullptr && fade->ToInt() == 2;
 }

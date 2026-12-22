@@ -41,3 +41,6 @@ struct ControllerRecords {
 
 // True only on the frame a button goes down. @ 0x821DFFF8
 bool CheckButtonPressed(void* record);
+
+// True only on the frame a button comes up. @ 0x821E0068
+bool CheckButtonReleased(void* record);

@@ -46,6 +46,7 @@ set(SOURCES
     src/crt/exit.c
     src/crt/heap.c
     src/crt/memory.c
+    src/crt/random.c
     src/crt/startup.c
     src/crt/string.c
     src/crt/xe_tls.c
@@ -92,7 +93,9 @@ set(SOURCES
     src/rage/rage_grm.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/rage_xml.cpp
+    src/rage/data/at_pool.cpp
     src/rage/data/at_types.cpp
+    src/rage/data/resource_map.cpp
     src/rage/data/par_xml_types.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
@@ -295,9 +298,18 @@ set(SOURCES
     src/game/match/spectator_states.cpp
     src/game/match/swing_practice.cpp
     src/rage/rtti_class_strings.cpp
+    src/rage/swf_button.cpp
     src/rage/swf_command.cpp
+    src/rage/swf_file.cpp
+    src/rage/swf_function.cpp
+    src/rage/swf_input.cpp
     src/rage/swf_instance.cpp
+    src/rage/swf_interpreter.cpp
     src/rage/swf_script.cpp
+    src/rage/swf_shape.cpp
+    src/rage/swf_text.cpp
+    src/rage/swf_transform.cpp
+    src/rage/swf_value.cpp
     src/rage/swf_stubs.cpp
     
     # Animation
@@ -348,6 +360,7 @@ set(SOURCES
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
     src/graphics/grc_device.cpp
+    src/graphics/grc_immediate.cpp
     src/graphics/grc_render.cpp
     src/graphics/texture_reference.cpp
     
@@ -363,6 +376,7 @@ set(SOURCES
     src/ui/hud_dialog.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_legals.cpp
+    src/ui/localized_text.cpp
 )
 
 # Transition arithmetic preserves separate single-precision instructions.

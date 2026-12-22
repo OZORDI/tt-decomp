@@ -376,3 +376,20 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+
+// ============================================================================
+// Device states: the wanted values and those of the last draw call.
+// ============================================================================
+
+int32_t g_grcState[22] = {0};                               // @ 0x825EBBD8
+TT_SAME_OBJECT(g_grmShaderFx_variantTable, g_grcState);
+TT_SAME_OBJECT(g_renderTimingA, g_grcState);
+int32_t g_grcDeviceState[22] = {0};                         // @ 0x825EBB80
+TT_SAME_OBJECT(g_renderTimingB, g_grcDeviceState);
+
+// ============================================================================
+// Position of the mouse, which the console does not have.
+// ============================================================================
+
+int32_t g_mouseX = 0;                                       // @ 0x825F312C
+int32_t g_mouseY = 0;                                       // @ 0x825F3138

@@ -46,7 +46,7 @@ void pongLegalsContext::PollButtons() {
         for (int button : kSkipButtons) {
             if (CheckButtonPressed(&controller.m_pButtons[button])) {
                 FlashLock lock(m_pHud);
-                FlashContext_SetInt(m_pHud->GetFlashContext(), "quit", 1);
+                m_pHud->GetFlashContext()->SetInt("quit", 1);
                 m_bQuitSent = 1;
                 return;
             }
@@ -66,8 +66,8 @@ void pongLegalsContext::OnUpdate() {
     int done = 0;
     {
         FlashLock lock(m_pHud);
-        if (const FlashVariable* variable = FlashContext_FindVariable(m_pHud->GetFlashContext(), "done")) {
-            done = FlashVariable_ToInt(variable);
+        if (const rage::swfVALUE* variable = m_pHud->GetFlashContext()->FindVariable("done")) {
+            done = variable->ToInt();
         }
     }
     if (done > 0) {

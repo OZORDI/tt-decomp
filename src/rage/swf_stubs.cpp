@@ -2,7 +2,10 @@
  * swf_stubs.cpp — placeholders for functions of the SWF player and the page groups
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
-#include "swf_internal.hpp"
+#include <cstddef>
+#include <cstdint>
+
+extern "C" int32_t NtSetEvent(void* eventHandle, int32_t* previousState);
 
 // ============================================================================
 // Stubs pending full implementation — pg_/PageGroup/swf*/hudFlashBase/Dialog
@@ -102,25 +105,3 @@ void hudFlashBase_0F08_g(void* hudObj, int modeIndex, float param1, float param2
 void hudFlashBase_DrawFlashOverlay(void* a, void* b, void* c, float d, int e) {
     (void)a; (void)b; (void)c; (void)d; (void)e;
 }
-
-namespace rage {
-void hudFlashBase_ExecuteFromContext(void* a, void* b, void* c) { (void)a; (void)b; (void)c; }
-} // namespace rage
-
-// ── swf* free functions ─────────────────────────────────────────────────────
-extern "C" {
-void swfContext_Cleanup(void* context) { (void)context; }
-void swfFile_DestroyResources(void* file) { (void)file; }
-void swfInstance_Cleanup(void* instance) { (void)instance; }
-float swfComputeFramePosition(void* a, void* b, float* c, float* d) {
-    (void)a; (void)b; if (c) *c = 0.0f; if (d) *d = 0.0f; return 0.0f;
-}
-extern "C" const char* swfInternString(const char* a, void* b, int c) {
-    (void)b; (void)c; return a;
-}
-void swfPopResult(void* a) { (void)a; }
-void swfSymtab_Delete(void* a, const char* b) { (void)a; (void)b; }
-void swfSymtab_Enumerate(void* a) { (void)a; }
-void swfSymtab_Insert(void* a, const char* b, void* c) { (void)a; (void)b; (void)c; }
-void* swfSymtab_Lookup(void* a, const char* b) { (void)a; (void)b; return nullptr; }
-} // extern "C"

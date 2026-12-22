@@ -9,7 +9,7 @@
 #include <climits>
 #include <cstdio>
 
-// Localized string lookup, see src/ui/flash_context.hpp. @ 0x82228990
+// Localized string lookup, see src/ui/localized_text.hpp. @ 0x82228990
 void CopyLocalizedText(const char* stringId, char* destination, uint32_t capacity);
 
 // Game data manager: the list of characters.

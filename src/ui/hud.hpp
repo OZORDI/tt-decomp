@@ -51,7 +51,9 @@
 #include "../game/data/xml_tree.hpp"
 #include <stdint.h>
 
-#include "flash_context.hpp"
+#include "localized_text.hpp"
+#include "rage/swf.hpp"
+#include "rage/swf_definitions.hpp"
 
 /** Reference-counted object: virtual destructor, count at +0x06. */
 struct datRefCounted;
@@ -78,14 +80,14 @@ struct FlashMovieInfo {
     char* m_pName = nullptr;        // +0x00  movie file name without extension
     uint16_t m_nameLength = 0;      // +0x04
     uint16_t m_nameCapacity = 0;    // +0x06
-    int32_t m_objectCount;          // +0x08  pool sizes, see FlashContext_Create
-    int32_t m_poolCount1;           // +0x0C
-    int32_t m_poolCount2;           // +0x10
-    int32_t m_poolCount3;           // +0x14
-    int32_t m_poolBytes;            // +0x18
+    int32_t m_instanceCount;        // +0x08  pool sizes, see rage::swfCONTEXT
+    int32_t m_eventCount;           // +0x0C
+    int32_t m_symbolCount;          // +0x10
+    int32_t m_objectCount;          // +0x14
+    int32_t m_stringBytes;          // +0x18
     uint8_t m_unk1C;                // +0x1C  copied to a global (0x8260660D) while the file loads
 
-    FlashMovieInfo(const char* name, int32_t poolCount, int32_t poolBytes);
+    FlashMovieInfo(const char* name, int32_t poolCount, int32_t stringBytes);
     ~FlashMovieInfo();
 
     void SetName(const char* name);                     // @ 0x8224D370
@@ -124,11 +126,15 @@ public:
     // semaphore; only then may the caller release it.
     bool LockFlash();                       // @ 0x822EB2A8
     void UnlockFlash();                     // @ 0x822EB320
-    FlashContext* GetFlashContext();        // @ 0x822EB1E8
+    rage::swfCONTEXT* GetFlashContext();    // @ 0x822EB1E8
 
-    // Shows the buttons of the connected controller type in the movie's
-    // "controllers" variables. Not lifted. @ 0x822EBF88
-    void UpdateControllerPrompts();
+    // Writes the state of 14 buttons of each controller to the "controllers"
+    // array of the movie. @ 0x822EBF88
+    void UpdateControllers();
+
+    // Element of an array that a movie variable holds. @ 0x822EBC10, 0x822EBC98
+    void GetElement(const rage::swfVALUE& array, int index, rage::swfVALUE& value);
+    void SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value);
 
     // The pongRenderable part at +0x04. Its Draw is the real movie drawing
     // routine at 0x822EB380 (2,192 bytes, not lifted).
@@ -153,11 +159,11 @@ public:
     float m_unk48;                          // +0x48  1.0
     float m_unk4C;                          // +0x4C  1.4
     float m_unk50;                          // +0x50  0.0; hudDialog sets 200.0
-    uint8_t m_bShowControllerPrompts;       // +0x54  gates UpdateControllerPrompts
-    uint8_t m_unk55;                        // +0x55  1; cleared and set by the credits state
+    uint8_t m_bUpdateControllers;           // +0x54
+    uint8_t m_bReportButtons;               // +0x55  1; without it UpdateControllers sends "up" for all
     uint8_t m_unk56[2];                     // +0x56
-    FlashMovieFile* m_pMovieFile;           // +0x58
-    FlashContext* m_pFlashContext;          // +0x5C
+    rage::swfFILE* m_pMovieFile;            // +0x58
+    rage::swfCONTEXT* m_pFlashContext;      // +0x5C
 };
 
 
@@ -335,7 +341,7 @@ public:
     uint8_t m_unkE0;                // +0xE0  cleared by OnEnter
     void* m_hEvent1;                // +0xE4  manual-reset event, created unset
     void* m_hEvent2;                // +0xE8  same
-    FlashContext* m_pContextCopy;   // +0xEC  same pointer as m_pFlashContext
+    rage::swfCONTEXT* m_pContextCopy;   // +0xEC  same pointer as m_pFlashContext
 };
 
 

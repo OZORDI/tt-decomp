@@ -703,36 +703,6 @@ void rage_debugLog(const void* ptr, ...) {
 namespace rage {
 
 /**
- * rage::atSingleton_8068_h @ 0x82408068 | size: 0xF8
- *
- * Destructor for a complex singleton object. Walks an array at +40,
- * decrementing reference counts on each element and freeing those that
- * reach zero. Then frees the array itself (+40), the object at +44,
- * and arrays at +24 and +28.
- */
-void atSingleton_8068_h(void* a) {
-    if (!a) return;
-    uint8_t* obj = (uint8_t*)a;
-
-    // Free array at +40 if present
-    void* arr = *(void**)(obj + 40);
-    if (arr) {
-        rage_free((uint8_t*)arr - 4);  // Array metadata at -4
-    }
-
-    // Free object at +44
-    void* p44 = *(void**)(obj + 44);
-    if (p44) rage_free(p44);
-
-    // Free arrays at +24 and +28
-    void* p24 = *(void**)(obj + 24);
-    if (p24) rage_free(p24);
-
-    void* p28 = *(void**)(obj + 28);
-    if (p28) rage_free(p28);
-}
-
-/**
  * rage::atSingleton_8A48_p42 @ 0x82468A48 | size: 0x58
  *
  * Constructor/initializer for a multi-vtable singleton object.
@@ -854,12 +824,6 @@ extern "C" void sysMemAllocator_InitThreadHeap(void) {
 // ============================================================================
 
 extern "C" {
-
-/** util_B188 @ 0x823FB188 | size: 0x64 — SWF context lookup */
-void* util_B188(void* swfContext, int index) {
-    (void)swfContext; (void)index;
-    return nullptr;
-}
 
 /** util_5A70 @ 0x822E5A70 | size: 0x190 — file device operation */
 int util_5A70(void* device, void* buffer, int offset, int size, int flags) {

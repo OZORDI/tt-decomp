@@ -157,7 +157,7 @@ void pongCreditsState::Init() {
 void pongCreditsState::onEnterState(int previousState) {
     SendContextMessage(MESSAGE_CREDITS_ENTERED, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
-        m_pContext->m_pHud->m_unk55 = 1;
+        m_pContext->m_pHud->m_bReportButtons = 1;
     }
 
     switch (previousState) {
@@ -185,7 +185,7 @@ void pongCreditsState::onEnterState(int previousState) {
 void pongCreditsState::onExitState(int nextState) {
     SendContextMessage(MESSAGE_CREDITS_LEFT, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
-        m_pContext->m_pHud->m_unk55 = 0;
+        m_pContext->m_pHud->m_bReportButtons = 0;
     }
 
     switch (nextState) {

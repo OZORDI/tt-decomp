@@ -75,7 +75,6 @@ void* g_grcDevice = (void*)&lbl_8271A81C;  /* was 0x8271A81C */
 // REMOVED: g_pGrcDevice_beginScene (in globals_extended.c)  /* full device for beginScene */
 // REMOVED: g_pGrcDevice_clear (in globals_extended.c)  /* compact clear-queue device */
 
-void* g_grcDeviceState = NULL;
 void* g_grcDeviceVtable = NULL;
 void* g_grcFlagsObj = NULL;
 uint32_t g_grcInstanceIdSeed = 0;
@@ -123,8 +122,6 @@ uint32_t g_renderCmdRingCounterSaved = 0;
 float g_renderDeltaTime = 0.0f;
 float g_renderFrameTime = 0.0f;
 uint32_t g_renderStateFlags = 0;
-uint64_t g_renderTimingA = 0;
-uint64_t g_renderTimingB = 0;
 void* g_postRenderConfig = NULL;
 void* g_pRenderSetupObj = NULL;
 uint32_t g_frameRenderCounter = 0;
@@ -377,9 +374,6 @@ void* g_semUpdate = NULL;
 // SWF (Scaleform) Globals
 // ============================================================================
 
-void* g_swfInstancePool = NULL;
-void* g_swfScriptArrayPool = NULL;
-void* g_swfScriptObjectPool = NULL;
 
 // ============================================================================
 // Misc Game Globals

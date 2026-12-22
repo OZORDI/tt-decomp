@@ -54,15 +54,15 @@ void hudDialog::OnEnter() {
 
     {
         FlashLock lock(this);
-        FlashContext* movie = GetFlashContext();
-        FlashContext_SetInt(movie, "aspect", GetMovieAspect());
-        FlashContext_SetInt(movie, "iPopup", 0);
-        FlashContext_SetString(movie, "iText", "");
-        FlashContext_SetInt(movie, "iNextPage", 0);
-        FlashContext_SetInt(movie, "iLastPage", 0);
-        FlashContext_SetInt(movie, "iDisableHints", 0);
-        FlashContext_SetInt(movie, "iInputMode", 0);
-        FlashContext_SetInt(movie, "iDone", 0);
+        rage::swfCONTEXT* movie = GetFlashContext();
+        movie->SetInt("aspect", GetMovieAspect());
+        movie->SetInt("iPopup", 0);
+        movie->SetString("iText", "");
+        movie->SetInt("iNextPage", 0);
+        movie->SetInt("iLastPage", 0);
+        movie->SetInt("iDisableHints", 0);
+        movie->SetInt("iInputMode", 0);
+        movie->SetInt("iDone", 0);
         SendRequestToMovie();
     }
 
@@ -77,7 +77,7 @@ bool hudDialog::PollFinished() {
         int32_t done = 0;
         {
             FlashLock lock(this);
-            FlashContext_ReadInt(GetFlashContext(), "iDone", &done);
+            GetFlashContext()->ReadInt("iDone", &done);
         }
         if (done <= 0) {
             return false;

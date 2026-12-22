@@ -75,10 +75,10 @@ void SendFrontendMessage(int message) {
 // The front end's screens count as visible only while the state is current.
 void SetScreensCurrent(pongFrontendContext* context, bool current) {
     if (context->m_pHud != nullptr) {
-        context->m_pHud->m_unk55 = current;
+        context->m_pHud->m_bReportButtons = current;
     }
     if (context->m_pLeaderboards != nullptr && context->m_pLeaderboards->m_pHud != nullptr) {
-        context->m_pLeaderboards->m_pHud->m_unk55 = current;
+        context->m_pLeaderboards->m_pHud->m_bReportButtons = current;
     }
 }
 

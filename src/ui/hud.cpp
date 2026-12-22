@@ -40,7 +40,7 @@ const float kFrameSeconds = 1.0f / 60.0f;           // @ 0x825CAF0C, a writable 
 const float g_hudPauseUnk08 = 4.0f;                 // @ 0x825C90BC, a writable global in the original
 
 enum TrainingHudMessage : uint16_t {
-    MESSAGE_334 = 820,              // starts the serve meter's one second hide delay
+    MESSAGE_SERVE_TOSS = 0x820,     // hides the serve meter after one second
     MESSAGE_SHOW_SERVE_METER = 0x862,
     MESSAGE_HIDE_SERVE_METER = 0x863,
 };
@@ -68,7 +68,7 @@ void hudTrainingHUD::OnEvent(const uint16_t* message) {
     case MESSAGE_HIDE_SERVE_METER:
         ShowServeMeter(0.0f, false);
         break;
-    case MESSAGE_334:
+    case MESSAGE_SERVE_TOSS:
         ShowServeMeter(1.0f, false);
         break;
     }
@@ -77,24 +77,24 @@ void hudTrainingHUD::OnEvent(const uint16_t* message) {
 /** hudTrainingHUD::ShowServeMeter @ 0x822FA950 | size: 0x22C */
 void hudTrainingHUD::ShowServeMeter(float hideDelay, bool show) {
     FlashLock lock(this);
-    FlashContext* movie = GetFlashContext();
+    rage::swfCONTEXT* movie = GetFlashContext();
 
     if (show) {
         const float x = g_bServeMeterLeft ? 700.0f : 800.0f;
-        FlashContext_SetInt(movie, "ServeMeterX", static_cast<int>(x + 0.5f));
-        FlashContext_SetInt(movie, "ServeMeterY", 500);
-        FlashContext_SetInt(movie, "toggleServeMeter", 1);
-        FlashContext_SetInt(movie, "spinalpha", 1);
+        movie->SetInt("ServeMeterX", static_cast<int>(x + 0.5f));
+        movie->SetInt("ServeMeterY", 500);
+        movie->SetInt("toggleServeMeter", 1);
+        movie->SetInt("spinalpha", 1);
 
         const TrainingPlayerView* player = GetActivePlayer();
-        FlashContext_SetInt(movie, "ServeMeterscale", 90);
-        FlashContext_SetInt(movie, "playersSpin", static_cast<int>(player->m_spin));
-        FlashContext_SetInt(movie, "SpinWheelSpeed", static_cast<int>(player->m_spinWheelSpeed));
+        movie->SetInt("ServeMeterscale", 90);
+        movie->SetInt("playersSpin", static_cast<int>(player->m_spin));
+        movie->SetInt("SpinWheelSpeed", static_cast<int>(player->m_spinWheelSpeed));
     } else if (hideDelay > 0.0f) {
         m_serveMeterTimer = hideDelay;
     } else {
         m_serveMeterTimer = 0.0f;
-        FlashContext_SetInt(movie, "toggleServeMeter", 0);
+        movie->SetInt("toggleServeMeter", 0);
     }
 }
 
@@ -132,8 +132,8 @@ void hudShell::Update() {
     // The original tests an uninitialised stack word when the movie has no such
     // variable; -1 ("no animation") is used here instead.
     int currentAnimation = -1;
-    if (const FlashVariable* variable = FlashContext_FindVariable(GetFlashContext(), "ANIM_CURRENT")) {
-        currentAnimation = FlashVariable_ToInt(variable);
+    if (const rage::swfVALUE* variable = GetFlashContext()->FindVariable("ANIM_CURRENT")) {
+        currentAnimation = variable->ToInt();
     }
     m_bAnimating = currentAnimation != -1;
 }
@@ -172,12 +172,12 @@ hudLoadingScreen::~hudLoadingScreen() {
 void hudLoadingScreen::OnLoadComplete() {
     {
         FlashLock lock(this);
-        FlashContext* movie = GetFlashContext();
-        FlashContext_SetInt(movie, "loadDone", 1);
+        rage::swfCONTEXT* movie = GetFlashContext();
+        movie->SetInt("loadDone", 1);
 
         if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
             CopyLocalizedText("stxt_load_complete", m_loadingText, sizeof(m_loadingText));
-            FlashContext_SetString(movie, "t_loading", m_loadingText);
+            movie->SetString("t_loading", m_loadingText);
         }
     }
     sysIpcHandle_Close(m_hHandle1);

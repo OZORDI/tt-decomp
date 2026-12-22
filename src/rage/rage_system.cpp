@@ -40,7 +40,7 @@ extern "C" {
 extern void* g_threadpool_head;
 
 // Device state globals
-extern uint32_t g_lastRenderStateId;     // @ 0x825EB98C
+extern uintptr_t g_lastRenderStateId;    // @ 0x825EB98C
 extern void*    g_renderStateDevice;     // @ 0x825EB988
 
 // Shader lookup table globals
@@ -621,44 +621,10 @@ void grmShaderPreset_Destroy(void* obj) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// atArray_ClearOwned16 @ 0x82122C00 | size: 0x60
-//
-// Clears a 20-byte atArray-like structure with an ownership byte at +16.
-// If the top bit of the ownership byte is set, frees the backing data
-// at +0 before clearing. Preserves the low 7 bits of the ownership byte.
-//
-// Layout:
-//   +0:  data pointer
-//   +4:  (uint16_t) count
-//   +6:  (uint16_t) capacity
-//   +12: (uint32_t) aux field
-//   +16: (uint8_t) ownership flags (bit 7 = owns data)
-// ─────────────────────────────────────────────────────────────────────────────
-void atArray_ClearOwned16(void* obj) {
-    uint8_t flags = *(uint8_t*)((uint8_t*)obj + 16);
-
-    // Check if ownership bit (any of bits 1-7) is set
-    if ((flags & 0x80) != 0) {
-        void* data = *(void**)obj;
-        rage_free(data);
-    }
-
-    // Preserve only the low 7 bits of flags
-    uint8_t preservedFlags = *(uint8_t*)((uint8_t*)obj + 16) & 0x7F;
-
-    // Clear all fields
-    *(void**)obj = nullptr;
-    *(uint16_t*)((uint8_t*)obj + 4) = 0;
-    *(uint16_t*)((uint8_t*)obj + 6) = 0;
-    *(uint32_t*)((uint8_t*)obj + 12) = 0;
-    *(uint8_t*)((uint8_t*)obj + 16) = preservedFlags;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // atArray_ClearOwned20 @ 0x82125D60 | size: 0x60
 //
 // Clears a 24-byte atArray-like structure with an ownership byte at +20.
-// Same pattern as atArray_ClearOwned16 but with wider layout (includes
+// Like atPoolBase (at_pool.cpp) but with wider layout (includes
 // additional uint32 fields at +4, +8, and +16).
 //
 // Layout:

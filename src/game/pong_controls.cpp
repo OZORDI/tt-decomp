@@ -70,3 +70,9 @@ bool CheckButtonPressed(void* record) {
     const ButtonState* state = static_cast<const ButtonState*>(record);
     return IsDown(state->m_current, state->m_flip) && !IsDown(state->m_previous, state->m_flip);
 }
+
+/** CheckButtonReleased @ 0x821E0068 | size: 0x70 */
+bool CheckButtonReleased(void* record) {
+    const ButtonState* state = static_cast<const ButtonState*>(record);
+    return !IsDown(state->m_current, state->m_flip) && IsDown(state->m_previous, state->m_flip);
+}
