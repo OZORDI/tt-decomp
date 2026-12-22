@@ -18,10 +18,31 @@ enum audCommandClass : uint8_t {
     kAudCommandStream = 3,
 };
 
-/**
- * Command numbers whose effect is known from the function that sends them.
- */
+/** Header word of a command. */
+struct audCommandHeader {
+    uint8_t  m_class;
+    uint8_t  m_numWords;  // parameters + 1
+    uint16_t m_id;
+};
+
+/** Command numbers. PlayFile, SetPan and SetDistances do nothing in this version of the mixer. */
 enum audCommandId : uint16_t {
+    kAudSystemInit              = 0x1000,
+    kAudSystemShutdown          = 0x1001,
+    kAudSystemAllocStreamBuffer = 0x1006,
+    kAudSystemFreeStreamBuffer  = 0x1007,
+    kAudSystemLoadBank          = 0x1009,
+    kAudSystemUnloadBank        = 0x100A,
+    kAudSystemSetReverbVolume   = 0x100D,
+    kAudSystemSetReverbPreset   = 0x100E,
+    kAudSystemSetReverb         = 0x100F,
+    kAudSystemSetListener       = 0x1015,
+    kAudSystemSetCategoryVolume = 0x101A,
+    kAudSystemPauseCategory     = 0x101B,
+    kAudSystemEnableEffect      = 0x101C,
+    kAudSystemSetEffectLevels   = 0x101D,
+    kAudSystemSetEffectParameter = 0x101E,
+
     kAudStreamPrime             = 0x2002,
     kAudStreamPlayFile          = 0x2003,
     kAudStreamPlay              = 0x2005,
@@ -67,11 +88,12 @@ enum audSfxState : int32_t {
     kAudSfxRequested = 22,  // a play command is waiting in the command buffer
 };
 
-/** State of a bank. A second value, 28, also counts as loaded. */
+/** State of a bank. The game counts a bank that is still unloading as loaded. */
 enum audBankState : int8_t {
-    kAudBankLoaded     = 25,
-    kAudBankLoading    = 27,
-    kAudBankLoadedAlt  = 28,
+    kAudBankLoaded    = 25,
+    kAudBankUnloaded  = 26,
+    kAudBankLoading   = 27,
+    kAudBankUnloading = 28,
 };
 
 /** A sound effect or stream of the driver. */
@@ -84,17 +106,32 @@ static constexpr int32_t kAudMaxBanks = 64;
 static constexpr int32_t kAudMaxSfxStates = 256;
 static constexpr int32_t kAudMaxStreamStates = 16;
 
+/** Values of audDriverStatus::m_error. */
+enum audDriverError : int16_t {
+    kAudDriverStarted = 23,
+    kAudDriverStopped = 24,
+};
+
 /** Reply of the driver to a flush. */
 struct audDriverStatus {
     int16_t m_result;                              // +0x000  1 when the block is valid, -1 after an error
-    int16_t m_error;                               // +0x002  24 before the driver has started
-    uint8_t m_unk004[0x0C];                        // +0x004
+    int16_t m_error;                               // +0x002  audDriverError
+    uint32_t m_sampleMemoryUsed;                   // +0x004  bytes
+    uint32_t m_sampleMemoryAvailable;              // +0x008
+    uint32_t m_unk00C;                             // +0x00C  always 0
     int8_t  m_aBankStates[kAudMaxBanks];           // +0x010
     int8_t  m_aSfxStates[kAudMaxSfxStates];        // +0x050
     int8_t  m_aStreamStates[kAudMaxStreamStates];  // +0x150
-    uint8_t m_unk160[0x110];                       // +0x160
+    uint8_t m_aSfxCueStates[kAudMaxSfxStates];     // +0x160  3 while a sound has a cue, 0 otherwise; never read
+    uint8_t m_unk260[0x10];                        // +0x260
 };
 static_assert(sizeof(audDriverStatus) == 0x270, "size is used by the original to select a block");
+
+struct audHeap;
+
+// Parameters of audDriver_Start.
+extern int32_t     g_audDriverNumBlocks;     // @ 0x82606448  packet size of streaming banks, in blocks of 2048 bytes
+extern const char* g_audDriverSettingsName;  // @ 0x82606450  name of the global settings file, without ".xgs"
 
 extern audDriverStatus* g_audDriverStatus;   // @ 0x825EE224  most recent reply
 extern int32_t          g_audNumStreams;     // @ 0x825EE228
@@ -117,7 +154,8 @@ struct audDriverSettings {
 extern audDriverSettings g_audDriverSettings;  // @ 0x825EDD38
 
 void audDriver_Init();                        // @ 0x821AA750
-void audDriver_Start(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap);  // @ 0x821AA8A0
+void audDriver_Start(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap,
+                     audHeap* pDriverHeap);   // @ 0x821AA8A0
 void audDriver_Shutdown();                    // inlined in 0x821600F8
 void audDriver_Reset();                       // @ 0x821AA9D8
 void audDriver_StopAll();                     // @ 0x821AAB40
@@ -127,8 +165,8 @@ void audDriver_UpdateVoiceStates();           // @ 0x821AADE8
 /** Appends a command: a header word followed by the parameters. */
 void audDriver_Send(uint8_t commandClass, uint16_t commandId, const uint32_t* pParams, uint8_t numParams);
 
-void audDriver_SendFlag(uint32_t id, bool flag);                     // @ 0x821AAF58
-void audDriver_SendLevels(uint32_t id, float level1, float level2);  // @ 0x821AAFB0
+void audDriver_EnableEffect(uint32_t effect, bool enable);                    // @ 0x821AAF58
+void audDriver_SetEffectLevels(uint32_t effect, float level, float reverbLevel);  // @ 0x821AAFB0
 
 /** Parameters shared by the two "play a bank entry" commands. */
 struct audPlayParams {
@@ -141,7 +179,8 @@ struct audPlayParams {
     bool     m_useGlobalEffects;  // "UseGlobalEffects" of the control group
 };
 
-void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, bool is3d);  // @ 0x821AB020
+void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, int32_t,
+                        bool is3d);  // @ 0x821AB020
 void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params);  // @ 0x821AB148
 void audStream_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);    // @ 0x821AB298
 void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params);     // @ 0x821AB328

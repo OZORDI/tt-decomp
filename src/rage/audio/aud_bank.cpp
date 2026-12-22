@@ -127,7 +127,7 @@ bool audBank::IsLoaded() const {
         return false;
     }
     const int8_t state = g_audDriverStatus->m_aBankStates[m_bank];
-    return state == kAudBankLoaded || state == kAudBankLoadedAlt;
+    return state == kAudBankLoaded || state == kAudBankUnloading;
 }
 
 /** audBank::IsLoading @ 0x82164D90 | size: 0x38 */

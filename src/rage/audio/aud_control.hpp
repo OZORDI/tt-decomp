@@ -8,6 +8,8 @@
 
 namespace rage {
 
+struct audHeap;
+
 /**
  * audControlGroup  [vtable @ 0x8203572C]
  *
@@ -202,7 +204,8 @@ public:
     explicit audControlMgr(bool isEnabled);                              // @ 0x82160048
     virtual ~audControlMgr();                                            // [0] @ 0x821600A8
 
-    virtual void Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap);  // [1] @ 0x82160280
+    virtual void Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap,
+                      audHeap* pDriverHeap);                      // [1] @ 0x82160280
     virtual void Update();                                               // [2] @ 0x82160518
     virtual void PauseAll();                                             // [3] @ 0x82160578  pauses every group (was EnableAll)
     virtual void ResumeAll();                                            // [4] @ 0x821605C8  resumes every group (was DisableAll)

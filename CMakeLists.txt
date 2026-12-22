@@ -76,13 +76,18 @@ set(SOURCES
     src/rage/audio/audio_control_wrappers.cpp
     src/rage/audio/rage_audio.cpp
     src/rage/audio/aud_driver.cpp
+    src/rage/audio/xact2_bank.cpp
+    src/rage/audio/xact2_effect_buses.cpp
+    src/rage/audio/xact2_effects.cpp
+    src/rage/audio/xact2_sound.cpp
+    src/rage/audio/xact2_system.cpp
+    src/rage/audio/xact_api.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
     src/rage/audio/aud_control.cpp
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
-    src/rage/audio/aud_scene.cpp
     src/rage/audio/aud_voice.cpp
     src/rage/core/fsmMachine.c
     src/rage/core/game_loop.c

@@ -49,9 +49,9 @@ audControlMgr::~audControlMgr() {
  * The parameters are those of audDriver_Start. The original also sets a float at 0x825EBCA4, which belongs to the
  * game's sound manager, to 0.
  */
-void audControlMgr::Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap) {
+void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap, audHeap* pDriverHeap) {
     if (m_isEnabled) {
-        audDriver_Start(bufferSize, unk, pUnkHeap, pHeap);
+        audDriver_Start(packetSize, pSettingsName, pSampleHeap, pDriverHeap);
     }
     if (!g_audDriverStarted) {
         m_isEnabled = false;
