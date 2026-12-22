@@ -7,14 +7,10 @@
 #include <cstring>
 
 #include "game/audio/pong_audio_effects.hpp"
-#include "rage/fiStreamBuf.h"
+#include "aud_text_file.hpp"
 #include "xact2_effect_buses.hpp"
 #include "xact2_sound.hpp"
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;                 // @ 0x825D0080
-extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                                     int unknown2);   // @ 0x822E3040
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 
 // Effects that are part of XAudio. Number 3 is the reverb.

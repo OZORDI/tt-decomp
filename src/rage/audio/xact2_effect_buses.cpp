@@ -11,18 +11,7 @@
 
 #include <cstring>
 
-#include "rage/fiAsciiTokenizer.hpp"
-#include "rage/fiStreamBuf.h"
-
-/** Stack of folder names. */
-struct fiAssetManager {
-    char    m_folders[12][0x80];
-    int32_t m_folderDepth;  // +0x600
-};
-extern fiAssetManager g_assetManager;                                                // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
-extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                                     int unknown2);                                  // @ 0x822E3040
+#include "aud_text_file.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
 extern "C" int  _snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
@@ -37,7 +26,6 @@ xaudEffectChain g_xact2MasteringChain;
 bool            g_xact2HasMasteringEffect = false;
 
 static constexpr uint8_t kNumEffectMapEntries = 6;
-static constexpr int     kLabelSize = 64;
 static constexpr int     kNameSize = 16;
 
 static const char* const kMasteringEffectName = "ShelvingEQ";
@@ -50,20 +38,6 @@ static const xaudEffect s_shelvingEffect = {4, nullptr};  // @ 0x8202D980
 
 // ── Setup ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-static void OpenTokenizer(fiAsciiTokenizer* pTokenizer, fiStreamBuf* pStream) {
-    pTokenizer->m_objectFlags = static_cast<uint32_t>(reinterpret_cast<uintptr_t>("effects.list"));
-    pTokenizer->m_lineNumber = 1;
-    pTokenizer->m_pStream = pStream;
-    pTokenizer->m_currentChar = ' ';
-    pTokenizer->m_lineState = fiAsciiTokenizer::kLineStart;
-}
-
-static void SkipLabel(fiAsciiTokenizer* pTokenizer) {
-    char aLabel[kLabelSize];
-    aLabel[0] = '\0';
-    pTokenizer->fiAsciiTokenizer::GetToken(aLabel, sizeof(aLabel));
-}
-
 /** xact2InitMasteringEffect @ 0x821AC0B0 | size: 0x178 — finds out whether there is a mastering effect. */
 void xact2InitMasteringEffect() {
     rage_DebugLog("[xact2System] Setting up mastering effect(s)...");
@@ -71,8 +45,8 @@ void xact2InitMasteringEffect() {
     auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "effects", "list", 0, 1));
     if (pStream != nullptr) {
         fiAsciiTokenizer tokenizer;
-        OpenTokenizer(&tokenizer, pStream);
-        SkipLabel(&tokenizer);
+        audOpenTokenizer(&tokenizer, "effects.list", pStream);
+        audSkipLabel(&tokenizer);
         g_xact2HasMasteringEffect = tokenizer.GetInt() != 0;
         fiStreamBuf_Close(pStream);
     }
@@ -95,19 +69,19 @@ void xact2LoadEffects() {
     auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "effects", "list", 0, 1));
     if (pStream != nullptr) {
         fiAsciiTokenizer tokenizer;
-        OpenTokenizer(&tokenizer, pStream);
-        SkipLabel(&tokenizer);
+        audOpenTokenizer(&tokenizer, "effects.list", pStream);
+        audSkipLabel(&tokenizer);
         tokenizer.GetInt();  // read by xact2InitMasteringEffect
 
         char aName[kNameSize];
-        SkipLabel(&tokenizer);
+        audSkipLabel(&tokenizer);
         tokenizer.GetToken(aName, sizeof(aName));
         xact2CreateGlobalEffect(aName);
 
-        SkipLabel(&tokenizer);
+        audSkipLabel(&tokenizer);
         g_xact2NumEffects = tokenizer.GetInt();
         for (int32_t i = 0; i < g_xact2NumEffects; ++i) {
-            SkipLabel(&tokenizer);
+            audSkipLabel(&tokenizer);
             tokenizer.GetToken(aName, sizeof(aName));
             const int32_t managerIndex = g_audEffectManager->FindEffect(aName);
             rage_DebugLog("[xact2System] Creating DSP effect '%s' at index %d (managerIndex %d)...", aName, i,
