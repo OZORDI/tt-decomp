@@ -86,8 +86,6 @@ void* g_grcSubsystem2 = NULL;
 void* g_grcDefaultNameRecord = NULL;
 
 void* g_pGrcTextureFactory = NULL;
-void* g_pGrcRenderer = NULL;
-void* g_pGrcRenderer2 = NULL;
 void* g_pGrcScene = NULL;
 void* g_pGrcSceneB = NULL;
 void* g_pSecondaryDevice = NULL;

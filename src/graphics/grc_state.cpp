@@ -13,7 +13,7 @@ int32_t g_grcDefaultState[grcsCount] = {0, 0, 0, 0, grccfNotEqual, 0, grccfLessE
                                         0, 1, 0, 1, -1, 2, 0, 1, 1, 0, 0};
 grcTextureStage g_grcTextureStages[kGrcTextureStageCount] = {};
 grcTextureStage g_grcDeviceTextureStages[kGrcTextureStageCount] = {};
-static const grcTextureStage s_defaultTextureStages[kGrcTextureStageCount] = {   // @ 0x825C8FB0
+grcTextureStage g_grcDefaultTextureStages[kGrcTextureStageCount] = {
     {nullptr, 1, 0}, {nullptr, 1, 1}, {nullptr, 1, 2}, {nullptr, 1, 3},
     {nullptr, 1, 4}, {nullptr, 1, 5}, {nullptr, 1, 6}, {nullptr, 1, 7},
 };
@@ -62,7 +62,7 @@ void grcState_Reset() {
         g_grcDeviceState[i] = ~g_grcDefaultState[i];
     }
     for (int i = 0; i < kGrcTextureStageCount; ++i) {
-        const grcTextureStage& stage = s_defaultTextureStages[i];
+        const grcTextureStage& stage = g_grcDefaultTextureStages[i];
         g_grcTextureStages[i] = stage;
         g_grcDeviceTextureStages[i].m_pTexture =
             reinterpret_cast<grcTexture*>(~reinterpret_cast<uintptr_t>(stage.m_pTexture));
@@ -81,7 +81,7 @@ void grcState_SetDefaults() {
         grcSetState(i, g_grcDefaultState[i]);
     }
     for (int i = 0; i < kGrcTextureStageCount; ++i) {
-        const grcTextureStage& stage = s_defaultTextureStages[i];
+        const grcTextureStage& stage = g_grcDefaultTextureStages[i];
         const grcTextureStage& deviceStage = g_grcDeviceTextureStages[i];
         g_grcTextureStages[i] = stage;
         const uint32_t differences = (stage.m_pTexture != deviceStage.m_pTexture ? 1u : 0u) |
