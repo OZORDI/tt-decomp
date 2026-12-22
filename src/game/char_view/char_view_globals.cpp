@@ -23,10 +23,10 @@ void** g_tls_base = (void**)0x82600000;
 uint32_t g_messageSinkCount = 0;  // @ 0x825F3864
 
 // UI object types array [256]
-uint32_t g_messageSinkGroups[256] = {0};  // @ 0x825F3868
+uint32_t g_messageSinkGroups[256] = {0};  // @ 0x825F3968
 
 // UI object pointers array [256]
-void* g_messageSinks[256] = {nullptr};    // @ 0x825F3968
+void* g_messageSinks[256] = {nullptr};    // @ 0x825F3868
 
 // UI object flags array [64]
 uint8_t g_messageSinkTargets[64] = {0};  // @ 0x825F3A68

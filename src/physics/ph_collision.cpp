@@ -12,8 +12,6 @@ extern uint8_t g_physicsDisabled;     // @ 0x826064E0
 extern "C" uint32_t g_phCollisionFlags;   // @ 0x825C48E8
 extern uint32_t g_phCollisionSolver;  // @ 0x8271A374
 
-extern void ph_1310(void* object, void* loader);    // phBoundGeometry load constructor @ 0x82291310
-extern void ph_9BC0(void* pointerField);            // resource pointer fix-up @ 0x82299BC0
 extern uint32_t ph_3760(uint32_t tokenizer, uint32_t bound, uint32_t materialIndex, uint32_t unused);  // @ 0x82123760
 extern void ph_1EF8(uint32_t tokenizer, uint32_t a, uint32_t b, uint8_t* outA, uint32_t c, uint8_t* outB, uint32_t d,
                     uint32_t e);                     // @ 0x82121EF8
@@ -35,11 +33,11 @@ phPolygonLayout* AsPolygon(void* polygon) {
 // =============================================================================
 
 /**
- * phGetStateCodeFromFlag22 @ 0x8221FD58 | size: 0x18
+ * phPolygon_VertexCount @ 0x8221FD58 | size: 0x18
  *
  * Returns the number of vertices of a polygon: 3 when the fourth index is zero.
  */
-int phGetStateCodeFromFlag22(const void* polygon) {
+int phPolygon_VertexCount(const void* polygon) {
     return static_cast<const phPolygonLayout*>(polygon)->m_vertex[3] == 0 ? 3 : 4;
 }
 
@@ -124,54 +122,12 @@ void ph_SetCollisionBits(uint32_t bits, bool enable) {
 // Miscellaneous
 // =============================================================================
 
-/**
- * ph_SetBoundVector @ 0x8228D1B8 | size: 0x18
- *
- * Stores the vector at +0x50 and sets the byte at +6.
- */
-void ph_SetBoundVector(void* bound, const void* vector) {
-    memcpy(SubObject(bound, 0x50), vector, 16);
-    FieldAt<uint8_t>(bound, 6) = 1;
-}
-
-/**
- * ph_InitPhysicsConfig @ 0x822E5278 | size: 0x34
- *
- * Fills part of a 160-byte structure with the two arguments and constants. The
- * purpose of the fields is not established.
- */
-void ph_InitPhysicsConfig(void* config, uint32_t value4, uint32_t valueC) {
-    FieldAt<uint32_t>(config, 0x04) = value4;
-    FieldAt<uint32_t>(config, 0x08) = 1;
-    FieldAt<uint32_t>(config, 0x0C) = valueC;
-    FieldAt<uint32_t>(config, 0x10) = 32;
-    FieldAt<uint32_t>(config, 0x14) = 2;
-    FieldAt<uint32_t>(config, 0x18) = 0;
-    FieldAt<uint8_t>(config, 0x1C) = 0;
-    FieldAt<uint32_t>(config, 0x9C) = 0;
-}
-
 /** ph_GetBoundPointer @ 0x822AFFB8 | size: 0x1C — reads +0x42A0 or +0x42A4 */
 void* ph_GetBoundPointer(const void* object, bool useFirst) {
     return PointerAt(object, useFirst ? 0x42A0 : 0x42A4);
 }
 
 } // namespace rage
-
-/**
- * phCollisionManager_Constructor @ 0x82298F50 | size: 0x58
- *
- * Load constructor of phBoundOctree: builds the phBoundGeometry part, fixes the
- * pointer at +0xB0 up and stores the bound in the object it refers to.
- */
-void* phCollisionManager_Constructor(void* bound, void* loader) {
-    ph_1310(bound, loader);
-    FieldAt<uint32_t>(bound, 0) = 0x8205872C;
-
-    ph_9BC0(SubObject(bound, 0xB0));
-    FieldAt<uint32_t>(PointerAt(bound, 0xB0), 4) = AddressOf(bound);
-    return bound;
-}
 
 /**
  * phContactManager_AddShape @ 0x82118DB8 | size: 0x44

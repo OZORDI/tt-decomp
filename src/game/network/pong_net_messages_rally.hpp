@@ -11,6 +11,8 @@
 #include "game/network/pong_net_message.hpp"
 #include "game/network/pong_network_helpers.hpp"
 
+struct SwingPlan;
+
 // ── ball hits ───────────────────────────────────────────────────────────────
 
 /** HitDataMessage — vtable @ 0x8206F500. Predicted hit of the sending player. */
@@ -240,17 +242,19 @@ public:
 
 /**
  * Swing plan of a player, copied from the selected swing slot (+0x20) of the
- * player state. The plan itself belongs to the swing code; only what the message
- * changes has a name here. Pointers inside it are 32-bit guest addresses.
+ * player state. The plan itself belongs to the swing code (SwingPlan in
+ * anim/pcr_swing.hpp); only what the message changes has a name here. Pointers
+ * inside it are 32-bit guest addresses.
  */
 struct alignas(16) netSwingPlan {
     static constexpr int kClipCount = 3;
 
-    netSwingPlan();                                 // @ 0x820D69F8 fills m_plan
+    netSwingPlan();                                 // calls SwingPlan::Construct
     void Read(PongNetMessage::Buffer& buffer);      // inlined in the original
     void Write(PongNetMessage::Buffer& buffer);     // inlined in the original
     bool IsReady();                                 // calls 0x820D6AA0
 
+    SwingPlan& Plan() { return *reinterpret_cast<SwingPlan*>(m_plan); }
     uint32_t* Clips() { return reinterpret_cast<uint32_t*>(m_plan + 0x10); }
     float& StartTime() { return *reinterpret_cast<float*>(m_plan + 0x80); }
     float& Time84() { return *reinterpret_cast<float*>(m_plan + 0x84); }

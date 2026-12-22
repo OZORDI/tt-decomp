@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cfloat>
 
+#include "anim/pcr_swing.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -21,11 +22,9 @@ extern float lbl_82606574;                    // @ 0x82606574 — base of the ti
 extern uint8_t lbl_82619990[];                // @ 0x82619990 — 0x50 bytes per player
 
 void* pongPlayer_E3F0_p45(pongPlayer* playerState, uint32_t slot);        // @ 0x820CE3F0
-void pongPlayer_7358_g(pongPlayer* target, const pongPlayer* source);     // @ 0x820D7358, copies a plan
 }
 
 // The swing plan. Its own code is in the player and animation areas.
-void ph_ctor_69F8(void* plan);                                            // @ 0x820D69F8
 bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
 void SinglesNetworkClient_74F8_h(void* plan, rage::netBitBuffer* buffer);    // @ 0x820D74F8
 void SinglesNetworkClient_7688_g(void* plan, rage::netBitBuffer* buffer);    // @ 0x820D7688
@@ -54,8 +53,8 @@ void* GetPlayerState(void* player) {
     return Pointer(GetCreature(player), 0xBC);
 }
 
-pongPlayer* PlanOfSlot(void* swingSlot) {
-    return reinterpret_cast<pongPlayer*>(static_cast<uint8_t*>(swingSlot) + kPlanInSwingSlot);
+SwingPlan& PlanOfSlot(void* swingSlot) {
+    return *reinterpret_cast<SwingPlan*>(static_cast<uint8_t*>(swingSlot) + kPlanInSwingSlot);
 }
 
 /** Copy of an own hit with this update count, null if there is none. */
@@ -90,7 +89,7 @@ int SinglesNetworkClient_E380_wrh(void* playerState) {
 // ── netSwingPlan ────────────────────────────────────────────────────────────
 
 netSwingPlan::netSwingPlan() {
-    ph_ctor_69F8(m_plan);
+    Plan().Construct();
 }
 
 bool netSwingPlan::IsReady() {
@@ -178,7 +177,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
 
     m_swingSlot = static_cast<uint8_t>(SinglesNetworkClient_E380_wrh(state));
     m_unk185 = static_cast<uint8_t>(Field<int32_t>(state, 0xAC));
-    pongPlayer_7358_g(reinterpret_cast<pongPlayer*>(&m_swing), PlanOfSlot(Pointer(state, 0x78)));
+    m_swing.Plan().CopyFrom(PlanOfSlot(Pointer(state, 0x78)));
     std::fill_n(m_swing.m_clipIndices, netSwingPlan::kClipCount, static_cast<int16_t>(-1));
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         if (void* pointer = pongnet::FromGuest(m_swing.Clips()[clip])) {
@@ -282,7 +281,7 @@ void SwingStartedMessage::Use() {
     void* state = GetPlayerState(player);
     void* swing = pongPlayer_E3F0_p45(static_cast<pongPlayer*>(state), m_swingSlot);
     Field<uint32_t>(state, 0x78) = ToGuest(swing);
-    pongPlayer_7358_g(PlanOfSlot(swing), reinterpret_cast<pongPlayer*>(&m_swing));
+    PlanOfSlot(swing).CopyFrom(m_swing.Plan());
     Field<int32_t>(state, 0xAC) = m_unk185;
 
     // Both positions get the height of the player.

@@ -4,6 +4,7 @@
  */
 
 #include "game/network/pong_remote_player.hpp"
+#include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 
 #include "game/creature/pong_mover.hpp"
@@ -20,9 +21,7 @@ extern void pongPlayer_EF38_g(void* tracker, float strengthX, float strengthY, u
                               float recordValue, uint8_t inPlayMode4, uint8_t side,
                               uint8_t isShotType3);                          // @ 0x8219EF38
 extern void pongPlayer_F2A0_g(void* tracker, const void* position);          // @ 0x8219F2A0
-extern void pongPlayer_5DF8_g(void* actionState, const void* position,
-                              float unk1, float unk2);                       // @ 0x821A5DF8
-extern bool  game_C690(pongPlayer* player);                                  // @ 0x8218C690
+extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
                                  float velocityZ);                           // @ 0x820CB088
@@ -35,11 +34,9 @@ extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
  * table. While there is a ball object, the float at +0x08 of the object that
  * its member +0x04 holds at +0x0C is added to the table height.
  */
-vec3* pongBallHitData::GetTargetPosition(vec3* outPosition, uint8_t ignoreFixedTarget) const {
-    if (m_bUseFixedTarget && !ignoreFixedTarget) {
-        *outPosition = m_fixedTarget;
-        return outPosition;
-    }
+vec3 pongBallHitData::GetTargetPosition(uint8_t ignoreFixedTarget) const {
+    if (m_bUseFixedTarget && !ignoreFixedTarget)
+        return m_fixedTarget;
 
     const pongTableDims* table = TableDims();
     vec3 cornerA, cornerB;
@@ -51,16 +48,16 @@ vec3* pongBallHitData::GetTargetPosition(vec3* outPosition, uint8_t ignoreFixedT
 
     const vec3& from = m_side ? cornerB : cornerA;
     const vec3& to   = m_side ? cornerA : cornerB;
-    outPosition->x = __builtin_fmaf((to.x - from.x) * (m_tableTargetPos[0] + 1.0f), 0.5f, from.x);
-    outPosition->y = table->m_surfaceY + height;
-    outPosition->z = __builtin_fmaf((to.z - from.z) * (m_tableTargetPos[1] + 1.0f), 0.5f, from.z);
-    return outPosition;
+    vec3 position;
+    position.x = __builtin_fmaf((to.x - from.x) * (m_tableTargetPos[0] + 1.0f), 0.5f, from.x);
+    position.y = table->m_surfaceY + height;
+    position.z = __builtin_fmaf((to.z - from.z) * (m_tableTargetPos[1] + 1.0f), 0.5f, from.z);
+    return position;
 }
 
 /** pongBallHitData::UpdateWorldTarget @ 0x821D62A8 | size: 0x60 */
 void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
-    vec3 target = {};
-    GetTargetPosition(&target, ignoreFixedTarget);
+    const vec3 target = GetTargetPosition(ignoreFixedTarget);
     m_worldTargetPos = {
         target.x + m_tableTargetError.x + m_tableTargetKick.x,
         target.y + m_tableTargetError.y + m_tableTargetKick.y,
@@ -71,8 +68,7 @@ void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
 
 /** pongBallHitData::UpdateWorldTargetWithoutKick @ 0x821D6308 | size: 0x54 */
 void pongBallHitData::UpdateWorldTargetWithoutKick() {
-    vec3 target = {};
-    GetTargetPosition(&target, 0);
+    const vec3 target = GetTargetPosition(0);
     m_worldTargetPos = {
         target.x + m_tableTargetError.x,
         target.y + m_tableTargetError.y,
@@ -92,58 +88,6 @@ void pongBallHitData::UpdateGravity(float inputPower) {
     const float clamped = ClampToRange(inputPower, -0.9f, -0.9f);  // @ 0x82079D50, 0x82079D48
     const float first   = g_unk825CBCE0[1];
     m_gravity = __builtin_fmaf(g_floatConstant4 - first, std::fabs(clamped), first);
-}
-
-/**
- * pongPlayer_6A98_g @ 0x821A6A98 | size: 0xE4
- *
- * Draws two new random values (base + range * [0, 1)) and restarts what counts
- * towards them. The object type is not established.
- */
-void pongPlayer_6A98_g(void* object) {
-    struct RandomTimers {
-        uint32_t m_unk00;       // +0x00
-        float    m_firstValue;  // +0x04
-        float    m_firstBase;   // +0x08
-        uint8_t  _pad0C[4];     // +0x0C
-        float    m_firstRange;  // +0x10
-        float    m_unk14;       // +0x14
-        float    m_unk18;       // +0x18  restored from +0x14
-        uint8_t  _pad1C[20];    // +0x1C
-        float    m_unk30;       // +0x30
-        float    m_unk34;       // +0x34
-        uint8_t  m_unk38;       // +0x38
-        uint8_t  m_unk39;       // +0x39
-        uint8_t  _pad3A[2];     // +0x3A
-        float    m_secondBase;  // +0x3C
-        float    m_secondRange; // +0x40
-        float    m_secondValue; // +0x44
-        float    m_unk48;       // +0x48
-        uint8_t  m_unk4C;       // +0x4C
-        uint8_t  m_unk4D;       // +0x4D
-    };
-    static_assert(sizeof(RandomTimers) == 0x50, "layout");
-
-    const auto random = [](float base, float range) {
-        const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-        g_prngState[0] = static_cast<uint32_t>(next);
-        g_prngState[1] = static_cast<uint32_t>(next >> 32);
-        const float bits = static_cast<float>(g_prngState[0] & 0x7FFFFF);
-        return __builtin_fmaf(bits * range, 1.0f / 8388608.0f, base);  // @ 0x82079E68
-    };
-
-    RandomTimers* timers = static_cast<RandomTimers*>(object);
-    timers->m_unk38 = 0;
-    timers->m_unk18 = timers->m_unk14;
-    timers->m_unk39 = 0;
-    timers->m_firstValue = random(timers->m_firstBase, timers->m_firstRange);
-    timers->m_unk34 = 0.0f;
-    timers->m_unk30 = 0.0f;
-
-    timers->m_unk48 = 0.0f;
-    timers->m_unk4C = 0;
-    timers->m_unk4D = 1;
-    timers->m_secondValue = random(timers->m_secondBase, timers->m_secondRange);
 }
 
 /**
@@ -177,7 +121,7 @@ void pongPlayer::InitMovementAndContact() {
     float restMatrix[16];
     pongMover::CalcInitMatrix(restMatrix, static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound),
                               false);
-    pongPlayer_5DF8_g(m_pActionState, restMatrix + 12, 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
+    static_cast<aiPlayer*>(m_pActionState)->WalkTo(reinterpret_cast<vec3*>(restMatrix + 12), 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
 }
 
 /**
@@ -210,7 +154,7 @@ void pongPlayer::UpdateServeSpeed() {
  */
 void pongPlayer::ResetServePosition() {
     pongPlayer_3628_g(this, MatchSlots()->m_side[m_inputSlotIdx] == 0);
-    static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(game_C690(this));
+    static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(pongPlayer_IsServing(this));
 }
 
 /**

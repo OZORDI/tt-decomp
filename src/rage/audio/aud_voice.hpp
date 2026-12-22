@@ -6,6 +6,10 @@
 
 #include "aud_driver.hpp"
 
+#include <cmath>
+
+extern void* g_pAudioManager;  // @ 0x82606410  the sound manager
+
 namespace rage {
 
 /** Sound in a bank, created when the bank is loaded. */
@@ -147,14 +151,28 @@ private:
 
 void audVoice_DeleteAll();  // @ 0x82163210
 
-bool audIsEnabled();
-float audRatioToOctaves(float ratio);
-float audClampPan(float pan);
 
 extern audVoiceList g_audVoicesInUse;           // @ 0x825CA920
 extern audVoiceList g_audFreeSfxVoices;         // @ 0x825CA92C
 extern audVoiceList g_audFreeStreamVoices;      // @ 0x825CA938
 extern audVoiceList g_audStoppingStreamVoices;  // @ 0x825CA944
 extern char*        g_audStreamPath;            // @ 0x825EBCB8  copy of the path given to CreateVoices
+
+// The flag at +0x04 of the sound manager. Inlined in the original.
+inline bool audIsEnabled() {
+    return static_cast<const uint8_t*>(g_pAudioManager)[4] != 0;
+}
+
+/** Converts a frequency ratio to octaves; ratios that are not positive count as 1. Inlined in the original. */
+inline float audRatioToOctaves(float ratio) {
+    static constexpr float kOneOverLn2 = 1.442695f;  // @ 0x8202D99C
+    return ratio > 0.0f ? static_cast<float>(std::log(static_cast<double>(ratio))) * kOneOverLn2 : 0.0f;
+}
+
+/** Limits a pan to [-1, 3]. NaN becomes -1. Inlined in the original. */
+inline float audClampPan(float pan) {
+    const float raised = pan >= -1.0f ? pan : -1.0f;
+    return raised >= 3.0f ? 3.0f : raised;
+}
 
 }  // namespace rage
