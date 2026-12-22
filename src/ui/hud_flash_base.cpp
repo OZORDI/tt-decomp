@@ -8,17 +8,17 @@
  * TODO: hudFlashBase::Renderable::Draw, the drawing itself (0x822EB380, 0x890 bytes).
  */
 
-#include "hud.hpp"
+#include "hud_internal.hpp"
 
 #include <cstdio>
 #include <cstring>
 #include <new>
 
+#include "../game/match/pong_overlays.hpp"
 #include "../game/pong_controls.hpp"
 #include "../game/pong_render.hpp"
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;   // @ 0x8271A31C
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
@@ -55,7 +55,6 @@ struct datRefCounted {
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;       // @ 0x825CAF0C, a writable global in the original
 
 // The render thread object hangs off gameLoop+0x22C while it exists. Its
 // "flash sema" handle is at +0x34.
@@ -338,6 +337,51 @@ void hudFlashBase::SetElement(const rage::swfVALUE& array, int index, const rage
     rage::swfVALUE length;      // see above
     array.m_object->GetMember(rage::swfVALUE("length"), length);
     array.m_object->SetMember(rage::swfVALUE(static_cast<int32_t>(index)), value);
+}
+
+/** hudFlashBase::EnableControllers @ 0x822EBF20 | size: 0x64 */
+void hudFlashBase::EnableControllers() {
+    m_bUpdateControllers = 1;
+    FlashLock lock(this);
+    m_pFlashContext->SetInt("GLOBAL_OVERRIDE_CONTROLLERS", 1);
+}
+
+/**
+ * hudFlashBase::UpdateControllerScreen @ 0x822EBD20 | size: 0x1FC
+ *
+ * The movie's "CTRL_CFG_SCRN" holds whether to show it, the page, x, y and the scale.
+ */
+void hudFlashBase::UpdateControllerScreen() {
+    FlashLock lock(this);
+    if (m_pFlashContext == nullptr) {
+        return;
+    }
+    const rage::swfVALUE& request = *m_pFlashContext->FindVariable("CTRL_CFG_SCRN");
+    rage::swfVALUE value;
+    GetElement(request, 0, value);
+    if (value.ToInt() <= 0) {
+        if (g_pControllerContext->IsOverlayVisible()) {
+            g_pControllerContext->Hide();
+        }
+        return;
+    }
+
+    if (!g_pControllerContext->IsOverlayVisible()) {
+        GetElement(request, 1, value);
+        const int page = value.ToInt();
+        GetElement(request, 2, value);
+        const int x = value.ToInt();
+        GetElement(request, 3, value);
+        const int y = value.ToInt();
+        GetElement(request, 4, value);
+        g_pControllerContext->Show(page, x, y, value.ToInt());
+    } else {
+        GetElement(request, 1, value);
+        const int page = value.ToInt();
+        if (page != g_pControllerContext->m_page) {
+            g_pControllerContext->SetPage(page);
+        }
+    }
 }
 
 /** hudFlashBase::UpdateControllers @ 0x822EBF88 | size: 0x298 */

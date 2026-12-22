@@ -1,9 +1,9 @@
 /**
- * hud.cpp — smaller HUD screens: training, pause, shell, front end, loading
+ * hud.cpp — smaller HUD screens: training, pause, front end, loading
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The base class is in hud_flash_base.cpp; the boot, legals, credits and
- * dialog screens have files of their own.
+ * The base class is in hud_flash_base.cpp; the other screens have files of their
+ * own.
  */
 
 #include "hud_internal.hpp"
@@ -36,7 +36,6 @@ extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the s
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;           // @ 0x825CAF0C, a writable global in the original
 const float g_hudPauseUnk08 = 4.0f;                 // @ 0x825C90BC, a writable global in the original
 
 enum TrainingHudMessage : uint16_t {
@@ -113,29 +112,6 @@ void hudPause::Draw() {
         m_unk08 = g_hudPauseUnk08;
         hudFlashBase::Draw();
     }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudShell
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudShell::~hudShell @ 0x823168D0 (scalar deleting wrapper at 0x82316880) */
-hudShell::~hudShell() {
-    delete m_pMovieInfo;
-}
-
-/** hudShell::Update @ 0x82316A20 | size: 0xA8 */
-void hudShell::Update() {
-    Advance(kFrameSeconds);
-
-    FlashLock lock(this);
-    // The original tests an uninitialised stack word when the movie has no such
-    // variable; -1 ("no animation") is used here instead.
-    int currentAnimation = -1;
-    if (const rage::swfVALUE* variable = GetFlashContext()->FindVariable("ANIM_CURRENT")) {
-        currentAnimation = variable->ToInt();
-    }
-    m_bAnimating = currentAnimation != -1;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -331,6 +331,7 @@ set(SOURCES
     src/game/match/pong_game.cpp
     src/game/match/pong_game_messages.cpp
     src/game/match/pong_legals.cpp
+    src/game/match/pong_overlays.cpp
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
     src/game/match/post_game_states.cpp
@@ -442,10 +443,13 @@ set(SOURCES
     src/ui/cv_ui.cpp
     src/ui/hud.cpp
     src/ui/hud_boot.cpp
+    src/ui/hud_controller.cpp
     src/ui/hud_credits.cpp
     src/ui/hud_dialog.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_legals.cpp
+    src/ui/hud_shell.cpp
+    src/ui/hud_unlocks.cpp
     src/ui/localized_text.cpp
 )
 

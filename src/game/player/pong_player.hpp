@@ -509,7 +509,6 @@ extern const float g_swingPhaseThreshold;    // @ 0x8202D110
 extern const float g_kZero;                  // @ 0x8202D110
 extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
 extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
-extern void*       g_pGameData;             // @ 0x825EAB28
 extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 

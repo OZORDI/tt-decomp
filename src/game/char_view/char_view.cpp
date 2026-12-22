@@ -30,7 +30,6 @@ extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
-extern uint8_t lbl_825C5EC8[];          // @ 0x825C5EC8  options; meaning of [0x40] unknown
 
 extern uint32_t g_charViewSelectCounter;    // @ 0x82606490
 extern uint32_t g_charViewSelectFlag;       // @ 0x82606494
@@ -687,7 +686,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearPlayerFlags(GetSlotPlayer(slot));
 
-    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[0x40] ? 1.0f : 0.0f;
+    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);

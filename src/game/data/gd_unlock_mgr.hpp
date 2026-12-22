@@ -95,3 +95,12 @@ private:
 };
 
 extern gdUnlockMgr* g_pUnlockMgr;           // @ 0x8271A34C
+
+/** A cheat of the front end. */
+struct CheatState {
+    bool m_bEntered;                    // +0x00
+    bool m_bAllowsUnlocks;              // +0x01
+    int32_t m_unk04;                    // +0x04
+};
+enum { CHEAT_EVERYTHING_UNLOCKED = 0, CHEAT_COUNT = 12 };
+extern CheatState lbl_825C5EC8[CHEAT_COUNT];                // @ 0x825C5EC8

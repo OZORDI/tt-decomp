@@ -8,8 +8,6 @@
 #include <cstdarg>
 #include <cstring>
 
-extern void* g_creditsRoll;                 // @ 0x8271A358  the ctxManager, despite the name
-
 // Broadcast list. globals.c names the arrays by content.
 extern "C" {
 extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of sinks
@@ -138,10 +136,6 @@ void pongContextBase::CallHook22() {
 // ─────────────────────────────────────────────────────────────────────────────
 // ctxManager
 // ─────────────────────────────────────────────────────────────────────────────
-
-ctxManager* GetContextManager() {
-    return static_cast<ctxManager*>(g_creditsRoll);
-}
 
 /** ctxManager::DrawOverlays @ 0x8222AE80 | size: 0x60 */
 void ctxManager::DrawOverlays() {

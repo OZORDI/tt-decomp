@@ -133,6 +133,12 @@ public:
     // array of the movie. @ 0x822EBF88
     void UpdateControllers();
 
+    // Lets the movie read the "controllers" array instead of the real buttons. @ 0x822EBF20
+    void EnableControllers();
+
+    // Shows, changes or hides the picture of the controller as the movie wants. @ 0x822EBD20
+    void UpdateControllerScreen();
+
     // Element of an array that a movie variable holds. @ 0x822EBC10, 0x822EBC98
     void GetElement(const rage::swfVALUE& array, int index, rage::swfVALUE& value);
     void SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value);
@@ -198,12 +204,27 @@ public:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudController — controller overlay / button-prompt display  [2 vtables]
+// hudController — picture of a controller with the use of every button
+//   [vtables 0x82062334 / 0x8206235C], 0x460 bytes. See hud_controller.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
 class hudController : public hudFlashBase {
 public:
-    virtual ~hudController();      // [0] @ 0x8231EE68
-    virtual void OnEnter();        // [5] @ 0x8231EF28
+    enum { kLabelCount = 16, kLabelSize = 0x40 };
+
+    hudController();                //     @ 0x8231ED70
+    ~hudController() override;      // [0] @ 0x8231EE68 (body 0x8231EEB8)
+    void OnEnter() override;        // [5] @ 0x8231EF28
+
+    /** Shows a page of button uses at a place of the screen. @ 0x8231EFF0 */
+    void Show(int page, int x, int y, int scale);
+    /** Hides the picture. Expanded inline in the original. */
+    void Hide();
+    /** @ 0x8231F0F0 */
+    void SetPage(int page);
+    /** Whether anything of it can be seen, also while it fades out. Expanded inline in the original. */
+    bool IsShown();
+
+    char m_labels[kLabelCount][kLabelSize];     // +0x60  localized "ctrl_%d_label_%d"
 };
 
 
@@ -444,15 +465,27 @@ public:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudShell — system popup / outer shell layer  [2 vtables]
+// hudShell — small messages on top of every screen, "saving" for example
+//   [vtables 0x820609A8 / 0x820609D0], 0xE4 bytes. See hud_shell.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
 class hudShell : public hudFlashBase {
 public:
+    enum { kStatusSize = 0x80 };
+
+    hudShell();                     //     @ 0x82316778
     ~hudShell() override;           // [0] @ 0x82316880 (body 0x823168D0)
     void Update() override;         // [2] @ 0x82316A20
     void OnEnter() override;        // [5] @ 0x82316940
 
-    uint8_t m_bAnimating;           // +0x60  the movie's ANIM_CURRENT is not -1
+    /**
+     * Plays an animation of the movie. The light of `player` is switched on and those of the others
+     * off, unless it is negative. The text stays when `stringId` is null. @ 0x82316AC8
+     */
+    void SetStatus(int player, int animation, const char* stringId);
+
+    bool m_bAnimating;              // +0x60  the movie's ANIM_CURRENT is not -1
+    bool m_unk61;                   // +0x61  true; without it OnEnter does nothing
+    char m_statusText[kStatusSize]; // +0x62
 };
 
 
@@ -508,13 +541,70 @@ public:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudUnlocks — unlockable content browser  [2 vtables]
+// hudUnlocks — what has been unlocked for each character
+//   [vtables 0x82060924 / 0x8206094C], 0x578 bytes. See hud_unlocks.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
 class hudUnlocks : public hudFlashBase {
 public:
-    virtual ~hudUnlocks();         // [0] @ 0x82315180
-    virtual void Update();        // [2] @ 0x82315440  size 0x158 — unlocks browser nav + reveal logic (344 bytes)
-    virtual void OnEnter();        // [5] @ 0x82315250
+    enum { kTextSize = 0x40, kMethodTextSize = 0x200 };
+
+    /** Text for the movie. Only the first 0x40 bytes are used. */
+    struct NameText {
+        char m_text[0x240];
+    };
+
+    hudUnlocks();                   //     @ 0x82315058
+    ~hudUnlocks() override;         // [0] @ 0x82315180 (body 0x823151D0)
+    void Update() override;         // [2] @ 0x82315440
+    void OnEnter() override;        // [5] @ 0x82315250
+
+    /** Makes room for the names of the characters. Expanded inline in the original. */
+    void AllocateNames(int count);
+    /** Sends the state of all items of all characters. @ 0x82315AE8 */
+    void UpdateList();
+
+    bool m_bCloseRequested;         // +0x60  the screen must go because the player joins another game
+    bool m_bCloseSent;              // +0x61  the movie knows about it
+    bool m_bDone;                   // +0x62  the movie has ended
+    bool m_bFirstEnter;             // +0x63
+    int32_t m_controller;           // +0x64
+    int32_t m_character;            // +0x68  what the details were shown for last, STATE_CURRENT
+    int32_t m_selection;            // +0x6C  the same, CURRENT_SELECTION
+    char m_spinText[kTextSize];             // +0x70   localized texts
+    char m_speedText[kTextSize];            // +0xB0
+    char m_powerText[kTextSize];            // +0xF0
+    char m_accuracyText[kTextSize];         // +0x130
+    char m_unlockablesText[kTextSize];      // +0x170
+    char m_backText[kTextSize];             // +0x1B0
+    char m_nextPageText[kTextSize];         // +0x1F0
+    char m_previousPageText[kTextSize];     // +0x230
+    char m_unlockedText[kTextSize];         // +0x270
+    char m_lockedText[kTextSize];           // +0x2B0
+    char m_methodText[kMethodTextSize];     // +0x2F0  how the selected item is unlocked
+    char m_nextItemText[kTextSize];         // +0x4F0
+    char m_continueText[kTextSize];         // +0x530
+    NameText* m_pNames;             // +0x570  one per character, not freed
+    uint16_t m_nameCount;           // +0x574
+    uint16_t m_nameCapacity;        // +0x576
+
+private:
+    /** Entries of a character's list. The entry 0 is the character. */
+    enum Selection {
+        SELECTION_CHARACTER = 0,
+        SELECTION_FIRST_OUTFIT = 1,
+        SELECTION_LAST_OUTFIT = 5,
+        SELECTION_FIRST_LEVEL = 6,
+        SELECTION_SECOND_LEVEL = 7,
+    };
+    enum ItemState { ITEM_LOCKED = 0, ITEM_UNLOCKED = 1, ITEM_NEW = 2 };
+
+    /** Text for the selected item: that it is unlocked, or how to unlock it. @ 0x82315598 */
+    void UpdateDetails(rage::swfCONTEXT* movie);
+    void LoadTexts(rage::swfCONTEXT* movie);        // @ 0x82315F60
+    /** Selects the character of the player, or lists the new items after a match. @ 0x82316220 */
+    void SelectFirst();
+    void SelectCharacter(int character);            // @ 0x82316600
+    ItemState GetItemState(int group, const char* name) const;      // @ 0x82316688
 };
 
 

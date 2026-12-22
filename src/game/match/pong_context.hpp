@@ -148,7 +148,11 @@ public:
     }
 };
 
-ctxManager* GetContextManager();
+extern void* g_creditsRoll;                 // @ 0x8271A358  the ctxManager, despite the name
+
+inline ctxManager* GetContextManager() {
+    return static_cast<ctxManager*>(g_creditsRoll);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Messages

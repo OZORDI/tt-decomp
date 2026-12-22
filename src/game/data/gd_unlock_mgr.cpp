@@ -35,15 +35,6 @@ rage::parStructure* g_pUnlockProfileStructure;              // @ 0x826064AC
 rage::parStructure* g_pUnlockProfileRuleStructure;          // @ 0x826064B0
 rage::parStructure* g_pUnlockProfileItemStructure;          // @ 0x826064B4
 
-/** A cheat of the front end. */
-struct CheatState {
-    bool m_bEntered;                    // +0x00
-    bool m_bAllowsUnlocks;              // +0x01
-    int32_t m_unk04;                    // +0x04
-};
-enum { CHEAT_EVERYTHING_UNLOCKED = 0, CHEAT_COUNT = 12 };
-extern CheatState lbl_825C5EC8[CHEAT_COUNT];                // @ 0x825C5EC8
-
 namespace {
 
 enum Message {
