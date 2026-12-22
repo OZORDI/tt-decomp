@@ -9,8 +9,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "ph_bound_layout.hpp"
+
 namespace rage {
 struct phInst;
+struct phContact;
 
 // ── rage::phLevelBase  [vtable @ 0x82059F24] ─────────────────────────────────
 struct phLevelBase {
@@ -94,29 +97,44 @@ struct phMaterialMgr {
     virtual void vfn_15();                        // [15] @ 0x82410AF0
 };
 
-// ── Impact list passed between the simulator and the breakable instances ─────
-// Only the fields used by the decompiled functions are named.
+// ── Impacts between two objects ──────────────────────────────────────────────
+//
+// The same memory as pongImpactList in the ball code. Side 0 is object A.
 struct phImpact {
-    uint8_t  m_unk00[0x0C];
-    int32_t  m_partA;             // +0x0C — composite part of instance A
-    int32_t  m_partB;             // +0x10 — composite part of instance B
-    uint8_t  m_unk14[0x4C];
-    float    m_impulse[4];        // +0x60 — summed per part by FindWeakestInst
-    uint8_t  m_unk70[0x30];
-    uint32_t m_pInstA;            // +0xA0 — phInst*, 32-bit address
-    uint32_t m_pInstB;            // +0xA4 — phInst*, 32-bit address
+    uint32_t m_kind;              // +0x00
+    int32_t  m_element[2];        // +0x04 — polygon, edge or material part
+    int32_t  m_part[2];           // +0x0C — part of a composite bound
+    uint8_t  m_unk14[0x0C];
+    phVec4   m_position[2];       // +0x20 — contact point on A and on B
+    phVec4   m_normal;            // +0x40
+    float    m_depth;             // +0x50
+    float    m_friction;          // +0x54
+    float    m_restitution;       // +0x58
+    uint8_t  m_unk5C[4];
+    phVec4   m_impulse;           // +0x60 — summed per part by FindWeakestInst
+    uint8_t  m_unk70[0x20];
+    phVec4   m_relativeVelocity;  // +0x90
+    uint32_t m_pInst[2];          // +0xA0 — phInst*, 32-bit addresses
     uint8_t  m_unkA8[0x08];
 };
+PH_CHECK_OFFSET(phImpact, m_position, 0x20);
+PH_CHECK_OFFSET(phImpact, m_impulse, 0x60);
 static_assert(sizeof(phImpact) == 0xB0, "phImpact");
 
 struct phImpactList {
-    uint32_t m_count;             // +0x0000
-    uint8_t  m_unk04[0x0C];
-    phImpact m_impacts[96];       // +0x0010 — capacity not verified
-    uint8_t  m_unk4210[0xA0];
-    uint32_t m_pInstA;            // +0x42B0 — overrides the last impact's when set
-    uint32_t m_pInstB;            // +0x42B4
+    int32_t  m_count;             // +0x0000
+    int32_t  m_firstOfPair;       // +0x0004 — first impact of the parts that are being tested
+    uint8_t  m_unk08[8];
+    phImpact m_impacts[96];       // +0x0010
+    uint32_t m_pMatrix[2];        // +0x4210
+    uint8_t  m_unk4218[8];
+    phMat44  m_lastMatrix[2];     // +0x4220
+    uint32_t m_pBound[2];         // +0x42A0
+    uint32_t m_pCollider[2];      // +0x42A8 — 0 without one
+    uint32_t m_pInst[2];          // +0x42B0 — overrides the impacts' when set
 };
+PH_CHECK_OFFSET(phImpactList, m_pMatrix, 0x4210);
+PH_CHECK_OFFSET(phImpactList, m_pBound, 0x42A0);
 static_assert(sizeof(phImpactList) == 0x42B8, "phImpactList");
 
 // ── rage::phSimulator  [vtable @ 0x8205976C] ─────────────────────────────────

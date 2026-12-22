@@ -7,16 +7,27 @@
  */
 
 #include "ph_collider_math.hpp"
+#include "ph_constraint_solver.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 
+#include "game/ball/pong_ball_internal.hpp"  // pongImpactList::Clear, g_phSimulatorPtr
 #include "rage/animation/anim_math.hpp"
 
 extern "C" void rage_free(void* block);                        // @ 0x820C00C0
 void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
                    int isReference);                            // @ 0x82430978  __RTDynamicCast
 
+void xe_A250(void* array, uint32_t count);                      // @ 0x8240A250  allocates words unless there is memory
+
+struct phImpactLayout;
+struct phImpactListLayout;
+void phImpact_ToWorld(phImpactLayout* impact, const phMat44* matrix);  // @ 0x824112E0
+void phImpactList_Constructor(phImpactListLayout* list);         // @ 0x822943E8
+bool phImpactList_SortByBoundType(phImpactListLayout* list);     // @ 0x82294600
+
 // Not decompiled yet
+rage::phContact* phContactMgr_Add(void* contacts, void* instanceA, void* instanceB, rage::phImpact* impact, int unknown);  // @ 0x822D5710
 int   pongCreatureInst_F5C8(void* composite, int component);    // @ 0x8228F5C8
 
 extern "C" {
@@ -32,6 +43,8 @@ namespace {
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const phVec4 kUp = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
 const float  kMinLengthSq = 1e-12f;           // @ 0x82079C58
+const int    kMaxDofs = 93;                   // three for each of 31 joints
+const int    kMaxSelfCollisionPairs = 256;
 
 /** phVec3_NormalizeOrUp (E398) @ 0x8224E398 | size: 0x94 — the y axis for a very short vector */
 void phVec3_NormalizeOrUp(const float* in, phVec4* out) {
@@ -48,6 +61,10 @@ template <class T> void FreeArray(phGuestArray<T>* array) {
     }
 }
 
+template <class T> void AllocateArray(phGuestArray<T>* array, int count) {
+    xe_A250(array, count);
+}
+
 /** Column `axis` of the root link's matrix. */
 phVec4 RootAxis(const phArticulatedLink* root, int axis) {
     const phVec4* row = root->m_matrix.row;
@@ -58,10 +75,42 @@ phVec4 RootAxis(const phArticulatedLink* root, int axis) {
 
 // ── State ───────────────────────────────────────────────────────────────────
 
+/** phArticulatedCollider::Construct (phPolytree_E430_w) @ 0x8224E430 | size: 0x150 — m_pBody is not set */
+phArticulatedCollider* phArticulatedCollider::Construct() {
+    phCollider::Construct();
+    m_pVtable = 0x8204FD74;
+    m_dofJoint = {};
+    m_dofIndex = {};
+    m_dofRange = {};
+    m_dofMaxOffset = {};
+    m_dofValue = {};
+    m_selfCollisionA = {};
+    m_selfCollisionB = {};
+    m_dofCount = 0;
+    m_dofsAreValid = 0;
+    for (int i = 0; i < 64; i++) {
+        m_componentLink[i] = 0;
+    }
+
+    AllocateArray(&m_dofJoint, kMaxDofs);
+    AllocateArray(&m_dofIndex, kMaxDofs);
+    AllocateArray(&m_dofRange, kMaxDofs);
+    AllocateArray(&m_dofMaxOffset, kMaxDofs);
+    AllocateArray(&m_dofValue, kMaxDofs);
+    m_hasSelfCollision = 0;
+    AllocateArray(&m_selfCollisionA, kMaxSelfCollisionPairs);
+    AllocateArray(&m_selfCollisionB, kMaxSelfCollisionPairs);
+    for (int i = 0; i < m_selfCollisionA.m_count; i++) {
+        m_selfCollisionA[i] = -1;
+        m_selfCollisionB[i] = -1;
+    }
+    return this;
+}
+
 /** phArticulatedCollider::ScalarDestructor @ 0x8224E580 | size: 0xE4 | slot 0 */
 void* phArticulatedCollider::ScalarDestructor(uint32_t flags) {
-    FreeArray(&m_unk30C);
-    FreeArray(&m_unk304);
+    FreeArray(&m_selfCollisionB);
+    FreeArray(&m_selfCollisionA);
     FreeArray(&m_dofValue);
     FreeArray(&m_dofMaxOffset);
     FreeArray(&m_dofRange);
@@ -78,7 +127,7 @@ void* phArticulatedCollider::ScalarDestructor(uint32_t flags) {
 void phArticulatedCollider::Reset() {
     phCollider::Reset();
     m_dofCount = 0;
-    m_unk1D4 = 0;
+    m_dofsAreValid = 0;
     Body()->ResetPose();
     Body()->UpdateChainInertia();
 }
@@ -111,8 +160,75 @@ void phArticulatedCollider::ClearAccumulators() {
     Body()->ClearForces();
 }
 
-/** phArticulatedCollider::Update @ 0x8224EA28 | size: 0x44 | slot 6 */
+/** phArticulatedCollider::Update @ 0x8224E7C8 | size: 0x25C | slot 5 */
 void phArticulatedCollider::Update(float timeStep) {
+    phCollider::Update(timeStep);
+    Body()->UpdateExpectedChange(timeStep, false);
+    if (m_hasSelfCollision != 0) {
+        CollideWithItself();
+    }
+}
+
+/**
+ * Tests the pairs of components that can hit each other and reports the impacts
+ * to the simulator's contacts. Part of Update in the original.
+ */
+void phArticulatedCollider::CollideWithItself() {
+    const void* instance = phGuestPtr(m_pInstance);
+    const phBoundCompositeLayout* composite =
+        static_cast<const phBoundCompositeLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
+    const phMat44* lastMatrices = phGuestPtr<const phMat44>(composite->m_unk7C);
+    const phMat44* matrices = phGuestPtr<const phMat44>(composite->m_pChildMatrices);
+
+    alignas(16) phImpactList impacts;
+    reinterpret_cast<pongImpactList*>(&impacts)->Clear();
+    phImpactList_Constructor(reinterpret_cast<phImpactListLayout*>(&impacts));
+
+    for (int i = 0; i < m_selfCollisionA.m_count; i++) {
+        const int32_t componentA = m_selfCollisionA[i];
+        if (componentA == -1) {
+            break;
+        }
+        const uint32_t boundA = phGuestPtr<const uint32_t>(composite->m_pChildren)[componentA];
+        if (boundA == 0) {
+            continue;
+        }
+        const int32_t componentB = m_selfCollisionB[i];
+        const uint32_t boundB = phGuestPtr<const uint32_t>(composite->m_pChildren)[componentB];
+        if (boundB == 0) {
+            continue;
+        }
+
+        const int32_t components[2] = {componentA, componentB};
+        for (int side = 0; side < 2; side++) {
+            impacts.m_pCollider[side] = 0;
+            impacts.m_pBound[side] = side == 0 ? boundA : boundB;
+            impacts.m_pInst[side] = m_pInstance;
+            impacts.m_pMatrix[side] = AddressOf(&matrices[components[side]]);
+            impacts.m_lastMatrix[side] = lastMatrices[components[side]];
+        }
+        phImpactList_SortByBoundType(reinterpret_cast<phImpactListLayout*>(&impacts));
+        impacts.m_firstOfPair = impacts.m_count;
+        if (!(phGuestVCall<27, uint32_t>(phGuestPtr(impacts.m_pBound[0]), &impacts) & 0xFF)) {
+            continue;
+        }
+
+        const bool isSwapped = impacts.m_pBound[0] != boundA;
+        for (int j = impacts.m_firstOfPair; j < impacts.m_count; j++) {
+            phImpact* impact = &impacts.m_impacts[j];
+            phImpact_ToWorld(reinterpret_cast<phImpactLayout*>(impact), &FieldAt<phMat44>(instance, 0x10));
+            impact->m_pInst[0] = m_pInstance;
+            impact->m_pInst[1] = m_pInstance;
+            impact->m_part[0] = isSwapped ? componentB : componentA;
+            impact->m_part[1] = isSwapped ? componentA : componentB;
+            phContactMgr_Add(phGuestPtr(FieldAt<uint32_t>(g_phSimulatorPtr, 8)), phGuestPtr(m_pInstance),
+                                phGuestPtr(m_pInstance), impact, 0);
+        }
+    }
+}
+
+/** phArticulatedCollider::Move @ 0x8224EA28 | size: 0x44 | slot 6 */
+void phArticulatedCollider::Move(float timeStep) {
     Body()->UpdatePositions(timeStep);
     Body()->PlaceLinks();
     MoveToRoot();
@@ -207,6 +323,14 @@ void phArticulatedCollider::SaveVelocities() {
     }
 }
 
+/** phArticulatedCollider::OrthonormalizeMatrix @ 0x82250948 | size: 0x64 | slot 66 */
+void phArticulatedCollider::OrthonormalizeMatrix() {
+    phCollider::OrthonormalizeMatrix();
+    for (int i = 0; i < Body()->m_linkCount; i++) {
+        Body()->Link(i)->OrthonormalizeMatrix();
+    }
+}
+
 /**
  * phArticulatedCollider::MoveToRoot (F0E0) @ 0x8224F0E0 | size: 0x138
  *
@@ -257,6 +381,20 @@ void phArticulatedCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA,
     const phVec4 offset = *(pointB != nullptr ? pointB : pointA) - m_matrix.row[3];
     const int link = LinkOfComponent(pointB != nullptr ? componentB : componentA);
     Body()->GetResponseMatrix(link, &offset, out);
+}
+
+/** phArticulatedCollider::GetPointResponseMatrix @ 0x82250050 | size: 0x40 */
+void phArticulatedCollider::GetPointResponseMatrix(int link, const phVec4* point, phMat44* out) const {
+    const phVec4 offset = *point - m_matrix.row[3];
+    Body()->GetPointResponse(link, &offset, out);
+}
+
+/** phArticulatedCollider::GetCrossResponseMatrix @ 0x82250090 | size: 0x54 */
+void phArticulatedCollider::GetCrossResponseMatrix(int link, const phVec4* point, int otherLink,
+                                                   const phVec4* otherPoint, phMat44* out) const {
+    const phVec4 offset = *point - m_matrix.row[3];
+    const phVec4 otherOffset = *otherPoint - m_matrix.row[3];
+    Body()->GetCrossResponse(link, &offset, otherLink, &otherOffset, out);
 }
 
 /** phArticulatedCollider::UpdateResponse @ 0x82250818 | size: 0x54 | slot 52 */
@@ -329,6 +467,28 @@ phVec4 phArticulatedCollider::GetForceAngVelocity(float, int component) const {
 /** phArticulatedCollider::ApplyLinkGravity @ 0x8224F220 | size: 0x8 | slot 22 */
 void phArticulatedCollider::ApplyLinkGravity() {
     Body()->ApplyGravity();
+}
+
+/** phArticulatedCollider::ApplyDamping @ 0x8224F228 | size: 0x648 | slot 23 — on each link */
+void phArticulatedCollider::ApplyDamping(float timeStep) {
+    void* archetype = PointerAt(phGuestPtr(m_pInstance), 4);
+    if ((phGuestVCall<16, uint32_t>(archetype) & 0xFF) == 0) {
+        return;
+    }
+    const phArchetypeDamp* damping = static_cast<const phArchetypeDamp*>(archetype);
+
+    for (int i = Body()->m_linkCount - 1; i >= 0; i--) {
+        phArticulatedLink* link = Body()->Link(i);
+        const phMat44& matrix = link->m_matrix;
+        const phVec4 slowing = phDampingAcceleration(damping, 0, phToLocal(matrix, link->m_velocity), timeStep);
+        const phVec4 force = phToWorld(matrix, slowing * -link->m_mass);
+        link->m_force.m_linear = link->m_force.m_linear + force;
+        phAdd3(&link->m_force.m_angular, phCross3(matrix.row[3], force));
+
+        const phVec4 angSlowing = phDampingAcceleration(damping, 3, phToLocal(matrix, link->m_angVelocity), timeStep);
+        link->m_force.m_angular =
+            link->m_force.m_angular + phToWorld(matrix, kZero - phScale(angSlowing, link->m_angInertia));
+    }
 }
 
 /** phArticulatedCollider::Turn @ 0x8224FD50 | size: 0x8 | slot 25 */
@@ -461,7 +621,7 @@ int phArticulatedCollider::GetDofCount() const {
 
 /** phArticulatedCollider::UpdateDofs @ 0x82250528 | size: 0x50 | slot 47 */
 void phArticulatedCollider::UpdateDofs() {
-    m_unk1D4 = 1;
+    m_dofsAreValid = 1;
     m_dofCount = Body()->GetJointLimits(&m_dofJoint[0], &m_dofIndex[0], &m_dofRange[0], &m_dofMaxOffset[0],
                                         &m_dofValue[0]);
 }
@@ -501,6 +661,57 @@ void phArticulatedCollider::CallJointSlot12(int index, uint32_t value) {
 /** phArticulatedCollider::ApplyJointLimits @ 0x8224F218 | size: 0x8 | slot 59 */
 void phArticulatedCollider::ApplyJointLimits(float timeStep) {
     Body()->ApplyJointLimits(timeStep);
+}
+
+/**
+ * phArticulatedCollider::ApplyForces @ 0x8224EC58 | size: 0x344 | slot 8
+ *
+ * Solves for the impulses that keep all degrees of freedom within their limits
+ * together. A single one needs no system of equations.
+ */
+void phArticulatedCollider::ApplyForces(float timeStep) {
+    Body()->ApplyForces(timeStep);
+    if (!m_dofsAreValid) {
+        phGuestVCall<47>(this);
+        phConstraintSolver* solver = &g_phConstraintSolver;
+        if (m_dofCount > 1) {
+            solver->m_count = m_dofCount;
+            solver->Clear();
+            for (int i = 0; i < m_dofCount; i++) {
+                phGuestVCall<51>(this, i);
+                phGuestPtr<int32_t>(solver->m_pRowKind)[i] = PH_ROW_UNILATERAL;
+                phGuestPtr<float>(solver->m_pFriction)[i] = 0.0f;
+                const float value = phGuestVCall<56, float>(this, i);
+                phGuestPtr<float>(solver->m_pRightSide)[i] = -(phGuestVCall<57, float>(this, i) + value);
+                for (int row = 0; row < m_dofCount; row++) {
+                    phGuestPtr<float>(solver->m_pMatrix)[solver->m_count * row + i] =
+                        phGuestVCall<50, float>(this, row);
+                }
+            }
+            phConstraintSolver::SolveBySweeps(
+                solver->m_count, phGuestPtr<float>(solver->m_pMatrix), phGuestPtr<float>(solver->m_pRightSide),
+                phGuestPtr<int32_t>(solver->m_pRowKind), phGuestPtr<float>(solver->m_pFriction),
+                phGuestPtr<float>(solver->m_pSolution), phGuestPtr<float>(solver->m_pVelocity),
+                phGuestPtr<float>(solver->m_pBlockInverses), phGuestPtr<float>(solver->m_pWorkSolution),
+                phGuestPtr<float>(solver->m_pWorkVelocity), solver->m_hasWorkSolution != 0, 1e-5f, 32);
+            solver->m_hasWorkSolution = 0;
+            for (int i = 0; i < m_dofCount; i++) {
+                phGuestVCall<58>(this, i, -phGuestPtr<float>(solver->m_pSolution)[i]);
+            }
+        } else if (m_dofCount == 1) {
+            Body()->ApplyJointLimits(timeStep);
+        }
+    }
+    m_dofsAreValid = 0;
+    Body()->DampVelocities(500.0f, 12.566371f, timeStep);  // 4 pi
+
+    const phArticulatedLink* link = ComponentLink(0);
+    m_velocity = link->m_velocity;
+    m_angVelocity = link->m_angVelocity;
+    m_momentum = m_velocity * m_mass;
+    phMat44 inertia;
+    phCollider::GetInertiaMatrix(&inertia);
+    m_angMomentum = phToWorld(inertia, m_angVelocity);
 }
 
 /** phArticulatedCollider::GetDofValue @ 0x8224E250 | size: 0x10 | slot 56 */

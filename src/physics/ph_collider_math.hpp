@@ -7,7 +7,11 @@
  */
 #pragma once
 
+#include "ph_archetype.hpp"
 #include "ph_bound_layout.hpp"
+
+#include <float.h>
+#include <math.h>
 
 namespace rage {
 
@@ -43,6 +47,49 @@ inline void phTransposeRotation(phMat44* out, const phMat44& m) {
     out->row[0] = x;
     out->row[1] = y;
     out->row[2] = z;
+}
+
+/** Keeps the direction of row 1. A row of zeros makes the rotation the identity. */
+inline void phOrthonormalizeRotation(phMat44* matrix) {
+    phVec4* row = matrix->row;
+    if (!phAnyNonZero3(row[0]) || !phAnyNonZero3(row[1]) || !phAnyNonZero3(row[2])) {
+        for (int i = 0; i < 3; i++) {  // w stays
+            row[i].x = i == 0 ? 1.0f : 0.0f;
+            row[i].y = i == 1 ? 1.0f : 0.0f;
+            row[i].z = i == 2 ? 1.0f : 0.0f;
+        }
+        return;
+    }
+    row[1] = phNormalize3(row[1]);
+    row[2] = phNormalize3(phCross3(row[0], row[1]));
+    row[0] = phCross3(row[1], row[2]);
+}
+
+/**
+ * Deceleration that phCollider and phArticulatedCollider derive from three
+ * damping vectors (constant, linear and quadratic) in the axes of the object.
+ * It stops the motion within the step at most. `type` is the first of the three.
+ */
+inline phVec4 phDampingAcceleration(const phArchetypeDamp* archetype, int type, const phVec4& velocity, float timeStep) {
+    phVec4 result = {0.0f, 0.0f, 0.0f, 0.0f};
+    for (int axis = 0; axis < 3; axis++) {
+        const float speed = (&velocity.x)[axis];
+        float slowing = 0.0f;
+        if (archetype->IsDampingEnabled(type + 2)) {
+            slowing = fabsf(speed) * speed * archetype->m_damping[type + 2][axis];
+        }
+        if (archetype->IsDampingEnabled(type + 1)) {
+            slowing += archetype->m_damping[type + 1][axis] * speed;
+        }
+        if (archetype->IsDampingEnabled(type)) {
+            slowing += speed > 0.0f ? archetype->m_damping[type][axis] : -archetype->m_damping[type][axis];
+        }
+        if (fabsf(slowing) * timeStep > fabsf(speed)) {
+            slowing = speed * (timeStep == 0.0f ? FLT_MAX : 1.0f / timeStep);
+        }
+        (&result.x)[axis] = slowing;
+    }
+    return result;
 }
 
 } // namespace rage

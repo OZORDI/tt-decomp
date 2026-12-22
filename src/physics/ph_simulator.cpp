@@ -38,12 +38,6 @@ void* InstanceFromHandle(void* level, uint32_t handle) {
     return VirtualSlot<Method>(level, 4)(level, handle);
 }
 
-void AddImpulse(float* total, const float* impulse) {
-    for (int i = 0; i < 4; i++) {
-        total[i] += impulse[i];
-    }
-}
-
 } // namespace
 
 /** phSimulator::dtor @ 0x822C14A0 | size: 0x50  [vtable slot 0] — scalar deleting destructor */
@@ -142,7 +136,7 @@ struct phBreakEvent {
     uint32_t m_pImpacts;
     uint32_t m_pInst;
     uint32_t m_unk0C;
-    uint32_t m_impactCount;
+    int32_t  m_impactCount;
 };
 
 /**
@@ -158,18 +152,18 @@ void phSimulator_4C98(void* functor, const phBreakEvent* event) {
 
 /** phSimulator_44E8_h @ 0x822944E8 | size: 0x2C — instance A of the last impact */
 uint32_t phSimulator_44E8_h(const phImpactList* impacts) {
-    if (impacts->m_pInstA != 0) {
-        return impacts->m_pInstA;
+    if (impacts->m_pInst[0] != 0) {
+        return impacts->m_pInst[0];
     }
-    return impacts->m_impacts[static_cast<int32_t>(impacts->m_count) - 1].m_pInstA;
+    return impacts->m_impacts[impacts->m_count - 1].m_pInst[0];
 }
 
 /** phSimulator_4518_h @ 0x82294518 | size: 0x2C — instance B of the last impact */
 uint32_t phSimulator_4518_h(const phImpactList* impacts) {
-    if (impacts->m_pInstB != 0) {
-        return impacts->m_pInstB;
+    if (impacts->m_pInst[1] != 0) {
+        return impacts->m_pInst[1];
     }
-    return impacts->m_impacts[static_cast<int32_t>(impacts->m_count) - 1].m_pInstB;
+    return impacts->m_impacts[impacts->m_count - 1].m_pInst[1];
 }
 
 /**
@@ -179,7 +173,7 @@ uint32_t phSimulator_4518_h(const phImpactList* impacts) {
  * instances that the list names explicitly.
  */
 void phSimulator::vfn_2(const phImpactList* impacts) {
-    const uint32_t instances[2] = {impacts->m_pInstA, impacts->m_pInstB};
+    const uint32_t instances[2] = {impacts->m_pInst[0], impacts->m_pInst[1]};
     for (uint32_t inst : instances) {
         if (inst != 0) {
             const phBreakEvent event = {0, AddressOf(impacts), inst, 0, impacts->m_count};
@@ -198,7 +192,7 @@ void phSimulator::vfn_2(const phImpactList* impacts) {
  */
 phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, phInst** instances, int32_t instanceCount,
                                      float* outScore, uint32_t /*unused*/, uint32_t* pairA, uint32_t* pairB) {
-    typedef uint8_t (*BreakScoreMethod)(phInst*, const float (*)[4], float*, uint32_t);
+    typedef uint8_t (*BreakScoreMethod)(phInst*, const phVec4*, float*, uint32_t);
 
     phInst* weakest = nullptr;
     *outScore = 1.0f;
@@ -216,22 +210,22 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, phInst** insta
             }
         }
 
-        alignas(16) float partImpulses[kMaxBreakableParts][4];
+        alignas(16) phVec4 partImpulses[kMaxBreakableParts];
         memset(partImpulses, 0, sizeof(partImpulses[0]) * (partCount > 1 ? partCount : 1));
 
         const uint32_t instAddress = AddressOf(inst);
-        for (int32_t j = 0; j < static_cast<int32_t>(impacts->m_count); j++) {
+        for (int32_t j = 0; j < impacts->m_count; j++) {
             const phImpact& impact = impacts->m_impacts[j];
             int32_t part;
-            if (impact.m_pInstA == instAddress) {
-                part = impact.m_partA;
-            } else if (impact.m_pInstB == instAddress) {
-                part = impact.m_partB;
+            if (impact.m_pInst[0] == instAddress) {
+                part = impact.m_part[0];
+            } else if (impact.m_pInst[1] == instAddress) {
+                part = impact.m_part[1];
             } else {
                 continue;
             }
             if (part >= 0 && part < partCount) {
-                AddImpulse(partImpulses[part], impact.m_impulse);
+                partImpulses[part] = partImpulses[part] + impact.m_impulse;
             }
         }
 

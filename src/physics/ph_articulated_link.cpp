@@ -6,6 +6,7 @@
 
 #include <cmath>
 
+#include "ph_collider_math.hpp"
 #include "ph_physics.hpp"
 
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
@@ -123,22 +124,9 @@ void phArticulatedLink::Rotate(const phVec4* rotation) {
 
 /**
  * phArticulatedLink::OrthonormalizeMatrix (phJoint1Dof_9278_p42) @ 0x82259278 | size: 0x1B0
- *
- * Keeps the direction of row 1. A row of zeros makes the rotation the identity.
  */
 void phArticulatedLink::OrthonormalizeMatrix() {
-    phVec4* row = m_matrix.row;
-    if (!phAnyNonZero3(row[0]) || !phAnyNonZero3(row[1]) || !phAnyNonZero3(row[2])) {
-        for (int i = 0; i < 3; i++) {  // w stays
-            row[i].x = i == 0 ? 1.0f : 0.0f;
-            row[i].y = i == 1 ? 1.0f : 0.0f;
-            row[i].z = i == 2 ? 1.0f : 0.0f;
-        }
-        return;
-    }
-    row[1] = phNormalize3(row[1]);
-    row[2] = phNormalize3(phCross3(row[0], row[1]));
-    row[0] = phCross3(row[1], row[2]);
+    phOrthonormalizeRotation(&m_matrix);
 }
 
 } // namespace rage
