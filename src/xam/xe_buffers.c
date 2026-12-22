@@ -9,23 +9,10 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
+#include "xam/xe_buffers.h"
 
 /* Forward declarations */
 extern void* rage_alloc(uint32_t size);  /* Memory allocator @ 0x820DEC88 */
-
-/**
- * Dynamic buffer structure
- *
- * Common structure used for managing dynamically-sized arrays:
- * +0x00: void* data       - Pointer to allocated buffer
- * +0x04: uint16_t count   - Current number of elements
- * +0x06: uint16_t capacity - Maximum number of elements
- */
-typedef struct XeBuffer {
-    void*    data;      /* +0x00 */
-    uint16_t count;     /* +0x04 */
-    uint16_t capacity;  /* +0x06 */
-} XeBuffer;
 
 /* Overflow guard constants: UINT32_MAX / element_size
  * Used to check if (count * elem_size) would overflow uint32_t */
@@ -93,7 +80,7 @@ static inline void* xe_alloc_aligned(uint32_t size, uint32_t alignment) {
 // AllocateU32Buffer()  @ 0x820C8E30 | size: 0x68
 // Allocates buffer for uint32_t array (4 bytes per element)
 // ─────────────────────────────────────────────────────────────────────────────
-void AllocateU32Buffer(XeBuffer* buffer, uint16_t capacity) {
+void AllocateU32Buffer(XeBuffer* buffer, uint32_t capacity) {
     void* data = NULL;
     
     if (capacity != 0) {
@@ -105,7 +92,7 @@ void AllocateU32Buffer(XeBuffer* buffer, uint16_t capacity) {
     }
 
     buffer->data = data;
-    buffer->capacity = capacity;
+    buffer->capacity = (uint16_t)capacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -128,10 +115,10 @@ void EnsureBufferInit8(XeBuffer* buffer) {
 // AllocateU16BufferOnce()  @ 0x820FFF00 | size: 0x78
 // Allocates buffer for uint16_t array (2 bytes per element)
 // ─────────────────────────────────────────────────────────────────────────────
-void AllocateU16BufferOnce(XeBuffer* buffer, uint16_t newCapacity) {
+void AllocateU16BufferOnce(XeBuffer* buffer, uint32_t newCapacity) {
     if (buffer->capacity == 0) {
         /* First allocation */
-        buffer->capacity = newCapacity;
+        buffer->capacity = (uint16_t)newCapacity;
         
         if (newCapacity != 0) {
             if (newCapacity > MAX_SAFE_COUNT_2) {
@@ -145,17 +132,17 @@ void AllocateU16BufferOnce(XeBuffer* buffer, uint16_t newCapacity) {
     }
     
     /* Update current count */
-    buffer->count = newCapacity;
+    buffer->count = (uint16_t)newCapacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Allocate64ByteElementBuffer()  @ 0x8213CBD8 | size: 0x78
 // Allocates buffer for 64-byte elements (capacity * 64)
 // ─────────────────────────────────────────────────────────────────────────────
-void Allocate64ByteElementBuffer(XeBuffer* buffer, uint16_t newCapacity) {
+void Allocate64ByteElementBuffer(XeBuffer* buffer, uint32_t newCapacity) {
     if (buffer->capacity == 0) {
         /* First allocation */
-        buffer->capacity = newCapacity;
+        buffer->capacity = (uint16_t)newCapacity;
         
         if (newCapacity != 0) {
             if (newCapacity > MAX_SAFE_COUNT_64) {
@@ -169,7 +156,7 @@ void Allocate64ByteElementBuffer(XeBuffer* buffer, uint16_t newCapacity) {
     }
     
     /* Update current count */
-    buffer->count = newCapacity;
+    buffer->count = (uint16_t)newCapacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -235,13 +222,11 @@ void CopyVec16Buffer(XeBuffer* dest, const XeBuffer* src) {
     
     if (capacity != 0) {
         /* Allocate destination buffer: capacity * 16 bytes per vector */
-        uint32_t allocSize;
-        if (capacity > MAX_SAFE_COUNT_16) {
-            allocSize = UINT32_MAX;
-        } else {
-            allocSize = capacity * 16;
-        }
-        
+        /* capacity came from a 16-bit field, so the 32-bit product cannot
+         * overflow.  The generic allocator guard in the original source was
+         * dead after the lhz and should not be modeled as a live comparison. */
+        uint32_t allocSize = (uint32_t)capacity * 16U;
+
         dest->data = rage_alloc(allocSize);
     } else {
         dest->data = NULL;
@@ -428,7 +413,7 @@ void* AllocateVtableTrackedStruct32(void) {
 // AllocateU32BufferZeroed()  @ 0x820F3508 | size: 0xBC
 // Allocates buffer with capacity check and zero-initialization
 // ─────────────────────────────────────────────────────────────────────────────
-void AllocateU32BufferZeroed(XeBuffer* buffer, uint16_t capacity) {
+void AllocateU32BufferZeroed(XeBuffer* buffer, uint32_t capacity) {
     void* data = NULL;
     
     if (capacity != 0) {
@@ -454,7 +439,7 @@ void AllocateU32BufferZeroed(XeBuffer* buffer, uint16_t capacity) {
             *header = capacity;
             
             /* Zero-initialize all elements */
-            for (uint16_t i = 0; i < capacity; i++) {
+            for (uint32_t i = 0; i < capacity; i++) {
                 elements[i] = 0;
             }
             
@@ -464,7 +449,7 @@ void AllocateU32BufferZeroed(XeBuffer* buffer, uint16_t capacity) {
     }
     
     buffer->data = data;
-    buffer->capacity = capacity;
+    buffer->capacity = (uint16_t)capacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -473,10 +458,10 @@ void AllocateU32BufferZeroed(XeBuffer* buffer, uint16_t capacity) {
 // ─────────────────────────────────────────────────────────────────────────────
 extern float g_float_zero;  /* @ 0x8202D108 */
 
-void Allocate16ByteElementBufferOnce(XeBuffer* buffer, uint16_t newCapacity) {
+void Allocate16ByteElementBufferOnce(XeBuffer* buffer, uint32_t newCapacity) {
     if (buffer->capacity == 0) {
         /* First allocation */
-        buffer->capacity = newCapacity;
+        buffer->capacity = (uint16_t)newCapacity;
         
         if (newCapacity != 0) {
             uint32_t allocSize;
@@ -501,7 +486,7 @@ void Allocate16ByteElementBufferOnce(XeBuffer* buffer, uint16_t newCapacity) {
                 *header = newCapacity;
                 
                 /* Initialize each 16-byte element */
-                for (uint16_t i = 0; i < newCapacity; i++) {
+                for (uint32_t i = 0; i < newCapacity; i++) {
                     uint32_t* elem = (uint32_t*)(elements + (i * 16));
                     float* floatElem = (float*)(elements + (i * 16));
                     
@@ -521,7 +506,7 @@ void Allocate16ByteElementBufferOnce(XeBuffer* buffer, uint16_t newCapacity) {
     }
     
     /* Update current count */
-    buffer->count = newCapacity;
+    buffer->count = (uint16_t)newCapacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -588,7 +573,7 @@ void* xe_D6F8(void) {
 // ─────────────────────────────────────────────────────────────────────────────
 extern float g_float_values[3];  /* @ 0x8202D1A8, 0x8202D1A0, 0x8202D238 */
 
-void xe_0780(XeBuffer* buffer, uint16_t capacity) {
+void xe_0780(XeBuffer* buffer, uint32_t capacity) {
     void* data = NULL;
     
     if (capacity != 0) {
@@ -614,7 +599,7 @@ void xe_0780(XeBuffer* buffer, uint16_t capacity) {
             *header = capacity;
             
             /* Initialize each 56-byte element */
-            for (uint16_t i = 0; i < capacity; i++) {
+            for (uint32_t i = 0; i < capacity; i++) {
                 uint32_t* elem = (uint32_t*)(elements + (i * 56));
                 float* floatElem = (float*)(elements + (i * 56));
                 
@@ -644,7 +629,7 @@ void xe_0780(XeBuffer* buffer, uint16_t capacity) {
     }
     
     buffer->data = data;
-    buffer->capacity = capacity;
+    buffer->capacity = (uint16_t)capacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -699,11 +684,11 @@ void* xe_75F8(void) {
 // xe_5A70()  @ 0x82115A70 | size: 0xCC
 // Allocates buffer for 8-byte elements with header
 // ─────────────────────────────────────────────────────────────────────────────
-void xe_5A70(XeBuffer* buffer, uint16_t newCapacity) {
+void xe_5A70(XeBuffer* buffer, uint32_t newCapacity) {
     if (buffer->capacity == 0) {
         /* First allocation */
-        buffer->capacity = newCapacity;
-        buffer->count = newCapacity;
+        buffer->capacity = (uint16_t)newCapacity;
+        buffer->count = (uint16_t)newCapacity;
         
         if (newCapacity != 0) {
             uint32_t allocSize;
@@ -728,7 +713,7 @@ void xe_5A70(XeBuffer* buffer, uint16_t newCapacity) {
                 *header = newCapacity;
                 
                 /* Zero-initialize each 8-byte element */
-                for (uint16_t i = 0; i < newCapacity; i++) {
+                for (uint32_t i = 0; i < newCapacity; i++) {
                     uint32_t* elem = (uint32_t*)(elements + (i * 8));
                     uint16_t* halfwords = (uint16_t*)(elements + (i * 8));
                     
@@ -747,7 +732,7 @@ void xe_5A70(XeBuffer* buffer, uint16_t newCapacity) {
     }
     
     /* Update current count */
-    buffer->count = newCapacity;
+    buffer->count = (uint16_t)newCapacity;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

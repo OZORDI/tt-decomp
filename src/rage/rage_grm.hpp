@@ -119,14 +119,14 @@ struct grmModelFactory {
 
     // ── virtual methods ──
     // [0] PPC scalar-deleting-dtor: calls static destructor on sm_DeclMap then
-    //     conditionally frees the object if (flag & 1).  See ScalarDtor below.
+    //     conditionally frees the object if (flag & 1).
     virtual ~grmModelFactory();                     // [0] @ 0x820f3c50  size 0x50
-    virtual void ScalarDtor(int flags);             // [0] PPC scalar-deleting-dtor body
     // [1] 5-arg trampoline: shuffles r4..r8 into r3..r7 and tail-calls
     //     rage_1028 (likely a static Create/Register forwarder).
     virtual void Dispatch5(uint32_t a, uint32_t b, uint32_t c,
                            uint32_t d, uint32_t e);  // [1] @ 0x820f3d10  size 0x18
-    virtual void vfn_2(uint32_t* cursor);   // [2] @ 0x820f4cf0
+    virtual void vfn_2(const void* chunkTable,
+                       uint32_t* cursor);            // [2] @ 0x820f4cf0
 };
 
 // ── rage::grmModelGeom  [vtable @ 0x8202F3CC] ──────────────────────────
@@ -250,12 +250,10 @@ struct grmShaderFactoryStandard {
     virtual void vfn_4();                       // [4] @ 0x820f74f8
     virtual void vfn_5();                       // [5] @ 0x820f7190
     virtual void vfn_6();                       // [6] @ 0x820f7290
-    // [7] Cursor-advance for the shader-factory's chunked allocator:
-    //     same shape as grmModelFactory::vfn_2 (buffer-base at +0x04,
-    //     stride at +0x4C, per-chunk step indexed off this).  The
-    //     post-advance hook is fragDrawable_3010 (shader-factory slot
-    //     initialiser).
-    virtual void AdvanceCursor(uint32_t* cursor);   // [7] @ 0x820f72d8  size 0x1b8
+    // [7] Loads and tokenizes a `preload.list` shader manifest. The guest
+    //     ABI passes the root path in r4 and a one-byte preload flag in r5.
+    virtual void vfn_7(uint32_t preloadRoot,
+                       uint8_t preloadFlag);          // [7] @ 0x820f72d8  size 0x1b8
 };
 
 // ── rage::grmShaderFx  [vtable @ 0x8202F2DC] ──────────────────────────

@@ -11,6 +11,7 @@
 
 #include "../include/game/pong_network_io.hpp"
 #include <stdint.h>
+#include <cstring>
 
 // Forward declaration for vector write helper
 void WriteVector3ToNetwork(void* client, void* vec3Data);
@@ -1047,7 +1048,7 @@ int32_t msgMsgSink_E860_g(void* self, void* arg28, uint32_t* outHandle,
             rc = reinterpret_cast<Fn>(vt[2])(handle, 0);
         }
     }
-    if (rc >= 0) {
+    if (rc >= 0 && handle != nullptr) {
         uint8_t* h = static_cast<uint8_t*>(handle);
         *(h + 52) = static_cast<uint8_t>(*(h + 52) | 0x10);
         if (outHandle) *outHandle = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(handle));
@@ -1102,22 +1103,151 @@ void net_6BA0_fw(void* self, void* header36, void* gamerBlob)
 }
 
 
+namespace {
+using GuestAddress = uint32_t;
+
+GuestAddress GuestAddressOf(const void* pointer)
+{
+    return static_cast<GuestAddress>(reinterpret_cast<uintptr_t>(pointer));
+}
+
+uint32_t ReadGuestU32(GuestAddress address)
+{
+    return *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(address));
+}
+
+int32_t ReadGuestS32(GuestAddress address)
+{
+    return *reinterpret_cast<const int32_t*>(static_cast<uintptr_t>(address));
+}
+
+bool RttiTypeMatches(GuestAddress lhs, GuestAddress rhs)
+{
+    if (lhs == rhs) return true;
+    if (lhs == 0 || rhs == 0) return false;
+    const char* lhsName = reinterpret_cast<const char*>(
+        static_cast<uintptr_t>(lhs + 8u));
+    const char* rhsName = reinterpret_cast<const char*>(
+        static_cast<uintptr_t>(rhs + 8u));
+    return std::strcmp(lhsName, rhsName) == 0;
+}
+
+GuestAddress AdjustRttiBase(GuestAddress completeObject,
+                            GuestAddress baseDescriptor)
+{
+    const int32_t memberDisplacement = ReadGuestS32(baseDescriptor + 8u);
+    const int32_t vbtableDisplacement = ReadGuestS32(baseDescriptor + 12u);
+    const int32_t vbtableIndex = ReadGuestS32(baseDescriptor + 16u);
+    int32_t virtualAdjustment = 0;
+    if (vbtableDisplacement >= 0) {
+        const GuestAddress vbtable = ReadGuestU32(
+            completeObject + static_cast<GuestAddress>(vbtableDisplacement));
+        virtualAdjustment = vbtableDisplacement +
+            ReadGuestS32(vbtable + static_cast<GuestAddress>(vbtableIndex));
+    }
+    return completeObject + static_cast<GuestAddress>(
+        memberDisplacement + virtualAdjustment);
+}
+}  // namespace
+
 /**
  * rlEvent_Init @ 0x82430978 | size: 0x1cc (orig SinglesNetworkClient_0978_g)
  *
- * Cross-cast / dynamic-cast RTTI helper. Given a source object, a cast target
- * type descriptor and an optional offset, returns the adjusted pointer or
- * nullptr if the cast fails. Our partition only needs the degenerate case
- * where callers pass nullptr — which returns nullptr per the original.
+ * MSVC RTTI cross-cast helper used by the network HSM. It recovers the
+ * complete object from the source subobject, scans the base-class descriptor
+ * array, and applies PMD virtual-base displacement to the selected target.
  */
-void* rlEvent_Init(void* src, int /*unused*/, void* /*rtti1*/,
-                   void* /*rtti2*/, int /*flags*/)
+void* rlEvent_Init(void* src, int sourceOffset, void* sourceType,
+                   void* targetType, int /*flags*/)
 {
-    if (!src) return nullptr;
-    // Full dynamic-cast logic not required by our callers; they all handle
-    // the nullptr-return path correctly. Matches the orig `return 0`
-    // fallthrough on the rare case.
-    return nullptr;
+    if (src == nullptr || targetType == nullptr) return nullptr;
+
+    const GuestAddress sourceAddress = GuestAddressOf(src);
+    const GuestAddress vtableAddress = ReadGuestU32(sourceAddress);
+    if (vtableAddress < 4u) return nullptr;
+
+    const GuestAddress locator = ReadGuestU32(vtableAddress - 4u);
+    if (locator == 0) return nullptr;
+
+    GuestAddress completeObject =
+        sourceAddress - ReadGuestU32(locator + 4u);
+    const uint32_t constructorDisplacement = ReadGuestU32(locator + 8u);
+    if (constructorDisplacement != 0) {
+        completeObject += ReadGuestU32(sourceAddress - constructorDisplacement);
+    }
+
+    const int32_t sourceSubobjectOffset = static_cast<int32_t>(
+        sourceAddress - static_cast<GuestAddress>(sourceOffset) - completeObject);
+    const GuestAddress hierarchy = ReadGuestU32(locator + 16u);
+    if (hierarchy == 0) return nullptr;
+
+    const uint32_t baseCount = ReadGuestU32(hierarchy + 8u);
+    const GuestAddress baseArray = ReadGuestU32(hierarchy + 12u);
+    if (baseArray == 0) return nullptr;
+
+    const GuestAddress sourceTypeAddress = GuestAddressOf(sourceType);
+    const GuestAddress targetTypeAddress = GuestAddressOf(targetType);
+    GuestAddress selectedDescriptor = 0;
+    GuestAddress selectedAddress = 0;
+
+    // Prefer a target whose contained-base range includes the exact source
+    // subobject. This covers normal downcasts and the network MI state types.
+    for (uint32_t index = 0; index < baseCount; ++index) {
+        const GuestAddress candidate = ReadGuestU32(baseArray + index * 4u);
+        if (candidate == 0 ||
+            !RttiTypeMatches(ReadGuestU32(candidate), targetTypeAddress) ||
+            (ReadGuestU32(candidate + 20u) & 1u) != 0) {
+            continue;
+        }
+
+        const uint32_t contained = ReadGuestU32(candidate + 4u);
+        const uint32_t remaining = baseCount - index;
+        const uint32_t rangeSize = contained + 1u < remaining
+            ? contained + 1u : remaining;
+        bool containsSource = sourceTypeAddress == 0;
+        for (uint32_t relative = 0; relative < rangeSize && !containsSource;
+             ++relative) {
+            const GuestAddress base = ReadGuestU32(
+                baseArray + (index + relative) * 4u);
+            if (base != 0 &&
+                RttiTypeMatches(ReadGuestU32(base), sourceTypeAddress) &&
+                static_cast<int32_t>(AdjustRttiBase(completeObject, base) -
+                                     completeObject) == sourceSubobjectOffset) {
+                containsSource = true;
+            }
+        }
+        if (!containsSource) continue;
+
+        const GuestAddress adjusted = AdjustRttiBase(completeObject, candidate);
+        if (selectedDescriptor != 0 && selectedAddress != adjusted) {
+            return nullptr;
+        }
+        selectedDescriptor = candidate;
+        selectedAddress = adjusted;
+    }
+
+    // Public cross-cast: if no containing target was found, accept one unique
+    // public target in the complete object's hierarchy.
+    if (selectedDescriptor == 0) {
+        for (uint32_t index = 0; index < baseCount; ++index) {
+            const GuestAddress candidate = ReadGuestU32(baseArray + index * 4u);
+            if (candidate == 0 ||
+                !RttiTypeMatches(ReadGuestU32(candidate), targetTypeAddress) ||
+                (ReadGuestU32(candidate + 20u) & 1u) != 0) {
+                continue;
+            }
+            const GuestAddress adjusted = AdjustRttiBase(completeObject, candidate);
+            if (selectedDescriptor != 0 && selectedAddress != adjusted) {
+                return nullptr;
+            }
+            selectedDescriptor = candidate;
+            selectedAddress = adjusted;
+        }
+    }
+
+    return selectedDescriptor != 0
+        ? reinterpret_cast<void*>(static_cast<uintptr_t>(selectedAddress))
+        : nullptr;
 }
 
 
@@ -1131,15 +1261,45 @@ void* rlEvent_Init(void* src, int /*unused*/, void* /*rtti1*/,
 // the externally-named shapes used by message serialisers. Our callers
 // dispatch via function pointer so the actual data flow is satisfied.
 
-/** netStream_ReadStringRaw — mirror of pong_network.cpp's string reader. */
-int netStream_ReadStringRaw(void* client, void* buffer)
+/** util_0AF0 @ 0x82260AF0 — copy whole bytes from a PPC bit stream. */
+int netStream_ReadStringRaw(void* client, void* buffer, int maxBytes)
 {
-    (void)client; (void)buffer;
-    // No-op: upstream path sets the buffer from the preceding length read
-    // and the actual string decode is performed by snBitStream_ReadString
-    // in pong_network.cpp. Returning 0 satisfies callers that branch on
-    // `bytesRead != 0` to decide whether a string was present.
-    return 0;
+    if (client == nullptr || buffer == nullptr || maxBytes <= 0) return 0;
+
+    auto* stream = static_cast<uint8_t*>(client);
+    const int32_t endBit = *reinterpret_cast<int32_t*>(stream + 16);
+    int32_t currentBit = *reinterpret_cast<int32_t*>(stream + 28);
+    const int32_t availableBytes = (endBit - currentBit) >> 3;
+    const int32_t copyCount = availableBytes < maxBytes
+        ? (availableBytes > 0 ? availableBytes : 0)
+        : maxBytes;
+    if (copyCount == 0) return 0;
+
+    const uint32_t bufferAddress =
+        *reinterpret_cast<const uint32_t*>(stream + 4);
+    if (bufferAddress == 0 || currentBit >= endBit) return 0;
+
+    const int32_t baseBit = *reinterpret_cast<int32_t*>(stream + 24);
+    const int32_t sourceBit = baseBit + currentBit;
+    const uint32_t bitOffset = static_cast<uint32_t>(sourceBit) & 7u;
+    const auto* source = reinterpret_cast<const uint8_t*>(
+        static_cast<uintptr_t>(bufferAddress)) + (sourceBit >> 3);
+    auto* destination = static_cast<uint8_t*>(buffer);
+
+    if (bitOffset == 0) {
+        std::memcpy(destination, source, static_cast<size_t>(copyCount));
+    } else {
+        const uint32_t inverseShift = 8u - bitOffset;
+        for (int32_t index = 0; index < copyCount; ++index) {
+            destination[index] = static_cast<uint8_t>(
+                (static_cast<uint32_t>(source[index]) << bitOffset) |
+                (static_cast<uint32_t>(source[index + 1]) >> inverseShift));
+        }
+    }
+
+    currentBit += copyCount << 3;
+    *reinterpret_cast<int32_t*>(stream + 28) = currentBit;
+    return copyCount;
 }
 
 /** netStream_ReadBlock — reads `bitCount` bits into dst. */

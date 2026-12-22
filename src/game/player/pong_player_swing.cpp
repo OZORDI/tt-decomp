@@ -1,458 +1,310 @@
 /**
- * pong_player_swing.cpp — Player swing mechanics and input processing
+ * pong_player_swing.cpp — Swing input, target calculation and court bounds
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * This file contains the core swing mechanics functions that were previously
- * referenced by hex identifiers. These functions handle:
- * - Swing readiness checks
- * - Swing strength and target calculation
- * - Player position prediction
- * - Swing input processing
- * - Creature bone matrix retrieval
- *
- * All functions have been decompiled from PowerPC assembly and reconstructed
- * to match the original Rockstar implementation intent.
+ * Guest structures are read as PPC32 overlays: pointer fields are 32-bit
+ * guest addresses.
  */
 
 #include "pong_player.hpp"
-#include <cmath>
 
-// Forward declarations for external dependencies
-extern void* g_input_obj_ptr;
-extern float g_kZero;
-extern float g_kOne;
-extern const float g_swingStrengthMin;  // @ 0x8202D110
-extern const float g_swingStrengthMax;  // @ 0x8202D10C
-extern const float g_heightScaleFactor; // @ 0x8204A3B8
-extern const float g_depthScaleFactor;  // @ 0x8204A3BC
+extern void* g_input_obj_ptr;  // @ 0x825EAB28
+extern void* g_pGlobalClock;   // @ 0x8271A304
 
-// External function dependencies
-extern int io_Input_poll_9D68(void* inputObj);
-extern bool pongPlayer_C3C8_g(pongPlayerState* state);  // CanAcceptSwingInput
-extern void pg_C7A0_g(float value);
-extern void game_AF18(void* output, void* physBound, vec3* velocity, vec3* position);
+extern int  io_Input_poll_9D68(void* inputObj);                             // @ 0x821C9D68
+extern void game_AF18(vec3* outDelta, void* physicsBound,
+                      const vec3* velocity, const vec3* position);          // @ 0x820CAF18
+extern void pg_E6E0_msg(int messageId, int flags, int count, void* data);   // @ 0x8225E6E0
+
+extern bool util_CDF0(void* blender, const void* clipDesc, uint32_t flags);  // @ 0x8224CDF0, false if locked
+
+static constexpr float kZero               = 0.0f;   // @ 0x8202D110
+static constexpr float kHalf               = 0.5f;   // @ 0x8202D10C
+static constexpr float kNegHalf            = -0.5f;  // @ 0x82079BF8
+static constexpr float kSwingInputStrength = 0.1f;   // @ 0x8202CFE8
+
+namespace {
+
+template <typename T>
+T* GuestPtr(uint32_t address) {
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+}
+
+template <typename T>
+T* ReadGuestPtr(const void* object, uint32_t byteOffset) {
+    const auto* bytes = static_cast<const uint8_t*>(object);
+    return GuestPtr<T>(*reinterpret_cast<const uint32_t*>(bytes + byteOffset));
+}
+
+float ReadFloat(const void* object, uint32_t byteOffset) {
+    return *reinterpret_cast<const float*>(static_cast<const uint8_t*>(object) + byteOffset);
+}
+
+float CallVirtualFloat(void* object, uint32_t slot) {
+    using Method = float (*)(void*);
+    return reinterpret_cast<Method>(
+        ReadGuestPtr<void>(ReadGuestPtr<void>(object, 0), slot * 4))(object);
+}
+
+// Two fsel steps: raise to the lower bound, then cap at the upper bound.
+float ClampToRange(float value, float lower, float upper) {
+    const float raised = (value - lower >= 0.0f) ? value : lower;
+    return (raised - upper >= 0.0f) ? upper : raised;
+}
+
+}  // namespace
 
 /**
- * IsPlayerReadyToSwing @ 0x820D6AA0 | size: 0xEC
+ * pongPlayer_GetBoundSwingData
  *
- * Checks if the player is in a valid state to execute a swing action.
- * This function performs multiple condition checks including animation progress,
- * state flags, position validation, and locomotion readiness.
- *
- * @param locoState Pointer to player's locomotion state structure
- * @return true if all swing readiness conditions are met, false otherwise
- *
- * Conditions checked:
- * 1. Animation progress (float at +128) must exceed threshold
- * 2. State flag bit 0 at +312 must be set
- * 3. Position value (float at +288) must be non-negative
- * 4. Both state bytes at +138 and +136 must be non-zero
- * 5. State flag at +312 must have either bit 2 or bit 3 clear
+ * Swing data of the player state that owns a physics bound:
+ * bound +0x70 -> +0xBC (player state) -> +0x94. This chain is inlined in
+ * 0x820C7038, 0x820C73E8 and 0x820CAB48. Returns null when no swing is set.
  */
-bool IsPlayerReadyToSwing(void* locoState) {
-    if (!locoState) return false;
-    
-    uint8_t* stateBytes = (uint8_t*)locoState;
-    float* stateFloats = (float*)locoState;
-    
-    // Check animation progress threshold
-    float animProgress = stateFloats[128 / 4];  // +128 bytes = +32 floats
-    if (animProgress <= g_swingStrengthMin) {
+pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound) {
+    const void* owner = ReadGuestPtr<void>(physicsBound, 0x70);
+    const void* playerState = ReadGuestPtr<void>(owner, 0xBC);
+    return ReadGuestPtr<pongSwingData>(playerState, 0x94);
+}
+
+/**
+ * pongPlayer_IsLocoStateReady @ 0x820D6AA0 | size: 0xEC
+ *
+ * True when all of these hold:
+ *   - the float at +0x80 is above zero
+ *   - bit 0 of the flags at +0x138 is set, and bits 2 and 3 are both clear
+ *   - the float at +0x120 is not negative
+ *   - the byte at +0x8A is non-zero and the byte at +0x88 is zero
+ * NaN in either float gives false.
+ */
+bool pongPlayer_IsLocoStateReady(void* locoState) {
+    const auto* bytes = static_cast<const uint8_t*>(locoState);
+    const uint8_t flags = bytes[0x138];
+
+    return ReadFloat(locoState, 0x80) > kZero
+        && (flags & 0x01) != 0
+        && ReadFloat(locoState, 0x120) >= kZero
+        && bytes[0x8A] != 0
+        && bytes[0x88] == 0
+        && (flags & 0x04) == 0
+        && (flags & 0x08) == 0;
+}
+
+/**
+ * pongPlayer_9CD0_g @ 0x821C9CD0 | size: 0x94
+ *
+ * Computes the X/Z rectangle that a player's position is clamped to.
+ *
+ * @param courtData    Object at 0x825EAB28: +0x80 is the full X width,
+ *                     +0x84 the Z depth and +0x88 a Z offset from the centre
+ * @param playerIndex  Selects the side byte at +0x40: non-zero is +Z
+ * @param outLower     Receives the lower corner (x, y = 0, z)
+ * @param outUpper     Receives the upper corner (x, y = 0, z)
+ *
+ * Half of the clock object's +0x18 value is added to the Z offset. The fourth
+ * float of each output is not written.
+ */
+extern "C" void pongPlayer_9CD0_g(void* courtData, int playerIndex,
+                                  void* outLower, void* outUpper) {
+    auto* lower = static_cast<vec3*>(outLower);
+    auto* upper = static_cast<vec3*>(outUpper);
+
+    lower->y = kZero;
+    upper->y = kZero;
+
+    const float width = ReadFloat(courtData, 0x80);
+    lower->x = width * kNegHalf;
+    upper->x = width * kHalf;
+
+    const float halfClockValue = ReadFloat(g_pGlobalClock, 0x18) * kHalf;
+    const float depth  = ReadFloat(courtData, 0x84);
+    const float offset = ReadFloat(courtData, 0x88);
+
+    if (static_cast<const uint8_t*>(courtData)[playerIndex + 0x40] != 0) {
+        lower->z = offset + halfClockValue;
+        upper->z = depth + lower->z;
+    } else {
+        upper->z = -halfClockValue - offset;
+        lower->z = upper->z - depth;
+    }
+}
+
+/**
+ * pongPlayer_ComputeSwingStrength @ 0x820D42E0 | size: 0x14C
+ *
+ * Computes the swing strength, then the target position it leads to:
+ * position + direction * 0.5 * strength, clamped to the player's side.
+ *
+ * Strength by swing type (+0x24):
+ *   0      0.0
+ *   9      virtual slot 10 of the object at +0xC0, clamped to [0, limit]
+ *   other  limit
+ */
+void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
+                                     float* outStrength, vec3* outTarget) {
+    const auto* swingBytes = static_cast<const uint8_t*>(swingData);
+    const int32_t swingType = *reinterpret_cast<const int32_t*>(swingBytes + 0x24);
+
+    // fsel on -limit: negative limits become 0
+    limit = (-limit >= 0.0f) ? 0.0f : limit;
+
+    if (swingType == 0) {
+        *outStrength = kZero;
+    } else if (swingType == 9) {
+        const float value = CallVirtualFloat(ReadGuestPtr<void>(swingData, 0xC0), 10);
+        *outStrength = ClampToRange(value, 0.0f, limit);
+    } else {
+        *outStrength = limit;
+    }
+
+    const float strength = *outStrength;
+    const auto* direction = reinterpret_cast<const vec3*>(swingBytes + 0x180);
+    const void* creature = ReadGuestPtr<void>(swingData, 0x150);
+    const auto* position = reinterpret_cast<const vec3*>(
+        ReadGuestPtr<uint8_t>(creature, 0xA4) + 0x40);
+
+    outTarget->x    = position->x    + direction->x    * kHalf * strength;
+    outTarget->y    = position->y    + direction->y    * kHalf * strength;
+    outTarget->z    = position->z    + direction->z    * kHalf * strength;
+    outTarget->_pad = position->_pad + direction->_pad * kHalf * strength;
+
+    const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
+        static_cast<const uint8_t*>(creature) + 0xCC);
+    vec3 lower, upper;
+    pongPlayer_9CD0_g(g_input_obj_ptr, playerIndex, &lower, &upper);
+
+    outTarget->x = ClampToRange(outTarget->x, lower.x, upper.x);
+    outTarget->z = ClampToRange(outTarget->z, lower.z, upper.z);
+}
+
+/**
+ * pongPlayer_GetRacketPosition @ 0x820CAB48 | size: 0x130
+ *
+ * Position of the bound's owner, clamped to the player's side of the court.
+ * With no swing in progress, adds the offset that game_AF18 derives from the
+ * bound's X/Z velocity at +0x30/+0x34.
+ */
+void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound) {
+    const pongSwingData* swingData = pongPlayer_GetBoundSwingData(physicsBound);
+
+    if (swingData) {
+        const void* creature = ReadGuestPtr<void>(swingData, 0x150);
+        *out = *reinterpret_cast<const vec3*>(ReadGuestPtr<uint8_t>(creature, 0xA4) + 0x40);
+    } else {
+        const void* owner = ReadGuestPtr<void>(physicsBound, 0x70);
+        const vec3 position = *reinterpret_cast<const vec3*>(
+            ReadGuestPtr<uint8_t>(owner, 0xA4) + 0x40);
+        *out = position;
+
+        const vec3 velocity = {ReadFloat(physicsBound, 0x30), kZero,
+                               ReadFloat(physicsBound, 0x34), 0.0f};
+        const vec3 origin = {};
+        vec3 delta;
+        game_AF18(&delta, physicsBound, &velocity, &origin);
+
+        out->x    = position.x    + delta.x;
+        out->y    = position.y    + delta.y;
+        out->z    = position.z    + delta.z;
+        out->_pad = position._pad + delta._pad;
+    }
+
+    const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
+        static_cast<const uint8_t*>(physicsBound) + 0x44);
+    vec3 lower, upper;
+    pongPlayer_9CD0_g(g_input_obj_ptr, playerIndex, &lower, &upper);
+
+    out->x = ClampToRange(out->x, lower.x, upper.x);
+    out->z = ClampToRange(out->z, lower.z, upper.z);
+}
+
+/**
+ * pongAnimState_StartClip @ 0x820DC7A0 | size: 0x140
+ *
+ * Starts the clip selected by m_frameIndex, unless m_swingPhase is above zero
+ * (or NaN) or bit 0 of the halfword at +0x5A is set. When the clip starts and
+ * `startTime` is above zero, playback begins at startTime / clip length,
+ * clamped to [0, 1]. A successful start posts message 0x1011 with a one-bit
+ * mask taken from +0x198.
+ *
+ * @return true if the clip started
+ */
+static bool pongAnimState_StartClip(void* animState, float startTime) {
+    auto* bytes = static_cast<uint8_t*>(animState);
+    const uint16_t stateFlags = *reinterpret_cast<uint16_t*>(bytes + 0x5A);
+
+    if (!(ReadFloat(animState, 0x19C) <= kZero) || (stateFlags & 1) != 0) {
         return false;
     }
-    
-    // Check primary state flag (bit 0)
-    uint8_t stateFlags = stateBytes[312];
-    if ((stateFlags & 0x01) == 0) {
+
+    // Entry of the frame array at +4, indexed by m_frameIndex (+0x194)
+    const uint32_t frameIndex = *reinterpret_cast<uint32_t*>(bytes + 0x194);
+    const void* frame = ReadGuestPtr<void>(ReadGuestPtr<void>(animState, 4), frameIndex * 4);
+    void* clip = ReadGuestPtr<void>(frame, 0x10);
+
+    if (!util_CDF0(bytes + 0x10, clip, 0)) {
         return false;
     }
-    
-    // Check position validity
-    float positionValue = stateFloats[288 / 4];  // +288 bytes = +72 floats
-    if (positionValue < 0.0f) {
-        return false;
+
+    if (startTime > kZero) {
+        const float length = ReadFloat(clip, 0x0C);
+        const float fraction = (length > kZero) ? startTime / length : kZero;
+        const float progress = ClampToRange(fraction, 0.0f, 1.0f);
+        *reinterpret_cast<float*>(bytes + 0x60) = progress;
+        *reinterpret_cast<float*>(bytes + 0x64) = progress;
     }
-    
-    // Check both state bytes are active
-    uint8_t stateByte138 = stateBytes[138];
-    uint8_t stateByte136 = stateBytes[136];
-    if (stateByte138 == 0 || stateByte136 == 0) {
-        return false;
-    }
-    
-    // Check that either bit 2 or bit 3 is clear (not both set)
-    bool bit2Set = (stateFlags & 0x04) != 0;
-    bool bit3Set = (stateFlags & 0x08) != 0;
-    
-    // If both bits are set, player is not ready
-    if (bit2Set && bit3Set) {
-        return false;
-    }
-    
+
+    const uint32_t slot = *reinterpret_cast<uint32_t*>(bytes + 0x198);
+    const uint32_t mask = (slot & 0x20) ? 0u : (1u << (slot & 0x1F));  // PPC slw
+    pg_E6E0_msg(0x1011, static_cast<uint8_t>(mask), 0, nullptr);
     return true;
 }
 
 /**
- * CalculateSwingStrengthAndTarget @ 0x820D42E0 | size: 0x14C
+ * pongPlayer_ProcessSwingInput @ 0x820C73E8 | size: 0x144
  *
- * Calculates the swing strength and target direction vector for a player's swing action.
- * Uses interpolation based on swing type and applies creature-specific transformations.
+ * Begins a committed swing if the player state can accept one. When the input
+ * poll returns 0 the strength and target are stored in the swing data;
+ * otherwise only the bound's swing data is flagged. A strength above zero is
+ * stored as the swing phase, and any other starts the animation clip.
  *
- * @param swingData Pointer to pongSwingData structure containing swing parameters
- * @param outStrength Output pointer for calculated swing strength (single float)
- * @param outTarget Output pointer for calculated target direction vector (vec3)
- * @param alpha Interpolation factor (0.0 to 1.0)
- *
- * Swing types:
- * - Type 0: Uses default minimum strength
- * - Type 9: Calls virtual function and clamps result
- * - Other: Uses alpha directly (or 1.0 - alpha based on sign)
+ * @return true if the swing was recorded or its clip started
  */
-void CalculateSwingStrengthAndTarget(void* swingData, float* outStrength, vec3* outTarget, float alpha) {
-    if (!swingData || !outStrength || !outTarget) return;
-    
-    uint32_t* swingDataWords = (uint32_t*)swingData;
-    float* swingDataFloats = (float*)swingData;
-    vec3* swingDataVecs = (vec3*)swingData;
-    
-    // Read swing type from +36
-    int32_t swingType = (int32_t)swingDataWords[36 / 4];
-    
-    // Calculate strength based on swing type
-    float strength;
-    float finalAlpha = (alpha >= 0.0f) ? alpha : (1.0f - alpha);
-    
-    if (swingType == 0) {
-        // Default case: use minimum strength
-        strength = g_swingStrengthMax;
-    } else if (swingType == 9) {
-        // Special case: call virtual function slot 10 and clamp
-        void* creatureData = (void*)swingDataWords[192 / 4];
-        if (creatureData) {
-            void** vtable = *(void***)creatureData;
-            float (*vfunc)(void*) = (float(*)(void*))vtable[10];
-            float rawStrength = vfunc(creatureData);
-            
-            // Clamp between finalAlpha and rawStrength
-            if (rawStrength >= 0.0f) {
-                strength = (rawStrength > finalAlpha) ? finalAlpha : rawStrength;
-            } else {
-                strength = finalAlpha;
-            }
-        } else {
-            strength = finalAlpha;
-        }
-    } else {
-        // Standard case: use alpha directly
-        strength = finalAlpha;
+bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime) {
+    auto* playerState = ReadGuestPtr<pongPlayer>(player, 0xBC);
+    if (!playerState->CanAcceptSwingInput()) {
+        return false;
     }
-    
-    *outStrength = strength;
-    
-    // Calculate target direction vector
-    // Get base direction vector from +384
-    vec3 baseDirection = swingDataVecs[384 / 16];
-    
-    // Get creature data from +336
-    void* creatureData = (void*)swingDataWords[336 / 4];
-    if (creatureData) {
-        uint32_t* creatureWords = (uint32_t*)creatureData;
-        
-        // Get bone matrix data from creature +164
-        void* boneData = (void*)creatureWords[164 / 4];
-        if (boneData) {
-            float* boneFloats = (float*)boneData;
-            
-            // Get bone position offset (+64 from bone data)
-            vec3 boneOffset;
-            boneOffset.x = boneFloats[64 / 4 + 0];
-            boneOffset.y = boneFloats[64 / 4 + 1];
-            boneOffset.z = boneFloats[64 / 4 + 2];
-            
-            // Apply strength scaling to base direction
-            vec3 scaledDirection;
-            scaledDirection.x = baseDirection.x * strength;
-            scaledDirection.y = baseDirection.y * strength;
-            scaledDirection.z = baseDirection.z * strength;
-            
-            // Add bone offset to get final target
-            outTarget->x = boneOffset.x + scaledDirection.x;
-            outTarget->y = boneOffset.y + scaledDirection.y;
-            outTarget->z = boneOffset.z + scaledDirection.z;
-            
-            // Clamp target to valid range
-            float minBound = g_swingStrengthMin;
-            float maxBound = g_swingStrengthMax;
-            
-            outTarget->x = (outTarget->x < minBound) ? minBound : 
-                          (outTarget->x > maxBound) ? maxBound : outTarget->x;
-            outTarget->z = (outTarget->z < minBound) ? minBound :
-                          (outTarget->z > maxBound) ? maxBound : outTarget->z;
-        }
-    }
-}
 
-/**
- * UpdatePlayerSwingInput @ 0x820C73E8 | size: 0x144
- *
- * Processes player swing input and updates swing state based on input polling results.
- * This function is called during the swing input polling loop to handle player actions.
- *
- * @param player Pointer to pongPlayer structure
- * @param inputValue Float value representing input magnitude or timing
- */
-void UpdatePlayerSwingInput(pongPlayer* player, float inputValue) {
-    if (!player) return;
-    
-    pongPlayerState* playerState = player->m_pPlayerState;
-    if (!playerState) return;
-    
-    // Check if player can accept swing input
-    if (!pongPlayer_C3C8_g(playerState)) {
-        return;
-    }
-    
-    // Poll input system
-    int inputResult = io_Input_poll_9D68(g_input_obj_ptr);
-    
-    if (inputResult == 0) {
-        // Active input detected - calculate swing parameters
-        pongSwingData* swingData = playerState->m_pSwingData;
+    float strength = kZero;
+
+    if (static_cast<uint8_t>(io_Input_poll_9D68(g_input_obj_ptr)) == 0) {
+        auto* swingData = ReadGuestPtr<pongSwingData>(playerState, 0x94);
+        vec3 target = {};
+        pongPlayer_ComputeSwingStrength(swingData, kSwingInputStrength, &strength, &target);
+
+        swingData->m_swingStrength = strength;
+        swingData->m_bTriggered = 1;
+        swingData->m_swingVec[0] = target.x;
+        swingData->m_swingVec[1] = target.y;
+        swingData->m_swingVec[2] = target.z;
+        swingData->m_swingVec[3] = target._pad;
+    } else {
+        pongSwingData* swingData =
+            pongPlayer_GetBoundSwingData(ReadGuestPtr<void>(player, 0xA8));
         if (swingData) {
-            float swingStrength;
-            vec3 swingTarget;
-            
-            // Calculate swing with interpolation factor
-            const float interpolationFactor = 0.5f;  // From 0x8202CFE8
-            CalculateSwingStrengthAndTarget(swingData, &swingStrength, &swingTarget, interpolationFactor);
-            
-            // Update swing data
-            swingData->m_swingStrength = swingStrength;
-            swingData->m_bTriggered = 1;
-            
-            // Copy target vector
-            swingData->m_swingVec[0] = swingTarget.x;
-            swingData->m_swingVec[1] = swingTarget.y;
-            swingData->m_swingVec[2] = swingTarget.z;
-        }
-    } else {
-        // No active input - check for state updates
-        void* gameState = player->m_pGameState;
-        if (gameState) {
-            uint32_t* gameWords = (uint32_t*)gameState;
-            void* innerState = (void*)gameWords[112 / 4];
-            if (innerState) {
-                uint32_t* innerWords = (uint32_t*)innerState;
-                void* animState = (void*)innerWords[188 / 4];
-                if (animState) {
-                    uint32_t* animWords = (uint32_t*)animState;
-                    pongSwingData* swingData = (pongSwingData*)animWords[148 / 4];
-                    if (swingData) {
-                        swingData->_pad341 = 1;  // Set alternate flag
-                    }
-                }
-            }
+            swingData->m_bAlternateInput = 1;
         }
     }
-    
-    // Final state check and animation update
-    if (pongPlayer_C3C8_g(playerState)) {
-        pongAnimState* animState = playerState->m_pAnimState;
-        if (animState && swingStrength > g_kZero) {
-            animState->m_swingPhase = swingStrength;
-        } else {
-            pg_C7A0_g(inputValue);
-        }
-    }
-}
 
-// Alias for backward compatibility
-extern "C" void pongPlayer_73E8_g(pongPlayer* p, float f) {
-    UpdatePlayerSwingInput(p, f);
-}
-
-// Alias for backward compatibility  
-extern "C" void pongPlayer_42E0_g(void* swingData, vec3* outStrength, vec3* outTarget, float alpha) {
-    float strength;
-    CalculateSwingStrengthAndTarget(swingData, &strength, outTarget, alpha);
-    outStrength->x = strength;
-}
-
-// Alias for backward compatibility
-extern "C" bool pongPlayer_6AA0_g(void* locoState) {
-    return IsPlayerReadyToSwing(locoState);
-}
-
-/**
- * GetCreatureBoneMatrix @ 0x821C9CD0 | size: 0x94
- *
- * Retrieves transformation matrices for a creature's bone at a specific index.
- * Calculates two output matrices based on creature height, position, and side.
- *
- * @param creatureData Pointer to creature data structure
- * @param boneIndex Index of the bone to retrieve (added to base creature pointer)
- * @param outMatrix1 First output transformation matrix (vec3)
- * @param outMatrix2 Second output transformation matrix (vec3)
- */
-void GetCreatureBoneMatrix(void* creatureData, int boneIndex, vec3* outMatrix1, vec3* outMatrix2) {
-    if (!creatureData || !outMatrix1 || !outMatrix2) return;
-    
-    float* creatureFloats = (float*)creatureData;
-    uint8_t* creatureBytes = (uint8_t*)creatureData;
-    
-    // Set Y components to default value
-    outMatrix1->y = g_swingStrengthMax;
-    outMatrix2->y = g_swingStrengthMax;
-    
-    // Get creature height from +128
-    float creatureHeight = creatureFloats[128 / 4];
-    
-    // Calculate X components with height scaling
-    outMatrix1->x = creatureHeight * g_heightScaleFactor;
-    outMatrix2->x = creatureHeight * g_depthScaleFactor;
-    
-    // Get global table height offset
-    extern void* g_pGlobalTableData;
-    float* tableData = (float*)g_pGlobalTableData;
-    float tableHeight = tableData[24 / 4];
-    float heightOffset = tableHeight * g_depthScaleFactor;
-    
-    // Check creature side flag at +64 (relative to boneIndex offset)
-    uint8_t* boneData = creatureBytes + boneIndex;
-    bool isRightSide = (boneData[64] != 0);
-    
-    // Get creature position offsets
-    float posY1 = creatureFloats[136 / 4];
-    float posY2 = creatureFloats[132 / 4];
-    
-    if (isRightSide) {
-        // Right side: add height offset
-        outMatrix1->z = posY1 + heightOffset;
-        outMatrix2->z = posY2 + heightOffset;
-    } else {
-        // Left side: subtract height offset
-        outMatrix2->z = -heightOffset - posY1;
-        outMatrix1->z = outMatrix2->z - posY2;
+    // Checked again because the calls above may change the state
+    if (!playerState->CanAcceptSwingInput()) {
+        return false;
     }
-}
 
-/**
- * PredictPlayerPosition @ 0x820CAB48 | size: 0x130
- *
- * Predicts the future position of a player based on current physics state,
- * velocity, and swing data. Used for AI targeting and swing calculations.
- *
- * @param outPosition Output vector for predicted position
- * @param physicsBound Pointer to physics bound structure (phBoundCapsule)
- */
-void PredictPlayerPosition(vec3* outPosition, void* physicsBound) {
-    if (!outPosition || !physicsBound) return;
-    
-    uint32_t* boundWords = (uint32_t*)physicsBound;
-    float* boundFloats = (float*)physicsBound;
-    
-    // Get player state from physics bound
-    void* playerState = (void*)boundWords[112 / 4];
-    if (!playerState) {
-        // No player state - use default position from bound
-        uint32_t* stateWords = (uint32_t*)playerState;
-        void* boneData = (void*)stateWords[164 / 4];
-        if (boneData) {
-            float* boneFloats = (float*)boneData;
-            outPosition->x = boneFloats[64 / 4 + 0];
-            outPosition->y = boneFloats[64 / 4 + 1];
-            outPosition->z = boneFloats[64 / 4 + 2];
-        }
-        return;
+    uint8_t* animState = ReadGuestPtr<uint8_t>(playerState, 0x88);
+    if (strength > kZero) {
+        *reinterpret_cast<float*>(animState + 0x19C) = strength;
+        return true;
     }
-    
-    uint32_t* playerWords = (uint32_t*)playerState;
-    
-    // Check if swing data exists
-    void* animState = (void*)playerWords[188 / 4];
-    if (!animState) {
-        // No animation state - use creature bone position
-        void* boneData = (void*)playerWords[164 / 4];
-        if (boneData) {
-            float* boneFloats = (float*)boneData;
-            outPosition->x = boneFloats[64 / 4 + 0];
-            outPosition->y = boneFloats[64 / 4 + 1];
-            outPosition->z = boneFloats[64 / 4 + 2];
-        }
-        return;
-    }
-    
-    uint32_t* animWords = (uint32_t*)animState;
-    pongSwingData* swingData = (pongSwingData*)animWords[148 / 4];
-    
-    if (swingData) {
-        // Has swing data - calculate predicted position with velocity
-        void* boneData = (void*)playerWords[164 / 4];
-        if (boneData) {
-            float* boneFloats = (float*)boneData;
-            
-            // Start with bone position
-            outPosition->x = boneFloats[64 / 4 + 0];
-            outPosition->y = boneFloats[64 / 4 + 1];
-            outPosition->z = boneFloats[64 / 4 + 2];
-            
-            // Get velocity from physics bound
-            vec3 velocity;
-            velocity.x = boundFloats[48 / 4];
-            velocity.y = g_kZero;
-            velocity.z = boundFloats[52 / 4];
-            
-            // Calculate position delta
-            vec3 positionDelta;
-            game_AF18(&positionDelta, physicsBound, &velocity, outPosition);
-            
-            // Add delta to current position
-            outPosition->x += positionDelta.x;
-            outPosition->y += positionDelta.y;
-            outPosition->z += positionDelta.z;
-        }
-    } else {
-        // No swing data - use bone position directly
-        void* boneData = (void*)playerWords[164 / 4];
-        if (boneData) {
-            float* boneFloats = (float*)boneData;
-            outPosition->x = boneFloats[64 / 4 + 0];
-            outPosition->y = boneFloats[64 / 4 + 1];
-            outPosition->z = boneFloats[64 / 4 + 2];
-        }
-    }
-    
-    // Get creature index and apply bone matrix transformation
-    int creatureIndex = (int)boundWords[68 / 4];
-    vec3 boneMatrix1, boneMatrix2;
-    GetCreatureBoneMatrix(g_input_obj_ptr, creatureIndex, &boneMatrix1, &boneMatrix2);
-    
-    // Clamp position to valid bounds
-    float minX = g_swingStrengthMin;
-    float maxX = g_swingStrengthMax;
-    float minZ = g_swingStrengthMin;
-    float maxZ = g_swingStrengthMax;
-    
-    // Clamp X
-    if (outPosition->x < boneMatrix1.x) {
-        outPosition->x = (outPosition->x < minX) ? minX : outPosition->x;
-    } else {
-        outPosition->x = (outPosition->x > maxX) ? maxX : outPosition->x;
-    }
-    
-    // Clamp Z
-    if (outPosition->z < boneMatrix1.z) {
-        outPosition->z = (outPosition->z < minZ) ? minZ : outPosition->z;
-    } else {
-        outPosition->z = (outPosition->z > maxZ) ? maxZ : outPosition->z;
-    }
-}
-
-// Backward compatibility aliases
-extern "C" void pongPlayer_9CD0_g(void* creatureData, int index, void* outMatrix1, void* outMatrix2) {
-    GetCreatureBoneMatrix(creatureData, index, (vec3*)outMatrix1, (vec3*)outMatrix2);
-}
-
-extern "C" void pongPlayer_AB48_g(vec3* out, void* physBound) {
-    PredictPlayerPosition(out, physBound);
+    return pongAnimState_StartClip(animState, startTime);
 }

@@ -20,6 +20,22 @@
 
 #include "rage/atList.hpp"
 #include <cassert>
+#include <cstring>
+
+extern "C" void rage_free(void* ptr);
+extern void atSingleton_D6F0_w(void* object);
+extern void pg_C3B8_g(void* object, int32_t value);
+extern void pg_6F10_g(void* object);
+extern void NotifyHandler_3D80_g(void* owner, void* handler);
+extern void rage_6968(void* object);
+extern void snSession_4EB0_w(void* object);
+extern void util_A768(void* object);
+extern void game_60B8(void* object);
+extern uint32_t util_D188(void* object);
+extern void util_D6A8(void* object);
+extern void game_CCE0(void* object);
+extern void game_C250(void* object);
+extern void rage_3490(void* object);
 
 namespace rage {
 
@@ -38,36 +54,8 @@ namespace rage {
  */
 void atDLNode::Unlink() {
     if (!m_pOwner) return;  // Not in a list
-    
-    // Cast owner to list type to access its members
-    atSafeDLListSimple* list = static_cast<atSafeDLListSimple*>(m_pOwner);
-    
-    // Update previous node's next pointer
-    if (m_pPrev) {
-        m_pPrev->m_pNext = m_pNext;
-    } else {
-        // This was the head node
-        list->m_pHead = m_pNext;
-    }
-    
-    // Update next node's previous pointer
-    if (m_pNext) {
-        m_pNext->m_pPrev = m_pPrev;
-    } else {
-        // This was the tail node
-        list->m_pTail = m_pPrev;
-    }
-    
-    // Clear this node's pointers
-    m_pPrev = nullptr;
-    m_pNext = nullptr;
-    m_pOwner = nullptr;
-    m_flags |= FLAG_DETACHED;
-    
-    // Decrement list count
-    if (list->m_count > 0) {
-        list->m_count--;
-    }
+
+    static_cast<atSafeDLListSimple*>(m_pOwner)->RemoveNode(this);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -382,6 +370,8 @@ void atDLList::Clear() {
 
 } // namespace rage
 
+namespace rage {
+
 // ═══════════════════════════════════════════════════════════════════════════
 // Template Specialization Destructors
 // ═══════════════════════════════════════════════════════════════════════════
@@ -401,12 +391,8 @@ void atDLList::Clear() {
  */
 void atSafeDLListSimple_9D68(atSafeDLListSimple* list) {
     // Set vtable for this specialization
-    list->m_pVTable = (void*)0x820668F8;
-    
-    // Clear all nodes from the list
-    while (list->m_pHead != nullptr) {
-        RemoveNode(list->m_pHead);
-    }
+    list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x820668F8u)));
+    list->Clear();
 }
 
 /**
@@ -416,11 +402,8 @@ void atSafeDLListSimple_9D68(atSafeDLListSimple* list) {
  * Identical logic to other variants, just different vtable address.
  */
 void atSafeDLListSimple_1D30(atSafeDLListSimple* list) {
-    list->m_pVTable = (void*)0x8206814C;
-    
-    while (list->m_pHead != nullptr) {
-        RemoveNode(list->m_pHead);
-    }
+    list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x8206814Cu)));
+    list->Clear();
 }
 
 /**
@@ -429,11 +412,8 @@ void atSafeDLListSimple_1D30(atSafeDLListSimple* list) {
  * Specialized destructor with vtable 0x8207922C.
  */
 void atSafeDLListSimple_44F0_g(atSafeDLListSimple* list) {
-    list->m_pVTable = (void*)0x8207922C;
-    
-    while (list->m_pHead != nullptr) {
-        RemoveNode(list->m_pHead);
-    }
+    list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x8207922Cu)));
+    list->Clear();
 }
 
 /**
@@ -443,11 +423,8 @@ void atSafeDLListSimple_44F0_g(atSafeDLListSimple* list) {
  * Used by snSession and related networking classes.
  */
 void atSafeDLListSimple_8FB0(atSafeDLListSimple* list) {
-    list->m_pVTable = (void*)0x82073D48;
-    
-    while (list->m_pHead != nullptr) {
-        RemoveNode(list->m_pHead);
-    }
+    list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x82073D48u)));
+    list->Clear();
 }
 
 /**
@@ -467,50 +444,8 @@ void atSafeDLListSimple_8FB0(atSafeDLListSimple* list) {
  * - Decrements count in owner list
  */
 void atSafeDLListSimple_B8A8(atSafeDLListSimple* list) {
-    list->m_pVTable = (void*)0x82071F3C;
-    
-    while (list->m_pHead != nullptr) {
-        atDLNode* node = list->m_pHead;
-        
-        // Check if node has an owner list
-        atSafeDLListSimple* owner = static_cast<atSafeDLListSimple*>(node->m_pOwner);
-        if (owner != nullptr) {
-            // Manually unlink from owner list
-            atDLNode* prev = node->m_pPrev;
-            atDLNode* next = node->m_pNext;
-            
-            if (prev == nullptr) {
-                // This is the head node
-                owner->m_pHead = next;
-                if (next) {
-                    next->m_pPrev = nullptr;
-                } else {
-                    owner->m_pTail = nullptr;
-                }
-            } else {
-                // Interior or tail node
-                prev->m_pNext = next;
-                if (next) {
-                    next->m_pPrev = prev;
-                } else {
-                    owner->m_pTail = prev;
-                }
-            }
-            
-            // Clear node pointers
-            node->m_pNext = nullptr;
-            node->m_pPrev = nullptr;
-            
-            // Decrement owner's count
-            if (owner->m_count > 0) {
-                owner->m_count--;
-            }
-        }
-        
-        // Clear node owner and mark as detached
-        node->m_pOwner = nullptr;
-        node->m_flags |= atDLNode::FLAG_DETACHED;
-    }
+    list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x82071F3Cu)));
+    list->Clear();
 }
 
 /**
@@ -527,7 +462,7 @@ void atSafeDLListSimple_B8A8(atSafeDLListSimple* list) {
  */
 void atSafeDLListSimple_rtti_9220_0(atSafeDLListSimple* list, uint32_t shouldDelete) {
     // Set vtable
-    list->m_pVTable = (void*)0x82079220;
+    list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x82079220u)));
     
     // Call the base destructor to clear the list
     atSafeDLListSimple_44F0_g(list);
@@ -560,22 +495,22 @@ void atSafeDLListSimple_rtti_9220_0(atSafeDLListSimple* list, uint32_t shouldDel
  */
 void atSafeDLListSimple_ctor_D610(atSafeDLListSimple* obj) {
     // Set initial vtable
-    obj->m_pVTable = (void*)0x82069F88;
+    obj->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x82069F88u)));
     
     // Initialize the base object
     atSingleton_D6F0_w(obj);
     
-    // Initialize three sysThreadWorker objects
-    // These are at offsets +3368, +3412, +3456 (44-byte stride)
-    for (int i = 0; i < 3; i++) {
-        uint8_t* workerBase = (uint8_t*)obj + 3368 + (i * 44);
+    // The destructor visits the three embedded workers in reverse-address order.
+    constexpr uint32_t workerOffsets[] = {3456u, 3412u, 3368u};
+    for (uint32_t workerOffset : workerOffsets) {
+        uint8_t* workerBase = reinterpret_cast<uint8_t*>(obj) + workerOffset;
         
         // Set worker vtable (points to "to join a session" string)
         *(void**)workerBase = (void*)0x82069FB0;
         
         // Call cleanup on worker's thread handle at offset +8
         void* threadHandle = *(void**)(workerBase + 8);
-        pgBase_AcquireRef(threadHandle, 0xFFFFFFFF);
+        pg_C3B8_g(threadHandle, -1);
         
         // Release worker's resources at offsets +4 and +8
         void* resource1 = *(void**)(workerBase + 4);
@@ -587,7 +522,8 @@ void atSafeDLListSimple_ctor_D610(atSafeDLListSimple* obj) {
     
     // Initialize embedded list at offset +44
     atSafeDLListSimple* embeddedList1 = (atSafeDLListSimple*)((uint8_t*)obj + 44);
-    embeddedList1->m_pVTable = (void*)0x82068134;
+    embeddedList1->SetVTable(
+        reinterpret_cast<void*>(static_cast<uintptr_t>(0x82068134u)));
     
     // Check if list has a parent and unregister if needed
     void* parent = *(void**)((uint8_t*)embeddedList1 + 20);
@@ -598,7 +534,8 @@ void atSafeDLListSimple_ctor_D610(atSafeDLListSimple* obj) {
     
     // Initialize embedded list at offset +8
     atSafeDLListSimple* embeddedList2 = (atSafeDLListSimple*)((uint8_t*)obj + 8);
-    embeddedList2->m_pVTable = (void*)0x82068140;
+    embeddedList2->SetVTable(
+        reinterpret_cast<void*>(static_cast<uintptr_t>(0x82068140u)));
     
     // Call destructor on the embedded list
     atSafeDLListSimple_1D30(embeddedList2);
@@ -618,7 +555,7 @@ void atSafeDLListSimple_ctor_D610(atSafeDLListSimple* obj) {
  */
 void atSafeDLListSimple_ctor_6750(atSafeDLListSimple* obj) {
     // Set initial vtable
-    obj->m_pVTable = (void*)0x82073D34;
+    obj->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x82073D34u)));
     
     // Initialize base system
     rage_6968(obj);
@@ -637,9 +574,8 @@ void atSafeDLListSimple_ctor_6750(atSafeDLListSimple* obj) {
     
     // Initialize and clear list at offset +212
     uint8_t* list212 = (uint8_t*)obj + 212;
-    do {
-        util_D188(list212);
-    } while (util_D188(list212) != 0);
+    while (util_D188(list212) != 0) {
+    }
     
     // Clear fields at offset +212
     *(uint32_t*)(list212 + 0) = 0;
@@ -658,7 +594,8 @@ void atSafeDLListSimple_ctor_6750(atSafeDLListSimple* obj) {
     
     // Initialize embedded list at offset +108
     atSafeDLListSimple* embeddedList = (atSafeDLListSimple*)((uint8_t*)obj + 108);
-    embeddedList->m_pVTable = (void*)0x82073D3C;
+    embeddedList->SetVTable(
+        reinterpret_cast<void*>(static_cast<uintptr_t>(0x82073D3Cu)));
     
     // Call destructor on embedded list
     atSafeDLListSimple_8FB0(embeddedList);
@@ -681,7 +618,8 @@ void atSafeDLListSimple_ctor_6750(atSafeDLListSimple* obj) {
 void atSafeDLListSimple_ctor_A798(atSafeDLListSimple* obj) {
     // Initialize embedded list at offset +672
     atSafeDLListSimple* embeddedList = (atSafeDLListSimple*)((uint8_t*)obj + 672);
-    embeddedList->m_pVTable = (void*)0x82071F30;
+    embeddedList->SetVTable(
+        reinterpret_cast<void*>(static_cast<uintptr_t>(0x82071F30u)));
     
     // Call destructor to clear it
     atSafeDLListSimple_B8A8(embeddedList);

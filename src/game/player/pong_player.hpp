@@ -89,9 +89,10 @@
  *
  * ── Notes ─────────────────────────────────────────────────────────────
  *
- *   The `bns` PPC float branch idiom translates as `!(x < y)` throughout.
- *   Under IEEE 754, NaN operands make `<` return false, so `!(NaN < y) = true`.
- *   Uninitialised timer floats (NaN) are treated as "expired" — intentional.
+ *   The swing timer is running while `!(currentTime >= targetTime)`.  The PPC
+ *   sequence is `fcmpu; blt L; li 1; bns done; L: li 0`, which yields
+ *   `x >= y` with NaN giving 0; the cntlzw/rlwinm pair that follows negates it.
+ *   A NaN timer therefore counts as running.  See pongTimingState::IsRunning.
  */
 
 #pragma once
@@ -104,32 +105,38 @@ struct pongTimingState;
 // pongTimingSubState: swing timing sub-state (large struct, ~342+ bytes)
 struct pongTimingSubState {
     void*       vtable;           // +0x00
-    uint8_t     _pad04[12];       // +0x04..+0x0F
-    void*       m_pBodyData;      // +0x10  body data (float at +12 = speed)
-    uint8_t     _pad14[12];       // +0x14..+0x1F
-    void*       m_pSubObject;     // +0x20 (32)  sub-object pointer (loco sub-state)
-    uint8_t     _pad24[12];       // +0x24..+0x2F
-    void*       m_pVelRecord;     // +0x30 (48)  velocity record pointer
+    uint8_t     _pad04[28];       // +0x04..+0x1F
+    uint8_t     m_locoState[16];  // +0x20 (32)  start of the embedded locomotion state (passed by address)
+    void*       m_pVelRecord;     // +0x30 (48)  clip record (float at +12 = speed)
     uint8_t     _pad34[108];      // +0x34..+0x9F
     float       m_swingProgress;  // +0xA0 (160) — cumulative swing progress
-    uint8_t     _padA4[4];        // +0xA4..+0xA7
-    uint32_t    m_frameId;        // +0xA8 (168) — frame counter / animation frame reference
-    uint8_t     _padAC[136];      // +0xAC..+0x133
-    uint16_t    m_locoFrameCount; // +0x134 (308) — frame count for normalised fraction
-    uint8_t     _pad136[2];       // +0x136..+0x137
-    uint8_t     m_locoFlags;      // +0x138 (312) — loco flags (bit 3=0x8, bit 2=0x4)
-    uint8_t     _pad139[27];      // +0x139..+0x153
-    int16_t     m_swingSubFrame;  // +0x154 (340) — frame ID for apex fraction computation
+    uint8_t     _padA4[176];      // +0xA4..+0x153
+    int16_t     m_swingSubFrame;  // +0x154 (340) — frame count for the timing fraction
+    uint8_t     _pad156[2];       // +0x156..+0x157
+    uint8_t     m_locoFlags;      // +0x158 (344) — loco flags (bit 3=0x8, bit 2=0x4)
 };
 struct pongRecoveryState;
 struct pongAnimState;
 struct pongCreatureState;
-struct pongSwingData;
 struct pongPlayerState;
 struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
+
+struct pongSwingData {
+    uint32_t vtable_ptr;       // +0x000 guest vtable address
+    uint8_t  _pad004[337];     // +0x004..+0x154
+    uint8_t  m_bAlternateInput; // +0x155
+    uint8_t  m_bTriggered;     // +0x156
+    uint8_t  _pad157;          // +0x157
+    float    m_swingStrength;  // +0x158
+    uint8_t  _pad15C[4];       // +0x15C..+0x15F
+    float    m_swingVec[4];    // +0x160 16-byte vector
+};
+
+static_assert(sizeof(pongSwingData) == 0x170,
+              "pongSwingData PPC32 overlay size mismatch");
 
 
 // ── Sub-struct: pongTimingState ──────────────────────────────────────────
@@ -138,12 +145,12 @@ struct pongTimingState {
     float       m_targetX;       // +0x0C  zero-filled by CancelSwing
     float       m_targetY;       // +0x10
     float       m_targetZ;       // +0x14
-    uint8_t     _pad1[4];        // +0x18..+0x1B
+    float       m_unk18;         // +0x18  set to 1.0 by CancelSwing
     float       m_currentTime;   // +0x1C (28) elapsed swing time
     float       m_currentTime2;  // +0x20 (32)
-    float       m_peakX;         // +0x24 (36) position component / velocity data
-    float       m_peakY;         // +0x28 (40) confirmed: compared vs normalised fraction
-    float       m_peakTime;      // +0x2C (44)
+    float       m_peakTime;      // +0x24 (36) compared with m_currentTime by IsBeforeSwingPeak
+    float       m_unk28;         // +0x28 (40)
+    float       m_unk2C;         // +0x2C (44)
     float       m_targetTime;    // +0x30 (48) full swing duration
     uint8_t     _pad2[12];       // +0x34..+0x3F
     float       m_vel0;          // +0x40 (64)
@@ -151,8 +158,13 @@ struct pongTimingState {
     float       m_vel2;          // +0x48 (72)
     uint8_t     _pad3[4];        // +0x4C..+0x4F
     vec3        m_swingTargetVec;// +0x50 (80) 16-byte aligned swing target vector
-    uint8_t     _pad4[45];       // +0x60..+0x8C
+    uint8_t     _pad4[40];       // +0x60..+0x87
+    uint32_t    m_playerIndex;   // +0x88 (136) creature lookup key / index into the per-player side bytes
+    uint8_t     _pad5[1];        // +0x8C
     uint8_t     m_bComplete;     // +0x8D (141) cleared by CancelSwing
+
+    // Not yet at the target time; NaN counts as running.
+    bool IsRunning() const { return !(m_currentTime >= m_targetTime); }
 };
 
 // ── Sub-struct: pongRecoveryState ────────────────────────────────────────
@@ -177,16 +189,17 @@ struct pongAnimState {
     void*       m_pFrameArray;   // +0x04  frame-data array pointer
     uint8_t     _pad08[8];       // +0x08..+0x0F
     void*       m_pAnimSubState; // +0x10 (16)  anim blender sub-state (crAnimBlenderState)
-    uint8_t     _pad14[76];      // +0x14..+0x5F
+    uint8_t     _pad14[70];      // +0x14..+0x59
+    uint16_t    m_phaseFlags;    // +0x5A (90)  bit 0 = IsSwingPhaseBlocked secondary
+    uint8_t     _pad5C[4];       // +0x5C..+0x5F
     float       m_animProgress;  // +0x60 (96)  current frame index (cast to int for array lookup)
     uint8_t     _pad64[36];      // +0x64..+0x87
-    uint32_t    m_animSubOffset; // +0x88 (136) geometry sub-offset / lookup key
-    uint8_t     _pad8C[264];     // +0x8C..+0x193
+    uint8_t     _pad88[268];     // +0x88..+0x193
     int32_t     m_frameIndex;    // +0x194 (404) frame index for apex fraction computation
     uint8_t     _pad198[4];      // +0x198..+0x19B
     float       m_swingPhase;    // +0x19C (412) — confirmed from D908, 73E8
-    uint32_t    m_flags;         // +0x1A0 (416) bit 0 = IsSwingPhaseBlocked secondary
-    float       m_animPhase;     // +0x1A4 (420) compared vs g_swingPhaseThreshold
+    uint32_t    m_flags;         // +0x1A0 (416)
+    float       m_animPhase;     // +0x1A4 (420)
 };
 
 // ── Sub-struct: pongCreatureState ────────────────────────────────────────
@@ -292,8 +305,8 @@ struct pongPlayer {
     bool IsCreatureState2Active() const;  // @ 0x820CD6B8
     bool CanAcceptSwingInput()    const;  // @ 0x820CC3C8
     bool IsBeforeSwingPeak()      const;  // @ 0x820CDCD8
-    bool IsSwingApexReached(float threshold) const;  // @ 0x820CDA58
-    bool IsSwingSystemIdle()       const;  // @ 0x820CDC98
+    bool IsSwingApexReached()     const;  // @ 0x820CDA58
+    bool IsSwingSystemIdle()       const;  // @ 0x820CDDC0
     bool IsInReturnPosition()     const;                 // @ 0x820CDE98
     bool IsActionComplete()       const;                 // @ 0x820C7890
     bool CheckOpponentSwingApex() const;                 // @ 0x820C5890 (approx)
@@ -321,9 +334,7 @@ struct pongPlayer {
     void UpdateSwingTimingAdjustment();
     void UpdatePositionFromSwingTarget();
     void InitializeCollisionGrid(int r4, uint8_t metadataByte);
-    bool IsSwingTimerExpiredAndReady() const;
     void SetPlayerSide(uint8_t side);
-    bool IsSwingTimerInActiveWindow() const;
     bool LerpTowardsTarget(float target, float rate, float deltaTime);
     bool IsRecoveryTimerBelowThreshold() const;
     void* GetStateObjectByIndex(uint32_t index) const;
@@ -396,25 +407,31 @@ struct pongPlayer {
 //       inheritance or virtual-base) and rtti_classes.txt has no distinct
 //       `pongPlayerState` RTTI entry — consistent with pongPlayerState being
 //       a re-use of pongPlayer's layout at +0xBC, treated as inheritance
-//       here for compile-time typing. The methods below are apex/ready-check
-//       overrides that run against the inner state's own m_pTimingState etc.
+//       here for compile-time typing. The 0x820CDxxx state queries are
+//       declared once, on pongPlayer.
 struct pongPlayerState : pongPlayer {
-    bool IsSwingApexReached(float threshold) const;  // @ 0x820CDA58 (pongPlayerState override)
-    bool IsBeforeSwingPeak()                const;  // @ 0x820CDCD8 (pongPlayerState override)
-    bool IsSwingSystemIdle()                const;  // @ 0x820CDC98 (pongPlayerState override)
-    bool IsInReturnPosition()               const;  // @ 0x820CDE98 (pongPlayerState override)
 };
 
 
 // ── Global constants and singletons ──────────────────────────────────────
 extern const float g_recoveryTimerThreshold; // @ 0x8202D108
 extern const float g_swingPhaseThreshold;    // @ 0x8202D110
-extern const float g_kZero;                  // @ 0x8202D10C
-extern const float g_kSwingScaleFactor;      // @ 0x8204A3B8
+extern const float g_kZero;                  // @ 0x8202D110
+extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
 extern const vec3  g_hitVectorFlip;
 extern void*       g_geomSingleton;
-extern uint32_t    g_swingInFlightFlag;      // @ lis(-32160)+25404
-extern uint32_t    g_swingCountFlag;         // @ lis(-32160)+25408
+extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
+extern uint32_t    g_swingCountFlag;         // @ 0x82606340
+
+// ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
+pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound);
+bool pongPlayer_IsLocoStateReady(void* locoState);                    // @ 0x820D6AA0
+void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
+                                     float* outStrength, vec3* outTarget); // @ 0x820D42E0
+void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
+bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
+extern "C" void pongPlayer_9CD0_g(void* courtData, int playerIndex,
+                                  void* outLower, void* outUpper);    // @ 0x821C9CD0
 
 // ── Batch: NetSyncFloat record helpers (0x82199Cxx family) ─────────────
 // These operate on a NetSyncFloatRec — a sync-tracked float field used by the

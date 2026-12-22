@@ -63,13 +63,10 @@ void SetBodyPartTargets(BodyPartController* controller, const vec3* target) {
         };
         TimingData* timing = (TimingData*)controller->m_pTimingState;
         
-        // Check if swing has reached apex (currentTime >= targetTime)
-        if (timing->data[7] >= timing->data[12]) {
-            // Update head only at apex
-            if (controller->m_pHead) {
-                vec3* headTarget = (vec3*)((char*)controller->m_pHead + 384);
-                *headTarget = *target;
-            }
+        // While the swing timer is running (NaN counts as running) only this part moves.
+        if (!(timing->data[7] >= timing->data[12]) && controller->m_pHead) {
+            vec3* headTarget = (vec3*)((char*)controller->m_pHead + 384);
+            *headTarget = *target;
             return;
         }
     }

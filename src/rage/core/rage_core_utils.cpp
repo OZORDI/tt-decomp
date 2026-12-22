@@ -801,46 +801,6 @@ extern "C" const void* rage_cmIntegrate_vtable = nullptr;
 
 
 // ============================================================================
-// SECTION: Utility function implementations (lifted from stubs.cpp)
-// ============================================================================
-
-/**
- * util_PackColorRGBA — Pack float RGBA color into a uint32_t
- *
- * Converts a 4-component float color (RGBA, each in [0.0, 1.0]) into
- * a packed 32-bit RGBA value (8 bits per channel).
- *
- * Layout: 0xRRGGBBAA (R in high byte, A in low byte)
- *
- * This is used by the rendering system to convert shader-friendly float
- * colors into hardware-friendly packed formats for vertex buffers and
- * render state.
- */
-extern "C" void util_PackColorRGBA(uint32_t* out, const float* rgba) {
-    if (!out || !rgba)
-        return;
-
-    // Clamp each channel to [0, 1] and scale to [0, 255]
-    auto clampByte = [](float v) -> uint8_t {
-        if (v <= 0.0f) return 0;
-        if (v >= 1.0f) return 255;
-        return static_cast<uint8_t>(v * 255.0f + 0.5f);
-    };
-
-    uint8_t r = clampByte(rgba[0]);
-    uint8_t g = clampByte(rgba[1]);
-    uint8_t b = clampByte(rgba[2]);
-    uint8_t a = clampByte(rgba[3]);
-
-    // Pack as RGBA (R in high byte)
-    *out = (static_cast<uint32_t>(r) << 24) |
-           (static_cast<uint32_t>(g) << 16) |
-           (static_cast<uint32_t>(b) << 8)  |
-           (static_cast<uint32_t>(a));
-}
-
-
-// ============================================================================
 // Entry point — main() and rage_main_stub
 // (moved from stubs.cpp — the real rage_main_stub is in main.c;
 //  this main() just forwards to it)

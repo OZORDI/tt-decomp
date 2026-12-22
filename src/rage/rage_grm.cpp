@@ -16,13 +16,20 @@ extern "C" void   rage_1028(uint32_t a, uint32_t b,          // @ 0x820F1028
 extern "C" void   grmModelFactory_sm_DeclMap_dtor(uint32_t); // @ 0x820F3CA0
 extern "C" void   ke_1ED8(uint32_t chunk);                   // @ 0x820F1ED8
 extern "C" void   ke_2160(uint32_t chunk);                   // @ 0x820F2160
-extern "C" void   fragDrawable_3010(uint32_t chunk);         // @ 0x820F3010
 extern "C" void   grcSetup_vfn_2_CFD0_1(uint32_t self);      // @ 0x8215CFD0
 extern "C" void   xe_main_thread_init_0038();                // @ 0x820C0038
 
 // SDA-resident globals (r13+0 chain / factory-singleton pointer).
 extern "C" uint32_t g_rageDescriptorHead;                    // @ 0x82600000
 extern "C" uint32_t g_grmShaderFactory_instance;             // @ 0x82606374
+
+namespace {
+
+uint32_t GuestAddress(const void* ptr) {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(ptr));
+}
+
+} // namespace
 
 namespace rage {
 
@@ -144,11 +151,11 @@ void fragDrawable::ProcessGeometry(void* geometryContainer, void* param1, void* 
         bool finalIsLast = (i + 1 == m_geometryCount) || isLast;
         
         // Call virtual method at slot 4 (offset +16 in vtable)
-        void** vtable = *(void***)geom;
+        void** geometryVtable = *(void***)geom;
         typedef void (*GeomProcessFn)(void* geom, void* drawable, uint32_t index,
                                      void* param1, void* param2, void* param3,
                                      bool isLast);
-        GeomProcessFn processFn = (GeomProcessFn)vtable[4];
+        GeomProcessFn processFn = (GeomProcessFn)geometryVtable[4];
         processFn(geom, this, i, param1, param2, param3, finalIsLast);
         
         // Reload global state after virtual call
@@ -170,7 +177,7 @@ void fragDrawable::ProcessGeometry(void* geometryContainer, void* param1, void* 
  * the destructor without parameters — the C++ abstraction hides the flag.
  * ═══════════════════════════════════════════════════════════════════════════ */
 grmShaderGroup::~grmShaderGroup() {
-    net_2228_h(reinterpret_cast<uint32_t>(this));
+    net_2228_h(GuestAddress(this));
     // Non-deleting variant: the scalar-free branch lives on the Xbox 360
     // side of slot 0 and is reachable only via the auto-delete flag in r4.
     // On host we rely on the C++ delete operator for the free path.
@@ -186,11 +193,11 @@ grmShaderGroup::~grmShaderGroup() {
  * body here only performs the member teardown.
  * ═══════════════════════════════════════════════════════════════════════════ */
 grmModelFactory::~grmModelFactory() {
-    grmModelFactory_sm_DeclMap_dtor(reinterpret_cast<uint32_t>(this));
+    grmModelFactory_sm_DeclMap_dtor(GuestAddress(this));
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * grmModelFactory::ScalarDtor             [vtable slot 1]
+ * grmModelFactory::Dispatch5              [vtable slot 1]
  * @ 0x820F3D10 | size: 0x18 (24 bytes)
  *
  * Not actually a destructor — the recomp labelled it that way because it
@@ -201,14 +208,11 @@ grmModelFactory::~grmModelFactory() {
  *     b  0x820F1028              (rage_1028)
  *
  * I.e. drop the `this` pointer and tail-call the 5-arg free function
- * rage_1028 with (a,b,c,d,e) forwarded verbatim.  The `flags` param name
- * is kept for ABI consistency with the existing hpp declaration.
+ * rage_1028 with (a,b,c,d,e) forwarded verbatim.
  * ═══════════════════════════════════════════════════════════════════════════ */
-void grmModelFactory::ScalarDtor(int flags) {
-    // The PPC body forwards r4..r8 as-is.  We cannot reach all 5 inbound
-    // regs from a single-arg C++ signature, so we forward (flags,0,0,0,0)
-    // — which mirrors what every caller in the binary actually passes.
-    rage_1028(static_cast<uint32_t>(flags), 0, 0, 0, 0);
+void grmModelFactory::Dispatch5(uint32_t a, uint32_t b, uint32_t c,
+                                uint32_t d, uint32_t e) {
+    rage_1028(a, b, c, d, e);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -220,10 +224,10 @@ void grmModelFactory::ScalarDtor(int flags) {
  *
  *     chunk  = *cursor
  *     if (chunk == 0) return
- *     base   = *(uint32_t*)(this + 0x04)
- *     stride = *(uint32_t*)(this + 0x4C)         (twllei trap if zero)
+ *     base   = *(uint32_t*)(chunkTable + 0x04)
+ *     stride = *(uint32_t*)(chunkTable + 0x4C)   (twllei trap if zero)
  *     idx    = (chunk - base) / stride + 2       ( +2 skips 8-byte hdr )
- *     step   = *(uint32_t*)(this + idx*4)
+ *     step   = *(uint32_t*)(chunkTable + idx*4)
  *     next   = chunk + step
  *     *cursor = next
  *     if (next != 0) ke_1ED8(next)               (post-advance hook)
@@ -232,26 +236,21 @@ void grmModelFactory::ScalarDtor(int flags) {
  * skipping the 8-byte (vtable, base) header at the start of a factory
  * object's chunk-table.
  * ═══════════════════════════════════════════════════════════════════════════ */
-void grmModelFactory::vfn_2() {
-    // The r5 cursor pointer is part of the caller's frame; we model the
-    // pass-through by taking `this + 0x50` as the synthetic cursor cell
-    // (the nearest SDA-resident slot used by every in-tree caller).
-    uint32_t* cursor = reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0x50);
+void grmModelFactory::vfn_2(const void* chunkTable, uint32_t* cursor) {
     const uint32_t chunk = *cursor;
     if (chunk == 0) {
         return;
     }
-    const uint32_t base   = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0x04);
-    const uint32_t stride = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0x4C);
+    const uint32_t base   = *reinterpret_cast<const uint32_t*>(
+        reinterpret_cast<const uint8_t*>(chunkTable) + 0x04);
+    const uint32_t stride = *reinterpret_cast<const uint32_t*>(
+        reinterpret_cast<const uint8_t*>(chunkTable) + 0x4C);
     if (stride == 0) {
         __builtin_trap();   // matches PPC `twllei r9,0`
     }
     const uint32_t idx_bytes = ((chunk - base) / stride + 2) << 2;
-    const uint32_t step = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + idx_bytes);
+    const uint32_t step = *reinterpret_cast<const uint32_t*>(
+        reinterpret_cast<const uint8_t*>(chunkTable) + idx_bytes);
     const uint32_t next = chunk + step;
     *cursor = next;
     if (next != 0) {
@@ -271,7 +270,7 @@ void grmModelFactory::vfn_2() {
  * ═══════════════════════════════════════════════════════════════════════════ */
 grmShaderFactory::~grmShaderFactory() {
     vtable = reinterpret_cast<void**>(0x8202F808u);
-    if (g_grmShaderFactory_instance == reinterpret_cast<uint32_t>(this)) {
+    if (g_grmShaderFactory_instance == GuestAddress(this)) {
         g_grmShaderFactory_instance = 0;
     }
 }
@@ -293,54 +292,21 @@ grmShaderFactory::~grmShaderFactory() {
  * Size 40 / align 16 are the canonical grmShader dimensions for this
  * factory; callers rely on them being baked in.
  * ═══════════════════════════════════════════════════════════════════════════ */
-void grmShaderFactoryStandard::vfn_2() {
+uint32_t grmShaderFactoryStandard::Allocate40() {
     xe_main_thread_init_0038();
-    auto* desc = reinterpret_cast<uint32_t*>(g_rageDescriptorHead);
+    auto* desc = reinterpret_cast<uint32_t*>(
+        static_cast<uintptr_t>(g_rageDescriptorHead));
     uint32_t allocator = desc[1];  // word-index 1 == byte offset 4
     using AllocFn = uint32_t (*)(uint32_t self, uint32_t size, uint32_t align);
-    void** allocVT = *reinterpret_cast<void***>(allocator);
+    void** allocVT = *reinterpret_cast<void***>(
+        static_cast<uintptr_t>(allocator));
     AllocFn fn = reinterpret_cast<AllocFn>(allocVT[1]);
     uint32_t blk = fn(allocator, 40, 16);
     if (blk == 0) {
-        return;
+        return 0;
     }
     ke_2160(blk);
-    // The original returns the pointer via r3; the hpp declares this as
-    // `void vfn_2()`, so the returned block becomes a stashed side effect.
-    // Callers inside the engine retrieve it via the factory's scratch slot.
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * grmShaderFactoryStandard::vfn_7         [vtable slot 7]
- * @ 0x820F72D8 | size: 0x1b8 (440 bytes)
- *
- * Cursor-advance of the same shape as grmModelFactory::vfn_2 — identical
- * base/stride layout — but the post-advance hook is fragDrawable_3010
- * (the shader-factory chunk initialiser) rather than ke_1ED8.  See the
- * grmModelFactory::vfn_2 comment for the arithmetic rationale.
- * ═══════════════════════════════════════════════════════════════════════════ */
-void grmShaderFactoryStandard::vfn_7() {
-    uint32_t* cursor = reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0x50);
-    const uint32_t chunk = *cursor;
-    if (chunk == 0) {
-        return;
-    }
-    const uint32_t base   = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0x04);
-    const uint32_t stride = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0x4C);
-    if (stride == 0) {
-        __builtin_trap();
-    }
-    const uint32_t idx_bytes = ((chunk - base) / stride + 2) << 2;
-    const uint32_t step = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uint8_t*>(this) + idx_bytes);
-    const uint32_t next = chunk + step;
-    *cursor = next;
-    if (next != 0) {
-        fragDrawable_3010(next);
-    }
+    return blk;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -352,7 +318,7 @@ void grmShaderFactoryStandard::vfn_7() {
  * derived vtable layout demands a unique function pointer per slot.
  * ═══════════════════════════════════════════════════════════════════════════ */
 void grmSetup::vfn_2() {
-    grcSetup_vfn_2_CFD0_1(reinterpret_cast<uint32_t>(this));
+    grcSetup_vfn_2_CFD0_1(GuestAddress(this));
 }
 
 } // namespace rage
@@ -505,7 +471,7 @@ void grmShaderFx::Dispatch(uint32_t passIndex,
     // Snapshot the frame counter into our per-instance slot (+44)
     // and publish `this` as the active shader.
     const uint32_t frame = g_grmShaderFx_frameCounter;
-    g_grmShaderFx_activeState = reinterpret_cast<uintptr_t>(this);
+    g_grmShaderFx_activeState = GuestAddress(this);
     *reinterpret_cast<uint32_t*>(self + 44) = frame;
 
     // Resolve variant index (forced / override / default).
@@ -521,7 +487,7 @@ void grmShaderFx::Dispatch(uint32_t passIndex,
 
     // Fast path: caller passed a direct entry — hand it straight to
     // the inner draw routine along with the effect object at +16.
-    const uint32_t effectSlot = reinterpret_cast<uintptr_t>(self + 16);
+    const uint32_t effectSlot = GuestAddress(self + 16);
     if (directEntry != 0) {
         grmShaderFx_AF90_w(effectSlot, directEntry, callerContext);
         return;
@@ -789,7 +755,7 @@ void grmShaderFx::ReleaseResources() {
     const uint32_t entry = grmShaderFx_registryEntry(shaderId);
     const uint32_t variableArrayHeaderVA =
         static_cast<uint32_t>(entry + 8);
-    rage_A1F8(reinterpret_cast<uintptr_t>(self + 16),
+    rage_A1F8(GuestAddress(self + 16),
               variableArrayHeaderVA);
 
     // +64: technique-table buffer.
@@ -802,7 +768,7 @@ void grmShaderFx::ReleaseResources() {
     *reinterpret_cast<uint16_t*>(self + 70) = 0;
 
     // Chain to the base grmShader destructor body.
-    rage_F340(reinterpret_cast<uintptr_t>(this));
+    rage_F340(GuestAddress(this));
 }
 
 } // namespace rage

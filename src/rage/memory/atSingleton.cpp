@@ -7,18 +7,18 @@
  *
  * Functions:
  *   ComputeHash          — ELF hash for string-based singleton keys
- *   FindSingleton        — hash table lookup in global registry (stub)
- *   UnregisterSingleton  — remove singleton by name (stub)
+ *   FindSingleton        — range lookup in global registry
+ *   UnregisterSingleton  — duplicate a registry name
  *   InitializeSingleton  — dynamic array growth for singleton entries
  *   ReleaseSingleton     — destroy singleton + notify observers
  *   AcquireReference     — increment reference count
- *   BindObject           — register singleton by hash (stub)
- *   UnbindObject         — unregister singleton by hash (stub)
- *   InitializeNetSystem  — network singleton init (stub)
+ *   PopulateEntries      — import a source entry table
+ *   Destroy              — concrete large-object teardown
+ *   InitializeNetSystem  — blocked legacy alias (ABI conflict)
  *   NotifyObservers      — broadcast singleton events
  *   ClearPendingFlag     — clear bit 0 of state flags
  *   CallVirtualDestructor — vtable slot 0 dispatch
- *   GetFactory           — factory registry lookup (stub)
+ *   GetFactory           — blocked legacy alias (missing function body)
  *   atSingleton_ScrambleData — data transform using magic-constant division
  */
 
@@ -36,15 +36,26 @@ extern "C" {
     // RAGE mode-based deallocator.
     // @ 0x820C2980 | size: 0x5C
     void rage_dealloc(void* ptr, uint32_t mode);
-}
 
-// Hash table lookup — searches global singleton hash table for a key.
-// @ 0x820F94F0 | size: 0xA4
-extern void* atHashTable_Find(void* hashTable, uint32_t key);
+    // Plain heap/TLS allocator release helpers used by the exact destructor
+    // scaffolds below.
+    void rage_free(void* ptr);
+    void sysMemAllocator_Free(void* ptr);
+
+    // Address-backed singleton helpers delegated to by PopulateEntries.
+    void atSingleton_AC28_g(void* singleton);
+    void atSingleton_DDE8_g(void* arrayState, uint32_t capacity);
+    uint32_t atSingleton_DE98_g(void* arrayState, uint32_t growth);
+    void ke_DFC0(void* pointerSlot);
+
+    void game_8EE8(uint32_t guestAddress);
+    void _locale_register(uint32_t key, uint32_t token);
+}
 
 // xmlTree cleanup — resets/cleans up a rage::xmlTree resource.
 // @ 0x821A9EC0 | size: 0x48 | class: rage::xmlTree
 extern void xmlTree_Cleanup(void* obj);
+extern "C" void xe_main_thread_init_0038(void);
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -54,6 +65,162 @@ extern void xmlTree_Cleanup(void* obj);
 // Global singleton registry hash table (65,616 bytes).
 // @ 0x82607C40
 extern uint8_t g_singletonRegistry[];
+
+namespace {
+
+struct RegistryRangeEntry {
+    uint32_t begin;
+    uint32_t end;
+};
+
+struct GuestSingletonEntry {
+    uint32_t name;
+    uint32_t metadata;
+    uint32_t instance;
+};
+
+struct GuestSingletonArray {
+    uint32_t entries;
+    uint16_t count;
+    uint16_t capacity;
+};
+
+static_assert(sizeof(RegistryRangeEntry) == 8);
+static_assert(sizeof(GuestSingletonEntry) == 12);
+static_assert(sizeof(GuestSingletonArray) == 8);
+
+uint32_t GuestAddress(const void* ptr) {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(ptr));
+}
+
+template <typename T>
+T* GuestPointer(uint32_t address) {
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+}
+
+RegistryRangeEntry* RegistryEntries() {
+    return reinterpret_cast<RegistryRangeEntry*>(g_singletonRegistry);
+}
+
+uint32_t& RegistryCount() {
+    return *reinterpret_cast<uint32_t*>(g_singletonRegistry + 0x10000);
+}
+
+int32_t FindRegistryRange(uint32_t begin, uint32_t end) {
+    int32_t low = 0;
+    int32_t high = static_cast<int32_t>(RegistryCount()) - 1;
+    RegistryRangeEntry* entries = RegistryEntries();
+
+    while (low <= high) {
+        const int32_t midpoint = low + ((high - low) / 2);
+        const RegistryRangeEntry& entry = entries[midpoint];
+        if (begin < entry.begin) {
+            high = midpoint - 1;
+        } else if (end <= entry.end) {
+            return midpoint;
+        } else {
+            low = midpoint + 1;
+        }
+    }
+    return -1;
+}
+
+void CallGuestScalarDestructor(uint32_t objectAddress) {
+    if (objectAddress == 0)
+        return;
+
+    uint32_t* object = GuestPointer<uint32_t>(objectAddress);
+    const uint32_t vtableAddress = object[0];
+    const uint32_t functionAddress = GuestPointer<uint32_t>(vtableAddress)[0];
+    using Destructor = void (*)(void*, uint32_t);
+    auto destructor = reinterpret_cast<Destructor>(
+        static_cast<uintptr_t>(functionAddress));
+    destructor(object, 1);
+}
+
+} // namespace
+
+extern "C" void atSingleton_AC28_g(void* singleton) {
+    if (!singleton)
+        return;
+
+    auto* self = static_cast<uint8_t*>(singleton);
+    const uint16_t count = *reinterpret_cast<uint16_t*>(self + 12);
+    uint32_t* entries = GuestPointer<uint32_t>(
+        *reinterpret_cast<uint32_t*>(self + 8));
+    const uint32_t vtableAddress = *reinterpret_cast<uint32_t*>(self);
+    const uint32_t releaseFunctionAddress =
+        GuestPointer<uint32_t>(vtableAddress)[2];
+    using ReleaseEntry = void (*)(void*, uint32_t);
+    auto releaseEntry = reinterpret_cast<ReleaseEntry>(
+        static_cast<uintptr_t>(releaseFunctionAddress));
+
+    for (uint16_t i = 0; i < count; ++i) {
+        releaseEntry(singleton, entries[i]);
+        entries[i] = 0;
+    }
+
+    rage_free(entries);
+    *reinterpret_cast<uint32_t*>(self + 8) = 0;
+    *reinterpret_cast<uint16_t*>(self + 12) = 0;
+    *reinterpret_cast<uint16_t*>(self + 14) = 0;
+}
+
+extern "C" void atSingleton_DDE8_g(void* arrayState, uint32_t capacity) {
+    if (!arrayState)
+        return;
+
+    auto* array = static_cast<uint8_t*>(arrayState);
+    const uint32_t byteCount = capacity * 4u;
+    xe_main_thread_init_0038();
+    auto* entries = static_cast<uint32_t*>(rage_alloc(byteCount));
+
+    if (entries != nullptr) {
+        for (uint32_t i = 0; i < capacity; ++i)
+            ke_DFC0(&entries[i]);
+    }
+
+    *reinterpret_cast<uint32_t*>(array + 0) = GuestAddress(entries);
+    *reinterpret_cast<uint16_t*>(array + 6) =
+        static_cast<uint16_t>(capacity);
+}
+
+extern "C" uint32_t atSingleton_DE98_g(void* arrayState, uint32_t growth) {
+    if (!arrayState)
+        return 0;
+
+    auto* array = reinterpret_cast<GuestSingletonArray*>(arrayState);
+    if (array->count == array->capacity) {
+        const uint16_t oldCapacity = array->capacity;
+        const uint16_t growth16 = static_cast<uint16_t>(growth);
+        const uint16_t newCapacity = static_cast<uint16_t>(
+            oldCapacity + growth16);
+        array->capacity = newCapacity;
+
+        auto* newEntries = static_cast<uint32_t*>(rage_alloc(
+            static_cast<uint32_t>(newCapacity) * 4u));
+        if (newEntries == nullptr)
+            return 0;
+
+        for (uint16_t i = 0; i < newCapacity; ++i)
+            ke_DFC0(&newEntries[i]);
+
+        uint32_t* oldEntries = GuestPointer<uint32_t>(array->entries);
+        for (uint16_t i = 0; i < array->count; ++i)
+            newEntries[i] = oldEntries[i];
+
+        if (array->entries != 0 &&
+            rage::FindSingleton(array->entries) == 0) {
+            sysMemAllocator_Free(oldEntries);
+        }
+        array->entries = GuestAddress(newEntries);
+    }
+
+    const uint32_t slotAddress = array->entries +
+        (static_cast<uint32_t>(array->count) * 4u);
+    array->count = static_cast<uint16_t>(array->count + 1u);
+    return slotAddress;
+}
 
 
 namespace rage {
@@ -95,7 +262,7 @@ uint32_t ComputeHash(const char* str)
 //  Original symbol: atSingleton_IsTracked
 //
 //  Searches the global singleton registry hash table for a singleton
-//  matching the given hash.
+//  containing the given PPC32 guest address.
 //
 //  If hash < 0 (signed):
 //    1. Stores hash as search key in stack locals
@@ -104,32 +271,26 @@ uint32_t ComputeHash(const char* str)
 //       and reads data from the registry
 //    4. If not found (-1): falls through to return 0
 //
-//  Returns: pointer to singleton entry, or nullptr if not found.
+//  Returns: 1 when tracked, 0 when not tracked.
 // ═══════════════════════════════════════════════════════════════════════════════
-atSingleton* FindSingleton(uint32_t hash)
+uint8_t FindSingleton(uint32_t guestAddress)
 {
-    if (static_cast<int32_t>(hash) < 0) {
-        // Search the global singleton registry hash table
-        int32_t index = reinterpret_cast<intptr_t>(
-            atHashTable_Find(g_singletonRegistry, hash));
+    if (static_cast<int32_t>(guestAddress) >= 0)
+        return 0;
 
-        if (index != -1) {
-            // Compute entry offset: (index << 3) = index * 8
-            uint32_t entryOffset = static_cast<uint32_t>(index) << 3;
-            uint32_t* registryBase = reinterpret_cast<uint32_t*>(
-                g_singletonRegistry);
+    const int32_t index = FindRegistryRange(guestAddress, guestAddress);
+    if (index < 0)
+        return 0;
 
-            // Read entry base from registry at computed offset
-            uint32_t entryBase = *reinterpret_cast<uint32_t*>(
-                reinterpret_cast<uint8_t*>(registryBase) + entryOffset);
-
-            // Compute final pointer: hash - entryBase
-            return reinterpret_cast<atSingleton*>(
-                static_cast<uintptr_t>(hash - entryBase));
+    const uint32_t offset = guestAddress - RegistryEntries()[index].begin;
+    if (offset == 32u) {
+        const uint32_t allocationBase = guestAddress - 32u;
+        if (allocationBase != 0) {
+            game_8EE8(allocationBase);
+            _locale_register(allocationBase, 0xE0010000u);
         }
     }
-
-    return nullptr;
+    return 1;
 }
 
 
@@ -143,13 +304,12 @@ atSingleton* FindSingleton(uint32_t hash)
 //  @ 0x820C29E0 | size: 0x74
 //
 //  Fully matches scaffold: no registry-removal code exists inside this
-//  function.  Any actual unregistration happens in the caller using the
-//  duplicated name pointer.
+//  function. It returns the duplicated name pointer in r3.
 // ═══════════════════════════════════════════════════════════════════════════════
-void UnregisterSingleton(const char* name)
+char* UnregisterSingleton(const char* name)
 {
     if (!name)
-        return;
+        return nullptr;
 
     // Calculate string length (manual strlen — matches scaffold loop).
     const char* p = name;
@@ -158,15 +318,13 @@ void UnregisterSingleton(const char* name)
 
     // Allocate and copy (length + NUL terminator).
     uint32_t allocSize = length + 1;
-    void* nameCopy = rage_alloc(allocSize);
+    char* nameCopy = static_cast<char*>(rage_alloc(allocSize));
 
     if (nameCopy) {
         std::memcpy(nameCopy, name, allocSize);
     }
 
-    // Scaffold ends here — caller is responsible for using nameCopy.
-    // (The original function returns void; the allocation leak-on-null is
-    //  matched to original behavior.)
+    return nameCopy;
 }
 
 
@@ -176,85 +334,52 @@ void UnregisterSingleton(const char* name)
 //  @ 0x821A8588 | size: 0x194 (404 bytes)
 //
 //  Initializes/grows the singleton array with dynamic capacity management.
-//  Grows by 16 entries at a time, clamped to max 0x5555 (21845) entries.
-//  Each entry is 12 bytes (3 × uint32_t: name, hash, instance, refCount).
+//  Grows by 16 entries at a time. Each guest entry is exactly 12 bytes
+//  (three PPC32 words); the allocation carries a four-byte capacity header.
 // ═══════════════════════════════════════════════════════════════════════════════
-void InitializeSingleton(SingletonArray* singletonArray)
+uint32_t InitializeSingleton(SingletonArray* singletonArray)
 {
     if (!singletonArray)
-        return;
+        return 0;
 
-    // Check if array needs to grow
-    if (singletonArray->count >= singletonArray->capacity) {
-        uint16_t newCapacity = singletonArray->capacity + 16;
+    auto* array = reinterpret_cast<GuestSingletonArray*>(singletonArray);
+    if (array->count == array->capacity) {
+        const uint16_t newCapacity = static_cast<uint16_t>(array->capacity + 16u);
+        array->capacity = newCapacity;
+        const uint32_t allocationSize =
+            (static_cast<uint32_t>(newCapacity) * 12u) + 4u;
+        auto* allocation = static_cast<uint8_t*>(rage_alloc(allocationSize));
 
-        // Clamp to maximum (0x5555 = 21845 entries)
-        if (newCapacity > 0x5555)
-            return;
+        if (allocation != nullptr) {
+            *reinterpret_cast<uint32_t*>(allocation) = newCapacity;
+            auto* newEntries = reinterpret_cast<GuestSingletonEntry*>(
+                allocation + 4);
 
-        // Each entry is 12 bytes (3 × uint32_t)
-        uint32_t allocSize = newCapacity * 3 * sizeof(uint32_t);
-
-        // Allocate new array (extra 4 bytes for capacity header)
-        SingletonEntry* newEntries = static_cast<SingletonEntry*>(
-            rage_alloc(allocSize + 4));
-
-        if (newEntries) {
-            // Store capacity at start
-            *reinterpret_cast<uint32_t*>(newEntries) = newCapacity;
-
-            // Actual entries start after capacity field
-            SingletonEntry* entries = reinterpret_cast<SingletonEntry*>(
-                reinterpret_cast<uint8_t*>(newEntries) + 4);
-
-            // Initialize new entries to zero
-            for (uint16_t i = 0; i < newCapacity; i++) {
-                entries[i].name = nullptr;
-                entries[i].hash = 0;
-                entries[i].instance = nullptr;
-                entries[i].refCount = 0;
+            for (uint16_t i = 0; i < newCapacity; ++i) {
+                newEntries[i].name = 0;
+                newEntries[i].instance = 0;
             }
 
-            // Copy existing entries
-            if (singletonArray->count > 0) {
-                for (uint16_t i = 0; i < singletonArray->count; i++) {
-                    // Copy name string
-                    const char* oldName = singletonArray->entries[i].name;
-                    if (oldName) {
-                        // NOTE: Original code calls UnregisterSingleton here,
-                        // which returns void — possible cast error in original
-                        // decompilation.  Left as-is for now.
-                        char* newName = static_cast<char*>(
-                            reinterpret_cast<void*>(
-                                const_cast<char*>(oldName)));
-                        entries[i].name = newName;
-                    }
-
-                    // Copy hash and verify singleton
-                    uint32_t hash = singletonArray->entries[i].hash;
-                    if (hash) {
-                        atSingleton* instance = FindSingleton(hash);
-                        entries[i].instance = instance;
-                    }
-
-                    entries[i].hash = singletonArray->entries[i].hash;
-                    entries[i].refCount = singletonArray->entries[i].refCount;
-                }
+            GuestSingletonEntry* oldEntries = GuestPointer<GuestSingletonEntry>(
+                array->entries);
+            for (uint16_t i = 0; i < array->count; ++i) {
+                const char* oldName = GuestPointer<const char>(oldEntries[i].name);
+                newEntries[i].name = GuestAddress(UnregisterSingleton(oldName));
+                newEntries[i].metadata = oldEntries[i].metadata;
+                newEntries[i].instance = oldEntries[i].instance;
             }
 
-            // Free old array
-            if (singletonArray->entries) {
-                rage_dealloc(singletonArray->entries, 3);
-            }
+            if (array->entries != 0)
+                rage_dealloc(GuestPointer<void>(array->entries), 3);
 
-            // Update array pointer and capacity
-            singletonArray->entries = entries;
-            singletonArray->capacity = newCapacity;
+            array->entries = GuestAddress(newEntries);
         }
     }
 
-    // Add new entry slot at end
-    singletonArray->count++;
+    const uint32_t result = array->entries +
+        (static_cast<uint32_t>(array->count) * 12u);
+    array->count = static_cast<uint16_t>(array->count + 1u);
+    return result;
 }
 
 
@@ -263,36 +388,26 @@ void InitializeSingleton(SingletonArray* singletonArray)
 //
 //  @ 0x821A9420 | size: 0x7C (124 bytes)
 //
-//  Releases a singleton and calls observer destructors.
-//  Calls xmlTree_Cleanup on the singleton, then iterates through the
-//  observer list calling virtual destructors (vtable slot 0) with
-//  the scalar-delete flag.
+//  Releases a singleton and drains the guest object chain at +12.
+//  Calls xmlTree_Cleanup, repeatedly invokes slot 0 with scalar-delete flag 1,
+//  then restores the rage::datBase vtable.
 // ═══════════════════════════════════════════════════════════════════════════════
 void ReleaseSingleton(atSingleton* singleton)
 {
     if (!singleton)
         return;
 
+    auto* bytes = reinterpret_cast<uint8_t*>(singleton);
+    *reinterpret_cast<uint32_t*>(bytes) = 0x8203AB8Cu;
+
     // Clean up internal resource (rage::xmlTree)
     xmlTree_Cleanup(singleton);
 
-    // Iterate through observers and call their destructors
-    SingletonArray* observers = singleton->m_pObservers;
-    if (observers) {
-        while (observers->entries != nullptr) {
-            atSingleton* observer = observers->entries[0].instance;
-            if (observer) {
-                // Call virtual destructor (vtable slot 0) with scalar-delete
-                typedef void (*DestructorFn)(atSingleton*, uint32_t);
-                void** vtable = *reinterpret_cast<void***>(observer);
-                DestructorFn dtor = reinterpret_cast<DestructorFn>(vtable[0]);
-                dtor(observer, 1);
-            }
+    uint32_t* observerHead = reinterpret_cast<uint32_t*>(bytes + 12);
+    while (*observerHead != 0)
+        CallGuestScalarDestructor(*observerHead);
 
-            if (!observers->entries)
-                break;
-        }
-    }
+    *reinterpret_cast<uint32_t*>(bytes) = 0x820276C4u;
 }
 
 
@@ -308,7 +423,7 @@ void AcquireReference(atSingleton* singleton)
     if (!singleton)
         return;
 
-    singleton->m_refCount++;
+    singleton->AcquireReference();
 }
 
 
@@ -323,20 +438,60 @@ void AcquireReference(atSingleton* singleton)
 //  calling vtable slot 1 on self to create entries, then populates each
 //  entry with byte/half-word data from the source items at +36.
 //
-//  Dependencies: atSingleton_AC28_g, atSingleton_DDE8_g, atSingleton_DE98_g
-//
-//  TODO: Implement — requires resolving 3 sub-functions:
-//    atSingleton_AC28_g  — pre-population setup
-//    atSingleton_DDE8_g  — entry copy with existing count
-//    atSingleton_DE98_g  — entry array growth/append
+//  Delegates the exact cleanup/reserve/append operations to
+//  atSingleton_AC28_g, atSingleton_DDE8_g, and atSingleton_DE98_g.
 // ═══════════════════════════════════════════════════════════════════════════════
 void PopulateEntries(atSingleton* singleton, void* sourceConfig)
 {
-    if (!singleton)
+    if (!singleton || !sourceConfig)
         return;
 
-    // TODO: Read count from sourceConfig+40, iterate and populate entries
-    // via vtable slot 1 dispatch on self
+    auto* self = reinterpret_cast<uint8_t*>(singleton);
+    auto* source = reinterpret_cast<uint8_t*>(sourceConfig);
+    void* arrayState = self + 8;
+    const uint16_t sourceCount = *reinterpret_cast<uint16_t*>(source + 40);
+
+    if (*reinterpret_cast<uint16_t*>(self + 12) != 0) {
+        atSingleton_AC28_g(singleton);
+        if (sourceCount != 0) {
+            atSingleton_DDE8_g(arrayState, sourceCount);
+        } else {
+            *reinterpret_cast<uint32_t*>(self + 8) = 0;
+            *reinterpret_cast<uint16_t*>(self + 14) = 0;
+        }
+    } else {
+        (void)atSingleton_DE98_g(arrayState, sourceCount);
+        uint16_t currentCount = *reinterpret_cast<uint16_t*>(self + 12);
+        if (currentCount != 0) {
+            const uint16_t lastIndex = static_cast<uint16_t>(currentCount - 1u);
+            *reinterpret_cast<uint16_t*>(self + 12) = lastIndex;
+        }
+    }
+
+    const uint32_t sourceItemsAddress =
+        *reinterpret_cast<uint32_t*>(source + 36);
+    uint32_t* sourceItems = GuestPointer<uint32_t>(sourceItemsAddress);
+    const uint32_t vtableAddress = *reinterpret_cast<uint32_t*>(self);
+    const uint32_t createFunctionAddress =
+        GuestPointer<uint32_t>(vtableAddress)[1];
+    using CreateEntry = uint32_t (*)(void*, uint32_t);
+    auto createEntry = reinterpret_cast<CreateEntry>(
+        static_cast<uintptr_t>(createFunctionAddress));
+
+    for (uint16_t i = 0; i < sourceCount; ++i) {
+        uint8_t* sourceItem = GuestPointer<uint8_t>(sourceItems[i]);
+        const uint8_t kind = sourceItem[0];
+        const uint32_t type = static_cast<uint32_t>(sourceItem[1] & 0x0Fu);
+        const uint16_t value = *reinterpret_cast<uint16_t*>(sourceItem + 2);
+
+        const uint32_t entryAddress = createEntry(singleton, type);
+        uint8_t* entry = GuestPointer<uint8_t>(entryAddress);
+        entry[5] = kind;
+        *reinterpret_cast<uint16_t*>(entry + 6) = value;
+
+        const uint32_t slotAddress = atSingleton_DE98_g(arrayState, 1u);
+        *GuestPointer<uint32_t>(slotAddress) = entryAddress;
+    }
 }
 
 
@@ -363,15 +518,73 @@ void PopulateEntries(atSingleton* singleton, void* sourceConfig)
 //    +6148[0..3] → FindSingleton + TLS alloc vtable slot 2
 //    +6236 = rage::datBase vtable
 //
-//  TODO: Implement — pattern is clear (repeated null-check + vdtor call)
-//  but 736 bytes is large and has specific field offset dependencies.
 // ═══════════════════════════════════════════════════════════════════════════════
 void Destroy(void* self)
 {
-    // TODO: Implement large destructor (736 bytes)
-    // Pattern: for each field at specific offset:
-    //   if (field != nullptr) { field->vdtor(1); }
-    //   field = nullptr;
+    if (!self)
+        return;
+
+    auto* bytes = static_cast<uint8_t*>(self);
+    *reinterpret_cast<uint32_t*>(bytes + 0) = 0x8203A43Cu;
+    *reinterpret_cast<uint32_t*>(bytes + 4) = 0x8203A46Cu;
+    *reinterpret_cast<uint32_t*>(bytes + 8) = 0x8203A47Cu;
+
+    const auto destroyField = [bytes](uint32_t offset) {
+        uint32_t* field = reinterpret_cast<uint32_t*>(bytes + offset);
+        CallGuestScalarDestructor(*field);
+        *field = 0;
+    };
+
+    destroyField(452u);
+    destroyField(6132u);
+    destroyField(6208u);
+
+    uint32_t* arraySlot = reinterpret_cast<uint32_t*>(bytes + 6164);
+    uint32_t* array = GuestPointer<uint32_t>(*arraySlot);
+    const uint16_t count = *reinterpret_cast<uint16_t*>(bytes + 6168);
+    for (uint16_t i = 0; i < count; ++i) {
+        CallGuestScalarDestructor(array[i]);
+        array[i] = 0;
+    }
+
+    destroyField(6172u);
+    destroyField(492u);
+    destroyField(496u);
+    destroyField(500u);
+
+    uint32_t* rawAllocation = reinterpret_cast<uint32_t*>(bytes + 6128);
+    if (*rawAllocation != 0)
+        rage_free(GuestPointer<void>(*rawAllocation));
+    *rawAllocation = 0;
+
+    destroyField(6140u);
+    destroyField(6144u);
+
+    uint32_t* ownedPointers = reinterpret_cast<uint32_t*>(bytes + 6148);
+    for (uint32_t i = 0; i < 4u; ++i) {
+        const uint32_t address = ownedPointers[i];
+        if (address != 0 && FindSingleton(address) == 0)
+            sysMemAllocator_Free(GuestPointer<void>(address));
+        ownedPointers[i] = 0;
+    }
+
+    *reinterpret_cast<uint32_t*>(bytes + 6236) = 0x820276C4u;
+    const uint16_t arrayCapacity = *reinterpret_cast<uint16_t*>(bytes + 6170);
+    if (arrayCapacity != 0 && *arraySlot != 0 &&
+        FindSingleton(*arraySlot) == 0) {
+        sysMemAllocator_Free(GuestPointer<void>(*arraySlot));
+    }
+
+    *reinterpret_cast<uint32_t*>(bytes + 5908) = 0x8203A91Cu;
+    *reinterpret_cast<uint32_t*>(bytes + 3696) = 0x8203A91Cu;
+    *reinterpret_cast<uint32_t*>(bytes + 3492) = 0x8203A91Cu;
+    *reinterpret_cast<uint32_t*>(bytes + 4904) = 0x8203A910u;
+    *reinterpret_cast<uint32_t*>(bytes + 3900) = 0x8203A910u;
+    *reinterpret_cast<uint32_t*>(bytes + 2496) = 0x8203A910u;
+    *reinterpret_cast<uint32_t*>(bytes + 1500) = 0x8203A910u;
+    *reinterpret_cast<uint32_t*>(bytes + 504) = 0x8203A910u;
+    *reinterpret_cast<uint32_t*>(bytes + 4) = 0x82027B34u;
+    *reinterpret_cast<uint32_t*>(bytes + 0) = 0x820276C4u;
 }
 
 
@@ -381,14 +594,14 @@ void Destroy(void* self)
 //  @ 0x8234B618 | size: 0x34C (844 bytes)
 //  Original symbol: atSingleton_B618_h
 //
-//  Initializes the network singleton system.  Largest function in this
-//  file — needs its own dedicated scaffold analysis session.
-//
-//  TODO: Implement (844 bytes — needs independent scaffold analysis).
+//  BLOCKED: the exact scaffold takes a caller-owned 24-byte descriptor-array
+//  state in r3 (allocated by gameLoop_Init_8F30), while this legacy public API
+//  takes no arguments. It also depends on unresolved BD18/BF70 descriptor
+//  layouts. The existing body is intentionally unchanged rather than guessing.
 // ═══════════════════════════════════════════════════════════════════════════════
 void InitializeNetSystem()
 {
-    // TODO: Network system initialization (844 bytes)
+    // See the ABI blocker above.
 }
 
 
@@ -420,7 +633,7 @@ void ClearPendingFlag(atSingleton* singleton)
     if (!singleton)
         return;
 
-    singleton->m_flags &= ~0x1;
+    singleton->ClearFlags(0x1u);
 }
 
 
@@ -450,28 +663,14 @@ void CallVirtualDestructor(void* obj)
 //  Original symbol: atFactory_GetFactory
 //  Also lifted in: stubs.cpp, mc_memcard.cpp
 //
-//  Builds a path string from the input and looks up a factory in the
-//  global factory registry at lbl_825D0080.
-//
-//  Path resolution:
-//    - First byte '$': skip 2 bytes, use remainder as path
-//    - First byte '/' or '\': path is relative — prefix with
-//      factory name from registry (lbl_825D0080 + 384 + counter*128)
-//    - Otherwise: no path manipulation needed
-//
-//  After building the path into a 256-byte stack buffer:
-//    1. Calls NormalizeDirPath(path, 128) — factory lookup by path
-//    2. Increments the factory counter at lbl_825D0080 + 1536
-//
-//  Dependencies: ph_21B0 (strchr-like), NormalizeDirPath (factory lookup)
-//
-//  TODO: Implement — path building is clear from scaffold, needs
-//  NormalizeDirPath (factory lookup) resolution.
+//  BLOCKED: this address is only an import in pass5_final and has neither a
+//  scaffold body nor Hex-Rays pseudocode. Known callers pass a factory-holder
+//  pointer, contradicting this legacy uint32_t-hash signature. The placeholder
+//  is retained unchanged until the function body or authoritative ABI appears.
 // ═══════════════════════════════════════════════════════════════════════════════
-SingletonFactory* GetFactory(uint32_t hash)
+SingletonFactory* GetFactory(uint32_t /*hash*/)
 {
-    // TODO: Implement path-based factory lookup
-    // See scaffold analysis above for full algorithm
+    // See the missing-body/ABI blocker above.
     return nullptr;
 }
 
@@ -484,10 +683,10 @@ SingletonFactory* GetFactory(uint32_t hash)
 //  @ 0x8224B3F8 and @ 0x8218B410.  Scaffold analysis shows those addresses
 //  are actually PopulateEntries (vtable-slot-1 dispatch batch import) and
 //  a large pongPlayer destructor — neither matches a simple bind/unbind by
-//  hash.  These shims preserve header compatibility; full implementation
-//  requires resolving `atSingleton_AC28_g / _DDE8_g / _DE98_g` (PopulateEntries
-//  deps, all unlifted) and the pongPlayer struct definition with its 17+
-//  destructor-chain field offsets (Destroy deps).  See TODO notes above.
+//  hash. PopulateEntries, its three array helpers, and Destroy are now fully
+//  lifted under accurate signatures above. These two compatibility shims still
+//  cannot forward: their legacy parameters do not contain the required source
+//  config or concrete object pointer.
 // ═══════════════════════════════════════════════════════════════════════════════
 void BindObject(atSingleton* singleton, uint32_t /*hash*/)
 {
@@ -687,13 +886,7 @@ static inline void atContainer_ReleaseSideBlock(
     void* block = *blockField;
     if (block != nullptr)
     {
-        atSingleton* tracked = FindSingleton(
-            static_cast<uint32_t>(reinterpret_cast<uintptr_t>(block)));
-        // FindSingleton returns nullptr when not in the registry; the scaffold
-        // masks the low byte of the return, so "tracked" is true only when the
-        // low byte is non-zero (i.e. the call yielded a real singleton with a
-        // non-zero entry byte).  Untracked blocks are owned → free them.
-        bool isTracked = (reinterpret_cast<uintptr_t>(tracked) & 0xFF) != 0;
+        const bool isTracked = FindSingleton(GuestAddress(block)) != 0;
         if (!isTracked)
         {
             sysMemAllocator* alloc = sysMemGetCurrentAllocator();
@@ -765,10 +958,8 @@ void atContainer_Teardown(atContainer* self)
     // before any final zero-stores landed on +0x174/+0x176.
     if (self->m_pLateBlock != nullptr)
     {
-        atSingleton* tracked = FindSingleton(
-            static_cast<uint32_t>(
-                reinterpret_cast<uintptr_t>(self->m_pLateBlock)));
-        bool isTracked = (reinterpret_cast<uintptr_t>(tracked) & 0xFF) != 0;
+        const bool isTracked = FindSingleton(
+            GuestAddress(self->m_pLateBlock)) != 0;
         if (!isTracked)
         {
             sysMemAllocator* alloc = sysMemGetCurrentAllocator();
@@ -1057,9 +1248,7 @@ static inline void FreeIfUntracked(void* ptr)
         return;
 
     // FindSingleton returns nonzero in low byte when ptr IS tracked.
-    const uint8_t tracked = static_cast<uint8_t>(
-        reinterpret_cast<uintptr_t>(FindSingleton(
-            static_cast<uint32_t>(reinterpret_cast<uintptr_t>(ptr)))) & 0xFF);
+    const uint8_t tracked = FindSingleton(GuestAddress(ptr));
     if (tracked != 0)
         return;
 
@@ -1178,7 +1367,6 @@ extern "C" void atSingleton_RehashRegistry_5138(void* /*context*/,
                                                 uint32_t newBucketCountArg)
 {
     // xe_main_thread_init_0038 — startup barrier (scaffold `bl 0x820c0038`).
-    extern "C" void xe_main_thread_init_0038(void);
     xe_main_thread_init_0038();
 
     const uint32_t newBucketCount = newBucketCountArg & 0xFFFF;
@@ -1218,7 +1406,7 @@ extern "C" void atSingleton_RehashRegistry_5138(void* /*context*/,
                     reinterpret_cast<StringHashNode*>(*headSlot);
                 *reinterpret_cast<StringHashNode**>(
                     reinterpret_cast<uint8_t*>(cur) + 8) = newNext;
-                *headSlot = reinterpret_cast<uint32_t>(cur);
+                *headSlot = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(cur));
 
                 cur = newNext;
             }
@@ -1655,9 +1843,6 @@ extern "C" void rage_01B8(uint32_t key, uint32_t token);
 // Locale-register shim (already lifted) @ 0x820C02D0.
 extern "C" void _locale_register(uint32_t key, uint32_t token);
 
-// Global singleton-registry hash-table search (already lifted) @ 0x820F94F0.
-extern "C" int32_t game_94F0(void* table, uint32_t hash);
-
 // Name-buffer alias helper used by the 32-byte dedup branch @ 0x820F8EE8.
 extern "C" void game_8EE8(uint32_t /*buf*/);
 
@@ -1716,7 +1901,7 @@ void atSingleton_9850(uint8_t* self, uint32_t searchKey)
     if (!self)
         return;
 
-    const uint32_t sentinel = reinterpret_cast<uintptr_t>(self) + 48;
+    const uint32_t sentinel = GuestAddress(self + 48);
     uint32_t cur = *reinterpret_cast<uint32_t*>(self + 52);  // head->next
 
     while (cur != sentinel)
@@ -2109,37 +2294,7 @@ void atSingleton_E998_g(
 // ─────────────────────────────────────────────────────────────────────────────
 uint32_t atSingleton_Find_90D0(uint32_t hash)
 {
-    if (static_cast<int32_t>(hash) >= 0)
-        return 0;
-
-    // Primary registry lookup (same as FindSingleton).
-    int32_t idx = game_94F0(g_singletonRegistry, hash);
-    if (idx != -1)
-    {
-        // Hit: translate to the concrete singleton pointer (hash - entryBase).
-        uint32_t entryOffset = static_cast<uint32_t>(idx) << 3;
-        uint32_t entryBase = *reinterpret_cast<uint32_t*>(
-            reinterpret_cast<uint8_t*>(g_singletonRegistry) + entryOffset);
-        // Scaffold returns the subtracted value in r11 but doesn't use it —
-        // callers read 0/1.  Return 1 to signal "resolved".
-        (void)(hash - entryBase);
-        return 1;
-    }
-
-    // Miss — check the 32-byte alias path.
-    // Scaffold: "cmplwi cr6,r11,32 / bne cr6,0x820f9150" where r11 is the
-    // low 8 bits of hash (scaffold uses clrlwi before the cmp).
-    if ((hash & 0xFF) == 32)
-    {
-        uint32_t trimmed = hash - 32;
-        if (trimmed != 0)
-        {
-            game_8EE8(trimmed);
-            _locale_register(trimmed, 0xE001u /* lis -8191 */);
-        }
-        return 1;
-    }
-    return 0;
+    return FindSingleton(hash);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2161,7 +2316,19 @@ extern "C" int atSingleton_2688_forward(void* pBitStream)
 
 
 
-// game_8EE8 @ 0x820F8EE8 | size: 0xC8 — singleton pool entry removal
-// Moved from stubs.cpp. TODO: Full lift.
-void game_8EE8(void* singletonEntry) { (void)singletonEntry; }
+// game_8EE8 @ 0x820F8EE8 | size: 0xC8 — singleton range removal.
+extern "C" void game_8EE8(uint32_t guestAddress)
+{
+    const int32_t index = FindRegistryRange(guestAddress, guestAddress);
+    if (index < 0)
+        return;
 
+    RegistryRangeEntry* entries = RegistryEntries();
+    uint32_t& count = RegistryCount();
+    const uint32_t first = static_cast<uint32_t>(index);
+    for (uint32_t i = first; i + 1u < count; ++i)
+        entries[i] = entries[i + 1u];
+
+    if (count != 0)
+        --count;
+}

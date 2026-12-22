@@ -49,9 +49,17 @@ public:
     
     // ── State Access ──
     virtual hsmState* GetCurrentState();                           // [10] (unnamed)
-    virtual hsmState* GetStateByType(uint32_t stateType);         // [11] (unnamed)
+    virtual hsmState* GetStateByType();                           // [11] (unnamed)
     
 protected:
+    friend class snHsmCreatingHost;
+    friend class snHsmCreatingGuest;
+    friend class snHsmCreatingOffline;
+    friend class snHsmRequestingConfig;
+    friend class snHsmApplyingConfig;
+    friend class snHsmStartingSession;
+    friend class snHsmDestroyingSession;
+
     // ── Members ──
     SinglesNetworkClient* m_pNetworkClient;  // +0x14 (20) — reuses hsmState::m_field_14
     void*                 m_pStateContext;   // +0x18 (24)
@@ -101,8 +109,8 @@ public:
 class snHsmCreatingGuest : public hsmState {
 public:
     virtual ~snHsmCreatingGuest();                                 // [0] (shares destructor)
-    virtual const char* GetStateName() const;                      // [2] @ 0x823DDDF8
-    virtual void OnTick();                                         // [12] @ 0x823DDFF0
+    virtual const char* GetStateName() const override;             // [2] @ 0x823DDDF8
+    virtual void OnTick(void* event, bool* handled) override;      // [12] @ 0x823DDFF0
     virtual void OnUpdate();                                       // [14] @ 0x823DDE08
 };
 
@@ -128,10 +136,10 @@ public:
 class snHsmRequestingConfig : public hsmState {
 public:
     virtual ~snHsmRequestingConfig();                              // [0] @ 0x823E6018
-    virtual const char* GetStateName() const;                      // [2] @ 0x823DE228
-    virtual void OnTick(bool* handled);                            // [12] @ 0x823DE450
+    virtual const char* GetStateName() const override;             // [2] @ 0x823DE228
+    virtual void OnTick(void* event, bool* handled) override;      // [12] @ 0x823DE450
     virtual void OnUpdate();                                       // [14] @ 0x823DE238
-    virtual void OnExit();                                         // [15] @ 0x823DE408
+    virtual void OnExit() override;                                // [15] @ 0x823DE408
 };
 
 /**
@@ -143,8 +151,8 @@ public:
 class snHsmApplyingConfig : public hsmState {
 public:
     virtual ~snHsmApplyingConfig();                                // [0] (shares destructor)
-    virtual const char* GetStateName() const;                      // [2] @ 0x823DE5E0
-    virtual void OnTick();                                         // [12] @ 0x823DE7E8
+    virtual const char* GetStateName() const override;             // [2] @ 0x823DE5E0
+    virtual void OnTick(void* event, bool* handled) override;      // [12] @ 0x823DE7E8
     virtual void OnUpdate();                                       // [14] @ 0x823DE5F0
 };
 
@@ -157,8 +165,8 @@ public:
 class snHsmStartingSession : public hsmState {
 public:
     virtual ~snHsmStartingSession();                               // [0] (shares destructor)
-    virtual const char* GetStateName() const;                      // [2] @ 0x823DE908
-    virtual void OnTick();                                         // [12] @ 0x823DEA18
+    virtual const char* GetStateName() const override;             // [2] @ 0x823DE908
+    virtual void OnTick(void* event, bool* handled) override;      // [12] @ 0x823DEA18
     virtual void OnUpdate();                                       // [14] @ 0x823DE918
 };
 

@@ -30,8 +30,8 @@ extern void SetHudParameter(void* client, int param, float value);
 extern uint8_t* g_pGlobalGameState;  // @ 0x82606430 (SDA r13+25648)
 
 // Float constants
-static const float g_floatOne = 1.0f;      // @ 0x8202D108+8
-static const float g_floatZero = 0.0f;     // @ 0x8202D108
+static const float g_floatOne = 1.0f;      // @ 0x8202D108
+static const float g_floatZero = 0.0f;     // @ 0x8202D110
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -129,9 +129,6 @@ extern uint32_t g_hudLookupTable[][2];   // @ 0x825B1F90 (696 bytes, 87 entries 
 // ─────────────────────────────────────────────────────────────────────────────
 void hudFlashBase::SetPropertyById(int objectId, int value)
 {
-    // Calculate array index: objectId * 4 (rlwinm r30,r3,2,0,29)
-    uint32_t arrayIndex = objectId * 4;
-    
     // Get object offset from array
     uint32_t objectOffset = g_hudObjectArray[objectId];
     
@@ -149,7 +146,7 @@ void hudFlashBase::SetPropertyById(int objectId, int value)
         if (g_hudLookupTable[i][0] == objectOffset) {
             // Found match - store value at offset +4 in the entry
             // rlwinm r6,r10,3,0,28 = i * 8 (entry size)
-            g_hudLookupTable[i][1] = value;
+            g_hudLookupTable[i][1] = static_cast<uint32_t>(value);
             return;
         }
     }
@@ -213,7 +210,7 @@ void mfAnimationController_DestroyBody(void* pThis)
         /* Load resource pointer from embedded+24 */
         void* pResource = *(void**)((uint8_t*)pEmbedded + 24);
 
-        if (pResource != NULL) {
+        if (pResource != nullptr) {
             /* Clean up resource with mode 3 */
             mfResource_Free(pResource, 3);
         }

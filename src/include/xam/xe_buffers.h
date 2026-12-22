@@ -10,10 +10,10 @@
 /**
  * Dynamic buffer structure
  * 
- * Common structure used for managing dynamically-sized arrays:
- * +0x00: void* data       - Pointer to allocated buffer
- * +0x04: uint16_t count   - Current number of elements
- * +0x06: uint16_t capacity - Maximum number of elements
+ * Host-side semantic view of the common dynamic array.  The PPC32 object has
+ * a 4-byte guest address at +0, count at +4, and capacity at +6; a native host
+ * pointer is wider, so this type must not be used as an offset-accurate guest
+ * overlay.
  */
 typedef struct XeBuffer {
     void*    data;      /* +0x00 */
@@ -22,10 +22,10 @@ typedef struct XeBuffer {
 } XeBuffer;
 
 /* Buffer allocation functions */
-void AllocateU32Buffer(XeBuffer* buffer, uint16_t capacity);      /* @ 0x820C8E30 - uint32_t array */
+void AllocateU32Buffer(XeBuffer* buffer, uint32_t capacity);      /* @ 0x820C8E30 - uint32_t array */
 void EnsureBufferInit8(XeBuffer* buffer);                         /* @ 0x820F0DA0 - 8-byte init */
-void AllocateU16BufferOnce(XeBuffer* buffer, uint16_t newCapacity);   /* @ 0x820FFF00 - uint16_t array */
-void Allocate64ByteElementBuffer(XeBuffer* buffer, uint16_t newCapacity);   /* @ 0x8213CBD8 - 64-byte elements */
+void AllocateU16BufferOnce(XeBuffer* buffer, uint32_t newCapacity);   /* @ 0x820FFF00 - uint16_t array */
+void Allocate64ByteElementBuffer(XeBuffer* buffer, uint32_t newCapacity);   /* @ 0x8213CBD8 - 64-byte elements */
 void InitStructWith10WordsZero(void* structure);                          /* @ 0x8214C320 - complex init */
 void AllocateU32AlignedWithCounter(void* structure, uint32_t elementCount);   /* @ 0x82134408 - aligned alloc */
 void AllocateFixed6Capacity24Bytes(XeBuffer* buffer);                         /* @ 0x821362D0 - 24-byte alloc */

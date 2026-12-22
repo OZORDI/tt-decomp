@@ -108,6 +108,11 @@ extern void snSession_AddNode(void* nodeList, void* node);
 extern "C" void* rage_Alloc(uint32_t size);
 extern void pongNetMessageHolder_7700_wrh(void* memory);
 
+using TokenizerComparator = int (*)(const void*, const void*);
+extern "C" int fiAsciiTokenizer_8F28_2h(const void* lhs, const void* rhs);
+extern void fiAsciiTokenizer_1950_g(void* entries, uint32_t elementCount,
+                                    int32_t elementSize, TokenizerComparator comparator);
+
 // ── Vtable externs (resolved from binary RTTI) ───────────────────────────
 // PongNetMessage base class vtable
 static constexpr uint32_t VTABLE_PongNetMessage = 0x8206C304u;
@@ -481,8 +486,8 @@ int PongNetGameModeCoordinator::CheckNetworkStatus()
 // SinglesNetworkClient::UpdateNetworkTimer @ 0x823CCEF8 | size: 0x8C
 //
 // Updates network timing state based on current timer value.
-// If timer is non-zero and state is 1, queries a global object for timing
-// and stores the result. Otherwise, resets timer and state to zero.
+// If the timer is set (not FLT_MAX) and state is 1, queries a global object for timing
+// and stores the result. Otherwise, marks the timer unset and zeroes the state.
 // ===========================================================================
 void SinglesNetworkClient::UpdateNetworkTimer()
 {
@@ -492,12 +497,11 @@ void SinglesNetworkClient::UpdateNetworkTimer()
     // Load timer value from offset +4
     float timerValue = *(float*)((char*)timerStruct + 4);
     
-    // Load zero constant from global @ 0x82079AD8
-    extern const float g_zeroFloat;  // @ 0x82079AD8
-    float zeroValue = g_zeroFloat;
+    // FLT_MAX marks a timer that has not been set
+    extern const float g_timerUnset;  // @ 0x82079AD8
     
-    // Check if timer is non-zero
-    if (timerValue != zeroValue) {
+    // Check if the timer has been set
+    if (timerValue != g_timerUnset) {
         // Load state flag from offset +0
         int state = *(int*)((char*)timerStruct + 0);
         
@@ -523,9 +527,9 @@ void SinglesNetworkClient::UpdateNetworkTimer()
         }
     }
     
-    // Reset timer and state
-    *(float*)((char*)timerStruct + 4) = zeroValue;
-    *(float*)((char*)timerStruct + 8) = zeroValue;
+    // Mark the timer unset and clear the state
+    *(float*)((char*)timerStruct + 4) = g_timerUnset;
+    *(float*)((char*)timerStruct + 8) = g_timerUnset;
     *(int*)((char*)timerStruct + 0) = 0;
 }
 
@@ -1597,10 +1601,10 @@ void pongNetMessageHolder::RemoveFromThreadPoolList()
 void pongNetMessageHolder::InitializeMessageArray()
 {
     // Load constant float values from .rdata
-    extern const float g_floatConstant1;  // @ 0x82079AD4
-    extern const float g_floatConstant2;  // @ 0x8202D110 - 8
-    extern const float g_floatConstant3;  // @ 0x8202D110
-    extern const float g_floatConstant4;  // @ 0x825C7600
+    extern const float g_floatConstant1;  // @ 0x82079AD4 = -FLT_MAX
+    extern const float g_floatConstant2;  // @ 0x8202D108 = 1.0f
+    extern const float g_floatConstant3;  // @ 0x8202D110 = 0.0f
+    extern const float g_floatConstant4;  // @ 0x825C7600 = -11.85f
     
     // ServeStartedMessage vtable pointer
     const uint32_t vtableAddr = VTABLE_ServeStartedMessage;
@@ -2010,8 +2014,8 @@ const char* TournamentCompleteMessage::GetTypeName()
 void pongNetMessageHolder::InitializeTimedGameUpdateArray()
 {
     // Load constant float values from .rdata
-    extern const float g_floatZero;        // @ 0x82079AD4
-    extern const float g_floatNegOne;      // @ 0x8202D110
+    extern const float g_floatConstant1;   // @ 0x82079AD4 = -FLT_MAX
+    extern const float g_floatZero;        // @ 0x8202D110 = 0.0f
     
     // TimedGameUpdateTimerMessage vtable pointer
     const uint32_t vtableAddr = VTABLE_TimedGameUpdateTimerMessage;
@@ -2036,8 +2040,8 @@ void pongNetMessageHolder::InitializeTimedGameUpdateArray()
         *(uint32_t*)(entryPtr + 0) = vtableAddr;
         
         // Initialize timing floats
-        *(float*)(entryPtr + 4) = g_floatZero;
-        *(float*)(entryPtr + 8) = g_floatNegOne;
+        *(float*)(entryPtr + 4) = g_floatConstant1;
+        *(float*)(entryPtr + 8) = g_floatZero;
         
         // Initialize index chain (forms linked list of timer slots)
         *(uint16_t*)(entryPtr + 12) = invalidIndex;
@@ -3537,16 +3541,18 @@ void pongNetMessageHolder_vfn_2_2D20_1(pongNetMessageHolder* holder)
 //   Number of characters read, or 0 on failure
 // ───────────────────────────────────────────────────────────────────────────
 int SinglesNetworkClient::ReadStringFromStream(char* buffer, int maxSize) {
+    if (buffer == nullptr || maxSize <= 0) return 0;
+
     // Save current bit position (offset 0x1C)
     int savedBitPos = *(int*)((char*)this + 0x1C);
 
     // Try to read the string data
-    extern int netStream_ReadStringRaw(void* ctx, void* base);  // 2-arg overload of bit-stream read helper
-    int bytesRead = netStream_ReadStringRaw(this, buffer);
+    extern int netStream_ReadStringRaw(void* ctx, void* base, int maxBytes);
+    int bytesRead = netStream_ReadStringRaw(this, buffer, maxSize);
 
     if (bytesRead > 0) {
         // Null-terminate the string
-        buffer[bytesRead + maxSize - 1] = '\0';
+        buffer[bytesRead - 1] = '\0';
 
         // Update bit position (8 bits per character)
         *(int*)((char*)this + 0x1C) = savedBitPos + 8;
@@ -3610,8 +3616,10 @@ bool SinglesNetworkClient::Read64BitValue(uint64_t* outValue) {
 //   true if validation and read succeeded, false otherwise
 // ───────────────────────────────────────────────────────────────────────────
 bool SinglesNetworkClient::ValidateAndReadData(void* outData) {
+    if (outData == nullptr) return false;
+
     // Check if we have at least 16 bits available
-    int available = ReadStringFromStream(nullptr, 16);
+    int available = ReadStringFromStream(static_cast<char*>(outData), 16);
     
     if (available > 0) {
         // Read 64-bit value at offset +16 from the output pointer
@@ -6299,6 +6307,9 @@ void pongNetMessageHolder_F698_w(void* self_v, int32_t newCap) {
     if (copyCount >= self->count) {
         copyCount = self->count;
     }
+    if (copyCount > 0 && (newArr == nullptr || self->arr == nullptr)) {
+        copyCount = 0;
+    }
     if (copyCount > 0) {
         uint8_t* dst = newArr + 8;
         uint8_t* src = self->arr + 8;
@@ -6357,6 +6368,11 @@ void pongNetMessageHolder_FF30_w(void* dst_v, void* src_v) {
         }
     }
     dst->arr = newArr;
+    if (n != 0 && (newArr == nullptr || src->arr == nullptr)) {
+        dst->count = 0;
+        dst->capacity = 0;
+        return;
+    }
     // Copy elements
     for (int32_t i = 0; i < dst->count; ++i) {
         uint8_t* d = dst->arr + i * 20;
@@ -6760,14 +6776,9 @@ void pongNetMessageHolder_8B80_w(void) {
     // pointer (fiAsciiTokenizer_8F28_2h @ 0x82238F28, 128-byte helper),
     // not a format string — fiAsciiTokenizer_1950_g is a qsort-style
     // helper whose 4th param is `int (*cmp)(const void*, const void*)`.
-    using TokenizerCmp = int (*)(const void*, const void*);
-    extern "C" int fiAsciiTokenizer_8F28_2h(const void*, const void*);
-    extern void fiAsciiTokenizer_1950_g(void* entries, uint32_t keySize,
-                                        int32_t count,
-                                        TokenizerCmp cmp);
     fiAsciiTokenizer_1950_g(reinterpret_cast<void*>(owner->arr),
+                            owner->countA,
                             4,
-                            static_cast<int32_t>(owner->countA),
                             &fiAsciiTokenizer_8F28_2h);
     owner->endCursor = owner->field12 + owner->field16 - 1;
 }
@@ -7176,4 +7187,3 @@ void util_AA38(NetDataQuery* self) { (void)self; }
 
 /** game_D3B0_h @ 0x823ED3B0 | size: 0x60 — session detach helper */
 void game_D3B0_h(void* session) { (void)session; }
-

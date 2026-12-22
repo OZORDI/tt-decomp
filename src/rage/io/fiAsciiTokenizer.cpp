@@ -21,6 +21,7 @@
  */
 
 #include <cstdint>
+#include "rage/fiStreamBuf.h"
 
 extern "C" {
 
@@ -139,9 +140,8 @@ extern "C" {
     // strtof-equivalent float parser. @ 0x82432B80 (8 bytes, jump thunk).
     float jumptable_2B80(const char* src);
 
-    // Single-byte writer for the structured-output path. Reads a FILE* from
-    // this->[+0x0C] and writes r4 (byte value). @ 0x822E51F0 (136 bytes).
-    void fiAsciiTokenizer_51F0(void* stream, int byteValue);
+    // Single-byte output uses the shared fiStreamBuf.h declaration. Callers
+    // pass their native stream object; the helper does not read a FILE*.
 }
 
 // .rdata float at 0x8202D110 — the "no-match" default value for GetFloat.
@@ -555,120 +555,3 @@ void fiAsciiTokenizer::MatchVector3NoStageField(float outV3[3]) {
 }
 
 } // namespace rage
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Standalone allocator functions (same compilation unit, not class methods)
-// ═════════════════════════════════════════════════════════════════════════════
-
-extern "C" {
-
-// Forward declarations for shared helpers
-void fiAsciiTokenizer_1F08_g(const char* errorMsg);
-[[noreturn]] void fiAsciiTokenizer_FB40_g(int exitCode);
-void* xe_EC88(uint32_t size);
-
-// .rdata string at 0x8202E2B8 — "out of memory"
-static const char* const g_pOutOfMemoryStr = "out of memory";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer_D588_g @ 0x8222D588 | size: 0x60
-//
-// Byte allocator — allocates the requested number of raw bytes via xe_EC88.
-// Returns nullptr if size is zero. The overflow check against 0xFFFFFFFF
-// is dead code in 32-bit context (always passes).
-// ─────────────────────────────────────────────────────────────────────────────
-void* fiAsciiTokenizer_D588_g(uint32_t size) {
-    if (size == 0) {
-        return nullptr;
-    }
-    return xe_EC88(size);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer_76D8_g @ 0x820E76D8 | size: 0x64
-//
-// Array allocator for 4-byte elements — allocates count * 4 bytes. Aborts
-// with "out of memory" if count exceeds 0x3FFFFFFF (~1 billion entries).
-// Returns nullptr if count is zero.
-// ─────────────────────────────────────────────────────────────────────────────
-void* fiAsciiTokenizer_76D8_g(uint32_t count) {
-    if (count > 0x3FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(g_pOutOfMemoryStr);
-        fiAsciiTokenizer_FB40_g(1);
-    }
-    if (count == 0) {
-        return nullptr;
-    }
-    return xe_EC88(count * 4);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer_8598_g @ 0x82238598 | size: 0x64
-//
-// Array allocator for 16-byte elements — allocates count * 16 bytes. Aborts
-// with "out of memory" if count exceeds 0x0FFFFFFF (~268 million entries).
-// Returns nullptr if count is zero.
-// ─────────────────────────────────────────────────────────────────────────────
-void* fiAsciiTokenizer_8598_g(uint32_t count) {
-    if (count > 0x0FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(g_pOutOfMemoryStr);
-        fiAsciiTokenizer_FB40_g(1);
-    }
-    if (count == 0) {
-        return nullptr;
-    }
-    return xe_EC88(count * 16);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer_CC50_g @ 0x8222CC50 | size: 0xA8
-//
-// Initializes a 12-byte dynamic array struct (rage vector-like container)
-// and fills it with a single repeated uint32_t value.
-//
-// Layout of the struct at 'this':
-//   +0x00: uint32_t* m_pBegin      — pointer to first element
-//   +0x04: uint32_t* m_pEnd        — pointer past last written element
-//   +0x08: uint32_t* m_pCapacityEnd — pointer past allocated region
-//
-// Arguments:
-//   r3 = this (12-byte array struct)
-//   r4 = capacity (number of uint32_t slots)
-//   r5 = pointer to fill value (single uint32_t read repeatedly)
-// ─────────────────────────────────────────────────────────────────────────────
-struct DynArrayU32 {
-    uint32_t* m_pBegin;
-    uint32_t* m_pEnd;
-    uint32_t* m_pCapacityEnd;
-};
-
-void fiAsciiTokenizer_CC50_g(DynArrayU32* arr, uint32_t capacity,
-                              const uint32_t* pFillValue) {
-    arr->m_pBegin = nullptr;
-    arr->m_pEnd = nullptr;
-    arr->m_pCapacityEnd = nullptr;
-
-    if (capacity > 0x3FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(g_pOutOfMemoryStr);
-        fiAsciiTokenizer_FB40_g(1);
-    }
-
-    uint32_t* data = nullptr;
-    if (capacity != 0) {
-        data = static_cast<uint32_t*>(xe_EC88(capacity * 4));
-    }
-
-    arr->m_pBegin = data;
-    arr->m_pEnd = data;
-    arr->m_pCapacityEnd = data + capacity;
-
-    // Fill all slots with the value pointed to by pFillValue
-    uint32_t* dst = data;
-    for (uint32_t i = capacity; i > 0; i--) {
-        *dst = *pFillValue;
-        dst++;
-    }
-    arr->m_pEnd = dst;
-}
-
-} // extern "C"

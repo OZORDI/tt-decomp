@@ -985,7 +985,6 @@ uint8_t io_ExecuteStateAction(io* self);            // @ 0x822F9E30 (was io_9E30
 void CreditsRoll_Deactivate(void* roll, int a, int b);  // @ 0x8222AAF8
 
 // Page group input processing
-bool bkGroup_DispatchInputWithUiFlag(void* pPageGroup, float* pInputValue);  // @ 0x821F4A58 (was pg_4A58_fw)
 
 // ── CCalMoviePlayer ──────────────────────────────────────────────────
 // Movie/video playback system using Xbox 360 kernel synchronization.

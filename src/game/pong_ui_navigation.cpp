@@ -11,6 +11,7 @@
 // Forward declarations
 extern void* g_input_obj_ptr;
 extern void pg_E480(int code, int flags, const char* message, void* data1, void* data2);
+bool PageGroup_IsInputVisible(const void* pageGroup);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pg_0CB8 @ 0x82100CB8 | size: 0xAC
@@ -23,7 +24,7 @@ void pg_0CB8(void* pageGroup) {
     pg[1] = 0;   // +0x04: current selection
     pg[2] = 0;   // +0x08: selection count
     pg[3] = 0;   // +0x0C: scroll offset
-    pg[4] = -1;  // +0x10: previous selection (-1 = none)
+    pg[4] = UINT32_MAX;  // +0x10: previous selection (-1 = none)
     pg[5] = 0;   // +0x14: flags
     pg[6] = 0;   // +0x18: reserved
     pg[7] = 0;   // +0x1C: reserved
@@ -43,7 +44,7 @@ void pg_0CB8(void* pageGroup) {
     pgBytes[100] = 0;  // +0x64: input enabled
     pgBytes[101] = 0;  // +0x65: navigation active
     pgBytes[102] = 0;  // +0x66: hint visible
-    pg[25] = -1;       // +0x64 (as uint32): state = -1
+    pg[25] = UINT32_MAX;  // +0x64 (as uint32): state = -1
     pgBytes[108] = 0;  // +0x6C: initialized flag
     
     // Log initialization if not in silent mode

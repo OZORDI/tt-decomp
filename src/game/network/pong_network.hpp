@@ -1896,10 +1896,13 @@ struct pongLiveManager {
     virtual ~pongLiveManager();                  // [0] @ 0x823aae40
 
     // ── non-virtual methods (from debug strings) ──
-    void GetAvailablePeerIndex();
+    void StartSession();
+    int GetAvailablePeerIndex(int sessionType);
     void SetSpectatorSlot();
-    void GetAvailableSpectatorIndex();
+    int GetAvailableSpectatorIndex(void* coordinator);
     void EndSession();
+    void InitSessionDescriptor(void* descriptor);
+    void WriteSessionStats();
     void StatsReaderNotifyHandler(void* notifyEvent);
 };
 

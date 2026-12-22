@@ -27,6 +27,7 @@
 #include "game/pong_frontend.hpp"
 #include "rage/types.h"
 #include <cstring>
+#include <new>
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Vtable Address Constants
@@ -100,6 +101,10 @@ extern "C" {
     // HSM initialization
     void HSM_InitializeState();                                      // @ 0x8230D278 - HSM state init
     void sysMemAllocator_InitMainThread();                                 // @ 0x820C0038 - thread init
+
+    // Frontend player-table helpers used by pongFrontendContext_DA80.
+    bool pongFrontendContext_8280_g(void* playerManager, void* context, int playerSlot);
+    int32_t pg_9B70_g_9B70_1(void* context);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -354,7 +359,7 @@ bool pongFrontendContext::IsPlayerCharacterReady(pongFrontendContext* pContext,
  */
 bool pongFrontendContext::CanTransition() {
     // Register this context with the event queue system
-    void* pSecondaryVtable = (this != nullptr) ? m_pSecondaryVTable : nullptr;
+    void* pSecondaryVtable = m_pSecondaryVTable;
 
     // Push onto event queue
     uint32_t queueIdx = g_eventQueueIndex;
@@ -364,9 +369,9 @@ bool pongFrontendContext::CanTransition() {
     g_eventQueueIndex = queueIdx + 1;
 
     // Look up the frontend state by name
-    extern struct gdGameData* g_gameDataMgr;  // @ 0x8271A314
-    int32_t stateIdx = FindStateIndexByName(*(void**)&g_gameDataMgr, "FrontEnd");
-    m_gameStateResult = (uint32_t)stateIdx;
+    extern void* g_gameDataMgr;  // @ 0x8271A314
+    int32_t stateIdx = FindStateIndexByName(g_gameDataMgr, "FrontEnd");
+    m_gameStateResult = stateIdx;
 
     // Initialize page group 3: SetMode(0) via vtable slot 4
     if (m_pPageGroup3) {
@@ -590,8 +595,7 @@ bool pongFrontendContext::DA80_Helper() {
     uint32_t* pGameObj = *(uint32_t**)&g_game_obj_ptr;
 
     // Check if a player character is ready (calls pongFrontendContext_8280_g)
-    extern "C" bool CheckPlayerCharReady(void* gameObj, void* ctx, int flag);
-    bool isReady = CheckPlayerCharReady(pGameObj, this, 1);
+    bool isReady = pongFrontendContext_8280_g(pGameObj, this, 1);
 
     if (!isReady) {
         return false;
@@ -610,8 +614,7 @@ bool pongFrontendContext::DA80_Helper() {
     }
 
     // Get resolved index from player state
-    extern "C" int32_t GetPlayerStateIndex(void* ctx);
-    int32_t stateIdx = GetPlayerStateIndex(this);
+    int32_t stateIdx = pg_9B70_g_9B70_1(this);
 
     if (stateIdx < 0) {
         return false;
@@ -1061,6 +1064,11 @@ void pg_2DA8_g_cxx() {
 // ─────────────────────────────────────────────────────────────────────────────
 // CCalMoviePlayer — Small Function Implementations (≤64B)
 // ─────────────────────────────────────────────────────────────────────────────
+// CCalMoviePlayer is owned by game/misc/pong_misc.cpp.  This historical batch
+// duplicates the canonical implementations there and used method names that do
+// not exist in the class declaration. Keep it out of this translation unit until
+// the redundant source block is removed in the file-reorganization pass.
+#if 0
 //
 // CCalMoviePlayer is the movie/video playback system for the game.
 // It uses Xbox 360 kernel synchronization primitives (KEVENT objects)
@@ -1581,4 +1589,4 @@ void CCalMoviePlayer::AdvanceWriteIndex() {
         old_val = *pSemaphore;
     } while (!__sync_bool_compare_and_swap(pSemaphore, old_val, old_val + 1));
 }
-
+#endif

@@ -139,7 +139,9 @@ protected:
 };
 
 // Compile-time size verification
+#if UINTPTR_MAX == UINT32_MAX
 static_assert(sizeof(atDLNode) == 20, "atDLNode must be exactly 20 bytes");
+#endif
 
 /**
  * atSafeDLListSimple — Thread-Safe Doubly-Linked List (28 bytes)
@@ -198,6 +200,7 @@ public:
     // Access head/tail
     atDLNode* GetHead() const { return m_pHead; }
     atDLNode* GetTail() const { return m_pTail; }
+    void SetVTable(void* vtable) { m_pVTable = vtable; }
     
     // Iteration support
     class Iterator {
@@ -235,7 +238,9 @@ protected:
 };
 
 // Compile-time size verification
+#if UINTPTR_MAX == UINT32_MAX
 static_assert(sizeof(atSafeDLListSimple) == 28, "atSafeDLListSimple must be exactly 28 bytes");
+#endif
 
 /**
  * atDLList — Standard Doubly-Linked List

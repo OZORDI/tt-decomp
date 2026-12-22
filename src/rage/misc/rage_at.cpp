@@ -22,15 +22,15 @@ void atSingleton::ConditionalVirtualDispatch() {
         // Path 1: Flag is set - call vtable slot 37
         // This appears to be a cleanup or finalization method
         typedef void (*VTableFunc37)(void*);
-        void** vtable = *(void***)this;
-        VTableFunc37 func37 = (VTableFunc37)vtable[37];
+        void** dispatchTable = *(void***)this;
+        VTableFunc37 func37 = (VTableFunc37)dispatchTable[37];
         func37(this);
         
         // Call slot 37 again through another virtual dispatch
         // The second parameter (0x82027D04) is a 2-byte .rdata constant
         // likely used as a parameter or flag
-        vtable = *(void***)this;
-        func37 = (VTableFunc37)vtable[37];
+        dispatchTable = *(void***)this;
+        func37 = (VTableFunc37)dispatchTable[37];
         // Note: Original assembly suggests this might take a parameter
         // but the exact signature is unclear from the scaffold
         func37(this);
@@ -38,8 +38,8 @@ void atSingleton::ConditionalVirtualDispatch() {
         // Path 2: Flag is clear - call vtable slot 11
         // This appears to be a different operation, possibly initialization
         typedef void (*VTableFunc11)(void*);
-        void** vtable = *(void***)this;
-        VTableFunc11 func11 = (VTableFunc11)vtable[11];
+        void** dispatchTable = *(void***)this;
+        VTableFunc11 func11 = (VTableFunc11)dispatchTable[11];
         func11(this);
     }
 }
@@ -149,8 +149,8 @@ int atSingleton::HandleStateTransition(int transitionType) {
             // Get object at offset +36 and call its vtable slot 5
             void* obj = *(void**)((char*)this + 36);
             typedef void (*VTableFunc5)(void*, int);
-            void** vtable = *(void***)obj;
-            VTableFunc5 func5 = (VTableFunc5)vtable[5];
+            void** dispatchTable = *(void***)obj;
+            VTableFunc5 func5 = (VTableFunc5)dispatchTable[5];
             func5(obj, 1);
             
             return result;
@@ -162,8 +162,8 @@ int atSingleton::HandleStateTransition(int transitionType) {
             // Get object at offset +36 and call its vtable slot 12
             void* obj = *(void**)((char*)this + 36);
             typedef void (*VTableFunc12)(void*);
-            void** vtable = *(void***)obj;
-            VTableFunc12 func12 = (VTableFunc12)vtable[12];
+            void** dispatchTable = *(void***)obj;
+            VTableFunc12 func12 = (VTableFunc12)dispatchTable[12];
             func12(obj);
             
             // Clear flag at offset +56
@@ -560,7 +560,7 @@ int atSingleton::ReadBits8() {
 // ─────────────────────────────────────────────────────────────────────────────
 int atSingleton::InsertAtPosition(void* data, int position) {
     // Validate parameters
-    if (this == nullptr || data == nullptr) {
+    if (data == nullptr) {
         return 0;
     }
     

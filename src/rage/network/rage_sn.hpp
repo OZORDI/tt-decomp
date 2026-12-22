@@ -15,32 +15,32 @@
 #include <stdint.h>
 #include <stddef.h>
 
-namespace rage::12::UQosResult::rage::VrlQos::?$rlNotifier {
+namespace rage::generated_rtti::VrlQosNotifier12 {
 
 // ── rage::12::UQosResult::rage::VrlQos::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E6CC] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::12::UQosResult::rage::VrlQos::?$rlNotifier
+} // namespace rage::generated_rtti::VrlQosNotifier12
 
-namespace rage::2::VsnNotifyBase::rage::VsnSession::?$rlNotifier {
+namespace rage::generated_rtti::VsnSessionNotifier2 {
 
 // ── rage::2::VsnNotifyBase::rage::VsnSession::?$rlNotifier::NotifyHandler  [vtable @ 0x8205C7A4] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::2::VsnNotifyBase::rage::VsnSession::?$rlNotifier
+} // namespace rage::generated_rtti::VsnSessionNotifier2
 
-namespace rage::2::VsnNotifyBase::rage::VsnSessionFinder::?$rlNotifier {
+namespace rage::generated_rtti::VsnSessionFinderNotifier2 {
 
 // ── rage::2::VsnNotifyBase::rage::VsnSessionFinder::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E6E4] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::2::VsnNotifyBase::rage::VsnSessionFinder::?$rlNotifier
+} // namespace rage::generated_rtti::VsnSessionFinderNotifier2
 
 namespace rage {
 
@@ -734,77 +734,77 @@ struct EvtStartSucceeded {
 
 } // namespace rage
 
-namespace rage::X::rage::VrlAchievementReader::?$rlNotifier {
+namespace rage::generated_rtti::VrlAchievementReaderNotifierX {
 
 // ── rage::X::rage::VrlAchievementReader::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E6B4] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlAchievementReader::?$rlNotifier
+} // namespace rage::generated_rtti::VrlAchievementReaderNotifierX
 
-namespace rage::X::rage::VrlAchievementWriter::?$rlNotifier {
+namespace rage::generated_rtti::VrlAchievementWriterNotifierX {
 
 // ── rage::X::rage::VrlAchievementWriter::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E6A8] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlAchievementWriter::?$rlNotifier
+} // namespace rage::generated_rtti::VrlAchievementWriterNotifierX
 
-namespace rage::X::rage::VrlFriendsReader::?$rlNotifier {
+namespace rage::generated_rtti::VrlFriendsReaderNotifierX {
 
 // ── rage::X::rage::VrlFriendsReader::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E69C] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlFriendsReader::?$rlNotifier
+} // namespace rage::generated_rtti::VrlFriendsReaderNotifierX
 
-namespace rage::X::rage::VrlGamer::?$rlNotifier {
+namespace rage::generated_rtti::VrlGamerNotifierX {
 
 // ── rage::X::rage::VrlGamer::?$rlNotifier::NotifyHandler  [vtable @ 0x82068134] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlGamer::?$rlNotifier
+} // namespace rage::generated_rtti::VrlGamerNotifierX
 
-namespace rage::X::rage::VrlGamerProfileReader::?$rlNotifier {
+namespace rage::generated_rtti::VrlGamerProfileReaderNotifierX {
 
 // ── rage::X::rage::VrlGamerProfileReader::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E6C0] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlGamerProfileReader::?$rlNotifier
+} // namespace rage::generated_rtti::VrlGamerProfileReaderNotifierX
 
-namespace rage::X::rage::VrlSession::?$rlNotifier {
+namespace rage::generated_rtti::VrlSessionNotifierX {
 
 // ── rage::X::rage::VrlSession::?$rlNotifier::NotifyHandler  [vtable @ 0x82073BC4] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlSession::?$rlNotifier
+} // namespace rage::generated_rtti::VrlSessionNotifierX
 
-namespace rage::X::rage::VrlSessionFinder::?$rlNotifier {
+namespace rage::generated_rtti::VrlSessionFinderNotifierX {
 
 // ── rage::X::rage::VrlSessionFinder::?$rlNotifier::NotifyHandler  [vtable @ 0x8206E6D8] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlSessionFinder::?$rlNotifier
+} // namespace rage::generated_rtti::VrlSessionFinderNotifierX
 
-namespace rage::X::rage::VrlStatsReader::?$rlNotifier {
+namespace rage::generated_rtti::VrlStatsReaderNotifierX {
 
 // ── rage::X::rage::VrlStatsReader::?$rlNotifier::NotifyHandler  [vtable @ 0x82064F44] ──────────────────────────
 struct NotifyHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::X::rage::VrlStatsReader::?$rlNotifier
+} // namespace rage::generated_rtti::VrlStatsReaderNotifierX
 
 namespace rage {
 
@@ -852,14 +852,14 @@ struct hsmContext {
 
 } // namespace rage
 
-namespace rage::hsmContext {
+namespace rage::hsmContext_nested {
 
 // ── rage::hsmContext::Top  [vtable @ 0x82073F7C] ──────────────────────────
 struct Top {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::hsmContext
+} // namespace rage::hsmContext_nested
 
 namespace rage {
 
@@ -904,14 +904,14 @@ struct rlGamer {
 
 } // namespace rage
 
-namespace rage::rlGamer {
+namespace rage::rlGamer_nested {
 
 // ── rage::rlGamer::PresenceWorker  [vtable @ 0x820668DC] ──────────────────────────
 struct PresenceWorker {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::rlGamer
+} // namespace rage::rlGamer_nested
 
 namespace rage {
 
@@ -925,7 +925,7 @@ struct rlSession {
 
 } // namespace rage
 
-namespace rage::rlSession {
+namespace rage::rlSession_nested {
 
 // ── rage::rlSession::JoinWorker  [vtable @ 0x82068104] ──────────────────────────
 struct JoinWorker {
@@ -947,7 +947,7 @@ struct SessionWorker {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::rlSession
+} // namespace rage::rlSession_nested
 
 namespace rage {
 
@@ -978,14 +978,14 @@ struct snConnectionManager {
 
 } // namespace rage
 
-namespace rage::snConnectionManager {
+namespace rage::snConnectionManager_nested {
 
 // ── rage::snConnectionManager::MessageHandler  [vtable @ 0x8205C750] ──────────────────────────
 struct MessageHandler {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snConnectionManager
+} // namespace rage::snConnectionManager_nested
 
 namespace rage {
 
@@ -1005,7 +1005,7 @@ struct snCreateMachine {
 
 } // namespace rage
 
-namespace rage::snCreateMachine {
+namespace rage::snCreateMachine_nested {
 
 // ── rage::snCreateMachine::snHsmApplyingConfig  [vtable @ 0x82072C1C] ──────────────────────────
 struct snHsmApplyingConfig {
@@ -1042,7 +1042,7 @@ struct snHsmStartingSession {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snCreateMachine
+} // namespace rage::snCreateMachine_nested
 
 namespace rage {
 
@@ -1079,7 +1079,7 @@ struct snJoinMachine {
 
 } // namespace rage
 
-namespace rage::snJoinMachine {
+namespace rage::snJoinMachine_nested {
 
 // ── rage::snJoinMachine::snHsmAcceptingJoinRequest  [vtable @ 0x8207302C] ──────────────────────────
 struct snHsmAcceptingJoinRequest {
@@ -1101,9 +1101,9 @@ struct snHsmRequestingJoin {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snJoinMachine
+} // namespace rage::snJoinMachine_nested
 
-namespace rage::snJoinMachine::snHsmRequestingJoin {
+namespace rage::snJoinMachine_nested::snHsmRequestingJoin_nested {
 
 // ── rage::snJoinMachine::snHsmRequestingJoin::snHsmJoinPending  [vtable @ 0x82072F54] ──────────────────────────
 struct snHsmJoinPending {
@@ -1120,16 +1120,16 @@ struct snHsmWaitingForReply {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snJoinMachine::snHsmRequestingJoin
+} // namespace rage::snJoinMachine_nested::snHsmRequestingJoin_nested
 
-namespace rage::snJoinMachine {
+namespace rage::snJoinMachine_nested {
 
 // ── rage::snJoinMachine::snSendingGamerData  [vtable @ 0x82073074] ──────────────────────────
 struct snSendingGamerData {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snJoinMachine
+} // namespace rage::snJoinMachine_nested
 
 namespace rage {
 
@@ -1150,11 +1150,13 @@ struct snLeaveMachine {
 
 } // namespace rage
 
-namespace rage::snLeaveMachine {
+namespace rage::snLeaveMachine_nested {
 
 // ── rage::snLeaveMachine::snHsmAcceptingLeaveRequest  [vtable @ 0x8207339C] ──────────────────────────
 struct snHsmAcceptingLeaveRequest {
     void**      vtable;           // +0x00
+
+    void OnEnter();               // [14] @ 0x823E1530
 };
 
 // ── rage::snLeaveMachine::snHsmLocalLeavePending  [vtable @ 0x82073234] ──────────────────────────
@@ -1172,9 +1174,9 @@ struct snHsmRequestingLeave {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snLeaveMachine
+} // namespace rage::snLeaveMachine_nested
 
-namespace rage::snLeaveMachine::snHsmRequestingLeave {
+namespace rage::snLeaveMachine_nested::snHsmRequestingLeave_nested {
 
 // ── rage::snLeaveMachine::snHsmRequestingLeave::snHsmLeavePending  [vtable @ 0x8207330C] ──────────────────────────
 struct snHsmLeavePending {
@@ -1186,7 +1188,7 @@ struct snHsmWaitingForReply {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snLeaveMachine::snHsmRequestingLeave
+} // namespace rage::snLeaveMachine_nested::snHsmRequestingLeave_nested
 
 namespace rage {
 
@@ -1207,16 +1209,16 @@ struct snMigrateMachine {
 
 } // namespace rage
 
-namespace rage::snMigrateMachine {
+namespace rage::snMigrateMachine_nested {
 
 // ── rage::snMigrateMachine::snAcquiringHost  [vtable @ 0x820734F4] ──────────────────────────
 struct snAcquiringHost {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snMigrateMachine
+} // namespace rage::snMigrateMachine_nested
 
-namespace rage::snMigrateMachine::snAcquiringHost {
+namespace rage::snMigrateMachine_nested::snAcquiringHost_nested {
 
 // ── rage::snMigrateMachine::snAcquiringHost::snMigrating  [vtable @ 0x8207353C] ──────────────────────────
 struct snMigrating {
@@ -1228,18 +1230,18 @@ struct snNotifyingGuests {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snMigrateMachine::snAcquiringHost
+} // namespace rage::snMigrateMachine_nested::snAcquiringHost_nested
 
-namespace rage::snMigrateMachine {
+namespace rage::snMigrateMachine_nested {
 
 // ── rage::snMigrateMachine::snMigratingAsGuest  [vtable @ 0x820735CC] ──────────────────────────
 struct snMigratingAsGuest {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snMigrateMachine
+} // namespace rage::snMigrateMachine_nested
 
-namespace rage::snMigrateMachine::snMigratingAsGuest {
+namespace rage::snMigrateMachine_nested::snMigratingAsGuest_nested {
 
 // ── rage::snMigrateMachine::snMigratingAsGuest::snMigrating  [vtable @ 0x8207365C] ──────────────────────────
 struct snMigrating {
@@ -1251,7 +1253,7 @@ struct snWaitingForMigrateMsg {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snMigrateMachine::snMigratingAsGuest
+} // namespace rage::snMigrateMachine_nested::snMigratingAsGuest_nested
 
 namespace rage {
 
@@ -1360,7 +1362,7 @@ static_assert(offsetof(snSession, m_sessionHandle)     == 0x118, "snSession::m_s
 
 } // namespace rage
 
-namespace rage::snSession {
+namespace rage::snSession_nested {
 
 // ── rage::snSession::snRoot  [vtable @ 0x820736B4, vsize 0x48 → 18 entries] ──
 //
@@ -1379,9 +1381,9 @@ struct snRoot {
 };
 static_assert(offsetof(snRoot, m_pSession) == 0x10, "snRoot::m_pSession @ 0x10");
 
-} // namespace rage::snSession
+} // namespace rage::snSession_nested
 
-namespace rage::snSession::snRoot {
+namespace rage::snSession_nested::snRoot_nested {
 
 // ── rage::snSession::snRoot::snActive  [vtable @ 0x82073984, vsize 0x48] ──
 // Excavation: snActive_snRoot_snSession_rage → 12 virtuals.
@@ -1395,9 +1397,9 @@ struct snActive {
     uint32_t    m_pSelf;                // +0x14
 };
 
-} // namespace rage::snSession::snRoot
+} // namespace rage::snSession_nested::snRoot_nested
 
-namespace rage::snSession::snRoot::snActive {
+namespace rage::snSession_nested::snRoot_nested::snActive_nested {
 
 // ── rage::snSession::snRoot::snActive::snEnding  [vtable @ 0x82073B7C] ──────────────────────────
 struct snEnding {
@@ -1409,18 +1411,18 @@ struct snIdle {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot::snActive
+} // namespace rage::snSession_nested::snRoot_nested::snActive_nested
 
-namespace rage::snSession::snRoot::snActive::snIdle {
+namespace rage::snSession_nested::snRoot_nested::snActive_nested::snIdle_nested {
 
 // ── rage::snSession::snRoot::snActive::snIdle::snArbGuestRegistering  [vtable @ 0x82073A14] ──────────────────────────
 struct snArbGuestRegistering {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot::snActive::snIdle
+} // namespace rage::snSession_nested::snRoot_nested::snActive_nested::snIdle_nested
 
-namespace rage::snSession::snRoot::snActive {
+namespace rage::snSession_nested::snRoot_nested::snActive_nested {
 
 // ── rage::snSession::snRoot::snActive::snInProgress  [vtable @ 0x82073A5C] ──────────────────────────
 struct snInProgress {
@@ -1432,9 +1434,9 @@ struct snStarting {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot::snActive
+} // namespace rage::snSession_nested::snRoot_nested::snActive_nested
 
-namespace rage::snSession::snRoot::snActive::snStarting {
+namespace rage::snSession_nested::snRoot_nested::snActive_nested::snStarting_nested {
 
 // ── rage::snSession::snRoot::snActive::snStarting::snArbHostRegistering  [vtable @ 0x82073AEC] ──────────────────────────
 struct snArbHostRegistering {
@@ -1446,18 +1448,18 @@ struct snStartingSession {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot::snActive::snStarting
+} // namespace rage::snSession_nested::snRoot_nested::snActive_nested::snStarting_nested
 
-namespace rage::snSession::snRoot {
+namespace rage::snSession_nested::snRoot_nested {
 
 // ── rage::snSession::snRoot::snChangingPresence  [vtable @ 0x82073864] ──────────────────────────
 struct snChangingPresence {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot
+} // namespace rage::snSession_nested::snRoot_nested
 
-namespace rage::snSession::snRoot::snChangingPresence {
+namespace rage::snSession_nested::snRoot_nested::snChangingPresence_nested {
 
 // ── rage::snSession::snRoot::snChangingPresence::snChanging  [vtable @ 0x820738AC] ──────────────────────────
 struct snChanging {
@@ -1469,9 +1471,9 @@ struct snWaitingForReplies {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot::snChangingPresence
+} // namespace rage::snSession_nested::snRoot_nested::snChangingPresence_nested
 
-namespace rage::snSession::snRoot {
+namespace rage::snSession_nested::snRoot_nested {
 
 // ── rage::snSession::snRoot::snCreating  [vtable @ 0x820737D4] ──────────────────────────
 struct snCreating {
@@ -1503,7 +1505,7 @@ struct snMigrating {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSession::snRoot
+} // namespace rage::snSession_nested::snRoot_nested
 
 namespace rage {
 
@@ -1518,16 +1520,16 @@ struct snSessionFinder {
 
 } // namespace rage
 
-namespace rage::snSessionFinder {
+namespace rage::snSessionFinder_nested {
 
 // ── rage::snSessionFinder::slfRoot  [vtable @ 0x82074134] ──────────────────────────
 struct slfRoot {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSessionFinder
+} // namespace rage::snSessionFinder_nested
 
-namespace rage::snSessionFinder::slfRoot {
+namespace rage::snSessionFinder_nested::slfRoot_nested {
 
 // ── rage::snSessionFinder::slfRoot::slfFinal  [vtable @ 0x8207429C] ──────────────────────────
 struct slfFinal {
@@ -1539,9 +1541,9 @@ struct slfSearching {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSessionFinder::slfRoot
+} // namespace rage::snSessionFinder_nested::slfRoot_nested
 
-namespace rage::snSessionFinder::slfRoot::slfSearching {
+namespace rage::snSessionFinder_nested::slfRoot_nested::slfSearching_nested {
 
 // ── rage::snSessionFinder::slfRoot::slfSearching::slfFindingOnline  [vtable @ 0x82074254] ──────────────────────────
 struct slfFindingOnline {
@@ -1553,16 +1555,16 @@ struct slfFindingSyslink {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSessionFinder::slfRoot::slfSearching
+} // namespace rage::snSessionFinder_nested::slfRoot_nested::slfSearching_nested
 
-namespace rage::snSessionFinder::slfRoot::slfSearching::slfFindingSyslink {
+namespace rage::snSessionFinder_nested::slfRoot_nested::slfSearching_nested::slfFindingSyslink_nested {
 
 // ── rage::snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting  [vtable @ 0x8207420C] ──────────────────────────
 struct slfBroadcasting {
     void**      vtable;           // +0x00
 };
 
-} // namespace rage::snSessionFinder::slfRoot::slfSearching::slfFindingSyslink
+} // namespace rage::snSessionFinder_nested::slfRoot_nested::slfSearching_nested::slfFindingSyslink_nested
 
 namespace rage {
 

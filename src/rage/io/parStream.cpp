@@ -7,6 +7,7 @@
  */
 
 #include "rage/parStream.hpp"
+#include "rage/array_alloc.hpp"
 #include "rage/misc/rage_fi.hpp"
 #include <cstring>
 #include <cstdio>
@@ -1341,73 +1342,6 @@ void fiAsciiTokenizer::WriteNewline() {
     fiAsciiTokenizer_WriteChar(file, '\n');
     m_writeState = 2;
 }
-
-// ── Memory allocation helpers ───────────────────────────────────────────────
-
-// External functions used by allocation helpers
-extern "C" void fiAsciiTokenizer_ReportAllocError(const char* errorMsg);
-extern "C" void fiAsciiTokenizer_ExitWithCode(int exitCode);
-extern "C" void* rage_Alloc(uint32_t size);
-
-/**
- * AllocateUint32Array @ 0x820E76D8 | size: 0x64
- *
- * Allocates an array of uint32_t elements. Validates count against
- * max 0x3FFFFFFF. Returns nullptr if count is 0. Each element is 4 bytes.
- */
-extern "C" uint32_t* fiAsciiTokenizer_AllocateUint32Array(void* unused, uint32_t count) {
-    if (count > 0x3FFFFFFFu) {
-        fiAsciiTokenizer_ReportAllocError("allocation overflow");
-        fiAsciiTokenizer_ExitWithCode(1);
-    }
-
-    if (count != 0) {
-        return static_cast<uint32_t*>(rage_Alloc(count * 4));
-    }
-
-    return nullptr;
-}
-
-
-/**
- * AllocateBytes @ 0x8222D588 | size: 0x60
- *
- * Allocates a byte array. Validates count against max 0xFFFFFFFF.
- * Returns nullptr if count is 0. Each element is 1 byte.
- */
-extern "C" uint8_t* fiAsciiTokenizer_AllocateByteArray(void* unused, uint32_t count) {
-    if (count > 0xFFFFFFFFu) {
-        fiAsciiTokenizer_ReportAllocError("allocation overflow");
-        fiAsciiTokenizer_ExitWithCode(1);
-    }
-
-    if (count != 0) {
-        return static_cast<uint8_t*>(rage_Alloc(count));
-    }
-
-    return nullptr;
-}
-
-
-/**
- * AllocateUint16Array @ 0x822DF168 | size: 0x64
- *
- * Allocates an array of uint16_t elements. Validates count against
- * max 0x7FFFFFFF. Returns nullptr if count is 0. Each element is 2 bytes.
- */
-extern "C" uint16_t* fiAsciiTokenizer_AllocateUint16Array(void* unused, uint32_t count) {
-    if (count > 0x7FFFFFFFu) {
-        fiAsciiTokenizer_ReportAllocError("allocation overflow");
-        fiAsciiTokenizer_ExitWithCode(1);
-    }
-
-    if (count != 0) {
-        return static_cast<uint16_t*>(rage_Alloc(count * 2));
-    }
-
-    return nullptr;
-}
-
 
 } // namespace rage
 

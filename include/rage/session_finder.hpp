@@ -23,12 +23,10 @@
 #pragma once
 
 #include <stdint.h>
+#include "rage/hsmState.hpp"
+#include "rage/session_events.hpp"
 
 namespace rage {
-
-// Forward declarations
-class snNotifyBase;
-class hsmState;
 
 // ── Session Finder Event Notifications ──
 
@@ -124,15 +122,15 @@ protected:
  * Root state of session finder HSM.
  * Contains embedded sub-states at fixed offsets.
  */
-class snSessionFinder::slfRoot : public hsmState {
+class snSessionFinder::slfRoot : public ::hsmState {
 public:
     virtual ~slfRoot();  // @ 0x823EEE88
-    virtual void vfn_2();  // @ 0x823EE2B8 - State entry
+    virtual const char* GetStateName() const override;  // [2] @ 0x823EE2B8
     virtual void vfn_5();  // @ 0x823EEA40 - State update
     virtual void vfn_6();  // @ 0x823EEA80 - State event handler
     virtual void vfn_10();  // Unnamed - Get state info
     virtual void vfn_11();  // Unnamed - Get sub-state
-    virtual void vfn_12();  // @ 0x823EE2C8 - Main state processing
+    virtual void OnTick(void* event, bool* handled) override;  // [12] @ 0x823EE2C8
     
     // Nested states
     class slfSearching;
@@ -150,10 +148,10 @@ protected:
  * Active search state - coordinates system link and online searches.
  * Manages flags at offset +0x10D20 (68896) in parent structure.
  */
-class snSessionFinder::slfRoot::slfSearching : public hsmState {
+class snSessionFinder::slfRoot::slfSearching : public ::hsmState {
 public:
     virtual ~slfSearching();  // @ 0x823EEEF8
-    virtual void vfn_2();  // @ 0x823EE450 - State entry
+    virtual const char* GetStateName() const override;  // [2] @ 0x823EE450
     virtual void vfn_5();  // @ 0x823EE910 - State update
     virtual void vfn_6();  // @ 0x823EE950 - State event handler
     virtual void vfn_14();  // @ 0x823EE460 - Initialize search
@@ -172,10 +170,10 @@ protected:
  * System link discovery state - searches for local network sessions.
  * Accesses network state fields at offsets +0x914, +0x918, +0x91C, +0x928.
  */
-class snSessionFinder::slfRoot::slfSearching::slfFindingSyslink : public hsmState {
+class snSessionFinder::slfRoot::slfSearching::slfFindingSyslink : public ::hsmState {
 public:
     virtual ~slfFindingSyslink();  // @ 0x823EEF50
-    virtual void vfn_2();  // @ 0x823EE4C8 - State entry
+    virtual const char* GetStateName() const override;  // [2] @ 0x823EE4C8
     virtual void vfn_14();  // @ 0x823EE4D8 - System link search logic
     
     // Nested state: Broadcasting
@@ -186,11 +184,11 @@ public:
  * slfBroadcasting @ 0x8207420C
  * Broadcasting state - actively broadcasts search requests on local network.
  */
-class snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting : public hsmState {
+class snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting : public ::hsmState {
 public:
     virtual ~slfBroadcasting();  // @ 0x823EEB00
-    virtual void vfn_2();  // @ 0x823EE590 - State entry
-    virtual void vfn_12();  // @ 0x823EE658 - Broadcast processing
+    virtual const char* GetStateName() const override;  // [2] @ 0x823EE590
+    virtual void OnTick(void* event, bool* handled) override;  // [12] @ 0x823EE658
     virtual void vfn_14();  // @ 0x823EE5A0 - Start broadcasting
     virtual void vfn_15();  // @ 0x823EE610 - Stop broadcasting
 };
@@ -199,10 +197,10 @@ public:
  * slfFindingOnline @ 0x82074254
  * Online matchmaking state - searches Xbox Live for sessions.
  */
-class snSessionFinder::slfRoot::slfSearching::slfFindingOnline : public hsmState {
+class snSessionFinder::slfRoot::slfSearching::slfFindingOnline : public ::hsmState {
 public:
     virtual ~slfFindingOnline() = default;
-    virtual void vfn_2();  // @ 0x823EE748 - State entry
+    virtual const char* GetStateName() const override;  // [2] @ 0x823EE748
     virtual void vfn_14();  // @ 0x823EE758 - Online search logic
     virtual void vfn_15();  // @ 0x823EE8D0 - Cleanup online search
 };
@@ -211,10 +209,10 @@ public:
  * slfFinal @ 0x8207429C
  * Final state - search complete.
  */
-class snSessionFinder::slfRoot::slfFinal : public hsmState {
+class snSessionFinder::slfRoot::slfFinal : public ::hsmState {
 public:
     virtual ~slfFinal() = default;
-    virtual void vfn_2();  // @ 0x823EE9D0 - State entry
+    virtual const char* GetStateName() const override;  // [2] @ 0x823EE9D0
     virtual void vfn_14();  // @ 0x823EE9E0 - Final processing
 };
 

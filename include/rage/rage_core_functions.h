@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include "rage/fiStreamBuf.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -60,22 +61,7 @@ const char* rage_GetExecutableName(void);
 // File Stream Buffer Management
 // ============================================================================
 
-struct fiStreamBuf;
-
-/**
- * fiStreamBuf_Reset @ 0x822E3AC8 | size: 0x6C
- * 
- * Reset file stream buffer to initial state.
- * Flushes any pending data and reinitializes the buffer.
- * 
- * Parameters:
- *   pBuf       - Pointer to fiStreamBuf object
- *   resetParam - Reset parameter (typically 0)
- * 
- * Returns:
- *   0 on success, -1 on failure
- */
-int fiStreamBuf_Reset(struct fiStreamBuf* pBuf, int resetParam);
+/* Buffered stream declarations are shared through rage/fiStreamBuf.h. */
 
 /**
  * fiStreamBuf_OpenAll @ 0x822E3040 | size: 0x78
@@ -91,17 +77,6 @@ int fiStreamBuf_Reset(struct fiStreamBuf* pBuf, int resetParam);
  *   extra    - Extra parameter forwarded to open
  */
 void fiStreamBuf_OpenAll(void* pFactory, const char* path, void* aux, void* unused, void* extra);
-
-/**
- * fiStreamBuf_Close @ 0x822E3B38 | size: 0x70
- * 
- * Close file stream buffer.
- * Flushes pending data and releases resources.
- * 
- * Returns:
- *   0 on success
- */
-int fiStreamBuf_Close(struct fiStreamBuf* pBuf);
 
 // ============================================================================
 // Graphics Device Management

@@ -212,7 +212,8 @@ void plrPropMgr::InitAssets()
     }
 
     // Register as the global plrPropMgr singleton
-    g_plrPropMgrInstance = (uint32_t)this;
+    g_plrPropMgrInstance = static_cast<uint32_t>(
+        reinterpret_cast<uintptr_t>(this));
 }
 
 /**
@@ -317,7 +318,8 @@ uint32_t gdShotSet::GetResolvedBoneValue(uint32_t index)
     }
 
     uint32_t* skeletonDict = (uint32_t*)g_skeletonData;
-    uint32_t* boneArray = (uint32_t*)skeletonDict[9];  // +36: bone data array
+    uint32_t* boneArray = reinterpret_cast<uint32_t*>(
+        static_cast<uintptr_t>(skeletonDict[9]));  // +36: bone data array
     return boneArray[boneIndex];
 }
 
@@ -346,14 +348,17 @@ void* gdShotSet::GetBoneName(uint32_t index)
     if (boneIndex == BONE_INDEX_INVALID) {
         // Bone not yet resolved — read name from attachment data
         uint32_t* attachment = (uint32_t*)m_pAttachments[index];
-        return (void*)attachment[4];  // +16: bone name string
+        return reinterpret_cast<void*>(
+            static_cast<uintptr_t>(attachment[4]));  // +16: bone name string
     }
 
     // Resolved — read name from the global skeleton dictionary
     uint32_t* skeletonDict = (uint32_t*)g_skeletonData;
-    uint32_t** bonePtrArray = (uint32_t**)skeletonDict[9];  // +36
+    uint32_t** bonePtrArray = reinterpret_cast<uint32_t**>(
+        static_cast<uintptr_t>(skeletonDict[9]));  // +36
     uint32_t* boneObj = bonePtrArray[boneIndex];
-    return (void*)boneObj[4];  // +16: bone name string
+    return reinterpret_cast<void*>(
+        static_cast<uintptr_t>(boneObj[4]));  // +16: bone name string
 }
 
 /**
@@ -408,7 +413,8 @@ void gdShotSet::ResolveBoneNames()
 
     for (uint32_t i = 0; i < m_attachmentCount; i++) {
         uint32_t* attachment = (uint32_t*)m_pAttachments[i];
-        const char* boneName = (const char*)attachment[4];  // +16: bone name
+        const char* boneName = reinterpret_cast<const char*>(
+            static_cast<uintptr_t>(attachment[4]));  // +16: bone name
 
         // Look up bone index by name in the global skeleton
         int32_t resolvedIndex = crSkeletonData_FindBoneByName(g_skeletonData, boneName);
@@ -420,10 +426,12 @@ void gdShotSet::ResolveBoneNames()
 
         // Log warning if bone was not found
         if (m_pBoneIndices[i] == BONE_INDEX_INVALID) {
-            const char* failedBoneName = (const char*)((uint32_t*)m_pAttachments[i])[4];
+            const char* failedBoneName = reinterpret_cast<const char*>(
+                static_cast<uintptr_t>(
+                    static_cast<uint32_t*>(m_pAttachments[i])[4]));
             nop_DebugLog(
                 "gdCrAttachmentData::PostLoadCreature() - bone '%s' does not exist",
-                (uint32_t)failedBoneName);
+                static_cast<uint32_t>(reinterpret_cast<uintptr_t>(failedBoneName)));
         }
     }
 }
@@ -439,8 +447,9 @@ void gdShotSet::ResolveBoneNames()
 bool gdShotSet::AdvanceIndex()
 {
     if (m_bIsActive) {
-        m_currentIdx = (uint32_t)math_WrapIndex(
-            m_currentIdx + 1, 0, m_boneIndexCount - 1);
+        m_currentIdx = static_cast<uint32_t>(math_WrapIndex(
+            static_cast<int32_t>(m_currentIdx + 1u), 0,
+            static_cast<int32_t>(m_boneIndexCount) - 1));
     }
     return m_bIsActive;
 }

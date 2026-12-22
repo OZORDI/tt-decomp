@@ -37,7 +37,7 @@
  *   +0x30  const char* m_stringParam ← extra string; fixed up if non-null
  */
 
-#include "../game/pong_creature.hpp"
+#include "game/creature/pong_creature.hpp"
 #include <cstdint>
 #include <cstdlib>  // atexit
 
@@ -47,7 +47,9 @@
 
 // RAGE base class destructor called at the end of pcrAnimEvent's own dtor.
 // rage::ReleaseSingleton tears down the atSingleton base in the vtable chain.
-extern void rage::ReleaseSingleton(void* obj);
+namespace rage {
+void ReleaseSingleton(void* obj);
+}
 
 // Heap allocator / deallocator (RAGE custom).
 extern void rage_free(void* ptr);
@@ -211,7 +213,7 @@ static inline const char* FixupStringPtr(const char* rawPtr, const void* loadCtx
     uint32_t        base      = ctx[1];          // +0x04
     uint32_t        entrySize = ctx[0x13];       // +0x4C  (19th word)
 
-    uint32_t addr  = reinterpret_cast<uintptr_t>(rawPtr);
+    uint32_t addr  = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(rawPtr));
     uint32_t index = (addr - base) / entrySize;
 
     // Entry pointer at loadCtx[(index+2)*4].

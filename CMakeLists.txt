@@ -31,6 +31,8 @@ include_directories(${SDL2_INCLUDE_DIRS})
 include_directories(${OPENGL_INCLUDE_DIRS})
 include_directories(${GLEW_INCLUDE_DIRS})
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/include)
 
 # Add definitions
 add_definitions(${SDL2_DEFINITIONS})
@@ -68,6 +70,12 @@ set(SOURCES
     src/rage/animation/rage_anim.cpp
     src/rage/audio/audio_control_wrappers.cpp
     src/rage/audio/rage_audio.cpp
+    src/rage/audio/aud_bank.cpp
+    src/rage/audio/aud_control.cpp
+    src/rage/audio/aud_control_group.cpp
+    src/rage/audio/aud_control_manager.cpp
+    src/rage/audio/aud_scene.cpp
+    src/rage/audio/aud_voice.cpp
     src/rage/core/fsmMachine.c
     src/rage/core/game_loop.c
     src/rage/core/hsm.cpp
@@ -79,10 +87,12 @@ set(SOURCES
     src/rage/data/at_types.cpp
     src/rage/data/par_xml_types.cpp
     src/rage/memory/rage_memory.cpp
+    src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
     src/rage/io/rage_par.cpp
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
+    src/rage/io/fiAsciiTokenizerState.cpp
     src/rage/io/fiStreamBuf.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
@@ -117,10 +127,18 @@ set(SOURCES
     src/game/audio/pong_audio_effects.cpp
     src/game/ball/pong_ball.cpp
     src/game/camera/pong_camera.cpp
+    src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp
     src/game/creature/pong_creature.cpp
     src/game/drill/pong_drill.cpp
     src/game/misc/cm_operators.cpp
+    src/game/misc/cm_animation_factories.cpp
+    src/game/misc/cm_camera_factories.cpp
+    src/game/misc/cm_condition.cpp
+    src/game/misc/cm_logic_factories.cpp
+    src/game/misc/cm_math_factories.cpp
+    src/game/misc/cm_object_factories.cpp
+    src/game/misc/cm_signal_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/network/pong_network.cpp
     src/game/network/pong_network_classes.cpp
@@ -128,7 +146,11 @@ set(SOURCES
     src/game/network/msg_msg_sink.cpp
     src/game/network/xonline_strings.cpp
     src/game/player/pong_player.cpp
+    src/game/player/pong_player_swing.cpp
     src/game/pong_render.cpp
+    src/game/pong_scrn_trans_swipe.cpp
+    src/game/pong_scrn_trans_swipe_data.cpp
+    src/game/pong_scrn_trans_crossfade.cpp
     src/game/match/hsm_log_strings.cpp
     src/game/match/pong_states.cpp
     src/game/match/match_rtti_strings.cpp
@@ -140,9 +162,18 @@ set(SOURCES
 
     # Physics
     src/physics/ph_physics.cpp
+    src/physics/ph_articulated_collider.cpp
+    src/physics/ph_bound_capsule.cpp
+    src/physics/ph_bound_geometry.cpp
+    src/physics/ph_bound_octree.cpp
+    src/physics/ph_bound_primitives.cpp
+    src/physics/ph_instances.cpp
+    src/physics/ph_joints.cpp
+    src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     
     # Graphics
+    src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_render.cpp
@@ -154,6 +185,18 @@ set(SOURCES
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
 )
+
+# Transition arithmetic preserves separate single-precision instructions.
+# Swipe color interpolation uses explicit std::fma; other pairs stay separate.
+if(MSVC)
+    set_property(SOURCE
+        src/game/pong_scrn_trans_swipe.cpp src/game/pong_scrn_trans_crossfade.cpp
+        APPEND_STRING PROPERTY COMPILE_FLAGS " /fp:strict")
+else()
+    set_property(SOURCE
+        src/game/pong_scrn_trans_swipe.cpp src/game/pong_scrn_trans_crossfade.cpp
+        APPEND_STRING PROPERTY COMPILE_FLAGS " -ffp-contract=off")
+endif()
 
 # Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
@@ -220,3 +263,10 @@ message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "SDL2 version: ${SDL2_VERSION}")
 message(STATUS "OpenGL found: ${OPENGL_FOUND}")
 message(STATUS "GLEW found: ${GLEW_FOUND}")
+
+# Optional focused regressions; also configurable directly from tools/tests.
+option(TT_BUILD_NATIVE_TESTS "Build the isolated native render regression tests" OFF)
+if(TT_BUILD_NATIVE_TESTS)
+    enable_testing()
+    add_subdirectory(tools/tests)
+endif()

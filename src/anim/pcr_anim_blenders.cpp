@@ -74,7 +74,7 @@ extern void rage_DebugLog(const void*, const void*, uint32_t);
 // Animation blender control functions
 extern void crAnimBlenderState_Init(void* obj);  // @ 0x8224C810  reset/clear
 extern void util_C930(void* obj);                // @ 0x8224C930  query active clip
-extern void util_CDF0(void* blender,
+extern bool util_CDF0(void* blender,
                       const void* clipDesc,
                       uint32_t flags);           // @ 0x8224CDF0  start clip
 extern void SetPageGroupVisible(void* obj);              // @ 0x8224CFE0  GetCurrentClip
@@ -185,14 +185,14 @@ void* pcrFaceAnimBlender::StartPostPoint()
     // The body-anim object maintains an array of clip entries.
     // Each entry carries a sub-object at +16 that holds the clip data at +32.
     // We need this pointer to key into the face-material hash table below.
-    void* clipData = nullptr;
+    const char* clipData = nullptr;
     int32_t clipIdx = animObj->m_activeClipIdx;
     if (clipIdx >= 0)
     {
         void*  clipEntry  = animObj->m_pClipArray[clipIdx];
         void*  clipSubObj = *reinterpret_cast<void**>(
                                 static_cast<char*>(clipEntry) + 16);
-        clipData          = *reinterpret_cast<void**>(
+        clipData          = *reinterpret_cast<const char**>(
                                 static_cast<char*>(clipSubObj) + 32);
     }
 
@@ -678,9 +678,40 @@ bool pcrPostPointBlender::IsFinished() const
 // Animation utility stubs — moved from stubs.cpp
 // ============================================================================
 
-/** util_CDF0 @ 0x8224CDF0 | size: 0xB4 — animation data copy */
-void util_CDF0(void* dest, const void* src, unsigned int size) {
-    (void)dest; (void)src; (void)size;
+extern "C" void atSingleton_CEA8_p46(void* blender);  // @ 0x8224CEA8 — ends the active clip
+
+/**
+ * util_CDF0 @ 0x8224CDF0 | size: 0xB4
+ *
+ * Makes `clipDesc` the active clip, ending any clip already active. Does
+ * nothing and returns false when flag 0x100 at +0x4A is set. The low byte of
+ * `flags` selects looping (flag 0x20).
+ */
+bool util_CDF0(void* blender, const void* clipDesc, uint32_t flags) {
+    auto* bytes = static_cast<uint8_t*>(blender);
+    auto& activeCount = *reinterpret_cast<uint16_t*>(bytes + 0x48);
+    auto& stateFlags  = *reinterpret_cast<uint16_t*>(bytes + 0x4A);
+
+    if (stateFlags & 0x100) {
+        return false;
+    }
+
+    if (activeCount != 0) {
+        atSingleton_CEA8_p46(blender);
+    }
+    crAnimBlenderState_Init(blender);
+
+    // Guest pointer field
+    *reinterpret_cast<uint32_t*>(bytes + 0x44) =
+        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(clipDesc));
+    activeCount = 1;
+    stateFlags |= 0x01;
+    if (static_cast<uint8_t>(flags) != 0) {
+        stateFlags |= 0x20;
+    } else {
+        stateFlags &= static_cast<uint16_t>(~0x20);
+    }
+    return true;
 }
 
 /** util_C930 @ 0x8224C930 | size: 0x4C0 — animation blend state update */
@@ -688,4 +719,3 @@ void util_C930(void* blendState) { (void)blendState; }
 
 /** util_B8A0 @ 0x8225B8A0 | size: 0x118 — animation interpolation */
 void util_B8A0(void* animState) { (void)animState; }
-

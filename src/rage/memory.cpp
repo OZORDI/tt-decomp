@@ -7,6 +7,8 @@
 
 #include "memory.hpp"
 
+#include <initializer_list>
+
 // External function declarations
 extern void CCalChannel_60A8_p46(void *obj, uint32_t param);
 extern void grcDevice_Shutdown(void *obj);
@@ -15,6 +17,9 @@ extern void *rage_strDuplicate(const char *str);
 extern void datArray_Grow(void *array, uint32_t newCapacity);
 extern uint8_t rage_FindSingleton(void *ptr);
 extern void *g_allocator_ptr;
+extern void datBase_Dtor(void* object);
+extern void datBase_InitChain_057A4(atSingleton* obj);
+extern void *crAnimation_Construct(const char *name, int flag1, int flag2);
 void datArray_DestroyGeneric(uint8_t *arrayData);
 
 // Global data
@@ -1008,8 +1013,7 @@ void ph_LookupStringAndStoreResult(atSingleton *dest, void *param) {
   char buffer[64];
   buffer[0] = 0;
 
-  extern void memset(void *ptr, int value, size_t size);
-  memset(buffer + 1, 0, 63);
+  std::memset(buffer + 1, 0, 63);
 
   // Get object from param's +4 field and call vtable slot 1
   void *paramObj = *(void **)((uint8_t *)param + 4);
@@ -1119,7 +1123,6 @@ void *crAnimation_LoadByName(atSingleton *loader, const char *animName,
   uint8_t found = crAnimCache_TryFindEntry(animCache, filename, "");
 
   if (found) {
-    extern void *crAnimation_Construct(const char *name, int flag1, int flag2);
     animation = crAnimation_Construct(animName, 1, 0);
   }
 
@@ -2645,7 +2648,8 @@ void audEffect_AllocAndInit(uint8_t *context, void *allocator, void **outPtr) {
   void *effect = allocFunc(allocator, 148);
 
   if (effect == nullptr) {
-    effect = nullptr;
+    *outPtr = nullptr;
+    return;
   } else {
     uint32_t typeId = *(uint32_t *)(context + 4);
     effect = atSingleton_1E58_fw(effect, typeId);
@@ -3228,7 +3232,8 @@ extern uint32_t *g_atSingleton_01B0_netBase;   // @ 0x?? + 25648
 
 void atSingleton_01B0_h(uint8_t *out, uint32_t paramByte) {
   uint32_t mode = g_atSingleton_01B0_machine[1];  // [+4]
-  uint32_t baseTable = reinterpret_cast<uint32_t>(g_atSingleton_01B0_tableBase);
+  uint32_t baseTable = static_cast<uint32_t>(
+      reinterpret_cast<uintptr_t>(g_atSingleton_01B0_tableBase));
 
   uint8_t *record;
   if (mode <= 3) {
@@ -3252,10 +3257,13 @@ void atSingleton_01B0_h(uint8_t *out, uint32_t paramByte) {
   *reinterpret_cast<uint32_t *>(out + 0) = tmp80;
 
   uint32_t *netState = g_atSingleton_01B0_netBase;
-  uint32_t *side0    = reinterpret_cast<uint32_t *>(netState[116 / 4]);
-  uint32_t *side1    = reinterpret_cast<uint32_t *>(netState[120 / 4]);
+  uint32_t *side0 = reinterpret_cast<uint32_t *>(
+      static_cast<uintptr_t>(netState[116 / 4]));
+  uint32_t *side1 = reinterpret_cast<uint32_t *>(
+      static_cast<uintptr_t>(netState[120 / 4]));
 
-  if (side0[472 / 4] != 0 && side1[472 / 4] == 0) {
+  if (side0 != nullptr && side1 != nullptr &&
+      side0[472 / 4] != 0 && side1[472 / 4] == 0) {
     // scaffold has an inverted check (both active warn); preserved as written.
     nop_8240E6D0("atSingleton_01B0_h - both sides report active");
     side0 = nullptr;
@@ -3270,15 +3278,19 @@ void atSingleton_01B0_h(uint8_t *out, uint32_t paramByte) {
 
   // Copy two 8-dword blocks from (side0 + 36) and (side0 + 68) into out+8/out+40
   // (or swapped when side != 0).
-  const uint32_t *blockA = reinterpret_cast<const uint32_t *>(
-      reinterpret_cast<const uint8_t *>(side0) + 36);
-  const uint32_t *blockB = reinterpret_cast<const uint32_t *>(
-      reinterpret_cast<const uint8_t *>(side0) + 68);
+  if (side0 != nullptr) {
+    const uint32_t *blockA = reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(side0) + 36);
+    const uint32_t *blockB = reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(side0) + 68);
 
-  uint32_t *dstA = reinterpret_cast<uint32_t *>(out + (side ? 8 : 40));
-  uint32_t *dstB = reinterpret_cast<uint32_t *>(out + (side ? 40 : 8));
-  for (int i = 0; i < 8; ++i) dstA[i] = blockA[i];
-  for (int i = 0; i < 8; ++i) dstB[i] = blockB[i];
+    uint32_t *dstA = reinterpret_cast<uint32_t *>(out + (side ? 8 : 40));
+    uint32_t *dstB = reinterpret_cast<uint32_t *>(out + (side ? 40 : 8));
+    for (int i = 0; i < 8; ++i) dstA[i] = blockA[i];
+    for (int i = 0; i < 8; ++i) dstB[i] = blockB[i];
+  } else {
+    std::memset(out + 8, 0, 64);
+  }
 
   uint32_t field28 = side0 ? side0[28 / 4] : 0u;
   uint32_t field32 = side0 ? side0[32 / 4] : 0u;
@@ -3288,7 +3300,7 @@ void atSingleton_01B0_h(uint8_t *out, uint32_t paramByte) {
   // out[+80..+83]: 16-bit entries pulled from two constant tables (62644 /
   // 56252 offsets within baseTable). Kept literal per scaffold.
   uint32_t *tbl = reinterpret_cast<uint32_t *>(
-      reinterpret_cast<uintptr_t>(baseTable));
+      static_cast<uintptr_t>(baseTable));
   uint16_t h80 = static_cast<uint16_t>(tbl[side ? (56252 / 4) : (62644 / 4)]);
   uint16_t h82 = static_cast<uint16_t>(tbl[side ? (62644 / 4) : (56252 / 4)]);
   *reinterpret_cast<uint16_t *>(out + 80) = h80;

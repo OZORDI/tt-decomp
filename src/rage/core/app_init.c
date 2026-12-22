@@ -23,8 +23,8 @@
  *   g_pGrcRenderer2  @ 0x825EBC3C — secondary renderer reference
  *   g_pGrcDevice     @ 0x82606404 — active hardware device object
  *   g_pGameLoop      @ 0x82606400 — game-loop singleton
- *   g_kTicksPerSec   @ (0x82027108 + 2204) — float: CPU ticks-per-second scale
- *   g_kFrameSnapThresh @ (0x82027108 + 0) — float: frame-time snap threshold (s)
+ *   g_kTicksPerSec   @ 0x8202D9A4 — float: CPU ticks-per-second scale
+ *   g_kFrameSnapThresh @ 0x8202D108 — float: frame-time snap threshold (s)
  *   g_kFrameAlpha    @ (0x825C4930) — float: EMA alpha for frame smoothing
  *   g_kOneMinusAlpha @ 0x8202CFE8  — float: 1 - EMA alpha
  */
@@ -45,8 +45,8 @@ extern struct    grcFlagsObj g_grcFlagsObj;                // @ 0x825D5A24
 extern const float g_kZero;
 
 // Timing / smoothing constants
-extern const float g_kTicksPerSec;       // @ (0x82027108 + 2204) — ticks → seconds scale
-extern const float g_kFrameSnapThresh;   // @ (0x82027108 +    0) — deviation that triggers snap
+extern const float g_kTicksPerSec;       // @ 0x8202D9A4 — ticks → seconds scale
+extern const float g_kFrameSnapThresh;   // @ 0x8202D108 — deviation that triggers snap
 extern const float g_kFrameAlpha;        // @ 0x825C4930          — EMA alpha weight
 extern const float g_kOneMinusAlpha;     // @ 0x8202CFE8          — 1.0 - g_kFrameAlpha
 

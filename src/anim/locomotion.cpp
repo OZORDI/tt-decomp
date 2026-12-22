@@ -237,9 +237,35 @@ extern "C" void LocomotionStateMf_UpdateTransforms(void* self) { (void)self; }
  *
  * Referenced as extern from game/ball/pong_ball.cpp:21.
  */
-void* mfMotionClipRAGE_B8D8_g(void* self, unsigned int a, unsigned int b, unsigned int c)
+void* mfMotionClipRAGE_B8D8_g(void* registry, const char* clipName,
+                              unsigned int lookupFlags, unsigned int reserved)
 {
-    (void)self; (void)a; (void)b; (void)c;
+    (void)lookupFlags;
+    (void)reserved;
+
+    if (registry == nullptr || clipName == nullptr) {
+        return nullptr;
+    }
+
+    const auto* registryBytes = static_cast<const uint8_t*>(registry);
+    const uint32_t entriesAddress =
+        *reinterpret_cast<const uint32_t*>(registryBytes);
+    const uint16_t entryCount =
+        *reinterpret_cast<const uint16_t*>(registryBytes + 12);
+    uint8_t* entry = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(entriesAddress));
+
+    for (uint16_t entryIndex = 0; entryIndex < entryCount;
+         ++entryIndex, entry += 192) {
+        const uint32_t entryNameAddress =
+            *reinterpret_cast<const uint32_t*>(entry);
+        const char* entryName = reinterpret_cast<const char*>(
+            static_cast<uintptr_t>(entryNameAddress));
+        if (entryName != nullptr && std::strcmp(entryName, clipName) == 0) {
+            return entry;
+        }
+    }
+
     return nullptr;
 }
 

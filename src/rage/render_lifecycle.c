@@ -35,7 +35,6 @@ extern const float k_aspectRatioScale;   /* lbl_8202D108 @ 0x8202D108 */
 extern void rage_GetExecutableName(const char* pKey, uint32_t* pOut);
 extern void _crt_tls_fiber_setup(void);
 extern void VdQueryVideoMode(void* pMode);
-extern void memcpy(void* dst, const void* src, uint32_t size);
 
 /* Render target management */
 extern void* grcRenderTarget_CreatePrimary(void* vtable, uint32_t flags, uint32_t param1,
@@ -272,7 +271,7 @@ int ConfigureRenderTargets(void* pRootGameObj, void* pConfig) {
     uint32_t createPrimary = *(uint32_t*)(pCfg + 60);
     if (createPrimary == 0) {
         void* pTarget = grcRenderTarget_CreatePrimary(
-            (void*)vtable, flags, 1, 1, 0, targetMode, 0, 3, 0
+            (void*)(uintptr_t)vtable, flags, 1, 1, 0, targetMode, 0, 3, 0
         );
         
         if (pTarget == NULL) {
@@ -286,7 +285,7 @@ int ConfigureRenderTargets(void* pRootGameObj, void* pConfig) {
     uint32_t createSecondary = *(uint32_t*)(pCfg + 56);
     if (createSecondary == 0) {
         void* pTarget = grcRenderTarget_CreateSecondary(
-            (void*)vtable, flags, formatFlags, width, 0
+            (void*)(uintptr_t)vtable, flags, formatFlags, width, 0
         );
         
         if (pTarget == NULL) {
@@ -301,7 +300,7 @@ int ConfigureRenderTargets(void* pRootGameObj, void* pConfig) {
     uint32_t createTertiary = *(uint32_t*)(pCfg + 36);
     if (createTertiary != 0) {
         void* pTarget = grcRenderTarget_CreateSecondary(
-            (void*)vtable, flags, format, width, 0
+            (void*)(uintptr_t)vtable, flags, format, width, 0
         );
         
         if (pTarget == NULL) {

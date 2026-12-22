@@ -20,16 +20,15 @@ extern "C" void rage_free(void* ptr);
  * or other data structures built on top of arrays.
  */
 struct atArrayElement {
-    void* pData;              // +0x00: Pointer to element data (has vtable)
-    uint32_t flags;           // +0x04: Element flags/attributes
-    atArrayElement* pNext;    // +0x08: Next element in chain (optional)
+    uint32_t objectOrAllocation; // +0x00: guest vtable/allocation address
+    uint32_t flags;              // +0x04: Element flags/attributes
+    uint32_t next;               // +0x08: guest address of next child
 };
 
 static_assert(sizeof(atArrayElement) == 12, "atArrayElement must be 12 bytes");
 
 /**
- * xmlTree_vfn_1 @ 0x821A8118 | size: 0x68
- * Original symbol: atArrayElement_Destroy
+ * rage_8118 @ 0x821A8118 | size: 0x68
  * 
  * Virtual destructor for XML tree nodes (vtable slot 1).
  * 
@@ -45,33 +44,37 @@ static_assert(sizeof(atArrayElement) == 12, "atArrayElement must be 12 bytes");
  * Parameters:
  *   pElement - Pointer to atArrayElement (XML tree node)
  */
-extern "C" void xmlTree_vfn_1(atArrayElement* pElement) {
+extern "C" void rage_8118(atArrayElement* pElement) {
     // Traverse and destruct all child nodes in the chain
-    atArrayElement* pChild = pElement->pNext;
+    uint32_t childAddress = pElement->next;
     
-    while (pChild != nullptr) {
-        // Get vtable from the child's data object
-        void** vtable = *reinterpret_cast<void***>(pChild->pData);
+    while (childAddress != 0) {
+        auto* child = reinterpret_cast<atArrayElement*>(
+            static_cast<uintptr_t>(childAddress));
+        auto* vtable = reinterpret_cast<uint32_t*>(
+            static_cast<uintptr_t>(child->objectOrAllocation));
         
         // Save next pointer before destroying current child
-        atArrayElement* pNextChild = pChild->pNext;
+        const uint32_t nextChildAddress = child->next;
         
         // Call vtable[0] (destructor) with parameter 1 (free flag)
         typedef void (*DestructorFn)(void*, int);
-        DestructorFn destructor = reinterpret_cast<DestructorFn>(vtable[0]);
-        destructor(pChild->pData, 1);
+        DestructorFn destructor = reinterpret_cast<DestructorFn>(
+            static_cast<uintptr_t>(vtable[0]));
+        destructor(child, 1);
         
         // Move to next child
-        pChild = pNextChild;
+        childAddress = nextChildAddress;
     }
     
     // Free the root element's data
-    rage_free(pElement->pData);
+    rage_free(reinterpret_cast<void*>(
+        static_cast<uintptr_t>(pElement->objectOrAllocation)));
 }
 
 // Alias for compatibility
 extern "C" void atArrayElement_Destroy(atArrayElement* pElement) {
-    xmlTree_vfn_1(pElement);
+    rage_8118(pElement);
 }
 
 /**
@@ -111,15 +114,17 @@ extern "C" void* atArray_Destructor(void* pArray) {
     
     // Calculate total array size: count * 12 bytes per element
     // Assembly: count + (count << 1) = count * 3, then << 2 = count * 12
-    uint32_t totalSize = count * 12;
+    uint32_t totalSize = count * 12u;
     
     // Start at end of array and work backwards
     uint8_t* pElement = static_cast<uint8_t*>(pArray) + totalSize;
     
     // Destruct each element in reverse order
-    for (int32_t i = count - 1; i >= 0; i--) {
+    uint32_t remaining = count;
+    while (remaining != 0) {
         pElement -= 12;  // Move to previous element
-        xmlTree_vfn_1(reinterpret_cast<atArrayElement*>(pElement));
+        rage_8118(reinterpret_cast<atArrayElement*>(pElement));
+        --remaining;
     }
     
     // Free the entire allocation (including header)
@@ -134,6 +139,8 @@ extern "C" void* rage_2980(void* pArray) {
     return atArray_Destructor(pArray);
 }
 
-extern "C" void* rage::UnregisterSingleton(void* pArray) {
+namespace rage {
+void* UnregisterSingleton(void* pArray) {
     return atArray_Destructor(pArray);
 }
+}  // namespace rage

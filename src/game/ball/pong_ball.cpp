@@ -17,7 +17,8 @@ namespace rage {
     void  ReleaseSingleton(void* singleton);         // @ 0x821A9420
     void  BindObject(void* obj1, void* obj2, uint32_t param3, uint32_t param4);
 }
-extern void* mfMotionClipRAGE_B8D8_g(void* clip, uint32_t param2, uint32_t param3, uint32_t param4);
+extern void* mfMotionClipRAGE_B8D8_g(void* clip, const char* clipName,
+                                     uint32_t lookupFlags, uint32_t reserved);
 
 // Global pointers
 extern void* g_render_obj_ptr;
@@ -161,7 +162,7 @@ void gmBallRobot::HandleEvent(uint16_t eventType) {
         void* motionClip = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(m_pAnimationData) + 4u);
         void* motionClipData = mfMotionClipRAGE_B8D8_g(
             motionClip,
-            static_cast<uint32_t>(kMotionClipLookupKey),
+            reinterpret_cast<const char*>(kMotionClipLookupKey),
             0u,
             0u);
 
@@ -1608,4 +1609,3 @@ void util_8FD0(void* obj) {
     }
     *reinterpret_cast<void**>(self + 4) = nullptr;
 }
-

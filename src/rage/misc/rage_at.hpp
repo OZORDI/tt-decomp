@@ -1420,4 +1420,16 @@ struct atSingleton {
     virtual void vfn_70();  // [70] @ 0x8245fa18
     virtual void vfn_74();  // [74] @ 0x824601a0
     virtual void vfn_79();  // [79] @ 0x8245fe98
+
+    void ConditionalVirtualDispatch();
+    uint16_t LookupStringIndex(const char* searchStr);
+    int HandleStateTransition(int transitionType);
+    int InitializeFlags();
+    void Constructor();
+    void InitializeSubStructure(void* basePtr);
+    void InitializeLargeSubStructure(void* basePtr);
+    void ReadBits48();
+    int ReadBits8();
+    int InsertAtPosition(void* data, int position);
+    void ValidateIndexAndDecrement(int* outPtr, int index);
 };

@@ -53,14 +53,19 @@ extern pongLerpQueue* g_pLerpQueue;
 // Function declarations
 void pongLerpQueue_CopyEntry(pongLerpQueue* dest, const pongLerpQueue* src);
 void pongLerpQueue_UpdateFlags(pongLerpQueue* queue, float deltaTime);
-void pongLerpQueue_ProcessCamera(pongLerpQueue* queue, pongPlayer* player);
-bool pongLerpQueue_CheckTimeWindow(const pongLerpQueue* queue, float currentTime, float tolerance);
+void pongLerpQueue_ProcessCamera(pongLerpQueue* queue, float minimumValue);
+bool pongLerpQueue_CheckTimeWindow(const pongLerpQueue* queue);
 void pongLerpQueue_InterpolateLinear(pongLerpQueue* result, const pongLerpQueue* start, 
                                      const pongLerpQueue* end, float t);
 void pongLerpQueue_InterpolateSmooth(pongLerpQueue* result, const pongLerpQueue* start, 
                                      const pongLerpQueue* end, float t);
-int pongLerpQueue_CalculateFrameOffset(const pongLerpQueue* queue, int totalFrames, float divisor);
+int pongLerpQueue_CalculateFrameOffset(const pongLerpQueue* queue);
 bool pongLerpQueue_PushEntry(pongLerpQueue* queue, const uint32_t* entryData);
 bool pongLerpQueue_PushFullEntry(pongLerpQueue* queue, const pongLerpQueue* entry);
-void pongLerpQueue_ProcessLargeUpdate(pongLerpQueue* dest, pongPlayer* player, 
-                                      pongLerpQueue* tempEntry, const pongLerpQueue* sourceData);
+void pongLerpQueue_ProcessLargeUpdate(pongPlayer* owner,
+                                      pongPlayer* remoteSlot,
+                                      pongLerpQueue* control,
+                                      const pongLerpQueue* sourceData,
+                                      float divisor,
+                                      float compareLeft,
+                                      float compareRight);

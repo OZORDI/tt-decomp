@@ -62,8 +62,6 @@ struct gdDifficultyLadder {
     virtual void PostLoadProperties();  // [20] @ 0x821f1b70
     virtual void Validate();  // [21] @ 0x821f1d10
 
-    // ── non-virtual methods (from debug strings) ──
-    void PostLoadProperties();
 };
 
 // ── gdGameData  [vtable @ 0x8203CDF4] ──────────────────────────
@@ -127,8 +125,6 @@ struct gdRivalryData {
     virtual void Validate();  // [21] @ 0x821f0738
     virtual void PostLoadChildren();  // [22] @ 0x821f0698
 
-    // ── non-virtual methods (from debug strings) ──
-    void PostLoadProperties();
 };
 
 // ── gdTier  [vtable @ 0x82032614] ──────────────────────────
@@ -142,8 +138,6 @@ struct gdTier {
     virtual void Validate();  // [21] @ 0x821f0e80
     virtual void PostLoadChildren();  // [22] @ 0x821f0d70
 
-    // ── non-virtual methods (from debug strings) ──
-    void PostLoadProperties();
 };
 
 // ── gdTierMember  [vtable @ 0x82042E5C] ──────────────────────────
@@ -156,8 +150,6 @@ struct gdTierMember {
     virtual void Validate();  // [21] @ 0x821f0c68
     virtual void PostLoadChildren();  // [22] @ 0x821f0bd0
 
-    // ── non-virtual methods (from debug strings) ──
-    void PostLoadProperties();
 };
 
 // ── gmLogic  [vtable @ 0x820300EC] ──────────────────────────
@@ -229,7 +221,7 @@ struct gmLogicSinglesMatch {
     void MidGame();
 };
 
-namespace gmLogicSinglesMatch {
+namespace gmLogicSinglesMatchStates {
 
 // ── gmLogicSinglesMatch::stateAnticipationCam  [vtable @ 0x82030E8C] ──────────────────────────
 struct stateAnticipationCam {
@@ -627,7 +619,7 @@ struct stateUnlockDialog {
     virtual void vfn_15();  // [15] @ 0x8210c278
 };
 
-} // namespace gmLogicSinglesMatch
+} // namespace gmLogicSinglesMatchStates
 
 // ── gmLogicSpectator  [vtable @ 0x8206B8C4] ──────────────────────────
 // Confirmed methods: stateReplay
@@ -663,7 +655,7 @@ struct gmLogicSpectator {
     void stateReplay();
 };
 
-namespace gmLogicSpectator {
+namespace gmLogicSpectatorStates {
 
 // ── gmLogicSpectator::stateAwaitReturnHit  [vtable @ 0x8206BBFC] ──────────────────────────
 struct stateAwaitReturnHit {
@@ -886,7 +878,7 @@ struct stateServeToss {
     virtual void vfn_16();  // [16] @ 0x82107e38
 };
 
-} // namespace gmLogicSpectator
+} // namespace gmLogicSpectatorStates
 
 // ── gmLogicSwingPractice  [vtable @ 0x820303F4] ──────────────────────────
 struct gmLogicSwingPractice {
@@ -902,7 +894,7 @@ struct gmLogicSwingPractice {
     virtual void vfn_18();  // [18] @ 0x82102bf0
 };
 
-namespace gmLogicSwingPractice {
+namespace gmLogicSwingPracticeStates {
 
 // ── gmLogicSwingPractice::stateAim  [vtable @ 0x8203054C] ──────────────────────────
 struct stateAim {
@@ -1008,7 +1000,7 @@ struct stateShoot {
     virtual void vfn_16();  // [16] @ 0x82103d60
 };
 
-} // namespace gmLogicSwingPractice
+} // namespace gmLogicSwingPracticeStates
 
 // ── gmPracticeTarget  [2 vtables — template/MI] ──────────────────────────
 struct gmPracticeTarget {

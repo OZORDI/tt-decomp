@@ -659,13 +659,15 @@ float cmSampleCamActions_6E48_g(void* outputNode, int slotIndex,
 
 // Static constants referenced from .rdata by vfn_14.
 //   lbl_8202D110 = 0.0f                  (+0x8217B2CC)
-//   lbl_8202C02C = 360.0f or 2*PI        (wrap range constant — tilt full rotation)
+//   lbl_8202C02C = 2*PI                  (wrap range)
+//   0x82079B30   = PI                    (half range, shortest-path test)
 //   lbl_8203708C + 0x14 = "Warning: target == camera in h_smoothlookat"  @0x820375C0 (actually 0x820375C0)
-//   0x82028084 = 0.01f                   (small Y-offset to break target==camera)
+//   0x825C8084 = 0.2f                    (offset that breaks target==camera)
 
 static constexpr float kSmoothLookAt_Zero      = 0.0f;      // lbl_8202D110
-static constexpr float kSmoothLookAt_WrapRange = 360.0f;    // lbl_8202C02C  (tilt wrap period, deg)
-static constexpr float kSmoothLookAt_NudgeY    = 0.01f;     // @0x82028084 — used when target == camera
+static constexpr float kSmoothLookAt_WrapRange = 6.2831855f; // lbl_8202C02C  (radians)
+static constexpr float kSmoothLookAt_HalfRange = 3.1415927f; // @ 0x82079B30
+static constexpr float kSmoothLookAt_NudgeY    = 0.2f;      // @ 0x825C8084 — used when target == camera
 static constexpr const char* kWarn_TargetEqCam = "Warning: target == camera in h_smoothlookat";  // @0x820375C0
 
 /**
@@ -684,7 +686,7 @@ static constexpr const char* kWarn_TargetEqCam = "Warning: target == camera in h
  * target and camera positions are bitwise identical (ignoring the sign bit),
  * the function emits the debug warning
  *   "Warning: target == camera in h_smoothlookat"
- * and nudges the target by (0, 0, 0.01) to avoid a zero-length direction
+ * and nudges the target by (0, 0, 0.2) to avoid a zero-length direction
  * vector / NaN in the subsequent look-at computation.
  *
  * cmSampleCamActions_9430_g then computes the pitch/yaw/roll euler deltas
@@ -694,8 +696,8 @@ static constexpr const char* kWarn_TargetEqCam = "Warning: target == camera in h
  * [f28, f30] whenever the smoothed yaw leaves that range.
  *
  * Each of the 3 euler components is wrapped through WrapValueInRange into
- * [0, 360) for both current and target, then if one crossed the wrap seam
- * the other is offset by ±360 so the subsequent lerp takes the short path.
+ * [0, 2*PI) for both current and target, then if one crossed the wrap seam
+ * the other is offset by ±2*PI so the subsequent lerp takes the short path.
  *
  * Finally, output = lerp(current, target, alpha) is written back to the
  * camera output via GetSlot() vcalls for slots 1, 3, and 5, setting dirty
@@ -744,9 +746,9 @@ extern "C" void cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_14(
 
     if (targetEqualsCamera) {
         rage_DebugLog(kWarn_TargetEqCam);
-        // Nudge target by (0, 0, 0.01) (lane 3 gets 0.0; lane 2 gets the
+        // Nudge target by (0, 0, 0.2) (lane 3 gets 0.0; lane 2 gets the
         // small offset — matches the stfs f27,112(r1); stfs f27,116(r1);
-        // stfs f0,120(r1) sequence with f0 = 0.01f).
+        // stfs f0,120(r1) sequence with f0 = 0.2f).
         targetPos[0] += 0.0f;
         targetPos[1] += 0.0f;
         targetPos[2] += kSmoothLookAt_NudgeY;
@@ -792,21 +794,20 @@ extern "C" void cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_14(
     tmpVec[2] = cmSampleCamActions_6E48_g(output, 5, self);
 
     // --- For each of the 3 euler components, wrap both tmpVec (current) and
-    // localEulers (target) into [0, 360). If they are on opposite sides of
-    // the wrap seam, shift one by ±360 so the lerp below takes the short path.
+    // localEulers (target) into [0, 2*PI). If they are on opposite sides of
+    // the wrap seam, shift one by ±2*PI so the lerp below takes the short path.
     for (int i = 0; i < 3; ++i) {
         tmpVec[i]      = WrapValueInRange(tmpVec[i],      kSmoothLookAt_Zero, kSmoothLookAt_WrapRange);
         localEulers[i] = WrapValueInRange(localEulers[i], kSmoothLookAt_Zero, kSmoothLookAt_WrapRange);
 
         float cur = tmpVec[i];
         float tgt = localEulers[i];
-        if (cur < kSmoothLookAt_Zero) {
-            // cur sign-negative in original mask; replicate shortest-path fix.
-            if (tgt > cur + kSmoothLookAt_Zero) {
+        if (cur < kSmoothLookAt_HalfRange) {
+            if (tgt > cur + kSmoothLookAt_HalfRange) {
                 localEulers[i] = tgt - kSmoothLookAt_WrapRange;
             }
-        } else if (cur > kSmoothLookAt_Zero) {
-            float diff = cur - kSmoothLookAt_Zero;
+        } else if (cur > kSmoothLookAt_HalfRange) {
+            float diff = cur - kSmoothLookAt_HalfRange;
             if (localEulers[i] < diff) {
                 localEulers[i] = localEulers[i] + kSmoothLookAt_WrapRange;
             }

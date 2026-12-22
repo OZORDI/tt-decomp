@@ -146,10 +146,6 @@ void* g_uiManagerPtr = NULL;
 void* g_pHudOverlay = NULL;
 void* g_pStencilMgrObj = NULL;
 
-// UI input enable flag
-// @ SDA+25804 (0x826064CC)
-uint8_t g_uiInputFlag = 0;
-
 // ============================================================================
 // Game State
 // ============================================================================
@@ -166,7 +162,7 @@ uint8_t g_bInitComplete = 0;
 uint8_t g_bRestartPending = 0;
 uint32_t g_initStateFlag = 0;
 uint32_t g_prngState = 0;
-float g_fPrngNormalize = 1.0f / 0xFFFFFFFF;
+float g_fPrngNormalize = (float)(1.0 / 4294967295.0);
 
 // ============================================================================
 // Audio System
@@ -357,7 +353,7 @@ uint32_t* g_attractStateSizes = NULL;
 void* g_pTrainingData = NULL;
 void* g_pTrainingStateMachine = NULL;
 void* g_pDrillSaveData = NULL;
-float g_fDrillScoreScale = 1.0f;
+float g_fDrillScoreScale = 5.0f;  // @ 0x8202C504
 
 // Drill cleanup parameter @ 0x825C74FC (.data, 4 bytes)
 // Used by pongDrillSoftShot::ScalarDestructor for cleanup validation
@@ -408,33 +404,33 @@ uint8_t g_bProfilingActive = 0;
 uint8_t g_bNonWidescreen = 0;
 uint8_t g_faceAnimDirty = 0;
 float g_fadeTime = 0.0f;
-float g_hitVectorFlip = 1.0f;
+float g_hitVectorFlip[4] = {0};  // @ 0x82606750 (vec4, zero in the image)
 
 // ============================================================================
 // Swing/Shot System Globals
 // ============================================================================
 
 uint32_t g_swingCountFlag = 0;
-uint32_t g_swingInFlightFlag = 0;
+uint8_t g_swingInFlightFlag = 0;
 float g_swingPhaseThreshold = 0.0f;
 const char** g_shotTypeNames = NULL;
 const char* g_szServeStartedTypeName = "ServeStarted";
-float g_recoveryTimerThreshold = 0.0f;
+float g_recoveryTimerThreshold = 1.0f;  // @ 0x8202D108
 
 // ============================================================================
 // Physics Constants
 // ============================================================================
 
-float g_kFrameAlpha = 0.9f;
-float g_kFrameSnapThresh = 0.001f;
-float g_kFrameToSecScale = 1.0f / 60.0f;
-float g_kOneMinusAlpha = 0.1f;
-float g_kPowerBlend = 0.5f;
+float g_kFrameAlpha = 0.9f;  // @ 0x825C4930
+float g_kFrameSnapThresh = 1.0f;  // @ 0x8202D108
+float g_kFrameToSecScale = 1.0f / 30.0f;  // @ 0x82079BB8
+float g_kOneMinusAlpha = 0.1f;  // @ 0x8202CFE8
+float g_kPowerBlend = 3.0f;  // @ 0x825C2EA0
 float g_kSwingRadiusConst = 1.0f;
-float g_kSwingScaleFactor = 1.0f;
-float g_kTicksPerSec = 60.0f;
-float g_kZero = 0.0f;
-float g_ticksToSeconds = 1.0f / 60.0f;
+float g_kSwingScaleFactor = 1.0f / 30.0f;  // @ 0x82079BB8
+float g_kTicksPerSec = 2.0050125385751016e-05f;  // @ 0x8202D9A4 (1 / 49875)
+float g_kZero = 0.0f;  // @ 0x8202D110
+float g_ticksToSeconds = 2.0050125385751016e-05f;  // @ 0x8202D9A4 (1 / 49875)
 
 // ============================================================================
 // Gate Globals
@@ -538,19 +534,6 @@ const char* kFaceAnimStartPhase = "0.0";
 // Globals merged from globals_linker.cpp
 // ============================================================================
 
-// Forward struct used by g_swipePatterns
-struct SwipePattern {
-    float    duration;
-    float    timingParam;
-    float    startCorner1[4];
-    float    startCorner2[4];
-    float    endCorner1[4];
-    float    endCorner2[4];
-    uint8_t  reverseFlag;
-    uint8_t  pauseFlag;
-    uint8_t  _pad[14];
-};
-
 // AI type IDs
 uint32_t* g_aiTypeId_1 = NULL;             // @ 0x825C60B4
 uint32_t* g_aiTypeId_2 = NULL;             // @ 0x825C803C
@@ -563,7 +546,7 @@ const float g_animBlendWeight = 0.0f;      // @ 0x8202D110
 uint32_t g_attrHash_HitZone    = 0;        // @ 0x825C761C
 uint32_t g_attrHash_SwingType1 = 0;        // @ 0x825C8038
 uint32_t g_attrHash_SwingType2 = 0;        // @ 0x825C803C
-const float g_alphaMultiplier  = 0.0f;     // @ 0x82079BE0
+const float g_alphaMultiplier  = 255.0f;     // @ 0x82079BE0
 
 // CRT atexit guards
 int32_t g_atexit_guard_0 = 0;              // @ 0x82733048
@@ -573,19 +556,27 @@ int32_t g_atexit_guard_1 = 0;              // @ 0x8273304C
 void* g_binkVideoPlayer = NULL;            // @ 0x825EB988
 
 // Camera system
-float    g_cameraAdjustment  = 0.0f;       // @ 0x8202CFF4
-uint8_t  g_cameraFlagA       = 0;
-uint8_t  g_cameraFlagB       = 0;
-uint8_t  g_cameraFlag_7532   = 0;
-uint8_t  g_cameraFlag_8897   = 0;
-uint8_t  g_cameraFlag_8898   = 0;
-uint32_t g_cameraFlags       = 0;          // @ 0x826064D0
-uint32_t g_cameraMode        = 0;          // @ 0x825C5EB8
 uint32_t g_cameraProperty1   = 0;          // @ 0x825C8A40
 uint32_t g_cameraProperty2   = 0;          // @ 0x825C93D0
-uint8_t  g_cameraSelector    = 0;
-int32_t  g_cameraState       = 0;
-float    g_cameraThreshold   = 0.0f;
+uint8_t  g_cameraResetFlag       = 0;         // @ 0x8260641A
+uint32_t g_cameraMgrSingleton    = 0;         // @ 0x8260641C
+int32_t  g_cameraState           = -1;        // @ 0x825C5EB8
+float    g_cameraCounterLimit    = 99999.0f;  // @ 0x825C5EBC
+float    g_cameraTimeLimit       = 99999.0f;  // @ 0x825C5EC0
+float    g_cameraTransitionTime  = 0.0f;      // @ 0x826064BC
+int32_t  g_cameraOnceTimerState  = 0;         // @ 0x826064C0
+int32_t  g_cameraHitCount        = 0;         // @ 0x826064C4
+float    g_cameraBallSpeedScale  = 0.0f;      // @ 0x826064C8
+uint8_t  g_swapNearFar           = 0;         // @ 0x826064CC
+uint8_t  g_cameraSideFlag0       = 0;         // @ 0x826064CD
+uint8_t  g_cameraSideFlag1       = 0;         // @ 0x826064CE
+uint32_t g_cameraShotMasks       = 0;         // @ 0x826064D0
+float    g_cameraBallPosPrev[4]  = {0.0f};    // @ 0x82619AD0
+float    g_cameraBallPos[4]      = {0.0f};    // @ 0x82619AE0
+uint32_t g_cameraDataPtr         = 0;         // @ 0x8271A2EC (guest address)
+uint8_t  g_poiInFrustumPPBB      = 0;         // @ 0x825EDD3E
+uint8_t  g_poiInFrustumPPB       = 0;         // @ 0x825EDD3F
+uint8_t  g_poiInFrustumPPBA      = 0;         // @ 0x825EE294
 
 // Network debug flag
 uint8_t g_bNetworkDebugFlag = 0;           // @ 0x826065EB
@@ -620,7 +611,7 @@ void* g_currentRenderState = NULL;         // @ 0x821EBAA0
 uint8_t g_debugMode = 0;                   // @ 0x825C64AD
 
 // Default constants
-const float g_defaultDuration            = 0.0f;  // @ 0x825C755C
+const float g_defaultDuration            = 0.7f;  // @ 0x825C755C
 float       g_defaultVibrationIntensity  = 0.0f;  // @ 0x8202D110
 const float g_default_float_zero         = 0.0f;  // @ 0x825CAF94
 const float g_default_float_value        = 0.0f;  // @ 0x825CAF88
@@ -640,13 +631,12 @@ const char* g_error_unhandled_event   = "";
 void* g_eventTypeTable = NULL;             // @ 0x82017888
 
 // Float constants (network / physics)
-const float g_floatConstant1 = 0.0f;       // @ 0x82079AD4
-const float g_floatConstant2 = 0.0f;       // @ 0x8202D110
+const float g_floatConstant1 = -3.4028234663852886e+38f;       // @ 0x82079AD4
+const float g_floatConstant2 = 1.0f;  // @ 0x8202D108
 const float g_floatConstant3 = 0.0f;       // @ 0x8202D110
-const float g_floatConstant4 = 0.0f;       // @ 0x825C7600
+const float g_floatConstant4 = -11.85f;       // @ 0x825C7600
 const float g_floatEpsilon   = 0.0f;       // @ 0x8202D110
-const float g_floatNegOne    = 0.0f;       // @ 0x8202D110
-const float g_floatOne       = 0.0f;       // @ 0x8202D110
+const float g_floatOne       = 1.0f;  // @ 0x8202D108
 const float g_floatZero      = 0.0f;       // @ 0x8202D110
 
 // FloatAverager vtables (network classes) — RTTI: FloatAverager (4 vtables, MI).
@@ -688,24 +678,41 @@ void* g_hudFlashBase   = NULL;            // @ 0x82606454
 float g_hudRenderParam = 0.0f;            // @ 0x82140110
 
 // Player adjustment / input / timing constants
-float       g_kAdjustmentScale     = 0.0f;  // @ 0x82079BAC
-const float g_kAdjustmentThreshold = 0.0f;  // @ 0x8202D110
-const float g_kInputScale          = 0.0f;  // @ 0x825C5938
-const float g_kInputThresholdHigh  = 0.0f;  // @ 0x8202D110
-const float g_kMaxAdjustment       = 0.0f;  // @ 0x82079CD8
-const float g_kQuantScale1         = 0.0f;  // @ 0x82079FFC
-const float g_kQuantScale2         = 0.0f;  // @ 0x82079FF8
-const float g_kSpecialThreshold    = 0.0f;  // @ 0x825C8A50
-float       g_kTimingConstant      = 0.0f;  // @ 0x825C4930
-const float g_kZeroThreshold       = 0.0f;  // @ 0x8202D108
+const float g_kInputScale          = -1.0f;  // @ 0x825C5938
+const float g_kSpecialThreshold    = 10.0f;  // @ 0x825C8A50
+float       g_kTimingConstant      = 0.9f;  // @ 0x825C4930
+
+// .rdata constants used by pong_player.cpp, named by address
+const float  g_kFloatConst_D108    = 1.0f;             // @ 0x8202D108
+const float  g_kFloatConst_D10C    = 0.5f;             // @ 0x8202D10C
+const float  g_kFloatConst_D110    = 0.0f;             // @ 0x8202D110
+const float  g_kFloatConst_D168    = 0.001f;           // @ 0x8202D168
+const float  g_kFloatConst_79BAC   = 0.01745329238f;   // @ 0x82079BAC (degrees to radians)
+const float  g_kFloatConst_79BB8   = 1.0f / 30.0f;     // @ 0x82079BB8
+const float  g_kFloatConst_79C04   = -1000.0f;         // @ 0x82079C04
+const float  g_kFloatConst_79CD8   = 0.45f;            // @ 0x82079CD8
+const float  g_kFloatConst_79E68   = 1.1920929e-07f;   // @ 0x82079E68 (2^-23)
+const float  g_kFloatConst_79FF4   = 31.0f;            // @ 0x82079FF4
+const float  g_kFloatConst_79FF8   = 5.0f / 31.0f;     // @ 0x82079FF8
+const float  g_kFloatConst_79FFC   = 1.0f / 31.0f;     // @ 0x82079FFC
+const float  g_kFloatConst_5C5938  = -1.0f;            // @ 0x825C5938
+const double g_kDoubleConst_79B00  = 0.0;              // @ 0x82079B00
+const double g_kDoubleConst_79B08  = 1.0;              // @ 0x82079B08
+const double g_kDoubleConst_79D00  = 1000.0;           // @ 0x82079D00
+const double g_kDoubleConst_79D10  = -1.0;             // @ 0x82079D10
+const double g_kDoubleConst_79EC8  = -1000.0;          // @ 0x82079EC8
+
+// Physics bound constants
+const float g_phExtentMultiplier   = 300.0f;           // @ 0x8202D114
+const float g_phNegThreshold       = -0.0f;            // @ 0x82079D18
 
 // Local user pointer
 void* g_localUserPtr = NULL;
 
 // Locomotion / creature animation
 void*       g_locomotionAnimInstance = NULL;  // @ 0x8271A378
-const float g_lookAtMultiplier       = 0.0f;  // @ 0x8202D184
-const float g_lookAtRefAngle         = 0.0f;  // @ 0x8202D10C
+const float g_lookAtMultiplier       = 2.0f;  // @ 0x8202D184
+const float g_lookAtRefAngle         = 0.5f;  // @ 0x8202D10C
 
 // Match result / player select tables
 void* g_matchResultTable  = NULL;          // @ 0x82027884
@@ -715,7 +722,7 @@ void* g_matrixFieldType   = NULL;          // @ 0x825CAFA4
 
 // Message sink
 uint32_t      g_msgSinkBitfield      = 0;        // @ 0x825B0C30
-const float   g_msgSinkInitFloat     = 0.0f;     // @ 0x825C5938
+const float   g_msgSinkInitFloat     = -1.0f;     // @ 0x825C5938
 const uint32_t g_msgSinkTemplate[4]  = {0};      // @ 0x8241A0C0
 
 // Network globals
@@ -837,9 +844,6 @@ const char* g_str_gdTier_unknownNodeType        = "";
 const char* g_str_pongDrill_tooManySuccesses = "";
 const char* g_str_pongMover_calcInitMatrix   = "";
 
-// Swipe patterns array
-struct SwipePattern g_swipePatterns[17] = {{0}};  // @ 0x825D09A0
-
 // Network RTTI / type name strings
 const char g_szCreateMachineRTTI[]          = "";  // @ 0x825DEEB0
 const char g_szDataRequestTypeName[]        = "";  // @ 0x8206EA74
@@ -887,4 +891,4 @@ uint32_t g_xmlNodeStruct_typeId2 = 0;      // @ 0x825C8038
 
 // Zero / constant floats
 const float g_zeroConstant = 0.0f;         // @ 0x8202D110
-const float g_zeroFloat    = 0.0f;         // @ 0x82079AD8
+const float g_timerUnset   = 3.4028234663852886e+38f;  // @ 0x82079AD8 (FLT_MAX)

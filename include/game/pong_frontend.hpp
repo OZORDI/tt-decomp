@@ -137,7 +137,7 @@ public:
      * Helper function for frontend state management.
      * (Purpose to be determined from further analysis)
      */
-    void DA80_Helper();
+    bool DA80_Helper();
     
 private:
     // ── Data Members ──
@@ -149,19 +149,19 @@ private:
     void*           m_pSecondaryVTable;     // +0x14  @ 0x8205F848 (event data pointer)
     
     // Context-specific data
-    void*           m_pHSMContext;          // +0x18  parent HSM context
+    rage::hsmContext* m_pHSMContext;        // +0x18  parent HSM context
     uint32_t        m_field_1C;             // +0x1C
     uint32_t        m_field_20;             // +0x20
     uint32_t        m_field_24;             // +0x24
-    void*           m_pPageGroup1;          // +0x28  page group pointer 1
-    void*           m_pPageGroup2;          // +0x2C  page group pointer 2
-    void*           m_pPageGroup3;          // +0x30  page group pointer 3
-    void*           m_pPageGroup4;          // +0x34  page group pointer 4
-    void*           m_pPageGroup5;          // +0x38  page group pointer 5 (main)
+    pongPageGroup*  m_pPageGroup1;          // +0x28  page group pointer 1
+    pongPageGroup*  m_pPageGroup2;          // +0x2C  page group pointer 2
+    pongPageGroup*  m_pPageGroup3;          // +0x30  page group pointer 3
+    pongPageGroup*  m_pPageGroup4;          // +0x34  page group pointer 4
+    pongPageGroup*  m_pPageGroup5;          // +0x38  page group pointer 5 (main)
     uint32_t        m_field_3C;             // +0x3C
     uint8_t         m_field_40;             // +0x40
     uint8_t         m_bInitialized;         // +0x41  initialization complete flag
-    uint32_t        m_selectedCharacter;    // +0x44  selected character index
+    int32_t         m_selectedCharacter;    // +0x44  selected character index
     uint8_t         m_field_48;             // +0x48
     uint8_t         m_field_49;             // +0x49
     uint8_t         m_field_4A;             // +0x4A
@@ -176,7 +176,7 @@ private:
     PlayerData      m_playerData[2];        // +0x56  (offset 86, 128 bytes each)
     
     uint8_t         m_field_15C;            // +0x15C (offset 348)
-    uint32_t        m_gameStateResult;      // +0x158 (offset 344) result from game_DB70
+    int32_t         m_gameStateResult;      // +0x158 (offset 344) result from game_DB70
     uint32_t        m_field_160;            // +0x160 (offset 352)
     
     // UI page management
@@ -247,7 +247,7 @@ public:
      * 
      * @return Pointer to pongFrontendContext
      */
-    virtual void* GetContext();  // [13]
+    virtual pongFrontendContext* GetContext();  // [13]
     
     /**
      * Init @ 0x823106E0 | size: 0x70
@@ -281,7 +281,7 @@ private:
     
     // Vtable and base class data
     void*           m_pVTable;              // +0x00  @ 0x8205F79C
-    void*           m_pHSMContext;          // +0x04  rage::hsmContext*
+    rage::hsmContext* m_pHSMContext;        // +0x04  parent HSM context
     uint32_t        m_field_08;             // +0x08
     uint32_t        m_field_0C;             // +0x0C
     uint32_t        m_field_10;             // +0x10
@@ -359,4 +359,3 @@ public:
  * @param visible Visibility flag
  */
 void pongFrontendState_9D68_h(pongFrontendContext* ctx, uint8_t visible);
-

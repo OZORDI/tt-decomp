@@ -87,7 +87,7 @@ extern float g_renderFrameTime;
 extern uint8_t g_bRestartPending;
 
 /* Ticks-to-seconds conversion constant (float rdata).
- * Loaded from lbl_8202D108+100 in BeginRender. */
+ * Loaded from 0x8202D9A4 (lbl_8202D108+2204) in BeginRender. */
 extern const float g_ticksToSeconds;
 
 /* FPS display format string (rdata). */

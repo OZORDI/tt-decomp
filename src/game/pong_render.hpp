@@ -11,6 +11,8 @@
  */
 #pragma once
 #include <stdint.h>
+#include "game/pong_scrn_trans_swipe.hpp"
+#include "game/pong_scrn_trans_crossfade.hpp"
 
 // Forward declarations (full definition below)
 
@@ -163,51 +165,6 @@ struct pongScrnTransFadeIn {
     virtual void vfn_4();  // [4] @ 0x823787d8
     virtual void vfn_5();  // [5] @ 0x82378460
     virtual void vfn_6();  // [6] @ 0x82378900
-};
-
-// ── pongScrnTransFreezeAndCrossFade  [vtable @ 0x8206A1C0] ──────────────────────────
-// Screen transition effect that freezes the current frame and cross-fades to the next screen.
-// Updates elapsed time and calculates fade alpha based on transition duration.
-struct pongScrnTransFreezeAndCrossFade {
-    void*    vtable;           // +0x00
-    float    m_duration;       // +0x04  total transition duration
-    float    m_elapsedTime;    // +0x08  current elapsed time
-    bool     m_finished;       // +0x0C  true when transition complete
-    uint8_t  _pad0D[39];       // padding to +0x34
-    float    m_alpha;          // +0x34  fade alpha (1.0 - progress)
-
-    // ── virtual methods ──
-    virtual void Begin();      // [2] @ 0x82378938
-    virtual void Update(float deltaTime);  // [3] @ 0x823789a8
-    virtual void Render();     // [4] @ 0x82378a18
-    virtual void End();        // [5] @ 0x82378a78
-    virtual void Reset();      // [6] @ 0x82378a80
-};
-
-// ── pongScrnTransSwipe  [vtable @ 0x8206A1E4] ──────────────────────────
-// Screen transition effect that swipes across the screen with configurable patterns.
-// Uses a lookup table of 17 swipe patterns with timing, direction, and visual effects.
-struct pongScrnTransSwipe {
-    void*    vtable;           // +0x00
-    float    m_duration;       // +0x04  transition duration
-    float    m_elapsedTime;    // +0x08  current elapsed time
-    bool     m_finished;       // +0x0C  true when transition complete
-    uint8_t  _pad0D[3];        // padding
-    uint32_t m_callbackSlot;   // +0x10  passed to sysCallback_Invoke in Begin()
-    uint8_t  _pad14[8];        // padding
-    uint32_t m_callbackEnable; // +0x1C  if non-zero, Begin() fires callback at +0x10
-    uint8_t  _pad20[16];       // padding to +0x30
-    float    m_progress;       // +0x30  normalized progress (0.0 to 1.0)
-    uint32_t m_patternIndex;   // +0x34  current swipe pattern (0-16)
-    uint8_t  m_randomize;      // +0x38  if true, pick random pattern
-    uint8_t  _pad39[3];        // padding
-
-    // ── virtual methods ──
-    virtual void Begin();      // [2] @ 0x82378ab0 - Initialize/reset transition
-    virtual void Update(float deltaTime);  // [3] @ 0x82378bd0 - Update elapsed time and progress
-    virtual void Render();     // [4] @ 0x82378c20 - Render the swipe effect
-    virtual void OnComplete(); // [5] @ 0x82378d98 - Called when transition finishes
-    virtual void Reset();      // [6] @ 0x82378de0 - Reset to initial state
 };
 
 // ── pongScrnTransFreezeAndFadeOut  [vtable @ 0x8206A178] ──────────────────────────

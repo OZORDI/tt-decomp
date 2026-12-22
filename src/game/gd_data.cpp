@@ -7,8 +7,7 @@
 // Binary string constants
 #include "game/pong_strings.hpp"
 
-#include "gd_data.hpp"
-#include "globals.h"
+#include "game/data/gd_data.hpp"
 
 // External function declarations
 extern void rage_free(void* ptr);
@@ -16,6 +15,16 @@ extern void ReleaseObjectWithFlags(void* obj, uint32_t flags);    // @ 0x82566C2
 extern void sysMemAllocator_PlatformFree(void* obj, uint32_t flags);    // @ 0x82566C20 - Free/release with flags
 extern void sysMemAllocator_Free(void* ptr);                            // @ 0x82186228 - TLS allocator free
 extern bool atSingleton_IsTracked(void* obj);        // @ 0x820F90D0 - Check if singleton exists
+extern void atSingleton_9420(void* obj);              // @ 0x821A9420 - Singleton base teardown
+extern "C" void rage_ClearArray(void* array);        // @ 0x8234C0E0
+extern "C" void rage_ReleaseSingleton(void* obj);    // @ 0x821A9420
+extern void rage_DebugLog(const char* message);
+void RegisterSerializedField(void* obj,
+                             const void* fieldKey,
+                             void* fieldPtr,
+                             const void* schemaDesc,
+                             uint32_t flags);
+extern void pongPlayer_Draw(void* player, int flags);
 
 // Forward declaration — canonical definition lives later in this file alongside
 // the TemplateRegistry struct and the game_94F0 binary-search helper.
@@ -256,6 +265,14 @@ gdStatsOnlineGeneral::~gdStatsOnlineGeneral() {
     }
 }
 
+const char* gdStatsOfflineSession::GetTypeName() {
+    return "Offline Session";
+}
+
+const char* gdStatsOnlineGeneral::GetTypeName() {
+    return "Online General";
+}
+
 /**
  * gdUnlockGroupData::~gdUnlockGroupData @ 0x82213748 | size: 0x78
  *
@@ -264,10 +281,6 @@ gdStatsOnlineGeneral::~gdStatsOnlineGeneral() {
  * then calls the base atSingleton destructor.
  */
 gdUnlockGroupData::~gdUnlockGroupData() {
-    extern "C" void rage_ClearArray(void* array);    // @ 0x8234C0E0
-    extern "C" void rage_free(void* ptr);             // @ 0x820C00C0
-    extern "C" void rage_ReleaseSingleton(void* obj); // @ 0x821A9420
-
     // Clear embedded array at +40
     rage_ClearArray((char*)this + 40);
 
@@ -306,7 +319,6 @@ bool gdUnlockGroupData::IsType(uint32_t typeId) {
  * UnlockData (+24), and UnlockEnabled (+28).
  */
 void gdUnlockGroupData::RegisterFields() {
-    extern "C" void RegisterSerializedField(void*, const char*, void*, void*, int);
     extern void* g_hashFieldType;    // @ 0x825CB688
     extern void* g_enumFieldType;    // @ 0x825CAF90
     extern void* g_stringFieldType;  // @ 0x825CAF88
@@ -318,8 +330,6 @@ void gdUnlockGroupData::RegisterFields() {
     RegisterSerializedField(this, "UnlockEnabled", (char*)this + 28, g_boolFieldType, 0);
 }
 
-/**
- * Scalar destructors (called by delete operator with flags)
 ////////////////////////////////////////////////////////////////////////////////
 // HSM State Machine Helpers
 ////////////////////////////////////////////////////////////////////////////////
@@ -422,7 +432,8 @@ void InitializePageGroup(void* pageGroup) {
     // Uses main thread allocator from SDA[0][1]
     extern uint32_t g_mainAllocTable[];
     uint32_t* allocTableBase = (uint32_t*)g_mainAllocTable;
-    void* allocator = (void*)allocTableBase[1];
+    void* allocator = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(allocTableBase[1]));
     
     // Call vtable slot 1 (Allocate) on the allocator
     typedef void* (*AllocateFn)(void*, uint32_t, uint32_t);
@@ -462,37 +473,6 @@ void InitializePageGroup(void* pageGroup) {
     *(uint32_t*)(pg + 180) = 0;
     *(uint32_t*)(pg + 184) = 0;
 }
-
-////////////////////////////////////////////////////////////////////////////////
-// RAGE Serialization System
-////////////////////////////////////////////////////////////////////////////////
-
-/**
- * RegisterSerializedField @ 0x821A8F58 | size: 0xC8
- *
- * Original symbol: RegisterSerializationField
- *
- * RAGE serialization system field registration helper.
- * Registers a single field of a data object with the serialization system,
- * tracking field metadata and managing registration state.
- *
- * This function is called during asset load/bind (vtable slot 21 - RegisterFields)
- * for all RAGE data singleton classes (creditsData, dialogData, frontendData, etc.)
-
-void gdStatsOfflineSession::ScalarDtor(int flags) {
-    this->~gdStatsOfflineSession();
-    if (flags & 1) {
-        rage_free(this);
-    }
-}
-
-void gdStatsOnlineGeneral::ScalarDtor(int flags) {
-    this->~gdStatsOnlineGeneral();
-    if (flags & 1) {
-        rage_free(this);
-    }
-}
-
 
 ////////////////////////////////////////////////////////////////////////////////
 // RAGE Serialization System
@@ -555,8 +535,12 @@ void RegisterSerializedField(void* obj,
                              const void* schemaDesc,
                              uint32_t flags)
 {
+    (void)obj;
+    (void)flags;
+
     // Access the global serialization registry (SDA base + 0)
-    uint32_t* registry = (uint32_t*)g_serializationRegistry;
+    uint32_t* registry = reinterpret_cast<uint32_t*>(
+        static_cast<uintptr_t>(g_serializationRegistry));
     
     // Load registration state
     uint32_t currentIdx = registry[1];   // +0x04: current index
@@ -579,7 +563,6 @@ void RegisterSerializedField(void* obj,
         }
         
         // Store previous index
-        uint32_t prevIdx = registry[4];
         registry[4] = currentIdx;
     }
     
@@ -639,7 +622,7 @@ extern TemplateRegistry g_templateRegistry;  // @ 0x82607C40
  * @return Index of matching entry, or -1 if not found
  */
 int32_t game_94F0(TemplateRegistry* registry, const uint32_t* searchKey) {
-    int32_t count = registry->count;
+    int32_t count = static_cast<int32_t>(registry->count);
     
     if (count <= 0) {
         return -1;
@@ -706,7 +689,7 @@ void datResourceMgr_RemoveEntry(void* templateKey) {
         return;
     }
     
-    int32_t count = registry->count;
+    int32_t count = static_cast<int32_t>(registry->count);
     
     // If removing from middle of array, shift remaining entries down
     if (index < count - 1) {
@@ -717,7 +700,7 @@ void datResourceMgr_RemoveEntry(void* templateKey) {
     }
     
     // Decrement count
-    registry->count = count - 1;
+    registry->count = static_cast<uint32_t>(count - 1);
 }
 
 
@@ -745,11 +728,14 @@ void datResourceMgr_RemoveEntry(void* templateKey) {
 // ===========================================================================
 void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* mgr, uint32_t index)
 {
+    uint32_t* managerWords = reinterpret_cast<uint32_t*>(mgr);
+
     // Step 1: Look up base index from manager's array
-    uint32_t baseIndex = mgr->m_indexArray[index + 33];
+    uint32_t baseIndex = managerWords[index + 33];
     
     // Step 2: Get player pointer using base index
-    pongPlayer* player = (pongPlayer*)mgr->m_indexArray[baseIndex + 29];
+    void* player = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(managerWords[baseIndex + 29]));
     
     // Early return if player doesn't exist
     if (player == nullptr) {
@@ -758,7 +744,8 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* mgr, uint32_t index)
     
     // Step 3: Check state value - must be negative to proceed
     // The *12 stride suggests this is accessing a 12-byte structure array
-    int32_t stateValue = *(int32_t*)&mgr->m_indexArray[(baseIndex + 13) * 3];
+    int32_t stateValue = *reinterpret_cast<int32_t*>(
+        &managerWords[(baseIndex + 13) * 3]);
     if (stateValue >= 0) {
         return;
     }

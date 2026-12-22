@@ -697,126 +697,6 @@ void io_ProcessStateTransition(io* self) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// bkGroup_DispatchInputWithUiFlag @ 0x821F4A58 | size: 0x7C (was pg_4A58_fw)
-//
-// Page group input handler with conditional flag check.
-// Builds a parameter array and delegates to bkGroup_DispatchEvent for processing.
-//
-// Parameters:
-//   - pPageGroup: Page group context object
-//   - pInputValue: Pointer to input value (float)
-//
-// Returns:
-//   - true if input was processed successfully
-//   - false if processing failed
-// ─────────────────────────────────────────────────────────────────────────────
-
-// External declarations
-extern uint8_t g_uiInputFlag;  // @ SDA+25804 (0x826064CC) - UI input enable flag
-extern bool bkGroup_DispatchEvent(void* pInputValue, void* pPageGroup, int eventType,
-                    uint32_t* params, int paramCount) __asm__("_pg_6F68");
-
-/**
- * bkGroup_DispatchInputWithUiFlag @ 0x821F4A58 | size: 0x7C
- *
- * Processes page group input with conditional flag checking.
- * Builds a 4-element parameter array and calls bkGroup_DispatchEvent for processing.
- */
-bool bkGroup_DispatchInputWithUiFlag(void* pPageGroup, float* pInputValue) {
-    // Build parameter array on stack
-    // Array layout: [1, 0, flag, 2]
-    uint32_t params[4];
-    params[0] = 1;
-    params[1] = 0;
-    
-    // Check global UI input flag at SDA+25804
-    // If flag is set, use 1; otherwise use 0
-    params[2] = (g_uiInputFlag != 0) ? 1 : 0;
-    
-    params[3] = 2;
-    
-    // Call page group processor
-    // Parameters: (inputValue, pageGroup, eventType=19, params, paramCount=2)
-    bool result = bkGroup_DispatchEvent(pInputValue, pPageGroup, 19, params, 2);
-    
-    // Return true if processing succeeded (non-zero result)
-    return result;
-}
-
-/**
- * bkGroup_DispatchSelectEvent @ 0x821F4900 | size: 0x5C (was pg_4900_fw)
- * 
- * Page group input handler wrapper.
- * Swaps parameters and calls bkGroup_DispatchEvent with fixed event type and parameters.
- * 
- * Parameters:
- *   - pPageGroup: Page group context object
- *   - pInputValue: Pointer to input value
- * 
- * Returns:
- *   - true if input was processed successfully (non-zero result)
- *   - false if processing failed (zero result)
- */
-bool bkGroup_DispatchSelectEvent(void* pPageGroup, void* pInputValue) {
-    // Build parameter array on stack
-    // Array layout: [3, 1]
-    uint32_t params[2];
-    params[0] = 3;
-    params[1] = 1;
-    
-    // Call page group processor with swapped parameters
-    // Note: bkGroup_DispatchEvent expects (inputValue, pageGroup, ...) but we receive (pageGroup, inputValue)
-    // Parameters: (inputValue, pageGroup, eventType=16, params, paramCount=1)
-    uint8_t result = bkGroup_DispatchEvent(pInputValue, pPageGroup, 16, params, 1);
-    
-    // Return true if processing succeeded (non-zero result)
-    return (result != 0);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pg (Page Group) — UI/Menu System Functions
-//
-// The "pg" prefix indicates page group functions, which are part of the game's
-// UI and menu management system. These functions handle UI state, input
-// processing, and page transitions.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Forward declaration for bkGroup_DispatchEvent (not yet lifted)
-extern "C" uint8_t bkGroup_DispatchEvent(void* pageGroup, void* context, int eventType,
-                           uint32_t* eventData, int enableFlag, int reserved) __asm__("_pg_6F68");
-
-/**
- * bkGroup_DispatchCancelEvent @ 0x821F6770 | size: 0x5C (was pg_6770_fw)
- *
- * Page group event handler wrapper with context/page group argument swap.
- * 
- * This function appears to be a forwarding wrapper that swaps the context
- * and page group arguments before dispatching to the main event handler.
- * The "_fw" suffix likely indicates "forward" or "wrapper".
- *
- * @param context Page group context object
- * @param pageGroup Page group UI object
- * @return true if event was handled successfully, false otherwise
- */
-bool bkGroup_DispatchCancelEvent(void* context, void* pageGroup) {
-    // Event data structure: { type: 4, value: 0 }
-    // Type 4 may indicate a specific UI event category
-    uint32_t eventData[2] = { 4, 0 };
-    
-    // Call main handler with swapped arguments:
-    //   - pageGroup becomes first parameter (the target object)
-    //   - context becomes second parameter (the calling context)
-    //   - 9 is the event type constant
-    //   - eventData contains event-specific data
-    //   - 1 enables processing
-    //   - 0 is reserved/unused
-    uint8_t handled = bkGroup_DispatchEvent(pageGroup, context, 9, eventData, 1, 0);
-    
-    // Return true if event was handled, false otherwise
-    return (handled != 0);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // CCalMoviePlayer — Bink Video Player (52 small functions)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -3233,8 +3113,9 @@ extern "C" void grc_CFD8(void* pDevice, float f1, uint32_t r5, uint32_t r6,
                           void* r7, uint32_t r8, uint32_t r9);  // @ 0x8235CFD8 - dispatch shader pass
 
 // .rdata float constants referenced by shader setup
-static const float kShaderConst_Zero = 0.0f;        // @ 0x8202D10C (lbl_8202D10C)
-static const float kShaderConst_One = 1.0f;          // @ 0x8202C518 (lbl_8202C518)
+static const float kShaderConst_Zero = 0.0f;         // @ 0x8202D110
+static const float kShaderConst_HalfPixel = 0.5f;    // @ 0x8202D10C
+static const float kShaderConst_QuadSize = 8.0f;     // @ 0x8202C518
 
 /**
  * SetupShaderConstants (CCalMoviePlayer_SetupShaderConstants) @ 0x8235CD88 | size: 0x19C
@@ -3269,17 +3150,12 @@ extern "C" void CCalMoviePlayer_SetupShaderConstants(void* pDevice) {
         return;
     }
 
-    // Determine base value based on swap flag
-    uint32_t swapFlag = *(uint32_t*)(dev + 11776) & 0x1;
-    float baseVal = kShaderConst_Zero;
-    float negBase;
-    if (swapFlag == 0) {
-        negBase = -baseVal;
-    } else {
-        negBase = -baseVal;  // same in both cases for 0.0
-    }
-
-    float oneMinusBase = kShaderConst_One - baseVal;
+    // Half-pixel offset applies unless bit 0 of the flag word at +11776 is set
+    uint32_t noOffsetFlag = *(uint32_t*)(dev + 11776) & 0x1;
+    const float offset = noOffsetFlag ? kShaderConst_Zero : kShaderConst_HalfPixel;
+    const float baseVal = kShaderConst_Zero;
+    const float negBase = -offset;
+    const float farEdge = kShaderConst_QuadSize - offset;
     float* cb = (float*)constBlock;
 
     // Fill constant buffer: 21 float4s (84 floats)
@@ -3292,8 +3168,8 @@ extern "C" void CCalMoviePlayer_SetupShaderConstants(void* pDevice) {
     cb[4] = baseVal;     // c1.x
     cb[5] = baseVal;     // c1.y
     cb[6] = baseVal;     // c1.z
-    // Constant 7: oneMinusBase
-    cb[7] = oneMinusBase;   // c1.w
+    // Constant 7: farEdge
+    cb[7] = farEdge;   // c1.w
     // Constant 8: negBase
     cb[8] = negBase;        // c2.x
     // Constants 9-13: base values
@@ -3302,9 +3178,9 @@ extern "C" void CCalMoviePlayer_SetupShaderConstants(void* pDevice) {
     cb[11] = baseVal;       // c2.w
     cb[12] = baseVal;       // c3.x
     cb[13] = baseVal;       // c3.y
-    // Constants 14-15: oneMinusBase
-    cb[14] = oneMinusBase;  // c3.z
-    cb[15] = oneMinusBase;  // c3.w
+    // Constants 14-15: farEdge
+    cb[14] = farEdge;  // c3.z
+    cb[15] = farEdge;  // c3.w
     // Constants 16-20: base values
     cb[16] = baseVal;       // c4.x
     cb[17] = baseVal;       // c4.y

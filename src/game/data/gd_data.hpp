@@ -616,15 +616,15 @@ struct gdShotSet {
     virtual void vfn_3();  // [3] @ 0x821dd0a0
     virtual void PostLoadProperties();  // [20] @ 0x821dcf40
     virtual const char* PostLoadChildren();  // [22] @ 0x821dcf88
-    virtual uint32_t vfn_23();  // [23] @ 0x821dd1d8
-    virtual uint32_t vfn_24(uint32_t index);  // [24] @ 0x821dd1e0
-    virtual uint32_t vfn_25(uint32_t index);  // [25] @ 0x821dd218
-    virtual void* vfn_26(uint32_t index);  // [26] @ 0x821dd228
-    virtual uint32_t vfn_27();  // [27] @ 0x821dd268
-    virtual void* vfn_28();  // [28] @ 0x821dd280
-    virtual void vfn_29(uint32_t idx);  // [29] @ 0x821dd318
-    virtual void vfn_30();  // [30] @ 0x821dd320
-    virtual bool vfn_31();  // [31] @ 0x821dd3c8
+    virtual uint32_t GetAttachmentCount();  // [23] @ 0x821dd1d8
+    virtual uint32_t GetResolvedBoneValue(uint32_t index);  // [24] @ 0x821dd1e0
+    virtual uint32_t GetBoneIndex(uint32_t index);  // [25] @ 0x821dd218
+    virtual void* GetBoneName(uint32_t index);  // [26] @ 0x821dd228
+    virtual uint32_t GetCurrentBoneIndex();  // [27] @ 0x821dd268
+    virtual void* GetCurrentBoneName();  // [28] @ 0x821dd280
+    virtual void SetCurrentIndex(uint32_t idx);  // [29] @ 0x821dd318
+    virtual void ResolveBoneNames();  // [30] @ 0x821dd320
+    virtual bool AdvanceIndex();  // [31] @ 0x821dd3c8
 };
 
 // ── gdStatsGame  [vtable @ 0x8204382C] ──────────────────────────
@@ -709,7 +709,7 @@ struct gdStatsOfflineSession {
 
     // ── virtual methods ──
     virtual ~gdStatsOfflineSession();                  // [0] @ 0x8221d2d0
-    virtual void ScalarDtor(int flags); // [1] @ 0x8221d2c0
+    virtual const char* GetTypeName();  // [1] @ 0x8221d2c0
 };
 
 // ── gdStatsOnlineGeneral  [vtable @ 0x8204CD98] ──────────────────────────
@@ -718,7 +718,7 @@ struct gdStatsOnlineGeneral {
 
     // ── virtual methods ──
     virtual ~gdStatsOnlineGeneral();                  // [0] @ 0x8221d178
-    virtual void ScalarDtor(int flags); // [1] @ 0x8221d168
+    virtual const char* GetTypeName();  // [1] @ 0x8221d168
     virtual void vfn_5();  // [5] @ 0x8221d268
 };
 
@@ -1148,8 +1148,8 @@ struct gdUnlockGroupData {
     virtual ~gdUnlockGroupData();                  // [0] @ 0x82213748
     virtual void vfn_2();  // [2] @ 0x8221c930
     virtual void vfn_3();  // [3] @ 0x8221c7c0
-    virtual void PostLoadProperties();  // [20] @ 0x8221c6d0
-    virtual void Validate();  // [21] @ 0x8221c718
+    virtual bool IsType(uint32_t typeId);  // [20] @ 0x8221c6d0
+    virtual void RegisterFields();  // [21] @ 0x8221c718
     virtual void PostLoadChildren();  // [22] @ 0x82213680
 };
 
@@ -1476,9 +1476,9 @@ struct plrPropMgr {
     virtual uint8_t PostLoadProperties();   // [20] @ 0x823d4630
     virtual void Validate();                // [21] @ 0x823d4730
     virtual void* PostLoadChildren();       // [22] @ 0x823d4668
-    virtual void vfn_23();                  // [23] @ 0x823d47a0
-    virtual void vfn_24();                  // [24] @ 0x823d47f8
-    virtual void vfn_25();                  // [25] @ 0x823d4860
+    virtual void InitAssets();              // [23] @ 0x823d47a0
+    virtual void ReleaseAssets();           // [24] @ 0x823d47f8
+    virtual void SetObjectFlags();          // [25] @ 0x823d4860
 };
 
 // ── plrSwingLogic  [vtable @ 0x8203A48C] ──────────────────────────

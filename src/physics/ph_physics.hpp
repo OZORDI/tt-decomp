@@ -848,7 +848,7 @@ struct phBoundCapsule {
     // Non-virtual methods
     int32_t ComputeFixedPointDotProduct();  // @ 0x824C35C8
     float GetRadius() const;
-    void ScaleRadius(float scale);
+    float ScaleRadius(float scale);
     void ComputeBounds(float scale, float* outMin, float* outMax);
     float ComputeExtent(float param1, float param2) const;
     void InitializeAxisAlignedX(float halfLength, float* outMatrix);
@@ -1595,7 +1595,7 @@ struct phInst {
     void DispatchTransformA(void* arg1, void* arg2);
     void InitTripleVtable();
     void InitWithParam(void* param);
-    int GetSubObjectPtr(void** outPtr);
+    int GetDescriptorStorageSize(uint32_t* outSize);
     void SetPhysicsLayer(void* arg);
     void ConditionalBroadcast(void* msg, bool includeData);
     void ReadMMIOAndStore();

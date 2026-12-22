@@ -15,11 +15,17 @@
 extern "C" {
     void xmlNodeStruct_Initialize(void* node);
     uint16_t atSingleton_F6B8_p39(const char* name);
-    void rage::ReleaseSingleton(void* obj);
     void rage_DebugLog(const char* msg, ...);
     void rage_free(void* ptr);
+    void* rage_alloc(uint32_t size);
     int _stricmp(const char* str1, const char* str2);
     void RegisterSerializedField(void* obj, const char* propName, void* target, void* defaultVal, uint32_t flags);
+    void AllocateU32Buffer(void* arr, uint32_t capacity);
+    int32_t FindShotNameInSet(void* setArray, const char* name);
+}
+
+namespace rage {
+void ReleaseSingleton(void* obj);
 }
 
 // Type IDs for IsType checks (from SDA .data section)
@@ -36,9 +42,8 @@ extern uint32_t g_gdCSActionPlayAudioData_typeId;    // @ 0x825C2B64
 extern uint32_t g_gdCSActionLvlAmbAnimData_typeId;   // @ 0x825C2B68
 extern uint32_t g_gdCSActionCharAmbAnimData_typeId;  // @ 0x825C2B6C
 extern uint32_t g_gdCSActionShowAllAmbientsData_typeId; // @ 0x825C2B70
-extern uint32_t g_gdCSActionLoopData_typeId;         // @ 0x825C2B4C
+extern uint32_t g_gdCSActionLoopData_typeId;         // @ 0x825C2B2C
 extern uint32_t g_gdCSActionIfData_typeId;           // @ 0x825C2B50
-extern uint32_t g_gdCSCamAnimShotName_typeId;        // @ 0x825C2B78
 extern uint32_t g_gdCSCharAnimNames_typeId;          // @ 0x825C2B90
 extern uint32_t g_gdCSCharCamShotName_typeId;  // @ 0x825C2B84
 extern uint32_t g_gdCutSceneNames_typeId;      // @ 0x825C2B14
@@ -138,14 +143,11 @@ void gdCutSceneData::PostLoadProperties() {
  * Checks if property name matches known loop property types.
  * Returns 1 if property is valid, 0 if unknown.
  */
-void gdCSActionLoopData::IsType() {
-    // This function compares a property name (in r4) against known property types
-    // The function loads property name pointers and compares against them
-    // If any match, return 1 (property is valid)
-    // Otherwise return 0 (unknown property)
-    
-    // Note: This is a property validation function used during XML parsing
-    // The actual implementation requires access to the property name parameter
+bool gdCSActionLoopData::IsType(uint32_t typeId) {
+    if (typeId == g_gdCSActionLoopData_typeId) return true;
+    if (typeId == g_gdCSActionData_typeId) return true;
+    if (typeId == g_xmlNodeStruct_typeId) return true;
+    return typeId == g_xmlNodeStruct_typeId2;
 }
 
 /**
@@ -430,6 +432,10 @@ const char* gdCSActionPlayAudioData::GetTypeName() {
  * 4. Select final animation based on weighted probabilities
  */
 void gdCSCharAnimNames::FindRandAnimData(uint32_t randomSeed, uint32_t selectionMode, uint32_t nameFilter) {
+    (void)randomSeed;
+    (void)selectionMode;
+    (void)nameFilter;
+
     // Validate we have animation data
     if (m_animCount == 0) {
         rage_DebugLog(g_str_gdCSCharAnimNames_noAnimData);
@@ -532,21 +538,20 @@ const char* gdCSCharAnimData::GetTypeName() {
 void gdCSCharAnimData::BuildFilteredArrays() {
     // First pass: count matching children
     int matchCount = 0;
-    rage::xmlNodeStruct* node = (rage::xmlNodeStruct*)m_pFirstChild;
+    gdCSCharCamShotName* node = static_cast<gdCSCharCamShotName*>(m_pFirstChild);
     while (node) {
-        if (node->IsType(g_gdCSCharAnimData_typeId)) {
+        if (node->IsType(g_gdCSCharCamShotName_typeId)) {
             matchCount++;
         } else {
             rage_DebugLog(g_str_gdCSCharAnimData_boneName, GetTypeName(), node->GetTypeName());
         }
-        node = (rage::xmlNodeStruct*)((gdCSCharAnimData*)node)->m_pNext;
+        node = static_cast<gdCSCharCamShotName*>(node->m_pNext);
     }
 
     // Allocate pointer array for matching entries
     struct atArray { void* data; uint16_t count; uint16_t capacity; };
     atArray* matchArr = (atArray*)(&m_field_54);
-    extern "C" void AllocateU32Buffer(void* arr, uint32_t capacity);
-    AllocateU32Buffer(matchArr, matchCount);
+    AllocateU32Buffer(matchArr, static_cast<uint32_t>(matchCount));
 
     // Allocate byte flag array (at m_field_5C, 8 bytes after m_field_54)
     atArray* flagArr = (atArray*)(&m_field_5C);
@@ -554,10 +559,14 @@ void gdCSCharAnimData::BuildFilteredArrays() {
     flagArr->data = flagMem;
     flagArr->capacity = (uint16_t)matchCount;
 
+    if (matchCount == 0) {
+        return;
+    }
+
     // Second pass: populate arrays with matching children
-    node = (rage::xmlNodeStruct*)m_pFirstChild;
+    node = static_cast<gdCSCharCamShotName*>(m_pFirstChild);
     while (node) {
-        if (node->IsType(g_gdCSCharAnimData_typeId)) {
+        if (node->IsType(g_gdCSCharCamShotName_typeId)) {
             // Add to pointer array
             void** arrData = (void**)matchArr->data;
             arrData[matchArr->count] = node;
@@ -568,7 +577,7 @@ void gdCSCharAnimData::BuildFilteredArrays() {
             fData[flagArr->count] = 0;
             flagArr->count++;
         }
-        node = (rage::xmlNodeStruct*)((gdCSCharAnimData*)node)->m_pNext;
+        node = static_cast<gdCSCharCamShotName*>(node->m_pNext);
     }
 }
 
@@ -598,18 +607,20 @@ const char* gdCSCharAnimNames::GetTypeName() {
 void gdCSCharAnimNames::BuildFilteredArrays() {
     // First pass: count matching children
     int matchCount = 0;
-    rage::xmlNodeStruct* node = (rage::xmlNodeStruct*)m_pFirstChild;
+    gdCSCharAnimData* node = static_cast<gdCSCharAnimData*>(m_pFirstChild);
     while (node) {
-        if (node->IsType(g_gdCSCharAnimNames_typeId)) {
+        if (node->IsType(g_gdCSCharAnimData_typeId)) {
             matchCount++;
         }
-        node = (rage::xmlNodeStruct*)((gdCSCharAnimNames*)node)->m_pNext;
+        node = static_cast<gdCSCharAnimData*>(node->m_pNext);
     }
 
     // Allocate pointer array (m_pAnimDataArray at +0x10)
     struct atArray { void* data; uint16_t count; uint16_t capacity; };
     atArray* ptrArr = (atArray*)&m_pAnimDataArray;
-    ptrArr->data = (matchCount > 0) ? rage_alloc(matchCount * 4) : nullptr;
+    ptrArr->data = (matchCount > 0)
+        ? rage_alloc(static_cast<uint32_t>(matchCount) * sizeof(gdCSCharAnimData*))
+        : nullptr;
     ptrArr->capacity = (uint16_t)matchCount;
 
     // Allocate flag array 1 (m_pSelectionFlags at +0x18)
@@ -622,10 +633,14 @@ void gdCSCharAnimNames::BuildFilteredArrays() {
     flagArr2->data = (matchCount > 0) ? rage_alloc(matchCount) : nullptr;
     flagArr2->capacity = (uint16_t)matchCount;
 
+    if (matchCount == 0) {
+        return;
+    }
+
     // Second pass: populate arrays
-    node = (rage::xmlNodeStruct*)m_pFirstChild;
+    node = static_cast<gdCSCharAnimData*>(m_pFirstChild);
     while (node) {
-        if (node->IsType(g_gdCSCharAnimNames_typeId)) {
+        if (node->IsType(g_gdCSCharAnimData_typeId)) {
             // Add pointer
             ((void**)ptrArr->data)[ptrArr->count] = node;
             ptrArr->count++;
@@ -638,7 +653,7 @@ void gdCSCharAnimNames::BuildFilteredArrays() {
             ((uint8_t*)flagArr2->data)[flagArr2->count] = 0;
             flagArr2->count++;
         }
-        node = (rage::xmlNodeStruct*)((gdCSCharAnimNames*)node)->m_pNext;
+        node = static_cast<gdCSCharAnimData*>(node->m_pNext);
     }
 }
 
@@ -688,8 +703,6 @@ void gdCSCamAnimShotName::PostLoadProperties() {
 
     // Look up shot name in camera animation set
     extern void* g_cameraAnimSetManager;  // @ 0x8271A384
-    extern "C" int32_t FindShotNameInSet(void* setArray, const char* name);
-
     void* setManager = *(void**)&g_cameraAnimSetManager;
     void* shotArray = *(void**)((char*)setManager + 44);
     extern uint32_t g_activeCameraSetIndex;  // @ 0x825C46C4

@@ -50,37 +50,19 @@ extern void* g_pButtonStateTable;        // button state table (int32_t array)
 extern const float g_kOneMinusAlpha;     // constant
 // pongPlayer_ClampSwingToBounds: r3=playerState ptr, r4=swingVec, r5=uint8_t suppressFlip
 extern void pongPlayer_ClampSwingToBounds(void* playerState, vec3* swingVec, uint8_t suppressFlip);
-// pongPlayer_GetRacketPosition: r3=out vec3, r4=physBound — both saved in prologue
-extern void pongPlayer_GetRacketPosition(vec3* out, void* physBound);
 // pongPlayer_SelectSwingTarget: returns int; r3=playerState, r4=int, r5=swingStr*, r6=targetDir*, r7=int
 extern int  pongPlayer_SelectSwingTarget(void* playerState, int r4, vec3* swingStrength, vec3* targetDir, int r5);
-// pongPlayer_ProcessSwingInput: r3=this, f1=float  (confirmed from call site)
-extern void pongPlayer_ProcessSwingInput(pongPlayer* p, float f);
-// pongPlayer_ComputeSwingStrength: r3=swingData, r5=outStrength, r6=outTarget, f1=alpha
-extern void pongPlayer_ComputeSwingStrength(void* swingData, vec3* outStrength, vec3* outTarget, float alpha);
 extern void game_D468(void* obj, vec3* v);               // geometry helper
-extern bool pongPlayer_IsLocoStateReady(void* locoState);          // loco check
 extern int  io_Input_poll_9D68(void* inputObj);           // 0=active input
 extern void pongLerpQueue_Update(void* queue);            // lerp queue update
-extern void game_D060(void* recoveryState);              // finalise serve recovery
-
-struct pongSwingData {
-    uint32_t vtable_ptr;  // +0   (32-bit game ptr kept as uint32 for layout)
-    uint8_t  _pad1[337];  // +4..+340
-    uint8_t  _pad341;     // +341
-    uint8_t  m_bTriggered;   // +342  byte flag — 1 = swing triggered
-    uint8_t  _pad343;     // +343
-    float    m_swingStrength; // +344  swing power
-    uint8_t  _pad348[4];  // +348..+351
-    float    m_swingVec[3]; // +352  target vec3
-};
-
-
+// Start the recovery clip.  startClip == false only sets the force-block byte.
+extern void game_D060(void* recoveryState, const vec3* position,
+                      bool startClip, bool useAlternate);  // @ 0x820DD060
 
 extern void game_CD20(void* recoveryState);          // flush recovery @ 0x820DCD20
 extern void crAnimBlenderState_Init(void* animSubState);  // reset phase-blocked @ 0x8224C810
 extern void pcrAnimState_ComputePosition(vec3* out, pongAnimState* animState);  // compute anim pos
-extern void pongPlayer_GetAnimNormalizedTime(pongPlayer* state);    // @ 0x820CD238 (or similar)
+float pongPlayer_D238_g(void* recoveryState);                   // end time of the follow-up action @ 0x820DD238
 // NOTE: the recovery "is anim time in range" predicate is pongPlayer_D298_2hr
 // @ 0x820DD298 (NOT 0x820CD298 — transcription off-by-one-nibble). Already lifted
 // in this file as pongPlayer_IsWithinTimingWindow() at SECTION 5 helper group.
@@ -91,6 +73,7 @@ extern void rage_debugLog(const char* fmt, ...);
 
 // Geometry / position helpers used by D7B0.
 extern void* pg_GetGeometryRecord(void* singleton);              // → returns geometry record
+extern void* pg_9C00_g(void* singleton, uint32_t playerIndex);   // @ 0x821C9C00 → creature record
 
 // Global singletons
 extern void* g_geomSingleton;   // @ loaded via lis+lwz pattern in D7B0
@@ -105,7 +88,7 @@ extern uint32_t* g_pPlayerSlotTable;             // per-slot index table
 extern uint8_t*  g_pPlayerDataTable;             // 808-byte-per-entry player records
 extern uint32_t  g_pPlayerDataTable_slot;        // active slot index mirror
 extern float     g_kPowerBlend;                  // power blend constant @ 0x825C2EA0
-extern float     g_kFrameToSecScale;             // frames-to-seconds   @ 0x8202D100
+extern float     g_kFrameToSecScale;             // frames-to-seconds (1/30) @ 0x82079BB8
 
 extern bool CheckButtonPressed(void* record);                              // pg_FFF8_g @ 0x8225FFF8
 extern void PostPageGroupMessage(void* rec, int code, int mask, int a3, int opActive); // pg_E6E0
@@ -127,10 +110,10 @@ extern const float g_kVecConst_7D110[4];     // @ 0x8207D110  (16B)
 extern const float g_kVecConst_7D168[3];     // @ 0x8207D168  (12B)
 
 // .rdata scalar constants (0x82079xxx)
-extern const double g_kDoubleConst_79D00;    // @ 0x82079D00  (8B)  upper clamp bound
+extern const double g_kDoubleConst_79D00;    // @ 0x82079D00  (8B)  upper clamp bound (1000.0)
 extern const double g_kDoubleConst_79B00;    // @ 0x82079B00  (8B)  lower clamp bound (zero as double)
-extern const double g_kDoubleConst_79EC8;    // @ 0x82079EC8  (8B)  select-zero double (0.0)
-extern const float  g_kFloatConst_79C04;     // @ 0x82079C04          epsilon/deadzone
+extern const double g_kDoubleConst_79EC8;    // @ 0x82079EC8  (8B)  lower clamp bound (-1000.0)
+extern const float  g_kFloatConst_79C04;     // @ 0x82079C04          lower clamp test (-1000)
 extern const float  g_kFloatConst_79CD8;     // @ 0x82079CD8
 extern const float  g_kFloatConst_79BAC;     // @ 0x82079BAC
 extern const float  g_kFloatConst_79FFC;     // @ 0x82079FFC
@@ -202,7 +185,7 @@ bool pongPlayer::IsSwingTimerActive() const {
     if (!m_pTimingState) {
         return false;
     }
-    return m_pTimingState->m_currentTime < m_pTimingState->m_targetTime;
+    return m_pTimingState->IsRunning();
 }
 
 /**
@@ -219,33 +202,23 @@ bool pongPlayer::IsRecovering() const {
     if (m_pRecoveryState->m_bForceBlock) {
         return true;
     }
-    return m_pRecoveryState->m_recoveryTimer < g_recoveryTimerThreshold;
+    return !(m_pRecoveryState->m_recoveryTimer >= g_recoveryTimerThreshold);  // NaN counts as recovering
 }
 
 /**
  * pongPlayerState::IsSwingPhaseBlocked()  @ 0x820CD5F0 | size: 0x70
  *
- * Returns true when the anim phase has exceeded the threshold, or when bit 0
- * of the anim state's flags word is set.  Returns false only when both the
- * phase is within range AND the flag is clear.
- *
- * In the caller (pongPlayer_69A0_g) a false return skips the swing path,
- * so this function acts as a "phase window open" gate.
- *
- * NOTE: the PPC `bso` (summary-overflow) branch at 0x820CD610 is the IEEE-754
- *       NaN-propagation path.  C++ float comparison `>` already returns false
- *       for NaN operands, so `m_animPhase > g_swingPhaseThreshold` naturally
- *       falls through to the flag-bit check — matches the scaffold's
- *       "NaN → evaluate flag" semantics without a separate goto.
+ * Returns true when the swing phase is above the threshold or NaN, or when
+ * bit 0 of the anim state's halfword at +0x5A is set.
  */
 bool pongPlayer::IsSwingPhaseBlocked() const {
     if (!m_pAnimState) {
         return false;
     }
-    if (m_pAnimState->m_animPhase > g_swingPhaseThreshold) {
+    if (!(m_pAnimState->m_swingPhase <= g_swingPhaseThreshold)) {
         return true;
     }
-    return (m_pAnimState->m_flags & 0x1) != 0;
+    return (m_pAnimState->m_phaseFlags & 0x1) != 0;
 }
 
 /**
@@ -264,14 +237,14 @@ bool pongPlayer::IsCreatureStateReady() const {
 /**
  * pongPlayerState::IsCreatureState2Active()  @ 0x820CD6B8 | size: 0x80
  *
- * Checks the secondary creature-state object (m_pCreatureState2) via two
- * virtual queries: IsActive (slot 6) then IsReady (slot 7).  Both must pass.
+ * True when the secondary creature state exists, its virtual slot 6 returns
+ * false and its virtual slot 7 returns true.
  */
 bool pongPlayer::IsCreatureState2Active() const {
     if (!m_pCreatureState2) {
         return false;
     }
-    if (!m_pCreatureState2->IsActive()) {  // vtable slot 6
+    if (m_pCreatureState2->IsActive()) {  // vtable slot 6
         return false;
     }
     return m_pCreatureState2->IsReady();   // vtable slot 7
@@ -365,8 +338,8 @@ void pongPlayer::UpdateAnimationState() {
  * Fills *out with the 3D position that the current swing is aimed at.
  * There are three priority-ordered paths:
  *
- *  PATH A — Swing timer running (m_pTimingState->currentTime < targetTime):
- *    Looks up the geometry record for m_pAnimState->field_136 via pg_GetGeometryRecord,
+ *  PATH A — Swing timer running (m_pTimingState->IsRunning()):
+ *    Looks up the geometry record for the timing state's m_playerIndex via pg_9C00_g,
  *    reads a pre-baked vector from the timing state (+80, 16-byte aligned),
  *    optionally flips its sign if a "mirror" flag doesn't match the geometry
  *    record's handedness, then stores the result.
@@ -391,11 +364,11 @@ void pongPlayer::GetSwingTargetVector(vec3* out, pongPlayer* state) const {
 
     pongTimingState* timing = state->m_pTimingState;
 
-    // PATH A: timer is still counting down.
-    if (timing && timing->m_currentTime < timing->m_targetTime) {
+    // PATH A: timer has not reached its target.
+    if (timing && timing->IsRunning()) {
         // Retrieve geometry base via singleton lookup.
-        void*    geomRecord = pg_GetGeometryRecord(g_geomSingleton);
-        uint32_t animSubOffset = state->m_pAnimState->m_animSubOffset;  // +0x88
+        uint32_t playerIndex = timing->m_playerIndex;  // +0x88
+        void*    geomRecord = pg_9C00_g(g_geomSingleton, playerIndex);
 
         // Read the 16-byte target vector from the timing state (+0x50).
         vec3 target = timing->m_swingTargetVec;
@@ -407,7 +380,7 @@ void pongPlayer::GetSwingTargetVector(vec3* out, pongPlayer* state) const {
         void** geomWords = static_cast<void**>(geomRecord);
         uint8_t* geomSubPtr = static_cast<uint8_t*>(geomWords[11]);  // +44 / 4
         uint8_t geomFlag = geomSubPtr[260];
-        uint8_t animFlag = static_cast<uint8_t*>(g_geomSingleton)[animSubOffset + 64];
+        uint8_t animFlag = static_cast<uint8_t*>(g_geomSingleton)[playerIndex + 64];
         if (geomFlag != animFlag) {
             target.x = g_hitVectorFlip.x - target.x;
             target.y = g_hitVectorFlip.y - target.y;
@@ -444,8 +417,8 @@ void pongPlayer::GetSwingTargetVector(vec3* out, pongPlayer* state) const {
  *
  * All five conditions must hold simultaneously:
  *   1. Swing phase is NOT blocked (IsSwingPhaseBlocked == false)
- *   2. Swing timer is NOT running: timing state exists AND
- *      currentTime >= targetTime (NaN treated as expired — see header note)
+ *   2. Swing timer is NOT running: no timing state, OR
+ *      currentTime >= targetTime (NaN counts as still running)
  *   3. NOT in recovery (IsRecovering == false)
  *   4. Secondary creature state is NOT active (IsCreatureState2Active == false)
  *   5. Primary creature state is NOT in "ready" state (IsCreatureStateReady == false)
@@ -467,11 +440,10 @@ bool pongPlayer::CanAcceptSwingInput() const
     // Gate 2: timing state — timer must be expired (currentTime >= targetTime).
     // An absent timing state is treated as expired (timer never started).
     if (m_pTimingState) {
-        // `!(currentTime < targetTime)` is used instead of `currentTime >= targetTime`
-        // so that NaN inputs (uninitialised timer) return true (expired), matching
-        // the PPC `blt/bns` idiom — see header notes.
-        bool timerRunning = !(m_pTimingState->m_currentTime < m_pTimingState->m_targetTime);
-        if (timerRunning)
+        // NaN counts as still running: the original's bns only keeps the
+        // "expired" result for an ordered comparison.
+        bool timerExpired = m_pTimingState->m_currentTime >= m_pTimingState->m_targetTime;
+        if (!timerExpired)
             return false;
     }
 
@@ -530,26 +502,23 @@ void pongPlayer::CancelSwing()
     // ── PATH A: abort active swing timer ────────────────────────────────
     if (m_pTimingState)
     {
-        bool timerRunning = !(m_pTimingState->m_currentTime < m_pTimingState->m_targetTime);
-
-        if (timerRunning) {
-            // Zero the three vector slots and velocity fields.
-            m_pTimingState->m_targetX   = kZero;
-            m_pTimingState->m_targetY   = kZero;
-            m_pTimingState->m_targetZ   = kZero;
-            m_pTimingState->m_peakX     = kZero;
-            m_pTimingState->m_peakY     = kZero;
-            m_pTimingState->m_currentTime  = g_kZero; // the "start" float (g_kZero+8 in const block)
-            m_pTimingState->m_currentTime2 = g_kZero;
-            g_swingInFlightFlag          = 0;          // global @ lis(-32160)+25404
-            m_pTimingState->m_vel0      = kZero;
-            m_pTimingState->m_vel1      = kZero;
-            m_pTimingState->m_vel2      = kZero;
-            m_pTimingState->m_swingTargetVec.x = kZero;  // +80
-            m_pTimingState->m_swingTargetVec.y = kZero;  // +84
-            g_swingCountFlag            = 0;           // stw r10,25408(r9) @ lis(-32160)
-            m_pTimingState->m_swingTargetVec.z = kZero;  // +88
-            m_pTimingState->m_bComplete = 0;           // byte +141
+        if (m_pTimingState->IsRunning()) {
+            m_pTimingState->m_targetX      = kZero;
+            m_pTimingState->m_targetY      = kZero;
+            m_pTimingState->m_targetZ      = kZero;
+            m_pTimingState->m_currentTime2 = kZero;
+            m_pTimingState->m_peakTime     = kZero;
+            m_pTimingState->m_unk18        = g_recoveryTimerThreshold;  // 1.0
+            m_pTimingState->m_currentTime  = g_recoveryTimerThreshold;  // 1.0
+            g_swingInFlightFlag            = 0;
+            m_pTimingState->m_vel0         = kZero;
+            m_pTimingState->m_vel1         = kZero;
+            m_pTimingState->m_vel2         = kZero;
+            m_pTimingState->m_swingTargetVec.x = kZero;
+            m_pTimingState->m_swingTargetVec.y = kZero;
+            g_swingCountFlag               = 0;
+            m_pTimingState->m_swingTargetVec.z = kZero;
+            m_pTimingState->m_bComplete    = 0;
             rage_debugLog("pongPlayer::CancelSwing() timing reset", (uintptr_t)m_pCreature);
         }
     }
@@ -577,139 +546,55 @@ void pongPlayer::CancelSwing()
 // SECTION 6 — DA58: IsSwingApexReached  @ 0x820CDA58 | size: 0x27C
 // ===========================================================================
 /**
- * pongPlayer::IsSwingApexReached(float threshold)  @ 0x820CDA58
+ * pongPlayer::IsSwingApexReached()  @ 0x820CDA58
  *
- * Complex multi-path gate that determines whether the active swing has
- * progressed past a caller-supplied strength threshold. Returns true when
- * the swing should be registered as having "connected".
+ * Tests whichever swing subsystem is live against the end time of its clip
+ * (frame count / 30 / clip speed).  Checked in this order:
  *
- * The function encapsulates four priority-ordered evaluation paths:
- *
- *  PATH 0 — Active flag + creature state (prerequisite):
- *    If m_bActive is set, verifies that the creature state (m_pCreatureState2,
- *    slot 7 = IsReady) confirms the player is active. If either check fails
- *    the result is false and the remaining paths are skipped.
- *
- *    If the prerequisite passes → continue to PATH 1.
- *    If the prerequisite fails  → evaluate PATHS 2/3 without PATH 1's result.
- *
- *  PATH 1 — Creature state 2 blocking:
- *    If IsCreatureState2Active, return false immediately.
- *
- *  PATH 2 — Swing timer path:
- *    If IsSwingTimerActive: read m_pSwingSubState->m_swingProgress (+160).
- *    If progress > 0 ("swing has launched"), compute a normalised fraction:
- *       fraction = float(frameId at +340) * g_kSwingScaleFactor / swingProgress
- *    Compare m_pTimingState->m_peakX (+28 = recorded target position component)
- *    against this fraction. Return result of comparison.
- *
- *  PATH 3 — Swing phase path (IsSwingPhaseBlocked):
- *    Read anim state m_swingPhase (+412) against g_kZero.
- *    If phase > 0, look up the current frame from the anim array
- *    (m_pAnimState->m_pFrameArray[m_animProgress * 4 → slot][+16 → velocity record][+12 → float]).
- *    Compute normalised fraction same as PATH 2.
- *    Return comparison of m_swingPhase vs fraction.
- *
- *  PATH 4 — Recovery path:
- *    If IsRecovering: check recovery state byte at +44 (m_bForceBlock).
- *    If force-blocked → false. Otherwise:
- *      Call pongPlayer_GetAnimNormalizedTime to get the recovery progress float.
- *      Compare recovery float at +172 against caller's threshold (f1 arg).
- *      Return true if recovery is complete past threshold.
- *
- * @param threshold  Caller-supplied strength threshold (passed in f1).
- *                   Used in PATH 4 only.
+ *  1. Creature state ready, or secondary creature state active → false.
+ *  2. Swing timer running and a swing sub-state exists → true when its
+ *     progress is not above zero, otherwise currentTime > clip end.
+ *  3. Swing phase blocked → false when the phase is above zero (or NaN),
+ *     otherwise the anim position >= clip end.
+ *  4. Recovering → false when force-blocked or without a follow-up action,
+ *     otherwise the recovery timer >= the action's end time.
+ *  5. Nothing live → true.
  */
-bool pongPlayer::IsSwingApexReached(float threshold) const
+bool pongPlayer::IsSwingApexReached() const
 {
-    // ── PATH 0: active + creature state prerequisite ────────────────────
-    bool activeAndReady = false;
-    if (m_bActive) {
-        if (m_pCreatureState2) {
-            activeAndReady = m_pCreatureState2->IsReady();  // vtable slot 7
-        }
+    if (IsCreatureStateReady() || IsCreatureState2Active())
+        return false;
+
+    if (IsSwingTimerActive() && m_pSwingSubState) {
+        if (!(m_pSwingSubState->m_swingProgress > g_kZero))
+            return true;
+
+        const float speed = static_cast<const float*>(m_pSwingSubState->m_pVelRecord)[3];  // +12
+        float clipEnd = g_kZero;
+        if (speed > g_kZero)
+            clipEnd = (float)m_pSwingSubState->m_swingSubFrame * g_kSwingScaleFactor / speed;
+        return m_pTimingState->m_currentTime > clipEnd;
     }
 
-    if (!activeAndReady) {
-        // ── PATH 1: creature state 2 block ──────────────────────────────
-        if (IsCreatureState2Active())
+    if (IsSwingPhaseBlocked()) {
+        if (!(m_pAnimState->m_swingPhase <= g_kZero))
             return false;
 
-        // ── PATH 2: swing timer ──────────────────────────────────────────
-        if (IsSwingTimerActive()) {
-            if (!m_pSwingSubState)
-                goto path3;
-
-            float swingProgress = m_pSwingSubState->m_swingProgress;  // +160
-            if (swingProgress <= g_kZero)
-                goto path3;
-
-            // Normalise frame count to [0, 1] range relative to total swing duration.
-            float fraction;
-            if (swingProgress > g_kZero) {
-                int16_t frameId = (int16_t)m_pSwingSubState->m_frameId;  // +340
-                fraction = (float)frameId * g_kSwingScaleFactor / swingProgress;
-            } else {
-                fraction = g_kZero;
-            }
-
-            float currentPos = m_pTimingState->m_peakX;  // +28 = recorded position component
-            return currentPos > fraction;
-        }
-
-    path3:
-        // ── PATH 3: swing phase blocked ──────────────────────────────────
-        if (IsSwingPhaseBlocked()) {
-            float swingPhase = m_pAnimState->m_swingPhase;  // +412
-            if (swingPhase <= g_kZero)
-                goto path4;
-
-            // Look up the current anim frame's velocity record.
-            // frameEntry layout: +16 = velocityRecord (ptr), +56 = frameId (int32)
-            // velocityRecord: +12 = velFloat (float)
-            uint32_t frameIdx   = (uint32_t)m_pAnimState->m_animProgress;  // +96 (index into array)
-            void**   frameArray = (void**)m_pAnimState->m_pFrameArray;      // +4
-            void*    frame      = frameArray[frameIdx];                     // array[idx]
-            uint32_t* frameWords = static_cast<uint32_t*>(frame);
-            void*    velocRec   = reinterpret_cast<void*>(frameWords[4]);   // +16 / 4
-
-            float velFloat = static_cast<float*>(velocRec)[3];             // +12 / 4
-
-            float fraction;
-            if (velFloat > g_kZero) {
-                int32_t frameId = static_cast<int32_t>(frameWords[14]);    // +56 / 4
-                fraction = (float)frameId * g_kSwingScaleFactor / velFloat;
-            } else {
-                fraction = g_kZero;
-            }
-
-            // Return true if current phase >= fraction (past the apex).
-            // NaN-safe: `!(phase < fraction)` matches bns idiom.
-            return !(swingPhase < fraction);
-        }
-
-    path4:
-        // ── PATH 4: recovery ──────────────────────────────────────────────
-        if (!IsRecovering())
-            return false;
-
-        // Force-block flag prevents any connection during mandatory recovery.
-        if (m_pRecoveryState->m_bForceBlock)
-            return false;
-
-        // Recovery state also needs a valid follow-up action to compare against.
-        if (!m_pRecoveryState->m_pFollowAction)
-            return false;
-
-        // Evaluate recovery progress via helper.
-        pongPlayer_GetAnimNormalizedTime((pongPlayer*)this);
-        float recoveryVal = m_pRecoveryState->m_recoveryTimer;
-
-        // NaN-safe comparison — matches bns idiom.
-        return !(recoveryVal < threshold);  // true if recovery ≥ threshold
+        // Frame entry: +16 = clip record (float at +12 = speed), +56 = int32 frame count.
+        void** frameArray = static_cast<void**>(m_pAnimState->m_pFrameArray);
+        const uint32_t* frame = static_cast<const uint32_t*>(frameArray[m_pAnimState->m_frameIndex]);
+        const float speed = reinterpret_cast<const float*>(static_cast<uintptr_t>(frame[4]))[3];
+        float clipEnd = g_kZero;
+        if (speed > g_kZero)
+            clipEnd = (float)static_cast<int32_t>(frame[14]) * g_kSwingScaleFactor / speed;
+        return m_pAnimState->m_animProgress >= clipEnd;
     }
 
-    return false;
+    if (!IsRecovering())
+        return true;
+    if (m_pRecoveryState->m_bForceBlock || !m_pRecoveryState->m_pFollowAction)
+        return false;
+    return m_pRecoveryState->m_recoveryTimer >= pongPlayer_D238_g(m_pRecoveryState);
 }
 
 
@@ -719,58 +604,20 @@ bool pongPlayer::IsSwingApexReached(float threshold) const
 /**
  * pongPlayer::IsBeforeSwingPeak()  @ 0x820CDCD8
  *
- * Returns true when a swing is active AND the timing has not yet reached
- * the swing apex (peak time).
+ * While the swing timer is running, returns peakTime > currentTime.
+ * Otherwise, while recovering, returns whether the recovery clip is inside
+ * its timing window (0x820DD298).  Otherwise false.
  *
- * Two-phase check:
- *
- *  PHASE 1 — Timer active gate:
- *    m_pTimingState must exist AND currentTime < targetTime.
- *    If the timer is not running, proceed to phase 2 (recovery path).
- *
- *  PHASE 2a — Pre-peak check (timer IS running):
- *    Re-read currentTime and compare against peakTime (+36).
- *    Returns true if peakTime > currentTime (haven't hit the apex yet).
- *    Returns false if peakTime <= currentTime (at or past apex).
- *
- *  PHASE 2b — Recovery fallback (timer NOT running):
- *    If IsRecovering, delegate to pongPlayer_CheckAnimTimeInRange on the recovery state.
- *    Otherwise return false.
- *
- * Called from pongPlayer_5800_h (the per-frame swing state machine tick).
- * Used to gate the "swing ascending" phase of animation — actions are
- * allowed before the peak, suppressed after.
+ * The original repeats the timer test after the first one passes; the second
+ * test cannot change the result.
  */
 bool pongPlayer::IsBeforeSwingPeak() const
 {
-    // ── PHASE 1: is the swing timer running? ────────────────────────────
-    bool timerRunning = false;
-    if (m_pTimingState) {
-        timerRunning = !(m_pTimingState->m_currentTime < m_pTimingState->m_targetTime);
-    }
+    if (IsSwingTimerActive())
+        return m_pTimingState->m_peakTime > m_pTimingState->m_currentTime;
 
-    if (timerRunning) {
-        // ── PHASE 2a: pre-peak test ──────────────────────────────────────
-        // First re-confirm timer is still running (redundant but matches asm).
-        bool stillRunning = !(m_pTimingState->m_currentTime < m_pTimingState->m_targetTime);
-
-        if (stillRunning) {
-            // True if we are before the peak: peakTime > currentTime.
-            float currentTime = m_pTimingState->m_currentTime;   // +28
-            float peakTime    = m_pTimingState->m_peakTime;       // +36
-            return peakTime > currentTime;
-        }
-        return false;
-    }
-
-    // ── PHASE 2b: recovery fallback ─────────────────────────────────────
-    // NOTE: the scaffold delegates to pongPlayer_D298_2hr (lifted here as
-    //       pongPlayer_IsWithinTimingWindow) on m_pRecoveryState — the same
-    //       "anim time within [lower, upper] frame fraction" predicate used
-    //       everywhere else in the recovery pipeline.
-    if (IsRecovering() && m_pRecoveryState) {
+    if (IsRecovering())
         return pongPlayer_IsWithinTimingWindow(m_pRecoveryState);
-    }
 
     return false;
 }
@@ -790,7 +637,7 @@ bool pongPlayer::IsBeforeSwingPeak() const
  *
  * Returns false (not idle) if ANY of:
  *   - IsSwingPhaseBlocked()         — anim phase window still open
- *   - Swing timer running           — m_pTimingState current < target
+ *   - Swing timer running           — m_pTimingState->IsRunning()
  *   - IsCreatureStateReady()        — creature in post-action "ready" state
  *   - IsCreatureState2Active()      — secondary creature state is active
  *   - IsRecovering()                — recovery timer still counting
@@ -807,11 +654,8 @@ bool pongPlayer::IsSwingSystemIdle() const
         return false;
 
     // Timer still running → not idle.
-    if (m_pTimingState) {
-        bool timerRunning = !(m_pTimingState->m_currentTime < m_pTimingState->m_targetTime);
-        if (timerRunning)
-            return false;
-    }
+    if (IsSwingTimerActive())
+        return false;
 
     // Creature state in post-action resolution → not idle.
     if (IsCreatureStateReady())
@@ -835,84 +679,32 @@ bool pongPlayer::IsSwingSystemIdle() const
 /**
  * pongPlayer::IsInReturnPosition()  @ 0x820CDE98
  *
- * Determines whether the player is correctly positioned and oriented to
- * execute a return stroke. This combines timer state, locomotion flags,
- * and a distance/angle check against the target position.
+ * Called from pcrPostPointBlender_vfn_5.
  *
- * Called from pcrPostPointBlender_vfn_5, which controls the "post point"
- * blending animation — suggesting this gate fires between rallies when
- * deciding if the player has reached their return stance.
+ *  Swing timer running: false while the embedded locomotion state has flag
+ *  0x8 or 0x4 set or reports ready (0x820D6AA0); otherwise whether
+ *  currentTime has reached the clip end (frame count / 30 / clip speed).
  *
- * Two main branches:
- *
- *  BRANCH A — Swing timer running (currentTime < targetTime):
- *    Read locomotion sub-state flags at `(*m_pSwingSubState + 32) + 312`.
- *    Check bit 3 (0x8): if set → return true (player is in swing-committed zone).
- *    Check bit 2 (0x4): if set → return true.
- *    Call pongPlayer_IsLocoStateReady on the locomotion state to evaluate positioning.
- *    If not positioned, compute the angular distance:
- *      - Load m_pBody->speed (float at +12 relative to m_playerIndex ptr)
- *      - Load frame count from locomotion state uint16 at +308
- *      - If speed > 0: fraction = float(frameCount) * g_kSwingScaleFactor / speed
- *      - Compare m_pTimingState->m_currentTime against fraction
- *      - Return !(currentTime < fraction) — true when timer has passed the threshold
- *
- *  BRANCH B — Swing phase blocked OR in recovery (fallback):
- *    Check IsSwingPhaseBlocked → if blocked, also check IsRecovering.
- *    Return true if IsRecovering (the player is in a valid return-ready state).
- *
- * NOTE: the "speed * g_kSwingScaleFactor / denominator" is a normalised TIME
- *       fraction (frameCount × framesToSeconds / swingSpeed), not an angle.
- *       Cross-checked against pongPlayer_D298_2hr (IsWithinTimingWindow),
- *       which uses the same idiom with the same g_kFloatConst_79BB8 constant.
+ *  Swing timer not running: true only when the swing phase is not blocked
+ *  and the player is not recovering.
  */
 bool pongPlayer::IsInReturnPosition() const
 {
-    // ── BRANCH A: swing timer active ────────────────────────────────────
-    bool timerRunning = false;
-    if (m_pTimingState) {
-        timerRunning = !(m_pTimingState->m_currentTime < m_pTimingState->m_targetTime);
+    if (IsSwingTimerActive()) {
+        const uint8_t flags = m_pSwingSubState->m_locoFlags;  // loco state +0x138
+        if ((flags & 0x8) || (flags & 0x4))
+            return false;
+        if (pongPlayer_IsLocoStateReady(m_pSwingSubState->m_locoState))
+            return false;
+
+        const float speed = static_cast<const float*>(m_pSwingSubState->m_pVelRecord)[3];  // +12
+        float clipEnd = g_kZero;
+        if (speed > g_kZero)
+            clipEnd = (float)m_pSwingSubState->m_swingSubFrame * g_kSwingScaleFactor / speed;
+        return m_pTimingState->m_currentTime >= clipEnd;
     }
 
-    if (timerRunning) {
-        // The locomotion sub-state lives via m_pSwingSubState->m_pSubObject (+0x20).
-        uint8_t* locoState = static_cast<uint8_t*>(m_pSwingSubState->m_pSubObject);
-        uint8_t  flags     = m_pSwingSubState->m_locoFlags;  // +0x138 (312)
-
-        // Bit 3: player already committed to swing zone.
-        if (flags & 0x8)
-            return true;
-
-        // Bit 2: alternate commitment flag.
-        if (flags & 0x4)
-            return true;
-
-        // Check whether the player has reached the return position spatially.
-        // pongPlayer_6AA0_g is the "IsLocoStateReady" predicate (see alias in
-        // pong_player_swing.cpp line 282: IsPlayerReadyToSwing).
-        if (pongPlayer_IsLocoStateReady(locoState))
-            return true;
-
-        // Compute normalised arrival fraction from frame count and body speed.
-        uint16_t frameCount = m_pSwingSubState->m_locoFrameCount;  // +0x134 (308)
-        float    speed      = static_cast<float*>(m_pSwingSubState->m_pBodyData)[3];  // bodyData+12 / 4 = speed
-
-        float fraction;
-        if (speed > g_kZero) {
-            fraction = (float)(int16_t)frameCount * g_kSwingScaleFactor / speed;
-        } else {
-            fraction = g_kZero;
-        }
-
-        float currentTime = m_pTimingState->m_currentTime;
-        return !(currentTime < fraction);
-    }
-
-    // ── BRANCH B: phase/recovery fallback ───────────────────────────────
-    if (!IsSwingPhaseBlocked())
-        return false;
-
-    return IsRecovering();
+    return !IsSwingPhaseBlocked() && !IsRecovering();
 }
 
 
@@ -1061,14 +853,12 @@ void pongPlayer::ProcessSwingDecision(int r4, int r5,
         targetDir = *pTargetVec;
     } else {
         // Derive target from input.
-        bool inputActive = !io_Input_poll_9D68(g_pInputObj);   // 0 = no input
-
-        if (!inputActive) {
-            // Input button is down — read the current input vector.
-            pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData,
-                              &swingStrength, &targetDir, g_kOneMinusAlpha);
+        if (io_Input_poll_9D68(g_pInputObj) == 0) {
+            // Poll returned 0 — aim from the swing data.
+            pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData, g_kOneMinusAlpha,
+                              &swingStrength.x, &targetDir);
         } else {
-            // No input — predict target position from physics.
+            // Otherwise take the position from the physics bound.
             pongPlayer_GetRacketPosition(&targetDir, m_pPhysicsBound);
         }
     }
@@ -1081,36 +871,27 @@ void pongPlayer::ProcessSwingDecision(int r4, int r5,
 
     if (result == 0) {
         // Idle: derive target from input, try again with opponent mirror check.
-        bool inputActive2 = !io_Input_poll_9D68(g_pInputObj);
-
-        if (!inputActive2) {
-            pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData,
-                              &swingStrength, &targetDir, g_kOneMinusAlpha);
+        if (io_Input_poll_9D68(g_pInputObj) == 0) {
+            pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData, g_kOneMinusAlpha,
+                              &swingStrength.x, &targetDir);
 
             // Mark swing triggered on swing data; clear swing active flag.
             pongSwingData* sd = m_pPlayerState->m_pSwingData;
             sd->m_swingStrength  = swingStrength.x;  // float at +344
             sd->m_bTriggered     = 1;                // byte at +342
-            // NOTE: pongSwingData at +352 is m_swingVec (float[3]) per the
-            //       struct definition near the top of this file. Use the typed
-            //       field directly now that the layout is anchored.
             sd->m_swingVec[0] = targetDir.x;
             sd->m_swingVec[1] = targetDir.y;
             sd->m_swingVec[2] = targetDir.z;
+            sd->m_swingVec[3] = targetDir._pad;
 
             m_bSwingActive = 0;
             SetSwingActiveState(false);
             return;
         } else {
-            // Propagate "triggered" flag to the opponent's matching swing data.
-            pongPlayer* partner = m_pOpponent;
-            if (partner) {
-                pongSwingData* partnerSD = partner->m_pPlayerState
-                                               ? partner->m_pPlayerState->m_pSwingData
-                                               : nullptr;
-                if (partnerSD)
-                    partnerSD->m_bTriggered = 1;  // byte at +341
-            }
+            // Flag the swing data reached through the physics bound.
+            pongSwingData* boundSwing = pongPlayer_GetBoundSwingData(m_pPhysicsBound);
+            if (boundSwing)
+                boundSwing->m_bAlternateInput = 1;
 
             m_bSwingActive = 0;
             SetSwingActiveState(false);
@@ -1151,66 +932,36 @@ void pongPlayer::ProcessSwingDecision(int r4, int r5,
 // @param pSlotB  Second 16-byte target vector (serve aim or return end)
 //
 // Logic:
-//  1. Check if the timing state is running (currentTime < targetTime).
-//     If so, check whether m_swingInputSlot (+14 in some lookup table)
-//     maps to button state == 2 (held). If it does, cancel swing.
-//
-//  2. Re-check if timer is running.
-//     If NOT running: predict position via pongPlayer_GetRacketPosition, then:
-//       - Read swing data result codes (+28, +36, +32) from m_pPlayerState
-//       - Verify the match conditions (state == 0 and sub-state == 3,
-//         and server flag == 1)
-//       - Copy pSlotA (16 bytes) to m_pPlayerState->m_pRecoveryState+80
-//       - Copy pSlotB (16 bytes) to m_pPlayerState->m_pRecoveryState+96
-//       - Call game_D060 to finalise the serve recovery setup.
+//  1. If the swing timer is running and this player's slot in the button table
+//     holds 2, cancel the swing.
+//  2. If the timer is still running, stop.
+//  3. Copy both vectors into the recovery state and start the recovery clip
+//     (0x820DD060), passing the racket position and two flags read from the
+//     swing data.  The flags do not gate the copy or the call.
 // ===========================================================================
 void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
 {
     pongPlayerState* ps = m_pPlayerState;
 
-    // ── Step 1: cancel swing if timer running and button is "held" ───────
-    if (ps->m_pTimingState) {
-        bool timerRunning = !(ps->m_pTimingState->m_currentTime
-                               < ps->m_pTimingState->m_targetTime);
-        if (timerRunning) {
-            // Check if the player's input slot (at offset +14 in table) is "held" (== 2).
-            uint32_t inputEntry = ((int32_t*)g_pButtonStateTable)[m_inputSlotIdx + 14];
-            if (inputEntry == 2)
-                ps->CancelSwing();
-        }
+    if (ps->IsSwingTimerActive()
+        && static_cast<int32_t*>(g_pButtonStateTable)[m_swingInputSlot + 14] == 2) {
+        ps->CancelSwing();
     }
 
-    // ── Step 2: if timer no longer running, set up serve recovery slots ──
-    if (ps->m_pTimingState) {
-        bool timerRunning2 = !(ps->m_pTimingState->m_currentTime
-                                < ps->m_pTimingState->m_targetTime);
-        if (timerRunning2)
-            return;  // timer still active after cancel attempt — abort
-    }
-
-    // Predict current position into a local buffer.
-    vec3 predictedPos = {};
-    pongPlayer_GetRacketPosition(&predictedPos, m_pPhysicsBound);
-
-    // Read swing data state codes from recovery state.
-    pongRecoveryState* rstate = ps->m_pRecoveryState;
-    int32_t stateCode  = rstate->m_stateCode;      // +0x1C (28)
-    int32_t serverFlag = rstate->m_serverFlag;      // +0x20 (32)
-    // m_pFollowAction at +0x24 doubles as subState int32 here
-    int32_t subState   = static_cast<int32_t>(reinterpret_cast<intptr_t>(rstate->m_pFollowAction));  // +0x24 (36)
-
-    // Qualify: stateCode == 0 OR subState == 3, AND serverFlag == 1.
-    bool slotOk = (stateCode == 0) ? (subState == 3) : false;
-    bool serverOk = (serverFlag == 1);
-    if (!slotOk || !serverOk)
+    if (ps->IsSwingTimerActive())
         return;
 
-    // Copy 16-byte target vectors into the recovery slot area.
-    rstate->m_vec0 = *pSlotA;   // +0x50 (80)
-    rstate->m_vec1 = *pSlotB;   // +0x60 (96)
+    vec3 racketPos = {};
+    pongPlayer_GetRacketPosition(&racketPos, m_pPhysicsBound);
 
-    // Finalise serve recovery state.
-    game_D060(ps->m_pRecoveryState);
+    const int32_t* swingWords = reinterpret_cast<const int32_t*>(ps->m_pSwingData);
+    const bool startClip    = swingWords[7] == 0 && swingWords[9] == 3;  // +0x1C, +0x24
+    const bool useAlternate = swingWords[8] == 1;                        // +0x20
+
+    pongRecoveryState* recovery = ps->m_pRecoveryState;
+    recovery->m_vec0 = *pSlotA;   // +0x50
+    recovery->m_vec1 = *pSlotB;   // +0x60
+    game_D060(recovery, &racketPos, startClip, useAlternate);
 }
 
 
@@ -1341,7 +1092,7 @@ bool pongPlayer::CheckOpponentSwingApex() const
         return false;
 
     // Has the opponent's swing reached its apex?
-    if (!opp->m_pPlayerState->IsSwingApexReached(0.0f))
+    if (!opp->m_pPlayerState->IsSwingApexReached())
         return false;
 
     // Commit flags: must not be committed yet, but secondary flag must be set.
@@ -1500,331 +1251,6 @@ void pongPlayer::OnButtonReleased()
 
 
 // ===========================================================================
-// SECTION 6 — DA58: IsSwingApexReached  @ 0x820CDA58 | size: 0x27C
-// Called from: pongPlayer_5890_g (CheckOpponentSwingApex)
-//
-// Returns true when the player's swing has reached a critical apex threshold
-// that the opponent can react to. This is a layered multi-system check:
-//
-//  GATE 0 (fast path): if m_bActive AND m_pCreatureState2->vtable[7]() is true
-//    → skip all inner checks, always return false.  When the creature state is
-//    "ready" the swing hasn't committed yet; no apex possible.
-//
-//  GATE 1: if IsCreatureState2Active → return false immediately.
-//
-//  PATH A — Swing timer running (IsSwingTimerActive):
-//    Reads m_pSwingSubState[+160] (cumulative swing progress float).
-//    If it is > g_kZero: compute a normalised apex fraction from the timing
-//    state's frame count (int16 at +340) divided by the speed float (+48
-//    of the velocity record at +48→+12).  Returns true if m_pTimingState's
-//    currentTime (+28) exceeds that fraction.
-//
-//  PATH B — Swing phase blocked (IsSwingPhaseBlocked):
-//    Reads m_pAnimState[+412] (m_swingPhase float) and the anim frame array.
-//    Computes the same normalised fraction using the frame-count int at
-//    m_pAnimState[+404], then compares m_pAnimState[+96] (current anim
-//    position) against it.  Returns true if that position > fraction.
-//
-//  PATH C — Recovering (IsRecovering):
-//    Reads m_pRecoveryState[+44] (force-block byte).
-//    If NOT force-blocked: checks m_pRecoveryState[+36]→[+172] (progress
-//    float) against a second normalised fraction from m_pRecoveryState[+36].
-//    Returns true if progress > fraction.
-//
-//  Fallback: returns false.
-//
-// Python-verified: cntlzw(1)+rlwinm(27,31,31)=0, cntlzw(0)+rlwinm(27,31,31)=1
-// i.e. the idiom is bool NOT — timer_running = (currentTime < targetTime).
-// ===========================================================================
-bool pongPlayerState::IsSwingApexReached(float threshold) const
-{
-    // GATE 0: if active AND creature state ready → apex impossible.
-    if (m_bActive && m_pCreatureState2 && m_pCreatureState2->IsReady())
-        return false;
-
-    // GATE 1: creature state 2 still mid-action → apex not yet.
-    if (IsCreatureState2Active())
-        return false;
-
-    // ── PATH A: swing timer running ─────────────────────────────────────
-    if (IsSwingTimerActive()) {
-        if (!m_pSwingSubState)
-            goto path_b;
-
-        {
-            float swingProgress = m_pSwingSubState->m_swingProgress;  // +0xA0
-            if (swingProgress <= g_kZero)
-                goto path_b;
-
-            // Retrieve the velocity record and timing state.
-            void*  velRecord = m_pSwingSubState->m_pVelRecord;  // +0x30
-            float  speedFloat = static_cast<float*>(velRecord)[3];  // velRecord+12 / 4 = speed
-            int16_t frameCount = m_pSwingSubState->m_swingSubFrame;  // +0x154
-
-            float apexFraction = g_kZero;
-            if (speedFloat > g_kZero) {
-                apexFraction = (float)(int32_t)frameCount * g_kFrameToSecScale / speedFloat;
-            }
-
-            float currentTime = m_pTimingState->m_currentTime;
-            return currentTime > apexFraction;
-        }
-    }
-
-path_b:
-    // ── PATH B: swing phase blocked ──────────────────────────────────────
-    if (IsSwingPhaseBlocked()) {
-        if (!m_pAnimState)
-            return false;
-
-        float swingPhase = m_pAnimState->m_swingPhase;  // +0x19C
-        if (swingPhase <= g_kZero)
-            return false;
-
-        // Compute normalised fraction from anim frame array entry.
-        // frameEntry layout: +16 = velRecord (ptr), +56 = frameDuration (int32)
-        // velRecord layout: +12 = speedFloat (float)
-        int32_t  frameIdx    = m_pAnimState->m_frameIndex;       // +0x194
-        void**   frameArray  = static_cast<void**>(m_pAnimState->m_pFrameArray);  // +0x04
-        void*    frameEntry  = frameArray[frameIdx];
-        uint32_t* frameWords = static_cast<uint32_t*>(frameEntry);
-        void*    velRecord   = reinterpret_cast<void*>(frameWords[4]);   // +16 / 4
-        float    speedFloat  = static_cast<float*>(velRecord)[3];        // +12 / 4
-        int32_t  frameDuration = static_cast<int32_t>(frameWords[14]);   // +56 / 4
-
-        float apexFraction = g_kZero;
-        if (speedFloat > g_kZero) {
-            apexFraction = (float)frameDuration * g_kFrameToSecScale / speedFloat;
-        }
-
-        float animPos = m_pAnimState->m_animProgress;  // +0x60
-        return animPos < apexFraction;
-    }
-
-    // ── PATH C: in recovery ───────────────────────────────────────────────
-    if (IsRecovering()) {
-        if (!m_pRecoveryState)
-            return false;
-
-        // If force-blocked, the recovery apex is trivially reachable.
-        // NOTE: m_bForceBlock=true indicates mandatory recovery is still in
-        //       progress; no apex can be claimed while force-blocked.
-        //       Matches the behavior of IsRecovering() (D598) at the method level.
-        if (m_pRecoveryState->m_bForceBlock)
-            return false;
-
-        if (!m_pRecoveryState->m_pFollowAction)
-            return false;
-
-        float progress = m_pRecoveryState->m_recoveryTimer;  // +0xAC
-        return progress > threshold;
-    }
-
-    return false;
-}
-
-
-// ===========================================================================
-// SECTION 7 — DCD8: IsBeforeSwingPeak  @ 0x820CDCD8 | size: 0xE8
-// Called from: pongPlayer_5800_h
-//
-// Returns true when either the swing timing is in its "before peak" window
-// OR the player is recovering and a recovery transition check passes.
-//
-// Two independent paths:
-//
-//  PATH A — Timing state exists (m_pTimingState != nullptr):
-//    Step 1: timer-NOT-running check (currentTime >= targetTime → timerRunning=false)
-//            Python: cntlzw(1)+rlwinm(27,31,31)=0, cntlzw(0)+rlwinm(27,31,31)=1
-//            so r5 = (currentTime < targetTime) = timerRunning
-//    If timerRunning (r5 != 0):
-//      Step 2: re-check currentTime < targetTime (redundant guard, as-per-asm)
-//      If still running:
-//        Check if m_peakTime (+36) > currentTime (+28) → true = "before peak"
-//
-//  PATH B — Timer not running (r5 == 0):
-//    Call IsRecovering. If recovering: call pongPlayer_CheckAnimTimeInRange on m_pRecoveryState
-//    and return its result.  If not recovering: return false.
-//
-// NOTE: m_peakTime at timing[+36] is the swing's peak point in time;
-//       the function returns true when currentTime hasn't reached it yet.
-// ===========================================================================
-bool pongPlayerState::IsBeforeSwingPeak() const
-{
-    if (!m_pTimingState)
-        goto path_b;
-
-    {
-        float currentTime = m_pTimingState->m_currentTime;  // +28
-        float targetTime  = m_pTimingState->m_targetTime;   // +48
-
-        // timerRunning = (currentTime < targetTime)
-        // Python-verified: cntlzw+rlwinm idiom is bool NOT, so:
-        // r11=1 when expired, r11=0 when running → NOT gives timerRunning
-        bool timerRunning = (currentTime < targetTime);
-
-        if (timerRunning) {
-            // Re-check (the asm does two fcmpu/cntlzw passes — keep the guard).
-            bool stillRunning = (currentTime < targetTime);
-            if (!stillRunning)
-                return false;
-
-            // Are we before the peak time?
-            float peakTime = m_pTimingState->m_peakTime;  // +0x2C (44)
-            return peakTime > currentTime;
-        }
-    }
-
-path_b:
-    // Timer expired or no timing state: check recovery transition.
-    if (!IsRecovering())
-        return false;
-
-    // Delegate to the recovery "anim time in range" predicate (D298_2hr).
-    if (!m_pRecoveryState)
-        return false;
-    return pongPlayer_IsWithinTimingWindow(m_pRecoveryState);
-}
-
-
-// ===========================================================================
-// SECTION 8 — DDC0: IsSwingSystemIdle  @ 0x820CDDC0 | size: 0xD4
-// Called from: pongPlayer_vfn_2 (the main Process() virtual)
-//
-// Returns true only when ALL swing subsystems are simultaneously idle/clear:
-//   1. NOT swing-phase-blocked
-//   2. Timing state: timer NOT running (currentTime >= targetTime), or absent
-//   3. NOT creature-state-ready
-//   4. NOT creature-state-2-active
-//   5. NOT recovering
-//
-// Any single active subsystem causes an immediate return of false.
-// This is the "may I accept a new serve/swing?" master gate used by Process().
-//
-// Note the asymmetry with CanAcceptSwingInput: that function has the same 5
-// gates but returns true = "ready to swing".  This function returns true =
-// "the whole system is at rest" — same semantics, slightly different call
-// context.
-// ===========================================================================
-bool pongPlayerState::IsSwingSystemIdle() const
-{
-    // Gate 1: swing phase must be clear.
-    if (IsSwingPhaseBlocked())
-        return false;
-
-    // Gate 2: timing state timer must be expired (or absent).
-    if (m_pTimingState) {
-        float currentTime = m_pTimingState->m_currentTime;  // +28
-        float targetTime  = m_pTimingState->m_targetTime;   // +48
-        // timerRunning = (currentTime < targetTime)
-        bool timerRunning = (currentTime < targetTime);
-        if (timerRunning)
-            return false;
-    }
-
-    // Gate 3: primary creature state must not be "ready" (= mid-resolution).
-    if (IsCreatureStateReady())
-        return false;
-
-    // Gate 4: secondary creature state must not be active.
-    if (IsCreatureState2Active())
-        return false;
-
-    // Gate 5: recovery window must be clear.
-    if (IsRecovering())
-        return false;
-
-    return true;
-}
-
-
-// ===========================================================================
-// SECTION 9 — DE98: IsInReturnPosition  @ 0x820CDE98 | size: 0x168
-// Called from: pcrPostPointBlender_vfn_5
-//
-// Returns true when the player is in the correct "return position" ready to
-// receive the ball — used by the post-point blender to decide whether to
-// start blending back to the ready stance.
-//
-// Two execution paths depending on whether the timing state is "running":
-//
-//  PATH A — Timing state running (currentTime < targetTime):
-//    Reads a sub-object: swingSubBase = *(m_pSwingSubState + 32)
-//    Checks two flag bits in swingSubBase[+312]:
-//      - bit 0x8 (rlwinm ,0,28,28) → "in position flag A"
-//      - bit 0x4 (rlwinm ,0,29,29) → "in position flag B"
-//    If neither flag: calls pongPlayer_IsLocoStateReady (checks animation condition).
-//    If 6AA0 also false: computes a normalised fraction from the timing
-//    state's velocity and frame count, compares m_pTimingState[+28] (currentTime)
-//    against it. Returns true if currentTime >= fraction (i.e. past the point).
-//
-//  PATH B — Timer NOT running:
-//    Returns true if IsSwingPhaseBlocked OR (NOT IsRecovering).
-//    i.e. returns true when the swing anim is past its window OR there is no
-//    recovery pending.
-//
-// Python-verified: bit masks 0x8=rlwinm(0,28,28), 0x4=rlwinm(0,29,29).
-// ===========================================================================
-bool pongPlayerState::IsInReturnPosition() const
-{
-    if (!m_pTimingState)
-        goto path_b;
-
-    {
-        float currentTime = m_pTimingState->m_currentTime;  // timing[+28]
-        float targetTime  = m_pTimingState->m_targetTime;   // timing[+48]
-        bool  timerRunning = (currentTime < targetTime);
-
-        if (timerRunning) {
-            if (!m_pSwingSubState)
-                return false;
-
-            // Sub-object via m_pSubObject (+0x20)
-            uint8_t* swingSubBase = static_cast<uint8_t*>(m_pSwingSubState->m_pSubObject);
-            if (!swingSubBase)
-                return false;
-
-            // Check position flag bits.
-            uint8_t flags = m_pSwingSubState->m_locoFlags;  // +0x138 (312)
-            if (flags & 0x8)
-                return true;  // flag A: already in position
-            if (flags & 0x4)
-                return true;  // flag B: in return position
-
-            // Ask the animation system if we've cleared the swing gate.
-            // pongPlayer_6AA0_g is "IsLocoStateReady" — see alias in
-            // pong_player_swing.cpp line 282 (IsPlayerReadyToSwing).
-            if (pongPlayer_IsLocoStateReady(swingSubBase))
-                return true;
-
-            // Compute normalised timing fraction.
-            float   speedFloat = static_cast<float*>(m_pSwingSubState->m_pBodyData)[3];  // bodyData+12 / 4
-            int16_t frameCount = m_pSwingSubState->m_locoFrameCount;  // +0x134 (308)
-
-            float fraction = g_kZero;
-            if (speedFloat > g_kZero) {
-                fraction = (float)(int32_t)frameCount * g_kFrameToSecScale / speedFloat;
-            }
-
-            // Return true if currentTime has reached the normalised fraction.
-            return currentTime >= fraction;
-        }
-    }
-
-path_b:
-    // Timer not running — check anim and recovery state.
-    if (IsSwingPhaseBlocked())
-        return true;   // Anim past window → trivially in return position.
-
-    if (IsRecovering())
-        return false;  // Still in recovery → not yet in return position.
-
-    return true;       // Default: no active system → in position.
-}
-
-
-
-// ===========================================================================
 // SECTION 5 — FAB8: UpdateSwingTimingAdjustment  @ 0x8219FAB8 | size: 0x11C
 // ===========================================================================
 /**
@@ -1836,7 +1262,7 @@ path_b:
  * - Clock/timing state from global timing object
  * - A math function (atan2-like) to compute angular adjustment
  *
- * The adjustment is clamped between 0.0 and 1.0 and appears to be used
+ * The adjustment is clamped between 0.0 and 0.5 and appears to be used
  * for fine-tuning swing timing based on player position and animation state.
  *
  * Called during swing preparation to adjust timing windows dynamically.
@@ -1863,20 +1289,19 @@ void pongPlayer::UpdateSwingTimingAdjustment() {
     float clockValue = clockFloats[6];  // +24 / 4
     
     // Load constants
-    // g_kFrameToSecScale already declared at file scope (non-const)
     extern const float g_kTimingConstant;   // @ 0x825C4930
     // Step 3: Compute timing values
-    float scaledPhase = animPhase * g_kFrameToSecScale;
+    float scaledPhase = animPhase * g_kFloatConst_D10C;  // 0.5 @ 0x8202D10C
     float timingFactor = clockValue * g_kTimingConstant;
 
     // Step 4: Call math function
-    float mathResult = fiAsciiTokenizer_ParseFloat(scaledPhase * g_kFloatConst_79BAC);  // was g_kAdjustmentScale @ 0x82079BAC
+    float mathResult = fiAsciiTokenizer_ParseFloat(scaledPhase * g_kFloatConst_79BAC);  // degrees to radians
     
     // Step 5: Compute adjustment magnitude
     float adjustment = mathResult * timingFactor;
     
     // Step 6: Check if adjustment is significant
-    if (fabsf(adjustment) > g_kFloatConst_D110) {  // was g_kAdjustmentThreshold @ 0x8202D110
+    if (fabsf(adjustment) > g_kFloatConst_D110) {
         // Load current value at +72
         float currentValue = this->m_swingDirectionAdj;
         
@@ -1903,15 +1328,15 @@ void pongPlayer::UpdateSwingTimingAdjustment() {
         }
     }
     
-    // Step 7: Clamp the value at +80 between 0.0 and 1.0
+    // Step 7: Clamp the value at +80 between 0.0 and 0.5
     float* adjustmentPtr = &this->m_swingTimingClamp;
     float value = *adjustmentPtr;
     
-    // Clamp to [0.0, 1.0]
+    // Clamp to [0.0 @ 0x82079B00, 0.5 @ 0x82079DB0]
     if (value < 0.0f) {
         value = 0.0f;
-    } else if (value > 1.0f) {
-        value = 1.0f;
+    } else if (value > 0.5f) {
+        value = 0.5f;
     }
     
     *adjustmentPtr = value;
@@ -1982,9 +1407,8 @@ void pongPlayer::UpdatePositionFromSwingTarget() {
 void pongPlayer::InitializeCollisionGrid(int r4, uint8_t metadataByte)
 {
     // Load constants from .rdata
-    const float* constants = &g_kFloatConst_D10C;  // was (const float*)0x8202D10C
-    const float scale = constants[0];      // Base scale factor
-    const float zero = constants[1];       // Zero constant
+    const float scale = g_kFloatConst_D10C;  // 0.5
+    const float zero = g_kFloatConst_D110;   // 0.0
     const float halfScale = 0.5f;          // Normalization factor
     const float epsilon = 0.01f;           // Small offset for grid adjustments
     
@@ -2104,123 +1528,99 @@ void pongPlayer::InitializeCollisionGrid(int r4, uint8_t metadataByte)
  *       of the 5KB-per-frame processors) which is out of scope here.
  */
 void pongPlayer::ProcessInputVector(float x, float y, float z, uint8_t flags) {
-    // Load player's input slot index from locomotion state +464
+    extern const float g_kInputScale;        // @ 0x825C5938 = -1.0f
+    extern const float g_kSpecialThreshold;  // @ 0x825C8A50 = 10.0f
+    extern int32_t     g_currentInputSlot;   // @ 0x82606578
+
+    // Entry in the 416-byte-stride table, selected by locomotion state +464
     int32_t* locoInts = static_cast<int32_t*>(m_pLocomotionState);
     int32_t inputSlot = locoInts[116];  // +464 / 4
+    uint8_t* inputData = g_ballSplashArray + 48 + (inputSlot * 416);
 
-    // Load global input data table base
-    extern uint8_t* g_pPlayerInputTable;  // @ lis(-32158) + -23600
-    extern int32_t  g_currentInputSlot;   // @ lis(-32160) + 25976
+    // Read from the active slot, which may differ from inputSlot
+    float activeSlotValue;  // entry +128
+    memcpy(&activeSlotValue, g_ballSplashArray + 176 + (g_currentInputSlot * 416), sizeof(float));
 
-    // Calculate offset into input table: inputSlot * 416 bytes per entry
-    uint8_t* inputData = g_pPlayerInputTable + (inputSlot * 416);
+    // Only x and z are replaced below; y and w keep their stored values
+    vec3 scaledInput;
+    memcpy(&scaledInput, inputData + 240, sizeof(vec3));
 
-    // Load current position vector from inputData+240
-    vec3 currentPos;
-    memcpy(&currentPos, inputData + 240, sizeof(vec3));
+    vec3 targetPos;
+    pongPlayer_ComputeTargetPosition(&targetPos, inputData);
 
-    vec3 tempVec1;
-    pongPlayer_ComputeTargetPosition(&tempVec1, inputData);
-
-    // Scale input by player-specific factors
-    // this+36 and this+40 are within the pongPlayer struct pad region
+    // Scale input by player-specific factors at this+36 and this+40
     float* selfFloats = reinterpret_cast<float*>(this);
-    float scaleX = selfFloats[9];   // +36 / 4
-    float scaleY = selfFloats[10];  // +40 / 4
-    
-    // Load scaling constant from data section
-    extern const float g_kInputScale;  // @ 0x825C5938 + 22840
-    
-    // Compute scaled deltas
-    float deltaX = scaleX * x * g_kInputScale;
-    float deltaY = scaleX * y * g_kInputScale;
-    float deltaZ = scaleY * z;
-    
-    // Store scaled vector to stack temp
-    vec3 scaledInput = { deltaZ, 0.0f, deltaX, 0.0f };  // Note: component reordering
-    
-    // Store to inputData+240
+    float scaleXY = selfFloats[9];   // +36 / 4
+    float scaleZ  = selfFloats[10];  // +40 / 4
+
+    float deltaX = scaleXY * x * g_kInputScale;
+    float deltaY = scaleXY * y * g_kInputScale;
+
+    scaledInput.x = scaleZ * z;
+    scaledInput.z = deltaY;
     memcpy(inputData + 240, &scaledInput, sizeof(vec3));
-    
-    // Call helper again with updated data
-    vec3 tempVec2;
-    pongPlayer_ComputeTargetPosition(&tempVec2, inputData);
-    
-    // Add the two computed vectors
+
+    // Recompute with the updated entry, then offset by the scaled input
+    pongPlayer_ComputeTargetPosition(&targetPos, inputData);
+
     vec3 finalVec;
-    finalVec.x = tempVec2.x + scaledInput.x;
-    finalVec.y = tempVec2.y + scaledInput.y;
-    finalVec.z = tempVec2.z + scaledInput.z;
-    
+    finalVec.x = targetPos.x + scaledInput.x;
+    finalVec.y = targetPos.y + scaledInput.y;
+    finalVec.z = targetPos.z + scaledInput.z;
+    finalVec._pad = targetPos._pad + scaledInput._pad;
+
     // Store result to this+48 (16-byte aligned, overlaps m_pLocoState2 region)
     memcpy(&this->m_pLocoState2, &finalVec, sizeof(vec3));
-    
-    // Load array pointer and compute index
-    int32_t arrayIndex = inputSlot + 17;  // g_pInputArrayTable declared at file scope @ 0x825EAB28
-    void* arrayEntry = g_pInputArrayTable[arrayIndex];
-    
-    // Input array entry: +56 = threshold float
-    float threshold = static_cast<float*>(arrayEntry)[14];  // +56 / 4
-    
-    // Compute scaled threshold check
-    float scaledThreshold = threshold * deltaX;
-    
-    // Initialize output value
+
+    // Input array entry: +56 = side factor
+    void* arrayEntry = g_pInputArrayTable[inputSlot + 17];
+    float sideFactor = static_cast<float*>(arrayEntry)[14];  // +56 / 4
+
+    // Direction is -1 when the side-adjusted input is >= 0, otherwise +1
+    float direction = (sideFactor * deltaX >= g_kFloatConst_D110)
+        ? g_kInputScale : g_kFloatConst_D108;
+
     int32_t outputValue = 0;
 
-    // Check if input magnitude is significant
-    if (fabs(deltaX) >= g_kFloatConst_D108) {  // was g_kZeroThreshold @ 0x8202D108
-        // Quantize the input to integer range
-        // This complex section converts float input to clamped integer
-        
-        // Determine sign and apply scaling
-        float absInput = fabs(deltaX);
-        
-        float quantScale = (deltaY <= g_kFloatConst_D110) ?  // was g_kInputThresholdHigh @ 0x8202D110
-                          g_kFloatConst_79FFC : g_kFloatConst_79FF8;  // was g_kQuantScale1/2 @ 0x82079FFC/FF8
-        
-        // Apply quantization
-        int32_t quantX = static_cast<int32_t>(deltaY);
-        int32_t quantY = static_cast<int32_t>(absInput * quantScale);
-        
-        // Compute product
-        int32_t product = quantX * quantY;
-        
-        // Adjust based on sign of deltaZ
+    if (fabsf(deltaX) >= g_kFloatConst_D108) {
+        // Normalise the magnitude to [0, 1], then quantise to 0..31
+        float quantScale = (direction > g_kFloatConst_D110)
+            ? g_kFloatConst_79FF8 : g_kFloatConst_79FFC;
+        float magnitude = fabsf(deltaX) * quantScale;
+        if (magnitude > 1.0f) {
+            magnitude = 1.0f;
+        }
+
+        int32_t product = static_cast<int32_t>(magnitude * g_kFloatConst_79FF4)
+                        * static_cast<int32_t>(direction);
+
         if (product < 0) {
-            int32_t absZ = static_cast<int32_t>(fabs(deltaZ));
-            product = product - absZ;
+            product -= static_cast<int32_t>(fabsf(deltaY));
         } else if (product > 3) {
             product = 3;
         }
-        
-        // Clamp to [-31, 31] range
+
+        // Clamp to [-31, 31]
         if (product < -31) {
             product = -31;
         } else if (product > 31) {
             product = 31;
         }
-        
+
         outputValue = product;
     }
-    
-    // Check flags parameter
+
     if (flags != 0) {
-        // Load threshold for special mode
-        extern const float g_kSpecialThreshold;  // @ 0x825C8A50
-        
-        if (threshold > g_kSpecialThreshold) {
+        if (activeSlotValue > g_kSpecialThreshold) {
             outputValue = 31;
         } else {
-            // Check inputData+156 for state value
             int32_t stateValue = reinterpret_cast<int32_t*>(inputData)[39];  // +156 / 4
-            
             if (stateValue == 3 && outputValue >= 0) {
                 outputValue = 0;
             }
         }
     }
-    
+
     // Check locomotion state byte at +6626
     uint8_t bodyState = reinterpret_cast<uint8_t*>(m_pLocomotionState)[6626];
     
@@ -2242,44 +1642,6 @@ void pongPlayer::ProcessInputVector(float x, float y, float z, uint8_t flags) {
 // SECTION 5 — Additional Player State Query Functions
 // ===========================================================================
 
-/**
- * pongPlayer::IsSwingTimerExpiredAndReady()  @ 0x820CE000 | size: 0x8C
- *
- * Returns true when BOTH conditions hold:
- *   1. The swing timer has expired (currentTime >= targetTime)
- *   2. The player's position is beyond a threshold distance from origin
- *
- * This is used to gate swing initiation — the player must be in position
- * AND the timing window must be open.
- */
-bool pongPlayer::IsSwingTimerExpiredAndReady() const {
-    // Check if timing state exists and timer has expired
-    if (m_pTimingState) {
-        float currentTime = m_pTimingState->m_currentTime;
-        float targetTime = m_pTimingState->m_targetTime;
-        
-        // Timer expired check (handles NaN as expired)
-        if (!(currentTime < targetTime)) {
-            // Timer is expired, now check position threshold
-            if (m_pRecoveryState) {
-                // Recovery state +0x20 (32): reinterpreted as float.
-                // NOTE: the recovery struct reuses this slot polymorphically —
-                //       m_serverFlag is the int32 interpretation set during serve
-                //       setup; when used as a float it carries the pre-computed
-                //       position-X for the ready-check below. The two callers
-                //       never race (int write precedes float read across frames).
-                float posX = reinterpret_cast<float*>(m_pRecoveryState)[8];  // +32 / 4
-                
-                // Compare against threshold (loaded from .rdata)
-                if (posX > g_swingPhaseThreshold) {
-                    return true;
-                }
-            }
-        }
-    }
-    
-    return false;
-}
 
 /**
  * pongPlayer::SetPlayerSide(uint8_t side)  @ 0x820C7C78 | size: 0x6C
@@ -2301,49 +1663,6 @@ void pongPlayer::SetPlayerSide(uint8_t side) {
     }
 }
 
-/**
- * pongPlayer::IsSwingTimerInActiveWindow()  @ 0x820CDCD8 | size: 0xE8
- *
- * Complex timing check with three priority paths:
- *
- * PATH A: Timer expired → check if currentTime is between targetTime and
- *         a secondary threshold (field at +36)
- * PATH B: Timer not expired → call IsRecovering() and if true, call
- *         helper function on recovery state
- * PATH C: All checks fail → return false
- *
- * This gates swing input acceptance during specific timing windows.
- */
-bool pongPlayer::IsSwingTimerInActiveWindow() const {
-    if (!m_pTimingState) {
-        return false;
-    }
-    
-    float currentTime = m_pTimingState->m_currentTime;
-    float targetTime = m_pTimingState->m_targetTime;
-    
-    // Check if timer has expired
-    if (!(currentTime < targetTime)) {
-        // Timer expired - check if we're in the secondary window
-        float secondaryThreshold = m_pTimingState->m_peakTime;  // +0x2C (44, labeled as +36 in scaffold)
-        
-        // Must be between targetTime and secondaryThreshold
-        if (currentTime < secondaryThreshold) {
-            return true;
-        }
-        return false;
-    }
-    
-    // Timer still running - check recovery state
-    if (IsRecovering()) {
-        // Call helper function on recovery state
-        // pongPlayer_CheckAnimTimeInRange is a recovery state method
-        // For now, return true as the scaffold shows this path succeeds
-        return true;
-    }
-    
-    return false;
-}
 
 /**
  * pongPlayer::LerpTowardsTarget(float target, float rate, float deltaTime)
@@ -3957,13 +3276,11 @@ void pongPlayer::ResetSwingDisplayValues() {  // pongPlayer_7038 @ 0x821A7038
  * player's recovery state.  Follows a pointer chain at self+36 to reach
  * the inner timing data:
  *   - If the sub-object at +36 is NULL, returns g_recoveryTimerThreshold.
- *   - If the total duration (sub->inner+12) is ≤ g_swingPhaseThreshold,
+ *   - If the total duration (sub->inner+12) is not > g_swingPhaseThreshold,
  *     returns g_swingPhaseThreshold.
- *   - Otherwise returns: (float)(frameCount @ sub+32) * g_kFrameScale
+ *   - Otherwise returns: (float)(frameCount @ sub+32) * g_kSwingScaleFactor
  *                         / (totalDuration @ sub->inner+12)
  */
-extern const float g_kFrameScale;    // @ 0x82079BC8 [.rdata]
-
 float pongPlayer_D238_g(void* self) {  // @ 0x820DD238
     uint8_t* base = reinterpret_cast<uint8_t*>(self);
     void* subObj = *reinterpret_cast<void**>(base + 36);
@@ -3977,12 +3294,12 @@ float pongPlayer_D238_g(void* self) {  // @ 0x820DD238
     float totalDuration = *reinterpret_cast<float*>(
         reinterpret_cast<uint8_t*>(innerObj) + 12);
 
-    if (totalDuration <= g_swingPhaseThreshold) {  // @ 0x8202D110
+    if (!(totalDuration > g_swingPhaseThreshold)) {  // @ 0x8202D110
         return g_swingPhaseThreshold;
     }
 
     int32_t frameCount = *reinterpret_cast<int32_t*>(sub + 32);
-    return (float)frameCount * g_kFrameScale / totalDuration;
+    return (float)frameCount * g_kSwingScaleFactor / totalDuration;
 }
 
 
@@ -4530,9 +3847,8 @@ extern "C" bool pongPlayer_5800_h(pongPlayer* self) {
     return self->m_pOpponent->m_pPlayerState->IsBeforeSwingPeak();
 }
 
-// NOTE: pongPlayer_9CD0_g @ 0x821C9CD0 (0x94 bytes) is already
-// implemented in src/game/player/pong_player_swing.cpp as
-// GetCreatureBoneMatrix(), with an extern "C" wrapper.
+// NOTE: pongPlayer_9CD0_g @ 0x821C9CD0 is implemented in
+// src/game/player/pong_player_swing.cpp.
 
 
 // ===========================================================================
@@ -4599,6 +3915,11 @@ void pongPlayer_E640_g(void* gridSubObj) {  // ClearSwingSlotGrid @ 0x8219E640
 void pongPlayer_E590_g(float* lerpFactors, uint8_t flip, float* outPos,
                        float* boundsA, float* boundsB,
                        float* offset) {  // InterpolateGridPosition @ 0x8219E590
+    if (lerpFactors == nullptr || outPos == nullptr || boundsA == nullptr ||
+        boundsB == nullptr || g_pCourtGeomSingleton == nullptr) {
+        return;
+    }
+
     // Load court height from global singleton (+20 bytes from base)
     float* courtSingleton = static_cast<float*>(g_pCourtGeomSingleton);
     float courtHeight = courtSingleton[5];
@@ -4623,9 +3944,11 @@ void pongPlayer_E590_g(float* lerpFactors, uint8_t flip, float* outPos,
     }
 
     // Add offset vector (PPC vaddfp: component-wise float add)
-    outPos[0] += offset[0];
-    outPos[1] += offset[1];
-    outPos[2] += offset[2];
+    if (offset != nullptr) {
+        outPos[0] += offset[0];
+        outPos[1] += offset[1];
+        outPos[2] += offset[2];
+    }
 }
 
 
@@ -4995,7 +4318,6 @@ void pongPlayer_06A0_g(float* outVec,
 // ---------------------------------------------------------------------------
 // External forward declarations for batch 10
 // ---------------------------------------------------------------------------
-extern void* pg_9C00_g(void* inputObj, void* creature);
 extern void phBoundCapsule_0880_g(void* capsule, void* outMatrix, uint32_t param);
 extern float pongPlayer_C7A8_g(pongPlayer* player);
 extern void pongPlayer_B088_2hr(void* timingData, float dir, float power);
@@ -5004,9 +4326,8 @@ extern void pongPlayer_E008_g(void* obj, int a, int b, int c);
 extern bool pongPlayer_D6B8_IsCreatureReady(void* characterSub);
 extern void ServeStartedMessage_CFE8_2h(void* msgObj, void* targetData, int param);
 extern void PlayerMovementMessage_D258_2hr(void* msgObj, float posX, float posZ);
-extern void pongPlayer_B208_g(void* state, vec3* swingVec, uint8_t suppressFlip);
+extern "C" void pongPlayer_B208_g(void* state, vec3* swingVec, uint8_t suppressFlip);
 extern void pg_E6E0_msg(int messageId, int flags, int count, void* data);
-extern "C" void pongPlayer_9CD0_g(void*, int, void*, void*);
 
 extern uint32_t g_rngState[2];              // RNG state (lo, hi) @ 0x825CA2C8
 extern const float g_kFloatConst_79E68;     // random scale factor @ 0x82079E68
@@ -5035,9 +4356,9 @@ void pongPlayer::UpdateOpponentBoundTransform() {  // pongPlayer_4C08_g @ 0x8219
     uint8_t* characterSub = *reinterpret_cast<uint8_t**>(opponentBytes + 188);
 
     // Look up creature in the physics system
-    void* creature = *reinterpret_cast<void**>(characterSub + 8);
+    uint32_t playerIndex = *reinterpret_cast<uint32_t*>(characterSub + 8);
     void* lookupResult = pg_9C00_g(
-        reinterpret_cast<void*>(g_pInputArrayTable), creature);
+        reinterpret_cast<void*>(g_pInputArrayTable), playerIndex);
 
     // Navigate chain: result->+44->+324 to get bound capsule
     uint8_t* chainEntry = *reinterpret_cast<uint8_t**>(
@@ -5535,8 +4856,8 @@ void pongPlayer_CopyBitfieldState(void* dest, void* source) {  // pongPlayer_6D9
 //
 // The three helpers share a common clamp pipeline:
 //   1. Take |delta| (or direct value in 9C90).
-//   2. If |delta| < g_kFloatConst_79C04 (epsilon) treat as 0.
-//   3. Clamp the result to the upper bound g_kDoubleConst_79D00.
+//   2. Raise it to at least -1000 (no effect once the absolute value is taken).
+//   3. Clamp the result to the upper bound g_kDoubleConst_79D00 (1000).
 //   4. Combine with m_currentValue (subtract / overwrite / add).
 //   5. Re-clamp to [0, upperBound] before calling SyncFloatField.
 //
@@ -5571,10 +4892,10 @@ void pongPlayer_DecrementSyncedFloatClamped(void* syncRec, float deltaMagnitude)
     // 1. Take absolute value.
     double v = deltaMagnitude < 0.0f ? -double(deltaMagnitude) : double(deltaMagnitude);
 
-    // 2. Apply deadzone: if |delta| < epsilon → 0.
-    const double epsilon = double(g_kFloatConst_79C04);
-    if (v < epsilon) {
-        v = double(g_kDoubleConst_79EC8);                    // 0.0 (select-zero double)
+    // 2. Lower clamp at -1000. Never taken because v is non-negative here,
+    //    but the original performs the test.
+    if (v < double(g_kFloatConst_79C04)) {
+        v = g_kDoubleConst_79EC8;
     }
 
     // 3. Clamp to upper bound.
@@ -5589,7 +4910,7 @@ void pongPlayer_DecrementSyncedFloatClamped(void* syncRec, float deltaMagnitude)
         double combined = double(oldValue) - v;
 
         if (combined < 0.0) {
-            combined = double(g_kDoubleConst_79EC8);         // floor at 0.0
+            combined = g_kDoubleConst_79B00;                 // floor at 0.0
         }
         if (combined > upperBound) {
             combined = upperBound;                           // re-clamp at ceiling
@@ -5704,21 +5025,6 @@ void pongPlayer_AddToSyncedFloatClamped(void* syncRec, float delta, uint32_t bit
 extern "C" void pongPlayer_9EC8_g(void* /*this*/);
 
 /**
- * pongPlayer_AB48_g @ 0x820CAB48 | size: 0x130 (304 bytes)
- *
- * SIMD (vmx128) vector-math helper.  Reads a v3 at (arg1+0x70)+0xA4+148
- * through two vtable indirections, falls through to a scalar fallback that
- * calls game_AF18 (court-bounds sample), then blends the two via
- * pongPlayer_9CD0_g and clamps the output into out[0..3].
- *
- * TODO(researched): game_AF18 and 9CD0_g remain unlifted (suggest_unimplemented
- *       flags them as SIMD leaves). A proper vec4 typedef is already partially
- *       in place (the `vec3` struct with _pad float), but the multi-precision
- *       SIMD refinement steps need a dedicated AltiVec lift. Deferred.
- */
-extern "C" void pongPlayer_AB48_g(void* outVec, void* playerLike);
-
-/**
  * pongPlayer_94F8_wrh @ 0x820D94F8 | size: 0xE4 (228 bytes)
  *
  * Iterates the 120-byte-per-entry global button-slot table (at g_pButtonStateTable
@@ -5781,8 +5087,7 @@ extern "C" void pongPlayer_D908_g(pongPlayer* self);
  *    IsSwingApexReached (declared in hpp:295).
  *
  * Large time/threshold compare over m_pAnimState + m_pTimingState. Already
- * ported at method level (SECTION 6 above and pongPlayerState::IsSwingApexReached
- * at the SECTION 6 duplicate @ line 1504+). Forward declaration retained for
+ * ported at method level (SECTION 6 above). Forward declaration retained for
  * binary-name parity.
  */
 
@@ -5819,8 +5124,8 @@ void pongPlayer_6470_g(vec3*  /*a*/, void* /*b*/) {}
 // pongPlayer_B208_g @ 0x820CB208 | size: 0x15C
 // Applies a swing vector to the player's swing state (extern-decl above).
 // Definition left as no-op until the full body is ported.
-void pongPlayer_B208_g(void* /*state*/, vec3* /*swingVec*/,
-                         uint8_t /*suppressFlip*/) {}
+extern "C" void pongPlayer_B208_g(void* /*state*/, vec3* /*swingVec*/,
+                                    uint8_t /*suppressFlip*/) {}
 
 // pongPlayer_BF18_g @ 0x820CBF18 | size: 0x3A4
 // Swing-target selector; real impl returns a selection index.
@@ -5884,7 +5189,6 @@ extern "C" bool pongPlayer_D598_g(pongPlayer* self);                 // IsRecove
 extern "C" void phBoundCapsule_A080_g(void* bound);                  // @ 0x820CA080 — rebuild bound pose from body
 extern "C" void pongPlayer_B208_g(void* state, vec3* swingVec,
                                    uint8_t suppressFlip);            // @ 0x820CB208 — apply swing vec (stub above)
-extern "C" void pongPlayer_9CD0_g(void*, int, void*, void*);         // @ 0x821C9CD0 — per-player input poll (stub above)
 
 // g_kSwingRadiusConst is declared near the top of the file at +8 of a 0x60
 // table; reuse that symbol.  The 5FB8 scaffold pulls radius from the same
@@ -6087,38 +5391,16 @@ extern "C" void pongPlayer_7C78_g(pongPlayer* self, uint8_t flag) {
 // ---------------------------------------------------------------------------
 // pongPlayer_E000_g  @ 0x820CE000 | size: 0x8C (140 bytes)
 //
-// Compound predicate — used by the swing pipeline to decide whether a
-// queued input is still mechanically valid.  Returns true only if:
-//   (a) the timing sub-state exists AND its currentTime (+28) ≥ targetTime (+48),
-//       i.e. the swing window has already opened; AND
-//   (b) the sub-state sub-object at +120 exists AND the float stored at
-//       (sub+32)+128 is strictly greater than the threshold g_kFloatConst_D110.
-//
-// Otherwise the function returns false (r3 = 0).
+// Returns the address of the swing sub-state's progress record (+0xA0) while
+// the swing timer is running and that progress is above zero, else null.
+// Callers read further fields through the returned pointer.
 // ---------------------------------------------------------------------------
-extern "C" bool pongPlayer_E000_g(pongPlayer* self) {
-    uint8_t* base = reinterpret_cast<uint8_t*>(self);
-
-    // Gate A — timing sub-state at +124.
-    pongTimingState* timing = *reinterpret_cast<pongTimingState**>(base + 124);
-    bool timingExpired = false;
-    if (timing) {
-        float cur = timing->m_currentTime;       // +28
-        float tgt = timing->m_targetTime;        // +48
-        timingExpired = (cur >= tgt);            // bns/cntlzw idiom → ≥ compare
+extern "C" void* pongPlayer_E000_g(pongPlayer* self) {
+    if (!self->IsSwingTimerActive() || !self->m_pSwingSubState) {
+        return nullptr;
     }
-    if (!timingExpired) {
-        return false;
-    }
-
-    // Gate B — sub-object at +120, float at (sub+32)+128 vs D110 threshold.
-    void* sub = *reinterpret_cast<void**>(base + 120);
-    if (!sub) {
-        return false;
-    }
-    uint8_t* subBase = static_cast<uint8_t*>(sub) + 32 + 128;
-    float subProgress = *reinterpret_cast<float*>(subBase);
-    return subProgress > g_kFloatConst_D110;
+    float* progress = &self->m_pSwingSubState->m_swingProgress;
+    return *progress > g_kZero ? progress : nullptr;
 }
 
 
@@ -6233,8 +5515,8 @@ extern "C" void pongPlayer_7358_g(pongPlayer* dst, const pongPlayer* src) {
 // velocity @ r6), a source transform block at r4 (which lays out three
 // 3-vectors at +0/+16/+32 plus a translation at +48 — i.e. a 3×4 matrix-like
 // layout), and the player at r3.  After zero-initialising the output vecs,
-// it calls pongPlayer_9CD0_g (the input poller) with the player's context
-// pointer at +400, then folds the poll result into the vectors via an
+// it calls pongPlayer_9CD0_g for the court bounds of the player index at
+// +400, then transforms both corners by an
 // affine transform of the form:
 //
 //   out_pos = src_col0 * pos_x  +  src_col1 * pos_y  +  src_col2 * pos_z
@@ -6255,10 +5537,10 @@ extern "C" void pongPlayer_8B90_fw(pongPlayer* self, void* srcTransform,
     outPos->x = outPos->y = outPos->z = outPos->_pad = 0.0f;
     outVel->x = outVel->y = outVel->z = outVel->_pad = 0.0f;
 
-    // Poll input for this player's context pointer at +400.
-    void* inputCtx = *reinterpret_cast<void**>(base + 400);
-    pongPlayer_9CD0_g(reinterpret_cast<void*>(&g_inputScoreByPlayer[0]),
-                      0, inputCtx, nullptr);
+    // Court bounds for the player index at +400.
+    int32_t playerIndex = *reinterpret_cast<int32_t*>(base + 400);
+    pongPlayer_9CD0_g(reinterpret_cast<void*>(g_pInputArrayTable),
+                      playerIndex, outPos, outVel);
 
     // Floats now populated in outPos (components at +0/+4/+8) and outVel.
     float px = outPos->x, py = outPos->y, pz = outPos->z;
@@ -6455,7 +5737,7 @@ extern "C" bool pongPlayer_8E28_2h(const vec3* pos) {
 
     // Angled-wedge Y test: interpolate upper bound between outer and inner
     // as X crosses the gap.  When the two bounds coincide, fall back to
-    // g_kFloatConst_D108 (the court's zero-timer float constant) to avoid
+    // g_kFloatConst_D108 (1.0) to avoid
     // divide-by-zero — matches the PPC scaffold at loc_820E8F44.
     float xRange    = g_kCourtBoxInnerMax.x - g_kCourtBoxOuterMax.x;
     float interpFrac;
@@ -6754,8 +6036,9 @@ void game_CD20(void* recoveryState) {
  * for completing a serve recovery sequence.
  * TODO: Full lift (352 bytes, state machine logic).
  */
-void game_D060(void* playerState) {
-    (void)playerState;
+void game_D060(void* recoveryState, const vec3* position,
+               bool startClip, bool useAlternate) {
+    (void)recoveryState; (void)position; (void)startClip; (void)useAlternate;
 }
 
 /**
@@ -6768,4 +6051,3 @@ struct vec3;
 void game_D468(void* player, vec3* targetPos) {
     (void)player; (void)targetPos;
 }
-

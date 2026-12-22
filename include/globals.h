@@ -97,14 +97,6 @@ extern const float g_identityMatrixRef[16];
 extern const uint32_t g_vectorComparisonMask[4];
 
 // ────────────────────────────────────────────────────────────────────────────
-// UI Input System
-// ────────────────────────────────────────────────────────────────────────────
-
-// UI input enable flag
-// @ SDA+25804 (0x826064CC)
-extern uint8_t g_uiInputFlag;
-
-// ────────────────────────────────────────────────────────────────────────────
 // Physics Frame Counters
 // ────────────────────────────────────────────────────────────────────────────
 // Physics frame-index / rollback-slot accounting. The 2006 physics tick

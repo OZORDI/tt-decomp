@@ -223,7 +223,7 @@ struct pongCameraMgr {
     int32_t     m_viewportWidth;    // +0x330 (816)
     int32_t     m_viewportHeight;   // +0x334 (820)
     float       m_fovParam;         // +0x338 (824)
-    float       m_verticalFOV;      // +0x33C (828)
+    float       m_aspectRatio;      // +0x33C (828) - 0 = derive from the viewport
     float       m_fovX;             // +0x340 (832)
     float       m_fovY;             // +0x344 (836)
     uint8_t     _pad_0x348[0x18];   // +0x348..+0x35F
@@ -241,169 +241,15 @@ struct pongCameraMgr {
     // ── non-virtual methods ──
     void ChangeCamera();
     void AdjustTimingForIndex(int index);  // @ 0x82173430
-    bool TryTransition(void* gameState);   // @ 0x821F7338
-    bool TryTransitionMode20(void* gameState);  // @ 0x821F6B78
-    bool IsStateNine() const;              // @ 0x821F7F40
     float GetAspectRatio() const;          // @ 0x82143E98
-    bool IsCameraStateZero() const;        // @ 0x821F7E28
-    bool IsCameraStateOne() const;         // @ 0x821F7E40
-    bool IsCameraStateTwo() const;         // @ 0x821F7E60
-    bool IsCameraStateThree() const;       // @ 0x821F7E80
-    
-    // Camera transition variants
-    bool TryTransitionMode2_Variant1(void* gameState);  // @ 0x821F3910
-    bool TryTransitionMode2_Variant2(void* gameState);  // @ 0x821F3948
-    bool TryTransitionMode2_Variant3(void* gameState);  // @ 0x821F3980
-    bool TryTransitionMode5_Variant1(void* gameState);  // @ 0x821F3B88
-    bool TryTransitionMode5_Variant2(void* gameState);  // @ 0x821F3BC0
-    bool TryTransitionMode5_Variant3(void* gameState);  // @ 0x821F3BF8
-    
-    // Core transition helpers
-    bool ValidateAndClampTransition(void* gameState, int mode);  // @ 0x821F3500
-    bool ValidateAndClampTransitionWithFlags(void* gameState, int mode);  // @ 0x821F3650
-    bool ValidateAndAdjustTransition(void* gameState, int mode);  // @ 0x821F3780
-    
+
     // Parameter management
     void CopyParametersToBuffer(uint32_t param1, uint32_t param2,
                                 uint32_t param3, uint32_t param4,
                                 uint32_t param5, uint32_t param6);  // @ 0x821F99D0
 
-    // Camera change wrappers (tail-call to pg_7CD8_2h with mode N)
-    bool TryCameraChange_Mode1(void* gameState);  // @ 0x821F7DF8
-    bool TryCameraChange_Mode2(void* gameState);  // @ 0x821F7E00
-    bool TryCameraChange_Mode3(void* gameState);  // @ 0x821F7E08
-    bool TryCameraChange_Mode4(void* gameState);  // @ 0x821F7E10
-    bool TryCameraChange_Mode5(void* gameState);  // @ 0x821F7E18
-    bool TryCameraChange_Mode6(void* gameState);  // @ 0x821F7E20
-
-    // Camera state checks (compare g_cameraState against N)
-    bool IsCameraStateFour() const;      // @ 0x821F7EA0
-    bool IsCameraStateFive() const;      // @ 0x821F7EC0
-    bool IsCameraStateSix() const;       // @ 0x821F7EE0
-    bool IsCameraStateSeven() const;     // @ 0x821F7F00
-    bool IsCameraStateEight() const;     // @ 0x821F7F20
-    bool IsCameraStateTen() const;       // @ 0x821F7F60
-    bool IsCameraStateEleven() const;    // @ 0x821F7F80
-    bool IsCameraStateTwelve() const;    // @ 0x821F7FA0
-    bool IsCameraStateThirteen() const;  // @ 0x821F7FC0
-
-    // Clamped transition functions (mode, flags[], r7 variants)
-    bool TransitionMode6_V1(void* gameState);   // @ 0x821F5188
-    bool TransitionMode6_V2(void* gameState);   // @ 0x821F5248
-    bool TransitionMode6_V3(void* gameState);   // @ 0x821F5308
-    bool TransitionMode6_V4(void* gameState);   // @ 0x821F53B8
-    bool TransitionMode11_V1(void* gameState);  // @ 0x821F5608
-    bool TransitionMode11_V2(void* gameState);  // @ 0x821F56C8
-    bool TransitionMode11_V3(void* gameState);  // @ 0x821F5788
-    bool TransitionMode11_V4(void* gameState);  // @ 0x821F5848
-    bool TransitionMode19_V1(void* gameState);  // @ 0x821F4C78
-    bool TransitionMode19_V2(void* gameState);  // @ 0x821F4D48
-    bool TransitionMode19_V3(void* gameState);  // @ 0x821F4E18
-    bool TransitionMode19_V4(void* gameState);  // @ 0x821F4EE8
-    bool TransitionMode12_V1(void* gameState);  // @ 0x821F5D38
-    bool TransitionMode12_V2(void* gameState);  // @ 0x821F5E18
-
-    // Multi-call camera transition functions
-    bool TryDualTransition3ED8(void* gameState);           // @ 0x821F4000 (4000_fw)
-    bool TryTransitionPg6F68_Mode0(void* gameState);       // @ 0x821F4080 (4080_w)
-    bool TryTransitionPg6F68_Mode1(void* gameState);       // @ 0x821F4180 (4180_w)
-    bool TryClampedTransition_Mode0(void* gameState);      // @ 0x821F4280 (4280_fw)
-    bool TryClampedTransition_Mode1(void* gameState);      // @ 0x821F43A8 (43A8_fw)
-    bool CheckAllCameraQueries(void* gameState, float f1, float f2);  // @ 0x821F8250
-    bool CheckTransition_Near_Mode0(void* gameState, float threshold);  // @ 0x821F83B8 (83B8_fw)
-    bool CheckTransition_Near_Mode1(void* gameState, float threshold);  // @ 0x821F8428 (8428_fw)
-    bool CheckAllNearTransitions_Mode0(void* gameState, float f2);     // @ 0x821F8498 (8498_fw)
-    bool CheckAllNearTransitions_Mode1(void* gameState, float f2);     // @ 0x821F85D8 (85D8_fw)
-
-    // Threshold query functions (mode, flag2 variants)
-    bool ThresholdQuery_Mode17(void* gameState, float delta);           // @ 0x821F9648 (9648_fw)
-    bool ThresholdQuery_Mode17_Reverse(void* gameState, float delta);   // @ 0x821F96E0 (96E0_fw)
-    bool ThresholdQuery_Mode18(void* gameState, float delta);           // @ 0x821F9778 (9778_fw)
-    bool ThresholdQuery_Mode18_Reverse(void* gameState, float delta);   // @ 0x821F9810 (9810_fw)
-
-    // Camera selection by index (tail-call to pongCameraMgr_SetCameraByIndex)
-    void SelectCamera1();  // @ 0x821F7DF8
-    void SelectCamera2();  // @ 0x821F7E00
-    void SelectCamera3();  // @ 0x821F7E08
-    void SelectCamera4();  // @ 0x821F7E10
-    void SelectCamera5();  // @ 0x821F7E18
-    void SelectCamera6();  // @ 0x821F7E20
-
     // MI destructor adjustor thunk
     void DtorAdjustor();  // @ 0x82166DB8
-
-    // Global flag zero-checks
-    bool IsFlag98D8Clear();  // @ 0x821F98D8
-    bool IsFlag98F0Clear();  // @ 0x821F98F0
-    bool IsFlag9908Clear();  // @ 0x821F9908
-
-    // Camera mode equality checks (g_cameraMode == N)
-    bool IsCameraMode1();   // @ 0x821F7E40
-    bool IsCameraMode2();   // @ 0x821F7E60
-    bool IsCameraMode3();   // @ 0x821F7E80
-    bool IsCameraMode4();   // @ 0x821F7EA0
-    bool IsCameraMode5();   // @ 0x821F7EC0
-    bool IsCameraMode6();   // @ 0x821F7EE0
-    bool IsCameraMode7();   // @ 0x821F7F00
-    bool IsCameraMode8();   // @ 0x821F7F20
-    bool IsCameraMode9();   // @ 0x821F7F40
-    bool IsCameraMode10();  // @ 0x821F7F60
-    bool IsCameraMode11();  // @ 0x821F7F80
-    bool IsCameraMode12();  // @ 0x821F7FA0
-    bool IsCameraMode13();  // @ 0x821F7FC0
-    bool IsCameraMode14();  // @ 0x821F7FE0
-    bool IsCameraMode15();  // @ 0x821F8000
-    bool IsCameraMode16();  // @ 0x821F8020
-    bool IsCameraMode17();  // @ 0x821F8040
-    bool IsCameraMode18();  // @ 0x821F8060
-    bool IsCameraMode19();  // @ 0x821F8080
-    bool IsCameraMode20();  // @ 0x821F80A0
-    bool IsCameraMode21();  // @ 0x821F80C0
-
-    // Camera flag bit tests
-    bool HasFlag_Bit1();   // @ 0x821F6C90
-    bool HasFlag_Bit2();   // @ 0x821F6CC8
-    bool HasFlag_Bit4();   // @ 0x821F6BE8
-    bool HasFlag_Bit8();   // @ 0x821F6C20
-    bool HasFlag_Bit16();  // @ 0x821F6C58
-
-    // Parameterized camera queries (QueryA/B/C with slot index)
-    bool QueryA_2();   bool QueryA_3();   bool QueryA_5();
-    bool QueryA_16();  bool QueryA_19();  bool QueryA_20();  bool QueryA_21();
-    bool QueryB_2();   bool QueryB_3();   bool QueryB_5();
-    bool QueryB_13();  bool QueryB_15();  bool QueryB_16();
-    bool QueryB_20();  bool QueryB_21();
-    bool QueryC_2();   bool QueryC_3();   bool QueryC_5();
-    bool QueryC_13();  bool QueryC_15();  bool QueryC_16();
-    bool QueryC_20();  bool QueryC_21();
-
-    // Conditional flag reads
-    bool GetConditionalFlagA();  // @ 0x821F3700
-    bool GetConditionalFlagB();  // @ 0x821F3740
-
-    // Float threshold checks
-    bool CheckThreshold7550(float threshold);  // @ 0x821F7550
-    bool CheckThreshold7588();  // @ 0x821F7588
-    bool CheckThreshold75C8();  // @ 0x821F75C8
-    bool CheckThreshold7608();  // @ 0x821F7608
-    bool CheckThreshold7648();  // @ 0x821F7648
-    bool CheckThreshold7688();  // @ 0x821F7688
-
-    // Dual-query AND functions
-    bool CheckDualQueryAA(void* gameState);  // @ 0x821F4688
-    bool CheckDualQueryCB(void* gameState);  // @ 0x821F46F8
-    bool CheckDualQueryBC(void* gameState);  // @ 0x821F4768
-
-    // Multi-mode and offset queries
-    bool CheckMultiModeQueryA(void* gameState);  // @ 0x821F47D8
-    bool CheckOffsetQueryA(void* gameState);     // @ 0x821F4A08
-    bool CheckOffsetQueryB(void* gameState);     // @ 0x821F4A78
-    bool CheckOffsetQueryC(void* gameState);     // @ 0x821F4AE8
-
-    // Elapsed threshold checks
-    bool HasElapsedThreshold1();  // @ 0x821F4F58
-    bool HasElapsedThreshold2();  // @ 0x821F4FB8
-    bool HasElapsedThreshold3();  // @ 0x821F5018
 };
 
 // ── pongCameraState  [vtable @ 0x82036058] ──────────────────────────

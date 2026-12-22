@@ -11,6 +11,8 @@
  */
 
 #include "pong_render.hpp"
+#include "graphics/screen_overlay.hpp"
+#include "game/pong_scrn_trans_swipe_data.hpp"
 #include <string.h>
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -265,101 +267,18 @@ void pongDrawBucket_AddEntry(pongDrawBucket* bucket, void* renderable, uint32_t 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransFreezeAndCrossFade::Update()  [vtable slot 3 @ 0x823789A8]
-//
-// Updates the screen transition effect by advancing elapsed time and calculating
-// the fade alpha value. The alpha represents the inverse progress (1.0 - progress),
-// so it starts at 1.0 and decreases to 0.0 as the transition completes.
-//
-// Parameters:
-//   deltaTime (f1) - time delta to add to elapsed time
-//
-// Globals accessed:
-//   0x82606670 (SDA) - g_pauseFlag: if non-zero, time does not advance
-//   0x8202D108 (.rdata) - constant 1.0f
-//   0x8202D110 (.rdata) - epsilon value for duration comparison
-//
-// Struct layout verified:
-//   +0x04: m_duration (float) - total transition duration
-//   +0x08: m_elapsedTime (float) - current elapsed time
-//   +0x0C: m_finished (bool) - set to true when elapsed >= duration
-//   +0x34: m_alpha (float) - fade alpha (1.0 - progress)
-//
-// Logic:
-//   1. If not paused, increment elapsed time by deltaTime
-//   2. If elapsed >= duration, clamp to duration and set finished flag
-//   3. Calculate alpha = 1.0 - (elapsed / duration)
-//   4. If duration <= epsilon, clamp alpha to epsilon (avoid divide by zero)
-// ─────────────────────────────────────────────────────────────────────────────
-void pongScrnTransFreezeAndCrossFade::Update(float deltaTime) {
-    // External globals (defined elsewhere in the engine)
-    extern uint8_t g_pauseFlag;           // @ 0x82606670 (SDA)
-    extern const float g_floatOne;        // @ 0x8202D108 (.rdata) = 1.0f
-    extern const float g_floatEpsilon;    // @ 0x8202D110 (.rdata) = small epsilon
-
-    // Only advance time if not paused
-    if (!g_pauseFlag) {
-        m_elapsedTime += deltaTime;
-    }
-
-    // Check if transition is complete
-    if (m_elapsedTime >= m_duration) {
-        m_elapsedTime = m_duration;
-        m_finished = true;
-    }
-
-    // Calculate fade alpha (inverse progress: 1.0 - progress)
-    // If duration is very small (near zero), clamp alpha to epsilon to avoid divide by zero
-    if (m_duration > g_floatEpsilon) {
-        float progress = m_elapsedTime / m_duration;
-        m_alpha = g_floatOne - progress;
-    } else {
-        m_alpha = g_floatEpsilon;
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // pongScrnTransSwipe Implementation
 // ─────────────────────────────────────────────────────────────────────────────
 
 // External globals
 extern const float g_floatZero;        // @ 0x8202D110 (.rdata) = 0.0f
-extern const float g_floatOne;         // @ 0x8202D10C (.rdata) = 1.0f
-
-// Swipe pattern lookup table @ 0x825D09A0 (.data, size: 0x550 = 1360 bytes)
-// Contains 17 patterns (1360 / 80 = 17), each 80 bytes (0x50)
-// Pattern structure (per entry, 80 bytes):
-//   +0x00: float duration
-//   +0x04: float field_04 (timing parameter)
-//   +0x08: vec4 startCorner1  (16 bytes)
-//   +0x18: vec4 endCorner1    (16 bytes)
-//   +0x28: vec4 startCorner2  (16 bytes)
-//   +0x38: vec4 endCorner2    (16 bytes)
-//   +0x40: uint8_t reverseFlag (at offset +64 from base)
-//   +0x41: uint8_t pauseFlag   (at offset +65 from base)
-struct SwipePattern {
-    float duration;           // +0x00
-    float timingParam;        // +0x04
-    float startCorner1[4];    // +0x08
-    float startCorner2[4];    // +0x18
-    float endCorner1[4];      // +0x28
-    float endCorner2[4];      // +0x38
-    uint8_t reverseFlag;      // +0x40
-    uint8_t pauseFlag;        // +0x41
-    uint8_t _pad[14];         // padding to 80 bytes
-};
-
-extern SwipePattern g_swipePatterns[17];  // @ 0x825D09A0
+extern const float g_floatOne;         // @ 0x8202D108 (.rdata) = 1.0f
 
 // External function references
 extern "C" void sysCallback_Invoke(void* obj, int param);  // @ 0x8225FFF8
-extern void util_PackColorRGBA(uint32_t* outColor, const float* inVector);  // @ 0x8223F840
-extern void hudFlashBase_DrawFlashOverlay(void* hudObj, void* corner1, void* corner2, 
-                                 float alpha, int reverseFlag);  // @ 0x82140420
 extern void pongScrnTransFadeIn_EndTransition(void* obj);  // @ 0x82378460
 
 // Global pointers (accessed via SDA and absolute addresses)
-extern struct hudFlashBase* g_hudFlashBase;  // @ 0x82606454 (SDA, r2+25556)
 extern void* g_someRenderObj1;         // @ 0x82606654 (via r11+25844)
 extern void* g_someRenderObj2;         // @ 0x825FEAB0 (via r11-21712)
 
@@ -367,20 +286,21 @@ extern void* g_someRenderObj2;         // @ 0x825FEAB0 (via r11-21712)
 extern uint64_t g_randomState;         // @ 0x825DA268 (via r11-23864)
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransSwipe::Begin()  [vtable slot 2 @ 0x82378AB0]
+// pongScrnTransSwipe::Begin() @ 0x82378AB0 | size: 0x120
 //
 // Initialize/reset the swipe transition. Sets up the pattern index, duration,
-// and initial state. If m_randomize is true, picks a random pattern from the
-// 17 available patterns. Otherwise uses a deterministic pattern selection.
+// and initial state. Nonzero m_cyclePatterns advances sequentially; zero
+// selects a random pattern. Pattern data is recovered; callback and shared RNG
+// bindings below still need reconstruction, so Begin() is not fully verified.
 //
-// Struct layout verified:
+// Original guest accesses only; these are not offsets in the native class:
 //   +0x04: m_duration (float)
 //   +0x08: m_elapsedTime (float)
 //   +0x0C: m_finished (bool)
 //   +0x10: field at +16 (passed to sysCallback_Invoke)
 //   +0x1C: field_0x1C (checked for non-zero)
 //   +0x34: m_patternIndex (uint32_t, 0-16)
-//   +0x38: m_randomize (uint8_t)
+//   +0x38: m_cyclePatterns (uint8_t)
 // ─────────────────────────────────────────────────────────────────────────────
 void pongScrnTransSwipe::Begin() {
     // If field at +28 is non-zero, call utility function
@@ -393,10 +313,10 @@ void pongScrnTransSwipe::Begin() {
     m_finished = false;
 
     // Determine pattern index
-    if (m_randomize) {
-        // Random pattern selection using linear congruential generator
-        // Formula: state = state * 1597334873 + upper32(state)
-        const uint64_t multiplier = 0x5DEECE66D;  // 1597334873 in hex
+    if (!m_cyclePatterns) {
+        // Multiply-with-carry constant from lis/ori in the exact instructions.
+        // Shared RNG ownership and its two-word guest binding remain unresolved.
+        const uint64_t multiplier = 0x5CDCFAA7;
         uint64_t state = g_randomState;
         uint64_t newState = (state & 0xFFFFFFFF) * multiplier + (state >> 32);
         g_randomState = newState;
@@ -410,108 +330,24 @@ void pongScrnTransSwipe::Begin() {
         float normalized = (float)randomBits * scale;
         m_patternIndex = (uint32_t)(normalized * 17.0f);
     } else {
-        // Increment pattern index, wrapping at 17
+        // Unsigned increment preserves PPC32 wraparound. The following cmpwi
+        // is signed: high-bit-set words do not satisfy index >= 17.
+        // Valid pattern indices cycle from 16 back to 0.
         m_patternIndex++;
-        if (m_patternIndex >= 17) {
+        if (m_patternIndex >= 17 && m_patternIndex < 0x80000000u) {
             m_patternIndex = 0;
         }
     }
 
     // Load pattern data
     SwipePattern* pattern = &g_swipePatterns[m_patternIndex];
-    m_duration = pattern->duration;
+    m_duration = pattern->m_duration;
 
     // If this pattern has the pause flag set, disable rendering on two objects
-    if (pattern->pauseFlag) {
+    if (pattern->m_pause) {
         *(uint8_t*)((uint8_t*)g_someRenderObj1 + 80) = 0;
         *(uint8_t*)((uint8_t*)g_someRenderObj2 + 492) = 0;
     }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransSwipe::Update()  [vtable slot 3 @ 0x82378BD0]
-//
-// Update the transition by advancing elapsed time and calculating progress.
-// Progress is clamped to [0.0, 1.0] and stored for use by the render function.
-//
-// Parameters:
-//   deltaTime (f1) - time delta to add to elapsed time
-// ─────────────────────────────────────────────────────────────────────────────
-void pongScrnTransSwipe::Update(float deltaTime) {
-    // Advance elapsed time
-    m_elapsedTime += deltaTime;
-
-    // Check if transition is complete
-    if (m_elapsedTime >= m_duration) {
-        m_elapsedTime = m_duration;
-        m_finished = true;
-    }
-
-    // Calculate normalized progress (0.0 to 1.0)
-    if (m_duration > g_floatZero) {
-        m_progress = m_elapsedTime / m_duration;
-    } else {
-        m_progress = g_floatZero;
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransSwipe::Render()  [vtable slot 4 @ 0x82378C20]
-//
-// Render the swipe effect by interpolating between start and end corners
-// based on the current progress value. Uses the pattern's corner positions
-// and applies the reverse flag to determine swipe direction.
-//
-// The function:
-//   1. Loads the current pattern's corner data
-//   2. Applies reverse flag (inverts progress if needed)
-//   3. Interpolates corner positions: lerp(start, end, progress)
-//   4. Calls utility functions to set up and render the swipe quad
-//   5. Passes alpha and reverse flag to HUD flash renderer
-// ─────────────────────────────────────────────────────────────────────────────
-void pongScrnTransSwipe::Render() {
-    SwipePattern* pattern = &g_swipePatterns[m_patternIndex];
-    
-    // Calculate effective progress (may be inverted based on reverse flag)
-    float effectiveProgress = m_progress;
-    if (pattern->reverseFlag) {
-        effectiveProgress = g_floatOne - m_progress;
-    }
-
-    // Load pattern corner data
-    // Pattern index calculation: patternIdx * 5 * 16 = patternIdx * 80
-    // This gives us the base offset into the 80-byte pattern structure
-    uint32_t patternOffset = m_patternIndex * 80;
-    
-    // Interpolate corner 1: lerp(startCorner1, endCorner1, progress)
-    float corner1[4];
-    for (int i = 0; i < 4; i++) {
-        float start = pattern->startCorner1[i] + g_floatOne;
-        float end = pattern->endCorner1[i] + g_floatOne;
-        float delta = end - start;
-        corner1[i] = start + delta * effectiveProgress;
-    }
-
-    // Interpolate corner 2: lerp(startCorner2, endCorner2, progress)
-    float corner2[4];
-    for (int i = 0; i < 4; i++) {
-        float start = pattern->startCorner2[i] + g_floatOne;
-        float end = pattern->endCorner2[i] + g_floatOne;
-        float delta = end - start;
-        corner2[i] = start + delta * effectiveProgress;
-    }
-
-    // Call utility function to prepare rendering (purpose unclear from scaffold)
-    uint32_t renderData;
-    util_PackColorRGBA(&renderData, corner1); // Assuming the first corner is packed
-
-    // Calculate alpha value from timing parameter
-    // Alpha = timingParam * constant * progress
-    const float alphaScale = 0.00390625f;  // @ 0x8202D10C (1/256)
-    float alpha = pattern->timingParam * alphaScale * effectiveProgress;
-
-    // Render the swipe quad via HUD flash system
-    hudFlashBase_DrawFlashOverlay(g_hudFlashBase, corner1, corner2, alpha, pattern->reverseFlag);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -525,28 +361,13 @@ void pongScrnTransSwipe::OnComplete() {
     SwipePattern* pattern = &g_swipePatterns[m_patternIndex];
     
     // If this pattern had the pause flag, re-enable rendering
-    if (pattern->pauseFlag) {
+    if (pattern->m_pause) {
         *(uint8_t*)((uint8_t*)g_someRenderObj1 + 80) = 1;
         *(uint8_t*)((uint8_t*)g_someRenderObj2 + 492) = 1;
     }
 
     // Delegate to base class (pongScrnTransFadeIn) completion handler
     pongScrnTransFadeIn_EndTransition(this);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransSwipe::Reset()  [vtable slot 6 @ 0x82378DE0]
-//
-// Reset the transition to its initial state. Clears all timing values,
-// resets the pattern index, and sets the randomize flag.
-// ─────────────────────────────────────────────────────────────────────────────
-void pongScrnTransSwipe::Reset() {
-    m_finished = false;
-    m_patternIndex = 0;
-    m_duration = g_floatOne;
-    m_elapsedTime = g_floatZero;
-    m_progress = g_floatZero;
-    m_randomize = true;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -688,44 +509,6 @@ void pongScrnTransFreezeAndCrossFade::Begin() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransFreezeAndCrossFade::Render()  [vtable slot 4 @ 0x82378A18]
-//
-// Renders the freeze-and-cross-fade effect by drawing a full-screen quad with
-// the calculated alpha value. Converts the float alpha (0.0-1.0) to an 8-bit
-// integer (0-255) and constructs an RGBA color with white RGB and variable alpha.
-//
-// Globals accessed:
-//   0x82079BE0 (.rdata) - multiplier constant (255.0f) for alpha conversion
-//   0x826063D4 (.data, SDA) - pointer to render context
-//
-// Struct layout:
-//   +0x34: m_alpha (float) - fade alpha value (0.0 to 1.0)
-//
-// Logic:
-//   1. Load alpha from +52 (0x34)
-//   2. Multiply by 255.0 to convert to 0-255 range
-//   3. Convert float to integer
-//   4. Construct RGBA color: (alpha << 24) | 0x00FFFFFF (white with variable alpha)
-//   5. Call util_03C0 to render the full-screen quad with this color
-// ─────────────────────────────────────────────────────────────────────────────
-void pongScrnTransFreezeAndCrossFade::Render() {
-    // External constants and globals
-    extern const float g_alphaMultiplier; // @ 0x82079BE0 = 255.0f
-    extern void* g_renderContext;         // @ 0x826063D4 (SDA)
-    extern void util_03C0(void* context, uint32_t* colorPtr);
-
-    // Convert alpha from 0.0-1.0 to 0-255 range
-    float alphaScaled = m_alpha * g_alphaMultiplier;
-    uint32_t alphaInt = (uint32_t)alphaScaled;
-
-    // Construct RGBA color: alpha in high byte, RGB = 0xFFFFFF (white)
-    uint32_t color = (alphaInt << 24) | 0x00FFFFFF;
-
-    // Render the full-screen fade quad
-    util_03C0(g_renderContext, &color);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // pongScrnTransFreezeAndCrossFade::End()  [vtable slot 5 @ 0x82378A78]
 //
 // Tail-call to pongScrnTransFadeIn_EndTransition. This is a simple forwarding function
@@ -739,49 +522,6 @@ void pongScrnTransFreezeAndCrossFade::End() {
     extern void pongScrnTransFadeIn_EndTransition(void* thisPtr);
     pongScrnTransFadeIn_EndTransition(this);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongScrnTransFreezeAndCrossFade::Reset()  [vtable slot 6 @ 0x82378A80]
-//
-// Resets the transition state to initial values. This function is likely called
-// when restarting or reinitializing the transition effect.
-//
-// Globals accessed:
-//   0x8202D108 (.rdata) - constant 1.0f
-//   0x8202D10C (.rdata) - default duration
-//   0x8202D110 (.rdata) - constant 0.0f
-//
-// Struct layout:
-//   +0x04: m_duration (float) - reset to default duration
-//   +0x08: m_elapsedTime (float) - reset to 0.0
-//   +0x0C: m_finished (bool) - reset to false
-//   +0x30: field at offset 48 - set to 1.0
-//   +0x34: m_alpha (float) - reset to 0.0
-//
-// Logic:
-//   1. Clear finished flag
-//   2. Load default duration from constant table at +4
-//   3. Load zero constant from table at +8
-//   4. Load one constant from table at +0
-//   5. Set duration, elapsed time, and alpha fields
-// ─────────────────────────────────────────────────────────────────────────────
-void pongScrnTransFreezeAndCrossFade::Reset() {
-    // External constants
-    extern const float g_floatOne;        // @ 0x8202D108 = 1.0f
-    extern const float g_floatZero;       // @ 0x8202D110 = 0.0f
-    extern const float g_defaultDuration; // @ 0x8202D10C
-
-    // Reset transition state
-    m_finished = false;
-    m_duration = g_defaultDuration;
-    m_elapsedTime = g_floatZero;
-
-    // Reset alpha values (field at +48 and +52)
-    float* fieldAt48 = (float*)((char*)this + 48);
-    *fieldAt48 = g_floatOne;
-    m_alpha = g_floatZero;
-}
-
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongPostEffects_Create — construct the post-effects object into the memory

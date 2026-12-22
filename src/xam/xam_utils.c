@@ -21,6 +21,34 @@ extern bool xam_B1A8(void* obj, const char* str, void* outBuffer);
 extern void rage_DebugLog(void* buffer, const char* format, const char* str);
 extern bool sysMemSimpleAllocator_7EA8_p44(void* allocator);
 
+/* Pointer-bearing fields in these recovered XAM objects are Xbox 360 guest
+ * virtual addresses.  Keep their storage explicitly 32-bit, and expand them
+ * through uintptr_t only at the host dereference boundary.  Treating the
+ * fields as either native pointers or ordinary uint32_t values makes it very
+ * easy to truncate a host pointer accidentally. */
+typedef uint32_t GuestAddress;
+
+static inline void* guest_address_to_ptr(GuestAddress address) {
+    return (void*)(uintptr_t)address;
+}
+
+static inline const void* guest_address_to_const_ptr(GuestAddress address) {
+    return (const void*)(uintptr_t)address;
+}
+
+typedef struct GuestListNode {
+    GuestAddress previous;
+    GuestAddress next;
+} GuestListNode;
+
+typedef struct GuestListPair {
+    GuestAddress head;
+    GuestAddress tail;
+} GuestListPair;
+
+_Static_assert(sizeof(GuestListNode) == 8, "guest list node header size");
+_Static_assert(sizeof(GuestListPair) == 8, "guest list pair size");
+
 //=============================================================================
 // xam_4780 @ 0x82574780 | size: 0xBC
 // 
@@ -39,51 +67,51 @@ void xam_4780(void* manager) {
     // +116 (0x74)  - Single list head/tail pair
     // +136 (0x88)  - Number of lists in the array
     
-    uint32_t* listDataArray = (uint32_t*)((char*)manager + 80);
-    uint32_t* listHeadArray = (uint32_t*)((char*)manager + 100);
-    uint32_t* singleListHead = (uint32_t*)((char*)manager + 116);
+    GuestAddress* listDataArray = (GuestAddress*)((char*)manager + 80);
+    GuestListPair* lists = (GuestListPair*)((char*)manager + 100);
+    GuestListPair* singleList = (GuestListPair*)((char*)manager + 116);
     uint32_t listCount = *(uint32_t*)((char*)manager + 136);
     
     // Process each list in the array
     for (uint32_t i = 0; i < listCount; i++) {
         // Call cleanup function on the list data
-        void* listData = (void*)listDataArray[i];
+        void* listData = guest_address_to_ptr(listDataArray[i]);
         xam_C328_fw(listData, NULL, NULL, NULL);
-        
-        // Unlink all nodes in this list
-        uint32_t* listHead = &listHeadArray[i * 2];      // head at +0
-        uint32_t* listTail = &listHeadArray[i * 2 + 1];  // tail at +4
-        
-        while (*listHead != 0) {
-            uint32_t* node = (uint32_t*)*listHead;
+
+        // Unlink all nodes in this list.
+        GuestListPair* list = &lists[i];
+        while (list->head != 0) {
+            GuestListNode* node =
+                (GuestListNode*)guest_address_to_ptr(list->head);
             
             // If this is the last node, clear the tail pointer
-            if (*listHead == *listTail) {
-                *listTail = 0;
+            if (list->head == list->tail) {
+                list->tail = 0;
             }
             
             // Unlink: head = node->next
-            *listHead = node[1];  // node->next at offset +4
+            list->head = node->next;
             
             // Clear the node's next pointer
-            node[1] = 0;
+            node->next = 0;
         }
     }
     
     // Process the single list at +116
-    while (*singleListHead != 0) {
-        uint32_t* node = (uint32_t*)*singleListHead;
+    while (singleList->head != 0) {
+        GuestListNode* node =
+            (GuestListNode*)guest_address_to_ptr(singleList->head);
         
         // If this is the last node, clear the tail pointer
-        if (*singleListHead == singleListHead[1]) {
-            singleListHead[1] = 0;
+        if (singleList->head == singleList->tail) {
+            singleList->tail = 0;
         }
         
         // Unlink: head = node->next
-        *singleListHead = node[1];
+        singleList->head = node->next;
         
         // Clear the node's next pointer
-        node[1] = 0;
+        node->next = 0;
     }
 }
 
@@ -148,7 +176,10 @@ bool xam_F2D8_g(void* obj, const char* searchStr) {
     }
     
     // Field at +1736: pointer to array of 40-byte entries
-    const char* entryArray = (const char*)*(uint32_t*)((char*)obj + 1736);
+    GuestAddress entryArrayAddress =
+        *(const GuestAddress*)((const char*)obj + 1736);
+    const char* entryArray =
+        (const char*)guest_address_to_const_ptr(entryArrayAddress);
     
     // Search through entries
     for (int32_t i = 0; i < entryCount; i++) {
@@ -185,7 +216,8 @@ uint32_t xam_FC58(void* obj) {
     uint32_t bit5 = (flags3512 >> 5) & 0x1;
     
     // Get object pointer at +168
-    void* objPtr = (void*)*(uint32_t*)((char*)obj + 168);
+    GuestAddress objAddress = *(GuestAddress*)((char*)obj + 168);
+    void* objPtr = guest_address_to_ptr(objAddress);
     
     // Call helper function
     xam_FB20_g(objPtr, data, flags436, bit5);
@@ -227,7 +259,8 @@ void* xam_01A8_g(void* obj, const char* str) {
         uint32_t offset = index * 40;
         
         // Get base pointer at +1736
-        void* basePtr = (void*)*(uint32_t*)((char*)obj + 1736);
+        GuestAddress baseAddress = *(GuestAddress*)((char*)obj + 1736);
+        void* basePtr = guest_address_to_ptr(baseAddress);
         
         return (char*)basePtr + offset;
     }
@@ -241,7 +274,8 @@ void* xam_01A8_g(void* obj, const char* str) {
         uint32_t offset = index * 40;
         
         // Get base pointer at +1740
-        void* basePtr = (void*)*(uint32_t*)((char*)obj + 1740);
+        GuestAddress baseAddress = *(GuestAddress*)((char*)obj + 1740);
+        void* basePtr = guest_address_to_ptr(baseAddress);
         
         return (char*)basePtr + offset;
     }
@@ -597,6 +631,7 @@ int GetPropertyByteFromSubObj(void* obj, uint8_t* outValue) {  // xam_F948_2hr
  * non-null. Returns 0 (S_OK). This is the max network buffer size.
  */
 int GetMaxBufferSize(void* obj, uint32_t* outSize) {  // xam_D760_sp
+    (void)obj;
     if (outSize) {
         *outSize = 6172;
     }

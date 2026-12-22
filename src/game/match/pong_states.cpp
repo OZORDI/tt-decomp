@@ -1696,8 +1696,8 @@ extern "C" void pongDialogContext_OnEvent(pongDialogContext* ctx, void* eventDat
             int32_t matchMode = *(int32_t*)((char*)matchState + 108);
             if (matchMode != 7) {
                 // Reset timer at +100
-                extern float g_floatOne;  // @ 0x8202D110
-                *(float*)((char*)matchState + 100) = g_floatOne;
+                extern const float g_floatZero;  // @ 0x8202D110
+                *(float*)((char*)matchState + 100) = g_floatZero;
             }
         }
         return;
@@ -1716,8 +1716,8 @@ extern "C" void pongDialogContext_OnEvent(pongDialogContext* ctx, void* eventDat
         
         if (isValidMode) {
             // Reset timer
-            extern float g_floatOne;
-            *(float*)((char*)matchState + 100) = g_floatOne;
+            extern const float g_floatZero;  // @ 0x8202D110
+            *(float*)((char*)matchState + 100) = g_floatZero;
         }
         return;
     }

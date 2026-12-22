@@ -10,35 +10,57 @@
 #include "rage/memory.h"
 #include <cstring>
 
+extern void* rlEvent_Init(void* src, int unused, void* rtti1,
+                          void* rtti2, int flags);                    // @ 0x82430978
+
 namespace rage {
 
+struct hsmEventRecord {
+    void* vtable;
+};
+
+static uint32_t GetSessionStateType(void* session) {
+    void** sessionVtable = *static_cast<void***>(session);
+    using GetTypeFn = uint32_t (*)(void*);
+    return reinterpret_cast<GetTypeFn>(sessionVtable[1])(session);
+}
+
 // Forward declarations for HSM / session utility functions
-extern void snSession_AssociateConnection(void* ctx, void* base);       // @ 0x823ED988 — "associating connection:%d with session"
-extern void snSession_ProcessPendingConnections(void* ctx, void* base); // @ 0x823EDA90
+extern void snSession_AssociateConnection(void* context, void* state,
+                                          void* connection);           // @ 0x823ED988
+extern void snSession_ProcessPendingConnections(void* context, void* state,
+                                                 void* connection);    // @ 0x823EDA90
 extern void snHsmState_Init(void* ctx, void* base);                     // @ 0x823DDA08 — init HSM state, set vtables
 extern void snHsmState_QueueTransition(void* ctx, void* base);          // @ 0x823E93D0 — allocates + links child node into session list
 extern void snHsmContext_SetMaxTransitions(void* ctx, void* base);      // @ 0x823ED4F8 — sets max transition count + flag
 extern void snMachine_DestroyNotifyHandlers(void* ctx, void* base);     // @ 0x823E53A8 — tears down notify handlers
 extern void snLinkedList_InsertNode(void* ctx, void* base);             // @ 0x823DD170 — doubly-linked list insert
-extern void snSession_GetSessionHandle(void* ctx, void* base);          // @ 0x82416650 — returns session handle
+extern uint64_t snSession_GetSessionHandle(void* seed);                 // @ 0x82416650 — returns session handle
 extern void snSession_InitChildState(void* machine, void* childState);  // @ 0x823EF850 — init child state with parent context
 extern void snNotifyHandler_Unregister(void* notifyList, void* callback); // @ 0x823B3D80 — unregister notification handler
 extern bool xamSession_Start(void* xamContext);                          // @ 0x8236E6C0 — XAM session start
 extern bool xamSession_Delete(void* xamContext);                         // @ 0x8236EAB8 — XAM session delete
-extern bool xamSession_Register(void* xamContext, void* session);        // @ 0x8236DD68 — XAM session register
+extern bool xamSession_Register(void* xamContext, uint32_t sessionId,
+                                void* arg16, uint32_t arg272);           // @ 0x8236DD68
 extern void snSession_ForwardStartFailed(void* state, void* event);     // @ 0x823E95D8 — forward event to session (start variant)
 extern void snSession_ForwardApplyFailed(void* state, void* event);     // @ 0x823E9530 — forward event to session (apply variant)
 
 // External functions
 extern void rage_free(void* ptr);                                       // @ 0x820C00C0 — canonical heap free (see src/crt/heap.c)
 extern void snSession_QueryConfigStatus(void* ctx, void* base);         // @ 0x823DA940
-extern void snSession_RetrieveConfig(void* ctx, void* base);            // @ 0x823DC2B0
-extern void snSession_ProcessJoinRequest(void* ctx, void* base);        // @ 0x823F2178
-extern void snConnectionRef_InitBroadcast(void* ctx, void* base);       // @ 0x82430978
+extern void* snSession_RetrieveConfig(void* tree, void* key);           // @ 0x823DC2B0
+extern bool snSession_ProcessJoinRequest(void* machine);                // @ 0x823F2178
 extern void nop_DebugLog(void* ctx, void* base);                        // @ 0x8240E6D0 — 4-byte no-op (stripped debug logging)
 extern void snSession_AddNode(void* ctx, void* base);                   // @ 0x823EC068
-extern void xamSession_Create(void* ctx, void* base);                   // @ 0x8236D900 — XAM session creation wrapper
-extern void xamSession_Modify(void* ctx, void* base);                   // @ 0x8236D758 — XAM session modification wrapper
+extern bool xamSession_CreateHost(void* xamContext, uint32_t sessionId,
+                                  uint32_t arg16, uint32_t arg20,
+                                  uint32_t arg24, void* arg28,
+                                  uint32_t arg284);                     // @ 0x8236D758
+extern bool xamSession_CreateGuest(void* xamContext, uint32_t sessionId,
+                                   uint32_t arg16, void* arg20,
+                                   uint32_t arg116,
+                                   uint32_t privateFlag);               // @ 0x8236D900
+extern bool xamSession_ApplyConfig(void* xamContext, void* config);      // @ 0x8236DAB8
 
 // Global state type identifiers
 extern uint32_t g_stateType_CreatingHost;       // @ 0x825D1888
@@ -114,6 +136,7 @@ void snCreateMachine::OnUpdate() {
     
     // Initialize state context with network client
     void* stateContext = m_pStateContext;
+    (void)stateContext;
     if (m_pNetworkClient) {
         // Call network client initialization
         snLinkedList_InsertNode(this, nullptr);
@@ -132,42 +155,41 @@ void snCreateMachine::OnEnter() {
     if (!currentState) return;
     
     // Get session from current state (+0x0C = m_pChildState)
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
     if (!session) return;
 
-    // Get state type identifier via virtual call (slot 1)
-    uint32_t stateType = 0;
-    // stateType = session->GetStateType();
+    // Get state type identifier via virtual call (slot 1).
+    const uint32_t stateType = GetSessionStateType(session);
 
     // Check if we're creating as host
     if (stateType == g_stateType_CreatingHost) {
-        hsmState* hostState = GetStateByType(g_stateType_CreatingHost);
+        hsmState* hostState = GetStateByType();
         if (hostState) {
             // Transition to CreatingHost child state (+0x54)
-            snSession_AssociateConnection(this, &m_creatingHost);
-            snSession_ProcessPendingConnections(this, &m_creatingHost);
+            snSession_AssociateConnection(hostState, this, &m_creatingHost);
+            snSession_ProcessPendingConnections(hostState, this, &m_creatingHost);
         }
         return;
     }
 
     // Check if we're creating as guest
     if (stateType == g_stateType_CreatingGuest) {
-        hsmState* guestState = GetStateByType(g_stateType_CreatingGuest);
+        hsmState* guestState = GetStateByType();
         if (guestState) {
             // Transition to CreatingGuest child state (+0x6C)
-            snSession_AssociateConnection(this, &m_creatingGuest);
-            snSession_ProcessPendingConnections(this, &m_creatingGuest);
+            snSession_AssociateConnection(guestState, this, &m_creatingGuest);
+            snSession_ProcessPendingConnections(guestState, this, &m_creatingGuest);
         }
         return;
     }
 
     // Check if we're creating offline
     if (stateType == g_stateType_CreatingOffline) {
-        hsmState* offlineState = GetStateByType(g_stateType_CreatingOffline);
+        hsmState* offlineState = GetStateByType();
         if (offlineState) {
             // Transition to CreatingOffline child state (+0x84)
-            snSession_AssociateConnection(this, &m_creatingOffline);
-            snSession_ProcessPendingConnections(this, &m_creatingOffline);
+            snSession_AssociateConnection(offlineState, this, &m_creatingOffline);
+            snSession_ProcessPendingConnections(offlineState, this, &m_creatingOffline);
         }
         return;
     }
@@ -223,10 +245,10 @@ void snCreateMachine::ShutdownChildStates() {
     for (int i = 0; i < 7; i++) {
         hsmState* childState = childStates[i];
         // Check if child has a parent reference (+0x08 = m_pParentState)
-        if (childState->m_pParentState != nullptr) {
-            childState->m_pParentState = nullptr;
+        if (childState->GetParentState() != nullptr) {
+            childState->ClearParentState();
             // Call virtual shutdown (slot 4)
-            childState->Shutdown();
+            childState->Reset();
         }
     }
 }
@@ -279,30 +301,40 @@ const char* snHsmCreatingHost::GetStateName() const {
  * Creates session as host and initiates network setup.
  */
 void snHsmCreatingHost::OnUpdate() {
-    // Get parent state machine
-    snCreateMachine* machine = static_cast<snCreateMachine*>(m_pParentState);
-    if (!machine) return;
-    
-    // Get network client
-    SinglesNetworkClient* client = machine->m_pNetworkClient;
-    if (!client) return;
-    
-    // Create session parameters
-    // Host session config from .data section
+    snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(
+        static_cast<uintptr_t>(m_field_14));
     extern uint8_t g_hostSessionConfig[];  // @ 0x825E51F8
-    const char* hostConfig = reinterpret_cast<const char*>(g_hostSessionConfig);
-    const char* sessionType = reinterpret_cast<const char*>(g_sessionType);
-    
-    // Call network client to create session
-    // rlEvent_Init creates the session
-    
-    // Get session handle
-    uint64_t sessionHandle = snSession_GetSessionHandle(nullptr, nullptr);
-    
-    // Store session data in machine
-    // machine->m_sessionHandle = sessionHandle;
-    
-    // Set up state context — thunk for CreatingHost completion
+
+    hsmState* currentState = GetCurrentState();
+    void* session = ::rlEvent_Init(currentState->GetChildState(), 0,
+                                   g_sessionType, g_hostSessionConfig, 0);
+    uint8_t* sessionBytes = static_cast<uint8_t*>(session);
+    machine->m_sessionId = *reinterpret_cast<uint32_t*>(sessionBytes + 12);
+    machine->m_sessionHandle = snSession_GetSessionHandle(session);
+
+    currentState = machine->GetCurrentState();
+    session = ::rlEvent_Init(currentState->GetChildState(), 0,
+                             g_sessionType, g_hostSessionConfig, 0);
+    sessionBytes = static_cast<uint8_t*>(session);
+
+    void* networkClient = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(machine->GetField10()));
+    void* xamContext = static_cast<uint8_t*>(networkClient) + 232;
+    const bool success = xamSession_CreateHost(
+        xamContext,
+        *reinterpret_cast<uint32_t*>(sessionBytes + 12),
+        *reinterpret_cast<uint32_t*>(sessionBytes + 16),
+        *reinterpret_cast<uint32_t*>(sessionBytes + 20),
+        *reinterpret_cast<uint32_t*>(sessionBytes + 24),
+        sessionBytes + 28,
+        *reinterpret_cast<uint32_t*>(sessionBytes + 284));
+    if (!success) {
+        hsmEventRecord failEvent;
+        snHsmState_Init(&failEvent, nullptr);
+        failEvent.vtable = &g_vtbl_EvtCreateFailed;
+        snHsmState_QueueTransition(this, &failEvent);
+    }
+
     extern void snHsmCreatingHost_OnComplete(); // @ 0x82031B10
     machine->m_pCurrentHsmState = this;
     machine->m_pStateVtable = reinterpret_cast<void*>(&snHsmCreatingHost_OnComplete);
@@ -343,26 +375,40 @@ const char* snHsmCreatingGuest::GetStateName() const {
  * Joins existing session as guest.
  */
 void snHsmCreatingGuest::OnUpdate() {
-    // Get parent state machine
-    snCreateMachine* machine = static_cast<snCreateMachine*>(m_pParentState);
-    if (!machine) return;
-    
-    // Get network client
-    SinglesNetworkClient* client = machine->m_pNetworkClient;
-    if (!client) return;
-    
-    // Guest session config from .data section
+    snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(
+        static_cast<uintptr_t>(m_field_14));
     extern uint8_t g_guestSessionConfig[];  // @ 0x825E51D4
-    const char* guestConfig = reinterpret_cast<const char*>(g_guestSessionConfig);
-    const char* sessionType = reinterpret_cast<const char*>(g_sessionType);
-    
-    // Create session as guest
-    // rlEvent_Init handles guest join
-    
-    // Clear session handle (guest doesn't create)
+
+    hsmState* currentState = GetCurrentState();
+    void* session = ::rlEvent_Init(currentState->GetChildState(), 0,
+                                   g_sessionType, g_guestSessionConfig, 0);
+    uint8_t* sessionBytes = static_cast<uint8_t*>(session);
+    machine->m_sessionId = *reinterpret_cast<uint32_t*>(sessionBytes + 12);
     machine->m_sessionHandle = 0;
-    
-    // Set up state context — thunk for CreatingGuest completion
+
+    currentState = machine->GetCurrentState();
+    session = ::rlEvent_Init(currentState->GetChildState(), 0,
+                             g_sessionType, g_guestSessionConfig, 0);
+    sessionBytes = static_cast<uint8_t*>(session);
+
+    void* networkClient = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(machine->GetField10()));
+    void* xamContext = static_cast<uint8_t*>(networkClient) + 232;
+    const uint32_t privateFlag = static_cast<uint32_t>(sessionBytes[120] >> 7U);
+    const bool success = xamSession_CreateGuest(
+        xamContext,
+        *reinterpret_cast<uint32_t*>(sessionBytes + 12),
+        *reinterpret_cast<uint32_t*>(sessionBytes + 16),
+        sessionBytes + 20,
+        *reinterpret_cast<uint32_t*>(sessionBytes + 116),
+        privateFlag);
+    if (!success) {
+        hsmEventRecord failEvent;
+        snHsmState_Init(&failEvent, nullptr);
+        failEvent.vtable = &g_vtbl_EvtCreateFailed;
+        snHsmState_QueueTransition(this, &failEvent);
+    }
+
     extern void snHsmCreatingGuest_OnComplete(); // @ 0x82031B08
     machine->m_pCurrentHsmState = this;
     machine->m_pStateVtable = reinterpret_cast<void*>(&snHsmCreatingGuest_OnComplete);
@@ -376,12 +422,13 @@ void snHsmCreatingGuest::OnUpdate() {
  * If so, transitions to the offline creation sub-state at parent+156.
  * Otherwise, sets the handled flag to false.
  */
-void snHsmCreatingGuest::OnTick(bool* handled) {
+void snHsmCreatingGuest::OnTick(void* event, bool* handled) {
+    (void)event;
     *handled = true;
 
     // Get current state via virtual call (slot 10)
     hsmState* currentState = GetCurrentState();
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
 
     // Get session state type via virtual call (slot 1)
     void** sessionVtbl = *(void***)session;
@@ -391,12 +438,12 @@ void snHsmCreatingGuest::OnTick(bool* handled) {
     // Compare with CreatingOffline state type @ 0x825D1A74
     if (stateType == g_stateType_CreatingOffline) {
         // Get parent session and transition to the offline state
-        hsmState* nextState = GetStateByType(g_stateType_CreatingOffline);
+        hsmState* nextState = GetStateByType();
         snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(m_field_14);
         // RequestingConfig child state at parent+0x9C (156)
         void* offlineState = reinterpret_cast<void*>(&machine->m_requestingConfig);
-        snSession_AssociateConnection(nextState, offlineState);
-        snSession_ProcessPendingConnections(this, offlineState);
+        snSession_AssociateConnection(nextState, this, offlineState);
+        snSession_ProcessPendingConnections(nextState, this, offlineState);
         return;
     }
 
@@ -430,10 +477,11 @@ const char* snHsmCreatingOffline::GetStateName() const {
 void snHsmCreatingOffline::OnUpdate() {
     // Get current state to access session
     hsmState* currentState = GetCurrentState();
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
 
     // Initialize connection for offline session
-    snConnectionRef_InitBroadcast(session, g_sessionType, g_offlineSessionConfig, 0);
+    session = ::rlEvent_Init(session, 0, g_sessionType,
+                             g_offlineSessionConfig, 0);
 
     // Store session ID from result (+0x0C = m_pChildState, repurposed as session ID)
     snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(m_field_14);
@@ -441,25 +489,30 @@ void snHsmCreatingOffline::OnUpdate() {
     machine->m_sessionId = sessionId;
 
     // Get session handle
-    uint64_t sessionHandle = 0;
-    snSession_GetSessionHandle(&sessionHandle, nullptr);
-    machine->m_sessionHandle = sessionHandle;
+    machine->m_sessionHandle = snSession_GetSessionHandle(session);
 
     // Get parent machine's parent and do second init
-    snCreateMachine* parentMachine = reinterpret_cast<snCreateMachine*>(machine->m_field_14);
+    snCreateMachine* parentMachine = reinterpret_cast<snCreateMachine*>(
+        static_cast<uintptr_t>(machine->GetField14()));
     hsmState* parentCurrentState = parentMachine->GetCurrentState();
-    void* parentSession = *(void**)((char*)parentCurrentState + 12);  // +0x0C m_pChildState
-    snConnectionRef_InitBroadcast(parentSession, g_sessionType, g_offlineSessionConfig, 0);
+    void* parentSession = parentCurrentState->GetChildState();
+    parentSession = ::rlEvent_Init(parentSession, 0, g_sessionType,
+                                   g_offlineSessionConfig, 0);
 
     // Register with XAM session subsystem
     // Network client at parentMachine+0x10 (m_field_10)
-    void* networkClient = reinterpret_cast<void*>(parentMachine->m_field_10);
-    // XAM session context at networkClient+0xE8 (232)
-    void* xamContext = *(void**)((char*)networkClient + 0xE8);  // m_xamSessionContext
-    bool success = xamSession_Register(xamContext, parentSession);
+    void* networkClient = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(parentMachine->GetField10()));
+    void* xamContext = static_cast<uint8_t*>(networkClient) + 232;
+    uint8_t* parentSessionBytes = static_cast<uint8_t*>(parentSession);
+    bool success = xamSession_Register(
+        xamContext,
+        *reinterpret_cast<uint32_t*>(parentSessionBytes + 12),
+        parentSessionBytes + 16,
+        *reinterpret_cast<uint32_t*>(parentSessionBytes + 272));
     if (!success) {
         // Raise EvtCreateFailed event
-        hsmEvent failEvent;
+        hsmEventRecord failEvent;
         snHsmState_Init(&failEvent, nullptr);
         // Set vtable to EvtCreateFailed @ 0x82072A28
         failEvent.vtable = &g_vtbl_EvtCreateFailed;
@@ -532,13 +585,14 @@ const char* snHsmRequestingConfig::GetStateName() const {
  * `handled` is written true on any successful dispatch and false if the
  * sub-state type does not match any of the three.
  */
-void snHsmRequestingConfig::OnTick(bool* handled) {
+void snHsmRequestingConfig::OnTick(void* event, bool* handled) {
+    (void)event;
     *handled = true;
 
     // vfn_10 on self → current state (sibling HSM descendant).
     hsmState* currentState = GetCurrentState();
     // state +12 → the active child/session object whose type we probe.
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
 
     // session->GetStateType() via slot 1 (byte +4). Type tag is a plain uint32_t.
     void** sessionVtbl = *reinterpret_cast<void***>(session);
@@ -550,9 +604,9 @@ void snHsmRequestingConfig::OnTick(bool* handled) {
     snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(m_field_14);
 
     auto dispatch = [&](void* targetConnection) {
-        hsmState* resolvedState = GetStateByType(stateType);  // vfn_11, slot 11
-        snSession_AssociateConnection(resolvedState, targetConnection);
-        snSession_ProcessPendingConnections(resolvedState, targetConnection);
+        hsmState* resolvedState = GetStateByType();  // vfn_11, slot 11
+        snSession_AssociateConnection(resolvedState, this, targetConnection);
+        snSession_ProcessPendingConnections(resolvedState, this, targetConnection);
     };
 
     if (stateType == g_stateType_CreatingHost) {
@@ -618,14 +672,11 @@ void snHsmRequestingConfig::OnUpdate() {
 
     // Second probe: fetch the result. Returns a pointer to the probe record
     // or null if no outstanding probe is registered.
-    void* probeResult = nullptr;
     sessionManager = *reinterpret_cast<void**>(
         reinterpret_cast<uint8_t*>(client) + 164);
-    snSession_RetrieveConfig(
+    void* probeResult = snSession_RetrieveConfig(
         reinterpret_cast<uint8_t*>(sessionManager) + 636,
         reinterpret_cast<uint8_t*>(machine) + 48);
-    probeResult = nullptr;  // recomp returns via r3 — left as placeholder pending
-                            // lift of snSession_RetrieveConfig's signature.
 
     // A probe is "ready" when it exists AND m_result (+0x54 = 84) is non-negative.
     auto probeReady = [](void* probe) -> bool {
@@ -643,10 +694,9 @@ void snHsmRequestingConfig::OnUpdate() {
         // Second evaluation pass — mirrors the recomp's duplicated check.
         sessionManager = *reinterpret_cast<void**>(
             reinterpret_cast<uint8_t*>(client) + 164);
-        snSession_RetrieveConfig(
+        void* probeResult2 = snSession_RetrieveConfig(
             reinterpret_cast<uint8_t*>(sessionManager) + 636,
             reinterpret_cast<uint8_t*>(machine) + 48);
-        void* probeResult2 = nullptr;  // same placeholder — see above.
 
         const bool secondReady = probeReady(probeResult2);
         if (!secondReady && machine->m_retryCount >= 10) {
@@ -657,8 +707,7 @@ void snHsmRequestingConfig::OnUpdate() {
     if (!timedOut) {
         // Probe still pending — run the join-request pump, log the retry,
         // bump the counter, and rearm the 500-tick timeout.
-        bool joinPending = false;
-        snSession_ProcessJoinRequest(machine, &joinPending);
+        const bool joinPending = snSession_ProcessJoinRequest(machine);
         if (joinPending) {
             // Debug-log "Requester: Sending request to %d" (stripped to 4-byte nop).
             uint8_t scratch[32];
@@ -673,11 +722,11 @@ void snHsmRequestingConfig::OnUpdate() {
     }
 
     // Timed out: raise rage::EvtRequestConfigFailed on the parent session.
-    hsmEvent failEvent;
+    hsmEventRecord failEvent;
     snHsmState_Init(&failEvent, nullptr);
     failEvent.vtable = &g_vtbl_EvtRequestConfigFailed;
 
-    hsmState* session = GetStateByType(0);  // vfn_11 — parent session slot.
+    hsmState* session = GetStateByType();  // vfn_11 — parent session slot.
     void* sessionAllocator = *reinterpret_cast<void**>(
         reinterpret_cast<uint8_t*>(session) + 56);
 
@@ -758,31 +807,36 @@ void snHsmApplyingConfig::OnUpdate() {
 
     // Get current state and session from parent machine
     hsmState* currentState = machine->GetCurrentState();
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
 
     // Initialize connection with session config data
-    snConnectionRef_InitBroadcast(session, g_sessionType, g_applyConfigData, 0);
+    session = ::rlEvent_Init(session, 0, g_sessionType,
+                             g_applyConfigData, 0);
 
     // Store session handle from result (+0x18)
     uint64_t sessionHandle = *(uint64_t*)((char*)session + 0x18);  // m_sessionHandle
-    snCreateMachine* parentMachine = reinterpret_cast<snCreateMachine*>(machine->m_field_14);
+    snCreateMachine* parentMachine = reinterpret_cast<snCreateMachine*>(
+        static_cast<uintptr_t>(machine->GetField14()));
     parentMachine->m_sessionHandle = sessionHandle;
 
     // Update session flags with public/private bit from config (+0x138 = 312)
     uint8_t configFlag = *(uint8_t*)((char*)session + 0x138);  // m_publicPrivateFlag
     uint8_t currentFlags = parentMachine->m_flags;
     // Insert configFlag bit 0 into flags bit 7 (rlwimi r6,r7,7,0,24)
-    parentMachine->m_flags = (currentFlags & 0x7F) | ((configFlag & 1) << 7);
+    parentMachine->m_flags = static_cast<uint8_t>(
+        (currentFlags & 0x7FU) | ((configFlag & 1U) << 7U));
 
     // Call XAM session modification
     // Network client at parentMachine+0x10 (m_field_10)
-    void* networkClient = reinterpret_cast<void*>(parentMachine->m_field_10);
-    // XAM session context at networkClient+0xE8 (232)
-    void* xamContext = *(void**)((char*)networkClient + 0xE8);  // m_xamSessionContext
-    bool success = xamSession_Modify(xamContext, session);
+    void* networkClient = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(parentMachine->GetField10()));
+    // xam_DAB8 receives the embedded XAM context and config block at session+32.
+    void* xamContext = static_cast<uint8_t*>(networkClient) + 232;
+    bool success = xamSession_ApplyConfig(
+        xamContext, static_cast<uint8_t*>(session) + 32);
     if (!success) {
         // Raise EvtApplyConfigFailed event
-        hsmEvent failEvent;
+        hsmEventRecord failEvent;
         snHsmState_Init(&failEvent, nullptr);
         failEvent.vtable = &g_vtbl_EvtApplyConfigFailed;
         snSession_ForwardApplyFailed(this, &failEvent);
@@ -802,36 +856,37 @@ void snHsmApplyingConfig::OnUpdate() {
  *   - If DestroyingSession type (0x825D1A8C): transitions to DestroyingSession sub-state at parent+252.
  *   - Otherwise: sets handled flag to false.
  */
-void snHsmApplyingConfig::OnTick(bool* handled) {
+void snHsmApplyingConfig::OnTick(void* event, bool* handled) {
+    (void)event;
     *handled = true;
 
     // Get current state and session type
     hsmState* currentState = GetCurrentState();
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
-    uint32_t stateType = session->GetStateType();
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
+    uint32_t stateType = GetSessionStateType(session);
 
     snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(m_field_14);
 
     // Check for StartingSession state type @ 0x825D1AA4
     if (stateType == g_stateType_StartingSession) {
-        hsmState* nextState = GetStateByType(g_stateType_StartingSession);
+        hsmState* nextState = GetStateByType();
         // StartingSession child state at parent+0xE4 (228)
-        snSession_AssociateConnection(nextState, &machine->m_startingSession);
-        snSession_ProcessPendingConnections(this, &machine->m_startingSession);
+        snSession_AssociateConnection(nextState, this, &machine->m_startingSession);
+        snSession_ProcessPendingConnections(nextState, this, &machine->m_startingSession);
         return;
     }
 
     // Check for DestroyingSession state type @ 0x825D1A8C
     // Re-query state type (same pattern as scaffold - second VCALL)
     currentState = GetCurrentState();
-    session = *(void**)((char*)currentState + 12);  // +0x0C m_pChildState
-    stateType = session->GetStateType();
+    session = currentState->GetChildState();
+    stateType = GetSessionStateType(session);
 
     if (stateType == g_stateType_DestroyingSession) {
-        hsmState* nextState = GetStateByType(g_stateType_DestroyingSession);
+        hsmState* nextState = GetStateByType();
         // DestroyingSession child state at parent+0xFC (252)
-        snSession_AssociateConnection(nextState, &machine->m_destroyingSession);
-        snSession_ProcessPendingConnections(this, &machine->m_destroyingSession);
+        snSession_AssociateConnection(nextState, this, &machine->m_destroyingSession);
+        snSession_ProcessPendingConnections(nextState, this, &machine->m_destroyingSession);
         return;
     }
 
@@ -865,15 +920,15 @@ void snHsmStartingSession::OnUpdate() {
 
     // Get network client's XAM context at offset +232
     // Network client at machine+0x10 (m_field_10)
-    void* networkClient = reinterpret_cast<void*>(machine->m_field_10);
-    // XAM session context at networkClient+0xE8 (232)
-    void* xamContext = *(void**)((char*)networkClient + 0xE8);  // m_xamSessionContext
+    void* networkClient = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(machine->GetField10()));
+    void* xamContext = static_cast<uint8_t*>(networkClient) + 232;
 
     // Call XAM session start
     bool success = xamSession_Start(xamContext);
     if (!success) {
         // Raise EvtStartSessionFailed event
-        hsmEvent failEvent;
+        hsmEventRecord failEvent;
         snHsmState_Init(&failEvent, nullptr);
         failEvent.vtable = &g_vtbl_EvtStartSessionFailed;
         snSession_ForwardStartFailed(this, &failEvent);
@@ -892,21 +947,22 @@ void snHsmStartingSession::OnUpdate() {
  * If so, transitions to the DestroyingSession sub-state at parent+252.
  * Otherwise, sets handled to false.
  */
-void snHsmStartingSession::OnTick(bool* handled) {
+void snHsmStartingSession::OnTick(void* event, bool* handled) {
+    (void)event;
     *handled = true;
 
     // Get current state and session type
     hsmState* currentState = GetCurrentState();
-    void* session = reinterpret_cast<void*>(currentState->m_pChildState);
-    uint32_t stateType = session->GetStateType();
+    void* session = reinterpret_cast<void*>(currentState->GetChildState());
+    uint32_t stateType = GetSessionStateType(session);
 
     // Compare with DestroyingSession state type @ 0x825D1AB0
     if (stateType == g_stateType_DestroyingSession) {
-        hsmState* nextState = GetStateByType(g_stateType_DestroyingSession);
+        hsmState* nextState = GetStateByType();
         snCreateMachine* machine = reinterpret_cast<snCreateMachine*>(m_field_14);
         // DestroyingSession child state at parent+0xFC (252)
-        snSession_AssociateConnection(nextState, &machine->m_destroyingSession);
-        snSession_ProcessPendingConnections(this, &machine->m_destroyingSession);
+        snSession_AssociateConnection(nextState, this, &machine->m_destroyingSession);
+        snSession_ProcessPendingConnections(nextState, this, &machine->m_destroyingSession);
         return;
     }
 
@@ -941,15 +997,15 @@ void snHsmDestroyingSession::OnUpdate() {
 
     // Get network client's XAM context at offset +232
     // Network client at machine+0x10 (m_field_10)
-    void* networkClient = reinterpret_cast<void*>(machine->m_field_10);
-    // XAM session context at networkClient+0xE8 (232)
-    void* xamContext = *(void**)((char*)networkClient + 0xE8);  // m_xamSessionContext
+    void* networkClient = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(machine->GetField10()));
+    void* xamContext = static_cast<uint8_t*>(networkClient) + 232;
 
     // Call XAM session delete
     bool success = xamSession_Delete(xamContext);
     if (!success) {
         // Raise EvtCreateFailed event (reused for teardown failure)
-        hsmEvent failEvent;
+        hsmEventRecord failEvent;
         snHsmState_Init(&failEvent, nullptr);
         failEvent.vtable = &g_vtbl_EvtCreateFailed;  // EvtCreateFailed
         snHsmState_QueueTransition(this, &failEvent);

@@ -4,7 +4,7 @@
  *
  * Provides host-side implementations of Xbox 360 kernel and XAM functions
  * that are referenced by the decomp but not yet covered by the dedicated
- * xam/*.c translation units.
+ * XAM C translation units.
  *
  *  DbgPrint                    - debug printf  (vprintf to stdout)
  *  XamLoaderTerminateTitle     - terminate game (exit(0))

@@ -114,7 +114,7 @@ extern void* g_vtable_EvtAcceptLeaveRequestFailed;  /* @ 0x82073170 */
 
 
 namespace rage {
-namespace snLeaveMachine {
+namespace snLeaveMachine_nested {
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * snHsmAcceptingLeaveRequest::OnEnter @ 0x823E1530 | size: 0x70 (112 bytes)
@@ -173,5 +173,5 @@ void snHsmAcceptingLeaveRequest::OnEnter()
     snHsmAcceptingLeaveRequest_9E60(this, &event);
 }
 
-} // namespace snLeaveMachine
+} // namespace snLeaveMachine_nested
 } // namespace rage

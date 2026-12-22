@@ -43,9 +43,10 @@ typedef struct GraphicsContext {
     uint8_t  field_0x18;        /* +0x18: Set to 0 */
     uint8_t  padding2[7];       /* +0x19-0x1F */
     
-    /* Matrix or vector data starting at +0x20 */
-    float    matrix[9];         /* +0x20-0x43: 3x3 matrix or 9 floats */
-    uint8_t  padding3[12];      /* +0x44-0x4F */
+    /* Three 4-float rows starting at +0x20.  The original writes selected
+     * components through +0x48, so this is a 12-float storage block rather
+     * than a 9-float array followed by unrelated padding. */
+    float    matrix[12];        /* +0x20-0x4F */
     
     /* 16-byte aligned vector (zeroed) */
     uint8_t  vector[16];        /* +0x50-0x5F: VMX vector, zeroed */
@@ -59,6 +60,13 @@ typedef struct GraphicsContext {
     uint32_t field_0x78;        /* +0x78: Set to -1 (0xFFFFFFFF) */
     uint8_t  padding5[4];       /* +0x7C-0x7F */
 } GraphicsContext;
+
+_Static_assert(offsetof(GraphicsContext, matrix) == 0x20,
+               "GraphicsContext matrix offset");
+_Static_assert(offsetof(GraphicsContext, vector) == 0x50,
+               "GraphicsContext vector offset");
+_Static_assert(sizeof(GraphicsContext) == 0x80,
+               "GraphicsContext size");
 
 /**
  * xe_E420 @ 0x8213E420 | size: 0x100
@@ -103,8 +111,8 @@ void xe_E420(void) {
         ctx->matrix[5] = *kFloatZero;       /* +0x34 */
         ctx->matrix[6] = *kFloatConstant3;  /* +0x38 */
         ctx->matrix[8] = *kFloatConstant3;  /* +0x40 */
-        ctx->matrix[9] = *kFloatConstant3;  /* +0x44 (beyond matrix[8]) */
-        ctx->matrix[10] = *kFloatZero;      /* +0x48 (beyond matrix[8]) */
+        ctx->matrix[9] = *kFloatConstant3;  /* +0x44 */
+        ctx->matrix[10] = *kFloatZero;      /* +0x48 */
         
         /* Zero the VMX vector (16 bytes at +0x50) */
         for (int i = 0; i < 16; i++) {

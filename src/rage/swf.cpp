@@ -30,6 +30,7 @@ extern "C" {
     void swfPopResult(void* dst);               // pop result from call stack
     int _stricmp(const char*, const char*);     // case-insensitive string compare
     float swfComputeFramePosition(void* ctx, void* entry, float* outMin, float* outMax);
+    int32_t NtSetEvent(void* eventHandle, int32_t* previousState);
 }
 
 // Global SWF object pools (SDA - Small Data Area)
@@ -40,6 +41,18 @@ extern void* g_swfScriptArrayPool;   // @ SDA offset 19552
 namespace rage {
 
 namespace {
+using GuestAddress = uint32_t;
+
+template <typename T>
+T* FromGuestAddress(GuestAddress address) {
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+}
+
+template <typename T>
+GuestAddress ToGuestAddress(T* pointer) {
+    return static_cast<GuestAddress>(reinterpret_cast<uintptr_t>(pointer));
+}
+
 constexpr int SWF_INTERN_BUFFER_SIZE = 1024;
 constexpr uint32_t SWF_ACTION_NODE_VISITED_BIT = 1;
 constexpr ptrdiff_t SWF_DEFINITION_OFFSET = 0x04;
@@ -239,24 +252,31 @@ bool swfSCRIPTOBJECT::GetMember(const char* name, void* result) {
 
     // Special case: "this" — return self as object
     if (strcmp(interned, "this") == 0) {
-        *(void**)result = this;
-        *((uint32_t*)result + 1) = SWF_VALUE_OBJECT;
+        auto* pair = static_cast<swfValuePair*>(result);
+        pair->data = ToGuestAddress(this);
+        pair->type = SWF_VALUE_OBJECT;
         return true;
     }
 
     // Special case: "prototype" — return prototype chain object
     if (strcmp(interned, "prototype") == 0) {
-        void* proto = *(void**)((char*)this + 12);  // m_pPrototype
+        GuestAddress protoAddress =
+            *reinterpret_cast<GuestAddress*>(reinterpret_cast<uint8_t*>(this) + 12);
+        void* proto = FromGuestAddress<void>(protoAddress);
         if (!proto) {
             // Allocate a new prototype object from the pool
-            extern void* g_swfScriptObjectPool;
-            void** pool = (void**)g_swfScriptObjectPool;
-            void* freeObj = *(void**)((char*)pool + 12);
-            uint16_t count = *(uint16_t*)((char*)pool + 6);
-            void* next = *(void**)freeObj;
+            auto* pool = static_cast<uint8_t*>(::g_swfScriptObjectPool);
+            const GuestAddress freeAddress =
+                *reinterpret_cast<GuestAddress*>(pool + 12);
+            void* freeObj = FromGuestAddress<void>(freeAddress);
+            if (freeObj == nullptr) return false;
 
-            *(uint16_t*)((char*)pool + 6) = count + 1;
-            *(void**)((char*)pool + 12) = next;
+            uint16_t count = *reinterpret_cast<uint16_t*>(pool + 6);
+            const GuestAddress nextAddress = *static_cast<GuestAddress*>(freeObj);
+
+            *reinterpret_cast<uint16_t*>(pool + 6) =
+                static_cast<uint16_t>(count + 1u);
+            *reinterpret_cast<GuestAddress*>(pool + 12) = nextAddress;
 
             if (freeObj) {
                 // Initialize the new object
@@ -266,11 +286,14 @@ bool swfSCRIPTOBJECT::GetMember(const char* name, void* result) {
                 *((uint32_t*)((char*)freeObj + 4)) = 0;
                 *((uint32_t*)((char*)freeObj + 12)) = 0;
             }
-            *(void**)((char*)this + 12) = freeObj;
+            protoAddress = ToGuestAddress(freeObj);
+            *reinterpret_cast<GuestAddress*>(
+                reinterpret_cast<uint8_t*>(this) + 12) = protoAddress;
         }
         // Return prototype
-        *((uint32_t*)result + 1) = SWF_VALUE_OBJECT;
-        *(void**)result = *(void**)((char*)this + 12);
+        auto* pair = static_cast<swfValuePair*>(result);
+        pair->data = protoAddress;
+        pair->type = SWF_VALUE_OBJECT;
         return true;
     }
 
@@ -381,6 +404,11 @@ void swfSCRIPTOBJECT::Invoke(const char* methodName, void* args, int argCount, v
         // Callable script objects are always swfACTIONFUNC (slot 14 is only
         // defined there); virtual dispatch picks the right derived override.
         swfACTIONFUNC* callableObj = (swfACTIONFUNC*)(uintptr_t)lookupResult.data;
+        if (callableObj == nullptr) {
+            resultValue->data = 0;
+            resultValue->type = SWF_VALUE_DELETED;
+            return;
+        }
 
         extern uint32_t g_swfCallDepth;  // @ 0x826064EC
         uint32_t prevDepth = g_swfCallDepth;
@@ -1330,7 +1358,7 @@ void swfCONTEXT_ProcessContextTree(swfCONTEXT* ctx) {
 // ============================================================================
 void*    g_currentSwfContext = nullptr;
 uint32_t g_swfCallDepth = 0;
-float    g_swfFrameScale = 1.0f;
+float    g_swfFrameScale = 1.0f / 1024.0f;  // @ 0x82079B90
 void*    g_swfGlobalObject = nullptr;
 void*    g_swfGlobalScope = nullptr;
 void*    g_swfStringBuffer = nullptr;
@@ -1355,23 +1383,16 @@ struct TransitionParams;
 struct TransitionFlags;
 
 // ── pg_* / PageGroup / Dialog / TextEntry / CreditsRoll ─────────────────────
-bool PageGroup_DispatchEvent(void* group, void* event, int eventType, unsigned int* outResult, int flags) {
-    (void)group; (void)event; (void)eventType; (void)outResult; (void)flags; return false;
-}
 void* PageGroupNames_ResolveByHandle(void* namesMgr) { (void)namesMgr; return nullptr; }
 void* PageGroupNames_ResolveByHandle(void* namesMgr, int handle) { (void)namesMgr; (void)handle; return nullptr; }
-uint8_t PageGroup_ApplyTransition(void* gameState, TransitionParams* params, int transitionType,
-                                  TransitionFlags* flags, int enableFlag) {
-    (void)gameState; (void)params; (void)transitionType; (void)flags; (void)enableFlag; return 0;
-}
-uint8_t pg_ApplyTransition(void* gameState, TransitionParams* params, int transitionType,
-                           TransitionFlags* flags, int enableFlag) {
-    return PageGroup_ApplyTransition(gameState, params, transitionType, flags, enableFlag);
-}
 void PostPageGroupMessage_Internal(int messageId, int param1, int param2, int param3) { (void)messageId; (void)param1; (void)param2; (void)param3; }
 void GeneratePageGroupCommands(void) {}
 
-extern "C" void UpdatePageGroup(void* group) { (void)group; }
+extern "C" void UpdatePageGroup(void* eventHandle) {
+    // Binary symbol pg_6C40_g @ 0x82566C40 is an NtSetEvent wrapper.  The
+    // historical compatibility name is misleading, but callers depend on it.
+    (void)NtSetEvent(eventHandle, nullptr);
+}
 extern "C" void pgBase_AcquireRef(void* a, int b) { (void)a; (void)b; }
 
 void PageGroup_DispatchEventCompat(void* group, void* event, int eventType,
@@ -1382,13 +1403,6 @@ void pgPageGroup_DispatchEvent(void* group, void* event, int eventType,
                                unsigned int* outResult, int flags) {
     PageGroup_DispatchEventCompat(group, event, eventType, outResult, flags);
 }
-
-extern "C" {
-void _c_pgPageGroup_DispatchEvent(void* a, void* b, int c, unsigned* d, int e) __asm__("_pg_6F68");
-void _c_pgPageGroup_DispatchEvent(void* a, void* b, int c, unsigned* d, int e) {
-    PageGroup_DispatchEvent(a, b, c, d, e);
-}
-} // extern "C"
 
 void* PageGroup_GetTextEntry(void* a, const char* b) { (void)a; (void)b; return nullptr; }
 void* PageGroup_LookupText(uint32_t a, const char* b) { (void)a; (void)b; return nullptr; }

@@ -96,25 +96,35 @@ public:
      * OnEnter @ slot 5
      * Called when entering this state
      */
-    virtual void OnEnter() = 0;
+    virtual void OnEnter();
     
     /**
      * OnExit @ slot 6
      * Called when leaving this state
      */
-    virtual void OnExit() = 0;
+    virtual void OnExit();
     
     /**
      * OnEvent @ slot 7
      * Handle state machine events
      */
-    virtual void OnEvent(int32_t eventType) = 0;
+    virtual void OnEvent(int32_t eventType);
     
     /**
      * Update @ slot 8
      * Frame update callback
      */
-    virtual void Update(float deltaTime) = 0;
+    virtual void Update(float deltaTime);
+
+    virtual hsmState* GetCurrentState();
+    virtual hsmState* GetStateByType();
+    virtual void OnTick(void* event, bool* handled);
+
+    hsmState* GetParentState() const { return m_pParentState; }
+    hsmState* GetChildState() const { return m_pChildState; }
+    uint32_t GetField10() const { return m_field_10; }
+    uint32_t GetField14() const { return m_field_14; }
+    void ClearParentState() { m_pParentState = nullptr; }
 
 protected:
     void** m_vtable;              // +0x00
@@ -124,4 +134,3 @@ protected:
     uint32_t m_field_10;          // +0x10
     uint32_t m_field_14;          // +0x14
 };
-

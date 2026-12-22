@@ -5,17 +5,73 @@
 
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
+#include <limits>
 
-// Forward declarations
-struct SinglesNetworkClient;
+using GuestAddress = uint32_t;
+
+template <typename T>
+static inline T* guest_pointer(GuestAddress address) {
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+}
+
+static inline GuestAddress guest_address(const void* pointer) {
+    const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+    if (address > std::numeric_limits<GuestAddress>::max()) {
+        std::abort();
+    }
+    return static_cast<GuestAddress>(address);
+}
+
+// The recovered member functions below only access the object through fixed
+// PPC byte offsets, so declarations are sufficient here; no speculative host
+// field layout is introduced.
+struct SinglesNetworkClient {
+    int FindNodeSlotIndex();
+    void WriteAlignedBufferSize(uint32_t value);
+    void ReadVector3FromStream(float* outVec);
+    void ProcessActiveNodes();
+    void ActivateAndNotify();
+    void PostDualSlotMessage(void** eventHandlerPtr, uint32_t dataValue,
+                             uint32_t extraParam);
+    void PostFloatMessage(float floatValue);
+    void SetModeAndNotify(int32_t newMode);
+    void PostIntMessage(int32_t value);
+    bool FireStartEvent();
+};
 
 // External function declarations
 extern void snDevice_ValidateIndex(void* ctx, void* base);
 extern void* xam_GetInitSingleton(void* ctx, void* base);
 extern void snBitStream_Reset(void* ctx, void* base);
 extern void snBitStream_ReadBits(void* ctx, void* base);
+extern void snBitStream_ReadBits(void* ctx, void* output, uint32_t bitCount);
 extern void snBitStream_WriteBits(void* ctx, void* base);
+extern void snBitStream_WriteBits(void* ctx, uint32_t value,
+                                  uint32_t bitCount);
 extern void snBitStream_ValidateWrite(void* ctx, void* base);
+extern void snBitStream_ValidateWrite(void* ctx);
+extern void snBitStream_Init(void* ctx, void* base);
+extern uint32_t snBitStream_WriteField(void* ctx, uint32_t value,
+                                       uint32_t bitCount);
+extern void snBitStream_ReadSigned(void* ctx, uint32_t* output,
+                                   uint32_t bitCount);
+extern GuestAddress SinglesNetworkClient_1378_g(void* loopObject);
+extern GuestAddress SinglesNetworkClient_1410_g(void* loopObject,
+                                                int32_t requestedIndex);
+extern void snSession_CleanupEntry(void* entry, void* context);
+extern void snSession_ProcessNode(void* node);
+extern uint8_t snSession_AcquireLock(void* client);
+extern void* snSession_BeginOperation(void* client);
+extern void* snSession_FindProperty(void* context, const char* name);
+extern void snSession_ReleaseLock(void* client);
+extern void snSession_SaveSnapshot(void* snapshot, void* client);
+extern void snEvent_Init(void* eventData);
+extern void snSession_AddNode(void* list, void* node);
+extern void* snSession_LookupProperty(void* context, const char* name);
+extern int snSession_GetPropertyInt(void* result);
+extern void pgBase_AcquireRef(void* object, void* context);
+extern void pgBase_ReleaseRef(void* object, void* context);
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -123,8 +179,8 @@ void SinglesNetworkClient_Initialize(void* client)
     
     // Load vtable pointer from global (cmRefreshableCtor vtable)
     // External vtable at 0x820533CC
-    extern uint32_t g_cmRefreshableCtorVtable;
-    clientData[9] = (uint32_t)&g_cmRefreshableCtorVtable;  // offset +36
+    static constexpr GuestAddress kCmRefreshableCtorVtable = 0x820533CCU;
+    clientData[9] = kCmRefreshableCtorVtable;  // offset +36
     
     // Zero out core fields
     clientData[0] = 0;   // vtable
@@ -561,13 +617,15 @@ int SinglesNetworkClient_ValidatePlayerStates(void* client)
     uint32_t* clientData = (uint32_t*)client;
     
     // Get player state 1 at offset +116
-    uint32_t* playerState1 = (uint32_t*)clientData[116 / 4];
+    uint32_t* playerState1 =
+        guest_pointer<uint32_t>(clientData[116 / 4]);
     if (playerState1 == nullptr || playerState1[472 / 4] == 0) {
         return 0;
     }
     
     // Get player state 2 at offset +120
-    uint32_t* playerState2 = (uint32_t*)clientData[120 / 4];
+    uint32_t* playerState2 =
+        guest_pointer<uint32_t>(clientData[120 / 4]);
     if (playerState2 == nullptr || playerState2[472 / 4] == 0) {
         return 0;
     }
@@ -780,7 +838,8 @@ void SinglesNetworkClient_AllocateNetworkEvent(void* client, void** outEventPtr)
     // Get event object from pool at calculated offset
     uint32_t poolSlotOffset = (poolIndex + 2) * 4;
     uint32_t* poolSlot = (uint32_t*)((char*)client + poolSlotOffset);
-    uint32_t* eventObject = (uint32_t*)(*poolSlot + timestamp);
+    uint32_t* eventObject =
+        guest_pointer<uint32_t>(*poolSlot + timestamp);
     
     if (eventObject == nullptr) {
         return;
@@ -901,15 +960,15 @@ void SinglesNetworkClient_LinkNode(void* source, void* node)
     snBitStream_Reset(nodeStruct, nullptr);
     
     // Get the list head from source vtable
-    uint32_t* listHead = (uint32_t*)sourceData[0];
+    uint32_t* listHead = guest_pointer<uint32_t>(sourceData[0]);
     
     if (node != nullptr) {
         // Get the next pointer from list head
-        uint32_t* nextNode = (uint32_t*)listHead[3];
+        uint32_t* nextNode = guest_pointer<uint32_t>(listHead[3]);
         
         // Link node into the list
-        nodeData[0] = (uint32_t)nextNode;
-        listHead[3] = (uint32_t)node;
+        nodeData[0] = guest_address(nextNode);
+        listHead[3] = guest_address(node);
         
         // Increment reference count (stored as uint16_t at offset +6)
         uint16_t* refCount = (uint16_t*)((char*)listHead + 6);
@@ -973,53 +1032,52 @@ void* SinglesNetworkClient_InitializeWithParent(void* client, void* parent)
 void* SinglesNetworkClient_GetOrCreateSession(void* client)
 {
     uint32_t* clientData = (uint32_t*)client;
-    
-    // Access global game loop object
-    extern uint32_t g_loop_obj_ptr;
-    uint32_t* loopObj = (uint32_t*)g_loop_obj_ptr;
-    uint32_t* loopData = (uint32_t*)loopObj[0];
-    
-    // Check if loop has an active session at offset +36
-    uint32_t activeSession = loopData[9];
-    
-    if (activeSession == 0) {
-        // No active session - check if we already have one
-        uint32_t existingSession = clientData[12];
-        
-        if (existingSession == 0) {
-            // Create new session
-            snSession_CreateLocal(nullptr, nullptr);
-            clientData[12] = 0;  // Store result at offset +48
-            return (void*)clientData[12];
-        }
+
+    // The global already contains the loop object (the original performs one
+    // global lwz, followed by a field load at +36).
+    extern void* g_loop_obj_ptr;
+    void* loopObject = g_loop_obj_ptr;
+    const int32_t activeIndex =
+        *reinterpret_cast<const int32_t*>(
+            static_cast<const uint8_t*>(loopObject) + 36);
+
+    if (activeIndex == 0 && clientData[12] != 0) {
+        clientData[12] = SinglesNetworkClient_1378_g(loopObject);
+        return guest_pointer<void>(clientData[12]);
     }
-    
-    // Create session with parameters
-    snSession_CreateRemote(nullptr, nullptr);
-    uint32_t newSession = 0;  // Result from function call
-    clientData[12] = newSession;
+
+    const GuestAddress newSessionAddress =
+        SinglesNetworkClient_1410_g(loopObject, 0);
+    clientData[12] = newSessionAddress;
+    void* newSession = guest_pointer<void>(newSessionAddress);
+
+    if (newSession == nullptr) {
+        return nullptr;
+    }
     
     // Determine session type based on network configuration
     int sessionType = 1;
     
     // Access network configuration global
-    extern uint32_t g_network_config_ptr;
-    uint32_t* netConfig = (uint32_t*)g_network_config_ptr;
+    extern void* g_network_config_ptr;
+    const uint8_t* netConfig = static_cast<const uint8_t*>(g_network_config_ptr);
     
     // Check flag at offset +333
-    uint8_t* configFlags = (uint8_t*)netConfig;
-    if (configFlags[333] == 0) {
+    if (netConfig[333] == 0) {
         sessionType = 2;
     }
-    
-    // Call vtable function at slot 22 (offset +88)
-    uint32_t* sessionVtable = (uint32_t*)newSession;
-    uint32_t* vtable = (uint32_t*)sessionVtable[0];
-    typedef void (*VtableFunc)(uint32_t, void*, int);
-    VtableFunc func = (VtableFunc)vtable[22];
-    func(newSession, client, sessionType);
-    
-    return (void*)clientData[12];
+
+    // Call vtable slot 22 (byte offset +88).  Both the vtable word and its
+    // entries are guest addresses, not native pointer-sized fields.
+    const GuestAddress vtableAddress =
+        *static_cast<const GuestAddress*>(newSession);
+    const GuestAddress* vtable = guest_pointer<const GuestAddress>(vtableAddress);
+    using ConfigureSession = void (*)(void*, void*, int);
+    ConfigureSession configure = reinterpret_cast<ConfigureSession>(
+        static_cast<uintptr_t>(vtable[22]));
+    configure(newSession, client, sessionType);
+
+    return newSession;
 }
 
 
@@ -1049,7 +1107,8 @@ void SinglesNetworkClient_CleanupGlobalArrays()
         uint32_t funcPtr = *callbackPtr;
         if (funcPtr != 0) {
             typedef void (*CallbackFunc)();
-            CallbackFunc callback = (CallbackFunc)funcPtr;
+            CallbackFunc callback = reinterpret_cast<CallbackFunc>(
+                static_cast<uintptr_t>(funcPtr));
             callback();
         }
         callbackPtr++;
@@ -1187,7 +1246,7 @@ void SinglesNetworkClient_ProcessActiveDevices(void* client)
         if (deviceFlags[0] != 0) {
             // Get device ID and call cleanup
             uint32_t deviceId = deviceIds[0];
-            snSession_ProcessNode((void*)deviceId, nullptr);
+            snSession_ProcessNode(guest_pointer<void>(deviceId));
         }
         
         // Move to next device
@@ -1212,9 +1271,9 @@ void SinglesNetworkClient_ProcessActiveDevices(void* client)
 bool SinglesNetworkClient_CheckAndSetNetworkFlag(void* client)
 {
     // Access global game loop object
-    extern uint32_t g_loop_obj_ptr;
-    uint32_t* loopObj = (uint32_t*)g_loop_obj_ptr;
-    uint32_t* loopData = (uint32_t*)loopObj[0];
+    extern void* g_loop_obj_ptr;
+    uint32_t* loopObj = static_cast<uint32_t*>(g_loop_obj_ptr);
+    uint32_t* loopData = guest_pointer<uint32_t>(loopObj[0]);
     
     // Check if network system is initialized at offset +556
     uint32_t networkSystem = loopData[139];
@@ -1232,7 +1291,9 @@ bool SinglesNetworkClient_CheckAndSetNetworkFlag(void* client)
     }
     
     // Get network interface at offset +52
-    uint32_t* networkInterface = (uint32_t*)((char*)networkSystem + 52);
+    uint32_t* networkInterface = reinterpret_cast<uint32_t*>(
+        reinterpret_cast<uint8_t*>(
+            guest_pointer<void>(networkSystem)) + 52);
     
     // Call network initialization function
     pgBase_AcquireRef((void*)networkInterface, nullptr);
@@ -1256,9 +1317,9 @@ bool SinglesNetworkClient_CheckAndSetNetworkFlag(void* client)
 void SinglesNetworkClient_ClearNetworkFlag(void* client)
 {
     // Access global game loop object
-    extern uint32_t g_loop_obj_ptr;
-    uint32_t* loopObj = (uint32_t*)g_loop_obj_ptr;
-    uint32_t* loopData = (uint32_t*)loopObj[0];
+    extern void* g_loop_obj_ptr;
+    uint32_t* loopObj = static_cast<uint32_t*>(g_loop_obj_ptr);
+    uint32_t* loopData = guest_pointer<uint32_t>(loopObj[0]);
     
     // Check if network system is initialized at offset +556
     uint32_t networkSystem = loopData[139];
@@ -1276,7 +1337,9 @@ void SinglesNetworkClient_ClearNetworkFlag(void* client)
     }
     
     // Get network interface at offset +52
-    uint32_t* networkInterface = (uint32_t*)((char*)networkSystem + 52);
+    uint32_t* networkInterface = reinterpret_cast<uint32_t*>(
+        reinterpret_cast<uint8_t*>(
+            guest_pointer<void>(networkSystem)) + 52);
     
     // Call network shutdown function
     pgBase_ReleaseRef((void*)networkInterface, nullptr);
@@ -1299,14 +1362,14 @@ void SinglesNetworkClient_ClearNetworkFlag(void* client)
 void SinglesNetworkClient_SetupNetworkContext(void* client, uint32_t contextValue)
 {
     // Check and set network flag
-    bool flagSet = snSession_AcquireLock(client, nullptr);
+    bool flagSet = snSession_AcquireLock(client) != 0;
     
     // Get or create network context
-    snSession_BeginOperation(client, nullptr);
+    snSession_BeginOperation(client);
     
     // Find context structure
     const char* contextName = "NetworkContext";
-    void* context = snSession_FindProperty(nullptr, (void*)contextName);
+    void* context = snSession_FindProperty(nullptr, contextName);
     
     if (context != nullptr) {
         uint32_t* contextData = (uint32_t*)context;
@@ -1320,7 +1383,7 @@ void SinglesNetworkClient_SetupNetworkContext(void* client, uint32_t contextValu
     
     // If flag was set, clear it
     if (flagSet) {
-        snSession_ReleaseLock(client, nullptr);
+        snSession_ReleaseLock(client);
     }
 }
 
@@ -1431,7 +1494,7 @@ void SinglesNetworkClient::ProcessActiveNodes() {
 
     for (int32_t i = 0; i < nodeCount; i++) {
         if (enabledFlags[i * 36] != 0) {
-            snSession_ProcessNode(nodeArray[i]);
+            snSession_ProcessNode(guest_pointer<void>(nodeArray[i]));
         }
 
         // Re-read count each iteration (may be modified by ProcessNode)
@@ -1707,11 +1770,6 @@ bool SinglesNetworkClient::FireStartEvent() {
 extern void snBitStream_ReadField(void* client, uint32_t value, int bitWidth);
 extern void snBitStream_WriteExtended(void* client, uint32_t value, int bitWidth);
 extern void snListNode_Init(void* node);
-extern void* snSession_LookupProperty(void* context, const char* name);
-extern void snSession_GetPropertyInt(void* result);
-extern void* snSession_FindProperty(void* context, const char* name);
-extern void snSession_ReleaseLock(void* client);
-extern void snSession_AcquireLock(void* client);
 extern void rage_debugLog(const char* msg);
 
 // Global flag: network debug assertions disabled
@@ -1846,7 +1904,8 @@ void* SinglesNetworkClient_GetSessionContext(void* client)
     // Check if global network state pointer is valid
     extern uint32_t* g_networkState;  // lis/lwz pattern at 0x8205AB50
     if (g_networkState != nullptr) {
-        uint32_t* stateObj = (uint32_t*)g_networkState[139];  // offset +556
+        uint32_t* stateObj =
+            guest_pointer<uint32_t>(g_networkState[139]);  // offset +556
         if (stateObj != nullptr && !g_networkAssertionsDisabled) {
             // Fire debug assertion (nop in release)
             rage_debugLog("SinglesNetworkClient::GetSessionContext");
@@ -2215,15 +2274,12 @@ uint32_t SinglesNetworkClient_ReadStreamField16(void* self)
 // Returns:
 //   true if the session state equals 4 (replay), false otherwise
 // ─────────────────────────────────────────────────────────────────────────────
-extern void* snSession_LookupProperty(void* sessionState, const char* key);
-extern int snSession_GetPropertyInt(void* property);
-
 bool SinglesNetworkClient_IsSessionInReplayState(void* self)
 {
     uint32_t* data = (uint32_t*)self;
 
     // Get session state pointer from offset +5556 (0x15B4)
-    void* sessionState = (void*)data[5556 / 4];
+    void* sessionState = guest_pointer<void>(data[5556 / 4]);
 
     // Look up property with "play" key
     extern const char g_szReplayPropertyKey[];  // @ 0x8205DC90
@@ -2327,14 +2383,12 @@ int32_t SinglesNetworkClient_ReadMatchSetCount(void* self)
 //   Initialized handler (returned in r3)
 // ─────────────────────────────────────────────────────────────────────────────
 // rage::VsnNotifyBase vtable @ 0x8205C7A4
-extern uint32_t g_VsnNotifyHandlerVtable;
-
 void SinglesNetworkClient_VsnNotifyHandlerCtor(void* self)
 {
     uint32_t* data = (uint32_t*)self;
 
     // Set vtable pointer
-    data[0] = (uint32_t)&g_VsnNotifyHandlerVtable;
+    data[0] = 0x8205C7A4U;
 
     // Zero state fields
     data[1] = 0;  // offset +4
@@ -2376,7 +2430,7 @@ uint32_t SinglesNetworkClient_GetCoordinatorRoundValue(void* self)
     uint32_t* data = (uint32_t*)self;
 
     // Get session state from offset +5556 (0x15B4)
-    void* sessionState = (void*)data[5556 / 4];
+    void* sessionState = guest_pointer<void>(data[5556 / 4]);
 
     // Look up property with "t" key
     extern const char g_szRoundPropertyKey[];  // @ 0x8205D63C
@@ -2435,12 +2489,10 @@ bool SinglesNetworkClient_LookupSessionPropertyValue(void* sessionState, const c
 void SinglesNetworkClient_InitMessageHandler(void* handler)
 {
     // Vtable for rage::snConnectionManager::MessageHandler @ 0x8205C750
-    extern uint32_t g_snConnectionManagerMsgHandlerVtable;
-
     uint32_t* h = (uint32_t*)handler;
 
     // Set vtable pointer
-    h[0] = (uint32_t)&g_snConnectionManagerMsgHandlerVtable;
+    h[0] = 0x8205C750U;
 
     // Zero flags and state fields
     h[1] = 0;  // +4
@@ -2521,7 +2573,7 @@ void SinglesNetworkClient_SetSessionProperties(void* client, void* args, uint32_
 {
     // Load session from args[0]
     uint32_t* argArray = (uint32_t*)args;
-    void* session = (void*)argArray[0];
+    void* session = guest_pointer<void>(argArray[0]);
 
     // String at 0x8205AED8
     extern const char g_szEventDescPropertyKey[];
@@ -2537,7 +2589,8 @@ void SinglesNetworkClient_SetSessionProperties(void* client, void* args, uint32_
     // Call vtable slot 10 to set the property
     typedef void (*SetPropertyFn)(void*, void*, void*);
     uint32_t* vt = *(uint32_t**)session;
-    SetPropertyFn setProperty = (SetPropertyFn)vt[10];
+    SetPropertyFn setProperty = reinterpret_cast<SetPropertyFn>(
+        static_cast<uintptr_t>(vt[10]));
     setProperty(session, (void*)&prop1, (void*)&g_szEventDescPropertyKey);
 
     // Build second property: {value=dataPtr, type=3}
@@ -2586,7 +2639,7 @@ void* SinglesNetworkClient_RelocateAndInitEntries(void* obj, void* relocTbl)
     // Initialize each 16-byte entry
     uint16_t entryCount = *(uint16_t*)((uint8_t*)obj + 4);
     for (int i = 0; i < entryCount; i++) {
-        uint8_t* entry = (uint8_t*)o[0] + (i * 16);
+        uint8_t* entry = guest_pointer<uint8_t>(o[0]) + (i * 16);
         if (entry != nullptr) {
             snListNode_Init(entry);
         }
@@ -2689,7 +2742,8 @@ void SinglesNetworkClient_TryDestroyInactiveSession(void* client, void* event)
     // Call virtual destructor (vtable slot 0)
     typedef void (*DestructorFn)(void*, int);
     uint32_t* vt = *(uint32_t**)session;
-    DestructorFn destroy = (DestructorFn)vt[0];
+    DestructorFn destroy = reinterpret_cast<DestructorFn>(
+        static_cast<uintptr_t>(vt[0]));
     destroy(session, 0);
 }
 
@@ -2826,7 +2880,7 @@ void SinglesNetworkClient_HandleSessionStateTransition(void* session)
         void* player = nullptr;
         if (state != -1) {
             uint32_t* playerArray = *(uint32_t**)(sb + 8);
-            player = (void*)playerArray[state];
+            player = guest_pointer<void>(playerArray[state]);
         }
 
         // Get timing value from player
@@ -2920,12 +2974,7 @@ bool SinglesNetworkClient_ValidateFrontendEntry(void* table, int playerSlot,
 
 // ── External function declarations for session management ──────────────────
 extern void snListNode_Init(void* listNode);
-extern uint8_t snSession_AcquireLock(void* client);
-extern void* snSession_BeginOperation(void* client);
-extern void* snSession_FindProperty(void* clientState, const char* msgType);
-extern void snSession_ReleaseLock(void* client);
 extern uint32_t snBitStream_GetReadPos(void* client);
-extern void snSession_ProcessNode(void* session);
 extern void snSession_FindState(void* sessionList, int sessionId);
 extern void pgBase_PostEvent(void* pageGroup, int eventCode);
 extern void pgBase_PostEventWithParams(void* pageGroup, uint32_t connectionCount, int param1, int param2);
@@ -2953,9 +3002,8 @@ void SinglesNetworkClient_InitSessionNode(void* self)
 {
     uint32_t* node = (uint32_t*)self;
 
-    // Set vtable pointer (cmRefreshableCtor vtable @ 0x820533CC)
-    extern uint32_t g_cmRefreshableNodeVtable;
-    node[0] = (uint32_t)&g_cmRefreshableNodeVtable;
+    // Same constructor as VsnNotifyHandlerCtor above.
+    node[0] = 0x8205C7A4U;
 
     // Zero core state fields
     node[1] = 0;  // flags
@@ -2990,7 +3038,7 @@ void SinglesNetworkClient_RegisterSessionEntry(void* self, uint32_t entry)
     regData[0] = entry;
 
     // Validate the entry through the polling subsystem
-    uint8_t result = snSession_AcquireLock((void*)entry);
+    uint8_t result = snSession_AcquireLock(guest_pointer<void>(entry));
 
     // Store validation result as byte at offset +4
     *(uint8_t*)((uint8_t*)self + 4) = (uint8_t)result;
@@ -3223,7 +3271,7 @@ void SinglesNetworkClient_ProcessActiveSessionUpdates(void* self)
         if (isActive != 0) {
             // Process the session update for this slot's connection
             uint32_t sessionHandle = slotArray[i];
-            snSession_ProcessNode((void*)sessionHandle);
+            snSession_ProcessNode(guest_pointer<void>(sessionHandle));
         }
 
         // Advance to next slot table entry (stride = 36 bytes)

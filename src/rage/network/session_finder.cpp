@@ -10,6 +10,9 @@
 #include "rage/session_events.hpp"
 #include "rage/memory.h"
 
+extern void* rlEvent_Init(void* src, int unused, void* rtti1,
+                          void* rtti2, int flags);                    // @ 0x82430978
+
 // External function declarations
 extern "C" {
     void snConnectionRef_Release(void* client);                              // @ 0x82260268 — decrement refcount, cleanup, zero struct
@@ -20,9 +23,29 @@ extern "C" {
     void snConnectionRef_InitJoin(void* machine, void* p1, void* p2, void* p3); // @ 0x822608C8
     void snSession_AssociateConnection(void* p1, void* p2, void* p3);        // @ 0x823ED988 — "associating connection:%d with session"
     void snSession_ProcessPendingConnections(void* p1, void* p2, void* p3);  // @ 0x823EDA90
+    void snSession_InitChildState(void* parent, void* child);                 // @ 0x823EF850
+    void snNotifyHandler_Unregister(void* notifyList, void* handler);          // @ 0x823B3D80
+    void util_5648(void* searchContext);                                       // @ 0x82425648
+    void snSession_1BF8_g(void* session, uint32_t state, uint32_t flags);      // @ 0x82371BF8
+    void util_D4F8(void* state, uint32_t timeout);                              // @ 0x823ED4F8
+    uint64_t util_6650(void* seed);                                             // @ 0x82416650
+    void SinglesNetworkClient_F530_g(void* state);                              // @ 0x823EF530
+    void util_3840(void* notifyOwner, void* handler);                           // @ 0x82413840
 }
 
 namespace rage {
+
+extern uint32_t g_sessionFinderStateType_18E8;  // @ 0x825D18E8
+extern uint32_t g_sessionFinderStateType_18F4;  // @ 0x825D18F4
+extern uint32_t g_sessionFinderStateType_196C;  // @ 0x825D196C
+extern uint8_t g_sessionType[];                  // @ 0x825E5448
+extern uint8_t g_syslinkSearchConfig[];          // @ 0x825E573C
+
+static uint32_t GetSessionStateType(void* session) {
+    void** sessionVtable = *static_cast<void***>(session);
+    using GetTypeFn = uint32_t (*)(void*);
+    return reinterpret_cast<GetTypeFn>(sessionVtable[1])(session);
+}
 
 // ── snNotifySyslinkRequest Implementation ──
 
@@ -154,8 +177,8 @@ snSessionFinder::slfRoot::~slfRoot() {
  *
  * State entry handler.
  */
-void snSessionFinder::slfRoot::GetStateName() {
-    // State entry logic
+const char* snSessionFinder::slfRoot::GetStateName() const {
+    return "SessionFinderRoot";
 }
 
 /**
@@ -164,8 +187,10 @@ void snSessionFinder::slfRoot::GetStateName() {
  *
  * State update handler.
  */
-void snSessionFinder::slfRoot::RegisterChildStates() {
-    // State update logic
+void snSessionFinder::slfRoot::vfn_5() {
+    uint8_t* self = reinterpret_cast<uint8_t*>(this);
+    snSession_InitChildState(this, self + 24);
+    snSession_InitChildState(this, self + 144);
 }
 
 /**
@@ -174,7 +199,7 @@ void snSessionFinder::slfRoot::RegisterChildStates() {
  *
  * State event handler.
  */
-void snSessionFinder::slfRoot::UnregisterChildStates() {
+void snSessionFinder::slfRoot::vfn_6() {
     // State event handling logic
 }
 
@@ -191,9 +216,30 @@ void snSessionFinder::slfRoot::UnregisterChildStates() {
  *
  * If no match, sets output byte to 0.
  */
-void snSessionFinder::slfRoot::OnEvent() {
-    // Complex state transition logic based on event types
-    // See assembly for full implementation details
+void snSessionFinder::slfRoot::OnTick(void* event, bool* handled) {
+    (void)event;
+    *handled = true;
+
+    hsmState* currentState = GetCurrentState();
+    void* session = currentState->GetChildState();
+    const uint32_t stateType = GetSessionStateType(session);
+
+    auto transition = [&](void* target) {
+        hsmState* context = GetStateByType();
+        snSession_AssociateConnection(context, this, target);
+        snSession_ProcessPendingConnections(context, this, target);
+    };
+
+    uint8_t* self = reinterpret_cast<uint8_t*>(this);
+    if (stateType == g_sessionFinderStateType_18E8) {
+        transition(self + 48);
+    } else if (stateType == g_sessionFinderStateType_18F4) {
+        transition(self + 120);
+    } else if (stateType == g_sessionFinderStateType_196C) {
+        transition(self + 144);
+    } else {
+        *handled = false;
+    }
 }
 
 // ── slfSearching Implementation ──
@@ -214,8 +260,8 @@ snSessionFinder::slfRoot::slfSearching::~slfSearching() {
  *
  * State entry handler.
  */
-void snSessionFinder::slfRoot::slfSearching::GetStateName() {
-    // State entry logic
+const char* snSessionFinder::slfRoot::slfSearching::GetStateName() const {
+    return "Searching";
 }
 
 /**
@@ -224,8 +270,10 @@ void snSessionFinder::slfRoot::slfSearching::GetStateName() {
  *
  * State update handler.
  */
-void snSessionFinder::slfRoot::slfSearching::RegisterChildStates() {
-    // State update logic
+void snSessionFinder::slfRoot::slfSearching::vfn_5() {
+    uint8_t* self = reinterpret_cast<uint8_t*>(this);
+    snSession_InitChildState(this, self + 24);
+    snSession_InitChildState(this, self + 96);
 }
 
 /**
@@ -234,7 +282,7 @@ void snSessionFinder::slfRoot::slfSearching::RegisterChildStates() {
  *
  * State event handler.
  */
-void snSessionFinder::slfRoot::slfSearching::UnregisterChildStates() {
+void snSessionFinder::slfRoot::slfSearching::vfn_6() {
     // State event handling
 }
 
@@ -249,7 +297,7 @@ void snSessionFinder::slfRoot::slfSearching::UnregisterChildStates() {
  * - Clears bit 5 (flag &= 0xDF)
  * - Clears field at offset +0x910 (2320)
  */
-void snSessionFinder::slfRoot::slfSearching::OnEnter() {
+void snSessionFinder::slfRoot::slfSearching::vfn_14() {
     if (!m_pNetworkState) return;
     
     // Calculate offset 0x10D20 (68896)
@@ -275,8 +323,10 @@ void snSessionFinder::slfRoot::slfSearching::OnEnter() {
  *
  * Cleanup search state.
  */
-void snSessionFinder::slfRoot::slfSearching::OnExit() {
-    // Search cleanup logic
+void snSessionFinder::slfRoot::slfSearching::vfn_15() {
+    if (m_pNetworkState == nullptr) return;
+    uint8_t* flag = reinterpret_cast<uint8_t*>(m_pNetworkState) + 0x10D20;
+    *flag &= 0x7FU;
 }
 
 // ── slfFindingSyslink Implementation ──
@@ -297,8 +347,8 @@ snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::~slfFindingSyslink() 
  *
  * State entry handler.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::GetStateName() {
-    // State entry logic
+const char* snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::GetStateName() const {
+    return "FindingSyslink";
 }
 
 /**
@@ -318,9 +368,32 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::GetStateName() {
  * - snJoinMachine_03D0_g to initialize join machine
  * - SinglesNetworkClient_08C8_g if network object is valid
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::OnEnter() {
-    // Complex system link initialization
-    // See assembly for full implementation details
+void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::vfn_14() {
+    hsmState* currentState = GetCurrentState();
+    void* session = ::rlEvent_Init(currentState->GetChildState(), 0,
+                                   g_sessionType, g_syslinkSearchConfig, 0);
+    uint8_t* sessionBytes = static_cast<uint8_t*>(session);
+    uint8_t* networkState = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(GetField10()));
+
+    *reinterpret_cast<uint32_t*>(networkState + 2324) =
+        *reinterpret_cast<uint32_t*>(sessionBytes + 12);
+    *reinterpret_cast<uint32_t*>(networkState + 2332) =
+        *reinterpret_cast<uint32_t*>(sessionBytes + 16);
+    *reinterpret_cast<uint32_t*>(networkState + 2328) = 0;
+
+    void* joinMachine = networkState + 2344;
+    snJoinMachine_SetCapacity(joinMachine, 0);
+
+    uint8_t* connection = sessionBytes + 20;
+    snConnectionRef_InitJoin(
+        joinMachine,
+        reinterpret_cast<void*>(static_cast<uintptr_t>(
+            *reinterpret_cast<uint32_t*>(connection + 4))),
+        reinterpret_cast<void*>(static_cast<uintptr_t>(
+            *reinterpret_cast<uint32_t*>(connection + 24))),
+        reinterpret_cast<void*>(static_cast<uintptr_t>(
+            *reinterpret_cast<uint32_t*>(connection + 16))));
 }
 
 // ── slfBroadcasting Implementation ──
@@ -341,8 +414,8 @@ snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::~slf
  *
  * State entry handler.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::GetStateName() {
-    // State entry logic
+const char* snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::GetStateName() const {
+    return "Broadcasting";
 }
 
 /**
@@ -351,8 +424,32 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
  *
  * Broadcast processing - main broadcast loop logic.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnEvent() {
-    // Broadcast processing logic
+void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnTick(
+    void* event, bool* handled) {
+    (void)event;
+    *handled = true;
+
+    hsmState* currentState = GetCurrentState();
+    void* session = currentState->GetChildState();
+    if (GetSessionStateType(session) != 0U) {
+        *handled = false;
+        return;
+    }
+
+    uint8_t* networkState = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(GetField10()));
+    void* target = this;
+    const int32_t attempts = *reinterpret_cast<int32_t*>(networkState + 2328);
+    const int32_t limit = *reinterpret_cast<int32_t*>(networkState + 2332);
+    if (attempts >= limit) {
+        uint8_t* parent = reinterpret_cast<uint8_t*>(
+            static_cast<uintptr_t>(GetField14()));
+        target = parent + 144;
+    }
+
+    hsmState* context = GetStateByType();
+    snSession_AssociateConnection(context, this, target);
+    snSession_ProcessPendingConnections(context, this, target);
 }
 
 /**
@@ -361,8 +458,21 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
  *
  * Start broadcasting - initiates broadcast requests.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnEnter() {
-    // Broadcast initiation logic
+void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::vfn_14() {
+    uint8_t* networkState = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(GetField10()));
+    uint32_t& attempts = *reinterpret_cast<uint32_t*>(networkState + 2328);
+    attempts += 1U;
+
+    const uint32_t timeout = *reinterpret_cast<uint32_t*>(networkState + 2324);
+    util_D4F8(this, timeout);
+    *reinterpret_cast<uint64_t*>(networkState + 2336) = util_6650(this);
+    SinglesNetworkClient_F530_g(this);
+
+    uint32_t notifyOwnerWord = *reinterpret_cast<uint32_t*>(networkState + 328);
+    void* notifyOwner = reinterpret_cast<void*>(
+        static_cast<uintptr_t>(notifyOwnerWord));
+    util_3840(notifyOwner, reinterpret_cast<uint8_t*>(this) + 24);
 }
 
 /**
@@ -371,8 +481,15 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
  *
  * Stop broadcasting - cleanup broadcast state.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnExit() {
-    // Broadcast cleanup logic
+void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::vfn_15() {
+    uint8_t* networkState = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(GetField10()));
+    uint8_t* handler = reinterpret_cast<uint8_t*>(this) + 24;
+    uint32_t notifyOwnerWord = *reinterpret_cast<uint32_t*>(networkState + 328);
+    uint8_t* notifyOwner = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(notifyOwnerWord));
+    snNotifyHandler_Unregister(notifyOwner + 464, handler);
+    *reinterpret_cast<uint32_t*>(handler + 20) = 0;
 }
 
 // ── slfFindingOnline Implementation ──
@@ -383,8 +500,8 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
  *
  * State entry handler.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::GetStateName() {
-    // State entry logic
+const char* snSessionFinder::slfRoot::slfSearching::slfFindingOnline::GetStateName() const {
+    return "FindingOnline";
 }
 
 /**
@@ -393,7 +510,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::GetStateName() {
  *
  * Online search logic - implements Xbox Live matchmaking search.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnEnter() {
+void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::vfn_14() {
     // Online matchmaking search implementation
 }
 
@@ -403,8 +520,12 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnEnter() {
  *
  * Cleanup online search state.
  */
-void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnExit() {
-    // Online search cleanup logic
+void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::vfn_15() {
+    uint8_t* networkState = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(GetField10()));
+    uint8_t* handler = networkState + 2452;
+    snNotifyHandler_Unregister(networkState + 2480, handler);
+    *reinterpret_cast<uint32_t*>(handler + 20) = 0;
 }
 
 // ── slfFinal Implementation ──
@@ -415,8 +536,8 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnExit() {
  *
  * Final state entry handler.
  */
-void snSessionFinder::slfRoot::slfFinal::GetStateName() {
-    // Final state entry logic
+const char* snSessionFinder::slfRoot::slfFinal::GetStateName() const {
+    return "Final";
 }
 
 /**
@@ -425,8 +546,15 @@ void snSessionFinder::slfRoot::slfFinal::GetStateName() {
  *
  * Final state processing - handles search completion.
  */
-void snSessionFinder::slfRoot::slfFinal::OnEnter() {
-    // Final state processing logic
+void snSessionFinder::slfRoot::slfFinal::vfn_14() {
+    uint8_t* networkState = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(GetField10()));
+    util_5648(networkState + 2480);
+
+    const uint8_t flags = *(networkState + 0x10D20);
+    if ((flags & 0x20U) == 0U) {
+        snSession_1BF8_g(networkState + 108, 3, 0);
+    }
 }
 
 } // namespace rage

@@ -6,7 +6,7 @@
  * and statistics tracking for online matches.
  */
 
-#include "game/pong_network.hpp"
+#include "game/network/pong_network.hpp"
 #include <cstdio>
 
 // Forward declarations
@@ -15,6 +15,18 @@ extern "C" void ref_WriteStats_AF98(void* manager);
 extern "C" void rage_DebugLog(const char* errorMsg);
 extern "C" void SinglesNetworkClient_A250_g(void* client, int param);
 extern "C" void PongNetGameModeCoordinator_4508_g(void* coordinator, int mode);
+extern "C" bool IsExhibitionMode(void* mgr);
+extern "C" void InitSessionConfig(void* configBuf);
+extern "C" void CopySessionConfig(void* dst, void* src);
+extern "C" void SetupNetworkSession(void* session);
+extern "C" bool IsUserSignedInToLive(void* signinState);
+extern "C" void TeardownPrimarySession(void* session);
+extern "C" void* SinglesNetworkClient_A250(void* session, void* coord);
+extern "C" void SetCoordinatorMode(void* coord, int mode);
+extern "C" void pongLiveManager_InitGamerStats(void* buf);
+extern "C" bool pongLiveManager_MatchesGamer(void* peer, int row);
+extern "C" void pongLiveManager_FetchGamerRow(void* peer, void* dst);
+extern "C" void pongLiveManager_StoreGamerResult(void* peer, int row, void* buf);
 
 // ────────────────────────────────────────────────────────────────────────────
 // pongLiveManager::~pongLiveManager @ 0x823AAE40 | size: 0x50
@@ -58,10 +70,6 @@ void pongLiveManager::StartSession() {
     // @ 0x8206F980 — "pongLiveManager::StartSession called.."
     extern const char* g_str_pongLive_startSession;
     extern void* g_pNetworkManager;  // @ SDA
-    extern "C" bool IsExhibitionMode(void* mgr);
-    extern "C" void InitSessionConfig(void* configBuf);
-    extern "C" void CopySessionConfig(void* dst, void* src);
-    extern "C" void SetupNetworkSession(void* session);
 
     void* networkMgr = g_pNetworkManager;
 
@@ -77,6 +85,9 @@ void pongLiveManager::StartSession() {
     void* session = nullptr;
     if (sessionCount > 0) {
         session = *(void**)((char*)networkMgr + 56);
+    }
+    if (session == nullptr) {
+        return;
     }
 
     // Check online flag (byte +3744, bit 7)
@@ -140,9 +151,6 @@ void pongLiveManager::EndSession() {
     extern const char* g_str_pongLive_endSessionCalled;
     extern const char* g_str_pongLive_endSessionOffline;
     extern void* g_pUserSigninState;  // @ SDA
-    extern "C" bool IsUserSignedInToLive(void* signinState);
-    extern "C" void TeardownPrimarySession(void* session);
-    extern "C" void SetupNetworkSession(void* session);
 
     rage_DebugLog(g_str_pongLive_endSessionCalled);
 
@@ -265,8 +273,6 @@ int pongLiveManager::GetAvailablePeerIndex(int sessionType) {
 int pongLiveManager::GetAvailableSpectatorIndex(void* coordinator) {
     // @ 0x8206F810 — "pongLiveManager::GetAvailableSpectatorIndex() Out of peer indexes!!!"
     extern const char* g_str_pongLive_outOfSpectatorIndexes;
-    extern "C" void* SinglesNetworkClient_A250(void* session, void* coord);
-    extern "C" void SetCoordinatorMode(void* coord, int mode);
 
     // Check if session has spectator capacity
     int sessionCount = *(int32_t*)((char*)this + 60);  // m_sessionCount
@@ -398,15 +404,6 @@ void pongLiveManager::StatsReaderNotifyHandler(void* notifyEvent) {
     extern const char* g_str_pongLive_validRowYearlyLosses;      // "valid row - yearly losses=%d"
     extern const char* g_str_pongLive_validRowYearlyWins;        // "valid row - yearly wins=%d"
 
-    // Helpers called by both halves (addresses from scaffold prologue).
-    extern "C" void pongLiveManager_InitGamerStats(void* buf);        // @ 0x823368C0
-    extern "C" bool pongLiveManager_MatchesGamer(void* peer, int row);// @ 0x82372658
-    extern "C" void pongLiveManager_FetchGamerRow(void* peer,
-                                                  void* dst);         // @ 0x823726C0
-    extern "C" void pongLiveManager_StoreGamerResult(void* peer,
-                                                     int row,
-                                                     void* buf);      // @ 0x82372840
-
     // Early-out: only handle "stats-read-complete" notifications
     // (scaffold: bne on r5, then check notifyEvent->state == 2).
     if (!notifyEvent) return;
@@ -462,7 +459,7 @@ void pongLiveManager::StatsReaderNotifyHandler(void* notifyEvent) {
         constexpr uint32_t kExXuidTableBase  = 131072u - 29204u;   // 101868
 
         for (int slot = 0; slot < kExMaxSlots; ++slot) {
-            const uint32_t rowOffset = slot * kExSlotStride;
+            const uint32_t rowOffset = static_cast<uint32_t>(slot) * kExSlotStride;
             uint8_t* slotBase = (uint8_t*)this + rowOffset;
 
             // Zero the 6-word counters block for this slot (stw r8 loop).
@@ -509,7 +506,8 @@ void pongLiveManager::StatsReaderNotifyHandler(void* notifyEvent) {
             int resolvedIdx = -1;
             for (int probe = 0; probe < kExMaxSlots; ++probe) {
                 uint64_t candidate = *(uint64_t*)(
-                    (uint8_t*)this + kExXuidTableBase + probe * kExSlotStride);
+                    (uint8_t*)this + kExXuidTableBase +
+                    static_cast<uint32_t>(probe) * kExSlotStride);
                 if (candidate == rowXuid) { resolvedIdx = probe; break; }
             }
             if (resolvedIdx < 0) continue;
@@ -619,7 +617,8 @@ void pongLiveManager::StatsReaderNotifyHandler(void* notifyEvent) {
     constexpr uint32_t kGamerArrayBase = 131072u - 29168u;   // = 101904
 
     for (int row = 0; row < kMaxGamerRows; ++row) {
-        char* gamer = (char*)this + kGamerArrayBase + (row * kGamerRowStride);
+        char* gamer = (char*)this + kGamerArrayBase +
+                      (static_cast<uint32_t>(row) * kGamerRowStride);
 
         // Occupancy: gamer[+0] holds the peer pointer (ldx in scaffold).
         // Null means empty slot; skip and leave the columns untouched.

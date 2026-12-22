@@ -110,7 +110,7 @@ extern uint32_t g_identityVecGuard;    // @ 0x8271B0F0
 extern float    g_identityVec[4];      // @ 0x8271B0E0
 
 // Float constant in .rdata (0.0f).
-extern float    g_zeroFloat;           // @ 0x8202D110
+extern const float g_floatZero;        // @ 0x8202D110
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -132,9 +132,9 @@ float* crAnimDof_GetDefaultVector3()
         return result;
 
     g_defaultVec3Guard |= 1;
-    result[0] = g_zeroFloat;
-    result[1] = g_zeroFloat;
-    result[2] = g_zeroFloat;
+    result[0] = g_floatZero;
+    result[1] = g_floatZero;
+    result[2] = g_floatZero;
     return result;
 }
 

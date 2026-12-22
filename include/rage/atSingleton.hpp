@@ -23,10 +23,9 @@ class SingletonFactory;
  */
 struct SingletonEntry
 {
-    const char* name;        // Singleton name string
-    uint32_t hash;           // ELF hash of singleton name  
-    atSingleton* instance;   // Pointer to singleton instance
-    uint32_t refCount;       // Reference count
+    uint32_t name;           // PPC32 guest address of duplicated name
+    uint32_t metadata;       // Opaque entry metadata
+    uint32_t instance;       // PPC32 guest address of instance
 };
 
 /**
@@ -35,10 +34,13 @@ struct SingletonEntry
  */
 struct SingletonArray
 {
-    SingletonEntry* entries; // Dynamic array of entries
+    uint32_t entries;        // PPC32 guest address of 12-byte entries
     uint16_t count;          // Current number of entries
     uint16_t capacity;       // Maximum capacity before reallocation
 };
+
+static_assert(sizeof(SingletonEntry) == 12, "PPC singleton entry layout");
+static_assert(sizeof(SingletonArray) == 8, "PPC singleton array layout");
 
 /**
  * Base singleton class
@@ -55,6 +57,10 @@ public:
     
     // Observer pattern for event notifications
     virtual void NotifyObservers(uint32_t eventType) = 0;
+
+    SingletonArray* GetObservers() const { return m_pObservers; }
+    void AcquireReference() { ++m_refCount; }
+    void ClearFlags(uint32_t mask) { m_flags &= ~mask; }
     
 protected:
     SingletonArray* m_pObservers;  // Observer list at +0x0C
@@ -92,23 +98,22 @@ uint32_t ComputeHash(const char* str);
 /**
  * FindSingleton @ 0x820F90D0 | size: 0xA4
  * 
- * Find singleton instance by hash value.
- * Performs linear search through singleton registry.
+ * Test whether a PPC32 guest address lies inside a registered range.
  * 
- * @param hash Hash value to search for
- * @return Singleton instance or nullptr if not found
+ * @param guestAddress Guest address to search for
+ * @return Nonzero when the guest address belongs to a registered range
  */
-atSingleton* FindSingleton(uint32_t hash);
+uint8_t FindSingleton(uint32_t guestAddress);
 
 /**
  * UnregisterSingleton @ 0x820C29E0 | size: 0x74
  * 
- * Remove singleton from registry by name.
- * Computes hash and removes entry from registry.
+ * Duplicate a singleton/descriptor name into RAGE-owned memory.
  * 
- * @param name Singleton name string
+ * @param name Name string to duplicate
+ * @return RAGE-owned duplicate, or nullptr
  */
-void UnregisterSingleton(const char* name);
+char* UnregisterSingleton(const char* name);
 
 /**
  * GetFactory @ 0x822E2E60 | size: 0x1E0
@@ -132,7 +137,7 @@ SingletonFactory* GetFactory(uint32_t hash);
  * 
  * @param singletonArray Array to initialize
  */
-void InitializeSingleton(SingletonArray* singletonArray);
+uint32_t InitializeSingleton(SingletonArray* singletonArray);
 
 /**
  * ReleaseSingleton @ 0x821A9420 - ReleaseSingleton | size: 0x7C

@@ -33,8 +33,15 @@ struct atSingleton {
     
     // Additional fields discovered through analysis
     // (Full struct layout to be refined as more functions are implemented)
+
+    const char* GetDebugName();
+    void UpdatePage();
+    void SetEnabled(int enableFlag);
+    void OnPauseCheck();
+    void Shutdown();
+    void DestroyTarget();
+    int OnTransition(int transitionType);
 };
 
 // Global data
 extern uint32_t g_grcDevicePtr;  // @ 0x8260637C (SDA +25468)
-

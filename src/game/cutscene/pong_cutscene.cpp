@@ -384,13 +384,15 @@ void pongCSActionIf::Seek() {
 //   SinglesNetworkClient_GetPlayerID_E408 — returns local player id.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Native signatures for the three already-identified recomp helpers.  Keeping
+// their real symbol names here makes unresolved native lifts visible at link
+// time instead of hiding them behind undefined anonymous-namespace wrappers.
+extern void* pongCSActionCamAnim_8878(const char* name);
+extern bool pongCSActionCamAnim_E6C0(void* camMgrSlot);
+extern bool pongCSActionCamAnim_E710(void* camMgrSlot);
+extern void* g_rendererState;  // @ 0x8260641C — pongCameraMgr singleton
+
 namespace {
-    // Forward-declared opaque helpers used by the CharAnim/CamAnim vfns.
-    // The real prototypes live elsewhere in the static recomp; only the
-    // shape that this translation unit needs is captured here.
-    bool pongCSActionCamAnim_IsNamedAnimPresent(const char* name);
-    bool pongCSActionCamAnim_IsCamShotPlaying(void* camMgrSlot);
-    bool pongCSActionCamAnim_IsCamShotSettled(void* camMgrSlot);
 
     // Data-side views so we don't grow include noise.
     struct CharAnimData {
@@ -458,13 +460,13 @@ void pongCSActionCharAnim::Init() {
             // Validate i-th name entry (snprintf a label, then test existence).
             const char* label = *reinterpret_cast<const char**>(
                 reinterpret_cast<uintptr_t>(names[i]) + 44);
-            (void)pongCSActionCamAnim_IsNamedAnimPresent(label);
+            (void)pongCSActionCamAnim_8878(label);
         }
     }
     // Fallback/default lookup at +24 of the data object.
     const char* fallback = *reinterpret_cast<const char**>(
         reinterpret_cast<uintptr_t>(data) + 24);
-    (void)pongCSActionCamAnim_IsNamedAnimPresent(fallback);
+    (void)pongCSActionCamAnim_8878(fallback);
 }
 
 // ── pongCSActionCharAnim::Update() [slot 4 @ 0x8234a590] ────────────────────
@@ -480,7 +482,6 @@ void pongCSActionCharAnim::Init() {
 //       gdCSCharAnimNames_FindRandAnimData @ 0x8240D4A8
 void pongCSActionCharAnim::Update() {
     CharAnim* self = reinterpret_cast<CharAnim*>(this);
-    CharAnimData* data = static_cast<CharAnimData*>(self->m_pData);
 
     // The original fetches a global names-manager and asks it for the
     // anim container matching data->m_pNameArray[0]->handle. We hoist that
@@ -566,8 +567,8 @@ void pongCSActionCharAnim::Stop() {
 }
 
 // ── pongCSActionCharAnim::Pause() [slot 7 @ 0x8234a9a0] ─────────────────────
-// Advance the sub-anim iterator, gated on cam-shot state (is-playing AND
-// is-settled). When we roll past the last sub-anim we bail. Otherwise we
+// Advance the sub-anim iterator unless a cam shot is still playing and has
+// not settled. When we roll past the last sub-anim we bail. Otherwise we
 // fetch the next sub-anim pointer via data+40 indexed by the new counter
 // and re-arm the cam manager's shot slot (mirroring CamAnim::Pause).
 void pongCSActionCharAnim::Pause() {
@@ -576,16 +577,14 @@ void pongCSActionCharAnim::Pause() {
         return;
     }
 
-    // Gate: the cam manager must both be playing *and* in a settled state
-    // before we allow iteration to advance.
-    void* camMgrSlot = nullptr;  // NOTE: lbl_82605FAC->+52 is the "active shot" slot
-                                  // source: pass5_final pongCSActionCamAnim_vfn_8
-                                  // @ 0x8234A420 (`lwz r11,25628(r31)` then +52)
-    const bool playing = camMgrSlot ? pongCSActionCamAnim_IsCamShotPlaying(camMgrSlot)
-                                    : true;
-    const bool settled = camMgrSlot ? pongCSActionCamAnim_IsCamShotSettled(camMgrSlot)
-                                    : true;
-    if (!(playing && settled)) {
+    // Gate only while the current shot is actively playing but not settled.
+    void* camMgrSlot = g_rendererState
+        ? *reinterpret_cast<void**>(static_cast<char*>(g_rendererState) + 52)
+        : nullptr;
+    // The original only blocks while the current shot reports "playing"
+    // without also reporting the completion/settled state.
+    if (camMgrSlot && pongCSActionCamAnim_E6C0(camMgrSlot) &&
+        !pongCSActionCamAnim_E710(camMgrSlot)) {
         return;
     }
 
@@ -676,14 +675,11 @@ void pongCSActionCamAnim::Pause() {
     if (!self->m_pData) {
         return;
     }
-    void* camMgrSlot = nullptr;  // NOTE: lbl_82605FAC->+52 is active-shot slot
-                                  // source: pass5_final pongCSActionCamAnim_vfn_8
-                                  // @ 0x8234A420 (`lwz r11,25628(r31); lwz r3,52(r11)`)
-    const bool playing = camMgrSlot ? pongCSActionCamAnim_IsCamShotPlaying(camMgrSlot)
-                                    : true;
-    const bool settled = camMgrSlot ? pongCSActionCamAnim_IsCamShotSettled(camMgrSlot)
-                                    : true;
-    if (!(playing && settled)) {
+    void* camMgrSlot = g_rendererState
+        ? *reinterpret_cast<void**>(static_cast<char*>(g_rendererState) + 52)
+        : nullptr;
+    if (camMgrSlot && pongCSActionCamAnim_E6C0(camMgrSlot) &&
+        !pongCSActionCamAnim_E710(camMgrSlot)) {
         return;
     }
 

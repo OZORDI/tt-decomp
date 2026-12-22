@@ -7,6 +7,52 @@
 #include <cstdint>
 #include <cstddef>
 
+// Shared engine entry points used by the later lifted match-state routines.
+extern "C" void atSingleton_Destructor(void* object, uint32_t deleteFlags);
+extern "C" void rage_free(void* object);
+extern "C" void nop_8240E6D0(const char* format, ...);
+extern float rage_FrameTimeSeconds;
+extern void* g_HsmLogObject;
+extern float cmSampleCamActions_Clamp(float value, float minimum, float maximum);
+extern void LocomotionStateAnim_Tick(void* locomotion);
+extern void gmPracticeTarget_RefreshMeter(void* target);
+extern void RegisterSerializationField(void* object, const char* name,
+                                       void* field, void* descriptor, int flags);
+extern void game_DB80(void* array, uint16_t capacity);
+
+// The page-group layer exposes separate fixed-register overloads for these
+// payload shapes in rage/swf.cpp.
+extern void PostPageGroupMessage(int message, int mask, int stringRef,
+                                 int value0, int value1);
+extern void PostPageGroupMessage(uint32_t message, uint8_t mask,
+                                 uint32_t stringRef, uint32_t value0,
+                                 uint32_t value1, uint32_t value2);
+
+static void VCALL_SLOT(void* object, std::size_t slot) {
+    using Function = void (*)(void*);
+    auto vtable = *static_cast<void***>(object);
+    reinterpret_cast<Function>(vtable[slot])(object);
+}
+
+static void* VCALL_SLOT_RET(void* object, std::size_t slot) {
+    using Function = void* (*)(void*);
+    auto vtable = *static_cast<void***>(object);
+    return reinterpret_cast<Function>(vtable[slot])(object);
+}
+
+static void VCALL_SLOT_ARG(void* object, std::size_t slot, const void* argument) {
+    using Function = void (*)(void*, const void*);
+    auto vtable = *static_cast<void***>(object);
+    reinterpret_cast<Function>(vtable[slot])(object, argument);
+}
+
+static uint8_t VCALL_SLOT_ARG_RET_U8(void* object, std::size_t slot,
+                                     void* argument) {
+    using Function = uint8_t (*)(void*, void*);
+    auto vtable = *static_cast<void***>(object);
+    return reinterpret_cast<Function>(vtable[slot])(object, argument);
+}
+
 // Forward declarations for external functions
 extern "C" {
     void hsmContext_SetNextState(void* context, int stateId);
@@ -1037,7 +1083,7 @@ extern "C" {
     void ReplayActor_Activate(void* actor, void* slot); // game_76A8 @ 0x821676A8
     void ReplayInit_CE00(void* replaySlot);             // util_CE00 @ 0x821CCE00
     void stateReplay_B320_fallback(void* self);         // @ 0x8210B320
-    void game_3860_unknown(void);                       // @ 0x821D3860
+    void game_3860_unknown(void* logObject);            // @ 0x821D3860
 
     // Matchcontext / replay globals (reconstructed from the lis/addi pairs)
     extern void* g_pActiveMatchContext;  // derived from r27 (-23812), +29 = flag
@@ -1062,7 +1108,7 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) { // @ 0x8210AFD0
 
     // Class-wide flag: "replay active" pushed to false before re-arming
     g_ReplayActive = 0;
-    game_3860_unknown();
+    game_3860_unknown(g_HsmLogObject);
 
     if (flagEntry == 0) {
         // Cold path — no replay buffer ready; bail to service fallback.
@@ -1169,7 +1215,7 @@ static const float* const g_SwingPractice_AimDefaults = /* 0x8202D108 */ (const 
 // Destructor — delegates to atSingleton teardown, then frees if owned (bit 0).
 // ─────────────────────────────────────────────────────────────────────────────
 void gmLogicSwingPractice_Destructor(void* self, uint32_t flags) { // @ 0x82101f80
-    atSingleton_Destructor(self);
+    atSingleton_Destructor(self, 0);
     if (flags & 1) {
         rage_free(self);
     }
@@ -1331,7 +1377,7 @@ void gmLogicSwingPractice_stateAim_OnEnterState(void* self) { // @ 0x82103878
     *((uint8_t*)self + 16) = 0;
 
     // Log entry (hooked HSM log)
-    game_3860(g_HsmLogObject);
+    game_3860_unknown(g_HsmLogObject);
 
     // Post "enter-aim" page-group message (id 2108, param 64)
     PostPageGroupMessage(2108, 64, 0, nullptr);
@@ -1496,4 +1542,3 @@ void gdaiComeBackLogic_BuildShotLists(void* self) { // @ 0x821ea1b8
 void game_3860(void* matchState, int stateId, const char* stateName) {
     (void)matchState; (void)stateId; (void)stateName;
 }
-
