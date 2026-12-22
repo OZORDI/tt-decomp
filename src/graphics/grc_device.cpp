@@ -332,8 +332,6 @@ void grcDevice_InitViewport() {
     FXLEffectPool_E9F8(grcEffect::s_pPool, s_viewInverseVar, 0);
 }
 
-static grcRenderTarget* s_pUnk826063E8[2] = {};    // @ 0x826063E8
-static grcRenderTarget* s_pUnk826063F0[2] = {};    // @ 0x826063F0
 
 static void ReleaseLast(grcRenderTarget*& pTarget) {
     if (pTarget != nullptr) {
@@ -360,8 +358,8 @@ void grcDevice_shutdown() {
     grcDevice_ReleaseVertexDeclaration(g_pQuadDeclaration);
     grcDevice_ReleaseVertexDeclaration(g_pImmediateDeclaration);
     for (int i = 0; i < 2; ++i) {
-        ReleaseLast(s_pUnk826063E8[i]);
-        ReleaseLast(s_pUnk826063F0[i]);
+        ReleaseLast(g_pTiledColorSurfaces[i]);
+        ReleaseLast(g_pTiledDepthSurfaces[i]);
     }
     ReleaseSurfaces();
 

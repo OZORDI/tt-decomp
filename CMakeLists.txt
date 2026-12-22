@@ -359,6 +359,7 @@ set(SOURCES
     src/graphics/grc_state.cpp
     src/graphics/grc_texture.cpp
     src/graphics/grc_texture_xenon.cpp
+    src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
     src/graphics/host_window.cpp
     
