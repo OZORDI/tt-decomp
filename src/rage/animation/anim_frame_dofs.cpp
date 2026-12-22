@@ -274,7 +274,7 @@ void AnimFrame_InitFromClip(AnimFrame* frame, const AnimClip* clip) {
 /**
  * AnimFrame_Read @ 0x8224B4F8 | size: 0x1F8
  */
-void AnimFrame_Read(AnimFrame* frame, rage::fiStreamBuf* stream, int valueCount, uint32_t flags) {
+void AnimFrame_Read(AnimFrame* frame, fiStreamBuf* stream, int valueCount, uint32_t flags) {
     const bool hasMover = (flags & kFileFrameHasMover) != 0;
     // Three numbers each: a rotation for every bone and the mover, and one translation or two.
     const int rotationCount = valueCount / 3 - (hasMover ? 1 : 0) - 1;

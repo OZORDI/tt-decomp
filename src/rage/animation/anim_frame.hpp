@@ -20,8 +20,8 @@ struct QuatPose;
 
 namespace rage {
 struct ResourceMap;
-struct fiStreamBuf;
 }
+struct fiStreamBuf;
 
 /** The dofs of a frame, which owns them; an atArray of owning pointers in the original. */
 struct AnimDofList {
@@ -247,7 +247,7 @@ enum AnimFileFrameFlags : uint32_t {
  * Adds the dofs of one frame of a file: a translation of the root and a
  * rotation of every bone, as Euler angles. @ 0x8224B4F8
  */
-void AnimFrame_Read(AnimFrame* frame, rage::fiStreamBuf* stream, int valueCount, uint32_t flags);
+void AnimFrame_Read(AnimFrame* frame, fiStreamBuf* stream, int valueCount, uint32_t flags);
 
 /** Adds a dof with id 0. Returns false when the frame has it already. @ 0x8224BD18 */
 bool AnimFrame_AddDof(AnimFrame* frame, uint8_t type, uint16_t unused, int kind);

@@ -50,7 +50,7 @@ bool HasInnerBlanks(const char* text) {
 }  // namespace
 
 /** fiStreamBuf_WriteInts @ 0x822E3DC0 | size: 0x80 */
-int fiStreamBuf_WriteInts(fiStreamBuf* stream, const void* values, int count) {
+int fiStreamBuf_WriteInts(::fiStreamBuf* stream, const void* values, int count) {
     const uint32_t* words = (const uint32_t*)values;
     int written = 0;
     for (int i = 0; i < count; i++) {
@@ -115,7 +115,7 @@ datSerialize& SerializeText(datSerialize& stream, datSerializeText& field) {
 }
 
 /** fiSerialize::fiSerialize @ 0x822E7280 | size: 0xF8 */
-fiSerialize::fiSerialize(fiStreamBuf* stream, int unk1, int unk2) {
+fiSerialize::fiSerialize(::fiStreamBuf* stream, int unk1, int unk2) {
     (void)unk1;
     (void)unk2;
     m_flags = kLoading;

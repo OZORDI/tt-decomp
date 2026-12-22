@@ -37,6 +37,9 @@ public:
     /** Puts the mover to a place, with the pose at u. @ 0x8222C188 */
     void SetPosition(const float* mover, const std::vector<float>& weights, float u);
 
+    /** The pose at m_u. @ 0x8222C128 */
+    void Evaluate(const std::vector<float>& weights);
+
     /** The time from here to the end of the motion. @ 0x8222C818 */
     float GetTimeLeft(const std::vector<float>& weights) const;
 
@@ -63,8 +66,6 @@ public:
     mfName                                    m_label;               // +0x134  for debug output
 
 private:
-    /** The pose at m_u. @ 0x8222C128 */
-    void Evaluate(const std::vector<float>& weights);
     /** The rest of Evaluate, once the frames of the clips are known. */
     void EvaluateFrames(const std::vector<float>& weights, const std::vector<float>& frames);
     void SampleClips(const std::vector<float>& weights, const std::vector<float>& frames);  // @ 0x8222BEC8

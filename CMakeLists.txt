@@ -201,6 +201,7 @@ set(SOURCES
     src/game/creature/locomotion_movement.cpp
     src/game/creature/locomotion_settings.cpp
     src/game/creature/locomotion_state.cpp
+    src/game/creature/locomotion_state_mf.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_locomotion_controller.cpp
