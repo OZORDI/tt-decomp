@@ -9,16 +9,16 @@
 #include "memory_internal.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);          // @ 0x8240E6D0 — debug print, empty in retail
-extern "C" void hsmContext_SetNextState_2800(void* machine, int32_t state);  // @ 0x82222800
+extern "C" void fsmMachine_SetNextState(void* machine, int32_t state);       // @ 0x82222800 (was hsmContext_SetNextState_2800)
 extern void atArray_Clear(void* array);                         // @ 0x821A8070
-extern void pg_E6E0(int32_t message, int32_t a, int32_t b, int32_t c);       // @ 0x8225E6E0 — posts a message
+extern void PostGameMessage(int32_t message, int32_t a, int32_t b, int32_t c);  // @ 0x8225E6E0 (was pg_E6E0) — posts a message
 extern void SinglesNetworkClient_A508_h(void* self, void* argument);         // @ 0x8219A508
 extern void atSingleton_B848(void* self, void* argument);       // @ 0x8219B848
 extern int32_t atSingleton_8210_g(void* self, uint32_t a, uint32_t b, uint32_t c,
                                   uint32_t d, uint32_t e, uint32_t f);       // @ 0x82368210
 
-extern uint8_t* g_input_obj_ptr;   // @ 0x825EAB28
-extern uint8_t* g_loop_obj_ptr;    // @ 0x825EAB30
+extern uint8_t* g_pGameData;       // @ 0x825EAB28
+extern uint8_t* g_pShell;          // @ 0x825EAB30
 extern const uint32_t g_unk825C4B78[47][2];  // @ 0x825C4B78 — {event name, word} for each match event
 
 /**
@@ -120,10 +120,10 @@ uint32_t atSingleton_vfn_9_8C18_1(void* self) {
  * atSingleton_rtti_92D4_1 @ 0x8219C528 | size: 0x88
  *
  * Runs 0x8219A508 and 0x8219B848, unless the word at +0x14 of
- * g_input_obj_ptr is positive or the byte at +0x240 of g_loop_obj_ptr is set.
+ * g_pGameData is positive or the byte at +0x240 of g_pShell is set.
  */
 void atSingleton_rtti_92D4_1(void* self, void* argument) {
-    if (Field<int32_t>(g_input_obj_ptr, 0x14) > 0 || Field<uint8_t>(g_loop_obj_ptr, 0x240) != 0) {
+    if (Field<int32_t>(g_pGameData, 0x14) > 0 || Field<uint8_t>(g_pShell, 0x240) != 0) {
         return;
     }
     SinglesNetworkClient_A508_h(self, argument);
@@ -166,8 +166,8 @@ bool atSingleton_1E38_h(void* self, const uint32_t* first, const uint32_t* secon
     if (Field<int32_t>(self, 0x0C) == 6) {
         nop_8240E6D0("StartBeforeSyncState %s, killing wait time", name);
         GuestVirtual<MachineFn>(self, 3)(self);
-        pg_E6E0(0x3806, 0x80, 0, 0);
-        Field<uint8_t>(g_input_obj_ptr, 0x14F) = 0;
+        PostGameMessage(0x3806, 0x80, 0, 0);
+        Field<uint8_t>(g_pGameData, 0x14F) = 0;
     } else {
         if (Field<int32_t>(self, 0x3C) != 0) {
             nop_8240E6D0("Cannot StartBeforeSyncState %s, still syncing", name);
@@ -184,7 +184,7 @@ bool atSingleton_1E38_h(void* self, const uint32_t* first, const uint32_t* secon
     Field<float>(self, 0x40) = value;
     Field<int32_t>(self, 0x3C) = 2;
     Field<uint32_t>(self, 0x34) = state;
-    hsmContext_SetNextState_2800(self, 1);
+    fsmMachine_SetNextState(self, 1);
     return true;
 }
 

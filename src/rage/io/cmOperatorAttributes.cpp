@@ -54,7 +54,7 @@ void FreeOwnedString(Attribute* attribute) {
 /** Appends an empty attribute to the node and returns the slot holding it. */
 Attribute** AppendAttribute(void* node) {
     auto** slot = static_cast<Attribute**>(atFreeList_Alloc(static_cast<std::uint8_t*>(node) + 8, 16));
-    auto* attribute = static_cast<Attribute*>(xe_EC88(12));
+    auto* attribute = static_cast<Attribute*>(rage_Alloc(12));
     if (attribute != nullptr) {
         attribute->m_pName = nullptr;
         attribute->m_type = ATTRIBUTE_STRING;
@@ -106,7 +106,7 @@ extern "C" void* atFreeList_Alloc(void* pArray, int growBy) {
     if (array->m_count == array->m_capacity) {
         array->m_capacity = static_cast<std::uint16_t>(array->m_capacity + 16);
         auto** data = static_cast<void**>(
-            xe_EC88(static_cast<std::uint32_t>(array->m_capacity * sizeof(void*))));
+            rage_Alloc(static_cast<std::uint32_t>(array->m_capacity * sizeof(void*))));
         for (std::uint16_t i = 0; i < array->m_count; ++i) {
             data[i] = array->m_pData[i];
         }

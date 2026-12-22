@@ -97,7 +97,7 @@ struct phArchetypeRef {
  * Drops one reference. At zero the object is deleted, or only told through
  * slot 3 when destroy is false. Returns the references left. @ 0x822C9D98
  */
-int util_9D98(phArchetypeRef* archetype, bool destroy);
+int phArchetype_Release(phArchetypeRef* archetype, bool destroy);
 
 /** Puts a creature somewhere, now or at its next update. @ 0x820C7CE8 */
 void pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix,

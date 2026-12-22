@@ -42,21 +42,21 @@ extern uint8_t  lbl_8261A0C0[16]; /* default viewport rect / scene reset matrix 
 extern uint8_t  lbl_82619BE0[16]; /* SIMD comparison mask */
 extern float    lbl_825C5938[4];  /* 16 bytes .data — input scale / msgSink init */
 extern uint8_t  lbl_825CB800[64]; /* identity matrix ref */
-extern uint32_t lbl_8260641C;     /* SDA+25628 — renderer state ptr slot */
+extern uint32_t g_pCameraMgr;     /* SDA+25628 */
 extern uint8_t  lbl_82607C40[65616]; /* SDA+31808 — TemplateRegistry backing */
 extern uint8_t  lbl_826064CC;     /* SDA+25804 — UI input enable flag */
 extern uint8_t  lbl_826063B8[8];  /* SDA+25528 — creature manager slot */
 
 /* .data — UI/system singleton pointer slots */
 extern void* lbl_8271A81C;  /* grcDevice / ui_context pointer slot */
-extern void* lbl_8271A328;  /* network timing / atSingleton / gameState ptr alias */
-extern void* lbl_8271A7B0;  /* network base/state ptr alias */
-extern void* lbl_8271A358;  /* UI manager pointer slot */
-extern void* lbl_8271A344;  /* rage::cmSampleCamActions ptr (RTTI name nearby) */
-extern void* lbl_8271A2E4;  /* game data manager slot */
+extern void* g_pPongNet;
+extern void* g_pLiveManager;
+extern void* g_pCtxManager;
+extern void* g_pScreenCaptureMgr;
+extern void* g_pCharDataMgr;  /* game data manager slot */
 extern void* lbl_8271A2F0;  /* char view data slot */
 extern void* lbl_8271A378;  /* locomotion anim instance slot */
-extern void* lbl_8271A3A8;  /* vibration manager slot */
+extern void* g_pVibMgr;     /* vibration manager slot */
 
 /* Misc — strings / inside-symbol offsets. Cannot be typed cleanly because
  * each points partway into a larger symbol; kept as opaque bytes. */
@@ -86,7 +86,7 @@ void* g_grcSubsystem1 = NULL;
 void* g_grcSubsystem2 = NULL;
 void* g_grcDefaultNameRecord = NULL;
 
-void* g_pGrcDevice = NULL;
+void* g_pGrcTextureFactory = NULL;
 void* g_pGrcRenderer = NULL;
 void* g_pGrcRenderer2 = NULL;
 void* g_pGrcScene = NULL;
@@ -111,7 +111,7 @@ const uint8_t g_shaderConstantData[440] = {
 // Render Loop Globals
 // ============================================================================
 
-void* g_render_obj_ptr = NULL;
+void* g_pMatchData = NULL;
 uint64_t g_renderBeginTimestamp = 0;
 uint32_t g_renderClearRingDivisor = 0;
 uint32_t g_renderClearRingIdx = 0;
@@ -140,7 +140,7 @@ void* g_display_obj_ptr = NULL;
 // UI System
 // ============================================================================
 
-void* g_uiManager = (void*)&lbl_8271A358;  /* was 0x8271A358 */
+void* g_uiManager = (void*)&g_pCtxManager;  /* was 0x8271A358 */
 void* g_uiManagerPtr = NULL;
 void* g_pHudOverlay = NULL;
 void* g_pStencilMgrObj = NULL;
@@ -184,7 +184,7 @@ void* g_cachedAssetPath = NULL;
 // ============================================================================
 
 /* rage::cmSampleCamActions global pointer (gate in beginScene) */
-void* g_pCamActionSys = NULL;           /* @ 0x8271A344, set at runtime */
+void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
 
 /* Camera actions flags gate word (inside lbl_825D07CC + 4) */
 uint32_t g_pCamActionsFlags = 0;        /* @ 0x825D07D0 */
@@ -642,7 +642,7 @@ const uint8_t* g_fragDrawableVtable = lbl_82033094;       // @ 0x82033094
 void* g_frameSyncObj = NULL;               // @ 0x825F64F4
 
 // Game data manager
-void* g_gameDataMgr       = NULL;          // @ 0x8271A2E4
+void* g_pCharDataMgr       = NULL;         // @ 0x8271A2E4
 void* g_game_data_manager  = NULL;         // @ 0x825CA174
 
 // Game data type IDs
@@ -656,7 +656,7 @@ uint32_t g_gdVibEvent_typeId     = 0;      // @ 0x825C5DF4
 // Global streamer
 
 // UI state
-uint32_t* g_global_ui_state = NULL;        // @ 0x8271A348
+uint32_t* g_pTourneySaveData = NULL;       // @ 0x8271A348
 
 // HUD
 void* g_hudFlashBase   = NULL;            // @ 0x82606454
@@ -668,23 +668,23 @@ const float g_kSpecialThreshold    = 10.0f;  // @ 0x825C8A50
 float       g_kTimingConstant      = 0.9f;  // @ 0x825C4930
 
 // .rdata constants used by pong_player.cpp, named by address
-const float  g_kFloatConst_D108    = 1.0f;             // @ 0x8202D108
-const float  g_kFloatConst_D10C    = 0.5f;             // @ 0x8202D10C
-const float  g_kFloatConst_D110    = 0.0f;             // @ 0x8202D110
+const float  g_kFloatOne    = 1.0f;                    // @ 0x8202D108
+const float  g_kFloatHalf    = 0.5f;                   // @ 0x8202D10C
+const float  g_kFloatZero    = 0.0f;                   // @ 0x8202D110
 const float  g_kFloatConst_D168    = 0.001f;           // @ 0x8202D168
-const float  g_kFloatConst_79BAC   = 0.01745329238f;   // @ 0x82079BAC (degrees to radians)
-const float  g_kFloatConst_79BB8   = 1.0f / 30.0f;     // @ 0x82079BB8
+const float  g_kDegToRad   = 0.01745329238f;           // @ 0x82079BAC (degrees to radians)
+const float  g_kFloatOneThirtieth   = 1.0f / 30.0f;    // @ 0x82079BB8
 const float  g_kFloatConst_79C04   = -1000.0f;         // @ 0x82079C04
 const float  g_kFloatConst_79CD8   = 0.45f;            // @ 0x82079CD8
-const float  g_kFloatConst_79E68   = 1.1920929e-07f;   // @ 0x82079E68 (2^-23)
+const float  g_kFloatEpsilon   = 1.1920929e-07f;       // @ 0x82079E68 (2^-23)
 const float  g_kFloatConst_79FF4   = 31.0f;            // @ 0x82079FF4
 const float  g_kFloatConst_79FF8   = 5.0f / 31.0f;     // @ 0x82079FF8
 const float  g_kFloatConst_79FFC   = 1.0f / 31.0f;     // @ 0x82079FFC
-const float  g_kFloatConst_5C5938  = -1.0f;            // @ 0x825C5938
-const double g_kDoubleConst_79B00  = 0.0;              // @ 0x82079B00
-const double g_kDoubleConst_79B08  = 1.0;              // @ 0x82079B08
+const float  g_kFloatMinusOne  = -1.0f;                // @ 0x825C5938
+const double g_kDoubleZero  = 0.0;                     // @ 0x82079B00
+const double g_kDoubleOne  = 1.0;                      // @ 0x82079B08
 const double g_kDoubleConst_79D00  = 1000.0;           // @ 0x82079D00
-const double g_kDoubleConst_79D10  = -1.0;             // @ 0x82079D10
+const double g_kDoubleMinusOne  = -1.0;                // @ 0x82079D10
 const double g_kDoubleConst_79EC8  = -1000.0;          // @ 0x82079EC8
 
 // Physics bound constants
@@ -724,7 +724,7 @@ uint8_t*  g_pDataSendMsgPoolBase      = NULL;   // @ 0x825D12B4
 void*     g_pDataSendMsgSingleton     = NULL;   // @ 0x825D12A8
 void**    g_pMessageQueuePool         = NULL;   // @ 0x825D128C
 void*     g_pNetworkBase              = NULL;   // @ 0x8271A7B0
-void*     g_pNetworkState             = NULL;   // @ 0x8271A7B0
+void*     g_pLiveManager             = NULL;    // @ 0x8271A7B0
 uint32_t* g_pNetworkStatePtr          = NULL;   // @ 0x8271A7B0
 void*     g_pNetworkTimer             = NULL;   // @ 0x8201A328
 void*     g_pPlayerArrayBase          = NULL;   // @ 0x8211A31C
@@ -774,7 +774,7 @@ void* g_renderStateStack[16] = {0};        // @ 0x821EBA9C
 // Resource / string field types
 
 // Scene render objects
-void* g_sceneRenderObj  = NULL;            // @ 0x82606430
+void* g_pPlayerMgr  = NULL;                // @ 0x82606430
 
 // Scene reset matrix
 
@@ -820,7 +820,7 @@ void* g_uiListManager = NULL;             // @ 0x825D16AC
 // UI context / objects
 
 // Vibration system
-void*    g_vibrationMgr        = NULL;     // @ 0x8271A3A8
+void*    g_pVibMgr        = NULL;          // @ 0x8271A3A8
 uint8_t* g_vibrationStateArray = NULL;     // @ 0x8271A364
 
 // Vtable pointers

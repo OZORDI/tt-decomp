@@ -158,7 +158,7 @@ void phArticulatedCollider::SyncWithInstance() {
     };
     phVec4 axis;
     phVec3_NormalizeOrUp(turn, &axis);
-    axis = axis * util_4340(turn);
+    axis = axis * Quat_GetAngle(turn);
     ObjectList_ApplyCross(Body(), &axis);
 }
 

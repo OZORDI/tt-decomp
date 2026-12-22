@@ -23,7 +23,7 @@ void pongLogosContext::OnReset() {
 /** pongLogosContext::OnUpdate @ 0x82306D58 | size: 0x50 */
 void pongLogosContext::OnUpdate() {
     if (!pg_60D8_g(g_ui_context)) {
-        hsmContext_SetNextState(m_pState->m_pMachine, GAME_STATE_LEGALS);
+        fsmMachine_SetNextState(m_pState->m_pMachine, GAME_STATE_LEGALS);
     }
 }
 
@@ -36,11 +36,11 @@ void pongLogosContext::OnDraw() {
 // pongLogosState
 // ─────────────────────────────────────────────────────────────────────────────
 
-void pongLogosState::OnCreate(int) {
+void pongLogosState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-void pongLogosState::OnDestroy() {
+void pongLogosState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -57,26 +57,26 @@ void pongLogosState::Init() {
     rage_debugLog("Logos screen loaded");
 }
 
-/** pongLogosState::OnEnter @ 0x82306F18 | size: 0xC0 */
-void pongLogosState::OnEnter(int previousState) {
+/** pongLogosState::onEnterState @ 0x82306F18 | size: 0xC0 */
+void pongLogosState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_BOOT) {
         rage_debugLog("entered logos state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
     m_pContext->ResetToReady();
     FadePageGroupOut(g_ui_context, 0.0f, 0, 0, 0);
     grcDevice_beginScene(g_ui_context);
-    g_loop_obj_ptr->m_bClearColor = 1;
+    g_pShell->m_bClearColor = 1;
     GetContextStack()->SetPending(m_pContext);
 }
 
-/** pongLogosState::OnExit @ 0x82306FD8 | size: 0x94 */
-void pongLogosState::OnExit(int nextState) {
+/** pongLogosState::onExitState @ 0x82306FD8 | size: 0x94 */
+void pongLogosState::onExitState(int nextState) {
     if (nextState != GAME_STATE_LEGALS) {
         rage_debugLog("exiting logos state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
     FadePageGroupOut(g_ui_context, 0.0f, -1, 0, 0);

@@ -9,8 +9,8 @@ void*    CreatePhysicsInstance(void* physics, void* source, void* name);  // @ 0
 void*    CreateSimplePhysicsInstance(void* physics, void* source);        // @ 0x8227F810
 void     LinkPhysicsResource(void* instance, void* name);                 // @ 0x8227D220
 extern void* g_physicsSystem;    // @ 0x82606568
-extern void* g_sceneRenderObj2;  // @ 0x8260641C, the camera machine
-extern void* g_drawBucket;       // @ 0x826064F4
+extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
+extern void* g_pDrawBucketManager;  // @ 0x826064F4
 }
 
 /** The parts of the physics instance used for drawing. */
@@ -56,7 +56,7 @@ void sgPhysicalObject_Draw(void* self) {
 
     uint8_t byteResult = 0;
     float floatResult = 0.0f;
-    const uint32_t view = *reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(g_sceneRenderObj2) + 0x28);
+    const uint32_t view = *reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(g_pCameraMgr) + 0x28);
     const uint32_t viewData = ReadWord(ReadWord(view, 0x2C), 0x98);
     void* renderable = &object->m_pRenderableVtable;
 
@@ -67,7 +67,7 @@ void sgPhysicalObject_Draw(void* self) {
         object->m_unk68 = byteResult;
         const uint32_t drawable = phGuestPtr<const sgInstanceLayout>(object->m_pInstance)->m_pDrawable;
         const uint32_t bucketMask = phGuestVCall<10, uint32_t>(phGuestPtr(drawable));
-        pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_drawBucket), renderable, bucketMask);
+        pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable, bucketMask);
     } else if (!object->m_unk70) {
         phGuestVCall<1>(renderable);
     }

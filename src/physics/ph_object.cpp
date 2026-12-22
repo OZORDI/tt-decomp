@@ -14,8 +14,8 @@
 #include <string.h>
 
 extern "C" {
-extern "C" void* rage_01B8(uint32_t size, uint32_t allocationTag);      // rage allocate @ 0x820C01B8
-extern "C" void _locale_register(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0
+extern "C" void* XMemAlloc(uint32_t size, uint32_t allocationTag);      // rage allocate @ 0x820C01B8 (was rage_01B8)
+extern "C" void XMemFree(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0 (was _locale_register)
 }
 
 extern void phInstStatic_B9B8_2h(void* object);                                       // @ 0x8248B9B8
@@ -93,7 +93,7 @@ phObject* phObject::ScalarDestructor(uint32_t flags) {
     phInst_87F8(SubObject(this, 0x38));
     util_85C8(this);
     if (flags & 1) {
-        _locale_register(this, kReaderAllocationTag);
+        XMemFree(this, kReaderAllocationTag);
     }
     return this;
 }
@@ -109,7 +109,7 @@ int32_t phObject::Initialize(const InitParams* params) {
 
     int32_t result = VirtualSlot<StatusMethod>(this, 15)(this);
     if (result >= 0) {
-        m_pReadBuffer = static_cast<uint8_t*>(rage_01B8(kReadWindowSize, kReaderAllocationTag));
+        m_pReadBuffer = static_cast<uint8_t*>(XMemAlloc(kReadWindowSize, kReaderAllocationTag));
         if (m_pReadBuffer == nullptr) {
             result = kErrorOutOfMemory;
         } else {
@@ -160,7 +160,7 @@ int32_t phObject::InitializeEmpty() {
  */
 int32_t phObject::Shutdown() {
     if (m_pReadBuffer != nullptr) {
-        _locale_register(m_pReadBuffer, kReaderAllocationTag);
+        XMemFree(m_pReadBuffer, kReaderAllocationTag);
         m_pReadBuffer = nullptr;
     }
     VirtualSlot<ObjectMethod>(this, 19)(this);
@@ -406,7 +406,7 @@ int32_t phObject_SetupOutputStream(void* object, uint32_t* outObject) {
  * Allocates the zero-filled decoder context.
  */
 int32_t phObject_AllocateWorkBuffer(void** outBuffer) {
-    void* buffer = rage_01B8(kWorkBufferSize, kDecoderAllocationTag);
+    void* buffer = XMemAlloc(kWorkBufferSize, kDecoderAllocationTag);
     if (buffer == nullptr) {
         return kErrorOutOfMemory;
     }
@@ -418,7 +418,7 @@ int32_t phObject_AllocateWorkBuffer(void** outBuffer) {
 /** phObject_1F70 @ 0x82491F70 | size: 0x34 — frees decoder memory; null is allowed */
 int32_t phObject_1F70(void* memory) {
     if (memory != nullptr) {
-        _locale_register(memory, kDecoderAllocationTag);
+        XMemFree(memory, kDecoderAllocationTag);
     }
     return 0;
 }
@@ -480,7 +480,7 @@ int32_t phObject_ClearDirtyState(void* workBuffer) {
  * Frees the memory in `slot` and clears it. The first two arguments are unused.
  */
 int32_t phObject_UnregisterResource(void* /*unused*/, uint32_t /*kind*/, uint32_t* slot) {
-    _locale_register(PointerAt(slot, 0), kDecoderAllocationTag);
+    XMemFree(PointerAt(slot, 0), kDecoderAllocationTag);
     *slot = 0;
     return 0;
 }

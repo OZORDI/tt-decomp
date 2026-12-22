@@ -12,10 +12,10 @@
 #include "game/match/pong_context.hpp"
 
 extern "C" {
-extern uint32_t g_ui_state_counter;         // @ 0x825F3864  number of listeners
-extern void*    g_ui_object_ptrs[256];      // @ 0x825F3868  the listeners
-extern uint32_t g_ui_object_types[256];     // @ 0x825F3968  bit n: listens to event group n
-extern uint8_t  g_ui_object_flags[64];      // @ 0x825F3A68  same bits as pongGameEvent::m_targets
+extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of listeners
+extern void*    g_messageSinks[256];        // @ 0x825F3868  the listeners
+extern uint32_t g_messageSinkGroups[256];   // @ 0x825F3968  bit n: listens to event group n
+extern uint8_t  g_messageSinkTargets[64];   // @ 0x825F3A68  same bits as pongGameEvent::m_targets
 }
 
 namespace {
@@ -38,14 +38,14 @@ std::recursive_mutex s_queueMutex;   // @ 0x82619DA0  a critical section in the 
 void DispatchGameEvent(const pongGameEvent& event) {
     const uint32_t groupBit = 1u << (event.m_id >> kGroupShift);
     // The list may change while the listeners run.
-    for (uint32_t i = 0; i < g_ui_state_counter; ++i) {
-        if ((g_ui_object_types[i] & groupBit) == 0) {
+    for (uint32_t i = 0; i < g_messageSinkCount; ++i) {
+        if ((g_messageSinkGroups[i] & groupBit) == 0) {
             continue;
         }
-        const uint8_t flags = g_ui_object_flags[i];
+        const uint8_t flags = g_messageSinkTargets[i];
         if ((event.m_targets & kEveryone) != 0 || ((flags | event.m_targets) & kPlayerBits) != 0 ||
             (flags & kEveryone) != 0) {
-            static_cast<pongMessageSink*>(g_ui_object_ptrs[i])
+            static_cast<pongMessageSink*>(g_messageSinks[i])
                 ->OnMessage(reinterpret_cast<const pongMessage*>(&event));
         }
     }
@@ -70,8 +70,8 @@ void BeginEvent(pongGameEvent& event, int eventId, int targets) {
 
 } // namespace
 
-/** pg_E6E0_msg @ 0x8225E6E0 | size: 0x118 */
-void pg_E6E0_msg(int eventId, int targets, int argumentCount, void* arguments) {
+/** PostGameMessage @ 0x8225E6E0 (was pg_E6E0_msg) | size: 0x118 */
+void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments) {
     const std::lock_guard<std::recursive_mutex> lock(s_queueMutex);
     pongGameEvent event;
     BeginEvent(event, eventId, targets);
@@ -85,8 +85,8 @@ void pg_E6E0_msg(int eventId, int targets, int argumentCount, void* arguments) {
     SendOrQueue(event);
 }
 
-/** pg_E480 @ 0x8225E480 | size: 0x25C */
-void pg_E480(int eventId, int targets, const char* format, ...) {
+/** PostGameMessagef @ 0x8225E480 (was pg_E480) | size: 0x25C */
+void PostGameMessagef(int eventId, int targets, const char* format, ...) {
     const std::lock_guard<std::recursive_mutex> lock(s_queueMutex);
     pongGameEvent event;
     BeginEvent(event, eventId, targets);
@@ -137,6 +137,6 @@ void DispatchQueuedGameEvents() {
 
 /** Name used by the screens for the same function. The last argument was a guest address. */
 void SendContextMessage(int message, int targets, int argumentCount, int arguments) {
-    pg_E6E0_msg(message, targets, argumentCount,
-                reinterpret_cast<void*>(static_cast<uintptr_t>(static_cast<uint32_t>(arguments))));
+    PostGameMessage(message, targets, argumentCount,
+                    reinterpret_cast<void*>(static_cast<uintptr_t>(static_cast<uint32_t>(arguments))));
 }

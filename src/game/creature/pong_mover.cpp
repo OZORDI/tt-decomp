@@ -9,13 +9,13 @@
 
 #include "globals.h"
 
-extern void* g_sceneRenderObj;  // @ 0x82606430  MatchPlayerTable
+extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
 
 /** Record of the character a player uses. */
 struct CharacterRecord;
-extern void* pg_9C00_g(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 /** Two corners of a player's half of the court. */
-extern "C" void pongPlayer_9CD0_g(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
+extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
 
 extern uint8_t g_useDebugRestMatrix;    // @ 0x82606327, 0; the original name is not known
 extern float g_debugRestMatrix[16];     // @ 0x82606910
@@ -38,7 +38,7 @@ constexpr uint32_t kMoverVtable = 0x820280DC;
 constexpr float    kServeOffset = 0.25f;  // @ 0x825C8080, negated @ 0x8207A080
 
 const CharacterRestInfo& RestInfo(uint32_t playerIndex) {
-    return *((const CharacterRecord*)pg_9C00_g(g_input_obj_ptr, playerIndex))->m_restInfo;
+    return *((const CharacterRecord*)plrPlayerMgr_GetCharData(g_pGameData, playerIndex))->m_restInfo;
 }
 
 /** Half turn about the up axis: negates the x and z rows. */
@@ -89,7 +89,7 @@ void pongMover::Reset(bool isLocalPlayer) {
 
     if (!m_creature) {
         nop_8240E6D0("WTF");
-    } else if (((const MatchPlayerTable*)g_sceneRenderObj)->GetPlayer(m_playerIndex)) {
+    } else if (((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(m_playerIndex)) {
         pongCreature_7CE8_g(m_creature, "pongMover::Reset", rest, false, true, false);
     }
 
@@ -121,7 +121,7 @@ void pongMover::Reset(bool isLocalPlayer) {
 void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer) {
     std::memcpy(matrix, g_identityMatrixRef, 16 * sizeof(float));
 
-    const CreatureSlots* slots = (const CreatureSlots*)g_input_obj_ptr;
+    const CreatureSlots* slots = (const CreatureSlots*)g_pGameData;
     const uint32_t player = mover->m_playerIndex;
 
     if ((mover->m_flags & kUseRemoteRestMatrix) && !game_3C70(mover->m_remoteRestMatrix)) {
@@ -142,7 +142,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
 
     alignas(16) float lower[4];
     alignas(16) float upper[4];
-    pongPlayer_9CD0_g(g_input_obj_ptr, (int)player, lower, upper);
+    gdGameData_GetPlayerArea(g_pGameData, (int)player, lower, upper);
 
     matrix[13] = RestInfo(player).m_rootHeight;
     const uint8_t courtSide = slots->m_courtSide[player];

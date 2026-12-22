@@ -109,7 +109,7 @@ extern void phMaterialMgrImpl_UpdateActive(void* pObj);
 
 /* HSM set-next-state — validates transition via vtable[5], stores pending
  * state index at +16. @ 0x82222800 */
-extern void hsmContext_SetNextState(void* pHsm, int32_t stateIdx);
+extern void fsmMachine_SetNextState(void* pHsm, int32_t stateIdx);
 
 /* Xbox 360 video-mode query @ 0x82585F0C */
 extern void XGetVideoMode(void* pMode);
@@ -223,7 +223,7 @@ void gameLoop_Update(gameLoop* pLoop)
  *   9. Dispatch slot 12 (post-tick) on gameLoop.
  *  10. If m_bSkipRender && g_bRestartPending:
  *        clear g_bRestartPending, keep m_bSkipRender=1,
- *        call hsmContext_SetNextState(state_machine, 1).
+ *        call fsmMachine_SetNextState(state_machine, 1).
  * ═══════════════════════════════════════════════════════════════════════════ */
 void gameLoop_Tick(gameLoop* pLoop)
 {
@@ -271,7 +271,7 @@ void gameLoop_Tick(gameLoop* pLoop)
     if (pLoop->m_bSkipRender && g_bRestartPending) {
         g_bRestartPending = 0;
         pLoop->m_bSkipRender = 1;
-        hsmContext_SetNextState(&pLoop->m_stateMachine, 1);
+        fsmMachine_SetNextState(&pLoop->m_stateMachine, 1);
     }
 }
 
@@ -635,8 +635,8 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
  *        else → rage_free.
  *   3. Null SDA audio globals (+25444, +25436), load +25448,
  *      null +25440, free loaded +25448 ptr, null +25448.
- *   5. audSystem_Shutdown — full audio system teardown.
- *   6. Destroy physics world at lbl_8271A358 via VCALL slot 0.
+ *   5. fsmMachine_Stop — full audio system teardown.
+ *   6. Destroy physics world at g_pCtxManager via VCALL slot 0.
  *   7. Shutdown hsmContext at +24 via VCALL slot 6.
  *   8. Conditional grcDevice shutdown (FA58 or alt 40D0).
  *   9. Destroy net system at lbl_8271A374 → netSystem_shutdown + free.
@@ -654,7 +654,7 @@ extern void* g_audio_config_ptr;    /* SDA+25448 @ 0x82606368 */
 
 /* Audio system shutdown — destroys active device, iterates channel array
  * calling vtable[2] (Close), then calls vtable[9] (Reset). @ 0x822229C0 */
-extern void audSystem_Shutdown(gameLoop* pLoop);
+extern void fsmMachine_Stop(gameLoop* pLoop);
 
 /* GRC device shutdown variants. */
 extern void grcDevice_shutdown(void);
@@ -715,7 +715,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
     g_audio_config_ptr = NULL;  /* SDA+25448 */
 
     /* 5. Full audio system shutdown. */
-    audSystem_Shutdown(pLoop);
+    fsmMachine_Stop(pLoop);
 
     /* 6. Destroy physics world if present (VCALL slot 0 with arg 1). */
     if (g_pPhysicsWorld != NULL) {
@@ -781,7 +781,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
  *  10. Create display device via rage_obj_factory → grcDisplay (84 bytes).
  *  11. Display-mode matching loop → m_nDisplayModeIdx (+512).
  *  12. Allocate physics world container (64 bytes) → g_pPhysicsWorld (0x8271A358).
- *  13. Call audSystem_Configure with config.
+ *  13. Call fsmMachine_Start with config.
  *  14. Store config+20 to m_nUnknown504 (+504) on success.
  *
  * Config struct layout (passed in r4):
@@ -902,7 +902,7 @@ extern void* g_configCallback;
 
 /* Audio system configure — resets state index, calls vtable[8] (Reset),
  * iterates channels calling vtable[1] (Configure), then vtable[3]. @ 0x82222930 */
-extern void audSystem_Configure(gameLoop* pLoop, void* pConfig);
+extern void fsmMachine_Start(gameLoop* pLoop, void* pConfig);
 
 /* Non-widescreen init config @ 0x825EB900. */
 extern uint8_t g_nonWsConfig[];
@@ -1177,7 +1177,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     }
 
     /* 15. Configure audio system. */
-    audSystem_Configure(pLoop, pConfig);
+    fsmMachine_Start(pLoop, pConfig);
 
     /* 16. Store config+20 to m_nUnknown504 on vtable slot 6 success. */
     {

@@ -14,13 +14,13 @@ extern "C" char* rage_strDuplicate(const char* text);       // @ 0x820C29E0
 extern "C" void rage_free(void* block);                     // @ 0x820C00C0
 
 extern void* lbl_8203A928[];            // @ 0x8203A928  vtable of rage::xmlTree
-extern void* lbl_8271A314;              // @ 0x8271A314  gdShotListsView
+extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotListsView
 extern int32_t g_cutSceneShotSetIndex;  // @ 0x825C46C4  which shot set is "CutScene"; -1 until it is found
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 /** The shots cut scenes choose from. */
 inline gdShotSet* GetCutSceneShotSet() {
-    gdNamedShot* const set = static_cast<const gdShotListsView*>(lbl_8271A314)->m_ppShotSets[g_cutSceneShotSetIndex];
+    gdNamedShot* const set = static_cast<const gdShotListsView*>(g_pShotDataMgr)->m_ppShotSets[g_cutSceneShotSetIndex];
     return reinterpret_cast<gdShotSet*>(set);
 }
 

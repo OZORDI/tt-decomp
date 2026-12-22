@@ -12,20 +12,20 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_networkTimingObject;           // @ 0x8271A328 — PONGNET
-extern void* g_render_obj_ptr;                // @ 0x825EAB2C — match
-extern void* g_input_obj_ptr;                 // @ 0x825EAB28 — match settings
-extern void* g_loop_obj_ptr;                  // @ 0x825EAB30 — game loop
-extern void* g_sceneRenderObj;                // @ 0x82606430 — owner of the two players
-extern void* g_pNetworkState;                 // @ 0x8271A7B0 — session manager
+extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
+extern void* g_pMatchData;                    // @ 0x825EAB2C — match
+extern void* g_pGameData;                     // @ 0x825EAB28 — match settings
+extern void* g_pShell;                        // @ 0x825EAB30 — game loop
+extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
+extern void* g_pLiveManager;                  // @ 0x8271A7B0 — session manager
 
 extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
 extern void*   lbl_8260639C;                  // @ 0x8260639C
-extern void*   lbl_8271A31C;                  // @ 0x8271A31C
+extern void*   g_pInputDataMgr;               // @ 0x8271A31C
 extern uint8_t lbl_8261A3D0[2 * sizeof(netPlayerHitRecord)];   // @ 0x8261A3D0
 }
 
-void pg_E6E0_msg(int eventId, int targets, int argumentCount, void* arguments);   // @ 0x8225E6E0
+void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 void SinglesNetworkClient_F400_g(void* clock, void* message);                     // @ 0x823CF400
 void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamer);           // @ 0x823EA250
 
@@ -34,31 +34,31 @@ namespace pongnet {
 // ── game events ─────────────────────────────────────────────────────────────
 
 void PostEvent(int eventId, int targets) {
-    pg_E6E0_msg(eventId, targets, 0, nullptr);
+    PostGameMessage(eventId, targets, 0, nullptr);
 }
 
 void PostEvent(int eventId, int targets, int32_t argument) {
-    pg_E6E0_msg(eventId, targets, 1, &argument);
+    PostGameMessage(eventId, targets, 1, &argument);
 }
 
 void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments) {
-    pg_E6E0_msg(eventId, targets, argumentCount, arguments);
+    PostGameMessage(eventId, targets, argumentCount, arguments);
 }
 
 // The original uses the variant 0x8225E480 here, which takes a format string
 // ("f" or "i") and the arguments themselves.
 void PostEvent(int eventId, int targets, float argument) {
-    pg_E6E0_msg(eventId, targets, 1, &argument);
+    PostGameMessage(eventId, targets, 1, &argument);
 }
 
 // ── network game ────────────────────────────────────────────────────────────
 
 NetMatchTimer* GetClock() {
-    return static_cast<NetMatchTimer*>(Pointer(g_networkTimingObject, 0x0C));
+    return static_cast<NetMatchTimer*>(Pointer(g_pPongNet, 0x0C));
 }
 
 NetTimer* GetMainClock() {
-    return static_cast<NetTimer*>(Pointer(g_networkTimingObject, 0x14));
+    return static_cast<NetTimer*>(Pointer(g_pPongNet, 0x14));
 }
 
 float GetFrameTime() {
@@ -132,7 +132,7 @@ void SyncMatchTimer(const netClockTime& time, bool force) {
 }
 
 bool HasPendingHit(int playerIndex) {
-    void* hitManager = Pointer(g_networkTimingObject, 0x18);
+    void* hitManager = Pointer(g_pPongNet, 0x18);
     void* pendingHit = Pointer(hitManager, 0x1D8);
     return pendingHit != nullptr && Field<int32_t>(pendingHit, 0x08) == playerIndex;
 }
@@ -151,10 +151,10 @@ void* GetNetworkCoordinator() {
 
 /** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
 bool IsLoopInState8(bool includePrevious) {
-    if (Field<int32_t>(g_loop_obj_ptr, 0x0C) == 8) {
+    if (Field<int32_t>(g_pShell, 0x0C) == 8) {
         return true;
     }
-    return includePrevious && Field<int32_t>(g_loop_obj_ptr, 0x10) == 8;
+    return includePrevious && Field<int32_t>(g_pShell, 0x10) == 8;
 }
 
 // ── players ─────────────────────────────────────────────────────────────────
@@ -170,7 +170,7 @@ void* FindPlayer(int networkIndex) {
         return nullptr;
     }
     for (int offset : {0x74, 0x78}) {
-        void* player = Pointer(g_sceneRenderObj, offset);
+        void* player = Pointer(g_pPlayerMgr, offset);
         if (Field<int32_t>(player, 0x1D8) == networkIndex) {
             return player;
         }
@@ -185,7 +185,7 @@ netPlayerHitRecord& PlayerHitRecord(void* player) {
 
 const float* PlayerPosition(void* player) {
     const int entryOffset = (PlayerIndex(player) + 17) * 4;
-    return &Field<float>(Pointer(g_input_obj_ptr, entryOffset), 0x30);
+    return &Field<float>(Pointer(g_pGameData, entryOffset), 0x30);
 }
 
 void LockServe(void* player) {
@@ -201,11 +201,11 @@ void UnlockServe(void* player) {
 // ── match ───────────────────────────────────────────────────────────────────
 
 void* GetMatch() {
-    return g_render_obj_ptr;
+    return g_pMatchData;
 }
 
 void* GetMatchSettings() {
-    return g_input_obj_ptr;
+    return g_pGameData;
 }
 
 /** Code shared by 0x823BE4A8 and 0x823BB888. Every value is stored twice. */
@@ -227,11 +227,11 @@ void ApplyMatchSetup(const netMatchSetup& setup) {
 // ── session ─────────────────────────────────────────────────────────────────
 
 void* GetSessionManager() {
-    return g_pNetworkState;
+    return g_pLiveManager;
 }
 
 int GetLocalGamerIndex() {
-    return Field<int32_t>(lbl_8271A31C, 0x04);
+    return Field<int32_t>(g_pInputDataMgr, 0x04);
 }
 
 void* GetLocalGamer() {

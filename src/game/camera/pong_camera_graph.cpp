@@ -16,18 +16,18 @@ extern int32_t  g_cameraOnceTimerState;  // @ 0x826064C0
 extern int32_t  g_cameraHitCount;        // @ 0x826064C4
 extern float    g_cameraTransitionTime;  // @ 0x826064BC
 extern uint32_t g_cameraShotMasks;       // @ 0x826064D0
-extern uint32_t g_cameraDataPtr;         // @ 0x8271A2EC — guest address of the game data block
+extern uint32_t g_pReplayMgr;            // @ 0x8271A2EC — guest address of the game data block
 
 // Not decompiled.
 extern uint8_t pongCameraMgr_C450_g(void* node);                     // @ 0x8220C450 — is the node usable
 extern void    pongCameraMgr_7EA8_g(void* graph, void* graphs, int immediate);  // @ 0x82167EA8 — follows a transition
 extern void    game_85F0(void* graph, void* graphs);                 // @ 0x821685F0 — starts the current node's shot
 extern int     pg_2C08_g(void* shuffle);                             // @ 0x821B2C08 — next index of a shuffled order
-extern "C" void* pg_C2A0_g(void* registry, uint32_t key);            // @ 0x821DC2A0 — record of the current match
-extern void*   lbl_8271A310;                                         // registry
-extern void*   g_input_obj_ptr;                                      // @ 0x825EAB28
+extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0 (was pg_C2A0_g) — record of the current match
+extern void*   g_pLevelDataManager;                                  // registry
+extern void*   g_pGameData;                                          // @ 0x825EAB28
 
-void pongCameraMgr_7DF0_2hr(void* graph, void* graphs, int index);
+void CameraGraph_SetCurrentNode(void* graph, void* graphs, int index);
 void pongCameraMgr_8CB0_2hr(void* graphs);
 
 namespace {
@@ -119,7 +119,7 @@ constexpr uint32_t kResetParamsOffset = 0x68D24;
 void ResetTransitionGlobals() {
     g_cameraOnceTimerState = 0;
     g_cameraHitCount       = 0;
-    g_cameraTransitionTime = *GuestPtr<const float>(g_cameraDataPtr + kElapsedTimeOffset);
+    g_cameraTransitionTime = *GuestPtr<const float>(g_pReplayMgr + kElapsedTimeOffset);
     g_cameraShotMasks      = 0;
 }
 
@@ -129,8 +129,8 @@ void ResetTransitionGlobals() {
  * Shots can be limited to matches whose record has the flag at +0x20 set, or not set.
  */
 bool IsAllowedNow(const CameraNode* node) {
-    const uint32_t matchKey = *reinterpret_cast<const uint32_t*>(static_cast<const char*>(g_input_obj_ptr) + 0x28);
-    const bool flag = static_cast<const uint8_t*>(pg_C2A0_g(lbl_8271A310, matchKey))[0x20] != 0;
+    const uint32_t matchKey = *reinterpret_cast<const uint32_t*>(static_cast<const char*>(g_pGameData) + 0x28);
+    const bool flag = static_cast<const uint8_t*>(xmlNodeStruct_GetChild(g_pLevelDataManager, matchKey))[0x20] != 0;
 
     const CameraNodeLink* link = GuestPtr<const CameraNodeLink>(node->link);
     const uint32_t condition =
@@ -206,7 +206,7 @@ void pongCameraMgr_7C18(void* selfPtr, void* nodePtr, void* statePtr, uint8_t im
     const CameraGraphSet* graphs = static_cast<const CameraGraphSet*>(statePtr);
 
     ResetTransitionGlobals();
-    pongCameraMgr_7DF0_2hr(selfPtr, statePtr, node->index);
+    CameraGraph_SetCurrentNode(selfPtr, statePtr, node->index);
 
     if (immediateFlag != 0) {
         pongCameraMgr_7EA8_g(selfPtr, statePtr, 0);
@@ -216,18 +216,18 @@ void pongCameraMgr_7C18(void* selfPtr, void* nodePtr, void* statePtr, uint8_t im
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongCameraMgr_7DF0_2hr  @ 0x82167DF0 | size: 0xB4
+// CameraGraph_SetCurrentNode  @ 0x82167DF0 (was pongCameraMgr_7DF0_2hr) | size: 0xB4
 // Sets the graph's current node, resets any linked graph to its first node, and
 // prepares the graphs that the node's transitions lead to.
 // ─────────────────────────────────────────────────────────────────────────────
-void pongCameraMgr_7DF0_2hr(void* selfPtr, void* statePtr, int index) {
+void CameraGraph_SetCurrentNode(void* selfPtr, void* statePtr, int index) {
     CameraGraph*          graph  = static_cast<CameraGraph*>(selfPtr);
     const CameraGraphSet* graphs = static_cast<const CameraGraphSet*>(statePtr);
 
     graph->currentIndex    = index;
     const CameraNode* node = graph->NodeAt(index);
 
-    if (node->isLeaf == 0) pongCameraMgr_7DF0_2hr(graphs->LinkedGraph(*node), statePtr, 0);
+    if (node->isLeaf == 0) CameraGraph_SetCurrentNode(graphs->LinkedGraph(*node), statePtr, 0);
 
     for (int i = 0; i < node->transitionCount; ++i) {
         const uint32_t transition = GuestPtr<const uint32_t>(node->transitions)[i];
@@ -248,7 +248,7 @@ void pongCameraMgr_8C10(void* selfPtr) {
     for (int32_t& field : graphs->field_0x10) field = -1;
     ResetTransitionGlobals();
 
-    pongCameraMgr_7DF0_2hr(GuestPtr<void>(graphs->rootGraph), selfPtr, 0);
+    CameraGraph_SetCurrentNode(GuestPtr<void>(graphs->rootGraph), selfPtr, 0);
     pongCameraMgr_7EA8_g(GuestPtr<void>(graphs->rootGraph), selfPtr, 1);
     pongCameraMgr_8CB0_2hr(selfPtr);
 }
@@ -261,12 +261,12 @@ void pongCameraMgr_8C10(void* selfPtr) {
 void pongCameraMgr_8CB0_2hr(void* selfPtr) {
     if (g_cameraResetFlag != 0) {
         static const float kDefaults[7] = {0.5f, 0.0f, 20.0f, 1.0f, 1.0f, 2.0f, 1.0f};
-        std::memcpy(GuestPtr<void>(g_cameraDataPtr + kResetParamsOffset), kDefaults,
+        std::memcpy(GuestPtr<void>(g_pReplayMgr + kResetParamsOffset), kDefaults,
                     sizeof(kDefaults));
-        *GuestPtr<float>(g_cameraDataPtr + kField68CECOffset) = 1.0f;
+        *GuestPtr<float>(g_pReplayMgr + kField68CECOffset) = 1.0f;
         g_cameraResetFlag = 0;
     }
-    *GuestPtr<float>(g_cameraDataPtr + kField68D04Offset) = 0.8f;
+    *GuestPtr<float>(g_pReplayMgr + kField68D04Offset) = 0.8f;
 
     game_85F0(GuestPtr<void>(static_cast<const CameraGraphSet*>(selfPtr)->rootGraph), selfPtr);
 }

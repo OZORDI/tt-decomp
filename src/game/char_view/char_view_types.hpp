@@ -38,8 +38,8 @@ struct GameCharacters {
     int32_t         m_characterCount;           // +0x1C
 };
 
-extern void* g_gameDataMgr;                     // @ 0x8271A2E4
+extern void* g_pCharDataMgr;                    // @ 0x8271A2E4
 
 inline const GameCharacters* GetGameCharacters() {
-    return static_cast<const GameCharacters*>(g_gameDataMgr);
+    return static_cast<const GameCharacters*>(g_pCharDataMgr);
 }

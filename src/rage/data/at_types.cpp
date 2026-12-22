@@ -14,7 +14,7 @@
 
 extern "C" {
 extern "C" void rage_free(void* ptr);          // @ 0x820C00C0 — operator delete, null-safe
-extern "C" void* xe_EC88(uint32_t byteCount);  // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 }
 void atSingleton_0148_p39(void* obj);                                     // @ 0x82460148
 void atSingleton_6108(void* source, uint32_t zero, uint32_t* pStart,
@@ -364,7 +364,7 @@ void atSingleton_2038(void* arrayDesc, uint32_t requestedCapacity) {
     if (newCapacity > 0) {
         const bool tooLarge = requestedCapacity > 0xFFFFFFFFu / sizeof(Element224);
         const uint32_t bytes = requestedCapacity * static_cast<uint32_t>(sizeof(Element224));
-        elements = static_cast<Element224*>(xe_EC88(tooLarge ? 0xFFFFFFFFu : bytes));
+        elements = static_cast<Element224*>(rage_Alloc(tooLarge ? 0xFFFFFFFFu : bytes));
         if (elements != nullptr) {
             for (int32_t i = 0; i < newCapacity; ++i) {
                 ConstructElement224(&elements[i]);

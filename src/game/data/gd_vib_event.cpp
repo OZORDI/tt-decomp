@@ -22,7 +22,7 @@ void* g_playerStateArray = nullptr;
 
 // Global state pointers
 extern uint8_t* g_vibrationStateArray;  // @ 0x8271A364
-extern uint8_t* g_loop_obj_ptr;         // @ 0x825EAB30
+extern uint8_t* g_pShell;               // @ 0x825EAB30
 extern float g_defaultVibrationIntensity; // @ 0x8202D110
 
 /**
@@ -62,8 +62,8 @@ extern "C" void ApplyControllerVibration(
     bool shouldApplyVibration = false;
     
     if (vibrationEnabled != 0) {
-        // Check global vibration enable flag at g_loop_obj_ptr + 494
-        uint8_t globalVibrationEnabled = g_loop_obj_ptr[494];
+        // Check global vibration enable flag at g_pShell + 494
+        uint8_t globalVibrationEnabled = g_pShell[494];
         
         if (globalVibrationEnabled != 0) {
             shouldApplyVibration = true;
@@ -172,13 +172,13 @@ extern "C" bool ValidateControllerVibration(void* controller) {
  */
 gdVibEvent::~gdVibEvent() {
     // Free vibration data 2
-    if (m_vibrationData2 != nullptr) {
-        rage_free(m_vibrationData2);
+    if (m_effectName != nullptr) {
+        rage_free(m_effectName);
     }
     
     // Free vibration data 1
-    if (m_vibrationData1 != nullptr) {
-        rage_free(m_vibrationData1);
+    if (m_messageName != nullptr) {
+        rage_free(m_messageName);
     }
     
     // Call singleton cleanup
@@ -311,7 +311,7 @@ void gdVibEvent::TriggerVibration(void* playerContext) {
  * Debug string: "gdVibEvent::PostLoadProperties - Could not find effect '%s'"
  */
 void gdVibEvent::PostLoadProperties() {
-    extern void* g_vibrationMgr;  // @ 0x8271A3A8
+    extern void* g_pVibMgr;       // @ 0x8271A3A8
 
     // Call base class Initialize
     xmlNodeStruct_Initialize(this);
@@ -327,7 +327,7 @@ void gdVibEvent::PostLoadProperties() {
 
     // Search vibration manager's array for matching effect by name
     const char* vibPatternName = *(const char**)((char*)this + 24);
-    void* vibMgr = *(void**)&g_vibrationMgr;
+    void* vibMgr = *(void**)&g_pVibMgr;
     int16_t arrayCount = *(int16_t*)((char*)vibMgr + 24);
     void** arrayBase = *(void***)((char*)vibMgr + 20);
 

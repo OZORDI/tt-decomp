@@ -251,7 +251,7 @@ extern void snHsmState_Init(void* state);                                  // @ 
 extern void snHsmLocalJoinPending_TransitionFailed(void* state, void* evt);    // @ 0x823E9878
 extern void snHsmWaitingForReply_TransitionFailed(void* state, void* evt);     // @ 0x823E9920
 extern void snHsmRemoteJoinPending_TransitionFailed(void* state, void* evt);   // @ 0x823E99C8
-extern void snHsmAcceptingJoinRequest_TransitionFailed(void* state, void* evt); // @ 0x823E9A70
+extern void snHsmAcceptingJoinRequest_RaiseAcceptJoinRequestFailed(void* state, void* evt); // @ 0x823E9A70 (was snHsmAcceptingJoinRequest_TransitionFailed)
 extern void snHsmJoinPending_TransitionFailed(void* state, void* evt);         // @ 0x823E9680
 
 // Network client query functions
@@ -686,7 +686,7 @@ void snHsmAcceptingJoinRequest_OnEnter(snHsmStateBase* self) { // vfn_14
     snHsmEventData evt;
     snHsmState_Init(&evt);
     evt.m_pVtable = (void**)&g_vtable_EvtAcceptJoinRequestFailed;
-    snHsmAcceptingJoinRequest_TransitionFailed(self, &evt);
+    snHsmAcceptingJoinRequest_RaiseAcceptJoinRequestFailed(self, &evt);
 }
 
 // ============================================================================
@@ -715,7 +715,7 @@ void snHsmAcceptingJoinRequest_OnEvent(snHsmStateBase* self, void* event, bool* 
         snHsmEventData evt;
         snHsmState_Init(&evt);
         evt.m_pVtable = (void**)&g_vtable_EvtAcceptJoinRequestFailed;
-        snHsmAcceptingJoinRequest_TransitionFailed(self, &evt);
+        snHsmAcceptingJoinRequest_RaiseAcceptJoinRequestFailed(self, &evt);
         return;
     }
 
@@ -985,7 +985,7 @@ extern void* g_vtable_EvtRequestJoinOk;              // @ 0x82072D6C
 
 // Additional helpers
 extern void snJoinMachine_SessionJoinDispatch(void* self, void* cfgOrEvt);  // @ 0x823E9728
-extern void snJoinMachine_97D0(void* self, void* cfgOrEvt);                 // @ 0x823E97D0
+extern void snJoinMachine_RaiseJoinFailed(void* self, void* cfgOrEvt);      // @ 0x823E97D0 (was snJoinMachine_97D0)
 extern void snLeaveMachine_ReleaseHost(void* client, void* connectionRef);  // @ 0x823E81C0
 extern void snLeaveMachine_ForceLeave(void* self);                          // @ 0x823F0438
 extern void snSession_KickAndClose(void* self);                             // @ 0x823F0778
@@ -1077,7 +1077,7 @@ void snJoinMachine_OnSessionEvent(snJoinMachine* self, void* /*event*/, bool* ha
         snHsmEventData cfgEvt;
         snJoinMachine_MakeEvent(&cfgEvt, &g_vtable_hsmEvent);
         cfgEvt.m_pVtable = (void**)&g_vtable_EvtSessionJoinFailed;
-        snJoinMachine_97D0(self, &cfgEvt);
+        snJoinMachine_RaiseJoinFailed(self, &cfgEvt);
         return;
     }
 
@@ -1108,7 +1108,7 @@ void snJoinMachine_OnSessionEvent(snJoinMachine* self, void* /*event*/, bool* ha
         snHsmEventData cfgEvt;
         snJoinMachine_MakeEvent(&cfgEvt, &g_vtable_hsmEvent);
         cfgEvt.m_pVtable = (void**)&g_vtable_EvtSessionJoinFailed;
-        snJoinMachine_97D0(self, &cfgEvt);
+        snJoinMachine_RaiseJoinFailed(self, &cfgEvt);
         return;
     }
 
@@ -1153,7 +1153,7 @@ void snJoinMachine_OnSessionEvent(snJoinMachine* self, void* /*event*/, bool* ha
         snHsmEventData cfgEvt;
         snJoinMachine_MakeEvent(&cfgEvt, &g_vtable_hsmEvent);
         cfgEvt.m_pVtable = (void**)&g_vtable_EvtSessionJoinFailed;
-        snJoinMachine_97D0(self, &cfgEvt);
+        snJoinMachine_RaiseJoinFailed(self, &cfgEvt);
         return;
     }
 
@@ -1175,7 +1175,7 @@ void snJoinMachine_OnSessionEvent(snJoinMachine* self, void* /*event*/, bool* ha
         snHsmEventData cfgEvt;
         snJoinMachine_MakeEvent(&cfgEvt, &g_vtable_hsmEvent);
         cfgEvt.m_pVtable = (void**)&g_vtable_EvtSessionJoinFailed;
-        snJoinMachine_97D0(self, &cfgEvt);
+        snJoinMachine_RaiseJoinFailed(self, &cfgEvt);
         return;
     }
 
@@ -1232,7 +1232,7 @@ void snJoinMachine_OnEvent_JoinRequestArm(snJoinMachine* self) { // vfn_13 (inbo
         snHsmEventData cfgEvt;
         snJoinMachine_MakeEvent(&cfgEvt, &g_vtable_hsmEvent);
         cfgEvt.m_pVtable = (void**)&g_vtable_EvtSessionJoinFailed;
-        snJoinMachine_97D0(self, &cfgEvt);
+        snJoinMachine_RaiseJoinFailed(self, &cfgEvt);
         return;
     }
 
@@ -1257,7 +1257,7 @@ void snJoinMachine_OnEvent_JoinRequestArm(snJoinMachine* self) { // vfn_13 (inbo
         snHsmEventData cfgEvt;
         snJoinMachine_MakeEvent(&cfgEvt, &g_vtable_hsmEvent);
         cfgEvt.m_pVtable = (void**)&g_vtable_EvtSessionJoinFailed;
-        snJoinMachine_97D0(self, &cfgEvt);
+        snJoinMachine_RaiseJoinFailed(self, &cfgEvt);
         return;
     }
 }
@@ -1313,7 +1313,7 @@ extern uint32_t g_evtType_RemoteJoinSucceeded; // @ 0x825D1800
 extern uint32_t g_evtType_AcceptJoinRequest;   // @ 0x825D180C
 
 extern bool snSession_IsConnectionPending(void* sessionConnMap, void* connRef); // @ 0x823EA250
-extern void snJoinMachine_RaiseSessionJoinFailed(void* thisPtr, void* evt);     // @ 0x823E97D0
+extern void snJoinMachine_RaiseJoinFailed(void* thisPtr, void* evt);            // @ 0x823E97D0 (was snJoinMachine_RaiseSessionJoinFailed)
 extern void* g_vtable_EvtSessionJoinFailed_ptr; // @ .rdata
 
 namespace {
@@ -1332,7 +1332,7 @@ inline void snJoinMachine_RaiseFailure(snJoinMachine* self) {
     snHsmStackEvent evt;
     snHsmState_Init(&evt);
     evt.m_pVtable = &g_vtable_EvtSessionJoinFailed_ptr;
-    snJoinMachine_RaiseSessionJoinFailed(self, &evt);
+    snJoinMachine_RaiseJoinFailed(self, &evt);
 }
 
 // Returns the runtime event-type id for the current HSM event.

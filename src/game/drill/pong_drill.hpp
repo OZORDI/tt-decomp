@@ -67,14 +67,14 @@ public:
     virtual ~pongTrainingDrill() {}                         // [0]  @ 0x82111750
     virtual void SetConfig(gdTrainingDrillData* pConfig);   // [1]  @ 0x8210CDA0
     virtual void CallInit();                                // [2]  @ 0x8210CDA8
-    virtual void Init();                                    // [3]  @ 0x8210CDB8  clears the counters
+    virtual void Reset();                                   // [3]  @ 0x8210CDB8  clears the counters (was Init)
     virtual void Begin();                                   // [4]  @ 0x8210CDE8
     virtual void End(pongDrillShot* pShot);                 // [5]  @ 0x8210CFF0
     virtual void Update(float seconds);                     // [6]  @ 0x8210D098
     virtual bool IsFinished(uint8_t* pPassed);              // [7]  @ 0x8210D0E8  sets *pPassed when true
     virtual void Process(const uint16_t* pEvent) = 0;       // [8]  events of the game, see pongDrillEvent
     virtual void IncreaseNumTries(int count);               // [9]  @ 0x8210D128  starts the next try
-    virtual void SetUpShot(pongDrillShot* pShot);           // [10] @ 0x8210D290
+    virtual void SetUpBallHitData(pongDrillShot* pShot);    // [10] @ 0x8210D290 (was SetUpShot)
     virtual void StartShortTimer();                         // [11] @ 0x8210D310
     virtual bool HasTableTargets();                         // [12] @ 0x8210D320
     virtual float GetAimDelay();                            // [13] @ 0x8210D340
@@ -122,7 +122,7 @@ protected:
 class pongDrillMovement : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x8210DAE0
-    void Init() override;                                   // [3]  @ 0x8210DB48
+    void Reset() override;                                  // [3]  @ 0x8210DB48 (was Init)
     void Begin() override;                                  // [4]  @ 0x8210DBA0
     void End(pongDrillShot* pShot) override;                // [5]  @ 0x8210DC48
     void Update(float seconds) override;                    // [6]  @ 0x8210DC78
@@ -161,7 +161,7 @@ private:
 /** What the two serve drills share. The original repeats the functions in both vtables. */
 class pongDrillServeBase : public pongTrainingDrill {
 public:
-    void Init() override;                                   // [3]  @ 0x8210E4F8
+    void Reset() override;                                  // [3]  @ 0x8210E4F8 (was Init)
     void Update(float seconds) override;                    // [6]  @ 0x8210E538
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210E658
     void IncreaseNumTries(int count) override;              // [9]  @ 0x8210E918
@@ -207,7 +207,7 @@ public:
 class pongDrillReturn : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x8210EA68
-    void Init() override;                                   // [3]  @ 0x8210EAD0
+    void Reset() override;                                  // [3]  @ 0x8210EAD0 (was Init)
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210EB08
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82111A60
     int GetType() override;                                 // [17] @ 0x8210CC40
@@ -223,7 +223,7 @@ private:
 class pongDrillPlacement : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x8210ED38
-    void Init() override;                                   // [3]  @ 0x8210EAD0
+    void Reset() override;                                  // [3]  @ 0x8210EAD0 (was Init)
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210EB08
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82111A60
     int GetType() override;                                 // [17] @ 0x8210CC58
@@ -239,7 +239,7 @@ private:
 class pongDrillSoftShot : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x8210EDA0
-    void Init() override;                                   // [3]  @ 0x8210EE08
+    void Reset() override;                                  // [3]  @ 0x8210EE08 (was Init)
     void Begin() override;                                  // [4]  @ 0x8210EE50
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210EE88
     void IncreaseNumTries(int count) override;              // [9]  @ 0x8210F110
@@ -262,7 +262,7 @@ private:
 class pongDrillCharging : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x8210F600
-    void Init() override;                                   // [3]  @ 0x8210F668
+    void Reset() override;                                  // [3]  @ 0x8210F668 (was Init)
     void Begin() override;                                  // [4]  @ 0x8210F6C0
     void Update(float seconds) override;                    // [6]  @ 0x8210F718
     bool IsFinished(uint8_t* pPassed) override;             // [7]  @ 0x8210FA20
@@ -291,7 +291,7 @@ private:
 class pongDrillSpin : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x82110178
-    void Init() override;                                   // [3]  @ 0x821101E0
+    void Reset() override;                                  // [3]  @ 0x821101E0 (was Init)
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x82110218
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82110530
     int GetType() override;                                 // [17] @ 0x8210CCE0
@@ -308,7 +308,7 @@ private:
 class pongDrillFocusShot : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x82110720
-    void Init() override;                                   // [3]  @ 0x821101E0
+    void Reset() override;                                  // [3]  @ 0x821101E0 (was Init)
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x82110788
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82110A08
     int GetType() override;                                 // [17] @ 0x8210CCF8
@@ -325,7 +325,7 @@ private:
 class pongDrillCounterSpin : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x82110C60
-    void Init() override;                                   // [3]  @ 0x82110CC8
+    void Reset() override;                                  // [3]  @ 0x82110CC8 (was Init)
     void End(pongDrillShot* pShot) override;                // [5]  @ 0x82110D18
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x82110D68
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82111080
@@ -346,7 +346,7 @@ private:
 class pongDrillSmash : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x82111798
-    void Init() override;                                   // [3]  @ 0x8210EAD0
+    void Reset() override;                                  // [3]  @ 0x8210EAD0 (was Init)
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x82111800
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82111A60
     int GetType() override;                                 // [17] @ 0x8210CD68

@@ -30,11 +30,11 @@ public:
     virtual ~cmOperator() = default;  // [0]  @ 0x8227CBA0
 
     // Getters. Only the one that matches m_outputType gives a meaningful result.
-    virtual void GetPointer(void** ppOut) = 0;  // [1]
-    virtual void GetVector(cmVec4* pOut) = 0;   // [2]
-    virtual void GetBool(bool* pOut) = 0;       // [3]
-    virtual void GetFloat(float* pOut) = 0;     // [4]
-    virtual void GetInt(int32_t* pOut) = 0;     // [5]
+    virtual void EvaluatePointer(void** ppOut) = 0;  // [1] (was GetPointer)
+    virtual void EvaluateVector(cmVec4* pOut) = 0;  // [2] (was GetVector)
+    virtual void EvaluateBool(bool* pOut) = 0;  // [3] (was GetBool)
+    virtual void EvaluateFloat(float* pOut) = 0;  // [4] (was GetFloat)
+    virtual void EvaluateInteger(int32_t* pOut) = 0;  // [5] (was GetInt)
 
     virtual void Start() { m_flags |= kStarted; }                     // [6]  @ 0x82270F40  sets the initial state
     virtual bool VisitStart() { Start(); return true; }               // [7]  @ 0x82270F58
@@ -74,11 +74,11 @@ void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor);  // @ 0x82271
  */
 class cmEvaluatedOperator : public cmOperator {
 public:
-    void GetPointer(void** ppOut) override;  // @ 0x82262268
-    void GetVector(cmVec4* pOut) override;   // @ 0x82262258
-    void GetBool(bool* pOut) override;       // @ 0x82262248
-    void GetFloat(float* pOut) override;     // @ 0x82262238
-    void GetInt(int32_t* pOut) override;     // @ 0x82262228
+    void EvaluatePointer(void** ppOut) override;  // @ 0x82262268 (was GetPointer)
+    void EvaluateVector(cmVec4* pOut) override;  // @ 0x82262258 (was GetVector)
+    void EvaluateBool(bool* pOut) override;  // @ 0x82262248 (was GetBool)
+    void EvaluateFloat(float* pOut) override;  // @ 0x82262238 (was GetFloat)
+    void EvaluateInteger(int32_t* pOut) override;  // @ 0x82262228 (was GetInt)
 };
 
 /** cmSourceOperator — operator without ports. */

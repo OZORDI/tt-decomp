@@ -53,14 +53,14 @@ struct fxAmbientMgr {
 
     // ── virtual methods ──
     virtual ~fxAmbientMgr();                  // [0] @ 0x8237dc60
-    virtual void vfn_20();  // [20] @ 0x8237db10
-    virtual void vfn_21();  // [21] @ 0x8237e490
-    virtual void vfn_22();  // [22] @ 0x8237db48
-    virtual void vfn_23();  // [23] @ 0x8237dce8
-    virtual void vfn_24();  // [24] @ 0x8237de60
-    virtual void vfn_25();  // [25] @ 0x8237df88
-    virtual void vfn_27();  // [27] @ 0x8237e128
-    virtual void vfn_29();  // [29] @ 0x8237e3a0
+    virtual void IsType();  // [20] @ 0x8237db10 (was vfn_20)
+    virtual void RegisterFields();  // [21] @ 0x8237e490 (was vfn_21)
+    virtual void GetTypeName();  // [22] @ 0x8237db48 (was vfn_22)
+    virtual void Initialize();  // [23] @ 0x8237dce8 (was vfn_23)
+    virtual void Terminate();  // [24] @ 0x8237de60 (was vfn_24)
+    virtual void Reset();   // [25] @ 0x8237df88 (was vfn_25)
+    virtual void Update();  // [27] @ 0x8237e128 (was vfn_27)
+    virtual void Draw();    // [29] @ 0x8237e3a0 (was vfn_29)
 };
 
 // ── fxBallShadow  [vtable @ 0x82057188] ──────────────────────────
@@ -209,9 +209,9 @@ struct fxCrowdAnim {
 
     // ── virtual methods ──
     virtual ~fxCrowdAnim();                  // [0] @ 0x82387098
-    virtual void vfn_20();  // [20] @ 0x82387040
-    virtual void vfn_21();  // [21] @ 0x823872f0
-    virtual void vfn_22();  // [22] @ 0x82387088
+    virtual void IsType();  // [20] @ 0x82387040 (was vfn_20)
+    virtual void RegisterFields();  // [21] @ 0x823872f0 (was vfn_21)
+    virtual void GetTypeName();  // [22] @ 0x82387088 (was vfn_22)
 };
 
 // ── fxCrowdArchetype  [vtable @ 0x8206B024] ──────────────────────────
@@ -220,9 +220,9 @@ struct fxCrowdArchetype {
 
     // ── virtual methods ──
     virtual ~fxCrowdArchetype();                  // [0] @ 0x82386480
-    virtual void vfn_20();  // [20] @ 0x82386428
-    virtual void vfn_21();  // [21] @ 0x823866a8
-    virtual void vfn_22();  // [22] @ 0x82386470
+    virtual void IsType();  // [20] @ 0x82386428 (was vfn_20)
+    virtual void RegisterFields();  // [21] @ 0x823866a8 (was vfn_21)
+    virtual void GetTypeName();  // [22] @ 0x82386470 (was vfn_22)
 };
 
 // ── fxCrowdGfx  [vtable @ 0x8206AF9C] ──────────────────────────
@@ -283,9 +283,9 @@ struct fxLightShaftTune {
 
     // ── virtual methods ──
     virtual ~fxLightShaftTune();                  // [0] @ 0x82379590
-    virtual void vfn_20();  // [20] @ 0x82379920
-    virtual void vfn_21();  // [21] @ 0x823799e0
-    virtual void vfn_22();  // [22] @ 0x82379968
+    virtual void IsType();  // [20] @ 0x82379920 (was vfn_20)
+    virtual void RegisterFields();  // [21] @ 0x823799e0 (was vfn_21)
+    virtual void GetTypeName();  // [22] @ 0x82379968 (was vfn_22)
 };
 
 // ── fxLvlAnimData  [vtable @ 0x8206AA64] ──────────────────────────
@@ -351,13 +351,13 @@ struct fxSpecialFx {
 
     // ── virtual methods ──
     virtual ~fxSpecialFx();                          // [0]  @ 0x82427050 — atSingleton cleanup + optional delete
-    virtual bool IsCategoryA(void* obj);             // [20] @ 0x82426f08 — compare obj ptr against 2 known singletons
+    virtual bool IsType(void* obj);                  // [20] @ 0x82426f08 — compare obj ptr against 2 known singletons (was IsCategoryA)
     virtual bool IsCategoryB(void* obj);             // [22] @ 0x82426f40 — alias of vfn_20 in binary
-    virtual void InitFactoryEntry();                 // [23] @ 0x82427408 — create factory obj, iterate templates
-    virtual void ResetPalette();                     // [25] @ 0x824274e8 — clear active flags across palette entries
+    virtual void Initialize();                       // [23] @ 0x82427408 — create factory obj, iterate templates (was InitFactoryEntry)
+    virtual void Reset();                            // [25] @ 0x824274e8 — clear active flags across palette entries (was ResetPalette)
     virtual void InitFactoryEntryAlias();            // [26] @ 0x82426f40 — alias of vfn_23
-    virtual void ReleasePalette();                   // [27] @ 0x82427a78 — free palette alloc across entries
-    virtual void ReleasePaletteAlias();              // [29] @ 0x82427b08 — alias of vfn_27
+    virtual void Update();                           // [27] @ 0x82427a78 — free palette alloc across entries (was ReleasePalette)
+    virtual void Draw();                             // [29] @ 0x82427b08 — alias of vfn_27 (was ReleasePaletteAlias)
 
     // ── non-virtual manager helpers (from pass5) ──
     // Pool allocation: claim first idle entry and flag it live.

@@ -13,11 +13,11 @@
 
 extern "C" {
 extern "C" void rage_free(void* ptr);                                 // @ 0x820C00C0 — operator delete
-extern "C" void* xe_EC88(uint32_t byteCount);                         // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);                      // @ 0x820DEC88 (was xe_EC88) — operator new
 extern "C" char* rage_strDuplicate(const char* str);                  // @ 0x820C29E0
 uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
 extern "C" void nop_8240E6D0(const char* format, ...);                // @ 0x8240E6D0 — debug print, empty in retail
-extern "C" void _locale_register(void* ptr, uint32_t attributes);     // @ 0x820C02D0 — frees a physical allocation
+extern "C" void XMemFree(void* ptr, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register) — frees a physical allocation
 }
 namespace rage { uint32_t ComputeHash(const char* text); }  // @ 0x8223A818
 
@@ -59,7 +59,7 @@ uint32_t* Buckets() {
  * and does not read it.
  */
 void Resize(uint16_t bucketCount) {
-    auto* buckets = static_cast<uint32_t*>(xe_EC88(bucketCount * 4u));
+    auto* buckets = static_cast<uint32_t*>(rage_Alloc(bucketCount * 4u));
     for (uint32_t i = 0; i < bucketCount; ++i) {
         buckets[i] = 0;
     }
@@ -130,7 +130,7 @@ void* atSingleton_4E68_g(void* map, const char* name, void* const* declarator) {
     (void)map;
     if (g_declaratorMap.m_bucketCount == 0) {
         g_declaratorMap.m_bucketCount = 11;
-        g_declaratorMap.m_buckets = GuestAddress(xe_EC88(11 * 4));
+        g_declaratorMap.m_buckets = GuestAddress(rage_Alloc(11 * 4));
         for (uint32_t i = 0; i < g_declaratorMap.m_bucketCount; ++i) {
             Buckets()[i] = 0;
         }
@@ -140,7 +140,7 @@ void* atSingleton_4E68_g(void* map, const char* name, void* const* declarator) {
     }
 
     const uint32_t bucket = rage::ComputeHash(name) % g_declaratorMap.m_bucketCount;
-    auto* node = static_cast<DeclaratorNode*>(xe_EC88(sizeof(DeclaratorNode)));
+    auto* node = static_cast<DeclaratorNode*>(rage_Alloc(sizeof(DeclaratorNode)));
     if (node != nullptr) {
         char* key = rage_strDuplicate(name);
         const uint32_t next = Buckets()[bucket];
@@ -169,7 +169,7 @@ void rage_4B68(void* declarator) {
     if (--references != 0) {
         return;
     }
-    _locale_register(declarator, 0x24800000);
+    XMemFree(declarator, 0x24800000);
 
     int32_t bucket = 0;
     uint32_t address = FirstNodeFrom(bucket);

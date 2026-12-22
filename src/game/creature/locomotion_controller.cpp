@@ -16,7 +16,7 @@
 #include <cmath>
 
 /** Two corners of a player's half of the court. */
-extern "C" void pongPlayer_9CD0_g(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
+extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
 
 namespace {
 
@@ -40,7 +40,7 @@ float EdgeBlend(float distance, float nearDistance, float farDistance) {
 }
 
 const CreatureSlots& Slots() {
-    return *(const CreatureSlots*)g_input_obj_ptr;
+    return *(const CreatureSlots*)g_pGameData;
 }
 
 }  // namespace
@@ -195,7 +195,7 @@ float pongLocomotionController::GetDistanceToEdge(float angle) {
 
 /** pongLocomotionController::GetBounds @ 0x820D3F68 | size: 0x3C */
 bool pongLocomotionController::GetBounds(float* lower, float* upper) {
-    pongPlayer_9CD0_g(g_input_obj_ptr, m_creature->m_playerIndex, lower, upper);
+    gdGameData_GetPlayerArea(g_pGameData, m_creature->m_playerIndex, lower, upper);
     return true;
 }
 

@@ -25,14 +25,14 @@ struct gdStatsGameDataView {
     gdStatsCharacterView** m_ppCharacters;  // +0x18
     int32_t m_characterCount;               // +0x1C
 };
-extern void* g_gameDataMgr;                 // @ 0x8271A2E4
+extern void* g_pCharDataMgr;                // @ 0x8271A2E4
 
 // Options object; which class it is has not been worked out.
 struct gdStatsOptionsView {
     uint8_t m_unk00[0x34];
     int32_t m_language;                     // +0x34  0 is English, the only one to show mph
 };
-extern void* lbl_8271A364;                  // @ 0x8271A364
+extern void* g_pOptionsData;                // @ 0x8271A364
 
 namespace {
 
@@ -122,7 +122,7 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
     }
 
     case STAT_FORMAT_SPEED: {
-        const bool metric = static_cast<gdStatsOptionsView*>(lbl_8271A364)->m_language != 0;
+        const bool metric = static_cast<gdStatsOptionsView*>(g_pOptionsData)->m_language != 0;
         const float speed = value->m_float * (metric ? 3.6f : 2.237f);
         CopyLocalizedText("stxt_stats_speed", name, sizeof(name));
         snprintf(text, textSize, "%.2f %s", speed, name);
@@ -130,7 +130,7 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
     }
 
     case STAT_FORMAT_CHARACTER: {
-        const gdStatsGameDataView* gameData = static_cast<gdStatsGameDataView*>(g_gameDataMgr);
+        const gdStatsGameDataView* gameData = static_cast<gdStatsGameDataView*>(g_pCharDataMgr);
         const int character = value->m_int;
         if (character >= 0 && character < gameData->m_characterCount) {
             snprintf(name, sizeof(name), "name_%s", gameData->m_ppCharacters[character]->m_pNames->m_pName);

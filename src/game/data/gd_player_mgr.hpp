@@ -25,16 +25,16 @@ struct plrPlayerMgr {
 
     // ── virtual methods ──
     virtual ~plrPlayerMgr();                  // [0] @ 0x82188d40
-    virtual void PostLoadProperties();  // [20] @ 0x82188b38
-    virtual void Validate();  // [21] @ 0x82189ad8
-    virtual void PostLoadChildren();  // [22] @ 0x82188b70
-    virtual void vfn_23();  // [23] @ 0x82188dd8
-    virtual void vfn_24();  // [24] @ 0x821893d8
-    virtual void vfn_25();  // [25] @ 0x821894c8
-    virtual void vfn_27();  // [27] @ 0x82189548
-    virtual void vfn_28();  // [28] @ 0x821899e8
-    virtual void vfn_29();  // [29] @ 0x82189a70
-    virtual void vfn_30();  // [30] @ 0x82189ad0
+    virtual void IsType();              // [20] @ 0x82188b38 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x82189ad8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x82188b70 (was PostLoadChildren)
+    virtual void Initialize();  // [23] @ 0x82188dd8 (was vfn_23)
+    virtual void Terminate();  // [24] @ 0x821893d8 (was vfn_24)
+    virtual void Reset();   // [25] @ 0x821894c8 (was vfn_25)
+    virtual void Update();  // [27] @ 0x82189548 (was vfn_27)
+    virtual void PostUpdate();  // [28] @ 0x821899e8 (was vfn_28)
+    virtual void Draw();    // [29] @ 0x82189a70 (was vfn_29)
+    virtual void DrawDebug();  // [30] @ 0x82189ad0 (was vfn_30)
     virtual void vfn_31();  // [31] @ 0x82189600
     virtual void vfn_32();  // [32] @ 0x82189738
 };
@@ -52,12 +52,12 @@ struct plrPropMgr {
 
     // ── virtual methods ──
     virtual ~plrPropMgr();                  // [0] @ 0x823d45c0
-    virtual uint8_t PostLoadProperties();   // [20] @ 0x823d4630
-    virtual void Validate();                // [21] @ 0x823d4730
-    virtual void* PostLoadChildren();       // [22] @ 0x823d4668
-    virtual void InitAssets();              // [23] @ 0x823d47a0
-    virtual void ReleaseAssets();           // [24] @ 0x823d47f8
-    virtual void SetObjectFlags();          // [25] @ 0x823d4860
+    virtual uint8_t IsType();               // [20] @ 0x823d4630 (was PostLoadProperties)
+    virtual void RegisterFields();          // [21] @ 0x823d4730 (was Validate)
+    virtual void* GetTypeName();            // [22] @ 0x823d4668 (was PostLoadChildren)
+    virtual void Initialize();              // [23] @ 0x823d47a0 (was InitAssets)
+    virtual void Terminate();               // [24] @ 0x823d47f8 (was ReleaseAssets)
+    virtual void Reset();                   // [25] @ 0x823d4860 (was SetObjectFlags)
 };
 
 // ── plrSwingLogic  [vtable @ 0x8203A48C] ──────────────────────────

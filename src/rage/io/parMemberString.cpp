@@ -100,7 +100,7 @@ void parMemberString::ApplyOperator(const cmOperator* pValueOperator, std::uint3
             if ((GetMemberFlags(this) & kFlagIndirectStorage) != 0u) {
                 auto* pointer = ResolveAddress<Address32>(GetMemberBaseAddress(this) + memberOffset);
                 *pointer = static_cast<Address32>(
-                    reinterpret_cast<std::uintptr_t>(xe_EC88(payload->m_textLength + 1u)));
+                    reinterpret_cast<std::uintptr_t>(rage_Alloc(payload->m_textLength + 1u)));
                 std::memcpy(ResolveAddress<void>(*pointer), ResolveAddress<const void>(payload->m_pText),
                             payload->m_textLength);
                 *ResolveAddress<char>(*pointer + payload->m_textLength) = '\0';

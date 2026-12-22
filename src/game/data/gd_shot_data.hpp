@@ -25,10 +25,10 @@ struct gdShotData {
 
     // ── virtual methods ──
     virtual ~gdShotData();                  // [0] @ 0x821dcac8
-    virtual void vfn_2();  // [2] @ 0x821dccb0
-    virtual void PostLoadProperties();  // [20] @ 0x821dcb40
-    virtual void Validate();  // [21] @ 0x821dcc28
-    virtual void PostLoadChildren();  // [22] @ 0x821dcb88
+    virtual void PostLoadProperties();  // [2] @ 0x821dccb0 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x821dcb40 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821dcc28 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821dcb88 (was PostLoadChildren)
 };
 
 // ── gdShotDataMgr  [vtable @ 0x8203F63C] ──────────────────────────
@@ -45,10 +45,10 @@ struct gdShotMultiSet {
 
     // ── virtual methods ──
     virtual ~gdShotMultiSet();                  // [0] @ 0x821dd428
-    virtual void vfn_3();  // [3] @ 0x821dd5c0
-    virtual void PostLoadProperties();  // [20] @ 0x821dd4a0
-    virtual void Validate();  // [21] @ 0x821dd038
-    virtual void PostLoadChildren();  // [22] @ 0x821dd4f8
+    virtual void PostLoadChildren();  // [3] @ 0x821dd5c0 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821dd4a0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821dd038 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821dd4f8 (was PostLoadChildren)
     virtual void vfn_24();  // [24] @ 0x821dd750
     virtual void vfn_25();  // [25] @ 0x821dd770
     virtual void vfn_26();  // [26] @ 0x821dd790
@@ -67,7 +67,7 @@ struct gdShotName : public xmlDataNode {
     ~gdShotName() override;                         // [0]  @ 0x821DCD20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCD88
     void RegisterFields() override;                 // [21] @ 0x821DCE60
-    const char* GetKey() const override;            // [22] @ 0x821DCDD0
+    const char* GetTypeName() const override;       // [22] @ 0x821DCDD0 (was GetKey)
 };
 
 // ── gdShotSet  [vtable @ 0x8203F5B4] ──────────────────────────
@@ -85,10 +85,10 @@ struct gdShotSet : public xmlDataNode {
     int32_t m_current = 0;              // +0x28
 
     ~gdShotSet() override;                          // [0]  @ 0x821DCE80 (body 0x821DCED0)
-    void OnChildrenLoaded() override;               // [3]  @ 0x821DD0A0
+    void PostLoadChildren() override;               // [3]  @ 0x821DD0A0 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCF40
     void RegisterFields() override;                 // [21] @ 0x821DD038
-    const char* GetKey() const override;            // [22] @ 0x821DCF88
+    const char* GetTypeName() const override;       // [22] @ 0x821DCF88 (was GetKey)
     virtual int32_t GetShotCount() const;           // [23] @ 0x821DD1D8
     virtual gdNamedShot* GetShot(int32_t position) const;           // [24] @ 0x821DD1E0
     virtual int32_t GetShotIndex(int32_t position) const;           // [25] @ 0x821DD218

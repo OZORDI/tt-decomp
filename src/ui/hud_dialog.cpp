@@ -13,7 +13,7 @@
 #include <cstring>
 
 extern const uint8_t g_defaultViewportRect[16];     // @ 0x8261A0C0  16 zero bytes in the image
-extern void* g_dialogQueue;                         // @ 0x8271A33C
+extern void* g_pDialogManager;                      // @ 0x8271A33C
 
 // Takes the next waiting dialog out of the queue. Returns false when there is
 // none. Both callers seen pass -1 for the last two arguments. @ 0x822ECD68
@@ -85,7 +85,7 @@ bool hudDialog::PollFinished() {
     }
 
     Request nextRequest;
-    if (!dialogQueue_TakeNext(g_dialogQueue, &nextRequest, -1, -1)) {
+    if (!dialogQueue_TakeNext(g_pDialogManager, &nextRequest, -1, -1)) {
         return true;
     }
     OnEnter();

@@ -95,9 +95,8 @@ void XeTlsBlock_BindMainThread(XeTlsBlock* heap)
     heap->m_vtable = 0x820332C4u;      /* base class */
 }
 
-/* Two more names that other files use for 0x820C0038. */
-void xe_main_thread_init(void)      { sysMemAllocator_InitMainThread(); }
-void xe_main_thread_init_0038(void) { sysMemAllocator_InitMainThread(); }
+/* Another name that other files use for 0x820C0038. */
+void xe_main_thread_init(void) { sysMemAllocator_InitMainThread(); }
 
 /* ── Last error ──────────────────────────────────────────────────────────── */
 

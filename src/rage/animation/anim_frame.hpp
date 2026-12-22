@@ -257,10 +257,10 @@ void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame);
 void AnimSkeleton_Delete(AnimSkeleton* skeleton);
 
 /** Works out all bone matrices from the local pose. @ 0x8214C8F8 */
-void LocomotionStateAnim_C8F8_g(void* skeleton);
+void AnimSkeleton_CalcBoneMatrices(void* skeleton);
 
 /** Puts every local matrix back to the rest pose. @ 0x8214C880 */
-void util_C880(void* skeleton);
+void AnimSkeleton_ResetLocalMatrices(void* skeleton);
 
 /** Bone matrix relative to its parent, joint rotations included. @ 0x82137E68 */
 void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix);

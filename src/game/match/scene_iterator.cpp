@@ -19,10 +19,8 @@
 //   +0x0C : first-child link (primary descent)
 //
 // All three are free functions — they operate on an iterator record
-// passed by pointer, NOT on a pongGameContext. The names are kept in
-// pongGameContext_* form because the debug symbols live under that
-// prefix in the binary. Extern-"C" wrappers match the 4 existing call
-// sites in OnUpdate/OnRender above.
+// passed by pointer, NOT on a pongGameContext. Extern-"C" wrappers match
+// the 4 existing call sites in OnUpdate/OnRender above.
 // ────────────────────────────────────────────────────────────────────────────
 
 namespace {
@@ -44,7 +42,7 @@ struct sgNode {
     uint32_t m_pFirstChild;  // +0x0C
 };
 
-// Shared debug-log format string referenced by pongGameContext_A070.
+// Shared debug-log format string referenced by sgIter_SkipNonSgNodes.
 static constexpr uint32_t kSgIterSkipFormat = 0x82071DC8u;  // "sgIter - Skipping non-sgNode '%s'"
 
 } // namespace
@@ -52,16 +50,16 @@ static constexpr uint32_t kSgIterSkipFormat = 0x82071DC8u;  // "sgIter - Skippin
 extern "C" {
 
 /**
- * pongGameContext_A0F8_h  @ 0x823DA0F8 | size: 0x40
+ * sgIter_NextFromParent  @ 0x823DA0F8 (was pongGameContext_A0F8_h) | size: 0x40
  *
  * "Find leftmost descendant with a first-child link, stopping at the
  * root sentinel." Walks the +4/+8 chain of `iter->m_pCurrent`. Returns
  * the +8 (right-sibling) of the first node whose own first-child (+8)
  * slot is non-null; returns 0 if the chain hits the root or dead-ends.
  *
- * Called from pongGameContext_9FD0_w when a direct descent failed.
+ * Called from sgIter_Next when a direct descent failed.
  */
-void* pongGameContext_A0F8_h(void* iterPtr, void* nodePtr) {
+void* sgIter_NextFromParent(void* iterPtr, void* nodePtr) {
     sgIterRec* iter = reinterpret_cast<sgIterRec*>(iterPtr);
     sgNode*    node = reinterpret_cast<sgNode*>(nodePtr);
 
@@ -87,19 +85,19 @@ void* pongGameContext_A0F8_h(void* iterPtr, void* nodePtr) {
 }
 
 /**
- * pongGameContext_9FD0_w  @ 0x823D9FD0 | size: 0x9C
+ * sgIter_Next  @ 0x823D9FD0 (was pongGameContext_9FD0_w) | size: 0x9C
  *
  * Iterator advance: given `iter` (sgIterRec), consult `iter->m_pCurrent`
  * and compute the next-in-pre-order node. Priority:
  *   1. descend into +12 (first-child) if present;
  *   2. if sibling chain is empty (current is root), park at null;
  *   3. if current has a right-sibling +8, take it;
- *   4. else fall back to pongGameContext_A0F8_h to bubble up and find
+ *   4. else fall back to sgIter_NextFromParent to bubble up and find
  *      the next-right across ancestors.
  * After choosing the new node, store it into iter+4 and call
- * pongGameContext_A070 to visit / recurse.
+ * sgIter_SkipNonSgNodes to visit / recurse.
  */
-void pongGameContext_9FD0_w(void* iterPtr) {
+void sgIter_Next(void* iterPtr) {
     sgIterRec* iter = reinterpret_cast<sgIterRec*>(iterPtr);
     uint32_t   nextRaw = 0;
 
@@ -137,7 +135,7 @@ void pongGameContext_9FD0_w(void* iterPtr) {
                             fallback = reinterpret_cast<void*>(
                                 static_cast<uintptr_t>(leftNode->m_pRight));
                         } else {
-                            fallback = pongGameContext_A0F8_h(iter, leftNode);
+                            fallback = sgIter_NextFromParent(iter, leftNode);
                         }
                     }
                     nextRaw = fallback
@@ -150,22 +148,22 @@ void pongGameContext_9FD0_w(void* iterPtr) {
     }
 
     iter->m_pCurrent = nextRaw;
-    pongGameContext_A070(iter);
+    sgIter_SkipNonSgNodes(iter);
 }
 
 /**
- * pongGameContext_A070  @ 0x823DA070 | size: 0x88
+ * sgIter_SkipNonSgNodes  @ 0x823DA070 (was pongGameContext_A070) | size: 0x88
  *
  * Visit the iterator's current node: VCALL slot 20 (type-gate — byte
  * offset +80 on the node's vtable). Returns early if the gate reports
  * nonzero (wrong node type). Otherwise VCALL slot 19 (byte +76, the
  * node's name getter) and feed it through the debug sink with the
  * "sgIter - Skipping non-sgNode '%s'" format at 0x82071DC8, then recurse
- * through pongGameContext_9FD0_w to advance.
+ * through sgIter_Next to advance.
  *
  * Mutates: none on iter directly (9FD0_w does the store).
  */
-void pongGameContext_A070(void* iterPtr) {
+void sgIter_SkipNonSgNodes(void* iterPtr) {
     sgIterRec* iter = reinterpret_cast<sgIterRec*>(iterPtr);
     uint32_t   curRaw = iter->m_pCurrent;
     if (curRaw == 0) {
@@ -192,7 +190,7 @@ void pongGameContext_A070(void* iterPtr) {
                  name);
 
     // Tail-recurse through the advance function.
-    pongGameContext_9FD0_w(iter);
+    sgIter_Next(iter);
 }
 
 } // extern "C"

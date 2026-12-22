@@ -18,7 +18,7 @@
 
 #include "pong_camera_conditions.hpp"
 
-extern uint32_t g_cameraDataPtr;    // @ 0x8271A2EC — guest address of the game data block
+extern uint32_t g_pReplayMgr;       // @ 0x8271A2EC — guest address of the game data block
 
 namespace {
 
@@ -38,7 +38,7 @@ struct TimelineEvent {
 };
 static_assert(sizeof(TimelineEvent) == 20, "TimelineEvent stride");
 
-// Position in a ring; persists between pg_6F68 calls.
+// Position in a ring; persists between EventTimeline_FindEventInWindow calls.
 struct RingCursor {
     int32_t index;     // +0x00
     int32_t capacity;  // +0x04
@@ -46,7 +46,7 @@ struct RingCursor {
 
 struct EventTimeline {
     uint8_t    _pad_0x00[8];
-    int32_t    searchLimit;  // +0x08  most slots pg_6F68 examines to find the window
+    int32_t    searchLimit;  // +0x08  most slots EventTimeline_FindEventInWindow examines to find the window
     uint32_t   events;       // +0x0C  guest TimelineEvent*
     int32_t    end;          // +0x10  one past the last event
     uint8_t    _pad_0x14[4];
@@ -96,7 +96,7 @@ bool EventMatchesConditions(const TimelineEvent& event, const EventCondition* co
                             int conditionCount) {
     if (conditions == nullptr || conditionCount <= 0) return true;
 
-    const uint32_t ringAddress = *GuestPtr<const uint32_t>(g_cameraDataPtr + kPropertyRingOffset);
+    const uint32_t ringAddress = *GuestPtr<const uint32_t>(g_pReplayMgr + kPropertyRingOffset);
     const PropertyRing* ring = GuestPtr<const PropertyRing>(ringAddress);
 
     for (int c = 0; c < conditionCount; ++c) {
@@ -155,7 +155,7 @@ bool IsInWindow(const TimelineEvent& event, float start, float length) {
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongCameraMgr_6E08 @ 0x82216E08 | size: 0x15C
+// EventTimeline_FindNextEvent @ 0x82216E08 (was pongCameraMgr_6E08) | size: 0x15C
 //
 // Finds the first event at or after query->time whose mode matches and whose
 // properties satisfy every condition. On success, writes the event's time to
@@ -164,8 +164,8 @@ bool IsInWindow(const TimelineEvent& event, float start, float length) {
 // `conditions` points to `conditionCount` EventCondition records, or is null
 // to match on mode alone.
 // ─────────────────────────────────────────────────────────────────────────────
-uint8_t pongCameraMgr_6E08(void* gameState, EventQuery* query, int mode,
-                           const EventCondition* conditions, int conditionCount) {
+uint8_t EventTimeline_FindNextEvent(void* gameState, EventQuery* query, int mode,
+                                    const EventCondition* conditions, int conditionCount) {
     const EventTimeline* timeline = static_cast<const EventTimeline*>(gameState);
     const TimelineEvent* events   = GuestPtr<const TimelineEvent>(timeline->events);
 
@@ -187,7 +187,7 @@ uint8_t pongCameraMgr_6E08(void* gameState, EventQuery* query, int mode,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pg_6F68 @ 0x82216F68 | size: 0x310
+// EventTimeline_FindEventInWindow @ 0x82216F68 (was pg_6F68) | size: 0x310
 //
 // Like 6E08, but only considers events inside the time window given by the query
 // (start time, length), and resumes from the timeline's saved cursor.
@@ -196,8 +196,8 @@ uint8_t pongCameraMgr_6E08(void* gameState, EventQuery* query, int mode,
 // event, then walks forward until an event matches or the window ends. On
 // success, writes the event's time to query->time and returns true.
 // ─────────────────────────────────────────────────────────────────────────────
-extern "C" bool pg_6F68(void* gameState, EventQuery* query, int mode,
-                        const EventCondition* conditions, int conditionCount) {
+extern "C" bool EventTimeline_FindEventInWindow(void* gameState, EventQuery* query, int mode,
+                                                const EventCondition* conditions, int conditionCount) {
     EventTimeline*       timeline = static_cast<EventTimeline*>(gameState);
     const TimelineEvent* events   = GuestPtr<const TimelineEvent>(timeline->events);
     RingCursor&          cursor   = timeline->cursor;

@@ -69,8 +69,8 @@ bool gdCutSceneNames::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCutSceneNames::GetKey @ 0x8240E640 | size: 0xC */
-const char* gdCutSceneNames::GetKey() const {
+/** gdCutSceneNames::GetTypeName @ 0x8240E640 | size: 0xC */
+const char* gdCutSceneNames::GetTypeName() const {
     return "gdCutSceneNames";
 }
 
@@ -80,9 +80,9 @@ gdCSNameData::~gdCSNameData() {
     rage_free(m_fileName);
 }
 
-/** gdCSNameData::OnFieldsLoaded @ 0x8240E828 | size: 0xA8 */
-void gdCSNameData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSNameData::PostLoadProperties @ 0x8240E828 | size: 0xA8 */
+void gdCSNameData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_debugLog(g_str_gdCSNameData_missingFileName);
     }
@@ -105,8 +105,8 @@ void gdCSNameData::RegisterFields() {
     RegisterSerializedField(this, "TriggerMsg", &m_triggerMessage, &g_stringFieldType, 0);
 }
 
-/** gdCSNameData::GetKey @ 0x8240E720 | size: 0xC */
-const char* gdCSNameData::GetKey() const {
+/** gdCSNameData::GetTypeName @ 0x8240E720 | size: 0xC */
+const char* gdCSNameData::GetTypeName() const {
     return "gdCSNameData";
 }
 
@@ -133,9 +133,9 @@ gdCutSceneData::~gdCutSceneData() {
     rage_free(m_skipMessage);
 }
 
-/** gdCutSceneData::OnFieldsLoaded @ 0x8240EA10 | size: 0x68 */
-void gdCutSceneData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCutSceneData::PostLoadProperties @ 0x8240EA10 | size: 0x68 */
+void gdCutSceneData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_skipMessage != nullptr) {
         m_skipMessageId = FindCutSceneMessage(m_skipMessage);
         if (m_skipMessageId == 0) {
@@ -155,8 +155,8 @@ void gdCutSceneData::RegisterFields() {
     RegisterSerializedField(this, "SkippableBy", &m_skippableBy, &g_xmlType_Int, 0);
 }
 
-/** gdCutSceneData::GetKey @ 0x82347030 | size: 0xC */
-const char* gdCutSceneData::GetKey() const {
+/** gdCutSceneData::GetTypeName @ 0x82347030 | size: 0xC */
+const char* gdCutSceneData::GetTypeName() const {
     return "CutScene";
 }
 
@@ -169,8 +169,8 @@ bool gdCSActionDoTogetherData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionDoTogetherData::GetKey @ 0x823470D8 | size: 0xC */
-const char* gdCSActionDoTogetherData::GetKey() const {
+/** gdCSActionDoTogetherData::GetTypeName @ 0x823470D8 | size: 0xC */
+const char* gdCSActionDoTogetherData::GetTypeName() const {
     return "DoTogether";
 }
 
@@ -179,8 +179,8 @@ bool gdCSActionDoInOrderData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionDoInOrderData::GetKey @ 0x82347170 | size: 0xC */
-const char* gdCSActionDoInOrderData::GetKey() const {
+/** gdCSActionDoInOrderData::GetTypeName @ 0x82347170 | size: 0xC */
+const char* gdCSActionDoInOrderData::GetTypeName() const {
     return "DoInOrder";
 }
 
@@ -195,8 +195,8 @@ void gdCSActionLoopData::RegisterFields() {
     RegisterSerializedField(this, "NumTimes", &m_numTimes, &g_xmlType_Int, 0);
 }
 
-/** gdCSActionLoopData::GetKey @ 0x82347208 | size: 0xC */
-const char* gdCSActionLoopData::GetKey() const {
+/** gdCSActionLoopData::GetTypeName @ 0x82347208 | size: 0xC */
+const char* gdCSActionLoopData::GetTypeName() const {
     return "Loop";
 }
 
@@ -205,8 +205,8 @@ bool gdCSActionElseData::IsType(uint32_t typeId) const {
     return IsActionTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSActionElseData::GetKey @ 0x82347360 | size: 0xC */
-const char* gdCSActionElseData::GetKey() const {
+/** gdCSActionElseData::GetTypeName @ 0x82347360 | size: 0xC */
+const char* gdCSActionElseData::GetTypeName() const {
     return "Else";
 }
 
@@ -222,13 +222,13 @@ gdCSActionIfData::~gdCSActionIfData() {
 }
 
 /**
- * gdCSActionIfData::OnFieldsLoaded @ 0x8240ED80 | size: 0x320
+ * gdCSActionIfData::PostLoadProperties @ 0x8240ED80 | size: 0x320
  *
  * Turns the names into numbers and reports what the condition needs but does
  * not have. A missing "Condition" crashes here, as in the original.
  */
-void gdCSActionIfData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+void gdCSActionIfData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
 
     int condition = 0;
     while (condition < kConditionCount && std::strcmp(kConditionNames[condition], m_conditionName) != 0) {
@@ -302,8 +302,8 @@ void gdCSActionIfData::RegisterFields() {
     RegisterSerializedField(this, "ArenaType", &m_arenaTypeName, &g_stringFieldType, 0);
 }
 
-/** gdCSActionIfData::GetKey @ 0x823472A8 | size: 0xC */
-const char* gdCSActionIfData::GetKey() const {
+/** gdCSActionIfData::GetTypeName @ 0x823472A8 | size: 0xC */
+const char* gdCSActionIfData::GetTypeName() const {
     return "If";
 }
 
@@ -322,8 +322,8 @@ void gdCSActionWaitData::RegisterFields() {
     RegisterSerializedField(this, "Time", &m_time, &g_floatFieldType, 0);
 }
 
-/** gdCSActionWaitData::GetKey @ 0x823473F8 | size: 0xC */
-const char* gdCSActionWaitData::GetKey() const {
+/** gdCSActionWaitData::GetTypeName @ 0x823473F8 | size: 0xC */
+const char* gdCSActionWaitData::GetTypeName() const {
     return "Wait";
 }
 
@@ -336,9 +336,9 @@ gdCSActionCamAnimData::~gdCSActionCamAnimData() {
     rage_free(m_fileName);
 }
 
-/** gdCSActionCamAnimData::OnFieldsLoaded @ 0x8240F2A0 | size: 0x6C */
-void gdCSActionCamAnimData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionCamAnimData::PostLoadProperties @ 0x8240F2A0 | size: 0x6C */
+void gdCSActionCamAnimData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_debugLog(g_str_gdCSActionCamAnimData_missingFileName);
     }
@@ -356,8 +356,8 @@ void gdCSActionCamAnimData::RegisterFields() {
     RegisterSerializedField(this, "NoRepeat", &m_isNoRepeat, &g_boolFieldType, 0);
 }
 
-/** gdCSActionCamAnimData::GetKey @ 0x82347498 | size: 0xC */
-const char* gdCSActionCamAnimData::GetKey() const {
+/** gdCSActionCamAnimData::GetTypeName @ 0x82347498 | size: 0xC */
+const char* gdCSActionCamAnimData::GetTypeName() const {
     return "CamAnim";
 }
 
@@ -370,9 +370,9 @@ gdCSActionCharAnimData::~gdCSActionCharAnimData() {
     rage_free(m_fileName);
 }
 
-/** gdCSActionCharAnimData::OnFieldsLoaded @ 0x8240F450 | size: 0x84 */
-void gdCSActionCharAnimData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionCharAnimData::PostLoadProperties @ 0x8240F450 | size: 0x84 */
+void gdCSActionCharAnimData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_playerId == -1) {
         rage_debugLog(g_str_gdCSActionCharAnimData_missingPlayerId);
     }
@@ -396,8 +396,8 @@ void gdCSActionCharAnimData::RegisterFields() {
     RegisterSerializedField(this, "NoRepeatCam", &m_isNoRepeatCam, &g_boolFieldType, 0);
 }
 
-/** gdCSActionCharAnimData::GetKey @ 0x82347538 | size: 0xC */
-const char* gdCSActionCharAnimData::GetKey() const {
+/** gdCSActionCharAnimData::GetTypeName @ 0x82347538 | size: 0xC */
+const char* gdCSActionCharAnimData::GetTypeName() const {
     return "CharAnim";
 }
 
@@ -405,9 +405,9 @@ const char* gdCSActionCharAnimData::GetKey() const {
 // gdCSActionCharVisibleData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdCSActionCharVisibleData::OnFieldsLoaded @ 0x8240F5C0 | size: 0x44 */
-void gdCSActionCharVisibleData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionCharVisibleData::PostLoadProperties @ 0x8240F5C0 | size: 0x44 */
+void gdCSActionCharVisibleData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_playerId == -1) {
         rage_debugLog(g_str_gdCSActionCharVisibleData_missingPlayerId);
     }
@@ -425,8 +425,8 @@ void gdCSActionCharVisibleData::RegisterFields() {
     RegisterSerializedField(this, "Visible", &m_isVisible, &g_boolFieldType, 0);
 }
 
-/** gdCSActionCharVisibleData::GetKey @ 0x823475E8 | size: 0xC */
-const char* gdCSActionCharVisibleData::GetKey() const {
+/** gdCSActionCharVisibleData::GetTypeName @ 0x823475E8 | size: 0xC */
+const char* gdCSActionCharVisibleData::GetTypeName() const {
     return "CharVisible";
 }
 
@@ -440,9 +440,9 @@ gdCSActionPlayAudioData::~gdCSActionPlayAudioData() {
     rage_free(m_audioEventTypeName);
 }
 
-/** gdCSActionPlayAudioData::OnFieldsLoaded @ 0x8240F6F0 | size: 0x128 */
-void gdCSActionPlayAudioData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionPlayAudioData::PostLoadProperties @ 0x8240F6F0 | size: 0x128 */
+void gdCSActionPlayAudioData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_audioEventTypeName)) {
         rage_debugLog(g_str_gdCSActionPlayAudioData_missingAudioType);
     }
@@ -477,8 +477,8 @@ void gdCSActionPlayAudioData::RegisterFields() {
     RegisterSerializedField(this, "AudioEvent", &m_audioEventName, &g_stringFieldType, 0);
 }
 
-/** gdCSActionPlayAudioData::GetKey @ 0x82347688 | size: 0xC */
-const char* gdCSActionPlayAudioData::GetKey() const {
+/** gdCSActionPlayAudioData::GetTypeName @ 0x82347688 | size: 0xC */
+const char* gdCSActionPlayAudioData::GetTypeName() const {
     return "PlayAudio";
 }
 
@@ -491,9 +491,9 @@ gdCSActionLvlAnimData::~gdCSActionLvlAnimData() {
     rage_free(m_animName);
 }
 
-/** gdCSActionLvlAnimData::OnFieldsLoaded @ 0x8240F8D8 | size: 0x6C */
-void gdCSActionLvlAnimData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionLvlAnimData::PostLoadProperties @ 0x8240F8D8 | size: 0x6C */
+void gdCSActionLvlAnimData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_animName)) {
         rage_debugLog(g_str_gdCSActionLvlAnimData_missingAnimName);
     }
@@ -510,8 +510,8 @@ void gdCSActionLvlAnimData::RegisterFields() {
     RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
 }
 
-/** gdCSActionLvlAnimData::GetKey @ 0x82347730 | size: 0xC */
-const char* gdCSActionLvlAnimData::GetKey() const {
+/** gdCSActionLvlAnimData::GetTypeName @ 0x82347730 | size: 0xC */
+const char* gdCSActionLvlAnimData::GetTypeName() const {
     return "LvlAnim";
 }
 
@@ -521,9 +521,9 @@ gdCSActionLvlAmbAnimData::~gdCSActionLvlAmbAnimData() {
     rage_free(m_ambName);
 }
 
-/** gdCSActionLvlAmbAnimData::OnFieldsLoaded @ 0x8240FAA0 | size: 0xAC */
-void gdCSActionLvlAmbAnimData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionLvlAmbAnimData::PostLoadProperties @ 0x8240FAA0 | size: 0xAC */
+void gdCSActionLvlAmbAnimData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_ambName)) {
         rage_debugLog(g_str_gdCSActionLvlAmbAnimData_missingAmbName);
     }
@@ -545,8 +545,8 @@ void gdCSActionLvlAmbAnimData::RegisterFields() {
     RegisterSerializedField(this, "Immediate", &m_isImmediate, &g_boolFieldType, 0);
 }
 
-/** gdCSActionLvlAmbAnimData::GetKey @ 0x823477C8 | size: 0xC */
-const char* gdCSActionLvlAmbAnimData::GetKey() const {
+/** gdCSActionLvlAmbAnimData::GetTypeName @ 0x823477C8 | size: 0xC */
+const char* gdCSActionLvlAmbAnimData::GetTypeName() const {
     return "LvlAmbAnim";
 }
 
@@ -556,9 +556,9 @@ gdCSActionCharAmbAnimData::~gdCSActionCharAmbAnimData() {
     rage_free(m_ambName);
 }
 
-/** gdCSActionCharAmbAnimData::OnFieldsLoaded @ 0x8240FCC8 | size: 0xC4 */
-void gdCSActionCharAmbAnimData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSActionCharAmbAnimData::PostLoadProperties @ 0x8240FCC8 | size: 0xC4 */
+void gdCSActionCharAmbAnimData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_playerId == -1) {
         rage_debugLog(g_str_gdCSActionCharAmbAnimData_missingPlayerId);
     }
@@ -584,8 +584,8 @@ void gdCSActionCharAmbAnimData::RegisterFields() {
     RegisterSerializedField(this, "Immediate", &m_isImmediate, &g_boolFieldType, 0);
 }
 
-/** gdCSActionCharAmbAnimData::GetKey @ 0x82347868 | size: 0xC */
-const char* gdCSActionCharAmbAnimData::GetKey() const {
+/** gdCSActionCharAmbAnimData::GetTypeName @ 0x82347868 | size: 0xC */
+const char* gdCSActionCharAmbAnimData::GetTypeName() const {
     return "CharAmbAnim";
 }
 
@@ -600,7 +600,7 @@ void gdCSActionShowAllAmbientsData::RegisterFields() {
     RegisterSerializedField(this, "Show", &m_isShown, &g_boolFieldType, 0);
 }
 
-/** gdCSActionShowAllAmbientsData::GetKey @ 0x82347910 | size: 0xC */
-const char* gdCSActionShowAllAmbientsData::GetKey() const {
+/** gdCSActionShowAllAmbientsData::GetTypeName @ 0x82347910 | size: 0xC */
+const char* gdCSActionShowAllAmbientsData::GetTypeName() const {
     return "ShowAllAmbients";
 }

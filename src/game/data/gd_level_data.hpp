@@ -16,10 +16,10 @@ struct gdLevelData {
 
     // ── virtual methods ──
     virtual ~gdLevelData();                  // [0] @ 0x821dad98
-    virtual void vfn_2();  // [2] @ 0x821db9d0
-    virtual void vfn_3();  // [3] @ 0x821dba38
-    virtual void PostLoadProperties();  // [20] @ 0x821dae30
-    virtual void PostLoadChildren();  // [22] @ 0x821dae78
+    virtual void PostLoadProperties();  // [2] @ 0x821db9d0 (was vfn_2)
+    virtual void PostLoadChildren();  // [3] @ 0x821dba38 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821dae30 (was PostLoadProperties)
+    virtual void GetTypeName();       // [22] @ 0x821dae78 (was PostLoadChildren)
 };
 
 // ── gdLevelDataManager  [vtable @ 0x8203F1F0] ──────────────────────────
@@ -33,8 +33,8 @@ struct gdLevelDataRoot {
 
     // ── virtual methods ──
     virtual ~gdLevelDataRoot();                  // [0] @ 0x821dbe80
-    virtual void PostLoadProperties();  // [20] @ 0x821dbee0
-    virtual void PostLoadChildren();  // [22] @ 0x821dbf28
+    virtual void IsType();              // [20] @ 0x821dbee0 (was PostLoadProperties)
+    virtual void GetTypeName();       // [22] @ 0x821dbf28 (was PostLoadChildren)
 };
 
 // ── gdLevelPieceData  [vtable @ 0x8203F0BC] ──────────────────────────
@@ -43,10 +43,10 @@ struct gdLevelPieceData {
 
     // ── virtual methods ──
     virtual ~gdLevelPieceData();                  // [0] @ 0x821da720
-    virtual void vfn_2();  // [2] @ 0x821da978
-    virtual void PostLoadProperties();  // [20] @ 0x821da7a0
-    virtual void Validate();  // [21] @ 0x821da8b0
-    virtual void PostLoadChildren();  // [22] @ 0x821da7e8
+    virtual void PostLoadProperties();  // [2] @ 0x821da978 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x821da7a0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821da8b0 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821da7e8 (was PostLoadChildren)
 };
 
 // ── gdLevelRegionalBias  [vtable @ 0x8203F054] ──────────────────────────
@@ -55,7 +55,7 @@ struct gdLevelRegionalBias {
 
     // ── virtual methods ──
     virtual ~gdLevelRegionalBias();                  // [0] @ 0x821da570
-    virtual void PostLoadProperties();  // [20] @ 0x821da5d8
-    virtual void Validate();  // [21] @ 0x821da6b8
-    virtual void PostLoadChildren();  // [22] @ 0x821da620
+    virtual void IsType();              // [20] @ 0x821da5d8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821da6b8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821da620 (was PostLoadChildren)
 };

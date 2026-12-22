@@ -10,7 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void* xe_EC88(uint32_t byteCount);      /* operator new @ 0x820DEC88 */
+void* rage_Alloc(uint32_t byteCount);   /* operator new @ 0x820DEC88 (was xe_EC88) */
 extern void* g_animState;               /* @ 0x826063C4 */
 
 typedef struct AnimState {
@@ -32,7 +32,7 @@ _Static_assert(offsetof(AnimState, m_unk64) == 0x64 && sizeof(AnimState) == 0x80
 /** xe_E420 @ 0x8213E420 | size: 0x100 */
 void xe_E420(void)
 {
-    AnimState* const state = (AnimState*)xe_EC88(sizeof(AnimState));
+    AnimState* const state = (AnimState*)rage_Alloc(sizeof(AnimState));
     g_animState = state;
     if (state == NULL) {
         return;

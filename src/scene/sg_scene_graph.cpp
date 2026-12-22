@@ -4,11 +4,11 @@
 
 extern "C" {
 extern "C" void  rage_free(void* memory);      // @ 0x820C00C0
-extern "C" void* xe_EC88(uint32_t byteCount);  // operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new
 
 // sgIterator, in match/scene_iterator.cpp
-void pongGameContext_A070(void* iterator);    // @ 0x823DA070, skips nodes that are not an sgNode
-void pongGameContext_9FD0_w(void* iterator);  // @ 0x823D9FD0, moves to the next node
+void sgIter_SkipNonSgNodes(void* iterator);   // @ 0x823DA070 (was pongGameContext_A070), skips nodes that are not an sgNode
+void sgIter_Next(void* iterator);             // @ 0x823D9FD0 (was pongGameContext_9FD0_w), moves to the next node
 }
 
 void atArray_Clear(void* tree);  // @ 0x821A8070, rage::xmlTree's destructor
@@ -40,7 +40,7 @@ void* sgSceneGraph_ScalarDtor(void* self, uint32_t flags) {
 }
 
 static uint32_t CreateVisitor(uint32_t vtable) {
-    uint32_t* visitor = static_cast<uint32_t*>(xe_EC88(sizeof(uint32_t)));  // inlined in the original
+    uint32_t* visitor = static_cast<uint32_t*>(rage_Alloc(sizeof(uint32_t)));  // inlined in the original
     if (visitor != nullptr) {
         *visitor = vtable;
     }
@@ -63,10 +63,10 @@ void sgSceneGraph_CreateVisitors(void* self) {
 /** @ 0x823D9E90 | size: 0x7C */
 void sgTraverse_Run(void* visitor, sgIterator* iterator) {
     iterator->m_pCurrent = iterator->m_pRoot;
-    pongGameContext_A070(iterator);
+    sgIter_SkipNonSgNodes(iterator);
     while (iterator->m_pCurrent != 0) {
         phGuestVCall<1, void, void*>(visitor, phGuestPtr(iterator->m_pCurrent));
-        pongGameContext_9FD0_w(iterator);
+        sgIter_Next(iterator);
     }
 }
 

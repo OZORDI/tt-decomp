@@ -12,10 +12,10 @@ extern void* g_creditsRoll;                 // @ 0x8271A358  the context stack, 
 
 // Broadcast list. globals.c names the arrays by content.
 extern "C" {
-extern uint32_t g_ui_state_counter;         // @ 0x825F3864  number of sinks
-extern void* g_ui_object_ptrs[256];         // @ 0x825F3868  the sinks; the original has 64 slots
-extern uint32_t g_ui_object_types[256];     // @ 0x825F3968  a number per sink, meaning unknown
-extern uint8_t g_ui_object_flags[64];       // @ 0x825F3A68  message groups the sink listens to
+extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of sinks
+extern void* g_messageSinks[256];           // @ 0x825F3868  the sinks; the original has 64 slots
+extern uint32_t g_messageSinkGroups[256];   // @ 0x825F3968  a number per sink, meaning unknown
+extern uint8_t g_messageSinkTargets[64];    // @ 0x825F3A68  message groups the sink listens to
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -179,10 +179,10 @@ void pongContextStack::Pop() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 void RegisterMessageSink(pongMessageSink* sink, uint32_t unkSelector) {
-    g_ui_object_flags[g_ui_state_counter] = 0x80;
-    g_ui_object_types[g_ui_state_counter] = unkSelector;
-    g_ui_object_ptrs[g_ui_state_counter] = sink;
-    ++g_ui_state_counter;
+    g_messageSinkTargets[g_messageSinkCount] = 0x80;
+    g_messageSinkGroups[g_messageSinkCount] = unkSelector;
+    g_messageSinks[g_messageSinkCount] = sink;
+    ++g_messageSinkCount;
 }
 
 /** Message_ReadArguments @ 0x8225E998 | size: 0xD0 */
@@ -213,7 +213,7 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...) 
 /** pongStateBase::Create @ 0x82222D48 | size: 0x1C */
 void pongStateBase::Create(void* machine, int argument) {
     m_pMachine = machine;
-    OnCreate(argument);
+    onCreate(argument);
 }
 
 /** Slot 7 of the screens @ 0x823057E8 (0x8230CC88 for the dialog state) */
@@ -240,8 +240,8 @@ public:
 
 }  // namespace
 
-/** hsmContext_GetStateName @ 0x822228B8 | size: 0x78 */
-const char* hsmContext_GetStateName(void* machine, uint32_t stateIndex) {
+/** fsmMachine_GetStateName @ 0x822228B8 (was hsmContext_GetStateName) | size: 0x78 */
+const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex) {
     StateMachineView* const states = static_cast<StateMachineView*>(machine);
     if (!states->IsValidState(stateIndex)) {
         return "UNKNOWN";

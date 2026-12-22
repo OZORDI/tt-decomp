@@ -37,8 +37,8 @@ creditsData::~creditsData() {
     }
 }
 
-/** creditsData::OnChildrenLoaded @ 0x8240C188 | size: 0x134 */
-void creditsData::OnChildrenLoaded() {
+/** creditsData::PostLoadChildren @ 0x8240C188 | size: 0x134 */
+void creditsData::PostLoadChildren() {
     uint32_t cellCount = 0;
     for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_CELL_DATA)) {
@@ -70,8 +70,8 @@ void creditsData::RegisterFields() {
     RegisterSerializedField(this, "Flags", &m_flags, &g_xmlType_Int, 0);
 }
 
-/** creditsData::GetKey @ 0x8231F358 | size: 0xC */
-const char* creditsData::GetKey() const {
+/** creditsData::GetTypeName @ 0x8231F358 | size: 0xC */
+const char* creditsData::GetTypeName() const {
     return "Credit";
 }
 
@@ -96,8 +96,8 @@ void creditsSettings::RegisterFields() {
     RegisterSerializedField(this, "MaxStringTableLength", &m_maxStringTableLength, &g_xmlType_Int, 0);
 }
 
-/** creditsSettings::GetKey @ 0x8231F408 | size: 0xC */
-const char* creditsSettings::GetKey() const {
+/** creditsSettings::GetTypeName @ 0x8231F408 | size: 0xC */
+const char* creditsSettings::GetTypeName() const {
     return "Settings";
 }
 
@@ -116,8 +116,8 @@ void frontendData::RegisterFields() {
     RegisterSerializedField(this, "LockedLevelBlur", &m_lockedLevelBlur, &g_floatFieldType, 0);
 }
 
-/** frontendData::GetKey @ 0x8231F408, the same function as creditsSettings::GetKey */
-const char* frontendData::GetKey() const {
+/** frontendData::GetTypeName @ 0x8231F408, the same function as creditsSettings::GetTypeName */
+const char* frontendData::GetTypeName() const {
     return "Settings";
 }
 
@@ -125,15 +125,15 @@ const char* frontendData::GetKey() const {
 // dialogData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** dialogData::OnFieldsLoaded @ 0x8240AF20 | size: 0x6C */
-void dialogData::OnFieldsLoaded() {
+/** dialogData::PostLoadProperties @ 0x8240AF20 | size: 0x6C */
+void dialogData::PostLoadProperties() {
     if (m_id <= 0 || m_id >= kDialogIdLimit) {
         rage_debugLog("Invalid dialog ID[%d]", m_id);
     }
     if (m_lineCount < 1) {
         rage_debugLog("Invalid Lines[%d] for dialog[%d]", m_lineCount, m_id);
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** dialogData::IsType @ 0x8240AE68 | size: 0x48 */
@@ -147,7 +147,7 @@ void dialogData::RegisterFields() {
     RegisterSerializedField(this, "Lines", &m_lineCount, &g_xmlType_Int, 0);
 }
 
-/** dialogData::GetKey @ 0x822EC760 | size: 0xC */
-const char* dialogData::GetKey() const {
+/** dialogData::GetTypeName @ 0x822EC760 | size: 0xC */
+const char* dialogData::GetTypeName() const {
     return "Dialog";
 }

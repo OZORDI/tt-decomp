@@ -10,15 +10,15 @@
 #include "game/pong_controls.hpp"
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_loop_obj_ptr;            // @ 0x825EAB30
+extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_ui_context;                  // @ 0x8271A81C  decides which screen is drawn and fades it
-extern void* g_pCamActionSys;               // @ 0x8271A344  pongScreenCaptureMgr, despite the name
+extern void* g_pScreenCaptureMgr;           // @ 0x8271A344  pongScreenCaptureMgr
 extern void* lbl_8271A320;                  // @ 0x8271A320  full-screen fade
-extern ControllerRecords* g_pPlayerRecords; // @ 0x8271A31C
+extern ControllerRecords* g_pInputDataMgr; // @ 0x8271A31C
 extern const uint8_t g_defaultViewportRect[16];     // @ 0x8261A0C0  16 zero bytes
 
 extern void rage_debugLog(const void* fmt, ...);                    // @ 0x8240E6D0, no-op in the shipped game
-extern void hsmContext_SetNextState(void* machine, int stateIndex); // @ 0x82222800
+extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800 (was hsmContext_SetNextState)
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments);  // @ 0x8225E6E0
 extern void DismissPageGroup(void* uiContext);                      // @ 0x82306000
 extern "C" void FadePageGroupOut(void* uiContext, float unkF1, int unk1, int unk2, int unk3);  // @ 0x823061E8
@@ -33,8 +33,8 @@ inline bool IsScreenBlocked() {
         uint8_t m_unk00[0x18];
         uint8_t m_unk18;                    // +0x18
     };
-    return g_loop_obj_ptr->m_bSkipRender != 0 ||
-           static_cast<const ScreenCaptureView*>(g_pCamActionSys)->m_unk18 != 0;
+    return g_pShell->m_bSkipRender != 0 ||
+           static_cast<const ScreenCaptureView*>(g_pScreenCaptureMgr)->m_unk18 != 0;
 }
 
 /** True while the full-screen fade is running. */

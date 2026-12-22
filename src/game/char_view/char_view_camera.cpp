@@ -11,14 +11,14 @@
 #include "rage/misc/rage_cm_types.hpp"
 
 extern float lbl_825CAEB8[];        // @ 0x825CAEB8  frame timer; [2] is the step in seconds, with time warp
-extern void* g_loop_obj_ptr;        // @ 0x825EAB30  also holds the display settings
-extern void* g_pSceneRenderObj;     // @ 0x82606410  the sound manager, despite the name
+extern void* g_pShell;              // @ 0x825EAB30  also holds the display settings
+extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
 // Registers a field for the XML reader; type 1 is a bool, 6 a float. @ 0x82177B60
-extern "C" void pongHairData_7B60_g(void* pParser, int type, const char* pName, void* pField, int unk1,
+extern "C" void RegisterTuningField(void* pParser, int type, const char* pName, void* pField, int unk1,
                                     int unk0);
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
-extern void pg_21B8_g(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8  sets the group
+extern void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
 
 /** State of one controller, 0x24 bytes. Which stick each byte belongs to follows from their use only. */
 struct ControllerInput {
@@ -89,30 +89,30 @@ charViewCS::charViewCS() {
     m_matrix.m_aRows[0].x = m_matrix.m_aRows[1].y = m_matrix.m_aRows[2].z = 1.0f;
     m_matrix50 = m_matrix;
     m_unk9C = 1.2f;
-    m_unkA0 = 1.0f;
+    m_blendGoal = 1.0f;
     m_fieldOfView = 65.0f;
     m_nearClip = 0.25f;
     m_farClip = 150.0f;
 
-    pg_21B8_g(&m_sound, static_cast<SoundManagerView*>(g_pSceneRenderObj)->m_pUnk38);
+    audControl_SetGroup(&m_sound, static_cast<SoundManagerView*>(g_pAudioManager)->m_pUnk38);
     m_sound.SetSound("HUD:CHARVIEW_CAMERA_LP");
 }
 
 /** charViewCS::RegisterFields @ 0x8216DBB8 | size: 0xF4 */
 void charViewCS::RegisterFields(void* pParser) {
-    pongHairData_7B60_g(pParser, 6, "BlendTime", &m_unk9C, 1, 0);
-    pongHairData_7B60_g(pParser, 6, "BlendGoal", &m_unkA0, 1, 0);
-    pongHairData_7B60_g(pParser, 6, "CameraFOV", &m_fieldOfView, 1, 0);
-    pongHairData_7B60_g(pParser, 6, "CameraNear", &m_nearClip, 1, 0);
-    pongHairData_7B60_g(pParser, 6, "CameraFar", &m_farClip, 1, 0);
-    pongHairData_7B60_g(pParser, 1, "IgnoreTimeWarp", &m_isTimeWarpIgnored, 1, 0);
+    RegisterTuningField(pParser, 6, "BlendTime", &m_unk9C, 1, 0);
+    RegisterTuningField(pParser, 6, "BlendGoal", &m_blendGoal, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraFOV", &m_fieldOfView, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraNear", &m_nearClip, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraFar", &m_farClip, 1, 0);
+    RegisterTuningField(pParser, 1, "IgnoreTimeWarp", &m_isTimeWarpIgnored, 1, 0);
 }
 
-/** charViewCS::ApplyFields @ 0x8216DCB0, a jump to 0x8216DB10 (size 0x74) */
-void charViewCS::ApplyFields() {
+/** charViewCS::PostLoad @ 0x8216DCB0, a jump to 0x8216DB10 (size 0x74) */
+void charViewCS::PostLoad() {
     if (m_pViewport != nullptr) {
         m_pViewport->SetPerspective(
-            m_fieldOfView, GetDisplayAspectRatio(static_cast<const displaySettings*>(g_loop_obj_ptr)),
+            m_fieldOfView, GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell)),
             m_nearClip, m_farClip);
     }
 }
@@ -122,8 +122,8 @@ const char* charViewCS::GetDirectory() const {
     return "tune/camera";
 }
 
-/** charViewCS::GetName @ 0x82177840 */
-const char* charViewCS::GetName() const {
+/** charViewCS::GetFileType @ 0x82177840 */
+const char* charViewCS::GetFileType() const {
     return "parFileIO";
 }
 
@@ -271,7 +271,7 @@ void charViewCS::Update() {
     m_fieldOfView = Lerp(fieldOfView.m_min, fieldOfView.m_max, zoom);
     m_nearClip = Lerp(nearClip.m_min, nearClip.m_max, zoom);
     m_farClip = Lerp(farClip.m_min, farClip.m_max, zoom);
-    ApplyFields();
+    PostLoad();
 
     UpdateSound();
     UpdateMatrix();

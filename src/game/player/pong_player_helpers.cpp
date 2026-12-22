@@ -13,7 +13,7 @@
 using namespace pongGuest;
 
 extern uint8_t g_replayStateData[];                          // @ 0x825CB3C0
-extern const float g_kFloatConst_5C5938;                     // @ 0x825C5938  -1.0
+extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
 namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
 extern void pongPlayer_Deactivate(void* entry);                          // @ 0x8218BDC0
@@ -116,8 +116,8 @@ extern "C" float pongPlayer_8E88_g(void* self) {
  */
 extern "C" void pongPlayer_4510_wrh(void* self) {
     TransitionBlend* blend = static_cast<TransitionBlend*>(self);
-    blend->m_duration = g_kFloatConst_D110;
-    blend->m_value    = g_kFloatConst_D110;
+    blend->m_duration = g_kFloatZero;
+    blend->m_value    = g_kFloatZero;
     blend->m_reached  = 0;
     blend->m_section  = 0;
 
@@ -140,13 +140,13 @@ void pongPlayer_4438_fw(void* transition) {
         return;
 
     if (blend->m_section == blend->m_reached
-        && !(blend->m_value > g_kFloatConst_D110 && blend->m_value < g_kFloatConst_D108))
+        && !(blend->m_value > g_kFloatZero && blend->m_value < g_kFloatOne))
         return;
 
-    const float goal = blend->m_section ? g_kFloatConst_D108 : g_kFloatConst_D110;
-    if (blend->m_duration > g_kFloatConst_D110) {
+    const float goal = blend->m_section ? g_kFloatOne : g_kFloatZero;
+    if (blend->m_duration > g_kFloatZero) {
         if (pongPlayer_99B0_g(&blend->m_value, goal,
-                              g_kFloatConst_D108 / blend->m_duration, g_cm_frameTime))
+                              g_kFloatOne / blend->m_duration, g_cm_frameTime))
             blend->m_reached = blend->m_section;
     } else {
         blend->m_reached = blend->m_section;
@@ -189,9 +189,9 @@ extern "C" void pongPlayer_6360_g(void* self, void* bounds) {
     float* vector = &FieldAt<float>(self, 0x40);
 
     vector[0] = rect[3] - rect[2];
-    vector[2] = g_kFloatConst_D110;
+    vector[2] = g_kFloatZero;
     vector[1] = rect[0] - rect[1];
-    pongPlayer_4EA0_g(vector, g_kFloatConst_D110, g_kFloatConst_D108);
+    pongPlayer_4EA0_g(vector, g_kFloatZero, g_kFloatOne);
     pongPlayer_5010_g(vector, vector + 4, self, 1);
 }
 
@@ -208,7 +208,7 @@ extern "C" void pongPlayer_63E8_g(void* self, void* bounds) {
     vector[0] += rect[3] - rect[2];
     // TODO 0x821D63E8: 0x821D4EA0 also reads a second float, which the original
     // leaves unset here. The value 1 is what pongPlayer_6360_g passes.
-    pongPlayer_4EA0_g(vector, g_kFloatConst_D110, g_kFloatConst_D108);
+    pongPlayer_4EA0_g(vector, g_kFloatZero, g_kFloatOne);
     pongPlayer_5010_g(vector, vector + 4, self, 1);
 }
 
@@ -240,7 +240,7 @@ void pongPlayer_0F10_g(void* tracker, float* outSign, float deadZone) {
 
     if (!(__builtin_fabsf(x) >= deadZone))
         return;
-    *outSign = x >= g_kFloatConst_D110 ? g_kFloatConst_5C5938 : g_kFloatConst_D108;
+    *outSign = x >= g_kFloatZero ? g_kFloatMinusOne : g_kFloatOne;
 }
 
 /**
@@ -255,14 +255,14 @@ void pongPlayer_76E8_g(void* history) {
     FieldAt<int16_t>(history, 0x04) = -1;
     FieldAt<int16_t>(history, 0x06) = -1;
     FieldAt<int16_t>(history, 0x08) = 0;
-    FieldAt<float>(history, 0x0C) = g_kFloatConst_D110;
-    FieldAt<float>(history, 0x10) = g_kFloatConst_D110;
-    FieldAt<float>(history, 0x14) = g_kFloatConst_D110;
+    FieldAt<float>(history, 0x0C) = g_kFloatZero;
+    FieldAt<float>(history, 0x10) = g_kFloatZero;
+    FieldAt<float>(history, 0x14) = g_kFloatZero;
 
     float* first  = &FieldAt<float>(history, 0x18);
     float* second = &FieldAt<float>(history, 0x6C);
     for (int i = 0; i < 20; ++i) {
-        first[i]  = g_kFloatConst_D110;
+        first[i]  = g_kFloatZero;
         second[i] = fill;
     }
 }
@@ -291,7 +291,7 @@ void pongPlayer_7038(void* object) {
     pongPlayer_76E8_g(static_cast<uint8_t*>(object) + 0x151C);
     FieldAt<float>(object, 0x15E0) = -3.40282347e+38f;  // @ 0x82079AD4
     FieldAt<float>(object, 0x15E4) = 3.40282347e+38f;   // @ 0x82079AD8
-    FieldAt<float>(object, 0x15E8) = g_kFloatConst_5C5938;
+    FieldAt<float>(object, 0x15E8) = g_kFloatMinusOne;
 }
 
 /**
@@ -344,7 +344,7 @@ void pongPlayer_D6C8_fw(void* object) {
 
     if (FieldAt<uint8_t>(object, 0x160)) {
         pongPlayer* player = ReadGuestPtr<pongPlayer>(object, 0x04);
-        pongPlayer_5C00_g(player, 3);
+        pongPlayer_SetPlayMode(player, 3);
         FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) &= 0xDF;
         FieldAt<uint8_t>(object, 0x160) = 0;
     }
@@ -413,7 +413,7 @@ void* pongPlayer_B1E0_g(const void* table, float index) {
     const float     count    = static_cast<float>(FieldAt<uint16_t>(table, 0x1C));
 
     int32_t element = 0;
-    if (index + g_kFloatConst_D108 <= count && index >= g_kFloatConst_D110)
+    if (index + g_kFloatOne <= count && index >= g_kFloatZero)
         element = static_cast<int32_t>(ClampToRange(index, 0.0f, 15.0f));  // @ 0x82079C90
     return GuestPtr<void>(elements[element]);
 }

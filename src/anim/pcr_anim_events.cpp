@@ -18,13 +18,13 @@ struct atSingleton;
 extern "C" void* atHashMap_Find(void* table, const void* key);   // @ 0x8234C208
 extern "C" void atHashMap_Clear(void* table);                    // @ 0x8234C0E0
 extern void atArray_Clear(void* tree);                           // @ 0x821A8070  destructor of XmlTree
-extern "C" void* xe_EC88(uint32_t byteCount);                        // @ 0x820DEC88  operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88 (was xe_EC88)  operator new
 extern void* crAnimation_LoadByName(atSingleton* loader, const char* name, uint8_t cachedOnly);
-extern void pg_E480(int messageId, int targets, const char* format, ...);         // @ 0x8225E480
-extern void pg_E6E0_msg(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
 /** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
-extern uint16_t util_EA68(const char* messageName);
+extern uint16_t GetMessageIdFromName(const char* messageName);
 
 extern atSingleton* lbl_82606328;  // @ 0x82606328  loader and cache of animations
 
@@ -109,15 +109,15 @@ void pcrAnimEventFootAud::RegisterFields() {
  */
 void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const pongMover* mover = observer->m_creature->m_mover;
-    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_input_obj_ptr);
+    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
-    pg_E480(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_unk34, 0.0f,
-            side * mover->m_unk30, m_volume);
+    PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_unk34, 0.0f,
+                     side * mover->m_unk30, m_volume);
 }
 
-/** pcrAnimEventFootContact::GetKey @ 0x820DEAD8 | size: 0xC */
-const char* pcrAnimEventFootContact::GetKey() const {
+/** pcrAnimEventFootContact::GetTypeName @ 0x820DEAD8 | size: 0xC */
+const char* pcrAnimEventFootContact::GetTypeName() const {
     return "pcrAnimEventFootContact";
 }
 
@@ -126,8 +126,8 @@ int pcrAnimEventFootContact::GetMessageId() const {
     return 0x180E;
 }
 
-/** pcrAnimEventFootScuff::GetKey @ 0x820DEAE8 | size: 0xC */
-const char* pcrAnimEventFootScuff::GetKey() const {
+/** pcrAnimEventFootScuff::GetTypeName @ 0x820DEAE8 | size: 0xC */
+const char* pcrAnimEventFootScuff::GetTypeName() const {
     return "pcrAnimEventFootScuff";
 }
 
@@ -136,8 +136,8 @@ int pcrAnimEventFootScuff::GetMessageId() const {
     return 0x1811;
 }
 
-/** pcrAnimEventFootStep::GetKey @ 0x820DEAF8 | size: 0xC */
-const char* pcrAnimEventFootStep::GetKey() const {
+/** pcrAnimEventFootStep::GetTypeName @ 0x820DEAF8 | size: 0xC */
+const char* pcrAnimEventFootStep::GetTypeName() const {
     return "pcrAnimEventFootStep";
 }
 
@@ -146,8 +146,8 @@ int pcrAnimEventFootStep::GetMessageId() const {
     return 0x180F;
 }
 
-/** pcrAnimEventFootStomp::GetKey @ 0x820DEB08 | size: 0xC */
-const char* pcrAnimEventFootStomp::GetKey() const {
+/** pcrAnimEventFootStomp::GetTypeName @ 0x820DEB08 | size: 0xC */
+const char* pcrAnimEventFootStomp::GetTypeName() const {
     return "pcrAnimEventFootStomp";
 }
 
@@ -163,10 +163,10 @@ pcrAnimEventMsg::~pcrAnimEventMsg() {
     rage_free(m_messageName);
 }
 
-/** pcrAnimEventMsg::OnFieldsLoaded @ 0x820EBED8 | size: 0x54 */
-void pcrAnimEventMsg::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
-    m_messageId = util_EA68(m_messageName);
+/** pcrAnimEventMsg::PostLoadProperties @ 0x820EBED8 | size: 0x54 */
+void pcrAnimEventMsg::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
+    m_messageId = GetMessageIdFromName(m_messageName);
     if (m_messageId == 0) {
         nop_8240E6D0("Could not find message %s", m_messageName);
     }
@@ -183,8 +183,8 @@ void pcrAnimEventMsg::RegisterFields() {
     RegisterSerializedField(this, "MsgName", &m_messageName, &g_stringFieldType, 0);
 }
 
-/** pcrAnimEventMsg::GetKey @ 0x820DEB18 | size: 0xC */
-const char* pcrAnimEventMsg::GetKey() const {
+/** pcrAnimEventMsg::GetTypeName @ 0x820DEB18 | size: 0xC */
+const char* pcrAnimEventMsg::GetTypeName() const {
     return "pcrAnimEventMsg";
 }
 
@@ -197,7 +197,7 @@ void pcrAnimEventMsg::Fire(pcrAnimObserver* observer) {
 
 /** pcrAnimEventMsg::Post @ 0x820EBF50 | size: 0x20 */
 void pcrAnimEventMsg::Post(pcrAnimObserver* observer) {
-    pg_E6E0_msg(m_messageId, PlayerMask(observer), 0, nullptr);
+    PostGameMessage(m_messageId, PlayerMask(observer), 0, nullptr);
 }
 
 /** pcrAnimEventMsg_s::~pcrAnimEventMsg_s @ 0x820EBF70 | size: 0x7C */
@@ -216,8 +216,8 @@ void pcrAnimEventMsg_s::RegisterFields() {
     RegisterSerializedField(this, "PayloadStr", &m_payload, &g_stringFieldType, 0);
 }
 
-/** pcrAnimEventMsg_s::GetKey @ 0x820DEB28 | size: 0xC */
-const char* pcrAnimEventMsg_s::GetKey() const {
+/** pcrAnimEventMsg_s::GetTypeName @ 0x820DEB28 | size: 0xC */
+const char* pcrAnimEventMsg_s::GetTypeName() const {
     return "pcrAnimEventMsg_s";
 }
 
@@ -228,7 +228,7 @@ const char* pcrAnimEventMsg_s::GetKey() const {
  */
 void pcrAnimEventMsg_s::Post(pcrAnimObserver* observer) {
     const uint32_t wordCount = (static_cast<uint32_t>(strlen(m_payload)) + 4) / 4;
-    pg_E6E0_msg(m_messageId, PlayerMask(observer), static_cast<uint8_t>(wordCount), m_payload);
+    PostGameMessage(m_messageId, PlayerMask(observer), static_cast<uint8_t>(wordCount), m_payload);
 }
 
 // ── pcrAnimObserved ─────────────────────────────────────────────────────────
@@ -252,18 +252,18 @@ void pcrAnimObserved::RegisterFields() {
     RegisterSerializedField(this, "Mutex", &m_isExclusive, &g_boolFieldType, 0);
 }
 
-/** pcrAnimObserved::GetKey @ 0x820CED28 | size: 0xC */
-const char* pcrAnimObserved::GetKey() const {
+/** pcrAnimObserved::GetTypeName @ 0x820CED28 | size: 0xC */
+const char* pcrAnimObserved::GetTypeName() const {
     return "pcrAnimObserved";
 }
 
 /**
- * pcrAnimObserved::OnChildrenLoaded @ 0x820CEDE8 | size: 0x24C
+ * pcrAnimObserved::PostLoadChildren @ 0x820CEDE8 | size: 0x24C
  *
  * Collects the child events and turns their key frames into phases of the
  * clip. The clip must already be loaded.
  */
-void pcrAnimObserved::OnChildrenLoaded() {
+void pcrAnimObserved::PostLoadChildren() {
     AnimClip* clip = static_cast<AnimClip*>(crAnimation_LoadByName(lbl_82606328, m_animName, 1));
     if (clip == nullptr) {
         nop_8240E6D0("pcrAnimObserved - Can't find anim '%s'.", m_animName);
@@ -281,7 +281,7 @@ void pcrAnimObserved::OnChildrenLoaded() {
     if (m_eventCapacity == 0) {
         m_eventCapacity = static_cast<uint16_t>(eventCount);
         m_events = eventCount
-            ? static_cast<pcrAnimEvent**>(xe_EC88(eventCount * sizeof(pcrAnimEvent*))) : nullptr;
+            ? static_cast<pcrAnimEvent**>(rage_Alloc(eventCount * sizeof(pcrAnimEvent*))) : nullptr;
     }
     m_eventCount = static_cast<uint16_t>(eventCount);
 
@@ -295,7 +295,7 @@ void pcrAnimObserved::OnChildrenLoaded() {
         if (clip != nullptr) {
             rage_free(event->m_phases);
             event->m_phases = event->m_frameCount
-                ? static_cast<float*>(xe_EC88(event->m_frameCount * sizeof(float))) : nullptr;
+                ? static_cast<float*>(rage_Alloc(event->m_frameCount * sizeof(float))) : nullptr;
             event->m_phaseCount = event->m_frameCount;
             event->m_phaseCapacity = event->m_frameCount;
 

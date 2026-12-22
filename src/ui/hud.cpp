@@ -12,7 +12,7 @@ namespace rage {
 bool FindSingleton(void* object);                   // @ 0x820F90D0
 }
 extern "C" int io_Input_poll_9D68(void* inputObj);      // @ 0x821C9D68
-extern void* g_input_obj_ptr;                       // @ 0x825EAB28
+extern void* g_pGameData;                           // @ 0x825EAB28
 
 // Player state read by the training HUD.
 struct TrainingPlayerView {
@@ -31,7 +31,7 @@ struct TrainingPlayerManagerView {
     TrainingPlayerView* m_pPlayers[4];              // +0x74
     int32_t m_activePlayer;                         // +0x84
 };
-extern void* g_sceneRenderObj;                      // @ 0x82606430  the player manager, despite the name
+extern void* g_pPlayerMgr;                          // @ 0x82606430  the player manager
 extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the serve meter from x 800 to 700
 
 namespace {
@@ -46,7 +46,7 @@ enum TrainingHudMessage : uint16_t {
 };
 
 TrainingPlayerView* GetActivePlayer() {
-    TrainingPlayerManagerView* manager = static_cast<TrainingPlayerManagerView*>(g_sceneRenderObj);
+    TrainingPlayerManagerView* manager = static_cast<TrainingPlayerManagerView*>(g_pPlayerMgr);
     return manager->m_pPlayers[manager->m_activePlayer];
 }
 
@@ -175,7 +175,7 @@ void hudLoadingScreen::OnLoadComplete() {
         FlashContext* movie = GetFlashContext();
         FlashContext_SetInt(movie, "loadDone", 1);
 
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_input_obj_ptr)) == 0) {
+        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
             CopyLocalizedText("stxt_load_complete", m_loadingText, sizeof(m_loadingText));
             FlashContext_SetString(movie, "t_loading", m_loadingText);
         }

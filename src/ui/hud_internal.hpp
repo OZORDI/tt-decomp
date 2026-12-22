@@ -7,12 +7,12 @@
 #include "rage/game_loop_types.h"
 #include "hud.hpp"
 
-extern gameLoop* g_loop_obj_ptr;            // @ 0x825EAB30
+extern gameLoop* g_pShell;                  // @ 0x825EAB30
 
 // Kernel events, Win32 CreateEvent argument order. @ 0x82566C88
 extern "C" void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name);
 // CloseHandle. Bound by the label pong_misc.cpp uses for it. @ 0x82566F10
-extern "C" void sysIpcHandle_Close(void* handle) __asm__("_pg_6F10_g");
+extern "C" void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");
 
 inline void* CreateManualResetEvent() {
     return xam_CreateEvent(nullptr, 1, 0, nullptr);
@@ -37,5 +37,5 @@ private:
 
 // The movies' "aspect" variable: 0 when the display mode index is 1, else 1.
 inline int GetMovieAspect() {
-    return g_loop_obj_ptr->m_nDisplayModeIdx != 1 ? 1 : 0;
+    return g_pShell->m_nDisplayModeIdx != 1 ? 1 : 0;
 }

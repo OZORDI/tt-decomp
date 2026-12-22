@@ -8,7 +8,7 @@
 
 #include "../memory/memory_internal.hpp"
 
-extern void* g_gdGameDataPtr;  // @ 0x8271A310
+extern void* g_pLevelDataManager;  // @ 0x8271A310
 
 extern void gdGameData_EnumerateResources(void* gameData);    // @ 0x821DC0D8
 extern void atSingleton_vfn_0_AA28_1(atSingleton* obj);       // @ 0x821CAA28
@@ -26,7 +26,7 @@ void* gdGameData_Destructor(atSingleton* obj, int deleteFlag) {
 /** gdGameData_LoadProperties @ 0x821C85D0 | size: 0x10 (vtable slot 2) — ignores `obj`. */
 void gdGameData_LoadProperties(atSingleton* obj) {
     (void)obj;
-    gdGameData_EnumerateResources(g_gdGameDataPtr);
+    gdGameData_EnumerateResources(g_pLevelDataManager);
 }
 
 /**

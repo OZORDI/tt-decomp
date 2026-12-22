@@ -120,7 +120,7 @@ static_assert(offsetof(AnimPlayerGroup, m_isUpdating) == 0x2D, "AnimPlayerGroup 
 void crAnimBlenderState_Init(void* player);
 
 /** Starts a clip from its beginning. Returns false when the player is locked. @ 0x8224CDF0 */
-bool util_CDF0(void* player, const void* clip, uint32_t loop);
+bool AnimPlayer_PlayClip(void* player, const void* clip, uint32_t loop);
 
 // ── Root motion ─────────────────────────────────────────────────────────────
 

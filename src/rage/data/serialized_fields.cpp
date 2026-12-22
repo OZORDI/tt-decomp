@@ -17,7 +17,7 @@
 extern "C" {
 extern "C" void rage_free(void* ptr);                 // @ 0x820C00C0 — operator delete
 extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
-extern "C" void* xe_EC88(uint32_t byteCount);         // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);      // @ 0x820DEC88 (was xe_EC88) — operator new
 void* rage_2980(void* array);              // @ 0x820C2980 — array delete, 12-byte elements
 }
 
@@ -56,7 +56,7 @@ void DeleteFieldArray(SerializedField* entries) {
 SerializedField* NewFieldArray(uint32_t count) {
     // A byte count that does not fit becomes 0xFFFFFFFF in the original; the
     // 16-bit capacity never gets there.
-    auto* header = static_cast<ArrayHeader*>(xe_EC88(
+    auto* header = static_cast<ArrayHeader*>(rage_Alloc(
         static_cast<uint32_t>(sizeof(ArrayHeader) + count * sizeof(SerializedField))));
     if (header == nullptr) {
         return nullptr;
@@ -177,7 +177,7 @@ void* InitializeSingleton(void* array) {
         const uint32_t capacity = self->m_capacity;
 
         Element* grown = nullptr;
-        auto* header = static_cast<ArrayHeader*>(xe_EC88(
+        auto* header = static_cast<ArrayHeader*>(rage_Alloc(
             static_cast<uint32_t>(sizeof(ArrayHeader) + capacity * sizeof(Element))));
         if (header != nullptr) {
             header->m_count = capacity;

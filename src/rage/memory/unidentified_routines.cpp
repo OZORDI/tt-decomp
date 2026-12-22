@@ -16,12 +16,12 @@ extern void jumptable_5C20(void* self);                             // @ 0x821C5
 extern void game_5D80(void* self, uint32_t flag);                   // @ 0x821C5D80
 extern void rage_2A78(uint32_t primitiveType, uint32_t vertexCount);  // @ 0x82152A78 — begins a primitive
 
-extern uint8_t* g_dialogQueue;     // @ 0x8271A33C
+extern uint8_t* g_pDialogManager;  // @ 0x8271A33C
 extern uint8_t g_unk8262F378[];    // @ 0x8262F378 — 128-byte records
-extern uint8_t* g_pPlayerRecords;  // @ 0x8271A31C
+extern uint8_t* g_pInputDataMgr;   // @ 0x8271A31C
 extern uint8_t* g_pNetworkBase;    // @ 0x8271A7B0
-extern uint8_t* g_sceneRenderObj;  // @ 0x82606430
-extern uint8_t* g_render_obj_ptr;  // @ 0x825EAB2C
+extern uint8_t* g_pPlayerMgr;      // @ 0x82606430
+extern uint8_t* g_pMatchData;      // @ 0x825EAB2C
 
 namespace {
 
@@ -104,12 +104,12 @@ int32_t atSingleton_0F80_w(void* self) {
 /**
  * atSingleton_74C8_p39 @ 0x821C74C8 | size: 0x68
  *
- * Depends on the word at +0x0C of g_dialogQueue: 1 calls jumptable_5C20, 3
+ * Depends on the word at +0x0C of g_pDialogManager: 1 calls jumptable_5C20, 3
  * calls game_5D80 with whether the record selected by +0x214 has its word at
  * +0x38 set, and any other value clears the word at +0x127EC.
  */
 void atSingleton_74C8_p39(uint8_t* self) {
-    const int32_t state = Field<int32_t>(g_dialogQueue, 0x0C);
+    const int32_t state = Field<int32_t>(g_pDialogManager, 0x0C);
     if (state == 1) {
         jumptable_5C20(self);
     } else if (state == 3) {
@@ -206,7 +206,7 @@ struct MatchResult {
 };
 static_assert(sizeof(MatchResult) == 0x58, "MatchResult size mismatch");
 
-/** Part of the object at g_render_obj_ptr read here: two players' counts. */
+/** Part of the object at g_pMatchData read here: two players' counts. */
 struct MatchCounts {
     uint8_t m_pad00[0x1C];
     int32_t m_count[2];        // +0x1C
@@ -230,7 +230,7 @@ void atSingleton_01B0_h(uint8_t* out, uint32_t includeOutcome) {
 
     // The original computes the record address even for an index above 3,
     // where it ends up at 0xA5C.
-    const uint32_t playerIndex = Field<uint32_t>(g_pPlayerRecords, 4);
+    const uint32_t playerIndex = Field<uint32_t>(g_pInputDataMgr, 4);
     uint8_t* player = playerIndex <= 3 ? g_pNetworkBase + playerIndex * 0xAE0 + 0x18DA0 : nullptr;
     void* client = GuestPointer(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)) + 0xA5C);
 
@@ -242,9 +242,9 @@ void atSingleton_01B0_h(uint8_t* out, uint32_t includeOutcome) {
     result->m_unk00 = value;
 
     // The home player is the first of the two whose word at +0x1D8 is zero.
-    void* home = GuestPointer(Field<uint32_t>(g_sceneRenderObj, 0x74));
+    void* home = GuestPointer(Field<uint32_t>(g_pPlayerMgr, 0x74));
     if (Field<int32_t>(home, 0x1D8) != 0) {
-        home = GuestPointer(Field<uint32_t>(g_sceneRenderObj, 0x78));
+        home = GuestPointer(Field<uint32_t>(g_pPlayerMgr, 0x78));
         if (Field<int32_t>(home, 0x1D8) != 0) {
             nop_8240E6D0("No home player set");
             home = nullptr;  // read regardless
@@ -253,7 +253,7 @@ void atSingleton_01B0_h(uint8_t* out, uint32_t includeOutcome) {
     const int homeIndex = Field<uint32_t>(home, 0x1D4) == 0 ? 0 : 1;
     const int awayIndex = 1 - homeIndex;
 
-    const auto* counts = reinterpret_cast<const MatchCounts*>(g_render_obj_ptr);
+    const auto* counts = reinterpret_cast<const MatchCounts*>(g_pMatchData);
     result->m_total = counts->m_count[0] + counts->m_count[1];
     memcpy(result->m_homeHistory, counts->m_history[homeIndex], sizeof(result->m_homeHistory));
     memcpy(result->m_awayHistory, counts->m_history[awayIndex], sizeof(result->m_awayHistory));

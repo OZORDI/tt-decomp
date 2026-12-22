@@ -21,7 +21,7 @@ extern void* ph_6FC8(void* cache, const char* name);                           /
 extern void atSingleton_6B60_g(void* cache, const char* name, void* animation);  // @ 0x82176B60
 extern void* crAnimation_Construct(const char* name, int flag1, int flag2);    // @ 0x82248F98
 
-extern bool ph_5908(void* tokenizer, const char* text, bool consume);           // @ 0x822E5908 — expects a token
+extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* text, bool consume);  // @ 0x822E5908 (was ph_5908) — expects a token
 extern int parMember_DeserializeField(void* parser, void* stream, void* result);  // @ 0x82123F18
 extern void ke_0E08(void* target, void* source);                               // @ 0x82220E08
 
@@ -53,10 +53,10 @@ void* LoadAnimationFrom(const char* path, const char* file, const char* name) {
  * `result` through the parser, then hands it to the object at `target`.
  */
 void LoadBracedObject(uint32_t* result, void* target, void* descriptor) {
-    ph_5908(GuestPointer(Field<uint32_t>(descriptor, 4)), "{", true);
+    fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "{", true);
     void* tokenizer = GuestPointer(Field<uint32_t>(descriptor, 4));
     parMember_DeserializeField(g_phCollisionSolver, GuestPointer(Field<uint32_t>(tokenizer, 0x0C)), result);
-    ph_5908(GuestPointer(Field<uint32_t>(descriptor, 4)), "}", true);
+    fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "}", true);
     ke_0E08(target, GuestPointer(*result));
 }
 

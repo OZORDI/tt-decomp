@@ -47,7 +47,7 @@ struct pongDrawBucket {
 // ── pongDrawBucketManager  [vtable @ 0x8204E280] ──────────────────────────
 //
 // The set of draw buckets named in "$/tune/settings/bucket.cfg".
-// g_drawBucket (0x826064F4) points to the single instance.
+// g_pDrawBucketManager (0x826064F4) points to the single instance.
 // Layout from Load @ 0x82227430, the destructor @ 0x82227300 and AddEntry.
 struct pongDrawBucketManager {
     uint32_t         m_unk04;               // +0x04
@@ -96,9 +96,9 @@ struct pongLightGlowCapsule {
 
     // ── virtual methods ──
     virtual ~pongLightGlowCapsule();                  // [0] @ 0x823795f0
-    virtual void PostLoadProperties();  // [20] @ 0x8237ca50
-    virtual void Validate();  // [21] @ 0x8237cb68
-    virtual void PostLoadChildren();  // [22] @ 0x8237ca98
+    virtual void IsType();              // [20] @ 0x8237ca50 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8237cb68 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8237ca98 (was PostLoadChildren)
 };
 
 // ── pongLightGlowMgr  [vtable @ 0x8206A768] ──────────────────────────
@@ -117,9 +117,9 @@ struct pongLightGlowSquare {
 
     // ── virtual methods ──
     virtual ~pongLightGlowSquare();                  // [0] @ 0x82379650
-    virtual void PostLoadProperties();  // [20] @ 0x8237c8a0
-    virtual void Validate();  // [21] @ 0x8237c9a8
-    virtual void PostLoadChildren();  // [22] @ 0x8237c8e8
+    virtual void IsType();              // [20] @ 0x8237c8a0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8237c9a8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8237c8e8 (was PostLoadChildren)
 };
 
 // ── pongPostEffects  [vtable @ 0x820342F0] ──────────────────────────

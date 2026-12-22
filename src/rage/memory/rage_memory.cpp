@@ -423,7 +423,7 @@ int atSingleton_2688(void* pBitStream) {
 
 
 /* operator new @ 0x820DEC88 */
-extern "C" void* xe_EC88(uint32_t byteCount);
+extern "C" void* rage_Alloc(uint32_t byteCount);
 
 /**
  * atSingleton_9C18_2hr @ 0x820D9C18 | size: 0x58
@@ -720,7 +720,7 @@ void* atSingleton_DC18(void* dst, void* src) {
         if ((uint32_t)srcCount > 0x3FFFFFFF) {
             allocSize = (uint32_t)-1;
         }
-        void* newData = xe_EC88(allocSize);
+        void* newData = rage_Alloc(allocSize);
         *(void**)dstBase = newData;
     } else {
         *(void**)dstBase = nullptr;
@@ -759,7 +759,7 @@ static void ResizeGrowArray(GrowArray* array, int32_t newCapacity) {
         uint32_t limit = 0xFFFFFFFFu / sizeof(T);
         uint32_t bytes = (uint32_t)newCapacity > limit ? 0xFFFFFFFFu
                                                        : (uint32_t)newCapacity * (uint32_t)sizeof(T);
-        newData = (T*)xe_EC88(bytes);
+        newData = (T*)rage_Alloc(bytes);
     }
     int32_t copyCount = newCapacity < array->m_count ? newCapacity : array->m_count;
     for (int32_t i = 0; i < copyCount; i++) {

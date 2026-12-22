@@ -6,13 +6,13 @@
 #include "pong_match_internal.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
-// gmLogicSpectator::ProcessEvent() [vtable slot 18 @ 0x8238D660]
+// gmLogicSpectator::Process() [vtable slot 18 @ 0x8238D660]
 //
 // Event handler for spectator game mode logic. Processes various game events
 // including spectator mode toggles, network player join/leave events, and
 // state transitions for the spectator viewing system.
 // ─────────────────────────────────────────────────────────────────────────────
-void gmLogicSpectator::ProcessEvent(void* event) {
+void gmLogicSpectator::Process(void* event) {
     // Get current state handler from state array
     void* currentStateHandler = nullptr;
     if (m_currentStateIndex <= 17) {
@@ -30,7 +30,7 @@ void gmLogicSpectator::ProcessEvent(void* event) {
 
     // Handle spectator exit - transition to state 17
     if (eventType == EVENT_SPECTATOR_EXIT) {
-        hsmContext_SetNextState(this, 17);
+        fsmMachine_SetNextState(this, 17);
         goto dispatch_to_state;
     }
 
@@ -116,7 +116,7 @@ void gmLogicSpectator::ProcessEvent(void* event) {
 
     // Handle return to lobby - transition to state 11
     if (eventType == EVENT_RETURN_TO_LOBBY) {
-        hsmContext_SetNextState(this, 11);
+        fsmMachine_SetNextState(this, 11);
         goto dispatch_to_state;
     }
 

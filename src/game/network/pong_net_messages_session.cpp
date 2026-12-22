@@ -9,7 +9,7 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_networkTimingObject;           // @ 0x8271A328 — PONGNET
+extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 
 // Type descriptors for rlEvent_Init
 extern uint8_t lbl_825DEEB0[];                // @ 0x825DEEB0 — rage::snGamer
@@ -120,11 +120,11 @@ void AcceptSpectatorMessage::Use() {
 
 void AcceptSpectatorMessage::Apply() {
     pongnet::ApplyMatchSetup(m_setup);
-    if (Field<int32_t>(g_networkTimingObject, 0x24) != 1) {
+    if (Field<int32_t>(g_pPongNet, 0x24) != 1) {
         return;
     }
     void* localGamer = pongnet::GetLocalGamer();
-    void* client = rlEvent_Init(SinglesNetworkClient_1378_g(g_networkTimingObject), 0,
+    void* client = rlEvent_Init(SinglesNetworkClient_1378_g(g_pPongNet), 0,
                                 lbl_825DEE1C, lbl_825DEE40, 0);
     Field<netGamerId>(client, 0x1170) = m_gamers[0];
     Field<netGamerId>(client, 0x1188) = m_gamers[1];

@@ -12,7 +12,7 @@
 // External helpers used by fxSpecialFx methods
 extern "C" void  rage_free(void*);
 extern void  atFactory_GetFactory(void*);
-extern void* pg_C2A0_g(void*, int);
+extern void* xmlNodeStruct_GetChild(void*, int);
 extern void  rage_7600(void* self, void* prev, int index);
 extern void  fxSpecialFx_8738_wrh(void* obj);
 extern void  sysMemSimpleAllocator_8838_fw(void* alloc, float f);
@@ -24,12 +24,12 @@ extern void  pongDrawBucket_AddEntry(void* bucket, void* geom, int mode);
 // lbl_8271A390 — class-type sentinel B         (fxSpecialFx::vfn_20)
 // lbl_825D0080 — atSingleton<fxSpecialFxMgr>   (fxSpecialFx::vfn_23)
 // lbl_825CAEB8 — tuning constants (60 bytes)   (fxSpecialFx::vfn_27)
-// lbl_82606404 — rage::fwArchetypeManager*     (fxSpecialFx::vfn_23)
+// g_pGrcTextureFactory — rage::fwArchetypeManager*     (fxSpecialFx::vfn_23)
 extern uintptr_t lbl_82722798;
 extern uintptr_t lbl_8271A390;
 extern uintptr_t lbl_825D0080;
 extern float     lbl_825CAEB8[];
-extern void*     lbl_82606404;
+extern void*     g_pGrcTextureFactory;
 extern const char lbl_82079818[];   // class-name string
 extern const float lbl_82077EEC;    // float constant 2.0f-ish
 
@@ -70,7 +70,7 @@ const char* fxSpecialFx_vfn_22(void* /*this*/) {
  *  3. Decrement refcount/field at lbl_825D0080+1536.
  *  4. Loop across g_someArray->count (glob @ -23792(-32142)) — for each
  *     element, bump counter at this+52+176 and dispatch to rage_7600 via
- *     pg_C2A0_g(i).
+ *     xmlNodeStruct_GetChild(i).
  *
  * Resolved globals:
  *   0x825D0080  atSingletonHolder<fxSpecialFxMgr> (see g_fxReticleSingleton
@@ -88,7 +88,7 @@ void fxSpecialFx_vfn_23(void* thisPtr) {
 
     // 2. Construct factory, store result at +240
     atFactory_GetFactory((void*)&lbl_825D0080);
-    void* archMgr = lbl_82606404;
+    void* archMgr = g_pGrcTextureFactory;
     void** archVt = *(void***)archMgr;
     typedef void* (*archCreate_t)(void*, const char*);
     void* result = ((archCreate_t)archVt[2])(archMgr, /*lbl_82077EFC-26820*/ (const char*)0);
@@ -101,7 +101,7 @@ void fxSpecialFx_vfn_23(void* thisPtr) {
     // 4. Iterate the per-entry array and dispatch. The array lives inside
     // the anonymous atSingleton @ 0x82548490 (rage fx subsystem). Each entry
     // is a (ptr,fn) pair; for each non-null entry, bump counter at
-    // this+52+176 (= this+228) and dispatch through pg_C2A0_g → rage_7600.
+    // this+52+176 (= this+228) and dispatch through xmlNodeStruct_GetChild → rage_7600.
     uintptr_t arrayHolder = *(uintptr_t*)(0x82548490ull);
     if (arrayHolder != 0) {
         int count = *(int16_t*)(arrayHolder + 4);
@@ -112,7 +112,7 @@ void fxSpecialFx_vfn_23(void* thisPtr) {
             // Advance per-entry counter at (this+228).
             uint32_t& ctr = *(uint32_t*)((char*)thisPtr + 228);
             ctr += 1;
-            void* ctx = pg_C2A0_g(entry, i);
+            void* ctx = xmlNodeStruct_GetChild(entry, i);
             rage_7600(thisPtr, ctx, i);
         }
     }
@@ -207,7 +207,7 @@ void fxSpecialFx_vfn_27(void* thisPtr) {
 /**
  * fxSpecialFx::vfn_29 @ 0x82427B08 | size: 0x28
  * Render/submit helper: stores a float constant at this+20 then tail-calls
- * pongDrawBucket_AddEntry with (g_drawBucket, this+16, mode=2).
+ * pongDrawBucket_AddEntry with (g_pDrawBucketManager, this+16, mode=2).
  *
  *  - this+20   = *(lbl_82077EEC)  (float)
  *  - drawBucket = *(glob @ 25844(-32160)) -> lbl_82605FB4

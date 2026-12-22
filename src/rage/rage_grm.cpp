@@ -17,7 +17,7 @@ extern "C" void   grmModelFactory_sm_DeclMap_dtor(uint32_t); // @ 0x820F3CA0
 extern "C" void   ke_1ED8(uint32_t chunk);                   // @ 0x820F1ED8
 extern "C" void   ke_2160(uint32_t chunk);                   // @ 0x820F2160
 extern "C" void   grcSetup_vfn_2_CFD0_1(uint32_t self);      // @ 0x8215CFD0
-extern "C" void   xe_main_thread_init_0038();                // @ 0x820C0038
+extern "C" void   sysMemAllocator_InitMainThread();          // @ 0x820C0038 (was xe_main_thread_init_0038)
 
 // SDA-resident globals (r13+0 chain / factory-singleton pointer).
 extern "C" uint32_t g_rageDescriptorHead;                    // @ 0x82600000
@@ -293,7 +293,7 @@ grmShaderFactory::~grmShaderFactory() {
  * factory; callers rely on them being baked in.
  * ═══════════════════════════════════════════════════════════════════════════ */
 uint32_t grmShaderFactoryStandard::Allocate40() {
-    xe_main_thread_init_0038();
+    sysMemAllocator_InitMainThread();
     auto* desc = reinterpret_cast<uint32_t*>(
         static_cast<uintptr_t>(g_rageDescriptorHead));
     uint32_t allocator = desc[1];  // word-index 1 == byte offset 4

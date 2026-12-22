@@ -53,7 +53,7 @@ void StateMachine::Stop() {
 /** StateMachine::Reset @ 0x82222A78 | size: 0xA4 */
 void StateMachine::Reset() {
     m_requestedState = kNoState;
-    OnReset();
+    onReset();
     for (int i = 0; i < m_stateCount; ++i) {
         m_pStates[i]->Reset();
     }
@@ -73,7 +73,7 @@ void StateMachine::Update() {
 
 /** StateMachine::CanEnter @ 0x82222BA0 | size: 0x50 */
 bool StateMachine::CanEnter(int state) {
-    return state > kNoState && CanTransition(state);
+    return state > kNoState && onIsStateChangeOK(state);
 }
 
 /** StateMachine::IsValidState @ 0x82222BF0 | size: 0x28 */
@@ -230,8 +230,8 @@ void NetDataQuery::CreateStates() {
     m_pStates[kFinish] = new QueryStateFinish(this);
 }
 
-/** NetDataQuery::OnReset @ 0x823D17C8 | size: 0x84. The received bytes stay as they are. */
-void NetDataQuery::OnReset() {
+/** NetDataQuery::onReset @ 0x823D17C8 | size: 0x84. The received bytes stay as they are. */
+void NetDataQuery::onReset() {
     m_block.m_tag = 0;
     m_block.m_byteCount = 0;
     m_block.m_readPosition = -1;
@@ -242,8 +242,8 @@ void NetDataQuery::OnReset() {
     m_result = kNoResult;
 }
 
-/** NetDataQuery::CanTransition @ 0x823D1850 | size: 0x5C */
-bool NetDataQuery::CanTransition(int state) {
+/** NetDataQuery::onIsStateChangeOK @ 0x823D1850 | size: 0x5C */
+bool NetDataQuery::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }
@@ -448,8 +448,8 @@ void NetStateSync::CreateStates() {
     m_pStates[kWaitTime] = new SyncStateWaitTime(this);
 }
 
-/** NetStateSync::OnReset @ 0x823D1D70 | size: 0x60. m_getConnection and m_extraTime are kept. */
-void NetStateSync::OnReset() {
+/** NetStateSync::onReset @ 0x823D1D70 | size: 0x60. m_getConnection and m_extraTime are kept. */
+void NetStateSync::onReset() {
     m_getCurrentState = netCallback{};
     m_waitTime = 0.0f;
     m_syncState = -1;
@@ -460,8 +460,8 @@ void NetStateSync::OnReset() {
     m_unk47 = 0;
 }
 
-/** NetStateSync::CanTransition @ 0x823D1DD0 | size: 0x64 */
-bool NetStateSync::CanTransition(int state) {
+/** NetStateSync::onIsStateChangeOK @ 0x823D1DD0 | size: 0x64 */
+bool NetStateSync::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }

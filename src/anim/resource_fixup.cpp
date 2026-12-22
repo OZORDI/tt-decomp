@@ -8,7 +8,7 @@
 #include "game/creature/creature_internal.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);     // debug output, empty in this build
-extern uint16_t util_EA68(const char* messageName);         // @ 0x8225EA68  0 for an unknown name
+extern uint16_t GetMessageIdFromName(const char* messageName);  // @ 0x8225EA68 (was util_EA68)  0 for an unknown name
 
 namespace {
 
@@ -93,7 +93,7 @@ static void ConstructMessageEvent(AnimEventImage* event, const uint32_t* relocat
     ConstructEvent(event, relocation);
     event->m_vtable = kEventVtables[kEventMsg];
     RelocateIfSet(event->m_messageName, relocation);
-    event->m_messageId = util_EA68(FromAddress<const char>(event->m_messageName));
+    event->m_messageId = GetMessageIdFromName(FromAddress<const char>(event->m_messageName));
 }
 
 /** pcrAnimEvent_EB38 @ 0x820DEB38 | size: 0x14C */

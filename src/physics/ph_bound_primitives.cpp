@@ -17,7 +17,7 @@ extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty i
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released when this is set
 
 namespace rage {
-extern "C" void* xe_EC88(uint32_t size);  // @ 0x820DEC88, allocator
+extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88 (was xe_EC88), allocator
 }
 
 /** phBound constructor @ 0x8228CE50 | size: 0x90 */
@@ -50,7 +50,7 @@ void phBound_Constructor(void* thisPtr) {
  * when `destroyAtZero` is set. Returns the references left, or 1 when
  * reference counting is switched off.
  */
-int ph_CEE0(void* thisPtr, int destroyAtZero) {
+int phBound_Release(void* thisPtr, int destroyAtZero) {
     if (g_phBoundRefCounting == 0) {
         return 1;
     }
@@ -433,7 +433,7 @@ phBound* phBound::AllocateByType(uint8_t boundType) {
         case PH_BOUND_COMPOSITE: size = sizeof(phBoundCompositeLayout); break;
         default:                 return nullptr;
     }
-    void* bound = xe_EC88(size);
+    void* bound = rage_Alloc(size);
     if (bound == nullptr) {
         return nullptr;
     }

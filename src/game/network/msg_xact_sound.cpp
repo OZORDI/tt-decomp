@@ -425,7 +425,7 @@ Result Sound::CreateRpcInstances() {
     const uint8_t count = GetRpcCount();
     // The array is preceded by its element count.
     void* memory = count == 0
-                       ? xe_EC88(sizeof(uint32_t))
+                       ? rage_Alloc(sizeof(uint32_t))
                        : XMemAlloc(count * sizeof(RpcInstance) + sizeof(uint32_t),
                                    kMemTagRpcInstances);
     RpcInstance* instances = nullptr;

@@ -251,7 +251,7 @@ void parMemberArray::E138(
  * per element, in order.
  */
 cmOperator* parMemberArray::CreateOperator(std::uint32_t memberOffset) {
-    auto* node = static_cast<cmOperatorArrayPayload32*>(xe_EC88(sizeof(cmOperatorArrayPayload32)));
+    auto* node = static_cast<cmOperatorArrayPayload32*>(rage_Alloc(sizeof(cmOperatorArrayPayload32)));
     InitializeArrayOperator(node);
     cmOperator_SetName(node, ResolveAddress<void>(GetArrayOwnerAddress(this)), 0u);
 

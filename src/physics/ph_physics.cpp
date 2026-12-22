@@ -18,8 +18,8 @@ extern bool fiAsciiTokenizer_2110_gen(void* first, void* second, void* third);  
 extern "C" void fiAsciiTokenizer_3310_g(void* memory);  // called by the exception destructor @ 0x82433310
 void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
-extern uint8_t* g_loop_obj_ptr;  // @ 0x825EAB30
-extern void* lbl_82606564;       // @ 0x82606564
+extern uint8_t* g_pShell;        // @ 0x825EAB30
+extern void* g_pLevelMgr;        // @ 0x82606564
 
 // =============================================================================
 // Strings
@@ -278,8 +278,8 @@ extern "C" void phMaterialMgrImpl_UpdateActive(void* manager) {
  * `angle`, a rotation about the y axis with the translation (0, -20, 0).
  */
 extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
-    const uint32_t listOffset = g_loop_obj_ptr[0x240] != 0 ? 0x4C : 0x40;
-    const void* list = PointerAt(lbl_82606564, listOffset);
+    const uint32_t listOffset = g_pShell[0x240] != 0 ? 0x4C : 0x40;
+    const void* list = PointerAt(g_pLevelMgr, listOffset);
     const int32_t count = FieldAt<int32_t>(list, 0x10);
     for (int32_t i = 0; i < count; i++) {
         void* object = nullptr;

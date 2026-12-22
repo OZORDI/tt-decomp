@@ -26,9 +26,9 @@ void pongDrillCharging::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillCharging::Init @ 0x8210F668 | size: 0x58 */
-void pongDrillCharging::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillCharging::Reset @ 0x8210F668 | size: 0x58 */
+void pongDrillCharging::Reset() {
+    pongTrainingDrill::Reset();
     m_timeLeft = m_pChargingConfig->m_drillTime;
     m_fullCharges = 0;
     m_pendingCharge = 0.0f;
@@ -140,9 +140,9 @@ void pongDrillCharging::IncreaseNumSuccesses(int count) {
 
     const bool reachedFullCharge = previousFullCharges < m_fullCharges;
     if (reachedFullCharge) {
-        pg_E480(MESSAGE_FULL_CHARGE, kSendNow | 1, "i", 0);
+        PostGameMessagef(MESSAGE_FULL_CHARGE, kSendNow | 1, "i", 0);
     }
-    pg_E480(MESSAGE_SUCCESS, kSendNow, "i", reachedFullCharge ? 0 : 1);
+    PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", reachedFullCharge ? 0 : 1);
 }
 
 /** pongDrillCharging::UpdateRating @ 0x8210FED8 | size: 0x184 */

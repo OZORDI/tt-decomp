@@ -16,7 +16,7 @@ void* datParser_AppendChildGroup(void* pParser, const char* pName) __asm__("pong
 
 /** Binds a named value of the record to a variable @ 0x82177B60. Kind 1 is a byte and 6 a float. */
 void datParser_RegisterRecord(void* pRecord, int32_t kind, const char* pName, void* pValue, int32_t enableFlag,
-                              int32_t unused, int32_t zero) __asm__("pongHairData_7B60_g");
+                              int32_t unused, int32_t zero) __asm__("RegisterTuningField");
 }
 
 namespace rage {
@@ -105,8 +105,8 @@ void audControlGroup::SetPaused(bool isPaused) {
     }
 }
 
-/** audControlGroup::ApplyAllParameters @ 0x821628C8 | size: 0xF0 — marks every value of every group as changed. */
-void audControlGroup::ApplyAllParameters() {
+/** audControlGroup::PostLoad @ 0x821628C8 | size: 0xF0 — marks every value of every group as changed. */
+void audControlGroup::PostLoad() {
     for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
         if (!g_audDriverSettings.m_handlesGroups) {
             const float raised = pGroup->m_masterVolume >= 0.0f ? pGroup->m_masterVolume : 0.0f;
@@ -122,8 +122,8 @@ void audControlGroup::ApplyAllParameters() {
     }
 }
 
-/** audControlGroup::RegisterAllParameters @ 0x82162AD0 | size: 0x74 */
-void audControlGroup::RegisterAllParameters(void* pParser) {
+/** audControlGroup::RegisterFields @ 0x82162AD0 | size: 0x74 */
+void audControlGroup::RegisterFields(void* pParser) {
     for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
         pGroup->RegisterParameters(datParser_AppendChildGroup(pParser, pGroup->m_pName));
     }

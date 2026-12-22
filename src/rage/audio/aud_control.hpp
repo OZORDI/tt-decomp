@@ -21,10 +21,10 @@ public:
     audControlGroup(const audControlGroup&) = delete;
     audControlGroup& operator=(const audControlGroup&) = delete;
 
-    virtual void RegisterAllParameters(void* pParser);                          // [3] @ 0x82162AD0
-    virtual void ApplyAllParameters();                                          // [4] @ 0x821628C8
+    virtual void RegisterFields(void* pParser);                                 // [3] @ 0x82162AD0 (was RegisterAllParameters)
+    virtual void PostLoad();                                                    // [4] @ 0x821628C8 (was ApplyAllParameters)
     virtual const char* GetDirectory() const { return "tune\\audio"; }          // [6] @ 0x82162548
-    virtual const char* GetExtension() const { return "mix"; }                  // [7] @ 0x82162538
+    virtual const char* GetFileType() const { return "mix"; }                   // [7] @ 0x82162538 (was GetExtension)
     virtual float GetMasterVolume() const;                                      // [8] @ 0x82162888
     virtual float GetDirectVolume() const { return m_directVolume; }            // [9] @ 0x82162528
     virtual float GetReverbVolume() const { return m_reverbVolume; }            // [10] @ 0x82160768
@@ -204,8 +204,8 @@ public:
 
     virtual void Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap);  // [1] @ 0x82160280
     virtual void Update();                                               // [2] @ 0x82160518
-    virtual void EnableAll();                                            // [3] @ 0x82160578  pauses every group
-    virtual void DisableAll();                                           // [4] @ 0x821605C8  resumes every group
+    virtual void PauseAll();                                             // [3] @ 0x82160578  pauses every group (was EnableAll)
+    virtual void ResumeAll();                                            // [4] @ 0x821605C8  resumes every group (was DisableAll)
     virtual void StopExcept(const audControlGroup* pGroup);              // [5] @ 0x82160618
 
     static void UpdateControls();                                        // @ 0x82161610

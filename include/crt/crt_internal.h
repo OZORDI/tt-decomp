@@ -41,7 +41,7 @@ typedef struct XeTlsBlock {
 } XeTlsBlock;
 
 /** Constructs a heap and allocates its memory. @ 0x82186CA8 */
-void  xe_alloc_thread_ctx_6CA8(XeTlsBlock* heap, uint32_t heapSize, uint32_t unkB8);
+void  sysMemSimpleAllocator_Constructor(XeTlsBlock* heap, uint32_t heapSize, uint32_t unkB8);
 /** Makes a heap out of one block of memory. @ 0x82187AE8 */
 void  XeTlsBlock_InitStack(XeTlsBlock* heap, void* memory, uint32_t size);
 /** Heap destructor. @ 0x82186D40 */

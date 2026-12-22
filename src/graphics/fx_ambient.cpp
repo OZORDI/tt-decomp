@@ -25,7 +25,7 @@ extern void  LocomotionStateAnim_C128_g(void* entry, void* anim,
                                         float weight);                 // @ 0x8224C128 — base apply
 extern void  LocomotionStateAnim_C288_g(void* entry, void* anim,
                                         float weight);                 // @ 0x8224C288 — "full weight" apply variant
-extern void  LocomotionStateAnim_C8F8_g(void* anim);                   // @ 0x8214C8F8 — post-apply release
+extern void  AnimSkeleton_CalcBoneMatrices(void* anim);                // @ 0x8214C8F8 (was LocomotionStateAnim_C8F8_g) — post-apply release
 extern void  pongShadowMap_38C0_g(void* heap, void* a, void* b);       // @ 0x821538C0 — tex/shadow bind
 extern void  game_FF78(int slot);                                      // @ 0x820FFF78 — stream-slot gate toggle
 extern void* sub_82389330(void* node);                                 // anim-node walker (inside fxBallSpinTex_vfn_0 +0xE8)
@@ -47,7 +47,7 @@ extern uint32_t  g_ambientStreamFlags;     // 0x825EBB1C
 extern uint8_t   g_ambientBoneOverride;    // 0x82606671
 extern uint8_t   lbl_825C2CDA;
 extern uint32_t  g_ambientFlushPending;    // 0x825D0EF4
-extern uint32_t  g_inputObjectPtr;         // g_input_obj_ptr (pseudocode)
+extern uint32_t  g_inputObjectPtr;         // g_pGameData (pseudocode)
 
 /**
  * fxAmbient::~fxAmbient (vtable slot 0) @ 0x823874E0 | size: 0x2C
@@ -161,7 +161,7 @@ void* fxAmbient_vfn_5(void* thisPtr, void* unused, void* ctx) {
  *    bit of (bundle->+4->+20) is set.
  *  - Iterate animList = (this+116)->+36->+4; for each `count` entries
  *    (halfword at +12), call applier(list[+8+i*4], this+28, 2.0f).
- *  - Finally LocomotionStateAnim_C8F8_g((this+28)) to release.
+ *  - Finally AnimSkeleton_CalcBoneMatrices((this+28)) to release.
  *
  * Chain decoded:
  *   (this+116)        — fxAmbAnimSet block (embedded, see hpp).
@@ -194,7 +194,7 @@ void fxAmbient_vfn_6(void* thisPtr, void* bundle) {
         apply(list[i], ownerAnim, 2.0f);
     }
 
-    LocomotionStateAnim_C8F8_g(ownerAnim);
+    AnimSkeleton_CalcBoneMatrices(ownerAnim);
 }
 
 /**

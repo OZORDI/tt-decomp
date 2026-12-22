@@ -16,7 +16,7 @@
 extern "C" {
 void RtlEnterCriticalSection(void* criticalSection);
 void RtlLeaveCriticalSection(void* criticalSection);
-extern "C" void _locale_register(void* memory, uint32_t allocationTag);  // rage free @ 0x820C02D0
+extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage free @ 0x820C02D0 (was _locale_register)
 }
 
 // XMA decoder of a voice (the pointer at +0xB4). Not decompiled.
@@ -234,7 +234,7 @@ int32_t ph_vt57D8_29_FDD0(void* base, uint8_t group, uint8_t parameter, void* da
 
 /** phDemoWorld_67D0_g @ 0x824667D0 | size: 0xC — Free method of the allocator at 0x825E7888 */
 extern "C" void phDemoWorld_67D0_g(void* /*allocator*/, void* memory, uint32_t allocationTag) {
-    _locale_register(memory, allocationTag);
+    XMemFree(memory, allocationTag);
 }
 
 /**

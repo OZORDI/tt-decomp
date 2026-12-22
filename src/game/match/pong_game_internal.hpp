@@ -15,7 +15,7 @@ extern "C" {
     void pongPlayer_ADE8_p42(void* r3, uint32_t r4, void* base);
     void rage_DebugLog(void* r3, const char* format, ...);
     void gdGameData_CalculateVariation(void* gdData, uint32_t r4, uint32_t r5, uint32_t r6, int32_t r7);
-    void* pg_C2A0_g(void* r3, uint32_t r4);
+    void* xmlNodeStruct_GetChild(void* r3, uint32_t r4);
     void game_7208(void* r3);
     void PongNetExhibitionCoordinator_2BA8_g(void* r3);
     // atSingleton lookup — reads/writes a slot into sp+112 via r5 out-ptr.
@@ -29,7 +29,7 @@ extern "C" {
     void  pg_A070_h(void* arg);                                   // @ 0x8219A070
     void  atSingleton_5A68_h(void* a, void* b);                   // @ 0x821B5A68
     void  atSingleton_A600_h(void* arg, float f);                 // @ 0x8240A600
-    void  pongGameContext_A070(void* guardRec);                   // @ 0x823DA070
+    void  sgIter_SkipNonSgNodes(void* guardRec);                  // @ 0x823DA070 (was pongGameContext_A070)
     // pongGameContext_6970_h defined in this file below (uses pongGameContext fields).
     bool  pongGameContext_CEE8_wrh(void* data);                   // @ 0x821CCEE8
     void  pongLerpQueue_C838_g(void* list);                       // @ 0x821CC838
@@ -48,18 +48,18 @@ extern "C" {
 }
 
 // External globals
-extern void* g_input_obj_ptr;          // @ 0x825eab28
-extern void* g_pongCharViewData;       // @ 0x8271A330 — character-select view state
-extern void* g_pongMatchLogicContext;  // @ 0x8271A338 — match-logic arg passed to game_7208
-extern void* g_pongNetExhibitionCoord; // @ 0x8271A7B0 — net exhibition coordinator singleton
+extern void* g_pGameData;              // @ 0x825eab28
+extern void* g_pAIDataMgr;             // @ 0x8271A330
+extern void* g_pHelpTipsManager;       // @ 0x8271A338 — match-logic arg passed to game_7208
+extern void* g_pLiveManager; // @ 0x8271A7B0
 extern int   g_pongMenuPendingState;   // @ 0x825C9A6C — pending sub-menu state (2 = net exhibition)
 extern const float kFloatZero;         // @ 0x8202D110 — shared 0.0f rodata constant
 
 // Globals additionally referenced by the 7 lifted vtable slots.
 extern void* g_SinglesMatchLogic;      // @ 0x8271A2F0 — match-logic singleton
-extern void* g_pongCameraMgr;          // @ 0x8260641C — camera manager
+extern void* g_pCameraMgr;             // @ 0x8260641C — camera manager
 extern int32_t g_pongGlobalMode;       // @ 0x826064C0 — shadow-map gate (==1 ⇒ netclient branch)
-extern void* g_pSceneRenderObj;        // @ 0x82606410 — scene-render singleton
+extern void* g_pAudioManager;          // @ 0x82606410
 extern void* g_pongShadowCfg;          // @ 0x82606524 — shadow config block
 
 // hsmState — opaque child-state type used by m_pLocalPlayerState /
@@ -125,7 +125,7 @@ inline pongGameStateData* getStateBlob(pongGameContext* self) {
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Character-select view data at g_pongCharViewData (0x8271A330).
+// Character-select view data at g_pAIDataMgr (0x8271A330).
 // Floats +52..+72 are per-slot variation state zeroed by msg 2060.
 struct pongCharViewData {
     uint8_t  _pad_00[52];         // +0x00..+0x33
@@ -134,7 +134,7 @@ struct pongCharViewData {
 static_assert(sizeof(pongCharViewData) >= 76, "pongCharViewData layout");
 
 // ────────────────────────────────────────────────────────────────────────────
-// Input / session singleton at g_input_obj_ptr (0x825EAB28).
+// Input / session singleton at g_pGameData (0x825EAB28).
 // Only the fields touched by these handlers are typed.
 struct pongInputObj {
     uint8_t  _pad_00[0x08];        // +0x00
@@ -161,8 +161,8 @@ struct pongInputObj {
 // included above). Only method bodies + file-local globals follow.
 
 // Extra SDA/data globals referenced by the lifted vtable slots.
-extern void* lbl_8271A2EC;   // shadow/mode table root
+extern void* g_pReplayMgr;
 extern void* lbl_8271A2F0;   // match-logic singleton root
-extern void* lbl_8271A308;   // UI-tick singleton
-extern void* lbl_8271A31C;   // shadow-config arg
-extern void* lbl_8271A2F8;   // lerp-queue state handle
+extern void* g_pIntensityMgr;  // UI-tick singleton
+extern void* g_pInputDataMgr;  // shadow-config arg
+extern void* g_pBallPredictManager;  // lerp-queue state handle

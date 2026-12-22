@@ -26,8 +26,8 @@
  *
  * pongAudioManager inherits from rage::audControlMgr. Its vtable slots:
  *   [0] Destructor
- *   [3] EnableAll  (iterates linked list, enables each controller)
- *   [4] DisableAll (iterates linked list, disables each controller)
+ *   [3] PauseAll   (sets a flag, then pauses every control group)
+ *   [4] ResumeAll  (clears the flag, then resumes every control group)
  */
 #pragma once
 #include <stdint.h>
@@ -191,6 +191,6 @@ struct pongAmbiencePlayer {
 // ── pongAudioManager  [vtable @ 0x8203BB6C] ────────────────────
 struct pongAudioManager : public rage::audControlMgr {
     virtual ~pongAudioManager();                     // [0] @ 0x821b3ec8
-    virtual void EnableAll();                         // [3] @ 0x821b5c78
-    virtual void DisableAll();                        // [4] @ 0x821b5c88
+    virtual void PauseAll();                          // [3] @ 0x821b5c78 (was EnableAll)
+    virtual void ResumeAll();                         // [4] @ 0x821b5c88 (was DisableAll)
 };

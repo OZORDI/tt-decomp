@@ -11,7 +11,7 @@
 #include <cmath>
 #include <initializer_list>
 
-extern uint32_t g_cameraDataPtr;          // @ 0x8271A2EC — guest address of the game data block
+extern uint32_t g_pReplayMgr;             // @ 0x8271A2EC — guest address of the game data block
 extern int32_t  g_cameraState;            // @ 0x825C5EB8
 extern float    g_cameraCounterLimit;     // @ 0x825C5EBC — no code writes this; initially 99999
 extern float    g_cameraTimeLimit;        // @ 0x825C5EC0 — look-ahead limit; 99999 = none
@@ -99,7 +99,7 @@ T* GuestPtr(uint32_t address) {
 }
 
 void* CurrentTimeline() {
-    return GuestPtr<void>(*GuestPtr<const uint32_t>(g_cameraDataPtr + kTimelineOffset));
+    return GuestPtr<void>(*GuestPtr<const uint32_t>(g_pReplayMgr + kTimelineOffset));
 }
 
 // Events store an absolute side; the camera's near side depends on g_swapNearFar.
@@ -121,8 +121,8 @@ int ConditionCount(std::initializer_list<EventCondition> conditions) {
 
 bool MatchInWindow(EventQuery* query, void* timeline, int eventType,
                    std::initializer_list<EventCondition> conditions = {}) {
-    return pg_6F68(timeline, query, eventType, ConditionData(conditions),
-                   ConditionCount(conditions));
+    return EventTimeline_FindEventInWindow(timeline, query, eventType, ConditionData(conditions),
+                                           ConditionCount(conditions));
 }
 
 // The span between query.time and the look-ahead limit, whichever way round they are.
@@ -144,8 +144,8 @@ SearchSpan SpanToLimit(const EventQuery& query) {
 bool MatchUpToLimit(EventQuery* query, void* timeline, int eventType,
                     std::initializer_list<EventCondition> conditions = {}) {
     SearchSpan span = SpanToLimit(*query);
-    if (!pongCameraMgr_6E08(timeline, &span.start, eventType, ConditionData(conditions),
-                            ConditionCount(conditions))) {
+    if (!EventTimeline_FindNextEvent(timeline, &span.start, eventType, ConditionData(conditions),
+                                     ConditionCount(conditions))) {
         return false;
     }
     if (span.start.time > span.latest) return false;
@@ -156,19 +156,19 @@ bool MatchUpToLimit(EventQuery* query, void* timeline, int eventType,
 // True when the player scores after `hit` without another paddle hit of theirs in between.
 bool ScoresBeforeNextHit(const EventQuery& hit, void* timeline, const EventCondition& player) {
     EventQuery next = hit;
-    if (!pongCameraMgr_6E08(timeline, &next, kEventScore, &player, 1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, &next, kEventScore, &player, 1)) return false;
 
     // The original searches from the hit, not from the score it just found, so this
     // compares the following hit against the first one.
     next.time = hit.time + kNextHitOffset;
-    return !pongCameraMgr_6E08(timeline, &next, kEventPaddleHit, &player, 1) ||
+    return !EventTimeline_FindNextEvent(timeline, &next, kEventPaddleHit, &player, 1) ||
            !(next.time >= hit.time);
 }
 
 // pongCameraMgr_3ED8_2h @ 0x821F3ED8
 bool FindPaddleHitThenScore(EventQuery* query, void* timeline, const EventCondition& player) {
     SearchSpan span = SpanToLimit(*query);
-    if (!pongCameraMgr_6E08(timeline, &span.start, kEventPaddleHit, &player, 1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, &span.start, kEventPaddleHit, &player, 1)) return false;
     if (span.start.time > span.latest) return false;
     if (!ScoresBeforeNextHit(span.start, timeline, player)) return false;
     query->time = span.start.time;
@@ -177,7 +177,7 @@ bool FindPaddleHitThenScore(EventQuery* query, void* timeline, const EventCondit
 
 bool PaddleHitInWindowThenScore(EventQuery* query, void* timeline, const EventCondition& player) {
     EventQuery hit = *query;
-    if (!pg_6F68(timeline, &hit, kEventPaddleHit, &player, 1)) return false;
+    if (!EventTimeline_FindEventInWindow(timeline, &hit, kEventPaddleHit, &player, 1)) return false;
     if (!ScoresBeforeNextHit(hit, timeline, player)) return false;
     query->time = hit.time;
     return true;
@@ -190,11 +190,11 @@ bool ShotWinsPoint(EventQuery* query, void* timeline, int shot, const EventCondi
     const SearchSpan span = SpanToLimit(*query);
 
     EventQuery shotQuery = span.start;
-    if (!pongCameraMgr_6E08(timeline, &shotQuery, shot, &shooter, 1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, &shotQuery, shot, &shooter, 1)) return false;
     if (shotQuery.time > span.latest) return false;
 
     EventQuery missQuery = span.start;
-    if (!pongCameraMgr_6E08(timeline, &missQuery, kEventMiss, &opponent, 1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, &missQuery, kEventMiss, &opponent, 1)) return false;
     if (missQuery.time > span.latest) return false;
 
     query->time = missQuery.time;
@@ -204,9 +204,9 @@ bool ShotWinsPoint(EventQuery* query, void* timeline, int shot, const EventCondi
 // The player attempts the shot, then misses within the query window after it.
 bool ShotThenMiss(EventQuery* query, void* timeline, int shot, const EventCondition& player) {
     SearchSpan span = SpanToLimit(*query);
-    if (!pongCameraMgr_6E08(timeline, &span.start, shot, &player, 1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, &span.start, shot, &player, 1)) return false;
     if (span.start.time > span.latest) return false;
-    if (!pg_6F68(timeline, &span.start, kEventMiss, &player, 1)) return false;
+    if (!EventTimeline_FindEventInWindow(timeline, &span.start, kEventMiss, &player, 1)) return false;
     if (span.start.time > span.latest) return false;
     query->time = span.start.time;
     return true;
@@ -223,7 +223,7 @@ float DisplacementTime(float distance) {
 }
 
 float TimeSinceTransition() {
-    return *GuestPtr<const float>(g_cameraDataPtr + kElapsedTimeOffset) - g_cameraTransitionTime;
+    return *GuestPtr<const float>(g_pReplayMgr + kElapsedTimeOffset) - g_cameraTransitionTime;
 }
 
 bool OnceTimerElapsed(float seconds) {
@@ -244,7 +244,7 @@ bool HitCountReached(EventQuery* query, void* timeline, int hits) {
     EventQuery afterWindow = *query;
     afterWindow.time       = query->window + afterWindow.time;
 
-    if (!pg_6F68(timeline, query, kEventPaddleHit, nullptr, -1)) return false;
+    if (!EventTimeline_FindEventInWindow(timeline, query, kEventPaddleHit, nullptr, -1)) return false;
     const float firstHit = query->time;
     if (!MatchUpToLimit(&afterWindow, timeline, kEventPaddleHit)) return false;
 
@@ -258,7 +258,7 @@ bool NoRallyInterestBefore(const EventQuery* query, void* timeline, float latest
     bool clear = true;
     for (int eventType : kRallyInterestEvents) {
         EventQuery copy = *query;
-        if (pongCameraMgr_6E08(timeline, &copy, eventType, conditions, conditionCount) &&
+        if (EventTimeline_FindNextEvent(timeline, &copy, eventType, conditions, conditionCount) &&
             copy.time <= latest) {
             clear = false;
         }
@@ -283,7 +283,7 @@ bool NothingAlmostMatches(CameraConditionFn* const (&conditions)[N], const Event
 bool AlmostMatches(const EventQuery* query, void* timeline, int eventType,
                    const EventCondition& player, float tolerance) {
     EventQuery copy = *query;
-    if (!pongCameraMgr_6E08(timeline, &copy, eventType, &player, 1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, &copy, eventType, &player, 1)) return false;
     return copy.time <= g_cameraTimeLimit + tolerance && copy.time >= query->time;
 }
 
@@ -295,7 +295,7 @@ bool AlmostMatches(const EventQuery* query, void* timeline, int eventType,
 
 // @ 0x821F3780 — The next serve, however far ahead; moves the query to 1.25 s before it.
 bool MatchService(EventQuery* query, void* timeline, float, float) {
-    if (!pongCameraMgr_6E08(timeline, query, kEventServeHit, nullptr, -1)) return false;
+    if (!EventTimeline_FindNextEvent(timeline, query, kEventServeHit, nullptr, -1)) return false;
     query->time -= kServiceLeadTime;
     return true;
 }
@@ -374,21 +374,21 @@ bool MatchWindowPaddleHitB(EventQuery* query, void* timeline, float, float) {
 bool MatchPaddleHitDisplaced(EventQuery* query, void* timeline, float distance, float) {
     EventQuery displaced = *query;
     displaced.time -= DisplacementTime(distance);
-    return pg_6F68(timeline, &displaced, kEventPaddleHit, nullptr, -1);
+    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, nullptr, -1);
 }
 
 // @ 0x821F3D08
 bool MatchPaddleHitDisplacedA(EventQuery* query, void* timeline, float distance, float) {
     EventQuery displaced = *query;
     displaced.time -= DisplacementTime(distance);
-    return pg_6F68(timeline, &displaced, kEventPaddleHit, &kPlayerA, 1);
+    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, &kPlayerA, 1);
 }
 
 // @ 0x821F3DF0
 bool MatchPaddleHitDisplacedB(EventQuery* query, void* timeline, float distance, float) {
     EventQuery displaced = *query;
     displaced.time -= DisplacementTime(distance);
-    return pg_6F68(timeline, &displaced, kEventPaddleHit, &kPlayerB, 1);
+    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, &kPlayerB, 1);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1101,7 +1101,7 @@ bool MatchInterestRally(EventQuery* query, void* timeline, float, float) {
     bool found = false;
     for (int eventType : kRallyInterestEvents) {
         EventQuery copy = *query;
-        found |= pg_6F68(timeline, &copy, eventType, nullptr, -1);
+        found |= EventTimeline_FindEventInWindow(timeline, &copy, eventType, nullptr, -1);
     }
     return found;
 }

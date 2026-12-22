@@ -23,9 +23,9 @@ struct msgEventHandler {
 
     // ── virtual methods ──
     virtual ~msgEventHandler();                  // [0] @ 0x8225eb50
-    virtual void vfn_3();  // [3] @ 0x8225ed50 — cleanup + dispatch
-    virtual void AcceptsMessage(uint32_t msgType); // [20] @ 0x8225ed08
-    virtual const char* GetName();  // [22] @ 0x8225ec58
+    virtual void PostLoadChildren();  // [3] @ 0x8225ed50 — cleanup + dispatch (was vfn_3)
+    virtual void IsType(uint32_t msgType); // [20] @ 0x8225ed08 (was AcceptsMessage)
+    virtual const char* GetTypeName();  // [22] @ 0x8225ec58 (was GetName)
 
     // ── non-virtual methods ──
     static msgEventHandler* Create();            // @ 0x8225ec68 — allocate + init

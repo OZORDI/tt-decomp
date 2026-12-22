@@ -161,9 +161,9 @@ void statePostGame_OnEvent_Spectator(void* self, void* event) { // @ 0x823901A0
         return;
     }
 
-    if (static_cast<const MatchScore*>(g_render_obj_ptr)->IsMatchOver()) {
+    if (static_cast<const MatchScore*>(g_pMatchData)->IsMatchOver()) {
         void* hsmContext = *(void**)((char*)self + 0x04);
-        hsmContext_SetNextState(hsmContext, 16);
+        fsmMachine_SetNextState(hsmContext, 16);
     } else {
         // Another game follows.
         PostPageGroupMessage(MSG_EXIT_MATCH, 64, 0, nullptr);
@@ -174,7 +174,7 @@ void statePostGame_OnEvent_Spectator(void* self, void* event) { // @ 0x823901A0
         PostPageGroupMessage(MSG_CLEANUP_MATCH, 64, 0, nullptr);
 
         void* hsmContext = *(void**)((char*)self + 0x04);
-        hsmContext_SetNextState(hsmContext, 3);
+        fsmMachine_SetNextState(hsmContext, 3);
     }
 }
 
@@ -243,7 +243,7 @@ void statePostGame_OnEnter_Spectator(void* self) { // @ 0x8238FFD0
     PostPageGroupMessage(MSG_ENTER_POST_GAME, 64, 0, nullptr);
 
     // If not in network mode, also send the spectator-specific message
-    void* networkFlags = g_pNetworkStateFlags;
+    void* networkFlags = g_pCutScenePlayer;
     int networkMode = *(int*)((char*)networkFlags + 8);
     if (networkMode == 0) {
         PostPageGroupMessage(MSG_POST_GAME_SPECTATOR, 64, 0, nullptr);
@@ -267,14 +267,14 @@ void statePostGame_PostGameCheck(void* self) { // @ 0x8210C738
         return;
     }
 
-    void* matchCtx = g_input_obj_ptr;
+    void* matchCtx = g_pGameData;
     int gameMode = *(int*)((char*)matchCtx + 8);
 
     bool isFinalGameWinner = false;
 
     // In network mode (gameMode==3), check if player won the final game
     if (gameMode == 3) {
-        void* netClient = g_render_obj_ptr;
+        void* netClient = g_pMatchData;
         int player1Score = *(int*)((char*)netClient + 28);
         int player2Score = *(int*)((char*)netClient + 32);
 
@@ -335,9 +335,9 @@ extern "C" {
 }
 
 // External globals for statePostMatch
-// g_input_obj_ptr @ 0x825EAB28 — already declared above
-// g_render_obj_ptr @ 0x825EAB2C — already declared above
-// g_pNetworkStateFlags @ 0x8271A340 — already declared above
+// g_pGameData @ 0x825EAB28 — already declared above
+// g_pMatchData @ 0x825EAB2C — already declared above
+// g_pCutScenePlayer @ 0x8271A340 — already declared above
 
 // Player data array with per-player state blocks
 extern char g_playerDataArray2[]; // lbl_8261A3D0 @ 0x8261A3D0 (832 bytes)
@@ -395,7 +395,7 @@ void statePostMatch_Update(void* self) { // @ 0x8210C530
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// statePostMatch::OnEnter  [vtable slot 11 @ 0x8210C368] | size: 0x1C4
+// statePostMatch::onEnterState  [vtable slot 11 @ 0x8210C368] | size: 0x1C4
 // Enters the post-match state. Calls the base OnEnter (stateServeBounce_vfn_11),
 // clears the exit flags, determines whether it's a network match (mode 4 or 5),
 // sends match-end page group messages, and configures per-player state blocks.
@@ -411,8 +411,8 @@ void statePostMatch_OnEnter(void* self) { // @ 0x8210C368
     *(uint8_t*)(state + 16) = 0;
     *(uint8_t*)(state + 17) = 0;
 
-    // Check network game mode from g_input_obj_ptr
-    void* inputObj = g_input_obj_ptr;
+    // Check network game mode from g_pGameData
+    void* inputObj = g_pGameData;
     int gameMode = *(int*)((char*)inputObj + 8);
 
     // Determine if this is a network match (mode 4 or 5)
@@ -422,7 +422,7 @@ void statePostMatch_OnEnter(void* self) { // @ 0x8210C368
     PostPageGroupMessage(2130, 64, 0, nullptr);
 
     // Re-read game mode for post-match logic
-    void* inputObj2 = g_input_obj_ptr;
+    void* inputObj2 = g_pGameData;
     int gameMode2 = *(int*)((char*)inputObj2 + 8);
 
     // Check if mode 4 or 5 (network modes)
@@ -434,7 +434,7 @@ void statePostMatch_OnEnter(void* self) { // @ 0x8210C368
 
         if (isExhibition) {
             // For exhibition mode, check tournament progress
-            void* renderObj = g_render_obj_ptr;
+            void* renderObj = g_pMatchData;
             int currentRound = *(int*)((char*)renderObj + 28);
             int totalRounds = *(int*)((char*)renderObj + 32);
 
@@ -469,7 +469,7 @@ void statePostMatch_OnEnter(void* self) { // @ 0x8210C368
     PostPageGroupMessage(8198, 64, 0, nullptr);
 
     // Check network session state
-    void* networkState = g_pNetworkStateFlags;
+    void* networkState = g_pCutScenePlayer;
     uint8_t networkMode = *(uint8_t*)((char*)networkState + 8);
 
     if (networkMode == 0) {

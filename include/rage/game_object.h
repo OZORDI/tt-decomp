@@ -28,7 +28,7 @@ struct GameLoopVTable;
  * GameObject structure - matches assembly layout
  * 
  * This is the root game object created by rage_game_obj_init @ 0x820C03F4
- * Stored at g_render_obj_ptr (0x825EAB2C)
+ * Stored at g_pMatchData (0x825EAB2C)
  */
 struct GameObject {
     void* vtable;                  /* +0x00 - vtable pointer (vt74B4 @ 0x820274B4) */

@@ -8,7 +8,7 @@
 
 extern uint32_t g_phFrameIndex;                                    // @ 0x826065DC, frame being updated
 void* game_8FB0(int32_t size);                                     // @ 0x820F8FB0, physical memory
-void datResourceMgr_RemoveEntry(void* memory);                     // @ 0x820F8EE8
+void rage_UntrackMemory(void* memory);                             // @ 0x820F8EE8 (was datResourceMgr_RemoveEntry)
 extern "C" void sysMemAllocator_PlatformFree(void* memory, unsigned int flags);   // @ 0x82566C20
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
@@ -30,7 +30,7 @@ void pongPaddleFields::StoreFrameMatrix() {
 
 /** plrPropMgr::~plrPropMgr @ 0x823D45C0 | size: 0x70 */
 plrPropMgr::~plrPropMgr() {
-    plrPropMgr::FreeBuffers();
+    plrPropMgr::Terminate();
 }
 
 /** plrPropMgr::IsType @ 0x823D4630 | size: 0x38 */
@@ -46,13 +46,13 @@ void plrPropMgr::RegisterFields() {
     RegisterSerializedField(this, "PaddleBufferSize", &m_paddleBufferSize, &g_xmlType_Int, 0);
 }
 
-/** plrPropMgr::GetKey @ 0x823D4668 | size: 0xC */
-const char* plrPropMgr::GetKey() const {
+/** plrPropMgr::GetTypeName @ 0x823D4668 | size: 0xC */
+const char* plrPropMgr::GetTypeName() const {
     return "plrPropMgr";
 }
 
-/** plrPropMgr::AllocateBuffers @ 0x823D47A0 | size: 0x58 */
-void plrPropMgr::AllocateBuffers() {
+/** plrPropMgr::Initialize @ 0x823D47A0 | size: 0x58 */
+void plrPropMgr::Initialize() {
     m_pBallBuffer = game_8FB0(m_ballBufferSize);
     for (void*& buffer : m_pPaddleBuffers) {
         buffer = game_8FB0(m_paddleBufferSize);
@@ -63,22 +63,22 @@ void plrPropMgr::AllocateBuffers() {
 static void FreeBuffer(void*& buffer) {
     constexpr unsigned int kPhysicalMemory = 0xE0010000;
     if (buffer != nullptr) {
-        datResourceMgr_RemoveEntry(buffer);
+        rage_UntrackMemory(buffer);
         sysMemAllocator_PlatformFree(buffer, kPhysicalMemory);
         buffer = nullptr;
     }
 }
 
-/** plrPropMgr::FreeBuffers @ 0x823D47F8 | size: 0x64 */
-void plrPropMgr::FreeBuffers() {
+/** plrPropMgr::Terminate @ 0x823D47F8 | size: 0x64 */
+void plrPropMgr::Terminate() {
     FreeBuffer(m_pBallBuffer);
     for (void*& buffer : m_pPaddleBuffers) {
         FreeBuffer(buffer);
     }
 }
 
-/** plrPropMgr::ResetPaddles @ 0x823D4860 | size: 0x40. What the fields control is not known. */
-void plrPropMgr::ResetPaddles() {
+/** plrPropMgr::Reset @ 0x823D4860 | size: 0x40. What the fields control is not known. */
+void plrPropMgr::Reset() {
     for (pongPaddleFields* paddle : m_pPaddles) {
         if (paddle != nullptr) {
             paddle->m_unk120 = 1;

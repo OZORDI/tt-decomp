@@ -11,7 +11,7 @@ extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op i
 extern "C" void rage_free(void* ptr);                   // @ 0x820C00C0
 extern int WrapInclusive(int value, int low, int high); // @ 0x820DC4E8
 
-extern void* lbl_8271A314;      // @ 0x8271A314  gdShotListsView
+extern void* g_pShotDataMgr;    // @ 0x8271A314  gdShotListsView
 
 namespace {
 
@@ -21,7 +21,7 @@ enum : uint32_t {
 };
 
 const gdShotListsView* GetShotLists() {
-    return static_cast<const gdShotListsView*>(lbl_8271A314);
+    return static_cast<const gdShotListsView*>(g_pShotDataMgr);
 }
 
 int32_t FindByName(gdNamedShot* const* entries, uint16_t count, const char* name) {
@@ -62,8 +62,8 @@ void gdShotName::RegisterFields() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
 }
 
-/** gdShotName::GetKey @ 0x821DCDD0 | size: 0xC */
-const char* gdShotName::GetKey() const {
+/** gdShotName::GetTypeName @ 0x821DCDD0 | size: 0xC */
+const char* gdShotName::GetTypeName() const {
     return "gdShotName";
 }
 
@@ -80,8 +80,8 @@ gdShotSet::~gdShotSet() {
     rage_free(m_pName);
 }
 
-/** gdShotSet::OnChildrenLoaded @ 0x821DD0A0 | size: 0x134 */
-void gdShotSet::OnChildrenLoaded() {
+/** gdShotSet::PostLoadChildren @ 0x821DD0A0 | size: 0x134 */
+void gdShotSet::PostLoadChildren() {
     uint16_t count = 0;
     for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SHOT_NAME)) {
@@ -112,8 +112,8 @@ void gdShotSet::RegisterFields() {
     RegisterSerializedField(this, "CanUserCycle", &m_bCanUserCycle, &g_boolFieldType, 0);
 }
 
-/** gdShotSet::GetKey @ 0x821DCF88 | size: 0xC */
-const char* gdShotSet::GetKey() const {
+/** gdShotSet::GetTypeName @ 0x821DCF88 | size: 0xC */
+const char* gdShotSet::GetTypeName() const {
     return "gdShotSet";
 }
 

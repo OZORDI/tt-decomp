@@ -9,13 +9,13 @@
 
 using namespace pongGuest;
 
-extern void* g_render_obj_ptr;                      // @ 0x8260668C  list of characters at +0x14
+extern void* g_pAmbientMgr;                     // @ 0x8260668C  list of characters at +0x14
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern void* rage_Alloc(uint32_t size);             // @ 0x820DEC88
 extern void audControl_Destructor(void* control);   // @ 0x82161568
-extern void* mfMotionClipRAGE_B8D8_g(void* registry, const char* name, unsigned int unused1,
-                                     unsigned int unused2);  // @ 0x8214B8D8  finds a bone by name
+extern void* AnimSkeletonData_FindBone(void* registry, const char* name, unsigned int unused1,
+                                       unsigned int unused2);  // @ 0x8214B8D8  finds a bone by name
 extern void atSingleton_B3F8_g(void* frame, void* clip, uint32_t unk1, uint32_t unk2,
                                uint32_t unk3);      // @ 0x8224B3F8  copies the clip's track list
 namespace rage {
@@ -92,10 +92,10 @@ void gmBallRobot::HandleEvent(const uint16_t* event) {
         m_isActive = 0;
         return;
     }
-    if (*event != kEventInit || !g_render_obj_ptr || m_pCharacter != 0)
+    if (*event != kEventInit || !g_pAmbientMgr || m_pCharacter != 0)
         return;
 
-    m_pCharacter = FindCharacter(FieldAt<uint32_t>(g_render_obj_ptr, 0x14), "robot");
+    m_pCharacter = FindCharacter(FieldAt<uint32_t>(g_pAmbientMgr, 0x14), "robot");
     if (m_pCharacter == 0)
         return;
     const void* character = GuestPtr<void>(m_pCharacter);
@@ -109,7 +109,7 @@ void gmBallRobot::HandleEvent(const uint16_t* event) {
     atSingleton_B3F8_g(frame, GuestPtr<void>(m_pReloadClip), 1, 0, 0);
 
     const void* animation = GuestPtr<void>(m_pAnimationData);
-    const void* bone = mfMotionClipRAGE_B8D8_g(ReadGuestPtr<void>(animation, 0x04), "launcher00", 0, 0);
+    const void* bone = AnimSkeletonData_FindBone(ReadGuestPtr<void>(animation, 0x04), "launcher00", 0, 0);
     const uint32_t boneIndex = FieldAt<uint16_t>(bone, 0x14);
     m_pLauncherA = FieldAt<uint32_t>(animation, 0x0C) + boneIndex * 80;
     m_pLauncherB = FieldAt<uint32_t>(animation, 0x14) + boneIndex * 64;

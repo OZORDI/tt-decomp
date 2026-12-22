@@ -27,7 +27,7 @@ extern void grcTextureDictionary_destroy(void* pCache); /* @ 0x824456A8 — Dest
 extern void grcDevice_cleanupInternal(void* pDevice);   /* @ 0x82151068 — Cleanup internal device struct */
 extern void grcDevice_releaseSharedResources(void);      /* @ 0x8214F338 — Release shared grc resources */
 extern void grcDeviceXenon_teardown(void* pTarget);      /* @ 0x82366CA0 — Full GPU teardown (VdShutdownEngines) */
-extern "C" void _locale_register(void* pLocale, uint32_t flags);  /* @ 0x820C02D0 */
+extern "C" void XMemFree(void* pLocale, uint32_t flags);          /* @ 0x820C02D0 (was _locale_register) */
 extern void thunk_DbgBreakPoint(void);             /* @ 0x82566B70 */
 extern void grcDevice_setRenderTarget(void* pDevice, int32_t arg); /* @ 0x82357400 — Set active render target */
 
@@ -134,7 +134,7 @@ void grcDevice_shutdown(void)
 
             /* Free locale data (allocation header at -4). */
             void* pLocale = *(void**)((uint8_t*)g_pGrcDeviceObj - 4);
-            _locale_register(pLocale, 0x24800000);  /* lis r4, 0x2480 */
+            XMemFree(pLocale, 0x24800000);          /* lis r4, 0x2480 */
 
             g_pGrcDeviceObj = NULL;
         } else {

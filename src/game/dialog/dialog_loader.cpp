@@ -24,7 +24,7 @@ extern fiAssetManager g_assetManager;                                           
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder); // @ 0x822E2E60
 
 extern void* lbl_8203A928[];        // @ 0x8203A928  vtable of rage::xmlTree
-extern void* lbl_8271A364;          // @ 0x8271A364  options object
+extern void* g_pOptionsData;        // @ 0x8271A364  options object
 
 namespace {
 
@@ -78,7 +78,7 @@ void LoadDialogData(void* dialogQueue) {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/dialogs");
     char fileName[64];
     snprintf(fileName, sizeof(fileName), "dialogs_%s",
-             kLanguageCodes[static_cast<OptionsView*>(lbl_8271A364)->m_language]);
+             kLanguageCodes[static_cast<OptionsView*>(g_pOptionsData)->m_language]);
     xmlTree_Load(&tree, fileName, nullptr, 1);
     --g_assetManager.m_folderDepth;
 

@@ -10,8 +10,8 @@
 
 using namespace pongGuest;
 
-extern const float g_kFloatConst_79BB8;   // @ 0x82079BB8  1/30, seconds per frame
-extern const float g_kFloatConst_5C5938;  // @ 0x825C5938  -1.0
+extern const float g_kFloatOneThirtieth;  // @ 0x82079BB8  1/30, seconds per frame
+extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
 extern int32_t     g_unk825C9A2C;         // @ 0x825C9A2C  -1 in the image; 1 skips a call in game_D060
 
 extern bool util_FFF8(void* callback, int32_t* outResult);                // @ 0x8225FFF8
@@ -40,9 +40,9 @@ struct RecoveryClip {
     // 0 for a clip without length.
     float Fraction(int32_t frame) const {
         const float length = Length();
-        if (!(length > g_kFloatConst_D110))
-            return g_kFloatConst_D110;
-        return static_cast<float>(frame) * g_kFloatConst_79BB8 / length;
+        if (!(length > g_kFloatZero))
+            return g_kFloatZero;
+        return static_cast<float>(frame) * g_kFloatOneThirtieth / length;
     }
 };
 
@@ -131,13 +131,13 @@ void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
 void game_CD20(void* recoveryState) {
     pongRecoveryState* recovery = static_cast<pongRecoveryState*>(recoveryState);
 
-    recovery->m_unkA8         = g_kFloatConst_D108;
-    recovery->m_recoveryTimer = g_kFloatConst_D108;
-    recovery->m_recoveryVec.x = g_kFloatConst_D110;
-    recovery->m_recoveryVec.y = g_kFloatConst_D110;
-    recovery->m_recoveryVec.z = g_kFloatConst_D110;
+    recovery->m_unkA8         = g_kFloatOne;
+    recovery->m_recoveryTimer = g_kFloatOne;
+    recovery->m_recoveryVec.x = g_kFloatZero;
+    recovery->m_recoveryVec.y = g_kFloatZero;
+    recovery->m_recoveryVec.z = g_kFloatZero;
     recovery->m_bForceBlock   = 0;
-    recovery->m_startTime     = g_kFloatConst_5C5938;
+    recovery->m_startTime     = g_kFloatMinusOne;
     recovery->m_startPosition = {};
     recovery->m_pFollowAction = nullptr;
     recovery->m_transformIndex = -1;
@@ -161,7 +161,7 @@ void game_D060(void* recoveryState, const vec3* position,
                bool startClip, bool useAlternate) {
     pongRecoveryState* recovery = static_cast<pongRecoveryState*>(recoveryState);
 
-    if (recovery->m_bForceBlock || !(recovery->m_recoveryTimer >= g_kFloatConst_D108))
+    if (recovery->m_bForceBlock || !(recovery->m_recoveryTimer >= g_kFloatOne))
         return;
 
     const uint32_t playerSlot = FieldAt<uint32_t>(recovery->m_pCreature, 0xCC);
@@ -177,15 +177,15 @@ void game_D060(void* recoveryState, const vec3* position,
     recovery->m_startPosition = *position;
     game_D3E8(recovery);
 
-    recovery->m_unkA8         = g_kFloatConst_D110;
-    recovery->m_recoveryTimer = g_kFloatConst_D110;
-    pg_E6E0_msg(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
+    recovery->m_unkA8         = g_kFloatZero;
+    recovery->m_recoveryTimer = g_kFloatZero;
+    PostGameMessage(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
 
     if (g_unk825C9A2C != 1)
-        game_E0F0(GuestPtr<void>(g_cameraDataPtr));
+        game_E0F0(GuestPtr<void>(g_pReplayMgr));
 
-    pg_E6E0_msg(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,
-                0, nullptr);
+    PostGameMessage(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,
+                    0, nullptr);
 }
 
 /**
@@ -196,7 +196,7 @@ void game_D060(void* recoveryState, const vec3* position,
  */
 float pongPlayer_D238_g(void* recoveryState) {
     const RecoveryClip* clip = CurrentClip(static_cast<pongRecoveryState*>(recoveryState));
-    return clip ? clip->Fraction(clip->m_endFrame) : g_kFloatConst_D108;
+    return clip ? clip->Fraction(clip->m_endFrame) : g_kFloatOne;
 }
 
 /**
@@ -210,7 +210,7 @@ bool pongPlayer_IsWithinTimingWindow(void* recoveryState) {
     const RecoveryClip* clip = CurrentClip(recovery);
     if (!clip)
         return false;
-    if (!recovery->m_bForceBlock && recovery->m_recoveryTimer >= g_kFloatConst_D108)
+    if (!recovery->m_bForceBlock && recovery->m_recoveryTimer >= g_kFloatOne)
         return false;
 
     const float progress = recovery->m_recoveryTimer;
@@ -250,7 +250,7 @@ void game_D3E8(const void* recoveryState) {
     entry->m_endTime     = clip->Length() + MatchClock();
     entry->m_bActive     = 1;
     entry->m_frame1CTime = recovery->m_startTime
-                         + static_cast<float>(clip->m_frame1C) * g_kFloatConst_79BB8;
+                         + static_cast<float>(clip->m_frame1C) * g_kFloatOneThirtieth;
 
     const uint32_t* transforms = GuestPtr<uint32_t>(clip->m_ppTransforms);
     void* transform = GuestPtr<void>(transforms[recovery->m_transformIndex]);
@@ -258,7 +258,7 @@ void game_D3E8(const void* recoveryState) {
     entry->m_startPosition = AddVec(FieldAt<vec3>(transform, 0x60), position);
 
     vec3 offset;
-    LocomotionStateAnim_BBF8_g(&offset, transform, g_kFloatConst_D110,
+    LocomotionStateAnim_BBF8_g(&offset, transform, g_kFloatZero,
                                clip->Fraction(clip->m_frame1C));
     entry->m_framePosition = AddVec(offset, position);
 }

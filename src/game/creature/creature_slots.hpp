@@ -13,4 +13,4 @@ struct CreatureSlots {
     const float* m_creatureMatrix[2];  // +0x44
 };
 
-extern void* g_input_obj_ptr;  // @ 0x825EAB28  CreatureSlots
+extern void* g_pGameData;      // @ 0x825EAB28  CreatureSlots

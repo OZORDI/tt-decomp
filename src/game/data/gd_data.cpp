@@ -12,7 +12,7 @@
 
 // External function declarations
 extern "C" void rage_free(void* ptr);
-extern void datResourceMgr_RemoveEntry(void* obj);                    // @ 0x820F8EE8 - Object cleanup
+extern void rage_UntrackMemory(void* obj);                            // @ 0x820F8EE8 (was datResourceMgr_RemoveEntry) - Object cleanup
 extern "C" void sysMemAllocator_PlatformFree(void* obj, uint32_t flags);    // @ 0x82566C20 - Free/release with flags
 extern "C" void sysMemAllocator_Free(void* ptr);                            // @ 0x82186228 - TLS allocator free
 extern "C" void sysMemAllocator_InitMainThread(void);          // @ 0x820C0038 - Main thread init
@@ -47,7 +47,7 @@ extern "C" void RegisterSerializationField(void* obj, const char* name,
 extern "C" int32_t FindCharacterByName(void* gameDataMgr, const char* name); // @ 0x821D2458
 
 // Game data manager singleton
-extern void* g_gameDataMgr;             // @ 0x8271A2E4
+extern void* g_pCharDataMgr;            // @ 0x8271A2E4
 
 // Type IDs for IsType checks
 extern uint32_t g_gdRivalryData_typeId;  // @ 0x825C5F68
@@ -74,7 +74,7 @@ extern void* g_stringFieldType;          // @ 0x825CAF88
  *   1. Start at base + 48 (end of array)
  *   2. Loop 2 times, moving back 24 bytes each iteration
  *   3. For each sub-object:
- *      - If primary object exists: call datResourceMgr_RemoveEntry, then sysMemAllocator_PlatformFree with flag 0xE001
+ *      - If primary object exists: call rage_UntrackMemory, then sysMemAllocator_PlatformFree with flag 0xE001
  *      - If singleton object exists and not in registry: free via allocator vtable slot 2
  */
 void plrPlayerMgr_ReleaseResourcePairs(void* subObjectArrayBase) {
@@ -93,7 +93,7 @@ void plrPlayerMgr_ReleaseResourcePairs(void* subObjectArrayBase) {
 
         // Handle primary object
         if (subObj->m_pObject1) {
-            datResourceMgr_RemoveEntry(subObj->m_pObject1);
+            rage_UntrackMemory(subObj->m_pObject1);
             sysMemAllocator_PlatformFree(subObj->m_pObject1, 0xE001);
         }
 
@@ -269,7 +269,7 @@ void gdTierMember::PostLoadProperties() {
     }
 
     // Look up character index in the game data manager
-    int32_t charIndex = FindCharacterByName(g_gameDataMgr, m_characterName);
+    int32_t charIndex = FindCharacterByName(g_pCharDataMgr, m_characterName);
     m_pCharData = (gdCharData*)(intptr_t)charIndex;
 
     if (charIndex < 0) {
@@ -346,10 +346,10 @@ void gdLadder::PostLoadChildren() {
  */
 void gdRivalry::PostLoadChildren() {
     extern uint32_t g_gdRivalryData_typeId;  // @ 0x825C5F68
-    extern void* g_gameDataMgr;              // @ 0x8271A2E4
+    extern void* g_pCharDataMgr;             // @ 0x8271A2E4
 
     // Game-data manager view: +0x18 m_pCharArray, +0x1C m_numCharacters.
-    auto* dataMgr = reinterpret_cast<gdGameDataMgrView*>(g_gameDataMgr);
+    auto* dataMgr = reinterpret_cast<gdGameDataMgrView*>(g_pCharDataMgr);
     const uint32_t charCount = dataMgr->m_numCharacters;
 
     // Allocate per-character entry array on first call.
@@ -450,7 +450,7 @@ void gdRivalryData::PostLoadProperties() {
     }
 
     // Resolve rival character name into the cached index field.
-    m_rivalCharIndex = FindCharacterByName(g_gameDataMgr, m_rivalName);
+    m_rivalCharIndex = FindCharacterByName(g_pCharDataMgr, m_rivalName);
     if (m_rivalCharIndex < 0) {
         rage_DebugLog(g_str_gdRivalryData_unknownRival);
     }
@@ -593,16 +593,16 @@ gdPropData* xe_13E8_1(void) {
 // here as a placeholder with the raw xex address annotated for follow-up.
 ////////////////////////////////////////////////////////////////////////////////
 
-void plrPlayerMgr::PostLoadProperties() {}    // [vfn_20] @ 0x82188b38 — identity check
-void plrPlayerMgr::Validate() {}              // [vfn_21] @ 0x82189ad8 — two RegisterSerializationField calls
-void plrPlayerMgr::PostLoadChildren() {}      // [vfn_22] @ 0x82188b70 — returns constant rdata ptr
-void plrPlayerMgr::vfn_23() {}                // @ 0x82188dd8 — 769 lines — character/anim array init
-void plrPlayerMgr::vfn_24() {}                // @ 0x821893d8 — teardown helper (msgEventHandler + pg_6F10 loop)
-void plrPlayerMgr::vfn_25() {}                // @ 0x821894c8 — per-player reset of +116..+180 fields
-void plrPlayerMgr::vfn_27() {}                // @ 0x82189548 — forwards through vtable slot 31
-void plrPlayerMgr::vfn_28() {}                // @ 0x821899e8 — calls vtable slot 6 on each sub-player
-void plrPlayerMgr::vfn_29() {}                // @ 0x82189a70 — forwards to pongPlayer_Draw for each slot
-void plrPlayerMgr::vfn_30() {}                // @ 0x82189ad0 — tail-call to pcrPostPointBlender_4DA0_2hr
+void plrPlayerMgr::IsType() {}                // [vfn_20] @ 0x82188b38 — identity check
+void plrPlayerMgr::RegisterFields() {}        // [vfn_21] @ 0x82189ad8 — two RegisterSerializationField calls
+void plrPlayerMgr::GetTypeName() {}           // [vfn_22] @ 0x82188b70 — returns constant rdata ptr
+void plrPlayerMgr::Initialize() {}            // @ 0x82188dd8 — 769 lines — character/anim array init
+void plrPlayerMgr::Terminate() {}             // @ 0x821893d8 — teardown helper (msgEventHandler + pg_6F10 loop)
+void plrPlayerMgr::Reset() {}                 // @ 0x821894c8 — per-player reset of +116..+180 fields
+void plrPlayerMgr::Update() {}                // @ 0x82189548 — forwards through vtable slot 31
+void plrPlayerMgr::PostUpdate() {}            // @ 0x821899e8 — calls vtable slot 6 on each sub-player
+void plrPlayerMgr::Draw() {}                  // @ 0x82189a70 — forwards to pongPlayer_Draw for each slot
+void plrPlayerMgr::DrawDebug() {}             // @ 0x82189ad0 — tail-call to pcrPostPointBlender_4DA0_2hr
 void plrPlayerMgr::vfn_31() {}                // @ 0x82189600 — 358+ lines — dispatch for slot 5/8/12 vcalls
 void plrPlayerMgr::vfn_32() {}                // @ 0x82189738 — 358+ lines — RequestPlayerLoad / FinishLoad path
 

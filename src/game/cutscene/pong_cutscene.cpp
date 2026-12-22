@@ -19,20 +19,20 @@
 
 class pongPlayer;
 
-extern void* g_input_obj_ptr;               // @ 0x825EAB28  CutSceneMatchView
-extern void* g_sceneRenderObj;              // @ 0x82606430  the player manager, despite the name
-extern void* g_pSceneRenderObj;             // @ 0x82606410  the sound manager, despite the name
-extern void* g_pongCameraMgr;               // @ 0x8260641C  pongCameraMgr
-extern void* g_pMatchState;                 // @ 0x8271A318  camShotMgr
-extern void* lbl_8260668C;                  // @ 0x8260668C  AmbientManagerView
+extern void* g_pGameData;                   // @ 0x825EAB28  CutSceneMatchView
+extern void* g_pPlayerMgr;                  // @ 0x82606430  the player manager
+extern void* g_pAudioManager;               // @ 0x82606410  the sound manager
+extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
+extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
+extern void* g_pAmbientMgr;                 // @ 0x8260668C  AmbientManagerView
 extern uint32_t g_grcDevicePtr;             // @ 0x8260637C  guest address
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
 extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8  here the player who won the point, despite the name
 
-extern void* pg_9C00_g(void* slots, uint32_t playerIndex);      // @ 0x821C9C00  character of a player
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
 extern bool game_C690(pongPlayer* player);                      // @ 0x8218C690  whether the player serves
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
-extern void pg_E6E0_msg(int messageId, int targets, int count, void* arguments);            // @ 0x8225E6E0
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
 extern void PlayMatchIntroductionCues(void* cuePlayer);         // @ 0x821B2DA8
 extern void pg_8230_g(void* musicPlayer, uint32_t cue, int unk);                            // @ 0x821B8230
@@ -111,11 +111,11 @@ public:
 };
 
 const CutSceneMatchView* GetMatch() {
-    return static_cast<const CutSceneMatchView*>(g_input_obj_ptr);
+    return static_cast<const CutSceneMatchView*>(g_pGameData);
 }
 
 const char* GetCharacterName(int playerId) {
-    return static_cast<const GameCharacter*>(pg_9C00_g(g_input_obj_ptr, playerId))->m_pInfo->m_costumeNames[0];
+    return static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, playerId))->m_pInfo->m_costumeNames[0];
 }
 
 // ── Animation files ──
@@ -131,7 +131,7 @@ void LoadAnimationOnce(const char* name) {
 // ── Camera ──
 
 pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pongCameraMgr);
+    return static_cast<pongCameraMgr*>(g_pCameraMgr);
 }
 
 CMtoCSAdapter* GetMatchCamera() {
@@ -157,7 +157,7 @@ void StartShot(int32_t position) {
     // One flag per frame in flight, in the block at 0x8260637C.
     reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + 0x93] = 1;
 
-    camShotMgr* const shots = static_cast<camShotMgr*>(g_pMatchState);
+    camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
     shots->m_unk1C = g_cutSceneShotSetIndex;
     ShotSetAdapter adapter(*set);
     shots->SetShot(&adapter);
@@ -182,13 +182,13 @@ void StartNextShot(int32_t position, float startTime) {
 
 /** pongCSActionCamAnim_E6C0 @ 0x8216E6C0 | size: 0x50 — whether the camera's movement has an end. */
 bool CanCameraFinish(const pongCMCamera* camera) {
-    const cmCamTunable* const value = pongCSActionCamAnim_4870_g(camera->m_pMachine->m_pTunables, "CameraHasFinish");
+    const cmCamTunable* const value = cmCamTunables_Find(camera->m_pMachine->m_pTunables, "CameraHasFinish");
     return value != nullptr && value->m_isSet;
 }
 
 /** pongCSActionCamAnim_E710 @ 0x8216E710 | size: 0x50 — whether it has reached it. */
 bool IsCameraFinished(const pongCMCamera* camera) {
-    const cmCamTunable* const value = pongCSActionCamAnim_4870_g(camera->m_pMachine->m_pTunables, "CameraIsFinished");
+    const cmCamTunable* const value = cmCamTunables_Find(camera->m_pMachine->m_pTunables, "CameraIsFinished");
     return value != nullptr && value->m_isSet;
 }
 
@@ -538,7 +538,7 @@ void pongCSActionIf::Play() {
             break;
 
         case gdCSActionIfData::kIsServer: {
-            const PlayerTableView* const players = static_cast<const PlayerTableView*>(g_sceneRenderObj);
+            const PlayerTableView* const players = static_cast<const PlayerTableView*>(g_pPlayerMgr);
             PlayBranch(game_C690(players->m_pPlayers[players->m_slots[m_pData->m_playerId]]));
             break;
         }
@@ -843,14 +843,14 @@ void pongCSActionCharAnim::Play() {
             Vector_RotateY(position, kPi);
             angles[1] += kPi;
         }
-        LocomotionStateAnim_8278_g(request.m_matrix, angles);
+        Matrix_FromEulersXYZ(request.m_matrix, angles);
         std::memcpy(request.m_matrix[3], position, sizeof(position));
     }
     request.m_unk44 = anim->m_timeOffset;
     request.m_clip = anim->m_fileName;
 
     int32_t argument = 1;
-    pg_E6E0_msg(kMessageCharAnimStarted, (1 << playerId) | kMessageTargetsUi, 1, &argument);
+    PostGameMessage(kMessageCharAnimStarted, (1 << playerId) | kMessageTargetsUi, 1, &argument);
 }
 
 /** pongCSActionCharAnim::Update @ 0x8234A9A0 | size: 0x154 */
@@ -894,12 +894,12 @@ void pongCSActionCharAnim::ClearData() {
 /** pongCSActionCharVisible::Play @ 0x8234ABC8 | size: 0x60 */
 void pongCSActionCharVisible::Play() {
     int32_t isVisible = m_pData->m_isVisible ? 1 : 0;
-    pg_E6E0_msg(kMessageCharVisible, (1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
+    PostGameMessage(kMessageCharVisible, (1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
 }
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */
 void pongCSActionPlayAudio::Play() {
-    const SoundManagerView* const sounds = static_cast<const SoundManagerView*>(g_pSceneRenderObj);
+    const SoundManagerView* const sounds = static_cast<const SoundManagerView*>(g_pAudioManager);
     switch (m_pData->m_audioEventType) {
         case gdCSActionPlayAudioData::kMusic:
             if (sounds->m_pMusicPlayer != nullptr) {
@@ -920,7 +920,7 @@ void pongCSActionPlayAudio::Play() {
 
 /** pongCSActionLvlAnim::Play @ 0x8234AC88 | size: 0x14 */
 void pongCSActionLvlAnim::Play() {
-    fxAmbientMgr_E810_2hr(lbl_8260668C, m_pData->m_animName);
+    fxAmbientMgr_E810_2hr(g_pAmbientMgr, m_pData->m_animName);
 }
 
 /** pongCSActionLvlAmbAnim::Play @ 0x8234AD10 | size: 0x84. The bystander is called "<AmbName>_<level>". */
@@ -929,7 +929,7 @@ void pongCSActionLvlAmbAnim::Play() {
     if (level != nullptr) {
         char name[0x40];
         snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, level->m_pName);
-        util_E8E8(lbl_8260668C, name, m_pData->m_animName, m_pData->m_isImmediate);
+        util_E8E8(g_pAmbientMgr, name, m_pData->m_animName, m_pData->m_isImmediate);
     }
 }
 
@@ -943,7 +943,7 @@ void pongCSActionCharAmbAnim::Play() {
     char name[0x40];
     snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, GetCharacterName(m_pData->m_playerId) + 5);
     CharacterAmbient* ambient =
-        static_cast<const AmbientManagerView*>(lbl_8260668C)->m_pCharacterAmbients[m_pData->m_playerId];
+        static_cast<const AmbientManagerView*>(g_pAmbientMgr)->m_pCharacterAmbients[m_pData->m_playerId];
     for (; ambient != nullptr; ambient = ambient->m_pNext) {
         if (std::strcmp(name, ambient->m_pName) == 0) {
             ambient->m_pVTable->m_pPlayAnim(ambient, m_pData->m_animName, m_pData->m_isImmediate);
@@ -954,5 +954,5 @@ void pongCSActionCharAmbAnim::Play() {
 
 /** pongCSActionShowAllAmbients::Play @ 0x8234AE88 | size: 0x18 */
 void pongCSActionShowAllAmbients::Play() {
-    fxAmbientMgr_E958_p39(lbl_8260668C, m_pData->m_isShown, false);
+    fxAmbientMgr_E958_p39(g_pAmbientMgr, m_pData->m_isShown, false);
 }

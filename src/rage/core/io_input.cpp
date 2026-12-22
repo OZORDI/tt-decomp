@@ -28,10 +28,10 @@ struct io;
 // that slot holds a pointer to the active input singleton. The game
 // maintains two such pointers for split-screen / spectator contexts.
 //
-// We reuse the already-exported `g_input_obj_ptr` symbol from pong_misc —
+// We reuse the already-exported `g_pGameData` symbol from pong_misc —
 // it aliases the same SDA cell.
 
-extern "C" void* g_input_obj_ptr;
+extern "C" void* g_pGameData;
 
 // Additional SDA-proximate scratch (sda_r11 + -21712 → +576/+578 bytes of
 // boolean state). The original binary bundles both bytes into a single
@@ -107,7 +107,7 @@ uint8_t io_ExecuteStateAction(io* self) {
         return 0;
     }
 
-    int pollResult = io_Input_poll_9D68(g_input_obj_ptr);
+    int pollResult = io_Input_poll_9D68(g_pGameData);
     return pollResult ? 0 : 1;
 }
 

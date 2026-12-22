@@ -11,7 +11,7 @@
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object
-extern void* lbl_82606684;                          // @ 0x82606684
+extern void* g_pLightShaftMgr;                      // @ 0x82606684
 extern void* lbl_82606688;                          // @ 0x82606688
 
 // Command line options: { name, value, ... }.
@@ -20,7 +20,7 @@ extern const char* g_optionNoDof[4];                // @ 0x825CA360  "nodof"
 
 extern "C" {
 void pg_SleepYield(int milliseconds);                                   // @ 0x82566C80
-void sysIpcResetEvent(void* event) __asm__("_pg_6ED8_g");               // @ 0x82566ED8
+void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");        // @ 0x82566ED8
 void FadePageGroupOut(void* uiContext, float unkF1, int unk1, int unk2, int unk3);  // @ 0x823061E8
 }
 
@@ -51,7 +51,7 @@ void ResetMatchEffects() {
     if (!IsOptionSet(g_optionNoDof)) {
         FieldAt<uint8_t>(g_renderContext, 0xFC) = 0;
     }
-    FieldAt<uint8_t>(lbl_82606684, 0x64) = 0;
+    FieldAt<uint8_t>(g_pLightShaftMgr, 0x64) = 0;
     FieldAt<uint8_t>(lbl_82606688, 0x0C) = 0;
 }
 
@@ -84,11 +84,11 @@ void SetScreensCurrent(pongFrontendContext* context, bool current) {
 
 }  // namespace
 
-void pongFrontendState::OnCreate(int) {
+void pongFrontendState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-void pongFrontendState::OnDestroy() {
+void pongFrontendState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -104,13 +104,13 @@ void pongFrontendState::Init() {
 }
 
 /**
- * pongFrontendState::OnEnter @ 0x82310750 | size: 0x3D0
+ * pongFrontendState::onEnterState @ 0x82310750 | size: 0x3D0
  *
  * The legals screen (state 4) also switches here, but the original's jump
  * table treats that as an invalid previous state.
  */
-void pongFrontendState::OnEnter(int previousState) {
-    g_loop_obj_ptr->m_bClearColor = 1;
+void pongFrontendState::onEnterState(int previousState) {
+    g_pShell->m_bClearColor = 1;
     SetScreensCurrent(m_pContext, true);
 
     switch (previousState) {
@@ -158,18 +158,18 @@ void pongFrontendState::OnEnter(int previousState) {
 
     default:
         rage_debugLog("entered frontend state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
 }
 
-/** pongFrontendState::OnExit @ 0x82310B20 | size: 0x1DC */
-void pongFrontendState::OnExit(int nextState) {
+/** pongFrontendState::onExitState @ 0x82310B20 | size: 0x1DC */
+void pongFrontendState::onExitState(int nextState) {
     SetScreensCurrent(m_pContext, false);
 
     switch (nextState) {
     case GAME_STATE_END:
-        g_loop_obj_ptr->m_bClearColor = 0;
+        g_pShell->m_bClearColor = 0;
         SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
         GetContextStack()->SetPendingLeave();
         break;
@@ -185,7 +185,7 @@ void pongFrontendState::OnExit(int nextState) {
         break;
 
     case GAME_STATE_LOADING:
-        g_loop_obj_ptr->m_bClearColor = 0;
+        g_pShell->m_bClearColor = 0;
         SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
         StopAllCharacterLoad(GetPlayerManager());
         RequestDeactivationOfBothPlayers();
@@ -198,7 +198,7 @@ void pongFrontendState::OnExit(int nextState) {
 
     default:
         rage_debugLog("exiting frontend state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
 }

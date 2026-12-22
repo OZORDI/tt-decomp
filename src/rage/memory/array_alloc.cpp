@@ -2,7 +2,7 @@
  * array_alloc.cpp — Element allocation separated from tokenizer/parser code.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * They allocate through operator new of the game (xe_EC88), which goes to the
+ * They allocate through operator new of the game (rage_Alloc), which goes to the
  * heap of the calling thread. A count that overflows prints a message and ends
  * the program: the original calls puts (0x82431F08) and exit (0x8242FB40).
  */
@@ -13,7 +13,7 @@
 #include <stdlib.h>
 
 extern "C" {
-extern "C" void* xe_EC88(std::uint32_t byteCount);                       // @ 0x820DEC88
+extern "C" void* rage_Alloc(std::uint32_t byteCount);                    // @ 0x820DEC88 (was xe_EC88)
 }
 
 namespace {
@@ -25,7 +25,7 @@ constexpr char ALLOCATION_OVERFLOW_MESSAGE[] = "out of memory\n";
 extern "C" void* fiAsciiTokenizer_D588_g(void* allocatorContext, std::uint32_t count) {
     (void)allocatorContext;
     // Its unsigned comparison against UINT32_MAX cannot reject a uint32_t count.
-    return count == 0 ? nullptr : xe_EC88(count);
+    return count == 0 ? nullptr : rage_Alloc(count);
 }
 
 /** fiAsciiTokenizer_F168_g @ 0x822DF168 | size: 0x64 — allocate two-byte elements. */
@@ -35,7 +35,7 @@ extern "C" void* fiAsciiTokenizer_F168_g(void* allocatorContext, std::uint32_t c
         puts(ALLOCATION_OVERFLOW_MESSAGE);
         exit(1);
     }
-    return count == 0 ? nullptr : xe_EC88(count * 2u);
+    return count == 0 ? nullptr : rage_Alloc(count * 2u);
 }
 
 /** fiAsciiTokenizer_76D8_g @ 0x820E76D8 | size: 0x64 — allocate four-byte elements. */
@@ -45,7 +45,7 @@ extern "C" void* fiAsciiTokenizer_76D8_g(void* allocatorContext, std::uint32_t c
         puts(ALLOCATION_OVERFLOW_MESSAGE);
         exit(1);
     }
-    return count == 0 ? nullptr : xe_EC88(count * 4u);
+    return count == 0 ? nullptr : rage_Alloc(count * 4u);
 }
 
 /** fiAsciiTokenizer_8598_g @ 0x82238598 | size: 0x64 — allocate sixteen-byte elements. */
@@ -55,7 +55,7 @@ extern "C" void* fiAsciiTokenizer_8598_g(void* allocatorContext, std::uint32_t c
         puts(ALLOCATION_OVERFLOW_MESSAGE);
         exit(1);
     }
-    return count == 0 ? nullptr : xe_EC88(count * 16u);
+    return count == 0 ? nullptr : rage_Alloc(count * 16u);
 }
 
 /**
@@ -78,7 +78,7 @@ extern "C" DynArrayU32* fiAsciiTokenizer_CC50_g(DynArrayU32* array, std::uint32_
         return array;
     }
 
-    auto* data = static_cast<std::uint32_t*>(xe_EC88(count * 4u));
+    auto* data = static_cast<std::uint32_t*>(rage_Alloc(count * 4u));
     array->m_pBegin = data;
     array->m_pEnd = data;
     array->m_pCapacityEnd = data + count;

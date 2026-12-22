@@ -36,7 +36,7 @@ public:
     camViewCS*       m_pView = nullptr;              // +0x94
     cameraViewport*  m_pViewport = nullptr;          // +0x98
     float            m_unk9C = 0.0f;
-    float            m_unkA0 = 0.0f;                 // +0xA0
+    float            m_blendGoal = 0.0f;             // +0xA0
     float            m_fieldOfView = 0.0f;           // +0xA4  degrees
     float            m_nearClip = 0.0f;              // +0xA8
     float            m_farClip = 0.0f;               // +0xAC
@@ -73,7 +73,7 @@ public:
     virtual ~camViewCS() = default;                       // [0]  @ 0x8216CAF8
     virtual void RegisterFields(void* pParser);           // [3]  @ 0x8216CEB0
     virtual const char* GetDirectory() const;             // [6]  @ 0x82177830
-    virtual const char* GetName() const;                  // [7]  @ 0x8216CAE8
+    virtual const char* GetFileType() const;              // [7]  @ 0x8216CAE8 (was GetName)
     virtual void Reset();                                 // [8]  @ 0x8216CE40
     virtual void Update();                                // [9]  @ 0x8216CD30
     virtual void ApplyToViewport();                       // [10] @ 0x8216CD88
@@ -128,8 +128,8 @@ public:
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates() override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558
-    void OnReset() override;                              // [10] @ 0x821655D8
-    bool CanTransition(int state) override;               // [13] @ 0x821655F0
+    void onReset() override;                              // [10] @ 0x821655D8 (was OnReset)
+    bool onIsStateChangeOK(int state) override;           // [13] @ 0x821655F0 (was CanTransition)
     void OnTransition() override;                         // [14] @ 0x82165608
 
     void SetShot(cameraShotSet* pSet);                    // @ 0x82165768
@@ -223,8 +223,8 @@ public:
     ~pongCameraMgr() override;                            // [0]  @ 0x821658E0
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void RegisterFields() override {}                     // [21]
-    const char* GetKey() const override;                  // [22] @ 0x82165830
-    virtual void Destroy();                               // [24] @ 0x82165F30
+    const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)
+    virtual void Terminate();                             // [24] @ 0x82165F30 (was Destroy)
     virtual void Reset();                                 // [25] @ 0x82166068
     virtual void Update();                                // [27] @ 0x82166118
 

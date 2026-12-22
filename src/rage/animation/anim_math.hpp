@@ -12,10 +12,10 @@
 // ── Matrices ────────────────────────────────────────────────────────────────
 
 /** out = local * parent, treating both as 3x4 transforms. out may alias either. @ 0x820DEDC0 */
-void pongCreatureInst_EDC0_g(void* out, void* local, void* parent);
+void Matrix_Multiply(void* out, void* local, void* parent);
 
 /** matrix = matrix * transform, in place. @ 0x820C3AD8 */
-void LocomotionStateAnim_3AD8_g(void* matrix, void* transform);
+void Matrix_PostMultiply(void* matrix, void* transform);
 
 /** matrix = transform * matrix, in place. @ 0x820DECD8 */
 void Matrix_PreMultiply(float* matrix, const float* transform);
@@ -42,7 +42,7 @@ void Matrix_RotateYHalfTurn(float* matrix);
 void Matrix_Orthonormalize(float* matrix);
 
 /** Writes the 3x3 rotation for x, y, z Euler angles (applied in that order). @ 0x82118278 */
-void LocomotionStateAnim_8278_g(void* matrix, void* eulers);
+void Matrix_FromEulersXYZ(void* matrix, void* eulers);
 
 /** Reads back the x, y, z Euler angles that 0x82118278 would build from. @ 0x82137B08 */
 void Matrix_GetEulersXYZ(const float* matrix, float* eulers);
@@ -71,7 +71,7 @@ void Quat_RotateVector(const float* quat, const float* vec, float* out);
 void Quat_Normalize(float* quat);
 
 /** Angle of a rotation, from 0 to 2 pi; pi for w = -1. @ 0x820C4340 */
-float util_4340(const float* quat);
+float Quat_GetAngle(const float* quat);
 
 /** Splits a rotation into its axis and angle; the axis of a tiny one is zero. @ 0x8223B0E0 */
 void Quat_ToAxisAngle(const float* quat, float* axis, float* angle);

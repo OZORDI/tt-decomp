@@ -29,7 +29,7 @@ extern uint32_t g_singleton_array[];  // @ 0x825C4960 — {pointer, unknown} pai
 
 /** rage_Alloc @ 0x824ADC30 | size: 0x10 — allocates physical memory. */
 void* rage_Alloc(uint32_t size) {
-    return rage_AllocInternal(size, PHYSICAL_ATTRIBUTES);
+    return XMemAlloc(size, PHYSICAL_ATTRIBUTES);
 }
 
 /**

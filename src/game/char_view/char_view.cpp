@@ -21,13 +21,13 @@
 #include "rage/audio/aud_control.hpp"
 
 extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
-extern void* g_pongCameraMgr;           // @ 0x8260641C  pongCameraMgr
-extern void* g_pSceneRenderObj;         // @ 0x82606410  the sound manager, despite the name
+extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
+extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
-extern void* g_input_obj_ptr;           // @ 0x825EAB28  the characters picked for a match
+extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
-extern void* lbl_82606564;              // @ 0x82606564  holds the backgrounds
-extern void* lbl_8271A34C;              // @ 0x8271A34C  what has been unlocked
+extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
+extern void* g_pUnlockMgr;              // @ 0x8271A34C  what has been unlocked
 extern void* lbl_8271A398;              // @ 0x8271A398
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
@@ -56,13 +56,13 @@ extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folde
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
 extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
 extern void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, 3x3 only
-extern void pg_E480(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
-extern void pg_E6E0_msg(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-extern void* pg_9C00_g(void* slots, uint32_t playerIndex);                          // @ 0x821C9C00
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00 (was pg_9C00_g)
 extern void audManager_PlayByName(void* manager, const char* name, void* bank, int unk, float unkF1,
                                   float unkF2);                                     // @ 0x821B5ED8
 namespace rage { void audMsgSink_Release(void* player); }       // @ 0x821B8598  stops the music
-extern void pg_21B8_g(rage::audControl* control, rage::audControlGroup* group);     // @ 0x821621B8  sets the group
+extern void audControl_SetGroup(rage::audControl* control, rage::audControlGroup* group);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
 
 // Not decompiled.
 extern bool pg_E630_g(void* unlocks, int kind, const char* name, int unk);          // @ 0x821EE630  is it unlocked?
@@ -131,11 +131,11 @@ struct BackgroundsView {
 };
 
 SoundManagerView* GetSoundManager() {
-    return static_cast<SoundManagerView*>(g_pSceneRenderObj);
+    return static_cast<SoundManagerView*>(g_pAudioManager);
 }
 
 void PlayMenuSound(const char* name) {
-    audManager_PlayByName(g_pSceneRenderObj, name, GetSoundManager()->m_pUnk38, 0, 1.0f, 0.0f);
+    audManager_PlayByName(g_pAudioManager, name, GetSoundManager()->m_pUnk38, 0, 1.0f, 0.0f);
 }
 
 /** Plays a piece of music in a loop in place of the current one. The original has this inline. */
@@ -155,7 +155,7 @@ void PlayMusic(const char* name) {
         uint8_t m_unk00[0x40];
         int32_t m_effect;                   // +0x40
     };
-    pg_21B8_g(control, GetSoundManager()->m_pMusicGroup);
+    audControl_SetGroup(control, GetSoundManager()->m_pMusicGroup);
     control->m_unk38 = 5;
     control->m_effect = static_cast<const EffectView*>(lbl_8271A398)->m_effect;
     control->m_isEffectEnabled = true;
@@ -174,7 +174,7 @@ void PlayMusic(const char* name) {
 }
 
 pongCameraMgr* GetCameraManager() {
-    return static_cast<pongCameraMgr*>(g_pongCameraMgr);
+    return static_cast<pongCameraMgr*>(g_pCameraMgr);
 }
 
 /** The camera of the viewer, which has to be the active one. */
@@ -332,7 +332,7 @@ void pongCharViewContext::OnUpdate() {
     }
     m_pHud->Update();
 
-    const ControllerRecord* const controller = &g_pPlayerRecords->m_records[m_controller];
+    const ControllerRecord* const controller = &g_pInputDataMgr->m_records[m_controller];
     if (m_view == VIEW_FAR) {
         HandleFarInput(controller);
     } else if (m_view == VIEW_NEAR) {
@@ -400,9 +400,9 @@ void pongCharViewContext::OnDraw() {
         m_pHud->Draw();
     }
 
-    const BackgroundsView* const backgrounds = static_cast<const BackgroundsView*>(lbl_82606564);
+    const BackgroundsView* const backgrounds = static_cast<const BackgroundsView*>(g_pLevelMgr);
     void* const background =
-        g_loop_obj_ptr->m_bClearColor ? backgrounds->m_pBackground4C : backgrounds->m_pBackground40;
+        g_pShell->m_bClearColor ? backgrounds->m_pBackground4C : backgrounds->m_pBackground40;
     using DrawBackground = void (*)(void*);
     reinterpret_cast<DrawBackground>((*static_cast<void***>(background))[29])(background);
 
@@ -447,7 +447,7 @@ void pongCharViewContext::OnMessage(const pongMessage* message) {
  * set one lower first.
  */
 void pongCharViewContext::Enter() {
-    m_controller = g_pPlayerRecords->m_activeIndex;
+    m_controller = g_pInputDataMgr->m_activeIndex;
     m_pHud->OnEnter();
     m_pHud->SetActiveController(m_controller);
 
@@ -455,13 +455,13 @@ void pongCharViewContext::Enter() {
     m_slotStates[0] = SLOT_EMPTY;
     m_slotStates[1] = SLOT_EMPTY;
     m_musicCharacter = -1;
-    m_character = static_cast<const PickedCharactersView*>(g_input_obj_ptr)->m_character - 1;
+    m_character = static_cast<const PickedCharactersView*>(g_pGameData)->m_character - 1;
     ChangeSelection(1, false, true);
 
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
     m_isUnlockChanged = 0;
 
-    CameraMachine_SetActive(g_pongCameraMgr, 1);
+    CameraMachine_SetActive(g_pCameraMgr, 1);
     charViewCS* const camera = GetCamera();
     camera->m_controller = m_controller;
     if (camera->m_pSettings == nullptr) {
@@ -472,7 +472,7 @@ void pongCharViewContext::Enter() {
 
 /** pongCharViewContext::Leave @ 0x8230C400 | size: 0x8C */
 void pongCharViewContext::Leave() {
-    hsmContext_SetNextState(g_loop_obj_ptr, GAME_STATE_FRONTEND);
+    fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
     StartScreenFade(2, 1);
 }
 
@@ -498,7 +498,7 @@ int pongCharViewContext::FindCharacter(int step) const {
     int character = m_character;
     do {
         character = StepIndex(character, step, game->m_characterCount);
-    } while (!pg_E630_g(lbl_8271A34C, UNLOCK_CHARACTER,
+    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_CHARACTER,
                         game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0], 1) &&
              character != m_character);
     return character;
@@ -510,7 +510,7 @@ int pongCharViewContext::FindCostume(int step) const {
     int costume = m_costume;
     do {
         costume = StepIndex(costume, step, info->m_costumeCount);
-    } while (!pg_E630_g(lbl_8271A34C, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
+    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
              costume != m_costume);
     return costume;
 }
@@ -669,9 +669,9 @@ void pongCharViewContext::UpdateLoadTimers() {
         return;
     }
     m_pHud->SetPartShown("CMD_SHOW_LOADING", true);
-    gdGameData_CalculateVariation(g_input_obj_ptr, slot, m_character, stream, m_costume);
-    pg_E480(kMessageCharacterRequested, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
-            m_character, m_costume, stream);
+    gdGameData_CalculateVariation(g_pGameData, slot, m_character, stream, m_costume);
+    PostGameMessagef(kMessageCharacterRequested, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
+                     m_character, m_costume, stream);
 }
 
 /** pongCharViewContext::UpdateSlotState @ 0x8230B6E8 | size: 0xF0 */
@@ -757,7 +757,7 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
     Matrix_FromAxisAngle(reinterpret_cast<phMat44*>(request.m_matrix), rotation, axis);
 
     const CharacterInfo* const info =
-        static_cast<const GameCharacter*>(pg_9C00_g(g_input_obj_ptr, slot))->m_pInfo;
+        static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;
     request.m_clip = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
     request.m_unk44 = 0.0f;
 
@@ -765,9 +765,9 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     const int targets = static_cast<uint8_t>(1u << slot) | kMessageTargetsUi;
     int argument = isFirst ? 1 : 0;
-    pg_E6E0_msg(kMessageStartIdle1, targets, 1, &argument);
+    PostGameMessage(kMessageStartIdle1, targets, 1, &argument);
     argument = 1;
-    pg_E6E0_msg(kMessageStartIdle2, targets, 1, &argument);
+    PostGameMessage(kMessageStartIdle2, targets, 1, &argument);
 
     m_drawnRotations[slot] = GetCamera()->m_values[CHAR_VIEW_ROTATION];
 }
@@ -781,11 +781,11 @@ pongCharViewState::~pongCharViewState() {
     DestroyContext(m_pContext);
 }
 
-void pongCharViewState::OnCreate(int) {
+void pongCharViewState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-void pongCharViewState::OnDestroy() {
+void pongCharViewState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -800,42 +800,42 @@ void pongCharViewState::Init() {
     m_pContext->Load();
 }
 
-/** pongCharViewState::OnEnter @ 0x8230C5F8 | size: 0xB8 */
-void pongCharViewState::OnEnter(int previousState) {
+/** pongCharViewState::onEnterState @ 0x8230C5F8 | size: 0xB8 */
+void pongCharViewState::onEnterState(int previousState) {
     switch (previousState) {
     case GAME_STATE_FRONTEND:
         GetContextStack()->SetPending(m_pContext);
         m_pContext->Enter();
         ResetSelection();
-        g_loop_obj_ptr->m_bClearDepth = 1;
+        g_pShell->m_bClearDepth = 1;
         SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;
     default:
         rage_debugLog("Entering character viewer state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
 }
 
-/** pongCharViewState::OnExit @ 0x8230C6B0 | size: 0xD8 */
-void pongCharViewState::OnExit(int nextState) {
+/** pongCharViewState::onExitState @ 0x8230C6B0 | size: 0xD8 */
+void pongCharViewState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_FRONTEND:
         GetContextStack()->SetPendingLeave();
         StopAllCharacterLoad(GetPlayerManager());
-        CameraMachine_SetActive(g_pongCameraMgr, 0);
+        CameraMachine_SetActive(g_pCameraMgr, 0);
         ResetViewBound(m_pContext, nullptr);
         ResetSelection();
-        g_loop_obj_ptr->m_bClearDepth = 0;
+        g_pShell->m_bClearDepth = 0;
         SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;
     default:
         rage_debugLog("Exiting character viewer state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
 }

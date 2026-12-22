@@ -26,9 +26,9 @@ void pongDrillMovement::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillMovement::Init @ 0x8210DB48 | size: 0x54 */
-void pongDrillMovement::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillMovement::Reset @ 0x8210DB48 | size: 0x54 */
+void pongDrillMovement::Reset() {
+    pongTrainingDrill::Reset();
     m_isTimeUp = false;
     m_timeLeft = m_pMovementConfig->m_drillTime;
     m_targetSide = SIDE_NONE;
@@ -82,7 +82,7 @@ void pongDrillMovement::Update(float seconds) {
         }
     } else if (g_pTableTargets->Contains(m_pMovementConfig->m_detectRadius, PlayerPosition())) {
         m_numSuccesses++;
-        pg_E480(MESSAGE_SUCCESS, kSendNow, "i", 1);
+        PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", 1);
         m_targetHitTimer = m_pMovementConfig->m_targetHitTime;
         if (m_targetHitTimer <= 0.0f) {
             IncreaseNumTries(1);
@@ -127,7 +127,7 @@ void pongDrillMovement::IncreaseNumTries(int count) {
 
     vec3 areaMin;
     vec3 areaMax;
-    pongPlayer_9CD0_g(MatchSlots(), 0, &areaMin, &areaMax);
+    gdGameData_GetPlayerArea(MatchSlots(), 0, &areaMin, &areaMax);
     const float x = PlayerPosition()[0];
     const float z = PlayerPosition()[2];
 

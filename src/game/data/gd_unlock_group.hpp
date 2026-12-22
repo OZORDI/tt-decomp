@@ -27,11 +27,11 @@ struct gdUnlockGroupData : public xmlDataNode {
     } m_itemsByName;                // +0x28  atHashMap from item name to item
 
     ~gdUnlockGroupData() override;                  // [0]  @ 0x82213748
-    void OnFieldsLoaded() override;                 // [2]  @ 0x8221C930
-    void OnChildrenLoaded() override;               // [3]  @ 0x8221C7C0
+    void PostLoadProperties() override;             // [2]  @ 0x8221C930 (was OnFieldsLoaded)
+    void PostLoadChildren() override;               // [3]  @ 0x8221C7C0 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221C6D0
     void RegisterFields() override;                 // [21] @ 0x8221C718
-    const char* GetKey() const override;            // [22] @ 0x82213680
+    const char* GetTypeName() const override;       // [22] @ 0x82213680 (was GetKey)
 };
 
-void datResourceMgr_RemoveEntry(void* pointer);                                 // @ 0x820F8EE8
+void rage_UntrackMemory(void* pointer);                                         // @ 0x820F8EE8 (was datResourceMgr_RemoveEntry)

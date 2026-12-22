@@ -14,13 +14,13 @@ static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 extern float game_00D8(const ButtonState* input);    // @ 0x821E00D8
 
 /**
- * pongPlayer_0508_g @ 0x821E0508 | size: 0xA0
+ * ControllerRecord_GetStickValue @ 0x821E0508 (was pongPlayer_0508_g) | size: 0xA0
  *
  * Reads one stick direction with a dead zone of 0.26; the rest of the range is
  * scaled back to [-1, 1]. The direction code goes through the record's mirror
  * settings first. NaN gives 0. Callers also pass a float, which is not read.
  */
-float pongPlayer_0508_g(const ControllerRecord* record, int button) {
+float ControllerRecord_GetStickValue(const ControllerRecord* record, int button) {
     const float value = game_00D8(record->m_pButtons + record->RemapButton(button));
 
     if (value > kStickDeadZone)
@@ -38,7 +38,7 @@ float pongPlayer_0508_g(const ControllerRecord* record, int button) {
  */
 bool pongPlayer_5B60_gen(const pongPlayer* player) {
     const pongMatchSlots* slots = MatchSlots();
-    if (static_cast<uint8_t>(io_Input_poll_9D68(g_input_obj_ptr)) != 0 || slots->m_unk014 > 0)
+    if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0 || slots->m_unk014 > 0)
         return false;
     return slots->m_controlMode[player->m_inputSlotIdx] == 1 && slots->m_unk159 != 0;
 }
@@ -55,7 +55,7 @@ bool pongPlayer_5B60_gen(const pongPlayer* player) {
  * 30 sets the camera factor at +0x68CEC: 1 + v, or 1 + 3v when v is negative.
  */
 void pongPlayer::CheckButtonInput() {
-    if (FieldAt<int32_t>(g_loop_obj_ptr, 0x0C) == 10)
+    if (FieldAt<int32_t>(g_pShell, 0x0C) == 10)
         return;
 
     const int32_t slot = m_inputSlotIdx;
@@ -66,21 +66,21 @@ void pongPlayer::CheckButtonInput() {
     const bool hasRecord = CallVirtual<bool>(this, 1);
 
     const pongMatchSlots* slots = MatchSlots();
-    uint8_t* cameraData = GuestPtr<uint8_t>(g_cameraDataPtr);
+    uint8_t* cameraData = GuestPtr<uint8_t>(g_pReplayMgr);
     if (hasRecord && CheckButtonPressed(record->m_pButtons + 2)
         && (slots->m_controlMode[1 - slot] == 0
             || FieldAt<int32_t>(cameraData, 0x68D00) == slot)) {
-        pg_E6E0_msg(0x84D, SlotMask(static_cast<uint32_t>(slot)), 0, nullptr);
+        PostGameMessage(0x84D, SlotMask(static_cast<uint32_t>(slot)), 0, nullptr);
         return;
     }
 
     if (!FieldAt<uint8_t>(cameraData, 0x68CFA) || slot != 0 || slots->m_controlMode[0] != 1)
         return;
 
-    const float value = pongPlayer_0508_g(record, 30);
-    FieldAt<float>(cameraData, 0x68CEC) = value < g_kFloatConst_D110
-        ? __builtin_fmaf(value, kNegativeScale, g_kFloatConst_D108)
-        : value + g_kFloatConst_D108;
+    const float value = ControllerRecord_GetStickValue(record, 30);
+    FieldAt<float>(cameraData, 0x68CEC) = value < g_kFloatZero
+        ? __builtin_fmaf(value, kNegativeScale, g_kFloatOne)
+        : value + g_kFloatOne;
 }
 
 /**
@@ -157,8 +157,8 @@ void pongPlayer_06A0_g(float* outVec, pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
 
-    outVec[1] = -pongPlayer_0508_g(record, 31);
-    outVec[0] = -pongPlayer_0508_g(record, 30);
+    outVec[1] = -ControllerRecord_GetStickValue(record, 31);
+    outVec[0] = -ControllerRecord_GetStickValue(record, 30);
 
     const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
     if (MatchSlots()->m_side[slot] == setting) {

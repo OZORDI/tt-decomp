@@ -238,7 +238,7 @@ struct pongPlayer {
     uint32_t            m_unk1C0;            // +0x1C0  passed to 0x8219EF38
     pongPlayer*         m_pOpponent;         // +0x1C4 (+452) R:66 W:0 — set once at init
     uint32_t            m_unk1C8;            // +0x1C8
-    int32_t             m_playMode;          // +0x1CC  written by pongPlayer_5C00_g; 2, 3 and 4 allow a swing
+    int32_t             m_playMode;          // +0x1CC  written by pongPlayer_SetPlayMode; 2, 3 and 4 allow a swing
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
     uint8_t             _pad1D4[20];         // +0x1D4
     void*               m_unk1E8;            // +0x1E8
@@ -361,7 +361,7 @@ extern const float g_swingPhaseThreshold;    // @ 0x8202D110
 extern const float g_kZero;                  // @ 0x8202D110
 extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
 extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
-extern void*       g_geomSingleton;         // @ 0x825EAB28  same object as g_input_obj_ptr
+extern void*       g_pGameData;             // @ 0x825EAB28
 extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
@@ -372,5 +372,5 @@ void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
                                      float* outStrength, vec3* outTarget); // @ 0x820D42E0
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
 bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
-extern "C" void pongPlayer_9CD0_g(void* courtData, int playerIndex,
-                                  void* outLower, void* outUpper);    // @ 0x821C9CD0
+extern "C" void gdGameData_GetPlayerArea(void* courtData, int playerIndex,
+                                         void* outLower, void* outUpper);    // @ 0x821C9CD0

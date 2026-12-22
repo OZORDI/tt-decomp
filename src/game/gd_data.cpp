@@ -43,16 +43,16 @@ gdUnlockGroupData::~gdUnlockGroupData() {
     ::operator delete(m_pPrefix);
 }
 
-/** gdUnlockGroupData::OnFieldsLoaded @ 0x8221C930 | size: 0x50 */
-void gdUnlockGroupData::OnFieldsLoaded() {
+/** gdUnlockGroupData::PostLoadProperties @ 0x8221C930 | size: 0x50 */
+void gdUnlockGroupData::PostLoadProperties() {
     if (m_type < 0 || m_type >= kUnlockGroupTypeCount) {
         rage_debugLog("Invalid group type found: %d", m_type);
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
-/** gdUnlockGroupData::OnChildrenLoaded @ 0x8221C7C0 | size: 0x170 */
-void gdUnlockGroupData::OnChildrenLoaded() {
+/** gdUnlockGroupData::PostLoadChildren @ 0x8221C7C0 | size: 0x170 */
+void gdUnlockGroupData::PostLoadChildren() {
     uint16_t itemCount = 0;
     for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
@@ -89,8 +89,8 @@ void gdUnlockGroupData::RegisterFields() {
     RegisterSerializedField(this, "NotifyUser", &m_bNotifyUser, &g_boolFieldType, 0);
 }
 
-/** gdUnlockGroupData::GetKey @ 0x82213680 | size: 0xC */
-const char* gdUnlockGroupData::GetKey() const {
+/** gdUnlockGroupData::GetTypeName @ 0x82213680 | size: 0xC */
+const char* gdUnlockGroupData::GetTypeName() const {
     return "UnlockGroup";
 }
 
@@ -131,14 +131,14 @@ int32_t game_94F0(const TemplateRegistry* registry, const uint32_t* range) {
 }
 
 /**
- * datResourceMgr_RemoveEntry @ 0x820F8EE8 | size: 0xC8
+ * rage_UntrackMemory @ 0x820F8EE8 (was datResourceMgr_RemoveEntry) | size: 0xC8
  *
  * Drops the range that contains the pointer. Called UntrackMemory in the
  * original's own message. Without a match the original goes on with index -1,
  * which moves the whole list down by one and overwrites the eight bytes in
  * front of it; that part is left out here.
  */
-void datResourceMgr_RemoveEntry(void* pointer) {
+void rage_UntrackMemory(void* pointer) {
     TemplateRegistry* const registry = &g_templateRegistry;
     const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
     const uint32_t range[2] = { address, address };

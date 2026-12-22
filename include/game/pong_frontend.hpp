@@ -90,10 +90,10 @@ public:
 
 /** [vtable @ 0x8205F79C] */
 struct pongFrontendState : public pongStateBase {
-    void OnCreate(int argument) override;           // [7]  @ 0x823057E8
-    void OnDestroy() override;                      // [8]  @ 0x82306EA8
-    void OnEnter(int previousState) override;       // [11] @ 0x82310750
-    void OnExit(int nextState) override;            // [12] @ 0x82310B20
+    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x82310750 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x82310B20 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x82310EA8
     void Init() override;                           // [14] @ 0x823106E0
 

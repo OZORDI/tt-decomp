@@ -16,10 +16,10 @@ extern "C" void* atFreeList_Alloc(void* pArray, int growBy);
 
 // The broadcast list, see RegisterMessageSink.
 extern "C" {
-extern uint32_t g_ui_state_counter;      // @ 0x825F3864  number of sinks
-extern void*    g_ui_object_ptrs[256];   // @ 0x825F3868  the sinks; the original has 64 slots
-extern uint32_t g_ui_object_types[256];  // @ 0x825F3968  bit n: listens to message group n
-extern uint8_t  g_ui_object_flags[64];   // @ 0x825F3A68
+extern uint32_t g_messageSinkCount;      // @ 0x825F3864  number of sinks
+extern void*    g_messageSinks[256];     // @ 0x825F3868  the sinks; the original has 64 slots
+extern uint32_t g_messageSinkGroups[256];  // @ 0x825F3968  bit n: listens to message group n
+extern uint8_t  g_messageSinkTargets[64];  // @ 0x825F3A68
 }
 
 namespace {
@@ -34,15 +34,15 @@ constexpr int      kMessageGroupShift   = 11;
  * UnregisterMessageSink @ 0x8225E8C0 | size: 0xD8
  */
 void UnregisterMessageSink(pongMessageSink* sink) {
-    for (uint32_t i = 0; i < g_ui_state_counter; ++i) {
-        if (g_ui_object_ptrs[i] != sink) {
+    for (uint32_t i = 0; i < g_messageSinkCount; ++i) {
+        if (g_messageSinks[i] != sink) {
             continue;
         }
-        --g_ui_state_counter;
-        const uint32_t followers = g_ui_state_counter - i;
-        std::memmove(&g_ui_object_flags[i], &g_ui_object_flags[i + 1], followers * sizeof(g_ui_object_flags[0]));
-        std::memmove(&g_ui_object_types[i], &g_ui_object_types[i + 1], followers * sizeof(g_ui_object_types[0]));
-        std::memmove(&g_ui_object_ptrs[i], &g_ui_object_ptrs[i + 1], followers * sizeof(g_ui_object_ptrs[0]));
+        --g_messageSinkCount;
+        const uint32_t followers = g_messageSinkCount - i;
+        std::memmove(&g_messageSinkTargets[i], &g_messageSinkTargets[i + 1], followers * sizeof(g_messageSinkTargets[0]));
+        std::memmove(&g_messageSinkGroups[i], &g_messageSinkGroups[i + 1], followers * sizeof(g_messageSinkGroups[0]));
+        std::memmove(&g_messageSinks[i], &g_messageSinks[i + 1], followers * sizeof(g_messageSinks[0]));
         return;
     }
 }
@@ -69,8 +69,8 @@ void msgEventHandler::OnMessage(const pongMessage* message) {
     }
 }
 
-/** msgEventHandler::GetKey @ 0x8225EC58 | size: 0x10 */
-const char* msgEventHandler::GetKey() const {
+/** msgEventHandler::GetTypeName @ 0x8225EC58 | size: 0x10 */
+const char* msgEventHandler::GetTypeName() const {
     return "msgEventHandler";
 }
 
@@ -87,12 +87,12 @@ bool msgEventHandler::IsType(uint32_t typeId) const {
 }
 
 /**
- * msgEventHandler::OnChildrenLoaded @ 0x8225ED50 | size: 0x100
+ * msgEventHandler::PostLoadChildren @ 0x8225ED50 | size: 0x100
  *
  * Collects the events among the children and listens to the message groups they
  * belong to. An event with an unknown message is kept but never fires.
  */
-void msgEventHandler::OnChildrenLoaded() {
+void msgEventHandler::PostLoadChildren() {
     UnregisterMessageSink(this);
 
     uint32_t groups = 0;

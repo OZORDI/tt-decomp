@@ -104,7 +104,7 @@ PH_CHECK_OFFSET(phJoint3DofLayout, m_crossResponse, 0x684);
 static const float kNoLimit = 3.40282347e+38f;  // @ 0x82079AD8, FLT_MAX
 
 /** Runs `constructor` on each element of an array. @ 0x820C0170, in ph_helpers.cpp */
-void phJoint3Dof_0170_g(void* elements, int stride, int count, void* constructor);
+void rage_ConstructArray(void* elements, int stride, int count, void* constructor);
 
 // ── Frames ──────────────────────────────────────────────────────────────────
 
@@ -418,7 +418,7 @@ void phJointChain_Constructor(void* self) {
     *reinterpret_cast<uint32_t*>(chain) = 0x82050078;
     for (int i = 0; i < 16; i++) {
         uint8_t* list = chain + 0x8C + i * 0xBC8;
-        phJoint3Dof_0170_g(list, 0x90, 20, reinterpret_cast<void*>(ChainElement_Constructor));
+        rage_ConstructArray(list, 0x90, 20, reinterpret_cast<void*>(ChainElement_Constructor));
         *reinterpret_cast<uint32_t*>(list + 0xB40) = 0;
     }
     *reinterpret_cast<uint32_t*>(chain + 0xBC88) = 0;

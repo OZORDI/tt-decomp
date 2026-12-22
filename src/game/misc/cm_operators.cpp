@@ -7,7 +7,7 @@
 
 extern "C" double jumptable_2B80(const char* text);     // @ 0x82432B80  atof
 
-extern "C" void* g_pGrcDevice;              // @ 0x82606404  the texture factory, despite the name
+extern "C" void* g_pGrcTextureFactory;      // @ 0x82606404  the texture factory
 extern "C" uint8_t lbl_8260660D;            // @ 0x8260660D
 extern "C" void* g_pTextureFactory;             // @ 0x825EBA20
 
@@ -34,7 +34,7 @@ bool textValue_ReadFloat(const textValue* self, float* pValue) {
 
 /** cmOperatorCtor_C220_2hr @ 0x822EC220 | size: 0x74 */
 void* textureFactory_CallSlot2(void* argument) {
-    void* const result = VirtualFunction<void* (*)(void*, void*)>(g_pGrcDevice, 2)(g_pGrcDevice, argument);
+    void* const result = VirtualFunction<void* (*)(void*, void*)>(g_pGrcTextureFactory, 2)(g_pGrcTextureFactory, argument);
     if (lbl_8260660D != 0) {
         VirtualFunction<void (*)(void*, int, int)>(result, 13)(result, 1, 1);
     }
@@ -48,5 +48,5 @@ void SetFirstTexture(void* texture) {
 
 /** cmOperatorCtor_C3F0_2h @ 0x822EC3F0 | size: 0x28 */
 void textureFactory_CallSlot10(void* argument1, void* argument2) {
-    VirtualFunction<void (*)(void*, void*, void*, int)>(g_pGrcDevice, 10)(g_pGrcDevice, argument1, argument2, 1);
+    VirtualFunction<void (*)(void*, void*, void*, int)>(g_pGrcTextureFactory, 10)(g_pGrcTextureFactory, argument1, argument2, 1);
 }

@@ -60,10 +60,10 @@ extern void    pgStreamer_signalEvent(void* pStream);
 /* ── Globals ──────────────────────────────────────────────────────────────── */
 
 /*
- * g_loop_obj_ptr — pointer to the current gameLoop singleton.
+ * g_pShell — pointer to the current gameLoop singleton.
  * lwz r3, -21712(lis(-32161)) = *(0x825EAB30)
  */
-extern gameLoop* g_loop_obj_ptr;             /* @ 0x825EAB30 */
+extern gameLoop* g_pShell;                   /* @ 0x825EAB30 */
 
 /*
  * g_phFrameIndex — physics/render frame parity index (0 or 1).
@@ -155,7 +155,7 @@ extern void*    g_pStencilMgrObj;            /* @ 0x82606570 */
 extern void*    g_pSecondaryDevice;          /* @ 0x8271A328 */
 
 /* Input system singleton pointer @ 0x825EAB28 */
-extern void*    g_input_obj_ptr;             /* @ 0x825EAB28 */
+extern void*    g_pGameData;                 /* @ 0x825EAB28 */
 
 /*
  * g_frameRenderCounter — monotonically increasing render-frame counter.
@@ -219,7 +219,7 @@ extern const float g_renderTicksToSecondsB; /* @ 0x82030000 */
 void rage_render_default(void)
 {
     /* 1. Load gameLoop singleton and build the clear-flags word. */
-    gameLoop* pLoop = g_loop_obj_ptr;
+    gameLoop* pLoop = g_pShell;
 
     uint32_t clearFlags = 0;
     if (pLoop->m_bClearStencil) clearFlags |= 1u;
@@ -256,7 +256,7 @@ void rage_render_default(void)
         void* pSetupObj = g_pRenderSetupObj;
         typedef void (*SetClearColorFn)(void*);
         ((SetClearColorFn)(*(void***)pSetupObj)[32])(pSetupObj);
-        pLoop = g_loop_obj_ptr;   /* re-read; VCALL may have side-effects */
+        pLoop = g_pShell;         /* re-read; VCALL may have side-effects */
     }
 
     /* 5. Begin GPU scene if any colour or stencil clearing is needed. */
@@ -268,7 +268,7 @@ void rage_render_default(void)
     grcDevice_clear(g_pGrcDevice_clear);
 
     /* 7. Store per-frame flags into the GPU command buffer. */
-    pLoop = g_loop_obj_ptr;
+    pLoop = g_pShell;
     g_renderCmdBufBase[0x189C0] = pLoop->m_bClearStencil;
 
     uint8_t stencilAvail = 0;
@@ -284,7 +284,7 @@ void rage_render_default(void)
     /* 8. Secondary device path: input poll + page manager notification. */
     if (g_pSecondaryDevice != NULL) {
         /* 8a. Poll controller input; skip the pg path if not ready. */
-        uint8_t inputReady = io_Input_poll(g_input_obj_ptr);
+        uint8_t inputReady = io_Input_poll(g_pGameData);
         if (inputReady == 0) {
             g_frameRenderCounter++;
             return;
@@ -397,7 +397,7 @@ void rage_render_scene(rageSceneRenderCtx* pThis)
 // Called at the end of each frame after rendering completes.
 // ─────────────────────────────────────────────────────────────────────────────
 void rage_scene_cleanup(void* sceneState) {
-    extern void pg_6C40_g(void* streamer);           // @ 0x82566C40 — flush streaming buffer
+    extern void sysIpcSetEvent(void* streamer);      // @ 0x82566C40 (was pg_6C40_g) — flush streaming buffer
     extern void pgBase_AcquireRef(void* obj, int param);     // @ 0x8242C3B8 — reset profiling bracket
     extern void* _crt_tls_fiber_setup();             // @ 0x82566B78 — get/create fiber context
     extern void game_FrameSyncSignal(void* obj, int param);     // @ 0x82227868 — frame sync
@@ -413,17 +413,17 @@ void rage_scene_cleanup(void* sceneState) {
 
     // Flush primary streaming buffer (field +32)
     void* primaryStreamer = *(void**)((char*)sceneState + 32);
-    pg_6C40_g(primaryStreamer);
+    sysIpcSetEvent(primaryStreamer);
 
     // Flush global streaming buffer @ 0x82606600
     extern void* g_globalStreamer;  // @ 0x82606600
-    pg_6C40_g(g_globalStreamer);
+    sysIpcSetEvent(g_globalStreamer);
 
     // Conditionally flush secondary streamer (field +20) if flag +7 is clear
     uint8_t secondaryFlag = *(uint8_t*)((char*)sceneState + 7);
     if (!secondaryFlag) {
         void* secondaryStreamer = *(void**)((char*)sceneState + 20);
-        pg_6C40_g(secondaryStreamer);
+        sysIpcSetEvent(secondaryStreamer);
     }
 
     // Reset profiling brackets

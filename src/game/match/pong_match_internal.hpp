@@ -49,7 +49,7 @@ inline uint8_t VCALL_SLOT_ARG_RET_U8(void* object, std::size_t slot,
 
 // Forward declarations for external functions
 extern "C" {
-    void hsmContext_SetNextState(void* context, int stateId);
+    void fsmMachine_SetNextState(void* context, int stateId);
     int PongNetGameModeCoordinator_GetGameState(void* coordinator);
     void atSingleton_GetValue(void* event, void* typeInfo, void* outValue);
     void nop_LogDebug(const char* message);
@@ -75,7 +75,7 @@ enum GameEventType {
 extern "C" {
     void stateServeBounce_OnEnter_Spectator(void* state); // @ 0x8238D9A8
     void PostPageGroupMessage(int msgCode, int mask,
-                              int paramCount, void* params);  // pg_E6E0 @ 0x8225E6E0
+                              int paramCount, void* params);  // PostGameMessage @ 0x8225E6E0 (was pg_E6E0)
     void RemoveNodeFromList(void* container, void* node); // SinglesNetworkClient_F508_g @ 0x823CF508
     void* FindPostPointMessage(void* container);           // statePostPoint_E7E0_g @ 0x823CE7E0
     void ShowUnlockProgressDialog(void* unlockData, int mode, int count,
@@ -84,11 +84,11 @@ extern "C" {
 }
 
 // Globals for post-game logic
-extern void* g_input_obj_ptr;      // @ 0x825EAB28 — match context singleton
-extern void* g_render_obj_ptr;     // @ 0x825EAB2C — network client singleton
+extern void* g_pGameData;          // @ 0x825EAB28 — match context singleton
+extern void* g_pMatchData;         // @ 0x825EAB2C
 extern void* g_pMatchResultData;   // @ 0x8271A320 — unlock eligibility (+16,+20 = slot IDs)
 extern void* g_pTournamentData;    // @ 0x8271A334 — tournament progress (+44=total,+128=current)
-extern void* g_pNetworkStateFlags; // @ 0x8271A340 — network session state (+8=mode)
+extern void* g_pCutScenePlayer; // @ 0x8271A340 — network session state (+8=mode)
 
 // ExitPostGameMessage class identifier for linked list lookups
 extern uint32_t g_exitPostGameMsgClassId; // @ 0x825D1218 — compared against vfn_6 return

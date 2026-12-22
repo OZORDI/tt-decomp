@@ -46,10 +46,10 @@ struct plrPropMgr : xmlDataNode {
     ~plrPropMgr() override;                         // [0]  @ 0x823D45C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x823D4630
     void RegisterFields() override;                 // [21] @ 0x823D4730
-    const char* GetKey() const override;            // [22] @ 0x823D4668
-    virtual void AllocateBuffers();                 // [23] @ 0x823D47A0
-    virtual void FreeBuffers();                     // [24] @ 0x823D47F8
-    virtual void ResetPaddles();                    // [25] @ 0x823D4860
+    const char* GetTypeName() const override;       // [22] @ 0x823D4668 (was GetKey)
+    virtual void Initialize();                      // [23] @ 0x823D47A0 (was AllocateBuffers)
+    virtual void Terminate();                       // [24] @ 0x823D47F8 (was FreeBuffers)
+    virtual void Reset();                           // [25] @ 0x823D4860 (was ResetPaddles)
 };
 
 extern plrPropMgr* g_pPlrPropMgr;   // @ 0x826066C0

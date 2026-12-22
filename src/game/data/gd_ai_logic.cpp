@@ -48,8 +48,8 @@ void gdaiMeterLogic::RegisterFields() {
     RegisterSerializedField(this, "LearningModifier", &m_learningModifier, &g_floatFieldType, 0);
 }
 
-/** gdaiMeterLogic::GetKey @ 0x821E9208 | size: 0xC */
-const char* gdaiMeterLogic::GetKey() const {
+/** gdaiMeterLogic::GetTypeName @ 0x821E9208 | size: 0xC */
+const char* gdaiMeterLogic::GetTypeName() const {
     return "gdaiMeterLogic";
 }
 
@@ -67,8 +67,8 @@ gdaiComeBackLogic::~gdaiComeBackLogic() {
     }
 }
 
-/** gdaiComeBackLogic::OnChildrenLoaded @ 0x821EA1B8 | size: 0x1B0 */
-void gdaiComeBackLogic::OnChildrenLoaded() {
+/** gdaiComeBackLogic::PostLoadChildren @ 0x821EA1B8 | size: 0x1B0 */
+void gdaiComeBackLogic::PostLoadChildren() {
     uint16_t deficitCount = 0;
     uint16_t leadCount = 0;
     for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
@@ -100,7 +100,7 @@ bool gdaiComeBackLogic::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_AI_COME_BACK_LOGIC);
 }
 
-/** gdaiComeBackLogic::GetKey @ 0x821EA110 | size: 0xC */
-const char* gdaiComeBackLogic::GetKey() const {
+/** gdaiComeBackLogic::GetTypeName @ 0x821EA110 | size: 0xC */
+const char* gdaiComeBackLogic::GetTypeName() const {
     return "gdaiComeBackLogic";
 }

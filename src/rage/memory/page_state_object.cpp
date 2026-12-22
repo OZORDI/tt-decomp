@@ -9,8 +9,8 @@
 
 #include "memory_internal.hpp"
 
-extern uint8_t* g_loop_obj_ptr;      // @ 0x825EAB30
-extern uint8_t* g_pCamActionSys;     // @ 0x8271A344
+extern uint8_t* g_pShell;            // @ 0x825EAB30
+extern uint8_t* g_pScreenCaptureMgr;  // @ 0x8271A344
 extern void* g_pongMatchTiming;      // @ 0x8271A2E8
 
 extern void pg_FDF0_fw(void* self);                        // @ 0x821DFDF0
@@ -31,7 +31,7 @@ using VirtualStatusFn = int32_t (*)(void* self);
  * action system's flag at +0x18 is set.
  */
 void atSingleton::UpdatePage() {
-    if (Field<uint8_t>(this, 0x1EF) == 0 && g_pCamActionSys[0x18] == 0) {
+    if (Field<uint8_t>(this, 0x1EF) == 0 && g_pScreenCaptureMgr[0x18] == 0) {
         pg_FDF0_fw(g_pongMatchTiming);
     }
 }
@@ -82,7 +82,7 @@ void atSingleton::SetEnabled(int enableFlag) {
  * flag at +0x1ED is too, calls slot 6 of the child object at +0x18 first.
  */
 void atSingleton::OnPauseCheck() {
-    if (g_loop_obj_ptr[0x1ED] == 0 && Field<uint8_t>(this, 0x23) == 0) {
+    if (g_pShell[0x1ED] == 0 && Field<uint8_t>(this, 0x23) == 0) {
         void* child = GuestPointer(Field<uint32_t>(this, 0x18));
         GuestVirtual<VirtualFn>(child, 6)(child);
     }

@@ -190,12 +190,12 @@ bool Vector2_ApplyDeadZone(const float* in, float* out) {
 // ── Game objects of unknown class ─────────────────────────────────────────
 
 extern void* g_pGlobalClock;     // @ 0x8271A304
-extern void* g_sceneRenderObj2;  // @ 0x8260641C, the camera machine
-extern void* g_input_obj_ptr;    // @ 0x825EAB28
+extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
+extern void* g_pGameData;        // @ 0x825EAB28
 
 /** Byte +0xC0 of the object at +0x30 of the camera machine. Its meaning is not known. */
 static bool GetCameraFlagC0() {
-    return At<uint8_t>(phGuestPtr(At<uint32_t>(g_sceneRenderObj2, 0x30)), 0xC0) != 0;
+    return At<uint8_t>(phGuestPtr(At<uint32_t>(g_pCameraMgr, 0x30)), 0xC0) != 0;
 }
 
 /**
@@ -234,7 +234,7 @@ void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     // Identity @ 0x825CB800
     *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
     const uint32_t recordOffset = At<uint32_t>(object, 0x190);
-    if (At<uint8_t>(g_input_obj_ptr, recordOffset + 0x40) == 0) {
+    if (At<uint8_t>(g_pGameData, recordOffset + 0x40) == 0) {
         ph_BuildRotationMatrixY(matrix, kPi);
     }
     matrix->row[3] = At<phVec4>(object, 0x180);
@@ -366,7 +366,7 @@ float Object_SumFloats30(const void* object, int lastIndex) {
 
 // ── Cameras ─────────────────────────────────────────────────────────────────
 
-extern void* g_loop_obj_ptr;       // @ 0x825EAB30
+extern void* g_pShell;             // @ 0x825EAB30
 extern void* g_pMatchConfig;       // @ 0x8271A32C
 extern uint32_t g_phFrameCounter;  // @ 0x825C4898
 extern float g_cameraTableA7DC[];  // @ 0x8271A7DC, zero in the image
@@ -388,7 +388,7 @@ extern "C" void phBoundCapsule_DB10_g(void* camera) {
         return;
     }
     void* cameraData = phGuestPtr(data);
-    const float aspect = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_loop_obj_ptr));
+    const float aspect = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
     At<float>(cameraData, 0x338) = At<float>(camera, 0xA4);
     At<float>(cameraData, 0x33C) = aspect;
     At<float>(cameraData, 0x340) = At<float>(camera, 0xA8);
@@ -439,7 +439,7 @@ void CameraMachine_SetActive(void* machine, int index) {
  * aspect ratio +0x33C.
  */
 void Camera_ForwardCurrentView(void* self, void* p1, void* p2) {
-    const uint32_t entries = At<uint32_t>(g_sceneRenderObj2, 0x18);
+    const uint32_t entries = At<uint32_t>(g_pCameraMgr, 0x18);
     const void* entry = phGuestPtr(entries + g_phFrameCounter * 0x390);
     const float value340 = At<float>(entry, 0x340);
     const float nearLimit = phSelect(0.1f - value340, value340, 0.1f);  // @ 0x8202CFE8, 0x82079FB8
@@ -557,20 +557,20 @@ void Packed_Write20(int32_t value, uint8_t* base, void*, uint32_t index) {
 
 // ── Runtime library ─────────────────────────────────────────────────────────
 
-extern "C" void* rage_01B8(uint32_t size, uint32_t attributes);           // @ 0x820C01B8
-extern "C" void _locale_register(void* memory, uint32_t attributes);     // @ 0x820C02D0, releases a tagged block
+extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);           // @ 0x820C01B8 (was rage_01B8)
+extern "C" void XMemFree(void* memory, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register), releases a tagged block
 extern void  msgMsgSink_DispatchNested(void* sink);
 
 static const uint32_t kRuntimeHeapTag = 0x648A0018;
 
 /** @ 0x8256BAF0 | size: 0x14 (was phBoundCapsule_AllocArray) */
 void* Runtime_AllocArray(uint32_t count, uint32_t elementSize) {
-    return rage_01B8(count * elementSize, kRuntimeHeapTag);
+    return XMemAlloc(count * elementSize, kRuntimeHeapTag);
 }
 
 /** @ 0x8256BBB8 | size: 0xC (was phBoundCapsule_RegisterLocaleHook) */
 void Runtime_Free(void* memory) {
-    _locale_register(memory, kRuntimeHeapTag);
+    XMemFree(memory, kRuntimeHeapTag);
 }
 
 /** Six words set by Runtime_SetHook0 .. 5. @ 0x825EA900 .. 0x825EA914 */

@@ -115,8 +115,8 @@ void pongPlayer::UpdateAnimationState() {
     uint8_t* const timedList      = reinterpret_cast<uint8_t*>(&m_unk050);
 
     // A NaN timer is outside the range.
-    const bool timerInRange = m_animTimer >= g_kFloatConst_D110
-                           && m_animTimer <= g_kFloatConst_D108;
+    const bool timerInRange = m_animTimer >= g_kFloatZero
+                           && m_animTimer <= g_kFloatOne;
     if (timerInRange)
         game_C5A8(this, locomotionList);
 
@@ -128,9 +128,9 @@ void pongPlayer::UpdateAnimationState() {
     const uint16_t  count   = FieldAt<uint16_t>(list, 0x0C);
     for (uint16_t i = 0; i < count; ++i) {
         if (useTransition)
-            LocomotionStateAnim_TransitionLocomotionState(entries[i], m_pParent, g_kFloatConst_D110);
+            LocomotionStateAnim_TransitionLocomotionState(entries[i], m_pParent, g_kFloatZero);
         else
-            LocomotionStateAnim_BlendLocomotionAnims(entries[i], m_pParent, g_kFloatConst_D110);
+            LocomotionStateAnim_BlendLocomotionAnims(entries[i], m_pParent, g_kFloatZero);
     }
 }
 
@@ -145,7 +145,7 @@ void pongPlayer::UpdateAnimationState() {
  * There are three priority-ordered paths:
  *
  *  PATH A — Swing timer running (m_pTimingState->IsRunning()):
- *    Looks up the geometry record for the timing state's m_playerIndex via pg_9C00_g,
+ *    Looks up the geometry record for the timing state's m_playerIndex via plrPlayerMgr_GetCharData,
  *    reads a pre-baked vector from the timing state (+80, 16-byte aligned),
  *    optionally flips its sign if a "mirror" flag doesn't match the geometry
  *    record's handedness, then stores the result.
@@ -174,7 +174,7 @@ void pongPlayer::GetSwingTargetVector(vec3* out, pongPlayer* state) const {
     if (timing && timing->IsRunning()) {
         // Retrieve geometry base via singleton lookup.
         uint32_t playerIndex = timing->m_playerIndex;  // +0x88
-        void*    geomRecord = pg_9C00_g(g_geomSingleton, playerIndex);
+        void*    geomRecord = plrPlayerMgr_GetCharData(g_pGameData, playerIndex);
 
         // Read the 16-byte target vector from the timing state (+0x50).
         vec3 target = timing->m_swingTargetVec;
@@ -186,7 +186,7 @@ void pongPlayer::GetSwingTargetVector(vec3* out, pongPlayer* state) const {
         void** geomWords = static_cast<void**>(geomRecord);
         uint8_t* geomSubPtr = static_cast<uint8_t*>(geomWords[11]);  // +44 / 4
         uint8_t geomFlag = geomSubPtr[260];
-        uint8_t animFlag = static_cast<uint8_t*>(g_geomSingleton)[playerIndex + 64];
+        uint8_t animFlag = static_cast<uint8_t*>(g_pGameData)[playerIndex + 64];
         if (geomFlag != animFlag) {
             target.x = g_hitVectorFlip.x - target.x;
             target.y = g_hitVectorFlip.y - target.y;
@@ -538,12 +538,12 @@ bool pongPlayer::IsLocomotionReady() const {
 }
 
 /**
- * pongPlayer_DE98_g @ 0x820CDE98
+ * pongPlayer_IsInReturnPosition @ 0x820CDE98 (was pongPlayer_DE98_g)
  *
  * Free-function form of pongPlayer::IsInReturnPosition, for callers that hold
  * the player state as a plain pointer.
  */
-bool pongPlayer_DE98_g(void* playerState) {
+bool pongPlayer_IsInReturnPosition(void* playerState) {
     return static_cast<const pongPlayer*>(playerState)->IsInReturnPosition();
 }
 

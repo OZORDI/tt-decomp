@@ -39,11 +39,11 @@ static_assert(sizeof(EventCondition) == 8, "EventCondition size");
 using CameraConditionFn = bool(EventQuery* query, void* timeline, float param, float tolerance);
 
 // First event at or after query->time. @ 0x82216E08
-uint8_t pongCameraMgr_6E08(void* timeline, EventQuery* query, int eventType,
-                           const EventCondition* conditions, int conditionCount);
+uint8_t EventTimeline_FindNextEvent(void* timeline, EventQuery* query, int eventType,
+                                    const EventCondition* conditions, int conditionCount);
 // First event inside the query window; moves the timeline's cursor. @ 0x82216F68
-extern "C" bool pg_6F68(void* timeline, EventQuery* query, int eventType,
-                        const EventCondition* conditions, int conditionCount);
+extern "C" bool EventTimeline_FindEventInWindow(void* timeline, EventQuery* query, int eventType,
+                                                const EventCondition* conditions, int conditionCount);
 
 // Serves, lets and paddle hits
 CameraConditionFn MatchService;                                  // @ 0x821F3780

@@ -15,10 +15,10 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 /** Consumes the next token and returns non-zero if it equals name, else leaves it unread. */
-extern int ph_59C8(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
+extern int fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
 /** Reads a word; returns its length, 0 for an empty one. */
 extern "C" int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
-extern void* mfMotionClipRAGE_B8D8_g(void* skeletonData, const char* boneName, unsigned int, unsigned int);
+extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
 uint32_t g_locomotionRngState[2] = {1, 65537};
 
@@ -48,7 +48,7 @@ void CopyMatrix(float* out, const float* matrix) {
 }
 
 bool MatchToken(rage::fiAsciiTokenizer* tokenizer, const char* name) {
-    return (ph_59C8(tokenizer, name, 1) & 0xFF) != 0;
+    return (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1) & 0xFF) != 0;
 }
 
 void ReadName(rage::fiAsciiTokenizer* tokenizer, char (&name)[256]) {
@@ -118,7 +118,7 @@ bool LocomotionState::Load(rage::fiAsciiTokenizer* tokenizer) {
             } else if (MatchToken(tokenizer, "bone")) {
                 ReadName(tokenizer, name);
                 AnimSkeletonData* skeletonData = m_owner->m_animSource->m_skeletonData;
-                m_firstOverlayBone = (AnimBone*)mfMotionClipRAGE_B8D8_g(skeletonData, name, 0, 0);
+                m_firstOverlayBone = (AnimBone*)AnimSkeletonData_FindBone(skeletonData, name, 0, 0);
                 if (m_firstOverlayBone) {
                     // The range ends at the last bone below the named one.
                     AnimBoneIterator iterator = {m_firstOverlayBone, m_firstOverlayBone};
@@ -499,7 +499,7 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
         float matrix[16];
         Quat_ToMatrix(matrix, pose.m_rotation);
         std::memcpy(&matrix[12], pose.m_translation, sizeof(pose.m_translation));
-        LocomotionStateAnim_3AD8_g(matrix, m_moverMatrix);
+        Matrix_PostMultiply(matrix, m_moverMatrix);
         Quat_FromMatrix(pose.m_rotation, matrix);
         std::memcpy(pose.m_translation, &matrix[12], sizeof(pose.m_translation));
         AnimFrame_SetPose(frame, kAnimDofTranslation, kAnimDofRotation, &pose);
@@ -538,7 +538,7 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
 bool LocomotionStateAnim::GetLoopRootMatrix(float* matrix) {
     if (m_looping) {
         GetClipRootMatrix(matrix, m_startClip, 0.0f);
-        LocomotionStateAnim_3AD8_g(matrix, m_startMatrix);
+        Matrix_PostMultiply(matrix, m_startMatrix);
     } else {
         GetRootMatrix(matrix);
     }

@@ -27,10 +27,10 @@ extern "C" void gmLogic_vfn_3(void* self);                // @ 0x82222A78 — ba
 extern "C" void gmLogic_vfn_4(void* self);                // @ 0x82222B20 — base teardown
 extern "C" void atSingleton_CF10_g(void* self, uint32_t arg);  // @ 0x8238CF10
 extern "C" void PostPageGroupMessage(int msgCode, int mask, int paramCount,
-                                     void* params);       // @ 0x8225E6E0 — pg_E6E0
+                                     void* params);       // @ 0x8225E6E0 (was pg_E6E0) — PostGameMessage
 
-extern void* g_input_obj_ptr;   // @ 0x825EAB28 — match settings
-extern void* g_render_obj_ptr;  // @ 0x825EAB2C — match score
+extern void* g_pGameData;       // @ 0x825EAB28 — match settings
+extern void* g_pMatchData;      // @ 0x825EAB2C — match score
 
 namespace {
 
@@ -85,11 +85,11 @@ Ret CallVirtual(void* object, size_t slot, Args... args) {
 extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
     gmLogic_vfn_3(self);
 
-    uint8_t* score = static_cast<uint8_t*>(g_render_obj_ptr);
+    uint8_t* score = static_cast<uint8_t*>(g_pMatchData);
     *reinterpret_cast<int32_t*>(score + 292) = -1;
     *reinterpret_cast<int32_t*>(score + 296) = -1;
     *reinterpret_cast<int32_t*>(score + 300) = -1;
-    static_cast<MatchScore*>(g_render_obj_ptr)->Reset();
+    static_cast<MatchScore*>(g_pMatchData)->Reset();
 
     static_cast<SpectatorLogic*>(self)->snapshot = {-1, 0xFF, {0, 0, 0, 0, 0, 0}, 0xFF, 0.0f};
 }
@@ -111,12 +111,12 @@ extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
     SpectatorLogic* logic = static_cast<SpectatorLogic*>(self);
     logic->elapsedTime += kFrameTime;
 
-    uint8_t* context = static_cast<uint8_t*>(g_input_obj_ptr);
+    uint8_t* context = static_cast<uint8_t*>(g_pGameData);
     *reinterpret_cast<float*>(context + 144) = logic->elapsedTime;
 
     bool running = false;
     if (context[12] != 0) {
-        const MatchScore* score = static_cast<const MatchScore*>(g_render_obj_ptr);
+        const MatchScore* score = static_cast<const MatchScore*>(g_pMatchData);
         running = score->m_unk66 != 0 || score->IsMatchOver() ||
                   logic->spectatorModeActive != 0;
     }

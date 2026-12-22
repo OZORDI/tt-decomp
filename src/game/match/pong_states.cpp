@@ -27,7 +27,7 @@ extern void util_94B8(void* fade, int unk1, int unk2, const void* rectA, const v
 
 namespace {
 
-// pongScreenCaptureMgr, reached through g_pCamActionSys.
+// pongScreenCaptureMgr, reached through g_pScreenCaptureMgr.
 struct ScreenCaptureView {
     uint8_t m_unk00[0x18];
     uint8_t m_unk18;                                // +0x18
@@ -36,7 +36,7 @@ struct ScreenCaptureView {
 // The credits stand still while rendering is skipped or a screen capture sets
 // this flag.
 bool IsScreenBlocked() {
-    return g_loop_obj_ptr->m_bSkipRender != 0 || static_cast<ScreenCaptureView*>(g_pCamActionSys)->m_unk18 != 0;
+    return g_pShell->m_bSkipRender != 0 || static_cast<ScreenCaptureView*>(g_pScreenCaptureMgr)->m_unk18 != 0;
 }
 
 const uint16_t kMessageCloseMenus = 0x2019;         // also closes most dialogs
@@ -78,7 +78,7 @@ void pongCreditsContext::OnUpdate() {
         return;
     }
 
-    hsmContext_SetNextState(g_loop_obj_ptr, GAME_STATE_FRONTEND);
+    fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
 
     const ScreenFadeView* fade = static_cast<ScreenFadeView*>(lbl_8271A320);
     if (fade->m_unk10 == -1 && fade->m_unk14 == -1) {
@@ -133,11 +133,11 @@ pongCreditsState::~pongCreditsState() {
     DestroyContext(m_pContext);
 }
 
-void pongCreditsState::OnCreate(int) {
+void pongCreditsState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-void pongCreditsState::OnDestroy() {
+void pongCreditsState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -153,8 +153,8 @@ void pongCreditsState::Init() {
     m_pContext->LoadMovie();
 }
 
-/** pongCreditsState::OnEnter @ 0x8230A150 | size: 0x114 */
-void pongCreditsState::OnEnter(int previousState) {
+/** pongCreditsState::onEnterState @ 0x8230A150 | size: 0x114 */
+void pongCreditsState::onEnterState(int previousState) {
     SendContextMessage(MESSAGE_CREDITS_ENTERED, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_unk55 = 1;
@@ -168,7 +168,7 @@ void pongCreditsState::OnEnter(int previousState) {
         break;
     case GAME_STATE_GAME:
         g_creditsRollVisible = 1;
-        g_loop_obj_ptr->m_bClearColor = 1;
+        g_pShell->m_bClearColor = 1;
         GetContextStack()->Push(m_pContext);
         m_pContext->Restart(false);
         break;
@@ -176,13 +176,13 @@ void pongCreditsState::OnEnter(int previousState) {
         break;
     default:
         rage_debugLog("Entering credits state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
 }
 
-/** pongCreditsState::OnExit @ 0x8230A268 | size: 0xA4 */
-void pongCreditsState::OnExit(int nextState) {
+/** pongCreditsState::onExitState @ 0x8230A268 | size: 0xA4 */
+void pongCreditsState::onExitState(int nextState) {
     SendContextMessage(MESSAGE_CREDITS_LEFT, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_unk55 = 0;
@@ -196,7 +196,7 @@ void pongCreditsState::OnExit(int nextState) {
         break;
     default:
         rage_debugLog("Exiting credits state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
 }

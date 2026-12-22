@@ -28,7 +28,7 @@ typedef struct fsmMachine {
 } fsmMachine;
 
 /**
- * fsmMachine_Destructor_27A8 @ 0x822227A8 | size: 0x58
+ * fsmMachine_Destructor @ 0x822227A8 (was fsmMachine_Destructor_27A8) | size: 0x58
  * 
  * Original symbol: gameLoop_DestroyAudio_27A8 (auto-named, misleading)
  * Actual function: fsmMachine::~fsmMachine()
@@ -38,7 +38,7 @@ typedef struct fsmMachine {
  *   2. Frees m_pStateData if non-null
  *   3. Sets final vtable to rage::datBase (0x820276C4)
  */
-void fsmMachine_Destructor_27A8(fsmMachine* pMachine);
+void fsmMachine_Destructor(fsmMachine* pMachine);
 
 #ifdef __cplusplus
 }

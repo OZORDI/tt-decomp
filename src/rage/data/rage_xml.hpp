@@ -47,14 +47,14 @@ struct xmlNodeStruct {
 
     // ── virtual methods ──
     virtual ~xmlNodeStruct();                  // [0] @ 0x822145d0
-    virtual void ScalarDtor(int flags); // [1] @ 0x821a88d0
-    virtual void Initialize();  // [2] @ 0x821a8988
+    virtual void PreLoadProperties(int flags); // [1] @ 0x821a88d0 (was ScalarDtor)
+    virtual void PostLoadProperties();  // [2] @ 0x821a8988 (was Initialize)
     virtual void vfn_4();  // [4] @ 0x821a88e0
-    virtual void vfn_11();  // [11] @ 0x821a9020
-    virtual void vfn_12();  // [12] @ 0x821a9038
-    virtual void vfn_14();  // [14] @ 0x821a9f60
-    virtual void vfn_15();  // [15] @ 0x821a9148
-    virtual void vfn_19();  // [19] @ 0x821aa2b0
+    virtual void GetNumProperties();  // [11] @ 0x821a9020 (was vfn_11)
+    virtual void GetPropertyName();  // [12] @ 0x821a9038 (was vfn_12)
+    virtual void FindPropertyValue();  // [14] @ 0x821a9f60 (was vfn_14)
+    virtual void SetPropertyValue();  // [15] @ 0x821a9148 (was vfn_15)
+    virtual void GetNodeName();  // [19] @ 0x821aa2b0 (was vfn_19)
     virtual bool IsType(uint32_t typeId);  // [20] @ 0x821a8898
     virtual void RegisterFields();  // [21] — overridden by derived gd* classes
     virtual const char* GetTypeName() const;  // [22] — overridden by derived gd* classes
@@ -72,8 +72,8 @@ struct xmlNodeStructBool {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual bool ParseValue(unsigned char* dest, const char* src);  // [1] @ 0x821a8a38
-    virtual void FormatValue(char* dest, const unsigned char* src); // [2] @ 0x821a8a80
+    virtual bool Load(unsigned char* dest, const char* src);        // [1] @ 0x821a8a38 (was ParseValue)
+    virtual void Save(char* dest, const unsigned char* src); // [2] @ 0x821a8a80 (was FormatValue)
 };
 
 // ── rage::xmlNodeStructChar  [vtable @ 0x8203AA24] ──────────────────────────
@@ -81,8 +81,8 @@ struct xmlNodeStructChar {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual bool ParseValue(unsigned char* dest, const char* src);  // [1] @ 0x821a8a98
-    virtual void FormatValue(char* dest, const unsigned char* src); // [2] @ 0x821a8aa8
+    virtual bool Load(unsigned char* dest, const char* src);        // [1] @ 0x821a8a98 (was ParseValue)
+    virtual void Save(char* dest, const unsigned char* src); // [2] @ 0x821a8aa8 (was FormatValue)
 };
 
 // ── rage::xmlNodeStructFloat  [vtable @ 0x8203AA74] ──────────────────────────
@@ -90,8 +90,8 @@ struct xmlNodeStructFloat {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x821a8bf8
-    virtual void vfn_2();  // [2] @ 0x821a8c38
+    virtual void Load(int flags); // [1] @ 0x821a8bf8 (was ScalarDtor)
+    virtual void Save();   // [2] @ 0x821a8c38 (was vfn_2)
 };
 
 // ── rage::xmlNodeStructInt  [vtable @ 0x8203AA60] ──────────────────────────
@@ -99,8 +99,8 @@ struct xmlNodeStructInt {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual bool ParseValue(int* dest, const char* src);   // [1] @ 0x821a8ba0
-    virtual void FormatValue(char* dest, const int* src);  // [2] @ 0x821a8be0
+    virtual bool Load(int* dest, const char* src);         // [1] @ 0x821a8ba0 (was ParseValue)
+    virtual void Save(char* dest, const int* src);         // [2] @ 0x821a8be0 (was FormatValue)
 };
 
 // ── rage::xmlNodeStructMatrix34  [vtable @ 0x8203AAC4] ──────────────────────────
@@ -108,8 +108,8 @@ struct xmlNodeStructMatrix34 {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x821a8e30
-    virtual void vfn_2();  // [2] @ 0x821a8eb0
+    virtual void Load(int flags); // [1] @ 0x821a8e30 (was ScalarDtor)
+    virtual void Save();   // [2] @ 0x821a8eb0 (was vfn_2)
 };
 
 // ── rage::xmlNodeStructShort  [vtable @ 0x8203AA4C] ──────────────────────────
@@ -117,8 +117,8 @@ struct xmlNodeStructShort {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual bool ParseValue(short* dest, const char* src);   // [1] @ 0x821a8b48
-    virtual void FormatValue(char* dest, const short* src);  // [2] @ 0x821a8b88
+    virtual bool Load(short* dest, const char* src);         // [1] @ 0x821a8b48 (was ParseValue)
+    virtual void Save(char* dest, const short* src);         // [2] @ 0x821a8b88 (was FormatValue)
 };
 
 // ── rage::xmlNodeStructString  [vtable @ 0x8203AA38] ──────────────────────────
@@ -126,8 +126,8 @@ struct xmlNodeStructString {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual bool ParseValue(const char** dest, const char* src);      // [1] @ 0x821a8ac0
-    virtual void FormatValue(char* dest, const char* const* src);     // [2] @ 0x821a8b10
+    virtual bool Load(const char** dest, const char* src);            // [1] @ 0x821a8ac0 (was ParseValue)
+    virtual void Save(char* dest, const char* const* src);            // [2] @ 0x821a8b10 (was FormatValue)
 };
 
 // ── rage::xmlNodeStructVector2  [vtable @ 0x8203AA88] ──────────────────────────
@@ -135,8 +135,8 @@ struct xmlNodeStructVector2 {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x821a8c70
-    virtual void vfn_2();  // [2] @ 0x821a8cb0
+    virtual void Load(int flags); // [1] @ 0x821a8c70 (was ScalarDtor)
+    virtual void Save();   // [2] @ 0x821a8cb0 (was vfn_2)
 };
 
 // ── rage::xmlNodeStructVector3  [vtable @ 0x8203AA9C] ──────────────────────────
@@ -144,8 +144,8 @@ struct xmlNodeStructVector3 {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x821a8cf8
-    virtual void vfn_2();  // [2] @ 0x821a8d38
+    virtual void Load(int flags); // [1] @ 0x821a8cf8 (was ScalarDtor)
+    virtual void Save();   // [2] @ 0x821a8d38 (was vfn_2)
 };
 
 // ── rage::xmlNodeStructVector4  [vtable @ 0x8203AAB0] ──────────────────────────
@@ -153,8 +153,8 @@ struct xmlNodeStructVector4 {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x821a8d88
-    virtual void vfn_2();  // [2] @ 0x821a8dd0
+    virtual void Load(int flags); // [1] @ 0x821a8d88 (was ScalarDtor)
+    virtual void Save();   // [2] @ 0x821a8dd0 (was vfn_2)
 };
 
 // ── rage::xmlTree  [vtable @ 0x8203A928] ──────────────────────────
@@ -182,7 +182,7 @@ struct xmlNodeStructAlignmentType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x8240bca0
+    virtual void GetNames();  // [5] @ 0x8240bca0 (was vfn_5)
 };
 
 // ── xmlNodeStructAnimHashEntry  [vtable @ 0x82027D80] ──────────────────────────
@@ -190,8 +190,8 @@ struct xmlNodeStructAnimHashEntry {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x820c8ac0
-    virtual void vfn_2();  // [2] @ 0x820c8b48
+    virtual void Load(int flags); // [1] @ 0x820c8ac0 (was ScalarDtor)
+    virtual void Save();   // [2] @ 0x820c8b48 (was vfn_2)
 };
 
 // ── xmlNodeStructAnimHashEntryArray  [vtable @ 0x82027D94] ──────────────────────────
@@ -199,7 +199,7 @@ struct xmlNodeStructAnimHashEntryArray {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x820c8b80
+    virtual void Load(int flags); // [1] @ 0x820c8b80 (was ScalarDtor)
 };
 
 // ── xmlNodeStructArray  [2 vtables — template/MI] ──────────────────────────
@@ -216,7 +216,7 @@ struct xmlNodeStructReverbMode {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x82227d20
+    virtual void GetNames();  // [5] @ 0x82227d20 (was vfn_5)
 };
 
 // ── xmlRoot  [vtable @ 0x8204E28C] ──────────────────────────

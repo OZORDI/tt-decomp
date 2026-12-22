@@ -758,7 +758,7 @@ void CamSample_BearingToHeadMovePlatform(cmCamSample* pSample, const cmAction* p
     const float oldBearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
     const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
 
-    const cmCamTunable* pHeightOffset = pongCSActionCamAnim_4870_g(pSample->m_pTunables, "cr_offset");
+    const cmCamTunable* pHeightOffset = cmCamTunables_Find(pSample->m_pTunables, "cr_offset");
     const float heightOffset = pHeightOffset != nullptr ? pHeightOffset->m_value : 0.0f;
     WriteOffset(pSample, {0.0f, position.y - target.y - heightOffset, 0.0f, 0.0f});
 

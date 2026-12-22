@@ -73,7 +73,7 @@ cmVec4 cmNodePort::GetVector() const {
     }
     cmVec4 result;
     if (m_type == CM_PORT_OPERATOR) {
-        m_pOperator->GetVector(&result);
+        m_pOperator->EvaluateVector(&result);
     }
     return result;
 }
@@ -85,7 +85,7 @@ float cmNodePort::GetFloat() const {
     }
     float result = 0.0f;
     if (m_type == CM_PORT_OPERATOR) {
-        m_pOperator->GetFloat(&result);
+        m_pOperator->EvaluateFloat(&result);
     }
     return result;
 }
@@ -97,7 +97,7 @@ int32_t cmNodePort::GetInt() const {
     }
     int32_t result = 0;
     if (m_type == CM_PORT_OPERATOR) {
-        m_pOperator->GetInt(&result);
+        m_pOperator->EvaluateInteger(&result);
     }
     return result;
 }
@@ -109,7 +109,7 @@ bool cmNodePort::GetBool() const {
     }
     bool result = false;
     if (m_type == CM_PORT_OPERATOR) {
-        m_pOperator->GetBool(&result);
+        m_pOperator->EvaluateBool(&result);
     }
     return result;
 }
@@ -121,7 +121,7 @@ void* cmNodePort::GetPointer() const {
     }
     void* pResult = nullptr;
     if (m_type == CM_PORT_OPERATOR) {
-        m_pOperator->GetPointer(&pResult);
+        m_pOperator->EvaluatePointer(&pResult);
     }
     return pResult;
 }
@@ -192,28 +192,28 @@ void cmOperator::TransformValue(cmValue* pValue, const cmMatrix34* pMatrix) cons
 
 // ── cmEvaluatedOperator ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmEvaluatedOperator::GetPointer @ 0x82262268 */
-void cmEvaluatedOperator::GetPointer(void** /*ppOut*/) {
+/** cmEvaluatedOperator::EvaluatePointer @ 0x82262268 */
+void cmEvaluatedOperator::EvaluatePointer(void** /*ppOut*/) {
     rage_DebugLog("cmNaryOperator::Evaluate - Can't evaluate to 'Pointer'");
 }
 
-/** cmEvaluatedOperator::GetVector @ 0x82262258 */
-void cmEvaluatedOperator::GetVector(cmVec4* /*pOut*/) {
+/** cmEvaluatedOperator::EvaluateVector @ 0x82262258 */
+void cmEvaluatedOperator::EvaluateVector(cmVec4* /*pOut*/) {
     rage_DebugLog("cmNaryOperator::Evaluate - Can't evaluate to 'Vector'");
 }
 
-/** cmEvaluatedOperator::GetBool @ 0x82262248 */
-void cmEvaluatedOperator::GetBool(bool* /*pOut*/) {
+/** cmEvaluatedOperator::EvaluateBool @ 0x82262248 */
+void cmEvaluatedOperator::EvaluateBool(bool* /*pOut*/) {
     rage_DebugLog("cmNaryOperator::Evaluate - Can't evaluate to 'Bool'");
 }
 
-/** cmEvaluatedOperator::GetFloat @ 0x82262238 */
-void cmEvaluatedOperator::GetFloat(float* /*pOut*/) {
+/** cmEvaluatedOperator::EvaluateFloat @ 0x82262238 */
+void cmEvaluatedOperator::EvaluateFloat(float* /*pOut*/) {
     rage_DebugLog("cmNaryOperator::Evaluate - Can't evaluate to 'Float'");
 }
 
-/** cmEvaluatedOperator::GetInt @ 0x82262228 */
-void cmEvaluatedOperator::GetInt(int32_t* /*pOut*/) {
+/** cmEvaluatedOperator::EvaluateInteger @ 0x82262228 */
+void cmEvaluatedOperator::EvaluateInteger(int32_t* /*pOut*/) {
     rage_DebugLog("cmNaryOperator::Evaluate - Can't evaluate to 'Integer'");
 }
 

@@ -2,7 +2,7 @@
  * pong_controls.hpp — per-player button records
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * g_pPlayerRecords (0x8271A31C) points to one block with a record for each of
+ * g_pInputDataMgr (0x8271A31C) points to one block with a record for each of
  * the four controllers. Screens and match logic poll buttons through it.
  */
 #pragma once

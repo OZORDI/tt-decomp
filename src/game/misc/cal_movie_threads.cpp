@@ -13,8 +13,8 @@
 extern "C" {
 void pg_SleepYield(int milliseconds);                                                       // @ 0x82566C80
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_pg_B850");                      // @ 0x8242B850
-uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_pg_C3B8_g");  // @ 0x8242C3B8
-void sysIpcHandle_Close(void* handle) __asm__("_pg_6F10_g");                                // @ 0x82566F10
+uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
+void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                       // @ 0x82566F10
 void sysIpcHandle_Release(void* handle) __asm__("_pg_6F48");                                // @ 0x82566F48 - resumes a thread
 void* sysThread_Create(void* attributes, uint32_t stackSize, uint32_t (*entry)(void*),
                        void* ctx, uint32_t flags, uint32_t* outId) __asm__("_pg_6F88_w");   // @ 0x82566F88

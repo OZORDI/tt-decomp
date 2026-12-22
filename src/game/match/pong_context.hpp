@@ -137,17 +137,17 @@ class pongStateBase {
 public:
     virtual ~pongStateBase() {}                     // [0]
     virtual void Create(void* machine, int argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
-    virtual void Destroy() { OnDestroy(); }         // [2]  @ 0x82222D68
+    virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
     virtual void vfn_3() { vfn_9(); }               // [3]  @ 0x82222D78
     virtual void vfn_4() { vfn_10(); }              // [4]  @ 0x82222D88
-    virtual void Enter(int previousState) { OnEnter(previousState); }   // [5]  @ 0x82228BD8
-    virtual void Exit(int nextState) { OnExit(nextState); }             // [6]  @ 0x82494130
-    virtual void OnCreate(int argument) = 0;        // [7]
-    virtual void OnDestroy() = 0;                   // [8]
+    virtual void Enter(int previousState) { onEnterState(previousState); }  // [5]  @ 0x82228BD8
+    virtual void Exit(int nextState) { onExitState(nextState); }        // [6]  @ 0x82494130
+    virtual void onCreate(int argument) = 0;        // [7] (was OnCreate)
+    virtual void onDestroy() = 0;                   // [8] (was OnDestroy)
     virtual void vfn_9() {}                         // [9]
     virtual void vfn_10() {}                        // [10]
-    virtual void OnEnter(int previousState) = 0;    // [11]
-    virtual void OnExit(int nextState) = 0;         // [12]
+    virtual void onEnterState(int previousState) = 0;  // [11] (was OnEnter)
+    virtual void onExitState(int nextState) = 0;    // [12] (was OnExit)
     virtual const char* GetName() const = 0;        // [13]
     virtual void Init() = 0;                        // [14]  creates the context
 
@@ -167,7 +167,7 @@ protected:
 };
 
 // Name of a state of the machine, "UNKNOWN" for an invalid index. @ 0x822228B8
-const char* hsmContext_GetStateName(void* machine, uint32_t stateIndex);
+const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex);
 
 // Indices of the game's top-level states. 0x822BE268 creates them in this
 // order; the numbers follow from the transitions (legals is entered from 3 and

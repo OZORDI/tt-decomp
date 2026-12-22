@@ -30,9 +30,9 @@ struct gdaiComeBackLogic : public xmlDataNode {
     NodeList m_deficits;            // +0x18
 
     ~gdaiComeBackLogic() override;                  // [0]  @ 0x821EA040
-    void OnChildrenLoaded() override;               // [3]  @ 0x821EA1B8
+    void PostLoadChildren() override;               // [3]  @ 0x821EA1B8 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA0C8
-    const char* GetKey() const override;            // [22] @ 0x821EA110
+    const char* GetTypeName() const override;       // [22] @ 0x821EA110 (was GetKey)
 };
 
 /** How the computer player uses its focus meter.  [vtable @ 0x82041E84] Slot 2 @ 0x821E9370 is not lifted. */
@@ -45,7 +45,7 @@ struct gdaiMeterLogic : public xmlDataNode {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E91C0
     void RegisterFields() override;                 // [21] @ 0x821E92B0
-    const char* GetKey() const override;            // [22] @ 0x821E9208
+    const char* GetTypeName() const override;       // [22] @ 0x821E9208 (was GetKey)
 };
 
 
@@ -55,9 +55,9 @@ struct gdaiData {
 
     // ── virtual methods ──
     virtual ~gdaiData();                  // [0] @ 0x821e88f0
-    virtual void PostLoadProperties();  // [20] @ 0x821e8950
-    virtual void Validate();  // [21] @ 0x821e8bc0
-    virtual void PostLoadChildren();  // [22] @ 0x821e8998
+    virtual void IsType();              // [20] @ 0x821e8950 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821e8bc0 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e8998 (was PostLoadChildren)
 };
 
 // ── gdaiDataMgr  [vtable @ 0x820421C0] ──────────────────────────
@@ -74,9 +74,9 @@ struct gdaiDefPos {
 
     // ── virtual methods ──
     virtual ~gdaiDefPos();                  // [0] @ 0x821e8d50
-    virtual void PostLoadProperties();  // [20] @ 0x821e8db0
-    virtual void Validate();  // [21] @ 0x821e8ea8
-    virtual void PostLoadChildren();  // [22] @ 0x821e8df8
+    virtual void IsType();              // [20] @ 0x821e8db0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821e8ea8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e8df8 (was PostLoadChildren)
 };
 
 // ── gdaiDeficit  [vtable @ 0x8204208C] ──────────────────────────
@@ -85,9 +85,9 @@ struct gdaiDeficit {
 
     // ── virtual methods ──
     virtual ~gdaiDeficit();                  // [0] @ 0x821ea670
-    virtual void PostLoadProperties();  // [20] @ 0x821ea6d0
-    virtual void Validate();  // [21] @ 0x821ea7c0
-    virtual void PostLoadChildren();  // [22] @ 0x821ea718
+    virtual void IsType();              // [20] @ 0x821ea6d0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821ea7c0 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821ea718 (was PostLoadChildren)
 };
 
 // ── gdaiDifficulty  [vtable @ 0x82041FBC] ──────────────────────────
@@ -96,9 +96,9 @@ struct gdaiDifficulty {
 
     // ── virtual methods ──
     virtual ~gdaiDifficulty();                  // [0] @ 0x821e9968
-    virtual void vfn_3();  // [3] @ 0x821e9ab0
-    virtual void PostLoadProperties();  // [20] @ 0x821e99c8
-    virtual void PostLoadChildren();  // [22] @ 0x821e9a10
+    virtual void PostLoadChildren();  // [3] @ 0x821e9ab0 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821e99c8 (was PostLoadProperties)
+    virtual void GetTypeName();       // [22] @ 0x821e9a10 (was PostLoadChildren)
 };
 
 // ── gdaiLead  [vtable @ 0x820420F4] ──────────────────────────
@@ -107,9 +107,9 @@ struct gdaiLead {
 
     // ── virtual methods ──
     virtual ~gdaiLead();                  // [0] @ 0x821ea850
-    virtual void PostLoadProperties();  // [20] @ 0x821ea8b0
-    virtual void Validate();  // [21] @ 0x821ea9a0
-    virtual void PostLoadChildren();  // [22] @ 0x821ea8f8
+    virtual void IsType();              // [20] @ 0x821ea8b0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821ea9a0 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821ea8f8 (was PostLoadChildren)
 };
 
 // ── gdaiOffPos  [vtable @ 0x82041E1C] ──────────────────────────
@@ -118,9 +118,9 @@ struct gdaiOffPos {
 
     // ── virtual methods ──
     virtual ~gdaiOffPos();                  // [0] @ 0x821e8f68
-    virtual void PostLoadProperties();  // [20] @ 0x821e8fc8
-    virtual void Validate();  // [21] @ 0x821e90b8
-    virtual void PostLoadChildren();  // [22] @ 0x821e9010
+    virtual void IsType();              // [20] @ 0x821e8fc8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821e90b8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e9010 (was PostLoadChildren)
 };
 
 // ── gdaiShotSelection  [vtable @ 0x82041EEC] ──────────────────────────
@@ -129,9 +129,9 @@ struct gdaiShotSelection {
 
     // ── virtual methods ──
     virtual ~gdaiShotSelection();                  // [0] @ 0x821e9378
-    virtual void PostLoadProperties();  // [20] @ 0x821e93d8
-    virtual void Validate();  // [21] @ 0x821e94f8
-    virtual void PostLoadChildren();  // [22] @ 0x821e9420
+    virtual void IsType();              // [20] @ 0x821e93d8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821e94f8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e9420 (was PostLoadChildren)
 };
 
 // ── gdaiSkillSet  [vtable @ 0x82041F54] ──────────────────────────
@@ -140,9 +140,9 @@ struct gdaiSkillSet {
 
     // ── virtual methods ──
     virtual ~gdaiSkillSet();                  // [0] @ 0x821e96f0
-    virtual void PostLoadProperties();  // [20] @ 0x821e9750
-    virtual void Validate();  // [21] @ 0x821e9850
-    virtual void PostLoadChildren();  // [22] @ 0x821e9798
+    virtual void IsType();              // [20] @ 0x821e9750 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821e9850 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e9798 (was PostLoadChildren)
 };
 
 // ── gdaiSkillStats  [vtable @ 0x82042024] ──────────────────────────
@@ -151,7 +151,7 @@ struct gdaiSkillStats {
 
     // ── virtual methods ──
     virtual ~gdaiSkillStats();                  // [0] @ 0x821e9db0
-    virtual void PostLoadProperties();  // [20] @ 0x821e9e10
-    virtual void Validate();  // [21] @ 0x821e9f10
-    virtual void PostLoadChildren();  // [22] @ 0x821e9e58
+    virtual void IsType();              // [20] @ 0x821e9e10 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821e9f10 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e9e58 (was PostLoadChildren)
 };

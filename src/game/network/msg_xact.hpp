@@ -24,8 +24,8 @@
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
-extern "C" void* rage_01B8(uint32_t size, uint32_t attributes);             // @ 0x820C01B8
-extern "C" void  _locale_register(void* memory, uint32_t attributes);       // @ 0x820C02D0
+extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8 (was rage_01B8)
+extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
 void*    _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
@@ -47,7 +47,7 @@ int32_t  rage_3198(void* rpcInstance, void* engine, void* sound,
                    void* rpcData);                                // @ 0x82453198
 uint32_t msgMsgSink_40C8_p39(void* sound, uint8_t index);         // @ 0x824540C8  offset of an RPC
 void*    rage_8D90(void* engine, uint32_t rpcOffset);             // @ 0x82448D90
-extern "C" void*    xe_EC88(uint32_t size);                                  // @ 0x820DEC88  operator new
+extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
 void     thunk_rage_free(void* memory);                           // @ 0x820C0120  operator delete
 void     atSingleton_27C0(void* scheduledEvent);                  // @ 0x824527C0  cancel
 void     atSingleton_28A8_g_28A8_1(void* scheduledEvent);         // @ 0x824528A8  schedule again
@@ -110,11 +110,6 @@ Result CallSlot(void* object, uint32_t slotOffset, Args... args) {
     return reinterpret_cast<Result (*)(void*, Args...)>(static_cast<uintptr_t>(method))(object,
                                                                                         args...);
 }
-
-// The names of the two functions above are historic: they are the game's
-// XMemAlloc and XMemFree.
-inline void* XMemAlloc(uint32_t size, uint32_t attributes) { return rage_01B8(size, attributes); }
-inline void XMemFree(void* memory, uint32_t attributes) { _locale_register(memory, attributes); }
 
 constexpr uint32_t kMemTagGeneral = 0x20840001;
 

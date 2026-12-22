@@ -36,7 +36,7 @@ bool CanDialogCover(int state) {
 
 // gameLoop +0x1ED, set while a dialog is open.
 uint8_t& IsDialogOpen() {
-    return g_loop_obj_ptr->_pad2[0];
+    return g_pShell->_pad2[0];
 }
 
 }  // namespace
@@ -76,7 +76,7 @@ void pongDialogContext::OnUpdate() {
     if (m_pHud != nullptr) {
         m_pHud->Update();
         if (m_pHud->PollFinished()) {
-            hsmContext_SetNextState(g_loop_obj_ptr, m_returnState);
+            fsmMachine_SetNextState(g_pShell, m_returnState);
         }
     }
 }
@@ -145,13 +145,13 @@ pongDialogState::~pongDialogState() {
     DestroyContext(m_pContext);
 }
 
-/** pongDialogState::OnCreate @ 0x8230CC88 | size: 0x18 */
-void pongDialogState::OnCreate(int) {
+/** pongDialogState::onCreate @ 0x8230CC88 | size: 0x18 */
+void pongDialogState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-/** pongDialogState::OnDestroy @ 0x8230CD60 | size: 0x6C */
-void pongDialogState::OnDestroy() {
+/** pongDialogState::onDestroy @ 0x8230CD60 | size: 0x6C */
+void pongDialogState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -166,8 +166,8 @@ void pongDialogState::Init() {
     m_pContext->LoadMovie();
 }
 
-/** pongDialogState::OnEnter @ 0x8230CDD0 | size: 0xFC */
-void pongDialogState::OnEnter(int previousState) {
+/** pongDialogState::onEnterState @ 0x8230CDD0 | size: 0xFC */
+void pongDialogState::onEnterState(int previousState) {
     SendContextMessage(MESSAGE_DIALOG_ENTERED, kMessageTargetsUi, 0, 0);
 
     m_bWasDialogOpen = IsDialogOpen();
@@ -180,7 +180,7 @@ void pongDialogState::OnEnter(int previousState) {
 
     if (!CanDialogCover(previousState)) {
         rage_debugLog("Entering dialog state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
@@ -193,8 +193,8 @@ void pongDialogState::OnEnter(int previousState) {
     }
 }
 
-/** pongDialogState::OnExit @ 0x8230CED0 | size: 0xB4 */
-void pongDialogState::OnExit(int nextState) {
+/** pongDialogState::onExitState @ 0x8230CED0 | size: 0xB4 */
+void pongDialogState::onExitState(int nextState) {
     SendContextMessage(MESSAGE_DIALOG_LEFT, kMessageTargetsUi, 0, 0);
 
     if (!m_bWasDialogOpen) {
@@ -203,7 +203,7 @@ void pongDialogState::OnExit(int nextState) {
 
     if (!CanDialogCover(nextState)) {
         rage_debugLog("Exiting dialog state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
     GetContextStack()->Pop();

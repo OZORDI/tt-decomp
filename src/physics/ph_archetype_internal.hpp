@@ -8,8 +8,8 @@
 
 #include <stdint.h>
 
-extern int   ph_CEE0(void* bound, int destroyAtZero);  // drops one bound reference @ 0x8228CEE0
-extern "C" void* xe_EC88(uint32_t byteCount);              // operator new @ 0x820DEC88
+extern int   phBound_Release(void* bound, int destroyAtZero);  // drops one bound reference @ 0x8228CEE0 (was ph_CEE0)
+extern "C" void* rage_Alloc(uint32_t byteCount);           // operator new @ 0x820DEC88 (was xe_EC88)
 extern "C" void  nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
 
 extern uint8_t  g_phBoundRefCounting;  // @ 0x826064E1
@@ -19,7 +19,7 @@ struct fiAssetManager;
 extern fiAssetManager g_assetManager;  // @ 0x825D0080
 extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
                                      int unknown2);  // @ 0x822E3040
-extern void rage_obj_finalize_3B38(void* stream);    // closes the stream @ 0x822E3B38
+extern void fiStreamBuf_Close(void* stream);         // closes the stream @ 0x822E3B38 (was rage_obj_finalize_3B38)
 
 /** Allocates and constructs an archetype; null for an unknown type or without memory. */
 rage::phArchetype* phArchetype_CreateByType(int type);

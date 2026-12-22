@@ -248,7 +248,7 @@ struct grmShaderFactoryStandard {
     virtual uint32_t Allocate40();              // [2] @ 0x820f7490  size 0x64
     virtual void vfn_3();                       // [3] @ 0x820f7640
     virtual void vfn_4();                       // [4] @ 0x820f74f8
-    virtual void vfn_5();                       // [5] @ 0x820f7190
+    virtual void PlaceShaders();                // [5] @ 0x820f7190 (was vfn_5)
     virtual void vfn_6();                       // [6] @ 0x820f7290
     // [7] Loads and tokenizes a `preload.list` shader manifest. The guest
     //     ABI passes the root path in r4 and a one-byte preload flag in r5.

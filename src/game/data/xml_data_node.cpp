@@ -14,7 +14,7 @@ xmlDataNode::~xmlDataNode() {
     rage::ReleaseSingleton(this);
 }
 
-void xmlDataNode::OnFieldsLoaded() {
+void xmlDataNode::PostLoadProperties() {
     xmlNodeStruct_BaseInitialize(this);
 }
 
@@ -24,5 +24,5 @@ void xmlDataNode::OnFieldsLoaded() {
  * Calls slot 12 (0x821A9038) with level 0, which returns the element name.
  */
 const char* xmlDataNode::GetName() const {
-    return GetKey();
+    return GetTypeName();
 }

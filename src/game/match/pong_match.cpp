@@ -39,7 +39,7 @@ void stateHelpTips_OnLeave(void* self) { // @ 0x8210AA40
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// stateHelpTips::OnEnter  [vtable slot 11 @ 0x8210A8E8] | size: 0x44
+// stateHelpTips::onEnterState  [vtable slot 11 @ 0x8210A8E8] | size: 0x44
 // Enters the help tips state. Calls base OnEnter, clears both flags,
 // then immediately shows the first tip.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -143,13 +143,13 @@ extern "C" {
     void  singles_5B70(void* self);                         // +0x82105B70 (base_onEnter chain)
     void  singles_5D38_dispatch(void* self);                // +0x82105D38
     void* SinglesNetworkClient_25D0_v12(void* netClient);   // +0x823D25D0 — network tick
-    void  PostGlobalMessage(int msgId, int mask, int argc, void* args); // pg_E6E0 @ 0x8225E6E0
-    void  hsmContext_SetNextState(void* self, int stateId);
+    void  PostGlobalMessage(int msgId, int mask, int argc, void* args); // PostGameMessage @ 0x8225E6E0 (was pg_E6E0)
+    void  fsmMachine_SetNextState(void* self, int stateId);
     bool  CanDispatchTrainingEvent_21(void* self, int evtId); // atSingleton_67E0_g @ 0x821067E0
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// gmLogicSinglesMatch::vfn_10  [slot 10 @ 0x82105AA8] | size: 0x4C
+// gmLogicSinglesMatch::onReset  [slot 10 @ 0x82105AA8] | size: 0x4C
 // Mini-destructor / reset hook. Chains base reset + timer reset + clears
 // training-drill flags and counters (+44, +54, +56).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -163,7 +163,7 @@ void gmLogicSinglesMatch_vfn_10(void* self) { // @ 0x82105AA8
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// gmLogicSinglesMatch::vfn_12  [slot 12 @ 0x821057C0] | size: 0x9C
+// gmLogicSinglesMatch::onPostUpdate  [slot 12 @ 0x821057C0] | size: 0x9C
 // Per-frame dispatch. If a network client is attached at +0x30, tick it and,
 // if its session is positive, run the internal dispatch chain. Also gates a
 // "state 21" (training drill) event on m_isTrainingDrill.
@@ -235,11 +235,11 @@ void gmLogicSinglesMatch_vfn_20(void* self) { // @ 0x82106788
     }
 }
 
-extern void* g_game_state_ptr;          // @ 0x8271A2F8
-extern void* lbl_8271A2FC;              // @ 0x8271A2FC
-extern void* lbl_8271A324;              // @ 0x8271A324
-extern void* g_pongCameraMgr;           // @ 0x8260641C
-extern uint32_t g_cameraDataPtr;        // @ 0x8271A2EC  guest address of the game data block
+extern void* g_pBallPredictManager;     // @ 0x8271A2F8
+extern void* g_pPostPointMgr;           // @ 0x8271A2FC
+extern void* g_pStatsMgr;               // @ 0x8271A324
+extern void* g_pCameraMgr;              // @ 0x8260641C
+extern uint32_t g_pReplayMgr;           // @ 0x8271A2EC  guest address of the game data block
 extern uint8_t g_pauseFlag;             // @ 0x82606670
 
 extern "C" void stateReplay_B320_fallback(void* self);      // @ 0x8210B320  leaves the state again
@@ -297,12 +297,12 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) {
     stateServeBounce_OnEnter(self, 0);
     PostGlobalMessage(0x850, 0x40, 0, nullptr);
 
-    const bool hasReplay = FieldAt<uint8_t>(lbl_8271A2FC, 0x1D) != 0;
+    const bool hasReplay = FieldAt<uint8_t>(g_pPostPointMgr, 0x1D) != 0;
     state->m_unk11[0] = 0;
     state->m_unk11[1] = 0;
     state->m_unk11[2] = 0;
     g_pauseFlag = 0;
-    game_3860(g_game_state_ptr, 1, "gmLogicSinglesMatch::stateReplay::onEnterState");
+    game_3860(g_pBallPredictManager, 1, "gmLogicSinglesMatch::stateReplay::onEnterState");
 
     if (!hasReplay) {
         state->m_bReplaying = 0;
@@ -310,17 +310,17 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) {
         return;
     }
 
-    ReplayDataView* const data = FromGuest<ReplayDataView>(g_cameraDataPtr);
+    ReplayDataView* const data = FromGuest<ReplayDataView>(g_pReplayMgr);
     if (!data->m_unk68CFB) {
         uint32_t entryCount = 0;
         if (!data->m_unk68CFE && data->m_entryList != 0) {
             entryCount = *FromGuest<uint16_t>(data->m_entryList + 4);
         }
         const uint32_t entries = *FromGuest<uint32_t>(data->m_entryList);
-        game_76A8(FieldAt<void*>(g_pongCameraMgr, 0x2C), FromGuest<void>(entries + entryCount * 16 - 16));
+        game_76A8(FieldAt<void*>(g_pCameraMgr, 0x2C), FromGuest<void>(entries + entryCount * 16 - 16));
     }
     if (data->m_unk68CFC) {
-        data->m_unk68D00 = FieldAt<uint32_t>(lbl_8271A324, 0x110);
+        data->m_unk68D00 = FieldAt<uint32_t>(g_pStatsMgr, 0x110);
     }
     util_CE00(data);
     if (data->m_unk68CF9) {
@@ -328,7 +328,7 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) {
     }
 
     state->m_bReplaying = 1;
-    FieldAt<uint8_t>(lbl_8271A2FC, 0x25) = 1;
+    FieldAt<uint8_t>(g_pPostPointMgr, 0x25) = 1;
 }
 
 extern void game_7750(void* ballPrediction, const char* caller);    // @ 0x821D7750  "BallPredictData::Reset()"

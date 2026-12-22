@@ -138,7 +138,7 @@ extern "C" void datString_Set(void* pStringValue, const char* pText) {
  */
 extern "C" void cmOperator_SetData(void* pOperator, const void* pValueData, std::uint32_t valueSize) {
     auto* node = static_cast<cmOperatorArrayPayload32*>(pOperator);
-    void* buffer = xe_EC88(valueSize);
+    void* buffer = rage_Alloc(valueSize);
     node->m_pValueBuffer = static_cast<Address32>(reinterpret_cast<std::uintptr_t>(buffer));
     std::memcpy(buffer, pValueData, valueSize);
     node->m_valueSize = valueSize;
@@ -147,7 +147,7 @@ extern "C" void cmOperator_SetData(void* pOperator, const void* pValueData, std:
 
 /** Allocates a node with every field cleared; null if the allocation fails. */
 static cmOperatorArrayPayload32* NewOperatorNode() {
-    auto* node = static_cast<cmOperatorArrayPayload32*>(xe_EC88(sizeof(cmOperatorArrayPayload32)));
+    auto* node = static_cast<cmOperatorArrayPayload32*>(rage_Alloc(sizeof(cmOperatorArrayPayload32)));
     InitializeArrayOperator(node);
     return node;
 }

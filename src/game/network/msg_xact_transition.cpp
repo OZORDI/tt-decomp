@@ -540,7 +540,7 @@ Result VariationSelector::SelectByValue(float value, uint16_t* index, uint32_t* 
     *soundOffset = 0xFFFFFFFF;
     *index = kInvalidIndex;
     const auto count = static_cast<uint16_t>(*static_cast<const uint32_t*>(m_pTable.Get()));
-    auto* matches = static_cast<uint16_t*>(xe_EC88(count * sizeof(uint16_t)));
+    auto* matches = static_cast<uint16_t*>(rage_Alloc(count * sizeof(uint16_t)));
     if (matches == nullptr) {
         return kOutOfMemory;
     }

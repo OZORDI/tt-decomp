@@ -32,12 +32,12 @@ enum {
 };
 
 /**
- * xe_alloc_thread_ctx_6CA8 @ 0x82186CA8 | size: 0x94
+ * sysMemSimpleAllocator_Constructor @ 0x82186CA8 (was xe_alloc_thread_ctx_6CA8) | size: 0x94
  *
  * rage::sysMemSimpleAllocator constructor: allocates heapSize bytes, rounded up
  * to 64 KB, and builds a heap in them.
  */
-void xe_alloc_thread_ctx_6CA8(XeTlsBlock* heap, uint32_t heapSize, uint32_t unkB8)
+void sysMemSimpleAllocator_Constructor(XeTlsBlock* heap, uint32_t heapSize, uint32_t unkB8)
 {
     const uint32_t alignedSize = (heapSize + 0xFFFFu) & 0xFFFF0000u;
 
@@ -57,11 +57,11 @@ void xe_alloc_thread_ctx_6CA8(XeTlsBlock* heap, uint32_t heapSize, uint32_t unkB
 }
 
 /**
- * xe_get_thread_ctx_36E8 @ 0x825836E8 | size: 0x0C
+ * sysMemAllocator_DestroyMainHeap @ 0x825836E8 (was xe_get_thread_ctx_36E8) | size: 0x0C
  *
  * atexit handler that destroys the main heap.
  */
-void xe_get_thread_ctx_36E8(void)
+void sysMemAllocator_DestroyMainHeap(void)
 {
     XeTlsBlock_BindMainThread(&s_mainHeap);
 }
@@ -87,8 +87,8 @@ void sysMemAllocator_InitMainThread(void)
 
     if ((g_allocatorInitFlag & 1u) == 0u) {
         g_allocatorInitFlag |= 1u;
-        xe_alloc_thread_ctx_6CA8(&s_mainHeap, kMainHeapSize, 0u);
-        atexit(xe_get_thread_ctx_36E8);
+        sysMemSimpleAllocator_Constructor(&s_mainHeap, kMainHeapSize, 0u);
+        atexit(sysMemAllocator_DestroyMainHeap);
     }
 
     threadData[1] = (uint32_t)(uintptr_t)&s_mainHeap;

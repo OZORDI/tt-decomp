@@ -67,10 +67,10 @@ struct hitTipData : public tipDataBase, public xmlDataNode {
 
     hitTipData() : tipDataBase(0) {}
     int32_t GetDialogId() const override;           // [0]  @ 0x821F2130
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2298
+    void PostLoadProperties() override;             // [2]  @ 0x821F2298 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2188
     void RegisterFields() override;                 // [21] @ 0x821F21D0
-    const char* GetKey() const override;            // [22] @ 0x82115BD8
+    const char* GetTypeName() const override;       // [22] @ 0x82115BD8 (was GetKey)
 };
 
 /** [vtables 0x82043398, 0x820433A4], 0x34 bytes */
@@ -85,10 +85,10 @@ struct serveTipData : public tipDataBase, public xmlDataNode {
 
     serveTipData() : tipDataBase(1) {}
     int32_t GetDialogId() const override;           // [0]  @ 0x821F2158
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2410
+    void PostLoadProperties() override;             // [2]  @ 0x821F2410 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2320
     void RegisterFields() override;                 // [21] @ 0x821F2368
-    const char* GetKey() const override;            // [22] @ 0x82115CB8
+    const char* GetTypeName() const override;       // [22] @ 0x82115CB8 (was GetKey)
 };
 
 /** [vtables 0x82043430, 0x8204343C], 0x30 bytes */
@@ -99,10 +99,10 @@ struct focusMeterTipData : public tipDataBase, public xmlDataNode {
 
     focusMeterTipData() : tipDataBase(2) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82488838
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2550
+    void PostLoadProperties() override;             // [2]  @ 0x821F2550 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2498
     void RegisterFields() override;                 // [21] @ 0x821F24E0
-    const char* GetKey() const override;            // [22] @ 0x82115D90
+    const char* GetTypeName() const override;       // [22] @ 0x82115D90 (was GetKey)
 };
 
 /** [vtables 0x820434A0, 0x820434AC], 0x2C bytes */
@@ -112,10 +112,10 @@ struct forcedFromTableCenterTipData : public tipDataBase, public xmlDataNode {
 
     forcedFromTableCenterTipData() : tipDataBase(4) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82135B18
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2628
+    void PostLoadProperties() override;             // [2]  @ 0x821F2628 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F25C0
     void RegisterFields() override;                 // [21] @ 0x821F2608
-    const char* GetKey() const override;            // [22] @ 0x82115E68
+    const char* GetTypeName() const override;       // [22] @ 0x82115E68 (was GetKey)
 };
 
 /** [vtables 0x82043510, 0x8204351C], 0x30 bytes */
@@ -126,10 +126,10 @@ struct noSoftShotsTipData : public tipDataBase, public xmlDataNode {
 
     noSoftShotsTipData() : tipDataBase(5) { m_unk10 = false; }
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82488838
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2730
+    void PostLoadProperties() override;             // [2]  @ 0x821F2730 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2678
     void RegisterFields() override;                 // [21] @ 0x821F26C0
-    const char* GetKey() const override;            // [22] @ 0x82115F38
+    const char* GetTypeName() const override;       // [22] @ 0x82115F38 (was GetKey)
 };
 
 /** [vtables 0x82043580, 0x8204358C], 0x2C bytes */
@@ -139,10 +139,10 @@ struct tooFarFromTableTipData : public tipDataBase, public xmlDataNode {
 
     tooFarFromTableTipData() : tipDataBase(6) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82135B18
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2808
+    void PostLoadProperties() override;             // [2]  @ 0x821F2808 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F27A0
     void RegisterFields() override;                 // [21] @ 0x821F27E8
-    const char* GetKey() const override;            // [22] @ 0x82116010
+    const char* GetTypeName() const override;       // [22] @ 0x82116010 (was GetKey)
 };
 
 /** [vtables 0x820435F0, 0x820435FC], 0x2C bytes */
@@ -152,10 +152,10 @@ struct badSoftShotTipData : public tipDataBase, public xmlDataNode {
 
     badSoftShotTipData() : tipDataBase(7) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82135B18
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F28C0
+    void PostLoadProperties() override;             // [2]  @ 0x821F28C0 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2858
     void RegisterFields() override;                 // [21] @ 0x821F28A0
-    const char* GetKey() const override;            // [22] @ 0x821160E8
+    const char* GetTypeName() const override;       // [22] @ 0x821160E8 (was GetKey)
 };
 
 /** [vtables 0x82043660, 0x8204366C], 0x28 bytes. No attributes of its own. */
@@ -166,7 +166,7 @@ struct backspinTipData : public tipDataBase, public xmlDataNode {
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x821F2180
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2910
     void RegisterFields() override {}               // [21] empty in the original
-    const char* GetKey() const override;            // [22] @ 0x821161C0
+    const char* GetTypeName() const override;       // [22] @ 0x821161C0 (was GetKey)
 };
 
 /** [vtables 0x820436D0, 0x820436DC], 0x28 bytes. No attributes of its own. */
@@ -177,7 +177,7 @@ struct firstServeTipData : public tipDataBase, public xmlDataNode {
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x821F2180
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2958
     void RegisterFields() override {}               // [21] empty in the original
-    const char* GetKey() const override;            // [22] @ 0x82116288
+    const char* GetTypeName() const override;       // [22] @ 0x82116288 (was GetKey)
 };
 
 /** [vtables 0x82043740, 0x8204374C], 0x28 bytes */
@@ -188,8 +188,8 @@ struct reviewOnlyTipData : public tipDataBase, public xmlDataNode {
 
     reviewOnlyTipData() : tipDataBase(9) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x821F2180
-    void OnFieldsLoaded() override;                 // [2]  @ 0x821F2A68
+    void PostLoadProperties() override;             // [2]  @ 0x821F2A68 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F29A0
     void RegisterFields() override;                 // [21] @ 0x821F2A48
-    const char* GetKey() const override;            // [22] @ 0x82116358
+    const char* GetTypeName() const override;       // [22] @ 0x82116358 (was GetKey)
 };

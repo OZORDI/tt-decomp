@@ -12,7 +12,7 @@
 
 // Forward declarations
 extern "C" void rage_free(void* ptr);
-extern "C" void* rage_AllocInternal(uint32_t size, uint32_t flags);  // @ 0x820C01B8, src/crt/heap.c
+extern "C" void* XMemAlloc(uint32_t size, uint32_t flags);           // @ 0x820C01B8 (was rage_AllocInternal), src/crt/heap.c
 extern void atSingleton_dtor_7628(void* obj);
 // memset is provided by <cstring>
 

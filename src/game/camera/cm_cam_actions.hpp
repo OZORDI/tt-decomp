@@ -64,7 +64,7 @@ struct cmCamTunable {
 };
 
 // Null if there is no such value. @ 0x82274870, not decompiled.
-extern "C" const cmCamTunable* pongCSActionCamAnim_4870_g(const cmCamTunables* pTunables, const char* pName);
+extern "C" const cmCamTunable* cmCamTunables_Find(const cmCamTunables* pTunables, const char* pName);
 
 // What an action works on while the machine evaluates one frame.
 struct cmCamSample {

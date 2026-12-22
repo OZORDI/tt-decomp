@@ -74,7 +74,7 @@ phArchetype* phArchetype::Construct(void* memory) {
 void phArchetype::Destruct() {
     m_pVtable = kVtableArchetype;
     if (m_pBound != 0) {
-        ph_CEE0(phGuestPtr(m_pBound), 1);
+        phBound_Release(phGuestPtr(m_pBound), 1);
     }
     m_pBound = 0;
     m_pVtable = kVtableBase;
@@ -97,7 +97,7 @@ const char* phArchetype::GetTypeName() {
 /** phArchetype::Reset @ 0x822C9968 | size: 0x60 | slot 3 */
 void phArchetype::Reset() {
     if (m_pBound != 0) {
-        ph_CEE0(phGuestPtr(m_pBound), 1);
+        phBound_Release(phGuestPtr(m_pBound), 1);
     }
     m_pBound = 0;
     m_typeFlags = 1;
@@ -114,7 +114,7 @@ void phArchetype::Reset() {
  */
 void phArchetype::LoadData(void* tokenizer, void* bound) {
     if (bound == nullptr) {
-        if (ph_5908(tokenizer, "boundsource:", true)) {
+        if (fiAsciiTokenizer_CheckToken(tokenizer, "boundsource:", true)) {
             char token[128];
             phTokenizer_GetToken(tokenizer, token, sizeof token);
             if (strcasecmp(token, "file") == 0) {
@@ -133,13 +133,13 @@ void phArchetype::LoadData(void* tokenizer, void* bound) {
     }
     SetBound(bound);
 
-    if (ph_59C8(tokenizer, "TypeFlags:", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "TypeFlags:", 1)) {
         m_typeFlags = static_cast<uint32_t>(phTokenizer_GetInt(tokenizer));
     }
-    if (ph_59C8(tokenizer, "IncludeFlags:", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "IncludeFlags:", 1)) {
         m_includeFlags = static_cast<uint32_t>(phTokenizer_GetInt(tokenizer));
     }
-    if (ph_59C8(tokenizer, "PropertyFlags:", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "PropertyFlags:", 1)) {
         m_propertyFlags = static_cast<uint16_t>(phTokenizer_GetInt(tokenizer));
     }
 }
@@ -161,7 +161,7 @@ void phArchetype::CopyFrom(const phArchetype* source) {
         phGuestVCall<34>(phGuestPtr(m_pBound), source->m_pBound);
     } else if (source->m_pBound != 0) {
         SetBound(phGuestVCall<35, void*>(phGuestPtr(source->m_pBound)));
-        ph_CEE0(phGuestPtr(m_pBound), 1);  // the clone's own reference
+        phBound_Release(phGuestPtr(m_pBound), 1);  // the clone's own reference
     }
     m_refCount = 0;
 }
@@ -210,7 +210,7 @@ void phArchetype::SetBound(void* bound) {
         static_cast<phBoundLayout*>(bound)->m_refCount++;
     }
     if (m_pBound != 0) {
-        ph_CEE0(phGuestPtr(m_pBound), 1);
+        phBound_Release(phGuestPtr(m_pBound), 1);
     }
     m_pBound = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bound));
 }
@@ -230,13 +230,13 @@ phArchetype* phArchetype::CreateOfType(void* tokenizer) {
     }
 
     phTokenizer_SkipToken(tokenizer, "type:");
-    if (ph_59C8(tokenizer, "BASE", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "BASE", 1)) {
         return phArchetype_CreateByType(PH_ARCHETYPE_BASE);
     }
-    if (ph_59C8(tokenizer, "PHYS", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "PHYS", 1)) {
         return phArchetype_CreateByType(PH_ARCHETYPE_PHYS);
     }
-    if (ph_59C8(tokenizer, "DAMP", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "DAMP", 1)) {
         return phArchetype_CreateByType(PH_ARCHETYPE_DAMP);
     }
     return nullptr;
@@ -251,14 +251,14 @@ phArchetype* phArchetype::CreateOfType(void* tokenizer) {
  */
 phArchetype* phArchetype::Load(const char* name, void* bound) {
     if (void* probe = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 1, 1)) {
-        rage_obj_finalize_3B38(probe);
+        fiStreamBuf_Close(probe);
         if (void* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 0, 1)) {
             phTokenizerStorage tokenizer;
             tokenizer.Init(name, stream);
 
             phArchetype* archetype = CreateOfType(&tokenizer);
             phGuestVCall<4>(archetype, &tokenizer, bound);
-            rage_obj_finalize_3B38(stream);
+            fiStreamBuf_Close(stream);
             return archetype;
         }
     }
@@ -319,9 +319,9 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
     phArchetype::LoadData(tokenizer, bound);
     void* ownBound = phGuestPtr(m_pBound);
 
-    if (ph_59C8(tokenizer, "mass:", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "mass:", 1)) {
         m_mass = phTokenizer_GetFloat(tokenizer);
-    } else if (ph_59C8(tokenizer, "density:", 1)) {
+    } else if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "density:", 1)) {
         const float density = phTokenizer_GetFloat(tokenizer);
         if (ownBound != nullptr) {
             m_mass = phGuestVCall<8, float>(ownBound) * density * kWaterDensity;
@@ -333,9 +333,9 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
         m_invMass = 1.0f / m_mass;
     }
 
-    if (ph_59C8(tokenizer, "angInertia:", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "angInertia:", 1)) {
         phTokenizer_GetVector3(tokenizer, m_angInertia);
-    } else if (ph_59C8(tokenizer, "inertiaBox:", 1)) {
+    } else if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "inertiaBox:", 1)) {
         float size[3];
         phTokenizer_GetVector3(tokenizer, size);
         const float xx = size[0] * size[0];
@@ -350,7 +350,7 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
             float inertia[4];
             memcpy(m_angInertia, phBound_CalcInertia(ownBound, m_mass, inertia), sizeof m_angInertia);
         }
-        if (ph_59C8(tokenizer, "inertiaScale:", 1)) {
+        if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "inertiaScale:", 1)) {
             const float scale = phTokenizer_GetFloat(tokenizer);
             for (float& component : m_angInertia) {
                 component *= scale;
@@ -359,7 +359,7 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
     }
     phGuestVCall<14>(this, m_angInertia);
 
-    if (ph_59C8(tokenizer, "gravityFactor:", 1)) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "gravityFactor:", 1)) {
         m_gravityFactor = phTokenizer_GetFloat(tokenizer);
     }
 }
@@ -452,12 +452,12 @@ void phArchetypeDamp::LoadData(void* tokenizer, void* bound) {
     };
 
     phArchetypePhys::LoadData(tokenizer, bound);
-    if (!ph_5908(tokenizer, "damping", true)) {
+    if (!fiAsciiTokenizer_CheckToken(tokenizer, "damping", true)) {
         return;
     }
     phTokenizer_SkipToken(tokenizer, "{");
     for (int type = 0; type < kDampingTypeCount; type++) {
-        if (ph_5908(tokenizer, kNames[type], true)) {
+        if (fiAsciiTokenizer_CheckToken(tokenizer, kNames[type], true)) {
             float value[4];  // the original leaves w unset too
             phTokenizer_GetVector3(tokenizer, value);
             m_dampingEnabled[type] = 1;
@@ -495,7 +495,7 @@ rage::phArchetype* phArchetype_CreateByType(int type) {
     if (static_cast<uint32_t>(type) > rage::PH_ARCHETYPE_DAMP) {
         return nullptr;
     }
-    void* memory = xe_EC88(kSizes[type]);
+    void* memory = rage_Alloc(kSizes[type]);
     if (memory == nullptr) {
         return nullptr;
     }

@@ -22,10 +22,10 @@ using namespace pongGuest;
 
 extern const float g_kOneMinusAlpha;  // @ 0x8202CFE8  0.1
 
-extern uint32_t g_debugDrawCount;       // @ 0x825F3864
-extern uint32_t g_debugDrawPtrs[];      // @ 0x825F3868
-extern uint32_t g_debugDrawTypes[];     // @ 0x825F3968
-extern uint8_t  g_debugDrawPriority[];  // @ 0x825F3A68
+extern uint32_t g_messageSinkCount;     // @ 0x825F3864
+extern uint32_t g_messageSinks[];       // @ 0x825F3868
+extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
+extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
 namespace rage {
 void UnbindObject(void* object, void* arg);                                 // @ 0x8218B410
@@ -43,7 +43,7 @@ extern bool game_C2C0(void* playerState);                                   // @
 extern void game_E170(void* playerState);                                   // @ 0x820CE170
 extern void pg_6CF8(pongPlayer* player, int32_t playMode);                  // @ 0x820C6CF8
 extern void pongPlayer_BBE0_g(pongPlayer* player, int32_t enable);          // @ 0x8218BBE0
-extern void* g_unk8260641C;                                                 // @ 0x8260641C
+extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
  * pongPlayer::ScalarDtor @ 0x8218B3C0 | size: 0x50
@@ -112,7 +112,7 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
     const bool clampToCourt = m_swingInputResult != 7;
     const vec3 movement = {
         FieldAt<float>(m_pPhysicsBound, 0x38) * g_cm_frameTime,
-        g_kFloatConst_D110 * g_cm_frameTime,
+        g_kFloatZero * g_cm_frameTime,
         FieldAt<float>(m_pPhysicsBound, 0x3C) * g_cm_frameTime,
         0.0f,
     };
@@ -203,15 +203,15 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
  */
 void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
                                       bool cancelFirst, const vec3* pTargetVec) {
-    pongLerpQueue_3410_g(g_pLerpQueue);
+    pongLerpQueue_3410_g(g_pBallPredictManager);
     if (cancelFirst)
         m_pPlayerState->CancelSwing();
 
-    float strength = g_kFloatConst_D110;
+    float strength = g_kFloatZero;
     vec3  target   = {};
     if (pTargetVec) {
         target = *pTargetVec;
-    } else if (static_cast<uint8_t>(io_Input_poll_9D68(g_input_obj_ptr)) == 0) {
+    } else if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
         pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData, g_kOneMinusAlpha,
                                         &strength, &target);
     } else {
@@ -222,7 +222,7 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
 
     switch (pongPlayer_BF18_g(m_pPlayerState, swingFlags, strength, reselect)) {
     case 0:
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_input_obj_ptr)) == 0) {
+        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
             pongSwingData* swingData = m_pPlayerState->m_pSwingData;
             pongPlayer_ComputeSwingStrength(swingData, g_kOneMinusAlpha, &strength, &target);
             swingData->m_swingStrength = strength;
@@ -246,7 +246,7 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
         break;
 
     case 5:
-        pongPlayer_ProcessSwingInput(this, g_kFloatConst_D110);
+        pongPlayer_ProcessSwingInput(this, g_kFloatZero);
         break;
 
     case 2:
@@ -273,14 +273,14 @@ void pongPlayer::SetSwingActiveState(bool active) {
 }
 
 /**
- * pongPlayer_5C00_g @ 0x82195C00 | size: 0x14C
+ * pongPlayer_SetPlayMode @ 0x82195C00 (was pongPlayer_5C00_g) | size: 0x14C
  *
  * Changes the play mode. Every mode but 1 first drops the opponent's queued
  * swing. A real change clears the action state of a player that is not driven
  * by a record (or that pongPlayer_5B60_gen accepts). The mode then goes to
  * the opponent and to the table at *0x8260641C.
  */
-void pongPlayer_5C00_g(pongPlayer* player, int32_t playMode) {
+void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     if (playMode != 1 && (player->m_unk18B8 || player->m_pOpponent->m_bSwingActive)) {
         player->m_unk18B8 = 0;
         player->m_pOpponent->SetSwingActiveState(false);
@@ -291,16 +291,16 @@ void pongPlayer_5C00_g(pongPlayer* player, int32_t playMode) {
             || pongPlayer_5B60_gen(player))) {
         void* actionState = player->m_pActionState;
         FieldAt<uint8_t>(actionState, 0x4E3) = 0;
-        FieldAt<float>(actionState, 0x4E4)   = g_kFloatConst_D110;
+        FieldAt<float>(actionState, 0x4E4)   = g_kFloatZero;
         FieldAt<uint8_t>(actionState, 0x3D)  = 0;
-        FieldAt<float>(actionState, 0x4E8)   = g_kFloatConst_D110;
+        FieldAt<float>(actionState, 0x4E8)   = g_kFloatZero;
         FieldAt<uint8_t>(actionState, 0x4E2) = 0;
     }
 
     player->m_playMode = playMode;
     pg_6CF8(player->m_pOpponent, playMode);
 
-    int32_t* modeTable = ReadGuestPtr<int32_t>(g_unk8260641C, 0x30);
+    int32_t* modeTable = ReadGuestPtr<int32_t>(g_pCameraMgr, 0x30);
     modeTable[player->m_inputSlotIdx + 0x81] = player->m_playMode;
 
     const bool disable = playMode == 0 || playMode == 2 || playMode == 3
@@ -352,11 +352,11 @@ void pongPlayer::SaveDrawData() {
  * registered by their second base, 4 bytes into them.
  */
 void pongPlayer::RegisterDebugDrawEntries() {
-    uint32_t count = g_debugDrawCount;
+    uint32_t count = g_messageSinkCount;
     const auto append = [&count](const void* object, uint32_t type) {
-        g_debugDrawPtrs[count]     = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
-        g_debugDrawTypes[count]    = type;
-        g_debugDrawPriority[count] = 128;
+        g_messageSinks[count]     = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
+        g_messageSinkGroups[count]    = type;
+        g_messageSinkTargets[count] = 128;
         ++count;
     };
 
@@ -366,7 +366,7 @@ void pongPlayer::RegisterDebugDrawEntries() {
         append(m_pOpponent->m_pDebugDrawObject, 15);
     append(&m_flags, 0x6A7);
 
-    g_debugDrawCount = count;
+    g_messageSinkCount = count;
 }
 
 /**
@@ -380,7 +380,7 @@ void pongPlayer::UpdateOpponentBoundTransform() {
         return;
 
     const pongPlayerState* state = m_pOpponent->m_pPlayerState;
-    void* record = pg_9C00_g(g_input_obj_ptr, static_cast<uint32_t>(state->PlayerIndex()));
+    void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->PlayerIndex()));
     void* source = ReadGuestPtr<void>(ReadGuestPtr<void>(record, 0x2C), 0x144);
 
     vec3 matrix[4];

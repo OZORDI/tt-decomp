@@ -97,7 +97,7 @@ static float FindSegment(const cmNodePort* pPorts, int32_t numPoints, int32_t* p
 }
 
 template <int N>
-void cmRemap<N>::GetVector(cmVec4* pOut) {
+void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
     int32_t index;
     const float t = FindSegment(this->m_aPorts, N, &index);
     const cmVec4 to = this->m_aPorts[2 * index + 2].GetVector();
@@ -110,7 +110,7 @@ void cmRemap<N>::GetVector(cmVec4* pOut) {
 }
 
 template <int N>
-void cmRemap<N>::GetFloat(float* pOut) {
+void cmRemap<N>::EvaluateFloat(float* pOut) {
     int32_t index;
     const float t = FindSegment(this->m_aPorts, N, &index);
     const float to = this->m_aPorts[2 * index + 2].GetFloat();

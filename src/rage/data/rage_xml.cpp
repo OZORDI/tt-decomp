@@ -24,10 +24,10 @@ int ParseInt(const char* text) {
 namespace rage {
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructBool::ParseValue  [vfn_1 / slot 1 @ 0x821A8A38]  68 bytes
+// xmlNodeStructBool::Load  [vfn_1 / slot 1 @ 0x821A8A38]  68 bytes
 // Parses a boolean from a string: 't','T','y','Y','1' => true, else false.
 // ─────────────────────────────────────────────────────────────────────────────
-bool xmlNodeStructBool::ParseValue(unsigned char* dest, const char* src) {
+bool xmlNodeStructBool::Load(unsigned char* dest, const char* src) {
     char ch = static_cast<char>(src[0]);
 
     if (ch == 't' || ch == 'T' || ch == 'y' || ch == 'Y' || ch == '1') {
@@ -39,37 +39,37 @@ bool xmlNodeStructBool::ParseValue(unsigned char* dest, const char* src) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructBool::FormatValue  [vfn_2 / slot 2 @ 0x821A8A80]  24 bytes
+// xmlNodeStructBool::Save  [vfn_2 / slot 2 @ 0x821A8A80]  24 bytes
 // Writes bool as '0'/'1' digit character followed by null terminator.
 // ─────────────────────────────────────────────────────────────────────────────
-void xmlNodeStructBool::FormatValue(char* dest, const unsigned char* src) {
+void xmlNodeStructBool::Save(char* dest, const unsigned char* src) {
     dest[0] = static_cast<char>(src[0] + '0');
     dest[1] = '\0';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructChar::ParseValue  [vfn_1 / slot 1 @ 0x821A8A98]  16 bytes
+// xmlNodeStructChar::Load  [vfn_1 / slot 1 @ 0x821A8A98]  16 bytes
 // Copies a single byte from source string to destination.
 // ─────────────────────────────────────────────────────────────────────────────
-bool xmlNodeStructChar::ParseValue(unsigned char* dest, const char* src) {
+bool xmlNodeStructChar::Load(unsigned char* dest, const char* src) {
     *dest = static_cast<unsigned char>(src[0]);
     return true;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructChar::FormatValue  [vfn_2 / slot 2 @ 0x821A8AA8]  20 bytes
+// xmlNodeStructChar::Save  [vfn_2 / slot 2 @ 0x821A8AA8]  20 bytes
 // Writes a single character followed by null terminator.
 // ─────────────────────────────────────────────────────────────────────────────
-void xmlNodeStructChar::FormatValue(char* dest, const unsigned char* src) {
+void xmlNodeStructChar::Save(char* dest, const unsigned char* src) {
     dest[0] = static_cast<char>(src[0]);
     dest[1] = '\0';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructString::ParseValue  [vfn_1 / slot 1 @ 0x821A8AC0]  76 bytes
+// xmlNodeStructString::Load  [vfn_1 / slot 1 @ 0x821A8AC0]  76 bytes
 // Interns the source string (allocates a copy), frees the old string.
 // ─────────────────────────────────────────────────────────────────────────────
-bool xmlNodeStructString::ParseValue(const char** dest, const char* src) {
+bool xmlNodeStructString::Load(const char** dest, const char* src) {
     const char* interned = static_cast<const char*>(rage_strDuplicate(src));
     rage_free(const_cast<char*>(*dest));
     *dest = interned;
@@ -77,10 +77,10 @@ bool xmlNodeStructString::ParseValue(const char** dest, const char* src) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructString::FormatValue  [vfn_2 / slot 2 @ 0x821A8B10]  52 bytes
+// xmlNodeStructString::Save  [vfn_2 / slot 2 @ 0x821A8B10]  52 bytes
 // Copies source string to destination buffer (manual strcpy).
 // ─────────────────────────────────────────────────────────────────────────────
-void xmlNodeStructString::FormatValue(char* dest, const char* const* src) {
+void xmlNodeStructString::Save(char* dest, const char* const* src) {
     const char* str = *src;
     if (str != nullptr) {
         while (*str != '\0') {
@@ -93,36 +93,36 @@ void xmlNodeStructString::FormatValue(char* dest, const char* const* src) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructShort::ParseValue  [vfn_1 / slot 1 @ 0x821A8B48]  60 bytes
+// xmlNodeStructShort::Load  [vfn_1 / slot 1 @ 0x821A8B48]  60 bytes
 // Parses a decimal integer string and stores as 16-bit short.
 // ─────────────────────────────────────────────────────────────────────────────
-bool xmlNodeStructShort::ParseValue(short* dest, const char* src) {
+bool xmlNodeStructShort::Load(short* dest, const char* src) {
     *dest = static_cast<short>(ParseInt(src));
     return true;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructShort::FormatValue  [vfn_2 / slot 2 @ 0x821A8B88]  24 bytes
+// xmlNodeStructShort::Save  [vfn_2 / slot 2 @ 0x821A8B88]  24 bytes
 // Formats a short as a decimal integer string using "%d".
 // ─────────────────────────────────────────────────────────────────────────────
-void xmlNodeStructShort::FormatValue(char* dest, const short* src) {
+void xmlNodeStructShort::Save(char* dest, const short* src) {
     fiAsciiTokenizer_0030_g(dest, "%d", static_cast<int>(*src));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructInt::ParseValue  [vfn_1 / slot 1 @ 0x821A8BA0]  60 bytes
+// xmlNodeStructInt::Load  [vfn_1 / slot 1 @ 0x821A8BA0]  60 bytes
 // Parses a decimal integer string and stores as 32-bit int.
 // ─────────────────────────────────────────────────────────────────────────────
-bool xmlNodeStructInt::ParseValue(int* dest, const char* src) {
+bool xmlNodeStructInt::Load(int* dest, const char* src) {
     *dest = ParseInt(src);
     return true;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStructInt::FormatValue  [vfn_2 / slot 2 @ 0x821A8BE0]  20 bytes
+// xmlNodeStructInt::Save  [vfn_2 / slot 2 @ 0x821A8BE0]  20 bytes
 // Formats an int as a decimal integer string using "%d".
 // ─────────────────────────────────────────────────────────────────────────────
-void xmlNodeStructInt::FormatValue(char* dest, const int* src) {
+void xmlNodeStructInt::Save(char* dest, const int* src) {
     fiAsciiTokenizer_0030_g(dest, "%d", *src);
 }
 

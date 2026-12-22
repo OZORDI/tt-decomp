@@ -10,7 +10,7 @@
 #include "../pong_controls.hpp"
 #include "render_thread.hpp"
 
-extern ControllerRecords* g_pPlayerRecords;         // @ 0x8271A31C
+extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 
 namespace {
 
@@ -42,7 +42,7 @@ void pongLegalsContext::PollButtons() {
         return;
     }
 
-    for (const ControllerRecord& controller : g_pPlayerRecords->m_records) {
+    for (const ControllerRecord& controller : g_pInputDataMgr->m_records) {
         for (int button : kSkipButtons) {
             if (CheckButtonPressed(&controller.m_pButtons[button])) {
                 FlashLock lock(m_pHud);
@@ -71,7 +71,7 @@ void pongLegalsContext::OnUpdate() {
         }
     }
     if (done > 0) {
-        hsmContext_SetNextState(g_loop_obj_ptr, GAME_STATE_FRONTEND);
+        fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
     }
 }
 
@@ -86,11 +86,11 @@ void pongLegalsContext::OnDraw() {
 // pongLegalsState
 // ─────────────────────────────────────────────────────────────────────────────
 
-void pongLegalsState::OnCreate(int) {
+void pongLegalsState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-void pongLegalsState::OnDestroy() {
+void pongLegalsState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -108,11 +108,11 @@ void pongLegalsState::Init() {
     rage_debugLog("Legals screen loaded.");
 }
 
-/** pongLegalsState::OnEnter @ 0x82311280 | size: 0xE4 */
-void pongLegalsState::OnEnter(int previousState) {
+/** pongLegalsState::onEnterState @ 0x82311280 | size: 0xE4 */
+void pongLegalsState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_LOGOS) {
         rage_debugLog("entered legals state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
 
@@ -127,11 +127,11 @@ void pongLegalsState::OnEnter(int previousState) {
     GetContextStack()->SetPending(m_pContext);
 }
 
-/** pongLegalsState::OnExit @ 0x82311368 | size: 0x74 */
-void pongLegalsState::OnExit(int nextState) {
+/** pongLegalsState::onExitState @ 0x82311368 | size: 0x74 */
+void pongLegalsState::onExitState(int nextState) {
     if (nextState != GAME_STATE_FRONTEND) {
         rage_debugLog("exiting legals state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
     GetContextStack()->Pop();

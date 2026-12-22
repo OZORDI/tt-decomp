@@ -81,64 +81,64 @@ void cmVizVectorSpline::RegisterPorts() {
 
 // ── Components ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmVector::GetVector @ 0x82279E50 */
-void cmVector::GetVector(cmVec4* pOut) {
+/** cmVector::EvaluateVector @ 0x82279E50 */
+void cmVector::EvaluateVector(cmVec4* pOut) {
     pOut->x = m_aPorts[0].GetFloat();
     pOut->y = m_aPorts[1].GetFloat();
     pOut->z = m_aPorts[2].GetFloat();
 }
 
-/** cmX::GetFloat @ 0x82279EC0 */
-void cmX::GetFloat(float* pOut) {
+/** cmX::EvaluateFloat @ 0x82279EC0 */
+void cmX::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetVector().x;
 }
 
-/** cmY::GetFloat @ 0x82279F00 */
-void cmY::GetFloat(float* pOut) {
+/** cmY::EvaluateFloat @ 0x82279F00 */
+void cmY::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetVector().y;
 }
 
-/** cmZ::GetFloat @ 0x82279F40 */
-void cmZ::GetFloat(float* pOut) {
+/** cmZ::EvaluateFloat @ 0x82279F40 */
+void cmZ::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetVector().z;
 }
 
-/** cmFlatten::GetVector @ 0x8227A758 */
-void cmFlatten::GetVector(cmVec4* pOut) {
+/** cmFlatten::EvaluateVector @ 0x8227A758 */
+void cmFlatten::EvaluateVector(cmVec4* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
     *pOut = {v.x, 0.0f, v.z, v.w};
 }
 
 // ── Products ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmDot::GetFloat @ 0x82279F80 */
-void cmDot::GetFloat(float* pOut) {
+/** cmDot::EvaluateFloat @ 0x82279F80 */
+void cmDot::EvaluateFloat(float* pOut) {
     *pOut = cmDot3(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
 }
 
-/** cmFlatDot::GetFloat @ 0x82279FF0 */
-void cmFlatDot::GetFloat(float* pOut) {
+/** cmFlatDot::EvaluateFloat @ 0x82279FF0 */
+void cmFlatDot::EvaluateFloat(float* pOut) {
     const cmVec4 a = m_aPorts[0].GetVector();
     const cmVec4 b = m_aPorts[1].GetVector();
     *pOut = a.x * b.x + a.z * b.z;
 }
 
-/** cmCross::GetVector @ 0x8227A068 */
-void cmCross::GetVector(cmVec4* pOut) {
+/** cmCross::EvaluateVector @ 0x8227A068 */
+void cmCross::EvaluateVector(cmVec4* pOut) {
     const cmVec4 a = m_aPorts[0].GetVector();
     const cmVec4 b = m_aPorts[1].GetVector();
     *pOut = {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
 }
 
-/** cmCompMult::GetVector @ 0x8227A140 */
-void cmCompMult::GetVector(cmVec4* pOut) {
+/** cmCompMult::EvaluateVector @ 0x8227A140 */
+void cmCompMult::EvaluateVector(cmVec4* pOut) {
     const cmVec4 a = m_aPorts[0].GetVector();
     const cmVec4 b = m_aPorts[1].GetVector();
     *pOut = {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
 }
 
-/** cmScale::GetVector @ 0x8227A6E0 */
-void cmScale::GetVector(cmVec4* pOut) {
+/** cmScale::EvaluateVector @ 0x8227A6E0 */
+void cmScale::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector() * m_aPorts[1].GetFloat();
 }
 
@@ -148,40 +148,40 @@ static float LengthXZ(const cmVec4& v) {
     return std::sqrt(v.x * v.x + v.z * v.z);
 }
 
-/** cmNormal::GetVector @ 0x8227A1A8 */
-void cmNormal::GetVector(cmVec4* pOut) {
+/** cmNormal::EvaluateVector @ 0x8227A1A8 */
+void cmNormal::EvaluateVector(cmVec4* pOut) {
     *pOut = cmNormalize(m_aPorts[0].GetVector());
 }
 
-/** cmMag::GetFloat @ 0x8227A240 */
-void cmMag::GetFloat(float* pOut) {
+/** cmMag::EvaluateFloat @ 0x8227A240 */
+void cmMag::EvaluateFloat(float* pOut) {
     *pOut = cmLength(m_aPorts[0].GetVector());
 }
 
-/** cmMag2::GetFloat @ 0x8227A2E0 */
-void cmMag2::GetFloat(float* pOut) {
+/** cmMag2::EvaluateFloat @ 0x8227A2E0 */
+void cmMag2::EvaluateFloat(float* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
     *pOut = cmDot3(v, v);
 }
 
-/** cmDist::GetFloat @ 0x8227A330 */
-void cmDist::GetFloat(float* pOut) {
+/** cmDist::EvaluateFloat @ 0x8227A330 */
+void cmDist::EvaluateFloat(float* pOut) {
     *pOut = cmLength(m_aPorts[0].GetVector() - m_aPorts[1].GetVector());
 }
 
-/** cmFlatDist::GetFloat @ 0x8227A400 */
-void cmFlatDist::GetFloat(float* pOut) {
+/** cmFlatDist::EvaluateFloat @ 0x8227A400 */
+void cmFlatDist::EvaluateFloat(float* pOut) {
     *pOut = LengthXZ(m_aPorts[0].GetVector() - m_aPorts[1].GetVector());
 }
 
-/** cmDist2::GetFloat @ 0x8227A488 */
-void cmDist2::GetFloat(float* pOut) {
+/** cmDist2::EvaluateFloat @ 0x8227A488 */
+void cmDist2::EvaluateFloat(float* pOut) {
     const cmVec4 difference = m_aPorts[0].GetVector() - m_aPorts[1].GetVector();
     *pOut = cmDot3(difference, difference);
 }
 
-/** cmFlatDist2::GetFloat @ 0x8227A508 */
-void cmFlatDist2::GetFloat(float* pOut) {
+/** cmFlatDist2::EvaluateFloat @ 0x8227A508 */
+void cmFlatDist2::EvaluateFloat(float* pOut) {
     const cmVec4 difference = m_aPorts[0].GetVector() - m_aPorts[1].GetVector();
     *pOut = difference.x * difference.x + difference.z * difference.z;
 }
@@ -201,19 +201,19 @@ static float AngleBetween(const cmVec4& a, const cmVec4& b) {
     return cosine < -1.0f ? kPi : std::acos(cosine);
 }
 
-/** cmAngle::GetFloat @ 0x8227A0E0 */
-void cmAngle::GetFloat(float* pOut) {
+/** cmAngle::EvaluateFloat @ 0x8227A0E0 */
+void cmAngle::EvaluateFloat(float* pOut) {
     *pOut = AngleBetween(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
 }
 
-/** cmVectorToBearing::GetFloat @ 0x82279E08 */
-void cmVectorToBearing::GetFloat(float* pOut) {
+/** cmVectorToBearing::EvaluateFloat @ 0x82279E08 */
+void cmVectorToBearing::EvaluateFloat(float* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
     *pOut = std::atan2(v.x, v.z);
 }
 
-/** cmRotateX::GetVector @ 0x8227A588 */
-void cmRotateX::GetVector(cmVec4* pOut) {
+/** cmRotateX::EvaluateVector @ 0x8227A588 */
+void cmRotateX::EvaluateVector(cmVec4* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
     const float angle = m_aPorts[1].GetFloat();
     const float sine = std::sin(angle);
@@ -223,8 +223,8 @@ void cmRotateX::GetVector(cmVec4* pOut) {
     pOut->z = v.z * cosine + v.y * sine;
 }
 
-/** cmRotateY::GetVector @ 0x8227A5E8 */
-void cmRotateY::GetVector(cmVec4* pOut) {
+/** cmRotateY::EvaluateVector @ 0x8227A5E8 */
+void cmRotateY::EvaluateVector(cmVec4* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
     const float angle = m_aPorts[1].GetFloat();
     const float sine = std::sin(angle);
@@ -234,8 +234,8 @@ void cmRotateY::GetVector(cmVec4* pOut) {
     pOut->x = v.x * cosine + v.z * sine;
 }
 
-/** cmRotateZ::GetVector @ 0x8227A648 */
-void cmRotateZ::GetVector(cmVec4* pOut) {
+/** cmRotateZ::EvaluateVector @ 0x8227A648 */
+void cmRotateZ::EvaluateVector(cmVec4* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
     const float angle = m_aPorts[1].GetFloat();
     const float sine = std::sin(angle);
@@ -245,8 +245,8 @@ void cmRotateZ::GetVector(cmVec4* pOut) {
     pOut->y = v.y * cosine + v.x * sine;
 }
 
-/** cmLookAtAngles::GetVector @ 0x8227AA40 */
-void cmLookAtAngles::GetVector(cmVec4* pOut) {
+/** cmLookAtAngles::EvaluateVector @ 0x8227AA40 */
+void cmLookAtAngles::EvaluateVector(cmVec4* pOut) {
     const cmVec4 from = m_aPorts[0].GetVector();
     const cmVec4 to = m_aPorts[1].GetVector();
     const cmVec4 forward = {0.0f, 0.0f, -1.0f, 0.0f};
@@ -264,8 +264,8 @@ cmMatrix34 cmCameraProjection::GetCameraMatrix() const {
     return {{m_aPorts[1].GetVector(), m_aPorts[2].GetVector(), m_aPorts[3].GetVector(), m_aPorts[4].GetVector()}};
 }
 
-/** cmWorldToScreen::GetVector @ 0x8227A7A8 */
-void cmWorldToScreen::GetVector(cmVec4* pOut) {
+/** cmWorldToScreen::EvaluateVector @ 0x8227A7A8 */
+void cmWorldToScreen::EvaluateVector(cmVec4* pOut) {
     const cmVec4 point = m_aPorts[0].GetVector();
     const cmMatrix34 camera = GetCameraMatrix();
     const float halfWidthAtUnitDepth = GetHalfWidthAtUnitDepth();
@@ -282,8 +282,8 @@ void cmWorldToScreen::GetVector(cmVec4* pOut) {
     pOut->z = -1.0f;
 }
 
-/** cmScreenToWorld::GetVector @ 0x8227A8E0 */
-void cmScreenToWorld::GetVector(cmVec4* pOut) {
+/** cmScreenToWorld::EvaluateVector @ 0x8227A8E0 */
+void cmScreenToWorld::EvaluateVector(cmVec4* pOut) {
     const cmVec4 screen = m_aPorts[0].GetVector();
     const cmMatrix34 camera = GetCameraMatrix();
     const float halfWidth = -(GetHalfWidthAtUnitDepth() * screen.z);
@@ -300,28 +300,28 @@ void cmScreenToWorld::GetVector(cmVec4* pOut) {
 
 // ── Debug drawing ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmDrawVec::GetVector @ 0x8227AC70 */
-void cmDrawVec::GetVector(cmVec4* pOut) {
+/** cmDrawVec::EvaluateVector @ 0x8227AC70 */
+void cmDrawVec::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 
-/** cmVizVectorRed::GetVector @ 0x8227AC70 */
-void cmVizVectorRed::GetVector(cmVec4* pOut) {
+/** cmVizVectorRed::EvaluateVector @ 0x8227AC70 */
+void cmVizVectorRed::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 
-/** cmVizVectorWhite::GetVector @ 0x8227AC70 */
-void cmVizVectorWhite::GetVector(cmVec4* pOut) {
+/** cmVizVectorWhite::EvaluateVector @ 0x8227AC70 */
+void cmVizVectorWhite::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 
-/** cmVizVectorBlue::GetVector @ 0x8227AC70 */
-void cmVizVectorBlue::GetVector(cmVec4* pOut) {
+/** cmVizVectorBlue::EvaluateVector @ 0x8227AC70 */
+void cmVizVectorBlue::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 
-/** cmVizVectorSpline::GetVector @ 0x8227AC70 */
-void cmVizVectorSpline::GetVector(cmVec4* pOut) {
+/** cmVizVectorSpline::EvaluateVector @ 0x8227AC70 */
+void cmVizVectorSpline::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 

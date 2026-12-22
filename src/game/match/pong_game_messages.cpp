@@ -10,7 +10,7 @@
  *
  * Per-frame input fan-out. VCALL slot 5 on local-player + spectator
  * children; polls the input singleton. On "active" result + netclient
- * present, clears netclient's +1384 transient gate. Ticks lbl_8271A308
+ * present, clears netclient's +1384 transient gate. Ticks g_pIntensityMgr
  * via util_9F28 and clears m_bPostLoadDone (next frame re-runs post-load).
  */
 void pongGameContext::ProcessInput() {
@@ -20,7 +20,7 @@ void pongGameContext::ProcessInput() {
         reinterpret_cast<Vfn5>(local->vtable[5])(local);
     }
 
-    int polled = io_Input_poll_9D68(g_input_obj_ptr);
+    int polled = io_Input_poll_9D68(g_pGameData);
     if (polled != 0 && m_pNetworkClientState != 0) {
         uint8_t* nc = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(m_pNetworkClientState));
         *reinterpret_cast<uint32_t*>(nc + 1384) = 0;
@@ -32,7 +32,7 @@ void pongGameContext::ProcessInput() {
         reinterpret_cast<Vfn5>(spec->vtable[5])(spec);
     }
 
-    util_9F28(lbl_8271A308);
+    util_9F28(g_pIntensityMgr);
     m_bPostLoadDone = false;
 }
 
@@ -69,7 +69,7 @@ void pongGameContext::OnUpdate() {
         uint32_t payload = *(uint32_t*)((uint8_t*)lbl_8271A2F0 + 4);
         guard.a = payload;
         guard.b = payload;
-        pongGameContext_A070(&guard);
+        sgIter_SkipNonSgNodes(&guard);
 
         void* sub = *(void**)((uint8_t*)lbl_8271A2F0 + 32);
         if (sub != nullptr) {
@@ -81,20 +81,20 @@ void pongGameContext::OnUpdate() {
         reinterpret_cast<Vfn>(gsVtable[3])(gsPtr);  // slot 3 (byte +12)
         reinterpret_cast<Vfn>(gsVtable[4])(gsPtr);  // slot 4 (byte +16)
 
-        uint32_t* shadowTable = *(uint32_t**)lbl_8271A2EC;
+        uint32_t* shadowTable = *(uint32_t**)g_pReplayMgr;
         uint32_t  shadowWord  = shadowTable[0x8CF0 / 4];
         if (shadowWord != 0) {
             float payloadFloat = *(const float*)0x82072B08;
             atSingleton_A600_h(lbl_8271A2F0, payloadFloat);
         }
 
-        pg_A070_h(lbl_8271A308);
+        pg_A070_h(g_pIntensityMgr);
 
-        void* sceneObj  = g_pSceneRenderObj;
-        void* shadowArg = *(void**)lbl_8271A31C;
+        void* sceneObj  = g_pAudioManager;
+        void* shadowArg = *(void**)g_pInputDataMgr;
         atSingleton_5A68_h(sceneObj, shadowArg);
     } else {
-        pongCameraMgr_6280_g(g_pongCameraMgr);
+        pongCameraMgr_6280_g(g_pCameraMgr);
     }
 
     // Tail runs only when gameplay ISN'T ticking (menus / loading).
@@ -109,7 +109,7 @@ void pongGameContext::OnUpdate() {
     if (!m_bActiveFlagA) {
         return;
     }
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     uint8_t guardA = *((uint8_t*)input + 493);
     uint8_t guardB = *((uint8_t*)input + 494);
     if (guardA != 0 && guardB != 0) {
@@ -150,7 +150,7 @@ void pongGameContext::OnRender() {
     uint32_t payload = *(uint32_t*)((uint8_t*)lbl_8271A2F0 + 4);
     guard.a = payload;
     guard.b = payload;
-    pongGameContext_A070(&guard);
+    sgIter_SkipNonSgNodes(&guard);
 
     void* sub = *(void**)((uint8_t*)lbl_8271A2F0 + 36);
     if (sub != nullptr) {
@@ -159,13 +159,13 @@ void pongGameContext::OnRender() {
         reinterpret_cast<DtorFn>(subVt[0])(sub, &guard);
     }
 
-    uint32_t* shadowTable = *(uint32_t**)lbl_8271A2EC;
+    uint32_t* shadowTable = *(uint32_t**)g_pReplayMgr;
     uint32_t  shadowWord  = shadowTable[0x8CF0 / 4];
     if (shadowWord != 0 && pongGameContext_CEE8_wrh(lbl_8271A2F0)) {
         // Pass5 scaffolding: the geometry-record tight-bounds branch only
         // changes which vec3 seeds each slot; the bundle dispatched to
         // util_D0F8 is semantically identical in both branches.
-        void* state = *(void**)lbl_8271A2F8;
+        void* state = *(void**)g_pBallPredictManager;
         float vecBuf[12] = {0};
         util_D0F8(state, &vecBuf[0], &vecBuf[3], &vecBuf[6], &vecBuf[9]);
     }
@@ -223,7 +223,7 @@ void pongGameContext::OnShutdown() {
         uint32_t payload = *(uint32_t*)((uint8_t*)lbl_8271A2F0 + 4);
         guard.a = payload;
         guard.b = payload;
-        pongGameContext_A070(&guard);
+        sgIter_SkipNonSgNodes(&guard);
 
         void* sub = *(void**)((uint8_t*)lbl_8271A2F0 + 40);
         if (sub != nullptr) {
@@ -233,7 +233,7 @@ void pongGameContext::OnShutdown() {
         }
     }
 
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     bool runTail = true;
     if (!pongGameContext_6970_h(this)) {
         if (!m_bActiveFlagA) {
@@ -279,7 +279,7 @@ void pongGameContext::PostLoadChildren() {
     uint32_t payload = *(uint32_t*)((uint8_t*)lbl_8271A2F0 + 4);
     guard.a = payload;
     guard.b = payload;
-    pongGameContext_A070(&guard);
+    sgIter_SkipNonSgNodes(&guard);
 
     void* spec = *(void**)((uint8_t*)lbl_8271A2F0 + 44);
     if (spec != nullptr) {
@@ -295,7 +295,7 @@ void pongGameContext::PostLoadChildren() {
     void**   innerVt   = *(void***)innerNode;
     reinterpret_cast<Vfn6>(innerVt[6])(innerNode);
 
-    uint32_t* shadowTable = *(uint32_t**)lbl_8271A2EC;
+    uint32_t* shadowTable = *(uint32_t**)g_pReplayMgr;
     uint32_t  mode        = shadowTable[0x8CF0 / 4];
     if (mode == 1) {
         uint8_t extraGate = *((uint8_t*)shadowTable + 0x8CFA);
@@ -423,11 +423,11 @@ int pongGameContext::Process(void* eventState, void* event) {
  * Zeroes the six per-slot selection floats in the character-view singleton,
  * then — provided we're not already in hsm state 6 and the input singleton
  * reports session state 3 — drives a full character-variation refresh
- * (pongPlayer_ADE8_p42 → gdGameData_CalculateVariation → pg_C2A0_g) and
+ * (pongPlayer_ADE8_p42 → gdGameData_CalculateVariation → xmlNodeStruct_GetChild) and
  * publishes the new selection index back to the input object at +0x28.
  */
 void pongGameContext::HandleMsg_ClearCharViewSlots(void* /*event*/) {
-    pongCharViewData* charView = (pongCharViewData*)g_pongCharViewData;
+    pongCharViewData* charView = (pongCharViewData*)g_pAIDataMgr;
     for (int i = 0; i < 6; ++i) {
         charView->m_aSlotState[i] = kFloatZero;  // +52, +56, +60, +64, +68, +72
     }
@@ -442,7 +442,7 @@ void pongGameContext::HandleMsg_ClearCharViewSlots(void* /*event*/) {
 
     // Only run the variation refresh when the input singleton is in state 3
     // (in-session menu). All other input states bail out silently.
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     if (input->m_iSessionState != 3) {
         return;
     }
@@ -460,11 +460,11 @@ void pongGameContext::HandleMsg_ClearCharViewSlots(void* /*event*/) {
 
     // Re-read the post-refresh slot entry and notify the UI string table.
     // Arg r3 is a global context pointer loaded from 0x8271A3D0 (another
-    // singles-match singleton) — passed straight through to pg_C2A0_g.
+    // singles-match singleton) — passed straight through to xmlNodeStruct_GetChild.
     extern void* g_pongSinglesMatchCtx;  // @ 0x8271A3D0
     uint32_t newPlayerIdx = *(uint32_t*)(stateBytes + 128);
     uint32_t newSlotEntry = *(uint32_t*)(stateBytes + (newPlayerIdx * 8) + 52);
-    pg_C2A0_g(g_pongSinglesMatchCtx, newSlotEntry);
+    xmlNodeStruct_GetChild(g_pongSinglesMatchCtx, newSlotEntry);
 
     // Stash the newly-selected index on the input singleton for the UI.
     *(uint32_t*)((uint8_t*)input + 0x28) = newSlotEntry;
@@ -486,7 +486,7 @@ void pongGameContext::HandleMsg_ForwardToMatchLogic(void* /*event*/) {
     // No VCALL is involved — this is a direct C-style call. The task
     // hand-off referenced a VCALL on g_SinglesMatchLogic @ 0x8271A2F0, but
     // the actual global read is at 0x8271A338 and the dispatch is direct.
-    game_7208(g_pongMatchLogicContext);
+    game_7208(g_pHelpTipsManager);
 }
 
 /**
@@ -510,7 +510,7 @@ void pongGameContext::HandleMsg_ForwardToMatchLogic(void* /*event*/) {
  * return in the dispatch cascade above.
  */
 void pongGameContext::HandleMsg_MenuBackRequest(void* /*event*/) {
-    pongInputObj*      input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj*      input = (pongInputObj*)g_pGameData;
     // State blob is `*(this + 4)`, not m_pGameState at +0x1C.
     pongGameStateData* state = getStateBlob(this);
 
@@ -549,7 +549,7 @@ void pongGameContext::HandleMsg_MenuBackRequest(void* /*event*/) {
     // Net-exhibition pending (state 2) → let the coordinator decide whether
     // to accept the back. Its return value gates the flag set.
     if (g_pongMenuPendingState == 2) {
-        PongNetExhibitionCoordinator_2BA8_g(g_pongNetExhibitionCoord);
+        PongNetExhibitionCoordinator_2BA8_g(g_pLiveManager);
         // Original calls PongNetExhibitionCoordinator_2BA8_g then tests the
         // return byte: zero → drop, nonzero → set back flag. Void trampoline
         // here captures the full control path for pass5 scaffolding; see
@@ -573,14 +573,14 @@ void pongGameContext::HandleMsg_MenuBackRequest(void* /*event*/) {
 static constexpr uintptr_t kKey_i_Hash    = 0x82286058;  // integer hash "i"
 static constexpr uintptr_t kKey_f_Hash    = 0x82258648;  // float hash "f" (-32252 + -14712)
 
-// Secondary singleton at 0x825EAB30 (g_loop_obj_ptr). kJoinFromHud / 0x201B
+// Secondary singleton at 0x825EAB30 (g_pShell). kJoinFromHud / 0x201B
 // read a byte at +576 / +578 to gate the UI-enqueue.
-extern void* g_loop_obj_ptr;  // @ 0x825EAB30
+extern void* g_pShell;        // @ 0x825EAB30
 
-// lbl_8271A364 — a pointer-to-something with an int32 phase at +12 read by
+// g_pOptionsData — a pointer-to-something with an int32 phase at +12 read by
 // 0x85D (msg 2141). Probably the frontend/menu state singleton; dereferenced
 // exactly once, never written from this file.
-extern void* lbl_8271A364;  // @ 0x8271A364
+extern void* g_pOptionsData;  // @ 0x8271A364
 
 /**
  * HandleMsg_MenuQuitConfirm @ 0x823D5E54 (msgId 2141 / 0x85D)
@@ -593,10 +593,10 @@ extern void* lbl_8271A364;  // @ 0x8271A364
  * Original: two pointer chases — lwz r11,(0x8271A364); lwz r11,12(r11).
  */
 void pongGameContext::HandleMsg_MenuQuitConfirm(void* /*event*/) {
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     input->m_iLeaveState = 5;
 
-    void*   menuSingleton = lbl_8271A364;
+    void*   menuSingleton = g_pOptionsData;
     int32_t menuPhase     = *(int32_t*)((uint8_t*)menuSingleton + 12);
 
     pongGameStateData* state = getStateBlob(this);
@@ -616,7 +616,7 @@ void pongGameContext::HandleMsg_MenuQuitConfirm(void* /*event*/) {
  * already < 0 are left alone.
  */
 void pongGameContext::HandleMsg_CharVarFloatClamp(void* /*event*/) {
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     if (input->m_bCharVarFlag != 0) {
         // First-write path: clear the flag (lit r31 = 0) and bail.
         input->m_bCharVarFlag = 0;
@@ -655,7 +655,7 @@ void pongGameContext::HandleMsg_StoreHashIntoEvent(void* /*event*/) {
  * payload pointer to game_7858, which advances the match-logic state.
  */
 void pongGameContext::HandleMsg_ReadyUp(void* event) {
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     input->m_iLeaveState = 2;
     // Original: `lwz r3,4(r25); bl 0x823d7858` — pass event->payload.
     void* payload = *(void**)((uint8_t*)event + 4);
@@ -815,14 +815,14 @@ static_assert(sizeof(pongJoinFromHudModalArgs) == 0x50,
               "pongJoinFromHudModalArgs must be 80 bytes (72 used + 8 tail pad)");
 
 void pongGameContext::HandleMsg_JoinFromHudRequested(void* /*event*/) {
-    // Gate 1: g_loop_obj_ptr points to an object with a byte at +576.
-    uint8_t* loopObj = (uint8_t*)g_loop_obj_ptr;
+    // Gate 1: g_pShell points to an object with a byte at +576.
+    uint8_t* loopObj = (uint8_t*)g_pShell;
     if (loopObj[576] != 0) {
         return;
     }
 
     // Gate 2: input singleton's join-path-blocked byte (+27) must be zero.
-    pongInputObj* input = (pongInputObj*)g_input_obj_ptr;
+    pongInputObj* input = (pongInputObj*)g_pGameData;
     if (input->m_bJoinPathBlocked != 0) {
         return;
     }
@@ -853,12 +853,12 @@ void pongGameContext::HandleMsg_JoinFromHudRequested(void* /*event*/) {
         // The fast-path sets 147 and jumps straight to loc_823D6190.
         modalId = 147;
     } else {
-        PongNetExhibitionCoordinator_2BA8_g(g_pongNetExhibitionCoord);
+        PongNetExhibitionCoordinator_2BA8_g(g_pLiveManager);
         // The PPC recomp tests the u8 return of 2BA8. Our trampoline is
         // declared void, so we approximate by falling straight to the
         // secondary probe chain. When a proper return-value shim lands for
         // 2BA8 this branch will gain the 156 short-circuit.
-        if (util_CF10(g_pongNetExhibitionCoord) != 0) {
+        if (util_CF10(g_pLiveManager) != 0) {
             modalId = 159;  // tourney invite
         } else {
             modalId = 148;  // generic join (default)

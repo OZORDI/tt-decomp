@@ -19,7 +19,7 @@ extern "C" {
 void rage_AssertMainThread(void);
 void* atSingleton_CAD0_g(void* self);
 void rage_atStringCopy(const char* src, char* dest, int maxSize);
-int RtlMultiByteToUnicodeN_6FA8_w(
+int MultiByteToWideChar(
     std::uint32_t codePage,
     std::uint32_t flags,
     const char* source,
@@ -45,7 +45,7 @@ std::uint8_t parMemberArray_IsFixedSize(void* pMemberArray);
 void parMember_Destructor();
 void* cmOperator_CreateFloat(void* pName, float value);
 void* cmOperator_CreateInt(void* pName, int value, int flags);
-extern "C" void* xe_EC88(std::uint32_t byteCount);  // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(std::uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 float cmOperator_GetFloat(void* pOperator);
 bool cmOperator_GetBool(void* pOperator);
 extern "C" void* rage_strDuplicate(void* pSource);

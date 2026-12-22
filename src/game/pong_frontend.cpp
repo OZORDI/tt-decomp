@@ -13,11 +13,11 @@
 #include "match/pong_states_internal.hpp"
 
 
-extern void* lbl_8271A314;                          // @ 0x8271A314  camera shots and shot sets
+extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
 extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
-extern void* g_gameDataMgr;                         // @ 0x8271A2E4  list of characters
+extern void* g_pCharDataMgr;                        // @ 0x8271A2E4  list of characters
 extern void* lbl_8271A320;                          // @ 0x8271A320  full-screen fade
-extern void* lbl_82606564;                          // @ 0x82606564  see DrawBackground
+extern void* g_pLevelMgr;                           // @ 0x82606564  see DrawBackground
 
 // Command line option "noplayerdraw": { name, value, ... }.
 extern const char* g_optionNoPlayerDraw[4];         // @ 0x825C9F28
@@ -60,8 +60,8 @@ void DrawBackground() {
         uint8_t m_unk44[8];
         void** m_pUnk4C;                            // +0x4C
     };
-    OwnerView* const owner = static_cast<OwnerView*>(lbl_82606564);
-    void** const object = g_loop_obj_ptr->m_bClearColor ? owner->m_pUnk4C : owner->m_pUnk40;
+    OwnerView* const owner = static_cast<OwnerView*>(g_pLevelMgr);
+    void** const object = g_pShell->m_bClearColor ? owner->m_pUnk4C : owner->m_pUnk40;
     reinterpret_cast<Method>(static_cast<void**>(*object)[29])(object);
 }
 
@@ -109,7 +109,7 @@ pongFrontendContext::~pongFrontendContext() {
 /** pongFrontendContext::OnActivate @ 0x8230D198 | size: 0xDC */
 bool pongFrontendContext::OnActivate() {
     RegisterMessageSink(this, kFrontendSelector);
-    m_shotSet = FindShotSet(static_cast<gdShotListsView*>(lbl_8271A314), "Frontend");
+    m_shotSet = FindShotSet(static_cast<gdShotListsView*>(g_pShotDataMgr), "Frontend");
 
     m_pLeaderboards->Activate();
     m_pStats->Activate();
@@ -149,14 +149,14 @@ bool pongFrontendContext::HasCharacter(int slot) {
         return false;
     }
     const int character = GetSlotCharacter(slot);
-    return character >= 0 && character < static_cast<CharacterListView*>(g_gameDataMgr)->m_characterCount;
+    return character >= 0 && character < static_cast<CharacterListView*>(g_pCharDataMgr)->m_characterCount;
 }
 
 /** pongFrontendContext::OnPostUpdate @ 0x8230EAE8 | size: 0x118 */
 void pongFrontendContext::OnPostUpdate() {
     typedef void (*PlayerMethod)(PlayerView* player, int unk1, int unk2);
 
-    if (g_loop_obj_ptr->m_bSkipRender || static_cast<ScreenCaptureView*>(g_pCamActionSys)->m_unk18) {
+    if (g_pShell->m_bSkipRender || static_cast<ScreenCaptureView*>(g_pScreenCaptureMgr)->m_unk18) {
         return;
     }
 

@@ -16,9 +16,9 @@
 #include "game/gd_cutscene_strings.hpp"
 #include "rage/audio/aud_string_map.hpp"
 
-extern void* g_input_obj_ptr;           // @ 0x825EAB28  the characters picked for a match
-extern void* lbl_8271A308;              // @ 0x8271A308  see MatchEmotionView
-extern void* pg_9C00_g(void* slots, uint32_t playerIndex);      // @ 0x821C9C00  character of a player
+extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
+extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
 
 int32_t g_cutSceneShotSetIndex = -1;    // @ 0x825C46C4
 float g_emotionRangeTolerance = 0.0f;   // @ 0x82715FAC  widens every emotion range; nothing that sets it was found
@@ -151,9 +151,9 @@ gdCSCharCamShotName::~gdCSCharCamShotName() {
     rage_free(m_shotNamePosZ);
 }
 
-/** gdCSCharCamShotName::OnFieldsLoaded @ 0x8240C5C0 | size: 0x12C */
-void gdCSCharCamShotName::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSCharCamShotName::PostLoadProperties @ 0x8240C5C0 | size: 0x12C */
+void gdCSCharCamShotName::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
         rage_debugLog("gdCSCharCamShotName::PostLoadProperties() - cannot have negative weight");
     }
@@ -190,21 +190,21 @@ void gdCSCharCamShotName::RegisterFields() {
     RegisterSerializedField(this, "ShotNameNegZ", &m_shotNameNegZ, &g_stringFieldType, 0);
 }
 
-/** gdCSCharCamShotName::GetKey @ 0x8240C468 | size: 0xC */
-const char* gdCSCharCamShotName::GetKey() const {
+/** gdCSCharCamShotName::GetTypeName @ 0x8240C468 | size: 0xC */
+const char* gdCSCharCamShotName::GetTypeName() const {
     return "gdCSCharCamShotName";
 }
 
-/** gdCSCharCamShotNameSeq::OnFieldsLoaded @ 0x8240C878 | size: 0x44. The names of a sequence itself are not used. */
-void gdCSCharCamShotNameSeq::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSCharCamShotNameSeq::PostLoadProperties @ 0x8240C878 | size: 0x44. The names of a sequence itself are not used. */
+void gdCSCharCamShotNameSeq::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
         rage_debugLog("gdCSCharCamShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
 }
 
-/** gdCSCharCamShotNameSeq::OnChildrenLoaded @ 0x8240C8C0 | size: 0xCC */
-void gdCSCharCamShotNameSeq::OnChildrenLoaded() {
+/** gdCSCharCamShotNameSeq::PostLoadChildren @ 0x8240C8C0 | size: 0xCC */
+void gdCSCharCamShotNameSeq::PostLoadChildren() {
     CollectChildren(this, m_shots);
 }
 
@@ -213,8 +213,8 @@ bool gdCSCharCamShotNameSeq::IsType(uint32_t typeId) const {
     return typeId == kTypeId || gdCSCharCamShotName::IsType(typeId);
 }
 
-/** gdCSCharCamShotNameSeq::GetKey @ 0x8240C748 | size: 0xC */
-const char* gdCSCharCamShotNameSeq::GetKey() const {
+/** gdCSCharCamShotNameSeq::GetTypeName @ 0x8240C748 | size: 0xC */
+const char* gdCSCharCamShotNameSeq::GetTypeName() const {
     return "gdCSCharCamShotNameSeq";
 }
 
@@ -227,9 +227,9 @@ gdCSCamAnimShotName::~gdCSCamAnimShotName() {
     rage_free(m_shotName);
 }
 
-/** gdCSCamAnimShotName::OnFieldsLoaded @ 0x8240DDC0 | size: 0xF4 */
-void gdCSCamAnimShotName::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSCamAnimShotName::PostLoadProperties @ 0x8240DDC0 | size: 0xF4 */
+void gdCSCamAnimShotName::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
         rage_debugLog(g_str_gdCSCamAnimShotName_negWeight);
     }
@@ -258,21 +258,21 @@ void gdCSCamAnimShotName::RegisterFields() {
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
 }
 
-/** gdCSCamAnimShotName::GetKey @ 0x8240DC08 | size: 0xC */
-const char* gdCSCamAnimShotName::GetKey() const {
+/** gdCSCamAnimShotName::GetTypeName @ 0x8240DC08 | size: 0xC */
+const char* gdCSCamAnimShotName::GetTypeName() const {
     return "gdCSCamAnimShotName";
 }
 
-/** gdCSCamAnimShotNameSeq::OnFieldsLoaded @ 0x8240E038 | size: 0x44. The name of a sequence itself is not used. */
-void gdCSCamAnimShotNameSeq::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSCamAnimShotNameSeq::PostLoadProperties @ 0x8240E038 | size: 0x44. The name of a sequence itself is not used. */
+void gdCSCamAnimShotNameSeq::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
         rage_debugLog("gdCSCamAnimShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
 }
 
-/** gdCSCamAnimShotNameSeq::OnChildrenLoaded @ 0x8240E080 | size: 0xCC */
-void gdCSCamAnimShotNameSeq::OnChildrenLoaded() {
+/** gdCSCamAnimShotNameSeq::PostLoadChildren @ 0x8240E080 | size: 0xCC */
+void gdCSCamAnimShotNameSeq::PostLoadChildren() {
     CollectChildren(this, m_shots);
 }
 
@@ -281,8 +281,8 @@ bool gdCSCamAnimShotNameSeq::IsType(uint32_t typeId) const {
     return typeId == kTypeId || gdCSCamAnimShotName::IsType(typeId);
 }
 
-/** gdCSCamAnimShotNameSeq::GetKey @ 0x8240DF10 | size: 0xC */
-const char* gdCSCamAnimShotNameSeq::GetKey() const {
+/** gdCSCamAnimShotNameSeq::GetTypeName @ 0x8240DF10 | size: 0xC */
+const char* gdCSCamAnimShotNameSeq::GetTypeName() const {
     return "gdCSCamAnimShotNameSeq";
 }
 
@@ -290,8 +290,8 @@ const char* gdCSCamAnimShotNameSeq::GetKey() const {
 // gdCSCamAnimNames
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdCSCamAnimNames::OnChildrenLoaded @ 0x8240E2D8 | size: 0x100 */
-void gdCSCamAnimNames::OnChildrenLoaded() {
+/** gdCSCamAnimNames::PostLoadChildren @ 0x8240E2D8 | size: 0x100 */
+void gdCSCamAnimNames::PostLoadChildren() {
     CollectChildren(this, m_shots);
     InitFlags(m_isShotUsed, m_shots.m_count, false);
 }
@@ -301,8 +301,8 @@ bool gdCSCamAnimNames::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSCamAnimNames::GetKey @ 0x8240E198 | size: 0xC */
-const char* gdCSCamAnimNames::GetKey() const {
+/** gdCSCamAnimNames::GetTypeName @ 0x8240E198 | size: 0xC */
+const char* gdCSCamAnimNames::GetTypeName() const {
     return "gdCSCamAnimNames";
 }
 
@@ -320,9 +320,9 @@ gdCSCharAnimData::~gdCSCharAnimData() {
     rage_free(m_fileName);
 }
 
-/** gdCSCharAnimData::OnFieldsLoaded @ 0x8240CD00 | size: 0xE8 */
-void gdCSCharAnimData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdCSCharAnimData::PostLoadProperties @ 0x8240CD00 | size: 0xE8 */
+void gdCSCharAnimData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
         rage_debugLog(g_str_gdCSCharAnimData_missingFileName);
     }
@@ -337,8 +337,8 @@ void gdCSCharAnimData::OnFieldsLoaded() {
     }
 }
 
-/** gdCSCharAnimData::OnChildrenLoaded @ 0x8240CDE8 | size: 0x148 */
-void gdCSCharAnimData::OnChildrenLoaded() {
+/** gdCSCharAnimData::PostLoadChildren @ 0x8240CDE8 | size: 0x148 */
+void gdCSCharAnimData::PostLoadChildren() {
     for (const xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (!child->IsType(gdCSCharCamShotName::kTypeId)) {
             rage_debugLog(g_str_gdCSCharAnimData_unknownNode, GetName(), child->GetName());
@@ -368,8 +368,8 @@ void gdCSCharAnimData::RegisterFields() {
     RegisterSerializedField(this, "IgnoreEmotion", &m_isEmotionIgnored, &g_boolFieldType, 0);
 }
 
-/** gdCSCharAnimData::GetKey @ 0x8240C9D8 | size: 0xC */
-const char* gdCSCharAnimData::GetKey() const {
+/** gdCSCharAnimData::GetTypeName @ 0x8240C9D8 | size: 0xC */
+const char* gdCSCharAnimData::GetTypeName() const {
     return "gdCSCharAnimData";
 }
 
@@ -382,8 +382,8 @@ gdCSCharCamShotName* gdCSCharAnimData::FindRandShot(bool noRepeat) {
 // gdCSCharAnimNames
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdCSCharAnimNames::OnChildrenLoaded @ 0x8240D340 | size: 0x168 */
-void gdCSCharAnimNames::OnChildrenLoaded() {
+/** gdCSCharAnimNames::PostLoadChildren @ 0x8240D340 | size: 0x168 */
+void gdCSCharAnimNames::PostLoadChildren() {
     CollectChildren(this, m_anims);
     InitFlags(m_isInEmotionRange, m_anims.m_count, true);
     InitFlags(m_isAnimUsed, m_anims.m_count, false);
@@ -394,16 +394,16 @@ bool gdCSCharAnimNames::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSCharAnimNames::GetKey @ 0x8240D178 | size: 0xC */
-const char* gdCSCharAnimNames::GetKey() const {
+/** gdCSCharAnimNames::GetTypeName @ 0x8240D178 | size: 0xC */
+const char* gdCSCharAnimNames::GetTypeName() const {
     return "gdCSCharAnimNames";
 }
 
 /** gdCSCharAnimNames::FindRandAnimData @ 0x8240D4A8 | size: 0x718 */
 gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepeat) {
-    const float emotion = static_cast<const MatchEmotionView*>(lbl_8271A308)->m_emotion[playerId];
+    const float emotion = static_cast<const MatchEmotionView*>(g_pIntensityMgr)->m_emotion[playerId];
     if (IsCutSceneDebugEnabled()) {
-        const CharacterView* const character = static_cast<const CharacterView*>(pg_9C00_g(g_input_obj_ptr, playerId));
+        const CharacterView* const character = static_cast<const CharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));
         rage_debugLog("\nchoose a CS char anim for player[%d] (%s) with intensity %f", playerId,
                       character->m_pInfo->m_pName, static_cast<double>(emotion));
     }

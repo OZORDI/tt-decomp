@@ -54,7 +54,7 @@ static uint32_t DecodeUtf8(const uint8_t** pText, const uint8_t* end)
 }
 
 /**
- * RtlMultiByteToUnicodeN_6FA8_w @ 0x82566FA8 | size: 0xD8
+ * MultiByteToWideChar @ 0x82566FA8 (was RtlMultiByteToUnicodeN_6FA8_w) | size: 0xD8
  *
  * This is MultiByteToWideChar. A sourceLength of -1 means a terminated string,
  * whose terminator is converted too. Returns the number of UTF-16 units, or 0
@@ -64,8 +64,8 @@ static uint32_t DecodeUtf8(const uint8_t** pText, const uint8_t* end)
  * here each byte becomes the character with the same number, as in Latin-1.
  * The original's UTF-8 reader (0x82568E10) does not check for malformed input.
  */
-int RtlMultiByteToUnicodeN_6FA8_w(uint32_t codePage, uint32_t flags, const char* source,
-                                  int sourceLength, uint16_t* dest, int destChars)
+int MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* source,
+                        int sourceLength, uint16_t* dest, int destChars)
 {
     enum { kCodePageUtf8 = 65001, kErrorInsufficientBuffer = 122 };
     (void)flags;

@@ -53,7 +53,7 @@ enum pongDrillMessage : int {
 constexpr int kSendNow = 0x40;
 
 inline void SendDrillMessage(int message) {
-    pg_E6E0_msg(message, kSendNow, 0, nullptr);
+    PostGameMessage(message, kSendNow, 0, nullptr);
 }
 
 // ── Views of objects of other modules ────────────────────────────────────
@@ -86,14 +86,14 @@ struct drillFadeView {
     bool IsRunning() const { return m_unk10 != -1 || m_unk14 != -1; }
 };
 
-extern void* g_sceneRenderObj;          // @ 0x82606430  the player manager, despite the name
+extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
 extern void* lbl_8271A320;              // @ 0x8271A320  full-screen fade
-extern void* g_pDrillRatings;           // @ 0x8271A35C  drillRatingTable
+extern void* g_pTrainingSaveData;       // @ 0x8271A35C
 extern uint8_t lbl_8261A3D0[];          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline drillPlayerView* ActivePlayer() {
-    const auto* manager = static_cast<const drillPlayerManagerView*>(g_sceneRenderObj);
+    const auto* manager = static_cast<const drillPlayerManagerView*>(g_pPlayerMgr);
     return manager->m_pPlayers[manager->m_activePlayer];
 }
 inline const drillFadeView* ScreenFade() {

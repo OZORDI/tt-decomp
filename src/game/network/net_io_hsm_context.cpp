@@ -303,12 +303,12 @@ void snSession_ProcessPendingConnections(void* context, void* source, void* targ
 }
 
 /**
- * snHsmAcceptingJoinRequest_9A70 @ 0x823E9A70 | size: 0xA4
+ * snHsmAcceptingJoinRequest_RaiseAcceptJoinRequestFailed @ 0x823E9A70 (was snHsmAcceptingJoinRequest_9A70) | size: 0xA4
  *
  * Posts a heap copy of an EvtAcceptJoinRequestFailed event to the context of
  * `state`. The event is dropped when the allocation fails.
  */
-void snHsmAcceptingJoinRequest_9A70(void* state, void* event) {
+void snHsmAcceptingJoinRequest_RaiseAcceptJoinRequestFailed(void* state, void* event) {
     auto* context = static_cast<rage::Context*>(static_cast<rage::State*>(state)->GetContext());
     rage::EventQueue* queue = context->m_pEventQueue;
 

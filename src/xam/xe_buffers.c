@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void* xe_EC88(uint32_t byteCount);   /* operator new @ 0x820DEC88 */
+void* rage_Alloc(uint32_t byteCount);  /* operator new @ 0x820DEC88 (was xe_EC88) */
 
 /**
  * new T[count]. The original asks for 0xFFFFFFFF bytes when the size does not
@@ -22,7 +22,7 @@ void* xe_EC88(uint32_t byteCount);   /* operator new @ 0x820DEC88 */
 static void* AllocateElements(uint32_t count, uint32_t elementSize)
 {
     const uint64_t size = (uint64_t)count * elementSize;
-    return size <= UINT32_MAX ? xe_EC88((uint32_t)size) : NULL;
+    return size <= UINT32_MAX ? rage_Alloc((uint32_t)size) : NULL;
 }
 
 /**
@@ -32,7 +32,7 @@ static void* AllocateElements(uint32_t count, uint32_t elementSize)
 static void* AllocateCountedElements(uint32_t count, uint32_t elementSize)
 {
     const uint64_t size = (uint64_t)count * elementSize + sizeof(uint32_t);
-    uint32_t* const memory = size <= UINT32_MAX ? (uint32_t*)xe_EC88((uint32_t)size) : NULL;
+    uint32_t* const memory = size <= UINT32_MAX ? (uint32_t*)rage_Alloc((uint32_t)size) : NULL;
     if (memory == NULL) {
         return NULL;
     }
@@ -61,7 +61,7 @@ void AllocateU32BufferZeroed(XeBuffer* buffer, uint32_t capacity)
 /** AllocateFixed6Capacity24Bytes @ 0x821362D0 | size: 0x5C */
 void AllocateFixed6Capacity24Bytes(XeBuffer* buffer)
 {
-    buffer->data = xe_EC88(24);
+    buffer->data = rage_Alloc(24);
     buffer->capacity = 6;
 }
 
@@ -78,7 +78,7 @@ void EnsureBufferInit8(XeBuffer* buffer)
 {
     if (buffer->capacity == 0) {
         buffer->capacity = 1;
-        buffer->data = xe_EC88(8);
+        buffer->data = rage_Alloc(8);
     }
     buffer->count = 1;
 }

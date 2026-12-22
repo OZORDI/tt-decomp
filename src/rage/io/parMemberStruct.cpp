@@ -180,7 +180,7 @@ std::uint32_t parMemberStruct::EB10(std::uint32_t memberOffset) {
  * pointer members store the pointee's type name ("type"), or "NULL".
  */
 cmOperator* parMemberStruct::CreateOperator(std::uint32_t memberOffset) {
-    auto* node = static_cast<cmOperatorArrayPayload32*>(xe_EC88(sizeof(cmOperatorArrayPayload32)));
+    auto* node = static_cast<cmOperatorArrayPayload32*>(rage_Alloc(sizeof(cmOperatorArrayPayload32)));
     InitializeArrayOperator(node);
     cmOperator_SetName(node, ResolveAddress<void>(GetStructOwnerAddress(this)), 0u);
 

@@ -202,8 +202,8 @@ bool cmExpandPauseApproach::ShouldFollow(float input, float current) const {
 static constexpr float kPi = 3.1415927f;     // @ 0x82079B30
 static constexpr float kTwoPi = 6.2831855f;  // @ 0x8202C02C
 
-/** cmApproach2::GetVector @ 0x82279568 | size: 0xA0 — writes nothing for angles. */
-void cmApproach2::GetVector(cmVec4* pOut) {
+/** cmApproach2::EvaluateVector @ 0x82279568 | size: 0xA0 — writes nothing for angles. */
+void cmApproach2::EvaluateVector(cmVec4* pOut) {
     EnsureStarted();
     if (!m_isAngle) {
         const cmVec4 target = m_aPorts[1].GetVector();
@@ -213,12 +213,12 @@ void cmApproach2::GetVector(cmVec4* pOut) {
 }
 
 /**
- * cmApproach2::GetFloat @ 0x82279608 | size: 0xE8
+ * cmApproach2::EvaluateFloat @ 0x82279608 | size: 0xE8
  *
  * Angles are expected in [0, 2 pi] and take the shorter arc. The result can leave that range: the original calls the
  * range wrap at 0x821129D0 only after storing the value, and drops what it returns.
  */
-void cmApproach2::GetFloat(float* pOut) {
+void cmApproach2::EvaluateFloat(float* pOut) {
     EnsureStarted();
     const float t = GetEasedTime();
     const float start = m_pStartValue->m_float;

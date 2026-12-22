@@ -28,13 +28,13 @@ void fxCrowdGfx::vfn_2(int flags) {
 /**
  * fxCrowdGfx::UnloadResource @ 0x82385998 | [vtable slot 3]
  *
- * Releases the cached mesh/bound at +kCrowdMeshOff via util_C880
+ * Releases the cached mesh/bound at +kCrowdMeshOff via AnimSkeleton_ResetLocalMatrices
  * (rage resource disposer) and clears the manager back-pointer at
  * +kCrowdMgrPtrOff so the crowd manager will rebuild on next use.
  */
 void fxCrowdGfx::UnloadResource() {
     void* mesh = field<void*>(this, kCrowdMeshOff);
-    util_C880(mesh);
+    AnimSkeleton_ResetLocalMatrices(mesh);
     field<void*>(this, kCrowdMgrPtrOff) = nullptr;
 }
 
@@ -71,7 +71,7 @@ extern uintptr_t lbl_82718138;  // class-type sentinel C
 extern const char lbl_82079778[]; // class-name string for fxCrowdAnim
 
 /**
- * fxCrowdAnim::vfn_20 @ 0x82387040 | size: 0x48
+ * fxCrowdAnim::IsType @ 0x82387040 | size: 0x48
  * Three-way "IsA" check: returns 1 if `other` matches any of the three
  * stored class-type sentinels, else 0.
  */
@@ -82,7 +82,7 @@ unsigned int fxCrowdAnim_vfn_20(void* /*this*/, uintptr_t other) {
 }
 
 /**
- * fxCrowdAnim::vfn_22 @ 0x82387088 | size: 0xC
+ * fxCrowdAnim::GetTypeName @ 0x82387088 | size: 0xC
  * Returns pointer to class-name string in .rdata.
  */
 const char* fxCrowdAnim_vfn_22(void* /*this*/) {

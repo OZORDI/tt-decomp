@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstring>
 
-extern uint32_t g_cameraDataPtr;         // @ 0x8271A2EC  guest address of the game data block
+extern uint32_t g_pReplayMgr;            // @ 0x8271A2EC  guest address of the game data block
 extern void*    g_locomotionAnimInstance;  // @ 0x8271A378
 extern float    lbl_825CAEB8[];          // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 
@@ -108,8 +108,8 @@ float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
 
 /** ClipPlayer::Advance @ 0x820C28B0 | size: 0xD0 */
 void ClipPlayer::Advance() {
-    const PlaybackSpeed* settings = GuestPtr<PlaybackSpeed>(g_cameraDataPtr + kPlaybackSpeedOffset);
-    const float scale = settings->m_isScaled == 1 ? util_CBD0(GuestPtr<void>(g_cameraDataPtr)) : 1.0f;
+    const PlaybackSpeed* settings = GuestPtr<PlaybackSpeed>(g_pReplayMgr + kPlaybackSpeedOffset);
+    const float scale = settings->m_isScaled == 1 ? util_CBD0(GuestPtr<void>(g_pReplayMgr)) : 1.0f;
     const float duration = m_clip->m_duration;
     const float step = duration > 0.0f ? lbl_825CAEB8[2] / duration : 0.0f;
 

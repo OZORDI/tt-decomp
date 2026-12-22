@@ -12,19 +12,19 @@
 #include <cstring>
 
 extern void rage_debugLog(const char* fmt, ...);                      // @ 0x8240E6D0 - does nothing in the shipped game
-extern void hsmContext_SetNextState(void* hsmContext, int stateIndex);    // @ 0x82222800
+extern void fsmMachine_SetNextState(void* hsmContext, int stateIndex);    // @ 0x82222800 (was hsmContext_SetNextState)
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
 
 // Kernel wrappers. Handles are thread, event and semaphore handles.
 extern "C" {
-uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_pg_C3B8_g");     // @ 0x8242C3B8
+uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_pg_B850");                         // @ 0x8242B850
-void sysIpcHandle_Close(void* handle) __asm__("_pg_6F10_g");                                   // @ 0x82566F10
+void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
 void pg_6EB0_g(int32_t exitCode) __asm__("_pg_6EB0_g");                                        // @ 0x82566EB0 - ends this thread
-void pg_6DC0_g(void* semaphore, int32_t count, int32_t* outPrevious) __asm__("_pg_6DC0_g");    // @ 0x82566DC0 - releases
+void sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* outPrevious) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0 (was pg_6DC0_g) - releases
 void* pg_B760(uint32_t access, int32_t inherit, int32_t threadId) __asm__("_pg_B760");         // @ 0x8242B760 - opens a thread
-void pg_6C40_g(void* event) __asm__("_pg_6C40_g");                                             // @ 0x82566C40 - sets an event
-void pg_6ED8_g(void* event) __asm__("_pg_6ED8_g");                                             // @ 0x82566ED8 - clears an event
+void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                   // @ 0x82566C40 (was pg_6C40_g) - sets an event
+void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                               // @ 0x82566ED8 (was pg_6ED8_g) - clears an event
 }
 
 static const uint32_t kWaitForever = 0xFFFFFFFF;
@@ -89,7 +89,7 @@ void StartFromSyncState(void* ctx, uint32_t param, float time, const char* name)
     *reinterpret_cast<SyncCallback*>(machine + 0x14) = {object, 0x82396690, 0, 4};
     *reinterpret_cast<SyncCallback*>(machine + 0x24) = {object, 0x823966A0, 0, 4};
 
-    hsmContext_SetNextState(machine, 2);
+    fsmMachine_SetNextState(machine, 2);
     *reinterpret_cast<float*>(base + 0x440) = time;
 }
 
@@ -108,7 +108,7 @@ void io_ProcessStateTransition(io* self) {
     self->m_stateFlag2 = 0;
 
     const uint8_t performed = io_ExecuteStateAction(self);
-    LoopObject* const loop = g_loop_obj_ptr;
+    LoopObject* const loop = g_pShell;
     if (performed != 0) {
         loop->m_counter--;
     }
@@ -169,11 +169,11 @@ void pg_8058(void* channelContext) {
                 sysIpcThread_Suspend(thread);
                 sysIpcHandle_Close(thread);
             }
-            pg_6DC0_g(channel->m_hThreadSemaphore, 1, nullptr);
+            sysIpcReleaseSema(channel->m_hThreadSemaphore, 1, nullptr);
             channel->m_bThreadRunning = 0;
         }
     }
-    pg_6DC0_g(channel->m_hLock, 1, nullptr);
+    sysIpcReleaseSema(channel->m_hLock, 1, nullptr);
 }
 
 namespace {
@@ -243,7 +243,7 @@ struct ThreadStarter {
 
 extern "C" void game_7868(void* object, int32_t enable) __asm__("_game_7868");    // @ 0x82227868
 extern "C" void* g_binkVideoPlayer;                                   // @ 0x825EB988 - in fact the graphics device
-extern void* lbl_826064F4;
+extern void* g_pDrawBucketManager;
 extern void* lbl_82606600;                                            // event handle
 extern uint8_t lbl_825C40FF;
 
@@ -262,17 +262,17 @@ void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
         return;
     }
 
-    game_7868(lbl_826064F4, 1);
-    pg_6ED8_g(lbl_82606600);
+    game_7868(g_pDrawBucketManager, 1);
+    sysIpcResetEvent(lbl_82606600);
     grcDevice_ReleaseThreadOwnership(g_binkVideoPlayer);
 
     std::memcpy(starter->m_params, params, sizeof(starter->m_params));
     starter->m_unk07 = flag;
-    pg_6C40_g(starter->m_hEvent1C);
-    pg_6C40_g(starter->m_hEvent14);
+    sysIpcSetEvent(starter->m_hEvent1C);
+    sysIpcSetEvent(starter->m_hEvent14);
     sysThread_WaitTimeout(starter->m_hStarted, kWaitForever);
     if (starter->m_unk07 != 0) {
-        pg_6C40_g(starter->m_hEvent14);
+        sysIpcSetEvent(starter->m_hEvent14);
     }
 
     starter->m_bRunning = 1;
@@ -314,11 +314,11 @@ struct InputStatus {
 
 }  // namespace
 
-extern "C" void* pg_C2A0_g(void* registry, uint32_t key) __asm__("_pg_C2A0_g");    // @ 0x821DC2A0 - looks up a record
+extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key) __asm__("_xmlNodeStruct_GetChild");  // @ 0x821DC2A0 (was pg_C2A0_g) - looks up a record
 extern "C" void util_E8E8(void* owner, const char* nodeName, const char* animName,
                           int32_t flag) __asm__("_util_E8E8");                      // @ 0x8237E8E8
-extern void* lbl_8271A310;                                            // registry
-extern void* g_input_obj_ptr;                                         // @ 0x825EAB28
+extern void* g_pLevelDataManager;                                     // registry
+extern void* g_pGameData;                                             // @ 0x825EAB28
 
 /**
  * pg_EBC8_h @ 0x8237EBC8 | size: 0x160
@@ -328,9 +328,9 @@ extern void* g_input_obj_ptr;                                         // @ 0x825
  */
 void pg_EBC8_h(void* context, const void* message) {
     NamedNodeOwner* const owner = static_cast<NamedNodeOwner*>(context);
-    const InputStatus* const input = static_cast<const InputStatus*>(g_input_obj_ptr);
+    const InputStatus* const input = static_cast<const InputStatus*>(g_pGameData);
 
-    const char* const name = static_cast<RegistryRecord*>(pg_C2A0_g(lbl_8271A310, input->m_recordKey))->m_pName;
+    const char* const name = static_cast<RegistryRecord*>(xmlNodeStruct_GetChild(g_pLevelDataManager, input->m_recordKey))->m_pName;
     if (name == nullptr) {
         return;
     }

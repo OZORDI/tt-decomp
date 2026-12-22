@@ -49,8 +49,8 @@ struct EvtAcceptJoinRequestFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dee88
-    virtual void vfn_2();  // [2] @ 0x823dee98
+    virtual void GetId(int flags); // [1] @ 0x823dee88 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dee98 (was vfn_2)
 };
 
 // ── rage::EvtAcceptJoinRequestSucceeded  [vtable @ 0x82072D94] ──────────────────────────
@@ -58,8 +58,8 @@ struct EvtAcceptJoinRequestSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dee68
-    virtual void vfn_2();  // [2] @ 0x823dee78
+    virtual void GetId(int flags); // [1] @ 0x823dee68 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dee78 (was vfn_2)
 };
 
 // ── rage::EvtAcceptLeaveRequestFailed  [vtable @ 0x82073170] ──────────────────────────
@@ -67,8 +67,8 @@ struct EvtAcceptLeaveRequestFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0698
-    virtual void vfn_2();  // [2] @ 0x823e06a8
+    virtual void GetId(int flags); // [1] @ 0x823e0698 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e06a8 (was vfn_2)
 };
 
 // ── rage::EvtAcceptLeaveRequestSucceeded  [vtable @ 0x8207315C] ──────────────────────────
@@ -81,8 +81,8 @@ struct EvtAcquireHostFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e1888
-    virtual void vfn_2();  // [2] @ 0x823e1898
+    virtual void GetId(int flags); // [1] @ 0x823e1888 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e1898 (was vfn_2)
 };
 
 // ── rage::EvtAcquireHostSucceeded  [vtable @ 0x82073458] ──────────────────────────
@@ -90,8 +90,8 @@ struct EvtAcquireHostSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e1868
-    virtual void vfn_2();  // [2] @ 0x823e1878
+    virtual void GetId(int flags); // [1] @ 0x823e1868 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e1878 (was vfn_2)
 };
 
 // ── rage::EvtApplyConfigFailed  [vtable @ 0x82072A64] ──────────────────────────
@@ -99,8 +99,8 @@ struct EvtApplyConfigFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd988
-    virtual void vfn_2();  // [2] @ 0x823dd998
+    virtual void GetId(int flags); // [1] @ 0x823dd988 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd998 (was vfn_2)
 };
 
 // ── rage::EvtArbGuestRegister  [vtable @ 0x820733E4] ──────────────────────────
@@ -108,8 +108,8 @@ struct EvtArbGuestRegister {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e1818
-    virtual void vfn_2();  // [2] @ 0x823e1828
+    virtual void GetId(int flags); // [1] @ 0x823e1818 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e1828 (was vfn_2)
 };
 
 // ── rage::EvtArbRegisterFailed  [vtable @ 0x820746D0] ──────────────────────────
@@ -117,8 +117,8 @@ struct EvtArbRegisterFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f3298
-    virtual void vfn_2();  // [2] @ 0x823f32a8
+    virtual void GetId(int flags); // [1] @ 0x823f3298 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f32a8 (was vfn_2)
 };
 
 // ── rage::EvtArbRegisterSucceeded  [vtable @ 0x820746BC] ──────────────────────────
@@ -126,8 +126,8 @@ struct EvtArbRegisterSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f3278
-    virtual void vfn_2();  // [2] @ 0x823f3288
+    virtual void GetId(int flags); // [1] @ 0x823f3278 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f3288 (was vfn_2)
 };
 
 // ── rage::EvtChangePresence  [vtable @ 0x820729CC] ──────────────────────────
@@ -135,8 +135,8 @@ struct EvtChangePresence {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd750
-    virtual void vfn_2();  // [2] @ 0x823dd760
+    virtual void GetId(int flags); // [1] @ 0x823dd750 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd760 (was vfn_2)
 };
 
 // ── rage::EvtChangePresenceFailed  [vtable @ 0x820728B4] ──────────────────────────
@@ -144,8 +144,8 @@ struct EvtChangePresenceFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd548
-    virtual void vfn_2();  // [2] @ 0x823dd558
+    virtual void GetId(int flags); // [1] @ 0x823dd548 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd558 (was vfn_2)
 };
 
 // ── rage::EvtChangePresenceSucceeded  [vtable @ 0x820728A0] ──────────────────────────
@@ -153,8 +153,8 @@ struct EvtChangePresenceSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd528
-    virtual void vfn_2();  // [2] @ 0x823dd538
+    virtual void GetId(int flags); // [1] @ 0x823dd528 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd538 (was vfn_2)
 };
 
 // ── rage::EvtClosedConnection  [vtable @ 0x82072A08] ──────────────────────────
@@ -162,8 +162,8 @@ struct EvtClosedConnection {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd8c0
-    virtual void vfn_2();  // [2] @ 0x823dd8d0
+    virtual void GetId(int flags); // [1] @ 0x823dd8c0 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd8d0 (was vfn_2)
 };
 
 // ── rage::EvtCreateFailed  [vtable @ 0x82072A28] ──────────────────────────
@@ -171,8 +171,8 @@ struct EvtCreateFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd928
-    virtual void vfn_2();  // [2] @ 0x823dd938
+    virtual void GetId(int flags); // [1] @ 0x823dd928 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd938 (was vfn_2)
 };
 
 // ── rage::EvtCreateSucceeded  [vtable @ 0x82072AA0] ──────────────────────────
@@ -180,8 +180,8 @@ struct EvtCreateSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd9e8
-    virtual void vfn_2();  // [2] @ 0x823dd9f8
+    virtual void GetId(int flags); // [1] @ 0x823dd9e8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd9f8 (was vfn_2)
 };
 
 // ── rage::EvtDestroy  [vtable @ 0x82072968] ──────────────────────────
@@ -189,8 +189,8 @@ struct EvtDestroy {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd668
-    virtual void vfn_2();  // [2] @ 0x823dd678
+    virtual void GetId(int flags); // [1] @ 0x823dd668 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd678 (was vfn_2)
 };
 
 // ── rage::EvtDestroyFailed  [vtable @ 0x82072990] ──────────────────────────
@@ -198,8 +198,8 @@ struct EvtDestroyFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd6a8
-    virtual void vfn_2();  // [2] @ 0x823dd6b8
+    virtual void GetId(int flags); // [1] @ 0x823dd6a8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd6b8 (was vfn_2)
 };
 
 // ── rage::EvtDestroySucceeded  [vtable @ 0x8207297C] ──────────────────────────
@@ -207,8 +207,8 @@ struct EvtDestroySucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd688
-    virtual void vfn_2();  // [2] @ 0x823dd698
+    virtual void GetId(int flags); // [1] @ 0x823dd688 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd698 (was vfn_2)
 };
 
 // ── rage::EvtDoGuestMigrate  [vtable @ 0x82074540] ──────────────────────────
@@ -216,8 +216,8 @@ struct EvtDoGuestMigrate {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f2588
-    virtual void vfn_2();  // [2] @ 0x823f2598
+    virtual void GetId(int flags); // [1] @ 0x823f2588 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f2598 (was vfn_2)
 };
 
 // ── rage::EvtDroppedConnection  [vtable @ 0x820729F4] ──────────────────────────
@@ -225,8 +225,8 @@ struct EvtDroppedConnection {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd8a0
-    virtual void vfn_2();  // [2] @ 0x823dd8b0
+    virtual void GetId(int flags); // [1] @ 0x823dd8a0 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd8b0 (was vfn_2)
 };
 
 // ── rage::EvtEnd  [vtable @ 0x8207292C] ──────────────────────────
@@ -234,8 +234,8 @@ struct EvtEnd {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd608
-    virtual void vfn_2();  // [2] @ 0x823dd618
+    virtual void GetId(int flags); // [1] @ 0x823dd608 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd618 (was vfn_2)
 };
 
 // ── rage::EvtEndFailed  [vtable @ 0x82072954] ──────────────────────────
@@ -243,8 +243,8 @@ struct EvtEndFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd648
-    virtual void vfn_2();  // [2] @ 0x823dd658
+    virtual void GetId(int flags); // [1] @ 0x823dd648 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd658 (was vfn_2)
 };
 
 // ── rage::EvtEndSucceeded  [vtable @ 0x82072940] ──────────────────────────
@@ -252,8 +252,8 @@ struct EvtEndSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd628
-    virtual void vfn_2();  // [2] @ 0x823dd638
+    virtual void GetId(int flags); // [1] @ 0x823dd628 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd638 (was vfn_2)
 };
 
 // ── rage::EvtFindSessionCancel  [vtable @ 0x820740C4] ──────────────────────────
@@ -261,8 +261,8 @@ struct EvtFindSessionCancel {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823ee130
-    virtual void vfn_2();  // [2] @ 0x823ee140
+    virtual void GetId(int flags); // [1] @ 0x823ee130 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823ee140 (was vfn_2)
 };
 
 // ── rage::EvtFindSessionOnline  [vtable @ 0x820740EC] ──────────────────────────
@@ -270,8 +270,8 @@ struct EvtFindSessionOnline {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823ee1d0
-    virtual void vfn_2();  // [2] @ 0x823ee1e0
+    virtual void GetId(int flags); // [1] @ 0x823ee1d0 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823ee1e0 (was vfn_2)
 };
 
 // ── rage::EvtFindSessionSyslink  [vtable @ 0x820740D8] ──────────────────────────
@@ -279,8 +279,8 @@ struct EvtFindSessionSyslink {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823ee150
-    virtual void vfn_2();  // [2] @ 0x823ee160
+    virtual void GetId(int flags); // [1] @ 0x823ee150 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823ee160 (was vfn_2)
 };
 
 // ── rage::EvtGuestCreate  [vtable @ 0x820729B8] ──────────────────────────
@@ -288,8 +288,8 @@ struct EvtGuestCreate {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd730
-    virtual void vfn_2();  // [2] @ 0x823dd740
+    virtual void GetId(int flags); // [1] @ 0x823dd730 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd740 (was vfn_2)
 };
 
 // ── rage::EvtGuestCreateSucceeded  [vtable @ 0x82072A3C] ──────────────────────────
@@ -297,8 +297,8 @@ struct EvtGuestCreateSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd948
-    virtual void vfn_2();  // [2] @ 0x823dd958
+    virtual void GetId(int flags); // [1] @ 0x823dd948 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd958 (was vfn_2)
 };
 
 // ── rage::EvtHostChangePresenceSucceeded  [vtable @ 0x8207288C] ──────────────────────────
@@ -306,8 +306,8 @@ struct EvtHostChangePresenceSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd508
-    virtual void vfn_2();  // [2] @ 0x823dd518
+    virtual void GetId(int flags); // [1] @ 0x823dd508 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd518 (was vfn_2)
 };
 
 // ── rage::EvtHostCreate  [vtable @ 0x820729A4] ──────────────────────────
@@ -315,8 +315,8 @@ struct EvtHostCreate {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd6c8
-    virtual void vfn_2();  // [2] @ 0x823dd6d8
+    virtual void GetId(int flags); // [1] @ 0x823dd6c8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd6d8 (was vfn_2)
 };
 
 // ── rage::EvtJoin  [vtable @ 0x82072DE4] ──────────────────────────
@@ -325,8 +325,8 @@ struct EvtJoin {
 
     // ── virtual methods ──
     virtual ~EvtJoin();                  // [0] @ 0x823ee170
-    virtual void ScalarDtor(int flags); // [1] @ 0x823deee8
-    virtual void vfn_2();  // [2] @ 0x823deef8
+    virtual void GetId(int flags); // [1] @ 0x823deee8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823deef8 (was vfn_2)
 };
 
 // ── rage::EvtJoinAccepted  [vtable @ 0x82074388] ──────────────────────────
@@ -334,8 +334,8 @@ struct EvtJoinAccepted {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823efd48
-    virtual void vfn_2();  // [2] @ 0x823efd58
+    virtual void GetId(int flags); // [1] @ 0x823efd48 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823efd58 (was vfn_2)
 };
 
 // ── rage::EvtJoinDenied  [vtable @ 0x8207439C] ──────────────────────────
@@ -343,8 +343,8 @@ struct EvtJoinDenied {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823efd68
-    virtual void vfn_2();  // [2] @ 0x823efd78
+    virtual void GetId(int flags); // [1] @ 0x823efd68 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823efd78 (was vfn_2)
     virtual void vfn_63();  // [63] @ 0x8244f778
 };
 
@@ -353,8 +353,8 @@ struct EvtJoinFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823ded88
-    virtual void vfn_2();  // [2] @ 0x823ded98
+    virtual void GetId(int flags); // [1] @ 0x823ded88 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823ded98 (was vfn_2)
 };
 
 // ── rage::EvtJoinReply  [vtable @ 0x82072E20] ──────────────────────────
@@ -362,8 +362,8 @@ struct EvtJoinReply {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823def48
-    virtual void vfn_2();  // [2] @ 0x823def58
+    virtual void GetId(int flags); // [1] @ 0x823def48 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823def58 (was vfn_2)
 };
 
 // ── rage::EvtJoinRequest  [vtable @ 0x82072E0C] ──────────────────────────
@@ -371,8 +371,8 @@ struct EvtJoinRequest {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823def28
-    virtual void vfn_2();  // [2] @ 0x823def38
+    virtual void GetId(int flags); // [1] @ 0x823def28 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823def38 (was vfn_2)
 };
 
 // ── rage::EvtJoinSucceeded  [vtable @ 0x82072CF4] ──────────────────────────
@@ -380,8 +380,8 @@ struct EvtJoinSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823ded68
-    virtual void vfn_2();  // [2] @ 0x823ded78
+    virtual void GetId(int flags); // [1] @ 0x823ded68 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823ded78 (was vfn_2)
 };
 
 // ── rage::EvtKillConnection  [vtable @ 0x820729E0] ──────────────────────────
@@ -394,8 +394,8 @@ struct EvtLeave {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e06f8
-    virtual void vfn_2();  // [2] @ 0x823e0708
+    virtual void GetId(int flags); // [1] @ 0x823e06f8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0708 (was vfn_2)
 };
 
 // ── rage::EvtLeaveAccepted  [vtable @ 0x82074440] ──────────────────────────
@@ -403,8 +403,8 @@ struct EvtLeaveAccepted {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f1510
-    virtual void vfn_2();  // [2] @ 0x823f1520
+    virtual void GetId(int flags); // [1] @ 0x823f1510 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f1520 (was vfn_2)
 };
 
 // ── rage::EvtLeaveDenied  [vtable @ 0x82074454] ──────────────────────────
@@ -412,8 +412,8 @@ struct EvtLeaveDenied {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f1530
-    virtual void vfn_2();  // [2] @ 0x823f1540
+    virtual void GetId(int flags); // [1] @ 0x823f1530 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f1540 (was vfn_2)
 };
 
 // ── rage::EvtLeaveFailed  [vtable @ 0x820730D0] ──────────────────────────
@@ -421,8 +421,8 @@ struct EvtLeaveFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0598
-    virtual void vfn_2();  // [2] @ 0x823e05a8
+    virtual void GetId(int flags); // [1] @ 0x823e0598 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e05a8 (was vfn_2)
 };
 
 // ── rage::EvtLeaveRequest  [vtable @ 0x820731D4] ──────────────────────────
@@ -430,8 +430,8 @@ struct EvtLeaveRequest {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0738
-    virtual void vfn_2();  // [2] @ 0x823e0748
+    virtual void GetId(int flags); // [1] @ 0x823e0738 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0748 (was vfn_2)
 };
 
 // ── rage::EvtLeaveSucceeded  [vtable @ 0x820730BC] ──────────────────────────
@@ -439,8 +439,8 @@ struct EvtLeaveSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0578
-    virtual void vfn_2();  // [2] @ 0x823e0588
+    virtual void GetId(int flags); // [1] @ 0x823e0578 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0588 (was vfn_2)
 };
 
 // ── rage::EvtLocalJoinFailed  [vtable @ 0x82072D30] ──────────────────────────
@@ -448,8 +448,8 @@ struct EvtLocalJoinFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dedc8
-    virtual void vfn_2();  // [2] @ 0x823dedd8
+    virtual void GetId(int flags); // [1] @ 0x823dedc8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dedd8 (was vfn_2)
 };
 
 // ── rage::EvtLocalJoinSucceeded  [vtable @ 0x82072D1C] ──────────────────────────
@@ -457,8 +457,8 @@ struct EvtLocalJoinSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823deda8
-    virtual void vfn_2();  // [2] @ 0x823dedb8
+    virtual void GetId(int flags); // [1] @ 0x823deda8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dedb8 (was vfn_2)
 };
 
 // ── rage::EvtLocalLeaveFailed  [vtable @ 0x820730F8] ──────────────────────────
@@ -466,8 +466,8 @@ struct EvtLocalLeaveFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e05d8
-    virtual void vfn_2();  // [2] @ 0x823e05e8
+    virtual void GetId(int flags); // [1] @ 0x823e05d8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e05e8 (was vfn_2)
 };
 
 // ── rage::EvtLocalLeaveSucceeded  [vtable @ 0x820730E4] ──────────────────────────
@@ -475,8 +475,8 @@ struct EvtLocalLeaveSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e05b8
-    virtual void vfn_2();  // [2] @ 0x823e05c8
+    virtual void GetId(int flags); // [1] @ 0x823e05b8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e05c8 (was vfn_2)
 };
 
 // ── rage::EvtMigrateAsGuestFailed  [vtable @ 0x82073494] ──────────────────────────
@@ -484,8 +484,8 @@ struct EvtMigrateAsGuestFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e18c8
-    virtual void vfn_2();  // [2] @ 0x823e18d8
+    virtual void GetId(int flags); // [1] @ 0x823e18c8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e18d8 (was vfn_2)
 };
 
 // ── rage::EvtMigrateAsGuestSucceeded  [vtable @ 0x82073480] ──────────────────────────
@@ -493,8 +493,8 @@ struct EvtMigrateAsGuestSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e18a8
-    virtual void vfn_2();  // [2] @ 0x823e18b8
+    virtual void GetId(int flags); // [1] @ 0x823e18a8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e18b8 (was vfn_2)
 };
 
 // ── rage::EvtMigrateFailed  [vtable @ 0x820728DC] ──────────────────────────
@@ -502,8 +502,8 @@ struct EvtMigrateFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd588
-    virtual void vfn_2();  // [2] @ 0x823dd598
+    virtual void GetId(int flags); // [1] @ 0x823dd588 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd598 (was vfn_2)
 };
 
 // ── rage::EvtMigrateSession  [vtable @ 0x82073444] ──────────────────────────
@@ -511,8 +511,8 @@ struct EvtMigrateSession {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e1848
-    virtual void vfn_2();  // [2] @ 0x823e1858
+    virtual void GetId(int flags); // [1] @ 0x823e1848 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e1858 (was vfn_2)
 };
 
 // ── rage::EvtMigrateSucceeded  [2 vtables — template/MI] ──────────────────────────
@@ -520,8 +520,8 @@ struct EvtMigrateSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd568
-    virtual void vfn_2();  // [2] @ 0x823dd578
+    virtual void GetId(int flags); // [1] @ 0x823dd568 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd578 (was vfn_2)
 };
 
 // ── rage::EvtReceivedConfig  [vtable @ 0x820744E4] ──────────────────────────
@@ -529,8 +529,8 @@ struct EvtReceivedConfig {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f2158
-    virtual void vfn_2();  // [2] @ 0x823f2168
+    virtual void GetId(int flags); // [1] @ 0x823f2158 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f2168 (was vfn_2)
 };
 
 // ── rage::EvtRemoteJoin  [vtable @ 0x82072DF8] ──────────────────────────
@@ -539,8 +539,8 @@ struct EvtRemoteJoin {
 
     // ── virtual methods ──
     virtual ~EvtRemoteJoin();                  // [0] @ 0x823e7ee8
-    virtual void ScalarDtor(int flags); // [1] @ 0x823def08
-    virtual void vfn_2();  // [2] @ 0x823def18
+    virtual void GetId(int flags); // [1] @ 0x823def08 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823def18 (was vfn_2)
 };
 
 // ── rage::EvtRemoteJoinFailed  [vtable @ 0x82072D58] ──────────────────────────
@@ -548,8 +548,8 @@ struct EvtRemoteJoinFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dee08
-    virtual void vfn_2();  // [2] @ 0x823dee18
+    virtual void GetId(int flags); // [1] @ 0x823dee08 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dee18 (was vfn_2)
 };
 
 // ── rage::EvtRemoteJoinSucceeded  [vtable @ 0x82072D44] ──────────────────────────
@@ -557,8 +557,8 @@ struct EvtRemoteJoinSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dede8
-    virtual void vfn_2();  // [2] @ 0x823dedf8
+    virtual void GetId(int flags); // [1] @ 0x823dede8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dedf8 (was vfn_2)
 };
 
 // ── rage::EvtRemoteLeave  [vtable @ 0x820731C0] ──────────────────────────
@@ -566,8 +566,8 @@ struct EvtRemoteLeave {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0718
-    virtual void vfn_2();  // [2] @ 0x823e0728
+    virtual void GetId(int flags); // [1] @ 0x823e0718 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0728 (was vfn_2)
 };
 
 // ── rage::EvtRemoteLeaveFailed  [vtable @ 0x82073120] ──────────────────────────
@@ -575,8 +575,8 @@ struct EvtRemoteLeaveFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0618
-    virtual void vfn_2();  // [2] @ 0x823e0628
+    virtual void GetId(int flags); // [1] @ 0x823e0618 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0628 (was vfn_2)
 };
 
 // ── rage::EvtRemoteLeaveSucceeded  [vtable @ 0x8207310C] ──────────────────────────
@@ -584,8 +584,8 @@ struct EvtRemoteLeaveSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e05f8
-    virtual void vfn_2();  // [2] @ 0x823e0608
+    virtual void GetId(int flags); // [1] @ 0x823e05f8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0608 (was vfn_2)
 };
 
 // ── rage::EvtRequestConfigFailed  [vtable @ 0x82072A50] ──────────────────────────
@@ -593,8 +593,8 @@ struct EvtRequestConfigFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd968
-    virtual void vfn_2();  // [2] @ 0x823dd978
+    virtual void GetId(int flags); // [1] @ 0x823dd968 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd978 (was vfn_2)
 };
 
 // ── rage::EvtRequestJoinFailed  [vtable @ 0x82072D80] ──────────────────────────
@@ -602,8 +602,8 @@ struct EvtRequestJoinFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dee48
-    virtual void vfn_2();  // [2] @ 0x823dee58
+    virtual void GetId(int flags); // [1] @ 0x823dee48 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dee58 (was vfn_2)
 };
 
 // ── rage::EvtRequestJoinSucceeded  [vtable @ 0x82072D6C] ──────────────────────────
@@ -611,8 +611,8 @@ struct EvtRequestJoinSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dee28
-    virtual void vfn_2();  // [2] @ 0x823dee38
+    virtual void GetId(int flags); // [1] @ 0x823dee28 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dee38 (was vfn_2)
 };
 
 // ── rage::EvtRequestLeaveFailed  [vtable @ 0x82073148] ──────────────────────────
@@ -620,8 +620,8 @@ struct EvtRequestLeaveFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0658
-    virtual void vfn_2();  // [2] @ 0x823e0668
+    virtual void GetId(int flags); // [1] @ 0x823e0658 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0668 (was vfn_2)
 };
 
 // ── rage::EvtRequestLeaveSucceeded  [vtable @ 0x82073134] ──────────────────────────
@@ -629,8 +629,8 @@ struct EvtRequestLeaveSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e0638
-    virtual void vfn_2();  // [2] @ 0x823e0648
+    virtual void GetId(int flags); // [1] @ 0x823e0638 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e0648 (was vfn_2)
 };
 
 // ── rage::EvtSessionJoinFailed  [vtable @ 0x82072DD0] ──────────────────────────
@@ -638,8 +638,8 @@ struct EvtSessionJoinFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823deec8
-    virtual void vfn_2();  // [2] @ 0x823deed8
+    virtual void GetId(int flags); // [1] @ 0x823deec8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823deed8 (was vfn_2)
 };
 
 // ── rage::EvtSessionJoinSucceeded  [vtable @ 0x82072DBC] ──────────────────────────
@@ -647,8 +647,8 @@ struct EvtSessionJoinSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823deea8
-    virtual void vfn_2();  // [2] @ 0x823deeb8
+    virtual void GetId(int flags); // [1] @ 0x823deea8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823deeb8 (was vfn_2)
 };
 
 // ── rage::EvtSessionLeaveFailed  [vtable @ 0x82073198] ──────────────────────────
@@ -656,8 +656,8 @@ struct EvtSessionLeaveFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e06d8
-    virtual void vfn_2();  // [2] @ 0x823e06e8
+    virtual void GetId(int flags); // [1] @ 0x823e06d8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e06e8 (was vfn_2)
 };
 
 // ── rage::EvtSessionLeaveSucceeded  [vtable @ 0x82073184] ──────────────────────────
@@ -665,8 +665,8 @@ struct EvtSessionLeaveSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823e06b8
-    virtual void vfn_2();  // [2] @ 0x823e06c8
+    virtual void GetId(int flags); // [1] @ 0x823e06b8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823e06c8 (was vfn_2)
 };
 
 // ── rage::EvtSessionMigrateFailed  [vtable @ 0x82074568] ──────────────────────────
@@ -674,8 +674,8 @@ struct EvtSessionMigrateFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f25c8
-    virtual void vfn_2();  // [2] @ 0x823f25d8
+    virtual void GetId(int flags); // [1] @ 0x823f25c8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f25d8 (was vfn_2)
 };
 
 // ── rage::EvtSessionMigrateSucceeded  [vtable @ 0x82074554] ──────────────────────────
@@ -683,8 +683,8 @@ struct EvtSessionMigrateSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823f25a8
-    virtual void vfn_2();  // [2] @ 0x823f25b8
+    virtual void GetId(int flags); // [1] @ 0x823f25a8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823f25b8 (was vfn_2)
 };
 
 // ── rage::EvtStart  [vtable @ 0x820728F0] ──────────────────────────
@@ -692,8 +692,8 @@ struct EvtStart {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd5a8
-    virtual void vfn_2();  // [2] @ 0x823dd5b8
+    virtual void GetId(int flags); // [1] @ 0x823dd5a8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd5b8 (was vfn_2)
 };
 
 // ── rage::EvtStartFailed  [vtable @ 0x82072918] ──────────────────────────
@@ -701,8 +701,8 @@ struct EvtStartFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd5e8
-    virtual void vfn_2();  // [2] @ 0x823dd5f8
+    virtual void GetId(int flags); // [1] @ 0x823dd5e8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd5f8 (was vfn_2)
 };
 
 // ── rage::EvtStartInProgressSession  [vtable @ 0x82072A78] ──────────────────────────
@@ -710,8 +710,8 @@ struct EvtStartInProgressSession {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd9a8
-    virtual void vfn_2();  // [2] @ 0x823dd9b8
+    virtual void GetId(int flags); // [1] @ 0x823dd9a8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd9b8 (was vfn_2)
 };
 
 // ── rage::EvtStartSessionFailed  [vtable @ 0x82072A8C] ──────────────────────────
@@ -719,8 +719,8 @@ struct EvtStartSessionFailed {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd9c8
-    virtual void vfn_2();  // [2] @ 0x823dd9d8
+    virtual void GetId(int flags); // [1] @ 0x823dd9c8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd9d8 (was vfn_2)
 };
 
 // ── rage::EvtStartSucceeded  [vtable @ 0x82072904] ──────────────────────────
@@ -728,8 +728,8 @@ struct EvtStartSucceeded {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823dd5c8
-    virtual void vfn_2();  // [2] @ 0x823dd5d8
+    virtual void GetId(int flags); // [1] @ 0x823dd5c8 (was ScalarDtor)
+    virtual void GetName();  // [2] @ 0x823dd5d8 (was vfn_2)
 };
 
 } // namespace rage
@@ -869,7 +869,7 @@ struct hsmEvent {
 
     // ── virtual methods ──
     virtual ~hsmEvent();                  // [0] @ 0x823dd6e8
-    virtual void* GetTypeInfo() = 0;      // [1] Returns RTTI type info pointer
+    virtual void* GetId() = 0;            // [1] Returns RTTI type info pointer (was GetTypeInfo)
     virtual const char* GetName() = 0;    // [2] Returns event name string
 };
 

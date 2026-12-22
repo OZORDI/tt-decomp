@@ -16,10 +16,10 @@ struct gdVibActuator {
 
     // ── virtual methods ──
     virtual ~gdVibActuator();                  // [0] @ 0x8220e940
-    virtual void vfn_3();  // [3] @ 0x8220ebd8
-    virtual void PostLoadProperties();  // [20] @ 0x8220eb70
-    virtual void Validate();  // [21] @ 0x8220ebb8
-    virtual void PostLoadChildren();  // [22] @ 0x8220ead0
+    virtual void PostLoadChildren();  // [3] @ 0x8220ebd8 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x8220eb70 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220ebb8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220ead0 (was PostLoadChildren)
 };
 
 // ── gdVibEffect  [vtable @ 0x8204A1D4] ──────────────────────────
@@ -28,10 +28,10 @@ struct gdVibEffect {
 
     // ── virtual methods ──
     virtual ~gdVibEffect();                  // [0] @ 0x8240dcb8
-    virtual void vfn_3();  // [3] @ 0x8220ee28
-    virtual void PostLoadProperties();  // [20] @ 0x8220edc0
-    virtual void Validate();  // [21] @ 0x8220ee08
-    virtual void PostLoadChildren();  // [22] @ 0x8220ed28
+    virtual void PostLoadChildren();  // [3] @ 0x8220ee28 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x8220edc0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220ee08 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220ed28 (was PostLoadChildren)
 };
 
 // ── gdVibEvent  [vtable @ 0x8204A244] ──────────────────────────
@@ -41,9 +41,9 @@ struct gdVibEvent {
 
     // ── virtual methods ──
     virtual ~gdVibEvent();                  // [0] @ 0x8220f8b0
-    virtual void PostLoadProperties();  // [20] @ 0x8220fa50
-    virtual void Validate();  // [21] @ 0x8220faa8
-    virtual void PostLoadChildren();  // [22] @ 0x8220f9b0
+    virtual void IsType();              // [20] @ 0x8220fa50 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220faa8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220f9b0 (was PostLoadChildren)
     virtual void vfn_23();  // [23] @ 0x8220f918
 
 };
@@ -61,10 +61,10 @@ struct gdVibSample {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x8220e8f8
-    virtual void PostLoadProperties();  // [20] @ 0x8220e840
-    virtual void Validate();  // [21] @ 0x8220e888
-    virtual void PostLoadChildren();  // [22] @ 0x8220e7a0
+    virtual void PostLoadProperties();  // [2] @ 0x8220e8f8 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x8220e840 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220e888 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220e7a0 (was PostLoadChildren)
 };
 
 // ── gdVibrator  [vtable @ 0x8204A0F4] ──────────────────────────

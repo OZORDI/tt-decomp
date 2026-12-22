@@ -14,8 +14,8 @@ int      xe_XexCheckEcutablePrivilege_5DBC(uint32_t privilege);  /* @ 0x82585DBC
 int32_t  ExGetXConfigSetting(uint32_t category, uint32_t setting, void* value,
                              uint32_t valueSize, uint32_t* requiredSize); /* @ 0x82585DAC */
 uint32_t XGetLanguage(void);                                     /* @ 0x82585CFC */
-void*    rage_AllocInternal(uint32_t size, uint32_t attributes); /* @ 0x820C01B8 */
-void     _locale_register(void* memory, uint32_t attributes);    /* @ 0x820C02D0, frees */
+void*    XMemAlloc(uint32_t size, uint32_t attributes); /* @ 0x820C01B8 (was rage_AllocInternal) */
+void     XMemFree(void* memory, uint32_t attributes);            /* @ 0x820C02D0 (was _locale_register), frees */
 uint32_t xam_XamShowMessageBoxUIEx_5CEC(uint32_t user, const WideChar* title, const WideChar* text,
                              uint32_t buttonCount, const WideChar* const* buttons,
                              uint32_t focusedButton, uint32_t flags,
@@ -83,7 +83,7 @@ static WideChar* CopyMessage(uint32_t index)
         ++length;
     }
 
-    WideChar* const copy = (WideChar*)rage_AllocInternal(
+    WideChar* const copy = (WideChar*)XMemAlloc(
         (uint32_t)((length + 1) * sizeof(WideChar)), kMessageHeapTag);
     if (copy != NULL) {
         for (size_t i = 0; i <= length; ++i) {
@@ -149,9 +149,9 @@ int _check_xdk_version(void)
         WideChar* const button = CopyMessage(kButtonIndex[language]);
         if (button != NULL) {
             ShowMessage(text, button, 1);
-            _locale_register(button, kMessageHeapTag);
+            XMemFree(button, kMessageHeapTag);
         }
-        _locale_register(text, kMessageHeapTag);
+        XMemFree(text, kMessageHeapTag);
     }
     return 1;
 }

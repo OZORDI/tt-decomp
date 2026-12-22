@@ -29,7 +29,7 @@ using pongnet::Pointer;
 using rage::netBitBuffer;
 
 extern "C" {
-extern void* g_networkTimingObject;   // PONGNET @ 0x8271A328
+extern void* g_pPongNet;              // PONGNET @ 0x8271A328
 extern uint8_t lbl_825DEEB0[];        // type descriptor of rage::snGamer
 extern uint8_t lbl_825DEECC[];        // type descriptor of Gamer
 }
@@ -261,7 +261,7 @@ bool ReadGamerName(netBitBuffer& buffer, netGamerName& gamer) {
 
 /** SinglesNetworkClient::vfn_9 @ 0x823941D0 | size: 0x28 */
 void SinglesNetworkClient::vfn_9() {
-    void* tuningData = Pointer(g_networkTimingObject, 0x04);
+    void* tuningData = Pointer(g_pPongNet, 0x04);
     m_unk100E = true;
     m_unk100F = false;
     m_unk1010 = Field<float>(tuningData, 0x14C);

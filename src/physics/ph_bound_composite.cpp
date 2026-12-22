@@ -13,9 +13,9 @@
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
 extern void snListNode_Init(void* node);                                // @ 0x82121B00
-extern void LocomotionStateAnim_3AD8_g(void* matrix, void* parent);    // @ 0x820C3AD8, matrix = matrix * parent
+extern void Matrix_PostMultiply(void* matrix, void* parent);           // @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g), matrix = matrix * parent
 extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // @ 0x8228E828, recomputes the extents
-int ph_CEE0(void* bound, int destroyAtZero);                            // @ 0x8228CEE0, drops one reference
+int phBound_Release(void* bound, int destroyAtZero);                    // @ 0x8228CEE0 (was ph_CEE0), drops one reference
 
 static void* GetChild(const phBoundCompositeLayout* composite, int index) {
     return phGuestPtr(phGuestPtr<const uint32_t>(composite->m_pChildren)[index]);
@@ -50,7 +50,7 @@ void phBoundComposite_CalcAABB(void* self, const phMat44* matrix) {
     phBound_CalcAABB(self, matrix);
     for (int i = 0; i < composite->m_childCount; i++) {
         phMat44 world = phGuestPtr<const phMat44>(composite->m_pChildMatrices)[i];
-        LocomotionStateAnim_3AD8_g(&world, const_cast<phMat44*>(matrix));
+        Matrix_PostMultiply(&world, const_cast<phMat44*>(matrix));
         void* child = GetChild(composite, i);
         if (child != nullptr) {
             phGuestVCall<3>(child, static_cast<const phMat44*>(&world));
@@ -269,7 +269,7 @@ void phBoundComposite_CopyFrom(void* self, const void* sourceBound) {
     const phMat44* sourceMatrices = phGuestPtr<const phMat44>(source->m_unk74);
     for (int i = 0; i < composite->m_childCount; i++) {
         if (g_phBoundRefCounting && children[i] != 0) {
-            ph_CEE0(phGuestPtr(children[i]), 0);
+            phBound_Release(phGuestPtr(children[i]), 0);
         }
         children[i] = 0;
 

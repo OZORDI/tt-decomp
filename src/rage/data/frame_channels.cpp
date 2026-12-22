@@ -8,7 +8,7 @@
 
 #include "../memory/memory_internal.hpp"
 
-extern "C" void* xe_EC88(uint32_t byteCount);  // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 extern void ke_DFC0(void* element);            // @ 0x8224DFC0 — constructs an array element
 
 namespace {
@@ -45,7 +45,7 @@ uint32_t* Elements(const ChannelArray& array) {
 }
 
 uint32_t* NewElements(uint32_t count) {
-    auto* elements = static_cast<uint32_t*>(xe_EC88(count > 0x3FFFFFFF ? 0xFFFFFFFF : count * 4));
+    auto* elements = static_cast<uint32_t*>(rage_Alloc(count > 0x3FFFFFFF ? 0xFFFFFFFF : count * 4));
     if (elements != nullptr) {
         for (int32_t i = 0; i < static_cast<int32_t>(count); ++i) {
             ke_DFC0(&elements[i]);

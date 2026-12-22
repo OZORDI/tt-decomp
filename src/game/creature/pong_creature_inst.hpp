@@ -104,7 +104,7 @@ struct FragList {
 };
 
 /** Replaces the archetype of an instance. @ 0x822C9030 */
-void pongCreatureInst_9030_g(void* instance, void* archetype);
+void phInst_SetArchetype(void* instance, void* archetype);
 
 /** Calls virtual slot 11, 12, 13 or 14 of an object. @ 0x8211CC48, 0x8211CC58, 0x8211CC68, 0x8211CC78 */
 void pongCreatureInst_CC48_p42(void* object);

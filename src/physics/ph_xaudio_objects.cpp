@@ -17,8 +17,8 @@
 extern "C" {
 void RtlEnterCriticalSection(void* criticalSection);
 void RtlLeaveCriticalSection(void* criticalSection);
-extern "C" void* rage_01B8(uint32_t size, uint32_t allocationTag);       // rage allocate @ 0x820C01B8
-extern "C" void _locale_register(void* memory, uint32_t allocationTag);  // rage free @ 0x820C02D0
+extern "C" void* XMemAlloc(uint32_t size, uint32_t allocationTag);       // rage allocate @ 0x820C01B8 (was rage_01B8)
+extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage free @ 0x820C02D0 (was _locale_register)
 }
 
 extern void  thunk_rage_free(void* memory);         // @ 0x820C0120
@@ -56,7 +56,7 @@ void ReleaseField(void* object, uint32_t offset) {
 /** Frees the block whose address is stored at `offset`, if any, and clears the pointer. */
 void FreeField(void* object, uint32_t offset, uint32_t allocationTag) {
     if (void* block = PointerAt(object, offset)) {
-        _locale_register(block, allocationTag);
+        XMemFree(block, allocationTag);
         FieldAt<uint32_t>(object, offset) = 0;
     }
 }
@@ -372,7 +372,7 @@ void util_C788(void* object) {
     }
     FreeField(object, 0x0, 0x608A2002);
     FreeField(object, 0x4, 0x618A0009);
-    _locale_register(object, 0x618A8006);
+    XMemFree(object, 0x618A8006);
 }
 
 /** phInst_B120_w @ 0x8256B120 | size: 0x98 — slot 1: destroys the object */
@@ -389,7 +389,7 @@ void phInst_B120_w(void* object) {
     }
     FreeField(object, 0x28, 0x618A0003);
     util_C788(PointerAt(object, 0x10));
-    _locale_register(object, 0x618A8011);
+    XMemFree(object, 0x618A8011);
 }
 
 /**
@@ -403,7 +403,7 @@ int32_t msgMsgSink_B538_w(void* owner, void* source, uint32_t kind, void** outOb
     const uint32_t kEntryCount = 10;
     int32_t result = 0;
 
-    void* object = rage_01B8(0x48, 0x618A8011);
+    void* object = XMemAlloc(0x48, 0x618A8011);
     if (object != nullptr) {
         FieldAt<uint32_t>(object, 0x00) = 0x825C25B0;
         FieldAt<uint32_t>(object, 0x04) = AddressOf(source);
@@ -419,7 +419,7 @@ int32_t msgMsgSink_B538_w(void* owner, void* source, uint32_t kind, void** outOb
         } else {
             FieldAt<uint8_t>(object, 0x3C) = 0xFF;
         }
-        void* entries = rage_01B8(FieldAt<uint32_t>(object, 0x14) * 8, 0x618A0003);
+        void* entries = XMemAlloc(FieldAt<uint32_t>(object, 0x14) * 8, 0x618A0003);
         FieldAt<uint32_t>(object, 0x28) = AddressOf(entries);
         if (entries != nullptr) {
             *outObject = object;

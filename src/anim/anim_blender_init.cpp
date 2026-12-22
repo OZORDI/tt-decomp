@@ -71,7 +71,7 @@ extern const float kDefaultBlend;     // @ 0x8202D110
 // Player input system global pointer.
 // Used to resolve the player side offset for mirroring.
 // @ 0x825EAB28 (.data, 4 bytes) — named SDA global
-extern void* g_input_obj_ptr;
+extern void* g_pGameData;
 
 // Player-side mirror plane — 16-byte aligned vec4 in SDA region.
 // When the player is on the mirrored side, positions are reflected
@@ -186,7 +186,7 @@ struct crAnimBlenderState {
  *
  * Callers:
  *   pcrEmoteBlender_vfn_3 (Reset), pcrPostPointBlender_vfn_3 (ResetState),
- *   LocomotionStateAnim_BBC8_g, pongPlayer_D908_g, game_E2B8, util_CDF0
+ *   LocomotionStateAnim_BBC8_g, pongPlayer_D908_g, game_E2B8, AnimPlayer_PlayClip
  */
 void crAnimBlenderState_Init(crAnimBlenderState* state)
 {
@@ -461,10 +461,10 @@ void pcrAnimState_ComputePosition(float* outPosition, pcrAnimState* animState)
     outPosition[2] = displacement[2];
 
     // Check player-side mirror flag
-    // g_input_obj_ptr is added to the player side offset to find the
+    // g_pGameData is added to the player side offset to find the
     // control block, then byte +64 in that block is the mirror flag.
     uint8_t* playerSideBase = static_cast<uint8_t*>(animState->m_pPlayerSideOffset);
-    uint8_t* inputBase = static_cast<uint8_t*>(g_input_obj_ptr);
+    uint8_t* inputBase = static_cast<uint8_t*>(g_pGameData);
     uint8_t mirrorFlag = *(playerSideBase + reinterpret_cast<uintptr_t>(inputBase) + 64);
 
     if (mirrorFlag != 0) {

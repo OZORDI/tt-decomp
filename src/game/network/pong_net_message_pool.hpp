@@ -15,7 +15,7 @@
 #include <new>
 
 extern "C" {
-extern "C" void* xe_EC88(uint32_t byteCount);   // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 extern "C" void  rage_free(void* block);   // @ 0x820C00C0 — operator delete
 }
 
@@ -157,7 +157,7 @@ public:
         if (m_pPool != nullptr) {
             return;
         }
-        void* block = xe_EC88(static_cast<uint32_t>(sizeof(Pool)));
+        void* block = rage_Alloc(static_cast<uint32_t>(sizeof(Pool)));
         m_pPool = block != nullptr ? new (block) Pool : nullptr;
     }
 

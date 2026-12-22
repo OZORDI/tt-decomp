@@ -28,9 +28,9 @@ struct gdAssetData {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void PostLoadProperties();  // [20] @ 0x82212580
-    virtual void Validate();  // [21] @ 0x822125d8
-    virtual void PostLoadChildren();  // [22] @ 0x822125c8
+    virtual void IsType();              // [20] @ 0x82212580 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x822125d8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x822125c8 (was PostLoadChildren)
 };
 
 // ── gdAssetDataFile  [vtable @ 0x8204A788] ──────────────────────────
@@ -84,9 +84,9 @@ struct gdAudData {
 
     // ── virtual methods ──
     virtual ~gdAudData();                  // [0] @ 0x82217580
-    virtual void PostLoadProperties();  // [20] @ 0x82217690
-    virtual void Validate();  // [21] @ 0x822176d8
-    virtual void PostLoadChildren();  // [22] @ 0x822175f8
+    virtual void IsType();              // [20] @ 0x82217690 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x822176d8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x822175f8 (was PostLoadChildren)
 };
 
 // ── gdCamData  [vtable @ 0x8204C1A4] ──────────────────────────
@@ -95,10 +95,10 @@ struct gdCamData {
 
     // ── virtual methods ──
     virtual ~gdCamData();                  // [0] @ 0x82217858
-    virtual void vfn_2();  // [2] @ 0x82217ba0
-    virtual void PostLoadProperties();  // [20] @ 0x822178d0
-    virtual void Validate();  // [21] @ 0x822179f8
-    virtual void PostLoadChildren();  // [22] @ 0x82217918
+    virtual void PostLoadProperties();  // [2] @ 0x82217ba0 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x822178d0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x822179f8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x82217918 (was PostLoadChildren)
 };
 
 namespace gdCamDataInner {
@@ -108,7 +108,7 @@ struct xmlNodeStructCamType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x82217838
+    virtual void GetNames();  // [5] @ 0x82217838 (was vfn_5)
 };
 
 // ── gdCamData::xmlNodeStructSubCamType  [vtable @ 0x8204C230] ──────────────────────────
@@ -116,7 +116,7 @@ struct xmlNodeStructSubCamType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x82217848
+    virtual void GetNames();  // [5] @ 0x82217848 (was vfn_5)
 };
 
 } // namespace gdCamDataInner
@@ -127,8 +127,8 @@ struct gdDrillServingData {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void PostLoadProperties();  // [20] @ 0x821ded38
-    virtual void PostLoadChildren();  // [22] @ 0x821ded90
+    virtual void IsType();              // [20] @ 0x821ded38 (was PostLoadProperties)
+    virtual void GetTypeName();       // [22] @ 0x821ded90 (was PostLoadChildren)
 
 };
 
@@ -138,9 +138,9 @@ struct gdEnvelope {
 
     // ── virtual methods ──
     virtual ~gdEnvelope();                  // [0] @ 0x8220bb20
-    virtual void PostLoadProperties();  // [20] @ 0x8220ca08
-    virtual void Validate();  // [21] @ 0x8220cb08
-    virtual void PostLoadChildren();  // [22] @ 0x8220ca50
+    virtual void IsType();              // [20] @ 0x8220ca08 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220cb08 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220ca50 (was PostLoadChildren)
 };
 
 // ── gdITZData  [vtable @ 0x8204A934] ──────────────────────────
@@ -149,10 +149,10 @@ struct gdITZData {
 
     // ── virtual methods ──
     virtual ~gdITZData();                  // [0] @ 0x822131a8
-    virtual void vfn_2();  // [2] @ 0x822133c8
-    virtual void PostLoadProperties();  // [20] @ 0x82213208
-    virtual void Validate();  // [21] @ 0x82213308
-    virtual void PostLoadChildren();  // [22] @ 0x82213250
+    virtual void PostLoadProperties();  // [2] @ 0x822133c8 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x82213208 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x82213308 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x82213250 (was PostLoadChildren)
 };
 
 // ── gdITZDataMgr  [vtable @ 0x8204A998] ──────────────────────────
@@ -195,10 +195,10 @@ struct gdMovieData {
 
     // ── virtual methods ──
     virtual ~gdMovieData();                  // [0] @ 0x8240aff0
-    virtual void vfn_2();  // [2] @ 0x8240b168
-    virtual void PostLoadProperties();  // [20] @ 0x8240afa8
-    virtual void Validate();  // [21] @ 0x8240b058
-    virtual void PostLoadChildren();  // [22] @ 0x82305a78
+    virtual void PostLoadProperties();  // [2] @ 0x8240b168 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x8240afa8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8240b058 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x82305a78 (was PostLoadChildren)
 };
 
 namespace gdMovieDataInner {
@@ -208,8 +208,8 @@ struct xmlNodeStructMovieType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x8240af90
-    virtual void vfn_6();  // [6] @ 0x8240afa0
+    virtual void GetNames();  // [5] @ 0x8240af90 (was vfn_5)
+    virtual void GetNumNames();  // [6] @ 0x8240afa0 (was vfn_6)
 };
 
 } // namespace gdMovieDataInner
@@ -220,9 +220,9 @@ struct gdNetData {
 
     // ── virtual methods ──
     virtual ~gdNetData();                  // [0] @ 0x82211310
-    virtual void PostLoadProperties();  // [20] @ 0x821effc8
-    virtual void Validate();  // [21] @ 0x821f0098
-    virtual void PostLoadChildren();  // [22] @ 0x821f0020
+    virtual void IsType();              // [20] @ 0x821effc8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821f0098 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821f0020 (was PostLoadChildren)
 };
 
 // ── gdNetDataFile  [vtable @ 0x8204255C] ──────────────────────────
@@ -272,9 +272,9 @@ struct gdPlyrAttr {
 
     // ── virtual methods ──
     virtual ~gdPlyrAttr();                  // [0] @ 0x8220da58
-    virtual void PostLoadProperties();  // [20] @ 0x8220dbe0
-    virtual void Validate();  // [21] @ 0x8220dc28
-    virtual void PostLoadChildren();  // [22] @ 0x8220dab8
+    virtual void IsType();              // [20] @ 0x8220dbe0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220dc28 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220dab8 (was PostLoadChildren)
 };
 
 // ── gdPlyrLimits  [vtable @ 0x82049F84] ──────────────────────────
@@ -283,9 +283,9 @@ struct gdPlyrLimits {
 
     // ── virtual methods ──
     virtual ~gdPlyrLimits();                  // [0] @ 0x8220e150
-    virtual void PostLoadProperties();  // [20] @ 0x8220e3a0
-    virtual void Validate();  // [21] @ 0x8220e3e8
-    virtual void PostLoadChildren();  // [22] @ 0x8220e328
+    virtual void IsType();              // [20] @ 0x8220e3a0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8220e3e8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8220e328 (was PostLoadChildren)
 };
 
 // ── gdProfileOptionsValues  [vtable @ 0x8204A57C] ──────────────────────────
@@ -298,9 +298,9 @@ struct gdPropData {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void PostLoadProperties();  // [20] @ 0x82211380
-    virtual void Validate();  // [21] @ 0x82211478
-    virtual void PostLoadChildren();  // [22] @ 0x822113d8
+    virtual void IsType();              // [20] @ 0x82211380 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x82211478 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x822113d8 (was PostLoadChildren)
 };
 
 namespace gdPropDataInner {
@@ -310,7 +310,7 @@ struct xmlNodeStructPropType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x82211300
+    virtual void GetNames();  // [5] @ 0x82211300 (was vfn_5)
 };
 
 } // namespace gdPropDataInner
@@ -394,10 +394,10 @@ struct gdViewData {
 
     // ── virtual methods ──
     virtual ~gdViewData();                  // [0] @ 0x82217d60
-    virtual void vfn_2();  // [2] @ 0x82217f68
-    virtual void PostLoadProperties();  // [20] @ 0x82217dc8
-    virtual void Validate();  // [21] @ 0x82217eb8
-    virtual void PostLoadChildren();  // [22] @ 0x82217e10
+    virtual void PostLoadProperties();  // [2] @ 0x82217f68 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x82217dc8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x82217eb8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x82217e10 (was PostLoadChildren)
 };
 
 

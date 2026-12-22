@@ -8,15 +8,15 @@
 
 #include "pong_player.hpp"
 
-extern void* g_input_obj_ptr;  // @ 0x825EAB28
+extern void* g_pGameData;      // @ 0x825EAB28
 extern void* g_pGlobalClock;   // @ 0x8271A304
 
 extern "C" int  io_Input_poll_9D68(void* inputObj);                             // @ 0x821C9D68
 extern void game_AF18(vec3* outDelta, void* physicsBound,
                       const vec3* velocity, const vec3* position);          // @ 0x820CAF18
-extern void pg_E6E0_msg(int messageId, int flags, int count, void* data);   // @ 0x8225E6E0
+extern void PostGameMessage(int messageId, int flags, int count, void* data);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
-extern bool util_CDF0(void* blender, const void* clipDesc, uint32_t flags);  // @ 0x8224CDF0, false if locked
+extern bool AnimPlayer_PlayClip(void* blender, const void* clipDesc, uint32_t flags);  // @ 0x8224CDF0 (was util_CDF0), false if locked
 
 static constexpr float kZero               = 0.0f;   // @ 0x8202D110
 static constexpr float kHalf               = 0.5f;   // @ 0x8202D10C
@@ -91,7 +91,7 @@ bool pongPlayer_IsLocoStateReady(void* locoState) {
 }
 
 /**
- * pongPlayer_9CD0_g @ 0x821C9CD0 | size: 0x94
+ * gdGameData_GetPlayerArea @ 0x821C9CD0 (was pongPlayer_9CD0_g) | size: 0x94
  *
  * Computes the X/Z rectangle that a player's position is clamped to.
  *
@@ -104,8 +104,8 @@ bool pongPlayer_IsLocoStateReady(void* locoState) {
  * Half of the clock object's +0x18 value is added to the Z offset. The fourth
  * float of each output is not written.
  */
-extern "C" void pongPlayer_9CD0_g(void* courtData, int playerIndex,
-                                  void* outLower, void* outUpper) {
+extern "C" void gdGameData_GetPlayerArea(void* courtData, int playerIndex,
+                                         void* outLower, void* outUpper) {
     auto* lower = static_cast<vec3*>(outLower);
     auto* upper = static_cast<vec3*>(outUpper);
 
@@ -171,7 +171,7 @@ void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
     const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
         static_cast<const uint8_t*>(creature) + 0xCC);
     vec3 lower, upper;
-    pongPlayer_9CD0_g(g_input_obj_ptr, playerIndex, &lower, &upper);
+    gdGameData_GetPlayerArea(g_pGameData, playerIndex, &lower, &upper);
 
     outTarget->x = ClampToRange(outTarget->x, lower.x, upper.x);
     outTarget->z = ClampToRange(outTarget->z, lower.z, upper.z);
@@ -211,7 +211,7 @@ void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound) {
     const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
         static_cast<const uint8_t*>(physicsBound) + 0x44);
     vec3 lower, upper;
-    pongPlayer_9CD0_g(g_input_obj_ptr, playerIndex, &lower, &upper);
+    gdGameData_GetPlayerArea(g_pGameData, playerIndex, &lower, &upper);
 
     out->x = ClampToRange(out->x, lower.x, upper.x);
     out->z = ClampToRange(out->z, lower.z, upper.z);
@@ -241,7 +241,7 @@ static bool pongAnimState_StartClip(void* animState, float startTime) {
     const void* frame = ReadGuestPtr<void>(ReadGuestPtr<void>(animState, 4), frameIndex * 4);
     void* clip = ReadGuestPtr<void>(frame, 0x10);
 
-    if (!util_CDF0(bytes + 0x10, clip, 0)) {
+    if (!AnimPlayer_PlayClip(bytes + 0x10, clip, 0)) {
         return false;
     }
 
@@ -255,7 +255,7 @@ static bool pongAnimState_StartClip(void* animState, float startTime) {
 
     const uint32_t slot = *reinterpret_cast<uint32_t*>(bytes + 0x198);
     const uint32_t mask = (slot & 0x20) ? 0u : (1u << (slot & 0x1F));  // PPC slw
-    pg_E6E0_msg(0x1011, static_cast<uint8_t>(mask), 0, nullptr);
+    PostGameMessage(0x1011, static_cast<uint8_t>(mask), 0, nullptr);
     return true;
 }
 
@@ -277,7 +277,7 @@ bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime) {
 
     float strength = kZero;
 
-    if (static_cast<uint8_t>(io_Input_poll_9D68(g_input_obj_ptr)) == 0) {
+    if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
         auto* swingData = ReadGuestPtr<pongSwingData>(playerState, 0x94);
         vec3 target = {};
         pongPlayer_ComputeSwingStrength(swingData, kSwingInputStrength, &strength, &target);

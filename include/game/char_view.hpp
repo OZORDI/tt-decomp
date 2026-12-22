@@ -48,10 +48,10 @@ public:
 class pongAttractState : public pongStateBase {
 public:
     ~pongAttractState() override = default;         // [0]  @ 0x823083F8, leaves the context alone
-    void OnCreate(int argument) override;           // [7]  @ 0x823057E8 (shared)
-    void OnDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
-    void OnEnter(int previousState) override;       // [11] @ 0x823058E0
-    void OnExit(int nextState) override;            // [12] @ 0x823059A8
+    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x823058E0 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x823059A8 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x82305A60
     void Init() override;                           // [14] @ 0x82305800
 
@@ -69,7 +69,7 @@ struct charViewCharData : public xmlDataNode {
     ~charViewCharData() override;                   // [0]  @ 0x821D05D8 (shared)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240B238
     void RegisterFields() override;                 // [21] @ 0x8240B280
-    const char* GetKey() const override;            // [22] @ 0x8230A4F8
+    const char* GetTypeName() const override;       // [22] @ 0x8230A4F8 (was GetKey)
 
     char* m_name = nullptr;                         // +0x10  "Name"
     float m_maxHeightOffset = 0.0f;                 // +0x14  "MaxHeightOffset"
@@ -123,11 +123,11 @@ struct charViewData : public xmlDataNode {
 
     charViewData();                                 //      @ 0x8240B358
     ~charViewData() override;                       // [0]  @ 0x8240B530
-    void OnFieldsLoaded() override;                 // [2]  @ 0x8240B598
-    void OnChildrenLoaded() override;               // [3]  @ 0x8240B5C0
+    void PostLoadProperties() override;             // [2]  @ 0x8240B598 (was OnFieldsLoaded)
+    void PostLoadChildren() override;               // [3]  @ 0x8240B5C0 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240B310
     void RegisterFields() override;                 // [21] @ 0x8240B770
-    const char* GetKey() const override;            // [22] @ 0x8231F408
+    const char* GetTypeName() const override;       // [22] @ 0x8231F408 (was GetKey)
 
     float m_lowResTimer = 0.0f;                     // +0x10  seconds before a character is loaded
     float m_highResTimer = 0.0f;                    // +0x14  the same for its detailed model
@@ -218,10 +218,10 @@ private:
 class pongCharViewState : public pongStateBase {
 public:
     ~pongCharViewState() override;                  // [0]  @ 0x8230C490
-    void OnCreate(int argument) override;           // [7]  @ 0x823057E8 (shared)
-    void OnDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
-    void OnEnter(int previousState) override;       // [11] @ 0x8230C5F8
-    void OnExit(int nextState) override;            // [12] @ 0x8230C6B0
+    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x8230C5F8 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x8230C6B0 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x8230A4E8
     void Init() override;                           // [14] @ 0x8230C4F8
 

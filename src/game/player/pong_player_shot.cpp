@@ -157,7 +157,7 @@ void pongPlayer_6A98_g(void* object) {
 void pongPlayer::UpdateSwingTrajectory() {
     const pongMatchSlots* slots = MatchSlots();
     const int32_t slot = m_inputSlotIdx;
-    const void* record = pg_9C00_g(g_input_obj_ptr, static_cast<uint32_t>(slot));
+    const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot));
     const float recordValue = FieldAt<float>(ReadGuestPtr<void>(record, 0x28), 0x9C);
 
     pongPlayer_EF38_g(m_pSwingTracker, m_swingStrengthX, m_swingStrengthY, m_unk1C0, recordValue,
@@ -173,7 +173,7 @@ void pongPlayer::UpdateSwingTrajectory() {
  * rest position.
  */
 void pongPlayer::InitMovementAndContact() {
-    pongPlayer_5C00_g(this, 0);
+    pongPlayer_SetPlayMode(this, 0);
     if (MatchSlots()->m_controlMode[m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(this))
         return;
 
@@ -191,12 +191,12 @@ void pongPlayer::InitMovementAndContact() {
  * when there is no such entry or byte 6 of the match configuration is 0.
  */
 void pongPlayer::UpdateServeSpeed() {
-    const int32_t current = FieldAt<int32_t>(g_pMatchState, 0x1C);
-    const int32_t count   = FieldAt<int32_t>(g_pMatchState, 0x08);
+    const int32_t current = FieldAt<int32_t>(g_pCamShotMgr, 0x1C);
+    const int32_t count   = FieldAt<int32_t>(g_pCamShotMgr, 0x08);
 
-    float speed = g_kFloatConst_D108;
+    float speed = g_kFloatOne;
     if (current >= 0 && current < count - 1 && FieldAt<uint8_t>(g_pMatchConfig, 6)) {
-        const uint32_t* entries = ReadGuestPtr<uint32_t>(g_pMatchState, 0x0C);
+        const uint32_t* entries = ReadGuestPtr<uint32_t>(g_pCamShotMgr, 0x0C);
         const void* values = ReadGuestPtr<void>(
             ReadGuestPtr<void>(GuestPtr<void>(entries[current + 1]), 0x08), 0x28);
         const int32_t firstPlayer = MatchSlots()->m_side[0] ^ FieldAt<uint8_t>(g_pMatchConfig, 5);

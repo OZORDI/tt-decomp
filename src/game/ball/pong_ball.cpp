@@ -25,8 +25,8 @@ constexpr uint32_t kPongSurfaceMaterial = 2;
 
 }  // namespace
 
-extern void* g_game_state_ptr;            // @ 0x8271A2F8  pongLerpCorrection; its corrected queue predicts the ball
-extern void* lbl_82606564;                // @ 0x82606564  holds the net object at +0x44
+extern void* g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection; its corrected queue predicts the ball
+extern void* g_pLevelMgr;                 // @ 0x82606564  holds the net object at +0x44
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_unk825CAEE0;            // @ 0x825CAEE0  compared as a frame number
 extern vec3 g_unk82619D00;                // @ 0x82619D00  velocity of the last hit on the net
@@ -42,7 +42,7 @@ extern void game_AD58(void* audio, float impactSquared, int collision,
 namespace {
 
 pongRing<pongLerpEntry, 120>& Prediction() {
-    const pongLerpCorrection* state = static_cast<const pongLerpCorrection*>(g_game_state_ptr);
+    const pongLerpCorrection* state = static_cast<const pongLerpCorrection*>(g_pBallPredictManager);
     return GuestPtr<pongLerpQueueOwner>(state->m_pCorrected)->m_queue.m_ring;
 }
 
@@ -216,7 +216,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
     case BALL_HIT_PLAYER: {
         const float threshold = GuestPtr<pongBallAudio>(m_pAudio)->m_unk310 * 0.0001f;  // @ 0x82079B18
         const int target      = IsOnSideOf(1, contactZ) ? 1 : 0;
-        pg_E6E0_msg(impactSquared > threshold ? 9 : 8, 1 << target, 0, nullptr);
+        PostGameMessage(impactSquared > threshold ? 9 : 8, 1 << target, 0, nullptr);
         break;
     }
 
@@ -224,13 +224,13 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
         if (Prediction().m_count == 0) {
             const int slot = IsOnSideOf(0, contactZ) ? 0 : 1;
             if (g_unk825CAEE0 - m_tableHitFrame[slot] > 5)
-                pg_E6E0_msg(slot == 0 ? 1 : 2, 0x80, 0, nullptr);
+                PostGameMessage(slot == 0 ? 1 : 2, 0x80, 0, nullptr);
             m_tableHitFrame[slot] = g_unk825CAEE0;
         }
         break;
 
     default:
-        pg_E6E0_msg(10, 0x80, 0, nullptr);
+        PostGameMessage(10, 0x80, 0, nullptr);
         if (collision != BALL_HIT_UNKNOWN)
             return;
         break;
@@ -315,7 +315,7 @@ void pongNet_36E8(void* net, float timeUntilHit, const vec3* position, const vec
     hitVelocity = { hitVelocity.x * fade, hitVelocity.y * fade, hitVelocity.z * fade,
                     hitVelocity._pad * fade };
 
-    void* cameraData  = GuestPtr<void>(g_cameraDataPtr);
+    void* cameraData  = GuestPtr<void>(g_pReplayMgr);
     const float hitTime = FieldAt<float>(g_pongMatchTiming, 0x34) + timeUntilHit;
     const float before  = -__builtin_fmaf(timeUntilHit, g_blendCurveOffset, -hitTime);
     float& unkA4 = FieldAt<float>(net, 0xA4);
@@ -356,9 +356,9 @@ void pongBallInstance::HandleNetCollision() {
         return;
 
     const float time = std::fabs(CallVirtual<vec3*>(this, 2)[3].z / sum) * frameTime;
-    if (FieldAt<uint8_t>(g_loop_obj_ptr, 0x240))
+    if (FieldAt<uint8_t>(g_pShell, 0x240))
         return;
-    void* net = ReadGuestPtr<void>(lbl_82606564, 0x44);
+    void* net = ReadGuestPtr<void>(g_pLevelMgr, 0x44);
     if (!net)
         return;
 
@@ -404,8 +404,8 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         impacts->ComputeMaterialsAndVelocities();
     }
 
-    game_3860(g_game_state_ptr, 1, "pongBallInstance::ActivateBall");
-    pg_E6E0_msg(0x25, 0x40, 0, nullptr);
+    game_3860(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
+    PostGameMessage(0x25, 0x40, 0, nullptr);
 }
 
 // ── pongBallAudio, pongBallHit ───────────────────────────────────────────

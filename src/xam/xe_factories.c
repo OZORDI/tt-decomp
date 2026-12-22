@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void* xe_EC88(uint32_t byteCount);   /* operator new @ 0x820DEC88 */
+void* rage_Alloc(uint32_t byteCount);  /* operator new @ 0x820DEC88 (was xe_EC88) */
 
 /* Fields shared by the nodes that the game's XML reader builds. */
 typedef struct XmlNodeBase {
@@ -34,7 +34,7 @@ typedef struct PcrEmoteData {
 /** AllocatePcrEmoteData @ 0x820EB958 | size: 0x8C */
 void* AllocatePcrEmoteData(void)
 {
-    PcrEmoteData* const data = (PcrEmoteData*)xe_EC88(sizeof(PcrEmoteData));
+    PcrEmoteData* const data = (PcrEmoteData*)rage_Alloc(sizeof(PcrEmoteData));
     if (data != NULL) {
         *data = (PcrEmoteData){ .m_base.m_vtable = 0x8202EB64u, .m_unk14 = 0.0f };
     }
@@ -50,7 +50,7 @@ typedef struct Object82101E48 {
 /** AllocateVtableTrackedStruct32 @ 0x82101E48 | size: 0xA0 */
 void* AllocateVtableTrackedStruct32(void)
 {
-    Object82101E48* const object = (Object82101E48*)xe_EC88(sizeof(Object82101E48));
+    Object82101E48* const object = (Object82101E48*)rage_Alloc(sizeof(Object82101E48));
     if (object != NULL) {
         *object = (Object82101E48){
             .m_first.m_vtable = 0x82030154u, .m_second.m_vtable = 0x820301DCu,
@@ -84,7 +84,7 @@ _Static_assert(sizeof(Object820FD6F8) == 0x189E0, "size of the object at 0x820FD
 /** xe_D6F8 @ 0x820FD6F8 | size: 0xFC */
 void* xe_D6F8(void)
 {
-    Object820FD6F8* const object = (Object820FD6F8*)xe_EC88(sizeof(Object820FD6F8));
+    Object820FD6F8* const object = (Object820FD6F8*)rage_Alloc(sizeof(Object820FD6F8));
     /* The global has 32 bits, so a host address is cut short here. */
     g_grcDevicePtr = (uint32_t)(uintptr_t)object;
     if (object == NULL) {
@@ -106,7 +106,7 @@ void* xe_D6F8(void)
 /** gdUnlockConditionMultiBounce factory @ 0x82213CA8 | size: 0x7C */
 void* xe_3CA8(void)
 {
-    XmlNodeBase* const node = (XmlNodeBase*)xe_EC88(sizeof(XmlNodeBase));
+    XmlNodeBase* const node = (XmlNodeBase*)rage_Alloc(sizeof(XmlNodeBase));
     if (node != NULL) {
         *node = (XmlNodeBase){ .m_vtable = 0x8204B244u };
     }
@@ -124,7 +124,7 @@ typedef struct GdCSActionCharVisibleData {
 void* xe_75F8(void)
 {
     GdCSActionCharVisibleData* const data =
-        (GdCSActionCharVisibleData*)xe_EC88(sizeof(GdCSActionCharVisibleData));
+        (GdCSActionCharVisibleData*)rage_Alloc(sizeof(GdCSActionCharVisibleData));
     if (data != NULL) {
         *data = (GdCSActionCharVisibleData){
             .m_base.m_vtable = 0x82077D1Cu, .m_unk10 = 1, .m_unk14 = -1, .m_unk18 = 1,
@@ -163,7 +163,7 @@ static void* GetNode(TipData* tip)
 static TipData* NewTipData(uint32_t size, uint32_t vtable, uint32_t nodeVtable,
                            uint32_t tipKind, const int32_t* values, uint32_t valueCount)
 {
-    TipData* const tip = (TipData*)xe_EC88(size);
+    TipData* const tip = (TipData*)rage_Alloc(size);
     if (tip != NULL) {
         tip->m_base = (TipDataBase){
             .m_vtable = vtable, .m_unk08 = 1, .m_tipKind = tipKind, .m_unk10 = 1,

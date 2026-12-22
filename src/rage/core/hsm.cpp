@@ -4,10 +4,10 @@
  *
  * HSM/FSM base glue: context state transitions, nested state attachment,
  * event init, queued notifications, and helper jump-table dispatchers
- * that chain into hsmContext_SetNextState_2800.
+ * that chain into fsmMachine_SetNextState.
  *
  * Real-implementation lifts:
- *   hsmContext_SetNextState_2800  @ 0x82222800 — one-hot transition engine
+ *   fsmMachine_SetNextState  @ 0x82222800 (was hsmContext_SetNextState_2800) — one-hot transition engine
  *   hsmContext_5B40_w             @ 0x821C5B40 — mode-qualified transition (state 1)
  *   hsmContext_5BC8_fw            @ 0x821C5BC8 — zero-flag transition (state 2)
  *   jumptable_5C20                @ 0x821C5C20 — sticky-bit transition (state 2)
@@ -18,9 +18,8 @@
  *   hsmEvent_Init, HSM_QueueNotification, PostStateTransitionRequest,
  *   SetTrainingState, gmLogic_StepFrame, gmLogic_StepFrame_impl.
  *
- * Callers access the transition engine through the suffixed symbol
- * `hsmContext_SetNextState_2800`; the asm-alias wrapper lives alongside
- * the plain `hsmContext_SetNextState` definition so the two linkages match.
+ * C callers reach the transition engine through an asm-alias wrapper that
+ * lives alongside the `fsmMachine_SetNextState` definition.
  */
 
 #include <cstdint>
@@ -46,10 +45,10 @@
 //   3. On rejection, leave the state unchanged (same effect as the debug
 //      branch minus the trace emit).
 //
-// NOTE: The asm-alias `_hsmContext_SetNextState_2800` below is what every
-// downstream caller uses; keep the signatures bit-identical.
+// NOTE: The asm-alias below is what C callers use; keep the signatures
+// bit-identical.
 
-void hsmContext_SetNextState(void* context, int state) {
+void fsmMachine_SetNextState(void* context, int state) {
     if (!context) {
         return;
     }
@@ -70,19 +69,12 @@ void hsmContext_SetNextState(void* context, int state) {
     // via nop_8240E6D0 which we intentionally skip.
 }
 
-// asm-alias wrappers so C callers resolve the same body under both
-// `_hsmContext_SetNextState_2800` (suffixed, legacy scaffolds) and
-// `_hsmContext_SetNextState` (plain — used by `extern "C"` decls in ui/hud
-// and .c translation units such as render_loop.c).
-extern "C" void _c_hsmContext_SetNextState_2800(void* ctx, int state)
-    __asm__("_hsmContext_SetNextState_2800");
-extern "C" void _c_hsmContext_SetNextState_2800(void* ctx, int state) {
-    hsmContext_SetNextState(ctx, state);
-}
-extern "C" void _c_hsmContext_SetNextState_plain(void* ctx, int state)
-    __asm__("_hsmContext_SetNextState");
-extern "C" void _c_hsmContext_SetNextState_plain(void* ctx, int state) {
-    hsmContext_SetNextState(ctx, state);
+// asm-alias wrapper so C callers (`extern "C"` decls in ui/hud and .c
+// translation units such as render_loop.c) resolve the same body.
+extern "C" void _c_fsmMachine_SetNextState(void* ctx, int state)
+    __asm__("_fsmMachine_SetNextState");
+extern "C" void _c_fsmMachine_SetNextState(void* ctx, int state) {
+    fsmMachine_SetNextState(ctx, state);
 }
 
 // ─── hsmContext helpers @ 0x821C5B40 / 0x821C5BC8 / 0x821C5C20 ────────────────
@@ -149,7 +141,7 @@ void hsmContext_5B40_w(void* obj) {
     char* nameDst = reinterpret_cast<char*>(hsm) + 45;  // +0x2D
     std::strncpy(nameDst, "", kNameBufferStride);
 
-    hsmContext_SetNextState(hsm, 1);
+    fsmMachine_SetNextState(hsm, 1);
 
     // Final one-hot marker at byte (1<<16)|10220 = 0x0000_27EC from `obj`.
     constexpr uint32_t kOneHotOffset = 0x27ECu;
@@ -170,7 +162,7 @@ void hsmContext_5BC8_fw(void* obj) {
     hsm->mode_copy = mode;
     hsm->flag_2    = 0u;
 
-    hsmContext_SetNextState(hsm, 2);
+    fsmMachine_SetNextState(hsm, 2);
 
     constexpr uint32_t kOneHotOffset = 0x27ECu;
     *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(obj) + kOneHotOffset) = 2u;
@@ -192,7 +184,7 @@ void jumptable_5C20(void* obj) {
     hsm->mode_copy = mode;
     hsm->flag_2    = flag2;
 
-    hsmContext_SetNextState(hsm, 2);
+    fsmMachine_SetNextState(hsm, 2);
 
     constexpr uint32_t kOneHotOffset = 0x27ECu;
     *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(obj) + kOneHotOffset) = 3u;

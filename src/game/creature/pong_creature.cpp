@@ -28,10 +28,10 @@
 
 extern void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, 3x3 only
 
-extern void* g_render_obj_ptr;       // @ 0x825EAB2C
-extern void* g_sceneRenderObj;       // @ 0x82606430  MatchPlayerTable
+extern void* g_pMatchData;           // @ 0x825EAB2C
+extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
 extern uint32_t g_grcDevicePtr;      // @ 0x8260637C  guest address
-extern uint32_t g_cameraDataPtr;     // @ 0x8271A2EC  guest address of the game data block
+extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
 
@@ -54,7 +54,7 @@ extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  
 
 extern void* game_C5A8(void* playerState, void* frame);  // @ 0x820CC5A8  returns the blended frame
 extern void pongCreature_58B8_g(pongCreature* creature, AttachmentState* state, int arg);  // @ 0x820C58B8
-void pg_6C40_g(void* event) __asm__("_pg_6C40_g");       // @ 0x82566C40  sets an event
+void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 /** What a player has besides the parts of its model; not identified. */
 struct MatchPlayerProp {
@@ -250,12 +250,12 @@ void pongCreature::Reset(void* world, void* scene) {
     phUpdateObject_Reset(&m_update, world, scene);
 
     m_skeleton->m_rootTransform = m_instance->m_matrix;
-    util_C880(m_skeleton);
+    AnimSkeleton_ResetLocalMatrices(m_skeleton);
     LocomotionStateAnim_BBC8_g(m_animBlock);
 
-    m_mover->Reset(m_playerIndex == ((const RenderObject*)g_render_obj_ptr)->m_playerIndex);
+    m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
-    ((CreatureSlots*)g_input_obj_ptr)->m_creatureMatrix[m_playerIndex] = m_instance->m_matrix;
+    ((CreatureSlots*)g_pGameData)->m_creatureMatrix[m_playerIndex] = m_instance->m_matrix;
     m_unkC4 = 0;
     m_unkC5 = 0;
     m_unkE6 = 0;
@@ -321,7 +321,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         }
     }
 
-    MatchPlayer* player = ((const MatchPlayerTable*)g_sceneRenderObj)->GetPlayer(creature->m_playerIndex);
+    MatchPlayer* player = ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
     for (int i = 0; i < player->m_partCount; i++) {
         player->m_parts[i]->m_wasTeleported = 1;
     }
@@ -337,7 +337,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
 /** pongCreature_8FA8_g @ 0x820C8FA8 | size: 0xE8 */
 void pongCreature_8FA8_g(pongCreatureInst* instance, const float* matrix) {
     std::memcpy(instance->m_matrix, matrix, sizeof(instance->m_matrix));
-    LocomotionStateAnim_C8F8_g(instance->m_creature->m_skeleton);
+    AnimSkeleton_CalcBoneMatrices(instance->m_creature->m_skeleton);
     ((void (*)(void*, const float*))instance->m_vtable[3])(instance, matrix);
     pongCreature_6B68_g(instance->m_creature);
     CallSlot(instance, 47);
@@ -398,7 +398,7 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
     }
 
     const MatchPlayer* const player =
-        ((const MatchPlayerTable*)g_sceneRenderObj)->GetPlayer(creature->m_playerIndex);
+        ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
     if (player->m_unk1800) {
         RotateParticles(player->m_unk1800->m_state->m_source->m_simulation->m_particles, turn);
     }
@@ -437,7 +437,7 @@ static void StartAttachment(pongCreature* creature, CreatureAttachment* attachme
     constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
     attachment->m_timeStep = kFrameTime;
     attachment->m_skeleton = creature->m_skeleton;
-    pg_6C40_g(attachment->m_startEvent);
+    sysIpcSetEvent(attachment->m_startEvent);
     attachment->m_isRunning = 1;
     pongCreature_58B8_g(creature, attachment->m_state, 0);
 }
@@ -451,7 +451,7 @@ static void StartAttachment(pongCreature* creature, CreatureAttachment* attachme
  */
 void pongCreature_59C0_g(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
-    const uint8_t* gameData = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(g_cameraDataPtr));
+    const uint8_t* gameData = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(g_pReplayMgr));
     const RecordedCreature* recorded = reinterpret_cast<const RecordedCreature*>(
         gameData + 0x1BC40 + (creature->m_playerIndex ? 0xA900 : 0));
 
@@ -470,7 +470,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
             game_C5A8(creature->m_animBlock, const_cast<RecordedFrame*>(frame)));
     }
     ApplyRecordedFrame(creature->m_skeleton, frame);
-    LocomotionStateAnim_C8F8_g(creature->m_skeleton);
+    AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
     pongCreature_6B68_g(creature);
 
     // Which object this is has not been worked out; it has 16 bytes per player.

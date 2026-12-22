@@ -20,19 +20,19 @@ void** g_tls_base = (void**)0x82600000;
 // ────────────────────────────────────────────────────────────────────────────
 
 // Global UI state counter
-uint32_t g_ui_state_counter = 0;  // @ 0x825F3864
+uint32_t g_messageSinkCount = 0;  // @ 0x825F3864
 
 // UI object types array [256]
-uint32_t g_ui_object_types[256] = {0};  // @ 0x825F3868
+uint32_t g_messageSinkGroups[256] = {0};  // @ 0x825F3868
 
 // UI object pointers array [256]
-void* g_ui_object_ptrs[256] = {nullptr};  // @ 0x825F3968
+void* g_messageSinks[256] = {nullptr};    // @ 0x825F3968
 
 // UI object flags array [64]
-uint8_t g_ui_object_flags[64] = {0};  // @ 0x825F3A68
+uint8_t g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 
 // Global UI state management array
-uint32_t* g_global_ui_state = (uint32_t*)0x8271A348;
+uint32_t* g_pTourneySaveData = (uint32_t*)0x8271A348;
 
 // Global UI context pointer
 void* g_ui_context = (void*)0x8271A81C;
@@ -120,11 +120,11 @@ int32_t g_selectedCharacterIndex = -1;  // @ 0x825C76B8
 uint32_t g_charViewTypeId = 0;  // @ 0x825C2BC4
 
 // Scene render object pointers
-void* g_sceneRenderObj = nullptr;   // @ 0x82606430
-void* g_sceneRenderObj2 = nullptr;  // @ 0x8260641C
+void* g_pPlayerMgr = nullptr;       // @ 0x82606430
+void* g_pCameraMgr = nullptr;       // @ 0x8260641C
 
 // Game loop object pointer
-void* g_loop_obj_ptr = nullptr;  // @ 0x825EAB30
+void* g_pShell = nullptr;        // @ 0x825EAB30
 
 // ────────────────────────────────────────────────────────────────────────────
 // Error / Debug Strings

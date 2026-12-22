@@ -17,9 +17,9 @@ extern void game_E848(void* unlocks, int controller, int group, const char* name
 extern void atSingleton_E9F8_w(void* unlocks, int reason);              // @ 0x821EE9F8
 extern void util_94B8(void* fade, int unk1, int unk2, const void* rectA, const void* rectB);  // @ 0x823794B8
 
-extern void* lbl_8271A34C;                      // @ 0x8271A34C  unlock manager
+extern void* g_pUnlockMgr;                      // @ 0x8271A34C  unlock manager
 extern void* lbl_826063A4;                      // @ 0x826063A4  not identified; flag at +0x220
-extern ControllerRecords* g_pPlayerRecords;     // @ 0x8271A31C
+extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern const uint8_t g_defaultViewportRect[16]; // @ 0x8261A0C0  zeros
 
 namespace {
@@ -49,11 +49,11 @@ void pongTrainingDrill::SetConfig(gdTrainingDrillData* pConfig) {
 
 /** pongTrainingDrill::CallInit @ 0x8210CDA8 | size: 0x10 */
 void pongTrainingDrill::CallInit() {
-    Init();
+    Reset();
 }
 
-/** pongTrainingDrill::Init @ 0x8210CDB8 | size: 0x30 */
-void pongTrainingDrill::Init() {
+/** pongTrainingDrill::Reset @ 0x8210CDB8 | size: 0x30 */
+void pongTrainingDrill::Reset() {
     m_timer = -1.0f;
     m_numTries = 0;
     m_numSuccesses = 0;
@@ -65,7 +65,7 @@ void pongTrainingDrill::Init() {
 
 /** pongTrainingDrill::Begin @ 0x8210CDE8 | size: 0x208 */
 void pongTrainingDrill::Begin() {
-    Init();
+    Reset();
 
     TrainingHud_SetDrill(*g_pTrainingHud, GetType());
     TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries);
@@ -99,7 +99,7 @@ void pongTrainingDrill::End(pongDrillShot* /*pShot*/) {
     HideReticle();
     UpdateRating(true);
     UnlockReward();
-    atSingleton_E9F8_w(lbl_8271A34C, 5);
+    atSingleton_E9F8_w(g_pUnlockMgr, 5);
 }
 
 /** pongTrainingDrill::Update @ 0x8210D098 | size: 0x4C */
@@ -160,7 +160,7 @@ void pongTrainingDrill::IncreaseNumSuccesses(int count) {
         m_numSuccesses = maximum;
     }
     TrainingHud_SetSuccesses(*g_pTrainingHud, m_numSuccesses);
-    pg_E480(MESSAGE_SUCCESS, kSendNow, "i", 1);
+    PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", 1);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -189,8 +189,8 @@ void pongTrainingDrill::UpdateRating(bool save) {
 }
 
 void pongTrainingDrill::SaveRatingIfBetter() {
-    int32_t& best = static_cast<drillRatingTable*>(g_pDrillRatings)
-                        ->m_ratings[g_pPlayerRecords->m_activeIndex][GetType()];
+    int32_t& best = static_cast<drillRatingTable*>(g_pTrainingSaveData)
+                        ->m_ratings[g_pInputDataMgr->m_activeIndex][GetType()];
     if (best < m_rating) {
         best = m_rating;
         SendDrillMessage(MESSAGE_BEST_RATING);
@@ -203,9 +203,9 @@ void pongTrainingDrill::UnlockReward() {
     if (name == nullptr || name[0] == '\0') {
         return;
     }
-    const uint32_t controller = static_cast<uint32_t>(g_pPlayerRecords->m_activeIndex);
+    const uint32_t controller = static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex);
     if (controller <= 3) {
-        game_E848(lbl_8271A34C, static_cast<int>(controller), 5, name, 0x95, 0);
+        game_E848(g_pUnlockMgr, static_cast<int>(controller), 5, name, 0x95, 0);
     }
 }
 
@@ -213,8 +213,8 @@ void pongTrainingDrill::UnlockReward() {
 // Shots of the robot
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongTrainingDrill::SetUpShot @ 0x8210D290 | size: 0x80 */
-void pongTrainingDrill::SetUpShot(pongDrillShot* pShot) {
+/** pongTrainingDrill::SetUpBallHitData @ 0x8210D290 | size: 0x80 */
+void pongTrainingDrill::SetUpBallHitData(pongDrillShot* pShot) {
     SetUpBallSpeed(pShot);
     SetUpBallSpin(pShot);
     pShot->m_kickPitchOffset = m_pConfig->m_kickPitchOffset;

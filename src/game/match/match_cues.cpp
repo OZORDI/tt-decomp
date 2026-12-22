@@ -6,11 +6,11 @@
 #include <cstdint>
 #include <cstdio>
 
-extern void* g_input_obj_ptr;       // @ 0x825EAB28  match settings and player slots
-extern void* g_pSceneRenderObj;     // @ 0x82606410  sound manager
+extern void* g_pGameData;           // @ 0x825EAB28  match settings and player slots
+extern void* g_pAudioManager;       // @ 0x82606410  sound manager
 extern "C" uint32_t g_randomState[2];   // @ 0x825CA2C8  value, carry
 
-void* pg_9C00_g(void* slots, uint32_t playerIndex);             // @ 0x821C9C00  character of a player
+void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
 void* pg_3AE0_g(void* cuePlayer, const char* cueName);          // @ 0x821B3AE0  looks the cue up and plays it
 
 namespace {
@@ -65,20 +65,20 @@ int GetPointsPerGame(int pointsSetting) {
  * same character it is always the second one.
  */
 void PlayMatchIntroductionCues(void* cuePlayer) {
-    const CharacterView* const player1 = static_cast<CharacterView*>(pg_9C00_g(g_input_obj_ptr, 0));
-    const CharacterView* const player2 = static_cast<CharacterView*>(pg_9C00_g(g_input_obj_ptr, 1));
+    const CharacterView* const player1 = static_cast<CharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, 0));
+    const CharacterView* const player2 = static_cast<CharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, 1));
 
     const int nameForm = player1 == player2 || NextRandomFraction() >= 0.5f ? 1 : 0;
 
     // Name of the speech bank, inside the sound manager.
-    const char* const bankName = static_cast<const char*>(g_pSceneRenderObj) + 0x2C0;
+    const char* const bankName = static_cast<const char*>(g_pAudioManager) + 0x2C0;
     char cueName[kCueNameSize];
     snprintf(cueName, sizeof(cueName), "%s:%s_VS_%s", bankName, player1->m_pCueNames->m_pNames[nameForm],
              player2->m_pCueNames->m_pNames[nameForm]);
     pg_3AE0_g(cuePlayer, cueName);
 
-    const MatchLengthView* const length = static_cast<MatchLengthView*>(g_input_obj_ptr);
-    const MatchSettingsView* const settings = static_cast<MatchSettingsView*>(g_input_obj_ptr);
+    const MatchLengthView* const length = static_cast<MatchLengthView*>(g_pGameData);
+    const MatchSettingsView* const settings = static_cast<MatchSettingsView*>(g_pGameData);
     const int points = GetPointsPerGame(length->m_pointsSetting);
 
     if (settings->m_bTimed) {

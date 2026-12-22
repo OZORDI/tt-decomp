@@ -17,15 +17,15 @@
 #include "../game/pong_render.hpp"
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_loop_obj_ptr;            // @ 0x825EAB30
-extern void* g_drawBucket;                  // @ 0x826064F4  pongDrawBucketManager
+extern gameLoop* g_pShell;                  // @ 0x825EAB30
+extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
 
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 // Kernel object wrappers, bound by the labels pong_misc.cpp uses for them.
-extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_pg_C3B8_g");          // @ 0x8242C3B8
-extern "C" void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_pg_6DC0_g"); // @ 0x82566DC0
+extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
+extern "C" void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_sysIpcReleaseSema"); // @ 0x82566DC0
 
 // Asset path stack: folder names of 0x80 bytes each, then the current depth.
 struct fiAssetManager {
@@ -69,7 +69,7 @@ struct RenderThreadView {
 };
 
 RenderThreadView* GetRenderThread() {
-    return reinterpret_cast<RenderThreadView*>(static_cast<uintptr_t>(g_loop_obj_ptr->m_nUnknown556));
+    return reinterpret_cast<RenderThreadView*>(static_cast<uintptr_t>(g_pShell->m_nUnknown556));
 }
 
 // rage_DecrefAndRelease @ 0x820C2E18
@@ -254,7 +254,7 @@ void hudFlashBase::RestartMovie() {
 
 /** hudFlashBase::Draw @ 0x822EB148 | size: 0xA0 */
 void hudFlashBase::Draw() {
-    pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_drawBucket);
+    pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
     if (buckets != nullptr && buckets->m_unk68 == 0) {
         PrepareQueuedDraw();
         pongDrawBucket_AddEntry(buckets, &m_renderable, buckets->m_uiBucketMask);

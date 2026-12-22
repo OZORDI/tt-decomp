@@ -21,7 +21,7 @@
  * Known globals:
  *   g_pGrcRenderer   @ 0x825EBC58 — active grcRenderer instance
  *   g_pGrcRenderer2  @ 0x825EBC3C — secondary renderer reference
- *   g_pGrcDevice     @ 0x82606404 — active hardware device object
+ *   g_pGrcTextureFactory     @ 0x82606404 — active hardware device object
  *   g_pGameLoop      @ 0x82606400 — game-loop singleton
  *   g_kTicksPerSec   @ 0x8202D9A4 — float: CPU ticks-per-second scale
  *   g_kFrameSnapThresh @ 0x8202D108 — float: frame-time snap threshold (s)
@@ -57,7 +57,7 @@ extern struct grcSingletonSlot g_grcSubsystem2;  // @ 0x825CA8B8  (lis(-32163) +
 // Global subsystem pointers written by Startup / cleared by Shutdown
 extern void*  g_pGrcRenderer;   // @ 0x825EBC58 — grcRenderer*
 extern void*  g_pGrcRenderer2;  // @ 0x825EBC3C — secondary reference
-extern void*  g_pGrcDevice;     // @ 0x82606404 — hardware device object
+extern void*  g_pGrcTextureFactory;  // @ 0x82606404
 extern void*  g_pGameLoop;      // @ 0x82606400 — game-loop singleton
 extern uint32_t g_grcReadyFlag; // @ (lis(-32160) + 26172) — 1 when grc subsystem live
 
@@ -133,9 +133,9 @@ void grcSetup_Init(struct grcSetup* self)
 //  1. Check whether grc subsystem 1 is live; set g_grcReadyFlag accordingly.
 //  2. Check whether grc subsystem 2 is live:
 //       a. Yes → allocate a 16-byte grcDevice shell, stamp g_grcDeviceVtable,
-//                 store in g_pGrcDevice.
+//                 store in g_pGrcTextureFactory.
 //       b. No  → allocate a 76-byte physics block, construct via ph_ctor_DE00,
-//                 store in g_pGrcDevice.
+//                 store in g_pGrcTextureFactory.
 //  3. Call grc_13A0 to complete grc device initialisation.
 //  4. Allocate the 8-byte frame-buffer block; store pointer into both
 //     g_pGrcRenderer and g_pGrcRenderer2.
@@ -156,9 +156,9 @@ void grcSetup_Startup(void)
         void* dev = sysMemAllocator_Alloc(/*size*/ 16, /*align*/ 4, /*flags*/ 4);
         if (dev) {
             *(void**)dev = g_grcDeviceVtable;   // stamp vtable
-            g_pGrcDevice = dev;
+            g_pGrcTextureFactory = dev;
         } else {
-            g_pGrcDevice = NULL;
+            g_pGrcTextureFactory = NULL;
         }
     } else {
         // Large path: allocate a full physics-world object (76 bytes, align 4).
@@ -166,9 +166,9 @@ void grcSetup_Startup(void)
         void* phys = sysMemAllocator_Alloc(/*size*/ 76, /*align*/ 4, /*flags*/ 4);
         if (phys) {
             phWorld_Construct(phys);
-            g_pGrcDevice = phys;
+            g_pGrcTextureFactory = phys;
         } else {
-            g_pGrcDevice = NULL;
+            g_pGrcTextureFactory = NULL;
         }
     }
 
@@ -196,8 +196,8 @@ void grcSetup_Startup(void)
 //  3. Release and clear g_pGrcSceneB; call atSingleton_1C70_fw to deregister
 //     the scene singleton.
 //  4. Release g_pGameLoop via rage_ReleaseRef.
-//  5. If g_pGrcDevice is set: call its vtable slot 0 destructor.
-//     Clear g_pGrcDevice.
+//  5. If g_pGrcTextureFactory is set: call its vtable slot 0 destructor.
+//     Clear g_pGrcTextureFactory.
 // ===========================================================================
 void grcSetup_Shutdown(void)
 {
@@ -233,12 +233,12 @@ void grcSetup_Shutdown(void)
     datRef_Release(g_pGameLoop);
 
     // ── 5. Destroy device object via vtable destructor ───────────────────
-    if (g_pGrcDevice) {
+    if (g_pGrcTextureFactory) {
         // Call vtable slot 0 (destructor) with flag=1 (delete after dtor)
         typedef void (*VtableDtor)(void*, int);
-        void** vtbl = *(void***)g_pGrcDevice;
-        ((VtableDtor)vtbl[0])(g_pGrcDevice, 1);
-        // NOTE: g_pGrcDevice is intentionally left pointing to the
+        void** vtbl = *(void***)g_pGrcTextureFactory;
+        ((VtableDtor)vtbl[0])(g_pGrcTextureFactory, 1);
+        // NOTE: g_pGrcTextureFactory is intentionally left pointing to the
         // (now-freed) block; callers must not use it after Shutdown.
     }
 }

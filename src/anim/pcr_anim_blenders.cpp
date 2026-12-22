@@ -2,7 +2,7 @@
  * pcr_anim_blenders.cpp - full-body and face animations played on a creature
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The player's emotion after a point (lbl_8271A308 +0x40) decides which
+ * The player's emotion after a point (g_pIntensityMgr +0x40) decides which
  * reaction clip is played.
  */
 
@@ -21,8 +21,8 @@
 
 extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
 extern void atArray_Clear(void* tree);                          // @ 0x821A8070  destructor of XmlTree
-extern void pg_E6E0_msg(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern bool pongPlayer_DE98_g(void* playerState);               // @ 0x820CDE98  standing where a point starts
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
+extern bool pongPlayer_IsInReturnPosition(void* playerState);   // @ 0x820CDE98 (was pongPlayer_DE98_g)  standing where a point starts
 struct vec3;
 extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
 extern xmlDataNode* xe_7AD0_1();                                // @ 0x82227AD0  creates a plain node
@@ -38,8 +38,8 @@ struct CourtRegionOwner {
     const CourtRegion* m_region;       // +0x14
 };
 
-extern void* lbl_8271A308;               // @ 0x8271A308
-extern CourtRegionOwner* lbl_8271A30C;   // @ 0x8271A30C
+extern void* g_pIntensityMgr;            // @ 0x8271A308
+extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
 
 namespace {
 
@@ -100,7 +100,7 @@ void pcrEmoteBlender::Update() {
     m_creature->m_animObserver->OnClipPlayed(m_player.GetClip()->m_name, m_player.m_previousPhase,
                                              m_player.m_phase);
     if (!wasStopped && isStopped) {
-        pg_E6E0_msg(0x1010, static_cast<uint8_t>(1u << m_playerIndex) | 0x40, 0, nullptr);
+        PostGameMessage(0x1010, static_cast<uint8_t>(1u << m_playerIndex) | 0x40, 0, nullptr);
     }
 }
 
@@ -111,7 +111,7 @@ void pcrEmoteBlender::Update() {
  * the skipped part covers. Whether the player accepted the clip is not checked.
  */
 bool pcrEmoteBlender::Start(const AnimClip* clip, float* outMotion, float startTime) {
-    util_CDF0(&m_player, clip, (clip->m_flags & AnimClip::kLoops) ? 1 : 0);
+    AnimPlayer_PlayClip(&m_player, clip, (clip->m_flags & AnimClip::kLoops) ? 1 : 0);
 
     float phase = (clip->m_duration > 0.0f) ? startTime / clip->m_duration : 0.0f;
     phase = (phase >= 0.0f) ? phase : 0.0f;
@@ -193,8 +193,8 @@ void pcrEmoteData::RegisterFields() {
     RegisterSerializedField(this, "Emotion", &m_emotion, &g_floatFieldType, 0);
 }
 
-/** pcrEmoteData::GetKey @ 0x820EB948 | size: 0xC */
-const char* pcrEmoteData::GetKey() const {
+/** pcrEmoteData::GetTypeName @ 0x820EB948 | size: 0xC */
+const char* pcrEmoteData::GetTypeName() const {
     return "pcrEmoteData";
 }
 
@@ -272,19 +272,19 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     constexpr float kMovingThreshold = 0.1f;  // @ 0x8202CFE8
 
     const pongMover* mover = m_creature->m_mover;
-    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_input_obj_ptr);
+    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
     const bool isMoving = side * mover->m_unk30 > kMovingThreshold || side * mover->m_unk34 > kMovingThreshold;
 
     bool started = false;
-    if (!isMoving && pongPlayer_DE98_g(m_creature->m_animBlock)) {
+    if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_animBlock)) {
         m_activeEmote = SelectEmote();
         if (m_activeEmote >= 0) {
             const AnimClip* clip = m_emotes.m_data[m_activeEmote]->m_clip;
-            started = util_CDF0(&m_player, clip, 0);
+            started = AnimPlayer_PlayClip(&m_player, clip, 0);
             if (started) {
                 nop_8240E6D0("Player %d: starting post-point anim '%s'", m_playerIndex, clip->m_name);
-                pg_E6E0_msg(0x100F, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
+                PostGameMessage(0x100F, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
                 if (m_activeEmote >= 0) {
                     ++m_playCounts.m_data[m_activeEmote];
                 }
@@ -315,14 +315,14 @@ bool pcrPostPointBlender::HasClip() const {
  * the player's emotion wins.
  */
 int32_t pcrPostPointBlender::SelectEmote() const {
-    const float emotion = static_cast<const MatchEmotionView*>(lbl_8271A308)->m_emotion[m_playerIndex];
+    const float emotion = static_cast<const MatchEmotionView*>(g_pIntensityMgr)->m_emotion[m_playerIndex];
     const float* creatureMatrix =
-        static_cast<const CreatureSlots*>(g_input_obj_ptr)->m_creatureMatrix[m_playerIndex];
+        static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[m_playerIndex];
 
     int32_t best = -1;
     float bestEmotion = 0.0f;
     for (int i = 0; i < m_emotes.m_count; ++i) {
-        if (!m_paths.m_data[i]->IsInside(creatureMatrix, lbl_8271A30C->m_region)) {
+        if (!m_paths.m_data[i]->IsInside(creatureMatrix, g_pMotionRangeMgr->m_region)) {
             continue;
         }
 

@@ -24,8 +24,8 @@
 
 extern "C" void rage_free(void* ptr);
 extern void atSingleton_D6F0_w(void* object);
-extern void pg_C3B8_g(void* object, int32_t value);
-extern void pg_6F10_g(void* object);
+extern void sysThread_WaitTimeout(void* object, int32_t value);
+extern void sysIpcHandle_Close(void* object);
 extern void snNotifyHandler_Unregister(void* owner, void* handler);
 extern void rage_6968(void* object);
 extern void snSession_4EB0_w(void* object);
@@ -510,14 +510,14 @@ void atSafeDLListSimple_ctor_D610(atSafeDLListSimple* obj) {
         
         // Call cleanup on worker's thread handle at offset +8
         void* threadHandle = *(void**)(workerBase + 8);
-        pg_C3B8_g(threadHandle, -1);
+        sysThread_WaitTimeout(threadHandle, -1);
         
         // Release worker's resources at offsets +4 and +8
         void* resource1 = *(void**)(workerBase + 4);
-        pg_6F10_g(resource1);
+        sysIpcHandle_Close(resource1);
         
         void* resource2 = *(void**)(workerBase + 8);
-        pg_6F10_g(resource2);
+        sysIpcHandle_Close(resource2);
     }
     
     // Initialize embedded list at offset +44

@@ -102,183 +102,183 @@ void cmClamp::RegisterPorts() {
 
 // ── Basic arithmetic ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmAdd::GetVector @ 0x8227B158 */
-void cmAdd::GetVector(cmVec4* pOut) {
+/** cmAdd::EvaluateVector @ 0x8227B158 */
+void cmAdd::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector() + m_aPorts[1].GetVector();
 }
 
-/** cmAdd::GetFloat @ 0x8227B100 */
-void cmAdd::GetFloat(float* pOut) {
+/** cmAdd::EvaluateFloat @ 0x8227B100 */
+void cmAdd::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat() + m_aPorts[1].GetFloat();
 }
 
-/** cmAdd::GetInt @ 0x8227B0C8 */
-void cmAdd::GetInt(int32_t* pOut) {
+/** cmAdd::EvaluateInteger @ 0x8227B0C8 */
+void cmAdd::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() + m_aPorts[1].GetInt();
 }
 
-/** cmSubtract::GetVector @ 0x8227B250 */
-void cmSubtract::GetVector(cmVec4* pOut) {
+/** cmSubtract::EvaluateVector @ 0x8227B250 */
+void cmSubtract::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector() - m_aPorts[1].GetVector();
 }
 
-/** cmSubtract::GetFloat @ 0x8227B1F8 */
-void cmSubtract::GetFloat(float* pOut) {
+/** cmSubtract::EvaluateFloat @ 0x8227B1F8 */
+void cmSubtract::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat() - m_aPorts[1].GetFloat();
 }
 
-/** cmSubtract::GetInt @ 0x8227B1C0 */
-void cmSubtract::GetInt(int32_t* pOut) {
+/** cmSubtract::EvaluateInteger @ 0x8227B1C0 */
+void cmSubtract::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() - m_aPorts[1].GetInt();
 }
 
-/** cmMultiply::GetFloat @ 0x8227B2F0 */
-void cmMultiply::GetFloat(float* pOut) {
+/** cmMultiply::EvaluateFloat @ 0x8227B2F0 */
+void cmMultiply::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat() * m_aPorts[1].GetFloat();
 }
 
-/** cmMultiply::GetInt @ 0x8227B2B8 */
-void cmMultiply::GetInt(int32_t* pOut) {
+/** cmMultiply::EvaluateInteger @ 0x8227B2B8 */
+void cmMultiply::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() * m_aPorts[1].GetInt();
 }
 
-/** cmDivide::GetFloat @ 0x8227B398 */
-void cmDivide::GetFloat(float* pOut) {
+/** cmDivide::EvaluateFloat @ 0x8227B398 */
+void cmDivide::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat() / m_aPorts[1].GetFloat();
 }
 
-/** cmDivide::GetInt @ 0x8227B348 */
-void cmDivide::GetInt(int32_t* pOut) {
+/** cmDivide::EvaluateInteger @ 0x8227B348 */
+void cmDivide::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() / m_aPorts[1].GetInt();
 }
 
-/** cmModulo::GetFloat @ 0x8227B448 */
-void cmModulo::GetFloat(float* pOut) {
+/** cmModulo::EvaluateFloat @ 0x8227B448 */
+void cmModulo::EvaluateFloat(float* pOut) {
     *pOut = static_cast<float>(std::fmod(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat()));
 }
 
-/** cmModulo::GetInt @ 0x8227B3F0 */
-void cmModulo::GetInt(int32_t* pOut) {
+/** cmModulo::EvaluateInteger @ 0x8227B3F0 */
+void cmModulo::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() % m_aPorts[1].GetInt();
 }
 
-/** cmNegate::GetVector @ 0x8227B518 */
-void cmNegate::GetVector(cmVec4* pOut) {
+/** cmNegate::EvaluateVector @ 0x8227B518 */
+void cmNegate::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector() * -1.0f;
 }
 
-/** cmNegate::GetFloat @ 0x8227B4E0 */
-void cmNegate::GetFloat(float* pOut) {
+/** cmNegate::EvaluateFloat @ 0x8227B4E0 */
+void cmNegate::EvaluateFloat(float* pOut) {
     *pOut = -m_aPorts[0].GetFloat();
 }
 
-/** cmNegate::GetInt @ 0x8227B4A8 */
-void cmNegate::GetInt(int32_t* pOut) {
+/** cmNegate::EvaluateInteger @ 0x8227B4A8 */
+void cmNegate::EvaluateInteger(int32_t* pOut) {
     *pOut = -m_aPorts[0].GetInt();
 }
 
-/** cmInverse::GetFloat @ 0x8227B6D8 */
-void cmInverse::GetFloat(float* pOut) {
+/** cmInverse::EvaluateFloat @ 0x8227B6D8 */
+void cmInverse::EvaluateFloat(float* pOut) {
     *pOut = 1.0f / m_aPorts[0].GetFloat();
 }
 
-/** cmAbs::GetFloat @ 0x8227B758 */
-void cmAbs::GetFloat(float* pOut) {
+/** cmAbs::EvaluateFloat @ 0x8227B758 */
+void cmAbs::EvaluateFloat(float* pOut) {
     *pOut = std::fabs(m_aPorts[0].GetFloat());
 }
 
-/** cmAbs::GetInt @ 0x8227B718 */
-void cmAbs::GetInt(int32_t* pOut) {
+/** cmAbs::EvaluateInteger @ 0x8227B718 */
+void cmAbs::EvaluateInteger(int32_t* pOut) {
     *pOut = std::abs(m_aPorts[0].GetInt());
 }
 
-/** cmSign::GetFloat @ 0x8227B7D8 */
-void cmSign::GetFloat(float* pOut) {
+/** cmSign::EvaluateFloat @ 0x8227B7D8 */
+void cmSign::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat() >= 0.0f ? 1.0f : -1.0f;
 }
 
-/** cmSign::GetInt @ 0x8227B790 */
-void cmSign::GetInt(int32_t* pOut) {
+/** cmSign::EvaluateInteger @ 0x8227B790 */
+void cmSign::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() >= 0 ? 1 : -1;
 }
 
-/** cmMax::GetFloat @ 0x8227B838 */
-void cmMax::GetFloat(float* pOut) {
+/** cmMax::EvaluateFloat @ 0x8227B838 */
+void cmMax::EvaluateFloat(float* pOut) {
     const float a = m_aPorts[0].GetFloat();
     const float b = m_aPorts[1].GetFloat();
     *pOut = a - b >= 0.0f ? a : b;
 }
 
-/** cmMax::GetInt @ 0x8227B898 */
-void cmMax::GetInt(int32_t* pOut) {
+/** cmMax::EvaluateInteger @ 0x8227B898 */
+void cmMax::EvaluateInteger(int32_t* pOut) {
     *pOut = std::max(m_aPorts[0].GetInt(), m_aPorts[1].GetInt());
 }
 
-/** cmMin::GetFloat @ 0x8227B8E0 */
-void cmMin::GetFloat(float* pOut) {
+/** cmMin::EvaluateFloat @ 0x8227B8E0 */
+void cmMin::EvaluateFloat(float* pOut) {
     const float a = m_aPorts[0].GetFloat();
     const float b = m_aPorts[1].GetFloat();
     *pOut = a - b >= 0.0f ? b : a;
 }
 
-/** cmMin::GetInt @ 0x8227B940 */
-void cmMin::GetInt(int32_t* pOut) {
+/** cmMin::EvaluateInteger @ 0x8227B940 */
+void cmMin::EvaluateInteger(int32_t* pOut) {
     *pOut = std::min(m_aPorts[0].GetInt(), m_aPorts[1].GetInt());
 }
 
-/** cmSqrt::GetFloat @ 0x8227C318 */
-void cmSqrt::GetFloat(float* pOut) {
+/** cmSqrt::EvaluateFloat @ 0x8227C318 */
+void cmSqrt::EvaluateFloat(float* pOut) {
     *pOut = std::sqrt(m_aPorts[0].GetFloat());
 }
 
-/** cmPow::GetFloat @ 0x8227C358 */
-void cmPow::GetFloat(float* pOut) {
+/** cmPow::EvaluateFloat @ 0x8227C358 */
+void cmPow::EvaluateFloat(float* pOut) {
     *pOut = static_cast<float>(std::pow(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat()));
 }
 
 // ── Trigonometry ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmSine::GetFloat @ 0x8227B578 */
-void cmSine::GetFloat(float* pOut) {
+/** cmSine::EvaluateFloat @ 0x8227B578 */
+void cmSine::EvaluateFloat(float* pOut) {
     *pOut = std::sin(m_aPorts[0].GetFloat());
 }
 
-/** cmCosine::GetFloat @ 0x8227B5B8 */
-void cmCosine::GetFloat(float* pOut) {
+/** cmCosine::EvaluateFloat @ 0x8227B5B8 */
+void cmCosine::EvaluateFloat(float* pOut) {
     *pOut = std::cos(m_aPorts[0].GetFloat());
 }
 
-/** cmArcCosine::GetFloat @ 0x8227B5F8 */
-void cmArcCosine::GetFloat(float* pOut) {
+/** cmArcCosine::EvaluateFloat @ 0x8227B5F8 */
+void cmArcCosine::EvaluateFloat(float* pOut) {
     *pOut = std::acos(m_aPorts[0].GetFloat());
 }
 
-/** cmTangent::GetFloat @ 0x8227B638 */
-void cmTangent::GetFloat(float* pOut) {
+/** cmTangent::EvaluateFloat @ 0x8227B638 */
+void cmTangent::EvaluateFloat(float* pOut) {
     *pOut = std::tan(m_aPorts[0].GetFloat());
 }
 
-/** cmArcTangent::GetFloat @ 0x8227B678 */
-void cmArcTangent::GetFloat(float* pOut) {
+/** cmArcTangent::EvaluateFloat @ 0x8227B678 */
+void cmArcTangent::EvaluateFloat(float* pOut) {
     *pOut = std::atan2(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat());
 }
 
-/** cmFOV::GetFloat @ 0x8227C2A0 */
-void cmFOV::GetFloat(float* pOut) {
+/** cmFOV::EvaluateFloat @ 0x8227C2A0 */
+void cmFOV::EvaluateFloat(float* pOut) {
     const float distance = m_aPorts[0].GetFloat();
     const float size = m_aPorts[1].GetFloat();
     *pOut = 2.0f * std::atan2(size, 2.0f * distance);
 }
 
-/** cmAbsAngleDiff::GetFloat @ 0x8227BF68 */
-void cmAbsAngleDiff::GetFloat(float* pOut) {
+/** cmAbsAngleDiff::EvaluateFloat @ 0x8227BF68 */
+void cmAbsAngleDiff::EvaluateFloat(float* pOut) {
     const float difference = std::fabs(m_aPorts[0].GetFloat() - m_aPorts[1].GetFloat());
     const float angle = std::fmod(difference, kTwoPi);
     *pOut = angle > kPi ? kTwoPi - angle : angle;
 }
 
-/** cmAngleDiff::GetFloat @ 0x8227BFF8 */
-void cmAngleDiff::GetFloat(float* pOut) {
+/** cmAngleDiff::EvaluateFloat @ 0x8227BFF8 */
+void cmAngleDiff::EvaluateFloat(float* pOut) {
     float angle = std::fmod(m_aPorts[0].GetFloat() - m_aPorts[1].GetFloat(), kTwoPi);
     if (angle > kPi) {
         angle -= kTwoPi;
@@ -294,8 +294,8 @@ void cmAngleDiff::GetFloat(float* pOut) {
 static bool IsNearZero(float weight) { return weight < 1e-4f && weight > -1e-4f; }
 static bool IsNearOne(float weight) { return weight > 0.9999f && weight < 1.0001f; }
 
-/** cmLerp::GetVector @ 0x8227BB48 */
-void cmLerp::GetVector(cmVec4* pOut) {
+/** cmLerp::EvaluateVector @ 0x8227BB48 */
+void cmLerp::EvaluateVector(cmVec4* pOut) {
     const float weight = m_aPorts[0].GetFloat();
     if (IsNearZero(weight)) {
         *pOut = m_aPorts[1].GetVector();
@@ -308,8 +308,8 @@ void cmLerp::GetVector(cmVec4* pOut) {
     }
 }
 
-/** cmLerp::GetFloat @ 0x8227BA78 */
-void cmLerp::GetFloat(float* pOut) {
+/** cmLerp::EvaluateFloat @ 0x8227BA78 */
+void cmLerp::EvaluateFloat(float* pOut) {
     const float weight = m_aPorts[0].GetFloat();
     if (IsNearZero(weight)) {
         *pOut = m_aPorts[1].GetFloat();
@@ -322,8 +322,8 @@ void cmLerp::GetFloat(float* pOut) {
     }
 }
 
-/** cmLerp::GetInt @ 0x8227B988 — truncates towards zero */
-void cmLerp::GetInt(int32_t* pOut) {
+/** cmLerp::EvaluateInteger @ 0x8227B988 — truncates towards zero */
+void cmLerp::EvaluateInteger(int32_t* pOut) {
     const float weight = m_aPorts[0].GetFloat();
     if (IsNearZero(weight)) {
         *pOut = m_aPorts[1].GetInt();
@@ -336,8 +336,8 @@ void cmLerp::GetInt(int32_t* pOut) {
     }
 }
 
-/** cmAngleLerp::GetFloat @ 0x8227BC50 */
-void cmAngleLerp::GetFloat(float* pOut) {
+/** cmAngleLerp::EvaluateFloat @ 0x8227BC50 */
+void cmAngleLerp::EvaluateFloat(float* pOut) {
     const float weight = m_aPorts[0].GetFloat();
     if (IsNearZero(weight)) {
         *pOut = m_aPorts[1].GetFloat();
@@ -350,16 +350,16 @@ void cmAngleLerp::GetFloat(float* pOut) {
     }
 }
 
-/** cmRange::GetFloat @ 0x8227BD30 */
-void cmRange::GetFloat(float* pOut) {
+/** cmRange::EvaluateFloat @ 0x8227BD30 */
+void cmRange::EvaluateFloat(float* pOut) {
     const float value = m_aPorts[0].GetFloat();
     const float minimum = m_aPorts[1].GetFloat();
     const float maximum = m_aPorts[2].GetFloat();
     *pOut = minimum == maximum ? 1.0f : (value - minimum) / (maximum - minimum);
 }
 
-/** cmClampRange::GetFloat @ 0x8227C0A8 */
-void cmClampRange::GetFloat(float* pOut) {
+/** cmClampRange::EvaluateFloat @ 0x8227C0A8 */
+void cmClampRange::EvaluateFloat(float* pOut) {
     const float value = m_aPorts[0].GetFloat();
     const float minimum = m_aPorts[1].GetFloat();
     const float maximum = m_aPorts[2].GetFloat();
@@ -378,8 +378,8 @@ static float ClampFloat(float value, float minimum, float maximum) {
     return raised >= maximum ? maximum : raised;
 }
 
-/** cmClamp::GetVector @ 0x8227BEA0 */
-void cmClamp::GetVector(cmVec4* pOut) {
+/** cmClamp::EvaluateVector @ 0x8227BEA0 */
+void cmClamp::EvaluateVector(cmVec4* pOut) {
     const cmVec4 value = m_aPorts[0].GetVector();
     const cmVec4 minimum = m_aPorts[1].GetVector();
     const cmVec4 maximum = m_aPorts[2].GetVector();
@@ -388,13 +388,13 @@ void cmClamp::GetVector(cmVec4* pOut) {
     pOut->z = ClampFloat(value.z, minimum.z, maximum.z);
 }
 
-/** cmClamp::GetFloat @ 0x8227BE20 */
-void cmClamp::GetFloat(float* pOut) {
+/** cmClamp::EvaluateFloat @ 0x8227BE20 */
+void cmClamp::EvaluateFloat(float* pOut) {
     *pOut = ClampFloat(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat(), m_aPorts[2].GetFloat());
 }
 
-/** cmClamp::GetInt @ 0x8227BDB8 — unlike the other forms, the lower limit wins when they are crossed */
-void cmClamp::GetInt(int32_t* pOut) {
+/** cmClamp::EvaluateInteger @ 0x8227BDB8 — unlike the other forms, the lower limit wins when they are crossed */
+void cmClamp::EvaluateInteger(int32_t* pOut) {
     const int32_t maximum = m_aPorts[2].GetInt();
     const int32_t minimum = m_aPorts[1].GetInt();
     const int32_t value = m_aPorts[0].GetInt();
@@ -405,18 +405,18 @@ void cmClamp::GetInt(int32_t* pOut) {
     }
 }
 
-/** cmSlowIn::GetFloat @ 0x8227C150 */
-void cmSlowIn::GetFloat(float* pOut) {
+/** cmSlowIn::EvaluateFloat @ 0x8227C150 */
+void cmSlowIn::EvaluateFloat(float* pOut) {
     *pOut = cmEaseIn(cmSaturate(m_aPorts[0].GetFloat()));
 }
 
-/** cmSlowOut::GetFloat @ 0x8227C1A8 */
-void cmSlowOut::GetFloat(float* pOut) {
+/** cmSlowOut::EvaluateFloat @ 0x8227C1A8 */
+void cmSlowOut::EvaluateFloat(float* pOut) {
     *pOut = ph_ClampAndSin(cmSaturate(m_aPorts[0].GetFloat()));
 }
 
-/** cmSlowInOut::GetFloat @ 0x8227C248 */
-void cmSlowInOut::GetFloat(float* pOut) {
+/** cmSlowInOut::EvaluateFloat @ 0x8227C248 */
+void cmSlowInOut::EvaluateFloat(float* pOut) {
     *pOut = cmEaseInOut(cmSaturate(m_aPorts[0].GetFloat()));
 }
 
@@ -467,20 +467,20 @@ float RandomState::NextNormal() {
     return scale * second;
 }
 
-/** cmNoise::GetFloat @ 0x8227C3B8 */
-void cmNoise::GetFloat(float* pOut) {
+/** cmNoise::EvaluateFloat @ 0x8227C3B8 */
+void cmNoise::EvaluateFloat(float* pOut) {
     *pOut = s_random.NextUniform();
 }
 
-/** cmVectorNoise::GetVector @ 0x8227C418 */
-void cmVectorNoise::GetVector(cmVec4* pOut) {
+/** cmVectorNoise::EvaluateVector @ 0x8227C418 */
+void cmVectorNoise::EvaluateVector(cmVec4* pOut) {
     pOut->x = s_random.NextUniform();
     pOut->y = s_random.NextUniform();
     pOut->z = s_random.NextUniform();
 }
 
-/** cmSphericalNoise::GetVector @ 0x8227C4F8 */
-void cmSphericalNoise::GetVector(cmVec4* pOut) {
+/** cmSphericalNoise::EvaluateVector @ 0x8227C4F8 */
+void cmSphericalNoise::EvaluateVector(cmVec4* pOut) {
     do {
         pOut->x = s_random.NextUniform();
         pOut->y = s_random.NextUniform();
@@ -488,13 +488,13 @@ void cmSphericalNoise::GetVector(cmVec4* pOut) {
     } while (cmDot3(*pOut, *pOut) > 1.0f);
 }
 
-/** cmGNoise::GetFloat @ 0x8227C5F0 */
-void cmGNoise::GetFloat(float* pOut) {
+/** cmGNoise::EvaluateFloat @ 0x8227C5F0 */
+void cmGNoise::EvaluateFloat(float* pOut) {
     *pOut = s_random.NextNormal();
 }
 
-/** cmVectorGNoise::GetVector @ 0x8227C638 */
-void cmVectorGNoise::GetVector(cmVec4* pOut) {
+/** cmVectorGNoise::EvaluateVector @ 0x8227C638 */
+void cmVectorGNoise::EvaluateVector(cmVec4* pOut) {
     pOut->x = s_random.NextNormal();
     pOut->y = s_random.NextNormal();
     pOut->z = s_random.NextNormal();

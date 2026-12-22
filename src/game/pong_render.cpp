@@ -29,7 +29,7 @@ extern uint32_t g_numDrawBuckets;
 // Index of the renderable list being filled this frame. @ 0x826065DC
 extern "C" uint32_t g_phFrameIndex;
 
-extern void* g_drawBucket;                       // @ 0x826064F4
+extern void* g_pDrawBucketManager;               // @ 0x826064F4
 
 // Bucket pointers by index, filled by Load. @ 0x825EB1D8
 static pongDrawBucket* s_drawBuckets[32] = {};
@@ -101,7 +101,7 @@ pongDrawBucketManager::~pongDrawBucketManager()
     m_configBasename[0] = '\0';
     m_effectsBucketMask = 0;
     m_uiBucketMask = 0;
-    g_drawBucket = nullptr;
+    g_pDrawBucketManager = nullptr;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

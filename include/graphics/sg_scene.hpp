@@ -50,9 +50,9 @@ public:
     virtual ~sgNode();                                  // @ 0x8212B350 | slot 0
     
     // Core virtual interface
-    virtual void Initialize(pongGameContext* ctx) = 0;  // slot 1
-    virtual void Update(float deltaTime) = 0;           // slot 2
-    virtual void Draw() = 0;                            // slot 3
+    virtual void PreLoadProperties(pongGameContext* ctx) = 0;  // slot 1 (was Initialize)
+    virtual void PostLoadProperties(float deltaTime) = 0;  // slot 2 (was Update)
+    virtual void PostLoadChildren() = 0;                // slot 3 (was Draw)
     
     // ... additional virtual methods (slots 4-18)
     
@@ -117,7 +117,7 @@ public:
 protected:
     float m_transform[4][4];    // +0x10 (16) - 4x4 transformation matrix
     // ... additional fields
-    void* m_pResource;          // +0x50 (80) - Mesh/material resource pointer
+    void* m_pName;              // +0x50 (80) - Mesh/material resource pointer
 };
 
 // ────────────────────────────────────────────────────────────────────────────

@@ -95,7 +95,7 @@ extern void* g_hitMessagePoolStruct;        // @ 0x825D1014 + 8 → pool base
 extern void* g_ballHitMessagePoolStruct;    // @ 0x825D102C + 8 → pool base
 
 // Render / game state objects
-extern void* g_render_obj_ptr;              // @ 0x825EAB2C (.data)
+extern void* g_pMatchData;                  // @ 0x825EAB2C (.data)
 
 // Zero float constant
 // @ 0x8202D110 (.rdata)
@@ -250,7 +250,7 @@ void BallHitMessage_SetData(BallHitMessage* self, float timestamp, uint8_t playe
     void* player = SinglesNetworkClient_GetPlayer(playerIndex);
 
     // Read frame offset from render state
-    uint8_t* renderState = (uint8_t*)g_render_obj_ptr;
+    uint8_t* renderState = (uint8_t*)g_pMatchData;
     uint32_t frameA = *(uint32_t*)(renderState + 28);
     uint32_t frameB = *(uint32_t*)(renderState + 32);
     self->m_frameOffset = (uint8_t)(frameA + frameB);

@@ -51,10 +51,10 @@ public:
 class pongCreditsState : public pongStateBase {
 public:
     ~pongCreditsState() override;                   // [0]  @ 0x8230A000
-    void OnCreate(int argument) override;           // [7]  @ 0x823057E8 (shared)
-    void OnDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
-    void OnEnter(int previousState) override;       // [11] @ 0x8230A150
-    void OnExit(int nextState) override;            // [12] @ 0x8230A268
+    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x8230A150 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x8230A268 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x82309C28
     void Init() override;                           // [14] @ 0x8230A068
 
@@ -70,10 +70,10 @@ struct pongAttractState {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void Reset();  // [7] @ 0x823057e8
-    virtual void Shutdown();  // [8] @ 0x82306ea8
-    virtual void OnEnter();  // [11] @ 0x823058e0
-    virtual void OnExit();  // [12] @ 0x823059a8
+    virtual void onCreate();  // [7] @ 0x823057e8 (was Reset)
+    virtual void onDestroy();  // [8] @ 0x82306ea8 (was Shutdown)
+    virtual void onEnterState();  // [11] @ 0x823058e0 (was OnEnter)
+    virtual void onExitState();  // [12] @ 0x823059a8 (was OnExit)
     virtual void GetName();  // [13] @ 0x82305a60
     virtual void ProcessInput();  // [14] @ 0x82305800
 };
@@ -109,7 +109,7 @@ struct pongBootState {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void OnEnter();  // [11] @ 0x822c1220
+    virtual void onEnterState();  // [11] @ 0x822c1220 (was OnEnter)
     virtual void GetName();  // [13] @ 0x822c1210
 };
 
@@ -143,10 +143,10 @@ public:
 class pongDialogState : public pongStateBase {
 public:
     ~pongDialogState() override;                    // [0]  @ 0x8230CC20
-    void OnCreate(int argument) override;           // [7]  @ 0x8230CC88
-    void OnDestroy() override;                      // [8]  @ 0x8230CD60
-    void OnEnter(int previousState) override;       // [11] @ 0x8230CDD0
-    void OnExit(int nextState) override;            // [12] @ 0x8230CED0
+    void onCreate(int argument) override;           // [7]  @ 0x8230CC88 (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x8230CD60 (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x8230CDD0 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x8230CED0 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x8230C790
     void Init() override;                           // [14] @ 0x8230CCA0
 
@@ -176,10 +176,10 @@ private:
 /** [vtable @ 0x8205F964] */
 class pongLegalsState : public pongStateBase {
 public:
-    void OnCreate(int argument) override;           // [7]  @ 0x823057E8 (shared)
-    void OnDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
-    void OnEnter(int previousState) override;       // [11] @ 0x82311280
-    void OnExit(int nextState) override;            // [12] @ 0x82311368
+    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x82311280 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x82311368 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x82310EC0
     void Init() override;                           // [14] @ 0x823111A8
 
@@ -210,10 +210,10 @@ struct pongLoadingState {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void Reset();  // [7] @ 0x82308440
-    virtual void Shutdown();  // [8] @ 0x823085a8
-    virtual void OnEnter();  // [11] @ 0x82308660
-    virtual void OnExit();  // [12] @ 0x823087d8
+    virtual void onCreate();  // [7] @ 0x82308440 (was Reset)
+    virtual void onDestroy();  // [8] @ 0x823085a8 (was Shutdown)
+    virtual void onEnterState();  // [11] @ 0x82308660 (was OnEnter)
+    virtual void onExitState();  // [12] @ 0x823087d8 (was OnExit)
     virtual void GetName();  // [13] @ 0x82308938
     virtual void ProcessInput();  // [14] @ 0x82308498
 };
@@ -237,10 +237,10 @@ public:
 // ── pongLogosState  [vtable @ 0x8205E51C] ──────────────────────────
 class pongLogosState : public pongStateBase {
 public:
-    void OnCreate(int argument) override;           // [7]  @ 0x823057E8 (shared)
-    void OnDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
-    void OnEnter(int previousState) override;       // [11] @ 0x82306F18
-    void OnExit(int nextState) override;            // [12] @ 0x82306FD8
+    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
+    void onEnterState(int previousState) override;  // [11] @ 0x82306F18 (was OnEnter)
+    void onExitState(int nextState) override;       // [12] @ 0x82306FD8 (was OnExit)
     const char* GetName() const override;           // [13] @ 0x82306D38
     void Init() override;                           // [14] @ 0x82306DB8
 
@@ -265,8 +265,8 @@ struct pongPauseState {
 
     // ── virtual methods ──
     virtual ~pongPauseState();                  // [0] @ 0x82308fe8
-    virtual void OnEnter();  // [11] @ 0x82309108
-    virtual void OnExit();  // [12] @ 0x82309250
+    virtual void onEnterState();  // [11] @ 0x82309108 (was OnEnter)
+    virtual void onExitState();  // [12] @ 0x82309250 (was OnExit)
     virtual void GetName();  // [13] @ 0x823089f8
     virtual void ProcessInput();  // [14] @ 0x82309050
 };
@@ -300,8 +300,8 @@ struct pongTrainingUIState {
 
     // ── virtual methods ──
     virtual ~pongTrainingUIState();                  // [0] @ 0x82307520
-    virtual void Shutdown();  // [8] @ 0x823075a8
-    virtual void OnExit();  // [12] @ 0x82307728
+    virtual void onDestroy();  // [8] @ 0x823075a8 (was Shutdown)
+    virtual void onExitState();  // [12] @ 0x82307728 (was OnExit)
     virtual void GetName();  // [13] @ 0x82307070
     virtual void ProcessInput();  // [14] @ 0x823077e0
 };

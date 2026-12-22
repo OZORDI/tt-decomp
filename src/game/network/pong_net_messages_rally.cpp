@@ -12,7 +12,7 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_networkTimingObject;           // @ 0x8271A328 — PONGNET
+extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 extern float g_ballHitTime;                   // @ 0x8260657C
 extern uint8_t lbl_82619990[];                // @ 0x82619990 — 0x50 bytes per player
 }
@@ -788,7 +788,7 @@ void JunkSwingStartedMessage::Write(Buffer& buffer) {
 void JunkSwingStartedMessage::Use() {
     float delay = 0.0f;
     if (m_unk09 == 0) {
-        void* unk04 = Pointer(g_networkTimingObject, 0x04);
+        void* unk04 = Pointer(g_pPongNet, 0x04);
         delay = pongnet::GetFrameTime() - m_time + Field<float>(unk04, 0x124);
         if (delay < 0.0f) {
             delay = 0.0f;

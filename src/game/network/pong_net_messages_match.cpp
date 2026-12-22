@@ -11,10 +11,10 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern uint32_t g_cameraDataPtr;              // @ 0x8271A2EC — guest address of the game data block
-extern void* g_loop_obj_ptr;                  // @ 0x825EAB30 — game loop
-extern void* lbl_8271A2FC;                    // @ 0x8271A2FC
-extern void* lbl_8271A324;                    // @ 0x8271A324
+extern uint32_t g_pReplayMgr;                 // @ 0x8271A2EC — guest address of the game data block
+extern void* g_pShell;                        // @ 0x825EAB30 — game loop
+extern void* g_pPostPointMgr;                 // @ 0x8271A2FC
+extern void* g_pStatsMgr;                     // @ 0x8271A324
 }
 
 void pg_0DD0(void* match);                                 // @ 0x82100DD0
@@ -37,7 +37,7 @@ bool ReadBool(PongNetMessage::Buffer& buffer) {
 }
 
 void* GameData() {
-    return pongnet::FromGuest(g_cameraDataPtr);
+    return pongnet::FromGuest(g_pReplayMgr);
 }
 
 // Statistics of one player, in two versions with the same entries.
@@ -61,7 +61,7 @@ struct MatchStatTable {
 };
 
 MatchStatTable* GetMatchStatTable(int player) {
-    return static_cast<MatchStatTable*>(pongnet::Pointer(lbl_8271A324, 0xFC + player * 8));
+    return static_cast<MatchStatTable*>(pongnet::Pointer(g_pStatsMgr, 0xFC + player * 8));
 }
 
 } // namespace
@@ -422,7 +422,7 @@ void TournamentCompleteMessage::Write(Buffer& buffer) {
 /** TournamentCompleteMessage::Use @ 0x823BC8C8 | size: 0x98 */
 void TournamentCompleteMessage::Use() {
     nop_8240E6D0("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
-    if (Field<bool>(g_loop_obj_ptr, 0x242) || pongnet::IsLoopInState8(false)) {
+    if (Field<bool>(g_pShell, 0x242) || pongnet::IsLoopInState8(false)) {
         Field<int32_t>(pongnet::GetMatchSettings(), 0x30) = 4;
     }
     PostEvent(0x3832, kEvent80, static_cast<int32_t>(m_unk08));
@@ -545,7 +545,7 @@ void ReplayEmoteMessage::Write(Buffer& buffer) {
 
 /** ReplayEmoteMessage::Use @ 0x823BD500 | size: 0x84 */
 void ReplayEmoteMessage::Use() {
-    void* emotes = lbl_8271A2FC;
+    void* emotes = g_pPostPointMgr;
     if (!Field<bool>(emotes, 0x18)) {
         Field<bool>(emotes, 0x10) = true;
         Field<bool>(emotes, 0x11) = m_unk09;

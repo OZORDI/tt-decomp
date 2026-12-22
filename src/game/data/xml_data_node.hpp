@@ -23,12 +23,12 @@ struct xmlDataNode {
     xmlDataNode* m_pFirstChild = nullptr;    // +0x0C
 
     virtual ~xmlDataNode();                         // [0]  @ 0x822145D0 (body 0x821A9420)
-    virtual void OnFieldsLoaded();                  // [2]  @ 0x821A8988
-    virtual void OnChildrenLoaded() {}              // [3]  empty in the base
+    virtual void PostLoadProperties();              // [2]  @ 0x821A8988 (was OnFieldsLoaded)
+    virtual void PostLoadChildren() {}              // [3]  empty in the base (was OnChildrenLoaded)
     virtual const char* GetName() const;            // [19] @ 0x821AA2B0
     virtual bool IsType(uint32_t typeId) const = 0; // [20]
     virtual void RegisterFields() = 0;              // [21]
-    virtual const char* GetKey() const = 0;         // [22] name of the XML element
+    virtual const char* GetTypeName() const = 0;    // [22] name of the XML element (was GetKey)
 };
 
 // Field type descriptors for RegisterSerializedField, passed by address.

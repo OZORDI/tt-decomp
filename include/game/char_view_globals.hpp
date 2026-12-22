@@ -24,23 +24,23 @@ extern void** g_tls_base;  // @ 0x82600000
 
 // Global UI state counter - tracks number of active UI objects
 // @ 0x825F3864 (lbl_825F3864)
-extern uint32_t g_ui_state_counter;
+extern uint32_t g_messageSinkCount;
 
 // UI object types array [256] - stores type IDs for each UI slot
 // @ 0x825F3868 (lbl_825F3868)
-extern uint32_t g_ui_object_types[256];
+extern uint32_t g_messageSinkGroups[256];
 
 // UI object pointers array [256] - stores pointers to UI objects
 // @ 0x825F3968 (lbl_825F3968)
-extern void* g_ui_object_ptrs[256];
+extern void* g_messageSinks[256];
 
 // UI object flags array [64] - stores flags for UI objects
 // @ 0x825F3A68 (lbl_825F3A68)
-extern uint8_t g_ui_object_flags[64];
+extern uint8_t g_messageSinkTargets[64];
 
 // Global UI state management array
 // @ 0x8271A348 (lbl_8271A348)
-extern uint32_t* g_global_ui_state;
+extern uint32_t* g_pTourneySaveData;
 
 // Global UI context pointer
 // @ 0x8271A81C (lbl_8271A81C)
@@ -158,13 +158,13 @@ extern uint32_t g_charViewTypeId;
 
 // Scene render object pointers — released during char view exit
 // @ 0x82606430
-extern void* g_sceneRenderObj;
+extern void* g_pPlayerMgr;
 // @ 0x8260641C
-extern void* g_sceneRenderObj2;
+extern void* g_pCameraMgr;
 
 // Game loop object pointer — byte at offset 577 is the char view enable flag
 // @ 0x825EAB30
-extern void* g_loop_obj_ptr;
+extern void* g_pShell;
 
 // ────────────────────────────────────────────────────────────────────────────
 // Error / Debug Strings

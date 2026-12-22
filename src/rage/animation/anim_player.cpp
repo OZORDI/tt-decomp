@@ -93,8 +93,8 @@ void crAnimBlenderState_Init(void* playerPtr) {
     player->m_rampSpeed = 0.0f;
 }
 
-/** util_CDF0 @ 0x8224CDF0 | size: 0xB4 */
-bool util_CDF0(void* playerPtr, const void* clip, uint32_t loop) {
+/** AnimPlayer_PlayClip @ 0x8224CDF0 (was util_CDF0) | size: 0xB4 */
+bool AnimPlayer_PlayClip(void* playerPtr, const void* clip, uint32_t loop) {
     AnimPlayer* player = static_cast<AnimPlayer*>(playerPtr);
 
     if (player->m_flags & AnimPlayer::kLocked) {
@@ -355,7 +355,7 @@ bool AnimClip_MakeMoverRelative(const AnimClip* clip, float time, float step, An
             Quat_ToMatrix(earlier, earlierRotation.m_value);
             std::memcpy(&earlier[12], earlierTranslation.m_value, 4 * sizeof(float));
             Matrix_InvertInPlace(earlier);
-            LocomotionStateAnim_3AD8_g(current, earlier);
+            Matrix_PostMultiply(current, earlier);
 
             float rotation[4];
             Quat_FromMatrix(rotation, current);

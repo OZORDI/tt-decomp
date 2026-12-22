@@ -55,10 +55,10 @@ public:
     virtual void ApplyTransition();               // [7]  @ 0x82222C18
     virtual void CreateStates() = 0;              // [8]
     virtual void DestroyStates();                 // [9]  @ 0x82222CC8
-    virtual void OnReset() {}                     // [10]
+    virtual void onReset() {}                     // [10] (was OnReset)
     virtual void OnBeforeUpdate() {}              // [11]
     virtual void OnAfterUpdate() {}               // [12]
-    virtual bool CanTransition(int state) = 0;    // [13]
+    virtual bool onIsStateChangeOK(int state) = 0;  // [13] (was CanTransition)
     virtual void OnTransition() {}                // [14]
 
     /** Asks for another state. It is entered at the next Update. @ 0x82222800 */
@@ -96,8 +96,8 @@ public:
     };
 
     void CreateStates() override;             // @ 0x823D1628
-    void OnReset() override;                  // @ 0x823D17C8
-    bool CanTransition(int state) override;   // @ 0x823D1850
+    void onReset() override;                  // @ 0x823D17C8 (was OnReset)
+    bool onIsStateChangeOK(int state) override;  // @ 0x823D1850 (was CanTransition)
 
     netDataBlock m_block;                     // +0x014  the tag is the id of the data wanted
     int32_t      m_unk214 = 0;                // +0x214  2 while waiting for the data
@@ -122,8 +122,8 @@ public:
     };
 
     void CreateStates() override;             // @ 0x823D1AD8
-    void OnReset() override;                  // @ 0x823D1D70
-    bool CanTransition(int state) override;   // @ 0x823D1DD0
+    void onReset() override;                  // @ 0x823D1D70 (was OnReset)
+    bool onIsStateChangeOK(int state) override;  // @ 0x823D1DD0 (was CanTransition)
 
     /** Seconds to stay in kWaitTime; also sent to the other machine. */
     float GetWaitTime() const { return m_hasExtraTime ? m_extraTime + m_waitTime : m_waitTime; }

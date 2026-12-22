@@ -45,9 +45,9 @@ void pongDrillServing::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillServeBase::Init @ 0x8210E4F8 | size: 0x40 */
-void pongDrillServeBase::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillServeBase::Reset @ 0x8210E4F8 | size: 0x40 */
+void pongDrillServeBase::Reset() {
+    pongTrainingDrill::Reset();
     m_tryTimer = -1.0f;
     m_isTryOver = false;
     m_areTargetsPending = false;
@@ -214,9 +214,9 @@ void pongDrillReturn::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillReturn::Init @ 0x8210EAD0 | size: 0x34 */
-void pongDrillReturn::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillReturn::Reset @ 0x8210EAD0 | size: 0x34 */
+void pongDrillReturn::Reset() {
+    pongTrainingDrill::Reset();
     m_tryState = TRY_WAITING;
 }
 
@@ -258,9 +258,9 @@ void pongDrillPlacement::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillPlacement::Init @ 0x8210EAD0 | size: 0x34 */
-void pongDrillPlacement::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillPlacement::Reset @ 0x8210EAD0 | size: 0x34 */
+void pongDrillPlacement::Reset() {
+    pongTrainingDrill::Reset();
     m_tryState = TRY_WAITING;
 }
 
@@ -302,9 +302,9 @@ void pongDrillSoftShot::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillSoftShot::Init @ 0x8210EE08 | size: 0x44 */
-void pongDrillSoftShot::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillSoftShot::Reset @ 0x8210EE08 | size: 0x44 */
+void pongDrillSoftShot::Reset() {
+    pongTrainingDrill::Reset();
     m_spinGoal = SPIN_NONE;
     m_previousSpinGoal = SPIN_NONE;
     m_spinShotsLeft = 0;
@@ -423,9 +423,9 @@ void pongDrillSmash::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillSmash::Init @ 0x8210EAD0 | size: 0x34 */
-void pongDrillSmash::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillSmash::Reset @ 0x8210EAD0 | size: 0x34 */
+void pongDrillSmash::Reset() {
+    pongTrainingDrill::Reset();
     m_tryState = TRY_WAITING;
 }
 

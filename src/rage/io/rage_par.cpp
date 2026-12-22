@@ -130,7 +130,7 @@ parRTStructure::parRTStructure() {
         *static_cast<std::uint32_t*>(runtimeStruct) = kParRTStructureVtable;
 
         slotHeader->m_bufferPtr = static_cast<std::uint32_t>(
-            reinterpret_cast<std::uintptr_t>(xe_EC88(kSlotBufferSize)));
+            reinterpret_cast<std::uintptr_t>(rage_Alloc(kSlotBufferSize)));
         slotHeader->m_recordLimit = kSlotRecordLimit;
         slotHeader->m_state = 0;
         slotHeader->m_hasPendingRead = 0;
@@ -158,7 +158,7 @@ parRTStructure::parRTStructure() {
         utf8Label.data(),
         static_cast<int>(utf8Label.size())
     );
-    RtlMultiByteToUnicodeN_6FA8_w(
+    MultiByteToWideChar(
         kUtf8CodePage,
         0,
         utf8Label.data(),
@@ -172,7 +172,7 @@ parRTStructure::parRTStructure() {
         utf8Label.data(),
         static_cast<int>(utf8Label.size())
     );
-    RtlMultiByteToUnicodeN_6FA8_w(
+    MultiByteToWideChar(
         kUtf8CodePage,
         0,
         utf8Label.data(),

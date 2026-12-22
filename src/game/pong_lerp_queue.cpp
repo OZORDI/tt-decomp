@@ -176,7 +176,7 @@ void pongLerpQueue_UpdateFlags(pongRemoteState* state, float minimumTime) {
  * becomes the camera data value at +0x68CE4, but at least minimumValue.
  */
 void pongLerpQueue_ProcessCamera(void* object, float minimumValue) {
-    uint8_t* cameraData = GuestPtr<uint8_t>(g_cameraDataPtr);
+    uint8_t* cameraData = GuestPtr<uint8_t>(g_pReplayMgr);
     pongLerpQueue_DCE8_g(cameraData);
 
     void* graphSet = ReadGuestPtr<void>(object, 0x10);
@@ -185,7 +185,7 @@ void pongLerpQueue_ProcessCamera(void* object, float minimumValue) {
     FieldAt<float>(graphSet, 0x08) = value - minimumValue >= 0.0f ? value : minimumValue;
     pongCameraMgr_8C10(graphSet);
 
-    FieldAt<float>(GuestPtr<void>(g_cameraDataPtr), 0x68D04) = 0.8f;  // @ 0x8202C4E4
+    FieldAt<float>(GuestPtr<void>(g_pReplayMgr), 0x68D04) = 0.8f;     // @ 0x8202C4E4
 }
 
 /**

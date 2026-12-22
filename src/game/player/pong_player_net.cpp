@@ -12,7 +12,7 @@ using namespace pongGuest;
 
 extern const float g_columnSpeeds[];  // @ 0x825C76DC  {5, 10, 15}
 
-extern void pg_E480(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
+extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 
 namespace {
 
@@ -65,7 +65,7 @@ void pongSync_SetWord(pongSyncWord* target, const uint32_t* value) {
  * Zeroes both values and the limit, unlocks the record and sets its word.
  */
 void pongSyncRecord::ResetValues(uint32_t word) {
-    const float zero = g_kFloatConst_D110;
+    const float zero = g_kFloatZero;
     pongSync_SetFloat(&m_valueA, &zero);
     pongSync_SetFloat(&m_valueB, &zero);
     m_limitA  = zero;
@@ -112,8 +112,8 @@ void pongSyncRecord::LowerValueA(float delta) {
  */
 void pongSyncRecord::RaiseValueB(float delta, uint32_t playerBit) {
     if (static_cast<float>(TruncateToInt(m_valueB.m_value)) >= kValueLimit) {
-        if (m_accumulated == g_kFloatConst_D110)
-            pg_E480(0x1021, SlotMask(playerBit) | 0x40, "i", m_word.m_value);
+        if (m_accumulated == g_kFloatZero)
+            PostGameMessagef(0x1021, SlotMask(playerBit) | 0x40, "i", m_word.m_value);
         m_accumulated += delta;
     }
 
@@ -147,19 +147,19 @@ void pongSyncRecord::StepCommit() {
         pongSync_SetFloat(&m_valueA, &value);
     } else if (m_bCommitB) {
         const int32_t goal = TruncateToInt(m_valueA.m_value);
-        m_accumulated = g_kFloatConst_D110;
+        m_accumulated = g_kFloatZero;
         const int32_t stepped = static_cast<int32_t>(
             static_cast<uint32_t>(TruncateToInt(m_valueB.m_value)) - kCommitStep);
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_valueB, &value);
-        if (finished && m_unk3C > g_kFloatConst_D110) {
+        if (finished && m_unk3C > g_kFloatZero) {
             m_unk38    = 1;
             m_bCommitB = 0;
             finished   = false;
         }
     } else if (m_unk38) {
-        m_unk3C  = g_kFloatConst_D110;
+        m_unk3C  = g_kFloatZero;
         m_unk38  = 0;
         finished = false;
     }
@@ -198,7 +198,7 @@ void pongMatchSlots_SetTrackedColumn(pongMatchSlots* slots, int slot, int column
 
     pongSyncByte* tracked = slots->TrackedColumns(slot) + column;
     if (!tracked->m_value) {
-        pg_E6E0_msg(0x1022, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
+        PostGameMessage(0x1022, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
         slots->m_bColumnNotified[slot] = 1;
     }
     const uint8_t marked = 1;
@@ -215,16 +215,16 @@ void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot) {
     pongSyncByte* tracked = slots->TrackedColumns(slot);
     for (int column = 0; column < 3; ++column) {
         if (tracked[column].m_value) {
-            pg_E6E0_msg(0x1023, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
+            PostGameMessage(0x1023, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
             break;
         }
     }
 
-    slots->m_trackedSpeed[slot] = g_kFloatConst_D110;
+    slots->m_trackedSpeed[slot] = g_kFloatZero;
     const uint8_t cleared = 0;
     for (int column = 0; column < 3; ++column)
         pongSync_SetByte(&tracked[column], &cleared);
-    slots->m_unk0FC[slot] = g_kFloatConst_D110;
+    slots->m_unk0FC[slot] = g_kFloatZero;
 }
 
 // ── Network dirty flags ─────────────────────────────────────────────────

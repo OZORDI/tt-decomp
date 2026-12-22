@@ -7,13 +7,13 @@
 extern "C" {
 #endif
 
-// xe_main_thread_init_0038 @ 0x820C0038 (size: 0x88)
+// sysMemAllocator_InitMainThread @ 0x820C0038 (was xe_main_thread_init_0038) (size: 0x88)
 // Thread/locale initialization stub
-void xe_main_thread_init_0038(void);
+void sysMemAllocator_InitMainThread(void);
 
-// _locale_register @ 0x820C02D0 (size: 0xA4)
+// XMemFree @ 0x820C02D0 (was _locale_register) (size: 0xA4)
 // Locale/heap registration with address range checking
-void _locale_register(void* addr, int type);
+void XMemFree(void* addr, int type);
 
 // ref_0BA0_h @ 0x820C0BA0 (size: 0x4C)
 // Reverse iteration helper - calls function pointer on array elements

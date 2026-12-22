@@ -10,7 +10,7 @@
 
 #include "rage/game_loop_types.h"
 
-extern gameLoop* g_loop_obj_ptr;                    // @ 0x825EAB30
+extern gameLoop* g_pShell;                          // @ 0x825EAB30
 extern void* g_ui_context;                          // @ 0x8271A81C
 
 extern void pg_5D50_g(void* uiContext);             // @ 0x82305D50
@@ -33,7 +33,7 @@ struct RenderThreadView {
 };
 
 RenderThreadView* GetRenderThread() {
-    return reinterpret_cast<RenderThreadView*>(static_cast<uintptr_t>(g_loop_obj_ptr->m_nUnknown556));
+    return reinterpret_cast<RenderThreadView*>(static_cast<uintptr_t>(g_pShell->m_nUnknown556));
 }
 
 /**
@@ -45,9 +45,9 @@ void DrawFromRenderThread() {
     typedef void (*LoopMethod)(gameLoop* loop);
 
     pg_5D50_g(g_ui_context);
-    reinterpret_cast<LoopMethodInt>(g_loop_obj_ptr->vtable[25])(g_loop_obj_ptr, 0);
-    reinterpret_cast<LoopMethod>(g_loop_obj_ptr->vtable[27])(g_loop_obj_ptr);
-    reinterpret_cast<LoopMethod>(g_loop_obj_ptr->vtable[29])(g_loop_obj_ptr);
+    reinterpret_cast<LoopMethodInt>(g_pShell->vtable[25])(g_pShell, 0);
+    reinterpret_cast<LoopMethod>(g_pShell->vtable[27])(g_pShell);
+    reinterpret_cast<LoopMethod>(g_pShell->vtable[29])(g_pShell);
 }
 
 }  // namespace

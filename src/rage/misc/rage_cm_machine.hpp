@@ -32,7 +32,7 @@ struct cmAnimBoneOrientation {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x821853d8
+    virtual void EvaluateVector();  // [2] @ 0x821853d8 (was vfn_2)
 };
 
 // ── rage::cmAnimBonePosition  [vtable @ 0x82038324] ──────────────────────────
@@ -40,7 +40,7 @@ struct cmAnimBonePosition {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x82185320
+    virtual void EvaluateVector();  // [2] @ 0x82185320 (was vfn_2)
     virtual void vfn_16();  // [16] @ 0x82184d18
     virtual void vfn_18();  // [18] @ 0x82185ea8
 };
@@ -50,7 +50,7 @@ struct cmAnimCamFStop {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_4();  // [4] @ 0x82185218
+    virtual void EvaluateFloat();  // [4] @ 0x82185218 (was vfn_4)
 };
 
 // ── rage::cmAnimCamFov  [vtable @ 0x8203821C] ──────────────────────────
@@ -58,7 +58,7 @@ struct cmAnimCamFov {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_4();  // [4] @ 0x82185140
+    virtual void EvaluateFloat();  // [4] @ 0x82185140 (was vfn_4)
     virtual void vfn_16();  // [16] @ 0x82184c98
 };
 
@@ -67,7 +67,7 @@ struct cmAnimCamOrientation {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x82185058
+    virtual void EvaluateVector();  // [2] @ 0x82185058 (was vfn_2)
 };
 
 // ── rage::cmAnimCamPosition  [vtable @ 0x8203816C] ──────────────────────────
@@ -76,7 +76,7 @@ struct cmAnimCamPosition {
 
     // ── virtual methods ──
     virtual ~cmAnimCamPosition();                  // [0] @ 0x8227cba0
-    virtual void vfn_2();  // [2] @ 0x82184fb0
+    virtual void EvaluateVector();  // [2] @ 0x82184fb0 (was vfn_2)
     virtual void vfn_3();  // [3] @ 0x82184978
     virtual void vfn_4();  // [4] @ 0x82184550
     virtual void vfn_6();  // [6] @ 0x82270f40
@@ -95,7 +95,7 @@ struct cmAnimDuration {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_4();  // [4] @ 0x821852c8
+    virtual void EvaluateFloat();  // [4] @ 0x821852c8 (was vfn_4)
     virtual void vfn_16();  // [16] @ 0x82184cd8
     virtual void vfn_18();  // [18] @ 0x82184b58
 };
@@ -123,10 +123,10 @@ struct cmCachedOperator {
 
     // ── virtual methods ──
     virtual ~cmCachedOperator();                  // [0] @ 0x82271778
-    virtual void ScalarDtor(int flags); // [1] @ 0x82271898
-    virtual void vfn_2();  // [2] @ 0x822718a8
-    virtual void vfn_3();  // [3] @ 0x82271890
-    virtual void vfn_4();  // [4] @ 0x822718a0
+    virtual void EvaluatePointer(int flags); // [1] @ 0x82271898 (was ScalarDtor)
+    virtual void EvaluateVector();  // [2] @ 0x822718a8 (was vfn_2)
+    virtual void EvaluateBool();  // [3] @ 0x82271890 (was vfn_3)
+    virtual void EvaluateFloat();  // [4] @ 0x822718a0 (was vfn_4)
 };
 
 // ── rage::cmCompiledMachineBank  [vtable @ 0x82037DBC] ──────────────────────────

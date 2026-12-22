@@ -17,7 +17,7 @@ extern void ph_9BC0(void* pointerField);            // resource pointer fix-up @
 extern uint32_t ph_3760(uint32_t tokenizer, uint32_t bound, uint32_t materialIndex, uint32_t unused);  // @ 0x82123760
 extern void ph_1EF8(uint32_t tokenizer, uint32_t a, uint32_t b, uint8_t* outA, uint32_t c, uint8_t* outB, uint32_t d,
                     uint32_t e);                     // @ 0x82121EF8
-extern bool ph_5908(void* tokenizer, const char* expectedToken, bool consume);  // @ 0x822E5908
+extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* expectedToken, bool consume);  // @ 0x822E5908 (was ph_5908)
 extern void rage_3F18(uint32_t context, uint32_t value, void* outField);                   // @ 0x82123F18
 
 namespace {
@@ -207,9 +207,9 @@ void phContactManager_RegisterSurface(void* self, const void* source) {
  * the field at +0xA4 and checks the closing token.
  */
 void phPool_ResolveHandleLocked(void* self, const void* source) {
-    ph_5908(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "{", true);
+    fiAsciiTokenizer_CheckToken(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "{", true);
     rage_3F18(g_phCollisionSolver, FieldAt<uint32_t>(PointerAt(source, 4), 0xC), SubObject(self, 0xA4));
-    ph_5908(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "}", true);
+    fiAsciiTokenizer_CheckToken(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "}", true);
 }
 
 /**

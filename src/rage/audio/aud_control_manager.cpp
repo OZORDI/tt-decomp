@@ -103,15 +103,15 @@ void audControlMgr::UpdateControls() {
     audVoiceStream::ReclaimStopped();
 }
 
-/** audControlMgr::EnableAll @ 0x82160578 | size: 0x4C — despite its name, pauses the groups. */
-void audControlMgr::EnableAll() {
+/** audControlMgr::PauseAll @ 0x82160578 | size: 0x4C — pauses the groups. */
+void audControlMgr::PauseAll() {
     for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
         pGroup->SetPaused(true);
     }
 }
 
-/** audControlMgr::DisableAll @ 0x821605C8 | size: 0x4C — despite its name, resumes the groups. */
-void audControlMgr::DisableAll() {
+/** audControlMgr::ResumeAll @ 0x821605C8 | size: 0x4C — resumes the groups. */
+void audControlMgr::ResumeAll() {
     for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
         pGroup->SetPaused(false);
     }

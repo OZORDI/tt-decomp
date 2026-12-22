@@ -77,7 +77,7 @@ void AnimSequence::StartEntry(float* matrix) {
         }
         Matrix_LookAlong(matrix, direction, kWorldUp);
     } else {
-        LocomotionStateAnim_8278_g(matrix, entry.m_eulers);
+        Matrix_FromEulersXYZ(matrix, entry.m_eulers);
     }
     std::memcpy(position, entry.m_position, sizeof(entry.m_position));
 
@@ -104,12 +104,12 @@ void AnimSequence::ApplyToSkeleton(AnimSkeleton* skeleton) const {
     if (skeleton) {
         AnimClip_Sample(m_current->m_clip, m_time, m_current->m_frame, false, true);
         AnimSkeleton_ApplyFrame(skeleton, m_current->m_frame);
-        LocomotionStateAnim_C8F8_g(skeleton);
+        AnimSkeleton_CalcBoneMatrices(skeleton);
     }
 }
 
 /** LocomotionStateAnim_6380_g @ 0x82386380 | size: 0xA8 */
 void LocomotionStateAnim_6380_g(AnimSkeletonOwner* owner, const AnimFrame* frame) {
     AnimSkeleton_ApplyFrame(owner->m_skeleton, frame);
-    LocomotionStateAnim_C8F8_g(owner->m_skeleton);
+    AnimSkeleton_CalcBoneMatrices(owner->m_skeleton);
 }

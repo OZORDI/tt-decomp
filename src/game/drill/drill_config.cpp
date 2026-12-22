@@ -43,9 +43,9 @@ gdTrainingDrillData::~gdTrainingDrillData() {
     rage_free(m_pUnlockDrillName);
 }
 
-/** gdTrainingDrillData::OnFieldsLoaded @ 0x821DE5C8 | size: 0x2D0 */
-void gdTrainingDrillData::OnFieldsLoaded() {
-    xmlDataNode::OnFieldsLoaded();
+/** gdTrainingDrillData::PostLoadProperties @ 0x821DE5C8 | size: 0x2D0 */
+void gdTrainingDrillData::PostLoadProperties() {
+    xmlDataNode::PostLoadProperties();
 
     if (m_totalNumTries <= 0) {
         rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'TotalNumTries' must be positive");
@@ -112,8 +112,8 @@ bool gdTrainingDrillData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_TRAINING_DRILL_DATA);
 }
 
-/** gdTrainingDrillData::GetKey @ 0x821DE320 | size: 0xC */
-const char* gdTrainingDrillData::GetKey() const {
+/** gdTrainingDrillData::GetTypeName @ 0x821DE320 | size: 0xC */
+const char* gdTrainingDrillData::GetTypeName() const {
     return "gdTrainingDrillData";
 }
 
@@ -144,9 +144,9 @@ void gdTrainingDrillData::RegisterFields() {
 // gdDrillMovementData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdDrillMovementData::OnFieldsLoaded @ 0x821DEAC8 | size: 0x134 */
-void gdDrillMovementData::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillMovementData::PostLoadProperties @ 0x821DEAC8 | size: 0x134 */
+void gdDrillMovementData::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
 
     if (m_targetRadius <= 0.0f) {
         rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'TargetRadius' must be positive");
@@ -181,8 +181,8 @@ bool gdDrillMovementData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_MOVEMENT_DATA);
 }
 
-/** gdDrillMovementData::GetKey @ 0x821DE8F0 | size: 0xC */
-const char* gdDrillMovementData::GetKey() const {
+/** gdDrillMovementData::GetTypeName @ 0x821DE8F0 | size: 0xC */
+const char* gdDrillMovementData::GetTypeName() const {
     return "gdDrillMovementData";
 }
 
@@ -202,9 +202,9 @@ void gdDrillMovementData::RegisterFields() {
 // gdDrillServeMeterData, gdDrillServingData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdDrillServeDataBase::OnFieldsLoaded @ 0x821DEE20 | size: 0x50 */
-void gdDrillServeDataBase::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillServeDataBase::PostLoadProperties @ 0x821DEE20 | size: 0x50 */
+void gdDrillServeDataBase::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
     if (m_tryTime <= 0.0f) {
         rage_debugLog("gdDrillServingData::PostLoadProperties() - 'TryTime' must be positive");
     }
@@ -221,8 +221,8 @@ bool gdDrillServeMeterData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_SERVE_METER_DATA);
 }
 
-/** gdDrillServeMeterData::GetKey @ 0x821DEC58 | size: 0xC */
-const char* gdDrillServeMeterData::GetKey() const {
+/** gdDrillServeMeterData::GetTypeName @ 0x821DEC58 | size: 0xC */
+const char* gdDrillServeMeterData::GetTypeName() const {
     return "gdDrillServeMeterData";
 }
 
@@ -231,8 +231,8 @@ bool gdDrillServingData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_SERVING_DATA);
 }
 
-/** gdDrillServingData::GetKey @ 0x821DED90 | size: 0xC */
-const char* gdDrillServingData::GetKey() const {
+/** gdDrillServingData::GetTypeName @ 0x821DED90 | size: 0xC */
+const char* gdDrillServingData::GetTypeName() const {
     return "gdDrillServingData";
 }
 
@@ -245,8 +245,8 @@ bool gdDrillReturnData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_RETURN_DATA);
 }
 
-/** gdDrillReturnData::GetKey @ 0x821DEEC8 | size: 0xC */
-const char* gdDrillReturnData::GetKey() const {
+/** gdDrillReturnData::GetTypeName @ 0x821DEEC8 | size: 0xC */
+const char* gdDrillReturnData::GetTypeName() const {
     return "gdDrillReturnData";
 }
 
@@ -255,8 +255,8 @@ bool gdDrillPlacementData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_PLACEMENT_DATA);
 }
 
-/** gdDrillPlacementData::GetKey @ 0x821DEFA0 | size: 0xC */
-const char* gdDrillPlacementData::GetKey() const {
+/** gdDrillPlacementData::GetTypeName @ 0x821DEFA0 | size: 0xC */
+const char* gdDrillPlacementData::GetTypeName() const {
     return "gdDrillPlacementData";
 }
 
@@ -265,8 +265,8 @@ bool gdDrillSmashData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_SMASH_DATA);
 }
 
-/** gdDrillSmashData::GetKey @ 0x821DFD10 | size: 0xC */
-const char* gdDrillSmashData::GetKey() const {
+/** gdDrillSmashData::GetTypeName @ 0x821DFD10 | size: 0xC */
+const char* gdDrillSmashData::GetTypeName() const {
     return "gdDrillSmashData";
 }
 
@@ -274,9 +274,9 @@ const char* gdDrillSmashData::GetKey() const {
 // gdDrillSoftShotData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdDrillSoftShotData::OnFieldsLoaded @ 0x821DF200 | size: 0x130 */
-void gdDrillSoftShotData::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillSoftShotData::PostLoadProperties @ 0x821DF200 | size: 0x130 */
+void gdDrillSoftShotData::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
 
     if (m_numSpinShots < 0) {
         rage_debugLog("gdDrillSoftShotData::PostLoadProperties() - 'NumSpinShots' cannot be negative");
@@ -298,8 +298,8 @@ bool gdDrillSoftShotData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_SOFT_SHOT_DATA);
 }
 
-/** gdDrillSoftShotData::GetKey @ 0x821DF078 | size: 0xC */
-const char* gdDrillSoftShotData::GetKey() const {
+/** gdDrillSoftShotData::GetTypeName @ 0x821DF078 | size: 0xC */
+const char* gdDrillSoftShotData::GetTypeName() const {
     return "gdDrillSoftShotData";
 }
 
@@ -317,9 +317,9 @@ void gdDrillSoftShotData::RegisterFields() {
 // gdDrillChargingData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdDrillChargingData::OnFieldsLoaded @ 0x821DF520 | size: 0xF0 */
-void gdDrillChargingData::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillChargingData::PostLoadProperties @ 0x821DF520 | size: 0xF0 */
+void gdDrillChargingData::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
 
     if (m_drillTime < 0.0f) {
         rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'DrillTime' cannot be negative");
@@ -347,8 +347,8 @@ bool gdDrillChargingData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_CHARGING_DATA);
 }
 
-/** gdDrillChargingData::GetKey @ 0x821DF388 | size: 0xC */
-const char* gdDrillChargingData::GetKey() const {
+/** gdDrillChargingData::GetTypeName @ 0x821DF388 | size: 0xC */
+const char* gdDrillChargingData::GetTypeName() const {
     return "gdDrillChargingData";
 }
 
@@ -374,16 +374,16 @@ void gdDrillSpinDataBase::RegisterFields() {
     RegisterSerializedField(this, "ProbSameSpin", &m_probSameSpin, &g_floatFieldType, 0);
 }
 
-/** gdDrillSpinData::OnFieldsLoaded @ 0x821DF700 | size: 0xA4 */
-void gdDrillSpinData::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillSpinData::PostLoadProperties @ 0x821DF700 | size: 0xA4 */
+void gdDrillSpinData::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
     CheckFraction(m_minSpin, "gdDrillSpinData", "MinSpin");
     CheckFraction(m_probSameSpin, "gdDrillSpinData", "ProbSameSpin");
 }
 
-/** gdDrillFocusShotData::OnFieldsLoaded @ 0x821DF910 | size: 0xA4 */
-void gdDrillFocusShotData::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillFocusShotData::PostLoadProperties @ 0x821DF910 | size: 0xA4 */
+void gdDrillFocusShotData::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
     CheckFraction(m_minSpin, "gdDrillFocusShotData", "MinSpin");
     CheckFraction(m_probSameSpin, "gdDrillFocusShotData", "ProbSameSpin");
 }
@@ -393,8 +393,8 @@ bool gdDrillSpinData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_SPIN_DATA);
 }
 
-/** gdDrillSpinData::GetKey @ 0x821DF668 | size: 0xC */
-const char* gdDrillSpinData::GetKey() const {
+/** gdDrillSpinData::GetTypeName @ 0x821DF668 | size: 0xC */
+const char* gdDrillSpinData::GetTypeName() const {
     return "gdDrillSpinData";
 }
 
@@ -403,8 +403,8 @@ bool gdDrillFocusShotData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_FOCUS_SHOT_DATA);
 }
 
-/** gdDrillFocusShotData::GetKey @ 0x821DF800 | size: 0xC */
-const char* gdDrillFocusShotData::GetKey() const {
+/** gdDrillFocusShotData::GetTypeName @ 0x821DF800 | size: 0xC */
+const char* gdDrillFocusShotData::GetTypeName() const {
     return "gdDrillFocusShotData";
 }
 
@@ -412,9 +412,9 @@ const char* gdDrillFocusShotData::GetKey() const {
 // gdDrillCounterSpinData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdDrillCounterSpinData::OnFieldsLoaded @ 0x821DFB90 | size: 0x128 */
-void gdDrillCounterSpinData::OnFieldsLoaded() {
-    gdTrainingDrillData::OnFieldsLoaded();
+/** gdDrillCounterSpinData::PostLoadProperties @ 0x821DFB90 | size: 0x128 */
+void gdDrillCounterSpinData::PostLoadProperties() {
+    gdTrainingDrillData::PostLoadProperties();
     CheckFraction(m_minSpin, "gdDrillCounterSpinData", "MinSpin");
     CheckFraction(m_probSameSpin, "gdDrillCounterSpinData", "ProbSameSpin");
     CheckFraction(m_minPrimarySpin, "gdDrillCounterSpinData", "MinPrimarySpin");
@@ -427,8 +427,8 @@ bool gdDrillCounterSpinData::IsType(uint32_t typeId) const {
     return IsDrillType(typeId, TYPE_DRILL_COUNTER_SPIN_DATA);
 }
 
-/** gdDrillCounterSpinData::GetKey @ 0x821DFA10 | size: 0xC */
-const char* gdDrillCounterSpinData::GetKey() const {
+/** gdDrillCounterSpinData::GetTypeName @ 0x821DFA10 | size: 0xC */
+const char* gdDrillCounterSpinData::GetTypeName() const {
     return "gdDrillCounterSpinData";
 }
 

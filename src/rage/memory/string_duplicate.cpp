@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
-extern "C" void* xe_EC88(uint32_t byteCount);  // @ 0x820DEC88 — operator new
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 
 /**
  * rage_strDuplicate @ 0x820C29E0 | size: 0x78
@@ -18,5 +18,5 @@ extern "C" char* rage_strDuplicate(const char* str) {
         return nullptr;
     }
     uint32_t size = static_cast<uint32_t>(std::strlen(str)) + 1;
-    return static_cast<char*>(std::memcpy(xe_EC88(size), str, size));
+    return static_cast<char*>(std::memcpy(rage_Alloc(size), str, size));
 }

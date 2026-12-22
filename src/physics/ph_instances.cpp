@@ -15,7 +15,7 @@
 #include <string.h>
 
 extern "C" {
-extern "C" void _locale_register(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0
+extern "C" void XMemFree(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0 (was _locale_register)
 }
 
 int32_t msgMsgSink_B538_w(void* owner, void* source, uint32_t kind, void** outObject);  // @ 0x8256B538
@@ -407,13 +407,13 @@ void phInst_D020_w(void* container) {
     }
 
     if (void* block = PointerAt(container, 4)) {
-        _locale_register(block, 0x618A0003);
+        XMemFree(block, 0x618A0003);
         FieldAt<uint32_t>(container, 4) = 0;
     }
 
     util_C788(PointerAt(container, 0));
     FieldAt<uint32_t>(container, 0) = 0;
-    _locale_register(container, 0x618A8013);
+    XMemFree(container, 0x618A8013);
 }
 
 /**

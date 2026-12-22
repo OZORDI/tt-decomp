@@ -4,7 +4,7 @@
  */
 #include "fx_effects_internal.hpp"
 
-extern void  pongHairData_7B60_g(void* parser, int kind,
+extern void  RegisterTuningField(void* parser, int kind,
                                  const char* name, void* addr,
                                  int flag1, int unused, int zero);  // @ 0x82177B60
 
@@ -255,7 +255,7 @@ void fxBallTrail::Tick() {
  * fxTrailData::RegisterFields @ 0x82380938 | size: 0x114  [vtable slot 3]
  *
  * Registers seven tunable parameters with the parSchema-style `parser`
- * (pongHairData_7B60_g) so save/load code can round-trip the trail cfg.
+ * (RegisterTuningField) so save/load code can round-trip the trail cfg.
  *
  * Mapping (all bind `flag1=1, unused=0, zero=0`):
  *
@@ -277,15 +277,15 @@ void fxTrailData::RegisterFields(void* parser) {
     char* self = reinterpret_cast<char*>(this);
 
     // Two small floats / one 3-component header.
-    pongHairData_7B60_g(parser, 5, fxTrailData_s_fieldName0, self + 16, 1, 0, 0);
-    pongHairData_7B60_g(parser, 6, fxTrailData_s_fieldName1, self + 20, 1, 0, 0);
-    pongHairData_7B60_g(parser, 6, fxTrailData_s_fieldName2, self + 24, 1, 0, 0);
+    RegisterTuningField(parser, 5, fxTrailData_s_fieldName0, self + 16, 1, 0, 0);
+    RegisterTuningField(parser, 6, fxTrailData_s_fieldName1, self + 20, 1, 0, 0);
+    RegisterTuningField(parser, 6, fxTrailData_s_fieldName2, self + 24, 1, 0, 0);
 
     // Two 4-component vectors (kind 9).
-    pongHairData_7B60_g(parser, 9, fxTrailData_s_fieldName3, self + 32, 1, 0, 0);
-    pongHairData_7B60_g(parser, 9, fxTrailData_s_fieldName4, self + 48, 1, 0, 0);
+    RegisterTuningField(parser, 9, fxTrailData_s_fieldName3, self + 32, 1, 0, 0);
+    RegisterTuningField(parser, 9, fxTrailData_s_fieldName4, self + 48, 1, 0, 0);
 
     // Two consecutive bytes — standard enable/mode flag pair.
-    pongHairData_7B60_g(parser, 1, fxTrailData_s_flagName0,  self + 64, 1, 0, 0);
-    pongHairData_7B60_g(parser, 1, fxTrailData_s_flagName1,  self + 65, 1, 0, 0);
+    RegisterTuningField(parser, 1, fxTrailData_s_flagName0,  self + 64, 1, 0, 0);
+    RegisterTuningField(parser, 1, fxTrailData_s_flagName1,  self + 65, 1, 0, 0);
 }

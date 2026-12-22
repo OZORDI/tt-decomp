@@ -13,7 +13,7 @@
 #include <string.h>
 
 extern "C" {
-void xe_main_thread_init_0038();     // makes sure the thread has a heap @ 0x820C0038
+void sysMemAllocator_InitMainThread();  // makes sure the thread has a heap @ 0x820C0038 (was xe_main_thread_init_0038)
 extern "C" void rage_free(void* memory);   // operator delete @ 0x820C00C0
 extern uint32_t* g_sda_base;         // thread-local storage block (r13)
 }
@@ -26,7 +26,7 @@ extern bool  rage_3540(void* dictionary, const char* name, void* texture);  // a
 struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
-extern "C" void* g_pGrcDevice;           // @ 0x82606404  the texture factory
+extern "C" void* g_pGrcTextureFactory;   // @ 0x82606404  the texture factory
 extern void* g_locomotionAnimInstance;   // @ 0x8271A378  here: the current texture dictionary
 extern void* lbl_826065E4;               // @ 0x826065E4  the physics level
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
@@ -40,7 +40,7 @@ const int kTokenSize = 0x100;
 
 /** Allocates from the thread's current heap, 16-byte aligned. */
 void* AllocateFromHeap(uint32_t size) {
-    xe_main_thread_init_0038();
+    sysMemAllocator_InitMainThread();
     void* heap = phGuestPtr<void>(phGuestPtr<uint32_t>(g_sda_base[0])[1]);
     return phGuestVCall<1, void*>(heap, size, 0x10u);
 }
@@ -123,18 +123,18 @@ void* LoadTextureDictionary() {
     fiStreamBuf_Reset(static_cast<fiStreamBuf*>(stream), 0);
     reader.Begin(stream);
 
-    void* dictionary = xe_EC88(0x1C);
+    void* dictionary = rage_Alloc(0x1C);
     if (dictionary != nullptr) {
         dictionary = rage_32B8(dictionary, count);
     }
     for (int i = 0; i < count; i++) {
         reader.Next(name);
-        void* texture = phGuestVCall<2, void*>(g_pGrcDevice, static_cast<const char*>(name));
+        void* texture = phGuestVCall<2, void*>(g_pGrcTextureFactory, static_cast<const char*>(name));
         if (!rage_3540(dictionary, name, texture)) {
             nop_8240E6D0("Texture '%s' already in this texdict!", name);
         }
     }
-    rage_obj_finalize_3B38(stream);
+    fiStreamBuf_Close(stream);
     return dictionary;
 }
 
@@ -221,7 +221,7 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     const bool hasTextureList = listFile != nullptr;
     void* previousDictionary = nullptr;
     if (hasTextureList) {
-        rage_obj_finalize_3B38(listFile);
+        fiStreamBuf_Close(listFile);
         void* dictionary = LoadTextureDictionary();
         object->m_pTextureDictionary = AddressOf(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);

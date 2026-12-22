@@ -20,9 +20,9 @@ struct gdBallFudgeData {
     void** vtable;  // +0x00
 
     // ── virtual methods ──
-    virtual void IsApplicable();    // [20] @ 0x821d9cc0
-    virtual void LoadProperties();  // [21] @ 0x821d9d08
-    virtual void GetNodeTypeName(); // [22] @ 0x821d9c10
+    virtual void IsType();          // [20] @ 0x821d9cc0 (was IsApplicable)
+    virtual void RegisterFields();  // [21] @ 0x821d9d08 (was LoadProperties)
+    virtual void GetTypeName(); // [22] @ 0x821d9c10 (was GetNodeTypeName)
 };
 
 // ── gdBallFudgeMgr  [vtable @ 0x8203E960] ──────────────────────────

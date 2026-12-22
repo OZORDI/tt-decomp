@@ -132,7 +132,7 @@ void audMsgSink_Release(void* self) // @ 0x821B8598
 // StateMachine::Stop in src/game/network/pong_net_state_machine.cpp. These versions read guest offsets, so they do not
 // work with 64-bit pointers; they remain only because render_loop.c calls them.
 
-// audSystem_Configure @ 0x82222930 — walks the array of audSubsystem pointers
+// fsmMachine_Start @ 0x82222930 (was audSystem_Configure) — walks the array of audSubsystem pointers
 // held in the audSystem container and forwards a configuration blob to each.
 //
 //   VCALL slot 8  (+0x20)   → audSystem::OnConfigureBegin(self)
@@ -145,7 +145,7 @@ void audMsgSink_Release(void* self) // @ 0x821B8598
 //   +0x04  int32_t        m_nSubsystems
 //   +0x08  void**         m_ppSubsystemArray   (each entry has its own vtable)
 //   +0x10  int32_t        m_activeIndex (set to -1 on entry)
-extern "C" void audSystem_Configure(void* pSelf, void* pConfig) {
+extern "C" void fsmMachine_Start(void* pSelf, void* pConfig) {
     uint8_t* self = static_cast<uint8_t*>(pSelf);
     *reinterpret_cast<int32_t*>(self + 0x10) = -1;
 
@@ -170,11 +170,11 @@ extern "C" void audSystem_Configure(void* pSelf, void* pConfig) {
     reinterpret_cast<Fn_vfn_3>(vtbl[3])(self);
 }
 
-// audSystem_Shutdown @ 0x822229C0 — symmetric teardown.  Releases the active
+// fsmMachine_Stop @ 0x822229C0 (was audSystem_Shutdown) — symmetric teardown.  Releases the active
 // subsystem (indexed by +0x0C into the array at +0x08) via vtable slot 6,
 // then destroys every subsystem via slot 2, and finally calls the system's
 // own slot-9 destructor.
-extern "C" void audSystem_Shutdown(void* pSelf) {
+extern "C" void fsmMachine_Stop(void* pSelf) {
     uint8_t* self = static_cast<uint8_t*>(pSelf);
 
     int32_t count = *reinterpret_cast<int32_t*>(self + 0x04);

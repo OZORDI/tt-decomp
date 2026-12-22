@@ -19,11 +19,11 @@ static const float kSqrtTwo = 1.4142135381698608f;  // @ 0x82079B3C
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * pongCreatureInst_EDC0_g @ 0x820DEDC0 | size: 0x104
+ * Matrix_Multiply @ 0x820DEDC0 (was pongCreatureInst_EDC0_g) | size: 0x104
  *
  * Multiplies two 3x4 transforms: out = local * parent.
  */
-void pongCreatureInst_EDC0_g(void* out, void* local, void* parent) {
+void Matrix_Multiply(void* out, void* local, void* parent) {
     const float* a = (const float*)local;
     const float* b = (const float*)parent;
     float result[4][3];
@@ -46,12 +46,12 @@ void pongCreatureInst_EDC0_g(void* out, void* local, void* parent) {
 }
 
 /**
- * LocomotionStateAnim_3AD8_g @ 0x820C3AD8 | size: 0xF0
+ * Matrix_PostMultiply @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g) | size: 0xF0
  *
  * Applies a further transform to a matrix in place: matrix = matrix * transform.
  */
-void LocomotionStateAnim_3AD8_g(void* matrix, void* transform) {
-    pongCreatureInst_EDC0_g(matrix, matrix, transform);
+void Matrix_PostMultiply(void* matrix, void* transform) {
+    Matrix_Multiply(matrix, matrix, transform);
 }
 
 /**
@@ -60,7 +60,7 @@ void LocomotionStateAnim_3AD8_g(void* matrix, void* transform) {
  * Puts a transform in front of a matrix in place: matrix = transform * matrix.
  */
 void Matrix_PreMultiply(float* matrix, const float* transform) {
-    pongCreatureInst_EDC0_g(matrix, (void*)transform, matrix);
+    Matrix_Multiply(matrix, (void*)transform, matrix);
 }
 
 /**
@@ -156,7 +156,7 @@ void Matrix_RotateYHalfTurn(float* matrix) {
         s,    0.0f, c,    0.0f,
         0.0f, 0.0f, 0.0f, 0.0f,
     };
-    LocomotionStateAnim_3AD8_g(matrix, halfTurn);
+    Matrix_PostMultiply(matrix, halfTurn);
 }
 
 /** out = a x b, scaled to unit length; a zero-length result stays zero. */
@@ -194,11 +194,11 @@ void Matrix_Orthonormalize(float* matrix) {
 }
 
 /**
- * LocomotionStateAnim_8278_g @ 0x82118278 | size: 0x138
+ * Matrix_FromEulersXYZ @ 0x82118278 (was LocomotionStateAnim_8278_g) | size: 0x138
  *
  * Builds a 3x3 rotation from Euler angles. Row 3 is left alone.
  */
-void LocomotionStateAnim_8278_g(void* matrix, void* eulers) {
+void Matrix_FromEulersXYZ(void* matrix, void* eulers) {
     const float* angles = (const float*)eulers;
     const float sx = sinf(angles[0]);
     const float cx = cosf(angles[0]);
@@ -425,8 +425,8 @@ void Quat_Normalize(float* quat) {
     }
 }
 
-/** util_4340 @ 0x820C4340 | size: 0x90 */
-float util_4340(const float* quat) {
+/** Quat_GetAngle @ 0x820C4340 (was util_4340) | size: 0x90 */
+float Quat_GetAngle(const float* quat) {
     const float w = quat[3];
     if (!(w > -1.0f)) {
         return 3.1415927f;
@@ -436,7 +436,7 @@ float util_4340(const float* quat) {
 
 /** phBoundCapsule_B0E0_p45 @ 0x8223B0E0 | size: 0xB8. The project's name for it is wrong. */
 void Quat_ToAxisAngle(const float* quat, float* axis, float* angle) {
-    *angle = util_4340(quat);
+    *angle = Quat_GetAngle(quat);
     const float lengthSquared = quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2];
     const float scale = lengthSquared > 1.0e-5f ? 1.0f / sqrtf(lengthSquared) : 0.0f;
     for (int lane = 0; lane < 3; lane++) {
@@ -619,6 +619,6 @@ void LocomotionStateAnim_8110_g(void* quat, float* lowEulers, float* highEulers)
     for (int axis = 0; axis < 3; axis++) {
         eulers[axis] = Angle_ClampToRange(eulers[axis], lowEulers[axis], highEulers[axis]);
     }
-    LocomotionStateAnim_8278_g(matrix, eulers);
+    Matrix_FromEulersXYZ(matrix, eulers);
     Quat_FromMatrix(rotation, matrix);
 }

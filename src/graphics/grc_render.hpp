@@ -118,7 +118,7 @@ struct grcTextureFactoryXenon {
     virtual void vfn_6();                // [6] @ 0x8215E308
     virtual void vfn_7();                // [7] @ 0x8215E390
     virtual void vfn_8();                // [8] @ 0x8215E528
-    virtual void vfn_10();               // [10] @ 0x8215FCB0
+    virtual void PlaceTexture();         // [10] @ 0x8215FCB0 (was vfn_10)
 };
 
 // ── rage::grcTextureString  [vtable @ 0x8203548C] ────────────────────────

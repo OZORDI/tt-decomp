@@ -42,23 +42,23 @@ bool MatchToken(void* tokenizer, const char* name, bool consume, Compare equal) 
 
 } // namespace
 
-/** ph_59C8 @ 0x822E59C8 | size: 0xB8 — fiAsciiTokenizer: is the next token `name`, ignoring case */
-int ph_59C8(void* tokenizer, const char* name, int consume) {
+/** fiAsciiTokenizer_CheckTokenNoCase @ 0x822E59C8 (was ph_59C8) | size: 0xB8 — fiAsciiTokenizer: is the next token `name`, ignoring case */
+int fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume) {
     return MatchToken(tokenizer, name, (consume & 0xFF) != 0, EqualIgnoringCase);
 }
 
-/** ph_5908 @ 0x822E5908 — fiAsciiTokenizer: is the next token exactly `name` */
-bool ph_5908(void* tokenizer, const char* name, bool consume) {
+/** fiAsciiTokenizer_CheckToken @ 0x822E5908 (was ph_5908) — fiAsciiTokenizer: is the next token exactly `name` */
+bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume) {
     return MatchToken(tokenizer, name, consume, EqualExactly);
 }
 
 /**
- * phJoint3Dof_0170_g @ 0x820C0170 | size: 0x48
+ * rage_ConstructArray @ 0x820C0170 (was phJoint3Dof_0170_g) | size: 0x48
  *
  * Compiler helper: calls `constructor` for each of `count` array elements that
  * are `stride` bytes apart.
  */
-void phJoint3Dof_0170_g(void* elements, int stride, int count, void* constructor) {
+void rage_ConstructArray(void* elements, int stride, int count, void* constructor) {
     typedef void (*Constructor)(void*);
     uint8_t* element = static_cast<uint8_t*>(elements);
     for (int i = count - 1; i >= 0; i--) {

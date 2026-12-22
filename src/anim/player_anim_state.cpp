@@ -85,7 +85,7 @@ void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* animState) {
     std::memcpy(&playerIndex, animState->_pad198, sizeof(playerIndex));
     float* out = reinterpret_cast<float*>(outMotion);
     const float* flip = reinterpret_cast<const float*>(&g_hitVectorFlip);
-    const bool mirror = static_cast<const CreatureSlots*>(g_input_obj_ptr)->m_courtSide[playerIndex] == 0;
+    const bool mirror = static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerIndex] == 0;
     for (int i = 0; i < 4; ++i) {
         out[i] = mirror ? flip[i] - motion.m_translation[i] : motion.m_translation[i];
     }

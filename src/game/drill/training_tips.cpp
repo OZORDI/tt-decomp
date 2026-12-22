@@ -42,15 +42,15 @@ int32_t hitTipData::GetDialogId() const {
     return kHitTipDialogs[m_type];
 }
 
-/** hitTipData::OnFieldsLoaded @ 0x821F2298 | size: 0x88 */
-void hitTipData::OnFieldsLoaded() {
+/** hitTipData::PostLoadProperties @ 0x821F2298 | size: 0x88 */
+void hitTipData::PostLoadProperties() {
     if (m_type < 0 || m_type >= HIT_TIP_TYPE_COUNT) {
         rage_debugLog("Invalid hit tip found: %d", m_type);
     }
     if (SetDefaultCount(m_counts)) {
         rage_debugLog("Invalid hit tip, setting InARow to default");
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** hitTipData::IsType @ 0x821F2188 | size: 0x48 */
@@ -58,8 +58,8 @@ bool hitTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_HIT_TIP);
 }
 
-/** hitTipData::GetKey @ 0x82115BD8 | size: 0xC */
-const char* hitTipData::GetKey() const {
+/** hitTipData::GetTypeName @ 0x82115BD8 | size: 0xC */
+const char* hitTipData::GetTypeName() const {
     return "HitTip";
 }
 
@@ -80,15 +80,15 @@ int32_t serveTipData::GetDialogId() const {
     return kServeTipDialogs[m_type];
 }
 
-/** serveTipData::OnFieldsLoaded @ 0x821F2410 | size: 0x88 */
-void serveTipData::OnFieldsLoaded() {
+/** serveTipData::PostLoadProperties @ 0x821F2410 | size: 0x88 */
+void serveTipData::PostLoadProperties() {
     if (m_type < 0 || m_type >= SERVE_TIP_TYPE_COUNT) {
         rage_debugLog("Invalid serve tip found: %d", m_type);
     }
     if (SetDefaultCount(m_counts)) {
         rage_debugLog("Invalid serve tip, setting InARow to default");
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** serveTipData::IsType @ 0x821F2320 | size: 0x48 */
@@ -96,8 +96,8 @@ bool serveTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SERVE_TIP);
 }
 
-/** serveTipData::GetKey @ 0x82115CB8 | size: 0xC */
-const char* serveTipData::GetKey() const {
+/** serveTipData::GetTypeName @ 0x82115CB8 | size: 0xC */
+const char* serveTipData::GetTypeName() const {
     return "ServeTip";
 }
 
@@ -112,8 +112,8 @@ void serveTipData::RegisterFields() {
 // focusMeterTipData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** focusMeterTipData::OnFieldsLoaded @ 0x821F2550 | size: 0x70 */
-void focusMeterTipData::OnFieldsLoaded() {
+/** focusMeterTipData::PostLoadProperties @ 0x821F2550 | size: 0x70 */
+void focusMeterTipData::PostLoadProperties() {
     if (m_focusMeterFills < 0) {
         rage_debugLog("Incorrect FocusMeterFills[%d], using default", m_focusMeterFills);
         m_focusMeterFills = 3;
@@ -122,7 +122,7 @@ void focusMeterTipData::OnFieldsLoaded() {
         rage_debugLog("Incorrect FocusShotsUsed[%d], using default", m_focusShotsUsed);
         m_focusShotsUsed = 0;
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** focusMeterTipData::IsType @ 0x821F2498 | size: 0x48 */
@@ -130,8 +130,8 @@ bool focusMeterTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_FOCUS_METER_TIP);
 }
 
-/** focusMeterTipData::GetKey @ 0x82115D90 | size: 0xC */
-const char* focusMeterTipData::GetKey() const {
+/** focusMeterTipData::GetTypeName @ 0x82115D90 | size: 0xC */
+const char* focusMeterTipData::GetTypeName() const {
     return "FocusMeterTip";
 }
 
@@ -145,13 +145,13 @@ void focusMeterTipData::RegisterFields() {
 // forcedFromTableCenterTipData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** forcedFromTableCenterTipData::OnFieldsLoaded @ 0x821F2628 | size: 0x50 */
-void forcedFromTableCenterTipData::OnFieldsLoaded() {
+/** forcedFromTableCenterTipData::PostLoadProperties @ 0x821F2628 | size: 0x50 */
+void forcedFromTableCenterTipData::PostLoadProperties() {
     if (m_atLeastPointLost < 1) {
         rage_debugLog("Incorrect AtLeastPointsLost[%d], using default", m_atLeastPointLost);
         m_atLeastPointLost = 4;
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** forcedFromTableCenterTipData::IsType @ 0x821F25C0 | size: 0x48 */
@@ -159,8 +159,8 @@ bool forcedFromTableCenterTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_FORCED_FROM_TABLE_CENTER_TIP);
 }
 
-/** forcedFromTableCenterTipData::GetKey @ 0x82115E68 | size: 0xC */
-const char* forcedFromTableCenterTipData::GetKey() const {
+/** forcedFromTableCenterTipData::GetTypeName @ 0x82115E68 | size: 0xC */
+const char* forcedFromTableCenterTipData::GetTypeName() const {
     return "ForcedFromTableCenterTip";
 }
 
@@ -173,8 +173,8 @@ void forcedFromTableCenterTipData::RegisterFields() {
 // noSoftShotsTipData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** noSoftShotsTipData::OnFieldsLoaded @ 0x821F2730 | size: 0x70 */
-void noSoftShotsTipData::OnFieldsLoaded() {
+/** noSoftShotsTipData::PostLoadProperties @ 0x821F2730 | size: 0x70 */
+void noSoftShotsTipData::PostLoadProperties() {
     if (m_atLeastGame < 1) {
         rage_debugLog("Incorrect AtLeastGame[%d], using default", m_atLeastGame);
         m_atLeastGame = 2;
@@ -183,7 +183,7 @@ void noSoftShotsTipData::OnFieldsLoaded() {
         rage_debugLog("Incorrect SoftShotsUsed[%d], using default", m_softShotsUsed);
         m_softShotsUsed = 0;
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** noSoftShotsTipData::IsType @ 0x821F2678 | size: 0x48 */
@@ -191,8 +191,8 @@ bool noSoftShotsTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_NO_SOFT_SHOTS_TIP);
 }
 
-/** noSoftShotsTipData::GetKey @ 0x82115F38 | size: 0xC */
-const char* noSoftShotsTipData::GetKey() const {
+/** noSoftShotsTipData::GetTypeName @ 0x82115F38 | size: 0xC */
+const char* noSoftShotsTipData::GetTypeName() const {
     return "NoSoftShotsTip";
 }
 
@@ -206,13 +206,13 @@ void noSoftShotsTipData::RegisterFields() {
 // tooFarFromTableTipData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** tooFarFromTableTipData::OnFieldsLoaded @ 0x821F2808 | size: 0x50 */
-void tooFarFromTableTipData::OnFieldsLoaded() {
+/** tooFarFromTableTipData::PostLoadProperties @ 0x821F2808 | size: 0x50 */
+void tooFarFromTableTipData::PostLoadProperties() {
     if (m_timesPerGame < 1) {
         rage_debugLog("Incorrect TimesPerGame[%d], using default", m_timesPerGame);
         m_timesPerGame = 2;
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** tooFarFromTableTipData::IsType @ 0x821F27A0 | size: 0x48 */
@@ -220,8 +220,8 @@ bool tooFarFromTableTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_TOO_FAR_FROM_TABLE_TIP);
 }
 
-/** tooFarFromTableTipData::GetKey @ 0x82116010 | size: 0xC */
-const char* tooFarFromTableTipData::GetKey() const {
+/** tooFarFromTableTipData::GetTypeName @ 0x82116010 | size: 0xC */
+const char* tooFarFromTableTipData::GetTypeName() const {
     return "TooFarFromTableTip";
 }
 
@@ -234,13 +234,13 @@ void tooFarFromTableTipData::RegisterFields() {
 // badSoftShotTipData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** badSoftShotTipData::OnFieldsLoaded @ 0x821F28C0 | size: 0x50 */
-void badSoftShotTipData::OnFieldsLoaded() {
+/** badSoftShotTipData::PostLoadProperties @ 0x821F28C0 | size: 0x50 */
+void badSoftShotTipData::PostLoadProperties() {
     if (m_timesPerMatch < 1) {
         rage_debugLog("Incorrect TimesPerMatch[%d], using default", m_timesPerMatch);
         m_timesPerMatch = 2;
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** badSoftShotTipData::IsType @ 0x821F2858 | size: 0x48 */
@@ -248,8 +248,8 @@ bool badSoftShotTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_BAD_SOFT_SHOT_TIP);
 }
 
-/** badSoftShotTipData::GetKey @ 0x821160E8 | size: 0xC */
-const char* badSoftShotTipData::GetKey() const {
+/** badSoftShotTipData::GetTypeName @ 0x821160E8 | size: 0xC */
+const char* badSoftShotTipData::GetTypeName() const {
     return "BadSoftShotTip";
 }
 
@@ -267,8 +267,8 @@ bool backspinTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_BACKSPIN_TIP);
 }
 
-/** backspinTipData::GetKey @ 0x821161C0 | size: 0xC */
-const char* backspinTipData::GetKey() const {
+/** backspinTipData::GetTypeName @ 0x821161C0 | size: 0xC */
+const char* backspinTipData::GetTypeName() const {
     return "BadBackSpinDefenseTip";
 }
 
@@ -277,8 +277,8 @@ bool firstServeTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_FIRST_SERVE_TIP);
 }
 
-/** firstServeTipData::GetKey @ 0x82116288 | size: 0xC */
-const char* firstServeTipData::GetKey() const {
+/** firstServeTipData::GetTypeName @ 0x82116288 | size: 0xC */
+const char* firstServeTipData::GetTypeName() const {
     return "FirstServeTip";
 }
 
@@ -286,12 +286,12 @@ const char* firstServeTipData::GetKey() const {
 // reviewOnlyTipData
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** reviewOnlyTipData::OnFieldsLoaded @ 0x821F2A68 | size: 0x50 */
-void reviewOnlyTipData::OnFieldsLoaded() {
+/** reviewOnlyTipData::PostLoadProperties @ 0x821F2A68 | size: 0x50 */
+void reviewOnlyTipData::PostLoadProperties() {
     if (m_dialogId <= 0 || m_dialogId >= kDialogCount) {
         rage_debugLog("Invalid Dialog ID %d, for review only tip!", m_dialogId);
     }
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /** reviewOnlyTipData::IsType @ 0x821F29A0 | size: 0x48 */
@@ -299,8 +299,8 @@ bool reviewOnlyTipData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_REVIEW_ONLY_TIP);
 }
 
-/** reviewOnlyTipData::GetKey @ 0x82116358 | size: 0xC */
-const char* reviewOnlyTipData::GetKey() const {
+/** reviewOnlyTipData::GetTypeName @ 0x82116358 | size: 0xC */
+const char* reviewOnlyTipData::GetTypeName() const {
     return "ReviewOnlyTip";
 }
 

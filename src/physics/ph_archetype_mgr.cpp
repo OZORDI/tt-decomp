@@ -28,7 +28,7 @@ extern void ph_1C18(int unknown, const phVec4* vertices, const phPolygonLayout* 
                     const phVec4* cgOffset, float* outMass, float* outInertia, int unknown2, int unknown3,
                     float density);
 
-extern void pongCreatureInst_9030_g(void* instance, void* archetype);          // @ 0x822C9030
+extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
 
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
@@ -142,7 +142,7 @@ phArchetype* phArchetypeMgr::LoadOrCreate(void* bound, const char* name, float d
         }
     }
     archetype->SetBound(bound);
-    ph_CEE0(bound, 1);
+    phBound_Release(bound, 1);
     return Add(archetype, name);
 }
 
@@ -172,7 +172,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
         {
             BaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
-            copy = static_cast<char*>(xe_EC88(size));
+            copy = static_cast<char*>(rage_Alloc(size));
             entry->m_pName = AddressOf(copy);
         }
         memcpy(copy, name, size);
@@ -320,8 +320,8 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
         rage::phArchetypeMgr::SetMassFromBound(archetype, bound, g_phDefaultDensity);
     }
     archetype->SetBound(bound);
-    ph_CEE0(bound, 1);
-    pongCreatureInst_9030_g(instance, manager->Add(archetype, name));
+    phBound_Release(bound, 1);
+    phInst_SetArchetype(instance, manager->Add(archetype, name));
 
     phDemoObject_SetInstance(object, instance, &FieldAt<phMat44>(instance, 0x10));
     phGuestVCall<6>(PointerAt(PointerAt(world, 0x14), 4), phGuestPtr<void>(object->m_pInstance));

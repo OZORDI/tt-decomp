@@ -59,10 +59,10 @@ struct cellData {
 
     // ── virtual methods ──
     virtual ~cellData();                  // [0] @ 0x8240f9a0
-    virtual void vfn_2();  // [2] @ 0x8240bfb0
-    virtual void PostLoadProperties();  // [20] @ 0x8240beb8
-    virtual void Validate();  // [21] @ 0x8240bf00
-    virtual void PostLoadChildren();  // [22] @ 0x8231f2a8
+    virtual void PostLoadProperties();  // [2] @ 0x8240bfb0 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x8240beb8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8240bf00 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8231f2a8 (was PostLoadChildren)
 };
 
 // ── ctxManager  [vtable @ 0x8204EB50] ──────────────────────────
@@ -75,15 +75,15 @@ struct fontData {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x8240bdf0
-    virtual void PostLoadProperties();  // [20] @ 0x8240bcc0
-    virtual void Validate();  // [21] @ 0x8240bd08
-    virtual void PostLoadChildren();  // [22] @ 0x8231f1f8
+    virtual void PostLoadProperties();  // [2] @ 0x8240bdf0 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x8240bcc0 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x8240bd08 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x8231f1f8 (was PostLoadChildren)
 
     // ── fontData::xmlNodeStructFaceType  [vtable @ 0x82076658] ──
     struct xmlNodeStructFaceType {
         void**      vtable;           // +0x00
-        virtual void vfn_5();  // [5] @ 0x8240bcb0
+        virtual void GetNames();  // [5] @ 0x8240bcb0 (was vfn_5)
     };
 };
 
@@ -102,10 +102,10 @@ struct listData {
 
     // ── virtual methods ──
     virtual ~listData();                  // [0] @ 0x822184f0
-    virtual void vfn_3();  // [3] @ 0x822185e0
-    virtual void PostLoadProperties();  // [20] @ 0x822184a8
-    virtual void Validate();  // [21] @ 0x82218558
-    virtual void PostLoadChildren();  // [22] @ 0x821e0fc0
+    virtual void PostLoadChildren();  // [3] @ 0x822185e0 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x822184a8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x82218558 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e0fc0 (was PostLoadChildren)
 };
 
 // ── listItemData  [vtable @ 0x8204C3A4] ──────────────────────────
@@ -114,16 +114,16 @@ struct listItemData {
 
     // ── virtual methods ──
     virtual ~listItemData();                  // [0] @ 0x822182f0
-    virtual void vfn_2();  // [2] @ 0x82218440
-    virtual void PostLoadProperties();  // [20] @ 0x822182a8
-    virtual void Validate();  // [21] @ 0x82218340
-    virtual void PostLoadChildren();  // [22] @ 0x821e0f00
+    virtual void PostLoadProperties();  // [2] @ 0x82218440 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x822182a8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x82218340 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821e0f00 (was PostLoadChildren)
 };
 
 // listItemData::xmlNodeStructColType is a nested class; declared separately to avoid name conflict
 struct listItemData_xmlNodeStructColType {
     void**      vtable;           // +0x00
-    virtual void vfn_5();  // [5] @ 0x82218298
+    virtual void GetNames();  // [5] @ 0x82218298 (was vfn_5)
 };
 
 // ── pongBinkMovie  [vtable @ 0x82060B94] ──────────────────────────
@@ -203,7 +203,7 @@ struct LoopObject {
 };
 
 // External declarations
-extern LoopObject* g_loop_obj_ptr;  // @ 0x825EAB30
+extern LoopObject* g_pShell;        // @ 0x825EAB30
 extern void* g_creditsRoll;         // @ 0x8271A358
 
 // Function declarations

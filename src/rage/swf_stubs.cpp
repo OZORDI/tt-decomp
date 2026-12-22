@@ -7,7 +7,7 @@
 // ============================================================================
 // Stubs pending full implementation — pg_/PageGroup/swf*/hudFlashBase/Dialog
 // (moved from src/stubs.cpp and src/stubs_final.cpp). These bodies remain
-// as no-ops until their callees (pg_5B10_fw, pg_5BC8_fw, pg_80D0, pg_C3B8_g,
+// as no-ops until their callees (pg_5B10_fw, pg_5BC8_fw, pg_80D0, sysThread_WaitTimeout,
 // UpdatePageGroup, pg_6C80_g, pongCameraMgr_5CE8_2hr, etc.) are themselves lifted.
 // ============================================================================
 
@@ -22,7 +22,7 @@ void PostPageGroupMessage_Internal(int messageId, int param1, int param2, int pa
 void GeneratePageGroupCommands(void) {}
 
 extern "C" void UpdatePageGroup(void* eventHandle) {
-    // Binary symbol pg_6C40_g @ 0x82566C40 is an NtSetEvent wrapper.  The
+    // Binary symbol sysIpcSetEvent @ 0x82566C40 (was pg_6C40_g) is an NtSetEvent wrapper.  The
     // historical compatibility name is misleading, but callers depend on it.
     (void)NtSetEvent(eventHandle, nullptr);
 }

@@ -23,7 +23,7 @@ constexpr int kButtonStart = 12;
 
 bool IsAnyControllerPressed() {
     bool isPressed = false;
-    for (const ControllerRecord& record : g_pPlayerRecords->m_records) {
+    for (const ControllerRecord& record : g_pInputDataMgr->m_records) {
         ButtonState* buttons = record.m_pButtons;
         if (CheckButtonPressed(&buttons[kButtonAccept]) || CheckButtonPressed(&buttons[kButtonBack]) ||
             CheckButtonPressed(&buttons[kButtonStart])) {
@@ -56,7 +56,7 @@ void pongAttractContext::OnUpdate() {
         return;
     }
 
-    hsmContext_SetNextState(m_pOwner->m_pMachine, GAME_STATE_FRONTEND);
+    fsmMachine_SetNextState(m_pOwner->m_pMachine, GAME_STATE_FRONTEND);
     if (m_isButtonPressed) {
         StartScreenFade(2, 1);
     } else {
@@ -82,13 +82,13 @@ void pongAttractContext::OnMessage(const pongMessage* message) {
 // pongAttractState
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongAttractState::OnCreate @ 0x823057E8 | size: 0x18, shared with the other screens */
-void pongAttractState::OnCreate(int) {
+/** pongAttractState::onCreate @ 0x823057E8 | size: 0x18, shared with the other screens */
+void pongAttractState::onCreate(int) {
     ActivateContext(m_pContext);
 }
 
-/** pongAttractState::OnDestroy @ 0x82306EA8 | size: 0x6C, shared with the other screens */
-void pongAttractState::OnDestroy() {
+/** pongAttractState::onDestroy @ 0x82306EA8 | size: 0x6C, shared with the other screens */
+void pongAttractState::onDestroy() {
     DestroyContext(m_pContext);
 }
 
@@ -103,8 +103,8 @@ void pongAttractState::Init() {
     RegisterMessageSink(m_pContext);
 }
 
-/** pongAttractState::OnEnter @ 0x823058E0 | size: 0xC8 */
-void pongAttractState::OnEnter(int previousState) {
+/** pongAttractState::onEnterState @ 0x823058E0 | size: 0xC8 */
+void pongAttractState::onEnterState(int previousState) {
     SendContextMessage(kMessageAttractEntered, kMessageTargetsUi, 0, 0);
 
     switch (previousState) {
@@ -118,13 +118,13 @@ void pongAttractState::OnEnter(int previousState) {
         break;
     default:
         rage_debugLog("entered attract state from invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, previousState), previousState);
+                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
 }
 
-/** pongAttractState::OnExit @ 0x823059A8 | size: 0xB4 */
-void pongAttractState::OnExit(int nextState) {
+/** pongAttractState::onExitState @ 0x823059A8 | size: 0xB4 */
+void pongAttractState::onExitState(int nextState) {
     SendContextMessage(kMessageAttractLeft, kMessageTargetsUi, 0, 0);
 
     switch (nextState) {
@@ -137,7 +137,7 @@ void pongAttractState::OnExit(int nextState) {
         break;
     default:
         rage_debugLog("exiting attract state to invalid state %s (%d)",
-                      hsmContext_GetStateName(m_pMachine, nextState), nextState);
+                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
 }

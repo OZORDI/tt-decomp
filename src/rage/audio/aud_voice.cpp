@@ -8,7 +8,7 @@
 
 extern "C" void rage_free(void* pMemory);  // @ 0x820C00C0
 
-extern void* g_pSceneRenderObj;  // @ 0x82606410  the sound manager, despite the name
+extern void* g_pAudioManager;    // @ 0x82606410  the sound manager
 
 namespace rage {
 
@@ -19,7 +19,7 @@ audVoiceList g_audStoppingStreamVoices;
 
 // The flag at +0x04 of the sound manager. Inlined in the original.
 bool audIsEnabled() {
-    return static_cast<const uint8_t*>(g_pSceneRenderObj)[4] != 0;
+    return static_cast<const uint8_t*>(g_pAudioManager)[4] != 0;
 }
 
 /** Converts a frequency ratio to octaves; ratios that are not positive count as 1. Inlined in the original. */

@@ -83,7 +83,7 @@ extern "C" void* sysMemAllocator_Alloc(size_t size) {
  *
  * On Xbox 360, this checked if the current thread owned the allocator
  * (vtable slot 17), then either called the allocator's Allocate (slot 1)
- * or fell back to a manual alignment wrapper around xe_EC88 (malloc).
+ * or fell back to a manual alignment wrapper around rage_Alloc (malloc).
  * See sysMemAllocator_Allocate_61A0 @ 0x821861A0.
  */
 extern "C" void* sysMemAllocator_Allocate(void* a, size_t b) {
@@ -828,8 +828,8 @@ extern "C" void sysMemAllocator_InitThreadHeap(void) {
     extern void* g_pAllocatorBase;
     extern char g_mainThreadXtfStorage[256];
     extern uint32_t g_allocInitFlag;
-    extern void xe_alloc_thread_ctx_6CA8(void* ctx, uint32_t heapSize, uint32_t flags);
-    extern void xe_get_thread_ctx_36E8(void);
+    extern void sysMemSimpleAllocator_Constructor(void* ctx, uint32_t heapSize, uint32_t flags);
+    extern void sysMemAllocator_DestroyMainHeap(void);
 
     void** base = (void**)g_pAllocatorBase;
     if (!base) return;
@@ -837,8 +837,8 @@ extern "C" void sysMemAllocator_InitThreadHeap(void) {
     void* xtfBlock = (void*)g_mainThreadXtfStorage;
     if (!(g_allocInitFlag & 1)) {
         g_allocInitFlag |= 1;
-        xe_alloc_thread_ctx_6CA8(xtfBlock, 0x002C0000u, 0);
-        std::atexit(xe_get_thread_ctx_36E8);
+        sysMemSimpleAllocator_Constructor(xtfBlock, 0x002C0000u, 0);
+        std::atexit(sysMemAllocator_DestroyMainHeap);
     }
     base[1] = xtfBlock;
     base[2] = xtfBlock;
@@ -886,7 +886,7 @@ extern "C" const FakeTypeInfo _ZTI8hsmState = { nullptr, "hsmState" };
 
 extern void atArray_Clear(void* arr);
 extern void audControl_Destructor(void* pControl);
-extern void hsmContext_SetNextState(void* ctx, int state);
+extern void fsmMachine_SetNextState(void* ctx, int state);
 extern "C" void* atHashMap_Find(void* table, const char* key);
 extern void sysCallback_Invoke(void* callback, int code);
 

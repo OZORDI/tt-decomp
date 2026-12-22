@@ -55,7 +55,7 @@ public:
     virtual bool SetState(int state) = 0;                      // [1]
     virtual void Update() = 0;                                 // [2]
     virtual void Reset() = 0;                                  // [3]
-    virtual uint32_t GetEventGroups() const = 0;               // [4] bits as in g_ui_object_types
+    virtual uint32_t GetEventGroups() const = 0;               // [4] bits as in g_messageSinkGroups
     virtual bool OnEvent(const pongGameEvent& event) = 0;      // [5]
     virtual int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) = 0;   // [6]
     virtual void OnMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]

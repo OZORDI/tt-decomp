@@ -43,8 +43,8 @@ void charViewCharData::RegisterFields() {
     RegisterSerializedField(this, "FarViewHeightOffset", &m_farViewHeightOffset, &g_floatFieldType, 0);
 }
 
-/** charViewCharData::GetKey @ 0x8230A4F8 */
-const char* charViewCharData::GetKey() const {
+/** charViewCharData::GetTypeName @ 0x8230A4F8 */
+const char* charViewCharData::GetTypeName() const {
     return "CharSettings";
 }
 
@@ -72,21 +72,21 @@ charViewData::~charViewData() {
     }
 }
 
-/** charViewData::OnFieldsLoaded @ 0x8240B598 | size: 0x24 */
-void charViewData::OnFieldsLoaded() {
+/** charViewData::PostLoadProperties @ 0x8240B598 | size: 0x24 */
+void charViewData::PostLoadProperties() {
     CharViewAxis& offset = m_axes[CHAR_VIEW_OFFSET];
     offset.m_min = std::min(offset.m_farValue, offset.m_nearValue);
     offset.m_max = std::max(offset.m_farValue, offset.m_nearValue);
-    xmlDataNode::OnFieldsLoaded();
+    xmlDataNode::PostLoadProperties();
 }
 
 /**
- * charViewData::OnChildrenLoaded @ 0x8240B5C0 | size: 0x1AC
+ * charViewData::PostLoadChildren @ 0x8240B5C0 | size: 0x1AC
  *
  * Makes a table with the heights of every character of the game; those the file
  * does not mention stay 0.
  */
-void charViewData::OnChildrenLoaded() {
+void charViewData::PostLoadChildren() {
     const uint32_t characterCount = GetGameCharacters()->m_characterCount;
     m_ppHeights = characterCount != 0 ? new CharacterHeight*[characterCount] : nullptr;
     m_heightCapacity = static_cast<uint16_t>(characterCount);
@@ -103,7 +103,7 @@ void charViewData::OnChildrenLoaded() {
         if (settings->m_name == nullptr) {
             continue;
         }
-        const int32_t character = util_2458_FindCharacterIndex(g_gameDataMgr, settings->m_name);
+        const int32_t character = util_2458_FindCharacterIndex(g_pCharDataMgr, settings->m_name);
         if (character >= 0 && character < m_heightCount) {
             m_ppHeights[character]->m_maxHeightOffset = settings->m_maxHeightOffset;
             m_ppHeights[character]->m_farViewHeightOffset = settings->m_farViewHeightOffset;
@@ -171,7 +171,7 @@ void charViewData::RegisterFields() {
     registerFloat("InitialOffsetNearValue", offset.m_nearValue);
 }
 
-/** charViewData::GetKey @ 0x8231F408 */
-const char* charViewData::GetKey() const {
+/** charViewData::GetTypeName @ 0x8231F408 */
+const char* charViewData::GetTypeName() const {
     return "Settings";
 }

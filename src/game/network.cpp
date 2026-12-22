@@ -1035,8 +1035,8 @@ void* SinglesNetworkClient_GetOrCreateSession(void* client)
 
     // The global already contains the loop object (the original performs one
     // global lwz, followed by a field load at +36).
-    extern void* g_loop_obj_ptr;
-    void* loopObject = g_loop_obj_ptr;
+    extern void* g_pShell;
+    void* loopObject = g_pShell;
     const int32_t activeIndex =
         *reinterpret_cast<const int32_t*>(
             static_cast<const uint8_t*>(loopObject) + 36);
@@ -1271,8 +1271,8 @@ void SinglesNetworkClient_ProcessActiveDevices(void* client)
 bool SinglesNetworkClient_CheckAndSetNetworkFlag(void* client)
 {
     // Access global game loop object
-    extern void* g_loop_obj_ptr;
-    uint32_t* loopObj = static_cast<uint32_t*>(g_loop_obj_ptr);
+    extern void* g_pShell;
+    uint32_t* loopObj = static_cast<uint32_t*>(g_pShell);
     uint32_t* loopData = guest_pointer<uint32_t>(loopObj[0]);
     
     // Check if network system is initialized at offset +556
@@ -1317,8 +1317,8 @@ bool SinglesNetworkClient_CheckAndSetNetworkFlag(void* client)
 void SinglesNetworkClient_ClearNetworkFlag(void* client)
 {
     // Access global game loop object
-    extern void* g_loop_obj_ptr;
-    uint32_t* loopObj = static_cast<uint32_t*>(g_loop_obj_ptr);
+    extern void* g_pShell;
+    uint32_t* loopObj = static_cast<uint32_t*>(g_pShell);
     uint32_t* loopData = guest_pointer<uint32_t>(loopObj[0]);
     
     // Check if network system is initialized at offset +556
@@ -2983,8 +2983,8 @@ extern void snSession_InsertNode(void* sessionList, void* node);
 
 // ── Globals ────────────────────────────────────────────────────────────────
 extern uint32_t g_sessionRegistrationCount;  // @ global counter for session registrations
-extern void* g_pSessionManager;              // @ 0x8271A358 session manager singleton
-extern void* g_pConnectionManager;           // @ 0x8271A39C connection manager
+extern void* g_pCtxManager;                  // @ 0x8271A358
+extern void* g_pITZDataMgr;                  // @ 0x8271A39C
 extern void* g_pPageGroupManager;            // @ 0x8271A49C page group manager
 extern uint8_t* g_pSessionSlotTable;         // @ 0x8261AB40 session slot table
 
@@ -3356,7 +3356,7 @@ void SinglesNetworkClient_RoutePageGroupEvent(void* self, uint32_t connCount, in
     int32_t connectionMode = *(int32_t*)(ctx + 196);
 
     // Load the connection manager singleton and get its connection count
-    uint32_t* connMgr = *(uint32_t**)&g_pConnectionManager;
+    uint32_t* connMgr = *(uint32_t**)&g_pITZDataMgr;
     uint32_t activeConns = connMgr[1];  // connection count at offset +4
 
     // Determine if we should use the high-priority route

@@ -75,25 +75,25 @@ struct pcrAnimEventFootAud : pcrAnimEvent {
 
 /** Vtable @ 0x8202EC4C. */
 struct pcrAnimEventFootContact : pcrAnimEventFootAud {
-    const char* GetKey() const override;           // [22] @ 0x820DEAD8
+    const char* GetTypeName() const override;      // [22] @ 0x820DEAD8 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDA8
 };
 
 /** Vtable @ 0x8202ECBC. */
 struct pcrAnimEventFootScuff : pcrAnimEventFootAud {
-    const char* GetKey() const override;           // [22] @ 0x820DEAE8
+    const char* GetTypeName() const override;      // [22] @ 0x820DEAE8 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDB0
 };
 
 /** Vtable @ 0x8202ED2C. */
 struct pcrAnimEventFootStep : pcrAnimEventFootAud {
-    const char* GetKey() const override;           // [22] @ 0x820DEAF8
+    const char* GetTypeName() const override;      // [22] @ 0x820DEAF8 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDB8
 };
 
 /** Vtable @ 0x8202ED9C. */
 struct pcrAnimEventFootStomp : pcrAnimEventFootAud {
-    const char* GetKey() const override;           // [22] @ 0x820DEB08
+    const char* GetTypeName() const override;      // [22] @ 0x820DEB08 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDC0
 };
 
@@ -103,10 +103,10 @@ struct pcrAnimEventMsg : pcrAnimEvent {
     uint16_t m_messageId = 0;          // +0x2C  0 = the name is unknown
 
     ~pcrAnimEventMsg() override;                   // [0]  @ 0x820EBDC8
-    void OnFieldsLoaded() override;                // [2]  @ 0x820EBED8
+    void PostLoadProperties() override;            // [2]  @ 0x820EBED8 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBE30
     void RegisterFields() override;                // [21] @ 0x820EBE88
-    const char* GetKey() const override;           // [22] @ 0x820DEB18
+    const char* GetTypeName() const override;      // [22] @ 0x820DEB18 (was GetKey)
     void Fire(pcrAnimObserver* observer) override;  // [23] @ 0x820EBF30
     virtual void Post(pcrAnimObserver* observer);  // [24] @ 0x820EBF50
 };
@@ -118,7 +118,7 @@ struct pcrAnimEventMsg_s : pcrAnimEventMsg {
     ~pcrAnimEventMsg_s() override;                 // [0]  @ 0x820EBF70
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBFF0
     void RegisterFields() override;                // [21] @ 0x820EC010
-    const char* GetKey() const override;           // [22] @ 0x820DEB28
+    const char* GetTypeName() const override;      // [22] @ 0x820DEB28 (was GetKey)
     void Post(pcrAnimObserver* observer) override;  // [24] @ 0x820EC088
 };
 
@@ -131,10 +131,10 @@ struct pcrAnimObserved : xmlDataNode {
     uint16_t       m_eventCapacity = 0;    // +0x1E
 
     ~pcrAnimObserved() override;                   // [0]  @ 0x820CECA8
-    void OnChildrenLoaded() override;              // [3]  @ 0x820CEDE8
+    void PostLoadChildren() override;              // [3]  @ 0x820CEDE8 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820CED38
     void RegisterFields() override;                // [21] @ 0x820CED80
-    const char* GetKey() const override;           // [22] @ 0x820CED28
+    const char* GetTypeName() const override;      // [22] @ 0x820CED28 (was GetKey)
 };
 
 /** One loaded event file (vtable @ 0x820283C4). */

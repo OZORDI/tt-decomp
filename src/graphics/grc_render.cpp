@@ -22,8 +22,8 @@
  * only the ring buffer and viewport data.
  *
  * Global dependencies (all are extern; definitions in globals.c):
- *   g_loop_obj_ptr     @ 0x825EAB30 — gameLoop singleton
- *   g_pCamActionSys    @ 0x8271A344 — rage::cmSampleCamActions ptr (gate)
+ *   g_pShell     @ 0x825EAB30 — gameLoop singleton
+ *   g_pScreenCaptureMgr    @ 0x8271A344 — rage::cmSampleCamActions ptr (gate)
  *   g_pCamActionsFlags @ 0x825D07D0 — additional gate word (inside lbl_825D07CC)
  */
 
@@ -127,17 +127,17 @@ extern void pgStreamer_cancelBracket(void* pStream, int32_t mode);
 extern void pgStreamer_openBracket(void* pStream, int32_t mode);
 
 /* gameLoop singleton pointer (gameLoop struct defined in render_loop.c) */
-extern void* g_loop_obj_ptr;   /* @ 0x825EAB30 */
+extern void* g_pShell;         /* @ 0x825EAB30 */
 
 
 /*
- * g_pCamActionSys — pointer to the rage::cmSampleCamActions global instance.
+ * g_pScreenCaptureMgr — pointer to the rage::cmSampleCamActions global instance.
  * When this pointer is non-null, the object at +24 is checked for activity;
  * a non-zero byte there indicates an active camera sample is in progress and
  * beginScene should gate on device flags.
  * SDA: lis(-32142) + (-23740) = 0x8271A344.
  */
-extern void* g_pCamActionSys;     /* @ 0x8271A344 */
+extern void* g_pScreenCaptureMgr;  /* @ 0x8271A344 */
 
 /*
  * g_pCamActionsFlags — secondary gate word inside lbl_825D07CC.
@@ -223,7 +223,7 @@ struct grcDeviceBeginScene {
  * target vtable.
  *
  * Conditions (in order):
- *   A. If gameLoop->m_bSkipRender == 0 AND g_pCamActionSys[24] == 0 →
+ *   A. If gameLoop->m_bSkipRender == 0 AND g_pScreenCaptureMgr[24] == 0 →
  *      skip the device-flag check entirely and proceed to gate B.
  *   B. Otherwise (skip-render active or cam-action active):
  *        — m_bBeginAllowed must be 1; else return.
@@ -257,12 +257,12 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
 /* ── Gate A: skip-render / camera-action check ───────────────────────── */
 
     /* Load the gameLoop singleton once; use uint8_t* for field access. */
-    uint8_t* pLoop = (uint8_t*)g_loop_obj_ptr;
+    uint8_t* pLoop = (uint8_t*)g_pShell;
 
     uint8_t bGateFired;
     if (pLoop[495] == 0) {   /* gameLoop+0x1EF = m_bSkipRender */
         /* Not in skip-render — additionally check camera-action system. */
-        void* pCamSys = g_pCamActionSys;
+        void* pCamSys = g_pScreenCaptureMgr;
         uint8_t camActive = (pCamSys != NULL)
                             ? ((uint8_t*)pCamSys)[24]
                             : 0;
@@ -293,7 +293,7 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
     /* ── Streaming object gate ───────────────────────────────────────────── */
 
     /* Reload gameLoop (a prior VCALL might have side-effects on globals). */
-    pLoop = (uint8_t*)g_loop_obj_ptr;
+    pLoop = (uint8_t*)g_pShell;
 
     /* m_pStreamObj is a pgStreamer / profiling stream at gameLoop+556. */
     void* pStreamObj = *(void**)((uint8_t*)pLoop + 556);   /* +0x22C */
@@ -307,7 +307,7 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
         /* No active stream — call grcDevice_beginGPUPass to begin the GPU pass now. */
         grcDevice_beginGPUPass(pDevice);
         /* Re-read gameLoop; grcDevice_beginGPUPass may update global state. */
-        pLoop = (uint8_t*)g_loop_obj_ptr;
+        pLoop = (uint8_t*)g_pShell;
     }
 
     /* ── Device readiness check ──────────────────────────────────────────── */
@@ -322,7 +322,7 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
         void* pStream = *(void**)((uint8_t*)pStreamObj + 56);
         pgStreamer_cancelBracket(pStream, -1);
         /* Re-read gameLoop after the call. */
-        pLoop = (uint8_t*)g_loop_obj_ptr;
+        pLoop = (uint8_t*)g_pShell;
     }
 
     /* ── Dispatch to render target ───────────────────────────────────────── */
@@ -339,7 +339,7 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
         pRT->GetWidth();
 
         /* Re-read gameLoop after the virtual dispatch. */
-        pLoop = (uint8_t*)g_loop_obj_ptr;
+        pLoop = (uint8_t*)g_pShell;
     }
 
     /* ── Profiling bracket: open after render-target dispatch ────────────── */

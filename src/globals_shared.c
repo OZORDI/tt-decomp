@@ -40,7 +40,7 @@ const float g_columnSpeeds[3] = {5.0f, 1e+01f, 15.0f};  // @ 0x825C76DC
 void* g_pongMatchTiming = NULL;  // @ 0x8271A2E8
 uint32_t g_gameBallStatePtr = 0u;  // @ 0x8271A2F4  guest address
 void* g_pGlobalClock = NULL;  // @ 0x8271A304
-void* g_pMatchState = NULL;  // @ 0x8271A318  the camera shot manager
+void* g_pCamShotMgr = NULL;  // @ 0x8271A318  the camera shot manager
 void* g_pMatchConfig = NULL;  // @ 0x8271A32C  the active camera record
 int32_t g_currentInputSlot = 0;  // @ 0x82606578
 TT_ALIGN16 float g_gridCellOffset[4] = {0};  // @ 0x82606720
@@ -92,75 +92,56 @@ void* g_unlockGroupFieldType = (void*)(uintptr_t)0x8204CCFCu;  // @ 0x825CB688
 
 uint32_t g_prngState[2] = {1u, 0x00010001u};  // @ 0x825CA2C8  multiply-with-carry state: value, carry
 TT_SAME_OBJECT(g_randomState, g_prngState);
-void* lbl_8271A2EC = NULL;  // @ 0x8271A2EC  game data; some users read a guest address
-TT_SAME_OBJECT(g_cameraDataPtr, lbl_8271A2EC);
+void* g_pReplayMgr = NULL;  // @ 0x8271A2EC  game data; some users read a guest address
 void* lbl_8271A2F0 = NULL;  // @ 0x8271A2F0
 TT_SAME_OBJECT(g_charViewData_ptr, lbl_8271A2F0);
-void* lbl_8271A2F8 = NULL;  // @ 0x8271A2F8
-TT_SAME_OBJECT(g_game_state_ptr, lbl_8271A2F8);
-TT_SAME_OBJECT(g_pLerpQueue, lbl_8271A2F8);
-void* lbl_8271A2FC = NULL;  // @ 0x8271A2FC
-void* lbl_8271A308 = NULL;  // @ 0x8271A308
-void* lbl_8271A30C = NULL;  // @ 0x8271A30C
-void* lbl_8271A310 = NULL;  // @ 0x8271A310  levels
-void* lbl_8271A314 = NULL;  // @ 0x8271A314  camera shot sets
-void* lbl_8271A31C = NULL;  // @ 0x8271A31C  controller records
-TT_SAME_OBJECT(g_pPlayerRecords, lbl_8271A31C);
+void* g_pBallPredictManager = NULL;  // @ 0x8271A2F8
+void* g_pPostPointMgr = NULL;  // @ 0x8271A2FC
+void* g_pIntensityMgr = NULL;  // @ 0x8271A308
+void* g_pMotionRangeMgr = NULL;  // @ 0x8271A30C
+void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
+void* g_pShotDataMgr = NULL;  // @ 0x8271A314  camera shot sets
+void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
 void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
 TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
 TT_SAME_OBJECT(g_pMatchResultData, lbl_8271A320);
-void* lbl_8271A324 = NULL;  // @ 0x8271A324
-void* lbl_8271A328 = NULL;  // @ 0x8271A328
-TT_SAME_OBJECT(g_pGameStatePtr, lbl_8271A328);
-TT_SAME_OBJECT(g_pAtSingletonPtr, lbl_8271A328);
-TT_SAME_OBJECT(g_networkTimingObject, lbl_8271A328);
-void* g_pongCharViewData = NULL;  // @ 0x8271A330
+void* g_pStatsMgr = NULL;   // @ 0x8271A324
+void* g_pPongNet = NULL;    // @ 0x8271A328
+void* g_pAIDataMgr = NULL;        // @ 0x8271A330
 void* g_pTournamentData = NULL;  // @ 0x8271A334
-void* g_pongMatchLogicContext = NULL;  // @ 0x8271A338
-void* g_dialogQueue = NULL;  // @ 0x8271A33C
+void* g_pHelpTipsManager = NULL;       // @ 0x8271A338
+void* g_pDialogManager = NULL;  // @ 0x8271A33C
 void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
-TT_SAME_OBJECT(g_pNetworkStateFlags, g_pCutScenePlayer);
-void* lbl_8271A34C = NULL;  // @ 0x8271A34C  unlock manager
-void* lbl_8271A358 = NULL;  // @ 0x8271A358
-void* g_pDrillRatings = NULL;  // @ 0x8271A35C
-void* lbl_8271A364 = NULL;  // @ 0x8271A364  options; +0x34 is the language
+void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
+void* g_pCtxManager = NULL;  // @ 0x8271A358
+void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C
+void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
 void* lbl_8271A398 = NULL;  // @ 0x8271A398
 void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 void* lbl_8271A81C = NULL;  // @ 0x8271A81C
 TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
 TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
-void* g_input_obj_ptr = NULL;  // @ 0x825EAB28  match settings
-TT_SAME_OBJECT(g_geomSingleton, g_input_obj_ptr);
-TT_SAME_OBJECT(g_pInputArrayTable, g_input_obj_ptr);
-void* g_loop_obj_ptr = NULL;  // @ 0x825EAB30
-TT_SAME_OBJECT(g_slowmo_manager_ptr, g_loop_obj_ptr);
-void* lbl_82606564 = NULL;  // @ 0x82606564
-TT_SAME_OBJECT(g_player_controller_ptr, lbl_82606564);
+void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
+void* g_pShell = NULL;        // @ 0x825EAB30
+void* g_pLevelMgr = NULL;   // @ 0x82606564
 void* lbl_826065E4 = NULL;  // @ 0x826065E4  physics level; some users read a guest address
 TT_SAME_OBJECT(g_playerManagerPtr, lbl_826065E4);
 TT_SAME_OBJECT(g_player_manager_ptr, lbl_826065E4);
-void* lbl_8260641C = NULL;  // @ 0x8260641C  camera manager
-TT_SAME_OBJECT(g_pongCameraMgr, lbl_8260641C);
-TT_SAME_OBJECT(g_cameraMgrSingleton, lbl_8260641C);
-TT_SAME_OBJECT(g_rendererState, lbl_8260641C);
-TT_SAME_OBJECT(g_sceneRenderObj2, lbl_8260641C);
-TT_SAME_OBJECT(g_unk8260641C, lbl_8260641C);
-TT_SAME_OBJECT(g_renderWorld, lbl_8260641C);
+void* g_pCameraMgr = NULL;  // @ 0x8260641C  camera manager
 void* lbl_82606328 = NULL;  // @ 0x82606328
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* lbl_826063A4 = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
 uint32_t lbl_82606420 = 0u;  // @ 0x82606420
-void* lbl_826064F4 = NULL;  // @ 0x826064F4
-TT_SAME_OBJECT(g_drawBucket, lbl_826064F4);
+void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
 void* lbl_82606600 = NULL;  // @ 0x82606600
 TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
 uint8_t lbl_8260660D = 0;  // @ 0x8260660D
 TT_SAME_OBJECT(g_flashLoadUnk1C, lbl_8260660D);
-void* lbl_82606684 = NULL;  // @ 0x82606684
+void* g_pLightShaftMgr = NULL;  // @ 0x82606684
 void* lbl_82606688 = NULL;  // @ 0x82606688
-void* lbl_8260668C = NULL;  // @ 0x8260668C  bystander manager
+void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
@@ -175,7 +156,7 @@ void* g_flashCommandHandler = NULL;  // @ 0x826066D4
 void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
 uint8_t g_bServeMeterLeft = 0;  // @ 0x8261A4D7
-void* g_pSceneRenderObj = NULL;  // @ 0x82606410  sound manager
+void* g_pAudioManager = NULL;    // @ 0x82606410  sound manager
 uint32_t g_assetManager[0x604 / 4] = {0};  // @ 0x825D0080  fiAssetManager: 12 folders of 0x80 bytes, then the depth
 TT_ALIGN16 uint32_t lbl_8261A0C0[4] = {0};  // @ 0x8261A0C0
 TT_SAME_OBJECT(g_msgSinkTemplate, lbl_8261A0C0);
@@ -383,14 +364,10 @@ TT_PART_OF_OBJECT(g_unk825CAEE0, lbl_825CAEB8, 0x28);   // @ 0x825CAEE0
 // Queue of messages to the user interface @ 0x825F3864.
 // ============================================================================
 
-uint32_t g_ui_state_counter = 0;        // @ 0x825F3864
-void*    g_ui_object_ptrs[256] = {0};   // @ 0x825F3868
-uint32_t g_ui_object_types[256] = {0};  // @ 0x825F3968
-uint8_t  g_ui_object_flags[64] = {0};   // @ 0x825F3A68
-TT_SAME_OBJECT(g_debugDrawCount, g_ui_state_counter);
-TT_SAME_OBJECT(g_debugDrawPtrs, g_ui_object_ptrs);
-TT_SAME_OBJECT(g_debugDrawTypes, g_ui_object_types);
-TT_SAME_OBJECT(g_debugDrawPriority, g_ui_object_flags);
+uint32_t g_messageSinkCount = 0;        // @ 0x825F3864
+void*    g_messageSinks[256] = {0};     // @ 0x825F3868
+uint32_t g_messageSinkGroups[256] = {0};  // @ 0x825F3968
+uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 
 // ============================================================================
 // Command line options: name, value and two more words.

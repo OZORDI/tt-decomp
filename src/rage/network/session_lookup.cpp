@@ -16,8 +16,8 @@ extern uint32_t g_lookup_table_F2C0[];  // @ 0x825C5218 — ids from 0x4801
 extern uint32_t g_lookup_table_F438[];  // @ 0x825C51B0 — ids from 0x5001
 extern uint32_t g_lookup_table_F5B0[];  // @ 0x825C5140 — ids from 0x2801
 
-extern uint8_t* g_playerTable;     // @ 0x8271A324
-extern uint8_t* g_render_obj_ptr;  // @ 0x825EAB2C
+extern uint8_t* g_pStatsMgr;       // @ 0x8271A324
+extern uint8_t* g_pMatchData;      // @ 0x825EAB2C
 
 extern bool atSingleton_7068_fw(uint8_t* manager, uint32_t playerIndex, void* entry);  // @ 0x82117068
 
@@ -40,7 +40,7 @@ static_assert(sizeof(LimitedList) == 0x2C, "LimitedList size mismatch");
 
 /** The object at +0xFC of the player's 8-byte table step. */
 void* GetPlayerStats(uint32_t playerIndex) {
-    return GuestPointer(*reinterpret_cast<uint32_t*>(g_playerTable + playerIndex * 8 + 0xFC));
+    return GuestPointer(*reinterpret_cast<uint32_t*>(g_pStatsMgr + playerIndex * 8 + 0xFC));
 }
 
 /** Virtual slot 2 returns the address of the numbered value. */
@@ -122,15 +122,15 @@ void netFirewall_TryAddByDualRange(uint8_t* manager, uint32_t channelIdx, uint8_
  * netFirewall_TryAddByFrameRange @ 0x82117E10 | size: 0xE0
  *
  * As above, but the minimum applies to one more than the sum of the words at
- * +0x1C and +0x20 of g_render_obj_ptr, and the maximum to value 13.
+ * +0x1C and +0x20 of g_pMatchData, and the maximum to value 13.
  */
 void netFirewall_TryAddByFrameRange(uint8_t* manager, uint32_t channelIdx, uint8_t* filter) {
     auto* list = reinterpret_cast<LimitedList*>(filter);
     if (list->m_count >= list->m_maxCount) {
         return;
     }
-    const int32_t total = *reinterpret_cast<int32_t*>(g_render_obj_ptr + 0x1C) +
-                          *reinterpret_cast<int32_t*>(g_render_obj_ptr + 0x20) + 1;
+    const int32_t total = *reinterpret_cast<int32_t*>(g_pMatchData + 0x1C) +
+                          *reinterpret_cast<int32_t*>(g_pMatchData + 0x20) + 1;
     if (total >= list->m_minimum && GetStat(GetPlayerStats(channelIdx), 13) <= list->m_maximum) {
         AddEntry(manager, channelIdx, list);
     }

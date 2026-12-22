@@ -200,7 +200,7 @@ cmOperator* parMemberSimple::CreateOperator(uint32_t memberOffset) {
     switch (valueType) {
         case VALUE_BOOL: {
             const uint8_t value = *static_cast<const uint8_t*>(field);
-            node = xe_EC88(sizeof(cmOperatorArrayPayload32));
+            node = rage_Alloc(sizeof(cmOperatorArrayPayload32));
             InitializeArrayOperator(static_cast<cmOperatorArrayPayload32*>(node));
             cmOperator_SetName(node, name, 0);
             cmOperator_SetBool(node, "value", value);

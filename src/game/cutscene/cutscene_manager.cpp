@@ -16,11 +16,11 @@ struct fiAssetManager {
 extern fiAssetManager g_assetManager;       // @ 0x825D0080
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
 
-extern void* lbl_8271A310;                  // @ 0x8271A310  CutSceneLevels
-extern void* lbl_82606564;                  // @ 0x82606564
-extern void* lbl_8260668C;                  // @ 0x8260668C  the bystanders of the level
+extern void* g_pLevelDataManager;           // @ 0x8271A310  CutSceneLevels
+extern void* g_pLevelMgr;                   // @ 0x82606564
+extern void* g_pAmbientMgr;                 // @ 0x8260668C  the bystanders of the level
 extern float lbl_825CAEB8[];                // @ 0x825CAEB8  [2]: length of a frame in seconds
-extern "C" void* pg_C2A0_g(void* levels, uint32_t index);                       // @ 0x821DC2A0
+extern "C" void* xmlNodeStruct_GetChild(void* levels, uint32_t index);          // @ 0x821DC2A0 (was pg_C2A0_g)
 extern void fxAmbientMgr_E958_p39(void* ambientManager, bool isShown, bool unk);    // @ 0x8237E958
 
 namespace {
@@ -43,11 +43,11 @@ bool IsCutSceneMessage(uint16_t id) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const CutSceneLevels* GetLevels() {
-    return static_cast<const CutSceneLevels*>(lbl_8271A310);
+    return static_cast<const CutSceneLevels*>(g_pLevelDataManager);
 }
 
 const CutSceneLevel* GetLevel(int index) {
-    return static_cast<const CutSceneLevel*>(pg_C2A0_g(lbl_8271A310, index));
+    return static_cast<const CutSceneLevel*>(xmlNodeStruct_GetChild(g_pLevelDataManager, index));
 }
 
 const CutSceneLevel* GetActiveLevel() {
@@ -55,9 +55,9 @@ const CutSceneLevel* GetActiveLevel() {
         uint8_t m_unk00[0x14];
         int32_t m_level;                    // +0x14
     };
-    const int32_t index = g_loop_obj_ptr->m_bClearColor != 0
+    const int32_t index = g_pShell->m_bClearColor != 0
                               ? GetLevels()->m_unk20
-                              : static_cast<const LoadedLevelView*>(lbl_82606564)->m_level;
+                              : static_cast<const LoadedLevelView*>(g_pLevelMgr)->m_level;
     return index > -1 ? GetLevel(index) : nullptr;
 }
 
@@ -82,7 +82,7 @@ void cutScenePlayer::Update() {
         m_isPlaying = false;
         m_animatedPlayer = -1;
         SendContextMessage(kMessageSceneEnd, kMessageTargetsUi, 0, 0);
-        fxAmbientMgr_E958_p39(lbl_8260668C, true, false);
+        fxAmbientMgr_E958_p39(g_pAmbientMgr, true, false);
     }
 }
 

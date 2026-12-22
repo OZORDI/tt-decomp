@@ -9,31 +9,31 @@ namespace rage {
 // ── cmBufferedOperator ───────────────────────────────────────────────────────────────────────────────────────────────
 
 template <int N>
-void cmBufferedOperator<N>::GetPointer(void** ppOut) {
+void cmBufferedOperator<N>::EvaluatePointer(void** ppOut) {
     this->EnsureStarted();
     *ppOut = m_pOutput->m_pointer;
 }
 
 template <int N>
-void cmBufferedOperator<N>::GetVector(cmVec4* pOut) {
+void cmBufferedOperator<N>::EvaluateVector(cmVec4* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_vector;
 }
 
 template <int N>
-void cmBufferedOperator<N>::GetBool(bool* pOut) {
+void cmBufferedOperator<N>::EvaluateBool(bool* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_bool;
 }
 
 template <int N>
-void cmBufferedOperator<N>::GetFloat(float* pOut) {
+void cmBufferedOperator<N>::EvaluateFloat(float* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_float;
 }
 
 template <int N>
-void cmBufferedOperator<N>::GetInt(int32_t* pOut) {
+void cmBufferedOperator<N>::EvaluateInteger(int32_t* pOut) {
     this->EnsureStarted();
     *pOut = m_pOutput->m_int;
 }
@@ -129,13 +129,13 @@ void cmIntegrate0::RegisterPorts() {
     ChooseSignature(kFloatOrVectorSignatures);
 }
 
-/** cmDifferential::GetVector @ 0x82277E78 | size: 0x74 */
-void cmDifferential::GetVector(cmVec4* pOut) {
+/** cmDifferential::EvaluateVector @ 0x82277E78 | size: 0x74 */
+void cmDifferential::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector() * cmGetTimeStep();
 }
 
-/** cmDifferential::GetFloat @ 0x82277E28 | size: 0x50 */
-void cmDifferential::GetFloat(float* pOut) {
+/** cmDifferential::EvaluateFloat @ 0x82277E28 | size: 0x50 */
+void cmDifferential::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat() * g_cm_frameTime * g_cm_timeScale;
 }
 
@@ -322,32 +322,32 @@ void cmDifferentiate::RegisterPorts() {
 
 // ── cmCapture ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmCapture::GetPointer @ 0x822789C8 | size: 0x50 */
-void cmCapture::GetPointer(void** ppOut) {
+/** cmCapture::EvaluatePointer @ 0x822789C8 | size: 0x50 */
+void cmCapture::EvaluatePointer(void** ppOut) {
     EnsureStarted();
     *ppOut = m_pCaptured->m_pointer;
 }
 
-/** cmCapture::GetVector @ 0x82278928 | size: 0x50 */
-void cmCapture::GetVector(cmVec4* pOut) {
+/** cmCapture::EvaluateVector @ 0x82278928 | size: 0x50 */
+void cmCapture::EvaluateVector(cmVec4* pOut) {
     EnsureStarted();
     *pOut = m_pCaptured->m_vector;
 }
 
-/** cmCapture::GetBool @ 0x82278978 | size: 0x50 */
-void cmCapture::GetBool(bool* pOut) {
+/** cmCapture::EvaluateBool @ 0x82278978 | size: 0x50 */
+void cmCapture::EvaluateBool(bool* pOut) {
     EnsureStarted();
     *pOut = m_pCaptured->m_bool;
 }
 
-/** cmCapture::GetFloat @ 0x822788D8 | size: 0x50 */
-void cmCapture::GetFloat(float* pOut) {
+/** cmCapture::EvaluateFloat @ 0x822788D8 | size: 0x50 */
+void cmCapture::EvaluateFloat(float* pOut) {
     EnsureStarted();
     *pOut = m_pCaptured->m_float;
 }
 
-/** cmCapture::GetInt @ 0x822789C8 | size: 0x50 */
-void cmCapture::GetInt(int32_t* pOut) {
+/** cmCapture::EvaluateInteger @ 0x822789C8 | size: 0x50 */
+void cmCapture::EvaluateInteger(int32_t* pOut) {
     EnsureStarted();
     *pOut = m_pCaptured->m_int;
 }

@@ -61,9 +61,9 @@ void pongDrillSpin::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillSpin::Init @ 0x821101E0 | size: 0x38 */
-void pongDrillSpin::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillSpin::Reset @ 0x821101E0 | size: 0x38 */
+void pongDrillSpin::Reset() {
+    pongTrainingDrill::Reset();
     m_spinGoal = SPIN_NONE;
     m_tryState = TRY_WAITING;
 }
@@ -111,9 +111,9 @@ void pongDrillFocusShot::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillFocusShot::Init @ 0x821101E0 | size: 0x38 */
-void pongDrillFocusShot::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillFocusShot::Reset @ 0x821101E0 | size: 0x38 */
+void pongDrillFocusShot::Reset() {
+    pongTrainingDrill::Reset();
     m_spinGoal = SPIN_NONE;
     m_tryState = TRY_WAITING;
 }
@@ -174,9 +174,9 @@ void pongDrillCounterSpin::SetConfig(gdTrainingDrillData* pConfig) {
     }
 }
 
-/** pongDrillCounterSpin::Init @ 0x82110CC8 | size: 0x50 */
-void pongDrillCounterSpin::Init() {
-    pongTrainingDrill::Init();
+/** pongDrillCounterSpin::Reset @ 0x82110CC8 | size: 0x50 */
+void pongDrillCounterSpin::Reset() {
+    pongTrainingDrill::Reset();
     std::memset(m_robotSpin, 0, sizeof(m_robotSpin));
     m_spinGoal = SPIN_NONE;
     m_secondarySpin = SPIN_Y_POSITIVE;

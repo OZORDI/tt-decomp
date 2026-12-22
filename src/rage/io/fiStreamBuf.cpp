@@ -210,7 +210,7 @@ extern "C" std::int32_t fiStreamBuf_Reset(fiStreamBuf* stream, std::int32_t posi
 }
 
 /**
- * fiStreamBuf_Close (rage_obj_finalize_3B38) @ 0x822E3B38 | size: 0x70
+ * fiStreamBuf_Close (fiStreamBuf_Close) @ 0x822E3B38 (was rage_obj_finalize_3B38) | size: 0x70
  *
  * Flush pending writes but still close on flush failure. Read-ahead windows do
  * not need reconciliation here. Only the device pointer and handle are cleared.

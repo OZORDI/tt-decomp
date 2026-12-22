@@ -18,8 +18,8 @@ extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug print, empty in retail
 bool xam_9608_g(const void* gamer);           // @ 0x82369608  true if the gamer can use Live
 
-extern void* g_pNetworkState;                 // @ 0x8271A7B0  the pongLiveManager
-extern void* lbl_8271A31C;                    // @ 0x8271A31C  +4: index of the local gamer
+extern void* g_pLiveManager;                  // @ 0x8271A7B0  the pongLiveManager
+extern void* g_pInputDataMgr;                 // @ 0x8271A31C  +4: index of the local gamer
 }
 
 int32_t PeekGamerField(void* gamer, uint32_t field);                       // @ 0x823B4508
@@ -362,7 +362,7 @@ void pongLiveManager_StartSession(void* coordinator) {
     constexpr int32_t kUnkState = 4;
     constexpr uint32_t kUnkPresence = 0x74;
 
-    void* manager = g_pNetworkState;
+    void* manager = g_pLiveManager;
     if (pongLiveManager_2BA8(manager)) {
         FieldAt<int32_t>(coordinator, 0x4C) = kUnkState;
         return;
@@ -392,7 +392,7 @@ void pongLiveManager::EndSession() {
     nop_8240E6D0("pongLiveManager::EndSession() called..");
 
     // As in the original, an index above 3 leads to a null pointer that is used.
-    const auto gamerIndex = FieldAt<uint32_t>(lbl_8271A31C, 4);
+    const auto gamerIndex = FieldAt<uint32_t>(g_pInputDataMgr, 4);
     const LocalGamer* gamer = gamerIndex < kLocalGamerCount ? &GetLocalGamers(this)[gamerIndex] : nullptr;
     if (!xam_9608_g(gamer)) {
         nop_8240E6D0("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
@@ -434,6 +434,6 @@ void pongLiveManager_StatsReaderNotifyHandler(void* manager, void* request, int 
         mode = kNoStatsRead;
         StoreTournamentStats(manager);
     }
-    pg_E6E0_msg(kMessageStatsRead, kEveryone, 0, nullptr);
+    PostGameMessage(kMessageStatsRead, kEveryone, 0, nullptr);
     nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Stats read complete");
 }

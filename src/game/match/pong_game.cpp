@@ -147,7 +147,7 @@ void pongGameContext::OnExit() {
  * Logic flow:
  *   1. Load HSM context from offset +4 of the state object
  *   2. Check if current state (at +12) is not 6
- *   3. If not state 6, set next state to 6 via hsmContext_SetNextState
+ *   3. If not state 6, set next state to 6 via fsmMachine_SetNextState
  *   4. Check network client status (player indices at +16 and +20)
  *   5. If both indices are -1, call utility function with specific parameters
  *   6. Check input object status at offset +332
@@ -156,7 +156,7 @@ void pongGameContext::OnExit() {
  * Globals used:
  *   0x8271A320 - Network client pointer 1
  *   0x8271A328 - Network client pointer 2
- *   0x825EAB28 - g_input_obj_ptr
+ *   0x825EAB28 - g_pGameData
  *   0x8261A0C0 - 16-byte data buffer for util call
  */
 void game_CheckNetworkAndTransitionToState6(void* stateObj) {
@@ -168,9 +168,9 @@ void game_CheckNetworkAndTransitionToState6(void* stateObj) {
 
     // If not in state 6, transition to it
     if (currentState != 6) {
-        // Call hsmContext_SetNextState with state index 6
-        extern void hsmContext_SetNextState(void* ctx, int32_t stateIdx);
-        hsmContext_SetNextState(hsmContext, 6);
+        // Call fsmMachine_SetNextState with state index 6
+        extern void fsmMachine_SetNextState(void* ctx, int32_t stateIdx);
+        fsmMachine_SetNextState(hsmContext, 6);
 
         // Load network client pointer from global
         extern void* lbl_8271A320;  // @ 0x8271A320
@@ -193,8 +193,8 @@ void game_CheckNetworkAndTransitionToState6(void* stateObj) {
         }
 
         // Check input object status
-        extern void* g_input_obj_ptr;  // @ 0x825EAB28
-        void* inputObj = g_input_obj_ptr;
+        extern void* g_pGameData;      // @ 0x825EAB28
+        void* inputObj = g_pGameData;
 
         // Load status byte from offset +332
         uint8_t inputActive = *(uint8_t*)((uint8_t*)inputObj + 332);
@@ -202,8 +202,8 @@ void game_CheckNetworkAndTransitionToState6(void* stateObj) {
         if (inputActive != 0) {
             // Input is active - call network client function
             extern void SinglesNetworkClient_1410_g(void* client, int32_t param);
-            extern void* lbl_8271A328;  // @ 0x8271A328
-            void* networkClient2 = lbl_8271A328;
+            extern void* g_pPongNet;    // @ 0x8271A328
+            void* networkClient2 = g_pPongNet;
 
             SinglesNetworkClient_1410_g(networkClient2, -1);
         }
@@ -213,13 +213,13 @@ void game_CheckNetworkAndTransitionToState6(void* stateObj) {
 // ────────────────────────────────────────────────────────────────────────────
 // Net-exhibition quit shims — both tail-call pg_6B40_w(this=input, r4=1)
 // to drive the PongNetExhibitionCoordinator probe and enqueue UI event
-// 2144 or 2145 via pg_E6E0. Only the gating differs.
+// 2144 or 2145 via PostGameMessage. Only the gating differs.
 // ────────────────────────────────────────────────────────────────────────────
 
 extern "C" {
     // pg_6B40_w(flag) — NetExhibitionCoordinator probe that writes
-    // g_input_obj_ptr+48 = flag, then dispatches UI event 2144/2145 via
-    // pg_E6E0 and sets g_input_obj_ptr+27 = 1. Body lives outside this
+    // g_pGameData+48 = flag, then dispatches UI event 2144/2145 via
+    // PostGameMessage and sets g_pGameData+27 = 1. Body lives outside this
     // partition.
     void pg_6B40_w(int32_t flag);
 }

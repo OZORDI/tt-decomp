@@ -69,8 +69,8 @@ void cmProbe::Evaluate() {
 
 // ── Probe operators ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmHitProbe::GetBool @ 0x82279878 | size: 0x64 */
-void cmHitProbe::GetBool(bool* pOut) {
+/** cmHitProbe::EvaluateBool @ 0x82279878 | size: 0x64 */
+void cmHitProbe::EvaluateBool(bool* pOut) {
     m_pProbe->Evaluate();
     *pOut = m_pProbe->m_hit;
 }
@@ -80,8 +80,8 @@ void cmHitProbe::RegisterPorts() {
     m_outputType = CM_DIM_BOOL;
 }
 
-/** cmPositionProbe::GetVector @ 0x822798E0 | size: 0x5C */
-void cmPositionProbe::GetVector(cmVec4* pOut) {
+/** cmPositionProbe::EvaluateVector @ 0x822798E0 | size: 0x5C */
+void cmPositionProbe::EvaluateVector(cmVec4* pOut) {
     m_pProbe->Evaluate();
     *pOut = m_pProbe->m_position;
 }
@@ -91,8 +91,8 @@ void cmPositionProbe::RegisterPorts() {
     m_outputType = CM_DIM_VECTOR;
 }
 
-/** cmNormalProbe::GetVector @ 0x82279940 | size: 0x5C */
-void cmNormalProbe::GetVector(cmVec4* pOut) {
+/** cmNormalProbe::EvaluateVector @ 0x82279940 | size: 0x5C */
+void cmNormalProbe::EvaluateVector(cmVec4* pOut) {
     m_pProbe->Evaluate();
     *pOut = m_pProbe->m_normal;
 }
@@ -102,8 +102,8 @@ void cmNormalProbe::RegisterPorts() {
     m_outputType = CM_DIM_VECTOR;
 }
 
-/** cmDepthProbe::GetFloat @ 0x822799A0 | size: 0x64 */
-void cmDepthProbe::GetFloat(float* pOut) {
+/** cmDepthProbe::EvaluateFloat @ 0x822799A0 | size: 0x64 */
+void cmDepthProbe::EvaluateFloat(float* pOut) {
     m_pProbe->Evaluate();
     *pOut = m_pProbe->m_depth;
 }
@@ -113,8 +113,8 @@ void cmDepthProbe::RegisterPorts() {
     m_outputType = CM_DIM_FLOAT;
 }
 
-/** cmMaterialProbe::GetBool @ 0x82279A08 | size: 0xC8 */
-void cmMaterialProbe::GetBool(bool* pOut) {
+/** cmMaterialProbe::EvaluateBool @ 0x82279A08 | size: 0xC8 */
+void cmMaterialProbe::EvaluateBool(bool* pOut) {
     // Only the fields that are read here.
     struct HitArchetype {
         uint8_t     m_unk00[0x0C];

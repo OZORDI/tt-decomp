@@ -67,8 +67,8 @@ void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosi
 void pongGridCell::Reset() {
     for (vec3& corner : m_corner)
         corner = {};
-    m_centre[0] = g_kFloatConst_D110;
-    m_centre[1] = g_kFloatConst_D110;
+    m_centre[0] = g_kFloatZero;
+    m_centre[1] = g_kFloatZero;
     m_target = {};
     g_gridCellOffset = {};
     m_zone = 0;
@@ -90,8 +90,8 @@ vec3* pongGridCell::UpdateTarget() {
 /** pongSwingGrid::Clear @ 0x8219E640 | size: 0x94 */
 void pongSwingGrid::Clear() {
     m_targetPosition = {};
-    m_unk354 = g_kFloatConst_D110;
-    m_unk350 = g_kFloatConst_D110;
+    m_unk354 = g_kFloatZero;
+    m_unk350 = g_kFloatZero;
     m_offset = {};
     m_unk390 = {};
     m_unk3A0 = {};
@@ -110,7 +110,7 @@ void pongSwingGrid::Clear() {
  * cell.
  */
 void pongSwingGrid::Initialize(uint8_t mode, uint8_t zone) {
-    m_unk3C0 = g_kFloatConst_D110;
+    m_unk3C0 = g_kFloatZero;
     m_zone = zone;
     m_mode = mode;
     Clear();

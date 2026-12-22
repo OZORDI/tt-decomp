@@ -41,9 +41,9 @@ protected:
     uint32_t m_field_04;         // +0x04
     uint32_t m_field_08;         // +0x08
     uint32_t m_field_0C;         // +0x0C
-    void* m_vibrationData1;      // +0x10: Vibration data (freed in destructor)
+    void* m_messageName;         // +0x10: Vibration data (freed in destructor)
     uint32_t m_field_14;         // +0x14
-    void* m_vibrationData2;      // +0x18: Vibration data (freed in destructor)
+    void* m_effectName;          // +0x18: Vibration data (freed in destructor)
     uint32_t m_vibrationPattern; // +0x1C: Vibration pattern/intensity
 };
 
@@ -54,10 +54,10 @@ extern "C" bool ValidateControllerVibration(void* controller);
 namespace rage { void ReleaseSingleton(void* obj); }
 
 // Global controller state arrays
-extern void* g_controllerArray;      // @ 0x8271A3A8 (glob:lbl_8271A3A8)
-extern void* g_playerStateArray;     // @ 0x8271A31C (glob:lbl_8271A31C)
+extern void* g_controllerArray;      // @ 0x8271A3A8 (glob:g_pVibMgr)
+extern void* g_playerStateArray;     // @ 0x8271A31C (glob:g_pInputDataMgr)
 
 // Global vibration state
 extern uint8_t* g_vibrationStateArray;  // @ 0x8271A364
-extern uint8_t* g_loop_obj_ptr;         // @ 0x825EAB30
+extern uint8_t* g_pShell;               // @ 0x825EAB30
 extern float g_defaultVibrationIntensity; // @ 0x8202D110

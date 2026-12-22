@@ -285,7 +285,7 @@ void AnimDofQuaternion::AddScaled(const AnimDof* other, float scale) {
 
 /** AnimDofQuaternion::ReplaceIfLarger @ 0x820C5120 | size: 0x7C */
 void AnimDofQuaternion::ReplaceIfLarger(const AnimDof* other, float limit) {
-    const float angle = util_4340(m_value);
+    const float angle = Quat_GetAngle(m_value);
     if (angle * angle > limit * limit) {
         CopyLanes(m_value, other->GetQuaternion());
     }
@@ -304,7 +304,7 @@ void AnimDofQuaternion::MirrorX() {
     Matrix_GetEulersXYZ(matrix, eulers);
     eulers[1] = -eulers[1];
     eulers[2] = -eulers[2];
-    LocomotionStateAnim_8278_g(matrix, eulers);
+    Matrix_FromEulersXYZ(matrix, eulers);
     Quat_FromMatrix(m_value, matrix);
 }
 

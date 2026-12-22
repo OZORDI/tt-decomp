@@ -15,10 +15,10 @@ struct gdBTgtBoneName {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x821d4df8
-    virtual void PostLoadProperties();  // [20] @ 0x821d4b60
-    virtual void Validate();  // [21] @ 0x821d4c98
-    virtual void PostLoadChildren();  // [22] @ 0x821d4ba8
+    virtual void PostLoadProperties();  // [2] @ 0x821d4df8 (was vfn_2)
+    virtual void IsType();              // [20] @ 0x821d4b60 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d4c98 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d4ba8 (was PostLoadChildren)
 };
 
 namespace gdBTgtBoneNameInner {
@@ -28,7 +28,7 @@ struct xmlNodeStructAvgFcnType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x821d45e8
+    virtual void GetNames();  // [5] @ 0x821d45e8 (was vfn_5)
 };
 
 // ── gdBTgtBoneName::xmlNodeStructInterpFcnType  [vtable @ 0x8203E040] ──────────────────────────
@@ -36,7 +36,7 @@ struct xmlNodeStructInterpFcnType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x821d45d8
+    virtual void GetNames();  // [5] @ 0x821d45d8 (was vfn_5)
 };
 
 } // namespace gdBTgtBoneNameInner
@@ -47,10 +47,10 @@ struct gdBlendTargetName {
 
     // ── virtual methods ──
     virtual ~gdBlendTargetName();                  // [0] @ 0x821d05d8
-    virtual void vfn_3();  // [3] @ 0x821d48e8
-    virtual void PostLoadProperties();  // [20] @ 0x821d4760
-    virtual void Validate();  // [21] @ 0x821d4860
-    virtual void PostLoadChildren();  // [22] @ 0x821d47a8
+    virtual void PostLoadChildren();  // [3] @ 0x821d48e8 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821d4760 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d4860 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d47a8 (was PostLoadChildren)
 };
 
 namespace gdBlendTargetNameInner {
@@ -60,7 +60,7 @@ struct xmlNodeStructBlendFcnType {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_5();  // [5] @ 0x821d45c8
+    virtual void GetNames();  // [5] @ 0x821d45c8 (was vfn_5)
 };
 
 } // namespace gdBlendTargetNameInner
@@ -70,9 +70,9 @@ struct gdBlendTargets {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_3();  // [3] @ 0x821d46d0
-    virtual void PostLoadProperties();  // [20] @ 0x821d45f8
-    virtual void PostLoadChildren();  // [22] @ 0x821d4640
+    virtual void PostLoadChildren();  // [3] @ 0x821d46d0 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821d45f8 (was PostLoadProperties)
+    virtual void GetTypeName();       // [22] @ 0x821d4640 (was PostLoadChildren)
 };
 
 // ── gdCharData  [vtable @ 0x8203DA54] ──────────────────────────
@@ -81,11 +81,11 @@ struct gdCharData {
 
     // ── virtual methods ──
     virtual ~gdCharData();                  // [0] @ 0x821d1988
-    virtual void vfn_2();  // [2] @ 0x821d1b18
-    virtual void vfn_3();  // [3] @ 0x821d1b58
-    virtual void PostLoadProperties();  // [20] @ 0x821d1940
-    virtual void Validate();  // [21] @ 0x821d19f8
-    virtual void PostLoadChildren();  // [22] @ 0x821d1858
+    virtual void PostLoadProperties();  // [2] @ 0x821d1b18 (was vfn_2)
+    virtual void PostLoadChildren();  // [3] @ 0x821d1b58 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821d1940 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d19f8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d1858 (was PostLoadChildren)
 };
 
 // ── gdCharDataMgr  [vtable @ 0x8203DAB8] ──────────────────────────
@@ -98,9 +98,9 @@ struct gdCharEmoFactors {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void PostLoadProperties();  // [20] @ 0x821d2d08
-    virtual void Validate();  // [21] @ 0x821d2df8
-    virtual void PostLoadChildren();  // [22] @ 0x821d2d50
+    virtual void IsType();              // [20] @ 0x821d2d08 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d2df8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d2d50 (was PostLoadChildren)
 };
 
 // ── gdCharIntensityFactors  [vtable @ 0x8203DDFC] ──────────────────────────
@@ -109,9 +109,9 @@ struct gdCharIntensityFactors {
 
     // ── virtual methods ──
     virtual ~gdCharIntensityFactors();                  // [0] @ 0x821d2500
-    virtual void PostLoadProperties();  // [20] @ 0x821d2820
-    virtual void Validate();  // [21] @ 0x821d28e0
-    virtual void PostLoadChildren();  // [22] @ 0x821d2868
+    virtual void IsType();              // [20] @ 0x821d2820 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d28e0 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d2868 (was PostLoadChildren)
 };
 
 // ── gdCharPlayerBias  [vtable @ 0x8203DD94] ──────────────────────────
@@ -120,9 +120,9 @@ struct gdCharPlayerBias {
 
     // ── virtual methods ──
     virtual ~gdCharPlayerBias();                  // [0] @ 0x821d2750
-    virtual void PostLoadProperties();  // [20] @ 0x821d2670
-    virtual void Validate();  // [21] @ 0x821d27b8
-    virtual void PostLoadChildren();  // [22] @ 0x821d26b8
+    virtual void IsType();              // [20] @ 0x821d2670 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d27b8 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d26b8 (was PostLoadChildren)
 };
 
 // ── gdCharSweatFactors  [vtable @ 0x8203DECC] ──────────────────────────
@@ -130,9 +130,9 @@ struct gdCharSweatFactors {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void PostLoadProperties();  // [20] @ 0x821d2eb8
-    virtual void Validate();  // [21] @ 0x821d2fb0
-    virtual void PostLoadChildren();  // [22] @ 0x821d2f00
+    virtual void IsType();              // [20] @ 0x821d2eb8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d2fb0 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d2f00 (was PostLoadChildren)
 };
 
 // ── gdCrAttachmentData  [vtable @ 0x8203D6B4] ──────────────────────────
@@ -142,9 +142,9 @@ struct gdCrAttachmentData {
 
     // ── virtual methods ──
     virtual ~gdCrAttachmentData();                  // [0] @ 0x821d0168
-    virtual void PostLoadProperties();  // [20] @ 0x821d06f8
-    virtual void Validate();  // [21] @ 0x821d0740
-    virtual void PostLoadChildren();  // [22] @ 0x821d0638
+    virtual void IsType();              // [20] @ 0x821d06f8 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d0740 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d0638 (was PostLoadChildren)
 
     // ── non-virtual methods (from debug strings) ──
     void PostLoadCreature();
@@ -156,9 +156,9 @@ struct gdCrData {
 
     // ── virtual methods ──
     virtual ~gdCrData();                  // [0] @ 0x821d03c0
-    virtual void PostLoadProperties();  // [20] @ 0x821d0b58
-    virtual void Validate();  // [21] @ 0x821d1038
-    virtual void PostLoadChildren();  // [22] @ 0x821d0ae0
+    virtual void IsType();              // [20] @ 0x821d0b58 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821d1038 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821d0ae0 (was PostLoadChildren)
 };
 
 // ── gdMotionRange  [vtable @ 0x8203E9BC] ──────────────────────────
@@ -167,11 +167,11 @@ struct gdMotionRange {
 
     // ── virtual methods ──
     virtual ~gdMotionRange();                  // [0] @ 0x821da008
-    virtual void vfn_2();  // [2] @ 0x821da240
-    virtual void vfn_3();  // [3] @ 0x821da280
-    virtual void PostLoadProperties();  // [20] @ 0x821da118
-    virtual void Validate();  // [21] @ 0x821da160
-    virtual void PostLoadChildren();  // [22] @ 0x821da068
+    virtual void PostLoadProperties();  // [2] @ 0x821da240 (was vfn_2)
+    virtual void PostLoadChildren();  // [3] @ 0x821da280 (was vfn_3)
+    virtual void IsType();              // [20] @ 0x821da118 (was PostLoadProperties)
+    virtual void RegisterFields();  // [21] @ 0x821da160 (was Validate)
+    virtual void GetTypeName();       // [22] @ 0x821da068 (was PostLoadChildren)
 };
 
 // ── gdMotionRangeMgr  [vtable @ 0x8203EA20] ──────────────────────────

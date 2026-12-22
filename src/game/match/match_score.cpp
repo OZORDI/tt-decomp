@@ -5,9 +5,9 @@
 #include "game/match/match_score.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);
-extern void pg_E480(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
-extern void* g_input_obj_ptr;       // @ 0x825EAB28  the match settings
-extern void* g_render_obj_ptr;      // @ 0x825EAB2C  the match score
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
+extern void* g_pGameData;           // @ 0x825EAB28  the match settings
+extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
 
 namespace {
 
@@ -35,7 +35,7 @@ enum {
 };
 
 const MatchSettingsView* GetSettings() {
-    return static_cast<const MatchSettingsView*>(g_input_obj_ptr);
+    return static_cast<const MatchSettingsView*>(g_pGameData);
 }
 
 }  // namespace
@@ -57,7 +57,7 @@ void MatchScore::Reset() {
     m_unk6C = 0;
 
     if (!m_bNoMessages) {
-        pg_E480(MESSAGE_GAMES, 0x80, "ii", m_games[0], m_games[1]);
+        PostGameMessagef(MESSAGE_GAMES, 0x80, "ii", m_games[0], m_games[1]);
     }
 }
 
@@ -68,14 +68,14 @@ void MatchScore::SetFirstPlayerPoints(int32_t points) {
     m_points[0] = points;
     m_points[1] = 0;
     if (!m_bNoMessages) {
-        pg_E480(MESSAGE_POINTS, 0x80, "ii", points, 0);
+        PostGameMessagef(MESSAGE_POINTS, 0x80, "ii", points, 0);
     }
 }
 
 void MatchScore::SendMessages() const {
-    pg_E480(MESSAGE_SCORE_UNK18, 0x40, "i", m_unk18);
-    pg_E480(MESSAGE_GAMES, 0x80, "ii", m_games[0], m_games[1]);
-    pg_E480(MESSAGE_POINTS, 0x80, "ii", m_points[0], m_points[1]);
+    PostGameMessagef(MESSAGE_SCORE_UNK18, 0x40, "i", m_unk18);
+    PostGameMessagef(MESSAGE_GAMES, 0x80, "ii", m_games[0], m_games[1]);
+    PostGameMessagef(MESSAGE_POINTS, 0x80, "ii", m_points[0], m_points[1]);
 }
 
 void MatchScore::SetExchanged(const void* source) {
@@ -193,7 +193,7 @@ bool IsMidGame(void*, int player) {
     if (player != 0 && player != 1) {
         return false;
     }
-    const MatchScore* const score = static_cast<const MatchScore*>(g_render_obj_ptr);
+    const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
     return score->m_points[player] == middle && score->m_points[1 - player] < middle;
 }
 

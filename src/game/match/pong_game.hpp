@@ -21,12 +21,12 @@ struct lvlLevel {
 
     // ── virtual methods ──
     virtual ~lvlLevel();                  // [0] @ 0x82241478
-    virtual void vfn_23();  // [23] @ 0x82241610
-    virtual void vfn_24();  // [24] @ 0x82241678
-    virtual void vfn_25();  // [25] @ 0x822416e0
-    virtual void vfn_26();  // [26] @ 0x82241770
-    virtual void vfn_27();  // [27] @ 0x822417d8
-    virtual void vfn_29();  // [29] @ 0x82241850
+    virtual void Initialize();  // [23] @ 0x82241610 (was vfn_23)
+    virtual void Terminate();  // [24] @ 0x82241678 (was vfn_24)
+    virtual void Reset();   // [25] @ 0x822416e0 (was vfn_25)
+    virtual void Restart();  // [26] @ 0x82241770 (was vfn_26)
+    virtual void Update();  // [27] @ 0x822417d8 (was vfn_27)
+    virtual void Draw();    // [29] @ 0x82241850 (was vfn_29)
 };
 
 // ── lvlLevelMgr  [2 vtables — template/MI] ──────────────────────────
@@ -36,11 +36,11 @@ struct lvlLevelMgr {
     // ── virtual methods ──
     virtual ~lvlLevelMgr();                  // [0] @ 0x8223fcf0
     virtual void ScalarDtor(int flags); // [1] @ 0x8223feb0
-    virtual void PostLoadProperties();          // [20] @ 0x8223fd78
-    virtual void Validate();                    // [21] @ 0x8223fe28
-    virtual void PostLoadChildren();            // [22] @ 0x8223fdb0
-    virtual void vfn_23();  // [23] @ 0x82240010
-    virtual void vfn_24();  // [24] @ 0x82240378
+    virtual void IsType();                      // [20] @ 0x8223fd78 (was PostLoadProperties)
+    virtual void RegisterFields();              // [21] @ 0x8223fe28 (was Validate)
+    virtual void GetTypeName();                 // [22] @ 0x8223fdb0 (was PostLoadChildren)
+    virtual void Initialize();  // [23] @ 0x82240010 (was vfn_23)
+    virtual void Terminate();  // [24] @ 0x82240378 (was vfn_24)
 };
 
 // ── lvlLevelPiece  [2 vtables — template/MI] ──────────────────────────
@@ -49,7 +49,7 @@ struct lvlLevelPiece {
 
     // ── virtual methods ──
     virtual ~lvlLevelPiece();                  // [0] @ 0x82241288
-    virtual void vfn_27();  // [27] @ 0x82241308
+    virtual void Update();  // [27] @ 0x82241308 (was vfn_27)
 };
 
 // ── lvlTable  [2 vtables — template/MI] ──────────────────────────
@@ -58,7 +58,7 @@ struct lvlTable {
 
     // ── virtual methods ──
     virtual ~lvlTable();                  // [0] @ 0x82242000
-    virtual void vfn_27();  // [27] @ 0x822421a0
+    virtual void Update();  // [27] @ 0x822421a0 (was vfn_27)
     virtual void vfn_41();  // [41] @ 0x822433a8
 };
 
@@ -68,12 +68,12 @@ struct lvlTableTop {
 
     // ── virtual methods ──
     virtual ~lvlTableTop();                  // [0] @ 0x8223fb20
-    virtual void vfn_19();  // [19] @ 0x823d9090
-    virtual void vfn_20();  // [20] @ 0x823d9048
-    virtual void vfn_21();  // [21] @ 0x823d94c0
-    virtual void vfn_23();  // [23] @ 0x823d9160
-    virtual void vfn_25();  // [25] @ 0x823d91c8
-    virtual void vfn_26();  // [26] @ 0x823d91e0
+    virtual void GetNodeName();  // [19] @ 0x823d9090 (was vfn_19)
+    virtual void IsType();  // [20] @ 0x823d9048 (was vfn_20)
+    virtual void RegisterFields();  // [21] @ 0x823d94c0 (was vfn_21)
+    virtual void Initialize();  // [23] @ 0x823d9160 (was vfn_23)
+    virtual void Reset();   // [25] @ 0x823d91c8 (was vfn_25)
+    virtual void Restart();  // [26] @ 0x823d91e0 (was vfn_26)
     virtual void vfn_31();  // [31] @ 0x823d9380
     virtual void vfn_32();  // [32] @ 0x823d93a0
     virtual void vfn_34();  // [34] @ 0x8223fb18
@@ -89,7 +89,7 @@ struct pongControlGroup {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_4();  // [4] @ 0x821b6748
+    virtual void PostLoad();  // [4] @ 0x821b6748 (was vfn_4)
     virtual void vfn_8();  // [8] @ 0x821b6800
     virtual void vfn_9();  // [9] @ 0x821b69c8
     virtual void vfn_10();  // [10] @ 0x821b6a60
@@ -186,9 +186,9 @@ struct pongGameState {
 
     // ── virtual methods ──
     virtual ~pongGameState();                  // [0] @ 0x823d6bf8
-    virtual void Init();                        // [10] @ 0x823d6c80
-    virtual void OnEnter(int prevStateIdx);     // [11] @ 0x823d6ec8
-    virtual void OnExit(int nextStateIdx);      // [12] @ 0x823d72d8
+    virtual void onUpdate();                    // [10] @ 0x823d6c80 (was Init)
+    virtual void onEnterState(int prevStateIdx);  // [11] @ 0x823d6ec8 (was OnEnter)
+    virtual void onExitState(int nextStateIdx);  // [12] @ 0x823d72d8 (was OnExit)
     virtual const char* GetName();              // [13] @ 0x823d5318
     virtual void ProcessInput();                // [14] @ 0x823d7598
 };
@@ -211,7 +211,7 @@ struct shEnd {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void OnEnter(int prevStateIdx);     // [11] @ 0x82228e80
+    virtual void onEnterState(int prevStateIdx);  // [11] @ 0x82228e80 (was OnEnter)
     virtual const char* GetName();              // [13] @ 0x82228e90
 };
 
@@ -220,8 +220,8 @@ struct shInit {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void Reset();                       // [7]  @ 0x82228e00
-    virtual void OnEnter(int prevStateIdx);     // [11] @ 0x82228e60
+    virtual void onCreate();                    // [7]  @ 0x82228e00 (was Reset)
+    virtual void onEnterState(int prevStateIdx);  // [11] @ 0x82228e60 (was OnEnter)
     virtual const char* GetName();              // [13] @ 0x82228e70
 };
 

@@ -6,7 +6,7 @@
 
 #include "player_slots.hpp"
 
-extern void* g_sceneRenderObj;                          // @ 0x82606430  the player manager, despite the name
+extern void* g_pPlayerMgr;                              // @ 0x82606430  the player manager
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
@@ -14,13 +14,13 @@ extern void pongPlayer_Draw(void* player, int flags);   // @ 0x8218E1E0
 extern "C" void pongPlayer_Deactivate(void* player);    // @ 0x8218BDC0
 
 extern "C" {
-uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_pg_C3B8_g");                // @ 0x8242C3B8  0 when signalled
-void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_pg_6DC0_g");      // @ 0x82566DC0
-void sysIpcSetEvent(void* event) __asm__("_pg_6C40_g");                                         // @ 0x82566C40
+uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");    // @ 0x8242C3B8  0 when signalled
+void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0
+void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                    // @ 0x82566C40
 }
 
 PlayerManagerView* GetPlayerManager() {
-    return static_cast<PlayerManagerView*>(g_sceneRenderObj);
+    return static_cast<PlayerManagerView*>(g_pPlayerMgr);
 }
 
 /** IsPlayerStreamReady @ 0x82188280 | size: 0x6C */

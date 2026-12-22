@@ -13,7 +13,7 @@
 #include <float.h>
 
 extern uint8_t g_phBoundRefCounting;                     // @ 0x826064E1
-int ph_CEE0(void* bound, int destroyAtZero);              // @ 0x8228CEE0  drops one reference
+int phBound_Release(void* bound, int destroyAtZero);      // @ 0x8228CEE0 (was ph_CEE0)  drops one reference
 
 namespace {
 
@@ -156,7 +156,7 @@ void pongCreatureInst_E7B8_h(phBoundCompositeLayout* composite, int index, phBou
     }
     uint32_t* children = phGuestPtr<uint32_t>(composite->m_pChildren);
     if (children[index]) {
-        ph_CEE0(phGuestPtr(children[index]), 1);
+        phBound_Release(phGuestPtr(children[index]), 1);
     }
     children[index] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
 }

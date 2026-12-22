@@ -33,7 +33,7 @@ extern void* g_ambientStreamingHeap;
 extern void rage_5908(void*);
 
 // ── Forward declarations of helpers referenced in implementations ──
-extern void util_C880(void* meshPtr);                 // mesh/resource releaser @ 0x8214C880
+extern void AnimSkeleton_ResetLocalMatrices(void* meshPtr);  // mesh/resource releaser @ 0x8214C880 (was util_C880)
 extern int  rage_2A78(int type, int size);            // rage resource allocator @ 0x82152A78
 extern void phBoundCapsule_3DA0_g(void* out, float radius);  // capsule builder @ 0x820C3DA0
 extern void fxBallSpinTex_0058(/*…*/);                // internal draw submission helper @ 0x82410058

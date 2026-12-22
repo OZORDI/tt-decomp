@@ -33,7 +33,7 @@ const char* stateMainMenu_GetName(void* /*self*/) { // @ 0x82101F20
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// stateMainMenu::OnEnter  [vtable slot 11 @ 0x821037D8] | size: 0x28
+// stateMainMenu::onEnterState  [vtable slot 11 @ 0x821037D8] | size: 0x28
 // Enters the main menu state. Retrieves the parent logic's UI page group
 // (at parentLogic+148) and calls its Open method (vtable slot 4) to display
 // the main menu screen overlay.
@@ -85,7 +85,7 @@ void stateMainMenu_OnEvent(void* self, void* event) { // @ 0x82103820
 
     // Transition to Aim state (state 3)
     void* hsmContext = *(void**)((char*)self + 8);
-    hsmContext_SetNextState(hsmContext, 3);
+    fsmMachine_SetNextState(hsmContext, 3);
 
     // Set fade time to 0.5 seconds for the transition
     g_swingPracticeFadeTime = 0.5f;
@@ -98,12 +98,12 @@ void stateMainMenu_OnEvent(void* self, void* event) { // @ 0x82103820
 // current. The same slots 3, 6, 8 and 9 of the mode classes are used here.
 // ═════════════════════════════════════════════════════════════════════════════
 
-extern void pg_E480(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern "C" void gmPracticeTarget_3A98_p46(void* target, int unk);           // @ 0x82113A98
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 extern float lbl_825CAEB8[];            // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
-extern void* g_game_state_ptr;          // @ 0x8271A2F8
+extern void* g_pBallPredictManager;     // @ 0x8271A2F8
 extern uint8_t lbl_8260637A;            // @ 0x8260637A  set by stateReturnHit: the target must be re-armed
 
 namespace {
@@ -262,7 +262,7 @@ void gmLogicSwingPractice_stateAim_OnEnterState(void* self) {
     state->m_unk0C = 0.0f;
     state->m_unk10 = 0;
 
-    game_3860(g_game_state_ptr, 1, "gmLogicSwingPractice::stateAim::onEnterState");
+    game_3860(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
     PostPageGroupMessage(MESSAGE_AIM_ENTERED, 0x40, 0, nullptr);
 
     SwingPracticeView* const logic = state->m_pLogic;
@@ -274,9 +274,9 @@ void gmLogicSwingPractice_stateAim_OnEnterState(void* self) {
 
     // What the receivers of these two messages do with the values is not known.
     if (logic->m_unk59) {
-        pg_E480(0x1017, 1, "fff", logic->m_unk70[0], logic->m_unk70[1], logic->m_unk70[2]);
+        PostGameMessagef(0x1017, 1, "fff", logic->m_unk70[0], logic->m_unk70[1], logic->m_unk70[2]);
     }
-    pg_E480(0x29, 0x80, "ff", 1.0f, 0.0f);
+    PostGameMessagef(0x29, 0x80, "ff", 1.0f, 0.0f);
 
     if (void* const mode = logic->GetCurrentMode()) {
         VCALL_SLOT(mode, 9);

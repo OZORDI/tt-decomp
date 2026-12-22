@@ -121,8 +121,8 @@ void cmSelectPointerFromArray::RegisterPorts() {
 
 // ── Comparisons ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmEquals::GetBool @ 0x8227C6D0 — leaves the output alone for other types */
-void cmEquals::GetBool(bool* pOut) {
+/** cmEquals::EvaluateBool @ 0x8227C6D0 — leaves the output alone for other types */
+void cmEquals::EvaluateBool(bool* pOut) {
     switch (m_aPorts[0].GetDim()) {
     case CM_DIM_INT:
         *pOut = m_aPorts[0].GetInt() == m_aPorts[1].GetInt();
@@ -144,8 +144,8 @@ void cmEquals::GetBool(bool* pOut) {
     }
 }
 
-/** cmGreaterThan::GetBool @ 0x8227C830 — leaves the output alone for other types */
-void cmGreaterThan::GetBool(bool* pOut) {
+/** cmGreaterThan::EvaluateBool @ 0x8227C830 — leaves the output alone for other types */
+void cmGreaterThan::EvaluateBool(bool* pOut) {
     switch (m_aPorts[0].GetDim()) {
     case CM_DIM_INT:
         *pOut = m_aPorts[0].GetInt() > m_aPorts[1].GetInt();
@@ -158,8 +158,8 @@ void cmGreaterThan::GetBool(bool* pOut) {
     }
 }
 
-/** cmLessThan::GetBool @ 0x8227C8D0 — leaves the output alone for other types */
-void cmLessThan::GetBool(bool* pOut) {
+/** cmLessThan::EvaluateBool @ 0x8227C8D0 — leaves the output alone for other types */
+void cmLessThan::EvaluateBool(bool* pOut) {
     switch (m_aPorts[0].GetDim()) {
     case CM_DIM_INT:
         *pOut = m_aPorts[0].GetInt() < m_aPorts[1].GetInt();
@@ -174,185 +174,185 @@ void cmLessThan::GetBool(bool* pOut) {
 
 // ── Boolean operators ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmOr::GetBool @ 0x8227C970 */
-void cmOr::GetBool(bool* pOut) {
+/** cmOr::EvaluateBool @ 0x8227C970 */
+void cmOr::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool() || m_aPorts[1].GetBool();
 }
 
-/** cmOr::GetInt @ 0x8227C9D8 */
-void cmOr::GetInt(int32_t* pOut) {
+/** cmOr::EvaluateInteger @ 0x8227C9D8 */
+void cmOr::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() | m_aPorts[1].GetInt();
 }
 
-/** cmXor::GetBool @ 0x8227CA10 */
-void cmXor::GetBool(bool* pOut) {
+/** cmXor::EvaluateBool @ 0x8227CA10 */
+void cmXor::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool() != m_aPorts[1].GetBool();
 }
 
-/** cmAnd::GetBool @ 0x8227CA88 */
-void cmAnd::GetBool(bool* pOut) {
+/** cmAnd::EvaluateBool @ 0x8227CA88 */
+void cmAnd::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool() && m_aPorts[1].GetBool();
 }
 
-/** cmAnd::GetInt @ 0x8227CAF0 */
-void cmAnd::GetInt(int32_t* pOut) {
+/** cmAnd::EvaluateInteger @ 0x8227CAF0 */
+void cmAnd::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt() & m_aPorts[1].GetInt();
 }
 
-/** cmNot::GetBool @ 0x8227CB28 */
-void cmNot::GetBool(bool* pOut) {
+/** cmNot::EvaluateBool @ 0x8227CB28 */
+void cmNot::EvaluateBool(bool* pOut) {
     *pOut = !m_aPorts[0].GetBool();
 }
 
-/** cmNot::GetInt @ 0x8227CB68 */
-void cmNot::GetInt(int32_t* pOut) {
+/** cmNot::EvaluateInteger @ 0x8227CB68 */
+void cmNot::EvaluateInteger(int32_t* pOut) {
     *pOut = ~m_aPorts[0].GetInt();
 }
 
-/** cmIsValid::GetBool @ 0x8227B068 */
-void cmIsValid::GetBool(bool* pOut) {
+/** cmIsValid::EvaluateBool @ 0x8227B068 */
+void cmIsValid::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetPointer() != nullptr;
 }
 
 // ── Selection ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmIf::GetPointer @ 0x8227AE80 */
-void cmIf::GetPointer(void** ppOut) {
+/** cmIf::EvaluatePointer @ 0x8227AE80 */
+void cmIf::EvaluatePointer(void** ppOut) {
     *ppOut = m_aPorts[0].GetBool() ? m_aPorts[1].GetPointer() : m_aPorts[2].GetPointer();
 }
 
-/** cmIf::GetVector @ 0x8227ACF8 */
-void cmIf::GetVector(cmVec4* pOut) {
+/** cmIf::EvaluateVector @ 0x8227ACF8 */
+void cmIf::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetBool() ? m_aPorts[1].GetVector() : m_aPorts[2].GetVector();
 }
 
-/** cmIf::GetBool @ 0x8227AE28 */
-void cmIf::GetBool(bool* pOut) {
+/** cmIf::EvaluateBool @ 0x8227AE28 */
+void cmIf::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool() ? m_aPorts[1].GetBool() : m_aPorts[2].GetBool();
 }
 
-/** cmIf::GetFloat @ 0x8227AD78 */
-void cmIf::GetFloat(float* pOut) {
+/** cmIf::EvaluateFloat @ 0x8227AD78 */
+void cmIf::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetBool() ? m_aPorts[1].GetFloat() : m_aPorts[2].GetFloat();
 }
 
-/** cmIf::GetInt @ 0x8227ADD0 */
-void cmIf::GetInt(int32_t* pOut) {
+/** cmIf::EvaluateInteger @ 0x8227ADD0 */
+void cmIf::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetBool() ? m_aPorts[1].GetInt() : m_aPorts[2].GetInt();
 }
 
-/** cmSelectPointerFromArray::GetPointer @ 0x8227B028 */
-void cmSelectPointerFromArray::GetPointer(void** ppOut) {
+/** cmSelectPointerFromArray::EvaluatePointer @ 0x8227B028 */
+void cmSelectPointerFromArray::EvaluatePointer(void** ppOut) {
     void** const ppArray = *static_cast<void***>(m_aPorts[0].GetPointer());
     *ppOut = ppArray[m_aPorts[1].GetInt()];
 }
 
 // ── Pass-through ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmPassThrough::GetPointer @ 0x8227ACB0 */
-void cmPassThrough::GetPointer(void** ppOut) {
+/** cmPassThrough::EvaluatePointer @ 0x8227ACB0 */
+void cmPassThrough::EvaluatePointer(void** ppOut) {
     *ppOut = m_aPorts[0].GetPointer();
 }
 
-/** cmPassThrough::GetVector @ 0x8227AC70 */
-void cmPassThrough::GetVector(cmVec4* pOut) {
+/** cmPassThrough::EvaluateVector @ 0x8227AC70 */
+void cmPassThrough::EvaluateVector(cmVec4* pOut) {
     *pOut = m_aPorts[0].GetVector();
 }
 
-/** cmPassThrough::GetBool @ 0x8227AC38 */
-void cmPassThrough::GetBool(bool* pOut) {
+/** cmPassThrough::EvaluateBool @ 0x8227AC38 */
+void cmPassThrough::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool();
 }
 
-/** cmPassThrough::GetFloat @ 0x8227AC00 */
-void cmPassThrough::GetFloat(float* pOut) {
+/** cmPassThrough::EvaluateFloat @ 0x8227AC00 */
+void cmPassThrough::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat();
 }
 
-/** cmPassThrough::GetInt @ 0x8227ABC8 */
-void cmPassThrough::GetInt(int32_t* pOut) {
+/** cmPassThrough::EvaluateInteger @ 0x8227ABC8 */
+void cmPassThrough::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt();
 }
 
-/** cmGraph::GetBool @ 0x8227AC38 */
-void cmGraph::GetBool(bool* pOut) {
+/** cmGraph::EvaluateBool @ 0x8227AC38 */
+void cmGraph::EvaluateBool(bool* pOut) {
     *pOut = m_aPorts[0].GetBool();
 }
 
-/** cmGraph::GetFloat @ 0x8227AC00 */
-void cmGraph::GetFloat(float* pOut) {
+/** cmGraph::EvaluateFloat @ 0x8227AC00 */
+void cmGraph::EvaluateFloat(float* pOut) {
     *pOut = m_aPorts[0].GetFloat();
 }
 
-/** cmGraph::GetInt @ 0x8227ABC8 */
-void cmGraph::GetInt(int32_t* pOut) {
+/** cmGraph::EvaluateInteger @ 0x8227ABC8 */
+void cmGraph::EvaluateInteger(int32_t* pOut) {
     *pOut = m_aPorts[0].GetInt();
 }
 
 // ── Sources ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmInfo::GetBool @ 0x8227ABB8 */
-void cmInfo::GetBool(bool* pOut) {
+/** cmInfo::EvaluateBool @ 0x8227ABB8 */
+void cmInfo::EvaluateBool(bool* pOut) {
     *pOut = true;
 }
 
-/** cmDevArg::GetBool @ 0x8227ACE8 */
-void cmDevArg::GetBool(bool* pOut) {
+/** cmDevArg::EvaluateBool @ 0x8227ACE8 */
+void cmDevArg::EvaluateBool(bool* pOut) {
     *pOut = false;
 }
 
-/** cmLocalRestart::GetBool @ 0x8227AED8 */
-void cmLocalRestart::GetBool(bool* pOut) {
+/** cmLocalRestart::EvaluateBool @ 0x8227AED8 */
+void cmLocalRestart::EvaluateBool(bool* pOut) {
     *pOut = g_cm_localRestart;
 }
 
-/** cmTunable::GetPointer @ 0x8227AFD8 */
-void cmTunable::GetPointer(void** ppOut) {
+/** cmTunable::EvaluatePointer @ 0x8227AFD8 */
+void cmTunable::EvaluatePointer(void** ppOut) {
     *ppOut = m_pTuningSet->GetValue(m_index)->m_pointer;
 }
 
-/** cmTunable::GetVector @ 0x8227AEE8 */
-void cmTunable::GetVector(cmVec4* pOut) {
+/** cmTunable::EvaluateVector @ 0x8227AEE8 */
+void cmTunable::EvaluateVector(cmVec4* pOut) {
     *pOut = m_pTuningSet->GetValue(m_index)->m_vector;
 }
 
-/** cmTunable::GetBool @ 0x8227AF38 */
-void cmTunable::GetBool(bool* pOut) {
+/** cmTunable::EvaluateBool @ 0x8227AF38 */
+void cmTunable::EvaluateBool(bool* pOut) {
     *pOut = m_pTuningSet->GetValue(m_index)->m_bool;
 }
 
-/** cmTunable::GetFloat @ 0x8227AF88 */
-void cmTunable::GetFloat(float* pOut) {
+/** cmTunable::EvaluateFloat @ 0x8227AF88 */
+void cmTunable::EvaluateFloat(float* pOut) {
     *pOut = m_pTuningSet->GetValue(m_index)->m_float;
 }
 
-/** cmTunable::GetInt @ 0x8227AFD8 */
-void cmTunable::GetInt(int32_t* pOut) {
+/** cmTunable::EvaluateInteger @ 0x8227AFD8 */
+void cmTunable::EvaluateInteger(int32_t* pOut) {
     *pOut = m_pTuningSet->GetValue(m_index)->m_int;
 }
 
-/** cmControlRef::GetPointer @ 0x8227CD68 */
-void cmControlRef::GetPointer(void** ppOut) {
+/** cmControlRef::EvaluatePointer @ 0x8227CD68 */
+void cmControlRef::EvaluatePointer(void** ppOut) {
     *ppOut = GetControl().GetPointer();
 }
 
-/** cmControlRef::GetVector @ 0x8227CD08 */
-void cmControlRef::GetVector(cmVec4* pOut) {
+/** cmControlRef::EvaluateVector @ 0x8227CD08 */
+void cmControlRef::EvaluateVector(cmVec4* pOut) {
     *pOut = GetControl().GetVector();
 }
 
-/** cmControlRef::GetBool @ 0x8227CCA8 */
-void cmControlRef::GetBool(bool* pOut) {
+/** cmControlRef::EvaluateBool @ 0x8227CCA8 */
+void cmControlRef::EvaluateBool(bool* pOut) {
     *pOut = GetControl().GetBool();
 }
 
-/** cmControlRef::GetFloat @ 0x8227CC48 */
-void cmControlRef::GetFloat(float* pOut) {
+/** cmControlRef::EvaluateFloat @ 0x8227CC48 */
+void cmControlRef::EvaluateFloat(float* pOut) {
     *pOut = GetControl().GetFloat();
 }
 
-/** cmControlRef::GetInt @ 0x8227CBE8 */
-void cmControlRef::GetInt(int32_t* pOut) {
+/** cmControlRef::EvaluateInteger @ 0x8227CBE8 */
+void cmControlRef::EvaluateInteger(int32_t* pOut) {
     *pOut = GetControl().GetInt();
 }
 

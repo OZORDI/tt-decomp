@@ -18,8 +18,8 @@ extern "C" {
 extern uint32_t g_phFrameCounter;  // @ 0x825C4898  frame being drawn
 extern uint32_t g_phFrameIndex;    // @ 0x826065DC  frame being updated
 }
-extern void* g_renderWorld;    // @ 0x8260641C
-extern void* g_drawBucket;     // @ 0x826064F4
+extern void* g_pCameraMgr;     // @ 0x8260641C
+extern void* g_pDrawBucketManager;  // @ 0x826064F4
 extern void* g_phShadowState;  // @ 0x826063C8
 extern void* g_animState;      // @ 0x826063C4  if byte +0x18 is set, the matrix at +0x20 is applied when drawing
 
@@ -28,7 +28,7 @@ extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 extern void pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980
 extern void game_4B60(void* simulator, uint16_t levelIndex);                                    // @ 0x822C4B60
 extern void pongShadowMap_F010_g(void* shadowMap, void* drawable, const void* matrix, void* pass);  // @ 0x8213F010
-extern void LocomotionStateAnim_3AD8_g(void* matrix, void* transform);  // matrix = matrix * transform @ 0x820C3AD8
+extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g)
 
 struct pongDrawBucketManager;
 void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
@@ -149,7 +149,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     uint8_t lodLevel = 0;
     float unk04 = 0.0f;
     if (!skipVisibilityTest) {
-        void* viewport = PointerAt(PointerAt(PointerAt(g_renderWorld, 0x28), 0x2C), 0x98);
+        void* viewport = PointerAt(PointerAt(PointerAt(g_pCameraMgr, 0x28), 0x2C), 0x98);
         if (phGuestVCall<9, int>(drawable, matrix, viewport, &lodLevel, &unk04) == 0) {
             phGuestVCall<1>(this);
             return;
@@ -159,7 +159,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     m_unk04 = unk04;
     m_lodLevel = lodLevel;
     const uint32_t bucketMask = phGuestVCall<10, uint32_t>(drawable, uint32_t(lodLevel));
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_drawBucket), this, bucketMask);
+    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this, bucketMask);
 }
 
 /** Slot 5 @ 0x8227D898 | size: 0xC8 — draws into the shadow map, enlarged by `scale` */
@@ -199,7 +199,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, uint32_t pass) {
 
     phMat44 drawMatrix = *matrix;
     if (FieldAt<uint8_t>(g_animState, 0x18) != 0) {
-        LocomotionStateAnim_3AD8_g(&drawMatrix, SubObject(g_animState, 0x20));
+        Matrix_PostMultiply(&drawMatrix, SubObject(g_animState, 0x20));
     }
     phGuestVCall<5>(drawable, &drawMatrix, pass, m_lodLevel, 0);
 }

@@ -140,36 +140,36 @@ void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
 }
 
 /**
- * LocomotionStateAnim_C8F8_g @ 0x8214C8F8 | size: 0xD0
+ * AnimSkeleton_CalcBoneMatrices @ 0x8214C8F8 (was LocomotionStateAnim_C8F8_g) | size: 0xD0
  *
  * Bones are stored parents first, so one pass from the root is enough.
  */
-void LocomotionStateAnim_C8F8_g(void* skeletonPtr) {
+void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
     const AnimSkeletonData* data = skeleton->m_data;
     float (*bones)[16] = skeleton->m_boneMatrices;
     AnimLocalBone* locals = skeleton->m_localBones;
 
     if (skeleton->m_rootTransform) {
-        pongCreatureInst_EDC0_g(bones[0], locals[0].m_matrix, (void*)skeleton->m_rootTransform);
+        Matrix_Multiply(bones[0], locals[0].m_matrix, (void*)skeleton->m_rootTransform);
     } else {
         memcpy(bones[0], locals[0].m_matrix, sizeof(bones[0]));
     }
     for (int i = 1; i < data->m_boneCount; i++) {
-        pongCreatureInst_EDC0_g(bones[i], locals[i].m_matrix, bones[data->m_parentIndices[i]]);
+        Matrix_Multiply(bones[i], locals[i].m_matrix, bones[data->m_parentIndices[i]]);
     }
 }
 
 /**
- * util_C880 @ 0x8214C880 | size: 0x74
+ * AnimSkeleton_ResetLocalMatrices @ 0x8214C880 (was util_C880) | size: 0x74
  */
-void util_C880(void* skeletonPtr) {
+void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
     AnimBone* bones = skeleton->m_data->m_bones;
 
     for (int i = 0; i < skeleton->m_data->m_boneCount; i++) {
         float* local = skeleton->m_localBones[i].m_matrix;
-        LocomotionStateAnim_8278_g(local, bones[i].m_restEulers);
+        Matrix_FromEulersXYZ(local, bones[i].m_restEulers);
         memcpy(&local[12], bones[i].m_restTranslation, sizeof(bones[i].m_restTranslation));
     }
 }
@@ -192,9 +192,9 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
     float* local = skeleton->m_localBones[bone->m_index].m_matrix;
 
     float pre[16] = {};
-    LocomotionStateAnim_8278_g(pre, (void*)bone->m_preEulers);
+    Matrix_FromEulersXYZ(pre, (void*)bone->m_preEulers);
     float post[16] = {};
-    LocomotionStateAnim_8278_g(post, (void*)bone->m_postEulers);
+    Matrix_FromEulersXYZ(post, (void*)bone->m_postEulers);
 
     // transpose(J) * inverse(pre); both are pure rotations.
     float unjoint[16] = {};
@@ -206,10 +206,10 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
         }
     }
 
-    pongCreatureInst_EDC0_g(matrix, pre, (void*)jointFrame);
-    LocomotionStateAnim_3AD8_g(matrix, local);
-    LocomotionStateAnim_3AD8_g(matrix, unjoint);
-    LocomotionStateAnim_3AD8_g(matrix, pre);
+    Matrix_Multiply(matrix, pre, (void*)jointFrame);
+    Matrix_PostMultiply(matrix, local);
+    Matrix_PostMultiply(matrix, unjoint);
+    Matrix_PostMultiply(matrix, pre);
     Matrix_PreMultiply(matrix, post);
 
     for (int col = 0; col < 3; col++) {
@@ -238,10 +238,10 @@ void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* b
     for (const AnimBone* parent = bone->m_parent; parent; parent = parent->m_parent) {
         float parentMatrix[16];
         AnimSkeleton_GetLocalMatrix(skeleton, parent, parentMatrix);
-        LocomotionStateAnim_3AD8_g(matrix, parentMatrix);
+        Matrix_PostMultiply(matrix, parentMatrix);
     }
     if (skeleton->m_rootTransform) {
-        LocomotionStateAnim_3AD8_g(matrix, (void*)skeleton->m_rootTransform);
+        Matrix_PostMultiply(matrix, (void*)skeleton->m_rootTransform);
     }
 }
 

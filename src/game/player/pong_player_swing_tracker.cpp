@@ -11,7 +11,7 @@
 
 using namespace pongGuest;
 
-extern const float g_kFloatConst_5C5938;     // @ 0x825C5938  -1.0
+extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
 
 extern void pongPlayer_5F70_g(void* shotEntry);  // @ 0x821D5F70
 extern void ref_fi_FCD8(void* tracker);          // @ 0x8219FCD8
@@ -57,8 +57,8 @@ void pongSwingTracker::ProcessInputVector(float x, float y, float z, uint8_t fla
     pongBallHitData* entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float currentSlotValue = ShotEntry(g_currentInputSlot)->m_postHitSpeed;
 
-    const float inputX = m_scaleX * x * g_kFloatConst_5C5938;
-    const float inputY = m_scaleX * y * g_kFloatConst_5C5938;
+    const float inputX = m_scaleX * x * g_kFloatMinusOne;
+    const float inputY = m_scaleX * y * g_kFloatMinusOne;
     entry->m_tableTargetKick.x = m_scaleZ * z;
     entry->m_tableTargetKick.z = inputY;
 
@@ -103,15 +103,15 @@ void pongSwingTracker::ProcessInputVector(float x, float y, float z, uint8_t fla
  * pongSwingTracker::ResetTrackingState @ 0x8219FA40 | size: 0x74
  */
 void pongSwingTracker::ResetTrackingState() {
-    m_unk0008 = g_kFloatConst_D110;
-    m_unk0004 = g_kFloatConst_D110;
+    m_unk0008 = g_kFloatZero;
+    m_unk0004 = g_kFloatZero;
     m_unk0054 = 0;
-    m_unk0040 = g_kFloatConst_D110;
+    m_unk0040 = g_kFloatZero;
     m_unk0056 = 0;
-    m_offsetX = g_kFloatConst_D110;
+    m_offsetX = g_kFloatZero;
     m_unk0055 = 0;
-    m_unk004C = g_kFloatConst_D110;
-    m_marginX = g_kFloatConst_D110;
+    m_unk004C = g_kFloatZero;
+    m_marginX = g_kFloatZero;
     m_gridA.Clear();
     m_gridB.Clear();
     m_unk1589 = 0;

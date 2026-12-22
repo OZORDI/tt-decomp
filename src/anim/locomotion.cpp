@@ -12,14 +12,13 @@
 #include <cstring>
 
 /**
- * mfMotionClipRAGE_B8D8_g @ 0x8214B8D8 | size: 0xB0
+ * AnimSkeletonData_FindBone @ 0x8214B8D8 (was mfMotionClipRAGE_B8D8_g) | size: 0xB0
  *
  * Finds a bone of a skeleton by name, case sensitive; nullptr if there is
- * none. The project's name for it is misleading: it has nothing to do with
- * motion clips. The last two parameters exist only for older callers.
+ * none. The last two parameters exist only for older callers.
  */
-void* mfMotionClipRAGE_B8D8_g(void* skeletonData, const char* boneName, unsigned int /*unused*/,
-                              unsigned int /*unused*/) {
+void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int /*unused*/,
+                                unsigned int /*unused*/) {
     const AnimSkeletonData* data = static_cast<const AnimSkeletonData*>(skeletonData);
     for (int i = 0; i < data->m_boneCount; ++i) {
         if (std::strcmp(data->m_bones[i].m_name, boneName) == 0) {

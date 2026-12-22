@@ -175,27 +175,27 @@ extern "C" void pongCreatureInst_Cleanup(void* object) {
     pongCreatureInst* instance = (pongCreatureInst*)object;
     SetVtable(instance, kPhInstVtable);
     if (instance->m_archetype) {
-        util_9D98(instance->m_archetype, true);
+        phArchetype_Release(instance->m_archetype, true);
     }
     instance->m_archetype = nullptr;
     SetVtable(instance, kDatBaseVtable);
 }
 
-/** pongCreatureInst_9030_g @ 0x822C9030 | size: 0x70 */
-void pongCreatureInst_9030_g(void* instance, void* archetype) {
+/** phInst_SetArchetype @ 0x822C9030 (was pongCreatureInst_9030_g) | size: 0x70 */
+void phInst_SetArchetype(void* instance, void* archetype) {
     pongCreatureInst* inst = (pongCreatureInst*)instance;
     phArchetypeRef* next = (phArchetypeRef*)archetype;
     if (next && g_phBoundRefCounting) {
         next->m_refCount++;
     }
     if (inst->m_archetype) {
-        util_9D98(inst->m_archetype, true);
+        phArchetype_Release(inst->m_archetype, true);
     }
     inst->m_archetype = next;
 }
 
-/** util_9D98 @ 0x822C9D98 | size: 0xB8 */
-int util_9D98(phArchetypeRef* archetype, bool destroy) {
+/** phArchetype_Release @ 0x822C9D98 (was util_9D98) | size: 0xB8 */
+int phArchetype_Release(phArchetypeRef* archetype, bool destroy) {
     if (!g_phBoundRefCounting) {
         return 1;
     }
