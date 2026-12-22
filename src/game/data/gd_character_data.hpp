@@ -135,31 +135,7 @@ struct gdCharSweatFactors {
     virtual void GetTypeName();       // [22] @ 0x821d2f00 (was PostLoadChildren)
 };
 
-// ── gdCrAttachmentData  [vtable @ 0x8203D6B4] ──────────────────────────
-// Confirmed methods: PostLoadCreature
-struct gdCrAttachmentData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdCrAttachmentData();                  // [0] @ 0x821d0168
-    virtual void IsType();              // [20] @ 0x821d06f8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d0740 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d0638 (was PostLoadChildren)
-
-    // ── non-virtual methods (from debug strings) ──
-    void PostLoadCreature();
-};
-
-// ── gdCrData  [vtable @ 0x8203D71C] ──────────────────────────
-struct gdCrData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdCrData();                  // [0] @ 0x821d03c0
-    virtual void IsType();              // [20] @ 0x821d0b58 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d1038 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d0ae0 (was PostLoadChildren)
-};
+// gdCrAttachmentData and gdCrData are in gd_cr_data.hpp.
 
 // ── gdMotionRange  [vtable @ 0x8203E9BC] ──────────────────────────
 struct gdMotionRange {

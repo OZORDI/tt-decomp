@@ -15,7 +15,7 @@ struct vec3 {
 };
 
 struct pongAnimSystem;
-struct pongTimingState;
+struct pcrSwingBlender;
 
 /**
  * LocomotionState
@@ -60,7 +60,7 @@ struct BodyPartController {
     void* m_pRightLeg;
     void* m_pHead;
     
-    pongTimingState* m_pTimingState;
+    pcrSwingBlender* m_pSwingBlender;
 };
 
 // @ 0x820DCD20

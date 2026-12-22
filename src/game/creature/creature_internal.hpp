@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "anim/resource_fixup.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -37,17 +38,6 @@ inline void DeleteObject(void* object) {
 inline void CallSlot(void* object, int slot) {
     void** vtable = *(void***)object;
     ((void (*)(void*))vtable[slot])(object);
-}
-
-/**
- * Moves an address inside a loaded resource to where its block ended up.
- *
- * The table holds the original start address in word 1, one displacement per
- * block from word 2, and the block size in word 19 (+0x4C).
- */
-inline uint32_t RelocateAddress(uint32_t address, const uint32_t* relocation) {
-    const uint32_t block = (address - relocation[1]) / relocation[19];
-    return address + relocation[block + 2];
 }
 
 /** An object registered with a player in the match; only the flag set by a teleport is known. */

@@ -3,12 +3,11 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Implements the UI context registration system used by credits, dialog,
- * leaderboard, and other UI screens. Also includes render mode configuration.
+ * leaderboard, and other UI screens.
  *
  * Functions:
  *   rage_RegisterUIContext  — registers a UI context with page groups + categories
  *   rage_RenderDebugOverlay — debug FPS overlay (stub in this build)
- *   rage_SetRenderMode      — configures render pipeline and FPS target
  */
 
 #include <stdint.h>
@@ -235,68 +234,4 @@ void rage_RenderDebugOverlay(void)
      * available; the release build no-ops this callback so the stub
      * below is functionally correct for non-debug runs. */
     rage_DebugLog("rage_RenderDebugOverlay called");
-}
-
-
-/* ═══════════════════════════════════════════════════════════════════════════════
- *  rage_SetRenderMode
- *
- *  @ 0x8214F9A8 | size: 0xB0 (176 bytes)
- *
- *  Configures the render mode and FPS target.  Called during gameLoop
- *  initialization to set up the rendering pipeline.
- *
- *  Sequence:
- *    1. Check if already initialized (flag at g_pRenderDeviceState+4)
- *    2. Store target FPS and render flags
- *    3. Initialize grcDevice render pipeline:
- *       BeginRenderConfig → InitializeRenderConfig → SetupRenderFiber →
- *       CleanupRenderTargets → ConfigureRenderTargets → FinalizeRenderSetup
- * ═══════════════════════════════════════════════════════════════════════════════ */
-void rage_SetRenderMode(int32_t targetFPS, int32_t flags)
-{
-    extern void* g_pRenderDeviceState;  /* @ 0x825C9A90 */
-    extern int32_t g_nTargetFPS;        /* @ 0x825D903C */
-    extern void* g_pRenderConfig;       /* @ 0x825EB900 */
-
-    extern void grcDevice_BeginRenderConfig(void);
-    extern void grcDevice_InitializeRenderConfig(void);
-    extern void grcDevice_SetupRenderFiber(void* pDevice);
-    extern void grcDevice_CleanupRenderTargets(void* pDevice);
-    extern int  grcDevice_ConfigureRenderTargets(void* pDevice, void* pConfig);
-    extern void grcDevice_FinalizeRenderSetup(void);
-
-    uint32_t* pState;
-    uint32_t initFlag;
-    int result;
-
-    /* Check if already initialized */
-    pState = (uint32_t*)g_pRenderDeviceState;
-    initFlag = *(uint32_t*)(pState + 1);
-
-    if (initFlag != 0) {
-        return;  /* Already initialized */
-    }
-
-    /* Store target FPS and render flags */
-    g_nTargetFPS = targetFPS;
-    g_renderFlags = (uint8_t)flags;
-
-    /* Initialize grcDevice render pipeline if device present */
-    if (g_pRenderDevice != NULL) {
-        grcDevice_BeginRenderConfig();
-        grcDevice_InitializeRenderConfig();
-        grcDevice_SetupRenderFiber(g_pRenderDevice);
-        grcDevice_CleanupRenderTargets(g_pRenderDevice);
-
-        result = grcDevice_ConfigureRenderTargets(g_pRenderDevice,
-                                                   g_pRenderConfig);
-
-        if (result == 0) {
-            /* Configuration failed — clean up */
-            grcDevice_CleanupRenderTargets(g_pRenderDevice);
-        }
-
-        grcDevice_FinalizeRenderSetup();
-    }
 }

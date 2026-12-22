@@ -44,29 +44,29 @@ bool assetVersions::IsType(uint32_t typeId) const {
 
 /** assetVersions::RegisterFields @ 0x82227D30 | size: 0x2B8 */
 void assetVersions::RegisterFields() {
-    RegisterSerializedField(this, "Level", &m_level, g_enumFieldType, 0);
-    RegisterSerializedField(this, "LvlAmbient", &m_levelAmbient, g_enumFieldType, 0);
-    RegisterSerializedField(this, "CharAmbient", &m_charAmbient, g_enumFieldType, 0);
-    RegisterSerializedField(this, "FrontEnd", &m_frontEnd, g_enumFieldType, 0);
-    RegisterSerializedField(this, "PauseMenu", &m_pauseMenu, g_enumFieldType, 0);
-    RegisterSerializedField(this, "DialogMenu", &m_dialogMenu, g_enumFieldType, 0);
-    RegisterSerializedField(this, "HUD", &m_hud, g_enumFieldType, 0);
-    RegisterSerializedField(this, "LoadingScreen", &m_loadingScreen, g_enumFieldType, 0);
-    RegisterSerializedField(this, "CreditsScreen", &m_creditsScreen, g_enumFieldType, 0);
-    RegisterSerializedField(this, "Leaderboard", &m_leaderboard, g_enumFieldType, 0);
-    RegisterSerializedField(this, "BootScreen", &m_bootScreen, g_enumFieldType, 0);
-    RegisterSerializedField(this, "LegalScreen", &m_legalScreen, g_enumFieldType, 0);
-    RegisterSerializedField(this, "PropPaddle", &m_propPaddle, g_enumFieldType, 0);
-    RegisterSerializedField(this, "CrowdAmbient", &m_crowdAmbient, g_enumFieldType, 0);
-    RegisterSerializedField(this, "InstCrowdAmbient", &m_instCrowdAmbient, g_enumFieldType, 0);
-    RegisterSerializedField(this, "CharViewMenu", &m_charViewMenu, g_enumFieldType, 0);
-    RegisterSerializedField(this, "TrainingPopUp", &m_trainingPopUp, g_enumFieldType, 0);
-    RegisterSerializedField(this, "TrainingHUD", &m_trainingHud, g_enumFieldType, 0);
-    RegisterSerializedField(this, "SubTitleHUD", &m_subTitleHud, g_enumFieldType, 0);
-    RegisterSerializedField(this, "ListHUD", &m_listHud, g_enumFieldType, 0);
-    RegisterSerializedField(this, "ShellHUD", &m_shellHud, g_enumFieldType, 0);
-    RegisterSerializedField(this, "ControllerHUD", &m_controllerHud, g_enumFieldType, 0);
-    RegisterSerializedField(this, "UnlocksHUD", &m_unlocksHud, g_enumFieldType, 0);
+    RegisterSerializedField(this, "Level", &m_level, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "LvlAmbient", &m_levelAmbient, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "CharAmbient", &m_charAmbient, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "FrontEnd", &m_frontEnd, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "PauseMenu", &m_pauseMenu, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "DialogMenu", &m_dialogMenu, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "HUD", &m_hud, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "LoadingScreen", &m_loadingScreen, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "CreditsScreen", &m_creditsScreen, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "Leaderboard", &m_leaderboard, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "BootScreen", &m_bootScreen, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "LegalScreen", &m_legalScreen, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "PropPaddle", &m_propPaddle, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "CrowdAmbient", &m_crowdAmbient, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "InstCrowdAmbient", &m_instCrowdAmbient, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "CharViewMenu", &m_charViewMenu, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "TrainingPopUp", &m_trainingPopUp, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "TrainingHUD", &m_trainingHud, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "SubTitleHUD", &m_subTitleHud, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "ListHUD", &m_listHud, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "ShellHUD", &m_shellHud, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "ControllerHUD", &m_controllerHud, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "UnlocksHUD", &m_unlocksHud, &g_enumFieldType, 0);
 }
 
 /** assetVersions::GetTypeName @ 0x82228090 | size: 0xC */
@@ -90,7 +90,7 @@ bool assetVersionsChar::IsType(uint32_t typeId) const {
 
 /** assetVersionsChar::RegisterFields @ 0x82228178 | size: 0x1C */
 void assetVersionsChar::RegisterFields() {
-    RegisterSerializedField(this, "Character", &m_character, g_enumFieldType, 0);
+    RegisterSerializedField(this, "Character", &m_character, &g_enumFieldType, 0);
 }
 
 /** assetVersionsChar::GetTypeName @ 0x82228240 | size: 0xC */
@@ -115,9 +115,9 @@ bool assetVersionsCharSpecific::IsType(uint32_t typeId) const {
 
 /** assetVersionsCharSpecific::RegisterFields @ 0x822282D0 | size: 0x8C */
 void assetVersionsCharSpecific::RegisterFields() {
-    RegisterSerializedField(this, "Name", &m_pName, g_stringFieldType, 0);
-    RegisterSerializedField(this, "Version", &m_version, g_enumFieldType, 0);
-    RegisterSerializedField(this, "LowResVer", &m_lowResVersion, g_enumFieldType, 0);
+    RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Version", &m_version, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "LowResVer", &m_lowResVersion, &g_enumFieldType, 0);
 }
 
 /** assetVersionsCharSpecific::GetTypeName @ 0x82228410 | size: 0xC */

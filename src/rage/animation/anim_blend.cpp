@@ -51,15 +51,17 @@ void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObjec
 }
 
 /**
+ * AnimDof_CopyCallback @ 0x82378450 | size: 0x10
+ */
+void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float /*weight*/, int /*unused*/) {
+    dof->CopyFrom(other);
+}
+
+/**
  * AnimDof_BlendCallback @ 0x8224BB98 | size: 0x10
  */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unused*/) {
     dof->BlendTo(other, weight);
-}
-
-/** AnimDof_CopyCallback: the code is shared with 0x82378450. */
-void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float /*weight*/, int /*unused*/) {
-    dof->CopyFrom(other);
 }
 
 /**

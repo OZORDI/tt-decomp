@@ -6,10 +6,10 @@
 
 #include <cstring>
 
-/**
- * Entry point of the mixer @ 0x821AB4C0 | size: 0x1E8 — runs the commands and fills in the status block. Not decompiled.
- */
-extern "C" void aud_B4C0(const uint32_t* pCommands, int32_t numWords, rage::audDriverStatus* pStatus, bool keepBuffer);
+#include "xact2_system.hpp"
+
+extern "C" uint32_t* g_sda_base;  // thread-local storage block (r13)
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 
 namespace rage {
 
@@ -21,17 +21,13 @@ audVoiceRef*     g_audSfxRefs = nullptr;
 bool             g_audDriverStarted = false;
 audDriverSettings g_audDriverSettings;
 
-// Parameters of audDriver_Start, read by the mixer.
-int32_t g_audDriverNumBlocks = 0;      // @ 0x82606448  bufferSize / 2048
-int32_t g_audDriverUnk50 = 0;          // @ 0x82606450
-void*   g_audDriverUnkHeap = nullptr;  // @ 0x82606460
-void*   g_audDriverHeap = nullptr;     // @ 0x82606440
+int32_t     g_audDriverNumBlocks = 0;
+const char* g_audDriverSettingsName = nullptr;
+static audHeap* s_pDriverHeap = nullptr;  // @ 0x82606440
 
 static constexpr int32_t kCommandBufferWords = 1024;
 static constexpr int32_t kNumStreams = 16;
 static constexpr int32_t kNumSfx = 240;
-static constexpr int16_t kErrorStarted = 23;
-static constexpr int16_t kErrorNotStarted = 24;
 static constexpr uint32_t kSilence = static_cast<uint32_t>(-5000);
 
 // Two buffers and two status blocks: a flush switches to the other pair.
@@ -41,33 +37,32 @@ static uint32_t        s_currentBuffer = 0;                                     
 static uint32_t*       s_pCommands = s_aCommandBuffers[0];                       // @ 0x825EBD2C
 static uint32_t        s_numCommandWords = 0;                                    // @ 0x825EE220
 
-struct CommandHeader {
-    uint8_t  m_class;
-    uint8_t  m_numWords;  // parameters + 1
-    uint16_t m_id;
-};
+/** The heap that new and delete use in this thread, as a 32-bit address in the thread-local block. */
+static uint32_t& CurrentHeap() {
+    return reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(g_sda_base[0]))[1];
+}
 
 // ── Commands ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** audDriver_Send @ 0x821AAEE8 | size: 0x70 */
 void audDriver_Send(uint8_t commandClass, uint16_t commandId, const uint32_t* pParams, uint8_t numParams) {
-    const CommandHeader header = {commandClass, static_cast<uint8_t>(numParams + 1), commandId};
+    const audCommandHeader header = {commandClass, static_cast<uint8_t>(numParams + 1), commandId};
     std::memcpy(&s_pCommands[s_numCommandWords++], &header, sizeof(header));
     for (uint8_t i = 0; i < numParams; ++i) {
         s_pCommands[s_numCommandWords++] = pParams[i];
     }
 }
 
-/** audDriver_SendFlag @ 0x821AAF58 | size: 0x54 */
-void audDriver_SendFlag(uint32_t id, bool flag) {
-    const uint32_t aParams[] = {id, flag};
-    audDriver_Send(kAudCommandSystem, 0x101C, aParams, 2);
+/** audDriver_EnableEffect @ 0x821AAF58 | size: 0x54 */
+void audDriver_EnableEffect(uint32_t effect, bool enable) {
+    const uint32_t aParams[] = {effect, enable};
+    audDriver_Send(kAudCommandSystem, kAudSystemEnableEffect, aParams, 2);
 }
 
-/** audDriver_SendLevels @ 0x821AAFB0 | size: 0x6C */
-void audDriver_SendLevels(uint32_t id, float level1, float level2) {
-    const uint32_t aParams[] = {id, audLevelToDriver(level1), audLevelToDriver(level2)};
-    audDriver_Send(kAudCommandSystem, 0x101D, aParams, 3);
+/** audDriver_SetEffectLevels @ 0x821AAFB0 | size: 0x6C */
+void audDriver_SetEffectLevels(uint32_t effect, float level, float reverbLevel) {
+    const uint32_t aParams[] = {effect, audLevelToDriver(level), audLevelToDriver(reverbLevel)};
+    audDriver_Send(kAudCommandSystem, kAudSystemSetEffectLevels, aParams, 3);
 }
 
 // Sends a system command with one parameter.
@@ -90,7 +85,7 @@ void audDriver_Init() {
 
     for (audDriverStatus& status : s_aStatusBlocks) {
         status.m_result = -1;
-        status.m_error = kErrorNotStarted;
+        status.m_error = kAudDriverStopped;
         std::memset(status.m_aSfxStates, kAudSfxIdle, sizeof(status.m_aSfxStates));
         std::memset(status.m_aStreamStates, kAudStreamIdle, sizeof(status.m_aStreamStates));
     }
@@ -105,25 +100,28 @@ void audDriver_Init() {
 /**
  * audDriver_Start @ 0x821AA8A0 | size: 0x138
  *
- * The parameters are only used by the first call. The purpose of unk and pUnkHeap is not known; when pUnkHeap is null
- * the original stores the calling thread's current heap instead, which is left out here.
+ * The parameters are only used by the first call. pSampleHeap holds the banks and may be null for the current heap;
+ * pDriverHeap becomes the current heap while the driver runs, unless it is null.
  */
-void audDriver_Start(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap) {
+void audDriver_Start(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap, audHeap* pDriverHeap) {
     static bool s_isFirstCall = true;  // @ 0x825D72A1
     if (s_isFirstCall) {
         s_isFirstCall = false;
-        g_audDriverHeap = pHeap;
+        s_pDriverHeap = pDriverHeap;
         g_audDriverSettings = {true, false, true, true, 1};
-        g_audDriverNumBlocks = bufferSize / 2048;
-        g_audDriverUnk50 = unk;
-        g_audDriverUnkHeap = pUnkHeap;
+        g_audDriverNumBlocks = packetSize / 2048;
+        g_audDriverSettingsName = pSettingsName;
+        g_pAudSampleHeap = pSampleHeap != nullptr
+                               ? pSampleHeap
+                               : reinterpret_cast<audHeap*>(static_cast<uintptr_t>(CurrentHeap()));
+        g_xact2IsInitialized = false;
     }
 
-    SendSystem(0x1000, 0);
+    SendSystem(kAudSystemInit, 0);
     audDriver_Flush(true);
     if (g_audDriverStatus->m_result == 1) {
         s_aStatusBlocks[1].m_result = 1;
-        s_aStatusBlocks[1].m_error = kErrorStarted;
+        s_aStatusBlocks[1].m_error = kAudDriverStarted;
         g_audDriverStarted = true;
     }
 }
@@ -131,10 +129,10 @@ void audDriver_Start(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHea
 /** audDriver_Shutdown, inlined in 0x821600F8 — waits until the mixer reports that it has stopped. */
 void audDriver_Shutdown() {
     audDriver_StopAll();
-    SendSystem(0x1001, 0);
+    SendSystem(kAudSystemShutdown, 0);
     do {
         audDriver_Flush(true);
-    } while (g_audDriverStatus->m_error != kErrorNotStarted);
+    } while (g_audDriverStatus->m_error != kAudDriverStopped);
 
     delete[] g_audStreamRefs;
     delete[] g_audSfxRefs;
@@ -149,8 +147,8 @@ void audDriver_Reset() {
 
     SendSystem(0x100C, 0);
     SendSystem(0x1010, 0);
-    SendSystem(0x100E, 0);
-    SendSystem(0x100D, kSilence);
+    SendSystem(kAudSystemSetReverbPreset, 0);
+    SendSystem(kAudSystemSetReverbVolume, kSilence);
     audDriver_Flush(false);
     audDriver_UpdateVoiceStates();
 
@@ -171,8 +169,8 @@ void audDriver_StopAll() {
     }
 
     SendSystem(0x100C, kSilence);
-    SendSystem(0x100D, kSilence);
-    SendSystem(0x100E, 0);
+    SendSystem(kAudSystemSetReverbVolume, kSilence);
+    SendSystem(kAudSystemSetReverbPreset, 0);
     audDriver_Flush(false);
     audDriver_UpdateVoiceStates();
 
@@ -196,11 +194,17 @@ void audDriver_StopAll() {
  * audDriver_Flush @ 0x821AAD18 | size: 0xD0
  *
  * Runs the pending commands and starts an empty buffer. keepBuffer stays on the current pair instead of switching.
- * The original also makes the mixer's heap (0x82606440) the current one during the call, when it has one.
  */
 void audDriver_Flush(bool keepBuffer) {
+    const uint32_t previousHeap = CurrentHeap();
     s_pCommands[s_numCommandWords++] = 0;
-    aud_B4C0(s_pCommands, s_numCommandWords, &s_aStatusBlocks[s_currentBuffer], keepBuffer);
+    if (s_pDriverHeap != nullptr) {
+        CurrentHeap() = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(s_pDriverHeap));
+    }
+    xact2Execute(s_pCommands, s_numCommandWords, &s_aStatusBlocks[s_currentBuffer], keepBuffer);
+    if (s_pDriverHeap != nullptr) {
+        CurrentHeap() = previousHeap;
+    }
 
     if (!keepBuffer) {
         s_currentBuffer ^= 1;
@@ -214,11 +218,18 @@ void audDriver_Flush(bool keepBuffer) {
  * audDriver_UpdateVoiceStates @ 0x821AADE8 | size: 0xFC
  *
  * Copies the reported states to the voices. A voice with a request that was only just flushed is marked as submitted
- * instead, because the status block may be older than the request. The original logs a message when m_result is -1.
+ * instead, because the status block may be older than the request.
  */
 void audDriver_UpdateVoiceStates() {
     const audDriverStatus& status = *g_audDriverStatus;
     if (status.m_result != 1) {
+        if (status.m_result == -1) {
+            if (status.m_error == kAudDriverStopped) {
+                rage_DebugLog("audio: Driver Stopped");
+            } else {
+                rage_DebugLog("audio: Error: Something broke in the audio system.\nSystemError = %d\n", status.m_error);
+            }
+        }
         return;
     }
     for (int32_t i = 0; i < g_audNumSfx; ++i) {
@@ -233,13 +244,29 @@ void audDriver_UpdateVoiceStates() {
 
 // ── Sounds and streams ───────────────────────────────────────────────────────────────────────────────────────────────
 
+static void WarnIfPlaying(const audVoiceRef& ref) {
+    switch (ref.m_state) {
+        case kAudStreamSubmitted:
+        case 6:
+        case 12:
+        case 13:
+        case kAudStreamRequested:
+        case 16:
+            rage_DebugLog("audStream: already playing or paused, this is bad but I'll do it anyway");
+            break;
+        default:
+            break;
+    }
+}
+
 /**
  * audStream_PlayFile @ 0x821AB020 | size: 0x124
  *
- * The third parameter is always 5. The name follows the parameters; the last word is padded with whatever the caller's
- * stack holds, here with zeros. The original logs a message when the stream is already playing, but goes on.
+ * The unnamed parameter is always 5, and that is also what the command holds. The name follows the parameters; the last
+ * word is padded with whatever the caller's stack holds, here with zeros.
  */
-void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, bool is3d) {
+void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, int32_t, bool is3d) {
+    WarnIfPlaying(*pRef);
     const size_t length = std::strlen(pName);
     uint32_t aParams[4 + 64] = {pRef->m_handle, audLevelToDriver(volume), 5, is3d};
     std::memcpy(&aParams[4], pName, length + 1);
@@ -265,8 +292,9 @@ static void SendPlay(uint8_t commandClass, uint16_t commandId, const audVoiceRef
     audDriver_Send(commandClass, commandId, aParams, 10);
 }
 
-/** audStream_Play @ 0x821AB148 | size: 0x14C — the original logs a message when it is already playing, but goes on. */
+/** audStream_Play @ 0x821AB148 | size: 0x14C */
 void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params) {
+    WarnIfPlaying(*pRef);
     SendPlay(kAudCommandStream, kAudStreamPlay, pRef, bank, sound, params);
     pRef->m_state = kAudStreamRequested;
 }

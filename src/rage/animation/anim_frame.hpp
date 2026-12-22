@@ -329,6 +329,9 @@ void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObjec
                      AnimDofFilterFn filter, const void* filterData, float weight,
                      AnimDofBlendFn blend, int unused);
 
+/** Blend function that takes over the other value. @ 0x82378450 */
+void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float weight, int unused);
+
 /** Usual blend function: calls AnimDof::BlendTo. @ 0x8224BB98 */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int unused);
 
@@ -344,6 +347,15 @@ template <class T> struct AnimArray {
     T*       m_data = nullptr;  // +0x00
     uint16_t m_count = 0;       // +0x04
     uint16_t m_capacity = 0;    // +0x06
+
+    /** Sets the number of entries; an array that has none yet is allocated. @ 0x8240A250 */
+    void SetCount(uint32_t count) {
+        if (m_capacity == 0) {
+            m_capacity = static_cast<uint16_t>(count);
+            m_data = count != 0 ? new T[count] : nullptr;
+        }
+        m_count = static_cast<uint16_t>(count);
+    }
 };
 
 /**

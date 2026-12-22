@@ -83,10 +83,14 @@ public:
 };
 
 /** Reads 32-bit numbers from a little-endian file; returns how many. @ 0x822E3CD8 */
-int fiStreamBuf_ReadInts(::fiStreamBuf* stream, void* values, int count);
+inline int fiStreamBuf_ReadInts(::fiStreamBuf* stream, void* values, int count) {
+    return ::fiStreamBuf_ReadInts(stream, static_cast<uint32_t*>(values), count);
+}
 
 /** Reads 16-bit numbers from a little-endian file; returns how many. @ 0x822E3C68 */
-int fiStreamBuf_ReadShorts(::fiStreamBuf* stream, void* values, int count);
+inline int fiStreamBuf_ReadShorts(::fiStreamBuf* stream, void* values, int count) {
+    return ::fiStreamBuf_ReadShorts(stream, static_cast<uint16_t*>(values), count);
+}
 
 /** Writes 32-bit numbers in little-endian order; returns how many. @ 0x822E3DC0 */
 int fiStreamBuf_WriteInts(::fiStreamBuf* stream, const void* values, int count);

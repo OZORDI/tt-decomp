@@ -82,17 +82,6 @@ void* UnregisterSingleton(void const* ptr) {
 }
 
 /**
- * UnbindObject @ 0x8218B410 | size: 0x2E0
- *
- * Stand-in that does nothing. The original is the body of pongPlayer's
- * destructor; see pongPlayer_Destruct() in atSingleton.cpp.
- */
-void UnbindObject(void* obj1, void* obj2) {
-    (void)obj1;
-    (void)obj2;
-}
-
-/**
  * NotifyObservers @ 0x8225E998 | size: 0xD0
  *
  * Stand-in that does nothing. The original is a message argument reader,

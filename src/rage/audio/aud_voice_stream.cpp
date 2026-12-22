@@ -85,7 +85,7 @@ void audVoiceStream::PlayByEntry(const audBankEntry* pEntry, float volume, float
 
 /** audVoiceStream::PlayFile @ 0x82163FA0 | size: 0x7C — the pitch is ignored. */
 void audVoiceStream::PlayFile(const char* pName, float volume, float pan, float /*pitch*/, bool is3d) {
-    audStream_PlayFile(m_pRef, pName, volume, is3d);
+    audStream_PlayFile(m_pRef, pName, volume, 5, is3d);
     SetPan(pan);
 }
 
