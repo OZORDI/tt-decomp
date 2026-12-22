@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_net_game_access.hpp"
+#include "game/network/pong_net_ball_hits.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -17,16 +18,15 @@ extern void* g_pMatchData;                    // @ 0x825EAB2C — match
 extern void* g_pGameData;                     // @ 0x825EAB28 — match settings
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
+extern void* g_pBallPredictManager;           // @ 0x8271A2F8 — pongLerpCorrection
 extern void* g_pLiveManager;                  // @ 0x8271A7B0 — session manager
 
 extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
 extern void*   lbl_8260639C;                  // @ 0x8260639C
 extern void*   g_pInputDataMgr;               // @ 0x8271A31C
-extern uint8_t lbl_8261A3D0[2 * sizeof(netPlayerHitRecord)];   // @ 0x8261A3D0
 }
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
-void SinglesNetworkClient_F400_g(void* clock, void* message);                     // @ 0x823CF400
 void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamer);           // @ 0x823EA250
 
 namespace pongnet {
@@ -53,31 +53,29 @@ void PostEvent(int eventId, int targets, float argument) {
 
 // ── network game ────────────────────────────────────────────────────────────
 
-NetMatchTimer* GetClock() {
-    return static_cast<NetMatchTimer*>(Pointer(g_pPongNet, 0x0C));
+NetTimedMessageSortedQueue* GetClock() {
+    return static_cast<NetTimedMessageSortedQueue*>(Pointer(g_pPongNet, 0x0C));
 }
 
 NetTimer* GetMainClock() {
     return static_cast<NetTimer*>(Pointer(g_pPongNet, 0x14));
 }
 
+NetTuningData* GetNetworkTuning() {
+    return static_cast<NetTuningData*>(Pointer(g_pPongNet, 0x04));
+}
+
+void* GetBallPrediction() {
+    return Pointer(g_pBallPredictManager, 0x14);
+}
+
 float GetFrameTime() {
-    const Clock* clock = GetClock();
+    const NetTimerBase* clock = GetClock();
     return clock->m_fraction + static_cast<float>(clock->m_seconds);
 }
 
 float GetHitTimeTolerance() {
     return GetMainClock()->m_pFrameTime->m_frameTime;
-}
-
-/** NetMatchTimer::SetTime @ 0x8239C478 | size: 0x6C */
-void NetMatchTimer::SetTime(const netClockTime& time) {
-    if (m_isLocked) {
-        return;
-    }
-    m_seconds = time.m_seconds;
-    m_fraction = time.m_fraction;
-    m_setTime = m_pSource->GetClockTime();
 }
 
 /**
@@ -132,13 +130,11 @@ void SyncMatchTimer(const netClockTime& time, bool force) {
 }
 
 bool HasPendingHit(int playerIndex) {
-    void* hitManager = Pointer(g_pPongNet, 0x18);
-    void* pendingHit = Pointer(hitManager, 0x1D8);
-    return pendingHit != nullptr && Field<int32_t>(pendingHit, 0x08) == playerIndex;
+    return GetBallHitManager()->m_hits.IsLastOf(playerIndex);
 }
 
-void QueueMessage(Clock* clock, PongNetMessage* message) {
-    SinglesNetworkClient_F400_g(clock, message);
+NetBallHitManager* GetBallHitManager() {
+    return static_cast<NetBallHitManager*>(Pointer(g_pPongNet, 0x18));
 }
 
 int GetNetworkMode() {
@@ -165,22 +161,28 @@ bool IsLoopInState8(bool includePrevious) {
  * Index 0 is the player whose field +0x1D8 is 0, index 1 the one where it is 1.
  * The debug message calls it the home player.
  */
-void* FindPlayer(int networkIndex) {
+pongPlayer* FindPlayer(int networkIndex) {
     if (networkIndex != 0 && networkIndex != 1) {
         return nullptr;
     }
     for (int offset : {0x74, 0x78}) {
         void* player = Pointer(g_pPlayerMgr, offset);
         if (Field<int32_t>(player, 0x1D8) == networkIndex) {
-            return player;
+            return static_cast<pongPlayer*>(player);
         }
     }
     nop_8240E6D0("No home player set");
     return nullptr;
 }
 
+pongPlayer* GetPlayer(int playerIndex) {
+    constexpr int kPlayers = 0x74, kSlotOfPlayer = 0x84;
+    const auto slot = Field<int32_t>(g_pPlayerMgr, kSlotOfPlayer + playerIndex * 4);
+    return static_cast<pongPlayer*>(Pointer(g_pPlayerMgr, kPlayers + slot * 4));
+}
+
 netPlayerHitRecord& PlayerHitRecord(void* player) {
-    return reinterpret_cast<netPlayerHitRecord*>(lbl_8261A3D0)[PlayerIndex(player)];
+    return lbl_8261A3D0[PlayerIndex(player)];
 }
 
 const float* PlayerPosition(void* player) {
@@ -188,9 +190,9 @@ const float* PlayerPosition(void* player) {
     return &Field<float>(Pointer(g_pGameData, entryOffset), 0x30);
 }
 
-void LockServe(void* player) {
+void LockServe(void* player, int reason) {
     Field<float>(player, 0x17E8) = FLT_MAX;
-    Field<int32_t>(player, 0x17EC) = 1;
+    Field<int32_t>(player, 0x17EC) = reason;
 }
 
 void UnlockServe(void* player) {
@@ -284,6 +286,13 @@ void FormatTime(char* text, float seconds) {
                   minutes, wholeSeconds, milliseconds);
 }
 
+char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
+
+const char* FormatTime(float seconds) {
+    FormatTime(g_timeText, seconds);
+    return g_timeText;
+}
+
 /** FormatClockTime @ 0x8239BF30 | size: 0x8C */
 const char* FormatClockTime(const netClockTime& time) {
     static char s_text[kTimeTextSize];   // @ 0x8271A978
@@ -299,7 +308,7 @@ const char* FormatClockTime(const netClockTime& time) {
  * index of one of several clocks; the messages always pass 0.
  */
 const char* FormatCurrentTime() {
-    Clock* clock = GetClock();
+    NetTimerBase* clock = GetClock();
     const float now = GetFrameTime();
     if (clock->m_formattedTime != now) {
         clock->m_formattedTime = now;

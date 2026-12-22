@@ -71,6 +71,8 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BB7B8
     void Print() override;                  // @ 0x823BB9D8
     void Use() override;                    // @ 0x823BB848
+    /** Describes the match of this machine. @ 0x823BB528 */
+    void SetFromMatch();
 
     netMatchSetup m_setup;                  // +0x08
     netGamerId    m_gamers[2];              // +0x10
@@ -135,7 +137,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BBD98
     void Use() override;                    // @ 0x823BBDB0
 
-    alignas(8) uint8_t m_sessionInfo[0x60] = {};   // +0x08  passed to 0x823AD910
+    alignas(4) uint8_t m_sessionInfo[0x60] = {};   // +0x08  passed to 0x823AD910
 };
 
 /** LeaveSpectatorSessionMessage — vtable @ 0x8206FD0C */

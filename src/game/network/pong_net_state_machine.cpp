@@ -220,6 +220,9 @@ void QueryStateFinish::OnEnter(int /*previousState*/) {
 
 } // namespace
 
+/** NetDataQuery::NetDataQuery @ 0x823D1530 | size: 0x98 */
+NetDataQuery::NetDataQuery() = default;
+
 /** NetDataQuery::CreateStates @ 0x823D1628 | size: 0x19C */
 void NetDataQuery::CreateStates() {
     m_stateCount = kStateCount;
@@ -458,6 +461,33 @@ void NetStateSync::onReset() {
     m_wasAnswered = false;
     m_hasExtraTime = false;
     m_unk47 = 0;
+}
+
+/** NetStateSync::StartSync @ 0x823D1E38 | size: 0x138 */
+bool NetStateSync::StartSync(const netCallback& getCurrentState, const netCallback& getConnection,
+                             int state, float extraTime, const char* stateName) {
+    constexpr int kWaitEnded = 0x3806;      // game event
+    constexpr int kUnk14F = 0x14F;          // in the match settings
+
+    if (m_currentState == kWaitTime) {
+        nop_8240E6D0("StartBeforeSyncState %s, killing wait time", stateName);
+        Reset();
+        pongnet::PostEvent(kWaitEnded, pongnet::kEvent80);
+        pongnet::Field<bool>(pongnet::GetMatchSettings(), kUnk14F) = false;
+    } else if (m_unk3C == 0) {
+        nop_8240E6D0("StartBeforeSyncState %s", stateName);
+        Reset();
+    } else {
+        nop_8240E6D0("Cannot StartBeforeSyncState %s, still syncing", stateName);
+        return false;
+    }
+    m_getCurrentState = getCurrentState;
+    m_getConnection = getConnection;
+    m_extraTime = extraTime;
+    m_unk3C = 2;
+    m_syncState = state;
+    SetNextState(kWaitForSyncState);
+    return true;
 }
 
 /** NetStateSync::onIsStateChangeOK @ 0x823D1DD0 | size: 0x64 */

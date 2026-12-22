@@ -66,6 +66,7 @@ TT_ALIGN16 float g_kCourtBoxInnerMin[4] = {0};        // @ 0x82607240
 TT_ALIGN16 float g_kCourtBoxOuterMax[4] = {0};        // @ 0x82607220
 TT_ALIGN16 float g_kCourtBoxOuterMin[4] = {0};        // @ 0x82607210
 float g_ballHitTime = 0.0f;  // @ 0x8260657C
+float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are kept, see 0x82282A50
 
 // ============================================================================
 // XML field type descriptors. Only their addresses are used; each holds a guest vtable.
@@ -121,6 +122,11 @@ void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 void* lbl_8271A81C = NULL;  // @ 0x8271A81C
 TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
 TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
+float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
+float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
+float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
+int32_t lbl_825C9014 = 1;        // @ 0x825C9014
+uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30

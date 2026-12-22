@@ -9,47 +9,23 @@
  */
 #include "game/network/pong_net_client.hpp"
 
+#include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_timing.hpp"
 #include "game/match/pong_context.hpp"
 
 using pongnet::Field;
+using pongnet::GetConnections;
+using pongnet::SendMessage;
 using rage::netBitBuffer;
 
 void snNotifyHandler_Unregister(void* notifyList, void* handler);   // @ 0x823B3D80
-// Sends a message on a connection. Returns false if the connection is not open.
-bool SinglesNetworkClient_4128_g(void* connections, int connection, netBitBuffer* buffer, int flags,
-                                 uint16_t* sequence);               // @ 0x82414128
 
 namespace {
 
-/** Connections of the session manager (+0x40), null without a session manager. */
-void* GetConnections() {
-    void* manager = pongnet::GetSessionManager();
-    return manager != nullptr ? &Field<uint8_t>(manager, 0x40) : nullptr;
-}
-
-/**
- * Prints a message and sends it. The original has one copy of this for every
- * message class: 0x8239B6F0, 0x8239B800, 0x8239B910, 0x8239BA20, 0x8239BB30 and
- * 0x8239BC40. The meaning of the two values of `flags` is not known.
- */
-void SendMessage(int connection, PongNetMessage& message, int flags) {
-    message.Print();
-
-    netBitBuffer buffer;
-    buffer.InitForMessage();
-    buffer.SetHeaderValue14(static_cast<uint16_t>(message.GetTypeId()));
-    message.Write(buffer);
-    if (void* connections = GetConnections()) {
-        SinglesNetworkClient_4128_g(connections, connection, &buffer, flags, nullptr);
-    }
-    buffer.Clear();
-}
-
-constexpr int kTimeMessageFlags = 2;
-constexpr int kStateSyncFlags = 3;
+constexpr int kTimeMessageFlags = pongnet::kSendNow;
+constexpr int kStateSyncFlags = pongnet::kSendReliable | pongnet::kSendNow;
 
 /** Seconds in one direction from two round trip times in milliseconds. */
 float OneWaySeconds(uint32_t ownPing, uint32_t otherPing) {
@@ -105,9 +81,9 @@ LogicNetworkClient::LogicNetworkClient() = default;
 
 /** LogicNetworkClient::~LogicNetworkClient @ 0x8239AA38 | size: 0x74 */
 LogicNetworkClient::~LogicNetworkClient() {
-    if (m_pUnk34 != nullptr) {
-        m_pUnk34->Release();
-        m_pUnk34 = nullptr;
+    if (m_pGameLogic != nullptr) {
+        m_pGameLogic->Release();
+        m_pGameLogic = nullptr;
     }
 }
 
@@ -126,14 +102,10 @@ bool LogicNetworkClient::SetStateBase(int state) {
 
 /** LogicNetworkClient::ResetBase @ 0x8239AB18 | size: 0xBC */
 void LogicNetworkClient::ResetBase() {
-    m_unk28 = -1.0f;
-    m_unk2C = -1.0f;
-    m_unk30 = false;
-    m_unk31 = true;
-    m_unk24 = -1;
-    if (m_pUnk34 != nullptr) {
-        m_pUnk34->Release();
-        m_pUnk34 = nullptr;
+    m_ballOwner.Reset();
+    if (m_pGameLogic != nullptr) {
+        m_pGameLogic->Release();
+        m_pGameLogic = nullptr;
     }
     if (m_isActive) {
         m_state = kNone;
@@ -145,7 +117,7 @@ void LogicNetworkClient::ResetBase() {
 
 /** LogicNetworkClient::GetUnk34Value @ 0x8239DF58 | size: 0x28 */
 int LogicNetworkClient::GetUnk34Value() const {
-    return m_pUnk34 != nullptr ? m_pUnk34->GetUnk() : 0;
+    return m_pGameLogic != nullptr ? m_pGameLogic->GetUnk() : 0;
 }
 
 /**
@@ -298,8 +270,8 @@ void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int conn
     MatchTimeSyncRequestMessageEx* request = MatchTimeSyncRequestMessageEx::Allocate();
     request->Read(buffer);
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
-    mainClock->m_peerFrameRatio = request->m_unk10;
-    mainClock->m_peerLatency = OneWaySeconds(GetPing(connection), request->m_pingMs);
+    mainClock->m_peer.m_otherFrameRate = request->m_unk10;
+    mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), request->m_pingMs);
     SendMatchTime(connection, request->m_requestTime, GetPing(connection));
     request->ReturnToPool();
 }
@@ -315,8 +287,8 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
 
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
     const netClockTime now = mainClock->GetClockTime();
-    mainClock->m_peerFrameRatio = message->m_unk18;
-    mainClock->m_peerLatency = OneWaySeconds(GetPing(connection), message->m_pingMs);
+    mainClock->m_peer.m_otherFrameRate = message->m_unk18;
+    mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), message->m_pingMs);
 
     netClockTime difference{now.m_seconds - message->m_requestTime.m_seconds, 0.0f};
     difference.Add(now.m_fraction - message->m_requestTime.m_fraction);

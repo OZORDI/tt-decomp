@@ -88,46 +88,6 @@ datParserRecord::~datParserRecord() {
     Cleanup();
 }
 
-datSerialize::~datSerialize() = default;
-
-class netBBAllocator::Backend {
-public:
-    virtual ~Backend() = default;
-
-    virtual void* Allocate(std::uint32_t sizeBytes, std::uint32_t allocationFlags) = 0;
-    virtual void* GetBufferBase() = 0;
-    virtual std::uint32_t GetAvailableBytes() const = 0;
-};
-
-netBBAllocator::~netBBAllocator() {
-    delete m_pBackend;
-    m_pBackend = nullptr;
-}
-
-bool netBBAllocator::CanAllocate(std::uint32_t sizeBytes) const {
-    if (m_pBackend == nullptr) {
-        return false;
-    }
-
-    return m_pBackend->GetAvailableBytes() >= sizeBytes;
-}
-
-void* netBBAllocator::Allocate(std::uint32_t sizeBytes) {
-    if (m_pBackend == nullptr) {
-        return nullptr;
-    }
-
-    return m_pBackend->Allocate(sizeBytes, 0u);
-}
-
-void* netBBAllocator::GetBufferBase() const {
-    if (m_pBackend == nullptr) {
-        return nullptr;
-    }
-
-    return const_cast<Backend*>(m_pBackend)->GetBufferBase();
-}
-
 /**
  * datParserRecord::Cleanup @ 0x82177A68 | size: 0x68
  */
