@@ -69,7 +69,7 @@ void pongLogosState::onEnterState(int previousState) {
     FadePageGroupOut(g_ui_context, 0.0f, 0, 0, 0);
     grcDevice_beginScene(g_ui_context);
     g_pShell->m_bClearColor = 1;
-    GetContextStack()->SetPending(m_pContext);
+    GetContextManager()->RequestPush(m_pContext);
 }
 
 /** pongLogosState::onExitState @ 0x82306FD8 | size: 0x94 */
@@ -80,5 +80,5 @@ void pongLogosState::onExitState(int nextState) {
         return;
     }
     FadePageGroupOut(g_ui_context, 0.0f, -1, 0, 0);
-    GetContextStack()->Pop();
+    GetContextManager()->Pop();
 }

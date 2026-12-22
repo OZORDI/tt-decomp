@@ -93,30 +93,6 @@ void StartFromSyncState(void* ctx, uint32_t param, float time, const char* name)
     *reinterpret_cast<float*>(base + 0x440) = time;
 }
 
-/**
- * io_ProcessStateTransition @ 0x822F9B88 | size: 0x9C
- *
- * Handles a pending request once: marks it handled, performs the action, and
- * unless the game loop's flags at +0x240 and +0x242 are both clear, deactivates
- * the credits roll.
- */
-void io_ProcessStateTransition(io* self) {
-    if (self->m_stateFlag2 == 0) {
-        return;
-    }
-    self->m_stateFlag1 = 1;
-    self->m_stateFlag2 = 0;
-
-    const uint8_t performed = io_ExecuteStateAction(self);
-    LoopObject* const loop = g_pShell;
-    if (performed != 0) {
-        loop->m_counter--;
-    }
-    if (loop->m_pauseFlag != 0 || loop->m_activeFlag != 0) {
-        CreditsRoll_Deactivate(g_creditsRoll, 0, 0);
-    }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Worker threads
 // ─────────────────────────────────────────────────────────────────────────────

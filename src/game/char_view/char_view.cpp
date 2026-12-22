@@ -804,7 +804,7 @@ void pongCharViewState::Init() {
 void pongCharViewState::onEnterState(int previousState) {
     switch (previousState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPending(m_pContext);
+        GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
         ResetSelection();
         g_pShell->m_bClearDepth = 1;
@@ -823,7 +823,7 @@ void pongCharViewState::onEnterState(int previousState) {
 void pongCharViewState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPendingLeave();
+        GetContextManager()->RequestPop();
         StopAllCharacterLoad(GetPlayerManager());
         CameraMachine_SetActive(g_pCameraMgr, 0);
         ResetViewBound(m_pContext, nullptr);

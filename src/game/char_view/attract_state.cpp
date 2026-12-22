@@ -109,7 +109,7 @@ void pongAttractState::onEnterState(int previousState) {
 
     switch (previousState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPending(m_pContext);
+        GetContextManager()->RequestPush(m_pContext);
         FadePageGroupOut(g_ui_context, 0.0f, 1, 0, 0);
         m_pContext->m_isButtonPressed = 0;
         break;
@@ -129,7 +129,7 @@ void pongAttractState::onExitState(int nextState) {
 
     switch (nextState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPendingLeave();
+        GetContextManager()->RequestPop();
         FadePageGroupOut(g_ui_context, 0.0f, -1, 0, 0);
         break;
     case GAME_STATE_LOADING:

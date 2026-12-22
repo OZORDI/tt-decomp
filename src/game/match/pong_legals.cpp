@@ -124,7 +124,7 @@ void pongLegalsState::onEnterState(int previousState) {
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->OnEnter();
     }
-    GetContextStack()->SetPending(m_pContext);
+    GetContextManager()->RequestPush(m_pContext);
 }
 
 /** pongLegalsState::onExitState @ 0x82311368 | size: 0x74 */
@@ -134,5 +134,5 @@ void pongLegalsState::onExitState(int nextState) {
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
-    GetContextStack()->Pop();
+    GetContextManager()->Pop();
 }

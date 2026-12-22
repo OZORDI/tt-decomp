@@ -163,13 +163,13 @@ void pongCreditsState::onEnterState(int previousState) {
     switch (previousState) {
     case GAME_STATE_FRONTEND:
         g_creditsRollVisible = 0;
-        GetContextStack()->SetPending(m_pContext);
+        GetContextManager()->RequestPush(m_pContext);
         m_pContext->Restart(true);
         break;
     case GAME_STATE_GAME:
         g_creditsRollVisible = 1;
         g_pShell->m_bClearColor = 1;
-        GetContextStack()->Push(m_pContext);
+        GetContextManager()->Push(m_pContext);
         m_pContext->Restart(false);
         break;
     case GAME_STATE_DIALOG:
@@ -190,7 +190,7 @@ void pongCreditsState::onExitState(int nextState) {
 
     switch (nextState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPendingLeave();
+        GetContextManager()->RequestPop();
         break;
     case GAME_STATE_DIALOG:
         break;

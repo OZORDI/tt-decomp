@@ -184,7 +184,7 @@ void pongDialogState::onEnterState(int previousState) {
         return;
     }
 
-    GetContextStack()->Push(m_pContext);
+    GetContextManager()->Push(m_pContext);
     if (!m_bWasDialogOpen) {
         if (m_pContext->m_pHud != nullptr) {
             m_pContext->m_pHud->OnEnter();
@@ -206,5 +206,5 @@ void pongDialogState::onExitState(int nextState) {
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
-    GetContextStack()->Pop();
+    GetContextManager()->Pop();
 }

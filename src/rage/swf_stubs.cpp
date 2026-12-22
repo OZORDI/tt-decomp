@@ -90,7 +90,6 @@ void* LegalsPageGroup_Construct(void* a) { (void)a; return nullptr; }
 
 int32_t TextEntry_GetValue(void* a) { (void)a; return 0; }
 
-void CreditsRoll_Deactivate(void* a, int b, int c) { (void)a; (void)b; (void)c; }
 void* CreditsRoll_NotifyEntry(void* a, uint32_t b) { (void)a; (void)b; return nullptr; }
 
 // ── hudFlashBase_* ──────────────────────────────────────────────────────────

@@ -37,8 +37,8 @@ extern void    grcDevice_beginScene(void* pDevice);
 /* Graphics device — clear @ 0x82379290 */
 extern void    grcDevice_clear(void* pDevice);
 
-/* Input system — poll controller state @ 0x821C9D68 */
-extern uint8_t io_Input_poll(void* pInput);
+/* gdGameData::IsOnlineMatch @ 0x821C9D68 */
+extern uint8_t io_Input_poll_9D68(const void* pGameData);
 
 /* Page manager — per-frame completion handler @ 0x823CEDE0 */
 extern void    pgRenderThread_completeFrame(void* pPageObj, char flag);
@@ -284,7 +284,7 @@ void rage_render_default(void)
     /* 8. Secondary device path: input poll + page manager notification. */
     if (g_pSecondaryDevice != NULL) {
         /* 8a. Poll controller input; skip the pg path if not ready. */
-        uint8_t inputReady = io_Input_poll(g_pGameData);
+        uint8_t inputReady = io_Input_poll_9D68(g_pGameData);
         if (inputReady == 0) {
             g_frameRenderCounter++;
             return;

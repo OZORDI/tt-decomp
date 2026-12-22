@@ -123,7 +123,7 @@ void pongFrontendState::onEnterState(int previousState) {
             if (!IsOptionSet(g_optionNoMultithreadFe) && HasRenderThread() && !IsRenderThreadRunning()) {
                 StartRenderThread();
             }
-            GetContextStack()->Push(m_pContext);
+            GetContextManager()->Push(m_pContext);
         }
         StopRenderThreadForMenus();
         SendFrontendMessage(MESSAGE_FRONTEND_ENTERED);
@@ -171,7 +171,7 @@ void pongFrontendState::onExitState(int nextState) {
     case GAME_STATE_END:
         g_pShell->m_bClearColor = 0;
         SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
-        GetContextStack()->SetPendingLeave();
+        GetContextManager()->RequestPop();
         break;
 
     case GAME_STATE_ATTRACT:

@@ -88,7 +88,6 @@ set(SOURCES
     src/rage/core/fsmMachine.c
     src/rage/core/game_loop.c
     src/rage/core/hsm.cpp
-    src/rage/core/io_input.cpp
     src/rage/core/main.c
     src/rage/rage_grm.cpp
     src/rage/data/rage_dat.cpp
@@ -158,6 +157,7 @@ set(SOURCES
     src/game/cutscene/gd_cutscene_anims.cpp
     src/game/cutscene/cutscene_manager.cpp
     src/game/data/gd_data.cpp
+    src/game/data/gd_game_data.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_vib_event.cpp

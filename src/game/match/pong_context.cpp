@@ -8,7 +8,7 @@
 #include <cstdarg>
 #include <cstring>
 
-extern void* g_creditsRoll;                 // @ 0x8271A358  the context stack, despite the name
+extern void* g_creditsRoll;                 // @ 0x8271A358  the ctxManager, despite the name
 
 // Broadcast list. globals.c names the arrays by content.
 extern "C" {
@@ -136,15 +136,34 @@ void pongContextBase::CallHook22() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongContextStack
+// ctxManager
 // ─────────────────────────────────────────────────────────────────────────────
 
-pongContextStack* GetContextStack() {
-    return static_cast<pongContextStack*>(g_creditsRoll);
+ctxManager* GetContextManager() {
+    return static_cast<ctxManager*>(g_creditsRoll);
 }
 
-/** pongContextStack::ShowContext @ 0x8222AD40 | size: 0x70 */
-void pongContextStack::ShowContext(int index) {
+/** ctxManager::DrawOverlays @ 0x8222AE80 | size: 0x60 */
+void ctxManager::DrawOverlays() {
+    for (int i = 0; i < m_overlayCount; ++i) {
+        if (m_overlays[i].m_bVisible) {
+            m_overlays[i].m_pContext->CallHooks19To21();
+        }
+    }
+}
+
+/** ctxManager::AddOverlay @ 0x8222AEE0 | size: 0x68 */
+void ctxManager::AddOverlay(pongContextBase* context) {
+    if (FindOverlay(context) >= 0) {
+        return;
+    }
+    Overlay& overlay = m_overlays[m_overlayCount++];
+    overlay.m_pContext = context;
+    overlay.m_bVisible = false;
+}
+
+/** ctxManager::ShowContext @ 0x8222AD40 | size: 0x70 */
+void ctxManager::ShowContext(int index) {
     contextTransition* const transition = m_ppContexts[index]->m_pEnterTransition;
     m_ppContexts[index]->m_pEnterTransition = nullptr;
     m_ppContexts[index]->RequestState(pongContextBase::SHOWN);
@@ -152,8 +171,8 @@ void pongContextStack::ShowContext(int index) {
     m_ppContexts[index]->m_pEnterTransition = transition;
 }
 
-/** pongContextStack::HideContext @ 0x8222ADB0 | size: 0x70 */
-void pongContextStack::HideContext(int index) {
+/** ctxManager::HideContext @ 0x8222ADB0 | size: 0x70 */
+void ctxManager::HideContext(int index) {
     contextTransition* const transition = m_ppContexts[index]->m_pLeaveTransition;
     m_ppContexts[index]->m_pLeaveTransition = nullptr;
     m_ppContexts[index]->RequestState(pongContextBase::READY);
@@ -161,14 +180,14 @@ void pongContextStack::HideContext(int index) {
     m_ppContexts[index]->m_pLeaveTransition = transition;
 }
 
-void pongContextStack::Push(pongContextBase* context) {
+void ctxManager::Push(pongContextBase* context) {
     ++m_top;
     m_ppContexts[m_top] = context;
     ShowContext(m_top);
 }
 
-/** pongContextStack::Pop @ 0x8222AAF8 | size: 0x50. Callers pass two more arguments, both 0 and unread. */
-void pongContextStack::Pop() {
+/** ctxManager::Pop @ 0x8222AAF8 | size: 0x50. Callers pass two more arguments, both 0 and unread. */
+void ctxManager::Pop() {
     HideContext(m_top);
     m_ppContexts[m_top] = nullptr;
     --m_top;
