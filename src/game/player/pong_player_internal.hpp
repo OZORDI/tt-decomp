@@ -364,7 +364,6 @@ extern void pongPlayer_05A8_g(void* inputRecord, uint8_t side,
                               int32_t configValue);                       // @ 0x821E05A8
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
-extern void pongPlayer_InitActionState(void* actionState, int released);  // @ 0x821A1460  aiPlayer
 
 // ── Functions defined in the pong_player*.cpp files ──────────────────────
 

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 
 using namespace pongGuest;
@@ -86,12 +87,12 @@ void pongPlayer::CheckButtonInput() {
 /**
  * pongPlayer::OnButtonReleased @ 0x821935B8 | size: 0x6C
  *
- * Vtable slot 9. Restarts the action state of a player in control mode 0, or
- * of one that pongPlayer_5B60_gen accepts.
+ * Vtable slot 9. Lets the computer choose a shot, for a player in control mode
+ * 0 or one that pongPlayer_5B60_gen accepts.
  */
 void pongPlayer::OnButtonReleased() {
     if (MatchSlots()->m_controlMode[m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(this))
-        pongPlayer_InitActionState(m_pActionState, 0);
+        static_cast<aiPlayer*>(m_pActionState)->PrepareShot();
 }
 
 /**

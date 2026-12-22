@@ -68,11 +68,11 @@ void aiPlayer::SetSideSpin(float aimX) {
 void aiPlayer::PlanSpinShot(float* aimX) {
     GetSideAwayFromOpponent(aimX, 0.0f);
     SetSideSpin(*aimX);
-    const float chance = m_unk74C * AiData()->GetCombineSpin();
-    if (NextRandomFraction() <= chance) {
+    const float chance = m_combineSpinFactor * AiData()->GetCombineSpin();
+    if (Happens(chance)) {
         const float negative = m_pSpin->m_chanceNegativeY;
         const float total = m_pSpin->m_chancePositiveY + negative;
-        if (NextRandomFraction() <= negative / total)
+        if (Happens(negative / total))
             m_pSpin->m_useNegativeY = 1;
         else
             m_pSpin->m_usePositiveY = 1;
@@ -115,7 +115,7 @@ void aiPlayer::PlanShot() {
 /** aiPlayer::PlanKillShot @ 0x821A2858 | size: 0x110 (was pongPlayer_2858_g) */
 void aiPlayer::PlanKillShot(float* aimX) {
     const float random = NextRandomFraction();
-    const bool isWide = random <= m_unk734 * AiData()->GetAttackWide();
+    const bool isWide = random <= m_wideFactor * AiData()->GetAttackWide();
     m_pPlayer->m_unk1862 = 0;
     m_pSpin->Clear();
     GetSideAwayFromOpponent(aimX, 0.0f);

@@ -191,13 +191,22 @@ struct aiPlayer {
     uint8_t      m_unk710;              // +0x710  the meter has been full
     uint8_t      _pad711[3];            // +0x711
     float        m_unk714;              // +0x714
-    float        m_unk718;              // +0x718
-    uint8_t      _pad71C[24];           // +0x71C
-    float        m_unk734;              // +0x734  factor of a chance
-    uint8_t      _pad738[8];            // +0x738
-    float        m_unk740;              // +0x740  chance of a short shot
-    uint8_t      _pad744[8];            // +0x744
-    float        m_unk74C;              // +0x74C  factor of a chance
+    float        m_unk718;              // +0x718  0.1 unless the lead is above 2
+
+    // Factors of the chances of gdaiDataMgr, by the function that they are for.
+    float        m_targetCounterFactor; // +0x71C
+    float        m_openSideFactor;      // +0x720
+    float        m_mixUpFactor;         // +0x724
+    float        m_weakSideFactor;      // +0x728
+    float        m_unk72C;              // +0x72C  chance to aim closer to the net
+    float        m_unk730;              // +0x730  chance to aim closer to the edge
+    float        m_wideFactor;          // +0x734
+    float        m_spinCounterFactor;   // +0x738
+    float        m_unk73C;              // +0x73C
+    float        m_shortFactor;         // +0x740  also used as a chance itself
+    float        m_longFactor;          // +0x744
+    uint8_t      _pad748[4];            // +0x748
+    float        m_combineSpinFactor;   // +0x74C
     int32_t      m_unk750;              // +0x750
     float        m_unk754;              // +0x754
     uint8_t      m_unk758;              // +0x758
@@ -216,6 +225,7 @@ struct aiPlayer {
     aiShotMemory m_memory;              // +0x780
 
     // ai_player.cpp
+    aiPlayer* PlaceResource(const uint32_t* relocation);    // @ 0x821A5FC8
     void Destroy(uint32_t flags);       // vtable slot 0 @ 0x821A02F0
     bool Reset();                       // @ 0x821A0A10
     void Update();                      // @ 0x821A0388
@@ -224,6 +234,7 @@ struct aiPlayer {
     bool IsAtCatchPosition() const;     // @ 0x821A4AE0
     bool IsTimeToSwing();               // @ 0x821A4C68
     bool MustSwingNow();                // @ 0x821A4D90
+    int32_t GetLead() const;            // points ahead of the opponent
     bool IsBehindOrLevel() const;       // written out in the functions that use it
 
     // ai_player_move.cpp
@@ -254,8 +265,7 @@ struct aiPlayer {
     // ai_player_choice.cpp
     static bool HasOpponentSpinPositiveX();     // @ 0x821A0C58
     void ChooseShot(float* aimX, float* aimY);  // @ 0x821A2968
-
-    // Not decompiled: pongPlayer_InitActionState (0x821A1460).
+    void PrepareShot();                         // @ 0x821A1460
 };
 static_assert(sizeof(void*) != 4 || sizeof(aiPlayer) == 0xAB0, "aiPlayer layout");
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_catchPositions) == 0x530, "aiPlayer layout");
@@ -285,6 +295,10 @@ inline float NextRandomFraction() {
     return static_cast<float>(g_prngState[0] & 0x7FFFFF) * 1.1920929e-07f;  // @ 0x82079E68
 }
 
+inline bool Happens(float chance) {
+    return NextRandomFraction() <= chance;
+}
+
 /** base + fraction, in one rounding step as in the original. */
 inline float NextRandomFrom(float base) {
     const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
@@ -305,9 +319,12 @@ inline pongPlayer* GetOpponent(const pongPlayer* player) {
     return pongGuest::GuestPtr<pongPlayer>(players[slotPlayers[player->m_inputSlotIdx == 0 ? 1 : 0]]);
 }
 
-inline bool aiPlayer::IsBehindOrLevel() const {
+inline int32_t aiPlayer::GetLead() const {
     const int32_t first = pongGuest::FieldAt<int32_t>(g_pMatchData, 4);
     const int32_t second = pongGuest::FieldAt<int32_t>(g_pMatchData, 8);
-    const int32_t lead = m_pPlayer->m_inputSlotIdx == 1 ? second - first : first - second;
-    return !(lead > 0);
+    return m_pPlayer->m_inputSlotIdx == 1 ? second - first : first - second;
+}
+
+inline bool aiPlayer::IsBehindOrLevel() const {
+    return !(GetLead() > 0);
 }
