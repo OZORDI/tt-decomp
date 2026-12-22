@@ -41,7 +41,7 @@ public:
     void AddCondition(gdPatternCondition condition);  // @ 0x821F99D0
 
     /** Whether the conditions are met. The conditions move the time of the query. @ 0x821F9A28 */
-    bool Test(EventQuery* pQuery, void* pTimeline);
+    bool Test(EventQuery* pQuery, void* pTimeline) const;
 
     static constexpr float kNoOffset = 99999.0f;      // @ 0x82079B4C
 
@@ -77,6 +77,9 @@ public:
 
     /** Adds a pattern without conditions. The float is not used. @ 0x821F9DE8 */
     gdPatternSet* AddPatternSet(const char* pName, float unused, bool needsAll, gdPatternSet::ViewEvent viewEvent);
+
+    /** The pattern with this name, with its own offset, or null. @ 0x8220B928 */
+    gdPatternSet* Find(const char* pName) const;
 
     // An array that grows by 16. The original is 8 bytes.
     gdPatternSet** m_ppSets = nullptr;                // +0x04

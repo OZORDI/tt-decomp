@@ -13,6 +13,10 @@
 #include "game/network/pong_net_state_machine.hpp"
 
 class camViewCS;
+class pongCineCamMgr;
+struct gdCamData;
+struct gdShotData;
+struct gdShotSet;
 
 /**
  * camBaseCS — vtable @ 0x82036454, base of the cameras.
@@ -94,27 +98,43 @@ public:
     bool            m_unk44 = false;                      // +0x44
 };
 
-/** A camera shot in the game data, as far as camShot uses it. */
-struct cameraShotDefinition {
-    uint8_t     m_unk00[0x10];
-    const char* m_pName;                                  // +0x10
+/**
+ * CMtoCSAdapter — vtable @ 0x82036844, 0x11B0 bytes. The match camera: it shows what the
+ * camera machine of the shot computes. Only what is used elsewhere is declared.
+ */
+class CMtoCSAdapter : public camBaseCS {
+public:
+    // Not decompiled.
+    void SetShot(const class camShot* pShot);             // @ 0x82172580
+    void SetMatrix(const rage::cmMatrix34* pMatrix);      // @ 0x821722F8
+
+    /** Finds out which of the players and the ball an animated camera has in its picture. @ 0x82170430 */
+    void CheckViewOfAnimation(const gdCamData* pCamera);
+    /** The same for a given view. The angle is in radians. @ 0x8216FAF0 */
+    void CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix);
+
+    uint8_t      m_unkB0[0x10];
+    bool         m_unkC0;                                 // +0xC0  copied to ActiveCamera at each new shot
+    uint8_t      m_unkC1[4];
+    bool         m_isOneshot;                             // +0xC5  the shot runs once, as its graph says
+    uint8_t      m_unkC6[0xA];
+    rage::cmVec4 m_unkD0;                                 // +0xD0  cleared for each new shot, except within a sequence
+    float        m_startTime;                             // +0xE0  how far into its movement the shot starts
+    uint8_t      m_unkE4[0x5D];
+    bool         m_unk141;                                // +0x141  cleared at the end of a replay
 };
 
 /** camShot — vtable @ 0x82035CFC, a state of camShotMgr that does nothing itself. */
 class camShot final : public pongnet::State {
 public:
-    const char* GetName() const override { return m_pDefinition->m_pName; }   // [13] @ 0x82165448
+    const char* GetName() const override { return GetShotName(); }   // [13] @ 0x82165448
     bool CanTransitionTo(int /*nextState*/) const override { return true; }   // [14] not in the original
 
-    const cameraShotDefinition* m_pDefinition = nullptr;  // +0x08
-    void*                       m_pMachine2 = nullptr;    // +0x0C  the camera machine of the shot
-};
+    const gdShotData* m_pDefinition = nullptr;            // +0x08
+    void*             m_pTuning = nullptr;                // +0x0C  what 0x82178DD8 made of the tuning file, if there is one
 
-/** A list of shots to choose from. Slots are those of the original vtable. */
-class cameraShotSet {
-public:
-    virtual int GetShotIndex() = 0;                       // [27] -1 if there is no shot
-    virtual const char* GetName() = 0;                    // [28]
+private:
+    const char* GetShotName() const;
 };
 
 /**
@@ -132,62 +152,18 @@ public:
     bool onIsStateChangeOK(int state) override;           // [13] @ 0x821655F0 (was CanTransition)
     void OnTransition() override;                         // [14] @ 0x82165608
 
-    void SetShot(cameraShotSet* pSet);                    // @ 0x82165768
+    /** Reads the tuning files of the shots. @ 0x821656A0 */
+    void LoadTuning();
+
+    /** Changes to the current shot of the set. @ 0x82165768 */
+    void SetShot(const gdShotSet* pSet);
 
     /** True during the update in which the shot changed. */
     bool HasShotChanged() const { return m_lastState != m_currentState; }
 
     int32_t m_lastState = kNoState;                       // +0x14  the state before the last update
     int32_t m_shotIndex = -1;                             // +0x18
-    int32_t m_unk1C = -1;                                 // +0x1C
-};
-
-/** Something with a virtual destructor that a pongCameraState owns: the order of its random shots. */
-struct cameraShuffle {
-    virtual ~cameraShuffle() = default;
-};
-
-/**
- * pongCameraState — vtable @ 0x82036058, a graph of shots and its current node.
- *
- * pong_camera_graph.cpp has the code that walks the graphs. It works on objects in
- * guest memory, so it has its own declarations of this class and the next.
- */
-class pongCameraState {
-public:
-    virtual ~pongCameraState();                           // [0]  @ 0x82167770
-
-    void*          m_pNodes = nullptr;                    // +0x04
-    int32_t        m_currentNode = 0;                     // +0x08
-    int32_t        m_startNode = 0;                       // +0x0C
-    cameraShuffle* m_pShuffle = nullptr;                  // +0x10
-};
-
-/** pongCamGovernor — vtable @ 0x82036064, a set of linked graphs and the time they are at. */
-class pongCamGovernor {
-public:
-    virtual ~pongCamGovernor();                           // [0]  @ 0x82168890, body 0x821688E0
-
-    pongCameraState*  m_pRootState = nullptr;             // +0x04
-    float             m_time = 0.0f;                      // +0x08
-    float             m_window = 0.0f;                    // +0x0C
-    int32_t           m_unk10[3] = {-1, -1, -1};          // +0x10
-    bool              m_unk1C = false;                    // +0x1C  set for the first governor of pongCineCamMgr
-    pongCameraState** m_ppStates = nullptr;               // +0x20
-    uint16_t          m_stateCount = 0;                   // +0x24
-    uint16_t          m_stateCapacity = 0;                // +0x26
-};
-
-/** pongCineCamMgr — vtable @ 0x82036070, chooses the cameras of replays and cinematics. */
-class pongCineCamMgr {
-public:
-    pongCineCamMgr();                                     //      @ 0x82166EA0
-    virtual ~pongCineCamMgr();                            // [0]  @ 0x82166FD8, body 0x82167028
-
-    int32_t          m_unk04 = 0;                         // +0x04
-    int32_t          m_unk08 = 0;                         // +0x08
-    bool             m_unk0C = false;                     // +0x0C
-    pongCamGovernor* m_pGovernors[2];                     // +0x10
+    int32_t m_shotSetIndex = -1;                          // +0x1C  set by those who call SetShot
 };
 
 /** Values of the camera tuning file, by name. Slots are those of the original vtable. */
@@ -207,7 +183,15 @@ struct cameraMachine {
 
 struct pongCMCamera {
     virtual ~pongCMCamera() = default;                    // [0] @ 0x8216DD08
+
+    /** Whether the movement of the camera has an end. @ 0x8216E6C0 */
+    bool HasFinish() const;
+    /** Whether it is there. @ 0x8216E710 */
+    bool IsFinished() const;
+
     cameraMachine* m_pMachine;                            // +0x04
+    uint8_t        m_unk08[0xC];
+    void*          m_pTuningFactory;                      // +0x14  first argument of 0x82178DD8
 };
 
 /**
@@ -230,6 +214,12 @@ public:
 
     void CaptureFrameViewport();                          // @ 0x82166280
 
+    /** Makes the camera and the depth of field follow a new shot. @ 0x82166470 */
+    void ApplyShot(const camShot* pShot);
+
+    /** How far what m_focusTarget tells is from the camera. @ 0x82166370 */
+    float GetFocusDistance() const;
+
     uint32_t          m_unk10 = 0;                        // +0x10  the vtable of the event listener base
     cameraViewport*   m_pViewport = nullptr;              // +0x14
     cameraViewport*   m_pFrameViewports = nullptr;        // +0x18  one for each buffered frame
@@ -237,9 +227,22 @@ public:
     camBaseCS*        m_pCameras[kCameraCount] = {};      // +0x20  the match camera, then the character view
     camViewCS*        m_pView = nullptr;                  // +0x28
     pongCineCamMgr*   m_pCinematics = nullptr;            // +0x2C
-    camBaseCS*        m_pMatchCamera = nullptr;           // +0x30  same as m_pCameras[0]
+    CMtoCSAdapter*    m_pMatchCamera = nullptr;           // +0x30  same as m_pCameras[0]
     pongCMCamera*     m_pCMCamera = nullptr;              // +0x34
-    int32_t           m_unk38 = 0;                        // +0x38  how the angle of a shot is chosen
+    int32_t           m_focusTarget = 0;                  // +0x38  a dofTrackingType
+};
+
+/** What the rest of the game knows about the camera. The object is at *0x8271A32C. */
+struct ActiveCamera {
+    const rage::cmMatrix34* m_pMatrix;                    // +0x00
+    bool                    m_isValid;                    // +0x04
+    bool                    m_unk05;                      // +0x05
+    bool                    m_cameraHasSides;             // +0x06
+    int32_t                 m_onePlayerShotSet;           // +0x08  the sets of shots used in play
+    int32_t                 m_twoPlayerShotSet;           // +0x0C
+
+    /** Changes to a shot of the set for this match. @ 0x821E7BD0 */
+    void SelectShot(int32_t position) const;
 };
 
 /** Settings of the camera shake. */

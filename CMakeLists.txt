@@ -160,6 +160,9 @@ set(SOURCES
     src/game/data/gd_vib_event.cpp
     src/game/data/gd_ai_logic.cpp
     src/game/data/gd_shot_set.cpp
+    src/game/data/gd_shot_data.cpp
+    src/game/data/gd_clip_data.cpp
+    src/game/random_order.cpp
     src/game/data/gd_stats.cpp
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp

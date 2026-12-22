@@ -64,19 +64,9 @@ bool IsCutSceneDebugEnabled() {
     return g_noCutSceneDebugOption.m_pValue == nullptr;
 }
 
-/** @ 0x821DD298 | size: 0x80 — position of a shot in a shot set, or -1. */
-int32_t FindShotInSet(const gdShotSet* set, const char* shotName) {
-    for (int32_t i = 0; i < set->m_shotNameCount; ++i) {
-        if (std::strcmp(shotName, set->m_ppShotNames[i]->m_pName) == 0) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 /** Stores the children that are of type Node. Expanded inline in the original. */
 template <typename Node>
-void CollectChildren(xmlDataNode* parent, gdCSArray<Node*>& children) {
+void CollectChildren(xmlDataNode* parent, xmlArray<Node*>& children) {
     uint32_t count = 0;
     for (const xmlDataNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(Node::kTypeId)) {
@@ -92,7 +82,7 @@ void CollectChildren(xmlDataNode* parent, gdCSArray<Node*>& children) {
 }
 
 /** Makes one flag for each entry of another array. */
-void InitFlags(gdCSArray<bool>& flags, int count, bool value) {
+void InitFlags(xmlArray<bool>& flags, int count, bool value) {
     flags.Allocate(count);
     for (int i = 0; i < count; ++i) {
         flags.Append(value);
@@ -106,7 +96,7 @@ void InitFlags(gdCSArray<bool>& flags, int count, bool value) {
  * A total weight of 0 is a division by zero, as in the original.
  */
 template <typename Shot>
-Shot* PickRandomShot(gdCSArray<Shot*>& shots, gdCSArray<bool>& isUsed, bool noRepeat) {
+Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepeat) {
     bool areAllUsed = true;
     for (int i = 0; i < isUsed.m_count && areAllUsed; ++i) {
         areAllUsed = isUsed[i] || !shots[i]->m_isEnabled;
@@ -167,11 +157,11 @@ void gdCSCharCamShotName::PostLoadProperties() {
     static const char kShotNotFound[] =
         "gdCSCharCamShotName::PostLoadProperties() - shot name '%s' does not exist in set '%s'";
     const gdShotSet* const set = GetCutSceneShotSet();
-    m_shotPosZ = FindShotInSet(set, m_shotNamePosZ);
+    m_shotPosZ = set->FindPosition(m_shotNamePosZ);
     if (m_shotPosZ == -1) {
         rage_debugLog(kShotNotFound, m_shotNamePosZ, "CutScene");
     }
-    m_shotNegZ = FindShotInSet(set, m_shotNameNegZ);
+    m_shotNegZ = set->FindPosition(m_shotNameNegZ);
     if (m_shotNegZ == -1) {
         rage_debugLog(kShotNotFound, m_shotNameNegZ, "CutScene");
     }
@@ -239,7 +229,7 @@ void gdCSCamAnimShotName::PostLoadProperties() {
     if (m_timeOffset < 0.0f) {
         rage_debugLog(g_str_gdCSCamAnimShotName_negTimeOffset);
     }
-    m_shot = FindShotInSet(GetCutSceneShotSet(), m_shotName);
+    m_shot = GetCutSceneShotSet()->FindPosition(m_shotName);
     if (m_shot == -1) {
         rage_debugLog(g_str_gdCSCamAnimShotName_shotNotFound, m_shotName, "CutScene");
     }

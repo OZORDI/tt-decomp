@@ -5,6 +5,8 @@
 
 #include "gd_pattern_set.hpp"
 
+#include <cstring>
+
 #include "game/misc/cm_factory_support.hpp"
 
 extern "C" void rage_free(void* ptr);         // @ 0x820C00C0
@@ -36,7 +38,7 @@ void gdPatternSet::AddCondition(gdPatternCondition condition) {
 }
 
 /** gdPatternSet::Test @ 0x821F9A28 | size: 0x2B0 */
-bool gdPatternSet::Test(EventQuery* pQuery, void* pTimeline) {
+bool gdPatternSet::Test(EventQuery* pQuery, void* pTimeline) const {
     g_cameraTimeLimit = pQuery->time;
     g_cameraCounterLimit = GetOffset();
     pQuery->time += GetOffset();
@@ -83,4 +85,15 @@ static void InvokeCallback(gdPatternCallback* pCallback) { pCallback->m_pfnFunct
 gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition) {
     // m_unk04 of the callback is not initialised in the original.
     return {pCondition, DoNothing, {DoNothing, 0, 0, InvokeCallback}};
+}
+
+/** gdPatternBank::Find @ 0x8220B928 | size: 0x88 */
+gdPatternSet* gdPatternBank::Find(const char* pName) const {
+    for (int i = 0; i < m_setCount; ++i) {
+        if (std::strcmp(pName, m_ppSets[i]->m_pName) == 0) {
+            m_ppSets[i]->m_offset = gdPatternSet::kNoOffset;
+            return m_ppSets[i];
+        }
+    }
+    return nullptr;
 }

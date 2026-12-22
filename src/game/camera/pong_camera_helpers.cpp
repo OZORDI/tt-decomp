@@ -147,9 +147,84 @@ void RetreatCursor(RingCursor& cursor, int begin, int end) {
     }
 }
 
+// pongCameraMgr_5E08_wrh @ 0x82215E08 | size: 0x120
+//
+// Like EventMatchesConditions, but asks only for properties of the given types and
+// copies their values to the list.
+bool ReadEventProperties(const TimelineEvent& event, EventCondition* wanted, int wantedCount) {
+    if (wanted == nullptr || wantedCount <= 0) return true;
+
+    const uint32_t ringAddress = *GuestPtr<const uint32_t>(g_pReplayMgr + kPropertyRingOffset);
+    const PropertyRing* ring = GuestPtr<const PropertyRing>(ringAddress);
+
+    for (int w = 0; w < wantedCount; ++w) {
+        bool found = false;
+        for (int p = 0; p < event.propertyCount && !found; ++p) {
+            const int index = (event.firstProperty + p) % ring->capacity;
+            const EventProperty& property = GuestPtr<const EventProperty>(ring->properties)[index];
+            if (property.type == wanted[w].property && property.type > 0 && property.type <= 6) {
+                wanted[w].value = property.value;
+                found = true;
+            }
+        }
+        if (!found) return false;
+    }
+    return true;
+}
+
 // Mode 0 marks an empty slot. The window is half-open: [start, start + length).
 bool IsInWindow(const TimelineEvent& event, float start, float length) {
     return event.mode != 0 && event.time >= start && event.time < length + start;
+}
+
+// The search of EventTimeline_FindEventInWindow and EventTimeline_FindSpeedEvent, twice in the original.
+template <typename Matcher>
+bool FindInWindow(void* gameState, EventQuery* query, int mode, Matcher matchesProperties) {
+    EventTimeline*       timeline = static_cast<EventTimeline*>(gameState);
+    const TimelineEvent* events   = GuestPtr<const TimelineEvent>(timeline->events);
+    RingCursor&          cursor   = timeline->cursor;
+    const int            begin    = timeline->begin;
+    const int            end      = timeline->end;
+
+    const EventQuery window = *query;
+    const auto inWindow = [&] { return IsInWindow(events[cursor.index], window.time, window.window); };
+
+    // Find any event in the window.
+    int examined = 0;
+    while (examined < timeline->searchLimit && !inWindow()) {
+        AdvanceCursor(cursor, begin, end);
+        ++examined;
+    }
+    if (examined >= timeline->searchLimit) return false;
+
+    // Rewind to just before the window, then step onto its first event.
+    const int found = cursor.index;
+    do {
+        RetreatCursor(cursor, begin, end);
+    } while (inWindow() && cursor.index != found);
+    AdvanceCursor(cursor, begin, end);
+
+    const auto matches = [&] {
+        const TimelineEvent& event = events[cursor.index];
+        return event.mode == mode && matchesProperties(event);
+    };
+
+    // The original tests the first event without rechecking the window.
+    bool matched = matches();
+    if (!matched) {
+        AdvanceCursor(cursor, begin, end);
+        const int first = cursor.index;
+        while (inWindow()) {
+            matched = matches();
+            if (matched) break;
+            AdvanceCursor(cursor, begin, end);
+            if (cursor.index == first) break;
+        }
+    }
+    if (!matched) return false;
+
+    query->time = events[cursor.index].time;
+    return true;
 }
 
 }  // namespace
@@ -198,50 +273,23 @@ uint8_t EventTimeline_FindNextEvent(void* gameState, EventQuery* query, int mode
 // ─────────────────────────────────────────────────────────────────────────────
 extern "C" bool EventTimeline_FindEventInWindow(void* gameState, EventQuery* query, int mode,
                                                 const EventCondition* conditions, int conditionCount) {
-    EventTimeline*       timeline = static_cast<EventTimeline*>(gameState);
-    const TimelineEvent* events   = GuestPtr<const TimelineEvent>(timeline->events);
-    RingCursor&          cursor   = timeline->cursor;
-    const int            begin    = timeline->begin;
-    const int            end      = timeline->end;
+    return FindInWindow(gameState, query, mode, [&](const TimelineEvent& event) {
+        return EventMatchesConditions(event, conditions, conditionCount);
+    });
+}
 
-    const EventQuery window = *query;
-    const auto inWindow = [&] { return IsInWindow(events[cursor.index], window.time, window.window); };
-
-    // Find any event in the window.
-    int examined = 0;
-    while (examined < timeline->searchLimit && !inWindow()) {
-        AdvanceCursor(cursor, begin, end);
-        ++examined;
-    }
-    if (examined >= timeline->searchLimit) return false;
-
-    // Rewind to just before the window, then step onto its first event.
-    const int found = cursor.index;
-    do {
-        RetreatCursor(cursor, begin, end);
-    } while (inWindow() && cursor.index != found);
-    AdvanceCursor(cursor, begin, end);
-
-    const auto matches = [&] {
-        const TimelineEvent& event = events[cursor.index];
-        return event.mode == mode &&
-               EventMatchesConditions(event, conditions, conditionCount);
-    };
-
-    // The original tests the first event without rechecking the window.
-    bool matched = matches();
-    if (!matched) {
-        AdvanceCursor(cursor, begin, end);
-        const int first = cursor.index;
-        while (inWindow()) {
-            matched = matches();
-            if (matched) break;
-            AdvanceCursor(cursor, begin, end);
-            if (cursor.index == first) break;
-        }
-    }
-    if (!matched) return false;
-
-    query->time = events[cursor.index].time;
-    return true;
+// ─────────────────────────────────────────────────────────────────────────────
+// EventTimeline_FindSpeedEvent @ 0x82217278 (was pongCameraMgr_7278_2h) | size: 0x308
+//
+// The same search for an event of type 14, whose speed goes to `speed`.
+// ─────────────────────────────────────────────────────────────────────────────
+bool EventTimeline_FindSpeedEvent(void* gameState, EventQuery* query, EventFloatProperty* speed) {
+    constexpr int kEventSpeed = 14;
+    return FindInWindow(gameState, query, kEventSpeed, [&](const TimelineEvent& event) {
+        EventCondition wanted = {speed->property, 0};
+        std::memcpy(&wanted.value, &speed->value, sizeof(wanted.value));
+        const bool found = ReadEventProperties(event, &wanted, 1);
+        std::memcpy(&speed->value, &wanted.value, sizeof(wanted.value));
+        return found;
+    });
 }

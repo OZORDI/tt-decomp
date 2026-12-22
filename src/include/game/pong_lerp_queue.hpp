@@ -163,7 +163,6 @@ static_assert(offsetof(pongRemoteClip, m_unk5C) == 0x5C, "pongRemoteClip layout"
 static_assert(offsetof(pongRemoteClip, m_unk6C) == 0x6C, "pongRemoteClip layout");
 
 void pongLerpQueue_UpdateFlags(pongRemoteState* state, float minimumTime);     // @ 0x820D6EE0
-void pongLerpQueue_ProcessCamera(void* object, float minimumValue);            // @ 0x82167110
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
 void pongLerpQueue_3410_g(void* correction);                                   // @ 0x821D3410
 void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
