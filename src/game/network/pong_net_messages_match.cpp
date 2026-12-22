@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "game/data/gd_stats.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
 extern "C" {
@@ -20,8 +21,6 @@ extern void* g_pStatsMgr;                     // @ 0x8271A324
 void pg_0DD0(void* match);                                 // @ 0x82100DD0
 void game_CD78(void* gameData, int unk);                   // @ 0x821CCD78
 void util_CE00(void* gameData);                            // @ 0x821CCE00
-void util_3078(void* unk, float value, int operation);     // @ 0x821F3078
-void util_2FC0(void* unk, int value, int operation);       // @ 0x821F2FC0
 
 using pongnet::Field;
 using pongnet::PostEvent;
@@ -41,23 +40,13 @@ void* GameData() {
 }
 
 // Statistics of one player, in two versions with the same entries.
-struct MatchStat {
-    enum Kind : int32_t { kInteger = 1, kFloat = 2 };
-
-    union {
-        int32_t m_integer;
-        float   m_float;
-    };                                        // +0x00
-    int32_t m_kind;                           // +0x04
-};
-
 struct MatchStatTable {
     static constexpr int kEntryCount = 30;
 
     virtual void Unknown0() = 0;
     virtual void Unknown1() = 0;
-    virtual MatchStat* GetLocalStat(int index) = 0;     // [2] used when the stats are sent
-    virtual MatchStat* GetReceivedStat(int index) = 0;  // [3] used when they arrive
+    virtual gdStatValue* GetLocalStat(int index) = 0;     // [2] used when the stats are sent
+    virtual gdStatValue* GetReceivedStat(int index) = 0;  // [3] used when they arrive
 };
 
 MatchStatTable* GetMatchStatTable(int player) {
@@ -238,11 +227,11 @@ void MatchStatsMessage::SetFromLocalStats() {
     for (int player = 0; player < 2; ++player) {
         MatchStatTable* table = GetMatchStatTable(player);
         for (int index = 0; index < MatchStatTable::kEntryCount; ++index) {
-            const MatchStat* stat = table->GetLocalStat(index);
-            if (stat->m_kind == MatchStat::kFloat) {
+            const gdStatValue* stat = table->GetLocalStat(index);
+            if (stat->m_type == gdStatValue::TYPE_FLOAT) {
                 m_data.Append(stat->m_float);
-            } else if (stat->m_kind == MatchStat::kInteger) {
-                m_data.Append(static_cast<int16_t>(stat->m_integer));
+            } else if (stat->m_type == gdStatValue::TYPE_INT) {
+                m_data.Append(static_cast<int16_t>(stat->m_int));
             }
         }
     }
@@ -254,11 +243,11 @@ void MatchStatsMessage::Use() {
     for (int player = 0; player < 2; ++player) {
         MatchStatTable* table = GetMatchStatTable(player);
         for (int index = 0; index < MatchStatTable::kEntryCount; ++index) {
-            MatchStat* stat = table->GetReceivedStat(index);
-            if (stat->m_kind == MatchStat::kFloat) {
-                util_3078(stat, m_data.Take<float>(), 3);
-            } else if (stat->m_kind == MatchStat::kInteger) {
-                util_2FC0(stat, m_data.Take<int16_t>(), 4);
+            gdStatValue* stat = table->GetReceivedStat(index);
+            if (stat->m_type == gdStatValue::TYPE_FLOAT) {
+                stat->ApplyFloat(m_data.Take<float>(), gdStatValue::OP_SET);
+            } else if (stat->m_type == gdStatValue::TYPE_INT) {
+                stat->ApplyInt(m_data.Take<int16_t>(), gdStatValue::OP_SET);
             }
         }
     }

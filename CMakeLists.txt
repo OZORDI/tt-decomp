@@ -183,6 +183,7 @@ set(SOURCES
     src/game/camera/camera_viewport.cpp
     src/game/camera/cm_cam_actions.cpp
     src/game/camera/dcam_polar_cam.cpp
+    src/game/camera/gd_pattern_bank.cpp
     src/game/camera/gd_pattern_set.cpp
     src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp

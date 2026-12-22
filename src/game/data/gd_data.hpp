@@ -250,21 +250,7 @@ struct gdOptionsValues {
     void**      vtable;           // +0x00
 };
 
-// ── gdPatternBank  [vtable @ 0x8203D22C] ──────────────────────────
-struct gdPatternBank {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPatternBank();                  // [0] @ 0x821cad70
-};
-
-// ── gdPatternSet  [vtable @ 0x8204911C] ──────────────────────────
-struct gdPatternSet {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPatternSet();                  // [0] @ 0x821f9920
-};
+// gdPatternBank and gdPatternSet are in game/camera/gd_pattern_set.hpp.
 
 // ── gdPlyrAttr  [vtable @ 0x82049F1C] ──────────────────────────
 struct gdPlyrAttr {

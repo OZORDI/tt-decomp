@@ -31,7 +31,7 @@ extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
 }
 
-void PostGameMessage(uint32_t messageId, uint32_t flags, uint32_t param1, uint32_t param2);  // @ 0x8225E6E0
+void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 // Not decompiled.
 void pongCameraMgr_22F8_wrh(camBaseCS* pMatchCamera, const rage::cmMatrix34* pMatrix);  // @ 0x821722F8
@@ -207,7 +207,7 @@ void pongCameraMgr::Update() {
         const cmCamTunable* pHasSides =
             cmCamTunables_Find(m_pCMCamera->m_pMachine->m_pTunables, "CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_isSet;
-        PostGameMessage(0x81C, 0x40, 0, 0);
+        PostGameMessage(0x81C, 0x40, 0, nullptr);
     }
 
     camBaseCS* const pCamera = m_pView->m_pCamera;

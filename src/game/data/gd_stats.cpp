@@ -5,6 +5,7 @@
 
 #include "gd_stats.hpp"
 
+#include <cfloat>
 #include <cmath>
 #include <climits>
 #include <cstdio>
@@ -83,6 +84,34 @@ void gdStatValue::ApplyInt(int operand, int operation) {
         break;
     case OP_SET:
         m_int = operand;
+        break;
+    }
+}
+
+/**
+ * gdStatValue::ApplyFloat @ 0x821F3078 | size: 0xB8
+ *
+ * In the original the callers check the operation and pass it less 1.
+ */
+void gdStatValue::ApplyFloat(float operand, int operation) {
+    switch (operation) {
+    case OP_ADD:
+        if (operand > 0.0f && FLT_MAX - m_float < operand) {
+            m_float = FLT_MAX;
+        } else if (operand < 0.0f && -FLT_MAX - m_float > operand) {
+            m_float = -FLT_MAX;
+        } else {
+            m_float += operand;
+        }
+        break;
+    case OP_MAX:
+        m_float = m_float - operand >= 0.0f ? m_float : operand;
+        break;
+    case OP_MIN:
+        m_float = m_float - operand >= 0.0f ? operand : m_float;
+        break;
+    case OP_SET:
+        m_float = operand;
         break;
     }
 }
