@@ -21,9 +21,9 @@ static bool IsBoneDof(uint8_t type) {
  *
  * Both dof lists are sorted, so one pass over each finds the common dofs.
  */
-void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, float weight,
-                     AnimDofFilterFn filter, void* filterObject, const void* filterData,
-                     AnimDofBlendFn blend) {
+void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObject,
+                     AnimDofFilterFn filter, const void* filterData, float weight,
+                     AnimDofBlendFn blend, int /*unused*/) {
     const int otherCount = other->m_dofCount;
     int otherIndex = 0;
 

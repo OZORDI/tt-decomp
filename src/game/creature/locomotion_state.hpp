@@ -85,7 +85,7 @@ struct LocomotionState {
     float            m_blendTimeLeft;     // +0x40
     float            m_blendDuration;     // +0x44
     uint8_t          m_pad48[0x18];       // +0x48
-    float            m_blendFromMatrix[16];  // +0x60  root of m_blendFrom when the blend began
+    alignas(16) float m_blendFromMatrix[16];  // +0x60  root of m_blendFrom when the blend began
 };
 
 /** Plays clips picked by speed and stance (vtable @ 0x8202E1A4). */
@@ -95,6 +95,9 @@ struct LocomotionStateAnim : LocomotionState {
         int32_t   m_speedIndex = 0;   // +0x04
         int32_t   m_stanceIndex = 0;  // +0x08
         float     m_weight = 1.0f;    // +0x0C
+
+        /** Reads weight, stance, speed and clip name. @ 0x820E0190 */
+        bool Load(const LocomotionState* state, rage::fiAsciiTokenizer* tokenizer);
     };
 
     struct ClipList {
@@ -126,10 +129,7 @@ struct LocomotionStateAnim : LocomotionState {
     void PlaceMover(const float* world);
 
     /** Root matrix of a clip; nullptr and a negative time mean the current ones. @ 0x820E10D8 */
-    void GetClipRootMatrix(float* matrix, const AnimClip* clip, float time);
-
-    /** Reads one entry of a clip list. @ 0x820E0190 */
-    bool LoadChoice(ClipChoice* choice, rage::fiAsciiTokenizer* tokenizer);
+    void GetClipRootMatrix(float* matrix, float time, const AnimClip* clip);
 
     float RandomAlternativeDelay() const;
 
@@ -138,8 +138,8 @@ struct LocomotionStateAnim : LocomotionState {
     float     m_minAlternativeDelay;   // +0xB0
     float     m_maxAlternativeDelay;   // +0xB4
     float     m_time;                  // +0xB8
-    float     m_startMatrix[16];       // +0xC0   m_moverMatrix when the base clip began
-    float     m_moverMatrix[16];       // +0x100  takes clip space to world space
+    alignas(16) float m_startMatrix[16];       // +0xC0   m_moverMatrix when the base clip began
+    alignas(16) float m_moverMatrix[16];       // +0x100  takes clip space to world space
     AnimClip* m_clip;                  // +0x140
     AnimClip* m_startClip;             // +0x144
     bool      m_playingBase;           // +0x148

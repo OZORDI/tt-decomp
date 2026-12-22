@@ -30,7 +30,7 @@ struct AnimPlayerCallback {
  * Unlike the structs in anim_frame.hpp this one has the original byte layout,
  * because the player code reads it by offset. Pointers are 32-bit addresses.
  */
-struct AnimPlayer {
+struct alignas(16) AnimPlayer {
     enum Mode : uint16_t {
         kModeNone  = 0,
         kModeClip  = 1,

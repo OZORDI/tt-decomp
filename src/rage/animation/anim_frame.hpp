@@ -115,30 +115,32 @@ struct AnimSkeleton {
 };
 
 // ── Frames (anim_frame.cpp) ─────────────────────────────────────────────────
+// The int parameter of the functions below is passed as 0 by every caller and
+// not read; the dofs always have id 0.
 
 /** Binary search for a dof; nullptr when absent. @ 0x8224BEF8 */
 AnimDof* AnimFrame_FindDof(const AnimFrame* frame, uint8_t type, uint16_t id);
 
 /** Stores a pose in a translation dof and a rotation dof, both with id 0. @ 0x8224C418 */
 bool AnimFrame_SetPose(const AnimFrame* frame, uint8_t translationType, uint8_t rotationType,
-                       const QuatPose* pose);
+                       int unused, const QuatPose* pose);
 
 /** Reads the same pair of dofs as rotation plus translation. @ 0x8224C358 */
 bool AnimFrame_GetPose(const AnimFrame* frame, uint8_t translationType, uint8_t rotationType,
-                       QuatPose* pose);
+                       int unused, QuatPose* pose);
 
 /** Reads the same pair of dofs as a matrix. @ 0x8224C4A8 */
 bool AnimFrame_GetMatrix(const AnimFrame* frame, uint8_t translationType, uint8_t rotationType,
-                         float* matrix);
+                         int unused, float* matrix);
 
 /** Sets the root rotation (type 1, id 0). @ 0x820DEEC8 */
-bool AnimFrame_SetRootRotation(const AnimFrame* frame, const float* quat);
+bool AnimFrame_SetRootRotation(const AnimFrame* frame, int unused, const float* quat);
 
 /** Sets the root translation (type 0, id 0). @ 0x820D3398 */
-bool AnimFrame_SetRootTranslation(const AnimFrame* frame, const float* translation);
+bool AnimFrame_SetRootTranslation(const AnimFrame* frame, int unused, const float* translation);
 
 /** Copies out the root translation (type 0, id 0). @ 0x820CB800 */
-bool AnimFrame_GetRootTranslation(const AnimFrame* frame, float* translation);
+bool AnimFrame_GetRootTranslation(const AnimFrame* frame, int unused, float* translation);
 
 /** True when the frame has both a type 5 and a type 6 dof with id 0. @ 0x822E09A0 */
 bool AnimFrame_HasMoverDofs(const AnimFrame* frame);
@@ -193,11 +195,11 @@ struct AnimBoneRangeFilter {
 
 /**
  * Blends every dof that both frames have, other into frame. filter may be
- * nullptr. @ 0x8224B800
+ * nullptr. The last argument is always 0 and not read. @ 0x8224B800
  */
-void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, float weight,
-                     AnimDofFilterFn filter, void* filterObject, const void* filterData,
-                     AnimDofBlendFn blend);
+void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObject,
+                     AnimDofFilterFn filter, const void* filterData, float weight,
+                     AnimDofBlendFn blend, int unused);
 
 /** Usual blend function: calls AnimDof::BlendTo. @ 0x8224BB98 */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int unused);

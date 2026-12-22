@@ -41,7 +41,7 @@ AnimDof* AnimFrame_FindDof(const AnimFrame* frame, uint8_t type, uint16_t id) {
  * AnimFrame_SetPose @ 0x8224C418 | size: 0x90
  */
 bool AnimFrame_SetPose(const AnimFrame* frame, uint8_t translationType, uint8_t rotationType,
-                       const QuatPose* pose) {
+                       int /*unused*/, const QuatPose* pose) {
     AnimDof* translation = AnimFrame_FindDof(frame, translationType, 0);
     AnimDof* rotation = AnimFrame_FindDof(frame, rotationType, 0);
     if (!translation || !rotation) {
@@ -56,7 +56,7 @@ bool AnimFrame_SetPose(const AnimFrame* frame, uint8_t translationType, uint8_t 
  * AnimFrame_GetPose @ 0x8224C358 | size: 0xBC
  */
 bool AnimFrame_GetPose(const AnimFrame* frame, uint8_t translationType, uint8_t rotationType,
-                       QuatPose* pose) {
+                       int /*unused*/, QuatPose* pose) {
     AnimDof* translation = AnimFrame_FindDof(frame, translationType, 0);
     AnimDof* rotation = AnimFrame_FindDof(frame, rotationType, 0);
     if (!translation || !rotation) {
@@ -71,7 +71,7 @@ bool AnimFrame_GetPose(const AnimFrame* frame, uint8_t translationType, uint8_t 
  * AnimFrame_GetMatrix @ 0x8224C4A8 | size: 0xA4
  */
 bool AnimFrame_GetMatrix(const AnimFrame* frame, uint8_t translationType, uint8_t rotationType,
-                         float* matrix) {
+                         int /*unused*/, float* matrix) {
     AnimDof* translation = AnimFrame_FindDof(frame, translationType, 0);
     AnimDof* rotation = AnimFrame_FindDof(frame, rotationType, 0);
     if (!translation || !rotation) {
@@ -85,7 +85,7 @@ bool AnimFrame_GetMatrix(const AnimFrame* frame, uint8_t translationType, uint8_
 /**
  * AnimFrame_SetRootRotation @ 0x820DEEC8 | size: 0x6C
  */
-bool AnimFrame_SetRootRotation(const AnimFrame* frame, const float* quat) {
+bool AnimFrame_SetRootRotation(const AnimFrame* frame, int /*unused*/, const float* quat) {
     AnimDof* rotation = AnimFrame_FindDof(frame, kAnimDofRotation, 0);
     if (!rotation) {
         return false;
@@ -97,7 +97,7 @@ bool AnimFrame_SetRootRotation(const AnimFrame* frame, const float* quat) {
 /**
  * AnimFrame_SetRootTranslation @ 0x820D3398 | size: 0x6C
  */
-bool AnimFrame_SetRootTranslation(const AnimFrame* frame, const float* translation) {
+bool AnimFrame_SetRootTranslation(const AnimFrame* frame, int /*unused*/, const float* translation) {
     AnimDof* root = AnimFrame_FindDof(frame, kAnimDofTranslation, 0);
     if (!root) {
         return false;
@@ -109,7 +109,7 @@ bool AnimFrame_SetRootTranslation(const AnimFrame* frame, const float* translati
 /**
  * AnimFrame_GetRootTranslation @ 0x820CB800 | size: 0x74
  */
-bool AnimFrame_GetRootTranslation(const AnimFrame* frame, float* translation) {
+bool AnimFrame_GetRootTranslation(const AnimFrame* frame, int /*unused*/, float* translation) {
     AnimDof* dof = AnimFrame_FindDof(frame, kAnimDofTranslation, 0);
     if (!dof) {
         return false;
@@ -132,9 +132,9 @@ bool AnimFrame_HasMoverDofs(const AnimFrame* frame) {
  */
 float* AnimFrame_GetMoverMatrix(float* matrix, const AnimFrame* frame) {
     if (AnimFrame_HasMoverDofs(frame)) {
-        AnimFrame_GetMatrix(frame, kMoverTranslationType, kMoverRotationType, matrix);
+        AnimFrame_GetMatrix(frame, kMoverTranslationType, kMoverRotationType, 0, matrix);
     } else {
-        AnimFrame_GetMatrix(frame, kAnimDofTranslation, kAnimDofRotation, matrix);
+        AnimFrame_GetMatrix(frame, kAnimDofTranslation, kAnimDofRotation, 0, matrix);
     }
     return matrix;
 }

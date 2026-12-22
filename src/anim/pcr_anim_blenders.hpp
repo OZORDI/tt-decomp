@@ -20,6 +20,7 @@ struct pcrEmoteBlender {
     pongCreature* m_creature = nullptr;  // +0x04
     AnimPlayer    m_player = {};         // +0x10
     int32_t       m_playerIndex = 0;     // +0x180
+    uint8_t       m_pad184[0x0C] = {};   // +0x184  alignment; members of subclasses start after it
 
     virtual ~pcrEmoteBlender();                               // [0]  @ 0x820CB878
     virtual void Attach(pongCreature* creature, const void* source);  // [1]  @ 0x820DB508
