@@ -8,6 +8,7 @@
 
 #include "pong_player_internal.hpp"
 #include "pong_blender.hpp"
+#include "pong_hit_timing.hpp"
 
 #include "game/data/gd_cr_data.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -44,7 +45,6 @@ extern void pongPlayer_0388_g(void* aiPlayer);                     // @ 0x821A03
 extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
 extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
 extern void pongPlayer_9390_g(void* unk, bool isRunning, float unk1960, int32_t slot, bool isUnseen);  // @ 0x82199390
-extern void pongPlayer_72B0_g(void* unk, float seconds);           // @ 0x821A72B0
 extern void game_5E68(void* creature);                             // @ 0x820C5E68
 extern void phBoundOTGrid_4DC0_g(pongPlayer* player);              // @ 0x82194DC0
 extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
@@ -112,7 +112,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     }
     const int64_t ticks = static_cast<int64_t>(
         __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    pongPlayer_72B0_g(player->_pad1F8, static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
+    HitTiming(player)->m_delay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
     pongPlayer_UpdateServeAndHit(player);
 
     const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];

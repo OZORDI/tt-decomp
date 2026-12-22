@@ -296,7 +296,7 @@ struct pongPlayer {
     void*               m_pSwingTracker;     // +0x1EC  pongSwingTracker
     void*               m_pActionState;      // +0x1F0  aiPlayer
     void*               m_pMessageHandler;   // +0x1F4  serve flag at +0x16B
-    uint8_t             _pad1F8[5616];       // +0x1F8
+    uint8_t             _pad1F8[5616];       // +0x1F8  pongHitTiming
     float               m_unk17E8;           // +0x17E8
     uint32_t            m_unk17EC;           // +0x17EC
     pongServeMeter*     m_pServeMeter;       // +0x17F0

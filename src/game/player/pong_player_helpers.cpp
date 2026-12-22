@@ -166,57 +166,6 @@ void pongPlayer_0F10_g(void* tracker, float* outSign, float deadZone) {
 }
 
 /**
- * pongPlayer_76E8_g @ 0x821A76E8 | size: 0xBC
- *
- * Clears a ring of 20 samples: both indices to -1, count and sums to 0, the
- * first sample array to 0 and the second to the value stored at +0xC0.
- */
-void pongPlayer_76E8_g(void* history) {
-    const float fill = FieldAt<float>(history, 0xC0);
-
-    FieldAt<int16_t>(history, 0x04) = -1;
-    FieldAt<int16_t>(history, 0x06) = -1;
-    FieldAt<int16_t>(history, 0x08) = 0;
-    FieldAt<float>(history, 0x0C) = g_kFloatZero;
-    FieldAt<float>(history, 0x10) = g_kFloatZero;
-    FieldAt<float>(history, 0x14) = g_kFloatZero;
-
-    float* first  = &FieldAt<float>(history, 0x18);
-    float* second = &FieldAt<float>(history, 0x6C);
-    for (int i = 0; i < 20; ++i) {
-        first[i]  = g_kFloatZero;
-        second[i] = fill;
-    }
-}
-
-/**
- * pongPlayer_7A48_g @ 0x821A7A48 | size: 0x58
- *
- * Number of samples in the ring that pongPlayer_76E8_g clears, from its last
- * (+0x04) and first (+0x06) index.
- */
-int pongPlayer_7A48_g(const void* history) {
-    const int32_t last  = FieldAt<int16_t>(history, 0x04);
-    const int32_t first = FieldAt<int16_t>(history, 0x06);
-    if (last == -1 && first == -1)
-        return 0;
-    return last - first + (last >= first ? 1 : 21);
-}
-
-/**
- * pongPlayer_7038 @ 0x821A7038 | size: 0x54
- *
- * Clears the history at +0x151C of its object and resets the largest and
- * smallest value seen (+0x15E0, +0x15E4) and the float at +0x15E8.
- */
-void pongPlayer_7038(void* object) {
-    pongPlayer_76E8_g(static_cast<uint8_t*>(object) + 0x151C);
-    FieldAt<float>(object, 0x15E0) = -3.40282347e+38f;  // @ 0x82079AD4
-    FieldAt<float>(object, 0x15E4) = 3.40282347e+38f;   // @ 0x82079AD8
-    FieldAt<float>(object, 0x15E8) = g_kFloatMinusOne;
-}
-
-/**
  * pongPlayer_AE10_g @ 0x8218AE10 | size: 0xBC
  *
  * Destroys one level of detail of a player. The table has two cells of 24 bytes

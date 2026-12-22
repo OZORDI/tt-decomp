@@ -258,6 +258,8 @@ struct pongSwingGrid {
 };
 
 // Object at pongPlayer +0x1EC.
+struct pongHitTiming;  // pong_hit_timing.hpp
+
 struct pongSwingTracker {
     uint8_t     _pad0000[4];       // +0x0000
     float       m_unk0004;         // +0x0004
@@ -319,6 +321,9 @@ inline pongTableDims* TableDims() {
 inline pongBallHitData* ShotEntry(int32_t slot) {
     return reinterpret_cast<pongBallHitData*>(
         g_ballSplashArray + 0x30 + slot * kShotEntrySize);
+}
+inline pongHitTiming* HitTiming(pongPlayer* player) {
+    return reinterpret_cast<pongHitTiming*>(player->_pad1F8);
 }
 // Record index assigned to a player slot, -1 when there is none.
 inline int32_t PlayerRecordIndex(int32_t slot) {
