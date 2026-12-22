@@ -25,6 +25,10 @@ bool phLine_NearestToYAxis(const phVec4* start, const phVec4* delta, float y0, f
                            float* outAxis);                                                  // @ 0x8223D350
 bool phSegment_FootIsInside(const phVec4* point, const phVec4* start, const phVec4* end);    // @ 0x8228D788
 
+bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* deltaA, const phVec4* startB,
+                        const phVec4* endB, const phVec4* deltaB, const phVec4* travelB, phVec4* outA,
+                        phVec4* outB);                                                       // @ 0x8223D588
+
 // ── Polygons ────────────────────────────────────────────────────────────────
 
 /** What part of a polygon a sphere touches. */
@@ -78,3 +82,9 @@ int phBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* bo
 int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* halfExtents, float* outFirst,
                              phVec4* outFirstNormal, int* outFirstSide, float* outLast, phVec4* outLastNormal,
                              int* outLastSide);                                              // @ 0x8223EA90
+
+// ── Matrices ────────────────────────────────────────────────────────────────
+
+void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);                           // @ 0x820D2038
+float phMat44_Determinant(const phMat44* matrix);                                            // @ 0x8223F008
+void phMat44_Inverse(phMat44* out, const phMat44* matrix);                   // @ 0x8223F140

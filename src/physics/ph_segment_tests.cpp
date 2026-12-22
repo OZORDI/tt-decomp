@@ -278,6 +278,62 @@ bool phLine_NearestToYAxis(const phVec4* start, const phVec4* delta, float y0, f
     return IsInside01(*outSegment) && IsInside01(*outAxis);
 }
 
+/**
+ * @ 0x8223D588 | size: 0x320
+ *
+ * Whether edge B, which moved by `travelB` to where it is now, passed through
+ * edge A. `outB` gets the point of B that met A and `outA` the one of A.
+ */
+bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* deltaA, const phVec4* startB,
+                        const phVec4* endB, const phVec4* deltaB, const phVec4* travelB, phVec4* outA,
+                        phVec4* outB) {
+    // The parallelogram that A covers relative to B.
+    phVec4 normal = phCross3(*deltaA, *travelB);
+    const float normalSq = phDot3(normal, normal);
+    if (!(normalSq > kTinySq)) {
+        return false;
+    }
+    float endHeight = phDot3(*endB - *startA, normal);
+    float startHeight = phDot3(*startB - *startA, normal);
+    if (std::signbit(endHeight) == std::signbit(startHeight) || (startHeight == 0.0f && endHeight == 0.0f)) {
+        return false;
+    }
+    const float inverse = 1.0f / sqrtf(normalSq);
+    normal = normal * inverse;
+    startHeight *= inverse;
+    endHeight *= inverse;
+    const float t = startHeight / (startHeight - endHeight);  // the original's range check on t can never fail
+
+    const phVec4 point = *deltaB * t + *startB;
+    const phVec4 fromStart = point - *startA;
+    const phVec4 fromCorner = fromStart - *travelB - *deltaA;
+    const phVec4 acrossEdge = phCross3(*deltaA, normal);
+    if (phDot3(fromStart, acrossEdge) > 0.0f || phDot3(fromCorner, -acrossEdge) > 0.0f) {
+        return false;
+    }
+    const phVec4 acrossTravel = phCross3(*travelB, normal);
+    const phVec4 fromEnd = fromCorner + *travelB;
+    if (phDot3(fromEnd, acrossTravel) > 0.0f || phDot3(fromEnd - *travelB + *deltaA, -acrossTravel) > 0.0f) {
+        return false;
+    }
+    *outB = point;
+
+    // Where A crosses the plane that B sweeps.
+    const phVec4 sweep = phCross3(*travelB, *deltaB);
+    const float inverseSweep = 1.0f / sqrtf(phDot3(sweep, sweep));
+    const float startSide = phDot3(*startA - *startB, sweep) * inverseSweep;
+    const float change = startSide - phDot3(*endA - *startB, sweep) * inverseSweep;
+    if (!(fabsf(change) > kTiny)) {
+        return false;
+    }
+    const float along = startSide / change;
+    if (!(along >= 0.0f && along <= 1.0f)) {
+        return false;
+    }
+    *outA = *deltaA * along + *startA;
+    return true;
+}
+
 // ── Polygons ────────────────────────────────────────────────────────────────
 
 /**
@@ -896,4 +952,51 @@ int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phV
         WriteBoxCrossing(leave, leaveSide, outLast, outLastNormal, outLastSide);
     }
     return 2;
+}
+
+// ── Matrices ────────────────────────────────────────────────────────────────
+
+/** @ 0x820D2038 | size: 0x80. Transforms a point in place. */
+void phMat44_TransformPoint(const phMat44* matrix, phVec4* point) {
+    *point = phTransformPoint(*matrix, *point);
+}
+
+/** Determinant of the matrix without one row and one column. */
+static float Minor(const phMat44* matrix, int withoutRow, int withoutColumn) {
+    const float* rows[3];
+    int columns[3];
+    for (int i = 0, row = 0, column = 0; i < 4; i++) {
+        if (i != withoutRow) {
+            rows[row++] = &matrix->row[i].x;
+        }
+        if (i != withoutColumn) {
+            columns[column++] = i;
+        }
+    }
+    const float* a = rows[0];
+    const float* b = rows[1];
+    const float* c = rows[2];
+    const int x = columns[0];
+    const int y = columns[1];
+    const int z = columns[2];
+    return a[x] * b[y] * c[z] + (a[y] * b[z] * c[x] + a[z] * b[x] * c[y]) - a[x] * b[z] * c[y] - a[y] * b[x] * c[z] -
+           a[z] * b[y] * c[x];
+}
+
+/** @ 0x8223F008 | size: 0x138. All four rows and columns count. */
+float phMat44_Determinant(const phMat44* matrix) {
+    const phVec4& first = matrix->row[0];
+    return first.z * Minor(matrix, 0, 2) + (first.x * Minor(matrix, 0, 0) - first.y * Minor(matrix, 0, 1)) -
+           first.w * Minor(matrix, 0, 3);
+}
+
+/** @ 0x8223F140 | size: 0x614. Full inverse of a 4x4 matrix. `out` must not alias `matrix`. */
+void phMat44_Inverse(phMat44* out, const phMat44* matrix) {
+    const float inverse = 1.0f / phMat44_Determinant(matrix);
+    for (int row = 0; row < 4; row++) {
+        for (int column = 0; column < 4; column++) {
+            const float value = Minor(matrix, column, row) * inverse;
+            (&out->row[row].x)[column] = (row + column) & 1 ? -value : value;
+        }
+    }
 }
