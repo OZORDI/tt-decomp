@@ -133,6 +133,8 @@ set(SOURCES
     src/rage/animation/motion_clip.cpp
     src/rage/animation/motion_clip_factory.cpp
     src/rage/animation/motion_points.cpp
+    src/rage/animation/registered_playback.cpp
+    src/rage/animation/registered_root.cpp
     src/rage/animation/registration_curve.cpp
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp

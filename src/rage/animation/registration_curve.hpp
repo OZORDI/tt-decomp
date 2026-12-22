@@ -17,7 +17,7 @@
 
 namespace rage {
 
-class mfMotionClip;
+class mfMotionClipRAGE;
 
 constexpr int kMaxRegisteredClips = 30;
 constexpr float kMinClipWeight = 1.1920929e-07f;  // clips below this are left out
@@ -26,8 +26,10 @@ using mfClipFrames = VectorN<kMaxRegisteredClips>;       // a frame per clip
 using mfRootOffsets = VectorN<3 * kMaxRegisteredClips>;  // heading, x and z per clip
 
 /**
- * Two curves that belong to one clip of the set. What they describe is not
- * known: no curve of the game has been seen with them. The name is made up.
+ * The master clock, which some sets have besides their clips. The 2D curve
+ * leads from a frame of the master clip to a frame of the clock, which goes on
+ * counting from round to round. The use of the rest is not known: no curve of
+ * the game has been seen with a clock. The name of the struct is made up.
  */
 struct mfRegistrationTrack {
     struct Point {
@@ -84,7 +86,7 @@ public:
 
     /** How far u moves in a time, as the weighted average of what each clip would do. */
     float GetStep(float u, float timeStep, const std::vector<float>& weights,
-                  const std::vector<mfMotionClip*>& clips) const;                    // @ 0x8222E868
+                  const std::vector<mfMotionClipRAGE*>& clips) const;                    // @ 0x8222E868
 
     cvCurveNurbsWM<mfClipFrames>*  m_frames;                 // +0x04
     cvCurveNurbsWM<mfRootOffsets>* m_rootOffsets;            // +0x08
@@ -92,8 +94,8 @@ public:
     std::vector<uint64_t>          m_unk10;                  // +0x10  8 bytes each; only freed here
     int32_t                        m_clipCount;              // +0x1C  set by Serialize
     bool                           m_isLooping;              // +0x20  set by Serialize
-    mfRegistrationTrack*           m_track;                  // +0x24
-    int32_t                        m_trackClip;              // +0x28  the clip that the track belongs to
+    mfRegistrationTrack*           m_masterClock;            // +0x24  optional
+    int32_t                        m_masterClockFrames;      // +0x28  frames in a round of the master clock
     int32_t                        m_masterClip;             // +0x2C
     std::vector<Event>             m_events;                 // +0x30
 };

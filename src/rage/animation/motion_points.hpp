@@ -26,7 +26,7 @@ struct mfRootSample {
     void Set(const float* matrix);
 };
 
-struct mfMatrix {
+struct alignas(16) mfMatrix {
     operator float*() { return m_values; }
     operator const float*() const { return m_values; }
 

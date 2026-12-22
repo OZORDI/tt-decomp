@@ -488,6 +488,7 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
     *skeleton = {};
 }
 
+/** AnimSkeleton_Destroy @ 0x8214C4E0 | size: 0x50 */
 void AnimSkeleton_Destroy(AnimSkeleton* skeleton) {
     AnimSkeleton_Release(skeleton);
     if (skeleton->m_poseCapacity && skeleton->m_poseSlots) {

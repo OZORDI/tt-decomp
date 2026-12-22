@@ -10,8 +10,8 @@
  */
 #pragma once
 
-#include "motion_clip_factory.hpp"
-#include "motion_points.hpp"
+#include "rage/animation/motion_clip_factory.hpp"
+#include "rage/animation/motion_points.hpp"
 #include "rage/animation/anim_frame.hpp"
 
 #include <cstdint>

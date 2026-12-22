@@ -164,20 +164,22 @@ mfRegistrationTrack::Position mfRegistrationTrack::Find(float x) const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 mfRegistrationCurveData::mfRegistrationCurveData()
-    : m_frames(nullptr), m_rootOffsets(nullptr), m_track(nullptr), m_trackClip(-1), m_masterClip(-1) {}
+    : m_frames(nullptr), m_rootOffsets(nullptr), m_masterClock(nullptr), m_masterClockFrames(-1),
+      m_masterClip(-1) {}
 
 /** mfRegistrationCurveData::mfRegistrationCurveData @ 0x8222E0C0 | size: 0x140. The arrays are not kept. */
 mfRegistrationCurveData::mfRegistrationCurveData(const ResourceMap& map)
-    : m_frames(m_frames), m_rootOffsets(m_rootOffsets), m_track(m_track), m_trackClip(m_trackClip),
+    : m_frames(m_frames), m_rootOffsets(m_rootOffsets), m_masterClock(m_masterClock),
+      m_masterClockFrames(m_masterClockFrames),
       m_masterClip(m_masterClip) {
     LoadInPlace(m_frames, map);
     LoadInPlace(m_rootOffsets, map);
-    LoadInPlace(m_track, map);
+    LoadInPlace(m_masterClock, map);
 }
 
 /** mfRegistrationCurveData::~mfRegistrationCurveData @ 0x8222E200 | size: 0xB0 */
 mfRegistrationCurveData::~mfRegistrationCurveData() {
-    delete m_track;
+    delete m_masterClock;
     delete m_frames;
     delete m_rootOffsets;
 }
@@ -198,14 +200,14 @@ void mfRegistrationCurveData::Serialize(datSerialize& stream) {
     stream.Bool(m_isLooping);
     stream.Int(m_masterClip);
 
-    bool hasTrack = m_track != nullptr;
+    bool hasTrack = m_masterClock != nullptr;
     stream.Bool(hasTrack);
     if (hasTrack) {
-        if (m_track == nullptr) {
-            m_track = new mfRegistrationTrack;
+        if (m_masterClock == nullptr) {
+            m_masterClock = new mfRegistrationTrack;
         }
-        m_track->Serialize(stream);
-        stream.Int(m_trackClip);
+        m_masterClock->Serialize(stream);
+        stream.Int(m_masterClockFrames);
     }
 
     if (m_frames == nullptr) {
@@ -241,7 +243,7 @@ float mfRegistrationCurveData::FindU(float frame, int clip) const {
 
 /** mfRegistrationCurveData::GetStep @ 0x8222E868 | size: 0x1C0 */
 float mfRegistrationCurveData::GetStep(float u, float timeStep, const std::vector<float>& weights,
-                                       const std::vector<mfMotionClip*>& clips) const {
+                                       const std::vector<mfMotionClipRAGE*>& clips) const {
     if (u < 0.0f || u > 1.0f) {
         nop_8240E6D0("[RSV] currentU (%f) out of expected range.", u);
     }

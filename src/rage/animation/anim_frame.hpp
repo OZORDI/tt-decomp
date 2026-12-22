@@ -427,7 +427,7 @@ void AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const flo
 /** Frees what a skeleton owns and clears it. @ 0x8214C788 */
 void AnimSkeleton_Release(AnimSkeleton* skeleton);
 
-/** Frees all memory of a skeleton that is part of something else; always inlined in the original. */
+/** Frees all memory of a skeleton that is part of something else. @ 0x8214C4E0 */
 void AnimSkeleton_Destroy(AnimSkeleton* skeleton);
 
 /** Frees a skeleton and everything it owns. @ 0x820C5658 */

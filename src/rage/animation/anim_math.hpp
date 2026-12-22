@@ -88,6 +88,9 @@ float Quat_AngleBetween(const float* a, const float* b);
 /** out = spherical interpolation from a to b. out may alias a. @ 0x8223AED0 */
 void Quat_Slerp(float* out, float t, const float* a, const float* b);
 
+/** The same, with the result in place of a. @ 0x8223AFF0 */
+void Quat_SlerpInPlace(float* a, float t, const float* b);
+
 /** Interpolates rotation (short way round) and translation from a to b. @ 0x8223ADE0 */
 void Matrix_Interpolate(float* out, const float* a, const float* b, float t);
 
