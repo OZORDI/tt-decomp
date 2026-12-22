@@ -210,7 +210,7 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
     if (!onlyContinue && !IsMixFixed()) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
         RequestFocusFades();
-        if (m_id == kPongGroupUi && static_cast<const pongAudioManager*>(g_pAudioManager)->m_unk53) {
+        if (m_id == kPongGroupUi && static_cast<const pongAudioManager*>(g_pAudioManager)->m_isLoading) {
             m_masterFade.Request(tuning.m_unk178, tuning.m_unk17C, tuning.m_unk180);
         }
         RequestSlowMotionFades();
