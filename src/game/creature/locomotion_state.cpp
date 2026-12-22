@@ -77,8 +77,8 @@ float ClampUnit(float v) {
 
 /** LocomotionState::~LocomotionState @ 0x820DF648 | body @ 0x820DF870, size: 0x98 */
 LocomotionState::~LocomotionState() {
-    AnimFrame_Delete(m_frame);
-    AnimFrame_Delete(m_blendFrame);
+    delete m_frame;
+    delete m_blendFrame;
     m_blendFrom = nullptr;
 }
 
@@ -509,7 +509,7 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
         return true;
     }
 
-    for (int i = 0; i < m_blendFrame->m_dofCount; i++) {
+    for (int i = 0; i < m_blendFrame->m_dofs.m_count; i++) {
         m_blendFrame->m_dofs[i]->SetToIdentity();
     }
     if (m_blendFrom->Evaluate(m_blendFrame)) {

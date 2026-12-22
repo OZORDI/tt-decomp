@@ -19,7 +19,7 @@ bool AnimClip_Sample(const AnimClip* clip, float time, const AnimFrame* frame,
         frameTime = (float)(int)(frameTime + 0.5f);
     }
 
-    const int dofCount = frame->m_dofCount;
+    const int dofCount = frame->m_dofs.m_count;
     const int channelCount = clip->m_channelCount;
     int channelIndex = 0;
     int matched = 0;

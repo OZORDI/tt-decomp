@@ -17,6 +17,15 @@
 enum AnimDofType : uint8_t {
     kAnimDofTranslation = 0,
     kAnimDofRotation    = 1,
+    kAnimDofMoverTranslation = 5,  // root motion, id 0
+    kAnimDofMoverRotation    = 6,
+};
+
+/** Which subclass a dof is; also the lower four bits of AnimChannel::m_format. */
+enum AnimDofKind : uint8_t {
+    kAnimDofVector     = 0,
+    kAnimDofQuaternion = 1,
+    kAnimDofFloat      = 2,
 };
 
 /** rage::crAnimChannel (vtable @ 0x8204F724) and its subclasses: a curve. Not decompiled. */
@@ -36,7 +45,7 @@ struct AnimCurve {
 
 /** One track of a clip. */
 struct AnimChannel {
-    // Upper four bits of m_format: what m_curves holds.
+    // Lower four bits of m_format: an AnimDofKind. Upper four bits: what m_curves holds.
     enum Format : uint8_t {
         kFormatMask    = 0xF0,
         kOneCurve      = 0x00,  // a single curve gives the whole value
@@ -50,12 +59,14 @@ struct AnimChannel {
     AnimCurve** m_curves;  // +0x04
 
     int GetFormat() const { return m_format & kFormatMask; }
+    int GetKind() const { return m_format & 0x0F; }
 };
 
 /** rage::crAnimDof (vtable @ 0x82027B44). Slots 1 to 13 are pure virtual there. */
 struct AnimDof {
-    AnimDof() = default;
-    AnimDof(uint8_t unk04, uint8_t type, uint16_t id) : m_unk04(unk04), m_type(type), m_id(id) {}
+    /** Leaves the type and the id alone. */
+    explicit AnimDof(AnimDofKind kind) : m_kind(kind) {}
+    AnimDof(AnimDofKind kind, uint8_t type, uint16_t id) : m_kind(kind), m_type(type), m_id(id) {}
     AnimDof(const AnimDof&) = default;
 
     virtual ~AnimDof() = default;                                  // [0]  @ 0x8216EE20
@@ -88,14 +99,17 @@ struct AnimDof {
     virtual void SetQuaternion(const float*) {}                    // [18] empty
     virtual void SetFloat(float) {}                                // [19] empty
 
-    uint8_t  m_unk04 = 0;  // +0x04
-    uint8_t  m_type = 0;   // +0x05
-    uint16_t m_id = 0;     // +0x06  usually of a bone
+    int GetKind() const { return m_kind & 0x0F; }
+
+    uint8_t  m_kind;  // +0x04  an AnimDofKind in the lower four bits; the others are never set
+    uint8_t  m_type;  // +0x05
+    uint16_t m_id;    // +0x06  usually of a bone
 };
 
 /** rage::crAnimDofVector3 (vtable @ 0x82027B9C) */
 struct AnimDofVector3 : AnimDof {
-    using AnimDof::AnimDof;
+    AnimDofVector3() : AnimDof(kAnimDofVector) {}
+    AnimDofVector3(uint8_t type, uint16_t id) : AnimDof(kAnimDofVector, type, id) {}
 
     AnimDof* Clone() const override;                                        // [2]  @ 0x820C46F0
     int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
@@ -118,7 +132,8 @@ struct AnimDofVector3 : AnimDof {
 
 /** rage::crAnimDofQuaternion (vtable @ 0x82027BF4) */
 struct AnimDofQuaternion : AnimDof {
-    using AnimDof::AnimDof;
+    AnimDofQuaternion() : AnimDof(kAnimDofQuaternion) {}
+    AnimDofQuaternion(uint8_t type, uint16_t id) : AnimDof(kAnimDofQuaternion, type, id) {}
 
     AnimDof* Clone() const override;                                        // [2]  @ 0x820C4B20
     int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
@@ -142,7 +157,8 @@ struct AnimDofQuaternion : AnimDof {
 
 /** rage::crAnimDofFloat (vtable @ 0x82036884) */
 struct AnimDofFloat : AnimDof {
-    using AnimDof::AnimDof;
+    AnimDofFloat() : AnimDof(kAnimDofFloat) {}
+    AnimDofFloat(uint8_t type, uint16_t id) : AnimDof(kAnimDofFloat, type, id) {}
 
     AnimDof* Clone() const override;                                        // [2]  @ 0x8216EA78
     int GetSize() const override { return 0x0C; }                           // [3]  @ 0x8216EB20

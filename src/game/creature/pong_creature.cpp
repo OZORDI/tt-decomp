@@ -423,11 +423,11 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* fram
     const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
     const uint32_t* dofs = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(frame->m_dofs));
     for (int i = 0; i < frame->m_dofCount; ++i) {
-        void* dof = reinterpret_cast<void*>(static_cast<uintptr_t>(dofs[i]));
+        AnimDof* dof = reinterpret_cast<AnimDof*>(static_cast<uintptr_t>(dofs[i]));
         if (rootOnly) {
-            LocomotionStateAnim_C288_g(dof, skeleton, 0.0f);
+            AnimSkeleton_ApplyDofRootOnly(dof, 0.0f, skeleton);
         } else {
-            LocomotionStateAnim_C128_g(dof, skeleton, 0.0f);
+            AnimSkeleton_ApplyDof(dof, 0.0f, skeleton);
         }
     }
 }

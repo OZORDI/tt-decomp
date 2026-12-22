@@ -18,13 +18,41 @@
 
 struct QuatPose;
 
+namespace rage {
+struct ResourceMap;
+struct fiStreamBuf;
+}
+
+/** The dofs of a frame, which owns them; an atArray of owning pointers in the original. */
+struct AnimDofList {
+    AnimDof** m_elements = nullptr;  // +0x00
+    uint16_t  m_count = 0;           // +0x04
+    uint16_t  m_capacity = 0;        // +0x06  0 when m_elements is not owned
+
+    AnimDof*& operator[](int index) { return m_elements[index]; }
+    AnimDof* operator[](int index) const { return m_elements[index]; }
+
+    /** Allocates a new list of empty pointers; the count stays. @ 0x8224DDE8 */
+    void Allocate(int capacity);
+    /** Adds an element and returns it. A full list first grows by growBy. @ 0x8224DE98 */
+    AnimDof*& Append(uint16_t growBy);
+};
+
 /** rage::crAnimFrame (vtable @ 0x8204FCBC). Dofs are sorted by (type, id). */
 struct AnimFrame {
-    void**    m_vtable;    // +0x00
-    uint32_t  m_unk04;     // +0x04
-    AnimDof** m_dofs;      // +0x08
-    uint16_t  m_dofCount;  // +0x0C
-    uint16_t  m_dofCapacity;  // +0x0E  0 when m_dofs is not owned
+    AnimFrame() = default;
+    AnimFrame(const AnimFrame& other);                    // @ 0x8224AA68
+    AnimFrame& operator=(const AnimFrame&) = delete;
+    /** For an object that was loaded as a resource. @ 0x8224AB00 */
+    explicit AnimFrame(const rage::ResourceMap& map);
+
+    virtual ~AnimFrame();                                 // [0] @ 0x822E1020 (body 0x8224ABD8)
+    /** A new dof without a type and an id; nullptr for an unknown kind. */
+    virtual AnimDof* CreateDof(int kind);                 // [1] @ 0x8224C0F8
+    virtual void DeleteDof(AnimDof* dof);                 // [2] @ 0x8224C100
+
+    uint32_t    m_unk04 = 0;  // +0x04
+    AnimDofList m_dofs;       // +0x08
 };
 
 /** rage::crAnimation (vtable @ 0x8204FCB0). Channels are sorted by (type, id). */
@@ -45,15 +73,25 @@ struct AnimClip {
     uint16_t      m_channelCount;  // +0x28
 };
 
+/** Which values of a bone an animation may set. The single bits are not known. */
+enum AnimBoneDofFlags : uint32_t {
+    kBoneRotates = 0x00F,
+    kBoneMoves   = 0x380,
+};
+
 /** Static description of one bone; 192 bytes each in the original. */
 struct AnimBone {
     const char* m_name;                // +0x00
-    uint32_t    m_unk04;               // +0x04
+    uint32_t    m_dofFlags;            // +0x04  AnimBoneDofFlags
     AnimBone*   m_nextSibling;         // +0x08
     AnimBone*   m_firstChild;          // +0x0C
     AnimBone*   m_parent;              // +0x10
     uint16_t    m_index;               // +0x14
-    uint8_t     m_pad16[0x0A];         // +0x16
+    uint16_t    m_id;                  // +0x16  the bone's number in animation files
+    uint8_t     m_pad18[2];            // +0x18
+    bool        m_hasTranslationDof;   // +0x1A
+    bool        m_hasRotationDof;      // +0x1B
+    uint8_t     m_pad1C[4];            // +0x1C
     float       m_restTranslation[4];  // +0x20
     float       m_restEulers[4];       // +0x30
     uint8_t     m_pad40[0x10];         // +0x40
@@ -80,15 +118,23 @@ struct AnimSkeletonData {
     const int32_t*    m_parentIndices;       // +0x04
     const float     (*m_jointFrames)[16];    // +0x08  optional, one matrix per bone
     uint16_t          m_boneCount;           // +0x0C
+    uint32_t          m_unk10;               // +0x10
     uint32_t          m_flags;               // +0x14
     const AnimBoneId* m_boneIds;             // +0x18  sorted by id
     uint16_t          m_boneIdCount;         // +0x1C
+    uint16_t          m_boneIdCapacity;      // +0x1E  0 when m_boneIds is not owned
+    uint16_t          m_refCount;            // +0x20
 };
+
+struct AnimSkeleton;
 
 /** Local pose of one bone; 80 bytes each in the original. */
 struct AnimLocalBone {
-    float m_matrix[16];  // +0x00
-    float m_unk40[4];    // +0x40
+    float         m_matrix[16];  // +0x00
+    AnimSkeleton* m_skeleton;    // +0x40
+    int32_t       m_index;       // +0x44
+    uint32_t      m_dofFlags;    // +0x48  AnimBoneDofFlags
+    uint32_t      m_unk4C;       // +0x4C
 };
 
 /** Optional replacement for AnimBone::m_restPosition when skinning. */
@@ -102,11 +148,12 @@ struct AnimSkeleton {
     AnimSkeletonData*      m_data;           // +0x04
     const float*           m_rootTransform;  // +0x08  optional world matrix
     AnimLocalBone*         m_localBones;     // +0x0C
-    uint32_t               m_unk10;          // +0x10
+    int32_t                m_boneCount;      // +0x10
     float                (*m_boneMatrices)[16];  // +0x14  model or world space
     struct PoseSlot {
         float (*m_matrices)[16];             // +0x00
-        uint32_t m_unk04;                    // +0x04
+        uint16_t m_count;                    // +0x04
+        uint16_t m_capacity;                 // +0x06
     }*                     m_poseSlots;      // +0x18
     uint16_t               m_poseCount;      // +0x1C
     uint16_t               m_poseCapacity;   // +0x1E
@@ -152,8 +199,58 @@ float* AnimFrame_GetMoverMatrix(float* matrix, const AnimFrame* frame);
 /** Deletes the dofs of a frame and frees their array. @ 0x8224AC28 */
 void AnimFrame_Clear(AnimFrame* frame);
 
-/** Destroys a frame through its virtual destructor; nullptr is allowed. */
-void AnimFrame_Delete(AnimFrame* frame);
+/**
+ * Moves the root, and with it the mover if the frame has one, so that the
+ * root gets this pose. @ 0x822E0AE8
+ */
+void AnimFrame_SetMatrix(AnimFrame* frame, const float* matrix);
+
+/**
+ * Sets the mover, or the root in a frame without one. With moveRoot the root
+ * keeps its place relative to the mover. @ 0x822E0BD0
+ */
+void AnimFrame_SetMoverMatrix(AnimFrame* frame, const float* matrix, bool moveRoot);
+
+// ── Choice of dofs (anim_frame_dofs.cpp) ────────────────────────────────────
+// Each of the Init functions first deletes the dofs that the frame has. The
+// values of new dofs are not set.
+
+/** The dofs of another frame. @ 0x8224ACA0 */
+void AnimFrame_InitFromFrame(AnimFrame* frame, const AnimFrame* other);
+
+/** The dofs of every bone that has some, and the two of the mover. @ 0x8224AD60 */
+void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skeleton);
+
+/** Only the two dofs of the mover. @ 0x8224B1C8 */
+void AnimFrame_InitMover(AnimFrame* frame);
+
+/** Two given dofs. @ 0x8224B308 */
+void AnimFrame_InitPair(AnimFrame* frame, int unused, const uint8_t* types, const uint16_t* ids,
+                        const uint8_t* kinds);
+
+/** One dof for every channel of a clip. @ 0x8224B3F8 */
+void AnimFrame_InitFromClip(AnimFrame* frame, const AnimClip* clip);
+
+/** Flags of the frames in a file. */
+enum AnimFileFrameFlags : uint32_t {
+    kFileFrameHasMover  = 0x80,        // the last rotation belongs to the mover, which also has a translation
+    kFileFrameHasExtra  = 0x80000000,  // one more number at the end, which is not used
+};
+
+/**
+ * Adds the dofs of one frame of a file: a translation of the root and a
+ * rotation of every bone, as Euler angles. @ 0x8224B4F8
+ */
+void AnimFrame_Read(AnimFrame* frame, rage::fiStreamBuf* stream, int valueCount, uint32_t flags);
+
+/** Adds a dof with id 0. Returns false when the frame has it already. @ 0x8224BD18 */
+bool AnimFrame_AddDof(AnimFrame* frame, uint8_t type, uint16_t unused, int kind);
+
+/** Puts a dof in its place in the list. Returns false when there is one like it. @ 0x8224BD98 */
+bool AnimFrame_InsertDof(AnimFrame* frame, AnimDof* dof);
+
+/** Sorts the dofs and deletes the later one of two that are alike. @ 0x8224BF98 */
+void AnimFrame_SortDofs(AnimFrame* frame, bool unused);
 
 // ── Blending (anim_blend.cpp) ───────────────────────────────────────────────
 
@@ -208,6 +305,40 @@ void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObjec
 /** Usual blend function: calls AnimDof::BlendTo. @ 0x8224BB98 */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int unused);
 
+/**
+ * Copies the other dof. @ 0x82378450
+ * The linker gave the same address to every function that only calls slot 6
+ * of its first argument.
+ */
+void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float weight, int unused);
+
+/** Array with 16-bit sizes, as rage::atArray stores it. */
+template <class T> struct AnimArray {
+    T*       m_data = nullptr;  // +0x00
+    uint16_t m_count = 0;       // +0x04
+    uint16_t m_capacity = 0;    // +0x06
+};
+
+/**
+ * Blends any number of frames into this one. When the weights are less than
+ * 1 together, the frame's own pose gets the rest. The parameters without a
+ * name are not read: the original was compiled for no filter and
+ * AnimDof_BlendCallback. @ 0x8224BA28
+ */
+void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
+                         const void*, const AnimArray<float>& weights, AnimDofBlendFn, int);
+
+/** Function for AnimFrame_VisitDofs. */
+using AnimDofVisitFn = void (*)(AnimDof* dof, float weight, void* data);
+
+/**
+ * Calls a function for every dof that a filter lets through, or for all
+ * without a filter. The function always gets the weight 0: the original was
+ * compiled for that value of the parameter without a name. @ 0x8224B6F0
+ */
+void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const void* filterData, float,
+                         AnimDofVisitFn visit, void* visitData);
+
 /** Bone dofs only, weighted per bone. @ 0x822481A8 */
 bool AnimFilter_BoneWeight(void* filterObject, uint8_t type, uint16_t id,
                            const void* filterData, float* outWeight);
@@ -239,6 +370,9 @@ AnimChannel* AnimClip_FindChannel(const AnimClip* clip, uint8_t type, uint16_t i
 /** Maps an animation bone id to a bone index. @ 0x821D04F0 */
 bool AnimSkeletonData_FindBoneIndex(const AnimSkeletonData* data, uint16_t id, uint16_t* outIndex);
 
+/** The number of a bone in animation files. False for a bone that does not exist. @ 0x8224A9F8 */
+bool AnimSkeletonData_GetBoneId(const AnimSkeletonData* data, uint16_t index, uint16_t* outId);
+
 /** Next bone in depth-first order below root; nullptr at the end. @ 0x820DEF38 */
 AnimBone* AnimBone_Next(AnimBone* bone, const AnimBone* root);
 
@@ -251,13 +385,41 @@ struct AnimBoneIterator {
 };
 
 /** Applies a dof to a skeleton's local pose; translations may go to any bone. @ 0x8224C128 */
-void LocomotionStateAnim_C128_g(void* dof, void* skeleton, float weight);
+void AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);
 
 /** Same, but only the root bone takes a translation. @ 0x8224C288 */
-void LocomotionStateAnim_C288_g(void* dof, void* skeleton, float weight);
+void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float unused, void* skeleton);
+
+/** The one of the two above that is right for a skeleton. */
+AnimDofVisitFn AnimSkeleton_GetApplyFunction(const AnimSkeleton* skeleton);
+
+/** The other way: sets a dof from the local pose, or to zero if the bone lacks it. @ 0x8224BBA8 */
+void AnimSkeleton_ReadDof(AnimDof* dof, float unused, void* skeleton);
+
+/**
+ * Applies the dofs of some bones, with everything below them unless
+ * onlyTheseBones is set. Without bones, all dofs are applied. @ 0x8224C550
+ */
+void AnimSkeleton_ApplyFrameToBones(const AnimFrame* frame, AnimSkeleton* skeleton, int boneCount,
+                                    const int32_t* bones, bool onlyTheseBones);
 
 /** Applies every dof of a frame, picking one of the two functions above. */
 void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame);
+
+/** Gives up a reference and frees the bones with the last one. Returns how many are left. @ 0x82126A90 */
+int AnimSkeletonData_Release(AnimSkeletonData* data);
+
+/** An empty skeleton with memory for a number of bones. @ 0x8214C320 */
+void AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);
+
+/** Allocates the pose of a skeleton that has none. @ 0x8214C530 */
+void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int unused);
+
+/** Sets the bones, in their rest pose. @ 0x8214C6D0 */
+void AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform);
+
+/** Frees what a skeleton owns and clears it. @ 0x8214C788 */
+void AnimSkeleton_Release(AnimSkeleton* skeleton);
 
 /** Frees a skeleton and everything it owns. @ 0x820C5658 */
 void AnimSkeleton_Delete(AnimSkeleton* skeleton);

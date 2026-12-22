@@ -129,6 +129,7 @@ set(SOURCES
     src/rage/animation/anim_blend.cpp
     src/rage/animation/anim_clip.cpp
     src/rage/animation/anim_frame.cpp
+    src/rage/animation/anim_frame_dofs.cpp
     src/rage/animation/motion_clip_factory.cpp
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp

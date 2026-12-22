@@ -64,7 +64,6 @@ float StickToFloat(uint8_t value) {
 /** LocomotionController::~LocomotionController @ 0x820E3CD0 | size: 0xA0 */
 LocomotionController::~LocomotionController() {
     Unload();
-    AnimFrame_Clear(&m_frame);
 }
 
 /** LocomotionController::Unload @ 0x820E3D70 | size: 0xD4 */
@@ -140,7 +139,7 @@ void LocomotionController::Start(int mode, const float* world, int stance) {
     m_blender.m_stateTime = 0.0f;
     m_blender.m_phase = -1.0f;
 
-    for (int i = 0; i < m_frame.m_dofCount; i++) {
+    for (int i = 0; i < m_frame.m_dofs.m_count; i++) {
         m_frame.m_dofs[i]->SetToIdentity();
     }
     m_blender.m_state->Evaluate(&m_frame);

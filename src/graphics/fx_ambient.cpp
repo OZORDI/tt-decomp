@@ -21,10 +21,9 @@ extern void  LocomotionStateAnim_FAB0_w(void* ctxObj, void* flags,
                                         void* embeddedBlock);          // @ 0x8237FAB0 — tail-call tick entry
 extern void  LocomotionStateAnim_88E0_g(void* ctx, void* arg,
                                         void* cb0, int one, int zero); // @ 0x822488E0 — bundle prime
-extern void  LocomotionStateAnim_C128_g(void* entry, void* anim,
-                                        float weight);                 // @ 0x8224C128 — base apply
-extern void  LocomotionStateAnim_C288_g(void* entry, void* anim,
-                                        float weight);                 // @ 0x8224C288 — "full weight" apply variant
+struct AnimDof;
+extern void  AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);          // @ 0x8224C128
+extern void  AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float unused, void* skeleton);  // @ 0x8224C288
 extern void  AnimSkeleton_CalcBoneMatrices(void* anim);                // @ 0x8214C8F8 (was LocomotionStateAnim_C8F8_g) — post-apply release
 extern void  pongShadowMap_38C0_g(void* heap, void* a, void* b);       // @ 0x821538C0 — tex/shadow bind
 extern void  game_FF78(int slot);                                      // @ 0x820FFF78 — stream-slot gate toggle
@@ -183,15 +182,13 @@ void fxAmbient_vfn_6(void* thisPtr, void* bundle) {
 
     void* descriptor = *(void**)((char*)primeCtx + 4);
     uint32_t flag = *(uint32_t*)((char*)descriptor + 20);
-    typedef void (*applier_t)(void* entry, void* anim, float weight);
-    applier_t apply = (flag & 1) ? (applier_t)LocomotionStateAnim_C288_g
-                                 : (applier_t)LocomotionStateAnim_C128_g;
+    auto apply = (flag & 1) ? AnimSkeleton_ApplyDofRootOnly : AnimSkeleton_ApplyDof;
 
     void* listHolder = *(void**)(animSet + 36);
     int count = *(int16_t*)((char*)listHolder + 12);
     void** list = *(void***)((char*)listHolder + 8);
     for (int i = 0; i < count; ++i) {
-        apply(list[i], ownerAnim, 2.0f);
+        apply((AnimDof*)list[i], 2.0f, ownerAnim);
     }
 
     AnimSkeleton_CalcBoneMatrices(ownerAnim);

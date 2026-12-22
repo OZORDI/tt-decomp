@@ -50,11 +50,11 @@ float FrameSteps(const AnimClip* clip) {
 
 /** Temporary samples of the root motion. */
 struct RotationDof : AnimDofQuaternion {
-    RotationDof() : AnimDofQuaternion(1, 6, 0) {}
+    RotationDof() : AnimDofQuaternion(kAnimDofMoverRotation, 0) {}
 };
 
 struct TranslationDof : AnimDofVector3 {
-    TranslationDof() : AnimDofVector3(0, 5, 0) {}
+    TranslationDof() : AnimDofVector3(kAnimDofMoverTranslation, 0) {}
 };
 
 }  // namespace

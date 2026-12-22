@@ -8,9 +8,10 @@
 #include "globals.h"
 
 #include <cstring>
+#include <new>
+#include <utility>
 
 extern "C" void rage_free(void* memory);                  // @ 0x820C00C0
-extern void mfResource_Release(void* object);         // @ 0x8214C788  frees what a skeleton owns
 extern void mfResource_Free(void* object, int mode);  // @ 0x82115B40
 
 /**
@@ -40,6 +41,21 @@ bool AnimSkeletonData_FindBoneIndex(const AnimSkeletonData* data, uint16_t id, u
         }
     }
     return false;
+}
+
+/**
+ * AnimSkeletonData_GetBoneId @ 0x8224A9F8 | size: 0x6C
+ */
+bool AnimSkeletonData_GetBoneId(const AnimSkeletonData* data, uint16_t index, uint16_t* outId) {
+    if ((data->m_flags & AnimSkeletonData::kHasBoneIds) == 0) {
+        *outId = index;
+        return true;
+    }
+    if (index >= data->m_boneCount) {
+        return false;
+    }
+    *outId = data->m_bones[index].m_id;
+    return true;
 }
 
 /**
@@ -86,14 +102,12 @@ static void ApplyRotation(AnimDof* dof, AnimSkeleton* skeleton) {
 }
 
 /**
- * LocomotionStateAnim_C128_g @ 0x8224C128 | size: 0x160
+ * AnimSkeleton_ApplyDof @ 0x8224C128 | size: 0x160
  *
- * The original also tests per-bone flag words, but forces bits on in them
+ * The original also tests the flags of the bone, but forces bits on in them
  * just before the test, so those tests never reject a bone.
- * The weight argument is not read.
  */
-void LocomotionStateAnim_C128_g(void* dofPtr, void* skeletonPtr, float /*weight*/) {
-    AnimDof* dof = (AnimDof*)dofPtr;
+void AnimSkeleton_ApplyDof(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
 
     if (dof->m_type == kAnimDofRotation) {
@@ -107,12 +121,9 @@ void LocomotionStateAnim_C128_g(void* dofPtr, void* skeletonPtr, float /*weight*
 }
 
 /**
- * LocomotionStateAnim_C288_g @ 0x8224C288 | size: 0xCC
- *
- * The weight argument is not read.
+ * AnimSkeleton_ApplyDofRootOnly @ 0x8224C288 | size: 0xCC
  */
-void LocomotionStateAnim_C288_g(void* dofPtr, void* skeletonPtr, float /*weight*/) {
-    AnimDof* dof = (AnimDof*)dofPtr;
+void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
 
     if (dof->m_type == kAnimDofRotation) {
@@ -122,21 +133,93 @@ void LocomotionStateAnim_C288_g(void* dofPtr, void* skeletonPtr, float /*weight*
     }
 }
 
-/**
- * AnimSkeleton_ApplyFrame
- *
- * Not a function of its own in the original: this loop is written out inline
- * in 0x82380540, 0x82386380 and 0x820CBBC8.
- */
+static bool OnlyRootMoves(const AnimSkeletonData* data) {
+    return (data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
+}
+
+AnimDofVisitFn AnimSkeleton_GetApplyFunction(const AnimSkeleton* skeleton) {
+    return OnlyRootMoves(skeleton->m_data) ? AnimSkeleton_ApplyDofRootOnly : AnimSkeleton_ApplyDof;
+}
+
+/** Not a function of its own in the original, where this loop is written out in several places. */
 void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
-    const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
-    for (int i = 0; i < frame->m_dofCount; i++) {
-        if (rootOnly) {
-            LocomotionStateAnim_C288_g(frame->m_dofs[i], skeleton, 0.0f);
-        } else {
-            LocomotionStateAnim_C128_g(frame->m_dofs[i], skeleton, 0.0f);
-        }
+    const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(skeleton);
+    for (int i = 0; i < frame->m_dofs.m_count; i++) {
+        apply(frame->m_dofs[i], 0.0f, skeleton);
     }
+}
+
+/**
+ * AnimSkeleton_ReadDof @ 0x8224BBA8 | size: 0x16C
+ */
+void AnimSkeleton_ReadDof(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
+    AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
+    if (dof->m_type != kAnimDofRotation && dof->m_type != kAnimDofTranslation) {
+        return;
+    }
+    uint16_t boneIndex;
+    if (!AnimSkeletonData_FindBoneIndex(skeleton->m_data, dof->m_id, &boneIndex)) {
+        return;
+    }
+    const AnimLocalBone& bone = skeleton->m_localBones[boneIndex];
+    const bool rootOnly = OnlyRootMoves(skeleton->m_data);
+
+    if (dof->m_type == kAnimDofRotation) {
+        if (rootOnly || (bone.m_dofFlags & kBoneRotates) != 0) {
+            alignas(16) float quaternion[4];
+            Quat_FromMatrix(quaternion, bone.m_matrix);
+            dof->SetQuaternion(quaternion);
+            return;
+        }
+    } else if ((rootOnly && dof->m_id == 0) || (bone.m_dofFlags & kBoneMoves) != 0) {
+        dof->SetVector(&bone.m_matrix[12]);
+        return;
+    }
+    dof->SetToIdentity();
+}
+
+/**
+ * AnimSkeleton_ApplyFrameToBones @ 0x8224C550 | size: 0x278
+ *
+ * The first bone of a branch is looked up at the position that the list has
+ * reached, not at i. The two differ after a bone with others below it, so
+ * only the first entry of bones is sure to bring its own branch along.
+ */
+void AnimSkeleton_ApplyFrameToBones(const AnimFrame* frame, AnimSkeleton* skeleton, int boneCount,
+                                    const int32_t* bones, bool onlyTheseBones) {
+    if (boneCount <= 0) {
+        AnimSkeleton_ApplyFrame(skeleton, frame);
+        return;
+    }
+
+    uint16_t* list = new uint16_t[skeleton->m_boneCount];
+    int count = 0;
+    for (int i = 0; i < boneCount; ++i) {
+        list[count] = static_cast<uint16_t>(bones[i]);
+        if (!onlyTheseBones) {
+            AnimBone* root = &skeleton->m_data->m_bones[bones[count]];
+            for (AnimBone* bone = AnimBone_Next(root, root); bone; bone = AnimBone_Next(bone, root)) {
+                list[++count] = bone->m_index;
+            }
+        }
+        ++count;
+    }
+
+    bool isSorted;
+    do {
+        isSorted = true;
+        for (int i = 1; i < count; ++i) {
+            if (list[i - 1] > list[i]) {
+                std::swap(list[i - 1], list[i]);
+                isSorted = false;
+            }
+        }
+    } while (!isSorted);
+
+    const AnimBoneRangeFilter filter = {skeleton->m_data, nullptr, -1, -1, count, list};
+    AnimFrame_VisitDofs(frame, AnimFilter_BoneRange, &filter, 0.0f,
+                        AnimSkeleton_GetApplyFunction(skeleton), skeleton);
+    delete[] list;
 }
 
 /**
@@ -268,9 +351,146 @@ void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices
     }
 }
 
+// ── Life of a skeleton ──────────────────────────────────────────────────────
+
+/**
+ * FreeSkeletonData @ 0x8214BE18 | size: 0xD0
+ *
+ * The bones were allocated as an array of 16-byte aligned objects, with the
+ * count in front.
+ */
+static void FreeSkeletonData(AnimSkeletonData* data) {
+    if (data->m_bones) {
+        uint32_t* allocation = (uint32_t*)data->m_bones - 4;
+        for (int i = (int)allocation[0] - 1; i >= 0; --i) {
+            rage_free((void*)data->m_bones[i].m_name);
+        }
+        rage_free(allocation);
+    }
+    if (data->m_parentIndices) {
+        rage_free((void*)data->m_parentIndices);
+        data->m_parentIndices = nullptr;
+    }
+    if (data->m_jointFrames) {
+        rage_free((void*)data->m_jointFrames);
+        data->m_jointFrames = nullptr;
+    }
+}
+
+/**
+ * AnimSkeletonData_Release @ 0x82126A90 | size: 0x80
+ */
+int AnimSkeletonData_Release(AnimSkeletonData* data) {
+    if (--data->m_refCount != 0) {
+        return data->m_refCount;
+    }
+    FreeSkeletonData(data);
+    if (data->m_boneIdCapacity) {
+        rage_free((void*)data->m_boneIds);
+    }
+    rage_free(data);
+    return 0;
+}
+
+/**
+ * AllocatePose @ 0x8213CBD8 | size: 0x78
+ *
+ * Gives a pose a matrix for every bone, unless it has its memory already.
+ */
+static void AllocatePose(AnimSkeleton::PoseSlot* pose, int boneCount) {
+    if (pose->m_capacity == 0) {
+        pose->m_capacity = (uint16_t)boneCount;
+        pose->m_matrices =
+            boneCount ? (float(*)[16]) operator new((size_t)boneCount * sizeof(float[16])) : nullptr;
+    }
+    pose->m_count = (uint16_t)boneCount;
+}
+
+/**
+ * AnimSkeleton_Construct @ 0x8214C320 | size: 0x68
+ */
+void AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int /*unused*/) {
+    *skeleton = {};
+    AnimSkeleton_Allocate(skeleton, boneCount, 1);
+}
+
+/**
+ * AnimSkeleton_Allocate @ 0x8214C530 | size: 0x1A0
+ *
+ * There is always one pose slot, whose matrices are the ones in use.
+ */
+void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/) {
+    skeleton->m_boneCount = boneCount;
+    skeleton->m_localBones =
+        (AnimLocalBone*)operator new((size_t)boneCount * sizeof(AnimLocalBone));  // 16-byte aligned
+    for (int i = 0; i < boneCount; ++i) {
+        AnimLocalBone& bone = skeleton->m_localBones[i];
+        memcpy(bone.m_matrix, g_identityMatrixRef, sizeof(bone.m_matrix));
+        bone.m_skeleton = nullptr;
+        bone.m_index = 0;
+        bone.m_dofFlags = 0;
+        bone.m_unk4C = 0;
+    }
+
+    if (skeleton->m_poseCapacity == 0) {
+        skeleton->m_poseCapacity = 1;
+        skeleton->m_poseSlots = new AnimSkeleton::PoseSlot[1];
+    }
+    skeleton->m_poseCount = 1;
+    AllocatePose(&skeleton->m_poseSlots[0], skeleton->m_boneCount);
+    skeleton->m_unk20 = 0;
+    skeleton->m_currentPose = 0;
+    skeleton->m_boneMatrices = skeleton->m_poseSlots[0].m_matrices;
+
+    for (int i = 0; i < skeleton->m_boneCount; ++i) {
+        skeleton->m_localBones[i].m_skeleton = skeleton;
+        skeleton->m_localBones[i].m_index = i;
+    }
+}
+
+/**
+ * AnimSkeleton_Init @ 0x8214C6D0 | size: 0xB8
+ */
+void AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform) {
+    if (skeleton->m_boneCount == 0) {
+        AnimSkeleton_Allocate(skeleton, data->m_boneCount, 1);
+    }
+    ++data->m_refCount;
+    if (skeleton->m_data) {
+        AnimSkeletonData_Release(skeleton->m_data);
+    }
+    skeleton->m_data = data;
+    skeleton->m_rootTransform = rootTransform;
+    skeleton->m_skinOrigins = nullptr;
+    for (int i = 0; i < skeleton->m_data->m_boneCount; ++i) {
+        skeleton->m_localBones[i].m_dofFlags = skeleton->m_data->m_bones[i].m_dofFlags;
+    }
+    AnimSkeleton_ResetLocalMatrices(skeleton);
+    AnimSkeleton_CalcBoneMatrices(skeleton);
+}
+
+/**
+ * AnimSkeleton_Release @ 0x8214C788 | size: 0xF8
+ */
+void AnimSkeleton_Release(AnimSkeleton* skeleton) {
+    if (skeleton->m_data) {
+        AnimSkeletonData_Release(skeleton->m_data);
+        skeleton->m_data = nullptr;
+    }
+    rage_free(skeleton->m_localBones);
+    for (int i = 0; i < skeleton->m_poseCount; ++i) {
+        rage_free(skeleton->m_poseSlots[i].m_matrices);
+        skeleton->m_poseSlots[i] = {};
+    }
+    if (skeleton->m_poseSlots) {
+        mfResource_Free(skeleton->m_poseSlots, 3);
+    }
+    *skeleton = {};
+}
+
 /** AnimSkeleton_Delete @ 0x820C5658 | size: 0x58 */
 void AnimSkeleton_Delete(AnimSkeleton* skeleton) {
-    mfResource_Release(skeleton);
+    AnimSkeleton_Release(skeleton);
     if (skeleton->m_poseCapacity && skeleton->m_poseSlots) {
         mfResource_Free(skeleton->m_poseSlots, 3);
     }

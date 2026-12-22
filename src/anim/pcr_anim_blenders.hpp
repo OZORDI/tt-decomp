@@ -59,13 +59,6 @@ struct EmotePath {
     bool IsInside(const float* creatureMatrix, const CourtRegion* region) const;
 };
 
-/** Array with 16-bit sizes, as rage::atArray stores it. */
-template <class T> struct AnimArray {
-    T*       m_data = nullptr;
-    uint16_t m_count = 0;
-    uint16_t m_capacity = 0;
-};
-
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */
 struct pcrPostPointBlender : pcrEmoteBlender {
     AnimArray<pcrEmoteData*> m_emotes;       // +0x190

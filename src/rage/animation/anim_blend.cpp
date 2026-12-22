@@ -24,10 +24,10 @@ static bool IsBoneDof(uint8_t type) {
 void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObject,
                      AnimDofFilterFn filter, const void* filterData, float weight,
                      AnimDofBlendFn blend, int /*unused*/) {
-    const int otherCount = other->m_dofCount;
+    const int otherCount = other->m_dofs.m_count;
     int otherIndex = 0;
 
-    for (int index = 0; index < (int)frame->m_dofCount; index++) {
+    for (int index = 0; index < (int)frame->m_dofs.m_count; index++) {
         AnimDof* dof = frame->m_dofs[index];
         const uint32_t key = DofKey(dof);
 
@@ -55,6 +55,11 @@ void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObjec
  */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unused*/) {
     dof->BlendTo(other, weight);
+}
+
+/** AnimDof_CopyCallback: the code is shared with 0x82378450. */
+void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float /*weight*/, int /*unused*/) {
+    dof->CopyFrom(other);
 }
 
 /**
@@ -130,4 +135,43 @@ bool AnimFilter_BoneRange(void* /*filterObject*/, uint8_t type, uint16_t id,
         *outWeight = data->m_weightSet->m_weights[boneIndex];
     }
     return true;
+}
+
+/**
+ * AnimFrame_VisitDofs @ 0x8224B6F0 | size: 0x10C
+ */
+void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const void* filterData, float,
+                         AnimDofVisitFn visit, void* visitData) {
+    for (int i = 0; i < (int)frame->m_dofs.m_count; i++) {
+        AnimDof* dof = frame->m_dofs[i];
+        float weight = 1.0f;
+        if (!filter || filter(nullptr, dof->m_type, dof->m_id, filterData, &weight)) {
+            visit(dof, weight * 0.0f, visitData);
+        }
+    }
+}
+
+/**
+ * AnimFrame_BlendMany @ 0x8224BA28 | size: 0x170
+ */
+void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
+                         const void*, const AnimArray<float>& weights, AnimDofBlendFn, int) {
+    const int count = weights.m_count;
+    float sum = 0.0f;
+    for (int i = 0; i < count; i++) {
+        sum += weights.m_data[i];
+    }
+    sum = sum - 1.0f >= 0.0f ? 1.0f : sum;
+
+    // The weight of what the frame holds so far.
+    float blended = sum > 0.999f ? 0.0f : 1.0f - sum;
+    for (int i = 0; i < count; i++) {
+        const float weight = weights.m_data[i];
+        if (weight >= 0.001f) {
+            void* filterObject = (void*)(intptr_t)i;
+            AnimFrame_Blend(frame, others.m_data[i], filterObject, nullptr, nullptr,
+                            weight / (weight + blended), AnimDof_BlendCallback, 0);
+            blended += weight;
+        }
+    }
 }
