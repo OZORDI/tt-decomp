@@ -242,7 +242,10 @@ set(SOURCES
     src/game/network/pongLiveManager.cpp
     src/game/network/pong_net_ack.cpp
     src/game/network/pong_net_averager.cpp
+    src/game/network/pong_net_ball_hits.cpp
     src/game/network/pong_net_clock.cpp
+    src/game/network/pong_net_message_queue.cpp
+    src/game/network/pong_net_tuning.cpp
     src/game/network/pong_net_events.cpp
     src/game/network/pong_net_game_access.cpp
     src/game/network/pong_net_message.cpp

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_net_game_access.hpp"
+#include "game/network/pong_net_ball_hits.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -23,11 +24,9 @@ extern void* g_pLiveManager;                  // @ 0x8271A7B0 — session manage
 extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
 extern void*   lbl_8260639C;                  // @ 0x8260639C
 extern void*   g_pInputDataMgr;               // @ 0x8271A31C
-extern uint8_t lbl_8261A3D0[2 * sizeof(netPlayerHitRecord)];   // @ 0x8261A3D0
 }
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
-void SinglesNetworkClient_F400_g(void* clock, void* message);                     // @ 0x823CF400
 void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamer);           // @ 0x823EA250
 
 namespace pongnet {
@@ -54,16 +53,16 @@ void PostEvent(int eventId, int targets, float argument) {
 
 // ── network game ────────────────────────────────────────────────────────────
 
-NetMatchTimer* GetClock() {
-    return static_cast<NetMatchTimer*>(Pointer(g_pPongNet, 0x0C));
+NetTimedMessageSortedQueue* GetClock() {
+    return static_cast<NetTimedMessageSortedQueue*>(Pointer(g_pPongNet, 0x0C));
 }
 
 NetTimer* GetMainClock() {
     return static_cast<NetTimer*>(Pointer(g_pPongNet, 0x14));
 }
 
-void* GetNetworkTuning() {
-    return Pointer(g_pPongNet, 0x04);
+NetTuningData* GetNetworkTuning() {
+    return static_cast<NetTuningData*>(Pointer(g_pPongNet, 0x04));
 }
 
 void* GetBallPrediction() {
@@ -131,13 +130,11 @@ void SyncMatchTimer(const netClockTime& time, bool force) {
 }
 
 bool HasPendingHit(int playerIndex) {
-    void* hitManager = Pointer(g_pPongNet, 0x18);
-    void* pendingHit = Pointer(hitManager, 0x1D8);
-    return pendingHit != nullptr && Field<int32_t>(pendingHit, 0x08) == playerIndex;
+    return GetBallHitManager()->m_hits.IsLastOf(playerIndex);
 }
 
-void QueueMessage(NetTimerBase* clock, PongNetMessage* message) {
-    SinglesNetworkClient_F400_g(clock, message);
+NetBallHitManager* GetBallHitManager() {
+    return static_cast<NetBallHitManager*>(Pointer(g_pPongNet, 0x18));
 }
 
 int GetNetworkMode() {
@@ -178,8 +175,14 @@ pongPlayer* FindPlayer(int networkIndex) {
     return nullptr;
 }
 
+pongPlayer* GetPlayer(int playerIndex) {
+    constexpr int kPlayers = 0x74, kSlotOfPlayer = 0x84;
+    const auto slot = Field<int32_t>(g_pPlayerMgr, kSlotOfPlayer + playerIndex * 4);
+    return static_cast<pongPlayer*>(Pointer(g_pPlayerMgr, kPlayers + slot * 4));
+}
+
 netPlayerHitRecord& PlayerHitRecord(void* player) {
-    return reinterpret_cast<netPlayerHitRecord*>(lbl_8261A3D0)[PlayerIndex(player)];
+    return lbl_8261A3D0[PlayerIndex(player)];
 }
 
 const float* PlayerPosition(void* player) {

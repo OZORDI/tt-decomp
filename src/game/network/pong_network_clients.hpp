@@ -11,39 +11,6 @@
 
 #include <cstdint>
 
-// ── PongNet  [vtable @ 0x8206BFC4] ───
-struct PongNet {
-    // ── virtual methods ──
-    virtual ~PongNet();                  // [0] @ 0x82390b00
-};
-
-// ── NetTuningData  [vtable @ 0x82071108] ───
-struct NetTuningData {
-    // ── virtual methods ──
-    virtual ~NetTuningData();                  // [0] @ 0x823d0e30
-    virtual void RegisterFields();  // [3] @ 0x823d0ff0 (was vfn_3)
-    virtual void GetDirectory();  // [6] @ 0x823d0fd0 (was vfn_6)
-    virtual void GetFileType();  // [7] @ 0x823d0fe0 (was vfn_7)
-};
-
-// ── NetLoadingThread  [vtable @ 0x8207114C] ───
-struct NetLoadingThread {
-    // ── virtual methods ──
-    virtual ~NetLoadingThread();                  // [0] @ 0x823d1338
-};
-
-// ── NetBallHitManager  [vtable @ 0x82070DDC] ───
-struct NetBallHitManager {
-    // ── virtual methods ──
-    virtual ~NetBallHitManager();                  // [0] @ 0x823cf788
-};
-
-// ── NetTimedMessageSortedQueue  [vtable @ 0x82070D84] ───
-struct NetTimedMessageSortedQueue {
-    // ── virtual methods ──
-    virtual ~NetTimedMessageSortedQueue();                  // [0] @ 0x823cf1f8
-};
-
 // ── Gamer  [vtable @ 0x8206E7E0] ───
 struct Gamer {
     // ── virtual methods ──
@@ -52,31 +19,8 @@ struct Gamer {
     virtual void vfn_5();  // [5] @ 0x823b48c0
 };
 
-// ── pongRemotePlayer  [vtable @ 0x8206C528] ───
-struct pongRemotePlayer {
-    // ── virtual methods ──
-    virtual ~pongRemotePlayer();                  // [0] @ 0x8239c960
-    virtual void vfn_2();  // [2] @ 0x8239ca30
-    virtual void vfn_3();  // [3] @ 0x8239cbc8
-};
-
 // ── pongPresence  [vtable @ 0x82070914] ───
 struct pongPresence {
-    void**      vtable;           // +0x00
-};
-
-// ── netPoliciesDerived  [vtable @ 0x820710FC] ───
-struct netPoliciesDerived {
-    void**      vtable;           // +0x00
-};
-
-// ── EventBase  [vtable @ 0x82070DC4] ───
-struct EventBase {
-    void**      vtable;           // +0x00
-};
-
-// ── EventSwingStart  [vtable @ 0x82070DD0] ───
-struct EventSwingStart {
     void**      vtable;           // +0x00
 };
 

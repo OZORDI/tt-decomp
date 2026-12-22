@@ -27,13 +27,6 @@ using pongnet::ToGuest;
 
 namespace {
 
-/** Values of the network tuning, PONGNET +0x04. */
-enum Tuning : int {
-    kJumpDistance = 0x12C,        // a target further away than this is reached at once
-    kAverageCount = 0x160,        // values used for the average of the move
-    kServeMoveLimit = 0x164,      // speed limit while a serve is prepared
-};
-
 constexpr uint8_t kBoundUsesMoveCallback = 0x10;
 constexpr uint8_t kBoundPreparesServe = 0x20;
 constexpr float kMinMoveSquared = 1e-6f;
@@ -70,11 +63,6 @@ int32_t* GetSwingState(pongPlayer* player) {
     return reinterpret_cast<int32_t*>(player->m_pOpponent->m_pPlayerState->m_pSwingData);
 }
 
-template <class T>
-T GetTuning(Tuning value) {
-    return Field<T>(pongnet::GetNetworkTuning(), value);
-}
-
 bool HasSameSign(float a, float b) {
     return std::signbit(a) == std::signbit(b);
 }
@@ -86,7 +74,7 @@ bool HasSameSign(float a, float b) {
 namespace pongnet {
 
 int netMoveAverage::Count() {
-    return std::clamp(GetTuning<int32_t>(kAverageCount), 0, kMaxValues);
+    return std::clamp(GetNetworkTuning()->m_maxSamplesForHelperVelocity, 0, kMaxValues);
 }
 
 /** netMoveAverage::Add @ 0x8239C608 | size: 0x118 */
@@ -379,7 +367,7 @@ void pongRemotePlayer::JumpToTarget() {
     const float distanceX = m_move.m_target.x - position[0];
     const float distanceZ = m_move.m_target.z - position[2];
     const float distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
-    if (std::fabs(distance) < GetTuning<float>(kJumpDistance)) {
+    if (std::fabs(distance) < pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr) {
         void* body = m_pPlayer->m_pOpponent->m_pPhysicsBody;
         Field<vec3>(body, 0x40) = m_move.m_target;
         CallVirtual(pongnet::FromGuest(g_playerManagerPtr), kUpdateBody, Field<uint16_t>(body, 0x08));
@@ -449,12 +437,12 @@ void pongRemotePlayer::EndMove() {
 /** pongRemotePlayer::LimitMove @ 0x8239D7A8 | size: 0x194 */
 vec3 pongRemotePlayer::LimitMove(float maxSpeed) {
     vec3 move = m_move.m_move;
-    const float jumpSpeed = GetTuning<float>(kJumpDistance) * g_cm_frameRate;
+    const float jumpSpeed = pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr * g_cm_frameRate;
     if (jumpSpeed < maxSpeed) {
         maxSpeed = jumpSpeed;
     }
     if (IsPreparingServe()) {
-        const float serveLimit = GetTuning<float>(kServeMoveLimit);
+        const float serveLimit = pongnet::GetNetworkTuning()->m_remoteServeReadyVelocity;
         if (!(maxSpeed < serveLimit)) {
             maxSpeed = serveLimit;
         }

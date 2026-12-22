@@ -233,7 +233,7 @@ void HitMessage::Use() {
                          hitTimeText, nowText);
             HitMessage* copy = Allocate();
             copy->Set(m_playerIndex, pongnet::GetHitTimeTolerance() * 2.0f + now);
-            pongnet::QueueMessage(pongnet::GetClock(), copy);
+            pongnet::GetClock()->Add(copy);
             return;
         }
 

@@ -96,11 +96,17 @@ struct NetMatchTimer : NetTimerBase {
 
     void SetTime(const netClockTime& time);    // @ 0x8239C478, unless the clock is locked
 
-    NetTimer*    m_pSource;               // +0x44  may be null: the time stands still
-    netClockTime m_setTime;               // +0x48  time of m_pSource when this one was set
-    float        m_unk50;                 // +0x50  grows with the time, cleared when a sync is sent
-    float        m_smallestDifference;    // +0x54  see SyncMatchTimer
-    bool         m_isLocked;              // +0x58  SetTime does nothing
+    /** Sets the clock this one follows. Inlined in the original. */
+    void SetSource(NetTimer* source) {
+        m_pSource = source;
+        source->AddReference();
+    }
+
+    NetTimer*    m_pSource = nullptr;             // +0x44  may be null: the time stands still
+    netClockTime m_setTime;                       // +0x48  time of m_pSource when this one was set
+    float        m_unk50 = 0.0f;                  // +0x50  grows with the time, cleared when a sync is sent
+    float        m_smallestDifference = 1000.0f;  // +0x54  see SyncMatchTimer
+    bool         m_isLocked = true;               // +0x58  SetTime does nothing
 };
 
 } // namespace pongnet

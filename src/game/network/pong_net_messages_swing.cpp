@@ -8,6 +8,7 @@
 #include <cfloat>
 
 #include "game/creature/pong_creature.hpp"
+#include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 
@@ -57,15 +58,12 @@ pongPlayer* PlanOfSlot(void* swingSlot) {
     return reinterpret_cast<pongPlayer*>(static_cast<uint8_t*>(swingSlot) + kPlanInSwingSlot);
 }
 
-/** Received hit data with this update count, null if there is none. */
-HitDataMessage* FindHitData(int16_t updateCount) {
-    constexpr int kFirstHit = 0xF0;
-    constexpr int kHitCount = 0x1B8;
-    void* hitManager = Pointer(g_pPongNet, 0x18);
-    for (int index = Field<int32_t>(hitManager, kHitCount) - 1; index >= 0; --index) {
-        auto* hit = static_cast<HitDataMessage*>(Pointer(hitManager, kFirstHit + index * 4));
-        if (hit->m_hit.UpdateCount() == updateCount) {
-            return hit;
+/** Copy of an own hit with this update count, null if there is none. */
+pongnet::netBallHitRecord* FindHitRecord(int16_t updateCount) {
+    const pongnet::PongBallHitDataStack& hits = pongnet::GetBallHitManager()->m_ownHits;
+    for (int index = hits.m_count - 1; index >= 0; --index) {
+        if (hits.m_records[index]->m_hit.UpdateCount() == updateCount) {
+            return hits.m_records[index];
         }
     }
     return nullptr;
@@ -225,7 +223,7 @@ void SwingStartedMessage::MergePrediction(void* player) {
     if (!(timeLeft > kFrameSeconds)) {
         return;
     }
-    float mergeTime = Field<float>(pongnet::GetNetworkTuning(), 0x110);
+    float mergeTime = pongnet::GetNetworkTuning()->m_mergeTime;
     if (timeLeft < mergeTime) {
         mergeTime = timeLeft;
     }
@@ -234,7 +232,7 @@ void SwingStartedMessage::MergePrediction(void* player) {
 
     // The original does not check whether the data was found; 0x82282A50 then
     // gets the address 0x10.
-    HitDataMessage* hit = FindHitData(m_updateCount);
+    pongnet::netBallHitRecord* hit = FindHitRecord(m_updateCount);
     const int ownIndex = pongnet::PlayerIndex(player);
     netPlayerHitRecord* records = &pongnet::PlayerHitRecord(player) - ownIndex;
     gdBallPredictData_2A50_g(&records[ownIndex == 0 ? 1 : 0], mergeTime, &hit->m_hit, true);
@@ -248,7 +246,7 @@ void SwingStartedMessage::Use() {
     const float hitTime = (m_hitTime - now) * pongnet::GetMainClock()->m_pFrameTime->m_frameRateRatio +
                           Field<float>(g_pongMatchTiming, 0x30);
     if (!m_swing.m_isSwinging) {
-        pongRemotePlayer_StartJunkSwing(player, Field<float>(pongnet::GetNetworkTuning(), 0x124));
+        pongRemotePlayer_StartJunkSwing(player, pongnet::GetNetworkTuning()->m_junkSwingSpeedUp);
         return;
     }
 

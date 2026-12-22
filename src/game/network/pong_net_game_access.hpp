@@ -12,11 +12,16 @@
 
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/network/pong_net_message_queue.hpp"
+#include "game/network/pong_net_tuning.hpp"
 
 class PongNetMessage;
+extern "C" netPlayerHitRecord lbl_8261A3D0[2];   // @ 0x8261A3D0, by player index
 struct pongPlayer;
 
 namespace pongnet {
+
+class NetBallHitManager;
 
 template <class T>
 T& Field(void* object, int offset) {
@@ -57,10 +62,10 @@ void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments);
 
 // ── network game ────────────────────────────────────────────────────────────
 
-NetMatchTimer* GetClock();                // PONGNET (0x8271A328) +0x0C
+NetTimedMessageSortedQueue* GetClock();   // PONGNET (0x8271A328) +0x0C
 NetTimer* GetMainClock();                 // PONGNET +0x14
-/** Tuning values of the network code, PONGNET +0x04. */
-void* GetNetworkTuning();
+NetBallHitManager* GetBallHitManager();   // PONGNET +0x18
+NetTuningData* GetNetworkTuning();        // PONGNET +0x04
 /** Object with the queue that predicts the ball (0x8271A2F8 +0x14). */
 void* GetBallPrediction();
 float GetFrameTime();                     // time of the match clock at the start of the frame
@@ -71,9 +76,6 @@ void SyncMatchTimer(const netClockTime& time, bool force);
 
 /** True if NetBallHitManager has a pending hit of this player. */
 bool HasPendingHit(int playerIndex);
-
-/** Puts a message into the queue of messages that wait for their time. @ 0x823CF400 */
-void QueueMessage(NetTimerBase* clock, PongNetMessage* message);
 
 /** 0x825C9A2C — 0 and 2 are the values the messages test. Meaning unknown. */
 int GetNetworkMode();
@@ -90,6 +92,8 @@ inline int EventTargetUnlessState8() { return IsLoopInState8(false) ? 0 : kEvent
 
 /** Player 0 or 1 of a network game, see the source for the exact rule. @ 0x823B58E8 */
 pongPlayer* FindPlayer(int networkIndex);
+/** Player with this player index. Inlined in the original. */
+pongPlayer* GetPlayer(int playerIndex);
 
 inline int  PlayerIndex(void* player) { return Field<int32_t>(player, 0x1D0); }
 inline int  PlayerRemoteFlag(void* player) { return Field<int32_t>(player, 0x1D4); }
