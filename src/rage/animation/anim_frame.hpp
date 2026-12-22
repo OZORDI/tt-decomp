@@ -53,7 +53,8 @@ struct AnimBone {
     AnimBone*   m_firstChild;          // +0x0C
     AnimBone*   m_parent;              // +0x10
     uint16_t    m_index;               // +0x14
-    uint8_t     m_pad16[0x0A];         // +0x16
+    uint16_t    m_id;                  // +0x16  as in AnimBoneId
+    uint8_t     m_pad18[8];            // +0x18
     float       m_restTranslation[4];  // +0x20
     float       m_restEulers[4];       // +0x30
     uint8_t     m_pad40[0x10];         // +0x40

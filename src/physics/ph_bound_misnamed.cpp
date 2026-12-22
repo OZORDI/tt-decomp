@@ -12,6 +12,8 @@
 #include "game/camera/camera_viewport.hpp"
 #include "ph_physics.hpp"
 
+void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
+
 template <class T> static inline T& At(void* object, uint32_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
 }
@@ -79,8 +81,8 @@ void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis) {
 
 /** Turns two basis rows by `angle` in the plane they span. */
 static void RotateRowPair(phVec4* first, phVec4* second, float angle) {
-    const float c = cosf(angle);
-    const float s = sinf(angle);
+    float c, s;
+    ph_SinCos(&c, &s, angle);
     const phVec4 oldFirst = *first;
     const phVec4 oldSecond = *second;
     *first = oldFirst * c + oldSecond * s;
@@ -90,6 +92,11 @@ static void RotateRowPair(phVec4* first, phVec4* second, float angle) {
 /** Rotates a matrix about its own x axis. @ 0x820D05A0 | size: 0xB4 (was RotateVectors) */
 void Matrix_RotateLocalX(phMat44* matrix, float angle) {
     RotateRowPair(&matrix->row[1], &matrix->row[2], angle);
+}
+
+/** Rotates a matrix about its own y axis. @ 0x82111EA0 | size: 0xB0 (was phBoundCapsule_1EA0_g) */
+void Matrix_RotateLocalY(phMat44* matrix, float angle) {
+    RotateRowPair(&matrix->row[2], &matrix->row[0], angle);
 }
 
 /** Rotates a matrix about its own z axis. @ 0x82175D88 | size: 0xB0 (was RotateVectorsAlt) */

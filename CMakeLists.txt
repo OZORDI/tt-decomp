@@ -154,6 +154,7 @@ set(SOURCES
     src/game/cutscene/gd_cutscene.cpp
     src/game/cutscene/gd_cutscene_anims.cpp
     src/game/cutscene/cutscene_manager.cpp
+    src/game/data/gd_cr_data.cpp
     src/game/data/gd_data.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
