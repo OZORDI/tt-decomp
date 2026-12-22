@@ -65,67 +65,6 @@ void audSystem_Destroy(void* self, uint32_t flags) // @ 0x82166DC0
     }
 }
 
-// ═════════════════════════════════════════════════════════════════════════════
-// audMsgSink — Audio Message Sink Functions
-// ═════════════════════════════════════════════════════════════════════════════
-
-// ─────────────────────────────────────────────────────────────────────────────
-// audMsgSink_Reset @ 0x821B3A10 | size: 0x5C
-//
-// Resets an audio message sink. Calls vfn_4 (Stop) on the control at +20,
-// then clears the state: sets volume to 0.0, clears the handle at +24,
-// and zeroes the three flag bytes at +32, +33, +34.
-// ─────────────────────────────────────────────────────────────────────────────
-void audMsgSink_Reset(void* self) // @ 0x821B3A10
-{
-    uint32_t* sink = static_cast<uint32_t*>(self);
-
-    // Call vfn_4 (Stop) on the control object at offset +20
-    void* control = reinterpret_cast<void*>(sink[5]); // +20
-    uint32_t** vtbl = reinterpret_cast<uint32_t**>(control);
-    typedef void (*StopFn)(void*);
-    StopFn stop = reinterpret_cast<StopFn>((*vtbl)[4]);
-    stop(control);
-
-    // Clear volume at +28 to 0.0f
-    float zero = 0.0f;
-    uint32_t zeroU32;
-    __builtin_memcpy(&zeroU32, &zero, 4);
-    sink[7] = zeroU32; // +28
-
-    // Clear handle at +24
-    sink[6] = 0; // +24
-
-    // Clear flag bytes at +32, +33, +34
-    uint8_t* bytes = reinterpret_cast<uint8_t*>(sink);
-    bytes[34] = 0;
-    bytes[32] = 0;
-    bytes[33] = 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// audMsgSink_Release @ 0x821B8598 | size: 0x68
-//
-// Releases/cleans up an audio message sink resource. If the object pointer
-// at +0 is non-null, calls vfn_4 (Stop) on it, then sets +0 to null.
-// If already null, just ensures it stays null.
-// ─────────────────────────────────────────────────────────────────────────────
-void audMsgSink_Release(void* self) // @ 0x821B8598
-{
-    uint32_t* sink = static_cast<uint32_t*>(self);
-    void* resource = reinterpret_cast<void*>(sink[0]);
-
-    if (resource != nullptr) {
-        // Call vfn_4 (Stop) on the resource
-        uint32_t** vtbl = reinterpret_cast<uint32_t**>(resource);
-        typedef void (*StopFn)(void*);
-        StopFn stop = reinterpret_cast<StopFn>((*vtbl)[4]);
-        stop(resource);
-    }
-
-    sink[0] = 0;
-}
-
 } // namespace rage
 
 // NOTE: the two audSystem_ functions below are not specific to audio. The same addresses are StateMachine::Start and

@@ -27,7 +27,6 @@ extern "C" {
     extern "C" int   io_Input_poll_9D68(void* inputObj);                     // @ 0x821C9D68
     void  util_9F28(void* arg);                                   // @ 0x82199F28
     void  pg_A070_h(void* arg);                                   // @ 0x8219A070
-    void  atSingleton_5A68_h(void* a, void* b);                   // @ 0x821B5A68
     void  atSingleton_A600_h(void* arg, float f);                 // @ 0x8240A600
     void  sgIter_SkipNonSgNodes(void* guardRec);                  // @ 0x823DA070 (was pongGameContext_A070)
     // pongGameContext_6970_h defined in this file below (uses pongGameContext fields).
@@ -164,5 +163,5 @@ struct pongInputObj {
 extern void* g_pReplayMgr;
 extern void* lbl_8271A2F0;   // match-logic singleton root
 extern void* g_pIntensityMgr;  // UI-tick singleton
-extern void* g_pInputDataMgr;  // shadow-config arg
+extern void* g_pMatchConfig;   // @ 0x8271A32C — active camera
 extern void* g_pBallPredictManager;  // lerp-queue state handle

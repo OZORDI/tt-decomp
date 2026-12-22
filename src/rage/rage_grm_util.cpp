@@ -34,7 +34,6 @@ extern "C" {
     // grcTexture ref-counted release — decrements reference count on a
     // texture object and frees it when count reaches zero.
     // @ 0x820C2E18
-    void grcTexture_Release(void* texture);
 
     // Thread pool per-thread cleanup — tears down thread state.
     // @ 0x82176878 | size: 0x1FC
@@ -63,7 +62,6 @@ extern "C" {
     // Path normalization — copies src to dest, converting to lowercase
     // and replacing backslashes with forward slashes.
     // @ 0x820F0908 | size: 0x64
-    void strNormalizePath(char* dest, const char* src, int maxLen);
 
     // Case-insensitive string comparison (CRT).
     extern "C" int _stricmp(const char* s1, const char* s2);
@@ -179,124 +177,6 @@ void sysThread_UnlinkAndDestroy(ThreadPoolEntry* self)
     }
 
     sysThread_Cleanup(self);
-    rage_free(self);
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  grmShaderParam — Shader Parameter Value Management
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * Shader parameter type tags:
- *   0 = none/cleared
- *   6 = texture reference (grcTexture*)
- *   8 = raw buffer (owned, freed directly)
- *   9 = raw buffer (owned, freed directly)
- */
-struct grmShaderParam {
-    void*    data;     // +0x00: parameter value / pointer to data
-    uint8_t  pad[16];  // +0x04
-    int32_t  type;     // +0x14: type tag (see above)
-};
-
-/**
- * grmShaderParam_ReleaseValue  @ 0x820F6348 | size: 0xC0
- *
- * Releases a shader parameter value based on its type tag.
- *   Type 6 (texture ref): released via grcTexture_Release
- *   Type 8/9 (raw buffers): freed directly via rage_free
- * The type is always reset to 0 after release.
- */
-void grmShaderParam_ReleaseValue(grmShaderParam* self)
-{
-    int32_t type = self->type;
-
-    if (type == 6) {
-        if (self->data != nullptr) {
-            grcTexture_Release(self->data);
-            self->type = 0;
-            return;
-        }
-    } else if (type == 8 || type == 9) {
-        rage_free(self->data);
-        self->type = 0;
-        return;
-    }
-
-    self->type = 0;
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  grmShaderParamFull — Full Shader Parameter with Name + Ownership
-// ═══════════════════════════════════════════════════════════════════════════════
-
-struct grmShaderParamFull {
-    void*    data;       // +0x00: parameter value
-    uint32_t hash;       // +0x04: parameter name hash
-    uint32_t flags;      // +0x08: usage flags
-    uint32_t index;      // +0x0C: parameter index in shader
-    void*    nameStr;    // +0x10: interned name string
-    uint32_t typeTag;    // +0x14: type tag (same as grmShaderParam)
-    uint8_t  pad_18[4];  // +0x18
-    uint8_t  owned;      // +0x1C: 1 if this param owns its name string
-};
-
-/**
- * grmShaderParamFull_CopyFrom  @ 0x820F6408 | size: 0x7C
- *
- * Deep-copies a shader parameter from `src` to `self`.
- * Releases the destination's current value, frees its old name string,
- * copies all data fields, interns a new copy of the source name, and
- * marks the copy as owned.
- */
-void grmShaderParamFull_CopyFrom(grmShaderParamFull* self,
-                                  const grmShaderParamFull* src)
-{
-    grmShaderParam_ReleaseValue(reinterpret_cast<grmShaderParam*>(self));
-    rage_free(self->nameStr);
-
-    self->data    = src->data;
-    self->hash    = src->hash;
-    self->flags   = src->flags;
-    self->index   = src->index;
-
-    self->nameStr = strHashValue_Intern(src->nameStr);
-    self->owned   = 1;
-    self->typeTag = src->typeTag;
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  grmShaderFxNode — Shader FX Parameter Linked List
-// ═══════════════════════════════════════════════════════════════════════════════
-
-struct grmShaderFxNode {
-    uint8_t          pad_00[16]; // +0x00: parameter data (overlaps grmShaderParam)
-    void*            name;       // +0x10: interned name string
-    uint8_t          pad_14[4];  // +0x14
-    grmShaderFxNode* next;       // +0x18: next node in linked list
-};
-
-/**
- * grmShaderFxNode_DestroyRecursive  @ 0x820EF008 | size: 0x54
- *
- * Recursively destroys a shader FX node linked list.  For each node:
- *   1. Releases the parameter value (type-based cleanup)
- *   2. Frees the interned name string
- *   3. Recurses into the next node
- *   4. Frees the node itself
- */
-void grmShaderFxNode_DestroyRecursive(grmShaderFxNode* self, int flags)
-{
-    grmShaderParam_ReleaseValue(reinterpret_cast<grmShaderParam*>(self));
-    rage_free(self->name);
-
-    if (self->next != nullptr) {
-        grmShaderFxNode_DestroyRecursive(self->next, 1);
-    }
-
     rage_free(self);
 }
 
@@ -431,42 +311,5 @@ void grmGeomIndexBuffer_Destroy(grmGeomIndexBuffer* self)
     rage_free(self);
 }
 
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  grmShaderPreset — Global Shader Preset Registry Lookup
-// ═══════════════════════════════════════════════════════════════════════════════
-
-struct grmShaderPresetEntry {
-    uint8_t  pad[8];    // +0x00
-    char*    name;      // +0x08: preset name string
-    uint8_t  rest[16];  // +0x0C
-};
-
-// Global shader preset registry
-extern int32_t              g_shaderPresetCount;  // @ 0x8260635C
-extern grmShaderPresetEntry* g_shaderPresetArray; // @ 0x82606364
-
-/**
- * grmShaderPreset_FindByName  @ 0x820F5FC0 | size: 0x80
- *
- * Searches the global shader preset registry for a preset matching the
- * given name (case-insensitive).  The name is first normalized to
- * lowercase with forward slashes via strNormalizePath.
- *
- * Returns the preset index on match, or -1 if not found.
- */
-int32_t grmShaderPreset_FindByName(const char* name)
-{
-    char normalizedName[1024];
-    strNormalizePath(normalizedName, name, 1024);
-
-    for (int32_t i = 0; i < g_shaderPresetCount; i++) {
-        if (_stricmp(normalizedName, g_shaderPresetArray[i].name) == 0) {
-            return i;
-        }
-    }
-
-    return -1;
-}
 
 } // namespace rage

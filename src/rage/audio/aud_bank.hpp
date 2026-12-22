@@ -19,13 +19,8 @@ public:
     audBank(const audBank&) = delete;
     audBank& operator=(const audBank&) = delete;
 
-    /**
-     * Reads the description file ($/audio/TDFiles/<bank>.td), creates the entries and, unless onlyDescription is set,
-     * loads the bank @ 0x82164DC8 | size: 0x374. Not decompiled.
-     */
-    bool LoadDescription(const char* pKey, const char* pName, bool onlyDescription);
-
-    bool LoadBank(int32_t unk);     // @ 0x82164768
+    bool LoadDescription(const char* pKey, const char* pName, bool onlyDescription);  // @ 0x82164DC8
+    bool LoadBank(bool unused1, int32_t unused2, int32_t streamBuffer);  // @ 0x82164768
     void RemoveUser(bool wait);     // @ 0x82164AB0
     bool IsLoaded() const;          // @ 0x82164D48
     bool IsLoading() const;         // @ 0x82164D90
@@ -36,8 +31,8 @@ public:
     int32_t     m_numOwners = 0;    // +0x0C  successful audBankMgr::AddBank calls
     int32_t     m_bank = -1;        // +0x10  number in the driver, -1 when not resident
     int32_t     m_numEntries = 0;   // +0x14
-    int32_t     m_unk18 = 0;        // +0x18  read from the description file, sent to the driver
-    int32_t     m_unk1C = 0;        // +0x1C  number of lines that the description file has after m_unk18
+    int32_t     m_packetSize = 0;   // +0x18  bytes that a stream reads at once
+    int32_t     m_unk1C = 0;        // +0x1C  number of lines that the description file has after m_packetSize
     std::string m_name;             // +0x20
     audStringMap<audBankEntry*> m_entries;  // +0x28
 };

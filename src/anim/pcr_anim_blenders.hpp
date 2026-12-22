@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include "anim/pcr_face_anim_blender.hpp"
 #include "game/data/xml_data_node.hpp"
 #include "game/data/xml_tree.hpp"
 #include "rage/animation/anim_player.hpp"
@@ -63,6 +64,15 @@ template <class T> struct AnimArray {
     T*       m_data = nullptr;
     uint16_t m_count = 0;
     uint16_t m_capacity = 0;
+
+    /** Sets the number of entries; an array that has none yet is allocated. @ 0x8240A250 */
+    void SetCount(uint32_t count) {
+        if (m_capacity == 0) {
+            m_capacity = static_cast<uint16_t>(count);
+            m_data = count != 0 ? new T[count] : nullptr;
+        }
+        m_count = static_cast<uint16_t>(count);
+    }
 };
 
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */
@@ -85,30 +95,6 @@ struct pcrPostPointBlender : pcrEmoteBlender {
 
     /** Least played emote that suits the player's emotion and fits; -1 if none. @ 0x820DE040 */
     int32_t SelectEmote() const;
-};
-
-/**
- * Plays face animations (vtable @ 0x820276D0). Only the members used by
- * pcrFaceAnimBlender_StartPostPoint are known. The destructor, 0x820C0C50
- * with body 0x820C1188, is not decompiled.
- */
-struct pcrFaceAnimBlender {
-    struct FaceClipState {
-        uint8_t     m_pad00[0x14];  // +0x00
-        float       m_unk14;        // +0x14
-        const char* m_name;         // +0x18
-    };
-
-    void**         m_vtable;        // +0x00
-    uint8_t        m_unk04;         // +0x04  0: no face animation is started
-    uint8_t        m_pad05[0x3F];   // +0x05
-    FaceClipState* m_active;        // +0x44
-    uint8_t        m_pad48[0x68];   // +0x48
-    struct {
-        void**   m_buckets;
-        uint16_t m_bucketCount;
-        uint16_t m_entryCount;
-    }              m_postPointClips;  // +0xB0  body clip name to FaceClipState*
 };
 
 /** Starts the post-point animation of a player state and the matching face. @ 0x820CC490 */

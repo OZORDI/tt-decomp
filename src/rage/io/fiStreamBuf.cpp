@@ -226,6 +226,25 @@ extern "C" std::int32_t fiStreamBuf_Close(fiStreamBuf* stream) {
     return 0;
 }
 
+/** fiStreamBuf_ReadShorts @ 0x822E3C68 | size: 0x6C — reads little-endian values; returns how many */
+extern "C" std::int32_t fiStreamBuf_ReadShorts(fiStreamBuf* stream, std::uint16_t* values, std::int32_t count) {
+    const std::int32_t read = fiStreamBuf_Read(stream, values, count * 2) >> 1;
+    for (std::int32_t i = 0; i < read; ++i) {
+        values[i] = static_cast<std::uint16_t>(values[i] << 8 | values[i] >> 8);
+    }
+    return read;
+}
+
+/** fiStreamBuf_ReadInts @ 0x822E3CD8 | size: 0x78 — reads little-endian values; returns how many */
+extern "C" std::int32_t fiStreamBuf_ReadInts(fiStreamBuf* stream, std::uint32_t* values, std::int32_t count) {
+    const std::int32_t read = fiStreamBuf_Read(stream, values, count * 4) >> 2;
+    for (std::int32_t i = 0; i < read; ++i) {
+        const std::uint32_t value = values[i];
+        values[i] = value << 24 | (value & 0xFF00) << 8 | (value >> 8 & 0xFF00) | value >> 24;
+    }
+    return read;
+}
+
 // Legacy entry points keep their calling contract and discard the native result.
 extern "C" void fiStreamBuf_Read_stub(void* stream, void* destination, std::uint32_t count) {
     fiStreamBuf_Read(static_cast<fiStreamBuf*>(stream), destination, SignedPositionWord(count));
@@ -233,14 +252,4 @@ extern "C" void fiStreamBuf_Read_stub(void* stream, void* destination, std::uint
 
 extern "C" void fiStreamBuf_Close_stub(void* stream) {
     fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// XAPO — Xbox Audio Processing Objects helper.
-// Extracts frame-count / sample-buffer metadata from a platform buffer
-// descriptor. Consumed by CDelayEffect::Process and CPeakMeterEffect::Process
-// in pong_audio_effects.cpp.
-// ─────────────────────────────────────────────────────────────────────────────
-extern "C" void xapo_UnpackBuffer(void* buffer, void* outInfo) {
-    (void)buffer; (void)outInfo;
 }

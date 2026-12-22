@@ -15,6 +15,12 @@ namespace rage {
 
 char*       g_audBankPath = nullptr;  // @ 0x825EBCB4
 const char* g_audPathArgument = nullptr;  // @ 0x825CA90C  value of the command line option "audiopath"
+float       g_audUnk825EBCA4 = 0.0f;
+
+bool g_audHandles3d = false;
+bool g_audHandlesAttenuation = false;
+bool g_audHandlesDoppler = false;
+bool g_audHandlesGroups = false;
 
 /** audControlMgr::audControlMgr @ 0x82160048 | size: 0x60 */
 audControlMgr::audControlMgr(bool isEnabled) : m_isEnabled(isEnabled) {
@@ -46,12 +52,11 @@ audControlMgr::~audControlMgr() {
 /**
  * audControlMgr::Init @ 0x82160280 | size: 0x294
  *
- * The parameters are those of audDriver_Start. The original also sets a float at 0x825EBCA4, which belongs to the
- * game's sound manager, to 0.
+ * The parameters are those of audDriver_Start.
  */
-void audControlMgr::Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap) {
+void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap, audHeap* pDriverHeap) {
     if (m_isEnabled) {
-        audDriver_Start(bufferSize, unk, pUnkHeap, pHeap);
+        audDriver_Start(packetSize, pSettingsName, pSampleHeap, pDriverHeap);
     }
     if (!g_audDriverStarted) {
         m_isEnabled = false;
@@ -65,11 +70,17 @@ void audControlMgr::Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* 
     g_pAudBankMgr = new audBankMgr;
     g_audBankPath = rage_strDuplicate(path.c_str());
 
+    g_audUnk825EBCA4 = 0.0f;
     g_audControls = nullptr;
     g_audDefaultGroup = nullptr;
     audVoiceSfx::CreateVoices(g_audNumSfx);
     audVoiceStream::CreateVoices(g_audNumStreams, path.c_str());
     g_audDefaultGroup = new audControlGroup(true, "Default");
+
+    g_audHandles3d = g_audDriverSettings.m_handles3d;
+    g_audHandlesAttenuation = g_audDriverSettings.m_handlesAttenuation;
+    g_audHandlesDoppler = g_audDriverSettings.m_handlesDoppler;
+    g_audHandlesGroups = g_audDriverSettings.m_handlesGroups;
 }
 
 /** audControlMgr::Update @ 0x82160518 | size: 0x60 */

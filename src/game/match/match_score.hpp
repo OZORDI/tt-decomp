@@ -45,6 +45,8 @@ struct MatchScore {
     bool IsGamePoint() const;
     /** @ 0x82101200 | size: 0xA0 — a player can win the match with the next point. */
     bool IsMatchPoint() const;
+    /** @ 0x82101480 | size: 0x6C — the other player serves next. When both could win soon, that is so after each point. */
+    bool IsServeChange() const;
     /** @ 0x821015F0 | size: 0x78 — the end of the match for the rules with m_unk0C set. */
     bool IsLastGameOver() const;
 };

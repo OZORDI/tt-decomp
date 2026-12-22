@@ -196,7 +196,7 @@ struct io {
 struct LoopObject {
     uint8_t _pad[496];             // +0x00
     int m_counter;                 // +0x1F0 (496)
-    uint8_t _pad2[80];             // +0x1F4
+    uint8_t _pad2[76];             // +0x1F4
     uint8_t m_pauseFlag;           // +0x240 (576)
     uint8_t _pad3;                 // +0x241
     uint8_t m_activeFlag;          // +0x242 (578)

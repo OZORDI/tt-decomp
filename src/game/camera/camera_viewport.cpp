@@ -62,10 +62,10 @@ float cameraViewport::GetAspectRatio() const {
     if (m_aspectRatio != 0.0f) {
         return m_aspectRatio;
     }
-    if (m_unk324 == 0.0f) {
+    if (m_fullWindow.m_height == 0.0f) {
         return 1.0f;
     }
-    return static_cast<float>(m_width) * m_unk320 / (static_cast<float>(m_height) * m_unk324);
+    return static_cast<float>(m_width) * m_fullWindow.m_width / (static_cast<float>(m_height) * m_fullWindow.m_height);
 }
 
 /**

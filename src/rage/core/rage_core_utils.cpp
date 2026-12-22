@@ -428,16 +428,6 @@ extern "C" void rage_GameLoopThreadEntry(void* singleton) {
 }
 
 /**
- * rage_SetRenderMode — Set the current rendering mode
- *
- * Controls whether the renderer is in normal, wireframe, debug, etc. mode.
- */
-extern "C" void rage_SetRenderMode(int mode) {
-    (void)mode;
-    // TODO: implement when renderer is more complete
-}
-
-/**
  * rage_RenderDebugOverlay — Render debug overlay information
  *
  * Draws FPS counter, memory stats, and other debug info on screen.

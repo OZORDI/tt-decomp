@@ -1,21 +1,14 @@
 /**
  * ph_bound_tapered_capsule.cpp — rage::phBoundTaperedCapsule
- * [vtable @ 0x82064FBC]: two spheres of different radius on the local y axis,
+ * (vtable 0x82064FBC): two spheres of different radius on the local y axis,
  * end A at -y and end B at +y, joined by a cone.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * ContainsPoint (0x8233B020), TestSegment (0x8233B1F8), TestMovingSphere
- * (0x8233ADA8) and the other collision slots are not decompiled.
+ * Slots 18 to 24, 28, 29 and 36 are not decompiled.
  */
 
 #include "ph_bound_layout.hpp"
 #include "ph_physics.hpp"
-
-static float phLargerRadius(const phBoundTaperedCapsuleLayout* capsule) {
-    const float a = capsule->m_radiusA.x;
-    const float b = capsule->m_radiusB.x;
-    return phSelect(a - b, a, b);
-}
 
 /** SetDimensions @ 0x8233A910 | size: 0xF0. Recentres the bound and calls slot 37. */
 void phBoundTaperedCapsule_SetDimensions(void* thisPtr, float radiusA, float radiusB, float length) {

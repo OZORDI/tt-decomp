@@ -87,6 +87,18 @@ int fiAsciiTokenizer::GetToken(char* out, int outSize) {
     return reinterpret_cast<fiAsciiTokenizerState*>(this)->ReadToken(out, outSize);
 }
 
+/** fiAsciiTokenizer::SkipLine @ 0x822E5C00 | size: 0xC8 */
+void fiAsciiTokenizer::SkipLine() {
+    int character;
+    do {
+        character = m_pushbackCount != 0 ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
+                                         : fiStreamBuf_ReadByte(m_pStream);
+        if (character == '\n') {
+            ++m_lineNumber;
+        }
+    } while (character != '\n' && character != -1);
+}
+
 /** ExpectToken @ 0x822E58A8 | size: 0x60 */
 void fiAsciiTokenizer::ExpectToken(const char* expected) {
     char token[64];

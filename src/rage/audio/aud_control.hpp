@@ -5,26 +5,29 @@
 #pragma once
 
 #include "aud_voice.hpp"
+#include "rage/parFileIO.hpp"
 
 namespace rage {
+
+struct audHeap;
 
 /**
  * audControlGroup  [vtable @ 0x8203572C]
  *
- * Controls that share a volume and are paused together. The groups form a list. The original derives from a class that
- * loads and saves the parameters (slots 1 and 2, and the member at +0x04), which is not decompiled.
+ * Controls that share a volume and are paused together. The groups form a list. Every group reads and writes the
+ * parameters of all groups, in tune/audio/ControlGroup.mix.
  */
-class audControlGroup {
+class audControlGroup : public parFileIO {
 public:
     audControlGroup(bool muteOnPause, const char* pName);                       // @ 0x82162558
-    virtual ~audControlGroup();                                                 // [0] @ 0x82162638
+    ~audControlGroup() override;                                                // [0] @ 0x82162638
     audControlGroup(const audControlGroup&) = delete;
     audControlGroup& operator=(const audControlGroup&) = delete;
 
-    virtual void RegisterFields(void* pParser);                                 // [3] @ 0x82162AD0 (was RegisterAllParameters)
-    virtual void PostLoad();                                                    // [4] @ 0x821628C8 (was ApplyAllParameters)
-    virtual const char* GetDirectory() const { return "tune\\audio"; }          // [6] @ 0x82162548
-    virtual const char* GetFileType() const { return "mix"; }                   // [7] @ 0x82162538 (was GetExtension)
+    void RegisterFields(void* pParser) override;                                // [3] @ 0x82162AD0
+    void PostLoad() override;                                                   // [4] @ 0x821628C8
+    const char* GetDirectory() const override { return "tune\\audio"; }         // [6] @ 0x82162548
+    const char* GetFileType() const override { return "mix"; }                  // [7] @ 0x82162538
     virtual float GetMasterVolume() const;                                      // [8] @ 0x82162888
     virtual float GetDirectVolume() const { return m_directVolume; }            // [9] @ 0x82162528
     virtual float GetReverbVolume() const { return m_reverbVolume; }            // [10] @ 0x82160768
@@ -45,7 +48,6 @@ public:
     void SetPaused(bool isPaused);                                              // @ 0x82162B48
     void Release();                                                             // inlined in the original
 
-    char*            m_pTypeName;              // +0x04  "ControlGroup"
     uint32_t         m_unk08 = 0;              // +0x08
     float            m_currentVolume = 1.0f;   // +0x0C  GetMasterVolume at the last change
     float            m_sentVolume = -1.0f;     // +0x10  last volume that was sent to the driver
@@ -76,7 +78,7 @@ enum audControlChange : uint32_t {
     kAudChangeEffect       = 0x040,
     kAudChangePosition     = 0x080,
     kAudChangeDistances    = 0x100,
-    kAudChangeUnk200       = 0x200,  // only tested together with the previous two
+    kAudChangeRolloff      = 0x200,
 };
 
 enum audControlState : int32_t {
@@ -114,16 +116,27 @@ public:
     virtual bool Is3d() const { return false; }                          // [18]
     virtual bool IsActive() const { return m_state != kAudControlStopped; }  // [19] @ 0x82160780
 
-    void Link();    // inlined in the original
+    void Link();
     void Unlink();  // @ 0x821624C8
+
+    // Inlined in the original.
+    void SetReverbVolume(float volume) {
+        m_reverbVolume = volume;
+        m_changes |= kAudChangeReverbVolume;
+    }
+    void SetEffect(int32_t effect) {
+        m_effect = effect;
+        m_isEffectEnabled = true;
+        m_changes |= kAudChangeEffect;
+    }
 
     audVoice*        m_pVoice = nullptr;                // +0x04
     audBankEntry*    m_pEntry = nullptr;                // +0x08
     audControlGroup* m_pGroup;                          // +0x0C
     audControlState  m_state = kAudControlStopped;      // +0x10
     uint32_t         m_changes = 0;                     // +0x14  audControlChange flags
-    bool             m_isEffectEnabled = false;         // +0x18, bit 6  not initialised by the original
-    bool             m_isLinked = false;                // +0x18, bit 7
+    bool             m_isLinked : 1;                    // +0x18
+    bool             m_isEffectEnabled : 1;             // +0x18
     char*            m_pFileName = nullptr;             // +0x1C  "Direct:..." for a stream that is not in a bank
     float            m_volume = 1.0f;                   // +0x20
     float            m_sentVolume = 1.0f;               // +0x24
@@ -141,8 +154,9 @@ private:
     void PlayEntry(float volume, float reverbVolume, float effectVolume, float pitch);
 };
 
-struct audVector {
+struct alignas(16) audVector {
     float x, y, z;
+    float w;  // not used
 };
 
 /** Axes and position, one per row. */
@@ -155,11 +169,13 @@ struct audMatrix {
 struct audListener {
     static constexpr int32_t kMaxListeners = 4;
 
-    bool      m_unk00 = false;            // +0x00  disables the Doppler effect
-    audVector m_position = {};            // +0x10
-    audVector m_previousPosition = {};    // +0x20
-    audMatrix m_matrix = {{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}, {}};  // +0x30
+    bool      m_unk00;                    // +0x00  disables the Doppler effect
+    audVector m_position;                 // +0x10
+    audVector m_previousPosition;         // +0x20
+    audMatrix m_matrix;                   // +0x30
+    audMatrix m_unk70;                    // +0x70  only written by Reset
 
+    void Reset();                                                          // @ 0x821613C8
     static void Add(const audMatrix& matrix, const audVector* pPosition);  // @ 0x82160EE8
 };
 
@@ -179,6 +195,11 @@ public:
     bool IsActive() const override;                                      // @ 0x821609A8
 
     void SetPosition(const audVector& position);                         // @ 0x82160C98
+    void SetDistances(float minimum, float maximum);                     // inlined in the original
+    void SetRolloff(float rolloff) {                                     // inlined in the original
+        m_rolloff = rolloff;
+        m_changes |= kAudChangeRolloff;
+    }
     void UpdateSpatial();                                                // @ 0x82160D08
     void ComputeSpatial(const audListener& listener, const audVector& position, float& attenuation, float& pan);
                                                                          // @ 0x821610B8
@@ -202,7 +223,8 @@ public:
     explicit audControlMgr(bool isEnabled);                              // @ 0x82160048
     virtual ~audControlMgr();                                            // [0] @ 0x821600A8
 
-    virtual void Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap);  // [1] @ 0x82160280
+    virtual void Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap,
+                      audHeap* pDriverHeap);                      // [1] @ 0x82160280
     virtual void Update();                                               // [2] @ 0x82160518
     virtual void PauseAll();                                             // [3] @ 0x82160578  pauses every group (was EnableAll)
     virtual void ResumeAll();                                            // [4] @ 0x821605C8  resumes every group (was DisableAll)
@@ -213,17 +235,13 @@ public:
     bool m_isEnabled;  // +0x04
 };
 
-/** Owner of a control  [vtable @ 0x82074B88]. */
-struct audControlWrapper {
-    audControl* m_pControl;  // +0x04
+// Copies of the flags of g_audDriverSettings, which audControlMgr::Init takes.
+extern bool g_audHandles3d;           // @ 0x825EB9EF
+extern bool g_audHandlesAttenuation;  // @ 0x825EB9EE
+extern bool g_audHandlesDoppler;      // @ 0x825EBCA0
+extern bool g_audHandlesGroups;       // @ 0x82606418
 
-    virtual ~audControlWrapper();  // [0] @ 0x823F7C88
-    void cleanupControl();         // @ 0x823F7C28
-};
-
-struct audControl2dWrapper : public audControlWrapper {};  // [vtable @ 0x82074BA8]
-struct audControl3dWrapper : public audControlWrapper {};  // [vtable @ 0x82074B98]
-
+extern float            g_audUnk825EBCA4;          // @ 0x825EBCA4  see pongAudioManager::Init
 extern audControl*      g_audControls;             // @ 0x825EBCA8  linked controls
 extern audControlGroup* g_audDefaultGroup;         // @ 0x825EBCAC
 extern audControlGroup* g_audControlGroups;        // @ 0x82606414
@@ -234,5 +252,27 @@ extern bool             g_audForceSpatialUpdate;   // @ 0x8260640F
 
 /** Levels below this count as silence. */
 static constexpr float kAudSilence = 0.005f;  // @ 0x8202D17C
+
+inline void audControl3d::SetDistances(float minimum, float maximum) {
+    const float limited = maximum >= minimum ? maximum : minimum;
+    m_minimumDistance = minimum;
+    m_maximumDistance = limited;
+    m_cullDistanceSquared = limited * limited;
+    m_changes |= kAudChangeDistances;
+}
+
+/** Adds the control to the front of the list. Inlined in the original. */
+inline void audControl::Link() {
+    if (m_isLinked) {
+        return;
+    }
+    if (g_audControls) {
+        g_audControls->m_pPrevious = this;
+    }
+    m_pNext = g_audControls;
+    m_pPrevious = nullptr;
+    g_audControls = this;
+    m_isLinked = true;
+}
 
 }  // namespace rage
