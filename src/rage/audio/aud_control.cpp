@@ -44,20 +44,6 @@ audControl::~audControl() {
     }
 }
 
-/** Adds the control to the front of the list. Inlined in the original. */
-void audControl::Link() {
-    if (m_isLinked) {
-        return;
-    }
-    if (g_audControls) {
-        g_audControls->m_pPrevious = this;
-    }
-    m_pNext = g_audControls;
-    m_pPrevious = nullptr;
-    g_audControls = this;
-    m_isLinked = true;
-}
-
 /** audControl::Unlink @ 0x821624C8 | size: 0x5C */
 void audControl::Unlink() {
     if (g_audControls == this) {

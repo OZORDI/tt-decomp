@@ -41,6 +41,15 @@ static bool IsEqual(const audVector& a, const audVector& b) {
 
 // ── audListener ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** audListener::Reset @ 0x821613C8 | size: 0xBC */
+void audListener::Reset() {
+    m_position = {};
+    m_previousPosition = {};
+    m_matrix = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
+    m_unk70 = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
+    m_unk00 = false;
+}
+
 /**
  * audListener::Add @ 0x82160EE8 | size: 0x1CC
  *
@@ -161,7 +170,7 @@ void audControl3d::SetPosition(const audVector& position) {
 /** audControl3d::UpdateSpatial @ 0x82160D08 | size: 0x1A4 — updates the values that depend on the nearest listener. */
 void audControl3d::UpdateSpatial() {
     if (g_audNumListeners == 0) {
-        g_audListeners[0] = audListener();
+        g_audListeners[0].Reset();
     }
 
     m_listener = 0;

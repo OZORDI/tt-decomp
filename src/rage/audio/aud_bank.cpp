@@ -100,7 +100,7 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
                                                  unk10});
     }
 
-    const bool isLoaded = onlyDescription || LoadBank(-1);
+    const bool isLoaded = onlyDescription || LoadBank(true, 0, -1);
     fiStreamBuf_Close(pStream);
     return isLoaded;
 }
@@ -119,7 +119,7 @@ void audBank::SetEntryBank(int32_t bank) {
  * Adds a user. For the first one, loads the bank and waits until the driver has finished. Returns false after 60
  * seconds or when the driver reports a failure. The stream buffer -1 means that the mixer allocates one.
  */
-bool audBank::LoadBank(int32_t streamBuffer) {
+bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuffer) {
     if (m_numUsers++ != 0 || !audIsEnabled()) {
         return true;
     }

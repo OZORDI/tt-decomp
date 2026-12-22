@@ -116,7 +116,7 @@ public:
     virtual bool Is3d() const { return false; }                          // [18]
     virtual bool IsActive() const { return m_state != kAudControlStopped; }  // [19] @ 0x82160780
 
-    void Link();    // inlined in the original
+    void Link();
     void Unlink();  // @ 0x821624C8
 
     audVoice*        m_pVoice = nullptr;                // +0x04
@@ -158,11 +158,13 @@ struct audMatrix {
 struct audListener {
     static constexpr int32_t kMaxListeners = 4;
 
-    bool      m_unk00 = false;            // +0x00  disables the Doppler effect
-    audVector m_position = {};            // +0x10
-    audVector m_previousPosition = {};    // +0x20
-    audMatrix m_matrix = {{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}, {}};  // +0x30
+    bool      m_unk00;                    // +0x00  disables the Doppler effect
+    audVector m_position;                 // +0x10
+    audVector m_previousPosition;         // +0x20
+    audMatrix m_matrix;                   // +0x30
+    audMatrix m_unk70;                    // +0x70  only written by Reset
 
+    void Reset();                                                          // @ 0x821613C8
     static void Add(const audMatrix& matrix, const audVector* pPosition);  // @ 0x82160EE8
 };
 
@@ -233,5 +235,19 @@ extern bool             g_audForceSpatialUpdate;   // @ 0x8260640F
 
 /** Levels below this count as silence. */
 static constexpr float kAudSilence = 0.005f;  // @ 0x8202D17C
+
+/** Adds the control to the front of the list. Inlined in the original. */
+inline void audControl::Link() {
+    if (m_isLinked) {
+        return;
+    }
+    if (g_audControls) {
+        g_audControls->m_pPrevious = this;
+    }
+    m_pNext = g_audControls;
+    m_pPrevious = nullptr;
+    g_audControls = this;
+    m_isLinked = true;
+}
 
 }  // namespace rage
