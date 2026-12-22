@@ -8,7 +8,7 @@
  *
  * NOTE (open): fiAsciiTokenizer and fiDevice/fiPackfile have typed virtual
  *       methods; the remaining `vfn_N()` slots on fiBinTokenizer,
- *       fiDeviceLocal, fiDeviceMemory, fiDeviceTcpIp, and fiSerialize still
+ *       fiDeviceLocal, fiDeviceMemory, and fiDeviceTcpIp still
  *       need return types / params filled from recomp/structured_pass5_final/.
  */
 #pragma once
@@ -223,22 +223,6 @@ struct fiPackfile {
 
     // ── non-virtual methods (from debug strings) ──
     void Open();
-};
-
-// ── rage::fiSerialize  [vtable @ 0x8205A67C] ──────────────────────────
-struct fiSerialize {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x822e7ae8
-    virtual void vfn_3();  // [3] @ 0x822e79d0
-    virtual void vfn_5();  // [5] @ 0x822e7898
-    virtual void vfn_6();  // [6] @ 0x822e7768
-    virtual void vfn_7();  // [7] @ 0x822e7648
-    virtual void vfn_8();  // [8] @ 0x822e7530
-    virtual void vfn_9();  // [9] @ 0x822e73c0
-    virtual void vfn_10();  // [10] @ 0x822e7c00
-    virtual void vfn_11();  // [11] @ 0x822e7e58
 };
 
 // ── rage::fiTokenizer  [vtable @ 0x8205A594] ──────────────────────────

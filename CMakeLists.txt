@@ -107,6 +107,7 @@ set(SOURCES
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
+    src/rage/io/fiSerialize.cpp
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/cmOperatorAttributes.cpp
     src/rage/io/cmOperatorTree.cpp
@@ -361,7 +362,7 @@ set(SOURCES
     src/scene/sg_drawable.cpp
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
-    src/ui/cv_ui.cpp
+    src/rage/curve/cv_curve.cpp
     src/ui/hud.cpp
     src/ui/hud_boot.cpp
     src/ui/hud_credits.cpp

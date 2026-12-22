@@ -2,7 +2,7 @@
  * fiAsciiTokenizer.hpp — text tokenizer over a buffered stream
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * rage::fiAsciiTokenizer, vtable @ 0x8202777C (38 slots). fiBinTokenizer derives from
+ * rage::fiAsciiTokenizer, vtable @ 0x8202777C (40 slots). fiBinTokenizer derives from
  * it and overrides the same slots for binary files.
  *
  * Reading comes in three flavours: plain values, "Match" values that read and drop one
@@ -55,6 +55,8 @@ public:
     virtual bool  WriteInt(int value);                                    // [35] @ 0x822E6A40
     virtual bool  WriteStringPadded(const char* text, unsigned tabCount); // [36] @ 0x822E6998
     virtual bool  WriteString(const char* text);                          // [37] @ 0x822E6D00
+    virtual bool  WriteChar(int value) { return fiAsciiTokenizer::WriteInt(value); }   // [38] @ 0x822E6A40 (same body as slot 35)
+    virtual bool  WriteShort(int value) { return fiAsciiTokenizer::WriteInt(value); }  // [39] @ 0x822E6A40 (same body as slot 35)
 
     /** Read one token and compare it with `expected`, ignoring case. The original result of
      *  the comparison is left in r3 but no caller uses it. */

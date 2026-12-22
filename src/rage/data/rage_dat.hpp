@@ -78,11 +78,6 @@ private:
     datParserRecord m_records[kNumPooledRecords]; // +0x54
 };
 
-class datSerialize {
-public:
-    virtual ~datSerialize();  // @ 0x822E7378
-};
-
 /**
  * dcamPolarCam_ProcessInput @ 0x823F7128 | size: 0x5D8
  * Moves the camera by its buttons. Returns true if anything changed.

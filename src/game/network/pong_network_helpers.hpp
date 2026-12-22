@@ -265,46 +265,4 @@ struct NumberedEntry {
 };
 int CompareNumbers(const NumberedEntry* a, const NumberedEntry* b);   // @ 0x82329E68
 
-// ── serialization ───────────────────────────────────────────────────────────
-
-/** rage::datSerialize. Only the functions used here are declared; the comments give the slots. */
-class Serializer {
-public:
-    virtual ~Serializer() = default;
-    virtual void Word(uint32_t& value) = 0;                   // [2]
-    virtual void Int(int32_t& value) = 0;                     // [3]
-    virtual void Short(uint16_t& value) = 0;                  // [6]
-    virtual void WriteText(const char* text) = 0;             // [10]
-    virtual void ReadText(char* text, int size) = 0;          // [11]
-
-    bool IsLoading() const { return (m_flags & 1) != 0; }
-
-    uint32_t m_flags = 0;   // +0x04
-};
-
-/** Arguments for a string. With m_ppText null the buffer has a fixed size and the length is not stored. */
-struct TextField {
-    char*    m_text;       // +0x00
-    int32_t  m_size;       // +0x04
-    char**   m_ppText;     // +0x08  where the owner keeps the buffer
-    int32_t* m_pSize;      // +0x0C
-};
-
-/** Arguments for an array. With m_ppData null the array cannot grow. */
-template <class T, class Count>
-struct ArrayField {
-    T*     m_pData;        // +0x00
-    T**    m_ppData;       // +0x04  where the owner keeps the array
-    Count* m_pCount;       // +0x08
-    Count  m_count;        // +0x0C
-};
-
-struct WordPair  { uint32_t m_words[2]; };
-struct Block360  { uint32_t m_words[90]; };
-
-Serializer& Serialize(Serializer& stream, TextField& field);                         // @ 0x8222DEE0
-Serializer& Serialize(Serializer& stream, ArrayField<uint32_t, int32_t>& field);     // @ 0x82232940
-Serializer& Serialize(Serializer& stream, ArrayField<Block360, uint16_t>& field);    // @ 0x82232B50
-Serializer& Serialize(Serializer& stream, ArrayField<WordPair, uint16_t>& field);    // @ 0x822374F8
-
 } // namespace pongnet_misc

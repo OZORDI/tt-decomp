@@ -94,8 +94,6 @@ datParserRecord::~datParserRecord() {
     Cleanup();
 }
 
-datSerialize::~datSerialize() = default;
-
 class netBBAllocator::Backend {
 public:
     virtual ~Backend() = default;
