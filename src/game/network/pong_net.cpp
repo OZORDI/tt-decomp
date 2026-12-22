@@ -55,7 +55,7 @@ namespace pongnet {
 
 namespace {
 
-constexpr int kInfinite = -1;
+constexpr int kWaitForever = -1;
 constexpr int kNetworkIsReady = 0x14C;   // in the match settings, bool
 constexpr int kIsHost = 0x14D;           // in the match settings, bool
 
@@ -158,14 +158,14 @@ NetLoadingThread::NetLoadingThread()
 }
 
 bool NetLoadingThread::ReadFlag(const bool& flag) const {
-    sysThread_WaitTimeout(m_hLock, kInfinite);
+    sysThread_WaitTimeout(m_hLock, kWaitForever);
     const bool value = flag;
     sysIpcReleaseSema(m_hLock, 1, nullptr);
     return value;
 }
 
 void NetLoadingThread::WriteFlag(bool& flag) {
-    sysThread_WaitTimeout(m_hLock, kInfinite);
+    sysThread_WaitTimeout(m_hLock, kWaitForever);
     flag = true;
     sysIpcReleaseSema(m_hLock, 1, nullptr);
 }
@@ -177,7 +177,7 @@ bool NetLoadingThread::IsActive() const {
 /** NetLoadingThread::~NetLoadingThread @ 0x823D1388 | size: 0xC0 */
 NetLoadingThread::~NetLoadingThread() {
     if (m_isActive) {
-        sysThread_WaitTimeout(m_hStart, kInfinite);
+        sysThread_WaitTimeout(m_hStart, kWaitForever);
     }
     WriteFlag(m_isStopRequested);
     sysIpcReleaseSema(m_hStart, 1, nullptr);
@@ -197,7 +197,7 @@ int NetLoadingThread::ThreadMain(void* thread) {
 /** NetLoadingThread::Run @ 0x823D1448 | size: 0xE8 */
 void NetLoadingThread::Run() {
     do {
-        sysThread_WaitTimeout(m_hStart, kInfinite);
+        sysThread_WaitTimeout(m_hStart, kWaitForever);
         if (PongNet::Get()->m_loadingThread.IsActive() && g_pLiveManager != nullptr) {
             xam_C3E8_g(g_pLiveManager);
             pg_SleepYield(1);

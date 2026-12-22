@@ -24,7 +24,7 @@ public:
     virtual ~AckHandling();   // [0] @ 0x823D3480, body @ 0x823D34D0
 
     /** Starts to wait for the acknowledgement of a message. @ 0x823D3640 */
-    void Add(const netCallback& onAcknowledged, uint16_t sequence);
+    void Add(const netCallback& onAcknowledged, const uint16_t& sequence);
     /** Handles a received acknowledgement. @ 0x823D3740 */
     void ProcessSequence(uint16_t sequence);
     /** Gives up on messages that are older than 5 seconds. @ 0x823D3530 */
