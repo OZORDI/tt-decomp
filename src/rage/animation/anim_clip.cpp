@@ -6,6 +6,59 @@
 #include "rage/animation/anim_frame.hpp"
 
 /**
+ * AnimClip::~AnimClip @ 0x82248438 | size: 0x7C
+ */
+AnimClip::~AnimClip() {
+    Clear();
+    if (m_channelCapacity != 0) {
+        delete[] m_channels;
+    }
+}
+
+/**
+ * AnimClip::Clear @ 0x82248720 | size: 0x108
+ */
+void AnimClip::Clear() {
+    const int count = m_channelCount;
+    for (int i = 0; i < count; ++i) {
+        delete m_channels[i];
+        m_channels[i] = nullptr;
+    }
+    delete[] m_channels;
+    m_channels = nullptr;
+    m_channelCount = 0;
+    m_channelCapacity = 0;
+    delete[] m_name;
+    m_name = nullptr;
+}
+
+/** Inlined wherever the original deletes a channel. */
+AnimChannel::~AnimChannel() {
+    Clear();
+    if (m_curveCapacity != 0) {
+        delete[] m_curves;
+    }
+}
+
+/**
+ * AnimChannel::Clear @ 0x8224D5B8 | size: 0xB4
+ */
+void AnimChannel::Clear() {
+    const int count = m_curveCount;
+    for (int i = 0; i < count; ++i) {
+        AnimCurve* curve = m_curves[i];
+        if (curve != nullptr) {
+            ((void (*)(AnimCurve*, int))curve->m_vtable[0])(curve, 1);
+        }
+        m_curves[i] = nullptr;
+    }
+    delete[] m_curves;
+    m_curves = nullptr;
+    m_curveCount = 0;
+    m_curveCapacity = 0;
+}
+
+/**
  * AnimClip_Sample @ 0x822488E0 | size: 0x214
  *
  * Walks the clip's channels and the frame's dofs together, since both are

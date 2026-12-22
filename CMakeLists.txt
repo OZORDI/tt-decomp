@@ -130,7 +130,10 @@ set(SOURCES
     src/rage/animation/anim_clip.cpp
     src/rage/animation/anim_frame.cpp
     src/rage/animation/anim_frame_dofs.cpp
+    src/rage/animation/motion_clip.cpp
     src/rage/animation/motion_clip_factory.cpp
+    src/rage/animation/motion_points.cpp
+    src/rage/animation/registration_curve.cpp
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
@@ -313,7 +316,6 @@ set(SOURCES
     src/anim/anim_sequence.cpp
     src/anim/clip_player.cpp
     src/anim/court_region.cpp
-    src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
     src/anim/player_anim_state.cpp
     src/anim/resource_fixup.cpp

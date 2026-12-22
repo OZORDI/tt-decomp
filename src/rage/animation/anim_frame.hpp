@@ -62,15 +62,21 @@ struct AnimClip {
         kHasMover = 1 << 4,  // dofs 5 and 6 hold the root motion
     };
 
-    void**        m_vtable;        // +0x00
-    uint32_t      m_flags;         // +0x04
-    uint16_t      m_unk08;         // +0x08
-    uint16_t      m_frameCount;    // +0x0A
-    float         m_duration;      // +0x0C
-    uint8_t       m_pad10[0x10];   // +0x10
-    const char*   m_name;          // +0x20
-    AnimChannel** m_channels;      // +0x24
-    uint16_t      m_channelCount;  // +0x28
+    AnimClip() = default;
+    AnimClip(const AnimClip&) = delete;
+    virtual ~AnimClip();                        // [0] @ 0x82248438
+    void Clear();                               // @ 0x82248720
+
+    uint32_t      m_flags = 0;              // +0x04
+    uint16_t      m_refCount = 1;           // +0x08
+    uint16_t      m_frameCount = 0;         // +0x0A
+    float         m_duration = 0.0f;        // +0x0C
+    float         m_displacement[4] = {};   // +0x10  how far the mover gets
+    char*         m_name = nullptr;         // +0x20  owned
+    AnimChannel** m_channels = nullptr;     // +0x24  owned, like the channels
+    uint16_t      m_channelCount = 0;       // +0x28
+    uint16_t      m_channelCapacity = 0;    // +0x2A
+    uint32_t      m_unk2C = 0;              // +0x2C
 };
 
 /** Which values of a bone an animation may set. The single bits are not known. */
@@ -137,10 +143,10 @@ struct AnimLocalBone {
     uint32_t      m_unk4C;       // +0x4C
 };
 
-/** Optional replacement for AnimBone::m_restPosition when skinning. */
+/** Optional replacement for the rest pose of the bones. */
 struct AnimSkinOrigins {
-    uint32_t     m_unk00;        // +0x00
-    const float (*m_origins)[4]; // +0x04
+    const float (*m_offsets)[4];  // +0x00  instead of AnimBone::m_restTranslation
+    const float (*m_origins)[4];  // +0x04  instead of AnimBone::m_restPosition
 };
 
 struct AnimSkeleton {
@@ -420,6 +426,9 @@ void AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const flo
 
 /** Frees what a skeleton owns and clears it. @ 0x8214C788 */
 void AnimSkeleton_Release(AnimSkeleton* skeleton);
+
+/** Frees all memory of a skeleton that is part of something else; always inlined in the original. */
+void AnimSkeleton_Destroy(AnimSkeleton* skeleton);
 
 /** Frees a skeleton and everything it owns. @ 0x820C5658 */
 void AnimSkeleton_Delete(AnimSkeleton* skeleton);

@@ -488,11 +488,15 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
     *skeleton = {};
 }
 
-/** AnimSkeleton_Delete @ 0x820C5658 | size: 0x58 */
-void AnimSkeleton_Delete(AnimSkeleton* skeleton) {
+void AnimSkeleton_Destroy(AnimSkeleton* skeleton) {
     AnimSkeleton_Release(skeleton);
     if (skeleton->m_poseCapacity && skeleton->m_poseSlots) {
         mfResource_Free(skeleton->m_poseSlots, 3);
     }
+}
+
+/** AnimSkeleton_Delete @ 0x820C5658 | size: 0x58 */
+void AnimSkeleton_Delete(AnimSkeleton* skeleton) {
+    AnimSkeleton_Destroy(skeleton);
     rage_free(skeleton);
 }

@@ -53,10 +53,17 @@ struct AnimChannel {
         kCurvesWithoutW = 0x20,  // rotations only: w follows from the unit length
     };
 
-    uint8_t     m_type;    // +0x00
-    uint8_t     m_format;  // +0x01
-    uint16_t    m_id;      // +0x02
-    AnimCurve** m_curves;  // +0x04
+    AnimChannel() = default;
+    AnimChannel(const AnimChannel&) = delete;
+    ~AnimChannel();
+    void Clear();  // @ 0x8224D5B8
+
+    uint8_t     m_type;                // +0x00
+    uint8_t     m_format;              // +0x01
+    uint16_t    m_id;                  // +0x02
+    AnimCurve** m_curves = nullptr;    // +0x04  owned, like the curves
+    uint16_t    m_curveCount = 0;      // +0x08
+    uint16_t    m_curveCapacity = 0;   // +0x0A
 
     int GetFormat() const { return m_format & kFormatMask; }
     int GetKind() const { return m_format & 0x0F; }

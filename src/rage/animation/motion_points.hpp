@@ -1,0 +1,87 @@
+/**
+ * motion_points.hpp - poses as points, and where a root stands
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * The motion framework compares two poses by the distance between the joints,
+ * after it has moved one of them over the ground so that they fit best.
+ *
+ * Offsets are those of the original 32-bit layout; pointers are native.
+ */
+#pragma once
+
+#include "rage/animation/anim_frame.hpp"
+
+#include <cstdint>
+#include <vector>
+
+namespace rage {
+
+/** Where a root stands and which way it faces. Only the ground plane counts. */
+struct mfRootSample {
+    float   m_heading;      // +0x00  radians
+    uint8_t m_pad04[0x0C];  // +0x04
+    float   m_position[4];  // +0x10
+
+    /** Reads both from a root matrix; the heading is from 0 to 2 pi. @ 0x822347E8 */
+    void Set(const float* matrix);
+};
+
+struct mfMatrix {
+    operator float*() { return m_values; }
+    operator const float*() const { return m_values; }
+
+    float m_values[16];
+};
+
+/** Keeps the heading and the place on the ground of a matrix. @ 0x822344B8 */
+mfMatrix Matrix_FlattenY(const float* matrix);
+
+struct mfPoint {
+    float m_values[4];
+};
+
+struct mfBox {
+    mfBox();
+    void Expand(const float* point);  // @ 0x82237C18
+
+    float m_min[4];  // +0x00
+    float m_max[4];  // +0x10
+};
+
+/** The joints of a pose. */
+struct mfPointCloud {
+    std::vector<mfPoint> m_points;  // +0x00
+    uint32_t             m_pad0C;   // +0x0C
+    mfBox                m_box;     // +0x10
+
+    void Add(const mfPoint& point);  // @ 0x82237F60
+    /** The joints from one bone up to and with another, or everything below the first. @ 0x82237FE8 */
+    void AddBones(const AnimSkeleton* skeleton, AnimBone* first, AnimBone* last);
+    /** The 13 joints of hips and legs. @ 0x822380C8 */
+    void AddLowerBody(const AnimSkeleton* skeleton);
+    /** The 31 joints of the whole body, without hands and face. @ 0x822381B8 */
+    void AddBody(const AnimSkeleton* skeleton);
+    /** The body in the pose of a frame, on the skeleton of the clip factory. @ 0x822383B0 */
+    void AddFrame(const AnimFrame* frame);
+};
+
+/** Mean x and z. @ 0x82237CF8 */
+void GetGroundCenter(const std::vector<mfPoint>& points, float* x, float* z);
+
+/** The turn and the shift on the ground that bring b as near to a as possible. @ 0x82234870 */
+void FitPoints(mfRootSample* fit, const std::vector<mfPoint>& a, const std::vector<mfPoint>& b);
+
+/** Mean square distance of a to b, once that is applied to b. @ 0x82237D88 */
+float GetPointDistance(const std::vector<mfPoint>& a, const std::vector<mfPoint>& b,
+                       const mfRootSample& fit);
+
+/** How much the bodies of two frames differ, wherever they stand. @ 0x82234518 */
+float GetPoseDistance(const AnimFrame* a, const AnimFrame* b);
+
+/** The angle from a to b, positive in the direction from +z to +x. @ 0x82234628 */
+float GetSignedAngle(const float* a, const float* b);
+
+/** Where a joint is in the current pose, moved by the offset of its bone. @ 0x82234778 */
+void GetJointPosition(float* position, const AnimLocalBone* bone);
+
+}  // namespace rage
