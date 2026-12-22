@@ -49,7 +49,9 @@ set(SOURCES
     src/crt/startup.c
     src/crt/string.c
     src/crt/xe_tls.c
+    src/crt/version.c
     src/globals.c
+    src/globals_shared.c
 
     # XAM (Xbox Application Model)
     src/xam/audio.c
@@ -57,7 +59,6 @@ set(SOURCES
     src/xam/kernel.c
     src/xam/kernel_shims.c
     src/xam/network.c
-    src/xam/static_init.c
     src/xam/video.c
     src/xam/voice.c
     src/xam/xam_shims.c
@@ -65,11 +66,18 @@ set(SOURCES
     src/xam/xam_utils.c
     src/xam/xe_buffers.c
     src/xam/xe_graphics.c
+    src/xam/kernel_memory.c
+    src/xam/kernel_sync.c
+    src/xam/voice_chat.c
+    src/xam/xe_factories.c
     
     # RAGE engine
     src/rage/animation/rage_anim.cpp
     src/rage/audio/audio_control_wrappers.cpp
     src/rage/audio/rage_audio.cpp
+    src/rage/audio/aud_driver.cpp
+    src/rage/audio/aud_voice_stream.cpp
+    src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
     src/rage/audio/aud_control.cpp
     src/rage/audio/aud_control_group.cpp
@@ -86,79 +94,222 @@ set(SOURCES
     src/rage/data/rage_xml.cpp
     src/rage/data/at_types.cpp
     src/rage/data/par_xml_types.cpp
+    src/rage/data/serialized_fields.cpp
+    src/rage/data/vertex_declarator_cache.cpp
+    src/rage/data/xml_node.cpp
     src/rage/memory/rage_memory.cpp
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
+    src/rage/memory/bit_reader.cpp
+    src/rage/memory/operator_new.cpp
+    src/rage/memory/string_duplicate.cpp
     src/rage/io/rage_par.cpp
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
     src/rage/io/fiStreamBuf.cpp
+    src/rage/io/cmOperatorAttributes.cpp
+    src/rage/io/cmOperatorTree.cpp
+    src/rage/io/parMemberArray.cpp
+    src/rage/io/parMemberSimple.cpp
+    src/rage/io/parMemberString.cpp
+    src/rage/io/parMemberStruct.cpp
+    src/rage/io/token_stream_fields.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp
+    src/rage/network/snSessionHelpers.cpp
     src/rage/core/subsystem_init.c
     src/rage/swf.cpp
     src/rage/core/timer.cpp
     src/rage/core/rage_core_utils.cpp
     src/rage/misc/rage_cm.cpp
-    src/rage/animation/cm_shims.cpp
+    src/rage/animation/anim_blend.cpp
+    src/rage/animation/anim_clip.cpp
+    src/rage/animation/anim_frame.cpp
+    src/rage/animation/anim_math.cpp
+    src/rage/animation/anim_player.cpp
+    src/rage/animation/anim_skeleton.cpp
     src/rage/misc/rage_globals.cpp
     src/rage/misc/rage_misc.cpp
+    src/rage/misc/rage_cm_approach.cpp
+    src/rage/misc/rage_cm_arithmetic.cpp
+    src/rage/misc/rage_cm_branch.cpp
+    src/rage/misc/rage_cm_logic.cpp
+    src/rage/misc/rage_cm_probe.cpp
+    src/rage/misc/rage_cm_state.cpp
+    src/rage/misc/rage_cm_value_set.cpp
+    src/rage/misc/rage_cm_vector.cpp
     src/rage/rage_engine_dtors.cpp
 
     # Game logic
     src/game/char_view/char_view.cpp
-    src/game/char_view/pong_attract_state_shims.cpp
+    src/game/char_view/attract_state.cpp
+    src/game/char_view/char_view_camera.cpp
+    src/game/char_view/char_view_data.cpp
+    src/game/char_view/hud_char_view.cpp
     src/game/cutscene/gd_cutscene_strings.cpp
     src/game/cutscene/pong_cutscene.cpp
+    src/game/cutscene/gd_cutscene.cpp
+    src/game/cutscene/gd_cutscene_anims.cpp
+    src/game/cutscene/cutscene_manager.cpp
     src/game/data/gd_data.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_vib_event.cpp
+    src/game/data/gd_ai_logic.cpp
+    src/game/data/gd_shot_set.cpp
+    src/game/data/gd_stats.cpp
+    src/game/data/player_slots.cpp
+    src/game/data/xml_data_node.cpp
     src/game/debug_strings.cpp
     src/game/dialog_strings.cpp
     src/game/dialog/dialog_validation.cpp
+    src/game/dialog/dialog_loader.cpp
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
     src/game/audio/pong_audio.cpp
     src/game/audio/pong_audio_effects.cpp
     src/game/ball/pong_ball.cpp
+    src/game/ball/gm_ball_robot.cpp
+    src/game/ball/pong_ball_hit_data.cpp
+    src/game/ball/pong_ball_node.cpp
+    src/game/ball/pong_ball_physics.cpp
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp
+    src/game/camera/camera_viewport.cpp
+    src/game/camera/cm_cam_actions.cpp
+    src/game/camera/dcam_polar_cam.cpp
+    src/game/camera/gd_pattern_set.cpp
+    src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp
+    src/game/creature/composite_bound.cpp
+    src/game/creature/frag_type.cpp
+    src/game/creature/locomotion_controller.cpp
+    src/game/creature/locomotion_state.cpp
+    src/game/creature/pong_creature_inst.cpp
+    src/game/creature/pong_creature_type.cpp
+    src/game/creature/pong_mover.cpp
+    src/game/creature/rmc_drawable.cpp
     src/game/drill/pong_drill.cpp
+    src/game/drill/drill_charging.cpp
+    src/game/drill/drill_config.cpp
+    src/game/drill/drill_movement.cpp
+    src/game/drill/drill_shots.cpp
+    src/game/drill/drill_spin.cpp
+    src/game/drill/table_targets.cpp
+    src/game/drill/training_hud_values.cpp
+    src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
     src/game/misc/cm_animation_factories.cpp
     src/game/misc/cm_camera_factories.cpp
-    src/game/misc/cm_condition.cpp
     src/game/misc/cm_logic_factories.cpp
     src/game/misc/cm_math_factories.cpp
     src/game/misc/cm_object_factories.cpp
     src/game/misc/cm_signal_factories.cpp
     src/game/misc/pong_misc.cpp
+    src/game/misc/asset_versions.cpp
+    src/game/misc/cal_movie_device.cpp
+    src/game/misc/cal_movie_player.cpp
+    src/game/misc/cal_movie_threads.cpp
+    src/game/misc/cal_object.cpp
+    src/game/misc/pong_save_file.cpp
     src/game/network/pong_network.cpp
     src/game/network/pong_network_classes.cpp
     src/game/network/pong_network_io.cpp
     src/game/network/msg_msg_sink.cpp
     src/game/network/xonline_strings.cpp
+    src/game/network/live_leaderboard.cpp
+    src/game/network/msg_event_handler.cpp
+    src/game/network/msg_xact_bank.cpp
+    src/game/network/msg_xact_cue.cpp
+    src/game/network/msg_xact_engine.cpp
+    src/game/network/msg_xact_sound.cpp
+    src/game/network/msg_xact_transition.cpp
+    src/game/network/msg_xact_wave.cpp
+    src/game/network/net_io_bit_buffer.cpp
+    src/game/network/net_io_dynamic_cast.cpp
+    src/game/network/net_io_hsm_context.cpp
+    src/game/network/net_io_message_fields.cpp
+    src/game/network/net_io_misc.cpp
+    src/game/network/net_io_notifier.cpp
+    src/game/network/net_io_qos_query.cpp
+    src/game/network/net_io_session_helpers.cpp
+    src/game/network/net_io_stream_names.cpp
+    src/game/network/pongLiveManager.cpp
+    src/game/network/pong_net_ack.cpp
+    src/game/network/pong_net_averager.cpp
+    src/game/network/pong_net_events.cpp
+    src/game/network/pong_net_game_access.cpp
+    src/game/network/pong_net_message.cpp
+    src/game/network/pong_net_message_data.cpp
+    src/game/network/pong_net_message_holders.cpp
+    src/game/network/pong_net_message_registry.cpp
+    src/game/network/pong_net_messages_match.cpp
+    src/game/network/pong_net_messages_rally.cpp
+    src/game/network/pong_net_messages_session.cpp
+    src/game/network/pong_net_messages_timing.cpp
+    src/game/network/pong_net_state_machine.cpp
+    src/game/network/pong_network_helpers.cpp
+    src/game/network/pong_network_props.cpp
     src/game/player/pong_player.cpp
     src/game/player/pong_player_swing.cpp
+    src/game/player/pong_player_grid.cpp
+    src/game/player/pong_player_helpers.cpp
+    src/game/player/pong_player_input.cpp
+    src/game/player/pong_player_net.cpp
+    src/game/player/pong_player_physics.cpp
+    src/game/player/pong_player_recovery.cpp
+    src/game/player/pong_player_shot.cpp
+    src/game/player/pong_player_state.cpp
+    src/game/player/pong_player_swing_tracker.cpp
     src/game/pong_render.cpp
     src/game/pong_scrn_trans_swipe.cpp
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/pong_scrn_trans_crossfade.cpp
+    src/game/gd_data.cpp
+    src/game/pong_controls.cpp
+    src/game/pong_frontend.cpp
+    src/game/pong_frontend_state.cpp
+    src/game/pong_lerp_queue.cpp
+    src/game/pong_logos.cpp
     src/game/match/hsm_log_strings.cpp
     src/game/match/pong_states.cpp
     src/game/match/match_rtti_strings.cpp
+    src/game/match/logic_spectator.cpp
+    src/game/match/match_cues.cpp
+    src/game/match/match_score.cpp
+    src/game/match/pong_context.cpp
+    src/game/match/pong_dialog.cpp
+    src/game/match/pong_game.cpp
+    src/game/match/pong_game_messages.cpp
+    src/game/match/pong_legals.cpp
+    src/game/match/pong_match.cpp
+    src/game/match/pong_ui_data.cpp
+    src/game/match/post_game_states.cpp
+    src/game/match/render_thread.cpp
+    src/game/match/scene_iterator.cpp
+    src/game/match/spectator_states.cpp
+    src/game/match/swing_practice.cpp
     src/rage/rtti_class_strings.cpp
+    src/rage/swf_command.cpp
+    src/rage/swf_instance.cpp
+    src/rage/swf_script.cpp
+    src/rage/swf_stubs.cpp
     
     # Animation
     src/anim/pcr_anim_blenders.cpp
     src/anim/locomotion.cpp
+    src/anim/anim_sequence.cpp
+    src/anim/clip_player.cpp
+    src/anim/court_region.cpp
+    src/anim/motion_field.cpp
+    src/anim/pcr_anim_events.cpp
+    src/anim/player_anim_state.cpp
+    src/anim/resource_fixup.cpp
 
     # Physics
     src/physics/ph_physics.cpp
@@ -171,6 +322,27 @@ set(SOURCES
     src/physics/ph_joints.cpp
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
+    src/physics/cloth.cpp
+    src/physics/ph_archetype.cpp
+    src/physics/ph_archetype_mgr.cpp
+    src/physics/ph_articulated_body.cpp
+    src/physics/ph_articulated_collider_state.cpp
+    src/physics/ph_bound_box.cpp
+    src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_misnamed.cpp
+    src/physics/ph_bound_polygon.cpp
+    src/physics/ph_bound_ribbon.cpp
+    src/physics/ph_bound_sphere.cpp
+    src/physics/ph_bound_tapered_capsule.cpp
+    src/physics/ph_collider.cpp
+    src/physics/ph_collision.cpp
+    src/physics/ph_demo_object.cpp
+    src/physics/ph_helpers.cpp
+    src/physics/ph_math.cpp
+    src/physics/ph_simulator.cpp
+    src/physics/ph_vtable_thunks.cpp
+    src/physics/ph_xaudio_objects.cpp
+    src/physics/ph_xaudio_voice.cpp
     
     # Graphics
     src/graphics/color.cpp
@@ -184,6 +356,13 @@ set(SOURCES
     src/scene/sg_drawable.cpp
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
+    src/ui/cv_ui.cpp
+    src/ui/hud.cpp
+    src/ui/hud_boot.cpp
+    src/ui/hud_credits.cpp
+    src/ui/hud_dialog.cpp
+    src/ui/hud_flash_base.cpp
+    src/ui/hud_legals.cpp
 )
 
 # Transition arithmetic preserves separate single-precision instructions.

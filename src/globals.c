@@ -99,7 +99,6 @@ uint32_t g_nScreenWidth = 1280;
 void* g_nonWsConfig = NULL;
 
 /* Default viewport rectangle used to reset grcDeviceClear state */
-const uint8_t g_defaultViewportRect[16] = { 0 };  /* @ 0x8261A0C0 */
 
 /* Shader constant data table @ 0x8202C328 (.rdata, 440 bytes)
  * Used by grc_CB48 for GPU shader constant initialization */
@@ -152,7 +151,6 @@ void* g_pStencilMgrObj = NULL;
 
 void* g_game_obj_ptr = NULL;
 void* g_gameObject = (void*)&g_game_obj_ptr;  /* was 0x82606604 — resolved to g_game_obj_ptr */
-void* g_loop_obj_ptr = NULL;
 void* g_pGameLoop = NULL;
 void* g_pRootGameObj = NULL;
 
@@ -161,8 +159,7 @@ uint8_t g_bAppStarted = 0;
 uint8_t g_bInitComplete = 0;
 uint8_t g_bRestartPending = 0;
 uint32_t g_initStateFlag = 0;
-uint32_t g_prngState = 0;
-float g_fPrngNormalize = (float)(1.0 / 4294967295.0);
+float g_fPrngNormalize = 1.1920929e-07f;  // @ 0x82079E68 (2^-23)
 
 // ============================================================================
 // Audio System
@@ -207,7 +204,6 @@ uint32_t g_hsmMgr_flags = 0;
 // Input System Globals
 // ============================================================================
 
-void* g_input_obj_ptr = NULL;
 void* g_pInputObj = NULL;
 void* g_pInputScoreTable = NULL;
 void* g_pButtonStateTable = NULL;
@@ -267,8 +263,8 @@ const float g_identityMatrixRef[16] = {
 
 // SIMD comparison mask @ 0x82619BE0
 // This mask is applied during matrix comparisons to ignore certain components
-const uint32_t g_vectorComparisonMask[4] = {
-    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF
+const uint32_t g_vectorComparisonMask[4] = {  // @ 0x82619BE0, only x, y and z are compared
+    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0
 };
 
 // ============================================================================
@@ -391,9 +387,7 @@ void* g_swfScriptObjectPool = NULL;
 
 void* g_pClockObj = NULL;
 void* g_pGmLogic = NULL;
-void* g_pLerpQueue = NULL;
 void* g_pPostEffects = NULL;
-void* g_geomSingleton = NULL;
 void* g_objFactory = NULL;
 void* g_movieRecord = NULL;
 void* g_pgStreamerPool = NULL;
@@ -426,7 +420,6 @@ float g_kFrameSnapThresh = 1.0f;  // @ 0x8202D108
 float g_kFrameToSecScale = 1.0f / 30.0f;  // @ 0x82079BB8
 float g_kOneMinusAlpha = 0.1f;  // @ 0x8202CFE8
 float g_kPowerBlend = 3.0f;  // @ 0x825C2EA0
-float g_kSwingRadiusConst = 1.0f;
 float g_kSwingScaleFactor = 1.0f / 30.0f;  // @ 0x82079BB8
 float g_kTicksPerSec = 2.0050125385751016e-05f;  // @ 0x8202D9A4 (1 / 49875)
 float g_kZero = 0.0f;  // @ 0x8202D110
@@ -455,7 +448,6 @@ uint32_t g_tipType_Play3 = 0;
 // ============================================================================
 
 void* g_xmlType_Bool = NULL;
-void* g_xmlType_Int = NULL;
 void* g_xmlType_ShotType = NULL;
 
 // ============================================================================
@@ -553,13 +545,11 @@ int32_t g_atexit_guard_0 = 0;              // @ 0x82733048
 int32_t g_atexit_guard_1 = 0;              // @ 0x8273304C
 
 // Bink video player
-void* g_binkVideoPlayer = NULL;            // @ 0x825EB988
 
 // Camera system
 uint32_t g_cameraProperty1   = 0;          // @ 0x825C8A40
 uint32_t g_cameraProperty2   = 0;          // @ 0x825C93D0
 uint8_t  g_cameraResetFlag       = 0;         // @ 0x8260641A
-uint32_t g_cameraMgrSingleton    = 0;         // @ 0x8260641C
 int32_t  g_cameraState           = -1;        // @ 0x825C5EB8
 float    g_cameraCounterLimit    = 99999.0f;  // @ 0x825C5EBC
 float    g_cameraTimeLimit       = 99999.0f;  // @ 0x825C5EC0
@@ -573,7 +563,6 @@ uint8_t  g_cameraSideFlag1       = 0;         // @ 0x826064CE
 uint32_t g_cameraShotMasks       = 0;         // @ 0x826064D0
 float    g_cameraBallPosPrev[4]  = {0.0f};    // @ 0x82619AD0
 float    g_cameraBallPos[4]      = {0.0f};    // @ 0x82619AE0
-uint32_t g_cameraDataPtr         = 0;         // @ 0x8271A2EC (guest address)
 uint8_t  g_poiInFrustumPPBB      = 0;         // @ 0x825EDD3E
 uint8_t  g_poiInFrustumPPB       = 0;         // @ 0x825EDD3F
 uint8_t  g_poiInFrustumPPBA      = 0;         // @ 0x825EE294
@@ -582,7 +571,6 @@ uint8_t  g_poiInFrustumPPBA      = 0;         // @ 0x825EE294
 uint8_t g_bNetworkDebugFlag = 0;           // @ 0x826065EB
 
 // Character view system
-void*    g_charViewData_ptr       = NULL;  // @ 0x8271A2F0
 uint32_t g_charViewSelectCounter  = 0;     // @ 0x82606490
 uint32_t g_charViewSelectFlag     = 0;     // @ 0x82606494
 uint32_t g_charViewTypeId         = 0;     // @ 0x825C2BC4
@@ -618,7 +606,6 @@ const float g_default_float_value        = 0.0f;  // @ 0x825CAF88
 const float g_default_float_value_2      = 0.0f;  // @ 0x825CAF90
 
 // Draw bucket
-void* g_drawBucket = NULL;                 // @ 0x826064F4
 
 // Error / debug strings
 const char* g_error_attract_exit      = "";
@@ -657,7 +644,6 @@ void* g_frameSyncObj = NULL;               // @ 0x825F64F4
 // Game data manager
 void* g_gameDataMgr       = NULL;          // @ 0x8271A2E4
 void* g_game_data_manager  = NULL;         // @ 0x825CA174
-void* g_game_state_ptr     = NULL;         // @ 0x8271A2F8
 
 // Game data type IDs
 uint32_t g_gdEventBase_typeId    = 0;      // @ 0x825C5800
@@ -668,7 +654,6 @@ uint32_t g_gdTier_typeId         = 0;      // @ 0x825C5F80
 uint32_t g_gdVibEvent_typeId     = 0;      // @ 0x825C5DF4
 
 // Global streamer
-void* g_globalStreamer = NULL;             // @ 0x82606600
 
 // UI state
 uint32_t* g_global_ui_state = NULL;        // @ 0x8271A348
@@ -721,27 +706,22 @@ void* g_matchResultTable  = NULL;          // @ 0x82027884
 void* g_matrixFieldType   = NULL;          // @ 0x825CAFA4
 
 // Message sink
-uint32_t      g_msgSinkBitfield      = 0;        // @ 0x825B0C30
+uint32_t      g_msgSinkBitfield      = 3;        // @ 0x825B0C30
 const float   g_msgSinkInitFloat     = -1.0f;     // @ 0x825C5938
-const uint32_t g_msgSinkTemplate[4]  = {0};      // @ 0x8241A0C0
 
 // Network globals
 uint32_t  g_netMessageHolderCount = 0;     // @ 0x826066A4
 int32_t   g_networkMode           = 0;
 void*     g_networkStatePtr       = NULL;  // @ 0x8271A36C
 uint32_t  g_networkTimestamp      = 0;
-void*     g_networkTimingObject   = NULL;  // @ 0x8271A328
 
 // Network pointer globals
 void*     g_pAtSingleton              = NULL;   // @ 0x821EAB08
-void*     g_pAtSingletonPtr           = NULL;   // @ 0x8271A328
 void*     g_pCleanupVtable            = NULL;   // @ 0x8206C394
 uint8_t*  g_pDataRequestMsgPoolBase   = NULL;   // @ 0x825D129C
 void*     g_pDataRequestMsgSingleton  = NULL;   // @ 0x825D1290
 uint8_t*  g_pDataSendMsgPoolBase      = NULL;   // @ 0x825D12B4
 void*     g_pDataSendMsgSingleton     = NULL;   // @ 0x825D12A8
-void*     g_pGameStatePtr             = NULL;   // @ 0x8271A328
-void**    g_pInputArrayTable          = NULL;   // @ 0x825EAB28
 void**    g_pMessageQueuePool         = NULL;   // @ 0x825D128C
 void*     g_pNetworkBase              = NULL;   // @ 0x8271A7B0
 void*     g_pNetworkState             = NULL;   // @ 0x8271A7B0
@@ -779,11 +759,8 @@ uint32_t g_playerPropType2 = 0;            // @ 0x820693D0
 void*    g_playerSelectTable     = NULL;   // @ 0x82027888
 int32_t* g_playerSlotIndices     = NULL;
 int32_t* g_playerSlotStates      = NULL;
-void*    g_player_controller_ptr = NULL;   // @ 0x825C6564
-void*    g_player_manager_ptr    = NULL;   // @ 0x8271A2D0
 
 // Random state
-uint64_t g_randomState = 0;               // @ 0x825DA268
 
 // Recovery constants
 const float g_recoveryScale     = 0.0f;
@@ -793,18 +770,13 @@ float       g_recoveryThreshold = 0.0f;
 void* g_renderContext        = NULL;       // @ 0x826063D4
 int   g_renderModeIndex      = 0;          // @ 0x821F0898
 void* g_renderStateStack[16] = {0};        // @ 0x821EBA9C
-void* g_rendererState        = NULL;       // @ 0x8260641C
 
 // Resource / string field types
-void* g_resourceFieldType = NULL;          // @ 0x825CAF88
-void* g_stringFieldType   = NULL;          // @ 0x825CAF88
 
 // Scene render objects
 void* g_sceneRenderObj  = NULL;            // @ 0x82606430
-void* g_sceneRenderObj2 = NULL;            // @ 0x8260641C
 
 // Scene reset matrix
-uint32_t g_sceneResetMatrix[4] = {0};      // @ 0x8261A0C0
 
 // Selected character index
 int32_t g_selectedCharacterIndex = -1;     // @ 0x825C76B8
@@ -814,7 +786,6 @@ uint32_t g_sgNode_typeId       = 0;        // @ 0x825C93D0
 uint32_t g_sgRMDrawable_typeId = 0;        // @ 0x825C2D78
 
 // Slow motion manager
-void* g_slowmo_manager_ptr = NULL;         // @ 0x825C6540
 
 // Misc render objects
 void* g_someRenderObj1 = NULL;             // @ 0x82606654
@@ -825,24 +796,8 @@ const char* g_stateName_attract  = "";     // @ 0x8205E094
 const char* g_stateName_charView = "";     // @ 0x8205EF5C
 
 // Game data error strings
-const char* g_str_gdLadder_duplicateLevel       = "";
-const char* g_str_gdLadder_missingLadder        = "";
-const char* g_str_gdLadder_unknownNodeType      = "";
-const char* g_str_gdRivalryData_noCharName      = "";
-const char* g_str_gdRivalryData_noRivalName     = "";
-const char* g_str_gdRivalryData_unknownRival    = "";
-const char* g_str_gdRivalry_duplicateChar       = "";
-const char* g_str_gdRivalry_missingRival        = "";
-const char* g_str_gdRivalry_unknownChar         = "";
-const char* g_str_gdRivalry_unknownNodeType     = "";
-const char* g_str_gdTierMember_noCharName       = "";
-const char* g_str_gdTierMember_unknownChar      = "";
-const char* g_str_gdTier_noTierName             = "";
-const char* g_str_gdTier_unknownNodeType        = "";
 
 // Pong strings
-const char* g_str_pongDrill_tooManySuccesses = "";
-const char* g_str_pongMover_calcInitMatrix   = "";
 
 // Network RTTI / type name strings
 const char g_szCreateMachineRTTI[]          = "";  // @ 0x825DEEB0
@@ -863,11 +818,6 @@ void** g_tls_base = NULL;                 // @ 0x82600000
 void* g_uiListManager = NULL;             // @ 0x825D16AC
 
 // UI context / objects
-void*    g_ui_context         = NULL;      // @ 0x8271A81C
-uint8_t  g_ui_object_flags[64]  = {0};     // @ 0x825F3A68
-void*    g_ui_object_ptrs[256]  = {0};     // @ 0x825F3968
-uint32_t g_ui_object_types[256] = {0};     // @ 0x825F3868
-uint32_t g_ui_state_counter     = 0;       // @ 0x825F3864
 
 // Vibration system
 void*    g_vibrationMgr        = NULL;     // @ 0x8271A3A8
