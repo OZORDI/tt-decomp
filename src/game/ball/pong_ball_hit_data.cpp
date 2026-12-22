@@ -31,8 +31,8 @@ pongBallHitData* pongBallHitData::Construct() {
     new (&m_quality) netBallHitData();  // +0x10 to +0xC8 are what is sent over the network
 
     m_unk0D0 = 0;
-    m_unk0D4 = 0;
-    m_unk0D5 = 0;
+    m_isLocked = 0;
+    m_isLockingEnabled = 0;
     m_bUseFixedTarget = 1;
     m_tableTargetError = {};
     m_tableTargetKick = {};

@@ -103,7 +103,7 @@ void pongPlayer::OnButtonReleased() {
  */
 extern "C" bool pongPlayer_5800_h(pongPlayer* self) {
     const pongBallHitData* shot = ShotEntry(self->m_inputSlotIdx);
-    if (shot->m_unk0D5 && shot->m_unk0D4)
+    if (shot->m_isLockingEnabled && shot->m_isLocked)
         return false;
 
     const int32_t mode = self->m_playMode;

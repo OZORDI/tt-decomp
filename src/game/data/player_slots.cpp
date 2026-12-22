@@ -13,7 +13,8 @@ extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 extern void pongPlayer_Draw(void* player, int flags);   // @ 0x8218E1E0
-extern "C" void pongPlayer_Deactivate(void* player);    // @ 0x8218BDC0
+struct pongPlayer;
+extern void pongPlayer_Deactivate(pongPlayer* player);  // @ 0x8218BDC0
 
 extern "C" {
 uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");    // @ 0x8242C3B8  0 when signalled

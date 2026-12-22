@@ -267,6 +267,7 @@ set(SOURCES
     src/game/player/pong_player_net.cpp
     src/game/player/pong_player_physics.cpp
     src/game/player/pong_player_recovery.cpp
+    src/game/player/pong_player_setup.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp

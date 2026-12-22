@@ -36,7 +36,6 @@ extern void phBoundCapsule_A080_g(void* physicsBound);                      // @
 extern void pongLerpQueue_3410_g(void* queue);                              // @ 0x821D3410
 extern void pongCreature_59C0_g(void* creature);                            // @ 0x820C59C0
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-extern void pongPlayer_BBE0_g(pongPlayer* player, int32_t enable);          // @ 0x8218BBE0
 extern void* g_pMatchData;                                                  // @ 0x825EAB2C
 extern void* lbl_8260639C;                                                  // @ 0x8260639C  network coordinator
 extern int32_t g_unk825C9A2C;                                               // @ 0x825C9A2C
@@ -302,7 +301,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
 
     const bool disable = playMode == 0 || playMode == 2 || playMode == 3
                       || playMode == 4 || playMode == 7;
-    pongPlayer_BBE0_g(player, disable ? 0 : 1);
+    pongPlayer_ShowAccessories(player, disable ? 0 : 1);
 }
 
 /**

@@ -52,6 +52,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 // Forward declarations
@@ -142,6 +143,44 @@ struct pongCreatureState {
 };
 
 
+/** Part of pongPlayer at +0x1918; what it is for is not known. */
+struct pongPlayerUnk1918 {
+    int32_t m_unk00;   // +0x00  1 when reset
+    int32_t m_unk04;   // +0x04  1 when reset
+    float   m_unk08[4];  // +0x08
+    float   m_unk18[4];  // +0x18
+    float   m_unk28;   // +0x28
+    float   m_unk2C;   // +0x2C
+    uint8_t m_unk30;   // +0x30
+    float   m_unk34;   // +0x34
+
+    void Reset() {
+        for (int i = 0; i < 4; ++i)
+            m_unk08[i] = m_unk18[i] = 0.0f;
+        m_unk28 = 0.0f;
+        m_unk00 = 1;
+        m_unk2C = 0.0f;
+        m_unk04 = 1;
+        m_unk34 = 0.0f;
+        m_unk30 = 0;
+    }
+};
+
+/** A call that waits until something else has happened. */
+struct pongDeferredCall {
+    uint8_t m_isPending;             // +0x00
+    void*   m_argument;              // +0x04
+    void  (*m_function)(void*);      // +0x08
+
+    void Flush() {
+        if (!m_isPending)
+            return;
+        if (m_function)
+            m_function(m_argument);
+        m_isPending = 0;
+    }
+};
+
 // ── Outer class: pongPlayer ───────────────────────────────────────────────
 // The vtable (0x8203A43C) is modelled as a plain pointer, so no method here is
 // declared virtual; the slot of each virtual function is given in its comment.
@@ -198,36 +237,131 @@ struct pongPlayer {
     uint32_t            m_unk1C8;            // +0x1C8
     int32_t             m_playMode;          // +0x1CC  written by pongPlayer_SetPlayMode; 2, 3 and 4 allow a swing
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
-    uint8_t             _pad1D4[20];         // +0x1D4
+    int32_t             m_unk1D4;            // +0x1D4  -1 after a full reset; cleared by Deactivate
+    int32_t             m_unk1D8;            // +0x1D8  -1 after a full reset
+    uint8_t             _pad1DC[2];          // +0x1DC
+    uint8_t             m_unk1DE;            // +0x1DE
+    uint8_t             m_unk1DF;            // +0x1DF
+    uint8_t             m_unk1E0;            // +0x1E0
+    uint8_t             m_unk1E1;            // +0x1E1
+    uint8_t             m_unk1E2;            // +0x1E2
+    uint8_t             _pad1E3[5];          // +0x1E3
     void*               m_unk1E8;            // +0x1E8
-    void*               m_pSwingTracker;     // +0x1EC  passed to 0x8219EF38 and 0x8219F2A0
-    void*               m_pActionState;      // +0x1F0 (+496) — passed to pongPlayer_InitActionState
+    void*               m_pSwingTracker;     // +0x1EC  pongSwingTracker
+    void*               m_pActionState;      // +0x1F0  aiPlayer
     void*               m_pMessageHandler;   // +0x1F4  serve flag at +0x16B
-    uint8_t             _pad1F8[5644];       // +0x1F8..+0x1803
+    uint8_t             _pad1F8[5616];       // +0x1F8
+    float               m_unk17E8;           // +0x17E8
+    uint32_t            m_unk17EC;           // +0x17EC
+    void*               m_unk17F0;           // +0x17F0  0x3C bytes, see pongPlayer_Reset
+    uint8_t             _pad17F4[8];         // +0x17F4
+    void*               m_pClothes;          // +0x17FC  pongPartList
+    void*               m_pHair;             // +0x1800  pongPartList
     void*               m_pCreatureSlots[4]; // +0x1804
-    uint8_t             _pad1814[44];        // +0x1814
+    void*               m_pAccessories;      // +0x1814  array of TransitionBlend pointers
+    uint16_t            m_accessoryCount;    // +0x1818
+    uint8_t             _pad181A[2];         // +0x181A
+    void*               m_unk181C;           // +0x181C  physics instance at +0x38, its phUpdateObject at +0x30
+    int32_t             m_limbBones[8];      // +0x1820  bone indices of elbow_r, wrist_r, elbow_l, wrist_l, knee_r, ankle_r, knee_l, ankle_l
     void*               m_unk1840;           // +0x1840  +4 of this object is registered for debug drawing
-    uint8_t             _pad1844[104];       // +0x1844
+    float               m_unk1844;           // +0x1844
+    float               m_unk1848;           // +0x1848
+    uint8_t             _pad184C[8];         // +0x184C
+    uint8_t             m_unk1854;           // +0x1854
+    uint8_t             _pad1855[11];        // +0x1855
+    uint8_t             m_unk1860;           // +0x1860
+    uint8_t             _pad1861[1];         // +0x1861
+    uint8_t             m_unk1862;           // +0x1862
+    uint8_t             _pad1863[73];        // +0x1863
     uint32_t            m_unk18AC;           // +0x18AC  cleared by UpdateCreatureSlotAnims
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
     uint8_t             m_unk18B8;           // +0x18B8
-    uint8_t             _pad18B9[51];        // +0x18B9
+    uint8_t             m_unk18B9;           // +0x18B9
+    uint8_t             m_unk18BA;           // +0x18BA
+    uint8_t             _pad18BB[13];        // +0x18BB
+    uint8_t             m_unk18C8;           // +0x18C8
+    uint8_t             m_unk18C9;           // +0x18C9
+    uint8_t             m_unk18CA;           // +0x18CA
+    uint8_t             m_unk18CB;           // +0x18CB
+    uint8_t             _pad18CC[4];         // +0x18CC
+    float               m_unk18D0;           // +0x18D0
+    float               m_unk18D4;           // +0x18D4
+    float               m_unk18D8;           // +0x18D8
+    float               m_unk18DC;           // +0x18DC
+    float               m_unk18E0;           // +0x18E0
+    uint8_t             m_unk18E4;           // +0x18E4
+    uint8_t             _pad18E5[3];         // +0x18E5
+    float               m_unk18E8;           // +0x18E8
     uint8_t             m_unk18EC;           // +0x18EC  cleared by FinalizeServeSetup
-    uint8_t             _pad18ED[131];       // +0x18ED
+    uint8_t             _pad18ED[3];         // +0x18ED
+    float               m_unk18F0;           // +0x18F0
+    float               m_unk18F4;           // +0x18F4
+    float               m_unk18F8;           // +0x18F8
+    uint8_t             m_unk18FC;           // +0x18FC
+    uint8_t             _pad18FD[3];         // +0x18FD
+    float               m_unk1900;           // +0x1900
+    uint8_t             _pad1904[4];         // +0x1904
+    float               m_unk1908;           // +0x1908
+    float               m_unk190C;           // +0x190C
+    float               m_unk1910;           // +0x1910
+    float               m_unk1914;           // +0x1914
+    pongPlayerUnk1918   m_unk1918;           // +0x1918
+    uint8_t             m_unk1950;           // +0x1950
+    uint8_t             _pad1951[3];         // +0x1951
+    float               m_unk1954;           // +0x1954
+    float               m_unk1958;           // +0x1958
+    uint8_t             m_unk195C;           // +0x195C
+    uint8_t             m_unk195D;           // +0x195D
+    uint8_t             _pad195E[2];         // +0x195E
+    float               m_unk1960;           // +0x1960
+    float               m_unk1964;           // +0x1964
+    uint8_t             _pad1968[4];         // +0x1968
+    uint8_t             m_unk196C;           // +0x196C
+    uint8_t             m_unk196D;           // +0x196D
+    uint8_t             _pad196E[2];         // +0x196E
     float               m_unk1970;           // +0x1970
     float               m_unk1974;           // +0x1974
-    uint8_t             _pad1978[17];        // +0x1978
+    pongDeferredCall    m_deferredCall;      // +0x1978
+    float               m_unk1984;           // +0x1984
+    uint8_t             m_unk1988;           // +0x1988
     uint8_t             m_unk1989;           // +0x1989  set while a reset is pending (pongPlayer_62C0_g)
-    uint8_t             _pad198A[34];        // +0x198A
+    uint8_t             _pad198A[2];         // +0x198A
+    int32_t             m_unk198C;           // +0x198C
+    uint8_t             _pad1990[20];        // +0x1990
+    float               m_unk19A4;           // +0x19A4
+    float               m_unk19A8;           // +0x19A8
     float               m_unk19AC;           // +0x19AC
-    uint8_t             _pad19B0[50];        // +0x19B0
+    uint8_t             _pad19B0[16];        // +0x19B0
+    uint8_t             m_unk19C0;           // +0x19C0
+    uint8_t             m_unk19C1;           // +0x19C1
+    uint8_t             m_unk19C2;           // +0x19C2
+    uint8_t             m_unk19C3;           // +0x19C3
+    uint8_t             m_unk19C4;           // +0x19C4
+    uint8_t             m_unk19C5;           // +0x19C5
+    uint8_t             _pad19C6[2];         // +0x19C6
+    float               m_unk19C8;           // +0x19C8
+    float               m_unk19CC;           // +0x19CC
+    float               m_unk19D0;           // +0x19D0
+    uint8_t             m_unk19D4;           // +0x19D4
+    uint8_t             m_unk19D5;           // +0x19D5
+    uint8_t             m_unk19D6;           // +0x19D6
+    uint8_t             m_unk19D7;           // +0x19D7
+    uint8_t             m_unk19D8;           // +0x19D8
+    uint8_t             _pad19D9[7];         // +0x19D9
+    uint8_t             m_unk19E0;           // +0x19E0
+    uint8_t             m_unk19E1;           // +0x19E1
     uint8_t             m_unk19E2;           // +0x19E2  non-zero limits the spin value to [-4, 31]
-    uint8_t             _pad19E3[10];        // +0x19E3
+    uint8_t             _pad19E3[1];         // +0x19E3
+    float               m_unk19E4;           // +0x19E4
+    float               m_unk19E8;           // +0x19E8
+    uint8_t             m_unk19EC;           // +0x19EC
     uint8_t             m_unk19ED;           // +0x19ED
     uint8_t             _pad19EE[5];         // +0x19EE
     uint8_t             m_bNetDirtyEnabled;  // +0x19F3  network dirty tracking enabled
     uint32_t            m_netDirtyFlags;     // +0x19F4  network dirty bitfield
+    int32_t             m_unk19F8;           // +0x19F8
+    float               m_unk19FC;           // +0x19FC
 
     void ScalarDtor(int flags);              // slot 0 — @ 0x8218B3C0
     bool IsMatchSlotValid() const;           // slot 1 — @ 0x8218EDB0
@@ -295,6 +429,12 @@ struct pongPlayer {
     void VtMarkNetDirtyStamina();                         // @ 0x821991D8
     void VtMarkNetDirtyScore();                           // @ 0x821991E8
 };
+
+static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_inputSlotIdx) == 0x1D0
+                                     && offsetof(pongPlayer, m_unk17E8) == 0x17E8
+                                     && offsetof(pongPlayer, m_unk1918) == 0x1918
+                                     && offsetof(pongPlayer, m_unk19FC) == 0x19FC),
+              "pongPlayer layout");
 
 // ── Inner heap state: pongPlayerState ────────────────────────────────────
 // Same layout as pongPlayer; used for the heap-allocated state sub-object.

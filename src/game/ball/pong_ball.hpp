@@ -117,6 +117,8 @@ struct pongBallHit {
     pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
 };
 
+extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  logging, empty in release
+
 /**
  * pongBallHitData  [vtable @ 0x8203E59C]
  *
@@ -153,8 +155,8 @@ struct pongBallHitData {
     uint16_t m_flags;              // +0x0C6  see the constants below
     uint8_t  _pad0C8[8];           // +0x0C8
     uint32_t m_unk0D0;             // +0x0D0
-    uint8_t  m_unk0D4;             // +0x0D4
-    uint8_t  m_unk0D5;             // +0x0D5
+    uint8_t  m_isLocked;           // +0x0D4  nothing may be changed
+    uint8_t  m_isLockingEnabled;   // +0x0D5
     uint8_t  m_side;               // +0x0D6  court side
     uint8_t  _pad0D7;              // +0x0D7
     uint8_t  m_bUseFixedTarget;    // +0x0D8  take m_fixedTarget instead of m_tableTargetPos
@@ -180,6 +182,20 @@ struct pongBallHitData {
     uint8_t  _pad161[15];          // +0x161
 
     pongBallHitData* Construct();                // @ 0x821D5E70
+
+    // Written out at every place in the original; the texts are its own.
+    void Lock() {
+        if (m_isLockingEnabled)
+            m_isLocked = 1;
+        else
+            nop_8240E6D0("Cannot Lock when Lock is not enabled");
+    }
+    void Unlock() {
+        if (m_isLockingEnabled)
+            m_isLocked = 0;
+        else
+            nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+    }
 
     static constexpr uint16_t kFlagServe  = 0x1000;  // XML IsServe
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established

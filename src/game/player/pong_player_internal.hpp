@@ -113,6 +113,29 @@ struct pongTableDims {
 
 constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
 
+// Objects that follow a player and fade in and out together (pongPlayer +0x1814);
+// see 0x82384438 and 0x82384510.
+struct TransitionBlend {
+    uint8_t  _pad00[4];      // +0x00
+    uint32_t m_pObjects;     // +0x04  guest array of guest pointers
+    uint16_t m_objectCount;  // +0x08
+    uint8_t  _pad0A[38];     // +0x0A
+    float    m_value;        // +0x30  0 to 1
+    uint8_t  m_section;      // +0x34  non-zero moves the value to 1, zero to 0
+    uint8_t  _pad35[3];      // +0x35
+    float    m_duration;     // +0x38  seconds
+    uint8_t  m_reached;      // +0x3C  section whose goal has been reached
+    uint8_t  m_disabled;     // +0x3D
+    uint8_t  m_unk3E;        // +0x3E
+};
+
+// Parts of a player such as hair (pongPlayer +0x17FC and +0x1800).
+struct pongPartList {
+    uint8_t  _pad00[0x24];   // +0x00
+    uint32_t m_pParts;       // +0x24  guest array of guest pointers
+    uint16_t m_partCount;    // +0x28
+};
+
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.
 struct pongSyncByte {
@@ -333,6 +356,19 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
                           float strength, bool reselect);                 // @ 0x820CBF18
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00 (was pongPlayer_5C00_g)
 void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column);  // @ 0x8218AE10
+
+// pong_player_helpers.cpp
+extern "C" void pongPlayer_4510_wrh(void* accessory);                      // @ 0x82384510
+
+// pong_player_setup.cpp
+void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot);               // @ 0x8218B6F0
+void pongPlayer_StartCloth(pongPlayer* player);                           // @ 0x8218BAD0
+void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section);     // @ 0x8218BBE0
+void pongPlayer_Activate(pongPlayer* player);                             // @ 0x8218BCD8
+void pongPlayer_Deactivate(pongPlayer* player);                           // @ 0x8218BDC0
+void pongPlayer_Reset(pongPlayer* player, bool isFullReset);              // @ 0x8218BEE0
+void pongPlayer_AddToLevel(pongPlayer* player);                           // @ 0x8218E890
+void pongPlayer_RemoveFromLevel(pongPlayer* player);                      // @ 0x8218E920
 
 // pong_player_state.cpp
 bool pongPlayer_IsInReturnPosition(void* playerState);                    // @ 0x820CDE98 (was pongPlayer_DE98_g)

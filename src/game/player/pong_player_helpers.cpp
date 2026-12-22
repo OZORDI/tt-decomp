@@ -16,7 +16,6 @@ extern uint8_t g_replayStateData[];                          // @ 0x825CB3C0
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
 namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
-extern void pongPlayer_Deactivate(void* entry);                          // @ 0x8218BDC0
 extern int  fxBallSplash2D_5998_g(void* shotEntry);                      // @ 0x821D5998
 extern void pongPlayer_4EA0_g(void* vector, float x, float y);           // @ 0x821D4EA0
 extern void pongPlayer_5010_g(void* vector, void* output, void* object,
@@ -27,21 +26,6 @@ namespace {
 void* BallObject() {
     return ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
 }
-
-// Object of the two functions at 0x82384438 and 0x82384510.
-struct TransitionBlend {
-    uint8_t  _pad00[4];      // +0x00
-    uint32_t m_pObjects;     // +0x04  guest array of guest pointers
-    uint16_t m_objectCount;  // +0x08
-    uint8_t  _pad0A[38];     // +0x0A
-    float    m_value;        // +0x30  0 to 1
-    uint8_t  m_section;      // +0x34  non-zero moves the value to 1, zero to 0
-    uint8_t  _pad35[3];      // +0x35
-    float    m_duration;     // +0x38  seconds
-    uint8_t  m_reached;      // +0x3C  section whose goal has been reached
-    uint8_t  m_disabled;     // +0x3D
-    uint8_t  m_unk3E;        // +0x3E
-};
 
 }  // namespace
 
