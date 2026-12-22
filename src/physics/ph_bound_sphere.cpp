@@ -4,6 +4,7 @@
  */
 
 #include "ph_bound_load.hpp"
+#include "ph_segment_tests.hpp"
 #include "ph_impact_list.hpp"
 #include "ph_physics.hpp"
 

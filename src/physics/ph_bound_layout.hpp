@@ -47,6 +47,10 @@ inline phVec4 operator-(const phVec4& a, const phVec4& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w};
 }
 
+inline phVec4 operator-(const phVec4& v) {
+    return {-v.x, -v.y, -v.z, -v.w};
+}
+
 inline phVec4 operator*(const phVec4& v, float s) {
     return {v.x * s, v.y * s, v.z * s, v.w * s};
 }
@@ -97,7 +101,6 @@ inline phVec4 phUnrotate(const phMat44& m, const phVec4& v) {
     return {x, phDot3(m.row[1], v), phDot3(m.row[2], v), x};
 }
 
-float phSegment_NearestToOrigin(const phVec4* start, const phVec4* delta);  // @ 0x8223C858
 
 /** PowerPC fsel: a >= 0 ? b : c, with a NaN `a` giving c. */
 inline float phSelect(float a, float b, float c) {

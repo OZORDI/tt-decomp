@@ -697,9 +697,6 @@ struct phBoundRibbon {
     virtual void CollideVsOTGrid();// [31] @ 0x822A1198
     virtual void Deserialize();    // [36] @ 0x822A06D0
     virtual void RecalcBounds();   // [37] @ 0x8229DDF8
-
-    // @ 0x82294AB8 | size: 0xD4
-    void CopyFrom(const phBoundRibbon* source);
 };
 
 // ── rage::phBoundSphere  [vtable @ 0x82058584] ───────────────────────────────

@@ -61,24 +61,6 @@ void phBoundRibbon_SetMaterial(void* self, uint32_t materialId) {
 }
 
 /**
- * @ 0x82294AB8 | size: 0xD4
- *
- * Field-by-field copy of a 0xB0-byte, 16-byte-aligned record. It is called
- * only from the geometry code around 0x822949C8..0x82295400 and 0x822B9254,
- * so the record is probably not a ribbon; its class is not known. Bytes
- * 0x14..0x1F and 0x5D..0x5F are padding and are not copied.
- */
-void rage::phBoundRibbon::CopyFrom(const rage::phBoundRibbon* source) {
-    const uint8_t* from = reinterpret_cast<const uint8_t*>(source);
-    uint8_t* to = reinterpret_cast<uint8_t*>(this);
-    memcpy(to + 0x00, from + 0x00, 0x14);
-    memcpy(to + 0x20, from + 0x20, 0x30);
-    memcpy(to + 0x50, from + 0x50, 0x0C);
-    to[0x5C] = from[0x5C];
-    memcpy(to + 0x60, from + 0x60, 0x48);
-}
-
-/**
  * phBoundSurface slot 38 @ 0x822AFE88 | size: 0x12C
  *
  * Bilinear lookup in a 32 x 32 height grid with two units between samples,
