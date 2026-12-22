@@ -91,6 +91,7 @@ set(SOURCES
     src/rage/core/main.c
     src/rage/rage_grm.cpp
     src/rage/data/rage_dat.cpp
+    src/rage/data/dat_parser.cpp
     src/rage/data/rage_xml.cpp
     src/rage/data/at_types.cpp
     src/rage/data/par_xml_types.cpp
@@ -106,6 +107,8 @@ set(SOURCES
     src/rage/io/rage_par.cpp
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
+    src/rage/io/fiBinTokenizer.cpp
+    src/rage/io/parFileIO.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/cmOperatorAttributes.cpp

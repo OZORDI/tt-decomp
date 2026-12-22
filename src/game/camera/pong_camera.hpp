@@ -11,6 +11,7 @@
 #include "cm_cam_actions.hpp"
 #include "game/data/xml_data_node.hpp"
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/parFileIO.hpp"
 
 class camViewCS;
 class pongCineCamMgr;
@@ -19,48 +20,60 @@ struct gdShotData;
 struct gdShotSet;
 
 /**
- * camBaseCS — vtable @ 0x82036454, base of the cameras.
- *
- * Only the virtuals that are called here are declared; the numbers are those of the
- * original vtable. charViewCS (char_view/char_view.cpp) and CMtoCSAdapter (vtable
- * @ 0x82036844) derive from it.
+ * camBaseCS — vtable @ 0x82036454, base of the cameras: charViewCS
+ * (char_view/char_view_camera.hpp), CMtoCSAdapter and camBlendCamera.
  */
-class camBaseCS {
+class camBaseCS : public rage::parFileIO {
 public:
-    virtual ~camBaseCS() = default;                  // [0]  @ 0x8216DAA0
+    camBaseCS();                                     //      @ 0x8216D9B8
+    ~camBaseCS() override = default;                 // [0]  @ 0x8216DAA0
+    void RegisterFields(void* pParser) override;     // [3]  @ 0x8216DBB8
+    void PostLoad() override;                        // [4]  @ 0x8216DCB0 (was ApplyFields)
+    const char* GetDirectory() const override;       // [6]  @ 0x8216DB00
     virtual void Reset() = 0;                        // [8]
     virtual void Update() = 0;                       // [9]
-    virtual void ApplyToViewport() = 0;              // [10]
+    virtual void ApplyToViewport() {}                // [10] empty
+    virtual void Translate(const rage::cmVec4* pOffset);    // [11] @ 0x8216DB88
+    virtual void vfn_12() {}                         // [12] empty in all classes
+
+    /** Gives the angle and the clip distances to the viewport, if there is one. @ 0x8216DB10 */
+    void UpdateViewport();
 
     /** Attaches the camera to a view and to its viewport. Inlined in the original. */
     void SetView(camViewCS* pView);
 
+    uint32_t         m_unk08 = 0;                    // +0x08
     rage::cmMatrix34 m_matrix;                       // +0x10
-    uint8_t          m_unk50[0x44];
+    rage::cmMatrix34 m_matrix50;                     // +0x50
+    const rage::cmMatrix34* m_pTarget = nullptr;     // +0x90  charViewCS adds its translation to the position
     camViewCS*       m_pView = nullptr;              // +0x94
     cameraViewport*  m_pViewport = nullptr;          // +0x98
-    float            m_unk9C = 0.0f;
-    float            m_blendGoal = 0.0f;             // +0xA0
-    float            m_fieldOfView = 0.0f;           // +0xA4  degrees
-    float            m_nearClip = 0.0f;              // +0xA8
-    float            m_farClip = 0.0f;               // +0xAC
+    float            m_blendTime = 1.2f;             // +0x9C
+    float            m_blendGoal = 1.0f;             // +0xA0  the speed at the end of a blend
+    float            m_fieldOfView = 65.0f;          // +0xA4  degrees
+    float            m_nearClip = 0.25f;             // +0xA8
+    float            m_farClip = 150.0f;             // +0xAC
+    float            m_unkB0 = 0.0f;                 // +0xB0
+    bool             m_isTimeWarpIgnored = false;    // +0xB4  "IgnoreTimeWarp"
+    uint8_t          m_padB5[0x0B] = {};             // +0xB5  derived classes start at +0xC0
 };
 
 /** A camera that moves from one camera to another. Its original class name is not known. */
 class camBlendCamera : public camBaseCS {
 public:
-    void Start();                      // @ 0x821750D0, not decompiled
+    /** Starts the move, or shows one of the two cameras if none is to be made. @ 0x821750D0 */
+    void Start();
 
     camBaseCS* m_pFrom;                // +0xC0
     camBaseCS* m_pTo;                  // +0xC4
     camBaseCS* m_pNext;                // +0xC8  where to go once m_pTo is reached
     float      m_progress;             // +0xCC
-    float      m_unkD0;                // +0xD0
-    float      m_unkD4;                // +0xD4
+    float      m_startGoal;            // +0xD0  m_blendGoal of the camera it comes from
+    float      m_duration;             // +0xD4
 };
 
 /** camViewCS — vtable @ 0x82036330. Shows the picture of one camera in a viewport. */
-class camViewCS {
+class camViewCS : public rage::parFileIO {
 public:
     // Values of m_transition. What sets 0 to 2 has not been found, except that Reset
     // and Update set 0.
@@ -74,10 +87,9 @@ public:
         uint32_t m_words[4];           // a callback object, copied but not called here
     };
 
-    virtual ~camViewCS() = default;                       // [0]  @ 0x8216CAF8
-    virtual void RegisterFields(void* pParser);           // [3]  @ 0x8216CEB0
-    virtual const char* GetDirectory() const;             // [6]  @ 0x82177830
-    virtual const char* GetFileType() const;              // [7]  @ 0x8216CAE8 (was GetName)
+    ~camViewCS() override = default;                      // [0]  @ 0x8216CAF8
+    void RegisterFields(void* pParser) override;          // [3]  @ 0x8216CEB0
+    const char* GetFileType() const override;             // [7]  @ 0x8216CAE8 (was GetName)
     virtual void Reset();                                 // [8]  @ 0x8216CE40
     virtual void Update();                                // [9]  @ 0x8216CD30
     virtual void ApplyToViewport();                       // [10] @ 0x8216CD88
@@ -85,6 +97,11 @@ public:
     /** Changes the camera. Returns true if the view moves to it instead of cutting. @ 0x8216CB58 */
     bool SetCamera(camBaseCS* pCamera, const Callback& callback);
 
+    /** Shows a camera at once. Expanded inline in the original. */
+    void CutTo(camBaseCS* pCamera);
+
+    int32_t         m_unk08 = 0;                          // +0x08
+    int32_t         m_unk0C = 0;                          // +0x0C
     uint16_t        m_transition = kNone;                 // +0x10
     float           m_transitionTime = 0.0f;              // +0x14
     Callback        m_callback = {};                      // +0x18
@@ -113,7 +130,6 @@ public:
     /** The same for a given view. The angle is in radians. @ 0x8216FAF0 */
     void CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix);
 
-    uint8_t      m_unkB0[0x10];
     bool         m_unkC0;                                 // +0xC0  copied to ActiveCamera at each new shot
     uint8_t      m_unkC1[4];
     bool         m_isOneshot;                             // +0xC5  the shot runs once, as its graph says

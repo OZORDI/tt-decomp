@@ -4,6 +4,7 @@
  */
 
 #include "pong_camera.hpp"
+#include "rage/data/dat_parser.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -17,8 +18,6 @@ using pongnet::State;
 using pongnet::StateMachine;
 
 extern "C" {
-// Registers a field for the XML reader. @ 0x82177B60
-void RegisterTuningField(void* pParser, int type, const char* pName, void* pField, int unk1, int unk0);
 extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
 extern uint32_t g_grcDevicePtr;              // @ 0x8260637C  guest address
@@ -341,6 +340,46 @@ bool pongCMCamera::IsFinished() const {
 
 // ── camViewCS ───────────────────────────────────────────────────────────────
 
+/** camBaseCS::camBaseCS @ 0x8216D9B8 | size: 0xE8 */
+camBaseCS::camBaseCS() : m_matrix{}, m_matrix50{} {
+    m_matrix.m_aRows[0].x = m_matrix.m_aRows[1].y = m_matrix.m_aRows[2].z = 1.0f;
+    m_matrix50.m_aRows[0].x = m_matrix50.m_aRows[1].y = m_matrix50.m_aRows[2].z = 1.0f;
+}
+
+/** camBaseCS::RegisterFields @ 0x8216DBB8 | size: 0xF4 */
+void camBaseCS::RegisterFields(void* pParser) {
+    RegisterTuningField(pParser, 6, "BlendTime", &m_blendTime, 1, 0);
+    RegisterTuningField(pParser, 6, "BlendGoal", &m_blendGoal, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraFOV", &m_fieldOfView, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraNear", &m_nearClip, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraFar", &m_farClip, 1, 0);
+    RegisterTuningField(pParser, 1, "IgnoreTimeWarp", &m_isTimeWarpIgnored, 1, 0);
+}
+
+/** camBaseCS::PostLoad @ 0x8216DCB0, a jump to UpdateViewport */
+void camBaseCS::PostLoad() {
+    UpdateViewport();
+}
+
+/** camBaseCS::UpdateViewport @ 0x8216DB10 | size: 0x74 */
+void camBaseCS::UpdateViewport() {
+    if (m_pViewport != nullptr) {
+        m_pViewport->SetPerspective(m_fieldOfView, GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell)),
+                                    m_nearClip, m_farClip);
+    }
+}
+
+/** camBaseCS::GetDirectory @ 0x8216DB00 */
+const char* camBaseCS::GetDirectory() const {
+    return "tune/camera";
+}
+
+/** camBaseCS::Translate @ 0x8216DB88 | size: 0x2C */
+void camBaseCS::Translate(const rage::cmVec4* pOffset) {
+    m_matrix.m_aRows[3] = m_matrix.m_aRows[3] + *pOffset;
+    m_matrix50.m_aRows[3] = m_matrix50.m_aRows[3] + *pOffset;
+}
+
 void camBaseCS::SetView(camViewCS* pView) {
     m_pView = pView;
     if (pView != nullptr) {
@@ -348,16 +387,20 @@ void camBaseCS::SetView(camViewCS* pView) {
     }
 }
 
+void camViewCS::CutTo(camBaseCS* pCamera) {
+    if (pCamera != m_pBlendCamera && m_pCamera != m_pBlendCamera) {
+        m_transition = kCut;
+    }
+    m_pCamera = pCamera;
+    pCamera->SetView(this);
+    m_pTargetCamera = nullptr;
+}
+
 /** camViewCS::RegisterFields @ 0x8216CEB0 | size: 0x8C */
 void camViewCS::RegisterFields(void* pParser) {
     RegisterTuningField(pParser, 1, "UseGlobalClip", &m_useGlobalClip, 1, 0);
     RegisterTuningField(pParser, 6, "Clip Near", &m_nearClip, 1, 0);
     RegisterTuningField(pParser, 6, "Clip Far", &m_farClip, 1, 0);
-}
-
-/** camViewCS::GetDirectory @ 0x82177830 | size: 0xC */
-const char* camViewCS::GetDirectory() const {
-    return "tune";
 }
 
 /** camViewCS::GetFileType @ 0x8216CAE8 | size: 0xC */
@@ -408,12 +451,7 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
 
     camBlendCamera* const pBlend = m_pBlendCamera;
     if (pCamera == m_pCamera || pBlend == nullptr) {
-        if (pCamera != pBlend && m_pCamera != pBlend) {
-            m_transition = kCut;
-        }
-        m_pCamera = pCamera;
-        pCamera->SetView(this);
-        m_pTargetCamera = nullptr;
+        CutTo(pCamera);
         return false;
     }
 
@@ -422,8 +460,8 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
             m_pTargetCamera = pCamera;
         } else if (pBlend->m_pNext == pBlend->m_pFrom) {
             camBaseCS* const pFrom = pBlend->m_pFrom;
-            pBlend->m_unkD0 = pFrom->m_blendGoal;
-            pBlend->m_unkD4 = pBlend->m_pView->m_transitionTime * pBlend->m_progress;
+            pBlend->m_startGoal = pFrom->m_blendGoal;
+            pBlend->m_duration = pBlend->m_pView->m_transitionTime * pBlend->m_progress;
             pBlend->m_progress = 1.0f - pBlend->m_progress;
             pBlend->m_pFrom = pBlend->m_pTo;
             pBlend->m_pTo = pFrom;
@@ -442,18 +480,30 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
     pBlend->m_pTo = pCamera;
     pCamera->SetView(pBlend->m_pView);
 
-    camViewCS* const pView = pBlend->m_pView;
-    if (pBlend != pView->m_pBlendCamera && pView->m_pCamera != pView->m_pBlendCamera) {
-        pView->m_transition = kCut;
-    }
-    pView->m_pCamera = pBlend;
-    pBlend->SetView(pView);
-    pView->m_pTargetCamera = nullptr;
+    pBlend->m_pView->CutTo(pBlend);
     pBlend->Start();
 
     m_pTargetCamera = pCamera;
     m_pCamera = m_pBlendCamera;
     return true;
+}
+
+/** camBlendCamera::Start @ 0x821750D0 | size: 0x178 */
+void camBlendCamera::Start() {
+    if (m_pTo == nullptr) {
+        m_pView->CutTo(m_pFrom);
+        return;
+    }
+    if (m_pView->m_transition == camViewCS::kCut || m_pView->m_transitionTime == 0.0f) {
+        m_pView->CutTo(m_pTo);
+        return;
+    }
+    m_progress = 0.0f;
+    m_startGoal = m_pFrom->m_blendGoal;
+    m_duration = m_pView->m_transitionTime;
+    m_pTo->Reset();
+    m_pTo->Update();
+    m_matrix = m_pFrom->m_matrix;
 }
 
 // ── camShotMgr ──────────────────────────────────────────────────────────────

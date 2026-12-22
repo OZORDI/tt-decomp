@@ -2,8 +2,8 @@
  * fiAsciiTokenizer.hpp — text tokenizer over a buffered stream
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * rage::fiAsciiTokenizer, vtable @ 0x8202777C (38 slots). fiBinTokenizer derives from
- * it and overrides the same slots for binary files.
+ * rage::fiAsciiTokenizer, vtable @ 0x8202777C (40 slots). fiBinTokenizer
+ * (fiBinTokenizer.hpp) derives from it and overrides the same slots for binary files.
  *
  * Reading comes in three flavours: plain values, "Match" values that read and drop one
  * token first, and "Expect" values that read one token and compare it with a name.
@@ -18,8 +18,8 @@ class fiAsciiTokenizer {
 public:
     virtual ~fiAsciiTokenizer();                                          // [0]  @ 0x8210CAF8
     virtual int   GetToken(char* out, int outSize);                       // [1]  @ 0x822E5550
-    virtual int   GetIntTrampoline();                                     // [2]  @ 0x822E5E78
-    virtual int   vfn_3();                                                // [3]  @ 0x822E5E78 (same body as slot 2)
+    virtual int   GetByte();                                              // [2]  @ 0x822E5E78, calls GetInt
+    virtual int   GetShort();                                             // [3]  @ 0x822E5E78 (same body as slot 2)
     virtual int   GetInt();                                               // [4]  @ 0x822E5E88
     virtual float GetFloat();                                             // [5]  @ 0x822E5F08
     virtual void  GetVector4(float out[4]);                               // [6]  @ 0x822E6190
@@ -55,10 +55,15 @@ public:
     virtual bool  WriteInt(int value);                                    // [35] @ 0x822E6A40
     virtual bool  WriteStringPadded(const char* text, unsigned tabCount); // [36] @ 0x822E6998
     virtual bool  WriteString(const char* text);                          // [37] @ 0x822E6D00
+    // Smaller numbers have a size only in a binary file. Both are WriteInt here.
+    virtual bool  WriteByte(int value);                                   // [38] @ 0x822E6A40
+    virtual bool  WriteShort(int value);                                  // [39] @ 0x822E6A40
 
     /** Read one token and compare it with `expected`, ignoring case. The original result of
      *  the comparison is left in r3 but no caller uses it. */
     void ExpectToken(const char* expected);                               // @ 0x822E58A8
+    /** Reads up to the end of the line. */
+    void SkipLine();                                                      // @ 0x822E5C00
 
     // Same fields, in the same order, as fiAsciiTokenizerState after its vtable word.
     enum LineState : std::int32_t {
@@ -67,7 +72,7 @@ public:
         kLineStart = 2,  // a new line has just been started
     };
 
-    std::uint32_t m_objectFlags = 0;                      // +0x04
+    const char* m_pFileName = nullptr;                    // +0x04
     std::int32_t m_lineNumber = 0;                        // +0x08
     fiStreamBuf* m_pStream = nullptr;                     // +0x0C
     std::int32_t m_currentChar = 0;                       // +0x10

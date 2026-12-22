@@ -4,9 +4,8 @@
  */
 #include "fx_effects_internal.hpp"
 
-extern void  RegisterTuningField(void* parser, int kind,
-                                 const char* name, void* addr,
-                                 int flag1, int unused, int zero);  // @ 0x82177B60
+/** Adds a field to a parser. @ 0x82177B60 */
+extern "C" void RegisterTuningField(void* parser, int type, const char* name, void* value, int count, int unused);
 
 // .rdata string literals read by fxTrailData::RegisterFields. Each lives
 // at a 12-byte stride inside the tunable-string pool at 0x82065560+.
@@ -277,15 +276,15 @@ void fxTrailData::RegisterFields(void* parser) {
     char* self = reinterpret_cast<char*>(this);
 
     // Two small floats / one 3-component header.
-    RegisterTuningField(parser, 5, fxTrailData_s_fieldName0, self + 16, 1, 0, 0);
-    RegisterTuningField(parser, 6, fxTrailData_s_fieldName1, self + 20, 1, 0, 0);
-    RegisterTuningField(parser, 6, fxTrailData_s_fieldName2, self + 24, 1, 0, 0);
+    RegisterTuningField(parser, 5, fxTrailData_s_fieldName0, self + 16, 1, 0);
+    RegisterTuningField(parser, 6, fxTrailData_s_fieldName1, self + 20, 1, 0);
+    RegisterTuningField(parser, 6, fxTrailData_s_fieldName2, self + 24, 1, 0);
 
     // Two 4-component vectors (kind 9).
-    RegisterTuningField(parser, 9, fxTrailData_s_fieldName3, self + 32, 1, 0, 0);
-    RegisterTuningField(parser, 9, fxTrailData_s_fieldName4, self + 48, 1, 0, 0);
+    RegisterTuningField(parser, 9, fxTrailData_s_fieldName3, self + 32, 1, 0);
+    RegisterTuningField(parser, 9, fxTrailData_s_fieldName4, self + 48, 1, 0);
 
     // Two consecutive bytes — standard enable/mode flag pair.
-    RegisterTuningField(parser, 1, fxTrailData_s_flagName0,  self + 64, 1, 0, 0);
-    RegisterTuningField(parser, 1, fxTrailData_s_flagName1,  self + 65, 1, 0, 0);
+    RegisterTuningField(parser, 1, fxTrailData_s_flagName0,  self + 64, 1, 0);
+    RegisterTuningField(parser, 1, fxTrailData_s_flagName1,  self + 65, 1, 0);
 }
