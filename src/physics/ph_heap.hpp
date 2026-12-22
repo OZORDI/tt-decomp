@@ -1,0 +1,56 @@
+/**
+ * ph_heap.hpp — the heaps of the current thread. Private to src/physics.
+ */
+#pragma once
+
+#include "ph_bound_layout.hpp"
+
+extern "C" void sysMemAllocator_InitMainThread();  // makes sure the thread has a heap @ 0x820C0038
+extern "C" uint32_t* g_sda_base;                   // thread-local storage block (r13)
+
+/** Start of the thread-local block. */
+struct phHeapSelection {
+    uint32_t m_unk00;      // +0x00
+    uint32_t m_pCurrent;   // +0x04
+    uint32_t m_pBase;      // +0x08
+    int32_t  m_depth;      // +0x0C
+    uint32_t m_pPrevious;  // +0x10
+};
+
+inline phHeapSelection* phHeap_Selection() {
+    return phGuestPtr<phHeapSelection>(g_sda_base[0]);
+}
+
+/** Allocates from the thread's current heap, 16-byte aligned. Returns a guest address. */
+inline uint32_t phHeap_Allocate(uint32_t size) {
+    sysMemAllocator_InitMainThread();
+    return phGuestVCall<1, uint32_t>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), size, 0x10u);
+}
+
+/** While this object exists the thread allocates from its base heap. */
+class phBaseHeapScope {
+public:
+    phBaseHeapScope() : m_heaps(phHeap_Selection()) {
+        if (m_heaps->m_pCurrent == m_heaps->m_pBase) {
+            m_heaps->m_depth++;
+        } else {
+            m_heaps->m_pPrevious = m_heaps->m_pCurrent;
+            m_heaps->m_pCurrent = m_heaps->m_pBase;
+        }
+    }
+
+    ~phBaseHeapScope() {
+        if (m_heaps->m_depth != 0) {
+            m_heaps->m_depth--;
+        } else {
+            m_heaps->m_pCurrent = m_heaps->m_pPrevious;
+            m_heaps->m_pPrevious = 0;
+        }
+    }
+
+    phBaseHeapScope(const phBaseHeapScope&) = delete;
+    phBaseHeapScope& operator=(const phBaseHeapScope&) = delete;
+
+private:
+    phHeapSelection* m_heaps;
+};

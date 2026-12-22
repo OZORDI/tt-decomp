@@ -7,6 +7,7 @@
  */
 
 #include "ph_bound_geometry.hpp"
+#include "ph_heap.hpp"
 #include "ph_physics.hpp"
 
 static const int32_t kNoCurrentMaterial = -1;
@@ -15,11 +16,11 @@ extern uint32_t g_phDebugFlags;  // @ 0x825C48E8, bit 0x200 enables the message 
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 namespace rage { void rage_1058(void*); }                                  // @ 0x82291058, frees the mesh arrays
-extern "C" void sysMemAllocator_InitMainThread();                          // @ 0x820C0038
-extern "C" uint32_t* g_sda_base;                                          // thread-local storage block (r13)
 void phCollisionPairArrayInit(void* polygon);                             // @ 0x8221FD78, resets one phPolygonLayout
 extern "C" void rage_free(void*);                                    // @ 0x820C00C0
 extern void ph_AdvanceSegmentedPtr(void* param, void* dest);     // @ 0x820C3870
+namespace rage { bool ph_TestCollisionBit9(); }                          // @ 0x8228C1C8
+extern "C" void* rage_Alloc(uint32_t byteCount);                          // @ 0x820DEC88
 void* ph_GetSimulationContext(void* thisPtr);                    // @ 0x820F95A8
 
 /** @ 0x82290F78 | size: 0x8C */
@@ -77,13 +78,6 @@ void* phBoundGeometryIntermediate_Constructor(void* self, void* resource) {
     return self;
 }
 
-/** Allocates from the thread's current heap, 16-byte aligned. */
-static uint32_t AllocateFromHeap(uint32_t size) {
-    sysMemAllocator_InitMainThread();
-    void* heap = phGuestPtr<void>(phGuestPtr<uint32_t>(g_sda_base[0])[1]);
-    return phGuestVCall<1, uint32_t>(heap, size, 0x10u);
-}
-
 /** Size of an array; as large as possible if it does not fit in 32 bits. */
 static uint32_t ArraySize(uint32_t count, uint32_t elementSize) {
     return count > 0xFFFFFFFFu / elementSize ? 0xFFFFFFFFu : count * elementSize;
@@ -100,17 +94,17 @@ void phBoundGeometry_Allocate(void* self, uint32_t vertexCount, uint8_t material
     bound->m_vertexCount = vertexCount;
     bound->m_polygonCount = polygonCount;
     bound->m_materialCount = materialCount;
-    const uint32_t polygons = AllocateFromHeap(ArraySize(polygonCount, sizeof(phPolygonLayout)));
+    const uint32_t polygons = phHeap_Allocate(ArraySize(polygonCount, sizeof(phPolygonLayout)));
     if (polygons != 0) {
         for (int i = 0; i < static_cast<int>(polygonCount); i++) {
             phCollisionPairArrayInit(phGuestPtr<phPolygonLayout>(polygons) + i);
         }
     }
     bound->m_pPolygons = polygons;
-    bound->m_pWorldPolygons = AllocateFromHeap(ArraySize(bound->m_polygonCount, sizeof(phPolygonLayout)));
-    bound->m_pVertices = AllocateFromHeap(ArraySize((bound->m_vertexCount + 3) & ~3u, sizeof(phVec4)));
-    bound->m_pWorldVertices = AllocateFromHeap(ArraySize((bound->m_vertexCount + 3) & ~3u, sizeof(phVec4)));
-    bound->m_pMaterials = AllocateFromHeap(bound->m_materialCount * sizeof(uint32_t));
+    bound->m_pWorldPolygons = phHeap_Allocate(ArraySize(bound->m_polygonCount, sizeof(phPolygonLayout)));
+    bound->m_pVertices = phHeap_Allocate(ArraySize((bound->m_vertexCount + 3) & ~3u, sizeof(phVec4)));
+    bound->m_pWorldVertices = phHeap_Allocate(ArraySize((bound->m_vertexCount + 3) & ~3u, sizeof(phVec4)));
+    bound->m_pMaterials = phHeap_Allocate(bound->m_materialCount * sizeof(uint32_t));
 }
 
 /** @ 0x82294100 | size: 0xCC. Copies the fields of a polyhedron; the arrays are shared afterwards. */
@@ -317,3 +311,100 @@ bool phBoundGeometry::CallVTableSlot37() {
 }
 
 } // namespace rage
+
+// ── Neighbours ──────────────────────────────────────────────────────────────
+
+extern "C" uint8_t rage_FindSingleton(void* block);  // @ 0x820F90D0, whether the address registry owns a block
+
+/** Entry of the list of polygons that use a vertex. */
+struct PolygonUse {
+    uint32_t m_polygon;  // +0x00
+    uint32_t m_pNext;    // +0x04  PolygonUse
+};
+
+static void FreeToHeap(uint32_t block) {
+    if (rage_FindSingleton(phGuestPtr(block)) == 0) {
+        phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
+    }
+}
+
+/**
+ * phBoundGeometry_FindNeighbours @ 0x822B02A0 | size: 0x3F0
+ *
+ * Fills in the polygon across each edge, 0xFFFF where there is none. An edge
+ * with more than two polygons is reported with the name of the bound's file.
+ */
+void phBoundGeometry_FindNeighbours(void* self, const char* fileName) {
+    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+    if (bound->m_polygonCount == 0) {
+        return;
+    }
+    phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(bound->m_pPolygons);
+    phBaseHeapScope baseHeap;
+    uint32_t* usesOfVertex = static_cast<uint32_t*>(rage_Alloc(ArraySize(bound->m_vertexCount, sizeof(uint32_t))));
+    memset(usesOfVertex, 0, bound->m_vertexCount * sizeof(uint32_t));
+
+    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
+        phPolygonLayout& polygon = polygons[i];
+        polygon.m_neighbour[0] = 0xFFFF;
+        polygon.m_neighbour[1] = 0xFFFF;
+        polygon.m_neighbour[2] = 0xFFFF;
+        if (polygon.m_vertex[3] != 0) {
+            polygon.m_neighbour[3] = 0xFFFF;
+        }
+        for (int j = 0; j < (polygon.m_vertex[3] != 0 ? 4 : 3); j++) {
+            const uint32_t block = phHeap_Allocate(sizeof(PolygonUse));
+            PolygonUse* use = phGuestPtr<PolygonUse>(block);
+            use->m_pNext = usesOfVertex[polygon.m_vertex[j]];
+            usesOfVertex[polygon.m_vertex[j]] = block;
+            use->m_polygon = static_cast<uint32_t>(i);
+        }
+    }
+
+    for (uint32_t i = 0; i < bound->m_polygonCount - 1; i++) {
+        phPolygonLayout& polygon = polygons[i];
+        const int count = polygon.m_vertex[3] != 0 ? 4 : 3;
+        for (int j = 0; j < count; j++) {
+            const uint16_t vertex = polygon.m_vertex[j];
+            const uint16_t nextVertex = polygon.m_vertex[j == count - 1 ? 0 : j + 1];
+            for (uint32_t address = usesOfVertex[vertex]; address != 0;
+                 address = phGuestPtr<PolygonUse>(address)->m_pNext) {
+                const uint32_t otherIndex = phGuestPtr<PolygonUse>(address)->m_polygon;
+                if (otherIndex <= i) {
+                    continue;
+                }
+                // The other polygon runs along the edge in the opposite direction.
+                phPolygonLayout& other = polygons[otherIndex];
+                const int otherCount = other.m_vertex[3] != 0 ? 4 : 3;
+                int k = 0;
+                while (k < otherCount && other.m_vertex[k] != vertex) {
+                    k++;
+                }
+                if (k >= otherCount) {
+                    continue;
+                }
+                const int previous = k == 0 ? otherCount - 1 : k - 1;
+                if (nextVertex != other.m_vertex[previous]) {
+                    continue;
+                }
+                if (polygon.m_neighbour[j] == 0xFFFF && other.m_neighbour[previous] == 0xFFFF) {
+                    polygon.m_neighbour[j] = static_cast<uint16_t>(otherIndex);
+                    other.m_neighbour[previous] = static_cast<uint16_t>(i);
+                } else if (rage::ph_TestCollisionBit9()) {
+                    nop_8240E6D0("More than two polygons are incident at the same edge in file '%s'.", fileName);
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
+        for (uint32_t address = usesOfVertex[i]; address != 0;) {
+            const uint32_t next = phGuestPtr<PolygonUse>(address)->m_pNext;
+            FreeToHeap(address);
+            address = next;
+        }
+    }
+    if (usesOfVertex != nullptr) {
+        FreeToHeap(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
+    }
+}

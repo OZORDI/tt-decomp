@@ -24,3 +24,5 @@ inline void phBoundPolyhedron_CopyArrays(phBoundGeometryLayout* bound, const phB
     memcpy(phGuestPtr<phPolygonLayout>(bound->m_pPolygons), phGuestPtr<const phPolygonLayout>(source->m_pPolygons),
            static_cast<int>(bound->m_polygonCount) > 0 ? bound->m_polygonCount * sizeof(phPolygonLayout) : 0);
 }
+
+void phBoundGeometry_FindNeighbours(void* self, const char* fileName);  // @ 0x822B02A0

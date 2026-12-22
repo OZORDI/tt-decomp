@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ph_heap.hpp"
 #include "ph_mesh_inertia.hpp"
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
@@ -14,7 +15,6 @@
 extern "C" {
 extern "C" void rage_free(void* memory);     // operator delete @ 0x820C00C0
 int _snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
-extern uint32_t* g_sda_base;           // thread-local storage block (r13)
 }
 
 // String hash map used by the manager. Not decompiled.
@@ -37,46 +37,6 @@ const float kWaterDensity = 1000.0f;
 const float kSphereMassFactor = 4188.7798f;    // 4/3 pi * 1000
 const float kCylinderMassFactor = 3141.5928f;  // pi * 1000
 const int kNameBufferSize = 256;
-
-/**
- * While this object exists the thread allocates from its base heap: the
- * thread-local block holds the current heap, the base heap, a nesting depth and
- * the heap to go back to.
- */
-class BaseHeapScope {
-public:
-    BaseHeapScope() : m_heaps(phGuestPtr<HeapSelection>(g_sda_base[0])) {
-        if (m_heaps->m_pCurrent == m_heaps->m_pBase) {
-            m_heaps->m_depth++;
-        } else {
-            m_heaps->m_pPrevious = m_heaps->m_pCurrent;
-            m_heaps->m_pCurrent = m_heaps->m_pBase;
-        }
-    }
-
-    ~BaseHeapScope() {
-        if (m_heaps->m_depth != 0) {
-            m_heaps->m_depth--;
-        } else {
-            m_heaps->m_pCurrent = m_heaps->m_pPrevious;
-            m_heaps->m_pPrevious = 0;
-        }
-    }
-
-    BaseHeapScope(const BaseHeapScope&) = delete;
-    BaseHeapScope& operator=(const BaseHeapScope&) = delete;
-
-private:
-    struct HeapSelection {
-        uint32_t m_unk00;      // +0x00
-        uint32_t m_pCurrent;   // +0x04
-        uint32_t m_pBase;      // +0x08
-        int32_t  m_depth;      // +0x0C
-        uint32_t m_pPrevious;  // +0x10
-    };
-
-    HeapSelection* m_heaps;
-};
 
 phArchetype* ArchetypeOf(const phArchetypeMgr::Entry* entry) {
     return phGuestPtr<phArchetype>(entry->m_pArchetype);
@@ -166,7 +126,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
         const uint32_t size = static_cast<uint32_t>(strlen(name)) + 1;
         char* copy;
         {
-            BaseHeapScope heap;
+            phBaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
             copy = static_cast<char*>(rage_Alloc(size));
             entry->m_pName = AddressOf(copy);
@@ -206,7 +166,7 @@ bool phArchetypeMgr::Remove(int index) {
     const bool removed = rage_6D50(phGuestPtr(m_pNameMap), phGuestPtr<const char>(entry->m_pName));
     if (removed) {
         {
-            BaseHeapScope heap;
+            phBaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
         }
         entry->m_pName = 0;
