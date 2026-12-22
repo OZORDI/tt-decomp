@@ -155,6 +155,8 @@ set(SOURCES
     src/rage/misc/rage_cm_state.cpp
     src/rage/misc/rage_cm_reporter.cpp
     src/rage/misc/rage_cm_operator_list.cpp
+    src/rage/misc/rage_cm_operator_set.cpp
+    src/rage/misc/rage_cm_animation.cpp
     src/rage/misc/rage_cm_block.cpp
     src/rage/misc/rage_cm_action.cpp
     src/rage/misc/rage_cm_machine.cpp
@@ -244,12 +246,8 @@ set(SOURCES
     src/game/drill/training_hud_values.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
-    src/game/misc/cm_animation_factories.cpp
     src/game/misc/cm_camera_factories.cpp
-    src/game/misc/cm_logic_factories.cpp
-    src/game/misc/cm_math_factories.cpp
     src/game/misc/cm_object_factories.cpp
-    src/game/misc/cm_signal_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/cal_movie_device.cpp

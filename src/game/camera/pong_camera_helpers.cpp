@@ -120,9 +120,9 @@ int WrapInclusive(int value, int low, int high) {
 }
 
 // pg_5B10_fw @ 0x82215B10 | size: 0xB8
-// Steps the cursor forward. The live range includes the `end` slot, and a cursor
+// Steps the cursor forward. The limits are passed by reference. The live range includes the `end` slot, and a cursor
 // outside the live range of a wrapped ring does not move.
-void AdvanceCursor(RingCursor& cursor, int begin, int end) {
+void AdvanceCursor(RingCursor& cursor, const int32_t& begin, const int32_t& end) {
     if (end > begin) {
         cursor.index = WrapInclusive(cursor.index + 1, begin, end);
     } else if (end < begin) {
@@ -135,7 +135,7 @@ void AdvanceCursor(RingCursor& cursor, int begin, int end) {
 }
 
 // pg_5BC8_fw @ 0x82215BC8 | size: 0xB8 — steps the cursor back; mirror of AdvanceCursor.
-void RetreatCursor(RingCursor& cursor, int begin, int end) {
+void RetreatCursor(RingCursor& cursor, const int32_t& begin, const int32_t& end) {
     if (end > begin) {
         cursor.index = WrapInclusive(cursor.index - 1, begin, end);
     } else if (end < begin) {
