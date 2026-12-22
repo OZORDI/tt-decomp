@@ -26,6 +26,15 @@ struct pongLerpEntry {
     vec3    m_angularVelocity; // +0x30  as above, slot 5
     float   m_rotation[4];     // +0x40  quaternion
 
+    /** Everything but the padding; the rotation becomes the identity. */
+    void Clear() {
+        m_time = m_unk04 = 0.0f;
+        m_unk08 = m_unk09 = m_unk0A = 0;
+        m_position = m_velocity = m_angularVelocity = {};
+        m_rotation[0] = m_rotation[1] = m_rotation[2] = 0.0f;
+        m_rotation[3] = 1.0f;
+    }
+
     /** Copies everything except padding. @ 0x820D6E58 */
     void CopyFrom(const pongLerpEntry& source);
 
@@ -105,9 +114,14 @@ static_assert(offsetof(pongLerpQueue, m_sample) == 0x2590, "pongLerpQueue layout
 
 /** Object with a queue at +0x20; what else it holds is not established. */
 struct pongLerpQueueOwner {
-    uint8_t       _pad00[0x20];  // +0x00
-    pongLerpQueue m_queue;       // +0x20
+    uint8_t       _pad00[0x20];  // +0x0000
+    pongLerpQueue m_queue;       // +0x0020
+    uint8_t       _pad2600[8];   // +0x2600
+    uint32_t      m_pFlags;      // +0x2608  word of flags, tested by the swing selection
+    uint8_t       _pad260C[4];   // +0x260C
+    float         m_unk2610;     // +0x2610  a time
 };
+static_assert(offsetof(pongLerpQueueOwner, m_pFlags) == 0x2608, "pongLerpQueueOwner layout");
 
 /** Fades the snapshots of one queue over to those of another. */
 struct pongLerpCorrection {
@@ -119,50 +133,10 @@ struct pongLerpCorrection {
     uint32_t m_pCorrected;     // +0x14  pongLerpQueueOwner that is changed
 };
 
-/** Object with a snapshot and a window of animation frames. */
-struct pongRemoteState {
-    uint8_t       _pad000[0x10];   // +0x000
-    uint32_t      m_unk010;        // +0x010  object with a time in seconds at +0x0C
-    uint8_t       _pad014[0x6C];   // +0x014
-    pongLerpEntry m_snapshot;      // +0x080
-    vec3          m_unk0D0;        // +0x0D0  receives the snapshot's position
-    uint8_t       _pad0E0[0x40];   // +0x0E0
-    float         m_timeUntilStart;  // +0x120
-    float         m_unk124;        // +0x124
-    uint8_t       _pad128[4];      // +0x128
-    float         m_unk12C;        // +0x12C
-    int16_t       m_unk130;        // +0x130
-    int16_t       m_unk132;        // +0x132
-    int16_t       m_unk134;        // +0x134
-    int16_t       m_unk136;        // +0x136
-    uint8_t       m_flags;         // +0x138  bits 0 and 1 are set by the functions below
-    uint8_t       m_unk139;        // +0x139
-    uint8_t       m_unk13A;        // +0x13A
-};
-static_assert(offsetof(pongRemoteState, m_timeUntilStart) == 0x120, "pongRemoteState layout");
-static_assert(offsetof(pongRemoteState, m_unk13A) == 0x13A, "pongRemoteState layout");
+struct SwingPlan;    // anim/pcr_swing.hpp
+struct pcrSwingSet;
 
-/** Description of a clip as pongLerpQueue_ProcessLargeUpdate reads it. */
-struct pongRemoteClip {
-    uint8_t  _pad00[0x18];     // +0x00
-    uint32_t m_unk18;          // +0x18
-    int32_t  m_unk1C;          // +0x1C  a number of frames
-    float    m_unk20;          // +0x20  fraction of those frames
-    uint32_t m_unk24;          // +0x24  a number of frames
-    uint32_t m_unk28;          // +0x28  a number of frames
-    float    m_unk2C;          // +0x2C
-    float    m_unk30;          // +0x30
-    uint8_t  _pad34[0x28];     // +0x34
-    uint32_t m_unk5C;          // +0x5C  leads to a time in seconds
-    uint8_t  _pad60[4];        // +0x60
-    uint32_t m_unk64;          // +0x64
-    uint8_t  _pad68[4];        // +0x68
-    uint32_t m_unk6C;          // +0x6C
-};
-static_assert(offsetof(pongRemoteClip, m_unk5C) == 0x5C, "pongRemoteClip layout");
-static_assert(offsetof(pongRemoteClip, m_unk6C) == 0x6C, "pongRemoteClip layout");
-
-void pongLerpQueue_UpdateFlags(pongRemoteState* state, float minimumTime);     // @ 0x820D6EE0
+void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime);     // @ 0x820D6EE0
 void pongLerpQueue_ProcessCamera(void* object, float minimumValue);            // @ 0x82167110
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
 void pongLerpQueue_3410_g(void* correction);                                   // @ 0x821D3410
@@ -172,10 +146,10 @@ void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
 void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t,
                                      const pongLerpPoint* start,
                                      const pongLerpPoint* end);                // @ 0x821CB048
-int  pongLerpQueue_CalculateFrameOffset(const pongRemoteClip* clip);           // @ 0x820EAE60
+int  pongLerpQueue_CalculateFrameOffset(const pcrSwingSet* clip);           // @ 0x820EAE60
 bool pongLerpQueue_PushEntry(pongLerpWordRing* ring, const pongLerpWords* entry);      // @ 0x821CF998
 bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* entry); // @ 0x821CF1F8
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, pongRemoteState* state,
-                                      const pongRemoteClip* clip,
+void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
+                                      const pcrSwingSet* clip,
                                       const pongLerpEntry* snapshot, float delay,
                                       float compareLeft, float compareRight);  // @ 0x820D8898

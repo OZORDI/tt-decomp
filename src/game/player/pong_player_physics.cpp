@@ -11,10 +11,10 @@ using namespace pongGuest;
 
 extern uint32_t g_playerManagerPtr;       // @ 0x826065E4  guest address of an object
 
-extern const vec3 g_kCourtBoxOuterMin;    // @ 0x82607210
-extern const vec3 g_kCourtBoxOuterMax;    // @ 0x82607220
-extern const vec3 g_kCourtBoxInnerMax;    // @ 0x82607230
-extern const vec3 g_kCourtBoxInnerMin;    // @ 0x82607240
+extern vec3 g_kCourtBoxOuterMin;    // @ 0x82607210
+extern vec3 g_kCourtBoxOuterMax;    // @ 0x82607220
+extern vec3 g_kCourtBoxInnerMax;    // @ 0x82607230
+extern vec3 g_kCourtBoxInnerMin;    // @ 0x82607240
 
 namespace {
 
@@ -187,32 +187,6 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
     const float width = position.x / farEdge.x;
     *outB = ClampToRange(depth, 0.0f, 1.0f);
     *outA = ClampToRange(width, -1.0f, 1.0f);
-}
-
-/**
- * pongPlayer_7358_g @ 0x820D7358 | size: 0x19C
- *
- * Copies everything from +0x10 on, except padding, between two objects with
- * the layout of pongRemoteState (pong_lerp_queue.hpp), not of pongPlayer.
- */
-extern "C" void pongPlayer_7358_g(pongPlayer* dst, const pongPlayer* src) {
-    const auto copyWords = [dst, src](uint32_t first, uint32_t end) {
-        for (uint32_t offset = first; offset < end; offset += 4)
-            FieldAt<uint32_t>(dst, offset) = FieldAt<uint32_t>(src, offset);
-    };
-    const auto copyBytes = [dst, src](uint32_t first, uint32_t count) {
-        for (uint32_t offset = first; offset < first + count; ++offset)
-            FieldAt<uint8_t>(dst, offset) = FieldAt<uint8_t>(src, offset);
-    };
-
-    copyWords(0x10, 0x28);
-    copyWords(0x30, 0x70);
-    copyWords(0x80, 0x88);
-    copyBytes(0x88, 3);
-    copyWords(0x90, 0x130);
-    for (uint32_t offset = 0x130; offset < 0x138; offset += 2)
-        FieldAt<uint16_t>(dst, offset) = FieldAt<uint16_t>(src, offset);
-    copyBytes(0x138, 3);
 }
 
 /**

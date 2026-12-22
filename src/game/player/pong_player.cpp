@@ -17,6 +17,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_swing.hpp"
 
 using namespace pongGuest;
 
@@ -34,9 +35,6 @@ extern void phBoundCapsule_0880_g(void* source, vec3* outMatrix,
                                   uint32_t param);                          // @ 0x821D0880
 extern void pongLerpQueue_3410_g(void* queue);                              // @ 0x821D3410
 extern void pongCreature_59C0_g(void* creature);                            // @ 0x820C59C0
-extern bool pongPlayer_7F40(void* swing, const uint32_t* swingFlags, float strength,
-                            bool wasKind1, bool wasKind2);                  // @ 0x820D7F40
-extern bool pongPlayer_6F48_g(void* locoState, void* otherLocoState);       // @ 0x820D6F48
 extern bool game_C2C0(void* playerState);                                   // @ 0x820CC2C0
 extern void game_E170(void* playerState);                                   // @ 0x820CE170
 extern void pg_6CF8(pongPlayer* player, int32_t playMode);                  // @ 0x820C6CF8
@@ -149,7 +147,7 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
     }
 
     if (reselect) {
-        pongTimingSubState* const byKindAndSide[6] = {
+        pcrSwingSolver* const byKindAndSide[6] = {
             state->m_pSwingSlots[1], state->m_pSwingSlots[0],
             state->m_pSwingSlots[3], state->m_pSwingSlots[2],
             state->m_pSwingSlots[4], state->m_pSwingSlots[4],
@@ -159,15 +157,15 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
         const int kind = (flags & 0x2) ? 1 : (flags & 0x4) ? 2 : 0;
 
         state->m_pSwingSubState = byKindAndSide[kind * 2 + side];
-        if (pongPlayer_7F40(state->m_pSwingSubState, swingFlags, strength, false, false))
+        if (state->m_pSwingSubState->Select(swingFlags, strength, false, false))
             state->m_swingSelectResult = 0;
 
-        void* const selectedLoco = state->m_pSwingSubState->m_locoState;
-        if (kind != 0 && !pongPlayer_IsLocoStateReady(selectedLoco)) {
-            pongTimingSubState* const fallback = byKindAndSide[side];
-            if (pongPlayer_7F40(fallback, swingFlags, strength, kind == 1, kind == 2)) {
+        SwingPlan* const selectedPlan = &state->m_pSwingSubState->m_plan;
+        if (kind != 0 && !pongPlayer_IsLocoStateReady(selectedPlan)) {
+            pcrSwingSolver* const fallback = byKindAndSide[side];
+            if (fallback->Select(swingFlags, strength, kind == 1, kind == 2)) {
                 if (state->m_swingSelectResult == 1
-                    || pongPlayer_6F48_g(fallback->m_locoState, selectedLoco))
+                    || fallback->m_plan.IsBetterThan(selectedPlan))
                     state->m_pSwingSubState = fallback;
                 state->m_swingSelectResult = 0;
             }
@@ -179,7 +177,7 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
 
     const int32_t player = static_cast<const pongPlayerState*>(state)->PlayerIndex();
     if ((MatchSlots()->m_controlMode[player] == 1
-         && (state->m_pSwingSubState->m_locoFlags & 0x2))
+         && (state->m_pSwingSubState->m_plan.m_flags & SwingPlan::kInTime))
         || game_C2C0(state))
         return state->m_swingSelectResult = 2;
 

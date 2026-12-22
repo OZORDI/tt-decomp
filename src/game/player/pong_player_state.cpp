@@ -7,12 +7,12 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_swing.hpp"
 
 using namespace pongGuest;
 
 extern void crAnimBlenderState_Init(void* animSubState);                       // @ 0x8224C810
 extern void pcrAnimState_ComputePosition(vec3* out, pongAnimState* animState);   // @ 0x820DC938
-extern void pcrFaceAnimBlender_StartPostPoint(void* playerState);              // @ 0x820CC490
 extern void game_C5A8(void* playerState, void* animList);                      // @ 0x820CC5A8
 extern void LocomotionStateAnim_BlendLocomotionAnims(uint32_t entry, void* parent, float dt);       // @ 0x8224C128
 extern void LocomotionStateAnim_TransitionLocomotionState(uint32_t entry, void* parent, float dt);  // @ 0x8224C288
@@ -332,13 +332,13 @@ bool pongPlayer::IsSwingApexReached() const
         return false;
 
     if (IsSwingTimerActive() && m_pSwingSubState) {
-        if (!(m_pSwingSubState->m_swingProgress > g_kZero))
+        if (!(m_pSwingSubState->m_plan.m_snapshot.m_time > g_kZero))
             return true;
 
-        const float speed = static_cast<const float*>(m_pSwingSubState->m_pVelRecord)[3];  // +12
+        const float speed = m_pSwingSubState->m_plan.m_clips.m_clips[0]->m_duration;
         float clipEnd = g_kZero;
         if (speed > g_kZero)
-            clipEnd = (float)m_pSwingSubState->m_swingSubFrame * g_kSwingScaleFactor / speed;
+            clipEnd = (float)m_pSwingSubState->m_plan.m_blendOutFrame * g_kSwingScaleFactor / speed;
         return m_pTimingState->m_currentTime > clipEnd;
     }
 
@@ -457,16 +457,16 @@ bool pongPlayer::IsSwingSystemIdle() const
 bool pongPlayer::IsInReturnPosition() const
 {
     if (IsSwingTimerActive()) {
-        const uint8_t flags = m_pSwingSubState->m_locoFlags;  // loco state +0x138
+        const uint8_t flags = m_pSwingSubState->m_plan.m_flags;  // loco state +0x138
         if ((flags & 0x8) || (flags & 0x4))
             return false;
-        if (pongPlayer_IsLocoStateReady(m_pSwingSubState->m_locoState))
+        if (pongPlayer_IsLocoStateReady(&m_pSwingSubState->m_plan))
             return false;
 
-        const float speed = static_cast<const float*>(m_pSwingSubState->m_pVelRecord)[3];  // +12
+        const float speed = m_pSwingSubState->m_plan.m_clips.m_clips[0]->m_duration;
         float clipEnd = g_kZero;
         if (speed > g_kZero)
-            clipEnd = (float)m_pSwingSubState->m_swingSubFrame * g_kSwingScaleFactor / speed;
+            clipEnd = (float)m_pSwingSubState->m_plan.m_blendOutFrame * g_kSwingScaleFactor / speed;
         return m_pTimingState->m_currentTime >= clipEnd;
     }
 
@@ -494,8 +494,8 @@ bool pongPlayer::CheckOpponentSwingApex() const {
  * pongPlayer_IsLocoStateReady. False when the opponent has none selected.
  */
 bool pongPlayer::IsLocomotionReady() const {
-    pongTimingSubState* swing = m_pOpponent->m_pPlayerState->m_pSwingSubState;
-    return swing && pongPlayer_IsLocoStateReady(swing->m_locoState);
+    pcrSwingSolver* swing = m_pOpponent->m_pPlayerState->m_pSwingSubState;
+    return swing && pongPlayer_IsLocoStateReady(&swing->m_plan);
 }
 
 /**
@@ -519,7 +519,7 @@ extern "C" void* pongPlayer_E000_g(pongPlayer* self) {
     if (!self->IsSwingTimerActive() || !self->m_pSwingSubState) {
         return nullptr;
     }
-    float* progress = &self->m_pSwingSubState->m_swingProgress;
+    float* progress = &self->m_pSwingSubState->m_plan.m_snapshot.m_time;
     return *progress > g_kZero ? progress : nullptr;
 }
 
@@ -546,7 +546,7 @@ void game_D468(void* playerState, vec3* targetPosition) {
     if (state->IsSwingTimerActive() && state->m_pSwingSubState)
         return;
 
-    for (pongTimingSubState* swing : state->m_pSwingSlots) {
+    for (pcrSwingSolver* swing : state->m_pSwingSlots) {
         if (swing)
             swing->m_targetPosition = *targetPosition;
     }

@@ -61,10 +61,10 @@ TT_ALIGN16 float g_unk82619D00[4] = {0};  // @ 0x82619D00
 uint8_t g_unk8260648C = 0;  // @ 0x8260648C
 uint8_t g_pongBallHitDataIsServe = 0;  // @ 0x8260648D
 uint32_t g_activeBallNodePtr = 0u;  // @ 0x82606570  guest address
-TT_ALIGN16 const float g_kCourtBoxInnerMax[4] = {0};  // @ 0x82607230
-TT_ALIGN16 const float g_kCourtBoxInnerMin[4] = {0};  // @ 0x82607240
-TT_ALIGN16 const float g_kCourtBoxOuterMax[4] = {0};  // @ 0x82607220
-TT_ALIGN16 const float g_kCourtBoxOuterMin[4] = {0};  // @ 0x82607210
+TT_ALIGN16 float g_kCourtBoxInnerMax[4] = {0};        // @ 0x82607230
+TT_ALIGN16 float g_kCourtBoxInnerMin[4] = {0};        // @ 0x82607240
+TT_ALIGN16 float g_kCourtBoxOuterMax[4] = {0};        // @ 0x82607220
+TT_ALIGN16 float g_kCourtBoxOuterMin[4] = {0};        // @ 0x82607210
 float g_ballHitTime = 0.0f;  // @ 0x8260657C
 
 // ============================================================================

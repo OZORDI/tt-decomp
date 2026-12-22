@@ -5,6 +5,7 @@
 
 #include "game/pong_lerp_queue.hpp"
 
+#include "anim/pcr_swing.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 
@@ -161,7 +162,7 @@ pongLerpEntry* pongLerpQueue::Sample(float time) {
  * Sets flag bit 1 while the snapshot lies more than minimumTime ahead of the
  * match clock and more than one frame is left until the start; else clears it.
  */
-void pongLerpQueue_UpdateFlags(pongRemoteState* state, float minimumTime) {
+void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
     const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
     if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
         state->m_flags |= 0x02;
@@ -287,12 +288,12 @@ void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongL
  * Frames of the clip that the fraction at +0x20 stands for, from 0 to one
  * less than their number.
  */
-int pongLerpQueue_CalculateFrameOffset(const pongRemoteClip* clip) {
-    float scale = 1.0f / (1.0f - clip->m_unk20);
+int pongLerpQueue_CalculateFrameOffset(const pcrSwingSet* clip) {
+    float scale = 1.0f / (1.0f - clip->m_contactFrameTolPct);
     if (scale < 1.0f)
         scale = 1.0f;
 
-    const int32_t frames = clip->m_unk1C;
+    const int32_t frames = clip->m_contactFrame;
     const int32_t offset = frames - static_cast<int32_t>(static_cast<float>(frames) / scale);
     if (offset < 0)
         return 0;
@@ -325,8 +326,8 @@ bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* e
  * the state is then not ready and +0x6C of the clip is not 1, the window is
  * laid again from the time of the state's own object at +0x10.
  */
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, pongRemoteState* state,
-                                      const pongRemoteClip* clip,
+void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
+                                      const pcrSwingSet* clip,
                                       const pongLerpEntry* snapshot, float delay,
                                       float compareLeft, float compareRight) {
     static constexpr float kFrameRate      = 30.0f;        // @ 0x82079BBC
@@ -337,16 +338,15 @@ void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, pongRemoteState* 
         return static_cast<int32_t>(__builtin_fmaf(seconds, kFrameRate, 1.0f));
     };
     const auto clipFrame = [&] {
-        const void* first = ReadGuestPtr<void>(GuestPtr<void>(clip->m_unk5C), 0);
-        return frameOf(FieldAt<float>(ReadGuestPtr<void>(first, 0x10), 0x0C));
+        return frameOf(clip->m_swings.m_data[0]->m_clip->m_duration);
     };
     const auto layWindow = [&](int32_t unk134) {
-        const int16_t frames = static_cast<int16_t>(clip->m_unk1C);
+        const int16_t frames = static_cast<int16_t>(clip->m_contactFrame);
         const int32_t start  = frames - pongLerpQueue_CalculateFrameOffset(clip);
-        state->m_unk130 = static_cast<int16_t>(clip->m_unk18);
-        state->m_unk132 = frames;
-        state->m_unk134 = static_cast<int16_t>(unk134);
-        state->m_unk136 = static_cast<int16_t>(clipFrame() + clip->m_unk28 - 1);
+        state->m_anticipationFrame = static_cast<int16_t>(clip->m_anticipationFrame);
+        state->m_contactFrame = frames;
+        state->m_blendOutFrame = static_cast<int16_t>(unk134);
+        state->m_blendEndFrame = static_cast<int16_t>(clipFrame() + clip->m_blendEndFrameDelta - 1);
         state->m_unk12C = delay;
 
         const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
@@ -355,24 +355,24 @@ void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, pongRemoteState* 
     };
 
     state->m_snapshot.CopyFrom(*snapshot);
-    state->m_unk0D0 = snapshot->m_position;
-    layWindow(static_cast<int32_t>(clip->m_unk24) + clipFrame() - 1);
+    state->m_contactPosition = snapshot->m_position;
+    layWindow(static_cast<int32_t>(clip->m_blendOutFrameDelta) + clipFrame() - 1);
 
     const float score = g_inputScoreByPlayer[FieldAt<int32_t>(owner, 0x190)];
-    pongLerpQueue_UpdateFlags(state, std::fabs(score) < kScoreThreshold ? clip->m_unk2C
-                                                                        : clip->m_unk30);
-    state->m_unk139 = static_cast<uint8_t>(clip->m_unk64);
+    pongLerpQueue_UpdateFlags(state, std::fabs(score) < kScoreThreshold ? clip->m_maxStartToContactTime
+                                                                        : clip->m_farMaxStartToContactTime);
+    state->m_hitZone = static_cast<uint8_t>(clip->m_hitZone);
     if (compareLeft < compareRight)
         state->m_flags |= 0x01;
     else
         state->m_flags &= 0xFE;
-    state->m_unk124 = compareLeft;
+    state->m_score = compareLeft;
 
-    if (pongPlayer_IsLocoStateReady(state) || clip->m_unk6C == 1) {
-        state->m_unk13A = static_cast<uint8_t>(clip->m_unk6C);
+    if (pongPlayer_IsLocoStateReady(state) || clip->m_entryPose == 1) {
+        state->m_entryPose = static_cast<uint8_t>(clip->m_entryPose);
         return;
     }
 
-    layWindow(frameOf(FieldAt<float>(GuestPtr<void>(state->m_unk010), 0x0C)) - 10);
-    state->m_unk13A = 1;
+    layWindow(frameOf(state->m_clips.m_clips[0]->m_duration) - 10);
+    state->m_entryPose = 1;
 }

@@ -61,21 +61,7 @@ struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
-// pongTimingSubState: swing timing sub-state (large struct, ~342+ bytes)
-struct pongTimingSubState {
-    void*       vtable;           // +0x00
-    uint8_t     _pad04[28];       // +0x04..+0x1F
-    uint8_t     m_locoState[16];  // +0x20 (32)  start of the embedded locomotion state (passed by address)
-    void*       m_pVelRecord;     // +0x30 (48)  clip record (float at +12 = speed)
-    uint8_t     _pad34[108];      // +0x34..+0x9F
-    float       m_swingProgress;  // +0xA0 (160) — cumulative swing progress
-    uint8_t     _padA4[176];      // +0xA4..+0x153
-    int16_t     m_swingSubFrame;  // +0x154 (340) — frame count for the timing fraction
-    uint8_t     _pad156[2];       // +0x156..+0x157
-    uint8_t     m_locoFlags;      // +0x158 (344) — loco flags (bit 3=0x8, bit 2=0x4)
-    uint8_t     _pad159[39];      // +0x159..+0x17F
-    vec3        m_targetPosition; // +0x180 (384) written by game_D468
-};
+struct pcrSwingSolver;  // anim/pcr_swing.hpp
 struct pongRecoveryState;
 struct pongAnimState;
 struct pongCreatureState;
@@ -205,8 +191,8 @@ struct pongPlayer {
     uint8_t             _pad034[28];         // +0x034
     uint32_t            m_unk050;            // +0x050  (player state) start of a second animation list
     uint8_t             _pad054[16];         // +0x054
-    pongTimingSubState* m_pSwingSlots[5];    // +0x064  (player state) swings that 0x820CBF18 selects from
-    pongTimingSubState* m_pSwingSubState;    // +0x078  selected swing
+    pcrSwingSolver*     m_pSwingSlots[5];    // +0x064  (player state) swings that 0x820CBF18 selects from
+    pcrSwingSolver*     m_pSwingSubState;    // +0x078  selected swing
     pongTimingState*    m_pTimingState;      // +0x07C
     pongRecoveryState*  m_pRecoveryState;    // +0x080
     uint32_t            m_unk084;            // +0x084
