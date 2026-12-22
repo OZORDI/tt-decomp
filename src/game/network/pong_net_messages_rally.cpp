@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "game/network/pong_net_game_access.hpp"
+#include "game/network/pong_remote_player.hpp"
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -17,20 +18,6 @@ extern float g_ballHitTime;                   // @ 0x8260657C
 extern uint8_t lbl_82619990[];                // @ 0x82619990 — 0x50 bytes per player
 }
 
-bool pongPlayer_D6B8_g(void* unkBC);                                       // @ 0x820CD6B8
-void SinglesNetworkClient_CE68(void* unk1F4, const float* position,
-                               const float* unk);                          // @ 0x8239CE68
-void PlayerMovementMessage_D258_2hr(void* unk1F4, float x, float z);       // @ 0x8239D258
-void pongPlayer_5598_h(void* player, float* position, bool flag);          // @ 0x82195598
-void pongPlayer_52C0_g(void* player, netDataBlock* state);                 // @ 0x821952C0
-void pongPlayer_EnterServeMode(void* player);                              // @ 0x82192668
-void pongRemotePlayer_StartJunkSwing(void* player, float delay);           // @ 0x82195690
-void ServeStartedMessage_5728(void* player, const float* position,
-                              const float* unk, float time);               // @ 0x82195728
-void ServeReadyMessage_D468_fw(void* unk1F4, const float* position);       // @ 0x8239D468
-void pongPlayer_D588_h(void* unk1F4, const float* position);               // @ 0x8239D588
-void util_4D30(void* player, float* result);                               // @ 0x82194D30
-float pongPlayer_6E40_p33(void* unk1F8, float unk, int32_t unk2);          // @ 0x821A6E40
 
 using pongnet::Field;
 using pongnet::Pointer;
@@ -77,6 +64,15 @@ bool IsFlagIgnored() {
 
 // Fields +0x1C and +0x24 of the state object look like a pending and a current
 // state; the names are not confirmed.
+pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
+    return static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
+}
+
+// The vectors of the movement messages are padded to 16 bytes.
+vec3& AsVec3(PlayerMovementMessage::Vector& vector) {
+    return reinterpret_cast<vec3&>(vector);
+}
+
 bool IsCreatureState3Active(void* player) {
     void* unkBC = Pointer(Pointer(player, 0x1C4), 0xBC);
     void* state = Pointer(unkBC, 0x94);
@@ -113,12 +109,12 @@ void HitDataMessage::Print() {
 void HitDataMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     m_time = pongnet::GetClock()->GetTime();
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     m_hit = pongnet::PlayerHitRecord(player).m_hit;
 
     float unk = 0.0f;
-    util_4D30(player, &unk);
-    m_estimatedHitTime = pongPlayer_6E40_p33(&Field<uint8_t>(player, 0x1F8), unk, 1);
+    pongPlayer_GetHitTime(player, &unk);
+    m_estimatedHitTime = pongPlayer_EstimateHitTime(&Field<uint8_t>(player, 0x1F8), unk, 1);
     if (m_hit.IsFinalized() && !m_hit.IsServe()) {
         PostEvent(0x3811, kEvent40);
     }
@@ -144,7 +140,7 @@ bool HitDataMessage::CanUse() const {
         return false;
     }
 
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const netBallHitData& known = pongnet::PlayerHitRecord(player).m_hit;
     if (known.RallyCount() > m_hit.RallyCount()) {
         nop_8240E6D0("rejecting hit data message:\nrally count <message(%d), game(%d)>",
@@ -169,7 +165,7 @@ bool HitDataMessage::CanUse() const {
 
 /** HitDataMessage::Use @ 0x823B5CA0 | size: 0x1B0 */
 void HitDataMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const int playerIndex = pongnet::PlayerIndex(player);
     netPlayerHitRecord& record = pongnet::PlayerHitRecord(player);
     record.SetHit(m_hit);
@@ -207,7 +203,7 @@ void HitDataMessage::Use() {
  * has not come yet, a copy of the message is put back into the queue.
  */
 void HitMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const int playerIndex = pongnet::PlayerIndex(player);
     if (pongnet::HasPendingHit(playerIndex)) {
         nop_8240E6D0("PONGNET.GetNetBallHitManager().BallAlreadyHit() %s %d", ".\\message.cpp", 683);
@@ -278,7 +274,7 @@ void BallHitMessage::Set(uint8_t playerIndex, float time) {
     m_time = time;
     m_playerIndex = playerIndex;
     m_gameCount = static_cast<uint8_t>(pongnet::MatchGameCount());
-    void* player = pongnet::FindPlayer(playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(playerIndex);
     m_rallyCount = pongnet::PlayerHitRecord(player).m_hit.RallyCount();
     m_servesThisGame = static_cast<int16_t>(pongnet::MatchServesThisGame());
 }
@@ -298,7 +294,7 @@ bool BallHitMessage::CanUse() const {
                      m_servesThisGame, servesThisGame);
         return false;
     }
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const uint16_t knownRallyCount = pongnet::PlayerHitRecord(player).m_hit.RallyCount();
     if (knownRallyCount > m_rallyCount) {
         nop_8240E6D0("rejecting BallHitMessage:\nrally count <message(%d), game(%d)>",
@@ -339,7 +335,7 @@ void SpectatorBallHitMessage::Set(uint8_t playerIndex, float time) {
 
 /** SpectatorBallHitMessage::Use @ 0x823B6950 | size: 0x1AC */
 void SpectatorBallHitMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const int playerIndex = pongnet::PlayerIndex(player);
     netPlayerHitRecord& record = pongnet::PlayerHitRecord(player);
     record.SetHit(m_hit);
@@ -457,20 +453,20 @@ void ServeReadyMessage::Set(uint8_t playerIndex) {
 
 /** ServeReadyMessage::Use @ 0x823B8AA0 | size: 0x6C */
 void ServeReadyMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
-    alignas(16) const float position[4] = {
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
+    alignas(16) const vec3 position = {
         m_positionX, pongnet::PlayerPosition(player)[1], m_positionZ, 0.0f};
-    ServeReadyMessage_D468_fw(Pointer(player, 0x1F4), position);
+    GetRemotePlayer(player)->PrepareServe(position);
 }
 
 // ── ServeAbortMessage ───────────────────────────────────────────────────────
 
 /** ServeAbortMessage::Use @ 0x823B8CC8 | size: 0x58 */
 void ServeAbortMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
-    alignas(16) float position[4];
-    std::memcpy(position, pongnet::PlayerPosition(player), sizeof(position));
-    pongPlayer_D588_h(Pointer(player, 0x1F4), position);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
+    alignas(16) vec3 position;
+    std::memcpy(&position, pongnet::PlayerPosition(player), sizeof(position));
+    GetRemotePlayer(player)->AbortServe(position);
 }
 
 // ── ServeStartedMessage ─────────────────────────────────────────────────────
@@ -504,7 +500,7 @@ void ServeStartedMessage::Write(Buffer& buffer) {
 /** ServeStartedMessage::Set @ 0x823B8E10 | size: 0x158 */
 void ServeStartedMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
-    void* player = pongnet::FindPlayer(playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(playerIndex);
     if (pongnet::PlayerRemoteFlag(player) == 1) {
         nop_8240E6D0("RemotePlayer cannot send ServeStartedMessage");
     }
@@ -526,7 +522,7 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
 
 /** ServeStartedMessage::Use @ 0x823B9100 | size: 0x190 */
 void ServeStartedMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (pongnet::PlayerRemoteFlag(player) == 0) {
         nop_8240E6D0("RemotePlayer cannot send ServeStartedMessage");
     }
@@ -537,10 +533,10 @@ void ServeStartedMessage::Use() {
 
     // Both positions get the height of the player.
     const float height = pongnet::PlayerPosition(player)[1];
-    alignas(16) const float position[4] = {m_positionX, height, m_positionZ, 0.0f};
-    alignas(16) const float secondPosition[4] = {m_unkD8, height, m_unkDC, 0.0f};
-    ServeStartedMessage_5728(player, position, secondPosition, m_time);
-    Field<bool>(Pointer(player, 0x1F4), 0x168) = m_unkE1 == 0;
+    alignas(16) const vec3 position = {m_positionX, height, m_positionZ, 0.0f};
+    alignas(16) const vec3 secondPosition = {m_unkD8, height, m_unkDC, 0.0f};
+    pongPlayer_StartRemoteServe(player, m_time, position, secondPosition);
+    GetRemotePlayer(player)->m_unk168 = m_unkE1 == 0;
 
     const int target = EventPlayer(pongnet::PlayerIndex(player)) | kEvent40;
     if (IsCreatureState3Active(player) && m_unkE1 != 0) {
@@ -635,9 +631,9 @@ void PlayerUpdateMessage::Write(Buffer& buffer) {
 
 /** PlayerUpdateMessage::Use @ 0x823B7EB8 | size: 0x40 */
 void PlayerUpdateMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (player != nullptr) {
-        pongPlayer_52C0_g(player, &m_state);
+        pongPlayer_ReadSyncedValues(player, m_state);
     }
 }
 
@@ -691,40 +687,15 @@ void PlayerMovementMessage::Set(uint8_t playerIndex) {
               Field<int32_t>(coordinator, 0x0C) == 5;
 }
 
-/**
- * PlayerMovementMessage_54B0_h @ 0x821954B0 | size: 0xE4
- *
- * Moves a remote player. Its counterpart for PlayerStopMessage is 0x82195598,
- * pongPlayer::SendServeOrMovementMessage.
- */
-void PlayerMovementMessage_54B0_h(void* player, float* position, float* unk, uint8_t flag) {
-    void* unk1F4 = Pointer(player, 0x1F4);
-    if (!Field<bool>(unk1F4, 0x16B)) {
-        if (flag != 0) {
-            PlayerMovementMessage_D258_2hr(unk1F4, position[0], position[2]);
-        }
-        return;
-    }
-    void* unk1C4 = Pointer(player, 0x1C4);
-    if (pongPlayer_D6B8_g(Pointer(unk1C4, 0xBC))) {
-        return;
-    }
-    void* unkA8 = Pointer(unk1C4, 0xA8);
-    Field<float>(unkA8, 0x20) = 0.0f;
-    Field<float>(unkA8, 0x24) = 0.0f;
-    Field<uint8_t>(unkA8, 0x40) |= 0x10;
-    SinglesNetworkClient_CE68(unk1F4, position, unk);
-}
-
 /** PlayerMovementMessage::Use @ 0x823B8358 | size: 0x90 */
 void PlayerMovementMessage::Use() {
     if (IsFlagIgnored()) {
         m_unk31 = false;
     }
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (player != nullptr) {
         m_position.y = pongnet::PlayerPosition(player)[1];
-        PlayerMovementMessage_54B0_h(player, &m_position.x, &m_unk20.x, m_unk31);
+        pongPlayer_MoveRemotePlayer(player, AsVec3(m_position), AsVec3(m_unk20), m_unk31);
     }
 }
 
@@ -761,10 +732,10 @@ void PlayerStopMessage::Use() {
     if (IsFlagIgnored()) {
         m_unk21 = false;
     }
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (player != nullptr) {
         m_position.y = pongnet::PlayerPosition(player)[1];
-        pongPlayer_5598_h(player, &m_position.x, m_unk21);
+        player->SendServeOrMovementMessage(&AsVec3(m_position), m_unk21);
     }
 }
 

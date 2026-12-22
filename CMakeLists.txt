@@ -252,6 +252,7 @@ set(SOURCES
     src/game/network/pong_net_messages_match.cpp
     src/game/network/pong_net_messages_rally.cpp
     src/game/network/pong_net_messages_swing.cpp
+    src/game/network/pong_remote_player.cpp
     src/game/network/pong_net_messages_session.cpp
     src/game/network/pong_net_messages_timing.cpp
     src/game/network/pong_net_state_machine.cpp
@@ -265,6 +266,7 @@ set(SOURCES
     src/game/player/pong_player_net.cpp
     src/game/player/pong_player_physics.cpp
     src/game/player/pong_player_recovery.cpp
+    src/game/player/pong_player_remote.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp

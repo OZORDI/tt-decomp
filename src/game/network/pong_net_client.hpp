@@ -109,15 +109,15 @@ public:
 
     int GetUnk34Value() const;                                 // @ 0x8239DF58
 
+    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
+    static uint16_t GetPing(int connection);
+
 protected:
     // The derived classes call these from the functions of the same slot.
     bool SetStateBase(int state);                              // @ 0x8239AAB0
     void ResetBase();                                          // @ 0x8239AB18
     bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
     int  OnMessageBase(void* unk, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
-
-    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
-    static uint16_t GetPing(int connection);
 
     int32_t               m_unk24 = -1;               // +0x24
     float                 m_unk28 = -1.0f;            // +0x28

@@ -14,6 +14,7 @@
 #include "game/network/pong_net_message_data.hpp"
 
 class PongNetMessage;
+struct pongPlayer;
 
 namespace pongnet {
 
@@ -25,6 +26,10 @@ T& Field(void* object, int offset) {
 // Pointers inside these objects are 32-bit guest addresses.
 inline void* FromGuest(uint32_t address) {
     return reinterpret_cast<void*>(static_cast<uintptr_t>(address));
+}
+
+inline uint32_t ToGuest(const void* pointer) {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
 }
 
 inline void* Pointer(void* object, int offset) {
@@ -84,7 +89,7 @@ inline int EventTargetUnlessState8() { return IsLoopInState8(false) ? 0 : kEvent
 // ── players ─────────────────────────────────────────────────────────────────
 
 /** Player 0 or 1 of a network game, see the source for the exact rule. @ 0x823B58E8 */
-void* FindPlayer(int networkIndex);
+pongPlayer* FindPlayer(int networkIndex);
 
 inline int  PlayerIndex(void* player) { return Field<int32_t>(player, 0x1D0); }
 inline int  PlayerRemoteFlag(void* player) { return Field<int32_t>(player, 0x1D4); }
@@ -95,9 +100,10 @@ const float* PlayerPosition(void* player);
 
 /**
  * Two fields that hold back the serve of a player until its remote player is
- * ready: +0x17E8, a time, and +0x17EC, a flag.
+ * ready: +0x17E8, a time, and +0x17EC, 0 while there is no lock. 1 is set when
+ * a serve starts here, 2 when a remote serve starts.
  */
-void LockServe(void* player);
+void LockServe(void* player, int reason = 1);
 void UnlockServe(void* player);
 
 // ── match ───────────────────────────────────────────────────────────────────

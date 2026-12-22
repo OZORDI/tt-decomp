@@ -164,14 +164,14 @@ bool IsLoopInState8(bool includePrevious) {
  * Index 0 is the player whose field +0x1D8 is 0, index 1 the one where it is 1.
  * The debug message calls it the home player.
  */
-void* FindPlayer(int networkIndex) {
+pongPlayer* FindPlayer(int networkIndex) {
     if (networkIndex != 0 && networkIndex != 1) {
         return nullptr;
     }
     for (int offset : {0x74, 0x78}) {
         void* player = Pointer(g_pPlayerMgr, offset);
         if (Field<int32_t>(player, 0x1D8) == networkIndex) {
-            return player;
+            return static_cast<pongPlayer*>(player);
         }
     }
     nop_8240E6D0("No home player set");
@@ -187,9 +187,9 @@ const float* PlayerPosition(void* player) {
     return &Field<float>(Pointer(g_pGameData, entryOffset), 0x30);
 }
 
-void LockServe(void* player) {
+void LockServe(void* player, int reason) {
     Field<float>(player, 0x17E8) = FLT_MAX;
-    Field<int32_t>(player, 0x17EC) = 1;
+    Field<int32_t>(player, 0x17EC) = reason;
 }
 
 void UnlockServe(void* player) {

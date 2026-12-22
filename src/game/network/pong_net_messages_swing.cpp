@@ -7,9 +7,9 @@
 #include <algorithm>
 #include <cfloat>
 
+#include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_game_access.hpp"
-
-struct pongPlayer;
+#include "game/network/pong_remote_player.hpp"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -30,17 +30,12 @@ void SinglesNetworkClient_74F8_h(void* plan, rage::netBitBuffer* buffer);    // 
 void SinglesNetworkClient_7688_g(void* plan, rage::netBitBuffer* buffer);    // @ 0x820D7688
 
 void pongPlayer_6D90_p46(void* bits, const void* sourceBits);             // @ 0x821D6D90
-void pongCreature_7990_p45(void* creature, int32_t* index, void* clip);   // @ 0x820C7990
-void pongCreature_79F0_p45(void* creature, uint32_t* clip, const int32_t* index);   // @ 0x820C79F0
-void pongRemotePlayer_StartJunkSwing(void* player, float delay);          // @ 0x82195690
-void util_4D30(void* player, float* result);                              // @ 0x82194D30
 bool gdBallPredictData_2A50_g(netPlayerHitRecord* record, float mergeTime,
                               const netBallHitData* hit, bool startCorrection);   // @ 0x82282A50
-void ref_PostLoadProperties_CCB0(void* remotePlayer, const float* position,
-                                 const float* unk);                       // @ 0x8239CCB0
 
 using pongnet::Field;
 using pongnet::Pointer;
+using pongnet::ToGuest;
 
 namespace {
 
@@ -50,8 +45,12 @@ constexpr int kPredictedBits = 0x2608;   // TimedBitSet of the ball prediction
 constexpr int kPredictedHit = 0x2630;    // netBallHitData of the ball prediction
 constexpr float kFrameSeconds = 1.0f / 60.0f;   // @ 0x825CAF0C
 
+pongCreature* GetCreature(void* player) {
+    return static_cast<pongCreature*>(Pointer(player, 0x1C4));
+}
+
 void* GetPlayerState(void* player) {
-    return Pointer(Pointer(player, 0x1C4), 0xBC);
+    return Pointer(GetCreature(player), 0xBC);
 }
 
 pongPlayer* PlanOfSlot(void* swingSlot) {
@@ -160,7 +159,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     pongPlayer_6D90_p46(&m_predictionBits,
                         &Field<uint8_t>(pongnet::GetBallPrediction(), kPredictedBits));
 
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const float* position = pongnet::PlayerPosition(player);
     m_positionX = position[0];
     m_positionZ = position[2];
@@ -186,7 +185,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         if (void* pointer = pongnet::FromGuest(m_swing.Clips()[clip])) {
             int32_t index = 0;
-            pongCreature_7990_p45(Pointer(player, 0x1C4), &index, pointer);
+            GetCreature(player)->FindIndexByKey(&index, static_cast<const AnimClip*>(pointer));
             m_swing.m_clipIndices[clip] = static_cast<int16_t>(index);
         }
     }
@@ -203,7 +202,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
 
     if (m_swing.IsReady()) {
         float estimate = 0.0f;
-        util_4D30(player, &estimate);
+        pongPlayer_GetHitTime(player, &estimate);
         float extraTime = Field<float>(player, 0x5EC);
         if (extraTime == 0.0f) {
             extraTime = Field<float>(player, 0x208);
@@ -243,7 +242,7 @@ void SwingStartedMessage::MergePrediction(void* player) {
 
 /** SwingStartedMessage::Use @ 0x823BA118 | size: 0x3F0 */
 void SwingStartedMessage::Use() {
-    void* player = pongnet::FindPlayer(m_playerIndex);
+    pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const float now = pongnet::GetClock()->GetTime();
     // The hit time on the clock that drives the ball and the swings.
     const float hitTime = (m_hitTime - now) * pongnet::GetMainClock()->m_pFrameTime->m_frameRateRatio +
@@ -253,14 +252,16 @@ void SwingStartedMessage::Use() {
         return;
     }
 
-    uint32_t clips[netSwingPlan::kClipCount] = {};
+    AnimClip* clips[netSwingPlan::kClipCount] = {};
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         const int32_t index = static_cast<uint16_t>(m_swing.m_clipIndices[clip]);
         if (index != 0xFFFF) {
-            pongCreature_79F0_p45(Pointer(player, 0x1C4), &clips[clip], &index);
+            GetCreature(player)->LookupHashValue(&clips[clip], &index);
         }
     }
-    std::copy_n(clips, netSwingPlan::kClipCount, m_swing.Clips());
+    for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
+        m_swing.Clips()[clip] = ToGuest(clips[clip]);
+    }
 
     if (m_swing.IsReady() && m_updateCount != -1 && !m_hasPredictionBits) {
         MergePrediction(player);
@@ -282,17 +283,17 @@ void SwingStartedMessage::Use() {
 
     void* state = GetPlayerState(player);
     void* swing = pongPlayer_E3F0_p45(static_cast<pongPlayer*>(state), m_swingSlot);
-    Field<uint32_t>(state, 0x78) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(swing));
+    Field<uint32_t>(state, 0x78) = ToGuest(swing);
     pongPlayer_7358_g(PlanOfSlot(swing), reinterpret_cast<pongPlayer*>(&m_swing));
     Field<int32_t>(state, 0xAC) = m_unk185;
 
     // Both positions get the height of the player.
     const float height = pongnet::PlayerPosition(player)[1];
-    const float position[3] = {m_positionX, height, m_positionZ};
-    const float secondPosition[3] = {m_unk16C, height, m_unk170};
-    void* remotePlayer = Pointer(player, 0x1F4);
-    if (Field<int32_t>(remotePlayer, 0x60) == 1) {
-        ref_PostLoadProperties_CCB0(remotePlayer, position, secondPosition);
+    alignas(16) const vec3 position = {m_positionX, height, m_positionZ, 0.0f};
+    alignas(16) const vec3 secondPosition = {m_unk16C, height, m_unk170, 0.0f};
+    auto* remotePlayer = static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
+    if (remotePlayer->IsActive()) {
+        remotePlayer->StartSwing(position, secondPosition);
     }
     pongnet::PostEvent(0x381A, pongnet::kEvent40);
 }
