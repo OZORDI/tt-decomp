@@ -192,6 +192,7 @@ set(SOURCES
     src/game/creature/frag_type.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_state.cpp
+    src/game/creature/pong_creature_play_mode.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_mover.cpp
@@ -257,6 +258,7 @@ set(SOURCES
     src/game/network/pong_net_state_machine.cpp
     src/game/network/pong_network_helpers.cpp
     src/game/network/pong_network_props.cpp
+    src/game/player/pong_blender.cpp
     src/game/player/pong_player.cpp
     src/game/player/pong_player_swing.cpp
     src/game/player/pong_player_grid.cpp

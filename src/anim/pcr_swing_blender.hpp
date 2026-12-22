@@ -22,6 +22,9 @@ struct pcrBlenderBase {
     virtual ~pcrBlenderBase() = default;  // [0]
 };
 
+extern uint8_t  g_swingInFlightFlag;  // @ 0x8260633C
+extern uint32_t g_swingCountFlag;     // @ 0x82606340
+
 /** Second base (vtable @ 0x82027B34). The second slot is empty in pcrSwingBlender. */
 struct pcrBlenderBase2 {
     virtual ~pcrBlenderBase2() = default;  // [0]
@@ -59,6 +62,9 @@ struct pcrSwingBlender : pcrBlenderBase, pcrBlenderBase2 {
     // NaN counts as running.
     bool IsRunning() const { return !(m_phase >= m_blendEndPhase); }
 
+    /** Ends the swing. Written out at every place in the original. */
+    void Stop();
+
     /** @param targetPosition ignored by the plan for a broken-off swing. @ 0x820DA200 */
     void Start(const SwingPlan* plan, const vec3* targetPosition);
     /** Advances the phase by one step. The name comes from a debug string. @ 0x820DA6F0 */
@@ -74,6 +80,22 @@ private:
     bool GetContactCorrection(const SwingPlan* plan, vec3* outMotion) const;  // @ 0x820DAF80
     void FillPlayback(const SwingPlan* plan) const;                          // @ 0x820DB138
 };
+
+inline void pcrSwingBlender::Stop() {
+    m_contactTime = 0.0f;
+    m_anticipationTime = 0.0f;
+    m_startTime = 0.0f;
+    m_contactPhase = 0.0f;
+    m_anticipationPhase = 0.0f;
+    m_previousPhase = 1.0f;
+    m_phase = 1.0f;
+    g_swingInFlightFlag = 0;
+    g_swingCountFlag = 0;
+    // The fourth lanes are left alone.
+    m_targetPosition.x = m_targetPosition.y = m_targetPosition.z = 0.0f;
+    m_motion.x = m_motion.y = m_motion.z = 0.0f;
+    m_unk8D = 0;
+}
 
 /** What a player's running serve or swing will do. One per player at 0x82619990. */
 struct pcrPlayback {

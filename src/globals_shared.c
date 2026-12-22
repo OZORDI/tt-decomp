@@ -207,6 +207,7 @@ float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 float g_phRangeFactor = 1.2f;  // @ 0x825C5834
 uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
 TT_SAME_OBJECT(g_phDebugFlags, g_phCollisionFlags);
+TT_ALIGN16 const float g_identityQuatPose[8] = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB850  no rotation, no offset
 TT_ALIGN16 const float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  phAudioLock
 uint8_t g_audioAllocator[4] = {0};  // @ 0x825E7888

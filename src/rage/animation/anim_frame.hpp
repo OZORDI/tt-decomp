@@ -81,6 +81,7 @@ struct AnimSkeletonData {
     const int32_t*    m_parentIndices;       // +0x04
     const float     (*m_jointFrames)[16];    // +0x08  optional, one matrix per bone
     uint16_t          m_boneCount;           // +0x0C
+    uint32_t          m_unk10;               // +0x10
     uint32_t          m_flags;               // +0x14
     const AnimBoneId* m_boneIds;             // +0x18  sorted by id
     uint16_t          m_boneIdCount;         // +0x1C

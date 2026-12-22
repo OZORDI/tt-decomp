@@ -8,6 +8,7 @@
 
 #include "pong_player_internal.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "pong_blender.hpp"
 
 #include <initializer_list>
 
@@ -15,7 +16,6 @@ using namespace pongGuest;
 
 extern void crAnimBlenderState_Init(void* animSubState);                       // @ 0x8224C810
 extern void pcrAnimState_ComputePosition(vec3* out, pongAnimState* animState);   // @ 0x820DC938
-extern void game_C5A8(void* playerState, void* animList);                      // @ 0x820CC5A8
 extern void LocomotionStateAnim_BlendLocomotionAnims(uint32_t entry, void* parent, float dt);       // @ 0x8224C128
 extern void LocomotionStateAnim_TransitionLocomotionState(uint32_t entry, void* parent, float dt);  // @ 0x8224C288
 
@@ -118,7 +118,7 @@ void pongPlayer::UpdateAnimationState() {
     const bool timerInRange = m_animTimer >= g_kFloatZero
                            && m_animTimer <= g_kFloatOne;
     if (timerInRange)
-        game_C5A8(this, locomotionList);
+        pongBlender_BlendFrame(static_cast<pongPlayerState*>(this), reinterpret_cast<AnimFrame*>(locomotionList));
 
     const uint8_t* list = timerInRange ? timedList : locomotionList;
     const bool useTransition =
@@ -261,22 +261,7 @@ void pongPlayer::CancelSwing()
     if (m_pSwingBlender)
     {
         if (m_pSwingBlender->IsRunning()) {
-            m_pSwingBlender->m_contactTime = 0.0f;
-            m_pSwingBlender->m_anticipationTime = 0.0f;
-            m_pSwingBlender->m_startTime = 0.0f;
-            m_pSwingBlender->m_contactPhase = 0.0f;
-            m_pSwingBlender->m_anticipationPhase = 0.0f;
-            m_pSwingBlender->m_previousPhase = 1.0f;
-            m_pSwingBlender->m_phase = 1.0f;
-            g_swingInFlightFlag = 0;
-            g_swingCountFlag = 0;
-            // The fourth lanes are left alone.
-            for (vec3* vector : { &m_pSwingBlender->m_targetPosition, &m_pSwingBlender->m_motion }) {
-                vector->x = 0.0f;
-                vector->y = 0.0f;
-                vector->z = 0.0f;
-            }
-            m_pSwingBlender->m_unk8D = 0;
+            m_pSwingBlender->Stop();
             nop_8240E6D0("Interrupting Player %d Swing Blender",
                          static_cast<const pongPlayerState*>(this)->PlayerIndex());
         }

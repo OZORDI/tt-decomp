@@ -75,7 +75,8 @@ struct pcrFaceAnimBlender {
     uint8_t       m_isEnabled;         // +0x04
     uint8_t       m_pad05[3];          // +0x05
     int32_t       m_playerIndex;       // +0x08
-    uint8_t       m_pad0C[8];          // +0x0C
+    float         m_unk0C;             // +0x0C  zeroed by Reset
+    float         m_unk10;             // +0x10  zeroed by Reset
     float         m_blinkTimer;        // +0x14  seconds until the next blink
     float         m_eventTime;         // +0x18  match clock when m_active starts, 0 if it has
     int32_t       m_listIndex;         // +0x1C  of m_active
@@ -106,6 +107,9 @@ struct pcrFaceAnimBlender {
     /** Deleting destructor; slot 0. @ 0x820C0C50 */
     pcrFaceAnimBlender* Destroy(int flags);
     void Destruct();                                // @ 0x820C1188
+
+    /** Back to the idle face. Only used in 0x820CBBC8, where it is written out. */
+    void Reset();
 
     /** Plays everything and blends the face into the body's frame. @ 0x820C1E68 */
     void Update(AnimFrame* bodyFrame);

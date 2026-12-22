@@ -167,6 +167,19 @@ float pcrFaceAnimBlender::GetWeight(const ClipPlayer* clip) const {
     return distance <= 0.0f ? 0.0f : distance / ramp;
 }
 
+/** Not a function of its own in the original. */
+void pcrFaceAnimBlender::Reset() {
+    m_unk0C = 0.0f;
+    m_unk10 = 0.0f;
+    m_eventTime = 0.0f;
+    if (m_active)
+        m_active->m_phase = 0.0f;
+    m_active = nullptr;
+    g_faceAnimDirty = 0;
+    ChooseIdle();
+    m_blinkTimer = static_cast<float>(NextRandom() & 0x7FFFFF) * kBlinkDelayScale + kMinBlinkDelay;
+}
+
 /** pcrFaceAnimBlender::UpdateBlink @ 0x820C1978 | size: 0x214 */
 void pcrFaceAnimBlender::UpdateBlink() {
     m_blinkTimer -= g_cm_frameTime;

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/data/gd_cr_data.hpp"
 #include "cm_factory_support.hpp"
 
 #include "game/drill/drill_config.hpp"
@@ -11,7 +12,6 @@
 extern "C" {
 void* atSingleton_9560_2hr(void* mem);
 void* phJoint3Dof_8BE8_fw(void* mem);
-void* ph_ctor_01D0(void* mem);
 void* atSingleton_2560_2hr(void* mem);
 void* phJoint3Dof_AA28_w(void* mem);
 void* ph_ctor_FEC8(void* mem);
@@ -62,11 +62,7 @@ void* cmOperatorCtor_plrPlayerMgr() {
  * Allocates 368 bytes and constructs a gdCrData object.
  */
 void* cmOperatorCtor_gdCrData() {
-    void* mem = cmOperatorCtor_Allocate(368);
-    if (mem != nullptr) {
-        return ph_ctor_01D0(mem);
-    }
-    return nullptr;
+    return new gdCrData();
 }
 
 // ── gdCharPlayerBias factory ─────────────────────────────────────────────────

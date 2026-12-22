@@ -6,6 +6,8 @@
 
 #include "player_slots.hpp"
 
+#include "game/char_view/char_view_types.hpp"
+
 extern void* g_pPlayerMgr;                              // @ 0x82606430  the player manager
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
@@ -104,4 +106,15 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
         !view->m_bDeactivateRequested[player]) {
         pongPlayer_Draw(view->m_pPlayers[player], 1);
     }
+}
+
+/** plrPlayerMgr_GetCharData @ 0x821C9C00 | size: 0x60 (was pg_9C00_g). The first argument, the match data, is not used. */
+void* plrPlayerMgr_GetCharData(void* /*slots*/, uint32_t playerIndex) {
+    int character = 0;
+    if (g_pPlayerMgr == nullptr) {
+        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+    } else {
+        character = GetSlotCharacter(static_cast<int>(playerIndex));
+    }
+    return GetGameCharacters()->m_ppCharacters[character];
 }

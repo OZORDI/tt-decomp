@@ -44,15 +44,17 @@ uint32_t ComputeHash(const char* text);  // @ 0x8223A818
 
 extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes an array from new[]
 
+struct pongPlayerState;  // the pongBlender in m_animBlock
+
 // Not decompiled.
 extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C668  -1 takes the bone count
 extern void pongShadowMap_EC70_g(void* drawable, void* shadowMap, uint32_t unk, void* matrices,
                                  uint32_t flags);                 // @ 0x8213EC70
-extern void LocomotionStateAnim_BBC8_g(void* animBlock);         // @ 0x820CBBC8  resets the blenders
+extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 extern void pongPlayer_69A0_g(pongCreature* creature);           // @ 0x820C69A0
 extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  // @ 0x820FAB78
 
-extern void* game_C5A8(void* playerState, void* frame);  // @ 0x820CC5A8  returns the blended frame
+extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
 extern void pongCreature_58B8_g(pongCreature* creature, AttachmentState* state, int arg);  // @ 0x820C58B8
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
@@ -251,7 +253,7 @@ void pongCreature::Reset(void* world, void* scene) {
 
     m_skeleton->m_rootTransform = m_instance->m_matrix;
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
-    LocomotionStateAnim_BBC8_g(m_animBlock);
+    pongBlender_Reset(static_cast<pongPlayerState*>(m_animBlock));
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
@@ -466,8 +468,8 @@ void pongCreature_59C0_g(void* creaturePtr) {
     float blendTimer;
     std::memcpy(&blendTimer, static_cast<const uint8_t*>(creature->m_animBlock) + 0xB0, sizeof(blendTimer));
     if (blendTimer >= 0.0f && blendTimer <= 1.0f) {
-        frame = static_cast<const RecordedFrame*>(
-            game_C5A8(creature->m_animBlock, const_cast<RecordedFrame*>(frame)));
+        frame = reinterpret_cast<const RecordedFrame*>(pongBlender_BlendFrame(
+            static_cast<pongPlayerState*>(creature->m_animBlock), reinterpret_cast<const AnimFrame*>(frame)));
     }
     ApplyRecordedFrame(creature->m_skeleton, frame);
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);

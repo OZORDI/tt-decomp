@@ -21,7 +21,7 @@ extern void pongPlayer_EF38_g(void* tracker, float strengthX, float strengthY, u
 extern void pongPlayer_F2A0_g(void* tracker, const void* position);          // @ 0x8219F2A0
 extern void pongPlayer_5DF8_g(void* actionState, const void* position,
                               float unk1, float unk2);                       // @ 0x821A5DF8
-extern bool  game_C690(pongPlayer* player);                                  // @ 0x8218C690
+extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
                                  float velocityZ);                           // @ 0x820CB088
@@ -210,7 +210,7 @@ void pongPlayer::UpdateServeSpeed() {
  */
 void pongPlayer::ResetServePosition() {
     pongPlayer_3628_g(this, MatchSlots()->m_side[m_inputSlotIdx] == 0);
-    static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(game_C690(this));
+    static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(pongPlayer_IsServing(this));
 }
 
 /**

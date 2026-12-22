@@ -30,7 +30,7 @@ extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is b
 extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8  here the player who won the point, despite the name
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
-extern bool game_C690(pongPlayer* player);                      // @ 0x8218C690  whether the player serves
+extern bool pongPlayer_IsServing(const pongPlayer* player);                      // @ 0x8218C690  whether the player serves
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
@@ -539,7 +539,7 @@ void pongCSActionIf::Play() {
 
         case gdCSActionIfData::kIsServer: {
             const PlayerTableView* const players = static_cast<const PlayerTableView*>(g_pPlayerMgr);
-            PlayBranch(game_C690(players->m_pPlayers[players->m_slots[m_pData->m_playerId]]));
+            PlayBranch(pongPlayer_IsServing(players->m_pPlayers[players->m_slots[m_pData->m_playerId]]));
             break;
         }
 
