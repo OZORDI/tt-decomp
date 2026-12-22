@@ -37,7 +37,7 @@ struct phConstraintSolver {
     uint8_t  m_hasWorkSolution; // +0x2C  m_pWorkSolution is where to start from
     uint8_t  _pad2D[3];         // +0x2D
 
-    phConstraintSolver* Construct(int32_t capacity);                          // @ 0x82351818
+    void Construct(int32_t capacity);                                         // @ 0x82351818
     void Clear();                                                             // @ 0x82351A58
     void AddBlock(int columnBlock, int rowBlock, const phMat44* block);       // @ 0x82351B90
     void RemoveFrictionRows(int contactCount, int otherCount);                // @ 0x82351C18

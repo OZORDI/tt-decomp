@@ -12,7 +12,7 @@
 
 namespace rage {
 
-static const phVec4 kAxes[3] = {  // @ 0x825CB790
+extern const phVec4 g_phUnitAxes[3] = {  // @ 0x825CB790
     {1.0f, 0.0f, 0.0f, 0.0f},
     {0.0f, 1.0f, 0.0f, 0.0f},
     {0.0f, 0.0f, 1.0f, 0.0f},
@@ -160,7 +160,7 @@ void phArticulatedBody::UpdateResponse(int link, const phVec4* offset) {
         for (int i = 0; i < m_linkCount; i++) {
             Link(i)->m_responseAxis = axis;
         }
-        UpdateAxisResponse(link, &kAxes[axis], offset);
+        UpdateAxisResponse(link, &g_phUnitAxes[axis], offset);
     }
     for (int i = 0; i < m_linkCount; i++) {
         Link(i)->m_responseAxis = 0;
@@ -173,7 +173,7 @@ void phArticulatedBody::UpdateAngResponse(int link) {
         for (int i = 0; i < m_linkCount; i++) {
             Link(i)->m_responseAxis = axis;
         }
-        UpdateAngAxisResponse(link, &kAxes[axis]);
+        UpdateAngAxisResponse(link, &g_phUnitAxes[axis]);
     }
     for (int i = 0; i < m_linkCount; i++) {
         Link(i)->m_responseAxis = 0;
@@ -400,7 +400,7 @@ void phArticulatedBody::GetCrossResponse(int link, const phVec4* offset, int oth
                                          phMat44* out) {
     phVec4 change[3];
     for (int axis = 0; axis < 3; axis++) {
-        GetCrossAxisResponse(link, offset, &kAxes[axis], otherLink, otherOffset, &change[axis]);
+        GetCrossAxisResponse(link, offset, &g_phUnitAxes[axis], otherLink, otherOffset, &change[axis]);
     }
     // w is not written
     const phVec4& x = change[0];

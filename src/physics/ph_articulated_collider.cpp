@@ -8,6 +8,7 @@
 
 #include "ph_collider_math.hpp"
 #include "ph_constraint_solver.hpp"
+#include "ph_contact_groups.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 
@@ -27,7 +28,6 @@ void phImpactList_Constructor(phImpactListLayout* list);         // @ 0x822943E8
 bool phImpactList_SortByBoundType(phImpactListLayout* list);     // @ 0x82294600
 
 // Not decompiled yet
-rage::phContact* phContactMgr_Add(void* contacts, void* instanceA, void* instanceB, rage::phImpact* impact, int unknown);  // @ 0x822D5710
 int   pongCreatureInst_F5C8(void* composite, int component);    // @ 0x8228F5C8
 
 extern "C" {
@@ -221,8 +221,9 @@ void phArticulatedCollider::CollideWithItself() {
             impact->m_pInst[1] = m_pInstance;
             impact->m_part[0] = isSwapped ? componentB : componentA;
             impact->m_part[1] = isSwapped ? componentA : componentB;
-            phContactMgr_Add(phGuestPtr(FieldAt<uint32_t>(g_phSimulatorPtr, 8)), phGuestPtr(m_pInstance),
-                                phGuestPtr(m_pInstance), impact, 0);
+            static_cast<phSimulator*>(g_phSimulatorPtr)
+                ->Contacts()
+                ->Add(phGuestPtr(m_pInstance), phGuestPtr(m_pInstance), impact, 0);
         }
     }
 }

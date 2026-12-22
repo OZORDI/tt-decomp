@@ -15,6 +15,8 @@
 
 namespace rage {
 
+extern const phVec4 g_phUnitAxes[3];  // x, y and z @ 0x825CB790
+
 /** (row0 . v, row1 . v, row2 . v): a world vector in the frame of the matrix. */
 inline phVec4 phToLocal(const phMat44& m, const phVec4& v) {
     const float x = phDot3(m.row[0], v);

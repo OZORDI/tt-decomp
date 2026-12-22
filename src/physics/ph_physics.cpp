@@ -345,8 +345,3 @@ extern "C" void fragDrawable_0AA0_2h(void* table, void* owner, uint32_t value, v
 bool ph_20D0(void* first, void* second, void* third) {
     return fiAsciiTokenizer_2110_gen(first, second, third);
 }
-
-/** rage::phSleep slot 1 @ 0x822DD238 | size: 0xC */
-void rage::phSleep::Activate() {
-    m_unk04 = 1;
-}

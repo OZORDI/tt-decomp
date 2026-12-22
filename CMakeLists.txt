@@ -343,6 +343,10 @@ set(SOURCES
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp
     src/physics/ph_constraint_solver.cpp
+    src/physics/ph_impact_response.cpp
+    src/physics/ph_simulator_impacts.cpp
+    src/physics/ph_sleep.cpp
+    src/physics/ph_contact_groups.cpp
     src/physics/ph_demo_object.cpp
     src/physics/ph_helpers.cpp
     src/physics/ph_math.cpp

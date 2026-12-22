@@ -5,15 +5,11 @@
  */
 
 #include "ph_constraint_solver.hpp"
-
+#include "ph_field_access.hpp"
+#include "ph_heap.hpp"
 #include "ph_spatial_math.hpp"
 
 #include <math.h>
-
-extern "C" {
-void sysMemAllocator_InitMainThread();  // makes sure the thread has a heap @ 0x820C0038
-extern uint32_t* g_sda_base;            // thread-local storage block (r13)
-}
 
 rage::phConstraintSolver g_phConstraintSolver;  // @ 0x825F3828
 uint8_t g_phOverRelax = 0;                      // @ 0x82606637
@@ -26,12 +22,8 @@ const float kOverRelaxation = 1.9f;  // @ 0x8202C3CC
 const float kPreviousPart = 0.9f;    // @ 0x825C4930, equals kOverRelaxation - 1
 const float kMinPivot = 1.0e-12f;    // @ 0x82079C58
 
-/** Allocates `count` words from the thread's current heap, 16-byte aligned. */
 uint32_t AllocateWords(uint32_t count) {
-    const uint32_t byteCount = count > 0x3FFFFFFF ? 0xFFFFFFFF : count * 4;
-    sysMemAllocator_InitMainThread();
-    void* heap = phGuestPtr(phGuestPtr<uint32_t>(g_sda_base[0])[1]);
-    return phGuestVCall<1, uint32_t>(heap, byteCount, 0x10u);
+    return AddressOf(phHeap_Allocate(phHeap_ArraySize(count, 4)));
 }
 
 /** phVec_Dot (phArticulatedCollider_1780_2hr) @ 0x82351780 | size: 0x98 */
@@ -204,7 +196,7 @@ float SolvePlainRow(float diagonal, float velocity) {
 // ── Working memory ──────────────────────────────────────────────────────────
 
 /** phConstraintSolver::Construct (cmOperatorCtor_1818_w) @ 0x82351818 | size: 0x23C */
-phConstraintSolver* phConstraintSolver::Construct(int32_t capacity) {
+void phConstraintSolver::Construct(int32_t capacity) {
     m_capacity = capacity;
     m_pMatrix = AllocateWords(capacity * capacity);
     m_pRightSide = AllocateWords(m_capacity);
@@ -217,7 +209,6 @@ phConstraintSolver* phConstraintSolver::Construct(int32_t capacity) {
     m_pWorkVelocity = AllocateWords(m_capacity);
     m_count = 0;
     m_hasWorkSolution = 0;
-    return this;
 }
 
 /** phConstraintSolver::Clear (phJoint3Dof_351A58) @ 0x82351A58 | size: 0x138 — m_pVelocity stays as well as the size */
