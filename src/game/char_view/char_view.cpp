@@ -54,7 +54,7 @@ extern fiAssetManager g_assetManager;   // @ 0x825D0080
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder); // @ 0x822E2E60
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
 extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
-extern void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, 3x3 only
+extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00 (was pg_9C00_g)
@@ -728,7 +728,7 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
     CreatureAnimationRequest& request = g_creatureAnimationRequests[slot];
     const float axis[4] = {0.0f, 1.0f, 0.0f, 0.0f};
     std::memset(request.m_matrix, 0, sizeof(request.m_matrix));
-    Matrix_FromAxisAngle(reinterpret_cast<phMat44*>(request.m_matrix), rotation, axis);
+    Matrix_FromAxisAngle(reinterpret_cast<phMat44*>(request.m_matrix), axis, rotation);
 
     const CharacterInfo* const info =
         static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;

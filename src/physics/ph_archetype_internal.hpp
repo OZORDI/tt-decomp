@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "rage/fiStreamBuf.h"
 #include "ph_archetype.hpp"
 
 #include <stdint.h>
@@ -19,7 +20,6 @@ struct fiAssetManager;
 extern fiAssetManager g_assetManager;  // @ 0x825D0080
 extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
                                      int unknown2);  // @ 0x822E3040
-extern void fiStreamBuf_Close(void* stream);         // closes the stream @ 0x822E3B38 (was rage_obj_finalize_3B38)
 
 /** Allocates and constructs an archetype; null for an unknown type or without memory. */
 rage::phArchetype* phArchetype_CreateByType(int type);

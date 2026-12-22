@@ -182,7 +182,7 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
     phSegmentHit hit;
     memset(&hit, 0, sizeof hit);
     hit.m_unk3C = -1;
-    hit.m_unk40 = 0xFFFF;
+    hit.m_part = 0xFFFF;
 
     query->m_hitCount = 0;
     for (int32_t i = 0; i < query->m_segmentCount; i++) {
@@ -210,23 +210,31 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
             callerHit->m_depth = hit.m_depth;
             callerHit->m_materialId = hit.m_materialId;
             callerHit->m_unk3C = hit.m_unk3C;
-            callerHit->m_unk40 = hit.m_unk40;
-            callerHit->m_unk42 = hit.m_unk42;
-            callerHit->m_unk44 = hit.m_unk44;
+            callerHit->m_part = hit.m_part;
+            callerHit->m_feature = hit.m_feature;
+            callerHit->m_startsOutside = hit.m_startsOutside;
             callerHit->m_unk46 = hit.m_unk46;
         }
     }
     return query->m_hitCount > 0;
 }
 
+/**
+ * Slot 9 @ 0x8228CE38 | size: 0x18
+ *
+ * Placeholder inertia for a bound that does not compute one. The original
+ * returns the vector by value (r3 result, r4 bound, f1 mass) and reads neither
+ * argument.
+ */
+void phBound_GetInertia(float* outInertia, const void* /*thisPtr*/, float /*mass*/) {
+    outInertia[0] = 1.0f;
+    outInertia[1] = 1.0f;
+    outInertia[2] = 1.0f;
+}
+
 /** phBound_CopyBase @ 0x8228DA50 | size: 0xB0. Copies +0x04..+0x6F, not the vtable. */
 void phBound_CopyBase(void* thisPtr, const void* source) {
     memcpy(static_cast<uint8_t*>(thisPtr) + 4, static_cast<const uint8_t*>(source) + 4, sizeof(phBoundLayout) - 4);
-}
-
-/** Tail of slot 11 for the shapes that hold one material id. */
-void phBound_SelectMaterial(uint32_t materialId) {
-    phGuestVCall<5>(g_display_obj_ptr, materialId);
 }
 
 /** Slot 7 of several shapes @ 0x8233AB50 | size: 0x48. Moves the centroid through slot 6. */
@@ -300,27 +308,6 @@ void phBound_RelocatePointers(void* collider, void* relocDesc) {
     phFixupPointer(words[0x60 / 4], fixup);
 }
 
-/**
- * phBound_ComputeClampedExtent @ 0x82123E78 | size: 0x9C
- *
- * Mass of a part from the volume of its bound (+0x100) at a density of 300.
- * A negative volume is reported and its magnitude used. The first argument of
- * the original (r3) is not read.
- */
-float phBound_ComputeClampedExtent(void* part) {
-    const uint32_t bound = static_cast<const uint32_t*>(part)[0x100 / 4];
-    float volume = 0.0f;
-    if (bound != 0) {
-        volume = phGuestVCall<8, float>(phGuestPtr(bound));
-        if (volume < 0.0f) {
-            nop_8240E6D0("Bound part has volume %f!", static_cast<double>(volume));
-            volume = fabsf(volume);
-        }
-    }
-    const float mass = volume * 300.0f;  // @ 0x8202D114
-    return phSelect(-mass, 0.0f, mass);
-}
-
 namespace rage {
 
 /** Slot 1 @ 0x8228CE18. Writes +0x07; the bound type itself is at +0x04. */
@@ -340,27 +327,9 @@ void phBound::SetCentroidOffset(const float* centroid) {
     bound->m_hasCentroidOffset = phAnyNonZero3(bound->m_centroidOffset);
 }
 
-/**
- * Slot 9 @ 0x8228CE38 | size: 0x18
- *
- * Placeholder inertia for a bound that does not compute one. In the original
- * the result is returned by value: r3 is `outInertiaXYZ`, r4 the bound and f1
- * the mass. Neither of the last two is read here.
- */
-void phBound::GetInertia(float* outInertiaXYZ) {
-    outInertiaXYZ[0] = 1.0f;
-    outInertiaXYZ[1] = 1.0f;
-    outInertiaXYZ[2] = 1.0f;
-}
-
 /** Slots 14 and 15 @ 0x8228D2F0 | size: 0x18. Selects the default material. */
 void phBound::DebugDraw() {
     phGuestVCall<9>(g_display_obj_ptr);
-}
-
-/** Slot 25 @ 0x8228D450. Takes one argument, a phBoundSegmentQuery; the second is not read. */
-int phBound::CastRay(const void* query, void* /*unused*/) {
-    return phBound_TestSegments(this, static_cast<phBoundSegmentQuery*>(const_cast<void*>(query)));
 }
 
 /**

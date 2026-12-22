@@ -26,7 +26,7 @@
 #include <cstring>
 #include <initializer_list>
 
-extern void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, 3x3 only
+extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
@@ -383,11 +383,11 @@ static void RotateParticles(AttachmentParticles& particles, const phMat44& rotat
 void pongCreature_SetRotation(pongCreature* creature, const float* axis, float angle, float change) {
     phMat44 matrix;
     std::memcpy(&matrix, creature->m_instance->m_matrix, sizeof(matrix));
-    Matrix_FromAxisAngle(&matrix, angle, axis);
+    Matrix_FromAxisAngle(&matrix, axis, angle);
     pongCreature_8FA8_g(creature->m_instance, &matrix.row[0].x);
 
     phMat44 turn;
-    Matrix_FromAxisAngle(&turn, change, axis);
+    Matrix_FromAxisAngle(&turn, axis, change);
 
     const CreatureDrawable* const drawable = creature->m_type->m_drawable;
     for (CreatureAttachment* attachment : {drawable->m_attachmentA, drawable->m_attachmentB}) {

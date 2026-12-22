@@ -350,6 +350,11 @@ set(SOURCES
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp
+    src/physics/ph_bound_geometry_impacts.cpp
+    src/physics/ph_bound_geometry_load.cpp
+    src/physics/ph_bound_geometry_tests.cpp
+    src/physics/ph_mesh_cuts.cpp
+    src/physics/ph_mesh_inertia.cpp
     src/physics/ph_bound_octree.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_instances.cpp
@@ -363,10 +368,17 @@ set(SOURCES
     src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_bound_sphere.cpp
+    src/physics/ph_impact_list.cpp
+    src/physics/ph_segment_tests.cpp
+    src/physics/ph_sphere_sweep.cpp
+    src/physics/ph_polygon_overlap.cpp
+    src/physics/ph_bound_box_tests.cpp
+    src/physics/ph_bound_box_impacts.cpp
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp

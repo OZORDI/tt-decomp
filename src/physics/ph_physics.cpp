@@ -14,9 +14,8 @@
 #include "ph_physics_internal.hpp"
 
 extern void util_B8A0(void* drawable);  // rmcDrawable constructor @ 0x8225B8A0
-extern bool fiAsciiTokenizer_2110_gen(void* first, void* second, void* third);  // @ 0x82292110
 extern "C" void fiAsciiTokenizer_3310_g(void* memory);  // called by the exception destructor @ 0x82433310
-void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
+void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
 extern uint8_t* g_pShell;        // @ 0x825EAB30
 extern void* g_pLevelMgr;        // @ 0x82606564
@@ -145,13 +144,6 @@ void* phNamedNode_Init(void* node, const void* data) {
     return node;
 }
 
-/** phInitAsciiTokenizer @ 0x820C2DF0 | size: 0x18 — rage::fiAsciiTokenizer constructor */
-void* phInitAsciiTokenizer(void* tokenizer) {
-    FieldAt<uint32_t>(tokenizer, 0x00) = 0x8202777C;
-    FieldAt<uint32_t>(tokenizer, 0xA0) = 0;
-    return tokenizer;
-}
-
 /** ph_ctor_0460 @ 0x82430460 | size: 0x24 — std::exception destructor; +0x8 tells if the text is owned */
 void ph_ctor_0460_Destructor(void* exception) {
     FieldAt<uint32_t>(exception, 0x0) = 0x82059FA8;
@@ -272,7 +264,7 @@ extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
         matrix.row[2].z = 1.0f;
         if (angle != nullptr) {
             const float yAxis[3] = { 0.0f, 1.0f, 0.0f };
-            Matrix_FromAxisAngle(&matrix, *angle, yAxis);
+            Matrix_FromAxisAngle(&matrix, yAxis, *angle);
             matrix.row[3].x = 0.0f;
             matrix.row[3].y = -20.0f;
             matrix.row[3].z = 0.0f;
@@ -318,11 +310,6 @@ extern "C" void fragDrawable_0AA0_2h(void* table, void* owner, uint32_t value, v
 
     recordCount++;
     records[recordIndex] = { value, static_cast<uint16_t>(AddressOf(tag)), 0 };
-}
-
-/** ph_20D0 @ 0x822920D0 | size: 0x40 — forwards to 0x82292110 */
-bool ph_20D0(void* first, void* second, void* third) {
-    return fiAsciiTokenizer_2110_gen(first, second, third);
 }
 
 /** rage::phSleep slot 1 @ 0x822DD238 | size: 0xC */
