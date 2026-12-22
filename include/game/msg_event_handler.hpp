@@ -1,62 +1,45 @@
 /**
- * msgEventHandler - Message Event Handler System
- * Rockstar Presents Table Tennis (Xbox 360)
- * 
- * Handles message events from animation system and dispatches them to game systems.
+ * msg_event_handler.hpp — game messages that fire events described in XML
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * A msgEventHandler element holds a list of events. Each event names a game
+ * message and is fired whenever that message is broadcast. gdVibEvent, which
+ * shakes the controller, is the only event class found.
  */
-
 #pragma once
 
 #include <cstdint>
 
-// Forward declarations
-class pcrAnimEvent;
+#include "game/data/xml_data_node.hpp"
+#include "game/match/pong_context.hpp"
 
-/**
- * msgEventHandler - Message event handler
- * @ 0x8225E8C0 (construction function)
- * 
- * Manages a list of message events and dispatches them to appropriate handlers.
- * Events are filtered by type and queued for processing.
- */
-class msgEventHandler {
-public:
-    // Virtual destructor @ 0x8225EB50
-    virtual ~msgEventHandler();
-    
-    // Stub virtual function @ 0x8225EC58 (slot 22)
-    virtual void Stub22();
-    
-    // Match event type @ 0x8225ED08 (slot 20)
-    virtual bool MatchesType(uint32_t eventType);
-    
-    // Process events @ 0x8225ED50 (slot 3)
-    virtual void ProcessEvents();
-    
-    // Constructor @ 0x8225E8C0
-    msgEventHandler();
-    
-    // Initialize handler @ 0x8225E8C0
-    void Initialize();
-    
-protected:
-    void* m_vtable;           // +0x00: Virtual function table
-    uint32_t m_field_04;      // +0x04
-    uint32_t m_field_08;      // +0x08
-    pcrAnimEvent* m_eventList;  // +0x0C: Linked list of events
-    uint32_t m_field_10;      // +0x10
-    uint32_t m_eventQueue[4]; // +0x14-0x20: Event queue (grows dynamically)
-    uint32_t m_queueSize;     // +0x24: Current queue size
+/** Base of the events. The original name is known from RTTI. */
+struct msgEvent : xmlDataNode {
+    char*    m_pMessageName = nullptr;  // +0x10  XML attribute
+    uint16_t m_messageId = 0;           // +0x14  0 = the name is unknown
+
+    virtual void Fire(const pongMessage* message) = 0;  // [23]
 };
 
-// External dependencies
-extern "C" void atFreeList_Alloc(void* queue, uint32_t size);
+/** Vtable @ 0x82050144, that of the message sink @ 0x820501A8. Size 0x1C. */
+class msgEventHandler : public xmlDataNode, public pongMessageSink {
+public:
+    ~msgEventHandler() override;                        // [0]  @ 0x8225EB50
+    void OnChildrenLoaded() override;                   // [3]  @ 0x8225ED50
+    bool IsType(uint32_t typeId) const override;        // [20] @ 0x8225ED08
+    void RegisterFields() override {}                   // [21] empty in the original
+    const char* GetKey() const override;                // [22] @ 0x8225EC58
 
-// Global event type
-extern uint32_t g_messageEventType;  // @ 0x8271B800 (glob:lbl_8271B800)
+    void OnMessage(const pongMessage* message) override;  // sink [1] @ 0x8225EBD0
 
-// Global event queue state
-extern uint32_t g_eventQueueIndex;   // @ 0x8271A864 (glob:lbl_8271A864)
-extern uint8_t g_eventQueueFlags[256];  // @ 0x8271A968 (glob:lbl_8271A968)
-extern void* g_eventQueuePtrs[256];     // @ 0x8271A868 (glob:lbl_8271A868)
-extern uint32_t g_eventQueueMasks[256]; // @ 0x8271AAE8 (glob:lbl_8271AAE8)
+    static msgEventHandler* Create();                   // @ 0x8225EC68
+
+private:
+    // pongMessageSink, +0x10
+    msgEvent** m_ppEvents = nullptr;  // +0x14  the children that are events
+    uint16_t   m_eventCount = 0;      // +0x18
+    uint16_t   m_eventCapacity = 0;   // +0x1A
+};
+
+/** Removes a sink from the broadcast list; nothing happens if it is not in it. @ 0x8225E8C0 */
+void UnregisterMessageSink(pongMessageSink* sink);

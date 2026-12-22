@@ -1,0 +1,311 @@
+/**
+ * pong_net_game_access.cpp — what the network messages use of the game
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#include "game/network/pong_net_game_access.hpp"
+
+#include <cfloat>
+#include <cmath>
+#include <cstdio>
+#include <initializer_list>
+
+extern "C" {
+extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+
+extern void* g_networkTimingObject;           // @ 0x8271A328 — PONGNET
+extern void* g_render_obj_ptr;                // @ 0x825EAB2C — match
+extern void* g_input_obj_ptr;                 // @ 0x825EAB28 — match settings
+extern void* g_loop_obj_ptr;                  // @ 0x825EAB30 — game loop
+extern void* g_sceneRenderObj;                // @ 0x82606430 — owner of the two players
+extern void* g_pNetworkState;                 // @ 0x8271A7B0 — session manager
+
+extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
+extern void*   lbl_8260639C;                  // @ 0x8260639C
+extern void*   lbl_8271A31C;                  // @ 0x8271A31C
+extern uint8_t lbl_8261A3D0[2 * sizeof(netPlayerHitRecord)];   // @ 0x8261A3D0
+}
+
+void pg_E6E0_msg(int eventId, int targets, int argumentCount, void* arguments);   // @ 0x8225E6E0
+void SinglesNetworkClient_F400_g(void* clock, void* message);                     // @ 0x823CF400
+void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamer);           // @ 0x823EA250
+
+namespace pongnet {
+
+// ── game events ─────────────────────────────────────────────────────────────
+
+void PostEvent(int eventId, int targets) {
+    pg_E6E0_msg(eventId, targets, 0, nullptr);
+}
+
+void PostEvent(int eventId, int targets, int32_t argument) {
+    pg_E6E0_msg(eventId, targets, 1, &argument);
+}
+
+void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments) {
+    pg_E6E0_msg(eventId, targets, argumentCount, arguments);
+}
+
+// The original uses the variant 0x8225E480 here, which takes a format string
+// ("f" or "i") and the arguments themselves.
+void PostEvent(int eventId, int targets, float argument) {
+    pg_E6E0_msg(eventId, targets, 1, &argument);
+}
+
+// ── network game ────────────────────────────────────────────────────────────
+
+NetMatchTimer* GetClock() {
+    return static_cast<NetMatchTimer*>(Pointer(g_networkTimingObject, 0x0C));
+}
+
+NetTimer* GetMainClock() {
+    return static_cast<NetTimer*>(Pointer(g_networkTimingObject, 0x14));
+}
+
+float GetFrameTime() {
+    const Clock* clock = GetClock();
+    return clock->m_fraction + static_cast<float>(clock->m_seconds);
+}
+
+float GetHitTimeTolerance() {
+    return GetMainClock()->m_pFrameTime->m_frameTime;
+}
+
+/** NetMatchTimer::SetTime @ 0x8239C478 | size: 0x6C */
+void NetMatchTimer::SetTime(const netClockTime& time) {
+    if (m_isLocked) {
+        return;
+    }
+    m_seconds = time.m_seconds;
+    m_fraction = time.m_fraction;
+    m_setTime = m_pSource->GetClockTime();
+}
+
+/**
+ * SyncMatchTimer @ 0x82391570 | size: 0x280
+ *
+ * A received time is late by a delay that is only estimated, so the smallest
+ * difference seen so far is taken as the best one. After two minutes the
+ * search starts again. The original can do this for other clocks than the match
+ * clock; every call found in the network client passes the match clock.
+ */
+void SyncMatchTimer(const netClockTime& time, bool force) {
+    constexpr float kNoDifference = 1.0f;
+    constexpr float kTooBig = 0.1f;
+    constexpr float kSearchSeconds = 120.0f;
+
+    NetMatchTimer* timer = GetClock();
+    if (force) {
+        timer->SetTime(time);
+        timer->m_smallestDifference = kNoDifference;
+        nop_8240E6D0("Forcing Match Time %s", FormatCurrentTime());
+        return;
+    }
+
+    const float now = timer->GetTime();
+    const auto nowSeconds = static_cast<int32_t>(now);
+    netClockTime difference{nowSeconds - time.m_seconds, 0.0f};
+    difference.Add(now - static_cast<float>(nowSeconds) - time.m_fraction);
+    const float seconds = std::fabs(difference.ToSeconds());
+
+    if (!(seconds < kTooBig)) {
+        timer->SetTime(time);
+        timer->m_smallestDifference = seconds;
+        nop_8240E6D0("Abs time difference (in seconds (which is way too big)) between match "
+                     "timers %f, new time %s", seconds, FormatCurrentTime());
+        return;
+    }
+    if (seconds < timer->m_smallestDifference) {
+        timer->SetTime(time);
+        timer->m_smallestDifference = seconds;
+        nop_8240E6D0("Abs time difference (in seconds) between match timers %f, new time %s",
+                     seconds, FormatCurrentTime());
+        return;
+    }
+
+    const netClockTime sourceTime = timer->m_pSource->GetClockTime();
+    netClockTime sinceSet{sourceTime.m_seconds - timer->m_setTime.m_seconds, 0.0f};
+    sinceSet.Add(sourceTime.m_fraction - timer->m_setTime.m_fraction);
+    if (sinceSet.ToSeconds() > kSearchSeconds) {
+        timer->m_setTime = timer->m_pSource->GetClockTime();
+        timer->m_smallestDifference = kNoDifference;
+    }
+}
+
+bool HasPendingHit(int playerIndex) {
+    void* hitManager = Pointer(g_networkTimingObject, 0x18);
+    void* pendingHit = Pointer(hitManager, 0x1D8);
+    return pendingHit != nullptr && Field<int32_t>(pendingHit, 0x08) == playerIndex;
+}
+
+void QueueMessage(Clock* clock, PongNetMessage* message) {
+    SinglesNetworkClient_F400_g(clock, message);
+}
+
+int GetNetworkMode() {
+    return lbl_825C9A2C;
+}
+
+void* GetNetworkCoordinator() {
+    return lbl_8260639C;
+}
+
+/** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
+bool IsLoopInState8(bool includePrevious) {
+    if (Field<int32_t>(g_loop_obj_ptr, 0x0C) == 8) {
+        return true;
+    }
+    return includePrevious && Field<int32_t>(g_loop_obj_ptr, 0x10) == 8;
+}
+
+// ── players ─────────────────────────────────────────────────────────────────
+
+/**
+ * FindPlayer @ 0x823B58E8 | size: 0x88, with 0x8218A3E8 inlined for index 0
+ *
+ * Index 0 is the player whose field +0x1D8 is 0, index 1 the one where it is 1.
+ * The debug message calls it the home player.
+ */
+void* FindPlayer(int networkIndex) {
+    if (networkIndex != 0 && networkIndex != 1) {
+        return nullptr;
+    }
+    for (int offset : {0x74, 0x78}) {
+        void* player = Pointer(g_sceneRenderObj, offset);
+        if (Field<int32_t>(player, 0x1D8) == networkIndex) {
+            return player;
+        }
+    }
+    nop_8240E6D0("No home player set");
+    return nullptr;
+}
+
+netPlayerHitRecord& PlayerHitRecord(void* player) {
+    return reinterpret_cast<netPlayerHitRecord*>(lbl_8261A3D0)[PlayerIndex(player)];
+}
+
+const float* PlayerPosition(void* player) {
+    const int entryOffset = (PlayerIndex(player) + 17) * 4;
+    return &Field<float>(Pointer(g_input_obj_ptr, entryOffset), 0x30);
+}
+
+void LockServe(void* player) {
+    Field<float>(player, 0x17E8) = FLT_MAX;
+    Field<int32_t>(player, 0x17EC) = 1;
+}
+
+void UnlockServe(void* player) {
+    Field<float>(player, 0x17E8) = 0.0f;
+    Field<int32_t>(player, 0x17EC) = 0;
+}
+
+// ── match ───────────────────────────────────────────────────────────────────
+
+void* GetMatch() {
+    return g_render_obj_ptr;
+}
+
+void* GetMatchSettings() {
+    return g_input_obj_ptr;
+}
+
+/** Code shared by 0x823BE4A8 and 0x823BB888. Every value is stored twice. */
+void ApplyMatchSetup(const netMatchSetup& setup) {
+    void* settings = GetMatchSettings();
+    for (int player = 0; player < 2; ++player) {
+        const int offset = player * 0x0C;
+        const int32_t character = setup.m_players[player].m_character;
+        const int32_t unk01 = setup.m_players[player].m_unk01;
+        Field<int32_t>(settings, 0x4C + offset) = character;
+        Field<int32_t>(settings, 0x64 + offset) = character;
+        Field<int32_t>(settings, 0x50 + offset) = unk01;
+        Field<int32_t>(settings, 0x68 + offset) = unk01;
+    }
+    Field<int32_t>(settings, 0x28) = setup.m_level;
+    Field<bool>(settings, 0x14D) = setup.m_isHost;
+}
+
+// ── session ─────────────────────────────────────────────────────────────────
+
+void* GetSessionManager() {
+    return g_pNetworkState;
+}
+
+int GetLocalGamerIndex() {
+    return Field<int32_t>(lbl_8271A31C, 0x04);
+}
+
+void* GetLocalGamer() {
+    constexpr int kFirstGamer = 0x18DA0;
+    constexpr int kGamerSize = 0xAE0;
+    const auto index = static_cast<uint32_t>(GetLocalGamerIndex());
+    if (index > 3) {
+        return nullptr;
+    }
+    return &Field<uint8_t>(GetSessionManager(), kFirstGamer + static_cast<int>(index) * kGamerSize);
+}
+
+void* GetSession(int index) {
+    constexpr int kSessionSize = 0x25D0;
+    void* manager = GetSessionManager();
+    if (index < 0 || index >= Field<int32_t>(manager, 0x3C)) {
+        return nullptr;
+    }
+    return &Field<uint8_t>(Pointer(manager, 0x38), index * kSessionSize);
+}
+
+// The map of gamers is at +0xEAC. The original does not check for a null session.
+static void* FindGamerNode(void* session, netGamerId& gamer) {
+    return SinglesNetworkClient_PeerLookupA250(&Field<uint8_t>(session, 0xEAC), &gamer);
+}
+
+bool IsGamerInSession(void* session, netGamerId& gamer) {
+    return FindGamerNode(session, gamer) != nullptr;
+}
+
+void* FindGamerInSession(void* session, netGamerId& gamer) {
+    void* node = FindGamerNode(session, gamer);
+    return node != nullptr ? Pointer(node, 0) : nullptr;
+}
+
+// ── time formatting ─────────────────────────────────────────────────────────
+
+/** FormatTime @ 0x8239BE30 | size: 0xFC */
+void FormatTime(char* text, float seconds) {
+    const bool isNegative = seconds < 0.0f;
+    if (isNegative) {
+        seconds = -seconds;
+    }
+    const int minutes = static_cast<int>(seconds * 0.016666668f);
+    const float remainder = seconds - static_cast<float>(minutes) * 60.0f;
+    const int wholeSeconds = static_cast<int>(remainder);
+    const int milliseconds =
+        static_cast<int>((remainder - static_cast<float>(wholeSeconds)) * 1000.0f);
+    std::snprintf(text, kTimeTextSize, "%s%d:%2.2d:%3.3d", isNegative ? "-" : "",
+                  minutes, wholeSeconds, milliseconds);
+}
+
+/** FormatClockTime @ 0x8239BF30 | size: 0x8C */
+const char* FormatClockTime(const netClockTime& time) {
+    static char s_text[kTimeTextSize];   // @ 0x8271A978
+    std::snprintf(s_text, kTimeTextSize, "%d:%2.2d:%3.3d", time.m_seconds / 60,
+                  time.m_seconds % 60, static_cast<int>(time.m_fraction * 1000.0f));
+    return s_text;
+}
+
+/**
+ * FormatCurrentTime @ 0x82391480 | size: 0x90
+ *
+ * The text is only made again when the time has changed. The original takes the
+ * index of one of several clocks; the messages always pass 0.
+ */
+const char* FormatCurrentTime() {
+    Clock* clock = GetClock();
+    const float now = GetFrameTime();
+    if (clock->m_formattedTime != now) {
+        clock->m_formattedTime = now;
+        FormatTime(clock->m_text, now);
+    }
+    return clock->m_text;
+}
+
+} // namespace pongnet

@@ -1,0 +1,448 @@
+/**
+ * msg_xact_cue.hpp — XACT cues, sounds and tracks
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * A Cue is what the game plays. It owns a Sound, which owns one Track per
+ * wave being played. A TransitionCue picks its sound from a variable and
+ * crossfades when the variable moves to another range.
+ *
+ * See msg_xact.hpp for where these names come from.
+ */
+#pragma once
+
+#include "game/network/msg_xact.hpp"
+
+namespace xact {
+
+struct Sound;
+struct Track;
+struct Wave;
+struct WaveBank;
+struct SoundBank;
+struct TransitionCue;
+
+// ── Track ───────────────────────────────────────────────────────────────────
+
+#pragma pack(push, 1)
+struct TrackData {
+    uint8_t  m_volume;       // +0x00  index into the table at 0x820050A0
+    uint32_t m_eventOffset;  // +0x01
+};
+#pragma pack(pop)
+
+// One track of a playing sound, 0x40 bytes. Tracks are list nodes of
+// Sound::m_tracks.
+struct Track {
+    ListNode            m_link;           // +0x00
+    GuestPtr<Engine>    m_pEngine;        // +0x0C
+    GuestPtr<TrackData> m_pData;          // +0x10  null for a simple sound
+    GuestPtr<Sound>     m_pSound;         // +0x14
+    GuestPtr<Wave>      m_pWave;          // +0x18
+    GuestPtr<Wave>      m_pNextWave;      // +0x1C
+    uint8_t             m_flags;          // +0x20  bit 7: play m_pNextWave when it is ready
+    GuestPtr<void>      m_pPendingEvent;  // +0x24
+    float               m_volume;         // +0x28
+    float               m_unk2C;          // +0x2C
+    uint8_t             m_index;          // +0x30
+    GuestPtr<struct RpcInstance> m_pRpcInstances;  // +0x34
+    float               m_unk38;          // +0x38  volume factor
+    float               m_unk3C;          // +0x3C
+
+    Track* Construct(Engine* engine, Sound* sound, TrackData* data, uint8_t index);  // @ 0x8245A4F8
+    Result PrepareEvent(EventData* event, int32_t startTime);    // @ 0x8245A1F0
+    Result PrepareEvents(uint32_t eventOffset, int32_t startTime);  // @ 0x8245A2C0
+    Result Play();                                               // @ 0x82459A48
+    Result Pause(bool pause);                                    // @ 0x82459D70
+    Result Stop(bool immediate);                                 // @ 0x8245A150
+    void SetVolume(float volume);                                // @ 0x8245A408
+    void UpdateVolume();                                         // @ 0x82459C10
+    void Update();                                               // @ 0x8245A5A0
+    void SwitchToNextWave();                                     // @ 0x8245A380
+    void ReleasePendingEvent();                                  // @ 0x8245A650
+    bool UsesWaveBank(const WaveBank* bank);                     // @ 0x82459B98
+    bool IsBusy();                                          // @ 0x82459D58
+    void SetChannelMatrix(ChannelMatrix* matrix);                // @ 0x82459CF8
+    void UpdateChannelMatrix(ChannelMatrix* matrix);             // @ 0x82459D10
+    void SetChannelMap(ChannelVolumes* map);                     // @ 0x82459D28
+    void SetChannelVolumes(ChannelVolumes* volumes);             // @ 0x82459D40
+};
+static_assert(sizeof(Track) == 0x40, "Track is overlaid on guest memory");
+
+// ── Sound ───────────────────────────────────────────────────────────────────
+
+// Runtime parameter control: a curve that maps a variable to a sound
+// parameter. The names are inferred.
+struct RpcInstance {
+    uint32_t           m_unk00;       // +0x00
+    uint32_t           m_vtable04;    // +0x04  slot 0x00: deleting destructor
+    uint8_t            m_unk08[0xC];
+    GuestPtr<uint16_t> m_pData;       // +0x14
+    uint8_t            m_unk18[0x18];
+
+    void Update();                    // @ 0x82453078
+};
+static_assert(sizeof(RpcInstance) == 0x30, "RpcInstance is overlaid on guest memory");
+
+// An event waiting to happen: on Sound::m_scheduled when its time is known, on
+// Sound::m_waiting while it waits for m_pReference.
+struct ScheduledEvent {
+    ListNode                 m_link;         // +0x00  slot 0x04: Fire
+    uint32_t                 m_unk0C;        // +0x0C
+    GuestPtr<EventData>      m_pData;        // +0x10
+    int32_t                  m_time;         // +0x14
+    int32_t                  m_unk18;        // +0x18  a time as well
+    int32_t                  m_endTime;      // +0x1C
+    uint32_t                 m_unk20;        // +0x20
+    GuestPtr<ScheduledEvent> m_pReference;   // +0x24
+    uint8_t                  m_flags;        // +0x28
+    GuestPtr<Wave>           m_pWave;        // +0x2C
+
+    int32_t GetTimeOffset() const;           // @ 0x82452880
+};
+static_assert(sizeof(ScheduledEvent) == 0x30, "ScheduledEvent is overlaid on guest memory");
+
+// Marker events are larger. A TransitionCue waits for them.
+struct ScheduledMarker : ScheduledEvent {
+    uint16_t m_repeatIndex;   // +0x30
+    uint8_t  m_unk32[6];
+    uint16_t m_unk38;         // +0x38
+    uint8_t  m_unk3A[6];
+    int32_t  m_isWaitedFor;   // +0x40  set while TransitionCue::m_pLeaveMarker points here
+};
+static_assert(sizeof(ScheduledMarker) == 0x44,
+              "ScheduledMarker is overlaid on guest memory");
+
+constexpr uint8_t kSoundPaused       = 0x20;
+constexpr uint8_t kSoundPlayPending  = 0x40;
+constexpr uint8_t kSoundOwnedByCue   = 0x10;
+
+// A playing sound. Virtual slots: 0x00 OnSourceDestroyed, 0x04 deleting
+// destructor, 0x08 Prepare, 0x0C GetEndTime, 0x10 GetRpcTable. The three-way
+// split of the last ones depends on SoundData bit 0: sounds with tracks use the
+// vtable at 0x82004ECC (0x80 bytes), simple ones 0x82004EF0 (0x8C bytes).
+struct Sound {
+    uint32_t            m_vtable;          // +0x00
+    Fade                m_fade;            // +0x04  fade-out finished: Stop(true)
+    GuestPtr<SoundData> m_pData;           // +0x1C
+    GuestPtr<Engine>    m_pEngine;         // +0x20
+    ListNode            m_tracks;          // +0x24
+    GuestPtr<Cue>       m_pCue;            // +0x30
+    uint8_t             m_flags;           // +0x34
+    ListNode            m_scheduled;       // +0x38  ScheduledEvent, ordered by time
+    ListNode            m_waiting;         // +0x44  ScheduledEvent
+    int32_t             m_state;           // +0x50  PlaybackState
+    int32_t             m_countedInCategory;  // +0x54
+    float               m_volume;          // +0x58
+    uint32_t            m_unk5C;           // +0x5C
+    GuestPtr<struct RpcInstance> m_pRpcInstances;  // +0x60  the element count precedes them
+    int32_t             m_playTick;        // +0x64
+    int32_t             m_startTime;       // +0x68
+    int32_t             m_pauseTick;       // +0x6C
+    float               m_unk70;           // +0x70  volume factor
+    uint8_t             m_unk74[8];
+    int32_t             m_stopImmediately;  // +0x7C
+
+    Track* FirstTrack() const {
+        return reinterpret_cast<Track*>(m_tracks.m_pNext.Get());
+    }
+    bool IsPlaying() const { return m_state == kPlaybackPlaying || m_state == kPlaybackStopping; }
+
+    void Destroy();                              // @ 0x824543A8
+    Sound* DeleteTracked(uint32_t flags);        // @ 0x82455698
+    Sound* DeleteSimple(uint32_t flags);         // @ 0x824559F0
+    void SetState(int32_t state);                // @ 0x824546B8
+    LimitResult CheckInstanceLimits();           // @ 0x82453FD0
+
+    Result PrepareTracks(int32_t startTime);     // @ 0x824557C8
+    Result PrepareSimple(int32_t startTime);     // @ 0x82455AB0
+    Result CreateRpcInstances();                 // @ 0x82454960
+    Result Play();                               // @ 0x82454EB8
+    Result Pause(bool pause);                    // @ 0x82453C88
+    Result Stop(bool immediate);                 // @ 0x82455098
+    void Update();                               // @ 0x82455148
+    void ReleaseFinished();                      // @ 0x82454550
+
+    float GetVolume();                                   // @ 0x82454AC0
+    void UpdateVolume();                                 // @ 0x82453DC8
+    void SetChannelMatrix(ChannelMatrix* matrix);        // @ 0x82453E68
+    void UpdateChannelMatrix(ChannelMatrix* matrix);     // @ 0x82453EA8
+    void SetChannelMap(ChannelVolumes* map);             // @ 0x82453EE8
+    void SetChannelVolumes(ChannelVolumes* volumes);     // @ 0x82453F28
+    bool UsesWaveBank(const WaveBank* bank);             // @ 0x82453D70
+    bool IsAnyWaveBusy();                               // @ 0x82453F68
+    void FirstPlayEventSlot24(int32_t argument);             // @ 0x824542D0
+    int32_t GetEndTimeTracked();                         // @ 0x82454B78
+    int32_t GetEndTimeSimple();                          // @ 0x82455A60
+
+    // Content data that follows SoundData.
+    uint8_t* GetRpcTableTracked();                       // @ 0x82455688
+    uint8_t* GetRpcTableSimple();                        // @ 0x824559E0
+    uint16_t GetRpcTableSizeTracked();                   // @ 0x82455630
+    uint16_t GetRpcTableSizeSimple();                    // @ 0x82455988
+    uint16_t GetDspTableSizeTracked();                   // @ 0x82455640
+    uint16_t GetDspTableSize();                          // @ 0x82455598
+    uint8_t  GetRpcCount();                              // @ 0x82454318
+    uint8_t  GetTrackRpcCount(uint8_t trackIndex);       // @ 0x82454838
+    bool     LoopsForever();                             // @ 0x82454158
+    bool     IsLooping();                                // @ 0x824541C0
+    int32_t  GetLoopEndTime();                           // @ 0x82454228
+    bool     PlaysEventType3();                  // @ 0x82454B38
+    ScheduledMarker* FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
+                                        uint32_t maxMarker);  // @ 0x82454BE0
+    TrackData* GetTrackData(uint8_t index);              // @ 0x82455708
+};
+static_assert(sizeof(Sound) == 0x80, "Sound is overlaid on guest memory");
+
+#pragma pack(push, 1)
+// Event synthesised for sounds that have no track data of their own.
+struct SimpleEventData {
+    uint32_t m_header;     // +0x00
+    uint16_t m_time;       // +0x04
+    uint8_t  m_unk06;      // +0x06  always 0xFF
+    uint16_t m_waveIndex;  // +0x07
+    uint8_t  m_waveBank;   // +0x09
+    uint8_t  m_unk0A;      // +0x0A  always 0
+};
+#pragma pack(pop)
+
+struct SimpleSound : Sound {
+    SimpleEventData m_event;  // +0x80
+    uint8_t         m_unk8B;
+};
+static_assert(sizeof(SimpleSound) == 0x8C, "SimpleSound is overlaid on guest memory");
+
+// ── Cue ─────────────────────────────────────────────────────────────────────
+
+// Virtual slots of a cue. The first fourteen are the public interface.
+enum CueSlot : uint32_t {
+    kSlotPlay                = 0x00,
+    kSlotStop                = 0x04,
+    kSlotDestroy             = 0x0C,
+    kSlotSetChannelMatrix    = 0x30,
+    kSlotPlayAndRelease      = 0x3C,
+    kSlotGetStateBits        = 0x40,
+    kSlotPrepareVariables    = 0x50,
+    kSlotOnSoundDestroyed    = 0x54,
+    kSlotUsesWaveBank        = 0x60,
+    kSlotOnStopped           = 0x6C,
+    kSlotOnStarted           = 0x70,
+    kSlotCheckInstanceLimit  = 0x74,
+    kSlotIsTransitionCue     = 0x7C,
+};
+
+struct Cue {
+    uint32_t            m_vtable;          // +0x00
+    uint32_t            m_observable;      // +0x04  slots: attach, detach
+    uint32_t            m_observer;        // +0x08  slot 0x00: OnSourceDestroyed
+    ListNode            m_link;            // +0x0C  slot 0x00: deleting destructor
+    Fade                m_fade;            // +0x18
+    GuestPtr<CueData>   m_pData;           // +0x30
+    GuestPtr<Sound>     m_pSound;          // +0x34
+    GuestPtr<Engine>    m_pEngine;         // +0x38
+    int32_t             m_stopMode;        // +0x3C
+    ObserverList        m_observers;       // +0x40
+    uint32_t            m_unk118;          // +0x118
+    GuestPtr<SoundBank> m_pBank;           // +0x11C
+    GuestPtr<struct VariationSelector> m_pVariation;  // +0x120
+    uint16_t            m_index;           // +0x124
+    ChannelVolumes      m_channelVolumes;  // +0x128
+    int32_t             m_hasChannelMap;   // +0x130
+    int32_t             m_countedInBank;   // +0x134
+    ListNode            m_variables;       // +0x138
+    int32_t             m_releaseWhenStopped;  // +0x144
+    ChannelMatrix       m_channelMatrix;   // +0x148
+    int32_t             m_hasChannelMatrix;  // +0x150
+
+    uint32_t StateBits() { return CallSlot<uint32_t>(this, kSlotGetStateBits); }
+
+    // ── public interface ──
+    Result Play();                                              // @ 0x8244DD50
+    Result Stop(uint32_t flags);                                // @ 0x8244DDF8
+    Result GetState(uint32_t* state);                           // @ 0x8244DFF8
+    Result Destroy();                                           // @ 0x8244DCF0
+    Result GetChannelMap(ChannelVolumes* map, uint32_t size, uint32_t* requiredSize);  // @ 0x8244E160
+    Result SetChannelMap(ChannelVolumes* map);                  // @ 0x8244E3B0
+    Result GetChannelVolume(ChannelVolumes* volumes);           // @ 0x8244E4C0
+    Result SetChannelVolume(ChannelVolumes* volumes);           // @ 0x8244E568
+    uint16_t GetVariableIndex(const char* name);                // @ 0x8244E6D0
+    Result SetVariable(uint16_t index, float value);            // @ 0x8244F268
+    Result GetVariable(uint16_t index, float* value);           // @ 0x8244F330
+    Result Pause(bool pause);                                   // @ 0x8244DEC0
+    Result SetChannelMatrix(ChannelMatrix* matrix);             // @ 0x8244E1D8
+    Result UpdateChannelMatrix(ChannelMatrix* matrix);          // @ 0x8244E2A0
+    Result GetProperties(CueProperties* properties);            // @ 0x8244EA58
+    Result PlayAndRelease(int32_t releaseWhenStopped);          // @ 0x8244EF20
+
+    // ── engine-side virtuals ──
+    uint32_t GetStateBits();                                    // @ 0x8244DF58
+    void Update();                                              // @ 0x8244E050
+    void ReleaseFinished();                                     // @ 0x8244E0C0
+    Result PrepareSimple();                                     // @ 0x82456278
+    Result PrepareVariation();                                  // @ 0x82456378
+    Result PrepareVariables();                                  // @ 0x8244ED38
+    void OnSoundDestroyed();                                    // @ 0x8244E138
+    bool UsesWaveBank(const WaveBank* bank);                    // @ 0x8244E148
+    uint8_t* GetInstanceLimitData();                            // @ 0x8244F7B8
+    void OnStopped();                                           // @ 0x8244E628
+    void OnStarted();                                           // @ 0x8244E680
+    LimitResult CheckInstanceLimit();                           // @ 0x8244F768
+    void StartFadeInInstant();                                  // @ 0x8244DB58
+    void StartFadeIn();                                         // @ 0x824564A0
+    int32_t GetReleaseWhenStopped();                            // @ 0x8244EF38
+
+    // ── helpers ──
+    void DestroyBase();                                         // @ 0x8244EFF0
+    void PostNotification(NotificationType type);               // @ 0x8244DC40
+    void SetStopMode(uint32_t stopFlags);                       // @ 0x8244DB70
+    Variable* FindVariable(uint16_t index);                     // @ 0x8244E758
+    Result GetOrCreateVariable(uint16_t index, Variable** result);  // @ 0x8244EC28
+    Result CreateSound(uint32_t soundOffset, Sound** result);   // @ 0x8244E790
+    Result CreatePreparedSound(uint32_t soundOffset, Sound** result, int32_t startTime);  // @ 0x8244E860
+    Result CreateSoundAtMarker(uint32_t soundOffset, bool takeFirst, uint16_t repeatIndex,
+                               uint32_t minMarker, uint32_t maxMarker, Sound** result);  // @ 0x8244E978
+};
+static_assert(offsetof(Cue, m_pBank) == 0x11C && offsetof(Cue, m_variables) == 0x138 &&
+                  sizeof(Cue) == 0x154,
+              "Cue is overlaid on guest memory");
+
+// Destructors reached through the observer or list-node vtables receive a
+// pointer to that part of the cue.
+void  CueObserver_OnSourceDestroyed(void* observer, void* source);   // @ 0x8244EE90
+void  CueObservable_Attach(void* observable, void* observer);        // @ 0x8244EFE8
+void  CueObservable_Detach(void* observable, void* observer);        // @ 0x8244EFA8
+void  CueFade_OnFadeOutFinished(Fade* fade);                         // @ 0x8244EF08
+void  SoundFade_OnFadeOutFinished(Fade* fade);                       // @ 0x82455540
+Cue*  DeleteCueBase(Cue* cue, uint32_t flags);                       // @ 0x8244F3F8
+Cue*  DeleteSimpleCue(Cue* cue, uint32_t flags);                     // @ 0x824503E8
+Cue*  DeleteVariationCue(Cue* cue, uint32_t flags);                  // @ 0x82450480
+Cue*  DeleteCueBaseFromLink(ListNode* link, uint32_t flags);         // @ 0x8244EE88
+Cue*  DeleteSimpleCueFromLink(ListNode* link, uint32_t flags);       // @ 0x8244F8A8
+Cue*  DeleteVariationCueFromLink(ListNode* link, uint32_t flags);    // @ 0x8244F8B0
+
+// ── TransitionCue ───────────────────────────────────────────────────────────
+
+struct VariationRange {
+    uint32_t m_soundOffset;  // +0x00
+    float    m_min;          // +0x04
+    float    m_max;          // +0x08
+    int32_t  m_stayInRange;  // +0x0C
+};
+
+// Reads the variation table of a cue, 0x10 bytes.
+struct VariationSelector {
+    uint32_t         m_vtable;       // +0x00
+    GuestPtr<Engine> m_pEngine;      // +0x04
+    GuestPtr<void>   m_pTable;       // +0x08  VariationTableHeader, then the entries
+    int32_t          m_totalWeight;  // +0x0C
+
+    VariationSelector* Construct(Engine* engine, void* table);  // @ 0x8245B110
+    Result Select(uint32_t* soundOffset);                       // @ 0x8245B3E0
+    bool   EntryMatches(uint16_t index, float value);           // @ 0x8245AC18
+    Result SelectByValue(float value, uint16_t* index, uint32_t* soundOffset);  // @ 0x8245AAC8
+
+    // Entries of the table used by transition cues.
+    const VariationRange* Ranges() const {
+        return reinterpret_cast<const VariationRange*>(
+            static_cast<const uint8_t*>(m_pTable.Get()) + 8);
+    }
+};
+
+struct TransitionTable {
+    uint32_t       m_vtable;    // +0x00
+    GuestPtr<void> m_pData;     // +0x04
+    uint16_t       m_rowCount;  // +0x08
+
+    TransitionTable* Construct(void* data, uint16_t rowCount);  // @ 0x8245B450
+};
+
+TransitionTable* DeleteTransitionTable(TransitionTable* table, uint32_t flags);  // @ 0x8245B468
+
+struct TransitionData {
+    uint32_t m_soundOffset;    // +0x00  sound played in between, -1 for none
+    uint32_t m_minMarker;      // +0x04
+    uint32_t m_maxMarker;      // +0x08
+    uint32_t m_nextMinMarker;  // +0x0C
+    uint32_t m_nextMaxMarker;  // +0x10
+    uint16_t m_fadeInTime;     // +0x14
+    uint16_t m_fadeOutTime;    // +0x16
+    uint16_t m_flags;          // +0x18
+
+    int32_t  Curve() const { return m_flags & 3; }
+    uint32_t FadeMode() const { return (m_flags >> 2) & 7; }
+    uint32_t LeaveMode() const { return (m_flags >> 5) & 7; }
+    uint32_t EnterMode() const { return (m_flags >> 8) & 7; }
+};
+
+// When the current sound may be left, TransitionData::LeaveMode.
+enum LeaveMode : uint32_t {
+    kLeaveImmediately  = 0,
+    kLeaveAtMarker     = 1,  // the first one in range
+    kLeaveAtRandomMarker = 2,
+    kLeaveAtSoundEnd   = 3,
+    kLeaveAtSoundEnd4  = 4,  // like 3, but a sound that loops forever is left at once
+};
+
+struct TransitionCue : Cue {
+    enum Phase : int32_t {
+        kPhaseIdle         = 0,
+        kPhaseWaiting      = 1,  // for the leave time of the current sound
+        kPhaseIntermediate = 2,  // m_pIntermediate is playing
+        kPhaseFinishing    = 3,  // the next sound has been started
+    };
+
+    uint32_t                   m_variableObserver;   // +0x154  directly after the base
+    uint32_t                   m_state;              // +0x158  CueState
+    int32_t                    m_isPaused;           // +0x15C
+    GuestPtr<Variable>         m_pVariable;          // +0x160
+    float                      m_variableValue;      // +0x164
+    int32_t                    m_variableChanged;    // +0x168
+    int32_t                    m_playTick;           // +0x16C
+    int32_t                    m_pausedTime;         // +0x170
+    int32_t                    m_pauseTick;          // +0x174
+    int32_t                    m_leaveTime;          // +0x178
+    int32_t                    m_leaveTimeKnown;     // +0x17C
+    GuestPtr<TransitionTable>  m_pTransitions;       // +0x180
+    GuestPtr<ScheduledMarker>  m_pLeaveMarker;       // +0x184
+    GuestPtr<Sound>            m_pIntermediate;      // +0x188
+    GuestPtr<Sound>            m_pNextSound;         // +0x18C
+    GuestPtr<Sound>            m_pPreviousSound;     // +0x190
+    uint16_t                   m_currentEntry;       // +0x194
+    uint16_t                   m_nextEntry;          // +0x196
+    GuestPtr<TransitionData>   m_pTransition;        // +0x198
+    int32_t                    m_phase;              // +0x19C
+    int32_t                    m_fadeCurrent;        // +0x1A0
+    int32_t                    m_fadeNext;           // +0x1A4
+
+    Result Play();                                        // @ 0x82457B40
+    Result Stop(uint32_t flags);                          // @ 0x824577D0
+    Result SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82456E38
+    Result UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82456EB0
+    uint32_t GetStateBits();                              // @ 0x824564C0
+    void Update();                                        // @ 0x82457130
+    void ReleaseFinished();                               // @ 0x82457C10
+    Result Prepare();                                     // @ 0x82457540
+    void OnSoundDestroyed(Sound* sound);                  // @ 0x82456810
+    void OnSoundLooped(Sound* sound);                     // @ 0x82456920
+    void OnLeaveMarkerReached();                          // @ 0x82456968
+    bool UsesWaveBank(const WaveBank* bank);              // @ 0x82456F28
+
+    void DestroyTransition();                             // @ 0x82456F90
+    int32_t GetPlayTime();                                // @ 0x824564D8
+    int32_t GetNextUpdateTime();                          // @ 0x82456550
+    bool CanLeaveCurrentSound();                          // @ 0x824566B0
+    void ComputeLeaveTime();                              // @ 0x824569A8
+    void StartTransition();
+    Result AttachVariable();                              // @ 0x82456D70
+    void ObserveVariable();                               // @ 0x82457918
+    void StopObservingVariable();                         // @ 0x82456F40
+    Result ChooseNextSound(float value, int32_t* found);  // @ 0x824579C8
+    Result CreateNextSound(uint32_t soundOffset, Sound** result);  // @ 0x82457690
+    void ClearLeaveMarker();
+};
+static_assert(sizeof(TransitionCue) == 0x1A8, "TransitionCue is overlaid on guest memory");
+
+void           TransitionCue_OnVariableChanged(void* observer, float value);     // @ 0x82456690
+TransitionCue* DeleteTransitionCue(TransitionCue* cue, uint32_t flags);          // @ 0x82457970
+TransitionCue* DeleteTransitionCueFromLink(ListNode* link, uint32_t flags);      // @ 0x82456688
+
+}  // namespace xact

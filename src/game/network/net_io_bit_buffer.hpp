@@ -1,0 +1,109 @@
+/**
+ * net_io_bit_buffer.hpp — bit-packed network message buffer
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * The game's own name for this class is rage::datBitBuffer: the RTTI of its
+ * nested allocator interface is "rage::datBitBuffer::Allocator". rage_dat.hpp
+ * currently uses that name for a namespace, hence netBitBuffer here.
+ *
+ * The buffer is a view over a ref-counted, copy-on-write heap block. Bits are
+ * packed most-significant first. Buffers that carry network messages start
+ * with a 48-bit header, see the "message header" section below.
+ *
+ * Older code in this directory passes the buffer around as `void* client`.
+ */
+#pragma once
+
+#include <cstdint>
+
+#include "rage/data/rage_dat.hpp"
+
+namespace rage {
+
+// Heap block shared between copies of a buffer. The bits follow the count.
+struct netBitBufferBlock {
+    int32_t m_refCount;   // +0x00
+    uint8_t m_data[4];    // +0x04, variable length
+};
+
+struct netBitBuffer {
+    // 32-bit guest addresses, so that the layout matches the raw offsets used
+    // by the code that embeds this buffer in larger objects.
+    uint32_t m_pBlock;       // +0x00  netBitBufferBlock*, null for external memory
+    uint32_t m_pReadData;    // +0x04  uint8_t*
+    uint32_t m_pWriteData;   // +0x08  uint8_t*
+    int32_t  m_capacityBits; // +0x0C  bits available in m_pBlock
+    int32_t  m_numBits;      // +0x10  bits written so far
+    int32_t  m_maxBits;      // +0x14  hard limit on m_numBits
+    int32_t  m_baseBit;      // +0x18  bit offset of the view inside the data
+    int32_t  m_readBit;      // +0x1C  read cursor
+    int32_t  m_writeBit;     // +0x20  write cursor
+    uint32_t m_pAllocator;   // +0x24  datBitBuffer::Allocator*
+
+    // ── lifetime ──
+    netBitBuffer* InitForMessage();                      // @ 0x82238678
+    netBitBuffer* InitCopy(const netBitBuffer* other);   // @ 0x82260128
+    netBitBuffer* Assign(const netBitBuffer* other);     // @ 0x82260188
+    void Clear();                                        // @ 0x82260268
+
+    // ── size ──
+    bool Truncate(int numBits);                          // @ 0x822602E8
+    bool SetNumBits(int numBits);                        // @ 0x822603D0
+    bool EnsureWritable(int numBits);                    // @ 0x82260CE8
+
+    // ── writing ──
+    bool WriteUnsigned(uint32_t value, int bitCount);    // @ 0x82260448
+    bool WriteSigned(int32_t value, int bitCount);       // @ 0x822605F0
+    bool WriteU64(uint64_t value);                       // @ 0x82260578
+    int  WriteBytes(const void* source, int byteCount);  // @ 0x82260738
+    int  WriteString(const char* text);                  // @ 0x82260688
+    int  WriteBitRange(const void* source, int sourceBit, int bitCount);  // @ 0x822608C8
+
+    // ── reading ──
+    bool ReadU32(uint32_t* output, int bitCount);        // @ 0x82238DF8
+    bool ReadU16(uint16_t* output, int bitCount);        // @ 0x820D7830
+    bool ReadU8(uint8_t* output, int bitCount);          // @ 0x820D7A08
+    bool ReadS32(int32_t* output, int bitCount);         // @ 0x82260E18
+    bool ReadS16(int16_t* output);                       // @ 0x820D7970
+    bool ReadS8(int8_t* output);                         // @ 0x82101668
+    bool ReadU64(uint64_t* output);                      // @ 0x822609F0
+    int  ReadBytes(void* output, int byteCount);         // @ 0x82260AF0
+    int  ReadString(char* output);                       // @ 0x82260A70
+    int  ReadBitRange(netBitBuffer* output, int bitCount);  // @ 0x82260C10
+
+    // ── message header ──
+    //   bits  0..15  not named; read by GetHeaderWord0
+    //   bit  16      flag, meaning unknown
+    //   bit  17      flag, meaning unknown
+    //   bits 18..31  14-bit value, 0x3FFF when unset
+    //   bits 32..47  message length in bytes, header included
+    void     EnsureHeader();                             // @ 0x82238AE0
+    void     SetHeaderValue14(uint16_t value);           // @ 0x822386F0
+    uint16_t GetHeaderValue14();                         // @ 0x82238758
+    uint32_t GetHeaderByteLength();                      // @ 0x822387D8
+    uint16_t GetHeaderWord0();                           // @ 0x82238848
+    void     SetHeaderFlag16(bool flag);                 // @ 0x822388C0
+    bool     GetHeaderFlag16();                          // @ 0x82238940
+    void     SetHeaderFlag17(bool flag);                 // @ 0x822389D0
+    bool     GetHeaderFlag17();                          // @ 0x82238A50
+
+    // ── message fields: write, then refresh the length in the header ──
+    int  AppendBytes(const void* source, int byteCount); // @ 0x820D67C8
+    bool AppendUnsigned(uint32_t value, int bitCount);   // @ 0x820D6838
+    bool AppendSigned(int32_t value, int bitCount);      // @ 0x820D68A8
+    bool AppendBool(bool value);                         // @ 0x820D6918
+    bool AppendFloat(float value);                       // @ 0x820D6990
+    int  AppendString(const char* text);                 // @ 0x821D9AD8
+
+    // ── not in the original as separate functions ──
+    bool ReadFloat(float* output) {
+        return ReadU32(reinterpret_cast<uint32_t*>(output), 32);
+    }
+};
+
+static_assert(sizeof(netBitBuffer) == 0x28, "netBitBuffer is overlaid on guest memory");
+
+// Allocator given to message buffers. @ 0x825F33CC
+extern datBitBuffer::Allocator* g_pNetMessageBufferAllocator;
+
+} // namespace rage

@@ -1,0 +1,141 @@
+/**
+ * pong_net_state_machine.hpp — the two state machines of the network game
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * NetDataQuery asks the other machine for a block of data and waits for it.
+ * NetStateSync brings both machines to the same state at the same time.
+ *
+ * Class and state names come from the RTTI and from the text that GetName
+ * returns ("Syncronization" is spelled like that in the original).
+ */
+#pragma once
+
+#include <cstdint>
+
+#include "game/network/pong_net_message_data.hpp"
+
+namespace pongnet {
+
+class StateMachine;
+
+/** One state of a StateMachine. fsmState in the original. */
+class State {
+public:
+    virtual ~State() = default;                                 // [0]
+    virtual void Create(StateMachine* machine, void* argument); // [1]  @ 0x82222D48
+    virtual void Destroy() { OnDestroy(); }                     // [2]  @ 0x82222D68
+    virtual void Reset() { OnReset(); }                         // [3]  @ 0x82222D78
+    virtual void Update() { OnUpdate(); }                       // [4]  @ 0x82222D88
+    virtual void Enter(int previousState) { OnEnter(previousState); }   // [5]  @ 0x82228BD8
+    virtual void Exit(int nextState) { OnExit(nextState); }     // [6]  @ 0x82494130
+    virtual void OnCreate(void* /*argument*/) {}                // [7]
+    virtual void OnDestroy() {}                                 // [8]
+    virtual void OnReset() {}                                   // [9]
+    virtual void OnUpdate() {}                                  // [10]
+    virtual void OnEnter(int /*previousState*/) {}              // [11]
+    virtual void OnExit(int /*nextState*/) {}                   // [12]
+    virtual const char* GetName() const = 0;                    // [13]
+    virtual bool CanTransitionTo(int nextState) const = 0;      // [14]
+
+    StateMachine* m_pMachine = nullptr;   // +0x04
+};
+
+/** fsmMachine in the original, vtable @ 0x8204DD14. */
+class StateMachine {
+public:
+    static constexpr int kNoState = -1;
+
+    virtual ~StateMachine();                      // [0]  @ 0x822227A8
+    virtual void Start(void* argument);           // [1]  @ 0x82222930
+    virtual void Stop();                          // [2]  @ 0x822229C0
+    virtual void Reset();                         // [3]  @ 0x82222A78
+    virtual void Update();                        // [4]  @ 0x82222B20
+    virtual bool CanEnter(int state);             // [5]  @ 0x82222BA0
+    virtual bool IsValidState(int state) const;   // [6]  @ 0x82222BF0
+    virtual void ApplyTransition();               // [7]  @ 0x82222C18
+    virtual void CreateStates() = 0;              // [8]
+    virtual void DestroyStates();                 // [9]  @ 0x82222CC8
+    virtual void OnReset() {}                     // [10]
+    virtual void OnBeforeUpdate() {}              // [11]
+    virtual void OnAfterUpdate() {}               // [12]
+    virtual bool CanTransition(int state) = 0;    // [13]
+    virtual void OnTransition() {}                // [14]
+
+    /** Asks for another state. It is entered at the next Update. @ 0x82222800 */
+    void SetNextState(int state);
+    const char* GetStateName(int state) const;    // @ 0x822228B8
+
+    int32_t m_stateCount = 0;              // +0x04
+    State** m_pStates = nullptr;           // +0x08
+    int32_t m_currentState = kNoState;     // +0x0C
+    int32_t m_requestedState = kNoState;   // +0x10
+
+protected:
+    /** State the machine is in, null if there is none. */
+    State* GetCurrentState() const;
+};
+
+} // namespace pongnet
+
+/** NetDataQuery — vtable @ 0x8207116C, constructor @ 0x823D1530 */
+class NetDataQuery final : public pongnet::StateMachine {
+public:
+    enum StateIndex : int {
+        kInit = 0,
+        kRequestData = 1,
+        kReceiveData = 2,
+        kFinish = 3,
+        kStateCount = 4,
+    };
+
+    // Values of m_result. The other values have not been found in this class.
+    enum Result : int32_t {
+        kNoResult = 0,
+        kReceived = 2,   // m_onReceived is called
+        kFailed = 3,     // the name is a guess from what happens: m_onFailed is called
+    };
+
+    void CreateStates() override;             // @ 0x823D1628
+    void OnReset() override;                  // @ 0x823D17C8
+    bool CanTransition(int state) override;   // @ 0x823D1850
+
+    netDataBlock m_block;                     // +0x014  the tag is the id of the data wanted
+    int32_t      m_unk214 = 0;                // +0x214  2 while waiting for the data
+    int32_t      m_result = kNoResult;        // +0x218
+    netCallback  m_onReceived;                // +0x21C  gets a pointer to the received bytes
+    netCallback  m_onFailed;                  // +0x22C
+    bool         m_wasRequested = false;      // +0x23C
+};
+
+/** NetStateSync — vtable @ 0x820713BC */
+class NetStateSync final : public pongnet::StateMachine {
+public:
+    enum StateIndex : int {
+        kInit = 0,
+        kWaitForSyncState = 1,
+        kEnterState = 2,
+        kRequestSyncronization = 3,
+        kSendSyncronization = 4,
+        kReceiveSyncronization = 5,
+        kWaitTime = 6,
+        kStateCount = 7,
+    };
+
+    void CreateStates() override;             // @ 0x823D1AD8
+    void OnReset() override;                  // @ 0x823D1D70
+    bool CanTransition(int state) override;   // @ 0x823D1DD0
+
+    /** Seconds to stay in kWaitTime; also sent to the other machine. */
+    float GetWaitTime() const { return m_hasExtraTime ? m_extraTime + m_waitTime : m_waitTime; }
+
+    netCallback m_getCurrentState;   // +0x14  writes an int32_t, compared with m_syncState
+    netCallback m_getConnection;     // +0x24  writes the int32_t number of the connection
+    int32_t     m_syncState = -1;    // +0x34
+    float       m_waitTime = 0.0f;   // +0x38
+    int32_t     m_unk3C = 0;         // +0x3C
+    float       m_extraTime = 0.0f;  // +0x40  added when m_hasExtraTime is set
+    bool        m_wasRequested = false;   // +0x44
+    bool        m_wasAnswered = false;    // +0x45  set outside this class
+    bool        m_hasExtraTime = false;   // +0x46
+    uint8_t     m_unk47 = 0;              // +0x47
+};

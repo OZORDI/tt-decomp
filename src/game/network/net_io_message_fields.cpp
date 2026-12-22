@@ -1,0 +1,184 @@
+/**
+ * net_io_message_fields.cpp — message header and fields of a network buffer
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * Network messages start with a 48-bit header (see net_io_bit_buffer.hpp).
+ * Every Append function creates that header on first use, writes its field and
+ * then stores the new message length in the header.
+ */
+#include "game/network/net_io_bit_buffer.hpp"
+
+#include <cstring>
+
+namespace rage {
+
+namespace {
+
+constexpr int kHeaderBits = 48;
+constexpr int kWord0Bit = 0;
+constexpr int kFlagsBit = 16;
+constexpr int kByteLengthBit = 32;
+constexpr int kHeaderFieldBits = 16;
+
+constexpr uint32_t kFlag16 = 0x8000;
+constexpr uint32_t kFlag17 = 0x4000;
+constexpr uint32_t kValue14Mask = 0x3FFF;
+
+bool HasHeader(const netBitBuffer& buffer) {
+    return ((buffer.m_numBits + 7) & ~7) >= kHeaderBits;
+}
+
+// Reads one 16-bit header field without moving the read cursor.
+uint32_t PeekHeaderField(netBitBuffer& buffer, int fieldBit) {
+    uint32_t field = 0;
+    const int savedCursor = buffer.m_readBit;
+    buffer.m_readBit = fieldBit;
+    buffer.ReadU32(&field, kHeaderFieldBits);
+    buffer.m_readBit = savedCursor;
+    return field;
+}
+
+// Overwrites one 16-bit header field without moving the write cursor.
+void PokeHeaderField(netBitBuffer& buffer, int fieldBit, uint32_t field) {
+    const int savedCursor = buffer.m_writeBit;
+    buffer.m_writeBit = fieldBit;
+    buffer.WriteUnsigned(field, kHeaderFieldBits);
+    buffer.m_writeBit = savedCursor;
+}
+
+void UpdateByteLength(netBitBuffer& buffer) {
+    const int byteLength = (buffer.m_numBits + 7) >> 3;
+    buffer.EnsureHeader();
+    PokeHeaderField(buffer, kByteLengthBit, static_cast<uint32_t>(byteLength));
+}
+
+void SetHeaderFlag(netBitBuffer& buffer, uint32_t flagMask, bool flag) {
+    buffer.EnsureHeader();
+    const uint32_t field = PeekHeaderField(buffer, kFlagsBit);
+    PokeHeaderField(buffer, kFlagsBit, flag ? field | flagMask : field & ~flagMask);
+}
+
+} // namespace
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * netBitBuffer::EnsureHeader @ 0x82238AE0 | size: 0xA0
+ *
+ * Writes a default header into an empty buffer that has a size limit, and
+ * places the read cursor behind it.
+ */
+void netBitBuffer::EnsureHeader() {
+    if (m_maxBits <= 0 || ((m_numBits + 7) & ~7) != 0) {
+        return;
+    }
+    WriteUnsigned(0, kHeaderFieldBits);
+    WriteUnsigned(kValue14Mask, kHeaderFieldBits);
+    WriteUnsigned(kHeaderBits / 8, kHeaderFieldBits);
+    if (m_numBits >= kHeaderBits) {
+        m_readBit = kHeaderBits;
+    }
+}
+
+/** netBitBuffer::SetHeaderValue14 @ 0x822386F0 | size: 0x68 */
+void netBitBuffer::SetHeaderValue14(uint16_t value) {
+    EnsureHeader();
+    const uint32_t field = PeekHeaderField(*this, kFlagsBit);
+    PokeHeaderField(*this, kFlagsBit, (field & ~kValue14Mask) | (value & kValue14Mask));
+}
+
+/** netBitBuffer::GetHeaderValue14 @ 0x82238758 | size: 0x7C */
+uint16_t netBitBuffer::GetHeaderValue14() {
+    if (!HasHeader(*this)) {
+        return kValue14Mask;
+    }
+    return static_cast<uint16_t>(PeekHeaderField(*this, kFlagsBit) & kValue14Mask);
+}
+
+/** netBitBuffer::GetHeaderByteLength @ 0x822387D8 | size: 0x70 */
+uint32_t netBitBuffer::GetHeaderByteLength() {
+    return HasHeader(*this) ? PeekHeaderField(*this, kByteLengthBit) : 0;
+}
+
+/** netBitBuffer::GetHeaderWord0 @ 0x82238848 | size: 0x74 */
+uint16_t netBitBuffer::GetHeaderWord0() {
+    return HasHeader(*this) ? static_cast<uint16_t>(PeekHeaderField(*this, kWord0Bit)) : 0;
+}
+
+/** netBitBuffer::SetHeaderFlag16 @ 0x822388C0 | size: 0x80 */
+void netBitBuffer::SetHeaderFlag16(bool flag) {
+    SetHeaderFlag(*this, kFlag16, flag);
+}
+
+/** netBitBuffer::GetHeaderFlag16 @ 0x82238940 | size: 0x8C */
+bool netBitBuffer::GetHeaderFlag16() {
+    return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kFlag16) != 0;
+}
+
+/** netBitBuffer::SetHeaderFlag17 @ 0x822389D0 | size: 0x80 */
+void netBitBuffer::SetHeaderFlag17(bool flag) {
+    SetHeaderFlag(*this, kFlag17, flag);
+}
+
+/** netBitBuffer::GetHeaderFlag17 @ 0x82238A50 | size: 0x8C */
+bool netBitBuffer::GetHeaderFlag17() {
+    return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kFlag17) != 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Fields
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** netBitBuffer::AppendBytes @ 0x820D67C8 | size: 0x6C */
+int netBitBuffer::AppendBytes(const void* source, int byteCount) {
+    EnsureHeader();
+    const int written = WriteBytes(source, byteCount);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** netBitBuffer::AppendUnsigned @ 0x820D6838 | size: 0x6C */
+bool netBitBuffer::AppendUnsigned(uint32_t value, int bitCount) {
+    EnsureHeader();
+    const bool written = WriteUnsigned(value, bitCount);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** netBitBuffer::AppendSigned @ 0x820D68A8 | size: 0x6C */
+bool netBitBuffer::AppendSigned(int32_t value, int bitCount) {
+    EnsureHeader();
+    const bool written = WriteSigned(value, bitCount);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** netBitBuffer::AppendBool @ 0x820D6918 | size: 0x78 */
+bool netBitBuffer::AppendBool(bool value) {
+    EnsureHeader();
+    const bool written = WriteUnsigned(value ? 1 : 0, 1);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** netBitBuffer::AppendFloat @ 0x820D6990 | size: 0x68 */
+bool netBitBuffer::AppendFloat(float value) {
+    uint32_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    EnsureHeader();
+    const bool written = WriteUnsigned(bits, 32);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** netBitBuffer::AppendString @ 0x821D9AD8 | size: 0x68 */
+int netBitBuffer::AppendString(const char* text) {
+    EnsureHeader();
+    const int written = WriteString(text);
+    UpdateByteLength(*this);
+    return written;
+}
+
+} // namespace rage

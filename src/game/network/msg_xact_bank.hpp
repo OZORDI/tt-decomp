@@ -1,0 +1,308 @@
+/**
+ * msg_xact_bank.hpp — XACT sound banks, wave banks and waves
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * See msg_xact.hpp for what this code is and where the names come from.
+ */
+#pragma once
+
+#include "game/network/msg_xact_cue.hpp"
+
+namespace xact {
+
+// ── Wave ────────────────────────────────────────────────────────────────────
+
+// Virtual slots of the event that plays a wave. It is a ScheduledEvent and
+// controls the WaveInstance, or whatever else produces the sound.
+enum PlayEventSlot : uint32_t {
+    kPlayEventIsPrepared     = 0x14,
+    kPlayEventSlot18         = 0x18,
+    kPlayEventSlot24         = 0x24,
+    kPlayEventSlot28         = 0x28,
+    kPlayEventIsBusy         = 0x2C,
+    kPlayEventGetLoopCount   = 0x30,
+    kPlayEventGetWaveBank    = 0x34,
+    kPlayEventGetWaveEntry   = 0x38,
+    kPlayEventSetVolume      = 0x40,
+    kPlayEventSlot44         = 0x44,
+    kPlayEventSetChannelMap  = 0x4C,
+    kPlayEventSetChannelVolumes = 0x50,
+    kPlayEventPause          = 0x54,
+    kPlayEventSetChannelMatrix = 0x74,
+    kPlayEventUpdateChannelMatrix = 0x78,
+};
+
+struct Wave {
+    uint8_t                              m_unk00[0x10];
+    GuestPtr<Track>                      m_pTrack;       // +0x10
+    GuestPtr<GuestPtr<ScheduledEvent>>   m_pEvents;      // +0x14
+    uint8_t                              m_eventCount;   // +0x18
+    int32_t                              m_playTick;     // +0x1C
+    uint8_t                              m_flags;        // +0x20  bit 6: play once prepared
+    GuestPtr<ScheduledEvent>             m_pPlayEvent;      // +0x24
+    int32_t                              m_state;        // +0x28  PlaybackState
+    uint8_t                              m_activeEvents;  // +0x2C
+
+    Result Play();                                        // @ 0x82459048
+    void   Update();                                      // @ 0x824598F8
+    void   SetVolume(float volume);                       // @ 0x82458D80
+    void   ForwardPlayEventSlot44(uint32_t argument);         // @ 0x82458DA0
+    void   SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82458DE0
+    void   UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82458E00
+    void   SetChannelMap(ChannelVolumes* map);            // @ 0x82458E20
+    void   SetChannelVolumes(ChannelVolumes* volumes);    // @ 0x82458E40
+    bool   IsBusy();                                 // @ 0x82458E60
+    Result Pause(bool pause);                             // @ 0x82458E88
+    bool   UsesWaveBank(const WaveBank* bank);            // @ 0x82458D28
+};
+void* DeleteWave(void* wave, uint32_t flags);             // @ 0x824598A0
+
+// ── WaveEntry ───────────────────────────────────────────────────────────────
+
+enum WaveFormatTag : int32_t {
+    kFormatPcm = 0,
+    kFormatXma = 1,
+};
+
+// Entry of a wave bank as stored in the file, 0x28 bytes.
+struct WaveEntry {
+    uint32_t m_flagsAndDuration;  // +0x00  XMA: duration in samples << 4
+    uint32_t m_format;            // +0x04  bit 0 tag, bits 1..3 channels,
+                                  //        bits 4..30 sample rate, bit 31 16-bit samples
+    uint32_t m_playOffset;        // +0x08
+    uint32_t m_playLength;        // +0x0C
+    uint32_t m_loopStart;         // +0x10  bytes for PCM, bits for XMA
+    uint32_t m_loopLength;        // +0x14  XMA: packed loop data
+    uint8_t  m_unk18[0x10];
+
+    void     Clear();                                     // @ 0x82451B98
+    void     CopyFrom(const void* source);                // @ 0x82451BB8
+    int32_t  GetFormatTag() const;                        // @ 0x82451BE0
+    bool     IsPcm() const;                               // @ 0x82451C08
+    uint32_t GetChannelCount() const;                     // @ 0x82451D20
+    uint32_t GetLoopStart() const;                        // @ 0x82451D30
+    uint32_t GetLoopEnd() const;                          // @ 0x82451D80
+    int32_t  SamplesToMs(uint32_t samples) const;         // @ 0x82451DE8
+    uint32_t GetPlayLength() const { return m_playLength; }  // @ 0x8215D6A8
+};
+static_assert(sizeof(WaveEntry) == 0x28, "WaveEntry is read from wave bank files");
+
+// A copy of a wave entry together with where it came from.
+struct WaveReference {
+    WaveEntry          m_entry;   // +0x00
+    GuestPtr<WaveBank> m_pBank;   // +0x28
+    uint16_t           m_index;   // +0x2C
+};
+static_assert(sizeof(WaveReference) == 0x30, "WaveReference is overlaid on guest memory");
+
+// ── WaveBank ────────────────────────────────────────────────────────────────
+
+// Memory for one wave, or one piece of a streamed wave. 0x8C bytes. The first
+// 0x58 bytes are handed to the audio renderer.
+struct WaveBuffer {
+    uint32_t        m_unk00;           // +0x00
+    uint32_t        m_byteCount;       // +0x04
+    uint32_t        m_unk08;           // +0x08  the flag passed to Allocate
+    uint8_t         m_unk0C[0x48];
+    uint32_t        m_pDataField;      // +0x54  address of m_unk80
+    uint8_t         m_unk58[8];
+    uint32_t        m_fileOffset;      // +0x60
+    uint32_t        m_unk64;           // +0x64
+    uint32_t        m_unk68;           // +0x68
+    int32_t         m_isReading;       // +0x6C
+    uint32_t        m_capacity;        // +0x70
+    uint32_t        m_bytesToRead;     // +0x74
+    GuestPtr<void>  m_pMemory;         // +0x78
+    uint32_t        m_alignmentOffset; // +0x7C  of the wave inside the first sector
+    uint32_t        m_unk80;           // +0x80
+    GuestPtr<int32_t> m_pReading;      // +0x84  address of m_isReading
+    uint32_t        m_unk88;           // +0x88
+
+    WaveBuffer* Construct();                              // @ 0x8245BF40
+    void        FreeMemory();                             // @ 0x8245BFA0
+    Result      Allocate(uint32_t size, bool unk08);      // @ 0x8245BFC0
+};
+static_assert(sizeof(WaveBuffer) == 0x8C, "WaveBuffer is overlaid on guest memory");
+
+// First piece of a streamed wave, shared by all instances of it.
+struct LoopBuffer {
+    ListNode             m_link;       // +0x00  slot 0x00: deleting destructor
+    uint32_t             m_refVtable;  // +0x0C  slot 0x04: AddRef
+    int32_t              m_refCount;   // +0x10
+    uint16_t             m_waveIndex;  // +0x14
+    GuestPtr<WaveBuffer> m_pBuffer;    // +0x18
+
+    void Destroy();                                       // @ 0x824584F8
+};
+static_assert(sizeof(LoopBuffer) == 0x1C, "LoopBuffer is overlaid on guest memory");
+LoopBuffer* DeleteLoopBuffer(LoopBuffer* buffer, uint32_t flags);          // @ 0x82458A88
+LoopBuffer* DeleteLoopBufferFromRef(void* reference, uint32_t flags);      // @ 0x824584F0
+
+enum WaveBankSlot : uint32_t {
+    kSlotGetWaveEntry  = 0x10,
+    kSlotGetWaveCount  = 0x18,
+    kSlotReadWaveData  = 0x38,
+    kSlotGetSectorSize = 0x40,
+    kSlotOnFileRead    = 0x4C,
+};
+
+// One wave being played from a bank: list node of WaveBank::m_preparedWaves.
+// The base part is 0x44 bytes; the rest belongs to streaming banks.
+struct WaveInstance {
+    ListNode                 m_link;             // +0x00
+    uint32_t                 m_observer;         // +0x0C  told when the wave bank is destroyed
+    int32_t                  m_unk10;            // +0x10
+    GuestPtr<Engine>         m_pEngine;          // +0x14
+    uint8_t                  m_flags;            // +0x18
+    GuestPtr<WaveBank>       m_pBank;            // +0x1C
+    int32_t                  m_state;            // +0x20
+    GuestPtr<void>           m_pVoice;           // +0x24  object of the audio renderer
+    GuestPtr<ScheduledEvent> m_pPlayEvent;       // +0x28
+    uint16_t                 m_waveIndex;        // +0x2C
+    int32_t                  m_unk30;            // +0x30  set by interrupt code
+    int32_t                  m_unk34;            // +0x34  set by interrupt code
+    uint8_t                  m_loopCount;        // +0x38
+    GuestPtr<void>           m_pNextEvent;       // +0x3C
+    int32_t                  m_unk40;            // +0x40
+    GuestPtr<WaveBuffer>     m_pBuffers[2];      // +0x44
+    GuestPtr<WaveBuffer>     m_pLoopBuffer;      // +0x4C
+    uint32_t                 m_unk50[5];         // +0x50
+    uint8_t                  m_unk64[0xC];
+    uint32_t                 m_unk70[22];        // +0x70
+    uint32_t                 m_endOffset;        // +0xC8
+    uint32_t                 m_loopStart;        // +0xCC
+    uint32_t                 m_readEnd;          // +0xD0
+    uint8_t                  m_unkD4;            // +0xD4  the low five bits are not initialised
+
+    WaveInstance* ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
+                                ScheduledEvent* playEvent);        // @ 0x8244A970
+    WaveInstance* ConstructStreaming(Engine* engine, WaveBank* bank, uint16_t waveIndex,
+                                     ScheduledEvent* playEvent);   // @ 0x8245C078
+    void ReleasePlayEvent();                                       // @ 0x8244A670
+};
+static_assert(sizeof(WaveInstance) == 0xD8, "WaveInstance is overlaid on guest memory");
+
+struct WaveBank {
+    uint32_t         m_vtable;          // +0x00
+    uint32_t         m_observable;      // +0x04  slots: attach, detach
+    ListNode         m_link;            // +0x08  slot 0x00: deleting destructor
+    GuestPtr<Engine> m_pEngine;         // +0x14
+    ObserverList     m_observers;       // +0x18
+    ListNode         m_preparedWaves;   // +0xF0  WaveInstance; slot 0x18: Update
+    int32_t          m_isPrepared;      // +0xFC
+    uint32_t         m_fileHandle;      // +0x100
+    uint8_t          m_unk104[8];
+    uint16_t         m_packetSectors;   // +0x10C  size of one streaming buffer
+    uint8_t          m_unk10E[2];
+    uint8_t          m_overlapped[0x14];  // +0x110
+    ListNode         m_loopBuffers;     // +0x124
+
+    Result GetWave(uint16_t index, WaveReference* reference);          // @ 0x82455EB0
+    void   SetPrepared();                                              // @ 0x82456080
+    void   PostNotification(NotificationType type);                    // @ 0x82455CD0
+    void   UpdateWaves();                                              // @ 0x82455FD0
+    void   UpdateStreaming();                                          // @ 0x824580C0
+    Result PrepareWave(uint16_t index, ScheduledEvent* playEvent,
+                       GuestPtr<WaveInstance>* result);            // @ 0x82457FF8
+    int32_t RoundUpToSector(uint32_t size);                            // @ 0x82457EF8
+    Result AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* first,
+                                 GuestPtr<WaveBuffer>* second, bool allowSingle);                   // @ 0x82458218
+    Result GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result);        // @ 0x82458708
+    Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
+    Result GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
+    void   DestroyBase();                                              // @ 0x82456138
+
+private:
+    uint32_t GetStreamBufferSize(const WaveEntry& entry);
+};
+static_assert(offsetof(WaveBank, m_loopBuffers) == 0x124, "WaveBank is overlaid on guest memory");
+
+void      WaveBankObservable_Attach(void* observable, void* observer);     // @ 0x824514E8
+void      WaveBankObservable_Detach(void* observable, void* observer);     // @ 0x824513D0
+void      DestroyMemoryWaveBank(WaveBank* bank);                           // @ 0x82457DA8
+void      DestroyStreamingWaveBank(WaveBank* bank);                        // @ 0x82457FB8
+WaveBank* DeleteWaveBankBase(WaveBank* bank, uint32_t flags);              // @ 0x82456220
+WaveBank* DeleteMemoryWaveBank(WaveBank* bank, uint32_t flags);            // @ 0x82457DD8
+WaveBank* DeleteStreamingWaveBank(WaveBank* bank, uint32_t flags);         // @ 0x82458638
+WaveBank* DeleteWaveBankBaseFromLink(ListNode* link, uint32_t flags);      // @ 0x82456130
+WaveBank* DeleteMemoryWaveBankFromLink(ListNode* link, uint32_t flags);    // @ 0x82457DD0
+WaveBank* DeleteStreamingWaveBankFromLink(ListNode* link, uint32_t flags);  // @ 0x82457FF0
+
+// ── SoundBank ───────────────────────────────────────────────────────────────
+
+enum SoundBankSlot : uint32_t {
+    kSlotPrepareCue        = 0x04,
+    kSlotFirstEvent        = 0x18,
+    kSlotNextEvent         = 0x1C,
+    kSlotGetVariationTable = 0x20,
+    kSlotGetTransitions    = 0x24,
+    kSlotGetSound          = 0x28,
+    kSlotGetTrack          = 0x2C,
+    kSlotGetCueName        = 0x30,
+    kSlotGetCueIndex       = 0x38,
+    kSlotGetBankHeader     = 0x40,
+    kSlotGetCueHashTable   = 0x44,
+    kSlotGetCueData        = 0x48,
+    kSlotGetCueNameEntry   = 0x4C,
+};
+
+struct SoundBank {
+    // Position of the event walk of kSlotFirstEvent and kSlotNextEvent.
+    struct EventIterator {
+        uint32_t m_offset;
+        uint32_t m_unk04;
+        uint32_t m_unk08;
+    };
+
+    uint32_t                     m_vtable;          // +0x00
+    uint32_t                     m_observable;      // +0x04  slots: attach, detach
+    uint32_t                     m_observer;        // +0x08  slot 0x00: OnWaveBankDestroyed
+    ListNode                     m_link;            // +0x0C  slot 0x00: deleting destructor
+    GuestPtr<Engine>             m_pEngine;         // +0x18
+    ObserverList                 m_observers;       // +0x1C  the cues of this bank
+    GuestPtr<GuestPtr<WaveBank>> m_pWaveBanks;      // +0xF4
+    GuestPtr<int32_t>            m_pInstanceCounts;  // +0xF8  one per cue
+
+    // ── public interface ──
+    uint16_t GetCueIndex(const char* name);                               // @ 0x8244FF38
+    Result   Play(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result);  // @ 0x8244FC80
+    Result   Stop(uint16_t cueIndex, uint32_t flags);                     // @ 0x8244FE80
+    Result   Destroy();                                                   // @ 0x8244F9E8
+    Result   GetState(uint32_t* isInUse);                                 // @ 0x8244FEE8
+
+    // ── engine side ──
+    void AddCueInstance(uint16_t cueIndex);                               // @ 0x82450388
+    void RemoveCueInstance(uint16_t cueIndex);                            // @ 0x824503B8
+    EventData* FindMarker(uint32_t soundOffset, bool takeFirst, uint16_t repeatIndex,
+                          uint32_t minMarker, uint32_t maxMarker);        // @ 0x8244F518
+    // Size in bytes of the DSP table of a sound, 0 without one.
+    uint16_t GetSoundDspTableSize(const uint8_t* soundData);              // @ 0x8244F490
+    void PostNotification(NotificationType type);                         // @ 0x8244F828
+    void DestroyBase();                                                   // @ 0x8244F8B8
+    void Destruct();                                                      // @ 0x824506D8
+};
+static_assert(offsetof(SoundBank, m_pWaveBanks) == 0xF4 && sizeof(SoundBank) == 0xFC,
+              "SoundBank is overlaid on guest memory");
+
+inline SoundBank* SoundBankFromLink(ListNode* link) {
+    return reinterpret_cast<SoundBank*>(reinterpret_cast<uint8_t*>(link) -
+                                        offsetof(SoundBank, m_link));
+}
+
+// A sound bank whose file was loaded into memory.
+struct MemorySoundBank : SoundBank {
+    int32_t  m_ownsMemory;        // +0xFC
+    uint32_t m_memoryAttributes;  // +0x100  XMemFree attributes of the file data
+
+    void DestroyMemory();                                                 // @ 0x82450BE0
+};
+
+void       SoundBankObservable_Attach(void* observable, void* observer);       // @ 0x824506D0
+void       SoundBankObservable_Detach(void* observable, void* observer);       // @ 0x824505D0
+void       SoundBankObserver_OnWaveBankDestroyed(void* observer, void* source);  // @ 0x82450610
+SoundBank* DeleteSoundBank(SoundBank* bank, uint32_t flags);                   // @ 0x824507D8
+SoundBank* DeleteSoundBankFromLink(ListNode* link, uint32_t flags);            // @ 0x824505C8
+MemorySoundBank* DeleteMemorySoundBank(MemorySoundBank* bank, uint32_t flags);    // @ 0x824511B0
+MemorySoundBank* DeleteMemorySoundBankFromLink(ListNode* link, uint32_t flags);   // @ 0x824508A8
+
+}  // namespace xact

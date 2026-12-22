@@ -1,148 +1,113 @@
 /**
- * msgEventHandler - Message Event Handler Implementation
- * Rockstar Presents Table Tennis (Xbox 360)
+ * msg_event_handler.cpp — game messages that fire events described in XML
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include "game/msg_event_handler.hpp"
-#include "anim/pcr_anim_events.hpp"
 
-// External dependencies
-extern "C" void atFreeList_Alloc(void* queue, uint32_t size);
+#include <cstring>
+#include <new>
 
-// Global event state
-uint32_t g_messageEventType = 0;
-uint32_t g_eventQueueIndex = 0;
-uint8_t g_eventQueueFlags[256] = {0};
-void* g_eventQueuePtrs[256] = {nullptr};
-uint32_t g_eventQueueMasks[256] = {0};
+extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
+
+// Makes room for one more pointer in an array and returns its address. The
+// second argument is not used. @ 0x822665C0
+extern "C" void* atFreeList_Alloc(void* pArray, int growBy);
+
+// The broadcast list, see RegisterMessageSink.
+extern "C" {
+extern uint32_t g_ui_state_counter;      // @ 0x825F3864  number of sinks
+extern void*    g_ui_object_ptrs[256];   // @ 0x825F3868  the sinks; the original has 64 slots
+extern uint32_t g_ui_object_types[256];  // @ 0x825F3968  bit n: listens to message group n
+extern uint8_t  g_ui_object_flags[64];   // @ 0x825F3A68
+}
+
+namespace {
+
+constexpr uint32_t kTypeMsgEventHandler = 0x825C495C;
+constexpr uint32_t kTypeMsgEvent        = 0x825C5800;
+constexpr int      kMessageGroupShift   = 11;
+
+}  // namespace
 
 /**
- * msgEventHandler::msgEventHandler (constructor)
- * @ 0x8225E8C0 | size: 0xD8
- * 
- * Initialize message event handler.
+ * UnregisterMessageSink @ 0x8225E8C0 | size: 0xD8
  */
-msgEventHandler::msgEventHandler() {
-    // Vtable set by compiler
-    m_field_04 = 0;
-    m_field_08 = 0;
-    m_eventList = nullptr;
-    m_field_10 = 0;
-    m_queueSize = 0;
-    
-    // Initialize event queue
-    for (int i = 0; i < 4; i++) {
-        m_eventQueue[i] = 0;
+void UnregisterMessageSink(pongMessageSink* sink) {
+    for (uint32_t i = 0; i < g_ui_state_counter; ++i) {
+        if (g_ui_object_ptrs[i] != sink) {
+            continue;
+        }
+        --g_ui_state_counter;
+        const uint32_t followers = g_ui_state_counter - i;
+        std::memmove(&g_ui_object_flags[i], &g_ui_object_flags[i + 1], followers * sizeof(g_ui_object_flags[0]));
+        std::memmove(&g_ui_object_types[i], &g_ui_object_types[i + 1], followers * sizeof(g_ui_object_types[0]));
+        std::memmove(&g_ui_object_ptrs[i], &g_ui_object_ptrs[i + 1], followers * sizeof(g_ui_object_ptrs[0]));
+        return;
     }
 }
 
 /**
- * msgEventHandler::Initialize
- * @ 0x8225E8C0 | size: 0xD8
- * 
- * Initialize the event handler system.
- */
-void msgEventHandler::Initialize() {
-    // Initialization handled in constructor
-}
-
-/**
- * msgEventHandler::~msgEventHandler
- * @ 0x8225EB50 | size: 0x80
- * 
- * Virtual destructor for message event handler.
+ * msgEventHandler::~msgEventHandler @ 0x8225EB50 | size: 0x80
+ * The events themselves are children and are deleted by the base class.
  */
 msgEventHandler::~msgEventHandler() {
-    // Cleanup handled by base class
-}
-
-/**
- * msgEventHandler::Stub22
- * @ 0x8225EC58 | size: 0xC
- * 
- * Stub virtual function (slot 22).
- */
-void msgEventHandler::Stub22() {
-    // Empty stub
-}
-
-/**
- * msgEventHandler::MatchesType
- * @ 0x8225ED08 | size: 0x48
- * 
- * Check if this handler matches the given event type.
- */
-bool msgEventHandler::MatchesType(uint32_t eventType) {
-    return eventType == g_messageEventType;
-}
-
-/**
- * msgEventHandler::ProcessEvents
- * @ 0x8225ED50 | size: 0x100
- * 
- * Process all queued message events.
- * Iterates through event list, checks types, and queues matching events.
- */
-void msgEventHandler::ProcessEvents() {
-    // Get event list head
-    pcrAnimEvent* currentEvent = m_eventList;
-    
-    // Clear event mask accumulator
-    uint32_t eventMask = 0;
-    
-    // Iterate through event list
-    while (currentEvent != nullptr) {
-        // Check if event matches message type
-        // Call virtual function at slot 20 (offset +80)
-        bool matches = currentEvent->MatchesType(g_messageEventType);
-        
-        if (matches) {
-            // Add event to queue
-            uint32_t* queueBase = &m_eventQueue[0];
-            
-            // Grow queue if needed
-            atFreeList_Alloc(queueBase, 16);  // 16 bytes per entry
-            
-            // Store event pointer in queue
-            void** queueEntry = reinterpret_cast<void**>(queueBase);
-            *queueEntry = currentEvent;
-            
-            // Get event priority/flags from event
-            // Load from event+20 (m_field_14 in pcrAnimEvent)
-            uint32_t* eventData = reinterpret_cast<uint32_t*>(currentEvent);
-            uint32_t eventFlags = eventData[5];  // +20 bytes / 4
-            
-            // Calculate event bit mask
-            if (eventFlags != 0) {
-                // Extract bit position from flags
-                uint32_t bitPos = (eventFlags >> 11) & 0x1FFFFF;  // rlwinm r6,r11,21,11,31
-                uint32_t bitMask = 1 << bitPos;  // slw r9,r26,r6
-                eventMask |= bitMask;
-            }
-        }
-        
-        // Move to next event in list
-        // Events are linked at offset +8
-        uint32_t* eventPtr = reinterpret_cast<uint32_t*>(currentEvent);
-        currentEvent = reinterpret_cast<pcrAnimEvent*>(eventPtr[2]);  // +8 bytes / 4
+    UnregisterMessageSink(this);
+    if (m_eventCapacity != 0) {
+        rage_free(m_ppEvents);
     }
-    
-    // If any events were queued, add to global event queue
-    if (eventMask != 0) {
-        // Get current queue index
-        uint32_t queueIndex = g_eventQueueIndex;
-        
-        // Store event queue pointer
-        uint32_t queueOffset = queueIndex * 4;
-        g_eventQueuePtrs[queueIndex] = &m_eventQueue[0];
-        
-        // Store event mask
-        g_eventQueueMasks[queueIndex] = eventMask;
-        
-        // Set queue flag (0x80 = 128)
-        g_eventQueueFlags[queueIndex] = 0x80;
-        
-        // Increment queue index
-        g_eventQueueIndex = queueIndex + 1;
+}
+
+/**
+ * msgEventHandler::OnMessage @ 0x8225EBD0 | size: 0x88
+ */
+void msgEventHandler::OnMessage(const pongMessage* message) {
+    for (int i = 0; i < m_eventCount; ++i) {
+        if (m_ppEvents[i]->m_messageId == message->m_id) {
+            m_ppEvents[i]->Fire(message);
+        }
+    }
+}
+
+/** msgEventHandler::GetKey @ 0x8225EC58 | size: 0x10 */
+const char* msgEventHandler::GetKey() const {
+    return "msgEventHandler";
+}
+
+/**
+ * msgEventHandler::Create @ 0x8225EC68 | size: 0xA0
+ */
+msgEventHandler* msgEventHandler::Create() {
+    return new (std::nothrow) msgEventHandler;
+}
+
+/** msgEventHandler::IsType @ 0x8225ED08 | size: 0x48 */
+bool msgEventHandler::IsType(uint32_t typeId) const {
+    return IsTypeOrBase(typeId, kTypeMsgEventHandler);
+}
+
+/**
+ * msgEventHandler::OnChildrenLoaded @ 0x8225ED50 | size: 0x100
+ *
+ * Collects the events among the children and listens to the message groups they
+ * belong to. An event with an unknown message is kept but never fires.
+ */
+void msgEventHandler::OnChildrenLoaded() {
+    UnregisterMessageSink(this);
+
+    uint32_t groups = 0;
+    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        if (!child->IsType(kTypeMsgEvent)) {
+            continue;
+        }
+        auto* event = static_cast<msgEvent*>(child);
+        *static_cast<msgEvent**>(atFreeList_Alloc(&m_ppEvents, 16)) = event;
+        if (event->m_messageId != 0) {
+            groups |= 1u << (event->m_messageId >> kMessageGroupShift);
+        }
+    }
+
+    if (groups != 0) {
+        RegisterMessageSink(this, groups);
     }
 }
