@@ -329,10 +329,13 @@ set(SOURCES
     src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_bound_sphere.cpp
+    src/physics/ph_impact_list.cpp
+    src/physics/ph_segment_tests.cpp
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp

@@ -21,7 +21,7 @@ extern void* ph_6FC8(void* map, const char* name);                     // Find @
 extern bool atSingleton_6B60_g(void* map, const char* name, void* value);  // Insert @ 0x82176B60
 extern bool rage_6D50(void* map, const char* name);                    // Remove @ 0x82176D50
 
-extern void* ph_C3C0(const char* name);  // loads a bound file @ 0x8228C3C0
+extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
 // Mass and angular inertia of a triangle mesh @ 0x82411C18
 extern void ph_1C18(int unknown, const phVec4* vertices, const phPolygonLayout* polygons, uint32_t polygonCount,
@@ -115,7 +115,7 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
         return archetype == &m_default ? nullptr : archetype;
     }
 
-    void* bound = ph_C3C0(name);
+    void* bound = phBound_LoadFile(name);
     if (bound != nullptr) {
         const int type = phGuestVCall<26, bool>(bound) ? PH_ARCHETYPE_PHYS : PH_ARCHETYPE_BASE;
         return LoadOrCreate(bound, name, g_phDefaultDensity, type);

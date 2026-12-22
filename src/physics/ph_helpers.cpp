@@ -52,6 +52,20 @@ bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume
     return MatchToken(tokenizer, name, consume, EqualExactly);
 }
 
+/** fiAsciiTokenizer_SkipBlock @ 0x822E5CC8 (was ph_5CC8) | size: 0x7C — reads up to the "}" of an opened block */
+void fiAsciiTokenizer_SkipBlock(void* tokenizer) {
+    char token[100];
+    int depth = 1;
+    do {
+        phTokenizer_GetToken(tokenizer, token, static_cast<int>(sizeof token));
+        if (token[0] == '{') {
+            depth++;
+        } else if (token[0] == '}') {
+            depth--;
+        }
+    } while (depth > 0);
+}
+
 /**
  * rage_ConstructArray @ 0x820C0170 (was phJoint3Dof_0170_g) | size: 0x48
  *

@@ -12,8 +12,6 @@ extern uint8_t g_physicsDisabled;     // @ 0x826064E0
 extern "C" uint32_t g_phCollisionFlags;   // @ 0x825C48E8
 extern uint32_t g_phCollisionSolver;  // @ 0x8271A374
 
-extern void ph_1310(void* object, void* loader);    // phBoundGeometry load constructor @ 0x82291310
-extern void ph_9BC0(void* pointerField);            // resource pointer fix-up @ 0x82299BC0
 extern uint32_t ph_3760(uint32_t tokenizer, uint32_t bound, uint32_t materialIndex, uint32_t unused);  // @ 0x82123760
 extern void ph_1EF8(uint32_t tokenizer, uint32_t a, uint32_t b, uint8_t* outA, uint32_t c, uint8_t* outB, uint32_t d,
                     uint32_t e);                     // @ 0x82121EF8
@@ -157,21 +155,6 @@ void* ph_GetBoundPointer(const void* object, bool useFirst) {
 }
 
 } // namespace rage
-
-/**
- * phCollisionManager_Constructor @ 0x82298F50 | size: 0x58
- *
- * Load constructor of phBoundOctree: builds the phBoundGeometry part, fixes the
- * pointer at +0xB0 up and stores the bound in the object it refers to.
- */
-void* phCollisionManager_Constructor(void* bound, void* loader) {
-    ph_1310(bound, loader);
-    FieldAt<uint32_t>(bound, 0) = 0x8205872C;
-
-    ph_9BC0(SubObject(bound, 0xB0));
-    FieldAt<uint32_t>(PointerAt(bound, 0xB0), 4) = AddressOf(bound);
-    return bound;
-}
 
 /**
  * phContactManager_AddShape @ 0x82118DB8 | size: 0x44

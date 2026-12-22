@@ -6,6 +6,9 @@
 #include "ph_bound_layout.hpp"
 #include "ph_physics.hpp"
 
+void* phBoundGeometryIntermediate_Constructor(void* self, void* resource);  // @ 0x82291310
+void ph_AdvanceSegmentedPtr(void* resource, void* pointer);                // @ 0x820C3870, relocates one pointer
+
 // ── Tree pointers ───────────────────────────────────────────────────────────
 //
 // Constructors for the tree pointer at +0xB0. If the current thread is loading
@@ -51,6 +54,45 @@ void phBoundQuadtree_Constructor(void* self) {
     ph_FA58(&bound->m_pTree);
     bound->m_type = PH_BOUND_QUADTREE;
     bound->m_pTree = 0;
+}
+
+// ── Resource constructors ───────────────────────────────────────────────────
+// For objects loaded in place; `resource` relocates their pointers.
+
+/** The second word of a tree points back to its bound. */
+static void SetTreeOwner(phBoundTreeLayout* bound) {
+    phGuestPtr<uint32_t>(bound->m_pTree)[1] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bound));
+}
+
+/** @ 0x82298F50 | size: 0x58 */
+void phBoundOctree_ResourceConstructor(void* self, void* resource) {
+    phBoundGeometryIntermediate_Constructor(self, resource);
+    phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+    bound->m_pVtable = 0x8205872C;
+    ph_9BC0(&bound->m_pTree);
+    SetTreeOwner(bound);
+}
+
+/** @ 0x822AD610 | size: 0x58 */
+void phBoundQuadtree_ResourceConstructor(void* self, void* resource) {
+    phBoundGeometryIntermediate_Constructor(self, resource);
+    phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+    bound->m_pVtable = 0x82058C34;
+    ph_FA58(&bound->m_pTree);
+    SetTreeOwner(bound);
+}
+
+/** @ 0x8229D5D0 | size: 0xD0. The cells become octrees. */
+void phBoundOTGrid_ResourceConstructor(void* self, void* resource) {
+    phBoundOTGridLayout* grid = phLayout<phBoundOTGridLayout>(self);
+    grid->m_pVtable = 0x82058854;
+    ph_AdvanceSegmentedPtr(resource, &grid->m_pCells);
+    for (int i = 0; i < grid->m_cellCountZ * grid->m_cellCountX; i++) {
+        phBoundTreeLayout* cell = phGuestPtr<phBoundTreeLayout>(grid->m_pCells) + i;
+        if (cell != nullptr) {
+            phBoundOctree_ResourceConstructor(cell, resource);
+        }
+    }
 }
 
 /** @ 0x8229B4E0 | size: 0x70 */

@@ -8,6 +8,8 @@
 #include "ph_bound_layout.hpp"
 #include "ph_physics.hpp"
 
+void ph_AdvanceSegmentedPtr(void* resource, void* pointer);  // @ 0x820C3870, relocates one pointer
+
 /** @ 0x8229D8D0 | size: 0xA0 */
 void phBoundRibbon_Constructor(void* self) {
     phBound_Constructor(self);
@@ -26,6 +28,20 @@ void phBoundRibbon_Constructor(void* self) {
     ribbon->m_unk88 = -1;
     for (uint32_t& word : ribbon->m_unk90) {
         word = 0;
+    }
+}
+
+/** Resource constructor @ 0x822A2668 | size: 0x2E0. Relocates every pointer of a ribbon loaded in place. */
+void phBoundRibbon_ResourceConstructor(void* self, void* resource) {
+    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+    ribbon->m_pVtable = 0x820589BC;
+    ph_AdvanceSegmentedPtr(resource, &ribbon->m_unk74[0]);
+    for (int i = 0; i < static_cast<int>(ribbon->m_unk74[1]); i++) {
+        ph_AdvanceSegmentedPtr(resource, phGuestPtr<uint32_t>(ribbon->m_unk74[0]) + i);
+    }
+    const int kPointers[] = {5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4};  // words from +0x90
+    for (int index : kPointers) {
+        ph_AdvanceSegmentedPtr(resource, &ribbon->m_unk90[index]);
     }
 }
 
