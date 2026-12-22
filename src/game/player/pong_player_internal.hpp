@@ -360,8 +360,6 @@ extern void PostGameMessage(int messageId, int flags, int count, void* data); //
 extern "C" int  io_Input_poll_9D68(void* inputObj);                           // @ 0x821C9D68
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
-extern void pongPlayer_05A8_g(void* inputRecord, uint8_t side,
-                              int32_t configValue);                       // @ 0x821E05A8
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
 

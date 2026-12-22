@@ -308,6 +308,7 @@ set(SOURCES
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/pong_scrn_trans_crossfade.cpp
     src/game/gd_data.cpp
+    src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
     src/game/pong_frontend_state.cpp

@@ -301,7 +301,8 @@ struct pongPlayer {
     uint32_t            m_unk17EC;           // +0x17EC
     pongServeMeter*     m_pServeMeter;       // +0x17F0
     pongPlayerShaderParams* m_pShaderParams;  // +0x17F4
-    uint8_t             _pad17F8[4];         // +0x17F8
+    uint8_t             m_unk17F8;           // +0x17F8  set while the spin stick is in its dead zone
+    uint8_t             _pad17F9[3];         // +0x17F9
     void*               m_pClothes;          // +0x17FC  pongPartList
     void*               m_pHair;             // +0x1800  pongPartList
     void*               m_pCreatureSlots[4]; // +0x1804
