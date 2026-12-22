@@ -1,448 +1,301 @@
 /**
- * cloth.cpp — Cloth Physics System Implementation
- * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ * cloth.cpp — destructors of the cloth classes and the behaviour that makes a
+ * verlet cloth follow and collide with physics instances.
  *
- * Implements 8 functions across 4 cloth physics classes:
- *   phClothVerletInst     — 1 function  (destructor)
- *   phClothVerletBehavior — 4 functions (destructor, Reset, UpdateSimulation, AttachToCreatureInst)
- *   environmentCloth      — 2 functions (destructor + internal destroy body)
- *   clothController       — 1 function  (destructor)
+ * Free functions over partial guest layouts: the class declarations in
+ * ph_soft_body.hpp have no fields and unnamed slots. The older cloth.hpp is no
+ * longer included; it declared conflicting versions of the same classes.
  */
 
-#include "../include/physics/cloth.hpp"
-#include "../include/rage/parFileIO.hpp"    // rage::datBase — for typed child deletes
-#include <cstdint>
-#include <cstring>
+#include "ph_bound_layout.hpp"
 
-// ─────────────────────────────────────────────────────────────────────────────
-// External functions
-// ─────────────────────────────────────────────────────────────────────────────
+extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
+extern "C" void pongCreatureInst_Cleanup(void* instance);    // @ 0x822C8FD0, destroys a phInst
+extern "C" void nop_8240E6D0(const char* format, ...);
 
-// RAGE heap deallocator — frees memory allocated by rage::sysMemAllocator.
-// @ 0x820C00C0
-extern void rage_free(void* ptr);
+/** @ 0x82341A50, @ 0x823405A8. Not decompiled; what they do to the cloth is not known. */
+void phCloth_CollideWithObjects(void* cloth, void* instances, void* colliders);
+void phCloth_FinishUpdate(void* cloth);
 
-// phClothVerletInst internal cleanup — tears down the Verlet mesh data.
-// Called by ~phClothVerletInst before optional free.
-// @ 0x822C8FD0
-extern void phClothVerletInst_InternalDestroy(void* inst);
+/** @ 0x822C5D78. Not decompiled. Called whenever an instance has been moved. */
+void phLevel_UpdateInstance(void* level, float previousRadius, uint16_t levelIndex);
+extern void* lbl_826065E4;  // @ 0x826065E4, the physics level
 
-// phClothVerletBehavior internal cleanup — tears down bound/state data.
-// Called by ~phClothVerletBehavior before optional free.
-// @ 0x82421F70
-extern void phClothVerletBehavior_InternalDestroy(void* behavior);
+/** RAGE's growable array header. */
+struct clothArray {
+    uint32_t m_pElements;  // +0x00
+    uint16_t m_count;      // +0x04
+    uint16_t m_capacity;   // +0x06
+};
 
-// clothController internal cleanup — tears down simulation state.
-// Called by ~clothController before optional free.
-// @ 0x823D8710
-extern void clothController_InternalDestroy(void* controller);
+/** Vtable 0x82079010. */
+struct clothBehaviorLayout {
+    uint32_t   m_pVtable;    // +0x00
+    uint32_t   m_pInstance;  // +0x04  the instance that carries the cloth
+    uint32_t   m_pCloth;     // +0x08
+    uint8_t    m_collides;   // +0x0C  0: contacts are ignored
+    uint8_t    m_unk0D[3];
+    clothArray m_instances;  // +0x10  instances touching the cloth this frame
+    clothArray m_colliders;  // +0x18  the matching second pointer of the contact, or null
+};
+PH_CHECK_OFFSET(clothBehaviorLayout, m_instances, 0x10);
+static_assert(sizeof(clothBehaviorLayout) == 0x20, "clothBehaviorLayout");
 
-// Level-volume table query — binds a cloth bound to the scene's collision volumes.
-// Used by UpdateSimulation to initialise the simulation bounds.
-// @ 0x82341A50
-extern void lvlTable_BindBounds(void* bound, void* stateA, void* stateB);
+/** The parts of a cloth read here. The sphere encloses the cloth. */
+struct clothLayout {
+    uint8_t m_unk000[0x120];
+    phVec4  m_centre;      // +0x120
+    phVec4  m_radius;      // +0x130  x is used
+};
+PH_CHECK_OFFSET(clothLayout, m_centre, 0x120);
 
-// Physics bound query — extracts transform/capsule data from a phBound.
-// @ 0x823405A8
-extern void phBound_ExtractTransform(void* bound);
+/** The parts of a phInst read here. */
+struct clothInstLayout {
+    uint32_t m_pVtable;     // +0x00
+    uint32_t m_pArchetype;  // +0x04  its bound is at +0x0C
+    uint16_t m_levelIndex;  // +0x08
+    uint8_t  m_unk0A[6];
+    phMat44  m_matrix;      // +0x10
+};
+PH_CHECK_OFFSET(clothInstLayout, m_matrix, 0x10);
 
-// Creature instance skin update — pushes cloth transforms to the renderer.
-// @ 0x822C5D78
-extern void pongCreatureInst_UpdateSkin(void* creatureMgr, float radius, uint16_t boneIndex);
-
-// Debug trace — compiled to a single `blr` in release builds.
-// @ 0x8240E6D0
-extern void rage_debugLog(const char* msg);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Global data
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Creature manager singleton (SDA-relative).
-// @ 0x826065E4 (.data, 4 bytes) — SDA offset 26084
-extern void* g_creatureMgr;
-
-// Float constant — 0.0f, used for zero-initialisation in SIMD paths.
-// @ 0x8202D110 (.rdata, 4 bytes)
-extern const float kZeroFloat;
-
-// Float constant — used as initial radius value for phBound setup.
-// @ 0x8202D108 (.rdata, 4 bytes)
-extern const float kInitialRadius;
-
-
-namespace rage {
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  phClothVerletInst
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * phClothVerletInst::~phClothVerletInst  [vtable slot 0]
- * @ 0x823D7C90 | size: 0x50
- *
- * Standard RAGE deleting destructor.
- * Calls the internal cleanup function, then optionally frees memory
- * if the scalar-delete flag (r4 & 1) is set.
- */
-phClothVerletInst::~phClothVerletInst()
-{
-    phClothVerletInst_InternalDestroy(this);
-    // Note: `delete this` / rage_free is handled by the compiler-generated
-    // scalar deleting destructor based on the flags parameter.
+static void* GetBound(const clothInstLayout* instance) {
+    return phGuestPtr(phGuestPtr<const uint32_t>(instance->m_pArchetype)[3]);
 }
 
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  phClothVerletBehavior
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * phClothVerletBehavior::~phClothVerletBehavior  [vtable slot 0]
- * @ 0x82421F20 | size: 0x50
- *
- * Standard RAGE deleting destructor.
- */
-phClothVerletBehavior::~phClothVerletBehavior()
-{
-    phClothVerletBehavior_InternalDestroy(this);
+static void ClearArray(clothArray* array) {
+    if (array->m_capacity == 0) {
+        array->m_pElements = 0;
+    }
+    array->m_count = 0;
 }
 
-/**
- * phClothVerletBehavior::Reset  [vtable slot 1]
- * @ 0x823D7C50 | size: 0x40
- *
- * Resets both cloth tracking state blocks to their inactive state.
- * For each state block:
- *   - Always clears m_entryCount to 0
- *   - If m_refCount is already 0, also clears m_pDataArray and m_refCount
- *     (full reset when the state was never used)
- *
- * This allows Reset to be called safely on active states (m_refCount > 0)
- * without destroying the data array — only marking entries as consumed.
- */
-void phClothVerletBehavior::Reset()
-{
-    // Reset state block A at +0x10
-    if (m_stateA.m_refCount == 0) {
-        m_stateA.m_refCount   = 0;
-        m_stateA.m_pDataArray = 0;
+static void FreeArray(const clothArray* array) {
+    if (array->m_capacity != 0) {
+        rage_free(phGuestPtr(array->m_pElements));
     }
-    m_stateA.m_entryCount = 0;
+}
 
-    // Reset state block B at +0x18
-    if (m_stateB.m_refCount == 0) {
-        m_stateB.m_refCount   = 0;
-        m_stateB.m_pDataArray = 0;
+static void Append(clothArray* array, uint32_t value) {
+    phGuestPtr<uint32_t>(array->m_pElements)[array->m_count++] = value;
+}
+
+static void* FreeIfRequested(void* self, uint32_t flags) {
+    if (flags & 1) {
+        rage_free(self);
     }
-    m_stateB.m_entryCount = 0;
+    return self;
+}
+
+// ── phClothVerletBehavior ───────────────────────────────────────────────────
+
+/** @ 0x82421F70 | size: 0x68. The base vtable is left installed. */
+void phClothVerletBehavior_Destructor(void* self) {
+    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    behavior->m_pVtable = 0x82079010;
+    FreeArray(&behavior->m_colliders);
+    FreeArray(&behavior->m_instances);
+    behavior->m_pVtable = 0x82065080;
+}
+
+/** Slot 0. @ 0x82421F20 | size: 0x50 */
+void* phClothVerletBehavior_ScalarDtor(void* self, uint32_t flags) {
+    phClothVerletBehavior_Destructor(self);
+    return FreeIfRequested(self, flags);
+}
+
+/** Slot 1. Forgets the contacts. @ 0x823D7C50 | size: 0x40 */
+void phClothVerletBehavior_Reset(void* self) {
+    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    ClearArray(&behavior->m_instances);
+    ClearArray(&behavior->m_colliders);
 }
 
 /**
- * phClothVerletBehavior::UpdateSimulation  [vtable slot 5]
- * @ 0x82421FD8 | size: 0x188
+ * Slot 5 @ 0x82421FD8 | size: 0x188
  *
- * Per-frame cloth simulation update.  Performs these steps:
- *   1. Copy the cloth bound's world transform (vec4 at +304) into a local
- *   2. Bind the cloth bound to the scene's collision volumes via lvlTable
- *   3. Extract the phBound transform for this frame
- *   4. Reset both state blocks (same logic as Reset)
- *   5. Read the bound's position vector from +288 and +304
- *   6. Build 4 transform vectors using SIMD for the cloth mesh:
- *      - Identity basis with kZeroFloat/kInitialRadius fill pattern
- *      - Copy into the creature physics instance (m_pPhysicsInst) at +16..+64
- *   7. Write the bound radius to the physics instance at +8
- *   8. Call the physics instance's vtable[37] to apply the transform
- *   9. Call vtable[6] on the physics instance to finalize
- *  10. Push the updated skin to the creature renderer via pongCreatureInst_UpdateSkin
- *
- * This function heavily uses VMX/AltiVec SIMD for 16-byte vector operations.
+ * Updates the cloth against the instances collected since the last call, then
+ * moves its own instance to the cloth's centre (without rotation) and gives
+ * the instance's bound the cloth's radius.
  */
-void phClothVerletBehavior::UpdateSimulation()
-{
-    // phBound field offsets for vec4 position data
-    static constexpr uint32_t kBoundLocalPosOffset  = 0x120;  // 288: local position vec4
-    static constexpr uint32_t kBoundWorldPosOffset  = 0x130;  // 304: world position vec4
+void phClothVerletBehavior_Update(void* self) {
+    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    const float previousRadius = phGuestPtr<const clothLayout>(behavior->m_pCloth)->m_radius.x;
 
-    uint8_t* bound = (uint8_t*)m_pClothBound;
+    phCloth_CollideWithObjects(phGuestPtr(behavior->m_pCloth), &behavior->m_instances, &behavior->m_colliders);
+    phCloth_FinishUpdate(phGuestPtr(behavior->m_pCloth));
+    phClothVerletBehavior_Reset(self);
 
-    // Copy world transform vec4 from bound to local buffer
-    float worldTransform[4];
-    memcpy(worldTransform, bound + kBoundWorldPosOffset, 16);
+    const clothLayout* cloth = phGuestPtr<const clothLayout>(behavior->m_pCloth);
+    clothInstLayout* instance = phGuestPtr<clothInstLayout>(behavior->m_pInstance);
+    const float radius = cloth->m_radius.x;
+    // w of the axes is not set in the original.
+    instance->m_matrix = {
+        {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, cloth->m_centre}};
 
-    // Bind the bound to scene collision volumes
-    lvlTable_BindBounds(m_pClothBound, &m_stateA, &m_stateB);
+    void* bound = GetBound(instance);
+    *reinterpret_cast<float*>(static_cast<uint8_t*>(bound) + 0x08) = radius;
+    *reinterpret_cast<phVec4*>(static_cast<uint8_t*>(bound) + 0x70) = phSplat(radius);
+    phGuestVCall<37>(bound);  // recalculate extents
+    const phVec4 zero = phSplat(0.0f);  // @ 0x82606750
+    phGuestVCall<6, void, const phVec4*>(bound, &zero);  // set centroid offset
 
-    // Extract the current frame's transform from the bound
-    phBound_ExtractTransform(m_pClothBound);
-
-    // Reset both state blocks (inline Reset logic)
-    if (m_stateA.m_refCount == 0) {
-        m_stateA.m_refCount   = 0;
-        m_stateA.m_pDataArray = 0;
-    }
-    m_stateA.m_entryCount = 0;
-
-    if (m_stateB.m_refCount == 0) {
-        m_stateB.m_refCount   = 0;
-        m_stateB.m_pDataArray = 0;
-    }
-    m_stateB.m_entryCount = 0;
-
-    // Read bound position vectors
-    bound = (uint8_t*)m_pClothBound;
-    float* boundWorldPos = (float*)(bound + kBoundWorldPosOffset);
-    float* boundLocalPos = (float*)(bound + kBoundLocalPosOffset);
-
-    // Navigate to the sub-object that receives the transform:
-    //   m_pPhysicsInst -> phInst.+0x04 -> (*).+0x0C -> target
-    // phInst+0x04 is a hot cluster (49 accesses); the chain lands on an
-    // object whose vtable exposes slots 6 and 37 — most likely a bound
-    // sub-object.  Left untyped until the exact sub-class is pinned down.
-    uint8_t* physInst = (uint8_t*)m_pPhysicsInst;
-    uint32_t subPtr1  = *(uint32_t*)(physInst + 4);
-    uint32_t subPtr2  = *(uint32_t*)((uint8_t*)(uintptr_t)subPtr1 + 12);
-    uint8_t* target   = (uint8_t*)(uintptr_t)subPtr2;
-
-    // Build identity-scale basis matrix into target +16..+48
-    float basisX[4] = { kInitialRadius, kZeroFloat, kZeroFloat, 0.0f };
-    memcpy(target + 16, &basisX, 16);
-
-    float basisY[4] = { kZeroFloat, kInitialRadius, kZeroFloat, 0.0f };
-    memcpy(target + 32, &basisY, 16);
-
-    float basisZ[4] = { kZeroFloat, kZeroFloat, kInitialRadius, 0.0f };
-    memcpy(target + 48, &basisZ, 16);
-
-    // Copy the bound's local position vec4 to target +64
-    memcpy(target + 64, boundLocalPos, 16);
-
-    // Write the bound radius to target +8
-    float radius = worldTransform[0];
-    *(float*)(target + 8) = radius;
-
-    // Splat radius to fill target +112 (16 bytes, all same value)
-    float radiusSplat[4] = { radius, radius, radius, radius };
-    memcpy(target + 112, &radiusSplat, 16);
-
-    // Call target vtable[37] — apply transform.
-    // Target class unresolved; keep indirect-through-vtable dispatch.
-    {
-        void** vtbl = *(void***)target;
-        typedef void (*ApplyTransformFn)(void*);
-        ((ApplyTransformFn)vtbl[37])(target);
-    }
-
-    // Call target vtable[6] — finalize transform with mirror plane.
-    // Target class unresolved; keep indirect-through-vtable dispatch.
-    {
-        void** vtbl = *(void***)target;
-        typedef void (*FinalizeTransformFn)(void*, const float*);
-        extern const float g_playerMirrorPlane[4];  // @ 0x82606750 (.data, 32 bytes)
-        ((FinalizeTransformFn)vtbl[6])(target, g_playerMirrorPlane);
-    }
-
-    // Push updated cloth skin to the creature renderer
-    uint16_t boneIndex = *(uint16_t*)(target + 8);
-    pongCreatureInst_UpdateSkin(g_creatureMgr, worldTransform[0], boneIndex);
+    phLevel_UpdateInstance(lbl_826065E4, previousRadius, instance->m_levelIndex);
 }
 
-/**
- * phClothVerletBehavior::AttachToCreatureInst  [vtable slot 6]
- * @ 0x82422160 | size: 0x15C
- *
- * Attaches this cloth behavior to a creature instance by navigating the
- * creature's physics frame table to find matching cloth instances.
- *
- * The frame table (r4) has this layout:
- *   +0x0000  m_frameCount         — uint32_t: number of physics frames
- *   +0x42B0  m_pCurrentFrame      — void*: current active frame (may be null)
- *   +0x42B4  m_pNextFrame         — void*: next active frame (may be null)
- *   +0x42B8  m_pBoneMapping       — void*: bone->frame mapping table
- *
- * Each frame entry is 176 bytes, stored at frameTable + (index * 176).
- * Frame entry +0xB4 (180) stores the frame data pointer.
- *
- * The function checks if the current/next frame matches m_pPhysicsInst,
- * then navigates to the frame's sub-objects to find bone data.
- * If found, it calls vtable[1] and vtable[3] on the bone data to activate
- * the cloth, then records both the frame pointer and the bone data pointer
- * into m_stateA and m_stateB respectively.
- *
- * If the frame count is >= 255 (0xFF), the function logs a debug warning
- * and returns without attaching.
- */
-void phClothVerletBehavior::AttachToCreatureInst(void* physFrameTable)
-{
-    // Frame table layout constants
-    static constexpr uint32_t kFrameEntryStride     = 176;   // 0xB0: bytes per frame entry
-    static constexpr uint32_t kFrameDataPtrOffset   = 180;   // 0xB4: frame data pointer within entry
-    static constexpr uint32_t kCachedCurrentFrame   = 17072; // 0x42B0: cached current frame pointer
-    static constexpr uint32_t kCachedNextFrame      = 17076; // 0x42B4: cached next frame pointer
-    static constexpr uint32_t kBoneMappingA         = 17064; // 0x42A8: bone mapping for current frame
-    static constexpr uint32_t kBoneMappingB         = 17068; // 0x42AC: bone mapping for next frame
-    static constexpr uint32_t kBoneBindDataOffset   = 160;   // 0xA0: bind data within bone object
+/** A pair of touching instances; only what the next function reads. */
+struct clothContactLayout {
+    uint32_t m_entryCount;         // +0x0000  0xB0-byte entries, starting at +0xB0
+    uint8_t  m_unk0004[0x42A4];
+    uint32_t m_colliders[2];       // +0x42A8
+    uint32_t m_instances[2];       // +0x42B0  null: taken from the last entry
+};
+PH_CHECK_OFFSET(clothContactLayout, m_instances, 0x42B0);
 
-    // Guard: cloth must be enabled
-    if (!m_bEnabled) {
+/**
+ * Slot 6 @ 0x82422160 | size: 0x15C
+ *
+ * Records the other party of a contact for the next update. Its bound is told
+ * through slots 1 (with 1) and 3 (with +0xA0 of the collider). The original
+ * does not check for a null collider here; nor does this.
+ */
+void phClothVerletBehavior_AddContact(void* self, const void* contactPtr) {
+    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    const clothContactLayout* contact = static_cast<const clothContactLayout*>(contactPtr);
+    if (!behavior->m_collides) {
         return;
     }
 
-    uint8_t* table = (uint8_t*)physFrameTable;
-
-    // Resolve the current frame — either from the cached pointer
-    // or by computing from the frame count
-    uint32_t cachedFrame = *(uint32_t*)(table + kCachedCurrentFrame);
-    uint32_t currentFrame;
-    if (cachedFrame != 0) {
-        currentFrame = cachedFrame;
-    } else {
-        uint32_t frameCount = *(uint32_t*)(table + 0);
-        currentFrame = *(uint32_t*)(table + frameCount * kFrameEntryStride);
+    const uint32_t* lastEntry = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(contactPtr) +
+                                                                  contact->m_entryCount * 0xB0);
+    uint32_t other = contact->m_instances[0] != 0 ? contact->m_instances[0] : lastEntry[0];
+    if (other == behavior->m_pInstance) {
+        other = contact->m_instances[1] != 0 ? contact->m_instances[1] : lastEntry[1];
     }
 
-    uint32_t nextFrame;
-
-    // Check if current frame matches our physics instance
-    if (currentFrame == (uint32_t)(uintptr_t)m_pPhysicsInst) {
-        // Match — resolve the next frame
-        uint32_t cachedNext = *(uint32_t*)(table + kCachedNextFrame);
-        if (cachedNext != 0) {
-            nextFrame = cachedNext;
-        } else {
-            uint32_t frameCount = *(uint32_t*)(table + 0);
-            uint32_t lastIdx = frameCount - 1;
-            nextFrame = *(uint32_t*)(table + lastIdx * kFrameEntryStride + kFrameDataPtrOffset);
-        }
-    } else {
-        // No match on current — try cached or compute
-        if (cachedFrame != 0) {
-            nextFrame = cachedFrame;
-        } else {
-            uint32_t frameCount = *(uint32_t*)(table + 0);
-            nextFrame = *(uint32_t*)(table + frameCount * kFrameEntryStride);
-        }
+    uint32_t collider = 0;
+    if (other == contact->m_instances[0]) {
+        collider = contact->m_colliders[0];
+    } else if (other == contact->m_instances[1]) {
+        collider = contact->m_colliders[1];
     }
 
-    // Resolve the bone mapping based on which frame matches
-    uint32_t boneData;
-    uint32_t cachedNext2 = *(uint32_t*)(table + kCachedNextFrame);
-    if (nextFrame == cachedFrame) {
-        boneData = *(uint32_t*)(table + kBoneMappingA);
-    } else if (nextFrame == cachedNext2) {
-        boneData = *(uint32_t*)(table + kBoneMappingB);
-    } else {
-        boneData = 0;
-    }
-
-    // Check entry count limit (m_stateA.m_entryCount at this+0x14)
-    if (m_stateA.m_entryCount >= 255) {
-        rage_debugLog("phClothVerletBehavior::AttachToCreatureInst - too many frames");
+    if (behavior->m_instances.m_count >= 255) {
+        nop_8240E6D0("max collision objects exceeded for cloth");
         return;
     }
 
-    // Navigate to the target sub-object for cloth activation:
-    //   boneData -> +0x10 -> +0x04 -> +0x0C -> target.
-    // Mirrors the phInst chain in the sibling cloth-update method; the
-    // resolved sub-object exposes cloth vtable slots 1 (activate) and 3
-    // (bind).  Left untyped until the sub-class is pinned down.
-    uint8_t* boneObj   = (uint8_t*)(uintptr_t)boneData;
-    uint8_t* subObj1   = (uint8_t*)(uintptr_t)(*(uint32_t*)(boneObj + 16));
-    uint8_t* subObj2   = (uint8_t*)(uintptr_t)(*(uint32_t*)(subObj1 + 4));
-    void*    targetObj = (void*)(uintptr_t)(*(uint32_t*)(subObj2 + 12));
+    uint8_t* colliderObject = phGuestPtr<uint8_t>(collider);
+    const uint32_t* colliderInstance = reinterpret_cast<const uint32_t*>(colliderObject + 0x10);
+    phGuestVCall<1, void, int>(GetBound(phGuestPtr<const clothInstLayout>(*colliderInstance)), 1);
+    phGuestVCall<3, void, const void*>(GetBound(phGuestPtr<const clothInstLayout>(*colliderInstance)),
+                                       colliderObject + 0xA0);
 
-    // Call target vtable[1] — activate cloth (param: 1 = enable).
-    // Target class unresolved; keep indirect-through-vtable dispatch.
-    {
-        void** vtbl = *(void***)targetObj;
-        typedef void (*ActivateFn)(void*, int);
-        ((ActivateFn)vtbl[1])(targetObj, 1);
-    }
-
-    // Re-navigate (the binary re-reads the chain, not cached)
-    subObj1   = (uint8_t*)(uintptr_t)(*(uint32_t*)(boneObj + 16));
-    subObj2   = (uint8_t*)(uintptr_t)(*(uint32_t*)(subObj1 + 4));
-    targetObj = (void*)(uintptr_t)(*(uint32_t*)(subObj2 + 12));
-
-    // Call target vtable[3] — bind cloth to frame data at boneData+0xA0.
-    // Target class unresolved; keep indirect-through-vtable dispatch.
-    {
-        void** vtbl = *(void***)targetObj;
-        typedef void (*BindFn)(void*, void*);
-        ((BindFn)vtbl[3])(targetObj, (void*)(boneObj + kBoneBindDataOffset));
-    }
-
-    // Record the frame and bone data into state arrays
-    uint32_t* dataArrayA = (uint32_t*)(uintptr_t)m_stateA.m_pDataArray;
-    uint16_t idxA = m_stateA.m_entryCount;
-    dataArrayA[idxA] = nextFrame;
-    m_stateA.m_entryCount = idxA + 1;
-
-    uint32_t* dataArrayB = (uint32_t*)(uintptr_t)m_stateB.m_pDataArray;
-    uint16_t idxB = m_stateB.m_entryCount;
-    dataArrayB[idxB] = boneData;
-    m_stateB.m_entryCount = idxB + 1;
+    Append(&behavior->m_instances, other);
+    Append(&behavior->m_colliders, collider);
 }
 
+// ── Other classes ───────────────────────────────────────────────────────────
 
-// ═══════════════════════════════════════════════════════════════════════════════
-//  environmentCloth
-// ═══════════════════════════════════════════════════════════════════════════════
+/** Slot 0 of phClothVerletInst, which adds nothing to phInst. @ 0x823D7C90 | size: 0x50 */
+void* phClothVerletInst_ScalarDtor(void* self, uint32_t flags) {
+    pongCreatureInst_Cleanup(self);
+    return FreeIfRequested(self, flags);
+}
 
-/**
- * environmentCloth internal destroy body
- * @ 0x823D7D30 | size: 0x100
- *
- * Called by the destructor.  Sets the derived-class vtable to environmentCloth
- * (0x82071C34), then walks the 6 child object pointers at +4 through +24.
- * For each non-null child, calls virtual delete (vtable[0] with flags=1).
- * Finally resets the vtable to the base class rage::datBase (0x820276C4).
- */
-static void environmentCloth_Destroy(environmentCloth* self)
-{
-    // Install environmentCloth vtable
-    // (In the original binary this is: stw vtable_82071C34, 0(self))
-    // This is implicit in C++ — we're already in the destructor chain.
-
-    // Destroy all 6 child cloth objects via virtual delete
-    for (int i = 0; i < 6; i++) {
-        datBase* child = self->m_pClothObjects[i];
-        if (child != nullptr) {
-            delete child;
+/** Deletes the six objects at +0x04. @ 0x823D7D30 | size: 0x100 */
+void environmentCloth_Destructor(void* self) {
+    uint32_t* cloth = static_cast<uint32_t*>(self);
+    cloth[0] = 0x82071C34;
+    for (int i = 1; i <= 6; i++) {
+        if (cloth[i] != 0) {
+            phGuestVCall<0, void, int>(phGuestPtr(cloth[i]), 1);
         }
     }
+    cloth[0] = 0x820276C4;  // rage::datBase
+}
 
-    // Reset vtable to rage::datBase — the base destructor will run next.
-    // (In C++ this happens automatically as the dtor chain unwinds.)
+/** Slot 0. @ 0x823D7CE0 | size: 0x50 */
+void* environmentCloth_ScalarDtor(void* self, uint32_t flags) {
+    environmentCloth_Destructor(self);
+    return FreeIfRequested(self, flags);
 }
 
 /**
- * environmentCloth::~environmentCloth  [vtable slot 0]
- * @ 0x823D7CE0 | size: 0x50
+ * mfResource_Free @ 0x82115B40 | size: 0x98
  *
- * Standard RAGE deleting destructor.
- * Calls the internal destroy body to clean up child objects,
- * then optionally frees memory.
+ * delete[] for an array of arrays: frees what each element points to, from the
+ * last to the first, then the block, which starts with the element count four
+ * bytes before `elements`. The compiler passes 3 as flags; they are not used.
+ * Other files call it too, so it keeps their name for it.
  */
-environmentCloth::~environmentCloth()
-{
-    environmentCloth_Destroy(this);
+void mfResource_Free(void* elements, int flags) {
+    (void)flags;
+    uint32_t* block = static_cast<uint32_t*>(elements) - 1;
+    const clothArray* arrays = static_cast<const clothArray*>(elements);
+    for (int32_t i = static_cast<int32_t>(block[0]) - 1; i >= 0; --i) {
+        FreeArray(&arrays[i]);
+    }
+    rage_free(block);
 }
 
+/** The object embedded at +0x0C of a cloth. */
+struct clothMember0C {
+    clothArray m_unk00[4];  // +0x00
+    uint32_t   m_pUnk20;    // +0x20  owned, three clothArrays
+};
 
-// ═══════════════════════════════════════════════════════════════════════════════
-//  clothController
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * clothController::~clothController  [vtable slot 0]
- * @ 0x823D86C0 | size: 0x50
- *
- * Standard RAGE deleting destructor.
- */
-clothController::~clothController()
-{
-    clothController_InternalDestroy(this);
+/** @ 0x82339CC8 | size: 0xD0. Destructor. */
+void phCloth_DestroyMember0C(void* member) {
+    const clothMember0C* self = static_cast<const clothMember0C*>(member);
+    if (self->m_pUnk20 != 0) {
+        clothArray* arrays = phGuestPtr<clothArray>(self->m_pUnk20);
+        for (int i = 2; i >= 0; --i) {
+            FreeArray(&arrays[i]);
+        }
+        rage_free(arrays);
+    }
+    for (int i = 3; i >= 0; --i) {
+        FreeArray(&self->m_unk00[i]);
+    }
 }
 
-} // namespace rage
+/** Destroys the object that clothController owns. @ 0x8233F1D0 | size: 0xDC */
+void phCloth_Destructor(void* self) {
+    uint8_t* cloth = static_cast<uint8_t*>(self);
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x148));
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x140));
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x118));
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x110));
+    const clothArray* objects = reinterpret_cast<clothArray*>(cloth + 0x108);
+    if (objects->m_capacity != 0 && objects->m_pElements != 0) {
+        mfResource_Free(phGuestPtr(objects->m_pElements), 3);
+    }
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x100));
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0xA8));
+    FreeArray(reinterpret_cast<clothArray*>(cloth + 0xA0));
+    phCloth_DestroyMember0C(cloth + 0x0C);
+}
+
+/** Leaves its own vtable installed. @ 0x823D8710 | size: 0xA8 */
+void clothController_Destructor(void* self) {
+    uint32_t* controller = static_cast<uint32_t*>(self);
+    controller[0] = 0x82071C40;
+    if (controller[1] != 0) {
+        void* cloth = phGuestPtr(controller[1]);
+        phCloth_Destructor(cloth);
+        rage_free(cloth);
+    }
+    static const int kOwnedBlocks[] = {0x0C / 4, 0x10 / 4, 0x30 / 4, 0x34 / 4, 0x38 / 4};
+    for (int index : kOwnedBlocks) {
+        if (controller[index] != 0) {
+            rage_free(phGuestPtr(controller[index]));
+        }
+    }
+}
+
+/** Slot 0. @ 0x823D86C0 | size: 0x50 */
+void* clothController_ScalarDtor(void* self, uint32_t flags) {
+    clothController_Destructor(self);
+    return FreeIfRequested(self, flags);
+}

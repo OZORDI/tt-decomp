@@ -1,45 +1,28 @@
 #include "sg_node.hpp"
 
-// RAGE engine heap free — canonical name declared in rage/rage_cm_types.hpp
-extern void rage_free(void* ptr);               // @ 0x820C00C0
-
-// atSingleton base-class destructor body @ 0x821A9420 - ReleaseSingleton
-// Tears down the XML/atSingleton child-node list at field +0x000C,
-// then resets the vtable pointer to the base atSingleton vtable.
-// Equivalent to the body of atSingleton::~atSingleton() in the source tree.
-namespace rage { void ReleaseSingleton(void* obj); }  // @ 0x821A9420
-
-/**
- * sgNode::~sgNode
- * @ 0x8212B350 | size: 0x5C
- *
- * Resets the vtable to sgNode's own vtable, then invokes the atSingleton
- * base destructor which walks and destroys the child-node list.
- * The conditional rage_free(this) (delete-flag check in r4) is generated
- * by the scalar-dtor wrapper in the recomp ABI and is not written here.
- */
-sgNode::~sgNode() {
-    rage::ReleaseSingleton(this);
+extern "C" void rage_free(void* memory);  // @ 0x820C00C0
+namespace rage {
+void ReleaseSingleton(void* node);  // @ 0x821A9420, rage::xmlNode's destructor
 }
 
-/**
- * sgNode::IsType
- * @ 0x8212B330 | size: 0x20
- *
- * Compares typeId against the global sgNode type-ID stored in the SDA.
- * Returns 1 if the type matches, 0 otherwise.
- */
-int sgNode::IsType(uint32_t typeId) {
-    extern uint32_t g_sgNode_typeId;  // @ 0x825C93D0
-    return (typeId == g_sgNode_typeId) ? 1 : 0;
+/** @ 0x8212B350 | size: 0x5C */
+void* sgNode_ScalarDtor(void* self, uint32_t flags) {
+    static_cast<sgNodeLayout*>(self)->m_pVtable = 0x8203338C;
+    rage::ReleaseSingleton(self);
+    if (flags & 1) {
+        rage_free(self);
+    }
+    return self;
 }
 
-/**
- * sgNode::GetTypeName
- * @ 0x8212B2A0 | size: 0x0C
- *
- * Returns the static class-name string for RAGE RTTI queries.
- */
-const char* sgNode::GetTypeName() const {
-    return "sgNode";
+/** @ 0x8212B330 | size: 0x20 */
+bool sgNode_IsType(const void* self, uint32_t typeId) {
+    (void)self;
+    return typeId == g_sgNode_typeId;
+}
+
+/** @ 0x8212B2A0 | size: 0xC */
+const char* sgNode_GetClassName(const void* self) {
+    (void)self;
+    return "sgNode";  // @ 0x8203337C
 }

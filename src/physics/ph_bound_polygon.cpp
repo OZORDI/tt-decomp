@@ -1,0 +1,208 @@
+/**
+ * ph_bound_polygon.cpp — polygons of the polyhedral bounds, and the smallest
+ * enclosing sphere of a vertex list.
+ */
+
+#include "ph_bound_layout.hpp"
+
+extern "C" void nop_8240E6D0(const char* format, ...);
+
+/**
+ * phPolygon_ComputeNormalAndArea @ 0x8221FE48 | size: 0x278
+ *
+ * Fills the normal and the area from the vertex indices already in place. The
+ * material index is preserved. A fourth index of 0 means a triangle.
+ */
+void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices) {
+    const uint8_t material = phPolygon_GetMaterialIndex(polygon);
+    const phVec4& v0 = vertices[polygon->m_vertex[0]];
+    const phVec4& v1 = vertices[polygon->m_vertex[1]];
+    const phVec4& v2 = vertices[polygon->m_vertex[2]];
+
+    phVec4 normal = phCross3(v2 - v1, v0 - v1);
+    const float crossSq = phDot3(normal, normal);
+
+    // Very small polygons are scaled up before the length is taken.
+    if (crossSq < 1e-5f) {                                    // @ 0x8202D18C
+        normal = normal * (crossSq > 1e-7f ? 10.0f : 1000.0f);  // @ 0x82079FAC, 0x825C8A50, 0x8202D16C
+    }
+    normal = phNormalize3(normal);
+    polygon->m_normal[0] = normal.x;
+    polygon->m_normal[1] = normal.y;
+    polygon->m_normal[2] = normal.z;
+
+    const float normalSq = phDot3(normal, normal);
+    if (normalSq < 0.998001f || normalSq > 1.002001f) {  // @ 0x82079FA8, 0x82079FA4
+        nop_8240E6D0("Normal calculation failed!  Polygon AreaSq: %f, Normal: <%f, %f, %f>",
+                     static_cast<double>(crossSq), static_cast<double>(normal.x), static_cast<double>(normal.y),
+                     static_cast<double>(normal.z));
+    }
+
+    float area = 0.5f * sqrtf(crossSq);
+    if (polygon->m_vertex[3] != 0) {
+        const phVec4& v3 = vertices[polygon->m_vertex[3]];
+        const phVec4 cross = phCross3(v0 - v3, v2 - v3);
+        area += 0.5f * sqrtf(phDot3(cross, cross));
+    }
+    polygon->m_area = area;
+    phPolygon_SetMaterialIndex(polygon, material);
+}
+
+// ── Smallest enclosing sphere ───────────────────────────────────────────────
+//
+// Welzl's algorithm with move-to-front. Radii are slightly enlarged so that a
+// supporting point does not fail its own containment test.
+
+static const float kPairRadiusScale = 0.5001f;    // @ 0x82079F80
+static const float kSphereRadiusScale = 1.0002f;  // @ 0x8202CE48
+static const float kDegenerate = 1e-12f;          // @ 0x82079C58
+
+/**
+ * phSphere_Through3 @ 0x822B6B20 | size: 0x27C
+ *
+ * Smallest sphere through three points: their circumcircle's centre.
+ *
+ * Deviation: for collinear points the original loops, adding a random offset
+ * to both edges on each pass, but it never recomputes the cross product that
+ * it tests, so it cannot leave the loop. Here the points are displaced by a
+ * fixed offset instead and the cross product is recomputed.
+ */
+void phSphere_Through3(phVec4* outCentre, float* outRadius, const phVec4* p0, const phVec4* p1, const phVec4* p2) {
+    phVec4 a = *p1 - *p0;
+    phVec4 b = *p2 - *p0;
+    phVec4 normal = phCross3(a, b);
+    float denominator = 2.0f * phDot3(normal, normal);
+    if (fabsf(denominator) <= kDegenerate) {
+        a = a + phVec4{0.05f, 0.0f, 0.0f, 0.0f};
+        b = b + phVec4{0.0f, 0.05f, 0.05f, 0.0f};
+        normal = phCross3(a, b);
+        denominator = 2.0f * phDot3(normal, normal);
+    }
+
+    const phVec4 offset =
+        (phCross3(normal, a) * phDot3(b, b) + phCross3(b, normal) * phDot3(a, a)) * (1.0f / denominator);
+    *outRadius = sqrtf(phDot3(offset, offset)) * kSphereRadiusScale;
+    *outCentre = offset + *p0;
+}
+
+/**
+ * phSphere_Through4 @ 0x822B6DA0 | size: 0x254
+ *
+ * Circumsphere of a tetrahedron. A flat one has its last point pushed off the
+ * plane of the other three first.
+ */
+void phSphere_Through4(phVec4* outCentre, float* outRadius, const phVec4* p0, const phVec4* p1, const phVec4* p2,
+                       const phVec4* p3) {
+    const phVec4 a = *p1 - *p0;
+    const phVec4 b = *p2 - *p0;
+    phVec4 c = *p3 - *p0;
+    const phVec4 aCrossB = phCross3(a, b);
+    float denominator = 2.0f * phDot3(aCrossB, c);
+    if (fabsf(denominator) <= kDegenerate) {
+        c = c + aCrossB * 0.1f;  // @ 0x8202CFE8
+        denominator = 2.0f * phDot3(aCrossB, c);
+    }
+
+    const phVec4 offset =
+        (aCrossB * phDot3(c, c) + phCross3(c, a) * phDot3(b, b) + phCross3(b, c) * phDot3(a, a)) * (1.0f / denominator);
+    *outRadius = sqrtf(phDot3(offset, offset)) * kSphereRadiusScale;
+    *outCentre = offset + *p0;
+}
+
+/**
+ * phSphere_EncloseRecursive @ 0x822B6FF8 | size: 0x210
+ *
+ * points[-1] .. points[-supportCount] lie on the sphere; the first `count`
+ * entries must end up inside it. Reorders `points`.
+ */
+void phSphere_EncloseRecursive(phVec4* centre, float* radius, const phVec4** points, uint32_t count,
+                               uint32_t supportCount) {
+    switch (supportCount) {
+        case 0:
+            *radius = 0.0f;
+            *centre = phSplat(0.0f);
+            break;
+        case 1:
+            *radius = 0.0f;
+            *centre = *points[-1];
+            break;
+        case 2: {
+            const phVec4 difference = *points[-1] - *points[-2];
+            *centre = (*points[-2] + *points[-1]) * 0.5f;
+            centre->w = 0.0f;
+            *radius = sqrtf(phDot3(difference, difference)) * kPairRadiusScale;
+            break;
+        }
+        case 3:
+            phSphere_Through3(centre, radius, points[-1], points[-2], points[-3]);
+            break;
+        default:
+            phSphere_Through4(centre, radius, points[-1], points[-2], points[-3], points[-4]);
+            return;
+    }
+
+    for (uint32_t i = 0; i < count; i++) {
+        const phVec4* point = points[i];
+        const phVec4 offset = *centre - *point;
+        if (phDot3(offset, offset) >= *radius * *radius) {
+            for (uint32_t j = i; j > 0; j--) {
+                points[j] = points[j - 1];
+            }
+            points[0] = point;
+            phSphere_EncloseRecursive(centre, radius, points + 1, i, supportCount + 1);
+        }
+    }
+}
+
+/** phSphere_Enclose @ 0x822B7208 | size: 0x7C */
+void phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint32_t count) {
+    // The original puts this list on the stack as well.
+    const phVec4** list = static_cast<const phVec4**>(__builtin_alloca(count * sizeof(const phVec4*) + 1));
+    for (uint32_t i = 0; i < count; i++) {
+        list[i] = &points[i];
+    }
+    phSphere_EncloseRecursive(centre, radius, list, count, 0);
+}
+
+/**
+ * phBoundGeometry_ComputeSphereAndBox @ 0x822B7288 | size: 0x1BC
+ *
+ * Enclosing sphere and axis-aligned box of the vertices. Either box pointer
+ * may be null. With no vertices, everything is set to zero.
+ */
+void phBoundGeometry_ComputeSphereAndBox(const void* self, phVec4* outCentre, float* outRadius, phVec4* outMin,
+                                         phVec4* outMax) {
+    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+    const int count = static_cast<int>(bound->m_vertexCount);
+    phVec4 low = phSplat(0.0f);
+    phVec4 high = phSplat(0.0f);
+
+    if (count > 0) {
+        const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
+        low = high = vertices[0];
+        for (int i = 1; i < count; i++) {
+            const phVec4& v = vertices[i];
+            low.x = v.x < low.x ? v.x : low.x;
+            low.y = v.y < low.y ? v.y : low.y;
+            low.z = v.z < low.z ? v.z : low.z;
+            high.x = v.x > high.x ? v.x : high.x;
+            high.y = v.y > high.y ? v.y : high.y;
+            high.z = v.z > high.z ? v.z : high.z;
+        }
+        phSphere_Enclose(outCentre, outRadius, vertices, static_cast<uint32_t>(count));
+    } else {
+        outCentre->x = outCentre->y = outCentre->z = 0.0f;
+        *outRadius = 0.0f;
+    }
+
+    if (outMin != nullptr) {
+        outMin->x = low.x;
+        outMin->y = low.y;
+        outMin->z = low.z;
+    }
+    if (outMax != nullptr) {
+        outMax->x = high.x;
+        outMax->y = high.y;
+        outMax->z = high.z;
+    }
+}

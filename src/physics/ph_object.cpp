@@ -1,844 +1,651 @@
 /**
- * ph_object.cpp — Existing ph physics implementations grouped by owner.
+ * ph_object.cpp — phObject and the phObject_* helpers.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Source-organization pass: bodies and ABI declarations retain their existing
- * behavior. Address annotations are retained; relocation does not verify an
- * unresolved lift or convert a guest-memory contract into a native layout.
+ * The names come from the symbol map; the code is a stream reader and the
+ * decoder context behind it, not physics (see ph_object.hpp). The helpers below
+ * the class work on that decoder context, whose layout is only partly known, so
+ * they address it by offset.
  */
 
+#include "ph_field_access.hpp"
 #include "ph_physics.hpp"
-#include <stddef.h>
-#include <math.h>
+
 #include <string.h>
 
-typedef void (*phObjectDispatchFunc)(void);
-
-// Dependencies used by this implementation group.
-
-extern void phObject_4F28_p46(void* thisPtr);
-
-extern void thunk_fn_824885C8(void* thisPtr);
-
-extern void set_3348(void* thisPtr, float value);
-
-extern void phObject_WriteValue(void* thisPtr, uint32_t param);
-
 extern "C" {
-void _locale_register(void* ptr, uint32_t tag);
+extern "C" void* rage_01B8(uint32_t size, uint32_t allocationTag);      // rage allocate @ 0x820C01B8
+extern "C" void _locale_register(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0
 }
 
-int32_t phObject_ClearDirtyState(void* thisPtr);
+extern void phInstStatic_B9B8_2h(void* object);                                       // @ 0x8248B9B8
+extern void phInst_87F8(void* object);                                                // @ 0x824887F8
+extern void ph_ctor_32E8(void* object);                                               // @ 0x824832E8
+extern void util_85C8(void* object);                                                  // @ 0x824885C8
+extern void set_3348(void* object, float value);                                      // @ 0x82483348
+extern void rage_4CD0(void* object);                                                  // @ 0x82484CD0
+extern void phObject_8BC0_w(void* streamContext);                                     // @ 0x82488BC0
+extern int32_t phObject_2588_w(void* entry);                                          // @ 0x82492588
+extern void phObject_3E10_w(void* object);                                            // @ 0x82493E10
+extern int32_t rage_A518(void** outContext, void* readerObject, void* workBuffer);    // @ 0x8248A518
 
-int32_t phObject_1F70(void* ptr);
+namespace {
 
-int32_t phObject_ClearStridedEntry(void* thisPtr, int32_t index);
+const uint32_t kReaderAllocationTag = 0x208C801D;
+const uint32_t kDecoderAllocationTag = 0x208C8000;
+const uint32_t kReadWindowSize = 0x10000;
+const uint32_t kWorkBufferSize = 2040;
+const int kMaxResourceEntries = 127;
 
-int32_t phObject_UnregisterResource(void* thisPtr, uint32_t param2, void** outPtr);
+const int32_t kErrorPending = static_cast<int32_t>(0x8000000A);
+const int32_t kErrorUnexpected = static_cast<int32_t>(0x8000FFFF);
+const int32_t kErrorOutOfMemory = static_cast<int32_t>(0x8007000E);
+const int32_t kErrorInvalidArgument = static_cast<int32_t>(0x80070057);
+const int32_t kErrorEmptySlot = static_cast<int32_t>(0x80500016);
+const int32_t kErrorNoStream = static_cast<int32_t>(0x805000A8);
+const int32_t kErrorUnknownFormat = static_cast<int32_t>(0x805000B8);
+const int32_t kInvalidParameter = 4;
 
-extern void phObject_BindOutputStream(void* stream, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, void* outPtr);
+typedef void (*ObjectMethod)(void*);
+typedef int32_t (*StatusMethod)(void*);
 
-extern void rage_A518(void* outCtx, void* thisPtr, void* bufferPtr);
-
-extern void phObject_ReleaseStreamContext(void* thisPtr);
-
-extern void phObject_ReleaseSavedField(void* ptr);
-
-extern "C" {
-void* rage_AllocInternal(uint32_t size, uint32_t tag);
+void AddReference(void* object) {
+    VirtualSlot<ObjectMethod>(object, 1)(object);
 }
 
-int32_t phObject_AllocateWorkBuffer(void** outPtr);
-
-void* phObject_CreateStreamContext(void* thisPtr);
-
-int32_t phObject_DestroyStreamContext(void** contextPtr);
-
-extern void rage_4CD0(void* thisPtr);
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::~phObject()  [vtable slot 0 @ 0x82485250]
-// Destructor
-// ─────────────────────────────────────────────────────────────────────────────
-phObject::~phObject() {
-    this->vtable = (void**)0x82008918;
-    this->Release();
+void ReleaseReference(void* object) {
+    VirtualSlot<ObjectMethod>(object, 2)(object);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::ResetState()  [vtable slot 32 @ 0x82484758]
-// Initializes object state and memory references
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject::ResetState() {
-    m_nViewCount = 0;
-    m_pResource = nullptr;
-    m_field_504 = 1;
-    m_field_512 = 0;
-    m_field_520 = 0;
-    m_field_524 = 0;
-    m_field_528 = 1;
+void LockObject(void* object) {
+    VirtualSlot<ObjectMethod>(object, 3)(object);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::Initialize()  [vtable slot 11 @ 0x824847A8]
-// Processing locale and fields
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject::Initialize(void* a2, void* a3, void* a4) {
-    int32_t result = this->Release();
+void UnlockObject(void* object) {
+    VirtualSlot<ObjectMethod>(object, 5)(object);
+}
+
+} // namespace
+
+int32_t phObject_ClearDirtyState(void* streamContext);
+int32_t phObject_1F70(void* memory);
+int32_t phObject_ClearStridedEntry(void* table, int32_t index);
+int32_t phObject_UnregisterResource(void* unused, uint32_t kind, uint32_t* slot);
+void* phObject_CreateStreamContext(void* readerObject);
+int32_t phObject_DestroyStreamContext(uint32_t* contextSlot);
+void phObject_DestructorThunk(void* object);
+
+// =============================================================================
+// phObject
+// =============================================================================
+
+/**
+ * phObject::ScalarDestructor @ 0x82485250 | size: 0x84  [vtable slot 0]
+ *
+ * Shuts the reader down, destroys the embedded objects and frees the memory
+ * when bit 0 of `flags` is set.
+ */
+phObject* phObject::ScalarDestructor(uint32_t flags) {
+    vtable = reinterpret_cast<void**>(static_cast<uintptr_t>(0x82008918));
+    Shutdown();
+    phObject_DestructorThunk(SubObject(this, 0xC8));
+    ph_ctor_32E8(SubObject(this, 0x7C));
+    phInst_87F8(SubObject(this, 0x38));
+    util_85C8(this);
+    if (flags & 1) {
+        _locale_register(this, kReaderAllocationTag);
+    }
+    return this;
+}
+
+/**
+ * phObject::Initialize @ 0x824847A8 | size: 0xE8  [vtable slot 11]
+ *
+ * Shuts down, allocates the read window, stores the options and attaches the
+ * input and output that were supplied. Any failure shuts the object down again.
+ */
+int32_t phObject::Initialize(const InitParams* params) {
+    typedef int32_t (*AttachMethod)(void*, void*);
+
+    int32_t result = VirtualSlot<StatusMethod>(this, 15)(this);
     if (result >= 0) {
-        void* ptr = (void*)0x208C801D;
-        m_pResource = ptr;
-        if (ptr != nullptr) {
-            uint32_t valA2 = *(uint32_t*)&a2;
-            m_field_112 = *(uint32_t*)(uintptr_t)(valA2 + 8);
-            m_field_116 = *(uint32_t*)(uintptr_t)(valA2 + 12);
-            m_field_120 = *(uint32_t*)(uintptr_t)(valA2 + 16);
-            if (*(uint32_t*)(uintptr_t)(valA2 + 0) != 0) {
-                result = (int32_t)(intptr_t)this->CreateViews(nullptr);
-            }
-            if (result >= 0) {
-                if (*(uint32_t*)(uintptr_t)(valA2 + 4) != 0) {
-                    result = (int32_t)(intptr_t)this->CreateOutputViews();
-                }
-                if (result >= 0) {
-                    return;
-                }
-            }
+        m_pReadBuffer = static_cast<uint8_t*>(rage_01B8(kReadWindowSize, kReaderAllocationTag));
+        if (m_pReadBuffer == nullptr) {
+            result = kErrorOutOfMemory;
         } else {
-            return;
+            m_bLockInput = params->m_bLockInput;
+            m_unk74 = params->m_unk0C;
+            m_unk78 = params->m_unk10;
+
+            if (params->m_pInput != nullptr) {
+                result = VirtualSlot<AttachMethod>(this, 17)(this, params->m_pInput);
+            }
+            if (result >= 0 && params->m_pOutput != nullptr) {
+                result = VirtualSlot<AttachMethod>(this, 18)(this, params->m_pOutput);
+            }
         }
     }
-    this->Release();
+
+    if (result < 0) {
+        VirtualSlot<StatusMethod>(this, 15)(this);
+    }
+    return result;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::GetDescription()  [vtable slot 12 @ 0x824857B8]
-// Forwarder
-// ─────────────────────────────────────────────────────────────────────────────
-void* phObject::GetDescription() {
-    uint8_t buffer[24];
-    *(uint64_t*)(buffer + 0) = 0;
-    *(uint64_t*)(buffer + 8) = 0;
-    *(uint32_t*)(buffer + 16) = 0;
-    return nullptr;
+static int32_t CallInitialize(phObject* object, void* input, void* output) {
+    typedef int32_t (*InitializeMethod)(void*, const phObject::InitParams*);
+    phObject::InitParams params = {input, output, 0, 0, 0};
+    return VirtualSlot<InitializeMethod>(object, 11)(object, &params);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::SetDescription()  [vtable slot 13 @ 0x82485768]
-// Forwarder
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject::SetDescription(void* a2) {
-    uint8_t buffer[24];
-    *(uint64_t*)(buffer + 0) = 0;
-    *(uint64_t*)(buffer + 8) = 0;
-    *(uint32_t*)(buffer + 16) = 0;
+/** phObject::InitializeWith @ 0x824857B8 | size: 0x50  [vtable slot 12] */
+int32_t phObject::InitializeWith(void* input, void* output) {
+    return CallInitialize(this, input, output);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::QueryInterface()  [vtable slot 14 @ 0x82485720]
-// Forwarder
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject::QueryInterface(int32_t) {
-    uint8_t buffer[24];
-    *(uint64_t*)(buffer + 0) = 0;
-    *(uint64_t*)(buffer + 8) = 0;
-    *(uint32_t*)(buffer + 16) = 0;
+/** phObject::InitializeWithInput @ 0x82485768 | size: 0x4C  [vtable slot 13] */
+int32_t phObject::InitializeWithInput(void* input) {
+    return CallInitialize(this, input, nullptr);
+}
+
+/** phObject::InitializeEmpty @ 0x82485720 | size: 0x44  [vtable slot 14] */
+int32_t phObject::InitializeEmpty() {
+    return CallInitialize(this, nullptr, nullptr);
+}
+
+/**
+ * phObject::Shutdown @ 0x82484890 | size: 0x88  [vtable slot 15]
+ *
+ * Frees the read window, releases the input and output, and resets the state.
+ */
+int32_t phObject::Shutdown() {
+    if (m_pReadBuffer != nullptr) {
+        _locale_register(m_pReadBuffer, kReaderAllocationTag);
+        m_pReadBuffer = nullptr;
+    }
+    VirtualSlot<ObjectMethod>(this, 19)(this);
+    VirtualSlot<ObjectMethod>(this, 20)(this);
+    VirtualSlot<ObjectMethod>(this, 32)(this);
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::Release()  [vtable slot 15 @ 0x82484890]
-// Cleanup and state clear
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject::Release() {
-    if (m_pResource != nullptr) {
-        m_pResource = nullptr;
+/**
+ * phObject::ReopenInput @ 0x82485978 | size: 0x70  [vtable slot 16]
+ *
+ * Calls slot 14 of the input with 1 and, if that succeeds, attaches the same
+ * input again.
+ */
+int32_t phObject::ReopenInput() {
+    if (m_pInput == nullptr) {
+        return 0;
     }
 
-    this->ReleaseViews();
-    this->ReleaseResources();
-    this->ResetState();
+    typedef int32_t (*PrepareMethod)(void*, int32_t);
+    const int32_t result = VirtualSlot<PrepareMethod>(m_pInput, 14)(m_pInput, 1);
+    if (result < 0) {
+        return result;
+    }
+
+    typedef int32_t (*AttachMethod)(void*, void*);
+    return VirtualSlot<AttachMethod>(this, 17)(this, m_pInput);
+}
+
+/**
+ * phObject::SetInput @ 0x82485118 | size: 0xAC  [vtable slot 17]
+ *
+ * Replaces the input and creates a decoder context for it. The original also
+ * has an exception handler that turns a fault in the context creation into
+ * 0x80004005; it is not reproduced here.
+ */
+int32_t phObject::SetInput(void* input) {
+    AddReference(input);
+    VirtualSlot<ObjectMethod>(this, 19)(this);
+    m_pInput = input;
+
+    m_pStreamContext = phObject_CreateStreamContext(this);
+    if (m_pStreamContext == nullptr) {
+        return kErrorUnexpected;
+    }
+
+    typedef int32_t (*StartFunction)(void*);
+    return reinterpret_cast<StartFunction>(rage_4CD0)(this);
+}
+
+/**
+ * phObject::SetOutput @ 0x82484918 | size: 0x64  [vtable slot 18]
+ */
+int32_t phObject::SetOutput(void* output) {
+    AddReference(output);
+    VirtualSlot<ObjectMethod>(this, 20)(this);
+    m_pOutput = output;
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::CreateResource()  [vtable slot 16 @ 0x82485978]
-// Sub-object update
-// ─────────────────────────────────────────────────────────────────────────────
-void* phObject::CreateResource() {
-    if (m_pChild != nullptr) {
-        if (m_pChild->QueryInterface(1) < 0) {
-            return nullptr;
+/**
+ * phObject::ReleaseInput @ 0x82484988 | size: 0x94  [vtable slot 19]
+ *
+ * Destroys the decoder context and releases the input. The original guards the
+ * context destruction with an exception handler, which is not reproduced here.
+ */
+int32_t phObject::ReleaseInput() {
+    if (m_pStreamContext != nullptr) {
+        phObject_DestroyStreamContext(&FieldAt<uint32_t>(this, 0x1F4));
+        m_pStreamContext = nullptr;
+    }
+    if (m_pInput != nullptr) {
+        ReleaseReference(m_pInput);
+        m_pInput = nullptr;
+    }
+    return 0;
+}
+
+/**
+ * phObject::ReleaseOutput @ 0x82485D98 | size: 0x50  [vtable slot 20]
+ */
+int32_t phObject::ReleaseOutput() {
+    if (m_pOutput != nullptr) {
+        ReleaseReference(m_pOutput);
+        m_pOutput = nullptr;
+    }
+    return 0;
+}
+
+/**
+ * phInstStatic_88F8_fw @ 0x824888F8 | size: 0x54
+ *
+ * Base class part of ResetState: clears the shared fields and calls slot 15 of
+ * the object embedded at +0x7C.
+ */
+void phInstStatic_88F8_fw(void* object) {
+    phInstStatic_B9B8_2h(object);
+
+    void* embedded = SubObject(object, 0x7C);
+    VirtualSlot<ObjectMethod>(embedded, 15)(embedded);
+
+    FieldAt<uint32_t>(object, 0x1EC) = 0;
+    FieldAt<uint32_t>(object, 0x1E8) = 1;
+    FieldAt<uint32_t>(object, 0x1F0) = 0;
+}
+
+/**
+ * phObject::ResetState @ 0x82484758 | size: 0x50  [vtable slot 32]
+ */
+void phObject::ResetState() {
+    phInstStatic_88F8_fw(this);
+    m_pStreamContext = nullptr;
+    m_pReadBuffer = nullptr;
+    m_unk1F8 = 1;
+    m_windowOffset = 0;
+    m_windowSize = 0;
+    m_unk20C = 0;
+    m_unk210 = 1;
+}
+
+/**
+ * phObject_4F28_p46 @ 0x82484F28 | size: 0x1D4
+ *
+ * Makes `size` bytes at input position `offset` available. The window is
+ * refilled from the input when the range is not already inside it. Returns the
+ * number of bytes available, at most `size`, and their address in `outData`;
+ * returns 0 for requests larger than the window or when the input fails.
+ */
+uint32_t phObject_4F28_p46(phObject* reader, uint64_t offset, uint32_t size, uint32_t* outData) {
+    *outData = 0;
+    if (size > kReadWindowSize) {
+        return 0;
+    }
+
+    const bool insideWindow = offset >= reader->m_windowOffset &&
+                              offset + size <= reader->m_windowOffset + reader->m_windowSize;
+    if (!insideWindow) {
+        typedef int32_t (*PrepareMethod)(void*, int32_t);
+        typedef int32_t (*SeekMethod)(void*, uint32_t);
+        typedef int32_t (*ReadMethod)(void*, void*, uint32_t, uint32_t*);
+
+        if (reader->m_bLockInput) {
+            LockObject(reader->m_pInput);
         }
-        this->CreateViews(m_pChild);
-    }
-    return nullptr;
-}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::CreateOutputViews()  [vtable slot 18 @ 0x82484918]
-// Updates sub-object from parameters
-// ─────────────────────────────────────────────────────────────────────────────
-void* phObject::CreateOutputViews() {
-    this->ReleaseResources();
-    return nullptr;
-}
+        // Slot 13 takes the position; only its low 32 bits are passed here. The
+        // original leaves the full 64-bit value in the register.
+        uint32_t bytesRead = 0;
+        const bool succeeded =
+            VirtualSlot<PrepareMethod>(reader->m_pInput, 14)(reader->m_pInput, 1) >= 0 &&
+            VirtualSlot<SeekMethod>(reader->m_pInput, 13)(reader->m_pInput, static_cast<uint32_t>(offset)) >= 0 &&
+            VirtualSlot<ReadMethod>(reader->m_pInput, 15)(reader->m_pInput, reader->m_pReadBuffer, kReadWindowSize,
+                                                          &bytesRead) >= 0;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::ReleaseViews()  [vtable slot 19 @ 0x82484988]
-// Disposes or releases sub-objects
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject::ReleaseViews() {
-    m_pParent = this;
-    if (m_nViewCount != 0) {
-        m_nViewCount = 0;
+        if (reader->m_bLockInput) {
+            UnlockObject(reader->m_pInput);
+        }
+        if (!succeeded) {
+            return 0;
+        }
+
+        reader->m_windowOffset = offset;
+        reader->m_windowSize = bytesRead;
     }
 
-    if (m_pChild != nullptr) {
-        m_pChild->Release();
-        m_pChild = nullptr;
-    }
+    const uint64_t remaining = reader->m_windowSize - offset + reader->m_windowOffset;
+    const uint32_t available = size < remaining ? size : static_cast<uint32_t>(remaining);
+    *outData = AddressOf(reader->m_pReadBuffer) + static_cast<uint32_t>(offset - reader->m_windowOffset);
+    return available;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_GetField120 @ 0x82485108 | size: 0x8
-//
-// Simple getter: returns the field at offset +120 (m_field_120).
-// ─────────────────────────────────────────────────────────────────────────────
-uint32_t phObject_GetField120(void* thisPtr) {
-    return *(uint32_t*)((uint8_t*)thisPtr + 120);
+/**
+ * phObject_5100_p46 @ 0x82485100 | size: 0x8
+ *
+ * Read callback given to the decoder; the reader arrives as the last argument.
+ */
+uint32_t phObject_5100_p46(void* /*unused*/, uint64_t offset, uint32_t size, uint32_t* outData, phObject* reader) {
+    return phObject_4F28_p46(reader, offset, size, outData);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_5100_p46 @ 0x82485100 | size: 0x8
-//
-// Forwarding stub: passes the 4th argument (r7) as 'this' to
-// phObject_4F28_p46. Used as a trampoline for indirect dispatches.
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject_5100_p46(void* thisPtr, uint32_t a2, uint32_t a3, void* target) {
-    phObject_4F28_p46(target);
+/** phObject_GetField120 @ 0x82485108 | size: 0x8  [vtable slot 29] — reads +0x78 */
+uint32_t phObject_GetField120(const phObject* object) {
+    return object->m_unk78;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_33 @ 0x82488A08 | size: 0x14
-//
-// Stores two parameters at offsets +488 and +492 in the phObject, then
-// returns 0 (success). Likely sets a pair of configuration values
-// (e.g. simulation bounds or constraint limits).
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_33(void* thisPtr, uint32_t valueA, uint32_t valueB) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-    *(uint32_t*)(obj + 488) = valueA;
-    *(uint32_t*)(obj + 492) = valueB;
+/** phObject_33 @ 0x82488A08 | size: 0x14 — stores +0x1E8 and +0x1EC */
+int32_t phObject_33(phObject* object, uint32_t valueA, uint32_t valueB) {
+    object->m_unk1E8 = valueA;
+    object->m_unk1EC = valueB;
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_DestructorThunk @ 0x8248B878 | size: 0x10
-//
-// Destructor helper: sets the vtable pointer for a specific subclass,
-// then tail-calls util_85C8 (via thunk_fn_824885C8) for base cleanup.
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject_DestructorThunk(void* thisPtr) {
-    *(void**)thisPtr = (void*)0x82019168; // lis r11,-32255; addi r11,r11,-28312
-    thunk_fn_824885C8(thisPtr);
-}
-
-void phObject_DispatchIndirect() {
-    // lis r11, -32255 -> 0x81E10000; lwz r11, -26992(r11) -> 0x81E10000 + 0xFFFF9690 = global at 0x82019690 area
-    // Load function pointer from global and call it
-    volatile phObjectDispatchFunc* pFunc = (volatile phObjectDispatchFunc*)0x82019690;
-    (*pFunc)();
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_ClearDirtyState @ 0x82491E18 | size: 0x18
-//
-// Clears a flag byte at offset +1524 and a 32-bit word at offset +1528.
-// Returns 0. Used to reset an active/dirty state on a physics object.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_ClearDirtyState(void* thisPtr) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-    *(uint8_t*)(obj + 1524) = 0;
-    *(uint32_t*)(obj + 1528) = 0;
+/**
+ * phObject_34 @ 0x82488A20 | size: 0x28
+ *
+ * Passes the value to set_3348 for the object embedded at +0x7C.
+ */
+int32_t phObject_34(void* object, float value) {
+    set_3348(SubObject(object, 0x7C), value);
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_34 @ 0x82488A20 | size: 0x28
-//
-// Adjusts this pointer by +124 bytes (to reach an embedded sub-object),
-// calls set_3348 to store a float at sub-object+72, then returns 0.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_34(void* thisPtr, float value) {
-    uint8_t* subObj = (uint8_t*)thisPtr + 124;
-    set_3348(subObj, value);
+/**
+ * phObject_DestructorThunk @ 0x8248B878 | size: 0x10
+ *
+ * Destructor body of the class with vtable 0x82009168.
+ */
+void phObject_DestructorThunk(void* object) {
+    FieldAt<uint32_t>(object, 0) = 0x82009168;
+    util_85C8(object);
+}
+
+// Stores the address of the object embedded at `embeddedOffset` and asks another
+// embedded object (slot 13) whether data is available.
+static int32_t ReportEmbedded(void* object, uint32_t* outObject, int32_t embeddedOffset, int32_t statusOffset) {
+    void* statusObject = SubObject(object, statusOffset);
+    *outObject = AddressOf(SubObject(object, embeddedOffset));
+    return VirtualSlot<StatusMethod>(statusObject, 13)(statusObject) != 0 ? 0 : kErrorPending;
+}
+
+/** phObject_23 @ 0x82488950 | size: 0x58  [vtable slot 23] */
+int32_t phObject_23(void* object, uint32_t* outObject) {
+    return ReportEmbedded(object, outObject, 0x7C, 0x7C);
+}
+
+/** phObject_25 @ 0x8248B9D8 | size: 0x58  [vtable slot 25] */
+int32_t phObject_25(void* object, uint32_t* outObject) {
+    return ReportEmbedded(object, outObject, 0x38, 0x38);
+}
+
+/** phObject_SetupOutputStream @ 0x824889A8 | size: 0x60  [vtable slot 27] */
+int32_t phObject_SetupOutputStream(void* object, uint32_t* outObject) {
+    return ReportEmbedded(object, outObject, 0xC8, 0x7C);
+}
+
+// =============================================================================
+// Decoder context
+// =============================================================================
+
+/**
+ * phObject_AllocateWorkBuffer @ 0x82491980 | size: 0x70
+ *
+ * Allocates the zero-filled decoder context.
+ */
+int32_t phObject_AllocateWorkBuffer(void** outBuffer) {
+    void* buffer = rage_01B8(kWorkBufferSize, kDecoderAllocationTag);
+    if (buffer == nullptr) {
+        return kErrorOutOfMemory;
+    }
+    memset(buffer, 0, kWorkBufferSize);
+    *outBuffer = buffer;
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_GetArrayElement @ 0x82492340 | size: 0x28
-//
-// Array element lookup: reads element at index from a 32-bit array (this),
-// stores it to the output pointer. Returns 0 on success, or an error code
-// (0x80300016) if the element is NULL.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_GetArrayElement(uint32_t* array, uint32_t index, uint32_t* outValue) {
-    uint32_t element = array[index];
-    *outValue = element;
-    if (element == 0) {
-        return (int32_t)0x80300016;
+/** phObject_1F70 @ 0x82491F70 | size: 0x34 — frees decoder memory; null is allowed */
+int32_t phObject_1F70(void* memory) {
+    if (memory != nullptr) {
+        _locale_register(memory, kDecoderAllocationTag);
     }
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_ValidateAndForward @ 0x8248A4A0 | size: 0x2C
-//
-// Null-validates three parameters (this, param1, param3), then loads the
-// first word from param1 and tail-calls phObject_WriteValue.
-// Returns error 0x80070057 on null parameter.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_ValidateAndForward(void* thisPtr, void* param1, uint32_t param2, void* param3) {
-    if (!thisPtr || !param1 || !param3) {
-        return (int32_t)0x80070057;
+/**
+ * phObject_CreateStreamContext @ 0x8248AD78 | size: 0x80
+ *
+ * Allocates a work buffer and opens a stream context in it. Returns null, with
+ * the buffer freed, when either step fails.
+ */
+void* phObject_CreateStreamContext(void* readerObject) {
+    void* workBuffer = nullptr;
+    void* streamContext = nullptr;
+    if (phObject_AllocateWorkBuffer(&workBuffer) < 0 ||
+        rage_A518(&streamContext, readerObject, workBuffer) < 0) {
+        phObject_1F70(workBuffer);
+        return nullptr;
     }
-    uint32_t value = *(uint32_t*)param1;
-    phObject_WriteValue((void*)(uintptr_t)value, param2);
+    return streamContext;
+}
+
+/**
+ * phObject_DestroyStreamContext @ 0x82489A48 | size: 0x9C
+ *
+ * Tears down the stream context in `contextSlot`, frees its work buffer and
+ * clears the slot. Returns 4 when there is no context.
+ */
+int32_t phObject_DestroyStreamContext(uint32_t* contextSlot) {
+    if (contextSlot == nullptr || *contextSlot == 0) {
+        return kInvalidParameter;
+    }
+
+    void* streamContext = PointerAt(contextSlot, 0);
+    uint32_t attachedObject = FieldAt<uint32_t>(streamContext, 0x224);
+    phObject_ClearDirtyState(PointerAt(streamContext, 0x260));
+
+    void* workBuffer = PointerAt(streamContext, 0x260);
+    phObject_8BC0_w(streamContext);
+    if (attachedObject != 0) {
+        phObject_3E10_w(reinterpret_cast<void*>(static_cast<uintptr_t>(attachedObject)));
+        phObject_UnregisterResource(workBuffer, 8, &attachedObject);
+    }
+
+    *contextSlot = 0;
+    phObject_1F70(workBuffer);
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_1F70 @ 0x82491F70 | size: 0x34
-//
-// If the pointer is non-null, calls _locale_register with a fixed tag
-// constant (0x208C8000). Always returns 0.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_1F70(void* ptr) {
-    if (ptr != NULL) {
-        _locale_register(ptr, 0x208C8000);
-    }
+/** phObject_ClearDirtyState @ 0x82491E18 | size: 0x18 — clears +0x5F4 and +0x5F8 */
+int32_t phObject_ClearDirtyState(void* workBuffer) {
+    FieldAt<uint8_t>(workBuffer, 0x5F4) = 0;
+    FieldAt<uint32_t>(workBuffer, 0x5F8) = 0;
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_14 @ 0x82485720 | size: 0x44
-//
-// Allocates a zeroed 20-byte stack buffer (5 x uint32), then calls the
-// object's vtable slot 11 (Initialize) with the buffer as the second arg.
-// Used to invoke Initialize with a default-zero parameter block.
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject_14(void* thisPtr) {
-    uint32_t buf[5];
-    buf[0] = 0;
-    buf[1] = 0;
-    buf[2] = 0;
-    buf[3] = 0;
-    buf[4] = 0;
-
-    // Call vtable slot 11: Initialize(this, buf, ...)
-    typedef void (*InitFunc)(void*, void*, void*);
-    void** vt = *(void***)thisPtr;
-    InitFunc fn = (InitFunc)vt[11];
-    fn(thisPtr, buf, NULL);
+/**
+ * phObject_UnregisterResource @ 0x82491F28 | size: 0x44
+ *
+ * Frees the memory in `slot` and clears it. The first two arguments are unused.
+ */
+int32_t phObject_UnregisterResource(void* /*unused*/, uint32_t /*kind*/, uint32_t* slot) {
+    _locale_register(PointerAt(slot, 0), kDecoderAllocationTag);
+    *slot = 0;
+    return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_13 @ 0x82485768 | size: 0x4C
-//
-// Same as phObject_14 but writes a caller-provided value into the first
-// word of the stack buffer before calling vtable slot 11 (Initialize).
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject_13(void* thisPtr, uint32_t param) {
-    uint32_t buf[5];
-    buf[0] = 0;
-    buf[1] = 0;
-    buf[2] = 0;
-    buf[3] = 0;
-    buf[4] = 0;
+/**
+ * phObject_ReleaseStreamSlot @ 0x824922C0 | size: 0x80
+ *
+ * Notifies the callback at +0x208, if any, and frees the pointer in one of the
+ * leading slots. Slot numbers are 8 bits wide.
+ */
+void phObject_ReleaseStreamSlot(void* object, uint32_t slotIndex) {
+    uint32_t* slot = &FieldAt<uint32_t>(object, (slotIndex & 0xFF) * 4);
 
-    buf[0] = param;
+    typedef void (*SlotCallback)(void*, uint32_t, uint32_t, uint32_t);
+    if (SlotCallback callback = reinterpret_cast<SlotCallback>(PointerAt(object, 0x208))) {
+        callback(object, *slot, slotIndex, FieldAt<uint32_t>(object, 0x20C));
+    }
 
-    typedef void (*InitFunc)(void*, void*, void*);
-    void** vt = *(void***)thisPtr;
-    InitFunc fn = (InitFunc)vt[11];
-    fn(thisPtr, buf, NULL);
+    if (phObject_UnregisterResource(PointerAt(object, 0x1FC), 2, slot) >= 0) {
+        *slot = 0;
+    }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_12 @ 0x824857B8 | size: 0x50
-//
-// Same pattern as phObject_13 but writes two caller-provided values into
-// the first two words of the stack buffer before calling Initialize.
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject_12(void* thisPtr, uint32_t param1, uint32_t param2) {
-    uint32_t buf[5];
-    buf[0] = 0;
-    buf[1] = 0;
-    buf[2] = 0;
-    buf[3] = 0;
-    buf[4] = 0;
-
-    buf[0] = param1;
-    buf[1] = param2;
-
-    typedef void (*InitFunc)(void*, void*, void*);
-    void** vt = *(void***)thisPtr;
-    InitFunc fn = (InitFunc)vt[11];
-    fn(thisPtr, buf, NULL);
+/**
+ * phObject_GetArrayElement @ 0x82492340 | size: 0x28
+ *
+ * Reads one of the slots above; an empty one is reported as an error.
+ */
+int32_t phObject_GetArrayElement(const uint32_t* slots, uint32_t slotIndex, uint32_t* outValue) {
+    const uint32_t value = slots[slotIndex & 0xFF];
+    *outValue = value;
+    return value != 0 ? 0 : kErrorEmptySlot;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_ClearStridedEntry @ 0x82491AD0 | size: 0x48
-//
-// Clears a 12-byte entry in a strided array. Each entry is 12 bytes
-// (3 x uint32). Index must be < 127. Returns 0x80070057 on out-of-range
-// or null this. Zeroes the 3 words at this[index * 12].
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_ClearStridedEntry(void* thisPtr, int32_t index) {
-    if (!thisPtr) {
+/**
+ * phObject_ClearStridedEntry @ 0x82491AD0 | size: 0x48
+ *
+ * Clears a 12-byte entry of a table with 127 entries.
+ */
+int32_t phObject_ClearStridedEntry(void* table, int32_t index) {
+    if (table == nullptr) {
         return 0;
     }
-    if (index >= 127) {
-        return (int32_t)0x80070057;
+    if (index >= kMaxResourceEntries) {
+        return kErrorInvalidArgument;
     }
-
-    // stride = index * 3 * 4 = index * 12
-    uint32_t* entry = (uint32_t*)((uint8_t*)thisPtr + index * 12);
-    entry[0] = 0;
-    entry[1] = 0;
-    entry[2] = 0;
+    memset(SubObject(table, index * 12), 0, 12);
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_ValidateAndClearEntry @ 0x8248A4D0 | size: 0x44
-//
-// Null-validates this, param1, and param3. Loads two values from param1
-// at offsets +56 and +60. If the value at +56 is zero, returns early.
-// Otherwise loads param3+608 as array base, and calls phObject_ClearStridedEntry
-// to clear the entry at the given index.
-// Returns 0x80070057 on null parameters.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_ValidateAndClearEntry(void* thisPtr, void* param1, uint32_t param2, void* param3) {
-    if (!thisPtr || !param1 || !param3) {
-        return (int32_t)0x80070057;
+/**
+ * phObject_ValidateAndClearEntry @ 0x8248A4D0 | size: 0x44
+ *
+ * Clears the table entry that belongs to `item` when it has one.
+ */
+int32_t phObject_ValidateAndClearEntry(void* object, const void* item, uint32_t /*unused*/, const void* context) {
+    if (object == nullptr || item == nullptr || context == nullptr) {
+        return kErrorInvalidArgument;
     }
-
-    int32_t count = *(int32_t*)((uint8_t*)param1 + 56);
-    if (count == 0) {
+    if (FieldAt<uint32_t>(item, 0x38) == 0) {
         return 0;
     }
-
-    int32_t index = *(int32_t*)((uint8_t*)param1 + 60);
-    void* arrayBase = *(void**)((uint8_t*)param3 + 608);
-    return phObject_ClearStridedEntry(arrayBase, index);
+    return phObject_ClearStridedEntry(PointerAt(context, 0x260), FieldAt<int32_t>(item, 0x3C));
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject_UnregisterResource @ 0x82491F28 | size: 0x44
-//
-// Unregisters a resource: calls _locale_register on the value stored at
-// *outPtr (param3), then clears *outPtr to NULL. Returns 0.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_UnregisterResource(void* thisPtr, uint32_t param2, void** outPtr) {
-    void* resource = *outPtr;
-    _locale_register(resource, 0x208C8000);
-    *outPtr = NULL;
+/**
+ * phObject_ValidateAndForward @ 0x8248A4A0 | size: 0x2C
+ *
+ * Destroys the entry `item` points to.
+ */
+int32_t phObject_ValidateAndForward(void* object, const void* item, uint32_t /*unused*/, const void* context) {
+    if (object == nullptr || item == nullptr || context == nullptr) {
+        return kErrorInvalidArgument;
+    }
+    return phObject_2588_w(PointerAt(item, 0));
+}
+
+/**
+ * phObject_28C8_wrh @ 0x824928C8 | size: 0x20
+ *
+ * Clears the three results and calls the function at +0xC of the stream's
+ * interface.
+ */
+int32_t phObject_28C8_wrh(const void* stream, uint32_t a, uint32_t b, uint32_t* outA, uint32_t* outB,
+                          uint64_t* outC) {
+    *outA = 0;
+    *outB = 0;
+    *outC = 0;
+
+    typedef int32_t (*ReadFunction)(void*, uint32_t, uint32_t, uint32_t*, uint32_t*, uint64_t*);
+    void* streamInterface = PointerAt(stream, 4);
+    return reinterpret_cast<ReadFunction>(PointerAt(streamInterface, 0xC))(streamInterface, a, b, outA, outB, outC);
+}
+
+/**
+ * phObject_FlushOutputStream @ 0x82489450 | size: 0x70
+ *
+ * Reads from the stream at +0x218 and forgets the stream once the first result
+ * is zero.
+ */
+int32_t phObject_FlushOutputStream(void* object, uint32_t a, uint32_t b, uint32_t* outA, uint32_t* outB,
+                                   uint64_t* outC) {
+    const void* stream = PointerAt(object, 0x218);
+    if (stream == nullptr) {
+        return kErrorNoStream;
+    }
+
+    const int32_t result = phObject_28C8_wrh(stream, a, b, outA, outB, outC);
+    if (result >= 0 && *outA == 0) {
+        FieldAt<uint32_t>(object, 0x218) = 0;
+    }
+    return result;
+}
+
+/**
+ * phObject_GetResourceInfo @ 0x824899B0 | size: 0x94
+ *
+ * Copies part of the descriptor at +4 to a 24-byte structure. Returns 4 when an
+ * argument is null or the word at +0x210 is zero.
+ */
+int32_t phObject_GetResourceInfo(const void* object, void* outInfo) {
+    if (object == nullptr || outInfo == nullptr || FieldAt<uint32_t>(object, 0x210) == 0) {
+        return kInvalidParameter;
+    }
+
+    memset(outInfo, 0, 24);
+    const void* descriptor = PointerAt(object, 4);
+    FieldAt<uint32_t>(outInfo, 0x0C) = FieldAt<uint32_t>(descriptor, 0x1C);
+    FieldAt<uint32_t>(outInfo, 0x00) = FieldAt<uint32_t>(descriptor, 0x10);
+    FieldAt<uint32_t>(outInfo, 0x04) = FieldAt<uint32_t>(descriptor, 0x14);
+    FieldAt<uint32_t>(outInfo, 0x08) = FieldAt<uint32_t>(descriptor, 0x18);
+    FieldAt<uint8_t>(outInfo, 0x10) = static_cast<uint8_t>(FieldAt<uint32_t>(descriptor, 0x44));
+    FieldAt<uint32_t>(outInfo, 0x14) = FieldAt<uint32_t>(descriptor, 0x08);
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::SetupOutputStream @ 0x824889A8 | size: 0x60
-//
-// Adjusts this pointer to the embedded sub-object at +124, stores a pointer
-// to offset +200 in *outPtr, then calls vtable slot 13 on the sub-object.
-// Returns 0 on success, 0x8000000A on failure.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_SetupOutputStream(void* thisPtr, void* outPtr) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-    uint8_t* subObj = obj + 124;
-    uint8_t* outputBase = obj + 200;
+/**
+ * phObject_GetFormatDescription @ 0x8248A090 | size: 0xA8
+ *
+ * Fills a 36-byte description from the format block at +8. The word at +4
+ * selects between two block layouts.
+ */
+int32_t phObject_GetFormatDescription(const void* object, uint32_t param, void* outDescription) {
+    memset(outDescription, 0, 36);
 
-    // Store output base pointer
-    *(void**)outPtr = (void*)outputBase;
+    const uint32_t formatType = FieldAt<uint32_t>(object, 4);
+    FieldAt<uint32_t>(outDescription, 0x18) = AddressOf(object);
+    FieldAt<uint32_t>(outDescription, 0x1C) = param;
+    FieldAt<uint32_t>(outDescription, 0x20) = 1;
+    FieldAt<uint32_t>(outDescription, 0x00) = formatType;
 
-    // Call vtable slot 13 on the sub-object at +124
-    void** vt = *(void***)subObj;
-    typedef int32_t (*VtSlot13Fn)(void*);
-    VtSlot13Fn fn = (VtSlot13Fn)vt[13];
-    int32_t result = fn(subObj);
-
-    if (result != 0) {
+    const void* format = PointerAt(object, 8);
+    switch (formatType) {
+    case 1:
+        FieldAt<uint32_t>(outDescription, 0x08) = FieldAt<uint32_t>(format, 4);
+        FieldAt<uint8_t>(outDescription, 0x0C) = static_cast<uint8_t>(FieldAt<uint16_t>(format, 0xE));
+        FieldAt<uint32_t>(outDescription, 0x04) = 3;
         return 0;
-    }
-
-    return (int32_t)0x8000000A;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::AllocateWorkBuffer @ 0x82491980 | size: 0x70
-//
-// Allocates a 2040-byte zeroed work buffer via the RAGE allocator,
-// stores the pointer at *outPtr. Returns 0 on success, error on failure.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_AllocateWorkBuffer(void** outPtr) {
-    void* buffer = rage_AllocInternal(2040, 0x208C8000);
-    if (buffer == NULL) {
-        return (int32_t)0x8007000E;
-    }
-    memset(buffer, 0, 2040);
-    *outPtr = buffer;
-    return 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::CreateStreamContext @ 0x8248AD78 | size: 0x80
-//
-// Allocates a work buffer, then initializes it as a stream context via
-// rage_A518. On failure, frees the buffer via phObject_1F70.
-// Returns the context pointer on success, or NULL on failure.
-// ─────────────────────────────────────────────────────────────────────────────
-void* phObject_CreateStreamContext(void* thisPtr) {
-    void* buffer = NULL;
-    void* context = NULL;
-
-    int32_t result = phObject_AllocateWorkBuffer(&buffer);
-    if (result < 0) {
-        phObject_1F70(buffer);
-        return NULL;
-    }
-
-    rage_A518(&context, thisPtr, buffer);
-    if (result < 0) {
-        phObject_1F70(buffer);
-        return NULL;
-    }
-
-    return (void*)(uintptr_t)context;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::DestroyStreamContext @ 0x82489A48 | size: 0x9C
-//
-// Dereferences *contextPtr, clears stream flags, releases resources,
-// frees the buffer. Sets *contextPtr to NULL.
-// Returns 0 on success, 4 if null.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_DestroyStreamContext(void** contextPtr) {
-    if (contextPtr == NULL) {
-        return 4;
-    }
-
-    void* context = *contextPtr;
-    if (context == NULL) {
-        return 4;
-    }
-
-    uint8_t* ctx = (uint8_t*)context;
-    uint32_t savedField = *(uint32_t*)(ctx + 548);
-    void* streamObj = *(void**)(ctx + 608);
-
-    phObject_ClearDirtyState(streamObj);
-    phObject_ReleaseStreamContext(context);
-
-    if (savedField != 0) {
-        phObject_ReleaseSavedField((void*)(uintptr_t)savedField);
-        void* statePtr = (void*)(uintptr_t)savedField;
-        phObject_UnregisterResource(streamObj, 8, &statePtr);
-    }
-
-    *contextPtr = NULL;
-    phObject_1F70(streamObj);
-    return 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::FlushOutputStream @ 0x82489450 | size: 0x70
-//
-// Flushes the output stream at offset +536. Calls phObject_BindOutputStream to
-// perform the write. Clears the stream pointer if it becomes empty.
-// Returns error 0x801000A8 if no stream is active.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_FlushOutputStream(void* thisPtr, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, void* outPtr) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-    void* stream = *(void**)(obj + 536);
-
-    if (stream == NULL) {
-        return (int32_t)0x801000A8;
-    }
-
-    uint32_t outVal = *(uint32_t*)(obj + 524);
-    phObject_BindOutputStream(stream, a2, a3, a5, outVal, outPtr);
-
-    uint32_t outputWord = *(uint32_t*)outPtr;
-    if (outputWord == 0) {
-        *(void**)(obj + 536) = NULL;
-    }
-
-    return 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::ReleaseStreamSlot @ 0x824922C0 | size: 0x80
-//
-// Releases a numbered stream slot. If a callback is registered at +520,
-// invokes it. Then unregisters the resource and clears the slot.
-// ─────────────────────────────────────────────────────────────────────────────
-void phObject_ReleaseStreamSlot(void* thisPtr, uint32_t slotIndex) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-
-    void* callback = *(void**)(obj + 520);
-    if (callback != NULL) {
-        uint32_t callbackParam = *(uint32_t*)(obj + 524);
-        uint32_t slotValue = *(uint32_t*)(obj + (slotIndex * 4));
-
-        typedef void (*CallbackFn)(uint32_t, uint32_t, uint32_t);
-        CallbackFn fn = (CallbackFn)callback;
-        fn(slotValue, slotIndex, callbackParam);
-    }
-
-    uint32_t* slotPtr = (uint32_t*)(obj + slotIndex * 4);
-    void* resource = *(void**)(obj + 508);
-    void** slotAsPtr = (void**)slotPtr;
-    int32_t result = phObject_UnregisterResource(resource, 2, slotAsPtr);
-
-    if (result >= 0) {
-        *slotPtr = 0;
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::GetResourceInfo @ 0x824899B0 | size: 0x94
-//
-// Populates a 24-byte output structure with resource metadata from the
-// phObject's internal descriptor at +4.
-// Returns 0 on success, 4 on invalid parameters.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_GetResourceInfo(void* thisPtr, void* outInfo) {
-    if (thisPtr == NULL || outInfo == NULL) {
-        return 4;
-    }
-
-    uint8_t* obj = (uint8_t*)thisPtr;
-    uint32_t resourceCount = *(uint32_t*)(obj + 528);
-    if (resourceCount == 0) {
-        return 4;
-    }
-
-    uint32_t* out = (uint32_t*)outInfo;
-    for (int i = 0; i < 6; i++) {
-        out[i] = 0;
-    }
-
-    void* desc = *(void**)(obj + 4);
-    uint8_t* descBytes = (uint8_t*)desc;
-
-    out[3] = *(uint32_t*)(descBytes + 28);
-    out[0] = *(uint32_t*)(descBytes + 16);
-    out[1] = *(uint32_t*)(descBytes + 20);
-    out[2] = *(uint32_t*)(descBytes + 24);
-    *(uint8_t*)((uint8_t*)outInfo + 16) = *(uint8_t*)(descBytes + 68);
-    out[5] = *(uint32_t*)(descBytes + 8);
-
-    return 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::GetFormatDescription @ 0x8248A090 | size: 0xA8
-//
-// Zeroes a 36-byte output structure, then populates based on resource type.
-// Type 1 = 1D resource, type 2 = 2D resource.
-// Returns 0 on success, 0x801000B8 on unsupported type.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_GetFormatDescription(void* thisPtr, uint32_t param, void* outDesc) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-    uint32_t* out = (uint32_t*)outDesc;
-
-    for (int i = 0; i < 9; i++) {
-        out[i] = 0;
-    }
-
-    uint32_t type = *(uint32_t*)(obj + 4);
-    out[6] = (uint32_t)(uintptr_t)thisPtr;
-    out[7] = param;
-    out[8] = 1;
-    out[0] = type;
-
-    if (type == 1) {
-        uint8_t* resInfo = *(uint8_t**)(obj + 8);
-        out[2] = *(uint32_t*)(resInfo + 4);
-        *(uint8_t*)((uint8_t*)outDesc + 12) = *(uint8_t*)(resInfo + 14);
-        out[1] = 3;
+    case 2:
+        FieldAt<uint32_t>(outDescription, 0x08) = 0;
+        FieldAt<uint32_t>(outDescription, 0x0C) = FieldAt<uint32_t>(format, 8);
+        FieldAt<uint32_t>(outDescription, 0x10) = FieldAt<uint32_t>(format, 0xC);
+        FieldAt<uint32_t>(outDescription, 0x04) = 7;
         return 0;
+    default:
+        return kErrorUnknownFormat;
     }
-
-    if (type == 2) {
-        uint8_t* resInfo = *(uint8_t**)(obj + 8);
-        out[2] = 0;
-        out[3] = *(uint32_t*)(resInfo + 8);
-        out[4] = *(uint32_t*)(resInfo + 12);
-        out[1] = 7;
-        return 0;
-    }
-
-    return (int32_t)0x801000B8;
-}
-
-int32_t phObject_BindResource(void* thisPtr, void* resource) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-
-    void** resVt = *(void***)resource;
-    typedef void (*AddRefFn)(void*);
-    AddRefFn addRef = (AddRefFn)resVt[1];
-    addRef(resource);
-
-    void** selfVt = *(void***)thisPtr;
-    typedef void (*ReleaseViewsFn)(void*);
-    ReleaseViewsFn releaseViews = (ReleaseViewsFn)selfVt[19];
-    releaseViews(thisPtr);
-
-    *(void**)(obj + 52) = resource;
-
-    void* streamCtx = phObject_CreateStreamContext(thisPtr);
-    *(void**)(obj + 500) = streamCtx;
-
-    if (streamCtx != NULL) {
-        rage_4CD0(thisPtr);
-        return 0;
-    }
-
-    return (int32_t)0x8000FFFF;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject::UnbindResource @ 0x82484988 | size: 0x94
-//
-// Unbinds the current resource. Destroys stream context at +500, releases
-// resource at +52 via vtable slot 2. Returns 0.
-// ─────────────────────────────────────────────────────────────────────────────
-int32_t phObject_UnbindResource(void* thisPtr) {
-    uint8_t* obj = (uint8_t*)thisPtr;
-
-    void* streamCtx = *(void**)(obj + 500);
-    if (streamCtx != NULL) {
-        phObject_DestroyStreamContext((void**)(obj + 500));
-        *(void**)(obj + 500) = NULL;
-    }
-
-    void* resource = *(void**)(obj + 52);
-    if (resource != NULL) {
-        void** resVt = *(void***)resource;
-        typedef void (*ReleaseFn)(void*);
-        ReleaseFn release = (ReleaseFn)resVt[2];
-        release(resource);
-        *(void**)(obj + 52) = NULL;
-    }
-
-    return 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// phObject vtable slots — 31 virtual stubs.
-// ─────────────────────────────────────────────────────────────────────────────
-// These are the trivial v-table entries of rage::phObject that compose
-// the fallback base for the ~40 phObject-derived subsystems used by
-// Table Tennis (pong_physics, sgSceneGraph, dcam, etc.).  The real binary
-// lays them out at the vtable referenced from 0x8205xxxx but none of them
-// carry user-visible behaviour at this slot — derived classes override
-// every slot that matters.  Keep the bodies minimal so no subsystem that
-// legitimately invokes `phObject::vfn_N` on a bare base pointer faults.
-//
-// Signatures mirror the declaration block in ph_physics.hpp (≈ lines
-// 2061-2093).  Any slot that returns a pointer returns nullptr; any
-// int-returning slot returns 0; void-returning slots are empty.
-// ─────────────────────────────────────────────────────────────────────────────
-void* phObject::vfn_1(void* a) {
-    (void)a;
-    return nullptr;
-}
-
-void phObject::vfn_2() {
-}
-
-void phObject::vfn_3() {
-}
-
-void phObject::vfn_4() {
-}
-
-void* phObject::vfn_5() {
-    return nullptr;
-}
-
-void* phObject::vfn_6() {
-    return nullptr;
-}
-
-void* phObject::vfn_7() {
-    return nullptr;
-}
-
-void* phObject::vfn_8() {
-    return nullptr;
-}
-
-void* phObject::vfn_9() {
-    return nullptr;
-}
-
-void* phObject::vfn_10() {
-    return nullptr;
-}
-
-void* phObject::vfn_17(void* a) {
-    (void)a;
-    return nullptr;
-}
-
-void phObject::vfn_20() {
-}
-
-void* phObject::vfn_21() {
-    return nullptr;
-}
-
-void* phObject::vfn_22() {
-    return nullptr;
-}
-
-void* phObject::vfn_23() {
-    return nullptr;
-}
-
-void* phObject::vfn_24() {
-    return nullptr;
-}
-
-void* phObject::vfn_25() {
-    return nullptr;
-}
-
-void* phObject::vfn_26() {
-    return nullptr;
-}
-
-void* phObject::vfn_27() {
-    return nullptr;
-}
-
-void* phObject::vfn_28() {
-    return nullptr;
-}
-
-void* phObject::vfn_29() {
-    return nullptr;
-}
-
-void* phObject::vfn_30() {
-    return nullptr;
-}
-
-void* phObject::vfn_31() {
-    return nullptr;
 }
