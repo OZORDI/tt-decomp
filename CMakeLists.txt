@@ -95,6 +95,12 @@ set(SOURCES
     src/rage/core/io_input.cpp
     src/rage/core/main.c
     src/rage/rage_grm.cpp
+    src/rage/grmodel/grm_shader.cpp
+    src/rage/grmodel/grm_shader_var.cpp
+    src/rage/grmodel/grm_shader_fx.cpp
+    src/rage/grmodel/grm_shader_preset.cpp
+    src/rage/grmodel/grm_shader_factory.cpp
+    src/rage/grmodel/grm_shader_group.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/rage_xml.cpp
     src/rage/data/at_types.cpp
@@ -394,9 +400,21 @@ set(SOURCES
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
+    src/graphics/gamma_control.cpp
+    src/graphics/grc_draw.cpp
+    src/graphics/grc_effect.cpp
+    src/graphics/grc_font.cpp
+    src/graphics/grc_image.cpp
     src/graphics/grc_render.cpp
-    src/graphics/texture_reference.cpp
+    src/graphics/grc_setup.cpp
+    src/graphics/grc_state.cpp
+    src/graphics/grc_texture.cpp
+    src/graphics/grc_texture_xenon.cpp
+    src/graphics/grc_tiling.cpp
+    src/graphics/grc_viewport.cpp
+    src/graphics/host_window.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp

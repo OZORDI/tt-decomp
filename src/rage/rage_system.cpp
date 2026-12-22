@@ -30,7 +30,6 @@ extern "C" {
     void rage_ReleaseTextureRef(void* ptr, int flags);               // @ 0x820EE988
     void rage_ReleaseShaderGroup(void* ptr, int flags);              // @ 0x821AA680
     void rage_ReleaseMaterial(void* ptr, int flags);                 // @ 0x8212DCE8
-    void rage_ReleaseModelData(void* ptr, int flags);                // @ 0x820EEA18
     void ph_CopyStringToBuffer(char* dest, const char* src,
                                 int maxLen);                         // @ 0x820F0908
     extern "C" int _stricmp(const char* s1, const char* s2);
@@ -58,7 +57,6 @@ extern void*    g_sdaBasePtr;
 // ─────────────────────────────────────────────────────────────────────────────
 static void* const kVtable_rage_datBase        = (void*)0x820276C4;  // rage::datBase
 static void* const kVtable_rage_crAnimFrame    = (void*)0x8204FCBC;  // rage::crAnimFrame
-static void* const kVtable_rage_grmShaderPreset= (void*)0x8202F668;  // rage::grmShaderPreset
 static void* const kVtable_msgMsgSink          = (void*)0x82027B34;  // msgMsgSink
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -298,65 +296,6 @@ void rage_ApplyDeviceRenderState(void* stateObj) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// rage_DestroyMultiResourceObject @ 0x820EEA70 | size: 0xA4
-//
-// Cascading destructor that releases up to four different resource types
-// from an object, then frees the object's root data pointer. Each resource
-// has an ownership flag at a separate offset that controls whether the
-// resource should be released.
-//
-// Layout:
-//   +0:  root data pointer          +12: root data ownership flag
-//   +4:  material pointer           (no separate ownership - always checked)
-//   +16: shader group pointer       +24: shader group ownership flag
-//   +28: texture ref pointer        +36: texture ref ownership flag
-//   +40: vertex buffer pointer      +48: vertex buffer ownership flag
-// ─────────────────────────────────────────────────────────────────────────────
-void rage_DestroyMultiResourceObject(void* obj) {
-    // Release vertex buffer at offset +40 if ownership flag (+48) is set
-    int32_t ownsVertexBuffer = *(int32_t*)((uint8_t*)obj + 48);
-    if (ownsVertexBuffer != 0) {
-        void* vertexBuffer = *(void**)((uint8_t*)obj + 40);
-        rage_free(vertexBuffer);
-    }
-
-    // Release texture ref at offset +28 if ownership flag (+36) is set
-    int32_t ownsTextureRef = *(int32_t*)((uint8_t*)obj + 36);
-    if (ownsTextureRef != 0) {
-        void* textureRef = *(void**)((uint8_t*)obj + 28);
-        if (textureRef != nullptr) {
-            rage_ReleaseTextureRef(textureRef, 3);
-        }
-    }
-
-    // Release shader group at offset +16 if ownership flag (+24) is set
-    int32_t ownsShaderGroup = *(int32_t*)((uint8_t*)obj + 24);
-    if (ownsShaderGroup != 0) {
-        void* shaderGroup = *(void**)((uint8_t*)obj + 16);
-        if (shaderGroup != nullptr) {
-            rage_ReleaseShaderGroup(shaderGroup, 3);
-        }
-    }
-
-    // Release material data at offset +4 if ownership flag (+12) is set
-    int32_t ownsMaterial = *(int32_t*)((uint8_t*)obj + 12);
-    if (ownsMaterial != 0) {
-        void* materialPtr = *(void**)((uint8_t*)obj + 4);
-        if (materialPtr == nullptr) {
-            // No material - just free the root data and return
-            void* rootData = *(void**)obj;
-            rage_free(rootData);
-            return;
-        }
-        rage_ReleaseMaterial(materialPtr, 3);
-    }
-
-    // Free root data pointer at offset +0
-    void* rootData = *(void**)obj;
-    rage_free(rootData);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // rage_DestroyAnimElement @ 0x820E39C0 | size: 0x90
 //
 // Destroys a single animation element that contains four dynamically
@@ -412,213 +351,19 @@ void rage_DestroyAnimElement(void* element) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// rage_StringAppend @ 0x820F0888 | size: 0x7C
-//
-// Appends a source string to a destination buffer, respecting a maximum
-// buffer size. Finds the end of the existing string in dest, then copies
-// characters from src until either src is exhausted or the buffer is full.
-// Always null-terminates the result.
-//
-// Parameters:
-//   dest    - Destination buffer (may already contain a string)
-//   src     - Source string to append
-//   maxLen  - Maximum total buffer size including null terminator
-// ─────────────────────────────────────────────────────────────────────────────
-void rage_StringAppend(char* dest, const char* src, int maxLen) {
-    // Find the length of the existing string in dest
-    int destLen = 0;
-    if (dest != nullptr) {
-        const char* p = dest;
-        while (*p != '\0') {
-            p++;
-        }
-        destLen = (int)(p - dest);
-    }
-
-    // Calculate remaining space (minus 1 for null terminator)
-    int remaining = maxLen - destLen - 1;
-    char* writePos = dest + destLen;
-
-    // Copy characters from src while there is space
-    while (*src != '\0') {
-        if (remaining <= 0) {
-            break;
-        }
-        *writePos = *src;
-        src++;
-        writePos++;
-        remaining--;
-    }
-
-    // Null-terminate
-    *writePos = '\0';
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// rage_DestroyModelGeomData @ 0x820F12E0 | size: 0x68
-//
-// Cleans up a model geometry data structure. Frees the sub-data at offset +12
-// if the ownership flag at offset +20 is set, then releases the root object
-// at offset +0 via rage_ReleaseModelData if ownership flag at offset +8 is
-// set. Finally frees the container itself.
-//
-// Called by rage_1028, rage_44F8, rage_47C0 (model geometry builders).
-// ─────────────────────────────────────────────────────────────────────────────
-void rage_DestroyModelGeomData(void* obj) {
-    // Free sub-data at offset +12 if ownership flag (+20) is set
-    int32_t ownsSubData = *(int32_t*)((uint8_t*)obj + 20);
-    if (ownsSubData != 0) {
-        void* subData = *(void**)((uint8_t*)obj + 12);
-        rage_free(subData);
-    }
-
-    // Release root data at offset +0 if ownership flag (+8) is set
-    int32_t ownsRootData = *(int32_t*)((uint8_t*)obj + 8);
-    if (ownsRootData != 0) {
-        void* rootData = *(void**)obj;
-        if (rootData == nullptr) {
-            // No root data - just free the container
-            rage_free(obj);
-            return;
-        }
-        rage_ReleaseModelData(rootData, 3);
-    }
-
-    // Free the container
-    rage_free(obj);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Additional external declarations for new functions
 // ─────────────────────────────────────────────────────────────────────────────
 extern "C" {
-    void grmShaderParam_ReleaseValues(void* obj);                    // @ 0x820F6348
     void cmOperator_CopyFrom(void* dest, void* src);                // @ 0x82126998
-    void grmShaderFx_Destroy(void* obj, int flags);                  // @ 0x820EF008 (self-recursive)
     void msgMsgSink_Cleanup(void* obj);                              // @ 0x821A8070
     void atSingleton_DestroyContents(void* obj);                     // @ 0x8214BE18
     void* parMember_LookupStruct(void* obj, void* r4_param);        // @ 0x8234B968
     void* parMember_FindField(void* obj, void* structDef);           // @ 0x8234BBC0
     void parMember_StoreField(void* obj, void* value);               // @ 0x8234D620
     void parMember_CleanupContext(void* ctx);                        // @ 0x8234AEA0
-    void rage_DecrefAndRelease(void* obj);                           // @ 0x820C2E18
     void grmShaderPtrArray_DestroyEntries(void* dataPtr, int flags); // @ 0x821240F8 (forward decl)
 }
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// grmShaderParam_ReleaseByType @ 0x820F6408 | size: 0x7C
-//
-// Releases the data pointer held by a shader parameter based on its type tag.
-// Type 6: managed reference release. Type 8/9: simple heap free.
-// Any other type: just clears the type tag.
-//
-// Layout:
-//   +0:  data pointer
-//   +20: type tag (uint32_t)
-// ─────────────────────────────────────────────────────────────────────────────
-void grmShaderParam_ReleaseByType(void* param) {
-    uint32_t type = *(uint32_t*)((uint8_t*)param + 20);
-
-    if (type == 6) {
-        // Managed reference - release through ref manager
-        void* data = *(void**)param;
-        if (data != nullptr) {
-            rage_DecrefAndRelease(data);
-        }
-        *(uint32_t*)((uint8_t*)param + 20) = 0;
-        return;
-    }
-
-    if (type == 8) {
-        void* data = *(void**)param;
-        rage_free(data);
-        *(uint32_t*)((uint8_t*)param + 20) = 0;
-        return;
-    }
-
-    if (type == 9) {
-        void* data = *(void**)param;
-        rage_free(data);
-        *(uint32_t*)((uint8_t*)param + 20) = 0;
-        return;
-    }
-
-    // Unknown or no-op type - just clear
-    *(uint32_t*)((uint8_t*)param + 20) = 0;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// grmShaderFx_Destroy @ 0x820EF008 | size: 0x54
-//
-// Destructor for rage::grmShaderFx. Releases shader parameters, frees the
-// parameter data buffer at +16, recursively destroys the linked sibling
-// shader at +24, then frees the object itself.
-//
-// Called by grmShaderFx_vfn_0, grmShaderPreset_Destroy, grmShaderBasicClamped.
-// ─────────────────────────────────────────────────────────────────────────────
-void grmShaderFx_Destroy(void* obj, int flags) {
-    // Release all shader parameter values
-    grmShaderParam_ReleaseValues(obj);
-
-    // Free the parameter data buffer at offset +16
-    void* paramData = *(void**)((uint8_t*)obj + 16);
-    rage_free(paramData);
-
-    // Recursively destroy linked sibling shader at offset +24
-    void* sibling = *(void**)((uint8_t*)obj + 24);
-    if (sibling != nullptr) {
-        grmShaderFx_Destroy(sibling, 1);
-    }
-
-    // Free the shader object itself
-    rage_free(obj);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// grmShaderPreset_Destroy @ 0x820F5710 | size: 0x84
-//
-// Destructor for rage::grmShaderPreset. Resets vtable to grmShaderPreset,
-// frees internal buffers, destroys the linked shader FX, releases the
-// sub-object at +12 via virtual destructor, then resets vtable to datBase.
-//
-// Layout:
-//   +0:  vtable pointer
-//   +4:  sub-object pointer (with virtual dtor)
-//   +8:  buffer pointer (freed directly)
-//   +12: sub-object pointer (with virtual dtor)
-//   +20: buffer pointer (freed directly)
-// ─────────────────────────────────────────────────────────────────────────────
-void grmShaderPreset_Destroy(void* obj) {
-    // Set vtable to rage::grmShaderPreset
-    *(void**)obj = kVtable_rage_grmShaderPreset;
-
-    // Free buffer at offset +8
-    void* buffer1 = *(void**)((uint8_t*)obj + 8);
-    rage_free(buffer1);
-
-    // Free buffer at offset +20
-    void* buffer2 = *(void**)((uint8_t*)obj + 20);
-    rage_free(buffer2);
-
-    // Destroy linked shader FX at offset +4
-    void* shaderFx = *(void**)((uint8_t*)obj + 4);
-    if (shaderFx != nullptr) {
-        grmShaderFx_Destroy(shaderFx, 1);
-    }
-
-    // Release sub-object at offset +12 via virtual destructor (slot 0)
-    void* subObj = *(void**)((uint8_t*)obj + 12);
-    if (subObj != nullptr) {
-        void** vtable = *(void***)subObj;
-        typedef void (*DtorFn)(void*, int);
-        DtorFn dtorFn = (DtorFn)vtable[0];
-        dtorFn(subObj, 1);
-    }
-
-    // Reset vtable to rage::datBase
-    *(void**)obj = kVtable_rage_datBase;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // atArray_ClearOwned16 @ 0x82122C00 | size: 0x60

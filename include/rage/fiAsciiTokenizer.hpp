@@ -59,6 +59,8 @@ public:
     /** Read one token and compare it with `expected`, ignoring case. The original result of
      *  the comparison is left in r3 but no caller uses it. */
     void ExpectToken(const char* expected);                               // @ 0x822E58A8
+    /** Reads up to the end of the line. */
+    void SkipLine();                                                      // @ 0x822E5C00
 
     // Same fields, in the same order, as fiAsciiTokenizerState after its vtable word.
     enum LineState : std::int32_t {

@@ -24,20 +24,17 @@ bool g_cm_localRestart = false;  // @ 0x82606563  value of the cmLocalRestart op
 // ============================================================================
 
 /**
- * g_pTextureFactory
- * 
- * Pointer to the global texture factory instance.
- * Used by grcTextureReferenceBase for texture management.
+ * g_pNoneTexture @ 0x825EBA20
+ *
+ * The texture "none", used where a texture is missing.
  */
-extern "C" { void* g_pTextureFactory = nullptr; }
+extern "C" { void* g_pNoneTexture = nullptr; }
 
 /**
- * g_bTextureEndianDirty
- * 
- * Flag indicating whether texture endianness needs to be corrected.
- * Xbox 360 is big-endian, modern platforms are little-endian.
- * Used by grcTextureReferenceBase::Serialize.
+ * g_bTextureEndianDirty @ 0x82606562
+ *
+ * Resource files are written for the other byte order.
  */
-bool g_bTextureEndianDirty = true;  // Always true on little-endian platforms
+bool g_bTextureEndianDirty = false;
 
 } // namespace rage

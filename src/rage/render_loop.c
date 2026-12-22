@@ -661,7 +661,7 @@ extern void grcDevice_shutdown(void);
 extern void grcDevice_shutdownAlt(void);
 
 /* GRC device shutdown condition flag @ 0x825CA8B8 (check +4 offset). */
-extern uint8_t g_grcDeviceState[8];  /* lbl_825CA8B8 */
+extern uint8_t g_unk_825CA8B8[8];  /* lbl_825CA8B8 */
 
 /* Net system singleton pointer @ 0x8271A374 */
 extern void* g_pNetSystem;
@@ -733,7 +733,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
 
     /* 8. Conditional grcDevice shutdown. */
     {
-        uint32_t devState = *(uint32_t*)(g_grcDeviceState + 4);
+        uint32_t devState = *(uint32_t*)(g_unk_825CA8B8 + 4);
         if (devState == 0) {
             grcDevice_shutdown();
         } else {
