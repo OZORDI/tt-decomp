@@ -28,16 +28,12 @@ static Fn GetLevelFunction(int32_t slot) {
 }
 
 /**
- * cmProbe::Evaluate — the "evaluated" test is inlined in each getter; the query is @ 0x822796F0 | size: 0x184.
+ * cmProbe::Query @ 0x822796F0 | size: 0x188
  *
  * The level's functions have not been identified beyond their slots. They fill in the first 0x40 bytes of the probe,
  * and the constant arguments are passed as in the original (-1 and 7 look like type masks).
  */
-void cmProbe::Evaluate() {
-    if (m_evaluated) {
-        return;
-    }
-
+void cmProbe::Query() {
     void* const pLevel = lbl_826065E4;
     switch (m_shape) {
     case kSegment: {
@@ -64,7 +60,6 @@ void cmProbe::Evaluate() {
     default:
         break;
     }
-    m_evaluated = true;
 }
 
 // ── Probe operators ──────────────────────────────────────────────────────────────────────────────────────────────────

@@ -139,7 +139,7 @@ int32_t cmNodePort::GetDim() const {
 }
 
 /**
- * cmMatchPorts — shared by 0x821854C8, 0x82185698 and 0x82185868.
+ * cmMatchPorts — expanded inline in the three copies of MatchSignature below.
  *
  * The last input that is not CM_DIM_NONE gives the number of ports the signature needs. Inputs before it are compared
  * even when they are CM_DIM_NONE. A signature without inputs always matches.
@@ -162,6 +162,18 @@ bool cmMatchPorts(const cmNodePort* pPorts, int32_t numPorts, const cmPortSignat
     }
     return true;
 }
+
+template <int N>
+bool cmNaryOperator<N>::MatchSignature(const cmPortSignature& signature) {
+    if (!cmMatchPorts(m_aPorts, m_numPorts, signature)) {
+        return false;
+    }
+    m_outputType = signature.m_output;
+    return true;
+}
+template bool cmNaryOperator<1>::MatchSignature(const cmPortSignature& signature);  // 0x821854C8 | size: 0x1D0
+template bool cmNaryOperator<2>::MatchSignature(const cmPortSignature& signature);  // 0x82185698 | size: 0x1D0
+template bool cmNaryOperator<3>::MatchSignature(const cmPortSignature& signature);  // 0x82185868 | size: 0x1D0
 
 /** cmVisitPort @ 0x82271038 | size: 0x78 — visits the operator behind a port, then that operator's own ports. */
 void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor) {

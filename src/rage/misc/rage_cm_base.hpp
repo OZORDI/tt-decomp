@@ -88,8 +88,7 @@ public:
     void VisitPorts(cmPortVisitor* /*pVisitor*/) override {}
 };
 
-// Whether the port types equal the signature's inputs. The per-port-count copies in the original, which also store the
-// output type, are at 0x821854C8 (N = 1), 0x82185698 (N = 2) and 0x82185868 (N = 3).
+// Whether the port types equal the signature's inputs.
 bool cmMatchPorts(const cmNodePort* pPorts, int32_t numPorts, const cmPortSignature& signature);
 
 /** cmNaryOperator — operator with a fixed number of ports. */
@@ -109,12 +108,15 @@ public:
     }
 
 protected:
+    // Sets m_outputType and returns true if the port types equal the signature's inputs.
+    // @ 0x821854C8, 0x82185698 and 0x82185868 for N = 1, 2 and 3
+    bool MatchSignature(const cmPortSignature& signature);
+
     // Takes the first signature that matches the connected ports. If none does, m_outputType is left alone.
     template <int NumSignatures>
     void ChooseSignature(const cmPortSignature (&aSignatures)[NumSignatures]) {
-        for (const cmPortSignature& signature : aSignatures) {
-            if (cmMatchPorts(m_aPorts, m_numPorts, signature)) {
-                m_outputType = signature.m_output;
+        for (const cmPortSignature signature : aSignatures) {
+            if (MatchSignature(signature)) {
                 return;
             }
         }

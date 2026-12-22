@@ -41,9 +41,25 @@ protected:
     std::vector<std::unique_ptr<cmValue>> m_aValues;  // +0x04  array, u16 count, u16 capacity
 };
 
+/** cmNameIndex — finds indices by name. Names are kept only as case-insensitive hashes. */
+class cmNameIndex {
+public:
+    void Add(const char* const& pName, const int32_t& index);  // @ 0x82275FC8
+    void Sort();                                               // inlined in the original; needed before Find
+    int32_t Find(const char* pName) const;                     // inlined in the original; -1 for an unknown name
+
+private:
+    struct Entry {
+        uint32_t m_hash;   // +0x00
+        int32_t  m_index;  // +0x04
+    };
+
+    bool               m_isSorted = false;  // +0x00
+    std::vector<Entry> m_aEntries;          // +0x04  array, u16 count, u16 capacity
+};
+
 /**
- * cmNamedValueSet — value set that can also be searched by name. Names are kept only as case-insensitive hashes.
- * FinishAdding has to be called before FindIndex.
+ * cmNamedValueSet — value set that can also be searched by name. FinishAdding has to be called before FindIndex.
  * vtable @ 0x820373AC
  */
 class cmNamedValueSet : public cmValueSet {
@@ -59,21 +75,13 @@ public:
     void FinishAdding() override;                                // @ 0x82275C68
 
 private:
-    struct NameEntry {
-        uint32_t m_hash;   // +0x00
-        int32_t  m_index;  // +0x04
-    };
-
-    void AddName(const char* pName, int32_t index);  // @ 0x82275FC8
-
-    bool                   m_isSorted = false;  // +0x0C
-    std::vector<NameEntry> m_aNames;            // +0x10  array, u16 count, u16 capacity
+    cmNameIndex m_names;  // +0x0C
 };
 
 /**
  * cmHashName — hash of a name, ignoring case and the difference between slash and backslash. A leading quote is
- * skipped and then the name ends at the next one.
+ * skipped and then the name ends at the next one. The second argument is not read; callers pass 0.
  */
-uint32_t cmHashName(const char* pName, uint32_t seed);  // @ 0x82165388
+uint32_t cmHashName(const char* pName, uint32_t unused);  // @ 0x82165388
 
 }  // namespace rage

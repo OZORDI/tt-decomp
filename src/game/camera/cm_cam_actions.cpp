@@ -53,29 +53,14 @@ extern "C" float WrapValueInRange(float value, float min, float max) {
     return value;
 }
 
+void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
+void Vector_RotateY(float* vector, float angle);  // @ 0x8223AB70
+
 static float Length(const cmVec4& v) { return std::sqrt(cmDot3(v, v)); }
 
 static cmVec4 Normalize(const cmVec4& v) {
     const float length = Length(v);
     return length != 0.0f ? v * (1.0f / length) : cmVec4{};
-}
-
-/** RotateX @ 0x8223AB00 | size: 0x6C */
-static void RotateX(cmVec4& v, float angle) {
-    const float sine = std::sin(angle);
-    const float cosine = std::cos(angle);
-    const float y = v.y;
-    v.y = y * cosine - v.z * sine;
-    v.z = v.z * cosine + y * sine;
-}
-
-/** RotateY @ 0x8223AB70 | size: 0x6C */
-static void RotateY(cmVec4& v, float angle) {
-    const float sine = std::sin(angle);
-    const float cosine = std::cos(angle);
-    const float x = v.x;
-    v.x = x * cosine + v.z * sine;
-    v.z = v.z * cosine - x * sine;
 }
 
 /**
@@ -94,24 +79,11 @@ static cmVec4 RotateAboutAxis(const cmVec4& v, cmVec4 axis, float angle) {
     return v * cosine + cross * sine + axis * (cmDot3(axis, v) * (1.0f - cosine));
 }
 
-/** AngleBetween @ 0x8223ABE0 | size: 0xCC — unsigned; 0 if either vector has no length. */
-static float AngleBetween(const cmVec4& a, const cmVec4& b) {
-    const float lengths = std::sqrt(cmDot3(b, b) * cmDot3(a, a));
-    if (lengths == 0.0f) {
-        return 0.0f;
-    }
-    const float cosine = cmDot3(a, b) / lengths;
-    if (cosine > 0.9999999f) {
-        return 0.0f;
-    }
-    return cosine < -1.0f ? kPi : std::acos(cosine);
-}
-
 /** GetYawTo @ 0x82179668 | size: 0xBC — yaw that faces from one point to another. */
 static float GetYawTo(const cmVec4& from, const cmVec4& to) {
     cmVec4 direction = to - from;
     direction.y = 0.0f;
-    const float angle = AngleBetween(direction, {0.0f, 0.0f, -1.0f, 0.0f});
+    const float angle = cmAngleBetween(direction, {0.0f, 0.0f, -1.0f, 0.0f});
     return direction.x > 0.0f ? -angle : angle;
 }
 
@@ -145,8 +117,8 @@ static LookAtAngles GetLookAtAngles(const cmVec4& from, const cmVec4& to, const 
     angles.m_roll = 0.0f;
     if (pUp != nullptr) {
         cmVec4 up = *pUp;
-        RotateX(up, -angles.m_pitch);
-        RotateY(up, -angles.m_yaw);
+        Vector_RotateX(&up.x, -angles.m_pitch);
+        Vector_RotateY(&up.x, -angles.m_yaw);
         up.z = 0.0f;
         up = Normalize(up);
         angles.m_roll = std::atan2(up.x, up.y);
@@ -230,7 +202,7 @@ static cmVec4 GetPlatformPosition(const cmCamSample* pSample) {
 static cmVec4 GetCameraPosition(const cmCamSample* pSample) {
     cmVec4 offset = {GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_Y),
                      GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_Z), 0.0f};
-    RotateY(offset, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
+    Vector_RotateY(&offset.x, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
     return offset + GetPlatformPosition(pSample);
 }
 
@@ -495,7 +467,7 @@ void CamSample_TwoPointAlignment(cmCamSample* pSample, const cmAction* pAction) 
     const float pitch = pAction->ReadPortFloat(3);
     const float distance = pAction->ReadPortFloat(4);
 
-    RotateY(nearPoint, GetYawTo(platform, farPoint));
+    Vector_RotateY(&nearPoint.x, GetYawTo(platform, farPoint));
     nearPoint = nearPoint + platform;
 
     const cmVec4 toFar = farPoint - nearPoint;
@@ -548,7 +520,7 @@ void CamSample_Drive(cmCamSample* pSample, const cmAction* pAction) {
     // The turning speed scales with the forward speed.
     const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction) + time * turn * speed;
     cmVec4 forward = {0.0f, 0.0f, 1.0f, 0.0f};
-    RotateY(forward, bearing);
+    Vector_RotateY(&forward.x, bearing);
     const cmVec4 position = ReadFlatPlatform(pSample, pAction) + forward * (time * speed * kMoveScale);
 
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
@@ -570,7 +542,7 @@ void CamSample_Pivot(cmCamSample* pSample, const cmAction* pAction) {
 
     cmVec4 offset = ReadFlatPlatform(pSample, pAction) - pivot;
     const float bearing = std::atan2(offset.x, offset.z);
-    RotateY(offset, angle * factor);
+    Vector_RotateY(&offset.x, angle * factor);
     const cmVec4 position = offset + pivot;
 
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
@@ -720,7 +692,7 @@ void CamSample_FromPlatform(cmCamSample* pSample, const cmAction* pAction) {
 static void WriteTurnedOffset(cmCamSample* pSample, const cmAction* pAction, float angle) {
     cmVec4 offset = {ReadSlot(pSample, CAM_SLOT_OFFSET_X, pAction), 0.0f,
                      ReadSlot(pSample, CAM_SLOT_OFFSET_Z, pAction), 0.0f};
-    RotateY(offset, angle);
+    Vector_RotateY(&offset.x, angle);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_OFFSET_X, offset.x);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_OFFSET_Z, offset.z);
 }
