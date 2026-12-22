@@ -128,6 +128,7 @@ set(SOURCES
     src/rage/animation/anim_blend.cpp
     src/rage/animation/anim_clip.cpp
     src/rage/animation/anim_frame.cpp
+    src/rage/animation/motion_clip_factory.cpp
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
@@ -188,10 +189,14 @@ set(SOURCES
     src/game/creature/pong_creature.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
+    src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
+    src/game/creature/locomotion_movement.cpp
+    src/game/creature/locomotion_settings.cpp
     src/game/creature/locomotion_state.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
+    src/game/creature/pong_locomotion_controller.cpp
     src/game/creature/pong_mover.cpp
     src/game/creature/rmc_drawable.cpp
     src/game/drill/pong_drill.cpp

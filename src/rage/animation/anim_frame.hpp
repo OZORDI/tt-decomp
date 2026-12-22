@@ -24,6 +24,7 @@ struct AnimFrame {
     uint32_t  m_unk04;     // +0x04
     AnimDof** m_dofs;      // +0x08
     uint16_t  m_dofCount;  // +0x0C
+    uint16_t  m_dofCapacity;  // +0x0E  0 when m_dofs is not owned
 };
 
 /** rage::crAnimation (vtable @ 0x8204FCB0). Channels are sorted by (type, id). */
@@ -147,6 +148,9 @@ bool AnimFrame_HasMoverDofs(const AnimFrame* frame);
 
 /** Matrix from the type 5 and 6 dofs, or from the root when those are absent. @ 0x822E0A30 */
 float* AnimFrame_GetMoverMatrix(float* matrix, const AnimFrame* frame);
+
+/** Deletes the dofs of a frame and frees their array. @ 0x8224AC28 */
+void AnimFrame_Clear(AnimFrame* frame);
 
 /** Destroys a frame through its virtual destructor; nullptr is allowed. */
 void AnimFrame_Delete(AnimFrame* frame);

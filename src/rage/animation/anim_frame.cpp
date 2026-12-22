@@ -8,6 +8,8 @@
 
 #include <cstring>
 
+extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
+
 // Dof types used as an alternative root transform (see AnimFrame_GetMoverMatrix).
 static const uint8_t kMoverTranslationType = 5;
 static const uint8_t kMoverRotationType    = 6;
@@ -137,6 +139,19 @@ float* AnimFrame_GetMoverMatrix(float* matrix, const AnimFrame* frame) {
         AnimFrame_GetMatrix(frame, kAnimDofTranslation, kAnimDofRotation, 0, matrix);
     }
     return matrix;
+}
+
+/** AnimFrame_Clear @ 0x8224AC28 | size: 0x78. Slot 2 of the frame deletes a dof. */
+void AnimFrame_Clear(AnimFrame* frame) {
+    const int count = frame->m_dofCount;
+    for (int i = 0; i < count; i++) {
+        ((void (*)(AnimFrame*, AnimDof*))frame->m_vtable[2])(frame, frame->m_dofs[i]);
+        frame->m_dofs[i] = nullptr;
+    }
+    rage_free(frame->m_dofs);
+    frame->m_dofs = nullptr;
+    frame->m_dofCount = 0;
+    frame->m_dofCapacity = 0;
 }
 
 /** The "if (frame) delete frame" sequence of the original. */

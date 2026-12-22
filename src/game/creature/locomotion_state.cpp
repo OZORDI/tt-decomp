@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "locomotion_state.hpp"
+#include "locomotion_controller.hpp"
 
 #include "globals.h"
 #include "rage/animation/anim_math.hpp"
@@ -114,10 +114,10 @@ bool LocomotionState::Load(rage::fiAsciiTokenizer* tokenizer) {
         } else if (MatchToken(tokenizer, "overlay")) {
             if (MatchToken(tokenizer, "anim")) {
                 ReadName(tokenizer, name);
-                m_overlayClip = m_owner->m_animSource->FindClip(name);
+                m_overlayClip = m_owner->m_controller->FindClip(name);
             } else if (MatchToken(tokenizer, "bone")) {
                 ReadName(tokenizer, name);
-                AnimSkeletonData* skeletonData = m_owner->m_animSource->m_skeletonData;
+                AnimSkeletonData* skeletonData = m_owner->m_controller->m_skeletonData;
                 m_firstOverlayBone = (AnimBone*)AnimSkeletonData_FindBone(skeletonData, name, 0, 0);
                 if (m_firstOverlayBone) {
                     // The range ends at the last bone below the named one.
@@ -218,7 +218,7 @@ void LocomotionState::ApplyOverlay(AnimFrame* frame) {
     AnimClip_Sample(m_overlayClip, 0.0f, m_blendFrame, true, true);
 
     AnimBoneRangeFilter range = {};
-    range.m_skeleton = m_owner->m_animSource->m_skeletonData;
+    range.m_skeleton = m_owner->m_controller->m_skeletonData;
     range.m_firstBone = m_firstOverlayBone->m_index;
     range.m_lastBone = m_lastOverlayBone->m_index;
     AnimFrame_Blend(frame, m_blendFrame, nullptr, AnimFilter_BoneRange, &range, 1.0f,
@@ -273,7 +273,7 @@ float LocomotionStateAnim::RandomAlternativeDelay() const {
 void LocomotionStateAnim::Start(const float* world) {
     Stop();
 
-    LocomotionAnimSource* source = m_owner->m_animSource;
+    LocomotionController* source = m_owner->m_controller;
     m_clip = SelectClip(&m_baseClips, source->GetSpeedIndex(), source->m_stanceIndex);
     m_startClip = m_clip;
     m_playingBase = true;
@@ -299,7 +299,7 @@ bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::f
     m_speedIndex = MatchName(tokenizer, kSpeedNames);
 
     ReadName(tokenizer, name);
-    AnimClip* clip = state->m_owner->m_animSource->FindClip(name);
+    AnimClip* clip = state->m_owner->m_controller->FindClip(name);
     if (!clip) {
         nop_8240E6D0("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", "", name);
         return false;
@@ -319,7 +319,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
         if (MatchToken(tokenizer, "anim")) {
             ReadName(tokenizer, name);
             m_baseClips.Resize(1);
-            AnimClip* clip = m_owner->m_animSource->FindClip(name);
+            AnimClip* clip = m_owner->m_controller->FindClip(name);
             if (!clip) {
                 nop_8240E6D0("LocomotionStateAnim::Load - failed to load anim file '%s%s", "", name);
                 return false;
@@ -373,7 +373,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
 void LocomotionStateAnim::Update(float timeStep) {
     LocomotionState::Update(timeStep);
 
-    LocomotionAnimSource* source = m_owner->m_animSource;
+    LocomotionController* source = m_owner->m_controller;
     const float step = m_rateScale * m_speedup * timeStep;
     float root[16];
 
@@ -459,7 +459,7 @@ void LocomotionStateAnim::Stop() {
  * read before that state is replaced and must exist.
  */
 void LocomotionStateAnim::BlendFrom(LocomotionState* from, float duration, float phase) {
-    m_clip = SelectClip(&m_baseClips, m_owner->m_animSource->GetSpeedIndex(), -1);
+    m_clip = SelectClip(&m_baseClips, m_owner->m_controller->GetSpeedIndex(), -1);
     m_startClip = m_clip;
     m_playingBase = true;
     m_alternativeDelay = RandomAlternativeDelay();

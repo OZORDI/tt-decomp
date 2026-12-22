@@ -20,30 +20,61 @@ namespace rage {
 class fiAsciiTokenizer;
 }
 
-/** Supplies clips and playback settings to the states. The original class is not identified. */
-struct LocomotionAnimSource {
-    virtual void      vfn_0() = 0;
-    virtual void      vfn_1() = 0;
-    virtual void      vfn_2() = 0;
-    virtual void      vfn_3() = 0;
-    virtual AnimClip* FindClip(const char* name) = 0;  // [4]
-    virtual void      vfn_5() = 0;
-    virtual int       GetSpeedIndex() = 0;             // [6]
-    /** Called while an alternative clip plays, with its normalised times before and after a step. */
-    virtual void      OnClipAdvanced(const char* clipName, float from, float to) = 0;  // [7]
-    /** True while no alternative idle clip may start. */
-    virtual bool      AreAlternativesBlocked() = 0;    // [8]
+struct LocomotionController;
+struct LocomotionState;
 
-    AnimSkeletonData* m_skeletonData;  // +0x04
-    uint8_t           m_pad08[0x94];   // +0x08
-    int32_t           m_stanceIndex;   // +0x9C
+/** An array that owns its elements when its capacity is not 0. */
+template <class T>
+struct LocomotionArray {
+    T*       m_elements = nullptr;  // +0x00
+    uint16_t m_count = 0;           // +0x04
+    uint16_t m_capacity = 0;        // +0x06
+
+    LocomotionArray() = default;
+    LocomotionArray(const LocomotionArray&) = delete;
+    LocomotionArray& operator=(const LocomotionArray&) = delete;
+    ~LocomotionArray() {
+        if (m_capacity != 0) {
+            delete[] m_elements;
+        }
+    }
+
+    void Clear() {
+        delete[] m_elements;
+        m_elements = nullptr;
+        m_count = 0;
+        m_capacity = 0;
+    }
+
+    T& operator[](int index) const { return m_elements[index]; }
 };
 
-/** Object a state belongs to. Only the two members the states read are known. */
-struct LocomotionOwner {
-    uint8_t               m_pad00[0x20];  // +0x00
-    float                 m_matrix[16];   // +0x20
-    LocomotionAnimSource* m_animSource;   // +0x60
+/** The states of a controller and which of them plays. Part of LocomotionController. */
+struct LocomotionBlender {
+    ~LocomotionBlender() { DestroyStates(); }
+
+    /** Deletes all states. @ 0x820E3548 */
+    void DestroyStates();
+
+    /**
+     * Blends to another state. The two headings and the magnitude are where
+     * the new state starts; phase is passed on to its BlendFrom.
+     * @ 0x820E3600
+     */
+    void StartState(int stateIndex, float duration, float heading, float fromHeading, float magnitude, float phase);
+
+    /** Advances the state that plays by timeStep, played at the given rate. Expanded inline. */
+    void Advance(float timeStep, float rate);
+
+    LocomotionState*                  m_state;       // +0x00  nullptr until the controller has started
+    float                             m_stateTime;   // +0x04
+    float                             m_phase;       // +0x08  progress of m_state before the last step
+    float                             m_scaledStep;  // +0x0C
+    LocomotionArray<LocomotionState*> m_states;      // +0x10
+    uint8_t                           m_pad18[8];    // +0x18
+    alignas(16) float                 m_matrix[16];  // +0x20
+    LocomotionController*             m_controller;  // +0x60
+    uint8_t                           m_pad64[0x0C]; // +0x64
 };
 
 /** Base class of the states (vtable @ 0x8202E154). */
@@ -62,15 +93,17 @@ struct LocomotionState {
     virtual float GetDuration() { return 0.0f; }       // [11]
     virtual float GetProgress();                // [12] @ 0x820DF138
     virtual float vfn_13() { return 0.0f; }     // [13] a movement amount in LocomotionStateMf
-    virtual float vfn_14() { return 0.0f; }     // [14]
+    /** Movement amount at the lowest or highest magnitude, at the current heading if asked for. */
+    virtual float GetMovementLimit(bool atHeading, bool highest) { (void)atHeading; (void)highest; return 0.0f; }  // [14]
     virtual bool  IsPlayingAlternative() { return false; }  // [15]
-    virtual void  vfn_16() {}                   // [16]
+    virtual void  OnHeadingChanged() {}         // [16]  called after m_heading or m_magnitude is set
 
     /** Overwrites the bones below m_firstOverlayBone with the overlay clip's first frame. */
     void ApplyOverlay(AnimFrame* frame);        // @ 0x820DFC78
 
-    uint8_t          m_pad04[0x14];       // +0x04
-    LocomotionOwner* m_owner;             // +0x18
+    uint8_t          m_pad04[0x10];       // +0x04
+    int32_t          m_index;             // +0x14  its place in LocomotionBlender::m_states
+    LocomotionBlender* m_owner;           // +0x18
     AnimFrame*       m_frame;             // +0x1C
     AnimFrame*       m_blendFrame;        // +0x20  pose of m_blendFrom, and scratch space
     bool             m_earlyRoot;         // +0x24
@@ -84,7 +117,10 @@ struct LocomotionState {
     LocomotionState* m_blendFrom;         // +0x3C  state being blended out
     float            m_blendTimeLeft;     // +0x40
     float            m_blendDuration;     // +0x44
-    uint8_t          m_pad48[0x18];       // +0x48
+    float            m_heading;           // +0x48  direction of the movement
+    float            m_fromHeading;       // +0x4C  direction before a change
+    float            m_magnitude;         // +0x50  0 to 1, how fast the movement is
+    uint8_t          m_pad54[0x0C];       // +0x54
     alignas(16) float m_blendFromMatrix[16];  // +0x60  root of m_blendFrom when the blend began
 };
 

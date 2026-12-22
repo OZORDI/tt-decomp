@@ -59,10 +59,10 @@ void pongMover::InitFromResource(const uint32_t* relocation) {
     for (float& value : m_unk18) {
         value = 0.0f;
     }
-    m_unk30 = 0.0f;
-    m_unk34 = 0.0f;
-    m_unk38[0] = 0.0f;
-    m_unk38[1] = 0.0f;
+    m_inputX = 0.0f;
+    m_inputZ = 0.0f;
+    m_velocityX = 0.0f;
+    m_velocityZ = 0.0f;
     m_flags = 1;
     m_unkE0 = 0;
     m_unkE4 = 0;
@@ -96,9 +96,10 @@ void pongMover::Reset(bool isLocalPlayer) {
     m_posX = rest[12];
     m_posZ = rest[14];
     std::memset(m_unk18, 0, sizeof(m_unk18));
-    m_unk30 = 0.0f;
-    m_unk34 = 0.0f;
-    std::memset(m_unk38, 0, sizeof(m_unk38));
+    m_inputX = 0.0f;
+    m_inputZ = 0.0f;
+    m_velocityX = 0.0f;
+    m_velocityZ = 0.0f;
     m_flags &= 0xF9;
     std::memset(m_unk48, 0, sizeof(m_unk48));
     std::memset(m_unk60, 0, sizeof(m_unk60));

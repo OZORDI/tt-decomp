@@ -171,7 +171,8 @@ struct pongCreature {
     pcrAnimObserver*      m_animObserver;    // +0x0C0
     uint8_t               m_unkC4;           // +0x0C4
     uint8_t               m_unkC5;           // +0x0C5
-    uint8_t               m_padC6[6];        // +0x0C6
+    uint8_t               m_padC6[2];        // +0x0C6
+    int32_t               m_unkC8;           // +0x0C8  2 or 3 while the mover may be bound to a place
     int32_t               m_playerIndex;     // +0x0CC
     uint8_t               m_padD0[8];        // +0x0D0
     float               (*m_skinMatrices[3])[16];  // +0x0D8  one buffer per frame in flight

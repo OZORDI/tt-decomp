@@ -274,7 +274,7 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     const pongMover* mover = m_creature->m_mover;
     const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
-    const bool isMoving = side * mover->m_unk30 > kMovingThreshold || side * mover->m_unk34 > kMovingThreshold;
+    const bool isMoving = side * mover->m_inputX > kMovingThreshold || side * mover->m_inputZ > kMovingThreshold;
 
     bool started = false;
     if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_animBlock)) {

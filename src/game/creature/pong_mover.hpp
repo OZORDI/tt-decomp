@@ -12,6 +12,7 @@ struct pongCreature;
 struct pongMover {
     enum Flags : uint8_t {
         kUseRemoteRestMatrix = 1 << 4,
+        kHasTarget           = 1 << 5,  // the creature is on its way to m_posX and m_posZ
     };
 
     void**        m_vtable;               // +0x00
@@ -19,13 +20,15 @@ struct pongMover {
     float         m_posX;                 // +0x10
     float         m_posZ;                 // +0x14
     float         m_unk18[6];             // +0x18  zeroed by Reset
-    float         m_unk30;                // +0x30  zeroed by Reset
-    float         m_unk34;                // +0x34  zeroed by Reset
-    float         m_unk38[2];             // +0x38  zeroed by Reset
+    float         m_inputX;               // +0x30  wanted movement, seen by the player
+    float         m_inputZ;               // +0x34
+    float         m_velocityX;            // +0x38  the same for the movement of the creature
+    float         m_velocityZ;            // +0x3C
     uint8_t       m_flags;                // +0x40
     uint8_t       m_pad41[3];             // +0x41
     uint32_t      m_playerIndex;          // +0x44
-    float         m_unk48[4];             // +0x48  zeroed by Reset
+    float         m_unk48[4];             // +0x48  zeroed by Reset; [3] is the squared distance from m_posX and
+                                          //        m_posZ at which the creature has arrived
     uint8_t       m_pad58[8];             // +0x58
     float         m_unk60[4];             // +0x60  zeroed by Reset
     pongCreature* m_creature;             // +0x70
