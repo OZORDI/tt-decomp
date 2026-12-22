@@ -249,6 +249,7 @@ uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
 void* g_binkVideoPlayer = NULL;  // @ 0x825EB988  the graphics device
 TT_SAME_OBJECT(g_renderStateDevice, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pGrcDeviceObj, g_binkVideoPlayer);
+TT_SAME_OBJECT(g_pD3DDevice, g_binkVideoPlayer);
 uint32_t g_grcDevicePtr = 0u;  // @ 0x8260637C  guest address
 void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
 void* g_grcRefCountedObjs[4] = {0};  // @ 0x826063E8
@@ -256,7 +257,11 @@ void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
 void* g_grcTextureDevice = NULL;  // @ 0x825EBA18
 uint32_t g_grcFormatId = 0u;  // @ 0x825E9070
-void* g_pGrcTextureFactoryString = NULL;  // @ 0x82606400
+void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory without a device
+void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary
+TT_SAME_OBJECT(g_pTextureDictionary, g_locomotionAnimInstance);
+int32_t g_screenWidth = 1;   // @ 0x825C9014
+int32_t g_screenHeight = 1;  // @ 0x825C9018
 const float g_grcRenderTargetDefaultLOD = 0.0f;  // @ 0x8202D110
 TT_SAME_OBJECT(kFloatZero, g_grcRenderTargetDefaultLOD);
 const uint32_t g_renderStateOffsets[31] = {
@@ -298,6 +303,29 @@ uint32_t g_renderStateCache[87 * 2] = {
     0x0000016Cu, 0u, 0x00000170u, 0u, 0x00000174u, 0u,
     0x00000178u, 0u, 0x0000017Cu, 0u, 0x00000180u, 0u,
 };  // @ 0x825B1F90  device offset, value
+// Sampler, state and value.
+struct { uint16_t sampler, state; uint32_t value; } g_samplerStateCache[20] = {
+    {0, 0x00, 0u},
+    {0, 0x04, 0u},
+    {0, 0x08, 0u},
+    {0, 0x0C, 0u},
+    {0, 0x10, 0u},
+    {0, 0x14, 0u},
+    {0, 0x18, 2u},
+    {0, 0x1C, 0u},
+    {0, 0x20, 0u},
+    {0, 0x24, 1u},
+    {0, 0x28, 0u},
+    {0, 0x2C, 0u},
+    {0, 0x30, 0u},
+    {0, 0x34, 13u},
+    {0, 0x38, 0u},
+    {0, 0x3C, 0u},
+    {0, 0x40, 0u},
+    {0, 0x44, 0u},
+    {0, 0x48, 0u},
+    {0, 0x4C, 1u},
+};  // @ 0x825B2248
 uint32_t g_grmShaderFactory_instance = 0u;  // @ 0x82606374
 uint32_t g_grmShaderFx_activeInstance = 0u;  // @ 0x825EBC4C
 uint32_t g_grmShaderFx_activeState = 0u;  // @ 0x825EBA68
@@ -308,6 +336,7 @@ uint32_t g_grmShaderFx_flushRequired = 0u;  // @ 0x825EBB1C
 uint32_t g_grmShaderFx_forceResetFlag = 0u;  // @ 0x825EBAB4
 int32_t g_grmShaderFx_forcedVariantId = -1;  // @ 0x825C9A5C
 uint32_t g_grmShaderFx_frameCounter = 1u;  // @ 0x825C9010
+TT_SAME_OBJECT(g_grcFrame, g_grmShaderFx_frameCounter);
 TT_ALIGN16 uint32_t g_grmShaderFx_registry[128] = {0};  // @ 0x825EAF88
 
 // ============================================================================

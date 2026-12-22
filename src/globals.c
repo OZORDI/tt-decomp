@@ -695,7 +695,6 @@ const float g_phNegThreshold       = -0.0f;            // @ 0x82079D18
 void* g_localUserPtr = NULL;
 
 // Locomotion / creature animation
-void*       g_locomotionAnimInstance = NULL;  // @ 0x8271A378
 const float g_lookAtMultiplier       = 2.0f;  // @ 0x8202D184
 const float g_lookAtRefAngle         = 0.5f;  // @ 0x8202D10C
 
