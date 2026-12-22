@@ -264,7 +264,7 @@ grcVertexBuffer::grcVertexBuffer(const grcResourceMap& map) {
     if (PlacePointer(m_pFormat)) {    // the constructor of the pointer is at 0x82157DF0
         grcResourceMap::GetCurrent();    // for the constructor of the format, which does nothing
     }
-    PlacePointer(m_pMemory);
+    grcResourceMap::PlacePointer(m_pMemory);
     if (PlacePointer(m_pAdjacency)) {    // the constructor of the pointer is at 0x82157F08
         const grcResourceMap& currentMap = *grcResourceMap::GetCurrent();
         if (m_pAdjacency != nullptr) {

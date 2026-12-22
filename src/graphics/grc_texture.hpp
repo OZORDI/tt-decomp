@@ -112,6 +112,15 @@ struct grcResourceMap {
         return GetCurrent() != nullptr && pointer != nullptr && GetCurrent()->Contains(&pointer);
     }
 
+    /** Constructor of a pointer in a file. Null in any object that is not a part of it. @ 0x82121B00 */
+    static void PlacePointer(void*& pointer) {
+        if (GetCurrent() != nullptr && GetCurrent()->Contains(&pointer)) {
+            GetCurrent()->Fixup(pointer);
+        } else {
+            pointer = nullptr;
+        }
+    }
+
     uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
     template <class T>
     void Fixup(T*& pointer) const {
