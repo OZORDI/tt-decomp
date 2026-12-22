@@ -46,7 +46,7 @@ extern void snSession_ForwardStartFailed(void* state, void* event);     // @ 0x8
 extern void snSession_ForwardApplyFailed(void* state, void* event);     // @ 0x823E9530 — forward event to session (apply variant)
 
 // External functions
-extern void rage_free(void* ptr);                                       // @ 0x820C00C0 — canonical heap free (see src/crt/heap.c)
+extern "C" void rage_free(void* ptr);                                       // @ 0x820C00C0 — canonical heap free (see src/crt/heap.c)
 extern void snSession_QueryConfigStatus(void* ctx, void* base);         // @ 0x823DA940
 extern void* snSession_RetrieveConfig(void* tree, void* key);           // @ 0x823DC2B0
 extern bool snSession_ProcessJoinRequest(void* machine);                // @ 0x823F2178

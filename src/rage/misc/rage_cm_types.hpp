@@ -1,383 +1,138 @@
 /**
- * rage_cm_types.hpp — Reverse-engineered concrete struct definitions for the
- *                      RAGE Curve Math (cm*) node graph system.
+ * rage_cm_types.hpp — shared types of the rage::cm* operator graph.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Include this INSTEAD of the auto-generated rage_cm.hpp skeletons when you
- * need the real field layouts. It declares cmNodeBase, cmUnaryNode,
- * cmBinaryNode, cmStatefulNode and the concrete node subclasses whose layouts
- * have been fully confirmed by assembly analysis.
+ * An operator (cmOperator) computes one typed value from its input ports. A port either refers to a stored value or
+ * to another operator, so operators form a graph that the camera and animation machines evaluate on demand.
  *
- * Evidence sources:
- *   cmNode_GetVector (0x821792D8), cmOperator_EvalFloat (0x82179350), cmNode_GetInt (0x82184BD8)
- *   util_5698 (0x82185698), cmNode_TryConnectUnary (0x821854C8), cmNode_SetFromPort_Dispatch (0x82275380)
- *   cmAdd_vfn_2/4/5/16, cmNegate_vfn_2/4, cmMemory_vfn_*, cmIntegrate_vfn_10/16
- *   cmDifferential_vfn_2/4/16, cmApproachOperator_vfn_10 / _7D38_wrh
+ * Offsets in comments are those of the original 32-bit objects. The native objects use host pointers, so they are
+ * larger; nothing here may be overlaid on raw guest memory.
+ *
+ * The dimension codes were checked against the cmNaryOperator::Evaluate error strings and the jump tables at
+ * 0x82275324 and 0x822753C0.
  */
 #pragma once
+
 #include <cstdint>
-#include <cmath>
 
 namespace rage {
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  GLOBAL CONSTANTS
-// ─────────────────────────────────────────────────────────────────────────────
+class cmOperator;
 
-// Current frame delta-time (seconds). Written by the engine tick.
-// @ 0x825C4958 (.data, 4 bytes)
-extern float g_cm_frameTime;
+// ── Values ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Frame rate constant. Used by cmDifferential to scale the derivative.
-// Loaded alongside g_cm_frameTime from the sinf approximation coefficient block.
-// Exact address TBD (near 0x829DAEC8). Likely 60.0f or 1/60.
-extern float g_cm_frameRate;
-
-// Constant 0.0f in .rdata, returned by unconnected float ports.
-// @ 0x8202D110 (.rdata, 4 bytes)
-extern const float g_cm_zeroFloat;
-
-// { -1.f, -1.f, -1.f, -1.f } used by cmNegate's vector evaluation.
-// @ 0x825C5938 (.data, 16 bytes)
-extern float g_cm_negateVec[4];
-
-// Alias for g_cm_frameTime used by Approach/Differentiate/Angle nodes.
-// Same address @ 0x825C4958 — declared separately to match scaffold naming.
-#define g_cmFrameScale g_cm_frameTime
-
-// cmApproach2 vtable pointer — stored in newly created cmApproach2 objects.
-// @ 0x82055EFC (.rdata vtable, RTTI: rage::cmApproach2)
-extern void* g_vtable_cmApproach2;
-
-// TLS base pointer (r13 on PPC). Points to thread-local allocator table.
-// @ 0x82600000 (SDA base)
-extern void** g_tls_base;
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  DIMENSION / PORT TYPE CODES
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Port connection type (cmNodePort::m_type)
-enum cmPortType : int32_t {
-    CM_PORT_NONE   = 0,  // not connected
-    CM_PORT_DIRECT = 1,  // m_pData → cmDataObj*  (raw value)
-    CM_PORT_NODE   = 2,  // m_pData → cmNode*     (call vcall to evaluate)
+// Four-lane vector. Operators only give meaning to x, y and z; what w holds differs between them.
+struct alignas(16) cmVec4 {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float w = 0.0f;
 };
 
-// Output / input dimension codes (cmDataObj::m_dim, cmNodeBase::m_outputType)
+inline cmVec4 operator+(const cmVec4& a, const cmVec4& b) { return {a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w}; }
+inline cmVec4 operator-(const cmVec4& a, const cmVec4& b) { return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w}; }
+inline cmVec4 operator*(const cmVec4& v, float s) { return {v.x * s, v.y * s, v.z * s, v.w * s}; }
+inline float cmDot3(const cmVec4& a, const cmVec4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// Row-vector 3x4 matrix, as passed to cmOperator::TransformState.
+struct cmMatrix34 {
+    cmVec4 m_aRows[4];  // x, y and z axes, then the translation
+};
+
+// Type of a value. Each code has its own getter slot in the cmOperator vtable.
 enum cmDimType : int32_t {
-    CM_DIM_INT   = 0,  // int32 or switch-count (GetDim  → vcall slot 5)
-    CM_DIM_FLOAT = 1,  // float scalar          (GetFloat→ vcall slot 4)
-    CM_DIM_VEC4  = 2,  // float[4] 16-byte vec  (GetVector→ vcall slot 2)
-    CM_DIM_BOOL  = 3,  // uint8_t boolean       (GetBool → vcall slot 3)
-    CM_DIM_INT32 = 4,  // int32                 (GetInt32→ vcall slot 1)
+    CM_DIM_NONE    = 0,
+    CM_DIM_INT     = 1,  // slot 5
+    CM_DIM_FLOAT   = 2,  // slot 4
+    CM_DIM_BOOL    = 3,  // slot 3
+    CM_DIM_VECTOR  = 4,  // slot 2
+    CM_DIM_POINTER = 5,  // slot 1
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  DATA BUFFER OBJECT
-// ─────────────────────────────────────────────────────────────────────────────
+struct cmNodePort;
 
 /**
- * cmDataObj — typed value buffer pointed to by a CM_PORT_DIRECT port.
- * Always 16-byte aligned (allocated by rage_alloc_aligned(32, 16)).
- *
- * The value sits at offset 0. For vec4 the full 16 bytes are the payload;
- * for smaller types only the first bytes are used.
- * m_dim at offset +16 identifies the active union member.
+ * cmValue — a stored value and its type. The original allocates 32 bytes, 16-byte aligned, for each.
  */
-struct cmDataObj {
+struct cmValue {
     union {
-        float   m_float;    // CM_DIM_FLOAT — scalar float
-        uint8_t m_bool;     // CM_DIM_BOOL  — boolean byte
-        int32_t m_int;      // CM_DIM_INT / CM_DIM_INT32
-        float   m_vec4[4];  // CM_DIM_VEC4  — 16-byte aligned vec4
-    };                      // +0x00  (16 bytes due to vec4)
-    uint8_t  m_dim;         // +0x10  dimension type code (byte access: obj[16])
-    uint8_t  m_flags;       // +0x11  (byte access: obj[17])
-    uint8_t  m_pad2[2];     // +0x12
-};
-static_assert(sizeof(cmDataObj) == 20, "cmDataObj layout mismatch");
+        cmVec4  m_vector;
+        int32_t m_int;
+        float   m_float;
+        bool    m_bool;
+        void*   m_pointer;
+    };                    // +0x00
+    uint8_t m_dim;        // +0x10  cmDimType
+    uint8_t m_keepValue;  // +0x11  bit 0: Reset() leaves the value alone
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PORT STRUCT
-// ─────────────────────────────────────────────────────────────────────────────
+    explicit cmValue(cmDimType dim = CM_DIM_NONE) : m_vector(), m_dim(static_cast<uint8_t>(dim)), m_keepValue(0) {}
+
+    void Reset();
+    void SetFromPort(const cmNodePort& port);
+};
+
+// ── Ports ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+enum cmPortType : int32_t {
+    CM_PORT_NONE     = 0,  // unconnected: reads as zero, false or null
+    CM_PORT_VALUE    = 1,  // m_pValue
+    CM_PORT_OPERATOR = 2,  // m_pOperator
+};
 
 /**
- * cmNodePort — one input slot on a node. Stored inline at fixed offsets.
- * Size: 8 bytes.
+ * cmNodePort — one operator input. Getters read the stored value or evaluate the upstream operator. They do not
+ * convert: the caller has to ask for the type that GetDim() reports.
  */
 struct cmNodePort {
-    void*      m_pData;   // +0x00  raw value ptr (DIRECT) or upstream cmNode* (NODE)
-    cmPortType m_type;    // +0x04  CM_PORT_* connection type
+    union {
+        const cmValue* m_pValue;
+        cmOperator*    m_pOperator;
+    };                  // +0x00
+    cmPortType m_type;  // +0x04
+
+    cmNodePort() : m_pValue(nullptr), m_type(CM_PORT_NONE) {}
+    explicit cmNodePort(const cmValue* pValue) : m_pValue(pValue), m_type(CM_PORT_VALUE) {}
+    explicit cmNodePort(cmOperator* pOperator) : m_pOperator(pOperator), m_type(CM_PORT_OPERATOR) {}
+
+    cmVec4  GetVector() const;
+    float   GetFloat() const;
+    int32_t GetInt() const;
+    bool    GetBool() const;
+    void*   GetPointer() const;
+    int32_t GetDim() const;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PORT DESCRIPTOR (for TryConnect calls)
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Port signatures ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * cmPortDesc — 4-byte descriptor pushed onto the stack in RegisterPorts.
- * Encodes the expected dimension for each input port and the output type
- * to store in m_outputType when the match succeeds.
- *
- *   portA_dim  : required dim for portA  (0 = any / don't check)
- *   portB_dim  : required dim for portB  (0 = unary node, skip portB)
- *   portC_dim  : required dim for portC  (0 = at most binary)
- *   output_dim : written to m_outputType on success
+ * cmPortSignature — one combination of input types an operator accepts, and the type it then outputs.
+ * Trailing inputs that the operator does not have are CM_DIM_NONE.
  */
-struct cmPortDesc {
-    uint8_t portA_dim;
-    uint8_t portB_dim;
-    uint8_t portC_dim;
-    uint8_t output_dim;
+struct cmPortSignature {
+    uint8_t m_aInputs[3];
+    uint8_t m_output;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  BASE NODE HEADERS
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Frame time ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * cmNodeBase — common header at the start of every cm* node object.
- *
- * Vtable slot conventions (verified from assembly):
- *   [0]  ~Destructor
- *   [1]  GetInt32(int32_t* out)
- *   [2]  GetVector(float* out)       16-byte aligned write
- *   [3]  GetBool(uint8_t* out)
- *   [4]  GetFloat(float* out)
- *   [5]  GetDim(int32_t* out)        "switch count" / integer dimension
- *   [6]  Update()                    advance stateful node by one frame
- *   [8]  Sync()                      internal sync (stateful nodes only)
- *   [9]  SetInitialInput(port)
- *   [10] Tick(...)                   per-frame evaluation (approach/integrate)
- *   [14] SetValue(port)
- *   [16] RegisterPorts(node)         TryConnect — sets m_outputType on match
- *   [17] Reset() / ReInit()          (re-)allocate result buffers
- */
-struct cmNodeBase {
-    void**    m_pVtable;     // +0x00
-    int32_t   m_outputType;  // +0x04  CM_DIM_* — set by RegisterPorts on match
-    int32_t   m_flags;       // +0x08  bit3 = dirty toggle; other bits TBD
-};
+extern "C" float g_cm_frameTime;          // @ 0x825CAEC0  1/60 in the image
+extern float g_cm_timeScale;          // @ 0x825C4958  1.0 in the image
+extern float g_cm_unwarpedFrameTime;  // @ 0x825CAF0C  1/60 in the image; used by timers that ignore the time scale
 
-/**
- * cmUnaryNode — one input port + connection count.
- * Uses cmNode_TryConnectUnary (TryConnectUnary) for port registration.
- * Examples: cmNegate, cmSine, cmCosine, cmAbs, cmDifferential, cmArcCosine
- */
-struct cmUnaryNode : cmNodeBase {
-    cmNodePort portA;        // +0x0C  input
-    int32_t    m_nConnected; // +0x14  number of connected inputs (0 or 1)
-};
+// Time by which stateful operators advance on each update.
+inline float cmGetTimeStep() { return g_cm_frameTime * g_cm_timeScale; }
 
-/**
- * cmBinaryNode — two input ports + connection count.
- * Uses util_5698 (TryConnect) for port registration.
- * Examples: cmAdd, cmSubtract, cmMultiply, cmIntegrate, cmClamp
- */
-struct cmBinaryNode : cmNodeBase {
-    cmNodePort portA;        // +0x0C  first input
-    cmNodePort portB;        // +0x14  second input
-    int32_t    m_nConnected; // +0x1C  number of connected inputs (0, 1, or 2)
-};
+// ── Scalar helpers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * cmStatefulNode — binary node with two 16-byte aligned result buffers.
- * The current/previous value pointers are allocated by Reset() (vfn_17).
- * Examples: cmMemory, cmIntegrate, cmIntegrate0
- */
-struct cmStatefulNode : cmBinaryNode {
-    void* m_pCurrentValue;   // +0x20  aligned buffer — written by Update/Tick
-    void* m_pPreviousValue;  // +0x24  aligned buffer — returned by GetFloat/Vec
-};
+// Limits to [0, 1]; NaN becomes 0. Inlined in the original.
+inline float cmSaturate(float t) { return t >= 0.0f ? (t >= 1.0f ? 1.0f : t) : 0.0f; }
 
-/**
- * cmApproachNode — approach operator: moves a stored value toward a target.
- * Offset layout confirmed from cmApproachOperator_vfn_10 assembly:
- *   portA at +0x14 (rate input)
- *   portB at +0x1C (target input)
- *   m_pResult at +0x28 (cmDataObj* with dim byte at [+16])
- */
-struct cmApproachNode : cmNodeBase {
-    uint8_t    m_pad[8];      // +0x0C  purpose TBD (may be speed factor or ID)
-    cmNodePort portA;         // +0x14  rate / approach speed
-    cmNodePort portB;         // +0x1C  target value
-    int32_t    m_nConnected;  // +0x24
-    int32_t    m_pad2;        // +0x28  align / purpose TBD
-    cmDataObj* m_pResult;     // +0x28  current state buffer
-    // NOTE: exact offset of m_pResult confirmed as +40 (0x28) from assembly:
-    //   lwz r11, 40(r31)  → cmApproachOperator_vfn_10 @ 0x82278B90
-};
+float cmEaseIn(float t);     // @ 0x820CB6F0  1 - cos(t * pi/2)
+float cmEaseInOut(float t);  // @ 0x820CB768  (1 - cos(t * pi)) / 2
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  CONCRETE NODE STRUCTS (fully reverse-engineered)
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Vector helpers ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmAdd — portA + portB. vtable @ 0x82053A6C */
-struct cmAdd : cmBinaryNode {
-    void GetVector(float* out);                     // [2]  @ 0x8227B158
-    void GetFloat(float* out);                      // [4]  @ 0x8227B100
-    void GetDim(int32_t* out);                      // [5]  @ 0x8227B0C8
-    static void RegisterPorts(cmBinaryNode* node);  // [16] @ 0x822622A8
-};
+float  cmLength(const cmVec4& v);
+cmVec4 cmNormalize(const cmVec4& v);
 
-/** cmSubtract — portA - portB. vtable @ 0x82053AC4 */
-struct cmSubtract : cmBinaryNode {
-    void GetVector(float* out);                     // [2]  @ 0x8227B250
-    void GetFloat(float* out);                      // [4]  @ 0x8227B1F8
-    // GetDim not observed; same RegisterPorts as cmAdd (inferred from alias chain)
-};
-
-/** cmNegate — -portA. vtable @ 0x82053C24 */
-struct cmNegate : cmBinaryNode {
-    // NOTE: portB is structurally present but always unconnected.
-    //       RegisterPorts is aliased to cmAdd::RegisterPorts in the binary —
-    //       unary behaviour is enforced by portB being disconnected (type=NONE).
-    void GetVector(float* out);                     // [2]  @ 0x8227B518
-    void GetFloat(float* out);                      // [4]  @ 0x8227B4E0
-    static void RegisterPorts(cmBinaryNode* node);  // [16] @ 0x82262350 (alias of cmAdd)
-};
-
-/** cmAbs — |portA|. vtable @ 0x82053E8C */
-struct cmAbs : cmUnaryNode {
-    void GetFloat(float* out);                      // [4]  @ 0x8227B758
-    void GetDim(int32_t* out);                      // [5]  @ 0x8227B718
-    static void RegisterPorts(cmUnaryNode* node);   // [16] @ 0x82262478
-};
-
-/** cmSine — sin(portA). vtable @ 0x82053C7C */
-struct cmSine : cmUnaryNode {
-    void GetFloat(float* out);                      // [4]  @ 0x8227B578
-    // RegisterPorts: tries float→float only (single-type unary)
-};
-
-/** cmCosine — cos(portA). vtable @ 0x82053CD4 */
-struct cmCosine : cmUnaryNode {
-    void GetFloat(float* out);                      // [4]  @ 0x8227B5B8
-};
-
-/** cmArcCosine — acos(portA). vtable @ 0x82053D2C */
-struct cmArcCosine : cmUnaryNode {
-    void GetFloat(float* out);                      // [4]  @ 0x8227B5F8
-};
-
-/** cmArcTangent — atan(portA). vtable @ 0x82053DDC */
-struct cmArcTangent : cmUnaryNode {
-    void GetFloat(float* out);                      // [4]  @ 0x8227B678
-    static void RegisterPorts(cmUnaryNode* node);   // [16] @ 0x82262438
-};
-
-/** cmClamp — clamp(portA, portB, portC). vtable @ 0x820540F4 */
-struct cmClamp : cmBinaryNode {
-    // NOTE: 3-port node — portC (max) is at a 3rd port slot; layout TBD.
-    void GetVector(float* out);                     // [2]  @ 0x8227BEA0
-    void GetFloat(float* out);                      // [4]  @ 0x8227BE20
-    void GetDim(int32_t* out);                      // [5]  @ 0x8227BDB8
-    static void RegisterPorts(cmBinaryNode* node);  // [16] @ 0x82262658
-};
-
-/**
- * cmMemory — returns value from the previous frame, stores the new input.
- * vtable @ (varies per derived — see rage_cm.hpp skeleton)
- */
-struct cmMemory : cmStatefulNode {
-    void GetInt32(int32_t* out);                    // [1]  @ 0x82271640
-    void GetVector(float* out);                     // [2]  @ 0x822715A0
-    void GetBool(uint8_t* out);                     // [3]  @ 0x822715F0
-    void GetFloat(float* out);                      // [4]  @ 0x82271550
-    void Update();                                  // [6]  @ 0x82271468
-    void Sync();                                    // [8]  unnamed vcall
-    void SetInitialInput();                         // [9]  @ 0x82271518-adjacent
-    void SyncInput();                               // [10] @ 0x82278158
-    void SetValue();                                // [14] @ 0x82271518
-    void RegisterPorts(cmBinaryNode* node);         // [16] @ 0x82262960
-    void Reset();                                   // [17] @ 0x82271390
-};
-
-/**
- * cmIntegrate — accumulates portB over time (running integral).
- * portA identifies output dimension; portB is the rate; m_pCurrentValue is the total.
- * vtable @ 0x82054934
- */
-struct cmIntegrate : cmStatefulNode {
-    void Tick();                                    // [10] @ 0x82278420
-    static void RegisterPorts(cmBinaryNode* node);  // [16] @ 0x82262A60
-};
-
-/**
- * cmIntegrate0 — variant of cmIntegrate with zeroed initial state.
- * vtable @ 0x8205498C. Tick aliased to cmIntegrate::Tick (same binary code).
- */
-struct cmIntegrate0 : cmStatefulNode {
-    void Tick();                                    // [10] @ 0x82278510 (alias of cmIntegrate)
-};
-
-/**
- * cmDifferential — outputs the rate-of-change (derivative) of portA per frame.
- * Uses unary layout (cmNode_TryConnectUnary). m_nConnected at +20.
- * vtable @ 0x82054884
- */
-struct cmDifferential : cmUnaryNode {
-    void GetVector(float* out);                     // [2]  @ 0x82277E78
-    void GetFloat(float* out);                      // [4]  @ 0x82277E28
-    static void RegisterPorts(cmUnaryNode* node);   // [16] @ 0x822628E0
-};
-
-/**
- * cmApproachOperator — moves a stored value toward target by rate per frame.
- * vtable @ 0x82056A04. Extended layout (portA at +0x14, m_pResult at +0x28).
- */
-struct cmApproachOperator : cmApproachNode {
-    void Tick();                                    // [10] @ 0x82278B90
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  FREE FUNCTIONS (lifted utilities)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Port evaluation primitives
-float*    cmNode_GetVector(float* dst, const cmNodePort* port); // cmNode_GetVector
-float     cmNode_GetFloat(const cmNodePort* port);              // cmOperator_EvalFloat
-int32_t   cmNode_GetInt(const cmNodePort* port);                // cmNode_GetInt
-int32_t   cmNode_GetDim(const cmNodePort* port);                // cmNode_GetDim_stub
-uint8_t   cmNode_GetBool(const cmNodePort* port);               // cmCond_21B0 @ 0x822621B0
-int32_t   cmNode_GetPortDim(const cmNodePort* port);            // inline helper
-
-// Port connection validation
-bool cmNode_TryConnect(cmBinaryNode* node, cmPortDesc desc);    // util_5698
-bool cmNode_TryConnectUnary(cmUnaryNode* node, cmPortDesc desc);// cmNode_TryConnectUnary
-
-// Polymorphic port→data writer
-void cmNode_SetFromPort_Dispatch(void* dst,                     // cmNode_SetFromPort_Dispatch
-                                 const cmNodePort* port,
-                                 int32_t dim);
-
-// Fast sinf polynomial approximation (misnamed phBoundCapsule_01D8_g)
-float rage_sinf_approx(float angle);   // @ 0x824301D8
-
-// Vector approach helper used by cmApproachOperator
-static bool cmApproachOperator_VectorApproach(
-        float* current, const float* target, float stepLen);
-
-// Engine heap functions (forward declarations — defined in rage allocator)
-extern void  rage_free(void* ptr);                              // @ 0x820C00C0
-extern void* rage_alloc_aligned(uint32_t size, uint32_t align);// via sysMemAllocator_InitMainThread + vcall[1]
-
-/**
- * cmSwitch — multi-way conditional node (switch/case statement).
- * Evaluates a selector port and returns output from the matching case port.
- * vtable @ 0x82055B6C (and 4 other template instantiations)
- */
-struct cmSwitch : cmNodeBase {
-    cmNodePort selectorPort;     // +0x0C  determines which case to execute
-    cmNodePort casePorts[4];     // +0x14  case outputs (only [0] and [1] checked)
-    cmNodePort defaultPort;      // +0x34  fallback when no case matches
-    
-    void GetVector(float* out);      // [2]  @ 0x8226E988
-    void GetBool(uint8_t* out);      // [3]  @ 0x8226EA18
-    void GetFloat(float* out);       // [4]  @ 0x8226E910
-    void GetDim(int32_t* out);       // [5]  @ 0x8226E898
-};
-
-} // namespace rage
-
+}  // namespace rage

@@ -25,9 +25,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Forward declarations
 // ─────────────────────────────────────────────────────────────────────────────
-// rage_free is defined below in this file (C++ linkage).
-// The C-linkage version lives in src/crt/heap.c.
-void rage_free(void* p);
+// rage_free is defined in src/crt/heap.c.
+extern "C" void rage_free(void* p);
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // SECTION 1: Memory Allocation
@@ -122,20 +121,6 @@ extern "C" void sysMemAllocator_PlatformFree(void* a, unsigned int b) {
 }
 
 /**
- * rage_free — Free memory allocated by RAGE allocators (C++ linkage)
- *
- * On Xbox 360 @ 0x820C00C0 (rage_free_00C0), this checked if the pointer
- * was tracked by the singleton pool (atSingleton_Find_90D0), and if not,
- * freed it via the global allocator's vtable slot 2 (Free).
- * On the host, we use standard free().
- *
- * This is the C++ linkage version. The C linkage version lives in heap.c.
- */
-void rage_free(void* p) {
-    free(p);
-}
-
-/**
  * sysMemAllocator_Free — Free memory through the system allocator
  *
  * Thin wrapper that routes to rage_free. On Xbox 360, this went through
@@ -214,21 +199,6 @@ extern "C" void rage_DebugLog(const char* fmt, ...) {
  * Used by C-compiled translation units.
  */
 extern "C" void rage_debugLog_c(const char* fmt, ...) {
-    if (!fmt) return;
-    va_list args;
-    va_start(args, fmt);
-    std::vprintf(fmt, args);
-    va_end(args);
-    std::printf("\n");
-}
-
-/**
- * DbgPrint — Low-level debug print (Xbox 360 kernel debug output)
- *
- * On Xbox 360, this wrote to the kernel debug output channel.
- * On the host, we route to printf.
- */
-extern "C" void DbgPrint(const char* fmt, ...) {
     if (!fmt) return;
     va_list args;
     va_start(args, fmt);
@@ -558,17 +528,6 @@ void* Allocate(unsigned long size, unsigned long alignment) {
 }
 
 /**
- * rage::_locale_register — Register a locale with the RAGE locale system
- *
- * Part of the localization subsystem. Registers a locale descriptor
- * for text lookup.
- */
-void _locale_register(void* a, void* b) {
-    (void)a; (void)b;
-    // Localization stub — not needed for menu boot
-}
-
-/**
  * rage::ReleaseSingleton — Release a typed singleton instance
  */
 class atSingleton_rage;
@@ -713,6 +672,9 @@ extern "C" void rage_FF70(void* a) {
 // NOTE: These are defined in stubs.cpp currently. We will remove them from
 // stubs.cpp and keep them here.
 
+// nop_8240E6D0 @ 0x8240E6D0: the same empty function under its map name
+extern "C" void nop_8240E6D0(const char* /*format*/, ...) {}
+
 // The no-arg overload
 void rage_debugLog() {
     // No-op (matches retail binary)
@@ -806,11 +768,12 @@ extern "C" const void* rage_cmIntegrate_vtable = nullptr;
 //  this main() just forwards to it)
 // ============================================================================
 
+extern "C" int rage_main_stub(void* parms, void* base);
+
 int main(int argc, char** argv) {
     // The real entry chain is: __mainCRTStartup → _crt_entry → rage_main_stub
     // This main() exists as a fallback for host-platform builds where the
     // CRT startup calls main() directly instead of __mainCRTStartup.
-    extern int rage_main_stub(void* parms, void* base);
     return rage_main_stub(nullptr, nullptr);
     (void)argc; (void)argv;
 }
@@ -882,21 +845,8 @@ extern "C" void sysMemAllocator_InitThreadHeap(void) {
 }
 
 
-// ============================================================================
-// RtlEnterCriticalSection_D6F0_fw — deferred complex lift (844 bytes)
-// ============================================================================
-
-extern "C" void* RtlEnterCriticalSection_D6F0_fw(void* critSection) {
-    (void)critSection;
-    return nullptr;
-}
 
 
-// ============================================================================
-// xe_GetLoadContext — C++ overload (C version in xe_tls.c)
-// ============================================================================
-
-extern "C" void xe_GetLoadContext(void* context) { (void)context; }
 
 
 // ============================================================================
@@ -948,14 +898,6 @@ void _c_atArray_Clear(void* a) { atArray_Clear(a); }
 void _c_audControl_Destructor(void* o) __asm__("_audControl_Destructor");
 void _c_audControl_Destructor(void* o) { audControl_Destructor(o); }
 
-void _c_hsmContext_SetNextState(void* c, int s) __asm__("_hsmContext_SetNextState_2800");
-void _c_hsmContext_SetNextState(void* c, int s) { hsmContext_SetNextState(c, s); }
-
-void _c_atHashMap_Find(void* a, const void* b) __asm__("_atHashMap_Find");
-void _c_atHashMap_Find(void* a, const void* b) {
-    atHashMap_Find(a, static_cast<const char*>(b));
-}
-
 // _c_sysCallback_Invoke not needed — sysCallback_Invoke already has extern "C" linkage
 
 }
@@ -972,11 +914,10 @@ extern const float g_capsuleVolK2 = 4.18879f;
 uint8_t  g_contextStack[128] = {};
 void*    g_currentGeometry = nullptr;
 uint32_t* g_iccProfilePtr = nullptr;
-uint32_t  g_mmioStoredValue = 0;
+extern "C" { uint32_t  g_mmioStoredValue = 0; }
 void*    g_phAllocator = nullptr;
-uint32_t g_phCollisionFlags = 0;
-uint16_t g_phDefaultStatusId = 0;
-void*    g_phGlobalState = nullptr;
+extern "C" { uint16_t g_phDefaultStatusId = 10; }
+extern "C" { void*    g_phGlobalState = nullptr; }
 void*    g_vtable_cmApproach2 = nullptr;
 
 } // namespace rage

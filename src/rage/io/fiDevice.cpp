@@ -42,7 +42,7 @@ extern void* lbl_825D0070;  // g_pLocalDevice
 extern void* lbl_825C481C;  // g_pFallbackDevice
 
 // Debug log (no-op in release)
-extern void nop_8240E6D0(const char* fmt, ...);
+extern "C" void nop_8240E6D0(const char* fmt, ...);
 
 // File stream callback pointer
 // @ 0x825F5CF0 (.data, 4 bytes)

@@ -6,6 +6,14 @@
 
 #include <cstdint>
 
+class dcamPolarCam;
+
+/**
+ * DrawDebugText @ 0x8227DEC0 | size: 0x114
+ * Draws debug text with a drop shadow at (x, y), returns next Y position.
+ */
+int DrawDebugText(int x, int y, const char* text, std::uint32_t color);
+
 namespace rage {
 
 // Common RTTI root for many small RAGE data objects.
@@ -33,66 +41,53 @@ public:
     void Free(void* memory) override;
 };
 
-class datParser {
-public:
-    virtual ~datParser();
-};
-
+/** rage::datParserRecord — vtable @ 0x82037494, 0x58 bytes. A named value of a parser. */
 class datParserRecord {
 public:
+    /** Destructor @ 0x82177850 | size: 0x50, body @ 0x82177A68 */
     virtual ~datParserRecord();
 
     /**
      * Cleanup @ 0x82177A68 | size: 0x68
-     * Destructor body helper — conditionally deletes the owned sub-object
-     * when m_type == 10 (pointer-owning record).
+     * Deletes the owned sub-object when m_type == 10 (pointer-owning record).
      */
     void Cleanup();
 
 private:
+    friend class datParser;
+
     std::int32_t m_type;            // +0x04  record type (10 = pointer-owning)
     std::uint8_t m_pad08[0x44];     // +0x08..+0x4B
     datBase* m_pOwnedObject;        // +0x4C  owned sub-object (deleted if type==10)
+    std::uint32_t m_unk50;          // +0x50
+    datParserRecord* m_pNext;       // +0x54
+};
+
+/** rage::datParser — vtable @ 0x820374A0. The first 64 records need no allocation. */
+class datParser {
+public:
+    /** Destructor @ 0x82177950 | size: 0x50, body @ 0x821779A0 | size: 0xC8 */
+    virtual ~datParser();
+
+private:
+    static constexpr int kNumPooledRecords = 64;
+
+    std::uint8_t m_unk04[0x48];                   // +0x04
+    datParserRecord* m_pFirstRecord;              // +0x4C
+    std::uint32_t m_unk50;                        // +0x50
+    datParserRecord m_records[kNumPooledRecords]; // +0x54
 };
 
 class datSerialize {
 public:
-    virtual ~datSerialize();
-};
-
-class dcamCam {
-public:
-    virtual ~dcamCam() = default;
-};
-
-class dcamPolarCam : public dcamCam {
-public:
-    ~dcamPolarCam() override;
-
-    virtual void ConfigurePolarFrame(const float* eyePosition, const float* lookAtPosition);
-    virtual bool UpdatePolarState(float deltaTime);
-    virtual void ApplyPolarState();
-    virtual float* GetPolarStateBuffer();
-    virtual void SetPolarStateBuffer(const float* stateBuffer);
-    virtual void SetFocusDirection(const float* direction);
-    virtual void DrawDebugOverlay(void* renderContext, const char* label, float blend);
-    virtual void DrawDebugValue(void* renderContext, const char* label, float value);
-    virtual const char* GetDebugName() const;
-
-    /**
-     * ProcessPolarInput @ 0x823F7128 | size: 0x5D8
-     * Processes camera input in orbit mode (azimuth/elevation/distance)
-     * and look mode (pan lookAt target). Returns true if state was modified.
-     */
-    bool ProcessPolarInput(float dt);
+    virtual ~datSerialize();  // @ 0x822E7378
 };
 
 /**
- * DrawDebugText @ 0x8227DEC0 | size: 0x114
- * Draws debug text with a drop shadow at (x, y), returns next Y position.
- * Free function in the same translation unit as dcamPolarCam.
+ * dcamPolarCam_ProcessInput @ 0x823F7128 | size: 0x5D8
+ * Moves the camera by its buttons. Returns true if anything changed.
  */
-int DrawDebugText(int x, int y, const char* text, std::uint32_t color);
+bool dcamPolarCam_ProcessInput(::dcamPolarCam* camera, float deltaTime);
 
 class netBBAllocator {
 public:

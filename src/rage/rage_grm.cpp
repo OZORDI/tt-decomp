@@ -8,7 +8,7 @@
 extern "C" void fragDrawable_0AA0_2h(void* geom, void* drawable, uint32_t index, void* param);
 
 // Helpers used by lifted dispatch methods (all raw recomp stubs).
-extern "C" void   rage_free_00C0(uint32_t ptr);              // @ 0x820C00C0
+extern "C" void   rage_free(uint32_t ptr);              // @ 0x820C00C0
 extern "C" void   net_2228_h(uint32_t self);                 // @ 0x820F2228
 extern "C" void   rage_1028(uint32_t a, uint32_t b,          // @ 0x820F1028
                             uint32_t c, uint32_t d,
@@ -723,9 +723,9 @@ uint32_t grmShaderFx::GetAuxData() {
  * Full teardown of owned resources before chaining to the base-class
  * destructor (rage_F340).  Owned state:
  *   +16  effect instance        — destroyed via rage_5BF8
- *   +20  handle table           — released via rage_free_00C0
+ *   +20  handle table           — released via rage_free
  *   +16  re-walked to run rage_A1F8 against the registry entry
- *   +64  technique-table buffer — released via rage_free_00C0
+ *   +64  technique-table buffer — released via rage_free
  *   +68  uint16 handle-count    — zeroed
  *   +70  uint16 handle-capacity — zeroed
  *
@@ -744,7 +744,7 @@ void grmShaderFx::ReleaseResources() {
 
     // +20: handle table — unconditionally freed (guest free() tolerates null).
     uint32_t* handleTableSlot = reinterpret_cast<uint32_t*>(self + 20);
-    rage_free_00C0(*handleTableSlot);
+    rage_free(*handleTableSlot);
     *handleTableSlot = 0;
 
     // Walk the registry entry (via shaderId at +6) and release
@@ -760,7 +760,7 @@ void grmShaderFx::ReleaseResources() {
 
     // +64: technique-table buffer.
     uint32_t* techniqueTableSlot = reinterpret_cast<uint32_t*>(self + 64);
-    rage_free_00C0(*techniqueTableSlot);
+    rage_free(*techniqueTableSlot);
     *techniqueTableSlot = 0;
 
     // +68 / +70: handle-count / handle-capacity (packed 16-bit pair).

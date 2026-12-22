@@ -2,16 +2,18 @@
  * array_alloc.cpp — Element allocation separated from tokenizer/parser code.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Original allocator, diagnostic and termination dependencies remain external.
- * These wrappers do not substitute malloc, exceptions or an assumed allocator.
+ * They allocate through operator new of the game (xe_EC88), which goes to the
+ * heap of the calling thread. A count that overflows prints a message and ends
+ * the program: the original calls puts (0x82431F08) and exit (0x8242FB40).
  */
 
 #include "rage/array_alloc.hpp"
 
+#include <stdio.h>
+#include <stdlib.h>
+
 extern "C" {
-void* xe_EC88(std::uint32_t byteCount);                       // @ 0x820DEC88
-std::int32_t fiAsciiTokenizer_1F08_g(const char* diagnostic); // @ 0x82431F08; result discarded here
-[[noreturn]] void fiAsciiTokenizer_FB40_g(std::int32_t code); // @ 0x8242FB40
+extern "C" void* xe_EC88(std::uint32_t byteCount);                       // @ 0x820DEC88
 }
 
 namespace {
@@ -30,8 +32,8 @@ extern "C" void* fiAsciiTokenizer_D588_g(void* allocatorContext, std::uint32_t c
 extern "C" void* fiAsciiTokenizer_F168_g(void* allocatorContext, std::uint32_t count) {
     (void)allocatorContext;
     if (count > 0x7FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(ALLOCATION_OVERFLOW_MESSAGE);
-        fiAsciiTokenizer_FB40_g(1);
+        puts(ALLOCATION_OVERFLOW_MESSAGE);
+        exit(1);
     }
     return count == 0 ? nullptr : xe_EC88(count * 2u);
 }
@@ -40,8 +42,8 @@ extern "C" void* fiAsciiTokenizer_F168_g(void* allocatorContext, std::uint32_t c
 extern "C" void* fiAsciiTokenizer_76D8_g(void* allocatorContext, std::uint32_t count) {
     (void)allocatorContext;
     if (count > 0x3FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(ALLOCATION_OVERFLOW_MESSAGE);
-        fiAsciiTokenizer_FB40_g(1);
+        puts(ALLOCATION_OVERFLOW_MESSAGE);
+        exit(1);
     }
     return count == 0 ? nullptr : xe_EC88(count * 4u);
 }
@@ -50,8 +52,8 @@ extern "C" void* fiAsciiTokenizer_76D8_g(void* allocatorContext, std::uint32_t c
 extern "C" void* fiAsciiTokenizer_8598_g(void* allocatorContext, std::uint32_t count) {
     (void)allocatorContext;
     if (count > 0x0FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(ALLOCATION_OVERFLOW_MESSAGE);
-        fiAsciiTokenizer_FB40_g(1);
+        puts(ALLOCATION_OVERFLOW_MESSAGE);
+        exit(1);
     }
     return count == 0 ? nullptr : xe_EC88(count * 16u);
 }
@@ -69,8 +71,8 @@ extern "C" DynArrayU32* fiAsciiTokenizer_CC50_g(DynArrayU32* array, std::uint32_
     array->m_pEnd = nullptr;
     array->m_pCapacityEnd = nullptr;
     if (count > 0x3FFFFFFFu) {
-        fiAsciiTokenizer_1F08_g(ALLOCATION_OVERFLOW_MESSAGE);
-        fiAsciiTokenizer_FB40_g(1);
+        puts(ALLOCATION_OVERFLOW_MESSAGE);
+        exit(1);
     }
     if (count == 0) {
         return array;

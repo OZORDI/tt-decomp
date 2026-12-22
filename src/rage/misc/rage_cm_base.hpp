@@ -1,0 +1,124 @@
+/**
+ * rage_cm_base.hpp — base classes of the rage::cm* operators.
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * Only the class names come from the binary (RTTI). Method names, and the bases cmEvaluatedOperator and
+ * cmSourceOperator, are descriptive.
+ */
+#pragma once
+
+#include "rage_cm_types.hpp"
+namespace rage {
+
+struct cmPortVisitor;
+
+// ── cmOperator ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * cmOperator — base of every node in an operator graph. The virtual functions are in vtable order; the number in
+ * brackets is the slot.
+ * vtable @ 0x82056224
+ */
+class cmOperator {
+public:
+    enum Flags : uint32_t {
+        kWorldSpace = 0x01,  // TransformState moves the stored vectors
+        kStarted    = 0x08,  // Start has run
+        kStarting   = 0x10,  // set while EnsureStarted runs Start
+    };
+
+    virtual ~cmOperator() = default;  // [0]  @ 0x8227CBA0
+
+    // Getters. Only the one that matches m_outputType gives a meaningful result.
+    virtual void GetPointer(void** ppOut) = 0;  // [1]
+    virtual void GetVector(cmVec4* pOut) = 0;   // [2]
+    virtual void GetBool(bool* pOut) = 0;       // [3]
+    virtual void GetFloat(float* pOut) = 0;     // [4]
+    virtual void GetInt(int32_t* pOut) = 0;     // [5]
+
+    virtual void Start() { m_flags |= kStarted; }                     // [6]  @ 0x82270F40  sets the initial state
+    virtual bool VisitStart() { Start(); return true; }               // [7]  @ 0x82270F58
+    virtual void EnsureStarted();                                     // [8]  @ 0x82270EC0
+    virtual void TransformState(const cmMatrix34* /*pMatrix*/) {}     // [9]
+    virtual void Update() {}                                          // [10] advances the state by one frame
+    virtual bool VisitUpdate() { Update(); return true; }             // [11] @ 0x82270F88
+    virtual void AddFlags(const uint32_t* pFlags) { m_flags |= *pFlags; }                      // [12] @ 0x82183BF0
+    virtual bool VisitAddFlags(const uint32_t* pFlags) { AddFlags(pFlags); return true; }      // [13] @ 0x82270FB8
+    virtual void CommitState() {}                                     // [14] makes the updated state readable
+    virtual void SetPort(int32_t index, const cmNodePort* pPort) = 0; // [15]
+    virtual void RegisterPorts() = 0;                                 // [16] sets m_outputType from the port types
+    virtual void AllocateState() {}                                   // [17]
+    virtual void VisitPorts(cmPortVisitor* pVisitor) = 0;             // [18]
+
+    int32_t  m_outputType = CM_DIM_NONE;  // +0x04  cmDimType
+    uint32_t m_flags = 0;                 // +0x08
+
+protected:
+    void TransformValue(cmValue* pValue, const cmMatrix34* pMatrix) const;
+};
+
+/**
+ * cmPortVisitor — callback for walking a graph. m_pfnVisit receives each upstream operator and returns whether to
+ * continue into that operator's own ports.
+ */
+struct cmPortVisitor {
+    void* m_aContext[3];                                                 // +0x00  owned by the callback
+    bool (*m_pfnVisit)(cmPortVisitor* pVisitor, cmOperator* pOperator);  // +0x0C
+};
+
+void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor);  // @ 0x82271038
+
+/**
+ * cmEvaluatedOperator — getters for the types an operator does not produce. The original reports an error in debug
+ * builds and leaves the output unwritten.
+ */
+class cmEvaluatedOperator : public cmOperator {
+public:
+    void GetPointer(void** ppOut) override;  // @ 0x82262268
+    void GetVector(cmVec4* pOut) override;   // @ 0x82262258
+    void GetBool(bool* pOut) override;       // @ 0x82262248
+    void GetFloat(float* pOut) override;     // @ 0x82262238
+    void GetInt(int32_t* pOut) override;     // @ 0x82262228
+};
+
+/** cmSourceOperator — operator without ports. */
+class cmSourceOperator : public cmEvaluatedOperator {
+public:
+    void SetPort(int32_t /*index*/, const cmNodePort* /*pPort*/) override {}
+    void VisitPorts(cmPortVisitor* /*pVisitor*/) override {}
+};
+
+// Whether the port types equal the signature's inputs. The per-port-count copies in the original, which also store the
+// output type, are at 0x821854C8 (N = 1), 0x82185698 (N = 2) and 0x82185868 (N = 3).
+bool cmMatchPorts(const cmNodePort* pPorts, int32_t numPorts, const cmPortSignature& signature);
+
+/** cmNaryOperator — operator with a fixed number of ports. */
+template <int N>
+class cmNaryOperator : public cmEvaluatedOperator {
+public:
+    cmNodePort m_aPorts[N];      // +0x0C
+    int32_t    m_numPorts = N;   // +0x0C + N * 8
+
+    void SetPort(int32_t index, const cmNodePort* pPort) override { m_aPorts[index] = *pPort; }  // @ 0x82270B70
+
+    // @ 0x82184B58, 0x82185E68, 0x82185EA8, 0x82270B90, 0x82270BD0 for N = 1, 2, 3, 6 and 9
+    void VisitPorts(cmPortVisitor* pVisitor) override {
+        for (const cmNodePort& port : m_aPorts) {
+            cmVisitPort(port, pVisitor);
+        }
+    }
+
+protected:
+    // Takes the first signature that matches the connected ports. If none does, m_outputType is left alone.
+    template <int NumSignatures>
+    void ChooseSignature(const cmPortSignature (&aSignatures)[NumSignatures]) {
+        for (const cmPortSignature& signature : aSignatures) {
+            if (cmMatchPorts(m_aPorts, m_numPorts, signature)) {
+                m_outputType = signature.m_output;
+                return;
+            }
+        }
+    }
+};
+
+}  // namespace rage

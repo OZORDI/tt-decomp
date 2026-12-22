@@ -58,7 +58,7 @@ IoInputGate* g_io_input_gate = nullptr;
 //
 // This matches the original's control flow: bytes 332/334 are the
 // "pressed" and "held" single-bit gates; word 340 is the repeat counter.
-int io_Input_poll_9D68(void* inputObj) {
+extern "C" int io_Input_poll_9D68(void* inputObj) {
     if (!inputObj) {
         return 0;
     }

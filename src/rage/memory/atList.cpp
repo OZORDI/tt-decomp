@@ -26,7 +26,7 @@ extern "C" void rage_free(void* ptr);
 extern void atSingleton_D6F0_w(void* object);
 extern void pg_C3B8_g(void* object, int32_t value);
 extern void pg_6F10_g(void* object);
-extern void NotifyHandler_3D80_g(void* owner, void* handler);
+extern void snNotifyHandler_Unregister(void* owner, void* handler);
 extern void rage_6968(void* object);
 extern void snSession_4EB0_w(void* object);
 extern void util_A768(void* object);
@@ -528,7 +528,7 @@ void atSafeDLListSimple_ctor_D610(atSafeDLListSimple* obj) {
     // Check if list has a parent and unregister if needed
     void* parent = *(void**)((uint8_t*)embeddedList1 + 20);
     if (parent != nullptr) {
-        NotifyHandler_3D80_g(parent, embeddedList1);
+        snNotifyHandler_Unregister(parent, embeddedList1);
         *(void**)((uint8_t*)embeddedList1 + 20) = nullptr;
     }
     
@@ -588,7 +588,7 @@ void atSafeDLListSimple_ctor_6750(atSafeDLListSimple* obj) {
     // Unregister from parent if present
     void* parent = *(void**)(handler + 20);
     if (parent != nullptr) {
-        NotifyHandler_3D80_g((uint8_t*)parent + 672, handler);
+        snNotifyHandler_Unregister((uint8_t*)parent + 672, handler);
         *(void**)(handler + 20) = nullptr;
     }
     
@@ -635,7 +635,7 @@ void atSafeDLListSimple_ctor_A798(atSafeDLListSimple* obj) {
     // Unregister from parent if present
     void* parent = *(void**)(handler + 20);
     if (parent != nullptr) {
-        NotifyHandler_3D80_g((uint8_t*)parent + 464, handler);
+        snNotifyHandler_Unregister((uint8_t*)parent + 464, handler);
         *(void**)(handler + 20) = nullptr;
     }
     

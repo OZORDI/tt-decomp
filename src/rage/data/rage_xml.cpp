@@ -7,13 +7,19 @@
  */
 
 #include "rage_xml.hpp"
-#include <cstring>
+#include <cstdlib>
 
 // External helpers
-extern "C" long _xe_strcpyn_10(const char* str);               // strtol(str, NULL, 10) @ 0x82432120
-extern void* rage_strDuplicate(const char* str);               // String intern/copy @ 0x820C29E0
-extern void sysMemAllocator_Free(void* ptr);                          // sysMemFree @ 0x820C00C0
+extern "C" void* rage_strDuplicate(const char* str);           // @ 0x820C29E0
+extern "C" void rage_free(void* ptr);                          // @ 0x820C00C0
 extern "C" int fiAsciiTokenizer_0030_g(char* buf, const char* fmt, ...); // sprintf @ 0x82430030
+
+namespace {
+// CRT atoi. @ 0x82432120
+int ParseInt(const char* text) {
+    return static_cast<int>(std::strtol(text, nullptr, 10));
+}
+} // namespace
 
 namespace rage {
 
@@ -65,7 +71,7 @@ void xmlNodeStructChar::FormatValue(char* dest, const unsigned char* src) {
 // ─────────────────────────────────────────────────────────────────────────────
 bool xmlNodeStructString::ParseValue(const char** dest, const char* src) {
     const char* interned = static_cast<const char*>(rage_strDuplicate(src));
-    sysMemAllocator_Free(const_cast<char*>(*dest));
+    rage_free(const_cast<char*>(*dest));
     *dest = interned;
     return true;
 }
@@ -91,7 +97,7 @@ void xmlNodeStructString::FormatValue(char* dest, const char* const* src) {
 // Parses a decimal integer string and stores as 16-bit short.
 // ─────────────────────────────────────────────────────────────────────────────
 bool xmlNodeStructShort::ParseValue(short* dest, const char* src) {
-    *dest = static_cast<short>(_xe_strcpyn_10(src));
+    *dest = static_cast<short>(ParseInt(src));
     return true;
 }
 
@@ -108,7 +114,7 @@ void xmlNodeStructShort::FormatValue(char* dest, const short* src) {
 // Parses a decimal integer string and stores as 32-bit int.
 // ─────────────────────────────────────────────────────────────────────────────
 bool xmlNodeStructInt::ParseValue(int* dest, const char* src) {
-    *dest = static_cast<int>(_xe_strcpyn_10(src));
+    *dest = ParseInt(src);
     return true;
 }
 

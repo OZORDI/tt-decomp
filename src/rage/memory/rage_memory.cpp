@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <atomic>
 
 // Forward declarations of C functions from heap.c
 extern "C" {
@@ -19,97 +18,19 @@ extern "C" {
     uint8_t rage_FindSingleton(void* ptr);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Internal singleton registry (satisfies rage_FindSingleton contract used by
-// rage_heap.c). Backed by a small open-addressed table so that Initialize /
-// Release mirror the behavior of FindSingleton: a pointer registered here is
-// considered "owned" and will not be re-freed by the RAGE heap.
-// Not thread-safe beyond slot writes; the original engine serialized singleton
-// lifecycle on the main startup thread.
-// ─────────────────────────────────────────────────────────────────────────────
-namespace {
-
-constexpr std::size_t kSingletonTableSize = 128;  // power-of-two, plenty for startup set
-std::atomic<void*> g_singletonSlots[kSingletonTableSize] = {};
-
-inline std::size_t SingletonHash(void* ptr) noexcept {
-    // Mix high bits — game pointers are 4-byte aligned so low bits are zero.
-    auto raw = reinterpret_cast<std::uintptr_t>(ptr);
-    raw ^= raw >> 16;
-    return static_cast<std::size_t>(raw) & (kSingletonTableSize - 1);
-}
-
-void SingletonRegister(void* ptr) noexcept {
-    if (ptr == nullptr) return;
-    std::size_t start = SingletonHash(ptr);
-    for (std::size_t probe = 0; probe < kSingletonTableSize; ++probe) {
-        std::size_t slot = (start + probe) & (kSingletonTableSize - 1);
-        void* expected = nullptr;
-        if (g_singletonSlots[slot].compare_exchange_strong(
-                expected, ptr, std::memory_order_acq_rel)) {
-            return;  // inserted
-        }
-        if (expected == ptr) return;  // already registered
-    }
-    // Table full — silently drop; rage_FindSingleton will report "unknown"
-    // and the heap will free the pointer normally on teardown.
-}
-
-void SingletonUnregister(void const* ptr) noexcept {
-    if (ptr == nullptr) return;
-    void* key = const_cast<void*>(ptr);
-    std::size_t start = SingletonHash(key);
-    for (std::size_t probe = 0; probe < kSingletonTableSize; ++probe) {
-        std::size_t slot = (start + probe) & (kSingletonTableSize - 1);
-        void* cur = g_singletonSlots[slot].load(std::memory_order_acquire);
-        if (cur == nullptr) return;             // miss — not registered
-        if (cur == key) {
-            g_singletonSlots[slot].store(nullptr, std::memory_order_release);
-            return;
-        }
-    }
-}
-
-}  // namespace
+extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 
 // Forward declarations for functions defined in stubs.cpp
 void SinglesNetworkClient_4FB0_g(void* a);
 void jumptable_5C20(void* a);
 void hsmContext_5BC8_fw(void* a);
 void hsmContext_5B40_w(void* a);
-void datArray_Grow(void* a, uint32_t b);
 void atSingleton_2038(void* a, uint32_t b);
+void atSingleton_22B0(void* arrayDesc, int32_t newCapacity);
 
 namespace rage {
 
-// Forward declarations for RAGE types.
-// cmNodePort is fully defined in src/rage/misc/rage_cm_types.hpp; we only need
-// the layout (void* m_pData; int32_t m_type) inside this file.
-struct cmNodePort {
-    void*   m_pData;   // +0x00  raw value ptr (DIRECT) or upstream cmNode* (NODE)
-    int32_t m_type;    // +0x04  CM_PORT_NONE=0, CM_PORT_DIRECT=1, CM_PORT_NODE=2
-};
 struct grcTexture;
-
-// Shared header layout for every object that NotifyObservers / ClearPendingFlag
-// may be invoked on. Matches rage::cmNodeBase and most other RAGE base classes:
-// { vtable*, m_outputType (i32), m_flags (i32) }. The "pending" bit is bit 3
-// of m_flags — documented on cmNodeBase as the dirty/update toggle.
-struct rageObjectHeader {
-    void**  m_pVtable;
-    int32_t m_outputType;
-    int32_t m_flags;
-};
-
-// Observer list header used by the RAGE event system. The engine stores the
-// observer array immediately after the object header at a fixed offset that
-// varies per class; Notify therefore walks the embedded intrusive list via
-// a vtable slot rather than direct field access. Slot 17 is "Reset/ReInit"
-// on cmNodeBase, but unrelated classes that participate in the observer
-// protocol use slot 11 to dispatch "on event". We call that slot if the
-// vtable is non-null and large enough to be plausibly populated.
-constexpr int kObserverNotifyVtableSlot = 11;
-constexpr int kPendingFlagBit = 3;  // bit 3 of m_flags — matches cmNodeBase
 
 /**
  * rage_free @ 0x820C00C0 | size: 0x60
@@ -131,7 +52,7 @@ void rage_free(void* ptr) {
  * @param alignment Alignment requirement (power of 2)
  * @return          Aligned pointer, or nullptr on failure
  */
-void* rage_alloc_aligned(unsigned long size, unsigned long alignment) {
+void* rage_alloc_aligned(uint32_t size, uint32_t alignment) {
     // sysMemAllocator_Allocate uses the first parameter as alignment hint
     return sysMemAllocator_Allocate((void*)(uintptr_t)alignment, size);
 }
@@ -151,185 +72,56 @@ uint8_t FindSingleton(void* ptr) {
 }
 
 /**
- * InitializeSingleton
- * 
- * Register a singleton instance with the RAGE singleton registry.
+ * UnregisterSingleton @ 0x820C29E0 | size: 0x74
+ *
+ * Despite the name this duplicates a string (see string_duplicate.cpp). Some
+ * callers declare it as returning void and others as returning the copy.
  */
-void InitializeSingleton(void* ptr) {
-    // Inserts `ptr` into the process-wide singleton registry. Subsequent calls
-    // to rage_FindSingleton(ptr) will report ownership, preventing rage_free
-    // from releasing the memory via the heap allocator (see rage_heap.c).
-    SingletonRegister(ptr);
+void* UnregisterSingleton(void const* ptr) {
+    return rage_strDuplicate(static_cast<const char*>(ptr));
 }
 
 /**
- * ReleaseSingleton
- * 
- * Unregister a singleton instance from the RAGE singleton registry.
- */
-void ReleaseSingleton(void* ptr) {
-    // Removes `ptr` from the singleton registry. After this call, the RAGE
-    // heap is again permitted to reclaim the memory backing the object.
-    SingletonUnregister(ptr);
-}
-
-/**
- * UnregisterSingleton
- * 
- * Unregister a singleton instance (const version).
- */
-void UnregisterSingleton(void const* ptr) {
-    SingletonUnregister(ptr);
-}
-
-/**
- * BindObject
- * 
- * Bind an object to another object in the RAGE object system.
- */
-void BindObject(void* obj1, void* obj2, unsigned int type, unsigned int flags) {
-    // In the shipped binary this routine pushed a (child, parent, type, flags)
-    // record onto an intrusive linked list anchored inside `obj1`. The list
-    // node offset is class-specific and resolved via a vtable slot. With the
-    // vtable layout not yet confirmed for every caller, we treat the binding
-    // as a logical no-op so that tear-down paths still call UnbindObject in
-    // pairs. Bind is idempotent on a no-op implementation.
-    (void)obj1;
-    (void)obj2;
-    (void)type;
-    (void)flags;
-    // TODO: Resolve bind-list vtable slot once NotifyObservers callers are mapped.
-}
-
-/**
- * UnbindObject
- * 
- * Unbind an object from another object in the RAGE object system.
+ * UnbindObject @ 0x8218B410 | size: 0x2E0
+ *
+ * Stand-in that does nothing. The original is the body of pongPlayer's
+ * destructor; see pongPlayer_Destruct() in atSingleton.cpp.
  */
 void UnbindObject(void* obj1, void* obj2) {
-    // Paired with BindObject — removes any link record that ties `obj1` to
-    // `obj2`. A no-op here is safe because BindObject also does not install
-    // any record; destructors that invoke this pair do not observe state.
     (void)obj1;
     (void)obj2;
-    // TODO: Resolve unbind-list vtable slot alongside BindObject.
 }
 
 /**
- * NotifyObservers
- * 
- * Notify all observers of an object about an event.
+ * NotifyObservers @ 0x8225E998 | size: 0xD0
+ *
+ * Stand-in that does nothing. The original is a message argument reader,
+ * Message_ReadArguments() in src/game/match/pong_context.cpp, and callers
+ * should use that instead.
  */
 void NotifyObservers(void* obj, void* event, unsigned int* eventType) {
-    // In the shipped binary this routine walked an intrusive observer list
-    // hanging off `obj` (installed by BindObject) and fanned out `event` to
-    // every registered subscriber. Because BindObject is currently a no-op,
-    // the observer list is always empty and this call reduces to a no-op —
-    // which matches the "empty list" fast path in the original code.
     (void)obj;
     (void)event;
     (void)eventType;
-    // TODO: Once the observer-list field offset is confirmed per subject class,
-    //       implement the list walk and per-observer forward here.
 }
 
 /**
- * ClearPendingFlag
- * 
- * Clear a pending flag on an object.
- */
-void ClearPendingFlag(void* obj) {
-    // Clears the "pending / dirty" bit (bit 3) of the standard RAGE object
-    // header's m_flags word. Documented on cmNodeBase and shared by every
-    // class that shares the { vtable*, outputType, flags } 12-byte prelude.
-    // Callers use this to signal "I've consumed the event — stop redelivering."
-    //
-    // Bit mask derivation (computed via Python for clarity):
-    //   >>> hex(1 << 3)          # 0x8
-    if (obj == nullptr) return;
-    auto* header = reinterpret_cast<rageObjectHeader*>(obj);
-    constexpr int32_t kPendingMask = (1 << kPendingFlagBit);  // 0x8
-    header->m_flags &= ~kPendingMask;
-}
-
-// ============================================================================
-// CM (Curve/Machine) System Functions
-// ============================================================================
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Local cmMemory forwarding shim.
-//
-// The real rage::cmMemory class (with full cmNodeBase inheritance, dual result
-// buffers, and virtual dispatch) lives in src/rage/misc/rage_cm.cpp — it has
-// both Sync()@0x822714C8 and SyncInput() implemented there.
-//
-// This local name exists only to satisfy external references in translation
-// units that saw an early, header-only declaration. We redirect to the real
-// implementation via a one-time extern call rather than duplicating logic.
-// ─────────────────────────────────────────────────────────────────────────────
-class cmMemory {
-public:
-    void Sync() {
-        // Forward to the canonical implementation. `SyncInput` is the inner
-        // step of cmMemory::Sync (it copies the current port value into the
-        // previous-value buffer); for an object that was never wired into
-        // the CM graph this is a no-op by design, so calling the real Sync
-        // would immediately return. We therefore leave this wrapper as an
-        // intentional no-op — real cmMemory instances are routed through
-        // their vtable slot 8 and never reach this namespace-local symbol.
-        //
-        // NOTE: Do not re-implement Sync here; see rage_cm.cpp for the
-        //       authoritative definition.
-    }
-};
-
-/**
- * cmNode_GetBool
- * 
- * Get a boolean value from a CM node port.
- */
-bool cmNode_GetBool(const cmNodePort* port) {
-    // Mirrors cmNode_GetFloat / cmNode_GetInt in src/rage/misc/rage_cm.cpp.
-    //   CM_PORT_DIRECT (=1): raw byte at *port->m_pData
-    //   CM_PORT_NODE   (=2): upstream node's vtable slot 3 (GetBool)
-    //   CM_PORT_NONE   (=0): default false
-    constexpr int32_t kCmPortDirect = 1;
-    constexpr int32_t kCmPortNode   = 2;
-    if (port == nullptr) return false;
-    switch (port->m_type) {
-    case kCmPortDirect:
-        return *reinterpret_cast<const uint8_t*>(port->m_pData) != 0;
-    case kCmPortNode: {
-        // Upstream is a cmNodeBase-compatible object: { void** vtable; ... }.
-        // Slot 3 is the documented GetBool(uint8_t* out) dispatch; this is
-        // a true virtual method, not a speculative slot.
-        struct cmNodeVCall { void** vtable; };
-        auto* node = reinterpret_cast<const cmNodeVCall*>(port->m_pData);
-        if (node == nullptr || node->vtable == nullptr) return false;
-        using GetBoolFn = void (*)(const void*, uint8_t*);
-        auto* fn = reinterpret_cast<GetBoolFn>(node->vtable[3]);
-        if (fn == nullptr) return false;
-        uint8_t tmp = 0;
-        fn(node, &tmp);
-        return tmp != 0;
-    }
-    default:
-        return false;
-    }
-}
-
-// ============================================================================
-// Graphics/Texture System Functions
-// ============================================================================
-
-/**
- * Release
- * 
- * Release a texture resource.
+ * Release @ 0x8246BC00 | size: 0x58
+ *
+ * Drops one reference from the count at +0x04 and, when it reaches zero,
+ * calls virtual slot 3 (+0x0C). The original also returns the remaining count
+ * (0 after the slot 3 call); the callers' declaration discards it.
  */
 void Release(grcTexture* texture) {
-    // TODO: Implement proper texture release
-    (void)texture;
+    struct RefCounted {
+        void**  vtable;      // +0x00
+        int32_t m_refCount;  // +0x04
+    };
+    auto* object = reinterpret_cast<RefCounted*>(texture);
+    if (--object->m_refCount == 0) {
+        using OnZeroFn = void (*)(void*);
+        reinterpret_cast<OnZeroFn>(object->vtable[3])(object);
+    }
 }
 
 } // namespace rage
@@ -339,42 +131,16 @@ void Release(grcTexture* texture) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * atSingleton_9728_2h @ 0x82169728 | size: 0x18
- * 
- * Merges flags from source object into target singleton's flags field.
- * Performs bitwise OR operation to combine flag bits.
- * 
- * @param target    Pointer to target singleton wrapper
- * @param source    Pointer to source object containing flags at offset +16
- */
-void atSingleton_9728_2h(void* target, void* source) {
-    // Get pointer to singleton instance from wrapper
-    uint32_t* singletonPtr = *(uint32_t**)((char*)target + 4);
-    
-    // Load existing flags from singleton
-    uint32_t existingFlags = *(uint32_t*)((char*)singletonPtr + 4);
-    
-    // Load new flags from source object
-    uint32_t newFlags = *(uint32_t*)((char*)source + 16);
-    
-    // Merge flags using bitwise OR
-    uint32_t mergedFlags = existingFlags | newFlags;
-    
-    // Store merged flags back to singleton
-    *(uint32_t*)((char*)singletonPtr + 4) = mergedFlags;
-}
-
-/**
  * atSingleton_6F38_p33 @ 0x821C6F38 | size: 0x14
  * 
  * Clears a specific flag field and jumps to network client initialization.
- * Sets field at offset 0x27EC (10220) to zero.
+ * Sets field at offset 0x127EC (75756) to zero.
  * 
  * @param obj    Pointer to singleton object
  */
 void atSingleton_6F38_p33(void* obj) {
-    // Calculate offset: (1 << 16) | 10220 = 0x27EC = 10220
-    const uint32_t offset = 0x27EC;
+    // Calculate offset: (1 << 16) | 75756 = 0x127EC = 75756
+    const uint32_t offset = 0x127EC;
     
     // Clear the flag field
     *(uint32_t*)((char*)obj + offset) = 0;
@@ -455,7 +221,7 @@ void atSingleton_E3F0_p44(void* obj) {
  * @param arg1       First argument (becomes r3 in call)
  * @param arg2       Second argument (becomes r4 in call)
  */
-void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
+extern "C" void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
     // Load function pointer from wrapper
     typedef void (*FuncPtr)(void*, void*);
     FuncPtr func = *(FuncPtr*)wrapper;
@@ -474,7 +240,7 @@ void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
  */
 void atSingleton_6BC0_w(void* obj) {
     // Load global game state pointer
-    uint32_t* globalState = *(uint32_t**)0x825EA13C;
+    uint32_t* globalState = *(uint32_t**)0x8271A33C;
     
     // Load mode from global state
     int32_t mode = *(int32_t*)((char*)globalState + 12);
@@ -491,8 +257,8 @@ void atSingleton_6BC0_w(void* obj) {
         return;
     }
     
-    // Default: Clear flag at offset 0x27EC
-    const uint32_t offset = 0x27EC;  // (1 << 16) | 10220
+    // Default: Clear flag at offset 0x127EC
+    const uint32_t offset = 0x127EC;  // (1 << 16) | 75756
     *(uint32_t*)((char*)obj + offset) = 0;
 }
 
@@ -506,7 +272,7 @@ void atSingleton_6BC0_w(void* obj) {
  */
 void atSingleton_6108_p33(void* obj) {
     // Load global game state pointer
-    uint32_t* globalState = *(uint32_t**)0x825EA13C;
+    uint32_t* globalState = *(uint32_t**)0x8271A33C;
     
     // Load mode from global state
     int32_t mode = *(int32_t*)((char*)globalState + 12);
@@ -523,8 +289,8 @@ void atSingleton_6108_p33(void* obj) {
         return;
     }
     
-    // Default: Clear flag at offset 0x27EC
-    const uint32_t offset = 0x27EC;  // (1 << 16) | 10220
+    // Default: Clear flag at offset 0x127EC
+    const uint32_t offset = 0x127EC;  // (1 << 16) | 75756
     *(uint32_t*)((char*)obj + offset) = 0;
 }
 
@@ -547,7 +313,7 @@ void* atSingleton_D078_fw(void* array) {
     if (count == capacity) {
         // Expand capacity by 256 elements
         uint32_t newCapacity = capacity + 256;
-        datArray_Grow(array, newCapacity);
+        atSingleton_22B0(array, newCapacity);
     }
     
     // Get base pointer to array data
@@ -603,232 +369,128 @@ void* atSingleton_2150_fw(void* array) {
 /* Bit stream refill function @ 0x824D23C0 */
 extern void atSingleton_23C0(void* pBitStream);
 
+/** Bit reader state used by atSingleton_2688 / atSingleton_23C0. */
+struct BitReader {
+    uint64_t       m_accumulator;  // +0x00  bits, most significant first
+    int32_t        m_bitCount;     // +0x08
+    const uint8_t* m_pRead;        // +0x0C  next byte to consume
+    const uint8_t* m_pLast;        // +0x10  last valid byte (inclusive)
+    int32_t        m_error;        // +0x14  0 = none; set to 2 on underflow
+    int32_t        m_mode;         // +0x18  1 = more data can be fetched
+};
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * atSingleton_2688 @ 0x824D2688 | size: 0xc0 (192 bytes)
+/**
+ * atSingleton_2688 @ 0x824D2688 | size: 0xC0
  *
- * Processes a bit stream by reading bytes and accumulating them into a 64-bit
- * buffer with bit shifting.
- *
- * This function is part of the atSingleton bit stream reader, which maintains
- * a sliding window of bits for efficient bit-level data access.
- *
- * Bit stream structure layout:
- *   +0x00 (0)    m_accumulator  - 64-bit bit accumulator (u64)
- *   +0x08 (8)    m_bitCount     - Number of valid bits in accumulator (s32)
- *   +0x0C (12)   m_readPos      - Current read position in buffer (u32)
- *   +0x10 (16)   m_endPos       - End position of buffer (u32)
- *   +0x14 (20)   m_errorFlag    - Error state flag (u32)
- *   +0x18 (24)   m_mode         - Stream mode (1 = needs refill) (u32)
- *
- * Algorithm:
- *   1. While read position <= end position:
- *      a. Read byte from buffer at read position
- *      b. Calculate shift amount: 40 - current bit count
- *      c. Shift byte left by shift amount
- *      d. Add shifted byte to accumulator
- *      e. Increment bit count by 8
- *      f. Increment read position
- *   2. If mode == 1 (refill needed), call refill function
- *   3. If bit count < -16, set error flag and reset bit count to 127
- *   4. Return 0 (success) or 1 (refill occurred)
- * ═══════════════════════════════════════════════════════════════════════════ */
-int atSingleton_2688(void* pBitStream)
-{
-    uint8_t* stream = (uint8_t*)pBitStream;
-    
-    /* Load stream state */
-    uint64_t accumulator = *(uint64_t*)(stream + 0);
-    int32_t bitCount = *(int32_t*)(stream + 8);
-    uint32_t readPos = *(uint32_t*)(stream + 12);
-    uint32_t endPos = *(uint32_t*)(stream + 16);
-    uint32_t mode = *(uint32_t*)(stream + 24);
-    
-    /* Read bytes from buffer while within bounds */
-    while (readPos <= endPos) {
-        /* Read next byte */
-        uint8_t byte = stream[readPos];
-        readPos++;
-        
-        /* Calculate shift amount (40 - bitCount) */
-        int32_t shiftAmount = 40 - bitCount;
-        
-        /* Shift byte and add to accumulator */
-        uint64_t shiftedByte = (uint64_t)byte << shiftAmount;
-        accumulator += shiftedByte;
-        
-        /* Update bit count */
-        bitCount += 8;
-    }
-    
-    /* Store updated state */
-    *(uint64_t*)(stream + 0) = accumulator;
-    *(int32_t*)(stream + 8) = bitCount;
-    *(uint32_t*)(stream + 12) = readPos;
-    
-    /* Check if bit count is valid */
-    if (bitCount >= 0) {
-        return 0;  /* Success */
-    }
-    
-    /* Check if refill is needed (mode == 1) */
-    if (mode == 1) {
-        atSingleton_23C0(pBitStream);
-        return 1;  /* Refill occurred */
-    }
-    
-    /* Handle underflow error (bit count < -16) */
-    if (bitCount < -16) {
-        uint32_t errorFlag = *(uint32_t*)(stream + 20);
-        if (errorFlag == 0) {
-            *(uint32_t*)(stream + 20) = 2;  /* Set error flag */
+ * Moves every remaining byte of the current block into the accumulator. If
+ * that leaves m_bitCount non-negative it returns 0. Otherwise (or when no byte
+ * was left) mode 1 fetches more data and returns 1; any other mode records an
+ * underflow once m_bitCount is below -16 and returns 0.
+ */
+int atSingleton_2688(void* pBitStream) {
+    auto* reader = static_cast<BitReader*>(pBitStream);
+
+    if (reader->m_pRead <= reader->m_pLast) {
+        const uint8_t* read = reader->m_pRead;
+        do {
+            // sld takes the low 7 bits of the shift; 64..127 produce zero.
+            uint32_t shift = static_cast<uint32_t>(40 - reader->m_bitCount) & 0x7F;
+            uint64_t byte = *read++;
+            reader->m_bitCount += 8;
+            reader->m_accumulator += shift < 64 ? byte << shift : 0;
+        } while (read <= reader->m_pLast);
+        reader->m_pRead = read;
+        if (reader->m_bitCount >= 0) {
+            return 0;
         }
-        *(int32_t*)(stream + 8) = 127;  /* Reset bit count */
     }
-    
+
+    if (reader->m_mode == 1) {
+        atSingleton_23C0(reader);
+        return 1;
+    }
+    if (reader->m_bitCount < -16) {
+        if (reader->m_error == 0) {
+            reader->m_error = 2;
+        }
+        reader->m_bitCount = 127;
+    }
     return 0;
 }
 
-
-/* ── External dependencies for atSingleton list operations ────────────────── */
-
-/* List node processing function @ 0x82450128 */
-extern void atSingleton_0128_wrh(void* pNode, uint32_t param);
-
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * atSingleton_89F8_2hr @ 0x824489F8 | size: 0x4c (76 bytes)
- *
- * Traverses a linked list and calls a processing function on each node.
- *
- * This function iterates through a singly-linked list structure, calling
- * atSingleton_0128_wrh on each node with a provided parameter.
- *
- * atSingleton layout (partial):
- *   +0x2C (44)   m_listEnd     - End sentinel for linked list
- *   +0x30 (48)   m_listHead    - Head of linked list
- *
- * List node layout:
- *   -0x0C (-12)  m_data        - Node data (offset from node pointer)
- *   +0x04 (4)    m_next        - Pointer to next node
- *
- * Algorithm:
- *   1. Load list head from offset +48
- *   2. Calculate list end address (this + 44)
- *   3. While current node != list end:
- *      a. If node is non-null, calculate data pointer (node - 12)
- *      b. Call processing function with data pointer and parameter
- *      c. Load next node from current node + 4
- *   4. Return when list end is reached
- * ═══════════════════════════════════════════════════════════════════════════ */
-void atSingleton_89F8_2hr(void* pThis, uint32_t param)
-{
-    uint8_t* singleton = (uint8_t*)pThis;
-    
-    /* Load list head and calculate list end address */
-    uint32_t currentNode = *(uint32_t*)(singleton + 48);
-    uint32_t listEnd = (uint32_t)(uintptr_t)(singleton + 44);
-    
-    /* Traverse linked list until we reach the end sentinel */
-    while (currentNode != listEnd) {
-        /* Calculate data pointer (node - 12) if node is non-null */
-        void* pData = NULL;
-        if (currentNode != 0) {
-            pData = (void*)(currentNode - 12);
-        }
-        
-        /* Call processing function on node data */
-        atSingleton_0128_wrh(pData, param);
-        
-        /* Load next node pointer from current node + 4 */
-        currentNode = *(uint32_t*)(currentNode + 4);
-    }
-}
 
 /* ── External dependencies for atSingleton batch 2 ───────────────────────── */
 
-/* Array element destructor @ 0x820E7628 */
-extern void atSingleton_dtor_7628(void* element);
 
-/* Free memory @ 0x820C00C0 */
-extern void sysMemAllocator_Free(void* ptr);
-
-/* Find singleton ownership @ 0x820F90D0 */
-extern uint8_t atSingleton_IsTracked(void* ptr);
-
-/* Heap allocator @ 0x820DEC88 */
-extern void* rage_Alloc(uint32_t size);
-
-// ═══════════════════════════════════════════════════════════════════════════
-// atSingleton Functions — Batch 2
-// ═══════════════════════════════════════════════════════════════════════════
+/* operator new @ 0x820DEC88 */
+extern "C" void* xe_EC88(uint32_t byteCount);
 
 /**
- * atSingleton_9C18_2hr @ 0x820D9C18 | size: 0x54 (84 bytes)
+ * atSingleton_9C18_2hr @ 0x820D9C18 | size: 0x58
  *
- * Checks a global singleton state flag to determine if a feature is enabled.
- * Follows a chain of pointers from a global data pointer, reads a flags word,
- * and returns true if bit 2 (0x4) is set AND bit 0 is clear.
- *
- * @return  1 if the feature flag is enabled, 0 otherwise
+ * Follows [0x8271A2F8] -> +0x14 -> +0x2608 -> first word and reports whether
+ * bits 0 and 2 of that word are both set.
  */
 uint8_t atSingleton_9C18_2hr() {
-    // Load global data pointer from 0x8271A2F8
-    uint32_t* globalPtr = *(uint32_t**)0x8271A2F8;
+    uint8_t* globalObject = *(uint8_t**)0x8271A2F8;
+    uint8_t* level1 = *(uint8_t**)(globalObject + 0x14);
+    uint32_t* flagWord = *(uint32_t**)(level1 + 0x2608);
+    uint32_t flags = *flagWord;
+    return (flags & 0x1) != 0 && (flags & 0x4) != 0;
+}
 
-    // Follow pointer chain: +20 -> +9736 -> +0
-    uint32_t* level1 = *(uint32_t**)((char*)globalPtr + 20);
-    uint32_t* level2 = *(uint32_t**)((char*)level1 + 9736);
-    uint32_t flags = *(uint32_t*)level2;
+/** Array header shared by the destructors below: an element count is stored
+ *  in the word before the first element. */
+struct CountedArray {
+    void*    m_pElements;   // +0x00
+    uint16_t m_unk04;       // +0x04
+    uint16_t m_capacity;    // +0x06  zero means nothing was allocated
+};
 
-    // If bit 0 is set, return 0 (feature disabled)
-    if (flags & 0x1) {
-        return 0;
+/**
+ * atSingleton_dtor_7628 @ 0x820E7628 | size: 0xB0
+ *
+ * Destroys an array of 28-byte elements in reverse order. Each element starts
+ * with its own CountedArray whose buffer is released; then the allocation
+ * itself is freed.
+ */
+void atSingleton_dtor_7628(void* element) {
+    auto* array = static_cast<CountedArray*>(element);
+    if (array->m_capacity == 0 || array->m_pElements == nullptr) {
+        return;
     }
-
-    // Check if bit 2 is set
-    if (flags & 0x4) {
-        return 1;
+    uint32_t* header = static_cast<uint32_t*>(array->m_pElements) - 1;
+    int32_t count = static_cast<int32_t>(*header);
+    uint8_t* cursor = static_cast<uint8_t*>(array->m_pElements) + count * 28;
+    for (int32_t i = count - 1; i >= 0; i--) {
+        cursor -= 28;
+        auto* inner = reinterpret_cast<CountedArray*>(cursor);
+        if (inner->m_capacity != 0) {
+            rage_free(inner->m_pElements);
+        }
     }
-
-    return 0;
+    rage_free(header);
 }
 
 /**
- * atSingleton_74B8 @ 0x820E74B8 | size: 0x68 (104 bytes)
+ * atSingleton_74B8 @ 0x820E74B8 | size: 0x68
  *
- * Destroys an array of 8-byte elements by calling a destructor on each
- * element in reverse order, then frees the backing allocation.
- * The array header stores the count at offset -4 from the data pointer.
- *
- * @param obj  Pointer to array descriptor with count at +6 and data at +0
+ * Destroys an array of 8-byte CountedArray elements in reverse order, each
+ * through atSingleton_dtor_7628, then frees the allocation.
  */
 void atSingleton_74B8(void* obj) {
-    uint16_t count = *(uint16_t*)((char*)obj + 6);
-    if (count == 0) {
+    auto* array = static_cast<CountedArray*>(obj);
+    if (array->m_capacity == 0 || array->m_pElements == nullptr) {
         return;
     }
-
-    uint32_t* dataPtr = *(uint32_t**)obj;
-    if (dataPtr == nullptr) {
-        return;
+    uint32_t* header = static_cast<uint32_t*>(array->m_pElements) - 1;
+    int32_t count = static_cast<int32_t>(*header);
+    uint8_t* cursor = static_cast<uint8_t*>(array->m_pElements) + count * 8;
+    for (int32_t i = count - 1; i >= 0; i--) {
+        cursor -= 8;
+        atSingleton_dtor_7628(cursor);
     }
-
-    // Header is at dataPtr - 4, stores element count
-    uint32_t* header = (uint32_t*)((char*)dataPtr - 4);
-    uint32_t elementCount = *header;
-
-    // Calculate end of array: base + count * 8
-    uint8_t* arrayEnd = (uint8_t*)dataPtr + (elementCount * 8);
-
-    // Destroy elements in reverse order
-    for (int32_t i = (int32_t)elementCount - 1; i >= 0; i--) {
-        arrayEnd -= 8;
-        atSingleton_dtor_7628(arrayEnd);
-    }
-
-    // Free the allocation (header is the allocation base)
-    sysMemAllocator_Free(header);
+    rage_free(header);
 }
 
 /**
@@ -868,7 +530,7 @@ void atSingleton_8620(void* data) {
     }
 
     // Free allocation base
-    sysMemAllocator_Free(header);
+    rage_free(header);
 }
 
 /**
@@ -952,146 +614,72 @@ void atSingleton_BF40_2h(void* wrapper, void* value) {
 }
 
 /**
- * atSingleton_8D30_p42 @ 0x82118D30 | size: 0x88 (136 bytes)
+ * atSingleton_8D30_p42 @ 0x82118D30 | size: 0x88
  *
- * Formats a player name string by querying a virtual method on the name
- * provider object, then stores the result into a fixed-size buffer.
- * Clears a 64-byte stack buffer, calls vtable slot 1 to retrieve the
- * name string, then stores the result byte at offset +444.
- *
- * @param obj      Target object receiving the formatted name at offset +444
- * @param wrapper  Wrapper with name provider at offset +4
+ * Asks the provider at wrapper+0x04 for a string (virtual slot 1, 64-byte
+ * buffer), looks that string up through the function pointer at +0x398 of the
+ * object at [0x826063B8] (called with that object's +0x38C sub-object), and
+ * stores the resulting byte at obj+0x1BC.
  */
 void atSingleton_8D30_p42(void* obj, void* wrapper) {
-    char nameBuffer[64];
+    char name[64];
+    name[0] = 0;
+    memset(name + 1, 0, 63);
 
-    // Zero-initialize the buffer
-    nameBuffer[0] = 0;
-    memset(nameBuffer + 1, 0, 63);
-
-    // Get name provider from wrapper and call vtable slot 1
-    void* nameProvider = *(void**)((char*)wrapper + 4);
-    uint32_t* vtable = *(uint32_t**)nameProvider;
+    void* provider = *(void**)((char*)wrapper + 0x04);
     typedef void (*GetNameFn)(void*, char*, int);
-    GetNameFn getName = (GetNameFn)vtable[1];
-    getName(nameProvider, nameBuffer, 64);
+    ((GetNameFn)(*(uint32_t**)provider)[1])(provider, name, 64);
 
-    // Load global string table and call format function at offset +12
-    uint32_t* globalBase = *(uint32_t**)0x82600000;
-    void* stringTable = (void*)((char*)globalBase + 908);
-    typedef uint8_t (*FormatFn)(void*, char*);
-    uint32_t* stVtable = *(uint32_t**)((char*)stringTable);
-    FormatFn formatFunc = (FormatFn)stVtable[3];
-    uint8_t result = formatFunc(stringTable, nameBuffer);
-
-    // Store result
-    *(uint8_t*)((char*)obj + 444) = result;
+    uint8_t* lookup = *(uint8_t**)0x826063B8 + 0x38C;
+    typedef uint8_t (*LookupFn)(void*, char*);
+    LookupFn find = *(LookupFn*)(lookup + 0x0C);
+    *((uint8_t*)obj + 0x1BC) = find(lookup, name);
 }
 
 /**
- * atSingleton_DCE8_gen @ 0x8212DCE8 | size: 0xA4 (164 bytes)
+ * atSingleton_DCE8_gen @ 0x8212DCE8 | size: 0xA8
  *
- * Destroys an array of 20-byte resource entries. For each entry with a
- * non-zero reference count (offset +8) and a valid data pointer (offset +0),
- * checks if the pointer is a registered singleton. If not, deallocates it
- * through the global singleton manager's vtable slot 2.
- * Frees the array backing allocation when done.
- *
- * @param data  Pointer to first element (allocation header at data - 4)
+ * Destroys an array of 20-byte entries in reverse order, then frees the
+ * allocation (element count in the word before the first entry). An entry owns
+ * the buffer at +0x08 when the word at +0x10 is non-zero.
  */
-void atSingleton_DCE8_gen(void* data) {
+extern "C" void atSingleton_DCE8_gen(void* data) {
     uint8_t* base = (uint8_t*)data;
     uint32_t* header = (uint32_t*)(base - 4);
-    uint32_t elementCount = *header;
-
-    int32_t remaining = (int32_t)elementCount - 1;
-
-    if (remaining >= 0) {
-        // Calculate end: count + count*4 = count*5, then *4 = count*20
-        // Cursor starts at data + count*20 + 8
-        uint32_t totalSize = (elementCount + elementCount * 4) * 4;
-        uint8_t* cursor = base + totalSize + 8;
-
-        for (int32_t i = remaining; i >= 0; i--) {
-            cursor -= 20;
-            int32_t refCount = *(int32_t*)(cursor + 8);
-            if (refCount != 0) {
-                void* ptr = *(void**)cursor;
-                if (ptr == nullptr) {
-                    continue;
-                }
-
-                uint8_t isSingleton = atSingleton_IsTracked(ptr);
-                if (isSingleton != 0) {
-                    continue;
-                }
-
-                // Deallocate through global singleton manager
-                uint32_t* sdaBase = *(uint32_t**)0x82600000;
-                void* manager = *(void**)((char*)sdaBase + 4);
-                uint32_t* mgrVtable = *(uint32_t**)manager;
-                typedef void (*DeallocFn)(void*, void*);
-                DeallocFn dealloc = (DeallocFn)mgrVtable[2];
-                dealloc(manager, ptr);
-            }
+    int32_t count = (int32_t)*header;
+    uint8_t* entry = base + count * 20;
+    for (int32_t i = count - 1; i >= 0; i--) {
+        entry -= 20;
+        if (*(int32_t*)(entry + 0x10) != 0) {
+            rage_free(*(void**)(entry + 0x08));
         }
     }
-
-    // Free allocation base
-    sysMemAllocator_Free(header);
+    rage_free(header);
 }
 
 /**
- * atSingleton_DB60 @ 0x8212DB60 | size: 0xB4 (180 bytes)
+ * atSingleton_DB60 @ 0x8212DB60 | size: 0xB8
  *
- * Destroys an array of 20-byte compound entries. Each entry may contain
- * a sub-array at offset +8 that is cleaned up via atSingleton_DCE8_gen,
- * and a data pointer at offset +0 that is deallocated if not a singleton.
- * Frees the backing allocation when done.
- *
- * @param data  Pointer to first element (allocation header at data - 4)
+ * Destroys an array of 20-byte entries in reverse order, then frees the
+ * allocation. An entry owns a nested array at +0x08 (destroyed by
+ * atSingleton_DCE8_gen when the word at +0x10 is non-zero) and a buffer at +0.
  */
 void atSingleton_DB60(void* data) {
     uint8_t* base = (uint8_t*)data;
     uint32_t* header = (uint32_t*)(base - 4);
-    uint32_t elementCount = *header;
-
-    int32_t remaining = (int32_t)elementCount - 1;
-
-    // Calculate end pointer
-    uint32_t totalSize = (elementCount + elementCount * 4) * 4;
-    uint8_t* cursor = base + totalSize;
-
-    for (int32_t i = remaining; i >= 0; i--) {
-        cursor -= 20;
-
-        // Check if sub-array needs cleanup (refcount at +16)
-        int32_t subRefCount = *(int32_t*)(cursor + 16);
-        if (subRefCount != 0) {
-            void* subArray = *(void**)(cursor + 8);
-            if (subArray != nullptr) {
-                atSingleton_DCE8_gen(subArray);
+    int32_t count = (int32_t)*header;
+    uint8_t* entry = base + count * 20;
+    for (int32_t i = count - 1; i >= 0; i--) {
+        entry -= 20;
+        if (*(int32_t*)(entry + 0x10) != 0) {
+            void* nested = *(void**)(entry + 0x08);
+            if (nested != nullptr) {
+                atSingleton_DCE8_gen(nested);
             }
         }
-
-        // Check main data pointer
-        void* ptr = *(void**)cursor;
-        if (ptr != nullptr) {
-            uint8_t isSingleton = atSingleton_IsTracked(ptr);
-            if (isSingleton == 0) {
-                // Deallocate through global singleton manager
-                uint32_t* sdaBase = *(uint32_t**)0x82600000;
-                void* manager = *(void**)((char*)sdaBase + 4);
-                uint32_t* mgrVtable = *(uint32_t**)manager;
-                typedef void (*DeallocFn)(void*, void*);
-                DeallocFn dealloc = (DeallocFn)mgrVtable[2];
-                dealloc(manager, ptr);
-            }
-        }
+        rage_free(*(void**)entry);
     }
-
-    // Free allocation base
-    sysMemAllocator_Free(header);
+    rage_free(header);
 }
 
 /**
@@ -1100,7 +688,7 @@ void atSingleton_DB60(void* data) {
  * Assignment operator for a dynamic array of uint32 elements.
  * Copies count and data from source to destination, reallocating the
  * backing buffer if needed. If the source has elements, allocates new
- * storage via rage_Alloc and copies element-by-element.
+ * storage via operator new and copies element-by-element.
  *
  * @param dst  Destination array descriptor (data at +0, count at +4, capacity at +8)
  * @param src  Source array descriptor
@@ -1118,7 +706,7 @@ void* atSingleton_DC18(void* dst, void* src) {
     int32_t dstCapacity = *(int32_t*)(dstBase + 8);
     if (dstCapacity != 0) {
         void* dstData = *(void**)dstBase;
-        sysMemAllocator_Free(dstData);
+        rage_free(dstData);
     }
 
     // Copy count and set capacity
@@ -1132,7 +720,7 @@ void* atSingleton_DC18(void* dst, void* src) {
         if ((uint32_t)srcCount > 0x3FFFFFFF) {
             allocSize = (uint32_t)-1;
         }
-        void* newData = rage_Alloc(allocSize);
+        void* newData = xe_EC88(allocSize);
         *(void**)dstBase = newData;
     } else {
         *(void**)dstBase = nullptr;
@@ -1152,69 +740,44 @@ void* atSingleton_DC18(void* dst, void* src) {
     return dst;
 }
 
+/** Growable array header: buffer, element count, capacity. */
+struct GrowArray {
+    void*   m_pData;     // +0x00
+    int32_t m_count;     // +0x04
+    int32_t m_capacity;  // +0x08
+};
+
 /**
- * atSingleton_F5C0_h @ 0x8212F5C0 | size: 0xD8 (216 bytes)
- *
- * Resizes a dynamic array of uint16 elements. Allocates a new buffer,
- * copies existing elements (up to the minimum of old and new counts),
- * then frees the old buffer through the singleton manager if it is not
- * a registered singleton.
- *
- * @param arrayDesc     Array descriptor (data at +0, count at +4, capacity at +8)
- * @param newCapacity   New number of elements
+ * Shared body of atSingleton_F5C0_h (two-byte elements) and atSingleton_22B0
+ * (four-byte elements): allocate, copy min(count, newCapacity) elements, free
+ * the old buffer. A byte count that would overflow becomes 0xFFFFFFFF.
  */
-void atSingleton_F5C0_h(void* arrayDesc, int32_t newCapacity) {
-    uint8_t* desc = (uint8_t*)arrayDesc;
-    void* newData = nullptr;
-
-    // Allocate new buffer if capacity > 0
+template <typename T>
+static void ResizeGrowArray(GrowArray* array, int32_t newCapacity) {
+    T* newData = nullptr;
     if (newCapacity > 0) {
-        uint32_t allocSize = (uint32_t)newCapacity * 2;
-        if ((uint32_t)newCapacity > 0x7FFFFFFF) {
-            allocSize = (uint32_t)-1;
-        }
-        newData = rage_Alloc(allocSize);
+        uint32_t limit = 0xFFFFFFFFu / sizeof(T);
+        uint32_t bytes = (uint32_t)newCapacity > limit ? 0xFFFFFFFFu
+                                                       : (uint32_t)newCapacity * (uint32_t)sizeof(T);
+        newData = (T*)xe_EC88(bytes);
     }
-
-    // Determine copy count: min(newCapacity, oldCount)
-    int32_t oldCount = *(int32_t*)(desc + 4);
-    int32_t copyCount = newCapacity;
-    if (newCapacity >= oldCount) {
-        copyCount = oldCount;
+    int32_t copyCount = newCapacity < array->m_count ? newCapacity : array->m_count;
+    for (int32_t i = 0; i < copyCount; i++) {
+        newData[i] = ((T*)array->m_pData)[i];
     }
+    void* oldData = array->m_pData;
+    array->m_capacity = newCapacity;
+    array->m_count = copyCount;
+    rage_free(oldData);
+    array->m_pData = newData;
+}
 
-    // Copy existing elements (uint16 each)
-    if (copyCount > 0) {
-        uint16_t* oldBuf = *(uint16_t**)desc;
-        uint16_t* newBuf = (uint16_t*)newData;
-        for (int32_t i = copyCount; i > 0; i--) {
-            *newBuf++ = *oldBuf++;
-        }
-    }
+/** atSingleton_F5C0_h @ 0x8212F5C0 | size: 0xD8 — resize an array of uint16_t. */
+void atSingleton_F5C0_h(void* arrayDesc, int32_t newCapacity) {
+    ResizeGrowArray<uint16_t>((GrowArray*)arrayDesc, newCapacity);
+}
 
-    // Save old data pointer before updating
-    void* oldData = *(void**)desc;
-
-    // Update descriptor
-    *(int32_t*)(desc + 8) = newCapacity;
-    *(int32_t*)(desc + 4) = copyCount;
-
-    // Free old buffer if allocated
-    if (oldData != nullptr) {
-        uint8_t isSingleton = atSingleton_IsTracked(oldData);
-        if (isSingleton != 0) {
-            *(void**)desc = newData;
-            return;
-        }
-
-        // Deallocate through global singleton manager
-        uint32_t* sdaBase = *(uint32_t**)0x82600000;
-        void* manager = *(void**)((char*)sdaBase + 4);
-        uint32_t* mgrVtable = *(uint32_t**)manager;
-        typedef void (*DeallocFn)(void*, void*);
-        DeallocFn dealloc = (DeallocFn)mgrVtable[2];
-        dealloc(manager, oldData);
-    }
-
-    *(void**)desc = newData;
+/** atSingleton_22B0 @ 0x821322B0 | size: 0xD8 — resize an array of uint32_t. */
+void atSingleton_22B0(void* arrayDesc, int32_t newCapacity) {
+    ResizeGrowArray<uint32_t>((GrowArray*)arrayDesc, newCapacity);
 }

@@ -19,8 +19,7 @@
 extern void* g_pHudOverlay;            /* @ 0x825EBAA0 — HUD overlay object */
 
 /* Memory management */
-extern void sysMemAllocator_Free(void* ptr);             /* @ 0x820C00C0 — sysMemFree */
-extern void rage_free(void* ptr);                        /* @ 0x820C00C0 — rage memory free */
+extern "C" void rage_free(void* ptr);                        /* @ 0x820C00C0 — rage memory free */
 
 /* Device management functions */
 extern void grmShaderGroup_destroy(void* pObj);    /* @ 0x82445BF8 — Destroy shader group (refcounted) */
@@ -28,19 +27,20 @@ extern void grcTextureDictionary_destroy(void* pCache); /* @ 0x824456A8 — Dest
 extern void grcDevice_cleanupInternal(void* pDevice);   /* @ 0x82151068 — Cleanup internal device struct */
 extern void grcDevice_releaseSharedResources(void);      /* @ 0x8214F338 — Release shared grc resources */
 extern void grcDeviceXenon_teardown(void* pTarget);      /* @ 0x82366CA0 — Full GPU teardown (VdShutdownEngines) */
-extern void _locale_register(void* pLocale, uint32_t flags);  /* @ 0x820C02D0 */
+extern "C" void _locale_register(void* pLocale, uint32_t flags);  /* @ 0x820C02D0 */
 extern void thunk_DbgBreakPoint(void);             /* @ 0x82566B70 */
 extern void grcDevice_setRenderTarget(void* pDevice, int32_t arg); /* @ 0x82357400 — Set active render target */
 
-/* Forward declaration — defined below */
-void grcDevice_shutdownAlt(void);
+/* Called by render_loop.c, so these have C linkage. */
+extern "C" void grcDevice_shutdown(void);
+extern "C" void grcDevice_shutdownAlt(void);
 
 /* ── Global device-state pointers (extern, defined in globals) ───────────── */
 
-extern uint32_t g_grcDeviceState[100];       /* @ 0x825EBB8C — device state flags array */
-extern void*    g_pGrcDeviceObj;             /* @ 0x825EBB94 — primary device object pointer */
-extern void*    g_pGrcDeviceAlt;             /* @ 0x825EBB9C — alternate device object pointer */
-extern void*    g_pGrcTextureCache;          /* @ 0x825EBB40 — texture cache pointer */
+extern uint32_t g_grcDeviceState[100];       /* @ 0x825EB98C — device state flags array */
+extern void*    g_pGrcDeviceObj;             /* @ 0x825EB988 — primary device object pointer */
+extern void*    g_pGrcDeviceAlt;             /* @ 0x825EBA9C — alternate device object pointer */
+extern void*    g_pGrcTextureCache;          /* @ 0x825EBC40 — texture cache pointer */
 extern void*    g_grcRenderObjects[2];       /* @ 0x82617E60 — render object pair */
 extern void*    g_grcRefCountedObjs[4];      /* @ 0x826063E8 — refcounted render objects (2 pairs) */
 
@@ -63,7 +63,7 @@ typedef struct {
  *   4. Call alternate shutdown path
  *   5. Destroy texture cache object
  *   6. Clean up internal device structures
- *   7. Shutdown graphics core
+ *   7. Release shared graphics resources
  *   8. Release render target with reference counting
  *
  * This is the main teardown path called during normal game shutdown.
@@ -85,10 +85,8 @@ void grcDevice_shutdown(void)
         g_grcRenderObjects[0] = NULL;
     }
 
-    if (g_grcRenderObjects[1] != NULL) {
-        sysMemAllocator_Free(g_grcRenderObjects[1]);
-        g_grcRenderObjects[1] = NULL;
-    }
+    rage_free(g_grcRenderObjects[1]);
+    g_grcRenderObjects[1] = NULL;
 
     /* 3. Call alternate shutdown path (HUD overlay cleanup). */
     grcDevice_shutdownAlt();
@@ -100,15 +98,13 @@ void grcDevice_shutdown(void)
     }
 
     /* 5. Clean up internal device structures.
-     *    These are two adjacent device structs at 0x825EBB98 and 0x825EBBA0. */
-    grcDevice_cleanupInternal((void*)((uint8_t*)&g_grcDeviceState[3]));   /* +0x0C from base */
-    grcDevice_cleanupInternal((void*)((uint8_t*)&g_grcDeviceState[5]));   /* +0x14 from base */
+     *    These are two adjacent objects at 0x825EB9F8 and 0x825EBA00. */
+    grcDevice_cleanupInternal(&g_grcDeviceState[27]);
+    grcDevice_cleanupInternal(&g_grcDeviceState[29]);
 
-    /* 6. Release shared graphics resources (global shader/texture refs). */
-    grcDevice_releaseSharedResources();
-
-    /* 7. Release refcounted render objects (2 pairs of 2). */
-    for (int i = 0; i < 4; i++) {
+    /* 6. Release refcounted render objects: the first of each pair, then the second. */
+    static const int kReleaseOrder[4] = {0, 2, 1, 3};
+    for (int i : kReleaseOrder) {
         RenderObject* pObj = (RenderObject*)g_grcRefCountedObjs[i];
         if (pObj != NULL) {
             pObj->m_refCount--;
@@ -125,6 +121,9 @@ void grcDevice_shutdown(void)
         }
     }
 
+    /* 7. Release shared graphics resources (global shader/texture refs). */
+    grcDevice_releaseSharedResources();
+
     /* 8. Release the primary device render target with reference counting. */
     if (g_pGrcDeviceObj != NULL) {
         uint32_t* pTargetData = (uint32_t*)g_pGrcDeviceObj;
@@ -135,14 +134,14 @@ void grcDevice_shutdown(void)
 
             /* Free locale data (allocation header at -4). */
             void* pLocale = *(void**)((uint8_t*)g_pGrcDeviceObj - 4);
-            _locale_register(pLocale, 0x24800000);  /* lis r4, 9344 */
+            _locale_register(pLocale, 0x24800000);  /* lis r4, 0x2480 */
 
             g_pGrcDeviceObj = NULL;
         } else {
             pTargetData[3] = refCount - 1;
 
-            if (refCount - 1 == 0) {
-                thunk_DbgBreakPoint();
+            if (refCount - 1 != 0) {
+                thunk_DbgBreakPoint();  /* Unexpected refcount */
             }
 
             g_pGrcDeviceObj = NULL;

@@ -117,7 +117,7 @@ struct fxBallSpinWispData {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823880b8 — stamp vtable then optional rage_free_00C0
+    virtual void ScalarDtor(int flags); // [1] @ 0x823880b8 — stamp vtable then optional rage_free
 };
 
 // ── fxBallSplash2D  [2 vtables — template/MI] ──────────────────────────

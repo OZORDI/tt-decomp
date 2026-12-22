@@ -30,7 +30,7 @@ namespace rage {
 // Global texture factory singleton
 // @ 0x825EBA20   .data   4 bytes
 // ---------------------------------------------------------------------------
-extern grcTextureFactory* g_pTextureFactory;   // SDA-relative, r13 base
+extern "C" grcTextureFactory* g_pTextureFactory;   // SDA-relative, r13 base
 
 // Global endian-swap / dirty-disc flag used during serialisation
 // @ 0x82606562   .data   1 byte   SDA offset +25954
@@ -697,7 +697,7 @@ void rage::grcTextureReferenceBase::vfn_22(void* a)
 //   +0x08  m_field08 (u32)   — 0
 //   +0x0C  m_pNameHandle     — result of rage_strDuplicate(pString)
 // ─────────────────────────────────────────────────────────────────────────────
-extern void* rage_strDuplicate(const char* pString);
+extern "C" void* rage_strDuplicate(const char* pString);
 
 // @ 0x8215FF68
 void grcTextureFactoryString_FF68(rage::grcTextureFactoryString* pObj, const char* pString)

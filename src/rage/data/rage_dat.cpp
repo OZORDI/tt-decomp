@@ -1,80 +1,30 @@
+/**
+ * rage_dat.cpp — text parser records, bit-buffer allocators, debug text and
+ * the buttons of the polar camera
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
 #include "rage_dat.hpp"
 
-#include <cmath>
+#include "game/camera/dcam_polar_cam.hpp"
+
+#include <math.h>
+#include <cstddef>
 #include <cstdint>
 
 extern "C" void sysMemAllocator_InitMainThread(void);
 extern "C" void rage_free(void* ptr);
 extern "C" std::uint32_t* g_sda_base;
 
-// ── Debug text rendering ────────────────────────────────────────────────────
+// The descriptor of the debug font: line height in pixels at +0x08, scale at +0x24
+extern "C" void* g_pGrcRenderer2;  // @ 0x825EBC3C
 
-// Debug font global — pointer to font descriptor struct
-// Descriptor fields: +8 = line count (int32_t), +36 = line height (float)
-extern void* g_debugFont;                 // @ 0x825EBC3C (.data)
+// Draws a string glyph by glyph
+void util_84E8(void* font, float x, float y, float z, std::uint32_t color,
+               float scaleX, float scaleY, const char* text);  // @ 0x821584E8
 
-// Renders a text string glyph-by-glyph through the debug font system
-extern void util_84E8(void* font,         // @ 0x821584E8
-    float x, float y, float scale,
-    float spacingX, float spacingY,
-    std::uint32_t color, const char* text);
-
-// Float constants from .rdata @ 0x8202D108
-extern const float kDebugShadowOffsetX;   // +0x00 — shadow pixel offset
-extern const float kDebugFontScale;       // +0x08 — font scale / alpha threshold
-extern const float kDebugShadowOffsetY;   // +0x7C — shadow Y offset
-
-// ── Polar camera input ──────────────────────────────────────────────────────
-
-// Updates input state for singles network client
-extern void SinglesNetworkClient_F090(void* inputState);  // @ 0x8221F090
-
-// Speed multiplier constants
-extern const float kDefaultPanY;          // rdata @ 0x8202D110 + 0
-extern const float kSlowOrbitMul;         // rdata @ 0x8202D110 + 8
-extern const float kFastTurnMul;          // rdata @ 0x8202D110 + 116
-extern float g_fastOrbitMul;              // @ 0x82028A50 (.data)
-extern float g_slowTurnMul;              // @ 0x825C90BC (.data)
-
-// Semantic aliases for recovered engine entry points.
-extern "C" void DestroyDatParserImpl(rage::datParser* self, int deleteThis)
-    __asm__("datParser_rtti_74A0_0");
-extern "C" void DestroyDatParserRecordImpl(rage::datParserRecord* self, int deleteThis)
-    __asm__("datParserRecord_vfn_0");
-extern "C" void DestroyDatSerializeImpl(rage::datSerialize* self, int deleteThis)
-    __asm__("datSerialize_vfn_0");
-
-extern "C" void DestroyPolarCameraImpl(rage::dcamPolarCam* self, int deleteThis)
-    __asm__("dcamPolarCam_vfn_0");
-extern "C" void ConfigurePolarFrameImpl(
-    rage::dcamPolarCam* self,
-    const float* eyePosition,
-    const float* lookAtPosition
-) __asm__("dcamPolarCam_vfn_1");
-extern "C" int UpdatePolarStateImpl(rage::dcamPolarCam* self, float deltaTime)
-    __asm__("dcamPolarCam_vfn_3");
-extern "C" void ApplyPolarStateImpl(rage::dcamPolarCam* self)
-    __asm__("dcamPolarCam_vfn_4");
-extern "C" float* GetPolarStateBufferImpl(rage::dcamPolarCam* self)
-    __asm__("dcamPolarCam_vfn_5");
-extern "C" void SetPolarStateBufferImpl(rage::dcamPolarCam* self, const float* stateBuffer)
-    __asm__("dcamPolarCam_vfn_6");
-extern "C" void SetFocusDirectionImpl(rage::dcamPolarCam* self, const float* direction)
-    __asm__("dcamPolarCam_vfn_7");
-extern "C" void DrawPolarDebugOverlayImpl(
-    rage::dcamPolarCam* self,
-    void* renderContext,
-    const char* label,
-    float blend
-) __asm__("dcamPolarCam_vfn_8");
-extern "C" void DrawPolarDebugValueImpl(
-    rage::dcamPolarCam* self,
-    void* renderContext,
-    const char* label,
-    float value
-) __asm__("dcamPolarCam_vfn_9");
-extern "C" const char* GetPolarCameraDebugNameImpl(rage::dcamPolarCam* self)
-    __asm__("dcamPolarCam_vfn_10");
+// Reads the pads into the input state of the camera
+void SinglesNetworkClient_F090(void* inputState);  // @ 0x8221F090
 
 namespace {
 
@@ -129,56 +79,22 @@ void datBitBufferDefaultAllocator::Free(void* memory) {
 }
 
 datParser::~datParser() {
-    DestroyDatParserImpl(this, 0);
+    datParserRecord* record = m_pFirstRecord;
+    while (record != nullptr) {
+        datParserRecord* next = record->m_pNext;
+        if (record < m_records || record >= m_records + kNumPooledRecords) {
+            delete record;
+        }
+        record = next;
+    }
+    // The pooled records are destroyed after this, last one first.
 }
 
 datParserRecord::~datParserRecord() {
-    DestroyDatParserRecordImpl(this, 0);
+    Cleanup();
 }
 
-datSerialize::~datSerialize() {
-    DestroyDatSerializeImpl(this, 0);
-}
-
-dcamPolarCam::~dcamPolarCam() {
-    DestroyPolarCameraImpl(this, 0);
-}
-
-void dcamPolarCam::ConfigurePolarFrame(const float* eyePosition, const float* lookAtPosition) {
-    ConfigurePolarFrameImpl(this, eyePosition, lookAtPosition);
-}
-
-bool dcamPolarCam::UpdatePolarState(float deltaTime) {
-    return UpdatePolarStateImpl(this, deltaTime) != 0;
-}
-
-void dcamPolarCam::ApplyPolarState() {
-    ApplyPolarStateImpl(this);
-}
-
-float* dcamPolarCam::GetPolarStateBuffer() {
-    return GetPolarStateBufferImpl(this);
-}
-
-void dcamPolarCam::SetPolarStateBuffer(const float* stateBuffer) {
-    SetPolarStateBufferImpl(this, stateBuffer);
-}
-
-void dcamPolarCam::SetFocusDirection(const float* direction) {
-    SetFocusDirectionImpl(this, direction);
-}
-
-void dcamPolarCam::DrawDebugOverlay(void* renderContext, const char* label, float blend) {
-    DrawPolarDebugOverlayImpl(this, renderContext, label, blend);
-}
-
-void dcamPolarCam::DrawDebugValue(void* renderContext, const char* label, float value) {
-    DrawPolarDebugValueImpl(this, renderContext, label, value);
-}
-
-const char* dcamPolarCam::GetDebugName() const {
-    return GetPolarCameraDebugNameImpl(const_cast<dcamPolarCam*>(this));
-}
+datSerialize::~datSerialize() = default;
 
 class netBBAllocator::Backend {
 public:
@@ -218,21 +134,9 @@ void* netBBAllocator::GetBufferBase() const {
     return const_cast<Backend*>(m_pBackend)->GetBufferBase();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// datParserRecord::Cleanup @ 0x82177A68 | size: 0x68
-// Destructor body helper — resets vtable and deletes owned sub-object
-// if the record type is 10 (pointer-owning record). Called by
-// ~datParserRecord during teardown.
-//
-// PPC scaffold:
-//   cmpwi  r10, 10          ; m_type == 10?
-//   lwz    r3, 76(r31)      ; m_pOwnedObject
-//   lwz    r9, 0(r3)        ; vtable
-//   li     r4, 1            ; delete-self flag
-//   lwz    r8, 0(r9)        ; slot 0 = scalar dtor
-//   bctrl                   ; call dtor(obj, 1)
-//   stw    r7, 76(r31)      ; m_pOwnedObject = nullptr
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * datParserRecord::Cleanup @ 0x82177A68 | size: 0x68
+ */
 void datParserRecord::Cleanup() {
     if (m_type == 10) {
         if (m_pOwnedObject != nullptr) {
@@ -247,207 +151,160 @@ void datParserRecord::Cleanup() {
 
 } // namespace rage
 
-// ─────────────────────────────────────────────────────────────────────────────
-// DrawDebugText @ 0x8227DEC0 | size: 0x114
-// Draws debug text with a drop shadow at screen position (x, y).
-// Returns the next Y position (y + lineAdvance + 2) for stacking text.
-//
-// The function loads the global debug font descriptor, extracts the alpha
-// channel from the color, and if alpha exceeds a threshold, draws:
-//   1. Shadow pass — black text offset by (shadowOffsetX, shadowOffsetY)
-//   2. Foreground pass — text at (x, y) with the original color
-//
-// NOT a dcamPolarCam member — free function in the same translation unit.
-// ─────────────────────────────────────────────────────────────────────────────
+/**
+ * DrawDebugText @ 0x8227DEC0 | size: 0x118
+ *
+ * Draws text at a screen position with a black shadow of the same opacity,
+ * unless it is fully transparent. Returns the y position of the next line.
+ */
 int DrawDebugText(int x, int y, const char* text, std::uint32_t color) {
-    auto* font = static_cast<std::uint8_t*>(g_debugFont);
+    auto* font = static_cast<std::uint8_t*>(g_pGrcRenderer2);
 
-    // Extract alpha channel
-    std::uint8_t alpha = (color >> 24) & 0xFF;
-    float alphaF = static_cast<float>(alpha);
-
-    if (alphaF > kDebugFontScale) {
-        float fx = static_cast<float>(x);
-        float fy = static_cast<float>(y);
-
-        // Shadow pass: black text with same alpha, offset by shadow amounts
-        std::uint32_t shadowColor = static_cast<std::uint32_t>(alpha) << 24;
-        util_84E8(font,
-            fx + kDebugShadowOffsetX, fy + kDebugShadowOffsetY,
-            kDebugFontScale, kDebugShadowOffsetX, kDebugShadowOffsetX,
-            shadowColor, text);
-
-        // Foreground pass: original color at exact position
-        util_84E8(font,
-            fx, fy,
-            kDebugFontScale, kDebugShadowOffsetX, kDebugShadowOffsetX,
-            color, text);
+    const std::uint32_t alpha = color >> 24;
+    if (alpha != 0) {
+        const float screenX = static_cast<float>(x);
+        const float screenY = static_cast<float>(y);
+        util_84E8(font, screenX + 1.0f, screenY + 2.0f, 0.0f, alpha << 24, 1.0f, 1.0f, text);
+        util_84E8(font, screenX, screenY, 0.0f, color, 1.0f, 1.0f, text);
     }
 
-    // Calculate line advance from font metrics
-    std::int32_t lineCount = *reinterpret_cast<std::int32_t*>(font + 8);
-    float lineHeight = *reinterpret_cast<float*>(font + 36);
-    int lineAdvance = static_cast<int>(static_cast<float>(lineCount) * lineHeight);
-    return y + lineAdvance + 2;
+    const auto lineHeight = static_cast<float>(*reinterpret_cast<std::int32_t*>(font + 0x08));
+    const float scale = *reinterpret_cast<float*>(font + 0x24);
+    return y + static_cast<int>(lineHeight * scale) + 2;
 }
 
 namespace rage {
 
-// ─────────────────────────────────────────────────────────────────────────────
-// dcamPolarCam::ProcessPolarInput @ 0x823F7128 | size: 0x5D8
-// Processes polar camera input in two modes:
-//
-// Orbit mode (default):
-//   Buttons 0/1 — zoom in/out (distance ±= orbitSpeed)
-//   Buttons 2/3 — rotate left/right (azimuth ±= turnSpeed)
-//   Buttons 4/5 — tilt up/down (elevation ±= turnSpeed)
-//   Buttons 9/10 — raise/lower lookAt Y (or Z in alt mode)
-//
-// Look mode (button 6 held):
-//   Buttons 2/3 — pan left/right along panDirection vector
-//   Buttons 4/5 — raise/lower lookAt Y (or Z in alt mode)
-//   Buttons 0/1 — move forward/backward along normalized panOffset
-//
-// Speed modifiers:
-//   Button 7 — fast mode (turnSpeed *= kFastTurnMul, etc.)
-//   Button 8 — slow mode (turnSpeed *= kSlowTurnMul, etc.)
-//
-// Object layout (PPC32 offsets from this):
-//   +0x10  m_altMode       (uint8_t)   alt-axis flag
-//   +0x34  m_distance      (float)     camera distance
-//   +0x38  m_azimuth       (float)     horizontal angle
-//   +0x40  m_elevation     (float)     vertical angle
-//   +0x44  m_orbitSpeed    (float)     base orbit speed
-//   +0x48  m_turnSpeed     (float)     base turn speed
-//   +0x50  m_lookAt[4]     (float[4])  lookAt target position
-//   +0xD0  m_panDirection[4] (float[4]) pan direction vector
-//   +0xF0  m_panOffset[4]  (float[4])  pan offset vector
-//   +0x110 m_inputState    (opaque)    input state block
-//   +0x418 m_buttons[11]   (4 bytes ea) button state array
-//
-// Each button is 4 bytes. Active when (byte[3] ^ byte[0]) > 127
-// (MSB differs between current and previous frame = state changed).
-// ─────────────────────────────────────────────────────────────────────────────
-bool dcamPolarCam::ProcessPolarInput(float dt) {
-    auto* self = reinterpret_cast<std::uint8_t*>(this);
-    bool changed = false;
+namespace {
 
-    // Scale base speeds by delta time
-    float turnSpeed = *reinterpret_cast<float*>(self + 72) * dt;   // +0x48
-    float orbitSpeed = *reinterpret_cast<float*>(self + 68) * dt;  // +0x44
+// Buttons of the polar camera, four bytes each from +0x418
+enum PolarCamButton {
+    kMoveAway = 0,
+    kMoveCloser = 1,
+    kTurnLeft = 2,
+    kTurnRight = 3,
+    kTiltUp = 4,
+    kTiltDown = 5,
+    kPanMode = 6,
+    kFast = 7,
+    kFaster = 8,
+    kRaiseTarget = 9,
+    kLowerTarget = 10,
+};
 
-    // Update input state
-    SinglesNetworkClient_F090(self + 272);
+// The input state follows the members that dcamPolarCam declares.
+constexpr std::size_t kInputStateOffset = 0x110;
+constexpr std::size_t kButtonsOffset = 0x418;
 
-    // Button state helper: each button is 4 bytes at self + 1048 + i*4
-    // Active when MSB of (byte[3] ^ byte[0]) is set
-    auto isActive = [self](int idx) -> bool {
-        int off = 1048 + idx * 4;
-        return static_cast<std::uint8_t>(self[off + 3] ^ self[off]) > 127;
-    };
-
-    // Apply speed modifiers
-    if (isActive(7)) {
-        // Fast mode
-        turnSpeed *= kFastTurnMul;
-        orbitSpeed *= g_fastOrbitMul;
-    } else if (isActive(8)) {
-        // Slow mode
-        turnSpeed *= g_slowTurnMul;
-        orbitSpeed *= kSlowOrbitMul;
-    }
-
-    bool altMode = self[16] != 0;                                  // +0x10
-    float* lookAt = reinterpret_cast<float*>(self + 80);           // +0x50
-    float* panDir = reinterpret_cast<float*>(self + 208);          // +0xD0
-    float* panOff = reinterpret_cast<float*>(self + 240);          // +0xF0
-    float& distance = *reinterpret_cast<float*>(self + 52);        // +0x34
-    float& azimuth = *reinterpret_cast<float*>(self + 56);         // +0x38
-    float& elevation = *reinterpret_cast<float*>(self + 64);       // +0x40
-
-    if (isActive(6)) {
-        // ═══ Look mode ═══
-
-        if (isActive(2)) {
-            // Pan left: lookAt += panDir * (-orbitSpeed)
-            for (int i = 0; i < 4; i++)
-                lookAt[i] += panDir[i] * (-orbitSpeed);
-            changed = true;
-        }
-        if (isActive(3)) {
-            // Pan right: lookAt += panDir * orbitSpeed
-            for (int i = 0; i < 4; i++)
-                lookAt[i] += panDir[i] * orbitSpeed;
-            changed = true;
-        }
-        if (isActive(4)) {
-            // Look up
-            if (altMode) lookAt[2] += orbitSpeed;
-            else         lookAt[1] += orbitSpeed;
-            changed = true;
-        }
-        if (isActive(5)) {
-            // Look down
-            if (altMode) lookAt[2] -= orbitSpeed;
-            else         lookAt[1] -= orbitSpeed;
-            changed = true;
-        }
-        if (isActive(1) || isActive(0)) {
-            // Forward / backward — normalize panOffset, then translate lookAt
-            float dir[4];
-            for (int i = 0; i < 4; i++) dir[i] = panOff[i];
-            dir[1] = kDefaultPanY;
-
-            // Normalize direction vector
-            float dot = dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2];
-            float invLen = 1.0f / std::sqrtf(dot);
-            for (int i = 0; i < 4; i++) dir[i] *= invLen;
-
-            float sign = isActive(1) ? -orbitSpeed : orbitSpeed;
-            for (int i = 0; i < 4; i++) lookAt[i] += dir[i] * sign;
-            return true;
-        }
-        return changed;
-
-    } else {
-        // ═══ Orbit mode ═══
-
-        if (isActive(9)) {
-            if (altMode) lookAt[2] += orbitSpeed;
-            else         lookAt[1] += orbitSpeed;
-            changed = true;
-        }
-        if (isActive(10)) {
-            if (altMode) lookAt[2] -= orbitSpeed;
-            else         lookAt[1] -= orbitSpeed;
-            changed = true;
-        }
-        if (isActive(0)) {
-            distance += orbitSpeed;
-            changed = true;
-        }
-        if (isActive(1)) {
-            distance -= orbitSpeed;
-            changed = true;
-        }
-        if (isActive(2)) {
-            azimuth -= turnSpeed;
-            changed = true;
-        }
-        if (isActive(3)) {
-            azimuth += turnSpeed;
-            changed = true;
-        }
-        if (isActive(4)) {
-            elevation += turnSpeed;
-            changed = true;
-        }
-        if (isActive(5)) {
-            elevation -= turnSpeed;
-            return true;
-        }
-        return changed;
-    }
+bool IsActive(::dcamPolarCam* camera, PolarCamButton button) {
+    const std::uint8_t* state = reinterpret_cast<std::uint8_t*>(camera) + kButtonsOffset + button * 4;
+    return ((state[3] ^ state[0]) & 0xFF) > 0x7F;
 }
 
-} // namespace rage
+/** vector += direction * amount, all four components */
+void AddScaled(cmVec4& vector, const cmVec4& direction, float amount) {
+    vector.x += direction.x * amount;
+    vector.y += direction.y * amount;
+    vector.z += direction.z * amount;
+    vector.w += direction.w * amount;
+}
+
+}  // namespace
+
+/**
+ * dcamPolarCam_ProcessInput @ 0x823F7128 | size: 0x5D8
+ *
+ * Normally the buttons turn, tilt and zoom the camera and raise its target.
+ * In pan mode they move the target instead: sideways along the x axis of the
+ * camera, up and down, and forwards along its z axis made horizontal.
+ */
+bool dcamPolarCam_ProcessInput(::dcamPolarCam* camera, float deltaTime) {
+    float turn = camera->m_turnSpeed * deltaTime;
+    float move = camera->m_moveSpeed * deltaTime;
+
+    SinglesNetworkClient_F090(reinterpret_cast<std::uint8_t*>(camera) + kInputStateOffset);
+
+    if (IsActive(camera, kFast)) {
+        turn *= 2.0f;
+        move *= 10.0f;
+    } else if (IsActive(camera, kFaster)) {
+        turn *= 4.0f;
+        move *= 100.0f;
+    }
+
+    bool changed = false;
+    float& targetHeight = camera->m_zUp ? camera->m_target.z : camera->m_target.y;
+
+    if (IsActive(camera, kPanMode)) {
+        if (IsActive(camera, kTurnLeft)) {
+            AddScaled(camera->m_target, camera->m_matrix.m_aRows[0], -move);
+            changed = true;
+        }
+        if (IsActive(camera, kTurnRight)) {
+            AddScaled(camera->m_target, camera->m_matrix.m_aRows[0], move);
+            changed = true;
+        }
+        if (IsActive(camera, kTiltUp)) {
+            targetHeight += move;
+            changed = true;
+        }
+        if (IsActive(camera, kTiltDown)) {
+            targetHeight -= move;
+            changed = true;
+        }
+        if (!IsActive(camera, kMoveCloser) && !IsActive(camera, kMoveAway)) {
+            return changed;
+        }
+
+        // y is cleared even when z is up. The original guards the reciprocal
+        // square root of a zero length with constants set at run time
+        // (0x82606750, 0x82619BF0), taken here to leave the direction zero.
+        cmVec4 direction = camera->m_matrix.m_aRows[2];
+        direction.y = 0.0f;
+        const float lengthSquared = direction.x * direction.x + direction.z * direction.z;
+        const float scale = lengthSquared != 0.0f ? 1.0f / sqrtf(lengthSquared) : 0.0f;
+        const float amount = IsActive(camera, kMoveCloser) ? -move : move;
+        direction.x *= scale;
+        direction.y *= scale;
+        direction.z *= scale;
+        direction.w *= scale;
+        AddScaled(camera->m_target, direction, amount);
+        return true;
+    }
+
+    if (IsActive(camera, kRaiseTarget)) {
+        targetHeight += move;
+        changed = true;
+    }
+    if (IsActive(camera, kLowerTarget)) {
+        targetHeight -= move;
+        changed = true;
+    }
+    if (IsActive(camera, kMoveAway)) {
+        camera->m_distance += move;
+        changed = true;
+    }
+    if (IsActive(camera, kMoveCloser)) {
+        camera->m_distance -= move;
+        changed = true;
+    }
+    if (IsActive(camera, kTurnLeft)) {
+        camera->m_azimuth -= turn;
+        changed = true;
+    }
+    if (IsActive(camera, kTurnRight)) {
+        camera->m_azimuth += turn;
+        changed = true;
+    }
+    if (IsActive(camera, kTiltUp)) {
+        camera->m_incline += turn;
+        changed = true;
+    }
+    if (IsActive(camera, kTiltDown)) {
+        camera->m_incline -= turn;
+        changed = true;
+    }
+    return changed;
+}
+
+}  // namespace rage

@@ -1,122 +1,135 @@
 /**
- * aud_control_manager.cpp — Existing rage audio implementations grouped by owner.
+ * aud_control_manager.cpp — audControlMgr
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Source-organization pass: bodies and ABI declarations retain their existing
- * behavior. Address annotations are retained; relocation does not verify an
- * unresolved lift or convert a guest-memory contract into a native layout.
  */
+#include "aud_control.hpp"
 
-#include "rage_audio.hpp"
-#include "game/pong_strings.hpp"
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
+#include "aud_bank.hpp"
 
-// Dependencies used by this implementation group.
+#include <string>
 
-extern "C" {
-extern uint8_t g_audCtrlMgrInitFlag;
-
-extern uint8_t g_audCtrlMgrEnableNeeded;
-
-extern void* g_audCtrlMgrControlListHead;
-
-extern void* g_audCtrlMgrControlPrimary;
-
-extern void* g_audCtrlMgrStopList;
-
-void audControlMgr_InitInternal(void* self) __asm__("game_1610");
-
-void audBank_LoadDefault(int32_t bankId) __asm__("audBank_AD18_g");
-
-void audBank_FinalizeStartup(void) __asm__("audBank_ADE8_gen");
-
-void audControlMgr_SetEnabled(void* control, uint32_t enable) __asm__("audControlMgr_2B48");
-}
+extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
+extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 
 namespace rage {
 
-// TODO: slots 2/3/7 (SetPosition / SetOrientation / Update) still unlifted —
-// their inner loop walks the control linked list and triggers the global
-// init helper audControl3d_InitAll @ 0x8257C678 (already lifted above) plus
-// the list-surgery helpers at 0x8257_0D08 and 0x8257_13C8 which still need
-// to be lifted before the update path can be reconstructed cleanly.
-// Slot 0 (dtor) is now lifted below.  Slot 1 (ScalarDtor) for audControl3d
-// mirrors the base audControl::ScalarDtor state machine and is still TODO.
+char*       g_audBankPath = nullptr;  // @ 0x825EBCB4
+const char* g_audPathArgument = nullptr;  // @ 0x825CA90C  value of the command line option "audiopath"
 
-// ═════════════════════════════════════════════════════════════════════════════
-// audControlMgr — Lifecycle and Mass-Control Helpers
-// ═════════════════════════════════════════════════════════════════════════════
-
-// @ 0x82160518 | size: 0x60
-// audControlMgr::Initialize (vfn_2) — resets the manager's init flag, runs the
-// internal init helper that wires up the control linked-list sentinels, and —
-// only when the manager's own "ready" byte at +0x04 is set AND the global
-// "banks need loading" byte at lbl_825EBCA3 is non-zero — fires the default
-// bank load followed by the startup finalizer.
-void audControlMgr::Initialize() {
-    audControlMgr_InitInternal(this);
-
-    const uint8_t* self = reinterpret_cast<const uint8_t*>(this);
-    g_audCtrlMgrInitFlag = 0;
-
-    if (self[0x04] == 0) {
-        return;
+/** audControlMgr::audControlMgr @ 0x82160048 | size: 0x60 */
+audControlMgr::audControlMgr(bool isEnabled) : m_isEnabled(isEnabled) {
+    if (isEnabled) {
+        audDriver_Init();
     }
-    if (g_audCtrlMgrEnableNeeded == 0) {
-        return;
-    }
-
-    audBank_LoadDefault(0);
-    audBank_FinalizeStartup();
+    g_audControlGroups = nullptr;
 }
 
-// @ 0x82160578 | size: 0x4C
-// audControlMgr::EnableAll (vfn_3) — walks every audControl node threaded off
-// g_audCtrlMgrControlListHead (next-ptr at +0x3C) and calls the per-control
-// "set enabled" helper with enable=1 on each.
+/** audControlMgr::~audControlMgr @ 0x821600A8 | size: 0x50 and 0x821600F8 | size: 0x188 */
+audControlMgr::~audControlMgr() {
+    g_audDefaultGroup->Release();
+    g_audDefaultGroup = nullptr;
+    while (g_audControls) {
+        delete g_audControls;
+    }
+    audVoice_DeleteAll();
+
+    rage_free(g_audBankPath);
+    g_audBankPath = nullptr;
+    delete g_pAudBankMgr;
+    g_pAudBankMgr = nullptr;
+
+    if (m_isEnabled) {
+        audDriver_Shutdown();
+    }
+}
+
+/**
+ * audControlMgr::Init @ 0x82160280 | size: 0x294
+ *
+ * The parameters are those of audDriver_Start. The original also sets a float at 0x825EBCA4, which belongs to the
+ * game's sound manager, to 0.
+ */
+void audControlMgr::Init(int32_t bufferSize, int32_t unk, void* pUnkHeap, void* pHeap) {
+    if (m_isEnabled) {
+        audDriver_Start(bufferSize, unk, pUnkHeap, pHeap);
+    }
+    if (!g_audDriverStarted) {
+        m_isEnabled = false;
+    }
+    if (m_isEnabled) {
+        audDriver_Reset();
+    }
+
+    const bool hasArgument = g_audPathArgument && g_audPathArgument[0] != '\0';
+    const std::string path = std::string(hasArgument ? g_audPathArgument : "$/") + "AUDIO/X360BANKS/";
+    g_pAudBankMgr = new audBankMgr;
+    g_audBankPath = rage_strDuplicate(path.c_str());
+
+    g_audControls = nullptr;
+    g_audDefaultGroup = nullptr;
+    audVoiceSfx::CreateVoices(g_audNumSfx);
+    audVoiceStream::CreateVoices(g_audNumStreams, path.c_str());
+    g_audDefaultGroup = new audControlGroup(true, "Default");
+}
+
+/** audControlMgr::Update @ 0x82160518 | size: 0x60 */
+void audControlMgr::Update() {
+    UpdateControls();
+    g_audForceSpatialUpdate = false;
+    if (m_isEnabled && g_audDriverStarted) {
+        audDriver_Flush(false);
+        audDriver_UpdateVoiceStates();
+    }
+}
+
+/** audControlMgr::UpdateControls @ 0x82161610 | size: 0xEC */
+void audControlMgr::UpdateControls() {
+    audControl* pControl = g_audControls;
+    while (pControl) {
+        audControl* const pNext = pControl->m_pNext;
+        pControl->Update();
+        pControl = pNext;
+    }
+
+    static bool s_isFirstUpdate = true;  // @ 0x825D4FB4
+    if (s_isFirstUpdate && audIsEnabled()) {
+        const uint32_t level = 0;
+        audDriver_Send(kAudCommandSystem, 0x100C, &level, 1);
+        s_isFirstUpdate = false;
+    }
+    for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
+        pGroup->m_changes = 0;
+    }
+    audVoiceStream::ReclaimStopped();
+}
+
+/** audControlMgr::EnableAll @ 0x82160578 | size: 0x4C — despite its name, pauses the groups. */
 void audControlMgr::EnableAll() {
-    uint8_t* node = reinterpret_cast<uint8_t*>(g_audCtrlMgrControlListHead);
-    while (node != nullptr) {
-        audControlMgr_SetEnabled(node, 1u);
-        node = *reinterpret_cast<uint8_t**>(node + 0x3C);
+    for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
+        pGroup->SetPaused(true);
     }
 }
 
-// @ 0x821605C8 | size: 0x4C
-// audControlMgr::DisableAll (vfn_4) — mirror of EnableAll with enable=0.
+/** audControlMgr::DisableAll @ 0x821605C8 | size: 0x4C — despite its name, resumes the groups. */
 void audControlMgr::DisableAll() {
-    uint8_t* node = reinterpret_cast<uint8_t*>(g_audCtrlMgrControlListHead);
-    while (node != nullptr) {
-        audControlMgr_SetEnabled(node, 0u);
-        node = *reinterpret_cast<uint8_t**>(node + 0x3C);
+    for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
+        pGroup->SetPaused(false);
     }
 }
 
-// @ 0x82160618 | size: 0x80
-// audControlMgr::StopExcept (vfn_5) — iterates the secondary control list
-// rooted at g_audCtrlMgrStopList (next-ptr at +0x44) and fires vfn_4 (Stop) on
-// every node whose id at +0x0C differs from the caller-supplied excludeId.
-// Gated on the primary context's "audio live" byte at +0x04.
-void audControlMgr::StopExcept(void* excludeId) {
-    const uint8_t* primary = reinterpret_cast<const uint8_t*>(g_audCtrlMgrControlPrimary);
-    if (primary == nullptr || primary[0x04] == 0) {
+/** audControlMgr::StopExcept @ 0x82160618 | size: 0x80 — stops the controls of all other groups. */
+void audControlMgr::StopExcept(const audControlGroup* pGroup) {
+    if (!audIsEnabled()) {
         return;
     }
-
-    uint8_t* node = reinterpret_cast<uint8_t*>(g_audCtrlMgrStopList);
-    while (node != nullptr) {
-        uint8_t* nextNode = *reinterpret_cast<uint8_t**>(node + 0x44);
-        void* nodeId = *reinterpret_cast<void**>(node + 0x0C);
-
-        if (nodeId != excludeId) {
-            void** nodeVtbl = *reinterpret_cast<void***>(node);
-            using StopFn = void (*)(void*);
-            reinterpret_cast<StopFn>(nodeVtbl[4])(node);
+    audControl* pControl = g_audControls;
+    while (pControl) {
+        audControl* const pNext = pControl->m_pNext;
+        if (pControl->m_pGroup != pGroup) {
+            pControl->Stop();
         }
-        node = nextNode;
+        pControl = pNext;
     }
 }
 
-} // namespace rage
+}  // namespace rage

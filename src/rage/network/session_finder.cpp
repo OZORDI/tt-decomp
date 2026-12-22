@@ -16,7 +16,7 @@ extern void* rlEvent_Init(void* src, int unused, void* rtti1,
 // External function declarations
 extern "C" {
     void snConnectionRef_Release(void* client);                              // @ 0x82260268 — decrement refcount, cleanup, zero struct
-    void rage_free(void* ptr);                                               // @ 0x820C00C0 — canonical heap free (see src/crt/heap.c)
+    extern "C" void rage_free(void* ptr);                                               // @ 0x820C00C0 — canonical heap free (see src/crt/heap.c)
     void snHsmContext_Reset(void* obj);                                      // @ 0x823ED788 — clears HSM state fields, destroys pending nodes
     void snConnectionRef_InitBroadcast(void* obj, void* p1, void* p2, void* p3, int p4); // @ 0x82430978
     void snJoinMachine_SetCapacity(void* machine, int p1);                   // @ 0x822603D0 — sets max player/connection capacity

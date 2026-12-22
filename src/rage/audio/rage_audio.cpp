@@ -25,12 +25,12 @@ extern void* g_msgMsgSink_vtable[];
 
 extern void audSystem_DestroyInternal(void* self);
 
-extern void rage_free(void* ptr);
+extern "C" void rage_free(void* ptr);
 
 } // namespace rage
 
 extern "C" {
-void aud_67E0(void* pThis);
+extern "C" void aud_67E0(void* pThis);
 
 int32_t XAudioUnregisterRenderDriverClient(void* pClient);
 }
@@ -128,6 +128,10 @@ void audMsgSink_Release(void* self) // @ 0x821B8598
 
 } // namespace rage
 
+// NOTE: the two audSystem_ functions below are not specific to audio. The same addresses are StateMachine::Start and
+// StateMachine::Stop in src/game/network/pong_net_state_machine.cpp. These versions read guest offsets, so they do not
+// work with 64-bit pointers; they remain only because render_loop.c calls them.
+
 // audSystem_Configure @ 0x82222930 — walks the array of audSubsystem pointers
 // held in the audSystem container and forwards a configuration blob to each.
 //
@@ -141,7 +145,7 @@ void audMsgSink_Release(void* self) // @ 0x821B8598
 //   +0x04  int32_t        m_nSubsystems
 //   +0x08  void**         m_ppSubsystemArray   (each entry has its own vtable)
 //   +0x10  int32_t        m_activeIndex (set to -1 on entry)
-void audSystem_Configure(void* pSelf, void* pConfig) {
+extern "C" void audSystem_Configure(void* pSelf, void* pConfig) {
     uint8_t* self = static_cast<uint8_t*>(pSelf);
     *reinterpret_cast<int32_t*>(self + 0x10) = -1;
 
@@ -170,7 +174,7 @@ void audSystem_Configure(void* pSelf, void* pConfig) {
 // subsystem (indexed by +0x0C into the array at +0x08) via vtable slot 6,
 // then destroys every subsystem via slot 2, and finally calls the system's
 // own slot-9 destructor.
-void audSystem_Shutdown(void* pSelf) {
+extern "C" void audSystem_Shutdown(void* pSelf) {
     uint8_t* self = static_cast<uint8_t*>(pSelf);
 
     int32_t count = *reinterpret_cast<int32_t*>(self + 0x04);

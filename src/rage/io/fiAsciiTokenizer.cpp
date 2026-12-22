@@ -1,557 +1,412 @@
 /**
- * fiAsciiTokenizer.cpp — proto-RAGE ASCII tokenizer bridging surface
+ * fiAsciiTokenizer.cpp — RAGE text tokenizer
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The fiAsciiTokenizer family provides the text-parsing backbone behind
- * rage_par.cpp (XML/ini driver), the physics archetype loader, and the
- * HSM config-file ingest path (render_loop.c).
- *
- * 126 fiAsciiTokenizer_* symbols exist in the binary. Individual decomps
- * will replace the weak bodies below as each one is lifted.
- *
- * Already address-backed in the project:
- *   fiAsciiTokenizer_2628_g @ 0x82432628 — floating-point token emitter
- *     (Printf-style "%g"-equivalent that classifies the value: NaN, inf,
- *     whole-number, small, or general, dispatching to one of several
- *     formatters). The 0x24C-byte body lives in stubs.cpp; the thin
- *     passthrough is kept here until the full FP-classification state
- *     machine is lifted.
- *
- * This file intentionally keeps the surface minimal and self-contained.
+ * Reads and writes the engine's text formats (tuning files, archetypes, skeletons)
+ * through a fiStreamBuf. The character-level scanner is fiAsciiTokenizerState::ReadToken;
+ * this file holds the typed readers and the writer. All 38 vtable slots are here.
  */
 
-#include <cstdint>
+#include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
+
+#include <strings.h>
+
+#include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
 extern "C" {
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Initialization / lifecycle
+// Names other files link against. The bodies below are NOT reconstructed.
 // ─────────────────────────────────────────────────────────────────────────────
-// Called by render_loop.c with extra state params for HSM ingest. The C
-// declaration there uses three args; the general shape takes one `this`.
-// Keep the single-arg form (matches the stubs.cpp declaration).
-void fiAsciiTokenizer_InitializeTokenizer(void* tokenizer) {
-    (void)tokenizer;
+
+// @ 0x8215CE30 | size: 0xC0. Really an asset-path setup: it passes its second argument to
+// 0x822E26E8 (search-path list at 0x825D0080), copies the third, a string of up to 63
+// characters, to 0x825EBC60, then writes 0xFF000000 to object +0x04 and 0 to byte +0x1CC.
+// TODO: render_loop.c passes two words here that the original treats as string pointers.
+void fiAsciiTokenizer_InitializeTokenizer(void* object) {
+    (void)object;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Source-buffer attachment + drive loop
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer_SetString(void* tokenizer,
-                                const char* begin,
-                                const char* end) {
-    (void)tokenizer; (void)begin; (void)end;
+// @ 0x8222CFA8 | size: 0x1A8. string::assign(begin, end) for a string with a 16-byte inline
+// buffer, end pointer at +0x10 and start pointer at +0x14.
+// TODO: needs the append half at 0x8222D5E8.
+void fiAsciiTokenizer_SetString(void* string, const char* begin, const char* end) {
+    (void)string;
+    (void)begin;
+    (void)end;
 }
 
-void fiAsciiTokenizer_Process(void* tokenizer, int mode) {
-    (void)tokenizer; (void)mode;
+// @ 0x82432628 | size: 0x250. The CRT tan().
+float fiAsciiTokenizer_2628_g(float angle) {
+    return static_cast<float>(std::tan(static_cast<double>(angle)));
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Token read API — called from ph_physics.cpp archetype parser.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer_ReadToken(void* tokenizer, int mode) {
-    (void)tokenizer; (void)mode;
+int fiAsciiTokenizer_0030_g(char* out, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    // The original has no buffer size to pass on.
+    const int length = std::vsnprintf(out, INT32_MAX, format, args);
+    va_end(args);
+    return length;
 }
 
-uint8_t fiAsciiTokenizer_ReadBool(void* tokenizer, void* dst, void* key) {
-    (void)tokenizer; (void)dst; (void)key;
-    return 0;
-}
-
-void fiAsciiTokenizer_Destroy(void* tokenizer) {
-    (void)tokenizer;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer_2628_g @ 0x82432628 — float formatter entry.
-// Left as a weak body matching the prior stubs.cpp definition until the
-// 0x24C-byte body is decompiled.
-// ─────────────────────────────────────────────────────────────────────────────
-float fiAsciiTokenizer_2628_g(float a) {
-    (void)a;
-    return 0.0f;
+double jumptable_2B80(const char* text) {
+    return std::atof(text);
 }
 
 } // extern "C"
 
-// ═════════════════════════════════════════════════════════════════════════════
-// rage::fiAsciiTokenizer — semantic lifts
-// ═════════════════════════════════════════════════════════════════════════════
-//
-// Virtual table layout derived from observed byte-offset dispatch in slot
-// bodies (slot N lives at vtable byte +4N):
-//
-//   slot  0 : ~fiAsciiTokenizer()                 (no-op, r3=0)
-//   slot  1 : GetToken(char* out, int outSize)    — raw token reader
-//   slot  2 : GetInt()                            — trampoline to slot 4
-//   slot  3 : (unused — not emitted)
-//   slot  4 : GetInt()  [real]                    — GetToken + strtol
-//   slot  5 : GetFloat()                          — GetToken + strtof
-//   slot  6 : GetVector4()                        — four GetFloat, staged
-//   slot  7 : GetVector3()                        — three GetFloat, staged
-//   slot  8 : GetVector4NoStage()                 — four GetFloat, direct
-//   slot  9 : GetVector3NoStage()                 — three GetFloat, direct
-//   slot 10 : GetVector2()                        — two GetFloat, direct
-//   slot 11 : SkipToken()                         — GetToken into 64-byte bit-bucket
-//   slot 12 : MatchIntField()                     — SkipToken + slot 4
-//   slot 13 : MatchFloatField()                   — SkipToken + slot 5
-//   slot 14 : MatchVector4Field(out)              — SkipToken + slot 6
-//   slot 15 : MatchVector3Field(out)              — SkipToken + slot 7
-//   slot 16 : MatchVector4NoStageField(out)       — SkipToken + slot 8
-//   slot 17 : MatchVector3NoStageField(out)       — SkipToken + slot 9
-//   slot 18 : MatchVector2Field(out)              — SkipToken + slot 10
-//   slot 19 : SkipWhitespaceThenInt()             — ph_58A8 + slot 4
-//   slot 20 : SkipWhitespaceThenFloat()           — ph_58A8 + slot 5
-//   slot 21 : SkipWhitespaceThenVector4(out)      — ph_58A8 + slot 6
-//   slot 22 : SkipWhitespaceThenVector3(out)      — ph_58A8 + slot 7
-//   slot 23 : SkipWhitespaceThenVector4NoStage(out) — ph_58A8 + slot 8
-//   slot 24 : SkipWhitespaceThenVector3NoStage(out) — ph_58A8 + slot 9
-//   slot 25 : SkipWhitespaceThenVector2(out)      — ph_58A8 + slot 10
-//   slot 26 : WriteBlockOpen()                    — emit '\t'*depth + '{' + CRLF, depth++
-//   slot 30 : SetIndentDepth(int delta)           — +=delta to m_indentDepth (+0xA0)
-//   slot 36 : (tail target of slot 37, takes 1 arg)
-//   slot 37 : CloseAndFlush()                     — tail-calls slot 36 with arg=0
-//
-// Instance layout (non-exhaustive):
-//   +0x00  vtable*
-//   +0x04  flags / mode bits
-//   +0x08  (42 accesses — likely source buffer base pointer)
-//   +0x0C  FILE* / output stream (fiAsciiTokenizer_51F0 writes a single byte)
-//   +0xA0  int32_t m_indentDepth — structured-output nesting depth
-//
-// The .hpp for rage::fiAsciiTokenizer does not yet exist in this project
-// — we provide the method definitions inline here without touching headers
-// (per the partition rules). A future pass will promote these to a real
-// header once more of the surface is characterized.
-
 namespace rage {
 
-extern "C" {
-    // Leading-whitespace skip primitive used by the "SkipWhitespaceThen*"
-    // slot family. Defined in src/game/pong_render.cpp (ph_58A8 @ 0x822E58A8).
-    void ph_58A8(void* tokenizer);
+namespace {
 
-    // strtol-equivalent integer parser. FLIRT-matched to `atol` family.
-    // @ 0x82432120 (12 bytes). Returns signed int.
-    int _xe_strcpyn_10(const char* src);
-
-    // strtof-equivalent float parser. @ 0x82432B80 (8 bytes, jump thunk).
-    float jumptable_2B80(const char* src);
-
-    // Single-byte output uses the shared fiStreamBuf.h declaration. Callers
-    // pass their native stream object; the helper does not read a FILE*.
+// CRT atoi. @ 0x82432120
+int ParseInt(const char* text) {
+    return static_cast<int>(std::strtol(text, nullptr, 10));
 }
 
-// .rdata float at 0x8202D110 — the "no-match" default value for GetFloat.
-// Matches binary layout; we honor the indirection rather than folding the
-// constant here because the build may patch it.
-extern "C" const float lbl_8202D110;
+bool IsDigit(char c) {
+    return c >= '0' && c <= '9';
+}
 
-class fiAsciiTokenizer {
-public:
-    virtual ~fiAsciiTokenizer();
-    virtual int   GetToken(char* out, int outSize);                  // slot 1
-    virtual int   GetIntTrampoline();                                // slot 2
-    virtual void  vfn_3();                                           // slot 3 (unused)
-    virtual int   GetInt();                                          // slot 4
-    virtual float GetFloat();                                        // slot 5
-    virtual void  GetVector4(float outV4[4]);                        // slot 6
-    virtual void  GetVector3(float outV3[3]);                        // slot 7
-    virtual void  GetVector4NoStage(float outV4[4]);                 // slot 8
-    virtual void  GetVector3NoStage(float outV3[3]);                 // slot 9
-    virtual void  GetVector2(float outV2[2]);                        // slot 10
-    virtual void  SkipToken();                                       // slot 11
-    virtual int   MatchIntField();                                   // slot 12
-    virtual float MatchFloatField();                                 // slot 13
-    virtual void  MatchVector4Field(float outV4[4]);                 // slot 14
-    virtual void  MatchVector3Field(float outV3[3]);                 // slot 15
-    virtual void  MatchVector4NoStageField(float outV4[4]);          // slot 16
-    virtual void  MatchVector3NoStageField(float outV3[3]);          // slot 17
-    virtual void  MatchVector2Field(float outV2[2]);                 // slot 18
-    virtual int   SkipWhitespaceThenInt();                           // slot 19
-    virtual float SkipWhitespaceThenFloat();                         // slot 20
-    virtual void  SkipWhitespaceThenVector4(float outV4[4]);         // slot 21
-    virtual void  SkipWhitespaceThenVector3(float outV3[3]);         // slot 22
-    virtual void  SkipWhitespaceThenVector4NoStage(float outV4[4]);  // slot 23
-    virtual void  SkipWhitespaceThenVector3NoStage(float outV3[3]);  // slot 24
-    virtual void  SkipWhitespaceThenVector2(float outV2[2]);         // slot 25
-    virtual void  WriteBlockOpen();                                  // slot 26
-    virtual void  SetIndentDepth(int delta);                         // slot 30
-    virtual void  CloseAndFlush(const char* closingStr);             // slot 37
-};
+} // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::~fiAsciiTokenizer()   — vtable slot 0
-// @ 0x8210CAF8 | size: 0x8
-//
-// Emitted as a one-instruction body (`li r3,0; blr`). The base destructor
-// in this family is a no-op that simply zeroes r3. True teardown lives in
-// slot 1 of the scalar-deleting dtor pair.
+// Token access
 // ─────────────────────────────────────────────────────────────────────────────
-fiAsciiTokenizer::~fiAsciiTokenizer() {
-    // intentionally empty — base destructor returns 0 in r3.
+
+fiAsciiTokenizer::~fiAsciiTokenizer() = default;
+
+/** GetToken @ 0x822E5550 — the scanner itself is in fiAsciiTokenizerState. */
+int fiAsciiTokenizer::GetToken(char* out, int outSize) {
+    return reinterpret_cast<fiAsciiTokenizerState*>(this)->ReadToken(out, outSize);
+}
+
+/** ExpectToken @ 0x822E58A8 | size: 0x60 */
+void fiAsciiTokenizer::ExpectToken(const char* expected) {
+    char token[64];
+    token[0] = '\0';
+    if (GetToken(token, sizeof(token)) != 0) {
+        (void)strcasecmp(expected, token);
+    }
+}
+
+/** SkipToken @ 0x822E6260 | size: 0x40 */
+void fiAsciiTokenizer::SkipToken() {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetIntTrampoline()    — vtable slot 2
-// @ 0x822E5E78 | size: 0x10
-//
-// Pure tail-call to slot 4 via vtable[+16] (= slot 4 at 4*4 bytes). This
-// is a convenience entry where no leading-whitespace skip is required.
+// Plain values
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** GetIntTrampoline @ 0x822E5E78 | size: 0x10 */
 int fiAsciiTokenizer::GetIntTrampoline() {
-    return this->GetInt();
+    return GetInt();
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetInt()              — vtable slot 4
-// @ 0x822E5E88 | size: 0x7C
-//
-// Allocates a 32-byte stack buffer, calls slot 1 (GetToken) to fill it,
-// then classifies on the first char:
-//   - token empty (slot-1 returned 0)  -> return 0
-//   - first char is '-'                -> strtol on buffer
-//   - first char is '0'..'9'           -> strtol on buffer
-//   - otherwise                        -> return 0
-// ─────────────────────────────────────────────────────────────────────────────
+/** vfn_3 @ 0x822E5E78 — shares slot 2's code. */
+int fiAsciiTokenizer::vfn_3() {
+    return GetInt();
+}
+
+/** GetInt @ 0x822E5E88 | size: 0x80. Tokens that do not start like a number read as 0. */
 int fiAsciiTokenizer::GetInt() {
-    char buf[32];
-    buf[0] = '\0';
-    int len = this->GetToken(buf, static_cast<int>(sizeof(buf)));
-    if (len == 0) {
-        return 0;
-    }
-    char first = buf[0];
-    if (first == '-') {
-        return _xe_strcpyn_10(buf);
-    }
-    if (first >= '0' && first <= '9') {
-        return _xe_strcpyn_10(buf);
+    char token[32];
+    token[0] = '\0';
+    if (GetToken(token, sizeof(token)) != 0 && (token[0] == '-' || IsDigit(token[0]))) {
+        return ParseInt(token);
     }
     return 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetFloat()            — vtable slot 5
-// @ 0x822E5F08 | size: 0x8C
-//
-// Same shape as GetInt but for floats. Accepts '-', '.' or '0'..'9' as
-// the leading char; otherwise returns the default float at lbl_8202D110.
-// ─────────────────────────────────────────────────────────────────────────────
+/** GetFloat @ 0x822E5F08 | size: 0x90 */
 float fiAsciiTokenizer::GetFloat() {
-    char buf[32];
-    buf[0] = '\0';
-    int len = this->GetToken(buf, static_cast<int>(sizeof(buf)));
-    if (len == 0) {
-        return lbl_8202D110;
+    char token[32];
+    token[0] = '\0';
+    if (GetToken(token, sizeof(token)) != 0 && (token[0] == '-' || token[0] == '.' || IsDigit(token[0]))) {
+        return static_cast<float>(jumptable_2B80(token));
     }
-    char first = buf[0];
-    if (first == '-' || first == '.') {
-        return jumptable_2B80(buf);
-    }
-    if (first >= '0' && first <= '9') {
-        return jumptable_2B80(buf);
-    }
-    return lbl_8202D110;
+    return 0.0f;
+}
+
+/** GetVector2 @ 0x822E5F98 | size: 0x60 */
+void fiAsciiTokenizer::GetVector2(float out[2]) {
+    out[0] = GetFloat();
+    out[1] = GetFloat();
+}
+
+/** GetVector3NoStage @ 0x822E5FF8 | size: 0x78 */
+void fiAsciiTokenizer::GetVector3NoStage(float out[3]) {
+    out[0] = GetFloat();
+    out[1] = GetFloat();
+    out[2] = GetFloat();
+}
+
+/** GetVector4NoStage @ 0x822E6070 | size: 0x90 */
+void fiAsciiTokenizer::GetVector4NoStage(float out[4]) {
+    out[0] = GetFloat();
+    out[1] = GetFloat();
+    out[2] = GetFloat();
+    out[3] = GetFloat();
+}
+
+/** GetVector3 @ 0x822E6100 | size: 0x90. Writes the output only once all values are read. */
+void fiAsciiTokenizer::GetVector3(float out[3]) {
+    const float x = GetFloat();
+    const float y = GetFloat();
+    const float z = GetFloat();
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+}
+
+/** GetVector4 @ 0x822E6190 | size: 0xD0. Writes the output only once all values are read. */
+void fiAsciiTokenizer::GetVector4(float out[4]) {
+    const float x = GetFloat();
+    const float y = GetFloat();
+    const float z = GetFloat();
+    const float w = GetFloat();
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+    out[3] = w;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetVector2()          — vtable slot 10
-// @ 0x822E5F98 | size: 0x60
-//
-// Reads two consecutive floats via slot 5 and stores them directly into
-// outV2[0] / outV2[1].
+// "Match" values: one token is read and dropped first. The name is never checked.
 // ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::GetVector2(float outV2[2]) {
-    outV2[0] = this->GetFloat();
-    outV2[1] = this->GetFloat();
+
+/** MatchIntField @ 0x822E62A0 | size: 0x60 */
+int fiAsciiTokenizer::MatchIntField(const char* /*name*/) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    return GetInt();
+}
+
+/** MatchFloatField @ 0x822E6300 | size: 0x60 */
+float fiAsciiTokenizer::MatchFloatField(const char* /*name*/) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    return GetFloat();
+}
+
+/** MatchVector4Field @ 0x822E6520 | size: 0x70 */
+void fiAsciiTokenizer::MatchVector4Field(const char* /*name*/, float out[4]) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    GetVector4(out);
+}
+
+/** MatchVector3Field @ 0x822E64B0 | size: 0x70 */
+void fiAsciiTokenizer::MatchVector3Field(const char* /*name*/, float out[3]) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    GetVector3(out);
+}
+
+/** MatchVector4NoStageField @ 0x822E6440 | size: 0x70 */
+void fiAsciiTokenizer::MatchVector4NoStageField(const char* /*name*/, float out[4]) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    GetVector4NoStage(out);
+}
+
+/** MatchVector3NoStageField @ 0x822E63D0 | size: 0x70 */
+void fiAsciiTokenizer::MatchVector3NoStageField(const char* /*name*/, float out[3]) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    GetVector3NoStage(out);
+}
+
+/** MatchVector2Field @ 0x822E6360 | size: 0x70 */
+void fiAsciiTokenizer::MatchVector2Field(const char* /*name*/, float out[2]) {
+    char token[64];
+    token[0] = '\0';
+    GetToken(token, sizeof(token));
+    GetVector2(out);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetVector3NoStage()   — vtable slot 9
-// @ 0x822E5FF8 | size: 0x78
-//
-// Reads three consecutive floats via slot 5 and stores them directly. The
-// compiler emitted the stores interleaved with each call (no staging).
+// "Expect" values: one token is read and compared with the name, then the value is read.
+// A mismatch is not reported.
 // ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::GetVector3NoStage(float outV3[3]) {
-    outV3[0] = this->GetFloat();
-    outV3[1] = this->GetFloat();
-    outV3[2] = this->GetFloat();
+
+/** ExpectInt @ 0x822E6590 | size: 0x40 */
+int fiAsciiTokenizer::ExpectInt(const char* name) {
+    ExpectToken(name);
+    return GetInt();
+}
+
+/** ExpectFloat @ 0x822E65D0 | size: 0x40 */
+float fiAsciiTokenizer::ExpectFloat(const char* name) {
+    ExpectToken(name);
+    return GetFloat();
+}
+
+/** ExpectVector4 @ 0x822E6750 | size: 0x50 */
+void fiAsciiTokenizer::ExpectVector4(const char* name, float out[4]) {
+    ExpectToken(name);
+    GetVector4(out);
+}
+
+/** ExpectVector3 @ 0x822E6700 | size: 0x50 */
+void fiAsciiTokenizer::ExpectVector3(const char* name, float out[3]) {
+    ExpectToken(name);
+    GetVector3(out);
+}
+
+/** ExpectVector4NoStage @ 0x822E66B0 | size: 0x50 */
+void fiAsciiTokenizer::ExpectVector4NoStage(const char* name, float out[4]) {
+    ExpectToken(name);
+    GetVector4NoStage(out);
+}
+
+/** ExpectVector3NoStage @ 0x822E6660 | size: 0x50 */
+void fiAsciiTokenizer::ExpectVector3NoStage(const char* name, float out[3]) {
+    ExpectToken(name);
+    GetVector3NoStage(out);
+}
+
+/** ExpectVector2 @ 0x822E6610 | size: 0x50 */
+void fiAsciiTokenizer::ExpectVector2(const char* name, float out[2]) {
+    ExpectToken(name);
+    GetVector2(out);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetVector4NoStage()   — vtable slot 8
-// @ 0x822E6070 | size: 0x90
-//
-// Reads four consecutive floats via slot 5 and stores them directly.
+// Writing
 // ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::GetVector4NoStage(float outV4[4]) {
-    outV4[0] = this->GetFloat();
-    outV4[1] = this->GetFloat();
-    outV4[2] = this->GetFloat();
-    outV4[3] = this->GetFloat();
-}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetVector3()          — vtable slot 7
-// @ 0x822E6100 | size: 0x90
-//
-// Stages the first two reads in saved FP registers (f31/f30), then writes
-// all three out at the end. Semantically identical to GetVector3NoStage
-// but with the write-atomicity property of the "staged" variant family.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::GetVector3(float outV3[3]) {
-    float x = this->GetFloat();
-    float y = this->GetFloat();
-    float z = this->GetFloat();
-    outV3[0] = x;
-    outV3[1] = y;
-    outV3[2] = z;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::GetVector4()          — vtable slot 6
-// @ 0x822E6190 | size: 0xCC
-//
-// Stages all four floats into a stack-local vec4 at sp+80, then bulk-copies
-// 16 bytes out to outV4. Used when the caller requires write-atomicity —
-// e.g. when the out buffer may alias mid-parse state.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::GetVector4(float outV4[4]) {
-    float staged[4];
-    staged[0] = this->GetFloat();
-    staged[1] = this->GetFloat();
-    staged[2] = this->GetFloat();
-    staged[3] = this->GetFloat();
-    // Bulk copy — compiler emitted 4x32-bit load/store from sp+80.
-    outV4[0] = staged[0];
-    outV4[1] = staged[1];
-    outV4[2] = staged[2];
-    outV4[3] = staged[3];
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::SkipToken()           — vtable slot 11
-// @ 0x822E6260 | size: 0x3C
-//
-// Calls slot 1 (GetToken) into a 64-byte stack scratch with leading NUL.
-// Used as a "consume and discard next token" primitive by the Match*Field
-// family — identifier before the typed payload.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::SkipToken() {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchIntField()       — vtable slot 12
-// @ 0x822E62A0 | size: 0x5C
-//
-// Consume the field-name token, then invoke slot 4 (GetInt). Used by
-// parStream to read a "name value" pair where the name is discarded.
-// ─────────────────────────────────────────────────────────────────────────────
-int fiAsciiTokenizer::MatchIntField() {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    return this->GetInt();
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchFloatField()     — vtable slot 13
-// @ 0x822E6300 | size: 0x5C
-//
-// Mirror of MatchIntField — consume field name, then slot 5 (GetFloat).
-// ─────────────────────────────────────────────────────────────────────────────
-float fiAsciiTokenizer::MatchFloatField() {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    return this->GetFloat();
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchVector2Field()   — vtable slot 18
-// @ 0x822E6360 | size: 0x6C
-//
-// Consume the field-name token, then call slot 10 (GetVector2) forwarding
-// the caller's out-buffer as r4. This is the parStream "name v2" pair.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::MatchVector2Field(float outV2[2]) {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    this->GetVector2(outV2);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::SkipWhitespaceThenInt()   — vtable slot 19
-// @ 0x822E6590 | size: 0x40
-//
-// Skip leading whitespace via ph_58A8 (shared fi-layer primitive), then
-// dispatch to slot 4 (GetInt). Entry point used when the caller knows a
-// leading separator may or may not be present.
-// ─────────────────────────────────────────────────────────────────────────────
-int fiAsciiTokenizer::SkipWhitespaceThenInt() {
-    ph_58A8(this);
-    return this->GetInt();
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::SkipWhitespaceThenFloat() — vtable slot 20
-// @ 0x822E65D0 | size: 0x40
-//
-// Skip leading whitespace then slot 5 (GetFloat).
-// ─────────────────────────────────────────────────────────────────────────────
-float fiAsciiTokenizer::SkipWhitespaceThenFloat() {
-    ph_58A8(this);
-    return this->GetFloat();
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::WriteBlockOpen()      — vtable slot 26
-// @ 0x822E67A0 | size: 0x84
-//
-// Structured-output helper: emits `m_indentDepth` tab bytes, followed by
-// '{', CR, LF, then post-increments m_indentDepth. The write primitive is
-// fiAsciiTokenizer_51F0, which pulls this->[+0x0C] as its FILE* and
-// writes a single byte.
-//
-// m_indentDepth lives at +0xA0 on the instance. This is the same field
-// that SetIndentDepth (slot 30) mutates.
-// ─────────────────────────────────────────────────────────────────────────────
+/** WriteBlockOpen @ 0x822E67A0 | size: 0x88. Indent, "{", new line, one level deeper. */
 void fiAsciiTokenizer::WriteBlockOpen() {
-    uint8_t* self = reinterpret_cast<uint8_t*>(this);
-    int32_t*  pDepth = reinterpret_cast<int32_t*>(self + 0xA0);
-    void*     stream = *reinterpret_cast<void**>(self + 0x0C);
-
-    // Emit one tab per indent level.
-    for (int32_t n = *pDepth; n > 0; --n) {
-        fiAsciiTokenizer_51F0(stream, '\t');
+    for (int tabs = m_indentDepth; tabs != 0; --tabs) {
+        fiStreamBuf_WriteByte(m_pStream, '\t');
     }
-    // Block-open glyph + CRLF.
-    fiAsciiTokenizer_51F0(stream, '{');
-    fiAsciiTokenizer_51F0(stream, '\r');
-    fiAsciiTokenizer_51F0(stream, '\n');
-
-    // Nest one level deeper for subsequent writes.
-    *pDepth = *pDepth + 1;
+    fiStreamBuf_WriteByte(m_pStream, '{');
+    fiStreamBuf_WriteByte(m_pStream, '\r');
+    fiStreamBuf_WriteByte(m_pStream, '\n');
+    ++m_indentDepth;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::SetIndentDepth()      — vtable slot 30
-// @ 0x820C2E08 | size: 0x10
-//
-// Adds `delta` to the 32-bit nesting-depth counter at +0xA0. Despite the
-// simplicity, the semantics is NOT a cursor seek — WriteBlockOpen (slot
-// 26) treats the same field as a structured-output indent level. Callers
-// use this to manually unwind after a WriteBlockClose-style operation.
-// ─────────────────────────────────────────────────────────────────────────────
+/** WriteBlockClose @ 0x822E6828 | size: 0x80. One level shallower, indent, "}", new line. */
+void fiAsciiTokenizer::WriteBlockClose() {
+    --m_indentDepth;
+    for (int tabs = m_indentDepth; tabs != 0; --tabs) {
+        fiStreamBuf_WriteByte(m_pStream, '\t');
+    }
+    fiStreamBuf_WriteByte(m_pStream, '}');
+    fiStreamBuf_WriteByte(m_pStream, '\r');
+    fiStreamBuf_WriteByte(m_pStream, '\n');
+}
+
+/** WriteIndent @ 0x822E68A8 | size: 0x80. Does nothing if this line is already indented. */
+void fiAsciiTokenizer::WriteIndent() {
+    if (m_lineState != kIndented) {
+        for (int tabs = m_indentDepth; tabs != 0; --tabs) {
+            fiStreamBuf_WriteByte(m_pStream, '\t');
+        }
+    }
+    m_lineState = kIndented;
+}
+
+/** WriteNewLine @ 0x822E6928 | size: 0x70. Does nothing at the start of a line. */
+void fiAsciiTokenizer::WriteNewLine() {
+    if (m_lineState != kLineStart) {
+        fiStreamBuf_WriteByte(m_pStream, '\r');
+        fiStreamBuf_WriteByte(m_pStream, '\n');
+    }
+    m_lineState = kLineStart;
+}
+
+/** SetIndentDepth @ 0x820C2E08 | size: 0x10. Adds to the depth; it does not replace it. */
 void fiAsciiTokenizer::SetIndentDepth(int delta) {
-    int32_t* pDepth = reinterpret_cast<int32_t*>(
-        reinterpret_cast<uint8_t*>(this) + 0xA0);
-    *pDepth = *pDepth + delta;
+    m_indentDepth += delta;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::CloseAndFlush()       — vtable slot 37
-// @ 0x822E6D00 | size: 0x14
-//
-// Tail-calls vtable[+144] (= slot 36, byte offset 4*36) with r5 forced to 0,
-// r4 forwarded through unchanged. Slot 36 is WriteStringWithPadding
-// @ 0x822E6998 | size: 0xA4 — signature (this, const char* str, int padCount):
-// writes `str` to the FILE* at this->[+12], then emits `padCount` tab bytes
-// (0x9) via fiAsciiTokenizer_51F0. Returns bool (bytes written matched).
-// Passing padCount=0 means "flush string, no tab padding", which matches the
-// "close current element" idiom. CloseAndFlush itself takes the string as
-// its caller-supplied argument.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::CloseAndFlush(const char* closingStr) {
-    using Slot36Fn = bool (*)(fiAsciiTokenizer*, const char*, int);
-    void** vt = *reinterpret_cast<void***>(this);
-    Slot36Fn writeWithPadding = reinterpret_cast<Slot36Fn>(vt[36]);
-    (void)writeWithPadding(this, closingStr, 0);
+// Shared tail of the value writers (inlined in each of them in the original).
+bool fiAsciiTokenizer::WriteText(const char* text, int length) {
+    return fiStreamBuf_Write(m_pStream, text, length) == length;
 }
 
-} // namespace rage
-
-// Note: slot 3 body is not emitted in the binary — the vtable entry points
-//   at a pure-virtual handler. No lift required.
-// Note: slots 14–17, 21–25, 27–29, 31–35 follow the same vector/whitespace
-//   dispatch templates documented above; they can be batched in a follow-up.
-//   Slot 36 is WriteStringWithPadding @ 0x822E6998 (see CloseAndFlush note
-//   for the resolved signature).
-// Note: fiAsciiTokenizer_2628_g @ 0x82432628 (0x24C bytes) is the FP
-//   formatter state machine — classifies NaN/inf/whole/small/general and
-//   dispatches to the matching %g-variant. Migration from stubs.cpp is
-//   deferred until a dedicated session.
-
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Batch lift: 10 functions from rage::fiAsciiTokenizer
-// vtable slots 14–17, 26, 30 + allocator helpers D588, 76D8, 8598, CC50
-// ═════════════════════════════════════════════════════════════════════════════
-
-namespace rage {
-
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchVector4Field()   — vtable slot 14
-// @ 0x822E6520 | size: 0x6C
-//
-// Consume the field-name token via GetToken, then forward the output buffer
-// to GetVector4 (slot 6). Used by parStream for "name x y z w" quads.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::MatchVector4Field(float outV4[4]) {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    this->GetVector4(outV4);
+/** WriteVector4 @ 0x822E6C58 | size: 0xA8. The only writer that uses plain %g. */
+bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
+    char text[128];
+    m_lineState = kMidLine;
+    const int length = fiAsciiTokenizer_0030_g(text, "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
+    return WriteText(text, length);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchVector3Field()   — vtable slot 15
-// @ 0x822E64B0 | size: 0x6C
-//
-// Consume the field-name token, then forward the output buffer to
-// GetVector3 (slot 7). Used by parStream for "name x y z" triples.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::MatchVector3Field(float outV3[3]) {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    this->GetVector3(outV3);
+/** WriteVector3 @ 0x822E6BC0 | size: 0x98 */
+bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
+    char text[128];
+    m_lineState = kMidLine;
+    const int length = fiAsciiTokenizer_0030_g(text, "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
+    return WriteText(text, length);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchVector4NoStageField() — vtable slot 16
-// @ 0x822E6440 | size: 0x6C
-//
-// Consume the field-name token, then call GetVector4NoStage (slot 8).
-// Writes each component directly to the output as it is parsed.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::MatchVector4NoStageField(float outV4[4]) {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    this->GetVector4NoStage(outV4);
+/** WriteVector2 @ 0x822E6B30 | size: 0x90 */
+bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
+    char text[128];
+    m_lineState = kMidLine;
+    const int length = fiAsciiTokenizer_0030_g(text, "%.8g\t%.8g ", value[0], value[1]);
+    return WriteText(text, length);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// fiAsciiTokenizer::MatchVector3NoStageField() — vtable slot 17
-// @ 0x822E63D0 | size: 0x6C
-//
-// Consume the field-name token, then call GetVector3NoStage (slot 9).
-// Writes each component directly to the output as it is parsed.
-// ─────────────────────────────────────────────────────────────────────────────
-void fiAsciiTokenizer::MatchVector3NoStageField(float outV3[3]) {
-    char scratch[64];
-    scratch[0] = '\0';
-    (void)this->GetToken(scratch, static_cast<int>(sizeof(scratch)));
-    this->GetVector3NoStage(outV3);
+/** WriteFloat @ 0x822E6AB8 | size: 0x78 */
+bool fiAsciiTokenizer::WriteFloat(float value) {
+    char text[64];
+    m_lineState = kMidLine;
+    const int length = fiAsciiTokenizer_0030_g(text, "%.8g ", value);
+    return WriteText(text, length);
+}
+
+/** WriteInt @ 0x822E6A40 | size: 0x78 */
+bool fiAsciiTokenizer::WriteInt(int value) {
+    char text[64];
+    m_lineState = kMidLine;
+    const int length = fiAsciiTokenizer_0030_g(text, "%d ", value);
+    return WriteText(text, length);
+}
+
+/**
+ * WriteStringPadded @ 0x822E6998 | size: 0xA8
+ *
+ * Writes the text and then tabCount tabs. An empty string is written as "" so that it can
+ * be read back as a token. Returns true if every text byte was written.
+ */
+bool fiAsciiTokenizer::WriteStringPadded(const char* text, unsigned tabCount) {
+    m_lineState = kMidLine;
+    if (text[0] == '\0') {
+        text = "\"\"";
+    }
+    int length = 0;
+    while (text[length] != '\0') {
+        ++length;
+    }
+    const int written = fiStreamBuf_Write(m_pStream, text, length);
+    for (unsigned tab = tabCount; tab != 0; --tab) {
+        fiStreamBuf_WriteByte(m_pStream, '\t');
+    }
+    return written == length;
+}
+
+/** WriteString @ 0x822E6D00 | size: 0x18 */
+bool fiAsciiTokenizer::WriteString(const char* text) {
+    return WriteStringPadded(text, 0);
 }
 
 } // namespace rage

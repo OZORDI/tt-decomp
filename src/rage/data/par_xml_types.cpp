@@ -6,17 +6,9 @@
  * system is used by gd_data, gd_cutscene, pong_match, pong_ball, char_view,
  * pcr_anim_events, and scene/sg_drawable to describe serializable fields.
  *
- * Real, address-backed implementations of some of these functions live in
- * src/game/data/gd_data.cpp (RegisterSerializedField @ 0x821A8F58, actually
- * an alias for RegisterSerializationField) and src/rage/io/rage_par.cpp.
- * The remaining names below are the proto-RAGE linker surface — no-op
- * bodies that keep the tree linking until each member-reflection primitive
- * gets an individual decomp pass.
- *
- *   RegisterSerializationField / RegisterSerializedField
- *     Two spellings of the same field-registration primitive. Different
- *     translation units declare slightly different signatures (void* vs
- *     const void* for the default-value argument), hence the overload set.
+ * The bodies below are empty stand-ins that keep the tree linking; none has
+ * been decompiled. Field registration is real and lives in
+ * serialized_fields.cpp; the member classes are in src/rage/io/parMember*.cpp.
  *
  *   parStruct_SerializeMembers  — iterates a parStruct's member list and
  *     applies a parStreamIn / parStreamOut operator to each.
@@ -93,32 +85,14 @@ void xmlNodeStruct_SerializeField(void* obj,
 // ─────────────────────────────────────────────────────────────────────────────
 // xml_Read* — token-based XML config readers (pong_render effect buckets).
 // ─────────────────────────────────────────────────────────────────────────────
-int xml_ReadInt(const char* key) {
+extern "C" int xml_ReadInt(const char* key) {
     (void)key;
     return 0;
 }
 
-void xml_ReadString(const char* key, char* buf, int maxLen) {
+extern "C" void xml_ReadString(const char* key, char* buf, int maxLen) {
     (void)key;
     if (buf && maxLen > 0) buf[0] = '\0';
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// RegisterSerializationField / RegisterSerializedField
-//
-// Both names target the same @ 0x821A8F58 primitive. C callers use
-// underscore-prefixed aliases; C++ callers hit the unmangled name.
-// ─────────────────────────────────────────────────────────────────────────────
-void RegisterSerializationField(void* obj, const char* name,
-                                void* fieldPtr, void* desc,
-                                int flags) {
-    (void)obj; (void)name; (void)fieldPtr; (void)desc; (void)flags;
-}
-
-void RegisterSerializedField(void* obj, const char* name,
-                             void* fieldPtr, void* desc,
-                             int flags) {
-    (void)obj; (void)name; (void)fieldPtr; (void)desc; (void)flags;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -139,13 +113,3 @@ void* rage_datTypeFactory_Create_stub(void* singleton,
 void rage_parStructure_Init_stub(void) {}
 
 } // extern "C"
-
-// Second overload for RegisterSerializedField — C++ callers in gd_data.cpp
-// and sg_drawable.cpp pass a const-qualified descriptor pointer for `desc`.
-// This is C++-linkage intentionally (mangled) so it does not collide with
-// the extern "C" spelling above.
-void RegisterSerializedField(void* obj, const char* name,
-                             void* fieldPtr, const void* desc,
-                             int flags) {
-    (void)obj; (void)name; (void)fieldPtr; (void)desc; (void)flags;
-}

@@ -11,28 +11,22 @@
 #include <cstring>
 
 // Forward declarations
-extern void rage_free(void* ptr);
-extern void* rage_AllocInternal(uint32_t size, uint32_t flags);
+extern "C" void rage_free(void* ptr);
+extern "C" void* rage_AllocInternal(uint32_t size, uint32_t flags);  // @ 0x820C01B8, src/crt/heap.c
 extern void atSingleton_dtor_7628(void* obj);
 // memset is provided by <cstring>
 
 /**
- * atSingleton — RAGE singleton template base class
- * 
- * Base class for all singleton objects in the RAGE engine.
- * Provides reference counting, lifecycle management, and registry tracking.
- * 
- * This is a massive class with 1760+ functions, representing the core
- * singleton pattern used throughout the engine for managers, systems,
- * and data objects.
+ * atSingleton
+ *
+ * Catch-all for objects whose class has not been identified. The disassembler
+ * gave this name to unrelated functions, so only the vtable at +0x00 can be
+ * relied on; many "objects" are plain arrays {data, u16 count, u16 capacity}.
  */
 struct atSingleton {
     void* vtable;           // +0x00 - Virtual function table
-    uint32_t flags;         // +0x04 - Object state flags
-    uint16_t refCount;      // +0x06 - Reference count
-    
-    // Additional fields discovered through analysis
-    // (Full struct layout to be refined as more functions are implemented)
+    uint16_t flags;         // +0x04 - Element count when this is an array header
+    uint16_t refCount;      // +0x06 - Capacity when this is an array header
 
     const char* GetDebugName();
     void UpdatePage();

@@ -29,7 +29,7 @@
 extern "C" {
     // RAGE heap deallocator.
     // @ 0x820C00C0
-    void rage_free(void* ptr);
+    extern "C" void rage_free(void* ptr);
 
     // grcTexture ref-counted release — decrements reference count on a
     // texture object and frees it when count reaches zero.
@@ -66,7 +66,7 @@ extern "C" {
     void strNormalizePath(char* dest, const char* src, int maxLen);
 
     // Case-insensitive string comparison (CRT).
-    int _stricmp(const char* s1, const char* s2);
+    extern "C" int _stricmp(const char* s1, const char* s2);
 }
 
 namespace rage {

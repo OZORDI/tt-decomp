@@ -182,14 +182,14 @@ struct grcGPUCommandEntry {
     void Release() { typedef void (*Fn)(grcGPUCommandEntry*); ((Fn)vtable[5])(this); }
 };
 
-typedef struct {
+struct grcDeviceClear {
     grcGPUCommandEntry* m_ringBuf[4]; /* +0x00 */
     int32_t  m_nCurrentIdx;     /* +0x10 — -1 = no live entry */
     int32_t  m_nNextIdx;        /* +0x14 — -1 = queue empty */
     float    m_viewportRect1[4];/* +0x18 */
     float    m_viewportRect2[4];/* +0x28 */
     uint8_t  m_bPendingWork;    /* +0x38 */
-} grcDeviceClear;
+};
 
 /* ── grcDeviceBeginScene — full device instance (0x8271A81C) ─────────────── */
 
@@ -203,7 +203,7 @@ typedef struct {
  *   +0x70 (112)   m_bDeviceReady    — uint8: must be 1 to proceed
  *   +0x71 (113)   m_bBeginAllowed   — uint8: must be 1 when skip-render gate fires
  */
-typedef struct {
+struct grcDeviceBeginScene {
     uint8_t  _pad0[100];
     void*    m_pRenderTarget;    /* +0x64 */
     uint8_t  _pad1[7];
@@ -212,7 +212,7 @@ typedef struct {
     uint8_t  _pad2[2];
     uint8_t  m_bDeviceReady;    /* +0x70 */
     uint8_t  m_bBeginAllowed;   /* +0x71 */
-} grcDeviceBeginScene;
+};
 
 
 /* ═══════════════════════════════════════════════════════════════════════════

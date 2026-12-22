@@ -13,7 +13,7 @@ extern "C" {
 
 // Heap allocation functions
 void* rage_malloc(size_t size);
-void rage_free(void* ptr);
+extern "C" void rage_free(void* ptr);
 
 #ifdef __cplusplus
 }

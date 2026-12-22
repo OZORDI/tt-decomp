@@ -11,40 +11,13 @@
 namespace rage {
 
 // ============================================================================
-// CM (Curve/Machine) System Globals
+// rage::cm* operator globals (see rage_cm_types.hpp)
 // ============================================================================
 
-/**
- * g_cm_frameRate
- * 
- * Current frame rate for the CM system (frames per second).
- * Used by cmDifferential and other CM nodes for time-based calculations.
- */
-float g_cm_frameRate = 60.0f;
+float g_cm_timeScale = 1.0f;                  // @ 0x825C4958  multiplies g_cm_frameTime in the stateful operators
+float g_cm_unwarpedFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C  frame time of the timers that ignore the scale
 
-/**
- * g_cm_frameTime
- * 
- * Current frame time for the CM system (seconds per frame).
- * Used by cmIntegrate, cmDifferential, and cmApproachOperator.
- */
-float g_cm_frameTime = 1.0f / 60.0f;
-
-/**
- * g_cm_zeroFloat
- * 
- * Constant zero float value used by CM arithmetic nodes.
- * Used by cmAdd, cmSubtract, cmNegate, cmAbs, cmSine, and others.
- */
-float g_cm_zeroFloat = 0.0f;
-
-/**
- * g_cm_negateVec
- * 
- * Vector used for negation operations in CM system.
- * Used by cmNegate::GetVector.
- */
-float g_cm_negateVec[4] = {-1.0f, -1.0f, -1.0f, -1.0f};
+bool g_cm_localRestart = false;  // @ 0x82606563  value of the cmLocalRestart operator
 
 // ============================================================================
 // Graphics/Texture System Globals
@@ -56,7 +29,7 @@ float g_cm_negateVec[4] = {-1.0f, -1.0f, -1.0f, -1.0f};
  * Pointer to the global texture factory instance.
  * Used by grcTextureReferenceBase for texture management.
  */
-void* g_pTextureFactory = nullptr;
+extern "C" { void* g_pTextureFactory = nullptr; }
 
 /**
  * g_bTextureEndianDirty

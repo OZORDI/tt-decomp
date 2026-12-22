@@ -235,13 +235,13 @@ void jumptable_3A48(void* slot, unsigned int kind,
     std::memcpy(base + 4,  &kZero, sizeof(kZero));
 }
 
-// ─── No-op shims (link-only — no binary counterpart) ──────────────────────────
+// ─── Unfinished stubs ─────────────────────────────────────────────────────────
 //
-// These symbols appear in the link graph because stale callers reference
-// them, but the original binary either inlined them away or never emitted
-// them in this SKU. Keeping them as trivial no-ops preserves the link
-// without pinning behavior. When the real implementations land (via later
-// lifts) they will supersede these.
+// TODO: these do nothing yet. Three of them do exist in the original:
+//   hsmContext_Init        @ 0x8215CB60  (constructor of the class of 0x82035068)
+//   hsmContext_InitTimers  @ 0x8215CEF0
+//   gmLogic_StepFrame      @ 0x82222A78  (StateMachine::Reset in pong_net_state_machine.cpp)
+// render_loop.c calls those three with C linkage, so it does not reach these stubs.
 
 void hsmContext_Init(void* obj)        { (void)obj; }
 void hsmContext_InitTimers(void)       {}
@@ -249,7 +249,6 @@ void hsmEvent_Init(void* e)            { (void)e; }
 void HSM_QueueNotification(void* n)    { (void)n; }
 void PostStateTransitionRequest(void* m, int e) { (void)m; (void)e; }
 void SetTrainingState(int s)           { (void)s; }
-void gmLogic_StepFrame(void)           {}
 
 // hsmState_AttachChild and hsmEvent_Init also appear inside namespace rage —
 // callers (snMigrateMachine, snSessionStates) invoke them from within a

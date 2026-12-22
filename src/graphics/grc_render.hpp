@@ -159,20 +159,22 @@ struct grcTextureXenon {
 // grcDevice_beginScene @ 0x82305E78
 // Gates scene start on render-state conditions, then dispatches to the
 // attached grcRenderTargetXenon.  pDevice points to the 0x8271A81C instance.
-extern void grcDevice_beginScene(void* pDevice);
+struct grcDeviceBeginScene;
+extern "C" void grcDevice_beginScene(grcDeviceBeginScene* pDevice);
 
 // grcDevice_clear @ 0x82379290
 // Advances the render-command ring, copies viewport rects into the new
 // entry, executes it, then resets queue state.  pDevice points to 0x8271A320.
-extern void grcDevice_clear(void* pDevice);
+struct grcDeviceClear;
+extern "C" void grcDevice_clear(grcDeviceClear* pDevice);
 
 // grcDevice_shutdown @ 0x8214FA58
 // Primary graphics device shutdown sequence with reference counting.
-extern void grcDevice_shutdown(void);
+extern "C" void grcDevice_shutdown(void);
 
 // grcDevice_shutdownAlt @ 0x821540D0
 // Alternate shutdown path for HUD overlay cleanup.
-extern void grcDevice_shutdownAlt(void);
+extern "C" void grcDevice_shutdownAlt(void);
 
 // grcDevice_beginGPUPass @ 0x82305D50
 // Begin GPU rendering pass for this device (wraps pgStreamer).

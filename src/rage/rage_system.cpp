@@ -12,13 +12,13 @@
 
 // External function declarations
 extern "C" {
-    void rage_free(void* ptr);                                       // @ 0x820C00C0
+    extern "C" void rage_free(void* ptr);                                       // @ 0x820C00C0
     void rage_threadpool_cleanup(void* node);                        // @ 0x82176878
     void rage_ReleaseResource(void* resource, int flags);            // @ 0x820C18B8
     void datBase_DestroyElement(void* element);                      // @ 0x820E3A50
     void datBase_DestroyArray8(void* obj);                           // @ 0x820E74B8
     void crAnimFrame_Dtor(void* obj);                                // @ 0x8224AC28
-    void sysMemAllocator_Free(void* ptr, int alignment);             // @ 0x82186228
+    extern "C" void sysMemAllocator_Free(void* ptr, int alignment);             // @ 0x82186228
     void rage_ReleaseRef(void* ptr);                                 // @ 0x82352EE0
     void datBase_DestroyWithFlag(void* obj, int flags);              // @ 0x82156160
     void rage_UpdateDeviceState(void* devicePtr);                    // @ 0x82357400
@@ -33,7 +33,7 @@ extern "C" {
     void rage_ReleaseModelData(void* ptr, int flags);                // @ 0x820EEA18
     void ph_CopyStringToBuffer(char* dest, const char* src,
                                 int maxLen);                         // @ 0x820F0908
-    int _stricmp(const char* s1, const char* s2);
+    extern "C" int _stricmp(const char* s1, const char* s2);
 }
 
 // Threadpool linked list head @ 0x825EBCBC

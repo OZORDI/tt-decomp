@@ -1,0 +1,417 @@
+/**
+ * rage_cm_state.hpp — operators that branch, keep state or query the physics level.
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * In the class comments a, b and c are the first three ports. "@" comments give the original vtable or function. The
+ * class names come from the binary (RTTI); names of methods and of the shared base classes are descriptive.
+ */
+#pragma once
+
+#include "rage_cm_base.hpp"
+
+#include <memory>
+
+namespace rage {
+
+// ── Branching (rage_cm_branch.cpp) ───────────────────────────────────────────────────────────────────────────────────
+//
+// Each class exists for N = 2..6 choices. The original instantiations of a class differ only in N.
+
+// Passes on the port that Select picks. The output type is that of the first choice's value port.
+template <int NumPorts>
+class cmSelector : public cmNaryOperator<NumPorts> {
+public:
+    void GetPointer(void** ppOut) override { *ppOut = Select().GetPointer(); }
+    void GetVector(cmVec4* pOut) override { *pOut = Select().GetVector(); }
+    void GetBool(bool* pOut) override { *pOut = Select().GetBool(); }
+    void GetFloat(float* pOut) override { *pOut = Select().GetFloat(); }
+    void GetInt(int32_t* pOut) override { *pOut = Select().GetInt(); }
+
+protected:
+    virtual const cmNodePort& Select() const = 0;
+};
+
+// Ports: N pairs of (bool condition, value), then a default. Value of the first true condition.
+// vtables @ 0x820557FC, 0x82055854, 0x820558AC, 0x82055904, 0x8205595C
+template <int N>
+class cmCond : public cmSelector<2 * N + 1> {
+public:
+    void RegisterPorts() override;  // @ 0x8226CC98
+
+protected:
+    const cmNodePort& Select() const override;
+};
+
+// Ports: float input, N pairs of (float key, value), then a default. Value of the first key that is not below the input.
+// vtables @ 0x820559B4, 0x82055A0C, 0x82055A64, 0x82055ABC, 0x82055B14
+template <int N>
+class cmLookup : public cmSelector<2 * N + 2> {
+public:
+    void RegisterPorts() override;  // @ 0x8226D840
+
+protected:
+    const cmNodePort& Select() const override;
+};
+
+// Ports: int input, N pairs of (int key, value), then a default. Value of the first key that equals the input.
+// vtables @ 0x82055B6C, 0x82055BC4, 0x82055C1C, 0x82055C74, 0x82055CCC
+template <int N>
+class cmSwitch : public cmSelector<2 * N + 2> {
+public:
+    void RegisterPorts() override;  // @ 0x8226D840
+
+protected:
+    const cmNodePort& Select() const override;
+};
+
+// Ports: float input, then N points (float x, float or vector y) in ascending x. Piecewise curve through the points,
+// constant outside them.
+template <int N>
+class cmRemap : public cmNaryOperator<2 * N + 1> {
+public:
+    void GetVector(cmVec4* pOut) override;
+    void GetFloat(float* pOut) override;
+    void RegisterPorts() override;  // @ 0x8226D840
+
+protected:
+    virtual float Ease(float t) const = 0;
+};
+
+// Straight lines between the points.
+// vtables @ 0x82055D24, 0x82055D7C, 0x82055DD4, 0x82055E2C, 0x82055E84
+template <int N>
+class cmLinearRemap : public cmRemap<N> {
+protected:
+    float Ease(float t) const override { return t; }
+};
+
+// Eased with cmEaseInOut between the points.
+// vtables @ 0x82055EDC, 0x82055F34, 0x82055F8C, 0x82055FE4, 0x8205603C
+template <int N>
+class cmSmoothRemap : public cmRemap<N> {
+protected:
+    float Ease(float t) const override { return cmEaseInOut(t); }
+};
+
+// ── State (rage_cm_state.cpp) ────────────────────────────────────────────────────────────────────────────────────────
+
+/** cmDifferential — a scaled by the time step. It keeps no state. vtable @ 0x82054884 */
+class cmDifferential : public cmNaryOperator<1> {
+public:
+    void GetVector(cmVec4* pOut) override;  // @ 0x82277E78
+    void GetFloat(float* pOut) override;    // @ 0x82277E28
+    void RegisterPorts() override;          // @ 0x822628E0
+};
+
+/**
+ * cmBufferedOperator — operator that computes into m_pState and publishes it to m_pOutput, which the getters read.
+ * The machine calls Update on every operator and then CommitState, so all of them see the previous frame's outputs.
+ *
+ * Function addresses are for N = 1, 2 and 3. The one- and two-port classes never freed their values in the original;
+ * here the smart pointers do. The three-port classes (the approaches) only override the vector and float getters.
+ */
+template <int N>
+class cmBufferedOperator : public cmNaryOperator<N> {
+public:
+    std::unique_ptr<cmValue> m_pState;   // +0x10 + N * 8
+    std::unique_ptr<cmValue> m_pOutput;  // +0x14 + N * 8
+
+    void GetPointer(void** ppOut) override;                    // @ 0x82271340, 0x82271640
+    void GetVector(cmVec4* pOut) override;                     // @ 0x822712A0, 0x822715A0, 0x82278D20
+    void GetBool(bool* pOut) override;                         // @ 0x822712F0, 0x822715F0
+    void GetFloat(float* pOut) override;                       // @ 0x82271250, 0x82271550, 0x82278CD0
+    void GetInt(int32_t* pOut) override;                       // @ 0x82271340, 0x82271640
+    void TransformState(const cmMatrix34* pMatrix) override;   // @ 0x822711C8, 0x822714C8, 0x82278B40
+    void CommitState() override;                               // @ 0x82271218, 0x82271518, 0x82278C98
+    void AllocateState() override;                             // @ 0x822710B0, 0x82271390, 0x82278A18
+
+protected:
+    void StartFromPort(const cmNodePort& port);  // @ 0x82271468, 0x82278AE0  state and output = port
+    void StartFromZero();                        // @ 0x82271188
+};
+
+/** cmMemory — b as it was on the previous update; a before the first one. vtable @ 0x820548DC */
+class cmMemory : public cmBufferedOperator<2> {
+public:
+    void Start() override { StartFromPort(m_aPorts[0]); }                // @ 0x82271468
+    void Update() override { m_pState->SetFromPort(m_aPorts[1]); }       // @ 0x82278158
+    void RegisterPorts() override;                                       // @ 0x82262960
+};
+
+/** cmIntegrate — a plus the integral of b over time. vtable @ 0x82054934 */
+class cmIntegrate : public cmBufferedOperator<2> {
+public:
+    void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82271468
+    void Update() override;                                // @ 0x82278420
+    void RegisterPorts() override;                         // @ 0x82262A60
+};
+
+/** cmIntegrate0 — integral of a over time, from zero. vtable @ 0x8205498C */
+class cmIntegrate0 : public cmBufferedOperator<1> {
+public:
+    void Start() override { StartFromZero(); }  // @ 0x82271188
+    void Update() override;                     // @ 0x82278510
+    void RegisterPorts() override;              // @ 0x822628E0
+};
+
+/** cmTimerOperator — common part of the timers of duration a: elapsed / a as a float, elapsed >= a as a bool. */
+class cmTimerOperator : public cmBufferedOperator<1> {
+public:
+    bool  m_useTimeScale;      // +0x20  false: advance by g_cm_unwarpedFrameTime
+    float m_elapsed = 0.0f;    // +0x24
+
+    void Start() override;     // @ 0x822785E0
+    void Update() override;    // @ 0x82278630
+
+protected:
+    explicit cmTimerOperator(bool useTimeScale) : m_useTimeScale(useTimeScale) {}
+};
+
+/** cmNormalizedTimer — elapsed time as a fraction of a, not clamped. vtable @ 0x82052DA4 */
+class cmNormalizedTimer : public cmTimerOperator {
+public:
+    explicit cmNormalizedTimer(bool useTimeScale = true) : cmTimerOperator(useTimeScale) {}
+    void RegisterPorts() override;  // @ 0x822623F8
+};
+
+/** cmAlarmTimer — true once a seconds have passed. vtable @ 0x82052DFC */
+class cmAlarmTimer : public cmTimerOperator {
+public:
+    explicit cmAlarmTimer(bool useTimeScale = true) : cmTimerOperator(useTimeScale) {}
+    void RegisterPorts() override;  // @ 0x82262AE0
+};
+
+/** cmUnwarpedNormalizedTimer — cmNormalizedTimer that ignores the time scale. vtable @ 0x82052E54 */
+class cmUnwarpedNormalizedTimer : public cmNormalizedTimer {
+public:
+    cmUnwarpedNormalizedTimer() : cmNormalizedTimer(false) {}
+};
+
+/** cmUnwarpedAlarmTimer — cmAlarmTimer that ignores the time scale. vtable @ 0x82052EAC */
+class cmUnwarpedAlarmTimer : public cmAlarmTimer {
+public:
+    cmUnwarpedAlarmTimer() : cmAlarmTimer(false) {}
+};
+
+/** cmResettableTimer — cmNormalizedTimer that restarts while b is true. vtable @ 0x82056954 */
+class cmResettableTimer : public cmBufferedOperator<2> {
+public:
+    float m_elapsed = 0.0f;  // +0x28
+
+    void Start() override;          // @ 0x822786F8
+    void Update() override;         // @ 0x82278730
+    void RegisterPorts() override;  // @ 0x82277988
+};
+
+/** cmPreviousValueOperator — operator that also remembers its input from the last update. */
+class cmPreviousValueOperator : public cmBufferedOperator<1> {
+public:
+    std::unique_ptr<cmValue> m_pPrevious;           // +0x20  has the input's type
+    bool                     m_isFirstUpdate = true;  // +0x24
+
+    void Start() override;          // @ 0x82278018, 0x82278220
+    void AllocateState() override;  // @ 0x82278168
+};
+
+/** cmChanged — true on an update where a (int, bool or pointer) differs from the last one. vtable @ 0x820567F4 */
+class cmChanged : public cmPreviousValueOperator {
+public:
+    void Update() override;         // @ 0x82277EF0
+    void RegisterPorts() override;  // @ 0x822778B8
+};
+
+/** cmTurnsOn — true on an update where the bool a became true. vtable @ 0x8205684C */
+class cmTurnsOn : public cmPreviousValueOperator {
+public:
+    void Update() override;         // @ 0x82278068
+    void RegisterPorts() override;  // @ 0x82277948
+};
+
+/** cmTurnsOff — true on an update where the bool a became false. vtable @ 0x820568A4 */
+class cmTurnsOff : public cmPreviousValueOperator {
+public:
+    void Update() override;         // @ 0x822780E0
+    void RegisterPorts() override;  // @ 0x82277948
+};
+
+/** cmDifferentiate — rate of change of a; zero on the first update. vtable @ 0x820568FC */
+class cmDifferentiate : public cmPreviousValueOperator {
+public:
+    void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x82278270
+    void Update() override;                                   // @ 0x822782D0
+    void RegisterPorts() override;                            // @ 0x822628E0
+};
+
+/** cmCapture — value that a had when the operator started. vtable @ 0x820569AC */
+class cmCapture : public cmNaryOperator<1> {
+public:
+    std::unique_ptr<cmValue> m_pCaptured;  // +0x18
+
+    void GetPointer(void** ppOut) override;                   // @ 0x822789C8
+    void GetVector(cmVec4* pOut) override;                    // @ 0x82278928
+    void GetBool(bool* pOut) override;                        // @ 0x82278978
+    void GetFloat(float* pOut) override;                      // @ 0x822788D8
+    void GetInt(int32_t* pOut) override;                      // @ 0x822789C8
+    void Start() override;                                    // @ 0x82278880
+    void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x822788C8
+    void RegisterPorts() override;                            // @ 0x822779C8
+    void AllocateState() override;                            // @ 0x822787F8
+};
+
+// ── Approaches (rage_cm_approach.cpp) ────────────────────────────────────────────────────────────────────────────────
+//
+// Ports: a = initial value, b = target, c = rate per second (cmApproach2: duration in seconds).
+
+/** cmApproachOperator — moves at a constant rate; floats and vectors. vtable @ 0x82056A04 */
+class cmApproachOperator : public cmBufferedOperator<3> {
+public:
+    void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82278AE0
+    void Update() override;                                // @ 0x82278B90
+    void RegisterPorts() override;                         // @ 0x82262B20
+};
+
+/** cmPowerApproach — moves at c * distance^0.75 per second. vtable @ 0x820549E4 */
+class cmPowerApproach : public cmApproachOperator {
+public:
+    void Update() override;  // @ 0x82278D70
+};
+
+/** cmAngleLinearApproach — cmApproachOperator along the shorter arc. vtable @ 0x82054A3C */
+class cmAngleLinearApproach : public cmApproachOperator {
+public:
+    void Update() override;         // @ 0x82278F10
+    void RegisterPorts() override;  // @ 0x82262620
+};
+
+/** cmAnglePowerApproach — cmPowerApproach along the shorter arc. vtable @ 0x82054A94 */
+class cmAnglePowerApproach : public cmApproachOperator {
+public:
+    void Update() override;         // @ 0x82278E58
+    void RegisterPorts() override;  // @ 0x82262620
+};
+
+/**
+ * cmPauseApproach — follows a at once while ShouldFollow holds. Afterwards it waits for b seconds and then approaches a
+ * at rate c. The update works on floats only, although RegisterPorts also accepts a vector.
+ */
+class cmPauseApproach : public cmBufferedOperator<3> {
+public:
+    float m_pauseLeft = 0.0f;  // +0x30
+
+    void Start() override;          // @ 0x822791B8
+    void Update() override;         // @ 0x82278FE8, 0x822790D0, 0x822791C8 for min, max and expand
+    void RegisterPorts() override;  // @ 0x82262B98
+
+protected:
+    virtual bool ShouldFollow(float input, float current) const = 0;
+};
+
+/** cmMinPauseApproach — follows a downwards. vtable @ 0x82054AEC */
+class cmMinPauseApproach : public cmPauseApproach {
+protected:
+    bool ShouldFollow(float input, float current) const override { return input <= current; }
+};
+
+/** cmMaxPauseApproach — follows a upwards. vtable @ 0x82054B44 */
+class cmMaxPauseApproach : public cmPauseApproach {
+protected:
+    bool ShouldFollow(float input, float current) const override { return input >= current; }
+};
+
+/** cmExpandPauseApproach — follows a away from zero, on the same side of it. vtable @ 0x82054B9C */
+class cmExpandPauseApproach : public cmPauseApproach {
+protected:
+    bool ShouldFollow(float input, float current) const override;
+};
+
+/** cmApproach2 — eases from the value a had at the start to b over c seconds. vtable @ 0x82056A5C */
+class cmApproach2 : public cmNaryOperator<3> {
+public:
+    enum EaseType : int32_t { kLinear = 0, kEaseIn = 1, kEaseOut = 2, kEaseInOut = 3 };
+
+    std::unique_ptr<cmValue> m_pStartValue;       // +0x28
+    float                    m_time = 0.0f;       // +0x2C  0 to 1
+    EaseType                 m_ease = kLinear;    // +0x30
+    bool                     m_isAngle = false;   // +0x34
+
+    void GetVector(cmVec4* pOut) override;                    // @ 0x82279568
+    void GetFloat(float* pOut) override;                      // @ 0x82279608
+    void Start() override;                                    // @ 0x822793C8
+    void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x82279418
+    void Update() override;                                   // @ 0x82279428
+    void RegisterPorts() override;                            // @ 0x82262B20
+    void AllocateState() override;                            // @ 0x82279348
+
+private:
+    float GetEasedTime() const;  // @ 0x822794A8
+};
+
+// ── Probes (rage_cm_probe.cpp) ───────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * cmProbe — a query against the physics level and its cached result. Several probe operators can share one.
+ */
+struct cmProbe {
+    enum Shape : int32_t { kSegment = 1, kSweptSphere = 2, kSphere = 3 };
+
+    const void* m_pHitInstance = nullptr;  // +0x00  null when nothing was hit
+    cmVec4      m_position;                // +0x10
+    cmVec4      m_normal;                  // +0x20
+    float       m_depth = 0.0f;            // +0x34
+    int32_t     m_materialId = 0;          // +0x38
+    cmNodePort  m_start;                   // +0x50
+    cmNodePort  m_end;                     // +0x58
+    cmNodePort  m_radius;                  // +0x60
+    Shape       m_shape = kSegment;        // +0x68
+    void*       m_pUnk6C = nullptr;        // +0x6C  passed on to the query
+    bool        m_hit = false;             // +0x70
+    bool        m_evaluated = false;       // +0x71
+
+    // Runs the query unless its result is already known.
+    void Evaluate();
+};
+
+/** cmProbeOperator — base of the operators that report on a probe. vtable @ 0x82052B94 */
+class cmProbeOperator : public cmSourceOperator {
+public:
+    cmProbe* m_pProbe = nullptr;  // +0x0C
+};
+
+/** cmHitProbe — whether the probe hit anything. vtable @ 0x82052BEC */
+class cmHitProbe : public cmProbeOperator {
+public:
+    void GetBool(bool* pOut) override;  // @ 0x82279878
+    void RegisterPorts() override;      // @ 0x82262278
+};
+
+/** cmPositionProbe — position of the hit. vtable @ 0x82052C44 */
+class cmPositionProbe : public cmProbeOperator {
+public:
+    void GetVector(cmVec4* pOut) override;  // @ 0x822798E0
+    void RegisterPorts() override;          // @ 0x82262288
+};
+
+/** cmNormalProbe — surface normal at the hit. vtable @ 0x82052C9C */
+class cmNormalProbe : public cmProbeOperator {
+public:
+    void GetVector(cmVec4* pOut) override;  // @ 0x82279940
+    void RegisterPorts() override;          // @ 0x82262288
+};
+
+/** cmDepthProbe — depth of the hit. vtable @ 0x82052CF4 */
+class cmDepthProbe : public cmProbeOperator {
+public:
+    void GetFloat(float* pOut) override;  // @ 0x822799A0
+    void RegisterPorts() override;        // @ 0x82262298
+};
+
+/** cmMaterialProbe — whether the hit surface has the named material. vtable @ 0x82052D4C */
+class cmMaterialProbe : public cmProbeOperator {
+public:
+    const char* m_pMaterialName = "";  // +0x10
+
+    void GetBool(bool* pOut) override;  // @ 0x82279A08
+    void RegisterPorts() override;      // @ 0x82262278
+};
+
+}  // namespace rage

@@ -1,0 +1,383 @@
+/**
+ * rage_cm_state.cpp — operators that keep state between updates.
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#include "rage_cm_state.hpp"
+
+namespace rage {
+
+// ── cmBufferedOperator ───────────────────────────────────────────────────────────────────────────────────────────────
+
+template <int N>
+void cmBufferedOperator<N>::GetPointer(void** ppOut) {
+    this->EnsureStarted();
+    *ppOut = m_pOutput->m_pointer;
+}
+
+template <int N>
+void cmBufferedOperator<N>::GetVector(cmVec4* pOut) {
+    this->EnsureStarted();
+    *pOut = m_pOutput->m_vector;
+}
+
+template <int N>
+void cmBufferedOperator<N>::GetBool(bool* pOut) {
+    this->EnsureStarted();
+    *pOut = m_pOutput->m_bool;
+}
+
+template <int N>
+void cmBufferedOperator<N>::GetFloat(float* pOut) {
+    this->EnsureStarted();
+    *pOut = m_pOutput->m_float;
+}
+
+template <int N>
+void cmBufferedOperator<N>::GetInt(int32_t* pOut) {
+    this->EnsureStarted();
+    *pOut = m_pOutput->m_int;
+}
+
+template <int N>
+void cmBufferedOperator<N>::TransformState(const cmMatrix34* pMatrix) {
+    this->TransformValue(m_pState.get(), pMatrix);
+    this->TransformValue(m_pOutput.get(), pMatrix);
+}
+
+template <int N>
+void cmBufferedOperator<N>::CommitState() {
+    m_pOutput->SetFromPort(cmNodePort(m_pState.get()));
+}
+
+template <int N>
+void cmBufferedOperator<N>::AllocateState() {
+    const cmDimType type = static_cast<cmDimType>(this->m_outputType);
+    m_pState = std::make_unique<cmValue>(type);
+    m_pOutput = std::make_unique<cmValue>(type);
+}
+
+template <int N>
+void cmBufferedOperator<N>::StartFromPort(const cmNodePort& port) {
+    m_pState->SetFromPort(port);
+    CommitState();
+    this->m_flags |= cmOperator::kStarted;
+}
+
+template <int N>
+void cmBufferedOperator<N>::StartFromZero() {
+    m_pState->Reset();
+    m_pOutput->Reset();
+    this->m_flags |= cmOperator::kStarted;
+}
+
+template class cmBufferedOperator<1>;
+template class cmBufferedOperator<2>;
+template class cmBufferedOperator<3>;
+
+// ── cmMemory ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** cmMemory::RegisterPorts @ 0x82262960 */
+void cmMemory::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_FLOAT, CM_DIM_FLOAT, CM_DIM_NONE}, CM_DIM_FLOAT},
+        {{CM_DIM_INT, CM_DIM_INT, CM_DIM_NONE}, CM_DIM_INT},
+        {{CM_DIM_BOOL, CM_DIM_BOOL, CM_DIM_NONE}, CM_DIM_BOOL},
+        {{CM_DIM_VECTOR, CM_DIM_VECTOR, CM_DIM_NONE}, CM_DIM_VECTOR},
+        {{CM_DIM_POINTER, CM_DIM_POINTER, CM_DIM_NONE}, CM_DIM_POINTER},
+    };
+    ChooseSignature(kSignatures);
+}
+
+// ── Integration and differentiation ──────────────────────────────────────────────────────────────────────────────────
+
+// Adds rate * time step to a float or vector; other types are left alone.
+static void Integrate(cmValue* pValue, int32_t type, const cmNodePort& rate) {
+    if (type == CM_DIM_FLOAT) {
+        pValue->m_float += rate.GetFloat() * cmGetTimeStep();
+    } else if (type == CM_DIM_VECTOR) {
+        pValue->m_vector = pValue->m_vector + rate.GetVector() * cmGetTimeStep();
+    }
+}
+
+/** cmIntegrate::Update @ 0x82278420 | size: 0xF0 */
+void cmIntegrate::Update() {
+    Integrate(m_pState.get(), m_aPorts[0].GetDim(), m_aPorts[1]);
+}
+
+/** cmIntegrate::RegisterPorts @ 0x82262A60 */
+void cmIntegrate::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_FLOAT, CM_DIM_FLOAT, CM_DIM_NONE}, CM_DIM_FLOAT},
+        {{CM_DIM_VECTOR, CM_DIM_VECTOR, CM_DIM_NONE}, CM_DIM_VECTOR},
+    };
+    ChooseSignature(kSignatures);
+}
+
+// Shared by cmIntegrate0, cmDifferential and cmDifferentiate.
+static const cmPortSignature kFloatOrVectorSignatures[] = {
+    {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_FLOAT},
+    {{CM_DIM_VECTOR, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_VECTOR},
+};
+
+/** cmIntegrate0::Update @ 0x82278510 | size: 0xCC */
+void cmIntegrate0::Update() {
+    Integrate(m_pState.get(), m_outputType, m_aPorts[0]);
+}
+
+/** cmIntegrate0::RegisterPorts @ 0x822628E0 */
+void cmIntegrate0::RegisterPorts() {
+    ChooseSignature(kFloatOrVectorSignatures);
+}
+
+/** cmDifferential::GetVector @ 0x82277E78 | size: 0x74 */
+void cmDifferential::GetVector(cmVec4* pOut) {
+    *pOut = m_aPorts[0].GetVector() * cmGetTimeStep();
+}
+
+/** cmDifferential::GetFloat @ 0x82277E28 | size: 0x50 */
+void cmDifferential::GetFloat(float* pOut) {
+    *pOut = m_aPorts[0].GetFloat() * g_cm_frameTime * g_cm_timeScale;
+}
+
+/** cmDifferential::RegisterPorts @ 0x822628E0 */
+void cmDifferential::RegisterPorts() {
+    ChooseSignature(kFloatOrVectorSignatures);
+}
+
+// ── Timers ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Writes the timer result in the type of the operator.
+static void SetTimerResult(cmValue* pValue, int32_t type, float elapsed, float duration) {
+    if (type == CM_DIM_FLOAT) {
+        pValue->m_float = elapsed / duration;
+    } else if (type == CM_DIM_BOOL) {
+        pValue->m_bool = elapsed >= duration;
+    }
+}
+
+/** cmTimerOperator::Start @ 0x822785E0 | size: 0x4C */
+void cmTimerOperator::Start() {
+    StartFromZero();
+    m_elapsed = 0.0f;
+}
+
+/** cmTimerOperator::Update @ 0x82278630 | size: 0xC8 */
+void cmTimerOperator::Update() {
+    if (m_useTimeScale) {
+        m_elapsed += g_cm_frameTime * g_cm_timeScale;
+    } else {
+        m_elapsed += g_cm_unwarpedFrameTime;
+    }
+    SetTimerResult(m_pState.get(), m_outputType, m_elapsed, m_aPorts[0].GetFloat());
+}
+
+/** cmNormalizedTimer::RegisterPorts @ 0x822623F8 */
+void cmNormalizedTimer::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_FLOAT},
+    };
+    ChooseSignature(kSignatures);
+}
+
+/** cmAlarmTimer::RegisterPorts @ 0x82262AE0 */
+void cmAlarmTimer::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+    };
+    ChooseSignature(kSignatures);
+}
+
+/** cmResettableTimer::Start @ 0x822786F8 | size: 0x38 — the output starts as the duration, not as zero. */
+void cmResettableTimer::Start() {
+    StartFromPort(m_aPorts[0]);
+    m_elapsed = 0.0f;
+}
+
+/** cmResettableTimer::Update @ 0x82278730 | size: 0xC4 */
+void cmResettableTimer::Update() {
+    m_elapsed += g_cm_frameTime * g_cm_timeScale;
+    const float duration = m_aPorts[0].GetFloat();
+    if (m_aPorts[1].GetBool()) {
+        m_elapsed = 0.0f;
+    }
+    SetTimerResult(m_pState.get(), m_outputType, m_elapsed, duration);
+}
+
+/** cmResettableTimer::RegisterPorts @ 0x82277988 */
+void cmResettableTimer::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_FLOAT, CM_DIM_BOOL, CM_DIM_NONE}, CM_DIM_FLOAT},
+    };
+    ChooseSignature(kSignatures);
+}
+
+// ── Change detection ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** cmPreviousValueOperator::Start @ 0x82278018, 0x82278220 */
+void cmPreviousValueOperator::Start() {
+    m_pPrevious->Reset();
+    m_isFirstUpdate = true;
+    StartFromZero();
+}
+
+/** cmPreviousValueOperator::AllocateState @ 0x82278168 | size: 0xB8 */
+void cmPreviousValueOperator::AllocateState() {
+    m_pPrevious = std::make_unique<cmValue>(static_cast<cmDimType>(m_aPorts[0].GetDim()));
+    cmBufferedOperator<1>::AllocateState();
+}
+
+/** cmChanged::Update @ 0x82277EF0 | size: 0x128 */
+void cmChanged::Update() {
+    switch (m_aPorts[0].GetDim()) {
+    case CM_DIM_INT: {
+        const int32_t value = m_aPorts[0].GetInt();
+        m_pState->m_bool = !m_isFirstUpdate && value != m_pPrevious->m_int;
+        m_pPrevious->m_int = value;
+        break;
+    }
+    case CM_DIM_BOOL: {
+        const bool value = m_aPorts[0].GetBool();
+        m_pState->m_bool = !m_isFirstUpdate && value != m_pPrevious->m_bool;
+        m_pPrevious->m_bool = value;
+        break;
+    }
+    case CM_DIM_POINTER: {
+        void* const pValue = m_aPorts[0].GetPointer();
+        m_pState->m_bool = !m_isFirstUpdate && pValue != m_pPrevious->m_pointer;
+        m_pPrevious->m_pointer = pValue;
+        break;
+    }
+    default:
+        break;
+    }
+    m_isFirstUpdate = false;
+}
+
+/** cmChanged::RegisterPorts @ 0x822778B8 */
+void cmChanged::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_INT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+        {{CM_DIM_POINTER, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+        {{CM_DIM_BOOL, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+    };
+    ChooseSignature(kSignatures);
+}
+
+// Shared by cmTurnsOn and cmTurnsOff.
+static const cmPortSignature kBoolSignatures[] = {
+    {{CM_DIM_BOOL, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+};
+
+/** cmTurnsOn::Update @ 0x82278068 | size: 0x78 */
+void cmTurnsOn::Update() {
+    const bool value = m_aPorts[0].GetBool();
+    m_pState->m_bool = !m_isFirstUpdate && value && !m_pPrevious->m_bool;
+    m_pPrevious->m_bool = value;
+    m_isFirstUpdate = false;
+}
+
+/** cmTurnsOn::RegisterPorts @ 0x82277948 */
+void cmTurnsOn::RegisterPorts() {
+    ChooseSignature(kBoolSignatures);
+}
+
+/** cmTurnsOff::Update @ 0x822780E0 | size: 0x78 */
+void cmTurnsOff::Update() {
+    const bool value = m_aPorts[0].GetBool();
+    m_pState->m_bool = !m_isFirstUpdate && !value && m_pPrevious->m_bool;
+    m_pPrevious->m_bool = value;
+    m_isFirstUpdate = false;
+}
+
+/** cmTurnsOff::RegisterPorts @ 0x82277948 */
+void cmTurnsOff::RegisterPorts() {
+    ChooseSignature(kBoolSignatures);
+}
+
+/** cmDifferentiate::TransformState @ 0x82278270 | size: 0x60 */
+void cmDifferentiate::TransformState(const cmMatrix34* pMatrix) {
+    TransformValue(m_pPrevious.get(), pMatrix);
+    cmBufferedOperator<1>::TransformState(pMatrix);
+}
+
+/** cmDifferentiate::Update @ 0x822782D0 | size: 0x14C */
+void cmDifferentiate::Update() {
+    if (m_outputType == CM_DIM_FLOAT) {
+        const float value = m_aPorts[0].GetFloat();
+        m_pState->m_float = m_isFirstUpdate ? 0.0f : (value - m_pPrevious->m_float) / cmGetTimeStep();
+        m_pPrevious->m_float = value;
+    } else if (m_outputType == CM_DIM_VECTOR) {
+        const cmVec4 value = m_aPorts[0].GetVector();
+        m_pState->m_vector =
+            m_isFirstUpdate ? cmVec4() : (value - m_pPrevious->m_vector) * (1.0f / cmGetTimeStep());
+        m_pPrevious->m_vector = value;
+    }
+    m_isFirstUpdate = false;
+}
+
+/** cmDifferentiate::RegisterPorts @ 0x822628E0 */
+void cmDifferentiate::RegisterPorts() {
+    ChooseSignature(kFloatOrVectorSignatures);
+}
+
+// ── cmCapture ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** cmCapture::GetPointer @ 0x822789C8 | size: 0x50 */
+void cmCapture::GetPointer(void** ppOut) {
+    EnsureStarted();
+    *ppOut = m_pCaptured->m_pointer;
+}
+
+/** cmCapture::GetVector @ 0x82278928 | size: 0x50 */
+void cmCapture::GetVector(cmVec4* pOut) {
+    EnsureStarted();
+    *pOut = m_pCaptured->m_vector;
+}
+
+/** cmCapture::GetBool @ 0x82278978 | size: 0x50 */
+void cmCapture::GetBool(bool* pOut) {
+    EnsureStarted();
+    *pOut = m_pCaptured->m_bool;
+}
+
+/** cmCapture::GetFloat @ 0x822788D8 | size: 0x50 */
+void cmCapture::GetFloat(float* pOut) {
+    EnsureStarted();
+    *pOut = m_pCaptured->m_float;
+}
+
+/** cmCapture::GetInt @ 0x822789C8 | size: 0x50 */
+void cmCapture::GetInt(int32_t* pOut) {
+    EnsureStarted();
+    *pOut = m_pCaptured->m_int;
+}
+
+/** cmCapture::Start @ 0x82278880 | size: 0x44 */
+void cmCapture::Start() {
+    m_pCaptured->SetFromPort(m_aPorts[0]);
+    m_flags |= kStarted;
+}
+
+/** cmCapture::TransformState @ 0x822788C8 */
+void cmCapture::TransformState(const cmMatrix34* pMatrix) {
+    TransformValue(m_pCaptured.get(), pMatrix);
+}
+
+/** cmCapture::RegisterPorts @ 0x822779C8 */
+void cmCapture::RegisterPorts() {
+    static const cmPortSignature kSignatures[] = {
+        {{CM_DIM_BOOL, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_BOOL},
+        {{CM_DIM_INT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_INT},
+        {{CM_DIM_FLOAT, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_FLOAT},
+        {{CM_DIM_VECTOR, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_VECTOR},
+        {{CM_DIM_POINTER, CM_DIM_NONE, CM_DIM_NONE}, CM_DIM_POINTER},
+    };
+    ChooseSignature(kSignatures);
+}
+
+/** cmCapture::AllocateState @ 0x822787F8 | size: 0x84 */
+void cmCapture::AllocateState() {
+    m_pCaptured = std::make_unique<cmValue>(static_cast<cmDimType>(m_outputType));
+}
+
+}  // namespace rage

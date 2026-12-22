@@ -1,312 +1,145 @@
 /**
- * aud_control_group.cpp — Existing rage audio implementations grouped by owner.
+ * aud_control_group.cpp — audControlGroup
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Source-organization pass: bodies and ABI declarations retain their existing
- * behavior. Address annotations are retained; relocation does not verify an
- * unresolved lift or convert a guest-memory contract into a native layout.
  */
+#include "aud_control.hpp"
 
-#include "rage_audio.hpp"
-#include "game/pong_strings.hpp"
-#include <cstddef>
-#include <cstdint>
+#include <cmath>
 #include <cstring>
 
-// Dependencies used by this implementation group.
-
-namespace rage {
-
-extern const char g_audControlGroupTypeName_short[];
-
-extern const char g_audControlGroupTypeName[];
-
-extern void rage_free(void* ptr);
-
-} // namespace rage
-
 extern "C" {
-extern uint8_t g_audMasterMuteFlag;
+extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
+extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 
-extern const float g_audGroupVolumeCeiling;
+/** Adds a named record to the parser and returns it @ 0x82177AD0. */
+void* datParser_AppendChildGroup(void* pParser, const char* pName) __asm__("pongHairData_7AD0_g");
 
-extern void* g_audCtrlMgrControlListHead;
-
-void* datParser_AppendChildGroup(void* parser, void* parent) __asm__("pongHairData_7AD0_g");
-
-void datParser_RegisterRecord(void* parser, int32_t valueKind, const char* name, void* fieldAddr, int32_t enableFlag,
+/** Binds a named value of the record to a variable @ 0x82177B60. Kind 1 is a byte and 6 a float. */
+void datParser_RegisterRecord(void* pRecord, int32_t kind, const char* pName, void* pValue, int32_t enableFlag,
                               int32_t unused, int32_t zero) __asm__("pongHairData_7B60_g");
 }
 
 namespace rage {
 
-extern const char g_str_audControlGroup_field14[];
+audControlGroup* g_audControlGroups = nullptr;
 
-extern const char g_str_audControlGroup_field1C[];
+static constexpr float kVolumeStep = 1e-4f;  // @ 0x82079B18  smaller changes of the volume are not sent
 
-extern const char g_str_audControlGroup_field20[];
-
-extern const char g_str_audControlGroup_field24[];
-
-extern const char g_str_audControlGroup_field2C[];
-
-extern const char g_str_audControlGroup_field2D[];
-
-extern const char g_str_audControlGroup_field2E[];
-
-extern "C" {
-void audControlGroup_Finalize(void* self) __asm__("rage_7630");
-
-void audControlGroup_ApplyDirtyFlags(void* group, uint32_t flags) __asm__("audVoiceStream_2758_g");
+// Sends a system command with a value and the name of a group. The unused bytes of the last word are zero here; the
+// original leaves them undefined.
+static void SendGroupCommand(uint16_t commandId, uint32_t value, const char* pName) {
+    const size_t length = std::strlen(pName);
+    uint32_t aParams[1 + 64] = {value};
+    std::memcpy(&aParams[1], pName, length + 1);
+    audDriver_Send(kAudCommandSystem, commandId, aParams, static_cast<uint8_t>(length / 4 + 2));
 }
 
-static void audControlGroup_DestroyBody(void* self);
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Batch 4 — audControlGroup accessors, audVoiceSfx/audVoiceStream pause and
-//           state query functions (8-32B each)
-// ═════════════════════════════════════════════════════════════════════════════
-
-// ─────────────────────────────────────────────────────────────────────────────
-// rage::audControlGroup — Group-level audio control accessors
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * audControlGroup::GetVolume @ 0x82162528 | size: 0x8
- * Returns the group volume at field offset +0x1C (28).
- */
-float audControlGroup::GetVolume() {
-    float value;
-    std::memcpy(&value, reinterpret_cast<const char*>(this) + 28, sizeof(float));
-    return value;
+/** audControlGroup::audControlGroup @ 0x82162558 | size: 0xDC */
+audControlGroup::audControlGroup(bool muteOnPause, const char* pName)
+    : m_pTypeName(rage_strDuplicate("ControlGroup")),
+      m_muteOnPause(muteOnPause),
+      m_pName(rage_strDuplicate(pName)),
+      m_pNext(g_audControlGroups) {
+    g_audControlGroups = this;
 }
 
-/**
- * audControlGroup::GetPitch @ 0x82162530 | size: 0x8
- * Returns the group pitch at field offset +0x24 (36).
- */
-float audControlGroup::GetPitch() {
-    float value;
-    std::memcpy(&value, reinterpret_cast<const char*>(this) + 36, sizeof(float));
-    return value;
-}
-
-/**
- * audControlGroup::GetTypeNameA @ 0x82162538 | size: 0xC
- * Returns a pointer to a static type name string (g_audControlGroupTypeName_short).
- */
-const char* audControlGroup::GetTypeNameA() {
-    return g_audControlGroupTypeName_short;
-}
-
-/**
- * audControlGroup::GetTypeNameB @ 0x82162548 | size: 0xC
- * Returns a pointer to a static type name string (g_audControlGroupTypeName).
- */
-const char* audControlGroup::GetTypeNameB() {
-    return g_audControlGroupTypeName;
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// audControlGroup — Effective-Volume Getter
-// ═════════════════════════════════════════════════════════════════════════════
-
-// @ 0x82162888 | size: 0x3C
-// audControlGroup::GetEffectiveVolume (vfn_8) — returns the base group volume
-// at +0x14 unless the master-mute flag is clear AND both of the per-group
-// enable bytes at +0x2C / +0x30 are non-zero, in which case the .rdata
-// "full-gain" ceiling at 0x8202D110 is returned instead (i.e. the group is
-// locked to maximum while both enable lanes are active and the mute is off).
-float audControlGroup::GetEffectiveVolume() {
-    const uint8_t* self = reinterpret_cast<const uint8_t*>(this);
-
-    float base;
-    std::memcpy(&base, self + 0x14, sizeof(base));
-
-    if (g_audMasterMuteFlag != 0) {
-        return base;
-    }
-    if (self[0x30] == 0) {
-        return base;
-    }
-    if (self[0x2C] == 0) {
-        return base;
-    }
-    return g_audGroupVolumeCeiling;
-}
-
-// Note: scalar-deleting variant (`operator delete`-style) is dispatched via
-// vtable slot 1 (ScalarDtor) which is already lifted further up in this
-// file — it runs the state machine, then when called from delete-expression
-// context rage_free'd the object through the same `util_1568` epilogue.
-
-// ═════════════════════════════════════════════════════════════════════════════
-// audControlGroup — Update + Parameter-Loading
-// ═════════════════════════════════════════════════════════════════════════════
-
-// @ 0x82162AD0 | size: 0x74
-// audControlGroup::UpdateAllControls (vfn_3) — walks every audControl node
-// threaded off g_audCtrlMgrControlListHead (next-ptr at +60, child-parser at
-// +56), allocates a matching datParser child group via datParser_AppendChildGroup,
-// then dispatches slot 12 on the control (LoadParameters) so each control can
-// register its own tunable fields against the new parser record.
-//
-// Parameter flow matches camViewCS::RegisterParamHooks and fxTrailData::vfn_3:
-// the incoming `parserState` pointer is the RAGE tunable-parameter host, and
-// each control's LoadParameters writes its fields through datParser_RegisterRecord.
-void audControlGroup::UpdateAllControls(void* parserState) {
-    uint8_t* control = reinterpret_cast<uint8_t*>(g_audCtrlMgrControlListHead);
-
-    while (control != nullptr) {
-        void* childParser = *reinterpret_cast<void**>(control + 56);
-        void* record = datParser_AppendChildGroup(parserState, childParser);
-
-        // slot 12 on the control (LoadParameters) — each subclass routes its
-        // own tunable fields into the record we just allocated.
-        void** ctrlVtbl = *reinterpret_cast<void***>(control);
-        using LoadParamsFn = void (*)(void*, void*);
-        reinterpret_cast<LoadParamsFn>(ctrlVtbl[12])(control, record);
-
-        control = *reinterpret_cast<uint8_t**>(control + 60);
-    }
-}
-
-// @ 0x820357D4 — bool/byte field at +46
-
-// @ 0x821629B8 | size: 0x114
-// audControlGroup::LoadParameters (vfn_12) — registers the group's seven
-// tunable scalars against the incoming datParser record so editor/ini code
-// can round-trip them.  The +0 value-kind column matches datParser's type
-// enum: 6 = float, 1 = byte/bool.  Offsets map to the group struct:
-//    +20 m_volume, +28 m_pitch, +32 m_pan, +36 m_rolloff,
-//    +44/+45/+46 three enable/mute bytes.
-void audControlGroup::LoadParameters(void* parserRecord) {
-    uint8_t* self = reinterpret_cast<uint8_t*>(this);
-    constexpr int32_t kKindFloat = 6;
-    constexpr int32_t kKindByte = 1;
-
-    datParser_RegisterRecord(parserRecord, kKindFloat, g_str_audControlGroup_field14, self + 20, 1, 0, 0);
-    datParser_RegisterRecord(parserRecord, kKindFloat, g_str_audControlGroup_field1C, self + 28, 1, 0, 0);
-    datParser_RegisterRecord(parserRecord, kKindFloat, g_str_audControlGroup_field20, self + 32, 1, 0, 0);
-    datParser_RegisterRecord(parserRecord, kKindFloat, g_str_audControlGroup_field24, self + 36, 1, 0, 0);
-    datParser_RegisterRecord(parserRecord, kKindByte, g_str_audControlGroup_field2C, self + 44, 1, 0, 0);
-    datParser_RegisterRecord(parserRecord, kKindByte, g_str_audControlGroup_field2D, self + 45, 1, 0, 0);
-    datParser_RegisterRecord(parserRecord, kKindByte, g_str_audControlGroup_field2E, self + 46, 1, 0, 0);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// audControlGroup destructor body  @ 0x82162688 | size: 0x7C
-//
-// Sets vtable to audControlGroup base, frees the group's name string (+56),
-// walks the global singly-linked list (head at g_audCtrlMgrControlListHead,
-// next at +60) to find and unlink this node, then calls the finalize helper.
-// ─────────────────────────────────────────────────────────────────────────────
-static void audControlGroup_DestroyBody(void* self) // @ 0x82162688
-{
-    uint8_t* raw = static_cast<uint8_t*>(self);
-
-    // Free name string at +56
-    void* nameStr = *reinterpret_cast<void**>(raw + 56);
-    rage_free(nameStr);
-
-    // Walk singly-linked list to find and unlink self
-    void** ppLink = &g_audCtrlMgrControlListHead;
-    void* current = *ppLink;
-
-    while (current != nullptr) {
-        if (current == self) {
-            // Unlink: predecessor's next = self's next
-            *ppLink = *reinterpret_cast<void**>(raw + 60);
-            audControlGroup_Finalize(self);
-            return;
-        }
-        uint8_t* currentBytes = static_cast<uint8_t*>(current);
-        ppLink = reinterpret_cast<void**>(currentBytes + 60);
-        current = *ppLink;
-    }
-
-    // Fallthrough: unlink and finalize regardless
-    *ppLink = *reinterpret_cast<void**>(raw + 60);
-    audControlGroup_Finalize(self);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// audControlGroup::~audControlGroup  [vtable slot 0 @ 0x82162638]
-// Scalar-deleting destructor. Calls body, then conditionally frees.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * audControlGroup::~audControlGroup @ 0x82162638 | size: 0x50
- *
- * Virtual destructor. Frees name, unlinks from global list, finalizes.
- */
+/** audControlGroup::~audControlGroup @ 0x82162638 | size: 0x50 and 0x82162688 | size: 0x7C */
 audControlGroup::~audControlGroup() {
-    audControlGroup_DestroyBody(this);
+    rage_free(m_pName);
+
+    audControlGroup** ppLink = &g_audControlGroups;
+    while (*ppLink && *ppLink != this) {
+        ppLink = &(*ppLink)->m_pNext;
+    }
+    *ppLink = m_pNext;
+
+    rage_free(m_pTypeName);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// audControlGroup::ProcessAllControls  [vtable slot 4 @ 0x821628C8]
-// Iterates all control groups in the global linked list, clamps master volume
-// to [0,1] when not paused, then marks volume/pitch/reverb/pan as dirty.
-// ─────────────────────────────────────────────────────────────────────────────
+/** Gives up one use and deletes the group after the last one. Inlined in the original; also at 0x82162708. */
+void audControlGroup::Release() {
+    if (--m_numUsers == 0) {
+        delete this;
+    }
+}
 
-/**
- * audControlGroup::ProcessAllControls @ 0x821628C8 | size: 0xF0
- *
- * Walks every audControlGroup in the global linked list.  For each group:
- * clamps the master volume to [0.0, 1.0] when unpaused, then signals dirty
- * flags for volume (1), pitch (4), reverb (8), position (16), and pan (2)
- * so the audio thread picks up the changes.
- */
-void audControlGroup::ProcessAllControls() {
-    uint8_t* node = static_cast<uint8_t*>(g_audCtrlMgrControlListHead);
-    if (node == nullptr) {
+/** audControlGroup::GetMasterVolume @ 0x82162888 | size: 0x3C — silent while paused, unless the driver does that. */
+float audControlGroup::GetMasterVolume() const {
+    const bool isMuted = !g_audDriverSettings.m_handlesGroups && m_isPaused && m_muteOnPause;
+    return isMuted ? 0.0f : m_masterVolume;
+}
+
+/** audControlGroup::MarkChanged @ 0x82162758 | size: 0x12C — changes are Change flags. */
+void audControlGroup::MarkChanged(uint32_t changes) {
+    m_currentVolume = GetMasterVolume();
+    if (g_audDriverSettings.m_handlesGroups && std::fabs(m_currentVolume - m_sentVolume) > kVolumeStep) {
+        SendGroupCommand(0x101A, audLevelToDriver(m_currentVolume), m_pName);
+        m_sentVolume = m_currentVolume;
+    }
+    if (m_pauseOnSilence) {
+        m_pauseVoices = m_currentVolume < kAudSilence;
+    }
+    if (!g_audDriverSettings.m_handlesGroups) {
+        m_changes |= kPause;
+    }
+    m_changes |= changes;
+}
+
+/** audControlGroup::SetPaused @ 0x82162B48 | size: 0x11C — only has an effect on groups that are muted on pause. */
+void audControlGroup::SetPaused(bool isPaused) {
+    if (m_isPaused == isPaused) {
+        return;
+    }
+    m_isPaused = isPaused;
+    if (!m_muteOnPause) {
         return;
     }
 
-    while (node != nullptr) {
-        bool muteActive = (g_audMasterMuteFlag != 0);
-
-        // Load master volume at +20
-        float masterVolume;
-        std::memcpy(&masterVolume, node + 20, sizeof(float));
-
-        if (!muteActive) {
-            // Clamp volume to [0.0, 1.0]
-            if (masterVolume < 0.0f) {
-                masterVolume = 0.0f;
-            } else if (masterVolume > 1.0f) {
-                masterVolume = 1.0f;
-            }
-        }
-
-        // Store clamped volume back
-        std::memcpy(node + 20, &masterVolume, sizeof(float));
-
-        // Mark volume dirty
-        audControlGroup_ApplyDirtyFlags(node, 1);
-
-        // Mark pitch dirty
-        audControlGroup_ApplyDirtyFlags(node, 4);
-
-        // Check reverb volume at +32: update if > 0.0 or NaN
-        float reverbVolume;
-        std::memcpy(&reverbVolume, node + 32, sizeof(float));
-        if (reverbVolume > 0.0f || reverbVolume != reverbVolume) {
-            audControlGroup_ApplyDirtyFlags(node, 8);
-        }
-
-        // Mark position dirty
-        audControlGroup_ApplyDirtyFlags(node, 16);
-
-        // Mark pan dirty
-        audControlGroup_ApplyDirtyFlags(node, 2);
-
-        // Advance to next node via +60
-        void* nextPtr;
-        std::memcpy(&nextPtr, node + 60, sizeof(void*));
-        node = static_cast<uint8_t*>(nextPtr);
+    m_currentVolume = GetMasterVolume();
+    m_pauseVoices = (m_pauseOnSilence && m_currentVolume < kAudSilence) || isPaused;
+    m_changes |= kMasterVolume;
+    if (g_audDriverSettings.m_handlesGroups) {
+        SendGroupCommand(0x101B, m_pauseVoices, m_pName);
+    } else {
+        m_changes |= kPause;
     }
 }
 
-} // namespace rage
+/** audControlGroup::ApplyAllParameters @ 0x821628C8 | size: 0xF0 — marks every value of every group as changed. */
+void audControlGroup::ApplyAllParameters() {
+    for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
+        if (!g_audDriverSettings.m_handlesGroups) {
+            const float raised = pGroup->m_masterVolume >= 0.0f ? pGroup->m_masterVolume : 0.0f;
+            pGroup->m_masterVolume = raised >= 1.0f ? 1.0f : raised;
+        }
+        pGroup->MarkChanged(kMasterVolume);
+        pGroup->MarkChanged(kDirectVolume);
+        if (!(pGroup->m_reverbVolume <= 0.0f)) {
+            pGroup->MarkChanged(kReverbVolume);
+        }
+        pGroup->MarkChanged(kEffectVolume);
+        pGroup->MarkChanged(kPitch);
+    }
+}
+
+/** audControlGroup::RegisterAllParameters @ 0x82162AD0 | size: 0x74 */
+void audControlGroup::RegisterAllParameters(void* pParser) {
+    for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
+        pGroup->RegisterParameters(datParser_AppendChildGroup(pParser, pGroup->m_pName));
+    }
+}
+
+/** audControlGroup::RegisterParameters @ 0x821629B8 | size: 0x114 */
+void audControlGroup::RegisterParameters(void* pParserRecord) {
+    constexpr int32_t kKindByte = 1;
+    constexpr int32_t kKindFloat = 6;
+    datParser_RegisterRecord(pParserRecord, kKindFloat, "MasterVolume", &m_masterVolume, 1, 0, 0);
+    datParser_RegisterRecord(pParserRecord, kKindFloat, "Direct", &m_directVolume, 1, 0, 0);
+    datParser_RegisterRecord(pParserRecord, kKindFloat, "Reverb", &m_reverbVolume, 1, 0, 0);
+    datParser_RegisterRecord(pParserRecord, kKindFloat, "Effect", &m_effectVolume, 1, 0, 0);
+    datParser_RegisterRecord(pParserRecord, kKindByte, "MuteOnPause", &m_muteOnPause, 1, 0, 0);
+    datParser_RegisterRecord(pParserRecord, kKindByte, "PauseOnSilence", &m_pauseOnSilence, 1, 0, 0);
+    datParser_RegisterRecord(pParserRecord, kKindByte, "UseGlobalEffects", &m_useGlobalEffects, 1, 0, 0);
+}
+
+}  // namespace rage
