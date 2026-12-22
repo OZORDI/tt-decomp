@@ -16,6 +16,11 @@ namespace rage {
 char*       g_audBankPath = nullptr;  // @ 0x825EBCB4
 const char* g_audPathArgument = nullptr;  // @ 0x825CA90C  value of the command line option "audiopath"
 
+bool g_audHandles3d = false;
+bool g_audHandlesAttenuation = false;
+bool g_audHandlesDoppler = false;
+bool g_audHandlesGroups = false;
+
 /** audControlMgr::audControlMgr @ 0x82160048 | size: 0x60 */
 audControlMgr::audControlMgr(bool isEnabled) : m_isEnabled(isEnabled) {
     if (isEnabled) {
@@ -70,6 +75,11 @@ void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap*
     audVoiceSfx::CreateVoices(g_audNumSfx);
     audVoiceStream::CreateVoices(g_audNumStreams, path.c_str());
     g_audDefaultGroup = new audControlGroup(true, "Default");
+
+    g_audHandles3d = g_audDriverSettings.m_handles3d;
+    g_audHandlesAttenuation = g_audDriverSettings.m_handlesAttenuation;
+    g_audHandlesDoppler = g_audDriverSettings.m_handlesDoppler;
+    g_audHandlesGroups = g_audDriverSettings.m_handlesGroups;
 }
 
 /** audControlMgr::Update @ 0x82160518 | size: 0x60 */

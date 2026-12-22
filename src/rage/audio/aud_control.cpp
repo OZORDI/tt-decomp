@@ -21,11 +21,11 @@ static constexpr float kVolumeStep = 1e-5f;  // @ 0x8202D18C  smaller changes of
 
 // The master volume of a group, unless the driver applies it. Inlined in the original.
 static float GetGroupVolume(const audControlGroup* pGroup) {
-    return g_audDriverSettings.m_handlesGroups ? 1.0f : pGroup->m_currentVolume;
+    return g_audHandlesGroups ? 1.0f : pGroup->m_currentVolume;
 }
 
 /** audControl::audControl @ 0x82161488 | size: 0x90 */
-audControl::audControl() : m_pGroup(g_audDefaultGroup) {
+audControl::audControl() : m_pGroup(g_audDefaultGroup), m_isLinked(false), m_isEffectEnabled(false) {
     if (m_pGroup) {
         ++m_pGroup->m_numUsers;
     }
@@ -99,7 +99,7 @@ void audControl::Update() {
     if (groupChanges & audControlGroup::kDirectVolume) {
         m_changes |= kAudChangeVolume;
     }
-    if (!g_audDriverSettings.m_handlesGroups && (groupChanges & audControlGroup::kMasterVolume)) {
+    if (!g_audHandlesGroups && (groupChanges & audControlGroup::kMasterVolume)) {
         m_changes |= kAudChangeVolume;
     }
     if (groupChanges & audControlGroup::kPitch) {
@@ -308,7 +308,8 @@ float audControl::GetEffectVolume() const {
 
 /** audControl::GetDirectVolume @ 0x82162420 | size: 0xA4 — the volume to send, from 0 to 1. */
 float audControl::GetDirectVolume() const {
-    const float volume = GetGroupVolume(m_pGroup) * (m_pGroup->GetDirectVolume() * GetVolume());
+    const float ownVolume = GetVolume();
+    const float volume = GetGroupVolume(m_pGroup) * (m_pGroup->GetDirectVolume() * ownVolume);
     const float raised = volume >= 0.0f ? volume : 0.0f;
     return raised >= 1.0f ? 1.0f : raised;
 }
@@ -319,19 +320,6 @@ float audControl::GetTotalVolume() const {
     const float reverbVolume = GetReverbVolume();
     const float effectVolume = GetEffectVolume();
     return GetGroupVolume(m_pGroup) * (effectVolume + reverbVolume + directVolume);
-}
-
-// ── Owners ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** audControlWrapper::cleanupControl @ 0x823F7C28 | size: 0x5C */
-void audControlWrapper::cleanupControl() {
-    delete m_pControl;
-    m_pControl = nullptr;
-}
-
-/** audControlWrapper::~audControlWrapper @ 0x823F7C88 | size: 0x50 and, for the 3D owner, 0x823F8138 | size: 0xD0 */
-audControlWrapper::~audControlWrapper() {
-    cleanupControl();
 }
 
 }  // namespace rage
