@@ -181,7 +181,6 @@ int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 
 uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
 TT_ALIGN16 float g_debugRestMatrix[16] = {0};  // @ 0x82606910
-uint32_t lbl_825C9EB0[2] = {0x82027600u, 0u};  // @ 0x825C9EB0  guest vtable, value
 TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
     0, 0, 0, 0, 0, 0, 0, 8, 0, 1, 0, 0,
     0, 0, 0, 0x0D, 0, 1, 0, 0, 0, 0, 0, 9,
@@ -373,6 +372,12 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 // Command line options: name, value and two more words.
 // ============================================================================
 
+const char* g_optionNoFace[4] = {"noface"};                    // @ 0x825C9EB0
+const char* g_optionNoFaceBlink[4] = {"nofaceblink"};          // @ 0x825C9EC4
+const char* g_optionNoFaceDelay[4] = {"nofacedelay"};          // @ 0x825C9ED8
+const char* g_optionDebugFace[4] = {"debugface"};              // @ 0x825C9F00
+const char* g_optionNoFaceAnim[4] = {"nofaceanim"};            // @ 0x825C9F14
+const char* g_optionNoDeferredSwings[4] = {"nodeferredswings"};  // @ 0x825C9FA8
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360

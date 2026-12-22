@@ -88,23 +88,6 @@ float SpeedEnvelope::Evaluate() const {
 // ClipPlayer
 // ---------------------------------------------------------------------------
 
-/** ClipPlayer::GetWeight @ 0x820C1910 | size: 0x68. The player is the second argument; the first is unused. */
-float ClipPlayer::GetWeight() const {
-    float distance = m_phase;
-    if (distance == 0.0f) {
-        distance = 1.0f;
-    }
-    float ramp = m_fadeIn;
-    if (distance >= 1.0f - m_fadeOut) {
-        ramp = m_fadeOut;
-        distance = 1.0f - distance;
-    }
-    if (distance >= ramp) {
-        return 1.0f;
-    }
-    return distance <= 0.0f ? 0.0f : distance / ramp;
-}
-
 /** ClipPlayer::SampleAndAdvance @ 0x820C2858 | size: 0x54 */
 float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
     AnimClip_Sample(m_clip, m_clip->m_duration * m_phase, frame, false, true);

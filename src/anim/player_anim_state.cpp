@@ -13,7 +13,7 @@
 extern "C" void nop_8240E6D0(const char* format, ...);          // @ 0x8240E6D0
 extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
 
-extern uint32_t lbl_825C9EB0[];  // @ 0x825C9EB0  [1] != 0 blocks post-point face animations
+extern const char* g_optionNoFace[];  // @ 0x825C9EB0  command line option "noface": name, value
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324
 
 /**
@@ -42,17 +42,17 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     if (bodyBlender->m_activeEmote >= 0) {
         bodyClipName = bodyBlender->m_emotes.m_data[bodyBlender->m_activeEmote]->m_clip->m_name;
     }
-    if (!faceBlender->m_unk04 || lbl_825C9EB0[1] != 0) {
+    if (!faceBlender->m_isEnabled || g_optionNoFace[1]) {
         return started;
     }
 
     void* entry = atHashMap_Find(&faceBlender->m_postPointClips, bodyClipName);
     if (entry != nullptr) {
         if (faceBlender->m_active != nullptr) {
-            faceBlender->m_active->m_unk14 = 0.0f;
+            faceBlender->m_active->m_phase = 0.0f;
             g_faceAnimDirty = 0;
         }
-        faceBlender->m_active = *static_cast<pcrFaceAnimBlender::FaceClipState**>(entry);
+        faceBlender->m_active = *static_cast<ClipPlayer**>(entry);
         nop_8240E6D0("pcrFaceAnimBlender::StartPostPoint - body=(%s) face=(%s)", bodyClipName,
                      faceBlender->m_active->m_name);
     }

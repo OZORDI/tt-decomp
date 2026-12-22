@@ -14,19 +14,16 @@
 namespace rage { struct netBitBuffer; }
 struct vec3;
 
-/** Loops one clip. Times are fractions of the clip's length. */
+/** Loops one clip; also the entry of a face clip list. Times are fractions of the clip's length. */
 struct ClipPlayer {
     uint32_t  m_unk00;       // +0x00
     float     m_rate;        // +0x04
     float     m_fadeIn;      // +0x08
     float     m_fadeOut;     // +0x0C
-    uint32_t  m_unk10;       // +0x10
+    float     m_eventPhase;  // +0x10  face clips of a swing: the phase at the contact
     float     m_phase;       // +0x14
-    uint32_t  m_unk18;       // +0x18
+    char*     m_name;        // +0x18  allocated
     AnimClip* m_clip;        // +0x1C
-
-    /** Weight of the clip at the current phase, ramping at both ends. @ 0x820C1910 */
-    float GetWeight() const;
 
     /** Samples the clip, then advances; returns the new phase. @ 0x820C2858 */
     float SampleAndAdvance(AnimFrame* frame);
