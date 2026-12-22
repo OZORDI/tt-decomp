@@ -26,7 +26,7 @@ typedef struct fiStreamDeviceDispatch {
     int32_t (*m_write)(fiStreamDevice* device, uint32_t handle, const void* source, int32_t count);
     int32_t (*m_seek)(fiStreamDevice* device, uint32_t handle, int32_t offset, int32_t origin);
     void (*m_close)(fiStreamDevice* device, uint32_t handle);
-    void (*m_reservedSlot7)(void);
+    int32_t (*m_getSize)(fiStreamDevice* device, uint32_t handle);
     int32_t (*m_flush)(fiStreamDevice* device, uint32_t handle);
 } fiStreamDeviceDispatch;
 

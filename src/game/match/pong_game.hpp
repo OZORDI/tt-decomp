@@ -84,19 +84,6 @@ struct lvlTableTop {
     virtual void vfn_40();  // [40] @ 0x823d9940
 };
 
-// ── pongControlGroup  [vtable @ 0x8203BC28] ──────────────────────────
-struct pongControlGroup {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void PostLoad();  // [4] @ 0x821b6748 (was vfn_4)
-    virtual void vfn_8();  // [8] @ 0x821b6800
-    virtual void vfn_9();  // [9] @ 0x821b69c8
-    virtual void vfn_10();  // [10] @ 0x821b6a60
-    virtual void OnEnter();  // [11] @ 0x821b6af8
-    virtual void vfn_12();  // [12] @ 0x821b67f8
-};
-
 // ── pongGame  [vtable @ 0x82071B9C] ──────────────────────────
 struct pongGame {
     void**      vtable;           // +0x00

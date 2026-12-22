@@ -36,10 +36,8 @@ static void SendGroupCommand(uint16_t commandId, uint32_t value, const char* pNa
 
 /** audControlGroup::audControlGroup @ 0x82162558 | size: 0xDC */
 audControlGroup::audControlGroup(bool muteOnPause, const char* pName)
-    : m_pTypeName(rage_strDuplicate("ControlGroup")),
-      m_muteOnPause(muteOnPause),
-      m_pName(rage_strDuplicate(pName)),
-      m_pNext(g_audControlGroups) {
+    : m_muteOnPause(muteOnPause), m_pName(rage_strDuplicate(pName)), m_pNext(g_audControlGroups) {
+    m_pFileName = rage_strDuplicate("ControlGroup");
     g_audControlGroups = this;
 }
 
@@ -53,7 +51,7 @@ audControlGroup::~audControlGroup() {
     }
     *ppLink = m_pNext;
 
-    rage_free(m_pTypeName);
+    rage_free(m_pFileName);
 }
 
 /** Gives up one use and deletes the group after the last one. Inlined in the original; also at 0x82162708. */
@@ -65,21 +63,21 @@ void audControlGroup::Release() {
 
 /** audControlGroup::GetMasterVolume @ 0x82162888 | size: 0x3C — silent while paused, unless the driver does that. */
 float audControlGroup::GetMasterVolume() const {
-    const bool isMuted = !g_audDriverSettings.m_handlesGroups && m_isPaused && m_muteOnPause;
+    const bool isMuted = !g_audHandlesGroups && m_isPaused && m_muteOnPause;
     return isMuted ? 0.0f : m_masterVolume;
 }
 
 /** audControlGroup::MarkChanged @ 0x82162758 | size: 0x12C — changes are Change flags. */
 void audControlGroup::MarkChanged(uint32_t changes) {
     m_currentVolume = GetMasterVolume();
-    if (g_audDriverSettings.m_handlesGroups && std::fabs(m_currentVolume - m_sentVolume) > kVolumeStep) {
-        SendGroupCommand(0x101A, audLevelToDriver(m_currentVolume), m_pName);
+    if (g_audHandlesGroups && std::fabs(m_currentVolume - m_sentVolume) > kVolumeStep) {
+        SendGroupCommand(kAudSystemSetCategoryVolume, audLevelToDriver(m_currentVolume), m_pName);
         m_sentVolume = m_currentVolume;
     }
     if (m_pauseOnSilence) {
         m_pauseVoices = m_currentVolume < kAudSilence;
     }
-    if (!g_audDriverSettings.m_handlesGroups) {
+    if (!g_audHandlesGroups) {
         m_changes |= kPause;
     }
     m_changes |= changes;
@@ -98,8 +96,8 @@ void audControlGroup::SetPaused(bool isPaused) {
     m_currentVolume = GetMasterVolume();
     m_pauseVoices = (m_pauseOnSilence && m_currentVolume < kAudSilence) || isPaused;
     m_changes |= kMasterVolume;
-    if (g_audDriverSettings.m_handlesGroups) {
-        SendGroupCommand(0x101B, m_pauseVoices, m_pName);
+    if (g_audHandlesGroups) {
+        SendGroupCommand(kAudSystemPauseCategory, m_pauseVoices, m_pName);
     } else {
         m_changes |= kPause;
     }
@@ -108,7 +106,7 @@ void audControlGroup::SetPaused(bool isPaused) {
 /** audControlGroup::PostLoad @ 0x821628C8 | size: 0xF0 — marks every value of every group as changed. */
 void audControlGroup::PostLoad() {
     for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
-        if (!g_audDriverSettings.m_handlesGroups) {
+        if (!g_audHandlesGroups) {
             const float raised = pGroup->m_masterVolume >= 0.0f ? pGroup->m_masterVolume : 0.0f;
             pGroup->m_masterVolume = raised >= 1.0f ? 1.0f : raised;
         }

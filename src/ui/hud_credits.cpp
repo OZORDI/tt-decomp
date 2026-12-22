@@ -10,19 +10,14 @@
 
 #include "hud_internal.hpp"
 
+#include "../game/audio/pong_audio_manager.hpp"
 #include "../game/match/pong_ui_data.hpp"
 #include "../game/pong_controls.hpp"
 
 extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 
 // Sound manager. Only the field passed back to it below is known here.
-struct SoundManagerView {
-    uint8_t m_unk00[0x38];
-    void* m_pUnk38;                                 // +0x38
-};
 extern void* g_pAudioManager;                       // @ 0x82606410  the sound manager
-extern void audManager_PlayByName(void* manager, const char* name, void* bank, int unk,
-                                  float unkF1, float unkF2);    // @ 0x821B5ED8
 
 namespace {
 
@@ -124,8 +119,8 @@ void hudCredits::HandleInput() {
     const ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
     ButtonState* buttons = controller.m_pButtons;
     if (CheckButtonPressed(&buttons[BUTTON_BACK])) {
-        audManager_PlayByName(g_pAudioManager, "HUD:BACK",
-                              static_cast<SoundManagerView*>(g_pAudioManager)->m_pUnk38, 0, 1.0f, 0.0f);
+        pongAudioManager* const sounds = static_cast<pongAudioManager*>(g_pAudioManager);
+        sounds->Play2dSound("HUD:BACK", sounds->m_pHudGroup, 0, 1.0f, 0.0f);
         m_bLeaveRequested = 1;
     } else if (CheckButtonPressed(&buttons[BUTTON_ANY_LEAVE]) && !m_bShowBackPrompt) {
         m_bLeaveRequested = 1;

@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../audio/pong_audio_manager.hpp"
 #include "../camera/pong_camera.hpp"
 #include "../char_view/char_view_internal.hpp"
 #include "../char_view/char_view_types.hpp"
@@ -34,8 +35,6 @@ extern bool pongPlayer_IsServing(const pongPlayer* player);                     
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
-extern void PlayMatchIntroductionCues(void* cuePlayer);         // @ 0x821B2DA8
-extern void pg_8230_g(void* musicPlayer, uint32_t cue, int unk);                            // @ 0x821B8230
 extern bool fxAmbientMgr_E810_2hr(void* ambientManager, const char* animName);              // @ 0x8237E810
 extern "C" void util_E8E8(void* ambientManager, const char* ambientName, const char* animName,
                           int32_t isImmediate);                                             // @ 0x8237E8E8
@@ -72,12 +71,6 @@ struct PlayerTableView {
     pongPlayer* m_pPlayers[2];          // +0x74
     uint8_t     m_unk7C[8];
     int32_t     m_slots[2];             // +0x84  index into m_pPlayers for each player
-};
-
-struct SoundManagerView {
-    uint8_t m_unk00[0x8C];
-    void*   m_pMusicPlayer;             // +0x8C
-    void*   m_pCuePlayer;               // +0x90
 };
 
 /** A bystander that belongs to a character. Those of the level are laid out differently. */
@@ -899,16 +892,16 @@ void pongCSActionCharVisible::Play() {
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */
 void pongCSActionPlayAudio::Play() {
-    const SoundManagerView* const sounds = static_cast<const SoundManagerView*>(g_pAudioManager);
+    const pongAudioManager* const sounds = static_cast<const pongAudioManager*>(g_pAudioManager);
     switch (m_pData->m_audioEventType) {
         case gdCSActionPlayAudioData::kMusic:
             if (sounds->m_pMusicPlayer != nullptr) {
-                pg_8230_g(sounds->m_pMusicPlayer, m_pData->m_musicCue, -1);
+                sounds->m_pMusicPlayer->Play(static_cast<pongMusicType>(m_pData->m_musicCue), -1);
             }
             break;
         case gdCSActionPlayAudioData::kIntroAnnouncement:
-            if (sounds->m_pCuePlayer != nullptr) {
-                PlayMatchIntroductionCues(sounds->m_pCuePlayer);
+            if (sounds->m_pAnnouncer != nullptr) {
+                sounds->m_pAnnouncer->SayMatchIntroduction();
             }
             break;
         default:
