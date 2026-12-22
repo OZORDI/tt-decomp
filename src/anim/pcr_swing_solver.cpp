@@ -66,8 +66,8 @@ constexpr float kFrameRate = 30.0f;          // @ 0x82079BBC
 constexpr int   kMaxSamples = 10;
 
 /** The predicted path of the ball. */
-pongLerpQueueOwner* BallPath() {
-    return ReadGuestPtr<pongLerpQueueOwner>(g_pBallPredictManager, 0x14);
+gdBallPredictData* BallPath() {
+    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
 }
 uint32_t BallFlags() {
     return *GuestPtr<uint32_t>(BallPath()->m_pFlags);
@@ -329,7 +329,7 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
     m_count  = 0;
     m_frame  = 0;
 
-    pongLerpQueueOwner* ball = BallPath();
+    gdBallPredictData* ball = BallPath();
     const int32_t sampleCount = ball->m_queue.m_ring.m_count;
     m_first = BallPath_FindFirstBounced(ball);
     const int32_t first = m_first;
@@ -403,7 +403,7 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
 }
 
 /** BallPath_FindFirstBounced @ 0x821D8990 | size: 0xA0 (was util_8990). -1 if there is none. */
-int32_t BallPath_FindFirstBounced(pongLerpQueueOwner* ball) {
+int32_t BallPath_FindFirstBounced(gdBallPredictData* ball) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
         const pongLerpEntry& entry = ring.At(i);
@@ -414,7 +414,7 @@ int32_t BallPath_FindFirstBounced(pongLerpQueueOwner* ball) {
 }
 
 /** BallPath_FindEndOfBounced @ 0x821D8A30 | size: 0xA0 (was util_8A30). -1 if there is none. */
-int32_t BallPath_FindEndOfBounced(pongLerpQueueOwner* ball, int32_t first) {
+int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = first; i < ring.m_count; ++i) {
         const pongLerpEntry& entry = ring.At(i);
@@ -426,13 +426,13 @@ int32_t BallPath_FindEndOfBounced(pongLerpQueueOwner* ball, int32_t first) {
 
 /** BallPath_TimeOfFirstBounced @ 0x820D94F8 | size: 0xE4. The match time if there is none. */
 float BallPath_TimeOfFirstBounced() {
-    pongLerpQueueOwner* ball = BallPath();
+    gdBallPredictData* ball = BallPath();
     const int32_t first = BallPath_FindFirstBounced(ball);
     return first < 0 ? MatchTime() : ball->m_queue.m_ring.At(first).m_time;
 }
 
 /** BallPath_FindNearestIndex @ 0x821D8168 | size: 0x12C. Index of the sample for a time, -1 when empty. */
-int32_t BallPath_FindNearestIndex(pongLerpQueueOwner* ball, float time) {
+int32_t BallPath_FindNearestIndex(gdBallPredictData* ball, float time) {
     auto& ring = ball->m_queue.m_ring;
     if (ring.m_count == 0)
         return -1;
@@ -448,7 +448,7 @@ int32_t BallPath_FindNearestIndex(pongLerpQueueOwner* ball, float time) {
 }
 
 /** BallPath_FindNearestDepth @ 0x821D7ED8 | size: 0xFC. Sample whose Z is nearest; the search ends when it recedes. */
-pongLerpEntry* BallPath_FindNearestDepth(pongLerpQueueOwner* ball, float depth) {
+pongLerpEntry* BallPath_FindNearestDepth(gdBallPredictData* ball, float depth) {
     auto& ring = ball->m_queue.m_ring;
     float   nearestDistance = std::fabs(ring.At(0).m_position.z - depth);
     int32_t nearest = 0;

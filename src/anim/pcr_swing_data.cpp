@@ -504,7 +504,7 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
     for (int i = 0; i < m_ranges.m_count; ++i)
         m_ranges.m_data[i]->Prepare(creatureMatrix);
 
-    auto& ring = ReadGuestPtr<pongLerpQueueOwner>(g_pBallPredictManager, 0x14)->m_queue.m_ring;
+    auto& ring = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring;
     int samples = 0;
     for (int32_t i = ring.m_count - 1; i > 0; --i) {
         const pongLerpEntry& ball = ring.At(i);
@@ -659,7 +659,7 @@ bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) cons
 
 /** pcrSwingAbortSet::FindZone @ 0x820E90C8 | size: 0x118 (was pongLerpQueue_90C8) */
 bool pcrSwingAbortSet::FindZone(const vec3* creatureMatrix, int32_t* outZone, float* outTime) const {
-    pongLerpQueueOwner* path = ReadGuestPtr<pongLerpQueueOwner>(g_pBallPredictManager, 0x14);
+    gdBallPredictData* path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
     const uint32_t flags = *GuestPtr<uint32_t>(path->m_pFlags);
     if (!(flags & 0x1) || !(flags & 0x2))
         return false;

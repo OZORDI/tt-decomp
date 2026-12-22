@@ -177,6 +177,7 @@ set(SOURCES
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
     src/game/ball/pong_ball_physics.cpp
+    src/game/ball/pong_ball_predict.cpp
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp

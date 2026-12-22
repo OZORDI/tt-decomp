@@ -122,7 +122,8 @@ struct pongBallHit {
  *
  * Everything about one shot. The field names marked "XML" are the ones the
  * class registers with the XML reader (see RegisterFields). The two entries of
- * the table at 0x8261A400 belong to the player slots.
+ * the table at 0x8261A3D0 belong to the player slots; each follows 0x30 other
+ * bytes there.
  */
 struct pongBallHitData {
     uint32_t m_pVtable;            // +0x000
@@ -150,7 +151,8 @@ struct pongBallHitData {
     vec3     m_serveHitAngularVelocity;  // +0x0B0  XML ServeHitAngVel
     uint8_t  _pad0C0[6];           // +0x0C0
     uint16_t m_flags;              // +0x0C6  see the constants below
-    uint8_t  _pad0C8[12];          // +0x0C8
+    uint8_t  _pad0C8[8];           // +0x0C8
+    uint32_t m_unk0D0;             // +0x0D0
     uint8_t  m_unk0D4;             // +0x0D4
     uint8_t  m_unk0D5;             // +0x0D5
     uint8_t  m_side;               // +0x0D6  court side
@@ -160,13 +162,24 @@ struct pongBallHitData {
     vec3     m_tableTargetError;   // +0x0E0  XML TableTgtError
     vec3     m_tableTargetKick;    // +0x0F0  XML TableTgtKick
     float    m_tableTargetPos[2];  // +0x100  XML TableTgtPos: X and Z on the table, each in [-0.5, 0.5]
-    uint8_t  _pad108[24];          // +0x108
+    uint8_t  _pad108[8];           // +0x108
+    float    m_unk110[4];          // +0x110  the third is 0.5 at first
     vec3     m_fixedTarget;        // +0x120
-    uint8_t  _pad130[4];           // +0x130
+    float    m_unk130;             // +0x130
     float    m_hitElapsedTime;     // +0x134  XML HitElapsedTime
-    uint8_t  _pad138[12];          // +0x138
+    uint32_t m_unk138;             // +0x138
+    uint8_t  _pad13C[8];           // +0x13C
     float    m_targetMaxError;     // +0x144  XML TgtMaxError
-    uint8_t  _pad148[88];          // +0x148..+0x19F
+    float    m_unk148;             // +0x148  1.134464 (65 degrees) at first
+    float    m_unk14C;             // +0x14C
+    uint8_t  m_unk150[3];          // +0x150
+    uint8_t  _pad153[5];           // +0x153
+    float    m_unk158;             // +0x158
+    float    m_unk15C;             // +0x15C
+    uint8_t  m_unk160;             // +0x160
+    uint8_t  _pad161[15];          // +0x161
+
+    pongBallHitData* Construct();                // @ 0x821D5E70
 
     static constexpr uint16_t kFlagServe  = 0x1000;  // XML IsServe
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established
@@ -183,7 +196,7 @@ struct pongBallHitData {
     void UpdateWorldTargetWithoutKick();                          // @ 0x821D6308
     void UpdateGravity(float inputPower);                         // @ 0x821D6100
 };
-static_assert(sizeof(pongBallHitData) == 0x1A0, "pongBallHitData size");
+static_assert(sizeof(pongBallHitData) == 0x170, "pongBallHitData size");
 static_assert(offsetof(pongBallHitData, m_flags) == 0xC6, "pongBallHitData layout");
 static_assert(offsetof(pongBallHitData, m_targetMaxError) == 0x144, "pongBallHitData layout");
 

@@ -111,7 +111,7 @@ struct pongTableDims {
                         uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
 };
 
-constexpr int32_t kShotEntrySize = sizeof(pongBallHitData);
+constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
 
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.

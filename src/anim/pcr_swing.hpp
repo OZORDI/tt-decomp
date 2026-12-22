@@ -295,6 +295,7 @@ struct SwingPlan {
     void Clear();                                 // @ 0x820D6D48
     void CopyFrom(const SwingPlan& source);       // @ 0x820D7358 (was pongPlayer_7358_g)
     bool HasSnapshot() const;                     // @ 0x820D6D20
+    void FudgeBall();                             // @ 0x820D6B90, pong_ball_predict.cpp
     /** True if this plan is to replace another. @ 0x820D6F48 */
     bool IsBetterThan(const SwingPlan* other) const;
 };
@@ -326,6 +327,7 @@ struct pcrSwingSolver {
     /** The place of the creature is passed too but not read. */
     bool PlanWithSet(const pcrSwingSet* set, float strength, const vec3* toCreature,
                      const vec3* creature, SwingPlan* plan);                     // @ 0x820D83C8
+    void FudgeBall();                                     // @ 0x820D95E0, pong_ball_predict.cpp
     int  CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSamples,
                         int capacity);                                     // @ 0x820D8D08
 };
@@ -354,11 +356,11 @@ bool IsStickForward(int32_t playerIndex);
 
 // ── The predicted path of the ball ──────────────────────────────────────────
 
-int32_t BallPath_FindFirstBounced(pongLerpQueueOwner* ball);                // @ 0x821D8990
-int32_t BallPath_FindEndOfBounced(pongLerpQueueOwner* ball, int32_t first);  // @ 0x821D8A30
+int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                // @ 0x821D8990
+int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30
 float   BallPath_TimeOfFirstBounced();                                      // @ 0x820D94F8
-int32_t BallPath_FindNearestIndex(pongLerpQueueOwner* ball, float time);    // @ 0x821D8168
-pongLerpEntry* BallPath_FindNearestDepth(pongLerpQueueOwner* ball, float depth);  // @ 0x821D7ED8
+int32_t BallPath_FindNearestIndex(gdBallPredictData* ball, float time);    // @ 0x821D8168
+pongLerpEntry* BallPath_FindNearestDepth(gdBallPredictData* ball, float depth);  // @ 0x821D7ED8
 
 void  TableBox_Update(const vec3* position);                                // @ 0x820E8CD8
 int   Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8

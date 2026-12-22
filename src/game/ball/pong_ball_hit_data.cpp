@@ -6,7 +6,11 @@
  */
 
 #include "game/data/xml_data_node.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "pong_ball.hpp"
+
+#include <cstring>
+#include <new>
 
 // More type descriptors, used by address like those in xml_data_node.hpp.
 extern void* g_vector2FieldType;     // @ 0x825CAF98
@@ -17,6 +21,38 @@ extern void* g_swingTypeFieldType;   // @ 0x825CB3E4
 extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe while an element is read
 
 extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
+
+/** pongBallHitData::Construct @ 0x821D5E70 | size: 0x100 (was game_5E70) */
+pongBallHitData* pongBallHitData::Construct() {
+    constexpr uint32_t kVtable = 0x8203E59C;
+
+    m_pVtable = kVtable;
+    std::memset(_pad004, 0, sizeof(_pad004));
+    new (&m_quality) netBallHitData();  // +0x10 to +0xC8 are what is sent over the network
+
+    m_unk0D0 = 0;
+    m_unk0D4 = 0;
+    m_unk0D5 = 0;
+    m_bUseFixedTarget = 1;
+    m_tableTargetError = {};
+    m_tableTargetKick = {};
+    m_tableTargetPos[0] = 0.0f;
+    m_tableTargetPos[1] = 0.0f;
+    m_unk110[0] = m_unk110[1] = m_unk110[3] = 0.0f;
+    m_unk110[2] = 0.5f;
+    m_fixedTarget = {};
+    m_unk130 = 0.0f;
+    m_hitElapsedTime = -1.0f;
+    m_unk138 = 0;
+    m_targetMaxError = 1.0f;
+    m_unk148 = 1.134464f;  // @ 0x82079FC0
+    m_unk14C = 0.0f;
+    m_unk150[0] = m_unk150[1] = m_unk150[2] = 0;
+    m_unk158 = 0.0f;
+    m_unk15C = 0.0f;
+    m_unk160 = 0;
+    return this;
+}
 
 /**
  * pongBallHitData::OnFieldsLoaded @ 0x821D6900 | size: 0x30

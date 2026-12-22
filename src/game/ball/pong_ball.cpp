@@ -43,7 +43,7 @@ namespace {
 
 pongRing<pongLerpEntry, 120>& Prediction() {
     const pongLerpCorrection* state = static_cast<const pongLerpCorrection*>(g_pBallPredictManager);
-    return GuestPtr<pongLerpQueueOwner>(state->m_pCorrected)->m_queue.m_ring;
+    return GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.m_ring;
 }
 
 bool IsOnSideOf(int slot, float z) {
