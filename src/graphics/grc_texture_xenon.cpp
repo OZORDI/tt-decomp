@@ -340,7 +340,7 @@ const char* grcTextureXenon::GetName() const {
 
 /** grcTextureXenon::Bind @ 0x8215FB88 | size: 0x110 */
 void grcTextureXenon::Bind(int sampler) {
-    m_lastUsedFrame = g_grcFrame;
+    m_lastUsedFrame = g_grcFrameCounter;
     D3DDevice_SetTexture(g_pD3DDevice, sampler, m_pTexture);
     SetSampler(sampler, m_bClampU, m_bClampV, m_filter != 0, m_lodBias + g_textureLodBias);
 }
@@ -389,7 +389,7 @@ void grcTextureXenon::GetLodBias(float& bias, int&) const {
 
 /** grcTextureXenon::GetTexturePtr @ 0x8215FC98 | size: 0x18 */
 D3DResource* grcTextureXenon::GetTexturePtr() {
-    m_lastUsedFrame = g_grcFrame;
+    m_lastUsedFrame = g_grcFrameCounter;
     return m_pTexture;
 }
 
@@ -575,7 +575,7 @@ void grcRenderTargetXenon::InitFromBackBuffer() {
 
 /** grcRenderTargetXenon::Bind @ 0x8215EB28 | size: 0x100 */
 void grcRenderTargetXenon::Bind(int sampler) {
-    m_lastUsedFrame = g_grcFrame;
+    m_lastUsedFrame = g_grcFrameCounter;
     D3DDevice_SetTexture(g_pD3DDevice, sampler, m_pTexture);
     SetSampler(sampler, m_bClampU, m_bClampV, m_filter != 0, 0.0f);
 }
@@ -614,7 +614,7 @@ int grcRenderTargetXenon::GetFilter() const {
 
 /** grcRenderTargetXenon::GetTexturePtr @ 0x8215EB10 | size: 0x18 */
 D3DResource* grcRenderTargetXenon::GetTexturePtr() {
-    m_lastUsedFrame = g_grcFrame;
+    m_lastUsedFrame = g_grcFrameCounter;
     return m_pTexture;
 }
 

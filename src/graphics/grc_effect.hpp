@@ -56,6 +56,11 @@ struct grcEffect {
     void SetVar(FXLHANDLE var, const float (&pairs)[7][2]);                                // @ 0x8215AC28
     void SetVar(FXLHANDLE var, const FXLConstant& vector);                                 // @ 0x8215AD28
 
+    void SetMatrix(FXLHANDLE var, const FXLConstant* pRows) {
+        --m_globalVarCount;
+        FXLEffect_SetMatrix(m_pEffect, var, pRows);
+    }
+
     static FXLHANDLE LookupGlobalVar(const char* pName, bool isRequired);                  // @ 0x8215A2F8
     static void SetGlobalVar(FXLHANDLE var, grcTexture* pTexture);                         // @ 0x8215A5C8
     /** count 0 = all elements of the array. */

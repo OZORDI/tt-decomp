@@ -81,12 +81,36 @@ struct grcTextureLock {
     uint32_t  m_layer;          // +0x1C
 };
 
-/** Moves pointers when a resource is loaded. The part of datResource that textures use. */
+extern "C" void* KeTlsGetValue(uint32_t dwTlsIndex);         // @ 0x8258621C
+extern "C" uint32_t KeTlsAlloc();                            // @ 0x8258623C
+extern "C" uint32_t g_currentResourceMapSlot;                // @ 0x825F5AA8  0 = not allocated yet
+
+/** Moves pointers when a resource is loaded. The part of datResource that the graphics code uses. */
 struct grcResourceMap {
-    uint32_t m_unk00;
+    uint32_t m_begin;        // +0x00
     uint32_t m_fileBase;     // +0x04  address the file was saved for
-    uint32_t m_offsets[17];  // +0x08  per segment: what to add to a pointer
+    uint32_t m_offsets[16];  // +0x08  per segment: what to add to a pointer
+    uint32_t m_size;         // +0x48
     uint32_t m_segmentSize;  // +0x4C
+
+    /** The resource that this thread is loading, or null. */
+    static const grcResourceMap* GetCurrent() {
+        if (g_currentResourceMapSlot == 0) {
+            g_currentResourceMapSlot = KeTlsAlloc();
+        }
+        return static_cast<const grcResourceMap*>(KeTlsGetValue(g_currentResourceMapSlot));
+    }
+
+    bool Contains(const void* pointer) const {
+        const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
+        return address >= m_begin && address <= m_begin + m_size;
+    }
+
+    /** Whether a pointer is a part of the resource that this thread is loading, and not null. */
+    template <class T>
+    static bool IsLoading(T* const& pointer) {
+        return GetCurrent() != nullptr && pointer != nullptr && GetCurrent()->Contains(&pointer);
+    }
 
     uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
     template <class T>
@@ -205,6 +229,8 @@ public:
 
 /** Textures of a resource file, sorted by the hash of their names. */
 struct grcTextureDictionary {
+    explicit grcTextureDictionary(uint32_t capacity);                                 // @ 0x820C32B8
+    explicit grcTextureDictionary(const grcResourceMap& map);                         // @ 0x820C39D8
     virtual ~grcTextureDictionary();
     grcTextureDictionary* m_pParent;     // +0x04  searched next
     int32_t               m_refCount;    // +0x08
@@ -223,6 +249,9 @@ struct grcTextureDictionary {
         return m_refCount;
     }
     int  Find(uint32_t hash) const;      // -1 = not there
+    bool Add(const char* pName, grcTexture* pTexture);                                // @ 0x820C3540
+    /** Changes g_pTextureDictionary. @ 0x820C34E8, shared with other classes */
+    static void SetCurrent(grcTextureDictionary* pDictionary);
 };
 
 /** Also keeps the dictionary that the texture came from. [vtable @ 0x8203517C] */
@@ -367,7 +396,18 @@ extern grcTexture*        g_pStringTexture;     // @ 0x82606400  the only textur
 extern grcTextureDictionary* g_pTextureDictionary;  // @ 0x8271A378  the current one
 extern grcNameMap<grcTexture*>    g_textureRegistry;  // @ 0x82617E78  textures that references can name
 extern grcNameMap<grcTextureTune> g_textureTunes;     // @ 0x82617E80
-extern uint32_t           g_grcFrame;           // @ 0x825C9010
+extern int32_t            g_grcFrameCounter;    // @ 0x825C9010
 extern int32_t            g_screenWidth;        // @ 0x825C9014
 extern int32_t            g_screenHeight;       // @ 0x825C9018
+}
+
+inline void grcTextureDictionary::SetCurrent(grcTextureDictionary* pDictionary) {
+    grcTextureDictionary* const pPrevious = g_pTextureDictionary;
+    g_pTextureDictionary = pDictionary;
+    if (pDictionary != nullptr) {
+        pDictionary->AddRef();
+    }
+    if (pPrevious != nullptr) {
+        pPrevious->Release();
+    }
 }

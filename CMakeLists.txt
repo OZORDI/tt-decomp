@@ -90,6 +90,12 @@ set(SOURCES
     src/rage/core/io_input.cpp
     src/rage/core/main.c
     src/rage/rage_grm.cpp
+    src/rage/grmodel/grm_shader.cpp
+    src/rage/grmodel/grm_shader_var.cpp
+    src/rage/grmodel/grm_shader_fx.cpp
+    src/rage/grmodel/grm_shader_preset.cpp
+    src/rage/grmodel/grm_shader_factory.cpp
+    src/rage/grmodel/grm_shader_group.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/rage_xml.cpp
     src/rage/data/at_types.cpp

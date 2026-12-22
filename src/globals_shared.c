@@ -325,18 +325,9 @@ struct { uint16_t sampler, state; uint32_t value; } g_samplerStateCache[20] = {
     {0, 0x48, 0u},
     {0, 0x4C, 1u},
 };  // @ 0x825B2248
-uint32_t g_grmShaderFactory_instance = 0u;  // @ 0x82606374
-uint32_t g_grmShaderFx_activeInstance = 0u;  // @ 0x825EBC4C
-uint32_t g_grmShaderFx_activeState = 0u;  // @ 0x825EBA68
-uint32_t g_grmShaderFx_boundContext = 0u;  // @ 0x825EBC54
-uint32_t g_grmShaderFx_boundParam = 0u;  // @ 0x825EBC50
-uint32_t g_grmShaderFx_defaultVariant = 0xFFFFFFFFu;  // @ 0x825C9A64
 uint32_t g_grmShaderFx_flushRequired = 0u;  // @ 0x825EBB1C
 uint32_t g_grmShaderFx_forceResetFlag = 0u;  // @ 0x825EBAB4
-int32_t g_grmShaderFx_forcedVariantId = -1;  // @ 0x825C9A5C
-uint32_t g_grmShaderFx_frameCounter = 1u;  // @ 0x825C9010
-TT_SAME_OBJECT(g_grcFrame, g_grmShaderFx_frameCounter);
-TT_ALIGN16 uint32_t g_grmShaderFx_registry[128] = {0};  // @ 0x825EAF88
+int32_t g_grcFrameCounter = 1;  // @ 0x825C9010
 
 // ============================================================================
 // C++ type descriptors (guest vtable, zero, mangled name). Only their addresses are used.
@@ -404,3 +395,6 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+
+// Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
+uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8

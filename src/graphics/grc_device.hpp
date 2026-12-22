@@ -15,6 +15,8 @@ struct grcResolveFlags;
 extern "C" int32_t g_screenWidth;     // @ 0x825C9014
 extern "C" int32_t g_screenHeight;    // @ 0x825C9018
 
+extern "C" int32_t g_grcFrameCounter;      // @ 0x825C9010
+
 /** Colour as the device wants it: 0xAARRGGBB. */
 struct grcColor32 {
     uint32_t m_argb;
@@ -57,7 +59,13 @@ D3DVertexDeclaration* grcDevice_CreateVertexDeclaration(const grcVertexElement* 
 /** @ 0x82151068 */
 void grcDevice_ReleaseVertexDeclaration(D3DVertexDeclaration*& pDeclaration);
 /** Does nothing if it is the current one. Inlined in the original. */
-void grcDevice_SetVertexDeclaration(D3DVertexDeclaration* pDeclaration);
+extern D3DVertexDeclaration* g_pVertexDeclaration;    // @ 0x825EB98C  the current one
+inline void grcDevice_SetVertexDeclaration(D3DVertexDeclaration* pDeclaration) {
+    if (pDeclaration != g_pVertexDeclaration) {
+        g_pVertexDeclaration = pDeclaration;
+        D3DDevice_SetVertexDeclaration(g_pD3DDevice, pDeclaration);
+    }
+}
 
 extern D3DVertexDeclaration* g_pQuadDeclaration;       // @ 0x825EB9F8  position with w, colour, texture coordinates
 extern D3DVertexDeclaration* g_pImmediateDeclaration;  // @ 0x825EBA00  the same with a normal, for grcBegin

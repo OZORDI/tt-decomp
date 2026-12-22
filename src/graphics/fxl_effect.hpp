@@ -39,6 +39,7 @@ struct FXLParameter {
     uint32_t GetClass() const { return (m_info >> 4) & 7; }
     uint32_t GetRows() const { return ((m_info >> 7) & 3) + 1; }
     uint32_t GetColumns() const { return ((m_info >> 9) & 3) + 1; }
+    uint32_t GetAnnotationCount() const { return m_info >> 21; }
     uint32_t GetElementCount() const { return (m_info >> 2) & 0x3FFF; }  // containers only
 };
 
@@ -65,7 +66,8 @@ struct FXLSamplerStates {
 
 /** One pass of a technique. */
 struct FXLPass {
-    uint32_t          m_unk00[2];         // +0x00
+    uint32_t          m_unk00;            // +0x00
+    uint32_t          m_annotationCount;  // +0x04
     FXLPassShaders*   m_pShaders;         // +0x08
     FXLRenderStates*  m_pRenderStates;    // +0x0C
     FXLSamplerStates* m_pSamplerStates;   // +0x10
@@ -75,7 +77,7 @@ struct FXLPass {
 struct FXLTechnique {
     const char* m_pName;       // +0x00
     uint32_t    m_passCount;   // +0x04
-    uint32_t    m_unk08;       // +0x08
+    uint32_t    m_annotationCount;  // +0x08
     FXLPass*    m_aPasses[1];  // +0x0C  one per pass
 };
 
@@ -121,22 +123,34 @@ struct FXLEffect {
     FXLTechnique*  m_pTechnique;            // +0x204  the active technique
     FXLHANDLE      m_technique;             // +0x208  its handle
     uint32_t       m_techniqueCount;        // +0x20C
-    uint32_t       m_unk210;                // +0x210
+    FXLPass*       m_pPasses;               // +0x210  of all techniques
     FXLPass*       m_pPass;                 // +0x214  the active pass
     FXLPassShaders* m_pPassShaders;         // +0x218  its m_pShaders
     FXLPass*       m_pPreviousPass;         // +0x21C
     uint32_t       m_unk220[16];            // +0x220
-    FXLParameter*  m_pUnk260;               // +0x260  table for handles that carry kUnk260Index
-    uint32_t       m_unk264;                // +0x264  0 = no semantics
-    uint32_t       m_unk268[7];             // +0x268
-    uint16_t*      m_pPoolSemantics;        // +0x284
+    // Annotations are additional values in the effect file, for the program and for editors. Each object has
+    // a run of entries in one table, given by the first one and the count.
+    FXLParameter*  m_pAnnotations;            // +0x260
+    uint32_t       m_annotationCount;         // +0x264  of everything
+    uint32_t       m_ownAnnotationCount;      // +0x268  of the effect itself; they are the first ones
+    const char*    m_pAnnotationTexts;        // +0x26C
+    uint32_t       m_unk270;                  // +0x270
+    uint16_t*      m_pTechniqueAnnotations;   // +0x274  first annotation of each technique
+    uint16_t*      m_pPassAnnotations;        // +0x278
+    uint16_t*      m_pParameterAnnotations;   // +0x27C
+    uint16_t*      m_pPoolAnnotations;        // +0x280
+    uint16_t*      m_pPoolAnnotationCounts;   // +0x284
     const char*    m_pParameterNames;       // +0x288
     uint32_t       m_unk28C;                // +0x28C
     const char**   m_ppPoolParameterNames;  // +0x290
     uint32_t       m_unk294;                // +0x294
     const char**   m_ppNames;               // +0x298
     const char***  m_pppPoolNames;          // +0x29C
-    uint32_t       m_unk2A0[5];             // +0x2A0
+    const char**   m_ppAnnotationNames;     // +0x2A0
+    uint32_t       m_unk2A4;                // +0x2A4
+    FXLHANDLE*     m_pTopParameters;        // +0x2A8  parameters that are not a part of another one
+    uint32_t       m_topParameterCount;     // +0x2AC
+    uint32_t       m_unk2B0;                // +0x2B0
     uint32_t       m_beginFlags;            // +0x2B4  1 = restore render states, 2 = restore sampler states
     uint32_t       m_unk2B8;                // +0x2B8
     D3DDevice*     m_pDevice;               // +0x2BC
@@ -168,8 +182,11 @@ struct FXLEffect {
 
     static constexpr uint32_t kRestoreStates = 3;
     static constexpr uint32_t kIndexMask = 0x1FFFF;
-    static constexpr uint32_t kUnk260Index = 0x1FFFD;       // value of the index field, see m_pUnk260
-    static constexpr FXLHANDLE kTechniqueHandle = 0x3FFFC;  // low bits of every technique handle
+    static constexpr uint32_t kAnnotationIndex = 0x1FFFD;   // index field of an annotation's handle
+    static constexpr FXLHANDLE kTypeMask = 0x3FFFE;         // the handles below have these bits
+    static constexpr FXLHANDLE kAnnotationHandle = 0x3FFFA;
+    static constexpr FXLHANDLE kTechniqueHandle = 0x3FFFC;
+    static constexpr FXLHANDLE kPassHandle = 0x3FFFE;
 
     static bool     IsPooled(FXLHANDLE handle) { return (handle & 1) != 0; }
     static uint32_t GetIndex(FXLHANDLE handle) { return (handle >> 1) & kIndexMask; }
@@ -180,6 +197,9 @@ struct FXLEffect {
         return IsPooled(handle) ? *m_ppPoolParameters : m_pParameters;
     }
     FXLParameter* GetParameter(FXLHANDLE handle) const { return GetParameters(handle) + (handle >> 18); }
+    const char* GetAnnotationText(FXLHANDLE annotation) const {
+        return m_pAnnotationTexts + 4 * m_pAnnotations[annotation >> 18].m_register;
+    }
     FXLConstant* GetConstants(FXLHANDLE handle) const { return IsPooled(handle) ? *m_ppPoolConstants : m_pConstants; }
     FXLConstant* GetConstant(FXLHANDLE handle) const {
         return GetConstants(handle) + GetParameter(handle)->m_register;
@@ -203,7 +223,7 @@ struct FXLPARAMETER_DESC {
     uint32_t    m_rows;             // +0x10
     uint32_t    m_columns;          // +0x14
     uint32_t    m_elementCount;     // +0x18
-    uint32_t    m_unk1C;            // +0x1C
+    uint32_t    m_annotationCount;  // +0x1C
     uint32_t    m_flags;            // +0x20  bit 0 = in the pool
     uint32_t    m_unk24;            // +0x24
 
@@ -213,6 +233,8 @@ struct FXLPARAMETER_DESC {
 // Copies of the library's inline functions. The pool is the first argument where there is no effect.
 FXLHANDLE FXLEffect_GetParameterHandle(const FXLEffect* pEffect, const char* pName);        // @ 0x82158F78
 FXLHANDLE FXLEffectPool_GetParameterHandle(const FXLEffectPool* pPool, const char* pName);  // @ 0x82159340
+/** Annotation of a parameter, technique or pass, or of the effect (0). Returns 0 if there is none with this name. */
+FXLHANDLE FXLEffect_GetAnnotation(const FXLEffect* pEffect, FXLHANDLE owner, const char* pName);  // @ 0x821590F8
 void FXLEffect_GetVector(const FXLEffect* pEffect, FXLHANDLE handle, float* pOut);          // @ 0x82159480
 void FXLEffect_SetVectorArray(FXLEffect* pEffect, FXLHANDLE handle, const FXLConstant* pVectors,
                               uint32_t count);                                              // @ 0x82159558
@@ -230,6 +252,8 @@ void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass);                   
 // Library functions, not rewritten.
 extern "C" {
 void    FXLEffect_FlushConstants(FXLEffect* pEffect);                                       // @ 0x82446370
+/** Reads a number as its own type: int32_t or float. */
+void    FXLEffect_GetScalar(const FXLEffect* pEffect, FXLHANDLE handle, void* pOut);        // @ 0x82446330
 int32_t FXLEffect_Release(FXLEffect* pEffect);                                              // @ 0x82445BF8
 int32_t FXLEffect_Clone(const FXLEffect* pEffect, FXLEffect** ppClone);                     // @ 0x82445D00
 int32_t FXLCreateEffect(void* pDevice, const void* pData, FXLEffectPool* pPool, FXLEffect** ppEffect);  // @ 0x82445778

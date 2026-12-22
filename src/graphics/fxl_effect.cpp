@@ -161,11 +161,43 @@ void FXLEffect_GetParameterDesc(const FXLEffect* pEffect, FXLHANDLE handle, FXLP
         pDesc->m_elementCount = pParameter->GetElementCount();
     }
 
-    if (pEffect->m_unk264 == 0) {
-        pDesc->m_unk1C = 0;
+    if (pEffect->m_annotationCount == 0) {
+        pDesc->m_annotationCount = 0;
     } else {
-        pDesc->m_unk1C = pooled ? pEffect->m_pPoolSemantics[entry] : info >> 21;
+        pDesc->m_annotationCount = pooled ? pEffect->m_pPoolAnnotationCounts[entry] : pParameter->GetAnnotationCount();
     }
+}
+
+/** FXLEffect_GetAnnotation @ 0x821590F8 | size: 0x248 */
+FXLHANDLE FXLEffect_GetAnnotation(const FXLEffect* pEffect, FXLHANDLE owner, const char* pName) {
+    uint32_t count;
+    uint32_t first = 0;
+    const uint32_t entry = owner >> 18;
+    if (owner == 0) {
+        count = pEffect->m_ownAnnotationCount;
+    } else if ((owner & FXLEffect::kTypeMask) == FXLEffect::kTechniqueHandle) {
+        count = pEffect->m_ppTechniques[entry]->m_annotationCount;
+        first = pEffect->m_pTechniqueAnnotations[entry];
+    } else if ((owner & FXLEffect::kTypeMask) == FXLEffect::kPassHandle) {
+        count = pEffect->m_pPasses[entry].m_annotationCount;
+        first = pEffect->m_pPassAnnotations[entry];
+    } else if (!FXLEffect::IsPooled(owner)) {
+        count = pEffect->m_pParameters[entry].GetAnnotationCount();
+        first = pEffect->m_pParameterAnnotations[entry];
+    } else {
+        count = pEffect->m_annotationCount != 0 ? pEffect->m_pPoolAnnotationCounts[entry] : 0;
+        first = pEffect->m_pPoolAnnotations[entry];
+    }
+
+    uint32_t index = first;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (strcmp(pEffect->m_ppAnnotationNames[index], pName) == 0) {
+            return index << 18 | FXLEffect::kAnnotationHandle;
+        }
+        const FXLParameter& annotation = pEffect->m_pAnnotations[index];
+        index += annotation.IsContainer() ? annotation.m_register : 1;
+    }
+    return 0;
 }
 
 /**

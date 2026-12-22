@@ -26,8 +26,8 @@ int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            
 int32_t FXLEffectPool_E9F8(FXLEffectPool* pPool, FXLHANDLE parameter, int32_t unk);  // @ 0x8243E9F8
 extern void*    g_pGrcDeviceAlt;            // @ 0x825EBA9C  default viewport
 extern int32_t  lbl_825EB97C;               // @ 0x825EB97C  number of open grcBeginScreenSpace calls
-extern uint32_t g_grmShaderFx_activeState;  // @ 0x825EBA68  a shader has replaced the immediate technique
-extern int32_t  g_grmShaderFx_frameCounter; // @ 0x825C9010
+class grmShader;
+extern grmShader* g_pActiveShader;          // @ 0x825EBA68  its technique replaces the immediate one
 }
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  current viewport
 
@@ -47,7 +47,7 @@ sysParam PARAM_multisample("multisample");          // @ 0x825CA5CC
 sysParam PARAM_fpz("fpz");                          // @ 0x825CA5E0
 
 static D3DPRESENT_PARAMETERS s_presentParameters;   // @ 0x825EB900
-static D3DVertexDeclaration* s_pVertexDeclaration = nullptr;  // @ 0x825EB98C  the current one
+D3DVertexDeclaration* g_pVertexDeclaration = nullptr;  // @ 0x825EB98C  the current one
 D3DVertexDeclaration* g_pQuadDeclaration = nullptr;
 D3DVertexDeclaration* g_pImmediateDeclaration = nullptr;
 
@@ -132,13 +132,6 @@ void grcDevice_ReleaseVertexDeclaration(D3DVertexDeclaration*& pDeclaration) {
         thunk_DbgBreakPoint();
     }
     pDeclaration = nullptr;
-}
-
-void grcDevice_SetVertexDeclaration(D3DVertexDeclaration* pDeclaration) {
-    if (pDeclaration != s_pVertexDeclaration) {
-        s_pVertexDeclaration = pDeclaration;
-        D3DDevice_SetVertexDeclaration(g_pD3DDevice, pDeclaration);
-    }
 }
 
 // ── Start and end ────────────────────────────────────────────────────────────────────────────────
@@ -346,8 +339,8 @@ static void ReleaseLast(grcRenderTarget*& pTarget) {
 /** grcDevice_shutdown @ 0x8214FA58 | size: 0x1D4 */
 void grcDevice_shutdown() {
     g_grcLightColorVar = 0;
-    if (s_pVertexDeclaration != nullptr) {
-        s_pVertexDeclaration = nullptr;
+    if (g_pVertexDeclaration != nullptr) {
+        g_pVertexDeclaration = nullptr;
         D3DDevice_SetVertexDeclaration(g_pD3DDevice, nullptr);
     }
     g_imEffect.Shutdown();
@@ -386,7 +379,7 @@ void grcDevice_shutdownAlt() {
 
 /** grcDevice_BeginFrame @ 0x8214FC30 | size: 0x60 */
 void grcDevice_BeginFrame() {
-    s_pVertexDeclaration = nullptr;
+    g_pVertexDeclaration = nullptr;
     D3DDevice_SetRenderTarget(g_pD3DDevice, 0, g_pBackBufferSurface);
     D3DDevice_SetDepthStencilSurface(g_pD3DDevice, g_pDepthBufferSurface);
     grcState_Reset();
@@ -403,7 +396,7 @@ static void UnpackColor(uint32_t argb, float (&color)[4]) {
 
 /** grcDevice_EndFrame @ 0x8214FC90 | size: 0x370 */
 void grcDevice_EndFrame(const grcResolveFlags* pClearFlags) {
-    ++g_grmShaderFx_frameCounter;
+    ++g_grcFrameCounter;
 
     // Nothing may stay in use between two frames.
     D3DDevice* const pDevice = g_pD3DDevice;
@@ -514,7 +507,7 @@ void grcBeginScreenSpace() {
         return;
     }
     g_pD3DDevice->SetRenderState(D3DRS_VIEWPORTENABLE, 0);
-    if (g_grmShaderFx_activeState == 0) {
+    if (g_pActiveShader == nullptr) {
         grcBindImmediateTechnique(&g_imEffect, s_drawBlitTechnique);
     }
 }

@@ -196,7 +196,7 @@ void grcEffect::GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, ui
             type = kTexture;
             break;
     }
-    unk = desc.m_unk1C;
+    unk = desc.m_annotationCount;
     isGlobal = (desc.m_flags & 1) != 0;
 }
 
