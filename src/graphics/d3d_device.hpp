@@ -195,6 +195,17 @@ struct D3DResource {
     uint32_t GetMipAddress() const { return m_mipAddress & 0xFFFFF000; }
 };
 
+/** The part of a resource that a vertex or index buffer has. 20 bytes. */
+struct D3DBuffer {
+    uint32_t m_common;   // +0x00  as D3DResource
+    uint32_t m_fence;    // +0x04
+    uint32_t m_unk08;    // +0x08
+    uint32_t m_address;  // +0x0C  of a vertex buffer: bits 0-1 are 3
+    uint32_t m_size;     // +0x10  of a vertex buffer: bits 2-25, and bit 1 is set
+
+    D3DResource* AsResource() { return reinterpret_cast<D3DResource*>(this); }
+};
+
 /** What a surface or a texture level looks like. */
 struct D3DSURFACE_DESC {
     D3DFORMAT m_format;       // +0x00
@@ -269,6 +280,12 @@ uint32_t D3DResource_AddRef(D3DResource* pResource);                            
 uint32_t D3DResource_Release(D3DResource* pResource);                                      // @ 0x82352EE0
 void     D3DResource_Destroy(D3DResource* pResource);                                      // @ 0x82352708
 void     D3DResource_InvalidateGpuCache(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
+/** Waits until the GPU does not use a buffer any more, and returns the address for the processor. The library has no
+ *  public name for it. @ 0x823529E0 */
+void*    D3DBuffer_Lock(D3DBuffer* pBuffer, uint32_t fence, uint32_t reason, uint32_t flags, uint32_t address,
+                        uint32_t mipAddress, uint32_t firstByte, uint32_t size, uint32_t unk9, uint32_t unk10);
+D3DBuffer* D3DDevice_CreateVertexBuffer(uint32_t size, uint32_t usage);                    // @ 0x82353010
+D3DBuffer* D3DDevice_CreateIndexBuffer(uint32_t size, uint32_t usage, uint32_t format);    // @ 0x82353140
 void     D3DDevice_SetViewport(D3DDevice* pDevice, const D3DVIEWPORT9* pViewport);         // @ 0x82355ED0
 void     D3DDevice_SetRenderTarget(D3DDevice* pDevice, uint32_t index, D3DResource* pSurface);  // @ 0x82356290
 void     D3DDevice_SetDepthStencilSurface(D3DDevice* pDevice, D3DResource* pSurface);      // @ 0x823565F8
