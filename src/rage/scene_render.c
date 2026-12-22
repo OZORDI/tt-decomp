@@ -34,7 +34,7 @@
 /* Graphics device — beginScene @ 0x82305E78 */
 extern void    grcDevice_beginScene(void* pDevice);
 
-/* Graphics device — clear @ 0x82379290 */
+/* pongScrnTransitionMgr::ApplyNext @ 0x82379290 */
 extern void    grcDevice_clear(void* pDevice);
 
 /* gdGameData::IsOnlineMatch @ 0x821C9D68 */
@@ -135,10 +135,10 @@ extern void*    g_pRenderSetupObj;           /* @ 0x82606430 */
 extern void*    g_pGrcDevice_beginScene;     /* @ 0x8271A81C */
 
 /*
- * g_pGrcDevice_clear — grcDevice instance used for clear.
+ * g_pScreenTransitions — starts and ends the full-screen effects between two frames.
  * @ 0x8271A320.
  */
-extern void*    g_pGrcDevice_clear;          /* @ 0x8271A320 */
+extern void*    g_pScreenTransitions;        /* @ 0x8271A320 */
 
 /*
  * g_pStencilMgrObj — stencil manager; vtable slot 34 returns a bool
@@ -265,7 +265,7 @@ void rage_render_default(void)
     }
 
     /* 6. Clear the GPU framebuffer (colour, depth, and/or stencil). */
-    grcDevice_clear(g_pGrcDevice_clear);
+    grcDevice_clear(g_pScreenTransitions);
 
     /* 7. Store per-frame flags into the GPU command buffer. */
     pLoop = g_pShell;

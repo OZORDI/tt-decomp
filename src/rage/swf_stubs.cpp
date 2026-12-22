@@ -93,14 +93,6 @@ int32_t TextEntry_GetValue(void* a) { (void)a; return 0; }
 void* CreditsRoll_NotifyEntry(void* a, uint32_t b) { (void)a; (void)b; return nullptr; }
 
 // ── hudFlashBase_* ──────────────────────────────────────────────────────────
-void hudFlashBase_RenderElement(void* hudObj, int modeIndex, float param1, float param2,
-                                int flag1, int flag2, int flag3) {
-    (void)hudObj; (void)modeIndex; (void)param1; (void)param2; (void)flag1; (void)flag2; (void)flag3;
-}
-void hudFlashBase_0F08_g(void* hudObj, int modeIndex, float param1, float param2,
-                         int flag1, int flag2, int flag3) {
-    hudFlashBase_RenderElement(hudObj, modeIndex, param1, param2, flag1, flag2, flag3);
-}
 void hudFlashBase_DrawFlashOverlay(void* a, void* b, void* c, float d, int e) {
     (void)a; (void)b; (void)c; (void)d; (void)e;
 }

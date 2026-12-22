@@ -16,7 +16,6 @@
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
 extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
 extern void* g_pCharDataMgr;                        // @ 0x8271A2E4  list of characters
-extern void* lbl_8271A320;                          // @ 0x8271A320  full-screen fade
 extern void* g_pLevelMgr;                           // @ 0x82606564  see DrawBackground
 
 // Command line option "noplayerdraw": { name, value, ... }.
@@ -33,22 +32,6 @@ struct CharacterListView {
     uint8_t m_unk00[0x1C];
     int32_t m_characterCount;                       // +0x1C
 };
-
-struct FadeView {
-    uint8_t m_unk00[0x10];
-    int32_t m_unk10;                                // +0x10  -1 in both while idle
-    int32_t m_unk14;                                // +0x14
-};
-
-struct ScreenCaptureView {
-    uint8_t m_unk00[0x18];
-    uint8_t m_unk18;                                // +0x18
-};
-
-bool IsFading() {
-    const FadeView* const fade = static_cast<FadeView*>(lbl_8271A320);
-    return fade->m_unk10 != -1 || fade->m_unk14 != -1;
-}
 
 // Calls slot 29 of one of two objects kept at +0x4C and +0x40. What they are
 // has not been worked out.
@@ -156,7 +139,7 @@ bool pongFrontendContext::HasCharacter(int slot) {
 void pongFrontendContext::OnPostUpdate() {
     typedef void (*PlayerMethod)(PlayerView* player, int unk1, int unk2);
 
-    if (g_pShell->m_bSkipRender || static_cast<ScreenCaptureView*>(g_pScreenCaptureMgr)->m_unk18) {
+    if (g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         return;
     }
 
@@ -177,7 +160,7 @@ void pongFrontendContext::OnDraw() {
 
     DismissPageGroup(g_ui_context);
     m_pHud->Draw();
-    if (IsFading()) {
+    if (g_pScreenTransitions->IsRunning()) {
         return;
     }
     if (m_playersShown != 0) {

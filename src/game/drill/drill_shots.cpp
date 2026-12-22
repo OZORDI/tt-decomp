@@ -66,7 +66,7 @@ void pongDrillServeBase::Update(float seconds) {
         }
     }
 
-    if (m_areTargetsPending && !ScreenFade()->IsRunning()) {
+    if (m_areTargetsPending && !g_pScreenTransitions->IsRunning()) {
         m_areTargetsPending = false;
         pongTrainingDrill::SetUpTableTargets();
         g_pTableTargets->m_isVisible = true;

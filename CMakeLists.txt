@@ -312,9 +312,9 @@ set(SOURCES
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp
     src/game/pong_render.cpp
-    src/game/pong_scrn_trans_swipe.cpp
     src/game/pong_scrn_trans_swipe_data.cpp
-    src/game/pong_scrn_trans_crossfade.cpp
+    src/game/screen_capture.cpp
+    src/game/screen_transition.cpp
     src/game/gd_data.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
@@ -457,11 +457,11 @@ set(SOURCES
 # Swipe color interpolation uses explicit std::fma; other pairs stay separate.
 if(MSVC)
     set_property(SOURCE
-        src/game/pong_scrn_trans_swipe.cpp src/game/pong_scrn_trans_crossfade.cpp
+        src/game/screen_transition.cpp
         APPEND_STRING PROPERTY COMPILE_FLAGS " /fp:strict")
 else()
     set_property(SOURCE
-        src/game/pong_scrn_trans_swipe.cpp src/game/pong_scrn_trans_crossfade.cpp
+        src/game/screen_transition.cpp
         APPEND_STRING PROPERTY COMPILE_FLAGS " -ffp-contract=off")
 endif()
 

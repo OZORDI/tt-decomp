@@ -14,7 +14,6 @@ void grcDevice_beginGPUPass(void* pScene);                  // @ 0x82305D50
 void pgStreamer_cancelBracket(void* pStream, int32_t mode);   // @ 0x8242C3B8  waits; -1 = without a limit
 void pgStreamer_openBracket(void* pStream);                 // @ 0x82566DC0
 extern uint32_t g_pCamActionsFlags;                         // @ 0x825D07D0
-extern const float g_defaultViewportRect[4];                // @ 0x8261A0C0
 }
 
 // ── Scene drawn over the game ────────────────────────────────────────────────────────────────────
@@ -100,57 +99,6 @@ extern "C" void grcDevice_beginScene(sceneRenderer* pScene) {
     if (g_pShell->m_pLock != nullptr && g_pShell->m_pLock->m_bIsActive) {
         pgStreamer_openBracket(g_pShell->m_pLock->m_pHandle);
     }
-}
-
-// ── Object that changes at the start of a frame ──────────────────────────────────────────────────
-
-/** One of the objects in clearQueue; only the slots used here. */
-struct clearEntry {
-    virtual ~clearEntry();      // [0]
-    virtual void vfn_1();
-    virtual void vfn_2();       // [2]  becomes the current one
-    virtual void vfn_3();
-    virtual void vfn_4();
-    virtual void vfn_5();       // [5]  is not the current one any more
-
-    uint32_t m_unk04[3];
-    float    m_unk10[4];        // +0x10
-    float    m_unk20[4];        // +0x20
-};
-
-struct clearQueue {
-    clearEntry* m_pEntries[4];  // +0x00
-    int32_t     m_current;      // +0x10  -1 = none
-    int32_t     m_next;         // +0x14
-    float       m_unk18[4];     // +0x18  copied to m_unk10 of the next entry
-    float       m_unk28[4];     // +0x28  copied to m_unk20
-    bool        m_bIsPending;   // +0x38
-};
-
-/** grcDevice_clear @ 0x82379290 | size: 0x190 */
-extern "C" void grcDevice_clear(clearQueue* pQueue) {
-    hostWindow_Clear();
-    if (!pQueue->m_bIsPending) {
-        return;
-    }
-    if (pQueue->m_current != -1) {
-        pQueue->m_pEntries[pQueue->m_current]->vfn_5();
-    }
-    pQueue->m_current = pQueue->m_next;
-    if (pQueue->m_current != -1) {
-        clearEntry* const pEntry = pQueue->m_pEntries[pQueue->m_current];
-        for (int i = 0; i < 4; ++i) {
-            pEntry->m_unk10[i] = pQueue->m_unk18[i];
-            pEntry->m_unk20[i] = pQueue->m_unk28[i];
-        }
-        pEntry->vfn_2();
-    }
-    pQueue->m_next = -1;
-    for (int i = 0; i < 4; ++i) {
-        pQueue->m_unk18[i] = g_defaultViewportRect[i];
-        pQueue->m_unk28[i] = g_defaultViewportRect[i];
-    }
-    pQueue->m_bIsPending = false;
 }
 
 // ── pongSurface ──────────────────────────────────────────────────────────────────────────────────

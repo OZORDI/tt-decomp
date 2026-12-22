@@ -29,6 +29,7 @@
  */
 
 #include "pong_game_internal.hpp"
+#include "game/screen_transition.hpp"
 
 // ────────────────────────────────────────────────────────────────────────────
 // pongGameState / pongGameContext / pongGame — declared in pong_game.hpp
@@ -172,24 +173,8 @@ void game_CheckNetworkAndTransitionToState6(void* stateObj) {
         extern void fsmMachine_SetNextState(void* ctx, int32_t stateIdx);
         fsmMachine_SetNextState(hsmContext, 6);
 
-        // Load network client pointer from global
-        extern void* lbl_8271A320;  // @ 0x8271A320
-        void* networkClient = lbl_8271A320;
-
-        // Check player indices at offsets +16 and +20
-        int32_t playerIdx1 = *(int32_t*)((uint8_t*)networkClient + 16);
-        int32_t playerIdx2 = *(int32_t*)((uint8_t*)networkClient + 20);
-
-        // If both indices are -1, network is not fully initialized
-        bool networkNotReady = (playerIdx1 == -1 && playerIdx2 == -1);
-
-        if (!networkNotReady) {
-            // Network has at least one player - call utility function
-            extern void util_94B8(int32_t param1, int32_t param2, uint64_t* data1, uint64_t* data2);
-            extern uint64_t lbl_8261A0C0[2];  // @ 0x8261A0C0 (16-byte buffer)
-
-            // Call with parameters: (2, 1, data, data)
-            util_94B8(2, 1, lbl_8261A0C0, lbl_8261A0C0);
+        if (!g_pScreenTransitions->IsRunning()) {
+            g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
         }
 
         // Check input object status

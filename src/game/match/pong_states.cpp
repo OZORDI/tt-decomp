@@ -14,29 +14,13 @@ extern "C" void FadePageGroupOut(void* uiContext, float unkF1, int unk1, int unk
 
 extern int g_creditsScreenVersion;                  // @ 0x82606520  "CreditsScreen" in versions.xml
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
-extern const uint8_t g_defaultViewportRect[16];     // @ 0x8261A0C0  16 zero bytes in the image
-
-// Full-screen fade object at 0x8271A320. -1 in both fields means it is idle.
-struct ScreenFadeView {
-    uint8_t m_unk00[0x10];
-    int32_t m_unk10;                                // +0x10
-    int32_t m_unk14;                                // +0x14
-};
-extern void* lbl_8271A320;                          // @ 0x8271A320
-extern void util_94B8(void* fade, int unk1, int unk2, const void* rectA, const void* rectB); // @ 0x823794B8
 
 namespace {
-
-// pongScreenCaptureMgr, reached through g_pScreenCaptureMgr.
-struct ScreenCaptureView {
-    uint8_t m_unk00[0x18];
-    uint8_t m_unk18;                                // +0x18
-};
 
 // The credits stand still while rendering is skipped or a screen capture sets
 // this flag.
 bool IsScreenBlocked() {
-    return g_pShell->m_bSkipRender != 0 || static_cast<ScreenCaptureView*>(g_pScreenCaptureMgr)->m_unk18 != 0;
+    return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
 const uint16_t kMessageCloseMenus = 0x2019;         // also closes most dialogs
@@ -80,9 +64,8 @@ void pongCreditsContext::OnUpdate() {
 
     fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
 
-    const ScreenFadeView* fade = static_cast<ScreenFadeView*>(lbl_8271A320);
-    if (fade->m_unk10 == -1 && fade->m_unk14 == -1) {
-        util_94B8(lbl_8271A320, 2, 1, g_defaultViewportRect, g_defaultViewportRect);
+    if (!g_pScreenTransitions->IsRunning()) {
+        g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }
 }
 

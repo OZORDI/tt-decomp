@@ -14,11 +14,8 @@
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 
-extern void util_94B8(void* fade, int unk1, int unk2, const void* rectA, const void* rectB);  // @ 0x823794B8
-
 extern void* lbl_826063A4;                      // @ 0x826063A4  not identified; flag at +0x220
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-extern const uint8_t g_defaultViewportRect[16]; // @ 0x8261A0C0  zeros
 
 namespace {
 
@@ -85,8 +82,8 @@ void pongTrainingDrill::Begin() {
     g_pTableTargets->m_unk16 = true;
     g_pTableTargets->m_isVisible = HasTableTargets();
 
-    if (!ScreenFade()->IsRunning()) {
-        util_94B8(lbl_8271A320, 2, 1, g_defaultViewportRect, g_defaultViewportRect);
+    if (!g_pScreenTransitions->IsRunning()) {
+        g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }
     SendDrillMessage(MESSAGE_DRILL_BEGIN);
 }

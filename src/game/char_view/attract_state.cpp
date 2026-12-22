@@ -58,9 +58,9 @@ void pongAttractContext::OnUpdate() {
 
     fsmMachine_SetNextState(m_pOwner->m_pMachine, GAME_STATE_FRONTEND);
     if (m_isButtonPressed) {
-        StartScreenFade(2, 1);
+        StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     } else {
-        StartScreenFade(1, 0);
+        StartTransition(pongScrnTransitionMgr::TRANSITION_FADE_IN, false);
     }
 }
 

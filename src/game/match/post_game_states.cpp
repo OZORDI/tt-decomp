@@ -5,6 +5,7 @@
 
 #include "pong_match_internal.hpp"
 #include "game/match/match_score.hpp"
+#include "game/screen_transition.hpp"
 
 // ═════════════════════════════════════════════════════════════════════════════
 // statePostGame — Post-game state machine functions
@@ -291,23 +292,8 @@ void statePostGame_PostGameCheck(void* self) { // @ 0x8210C738
     }
 
     if (!isFinalGameWinner) {
-        // Check unlock eligibility: two slot IDs at +16 and +20
-        void* unlockData = g_pMatchResultData;
-        int unlockSlot1 = *(int*)((char*)unlockData + 16);
-        int unlockSlot2 = *(int*)((char*)unlockData + 20);
-
-        // If either slot has content (not -1), pending unlocks exist
-        bool hasUnlockPending = !(unlockSlot1 == -1 && unlockSlot2 == -1);
-
-        if (hasUnlockPending) {
-            // Content to unlock — will be handled by subsequent state
-        } else {
-            // No unlocks pending — show progression/continue dialog
-            ShowUnlockProgressDialog(
-                unlockData, 2, 1,
-                g_unlockDialogParams[0], g_unlockDialogParams[1],
-                g_unlockDialogParams[0], g_unlockDialogParams[1],
-                0);
+        if (!g_pScreenTransitions->IsRunning()) {
+            g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
         }
     }
 

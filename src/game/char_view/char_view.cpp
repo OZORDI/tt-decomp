@@ -438,7 +438,7 @@ void pongCharViewContext::Enter() {
 /** pongCharViewContext::Leave @ 0x8230C400 | size: 0x8C */
 void pongCharViewContext::Leave() {
     fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
-    StartScreenFade(2, 1);
+    StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
 }
 
 /** The first slot is seen from afar, the second from close by. */

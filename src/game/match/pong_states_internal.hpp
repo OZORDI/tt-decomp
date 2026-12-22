@@ -8,10 +8,11 @@
 #include "pong_context.hpp"
 #include "pong_states.hpp"
 #include "rage/game_loop_types.h"
+#include "../screen_capture.hpp"
+#include "../screen_transition.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_ui_context;                  // @ 0x8271A81C  decides which screen is drawn and fades it
-extern void* g_pScreenCaptureMgr;           // @ 0x8271A344  rage::atSingleton<pongScreenCaptureMgr>
 
 extern void rage_debugLog(const void* fmt, ...);                    // @ 0x8240E6D0, no-op in the shipped game
 extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800 (was hsmContext_SetNextState)

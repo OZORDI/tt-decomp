@@ -102,9 +102,7 @@ void* g_pMotionRangeMgr = NULL;  // @ 0x8271A30C
 void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
 void* g_pShotDataMgr = NULL;  // @ 0x8271A314  camera shot sets
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
-void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
-TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
-TT_SAME_OBJECT(g_pMatchResultData, lbl_8271A320);
+void* g_pScreenTransitions = NULL;  // @ 0x8271A320  pongScrnTransitionMgr
 void* g_pStatsMgr = NULL;   // @ 0x8271A324
 void* g_pPongNet = NULL;    // @ 0x8271A328
 void* g_pAIDataMgr = NULL;        // @ 0x8271A330
@@ -165,7 +163,6 @@ TT_ALIGN16 uint32_t lbl_8261A0C0[4] = {0};  // @ 0x8261A0C0
 TT_SAME_OBJECT(g_msgSinkTemplate, lbl_8261A0C0);
 TT_SAME_OBJECT(g_sceneResetMatrix, lbl_8261A0C0);
 TT_SAME_OBJECT(g_defaultViewportRect, lbl_8261A0C0);
-TT_SAME_OBJECT(g_unlockDialogParams, lbl_8261A0C0);
 
 // ============================================================================
 // Drills.
