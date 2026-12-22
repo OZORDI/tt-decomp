@@ -83,6 +83,9 @@ bool IsCreatureState3Active(void* player) {
 
 // ── HitDataMessage ──────────────────────────────────────────────────────────
 
+/** HitDataMessage::HitDataMessage @ 0x823B59F8 | size: 0x58 */
+HitDataMessage::HitDataMessage() = default;
+
 /** HitDataMessage::Read @ 0x823B5B58 | size: 0x80 */
 void HitDataMessage::Read(Buffer& buffer) {
     ReadTime(buffer);

@@ -26,6 +26,16 @@ struct NetTimerBase {
     virtual float GetTime() = 0;               // [2]
     virtual netClockTime GetClockTime() = 0;   // [3]  GetTime() as whole and fractional seconds
 
+    /** Time at the start of the frame. Inlined in the original. */
+    float GetFrameTime() const { return m_fraction + static_cast<float>(m_seconds); }
+    /** Moves the time by some seconds. Inlined in the original. */
+    void Advance(float seconds) {
+        netClockTime time{m_seconds, m_fraction};
+        time.Add(seconds);
+        m_seconds = time.m_seconds;
+        m_fraction = time.m_fraction;
+    }
+
     int32_t m_seconds = 0;                // +0x04
     float   m_fraction = 0.0f;            // +0x08
     float   m_formattedTime = 0.0f;       // +0x0C  time shown by m_text
@@ -33,26 +43,32 @@ struct NetTimerBase {
 };
 
 /**
- * Part of NetTimer, 0x3C bytes. The values with a name are what the other machine
- * sends with the match time messages; the others are only known from the
- * constructor.
+ * Keeps this machine from running ahead of the other one. If its frame rate is
+ * higher, or if the messages take long, it sleeps through a frame now and then. The
+ * frame rate and the latency come with the match time messages.
  */
 struct NetPeerTiming {
-    int32_t m_unk00 = 0;                  // +0x00
-    float   m_unk04 = 0.0f;               // +0x04
-    int32_t m_unk08 = -1;                 // +0x08
-    int32_t m_unk0C = -1;                 // +0x0C
-    float   m_unk10 = 60.0f;              // +0x10
-    float   m_frameRatio = 60.0f;         // +0x14  see MatchTimeSyncMessage::m_unk18
-    float   m_unk18 = 0.0f;               // +0x18  subtracted from the length of a frame
-    int32_t m_unk1C = 0;                  // +0x1C
-    float   m_unk20 = 0.0f;               // +0x20
-    float   m_unk24 = 0.0f;               // +0x24
+    void Reset();                         // @ 0x823CEB60
+    /** Counts how many frames to drop and chooses the next one. @ 0x823CEBF8 */
+    void Update(float frameLength);
+    /** Sleeps if this frame is the chosen one. @ 0x823CEDE0 */
+    void DropFrame();
+
+    int32_t m_framesAhead = 0;            // +0x00  frames to drop because of the frame rate
+    float   m_framesAheadFraction = 0.0f; // +0x04
+    int32_t m_lastDroppedFrame = -1;      // +0x08
+    int32_t m_nextDroppedFrame = -1;      // +0x0C
+    float   m_frameRate = 60.0f;          // +0x10  of this machine
+    float   m_otherFrameRate = 60.0f;     // +0x14  see MatchTimeSyncMessage::m_unk18
+    float   m_sleptTime = 0.0f;           // +0x18  seconds, subtracted from the length of the frame
+    int32_t m_sleepMs = 0;                // +0x1C
+    float   m_sleepMsFraction = 0.0f;     // +0x20
+    float   m_sleepError = 0.0f;          // +0x24  ms that the last sleeps were too short
     float   m_latency = 0.001f;           // +0x28  seconds one way, see MatchTimeSyncRequestMessageEx
-    float   m_unk2C = 0.0f;               // +0x2C
-    int32_t m_unk30 = 0;                  // +0x30
-    bool    m_unk34 = false;              // +0x34
-    void*   m_hEvent = nullptr;           // +0x38  kernel event, manual reset, set at first
+    float   m_latencyFraction = 0.0f;     // +0x2C
+    int32_t m_latencyFrames = 0;          // +0x30  frames to drop because of the latency
+    bool    m_isEnabled = false;          // +0x34
+    void*   m_hEvent = nullptr;           // +0x38  kernel event, manual reset, guards the values
 };
 
 /**
@@ -63,6 +79,7 @@ struct NetTimer : NetTimerBase {
     NetTimer();                                // @ 0x8239BFC0
     ~NetTimer() override;                      // [0] @ 0x8239C128
     void Reset() override;                     // [1] @ 0x8239C1D8
+    void StartFrame();                         // inlined in the original
     float GetTime() override;                  // [2] @ 0x8239C270
     netClockTime GetClockTime() override;      // [3] @ 0x8239C2C0
 
@@ -74,10 +91,10 @@ struct NetTimer : NetTimerBase {
     FrameTimeEstimate* m_pFrameTime;           // +0x50
     float              m_frameLength;          // +0x54  seconds
     float              m_frameRate;            // +0x58  the inverse
-    FrameTimeEstimate* m_pUnkFrameTime;        // +0x5C  gets m_frameLength minus m_peer.m_unk18
+    FrameTimeEstimate* m_pUnkFrameTime;        // +0x5C  the same without the sleep of m_peer
     NetPeerTiming      m_peer;                 // +0x60
-    float              m_unk9C;                // +0x9C  starts as m_frameLength
-    float              m_unkA0;                // +0xA0  starts as m_frameRate
+    float              m_unsleptFrameLength;   // +0x9C  without the sleep of m_peer
+    float              m_unsleptFrameRate;     // +0xA0  the inverse
     int32_t            m_referenceCount = 0;   // +0xA4  match clocks that use this one
 
 private:
@@ -94,6 +111,7 @@ struct NetMatchTimer : NetTimerBase {
     float GetTime() override;                  // [2] @ 0x8239C4E8
     netClockTime GetClockTime() override;      // [3] @ 0x8239C568
 
+    void StartFrame();                         // inlined in the original
     void SetTime(const netClockTime& time);    // @ 0x8239C478, unless the clock is locked
 
     /** Sets the clock this one follows. Inlined in the original. */

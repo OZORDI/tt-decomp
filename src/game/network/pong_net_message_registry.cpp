@@ -20,6 +20,10 @@ netMessageType::netMessageType(const char* name) : m_name(name) {
     netMessageTypeRegistry::Get().Register(this);
 }
 
+netMessageType g_netNotifyDropMessageType{"netNotifyDropMessage"};   // linked @ 0x82583348
+netMessageType g_netNotifyConnectFailedMessageType{"netNotifyConnectFailedMessage"};   // linked @ 0x82583388
+netMessageType g_netNotifyOpenMessageType{"netNotifyOpenMessage"};   // linked @ 0x825833C8
+netMessageType g_netNotifyCloseMessageType{"netNotifyCloseMessage"};   // linked @ 0x82583408
 netMessageType g_netNotifyKillMessageType{"netNotifyKillMessage"};   // linked @ 0x82583448
 netMessageType g_netNotifyAckMessageType{"netNotifyAckMessage"};     // linked @ 0x82583488
 

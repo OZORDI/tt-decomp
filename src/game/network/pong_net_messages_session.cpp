@@ -4,12 +4,13 @@
  */
 #include "game/network/pong_net_messages_session.hpp"
 
+#include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
+#include "game/network/pong_net_spectator_client.hpp"
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 
 // Type descriptors for rlEvent_Init
 extern uint8_t lbl_825DEEB0[];                // @ 0x825DEEB0 — rage::snGamer
@@ -24,11 +25,13 @@ void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targe
 void SinglesNetworkClient_D910_g(void* sessionManager, void* sessionInfo,
                                  int localGamerIndex, bool unk);       // @ 0x823AD910
 void SinglesNetworkClient_6F48_w(void* session, void* localGamer);     // @ 0x823E6F48
-void* SinglesNetworkClient_1378_g(void* pongNet);                      // @ 0x82391378
 void SinglesNetworkClient_4E80_g(void* localGamer, int32_t value);     // @ 0x823B4E80
 void atSingleton_5338_g(void* gamer, netDataBlock* data);              // @ 0x823B5338
 
+netGamerId* PongNetRoundRobinCoordinator_CF68_g(void* sessionManager);  // @ 0x823ACF68, id of the opponent
+
 using pongnet::Field;
+using pongnet::PongNet;
 
 namespace {
 
@@ -118,17 +121,59 @@ void AcceptSpectatorMessage::Use() {
     Print();
 }
 
+/** Client in use, null if it is not the one of a spectator. */
+static SpectatorNetworkClient* GetSpectatorClient() {
+    return static_cast<SpectatorNetworkClient*>(
+        rlEvent_Init(PongNet::Get()->GetClient(), 0, lbl_825DEE1C, lbl_825DEE40, 0));
+}
+
 void AcceptSpectatorMessage::Apply() {
     pongnet::ApplyMatchSetup(m_setup);
-    if (Field<int32_t>(g_pPongNet, 0x24) != 1) {
+    if (PongNet::Get()->m_clientIndex != PongNet::kSpectator) {
         return;
     }
     void* localGamer = pongnet::GetLocalGamer();
-    void* client = rlEvent_Init(SinglesNetworkClient_1378_g(g_pPongNet), 0,
-                                lbl_825DEE1C, lbl_825DEE40, 0);
-    Field<netGamerId>(client, 0x1170) = m_gamers[0];
-    Field<netGamerId>(client, 0x1188) = m_gamers[1];
+    SpectatorNetworkClient* client = GetSpectatorClient();
+    client->m_gamers[0] = m_gamers[0];
+    client->m_gamers[1] = m_gamers[1];
     SinglesNetworkClient_4E80_g(localGamer, m_unk40);
+}
+
+/** AcceptSpectatorMessage::SetFromMatch @ 0x823BB528 | size: 0x1EC */
+void AcceptSpectatorMessage::SetFromMatch() {
+    constexpr int kLevel = 0x28, kUnk4C = 0x4C, kUnk50 = 0x50, kUnk58 = 0x58, kUnk5C = 0x5C;
+    constexpr int kIsHost = 0x14D;       // the offsets before are in the match settings, too
+    constexpr int kGamerId = 0x60;       // in a gamer
+    constexpr int kOpponentIndex = 0x1F4B4;   // in the session manager
+    constexpr int kSinglesMatch = 0, kSpectatorMatch = 2;
+
+    void* settings = pongnet::GetMatchSettings();
+    m_setup.m_players[0].m_character = static_cast<int8_t>(Field<int32_t>(settings, kUnk4C));
+    m_setup.m_players[0].m_unk01 = static_cast<int8_t>(Field<int32_t>(settings, kUnk50));
+    m_setup.m_players[1].m_character = static_cast<int8_t>(Field<int32_t>(settings, kUnk58));
+    m_setup.m_players[1].m_unk01 = static_cast<int8_t>(Field<int32_t>(settings, kUnk5C));
+    m_setup.m_level = static_cast<int8_t>(Field<int32_t>(settings, kLevel));
+    m_setup.m_unk05 = static_cast<int8_t>(PongNet::Get()->m_loadingState);
+    m_setup.m_isHost = Field<bool>(settings, kIsHost);
+    void* localGamer = pongnet::GetLocalGamer();
+    m_unk40 = pongnet::GetGamerValue(localGamer, pongnet::kGamerUnk48);
+
+    if (pongnet::GetNetworkCoordinator() == nullptr) {
+        return;
+    }
+    if (pongnet::GetNetworkMode() == kSinglesMatch) {
+        m_gamers[0] = Field<netGamerId>(localGamer, kGamerId);
+        void* manager = pongnet::GetSessionManager();
+        if (Field<int32_t>(manager, kOpponentIndex) != -1) {
+            m_gamers[1] = *PongNetRoundRobinCoordinator_CF68_g(manager);
+        } else {
+            m_gamers[1] = netGamerId();
+        }
+    } else if (pongnet::GetNetworkMode() == kSpectatorMatch) {
+        const SpectatorNetworkClient* client = GetSpectatorClient();
+        m_gamers[0] = client->m_gamers[0];
+        m_gamers[1] = client->m_gamers[1];
+    }
 }
 
 // ── DropSpectatorConnection ─────────────────────────────────────────────────

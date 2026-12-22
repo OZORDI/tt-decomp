@@ -8,17 +8,16 @@
 #include <cmath>
 #include <iterator>
 
+#include "game/network/pong_net.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_bound_layout.hpp"
 
-extern void* g_pPongNet;                  // @ 0x8271A328 — PONGNET
 extern uint32_t g_playerManagerPtr;       // @ 0x826065E4 — guest address of the physics level
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 extern "C" const float g_identityMatrixRef[16];   // @ 0x825CB800
 
-void* SinglesNetworkClient_1378_g(void* pongNet);                         // @ 0x82391378
 
 using pongGuest::CallVirtual;
 using pongnet::Field;
@@ -324,8 +323,8 @@ void pongRemotePlayer::MoveTo(const vec3& position, const vec3& velocity) {
         return;
     }
     float delay = 0.0f;
-    if (Field<int32_t>(g_pPongNet, 0x24) == 0) {
-        auto* client = static_cast<LogicNetworkClient*>(SinglesNetworkClient_1378_g(g_pPongNet));
+    if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSingles) {
+        auto* client = pongnet::PongNet::Get()->GetClient();
         const int32_t connection = Field<int32_t>(client, 0x3E0);
         const uint16_t ping = connection != NetworkClient::kNoConnection
                                   ? LogicNetworkClient::GetPing(connection) : 0;

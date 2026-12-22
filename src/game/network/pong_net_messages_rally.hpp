@@ -18,6 +18,8 @@ class HitDataMessage final : public PooledNetMessage<HitDataMessage, PongNetMess
 public:
     static constexpr const char* kTypeName = "HitDataMessage";
 
+    HitDataMessage();                      // @ 0x823B59F8
+
     void Read(Buffer& buffer) override;     // @ 0x823B5B58
     void Write(Buffer& buffer) override;    // @ 0x823B5BD8
     void Print() override;                  // @ 0x823B5C40
@@ -51,7 +53,7 @@ public:
 
     bool CanUse() const;                    // @ 0x823B66E8
 
-    uint16_t m_rallyCount = 0;              // +0x0C
+    alignas(4) uint16_t m_rallyCount = 0;   // +0x0C
     uint8_t  m_gameCount = 0;               // +0x0E
     int16_t  m_servesThisGame = -1;            // +0x10
 };
@@ -94,7 +96,7 @@ public:
     void Use() override {}
     void Set(uint8_t playerIndex, float time) override;   // @ 0x823B6E50
 
-    uint16_t m_unk0C = 0;                   // +0x0C
+    alignas(4) uint16_t m_unk0C = 0;        // +0x0C
 };
 
 /** SignalReadyToServeMessage — vtable @ 0x8206F6BC */

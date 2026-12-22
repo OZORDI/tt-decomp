@@ -59,7 +59,7 @@ private:
     void ReleasePacket(Packet* packet);       // @ 0x823D3828
     void RemoveAt(int index);                 // inlined in the original
 
-    Packet*    m_pPending[kMaxPackets];       // +0x10  not sorted
+    alignas(16) Packet* m_pPending[kMaxPackets];       // +0x10  not sorted
     int32_t    m_pendingCount = 0;            // +0x60
-    PacketPool m_pool;                        // +0x70
+    alignas(16) PacketPool m_pool;                        // +0x70
 };

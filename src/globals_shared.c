@@ -122,6 +122,11 @@ void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 void* lbl_8271A81C = NULL;  // @ 0x8271A81C
 TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
 TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
+float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
+float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
+float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
+int32_t lbl_825C9014 = 1;        // @ 0x825C9014
+uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30

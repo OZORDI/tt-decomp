@@ -15,6 +15,12 @@ extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 
+extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
+extern uint32_t g_unk825CAEE0;                // @ 0x825CAEE0 — number of the frame
+
+void     pg_SleepYield(int milliseconds);     // @ 0x82566C80
+uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");   // @ 0x8242C3B8
+void     sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");          // @ 0x82566C40
 void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name);   // @ 0x82566C88
 void  sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");    // @ 0x82566F10
 }
@@ -37,6 +43,18 @@ uint64_t ReadTicks() {
     const auto now = std::chrono::steady_clock::now().time_since_epoch();
     return static_cast<uint64_t>(std::chrono::duration_cast<Ticks>(now).count());
 #endif
+}
+
+constexpr int kNoFrame = -1;
+constexpr int kInfinite = -1;
+
+/** Moves the whole part of `fraction` above 1 to `whole` once it exceeds 2. */
+void CarryFrames(int32_t& whole, float& fraction) {
+    if (fraction > 2.0f) {
+        const auto frames = static_cast<int32_t>(fraction - 1.0f);
+        whole += frames;
+        fraction -= static_cast<float>(frames);
+    }
 }
 
 void SetTextToZero(NetTimerBase& timer) {
@@ -83,8 +101,24 @@ void NetTimer::ReadFrameRate() {
     const float frameRate = Field<float>(g_pShell, 0x208);
     m_frameLength = 1.0f / frameRate;
     m_frameRate = frameRate;
-    m_unk9C = m_frameLength;
-    m_unkA0 = m_frameRate;
+    m_unsleptFrameLength = m_frameLength;
+    m_unsleptFrameRate = m_frameRate;
+}
+
+void NetTimer::StartFrame() {
+    const auto ticks = static_cast<int64_t>(ReadTicks() - m_frameStart);
+    m_frameStart = ReadTicks();
+    m_frameLength = static_cast<float>(ticks) * kSecondsPerTick;
+    m_frameRate = 1.0f / m_frameLength;
+    Advance(m_frameLength);
+    m_pFrameTime->Update(m_frameLength);
+
+    m_unsleptFrameLength = m_frameLength - m_peer.m_sleptTime;
+    m_unsleptFrameRate = 1.0f / m_unsleptFrameLength;
+    m_pUnkFrameTime->Update(m_unsleptFrameLength);
+
+    m_peer.m_frameRate = m_pUnkFrameTime->m_frameRate;
+    m_peer.Update(m_frameLength);
 }
 
 /** NetTimer::Reset @ 0x8239C1D8 | size: 0x98 */
@@ -119,6 +153,99 @@ netClockTime NetTimer::GetClockTime() {
     return time;
 }
 
+// ── NetPeerTiming ───────────────────────────────────────────────────────────
+
+/** NetPeerTiming::Reset @ 0x823CEB60 | size: 0x94 */
+void NetPeerTiming::Reset() {
+    m_isEnabled = false;
+    sysThread_WaitTimeout(m_hEvent, kInfinite);
+    m_framesAhead = 0;
+    m_framesAheadFraction = 0.0f;
+    m_lastDroppedFrame = kNoFrame;
+    m_nextDroppedFrame = kNoFrame;
+    m_frameRate = 60.0f;        // @ 0x825C4948
+    m_otherFrameRate = 60.0f;
+    m_sleptTime = 0.0f;
+    m_sleepMs = 0;
+    m_sleepMsFraction = 0.0f;
+    m_sleepError = 0.0f;
+    m_latency = 0.001f;
+    sysIpcSetEvent(m_hEvent);
+}
+
+/** NetPeerTiming::Update @ 0x823CEBF8 | size: 0x1E4 */
+void NetPeerTiming::Update(float frameLength) {
+    constexpr int kManyFrames = 5;   // more than these are dropped one after another
+
+    sysThread_WaitTimeout(m_hEvent, kInfinite);
+    if (m_isEnabled) {
+        const NetTuningData& tuning = *GetNetworkTuning();
+        m_sleptTime = 0.0f;
+
+        const float lead = m_frameRate - m_otherFrameRate;
+        if (lead > tuning.m_frameRateStallThreshold) {
+            m_framesAheadFraction += lead * frameLength;
+            CarryFrames(m_framesAhead, m_framesAheadFraction);
+        } else {
+            m_framesAheadFraction = 0.0f;
+            m_framesAhead = 0;
+        }
+
+        const float allowedFrames = tuning.m_latencyToStartFrameDrop;
+        if (m_latency > allowedFrames) {
+            const float excess = m_latency - g_cm_frameRate * allowedFrames;
+            m_latencyFraction += excess * tuning.m_latencyToFrameDropFactor * g_cm_frameRate * frameLength;
+            CarryFrames(m_latencyFrames, m_latencyFraction);
+        } else {
+            m_latencyFraction = 0.0f;
+            m_latencyFrames = 0;
+        }
+
+        const int32_t frames = m_latencyFrames + m_framesAhead;
+        if (frames <= 0) {
+            m_lastDroppedFrame = kNoFrame;
+            m_nextDroppedFrame = kNoFrame;
+        } else if (m_nextDroppedFrame == kNoFrame) {
+            const auto frame = static_cast<int32_t>(g_unk825CAEE0);
+            const bool wait = frames <= kManyFrames && frame == m_lastDroppedFrame + 1;
+            m_nextDroppedFrame = wait ? frame + 1 : frame;
+        }
+    }
+    sysIpcSetEvent(m_hEvent);
+}
+
+/** NetPeerTiming::DropFrame @ 0x823CEDE0 | size: 0x150 */
+void NetPeerTiming::DropFrame() {
+    constexpr float kFrameTime = 1.0f / 60.0f;   // @ 0x825CAF0C
+    constexpr int kShortestSleep = 2;
+
+    sysThread_WaitTimeout(m_hEvent, kInfinite);
+    if (m_isEnabled && m_nextDroppedFrame == static_cast<int32_t>(g_unk825CAEE0)) {
+        m_lastDroppedFrame = m_nextDroppedFrame;
+        m_nextDroppedFrame = kNoFrame;
+        if (m_framesAhead > 0) {
+            --m_framesAhead;
+        } else if (m_latencyFrames != 0) {
+            --m_latencyFrames;
+        }
+
+        const float sleep = kFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
+        m_sleepError = 0.0f;
+        m_sleepMs = static_cast<int32_t>(sleep);
+        m_sleepMsFraction = sleep - static_cast<float>(m_sleepMs);
+        if (m_sleepMs < kShortestSleep) {
+            m_sleepMs = kShortestSleep;
+        }
+
+        const uint64_t start = ReadTicks();
+        pg_SleepYield(m_sleepMs);
+        const auto ticks = static_cast<int64_t>(ReadTicks() - start);
+        m_sleptTime = static_cast<float>(ticks) * kSecondsPerTick;
+        m_sleepError += static_cast<float>(m_sleepMs) * 0.001f - m_sleptTime;   // seconds, unlike above
+    }
+    sysIpcSetEvent(m_hEvent);
+}
+
 // ── NetMatchTimer ───────────────────────────────────────────────────────────
 
 /** NetMatchTimer::~NetMatchTimer @ 0x8239C360 | size: 0x70 */
@@ -126,6 +253,14 @@ NetMatchTimer::~NetMatchTimer() {
     if (m_pSource != nullptr) {
         m_pSource->Release();
     }
+}
+
+void NetMatchTimer::StartFrame() {
+    if (m_isLocked || m_pSource == nullptr) {
+        return;
+    }
+    Advance(m_pSource->m_frameLength);
+    m_unk50 += m_pSource->m_frameLength;
 }
 
 /** NetMatchTimer::Reset @ 0x8239C3D0 | size: 0xA4 */

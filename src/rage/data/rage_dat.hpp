@@ -89,16 +89,4 @@ public:
  */
 bool dcamPolarCam_ProcessInput(::dcamPolarCam* camera, float deltaTime);
 
-class netBBAllocator {
-public:
-    virtual ~netBBAllocator();
-    virtual bool CanAllocate(std::uint32_t sizeBytes) const;
-    virtual void* Allocate(std::uint32_t sizeBytes);
-    virtual void* GetBufferBase() const;
-
-private:
-    class Backend;
-    Backend* m_pBackend = nullptr;
-};
-
 } // namespace rage

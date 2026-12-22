@@ -117,6 +117,7 @@ set(SOURCES
     src/rage/io/token_stream_fields.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
+    src/rage/network/netBBAllocator.cpp
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp
     src/rage/network/snSessionHelpers.cpp
@@ -242,7 +243,14 @@ set(SOURCES
     src/game/network/pongLiveManager.cpp
     src/game/network/pong_net_ack.cpp
     src/game/network/pong_net_averager.cpp
+    src/game/network/pong_net.cpp
     src/game/network/pong_net_ball_hits.cpp
+    src/game/network/pong_net_ball_owner.cpp
+    src/game/network/pong_net_connections.cpp
+    src/game/network/pong_net_gamer_data.cpp
+    src/game/network/pong_net_singles_client.cpp
+    src/game/network/pong_net_singles_events.cpp
+    src/game/network/pong_net_singles_messages.cpp
     src/game/network/pong_net_clock.cpp
     src/game/network/pong_net_message_queue.cpp
     src/game/network/pong_net_tuning.cpp

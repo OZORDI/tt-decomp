@@ -24,31 +24,6 @@ struct pongPresence {
     void**      vtable;           // +0x00
 };
 
-// ── SpectatorNetworkClient  [vtable @ 0x82070D14] ───
-struct SpectatorNetworkClient {
-    // ── virtual methods ──
-    virtual ~SpectatorNetworkClient();                  // [0] @ 0x823ca408
-    virtual void vfn_2();  // [2] @ 0x823ca530
-    virtual void vfn_3();  // [3] @ 0x823ca5e8
-    virtual void vfn_4();  // [4] @ 0x823ca628
-    virtual void vfn_5();  // [5] @ 0x823ca630
-    virtual void vfn_6();  // [6] @ 0x823caa48
-    virtual void vfn_7();  // [7] @ 0x823cc3c8
-    virtual void PostLoadChildren();  // [22] @ 0x823ca4c8
-};
-
-// ── PongNetGameModeManager  [2 vtables — template/MI] ───
-struct PongNetGameModeManager {
-    // ── virtual methods ──
-    virtual ~PongNetGameModeManager();                  // [0] @ 0x8239dd80
-    virtual void ScalarDtor(int flags); // [1] @ 0x8239def0
-    virtual void vfn_2();  // [2] @ 0x8239df30
-    virtual void vfn_3();  // [3] @ 0x8239df80
-    virtual void vfn_4();  // [4] @ 0x8239e008
-    virtual void vfn_5();  // [5] @ 0x8239e2a0
-    virtual void vfn_6();  // [6] @ 0x8239e260
-};
-
 // ── PongNetGameModeCoordinator  [vtable @ 0x8206D48C] ───
 // Confirmed methods: Reset
 struct PongNetGameModeCoordinator {

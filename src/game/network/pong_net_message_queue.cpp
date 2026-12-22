@@ -197,6 +197,9 @@ NetTimedMessageNode* NetTimedMessageSortedQueue::Find(const netMessageType& type
 
 // ── NetDataRequestQueue ─────────────────────────────────────────────────────
 
+/** NetDataRequestQueue::NetDataRequestQueue @ 0x823D2B28 | size: 0xBC */
+NetDataRequestQueue::NetDataRequestQueue() = default;
+
 NetDataRequestQueue::~NetDataRequestQueue() {
     Clear();
 }
@@ -351,12 +354,17 @@ void NetSpectatorSyncList::Add(int connection, const IsWaiting& isWaiting) {
     }
 }
 
-/** NetSpectatorSyncList::Start @ 0x823D28B0 | size: 0xD4 */
-void NetSpectatorSyncList::Start(int index) {
+netSpectatorSync* NetSpectatorSyncList::Get(int index) const {
     netSpectatorSync* sync = m_pFirst;
     for (int i = 0; i < index && sync != nullptr; ++i) {
         sync = sync->m_pNext;
     }
+    return sync;
+}
+
+/** NetSpectatorSyncList::Start @ 0x823D28B0 | size: 0xD4 */
+void NetSpectatorSyncList::Start(int index) {
+    netSpectatorSync* sync = Get(index);
     if (sync == nullptr) {
         return;
     }

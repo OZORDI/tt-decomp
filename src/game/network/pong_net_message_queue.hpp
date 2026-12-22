@@ -95,7 +95,7 @@ public:
         netDataRequest::IsReadyFunction m_function;
     };
 
-    NetDataRequestQueue() = default;             // @ 0x823D2B28
+    NetDataRequestQueue();                       // @ 0x823D2B28
     ~NetDataRequestQueue();                      // inlined in the original
     void Add(int32_t dataId, int connection, const IsReady& isReady);   // @ 0x823D2D20
     /** Starts to serve the next request unless one is being served. @ 0x823D2C48 */
@@ -147,11 +147,13 @@ public:
     void Add(int connection, const IsWaiting& isWaiting);
     void Update();                               // @ 0x823D25D0
     void Start(int index);                       // @ 0x823D28B0
+    /** Null if there are not that many. Inlined in the original. */
+    netSpectatorSync* Get(int index) const;
     void Clear();                                // @ 0x823D2528
 
     int32_t           m_count = 0;               // +0x00
     netSpectatorSync* m_pFirst = nullptr;        // +0x04
-    alignas(16) NetMessagePool<netSpectatorSync, kMaxSpectators> m_pool;   // +0x10
+    alignas(16) NetMessagePool<netSpectatorSync, kMaxSpectators> m_pool;   // +0x10, constructor @ 0x823D2A30
 
 private:
     void Unlink(netSpectatorSync* sync);         // inlined in the original
