@@ -1,0 +1,124 @@
+/**
+ * anim_math.hpp - matrix, quaternion and angle helpers used by the animation code
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * Matrices are 16 floats, row major, with the translation in elements 12..14.
+ * Only the x, y and z lanes carry meaning: the original leaves leftovers in
+ * the fourth lane of every row, so these functions do not write it.
+ * Quaternions are x, y, z, w.
+ */
+#pragma once
+
+// ── Matrices ────────────────────────────────────────────────────────────────
+
+/** out = local * parent, treating both as 3x4 transforms. out may alias either. @ 0x820DEDC0 */
+void pongCreatureInst_EDC0_g(void* out, void* local, void* parent);
+
+/** matrix = matrix * transform, in place. @ 0x820C3AD8 */
+void LocomotionStateAnim_3AD8_g(void* matrix, void* transform);
+
+/** matrix = transform * matrix, in place. @ 0x820DECD8 */
+void Matrix_PreMultiply(float* matrix, const float* transform);
+
+/** Inverse of a rotation + translation matrix. out must not alias matrix. @ 0x820D50A0 */
+void Matrix_InvertOrthonormal(float* out, const float* matrix);
+
+/** In-place version of Matrix_InvertOrthonormal. @ 0x820D5040 */
+void Matrix_InvertOrthonormalInPlace(float* matrix);
+
+/**
+ * General inverse. Returns false, leaving out alone, when the determinant is
+ * too small against the largest element. out must not alias matrix. @ 0x820D7B90
+ */
+bool Matrix_Invert(float* out, const float* matrix);
+
+/** In-place version of Matrix_Invert. @ 0x820D7B30 */
+void Matrix_InvertInPlace(float* matrix);
+
+/** Turns a transform half a revolution about the y axis (matrix * rotY(PI)). @ 0x820C3D48 */
+void Matrix_RotateYHalfTurn(float* matrix);
+
+/** Rebuilds an orthonormal 3x3 basis, keeping the direction of row 2. @ 0x820C9220 */
+void Matrix_Orthonormalize(float* matrix);
+
+/** Writes the 3x3 rotation for x, y, z Euler angles (applied in that order). @ 0x82118278 */
+void LocomotionStateAnim_8278_g(void* matrix, void* eulers);
+
+/** Reads back the x, y, z Euler angles that 0x82118278 would build from. @ 0x82137B08 */
+void Matrix_GetEulersXYZ(const float* matrix, float* eulers);
+
+/** Same as above for the rotation order in which y is outermost. @ 0x82234360 */
+void Matrix_GetEulersXZY(const float* matrix, float* eulers);
+
+// ── Quaternions ─────────────────────────────────────────────────────────────
+
+/** Writes the 3x3 rotation for a unit quaternion. @ 0x8223AD30 */
+void Quat_ToMatrix(float* matrix, const float* quat);
+
+/** Quaternion for the rotation part of a matrix. @ 0x8223B218 */
+void Quat_FromMatrix(float* quat, const float* matrix);
+
+/** out = a * b. out must not alias an input. @ 0x8223B8D0 */
+void Quat_Multiply(float* out, const float* a, const float* b);
+
+/** out = a * conjugate(b). out must not alias an input. @ 0x8223B9A8 */
+void Quat_MultiplyConjugate(float* out, const float* a, const float* b);
+
+/** out = vec rotated by quat. @ 0x8223BBB0 */
+void Quat_RotateVector(const float* quat, const float* vec, float* out);
+
+/** Scales a quaternion to unit length; a zero one is left alone. @ 0x820C42D8 */
+void Quat_Normalize(float* quat);
+
+/** Angle of a rotation, from 0 to 2 pi; pi for w = -1. @ 0x820C4340 */
+float util_4340(const float* quat);
+
+/** Splits a rotation into its axis and angle; the axis of a tiny one is zero. @ 0x8223B0E0 */
+void Quat_ToAxisAngle(const float* quat, float* axis, float* angle);
+
+/** Builds a rotation about a unit axis. @ 0x8223B198 */
+void Quat_FromAxisAngle(float* quat, float angle, const float* axis);
+
+/** Multiplies the angle of a rotation; one without an angle or axis is left alone. @ 0x820C4248 */
+void Quat_ScaleAngle(float* quat, float scale);
+
+/** Full rotation angle between two unit quaternions, sign of the dot product ignored. @ 0x82137BF8 */
+float Quat_AngleBetween(const float* a, const float* b);
+
+/** out = spherical interpolation from a to b. out may alias a. @ 0x8223AED0 */
+void Quat_Slerp(float* out, float t, const float* a, const float* b);
+
+/** Interpolates rotation (short way round) and translation from a to b. @ 0x8223ADE0 */
+void Matrix_Interpolate(float* out, const float* a, const float* b, float t);
+
+/** Rotation plus translation, as the pose blending code stores it. */
+struct QuatPose {
+    float m_rotation[4];     // +0x00
+    float m_translation[4];  // +0x10  the fourth lane is unused
+};
+
+/** out = b followed by a. @ 0x8223BDB0 */
+void QuatPose_Combine(QuatPose* out, const QuatPose* a, const QuatPose* b);
+
+/** out = inverse(b) followed by a. @ 0x8223BE20 */
+void QuatPose_CombineInverse(QuatPose* out, const QuatPose* a, const QuatPose* b);
+
+/**
+ * Rotation whose -Z axis points along direction, with +Y as near to up as
+ * possible. The translation row is not written. @ 0x820D5138
+ */
+void Matrix_LookAlong(float* matrix, const float* direction, const float* up);
+
+// ── Angles (radians) ────────────────────────────────────────────────────────
+
+/** Wraps an angle into (-PI, PI]. @ 0x820DF0A8 */
+float Angle_Wrap(float angle);
+
+/** True when candidate lies nearer to angle than other does, going the short way round. @ 0x823DA190 */
+bool Angle_IsCloser(float angle, float candidate, float other);
+
+/** Clamps an angle to the arc from low to high, or returns the nearer end. @ 0x823DA1F8 */
+float Angle_ClampToRange(float angle, float low, float high);
+
+/** Limits a rotation to a range of x, y, z Euler angles. @ 0x82138110 */
+void LocomotionStateAnim_8110_g(void* quat, float* lowEulers, float* highEulers);

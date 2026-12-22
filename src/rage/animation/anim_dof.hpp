@@ -1,0 +1,164 @@
+/**
+ * anim_dof.hpp - degrees of freedom of an animation frame
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * A dof (rage::crAnimDof) holds one sampled value: a number, a vector or a
+ * rotation. The operations take another dof as their source and ask it for a
+ * value of their own kind, so dofs of different kinds can be combined; one
+ * without a value of that kind gives zero.
+ *
+ * Offsets in comments are those of the original 32-bit layout.
+ */
+#pragma once
+
+#include <cstdint>
+
+// Values of AnimDof::m_type and AnimChannel::m_type that this code tests for.
+enum AnimDofType : uint8_t {
+    kAnimDofTranslation = 0,
+    kAnimDofRotation    = 1,
+};
+
+/** rage::crAnimChannel (vtable @ 0x8204F724) and its subclasses: a curve. Not decompiled. */
+struct AnimCurve {
+    void** m_vtable;  // +0x00
+
+    void GetVector(float time, float* out) {  // slot 3
+        ((void (*)(AnimCurve*, float, float*))m_vtable[3])(this, time, out);
+    }
+    void GetQuaternion(float time, float* out) {  // slot 4
+        ((void (*)(AnimCurve*, float, float*))m_vtable[4])(this, time, out);
+    }
+    void GetFloat(float time, float* out) {  // slot 5
+        ((void (*)(AnimCurve*, float, float*))m_vtable[5])(this, time, out);
+    }
+};
+
+/** One track of a clip. */
+struct AnimChannel {
+    // Upper four bits of m_format: what m_curves holds.
+    enum Format : uint8_t {
+        kFormatMask    = 0xF0,
+        kOneCurve      = 0x00,  // a single curve gives the whole value
+        kCurvePerLane  = 0x10,  // three curves for a vector, four for a rotation
+        kCurvesWithoutW = 0x20,  // rotations only: w follows from the unit length
+    };
+
+    uint8_t     m_type;    // +0x00
+    uint8_t     m_format;  // +0x01
+    uint16_t    m_id;      // +0x02
+    AnimCurve** m_curves;  // +0x04
+
+    int GetFormat() const { return m_format & kFormatMask; }
+};
+
+/** rage::crAnimDof (vtable @ 0x82027B44). Slots 1 to 13 are pure virtual there. */
+struct AnimDof {
+    AnimDof() = default;
+    AnimDof(uint8_t unk04, uint8_t type, uint16_t id) : m_unk04(unk04), m_type(type), m_id(id) {}
+    AnimDof(const AnimDof&) = default;
+
+    virtual ~AnimDof() = default;                                  // [0]  @ 0x8216EE20
+    // [1] stores the vtable of the class, for dofs that come out of a resource.
+    /** A copy made with new. */
+    virtual AnimDof* Clone() const = 0;                            // [2]
+    /** Size of the object in the original. */
+    virtual int GetSize() const = 0;                               // [3]
+    /** Reads the value of a track; an unknown format leaves the dof alone. */
+    virtual void SampleChannel(float time, const AnimChannel* channel) = 0;                 // [4]
+    /** Moves the value towards that of a track. */
+    virtual void BlendToChannel(float time, const AnimChannel* channel, float weight) = 0;  // [5]
+    virtual void CopyFrom(const AnimDof* other) = 0;               // [6]
+    /** Moves the value towards another dof's; 0 keeps it, 1 replaces it. */
+    virtual void BlendTo(const AnimDof* other, float weight) = 0;  // [7]
+    /** Adds another dof's value times a factor. Rotations are multiplied instead. */
+    virtual void AddScaled(const AnimDof* other, float scale) = 0;  // [8]
+    /** Copies the other dof if a value is larger than the limit; see the classes for which. */
+    virtual void ReplaceIfLarger(const AnimDof* other, float limit) = 0;  // [9]
+    virtual void Scale(float scale) = 0;                           // [10]
+    /** Mirrors the value at the plane x = 0. */
+    virtual void MirrorX() = 0;                                    // [11]
+    virtual void Swap(AnimDof* other) = 0;                         // [12]
+    /** Zero, or no rotation. */
+    virtual void SetToIdentity() = 0;                              // [13]
+    virtual const float* GetVector() const;                        // [14] @ 0x820C4688
+    virtual const float* GetQuaternion() const;                    // [15] @ 0x820C46C8
+    virtual float GetFloat() const { return 0.0f; }                // [16] @ 0x8228CE28
+    virtual void SetVector(const float*) {}                        // [17] empty
+    virtual void SetQuaternion(const float*) {}                    // [18] empty
+    virtual void SetFloat(float) {}                                // [19] empty
+
+    uint8_t  m_unk04 = 0;  // +0x04
+    uint8_t  m_type = 0;   // +0x05
+    uint16_t m_id = 0;     // +0x06  usually of a bone
+};
+
+/** rage::crAnimDofVector3 (vtable @ 0x82027B9C) */
+struct AnimDofVector3 : AnimDof {
+    using AnimDof::AnimDof;
+
+    AnimDof* Clone() const override;                                        // [2]  @ 0x820C46F0
+    int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
+    void SampleChannel(float time, const AnimChannel* channel) override;    // [4]  @ 0x820C47A0
+    void BlendToChannel(float time, const AnimChannel* channel, float weight) override;  // [5] @ 0x820C47B0
+    void CopyFrom(const AnimDof* other) override;                           // [6]  @ 0x820C4850
+    void BlendTo(const AnimDof* other, float weight) override;              // [7]  @ 0x820C4898
+    void AddScaled(const AnimDof* other, float scale) override;             // [8]  @ 0x820C4948
+    /** Compares the length of its own value. */
+    void ReplaceIfLarger(const AnimDof* other, float limit) override;       // [9]  @ 0x820C49D0
+    void Scale(float scale) override;                                       // [10] @ 0x820C4A38
+    void MirrorX() override;                                                // [11] @ 0x820C4A60
+    void Swap(AnimDof* other) override;                                     // [12] @ 0x820C4A78
+    void SetToIdentity() override;                                          // [13] @ 0x820C4AF8
+    const float* GetVector() const override { return m_value; }             // [14] @ 0x823D8CD0
+    void SetVector(const float* value) override;                            // [17] @ 0x820C4B10
+
+    alignas(16) float m_value[4];  // +0x10  the fourth lane is carried along
+};
+
+/** rage::crAnimDofQuaternion (vtable @ 0x82027BF4) */
+struct AnimDofQuaternion : AnimDof {
+    using AnimDof::AnimDof;
+
+    AnimDof* Clone() const override;                                        // [2]  @ 0x820C4B20
+    int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
+    void SampleChannel(float time, const AnimChannel* channel) override;    // [4]  @ 0x820C4BF0
+    void BlendToChannel(float time, const AnimChannel* channel, float weight) override;  // [5] @ 0x820C4C00
+    void CopyFrom(const AnimDof* other) override;                           // [6]  @ 0x820C4D30
+    void BlendTo(const AnimDof* other, float weight) override;              // [7]  @ 0x820C4D80
+    /** Follows its own rotation by the other one with its angle scaled. */
+    void AddScaled(const AnimDof* other, float scale) override;             // [8]  @ 0x820C4EC8
+    /** Compares the angle of its own rotation. */
+    void ReplaceIfLarger(const AnimDof* other, float limit) override;       // [9]  @ 0x820C5120
+    void Scale(float scale) override;                                       // [10] @ 0x820C51A0
+    void MirrorX() override;                                                // [11] @ 0x820C51A8
+    void Swap(AnimDof* other) override;                                     // [12] @ 0x820C5220
+    void SetToIdentity() override;                                          // [13] @ 0x820C52B0
+    const float* GetQuaternion() const override { return m_value; }         // [15] @ 0x823D8CD0
+    void SetQuaternion(const float* value) override;                        // [18] @ 0x820C52D8
+
+    alignas(16) float m_value[4];  // +0x10  x, y, z, w
+};
+
+/** rage::crAnimDofFloat (vtable @ 0x82036884) */
+struct AnimDofFloat : AnimDof {
+    using AnimDof::AnimDof;
+
+    AnimDof* Clone() const override;                                        // [2]  @ 0x8216EA78
+    int GetSize() const override { return 0x0C; }                           // [3]  @ 0x8216EB20
+    void SampleChannel(float time, const AnimChannel* channel) override;    // [4]  @ 0x8216EB28
+    void BlendToChannel(float time, const AnimChannel* channel, float weight) override;  // [5] @ 0x8216EB58
+    void CopyFrom(const AnimDof* other) override;                           // [6]  @ 0x8216EBF0
+    void BlendTo(const AnimDof* other, float weight) override;              // [7]  @ 0x8216EC30
+    void AddScaled(const AnimDof* other, float scale) override;             // [8]  @ 0x8216ECA8
+    /** Compares the value of the other dof. */
+    void ReplaceIfLarger(const AnimDof* other, float limit) override;       // [9]  @ 0x8216ED00
+    void Scale(float scale) override { m_value *= scale; }                  // [10] @ 0x8216ED80
+    void MirrorX() override {}                                              // [11] empty
+    void Swap(AnimDof* other) override;                                     // [12] @ 0x8216ED90
+    void SetToIdentity() override { m_value = 0.0f; }                       // [13] @ 0x8216EE00
+    float GetFloat() const override { return m_value; }                     // [16] @ 0x8216EE10
+    void SetFloat(float value) override { m_value = value; }                // [19] @ 0x8216EE18
+
+    float m_value;  // +0x08
+};

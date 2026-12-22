@@ -1,0 +1,133 @@
+/**
+ * anim_blend.cpp - blending one animation frame into another
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * The filters are rage::crAnimFrame blend callbacks: they limit a blend to
+ * some bones and give each bone its own weight.
+ */
+
+#include "rage/animation/anim_frame.hpp"
+
+static uint32_t DofKey(const AnimDof* dof) {
+    return ((uint32_t)dof->m_type << 16) | dof->m_id;
+}
+
+static bool IsBoneDof(uint8_t type) {
+    return type == kAnimDofTranslation || type == kAnimDofRotation;
+}
+
+/**
+ * AnimFrame_Blend @ 0x8224B800 | size: 0x228
+ *
+ * Both dof lists are sorted, so one pass over each finds the common dofs.
+ */
+void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, float weight,
+                     AnimDofFilterFn filter, void* filterObject, const void* filterData,
+                     AnimDofBlendFn blend) {
+    const int otherCount = other->m_dofCount;
+    int otherIndex = 0;
+
+    for (int index = 0; index < (int)frame->m_dofCount; index++) {
+        AnimDof* dof = frame->m_dofs[index];
+        const uint32_t key = DofKey(dof);
+
+        while (otherIndex < otherCount && DofKey(other->m_dofs[otherIndex]) < key) {
+            otherIndex++;
+        }
+        if (otherIndex >= otherCount || DofKey(other->m_dofs[otherIndex]) != key) {
+            continue;
+        }
+
+        AnimDof* otherDof = other->m_dofs[otherIndex++];
+        if (!filter) {
+            blend(dof, otherDof, weight, 0);
+            continue;
+        }
+        float dofWeight = 1.0f;
+        if (filter(filterObject, dof->m_type, dof->m_id, filterData, &dofWeight)) {
+            blend(dof, otherDof, dofWeight * weight, 0);
+        }
+    }
+}
+
+/**
+ * AnimDof_BlendCallback @ 0x8224BB98 | size: 0x10
+ */
+void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unused*/) {
+    dof->BlendTo(other, weight);
+}
+
+/**
+ * AnimFilter_BoneWeight @ 0x822481A8 | size: 0xA4
+ */
+bool AnimFilter_BoneWeight(void* /*filterObject*/, uint8_t type, uint16_t id,
+                           const void* filterData, float* outWeight) {
+    const auto* data = (const AnimBoneWeightFilter*)filterData;
+    uint16_t boneIndex;
+
+    if (!IsBoneDof(type) || !AnimSkeletonData_FindBoneIndex(data->m_skeleton, id, &boneIndex)) {
+        return false;
+    }
+    *outWeight = data->m_weightSet->m_weights[boneIndex];
+    return *outWeight > 0.0f;
+}
+
+/**
+ * AnimFilter_BoneSlotWeight @ 0x82248250 | size: 0xB4
+ */
+bool AnimFilter_BoneSlotWeight(void* /*filterObject*/, uint8_t type, uint16_t id,
+                               const void* filterData, float* outWeight) {
+    const auto* data = (const AnimBoneSlotWeightFilter*)filterData;
+    uint16_t boneIndex;
+
+    if (!IsBoneDof(type) || !AnimSkeletonData_FindBoneIndex(data->m_skeleton, id, &boneIndex)) {
+        return false;
+    }
+    const int32_t slot = data->m_slotOfBone[boneIndex];
+    if (slot < 0) {
+        return false;
+    }
+    *outWeight = data->m_slotWeights[slot];
+    return *outWeight > 0.0f;
+}
+
+static bool SortedListContains(const uint16_t* list, int32_t count, uint16_t value) {
+    int32_t index = 0;
+    while (index < count && list[index] < value) {
+        index++;
+    }
+    return index < count && list[index] == value;
+}
+
+/**
+ * AnimFilter_BoneRange @ 0x82248308 | size: 0x130
+ *
+ * Without a skeleton the dof id itself is used as the bone index.
+ */
+bool AnimFilter_BoneRange(void* /*filterObject*/, uint8_t type, uint16_t id,
+                          const void* filterData, float* outWeight) {
+    const auto* data = (const AnimBoneRangeFilter*)filterData;
+
+    if (!IsBoneDof(type)) {
+        return true;
+    }
+
+    uint16_t boneIndex = id;
+    if (data->m_skeleton) {
+        AnimSkeletonData_FindBoneIndex(data->m_skeleton, id, &boneIndex);
+    }
+
+    if (data->m_lastBone >= 0 && (int32_t)boneIndex > data->m_lastBone) {
+        return false;
+    }
+    if (data->m_firstBone >= 0 && (int32_t)boneIndex < data->m_firstBone) {
+        return false;
+    }
+    if (data->m_bones && !SortedListContains(data->m_bones, data->m_boneCount, boneIndex)) {
+        return false;
+    }
+    if (data->m_weightSet) {
+        *outWeight = data->m_weightSet->m_weights[boneIndex];
+    }
+    return true;
+}

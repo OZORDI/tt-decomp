@@ -1,0 +1,60 @@
+/**
+ * pong_mover.hpp - pongMover, the root motion state of a creature
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include <cstdint>
+
+struct pongCreature;
+
+/** Vtable @ 0x820280DC. The field names after +0x44 are not confirmed by the original. */
+struct pongMover {
+    enum Flags : uint8_t {
+        kUseRemoteRestMatrix = 1 << 4,
+    };
+
+    void**        m_vtable;               // +0x00
+    uint8_t       m_pad04[0x0C];          // +0x04
+    float         m_posX;                 // +0x10
+    float         m_posZ;                 // +0x14
+    float         m_unk18[6];             // +0x18  zeroed by Reset
+    float         m_unk30;                // +0x30  zeroed by Reset
+    float         m_unk34;                // +0x34  zeroed by Reset
+    float         m_unk38[2];             // +0x38  zeroed by Reset
+    uint8_t       m_flags;                // +0x40
+    uint8_t       m_pad41[3];             // +0x41
+    uint32_t      m_playerIndex;          // +0x44
+    float         m_unk48[4];             // +0x48  zeroed by Reset
+    uint8_t       m_pad58[8];             // +0x58
+    float         m_unk60[4];             // +0x60  zeroed by Reset
+    pongCreature* m_creature;             // +0x70
+    uint8_t       m_unk74;                // +0x74  set by Reset
+    uint8_t       m_pad75[3];             // +0x75
+    float         m_unk78;                // +0x78  zeroed by Reset
+    float         m_unk7C;                // +0x7C  zeroed by Reset
+    uint8_t       m_pad80[4];             // +0x80
+    uint8_t       m_unk84;                // +0x84  zeroed by Reset
+    uint8_t       m_unk85;                // +0x85  zeroed by Reset
+    uint8_t       m_unk86;                // +0x86  zeroed by Reset
+    uint8_t       m_pad87[9];             // +0x87
+    float         m_remoteRestMatrix[16];  // +0x90
+    float         m_unkD0[4];             // +0xD0  zeroed by Reset
+    uint32_t      m_unkE0;                // +0xE0
+    uint32_t      m_unkE4;                // +0xE4
+
+    /** Finishes a mover that was loaded as part of a resource. @ 0x820CB5F0 */
+    void InitFromResource(const uint32_t* relocation);
+
+    /** Deleting destructor; frees the mover when bit 0 of flags is set. @ 0x820C9EF8 */
+    pongMover* Destroy(int flags);
+
+    /** Returns the creature to its rest position and clears the motion state. @ 0x820C9F40 */
+    void Reset(bool isLocalPlayer);
+
+    /** Works out where the creature waits before play. @ 0x820CAC78 */
+    static void CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer);
+};
+
+/** Compares the xyz part of all four rows with the identity matrix. @ 0x820C3C70 */
+uint8_t game_3C70(const float* matrix);

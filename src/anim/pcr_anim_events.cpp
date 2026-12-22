@@ -1,369 +1,355 @@
 /**
- * pcr_anim_events.cpp — Creature Animation Event Hierarchy
+ * pcr_anim_events.cpp - events tied to frames of an animation clip
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Implements the pcrAnimEvent class family.  Animation events are serialised
- * from the creature data pack and post-load–fixed-up via FixupPointers.
- * When an event fires (Process), it registers itself once via atexit and
- * then dispatches through the RAGE crAnimEvent subsystem.
- *
- * Class hierarchy (all share the base pcrAnimEvent layout):
- *
- *   pcrAnimEvent          — base; matches Default, FootAudio, Message types
- *     pcrAnimEventFootAud  — intermediate for foot events
- *       pcrAnimEventFootContact  — foot contact  (GetTypeName = "FootContact")
- *       pcrAnimEventFootScuff    — foot scuff    (GetTypeName = "FootScuff")
- *       pcrAnimEventFootStep     — foot step     (GetTypeName = "FootStep")
- *       pcrAnimEventFootStomp    — foot stomp    (GetTypeName = "FootStomp")
- *     pcrAnimEventMsg      — message events      (GetTypeName = "Msg")
- *       pcrAnimEventMsg_s  — string-message      (GetTypeName = "Msg_s")
- *
- * pcrAnimEvent struct layout (all confirmed from recomp offsets):
- *
- *   +0x00  void**      vtable
- *   +0x04  uint32_t    m_field_04    (zeroed on fixup; purpose unclear)
- *   +0x08  uint32_t    m_field_08
- *   +0x0C  uint32_t    m_field_0C
- *   +0x10  uint32_t    m_field_10
- *   +0x14  const char* m_name        ← atString ptr; fixed up from pack offset
- *   +0x18  int16_t     m_nameLen
- *   +0x1A  uint16_t    m_nameCap     ← if non-zero, m_name is heap-owned
- *   +0x1C  const char* m_value       ← second atString (e.g. bone name)
- *   +0x20  int16_t     m_valueLen
- *   +0x22  uint16_t    m_valueCap
- *   +0x24  const char* m_extra       ← raw ptr (not heap-owned by pcrAnimEvent)
- *
- * pcrAnimEventMsg_s adds:
- *   +0x30  const char* m_stringParam ← extra string; fixed up if non-null
  */
 
+#include "anim/pcr_anim_events.hpp"
+
+#include "game/creature/creature_internal.hpp"
+#include "game/creature/creature_slots.hpp"
 #include "game/creature/pong_creature.hpp"
-#include <cstdint>
-#include <cstdlib>  // atexit
+#include "game/creature/pong_mover.hpp"
+#include "rage/animation/anim_frame.hpp"
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Externals
-// ─────────────────────────────────────────────────────────────────────────────
+#include <cstring>
 
-// RAGE base class destructor called at the end of pcrAnimEvent's own dtor.
-// rage::ReleaseSingleton tears down the atSingleton base in the vtable chain.
-namespace rage {
-void ReleaseSingleton(void* obj);
+struct atSingleton;
+
+extern "C" void* atHashMap_Find(void* table, const void* key);   // @ 0x8234C208
+extern "C" void atHashMap_Clear(void* table);                    // @ 0x8234C0E0
+extern void atArray_Clear(void* tree);                           // @ 0x821A8070  destructor of XmlTree
+extern "C" void* xe_EC88(uint32_t byteCount);                        // @ 0x820DEC88  operator new
+extern void* crAnimation_LoadByName(atSingleton* loader, const char* name, uint8_t cachedOnly);
+extern void pg_E480(int messageId, int targets, const char* format, ...);         // @ 0x8225E480
+extern void pg_E6E0_msg(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
+
+/** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
+extern uint16_t util_EA68(const char* messageName);
+
+extern atSingleton* lbl_82606328;  // @ 0x82606328  loader and cache of animations
+
+namespace {
+
+constexpr float kSecondsPerFrame = 0.03333333507180214f;  // @ 0x82079BB8
+
+/**
+ * Field type of an int array (vtable @ 0x82028D4C). The original keeps the
+ * object in a function-local static @ 0x8271B0D0, destroyed at exit.
+ */
+void* s_intArrayFieldType = reinterpret_cast<void*>(static_cast<uintptr_t>(0x82028D4C));
+
+/** Message target mask with only this player's bit set. */
+int PlayerMask(const pcrAnimObserver* observer) {
+    return static_cast<uint8_t>(1u << observer->m_playerIndex);
 }
 
-// Heap allocator / deallocator (RAGE custom).
-extern void rage_free(void* ptr);
+}  // namespace
 
-// RAGE animation event dispatcher.
-//   Fires this event through the crAnimEvent subsystem.
-//   arg1 = this, arg2 = type-name string, arg3 = type-registry block ptr,
-//   arg4 = &m_name, arg5 = 0, arg6 = 0.
-// @ 0x821A8F58
-extern void RegisterSerializedField(void* self,
-                      const char* typeName,
-                      void* typeRegistry,
-                      const char** pName,
-                      uint32_t unused5,
-                      uint32_t unused6);
+// ── pcrAnimEvent ────────────────────────────────────────────────────────────
 
-// atexit-handler and cleanup registration for the type system.
-// The atexit handler (@ 0x82583780) is registered once per type;
-// the cleanup fn ptr (@ 0x82028D4C) is stored in the registry block.
-extern void (*pcrAnimEvent_AtExitHandler)();  // @ 0x82583780
-// Static one-time-registration guard block embedded in .data @ 0x8271B0D0.
-//   [+0] uint32_t  flags   — bit 0 = "already registered"
-//   [+4] void*     cleanup — pointer to the cleanup function
-extern uint32_t g_pcrAnimEvent_typeRegistry;   // @ 0x8271B0D0
-
-// Type-name string literals compiled into the binary's .rdata section.
-// These are returned by GetTypeName() on each subclass.
-// @ 0x82028CD4
-extern const char kTypeName_pcrAnimEvent[];
-// @ 0x82028D5C
-extern const char kTypeName_FootContact[];
-// @ 0x82028D74
-extern const char kTypeName_FootScuff[];
-// @ 0x82028D8C
-extern const char kTypeName_FootStep[];
-// @ 0x82028DA4
-extern const char kTypeName_FootStomp[];
-// @ 0x82028DBC
-extern const char kTypeName_Msg[];
-// @ 0x82028DCC
-extern const char kTypeName_Msg_s[];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Event type ID globals (populated at first process time via RegisterSerializationField).
-// @ 0x825C9C60, 0x825C803C, 0x825C8038
-// ─────────────────────────────────────────────────────────────────────────────
-uint32_t g_eventType_Default   = 0;   // @ 0x825C9C60
-uint32_t g_eventType_FootAudio = 0;   // @ 0x825C803C
-uint32_t g_eventType_Message   = 0;   // @ 0x825C8038
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEvent — non-virtual destructor body
-// @ 0x820DE690 | size: 0x50
-//
-// Called by the virtual destructor wrapper below.  Resets the vtable to the
-// base pcrAnimEvent vtable, frees any heap-owned atString buffers (m_name,
-// m_value), then calls the atSingleton base destructor.
-// ─────────────────────────────────────────────────────────────────────────────
-static void pcrAnimEvent_DtorBody(pcrAnimEvent* self)
-{
-    // Reset vtable to base pcrAnimEvent (erases any sub-class vtable that may
-    // have been stamped by CreateEvent or a derived class ctor).
-    // Vtable address: 0x82028CE4
-    extern void* g_pcrAnimEvent_vtable;
-    self->vtable = (void**)&g_pcrAnimEvent_vtable;
-
-    // Free the m_value atString buffer if it is heap-owned (m_valueCap != 0).
-    if (self->m_valueCap != 0)
-        rage_free(const_cast<char*>(self->m_value));
-
-    // Free the m_name atString buffer if it is heap-owned (m_nameCap != 0).
-    if (self->m_nameCap != 0)
-        rage_free(const_cast<char*>(self->m_name));
-
-    // Tear down the atSingleton base.
-    rage::ReleaseSingleton(self);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEvent virtual destructor  [vtable slot 0]
-// @ 0x820DE640 | size: 0x50
-//
-// Standard RAGE two-phase destructor.  The hidden flags parameter controls
-// whether the backing allocation is freed after the object is torn down.
-// ─────────────────────────────────────────────────────────────────────────────
-pcrAnimEvent::~pcrAnimEvent()
-{
-    pcrAnimEvent_DtorBody(this);
-    // The caller passes bit 0 of the original r4 to decide whether to free
-    // the allocation.  In lifted C++ this is handled by delete vs. explicit dtor.
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEvent::MatchesType  [vtable slot 20]
-// @ 0x820DE7D8 | size: 0x48
-//
-// Returns true if this event class accepts the given event type ID.
-// pcrAnimEvent is the base, so it handles Default, FootAudio, and Message.
-// ─────────────────────────────────────────────────────────────────────────────
-bool pcrAnimEvent::MatchesType(uint32_t eventType) const
-{
-    // Default and foot-audio types are always accepted by the base class.
-    if (eventType == g_eventType_Default || eventType == g_eventType_FootAudio)
-        return true;
-
-    // Message type is also accepted.
-    return (eventType == g_eventType_Message);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEvent::Process  [vtable slot 21]
-// @ 0x820DE820 | size: 0x88
-//
-// Fires this animation event through the RAGE crAnimEvent subsystem.
-// On the very first call, it registers a cleanup handler via atexit (the
-// guard flag lives in the static type-registry block at 0x8271B0D0).
-// ─────────────────────────────────────────────────────────────────────────────
-void pcrAnimEvent::Process()
-{
-    // g_pcrAnimEvent_typeRegistry: bit 0 = "atexit already registered".
-    if (!(g_pcrAnimEvent_typeRegistry & 1))
-    {
-        // Mark as registered and store the cleanup function pointer into the
-        // registry block before calling atexit.
-        g_pcrAnimEvent_typeRegistry |= 1;
-        // NOTE: raw fn-ptr store into registry+4 omitted here; the atexit
-        // call below uses the address directly.
-        atexit(pcrAnimEvent_AtExitHandler);
+/** pcrAnimEvent::~pcrAnimEvent @ 0x820DE640 | size: 0x50 (body 0x820DE690, size 0x64) */
+pcrAnimEvent::~pcrAnimEvent() {
+    if (m_phaseCapacity != 0) {
+        rage_free(m_phases);
     }
-
-    // Dispatch through the engine event system.
-    // The type-name string identifies the class for the dispatcher;
-    // &m_name gives the dispatcher the event's per-instance name.
-    RegisterSerializedField(this,
-              kTypeName_pcrAnimEvent,
-              &g_pcrAnimEvent_typeRegistry,
-              &m_name,
-              0,
-              0);
+    if (m_frameCapacity != 0) {
+        rage_free(m_frames);
+    }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEvent::FixupPointers
-// @ 0x820DE8A8 | size: 0xBC
-//
-// Called after deserializing an event from a resource pack.  The pack stores
-// string data as byte-offsets from the pack's base pointer; this function
-// converts those offsets into absolute runtime pointers.
-//
-// loadCtx layout (r4):
-//   +0x04  void*    base        — pack data base pointer
-//   +0x4C  uint32_t entrySize   — stride of the string-data table
-//   The pointer table starts at loadCtx+8; entry at index i is loadCtx[i+2].
-//
-// Affected fields: m_name (+0x14), m_value (+0x1C), m_extra (+0x24).
-// ─────────────────────────────────────────────────────────────────────────────
-static inline const char* FixupStringPtr(const char* rawPtr, const void* loadCtx)
-{
-    // loadCtx offsets (words, i.e. sizeof(uint32_t) steps):
-    const uint32_t* ctx       = static_cast<const uint32_t*>(loadCtx);
-    uint32_t        base      = ctx[1];          // +0x04
-    uint32_t        entrySize = ctx[0x13];       // +0x4C  (19th word)
-
-    uint32_t addr  = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(rawPtr));
-    uint32_t index = (addr - base) / entrySize;
-
-    // Entry pointer at loadCtx[(index+2)*4].
-    const uint32_t* entry = reinterpret_cast<const uint32_t*>(ctx[index + 2]);
-    return reinterpret_cast<const char*>(entry + addr);
+/** pcrAnimEvent::IsType @ 0x820DE7D8 | size: 0x48 */
+bool pcrAnimEvent::IsType(uint32_t typeId) const {
+    return IsTypeOrBase(typeId, kTypeAnimEvent);
 }
 
-void pcrAnimEvent::FixupPointers(const void* loadCtx)
-{
-    // Reset header fields (vtable, reserved words).
-    // This is the base-class init called before sub-class ctors.
-    extern void* g_pcrAnimEvent_vtable;
-    vtable       = (void**)&g_pcrAnimEvent_vtable;
-    m_field_04   = 0;
-    m_field_08   = 0;
-    m_field_0C   = 0;
-
-    // Fix up each string field if it is non-null (i.e. present in the pack).
-    if (m_name)  m_name  = FixupStringPtr(m_name,  loadCtx);
-    if (m_value) m_value = FixupStringPtr(m_value, loadCtx);
-    if (m_extra) m_extra = FixupStringPtr(m_extra, loadCtx);
+/** pcrAnimEvent::RegisterFields @ 0x820DE820 | size: 0x88 */
+void pcrAnimEvent::RegisterFields() {
+    RegisterSerializedField(this, "Frames", &m_frames, &s_intArrayFieldType, 0);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEvent::CreateEvent  (factory / placement constructor)
-// @ 0x820DEB38 | size: varies
-//
-// Placement-constructs the right event subclass into `dst` based on a type
-// index stored in the serialised data block at loadCtx+16.  After calling the
-// appropriate base FixupPointers, the vtable is overridden to the correct
-// sub-class vtable.
-//
-// Type index → class:
-//   0  pcrAnimEventFootContact  (vtable 0x8202EC4C)
-//   1  pcrAnimEventFootScuff    (vtable 0x8202ECBC)
-//   2  pcrAnimEventFootStep     (vtable 0x8202ED2C)
-//   3  pcrAnimEventFootStomp    (vtable 0x8202ED9C)
-//   4  pcrAnimEventMsg          (constructed via msg ctor @ 0x820EC0D8)
-//   5  pcrAnimEventMsg_s        (msg ctor + vtable override to 0x8202EEAC)
-// ─────────────────────────────────────────────────────────────────────────────
-extern void pcrAnimEvent_MsgCtor(pcrAnimEvent* dst, const void* loadCtx);  // @ 0x820EC0D8
-
-extern void* g_vtable_pcrAnimEventFootContact;  // 0x8202EC4C
-extern void* g_vtable_pcrAnimEventFootScuff;    // 0x8202ECBC
-extern void* g_vtable_pcrAnimEventFootStep;     // 0x8202ED2C
-extern void* g_vtable_pcrAnimEventFootStomp;    // 0x8202ED9C
-extern void* g_vtable_pcrAnimEventMsg_s;        // 0x8202EEAC
-
-void pcrAnimEvent::CreateEvent(pcrAnimEvent* dst, const void* loadCtx)
-{
-    const uint32_t* data = static_cast<const uint32_t*>(loadCtx);
-    uint32_t typeIndex   = data[4];  // type code is at loadCtx+16
-
-    switch (typeIndex)
-    {
-    case 0:
-        dst->FixupPointers(loadCtx);
-        dst->vtable = (void**)&g_vtable_pcrAnimEventFootContact;
-        break;
-
-    case 1:
-        dst->FixupPointers(loadCtx);
-        dst->vtable = (void**)&g_vtable_pcrAnimEventFootScuff;
-        break;
-
-    case 2:
-        dst->FixupPointers(loadCtx);
-        dst->vtable = (void**)&g_vtable_pcrAnimEventFootStep;
-        break;
-
-    case 3:
-        dst->FixupPointers(loadCtx);
-        dst->vtable = (void**)&g_vtable_pcrAnimEventFootStomp;
-        break;
-
-    case 4:
-        // pcrAnimEventMsg uses its own ctor which sets the vtable.
-        pcrAnimEvent_MsgCtor(dst, loadCtx);
-        break;
-
-    case 5:
-        // pcrAnimEventMsg_s shares the Msg ctor but overrides the vtable and
-        // fixes up the extra string pointer at +0x30 if present.
-        pcrAnimEvent_MsgCtor(dst, loadCtx);
-        dst->vtable = (void**)&g_vtable_pcrAnimEventMsg_s;
-        {
-            // m_stringParam for Msg_s is at +0x30.
-            pcrAnimEventMsg_s* ms = static_cast<pcrAnimEventMsg_s*>(
-                static_cast<void*>(dst));
-            if (ms->m_stringParam)
-                ms->m_stringParam = FixupStringPtr(ms->m_stringParam, loadCtx);
+/**
+ * pcrAnimEvent::FireIfPassed @ 0x820DE6F8 | size: 0xE0
+ *
+ * When a loop wraps around, the player sets the previous phase to 0, so
+ * events in the last part of the clip are not fired by that update.
+ */
+bool pcrAnimEvent::FireIfPassed(pcrAnimObserver* observer, float previousPhase, float phase) {
+    const float end = ((previousPhase > phase) ? 1.0f : 0.0f) + phase;
+    for (int i = 0; i < m_phaseCount; ++i) {
+        const float key = m_phases[i];
+        if (previousPhase != end && key >= previousPhase && key <= phase) {
+            Fire(observer);
+            return true;
         }
-        break;
+    }
+    return false;
+}
 
-    default:
-        // Type index out of range — should never happen in shipped data.
-        break;
+// ── Foot sounds ─────────────────────────────────────────────────────────────
+
+/** pcrAnimEventFootAud::~pcrAnimEventFootAud @ 0x820EBD48 | size: 0x5C */
+pcrAnimEventFootAud::~pcrAnimEventFootAud() = default;
+
+/** pcrAnimEventFootAud::IsType @ 0x820EBBD8 | size: 0x58 */
+bool pcrAnimEventFootAud::IsType(uint32_t typeId) const {
+    return typeId == kTypeAnimEventFootAud || pcrAnimEvent::IsType(typeId);
+}
+
+/** pcrAnimEventFootAud::RegisterFields @ 0x820EBC30 | size: 0x4C */
+void pcrAnimEventFootAud::RegisterFields() {
+    pcrAnimEvent::RegisterFields();
+    RegisterSerializedField(this, "Volume", &m_volume, &g_floatFieldType, 0);
+}
+
+/**
+ * pcrAnimEventFootAud::Fire @ 0x820EBC80 | size: 0xC4
+ *
+ * Sends two values of the mover and the volume. Both mover values change sign
+ * for a player on the other side of the table.
+ */
+void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
+    const pongMover* mover = observer->m_creature->m_mover;
+    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_input_obj_ptr);
+    const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
+
+    pg_E480(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_unk34, 0.0f,
+            side * mover->m_unk30, m_volume);
+}
+
+/** pcrAnimEventFootContact::GetKey @ 0x820DEAD8 | size: 0xC */
+const char* pcrAnimEventFootContact::GetKey() const {
+    return "pcrAnimEventFootContact";
+}
+
+/** pcrAnimEventFootContact::GetMessageId @ 0x820EBDA8 | size: 0x8 */
+int pcrAnimEventFootContact::GetMessageId() const {
+    return 0x180E;
+}
+
+/** pcrAnimEventFootScuff::GetKey @ 0x820DEAE8 | size: 0xC */
+const char* pcrAnimEventFootScuff::GetKey() const {
+    return "pcrAnimEventFootScuff";
+}
+
+/** pcrAnimEventFootScuff::GetMessageId @ 0x820EBDB0 | size: 0x8 */
+int pcrAnimEventFootScuff::GetMessageId() const {
+    return 0x1811;
+}
+
+/** pcrAnimEventFootStep::GetKey @ 0x820DEAF8 | size: 0xC */
+const char* pcrAnimEventFootStep::GetKey() const {
+    return "pcrAnimEventFootStep";
+}
+
+/** pcrAnimEventFootStep::GetMessageId @ 0x820EBDB8 | size: 0x8 */
+int pcrAnimEventFootStep::GetMessageId() const {
+    return 0x180F;
+}
+
+/** pcrAnimEventFootStomp::GetKey @ 0x820DEB08 | size: 0xC */
+const char* pcrAnimEventFootStomp::GetKey() const {
+    return "pcrAnimEventFootStomp";
+}
+
+/** pcrAnimEventFootStomp::GetMessageId @ 0x820EBDC0 | size: 0x8 */
+int pcrAnimEventFootStomp::GetMessageId() const {
+    return 0x1810;
+}
+
+// ── Messages ────────────────────────────────────────────────────────────────
+
+/** pcrAnimEventMsg::~pcrAnimEventMsg @ 0x820EBDC8 | size: 0x68 */
+pcrAnimEventMsg::~pcrAnimEventMsg() {
+    rage_free(m_messageName);
+}
+
+/** pcrAnimEventMsg::OnFieldsLoaded @ 0x820EBED8 | size: 0x54 */
+void pcrAnimEventMsg::OnFieldsLoaded() {
+    xmlDataNode::OnFieldsLoaded();
+    m_messageId = util_EA68(m_messageName);
+    if (m_messageId == 0) {
+        nop_8240E6D0("Could not find message %s", m_messageName);
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEventFootContact::GetTypeName  [vtable slot 22]
-// @ 0x820DEAD8 | size: 0x10
-// ─────────────────────────────────────────────────────────────────────────────
-const char* pcrAnimEventFootContact::GetTypeName() const
-{
-    return kTypeName_FootContact;   // "FootContact" @ 0x82028D5C
+/** pcrAnimEventMsg::IsType @ 0x820EBE30 | size: 0x58 */
+bool pcrAnimEventMsg::IsType(uint32_t typeId) const {
+    return typeId == kTypeAnimEventMsg || pcrAnimEvent::IsType(typeId);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEventFootScuff::GetTypeName  [vtable slot 22]
-// @ 0x820DEAE8 | size: 0x10
-// ─────────────────────────────────────────────────────────────────────────────
-const char* pcrAnimEventFootScuff::GetTypeName() const
-{
-    return kTypeName_FootScuff;     // "FootScuff" @ 0x82028D74
+/** pcrAnimEventMsg::RegisterFields @ 0x820EBE88 | size: 0x4C */
+void pcrAnimEventMsg::RegisterFields() {
+    pcrAnimEvent::RegisterFields();
+    RegisterSerializedField(this, "MsgName", &m_messageName, &g_stringFieldType, 0);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEventFootStep::GetTypeName  [vtable slot 22]
-// @ 0x820DEAF8 | size: 0x10
-// ─────────────────────────────────────────────────────────────────────────────
-const char* pcrAnimEventFootStep::GetTypeName() const
-{
-    return kTypeName_FootStep;      // "FootStep" @ 0x82028D8C
+/** pcrAnimEventMsg::GetKey @ 0x820DEB18 | size: 0xC */
+const char* pcrAnimEventMsg::GetKey() const {
+    return "pcrAnimEventMsg";
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEventFootStomp::GetTypeName  [vtable slot 22]
-// @ 0x820DEB08 | size: 0x10
-// ─────────────────────────────────────────────────────────────────────────────
-const char* pcrAnimEventFootStomp::GetTypeName() const
-{
-    return kTypeName_FootStomp;     // "FootStomp" @ 0x82028DA4
+/** pcrAnimEventMsg::Fire @ 0x820EBF30 | size: 0x20 */
+void pcrAnimEventMsg::Fire(pcrAnimObserver* observer) {
+    if (m_messageId != 0) {
+        Post(observer);
+    }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEventMsg::GetTypeName  [vtable slot 22]
-// @ 0x820DEB18 | size: 0x10
-// ─────────────────────────────────────────────────────────────────────────────
-const char* pcrAnimEventMsg::GetTypeName() const
-{
-    return kTypeName_Msg;           // "Msg" @ 0x82028DBC
+/** pcrAnimEventMsg::Post @ 0x820EBF50 | size: 0x20 */
+void pcrAnimEventMsg::Post(pcrAnimObserver* observer) {
+    pg_E6E0_msg(m_messageId, PlayerMask(observer), 0, nullptr);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pcrAnimEventMsg_s::GetTypeName  [vtable slot 22]
-// @ 0x820DEB28 | size: 0x10
-// ─────────────────────────────────────────────────────────────────────────────
-const char* pcrAnimEventMsg_s::GetTypeName() const
-{
-    return kTypeName_Msg_s;         // "Msg_s" @ 0x82028DCC
+/** pcrAnimEventMsg_s::~pcrAnimEventMsg_s @ 0x820EBF70 | size: 0x7C */
+pcrAnimEventMsg_s::~pcrAnimEventMsg_s() {
+    rage_free(m_payload);
+}
+
+/** pcrAnimEventMsg_s::IsType @ 0x820EBFF0 | size: 0x1C */
+bool pcrAnimEventMsg_s::IsType(uint32_t typeId) const {
+    return typeId == kTypeAnimEventMsgStr || pcrAnimEventMsg::IsType(typeId);
+}
+
+/** pcrAnimEventMsg_s::RegisterFields @ 0x820EC010 | size: 0x74 */
+void pcrAnimEventMsg_s::RegisterFields() {
+    pcrAnimEventMsg::RegisterFields();
+    RegisterSerializedField(this, "PayloadStr", &m_payload, &g_stringFieldType, 0);
+}
+
+/** pcrAnimEventMsg_s::GetKey @ 0x820DEB28 | size: 0xC */
+const char* pcrAnimEventMsg_s::GetKey() const {
+    return "pcrAnimEventMsg_s";
+}
+
+/**
+ * pcrAnimEventMsg_s::Post @ 0x820EC088 | size: 0x4C
+ *
+ * The string travels as 32-bit words, terminator included.
+ */
+void pcrAnimEventMsg_s::Post(pcrAnimObserver* observer) {
+    const uint32_t wordCount = (static_cast<uint32_t>(strlen(m_payload)) + 4) / 4;
+    pg_E6E0_msg(m_messageId, PlayerMask(observer), static_cast<uint8_t>(wordCount), m_payload);
+}
+
+// ── pcrAnimObserved ─────────────────────────────────────────────────────────
+
+/** pcrAnimObserved::~pcrAnimObserved @ 0x820CECA8 | size: 0x7C */
+pcrAnimObserved::~pcrAnimObserved() {
+    if (m_eventCapacity != 0) {
+        rage_free(m_events);
+    }
+    rage_free(m_animName);
+}
+
+/** pcrAnimObserved::IsType @ 0x820CED38 | size: 0x48 */
+bool pcrAnimObserved::IsType(uint32_t typeId) const {
+    return IsTypeOrBase(typeId, kTypeAnimObserved);
+}
+
+/** pcrAnimObserved::RegisterFields @ 0x820CED80 | size: 0x64 */
+void pcrAnimObserved::RegisterFields() {
+    RegisterSerializedField(this, "AnimName", &m_animName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Mutex", &m_isExclusive, &g_boolFieldType, 0);
+}
+
+/** pcrAnimObserved::GetKey @ 0x820CED28 | size: 0xC */
+const char* pcrAnimObserved::GetKey() const {
+    return "pcrAnimObserved";
+}
+
+/**
+ * pcrAnimObserved::OnChildrenLoaded @ 0x820CEDE8 | size: 0x24C
+ *
+ * Collects the child events and turns their key frames into phases of the
+ * clip. The clip must already be loaded.
+ */
+void pcrAnimObserved::OnChildrenLoaded() {
+    AnimClip* clip = static_cast<AnimClip*>(crAnimation_LoadByName(lbl_82606328, m_animName, 1));
+    if (clip == nullptr) {
+        nop_8240E6D0("pcrAnimObserved - Can't find anim '%s'.", m_animName);
+    }
+
+    int eventCount = 0;
+    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        if (child->IsType(kTypeAnimEvent)) {
+            ++eventCount;
+        } else {
+            nop_8240E6D0("Non-pcrAnimEvent child! (%s)", child->GetName());
+        }
+    }
+
+    if (m_eventCapacity == 0) {
+        m_eventCapacity = static_cast<uint16_t>(eventCount);
+        m_events = eventCount
+            ? static_cast<pcrAnimEvent**>(xe_EC88(eventCount * sizeof(pcrAnimEvent*))) : nullptr;
+    }
+    m_eventCount = static_cast<uint16_t>(eventCount);
+
+    int eventIndex = 0;
+    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        if (!child->IsType(kTypeAnimEvent)) {
+            continue;
+        }
+        pcrAnimEvent* event = static_cast<pcrAnimEvent*>(child);
+        event->m_clip = clip;
+        if (clip != nullptr) {
+            rage_free(event->m_phases);
+            event->m_phases = event->m_frameCount
+                ? static_cast<float*>(xe_EC88(event->m_frameCount * sizeof(float))) : nullptr;
+            event->m_phaseCount = event->m_frameCount;
+            event->m_phaseCapacity = event->m_frameCount;
+
+            for (int i = 0; i < event->m_frameCount; ++i) {
+                float phase = 0.0f;
+                if (clip->m_duration > 0.0f) {
+                    phase = static_cast<float>(event->m_frames[i]) * kSecondsPerFrame / clip->m_duration;
+                }
+                event->m_phases[i] = phase;
+            }
+        }
+        m_events[eventIndex++] = event;
+    }
+}
+
+// ── pcrAnimObserver ─────────────────────────────────────────────────────────
+
+/** pcrAnimObserverHash::~pcrAnimObserverHash @ 0x820CF038 | size: 0x7C */
+pcrAnimObserverHash::~pcrAnimObserverHash() {
+    atArray_Clear(&m_tree);
+    atHashMap_Clear(&m_observedByClip);
+    rage_free(m_name);
+}
+
+/** pcrAnimObserver::~pcrAnimObserver @ 0x820CF3A8 | size: 0x78 */
+pcrAnimObserver::~pcrAnimObserver() {
+    if (m_fileCapacity != 0) {
+        rage_free(m_files);
+    }
+}
+
+/**
+ * pcrAnimObserver::OnClipPlayed @ 0x820CF420 | size: 0x178
+ *
+ * All files are searched, unless an exclusive entry fires an event.
+ */
+void pcrAnimObserver::OnClipPlayed(const char* clipName, float previousPhase, float phase) {
+    for (int fileIndex = 0; fileIndex < m_fileCount; ++fileIndex) {
+        pcrAnimObserved* const* entry = static_cast<pcrAnimObserved* const*>(
+            atHashMap_Find(&m_files[fileIndex]->m_observedByClip, clipName));
+        if (entry == nullptr) {
+            continue;
+        }
+
+        const pcrAnimObserved* observed = *entry;
+        bool anyFired = false;
+        for (int i = 0; i < observed->m_eventCount; ++i) {
+            anyFired |= observed->m_events[i]->FireIfPassed(this, previousPhase, phase);
+            if (anyFired && observed->m_isExclusive) {
+                break;
+            }
+        }
+        if (anyFired && observed->m_isExclusive) {
+            return;
+        }
+    }
 }

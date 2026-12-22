@@ -15,7 +15,7 @@ const char* g_str_gdCSCharAnimData_invalidEmote       = "gdCSCharAnimData::PostL
 
 // gdCSCharAnimNames
 const char* g_str_gdCSCharAnimNames_noAnimData        = "gdCSCharAnimNames::FindRandAnimData() - no animation data at all";
-const char* g_str_gdCSCharAnimData_boneName           = "BoneName";
+const char* g_str_gdCSCharAnimData_unknownNode        = "unknown node type found in %s node: %s";
 
 // gdCSCamAnimShotName
 const char* g_str_gdCSCamAnimShotName_negWeight       = "gdCSCamAnimShotName::PostLoadProperties() - cannot have negative weight";
