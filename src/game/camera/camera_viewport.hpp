@@ -35,7 +35,10 @@ struct cameraViewport {
     cameraMatrix44   m_projection;               // +0x240
     cameraMatrix44   m_worldToScreen;            // +0x280
     cameraMatrix44   m_screen;                   // +0x2C0
-    uint8_t          m_unk300[0x20];
+    float            m_unk300[2];                // +0x300
+    float            m_widthFraction;            // +0x308  part of m_width that is used
+    float            m_heightFraction;           // +0x30C  part of m_height that is used
+    float            m_unk310[4];                // +0x310
     float            m_unk320;                   // +0x320  part of the derived aspect ratio
     float            m_unk324;                   // +0x324  part of the derived aspect ratio
     uint8_t          m_unk328[8];
