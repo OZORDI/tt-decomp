@@ -3,8 +3,8 @@
  * Vtable 0x82058494. Fields are read through phBoundGeometryLayout.
  *
  * The point, segment and sphere tests are in ph_bound_geometry_tests.cpp.
- * The contacts are in ph_bound_geometry_impacts.cpp and ph_mesh_cuts.cpp, the
- * loader in ph_bound_geometry_load.cpp. TODO: slot 29 (0x822B0F10) is not decompiled.
+ * The contacts are in ph_bound_geometry_impacts.cpp, ph_bound_geometry_capsule.cpp
+ * and ph_mesh_cuts.cpp, the loader in ph_bound_geometry_load.cpp.
  */
 
 #include "ph_bound_geometry.hpp"
