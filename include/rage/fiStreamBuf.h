@@ -35,8 +35,10 @@ fiStreamBuf* fiStream_OpenOnDevice(const char* name, fiDevice* device);         
 fiStreamBuf* fiStream_LoadIntoMemory(fiStreamBuf* stream);                          /* @ 0x822E3EB8 */
 
 /** Functions that are asked before a file is opened, or told that one was made. */
-extern bool (*g_fiStreamOpenCallback)(const char* name, bool isReadOnly);         /* @ 0x825F5CF0 */
-extern void (*g_fiStreamCreateCallback)(const char* name);                          /* @ 0x825F5CF4 */
+typedef bool (*fiStreamOpenCallback)(const char* name, bool isReadOnly);
+typedef void (*fiStreamCreateCallback)(const char* name);
+extern fiStreamOpenCallback g_fiStreamOpenCallback;         /* @ 0x825F5CF0 */
+extern fiStreamCreateCallback g_fiStreamCreateCallback;     /* @ 0x825F5CF4 */
 
 /*
  * Preconditions: stream and device are live objects. Cursor, end,

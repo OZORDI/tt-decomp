@@ -81,7 +81,7 @@ struct fiMount {
     static constexpr int kMaxPathLength = 0x104;
 
     char m_path[0x106];                 // +0x000
-    uint16_t m_isWritable = 0;          // +0x106  set by every Mount
+    uint16_t m_isReadOnly = 0;          // +0x106  set by every Mount
     uint16_t m_pathLength = 0;          // +0x108
     atArray<fiDevice*> m_devices{1};    // +0x10C
 

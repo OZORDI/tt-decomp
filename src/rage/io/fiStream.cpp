@@ -15,8 +15,8 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
 
-bool (*g_fiStreamOpenCallback)(const char* name, bool isReadOnly);    // @ 0x825F5CF0
-void (*g_fiStreamCreateCallback)(const char* name);                     // @ 0x825F5CF4
+fiStreamOpenCallback g_fiStreamOpenCallback;        // @ 0x825F5CF0
+fiStreamCreateCallback g_fiStreamCreateCallback;    // @ 0x825F5CF4
 
 namespace {
 

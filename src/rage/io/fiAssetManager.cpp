@@ -45,7 +45,7 @@ void AppendBounded(char* out, const char* text, int size) {
 }
 
 /** Copies a folder name; all slashes become '/', and one is added at the end. @ 0x822E2628 */
-void CopyFolder(char (&out)[fiAssetManager::kPathSize], const char* folder) {
+void CopyFolder(char (&out)[fiAssetManager::kPathSize], int /*outSize*/, const char* folder) {
     CopyBounded(out, folder, sizeof(out));
     if (out[0] == '\0') {
         return;
@@ -135,11 +135,13 @@ void fiAssetManager_SetRoots(fiAssetManager* manager, const char* paths) {
     char text[0x100];
     CopyBounded(text, paths, sizeof(text));
 
-    for (const char* path = strtok(text, ";");
-         path != nullptr && manager->m_rootCount < fiAssetManager::kMaxRoots;
-         path = strtok(nullptr, ";")) {
-        CopyFolder(manager->m_roots[manager->m_rootCount], path);
-        ++manager->m_rootCount;
+    const char* path = strtok(text, ";");
+    while (path != nullptr) {
+        CopyFolder(manager->m_roots[manager->m_rootCount], fiAssetManager::kPathSize, path);
+        if (++manager->m_rootCount == fiAssetManager::kMaxRoots) {
+            break;
+        }
+        path = strtok(nullptr, ";");
     }
     if (manager->m_rootCount == 0) {
         manager->m_roots[0][0] = '\0';
@@ -202,7 +204,7 @@ void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder) {
         AppendBounded(path, folder, sizeof(path));
         folder = path;
     }
-    CopyFolder(manager->m_folders[manager->m_folderDepth], folder);
+    CopyFolder(manager->m_folders[manager->m_folderDepth], fiAssetManager::kPathSize, folder);
     ++manager->m_folderDepth;
 }
 

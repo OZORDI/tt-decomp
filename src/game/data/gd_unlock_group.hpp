@@ -33,4 +33,3 @@ struct gdUnlockGroupData : public xmlDataNode {
     void RegisterFields() override;                 // [21] @ 0x8221C718
     const char* GetTypeName() const override;       // [22] @ 0x82213680 (was GetKey)
 };
-

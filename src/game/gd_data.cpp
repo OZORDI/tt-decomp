@@ -91,4 +91,3 @@ void gdUnlockGroupData::RegisterFields() {
 const char* gdUnlockGroupData::GetTypeName() const {
     return "UnlockGroup";
 }
-
