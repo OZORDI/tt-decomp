@@ -112,6 +112,7 @@ uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
 int32_t g_pongMenuPendingState = 3;  // @ 0x825C9A6C
+TT_SAME_OBJECT(g_dynamicBufferCount, g_pongMenuPendingState);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
@@ -123,7 +124,7 @@ void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
 uint8_t g_bServeMeterLeft = 0;  // @ 0x8261A4D7
 void* g_pAudioManager = NULL;    // @ 0x82606410  sound manager
-uint32_t g_assetManager[0x604 / 4] = {0};  // @ 0x825D0080  fiAssetManager: 12 folders of 0x80 bytes, then the depth
+uint32_t g_assetManager[0x608 / 4] = {0};  // @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
 TT_ALIGN16 uint32_t lbl_8261A0C0[4] = {0};  // @ 0x8261A0C0
 TT_SAME_OBJECT(g_msgSinkTemplate, lbl_8261A0C0);
 TT_SAME_OBJECT(g_sceneResetMatrix, lbl_8261A0C0);

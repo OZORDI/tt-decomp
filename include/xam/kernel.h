@@ -8,6 +8,7 @@
  *
  *   kernel.c         threads' local storage, time, strings, status codes
  *   kernel_sync.c    handles, events, semaphores, threads, locks
+ *   kernel_file.c    files, see xam/kernel_file.h
  *   kernel_memory.c  physical memory and the XAM heap
  */
 

@@ -1,21 +1,13 @@
 /**
- * rage_allocator.h — RAGE sysMemAllocator interface
- * Rockstar Presents Table Tennis (Xbox 360)
+ * rage_allocator.h — the interface of the engine's heaps, sysMemAllocator
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Defines the vtable layout and struct for the engine's allocator system.
- * The active allocator is stored in the SDA (Small Data Area) at r13+0,
- * with the allocator pointer at offset +4 from that base.
- *
- * Vtable layout (confirmed from recomp scaffold):
- *   slot  0 (+0x00) : destructor / bind
- *   slot  1 (+0x04) : Allocate(self, ptr, size)
- *   slot  2 (+0x08) : Free(self, ptr)
- *   slots 3-16      : reserved / other methods
- *   slot 17 (+0x44) : IsAddressOwned(self) -> bool
+ * Each thread has a current allocator, the second word of its thread-local
+ * storage. The host build has no such objects: it allocates with malloc.
  */
-
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -23,58 +15,54 @@
 extern "C" {
 #endif
 
-/* ============================================================================
- * sysMemAllocator Vtable
- * ============================================================================ */
+typedef struct rageAllocator rageAllocator;
 
+/** Slots without an address in the comment are empty in every allocator of the game. */
 typedef struct rageAllocatorVtable {
-    void  (*Destroy)(void* self);                                      /* +0x00 slot 0  */
-    void* (*Allocate)(void* self, void* ptr, size_t size);             /* +0x04 slot 1  */
-    void  (*Free)(void* self, void* ptr);                              /* +0x08 slot 2  */
-    void* reserved3;                                                   /* +0x0C slot 3  */
-    void* reserved4;                                                   /* +0x10 slot 4  */
-    void* reserved5;                                                   /* +0x14 slot 5  */
-    void* reserved6;                                                   /* +0x18 slot 6  */
-    void* reserved7;                                                   /* +0x1C slot 7  */
-    void* reserved8;                                                   /* +0x20 slot 8  */
-    void* reserved9;                                                   /* +0x24 slot 9  */
-    void* reserved10;                                                  /* +0x28 slot 10 */
-    void* reserved11;                                                  /* +0x2C slot 11 */
-    void* reserved12;                                                  /* +0x30 slot 12 */
-    void* reserved13;                                                  /* +0x34 slot 13 */
-    void* reserved14;                                                  /* +0x38 slot 14 */
-    void* reserved15;                                                  /* +0x3C slot 15 */
-    void* reserved16;                                                  /* +0x40 slot 16 */
-    uint8_t (*IsAddressOwned)(void* self);                             /* +0x44 slot 17 */
+    void     (*Destroy)(rageAllocator* self, uint32_t flags);                       /* [0] */
+    void*    (*Allocate)(rageAllocator* self, uint32_t size, uint32_t alignment);   /* [1] */
+    void     (*Free)(rageAllocator* self, void* memory);                            /* [2] */
+    uint32_t (*GetSize)(rageAllocator* self, const void* memory);                   /* [3] */
+    uint32_t (*GetMemoryUsed)(rageAllocator* self, uint32_t bucket);                /* [4] */
+    uint32_t (*GetMemoryAvailable)(rageAllocator* self);                            /* [5] */
+    uint32_t (*GetLargestAvailableBlock)(rageAllocator* self);                      /* [6] */
+    void     (*SetBreakAllocId)(rageAllocator* self, uint32_t allocId);             /* [7] */
+    void     (*Lock)(rageAllocator* self);                                          /* [8] */
+    void     (*Unlock)(rageAllocator* self);                                        /* [9] */
+    void     (*SetLocked)(rageAllocator* self, bool locked);                        /* [10] */
+    bool     (*IsLocked)(rageAllocator* self);                                      /* [11] */
+    void*    m_unk12;                                                               /* [12] */
+    void     (*BeginLayer)(rageAllocator* self);                                    /* [13] */
+    void     (*EndLayer)(rageAllocator* self, const char* name, const char* path);  /* [14] */
+    void     (*BeginLogging)(rageAllocator* self, const char* path, bool withStack);/* [15] */
+    void     (*EndLogging)(rageAllocator* self);                                    /* [16] */
+    /** True for the allocator that resource files are built with. */
+    bool     (*IsBuildingResource)(rageAllocator* self);                            /* [17] */
 } rageAllocatorVtable;
 
-/* ============================================================================
- * sysMemAllocator Instance
- * ============================================================================ */
+struct rageAllocator {
+    const rageAllocatorVtable* vtable;  /* +0x00 */
+};
 
-typedef struct rageAllocator {
-    rageAllocatorVtable* vtable;    /* +0x00 */
-} rageAllocator;
+/** The calling thread's allocator; null in the host build. */
+static inline rageAllocator* rage_GetThreadAllocator(void)
+{
+#if defined(__powerpc__)
+    rageAllocator** const* threadData;
+    __asm__("mr %0,13" : "=r"(threadData));
+    return (*threadData)[1];
+#else
+    return NULL;
+#endif
+}
 
-/* ============================================================================
- * Function Declarations
- * ============================================================================ */
+/** Operator delete. @ 0x820C00C0 */
+void rage_free(void* memory);
 
-/** rage_free @ 0x820C00C0 | size: 0x60 */
-void rage_free(void* ptr);
-
-/** thunk_rage_free @ 0x820C0120 | size: 0x8 — tail-call to rage_free */
-void rage_free_alias(void* ptr);
-
-/** sysMemAllocator_Allocate @ 0x821861A0 | size: 0x84 */
-void* sysMemAllocator_Allocate(void* ptr, size_t size);
-
-/** sysMemAllocator_Free @ 0x82186228 | size: 0x74 */
-void sysMemAllocator_Free(void* ptr);
-
-/** rage::FindSingleton @ 0x820F90D0 | size: 0xA4
- *  Returns nonzero if pointer is owned by a registered singleton. */
-// Declared in rage namespace — see rage/rage_singleton.hpp
+/** Allocates with any alignment, also from the allocator that builds resources. @ 0x821861A0 */
+void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);
+/** Frees what sysMemAllocator_Allocate returned. @ 0x82186228 */
+void sysMemAllocator_Free(void* memory);
 
 #ifdef __cplusplus
 }

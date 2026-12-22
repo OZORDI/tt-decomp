@@ -13,7 +13,7 @@
 #include "../rage/data/at_string_map.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" int _snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
+extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern AnimClip* crAnimation_Construct(const char* name, int unknown1, int unknown2);  // @ 0x82248F98  loads a clip
@@ -75,7 +75,7 @@ AnimClip* AnimLibrary::Find(const char* name, bool loadedOnly) {
     }
 
     char fileName[64];
-    _snprintf(fileName, sizeof(fileName), "%s", name);
+    rage_snprintf(fileName, sizeof(fileName), "%s", name);
     if (char* const extension = strrchr(fileName, '.')) {
         *extension = '\0';
     }
@@ -114,7 +114,7 @@ bool xmlNodeStructAnimHashEntry::Load(void* field, const char* text) const {
 void xmlNodeStructAnimHashEntry::Save(char* text, const void* field) const {
     const AnimClip* const* const clip = static_cast<const AnimClip* const*>(field);
     if (clip != nullptr && *clip != nullptr) {
-        _snprintf(text, 0x100, "%s", (*clip)->m_name);
+        rage_snprintf(text, 0x100, "%s", (*clip)->m_name);
     } else {
         text[0] = '\0';
     }
@@ -166,7 +166,7 @@ void xmlNodeStructAnimHashEntryArray::Save(char* text, const void* field) const 
         const int size = static_cast<int>(strlen(name)) + (i != 0 ? 2 : 1);
         length += size - 1;
         if (length < kFieldTextSize) {
-            _snprintf(text, size, "%s%s", i != 0 ? " " : "", name);
+            rage_snprintf(text, size, "%s%s", i != 0 ? " " : "", name);
             text += size - 1;
         } else {
             rage_debugLog("xmlNodeStructAnimHashEntryArray::Save - Skipping string %s", name);

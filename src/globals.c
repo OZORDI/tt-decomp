@@ -43,7 +43,6 @@ extern uint8_t  lbl_82619BE0[16]; /* SIMD comparison mask */
 extern float    lbl_825C5938[4];  /* 16 bytes .data — input scale / msgSink init */
 extern uint8_t  lbl_825CB800[64]; /* identity matrix ref */
 extern uint32_t g_pCameraMgr;     /* SDA+25628 */
-extern uint8_t  lbl_82607C40[65616]; /* SDA+31808 — TemplateRegistry backing */
 extern uint8_t  lbl_826064CC;     /* SDA+25804 — UI input enable flag */
 extern uint8_t  lbl_826063B8[8];  /* SDA+25528 — creature manager slot */
 
@@ -149,8 +148,6 @@ void* g_pStencilMgrObj = NULL;
 // Game State
 // ============================================================================
 
-void* g_game_obj_ptr = NULL;
-void* g_gameObject = (void*)&g_game_obj_ptr;  /* was 0x82606604 — resolved to g_game_obj_ptr */
 void* g_pGameLoop = NULL;
 void* g_pRootGameObj = NULL;
 
@@ -241,13 +238,6 @@ void* g_matMgrGuard = NULL;
  * SDA offset 25424 (0x82606350). Read by pongCreature::RegisterShadowCasters
  * and handed to pongShadowMap_EC70_g as the per-frame atlas pointer. */
 void* g_phShadowAtlasSlot = NULL;   /* @ 0x82606350 */
-
-// ============================================================================
-// Template Registry System
-// ============================================================================
-
-// @ 0x82607C40 (SDA r13+31808)
-struct TemplateRegistry g_templateRegistry = {0};
 
 // ============================================================================
 // Matrix Comparison System
@@ -388,7 +378,6 @@ void* g_swfScriptObjectPool = NULL;
 void* g_pClockObj = NULL;
 void* g_pGmLogic = NULL;
 void* g_pPostEffects = NULL;
-void* g_objFactory = NULL;
 void* g_movieRecord = NULL;
 void* g_pgStreamerPool = NULL;
 uint32_t g_numDrawBuckets = 0;
@@ -507,7 +496,6 @@ const char* k_defaultFPS = "60.0";
 const char* k_dialogTypeError = "Invalid dialog type";
 const char* k_dialogTypeField = "dialogType";
 const char* k_displayModeTolerance = "0.01";
-const char* k_factoryParam1 = "param1";
 const char* k_fadeInTime = "fadeInTime";
 const char* k_fadeOutTime = "fadeOutTime";
 const char* k_fpsFmtStr = "FPS: %.1f";

@@ -60,6 +60,13 @@ public:
      *  the comparison is left in r3 but no caller uses it. */
     void ExpectToken(const char* expected);                               // @ 0x822E58A8
 
+    /**
+     * Reads up to the end of the line and returns the length, or -1 at the end
+     * of the file. `delimiter` is not used. With `skipsBlanks`, blanks at the
+     * start of the line are left out.
+     */
+    int ReadLine(char* out, int outSize, int delimiter, bool skipsBlanks);    // @ 0x822E5A70
+
     // Same fields, in the same order, as fiAsciiTokenizerState after its vtable word.
     enum LineState : std::int32_t {
         kMidLine = 0,    // text has been written on this line

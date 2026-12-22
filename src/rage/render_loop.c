@@ -38,6 +38,7 @@
  * Slot numbers in comments are relative to *that object's* vtable.
  */
 
+#include "rage/fiStreamBuf.h"
 #include "rage/rage_system.hpp"
 #include <stdint.h>
 #include "rage/grc_setup_types.h"  /* __mftb() */
@@ -774,7 +775,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
  *   3. Initialise hsmContext with display modes via fiAsciiTokenizer_InitializeTokenizer.
  *   4. Validate target FPS from config (+16) against bounds, store at +500.
  *   5. Allocate net system singleton (24 bytes) → lbl_8271A374.
- *   6. Set default screen 1280×720, apply exe-name overrides.
+ *   6. Set default screen 1280×720, apply the options "width" and "height".
  *   7. Query XGetVideoMode for hi-def / widescreen detection.
  *   8. Compute truncated refresh rate → m_fRefreshRate (+520).
  *   9. Allocate pongPostEffects → g_pPostEffects (SDA+25556).
@@ -806,8 +807,8 @@ extern const float k_fpsUpperBound;     /* lbl_82079BE0 */
 
 /* Subsystem init helpers. */
 extern void rage_SetRenderMode(int32_t nFPS, int32_t flag);  /* @ 0x8214F9A8 */
-extern void sysMemAllocator_InitThreadHeap(void);
-extern void rage_GetExecutableName(const char* pKey, uint32_t* pOut);
+extern void sysMemAllocator_InitMainThread(void);
+extern void gameOptions_GetScreenSize(uint32_t* width, uint32_t* height);
 extern void hsmContext_InitTimers(hsmContext* pHsm);  /* @ 0x8215CEF0 */
 
 /* Net system / singleton init @ 0x8234B618 */
@@ -828,10 +829,11 @@ extern void* g_pPostEffects;
 /* Render config check for post-render enable @ 0x825CB720 (+4). */
 extern uint8_t g_postRenderConfig[8]; /* lbl_825CB720 */
 
-/* Object factory creation @ 0x822E3040 / finalise @ 0x822E3B38 */
-extern void* fiStreamBuf_OpenAll(void* pFactory, void* pVtable,
-                                          void* pParam, int bFlag1, int bFlag2);
-extern void fiStreamBuf_Close(void* pObj);
+/* Opens a file in the asset folders @ 0x822E3040 */
+struct fiAssetManager;
+extern struct fiAssetManager g_assetManager;  /* @ 0x825D0080 */
+extern fiStreamBuf* fiStreamBuf_OpenAll(struct fiAssetManager* manager, const char* name, const char* extension,
+                                        int unused, bool isReadOnly);
 
 /* Debug log — no-op (blr) in release builds. @ 0x8240E6D0 */
 extern void rage_DebugLog(const char* pFmt, ...);
@@ -879,13 +881,6 @@ extern uint8_t g_bInitComplete;
 
 /* Zero global @ 0x825EB188 */
 extern uint32_t g_initStateFlag;
-
-/* Object factory base @ 0x825D0080 */
-extern uint8_t g_objFactory[];
-
-/* Factory create params (rdata). */
-extern void* k_factoryParam1;     /* lbl_8203AB50 */
-extern void* k_factoryVtable;     /* lbl_8204E8CC */
 
 /* Physics world container vtable @ 0x8204EADC */
 extern void* physicsWorld_vtable;
@@ -938,7 +933,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     }
 
     /* 5. Allocate net system singleton (24 bytes). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         /* Allocator chain: SDA+0 → table → entry at +4 → VCALL slot 1. */
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
@@ -963,12 +958,11 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
     }
 
-    /* 6. Set default screen 1280×720 and apply exe-name overrides. */
+    /* 6. Set default screen 1280×720 and apply the options "width" and "height". */
     {
         uint32_t width  = 1280;
         uint32_t height = 720;
-        rage_GetExecutableName("ScreenWidth", &width);
-        rage_GetExecutableName("ScreenHeight", &height);
+        gameOptions_GetScreenSize(&width, &height);
         g_nScreenWidth  = width;
         g_nScreenHeight = height;
 
@@ -1008,7 +1002,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     grmShaderPreset_AllocArray(*(uint32_t*)(pCfg + 32));
 
     /* 9. Allocate pongPostEffects (512 bytes, align 16). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
         void* pFxMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 512, 16);
@@ -1028,17 +1022,13 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
     }
 
-    /* 10. Create display device via object factory. */
+    /* 10. Is there a scene graph file? */
     {
-        void* pCreated = fiStreamBuf_OpenAll(
-            g_objFactory + 128,    /* factory instance */
-            &k_factoryVtable,      /* vtable param */
-            &k_factoryParam1,      /* creation param */
-            1, 1);
+        fiStreamBuf* pCreated = fiStreamBuf_OpenAll(&g_assetManager, "scenegraph", "xml", 1, true);
         if (pCreated != NULL) {
             fiStreamBuf_Close(pCreated);
         } else {
-            rage_DebugLog("Failed to create display device");
+            rage_DebugLog("is SysTrayRfs running?  (can't find scenegraph.xml)");
         }
     }
 
@@ -1079,7 +1069,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     g_bInitComplete = 1;
 
     /* 12. Allocate display device object (84 bytes, align 16). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
         void* pDispMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 84, 16);
@@ -1120,7 +1110,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     }
 
     /* 14. Allocate physics world container (64 bytes, align 16). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
         void* pAcMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 64, 16);
@@ -1163,7 +1153,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
 
         /* Allocate backing buffer for physics world container. */
-        sysMemAllocator_InitThreadHeap();
+        sysMemAllocator_InitMainThread();
         {
             rageVObj* allocObj2 = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
             void* pBuf = ((sysMemAlloc_Fn)allocObj2->vtable[1])(allocObj2, (int32_t)nAllocSize, 16);

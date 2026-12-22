@@ -14,8 +14,6 @@
 // Forward declarations of C functions from heap.c
 extern "C" {
     void rage_free(void* ptr);
-    void* sysMemAllocator_Allocate(void* ptr, size_t size);
-    uint8_t rage_FindSingleton(void* ptr);
 }
 
 extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
@@ -42,44 +40,9 @@ void rage_free(void* ptr) {
     ::rage_free(ptr);
 }
 
-/**
- * rage_alloc_aligned
- * 
- * Allocate aligned memory from the RAGE heap.
- * Delegates to sysMemAllocator_Allocate.
- * 
- * @param size      Size in bytes to allocate
- * @param alignment Alignment requirement (power of 2)
- * @return          Aligned pointer, or nullptr on failure
- */
-void* rage_alloc_aligned(uint32_t size, uint32_t alignment) {
-    // sysMemAllocator_Allocate uses the first parameter as alignment hint
-    return sysMemAllocator_Allocate((void*)(uintptr_t)alignment, size);
-}
-
 // ============================================================================
 // Singleton Management Functions
 // ============================================================================
-
-/**
- * FindSingleton
- * 
- * Check if a pointer is owned by a registered singleton.
- * Delegates to the C implementation.
- */
-uint8_t FindSingleton(void* ptr) {
-    return ::rage_FindSingleton(ptr);
-}
-
-/**
- * UnregisterSingleton @ 0x820C29E0 | size: 0x74
- *
- * Despite the name this duplicates a string (see string_duplicate.cpp). Some
- * callers declare it as returning void and others as returning the copy.
- */
-void* UnregisterSingleton(void const* ptr) {
-    return rage_strDuplicate(static_cast<const char*>(ptr));
-}
 
 /**
  * UnbindObject @ 0x8218B410 | size: 0x2E0

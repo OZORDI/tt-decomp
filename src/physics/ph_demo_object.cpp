@@ -19,7 +19,6 @@ extern uint32_t* g_sda_base;         // thread-local storage block (r13)
 }
 
 extern void* evtInstance_2D98_p46(void* drawable);           // pongDrawable constructor @ 0x82222D98
-extern void  rage_GetFactory(void* assetManager, const char* folder);  // enters a folder @ 0x822E2E60
 extern void* rage_32B8(void* dictionary, int capacity);      // texture dictionary constructor @ 0x820C32B8
 extern bool  rage_3540(void* dictionary, const char* name, void* texture);  // adds a texture @ 0x820C3540
 
@@ -111,7 +110,7 @@ struct TextureListReader {
 
 /** Loads the textures named in entityTextureList.txt into a new dictionary. */
 void* LoadTextureDictionary() {
-    void* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, 1);
+    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
     TextureListReader reader;
     char name[kTokenSize];
 
@@ -120,7 +119,7 @@ void* LoadTextureDictionary() {
     while (reader.Next(name) != 0) {
         count++;
     }
-    fiStreamBuf_Reset(static_cast<fiStreamBuf*>(stream), 0);
+    fiStreamBuf_Reset(stream, 0);
     reader.Begin(stream);
 
     void* dictionary = rage_Alloc(0x1C);
@@ -215,9 +214,9 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
 
     g_loadedTristripCount = 0;
     g_loadedVertexCount = 0;
-    rage_GetFactory(&g_assetManager, assetFolder);
+    fiAssetManager_PushFolder(&g_assetManager, assetFolder);
 
-    void* listFile = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, 1);
+    fiStreamBuf* listFile = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, true);
     const bool hasTextureList = listFile != nullptr;
     void* previousDictionary = nullptr;
     if (hasTextureList) {
@@ -235,7 +234,7 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     if (hasTextureList) {
         SwapCurrentDictionary(previousDictionary);
     }
-    FieldAt<int32_t>(&g_assetManager, 0x600)--;  // leaves the folder
+    --g_assetManager.m_folderDepth;
 
     if (g_loadedTristripCount != 0) {
         const float average = float(g_loadedVertexCount) / float(g_loadedTristripCount);

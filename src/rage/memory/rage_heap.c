@@ -22,7 +22,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "rage/rage_allocator.h"
-#include "rage/singleton.h"
 
 /* ── External declarations ──────────────────────────────────────────── */
 

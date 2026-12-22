@@ -13,12 +13,11 @@
 
 #include "sys_mem_simple_allocator.hpp"
 
+#include "rage/fiStreamBuf.h"
+
 extern "C" {
-extern "C" void  rage_free(void* ptr);                                                // @ 0x820C00C0
-void  rage_DebugLog(const char* format, ...);                              // @ 0x8240E6D0
-void* sysMemSimpleAllocator_3650(const char* path);                        // @ 0x822E3650, creates a file stream
-void  parStreamOutXml_vprintf(void* stream, const char* format, ...);      // @ 0x822E3E40
-void  fiStreamBuf_Close_stub(void* stream);                                // @ 0x822E3B38
+void rage_free(void* ptr);                        // @ 0x820C00C0
+void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0
 }
 
 /** Number of heaps whose log is open and counted. @ 0x825EBD20 */
@@ -384,7 +383,7 @@ void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const ch
     const uint32_t firstAllocId = heap->m_unkA4[heap->m_snapshotIndex];
     sysMemSimpleAllocator_SanityCheck(heap);
 
-    void* stream = path != nullptr ? sysMemSimpleAllocator_3650(path) : nullptr;
+    fiStreamBuf* stream = path != nullptr ? fiStream_Create(path) : nullptr;
     rage_DebugLog("Memory leaks in layer '%s':", name);
 
     int numLeaks = 0;
@@ -397,7 +396,7 @@ void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const ch
         rage_DebugLog("Leak allocid=%u, bucket=%u, size=%u bytes", allocId,
                       node->m_flags & Node::kBucketMask, node->m_size);
         if (stream != nullptr) {
-            parStreamOutXml_vprintf(stream, "%u\r\n", allocId);
+            fiStreamBuf_Printf(stream, "%u\r\n", allocId);
         }
         ++numLeaks;
     }
@@ -405,7 +404,7 @@ void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const ch
         rage_DebugLog("%d leak(s) total", numLeaks);
     }
     if (stream != nullptr) {
-        fiStreamBuf_Close_stub(stream);
+        fiStreamBuf_Close(stream);
     }
 }
 
@@ -419,10 +418,10 @@ void sysMemSimpleAllocator_BeginLogging(XeTlsBlock* heap, const char* path, bool
     if (counted) {
         ++g_activeLoggingAllocatorCount;
     }
-    void* stream = sysMemSimpleAllocator_3650(path);
+    fiStreamBuf* stream = fiStream_Create(path);
     heap->m_logStream = ToAddress(stream);
     if (stream != nullptr) {
-        parStreamOutXml_vprintf(stream, "op,ptr,allocId,size,bucket,stack...\r\n");
+        fiStreamBuf_Printf(stream, "op,ptr,allocId,size,bucket,stack...\r\n");
     }
     heap->m_unkBA[0] = counted;
 }
@@ -430,7 +429,7 @@ void sysMemSimpleAllocator_BeginLogging(XeTlsBlock* heap, const char* path, bool
 /** EndLogging @ 0x82187958 | size: 0x60 */
 void sysMemSimpleAllocator_EndLogging(XeTlsBlock* heap) {
     if (heap->m_logStream != 0) {
-        fiStreamBuf_Close_stub(ToNode(heap->m_logStream));
+        fiStreamBuf_Close(reinterpret_cast<fiStreamBuf*>(static_cast<uintptr_t>(heap->m_logStream)));
         heap->m_logStream = 0;
     }
     if (heap->m_unkBA[0] != 0) {

@@ -116,7 +116,7 @@ static_assert(sizeof(ConnectionPolicies) == 24, "ConnectionPolicies");
 void SetConnectionPolicies(void* connection, const ConnectionPolicies& policies) {
     Field<ConnectionPolicies>(connection, 0x38) = policies;
 
-    const uint32_t now = xact::GetTickCountMs();
+    const uint32_t now = GetTickCount();
     Field<uint32_t>(connection, 0x5C) = now + policies.m_unkDelay0C;
     Field<uint32_t>(connection, 0x60) = now + policies.m_unkDelay10;
     std::memset(&Field<uint8_t>(connection, 0x68), 0, 0x4C);

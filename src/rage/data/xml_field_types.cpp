@@ -14,7 +14,7 @@ extern "C" {
 char* rage_strDuplicate(const char* text);                              // @ 0x820C29E0
 void* rage_Alloc(uint32_t byteCount);                                   // @ 0x820DEC88  operator new
 void rage_free(void* memory);                                           // @ 0x820C00C0  operator delete
-int _snprintf(char* text, size_t size, const char* format, ...);        // @ 0x820C0B40
+char* rage_snprintf(char* text, size_t size, const char* format, ...);        // @ 0x820C0B40
 int fiAsciiTokenizer_0030_g(char* text, const char* format, ...);       // @ 0x82430030  sprintf
 double jumptable_2B80(const char* text);                                // @ 0x82432B80  atof
 int atoi(const char* text);                                             // @ 0x82432120
@@ -249,12 +249,12 @@ template <typename T>
 void WriteArray(char* text, const ArrayField<T>* array) {
     char word[16];
     const int count = array->m_count;
-    _snprintf(word, 10, "%d", count);
+    rage_snprintf(word, 10, "%d", count);
     xmlWriteWord(&text, word);
     for (int i = 0; i < count; ++i) {
         const int value = array->m_pElements[i];
         *text++ = ' ';
-        _snprintf(word, 10, "%d", value);
+        rage_snprintf(word, 10, "%d", value);
         xmlWriteWord(&text, word);
     }
     *text = '\0';

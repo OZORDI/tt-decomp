@@ -9,6 +9,7 @@
  */
 
 #include "xam/kernel.h"
+#include "kernel_object.h"
 
 #include <errno.h>
 #include <pthread.h>
@@ -18,7 +19,7 @@
 #include <stdlib.h>
 #include <time.h>
 
-enum { kSemaphoreObject = 5, kThreadObject = 6 };
+enum { kSemaphoreObject = 5, kThreadObject = 6, kFileObject = 7 };
 
 typedef struct KernelObject {
     DISPATCHER_HEADER m_header;     /* must be first */
@@ -34,6 +35,9 @@ typedef struct KernelObject {
     void (*m_pXapiThreadStartup)(void* start, void* context);
     void (*m_pStart)(void* context);
     void* m_pContext;
+    /* Files, see kernel_file.c */
+    void* m_pFile;
+    void (*m_pDestroyFile)(void* file);
 } KernelObject;
 
 static pthread_mutex_t s_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -61,6 +65,9 @@ static KernelObject* NewObject(uint8_t type, int32_t signalState)
 static void ReleaseLocked(KernelObject* object)
 {
     if (--object->m_refCount == 0) {
+        if (object->m_pDestroyFile != NULL) {
+            object->m_pDestroyFile(object->m_pFile);
+        }
         free(object);
     }
 }
@@ -121,6 +128,29 @@ NTSTATUS NtClose(HANDLE Handle)
     }
     pthread_mutex_unlock(&s_mutex);
     return status;
+}
+
+NTSTATUS KernelObject_OpenFile(void* file, void (*destroy)(void* file), HANDLE* handle)
+{
+    KernelObject* const object = NewObject(kFileObject, 1);     /* transfers are always complete */
+    if (object == NULL) {
+        destroy(file);
+        return (NTSTATUS)STATUS_NO_MEMORY;
+    }
+    object->m_pFile = file;
+    object->m_pDestroyFile = destroy;
+    return OpenHandle(object, handle);
+}
+
+void* KernelObject_GetFile(HANDLE handle, void** object)
+{
+    KernelObject* const found = ReferenceHandle(handle);
+    if (found != NULL && found->m_header.Type != kFileObject) {
+        ObDereferenceObject(found);
+        return NULL;
+    }
+    *object = found;
+    return found != NULL ? found->m_pFile : NULL;
 }
 
 NTSTATUS ObReferenceObjectByHandle(HANDLE Handle, void* ObjectType, void** Object)

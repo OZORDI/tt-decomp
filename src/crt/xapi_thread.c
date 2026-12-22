@@ -313,3 +313,13 @@ int32_t QueryPerformanceCounter(int64_t* counter)
     *counter = (int64_t)KeQueryPerformanceCounter();
     return 1;
 }
+
+/**
+ * GetTickCount @ 0x82566F98 | size: 0x10
+ *
+ * The original reads the milliseconds from the kernel's KeTimeStampBundle.
+ */
+uint32_t GetTickCount(void)
+{
+    return (uint32_t)(KeQueryPerformanceCounter() / (KeQueryPerformanceFrequency() / 1000));
+}

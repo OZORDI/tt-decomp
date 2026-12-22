@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstring>
 
-extern "C" int _snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
+extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 
 // ─────────────────────────────────────────────────────────────────────────────
 // xmlEnumFieldType
@@ -21,7 +21,7 @@ bool xmlEnumFieldType::Load(void* field, const char* text) const {
 
 /** @ 0x82227BA8 | size: 0x4C */
 void xmlEnumFieldType::Save(char* text, const void* field) const {
-    _snprintf(text, 0x100, GetValueName(*static_cast<const int32_t*>(field)));
+    rage_snprintf(text, 0x100, GetValueName(*static_cast<const int32_t*>(field)));
 }
 
 /** @ 0x82227BF8 | size: 0xD4 — an unknown name leaves *value as it was. */

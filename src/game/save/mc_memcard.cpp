@@ -5,6 +5,8 @@
 
 #include "mc_memcard.hpp"
 
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiDevice.hpp"
 #include "rage/heap.hpp"
 #include "rage/subsystems.h"
 
@@ -12,18 +14,7 @@
 #include <cstring>
 
 extern "C" {
-void atFactory_GetFactory(void* singleton);  // @ 0x822E2E60
-void* rage_datTypeFactory_Create_stub(void* singleton,
-                                   const void* typeInfo,
-                                   const void* typeOps,
-                                   std::int32_t flags,
-                                   std::int32_t isRootType);  // @ 0x822E3040
-void fiStreamBuf_Read_stub(void* factoryContext, void* storage, std::uint32_t size);  // @ 0x822E3828
-void fiStreamBuf_Close_stub(void* factoryContext);  // @ 0x822E3B38
-void rage_DebugLog(const void* messageTag,
-                  const void* typeInfo,
-                  const void* typeOps,
-                  std::uint32_t typeSize);  // @ 0x8240E6D0
+void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
 }
 
 namespace {
@@ -33,11 +24,6 @@ constexpr std::int32_t kMemcardStateCount = 11;
 constexpr std::uintptr_t kDatBaseVtable               = 0x820276C4;
 constexpr std::uintptr_t kFsmMachineVtable            = 0x8204DD14;
 constexpr std::uintptr_t kMemcardControlVtable        = 0x8204D684;
-constexpr std::uintptr_t kMemcardTypeInfoDescriptor   = 0x8204D650;
-constexpr std::uintptr_t kMemcardTypeOpsDescriptor    = 0x8204D660;
-constexpr std::uintptr_t kMemcardTypeDebugLabel       = 0x8204D664;
-constexpr std::uintptr_t kTypeFactorySingletonAddress = 0x825D0080;
-constexpr std::uintptr_t kTypeFactoryRefCountAddress  = 0x825D0680;
 
 constexpr std::uintptr_t kIdleStateVtable         = 0x8204D6D4;
 constexpr std::uintptr_t kFindStateVtable         = 0x8204D714;
@@ -66,12 +52,6 @@ constexpr mcMemcardControl::State kShutdownOrder[kMemcardStateCount] = {
     mcMemcardControl::STATE_IDLE,
 };
 
-struct mcFactoryBuildContext {
-    void* m_pFactoryObject;
-    void* m_pFactoryType;
-};
-
-using QueryFactoryObjectSizeFn = std::uint32_t (*)(void*, void*);
 using DeletingStateDtorFn = void (*)(mcMemcardState*, std::uint32_t);
 
 static void DestroyFsmMachineStorage(fsmMachine* machine)
@@ -143,22 +123,6 @@ static void DestroyStateRecord(mcMemcardState* state)
     deletingDestructor(state, 1);
 }
 
-static std::uint32_t QueryFactoryObjectSize(void* factoryContext)
-{
-    if (factoryContext == nullptr) {
-        return 0;
-    }
-
-    auto* buildContext = static_cast<mcFactoryBuildContext*>(factoryContext);
-    if (buildContext->m_pFactoryObject == nullptr) {
-        return 0;
-    }
-
-    auto** vtable = *reinterpret_cast<void***>(buildContext->m_pFactoryObject);
-    auto querySize = reinterpret_cast<QueryFactoryObjectSizeFn>(vtable[7]);
-    return querySize(buildContext->m_pFactoryObject, buildContext->m_pFactoryType);
-}
-
 }  // namespace
 
 mcMemcardControl::~mcMemcardControl()
@@ -206,38 +170,21 @@ void mcMemcardControl::Init()
     m_ppRegisteredStates[STATE_UNFORMAT] =
         reinterpret_cast<mcMemcardState*>(AllocateStateRecord(kUnformatStateVtable));
 
-    m_typeRegistration.m_pTypeInfo = reinterpret_cast<const void*>(kMemcardTypeInfoDescriptor);
-    m_typeRegistration.m_pTypeOps = reinterpret_cast<const void*>(kMemcardTypeOpsDescriptor);
-    m_typeRegistration.m_pTypeStorage = nullptr;
-    m_typeRegistration.m_typeStorageSize = 0;
-
-    void* typeFactorySingleton = reinterpret_cast<void*>(kTypeFactorySingletonAddress);
-    atFactory_GetFactory(typeFactorySingleton);
-
-    void* factoryContext = rage_datTypeFactory_Create_stub(typeFactorySingleton,
-                                                        m_typeRegistration.m_pTypeInfo,
-                                                        m_typeRegistration.m_pTypeOps,
-                                                        0,
-                                                        1);
-
-    if (factoryContext != nullptr) {
-        m_typeRegistration.m_typeStorageSize = QueryFactoryObjectSize(factoryContext);
-
-        xe_main_thread_init();
-        m_typeRegistration.m_pTypeStorage = rage_malloc(m_typeRegistration.m_typeStorageSize);
-
-        fiStreamBuf_Read_stub(factoryContext,
-                           m_typeRegistration.m_pTypeStorage,
-                           m_typeRegistration.m_typeStorageSize);
-        fiStreamBuf_Close_stub(factoryContext);
+    fiAssetManager_PushFolder(&g_assetManager, "$/icons");
+    m_icon.m_pData = nullptr;
+    m_icon.m_size = 0;
+    m_icon.m_pName = "icon_saveGame";
+    m_icon.m_pExtension = "png";
+    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, m_icon.m_pName, m_icon.m_pExtension, 0, true);
+    // The original reads without a check whether the file is there.
+    if (stream != nullptr) {
+        m_icon.m_size = static_cast<std::uint32_t>(stream->m_pDevice->Size(stream->m_handle));
+        m_icon.m_pData = rage_malloc(m_icon.m_size);
+        fiStreamBuf_Read(stream, m_icon.m_pData, static_cast<std::int32_t>(m_icon.m_size));
+        fiStreamBuf_Close(stream);
     }
-
-    rage_DebugLog(reinterpret_cast<const void*>(kMemcardTypeDebugLabel),
-                 m_typeRegistration.m_pTypeInfo,
-                 m_typeRegistration.m_pTypeOps,
-                 m_typeRegistration.m_typeStorageSize);
-
-    --(*reinterpret_cast<std::uint32_t*>(kTypeFactoryRefCountAddress));
+    rage_DebugLog("icon loaded: %s.%s %d bytes", m_icon.m_pName, m_icon.m_pExtension, m_icon.m_size);
+    --g_assetManager.m_folderDepth;
 }
 
 void mcMemcardControl::Shutdown()

@@ -7,7 +7,6 @@
 
 #include "game/network/msg_xact_cue.hpp"
 
-#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -163,17 +162,6 @@ void ObserverList::Destroy() {
 }
 
 // ── time, names, random numbers ─────────────────────────────────────────────
-
-/**
- * GetTickCountMs @ 0x82566F98 | size: 0x10
- * The original reads the millisecond counter of the kernel's
- * KeTimeStampBundle; the host clock stands in for it.
- */
-uint32_t GetTickCountMs() {
-    using namespace std::chrono;
-    return static_cast<uint32_t>(
-        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
-}
 
 /**
  * HashName @ 0x82448290 | size: 0x78

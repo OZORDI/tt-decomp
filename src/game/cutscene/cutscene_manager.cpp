@@ -7,14 +7,7 @@
 
 #include "../char_view/char_view_internal.hpp"
 #include "cutscene_internal.hpp"
-
-/** Stack of folders that files are looked for in. */
-struct fiAssetManager {
-    char    m_folders[12][0x80];
-    int32_t m_folderDepth;                  // +0x600
-};
-extern fiAssetManager g_assetManager;       // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
+#include "rage/fiAssetManager.hpp"
 
 extern void* g_pLevelDataManager;           // @ 0x8271A310  CutSceneLevels
 extern void* g_pLevelMgr;                   // @ 0x82606564

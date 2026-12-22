@@ -167,7 +167,7 @@ Result Sound::Play() {
     if (result < 0) {
         return result;
     }
-    m_playTick = static_cast<int32_t>(GetTickCountMs());
+    m_playTick = static_cast<int32_t>(GetTickCount());
     SetState(kPlaybackPlaying);
     return result;
 }
@@ -182,10 +182,10 @@ Result Sound::Pause(bool pause) {
     }
     if (pause) {
         m_flags |= kSoundPaused;
-        m_pauseTick = static_cast<int32_t>(GetTickCountMs());
+        m_pauseTick = static_cast<int32_t>(GetTickCount());
     } else {
         m_flags &= static_cast<uint8_t>(~kSoundPaused);
-        const int32_t pausedFor = static_cast<int32_t>(GetTickCountMs()) - m_pauseTick;
+        const int32_t pausedFor = static_cast<int32_t>(GetTickCount()) - m_pauseTick;
         for (ListNode* link = m_scheduled.m_pNext; link != &m_scheduled; link = link->m_pNext) {
             EventFromLink(link)->m_time += pausedFor;
         }
@@ -278,7 +278,7 @@ void Sound::Update() {
     }
 
     // Look one update ahead for events that replace the wave of their track.
-    const int32_t horizon = m_pEngine->m_updateInterval + static_cast<int32_t>(GetTickCountMs());
+    const int32_t horizon = m_pEngine->m_updateInterval + static_cast<int32_t>(GetTickCount());
     ListNode* next = nullptr;
     for (ListNode* link = m_scheduled.m_pNext; link != &m_scheduled; link = next) {
         ScheduledEvent* event = EventFromLink(link);
@@ -589,7 +589,7 @@ bool Sound::PlaysEventType3() {
  */
 ScheduledMarker* Sound::FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                            uint32_t maxMarker) {
-    const auto now = static_cast<int32_t>(GetTickCountMs());
+    const auto now = static_cast<int32_t>(GetTickCount());
     ScheduledEvent* markers[256];
     int32_t count = 0;
     for (ListNode* link = m_scheduled.m_pNext; link != &m_scheduled; link = link->m_pNext) {
@@ -981,7 +981,7 @@ Result Wave::Play() {
         m_flags |= kWavePlayPending;
         return kOk;
     }
-    m_playTick = static_cast<int32_t>(GetTickCountMs());
+    m_playTick = static_cast<int32_t>(GetTickCount());
     m_activeEvents = m_eventCount;
     m_state = kPlaybackPlaying;
     for (uint8_t i = 0; i < m_eventCount; ++i) {

@@ -12,6 +12,7 @@
 
 #include "pong_render.hpp"
 #include "graphics/screen_overlay.hpp"
+#include "network/pong_net_message_data.hpp"
 #include "game/pong_scrn_trans_swipe_data.hpp"
 #include <string.h>
 #include <strings.h>
@@ -225,7 +226,6 @@ extern const float g_floatZero;        // @ 0x8202D110 (.rdata) = 0.0f
 extern const float g_floatOne;         // @ 0x8202D108 (.rdata) = 1.0f
 
 // External function references
-extern "C" void sysCallback_Invoke(void* obj, int param);  // @ 0x8225FFF8
 extern void pongScrnTransFadeIn_EndTransition(void* obj);  // @ 0x82378460
 
 // Global pointers (accessed via SDA and absolute addresses)
@@ -247,7 +247,7 @@ extern uint64_t g_randomState;         // @ 0x825CA2C8  value, carry; shared wit
 //   +0x04: m_duration (float)
 //   +0x08: m_elapsedTime (float)
 //   +0x0C: m_finished (bool)
-//   +0x10: field at +16 (passed to sysCallback_Invoke)
+//   +0x10: field at +16 (a netCallback)
 //   +0x1C: field_0x1C (checked for non-zero)
 //   +0x34: m_patternIndex (uint32_t, 0-16)
 //   +0x38: m_cyclePatterns (uint8_t)
@@ -255,7 +255,7 @@ extern uint64_t g_randomState;         // @ 0x825CA2C8  value, carry; shared wit
 void pongScrnTransSwipe::Begin() {
     // If field at +28 is non-zero, call utility function
     if (*(uint32_t*)((uint8_t*)this + 28) != 0) {
-        sysCallback_Invoke((void*)((uint8_t*)this + 16), 0);
+        reinterpret_cast<const netCallback*>((uint8_t*)this + 16)->Invoke(nullptr);
     }
 
     // Reset elapsed time and finished flag
@@ -431,7 +431,7 @@ void pongScreenCapture_rtti_B0EC_0(pongScreenCapture* this_ptr) {
 //   +0x34: m_alpha (float) - fade alpha (starts at 1.0)
 //
 // Logic:
-//   1. If field at +28 is non-zero, call sysCallback_Invoke to initialize something at +16
+//   1. If field at +28 is non-zero, call the callback at +16
 //   2. Load default duration from constant table
 //   3. Initialize elapsed time to 0.0
 //   4. Set finished flag to false
@@ -447,8 +447,7 @@ void pongScrnTransFreezeAndCrossFade::Begin() {
     uint32_t* fieldAt28 = (uint32_t*)((char*)this + 28);
     if (*fieldAt28 != 0) {
         void* fieldAt16 = (void*)((char*)this + 16);
-        extern void sysCallback_Invoke(void* target, int param);
-        sysCallback_Invoke(fieldAt16, 0);
+        static_cast<const netCallback*>(fieldAt16)->Invoke(nullptr);
     }
 
     // Initialize transition state

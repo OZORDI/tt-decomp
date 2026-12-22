@@ -7,10 +7,8 @@
  */
 
 #include "hud_internal.hpp"
+#include "rage/resource_memory.hpp"
 
-namespace rage {
-bool FindSingleton(void* object);                   // @ 0x820F90D0
-}
 extern "C" int io_Input_poll_9D68(void* inputObj);      // @ 0x821C9D68
 extern void* g_pGameData;                           // @ 0x825EAB28
 
@@ -163,7 +161,7 @@ hudLoadingScreen::~hudLoadingScreen() {
         delete panel;
         panel = nullptr;
     }
-    if (m_unk1006 != 0 && m_pUnk1000 != nullptr && !rage::FindSingleton(m_pUnk1000)) {
+    if (m_unk1006 != 0 && m_pUnk1000 != nullptr && !rage_FreeResourceMemory(m_pUnk1000)) {
         ::operator delete(m_pUnk1000);
     }
 }

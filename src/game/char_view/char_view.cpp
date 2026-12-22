@@ -46,13 +46,6 @@ extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t rep
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
-/** Stack of folder names. */
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;              // +0x600
-};
-extern fiAssetManager g_assetManager;   // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder); // @ 0x822E2E60
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
 extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
 extern void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, 3x3 only

@@ -67,6 +67,13 @@ void XMemFree(void* memory, uint32_t attributes)
     free(memory);
 }
 
+/** XMemFreeDefault @ 0x82566C20 | size: 0x18 - frees memory of the system's own XMemAlloc. */
+void XMemFreeDefault(void* memory, uint32_t attributes)
+{
+    (void)attributes;
+    free(memory);
+}
+
 /** rage_free @ 0x820C00C0 | size: 0x60 - operator delete. */
 void rage_free(void* memory)
 {

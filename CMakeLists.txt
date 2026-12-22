@@ -25,6 +25,7 @@ endif()
 find_package(SDL2 REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(GLEW REQUIRED)
+find_package(ZLIB REQUIRED)
 
 # Include directories
 include_directories(${SDL2_INCLUDE_DIRS})
@@ -50,6 +51,7 @@ set(SOURCES
     src/crt/string.c
     src/crt/xe_tls.c
     src/crt/xapi_thread.c
+    src/crt/xapi_file.c
     src/crt/version.c
     src/globals.c
     src/globals_shared.c
@@ -60,6 +62,7 @@ set(SOURCES
     src/xam/kernel.c
     src/xam/kernel_shims.c
     src/xam/network.c
+    src/xam/winsock.c
     src/xam/video.c
     src/xam/voice.c
     src/xam/xam_shims.c
@@ -69,6 +72,7 @@ set(SOURCES
     src/xam/xe_graphics.c
     src/xam/kernel_memory.c
     src/xam/kernel_sync.c
+    src/xam/kernel_file.c
     src/xam/voice_chat.c
     src/xam/xe_factories.c
     
@@ -86,15 +90,16 @@ set(SOURCES
     src/rage/audio/aud_scene.cpp
     src/rage/audio/aud_voice.cpp
     src/rage/core/fsmMachine.c
-    src/rage/core/game_loop.c
     src/rage/core/hsm.cpp
     src/rage/core/io_input.cpp
-    src/rage/core/main.c
+    src/rage/core/archives.cpp
+    src/rage/core/main.cpp
+    src/rage/core/sys_param.cpp
+    src/rage/core/sys_thread.cpp
     src/rage/rage_grm.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/at_types.cpp
-    src/rage/data/par_xml_types.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
     src/rage/data/xml_node.cpp
@@ -102,6 +107,8 @@ set(SOURCES
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
     src/rage/memory/rage_memory.cpp
+    src/rage/memory/resource_memory.cpp
+    src/rage/memory/aligned_alloc.cpp
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
     src/rage/memory/bit_reader.cpp
@@ -111,7 +118,16 @@ set(SOURCES
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
+    src/rage/io/dirty_disc.cpp
+    src/rage/io/disk_cache.cpp
+    src/rage/io/fiAssetManager.cpp
+    src/rage/io/fiDevice.cpp
+    src/rage/io/fiDeviceLocal.cpp
+    src/rage/io/fiDeviceTcpIp.cpp
+    src/rage/io/fiStream.cpp
+    src/rage/io/fiPackfile.cpp
     src/rage/io/fiStreamBuf.cpp
+    src/rage/io/pgStreamer.cpp
     src/rage/io/cmOperatorAttributes.cpp
     src/rage/io/cmOperatorTree.cpp
     src/rage/io/parMemberArray.cpp
@@ -391,6 +407,7 @@ target_link_libraries(${PROJECT_NAME}
     ${SDL2_LIBRARIES}
     ${OPENGL_LIBRARIES}
     GLEW::GLEW
+    ZLIB::ZLIB
     pthread  # For POSIX threads on Linux/macOS
 )
 

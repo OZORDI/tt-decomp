@@ -1,17 +1,19 @@
 /**
- * fiStreamBuf.cpp — Native buffered-file operations.
+ * fiStreamBuf.cpp — buffered files
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Buffered operations and their byte-input/output fast paths. Device operations
- * receive the device object and handle, never the stream as their `this` value.
- * Factories and guest/native device adapters are separate, unfinished work.
+ * Reading, writing and seeking. fiStream.cpp opens the streams.
  */
 
 #include "rage/fiStreamBuf.h"
 
 #include <algorithm>
+#include <cstdarg>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
+
+#include "rage/fiDevice.hpp"
 
 namespace {
 std::int32_t SignedPositionWord(std::uint32_t word) {
@@ -69,25 +71,25 @@ extern "C" void fiAsciiTokenizer_WriteChar(void* stream, std::int32_t value) {
  * even for an empty window, and its return value is the result of this routine.
  */
 extern "C" std::int32_t fiStreamBuf_Flush(fiStreamBuf* stream) {
-    fiStreamDevice* device = stream->m_pDevice;
+    fiDevice* device = stream->m_pDevice;
     if (stream->m_bufferedEnd != 0) {
         if (stream->m_bufferedEnd != stream->m_cursor) {
             const std::uint32_t position = stream->m_basePosition + static_cast<std::uint32_t>(stream->m_cursor);
-            device->m_pDispatch->m_seek(device, stream->m_handle, SignedPositionWord(position), 0);
+            device->Seek(stream->m_handle, SignedPositionWord(position), 0);
         }
     } else if (stream->m_cursor != 0) {
-        device->m_pDispatch->m_write(device, stream->m_handle, stream->m_pBuffer, stream->m_cursor);
+        device->Write(stream->m_handle, stream->m_pBuffer, stream->m_cursor);
     }
 
     // The original reloads these after the first device call. Do not cache the
     // old cursor or device across a callback that can update the stream state.
     const std::int32_t consumed = stream->m_cursor;
     device = stream->m_pDevice;
-    const std::uint32_t handle = stream->m_handle;
+    const std::int32_t handle = stream->m_handle;
     stream->m_bufferedEnd = 0;
     stream->m_cursor = 0;
     stream->m_basePosition += static_cast<std::uint32_t>(consumed);
-    return device->m_pDispatch->m_flush(device, handle);
+    return device->Flush(handle);
 }
 
 /**
@@ -115,9 +117,9 @@ extern "C" std::int32_t fiStreamBuf_Read(fiStreamBuf* stream, void* destination,
         }
 
         stream->m_basePosition += static_cast<std::uint32_t>(stream->m_cursor);
-        fiStreamDevice* device = stream->m_pDevice;
+        fiDevice* device = stream->m_pDevice;
         if (count >= stream->m_capacity) {
-            const std::int32_t received = device->m_pDispatch->m_read(device, stream->m_handle, output, count);
+            const std::int32_t received = device->Read(stream->m_handle, output, count);
             stream->m_cursor = 0;
             stream->m_bufferedEnd = 0;
             if (received < 0) {
@@ -127,8 +129,7 @@ extern "C" std::int32_t fiStreamBuf_Read(fiStreamBuf* stream, void* destination,
             return prefixCount + received;
         }
 
-        const std::int32_t received = device->m_pDispatch->m_read(
-            device, stream->m_handle, stream->m_pBuffer, stream->m_capacity);
+        const std::int32_t received = device->Read(stream->m_handle, stream->m_pBuffer, stream->m_capacity);
         stream->m_cursor = 0;
         stream->m_bufferedEnd = received;
         if (received < 0) {
@@ -160,8 +161,8 @@ extern "C" std::int32_t fiStreamBuf_Write(fiStreamBuf* stream, const void* sourc
         if (fiStreamBuf_Flush(stream) < 0) {
             return -1;
         }
-        fiStreamDevice* device = stream->m_pDevice;
-        const std::int32_t written = device->m_pDispatch->m_write(device, stream->m_handle, source, count);
+        fiDevice* device = stream->m_pDevice;
+        const std::int32_t written = device->Write(stream->m_handle, source, count);
         if (written < 0) {
             return -1;
         }
@@ -205,8 +206,8 @@ extern "C" std::int32_t fiStreamBuf_Reset(fiStreamBuf* stream, std::int32_t posi
         return -1;
     }
     stream->m_basePosition = static_cast<std::uint32_t>(position);
-    fiStreamDevice* device = stream->m_pDevice;
-    return device->m_pDispatch->m_seek(device, stream->m_handle, position, 0);
+    fiDevice* device = stream->m_pDevice;
+    return device->Seek(stream->m_handle, position, 0);
 }
 
 /**
@@ -219,9 +220,9 @@ extern "C" std::int32_t fiStreamBuf_Close(fiStreamBuf* stream) {
     if (stream->m_bufferedEnd == 0 && stream->m_cursor != 0) {
         fiStreamBuf_Flush(stream);
     }
-    fiStreamDevice* device = stream->m_pDevice;
-    device->m_pDispatch->m_close(device, stream->m_handle);
-    stream->m_handle = UINT32_MAX;
+    fiDevice* device = stream->m_pDevice;
+    device->Close(stream->m_handle);
+    stream->m_handle = fiDevice::kInvalidHandle;
     stream->m_pDevice = nullptr;
     return 0;
 }
@@ -243,4 +244,18 @@ extern "C" void fiStreamBuf_Close_stub(void* stream) {
 // ─────────────────────────────────────────────────────────────────────────────
 extern "C" void xapo_UnpackBuffer(void* buffer, void* outInfo) {
     (void)buffer; (void)outInfo;
+}
+
+/**
+ * fiStreamBuf_Printf @ 0x822E3E40 | size: 0x74
+ *
+ * The original does not limit the length, so a longer text overruns its buffer.
+ */
+extern "C" void fiStreamBuf_Printf(fiStreamBuf* stream, const char* format, ...) {
+    char text[0x400];
+    va_list arguments;
+    va_start(arguments, format);
+    const int length = vsnprintf(text, sizeof(text), format, arguments);
+    va_end(arguments);
+    fiStreamBuf_Write(stream, text, length < 0 ? 0 : std::min(length, static_cast<int>(sizeof(text)) - 1));
 }

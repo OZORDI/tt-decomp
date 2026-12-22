@@ -12,7 +12,7 @@
 
 extern "C" {
 extern "C" void rage_free(void* memory);     // operator delete @ 0x820C00C0
-int _snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
+char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
 extern uint32_t* g_sda_base;           // thread-local storage block (r13)
 }
 
@@ -95,7 +95,7 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
         if (entry == nullptr || static_cast<const phArchetypeMgr::Entry*>(entry)->m_pArchetype == 0) {
             return;
         }
-        _snprintf(out, kNameBufferSize - 1, "%s_%i", name, suffix);
+        rage_snprintf(out, kNameBufferSize - 1, "%s_%i", name, suffix);
     }
 }
 
@@ -195,7 +195,7 @@ bool phArchetypeMgr::Remove(int index) {
         const int partCount = static_cast<const phBoundCompositeLayout*>(bound)->m_childCount;
         for (int part = partCount - 1; part >= 0; part--) {
             char partName[0x40];
-            _snprintf(partName, sizeof partName, "%s%i", phGuestPtr<const char>(entries[index].m_pName), part);
+            rage_snprintf(partName, sizeof partName, "%s%i", phGuestPtr<const char>(entries[index].m_pName), part);
             for (int i = 0; i < m_capacity; i++) {
                 const char* name = phGuestPtr<const char>(entries[i].m_pName);
                 if (name != nullptr && strcmp(partName, name) == 0) {

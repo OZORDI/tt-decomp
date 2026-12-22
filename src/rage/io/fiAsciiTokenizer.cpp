@@ -74,6 +74,10 @@ bool IsDigit(char c) {
     return c >= '0' && c <= '9';
 }
 
+bool IsBlank(int character) {
+    return character == ' ' || character == '\t' || character == '\n' || character == '\r' || character == 0;
+}
+
 } // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -94,6 +98,49 @@ void fiAsciiTokenizer::ExpectToken(const char* expected) {
     if (GetToken(token, sizeof(token)) != 0) {
         (void)strcasecmp(expected, token);
     }
+}
+
+/**
+ * ReadLine @ 0x822E5A70 | size: 0x190
+ *
+ * Blanks at the end of the line are cut off. A comment is left out, but its
+ * semicolon is not. The line feed that ends a line is not counted twice, unlike
+ * in GetToken, and the lookahead character is not used.
+ */
+int fiAsciiTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool skipsBlanks) {
+    int length = 0;
+    bool isAtStart = true;
+    while (length < outSize - 1) {
+        const int character = m_pushbackCount != 0
+            ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
+            : fiStreamBuf_ReadByte(m_pStream);
+        if (character == '\n') {
+            ++m_lineNumber;
+            break;
+        }
+        if (character == -1) {
+            if (length == 0) {
+                length = -1;
+            }
+            break;
+        }
+        if (character == ';') {
+            reinterpret_cast<fiAsciiTokenizerState*>(this)->SkipComment();
+        }
+        if (skipsBlanks && isAtStart && IsBlank(character)) {
+            continue;
+        }
+        out[length++] = static_cast<char>(character);
+        isAtStart = false;
+    }
+
+    while (length > 0 && IsBlank(out[length - 1])) {
+        --length;
+    }
+    if (length >= 0) {
+        out[length] = '\0';
+    }
+    return length;
 }
 
 /** SkipToken @ 0x822E6260 | size: 0x40 */
@@ -121,17 +168,16 @@ int fiAsciiTokenizer::vfn_3() {
 int fiAsciiTokenizer::GetInt() {
     char token[32];
     token[0] = '\0';
-    if (GetToken(token, sizeof(token)) != 0 && (token[0] == '-' || IsDigit(token[0]))) {
-        return ParseInt(token);
-    }
-    return 0;
+    const int length = GetToken(token, sizeof(token));
+    return (length != 0 && token[0] == '-') || IsDigit(token[0]) ? ParseInt(token) : 0;
 }
 
 /** GetFloat @ 0x822E5F08 | size: 0x90 */
 float fiAsciiTokenizer::GetFloat() {
     char token[32];
     token[0] = '\0';
-    if (GetToken(token, sizeof(token)) != 0 && (token[0] == '-' || token[0] == '.' || IsDigit(token[0]))) {
+    const int length = GetToken(token, sizeof(token));
+    if ((length != 0 && token[0] == '-') || token[0] == '.' || IsDigit(token[0])) {
         return static_cast<float>(jumptable_2B80(token));
     }
     return 0.0f;

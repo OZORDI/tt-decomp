@@ -11,11 +11,12 @@ struct mcMemcardState {
     void* m_pVtable;
 };
 
-struct mcMemcardTypeRegistration {
-    const void*   m_pTypeInfo;
-    const void*   m_pTypeOps;
-    void*         m_pTypeStorage;
-    std::uint32_t m_typeStorageSize;
+/** The picture of the saved game, a file in the folder "icons". */
+struct mcMemcardIcon {
+    const char*   m_pName;
+    const char*   m_pExtension;
+    void*         m_pData;
+    std::uint32_t m_size;
 };
 
 struct mcMemcardSaveOperation {
@@ -70,7 +71,7 @@ struct mcMemcardControl : fsmMachine {
     std::int32_t              m_requestedState;
     std::int32_t              m_primaryResultCode;
     std::int32_t              m_secondaryResultCode;
-    mcMemcardTypeRegistration m_typeRegistration;
+    mcMemcardIcon             m_icon;                 // +0x1C
     mcMemcardSaveOperation    m_saveOperation;
 
     ~mcMemcardControl();

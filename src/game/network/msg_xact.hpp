@@ -21,6 +21,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "xam/xapi.h"
+
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
@@ -466,7 +468,6 @@ struct Variable {
 static_assert(offsetof(Variable, m_index) == 0xF4 && sizeof(Variable) == 0xFC,
               "Variable is overlaid on guest memory");
 
-uint32_t GetTickCountMs();                                           // @ 0x82566F98
 uint16_t HashName(const char* name, uint16_t tableSize);             // @ 0x82448290
 void PostNotification(Engine* engine, Notification notification);    // forwards to 0x82449980
 
