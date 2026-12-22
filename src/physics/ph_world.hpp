@@ -181,6 +181,15 @@ struct phFunctor {
 
 struct phContactGroups;
 
+/** Tells an instance the impulses that it got; argument of phSimulator::m_onImpulses. */
+struct phImpulseReport {
+    uint32_t m_ppContacts;        // +0x00 — phContact*[m_count], if they come from the contact solver
+    uint32_t m_pImpacts;          // +0x04 — phImpactList, if they were applied at once
+    uint32_t m_pInst;             // +0x08
+    uint32_t m_unk0C;             // +0x0C — always 0
+    int32_t  m_count;             // +0x10 — contacts or impacts
+};
+
 /** Slots are called through m_pVtable, so the methods are declared non-virtual. */
 struct phSimulator {
     uint32_t  m_pVtable;          // +0x00
@@ -205,7 +214,7 @@ struct phSimulator {
     phFunctor m_acceptCollision;  // +0x40 — (instance, impacts) before the test, false skips it
     phFunctor m_acceptImpacts;    // +0x50 — (instance, impacts) after the test, false drops it
     phFunctor m_onImpacts;        // +0x60 — (instance, impacts, other instance)
-    phFunctor m_onBreak;          // +0x70 — (phBreakEvent by value)
+    phFunctor m_onImpulses;          // +0x70 — (phImpulseReport by value)
 
     phSimulator* Construct();                                          // @ 0x822C1328
     void  Init(void* level, int32_t maxColliders);                     // @ 0x822C1638
@@ -213,7 +222,7 @@ struct phSimulator {
 
     phSimulator* ScalarDestructor(uint32_t flags);                     // [0] @ 0x822C14A0
     uint32_t Update(float timeStep);                                   // [1] @ 0x822C4C18
-    void  ReportBreak(const phImpactList* impacts);                    // [2] @ 0x822C4228
+    void  ReportImpulses(const phImpactList* impacts);                    // [2] @ 0x822C4228
     uint32_t PreUpdate(float timeStep);                                // [3] @ 0x822C1D18
     void  FindCollisions();                                            // [4] @ 0x822C1F00
     void  PostUpdate(float timeStep);                                  // [5] @ 0x822C4308
@@ -249,7 +258,7 @@ struct phSimulator {
     phCollider* GetCollider(uint32_t levelIndex) const { return phLevel_GetCollider(Level(), levelIndex); }
 };
 PH_CHECK_OFFSET(phSimulator, m_pEntries, 0x28);
-PH_CHECK_OFFSET(phSimulator, m_onBreak, 0x70);
+PH_CHECK_OFFSET(phSimulator, m_onImpulses, 0x70);
 
 // ── rage::phSleep  [vtable @ 0x8203327C] ─────────────────────────────────────
 /** Decides when a collider that hardly moves is put to rest. */

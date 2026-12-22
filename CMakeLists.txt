@@ -347,6 +347,7 @@ set(SOURCES
     src/physics/ph_simulator_impacts.cpp
     src/physics/ph_sleep.cpp
     src/physics/ph_contact_groups.cpp
+    src/physics/ph_contact_rows.cpp
     src/physics/ph_demo_object.cpp
     src/physics/ph_helpers.cpp
     src/physics/ph_math.cpp

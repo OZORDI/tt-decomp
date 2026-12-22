@@ -436,6 +436,22 @@ void Vector_GetPerpendicular(const phVec4* axis, phVec4* out) {
 }
 
 /**
+ * Vector_GetTangents (phJoint3Dof_A978_2h) @ 0x8223A978 | size: 0xD8
+ *
+ * Another pair of unit vectors at right angles to `axis`, which make a
+ * right-handed system with it if it has unit length: axis x first = second.
+ */
+void Vector_GetTangents(const phVec4* axis, phVec4* outFirst, phVec4* outSecond) {
+    if (fabsf(axis->x) >= fabsf(axis->y)) {
+        *outFirst = {-axis->z, 0.0f, axis->x, outFirst->w};
+    } else {
+        *outFirst = {0.0f, axis->z, -axis->y, outFirst->w};
+    }
+    *outFirst = phNormalize3(*outFirst);
+    *outSecond = phCross3(*axis, *outFirst);
+}
+
+/**
  * Vector_GetPerpendicularPair @ 0x8225AFF8 | size: 0x12C
  * As above, and a second unit vector: axis x first. The original returns `axis`.
  */

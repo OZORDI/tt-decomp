@@ -179,7 +179,7 @@ phSimulator* phSimulator::Construct() {
     m_acceptCollision = acceptCollision;
     m_acceptImpacts = acceptImpacts;
     m_onImpacts = onImpacts;
-    m_onBreak = onBreak;
+    m_onImpulses = onBreak;
     return this;
 }
 

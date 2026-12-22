@@ -113,3 +113,4 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
 void Matrix_RotationBetween(phMat44* out, const phVec4* from, const phVec4* to);    // @ 0x8225B1F8
 void Vector_GetPerpendicular(const phVec4* axis, phVec4* out);          // @ 0x8225B128
 void Vector_GetPerpendicularPair(const phVec4* axis, phVec4* outFirst, phVec4* outSecond);  // @ 0x8225AFF8
+void Vector_GetTangents(const phVec4* axis, phVec4* outFirst, phVec4* outSecond);         // @ 0x8223A978

@@ -68,15 +68,6 @@ bool IsOpenImpactOf(const phImpact& impact, uint32_t instance) {
 
 // ── Reports ──────────────────────────────────────────────────────────────────
 
-/** Argument of phSimulator::m_onBreak. */
-struct phBreakEvent {
-    uint32_t m_unk00;
-    uint32_t m_pImpacts;
-    uint32_t m_pInst;
-    uint32_t m_unk0C;
-    int32_t  m_impactCount;
-};
-
 // The default functions of the simulator's functors, and the functions that call
 // them. phSimulator::Construct stores their addresses.
 
@@ -85,10 +76,10 @@ void phInst_OnImpacts(void* instance, phImpactList* impacts, void* other) {
     phGuestVCall<24>(instance, impacts, other);
 }
 
-/** phInst_OnBreak (atSingleton_1B30_2h) @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
-void phInst_OnBreak(const phBreakEvent* event) {
+/** phInst_OnImpulses (atSingleton_1B30_2h) @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
+void phInst_OnImpulses(const phImpulseReport* event) {
     if (event->m_pInst != 0) {
-        phBreakEvent copy = *event;
+        phImpulseReport copy = *event;
         phGuestVCall<26>(phGuestPtr(copy.m_pInst), &copy);
     }
 }
@@ -99,16 +90,16 @@ void phFunctor_InvokeOnImpacts(const phFunctor* functor, void* instance, phImpac
     reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(instance, impacts, other);
 }
 
-/** phFunctor_InvokeOnBreak (atSingleton_4D10_2h) @ 0x822C4D10 | size: 0x58 */
-void phFunctor_InvokeOnBreak(const phFunctor* functor, const phBreakEvent* event) {
-    typedef void (*Function)(phBreakEvent*);
-    phBreakEvent copy = *event;
+/** phFunctor_InvokeOnImpulses (atSingleton_4D10_2h) @ 0x822C4D10 | size: 0x58 */
+void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event) {
+    typedef void (*Function)(phImpulseReport*);
+    phImpulseReport copy = *event;
     reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(&copy);
 }
 
 /** phSimulator_4C98 @ 0x822C4C98 | size: 0x58 — calls the functor with its own copy of the event */
-void phSimulator_4C98(void* functor, const phBreakEvent* event) {
-    phBreakEvent copy = *event;
+void phSimulator_4C98(void* functor, const phImpulseReport* event) {
+    phImpulseReport copy = *event;
     Invoke(*static_cast<const phFunctor*>(functor), &copy);
 }
 
@@ -129,16 +120,16 @@ uint32_t phSimulator_4518_h(const phImpactList* impacts) {
 }
 
 /**
- * phSimulator::ReportBreak @ 0x822C4228 | size: 0xE0 | slot 2
+ * phSimulator::ReportImpulses @ 0x822C4228 | size: 0xE0 | slot 2
  *
- * Calls m_onBreak for each of the two instances that the list names itself.
+ * Calls m_onImpulses for each of the two instances that the list names itself.
  */
-void phSimulator::ReportBreak(const phImpactList* impacts) {
+void phSimulator::ReportImpulses(const phImpactList* impacts) {
     const uint32_t instances[2] = {impacts->m_pInst[0], impacts->m_pInst[1]};
     for (uint32_t inst : instances) {
         if (inst != 0) {
-            const phBreakEvent event = {0, AddressOf(impacts), inst, 0, impacts->m_count};
-            phSimulator_4C98(&m_onBreak, &event);
+            const phImpulseReport event = {0, AddressOf(impacts), inst, 0, impacts->m_count};
+            phSimulator_4C98(&m_onImpulses, &event);
         }
     }
 }
@@ -245,11 +236,11 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
         SolveBreaking(impacts, instances, count, nullptr);
     }
 
-    phGuestVCall<2>(this, impacts);  // ReportBreak
+    phGuestVCall<2>(this, impacts);  // ReportImpulses
     for (uint32_t instance : breaking) {
         if (instance != 0) {
-            const phBreakEvent event = {0, AddressOf(impacts), instance, 0, impacts->m_count};
-            phSimulator_4C98(&m_onBreak, &event);
+            const phImpulseReport event = {0, AddressOf(impacts), instance, 0, impacts->m_count};
+            phSimulator_4C98(&m_onImpulses, &event);
         }
     }
     impacts->Apply(0, 0, 0, false);
