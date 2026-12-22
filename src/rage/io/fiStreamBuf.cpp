@@ -234,13 +234,3 @@ extern "C" void fiStreamBuf_Read_stub(void* stream, void* destination, std::uint
 extern "C" void fiStreamBuf_Close_stub(void* stream) {
     fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// XAPO — Xbox Audio Processing Objects helper.
-// Extracts frame-count / sample-buffer metadata from a platform buffer
-// descriptor. Consumed by CDelayEffect::Process and CPeakMeterEffect::Process
-// in pong_audio_effects.cpp.
-// ─────────────────────────────────────────────────────────────────────────────
-extern "C" void xapo_UnpackBuffer(void* buffer, void* outInfo) {
-    (void)buffer; (void)outInfo;
-}

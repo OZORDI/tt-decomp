@@ -170,8 +170,8 @@ set(SOURCES
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
-    src/game/audio/pong_audio.cpp
     src/game/audio/pong_audio_effects.cpp
+    src/game/audio/pong_audio_filters.cpp
     src/game/ball/pong_ball.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_hit_data.cpp
@@ -341,6 +341,7 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_vtable_thunks.cpp
+    src/physics/ph_xaudio_effect_support.cpp
     src/physics/ph_xaudio_objects.cpp
     src/physics/ph_xaudio_voice.cpp
     

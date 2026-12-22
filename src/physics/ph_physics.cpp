@@ -160,27 +160,6 @@ void ph_ctor_0460_Destructor(void* exception) {
     }
 }
 
-/**
- * ph_ctor_DCE0 @ 0x821ADCE0 | size: 0xA8
- *
- * Creates a CPeakMeterEffect with the allocator's slot 5 and initialises it
- * through its slot 7. As in the original, a failed allocation is not handled:
- * slot 7 is then called on a null pointer.
- */
-int32_t CPeakMeterEffect_Create(void* config, void* allocator, void** outEffect) {
-    void* effect = phGuestVCall<5, void*>(allocator, 0x34);
-    if (effect != nullptr) {
-        FieldAt<uint32_t>(effect, 0x00) = 0x8203B260;
-        FieldAt<uint32_t>(effect, 0x04) = 1;
-        memset(SubObject(effect, 0x08), 0, 0x18);
-        FieldAt<uint32_t>(effect, 0x2C) = 0;
-        FieldAt<uint32_t>(effect, 0x30) = 0;
-    }
-    phGuestVCall<7>(effect, config, allocator);
-    *outEffect = effect;
-    return 0;
-}
-
 // =============================================================================
 // Audio
 // =============================================================================

@@ -9,6 +9,7 @@
 extern "C" {
 uint32_t KeRaiseIrqlToDpcLevel(void);
 void KeAcquireSpinLockAtRaisedIrql(uint32_t* spinLock);
+uint32_t KeTryToAcquireSpinLockAtRaisedIrql(uint32_t* spinLock);
 void KeReleaseSpinLockFromRaisedIrql(uint32_t* spinLock);
 void KfLowerIrql(uint32_t irql);
 }
@@ -29,6 +30,22 @@ struct phAudioLock {
             m_oldIrql = static_cast<uint8_t>(oldIrql);
         }
         m_depth++;
+    }
+
+    /** Returns false, with nothing changed, if another thread holds the lock. */
+    bool TryLock() {
+        const uint32_t oldIrql = KeRaiseIrqlToDpcLevel();
+        const uint32_t self = CurrentOwner();
+        if (m_depth == 0 || m_owner != self) {
+            if (static_cast<uint8_t>(KeTryToAcquireSpinLockAtRaisedIrql(&m_spinLock)) == 0) {
+                KfLowerIrql(oldIrql);
+                return false;
+            }
+            m_owner = self;
+            m_oldIrql = static_cast<uint8_t>(oldIrql);
+        }
+        m_depth++;
+        return true;
     }
 
     void Unlock() {
