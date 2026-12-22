@@ -63,6 +63,15 @@ template <class T> struct AnimArray {
     T*       m_data = nullptr;
     uint16_t m_count = 0;
     uint16_t m_capacity = 0;
+
+    /** Sets the number of entries; an array that has none yet is allocated. @ 0x8240A250 */
+    void SetCount(uint32_t count) {
+        if (m_capacity == 0) {
+            m_capacity = static_cast<uint16_t>(count);
+            m_data = count != 0 ? new T[count] : nullptr;
+        }
+        m_count = static_cast<uint16_t>(count);
+    }
 };
 
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */

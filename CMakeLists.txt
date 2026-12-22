@@ -308,6 +308,7 @@ set(SOURCES
     src/anim/court_region.cpp
     src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/pcr_swing_data.cpp
     src/anim/pcr_swing_solver.cpp
     src/anim/player_anim_state.cpp
     src/anim/resource_fixup.cpp

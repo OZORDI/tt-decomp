@@ -25,13 +25,6 @@ struct xmlNodeStructCategory {
 
 } // namespace pcrActivationCategory
 
-/** pcrJunkSwingData (vtable @ 0x8202EAF4) */
-struct pcrJunkSwingData {
-    virtual void IsType();  // [20] @ 0x820EB788 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820EB7E0 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820EB778 (was vfn_22)
-};
-
 /** pcrServeBlender (vtable @ 0x82028B0C) */
 struct pcrServeBlender {
     virtual ~pcrServeBlender();  // [0] @ 0x820DCC60
@@ -56,14 +49,6 @@ struct xmlNodeStructServeType {
 
 } // namespace pcrServeDataInner
 
-/** pcrSwingAbortData (vtable @ 0x8202EA64) */
-struct pcrSwingAbortData {
-    virtual ~pcrSwingAbortData();  // [0] @ 0x820EB4B0
-    virtual void IsType();  // [20] @ 0x820EB520 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820EB568 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820EB510 (was vfn_22)
-};
-
 namespace pcrSwingAbortDataInner {
 
 /** pcrSwingAbortData::xmlNodeStructApproxHitZone (vtable @ 0x8202EAC8) */
@@ -74,86 +59,12 @@ struct xmlNodeStructApproxHitZone {
 
 } // namespace pcrSwingAbortDataInner
 
-/** pcrSwingAbortSet (vtable @ 0x8202E484) */
-struct pcrSwingAbortSet {
-    virtual ~pcrSwingAbortSet();  // [0] @ 0x820E8F70
-    virtual void PostLoadChildren();  // [3] @ 0x820E95B0 (was ResolveChildren)
-    virtual void IsType();  // [20] @ 0x820E94F8 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820E9540 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820E94E8 (was vfn_22)
-};
-
-/** pcrSwingBlend (vtable @ 0x82028A84) */
-struct pcrSwingBlend {
-    virtual ~pcrSwingBlend();  // [0] @ 0x820DB990
-    virtual void IsType();  // [20] @ 0x820DC280 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820DC2C8 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820DC270 (was vfn_22)
-};
-
 /** pcrSwingBlender (two vtables) */
 struct pcrSwingBlender {
     virtual ~pcrSwingBlender();  // [0] @ 0x820DA170
 
     // Not virtual; the names come from debug strings.
     void UpdatePhase();
-};
-
-/** pcrSwingData (vtable @ 0x8202E9AC) */
-struct pcrSwingData {
-    virtual ~pcrSwingData();  // [0] @ 0x820EB718
-    virtual void IsType();  // [20] @ 0x820EB448 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820EB490 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820EB438 (was vfn_22)
-};
-
-/** pcrSwingMissData (vtable @ 0x8202E3FC) */
-struct pcrSwingMissData {
-    virtual ~pcrSwingMissData();  // [0] @ 0x820E7CB8
-    virtual void PostLoadChildren();  // [3] @ 0x820E83F8 (was vfn_3)
-    virtual void IsType();  // [20] @ 0x820E8268 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820E82B0 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820E8258 (was vfn_22)
-};
-
-/** pcrSwingMissRange (vtable @ 0x8202EF54) */
-struct pcrSwingMissRange {
-    virtual ~pcrSwingMissRange();  // [0] @ 0x820EC2F8
-};
-
-/** pcrSwingMissRangeHeading (vtable @ 0x8202F034) */
-struct pcrSwingMissRangeHeading {
-    virtual void IsType();  // [20] @ 0x820EC4E0 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820EC528 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820E7CA8 (was vfn_22)
-    virtual void vfn_23();  // [23] @ 0x820EC358
-    virtual void vfn_24();  // [24] @ 0x820EC3B0
-};
-
-/** pcrSwingMissRangeSphere (vtable @ 0x8202EFC4) */
-struct pcrSwingMissRangeSphere {
-    virtual void IsType();  // [20] @ 0x820EC248 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820EC290 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820E7C98 (was vfn_22)
-    virtual void vfn_23();  // [23] @ 0x820EC158
-    virtual void vfn_24();  // [24] @ 0x820EC1F8
-};
-
-/** pcrSwingMissSet (vtable @ 0x8202E2CC) */
-struct pcrSwingMissSet {
-    virtual ~pcrSwingMissSet();  // [0] @ 0x820E79A8
-    virtual void PostLoadChildren();  // [3] @ 0x820E7A78 (was vfn_3)
-    virtual void IsType();  // [20] @ 0x820E7A30 (was vfn_20)
-    virtual void GetTypeName();  // [22] @ 0x820E7A20 (was vfn_22)
-};
-
-/** pcrSwingSet (vtable @ 0x8202E914) */
-struct pcrSwingSet {
-    virtual ~pcrSwingSet();  // [0] @ 0x820EA1B8
-    virtual void PostLoadChildren();  // [3] @ 0x820EA4D0 (was vfn_3)
-    virtual void IsType();  // [20] @ 0x820EA248 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820EA290 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820EA238 (was vfn_22)
 };
 
 namespace pcrSwingSetInner {
@@ -164,20 +75,6 @@ struct xmlNodeStructSpecialty {
 };
 
 } // namespace pcrSwingSetInner
-
-/** pcrSwingSolver (vtable @ 0x82028964) */
-struct pcrSwingSolver {
-    virtual ~pcrSwingSolver();  // [0] @ 0x820D7E68
-};
-
-/** pcrSwingSpace (vtable @ 0x8202E514) */
-struct pcrSwingSpace {
-    virtual ~pcrSwingSpace();  // [0] @ 0x820E9808
-    virtual void PostLoadChildren();  // [3] @ 0x820E9D78 (was vfn_3)
-    virtual void IsType();  // [20] @ 0x820E9CA0 (was vfn_20)
-    virtual void RegisterFields();  // [21] @ 0x820E9CE8 (was vfn_21)
-    virtual void GetTypeName();  // [22] @ 0x820E9C90 (was vfn_22)
-};
 
 /** pcrSwingSpaceMgr (vtable @ 0x82028CCC) */
 struct pcrSwingSpaceMgr {

@@ -189,7 +189,7 @@ void cmFlatDist2::EvaluateFloat(float* pOut) {
 // ── Angles and rotation ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /** AngleBetween @ 0x8223ABE0 | size: 0xCC — unsigned angle between two vectors; 0 if either has no length. */
-static float AngleBetween(const cmVec4& a, const cmVec4& b) {
+float AngleBetween(const cmVec4& a, const cmVec4& b) {
     const float lengths = std::sqrt(cmDot3(b, b) * cmDot3(a, a));
     if (lengths == 0.0f) {
         return 0.0f;

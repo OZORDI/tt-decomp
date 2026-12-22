@@ -15,8 +15,6 @@
 
 #include <cstdint>
 
-struct ResourceFixup;
-
 /** Where the ball is hit, XML "HitZone". The names are those of the swing sets. */
 enum HitZone : int32_t {
     HIT_ZONE_PUSH = 0,
@@ -68,6 +66,18 @@ struct pcrSwingData : xmlDataNode {
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB448
     void RegisterFields() override;               // [21] @ 0x820EB490
     const char* GetTypeName() const override;     // [22] @ 0x820EB438
+};
+
+/** The swing without a ball (vtable @ 0x8202EAF4). */
+struct pcrJunkSwingData : pcrSwingData {
+    uint8_t m_pad24[0x0C];          // +0x24
+    int32_t m_anticipationFrame;    // +0x30  XML AnticipationFrame
+    int32_t m_contactFrame;         // +0x34  XML ContactFrame
+    int32_t m_blendOutFrame;        // +0x38  XML BlendOutFrame
+
+    bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB788
+    void RegisterFields() override;               // [21] @ 0x820EB7E0
+    const char* GetTypeName() const override;     // [22] @ 0x820EB778
 };
 
 /** All blends that the clips of a swing set allow (vtable @ 0x8202E514). */
@@ -143,7 +153,7 @@ struct pcrSwingSet : xmlDataNode {
 struct pcrSwingMissRange : xmlDataNode {
     float m_unk10;                   // +0x10
 
-    ~pcrSwingMissRange() override;                         // [0]  @ 0x820EC2F8
+    ~pcrSwingMissRange() override;                         // [0]  @ 0x820EC2F8, used by both subclasses
     virtual void Prepare(const vec3* creatureMatrix) = 0;  // [23]
     virtual bool Contains(const pongLerpEntry* ball, float* outScore) const = 0;  // [24]
 };
@@ -154,6 +164,10 @@ struct pcrSwingMissRangeHeading : pcrSwingMissRange {
     float m_maxAngle;                // +0x18  XML MaxAngle
     float m_minDistance;             // +0x1C  XML MinDist
     float m_maxDistance;             // +0x20  XML MaxDist
+    uint8_t m_pad24[0x0C];           // +0x24
+    vec3  m_creatureMatrix[4];       // +0x30  set by Prepare, as are the next two
+    float m_minDistanceSquared;      // +0x70
+    float m_maxDistanceSquared;      // +0x74
 
     bool IsType(uint32_t typeId) const override;           // [20] @ 0x820EC4E0
     void RegisterFields() override;                        // [21] @ 0x820EC528
@@ -167,6 +181,9 @@ struct pcrSwingMissRangeSphere : pcrSwingMissRange {
     uint8_t m_pad14[0x0C];           // +0x14
     vec3    m_centre;                // +0x20  XML Center
     float   m_radius;                // +0x30  XML Radius
+    uint8_t m_pad34[0x0C];           // +0x34
+    vec3    m_worldCentre;           // +0x40  set by Prepare, as is the next one
+    float   m_radiusSquared;         // +0x50
 
     bool IsType(uint32_t typeId) const override;           // [20] @ 0x820EC248
     void RegisterFields() override;                        // [21] @ 0x820EC290
