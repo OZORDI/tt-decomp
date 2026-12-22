@@ -13,8 +13,7 @@
 
 #include "game/ball/pong_ball_internal.hpp"  // pongPhysCollider: velocity limits
 
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8, in ph_joints.cpp
-void Matrix_FromUnitAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
+void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
 
 /**
  * phVec4_AccumulatePush @ 0x8223ACB0 | size: 0x7C (was phBoundCapsule_ACB0_p45)
@@ -131,7 +130,7 @@ void phCollider::ApplyPushAndTurn() {
         const float angle = sqrtf(angleSq);
         m_turn = m_turn * (1.0f / angle);
         phMat44 rotation;
-        Matrix_FromUnitAxisAngle(&rotation, angle, &m_turn.x);
+        Matrix_FromUnitAxisAngle(&rotation, &m_turn.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);
         m_turn = kZero;
     } else {

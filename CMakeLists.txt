@@ -319,7 +319,11 @@ set(SOURCES
     src/physics/ph_bound_octree.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_instances.cpp
-    src/physics/ph_joints.cpp
+    src/physics/ph_joint.cpp
+    src/physics/ph_joint_1dof.cpp
+    src/physics/ph_joint_3dof.cpp
+    src/physics/ph_joint_3dof_solver.cpp
+    src/physics/ph_joint_misnamed.cpp
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
@@ -327,6 +331,8 @@ set(SOURCES
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
     src/physics/ph_articulated_collider_state.cpp
+    src/physics/ph_articulated_link.cpp
+    src/physics/ph_articulated_response.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
     src/physics/ph_bound_misnamed.cpp
@@ -340,6 +346,7 @@ set(SOURCES
     src/physics/ph_helpers.cpp
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
+    src/physics/ph_spatial_math.cpp
     src/physics/ph_vtable_thunks.cpp
     src/physics/ph_xaudio_objects.cpp
     src/physics/ph_xaudio_voice.cpp

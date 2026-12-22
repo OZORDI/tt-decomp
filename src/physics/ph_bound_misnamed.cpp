@@ -33,7 +33,7 @@ void Matrix_Orthonormalize(float* matrix);                   // @ 0x820C9220
  * Matrix_FromUnitAxisAngle @ 0x820C40A8 | size: 0x13C (was TransformByDirection)
  * Rodrigues rotation about a unit axis. Writes the 3x3 part only.
  */
-void Matrix_FromUnitAxisAngle(phMat44* matrix, float angle, const float* axis) {
+void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle) {
     const float c = cosf(angle);
     const float s = sinf(angle);
     const float t = 1.0f - c;
@@ -73,7 +73,7 @@ void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis) {
         ph_BuildRotationMatrixX(matrix, x > 0.0f ? angle : -angle);
     } else {
         const phVec4 unit = phNormalize3({x, y, z, 0.0f});
-        Matrix_FromUnitAxisAngle(matrix, angle, &unit.x);
+        Matrix_FromUnitAxisAngle(matrix, &unit.x, angle);
     }
 }
 
@@ -331,28 +331,6 @@ float Object_GetLocalAngleScale(const void* object, const phVec4* point, float u
     const float s = sinf(angle);
     const float c = cosf(angle);
     return sqrtf(c * c + s * s * 0.25f);
-}
-
-extern void phBoundCapsule_ComputeAngleXZ(void* object, const phVec4* vec);  // @ 0x82258FC0
-
-/**
- * @ 0x82256C28 | size: 0x108 (was phBoundCapsule_6C28_fw)
- *
- * For every object of a list (+4 count, +0x28 pointers): with d = vec x +0xC0,
- * adds d to +0xC0 and d x +0x130 to +0x140. +0xC0 is read before the call.
- */
-void ObjectList_ApplyCross(void* list, const phVec4* vec) {
-    for (int i = 0; i < At<int32_t>(list, 4); i++) {
-        void* object = phGuestPtr(At<uint32_t>(list, 0x28 + i * 4));
-        const phVec4 d = phCross3(*vec, At<phVec4>(object, 0xC0));
-        phBoundCapsule_ComputeAngleXZ(object, vec);
-        At<phVec4>(object, 0xC0) = At<phVec4>(object, 0xC0) + d;
-        const phVec4 change = phCross3(d, At<phVec4>(object, 0x130));
-        phVec4& total = At<phVec4>(object, 0x140);
-        total.x += change.x;
-        total.y += change.y;
-        total.z += change.z;
-    }
 }
 
 /** Sum of the `lastIndex` + 1 floats from +0x30. @ 0x82172C08 | size: 0x90 (was SumFloatArray) */

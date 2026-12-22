@@ -54,7 +54,7 @@ struct phArticulatedCollider : phCollider {
     void   ClearAccumulators();                                                    // [4]  @ 0x8224E7A0
     void   Update(float timeStep);                                                 // [6]  @ 0x8224EA28
     void   SyncWithInstance();                                                     // [7]  @ 0x8224EA70
-    void   UpdateJointLimits();                                                    // [9]  @ 0x8224EBC8
+    void   ApplyJointDrives();                                                    // [9]  @ 0x8224EBC8
     float  GetMotionPerLink(float timeStep);                                       // [12] @ 0x8224FF70
     void   GetInertiaMatrix(phMat44* out, int component) const;                    // [13] @ 0x822500E8
     void   GetInvInertiaMatrix(phMat44* out, int component) const;                 // [14] @ 0x82250170
@@ -95,7 +95,7 @@ struct phArticulatedCollider : phCollider {
     float  GetDofValue(int index) const;                                           // [56] @ 0x8224E250
     float  GetDofCorrection(int index) const;                                      // [57] @ 0x822508E0
     void   CallJointSlot7(int index);                                              // [58] @ 0x82250910
-    void   UpdateJointStates(float value);                                         // [59] @ 0x8224F218
+    void   ApplyJointLimits(float timeStep);                                      // [59] @ 0x8224F218
     float  GetDofRange(int index) const;                                           // [60] @ 0x8224E260
     float  GetDofMaxOffset(int index) const;                                       // [61] @ 0x8224E270
     float  GetJointSlot8(int index) const;                                         // [62] @ 0x8224E280

@@ -13,14 +13,11 @@
 #include "rage/animation/anim_math.hpp"
 
 extern "C" void rage_free(void* block);                        // @ 0x820C00C0
-void ObjectList_ApplyCross(void* list, const phVec4* vec);      // @ 0x82256C28, in ph_bound_misnamed.cpp
 void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
                    int isReference);                            // @ 0x82430978  __RTDynamicCast
 
 // Not decompiled yet
 int   pongCreatureInst_F5C8(void* composite, int component);    // @ 0x8228F5C8
-void  phArticulatedCollider_60F8(void* body, float unknown1, float unknown2, float timeStep);  // @ 0x822560F8
-void  phArticulatedCollider_6518(void* body, float timeStep, int unknown);                     // @ 0x82256518
 
 extern "C" {
 extern uint8_t lbl_825D2C78[];   // @ 0x825D2C78  type descriptor of rage::phBound
@@ -101,10 +98,10 @@ void phArticulatedCollider::ClearLinkVelocities() {
     const phArticulatedBody* body = Body();
     for (int i = 0; i < body->m_linkCount; i++) {
         phArticulatedLink* link = body->Link(i);
-        link->m_originVelocity = kZero;
+        link->m_velocity = kZero;
         link->m_angVelocity = kZero;
-        link->m_velocity.m_angular = kZero;
-        link->m_velocity.m_linear = kZero;
+        link->m_motion.m_angular = kZero;
+        link->m_motion.m_linear = kZero;
     }
 }
 
@@ -117,19 +114,19 @@ void phArticulatedCollider::ClearAccumulators() {
 /** phArticulatedCollider::Update @ 0x8224EA28 | size: 0x44 | slot 6 */
 void phArticulatedCollider::Update(float timeStep) {
     Body()->UpdatePositions(timeStep);
-    Body()->UpdateLinkVelocities();
+    Body()->PlaceLinks();
     MoveToRoot();
     Body()->UpdateChainInertia();
 }
 
 /** phArticulatedCollider::UpdateWithPush (F040) @ 0x8224F040 | size: 0xA0 | slot 64 */
 void phArticulatedCollider::UpdateWithPush(float timeStep) {
-    Body()->ApplyVelocityChange();
+    Body()->ApplyMotionChange();
     const float invTimeStep = 1.0f / timeStep;
-    phArticulatedCollider_60F8(Body(), invTimeStep * 17.0f, invTimeStep * 0.707f, timeStep);
+    Body()->DampVelocities(invTimeStep * 17.0f, invTimeStep * 0.707f, timeStep);
     Body()->UpdatePositions(timeStep);
     Body()->RestoreVelocities();
-    Body()->UpdateLinkVelocities();
+    Body()->PlaceLinks();
     MoveToRoot();
     Body()->UpdateChainInertia();
 }
@@ -159,15 +156,15 @@ void phArticulatedCollider::SyncWithInstance() {
     phVec4 axis;
     phVec3_NormalizeOrUp(turn, &axis);
     axis = axis * Quat_GetAngle(turn);
-    ObjectList_ApplyCross(Body(), &axis);
+    Body()->Rotate(&axis);
 }
 
-/** phArticulatedCollider::UpdateJointLimits @ 0x8224EBC8 | size: 0x8C | slot 9 — joint slot 18 */
-void phArticulatedCollider::UpdateJointLimits() {
+/** phArticulatedCollider::ApplyJointDrives @ 0x8224EBC8 | size: 0x8C | slot 9 — joint slot 18 */
+void phArticulatedCollider::ApplyJointDrives() {
     const phArticulatedBody* body = Body();
     for (int i = 0, count = body->JointCount(); i < count; i++) {
-        void* joint = body->Joint(i);
-        if (FieldAt<int32_t>(joint, 0x14) != 0) {
+        phJoint* joint = body->Joint(i);
+        if (joint->m_drive != PH_JOINT_DRIVE_NONE) {
             phGuestVCall<18>(joint);
         }
     }
@@ -177,17 +174,17 @@ void phArticulatedCollider::UpdateJointLimits() {
  * phArticulatedCollider::GetMotionPerLink @ 0x8224FF70 | size: 0xE0 | slot 12
  *
  * The squared angular velocities and changes of all links and the root's squared
- * m_unk430.m_linear, divided by (links - 1) * timeStep.
+ * m_expectedChange.m_linear, divided by (links - 1) * timeStep.
  */
 float phArticulatedCollider::GetMotionPerLink(float timeStep) {
-    phArticulatedCollider_6518(Body(), timeStep, 1);
+    Body()->UpdateExpectedChange(timeStep, true);
     const phArticulatedBody* body = Body();
-    const phVec4& rootChange = body->Link(0)->m_unk430.m_linear;
+    const phVec4& rootChange = body->Link(0)->m_expectedChange.m_linear;
     float sum = phDot3(rootChange, rootChange);
     for (int i = 0; i < body->m_linkCount; i++) {
         const phArticulatedLink* link = body->Link(i);
         sum += phDot3(link->m_angVelocity, link->m_angVelocity);
-        sum += phDot3(link->m_unk430.m_angular, link->m_unk430.m_angular);
+        sum += phDot3(link->m_expectedChange.m_angular, link->m_expectedChange.m_angular);
     }
     return sum / (static_cast<float>(body->m_linkCount - 1) * timeStep);
 }
@@ -195,17 +192,17 @@ float phArticulatedCollider::GetMotionPerLink(float timeStep) {
 /**
  * phArticulatedCollider::SaveVelocities @ 0x8224E2D8 | size: 0xBC | slot 63
  *
- * Moves the links' velocities to m_savedVelocity, see RestoreVelocities.
+ * Moves the links' velocities to m_savedMotion, see RestoreVelocities.
  */
 void phArticulatedCollider::SaveVelocities() {
-    Body()->ApplyVelocityChange();
+    Body()->ApplyMotionChange();
     const phArticulatedBody* body = Body();
     for (int i = 0; i < body->m_linkCount; i++) {
         phArticulatedLink* link = body->Link(i);
-        link->m_savedVelocity = link->m_velocity;
-        link->m_velocity.m_linear = kZero;
-        link->m_velocity.m_angular = kZero;
-        link->m_originVelocity = kZero;
+        link->m_savedMotion = link->m_motion;
+        link->m_motion.m_linear = kZero;
+        link->m_motion.m_angular = kZero;
+        link->m_velocity = kZero;
         link->m_angVelocity = kZero;
     }
 }
@@ -227,7 +224,7 @@ void phArticulatedCollider::MoveToRoot() {
     for (int i = 0; i < body->m_linkCount; i++) {
         phArticulatedLink* link = body->Link(i);
         link->m_matrix.row[3] = link->m_matrix.row[3] + back;
-        phAdd3(&link->m_velocity.m_linear, phCross3(back, link->m_velocity.m_angular));
+        phAdd3(&link->m_motion.m_linear, phCross3(back, link->m_motion.m_angular));
     }
 }
 
@@ -242,12 +239,12 @@ int phArticulatedCollider::LinkOfComponent(int component) const {
 
 /** phArticulatedCollider::GetInertiaMatrix @ 0x822500E8 | size: 0x88 | slot 13 */
 void phArticulatedCollider::GetInertiaMatrix(phMat44* out, int component) const {
-    *out = ComponentLink(component)->m_chainInertia.m_block[2];
+    *out = ComponentLink(component)->m_chainInertia.m_lower;
 }
 
 /** phArticulatedCollider::GetInvInertiaMatrix @ 0x82250170 | size: 0x88 | slot 14 */
 void phArticulatedCollider::GetInvInertiaMatrix(phMat44* out, int component) const {
-    *out = ComponentLink(component)->m_invChainInertia.m_block[0];
+    *out = ComponentLink(component)->m_invChainInertia.m_upper;
 }
 
 /**
@@ -308,7 +305,7 @@ void phArticulatedCollider::GetAngResponseMatrix(int component, phMat44* out) co
 /** phArticulatedCollider::GetPointVelocity @ 0x82250288 | size: 0xE4 | slot 18 */
 void phArticulatedCollider::GetPointVelocity(const phVec4* point, phVec4* out, int component) const {
     const phVec4 offset = *point - m_matrix.row[3];
-    const phSpatialVector& velocity = ComponentLink(component)->m_velocity;
+    const phSpatialVector& velocity = ComponentLink(component)->m_motion;
     *out = velocity.m_linear;
     phAdd3(out, phCross3(velocity.m_angular, offset));
 }
@@ -316,7 +313,7 @@ void phArticulatedCollider::GetPointVelocity(const phVec4* point, phVec4* out, i
 /** phArticulatedCollider::GetPointForceVelocity @ 0x82250370 | size: 0xD0 | slot 19 — `timeStep` is not used */
 phVec4 phArticulatedCollider::GetPointForceVelocity(const phVec4* point, float, int component) const {
     const phVec4 offset = *point - m_matrix.row[3];
-    const phSpatialVector& change = ComponentLink(component)->m_unk430;
+    const phSpatialVector& change = ComponentLink(component)->m_expectedChange;
     phVec4 velocity = change.m_linear;
     phAdd3(&velocity, phCross3(change.m_angular, offset));
     return velocity;
@@ -324,7 +321,7 @@ phVec4 phArticulatedCollider::GetPointForceVelocity(const phVec4* point, float, 
 
 /** phArticulatedCollider::GetForceAngVelocity @ 0x82250440 | size: 0x64 | slot 20 — `timeStep` is not used */
 phVec4 phArticulatedCollider::GetForceAngVelocity(float, int component) const {
-    return ComponentLink(component)->m_unk430.m_angular;
+    return ComponentLink(component)->m_expectedChange.m_angular;
 }
 
 // ── Forces ──────────────────────────────────────────────────────────────────
@@ -336,7 +333,7 @@ void phArticulatedCollider::ApplyLinkGravity() {
 
 /** phArticulatedCollider::Turn @ 0x8224FD50 | size: 0x8 | slot 25 */
 void phArticulatedCollider::Turn(const phVec4* turn) {
-    ObjectList_ApplyCross(Body(), turn);
+    Body()->Rotate(turn);
 }
 
 /** phArticulatedCollider::ApplyAngAccelerationX @ 0x8224FDA8 | size: 0x94 | slot 28 — for the root's inertia alone */
@@ -501,9 +498,9 @@ void phArticulatedCollider::CallJointSlot12(int index, uint32_t value) {
     phGuestVCall<12>(DofJoint(index), Body(), m_dofJoint[index], m_dofIndex[index], value);
 }
 
-/** phArticulatedCollider::UpdateJointStates @ 0x8224F218 | size: 0x8 | slot 59 */
-void phArticulatedCollider::UpdateJointStates(float value) {
-    Body()->UpdateJointStates(value);
+/** phArticulatedCollider::ApplyJointLimits @ 0x8224F218 | size: 0x8 | slot 59 */
+void phArticulatedCollider::ApplyJointLimits(float timeStep) {
+    Body()->ApplyJointLimits(timeStep);
 }
 
 /** phArticulatedCollider::GetDofValue @ 0x8224E250 | size: 0x10 | slot 56 */
