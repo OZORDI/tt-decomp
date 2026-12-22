@@ -159,6 +159,8 @@ set(SOURCES
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_vib_event.cpp
+    src/game/data/gd_ai_data.cpp
+    src/game/data/gd_ai_data_mgr.cpp
     src/game/data/gd_ai_logic.cpp
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_stats.cpp
