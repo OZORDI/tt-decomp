@@ -71,7 +71,7 @@ bool ReadDirection(rage::fiAsciiTokenizer* tokenizer, int32_t* direction) {
 
 /** Distance from start to end over the time that takes. */
 float GetClipSpeed(const AnimClip* animation) {
-    const float* d = animation->m_displacement;
+    const float* d = animation->m_displacement.m_lanes;
     const float lengthSquared = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
     const float length = lengthSquared > 0.0f ? std::sqrt(lengthSquared) : 0.0f;
     return length / animation->m_duration;

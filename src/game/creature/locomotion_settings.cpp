@@ -64,7 +64,7 @@ void LocomotionSpeedSettings::GetPhaseWindow(int from, int to, bool isTarget, fl
 
 /** LocomotionSpeedSettings::GetStartPhase @ 0x820DF290 | size: 0xEC */
 float LocomotionSpeedSettings::GetStartPhase(bool isLeft, float magnitude) const {
-    const LocomotionArray<float>& samples = isLeft ? m_leftStartPhases : m_rightStartPhases;
+    const rage::atArray<float>& samples = isLeft ? m_leftStartPhases : m_rightStartPhases;
     if (samples.m_count > 1) {
         const float intervals = (float)(samples.m_count - 1);
         const float width = 1.0f / intervals;

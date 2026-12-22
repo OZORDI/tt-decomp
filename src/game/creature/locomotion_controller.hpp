@@ -94,7 +94,7 @@ struct LocomotionActionSettings {
     float m_moverAcceleration;    // +0x34  see LocomotionController::GetMoverSpeeds
     float m_maxSpeed;             // +0x38
     float m_minSpeed;             // +0x3C
-    LocomotionArray<LocomotionRates> m_rates;  // +0x40
+    rage::atArray<LocomotionRates> m_rates;  // +0x40
     uint8_t m_pad48[0x20];        // +0x48
 };
 
@@ -131,11 +131,11 @@ struct LocomotionSpeedSettings {
     /** @ 0x820D3408 */
     void GetMoverSpeeds(int action, float* minSpeed, float* acceleration, float* maxSpeed) const;
 
-    LocomotionArray<LocomotionArray<LocomotionTransition>> m_transitions;  // +0x00  by old and new action
-    LocomotionArray<LocomotionActionSettings> m_actions;     // +0x08  one for each action and one for any
-    LocomotionArray<AngleRange> m_blockedAngles;             // +0x10  headings to stay out of
-    LocomotionArray<float> m_leftStartPhases;                // +0x18  samples over the magnitude
-    LocomotionArray<float> m_rightStartPhases;               // +0x20
+    rage::atArray<rage::atArray<LocomotionTransition>> m_transitions;  // +0x00  by old and new action
+    rage::atArray<LocomotionActionSettings> m_actions;     // +0x08  one for each action and one for any
+    rage::atArray<AngleRange> m_blockedAngles;             // +0x10  headings to stay out of
+    rage::atArray<float> m_leftStartPhases;                // +0x18  samples over the magnitude
+    rage::atArray<float> m_rightStartPhases;               // +0x20
     uint8_t m_pad28[4];             // +0x28
     float   m_idleErrorTaken;       // +0x2C  fraction of the error the creature moves by while idle
     uint8_t m_pad30[4];             // +0x30
@@ -218,7 +218,7 @@ struct LocomotionController {
     /** Where to start the new animation for such a place. @ 0x820E6B70 */
     float GetTransitionPhase(int from, int to, float place) const;
 
-    LocomotionSpeedSettings& Settings() const { return m_speedSettings[m_mode]; }
+    const LocomotionSpeedSettings& Settings() const { return m_speedSettings[m_mode]; }
 
     AnimSkeletonData*        m_skeletonData;       // +0x04
     AnimFrame                m_frame;              // +0x08  the pose
@@ -242,7 +242,7 @@ struct LocomotionController {
     int32_t                  m_stanceIndex;        // +0x9C
     uint8_t                  m_padA0[0x20];        // +0xA0
     LocomotionBlender        m_blender;            // +0xC0
-    LocomotionArray<LocomotionSpeedSettings> m_speedSettings;  // +0x130  one per mode
+    rage::atArray<LocomotionSpeedSettings> m_speedSettings;  // +0x130  one per mode
 
 private:
     // Parts of UpdateAction, see locomotion_action.cpp.

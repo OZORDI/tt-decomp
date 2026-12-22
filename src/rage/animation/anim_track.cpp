@@ -1,0 +1,176 @@
+/**
+ * anim_track.cpp - the tracks of a clip, and the choice of channels for them
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#include "rage/animation/anim_dof.hpp"
+
+namespace {
+
+/**
+ * AnimTrack_CreateFloatChannel @ 0x8224D850 | size: 0x230
+ *
+ * The smallest channel for some numbers. skip is the number of floats
+ * between two values. A raw channel is the last resort; curves are never
+ * tried. The original has the track as first argument, which it does not use.
+ */
+AnimChannel* AnimTrack_CreateFloatChannel(const float* values, int count, int skip, float tolerance) {
+    AnimChannel* channel = new AnimChannelStaticFloat;
+    if (channel->SetFloats(values, count, skip, tolerance)) {
+        return channel;
+    }
+    delete channel;
+
+    AnimChannel* quantized = new AnimChannelQuantizeFloat;
+    if (!quantized->SetFloats(values, count, skip, tolerance)) {
+        delete quantized;
+        quantized = nullptr;
+    }
+    channel = new AnimChannelRawFloat;
+    channel->SetFloats(values, count, skip, tolerance);
+    if (quantized != nullptr) {
+        if (quantized->GetSize() < channel->GetSize()) {
+            delete channel;
+            channel = quantized;
+        } else {
+            delete quantized;
+        }
+    }
+    return channel;
+}
+
+void Negate(float* quaternion) {
+    for (int lane = 0; lane < 4; ++lane) {
+        quaternion[lane] = -quaternion[lane];
+    }
+}
+
+}  // namespace
+
+AnimTrack::AnimTrack(const AnimTrack& other) : m_type(other.m_type), m_format(other.m_format), m_id(other.m_id) {
+    m_channels.Reserve(other.m_channels.m_count);
+    for (int i = 0; i < other.m_channels.m_count; ++i) {
+        AnimChannel* channel = other.m_channels[i]->Clone();
+        m_channels.Append(16) = channel;
+    }
+}
+
+AnimTrack::AnimTrack(const rage::ResourceMap& map)
+    : m_type(m_type), m_format(m_format), m_id(m_id), m_channels(map) {
+    for (int i = 0; i < m_channels.m_count; ++i) {
+        rage::Relocate(m_channels[i], map);
+        AnimChannel::Restore(m_channels[i], map);
+    }
+}
+
+/** Inlined wherever the original deletes a track. */
+AnimTrack::~AnimTrack() {
+    Clear();
+}
+
+/**
+ * AnimTrack::Clear @ 0x8224D5B8 | size: 0xB4
+ */
+void AnimTrack::Clear() {
+    const int count = m_channels.m_count;
+    for (int i = 0; i < count; ++i) {
+        delete m_channels[i];
+        m_channels[i] = nullptr;
+    }
+    m_channels.Clear();
+}
+
+/** Expanded inline. */
+void AnimTrack::SetFloats(uint8_t type, uint16_t id, const rage::atArray<float>& values, float tolerance) {
+    Clear();
+    m_type = type;
+    m_id = id;
+    m_format = kOneChannel | kAnimDofFloat;
+    AnimChannel* channel = AnimTrack_CreateFloatChannel(values.m_elements, values.m_count, 0, tolerance);
+    m_channels.Append(1) = channel;
+}
+
+/** AnimTrack::SetVectors @ 0x8224DA80 | size: 0xD0 */
+void AnimTrack::SetVectors(uint8_t type, uint16_t id, const rage::atArray<AnimChannelLanes>& values,
+                           float tolerance) {
+    Clear();
+    m_type = type;
+    m_id = id;
+    m_format = kChannelPerLane | kAnimDofVector;
+    m_channels.Reserve(3);
+    for (int lane = 0; lane < 3; ++lane) {
+        AnimChannel* channel =
+            AnimTrack_CreateFloatChannel(&values.m_elements->m_lanes[lane], values.m_count, 3, tolerance);
+        m_channels.Append(16) = channel;
+    }
+}
+
+/**
+ * AnimTrack::SetQuaternions @ 0x8224DB50 | size: 0x294
+ *
+ * Gives every quaternion the sign that is nearer to the one before. If w
+ * stays positive then, it need not be stored.
+ */
+void AnimTrack::SetQuaternions(uint8_t type, uint16_t id, rage::atArray<AnimChannelLanes>& values, float tolerance) {
+    Clear();
+    m_type = type;
+    m_id = id;
+    m_format = kOneChannel | kAnimDofQuaternion;
+    AnimChannel* constant = new AnimChannelStaticQuaternion;
+    if (constant->SetQuaternions(values.m_elements->m_lanes, values.m_count, tolerance)) {
+        m_channels.Append(1) = constant;
+        return;
+    }
+    delete constant;
+
+    float* first = values[0].m_lanes;
+    if (first[3] < 0.0f) {
+        Negate(first);
+    }
+    bool hasNegativeW = false;
+    for (int i = 1; i < values.m_count; ++i) {
+        float* value = values[i].m_lanes;
+        const float* previous = values[i - 1].m_lanes;
+        const float dot =
+            value[0] * previous[0] + (previous[3] * value[3] + (previous[1] * value[1] + previous[2] * value[2]));
+        if (dot < 0.0f) {
+            Negate(value);
+        }
+        hasNegativeW = hasNegativeW || value[3] < 0.0f;
+    }
+
+    const int channelCount = hasNegativeW ? 4 : 3;
+    m_format |= hasNegativeW ? kChannelPerLane : kChannelsWithoutW;
+    m_channels.Reserve(channelCount);
+    for (int lane = 0; lane < channelCount; ++lane) {
+        AnimChannel* channel =
+            AnimTrack_CreateFloatChannel(&values.m_elements->m_lanes[lane], values.m_count, 3, tolerance);
+        m_channels.Append(16) = channel;
+    }
+}
+
+/** AnimTrack::Serialize @ 0x8224D670 | size: 0x1DC */
+void AnimTrack::Serialize(AnimArchive& archive) {
+    archive.Byte(m_type);
+    archive.Byte(m_format);
+    archive.Short(m_id);
+    uint16_t count = m_channels.m_count;
+    archive.Short(count);
+    if (archive.IsLoading()) {
+        m_channels.Reserve(count);
+    }
+    for (int i = 0; i < count; ++i) {
+        AnimChannel* channel = nullptr;
+        uint8_t channelType;
+        if (archive.IsStoring()) {
+            channel = m_channels[i];
+            channelType = channel->m_type;
+        }
+        archive.Byte(channelType);
+        if (archive.IsLoading()) {
+            channel = AnimChannel::Create(channelType);
+            m_channels[m_channels.m_count++] = channel;
+        }
+        channel->Serialize(archive);
+    }
+}

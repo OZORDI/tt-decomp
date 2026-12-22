@@ -14,6 +14,8 @@
 
 #include "rage/animation/anim_frame.hpp"
 
+#include "rage/data/at_array.hpp"
+
 #include <cstdint>
 #include <vector>
 
@@ -26,41 +28,6 @@ class mfRegistrationCurveData;
 
 struct LocomotionController;
 struct LocomotionState;
-
-/** An array that owns its elements when its capacity is not 0. */
-template <class T>
-struct LocomotionArray {
-    T*       m_elements = nullptr;  // +0x00
-    uint16_t m_count = 0;           // +0x04
-    uint16_t m_capacity = 0;        // +0x06
-
-    LocomotionArray() = default;
-    LocomotionArray(const LocomotionArray&) = delete;
-    LocomotionArray& operator=(const LocomotionArray&) = delete;
-    ~LocomotionArray() {
-        if (m_capacity != 0) {
-            delete[] m_elements;
-        }
-    }
-
-    /** Memory is allocated on the first call only; later calls just set the count. */
-    void Allocate(int count) {
-        if (m_capacity == 0) {
-            m_capacity = (uint16_t)count;
-            m_elements = count ? new T[(size_t)count] : nullptr;
-        }
-        m_count = (uint16_t)count;
-    }
-
-    void Clear() {
-        delete[] m_elements;
-        m_elements = nullptr;
-        m_count = 0;
-        m_capacity = 0;
-    }
-
-    T& operator[](int index) const { return m_elements[index]; }
-};
 
 /** The states of a controller and which of them plays. Part of LocomotionController. */
 struct LocomotionBlender {
@@ -83,7 +50,7 @@ struct LocomotionBlender {
     float                             m_stateTime;   // +0x04
     float                             m_phase;       // +0x08  progress of m_state before the last step
     float                             m_scaledStep;  // +0x0C
-    LocomotionArray<LocomotionState*> m_states;      // +0x10
+    rage::atArray<LocomotionState*> m_states;      // +0x10
     uint8_t                           m_pad18[8];    // +0x18
     alignas(16) float                 m_matrix[16];  // +0x20
     LocomotionController*             m_controller;  // +0x60
@@ -261,12 +228,12 @@ struct LocomotionStateMf : LocomotionState {
     rage::mfRegistrationCurveData* m_curve;          // +0xA4
     rage::mfRegisteredPlayback*    m_playback;       // +0xA8
     std::vector<float>*            m_weights;        // +0xAC  one per clip
-    LocomotionArray<float>         m_clipSpeeds;     // +0xB0  only filled for looping states
+    rage::atArray<float>         m_clipSpeeds;     // +0xB0  only filled for looping states
     int32_t                        m_pattern;        // +0xB8  Pattern
     int32_t                        m_direction;      // +0xBC  Direction
     int32_t                        m_approachDirection;  // +0xC0  Direction
     float                          m_realignment;    // +0xC4  see rage::mfRegisteredRoot, per 60th of a second
-    LocomotionArray<Limit>         m_limits;         // +0xC8  sorted by heading
+    rage::atArray<Limit>         m_limits;         // +0xC8  sorted by heading
 };
 
 /** Random generator shared by the locomotion and look-at code: {state, carry}. @ 0x825CA2B8 */

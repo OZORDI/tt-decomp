@@ -11,9 +11,11 @@
  */
 #pragma once
 
+#include "rage/animation/anim_channel.hpp"
+
 #include <cstdint>
 
-// Values of AnimDof::m_type and AnimChannel::m_type that this code tests for.
+// Values of AnimDof::m_type and AnimTrack::m_type that this code tests for.
 enum AnimDofType : uint8_t {
     kAnimDofTranslation = 0,
     kAnimDofRotation    = 1,
@@ -21,52 +23,49 @@ enum AnimDofType : uint8_t {
     kAnimDofMoverRotation    = 6,
 };
 
-/** Which subclass a dof is; also the lower four bits of AnimChannel::m_format. */
+/** Which subclass a dof is; also the lower four bits of AnimTrack::m_format. */
 enum AnimDofKind : uint8_t {
     kAnimDofVector     = 0,
     kAnimDofQuaternion = 1,
     kAnimDofFloat      = 2,
 };
 
-/** rage::crAnimChannel (vtable @ 0x8204F724) and its subclasses: a curve. Not decompiled. */
-struct AnimCurve {
-    void** m_vtable;  // +0x00
-
-    void GetVector(float time, float* out) {  // slot 3
-        ((void (*)(AnimCurve*, float, float*))m_vtable[3])(this, time, out);
-    }
-    void GetQuaternion(float time, float* out) {  // slot 4
-        ((void (*)(AnimCurve*, float, float*))m_vtable[4])(this, time, out);
-    }
-    void GetFloat(float time, float* out) {  // slot 5
-        ((void (*)(AnimCurve*, float, float*))m_vtable[5])(this, time, out);
-    }
-};
-
-/** One track of a clip. */
-struct AnimChannel {
-    // Lower four bits of m_format: an AnimDofKind. Upper four bits: what m_curves holds.
+/** The values of one dof in a clip. */
+struct AnimTrack {
+    // Lower four bits of m_format: an AnimDofKind. Upper four bits: what m_channels holds.
     enum Format : uint8_t {
-        kFormatMask    = 0xF0,
-        kOneCurve      = 0x00,  // a single curve gives the whole value
-        kCurvePerLane  = 0x10,  // three curves for a vector, four for a rotation
-        kCurvesWithoutW = 0x20,  // rotations only: w follows from the unit length
+        kFormatMask       = 0xF0,
+        kOneChannel       = 0x00,  // one channel gives the whole value
+        kChannelPerLane   = 0x10,  // three channels for a vector, four for a rotation
+        kChannelsWithoutW = 0x20,  // rotations only: w follows from the unit length
     };
 
-    AnimChannel() = default;
-    AnimChannel(const AnimChannel&) = delete;
-    ~AnimChannel();
+    AnimTrack() = default;
+    /** Copies the channels as well. Expanded inline. */
+    AnimTrack(const AnimTrack& other);
+    /** For a track that was loaded as a resource. Part of 0x8224A6D0. */
+    explicit AnimTrack(const rage::ResourceMap& map);
+    AnimTrack& operator=(const AnimTrack&) = delete;
+    ~AnimTrack();
     void Clear();  // @ 0x8224D5B8
 
-    uint8_t     m_type;                // +0x00
-    uint8_t     m_format;              // +0x01
-    uint16_t    m_id;                  // +0x02
-    AnimCurve** m_curves = nullptr;    // +0x04  owned, like the curves
-    uint16_t    m_curveCount = 0;      // +0x08
-    uint16_t    m_curveCapacity = 0;   // +0x0A
+    // These replace the track by one value for each key frame.
+    void SetFloats(uint8_t type, uint16_t id, const rage::atArray<float>& values, float tolerance);
+    void SetVectors(uint8_t type, uint16_t id, const rage::atArray<AnimChannelLanes>& values,
+                    float tolerance);      // @ 0x8224DA80
+    /** Changes the signs of the values. */
+    void SetQuaternions(uint8_t type, uint16_t id, rage::atArray<AnimChannelLanes>& values,
+                        float tolerance);  // @ 0x8224DB50
+
+    void Serialize(AnimArchive& archive);  // @ 0x8224D670
 
     int GetFormat() const { return m_format & kFormatMask; }
     int GetKind() const { return m_format & 0x0F; }
+
+    uint8_t                     m_type;      // +0x00
+    uint8_t                     m_format;    // +0x01
+    uint16_t                    m_id;        // +0x02
+    rage::atArray<AnimChannel*> m_channels;  // +0x04  owned
 };
 
 /** rage::crAnimDof (vtable @ 0x82027B44). Slots 1 to 13 are pure virtual there. */
@@ -83,9 +82,9 @@ struct AnimDof {
     /** Size of the object in the original. */
     virtual int GetSize() const = 0;                               // [3]
     /** Reads the value of a track; an unknown format leaves the dof alone. */
-    virtual void SampleChannel(float time, const AnimChannel* channel) = 0;                 // [4]
+    virtual void SampleTrack(float time, const AnimTrack* track) = 0;                 // [4]
     /** Moves the value towards that of a track. */
-    virtual void BlendToChannel(float time, const AnimChannel* channel, float weight) = 0;  // [5]
+    virtual void BlendToTrack(float time, const AnimTrack* track, float weight) = 0;  // [5]
     virtual void CopyFrom(const AnimDof* other) = 0;               // [6]
     /** Moves the value towards another dof's; 0 keeps it, 1 replaces it. */
     virtual void BlendTo(const AnimDof* other, float weight) = 0;  // [7]
@@ -120,8 +119,8 @@ struct AnimDofVector3 : AnimDof {
 
     AnimDof* Clone() const override;                                        // [2]  @ 0x820C46F0
     int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
-    void SampleChannel(float time, const AnimChannel* channel) override;    // [4]  @ 0x820C47A0
-    void BlendToChannel(float time, const AnimChannel* channel, float weight) override;  // [5] @ 0x820C47B0
+    void SampleTrack(float time, const AnimTrack* track) override;    // [4]  @ 0x820C47A0
+    void BlendToTrack(float time, const AnimTrack* track, float weight) override;  // [5] @ 0x820C47B0
     void CopyFrom(const AnimDof* other) override;                           // [6]  @ 0x820C4850
     void BlendTo(const AnimDof* other, float weight) override;              // [7]  @ 0x820C4898
     void AddScaled(const AnimDof* other, float scale) override;             // [8]  @ 0x820C4948
@@ -144,8 +143,8 @@ struct AnimDofQuaternion : AnimDof {
 
     AnimDof* Clone() const override;                                        // [2]  @ 0x820C4B20
     int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
-    void SampleChannel(float time, const AnimChannel* channel) override;    // [4]  @ 0x820C4BF0
-    void BlendToChannel(float time, const AnimChannel* channel, float weight) override;  // [5] @ 0x820C4C00
+    void SampleTrack(float time, const AnimTrack* track) override;    // [4]  @ 0x820C4BF0
+    void BlendToTrack(float time, const AnimTrack* track, float weight) override;  // [5] @ 0x820C4C00
     void CopyFrom(const AnimDof* other) override;                           // [6]  @ 0x820C4D30
     void BlendTo(const AnimDof* other, float weight) override;              // [7]  @ 0x820C4D80
     /** Follows its own rotation by the other one with its angle scaled. */
@@ -169,8 +168,8 @@ struct AnimDofFloat : AnimDof {
 
     AnimDof* Clone() const override;                                        // [2]  @ 0x8216EA78
     int GetSize() const override { return 0x0C; }                           // [3]  @ 0x8216EB20
-    void SampleChannel(float time, const AnimChannel* channel) override;    // [4]  @ 0x8216EB28
-    void BlendToChannel(float time, const AnimChannel* channel, float weight) override;  // [5] @ 0x8216EB58
+    void SampleTrack(float time, const AnimTrack* track) override;    // [4]  @ 0x8216EB28
+    void BlendToTrack(float time, const AnimTrack* track, float weight) override;  // [5] @ 0x8216EB58
     void CopyFrom(const AnimDof* other) override;                           // [6]  @ 0x8216EBF0
     void BlendTo(const AnimDof* other, float weight) override;              // [7]  @ 0x8216EC30
     void AddScaled(const AnimDof* other, float scale) override;             // [8]  @ 0x8216ECA8

@@ -2,7 +2,7 @@
  * anim_frame.hpp - animation clips, sampled frames and skeletons
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * A clip (rage::crAnimation) stores channels. Sampling it at a time writes a
+ * A clip (rage::crAnimation) stores tracks. Sampling it at a time writes a
  * frame (rage::crAnimFrame), which is a sorted list of degrees of freedom
  * ("dofs", rage::crAnimDof). Applying the frame's dofs to a skeleton gives
  * local bone matrices, which are then multiplied down the hierarchy.
@@ -55,28 +55,49 @@ struct AnimFrame {
     AnimDofList m_dofs;       // +0x08
 };
 
-/** rage::crAnimation (vtable @ 0x8204FCB0). Channels are sorted by (type, id). */
+/** rage::crAnimation (vtable @ 0x8204FCB0). Tracks are sorted by (type, id). */
 struct AnimClip {
     enum Flags : uint32_t {
         kLoops    = 1 << 0,
         kHasMover = 1 << 4,  // dofs 5 and 6 hold the root motion
+        kUnk0020  = 1 << 5,  // from a flag of old files
     };
 
     AnimClip() = default;
     AnimClip(const AnimClip&) = delete;
+    /** For an object that was loaded as a resource. @ 0x822484B8 */
+    explicit AnimClip(const rage::ResourceMap& map);
+    AnimClip& operator=(const AnimClip&) = delete;
     virtual ~AnimClip();                        // [0] @ 0x82248438
     void Clear();                               // @ 0x82248720
 
-    uint32_t      m_flags = 0;              // +0x04
-    uint16_t      m_refCount = 1;           // +0x08
-    uint16_t      m_frameCount = 0;         // +0x0A
-    float         m_duration = 0.0f;        // +0x0C
-    float         m_displacement[4] = {};   // +0x10  how far the mover gets
-    char*         m_name = nullptr;         // +0x20  owned
-    AnimChannel** m_channels = nullptr;     // +0x24  owned, like the channels
-    uint16_t      m_channelCount = 0;       // +0x28
-    uint16_t      m_channelCapacity = 0;    // +0x2A
-    uint32_t      m_unk2C = 0;              // +0x2C
+    void CopyFrom(const AnimClip* other);       // @ 0x82248588
+
+    /** Reads an "anim" file. The last argument is not used. @ 0x82249708 */
+    bool Load(const char* name, int openFlag, bool unknown);
+    void Serialize(AnimArchive& archive);       // @ 0x822490A0
+
+    // These add tracks for all dofs of some frames, whose number has to be
+    // m_frameCount. They return false if not all dofs got one.
+    /** The frames may have different dofs. @ 0x82249A18 */
+    bool SetFrames(const rage::atArray<AnimFrame*>& frames, float tolerance);
+    /** For frames with the same list of dofs. @ 0x82249EF8 */
+    bool SetEqualFrames(const rage::atArray<AnimFrame*>& frames, float tolerance);
+
+    uint32_t                  m_flags = 0;          // +0x04
+    uint16_t                  m_refCount = 1;       // +0x08
+    uint16_t                  m_frameCount = 0;     // +0x0A
+    float                     m_duration = 0.0f;    // +0x0C
+    AnimChannelLanes          m_displacement = {};  // +0x10  how far the mover gets
+    char*                     m_name = nullptr;     // +0x20  owned
+    rage::atArray<AnimTrack*> m_tracks;             // +0x24  owned
+    uint32_t                  m_unk2C = 0;          // +0x2C
+
+private:
+    /** The rest of a file that stores whole frames. @ 0x82249248 */
+    bool ReadFrames(fiStreamBuf* stream);
+    /** Fails if there is a track for the same dof already. @ 0x8224A438 */
+    bool AddTrack(AnimTrack* track);
 };
 
 /** Which values of a bone an animation may set. The single bits are not known. */
@@ -234,7 +255,7 @@ void AnimFrame_InitMover(AnimFrame* frame);
 void AnimFrame_InitPair(AnimFrame* frame, int unused, const uint8_t* types, const uint16_t* ids,
                         const uint8_t* kinds);
 
-/** One dof for every channel of a clip. @ 0x8224B3F8 */
+/** One dof for every track of a clip. @ 0x8224B3F8 */
 void AnimFrame_InitFromClip(AnimFrame* frame, const AnimClip* clip);
 
 /** Flags of the frames in a file. */
@@ -359,17 +380,17 @@ bool AnimFilter_BoneRange(void* filterObject, uint8_t type, uint16_t id,
 
 /**
  * Samples a clip into every matching dof of a frame. Returns true when each
- * dof had a channel. With wholeFrames the time is rounded to a key frame;
+ * dof had a track. With wholeFrames the time is rounded to a key frame;
  * with resetMissing the unmatched dofs become identity. @ 0x822488E0
  */
 bool AnimClip_Sample(const AnimClip* clip, float time, const AnimFrame* frame,
                      bool wholeFrames, bool resetMissing);
 
-/** Samples one dof; it becomes identity when the clip lacks the channel. @ 0x82248828 */
+/** Samples one dof; it becomes identity when the clip lacks the track. @ 0x82248828 */
 bool AnimClip_SampleDof(const AnimClip* clip, float time, AnimDof* dof);
 
-/** Binary search for a channel; also gives its index or the insertion point. @ 0x8224A390 */
-AnimChannel* AnimClip_FindChannel(const AnimClip* clip, uint8_t type, uint16_t id, int32_t* outIndex);
+/** Binary search for a track; also gives its index or the insertion point. @ 0x8224A390 */
+AnimTrack* AnimClip_FindTrack(const AnimClip* clip, uint8_t type, uint16_t id, int32_t* outIndex);
 
 // ── Skeletons (anim_skeleton.cpp) ───────────────────────────────────────────
 

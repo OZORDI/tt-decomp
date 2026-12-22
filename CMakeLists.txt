@@ -127,7 +127,11 @@ set(SOURCES
     src/rage/core/rage_core_utils.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp
+    src/rage/animation/anim_channel.cpp
+    src/rage/animation/anim_channel_packed.cpp
     src/rage/animation/anim_clip.cpp
+    src/rage/animation/anim_clip_load.cpp
+    src/rage/animation/anim_track.cpp
     src/rage/animation/anim_frame.cpp
     src/rage/animation/anim_frame_dofs.cpp
     src/rage/animation/motion_clip.cpp
@@ -139,6 +143,7 @@ set(SOURCES
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/math/rage_math.cpp
     src/rage/misc/rage_globals.cpp
     src/rage/misc/rage_misc.cpp
     src/rage/misc/rage_cm_approach.cpp
@@ -225,6 +230,7 @@ set(SOURCES
     src/game/misc/cm_signal_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
+    src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
     src/game/misc/cal_movie_threads.cpp
