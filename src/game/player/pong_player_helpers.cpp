@@ -206,15 +206,6 @@ void pongPlayer_D6C8_fw(void* object) {
 }
 
 /**
- * pongPlayer_0C58_g @ 0x821A0C58 | size: 0x50
- *
- * Whether 0x821D5998 returns 1 for the current input slot's shot entry.
- */
-uint8_t pongPlayer_0C58_g() {
-    return ShotEntry(g_currentInputSlot)->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_X;
-}
-
-/**
  * pongPlayer_F0B8_p46 @ 0x820CF0B8 | size: 0x38
  *
  * qsort-style comparison of two objects by name; the string pointer is the

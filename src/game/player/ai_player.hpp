@@ -194,7 +194,9 @@ struct aiPlayer {
     float        m_unk718;              // +0x718
     uint8_t      _pad71C[24];           // +0x71C
     float        m_unk734;              // +0x734  factor of a chance
-    uint8_t      _pad738[20];           // +0x738
+    uint8_t      _pad738[8];            // +0x738
+    float        m_unk740;              // +0x740  chance of a short shot
+    uint8_t      _pad744[8];            // +0x744
     float        m_unk74C;              // +0x74C  factor of a chance
     int32_t      m_unk750;              // +0x750
     float        m_unk754;              // +0x754
@@ -248,8 +250,12 @@ struct aiPlayer {
     void MixUpAim();                    // @ 0x821A4870
     void CorrectAim();                  // @ 0x821A5078
 
-    // Not decompiled. See also pongPlayer_InitActionState (0x821A1460).
+
+    // ai_player_choice.cpp
+    static bool HasOpponentSpinPositiveX();     // @ 0x821A0C58
     void ChooseShot(float* aimX, float* aimY);  // @ 0x821A2968
+
+    // Not decompiled: pongPlayer_InitActionState (0x821A1460).
 };
 static_assert(sizeof(void*) != 4 || sizeof(aiPlayer) == 0xAB0, "aiPlayer layout");
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_catchPositions) == 0x530, "aiPlayer layout");
