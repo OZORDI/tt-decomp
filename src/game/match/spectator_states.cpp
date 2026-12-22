@@ -21,16 +21,16 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/match/match_score.hpp"
+
 extern "C" void gmLogic_vfn_3(void* self);                // @ 0x82222A78 — base reset
 extern "C" void gmLogic_vfn_4(void* self);                // @ 0x82222B20 — base teardown
-extern "C" bool IsNetworkClientActive(void* client);      // @ 0x821010E0 — pg_10E0_g
 extern "C" void atSingleton_CF10_g(void* self, uint32_t arg);  // @ 0x8238CF10
 extern "C" void PostPageGroupMessage(int msgCode, int mask, int paramCount,
                                      void* params);       // @ 0x8225E6E0 — pg_E6E0
-extern void pg_0CB8(void* pageGroup);                     // @ 0x82100CB8
 
-extern void* g_input_obj_ptr;   // @ 0x825EAB28 — match context singleton
-extern void* g_render_obj_ptr;  // @ 0x825EAB2C — network client singleton
+extern void* g_input_obj_ptr;   // @ 0x825EAB28 — match settings
+extern void* g_render_obj_ptr;  // @ 0x825EAB2C — match score
 
 namespace {
 
@@ -81,15 +81,15 @@ Ret CallVirtual(void* object, size_t slot, Args... args) {
 }  // namespace
 
 // gmLogicSpectator vtable slot 3 @ 0x8238C860 | size: 0x88
-// Resets the base logic, the network client's page group and the snapshot.
+// Resets the base logic, the score and the snapshot.
 extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
     gmLogic_vfn_3(self);
 
-    uint8_t* client = static_cast<uint8_t*>(g_render_obj_ptr);
-    *reinterpret_cast<int32_t*>(client + 292) = -1;
-    *reinterpret_cast<int32_t*>(client + 296) = -1;
-    *reinterpret_cast<int32_t*>(client + 300) = -1;
-    pg_0CB8(client);
+    uint8_t* score = static_cast<uint8_t*>(g_render_obj_ptr);
+    *reinterpret_cast<int32_t*>(score + 292) = -1;
+    *reinterpret_cast<int32_t*>(score + 296) = -1;
+    *reinterpret_cast<int32_t*>(score + 300) = -1;
+    static_cast<MatchScore*>(g_render_obj_ptr)->Reset();
 
     static_cast<SpectatorLogic*>(self)->snapshot = {-1, 0xFF, {0, 0, 0, 0, 0, 0}, 0xFF, 0.0f};
 }
@@ -105,8 +105,8 @@ extern "C" void gmLogicSpectator_vfn_4_impl(void* self) {
 //
 // Advances the elapsed time by one 60 Hz frame and mirrors it into the match
 // context at +144. The context's +13 flag is then set only if its +12 flag is
-// set and at least one of these holds: the client's +102 flag is set, the
-// client is active, or spectator mode is active.
+// set and at least one of these holds: the score's +0x66 flag is set, the
+// match is over, or spectator mode is active.
 extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
     SpectatorLogic* logic = static_cast<SpectatorLogic*>(self);
     logic->elapsedTime += kFrameTime;
@@ -116,8 +116,8 @@ extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
 
     bool running = false;
     if (context[12] != 0) {
-        uint8_t* client = static_cast<uint8_t*>(g_render_obj_ptr);
-        running = client[102] != 0 || IsNetworkClientActive(client) ||
+        const MatchScore* score = static_cast<const MatchScore*>(g_render_obj_ptr);
+        running = score->m_unk66 != 0 || score->IsMatchOver() ||
                   logic->spectatorModeActive != 0;
     }
     context[13] = running ? 1 : 0;

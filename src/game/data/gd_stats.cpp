@@ -1,0 +1,351 @@
+/**
+ * gd_stats.cpp — groups of player statistics
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#include "gd_stats.hpp"
+
+#include <cmath>
+#include <climits>
+#include <cstdio>
+
+// Localized string lookup, see src/ui/flash_context.hpp. @ 0x82228990
+void CopyLocalizedText(const char* stringId, char* destination, uint32_t capacity);
+
+// Game data manager: the list of characters.
+struct gdStatsCharacterView {
+    uint8_t m_unk00[0x2C];
+    struct Names {
+        uint8_t m_unk00[0x10];
+        const char* m_pName;                // +0x10
+    }* m_pNames;                            // +0x2C
+};
+struct gdStatsGameDataView {
+    uint8_t m_unk00[0x18];
+    gdStatsCharacterView** m_ppCharacters;  // +0x18
+    int32_t m_characterCount;               // +0x1C
+};
+extern void* g_gameDataMgr;                 // @ 0x8271A2E4
+
+// Options object; which class it is has not been worked out.
+struct gdStatsOptionsView {
+    uint8_t m_unk00[0x34];
+    int32_t m_language;                     // +0x34  0 is English, the only one to show mph
+};
+extern void* lbl_8271A364;                  // @ 0x8271A364
+
+namespace {
+
+const int kCircuitCount = 4;
+const int kNameSize = 0x20;
+
+// @ 0x8210CB88
+int RoundToInt(float value) {
+    return static_cast<int>(value < 0.0f ? value - 0.5f : value + 0.5f);
+}
+
+// Single precision steps as in the original.
+int FloorToInt(float value) {
+    return RoundToInt(static_cast<float>(std::floor(static_cast<double>(value))));
+}
+
+}  // namespace
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatValue
+// ─────────────────────────────────────────────────────────────────────────────
+
+void gdStatValue::Reset() {
+    if (m_type == TYPE_INT) {
+        m_int = 0;
+    } else if (m_type == TYPE_FLOAT) {
+        m_float = 0.0f;
+    }
+}
+
+/** gdStatValue::ApplyInt @ 0x821F2FC0 | size: 0xB8 */
+void gdStatValue::ApplyInt(int operand, int operation) {
+    switch (operation) {
+    case OP_ADD:
+        if (operand > 0 && INT_MAX - m_int < operand) {
+            m_int = INT_MAX;
+        } else if (operand < 0 && INT_MIN - m_int > operand) {
+            m_int = INT_MIN;
+        } else {
+            m_int += operand;
+        }
+        break;
+    case OP_MAX:
+        m_int = m_int > operand ? m_int : operand;
+        break;
+    case OP_MIN:
+        m_int = m_int < operand ? m_int : operand;
+        break;
+    case OP_SET:
+        m_int = operand;
+        break;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsGroup
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsGroup::GetText @ 0x822193F0 | size: 0x4C */
+void gdStatsGroup::GetText(char* text, int textSize, int index) {
+    FormatValue(text, textSize, GetValue(index), STAT_FORMAT_NUMBER);
+}
+
+/** gdStatsGroup::FormatValue @ 0x821F3130 | size: 0x368 */
+void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* value, int format) {
+    char name[kNameSize];
+
+    switch (format) {
+    case STAT_FORMAT_TIME: {
+        const int totalSeconds = RoundToInt(value->m_float);
+        const int days = FloorToInt(static_cast<float>(totalSeconds) * (1.0f / 86400.0f));
+        int rest = totalSeconds - days * 86400;
+        const int hours = FloorToInt(static_cast<float>(rest) * (1.0f / 3600.0f));
+        rest -= hours * 3600;
+        const int minutes = FloorToInt(static_cast<float>(rest) * (1.0f / 60.0f));
+        const int seconds = rest - minutes * 60;
+
+        if (days > 0) {
+            CopyLocalizedText(days == 1 ? "stxt_stats_day" : "stxt_stats_days", name, sizeof(name));
+            snprintf(text, textSize, "%d %s, %d:%.2d:%.2d", days, name, hours, minutes, seconds);
+        } else if (hours > 0) {
+            snprintf(text, textSize, "%d:%.2d:%.2d", hours, minutes, seconds);
+        } else {
+            snprintf(text, textSize, "%.2d:%.2d", minutes, seconds);
+        }
+        return;
+    }
+
+    case STAT_FORMAT_SPEED: {
+        const bool metric = static_cast<gdStatsOptionsView*>(lbl_8271A364)->m_language != 0;
+        const float speed = value->m_float * (metric ? 3.6f : 2.237f);
+        CopyLocalizedText("stxt_stats_speed", name, sizeof(name));
+        snprintf(text, textSize, "%.2f %s", speed, name);
+        return;
+    }
+
+    case STAT_FORMAT_CHARACTER: {
+        const gdStatsGameDataView* gameData = static_cast<gdStatsGameDataView*>(g_gameDataMgr);
+        const int character = value->m_int;
+        if (character >= 0 && character < gameData->m_characterCount) {
+            snprintf(name, sizeof(name), "name_%s", gameData->m_ppCharacters[character]->m_pNames->m_pName);
+            CopyLocalizedText(name, text, textSize);
+        } else {
+            CopyLocalizedText("stxt_stats_none", text, textSize);
+        }
+        return;
+    }
+
+    case STAT_FORMAT_CIRCUIT:
+        if (value->m_int >= 0 && value->m_int < kCircuitCount) {
+            snprintf(name, sizeof(name), "circuit_%d", value->m_int);
+            CopyLocalizedText(name, text, textSize);
+        } else {
+            CopyLocalizedText("stxt_stats_none", text, textSize);
+        }
+        return;
+    }
+
+    if (value->m_type == gdStatValue::TYPE_INT) {
+        snprintf(text, textSize, "%d", value->m_int);
+    } else if (value->m_type == gdStatValue::TYPE_FLOAT) {
+        snprintf(text, textSize, "%.2f", value->m_float);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsGame
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsGame::Reset @ 0x821F2DD8 | size: 0xF8. The original resets values 3 and 4 twice. */
+void gdStatsGame::Reset() {
+    ResetValues();
+    m_unk4C = 0;
+    m_unk190 = 0;
+}
+
+const char* gdStatsGame::GetName() const {
+    return "Game";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsMatch
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsMatch::Reset @ 0x82219280 | size: 0x168 */
+void gdStatsMatch::Reset() {
+    ResetValues();
+}
+
+const char* gdStatsMatch::GetName() const {
+    return "Match";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsOfflineCharacter
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineCharacter::~gdStatsOfflineCharacter @ 0x82218B68 | size: 0x6C */
+gdStatsOfflineCharacter::~gdStatsOfflineCharacter() {
+    if (m_characterCapacity != 0) {
+        ::operator delete(m_pCharacters);
+    }
+}
+
+/** gdStatsOfflineCharacter::Reset @ 0x82218BD8 | size: 0x1A4 */
+void gdStatsOfflineCharacter::Reset() {
+    for (int character = 0; character < m_characterCount; ++character) {
+        for (gdStatValue& value : m_pCharacters[character]) {
+            value.Reset();
+        }
+        // Value 3 holds a circuit index; -1 means none.
+        m_pCharacters[character][3].ApplyInt(-1, gdStatValue::OP_SET);
+    }
+}
+
+const char* gdStatsOfflineCharacter::GetName() const {
+    return "Offline Character";
+}
+
+/** gdStatsOfflineCharacter::GetValue @ 0x82218D80 | size: 0x5C. The character is worked out in 0x82218E60. */
+gdStatValue* gdStatsOfflineCharacter::GetValue(int index) {
+    return &m_pCharacters[index / VALUES_PER_CHARACTER][index % VALUES_PER_CHARACTER];
+}
+
+const gdStatValue* gdStatsOfflineCharacter::GetValue(int index) const {
+    return &m_pCharacters[index / VALUES_PER_CHARACTER][index % VALUES_PER_CHARACTER];
+}
+
+int gdStatsOfflineCharacter::GetValueCount() const {
+    return m_characterCount * VALUES_PER_CHARACTER;
+}
+
+/** gdStatsOfflineCharacter::GetText @ 0x82218DF0 | size: 0x70 */
+void gdStatsOfflineCharacter::GetText(char* text, int textSize, int index) {
+    const int format = index % VALUES_PER_CHARACTER == 3 ? STAT_FORMAT_CIRCUIT : STAT_FORMAT_NUMBER;
+    FormatValue(text, textSize, GetValue(index), format);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsOfflineCircuit
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineCircuit::Reset @ 0x82218F08 | size: 0x68 */
+void gdStatsOfflineCircuit::Reset() {
+    ResetValues();
+}
+
+const char* gdStatsOfflineCircuit::GetName() const {
+    return "Offline Circuit";
+}
+
+/**
+ * gdStatsOfflineCircuit::GetValue @ 0x82218F70 | size: 0x5C
+ *
+ * The original splits the index into circuit (0x82219040) and value and puts
+ * them together again, which gives the index back.
+ */
+gdStatValue* gdStatsOfflineCircuit::GetValue(int index) {
+    return &m_values[index];
+}
+
+const gdStatValue* gdStatsOfflineCircuit::GetValue(int index) const {
+    return &m_values[index];
+}
+
+/** gdStatsOfflineCircuit::GetText @ 0x82218FD0 | size: 0x70 */
+void gdStatsOfflineCircuit::GetText(char* text, int textSize, int index) {
+    const int format = index % VALUES_PER_CIRCUIT == 1 ? STAT_FORMAT_TIME : STAT_FORMAT_NUMBER;
+    FormatValue(text, textSize, GetValue(index), format);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsOfflineGeneral
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineGeneral::Reset @ 0x8221CD40 | size: 0xB4 */
+void gdStatsOfflineGeneral::Reset() {
+    ResetValues();
+    // Values 30 to 32 hold character indices; -1 means none.
+    m_values[30].ApplyInt(-1, gdStatValue::OP_SET);
+    m_values[31].ApplyInt(-1, gdStatValue::OP_SET);
+    m_values[32].ApplyInt(-1, gdStatValue::OP_SET);
+}
+
+const char* gdStatsOfflineGeneral::GetName() const {
+    return "Offline General";
+}
+
+/** gdStatsOfflineGeneral::GetText @ 0x8221CE00 | size: 0x110 */
+void gdStatsOfflineGeneral::GetText(char* text, int textSize, int index) {
+    int format = STAT_FORMAT_NUMBER;
+    switch (index) {
+    case 0:
+    case 23:
+        format = STAT_FORMAT_TIME;
+        break;
+    case 4:
+        format = STAT_FORMAT_SPEED;
+        break;
+    case 30:
+    case 31:
+    case 32:
+        format = STAT_FORMAT_CHARACTER;
+        break;
+    }
+    FormatValue(text, textSize, GetValue(index), format);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsOfflineHumanCPU
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineHumanCPU::Reset @ 0x8221CFC0 | size: 0x148 */
+void gdStatsOfflineHumanCPU::Reset() {
+    ResetValues();
+}
+
+const char* gdStatsOfflineHumanCPU::GetName() const {
+    return "Offline Human/CPU";
+}
+
+/** gdStatsOfflineHumanCPU::GetText @ 0x8221D108 | size: 0x60 */
+void gdStatsOfflineHumanCPU::GetText(char* text, int textSize, int index) {
+    FormatValue(text, textSize, GetValue(index), index == 3 ? STAT_FORMAT_TIME : STAT_FORMAT_NUMBER);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsOfflineSession
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineSession::Reset @ 0x8221D2D0 | size: 0x90 */
+void gdStatsOfflineSession::Reset() {
+    ResetValues();
+}
+
+const char* gdStatsOfflineSession::GetName() const {
+    return "Offline Session";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// gdStatsOnlineGeneral
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOnlineGeneral::Reset @ 0x8221D178 | size: 0xF0 */
+void gdStatsOnlineGeneral::Reset() {
+    ResetValues();
+}
+
+const char* gdStatsOnlineGeneral::GetName() const {
+    return "Online General";
+}
+
+/** gdStatsOnlineGeneral::GetText @ 0x8221D268 | size: 0x54 */
+void gdStatsOnlineGeneral::GetText(char* text, int textSize, int index) {
+    FormatValue(text, textSize, GetValue(index), index == 0 ? STAT_FORMAT_TIME : STAT_FORMAT_NUMBER);
+}

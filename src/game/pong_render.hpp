@@ -14,59 +14,63 @@
 #include "game/pong_scrn_trans_swipe.hpp"
 #include "game/pong_scrn_trans_crossfade.hpp"
 
-// Forward declarations (full definition below)
-
 /**
- * pongDrawBucket — A single render bucket that holds renderable pointers.
- * Layout verified from pongDrawBucket_AddEntry @ 0x822278D8
+ * pongDrawBucket — one named draw bucket, 0x1D8 bytes in the original.
+ *
+ * A bucket keeps two lists of renderables. g_phFrameIndex (0x826065DC) selects
+ * the list being filled while the other one is drawn.
+ * Layout from the constructor @ 0x82224F40 and pongDrawBucket_AddEntry.
  */
 struct pongDrawBucket {
-    void**      m_pData;       // +0x08  ptr to layer descriptor array
-    uint16_t    m_numLayers;   // +0x0C  number of layers in this bucket
-    uint16_t    _pad0E;
-    uint8_t     _pad10[0x40];  // padding to +0x50
-    uint8_t     m_bEnabled;    // +0x50  skip this bucket if 0
+    struct List {
+        void** m_pEntries;          // +0x00
+        uint16_t m_size;            // +0x04  number of slots, the limit AddEntry checks
+        uint16_t m_capacity;        // +0x06  allocated slots
+    };
 
-    static void InitStatics();   // init per-class static data
-    void Load(const char* name, int maxEntries, void* bucketData);
+    char m_name[0x20];              // +0x00
+    uint32_t m_unk20;               // +0x20
+    List m_lists[2];                // +0x24
+    int32_t m_entryCounts[2];       // +0x34
+    uint32_t m_unk3C;               // +0x3C
+    uint32_t m_unk40;               // +0x40
+    uint8_t m_unk44[2][200];        // +0x44  zeroed by the constructor
+    uint8_t m_unk1D4;               // +0x1D4 1; the manager clears it for buckets 12, 15 and 16
+
+    explicit pongDrawBucket(int size);      // @ 0x82224F40
+    ~pongDrawBucket();                      // @ 0x82225070
+
+    static void InitStatics();              // @ 0x822260B8, not lifted
+    void Load(void* tokenizer);             // @ 0x82225150, not lifted
 };
 
 // ── pongDrawBucketManager  [vtable @ 0x8204E280] ──────────────────────────
 //
-// Manages a set of named pongDrawBucket render buckets loaded from an XML
-// config file ("$/tune/settings.drawbucket").  Up to 32 buckets are
-// supported; up to 32 entries per bucket.  Each bucket slot holds a flat
-// array of renderable pointers registered via AddEntry().
-//
-// Layout verified from pongDrawBucketManager_Load @ 0x82227430 and
-// pongDrawBucketManager_vfn_0 @ 0x822272B0:
-//
-//   +0x00  void**           vtable
-//   +0x04  uint32_t         m_field_04          (reserved / read-only)
-//   +0x08  pongDrawBucket** m_pBuckets          rage_alloc(numBuckets * 4)
-//   +0x0C  uint16_t         m_numBuckets        BucketCount: XML attr (1..32)
-//   +0x0E  uint16_t         m_defaultBucket     DefaultBucket: XML attr
-//   +0x10  char             m_configBasename[32] e.g. "settings"
-//   +0x30  char             m_configExt[32]      "drawbucket"
-//          total size >= 0x50
-//
-// Global mirror: g_numDrawBuckets @ 0x82606358 (SDA) = m_numBuckets
+// The set of draw buckets named in "$/tune/settings/bucket.cfg".
+// g_drawBucket (0x826064F4) points to the single instance.
+// Layout from Load @ 0x82227430, the destructor @ 0x82227300 and AddEntry.
 struct pongDrawBucketManager {
-    void**           vtable;                // +0x00
-    uint32_t         m_field_04;            // +0x04  (purpose unknown — read-only in cluster)
+    uint32_t         m_unk04;               // +0x04
     pongDrawBucket** m_pBuckets;            // +0x08  heap array [m_numBuckets]
-    uint16_t         m_numBuckets;          // +0x0C  BucketCount: (valid: 1..32)
-    uint16_t         m_defaultBucket;       // +0x0E  DefaultBucket: index
-    char             m_configBasename[32];  // +0x10  strncpy'd from .rdata ptr
-    char             m_configExt[32];       // +0x30  strncpy'd from .rdata ptr
+    uint16_t         m_numBuckets;          // +0x0C  1..32
+    uint16_t         m_bucketCapacity;      // +0x0E  allocated slots of m_pBuckets
+    char             m_configBasename[32];  // +0x10  "bucket"
+    char             m_configExt[32];       // +0x30  "cfg"
+    uint8_t          m_bEnabled;            // +0x50  AddEntry ignores everything while clear
+    uint8_t          m_unk51[7];            // +0x51
+    uint32_t         m_uiBucketMask;        // +0x58  1 << index of the bucket named "UI"
+    uint32_t         m_effectsBucketMask;   // +0x5C  1 << index of the bucket named "Effects"
+    uint8_t          m_unk60[8];            // +0x60
+    uint8_t          m_unk68;               // +0x68  non-zero makes the HUD draw at once instead of queueing
 
-    virtual ~pongDrawBucketManager();       // [0] @ 0x822272B0 — singleton cleanup + free
+    virtual ~pongDrawBucketManager();       // [0] @ 0x822272B0 (body 0x82227300)
 
-    void Load();                            // @ 0x82227430 — parse XML, alloc & fill buckets
-    void AddEntry(pongDrawBucket* bucket,
-                  void* renderable,
-                  uint32_t bucketMask);     // @ 0x822278D8 — register renderable in buckets
+    void Load();                            // @ 0x82227430
 };
+
+// Adds a renderable to every bucket whose bit is set in bucketMask.
+// @ 0x822278D8
+void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
 
 // ── pongDrawable  [vtable @ 0x8204DB10] ──────────────────────────
 // KNOWN LIMITATION: 14 vtable slots remain unlifted. Tracked addresses:

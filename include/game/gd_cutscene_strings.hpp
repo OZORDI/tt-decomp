@@ -19,7 +19,7 @@ extern const char* g_str_gdCSCharAnimData_invalidEmote;       // @ 0x82078AC0
 // gdCSCharAnimNames strings
 // ────────────────────────────────────────────────────────────────────────────
 extern const char* g_str_gdCSCharAnimNames_noAnimData;        // @ 0x82078C80
-extern const char* g_str_gdCSCharAnimData_boneName;           // @ 0x8203F2E0
+extern const char* g_str_gdCSCharAnimData_unknownNode;        // @ 0x8203F2E0
 
 // ────────────────────────────────────────────────────────────────────────────
 // gdCSCamAnimShotName PostLoadProperties validation strings

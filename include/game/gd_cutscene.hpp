@@ -1,494 +1,447 @@
 /**
- * Cutscene System - Game Data Structures
- * Rockstar Presents Table Tennis (Xbox 360)
- * 
- * This file contains the cutscene system classes used for scripted sequences,
- * camera animations, character animations, and cutscene actions.
- * 
- * The system is organized into three main categories:
- * 1. Name/Identifier classes - Store references to animations and shots
- * 2. Data classes - Core cutscene data and configuration
- * 3. Action classes - Cutscene script actions (loop, if, wait, etc.)
- * 
- * All classes are XML-serializable and use the xmlNodeStruct base system.
+ * gd_cutscene.hpp — cut scene scripts and cut scene animations, as read from XML
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * tune/cutscene holds a list of scripts, the scripts themselves and one file
+ * for each character or camera animation. Offsets and slot numbers are those
+ * of the original. The classes that play a script are in pong_cutscene.hpp.
  */
-
 #pragma once
 
 #include <cstdint>
 
-// Forward declarations
-struct xmlNodeStruct;
+#include "game/data/xml_data_node.hpp"
 
-// ============================================================================
-// Name/Identifier Classes
-// ============================================================================
+struct XmlTree;
 
-/**
- * gdCSCharCamShotName @ vtable 0x82076CE4
- * 
- * Stores character camera shot name reference for cutscenes.
- */
-struct gdCSCharCamShotName {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
+/** An array that is allocated once for a known number of entries. */
+template <typename T>
+struct gdCSArray {
+    T*       m_pData = nullptr;     // +0x00
+    uint16_t m_count = 0;           // +0x04
+    uint16_t m_capacity = 0;        // +0x06
 
-    // Virtual methods
-    virtual ~gdCSCharCamShotName() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240C420
-    virtual void RegisterFields();  // PostLoadProperties-related
-    virtual const char* GetTypeName();  // @ 0x8240C468 - Returns type string
+    gdCSArray() = default;
+    gdCSArray(const gdCSArray&) = delete;
+    gdCSArray& operator=(const gdCSArray&) = delete;
+    ~gdCSArray() { delete[] m_pData; }
+
+    void Allocate(uint32_t capacity) {
+        m_pData = capacity != 0 ? new T[capacity]() : nullptr;
+        m_capacity = static_cast<uint16_t>(capacity);
+    }
+    void Append(const T& value) { m_pData[m_count++] = value; }
+    T& operator[](int index) { return m_pData[index]; }
+    const T& operator[](int index) const { return m_pData[index]; }
 };
 
-/**
- * gdCSCharAnimData @ vtable 0x82076D4C | size: 0x64 (100 bytes)
- * 
- * Character animation data for cutscenes.
- * Contains animation file name, timing, weight, and emote range parameters.
- * 
- * XML Properties:
- * - FileName: Animation file name
- * - Enabled: Whether animation is enabled (default: true)
- * - TimeOffset: Time offset for animation start (default: -1.0)
- * - Duration: Animation duration
- * - Weight: Animation selection weight (default: 1)
- * - EmoteRangeMin: Minimum emote range value (default: 0.0)
- * - EmoteRangeMax: Maximum emote range value (default: 1.0)
- * - IsEmote: Whether this is an emote animation
- */
-struct gdCSCharAnimData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    const char* m_pFileName;        // +0x10 - Animation file name
-    uint8_t m_bEnabled;             // +0x14 - Enabled flag (default: 1)
-    uint8_t m_padding_15[11];       // +0x15 - Padding
-    float m_timeOffset;             // +0x20 - Time offset (default: -1.0)
-    float m_field_24;               // +0x24 - (default: -1.0)
-    float m_field_28;               // +0x28 - (default: -1.0)
-    uint32_t m_field_2C;            // +0x2C
-    float m_duration;               // +0x30 - Duration (RegisterFields "Duration")
-    float m_field_34;               // +0x34 - (default: 0.0)
-    float m_field_38;               // +0x38 - (default: 0.0)
-    uint32_t m_field_3C;            // +0x3C
-    int32_t m_weight;               // +0x40 - Weight (RegisterFields "Weight")
-    float m_emoteRangeMin;          // +0x44 - Emote range min (RegisterFields "EmoteRangeMin")
-    float m_emoteRangeMax;          // +0x48 - Emote range max (RegisterFields "EmoteRangeMax")
-    uint8_t m_bIsEmote;             // +0x4C - Is emote flag (RegisterFields "IsEmote")
-    uint8_t m_padding_4D[3];        // +0x4D - Padding
-    uint8_t m_animType;             // +0x50 - Anim type (RegisterFields "AnimType")
-    uint8_t m_padding_51[3];        // +0x51 - Padding
-    uint32_t m_field_54;            // +0x54
-    uint16_t m_field_58;            // +0x58
-    uint16_t m_field_5A;            // +0x5A
-    uint32_t m_field_5C;            // +0x5C
-    uint16_t m_field_60;            // +0x60
-    uint16_t m_field_62;            // +0x62
-    
-    // Virtual methods
-    virtual ~gdCSCharAnimData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240C990
-    virtual void RegisterFields();  // @ 0x8240CBD0 - Register XML properties
-    virtual const char* GetTypeName();  // @ 0x8240C9D8
-    virtual void BuildFilteredArrays();  // [23] @ 0x8240CDE8 - Build child type arrays
+// ─────────────────────────────────────────────────────────────────────────────
+// Camera shots of an animation
+// ─────────────────────────────────────────────────────────────────────────────
 
-    // Methods
-    void PostLoadProperties();  // @ 0x8240CD00 - Validate animation data
+/** A shot that follows a character, with one version for each side of the table.  [vtable @ 0x82076CE4] */
+struct gdCSCharCamShotName : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B84;
+
+    ~gdCSCharCamShotName() override;                // [0]  @ 0x8240FBA8 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240C5C0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C420
+    void RegisterFields() override;                 // [21] @ 0x8240C510
+    const char* GetKey() const override;            // [22] @ 0x8240C468
+
+    int32_t m_weight = 1;                   // +0x10  "Weight"
+    bool    m_isEnabled = true;             // +0x14  "Enable"
+    char*   m_shotNamePosZ = nullptr;       // +0x18  "ShotNamePosZ"
+    char*   m_shotNameNegZ = nullptr;       // +0x1C  "ShotNameNegZ"
+    int32_t m_shotPosZ = 0;                 // +0x20  positions in the "CutScene" shot set
+    int32_t m_shotNegZ = 0;                 // +0x24
 };
 
-/**
- * gdCSCharAnimNames @ vtable 0x82076DB4
- * 
- * Collection of character animation names with random selection support.
- * Supports weighted random selection and name filtering.
- */
-struct gdCSCharAnimNames {
-    void* vtable;                       // +0x00
-    uint32_t m_field_04;                // +0x04
-    void* m_pNext;                      // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;                // +0x0C - First child node
-    gdCSCharAnimData** m_pAnimDataArray;  // +0x10 - Array of animation data pointers
-    uint16_t m_animCount;               // +0x14 - Number of animations (also at +0x1C)
-    uint16_t m_field_16;                // +0x16
-    uint32_t* m_pSelectionFlags;        // +0x18 - Flags for which anims pass time filter
-    uint16_t m_field_1C;                // +0x1C - Also animation count
-    uint16_t m_field_1E;                // +0x1E
-    uint32_t* m_pNameMatchFlags;        // +0x20 - Flags for name matching
-    uint16_t m_field_24;                // +0x24 - Also animation count
-    uint16_t m_field_26;                // +0x26
-    
-    // Virtual methods
-    virtual ~gdCSCharAnimNames() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240D130
-    virtual void RegisterFields();
-    virtual const char* GetTypeName();  // @ 0x8240D178
-    virtual void BuildFilteredArrays();  // [23] @ 0x8240D340 - Build child type arrays
+/** Several such shots, shown one after the other.  [vtable @ 0x82065284] */
+struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
+    static constexpr uint32_t kTypeId = 0x825C2B88;
 
-    // Methods
-    void FindRandAnimData(uint32_t randomSeed, uint32_t selectionMode, uint32_t nameFilter);  // @ 0x8240D4A8
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240C878
+    void OnChildrenLoaded() override;               // [3]  @ 0x8240C8C0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C6F0
+    const char* GetKey() const override;            // [22] @ 0x8240C748
+
+    gdCSArray<gdCSCharCamShotName*> m_shots;        // +0x28
 };
 
-/**
- * gdCSCamAnimShotName @ vtable 0x82077024
- * 
- * Camera animation shot name reference.
- */
-struct gdCSCamAnimShotName {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    int32_t m_weight;               // +0x10 - Selection weight
-    uint32_t m_field_14;            // +0x14
-    const char* m_pShotName;        // +0x18 - Shot name string
-    float m_timeOffset;             // +0x1C - Time offset
-    int32_t m_shotIndex;            // +0x20 - Resolved shot index in camera set
+/** A shot that does not depend on a character.  [vtable @ 0x82077024] */
+struct gdCSCamAnimShotName : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B78;
 
-    // Virtual methods
-    virtual ~gdCSCamAnimShotName() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240DBC0
-    virtual void RegisterFields();  // @ 0x8240DD18
-    virtual const char* GetTypeName();  // @ 0x8240DC08
+    ~gdCSCamAnimShotName() override;                // [0]  @ 0x8240DCB8 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240DDC0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DBC0
+    void RegisterFields() override;                 // [21] @ 0x8240DD18
+    const char* GetKey() const override;            // [22] @ 0x8240DC08
 
-    // Methods
-    void PostLoadProperties();  // @ 0x8240DDC0
+    int32_t m_weight = 1;                   // +0x10  "Weight"
+    bool    m_isEnabled = true;             // +0x14  "Enable"
+    char*   m_shotName = nullptr;           // +0x18  "ShotName"
+    float   m_timeOffset = 0.0f;            // +0x1C  "TimeOffset"
+    int32_t m_shot = 0;                     // +0x20  position in the "CutScene" shot set
 };
 
-/**
- * gdCutSceneNames @ vtable 0x820779DC
- * 
- * Collection of cutscene names.
- */
-struct gdCutSceneNames {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
+/** Several such shots, shown one after the other.  [vtable @ 0x820651B4] */
+struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
+    static constexpr uint32_t kTypeId = 0x825C2B7C;
 
-    // Virtual methods
-    virtual ~gdCutSceneNames() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240E5F8
-    virtual void RegisterFields();
-    virtual const char* GetTypeName();  // @ 0x8240E640
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240E038
+    void OnChildrenLoaded() override;               // [3]  @ 0x8240E080
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DEB8
+    const char* GetKey() const override;            // [22] @ 0x8240DF10
+
+    gdCSArray<gdCSCamAnimShotName*> m_shots;        // +0x24
 };
 
-/**
- * gdCSNameData @ vtable 0x82077A44
- * 
- * Generic cutscene name data container.
- */
-struct gdCSNameData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    const char* m_pFileName;        // +0x10 - File name
-    const char* m_pSceneName;       // +0x14 - Scene name
+// ─────────────────────────────────────────────────────────────────────────────
+// Animations. One is picked at random, by weight, each time a scene plays.
+// ─────────────────────────────────────────────────────────────────────────────
 
-    // Virtual methods
-    virtual ~gdCSNameData() = default;
-    virtual bool IsType(uint32_t typeId);
-    virtual void RegisterFields();
-    virtual const char* GetTypeName();
+/** The camera shots to choose from for a CamAnim action.  [vtable @ 0x8206521C] */
+struct gdCSCamAnimNames : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B80;
+
+    void OnChildrenLoaded() override;               // [3]  @ 0x8240E2D8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E150
+    void RegisterFields() override {}               // [21]
+    const char* GetKey() const override;            // [22] @ 0x8240E198
+
+    /** Null when no shot qualifies. @ 0x8240E3D8 */
+    gdCSCamAnimShotName* FindRandShot(bool noRepeat);
+
+    gdCSArray<gdCSCamAnimShotName*> m_shots;        // +0x10
+    gdCSArray<bool> m_isShotUsed;                   // +0x18
 };
 
-// ============================================================================
-// Core Data Classes
-// ============================================================================
+/** One animation of a character, with the camera shots that go with it.  [vtable @ 0x82076D4C] */
+struct gdCSCharAnimData : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B8C;
+    static constexpr float kNoPosition = -1001.0f;
 
-/**
- * gdCutSceneData @ vtable 0x82077AAC
- * 
- * Main cutscene data container.
- * Stores cutscene name and resolves it to an ID during PostLoadProperties.
- */
-struct gdCutSceneData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_field_10;            // +0x10
-    const char* m_pCutsceneName;    // +0x14 - Cutscene name string
-    uint32_t m_priority;            // +0x18 - Priority
-    uint16_t m_cutsceneId;          // +0x1C - Resolved cutscene ID
-    uint16_t m_field_1E;            // +0x1E
-    
-    // Virtual methods
-    virtual ~gdCutSceneData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240E8F0
-    virtual void RegisterFields();  // @ 0x8240E9A8
-    virtual const char* GetTypeName();  // @ 0x82347030
-    
-    // Methods
-    void PostLoadProperties();  // @ 0x8240EA10 - Resolve name to ID
+    // The constructor @ 0x8240CA50 only sets the values below.
+    ~gdCSCharAnimData() override;                   // [0]  @ 0x8240CAE0, body 0x8240CB30
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240CD00
+    void OnChildrenLoaded() override;               // [3]  @ 0x8240CDE8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C990
+    void RegisterFields() override;                 // [21] @ 0x8240CBD0
+    const char* GetKey() const override;            // [22] @ 0x8240C9D8
+
+    /** Null when no shot qualifies. @ 0x8240CF30 */
+    gdCSCharCamShotName* FindRandShot(bool noRepeat);
+
+    char*   m_fileName = nullptr;           // +0x10  "FileName"
+    bool    m_isEnabled = true;             // +0x14  "Enable"
+    alignas(16) float m_position[4] = {kNoPosition, kNoPosition, kNoPosition, 0.0f};  // +0x20  "Position"
+    float   m_orientation[4] = {};          // +0x30  "Orientation", degrees about x, y and z
+    float   m_timeOffset = 0.0f;            // +0x40  "TimeOffset"
+    int32_t m_weight = 1;                   // +0x44  "Weight"
+    float   m_emoteMin = -1.0f;             // +0x48  "EmoteMin"  only used while the emotion of the
+    float   m_emoteMax = 1.0f;              // +0x4C  "EmoteMax"  character is in this range
+    bool    m_isEmotionIgnored = false;     // +0x50  "IgnoreEmotion"
+    gdCSArray<gdCSCharCamShotName*> m_shots;        // +0x54
+    gdCSArray<bool> m_isShotUsed;                   // +0x5C
 };
 
-// ============================================================================
-// Action Classes
-// ============================================================================
+/** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4] */
+struct gdCSCharAnimNames : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B90;
 
-/**
- * gdCSActionLoopData @ vtable 0x82077B14
- * 
- * Loop action for cutscene scripts.
- * Repeats a sequence of actions.
- */
-struct gdCSActionLoopData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    uint32_t m_loopCount;           // +0x14 - Loop count
+    void OnChildrenLoaded() override;               // [3]  @ 0x8240D340
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240D130
+    void RegisterFields() override {}               // [21]
+    const char* GetKey() const override;            // [22] @ 0x8240D178
 
-    // Virtual methods
-    virtual ~gdCSActionLoopData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240EB28 - Property validation
-    virtual void RegisterFields();  // @ 0x8240EB80
-    virtual const char* GetTypeName();  // @ 0x82347208 - Returns "Loop"
+    /**
+     * Picks an animation that fits the emotion of a player's character and is
+     * not the one the other character has. Null when none qualifies.
+     * @ 0x8240D4A8
+     */
+    gdCSCharAnimData* FindRandAnimData(int playerId, bool noRepeat);
+
+    gdCSArray<gdCSCharAnimData*> m_anims;           // +0x10
+    gdCSArray<bool> m_isInEmotionRange;             // +0x18
+    gdCSArray<bool> m_isAnimUsed;                   // +0x20
+    int32_t m_lastAnim = -1;                        // +0x28
 };
 
-/**
- * gdCSActionIfData @ vtable 0x82077B7C | size: ~0x30 (48 bytes)
- * 
- * Conditional action for cutscene scripts.
- * Executes actions based on game state conditions.
- * 
- * Supported condition types:
- * - PLAYER_SCORE_EQUAL (0)
- * - PLAYER_SCORE_GREATER (1)
- * - PLAYER_SCORE_LESS (2)
- * - OPPONENT_SCORE_EQUAL (3)
- * - OPPONENT_SCORE_GREATER (4)
- * - OPPONENT_SCORE_LESS (5)
- * - RANDOM_PERCENT (6)
- */
-struct gdCSActionIfData {
-    void* vtable;                       // +0x00
-    uint32_t m_field_04;                // +0x04
-    void* m_pNext;                      // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;                // +0x0C - First child node
-    uint32_t m_actionIndex;             // +0x10 - Action index
-    const char* m_pConditionType;       // +0x14 - Condition type string
-    int32_t m_characterId;              // +0x18 - Character ID for condition
-    int32_t m_compareValue;             // +0x1C - Compare value for condition
-    void* m_pThenActions;               // +0x20 - Actions to execute if true
-    void* m_pElseActions;               // +0x24 - Actions to execute if false
-    uint32_t m_conditionEnum;           // +0x28 - Parsed condition type (0-6, 7=invalid)
-    uint32_t m_conditionParam;          // +0x2C - Condition parameter (score value, etc.)
-    
-    // Virtual methods
-    virtual ~gdCSActionIfData();  // @ 0x8240EC40 - Frees action lists
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240EBE8
-    virtual void RegisterFields();  // @ 0x8240ECB0
-    virtual const char* GetTypeName();  // @ 0x823472A8 - Returns "If"
-    
-    // Methods
-    void PostLoadProperties();  // @ 0x8240ED80 - Parse condition and validate
+/** Reads the file of an animation into memory. False if that failed. @ 0x823464D0 */
+bool LoadCutSceneAnimation(const char* fileName);
+
+/** The contents of an animation file that was loaded before, or null. @ 0x82348878 */
+XmlTree* FindCutSceneAnimation(const char* fileName);
+
+/** Forgets the animation files, without deleting what was read. @ 0x823469F8 */
+void ForgetCutSceneAnimations();
+
+/** Clears the name of the last character animation. Expanded inline when a scene starts. */
+void ResetLastCharacterAnimation();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The list of scripts
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Root of the list.  [vtable @ 0x820779DC] */
+struct gdCutSceneNames : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B14;
+
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E5F8
+    void RegisterFields() override {}               // [21]
+    const char* GetKey() const override;            // [22] @ 0x8240E640
 };
 
-/**
- * gdCSActionWaitData @ vtable 0x82077BE4 | size: ~0x18 (24 bytes)
- * 
- * Wait/delay action for cutscene scripts.
- * 
- * XML Properties:
- * - WaitType: Type of wait condition
- * - Duration: Wait duration in seconds
- */
-struct gdCSActionWaitData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    const char* m_pWaitType;        // +0x10 - Wait type string
-    float m_duration;               // +0x14 - Wait duration
-    
-    // Virtual methods
-    virtual ~gdCSActionWaitData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240F0F8
-    virtual void RegisterFields();  // @ 0x8240F150 - Register XML properties
-    virtual const char* GetTypeName();  // @ 0x823473F8 - Returns "Wait"
+/** One script and the message that starts it.  [vtable @ 0x82077A44] */
+struct gdCSNameData : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B18;
+
+    ~gdCSNameData() override;                       // [0]  @ 0x821D0168 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240E828
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E6D8
+    void RegisterFields() override;                 // [21] @ 0x8240E7B8
+    const char* GetKey() const override;            // [22] @ 0x8240E720
+
+    char*    m_fileName = nullptr;          // +0x10  "FileName"
+    char*    m_triggerMessage = nullptr;    // +0x14  "TriggerMsg"
+    uint16_t m_triggerMessageId = 0;        // +0x18
 };
 
-/**
- * gdCSActionCamAnimData @ vtable 0x82077C4C | size: ~0x18 (24 bytes)
- * 
- * Camera animation action for cutscenes.
- */
-struct gdCSActionCamAnimData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    const char* m_pCameraName;      // +0x14 - Camera animation name
-    uint8_t m_bLoop;                // +0x18 - Loop flag
+// ─────────────────────────────────────────────────────────────────────────────
+// Scripts. Every element is an action; the children of the first four and of
+// Else are actions as well.
+// ─────────────────────────────────────────────────────────────────────────────
 
-    // Virtual methods
-    virtual ~gdCSActionCamAnimData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240F1B8
-    virtual void RegisterFields();  // @ 0x8240F210
-    virtual const char* GetTypeName();  // @ 0x82347498 - Returns "CamAnim"
+/** Base of the actions of a script. */
+struct gdCSActionData : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C2B1C;
 
-    // Methods
-    void PostLoadProperties();  // @ 0x8240F2A0 - Validate camera name
+    bool IsType(uint32_t typeId) const override;
+    void RegisterFields() override;                 // [21] @ 0x8240E8D0, used by the ones without other fields
+
+    bool m_isEndDependent = true;           // +0x10  "EndDependent": the parent waits for this action
 };
 
-/**
- * gdCSActionCharAnimData @ vtable 0x82077CB4 | size: ~0x1C (28 bytes)
- * 
- * Character animation action for cutscenes.
- */
-struct gdCSActionCharAnimData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    int32_t m_characterId;          // +0x14 - Character ID (-1 = invalid)
-    const char* m_pAnimName;        // +0x18 - Animation name
-    uint8_t m_bBlendIn;             // +0x1C - Blend in flag
-    uint8_t m_bBlendOut;            // +0x1D - Blend out flag
-    uint8_t m_bFullBody;            // +0x1E - Full body flag
+/** Root of a script.  [vtable @ 0x82077AAC] */
+struct gdCutSceneData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B20;
 
-    // Virtual methods
-    virtual ~gdCSActionCharAnimData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240F310
-    virtual void RegisterFields();  // @ 0x8240F368
-    virtual const char* GetTypeName();  // @ 0x82347538 - Returns "CharAnim"
+    ~gdCutSceneData() override;                     // [0]  @ 0x8240E948 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240EA10
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E8F0
+    void RegisterFields() override;                 // [21] @ 0x8240E9A8
+    const char* GetKey() const override;            // [22] @ 0x82347030
 
-    // Methods
-    void PostLoadProperties();  // @ 0x8240F450 - Validate character ID and anim name
+    char*    m_skipMessage = nullptr;       // +0x14  "SkipMsg"
+    int32_t  m_skippableBy = -1;            // +0x18  "SkippableBy"  player index, -1: any
+    uint16_t m_skipMessageId = 0;           // +0x1C
 };
 
-/**
- * gdCSActionCharVisibleData @ vtable 0x82077D1C | size: ~0x18 (24 bytes)
- * 
- * Character visibility toggle action for cutscenes.
- */
-struct gdCSActionCharVisibleData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    int32_t m_characterId;          // +0x14 - Character ID (-1 = invalid)
-    uint8_t m_bVisible;             // +0x18 - Visible flag
+/** Plays its children at the same time.  [vtable @ 0x8206549C] */
+struct gdCSActionDoTogetherData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B24;
 
-    // Virtual methods
-    virtual ~gdCSActionCharVisibleData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240F4D8
-    virtual void RegisterFields();  // @ 0x8240F530
-    virtual const char* GetTypeName();  // @ 0x823475E8 - Returns "CharVisible"
-
-    // Methods
-    void PostLoadProperties();  // @ 0x8240F5C0 - Validate character ID
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EA78
+    const char* GetKey() const override;            // [22] @ 0x823470D8
 };
 
-/**
- * gdCSActionPlayAudioData @ vtable 0x82077D84 | size: ~0x24 (36 bytes)
- * 
- * Audio playback action for cutscenes.
- * 
- * Audio types:
- * - "MUSIC" (0)
- * - "SOUND" (1)
- * 
- * Special audio names:
- * - "NONE" (ID: 7)
- */
-struct gdCSActionPlayAudioData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    const char* m_pAudioType;       // +0x14 - "MUSIC" or "SOUND"
-    const char* m_pAudioName;       // +0x18 - Audio asset name
-    uint32_t m_audioTypeEnum;       // +0x1C - 0=MUSIC, 1=SOUND
-    uint32_t m_audioId;             // +0x20 - Resolved audio ID (7="NONE")
-    
-    // Virtual methods
-    virtual ~gdCSActionPlayAudioData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240F608
-    virtual void RegisterFields();  // @ 0x8240F660
-    virtual const char* GetTypeName();  // @ 0x82347688 - Returns "PlayAudio"
-    
-    // Methods
-    void PostLoadProperties();  // @ 0x8240F6F0 - Parse audio type and validate
+/** Plays its children one after the other.  [vtable @ 0x82065504] */
+struct gdCSActionDoInOrderData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B28;
+
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EAD0
+    const char* GetKey() const override;            // [22] @ 0x82347170
 };
 
-/**
- * gdCSActionLvlAmbAnimData @ vtable 0x82077DEC
- * 
- * Level ambient animation action for cutscenes.
- */
-struct gdCSActionLvlAmbAnimData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    const char* m_pAnimName;        // +0x14 - Ambient animation name
-    const char* m_pFileName;        // +0x18 - Animation file name
-    uint8_t m_bLoop;                // +0x1C - Loop flag
+/** Repeats its children.  [vtable @ 0x82077B14] */
+struct gdCSActionLoopData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B2C;
 
-    // Virtual methods
-    virtual ~gdCSActionLvlAmbAnimData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240F948
-    virtual void RegisterFields();  // @ 0x8240FA08
-    virtual const char* GetTypeName();  // @ 0x823477C8 - Returns "LvlAmbAnim"
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EB28
+    void RegisterFields() override;                 // [21] @ 0x8240EB80
+    const char* GetKey() const override;            // [22] @ 0x82347208
 
-    // Methods
-    void PostLoadProperties();  // @ 0x8240FAA0
+    int32_t m_numTimes = -1;                // +0x14  "NumTimes"  negative: forever
 };
 
-/**
- * gdCSActionCharAmbAnimData @ vtable 0x82077E54
- * 
- * Character ambient animation action for cutscenes.
- */
-struct gdCSActionCharAmbAnimData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    int32_t m_characterId;          // +0x14 - Character ID (-1 = invalid)
-    const char* m_pAmbName;         // +0x18 - Ambient animation name
-    const char* m_pFileName;        // +0x1C - Animation file name
-    uint8_t m_bLoop;                // +0x20 - Loop flag
+/** Plays its children if a condition holds, and those of its Else otherwise.  [vtable @ 0x82077B7C] */
+struct gdCSActionIfData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B30;
 
-    // Virtual methods
-    virtual ~gdCSActionCharAmbAnimData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240FB50
-    virtual void RegisterFields();  // @ 0x8240FC10
-    virtual const char* GetTypeName();  // @ 0x82347868 - Returns "CharAmbAnim"
+    enum Condition {
+        kUnknownCondition = -1,             // counts as true
+        kFocusPlayer = 0,
+        kIsServer = 1,
+        kWinPoint = 2,
+        kLosePoint = 3,
+        kRandom = 4,
+        kGameType = 5,
+        kArenaType = 6,
+        kConditionCount,
+    };
+    enum GameType {
+        kExhibition = 1,
+        kTournament = 3,
+    };
+    enum ArenaType {
+        kUnknownArena = -1,
+        kNonArena = 0,
+        kArena = 1,
+    };
 
-    // Methods
-    void PostLoadProperties();  // @ 0x8240FCC8
+    ~gdCSActionIfData() override;                   // [0]  @ 0x8240EC40
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240ED80
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240EBE8
+    void RegisterFields() override;                 // [21] @ 0x8240ECB0
+    const char* GetKey() const override;            // [22] @ 0x823472A8
+
+    char*   m_conditionName = nullptr;      // +0x14  "Condition"
+    int32_t m_playerId = -1;                // +0x18  "PlayerID"
+    int32_t m_percent = -1;                 // +0x1C  "Percent"
+    char*   m_gameTypeName = nullptr;       // +0x20  "GameType"
+    char*   m_arenaTypeName = nullptr;      // +0x24  "ArenaType"
+    int32_t m_condition = kUnknownCondition;    // +0x28
+    int32_t m_gameType = 0;                 // +0x2C
+    int32_t m_arenaType = kUnknownArena;    // +0x30
 };
 
-/**
- * gdCSActionShowAllAmbientsData @ vtable 0x82077EBC
- * 
- * Show all ambient objects action for cutscenes.
- */
-struct gdCSActionShowAllAmbientsData {
-    void* vtable;                   // +0x00
-    uint32_t m_field_04;            // +0x04
-    void* m_pNext;                  // +0x08 - Next sibling in linked list
-    void* m_pFirstChild;            // +0x0C - First child node
-    uint32_t m_actionIndex;         // +0x10 - Action index
-    uint8_t m_bShowAll;             // +0x14 - Show all flag
+/** What an If does when its condition fails.  [vtable @ 0x8206556C] */
+struct gdCSActionElseData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B50;
 
-    // Virtual methods
-    virtual ~gdCSActionShowAllAmbientsData() = default;
-    virtual bool IsType(uint32_t typeId);  // @ 0x8240FD90
-    virtual void RegisterFields();  // @ 0x8240FDE8
-    virtual const char* GetTypeName();  // @ 0x82347910 - Returns "ShowAllAmbients"
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F0A0
+    const char* GetKey() const override;            // [22] @ 0x82347360
+};
+
+/** [vtable @ 0x82077BE4] */
+struct gdCSActionWaitData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B54;
+
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F0F8
+    void RegisterFields() override;                 // [21] @ 0x8240F150
+    const char* GetKey() const override;            // [22] @ 0x823473F8
+
+    float m_time = 1.0f;                    // +0x14  "Time"  seconds
+};
+
+/** Shows camera shots.  [vtable @ 0x82077C4C] */
+struct gdCSActionCamAnimData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B58;
+
+    ~gdCSActionCamAnimData() override;              // [0]  @ 0x8240E948 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240F2A0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F1B8
+    void RegisterFields() override;                 // [21] @ 0x8240F210
+    const char* GetKey() const override;            // [22] @ 0x82347498
+
+    char* m_fileName = nullptr;             // +0x14  "FileName"
+    bool  m_isNoRepeat = true;              // +0x18  "NoRepeat"
+};
+
+/** Animates a character.  [vtable @ 0x82077CB4] */
+struct gdCSActionCharAnimData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B5C;
+
+    ~gdCSActionCharAnimData() override;             // [0]  @ 0x8240DCB8 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240F450
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F310
+    void RegisterFields() override;                 // [21] @ 0x8240F368
+    const char* GetKey() const override;            // [22] @ 0x82347538
+
+    int32_t m_playerId = -1;                // +0x14  "PlayerID"
+    char*   m_fileName = nullptr;           // +0x18  "FileName"
+    bool    m_isCameraUsed = true;          // +0x1C  "UseCamera"
+    bool    m_isNoRepeatAnim = true;        // +0x1D  "NoRepeatAnim"
+    bool    m_isNoRepeatCam = true;         // +0x1E  "NoRepeatCam"
+};
+
+/** Shows or hides a character.  [vtable @ 0x82077D1C] */
+struct gdCSActionCharVisibleData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B60;
+
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240F5C0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F4D8
+    void RegisterFields() override;                 // [21] @ 0x8240F530
+    const char* GetKey() const override;            // [22] @ 0x823475E8
+
+    int32_t m_playerId = -1;                // +0x14  "PlayerID"
+    bool    m_isVisible = true;             // +0x18  "Visible"
+};
+
+/** [vtable @ 0x82077D84] */
+struct gdCSActionPlayAudioData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B64;
+
+    enum AudioEventType {
+        kMusic = 0,
+        kIntroAnnouncement = 1,
+    };
+
+    ~gdCSActionPlayAudioData() override;            // [0]  @ 0x8240F9A0 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240F6F0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F608
+    void RegisterFields() override;                 // [21] @ 0x8240F660
+    const char* GetKey() const override;            // [22] @ 0x82347688
+
+    char*   m_audioEventTypeName = nullptr; // +0x14  "AudioEventType"
+    char*   m_audioEventName = nullptr;     // +0x18  "AudioEvent"
+    int32_t m_audioEventType = kMusic;      // +0x1C
+    int32_t m_musicCue = 0;                 // +0x20  7 for "LevelIntro", the only name there is
+};
+
+/** Starts an animation of the level.  [vtable @ 0x82065434] */
+struct gdCSActionLvlAnimData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B68;
+
+    ~gdCSActionLvlAnimData() override;              // [0]  @ 0x8240E948 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240F8D8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F818
+    void RegisterFields() override;                 // [21] @ 0x8240F870
+    const char* GetKey() const override;            // [22] @ 0x82347730
+
+    char* m_animName = nullptr;             // +0x14  "AnimName"
+};
+
+/** Animates a bystander of the level.  [vtable @ 0x82077DEC] */
+struct gdCSActionLvlAmbAnimData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B6C;
+
+    ~gdCSActionLvlAmbAnimData() override;           // [0]  @ 0x8240F9A0 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240FAA0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240F948
+    void RegisterFields() override;                 // [21] @ 0x8240FA08
+    const char* GetKey() const override;            // [22] @ 0x823477C8
+
+    char* m_ambName = nullptr;              // +0x14  "AmbName"
+    char* m_animName = nullptr;             // +0x18  "AnimName"
+    bool  m_isImmediate = true;             // +0x1C  "Immediate"
+};
+
+/** Animates a bystander that belongs to a character.  [vtable @ 0x82077E54] */
+struct gdCSActionCharAmbAnimData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B70;
+
+    ~gdCSActionCharAmbAnimData() override;          // [0]  @ 0x8240FBA8 (shared)
+    void OnFieldsLoaded() override;                 // [2]  @ 0x8240FCC8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240FB50
+    void RegisterFields() override;                 // [21] @ 0x8240FC10
+    const char* GetKey() const override;            // [22] @ 0x82347868
+
+    int32_t m_playerId = -1;                // +0x14  "PlayerID"
+    char*   m_ambName = nullptr;            // +0x18  "AmbName"
+    char*   m_animName = nullptr;           // +0x1C  "AnimName"
+    bool    m_isImmediate = true;           // +0x20  "Immediate"
+};
+
+/** [vtable @ 0x82077EBC] */
+struct gdCSActionShowAllAmbientsData : public gdCSActionData {
+    static constexpr uint32_t kTypeId = 0x825C2B74;
+
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240FD90
+    void RegisterFields() override;                 // [21] @ 0x8240FDE8
+    const char* GetKey() const override;            // [22] @ 0x82347910
+
+    bool m_isShown = true;                  // +0x14  "Show"
 };

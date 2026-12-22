@@ -37,116 +37,146 @@
  *
  *   uiList                   — generic UI list control (independent base)
  *
- * Virtual method conventions for hudFlashBase subclasses:
- *   slot 0 = destructor
- *   slot 1 = ScalarDtor (scalar-delete thunk)
- *   slot 2 = Update / Process (per-frame logic)          [not all classes]
- *   slot 5 = OnEnter / Initialize (called when screen is shown)
- *   slot 6 = OnExit / Close (called when screen is hidden) [not all classes]
+ * Virtual slots of every screen (checked against the vtables in the image):
+ *   0 destructor, 1 AdvanceOneFrame, 2 Update, 3 Advance, 4 RestartMovie,
+ *   5 OnEnter, 6 Draw, 7 PrepareQueuedDraw. Slot 8 and up exist only on the
+ *   loading screens.
  *
  * Sources: rtti_vtable_map | vtable_layout_map | offset_cluster_map
  *          | structured_pass5_final recomp (recomp.14–16.cpp)
  *          | orig/pseudocode/ | pong_states.cpp cross-reference
  */
 #pragma once
+
+#include "../game/data/xml_tree.hpp"
 #include <stdint.h>
+
+#include "flash_context.hpp"
+
+/** Reference-counted object: virtual destructor, count at +0x06. */
+struct datRefCounted;
+
+struct creditsData;       // game/match/pong_ui_data.hpp
+struct creditsSettings;   // game/match/pong_ui_data.hpp
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudFlashBase — base class for all Flash/Scaleform-driven HUD screens
-//   Primary vtable:   0x8205AF7C
-//   Secondary vtable: 0x8205AFA4  (virtual-base / MI)
-//
-// This class owns a Flash movie context, a page-group object, and various
-// render state fields. Field names are inferred from access-frequency data.
-// Core virtuals:
-//   [0] ~hudFlashBase()      @ 0x822EAD38
-//   [1] BeginTransition()    @ 0x822EAFC8 (alias overlap with Update path)
-// The concrete declarations live in the class definition below.
+// hudRenderable — interface for anything the draw buckets can hold
+//   RTTI name pongRenderable; vtable 0x82032404 (slot 0 pure, slot 1 empty).
+// ─────────────────────────────────────────────────────────────────────────────
+class hudRenderable {
+public:
+    virtual void Draw(int pass) = 0;    // [0] called with 0 at every known site
+    virtual void PrepareDraw() {}       // [1] called when added to a draw bucket
+};
 
-//   +0x00  vtable          — primary vtable pointer   (implicit in C++)
-//   +0x04  vtable2         — secondary MI vtable ptr  (implicit in C++)
-//   +0x38  m_pResource1    — pointer freed in base dtor (rage_ReleaseRef called)
-//   +0x3C  m_pResource2    — pointer freed in base dtor (rage_ReleaseRef called)
-//   +0x40  m_pInnerObject  — inner Flash context object; freed in derived dtor
-//   +0x54  m_bEnabled      — uint8 visibility / active flag (checked in vfn_3)
-//   +0x5C  m_pPageGroup    — pointer to SinglesNetworkClient page-group object
-//   +0x74  m_pFlashCtx     — most-accessed field (62 reads); likely the Flash
-//                             movie or renderer context pointer
-//   +0x570 m_pExtra        — secondary resource pointer freed in derived dtor
-//   +0x576 m_nExtraCount   — uint16 count for m_pExtra array
+// ─────────────────────────────────────────────────────────────────────────────
+// FlashMovieInfo — how a screen wants its movie loaded (0x20 bytes)
+// Allocated by each screen's constructor and freed by its destructor.
+// ─────────────────────────────────────────────────────────────────────────────
+struct FlashMovieInfo {
+    char* m_pName = nullptr;        // +0x00  movie file name without extension
+    uint16_t m_nameLength = 0;      // +0x04
+    uint16_t m_nameCapacity = 0;    // +0x06
+    int32_t m_objectCount;          // +0x08  pool sizes, see FlashContext_Create
+    int32_t m_poolCount1;           // +0x0C
+    int32_t m_poolCount2;           // +0x10
+    int32_t m_poolCount3;           // +0x14
+    int32_t m_poolBytes;            // +0x18
+    uint8_t m_unk1C;                // +0x1C  copied to a global (0x8260660D) while the file loads
+
+    FlashMovieInfo(const char* name, int32_t poolCount, int32_t poolBytes);
+    ~FlashMovieInfo();
+
+    void SetName(const char* name);                     // @ 0x8224D370
+    void AppendName(const char* text, int length);      // @ 0x8223A8D0
+    const char* GetName() const { return m_nameLength != 0 ? m_pName : ""; }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hudFlashBase — base class for every Flash-driven HUD screen
+//   Primary vtable:   0x8205AF7C (bases rage::datBase and pongRenderable)
+//   Secondary vtable: 0x8205AFA4 (pongRenderable part, at +0x04)
 //
-// The remaining field_0xXXXX entries below are placeholders from the
-// auto-generated offset cluster map; they need further lifting to be named.
+// Owns a loaded movie file and a running instance of it (the flash context).
+// Implementation: hud_flash_base.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
 class hudFlashBase {
 public:
-    virtual ~hudFlashBase();           // [0] @ 0x822EAD38
-    virtual void ScalarDtor();         // [1] @ 0x822EAFC8  (scalar delete thunk)
-    virtual void InnerDtor();          // [2] @ 0x8231EFD0  derived-class teardown;
-                                       //   resets vtables, frees m_pInnerObject and
-                                       //   m_pExtra, then calls base Flash cleanup
-    virtual void Update(float dt);     // [3] @ 0x822EB058  per-frame update;
-                                       //   calls SinglesNetworkClient_B2A8/BF88
-    virtual void vfn_4();              // [4] @ 0x822EB0E8  FIXME: input/close check — not yet lifted
-    virtual void OnExit();             // [6] @ 0x822EB148  hide/close the screen;
-                                       //   adds draw bucket entry or destroys
-                                       //   the secondary MI sub-object
+    hudFlashBase();                         //     @ 0x822EAC88
+    virtual ~hudFlashBase();                // [0] @ 0x822EAD38 (body 0x822EAD88)
+    virtual void AdvanceOneFrame();         // [1] @ 0x822EAFC8  advance by one movie frame
+    virtual void Update();                  // [2] @ 0x8231EFD0  advance by 1/60 second
+    virtual void Advance(float seconds);    // [3] @ 0x822EB058
+    virtual void RestartMovie();            // [4] @ 0x822EB0E8
+    virtual void OnEnter() {}               // [5] empty in the base; screens reset their variables here
+    virtual void Draw();                    // [6] @ 0x822EB148  queue or draw this screen
+    virtual void PrepareQueuedDraw() {}     // [7] empty in the base; called just before queueing
 
-    // Scaleform/Flash-style property dispatch — sets a HUD object's property
-    // by id, routing through the global object table and the id->slot lookup.
-    // Non-virtual; implementation @ 0x8215B060 (see hud.cpp).
-    void SetPropertyById(int objectId, int value);
+    // Loads the movie named by m_pMovieInfo and creates its context.
+    // resourceVersion goes to the resource loader; every caller passes the
+    // screen's number from versions.xml plus 50. Callers also pass a second
+    // number (0xCA credits, 0xCC dialog, 0xD7 legals) that is never read.
+    void Load(int resourceVersion);         // @ 0x822EADF8
 
-    // Pending fields (from offset_cluster_map, high-access, not yet named):
-    uint32_t     field_0x000c;  // +0x000c  R:16   (likely width or size)
-    uint32_t     field_0x0010;  // +0x0010  R:7 W:5
-    uint32_t     field_0x0020;  // +0x0020  R:12
-    uint32_t     field_0x002c;  // +0x002c  R:13
-    uint32_t     field_0x0044;  // +0x0044  R:11
-    uint32_t     field_0x007c;  // +0x007c  R:16
-    uint32_t     field_0x008c;  // +0x008c  R:16
-    uint32_t     field_0x00a8;  // +0x00a8  R:16
-    uint32_t     field_0x00ac;  // +0x00ac  R:14
-    uint32_t     field_0x00b0;  // +0x00b0  R:8
-    // (all remaining field_0xXXXX entries omitted here — see offset_cluster_map.json)
+    // While the render thread runs, movies are shared with it and may only be
+    // touched under one semaphore. LockFlash returns true when it took the
+    // semaphore; only then may the caller release it.
+    bool LockFlash();                       // @ 0x822EB2A8
+    void UnlockFlash();                     // @ 0x822EB320
+    FlashContext* GetFlashContext();        // @ 0x822EB1E8
+
+    // Shows the buttons of the connected controller type in the movie's
+    // "controllers" variables. Not lifted. @ 0x822EBF88
+    void UpdateControllerPrompts();
+
+    // The pongRenderable part at +0x04. Its Draw is the real movie drawing
+    // routine at 0x822EB380 (2,192 bytes, not lifted).
+    class Renderable : public hudRenderable {
+    public:
+        void Draw(int pass) override;       // @ 0x822EB380
+    };
+
+    Renderable m_renderable;                // +0x04
+    float m_unk08;                          // +0x08  0.0; screens set 1.0, 4.0 or 8.0
+    uint32_t m_unk0C;                       // +0x0C  0
+    int32_t m_unk10;                        // +0x10  -1
+    uint8_t m_unk14[2];                     // +0x14
+    uint32_t m_unk18[2];                    // +0x18
+    uint32_t m_unk20[2];                    // +0x20
+    uint32_t m_unk28[2];                    // +0x28
+    uint32_t m_unk30[2];                    // +0x30
+    datRefCounted* m_pUnk38;                // +0x38  reference released by the destructor
+    datRefCounted* m_pUnk3C;                // +0x3C  reference released by the destructor
+    FlashMovieInfo* m_pMovieInfo;           // +0x40  owned by the derived screen
+    uint8_t m_unk44;                        // +0x44
+    float m_unk48;                          // +0x48  1.0
+    float m_unk4C;                          // +0x4C  1.4
+    float m_unk50;                          // +0x50  0.0; hudDialog sets 200.0
+    uint8_t m_bShowControllerPrompts;       // +0x54  gates UpdateControllerPrompts
+    uint8_t m_unk55;                        // +0x55  1; cleared and set by the credits state
+    uint8_t m_unk56[2];                     // +0x56
+    FlashMovieFile* m_pMovieFile;           // +0x58
+    FlashContext* m_pFlashContext;          // +0x5C
 };
 
 
 // ─────────────────────────────────────────────────────────────────────────────
 // hudBoot — boot-sequence HUD  [2 vtables: 0x8205E444 / 0x8205E46C]
 //
-// Manages the initial boot sequence: displays publisher logos, initialises
-// the SinglesNetworkClient with Xbox Live / LAN mode settings, and queues
-// network configuration keys before handing off to the main front-end.
-//
-// Field layout (offsets relative to object start):
-//   +0x00  (vtable — primary)          implicit
-//   +0x04  (vtable — secondary MI)     implicit
-//   +0x08..+0x3F                        hudFlashBase-inherited fields
-//   +0x40  m_pInnerObject  — Flash inner context; freed in destructor
-//   +0x60  m_bInitialized  — uint8  set to 0 during Initialize()
-//   +0x64  m_xboxHandle1   — uint32 Xbox system handle (from XAM)
-//   +0x68  m_xboxHandle2   — uint32 Xbox system handle (from XAM)
-//   +0x6C  m_pNetworkClient— uint32 cleared in destructor (not owned)
-//   +0x70  m_buffer[1024]  — char   network config scratch buffer
+// Shows the legal text while the game boots. The screen object also carries two
+// events that boot code outside this class uses.
 // ─────────────────────────────────────────────────────────────────────────────
 class hudBoot : public hudFlashBase {
 public:
-    virtual ~hudBoot();          // [0] @ 0x82306988  calls hudBoot_BaseDtor then free
-    virtual void OnEnter();      // [5] @ 0x82306A50  creates XAM handles,
-                                 //   configures SinglesNetworkClient settings
-                                 //   for online/offline mode, fills m_buffer
+    ~hudBoot() override;            // [0] @ 0x82306988 (body 0x823069D8)
+    void OnEnter() override;        // [5] @ 0x82306A50
 
-    // hudBoot-specific fields (hudFlashBase fields at +0x00..+0x5F are inherited):
-    uint8_t     m_bInitialized;  // +0x60  cleared in OnEnter; true once setup complete
-    uint32_t    m_xboxHandle1;   // +0x64  Xbox system handle (XAM_CreateHandle)
-    uint32_t    m_xboxHandle2;   // +0x68  Xbox system handle (XAM_CreateHandle)
-    void*       m_pNetworkClient;// +0x6C  cached network client ref; zeroed in dtor
-    char        m_buffer[1024];  // +0x70  scratch buffer for tourney name string
-
-
-
+    uint8_t m_unk60;                // +0x60  cleared by OnEnter
+    void* m_hEvent1;                // +0x64  manual-reset event, created unset
+    void* m_hEvent2;                // +0x68  same
+    void* m_pUnk6C;                 // +0x6C  cleared by the destructor, not freed
+    char m_legalText[1024];         // +0x70  localized "stxt_legals"
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -155,7 +185,7 @@ public:
 class hudCharView : public hudFlashBase {
 public:
     virtual ~hudCharView();        // [0] @ 0x82320B20
-    virtual void vfn_2();          // [2] @ 0x82320D68  size 0x90 — per-frame tick: fsel/scalar advance loop driving hudFlashBase_AC28
+    virtual void Update();        // [2] @ 0x82320D68  size 0x90 — per-frame tick: fsel/scalar advance loop driving hudFlashBase_AC28
     virtual void OnEnter();        // [5] @ 0x82320BE0
 };
 
@@ -175,10 +205,36 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudCredits : public hudFlashBase {
 public:
-    virtual ~hudCredits();         // [0] @ 0x8231F630
-    virtual void vfn_2();          // [2] @ 0x823202D0  size 0x5AC — credits-roll update tick (1452 bytes; scroll + string layout)
-    virtual void OnEnter();        // [5] @ 0x82320138
-    virtual void OnExit();         // [6] @ 0x82320880
+    hudCredits();                   //     @ 0x8231F4C0
+    ~hudCredits() override;         // [0] @ 0x8231F630 (body 0x8231F680)
+    void Update() override;         // [2] @ 0x823202D0  scroll and fill the cells (1,452 bytes, not lifted)
+    void OnEnter() override;        // [5] @ 0x82320138
+    void Draw() override;           // [6] @ 0x82320880
+
+    void HandleInput();             //     @ 0x82320890  back buttons and scroll speed
+    void LoadCreditsData();         //     @ 0x8231F728  reads the credits XML (604 bytes, not lifted)
+
+    XmlTree m_tree60;               // +0x60
+    XmlTree m_tree70;               // +0x70
+    creditsData** m_ppEntries;      // +0x80
+    uint16_t m_entryCount;          // +0x84
+    uint16_t m_entryCapacity;       // +0x86
+    uint32_t m_unk88;               // +0x88
+    void* m_pUnk8C;                 // +0x8C  freed when m_unk92 is non-zero
+    uint16_t m_unk90;               // +0x90
+    uint16_t m_unk92;               // +0x92
+    creditsSettings* m_pSettings;   // +0x94
+    uint8_t m_bLeaveRequested;      // +0x98  a button asked to leave the credits
+    uint8_t m_unk99;                // +0x99
+    uint8_t m_bFirstEnter;          // +0x9A  set up the fixed variables once
+    uint8_t m_bShowBackPrompt;      // +0x9B
+    uint8_t m_unk9C;                // +0x9C
+    int32_t m_cellCount;            // +0xA0  the movie's NUM_CELLS
+    float m_offset;                 // +0xA4  starts at creditsSettings::m_initialOffset
+    float m_speed;                  // +0xA8  starts at creditsSettings::m_initialSpeed
+    float m_unkAC;                  // +0xAC
+    uint32_t m_unkB0[3];            // +0xB0
+    char m_backText[32];            // +0xBC  localized "stxt_back"
 };
 
 
@@ -187,9 +243,39 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudDialog : public hudFlashBase {
 public:
-    virtual ~hudDialog();          // [0] @ 0x82321798
-    virtual void vfn_2();          // [2] @ 0x82322090  size 0x23C — modal dialog input + button routing (572 bytes)
-    virtual void OnEnter();        // [5] @ 0x82321858
+    hudDialog();                    //     @ 0x82321620
+    ~hudDialog() override;          // [0] @ 0x82321798 (body 0x823217E8)
+    void Update() override;         // [2] @ 0x82322090  input and buttons (572 bytes, not lifted)
+    void OnEnter() override;        // [5] @ 0x82321858
+
+    // Returns true once the movie reports "iDone" and no further dialog is
+    // waiting. When another one is waiting it is entered instead.
+    bool PollFinished();            //     @ 0x82322470
+
+    // What to show. Filled in by the dialog queue.
+    struct Request {
+        float m_timeLeft;           // +0x64  -1.0; events set it to 0 to close the dialog
+        int32_t m_unk68;            // +0x68
+        int32_t m_mode;             // +0x6C  0..8, chooses which events may close the dialog
+        int32_t m_dialogId;         // +0x70  id of a dialogData entry
+        int32_t m_unk74;            // +0x74
+        int32_t m_unk78;            // +0x78  1
+        uint32_t m_unk7C[4];        // +0x7C  copy of the 16 bytes at 0x8261A0C0
+        int32_t m_unk8C;            // +0x8C
+        int32_t m_playerIndex;      // +0x90  -1
+        int32_t m_unk94;            // +0x94
+        uint8_t m_unk98;            // +0x98
+        int32_t m_unk9C;            // +0x9C
+        int32_t m_unkA0;            // +0xA0
+    };
+
+    uint8_t m_unk60;                // +0x60
+    uint8_t m_bActive;              // +0x61  cleared by OnEnter; PollFinished asks the movie only when set
+    Request m_request;              // +0x64
+    uint8_t m_unkA4[0x5E4 - 0xA4];  // +0xA4  not identified
+
+private:
+    void SendRequestToMovie();      //     @ 0x82321A20  not lifted
 };
 
 
@@ -198,8 +284,16 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudFrontEnd : public hudFlashBase {
 public:
-    virtual ~hudFrontEnd();        // [0] @ 0x823233C8
-    virtual void vfn_2();          // [2] @ 0x823240A0  size 0x644 — front-end menu nav/state dispatcher (1604 bytes; largest vfn_2 in this set)
+    ~hudFrontEnd() override;        // [0] @ 0x823233C8
+    void Update() override;         // [2] @ 0x823240A0  menu state machine (1,604 bytes, not lifted)
+
+    uint8_t m_unk60[0x124 - 0x60];  // +0x60  not identified
+    void* m_pArray124;              // +0x124 freed when its capacity is non-zero
+    uint16_t m_array124Count;       // +0x128
+    uint16_t m_array124Capacity;    // +0x12A
+    void* m_pArray12C;              // +0x12C freed when its capacity is non-zero
+    uint16_t m_array12CCount;       // +0x130
+    uint16_t m_array12CCapacity;    // +0x132
 };
 
 
@@ -210,7 +304,7 @@ class hudHUD : public hudFlashBase {
 public:
     virtual ~hudHUD();             // [0] @ 0x822EDE90
     virtual void OnEnter();        // [5] @ 0x822EF778
-    virtual void OnExit();         // [6] @ 0x822F0030
+    virtual void Draw();           // [6] @ 0x822F0030
 };
 
 
@@ -220,7 +314,7 @@ public:
 class hudLeaderboard : public hudFlashBase {
 public:
     virtual ~hudLeaderboard();     // [0] @ 0x8232A808
-    virtual void vfn_2();          // [2] @ 0x8232BC50  size 0x128 — leaderboard scroll/query update (296 bytes)
+    virtual void Update();        // [2] @ 0x8232BC50  size 0x128 — leaderboard scroll/query update (296 bytes)
     virtual void OnEnter();        // [5] @ 0x8232BA78
 };
 
@@ -230,8 +324,18 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudLegals : public hudFlashBase {
 public:
-    virtual ~hudLegals();          // [0] @ 0x82309448
-    virtual void OnEnter();        // [5] @ 0x82309580
+    hudLegals();                    //     @ 0x82309358
+    ~hudLegals() override;          // [0] @ 0x82309448 (body 0x82309498)
+    void OnEnter() override;        // [5] @ 0x82309580
+
+    void LoadMovie();               //     @ 0x82309510
+
+    char m_presentsText[0x40];      // +0x60  localized "stxt_rockstar_presents"
+    char m_productionText[0x40];    // +0xA0  localized "stxt_san_diego_production"
+    uint8_t m_unkE0;                // +0xE0  cleared by OnEnter
+    void* m_hEvent1;                // +0xE4  manual-reset event, created unset
+    void* m_hEvent2;                // +0xE8  same
+    FlashContext* m_pContextCopy;   // +0xEC  same pointer as m_pFlashContext
 };
 
 
@@ -241,7 +345,7 @@ public:
 class hudList : public hudFlashBase {
 public:
     virtual ~hudList();            // [0] @ 0x82304F90
-    virtual void vfn_2();          // [2] @ 0x82305258  size 0x138 — list navigation + selection update (312 bytes)
+    virtual void Update();        // [2] @ 0x82305258  size 0x138 — list navigation + selection update (312 bytes)
     virtual void OnEnter();        // [5] @ 0x82305050
 };
 
@@ -254,16 +358,40 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudLoadingScreen : public hudFlashBase {
 public:
-    virtual ~hudLoadingScreen();   // [0]  @ 0x8231E6E0
-    virtual void vfn_2();          // [2]  @ 0x8231C748  size 0x270 — loading-screen tick: progress + panel swap (624 bytes)
-    virtual void OnEnter();        // [5]  @ 0x8231B6C8
-    virtual void OnExit();         // [6]  @ 0x8231C9B8
-    virtual void vfn_9();          // [9]  @ 0x8231B5B0  size 0x118 — async-load progress hook (280 bytes)
-    virtual void vfn_10();         // [10] @ 0x8231CA20  size 0x34  — small property/flag setter (52 bytes)
-    virtual void vfn_11();         // [11] @ 0x8231CC58  size 0xC4  — interactive-panel dispatch (196 bytes)
-    virtual void vfn_12();         // [12] @ 0x8231CD20  size 0x1C  — 28-byte trivial getter/thunk
-    virtual void vfn_13();         // [13] @ 0x8231CD40  size 0x1C  — 28-byte trivial getter/thunk
-    virtual void vfn_14();         // [14] @ 0x8231B2B8  size 0x08  — 8-byte callback thunk: arr[a3].cb(arr[a3].ctx)
+    // The interactive panels are only known by their destructor slot here.
+    struct Panel {
+        virtual ~Panel();
+        uint32_t m_unk04[4];       // +0x04
+        uint8_t m_unk14;           // +0x14  set by slot 13
+    };
+
+    ~hudLoadingScreen() override;  // [0]  @ 0x8231E6E0 (body 0x8231B438)
+    void Update() override;        // [2]  @ 0x8231C748  (624 bytes, not lifted)
+    void OnEnter() override;       // [5]  @ 0x8231B6C8  not lifted
+    void Draw() override;          // [6]  @ 0x8231C9B8  not lifted
+    virtual void vfn_8() {}        // [8]  empty
+    virtual void vfn_9();          // [9]  @ 0x8231B5B0  (280 bytes, not lifted)
+    virtual void vfn_10();         // [10] @ 0x8231CA20  (52 bytes, not lifted)
+    virtual void OnLoadComplete(); // [11] @ 0x8231CC58
+    virtual bool IsFinished();     // [12] @ 0x8231CD20
+    virtual void vfn_13();         // [13] @ 0x8231CD40
+    virtual uint8_t vfn_14();      // [14] @ 0x8231B2B8
+
+    int32_t m_activePanel;         // +0x60   index into m_pPanels
+    Panel* m_pPanels[3];           // +0x64
+    uint8_t m_unk70[4];            // +0x70
+    void* m_hHandle1;              // +0x74   closed by OnLoadComplete
+    void* m_hHandle2;              // +0x78   closed by OnLoadComplete
+    uint8_t m_unk7C[0x5BD - 0x7C]; // +0x7C
+    char m_loadingText[0x40];      // +0x5BD  localized "stxt_load_complete"
+    uint8_t m_unk5FD[0x1000 - 0x5FD]; // +0x5FD
+    void* m_pUnk1000;              // +0x1000 heap block, freed when its capacity is non-zero
+    uint16_t m_unk1004;            // +0x1004
+    uint16_t m_unk1006;            // +0x1006 capacity of m_pUnk1000
+    uint8_t m_unk1008;             // +0x1008
+    uint8_t m_unk1009;             // +0x1009 returned by slot 14
+    uint8_t m_unk100A[0x1014 - 0x100A]; // +0x100A
+    int32_t m_phase;               // +0x1014 finished at 3
 
     // ── Nested interactive panels shown during loading ──────────────────────
 
@@ -307,7 +435,7 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudLogosScreen : public hudFlashBase {
 public:
-    virtual ~hudLogosScreen();     // [0] @ 0x82317E50
+    ~hudLogosScreen() override {}  // [0] @ 0x82317E50
 };
 
 
@@ -316,10 +444,13 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudPause : public hudFlashBase {
 public:
-    virtual ~hudPause();           // [0] @ 0x82312C68
-    virtual void vfn_2();          // [2] @ 0x823132F0  size 0x3FC — pause-menu update + input routing (1020 bytes)
-    virtual void OnEnter();        // [5] @ 0x82312D28
-    virtual void OnExit();         // [6] @ 0x82314018
+    ~hudPause() override;           // [0] @ 0x82312C68 (body 0x82312CB8)
+    void Update() override;         // [2] @ 0x823132F0  menu input (1,020 bytes, not lifted)
+    void OnEnter() override;        // [5] @ 0x82312D28
+    void Draw() override;           // [6] @ 0x82314018
+
+    uint8_t m_unk60[3];             // +0x60
+    uint8_t m_bVisible;             // +0x63  nothing is drawn while clear
 };
 
 
@@ -328,9 +459,11 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudShell : public hudFlashBase {
 public:
-    virtual ~hudShell();           // [0] @ 0x82316880
-    virtual void vfn_2();          // [2] @ 0x82316A20  size 0xA8 — ScalarDtor-pattern: resets vtable (0x8205AF94 / 0x8205AFA4) and conditionally frees via pongLookAtDriver_vfn_20
-    virtual void OnEnter();        // [5] @ 0x82316940
+    ~hudShell() override;           // [0] @ 0x82316880 (body 0x823168D0)
+    void Update() override;         // [2] @ 0x82316A20
+    void OnEnter() override;        // [5] @ 0x82316940
+
+    uint8_t m_bAnimating;           // +0x60  the movie's ANIM_CURRENT is not -1
 };
 
 
@@ -339,28 +472,35 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudTrainingHUD : public hudFlashBase {
 public:
-    virtual ~hudTrainingHUD();     // [0] @ 0x822FA110
-    virtual void vfn_2();          // [2] @ 0x822FA340  FIXME: Update — not yet lifted
-    virtual void OnEnter();        // [5] @ 0x822FA1B0
+    ~hudTrainingHUD() override;     // [0] @ 0x822FA110
+    void Update() override;         // [2] @ 0x822FA340  not lifted
+    void OnEnter() override;        // [5] @ 0x822FA1B0  not lifted
 
-    // Training-HUD event sink — dispatches training event codes (0x820/0x862/
-    // 0x863) to the owning network client. Implementation @ 0x822FA518
-    // (hudTrainingHUD_rtti_CB88_1); see hud.cpp for event code table.
-    void OnEvent(void* eventData);
+    // Message sink of the class (secondary base at +0x60). The original
+    // receives a pointer to that base and subtracts 0x60 itself.
+    void OnEvent(const uint16_t* message);          // @ 0x822FA518
+
+    // Shows the serve meter with the active player's current spin, or takes it
+    // away after hideDelay seconds (at once when hideDelay is not positive).
+    void ShowServeMeter(float hideDelay, bool show); // @ 0x822FA950
+
+    uint8_t m_unk60[0xCC - 0x60];   // +0x60  not identified
+    float m_serveMeterTimer;        // +0xCC
 };
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudTrainingLoadScreen — training-mode loading screen  [2 vtables]
+// hudTrainingLoadScreen — training-mode loading screen, derives from
+//   hudLoadingScreen (RTTI)  [2 vtables]
 // ─────────────────────────────────────────────────────────────────────────────
-class hudTrainingLoadScreen : public hudFlashBase {
+class hudTrainingLoadScreen : public hudLoadingScreen {
 public:
-    virtual void vfn_2();          // [2]  @ 0x8231E990  size 0x4C  — training-load tick (76 bytes)
-    virtual void OnEnter();        // [5]  @ 0x8231E730
-    virtual void vfn_9();          // [9]  @ 0x8231ECA8  size 0xC4  — training-async-load hook (196 bytes)
-    virtual void vfn_10();         // [10] @ 0x8231EA20  size 0x94  — panel/state setter (148 bytes)
-    virtual void vfn_11();         // [11] @ 0x8231EBB0  size 0x88  — panel/state setter (136 bytes)
-    virtual void vfn_12();         // [12] @ 0x8231EC38  size 0x70  — panel/state setter (112 bytes)
+    void Update() override;         // [2]  @ 0x8231E990  (76 bytes, not lifted)
+    void OnEnter() override;        // [5]  @ 0x8231E730  not lifted
+    void vfn_9() override;          // [9]  @ 0x8231ECA8  (196 bytes, not lifted)
+    void vfn_10() override;         // [10] @ 0x8231EA20  (148 bytes, not lifted)
+    void OnLoadComplete() override; // [11] @ 0x8231EBB0  (136 bytes, not lifted)
+    bool IsFinished() override;     // [12] @ 0x8231EC38  (112 bytes, not lifted)
 };
 
 
@@ -371,7 +511,7 @@ public:
 class hudTrainingPopUp : public hudFlashBase {
 public:
     virtual ~hudTrainingPopUp();   // [0] @ 0x82318540
-    virtual void vfn_2();          // [2] @ 0x82318B80  size 0x2A8 — training-tip tick: walks 140-byte tip table, toggles flags on pages (680 bytes)
+    virtual void Update();        // [2] @ 0x82318B80  size 0x2A8 — training-tip tick: walks 140-byte tip table, toggles flags on pages (680 bytes)
     virtual void OnEnter();        // [5] @ 0x823185B0
 
     void Restart();                // non-virtual; confirmed from debug string
@@ -384,7 +524,7 @@ public:
 class hudUnlocks : public hudFlashBase {
 public:
     virtual ~hudUnlocks();         // [0] @ 0x82315180
-    virtual void vfn_2();          // [2] @ 0x82315440  size 0x158 — unlocks browser nav + reveal logic (344 bytes)
+    virtual void Update();        // [2] @ 0x82315440  size 0x158 — unlocks browser nav + reveal logic (344 bytes)
     virtual void OnEnter();        // [5] @ 0x82315250
 };
 
@@ -442,4 +582,3 @@ class uiList {
     // No virtual overrides identified in vtable_layout_map.
     // Field layout unknown.
 };
-

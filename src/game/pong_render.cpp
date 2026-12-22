@@ -14,255 +14,205 @@
 #include "graphics/screen_overlay.hpp"
 #include "game/pong_scrn_trans_swipe_data.hpp"
 #include <string.h>
+#include <strings.h>
+
+#define _stricmp strcasecmp
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Globals
 // ─────────────────────────────────────────────────────────────────────────────
 
-// @ 0x82606358 (SDA, r2-relative offset 25432)
-// Written by Load(), read by render-sort passes.
+// @ 0x82606358. Holds the "DefaultBucket:" index from the config file. The
+// name is from an earlier reading that took it for the bucket count.
 extern uint32_t g_numDrawBuckets;
 
-// Static config strings (from .rdata, referenced in Load())
-static const char* s_configBasename = "settings";
-static const char* s_configExt      = "drawbucket";
+// Index of the renderable list being filled this frame. @ 0x826065DC
+extern "C" uint32_t g_phFrameIndex;
 
-// Static per-bucket init data (used by pongDrawBucket::Load)
-// Placeholder: actual structure populated from XML; opaque to bucket manager
-static void* s_bucketData[32] = {};
+extern void* g_drawBucket;                       // @ 0x826064F4
 
-// External XML parsing helpers (called via rage tokeniser vtable)
-extern int   xml_ReadInt(const char* key);
-extern void  xml_ReadString(const char* key, char* buf, int maxLen);
-extern "C" void* rage_alloc(uint32_t size);  // RAGE aligned alloc
+// Bucket pointers by index, filled by Load. @ 0x825EB1D8
+static pongDrawBucket* s_drawBuckets[32] = {};
 
-// Assertion macro
-#ifndef ASSERT_MSG
-#define ASSERT_MSG(cond, ...) ((void)0)
-#endif
+extern void rage_debugLog(const void* fmt, ...); // @ 0x8240E6D0, no-op in the shipped game
+
+// Config file reader. The original builds a rage::fiAsciiTokenizer on the
+// stack and calls it directly; these two stand for its "expect this label,
+// then read a value" sequences until the tokenizer is usable from here.
+extern "C" int  xml_ReadInt(const char* key);
+extern "C" void xml_ReadString(const char* key, char* buf, int maxLen);
+
+static const int kMaxDrawBuckets = 32;
+static const int kMaxBucketSize = 200;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongDrawBucketManager::~pongDrawBucketManager()  [vtable slot 0 @ 0x822272B0]
+// pongDrawBucket::pongDrawBucket  @ 0x82224F40 | size: 0x12C
+// ─────────────────────────────────────────────────────────────────────────────
+pongDrawBucket::pongDrawBucket(int size)
+    : m_unk20(0), m_unk3C(0), m_unk40(0), m_unk1D4(1)
+{
+    for (int i = 0; i < 2; ++i) {
+        m_entryCounts[i] = 0;
+
+        List& list = m_lists[i];
+        list.m_pEntries = size != 0 ? new void*[size] : nullptr;
+        list.m_capacity = static_cast<uint16_t>(size);
+        list.m_size = static_cast<uint16_t>(size);
+        for (int slot = 0; slot < size; ++slot) {
+            list.m_pEntries[slot] = nullptr;
+        }
+
+        memset(m_unk44[i], 0, sizeof(m_unk44[i]));
+    }
+
+    m_name[0] = '\0';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// pongDrawBucket::~pongDrawBucket  @ 0x82225070 | size: 0xE0
 //
-// Deleting destructor.  Two-step RAGE pattern:
-//   1. atSingleton_7300() — release the singleton reference / context that
-//      backs the bucket allocator.  m_pBuckets itself is not freed here;
-//      the singleton teardown handles it.
-//   2. If (flags & 1): rage_free(this) — free the object allocation.
-//
-// Scaffold:
-//   mr r31,r3  / mr r30,r4
-//   bl atSingleton_7300          <- singleton release
-//   clrlwi r11,r30,31            <- r11 = flags & 0x1  (keep bit 0)
-//   if (r11 != 0): bl rage_free  <- conditional self-free
+// The original also clears every slot, counter and the name before freeing,
+// and skips blocks that the address registry (0x820F90D0) knows about.
+// ─────────────────────────────────────────────────────────────────────────────
+pongDrawBucket::~pongDrawBucket()
+{
+    for (int i = 1; i >= 0; --i) {
+        if (m_lists[i].m_capacity != 0) {
+            delete[] m_lists[i].m_pEntries;
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// pongDrawBucketManager::~pongDrawBucketManager
+//   [0] @ 0x822272B0 (deleting wrapper), body @ 0x82227300 | size: 0x130
 // ─────────────────────────────────────────────────────────────────────────────
 pongDrawBucketManager::~pongDrawBucketManager()
 {
-    // atSingleton_7300(this) — releases singleton backing store.
-    // The bucket array (m_pBuckets) is owned by the singleton allocator,
-    // not by a direct heap alloc here, so it is not explicitly freed.
-    //
-    // Caller sets flags=1 (delete self) for `delete obj` path,
-    // flags=0 for in-place destruction (e.g. stack / embedded member).
+    for (int i = 0; i < m_numBuckets; ++i) {
+        delete m_pBuckets[i];
+    }
+    delete[] m_pBuckets;
+
+    m_pBuckets = nullptr;
+    m_numBuckets = 0;
+    m_bucketCapacity = 0;
+    m_configExt[0] = '\0';
+    m_configBasename[0] = '\0';
+    m_effectsBucketMask = 0;
+    m_uiBucketMask = 0;
+    g_drawBucket = nullptr;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongDrawBucketManager::Load()  @ 0x82227430  size: 0x438
+// pongDrawBucketManager::Load  @ 0x82227430 | size: 0x438
 //
-// Parses "$/tune/settings.drawbucket" XML and populates the bucket array.
-//
-// XML schema:
-//   BucketCount:   <int>   — total number of buckets (1..32)
-//   DefaultBucket: <int>   — which bucket is the default (0-indexed)
-//   DrawBucket:    <elem>  — one per bucket, contains:
-//       Effects     <string> — bucket name (e.g. "Effects")
-//       BucketSize: <int>   — max renderable entries (0..32 per bucket)
-//
-// Verified string addresses:
-//   "loading draw bucket config file..."        @ 0x8205002C
-//   "$/tune/settings"                           @ 0x82050050
-//   "BucketCount:"                              @ 0x820500AC
-//   "pongDrawBucketManager::Load() - cannot have %d draw buckets!"        @ 0x820500BC
-//   "pongDrawBucketManager::Load() - cannot have more than %d draw buckets!" @ 0x82050100
-//   "DefaultBucket:"                            @ 0x82050148
-//   "pongDrawBucketManager::Load() - invalid default bucket: %d"          @ 0x82050158
-//   "DrawBucket:"                               @ 0x82050194
-//   "Effects"                                   @ 0x820501A0
-//   "BucketSize:"                               @ 0x820501A8
-//   "pongDrawBucketManager::Load() - cannot have %d entries in draw bucket '%s'!"        @ 0x820501B8
-//   "pongDrawBucketManager::Load() - cannot have more than %d entries in bucket '%s'!"  @ 0x82050208
-//   "draw bucket config load done"              @ 0x8205025C
-//
-// Struct writes verified:
-//   strncpy(this->m_configBasename, <rdata_ptr>, 32)   <- this+0x10
-//   strncpy(this->m_configExt,      <rdata_ptr>, 32)   <- this+0x30
-//   this->m_numBuckets    = numBuckets   (sth @ this+0x0C)
-//   this->m_defaultBucket = numBuckets   (sth @ this+0x0E, initial sentinel)
-//   this->m_pBuckets      = rage_alloc(numBuckets * 4)   (stw @ this+0x08)
-//   g_numDrawBuckets      = numBuckets   (stw @ 0x82606358)
+// Reads "$/tune/settings/bucket.cfg":
+//   BucketCount: <1..32>
+//   DefaultBucket: <0..32>
+//   DrawBucket: <name> { BucketSize: <1..200> ... }   once per bucket
+// Values out of range are only logged; the original carries on with them.
 // ─────────────────────────────────────────────────────────────────────────────
 void pongDrawBucketManager::Load()
 {
-    // Store config filename components for later use in error messages
-    // (source ptrs are .rdata → actual strings are "settings" / "drawbucket")
-    strncpy(m_configBasename, s_configBasename, 32);  // this+0x10
-    strncpy(m_configExt,      s_configExt,      32);  // this+0x30
+    strncpy(m_configBasename, "bucket", sizeof(m_configBasename));
+    strncpy(m_configExt, "cfg", sizeof(m_configExt));
 
-    // Initialise per-class static state for all draw bucket slots
     pongDrawBucket::InitStatics();
+    rage_debugLog("loading draw bucket config file...");
 
-    // Open the XML config file via rage tokeniser
-    // Path: "$/tune/settings" + "." + m_configExt  → "$/tune/settings.drawbucket"
-    // The rage_obj_factory_create + ph_58A8 pair open the file and build a
-    // tokeniser context on the stack (224 bytes, 2 tokens, max 32 chars).
-    // An obj-ref is created/destroyed around the parse block.
-    // (Not fully expanded here — the XML open/parse/close calls through vtable
-    //  indirection make the exact sequence clearer from the raw scaffold.)
-
-    // ── BucketCount ────────────────────────────────────────────────────────
-    // Read integer attribute "BucketCount:" from XML
-    int numBuckets = xml_ReadInt("BucketCount:");  // indirect call via tokeniser vtable
-
-    // Validate: must be >= 1
-    if (numBuckets < 1) {
-        // "pongDrawBucketManager::Load() - cannot have %d draw buckets!" @ 0x820500BC
-        ASSERT_MSG(false, "pongDrawBucketManager::Load() - cannot have %d draw buckets!", numBuckets);
-    }
-    // Validate: must be <= 32  (MAX_DRAW_BUCKETS)
-    if (numBuckets > 32) {
-        // "pongDrawBucketManager::Load() - cannot have more than %d draw buckets!" @ 0x82050100
-        ASSERT_MSG(false, "pongDrawBucketManager::Load() - cannot have more than %d draw buckets!", 32);
+    const int bucketCount = xml_ReadInt("BucketCount:");
+    if (bucketCount < 1) {
+        rage_debugLog("pongDrawBucketManager::Load() - cannot have %d draw buckets!", bucketCount);
+    } else if (bucketCount > kMaxDrawBuckets) {
+        rage_debugLog("pongDrawBucketManager::Load() - cannot have more than %d draw buckets!",
+                      kMaxDrawBuckets);
     }
 
-    // Store globally and in struct
-    g_numDrawBuckets  = (uint32_t)numBuckets;  // @ 0x82606358 (SDA)
-    m_numBuckets      = (uint16_t)numBuckets;  // @ this+0x0C
-    // Initial sentinel: m_defaultBucket = numBuckets (overwritten below by DefaultBucket:)
-    m_defaultBucket   = (uint16_t)numBuckets;  // @ this+0x0E
-
-    // Allocate bucket pointer array: numBuckets × 4 bytes
-    // rage_alloc is the RAGE aligned allocator (equivalent to rage::MemAlloc)
-    // Guard: assert numBuckets <= 0x3FFFFFFF (prevents size overflow in shift)
-    m_pBuckets = (pongDrawBucket**)rage_alloc(numBuckets * sizeof(pongDrawBucket*));
-
-    // ── DefaultBucket ──────────────────────────────────────────────────────
-    int defaultBucket = xml_ReadInt("DefaultBucket:");
-    if (defaultBucket < 0 || defaultBucket >= numBuckets) {
-        // "pongDrawBucketManager::Load() - invalid default bucket: %d" @ 0x82050158
-        ASSERT_MSG(false, "pongDrawBucketManager::Load() - invalid default bucket: %d", defaultBucket);
+    // The limit is the fixed maximum, not bucketCount, and 32 itself passes.
+    const uint32_t defaultBucket = static_cast<uint32_t>(xml_ReadInt("DefaultBucket:"));
+    if (defaultBucket <= static_cast<uint32_t>(kMaxDrawBuckets)) {
+        g_numDrawBuckets = defaultBucket;
+    } else {
+        rage_debugLog("pongDrawBucketManager::Load() - invalid default bucket: %d", defaultBucket);
     }
-    m_defaultBucket = (uint16_t)defaultBucket;  // @ this+0x0E
 
-    // ── Per-bucket DrawBucket: elements ────────────────────────────────────
-    for (int i = 0; i < numBuckets; i++) {
-        // Each element has:
-        //   "Effects"     — bucket name string (up to 64 chars, stack buffer)
-        //   "BucketSize:" — max entry count for this bucket (0..32)
-        char effectsName[64] = {};
-        xml_ReadString("DrawBucket:", effectsName, 64);
+    if (m_bucketCapacity == 0) {
+        m_bucketCapacity = static_cast<uint16_t>(bucketCount);
+        m_pBuckets = bucketCount != 0 ? new pongDrawBucket*[bucketCount] : nullptr;
+    }
+    m_numBuckets = static_cast<uint16_t>(bucketCount);
 
-        int bucketSize = xml_ReadInt("BucketSize:");
-        // Validate size
-        if (bucketSize < 0) {
-            // "cannot have %d entries in draw bucket '%s'!" @ 0x820501B8
-            ASSERT_MSG(false,
-                "pongDrawBucketManager::Load() - cannot have %d entries in draw bucket '%s'!",
-                bucketSize, effectsName);
-        }
-        if (bucketSize > 32) {
-            // "cannot have more than %d entries in bucket '%s'!" @ 0x82050208
-            ASSERT_MSG(false,
-                "pongDrawBucketManager::Load() - cannot have more than %d entries in bucket '%s'!",
-                32, effectsName);
+    for (int i = 0; i < bucketCount; ++i) {
+        char name[0x20];
+        xml_ReadString("DrawBucket:", name, sizeof(name));
+
+        if (_stricmp(name, "UI") == 0) {
+            m_uiBucketMask = 1u << i;
+        } else if (_stricmp(name, "Effects") == 0) {
+            m_effectsBucketMask = 1u << i;
         }
 
-        // Delegate to pongDrawBucket::Load for full bucket init
-        // (reads sort type, LOD level, animated flag, etc. from sibling XML attrs)
-        m_pBuckets[i]->Load(effectsName, bucketSize, &s_bucketData[i]);
+        const int bucketSize = xml_ReadInt("BucketSize:");
+        if (bucketSize < 1) {
+            rage_debugLog("pongDrawBucketManager::Load() - cannot have %d entries in draw bucket '%s'!",
+                          bucketSize, name);
+        } else if (bucketSize > kMaxBucketSize) {
+            rage_debugLog("pongDrawBucketManager::Load() - cannot have more than %d entries in bucket '%s'!",
+                          kMaxBucketSize, name);
+        }
+
+        pongDrawBucket* bucket = new pongDrawBucket(bucketSize);
+        m_pBuckets[i] = bucket;
+        strncpy(bucket->m_name, name, sizeof(bucket->m_name));
+        s_drawBuckets[i] = bucket;
+        // TODO: verify — the original passes its open tokenizer, which reads
+        // the rest of the bucket's block.
+        bucket->Load(nullptr);
     }
 
-    // "draw bucket config load done" @ 0x8205025C
+    // The original touches 15 and 12 without checking that they exist. The
+    // check is needed here because the config readers are still placeholders.
+    if (m_numBuckets > 15) {
+        m_pBuckets[15]->m_unk1D4 = 0;
+        m_pBuckets[12]->m_unk1D4 = 0;
+    }
+    if (m_numBuckets > 16) {
+        m_pBuckets[16]->m_unk1D4 = 0;
+    }
+
+    rage_debugLog("draw bucket config load done");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongDrawBucket_AddEntry  @ 0x822278D8  size whichever pongDrawBucket layers are
-// selected by `bucketMask` (one bit per layer).
+// pongDrawBucket_AddEntry  @ 0x822278D8 | size: 0xE8
 //
-// void pongDrawBucket_AddEntry(pongDrawBucket* bucket, void* renderable, uint32_t bucketMask)
-//   r3 = bucket, r4 = renderable, r5 = bucketMask
-//
-// Verified field accesses (all on `bucket`):
-//   +0x50  lbz  m_bEnabled   — skip entirely if 0
-//   +0x0C  lhz  m_numLayers  — number of layers in this bucket (u16)
-//   +0x08  lwz  m_pData      — ptr to layer descriptor array
-//
-// The bucket descriptor array (`m_pData`) is indexed by layer index.
-// Each element (`pBucketLayer`) contains:
-//   At layerIdx*4 offset from m_pData:
-//     m_pData[layerIdx]  = ptr to pBucketLayerDesc
-//
-// Within each pBucketLayerDesc:
-//   Offsets computed via rlwinm (verified with Python):
-//     entry_count  @ (layerSubIdx + 13) * 4   e.g. layer[0] → +0x34
-//     capacity     @ (layerSubIdx +  5) * 8   e.g. layer[0] → +0x28  (u16)
-//     entries_base @ *(layerDesc + layerSubIdx*8 + 36)  (ptr to entry ptr array)
-//
-//   Adding entry n: entries_base[(entry_count++) - 1] = renderable
-//   Overflow assert: if entry_count > capacity →
-//     "pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'"
-//     @ 0x8204FF20
-//
-// bucketMask iteration:
-//   Each bit of bucketMask corresponds to one layer (bit 0 = layer 0).
-//   The mask is consumed by logical-right-shift-1 each iteration
-//   (rlwinm r24,r24,31,1,31 verified: identical to r24 >>= 1).
-//   Loop runs while layerIdx < m_numLayers.
-//
-// Before the layer loop, vtable slot 1 is called on `renderable`:
-//   VCALL(renderable, 1)  — likely some "prepare for render bucket" callback.
+// Going over a bucket's size is only logged. The original still stores the
+// entry past the end of the list.
 // ─────────────────────────────────────────────────────────────────────────────
-void pongDrawBucket_AddEntry(pongDrawBucket* bucket, void* renderable, uint32_t bucketMask)
+void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask)
 {
-    if (!bucket->m_bEnabled)  // +0x50
+    if (!manager->m_bEnabled) {
         return;
+    }
 
-    // Prepare renderable — vtable slot 1 (VCALL pattern-B @ +0x04)
-    // Call vtable slot 1 on renderable (prepare-for-render callback)
-    typedef void(*VoidFn)(void*); ((VoidFn)(*(void***)renderable)[1])(renderable);
+    // Slot 1 of every renderable: its last chance to prepare for drawing.
+    typedef void (*PrepareDrawFn)(void*);
+    (*reinterpret_cast<PrepareDrawFn**>(renderable))[1](renderable);
 
-    int numLayers = bucket->m_numLayers;  // lhz @ +0x0C
-    if (numLayers <= 0)
-        return;
-
-    void** pData = bucket->m_pData;       // lwz @ +0x08
-
-    uint32_t mask = bucketMask;
-    for (int layerIdx = 0; layerIdx < numLayers; layerIdx++, mask >>= 1) {
-        if (!(mask & 1))
-            continue;  // this layer not selected in mask
-
-        // Fetch the layer descriptor pointer
-        void* pLayerDesc = ((void**)pData)[layerIdx];  // lwzx r31, r7, r28 (r28 = layerIdx*4)
-
-        // entry_count at (layerIdx+13)*4 from pLayerDesc
-        // capacity    at (layerIdx+5)*8 from pLayerDesc  (u16 halfword)
-        // Verified for layerIdx=0: count@+0x34, cap@+0x28
-        uint32_t& entryCount = *(uint32_t*)((uint8_t*)pLayerDesc + (layerIdx + 13) * 4);
-        uint16_t  capacity   = *(uint16_t*)((uint8_t*)pLayerDesc + (layerIdx + 5)  * 8);
-
-        entryCount++;
-
-        if ((int32_t)entryCount > (int32_t)capacity) {
-            // "pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'"
-            ASSERT_MSG(false,
-                "pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'",
-                capacity, (char*)pLayerDesc);
+    const uint32_t list = g_phFrameIndex;
+    for (int i = 0; i < manager->m_numBuckets && bucketMask != 0; ++i, bucketMask >>= 1) {
+        if ((bucketMask & 1) == 0) {
+            continue;
         }
 
-        // entries base ptr: *(pLayerDesc + layerIdx*8 + 36)
-        // stores renderable at entries[entryCount - 1]
-        void** pEntriesBase = *(void***)((uint8_t*)pLayerDesc + layerIdx * 8 + 36);
-        pEntriesBase[entryCount - 1] = renderable;
+        pongDrawBucket* bucket = manager->m_pBuckets[i];
+        const int entryCount = ++bucket->m_entryCounts[list];
+        if (entryCount > bucket->m_lists[list].m_size) {
+            rage_debugLog("pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'",
+                          bucket->m_lists[list].m_size, bucket->m_name);
+        }
+        bucket->m_lists[list].m_pEntries[entryCount - 1] = renderable;
     }
 }
 
@@ -283,7 +233,7 @@ extern void* g_someRenderObj1;         // @ 0x82606654 (via r11+25844)
 extern void* g_someRenderObj2;         // @ 0x825FEAB0 (via r11-21712)
 
 // Random number generator state (for pattern selection)
-extern uint64_t g_randomState;         // @ 0x825DA268 (via r11-23864)
+extern uint64_t g_randomState;         // @ 0x825CA2C8  value, carry; shared with g_prngState
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongScrnTransSwipe::Begin() @ 0x82378AB0 | size: 0x120
@@ -320,10 +270,10 @@ void pongScrnTransSwipe::Begin() {
         uint64_t state = g_randomState;
         uint64_t newState = (state & 0xFFFFFFFF) * multiplier + (state >> 32);
         g_randomState = newState;
-        
+
         // Extract 23-bit random value (bits 9-31)
         uint32_t randomBits = (uint32_t)(newState & 0x7FFFFF);
-        
+
         // Scale to 0-16 range: randomBits * (1.0 / 8388608.0) * 17.0
         // 8388608 = 2^23, so this gives uniform distribution over [0, 17)
         const float scale = 1.0f / 8388608.0f;  // @ 0x82038358
@@ -359,7 +309,7 @@ void pongScrnTransSwipe::Begin() {
 // ─────────────────────────────────────────────────────────────────────────────
 void pongScrnTransSwipe::OnComplete() {
     SwipePattern* pattern = &g_swipePatterns[m_patternIndex];
-    
+
     // If this pattern had the pause flag, re-enable rendering
     if (pattern->m_pause) {
         *(uint8_t*)((uint8_t*)g_someRenderObj1 + 80) = 1;
@@ -420,38 +370,38 @@ void pongScreenCapture_rtti_B0EC_0(pongScreenCapture* this_ptr) {
     // Save previous render state pointer
     void* previousState = g_renderStateStack[g_renderModeIndex + 8];
     void* currentState = g_currentRenderState;
-    
+
     // Push current state onto stack
     g_renderStateStack[g_renderModeIndex + 8] = currentState;
-    
+
     // If there is a current render state, save it
     if (currentState != nullptr) {
         game_2EE0(currentState);
         game_2E80(currentState);
-        
+
         // Save graphics device state at offset +768 (0x300)
         // This offset points to a grcDevice or grcContext member within the render state
         grc_EB10((void*)((uint8_t*)currentState + 768));
     }
-    
+
     // Render the Flash HUD element
     // The mode index is read from a global array and used to select rendering parameters
     // The float array at (this_ptr + modeIndex*4) contains per-mode rendering parameters
     int modeIndex = g_renderModeIndex + 8;
     float* paramArray = (float*)((uint8_t*)this_ptr + modeIndex * 4);
     float renderParam = *paramArray;
-    
+
     hudFlashBase_0F08_g(g_hudFlashBase, modeIndex, g_hudRenderParam, renderParam,
                         0, 0, 0);
-    
+
     // Restore previous render state
     g_renderStateStack[g_renderModeIndex + 8] = previousState;
-    
+
     // If there was a previous state, restore it
     if (previousState != nullptr) {
         game_2EE0(previousState);
         game_2E80(previousState);
-        
+
         // Restore graphics device state
         grc_EB10((void*)((uint8_t*)previousState + 768));
     }
@@ -588,4 +538,3 @@ void util_03C0(void* context, uint32_t* colorPtr) {
     (void)colorPtr;
     // No-op until HUD flash rendering system is implemented.
 }
-

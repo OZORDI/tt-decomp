@@ -11,11 +11,11 @@
 #include <cstdint>
 
 // External function declarations
-extern void rage_free(void* ptr);
+extern "C" void rage_free(void* ptr);
 extern void datResourceMgr_RemoveEntry(void* obj);                    // @ 0x820F8EE8 - Object cleanup
-extern void sysMemAllocator_PlatformFree(void* obj, uint32_t flags);    // @ 0x82566C20 - Free/release with flags
-extern void sysMemAllocator_Free(void* ptr);                            // @ 0x82186228 - TLS allocator free
-extern void sysMemAllocator_InitMainThread(void);          // @ 0x820C0038 - Main thread init
+extern "C" void sysMemAllocator_PlatformFree(void* obj, uint32_t flags);    // @ 0x82566C20 - Free/release with flags
+extern "C" void sysMemAllocator_Free(void* ptr);                            // @ 0x82186228 - TLS allocator free
+extern "C" void sysMemAllocator_InitMainThread(void);          // @ 0x820C0038 - Main thread init
 
 namespace rage {
     void  ReleaseSingleton(void* obj);               // @ 0x821A9420
@@ -61,15 +61,15 @@ extern void* g_stringFieldType;          // @ 0x825CAF88
 
 /**
  * plrPlayerMgr_ReleaseResourcePairs @ 0x8218B2E0 | size: 0x90
- * 
+ *
  * Destroys sub-object array containing 2 sub-objects (24 bytes each).
  * Each sub-object has 2 pointers: primary object and singleton-managed object.
  * Processes in reverse order (sub-object 1, then sub-object 0).
- * 
+ *
  * Sub-object structure (24 bytes):
  *   +0x00: Primary object pointer
  *   +0x10: Singleton-managed object pointer
- * 
+ *
  * Algorithm:
  *   1. Start at base + 48 (end of array)
  *   2. Loop 2 times, moving back 24 bytes each iteration
@@ -84,19 +84,19 @@ void plrPlayerMgr_ReleaseResourcePairs(void* subObjectArrayBase) {
         void* m_pObject2;       // +0x10
         uint32_t m_padding2;    // +0x14
     };
-    
+
     SubObject* subObjects = (SubObject*)subObjectArrayBase;
-    
+
     // Process 2 sub-objects in reverse order
     for (int i = 1; i >= 0; i--) {
         SubObject* subObj = &subObjects[i];
-        
+
         // Handle primary object
         if (subObj->m_pObject1) {
             datResourceMgr_RemoveEntry(subObj->m_pObject1);
             sysMemAllocator_PlatformFree(subObj->m_pObject1, 0xE001);
         }
-        
+
         // Handle singleton-managed object
         if (subObj->m_pObject2) {
             // Check if object is in singleton registry
@@ -123,7 +123,7 @@ void plrPlayerMgr_ReleaseResourcePairs(void* subObjectArrayBase) {
  * plrPlayerMgr::~plrPlayerMgr() @ 0x82188D40 | size: 0x98
  *
  * Destructor for player manager with multiple inheritance.
- * 
+ *
  * Structure (verified via Python analysis):
  *   +0x00 (0):  Primary vtable @ 0x82039A24
  *   +0x10 (16): Secondary vtable @ 0x82039AB0
@@ -143,21 +143,21 @@ plrPlayerMgr::~plrPlayerMgr() {
     // Set initial vtables for destruction phase
     vtable = (void**)0x82039A24;    // m_vtable1   // Primary vtable
     // m_vtable2 (secondary vtable at +16): 0x82039AB0   // Secondary vtable (at offset +16)
-    
+
     // Clear global player manager state
     g_plrPlayerMgr_state = 0;  // @ 0x82066430
-    
+
     // Destroy sub-objects in reverse order
     // Pass pointer to sub-object array base at offset +20
     plrPlayerMgr_ReleaseResourcePairs(&m_subObjects[0]);
-    
+
     // Restore base class vtables after sub-object destruction
     m_vtable2 = (void**)0x82027B34;   // Base class vtable (secondary)
     m_vtable1 = (void**)0x8203338C;   // Base class vtable (primary)
-    
+
     // Call singleton cleanup
     rage::ReleaseSingleton(this);
-    
+
     // Note: Conditional free handled by caller
     // If (flags & 1), caller will invoke rage_free(this)
 }
@@ -181,17 +181,17 @@ plrPlayerMgr::~plrPlayerMgr() {
 /**
  * gdTier::PostLoadProperties
  * @ 0x821F0EA0 | size: 0x6C
- * 
+ *
  * Validates that the tier has a name specified.
  * Called after XML properties are loaded.
- * 
+ *
  * Error message @ 0x8204280C:
  *   "gdTier::PostLoadProperties() - 'TierName' not specified"
  */
 void gdTier::PostLoadProperties() {
     // Call base class post-load
     xmlNodeStruct_Initialize(this);
-    
+
     // Check if tier name is specified
     if (m_tierName == nullptr || m_tierName[0] == '\0') {
         rage_DebugLog(g_str_gdTier_noTierName);
@@ -201,7 +201,7 @@ void gdTier::PostLoadProperties() {
 /**
  * gdTier::PostLoadChildren
  * @ 0x821F0F10 | size: 0x120
- * 
+ *
  * Processes child nodes after loading.
  * Initializes tier members and validates structure.
  */
@@ -250,10 +250,10 @@ void gdTier::PostLoadChildren() {
 /**
  * gdTierMember::PostLoadProperties
  * @ 0x821F0C88 | size: 0xA0
- * 
+ *
  * Validates that the tier member has a character name specified
  * and resolves the character data pointer.
- * 
+ *
  * Error messages:
  *   "gdTierMember::PostLoadProperties() - 'CharacterName' not specified"
  *   "gdTierMember::PostLoadProperties() - unknown character '%s'"
@@ -280,7 +280,7 @@ void gdTierMember::PostLoadProperties() {
 /**
  * gdLadder::PostLoadChildren
  * @ 0x821F1FE8 | size: 0x148
- * 
+ *
  * Processes child tier nodes after loading.
  * Builds the ladder structure from XML data.
  */
@@ -332,7 +332,7 @@ void gdLadder::PostLoadChildren() {
 /**
  * gdRivalry::PostLoadChildren
  * @ (address TBD) | size: (TBD)
- * 
+ *
  * Processes rivalry relationship data after loading.
  */
 /**
@@ -423,9 +423,9 @@ const char* gdRivalryData::GetTypeName() const {
  */
 void gdRivalryData::RegisterFields() {
     RegisterSerializationField(this, "CharacterName",
-                               &m_characterName, g_stringFieldType, 0);
+                               &m_characterName, &g_stringFieldType, 0);
     RegisterSerializationField(this, "RivalName",
-                               &m_rivalName, g_stringFieldType, 0);
+                               &m_rivalName, &g_stringFieldType, 0);
 }
 
 /**
@@ -512,7 +512,7 @@ const char* gdTierMember::GetTypeName() const {
  */
 void gdTierMember::RegisterFields() {
     RegisterSerializationField(this, "CharacterName",
-                               &m_characterName, g_stringFieldType, 0);
+                               &m_characterName, &g_stringFieldType, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -520,136 +520,44 @@ void gdTierMember::RegisterFields() {
 ////////////////////////////////////////////////////////////////////////////////
 
 /**
- * RegisterSerializedField @ 0x821A8F58 | size: 0xC8
- *
- * Original symbol: RegisterSerializationField
- *
- * RAGE serialization system field registration helper.
- * Registers a single field of a data object with the serialization system,
- * tracking field metadata and managing registration state.
- *
- * This function is called during asset load/bind (vtable slot 21 - RegisterFields)
- * for all RAGE data singleton classes (creditsData, dialogData, frontendData, etc.)
- *
- * Parameters:
- *   obj       - The data object being registered (this pointer)
- *   fieldKey  - Field identifier (string or schema pointer)
- *   fieldPtr  - Pointer to the field within the object
- *   schemaDesc- Schema descriptor for the field type
- *   flags     - Registration flags (usually 0)
- *
- * The function maintains registration state in a global singleton accessed via
- * SDA offset 0 (g_serializationRegistry @ 0x82600000), tracking:
- *   +0x04: Current registration index
- *   +0x08: Maximum registration capacity
- *   +0x0C: Overflow counter (incremented when capacity exceeded)
- *   +0x10: Previous registration index (for rollback)
- *
- * When the current index equals capacity, the function:
- *   1. Increments the overflow counter
- *   2. Stores the previous index for potential rollback
- *   3. Resets current index to the stored previous value
- *
- * Otherwise, it:
- *   1. Decrements the overflow counter (if > 0)
- *   2. Stores the previous index
- *
- * Finally, it:
- *   1. Retrieves the field registry singleton (16-byte aligned)
- *   2. Frees any existing field metadata at the current slot
- *   3. Hashes the field key to generate a unique identifier
- *   4. Stores the new field metadata (hash, fieldPtr, schemaDesc)
- *   5. Clears the registration-in-progress flag
+ * Overload kept for older callers. The function itself, 0x821A8F58, is in
+ * src/rage/data/serialized_fields.cpp.
  */
+void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
-// External dependencies
-extern void* atSingletonPool_AllocEntry(uint32_t size);      // @ 0x821A91E0 - Get singleton
-// rage::UnregisterSingleton declared in namespace block above
-extern void rage_free(void* ptr);                 // @ 0x820C00C0 - Free memory
-
-// Global serialization registry (SDA offset 0)
-extern uint32_t g_serializationRegistry;  // @ 0x82600000
-
-void RegisterSerializedField(void* obj,
-                             const void* fieldKey,
-                             void* fieldPtr,
-                             const void* schemaDesc,
-                             uint32_t flags)
-{
-    // Access the global serialization registry (SDA base + 0)
-    uint32_t* registry = (uint32_t*)g_serializationRegistry;
-    
-    // Load registration state
-    uint32_t currentIdx = registry[1];   // +0x04: current index
-    uint32_t maxCapacity = registry[2];  // +0x08: max capacity
-    
-    // Check if we've hit capacity
-    if (currentIdx == maxCapacity) {
-        // Overflow: increment counter and store previous index
-        uint32_t overflowCount = registry[3];  // +0x0C
-        registry[3] = overflowCount + 1;
-        
-        uint32_t prevIdx = registry[4];  // +0x10: previous index
-        registry[4] = currentIdx;
-        registry[1] = prevIdx;  // Reset to previous
-    } else {
-        // Normal path: decrement overflow counter if needed
-        uint32_t overflowCount = registry[3];
-        if (overflowCount > 0) {
-            registry[3] = overflowCount - 1;
-        }
-        
-        // Store previous index
-        uint32_t prevIdx = registry[4];
-        registry[4] = currentIdx;
-    }
-    
-    // Get the field registry singleton (16-byte aligned allocation)
-    void* fieldRegistry = atSingletonPool_AllocEntry(16);
-    
-    // Free any existing field metadata at this slot
-    void* existingMetadata = ((void**)fieldRegistry)[0];
-    rage_free(existingMetadata);
-    
-    // Hash the field key to generate unique identifier
-    void* fieldHash = rage::UnregisterSingleton(fieldKey);
-    
-    // Store new field metadata in the registry
-    ((void**)fieldRegistry)[0] = fieldHash;      // +0x00: field hash/ID
-    ((void**)fieldRegistry)[1] = fieldPtr;       // +0x04: field pointer
-    ((void**)fieldRegistry)[2] = (void*)schemaDesc;  // +0x08: schema descriptor
-    ((uint32_t*)fieldRegistry)[3] = 0;           // +0x0C: clear in-progress flag
+void RegisterSerializedField(void* obj, const void* fieldKey, void* fieldPtr, const void* schemaDesc, uint32_t flags) {
+    RegisterSerializedField(obj, static_cast<const char*>(fieldKey), fieldPtr, schemaDesc, static_cast<int>(flags));
 }
 
 /**
  * xe_13E8_1 @ 0x822113E8 | size: 0x90
- * 
+ *
  * Allocates and initializes a gdPropData object.
- * 
+ *
  * This is a factory function that:
  * 1. Ensures the main thread heap context is initialized
  * 2. Allocates 32 bytes with 16-byte alignment from the RAGE heap
  * 3. Initializes the gdPropData structure with its vtable and zero-filled fields
  * 4. Sets the last field to -1 (likely an invalid index sentinel)
- * 
+ *
  * @return Pointer to newly allocated gdPropData, or NULL if allocation failed
  */
 gdPropData* xe_13E8_1(void) {
     // Ensure main thread heap is initialized
     sysMemAllocator_InitMainThread();
-    
+
     // Get the active allocator from SDA context
     // The SDA base (r13) points to a context struct where offset +4 holds the allocator pointer
     uint32_t* sdaBase = (uint32_t*)(uintptr_t)g_sda_base[0];
     rageAllocator* allocator = (rageAllocator*)(uintptr_t)sdaBase[1];
-    
+
     // Allocate 32 bytes with 16-byte alignment via allocator vtable slot 1
     gdPropData* propData = (gdPropData*)allocator->vtable->Allocate(
         allocator,
         (void*)16,  // alignment hint
         32          // size in bytes
     );
-    
+
     if (propData != NULL) {
         // Initialize the gdPropData structure (32 bytes, vtable + 7 payload words).
         propData->vtable = (void**)0x8204A364;  // gdPropData vtable
@@ -674,69 +582,6 @@ gdPropData* xe_13E8_1(void) {
     }
 
     return propData;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// AI Data System — gdai* classes
-////////////////////////////////////////////////////////////////////////////////
-
-// External global type identifiers for AI data validation
-extern uint32_t* g_aiTypeId_1;  // @ 0x825C60B4
-extern uint32_t* g_aiTypeId_2;  // @ 0x825C803C
-extern uint32_t* g_aiTypeId_3;  // @ 0x825C8038
-
-/**
- * gdaiMeterLogic::ValidateTypeId (vtable slot 20)
- * @ 0x821E91C0 | size: 0x48
- * 
- * Validates that the provided type identifier matches one of the expected
- * AI data type identifiers. This is part of the RAGE serialization system's
- * type safety mechanism.
- * 
- * The function checks against three global type identifiers:
- * - g_aiTypeId_1 @ 0x825C60B4
- * - g_aiTypeId_2 @ 0x825C803C  
- * - g_aiTypeId_3 @ 0x825C8038
- * 
- * @param typeId - Type identifier to validate
- * @return true if typeId matches any of the three expected identifiers, false otherwise
- * 
- * Pattern: All gdai* classes (gdaiData, gdaiDefPos, gdaiOffPos, gdaiMeterLogic,
- * gdaiShotSelection, gdaiSkillSet, gdaiDifficulty, gdaiSkillStats) share this
- * identical validation logic at vtable slot 20.
- */
-bool gdaiMeterLogic::ValidateTypeId(uint32_t* typeId) {
-    // Check against first type identifier
-    if (typeId == g_aiTypeId_1) {
-        return true;
-    }
-    
-    // Check against second type identifier
-    if (typeId == g_aiTypeId_2) {
-        return true;
-    }
-    
-    // Check against third type identifier
-    if (typeId == g_aiTypeId_3) {
-        return true;
-    }
-    
-    return false;
-}
-
-/**
- * gdaiMeterLogic::GetTypeName (vtable slot 22)
- * @ 0x821E9208 | size: 0xC
- * 
- * Returns a pointer to the type name string for this AI data class.
- * Used for debugging and error reporting in the serialization system.
- * 
- * @return Pointer to type name string (appears to be part of a debug message)
- */
-const char* gdaiMeterLogic::GetTypeName() {
-    // Returns address 0x820418FC which contains a debug string
-    // The actual string appears to be part of a larger validation message
-    return reinterpret_cast<const char*>(0x820418FC);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -867,4 +712,3 @@ extern "C" void SetupCharViewDisplay(void* screenObj) {
     // TODO: Implement character view display setup.
     // Requires: pongSurface system, character model loader, camera setup.
 }
-
