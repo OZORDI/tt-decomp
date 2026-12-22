@@ -90,4 +90,4 @@ struct mcSegmentContainer {
     ~mcSegmentContainer();
 };
 
-struct mcFileSegment {};
+class mcFileSegment;     // mc_file_segment.hpp

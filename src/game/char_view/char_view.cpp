@@ -15,6 +15,7 @@
 #include "char_view_internal.hpp"
 #include "char_view_types.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
@@ -27,7 +28,6 @@ extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
 extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
-extern void* g_pUnlockMgr;              // @ 0x8271A34C  what has been unlocked
 extern void* lbl_8271A398;              // @ 0x8271A398
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
@@ -65,7 +65,6 @@ namespace rage { void audMsgSink_Release(void* player); }       // @ 0x821B8598 
 extern void audControl_SetGroup(rage::audControl* control, rage::audControlGroup* group);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
 
 // Not decompiled.
-extern bool pg_E630_g(void* unlocks, int kind, const char* name, int unk);          // @ 0x821EE630  is it unlocked?
 extern rage::audControl* pg_8310_g(void* pool, int unk0, int unk1);                 // @ 0x823F8310  a free control
 
 namespace {
@@ -85,11 +84,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-enum UnlockKind {
-    UNLOCK_CHARACTER = 0,
-    UNLOCK_COSTUME = 2,
-};
 
 struct SoundManagerView {
     uint8_t                m_unk00[8];
@@ -498,8 +492,8 @@ int pongCharViewContext::FindCharacter(int step) const {
     int character = m_character;
     do {
         character = StepIndex(character, step, game->m_characterCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_CHARACTER,
-                        game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0], 1) &&
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS,
+                                          game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0]) &&
              character != m_character);
     return character;
 }
@@ -510,7 +504,7 @@ int pongCharViewContext::FindCostume(int step) const {
     int costume = m_costume;
     do {
         costume = StepIndex(costume, step, info->m_costumeCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, info->m_costumeNames[costume]) &&
              costume != m_costume);
     return costume;
 }

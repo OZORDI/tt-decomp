@@ -54,7 +54,6 @@ void xe_0780(XeBuffer* buffer, uint32_t capacity);
 void* AllocatePcrEmoteData(void);            /* @ 0x820EB958 */
 void* AllocateVtableTrackedStruct32(void);   /* @ 0x82101E48 */
 void* xe_D6F8(void);                         /* @ 0x820FD6F8 */
-void* xe_3CA8(void);                         /* @ 0x82213CA8 gdUnlockConditionMultiBounce */
 void* xe_75F8(void);                         /* @ 0x823475F8 gdCSActionCharVisibleData */
 /* The tips return their second base class, 20 bytes into the object. */
 void* xe_5BE8(void);                         /* @ 0x82115BE8 hitTipData */

@@ -34,8 +34,10 @@ struct ControllerRecord {
 
 struct ControllerRecords {
     uint32_t m_unk00;               // +0x00
-    int32_t m_activeIndex;          // +0x04  controller the menus listen to
-    uint32_t m_unk08;               // +0x08
+    union {
+        int32_t m_activeIndex;          // +0x04  controller the menus listen to
+        int32_t m_playerControllers[2]; // +0x04  controller of each player of a match
+    };
     ControllerRecord m_records[4];  // +0x0C
 };
 

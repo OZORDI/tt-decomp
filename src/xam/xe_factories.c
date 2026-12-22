@@ -103,16 +103,6 @@ void* xe_D6F8(void)
 
 /* ── Game data nodes ─────────────────────────────────────────────────────── */
 
-/** gdUnlockConditionMultiBounce factory @ 0x82213CA8 | size: 0x7C */
-void* xe_3CA8(void)
-{
-    XmlNodeBase* const node = (XmlNodeBase*)rage_Alloc(sizeof(XmlNodeBase));
-    if (node != NULL) {
-        *node = (XmlNodeBase){ .m_vtable = 0x8204B244u };
-    }
-    return node;
-}
-
 typedef struct GdCSActionCharVisibleData {
     XmlNodeBase m_base;     /* +0x00  vtable 0x82077D1C */
     uint8_t     m_unk10;    /* +0x10 */

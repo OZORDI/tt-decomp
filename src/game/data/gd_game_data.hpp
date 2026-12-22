@@ -20,7 +20,7 @@ public:
         // anything else is played online
     };
     enum { kMaxPlayers = 2 };
-    enum ControlMode : int32_t { CONTROL_HUMAN = 1 };
+    enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1 };
 
     /** Settings of one player for the coming match. */
     struct PlayerSetup {
@@ -57,7 +57,10 @@ public:
     int32_t m_controlModes[kMaxPlayers];        // +0x38
     int32_t m_unk40[3];             // +0x40
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
-    uint8_t m_unk64[0x12C - 0x64];  // +0x64
+    uint8_t m_unk64[0x30];          // +0x64
+    float m_matchTime;              // +0x94
+    float m_tournamentTime;         // +0x98
+    uint8_t m_unk9C[0x12C - 0x9C];  // +0x9C
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
     uint8_t m_unk134[0x18];         // +0x134

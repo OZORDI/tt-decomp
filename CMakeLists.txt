@@ -158,6 +158,9 @@ set(SOURCES
     src/game/cutscene/cutscene_manager.cpp
     src/game/data/gd_data.cpp
     src/game/data/gd_game_data.cpp
+    src/game/data/gd_unlock_conditions.cpp
+    src/game/data/gd_unlock_data.cpp
+    src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_vib_event.cpp

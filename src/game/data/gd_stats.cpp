@@ -166,7 +166,7 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
 void gdStatsGame::Reset() {
     ResetValues();
     m_unk4C = 0;
-    m_unk190 = 0;
+    m_hitCount = 0;
 }
 
 const char* gdStatsGame::GetName() const {

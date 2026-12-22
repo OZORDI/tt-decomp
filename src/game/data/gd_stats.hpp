@@ -86,8 +86,17 @@ public:
 
     uint8_t m_unk2C[0x20];          // +0x2C
     int32_t m_unk4C;                // +0x4C   zeroed by Reset
-    uint8_t m_unk50[0x140];         // +0x50
-    int32_t m_unk190;               // +0x190  zeroed by Reset
+    // The last hit of the player in this game. What follows up to +0x190 is
+    // probably older hits, which nothing decompiled so far reads.
+    float   m_hitSpeed;             // +0x50
+    int32_t m_hitSpin;              // +0x54   xmlNodeStructSpinType
+    int32_t m_hitType;              // +0x58   0 push, 1..8 forehands, 9..16 backhands
+    int32_t m_hitSwing;             // +0x5C
+    uint8_t m_unk60[4];             // +0x60
+    bool    m_bHitNet;              // +0x64
+    int32_t m_hitBounces;           // +0x68
+    uint8_t m_unk6C[0x124];         // +0x6C
+    int32_t m_hitCount;             // +0x190  zeroed by Reset
 };
 
 /** [vtable @ 0x8204C678] */
