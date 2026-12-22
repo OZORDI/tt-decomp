@@ -14,8 +14,6 @@ struct pongPhysInst;
 
 extern "C" void nop_8240E6D0(const char* message, ...);                // @ 0x8240E6D0
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);  // @ 0x822D5400
-int32_t phPointConstraint_GetImpact(rage::phPointConstraint* constraint, float invTimeStep,
-                                    rage::phImpact* out);             // @ 0x822D7C90
 
 extern void*    lbl_825F5BD4;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
 extern "C" uint32_t g_savedHeaps[8];     // @ 0x825EBCC0  heaps of the thread that others replace for a while
@@ -146,7 +144,7 @@ void phContactGroups::Solve(float timeStep, phContactProblem* problems) {
         phPointConstraint* constraint =
             phGuestPtr<phPointConstraint>(phGuestPtr<uint32_t>(m_pConstraints)[i]);
         phImpact impact;
-        const int32_t type = phPointConstraint_GetImpact(constraint, invTimeStep, &impact);
+        const int32_t type = constraint->GetImpact(invTimeStep, &impact);
         if (type != 0) {
             Add(phGuestPtr(constraint->m_pInst[0]), phGuestPtr(constraint->m_pInst[1]), &impact, type);
         }

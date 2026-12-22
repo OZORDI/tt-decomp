@@ -46,15 +46,6 @@ const float  kMinLengthSq = 1e-12f;           // @ 0x82079C58
 const int    kMaxDofs = 93;                   // three for each of 31 joints
 const int    kMaxSelfCollisionPairs = 256;
 
-/** phVec3_NormalizeOrUp (E398) @ 0x8224E398 | size: 0x94 — the y axis for a very short vector */
-void phVec3_NormalizeOrUp(const float* in, phVec4* out) {
-    out->x = in[0];
-    out->y = in[1];
-    out->z = in[2];  // w stays, and is scaled with the rest
-    const float lengthSq = phDot3(*out, *out);
-    *out = lengthSq > kMinLengthSq ? *out * (1.0f / sqrtf(lengthSq)) : kUp;
-}
-
 template <class T> void FreeArray(phGuestArray<T>* array) {
     if (array->m_capacity != 0) {
         rage_free(phGuestPtr(array->m_pData));
@@ -72,6 +63,15 @@ phVec4 RootAxis(const phArticulatedLink* root, int axis) {
 }
 
 } // namespace
+
+/** phVec3_NormalizeOrUp (E398) @ 0x8224E398 | size: 0x94 — the y axis for a very short vector */
+void phVec3_NormalizeOrUp(const float* in, phVec4* out) {
+    out->x = in[0];
+    out->y = in[1];
+    out->z = in[2];  // w stays, and is scaled with the rest
+    const float lengthSq = phDot3(*out, *out);
+    *out = lengthSq > kMinLengthSq ? *out * (1.0f / sqrtf(lengthSq)) : kUp;
+}
 
 // ── State ───────────────────────────────────────────────────────────────────
 

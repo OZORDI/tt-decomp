@@ -20,6 +20,7 @@ struct phContact {
     enum Type {
         TYPE_IMPACT = 0,   // the objects bounce apart
         TYPE_HOLD = 1,     // the points stay together: no friction limit, and it may pull
+        TYPE_LIMIT = 2,    // like TYPE_IMPACT, but without restitution
         TYPE_ANGULAR = 3,  // like TYPE_HOLD for the rotation of the objects
     };
 
@@ -52,28 +53,46 @@ struct phContact {
 };
 static_assert(sizeof(phContact) == 0x90, "phContact");
 
-/** Holds a point of one object to a point of another, or to a fixed one. */
+/**
+ * Keeps a point of one object at a distance from a point of another, or from a
+ * fixed one, and may keep the rotation between the objects.
+ */
 struct phPointConstraint {
+    enum Mode {
+        MODE_NONE = 0,
+        MODE_CONTACT = 1,  // a contact for the solver, and a push where that is not enough
+        MODE_SPRING = 2,   // a force or torque
+    };
+
     uint32_t m_pInst[2];          // +0x00 — the first is null while it is in the pool, where this is the next one
     uint8_t  m_unk08[8];
-    phVec4   m_unk10;             // +0x10 — starts as an identity quaternion, as the next
-    phVec4   m_unk20;             // +0x20
-    phVec4   m_localPoint;        // +0x30 — in the first object (of its part 0 if it is a composite)
-    phVec4   m_target;            // +0x40
-    phVec4   m_unk50;             // +0x50 — copies of m_target at first
-    phVec4   m_unk60;             // +0x60
+    phVec4   m_rotation;          // +0x10 — quaternion: rotation of the first object relative to the second
+    phVec4   m_lastRotation;      // +0x20 — if m_rotation is another one, the objects do not count as idle
+    phVec4   m_localPoint;        // +0x30 — in the part of the first object
+    phVec4   m_target;            // +0x40 — in the part of the second object, or in the world without one
+    phVec4   m_lastTarget;        // +0x50 — in the step before
+    phVec4   m_startTarget;       // +0x60 — phContactGroups::Clear goes back to it
     float    m_length;            // +0x70 — from the point to the target at first
-    float    m_unk74;             // +0x74 — 0.6
-    float    m_unk78;             // +0x78 — 60
-    float    m_unk7C[4];          // +0x7C
-    int32_t  m_unk8C;             // +0x8C
-    int32_t  m_unk90;             // +0x90
-    int32_t  m_unk94;             // +0x94 — 1
-    int32_t  m_unk98;             // +0x98
-    uint8_t  m_unk9C;             // +0x9C — 1
-    uint8_t  m_unk9D;             // +0x9D
-    uint8_t  _pad9E[2];
+    float    m_maxDepth;          // +0x74 — of a contact, and largest angle; the rest is pushed at once
+    float    m_maxSpeed;          // +0x78
+    float    m_stiffness;         // +0x7C
+    float    m_damping;           // +0x80
+    float    m_angStiffness;      // +0x84
+    float    m_angDamping;        // +0x88
+    int32_t  m_part[2];           // +0x8C
+    int32_t  m_mode;              // +0x94 — Mode for the distance
+    int32_t  m_angMode;           // +0x98 — Mode for the rotation
+    uint8_t  m_allowsSlack;       // +0x9C — a contact leaves the penetration that all contacts leave
+    uint8_t  m_isDisabled;        // +0x9D
+    uint8_t  m_isIdle;            // +0x9E — did nothing in this step, as both objects sleep
+    uint8_t  _pad9F;
     int32_t  m_unkA0;             // +0xA0 — -1 from AddPointConstraint
+
+    int32_t GetImpact(float invTimeStep, phImpact* impact);                                             // @ 0x822D7C90
+    void    GetWorldPoint(const phVec4* point, const void* instance, int32_t part, phVec4* out) const;  // @ 0x822D8C90
+    void    GetRotation(const void* instance, int32_t part, phVec4* out) const;                         // @ 0x822D8E30
+    void    PushTogether(phCollider* a, phCollider* b, const phVec4* direction, float distance) const;  // @ 0x822D8F30
+    void    TurnTogether(phCollider* a, phCollider* b, const phVec4* axis, float angle) const;          // @ 0x822D9138
 };
 PH_CHECK_OFFSET(phPointConstraint, m_localPoint, 0x30);
 PH_CHECK_OFFSET(phPointConstraint, m_unkA0, 0xA0);

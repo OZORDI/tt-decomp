@@ -34,6 +34,9 @@ inline phVec4 phScale(const phVec4& a, const phVec4& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
 }
 
+/** Unit vector along the first three floats of `in`, or the y axis if they are nearly zero. */
+void phVec3_NormalizeOrUp(const float* in, phVec4* out);  // @ 0x8224E398
+
 /** a += b in x, y and z. */
 inline void phAdd3(phVec4* a, const phVec4& b) {
     a->x += b.x;

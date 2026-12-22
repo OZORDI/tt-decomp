@@ -122,7 +122,7 @@ void* LoadTextureDictionary() {
             nop_8240E6D0("Texture '%s' already in this texdict!", name);
         }
     }
-    fiStreamBuf_Close(stream);
+    fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
     return dictionary;
 }
 
@@ -209,7 +209,7 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     const bool hasTextureList = listFile != nullptr;
     void* previousDictionary = nullptr;
     if (hasTextureList) {
-        fiStreamBuf_Close(listFile);
+        fiStreamBuf_Close(static_cast<fiStreamBuf*>(listFile));
         void* dictionary = LoadTextureDictionary();
         object->m_pTextureDictionary = AddressOf(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);

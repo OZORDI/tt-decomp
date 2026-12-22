@@ -231,8 +231,8 @@ void phContactGroups::Clear() {
     for (int i = 0; i < m_constraintCount; i++) {
         phPointConstraint* constraint = phGuestPtr<phPointConstraint>(phGuestPtr<uint32_t>(m_pConstraints)[i]);
         if (constraint->m_pInst[1] == 0) {
-            constraint->m_target = constraint->m_unk60;
-            constraint->m_unk50 = constraint->m_unk60;
+            constraint->m_target = constraint->m_startTarget;
+            constraint->m_lastTarget = constraint->m_startTarget;
         }
     }
 
@@ -500,24 +500,25 @@ phPointConstraint* phContactGroups::TakeConstraint() {
     if (constraint != nullptr) {
         constraint->m_pInst[0] = 0;
         constraint->m_pInst[1] = 0;
-        constraint->m_unk8C = 0;
-        constraint->m_unk90 = 0;
+        constraint->m_part[0] = 0;
+        constraint->m_part[1] = 0;
         constraint->m_localPoint = kZero;
         constraint->m_target = kZero;
-        constraint->m_unk50 = kZero;
-        constraint->m_unk60 = kZero;
-        constraint->m_unk94 = 1;
-        constraint->m_unk78 = 60.0f;  // @ 0x825C4948
-        constraint->m_unk98 = 0;
-        constraint->m_unk74 = 0.6f;
+        constraint->m_lastTarget = kZero;
+        constraint->m_startTarget = kZero;
+        constraint->m_mode = phPointConstraint::MODE_CONTACT;
+        constraint->m_maxSpeed = 60.0f;  // @ 0x825C4948
+        constraint->m_angMode = phPointConstraint::MODE_NONE;
+        constraint->m_maxDepth = 0.6f;
         constraint->m_length = 0.0f;
-        for (float& value : constraint->m_unk7C) {
-            value = 0.0f;
-        }
-        constraint->m_unk10 = {0.0f, 0.0f, 0.0f, 1.0f};
-        constraint->m_unk20 = {0.0f, 0.0f, 0.0f, 1.0f};
-        constraint->m_unk9C = 1;
-        constraint->m_unk9D = 0;
+        constraint->m_stiffness = 0.0f;
+        constraint->m_damping = 0.0f;
+        constraint->m_angStiffness = 0.0f;
+        constraint->m_angDamping = 0.0f;
+        constraint->m_rotation = {0.0f, 0.0f, 0.0f, 1.0f};
+        constraint->m_lastRotation = {0.0f, 0.0f, 0.0f, 1.0f};
+        constraint->m_allowsSlack = 1;
+        constraint->m_isDisabled = 0;
     }
     phGuestPtr<uint32_t>(m_pConstraints)[m_constraintCount++] = AddressOf(constraint);
     return constraint;
@@ -537,15 +538,15 @@ phPointConstraint* phContactGroups::AddPointConstraint(const phVec4* target, con
     }
     const phVec4 difference = *target - *point;
     constraint->m_pInst[0] = AddressOf(instance);
-    constraint->m_unk8C = 0;
+    constraint->m_part[0] = 0;
     phInst_ToPartSpace(constraint, point, instance, 0, &constraint->m_localPoint);
     constraint->m_pInst[1] = 0;
     constraint->m_length = sqrtf(phDot3(difference, difference));
     constraint->m_target = *target;
-    constraint->m_unk90 = 0;
-    constraint->m_unk50 = *target;
+    constraint->m_part[1] = 0;
+    constraint->m_lastTarget = *target;
     constraint->m_unkA0 = -1;
-    constraint->m_unk60 = *target;
+    constraint->m_startTarget = *target;
     return constraint;
 }
 
