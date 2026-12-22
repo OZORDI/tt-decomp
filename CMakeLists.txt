@@ -361,7 +361,9 @@ set(SOURCES
     src/physics/ph_bound_geometry_load.cpp
     src/physics/ph_bound_geometry_tests.cpp
     src/physics/ph_mesh_cuts.cpp
+    src/physics/ph_mesh_edge_impacts.cpp
     src/physics/ph_mesh_inertia.cpp
+    src/physics/ph_mesh_vertex_impacts.cpp
     src/physics/ph_bound_octree.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_instances.cpp
