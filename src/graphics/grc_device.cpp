@@ -10,6 +10,7 @@
 
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "graphics/grc_tiling.hpp"
 #include "graphics/host_window.hpp"
 #include "rage/sys_param.hpp"
 
