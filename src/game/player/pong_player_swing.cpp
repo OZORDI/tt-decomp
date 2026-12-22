@@ -11,7 +11,7 @@
 extern void* g_input_obj_ptr;  // @ 0x825EAB28
 extern void* g_pGlobalClock;   // @ 0x8271A304
 
-extern int  io_Input_poll_9D68(void* inputObj);                             // @ 0x821C9D68
+extern "C" int  io_Input_poll_9D68(void* inputObj);                             // @ 0x821C9D68
 extern void game_AF18(vec3* outDelta, void* physicsBound,
                       const vec3* velocity, const vec3* position);          // @ 0x820CAF18
 extern void pg_E6E0_msg(int messageId, int flags, int count, void* data);   // @ 0x8225E6E0

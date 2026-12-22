@@ -1,688 +1,378 @@
+/**
+ * pong_lerp_queue.cpp — Timed snapshots and the functions that blend them
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
 #include "game/pong_lerp_queue.hpp"
-#include <cstring>
+
+#include "game/player/pong_player_internal.hpp"
+#include "rage/animation/anim_math.hpp"
+
 #include <cmath>
-#include <cstddef>
 
-// External function declarations
-extern "C" {
-    void pongLerpQueue_DCE8_g(void* queue);
-    void pongCameraMgr_8C10(void* camera);
-    void pongLerpQueue_AE60_2hr(void* queue, int param);
+using namespace pongGuest;
+
+extern uint8_t g_unk8260648C;                          // @ 0x8260648C  zero in the image
+
+extern void pongLerpQueue_DCE8_g(void* cameraData);    // @ 0x821CDCE8
+extern void pongCameraMgr_8C10(void* graphSet);        // @ 0x82168C10
+
+namespace {
+
+float Mix(float a, float b, float t) {
+    return __builtin_fmaf(b - a, t, a);
 }
 
-// Global singleton pointer
-pongLerpQueue* g_pLerpQueue = nullptr;
-
-// Constants
-static const float FLOAT_ONE = 1.0f;
-static const float FLOAT_ZERO = 0.0f;
-static const int QUEUE_CAPACITY = 900;
-
-// Guest pointer words remain 32-bit even on a 64-bit host. Expand each word
-// explicitly at the dereference boundary instead of inserting a native pointer
-// into a recovered PPC32 layout.
-template <typename T>
-static inline T* pongGuestPtr(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+// Blends along the shorter arc.
+void BlendRotation(float* out, float t, const float* a, const float* b) {
+    float from[4] = { a[0], a[1], a[2], a[3] };
+    const float dot = b[1] * a[1] + b[2] * a[2] + b[3] * a[3] + b[0] * a[0];
+    if (dot < 0.0f) {
+        for (float& component : from)
+            component = -component;
+    }
+    Quat_Slerp(out, t, from, b);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_6E58_g @ 0x820D6E58 | size: 0x84
-// Copies a lerp queue entry from source to destination
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_CopyEntry(pongLerpQueue* dest, const pongLerpQueue* src) {
-    // Copy timestamp and weight
-    dest->m_timestamp = src->m_timestamp;
-    dest->m_weight = src->m_weight;
-    
-    // Copy flags
-    dest->m_flags[0] = src->m_flags[0];
-    dest->m_flags[1] = src->m_flags[1];
-    dest->m_flags[2] = src->m_flags[2];
-    
-    // Copy vector data (using memcpy for 16-byte aligned vectors)
-    memcpy(dest->m_vector1, src->m_vector1, sizeof(float) * 4);
-    memcpy(dest->m_vector2, src->m_vector2, sizeof(float) * 4);
-    memcpy(dest->m_vector3, src->m_vector3, sizeof(float) * 4);
-    
-    // Copy 64-bit data fields
-    dest->m_data1 = src->m_data1;
-    dest->m_data2 = src->m_data2;
+}  // namespace
+
+/** pongLerpEntry::CopyFrom @ 0x820D6E58 | size: 0x84 */
+void pongLerpEntry::CopyFrom(const pongLerpEntry& source) {
+    m_time     = source.m_time;
+    m_unk04    = source.m_unk04;
+    m_unk08    = source.m_unk08;
+    m_unk09    = source.m_unk09;
+    m_unk0A    = source.m_unk0A;
+    m_position = source.m_position;
+    m_velocity = source.m_velocity;
+    m_angularVelocity = source.m_angularVelocity;
+    for (int i = 0; i < 4; ++i)
+        m_rotation[i] = source.m_rotation[i];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_6EE0_2hr @ 0x820D6EE0 | size: 0x68
-// Updates interpolation flags based on time window and state
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_UpdateFlags(pongLerpQueue* queue, float deltaTime) {
-    // Load global lerp queue singleton
-    pongLerpQueue* globalQueue = g_pLerpQueue;
-    
-    // Calculate time difference from global time
-    float currentTime = queue->m_currentTime;
-    float globalTime = globalQueue->m_vector3[0];  // Assuming time stored in vector3[0]
-    float timeDiff = currentTime - globalTime;
-    
-    // Check if time difference exceeds threshold
-    bool shouldInterpolate = false;
-    if (timeDiff > deltaTime) {
-        // Check if state value exceeds threshold
-        float stateValue = queue->m_timeDelta;
-        const float threshold = 8.0f;  // From lbl_8202D110 + 8
-        
-        if (stateValue > threshold) {
-            shouldInterpolate = true;
+/**
+ * pongLerpEntry::Blend @ 0x821D72C0 | size: 0x1A0
+ *
+ * The velocities and two of the bytes come from the first entry. The
+ * byte at +0x0A stays set only if it is set, and the one at +0x08 clear, in
+ * both entries.
+ */
+void pongLerpEntry::Blend(float t, const pongLerpEntry& first, const pongLerpEntry& second) {
+    m_time          = Mix(first.m_time, second.m_time, t);
+    m_unk04         = Mix(first.m_unk04, second.m_unk04, t);
+    m_position.x    = Mix(first.m_position.x, second.m_position.x, t);
+    m_position.y    = Mix(first.m_position.y, second.m_position.y, t);
+    m_position.z    = Mix(first.m_position.z, second.m_position.z, t);
+    m_position._pad = Mix(first.m_position._pad, second.m_position._pad, t);
+    m_velocity = first.m_velocity;
+    m_angularVelocity = first.m_angularVelocity;
+    m_unk08 = first.m_unk08;
+    m_unk09 = first.m_unk09;
+    m_unk0A = first.m_unk0A && !first.m_unk08 && second.m_unk0A && !second.m_unk08;
+    BlendRotation(m_rotation, t, first.m_rotation, second.m_rotation);
+}
+
+/**
+ * pongLerpEntry::BlendKeepHeight @ 0x821D7460 | size: 0x150
+ *
+ * The byte at +0x0A depends on the first entry only.
+ */
+void pongLerpEntry::BlendKeepHeight(float t, const pongLerpEntry& first,
+                                    const pongLerpEntry& second) {
+    m_time       = Mix(first.m_time, second.m_time, t);
+    m_unk04      = Mix(first.m_unk04, second.m_unk04, t);
+    m_position.x = Mix(first.m_position.x, second.m_position.x, t);
+    m_position.y = first.m_position.y;
+    m_position.z = Mix(first.m_position.z, second.m_position.z, t);
+    m_velocity = first.m_velocity;
+    m_angularVelocity = first.m_angularVelocity;
+    m_unk08 = first.m_unk08;
+    m_unk09 = first.m_unk09;
+    m_unk0A = first.m_unk0A && !first.m_unk08;
+    BlendRotation(m_rotation, t, first.m_rotation, second.m_rotation);
+}
+
+/**
+ * pongLerpQueue::FindNeighborIndices @ 0x821D96A0 | size: 0x2FC
+ *
+ * Indices count from the oldest entry. A time outside the queue gives the
+ * first or last pair with a fraction of 0 or 1. If no pair fits, which needs
+ * unordered times, the outputs keep their values and the result is still true.
+ */
+bool pongLerpQueue::FindNeighborIndices(float time, int32_t* outFirst, int32_t* outSecond,
+                                        float* outT) {
+    const int32_t count = m_ring.m_count;
+    if (count == 0) {
+        nop_8240E6D0("pongLerpQueue::FindNeighborIndices - queue is empty!");
+        return false;
+    }
+    if (count < 2) {
+        nop_8240E6D0("Lerp Queue GetCount<2");
+        *outFirst  = 0;
+        *outSecond = 0;
+        *outT      = 0.0f;
+        return true;
+    }
+    if (time < m_ring.At(0).m_time) {
+        nop_8240E6D0("Lerp Queue t<GetMinT()");
+        *outFirst  = 0;
+        *outSecond = 1;
+        *outT      = 0.0f;
+        return true;
+    }
+    if (time > m_ring.At(count - 1).m_time) {
+        nop_8240E6D0("Lerp Queue t>GetMaxT()");
+        *outFirst  = count - 2;
+        *outSecond = count - 1;
+        *outT      = 1.0f;
+        return true;
+    }
+
+    for (int32_t i = 0; i < count - 1; ++i) {
+        const float start = m_ring.At(i).m_time;
+        const float end   = m_ring.At(i + 1).m_time;
+        if (start <= time && end >= time) {
+            const float span = end - start;
+            *outT      = span > 0.0f ? (time - start) / span : 1.0f;
+            *outFirst  = i;
+            *outSecond = i + 1;
+            break;
         }
     }
-    
-    // Update flags based on interpolation state
-    if (shouldInterpolate) {
-        queue->m_stateFlags |= 0x02;  // Set interpolation flag
-    } else {
-        queue->m_stateFlags &= 0xFD;  // Clear interpolation flag (AND with ~0x02)
-    }
+    return true;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_7110_w @ 0x82167110 | size: 0x6C
-// Processes camera update with lerp queue data
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_ProcessCamera(pongLerpQueue* queue, float minimumValue) {
-    // Get global lerp queue
-    pongLerpQueue* globalQueue = g_pLerpQueue;
-    
-    // Call queue processing function
-    pongLerpQueue_DCE8_g(globalQueue);
-    
-    // The caller object owns a guest camera-manager address at +16.
-    const uint32_t cameraAddress = *reinterpret_cast<const uint32_t*>(
-        reinterpret_cast<const uint8_t*>(queue) + 16);
-    void* cameraData = pongGuestPtr<void>(cameraAddress);
-    
-    // Load interpolation value from global queue (offset 0x60044 = 393216 + 36068)
-    float* interpValue = reinterpret_cast<float*>(
-        reinterpret_cast<uintptr_t>(globalQueue) + 393216 + 36068
-    );
-    
-    // Calculate clamped interpolation factor
-    float rawInterp = *interpValue;
-    float clampedInterp =
-        (rawInterp >= minimumValue) ? rawInterp : minimumValue;
-    
-    // Store interpolation values in camera data
-    float* cameraInterp = reinterpret_cast<float*>(
-        reinterpret_cast<uintptr_t>(cameraData) + 12
-    );
-    *cameraInterp = FLOAT_ONE;
-    
-    float* cameraValue = reinterpret_cast<float*>(
-        reinterpret_cast<uintptr_t>(cameraData) + 8
-    );
-    *cameraValue = clampedInterp;
-    
-    // Process camera update
-    pongCameraMgr_8C10(cameraData);
-    
-    // Store final value back to global queue (offset 0x60064 = 393216 + 36100)
-    float* finalValue = reinterpret_cast<float*>(
-        reinterpret_cast<uintptr_t>(globalQueue) + 393216 + 36100
-    );
-    *finalValue = FLOAT_ZERO;
+/**
+ * pongLerpQueue::Sample @ 0x821D94B8 | size: 0xF0
+ *
+ * Returns m_sample, which keeps its previous contents if the queue is empty.
+ */
+pongLerpEntry* pongLerpQueue::Sample(float time) {
+    int32_t first = -1, second = -1;
+    float t = 0.0f;
+    if (FindNeighborIndices(time, &first, &second, &t))
+        m_sample.Blend(t, m_ring.At(first), m_ring.At(second));
+    return &m_sample;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_3390_g @ 0x821D3390 | size: 0x7C
-// Checks if current time is within valid interpolation window
-// ─────────────────────────────────────────────────────────────────────────────
-bool pongLerpQueue_CheckTimeWindow(const pongLerpQueue* queue) {
-    // The owner stores a guest pointer to queue data at +20.
-    const uint32_t queueDataAddress = *reinterpret_cast<const uint32_t*>(
-        reinterpret_cast<const uint8_t*>(queue) + 20);
-    const uint8_t* queueData = pongGuestPtr<const uint8_t>(queueDataAddress);
-    
-    // Load queue count from offset +9640
-    const int* countPtr = reinterpret_cast<const int*>(
-        queueData + 9640
-    );
-    int queueCount = *countPtr;
-    
-    // Check if queue has enough entries
-    if (queueCount <= 1) {
+/**
+ * pongLerpQueue_UpdateFlags @ 0x820D6EE0 | size: 0x68
+ *
+ * Sets flag bit 1 while the snapshot lies more than minimumTime ahead of the
+ * match clock and more than one frame is left until the start; else clears it.
+ */
+void pongLerpQueue_UpdateFlags(pongRemoteState* state, float minimumTime) {
+    const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
+    if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
+        state->m_flags |= 0x02;
+    else
+        state->m_flags &= 0xFD;
+}
+
+/**
+ * pongLerpQueue_ProcessCamera @ 0x82167110 | size: 0x6C
+ *
+ * Restarts the camera graph set at +0x10 of the object. Its float at +0x08
+ * becomes the camera data value at +0x68CE4, but at least minimumValue.
+ */
+void pongLerpQueue_ProcessCamera(void* object, float minimumValue) {
+    uint8_t* cameraData = GuestPtr<uint8_t>(g_cameraDataPtr);
+    pongLerpQueue_DCE8_g(cameraData);
+
+    void* graphSet = ReadGuestPtr<void>(object, 0x10);
+    const float value = FieldAt<float>(cameraData, 0x68CE4);
+    FieldAt<float>(graphSet, 0x0C) = 0.0f;
+    FieldAt<float>(graphSet, 0x08) = value - minimumValue >= 0.0f ? value : minimumValue;
+    pongCameraMgr_8C10(graphSet);
+
+    FieldAt<float>(GuestPtr<void>(g_cameraDataPtr), 0x68D04) = 0.8f;  // @ 0x8202C4E4
+}
+
+/**
+ * pongLerpQueue_CheckTimeWindow @ 0x821D3390 | size: 0x7C
+ *
+ * Whether the second oldest snapshot to correct is still within the duration.
+ */
+bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
+    auto& ring = GuestPtr<pongLerpQueueOwner>(correction->m_pCorrected)->m_queue.m_ring;
+    if (ring.m_count <= 1)
         return false;
-    }
-    
-    // Calculate entry index using modulo 120
-    // Formula: (count + 2) % 120
-    const uint8_t* queueBase = queueData + 32;
-    
-    const int* indexPtr = reinterpret_cast<const int*>(
-        queueBase + 9604
-    );
-    int rawIndex = *indexPtr + 2;
-    
-    // The PPC mulhw/srawi sequence is the compiler's signed remainder-by-120
-    // lowering.  Expressing the source operation directly avoids overflowing
-    // a 32-bit multiply and shifting that 32-bit result by 38 bits.
-    int remainder = rawIndex % 120;
-    
-    // Calculate entry offset: remainder * 80 bytes per entry
-    std::ptrdiff_t entryOffset =
-        static_cast<std::ptrdiff_t>(remainder) * 80;
-    
-    // Load timestamp from entry
-    const float* entryTime = reinterpret_cast<const float*>(
-        queueBase + entryOffset);
-    
-    // Check if time difference is within tolerance
-    const float currentTime = *reinterpret_cast<const float*>(
-        reinterpret_cast<const uint8_t*>(queue) + 12);
-    const float tolerance = *reinterpret_cast<const float*>(
-        reinterpret_cast<const uint8_t*>(queue) + 4);
-    float timeDiff = *entryTime - currentTime;
-    
-    return (timeDiff < tolerance);
+    return ring.At(1).m_time - correction->m_startTime < correction->m_duration;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_B3A0_w @ 0x821CB3A0 | size: 0x78
-// Linear interpolation between two queue entries
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_InterpolateLinear(pongLerpQueue* result, const pongLerpQueue* start, 
-                                     const pongLerpQueue* end, float t) {
-    const float threshold = 0.0f;  // From lbl_8202D10C
-    
-    if (t < threshold) {
-        // Use start entry
-        result->m_timestamp = start->m_timestamp;
-        result->m_weight = start->m_weight;
-        memcpy(result->m_vector1, start->m_vector1, sizeof(float) * 4);
-        memcpy(result->m_vector2, start->m_vector2, sizeof(float) * 4);
-    } else {
-        // Use end entry
-        result->m_timestamp = end->m_timestamp;
-        result->m_weight = end->m_weight;
-        memcpy(result->m_vector1, end->m_vector1, sizeof(float) * 4);
-        memcpy(result->m_vector2, end->m_vector2, sizeof(float) * 4);
+/**
+ * pongLerpQueue_3410_g @ 0x821D3410 | size: 0x2E4
+ *
+ * Blends the snapshots of the corrected queue, from the second on, with those
+ * of the target queue. The weight of the target starts at 1 and falls with
+ * the age of the snapshot. The target entry with the same index is used if its
+ * time matches; otherwise the target queue is sampled. Afterwards the
+ * correction is cleared.
+ */
+void pongLerpQueue_3410_g(void* object) {
+    pongLerpCorrection* correction = static_cast<pongLerpCorrection*>(object);
+    if (!pongLerpQueue_CheckTimeWindow(correction))
+        return;
+
+    auto& corrected = GuestPtr<pongLerpQueueOwner>(correction->m_pCorrected)->m_queue;
+    auto& target    = GuestPtr<pongLerpQueueOwner>(correction->m_pTarget)->m_queue;
+
+    const int32_t count = corrected.m_ring.m_count;
+    for (int32_t i = 1; i < count; ++i) {
+        pongLerpEntry& entry = corrected.m_ring.At(i);
+        const float age = entry.m_time - correction->m_startTime;
+        if (!(age < correction->m_duration))
+            break;
+
+        pongLerpEntry sampled;
+        const pongLerpEntry* other = &target.m_ring.At(i);
+        if (entry.m_time != other->m_time) {
+            sampled.CopyFrom(*target.Sample(entry.m_time));
+            other = &sampled;
+        }
+
+        pongLerpEntry blended = {};
+        blended.BlendKeepHeight(-__builtin_fmaf(correction->m_rate, age, -1.0f), entry, *other);
+        entry.CopyFrom(blended);
     }
+
+    correction->m_duration  = 0.0f;
+    correction->m_rate      = 0.0f;
+    correction->m_startTime = 0.0f;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_AE60_2hr @ 0x820EAE60 | size: 0x74
-// Calculates frame offset for interpolation based on divisor
-// ─────────────────────────────────────────────────────────────────────────────
-int pongLerpQueue_CalculateFrameOffset(const pongLerpQueue* queue) {
-    const float ONE = 1.0f;
-    
-    // Load base value from queue
-    float baseValue = queue->m_vector2[0];  // Offset +32
-    
-    // Calculate scaling factor
-    float scaleFactor = ONE / (ONE - baseValue);
-    
-    // Clamp scaling factor to minimum of 1.0
-    if (scaleFactor < ONE) {
-        scaleFactor = ONE;
+/**
+ * pongLerpQueue_InterpolateLinear @ 0x821CB3A0 | size: 0x78
+ *
+ * Despite the name this picks one end: start for t below 0.5, otherwise end.
+ */
+void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t, const pongLerpPoint* start,
+                                     const pongLerpPoint* end) {
+    result->CopyFrom(t < 0.5f ? *start : *end);  // @ 0x8202D10C
+}
+
+/**
+ * pongLerpQueue_InterpolateSmooth @ 0x821CB048 | size: 0xD8
+ *
+ * Blends the time and the first vector and takes the second from the end. The
+ * float at +0x04 is 0 unless it is positive at both ends. A global byte
+ * switches to pongLerpQueue_InterpolateLinear.
+ */
+void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongLerpPoint* start,
+                                     const pongLerpPoint* end) {
+    if (g_unk8260648C) {
+        pongLerpQueue_InterpolateLinear(result, t, start, end);
+        return;
     }
-    
-    // Get frame count from queue (offset +28)
-    int frameCount = queue->m_index2;
-    int adjustedFrames = frameCount - 1;
-    
-    // Convert frame count to float and divide by scaling factor
-    float frameFloat = static_cast<float>(frameCount);
-    float scaledFrames = frameFloat / scaleFactor;
-    
-    // Convert back to integer
-    int resultFrames = static_cast<int>(scaledFrames);
-    
-    // Calculate offset
-    int offset = frameCount - resultFrames;
-    
-    // Clamp offset to valid range [0, adjustedFrames]
-    if (offset < 0) {
+
+    const vec3 from = start->m_blended, to = end->m_blended;
+    result->m_time    = Mix(start->m_time, end->m_time, t);
+    result->m_blended = {
+        from.x + (to.x - from.x) * t,
+        from.y + (to.y - from.y) * t,
+        from.z + (to.z - from.z) * t,
+        from._pad + (to._pad - from._pad) * t,
+    };
+    result->m_stepped = end->m_stepped;
+
+    if (start->m_unk04 > 0.0f && end->m_unk04 > 0.0f)
+        result->m_unk04 = Mix(start->m_unk04, end->m_unk04, t);
+    else
+        result->m_unk04 = 0.0f;
+}
+
+/**
+ * pongLerpQueue_CalculateFrameOffset @ 0x820EAE60 | size: 0x74
+ *
+ * Frames of the clip that the fraction at +0x20 stands for, from 0 to one
+ * less than their number.
+ */
+int pongLerpQueue_CalculateFrameOffset(const pongRemoteClip* clip) {
+    float scale = 1.0f / (1.0f - clip->m_unk20);
+    if (scale < 1.0f)
+        scale = 1.0f;
+
+    const int32_t frames = clip->m_unk1C;
+    const int32_t offset = frames - static_cast<int32_t>(static_cast<float>(frames) / scale);
+    if (offset < 0)
         return 0;
-    }
-    if (offset > adjustedFrames) {
-        return adjustedFrames;
-    }
-    
-    return offset;
+    return offset > frames - 1 ? frames - 1 : offset;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_B048 @ 0x821CB048 | size: 0xD8
-// Smooth interpolation with vector blending
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_InterpolateSmooth(pongLerpQueue* result, const pongLerpQueue* start, 
-                                     const pongLerpQueue* end, float t) {
-    // Check global flag (from offset 0x8281649C)
-    // For now, assume flag is false and use smooth interpolation
-    
-    // Interpolate timestamp
-    float startTime = static_cast<float>(start->m_timestamp);
-    float endTime = static_cast<float>(end->m_timestamp);
-    float interpTime = startTime + (endTime - startTime) * t;
-    result->m_timestamp = static_cast<uint32_t>(interpTime);
-    
-    // Interpolate vectors using SIMD-style operations
-    for (int i = 0; i < 4; i++) {
-        float delta1 = end->m_vector1[i] - start->m_vector1[i];
-        result->m_vector1[i] = start->m_vector1[i] + delta1 * t;
-    }
-    
-    // Copy vector2 directly from end
-    memcpy(result->m_vector2, end->m_vector2, sizeof(float) * 4);
-    
-    // Interpolate weight with clamping
-    float startWeight = start->m_weight;
-    float endWeight = end->m_weight;
-    
-    if (startWeight > FLOAT_ZERO && endWeight > FLOAT_ZERO) {
-        float deltaWeight = endWeight - startWeight;
-        result->m_weight = startWeight + deltaWeight * t;
-    } else {
-        result->m_weight = FLOAT_ONE;
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_F998_2hr @ 0x821CF998 | size: 0x74
-// Pushes a 3-element entry into the circular queue
-// ─────────────────────────────────────────────────────────────────────────────
-bool pongLerpQueue_PushEntry(pongLerpQueue* queue, const uint32_t* entryData) {
-    // Check if queue is full
-    if (queue->m_queueCount >= QUEUE_CAPACITY) {
+/** pongLerpQueue_PushEntry @ 0x821CF998 | size: 0x74 */
+bool pongLerpQueue_PushEntry(pongLerpWordRing* ring, const pongLerpWords* entry) {
+    pongLerpWords* slot = ring->PushSlot();
+    if (!slot)
         return false;
-    }
-    
-    // Get write index and advance it
-    uint32_t writeIndex = queue->m_queueWriteIndex + 1;
-    
-    // Wrap around at capacity
-    if (writeIndex >= QUEUE_CAPACITY) {
-        writeIndex = 0;
-    }
-    
-    queue->m_queueWriteIndex = writeIndex;
-    
-    // Calculate entry offset: writeIndex * 3 * 4 bytes = writeIndex * 12
-    uint32_t entryOffset = writeIndex * 3;
-    
-    // Get pointer to queue storage (at beginning of struct)
-    uint32_t* queueStorage = reinterpret_cast<uint32_t*>(queue);
-    
-    // Write 3 uint32_t values
-    queueStorage[entryOffset + 0] = entryData[0];
-    queueStorage[entryOffset + 1] = entryData[1];
-    queueStorage[entryOffset + 2] = entryData[2];
-    
-    // Increment count
-    queue->m_queueCount++;
-    
+    *slot = *entry;
     return true;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_F1F8_2hr @ 0x821CF1F8 | size: 0x9C
-// Pushes a full lerp queue entry (48 bytes) into the circular queue
-// ─────────────────────────────────────────────────────────────────────────────
-bool pongLerpQueue_PushFullEntry(pongLerpQueue* queue, const pongLerpQueue* entry) {
-    // Access queue management data at high offset (addis r10, r9, 1 = +0x10000)
-    uint32_t* countPtr = reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uintptr_t>(queue) + 0x10000 - 22328
-    );
-    
-    // Check if queue is full
-    if (*countPtr >= QUEUE_CAPACITY) {
+/** pongLerpQueue_PushFullEntry @ 0x821CF1F8 | size: 0x9C */
+bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* entry) {
+    pongLerpPoint* slot = ring->PushSlot();
+    if (!slot)
         return false;
-    }
-    
-    // Get and advance write index
-    uint32_t* writeIndexPtr = reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uintptr_t>(queue) + 0x10000 - 22336
-    );
-    uint32_t writeIndex = *writeIndexPtr + 1;
-    
-    // Wrap around
-    if (writeIndex >= QUEUE_CAPACITY) {
-        writeIndex = 0;
-    }
-    
-    *writeIndexPtr = writeIndex;
-    
-    // Calculate entry offset: writeIndex * 48 bytes
-    uint32_t entryOffset = writeIndex * 48;
-    
-    // Get pointer to queue storage
-    uint8_t* queueStorage = reinterpret_cast<uint8_t*>(queue);
-    uint8_t* destEntry = queueStorage + entryOffset;
-    
-    // Copy entry data (48 bytes total)
-    const uint8_t* srcData = reinterpret_cast<const uint8_t*>(entry);
-    
-    // Copy timestamp and weight (8 bytes)
-    memcpy(destEntry, srcData, 8);
-    
-    // Copy vectors (32 bytes)
-    memcpy(destEntry + 16, srcData + 16, 16);
-    memcpy(destEntry + 32, srcData + 32, 16);
-    
-    // Increment count
-    (*countPtr)++;
-    
+    slot->CopyFrom(*entry);
     return true;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Inline .text float constants used by pongLerpQueue_8898 (from 0x820D8898)
-//   k_frameRateScale  @ 0x820D9BBC  — float multiplier applied to remote-clock
-//                                     timestamps before fctiwz (empirically ~30.0f,
-//                                     tick rate of the interpolation queue).
-//   k_frameRateBias   @ 0x8202D108  — float bias added before fctiwz (round-half).
-//   k_frameRateInv    @ 0x820D9BB8  — 1.0f / k_frameRateScale (frame period).
-//   k_epsilon         @ 0x821C9CBC  — fabs comparison epsilon for remote-pitch
-//                                    selection between m_timingA / m_timingB.
-// Per xex_excavation_tt/float_constants.txt the scale/bias form the standard
-// "multiply by frame rate, add 0.5, truncate" pattern used by the queue's
-// fctiwz round-to-int step. Exact literals remain in the recomp .rdata and
-// are forwarded here as named opaque floats; promoting them to constexpr
-// requires the .rdata emitter to surface each slot individually.
-// ─────────────────────────────────────────────────────────────────────────────
-extern "C" {
-    extern const float k_pongLerpQueue_frameRateScale; // @0x820D9BBC
-    extern const float k_pongLerpQueue_frameRateBias;  // @0x8202D108
-    extern const float k_pongLerpQueue_frameRateInv;   // @0x820D9BB8
-    extern const float k_pongLerpQueue_pitchEpsilon;   // @0x821C9CBC
+/**
+ * pongLerpQueue_ProcessLargeUpdate @ 0x820D8898 | size: 0x2F8
+ *
+ * Stores a snapshot in the state, lays the clip's frame window so that it
+ * meets the snapshot's time after `delay` seconds, and updates the flags. If
+ * the state is then not ready and +0x6C of the clip is not 1, the window is
+ * laid again from the time of the state's own object at +0x10.
+ */
+void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, pongRemoteState* state,
+                                      const pongRemoteClip* clip,
+                                      const pongLerpEntry* snapshot, float delay,
+                                      float compareLeft, float compareRight) {
+    static constexpr float kFrameRate      = 30.0f;        // @ 0x82079BBC
+    static constexpr float kFrameTime      = 1.0f / 30.0f; // @ 0x82079BB8
+    static constexpr float kScoreThreshold = 2.7f;         // @ 0x825C9CBC
 
-    // Per-player-class pitch table (atSingleton_AB08_g[player->classIndex]),
-    // indexed by pongPlayer->m_classIndex (offset +400).
-    extern const float k_pongPlayer_pitchTable[]; // base @ 0x821EAB40
+    const auto frameOf = [](float seconds) {
+        return static_cast<int32_t>(__builtin_fmaf(seconds, kFrameRate, 1.0f));
+    };
+    const auto clipFrame = [&] {
+        const void* first = ReadGuestPtr<void>(GuestPtr<void>(clip->m_unk5C), 0);
+        return frameOf(FieldAt<float>(ReadGuestPtr<void>(first, 0x10), 0x0C));
+    };
+    const auto layWindow = [&](int32_t unk134) {
+        const int16_t frames = static_cast<int16_t>(clip->m_unk1C);
+        const int32_t start  = frames - pongLerpQueue_CalculateFrameOffset(clip);
+        state->m_unk130 = static_cast<int16_t>(clip->m_unk18);
+        state->m_unk132 = frames;
+        state->m_unk134 = static_cast<int16_t>(unk134);
+        state->m_unk136 = static_cast<int16_t>(clipFrame() + clip->m_unk28 - 1);
+        state->m_unk12C = delay;
 
-    // Global timing singleton (lbl_8271A2E8): pointer to a 64-byte timing block
-    // whose +48 slot holds the current match-clock reference time.
-    extern void* g_pongMatchTiming;
+        const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
+        state->m_timeUntilStart =
+            -__builtin_fmaf(static_cast<float>(start), kFrameTime, -timeLeft) - delay;
+    };
 
-    bool pongPlayer_6AA0_g(pongPlayer* player);
-}
+    state->m_snapshot.CopyFrom(*snapshot);
+    state->m_unk0D0 = snapshot->m_position;
+    layWindow(static_cast<int32_t>(clip->m_unk24) + clipFrame() - 1);
 
-// Shape of the timing block at g_pongMatchTiming. Only the field we need.
-struct pongMatchTiming {
-    uint8_t _pad0[48];
-    float m_matchClock;  // +0x30
-};
+    const float score = g_inputScoreByPlayer[FieldAt<int32_t>(owner, 0x190)];
+    pongLerpQueue_UpdateFlags(state, std::fabs(score) < kScoreThreshold ? clip->m_unk2C
+                                                                        : clip->m_unk30);
+    state->m_unk139 = static_cast<uint8_t>(clip->m_unk64);
+    if (compareLeft < compareRight)
+        state->m_flags |= 0x01;
+    else
+        state->m_flags &= 0xFE;
+    state->m_unk124 = compareLeft;
 
-// Accessor helpers for the player state block that ProcessLargeUpdate writes.
-// The player argument is actually the owning context; its +128 byte offset is
-// where the "remote snapshot" pongLerpQueue mirror lives, and +208 is the
-// remote-velocity vector. Fields +288..+314 are the timing/state window that
-// pongPlayer_6AA0_g consumes.
-struct pongLerpEntryView {
-    float    m_timestamp;                // +0x00
-    float    m_weight;                   // +0x04
-    uint8_t  m_flags[3];                 // +0x08
-    uint8_t  _pad0[5];                   // +0x0B
-    float    m_vector1[4];               // +0x10
-    float    m_vector2[4];               // +0x20
-    float    m_vector3[4];               // +0x30
-    uint64_t m_data1;                    // +0x40
-    uint64_t m_data2;                    // +0x48
-};
-static_assert(sizeof(pongLerpEntryView) == 80, "lerp entry size");
-static_assert(offsetof(pongLerpEntryView, m_vector1) == 16, "entry vec1");
-static_assert(offsetof(pongLerpEntryView, m_data1) == 64, "entry payload");
-
-struct pongPlayerRemoteSlot {
-    uint8_t  _pad_0_127[128];
-    pongLerpEntryView m_remoteSnapshot; // +0x080 (128) — 80-byte entry
-    float    m_remoteVelocity[4];      // +0x0D0 (208) — 16-byte vector
-    uint8_t  _pad_to_288[288 - 208 - 16];
-    float    m_remoteTimeOffset;       // +0x120 (288) — timestamp - scale*frame - divisor
-    float    m_remoteDivisor;          // +0x124 (292) — incoming f1 divisor
-    uint8_t  _pad_to_300[300 - 292 - 4];
-    float    m_remoteDivisorCopy;      // +0x12C (300) — duplicated divisor
-    int16_t  m_windowStart;            // +0x130 (304)
-    int16_t  m_windowMid;              // +0x132 (306)
-    int16_t  m_windowEnd;              // +0x134 (308)
-    int16_t  m_windowTail;             // +0x136 (310)
-    uint8_t  m_windowFlags;            // +0x138 (312) — bit0 toggles on f2>=f3
-    uint8_t  m_queueIndexFlag;         // +0x139 (313) — copy of queue[+100]
-    uint8_t  m_processedFlag;          // +0x13A (314) — 1 once 6AA0_g succeeds
-};
-static_assert(offsetof(pongPlayerRemoteSlot, m_remoteVelocity)     == 208, "vel");
-static_assert(offsetof(pongPlayerRemoteSlot, m_remoteTimeOffset)   == 288, "timeOff");
-static_assert(offsetof(pongPlayerRemoteSlot, m_remoteDivisor)      == 292, "div");
-static_assert(offsetof(pongPlayerRemoteSlot, m_remoteDivisorCopy)  == 300, "divCopy");
-static_assert(offsetof(pongPlayerRemoteSlot, m_windowStart)        == 304, "w0");
-static_assert(offsetof(pongPlayerRemoteSlot, m_processedFlag)      == 314, "proc");
-
-// Queue fields that ProcessLargeUpdate reads from its first argument. These
-// are small scalars packed into the head of the pongLerpQueue control block
-// (before the 48-byte circular entries); exposing them as a typed view keeps
-// the body free of (char*)+N casts.
-struct pongLerpQueueControl {
-    uint8_t  _pad0[24];
-    uint32_t m_remoteWindowStart;   // +24  (r5)
-    int32_t  m_remoteWindowMid;     // +28  (r11, sign-ext to int16)
-    uint8_t  _pad1[36 - 28 - 4];
-    uint32_t m_remoteWindowSize;    // +36  (r8, added to frame)
-    uint32_t m_remoteWindowStride;  // +40  (r9)
-    float    m_clampTimingA;        // +44
-    float    m_clampTimingB;        // +48
-    uint8_t  _pad2[92 - 48 - 4];
-    uint32_t m_clockAddress;        // +92 — guest address of an object whose
-                                    //       table[4]->+12 holds a float frame
-    uint8_t  _pad3[100 - 92 - 4];
-    uint8_t  m_queueIndexFlag;      // +100
-    uint8_t  _pad4[108 - 100 - 1];
-    uint32_t m_mode;                // +108 — 1 means "second path bypass"
-};
-static_assert(offsetof(pongLerpQueueControl, m_remoteWindowStart)  == 24,  "qws");
-static_assert(offsetof(pongLerpQueueControl, m_remoteWindowMid)    == 28,  "qwm");
-static_assert(offsetof(pongLerpQueueControl, m_remoteWindowSize)   == 36,  "qwz");
-static_assert(offsetof(pongLerpQueueControl, m_remoteWindowStride) == 40,  "qst");
-static_assert(offsetof(pongLerpQueueControl, m_clampTimingA)       == 44,  "ca");
-static_assert(offsetof(pongLerpQueueControl, m_clampTimingB)       == 48,  "cb");
-static_assert(offsetof(pongLerpQueueControl, m_clockAddress)       == 92,  "clk");
-static_assert(offsetof(pongLerpQueueControl, m_queueIndexFlag)     == 100, "qif");
-static_assert(offsetof(pongLerpQueueControl, m_mode)               == 108, "mod");
-
-struct pongLerpQueueClockObject {
-    uint32_t m_tableAddress;
-};
-
-struct pongLerpQueueClockEntry {
-    uint8_t _pad0[12];
-    float m_currentFrame;
-};
-
-// Replicates: lwz table,0(clock); lwz entry,16(table); lfs frame,12(entry).
-static inline float pongLerpQueueClock_GetFrame(uint32_t clockAddress) {
-    const pongLerpQueueClockObject* clock =
-        pongGuestPtr<pongLerpQueueClockObject>(clockAddress);
-    const uint32_t* table = pongGuestPtr<uint32_t>(clock->m_tableAddress);
-    const pongLerpQueueClockEntry* entry =
-        pongGuestPtr<pongLerpQueueClockEntry>(table[4]);
-    return entry->m_currentFrame;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_8898 @ 0x820D8898 | size: 0x2F8 (760 bytes)
-//
-// Ingests a remote player snapshot (sourceData) into the local player's
-// interpolation slot. Copies header + 3 vectors + 16 bytes of payload, computes
-// the integer frame corresponding to the remote timestamp, calls the frame
-// offset helper to derive a window end, then sets the timing window on the
-// player. Finally it asks pongPlayer_6AA0_g whether the snapshot was accepted;
-// if not (and this isn't mode==1), it retries with the queue's own frame from
-// its clock and widens the window by -10 frames.
-//
-// Magic constants explained:
-//   +20 / +9640 / +9604 / 34953 appear in pongLerpQueue_CheckTimeWindow, not
-//   here — this function's magic numbers are all struct offsets documented in
-//   the pongPlayerRemoteSlot / pongLerpQueueControl layouts above.
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_ProcessLargeUpdate(pongPlayer* owner,
-                                      pongPlayer* remoteSlot,
-                                      pongLerpQueue* control,
-                                      const pongLerpQueue* sourceData,
-                                      float divisor,
-                                      float compareLeft,
-                                      float compareRight) {
-    auto* ctl  = reinterpret_cast<pongLerpQueueControl*>(control);
-    auto* slot = reinterpret_cast<pongPlayerRemoteSlot*>(remoteSlot);
-
-    // ── Stage 1: mirror sourceData into slot->m_remoteSnapshot (at +128) ────
-    pongLerpEntryView* dest = &slot->m_remoteSnapshot;
-    const pongLerpEntryView* source =
-        reinterpret_cast<const pongLerpEntryView*>(sourceData);
-
-    // Copy timestamp + weight scalars (stb/stfs pairs in the PPC body).
-    dest->m_timestamp = source->m_timestamp;
-    dest->m_weight    = source->m_weight;
-
-    // Copy the three 3-byte flag markers at +8/+9/+10.
-    dest->m_flags[0] = source->m_flags[0];
-    dest->m_flags[1] = source->m_flags[1];
-    dest->m_flags[2] = source->m_flags[2];
-
-    // Three 16-byte vectors copied via stvx128.
-    memcpy(dest->m_vector1, source->m_vector1, sizeof(dest->m_vector1));
-    memcpy(dest->m_vector2, source->m_vector2, sizeof(dest->m_vector2));
-    memcpy(dest->m_vector3, source->m_vector3, sizeof(dest->m_vector3));
-
-    // 16-byte payload (m_data1 + m_data2 at +0x40/+0x48 in the snapshot).
-    dest->m_data1 = source->m_data1;
-    dest->m_data2 = source->m_data2;
-
-    // The trailing stvx to player+208 stashes sourceData->m_vector1 as the
-    // remote velocity snapshot for the interpolator.
-    memcpy(slot->m_remoteVelocity, source->m_vector1,
-           sizeof(slot->m_remoteVelocity));
-
-    // ── Stage 2: derive the initial frame number from the remote clock ──────
-    const float remoteTimestamp =
-        pongLerpQueueClock_GetFrame(ctl->m_clockAddress);
-    int remoteFrame = static_cast<int>(
-        remoteTimestamp * k_pongLerpQueue_frameRateScale
-        + k_pongLerpQueue_frameRateBias);
-
-    // Call the frame-offset helper: signature (queue, totalFrames, divisor).
-    // Its result ends up in r3 and is then subtracted from the queue window
-    // midpoint (r11 = (int16)queue->m_remoteWindowMid).
-    int offset = pongLerpQueue_CalculateFrameOffset(control);
-    int16_t midpoint = static_cast<int16_t>(ctl->m_remoteWindowMid);
-    int16_t startFrame = static_cast<int16_t>(midpoint - offset);
-
-    // ── Stage 3: write the initial timing window to the player slot ─────────
-    slot->m_windowStart = static_cast<int16_t>(ctl->m_remoteWindowStart);
-    slot->m_windowMid   = midpoint;
-    slot->m_windowEnd   = startFrame;
-
-    // Convert the remote timestamp back to an int for the tail calculation.
-    // endFrame = remoteFrame + windowSize - 1.
-    int16_t windowTail = static_cast<int16_t>(
-        remoteFrame + static_cast<int>(ctl->m_remoteWindowSize) - 1);
-    slot->m_windowTail = windowTail;
-    slot->m_remoteDivisorCopy = divisor;
-
-    // Compute remoteTimeOffset = snapshotTS - matchClock
-    //                          - k_frameRateInv * (float)startFrame
-    //                          - divisor.
-    const pongMatchTiming* clk =
-        static_cast<const pongMatchTiming*>(g_pongMatchTiming);
-    float snapshotTS   = dest->m_timestamp;       // lfs f7,0(r29)
-    float matchClock   = clk->m_matchClock;       // lfs f1,48(r28)
-    float adjusted     = snapshotTS - matchClock;
-    float frameFloat   = static_cast<float>(startFrame);
-    adjusted -= k_pongLerpQueue_frameRateInv * frameFloat;
-    adjusted -= divisor;
-    slot->m_remoteTimeOffset = adjusted;
-
-    // ── Stage 4: per-class pitch selection (clampTimingA vs clampTimingB) ───
-    // player->+400 indexes into the pitch table; fabs(pitch) < epsilon picks
-    // timingA, otherwise timingB. UpdateFlags then propagates the chosen value.
-    const uint32_t classIndex = *reinterpret_cast<uint32_t*>(
-        reinterpret_cast<uintptr_t>(owner) + 400);
-    const float classPitch = k_pongPlayer_pitchTable[classIndex];
-    const bool pickTimingA = std::fabs(classPitch) < k_pongLerpQueue_pitchEpsilon;
-    const float timing = pickTimingA ? ctl->m_clampTimingA : ctl->m_clampTimingB;
-
-    // UpdateFlags is called with (player, timing). The PPC version returns
-    // two floats in f2/f3 via fpscr; we approximate by routing through the
-    // lifted helper and using its side effects on slot->m_windowFlags.
-    pongLerpQueue_UpdateFlags(
-        reinterpret_cast<pongLerpQueue*>(remoteSlot), timing);
-
-    // Copy queue->m_queueIndexFlag to the slot.
-    slot->m_queueIndexFlag = ctl->m_queueIndexFlag;
-
-    // The incoming f2/f3 values decide bit zero directly.
-    if (compareLeft < compareRight) {
-        slot->m_windowFlags =
-            static_cast<uint8_t>(slot->m_windowFlags | 0x01U);
-    } else {
-        slot->m_windowFlags =
-            static_cast<uint8_t>(slot->m_windowFlags & 0xFEU);
-    }
-
-    slot->m_remoteDivisor = divisor;
-
-    // ── Stage 5: ask the player whether the snapshot was accepted ───────────
-    const bool accepted = pongPlayer_6AA0_g(remoteSlot);
-
-    if (accepted) {
-        slot->m_processedFlag = static_cast<uint8_t>(ctl->m_mode);
-        return;
-    }
-    if (ctl->m_mode == 1) {
-        slot->m_processedFlag = 1;
+    if (pongPlayer_IsLocoStateReady(state) || clip->m_unk6C == 1) {
+        state->m_unk13A = static_cast<uint8_t>(clip->m_unk6C);
         return;
     }
 
-    // ── Stage 6: retry path — redo the frame calc from the queue's own clock
-    // with divisor=1, then widen the window by -10 frames. ─────────────────
-    const float queueTimestamp =
-        pongLerpQueueClock_GetFrame(ctl->m_clockAddress);
-    int retryFrame = static_cast<int>(
-        queueTimestamp * k_pongLerpQueue_frameRateScale
-        + k_pongLerpQueue_frameRateBias);
-
-    // Re-derive the snapshot frame too (lfs f1,12(r4_vtable_method)) and
-    // subtract from mid to get the new startFrame.
-    const float retryMidFloat =
-        pongLerpQueueClock_GetFrame(ctl->m_clockAddress);
-    int retryMidInt = static_cast<int>(
-        retryMidFloat * k_pongLerpQueue_frameRateScale
-        + k_pongLerpQueue_frameRateBias);
-    int16_t retryMid = static_cast<int16_t>(ctl->m_remoteWindowMid);
-    int16_t retryStart = static_cast<int16_t>(retryMid - retryMidInt);
-
-    slot->m_remoteDivisorCopy = divisor;
-    slot->m_windowStart = static_cast<int16_t>(ctl->m_remoteWindowStart);
-    slot->m_windowMid   = retryMid;
-    slot->m_windowEnd   = retryStart;
-
-    int16_t retryTail = static_cast<int16_t>(
-        retryFrame + static_cast<int>(ctl->m_remoteWindowStride) - 1);
-    slot->m_windowTail = retryTail;
-    // Widen window tail by -10 frames (the "addi r6,r11,-10" in retry path).
-    slot->m_windowEnd = static_cast<int16_t>(retryFrame - 10);
-
-    slot->m_processedFlag = 1;
-
-    // Recompute remoteTimeOffset with the retry frame.
-    float retrySnap    = dest->m_timestamp;
-    float retryClock   = clk->m_matchClock;
-    float retryAdj     = retrySnap - retryClock;
-    float retryFF      = static_cast<float>(retryStart);
-    retryAdj          -= k_pongLerpQueue_frameRateInv * retryFF;
-    retryAdj          -= divisor;
-    slot->m_remoteTimeOffset = retryAdj;
+    layWindow(frameOf(FieldAt<float>(GuestPtr<void>(state->m_unk010), 0x0C)) - 10);
+    state->m_unk13A = 1;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongLerpQueue_3410_g @ 0x821D3410 | size: 0x2E4
-// No pseudocode available — emitted as a valid no-op so the translation unit
-// owns the symbol. Lifts to real behaviour in a later pass.
-// ─────────────────────────────────────────────────────────────────────────────
-void pongLerpQueue_3410_g(void* queue) { (void)queue; }

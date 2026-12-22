@@ -1,0 +1,135 @@
+/**
+ * pong_player_swing_tracker.cpp — Object at +0x1EC of a player
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * Turns input into a shot target and a spin value. It owns two target grids.
+ */
+
+#include "pong_player_internal.hpp"
+
+#include <cmath>
+
+using namespace pongGuest;
+
+extern const float g_kFloatConst_5C5938;     // @ 0x825C5938  -1.0
+
+extern void pongPlayer_5F70_g(void* shotEntry);  // @ 0x821D5F70
+extern void ref_fi_FCD8(void* tracker);          // @ 0x8219FCD8
+
+/**
+ * pongSwingTracker::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
+ *
+ * Works out how far a shot at the current angle and side offset passes from
+ * 45% of the table width, and keeps that distance, at most 0.5, as the margin.
+ * An angle of zero leaves the margin alone.
+ */
+void pongSwingTracker::UpdateTimingAdjustment() {
+    vec3 target;
+    ShotEntry(m_pOwner->m_inputSlotIdx)->GetTargetPosition(&target, 0);
+
+    const float depth = TableDims()->m_extentZ * 0.9f;                      // @ 0x825C4930
+    const float halfAngle = m_angleDegrees * 0.5f * 0.017453292f;           // @ 0x82079BAC
+    const float spread = static_cast<float>(std::tan(static_cast<double>(halfAngle))) * depth;
+    if (!(std::fabs(spread) > 0.0f))
+        return;
+
+    const float shift = spread / depth * std::fabs(target.z);
+    const float distance = m_offsetX * target.x >= 0.0f ? m_offsetX + shift : shift - m_offsetX;
+    const float limit = TableDims()->m_extentX * 0.45f;                     // @ 0x82079CD8
+    if (distance < limit)
+        m_marginX = limit - distance;
+    m_marginX = ClampToRange(m_marginX, 0.0f, 0.5f);
+}
+
+/**
+ * pongSwingTracker::ProcessInputVector @ 0x821A0050 | size: 0x2A0
+ *
+ * Stores the scaled input as offset B of the owner's shot entry, updates the
+ * tracker position from it and converts X to the spin value of the entry,
+ * -31 to 31.
+ *
+ * Below a magnitude of 1 the spin is 0. Positive spin is capped at 3 and
+ * negative spin grows with |Y|. With `flags` set, spin becomes 31 while +0x80
+ * of the current input slot's entry is above 10, and is otherwise not positive
+ * when +0x9C of the entry is 3. m_unk19E2 of the owner limits it to -4 and up.
+ */
+void pongSwingTracker::ProcessInputVector(float x, float y, float z, uint8_t flags) {
+    pongBallHitData* entry = ShotEntry(m_pOwner->m_inputSlotIdx);
+    const float currentSlotValue = ShotEntry(g_currentInputSlot)->m_postHitSpeed;
+
+    const float inputX = m_scaleX * x * g_kFloatConst_5C5938;
+    const float inputY = m_scaleX * y * g_kFloatConst_5C5938;
+    entry->m_tableTargetKick.x = m_scaleZ * z;
+    entry->m_tableTargetKick.z = inputY;
+
+    vec3 target;
+    entry->GetTargetPosition(&target, 0);
+    const vec3& offset = entry->m_tableTargetKick;
+    m_position = { target.x + offset.x, target.y + offset.y, target.z + offset.z,
+                   target._pad + offset._pad };
+
+    const float side = FieldAt<float>(MatchSlots()->m_pTransform[m_pOwner->m_inputSlotIdx], 0x38);
+    const int32_t direction = side * inputX >= 0.0f ? -1 : 1;
+
+    int32_t spin = 0;
+    if (std::fabs(inputX) >= 1.0f) {
+        const float scale = direction > 0 ? 5.0f / 31.0f : 1.0f / 31.0f;  // @ 0x82079FF8, 0x82079FFC
+        const float magnitude = ClampToRange(std::fabs(inputX) * scale, 0.0f, 1.0f);
+        spin = static_cast<int32_t>(magnitude * 31.0f) * direction;
+        if (spin < 0)
+            spin -= static_cast<int32_t>(std::fabs(inputY));
+        else if (spin > 3)
+            spin = 3;
+
+        if (spin < -31)
+            spin = -31;
+        else if (spin > 31)
+            spin = 31;
+    }
+
+    if (flags) {
+        if (currentSlotValue > 10.0f)  // @ 0x825C8A50
+            spin = 31;
+        else if (entry->m_swingType == 3 && spin >= 0)
+            spin = 0;
+    }
+
+    if (m_pOwner->m_unk19E2 && spin < -4)
+        spin = -4;
+    entry->m_kickPitchOffset = spin;
+}
+
+/**
+ * pongSwingTracker::ResetTrackingState @ 0x8219FA40 | size: 0x74
+ */
+void pongSwingTracker::ResetTrackingState() {
+    m_unk0008 = g_kFloatConst_D110;
+    m_unk0004 = g_kFloatConst_D110;
+    m_unk0054 = 0;
+    m_unk0040 = g_kFloatConst_D110;
+    m_unk0056 = 0;
+    m_offsetX = g_kFloatConst_D110;
+    m_unk0055 = 0;
+    m_unk004C = g_kFloatConst_D110;
+    m_marginX = g_kFloatConst_D110;
+    m_gridA.Clear();
+    m_gridB.Clear();
+    m_unk1589 = 0;
+}
+
+/**
+ * pongSwingTracker::FinalizeServeSetup @ 0x8219F9C0 | size: 0x80
+ *
+ * Passes the byte at +0x1580 to the owner's shot entry and resets the tracker.
+ */
+void pongSwingTracker::FinalizeServeSetup() {
+    if (m_pOwner->m_inputSlotIdx != -1)
+        pongPlayer_5F70_g(ShotEntry(m_pOwner->m_inputSlotIdx));
+
+    ShotEntry(m_pOwner->m_inputSlotIdx)->m_bUseFixedTarget = m_unk1580;
+    m_pOwner->m_unk18EC = 0;
+    ResetTrackingState();
+    m_unk1588 = 0;
+    m_unk1580 = 1;
+    ref_fi_FCD8(this);
+}

@@ -24,7 +24,7 @@
  *     ├── m_pPhysicsBody    +0x0A4  physics transform/pose
  *     ├── m_pPhysicsBound   +0x0A8  phBoundCapsule for collision
  *     ├── m_pPlayerState    +0x0BC  heap-alloc'd inner state (swing, anim, recovery)
- *     ├── m_swingInputResult +0x0C8  result code from pongPlayer_BF18 swing evaluator
+ *     ├── m_swingInputResult +0x0C8  state code; 2 and 3 count as complete, 7 stops the position clamp
  *     ├── m_swingInputSlot  +0x0CC  index into the global per-player input score table
  *     ├── m_bSwingActive    +0x0C5  bool: is the player currently in a swing?
  *     ├── m_inputSlotIdx    +0x1D0  player's button/input slot index (0-based)
@@ -35,57 +35,12 @@
  *  swing data: timing, recovery, anim phase, creature state references.
  *  Most of the 0x820Cxxxx functions operate on m_pPlayerState, not pongPlayer directly.
  *
- * ── CONFIRMED FIELD OFFSETS (pongPlayer) ──────────────────────────────
+ * Field offsets are given beside each member below. They were read from the
+ * original code; the few still unknown are named m_unkXX.
  *
- *   +0x000  void**              vtable
- *   +0x004  uint32_t            m_flags
- *   +0x008  pcrCreature*        m_pCreature          debug: "creature already activated"
- *   +0x00C  ?
- *   +0x010  uint32_t*           m_pBody              (ptr; float at +12 = movement speed)
- *   +0x014  uint8_t             m_bActive            bool
- *   +0x01C  void*               m_pParent            parent/owner (flags at +20 checked)
- *   +0x02C  void*               m_pLocomotionState   R:29 W:4
- *   +0x030  void*               m_pLocoState2        R:49 W:3
- *   +0x03C  void*               m_pAnimList          R:20 W:6
- *   +0x04C  uint8_t             m_team               team/side byte, freq-written
- *   +0x050  void*               m_pGameState         R:34 W:5
- *   +0x078  pongTimingSubState* m_pSwingSubState
- *   +0x07C  pongTimingState*    m_pTimingState
- *   +0x080  pongRecoveryState*  m_pRecoveryState
- *   +0x084  ?
- *   +0x088  pongAnimState*      m_pAnimState
- *   +0x08C  pongCreatureState*  m_pCreatureState2    vtable slot6=IsActive, slot7=IsReady
- *   +0x090  ?
- *   +0x094  pongSwingData*      m_pSwingData         byte@+341, float@+344, vec3@+352
- *   +0x0A4  void*               m_pPhysicsBody       vtable slot3 called in 5FB8
- *   +0x0A8  void*               m_pPhysicsBound      phBoundCapsule, floats at +56,+60,+64,+72
- *   +0x0BC  pongPlayerState*    m_pPlayerState       heap-alloc'd inner state (R:large)
- *   +0x0C4  ?
- *   +0x0C5  uint8_t             m_bSwingActive       bool; written by SetSwingActiveState
- *   +0x0C8  int32_t             m_swingInputResult   result code from BF18 evaluator
- *   +0x0CC  int32_t             m_swingInputSlot     index into global score float array
- *   +0x0E6  uint8_t             m_bSwingCommit1      byte at +230 checked in 5890
- *   +0x0E7  uint8_t             m_bSwingCommit2      byte at +231 checked in 5890
- *   +0x1C4  pongPlayer*         m_pOpponent          opponent player ref (R:66 W:0 — set at init)
- *   +0x1CC  ?                                        R:60 W:2
- *   +0x1D0  int32_t             m_inputSlotIdx       player's button/input slot index
- *                                                    (used in vtable slot 7, 9; also as +464)
- *   +0x1EC  ?                                        R:23 W:0
- *   +0x1F0  void*               m_pActionState       passed to pongPlayer_InitActionState in Update
- *
- *   NOTE: +0x1D0 above is the MOST ACCESSED field (R:112 W:2). At first I called this
- *         m_pMatch, but Reset and Update use it as an integer input slot index.
- *         Revising to m_inputSlotIdx. The two writes are initial assignment.
- *         The 112 reads are the per-frame input polling.
- *
- * ── Global tables / constants ─────────────────────────────────────────
- *
- *   g_pInputObj          @ 0x825EAB28   — input system singleton pointer
- *   g_pLerpQueue         @ lis(-32142) + -23816 — pongLerpQueue* singleton
- *   g_pPlayerDataTable   @ lis(-32142) + -23780 — per-player 808-byte records
- *   g_pButtonStateTable  @ lis(-32142) + -23828 — button state bitfield table
- *   g_kSwingRadiusConst  @ 0x825CAEB8 + 8       — float: capsule radius or scale
- *   g_pInputScoreTable   @ lis(-32161) + -21696  — float array[inputSlot]
+ * The player state (+0xBC) is typed as pongPlayer here because the state
+ * queries were first written that way. It is a different object: its +0x04 and
+ * +0x08 are player indices, and +0x20/+0x50 are embedded animation lists.
  *
  * ── Notes ─────────────────────────────────────────────────────────────
  *
@@ -102,6 +57,10 @@
 // Forward declarations
 struct pcrCreature;
 struct pongTimingState;
+struct vec3 {
+    float x, y, z;
+    float _pad;  // 16-byte aligned on PPC AltiVec
+};
 // pongTimingSubState: swing timing sub-state (large struct, ~342+ bytes)
 struct pongTimingSubState {
     void*       vtable;           // +0x00
@@ -114,15 +73,13 @@ struct pongTimingSubState {
     int16_t     m_swingSubFrame;  // +0x154 (340) — frame count for the timing fraction
     uint8_t     _pad156[2];       // +0x156..+0x157
     uint8_t     m_locoFlags;      // +0x158 (344) — loco flags (bit 3=0x8, bit 2=0x4)
+    uint8_t     _pad159[39];      // +0x159..+0x17F
+    vec3        m_targetPosition; // +0x180 (384) written by game_D468
 };
 struct pongRecoveryState;
 struct pongAnimState;
 struct pongCreatureState;
 struct pongPlayerState;
-struct vec3 {
-    float x, y, z;
-    float _pad;  // 16-byte aligned on PPC AltiVec
-};
 
 struct pongSwingData {
     uint32_t vtable_ptr;       // +0x000 guest vtable address
@@ -169,18 +126,33 @@ struct pongTimingState {
 
 // ── Sub-struct: pongRecoveryState ────────────────────────────────────────
 struct pongRecoveryState {
-    uint8_t     _pad00[28];      // +0x00..+0x1B
-    int32_t     m_stateCode;     // +0x1C (28)  state code (0=idle)
-    int32_t     m_serverFlag;    // +0x20 (32)  server flag (1=serving)
-    void*       m_pFollowAction; // +0x24 (36)  follow-up action pointer
-    uint8_t     _pad28[4];       // +0x28..+0x2B
+    uint32_t    m_unk00;         // +0x00
+    int32_t     m_playerIndex;   // +0x04  bit number in the 0x1002 message mask
+    void*       m_pCreature;     // +0x08  slot index at +0xCC
+    void*       m_pClips;        // +0x0C  array of clip pointers
+    uint16_t    m_clipCount;     // +0x10
+    uint8_t     _pad12[2];       // +0x12
+    void*       m_pAlternateClips;   // +0x14  array of clip pointers
+    uint16_t    m_alternateClipCount; // +0x18
+    uint8_t     _pad1A[10];      // +0x1A..+0x23
+    void*       m_pFollowAction; // +0x24 (36)  clip in progress, null when none
+    int32_t     m_transformIndex; // +0x28  index into the clip's transform list, -1 when reset
     uint8_t     m_bForceBlock;   // +0x2C (44)  force-block flag
-    uint8_t     _pad2D[35];      // +0x2D..+0x4F
+    uint8_t     _pad2D[3];       // +0x2D..+0x2F
+    float       m_startTime;     // +0x30  clock value when the clip started, -1 when reset
+    uint8_t     _pad34[12];      // +0x34..+0x3F
+    vec3        m_startPosition; // +0x40
     vec3        m_vec0;          // +0x50 (80)  recovery target vector slot A
-    vec3        m_vec1;          // +0x60 (96)  recovery target vector slot B
+    vec3        m_vec1;          // +0x60 (96)  recovery target vector slot B;
+                                 //   also read as an event callback by 0x820DD388 (kind at +0x6C)
     vec3        m_recoveryVec;   // +0x70 (112) stored recovery position vector
-    uint8_t     _pad80[44];      // +0x80..+0xAB
+    uint8_t     _pad80[40];      // +0x80..+0xA7
+    float       m_unkA8;         // +0xA8  reset and started together with m_recoveryTimer
     float       m_recoveryTimer; // +0xAC (172) — compared vs g_recoveryTimerThreshold
+    uint8_t     _padB0[24];      // +0xB0..+0xC7
+    int32_t     m_unkC8;         // +0xC8  -1 when reset
+    uint32_t    m_unkCC;         // +0xCC
+    uint32_t    m_unkD0;         // +0xD0
 };
 
 // ── Sub-struct: pongAnimState ────────────────────────────────────────────
@@ -213,91 +185,100 @@ struct pongCreatureState {
 
 
 // ── Outer class: pongPlayer ───────────────────────────────────────────────
+// The vtable (0x8203A43C) is modelled as a plain pointer, so no method here is
+// declared virtual; the slot of each virtual function is given in its comment.
 struct pongPlayer {
-    // ── atSingleton base ────────────────────────────────────────────────
     void**              vtable;              // +0x000
     uint32_t            m_flags;             // +0x004
     pcrCreature*        m_pCreature;         // +0x008
-    uint32_t            _unk_0x00C;          // +0x00C
+    uint32_t            m_unk00C;            // +0x00C
     uint32_t*           m_pBody;             // +0x010  body/transform (float at +12 = speed)
     uint8_t             m_bActive;           // +0x014
-    uint8_t             _pad0[7];
-    void*               m_pParent;           // +0x01C
-    uint8_t             _pad1[12];
-    void*               m_pLocomotionState;  // +0x02C
-    void*               m_pLocoState2;       // +0x030
-    uint8_t             _pad2[12];
-    void*               m_pAnimList;         // +0x03C
-    uint8_t             _pad3[4];            // +0x040
-    float               m_swingPhaseInput;   // +0x044 (+68) animation phase for swing timing
-    float               m_swingDirectionAdj; // +0x048 (+72) directional adjustment value
-    uint8_t             m_team;              // +0x04C
-    uint8_t             _pad4[3];
-    float               m_swingTimingClamp;  // +0x050 (+80) swing timing adjustment [0,1]
-    uint8_t             _pad5[32];
-    pongTimingSubState* m_pSwingSubState;    // +0x078
+    uint8_t             _pad015[7];          // +0x015
+    void*               m_pParent;           // +0x01C  (player state) owner passed to the animation nodes
+    uint32_t            m_unk020;            // +0x020  (player state) start of an embedded animation list
+    uint8_t             m_unk024;            // +0x024  0: SaveDrawData logs "player is not active"
+    uint8_t             _pad025[7];          // +0x025
+    uint8_t             m_bActivated;        // +0x02C  0: Update logs "player is not active"
+    uint8_t             _pad02D[3];          // +0x02D
+    void*               m_pLocoState2;       // +0x030  matrix at +0x20
+    uint8_t             _pad034[28];         // +0x034
+    uint32_t            m_unk050;            // +0x050  (player state) start of a second animation list
+    uint8_t             _pad054[16];         // +0x054
+    pongTimingSubState* m_pSwingSlots[5];    // +0x064  (player state) swings that 0x820CBF18 selects from
+    pongTimingSubState* m_pSwingSubState;    // +0x078  selected swing
     pongTimingState*    m_pTimingState;      // +0x07C
     pongRecoveryState*  m_pRecoveryState;    // +0x080
-    uint32_t            _unk_0x084;          // +0x084
+    uint32_t            m_unk084;            // +0x084
     pongAnimState*      m_pAnimState;        // +0x088
     pongCreatureState*  m_pCreatureState;    // +0x08C  (IsCreatureStateReady, D660)
     pongCreatureState*  m_pCreatureState2;   // +0x090  (IsCreatureState2Active, D6B8)
     pongSwingData*      m_pSwingData;        // +0x094  byte@+341, float@+344, vec3@+352
-    uint8_t             _pad6[12];
+    uint8_t             _pad098[12];         // +0x098
     void*               m_pPhysicsBody;      // +0x0A4  vtable slot3 = physics pose update
     void*               m_pPhysicsBound;     // +0x0A8  phBoundCapsule; floats +56,+60,+64,+72
-    uint8_t             _pad7_AC[4];         // +0x0AC
+    int32_t             m_swingSelectResult; // +0x0AC  (player state) last result of 0x820CBF18
     float               m_animTimer;         // +0x0B0  compared vs g_recoveryTimerThreshold in D228
-    uint8_t             _pad7_B4[8];         // +0x0B4
+    uint8_t             _pad0B4[8];          // +0x0B4
     pongPlayerState*    m_pPlayerState;      // +0x0BC
-    uint8_t             _pad8[8];
-    uint8_t             m_bSwingActive;      // +0x0C5  logged by SetSwingActiveState
-    uint8_t             _pad9[2];
-    int32_t             m_swingInputResult;  // +0x0C8  result code: 0=idle,2=restart,3-4=log,5=swing
-    int32_t             m_swingInputSlot;    // +0x0CC  index into g_pInputScoreTable[]
-    uint8_t             _pad10[249];
+    uint8_t             _pad0C0[4];          // +0x0C0
+    uint8_t             m_unk0C4;            // +0x0C4  cleared by ProcessSwingDecision when no swing starts
+    uint8_t             m_bSwingActive;      // +0x0C5  a swing is queued ("Player %d is queueing a swing")
+    uint8_t             _pad0C6[2];          // +0x0C6
+    int32_t             m_swingInputResult;  // +0x0C8  state code
+    int32_t             m_swingInputSlot;    // +0x0CC  index into g_inputScoreByPlayer[]
+    float               m_serveSpeed;        // +0x0D0  written on the opponent object by UpdateServeSpeed
+    uint8_t             _pad0D4[18];         // +0x0D4
     uint8_t             m_bSwingCommit1;     // +0x0E6 (+230) — checked in 5890_g
     uint8_t             m_bSwingCommit2;     // +0x0E7 (+231)
-    uint8_t             _pad11[212];         // +0x0E8..+0x1BB
+    uint8_t             _pad0E8[16];         // +0x0E8
+    void*               m_pDebugDrawObject;  // +0x0F8  registered for debug drawing when non-null
+    uint8_t             _pad0FC[192];        // +0x0FC..+0x1BB
     void*               m_pDrawData;         // +0x1BC (+444) draw/render data object
-    uint8_t             _pad11b[4];          // +0x1C0..+0x1C3
+    uint32_t            m_unk1C0;            // +0x1C0  passed to 0x8219EF38
     pongPlayer*         m_pOpponent;         // +0x1C4 (+452) R:66 W:0 — set once at init
-    uint32_t            _unk_0x1C8;          // +0x1C8
-    uint32_t            _unk_0x1CC;          // +0x1CC
+    uint32_t            m_unk1C8;            // +0x1C8
+    int32_t             m_playMode;          // +0x1CC  written by pongPlayer_5C00_g; 2, 3 and 4 allow a swing
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
-                                             //   MOST ACCESSED (R:112); per-frame input polling
-    uint8_t             _pad12[20];
-    void*               _unk_0x1E8;          // +0x1E8
-    uint32_t            _unk_0x1EC;          // +0x1EC
+    uint8_t             _pad1D4[20];         // +0x1D4
+    void*               m_unk1E8;            // +0x1E8
+    void*               m_pSwingTracker;     // +0x1EC  passed to 0x8219EF38 and 0x8219F2A0
     void*               m_pActionState;      // +0x1F0 (+496) — passed to pongPlayer_InitActionState
+    void*               m_pMessageHandler;   // +0x1F4  serve flag at +0x16B
+    uint8_t             _pad1F8[5644];       // +0x1F8..+0x1803
+    void*               m_pCreatureSlots[4]; // +0x1804
+    uint8_t             _pad1814[44];        // +0x1814
+    void*               m_unk1840;           // +0x1840  +4 of this object is registered for debug drawing
+    uint8_t             _pad1844[104];       // +0x1844
+    uint32_t            m_unk18AC;           // +0x18AC  cleared by UpdateCreatureSlotAnims
+    float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
+    float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
+    uint8_t             m_unk18B8;           // +0x18B8
+    uint8_t             _pad18B9[51];        // +0x18B9
+    uint8_t             m_unk18EC;           // +0x18EC  cleared by FinalizeServeSetup
+    uint8_t             _pad18ED[131];       // +0x18ED
+    float               m_unk1970;           // +0x1970
+    float               m_unk1974;           // +0x1974
+    uint8_t             _pad1978[17];        // +0x1978
+    uint8_t             m_unk1989;           // +0x1989  set while a reset is pending (pongPlayer_62C0_g)
+    uint8_t             _pad198A[34];        // +0x198A
+    float               m_unk19AC;           // +0x19AC
+    uint8_t             _pad19B0[50];        // +0x19B0
+    uint8_t             m_unk19E2;           // +0x19E2  non-zero limits the spin value to [-4, 31]
+    uint8_t             _pad19E3[10];        // +0x19E3
+    uint8_t             m_unk19ED;           // +0x19ED
+    uint8_t             _pad19EE[5];         // +0x19EE
+    uint8_t             m_bNetDirtyEnabled;  // +0x19F3  network dirty tracking enabled
+    uint32_t            m_netDirtyFlags;     // +0x19F4  network dirty bitfield
 
-    // ── Additional reconstructed fields ─────────────────────────────────
-    // These fields are accessed by later-lifted functions. Placed here to
-    // compile; exact struct offsets TBD (past end of confirmed layout).
-    uint8_t             m_courtSide;         // court side byte
-    float               m_lerpValue;         // lerp interpolation state
-    int32_t             m_slotIndex;         // match slot index
-    uint32_t            m_playerFlags;       // player state flags
-    float               m_swingStrengthX;    // swing strength X component
-    float               m_swingStrengthY;    // swing strength Y component
-    void*               m_pShotState;        // shot state sub-object
-    uint32_t            m_creatureSlotCounter; // creature slot anim counter
-    void**              m_creatureSlots;     // creature slot array (4 pointers)
-    float               m_shotSpeed;         // computed shot speed
-    float               m_courtHalfWidthX;   // court half-width X
-    float               m_courtHalfWidthZ;   // court half-width Z
-    uint8_t             m_bVisible;          // draw visibility flag
-    uint8_t             m_bNetDirtyEnabled;  // network dirty tracking enabled
-    uint32_t            m_netDirtyFlags;     // network dirty bitfield
+    void ScalarDtor(int flags);              // slot 0 — @ 0x8218B3C0
+    bool IsMatchSlotValid() const;           // slot 1 — @ 0x8218EDB0
+    void Update();                           // slot 3 — @ 0x8218CF08
+    void CheckButtonInput();                 // slot 7 — @ 0x8218EE10
+    void UpdateReplay();                     // slot 8 — @ 0x8218E178
+    void OnButtonReleased();                 // slot 9 — @ 0x821935B8
 
-    // ── Vtable methods (confirmed slots) ───────────────────────────────
-    virtual ~pongPlayer();                               // slot 0
-    virtual void ScalarDtor(int flags);                  // slot 1
-    virtual void Process(float dt);                      // slot 2
-    virtual void CheckButtonInput();                     // slot 7 — @ 0x8218EE10
-    virtual void OnButtonReleased();                     // slot 9 — @ 0x821935B8
-
-    // ── State query methods (0x820Cxxxx block) ─────────────────────────
+    // ── State queries (pong_player_state.cpp) ──────────────────────────
     bool IsSwingTimerActive()     const;  // @ 0x820CD550
     bool IsRecovering()           const;  // @ 0x820CD598
     bool IsSwingPhaseBlocked()    const;  // @ 0x820CD5F0
@@ -306,99 +287,56 @@ struct pongPlayer {
     bool CanAcceptSwingInput()    const;  // @ 0x820CC3C8
     bool IsBeforeSwingPeak()      const;  // @ 0x820CDCD8
     bool IsSwingApexReached()     const;  // @ 0x820CDA58
-    bool IsSwingSystemIdle()       const;  // @ 0x820CDDC0
-    bool IsInReturnPosition()     const;                 // @ 0x820CDE98
-    bool IsActionComplete()       const;                 // @ 0x820C7890
-    bool CheckOpponentSwingApex() const;                 // @ 0x820C5890 (approx)
-
-
-    // ── Swing execution ─────────────────────────────────────────────────
-    void CancelSwing();                                   // @ 0x820CD908
-    void ProcessSwingDecision(int r4, int r5,
-                              bool cancelFirst,
-                              const vec3* pTargetVec,
-                              int r7);                   // @ 0x820C7038
-    void SetupRecoverySlots(const vec3* pSlotA,
-                            const vec3* pSlotB);          // @ 0x820C7248
-    void SetSwingActiveState(bool active);                // @ 0x820C7C78
-
-    // ── Per-frame update ────────────────────────────────────────────────
-    void UpdatePhysicsAndSwingInput();                    // @ 0x820C5FB8
-    void UpdateAnimationState();                          // @ 0x820CD228
+    bool IsSwingSystemIdle()      const;  // @ 0x820CDDC0
+    bool IsInReturnPosition()     const;  // @ 0x820CDE98
     void GetSwingTargetVector(vec3* out,
                               pongPlayer* state) const;   // @ 0x820CD7B0
-    void ProcessInputVector(float x, float y, float z,
-                            uint8_t flags);               // @ 0x821A0050
+    void CancelSwing();                                   // @ 0x820CD908
+    void UpdateAnimationState();                          // @ 0x820CD228
+    bool IsLocomotionReady() const;                       // @ 0x82192578
+    bool CheckOpponentSwingApex() const;                  // @ 0x82195890
 
-    // ── Additional methods (lifted batches) ──────────────────────────────
-    void UpdateSwingTimingAdjustment();
-    void UpdatePositionFromSwingTarget();
-    void InitializeCollisionGrid(int r4, uint8_t metadataByte);
-    void SetPlayerSide(uint8_t side);
-    bool LerpTowardsTarget(float target, float rate, float deltaTime);
-    bool IsRecoveryTimerBelowThreshold() const;
-    void* GetStateObjectByIndex(uint32_t index) const;
-    float GetSwingPhaseValue() const;
-    bool IsSwingInputBlocked() const;
-    float GetAnimationBlendWeight() const;
-    float GetCurrentSwingStrength() const;
-    bool IsMatchSlotValid() const;
-    void UpdateSwingTrajectory();
-    void UpdateCreatureSlotAnims(uint8_t resetFlag);
-    void InitMovementAndContact();
-    void ResetSwingSlotEntries(void* slotsBase);
-    void ComputeShotSpeedForType(float inputPower);
-    void NotifySlotChangeAndSync(void* slotsBase, uint32_t slotIndex,
-                                 uint32_t columnIndex);
-    void UpdateServeSpeed();
-    void InitializeReplaySnapshot(void* outSnapshot);
-    void ClampMovementToCourtBounds(float* delta);
-    void SaveDrawData();
-    int CompareTypeNames(void* a, void* b);
-    bool IsLocomotionReady() const;
-    void ResetServePosition();
-    int GetFrameIndexDelta(void* frameData);
-    void ComputePositionWithOffsets(void* inputData);
-    void ComputePositionWithOffset();
-    bool CheckHandednessDifference();
-    void SyncByteField(void* target, void* source);
-    void SyncFloatField(void* target, void* source);
-    void UpdateDirtyFlags(void* obj, uint8_t forceReset);
-    void MarkNetDirtyPosition();
-    void MarkNetDirtyRotation();
-    void MarkNetDirtyVelocity();
-    void MarkNetDirtyAnimation();
-    void MarkNetDirtyShotState();
-    void MarkNetDirtyStamina();
-    void MarkNetDirtyScore();
-    void VtMarkNetDirtyPosition();
-    void VtMarkNetDirtyRotation();
-    void VtMarkNetDirtyVelocity();
-    void VtMarkNetDirtyAnimation();
-    void VtMarkNetDirtyShotState();
-    void VtMarkNetDirtyStamina();
-    void VtMarkNetDirtyScore();
+    // ── Recovery (pong_player_recovery.cpp) ────────────────────────────
+    bool IsActionComplete()       const;                  // @ 0x820C7890
+    void SetupRecoverySlots(const vec3* pSlotA,
+                            const vec3* pSlotB);          // @ 0x820C7248
 
-    void SyncFieldWithCallback(void* target, void* source);
-    void ResetShotSyncFields(void* shotState, uint8_t clearNetFlags);
-    void ResetShotTrackingState();
-    void ClearSwingTrajectoryData(void* trajectoryBlock);
-    void ResetSwingTrackingState();
-    void FinalizeServeSetup();
-    void* LookupElementByFloatKey(void* table, float key);
-    void RegisterDebugDrawEntries();
+    // ── Per-frame update and swing decision (pong_player.cpp) ───────────
+    void UpdatePhysicsAndSwingInput();                    // @ 0x820C5FB8
+    void ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
+                              bool cancelFirst,
+                              const vec3* pTargetVec);    // @ 0x820C7038
+    void SetSwingActiveState(bool active);                // @ 0x820C7C78
+    void UpdateCreatureSlotAnims(uint8_t resetFlag);      // @ 0x821987B0
+    void SaveDrawData();                                  // @ 0x8218E860
+    void RegisterDebugDrawEntries();                      // @ 0x8218BB38
+    void UpdateOpponentBoundTransform();                  // @ 0x82194C08
 
-    // ── Additional methods (batch: pongPlayer small functions) ────────────
-    void Update();                                           // @ 0x8218CF08
-    void UpdateReplay();                                     // @ 0x8218E178
-    void ResetSwingDisplayValues();                          // @ 0x821A7038
-    void FindRegisteredListener(void* unused, void* target); // @ 0x8218AED0
-
-    // ── Additional methods (batch 10: medium pongPlayer functions) ──────
-    void UpdateOpponentBoundTransform();                      // @ 0x82194C08
+    // ── Shots and serves (pong_player_shot.cpp) ────────────────────────
+    void UpdateSwingTrajectory();                         // @ 0x82192CD0
+    void InitMovementAndContact();                        // @ 0x82195D50
+    void UpdateServeSpeed();                              // @ 0x8218CD48
+    void ResetServePosition();                            // @ 0x821936D8
     void UpdateOpponentSwingTiming(float swingDir, float swingPower); // @ 0x82193738
-    static void ResetButtonSlotTrackingData(void* buttonStateBase, int slotIndex); // @ 0x821C9918
-    void SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMovement); // @ 0x82195598
+    void SendServeOrMovementMessage(vec3* targetVec,
+                                    uint8_t hasDirectMovement);       // @ 0x82195598
+
+    // ── Network dirty flags (pong_player_net.cpp) ──────────────────────
+    // The Vt variants are the thunks at 0x82199188..0x821991E8.
+    void MarkNetDirtyPosition();                          // @ 0x82198AC0
+    void MarkNetDirtyRotation();                          // @ 0x82198AE0
+    void MarkNetDirtyVelocity();                          // @ 0x82198B00
+    void MarkNetDirtyAnimation();                         // @ 0x82198B20
+    void MarkNetDirtyShotState();                         // @ 0x82198B40
+    void MarkNetDirtyStamina();                           // @ 0x82198B60
+    void MarkNetDirtyScore();                             // @ 0x82198B80
+    void VtMarkNetDirtyPosition();                        // @ 0x82199188
+    void VtMarkNetDirtyRotation();                        // @ 0x82199198
+    void VtMarkNetDirtyVelocity();                        // @ 0x821991A8
+    void VtMarkNetDirtyAnimation();                       // @ 0x821991B8
+    void VtMarkNetDirtyShotState();                       // @ 0x821991C8
+    void VtMarkNetDirtyStamina();                         // @ 0x821991D8
+    void VtMarkNetDirtyScore();                           // @ 0x821991E8
 };
 
 // ── Inner heap state: pongPlayerState ────────────────────────────────────
@@ -410,6 +348,10 @@ struct pongPlayer {
 //       here for compile-time typing. The 0x820CDxxx state queries are
 //       declared once, on pongPlayer.
 struct pongPlayerState : pongPlayer {
+    // On this object +0x08 holds the player index, not a pointer.
+    int32_t PlayerIndex() const {
+        return static_cast<int32_t>(reinterpret_cast<uintptr_t>(m_pCreature));
+    }
 };
 
 
@@ -418,8 +360,8 @@ extern const float g_recoveryTimerThreshold; // @ 0x8202D108
 extern const float g_swingPhaseThreshold;    // @ 0x8202D110
 extern const float g_kZero;                  // @ 0x8202D110
 extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
-extern const vec3  g_hitVectorFlip;
-extern void*       g_geomSingleton;
+extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
+extern void*       g_geomSingleton;         // @ 0x825EAB28  same object as g_input_obj_ptr
 extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
@@ -432,32 +374,3 @@ void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820
 bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
 extern "C" void pongPlayer_9CD0_g(void* courtData, int playerIndex,
                                   void* outLower, void* outUpper);    // @ 0x821C9CD0
-
-// ── Batch: NetSyncFloat record helpers (0x82199Cxx family) ─────────────
-// These operate on a NetSyncFloatRec — a sync-tracked float field used by the
-// shot/stamina/score sub-records.  Layout (inferred from callers & SyncFloatField):
-//   +0x00  float    m_currentValue      // current float value
-//   +0x04  void*    m_callbackArg        // passed to m_onChange when value changes
-//   +0x08  void*    m_onChange           // optional change callback (uint8_t *after all)
-//   +0x18  uint8_t  m_updateInhibit      // if != 0 the value is never written by 9C08/9C90
-// Note: callers pass the RECORD BASE as r3; the asm does `addi r3,r3,8` internally
-// to land on m_currentValue before invoking SyncFloatField(this+8, &local).
-extern void pongPlayer_DecrementSyncedFloatClamped(void* syncRec, float deltaMagnitude);        // 9C08_g
-extern void pongPlayer_SetSyncedFloatClamped(void* syncRec);                                    // 9C90_g (uses m_currentValue)
-extern void pongPlayer_AddToSyncedFloatClamped(void* syncRec, float delta, uint32_t bitSlot);   // 9AE0_g
-
-// ── Batch 10 function declarations ──────────────────────────────────────
-extern void pongPlayer_E640_g(void* gridSubObj);                     // ClearSwingSlotGrid @ 0x8219E640
-extern void pongPlayer_E590_g(float* lerpFactors, uint8_t flip,
-                               float* outPos, float* boundsA,
-                               float* boundsB, float* offset);       // InterpolateGridPosition @ 0x8219E590
-extern void pongPlayer_3628_g(pongPlayer* player, uint8_t flip);     // SetServeSideFlip @ 0x82193628
-extern bool pongPlayer_6050_p46(int32_t swingType);                  // IsSwingType @ 0x821D6050
-extern void pongPlayer_0F10_g(void* stateObj, float* outSign,
-                               float deadZone);                       // GetCourtSideSign @ 0x821A0F10
-extern void pongPlayer_76E8_g(void* swingHistory);                   // InitSwingHistorySlots @ 0x821A76E8
-extern void pongPlayer_AE10_g(void* slotsBase, int32_t slotId,
-                               int32_t column);                       // RemoveSlotEntry @ 0x8218AE10
-extern void pongPlayer_4438_fw(void* transObj);                      // UpdateTransitionBlend @ 0x82384438
-extern void pongPlayer_D6C8_fw(void* animTransObj);                  // ResetAnimTransitionState @ 0x8239D6C8
-extern void pongPlayer_06A0_g(float* outVec, pongPlayer* player);   // ComputeSwingTargetDelta @ 0x821906A0

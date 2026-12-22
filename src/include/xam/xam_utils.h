@@ -1,134 +1,67 @@
-#pragma once
-
 /**
- * Xbox 360 XAM Utility Functions
- * Rockstar Presents Table Tennis
- * 
- * Various XAM helper functions for state management, list operations,
- * and flag checking.
+ * xam_utils.h - network session helpers and launch functions
+ * Rockstar Presents Table Tennis (Xbox 360)
+ *
+ * The functions come from several classes whose names are not known. Objects
+ * are in the original's layout, with 32-bit guest addresses.
  */
 
-#include <stdint.h>
+#pragma once
+
 #include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/**
- * xam_4780 @ 0x82574780 | size: 0xBC
- * 
- * Cleans up and resets multiple linked lists in a manager structure.
- * Iterates through an array of lists, calling cleanup on each entry,
- * then unlinking all nodes.
- * 
- * @param manager Pointer to manager object containing list arrays
- */
-void xam_4780(void* manager);
+/* ── User and session objects ────────────────────────────────────────────── */
 
-/**
- * xam_9608_g @ 0x82369608 | size: 0x60
- * 
- * Checks multiple flag conditions to determine if an operation is allowed.
- * Returns true if any of three conditions are met:
- * - Field at +36 is non-negative
- * - Byte flag at +76 is clear AND bit 6 of byte at +436 is set
- * 
- * @param obj Pointer to object with flag fields
- * @return true if operation is allowed, false otherwise
- */
-bool xam_9608_g(void* obj);
+bool xam_9608_g(const void* object);                         /* @ 0x82369608 */
+/** True if the object's user has an Xbox Live privilege. @ 0x82369758 */
+bool xam_9758_g(const void* object, uint32_t privilege);
+bool xam_F440_g(const void* object);                         /* @ 0x8236F440 */
+bool xam_F460_g(const void* object);                         /* @ 0x8236F460 */
+bool xam_F480(const void* object);                           /* @ 0x8236F480 */
+bool xam_F4A0_g(const void* object);                         /* @ 0x8236F4A0 */
+bool xam_F4C0_g(const void* object);                         /* @ 0x8236F4C0 */
+bool xam_5FF8_w(const void* object);                         /* @ 0x82425FF8 */
 
-/**
- * xam_F460_g @ 0x8236F460 | size: 0x20
- * 
- * Checks if bit 16 of the field at offset +36 is set.
- * Simple flag test function.
- * 
- * @param obj Pointer to object
- * @return true if bit 16 is set, false otherwise
- */
-bool xam_F460_g(void* obj);
+/** Flags for creating an Xbox Live session. @ 0x8236FB20 and 0x8236FC58 */
+uint32_t xam_FB20_g(int32_t sessionKind, const void* properties, uint32_t slotFlags, bool bRanked);
+uint32_t xam_FC58(const void* session);
 
-/**
- * xam_F2D8_g @ 0x8236F2D8 | size: 0x80
- * 
- * Searches for a matching string in an array of string entries.
- * Each entry is 40 bytes. Returns true if a match is found.
- * 
- * @param obj Pointer to object containing string array
- * @param searchStr String to search for
- * @return true if string is found, false otherwise
- */
-bool xam_F2D8_g(void* obj, const char* searchStr);
+/* ── Named records of a session ──────────────────────────────────────────── */
 
-/**
- * xam_FC58 @ 0x8236FC58 | size: 0x74
- * 
- * Combines multiple flag bits into a result value.
- * Calls another function and ORs the result with extracted flag bits.
- * 
- * @param obj Pointer to object with flag fields
- * @return Combined flag value
- */
-uint32_t xam_FC58(void* obj);
+bool xam_F2D8_g(const void* session, const char* name);      /* @ 0x8236F2D8 */
+bool SinglesNetworkClient_F358_g(const void* session, const char* name);   /* @ 0x8236F358 */
+int32_t xam_00A0_g(const void* session, const char* name);   /* @ 0x823700A0 */
+void* xam_01A8_g(const void* session, const char* name);     /* @ 0x823701A8 */
 
-/**
- * xam_01A8_g @ 0x823701A8 | size: 0x98
- * 
- * Calculates a pointer into one of two arrays based on string matching.
- * Returns NULL if no match is found.
- * 
- * @param obj Pointer to object containing arrays
- * @param str String to search for
- * @return Pointer to matching entry, or NULL if not found
- */
-void* xam_01A8_g(void* obj, const char* str);
+/* ── Property lists ──────────────────────────────────────────────────────── */
 
-/**
- * xam_18A0_fw @ 0x823718A0 | size: 0x5C
- * 
- * Constructor/initializer for a worker object.
- * Sets up vtable pointer and initializes fields.
- * 
- * @param obj Pointer to object to initialize
- */
-void xam_18A0_fw(void* obj);
+int32_t xam_2030_g(const void* properties, uint32_t id);     /* @ 0x82372030 */
+bool xam_1F78_g(const void* properties, int32_t index);      /* @ 0x82371F78 */
+const void* xam_2560_g(const void* properties, int32_t index);   /* @ 0x82372560 */
 
-/**
- * xam_1978_wrh @ 0x82371978 | size: 0x68
- * 
- * Decrements a reference count and performs cleanup if it reaches zero.
- * Returns the calculated value from flags.
- * 
- * @param obj Pointer to object with reference count
- * @return Calculated flag value
- */
-uint32_t xam_1978_wrh(void* obj);
+/* ── Asynchronous task ───────────────────────────────────────────────────── */
 
-/**
- * xam_1F78_g @ 0x82371F78 | size: 0x60
- * 
- * Tests if a specific bit is set in a 64-bit bitfield.
- * Returns true if the bit at the given index is set.
- * 
- * @param obj Pointer to object containing bitfield
- * @param bitIndex Index of bit to test (0-63)
- * @return true if bit is set, false otherwise
- */
-bool xam_1F78_g(void* obj, int32_t bitIndex);
+void* xam_52F8_g(void* task);                                /* @ 0x823752F8 */
+void* xam_18A0_fw(void* task);                               /* @ 0x823718A0 */
+uint32_t xam_1978_wrh(void* task);                           /* @ 0x82371978 */
+bool sysMemSimpleAllocator_7EA8_p44(void* lock);             /* @ 0x82187EA8 */
 
-/**
- * xam_9758_g @ 0x82369758 | size: 0x9C
- * 
- * Validates a string parameter and checks if it's valid.
- * Returns true if validation succeeds.
- * 
- * @param obj Pointer to object
- * @param str String to validate
- * @return true if validation succeeds, false otherwise
- */
-bool xam_9758_g(void* obj, const char* str);
+/* ── XAM library ─────────────────────────────────────────────────────────── */
+
+/** XEnumerate. @ 0x82567948 */
+uint32_t xam_7948_g(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
+                    void* overlapped);
+/** XUserCheckPrivilege. @ 0x8257B1A8 */
+uint32_t xam_B1A8(uint32_t userIndex, uint32_t privilege, int32_t* pResult);
+/** XLaunchNewImage. @ 0x82569010 */
+void xam_9010_h(const char* path, uint32_t flags);
+/** XShowDirtyDiscErrorUI. @ 0x825670E0 */
+void xam_70E0(uint32_t userIndex);
 
 #ifdef __cplusplus
 }

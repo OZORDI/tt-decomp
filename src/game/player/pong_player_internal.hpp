@@ -1,0 +1,368 @@
+/**
+ * pong_player_internal.hpp — declarations shared by the pong_player*.cpp files
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * Holds the overlays of the objects that the player code works on besides
+ * pongPlayer itself, the helpers for reading guest memory, and the externs
+ * that more than one of these files needs. Offsets are PPC32 offsets.
+ */
+
+#pragma once
+
+#include "pong_player.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/pong_controls.hpp"
+
+// ── Guest memory helpers ─────────────────────────────────────────────────
+// For raw memory that has no typed overlay: pointers there are 32-bit guest
+// addresses.
+namespace pongGuest {
+
+template <typename T>
+inline T* GuestPtr(uint32_t address) {
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+}
+
+template <typename T>
+inline T& FieldAt(void* object, uint32_t byteOffset) {
+    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + byteOffset);
+}
+
+template <typename T>
+inline const T& FieldAt(const void* object, uint32_t byteOffset) {
+    return *reinterpret_cast<const T*>(static_cast<const uint8_t*>(object) + byteOffset);
+}
+
+template <typename T>
+inline T* ReadGuestPtr(const void* object, uint32_t byteOffset) {
+    return GuestPtr<T>(FieldAt<uint32_t>(object, byteOffset));
+}
+
+// Calls virtual function `slot` (vtable byte offset / 4) of a guest object.
+template <typename Result = void, typename... Args>
+inline Result CallVirtual(void* object, uint32_t slot, Args... args) {
+    using Method = Result (*)(void*, Args...);
+    void* function = ReadGuestPtr<void>(ReadGuestPtr<void>(object, 0), slot * 4);
+    return reinterpret_cast<Method>(function)(object, args...);
+}
+
+// One-bit mask as PPC `slw` builds it: shifts of 32..63 give 0.
+inline uint8_t SlotMask(uint32_t slot) {
+    return static_cast<uint8_t>((slot & 0x20) ? 0u : (1u << (slot & 0x1F)));
+}
+
+// Two fsel steps: raise to the lower bound, then cap at the upper bound.
+// A NaN value becomes the lower bound.
+inline float ClampToRange(float value, float lower, float upper) {
+    const float raised = (value - lower >= 0.0f) ? value : lower;
+    return (raised - upper >= 0.0f) ? upper : raised;
+}
+
+}  // namespace pongGuest
+
+struct pongSyncByte;
+
+// ── Tables reached through globals ───────────────────────────────────────
+
+// Match slots: the object at *0x825EAB28. Per-player arrays have two entries.
+struct pongMatchSlots {
+    uint8_t  _pad000[20];          // +0x000
+    int32_t  m_unk014;             // +0x014
+    uint8_t  _pad018[32];          // +0x018
+    int32_t  m_controlMode[2];     // +0x038  1 = driven by a player record (see IsMatchSlotValid)
+    uint8_t  m_side[2];            // +0x040  court side; non-zero is +Z
+    uint8_t  _pad042[2];           // +0x042
+    void*    m_pTransform[2];      // +0x044  4x4 matrix, position at +0x30
+    uint8_t  _pad04C[52];          // +0x04C
+    float    m_unk080;             // +0x080  (see pongPlayer_9CD0_g)
+    float    m_unk084;             // +0x084
+    float    m_unk088;             // +0x088
+    uint8_t  _pad08C[32];          // +0x08C
+    uint8_t  m_trackedColumns[72]; // +0x0AC  pongSyncByte[2][3], see TrackedColumns
+    float    m_trackedSpeed[2];    // +0x0F4
+    float    m_unk0FC[2];          // +0x0FC
+    uint8_t  _pad104[4];           // +0x104
+    float    m_unk108;             // +0x108
+    float    m_unk10C;             // +0x10C
+    uint8_t  _pad110[16];          // +0x110
+    uint8_t  m_bColumnNotified[2]; // +0x120  set once message 0x1022 was posted
+    uint8_t  _pad122[44];          // +0x122
+    uint8_t  m_unk14E;             // +0x14E
+    uint8_t  _pad14F[5];           // +0x14F
+    int32_t  m_unk154;             // +0x154
+    uint8_t  _pad158[1];           // +0x158
+    uint8_t  m_unk159;             // +0x159
+
+    pongSyncByte* TrackedColumns(int slot);
+};
+
+// Table dimensions: the object at *0x8271A304.
+struct pongTableDims {
+    uint8_t _pad00[16];            // +0x00
+    float   m_extentX;             // +0x10  scaled by the factors below to give corner X
+    float   m_surfaceY;            // +0x14  corner Y
+    float   m_extentZ;             // +0x18  Z ranges are fractions of half of this
+    uint8_t _pad1C[4];             // +0x1C
+    float   m_defaultZone[3];      // +0x20  {x scale, z scale, z scale}
+    float   m_zoneA[3];            // +0x2C
+    float   m_zoneB[3];            // +0x38
+
+    void GetZoneCorners(uint8_t side, vec3* outCornerA, vec3* outCornerB,
+                        uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
+};
+
+constexpr int32_t kShotEntrySize = sizeof(pongBallHitData);
+
+// ── Net-synced values ────────────────────────────────────────────────────
+// A value with a callback that runs before the value changes.
+struct pongSyncByte {
+    uint8_t m_value;               // +0x00
+    uint8_t _pad01[3];             // +0x01
+    void*   m_pCallbackArg;        // +0x04
+    void*   m_pOnChange;           // +0x08
+};
+inline pongSyncByte* pongMatchSlots::TrackedColumns(int slot) {
+    return reinterpret_cast<pongSyncByte*>(m_trackedColumns) + slot * 3;
+}
+struct pongSyncFloat {
+    float   m_value;               // +0x00
+    void*   m_pCallbackArg;        // +0x04
+    void*   m_pOnChange;           // +0x08
+};
+struct pongSyncWord {
+    uint32_t m_value;              // +0x00
+    void*    m_pCallbackArg;       // +0x04
+    void*    m_pOnChange;          // +0x08
+};
+
+// Record handled by the functions at 0x821992A0..0x82199E48. What the two
+// values measure is not established.
+struct pongSyncRecord {
+    uint8_t       _pad00[8];       // +0x00
+    pongSyncFloat m_valueA;        // +0x08
+    pongSyncFloat m_valueB;        // +0x14
+    float         m_limitA;        // +0x20  the commit step raises valueA towards this
+    uint8_t       m_bLocked;       // +0x24  non-zero blocks both change functions
+    uint8_t       _pad25[3];       // +0x25
+    uint8_t       m_bCommitA;      // +0x28
+    uint8_t       m_bCommitB;      // +0x29
+    uint8_t       m_bCommitting;   // +0x2A
+    uint8_t       _pad2B;          // +0x2B
+    pongSyncWord  m_word;          // +0x2C
+    uint8_t       m_unk38;         // +0x38
+    uint8_t       _pad39[3];       // +0x39
+    float         m_unk3C;         // +0x3C
+    float         m_accumulated;   // +0x40
+    uint8_t       _pad44;          // +0x44
+    uint8_t       m_unk45;         // +0x45
+    uint8_t       _pad46[2];       // +0x46
+    uint32_t      m_unk48;         // +0x48
+    uint8_t       m_unk4C;         // +0x4C
+    uint8_t       m_unk4D;         // +0x4D
+
+    void ResetValues(uint32_t word);                // @ 0x82199310
+    void Reset();                                   // @ 0x821992A0
+    void LowerValueA(float delta);                  // @ 0x82199C08
+    void RaiseValueB(float delta, uint32_t playerBit);  // @ 0x82199AE0
+    void StepCommit();                              // @ 0x82199C90
+    void RequestCommit(bool restart);               // @ 0x82199E48
+};
+
+// ── Swing target grid and tracker ────────────────────────────────────────
+
+// Line segment of the grid: two end points and a "computed" flag.
+struct pongGridEdge {
+    vec3    m_start;               // +0x00
+    vec3    m_end;                 // +0x10
+    uint8_t m_bValid;              // +0x20
+    uint8_t _pad21[15];            // +0x21
+};
+
+// One cell of the 3x3 grid. Cells start at +0x3D0 (margin added) and +0x730.
+struct pongGridCell {
+    uint8_t m_mode;                // +0x00
+    uint8_t m_zone;                // +0x01
+    uint8_t _pad02[2];             // +0x02
+    float   m_centre[2];           // +0x04  X and Z as fractions of the court area
+    uint8_t _pad0C[4];             // +0x0C
+    vec3    m_target;              // +0x10  written by UpdateTarget
+    vec3    m_corner[4];           // +0x20
+
+    void  Reset();                                                // @ 0x8219E748
+    vec3* UpdateTarget();                                         // @ 0x8219E7B0
+};
+
+struct pongSwingGrid {
+    pongGridEdge m_rowEdges[4];       // +0x000
+    pongGridEdge m_columnEdges[4];    // +0x0C0
+    pongGridEdge m_rowEdgesFlat[4];   // +0x180  without the offset at +0x360
+    pongGridEdge m_columnEdgesFlat[4]; // +0x240
+    uint8_t _pad300[64];           // +0x300
+    vec3    m_targetPosition;      // +0x340
+    float   m_unk350;              // +0x350
+    float   m_unk354;              // +0x354
+    uint8_t _pad358[8];            // +0x358
+    vec3    m_offset;              // +0x360
+    vec3    m_targetOffset;        // +0x370
+    vec3    m_unk380;              // +0x380  X and Z limits used by ClampMovementToCourtBounds
+    vec3    m_unk390;              // +0x390
+    vec3    m_unk3A0;              // +0x3A0
+    uint8_t m_zone;                // +0x3B0  selects m_zoneA or m_zoneB of pongTableDims
+    uint8_t m_mode;                // +0x3B1
+    uint8_t _pad3B2[2];            // +0x3B2
+    int32_t m_column;              // +0x3B4
+    int32_t m_row;                 // +0x3B8
+    uint8_t m_unk3BC;              // +0x3BC
+    uint8_t _pad3BD[3];            // +0x3BD
+    float   m_unk3C0;              // +0x3C0
+    uint8_t m_unk3C4;              // +0x3C4
+    uint8_t m_unk3C5;              // +0x3C5
+    uint8_t m_unk3C6;              // +0x3C6
+    uint8_t m_unk3C7;              // +0x3C7
+    uint8_t m_unk3C8;              // +0x3C8
+    uint8_t _pad3C9[3];            // +0x3C9
+    uint32_t m_unk3CC;             // +0x3CC
+    pongGridCell m_cells[9];       // +0x3D0
+    pongGridCell m_cellsFlat[9];   // +0x730
+
+    void Initialize(uint8_t mode, uint8_t zone);                  // @ 0x8219DF38
+    void Clear();                                                 // @ 0x8219E640
+    void UpdateTargetPosition();                                  // @ 0x8219E6D8
+    void InitializeCells(int columns, int rows, uint8_t mode);    // @ 0x8219E008
+    void InitializeEdges(int columns, int rows, uint8_t mode,
+                         uint8_t includeFlat);                    // @ 0x8219E2C8
+    void ClampMovementToCourtBounds(float* delta) const;          // @ 0x8219D558
+};
+
+// Object at pongPlayer +0x1EC.
+struct pongSwingTracker {
+    uint8_t     _pad0000[4];       // +0x0000
+    float       m_unk0004;         // +0x0004
+    float       m_unk0008;         // +0x0008
+    uint8_t     _pad000C[24];      // +0x000C
+    float       m_scaleX;          // +0x0024  applied to the X and Y input
+    float       m_scaleZ;          // +0x0028  applied to the Z input
+    pongPlayer* m_pOwner;          // +0x002C
+    vec3        m_position;        // +0x0030
+    float       m_unk0040;         // +0x0040
+    float       m_angleDegrees;    // +0x0044
+    float       m_offsetX;         // +0x0048
+    float       m_unk004C;         // +0x004C
+    float       m_marginX;         // +0x0050  clamped to [0, 0.5]
+    uint8_t     m_unk0054;         // +0x0054
+    uint8_t     m_unk0055;         // +0x0055
+    uint8_t     m_unk0056;         // +0x0056
+    uint8_t     _pad0057[9];       // +0x0057
+    pongSwingGrid m_gridA;         // +0x0060
+    pongSwingGrid m_gridB;         // +0x0AF0
+    uint8_t     m_unk1580;         // +0x1580  copied to pongBallHitData +0xD8
+    uint8_t     _pad1581[7];       // +0x1581
+    uint8_t     m_unk1588;         // +0x1588
+    uint8_t     m_unk1589;         // +0x1589
+
+    void UpdateTimingAdjustment();                                // @ 0x8219FAB8
+    void ProcessInputVector(float x, float y, float z,
+                            uint8_t flags);                       // @ 0x821A0050
+    void ResetTrackingState();                                    // @ 0x8219FA40
+    void FinalizeServeSetup();                                    // @ 0x8219F9C0
+};
+
+// ── Globals ──────────────────────────────────────────────────────────────
+extern void*    g_input_obj_ptr;          // @ 0x825EAB28  pongMatchSlots*
+extern void*    g_loop_obj_ptr;           // @ 0x825EAB30  state number at +0x0C
+extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
+extern void*    g_pongMatchTiming;        // @ 0x8271A2E8  match clock at +0x30
+extern uint32_t g_cameraDataPtr;          // @ 0x8271A2EC  guest address
+extern uint32_t g_gameBallStatePtr;       // @ 0x8271A2F4  guest address of a pointer to the ball object
+extern void*    g_pLerpQueue;             // @ 0x8271A2F8
+extern void*    g_pGlobalClock;           // @ 0x8271A304  pongTableDims*
+extern void*    g_pMatchState;            // @ 0x8271A318
+extern void*    g_pPlayerDataTable;       // @ 0x8271A31C  record indices at +4, 808-byte records from +0
+extern void*    g_pMatchConfig;           // @ 0x8271A32C
+extern int32_t  g_currentInputSlot;       // @ 0x82606578
+extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
+extern const uint8_t g_defaultViewportRect[16];  // @ 0x8261A0C0  used here as the zero vector
+extern uint8_t  g_ballSplashArray[];      // @ 0x8261A3D0  pongBallHitData table from +0x30
+extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image, rewritten at run time
+extern const float g_kFloatConst_D108;    // @ 0x8202D108  1.0
+extern const float g_kFloatConst_D110;    // @ 0x8202D110  0.0
+
+inline pongMatchSlots* MatchSlots() {
+    return static_cast<pongMatchSlots*>(g_input_obj_ptr);
+}
+inline pongTableDims* TableDims() {
+    return static_cast<pongTableDims*>(g_pGlobalClock);
+}
+inline pongBallHitData* ShotEntry(int32_t slot) {
+    return reinterpret_cast<pongBallHitData*>(
+        g_ballSplashArray + 0x30 + slot * kShotEntrySize);
+}
+// Record index assigned to a player slot, -1 when there is none.
+inline int32_t PlayerRecordIndex(int32_t slot) {
+    return pongGuest::FieldAt<int32_t>(g_pPlayerDataTable, 4 + slot * 4);
+}
+// Controller records are 808 bytes apart and start at +0x0C.
+inline ControllerRecord* PlayerRecord(int32_t recordIndex) {
+    return reinterpret_cast<ControllerRecord*>(
+        static_cast<uint8_t*>(g_pPlayerDataTable) + 12 + recordIndex * 808);
+}
+
+// ── Functions of other modules ───────────────────────────────────────────
+extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
+extern void rage_debugLog(const char* format, ...);                       // @ 0x8240E6D0
+extern void pg_E6E0_msg(int messageId, int flags, int count, void* data); // @ 0x8225E6E0
+extern "C" int  io_Input_poll_9D68(void* inputObj);                           // @ 0x821C9D68
+extern void* pg_9C00_g(void* slots, uint32_t playerIndex);                // @ 0x821C9C00
+extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
+extern void pongPlayer_05A8_g(void* inputRecord, uint8_t side,
+                              int32_t configValue);                       // @ 0x821E05A8
+extern void pongPlayer_InitActionState(void* actionState, int released);  // @ 0x821A1460
+
+// ── Functions defined in the pong_player*.cpp files ──────────────────────
+
+// pong_player.cpp
+int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
+                          float strength, bool reselect);                 // @ 0x820CBF18
+void pongPlayer_5C00_g(pongPlayer* player, int32_t playMode);             // @ 0x82195C00
+void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column);  // @ 0x8218AE10
+
+// pong_player_state.cpp
+bool pongPlayer_DE98_g(void* playerState);                                // @ 0x820CDE98
+void game_D468(void* playerState, vec3* targetPosition);                  // @ 0x820CD468
+void pongPlayer_UpdateLocomotionState(pongPlayer* playerState);           // @ 0x820CC678
+
+// pong_player_recovery.cpp
+void  game_CD20(void* recoveryState);                                     // @ 0x820DCD20
+void  game_D060(void* recoveryState, const vec3* position,
+                bool startClip, bool useAlternate);                       // @ 0x820DD060
+bool  game_D388(const void* recoveryState);                               // @ 0x820DD388
+void  game_D3E8(const void* recoveryState);                               // @ 0x820DD3E8
+float pongPlayer_D238_g(void* recoveryState);                             // @ 0x820DD238
+bool  pongPlayer_IsWithinTimingWindow(void* recoveryState);               // @ 0x820DD298
+
+// pong_player_input.cpp
+float pongPlayer_0508_g(const ControllerRecord* record, int button);      // @ 0x821E0508
+bool  pongPlayer_5B60_gen(const pongPlayer* player);                      // @ 0x82195B60
+void  pongPlayer_9C60_g(void* slots, int slot, uint32_t value);           // @ 0x821C9C60
+void  pongPlayer_3628_g(pongPlayer* player, uint8_t flip);                // @ 0x82193628
+void  pongPlayer_06A0_g(float* outVec, pongPlayer* player);               // @ 0x821906A0
+
+// pong_player_physics.cpp
+bool pongPlayer_99B0_g(float* value, float target, float rate,
+                       float timeStep);                                   // @ 0x820C99B0
+void pongPlayer_B208_g(void* physicsBound, const vec3* movement,
+                       bool clampToCourt);                                // @ 0x820CB208
+
+// pong_player_net.cpp
+void pongSync_SetByte(pongSyncByte* target, const uint8_t* value);        // @ 0x82199108
+void pongSync_SetFloat(pongSyncFloat* target, const float* value);        // @ 0x8219CF10
+void pongSync_SetWord(pongSyncWord* target, const uint32_t* value);       // @ 0x82199EA8
+void pongMatchSlots_SetTrackedColumn(pongMatchSlots* slots, int slot,
+                                     int column);                         // @ 0x821C9870
+void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot); // @ 0x821C9918
+
+// pong_player_grid.cpp
+void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosition,
+                             const vec3* cornerA, const vec3* cornerB,
+                             const vec3* offset);                         // @ 0x8219E590
+
