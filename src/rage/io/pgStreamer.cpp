@@ -35,7 +35,7 @@ struct {
     uint32_t m_seekTime;            // @ 0x825EB260
     uint32_t m_readTime;            // @ 0x825EB264
     uint32_t m_readCount;           // @ 0x825EB268
-} s_times;
+} s_times;                          // @ 0x825EB260
 uint32_t s_totalBytesRead;          // @ 0x825EB278
 int32_t s_fileCapacity;             // @ 0x825EB26C  a power of two
 int32_t s_firstFreeFile;            // @ 0x825EB270
