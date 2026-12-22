@@ -1,43 +1,89 @@
 /**
- * heap.c — CRT Heap Management Stubs
- * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ * heap.c - memory allocation, implemented with the host's malloc
+ * Rockstar Presents Table Tennis (Xbox 360)
  *
- * Platform heap allocation wrappers. On Xbox 360, these delegate to
- * the kernel's MmAllocatePhysicalMemory / MmFreePhysicalMemory.
- * For the decomp, we delegate to the platform's standard malloc/free.
+ * The original allocates from the calling thread's heap (see entry.c). Every
+ * block handed out here comes from malloc or posix_memalign, so any of the free
+ * functions can release any of them.
  */
 
-#include <stdlib.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
-/**
- * rage_AllocInternal — RAGE engine allocation function @ 0x820C01B8
- * Allocates memory with the given size and flags.
- * Flags are Xbox 360 specific allocation attributes (alignment, caching).
- */
-void* rage_AllocInternal(uint32_t size, uint32_t flags) {
-    (void)flags;  /* Flags are Xbox 360 specific — ignored on host */
-    return malloc(size);
-}
+enum {
+    kAttributePhysical  = 0x80000000u,
+    kAttributeZeroFill  = 0xC0000000u,   /* either bit */
+    kPhysicalAlignment  = 0x1000
+};
 
-/**
- * rage_free — RAGE engine free function @ 0x820C00C0
- * Frees previously allocated memory.
- */
-void rage_free(void* ptr) {
-    free(ptr);
-}
-
-/* rage_free_00C0 was an alias — merged with rage_free above */
-
-/**
- * rage_alloc — Allocate zeroed memory @ 0x820CEC88
- */
-void* rage_alloc(uint32_t size) {
-    void* ptr = malloc(size);
-    if (ptr) {
-        memset(ptr, 0, size);
+/** Alignment that a set of XMemAlloc attributes asks for. */
+static size_t AttributeAlignment(uint32_t attributes)
+{
+    const uint32_t code = (attributes >> 24) & 0xFu;
+    if ((attributes & kAttributePhysical) != 0) {
+        return code != 0 ? (size_t)1 << code : (size_t)kPhysicalAlignment;
     }
-    return ptr;
+    switch (code) {
+        case 0:
+        case 4:  return 16;
+        case 1:  return 4;
+        default: return 8;
+    }
+}
+
+/**
+ * rage_01B8 @ 0x820C01B8 | size: 0x118
+ *
+ * The game's XMemAlloc. Bits 16..23 of the attributes name the owner; the
+ * original uses its own heaps for owners 0x82 and 0x84 and leaves the rest to
+ * the system.
+ */
+void* rage_01B8(uint32_t size, uint32_t attributes)
+{
+    size_t alignment = AttributeAlignment(attributes);
+    if (alignment < sizeof(void*)) {
+        alignment = sizeof(void*);
+    }
+
+    void* memory = NULL;
+    if (posix_memalign(&memory, alignment, size != 0 ? size : 1u) != 0) {
+        return NULL;
+    }
+    if ((attributes & kAttributeZeroFill) != 0) {
+        memset(memory, 0, size);
+    }
+    return memory;
+}
+
+/** Another name for 0x820C01B8. */
+void* rage_AllocInternal(uint32_t size, uint32_t attributes)
+{
+    return rage_01B8(size, attributes);
+}
+
+/**
+ * _locale_register @ 0x820C02D0 | size: 0xA4
+ *
+ * The game's XMemFree. It has nothing to do with locales.
+ */
+void _locale_register(void* memory, uint32_t attributes)
+{
+    (void)attributes;
+    free(memory);
+}
+
+/** rage_free @ 0x820C00C0 | size: 0x60 - operator delete. */
+void rage_free(void* memory)
+{
+    free(memory);
+}
+
+/**
+ * rage_alloc - zeroed memory. Not an original function: 0x820CEC88, which used
+ * to be given as its address, is the end of a string assignment.
+ */
+void* rage_alloc(uint32_t size)
+{
+    return calloc(1, size != 0 ? size : 1u);
 }

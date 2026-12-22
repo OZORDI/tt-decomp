@@ -1,16 +1,6 @@
 /**
- * Xbox 360 Kernel/XAM Stub Implementations
+ * xam_stubs.c - debug output, end of the title and character conversion
  * Rockstar Presents Table Tennis
- *
- * Provides host-side implementations of Xbox 360 kernel and XAM functions
- * that are referenced by the decomp but not yet covered by the dedicated
- * XAM C translation units.
- *
- *  DbgPrint                    - debug printf  (vprintf to stdout)
- *  XamLoaderTerminateTitle     - terminate game (exit(0))
- *  NetDll_recvfrom             - network recv   (stub, returns SOCKET_ERROR)
- *  NetDll_sendto               - network send   (stub, returns SOCKET_ERROR)
- *  RtlMultiByteToUnicodeN_6FA8_w - multibyte->unicode (simple widening stub)
  */
 
 #include <stdarg.h>
@@ -19,88 +9,87 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Xbox 360 SOCKET_ERROR equivalent */
-#define XE_SOCKET_ERROR (-1)
+void Crt_SetLastError(int32_t error);
 
-/* ========================================================================= */
-/* Debug Output                                                              */
-/* ========================================================================= */
-
-/**
- * DbgPrint @ 0x82585DCC
- *
- * Xbox 360 kernel debug print.  On the host we simply forward to vprintf
- * so that debug spew appears on stdout.
- */
-void DbgPrint(const char* fmt, ...) {
-    va_list ap;
-    va_start(ap, fmt);
-    vprintf(fmt, ap);
-    va_end(ap);
+/** @ 0x82585DCC */
+void DbgPrint(const char* fmt, ...)
+{
+    va_list arguments;
+    va_start(arguments, fmt);
+    vprintf(fmt, arguments);
+    va_end(arguments);
 }
 
-/* ========================================================================= */
-/* Title Loader                                                              */
-/* ========================================================================= */
-
-/**
- * XamLoaderTerminateTitle @ 0x82585D0C
- *
- * Called by the CRT exit path to hard-terminate the title.
- * On the host we simply call exit(0).
- */
-void XamLoaderTerminateTitle(void) {
+/** Ends the title: the host process exits. @ 0x82585D0C */
+void XamLoaderTerminateTitle(void)
+{
     exit(0);
 }
 
-/* ========================================================================= */
-/* Network DLL Functions                                                     */
-/* ========================================================================= */
+/* ── MultiByteToWideChar ─────────────────────────────────────────────────── */
 
-/* NetDll_recvfrom and NetDll_sendto are now implemented in network.c */
+/** Reads one character. Malformed input gives U+FFFD and advances by a byte. */
+static uint32_t DecodeUtf8(const uint8_t** pText, const uint8_t* end)
+{
+    const uint8_t* text = *pText;
+    const uint32_t first = *text++;
+    *pText = text;
+    if (first < 0x80) {
+        return first;
+    }
 
-/* ========================================================================= */
-/* String Conversion                                                         */
-/* ========================================================================= */
+    const int extra = first >= 0xF0 ? 3 : first >= 0xE0 ? 2 : 1;
+    if (first < 0xC2 || first > 0xF4 || end - text < extra) {
+        return 0xFFFD;
+    }
+    uint32_t code = first & (0x3Fu >> extra);
+    for (int i = 0; i < extra; ++i) {
+        if ((text[i] & 0xC0) != 0x80) {
+            return 0xFFFD;
+        }
+        code = code << 6 | (text[i] & 0x3F);
+    }
+    *pText = text + extra;
+    return code;
+}
 
 /**
- * RtlMultiByteToUnicodeN_6FA8_w
+ * RtlMultiByteToUnicodeN_6FA8_w @ 0x82566FA8 | size: 0xD8
  *
- * Xbox 360 wrapper around the kernel's RtlMultiByteToUnicodeN with a
- * game-specific calling convention (codePage, flags, source, sourceLength,
- * dest, destChars).
+ * This is MultiByteToWideChar. A sourceLength of -1 means a terminated string,
+ * whose terminator is converted too. Returns the number of UTF-16 units, or 0
+ * if they do not fit; with destChars 0 it only counts them.
  *
- * On the host we do a trivial ASCII-to-UTF-16 widening (sufficient for the
- * ASCII strings the game actually passes through this path).  Returns 0
- * on success.
+ * Code page 65001 is UTF-8. For the others the console uses its own code page;
+ * here each byte becomes the character with the same number, as in Latin-1.
+ * The original's UTF-8 reader (0x82568E10) does not check for malformed input.
  */
-int RtlMultiByteToUnicodeN_6FA8_w(uint32_t codePage, uint32_t flags,
-                                   const char* source, int sourceLength,
-                                   uint16_t* dest, int destChars) {
-    (void)codePage;
+int RtlMultiByteToUnicodeN_6FA8_w(uint32_t codePage, uint32_t flags, const char* source,
+                                  int sourceLength, uint16_t* dest, int destChars)
+{
+    enum { kCodePageUtf8 = 65001, kErrorInsufficientBuffer = 122 };
     (void)flags;
 
-    if (!source || !dest || destChars <= 0) {
-        return -1;
+    const uint8_t* text = (const uint8_t*)source;
+    const uint8_t* const end = text + (sourceLength == -1 ? strlen(source) + 1
+                                                          : (size_t)sourceLength);
+    int count = 0;
+    while (text < end) {
+        const uint32_t code = codePage == kCodePageUtf8 ? DecodeUtf8(&text, end) : *text++;
+        const int unitCount = code > 0xFFFF ? 2 : 1;
+        if (destChars != 0) {
+            if (count + unitCount > destChars) {
+                Crt_SetLastError(kErrorInsufficientBuffer);
+                return 0;
+            }
+            if (unitCount == 2) {
+                dest[count] = (uint16_t)(0xD7C0 + (code >> 10));
+                dest[count + 1] = (uint16_t)(0xDC00 + (code & 0x3FF));
+            } else {
+                dest[count] = (uint16_t)code;
+            }
+        }
+        count += unitCount;
     }
-
-    /* Determine how many characters to convert */
-    int srcLen = sourceLength;
-    if (srcLen < 0) {
-        srcLen = (int)strlen(source) + 1; /* include NUL */
-    }
-
-    int count = (srcLen < destChars) ? srcLen : destChars;
-
-    /* Simple ASCII widening — one byte per char16 */
-    for (int i = 0; i < count; i++) {
-        dest[i] = (uint16_t)(unsigned char)source[i];
-    }
-
-    /* NUL-terminate if room */
-    if (count < destChars) {
-        dest[count] = 0;
-    }
-
-    return 0; /* STATUS_SUCCESS */
+    return count;
 }

@@ -1,0 +1,590 @@
+/**
+ * kernel_sync.c - handles, events, semaphores, threads and locks on the host
+ * Rockstar Presents Table Tennis
+ *
+ * One mutex guards the state of all waitable objects, and one condition
+ * variable is signalled whenever any of them changes. That is enough for the
+ * few threads of the game, and it lets the Ke functions work on event objects
+ * that the game itself has laid out in its own structures.
+ */
+
+#include "xam/kernel.h"
+
+#include <errno.h>
+#include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
+#include <stdlib.h>
+#include <time.h>
+
+enum { kSemaphoreObject = 5, kThreadObject = 6 };
+
+typedef struct KernelObject {
+    DISPATCHER_HEADER m_header;     /* must be first */
+    int32_t m_refCount;
+    int32_t m_limit;                /* semaphores */
+    /* Threads */
+    uint32_t m_suspendCount;
+    uint32_t m_affinity;
+    uint32_t m_exitCode;
+    void (*m_pXapiThreadStartup)(void* start, void* context);
+    void (*m_pStart)(void* context);
+    void* m_pContext;
+} KernelObject;
+
+static pthread_mutex_t s_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t s_changed = PTHREAD_COND_INITIALIZER;
+
+/* ── Handles ─────────────────────────────────────────────────────────────── */
+
+enum { kHandleCount = 1024 };
+static const uint32_t kHandleBase = 0xF8000000u;    /* handle = base + 4 * index */
+static KernelObject* s_handles[kHandleCount];       /* entry 0 is not used */
+
+static KernelObject* NewObject(uint8_t type, int32_t signalState)
+{
+    KernelObject* const object = (KernelObject*)calloc(1, sizeof(KernelObject));
+    if (object != NULL) {
+        object->m_header.Type = type;
+        object->m_header.SignalState = signalState;
+        object->m_refCount = 1;
+    }
+    return object;
+}
+
+/* The functions that end in Locked need s_mutex. */
+
+static void ReleaseLocked(KernelObject* object)
+{
+    if (--object->m_refCount == 0) {
+        free(object);
+    }
+}
+
+static NTSTATUS OpenHandle(KernelObject* object, HANDLE* pHandle)
+{
+    NTSTATUS status = (NTSTATUS)STATUS_NO_MEMORY;
+
+    if (object == NULL) {
+        return status;
+    }
+    pthread_mutex_lock(&s_mutex);
+    for (uint32_t i = 1; i < kHandleCount; ++i) {
+        if (s_handles[i] == NULL) {
+            s_handles[i] = object;
+            *pHandle = (HANDLE)(uintptr_t)(kHandleBase + 4 * i);
+            status = STATUS_SUCCESS;
+            break;
+        }
+    }
+    if (status != STATUS_SUCCESS) {
+        ReleaseLocked(object);
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return status;
+}
+
+static KernelObject** FindHandleLocked(HANDLE handle)
+{
+    const uint32_t index = ((uint32_t)(uintptr_t)handle - kHandleBase) / 4;
+    return index > 0 && index < kHandleCount && s_handles[index] != NULL
+        ? &s_handles[index] : NULL;
+}
+
+/** Finds the object of a handle and adds a reference to it. */
+static KernelObject* ReferenceHandle(HANDLE handle)
+{
+    pthread_mutex_lock(&s_mutex);
+    KernelObject** const entry = FindHandleLocked(handle);
+    KernelObject* const object = entry != NULL ? *entry : NULL;
+    if (object != NULL) {
+        ++object->m_refCount;
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return object;
+}
+
+NTSTATUS NtClose(HANDLE Handle)
+{
+    NTSTATUS status = (NTSTATUS)STATUS_INVALID_HANDLE;
+
+    pthread_mutex_lock(&s_mutex);
+    KernelObject** const entry = FindHandleLocked(Handle);
+    if (entry != NULL) {
+        ReleaseLocked(*entry);
+        *entry = NULL;
+        status = STATUS_SUCCESS;
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return status;
+}
+
+NTSTATUS ObReferenceObjectByHandle(HANDLE Handle, void* ObjectType, void** Object)
+{
+    (void)ObjectType;
+
+    KernelObject* const object = ReferenceHandle(Handle);
+    if (object == NULL) {
+        return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+    *Object = object;
+    return STATUS_SUCCESS;
+}
+
+void ObDereferenceObject(void* Object)
+{
+    if (Object != NULL) {
+        pthread_mutex_lock(&s_mutex);
+        ReleaseLocked((KernelObject*)Object);
+        pthread_mutex_unlock(&s_mutex);
+    }
+}
+
+/* ── Waiting ─────────────────────────────────────────────────────────────── */
+
+/** Turns an NT timeout into a host system time. */
+static struct timespec GetDeadline(int64_t timeout)
+{
+    const int64_t kUnixEpoch = 116444736000000000LL;
+    LARGE_INTEGER time = timeout;
+
+    if (timeout < 0) {
+        KeQuerySystemTime(&time);
+        time -= timeout;
+    }
+    time -= kUnixEpoch;
+    if (time < 0) {
+        time = 0;
+    }
+    return (struct timespec){
+        .tv_sec = (time_t)(time / 10000000), .tv_nsec = (long)(time % 10000000) * 100,
+    };
+}
+
+NTSTATUS KeWaitForSingleObject(void* Object, uint32_t WaitReason, uint32_t WaitMode,
+                               uint32_t Alertable, LARGE_INTEGER* Timeout)
+{
+    (void)WaitReason;
+    (void)WaitMode;
+    (void)Alertable;
+
+    DISPATCHER_HEADER* const header = (DISPATCHER_HEADER*)Object;
+    const struct timespec deadline = Timeout != NULL ? GetDeadline(*Timeout) : (struct timespec){0};
+    NTSTATUS status = STATUS_SUCCESS;
+
+    pthread_mutex_lock(&s_mutex);
+    while (header->SignalState <= 0) {
+        if (Timeout == NULL) {
+            pthread_cond_wait(&s_changed, &s_mutex);
+        } else if (*Timeout == 0 ||
+                   pthread_cond_timedwait(&s_changed, &s_mutex, &deadline) == ETIMEDOUT) {
+            /* The state may have changed just as the time ran out. */
+            if (header->SignalState <= 0) {
+                status = STATUS_TIMEOUT;
+            }
+            break;
+        }
+    }
+    if (status == STATUS_SUCCESS) {
+        if (header->Type == SynchronizationEvent) {
+            header->SignalState = 0;
+        } else if (header->Type == kSemaphoreObject) {
+            --header->SignalState;
+        }
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return status;
+}
+
+NTSTATUS NtWaitForSingleObjectEx(HANDLE Handle, uint32_t WaitMode, uint32_t Alertable,
+                                 LARGE_INTEGER* Timeout)
+{
+    KernelObject* const object = ReferenceHandle(Handle);
+    if (object == NULL) {
+        return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+    const NTSTATUS status = KeWaitForSingleObject(object, 0, WaitMode, Alertable, Timeout);
+    ObDereferenceObject(object);
+    return status;
+}
+
+/* ── Events ──────────────────────────────────────────────────────────────── */
+
+static int32_t SetSignalState(DISPATCHER_HEADER* header, int32_t signalState)
+{
+    pthread_mutex_lock(&s_mutex);
+    const int32_t previous = header->SignalState;
+    header->SignalState = signalState;
+    if (signalState > 0) {
+        pthread_cond_broadcast(&s_changed);
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return previous;
+}
+
+int32_t KeSetEvent(void* Event, int32_t Increment, uint32_t Wait)
+{
+    (void)Increment;
+    (void)Wait;
+    return SetSignalState((DISPATCHER_HEADER*)Event, 1);
+}
+
+int32_t KeResetEvent(void* Event)
+{
+    return SetSignalState((DISPATCHER_HEADER*)Event, 0);
+}
+
+NTSTATUS NtCreateEvent(HANDLE* EventHandle, uint32_t DesiredAccess, void* ObjectAttributes,
+                       uint32_t EventType, uint32_t InitialState)
+{
+    (void)DesiredAccess;
+    (void)ObjectAttributes;
+
+    if (EventHandle == NULL || EventType > SynchronizationEvent) {
+        return (NTSTATUS)STATUS_INVALID_PARAMETER;
+    }
+    return OpenHandle(NewObject((uint8_t)EventType, InitialState != 0), EventHandle);
+}
+
+static NTSTATUS SetHandleState(HANDLE handle, int32_t signalState, int32_t* pPrevious)
+{
+    KernelObject* const object = ReferenceHandle(handle);
+    if (object == NULL || object->m_header.Type > SynchronizationEvent) {
+        ObDereferenceObject(object);
+        return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+    const int32_t previous = SetSignalState(&object->m_header, signalState);
+    if (pPrevious != NULL) {
+        *pPrevious = previous;
+    }
+    ObDereferenceObject(object);
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtSetEvent(HANDLE EventHandle, int32_t* PreviousState)
+{
+    return SetHandleState(EventHandle, 1, PreviousState);
+}
+
+NTSTATUS NtClearEvent(HANDLE EventHandle)
+{
+    return SetHandleState(EventHandle, 0, NULL);
+}
+
+/* ── Semaphores ──────────────────────────────────────────────────────────── */
+
+NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, uint32_t DesiredAccess,
+                           void* ObjectAttributes, int32_t InitialCount, int32_t MaximumCount)
+{
+    (void)DesiredAccess;
+    (void)ObjectAttributes;
+
+    if (SemaphoreHandle == NULL || InitialCount < 0 || MaximumCount <= 0 ||
+        InitialCount > MaximumCount) {
+        return (NTSTATUS)STATUS_INVALID_PARAMETER;
+    }
+    KernelObject* const object = NewObject(kSemaphoreObject, InitialCount);
+    if (object != NULL) {
+        object->m_limit = MaximumCount;
+    }
+    return OpenHandle(object, SemaphoreHandle);
+}
+
+NTSTATUS NtReleaseSemaphore(HANDLE SemaphoreHandle, int32_t ReleaseCount, int32_t* PreviousCount)
+{
+    if (ReleaseCount <= 0) {
+        return (NTSTATUS)STATUS_INVALID_PARAMETER;
+    }
+    KernelObject* const object = ReferenceHandle(SemaphoreHandle);
+    if (object == NULL || object->m_header.Type != kSemaphoreObject) {
+        ObDereferenceObject(object);
+        return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+
+    NTSTATUS status = STATUS_SUCCESS;
+    pthread_mutex_lock(&s_mutex);
+    const int32_t previous = object->m_header.SignalState;
+    if (ReleaseCount > object->m_limit - previous) {
+        status = (NTSTATUS)STATUS_SEMAPHORE_LIMIT_EXCEEDED;
+    } else {
+        object->m_header.SignalState = previous + ReleaseCount;
+        pthread_cond_broadcast(&s_changed);
+        if (PreviousCount != NULL) {
+            *PreviousCount = previous;
+        }
+    }
+    pthread_mutex_unlock(&s_mutex);
+    ObDereferenceObject(object);
+    return status;
+}
+
+/* ── Threads ─────────────────────────────────────────────────────────────── */
+
+static _Thread_local KernelObject* t_thread;    /* NULL in threads made elsewhere */
+
+static void FinishThread(uint32_t exitCode)
+{
+    if (t_thread != NULL) {
+        t_thread->m_exitCode = exitCode;
+        SetSignalState(&t_thread->m_header, 1);
+        ObDereferenceObject(t_thread);
+        t_thread = NULL;
+    }
+}
+
+static void* ThreadMain(void* argument)
+{
+    KernelObject* const thread = (KernelObject*)argument;
+    t_thread = thread;
+
+    pthread_mutex_lock(&s_mutex);
+    while (thread->m_suspendCount != 0) {
+        pthread_cond_wait(&s_changed, &s_mutex);
+    }
+    pthread_mutex_unlock(&s_mutex);
+
+    if (thread->m_pXapiThreadStartup != NULL) {
+        thread->m_pXapiThreadStartup((void*)thread->m_pStart, thread->m_pContext);
+    } else {
+        thread->m_pStart(thread->m_pContext);
+    }
+    FinishThread(0);
+    return NULL;
+}
+
+NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* ThreadId,
+                        void* XapiThreadStartup, void* StartAddress, void* StartContext,
+                        uint32_t CreationFlags)
+{
+    static atomic_uint s_nextThreadId = 1;
+    /* Host frames are larger than those of the console. */
+    enum { kMinimumStackSize = 512 * 1024 };
+
+    if (ThreadHandle == NULL || StartAddress == NULL) {
+        return (NTSTATUS)STATUS_INVALID_PARAMETER;
+    }
+    KernelObject* const thread = NewObject(kThreadObject, 0);
+    if (thread == NULL) {
+        return (NTSTATUS)STATUS_NO_MEMORY;
+    }
+    thread->m_suspendCount = CreationFlags & 1;
+    thread->m_affinity = CreationFlags >> 24;
+    thread->m_pXapiThreadStartup = (void (*)(void*, void*))XapiThreadStartup;
+    thread->m_pStart = (void (*)(void*))StartAddress;
+    thread->m_pContext = StartContext;
+    thread->m_refCount = 2;     /* one for the handle, one for the thread */
+
+    pthread_attr_t attributes;
+    pthread_attr_init(&attributes);
+    pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
+    if (StackSize > kMinimumStackSize) {
+        pthread_attr_setstacksize(&attributes, ((size_t)StackSize + 0xFFFF) & ~(size_t)0xFFFF);
+    }
+
+    NTSTATUS status = OpenHandle(thread, ThreadHandle);
+    pthread_t hostThread;
+    if (status != STATUS_SUCCESS) {
+        ObDereferenceObject(thread);
+    } else if (pthread_create(&hostThread, &attributes, ThreadMain, thread) != 0) {
+        NtClose(*ThreadHandle);
+        ObDereferenceObject(thread);
+        *ThreadHandle = NULL;
+        status = (NTSTATUS)STATUS_NO_MEMORY;
+    } else if (ThreadId != NULL) {
+        *ThreadId = atomic_fetch_add(&s_nextThreadId, 1);
+    }
+    pthread_attr_destroy(&attributes);
+    return status;
+}
+
+void ExTerminateThread(uint32_t ExitCode)
+{
+    FinishThread(ExitCode);
+    pthread_exit(NULL);
+}
+
+NTSTATUS NtResumeThread(HANDLE ThreadHandle, uint32_t* SuspendCount)
+{
+    KernelObject* const thread = ReferenceHandle(ThreadHandle);
+    if (thread == NULL || thread->m_header.Type != kThreadObject) {
+        ObDereferenceObject(thread);
+        return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+    pthread_mutex_lock(&s_mutex);
+    const uint32_t previous = thread->m_suspendCount;
+    if (previous != 0) {
+        --thread->m_suspendCount;
+        pthread_cond_broadcast(&s_changed);
+    }
+    pthread_mutex_unlock(&s_mutex);
+    if (SuspendCount != NULL) {
+        *SuspendCount = previous;
+    }
+    ObDereferenceObject(thread);
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS KeSetAffinityThread(void* Thread, uint32_t Affinity, uint32_t* PreviousAffinity)
+{
+    KernelObject* const thread = (KernelObject*)Thread;
+    if (thread == NULL || Affinity == 0) {
+        return (NTSTATUS)STATUS_INVALID_PARAMETER;
+    }
+    pthread_mutex_lock(&s_mutex);
+    if (PreviousAffinity != NULL) {
+        *PreviousAffinity = thread->m_affinity;
+    }
+    thread->m_affinity = Affinity;
+    pthread_mutex_unlock(&s_mutex);
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS NtYieldExecution(void)
+{
+    sched_yield();
+    return STATUS_SUCCESS;
+}
+
+NTSTATUS KeDelayExecutionThread(uint32_t WaitMode, uint32_t Alertable, LARGE_INTEGER* Interval)
+{
+    (void)WaitMode;
+    (void)Alertable;
+
+    int64_t remaining = *Interval;
+    if (remaining >= 0) {
+        LARGE_INTEGER now;
+        KeQuerySystemTime(&now);
+        remaining = now - remaining;    /* negative while the time is to come */
+    }
+    if (remaining >= 0) {
+        sched_yield();
+        return STATUS_SUCCESS;
+    }
+    remaining = -remaining;
+
+    struct timespec delay = {
+        .tv_sec = (time_t)(remaining / 10000000), .tv_nsec = (long)(remaining % 10000000) * 100,
+    };
+    while (nanosleep(&delay, &delay) != 0 && errno == EINTR) {
+    }
+    return STATUS_SUCCESS;
+}
+
+/* ── Critical sections ───────────────────────────────────────────────────── */
+
+/* The host lock that belongs to the critical section at an address. An entry
+ * stays for good, so that looking one up needs no lock. */
+typedef struct HostLock {
+    struct HostLock* m_pNext;
+    const void* m_pSection;
+    pthread_mutex_t m_mutex;
+} HostLock;
+
+enum { kLockBucketCount = 256 };
+static _Atomic(HostLock*) s_locks[kLockBucketCount];
+
+static HostLock* FindLock(HostLock* lock, const void* section)
+{
+    while (lock != NULL && lock->m_pSection != section) {
+        lock = lock->m_pNext;
+    }
+    return lock;
+}
+
+static pthread_mutex_t* GetLock(const void* section)
+{
+    static pthread_mutex_t s_insertMutex = PTHREAD_MUTEX_INITIALIZER;
+    _Atomic(HostLock*)* const bucket = &s_locks[((uintptr_t)section >> 2) % kLockBucketCount];
+
+    HostLock* lock = FindLock(atomic_load(bucket), section);
+    if (lock == NULL) {
+        pthread_mutex_lock(&s_insertMutex);
+        lock = FindLock(atomic_load(bucket), section);
+        if (lock == NULL) {
+            lock = (HostLock*)malloc(sizeof(HostLock));
+            if (lock == NULL) {
+                abort();    /* going on without the lock would be worse */
+            }
+            pthread_mutexattr_t attributes;
+            pthread_mutexattr_init(&attributes);
+            pthread_mutexattr_settype(&attributes, PTHREAD_MUTEX_RECURSIVE);
+            pthread_mutex_init(&lock->m_mutex, &attributes);
+            pthread_mutexattr_destroy(&attributes);
+            lock->m_pSection = section;
+            lock->m_pNext = atomic_load(bucket);
+            atomic_store(bucket, lock);
+        }
+        pthread_mutex_unlock(&s_insertMutex);
+    }
+    return &lock->m_mutex;
+}
+
+void RtlInitializeCriticalSection(RTL_CRITICAL_SECTION* CriticalSection)
+{
+    /* A lock left at this address by an earlier object is used again. */
+    (void)GetLock(CriticalSection);
+}
+
+void RtlEnterCriticalSection(RTL_CRITICAL_SECTION* CriticalSection)
+{
+    pthread_mutex_lock(GetLock(CriticalSection));
+}
+
+void RtlLeaveCriticalSection(RTL_CRITICAL_SECTION* CriticalSection)
+{
+    pthread_mutex_unlock(GetLock(CriticalSection));
+}
+
+uint32_t RtlTryEnterCriticalSection(RTL_CRITICAL_SECTION* CriticalSection)
+{
+    return pthread_mutex_trylock(GetLock(CriticalSection)) == 0;
+}
+
+/* ── Spin locks and interrupt level ──────────────────────────────────────── */
+
+uint32_t KeTryToAcquireSpinLockAtRaisedIrql(KSPIN_LOCK* SpinLock)
+{
+    return atomic_exchange_explicit((_Atomic uint32_t*)SpinLock, 1, memory_order_acquire) == 0;
+}
+
+void KeAcquireSpinLockAtRaisedIrql(KSPIN_LOCK* SpinLock)
+{
+    while (!KeTryToAcquireSpinLockAtRaisedIrql(SpinLock)) {
+        sched_yield();      /* the owner may not be running */
+    }
+}
+
+void KeReleaseSpinLockFromRaisedIrql(KSPIN_LOCK* SpinLock)
+{
+    atomic_store_explicit((_Atomic uint32_t*)SpinLock, 0, memory_order_release);
+}
+
+static _Thread_local uint32_t t_irql;
+
+uint32_t KeRaiseIrqlToDpcLevel(void)
+{
+    const uint32_t previous = t_irql;
+    t_irql = 2;     /* DISPATCH_LEVEL */
+    return previous;
+}
+
+void KfLowerIrql(uint32_t NewIrql)
+{
+    t_irql = NewIrql;
+}
+
+void KeEnterCriticalRegion(void)
+{
+}
+
+void KeLeaveCriticalRegion(void)
+{
+}
+
+void KeLockL2(void)
+{
+}
+
+void KeUnlockL2(void)
+{
+}

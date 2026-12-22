@@ -1,164 +1,82 @@
 /**
- * Xbox 360 Network API Implementation - BSD Sockets Backend
+ * network.c - Xbox 360 network imports on BSD sockets
  * Rockstar Presents Table Tennis
- * 
- * Cross-platform implementation of Xbox 360 XNet using standard BSD sockets.
- * Most XNet functions are stubbed since the game likely doesn't use online features.
+ *
+ * See include/xam/network.h.
  */
 
 #include "xam/network.h"
+
+#include <arpa/inet.h>
+#include <errno.h>
+#include <netinet/in.h>
 #include <string.h>
-#include <stdio.h>
+#include <sys/socket.h>
 
-#ifdef _WIN32
-    #include <winsock2.h>
-    #include <ws2tcpip.h>
-    #pragma comment(lib, "ws2_32.lib")
-#else
-    #include <sys/socket.h>
-    #include <netinet/in.h>
-    #include <arpa/inet.h>
-    #include <errno.h>
-    #include <unistd.h>
-#endif
+/* ── XNet ────────────────────────────────────────────────────────────────── */
 
-// Initialization flag
-static uint8_t g_xnet_initialized = 0;
+/* Nothing has to be started on the host. */
 
-//=============================================================================
-// XNet Initialization Functions
-//=============================================================================
-
-/**
- * XNetStartup @ 0x8258603C
- */
-uint32_t XNetStartup(void* pDummy) {
-    (void)pDummy;
-    
-    if (g_xnet_initialized) {
-        return ERROR_SUCCESS;
-    }
-    
-#ifdef _WIN32
-    WSADATA wsaData;
-    int result = WSAStartup(MAKEWORD(2, 2), &wsaData);
-    if (result != 0) {
-        fprintf(stderr, "XNet: WSAStartup failed: %d\n", result);
-        return result;
-    }
-#endif
-    
-    g_xnet_initialized = 1;
-    printf("XNet: Network stack initialized\n");
+int NetDll_XNetStartup(int caller, void* params)
+{
+    (void)caller;
+    (void)params;
     return ERROR_SUCCESS;
 }
 
-/**
- * XNetCleanup @ 0x8258604C
- */
-uint32_t XNetCleanup(void) {
-    if (!g_xnet_initialized) {
-        return ERROR_SUCCESS;
-    }
-    
-#ifdef _WIN32
-    WSACleanup();
-#endif
-    
-    g_xnet_initialized = 0;
-    printf("XNet: Network stack cleaned up\n");
+uint32_t XNetStartup(void* params)
+{
+    return (uint32_t)NetDll_XNetStartup(1, params);
+}
+
+uint32_t XNetCleanup(void)
+{
     return ERROR_SUCCESS;
 }
 
-//=============================================================================
-// XNet Address Functions (Stubbed)
-//=============================================================================
-
-/**
- * XNetGetTitleXnAddr @ 0x825860AC
- * 
- * Returns a fake XNet address for single-player/local play.
- */
-uint32_t XNetGetTitleXnAddr(XNADDR* pAddr) {
-    if (!pAddr) {
-        return 0;
-    }
-    
-    // Return fake address (not connected to Xbox Live)
-    memset(pAddr, 0, sizeof(XNADDR));
-    
-    // Fake MAC address
-    pAddr->abEnet[0] = 0x00;
-    pAddr->abEnet[1] = 0x50;
-    pAddr->abEnet[2] = 0xF2;
-    pAddr->abEnet[3] = 0x00;
-    pAddr->abEnet[4] = 0x00;
-    pAddr->abEnet[5] = 0x01;
-    
-    // Return 0 = not connected to Xbox Live (single-player mode)
-    return 0;
+uint32_t XNetGetTitleXnAddr(XNADDR* pAddr)
+{
+    memset(pAddr, 0, sizeof(*pAddr));
+    return XNET_GET_XNADDR_NONE;
 }
 
-/**
- * XNetXnAddrToInAddr @ 0x8258605C
- */
-uint32_t XNetXnAddrToInAddr(const XNADDR* pxna, const XNKID* pxnkid, uint32_t* pina) {
+uint32_t XNetXnAddrToInAddr(const XNADDR* pxna, const XNKID* pxnkid, uint32_t* pina)
+{
     (void)pxna;
     (void)pxnkid;
-    
-    if (!pina) {
-        return ERROR_INVALID_PARAMETER;
-    }
-    
-    // Return localhost for local play
-    *pina = htonl(0x7F000001);  // 127.0.0.1
-    return ERROR_SUCCESS;
+    *pina = 0;
+    return WSAEINVAL;
 }
 
-/**
- * XNetInAddrToXnAddr @ 0x8258606C
- */
-uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid) {
+uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid)
+{
     (void)ina;
-    
-    if (!pxna || !pxnkid) {
-        return ERROR_INVALID_PARAMETER;
+    if (pxna != NULL) {
+        memset(pxna, 0, sizeof(*pxna));
     }
-    
-    // Return fake addresses
-    memset(pxna, 0, sizeof(XNADDR));
-    memset(pxnkid, 0, sizeof(XNKID));
-    
-    return ERROR_SUCCESS;
+    if (pxnkid != NULL) {
+        memset(pxnkid, 0, sizeof(*pxnkid));
+    }
+    return WSAEINVAL;
 }
 
-//=============================================================================
-// XNet QoS Functions (Stubbed)
-//=============================================================================
-
-/**
- * XNetQosListen @ 0x8258607C
- */
 uint32_t XNetQosListen(const XNKID* pxnkid, const uint8_t* pb, uint32_t cb,
-                       uint32_t dwBitsPerSec, uint32_t dwFlags) {
+                       uint32_t dwBitsPerSec, uint32_t dwFlags)
+{
     (void)pxnkid;
     (void)pb;
     (void)cb;
     (void)dwBitsPerSec;
     (void)dwFlags;
-    
-    printf("XNet: XNetQosListen called (stubbed)\n");
-    return ERROR_SUCCESS;
+    return ERROR_NOT_SUPPORTED;
 }
 
-/**
- * XNetQosLookup @ 0x8258608C
- */
 uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* axna, const XNKID* axnkid,
                        const XNKEY* axnkey, uint32_t cina, const uint32_t* aina,
                        const uint32_t* ainaService, uint32_t cProbes,
                        uint32_t dwBitsPerSec, uint32_t dwFlags, void** phEvent,
-                       XNQOS** pxnqos) {
+                       XNQOS** pxnqos)
+{
     (void)cxna;
     (void)axna;
     (void)axnkid;
@@ -169,103 +87,126 @@ uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* axna, const XNKID* axnkid,
     (void)cProbes;
     (void)dwBitsPerSec;
     (void)dwFlags;
-    
-    if (phEvent) {
+    if (phEvent != NULL) {
         *phEvent = NULL;
     }
-    if (pxnqos) {
+    if (pxnqos != NULL) {
         *pxnqos = NULL;
     }
-    
-    printf("XNet: XNetQosLookup called (stubbed)\n");
     return ERROR_NOT_SUPPORTED;
 }
 
-/**
- * XNetQosRelease @ 0x8258609C
- */
-uint32_t XNetQosRelease(XNQOS* pxnqos) {
-    (void)pxnqos;
+uint32_t XNetQosRelease(XNQOS* pxnqos)
+{
+    (void)pxnqos;       /* XNetQosLookup never hands one out */
     return ERROR_SUCCESS;
 }
 
-//=============================================================================
-// BSD Socket Functions
-//=============================================================================
+/* ── Sockets ─────────────────────────────────────────────────────────────── */
 
-/**
- * NetDll_sendto @ 0x8258600C
- * 
- * Xbox 360 network DLL sendto. Takes an extra XNet handle parameter
- * before the standard BSD sendto args.
- */
-int NetDll_sendto(int handle, int32_t s, const void* buf, int32_t len, int32_t flags,
-                  const void* to, int32_t tolen) {
-    (void)handle;
-#ifdef _WIN32
-    return (int32_t)sendto((SOCKET)s, (const char*)buf, len, flags,
-                           (const struct sockaddr*)to, tolen);
-#else
-    return (int32_t)sendto(s, buf, (size_t)len, flags,
-                           (const struct sockaddr*)to, (socklen_t)tolen);
-#endif
+/* Start of WSADATA. The rest describes the library in text. */
+typedef struct WsaData {
+    uint16_t m_version;         /* +0x00 */
+    uint16_t m_highVersion;     /* +0x02 */
+} WsaData;
+
+int NetDll_WSAStartup(int version, void* wsaData)
+{
+    if (wsaData != NULL) {
+        WsaData* const data = (WsaData*)wsaData;
+        data->m_version = (uint16_t)version;
+        data->m_highVersion = 0x0202;
+    }
+    return 0;
 }
 
-/**
- * NetDll_recvfrom @ 0x82585FEC
- * 
- * Xbox 360 network DLL recvfrom. Takes an extra XNet handle parameter
- * before the standard BSD recvfrom args.
- */
-int NetDll_recvfrom(int handle, int32_t s, void* buf, int32_t len, int32_t flags,
-                    void* from, int32_t* fromlen) {
-    (void)handle;
-#ifdef _WIN32
-    int fromlen_int = fromlen ? *fromlen : 0;
-    int result = (int32_t)recvfrom((SOCKET)s, (char*)buf, len, flags,
-                                   (struct sockaddr*)from, &fromlen_int);
-    if (fromlen) {
-        *fromlen = fromlen_int;
-    }
-    return result;
-#else
-    socklen_t fromlen_socklen = fromlen ? (socklen_t)*fromlen : 0;
-    int result = (int32_t)recvfrom(s, buf, (size_t)len, flags,
-                                   (struct sockaddr*)from, &fromlen_socklen);
-    if (fromlen) {
-        *fromlen = (int32_t)fromlen_socklen;
-    }
-    return result;
-#endif
+int NetDll_WSACleanup(int caller)
+{
+    (void)caller;
+    return 0;
 }
 
-/**
- * NetDll_inet_addr @ 0x8258601C
- * 
- * Xbox 360 network DLL inet_addr. Takes an extra XNet handle parameter.
- */
-int32_t NetDll_inet_addr(int handle, const char* cp) {
-    (void)handle;
+typedef struct ConsoleSockAddr {
+    uint16_t m_family;          /* +0x00  2 = AF_INET */
+    uint16_t m_port;            /* +0x02  network order */
+    uint32_t m_address;         /* +0x04  network order */
+    uint8_t  m_zero[8];         /* +0x08 */
+} ConsoleSockAddr;
+
+int NetDll_sendto(int caller, int32_t s, const void* buf, int32_t len, int32_t flags,
+                  const void* to, int32_t tolen)
+{
+    (void)caller;
+
+    if (to == NULL) {
+        return (int)send(s, buf, (size_t)len, flags);
+    }
+    if (tolen < (int32_t)sizeof(ConsoleSockAddr)) {
+        errno = EFAULT;
+        return -1;
+    }
+    const ConsoleSockAddr* const address = (const ConsoleSockAddr*)to;
+    struct sockaddr_in host = {0};
+    host.sin_family = AF_INET;
+    host.sin_port = address->m_port;
+    host.sin_addr.s_addr = address->m_address;
+    return (int)sendto(s, buf, (size_t)len, flags, (const struct sockaddr*)&host, sizeof(host));
+}
+
+int NetDll_recvfrom(int caller, int32_t s, void* buf, int32_t len, int32_t flags,
+                    void* from, int32_t* fromlen)
+{
+    (void)caller;
+
+    struct sockaddr_in host = {0};
+    socklen_t hostLength = sizeof(host);
+    const int received = (int)recvfrom(s, buf, (size_t)len, flags,
+                                       (struct sockaddr*)&host, &hostLength);
+    if (received >= 0 && from != NULL && fromlen != NULL &&
+        *fromlen >= (int32_t)sizeof(ConsoleSockAddr)) {
+        const ConsoleSockAddr address = {
+            .m_family = 2, .m_port = host.sin_port, .m_address = host.sin_addr.s_addr,
+        };
+        memcpy(from, &address, sizeof(address));
+        *fromlen = (int32_t)sizeof(address);
+    }
+    return received;
+}
+
+int32_t NetDll_inet_addr(int caller, const char* cp)
+{
+    (void)caller;
     return (int32_t)inet_addr(cp);
 }
 
-/**
- * NetDll_WSAGetLastError @ 0x8258602C
- * 
- * Returns last socket error.
- */
-int32_t NetDll_WSAGetLastError(void) {
-#ifdef _WIN32
-    return WSAGetLastError();
-#else
-    // On POSIX, map errno to WSA error codes
-    switch (errno) {
-        case EINVAL:
-            return WSAEINVAL;
-        case EWOULDBLOCK:
-            return WSAEWOULDBLOCK;
-        default:
-            return errno;
+int32_t NetDll_WSAGetLastError(void)
+{
+    static const struct { int m_host; int32_t m_winsock; } kErrors[] = {
+        { 0,             0 },
+        { EINTR,         10004 },
+        { EBADF,         10009 },
+        { EACCES,        10013 },
+        { EFAULT,        10014 },
+        { EINVAL,        WSAEINVAL },
+        { EWOULDBLOCK,   WSAEWOULDBLOCK },
+        { EINPROGRESS,   10036 },
+        { ENOTSOCK,      10038 },
+        { EMSGSIZE,      10040 },
+        { EADDRINUSE,    10048 },
+        { EADDRNOTAVAIL, 10049 },
+        { ENETUNREACH,   10051 },
+        { ECONNRESET,    10054 },
+        { ENOBUFS,       10055 },
+        { ENOTCONN,      10057 },
+        { ETIMEDOUT,     10060 },
+        { ECONNREFUSED,  10061 },
+        { EHOSTUNREACH,  10065 },
+    };
+
+    for (size_t i = 0; i < sizeof(kErrors) / sizeof(kErrors[0]); ++i) {
+        if (kErrors[i].m_host == errno) {
+            return kErrors[i].m_winsock;
+        }
     }
-#endif
+    return 10107;   /* WSASYSCALLFAILURE: some other host error */
 }

@@ -19,8 +19,7 @@
  *   _cinit_setup     @ 0x8242FDC8
  */
 
-#include <stddef.h>
-#include <stdint.h>
+#include "crt/crt_internal.h"
 
 typedef int (*CrtInitResultFn)(void);
 typedef void (*CrtInitVoidFn)(void);
@@ -35,40 +34,47 @@ typedef struct CrtInitCallbackNode {
     void (*m_callback)(int initFlag);
 } CrtInitCallbackNode;
 
+/* Per-thread CRT data (_tiddata), 0xCC bytes. */
 typedef struct CrtFiberContext {
-    uint32_t m_tlsFiberValue;
-    int32_t m_tlsFiberIndex;
-    uint8_t m_pad0[12];
-    uint32_t m_isFiberReady;
-    uint8_t m_pad1[68];
-    void* m_tlsBackingStore;
+    uint32_t m_threadId;           /* +0x00 */
+    int32_t  m_threadHandle;       /* +0x04  -1: none                     */
+    uint8_t  m_unk08[12];          /* +0x08 */
+    uint32_t m_randSeed;           /* +0x14 */
+    uint8_t  m_unk18[68];          /* +0x18 */
+    uint32_t m_exceptionActions;   /* +0x5C  address of the default table */
+    uint8_t  m_unk60[108];         /* +0x60 */
 } CrtFiberContext;
 
 typedef struct CrtTlsDispatch {
-    int (*m_tlsAlloc)(void* destructorThunk);
+    int (*m_tlsAlloc)(void (*destructor)(void*));
     void* (*m_tlsGetValue)(uint32_t tlsIndex);
     int (*m_tlsSetValue)(uint32_t tlsIndex, void* value);
     int (*m_tlsFree)(uint32_t tlsIndex);
 } CrtTlsDispatch;
 
-/* _initterm table ranges in .data */
-static const uintptr_t kInittermStart = 0x825B0000u;
-static const uintptr_t kInittermEnd = 0x825B000Cu;
-static const uintptr_t kInittermRunStart = 0x825B0010u;
-static const uintptr_t kInittermRunEnd = 0x825B09F0u;
-static const uintptr_t kInittermE2Start = 0x825B09F4u;
-static const uintptr_t kInittermE2End = 0x825B0A00u;
+/* Tables of functions that the linker collects. Those of the image hold guest
+ * addresses, which host code cannot call. The host runs its own constructors
+ * before main(), so the tables are empty here. In the image they are:
+ *   first  0x825B0000..0x825B000C   0x8242F650 (atexit table), 0x82436678
+ *   second 0x825B09F4..0x825B0A00   0x82433448, 0x8243B380
+ *   third  0x825B0010..0x825B09F0   C++ constructors of global objects */
+static const CrtInitResultFn s_firstInitializers[]  = { NULL };
+static const CrtInitResultFn s_secondInitializers[] = { NULL };
+static const CrtInitVoidFn   s_constructors[]       = { NULL };
+#define CRT_TABLE_END(table) ((table) + sizeof(table) / sizeof((table)[0]))
 
-/* Imported kernel pointers used by _heap_init_check/_heap_init_impl path */
-static const uintptr_t kImpKeDebugMonitorData = 0x820008F4u;
+/* The kernel's debug monitor (import KeDebugMonitorData @ 0x820008F4). NULL
+ * means that none is attached. Function 6 takes a stop notification. */
+static void** s_debugMonitor = NULL;
 
-/* _cinit_setup constants resolved from lis/addi */
-static const uintptr_t kCrtFiberTemplate = 0x825B1090u;
+/* Default exception action table, only ever compared by address. */
+static const uint32_t kExceptionActionTable = 0x825B1090u;
 
 /* Globals mirrored from binary data area */
 void (*g_single_init_fn)(void) = NULL;                     /* @ 0x825B1298 */
 int g_cinit_retval = -1;                                   /* @ 0x825B0A74 */
-static uint8_t g_crt_init_critical_section[8];             /* @ 0x825B0A30 */
+/* @ 0x825B0A30. As large as the RTL_CRITICAL_SECTION of xam/kernel.h. */
+static uint64_t g_crt_init_critical_section[8];
 static CrtListEntry g_crt_init_callback_list = {           /* @ 0x825B0A4C */
     &g_crt_init_callback_list,
     &g_crt_init_callback_list
@@ -76,18 +82,10 @@ static CrtListEntry g_crt_init_callback_list = {           /* @ 0x825B0A4C */
 static CrtInitCallbackNode g_cinit_list_node;              /* @ 0x825E6E78 */
 static CrtTlsDispatch g_tls_dispatch;                      /* @ 0x825E6E84 */
 
-/* External functions (resolved by import hooks/runtime) */
-int _heap_init_impl(void);                                 /* @ 0x8242C1E8 */
 void HalReturnToFirmware(uint32_t routine);                /* @ 0x82585E4C */
 void RtlEnterCriticalSection(void* criticalSection);       /* @ 0x82585E0C */
 void RtlLeaveCriticalSection(void* criticalSection);       /* @ 0x82585DFC */
-int __cinit_impl(void);                                    /* @ 0x82433D00 */
-void* _crt_tls_fiber_setup(void);                          /* @ 0x82566B78 */
-void* _calloc_crt(int count, int size);                    /* @ 0x82433FB8 */
-void _tls_dtor_cleanup(void);                              /* @ 0x82433D88 */
-void _crt_tls_callback(int initFlag);                      /* @ 0x82434090 */
-void _crt_fiber_destroy(void);                             /* @ 0x8242FCA8 */
-int _KeTlsAlloc_thunk(void* destructorThunk);              /* @ 0x8242FB70 */
+int _KeTlsAlloc_thunk(void (*destructor)(void*));          /* @ 0x8242FB70 */
 void* ke_KeTlsGetValue_621C(uint32_t tlsIndex);            /* @ 0x8258621C */
 int KeTlsSetValue_stub(uint32_t tlsIndex, void* value); /* @ 0x8258622C */
 int KeTlsFree_stub(uint32_t tlsIndex);                  /* @ 0x8258624C */
@@ -142,13 +140,13 @@ void _initterm_e(int initFlag)
 /**
  * _initterm @ 0x8242C0A0 | size: 0x74
  *
- * Walks the early static initializer table from 0x825B0000..0x825B000C.
+ * Runs the first table of initializers.
  * Stops early if any initializer returns nonzero.
  */
 int _initterm(void)
 {
-    CrtInitResultFn* current = (CrtInitResultFn*)kInittermStart;
-    CrtInitResultFn* end = (CrtInitResultFn*)kInittermEnd;
+    const CrtInitResultFn* current = s_firstInitializers;
+    const CrtInitResultFn* end = CRT_TABLE_END(s_firstInitializers);
     int result = 0;
 
     while (current < end && result == 0) {
@@ -166,8 +164,8 @@ int _initterm(void)
  *
  * Executes staged startup tables:
  *   1) optional g_single_init_fn
- *   2) error-propagating table 0x825B09F4..0x825B0A00
- *   3) plain callback table 0x825B0010..0x825B09F0 (skip 0 and -1)
+ *   2) the second table, stopping at the first error
+ *   3) the constructors (entries 0 and -1 are skipped)
  */
 int _initterm_e2(int unused)
 {
@@ -177,8 +175,8 @@ int _initterm_e2(int unused)
         g_single_init_fn();
     }
 
-    CrtInitResultFn* stage = (CrtInitResultFn*)kInittermE2Start;
-    CrtInitResultFn* stageEnd = (CrtInitResultFn*)kInittermE2End;
+    const CrtInitResultFn* stage = s_secondInitializers;
+    const CrtInitResultFn* stageEnd = CRT_TABLE_END(s_secondInitializers);
     int result = 0;
 
     while (stage < stageEnd) {
@@ -196,8 +194,8 @@ int _initterm_e2(int unused)
         return result;
     }
 
-    CrtInitVoidFn* run = (CrtInitVoidFn*)kInittermRunStart;
-    CrtInitVoidFn* runEnd = (CrtInitVoidFn*)kInittermRunEnd;
+    const CrtInitVoidFn* run = s_constructors;
+    const CrtInitVoidFn* runEnd = CRT_TABLE_END(s_constructors);
     while (run < runEnd) {
         intptr_t raw = (intptr_t)(*run++);
         if (raw != 0 && raw != -1) {
@@ -222,8 +220,7 @@ const char* _get_xex_cmdline(void)
 /**
  * _doexit_error @ 0x8242FB78 | size: 0x50
  *
- * Releases the TLS slot allocated during _cinit_setup, then calls the
- * CRT fatal-exit helper.
+ * Undoes _cinit_setup: frees the TLS slot and deletes the CRT's locks.
  */
 void _doexit_error(void)
 {
@@ -254,13 +251,13 @@ int _cinit_setup(void)
         return 0;
     }
 
-    g_cinit_retval = g_tls_dispatch.m_tlsAlloc((void*)(uintptr_t)_crt_fiber_destroy);
+    g_cinit_retval = g_tls_dispatch.m_tlsAlloc(_crt_fiber_destroy);
     if (g_cinit_retval == -1) {
         _doexit_error();
         return 0;
     }
 
-    CrtFiberContext* fiberContext = (CrtFiberContext*)_calloc_crt(1, 204);
+    CrtFiberContext* fiberContext = (CrtFiberContext*)_calloc_crt(1, sizeof(CrtFiberContext));
     if (fiberContext == NULL) {
         _doexit_error();
         return 0;
@@ -271,10 +268,10 @@ int _cinit_setup(void)
         return 0;
     }
 
-    fiberContext->m_isFiberReady = 1;
-    fiberContext->m_tlsBackingStore = (void*)kCrtFiberTemplate;
-    fiberContext->m_tlsFiberValue = (uint32_t)(uintptr_t)_crt_tls_fiber_setup();
-    fiberContext->m_tlsFiberIndex = -1;
+    fiberContext->m_randSeed = 1;
+    fiberContext->m_exceptionActions = kExceptionActionTable;
+    fiberContext->m_threadId = (uint32_t)(uintptr_t)_crt_tls_fiber_setup();
+    fiberContext->m_threadHandle = -1;
 
     g_cinit_list_node.m_callback = _crt_tls_callback;
     _crt_critsec_init(&g_cinit_list_node.m_links, 1);
@@ -293,13 +290,8 @@ void _heap_init_check(void)
         return;
     }
 
-    uintptr_t debugMonitorImport = *(uintptr_t*)kImpKeDebugMonitorData;
-    void** debugMonitorData = NULL;
-    if (debugMonitorImport != 0u) {
-        debugMonitorData = *(void***)debugMonitorImport;
-    }
-    if (debugMonitorData != NULL) {
-        void (*notifyFailure)(int, int) = (void (*)(int, int))debugMonitorData[6];
+    if (s_debugMonitor != NULL) {
+        void (*notifyFailure)(int, int) = (void (*)(int, int))s_debugMonitor[6];
         notifyFailure(2, 0);
     }
 
@@ -309,211 +301,113 @@ void _heap_init_check(void)
 /**
  * _doexit_entry @ 0x8242FB60 | size: 0x10
  *
- * atexit trampoline into _doexit.
+ * Runs the exit functions and returns to the caller.
  */
 void _doexit_entry(void)
 {
-    extern void _doexit(int exitCode, int callExit, int quick);
-    _doexit(0, 0, 0);
+    _doexit(0, 0, 1);
 }
 
-/* =====================================================================
- * __mainCRTStartup — XEX CRT entry point
- * ===================================================================== */
+/* ── Program entry ─────────────────────────────────────────────────────── */
 
-/* Maximum number of command-line arguments the parser can handle.
- * The on-stack argv array occupies offsets 112..192 of the 496-byte
- * frame, giving room for (192-112)/4 = 20 pointer slots. */
-#define CRT_MAX_ARGS 20
-
-/* Maximum characters in the tokenized argument string buffer.
- * Offsets 192..496 of the frame = 304 bytes. */
-#define CRT_ARG_BUF_SIZE 304
-
-/**
- * On-stack state used by the __mainCRTStartup command-line parser.
- * Mirrors the frame layout at [r31+80..r31+496].
- */
-typedef struct CrtCmdLineState {
-    char     m_currentChar;        /* +80  current byte from cmdline  */
-    uint8_t  m_pad81[3];
-    char**   m_pArgvWrite;         /* +84  next slot in argv array    */
-    char*    m_pCmdRead;           /* +88  read cursor in cmdline     */
-    char*    m_pArgWrite;          /* +92  write cursor in arg buffer */
-    int      m_argc;               /* +96  argument count             */
-    int      m_inQuote;            /* +100 inside double-quoted span  */
-    uint8_t  m_pad104[8];
-    char*    m_argv[CRT_MAX_ARGS]; /* +112 argv pointer array         */
-    char     m_argBuf[CRT_ARG_BUF_SIZE]; /* +192 tokenized arg strings */
-} CrtCmdLineState;
-
-/* External functions used only by __mainCRTStartup */
-int  _check_xdk_version(void);                           /* @ 0x8242BB70 */
-void __crt_main_entry(void* pStartupParms, void* pBase);  /* @ 0x820C0128 */
 void DbgPrint(const char* fmt, ...);                      /* @ 0x82585DCC */
 void XamLoaderTerminateTitle(void);                       /* @ 0x82585D0C */
 
-/* Globals written by __mainCRTStartup */
-extern int32_t g_atexit_guard_0;      /* @ 0x82733048 */
-extern int32_t g_atexit_guard_1;      /* @ 0x8273304C */
-extern void*   g_xex_exec_info;       /* @ 0x825E6E64 */
+/* Nonzero if the title wants its command line split into arguments. */
+extern void* g_xex_exec_info;                             /* @ 0x825E6E64 */
 
-/* DbgPrint format string @ 0x820013D0 (.rdata) */
-static const char* const kXapiReturnValueFmt =
-    "[XAPI RETURN VALUE] %d";
+enum {
+    kMaxArguments      = 16,   /* parsing stops after this many + 1 */
+    kArgumentSlots     = 20,   /* +0x70 of the original's stack frame */
+    kArgumentTextBytes = 304   /* +0xC0 of the original's stack frame */
+};
+
+static int IsBlank(char c)
+{
+    return c == ' ' || c == '\t';
+}
+
+/**
+ * Splits a command line at blanks. A double quote switches "inside quotes" on or
+ * off and is not copied; blanks inside quotes are kept.
+ *
+ * The original has this inline in __mainCRTStartup and does not check for the
+ * end of the text buffer. Here the rest of the line is dropped.
+ */
+static int SplitCommandLine(const char* line, char* text, size_t textSize, char** argv)
+{
+    char* const textEnd = text + textSize - 1;
+    int argc = 0;
+
+    while (argc <= kMaxArguments) {
+        while (IsBlank(*line)) {
+            ++line;
+        }
+        if (*line == '\0' || text >= textEnd) {
+            break;
+        }
+
+        argv[argc++] = text;
+        int inQuotes = 0;
+        for (; *line != '\0' && (inQuotes || !IsBlank(*line)); ++line) {
+            if (*line == '"') {
+                inQuotes = !inQuotes;
+            } else if (text < textEnd) {
+                *text++ = *line;
+            }
+        }
+        *text = '\0';
+        if (text < textEnd) {
+            ++text;
+        }
+    }
+
+    argv[argc] = NULL;
+    return argc;
+}
 
 /**
  * __mainCRTStartup @ 0x8242BD20 | size: 0x1C8
  *
- * The CRT entry point — the very first function that runs when the XEX
- * loads. This is the outermost frame of the entire game process.
+ * First function of the image. The host build does not use it: its C library
+ * calls main() in rage_core_utils.cpp instead.
  *
- * Execution sequence:
- *   1. Invalidate atexit guards (set to -1)
- *   2. Initialize the CRT heap
- *   3. Run static initializers (_initterm_e, _cinit_setup, _initterm, _initterm_e2)
- *   4. Validate XDK version / locale setup
- *   5. Parse XEX command line into argc/argv
- *   6. Call __crt_main_entry(argc, argv, 0)  =>  rage_main  =>  game loop
- *   7. On return: run atexit handlers, print exit code, terminate
- *
- * The function has an SEH try/catch wrapper in the original binary
- * (except_data_8242BD20 / except_record_8242BD20).
+ * The original first marks the atexit table as missing (both pointers -1), and
+ * an initializer then creates it. Here _onexit creates it when needed, and the
+ * pointers are left alone because constructors may have registered handlers.
  */
 void __mainCRTStartup(void)
 {
-    int exitCode;
+    char* argv[kArgumentSlots];
+    char  argumentText[kArgumentTextBytes];
+    int   argc = 0;
+    char** arguments = NULL;
 
-    /* 1. Invalidate atexit guards so the atexit table is clean. */
-    g_atexit_guard_0 = -1;
-    g_atexit_guard_1 = -1;
-
-    /* 2. Initialize the CRT heap; fatal-halts on failure. */
     _heap_init_check();
+    _initterm_e(1);
+    _cinit_setup();
+    _initterm();          /* the original ignores all of these results */
+    _initterm_e2(1);
 
-    /* 3. Run CRT static initializer phases in order. */
-    _initterm_e(1);       /* Phase 1: registered CRT init callbacks     */
-    _cinit_setup();       /* TLS / fiber context setup                   */
-    _initterm();          /* Phase 2: early static initializer table     */
-    _initterm_e2(1);      /* Phase 3: staged startup tables              */
-
-    /* 4. Validate XDK version and set up locale.
-     *    Nonzero return = version mismatch => fatal terminate. */
+    /* Nonzero: the title cannot run with the console's video settings. */
     if (_check_xdk_version() != 0) {
         _doexit_entry();
         XamLoaderTerminateTitle();
         return;
     }
 
-    /* 5. Parse the XEX command line into argc/argv.
-     *    If g_xex_exec_info is NULL (no exec info block), or the
-     *    command line string is NULL, pass argc=0, argv=NULL. */
     if (g_xex_exec_info != NULL) {
-        CrtCmdLineState state;
-        char* cmdline;
-        char  ch;
-        char* argOut;
-
-        state.m_pArgvWrite = state.m_argv;
-        state.m_argc = 0;
-        state.m_inQuote = 0;
-
-        cmdline = (char*)_get_xex_cmdline();
-        state.m_pCmdRead = cmdline;
-
-        if (cmdline != NULL) {
-            argOut = state.m_argBuf;
-            state.m_pArgWrite = argOut;
-
-            /* Skip leading whitespace. */
-            ch = *cmdline;
-            state.m_currentChar = ch;
-            while (ch != '\0') {
-                if (ch != ' ' && ch != '\t') {
-                    break;
-                }
-                cmdline++;
-                state.m_pCmdRead = cmdline;
-                ch = *cmdline;
-                state.m_currentChar = ch;
-            }
-
-            /* Tokenize: split by whitespace, handle double-quote toggling. */
-            while (state.m_currentChar != '\0') {
-                /* Start a new argument. */
-                state.m_argc++;
-                state.m_inQuote = 0;
-                *state.m_pArgvWrite = state.m_pArgWrite;
-                state.m_pArgvWrite++;
-
-                /* Copy characters for this argument. */
-                while (state.m_currentChar != '\0') {
-                    ch = state.m_currentChar;
-
-                    if (ch == '"') {
-                        /* Toggle in-quote flag. */
-                        state.m_inQuote = (state.m_inQuote == 0) ? 1 : 0;
-                    } else {
-                        /* Outside quotes: space/tab ends the argument. */
-                        if (state.m_inQuote == 0) {
-                            if (ch == ' ' || ch == '\t') {
-                                break;
-                            }
-                        }
-                        /* Copy character to output buffer. */
-                        *state.m_pArgWrite = ch;
-                        state.m_pArgWrite++;
-                    }
-
-                    /* Advance read cursor. */
-                    cmdline++;
-                    state.m_pCmdRead = cmdline;
-                    ch = *cmdline;
-                    state.m_currentChar = ch;
-                }
-
-                /* Null-terminate this argument string. */
-                *state.m_pArgWrite = '\0';
-                state.m_pArgWrite++;
-
-                if (state.m_argc > CRT_MAX_ARGS) {
-                    break;
-                }
-
-                /* Skip whitespace between arguments. */
-                while (state.m_currentChar != '\0') {
-                    ch = state.m_currentChar;
-                    if (ch != ' ' && ch != '\t') {
-                        break;
-                    }
-                    cmdline++;
-                    state.m_pCmdRead = cmdline;
-                    ch = *cmdline;
-                    state.m_currentChar = ch;
-                }
-            }
-
-            /* Null-terminate the argv array. */
-            *state.m_pArgvWrite = NULL;
-
-            /* 6. Enter the game via __crt_main_entry. */
-            __crt_main_entry((void*)(uintptr_t)state.m_argc, (void*)state.m_argv);
-            exitCode = state.m_argc;
-        } else {
-            /* No command line string available. */
-            __crt_main_entry(NULL, NULL);
-            exitCode = 0;
+        const char* const commandLine = _get_xex_cmdline();
+        argv[0] = NULL;
+        arguments = argv;
+        if (commandLine != NULL) {
+            argc = SplitCommandLine(commandLine, argumentText,
+                                    sizeof(argumentText), argv);
         }
-    } else {
-        /* No exec info block — pass empty argc/argv. */
-        __crt_main_entry(NULL, NULL);
-        exitCode = 0;
     }
 
-    /* 7. Process atexit handlers. */
+    const int exitCode = __crt_main_entry(argc, arguments);
     _doexit_entry();
-
-    /* Print exit code for debugging, then terminate. */
-    DbgPrint(kXapiReturnValueFmt, exitCode);
+    DbgPrint("[XAPI RETURN VALUE] %d\n", exitCode);
     XamLoaderTerminateTitle();
 }

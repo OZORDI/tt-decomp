@@ -1,189 +1,155 @@
 /**
- * xe_tls.c — Xbox 360 Thread-Local Storage and physical memory shims
+ * xe_tls.c - main thread heap set-up, physical memory and last-error shims
  * Rockstar Presents Table Tennis (Xbox 360)
  *
- * Implements the XE (Xbox Executive) TLS block management and physical
- * memory allocation functions. On Xbox 360, these manage per-thread
- * execution contexts (XeTlsBlock) and physical memory pages.
- * On the host, we use standard malloc and POSIX TLS.
- *
- * Functions implemented:
- *   XeTlsBlock_InitStack       — initialize thread stack descriptor
- *   XeTlsBlock_BindMainThread  — bind TLS block to main thread
- *   xe_main_thread_init        — main thread context setup (alias for sysMemAllocator_InitMainThread)
- *   XePhysicalAlloc_stub       — physical memory allocation
- *   xe_GetLoadContext           — get load context (2 overloads)
- *   game_CrtFatalExit_thunk    — CRT fatal exit handler
+ * See crt_internal.h: "XeTlsBlock" is the main thread's memory heap.
  */
 
-#include <stdint.h>
-#include <stddef.h>
+#include "crt/crt_internal.h"
+
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 
-/*=========================================================================
- * XeTlsBlock Management
- *
- * On Xbox 360, each thread has an XeTlsBlock that describes its stack,
- * TLS area, and execution context. The structure is accessed via the
- * SDA base register (r13).
- *
- * On the host, we don't need real TLS block management since the
- * platform's threading system handles stack and TLS automatically.
- * These functions maintain minimal state for compatibility.
- *=========================================================================*/
+void*    MmAllocatePhysicalMemoryEx(uint32_t type, uint32_t size, uint32_t protect,
+                                    uint32_t minAddress, uint32_t maxAddress,
+                                    uint32_t alignment);          /* @ 0x8258660C */
+void     MmFreePhysicalMemory(uint32_t type, void* address);      /* @ 0x8258635C */
+uint32_t RtlNtStatusToDosError(int32_t status);                   /* @ 0x82585E5C */
 
-/**
- * XeTlsBlock_InitStack
- *
- * Initializes the stack descriptor fields of an XeTlsBlock.
- * On Xbox 360, this records the stack base address and size so the
- * kernel can manage stack overflow detection and guard pages.
- *
- * On the host, we just record the values in the structure for
- * compatibility with code that reads them.
- *
- * @param pXtf       Pointer to XeTlsBlock structure
- * @param stackBase  Base address of the allocated stack
- * @param stackSize  Size of the stack in bytes
- */
-void XeTlsBlock_InitStack(void* pXtf, void* stackBase, uint32_t stackSize) {
-    if (!pXtf) return;
+/* The header that starts every block in the heap (first 0x18 bytes). */
+typedef struct HeapBlock {
+    uint32_t m_self;      /* +0x00  own address, used as a check value */
+    uint32_t m_size;      /* +0x04  usable bytes after the header      */
+    uint32_t m_unk08[4];  /* +0x08 */
+} HeapBlock;
 
-    /* XeTlsBlock layout (from entry.c):
-     *   +0x04  m_pStackAlign16
-     *   +0x08  m_pStackRaw
-     *   +0x50  m_stackSz
-     */
-    uint8_t* block = (uint8_t*)pXtf;
+enum {
+    kHeapHeaderSize  = 16,
+    kSizeClassCount  = 16,
+    kNoBreakIndex    = -1
+};
 
-    /* Store stack base at +0x04 (aligned) and +0x08 (raw) */
-    *(void**)(block + 0x04) = stackBase;
-    *(void**)(block + 0x08) = stackBase;
-
-    /* Store stack size at +0x50 */
-    *(uint32_t*)(block + 0x50) = stackSize;
+static uint32_t HostToGuest(const void* pointer)
+{
+    const uintptr_t address = (uintptr_t)pointer;
+    if (address > UINT32_MAX) {
+        fprintf(stderr, "[CRT] heap memory at %p is not reachable from a 32-bit "
+                        "guest pointer\n", pointer);
+        abort();
+    }
+    return (uint32_t)address;
 }
 
 /**
- * XeTlsBlock_BindMainThread
+ * XeTlsBlock_InitStack @ 0x82187AE8 | size: 0xB8
  *
- * Binds an XeTlsBlock to the main thread's execution context.
- * On Xbox 360, this writes the block pointer into the kernel's
- * per-thread data area so the scheduler can find it.
- *
- * On the host, this is a no-op — the main thread's context is
- * managed by the OS.
- *
- * @param ctx  Pointer to XeTlsBlock to bind
+ * Turns one block of memory into a heap that has a single free block. Despite
+ * the name it has nothing to do with stacks.
  */
-void XeTlsBlock_BindMainThread(void* ctx) {
-    (void)ctx;
-    /* No-op on host — thread context is managed by the OS */
+void XeTlsBlock_InitStack(XeTlsBlock* heap, void* memory, uint32_t size)
+{
+    const uint32_t allocation = HostToGuest(memory);
+    const uint32_t start      = (allocation + 15u) & ~15u;
+    const uint32_t heapSize   = size + (allocation - start);
+    const uint32_t freeSize   = heapSize - kHeapHeaderSize;
+
+    heap->m_allocation = allocation;
+    heap->m_heapStart  = start;
+    heap->m_heapSize   = heapSize;
+    memset(heap->m_freeLists, 0, sizeof(heap->m_freeLists));
+
+    /* The last list takes every block too large for the others. */
+    int32_t sizeClass = (int32_t)freeSize / 16;
+    if (sizeClass >= kSizeClassCount - 1) {
+        sizeClass = kSizeClassCount - 1;
+    }
+    heap->m_freeLists[sizeClass] = start;
+
+    heap->m_unk54            = kHeapHeaderSize;
+    heap->m_largestFreeBlock = freeSize;
+    memset(heap->m_unk58, 0, sizeof(heap->m_unk58));
+
+    HeapBlock* const block = (HeapBlock*)(uintptr_t)start;
+    block->m_self = start;
+    block->m_size = freeSize;
+    memset(block->m_unk08, 0, sizeof(block->m_unk08));
+
+    heap->m_allocCount      = 0;
+    heap->m_breakAllocIndex = (uint32_t)kNoBreakIndex;
+    heap->m_snapshotIndex   = 0;
+    heap->m_logStream       = 0;
 }
 
 /**
- * xe_main_thread_init @ 0x820C0038 | size: 0x88
+ * XeTlsBlock_BindMainThread @ 0x82186D40 | size: 0x58
  *
- * Initializes the main thread's memory allocator context.
- * This is an alias for sysMemAllocator_InitMainThread, which is
- * already implemented in crt/entry.c.
- *
- * On the host, the standard C library's malloc/free are always
- * available, so this is a no-op.
+ * Heap destructor: frees the memory if the heap owns it. It binds nothing.
  */
-void xe_main_thread_init(void) {
-    /* The host's memory allocator is always ready.
-     * sysMemAllocator_InitMainThread in entry.c handles the
-     * Xbox 360-specific allocator context setup. */
+void XeTlsBlock_BindMainThread(XeTlsBlock* heap)
+{
+    heap->m_vtable = 0x82038C4Cu;      /* rage::sysMemSimpleAllocator */
+    if ((heap->m_flags & 0x80u) != 0) {
+        MmFreePhysicalMemory(0, (void*)(uintptr_t)heap->m_allocation);
+    }
+    heap->m_vtable = 0x820332C4u;      /* base class */
 }
 
-/*=========================================================================
- * Physical Memory Allocation
- *=========================================================================*/
+/* Two more names that other files use for 0x820C0038. */
+void xe_main_thread_init(void)      { sysMemAllocator_InitMainThread(); }
+void xe_main_thread_init_0038(void) { sysMemAllocator_InitMainThread(); }
+
+/* ── Last error ──────────────────────────────────────────────────────────── */
+
+static _Thread_local int32_t s_lastError = 0;   /* thread block +0x160 */
+
+/** SetLastError. @ 0x8242C318, thunk at 0x8242C388 */
+void Crt_SetLastError(int32_t error)
+{
+    s_lastError = error;
+}
+
+/** GetLastError. @ 0x8242C368, thunk at 0x8242C3B0 */
+int32_t thunk_fn_8242C368(void)
+{
+    return s_lastError;
+}
 
 /**
- * XePhysicalAlloc_stub
+ * game_CrtFatalExit_thunk @ 0x8242BF10 | size: 0x4 (body at 0x8242C330)
  *
- * Allocates physical memory with specified protection and alignment.
- * On Xbox 360, this calls MmAllocatePhysicalMemoryEx to get
- * contiguous physical pages for DMA, GPU, or thread stacks.
- *
- * On the host, we use aligned_alloc (or posix_memalign) to provide
- * aligned memory. The protection flags are ignored since the host
- * OS manages memory protection differently.
- *
- * @param sizeBytes     Number of bytes to allocate
- * @param protectFlags  Memory protection flags (ignored on host)
- * @param alignment     Required alignment (must be power of 2)
- * @param allocFlags    Allocation flags (ignored on host)
- * @return  Pointer to allocated memory, or NULL on failure
+ * Records a kernel status as the thread's last error. The name is wrong: this
+ * does not end the program, and callers go on to return an error themselves.
  */
-void* XePhysicalAlloc_stub(uint32_t sizeBytes, int32_t protectFlags,
-                           uint32_t alignment, uint32_t allocFlags) {
-    (void)protectFlags;
-    (void)allocFlags;
+void game_CrtFatalExit_thunk(int32_t status)
+{
+    Crt_SetLastError((int32_t)RtlNtStatusToDosError(status));
+}
 
-    if (sizeBytes == 0) return NULL;
-
-    /* Ensure minimum alignment of 16 bytes (Xbox 360 standard) */
-    if (alignment < 16) alignment = 16;
-
-    /* Round up alignment to power of 2 */
-    uint32_t align = alignment;
-    if ((align & (align - 1)) != 0) {
-        /* Not a power of 2 — round up */
-        align = 1;
-        while (align < alignment) align <<= 1;
+/**
+ * XePhysicalAlloc_stub @ 0x82566AC8 | size: 0x84
+ *
+ * @param physicalAddress  Address wanted, or -1 for any.
+ * @param alignment        Only used when physicalAddress is -1.
+ * @return NULL on failure, with the last error set to 8 (out of memory).
+ */
+void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress,
+                           uint32_t alignment, uint32_t protect)
+{
+    /* TODO 0x82566AE4: when the word at 0x825EA578 is nonzero, the original
+     * clears bit 0x20000000 (and nothing else) from `protect`. */
+    uint32_t minAddress = 0;
+    uint32_t maxAddress = 0xFFFFFFFFu;
+    if (physicalAddress != -1) {
+        minAddress = (uint32_t)physicalAddress;
+        maxAddress = minAddress + size - 1u;
+        alignment  = 0;
     }
 
-    /* Round up size to alignment boundary */
-    size_t allocSize = (sizeBytes + align - 1) & ~(size_t)(align - 1);
-
-    void* ptr = NULL;
-#if defined(_WIN32)
-    ptr = _aligned_malloc(allocSize, align);
-#else
-    if (posix_memalign(&ptr, align, allocSize) != 0) {
-        ptr = NULL;
+    void* memory = MmAllocatePhysicalMemoryEx(0, size, protect, minAddress,
+                                              maxAddress, alignment);
+    if (memory == NULL) {
+        Crt_SetLastError(8);
     }
-#endif
-
-    if (ptr) {
-        memset(ptr, 0, allocSize);
-    }
-
-    return ptr;
-}
-
-/*=========================================================================
- * Load Context
- *=========================================================================*/
-
-/**
- * xe_GetLoadContext (no-args overload)
- *
- * Returns the current module's load context. On Xbox 360, this
- * provides information about the XEX module (base address, size, etc.).
- * On the host, this is a no-op.
- */
-void xe_GetLoadContext(void) {
-    /* No-op on host */
-}
-
-/*=========================================================================
- * CRT Fatal Exit
- *=========================================================================*/
-
-/**
- * game_CrtFatalExit_thunk
- *
- * Called when the CRT encounters a fatal error that cannot be recovered.
- * On Xbox 360, this triggers a system-level crash handler.
- * On the host, we print an error and abort.
- */
-void game_CrtFatalExit_thunk(void) {
-    fprintf(stderr, "[CRT] Fatal exit — aborting\n");
-    abort();
+    return memory;
 }

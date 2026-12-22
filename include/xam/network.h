@@ -1,12 +1,14 @@
-#pragma once
-
 /**
- * Xbox 360 Network API - XNet Functions
+ * network.h - Xbox 360 network imports, implemented for the host
  * Rockstar Presents Table Tennis
- * 
- * These are kernel import thunks for Xbox 360 networking (XNet).
- * XNet is the Xbox 360 network stack that sits above BSD sockets.
+ *
+ * The NetDll functions are the imports. They take the caller's identity first;
+ * the game always passes 1. The XNet functions are the game's own wrappers,
+ * without that parameter. There is no Xbox Live on the host: sockets work,
+ * everything that needs the service fails.
  */
+
+#pragma once
 
 #include <stdint.h>
 
@@ -14,209 +16,86 @@
 extern "C" {
 #endif
 
-// Error codes
+#ifndef ERROR_SUCCESS
 #define ERROR_SUCCESS                0
+#endif
+#ifndef ERROR_NOT_SUPPORTED
 #define ERROR_NOT_SUPPORTED          50
+#endif
+#ifndef ERROR_INVALID_PARAMETER
 #define ERROR_INVALID_PARAMETER      87
+#endif
 #define WSAEINVAL                    10022
 #define WSAEWOULDBLOCK               10035
 
-// XNet address structure (Xbox 360 secure address)
+/** Address of a console, 36 bytes. */
 typedef struct _XNADDR {
-    uint8_t  abEnet[6];          // Ethernet MAC address
-    uint8_t  abOnline[20];       // Online identification
-    uint16_t wPortOnline;        // Online port
+    uint32_t ina;                /* +0x00  local address */
+    uint32_t inaOnline;          /* +0x04  address on the internet */
+    uint16_t wPortOnline;        /* +0x08 */
+    uint8_t  abEnet[6];          /* +0x0A  MAC address */
+    uint8_t  abOnline[20];       /* +0x10 */
 } XNADDR;
 
-// XNet key exchange key
 typedef struct _XNKID {
-    uint8_t ab[8];               // Session ID
+    uint8_t ab[8];               /* session ID */
 } XNKID;
 
-// XNet key
 typedef struct _XNKEY {
-    uint8_t ab[16];              // Session key
+    uint8_t ab[16];              /* session key */
 } XNKEY;
 
-// QoS lookup structure
+/** Results of a quality of service query, followed by one record per host. */
 typedef struct _XNQOS {
-    uint32_t cxnqos;             // Number of QoS entries
-    uint32_t cxnqosPending;      // Number pending
-    // ... additional fields
+    uint32_t cxnqos;
+    uint32_t cxnqosPending;
 } XNQOS;
 
-//=============================================================================
-// XNet Initialization Functions
-//=============================================================================
+/** What XNetGetTitleXnAddr returns when the console has no address. */
+#define XNET_GET_XNADDR_NONE         1
 
-/**
- * XNetStartup @ 0x8258603C | ordinal: varies
- * 
- * Initializes the Xbox 360 network stack.
- * 
- * @param pDummy Reserved, must be NULL
- * @return ERROR_SUCCESS if successful
- */
-uint32_t XNetStartup(void* pDummy);
+/* ── XNet ────────────────────────────────────────────────────────────────── */
 
-/**
- * XNetCleanup @ 0x8258604C | ordinal: varies
- * 
- * Shuts down the Xbox 360 network stack.
- * 
- * @return ERROR_SUCCESS if successful
- */
-uint32_t XNetCleanup(void);
+int NetDll_XNetStartup(int caller, void* params);                 /* @ 0x8258603C */
+uint32_t XNetStartup(void* params);                               /* @ 0x82481C60 */
+uint32_t XNetCleanup(void);                                       /* @ 0x82481C70 */
 
-//=============================================================================
-// XNet Address Functions
-//=============================================================================
-
-/**
- * XNetGetTitleXnAddr @ 0x825860AC | ordinal: varies
- * 
- * Retrieves the title's XNet address.
- * 
- * @param pAddr Pointer to XNADDR structure to receive address
- * @return State flags (0 = not ready, non-zero = ready)
- */
+/** Reports that there is no address and clears *pAddr. @ 0x82481D40 */
 uint32_t XNetGetTitleXnAddr(XNADDR* pAddr);
+/* These two fail: there is no session to translate addresses for. */
+uint32_t XNetXnAddrToInAddr(const XNADDR* pxna, const XNKID* pxnkid,
+                            uint32_t* pina);                      /* @ 0x82481C78 */
+uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid);   /* @ 0x82481C90 */
 
-/**
- * XNetXnAddrToInAddr @ 0x8258605C | ordinal: varies
- * 
- * Converts an XNet address to an IP address.
- * 
- * @param pxna    Pointer to XNADDR
- * @param pxnkid  Pointer to XNKID (session ID)
- * @param pina    Pointer to receive IP address (in_addr)
- * @return ERROR_SUCCESS if successful
- */
-uint32_t XNetXnAddrToInAddr(const XNADDR* pxna, const XNKID* pxnkid, uint32_t* pina);
-
-/**
- * XNetInAddrToXnAddr @ 0x8258606C | ordinal: varies
- * 
- * Converts an IP address to an XNet address.
- * 
- * @param ina     IP address (in_addr)
- * @param pxna    Pointer to receive XNADDR
- * @param pxnkid  Pointer to receive XNKID (session ID)
- * @return ERROR_SUCCESS if successful
- */
-uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid);
-
-//=============================================================================
-// XNet QoS (Quality of Service) Functions
-//=============================================================================
-
-/**
- * XNetQosListen @ 0x8258607C | ordinal: varies
- * 
- * Starts listening for QoS probes.
- * 
- * @param pxnkid      Pointer to session ID
- * @param pb          Pointer to data buffer
- * @param cb          Size of data buffer
- * @param dwBitsPerSec Bandwidth in bits per second
- * @param dwFlags     Flags
- * @return ERROR_SUCCESS if successful
- */
+/* Not implemented: both fail. */
 uint32_t XNetQosListen(const XNKID* pxnkid, const uint8_t* pb, uint32_t cb,
-                       uint32_t dwBitsPerSec, uint32_t dwFlags);
-
-/**
- * XNetQosLookup @ 0x8258608C | ordinal: varies
- * 
- * Performs QoS lookup to measure network quality.
- * 
- * @param cxna        Number of addresses
- * @param axna        Array of XNADDR structures
- * @param axnkid      Array of XNKID structures
- * @param axnkey      Array of XNKEY structures
- * @param cina        Number of IP addresses
- * @param aina        Array of IP addresses
- * @param ainaService Array of service IP addresses
- * @param cProbes     Number of probes
- * @param dwBitsPerSec Bandwidth in bits per second
- * @param dwFlags     Flags
- * @param phEvent     Pointer to receive event handle
- * @param pxnqos      Pointer to receive QoS results
- * @return ERROR_SUCCESS if successful
- */
+                       uint32_t dwBitsPerSec, uint32_t dwFlags);  /* @ 0x82481CA8 */
+/** The first three arrays hold pointers on the console. @ 0x82481CC8 */
 uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* axna, const XNKID* axnkid,
                        const XNKEY* axnkey, uint32_t cina, const uint32_t* aina,
                        const uint32_t* ainaService, uint32_t cProbes,
                        uint32_t dwBitsPerSec, uint32_t dwFlags, void** phEvent,
                        XNQOS** pxnqos);
+uint32_t XNetQosRelease(XNQOS* pxnqos);                           /* @ 0x82481D30 */
+
+/* ── Sockets ─────────────────────────────────────────────────────────────── */
 
 /**
- * XNetQosRelease @ 0x8258609C | ordinal: varies
- * 
- * Releases QoS lookup resources.
- * 
- * @param pxnqos Pointer to XNQOS structure
- * @return ERROR_SUCCESS if successful
+ * The import takes the caller first, like the others. This keeps the two
+ * parameters that main.c passes. @ 0x82585F2C
  */
-uint32_t XNetQosRelease(XNQOS* pxnqos);
+int NetDll_WSAStartup(int version, void* wsaData);
+int NetDll_WSACleanup(int caller);                                /* @ 0x82585F3C */
 
-//=============================================================================
-// BSD Socket Functions (NetDll wrappers)
-//=============================================================================
-
-/**
- * NetDll_sendto @ 0x8258600C | ordinal: varies
- * 
- * Xbox 360 network DLL sendto wrapper.
- * 
- * @param handle  XNet handle (unused)
- * @param s       Socket descriptor
- * @param buf     Data buffer
- * @param len     Length of data
- * @param flags   Flags
- * @param to      Destination address
- * @param tolen   Length of address structure
- * @return Number of bytes sent, or -1 on error
- */
-int NetDll_sendto(int handle, int32_t s, const void* buf, int32_t len, int32_t flags,
-                  const void* to, int32_t tolen);
-
-/**
- * NetDll_recvfrom @ 0x82585FEC | ordinal: varies
- * 
- * Xbox 360 network DLL recvfrom wrapper.
- * 
- * @param handle  XNet handle (unused)
- * @param s       Socket descriptor
- * @param buf     Buffer to receive data
- * @param len     Length of buffer
- * @param flags   Flags
- * @param from    Pointer to receive source address
- * @param fromlen Pointer to address structure length
- * @return Number of bytes received, or -1 on error
- */
-int NetDll_recvfrom(int handle, int32_t s, void* buf, int32_t len, int32_t flags,
-                    void* from, int32_t* fromlen);
-
-/**
- * NetDll_inet_addr @ 0x8258601C | ordinal: varies
- * 
- * Xbox 360 network DLL inet_addr wrapper.
- * 
- * @param handle XNet handle (unused)
- * @param cp     String IP address (e.g., "192.168.1.1")
- * @return IP address in network byte order, or INADDR_NONE on error
- */
-int32_t NetDll_inet_addr(int handle, const char* cp);
-
-/**
- * NetDll_WSAGetLastError @ 0x8258602C | ordinal: varies
- * 
- * Returns the last socket error code.
- * 
- * @return Error code (WSA error codes)
- */
-int32_t NetDll_WSAGetLastError(void);
+/* Addresses are in the console's 16-byte layout: family, then port and IPv4
+ * address in network order. */
+int NetDll_sendto(int caller, int32_t s, const void* buf, int32_t len, int32_t flags,
+                  const void* to, int32_t tolen);                 /* @ 0x8258600C */
+int NetDll_recvfrom(int caller, int32_t s, void* buf, int32_t len, int32_t flags,
+                    void* from, int32_t* fromlen);                /* @ 0x82585FEC */
+/** On the console the text is the only parameter. @ 0x8258601C */
+int32_t NetDll_inet_addr(int caller, const char* cp);
+int32_t NetDll_WSAGetLastError(void);                             /* @ 0x8258602C */
 
 #ifdef __cplusplus
 }
