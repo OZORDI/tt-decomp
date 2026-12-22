@@ -60,7 +60,7 @@ cmValue* cmValueSet::AddPointer(int32_t index, const char* /*pName*/) {
     return m_values[index] = new cmValue(CM_DIM_POINTER);
 }
 
-// ── cmConstants ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── cmConstValueSet ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Makes a value that Reset leaves alone. */
 static cmValue* CreateConstant(cmDimType dim) {
@@ -69,40 +69,40 @@ static cmValue* CreateConstant(cmDimType dim) {
     return pConstant;
 }
 
-/** cmConstants::AddBool @ 0x82275D38 | size: 0x84 */
-cmValue* cmConstants::AddBool(bool value) {
+/** cmConstValueSet::AddBool @ 0x82275D38 | size: 0x84 */
+cmValue* cmConstValueSet::AddBool(bool value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_BOOL);
     pConstant->m_bool = value;
     m_values.Append() = pConstant;
     return pConstant;
 }
 
-/** cmConstants::AddInt @ 0x82275DC0 | size: 0x80 */
-cmValue* cmConstants::AddInt(int32_t value) {
+/** cmConstValueSet::AddInt @ 0x82275DC0 | size: 0x80 */
+cmValue* cmConstValueSet::AddInt(int32_t value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_INT);
     pConstant->m_int = value;
     m_values.Append() = pConstant;
     return pConstant;
 }
 
-/** cmConstants::AddFloat @ 0x82275E98 | size: 0xA4 */
-cmValue* cmConstants::AddFloat(float value) {
+/** cmConstValueSet::AddFloat @ 0x82275E98 | size: 0xA4 */
+cmValue* cmConstValueSet::AddFloat(float value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_FLOAT);
     pConstant->m_float = value;
     m_values.Append() = pConstant;
     return pConstant;
 }
 
-/** cmConstants::AddVector @ 0x82275F40 | size: 0x88 */
-cmValue* cmConstants::AddVector(const cmVec4& value) {
+/** cmConstValueSet::AddVector @ 0x82275F40 | size: 0x88 */
+cmValue* cmConstValueSet::AddVector(const cmVec4& value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_VECTOR);
     pConstant->m_vector = value;
     m_values.Append() = pConstant;
     return pConstant;
 }
 
-/** cmConstants::GetFloat @ 0x82275E40 | size: 0x54 */
-cmValue* cmConstants::GetFloat(float value) {
+/** cmConstValueSet::GetFloat @ 0x82275E40 | size: 0x54 */
+cmValue* cmConstValueSet::GetFloat(float value) {
     for (cmValue* pConstant : m_values) {
         if (pConstant->m_dim == CM_DIM_FLOAT && pConstant->m_float == value) {
             return pConstant;
@@ -111,35 +111,12 @@ cmValue* cmConstants::GetFloat(float value) {
     return AddFloat(value);
 }
 
-// ── cmNameIndex ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** cmNameIndex::Add @ 0x82275FC8 | size: 0x68 */
-void cmNameIndex::Add(const char* const& pName, const int32_t& index) {
-    const uint32_t hash = cmHashName(pName, 0);
-    m_isSorted = false;
-    m_entries.Append() = {hash, index};
-}
-
-void cmNameIndex::Sort() {
-    if (!m_isSorted) {
-        std::sort(m_entries.begin(), m_entries.end(),
-                  [](const Entry& a, const Entry& b) { return a.m_hash < b.m_hash; });
-        m_isSorted = true;
-    }
-}
-
-int32_t cmNameIndex::Find(const char* pName) const {
-    const uint32_t hash = cmHashName(pName, 0);
-    const auto entry = std::lower_bound(m_entries.begin(), m_entries.end(), hash,
-                                        [](const Entry& e, uint32_t h) { return e.m_hash < h; });
-    return (entry != m_entries.end() && entry->m_hash == hash) ? entry->m_index : -1;
-}
-
 // ── cmNamedValueSet ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmNamedValueSet::FindIndex @ 0x82275A50 | size: 0x90 */
 int32_t cmNamedValueSet::FindIndex(const char* pName) const {
-    return m_names.Find(pName);
+    const int32_t* const pIndex = m_names.Find(pName);
+    return pIndex != nullptr ? *pIndex : -1;
 }
 
 /** cmNamedValueSet::AddInt @ 0x82275AE0 | size: 0x50 */

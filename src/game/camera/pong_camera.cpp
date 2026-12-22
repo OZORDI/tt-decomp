@@ -213,9 +213,8 @@ void pongCameraMgr::Update() {
     g_cameraSideFlag1 = 0;
     g_cameraSideFlag0 = 0;
     if (pShots->HasShotChanged()) {
-        const cmCamTunable* pHasSides =
-            cmCamTunables_Find(m_pCMCamera->m_pMachine->m_pTunables, "CameraHasSides");
-        pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_isSet;
+        const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_pReporters->Find("CameraHasSides");
+        pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
         PostGameMessage(0x81C, 0x40, 0, nullptr);
     }
 
@@ -321,8 +320,8 @@ void ActiveCamera::SelectShot(int32_t position) const {
 // ── pongCMCamera ────────────────────────────────────────────────────────────
 
 static bool IsMachineFlagSet(const pongCMCamera* pCamera, const char* pName) {
-    const cmCamTunable* const pValue = cmCamTunables_Find(pCamera->m_pMachine->m_pTunables, pName);
-    return pValue != nullptr && pValue->m_isSet;
+    const rage::cmReporter* const pReporter = pCamera->m_pMachine->m_pReporters->Find(pName);
+    return pReporter != nullptr && pReporter->m_value.m_bool;
 }
 
 /** pongCMCamera::HasFinish @ 0x8216E6C0 | size: 0x50 (was pongCSActionCamAnim_E6C0) */

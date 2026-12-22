@@ -182,6 +182,16 @@ void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor) {
     }
 }
 
+void cmVisitPortToStart(const cmNodePort& port) {
+    cmPortVisitor visitor = {{}, [](cmPortVisitor*, cmOperator* pOperator) { return pOperator->VisitStart(); }};
+    cmVisitPort(port, &visitor);
+}
+
+void cmVisitPortToUpdate(const cmNodePort& port) {
+    cmPortVisitor visitor = {{}, [](cmPortVisitor*, cmOperator* pOperator) { return pOperator->VisitUpdate(); }};
+    cmVisitPort(port, &visitor);
+}
+
 // ── cmOperator ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmOperator::EnsureStarted @ 0x82270EC0 | size: 0x7C */

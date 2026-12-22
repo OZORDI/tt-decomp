@@ -1,0 +1,123 @@
+/**
+ * rage_cm_block.hpp — the blocks that a camera machine runs
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include "rage_cm_operator_list.hpp"
+#include "rage_cm_reporter.hpp"
+#include "rage_cm_state.hpp"
+#include "rage_cm_value_set.hpp"
+
+namespace rage {
+
+class cmTuningSet;
+
+/** The degrees of freedom that a machine controls, for a camera those of cmCamSlot. */
+struct cmDofState {
+    cmValueSet* m_pValues;                                  // +0x00
+    uint32_t    m_writtenSlots;                             // +0x04  one bit per value
+    bool        m_unk08;                                    // +0x08
+    bool        m_unk09;                                    // +0x09
+
+    void MarkWritten(uint32_t slots) { m_writtenSlots |= slots; }
+};
+
+/** cmBlockUpdateData — what the blocks work on while the machine evaluates one frame. */
+struct cmBlockUpdateData {
+    /** Makes the output so far the input of the blocks to come. @ 0x82276EB8 */
+    void CopyOutputToInput();
+
+    cmDofState*            m_pInput;                        // +0x00
+    cmDofState*            m_pOutput;                       // +0x04
+    uint32_t               m_unk08;                         // +0x08
+    cmTuningSet*           m_pTuning;                       // +0x0C
+    uint32_t               m_unk10;                         // +0x10
+    const cmReporterTable* m_pReporters;                    // +0x14
+    const cmOperatorArray* m_pUnk18;                        // +0x18  cached operators
+    const cmMatrix34*      m_pMatrix;                       // +0x1C  how the platform moved, or null
+    uint32_t               m_flags;                         // +0x20  bits set by All_StartBehindPlayer (0) and
+                                                            //        All_TransBearingToHead_MovePlatform (1)
+    uint32_t               m_allSlots;                      // +0x24  one bit for each value of the output
+};
+
+/** When a state ends, apart from the transitions with a condition. */
+enum cmBlockEnd : int32_t {
+    CM_BLOCK_ENDS_AT_ONCE   = 0,
+    CM_BLOCK_ENDS_WHEN_DONE = 1,                            // when m_done is true or has reached 1
+    CM_BLOCK_NEVER_ENDS     = 2,
+};
+
+enum cmBlockType : int32_t {
+    CM_BLOCK_NONE    = -1,
+    CM_BLOCK_ACTION  = 0,
+    CM_BLOCK_MACHINE = 1,
+};
+
+/** A value that a block passes on each frame, 12 bytes. */
+struct cmBlockReport {
+    cmReporter* m_pReporter = nullptr;                      // +0x00
+    cmNodePort  m_port;                                     // +0x04
+};
+
+/** cmBlock — an action or a machine, with the operators that it needs. vtable @ 0x8205678C, 0x58 bytes */
+class cmBlock {
+public:
+    cmBlock(const char* pName, cmBlockEnd end, const uint32_t& slotMask);  // @ 0x82277088
+    virtual ~cmBlock();                                     // [0]  @ 0x82277190, body @ 0x822771E0
+
+    virtual void vfn_1() {}                                 // [1]
+    virtual void Begin() {}                                 // [2]  when the bank starts to be used
+    virtual void End();                                     // [3]  @ 0x82277280
+    virtual void Start(const atArray<cmNodePort>* pPorts);  // [4]  @ 0x822772A0
+    virtual void BeginSample(cmBlockUpdateData* /*pData*/) {}  // [5]  after Start
+    virtual void Sample(cmBlockUpdateData* /*pData*/) {}    // [6]  computes the output
+    virtual void Update(cmBlockUpdateData* pData);          // [7]  @ 0x82277360  runs the operators
+    virtual void vfn_8() {}                                 // [8]
+    virtual void Stop();                                    // [9]  @ 0x82277348
+    /** Moves the origin of the world to the given position. */
+    virtual void ShiftOrigin(const cmVec4& position);       // [10] @ 0x822774B8
+
+    const char*                m_pName;                     // +0x04
+    cmBlockType                m_type = CM_BLOCK_NONE;      // +0x08
+    cmBlockEnd                 m_end;                       // +0x0C
+    uint32_t                   m_slotMask;                  // +0x10  the values that the block writes
+    cmNodePort                 m_done;                      // +0x14
+    cmValue*                   m_pIsRunning = nullptr;      // +0x1C  owned; bool, null if nothing reads it
+    cmValue*                   m_pIsNew;                    // +0x20  owned; bool, true in the first frame
+    cmCachedOperatorList       m_cachedOperators;           // +0x24
+    cmOperatorArray            m_operators;                 // +0x34  not owned
+    atArray<cmBlockReport>     m_reports;                   // +0x3C
+    uint32_t                   m_unk44 = 0;                 // +0x44
+    uint32_t                   m_unk48 = 0;                 // +0x48
+    atArray<cmProbe>           m_probes;                    // +0x4C
+    const atArray<cmNodePort>* m_pPorts = nullptr;          // +0x54  null while the block is not running
+};
+
+/** A block with a text that is put behind its name, 8 bytes. */
+struct cmBlockEntry {
+    const char* m_pSuffix = "";                             // +0x00  no caller sets another
+    cmBlock*    m_pBlock = nullptr;                         // +0x04
+};
+
+/** cmBlockBank — vtable @ 0x820567C0, 0x14 bytes */
+class cmBlockBank {
+public:
+    virtual ~cmBlockBank();                                 // [0] @ 0x82277548, body @ 0x82277598
+    virtual void Begin();                                   // [1] @ 0x822776C8
+    virtual void vfn_2() {}                                 // [2]
+    virtual void End();                                     // [3] @ 0x82277728
+
+    void AddBlock(cmBlock* pBlock);                         // @ 0x82277788
+    /** Null for an unknown name. @ 0x82277800 */
+    cmBlock* FindBlock(const char* pName) const;
+
+protected:
+    static cmBlock* FindBlock(const atArray<cmBlockEntry*>& entries, const char* pName);
+
+    uint32_t               m_unk04;                         // +0x04  not set by the constructors
+    atArray<cmBlockEntry*> m_blocks;                        // +0x08  the blocks are not owned
+    uint32_t               m_unk10 = 0;                     // +0x10
+};
+
+}  // namespace rage

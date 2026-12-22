@@ -22,9 +22,12 @@ struct cmPortVisitor;
 class cmOperator {
 public:
     enum Flags : uint32_t {
-        kWorldSpace = 0x01,  // TransformState moves the stored vectors
-        kStarted    = 0x08,  // Start has run
-        kStarting   = 0x10,  // set while EnsureStarted runs Start
+        kWorldSpace    = 0x01,  // TransformState moves the stored vectors
+        kLatched       = 0x02,  // cmCachedOperator: keeps the value of the last frame for a new start
+        kCommitsAtOnce = 0x04,  // CommitState directly follows Update, see cmUpdateOperators
+        kStarted       = 0x08,  // Start has run
+        kStarting      = 0x10,  // set while EnsureStarted runs Start
+        kEvaluated     = 0x20,  // cmCachedOperator: the value of this frame is there
     };
 
     virtual ~cmOperator() = default;  // [0]  @ 0x8227CBA0
@@ -67,6 +70,10 @@ struct cmPortVisitor {
 };
 
 void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor);  // @ 0x82271038
+/** VisitStart for all operators that a port reads. Expanded inline in the original. */
+void cmVisitPortToStart(const cmNodePort& port);
+/** VisitUpdate for all operators that a port reads. Expanded inline in the original. */
+void cmVisitPortToUpdate(const cmNodePort& port);
 
 /**
  * cmEvaluatedOperator — getters for the types an operator does not produce. The original reports an error in debug

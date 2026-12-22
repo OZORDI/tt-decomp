@@ -188,7 +188,7 @@ struct cameraMachine {
     uint8_t              m_unk00[0x34];
     rage::cmTuningSet*   m_pTuning;                       // +0x34
     uint8_t              m_unk38[4];
-    const cmCamTunables* m_pTunables;                     // +0x3C
+    const rage::cmReporterTable* m_pReporters;            // +0x3C
 };
 
 struct pongCMCamera {

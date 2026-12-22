@@ -142,6 +142,11 @@ set(SOURCES
     src/rage/misc/rage_cm_logic.cpp
     src/rage/misc/rage_cm_probe.cpp
     src/rage/misc/rage_cm_state.cpp
+    src/rage/misc/rage_cm_reporter.cpp
+    src/rage/misc/rage_cm_operator_list.cpp
+    src/rage/misc/rage_cm_block.cpp
+    src/rage/misc/rage_cm_action.cpp
+    src/rage/misc/rage_cm_machine.cpp
     src/rage/misc/rage_cm_value_set.cpp
     src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp

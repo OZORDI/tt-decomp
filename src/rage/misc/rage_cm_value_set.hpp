@@ -9,6 +9,7 @@
 #include "rage_cm_types.hpp"
 
 #include "rage/data/at_array.hpp"
+#include "rage_cm_name_table.hpp"
 
 namespace rage {
 
@@ -37,6 +38,7 @@ public:
 
     virtual void FinishAdding() {}  // [9]
 
+    int32_t GetCount() const { return m_values.GetCount(); }
     /** Makes room for values and keeps those there are. New ones are null. @ 0x822754A8 */
     void SetCount(int32_t count);
 
@@ -45,7 +47,7 @@ protected:
 };
 
 /** The constants of a machine, 8 bytes. They keep their value when the machine is reset. */
-struct cmConstants {
+struct cmConstValueSet {
     cmValue* AddBool(bool value);               // @ 0x82275D38
     cmValue* AddInt(int32_t value);             // @ 0x82275DC0
     cmValue* AddFloat(float value);             // @ 0x82275E98
@@ -54,23 +56,6 @@ struct cmConstants {
     cmValue* GetFloat(float value);
 
     atArray<cmValue*> m_values;                 // +0x00
-};
-
-/** cmNameIndex — finds indices by name. Names are kept only as case-insensitive hashes. */
-class cmNameIndex {
-public:
-    void Add(const char* const& pName, const int32_t& index);  // @ 0x82275FC8
-    void Sort();                                               // inlined in the original; needed before Find
-    int32_t Find(const char* pName) const;                     // inlined in the original; -1 for an unknown name
-
-private:
-    struct Entry {
-        uint32_t m_hash;   // +0x00
-        int32_t  m_index;  // +0x04
-    };
-
-    bool               m_isSorted = false;  // +0x00
-    atArray<Entry>     m_entries;           // +0x04
 };
 
 /**
@@ -90,13 +75,7 @@ public:
     void FinishAdding() override;                                // @ 0x82275C68
 
 private:
-    cmNameIndex m_names;  // +0x0C
+    cmNameTable<int32_t> m_names;  // +0x0C  its Add is 0x82275FC8
 };
-
-/**
- * cmHashName — hash of a name, ignoring case and the difference between slash and backslash. A leading quote is
- * skipped and then the name ends at the next one. The second argument is not read; callers pass 0.
- */
-uint32_t cmHashName(const char* pName, uint32_t unused);  // @ 0x82165388
 
 }  // namespace rage
