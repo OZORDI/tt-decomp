@@ -65,7 +65,7 @@ namespace rage { void audMsgSink_Release(void* player); }       // @ 0x821B8598 
 extern void audControl_SetGroup(rage::audControl* control, rage::audControlGroup* group);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
 
 // Not decompiled.
-extern bool pg_E630_g(void* unlocks, int kind, const char* name, int unk);          // @ 0x821EE630  is it unlocked?
+extern bool pg_E630_g(void* unlocks, int kind, const char* name, int unk);          // @ 0x821EE630  is it still locked?
 extern rage::audControl* pg_8310_g(void* pool, int unk0, int unk1);                 // @ 0x823F8310  a free control
 
 namespace {
@@ -489,16 +489,16 @@ PlayerView* pongCharViewContext::GetSlotPlayer(int slot) const {
 /**
  * pongCharViewContext::FindCharacter @ 0x8230BCE8 | size: 0xC4
  *
- * Next unlocked character in the given direction; the current one if there is
- * no other.
+ * Next character in the given direction that is not locked; the current one if
+ * there is no other.
  */
 int pongCharViewContext::FindCharacter(int step) const {
     const GameCharacters* const game = GetGameCharacters();
     int character = m_character;
     do {
         character = StepIndex(character, step, game->m_characterCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_CHARACTER,
-                        game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0], 1) &&
+    } while (pg_E630_g(g_pUnlockMgr, UNLOCK_CHARACTER,
+                       game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0], 1) &&
              character != m_character);
     return character;
 }
@@ -509,7 +509,7 @@ int pongCharViewContext::FindCostume(int step) const {
     int costume = m_costume;
     do {
         costume = StepIndex(costume, step, info->m_costumeCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
+    } while (pg_E630_g(g_pUnlockMgr, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
              costume != m_costume);
     return costume;
 }
