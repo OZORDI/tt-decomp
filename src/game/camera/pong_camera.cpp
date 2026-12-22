@@ -12,7 +12,7 @@
 #include "game/creature/creature_slots.hpp"
 #include "game/data/gd_shot_data.hpp"
 #include "pong_camera_graph.hpp"
-#include "rage/data/asset_folders.hpp"
+#include "rage/fiAssetManager.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
@@ -72,7 +72,7 @@ static ActiveCamera* GetActiveCamera() {
 // ── Tuning values ───────────────────────────────────────────────────────────
 
 static const rage::cmValue* FindTuningValue(const char* pName) {
-    const rage::cmTuningSet* const pTuning = GetCameraManager()->m_pCMCamera->m_pMachine->m_pTuning;
+    const rage::cmTuningSet* const pTuning = GetCameraManager()->m_pCMCamera->m_pMachine->m_data.m_pTuning;
     return pTuning->GetValue(pTuning->FindIndex(pName));
 }
 
@@ -213,7 +213,7 @@ void pongCameraMgr::Update() {
     g_cameraSideFlag1 = 0;
     g_cameraSideFlag0 = 0;
     if (pShots->HasShotChanged()) {
-        const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_pReporters->Find("CameraHasSides");
+        const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
         PostGameMessage(0x81C, 0x40, 0, nullptr);
     }
@@ -315,23 +315,6 @@ void ActiveCamera::SelectShot(int32_t position) const {
     camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
     pShotMgr->m_shotSetIndex = setIndex;
     pShotMgr->SetShot(pSet);
-}
-
-// ── pongCMCamera ────────────────────────────────────────────────────────────
-
-static bool IsMachineFlagSet(const pongCMCamera* pCamera, const char* pName) {
-    const rage::cmReporter* const pReporter = pCamera->m_pMachine->m_pReporters->Find(pName);
-    return pReporter != nullptr && pReporter->m_value.m_bool;
-}
-
-/** pongCMCamera::HasFinish @ 0x8216E6C0 | size: 0x50 (was pongCSActionCamAnim_E6C0) */
-bool pongCMCamera::HasFinish() const {
-    return IsMachineFlagSet(this, "CameraHasFinish");
-}
-
-/** pongCMCamera::IsFinished @ 0x8216E710 | size: 0x50 (was pongCSActionCamAnim_E710) */
-bool pongCMCamera::IsFinished() const {
-    return IsMachineFlagSet(this, "CameraIsFinished");
 }
 
 // ── camViewCS ───────────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@
 
 namespace rage {
 
+class cmMachineRunner;
 class cmTuningSet;
 
 /** The degrees of freedom that a machine controls, for a camera those of cmCamSlot. */
@@ -28,17 +29,17 @@ struct cmBlockUpdateData {
     /** Makes the output so far the input of the blocks to come. @ 0x82276EB8 */
     void CopyOutputToInput();
 
-    cmDofState*            m_pInput;                        // +0x00
-    cmDofState*            m_pOutput;                       // +0x04
-    uint32_t               m_unk08;                         // +0x08
-    cmTuningSet*           m_pTuning;                       // +0x0C
-    uint32_t               m_unk10;                         // +0x10
-    const cmReporterTable* m_pReporters;                    // +0x14
-    const cmOperatorArray* m_pUnk18;                        // +0x18  cached operators
-    const cmMatrix34*      m_pMatrix;                       // +0x1C  how the platform moved, or null
-    uint32_t               m_flags;                         // +0x20  bits set by All_StartBehindPlayer (0) and
+    cmDofState*           m_pInput = nullptr;               // +0x00
+    cmDofState*           m_pOutput = nullptr;              // +0x04
+    cmDofState*           m_pParameters = nullptr;          // +0x08  the values that the game gives to the machine
+    cmTuningSet*          m_pTuning = nullptr;              // +0x0C
+    atArray<cmProbe>*     m_pProbes = nullptr;              // +0x10
+    cmReporterTable*      m_pReporters = nullptr;           // +0x14
+    cmCachedOperatorList* m_pCachedOperators = nullptr;     // +0x18
+    const cmMatrix34*     m_pMatrix = nullptr;              // +0x1C  how the platform moved, or null
+    uint32_t              m_flags = 0;                      // +0x20  bits set by All_StartBehindPlayer (0) and
                                                             //        All_TransBearingToHead_MovePlatform (1)
-    uint32_t               m_allSlots;                      // +0x24  one bit for each value of the output
+    uint32_t              m_allSlots = 0xFFFFFFFF;          // +0x24  one bit for each value of the output
 };
 
 /** When a state ends, apart from the transitions with a condition. */
@@ -104,7 +105,8 @@ struct cmBlockEntry {
 class cmBlockBank {
 public:
     virtual ~cmBlockBank();                                 // [0] @ 0x82277548, body @ 0x82277598
-    virtual void Begin();                                   // [1] @ 0x822776C8
+    /** Before the first use. Only the banks of machines need the runner. */
+    virtual void Begin(cmMachineRunner* pRunner);           // [1] @ 0x822776C8
     virtual void vfn_2() {}                                 // [2]
     virtual void End();                                     // [3] @ 0x82277728
 

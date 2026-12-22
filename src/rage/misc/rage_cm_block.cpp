@@ -115,7 +115,7 @@ cmBlockBank::~cmBlockBank() {
 }
 
 /** cmBlockBank::Begin @ 0x822776C8 | size: 0x5C */
-void cmBlockBank::Begin() {
+void cmBlockBank::Begin(cmMachineRunner* /*pRunner*/) {
     for (cmBlockEntry* pEntry : m_blocks) {
         pEntry->m_pBlock->Begin();
     }

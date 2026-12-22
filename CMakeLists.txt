@@ -160,6 +160,8 @@ set(SOURCES
     src/rage/misc/rage_cm_block.cpp
     src/rage/misc/rage_cm_action.cpp
     src/rage/misc/rage_cm_machine.cpp
+    src/rage/misc/rage_cm_motor_plant.cpp
+    src/rage/misc/rage_cm_runner.cpp
     src/rage/misc/rage_cm_value_set.cpp
     src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
@@ -222,6 +224,9 @@ set(SOURCES
     src/game/camera/pong_camera_helpers.cpp
     src/game/camera/camera_viewport.cpp
     src/game/camera/cm_cam_actions.cpp
+    src/game/camera/cm_cam_motor_plant.cpp
+    src/game/camera/cm_cam_parameters.cpp
+    src/game/camera/pong_cm_camera.cpp
     src/game/camera/dcam_polar_cam.cpp
     src/game/camera/gd_pattern_bank.cpp
     src/game/camera/gd_pattern_set.cpp

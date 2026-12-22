@@ -5,7 +5,7 @@
 
 #include "rage/parFileIO.hpp"
 
-#include "rage/data/asset_folders.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/data/dat_parser.hpp"
 
 extern "C" void rage_free(void* pMemory);       // @ 0x820C00C0

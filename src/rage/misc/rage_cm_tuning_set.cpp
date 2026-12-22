@@ -7,16 +7,13 @@
 #include <cmath>
 #include <cstring>
 
-#include "rage/data/asset_folders.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/io/par_rt_structure.hpp"
 
 extern "C" char* rage_strDuplicate(const char* pText);          // @ 0x820C29E0
 extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
-/** Opens a file in one of the asset folders. @ 0x822E3040 */
-extern "C" fiStreamBuf* fiStreamBuf_OpenAll(fiAssetManager* pManager, const char* pName, const char* pExtension,
-                                            int unused, bool isReadOnly);
 extern void* g_phCollisionSolver;       // @ 0x8271A374  the XML reader; the name comes from another file
 
 namespace rage {
@@ -27,18 +24,6 @@ const char* const kDescriptionExtension = "cm";     // @ 0x820374A8
 constexpr int kMaxTokenCount = 10000;
 /** The value of a group or title, which is never used. @ 0x8207A308 */
 constexpr float kNoValue = 101010104.0f;
-
-/** Starts a tokenizer at the present place of a stream. Expanded inline in the original. */
-void StartTokenizer(fiAsciiTokenizer& tokenizer, const char* pFileName, fiStreamBuf* pStream) {
-    tokenizer.m_pFileName = pFileName;
-    tokenizer.m_lineNumber = 1;
-    tokenizer.m_pStream = pStream;
-    tokenizer.m_currentChar = ' ';
-    tokenizer.m_lineState = fiAsciiTokenizer::kLineStart;
-    tokenizer.m_pushbackCount = 0;
-    tokenizer.m_aPushbackBuffer[0] = '\0';
-    tokenizer.m_pAdditionalTokenDelimiters = nullptr;
-}
 
 float DotRow(const cmVec4& row, const cmVec4& v) {
     return row.x * v.x + row.y * v.y + row.z * v.z;
@@ -72,7 +57,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
     }
 
     fiAsciiTokenizer tokenizer;
-    StartTokenizer(tokenizer, pFileName, pStream);
+    tokenizer.Start(pFileName, pStream);
     int tokenCount = 0;
     do {
         char type[0x40];
@@ -355,7 +340,7 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
     pDiff->m_nameHash = cmHashName(pFileName, 0);
 
     fiAsciiTokenizer tokenizer;
-    StartTokenizer(tokenizer, pFileName, pStream);
+    tokenizer.Start(pFileName, pStream);
     int tokenCount = 0;
     do {
         char token[0x20];

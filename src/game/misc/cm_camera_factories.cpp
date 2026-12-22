@@ -9,14 +9,14 @@ namespace rage::cmSampleCamActions {
 
 // ── What an action writes ────────────────────────────────────────────────────
 
-static constexpr uint32_t kDistanceEdge = CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE);
-static constexpr uint32_t kVertigo      = CamSlotBit(CAM_SLOT_VERTIGO);
+static constexpr uint32_t kDistanceEdge = CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE);
+static constexpr uint32_t kVertigo      = CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT);
 static constexpr uint32_t kFilm         = kDistanceEdge | kVertigo;
-static constexpr uint32_t kHeading      = CamSlotBit(CAM_SLOT_YAW) | CamSlotBit(CAM_SLOT_PITCH) | CamSlotBit(CAM_SLOT_ROLL);
-static constexpr uint32_t kCamera       = 0xFu << CAM_SLOT_OFFSET_X;
+static constexpr uint32_t kHeading      = CamSlotBit(CAM_SLOT_HEAD_BEARING) | CamSlotBit(CAM_SLOT_HEAD_TILT) | CamSlotBit(CAM_SLOT_HEAD_ROLL);
+static constexpr uint32_t kCamera       = 0xFu << CAM_SLOT_CRANE_X;
 static constexpr uint32_t kPlatform     = 0xFu << CAM_SLOT_PLATFORM_X;
-static constexpr uint32_t kDepth        = CamSlotBit(CAM_SLOT_DEPTH_A) | CamSlotBit(CAM_SLOT_DEPTH_B);
-static constexpr uint32_t kAll          = kFilm | kHeading | kCamera | kPlatform;  // without the depth of field
+static constexpr uint32_t kDebug        = CamSlotBit(CAM_SLOT_DEBUG_HEAD_POSITION) | CamSlotBit(CAM_SLOT_DEBUG_HEAD_ORIENTATION);
+static constexpr uint32_t kAll          = kFilm | kHeading | kCamera | kPlatform;  // without the debug values
 
 // ── Registration ─────────────────────────────────────────────────────────────
 
@@ -38,8 +38,8 @@ static void RegisterTransition(cmActionFactory* pFactory, const char* pName) {
  * The addresses in the list are those of the Create functions of the ctors.
  */
 void RegisterAll(cmActionFactory* pFactory) {
-    RegisterAction<Safe_DoNothing, kDepth>(pFactory, "D_DoNothing");  // @ 0x8217CAA0
-    RegisterAction<D_Set, kDepth>(pFactory, "D_Set");  // @ 0x8217CBC8
+    RegisterAction<Safe_DoNothing, kDebug>(pFactory, "D_DoNothing");  // @ 0x8217CAA0
+    RegisterAction<D_Set, kDebug>(pFactory, "D_Set");  // @ 0x8217CBC8
     RegisterAction<Safe_DoNothing, kFilm>(pFactory, "F_DoNothing");  // @ 0x8217CCF0
     RegisterAction<Safe_DoNothing, kDistanceEdge>(pFactory, "F_DE_DoNothing");  // @ 0x8217CE10
     RegisterAction<Safe_DoNothing, kVertigo>(pFactory, "F_V_DoNothing");  // @ 0x8217CF30

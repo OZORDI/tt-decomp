@@ -47,6 +47,10 @@ public:
         return pEntry != m_entries.end() && pEntry->m_hash == hash ? &pEntry->m_value : nullptr;
     }
 
+    int32_t GetCount() const { return m_entries.GetCount(); }
+    /** In the order of the table, which has nothing to do with the names. */
+    const T& GetValue(int32_t index) const { return m_entries[index].m_value; }
+
 private:
     struct Entry {
         uint32_t m_hash;   // +0x00

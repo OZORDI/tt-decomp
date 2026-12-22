@@ -65,6 +65,18 @@ public:
     /** Reads up to the end of the line. */
     void SkipLine();                                                      // @ 0x822E5C00
 
+    /** Starts at the present place of a stream. Expanded inline in the original. */
+    void Start(const char* pFileName, fiStreamBuf* pStream) {
+        m_pFileName = pFileName;
+        m_lineNumber = 1;
+        m_pStream = pStream;
+        m_currentChar = ' ';
+        m_lineState = kLineStart;
+        m_pushbackCount = 0;
+        m_aPushbackBuffer[0] = '\0';
+        m_pAdditionalTokenDelimiters = nullptr;
+    }
+
     // Same fields, in the same order, as fiAsciiTokenizerState after its vtable word.
     enum LineState : std::int32_t {
         kMidLine = 0,    // text has been written on this line

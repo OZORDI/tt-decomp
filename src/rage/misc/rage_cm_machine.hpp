@@ -101,6 +101,7 @@ public:
 class cmMachineBank : public cmBlockBank {
 public:
     ~cmMachineBank() override;                              // [0] @ 0x82183B50, body @ 0x822735D8
+    void Begin(cmMachineRunner* /*pRunner*/) override {}    // [1]
     void End() override;                                    // [3] @ 0x82273788
 
     /** Null for an unknown name. @ 0x822737E8 */

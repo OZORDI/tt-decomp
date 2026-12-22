@@ -8,7 +8,7 @@
 #include <cstring>
 
 #include "game/camera/pong_camera.hpp"
-#include "rage/data/asset_folders.hpp"
+#include "rage/fiAssetManager.hpp"
 
 extern "C" void nop_8240E6D0(const char* pFormat, ...);     // debug text, compiled out
 extern void* crAnimation_Construct(const char* name, int unk1, int unk2);   // @ 0x82248F98

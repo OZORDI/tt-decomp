@@ -25,18 +25,6 @@ void ReadFloats(fiStreamBuf* pStream, float* pValues, int count) {
     fiStreamBuf_ReadInts(pStream, reinterpret_cast<std::uint32_t*>(pValues), count);
 }
 
-/** Starts a tokenizer at the present place of a stream. Expanded inline in the original. */
-void StartTokenizer(fiAsciiTokenizer& tokenizer, const char* pFileName, fiStreamBuf* pStream) {
-    tokenizer.m_pFileName = pFileName;
-    tokenizer.m_lineNumber = 1;
-    tokenizer.m_pStream = pStream;
-    tokenizer.m_currentChar = ' ';
-    tokenizer.m_lineState = fiAsciiTokenizer::kLineStart;
-    tokenizer.m_pushbackCount = 0;
-    tokenizer.m_aPushbackBuffer[0] = '\0';
-    tokenizer.m_pAdditionalTokenDelimiters = nullptr;
-}
-
 }  // namespace
 
 // ── Readers: 0 at the end of the file ───────────────────────────
@@ -171,7 +159,7 @@ fiAsciiTokenizer* fiTokenizerPair::Start(const char* pFileName, fiStreamBuf* pSt
 
     fiAsciiTokenizer* const pTokenizer =
         std::strcmp(header, kTextHeader) != 0 && std::strcmp(header, kBinaryHeader) == 0 ? &m_binary : &m_ascii;
-    StartTokenizer(*pTokenizer, pFileName, pStream);
+    pTokenizer->Start(pFileName, pStream);
     return pTokenizer;
 }
 

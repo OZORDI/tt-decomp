@@ -8,14 +8,11 @@
 #include <cstdio>
 #include <cstring>
 
-#include "asset_folders.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/fiBinTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 
-/** Opens a file in one of the asset folders. @ 0x822E3040 */
-extern "C" fiStreamBuf* fiStreamBuf_OpenAll(fiAssetManager* pManager, const char* pName, const char* pExtension,
-                                            int unused, bool isReadOnly);
 /** Makes a file in the first asset folder. @ 0x822E30B8 */
 fiStreamBuf* fiAssetManager_Create(fiAssetManager* pManager, const char* pName, const char* pExtension);
 /** Makes a file name. @ 0x822E2B50 */
@@ -27,18 +24,6 @@ namespace rage {
 namespace {
 
 constexpr int kTokenSize = 0x40;
-
-/** Starts the tokenizer at the present place of a stream. Expanded inline in the original. */
-void StartTokenizer(fiAsciiTokenizer& tokenizer, const char* pFileName, fiStreamBuf* pStream) {
-    tokenizer.m_pFileName = pFileName;
-    tokenizer.m_lineNumber = 1;
-    tokenizer.m_pStream = pStream;
-    tokenizer.m_currentChar = ' ';
-    tokenizer.m_lineState = fiAsciiTokenizer::kLineStart;
-    tokenizer.m_pushbackCount = 0;
-    tokenizer.m_aPushbackBuffer[0] = '\0';
-    tokenizer.m_pAdditionalTokenDelimiters = nullptr;
-}
 
 /** Skips a block whose opening brace has been read. */
 void SkipBlock(fiAsciiTokenizer& tokenizer) {
@@ -309,7 +294,7 @@ bool datParser::Load(const char* pFileName, const char* pExtension) {
 /** datParser::Write @ 0x82177D88 | size: 0x108 */
 bool datParser::Write(fiStreamBuf* pStream, const char* pFileName, int unused) {
     fiAsciiTokenizer tokenizer;
-    StartTokenizer(tokenizer, pFileName, pStream);
+    tokenizer.Start(pFileName, pStream);
     tokenizer.WriteStringPadded("type: a", 0);
     tokenizer.WriteString("\n");
     tokenizer.WriteStringPadded(m_name, 0);

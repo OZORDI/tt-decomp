@@ -5,7 +5,7 @@
  * A camera state is sixteen numbered slots. An action reads its input ports and
  * writes some of the slots. The first letter of an action's name in the camera
  * files says which: F (film), H (heading), C (camera on its platform),
- * P (platform), D (depth of field) or All.
+ * P (platform), D (debug) or All.
  */
 
 #pragma once
@@ -16,23 +16,26 @@
 
 // ── Camera state ─────────────────────────────────────────────────────────────
 
+// The names are those that the camera files use, for example "CranePositionX" and "DebugHeadPosition".
 enum cmCamSlot {
-    CAM_SLOT_DISTANCE         = 0,   // film distance
-    CAM_SLOT_EDGE             = 1,   // size of the view at that distance
-    CAM_SLOT_VERTIGO          = 2,
-    CAM_SLOT_YAW              = 3,   // relative to the platform bearing
-    CAM_SLOT_PITCH            = 4,
-    CAM_SLOT_ROLL             = 5,
-    CAM_SLOT_OFFSET_X         = 6,   // camera position on the platform
-    CAM_SLOT_OFFSET_Y         = 7,
-    CAM_SLOT_OFFSET_Z         = 8,
-    CAM_SLOT_9                = 9,   // fourth value of C_Set
-    CAM_SLOT_PLATFORM_X       = 10,
-    CAM_SLOT_PLATFORM_Y       = 11,
-    CAM_SLOT_PLATFORM_Z       = 12,
-    CAM_SLOT_PLATFORM_BEARING = 13,  // rotation of the platform about y
-    CAM_SLOT_DEPTH_A          = 14,  // vectors set by D_Set
-    CAM_SLOT_DEPTH_B          = 15,
+    CAM_SLOT_FOCUS_DISTANCE         = 0,
+    CAM_SLOT_FOCUS_EDGE             = 1,   // size of the view at that distance
+    CAM_SLOT_FOCUS_VERTIGO_SHIFT    = 2,   // -1 to 1; moves the camera along its axis and keeps the size at the focus
+    CAM_SLOT_HEAD_BEARING           = 3,   // relative to the bearings of the crane and the platform
+    CAM_SLOT_HEAD_TILT              = 4,
+    CAM_SLOT_HEAD_ROLL              = 5,
+    CAM_SLOT_CRANE_X                = 6,   // camera position on the platform
+    CAM_SLOT_CRANE_Y                = 7,
+    CAM_SLOT_CRANE_Z                = 8,
+    CAM_SLOT_CRANE_BEARING          = 9,
+    CAM_SLOT_PLATFORM_X             = 10,
+    CAM_SLOT_PLATFORM_Y             = 11,
+    CAM_SLOT_PLATFORM_Z             = 12,
+    CAM_SLOT_PLATFORM_BEARING       = 13,  // rotation of the platform about y
+    CAM_SLOT_DEBUG_HEAD_POSITION    = 14,  // vectors
+    CAM_SLOT_DEBUG_HEAD_ORIENTATION = 15,
+
+    CAM_SLOT_COUNT
 };
 
 constexpr uint32_t CamSlotBit(int slot) { return 1u << slot; }
@@ -41,6 +44,10 @@ constexpr uint32_t CamSlotBit(int slot) { return 1u << slot; }
 
 namespace rage {
 namespace cmSampleCamActions {
+
+void WriteSlot(cmDofState* pState, int slot, float value);              // @ 0x82275CC8
+/** From the input state. @ 0x82183378 */
+cmVec4 GetPlatformPosition(const cmBlockUpdateData* pSample);
 
 // ── Actions with a class ─────────────────────────────────────────────────────
 

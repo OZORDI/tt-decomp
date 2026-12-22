@@ -11,7 +11,7 @@
 #include "cm_cam_actions.hpp"
 #include "game/data/xml_data_node.hpp"
 #include "game/network/pong_net_state_machine.hpp"
-#include "rage/misc/rage_cm_tuning_set.hpp"
+#include "pong_cm_camera.hpp"
 #include "rage/parFileIO.hpp"
 
 class camViewCS;
@@ -181,27 +181,6 @@ public:
     int32_t m_lastState = kNoState;                       // +0x14  the state before the last update
     int32_t m_shotIndex = -1;                             // +0x18
     int32_t m_shotSetIndex = -1;                          // +0x1C  set by those who call SetShot
-};
-
-/** The camera machine that pongCMCamera (vtable @ 0x82036508) runs. */
-struct cameraMachine {
-    uint8_t              m_unk00[0x34];
-    rage::cmTuningSet*   m_pTuning;                       // +0x34
-    uint8_t              m_unk38[4];
-    const rage::cmReporterTable* m_pReporters;            // +0x3C
-};
-
-struct pongCMCamera {
-    virtual ~pongCMCamera() = default;                    // [0] @ 0x8216DD08
-
-    /** Whether the movement of the camera has an end. @ 0x8216E6C0 */
-    bool HasFinish() const;
-    /** Whether it is there. @ 0x8216E710 */
-    bool IsFinished() const;
-
-    cameraMachine* m_pMachine;                            // +0x04
-    uint8_t        m_unk08[0xC];
-    rage::cmDiffTuningSet* m_pTuning;                     // +0x14  the tunables of all shots
 };
 
 /**

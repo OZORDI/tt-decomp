@@ -8,7 +8,7 @@
 #include <cstring>
 
 #include "gd_shot_data.hpp"
-#include "rage/data/asset_folders.hpp"
+#include "rage/fiAssetManager.hpp"
 
 extern "C" void nop_8240E6D0(const char* pFormat, ...);     // debug text, compiled out
 
