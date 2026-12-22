@@ -59,14 +59,6 @@ struct xmlNodeStructApproxHitZone {
 
 } // namespace pcrSwingAbortDataInner
 
-/** pcrSwingBlender (two vtables) */
-struct pcrSwingBlender {
-    virtual ~pcrSwingBlender();  // [0] @ 0x820DA170
-
-    // Not virtual; the names come from debug strings.
-    void UpdatePhase();
-};
-
 namespace pcrSwingSetInner {
 
 /** pcrSwingSet::xmlNodeStructSpecialty (vtable @ 0x8202E978) */

@@ -7,7 +7,9 @@
  */
 
 #include "pong_player_internal.hpp"
-#include "anim/pcr_swing.hpp"
+#include "anim/pcr_swing_blender.hpp"
+
+#include <initializer_list>
 
 using namespace pongGuest;
 
@@ -24,14 +26,13 @@ extern void LocomotionStateAnim_TransitionLocomotionState(uint32_t entry, void* 
 /**
  * pongPlayerState::IsSwingTimerActive()  @ 0x820CD550 | size: 0x48
  *
- * Returns true while the swing timing sub-state's elapsed time has not yet
- * reached its target duration (i.e. the countdown is still running).
+ * True until the phase of the current swing reaches the end of its blend.
  */
 bool pongPlayer::IsSwingTimerActive() const {
-    if (!m_pTimingState) {
+    if (!m_pSwingBlender) {
         return false;
     }
-    return m_pTimingState->IsRunning();
+    return m_pSwingBlender->IsRunning();
 }
 
 /**
@@ -146,8 +147,8 @@ void pongPlayer::UpdateAnimationState() {
  */
 vec3 pongPlayer::GetSwingTargetVector() const {
     if (IsSwingTimerActive()) {
-        const uint32_t playerIndex = m_pTimingState->m_playerIndex;
-        vec3 target = m_pTimingState->m_swingTargetVec;
+        const uint32_t playerIndex = m_pSwingBlender->m_playerIndex;
+        vec3 target = m_pSwingBlender->m_motion;
 
         const void* character = plrPlayerMgr_GetCharData(g_pGameData, playerIndex);
         const uint8_t handedness = FieldAt<uint8_t>(ReadGuestPtr<void>(character, 0x2C), 0x104);
@@ -202,15 +203,9 @@ bool pongPlayer::CanAcceptSwingInput() const
     if (IsSwingPhaseBlocked())
         return false;
 
-    // Gate 2: timing state — timer must be expired (currentTime >= targetTime).
-    // An absent timing state is treated as expired (timer never started).
-    if (m_pTimingState) {
-        // NaN counts as still running: the original's bns only keeps the
-        // "expired" result for an ordered comparison.
-        bool timerExpired = m_pTimingState->m_currentTime >= m_pTimingState->m_targetTime;
-        if (!timerExpired)
-            return false;
-    }
+    // Gate 2: the last swing must be over. A NaN phase counts as running.
+    if (IsSwingTimerActive())
+        return false;
 
     // Gate 3: recovery window must have elapsed.
     if (IsRecovering())
@@ -263,25 +258,25 @@ void pongPlayer::CancelSwing()
     const float kZero = g_kZero;
 
     // ── PATH A: abort active swing timer ────────────────────────────────
-    if (m_pTimingState)
+    if (m_pSwingBlender)
     {
-        if (m_pTimingState->IsRunning()) {
-            m_pTimingState->m_targetX      = kZero;
-            m_pTimingState->m_targetY      = kZero;
-            m_pTimingState->m_targetZ      = kZero;
-            m_pTimingState->m_currentTime2 = kZero;
-            m_pTimingState->m_peakTime     = kZero;
-            m_pTimingState->m_unk18        = g_recoveryTimerThreshold;  // 1.0
-            m_pTimingState->m_currentTime  = g_recoveryTimerThreshold;  // 1.0
-            g_swingInFlightFlag            = 0;
-            m_pTimingState->m_vel0         = kZero;
-            m_pTimingState->m_vel1         = kZero;
-            m_pTimingState->m_vel2         = kZero;
-            m_pTimingState->m_swingTargetVec.x = kZero;
-            m_pTimingState->m_swingTargetVec.y = kZero;
-            g_swingCountFlag               = 0;
-            m_pTimingState->m_swingTargetVec.z = kZero;
-            m_pTimingState->m_bComplete    = 0;
+        if (m_pSwingBlender->IsRunning()) {
+            m_pSwingBlender->m_contactTime = 0.0f;
+            m_pSwingBlender->m_anticipationTime = 0.0f;
+            m_pSwingBlender->m_startTime = 0.0f;
+            m_pSwingBlender->m_contactPhase = 0.0f;
+            m_pSwingBlender->m_anticipationPhase = 0.0f;
+            m_pSwingBlender->m_previousPhase = 1.0f;
+            m_pSwingBlender->m_phase = 1.0f;
+            g_swingInFlightFlag = 0;
+            g_swingCountFlag = 0;
+            // The fourth lanes are left alone.
+            for (vec3* vector : { &m_pSwingBlender->m_targetPosition, &m_pSwingBlender->m_motion }) {
+                vector->x = 0.0f;
+                vector->y = 0.0f;
+                vector->z = 0.0f;
+            }
+            m_pSwingBlender->m_unk8D = 0;
             nop_8240E6D0("Interrupting Player %d Swing Blender",
                          static_cast<const pongPlayerState*>(this)->PlayerIndex());
         }
@@ -339,7 +334,7 @@ bool pongPlayer::IsSwingApexReached() const
         float clipEnd = g_kZero;
         if (speed > g_kZero)
             clipEnd = (float)m_pSwingSubState->m_plan.m_blendOutFrame * g_kSwingScaleFactor / speed;
-        return m_pTimingState->m_currentTime > clipEnd;
+        return m_pSwingBlender->m_phase > clipEnd;
     }
 
     if (IsSwingPhaseBlocked()) {
@@ -380,7 +375,7 @@ bool pongPlayer::IsSwingApexReached() const
 bool pongPlayer::IsBeforeSwingPeak() const
 {
     if (IsSwingTimerActive())
-        return m_pTimingState->m_peakTime > m_pTimingState->m_currentTime;
+        return m_pSwingBlender->m_anticipationPhase > m_pSwingBlender->m_phase;
 
     if (IsRecovering())
         return pongPlayer_IsWithinTimingWindow(m_pRecoveryState);
@@ -403,7 +398,7 @@ bool pongPlayer::IsBeforeSwingPeak() const
  *
  * Returns false (not idle) if ANY of:
  *   - IsSwingPhaseBlocked()         — anim phase window still open
- *   - Swing timer running           — m_pTimingState->IsRunning()
+ *   - Swing timer running           — m_pSwingBlender->IsRunning()
  *   - IsCreatureStateReady()        — creature in post-action "ready" state
  *   - IsCreatureState2Active()      — secondary creature state is active
  *   - IsRecovering()                — recovery timer still counting
@@ -467,7 +462,7 @@ bool pongPlayer::IsInReturnPosition() const
         float clipEnd = g_kZero;
         if (speed > g_kZero)
             clipEnd = (float)m_pSwingSubState->m_plan.m_blendOutFrame * g_kSwingScaleFactor / speed;
-        return m_pTimingState->m_currentTime >= clipEnd;
+        return m_pSwingBlender->m_phase >= clipEnd;
     }
 
     return !IsSwingPhaseBlocked() && !IsRecovering();

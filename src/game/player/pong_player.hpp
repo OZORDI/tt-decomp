@@ -47,7 +47,7 @@
  *   The swing timer is running while `!(currentTime >= targetTime)`.  The PPC
  *   sequence is `fcmpu; blt L; li 1; bns done; L: li 0`, which yields
  *   `x >= y` with NaN giving 0; the cntlzw/rlwinm pair that follows negates it.
- *   A NaN timer therefore counts as running.  See pongTimingState::IsRunning.
+ *   A NaN timer therefore counts as running.  See pcrSwingBlender::IsRunning.
  */
 
 #pragma once
@@ -56,7 +56,7 @@
 
 // Forward declarations
 struct pcrCreature;
-struct pongTimingState;
+struct pcrSwingBlender;
 struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
@@ -81,34 +81,6 @@ struct pongSwingData {
 static_assert(sizeof(pongSwingData) == 0x170,
               "pongSwingData PPC32 overlay size mismatch");
 
-
-// ── Sub-struct: pongTimingState ──────────────────────────────────────────
-struct pongTimingState {
-    uint8_t     _pad0[12];       // +0x00..+0x0B
-    float       m_targetX;       // +0x0C  zero-filled by CancelSwing
-    float       m_targetY;       // +0x10
-    float       m_targetZ;       // +0x14
-    float       m_unk18;         // +0x18  set to 1.0 by CancelSwing
-    float       m_currentTime;   // +0x1C (28) elapsed swing time
-    float       m_currentTime2;  // +0x20 (32)
-    float       m_peakTime;      // +0x24 (36) compared with m_currentTime by IsBeforeSwingPeak
-    float       m_unk28;         // +0x28 (40)
-    float       m_unk2C;         // +0x2C (44)
-    float       m_targetTime;    // +0x30 (48) full swing duration
-    uint8_t     _pad2[12];       // +0x34..+0x3F
-    float       m_vel0;          // +0x40 (64)
-    float       m_vel1;          // +0x44 (68)
-    float       m_vel2;          // +0x48 (72)
-    uint8_t     _pad3[4];        // +0x4C..+0x4F
-    vec3        m_swingTargetVec;// +0x50 (80) 16-byte aligned swing target vector
-    uint8_t     _pad4[40];       // +0x60..+0x87
-    uint32_t    m_playerIndex;   // +0x88 (136) creature lookup key / index into the per-player side bytes
-    uint8_t     _pad5[1];        // +0x8C
-    uint8_t     m_bComplete;     // +0x8D (141) cleared by CancelSwing
-
-    // Not yet at the target time; NaN counts as running.
-    bool IsRunning() const { return !(m_currentTime >= m_targetTime); }
-};
 
 // ── Sub-struct: pongRecoveryState ────────────────────────────────────────
 struct pongRecoveryState {
@@ -193,7 +165,7 @@ struct pongPlayer {
     uint8_t             _pad054[16];         // +0x054
     pcrSwingSolver*     m_pSwingSlots[5];    // +0x064  (player state) swings that 0x820CBF18 selects from
     pcrSwingSolver*     m_pSwingSubState;    // +0x078  selected swing
-    pongTimingState*    m_pTimingState;      // +0x07C
+    pcrSwingBlender*    m_pSwingBlender;     // +0x07C
     pongRecoveryState*  m_pRecoveryState;    // +0x080
     uint32_t            m_unk084;            // +0x084
     pongAnimState*      m_pAnimState;        // +0x088

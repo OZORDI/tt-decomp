@@ -186,7 +186,7 @@ bool LocomotionState::Evaluate(AnimFrame* frame) {
 /** LocomotionState::GetRootMatrix @ 0x820DFDE0 [vtable slot 8] */
 bool LocomotionState::GetRootMatrix(float* matrix) {
     Evaluate(m_frame);
-    AnimFrame_GetMatrix(m_frame, kAnimDofTranslation, kAnimDofRotation, matrix);
+    AnimFrame_GetMatrix(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, matrix);
     return true;
 }
 
@@ -221,8 +221,8 @@ void LocomotionState::ApplyOverlay(AnimFrame* frame) {
     range.m_skeleton = m_owner->m_animSource->m_skeletonData;
     range.m_firstBone = m_firstOverlayBone->m_index;
     range.m_lastBone = m_lastOverlayBone->m_index;
-    AnimFrame_Blend(frame, m_blendFrame, 1.0f, AnimFilter_BoneRange, nullptr, &range,
-                    AnimDof_BlendCallback);
+    AnimFrame_Blend(frame, m_blendFrame, nullptr, AnimFilter_BoneRange, &range, 1.0f,
+                    AnimDof_BlendCallback, 0);
 }
 
 // ── LocomotionStateAnim::ClipList ───────────────────────────────────────────
@@ -495,14 +495,14 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
     ApplyOverlay(frame);
 
     QuatPose pose;
-    if (AnimFrame_GetPose(frame, kAnimDofTranslation, kAnimDofRotation, &pose)) {
+    if (AnimFrame_GetPose(frame, kAnimDofTranslation, kAnimDofRotation, 0, &pose)) {
         float matrix[16];
         Quat_ToMatrix(matrix, pose.m_rotation);
         std::memcpy(&matrix[12], pose.m_translation, sizeof(pose.m_translation));
         Matrix_PostMultiply(matrix, m_moverMatrix);
         Quat_FromMatrix(pose.m_rotation, matrix);
         std::memcpy(pose.m_translation, &matrix[12], sizeof(pose.m_translation));
-        AnimFrame_SetPose(frame, kAnimDofTranslation, kAnimDofRotation, &pose);
+        AnimFrame_SetPose(frame, kAnimDofTranslation, kAnimDofRotation, 0, &pose);
     }
 
     if (!m_playingBase || !m_blendFrom) {
@@ -517,14 +517,14 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
             // Take the horizontal position from this state and the rest from where the old one was.
             float translation[4];
             float rotation[4];
-            AnimFrame_GetRootTranslation(frame, translation);
+            AnimFrame_GetRootTranslation(frame, 0, translation);
             Quat_FromMatrix(rotation, m_blendFromMatrix);
-            AnimFrame_SetRootRotation(m_blendFrame, rotation);
+            AnimFrame_SetRootRotation(m_blendFrame, 0, rotation);
             translation[1] = m_blendFromMatrix[13];
-            AnimFrame_SetRootTranslation(m_blendFrame, translation);
+            AnimFrame_SetRootTranslation(m_blendFrame, 0, translation);
         }
         const float weight = ClampUnit(m_blendTimeLeft / m_blendDuration);
-        AnimFrame_Blend(frame, m_blendFrame, weight, nullptr, nullptr, nullptr, AnimDof_BlendCallback);
+        AnimFrame_Blend(frame, m_blendFrame, nullptr, nullptr, nullptr, weight, AnimDof_BlendCallback, 0);
     }
     return true;
 }
@@ -646,7 +646,7 @@ void LocomotionStateAnim::GetClipRootMatrix(float* matrix, const AnimClip* clip,
 
     QuatPose pose;
     AnimClip_Sample(clip, time, m_frame, false, true);
-    AnimFrame_GetPose(m_frame, kAnimDofTranslation, kAnimDofRotation, &pose);
+    AnimFrame_GetPose(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, &pose);
     Quat_ToMatrix(matrix, pose.m_rotation);
     std::memcpy(&matrix[12], pose.m_translation, sizeof(pose.m_translation));
 }
