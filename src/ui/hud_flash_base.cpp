@@ -94,38 +94,7 @@ FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t pool
       m_poolCount3(poolCount),
       m_poolBytes(poolBytes),
       m_unk1C(0) {
-    SetName(name);
-}
-
-FlashMovieInfo::~FlashMovieInfo() {
-    delete[] m_pName;
-}
-
-/** FlashMovieInfo::SetName @ 0x8224D370 | size: 0x68 */
-void FlashMovieInfo::SetName(const char* name) {
-    m_nameLength = 0;
-    if (name != nullptr) {
-        AppendName(name, static_cast<int>(strlen(name)));
-    }
-}
-
-/** FlashMovieInfo::AppendName @ 0x8223A8D0 | size: 0xA8 */
-void FlashMovieInfo::AppendName(const char* text, int length) {
-    const int needed = m_nameLength + length + 1;
-    if (needed > m_nameCapacity) {
-        const int newCapacity = (needed + 15) & ~15;
-        char* newName = new char[newCapacity];
-        if (m_pName != nullptr) {
-            memcpy(newName, m_pName, m_nameCapacity);
-        }
-        m_nameCapacity = static_cast<uint16_t>(newCapacity);
-        delete[] m_pName;
-        m_pName = newName;
-    }
-
-    memcpy(m_pName + m_nameLength, text, length);
-    m_pName[m_nameLength + length] = '\0';
-    m_nameLength = static_cast<uint16_t>(m_nameLength + length);
+    m_name.Set(name);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

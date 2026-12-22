@@ -14,7 +14,7 @@ extern "C" bool ValidateControllerVibration(void* controller);
 extern "C" void xmlNodeStruct_Initialize(void*);
 extern "C" uint16_t LookupEffectId(const char* name);
 extern "C" void rage_DebugLog(const char* msg, ...);
-extern "C" void RegisterSerializedField(void*, const char*, void*, void*, int);
+#include "rage/data/serialized_fields.hpp"
 
 // Global arrays
 void* g_controllerArray = nullptr;
@@ -218,10 +218,8 @@ bool gdVibEvent::MatchesType(uint32_t eventType) {
  * Registers EffectName (+16) and VibPattern (+24) for XML serialization.
  */
 void gdVibEvent::Process() {
-    extern void* g_stringFieldType;  // @ 0x825CAF88
-
-    RegisterSerializedField(this, "EffectName",  (char*)this + 16, g_stringFieldType, 0);
-    RegisterSerializedField(this, "VibPattern",  (char*)this + 24, g_stringFieldType, 0);
+    RegisterSerializedField(this, "EffectName",  (char*)this + 16, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "VibPattern",  (char*)this + 24, &g_stringFieldType, 0);
 }
 
 /**

@@ -92,12 +92,15 @@ set(SOURCES
     src/rage/core/main.c
     src/rage/rage_grm.cpp
     src/rage/data/rage_dat.cpp
-    src/rage/data/rage_xml.cpp
+    src/rage/data/xml_field_types.cpp
     src/rage/data/at_types.cpp
     src/rage/data/par_xml_types.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
     src/rage/data/xml_node.cpp
+    src/rage/data/xml_tree.cpp
+    src/rage/data/at_string.cpp
+    src/rage/data/at_string_map.cpp
     src/rage/memory/rage_memory.cpp
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
@@ -164,6 +167,7 @@ set(SOURCES
     src/game/data/gd_stats.cpp
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp
+    src/game/data/xml_enum_types.cpp
     src/game/debug_strings.cpp
     src/game/dialog_strings.cpp
     src/game/dialog/dialog_validation.cpp
@@ -309,6 +313,7 @@ set(SOURCES
     src/anim/court_region.cpp
     src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/anim_library.cpp
     src/anim/player_anim_state.cpp
     src/anim/resource_fixup.cpp
 

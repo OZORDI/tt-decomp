@@ -11,7 +11,8 @@
  * While in scope, allocations come from the thread's third allocator slot
  * instead of its current one. The original does this with four words of
  * thread-local storage: +0x04 current, +0x08 alternate, +0x0C nesting count,
- * +0x10 saved current. The host build has one heap, so it has nothing to swap.
+ * +0x10 saved current. Nothing changes when `isNeeded` is false.
+ * The host build has one heap, so it has nothing to swap.
  */
 class AlternateAllocatorScope {
 #if defined(__powerpc__)
@@ -28,8 +29,13 @@ class AlternateAllocatorScope {
         return *tls;
     }
 
+    const bool m_isNeeded;
+
 public:
-    AlternateAllocatorScope() {
+    explicit AlternateAllocatorScope(bool isNeeded = true) : m_isNeeded(isNeeded) {
+        if (!m_isNeeded) {
+            return;
+        }
         ThreadAllocators* thread = Get();
         if (thread->m_pCurrent == thread->m_pAlternate) {
             thread->m_nesting++;
@@ -39,6 +45,9 @@ public:
         }
     }
     ~AlternateAllocatorScope() {
+        if (!m_isNeeded) {
+            return;
+        }
         ThreadAllocators* thread = Get();
         if (thread->m_nesting != 0) {
             thread->m_nesting--;
@@ -49,7 +58,7 @@ public:
     }
 #else
 public:
-    AlternateAllocatorScope() {}
+    explicit AlternateAllocatorScope(bool isNeeded = true) { (void)isNeeded; }
     ~AlternateAllocatorScope() {}
 #endif
 };

@@ -448,30 +448,6 @@ extern "C" void rage_RenderDebugOverlay(void) {
 }
 
 /**
- * rage_ThreadPool_Cleanup — Clean up the global thread pool
- *
- * On Xbox 360, this walked the thread pool linked list and terminated
- * all worker threads. On the host, we're single-threaded.
- */
-extern "C" void rage_ThreadPool_Cleanup(void) {
-    // No-op on host — no thread pool to clean up
-}
-
-/**
- * rage_threadpool_cleanup_6878 — Per-node thread pool cleanup
- *
- * On Xbox 360 @ 0x82176878, this was a complex function that:
- *   1. Checked thread ownership via SDA globals
- *   2. Freed hash table entries and their values
- *   3. Decremented global allocation counters
- *
- * On the host, this is a no-op since we don't maintain the thread pool.
- */
-extern "C" void rage_threadpool_cleanup_6878() {
-    // No-op on host
-}
-
-/**
  * rage_RegisterUIContext — Register a UI context with the RAGE UI system
  *
  * Associates a UI context pointer with a name and flags for the

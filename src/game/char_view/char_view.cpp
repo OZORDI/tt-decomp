@@ -226,21 +226,12 @@ bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character
     return entry.m_character == character && static_cast<int32_t>(entry.m_unk08) == costume;
 }
 
-xmlDataNode* CreateSettings() {     // @ 0x8230A598
+xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
     return new charViewData;
 }
 
-xmlDataNode* CreateCharSettings() { // @ 0x8230A508
+xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
     return new charViewCharData;
-}
-
-void AddNodeType(XmlTree& tree, const char* name, xmlDataNode* (*create)()) {
-    XmlNodeType* const type = xmlTree_AddNodeType(&tree.m_pNodeTypes, 16);
-    char* const copy = rage_strDuplicate(name);
-    rage_free(type->m_pName);
-    type->m_pName = copy;
-    type->m_pCreate = create;
-    type->m_unk08 = nullptr;
 }
 
 /**
@@ -272,7 +263,6 @@ void ResetSelection() {
 pongCharViewContext::~pongCharViewContext() {
     delete m_pHud;
     m_pHud = nullptr;
-    xmlTree_Destroy(&m_settingsTree);
 }
 
 /** pongCharViewContext::OnActivate @ 0x8230A898 | size: 0x60 */
@@ -300,16 +290,16 @@ void pongCharViewContext::Load() {
     m_pHud->hudFlashBase::Load(g_charViewScreenVersion + 50);
     rage_debugLog("Character viewer menu loaded.");
 
-    AddNodeType(m_settingsTree, "Settings", CreateSettings);
-    AddNodeType(m_settingsTree, "CharSettings", CreateCharSettings);
+    m_settingsTree.AddNodeType("Settings", CreateSettings);
+    m_settingsTree.AddNodeType("CharSettings", CreateCharSettings);
 
     rage_debugLog("Loading character viewer settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/charviewer");
-    xmlTree_Load(&m_settingsTree, "settings.xml", nullptr, 1);
+    m_settingsTree.Load("settings.xml", 0, 1);
     --g_assetManager.m_folderDepth;
 
     // As in the original, a file that could not be read is not handled.
-    for (xmlDataNode* node = m_settingsTree.m_pRoot->m_pFirstChild; node != nullptr && m_pSettings == nullptr;
+    for (xmlNode* node = m_settingsTree.m_pRoot->m_pFirstChild; node != nullptr && m_pSettings == nullptr;
          node = node->m_pNextSibling) {
         if (node->IsType(charViewData::kTypeId)) {
             m_pSettings = static_cast<charViewData*>(node);

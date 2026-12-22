@@ -10,23 +10,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#if defined(_MSC_VER)
-#define TT_ALIGN16 __declspec(align(16))
-#error "globals_shared.c needs symbol aliases; add an MSVC version of TT_PART_OF_OBJECT"
-#else
+#include "tt_symbol_alias.h"
+
 #define TT_ALIGN16 __attribute__((aligned(16)))
-#endif
-
-#if defined(__APPLE__)
-#define TT_SYMBOL(name) "_" #name
-#else
-#define TT_SYMBOL(name) #name
-#endif
-
-/* Makes `name` a symbol for the address of `object` plus `offset` bytes. */
-#define TT_PART_OF_OBJECT(name, object, offset) \
-    __asm__(".globl " TT_SYMBOL(name) "\n.set " TT_SYMBOL(name) ", " TT_SYMBOL(object) " + " #offset "\n")
-#define TT_SAME_OBJECT(name, object) TT_PART_OF_OBJECT(name, object, 0)
 
 // ============================================================================
 // Player, ball and swing queue.
@@ -66,25 +52,6 @@ TT_ALIGN16 const float g_kCourtBoxInnerMin[4] = {0};  // @ 0x82607240
 TT_ALIGN16 const float g_kCourtBoxOuterMax[4] = {0};  // @ 0x82607220
 TT_ALIGN16 const float g_kCourtBoxOuterMin[4] = {0};  // @ 0x82607210
 float g_ballHitTime = 0.0f;  // @ 0x8260657C
-
-// ============================================================================
-// XML field type descriptors. Only their addresses are used; each holds a guest vtable.
-// ============================================================================
-
-void* g_boolFieldType = (void*)(uintptr_t)0x8203AA10u;  // @ 0x825CAF80
-void* g_stringFieldType = (void*)(uintptr_t)0x8203AA38u;  // @ 0x825CAF88
-TT_SAME_OBJECT(g_resourceFieldType, g_stringFieldType);
-void* g_enumFieldType = (void*)(uintptr_t)0x8203AA60u;  // @ 0x825CAF90
-TT_SAME_OBJECT(g_xmlType_Int, g_enumFieldType);
-void* g_floatFieldType = (void*)(uintptr_t)0x8203AA74u;  // @ 0x825CAF94
-void* g_vec2FieldType = (void*)(uintptr_t)0x8203AA88u;  // @ 0x825CAF98
-TT_SAME_OBJECT(g_vector2FieldType, g_vec2FieldType);
-void* g_vectorFieldType = (void*)(uintptr_t)0x8203AA9Cu;  // @ 0x825CAF9C
-void* g_hitZoneFieldType = (void*)(uintptr_t)0x8203E600u;  // @ 0x825CB3E0
-void* g_swingTypeFieldType = (void*)(uintptr_t)0x8203E628u;  // @ 0x825CB3E4
-void* g_hitTipFieldType = (void*)(uintptr_t)0x82043370u;  // @ 0x825CB5B4
-void* g_serveTipFieldType = (void*)(uintptr_t)0x82043408u;  // @ 0x825CB5B8
-void* g_unlockGroupFieldType = (void*)(uintptr_t)0x8204CCFCu;  // @ 0x825CB688
 
 // ============================================================================
 // Match, network and front end.
@@ -129,7 +96,6 @@ void* lbl_826065E4 = NULL;  // @ 0x826065E4  physics level; some users read a gu
 TT_SAME_OBJECT(g_playerManagerPtr, lbl_826065E4);
 TT_SAME_OBJECT(g_player_manager_ptr, lbl_826065E4);
 void* g_pCameraMgr = NULL;  // @ 0x8260641C  camera manager
-void* lbl_82606328 = NULL;  // @ 0x82606328
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* lbl_826063A4 = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419

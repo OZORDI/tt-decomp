@@ -6,17 +6,14 @@
  */
 
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "pong_ball.hpp"
 
 // More type descriptors, used by address like those in xml_data_node.hpp.
-extern void* g_vector2FieldType;     // @ 0x825CAF98
-extern void* g_vectorFieldType;      // @ 0x825CAF9C
-extern void* g_hitZoneFieldType;     // @ 0x825CB3E0
-extern void* g_swingTypeFieldType;   // @ 0x825CB3E4
 
 extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe while an element is read
 
-extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
 
 /**
  * pongBallHitData::OnFieldsLoaded @ 0x821D6900 | size: 0x30
@@ -25,7 +22,7 @@ extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
  */
 void pongBallHitData::OnFieldsLoaded() {
     m_flags = static_cast<uint16_t>((g_pongBallHitDataIsServe ? kFlagServe : 0) | kFlagLoaded);
-    xmlNodeStruct_BaseInitialize(this);
+    ClearSerializedFields();
 }
 
 /** pongBallHitData::IsType @ 0x821D65C0 | size: 0x48 */

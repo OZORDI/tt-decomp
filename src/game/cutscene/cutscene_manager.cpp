@@ -108,12 +108,11 @@ void cutScenePlayer::OnMessage(const pongMessage* message) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Inlined in the original. */
-pongCutSceneManager::pongCutSceneManager() : m_names(MakeXmlTree()) {}
+pongCutSceneManager::pongCutSceneManager() = default;
 
 /** pongCutSceneManager::~pongCutSceneManager @ 0x823479F8 | size: 0x74 */
 pongCutSceneManager::~pongCutSceneManager() {
     Unload();
-    xmlTree_Destroy(&m_names);
 }
 
 /** pongCutSceneManager::Load @ 0x82347A70 | size: 0x420 */
@@ -121,15 +120,15 @@ void pongCutSceneManager::Load() {
     rage_debugLog("Loading cut scene scripts...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/cutscene");
 
-    AddXmlNodeType<gdCutSceneNames>(m_names, "gdCutSceneNames");    // creates at 0x8240E650
-    AddXmlNodeType<gdCSNameData>(m_names, "gdCSNameData");          // 0x8240E730
-    if (!xmlTree_Load(&m_names, "cutscene_names", nullptr, 1)) {
+    m_names.AddNodeType<gdCutSceneNames>("gdCutSceneNames");    // creates at 0x8240E650
+    m_names.AddNodeType<gdCSNameData>("gdCSNameData");          // 0x8240E730
+    if (!m_names.Load("cutscene_names", 0, 1)) {
         --g_assetManager.m_folderDepth;
         return;
     }
 
     uint32_t count = 0;
-    for (const xmlDataNode* node = m_names.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (const xmlNode* node = m_names.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(gdCSNameData::kTypeId)) {
             ++count;
         } else {
@@ -148,7 +147,7 @@ void pongCutSceneManager::Load() {
     m_scriptCount = static_cast<uint16_t>(count);
 
     int index = 0;
-    for (xmlDataNode* node = m_names.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_names.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(gdCSNameData::kTypeId)) {
             continue;
         }
@@ -157,11 +156,11 @@ void pongCutSceneManager::Load() {
         m_ppScenes[index] = scene;
         scene->Init();
 
-        XmlTree* const script = new XmlTree(MakeXmlTree());
+        XmlTree* const script = new XmlTree;
         m_ppScripts[index] = script;
         rage_debugLog("\tfile: %s", name->m_fileName);
         AddActionTypes(*script);
-        if (!xmlTree_Load(script, name->m_fileName, nullptr, 1)) {
+        if (!script->Load(name->m_fileName, 0, 1)) {
             rage_debugLog("pongCutSceneManager::Load() - cannot load cut scene '%s'", name->m_fileName);
         }
         // As in the original, a script that could not be read is not handled.
@@ -190,10 +189,7 @@ void pongCutSceneManager::Unload() {
     m_sceneCapacity = 0;
 
     for (int i = 0; i < m_scriptCount; ++i) {
-        if (m_ppScripts[i] != nullptr) {
-            xmlTree_Destroy(m_ppScripts[i]);
-            delete m_ppScripts[i];
-        }
+        delete m_ppScripts[i];
     }
     delete[] m_ppScripts;
     m_ppScripts = nullptr;
@@ -235,19 +231,19 @@ void pongCutSceneManager::OnMessage(const pongMessage* message) {
 
 /** atSingleton_8168_g @ 0x82348168 | size: 0x6F8. The addresses are those of the functions that create the objects. */
 void pongCutSceneManager::AddActionTypes(XmlTree& script) {
-    AddXmlNodeType<gdCutSceneData>(script, "CutScene");                         // 0x82347040
-    AddXmlNodeType<gdCSActionDoTogetherData>(script, "DoTogether");             // 0x823470E8
-    AddXmlNodeType<gdCSActionDoInOrderData>(script, "DoInOrder");               // 0x82347180
-    AddXmlNodeType<gdCSActionLoopData>(script, "Loop");                         // 0x82347218
-    AddXmlNodeType<gdCSActionIfData>(script, "If");                             // 0x823472B8
-    AddXmlNodeType<gdCSActionElseData>(script, "Else");                         // 0x82347370
-    AddXmlNodeType<gdCSActionWaitData>(script, "Wait");                         // 0x82347408
-    AddXmlNodeType<gdCSActionCamAnimData>(script, "CamAnim");                   // 0x823474A8
-    AddXmlNodeType<gdCSActionCharAnimData>(script, "CharAnim");                 // 0x82347548
-    AddXmlNodeType<gdCSActionCharVisibleData>(script, "CharVisible");           // 0x823475F8
-    AddXmlNodeType<gdCSActionPlayAudioData>(script, "PlayAudio");               // 0x82347698
-    AddXmlNodeType<gdCSActionLvlAnimData>(script, "LvlAnim");                   // 0x82347740
-    AddXmlNodeType<gdCSActionLvlAmbAnimData>(script, "LvlAmbAnim");             // 0x823477D8
-    AddXmlNodeType<gdCSActionCharAmbAnimData>(script, "CharAmbAnim");           // 0x82347878
-    AddXmlNodeType<gdCSActionShowAllAmbientsData>(script, "ShowAllAmbients");   // 0x82347920
+    script.AddNodeType<gdCutSceneData>("CutScene");                         // 0x82347040
+    script.AddNodeType<gdCSActionDoTogetherData>("DoTogether");             // 0x823470E8
+    script.AddNodeType<gdCSActionDoInOrderData>("DoInOrder");               // 0x82347180
+    script.AddNodeType<gdCSActionLoopData>("Loop");                         // 0x82347218
+    script.AddNodeType<gdCSActionIfData>("If");                             // 0x823472B8
+    script.AddNodeType<gdCSActionElseData>("Else");                         // 0x82347370
+    script.AddNodeType<gdCSActionWaitData>("Wait");                         // 0x82347408
+    script.AddNodeType<gdCSActionCamAnimData>("CamAnim");                   // 0x823474A8
+    script.AddNodeType<gdCSActionCharAnimData>("CharAnim");                 // 0x82347548
+    script.AddNodeType<gdCSActionCharVisibleData>("CharVisible");           // 0x823475F8
+    script.AddNodeType<gdCSActionPlayAudioData>("PlayAudio");               // 0x82347698
+    script.AddNodeType<gdCSActionLvlAnimData>("LvlAnim");                   // 0x82347740
+    script.AddNodeType<gdCSActionLvlAmbAnimData>("LvlAmbAnim");             // 0x823477D8
+    script.AddNodeType<gdCSActionCharAmbAnimData>("CharAmbAnim");           // 0x82347878
+    script.AddNodeType<gdCSActionShowAllAmbientsData>("ShowAllAmbients");   // 0x82347920
 }

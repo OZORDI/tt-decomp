@@ -20,13 +20,6 @@
  *   parStreamOutXml_vprintf      — formatted-output helper used by
  *                                  sysMemSimpleAllocator diagnostics.
  *
- *   xmlNodeStruct_Init / _Initialize / _BaseInitialize / _SerializeField
- *     Initialization hooks called from gd_cutscene, gd_data, gd_vib_event,
- *     pong_ball::pongBallHitData::LoadProperties, and char_view.
- *
- *   xmlNodeStruct_vfn_2 — virtual slot 2 (PostLoadProperties base body);
- *                         invoked from pong_drill.cpp.
- *
  *   xml_ReadInt / xml_ReadString — token-read helpers called by
  *     pong_render.cpp's effect-bucket config parser.
  */
@@ -64,22 +57,6 @@ void* parStreamInXml_FindChildByName(const void* node, const char* name) {
 // allocation-trace dumps. It follows printf semantics.
 void parStreamOutXml_vprintf(void* stream, const char* format, ...) {
     (void)stream; (void)format;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeStruct initialization + field serialization
-// ─────────────────────────────────────────────────────────────────────────────
-void xmlNodeStruct_Init(void* node)            { (void)node; }
-void xmlNodeStruct_Initialize(void* node)      { (void)node; }
-void xmlNodeStruct_vfn_2(void* node)           { (void)node; }
-void xmlNodeStruct_BaseInitialize(void* node)  { (void)node; }
-
-void xmlNodeStruct_SerializeField(void* obj,
-                                  const char* name,
-                                  void* target,
-                                  void* defaultVal,
-                                  uint32_t flags) {
-    (void)obj; (void)name; (void)target; (void)defaultVal; (void)flags;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

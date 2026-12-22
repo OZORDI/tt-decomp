@@ -83,7 +83,7 @@ gdShotSet::~gdShotSet() {
 /** gdShotSet::PostLoadChildren @ 0x821DD0A0 | size: 0x134 */
 void gdShotSet::PostLoadChildren() {
     uint16_t count = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SHOT_NAME)) {
             ++count;
         } else {
@@ -94,7 +94,7 @@ void gdShotSet::PostLoadChildren() {
     // The original does not reset the count of the list here.
     m_ppShotNames = count != 0 ? new gdShotName*[count] : nullptr;
     m_shotNameCapacity = count;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SHOT_NAME)) {
             m_ppShotNames[m_shotNameCount++] = static_cast<gdShotName*>(child);
         }

@@ -42,7 +42,7 @@ extern uint32_t* g_sda_base;            // @ SDA:0x82600000 - Small Data Area ba
 extern "C" void xmlNodeStruct_Initialize(void* obj);                              // @ 0x821A8988
 extern "C" void rage_DebugLog(const char* msg, ...);                          // @ 0x8240E6D0
 extern "C" void RegisterSerializationField(void* obj, const char* name,
-                                           void* fieldPtr, void* typeDesc,
+                                           void* fieldPtr, const void* typeDesc,
                                            int flags);                        // @ 0x821A8F58
 extern "C" int32_t FindCharacterByName(void* gameDataMgr, const char* name); // @ 0x821D2458
 
@@ -57,7 +57,6 @@ extern uint32_t g_xmlNodeStruct_typeId;  // @ 0x825C803C (shared base type)
 extern uint32_t g_xmlNodeStruct_typeId2; // @ 0x825C8038 (shared base type)
 
 // Serialization type descriptor for string fields
-extern void* g_stringFieldType;          // @ 0x825CAF88
 
 /**
  * plrPlayerMgr_ReleaseResourcePairs @ 0x8218B2E0 | size: 0x90

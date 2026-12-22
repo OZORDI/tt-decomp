@@ -6,6 +6,7 @@
  */
 
 #include "data/gd_unlock_group.hpp"
+#include "data/xml_enum_types.hpp"
 
 #include "globals.h"
 
@@ -17,7 +18,6 @@ extern "C" void atHashMap_Init(void* map, uint16_t bucketCount);        // @ 0x8
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
 extern "C" void atHashMap_Insert(void* map, const char* key, void* const* value);   // @ 0x8221C980
 
-extern void* g_unlockGroupFieldType;                    // @ 0x825CB688  enumeration of group types
 
 namespace {
 
@@ -54,7 +54,7 @@ void gdUnlockGroupData::PostLoadProperties() {
 /** gdUnlockGroupData::PostLoadChildren @ 0x8221C7C0 | size: 0x170 */
 void gdUnlockGroupData::PostLoadChildren() {
     uint16_t itemCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
             ++itemCount;
         } else {
@@ -66,7 +66,7 @@ void gdUnlockGroupData::PostLoadChildren() {
     m_itemCapacity = itemCount;
     atHashMap_Init(&m_itemsByName, atHashMap_ChooseBucketCount(itemCount));
 
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
             gdUnlockItemNode* const item = static_cast<gdUnlockItemNode*>(child);
             m_ppItems[m_itemCount++] = item;

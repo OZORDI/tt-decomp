@@ -702,9 +702,6 @@ const float g_lookAtRefAngle         = 0.5f;  // @ 0x8202D10C
 // Match result / player select tables
 void* g_matchResultTable  = NULL;          // @ 0x82027884
 
-// Matrix / resource field types
-void* g_matrixFieldType   = NULL;          // @ 0x825CAFA4
-
 // Message sink
 uint32_t      g_msgSinkBitfield      = 3;        // @ 0x825B0C30
 const float   g_msgSinkInitFloat     = -1.0f;     // @ 0x825C5938

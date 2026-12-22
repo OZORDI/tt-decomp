@@ -1,5 +1,5 @@
 /**
- * asset_loading.cpp — loading and teardown of drawables, animations and effects
+ * asset_loading.cpp — loading and teardown of drawables and effects
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
@@ -9,17 +9,7 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0 — debug print, empty in retail
 extern "C" int _stricmp(const char* a, const char* b);                             // @ 0x82433A40
-extern char* game_0EA0(char* text, int character);                             // @ 0x82430EA0 — strrchr
-extern "C" int _snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern int32_t pg_C4E8_g(int32_t value, int32_t minimum, int32_t maximum);     // clamp
-
-// Asset search paths: a stack of paths at 0x825D0080, depth at +0x600.
-extern void AssetPath_Push(void* pathStack, const char* path);                 // @ 0x822E2E60
-extern uint8_t AssetPath_Exists(void* pathStack, const char* name, const char* extension);  // @ 0x822E3118
-
-extern void* ph_6FC8(void* cache, const char* name);                           // @ 0x82176FC8
-extern void atSingleton_6B60_g(void* cache, const char* name, void* animation);  // @ 0x82176B60
-extern void* crAnimation_Construct(const char* name, int flag1, int flag2);    // @ 0x82248F98
 
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* text, bool consume);  // @ 0x822E5908 (was ph_5908) — expects a token
 extern int parMember_DeserializeField(void* parser, void* stream, void* result);  // @ 0x82123F18
@@ -28,7 +18,6 @@ extern void ke_0E08(void* target, void* source);                               /
 extern void rage_FFE8(int32_t slot, const char* name);                         // @ 0x820EFFE8
 extern void* atSingleton_1E58_fw(void* effect, uint32_t typeId);               // @ 0x821B1E58
 
-extern uint8_t g_assetManager[];             // @ 0x825D0080
 extern void* g_phCollisionSolver;            // @ 0x8271A374
 extern uint32_t g_grmShaderFx_registry[];    // @ 0x825EAF88 — 128 pointers
 extern uint32_t* g_threadBlock;              // @ 0x82600000 — thread-local block (r13+0), allocator at +4
@@ -36,17 +25,6 @@ extern uint32_t* g_threadBlock;              // @ 0x82600000 — thread-local bl
 namespace {
 
 constexpr int32_t SHADER_SLOT_COUNT = 128;
-
-/** Finds "<path>/<file>.anim" and loads it; null if the file is missing. */
-void* LoadAnimationFrom(const char* path, const char* file, const char* name) {
-    void* animation = nullptr;
-    AssetPath_Push(g_assetManager, path);
-    if (AssetPath_Exists(g_assetManager, file, "anim") != 0) {
-        animation = crAnimation_Construct(name, 1, 0);
-    }
-    --Field<int32_t>(g_assetManager, 0x600);
-    return animation;
-}
 
 /**
  * Reads "{ object }" from a tokenizer: loads the object into the pointer at
@@ -76,40 +54,6 @@ void fragDrawable_CopyData48(atSingleton* dest, void* nameSource, void* sourceDa
     Field<uint32_t>(dest, 0x34) = 0;
     Field<uint32_t>(dest, 0x38) = 0;
     Field<uint32_t>(dest, 0x3C) = 0;
-}
-
-/**
- * crAnimation_LoadByName @ 0x820C8958 | size: 0x168
- *
- * Returns the named animation from the cache at +0x04 of the loader. If it is
- * not cached and `cachedOnly` is zero, loads it from the loader's path
- * (+0x00) or else from "default", and adds it to the cache.
- */
-void* crAnimation_LoadByName(atSingleton* loader, const char* animName, uint8_t cachedOnly) {
-    void* animation = ph_6FC8(GuestPointer(Field<uint32_t>(loader, 4)), animName);
-    if (animation != nullptr || cachedOnly != 0) {
-        return animation;
-    }
-
-    char fileName[64];
-    _snprintf(fileName, sizeof(fileName), "%s", animName);
-    if (char* extension = game_0EA0(fileName, '.')) {
-        *extension = '\0';
-    }
-
-    animation = LoadAnimationFrom(static_cast<const char*>(GuestPointer(Field<uint32_t>(loader, 0))),
-                                  fileName, animName);
-    if (animation == nullptr) {
-        animation = LoadAnimationFrom("default", fileName, animName);
-    }
-    if (animation == nullptr) {
-        nop_8240E6D0("Could not load %s/%s or %s/%s",
-                     static_cast<const char*>(GuestPointer(Field<uint32_t>(loader, 0))), animName,
-                     "default", animName);
-        return nullptr;
-    }
-    atSingleton_6B60_g(GuestPointer(Field<uint32_t>(loader, 4)), animName, animation);
-    return animation;
 }
 
 /** phBound_WriteChannelData @ 0x82123680 | size: 0x70 — see LoadBracedObject. */
