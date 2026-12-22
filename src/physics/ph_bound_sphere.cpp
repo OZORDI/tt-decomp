@@ -93,6 +93,17 @@ void phBoundSphere_Constructor(void* thisPtr) {
     }
 }
 
+/**
+ * Slot 9 @ 0x82295678 | size: 0x30
+ *
+ * Solid sphere, 2/5 m r^2 in every lane. The original returns the vector by
+ * value (r3 result, r4 bound, f1 mass).
+ */
+void phBoundSphere_GetInertia(phVec4* outInertia, const void* thisPtr, float mass) {
+    const float radius = phLayout<phBoundSphereLayout>(thisPtr)->m_radiusAboutCentroid;
+    *outInertia = phSplat(radius * radius * mass * 0.4f);  // @ 0x825C9A40
+}
+
 /** Slot 7 @ 0x82295548 | size: 0x50. Unlike the shared slot 7, bypasses slot 6. */
 void phBoundSphere_AddCentroidOffset(void* thisPtr, const phVec4* offset) {
     phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
@@ -208,17 +219,6 @@ void phBoundSphere::SetMaterialIndex(uint32_t index) {
 float phBoundSphere::ComputeVolume() {
     const float radius = phLayout<phBoundSphereLayout>(this)->m_radiusAboutCentroid;
     return radius * radius * radius * 4.1887903f;  // 4/3 pi @ 0x82079C30
-}
-
-/**
- * Slot 9 @ 0x82295678 | size: 0x30
- *
- * Solid sphere, 2/5 m r^2 in every lane. The original returns the vector by
- * value: r3 is `outTensor` and r4 the sphere (`source`). `density` is the mass.
- */
-void phBoundSphere::ComputeInertiaTensor(float* outTensor, const void* source, float density) {
-    const float radius = phLayout<phBoundSphereLayout>(source)->m_radiusAboutCentroid;
-    *reinterpret_cast<phVec4*>(outTensor) = phSplat(radius * radius * density * 0.4f);  // @ 0x825C9A40
 }
 
 /** Slot 33 @ 0x82295860 | size: 0x34. Reach along `direction`, about the centroid if `flags` is set. */

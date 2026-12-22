@@ -72,9 +72,11 @@ inline phVec4 phNormalize3(const phVec4& v) {
     return v * (lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq));
 }
 
-/** Point transform: v.x*row0 + v.y*row1 + v.z*row2 + row3. */
+/** Point transform: v.x*row0 + v.y*row1 + v.z*row2 + row3. The vector code leaves v.x in w. */
 inline phVec4 phTransformPoint(const phMat44& m, const phVec4& v) {
-    return m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z + m.row[3];
+    phVec4 result = m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z + m.row[3];
+    result.w = v.x;
+    return result;
 }
 
 /** PowerPC fsel: a >= 0 ? b : c, with a NaN `a` giving c. */
@@ -280,6 +282,13 @@ template <class Layout> inline const Layout* phLayout(const void* bound) {
     return static_cast<const Layout*>(bound);
 }
 
+/** The larger of the two end radii. */
+inline float phLargerRadius(const phBoundTaperedCapsuleLayout* capsule) {
+    const float a = capsule->m_radiusA.x;
+    const float b = capsule->m_radiusB.x;
+    return phSelect(a - b, a, b);
+}
+
 // ── Segment queries ─────────────────────────────────────────────────────────
 
 struct phSegment {
@@ -325,7 +334,6 @@ void  phBound_CalcAABB(void* bound, const phMat44* matrix);     // slot 3 @ 0x82
 void  phBound_CentreOnBox(void* bound);                         // @ 0x8228CF78
 void  phBound_CopyBase(void* bound, const void* source);        // @ 0x8228DA50
 void  phBound_CapsuleInertia(float mass, float radius, float length, float* outInertia);  // @ 0x82411B78
-void  phBound_SelectMaterial(uint32_t materialId);  // body shared by slot 11 of the shapes with one material
 void  phBound_AddCentroidOffset(void* bound, const phVec4* offset);          // slot 7 @ 0x8233AB50
 void  phBound_SetCentroidOffsetAndRecalc(void* bound, const phVec4* offset); // slot 6 @ 0x8233AB08
 void  phBound_DrawFirstMaterial(void* bound);                                // slots 14 and 15 @ 0x8233A8F8
@@ -338,6 +346,11 @@ void  phBoundGeometry_ComputeSphereAndBox(const void* bound, phVec4* outCentre, 
                                           phVec4* outMax);  // @ 0x822B7288
 
 extern void* g_display_obj_ptr;  // @ 0x826066E4, called with material ids
+
+/** Tail of slot 11 for the shapes that hold one material id. */
+inline void phBound_SelectMaterial(uint32_t materialId) {
+    phGuestVCall<5>(g_display_obj_ptr, materialId);
+}
 
 /** Used where a bound has no material to select. */
 inline void phBound_SelectDefaultMaterial() {

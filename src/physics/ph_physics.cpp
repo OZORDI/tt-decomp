@@ -16,7 +16,7 @@
 extern void util_B8A0(void* drawable);  // rmcDrawable constructor @ 0x8225B8A0
 extern bool fiAsciiTokenizer_2110_gen(void* first, void* second, void* third);  // @ 0x82292110
 extern "C" void fiAsciiTokenizer_3310_g(void* memory);  // called by the exception destructor @ 0x82433310
-void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
+void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
 extern uint8_t* g_pShell;        // @ 0x825EAB30
 extern void* g_pLevelMgr;        // @ 0x82606564
@@ -293,7 +293,7 @@ extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
         matrix.row[2].z = 1.0f;
         if (angle != nullptr) {
             const float yAxis[3] = { 0.0f, 1.0f, 0.0f };
-            Matrix_FromAxisAngle(&matrix, *angle, yAxis);
+            Matrix_FromAxisAngle(&matrix, yAxis, *angle);
             matrix.row[3].x = 0.0f;
             matrix.row[3].y = -20.0f;
             matrix.row[3].z = 0.0f;

@@ -1,5 +1,5 @@
 /**
- * ph_bound_capsule.cpp — rage::phBoundCapsule [vtable @ 0x82058AAC]: a capsule
+ * ph_bound_capsule.cpp — rage::phBoundCapsule (vtable 0x82058AAC): a capsule
  * on the local y axis.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *

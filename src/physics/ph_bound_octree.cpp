@@ -145,16 +145,6 @@ bool phBoundOTGrid::IsCellValid(int cellIndex) {
     return cellIndex >= 0 && GetCell(this, cellIndex) != nullptr;
 }
 
-/**
- * @ 0x82431910 | size: 0x3C
- *
- * The C runtime's floor(), called from 75 places. It does not read `this`.
- * Values beyond 1e18 are returned unchanged.
- */
-double phBoundOTGrid::RoundToNearestInt(double value) {
-    return floor(value);
-}
-
 /** @ 0x8229B418 | size: 0xC8. Index of the cell containing `position`, or -1 outside the grid. */
 int phBoundOTGrid::WorldPositionToGridIndex(const float* position) {
     const phBoundOTGridLayout* grid = phLayout<phBoundOTGridLayout>(this);
