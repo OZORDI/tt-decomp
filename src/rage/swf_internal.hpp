@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "graphics/grc_device.hpp"
+#include "graphics/grc_state.hpp"
 #include "rage/io_mapper.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
@@ -160,35 +162,7 @@ extern rage::swfINPUT* g_pSwfInput;                             // @ 0x82604848
 
 // ─── Drawing ─────────────────────────────────────────────────────────────────
 
-extern "C" {
-// Device states: the wanted values, and those of the last draw call.
-constexpr int kGrcStateUnk18 = 6;
-constexpr int kGrcStateUnk24 = 9;
-extern int32_t g_grcState[22];                                  // @ 0x825EBBD8
-extern int32_t g_grcDeviceState[22];                            // @ 0x825EBB80
-extern uint32_t g_grmShaderFx_flushRequired;                    // @ 0x825EBB1C  one bit per state that differs
-extern uint32_t g_grmShaderFx_forceResetFlag;                   // @ 0x825EBAB4  four bits per texture group
-void hudFlashBase_B138_g();                                     // @ 0x8215B138  sends the states that differ
-void hudFlashBase_76F8_g(int group, int stage, void* texture);  // @ 0x820F76F8  selects a texture
-}
-
-/** Clears the colour, or the depth and stencil. */
-void grcClear(bool clearColor, uint32_t color, bool clearDepth, float depth, uint32_t stencil);  // @ 0x8214F088
-
-inline void grcSetState(int state, int32_t value) {
-    g_grcState[state] = value;
-    if (g_grcDeviceState[state] == value) {
-        g_grmShaderFx_flushRequired &= ~(1u << state);
-    } else {
-        g_grmShaderFx_flushRequired |= 1u << state;
-    }
-}
-
-inline void grcFlushStates() {
-    if (g_grmShaderFx_flushRequired != 0 || g_grmShaderFx_forceResetFlag != 0) {
-        hudFlashBase_B138_g();
-    }
-}
+extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);  // @ 0x820F76F8  selects a texture
 
 extern float g_swfScreenScaleX;                                 // @ 0x82602824
 extern float g_swfScreenScaleY;                                 // @ 0x8260283C

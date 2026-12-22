@@ -86,8 +86,6 @@ void* g_grcSubsystem2 = NULL;
 void* g_grcDefaultNameRecord = NULL;
 
 void* g_pGrcTextureFactory = NULL;
-void* g_pGrcRenderer = NULL;
-void* g_pGrcRenderer2 = NULL;
 void* g_pGrcScene = NULL;
 void* g_pGrcSceneB = NULL;
 void* g_pSecondaryDevice = NULL;
@@ -689,7 +687,6 @@ const float g_phNegThreshold       = -0.0f;            // @ 0x82079D18
 void* g_localUserPtr = NULL;
 
 // Locomotion / creature animation
-void*       g_locomotionAnimInstance = NULL;  // @ 0x8271A378
 const float g_lookAtMultiplier       = 2.0f;  // @ 0x8202D184
 const float g_lookAtRefAngle         = 0.5f;  // @ 0x8202D10C
 

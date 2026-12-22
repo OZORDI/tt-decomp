@@ -47,7 +47,6 @@ void CopyVec16Buffer(XeBuffer* dest, const XeBuffer* src);                 /* @ 
 void CopyU32Buffer(XeBuffer* dest, const XeBuffer* src);                   /* @ 0x820FD100 */
 
 /** Allocates `capacity` 56-byte records with their default values. @ 0x820F0780 */
-void xe_0780(XeBuffer* buffer, uint32_t capacity);
 
 /* ── xe_factories.c ──────────────────────────────────────────────────────── */
 

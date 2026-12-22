@@ -20,9 +20,7 @@ struct phBound {
     virtual uint8_t GetType();                              // [2] @ 0x8228CE20
     virtual void CalcAABB();                                // [3] @ 0x8228D0E8  — transform AABB by matrix
     virtual void SetCentroidOffset(const float* centroid);  // [6] @ 0x8228D178  — store centroid, set flag
-    virtual void GetInertia(float* outInertiaXYZ);          // [9] @ 0x8228CE38  — write inertia to output
     virtual void DebugDraw();                               // [14] @ 0x8228D2F0 — draw via display object
-    virtual int  CastRay(const void* ray, void* hitOut);    // [25] @ 0x8228D450 — ray/bound intersection
     virtual int  CollideDispatch(void* other);              // [27] @ 0x8228D978 — dispatch by collision type
     virtual float GetMargin(void*, bool useOuter);          // [33] @ 0x8228D9F8
     virtual void CopyFrom(const phBound* src);              // [34] @ 0x8228DA18 — copy bound from source
@@ -606,7 +604,6 @@ struct phBoundOTGrid {
                           float maxX, float maxY, float maxZ);  // @ 0x82508098
 
     // Grid coordinate conversion
-    double RoundToNearestInt(double value);                     // @ 0x82431910
     int WorldPositionToGridIndex(const float* position);        // @ 0x8229B418
 
     // Collision detection helpers (called by SetupCollisionGrid)
@@ -700,9 +697,6 @@ struct phBoundRibbon {
     virtual void CollideVsOTGrid();// [31] @ 0x822A1198
     virtual void Deserialize();    // [36] @ 0x822A06D0
     virtual void RecalcBounds();   // [37] @ 0x8229DDF8
-
-    // @ 0x82294AB8 | size: 0xD4
-    void CopyFrom(const phBoundRibbon* source);
 };
 
 // ── rage::phBoundSphere  [vtable @ 0x82058584] ───────────────────────────────
@@ -733,7 +727,6 @@ struct phBoundSphere {
     void DispatchMaterialAlloc();
     void SetMaterialIndex(uint32_t index);
     float ComputeVolume();
-    void ComputeInertiaTensor(float* outTensor, const void* source, float density);
     float GetProjectedExtent(const float* direction, uint8_t flags);
     void RenderDebug();
     void SetPositionAndUpdateFlags(const float* position);

@@ -19,7 +19,7 @@
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
-#include "rage/audio/aud_control.hpp"
+#include "../audio/pong_audio_manager.hpp"
 
 extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
@@ -28,7 +28,6 @@ extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
 extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
-extern void* lbl_8271A398;              // @ 0x8271A398
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
 extern uint8_t lbl_825C5EC8[];          // @ 0x825C5EC8  options; meaning of [0x40] unknown
@@ -55,17 +54,10 @@ extern fiAssetManager g_assetManager;   // @ 0x825D0080
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder); // @ 0x822E2E60
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
 extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
-extern void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis);  // @ 0x820C3DA0, 3x3 only
+extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00 (was pg_9C00_g)
-extern void audManager_PlayByName(void* manager, const char* name, void* bank, int unk, float unkF1,
-                                  float unkF2);                                     // @ 0x821B5ED8
-namespace rage { void audMsgSink_Release(void* player); }       // @ 0x821B8598  stops the music
-extern void audControl_SetGroup(rage::audControl* control, rage::audControlGroup* group);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
-
-// Not decompiled.
-extern rage::audControl* pg_8310_g(void* pool, int unk0, int unk1);                 // @ 0x823F8310  a free control
 
 namespace {
 
@@ -84,20 +76,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-struct SoundManagerView {
-    uint8_t                m_unk00[8];
-    rage::audControlGroup* m_pMusicGroup;   // +0x08
-    uint8_t                m_unk0C[0x2C];   // +0x0C
-    void*                  m_pUnk38;        // +0x38  passed back to it with every sound
-    uint8_t                m_unk3C[0x0C];   // +0x3C
-    void*                  m_pControlPool;  // +0x48
-    uint8_t                m_unk4C[0x40];   // +0x4C
-    struct MusicPlayer {
-        rage::audControl*  m_pControl;
-        int32_t            m_unk04;
-    }* m_pMusicPlayer;                      // +0x8C
-};
 
 /** Only what the viewer reads of the picked characters. */
 struct PickedCharactersView {
@@ -124,12 +102,12 @@ struct BackgroundsView {
     void*   m_pBackground4C;                // +0x4C  used while the game loop clears the colour buffer
 };
 
-SoundManagerView* GetSoundManager() {
-    return static_cast<SoundManagerView*>(g_pAudioManager);
+pongAudioManager* GetSoundManager() {
+    return static_cast<pongAudioManager*>(g_pAudioManager);
 }
 
 void PlayMenuSound(const char* name) {
-    audManager_PlayByName(g_pAudioManager, name, GetSoundManager()->m_pUnk38, 0, 1.0f, 0.0f);
+    GetSoundManager()->Play2dSound(name, GetSoundManager()->m_pHudGroup, 0, 1.0f, 0.0f);
 }
 
 /** Plays a piece of music in a loop in place of the current one. The original has this inline. */
@@ -137,28 +115,22 @@ void PlayMusic(const char* name) {
     char soundName[0x80];
     snprintf(soundName, sizeof(soundName), "%s:%s", "MUSIC", name);
 
-    SoundManagerView::MusicPlayer* const player = GetSoundManager()->m_pMusicPlayer;
-    void* const pool = GetSoundManager()->m_pControlPool;
-    rage::audControl* const control = pool != nullptr ? pg_8310_g(pool, 0, 1) : nullptr;
+    pongMusicPlayer* const player = GetSoundManager()->m_pMusicPlayer;
+    rage::audControlPool* const pool = GetSoundManager()->m_pControlPool;
+    rage::audControl* const control = pool != nullptr ? pool->Get(false, true) : nullptr;
     if (control == nullptr) {
         rage_debugLog("[pongMusicPlayer] Cannot get control from pool!");
         return;
     }
 
-    struct EffectView {
-        uint8_t m_unk00[0x40];
-        int32_t m_effect;                   // +0x40
-    };
     audControl_SetGroup(control, GetSoundManager()->m_pMusicGroup);
     control->m_unk38 = 5;
-    control->m_effect = static_cast<const EffectView*>(lbl_8271A398)->m_effect;
-    control->m_isEffectEnabled = true;
-    control->m_changes |= rage::kAudChangeEffect;
+    control->SetEffect(g_pAudioTuning->m_focusEffects[5]);
 
     if (control->SetSound(soundName)) {
         control->Play();
         player->m_pControl = control;
-        player->m_unk04 = 10;
+        player->m_type = kPongMusicCharacterView;
         return;
     }
     rage_debugLog("[pongMusicPlayer] Can't find music: %s", soundName);
@@ -526,7 +498,7 @@ void pongCharViewContext::ChangeSelection(int step, bool costumeOnly, bool delay
         m_costume = -1;
         m_musicCharacter = -1;
         step = 1;
-        rage::audMsgSink_Release(GetSoundManager()->m_pMusicPlayer);
+        GetSoundManager()->m_pMusicPlayer->Stop();
     }
     m_costume = FindCostume(step);
 
@@ -748,7 +720,7 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
     CreatureAnimationRequest& request = g_creatureAnimationRequests[slot];
     const float axis[4] = {0.0f, 1.0f, 0.0f, 0.0f};
     std::memset(request.m_matrix, 0, sizeof(request.m_matrix));
-    Matrix_FromAxisAngle(reinterpret_cast<phMat44*>(request.m_matrix), rotation, axis);
+    Matrix_FromAxisAngle(reinterpret_cast<phMat44*>(request.m_matrix), axis, rotation);
 
     const CharacterInfo* const info =
         static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;

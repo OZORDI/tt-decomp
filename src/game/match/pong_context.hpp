@@ -170,6 +170,7 @@ public:
 // word stored with it is 0x10 for most screens and 0x16 for the front end; what
 // it selects has not been worked out.
 void RegisterMessageSink(pongMessageSink* sink, uint32_t unkSelector = 0x10);
+void UnregisterMessageSink(pongMessageSink* sink);  // @ 0x8225E8C0
 
 // Copies message arguments out by format: 'i' int, 'f' float, 's' pointer to
 // the string inside the message. One output pointer per letter. @ 0x8225E998

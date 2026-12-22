@@ -12,6 +12,8 @@
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
+void ph_AdvanceSegmentedPtr(void* resource, void* pointer);  // @ 0x820C3870, relocates one pointer
+extern void SinglesNetworkClient_8108_gen(void* boundPointer);          // @ 0x823D8108, relocates a bound pointer
 extern void snListNode_Init(void* node);                                // @ 0x82121B00
 extern void Matrix_PostMultiply(void* matrix, void* parent);           // @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g), matrix = matrix * parent
 extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // @ 0x8228E828, recomputes the extents
@@ -39,6 +41,22 @@ void phBoundComposite_Constructor(void* self) {
     composite->m_unk84[0] = 0;
     composite->m_unk84[1] = 0;
     composite->m_unk84[2] = 0;
+}
+
+/** Resource constructor @ 0x82290E50 | size: 0xE0. The children are placed through 0x823D8108. */
+void phBoundComposite_ResourceConstructor(void* self, void* resource) {
+    phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    composite->m_pVtable = 0x82057FD4;
+    snListNode_Init(&composite->m_pChildMatrices);
+    snListNode_Init(&composite->m_unk7C);
+    ph_AdvanceSegmentedPtr(resource, &composite->m_pChildren);
+    for (int i = 0; i < composite->m_maxChildren; i++) {
+        uint32_t* child = phGuestPtr<uint32_t>(composite->m_pChildren) + i;
+        if (child != nullptr) {
+            SinglesNetworkClient_8108_gen(child);
+        }
+    }
+    ph_AdvanceSegmentedPtr(resource, &composite->m_unk74);
 }
 
 /** Slot 3 @ 0x8228E1E0 | size: 0xD0. Updates the world centroid of this bound and of every child. */

@@ -5,6 +5,8 @@
 
 #include "pong_game_internal.hpp"
 
+#include "../audio/pong_audio_manager.hpp"
+
 /**
  * pongGameContext::ProcessInput  [14]  @ 0x823D5440 | size: 0xA8
  *
@@ -90,9 +92,9 @@ void pongGameContext::OnUpdate() {
 
         pg_A070_h(g_pIntensityMgr);
 
-        void* sceneObj  = g_pAudioManager;
-        void* shadowArg = *(void**)g_pInputDataMgr;
-        atSingleton_5A68_h(sceneObj, shadowArg);
+        // The first word of the active camera points to its matrix.
+        const rage::audMatrix* pCamera = *static_cast<const rage::audMatrix* const*>(g_pMatchConfig);
+        static_cast<pongAudioManager*>(g_pAudioManager)->SetListener(*pCamera);
     } else {
         pongCameraMgr_6280_g(g_pCameraMgr);
     }

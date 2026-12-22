@@ -8,6 +8,8 @@
 #include "ph_bound_layout.hpp"
 #include "ph_physics.hpp"
 
+void ph_AdvanceSegmentedPtr(void* resource, void* pointer);  // @ 0x820C3870, relocates one pointer
+
 /** @ 0x8229D8D0 | size: 0xA0 */
 void phBoundRibbon_Constructor(void* self) {
     phBound_Constructor(self);
@@ -29,6 +31,20 @@ void phBoundRibbon_Constructor(void* self) {
     }
 }
 
+/** Resource constructor @ 0x822A2668 | size: 0x2E0. Relocates every pointer of a ribbon loaded in place. */
+void phBoundRibbon_ResourceConstructor(void* self, void* resource) {
+    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+    ribbon->m_pVtable = 0x820589BC;
+    ph_AdvanceSegmentedPtr(resource, &ribbon->m_unk74[0]);
+    for (int i = 0; i < static_cast<int>(ribbon->m_unk74[1]); i++) {
+        ph_AdvanceSegmentedPtr(resource, phGuestPtr<uint32_t>(ribbon->m_unk74[0]) + i);
+    }
+    const int kPointers[] = {5, 6, 7, 8, 9, 10, 0, 1, 2, 3, 4};  // words from +0x90
+    for (int index : kPointers) {
+        ph_AdvanceSegmentedPtr(resource, &ribbon->m_unk90[index]);
+    }
+}
+
 /** Slot 11 @ 0x8229D6A0 | size: 0x20 */
 void phBoundRibbon_SelectMaterial(const void* self) {
     phBound_SelectMaterial(phLayout<phBoundRibbonLayout>(self)->m_materialId);
@@ -42,24 +58,6 @@ uint32_t phBoundRibbon_GetMaterial(const void* self) {
 /** Slot 13 @ 0x8229D6C8 | size: 0x8 */
 void phBoundRibbon_SetMaterial(void* self, uint32_t materialId) {
     phLayout<phBoundRibbonLayout>(self)->m_materialId = materialId;
-}
-
-/**
- * @ 0x82294AB8 | size: 0xD4
- *
- * Field-by-field copy of a 0xB0-byte, 16-byte-aligned record. It is called
- * only from the geometry code around 0x822949C8..0x82295400 and 0x822B9254,
- * so the record is probably not a ribbon; its class is not known. Bytes
- * 0x14..0x1F and 0x5D..0x5F are padding and are not copied.
- */
-void rage::phBoundRibbon::CopyFrom(const rage::phBoundRibbon* source) {
-    const uint8_t* from = reinterpret_cast<const uint8_t*>(source);
-    uint8_t* to = reinterpret_cast<uint8_t*>(this);
-    memcpy(to + 0x00, from + 0x00, 0x14);
-    memcpy(to + 0x20, from + 0x20, 0x30);
-    memcpy(to + 0x50, from + 0x50, 0x0C);
-    to[0x5C] = from[0x5C];
-    memcpy(to + 0x60, from + 0x60, 0x48);
 }
 
 /**

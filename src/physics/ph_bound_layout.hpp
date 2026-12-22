@@ -47,8 +47,17 @@ inline phVec4 operator-(const phVec4& a, const phVec4& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w};
 }
 
+inline phVec4 operator-(const phVec4& v) {
+    return {-v.x, -v.y, -v.z, -v.w};
+}
+
 inline phVec4 operator*(const phVec4& v, float s) {
     return {v.x * s, v.y * s, v.z * s, v.w * s};
+}
+
+/** Scales x, y and z and clears w, as the vector reciprocal code does. */
+inline phVec4 phScale3(const phVec4& v, float s) {
+    return {v.x * s, v.y * s, v.z * s, 0.0f};
 }
 
 inline phVec4 phSplat(float s) {
@@ -72,10 +81,26 @@ inline phVec4 phNormalize3(const phVec4& v) {
     return v * (lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq));
 }
 
-/** Point transform: v.x*row0 + v.y*row1 + v.z*row2 + row3. */
+/** Point transform: v.x*row0 + v.y*row1 + v.z*row2 + row3. The vector code leaves v.x in w. */
 inline phVec4 phTransformPoint(const phMat44& m, const phVec4& v) {
-    return m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z + m.row[3];
+    phVec4 result = m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z + m.row[3];
+    result.w = v.x;
+    return result;
 }
+
+/** Direction transform. The vector code leaves x in w. */
+inline phVec4 phRotate(const phMat44& m, const phVec4& v) {
+    phVec4 result = m.row[0] * v.x + m.row[1] * v.y + m.row[2] * v.z;
+    result.w = result.x;
+    return result;
+}
+
+/** Inverse of phRotate for a rotation matrix. */
+inline phVec4 phUnrotate(const phMat44& m, const phVec4& v) {
+    const float x = phDot3(m.row[0], v);
+    return {x, phDot3(m.row[1], v), phDot3(m.row[2], v), x};
+}
+
 
 /** PowerPC fsel: a >= 0 ? b : c, with a NaN `a` giving c. */
 inline float phSelect(float a, float b, float c) {
@@ -97,6 +122,7 @@ enum phBoundType : uint8_t {
     PH_BOUND_QUADTREE = 5,
     PH_BOUND_OTGRID = 6,
     PH_BOUND_RIBBON = 7,
+    PH_BOUND_SURFACE = 8,
     PH_BOUND_COMPOSITE = 9,
     PH_BOUND_UNSET = 0xFF,
 };
@@ -167,7 +193,7 @@ struct phBoundRibbonLayout : phBoundLayout {  // vtable 0x820589BC
     uint32_t m_unk84;          // +0x84  not written by the constructor
     int32_t  m_unk88;          // +0x88
     uint32_t m_unk8C;          // +0x8C  not written by the constructor
-    uint32_t m_unk90[11];      // +0x90
+    uint32_t m_unk90[11];      // +0x90  mostly pointers, see phBoundRibbon_ResourceConstructor
     uint32_t m_unkBC;          // +0xBC  not written by the constructor
 };
 static_assert(sizeof(phBoundRibbonLayout) == 0xC0, "phBoundRibbonLayout");
@@ -196,17 +222,20 @@ inline void phPolygon_SetMaterialIndex(phPolygonLayout* polygon, uint8_t index) 
 
 struct phBoundGeometryLayout : phBoundLayout {  // vtable 0x82058494
     uint32_t m_pVertices;        // +0x70  phVec4[]
-    uint32_t m_unk74;            // +0x74
+    uint32_t m_pWorldVertices;   // +0x74  phVec4[], may be null
     uint32_t m_pPolygons;        // +0x78  phPolygonLayout[]
-    uint32_t m_unk7C;            // +0x7C
-    uint8_t  m_unk80;            // +0x80  1 for an octree or quadtree
+    uint32_t m_pWorldPolygons;   // +0x7C  phPolygonLayout[], may be null
+    uint8_t  m_isCulled;         // +0x80  tests use only the listed polygons; 1 for an octree or quadtree
     uint8_t  m_unk81[3];         // +0x81
-    uint32_t m_unk84[4];         // +0x84
+    uint32_t m_listedPolygonCount;  // +0x84
+    uint32_t m_pListedPolygons;  // +0x88  uint16_t[]
+    uint32_t m_unk8C;            // +0x8C
+    uint32_t m_unk90;            // +0x90
     uint32_t m_vertexCount;      // +0x94
     uint32_t m_polygonCount;     // +0x98
     uint32_t m_unk9C;            // +0x9C
     uint32_t m_pMaterials;       // +0xA0  pointer array
-    uint32_t m_pCurrentMaterial; // +0xA4
+    uint32_t m_currentMaterial; // +0xA4
     uint8_t  m_materialCount;    // +0xA8
     uint8_t  m_unkA9[7];         // +0xA9
 };
@@ -280,6 +309,13 @@ template <class Layout> inline const Layout* phLayout(const void* bound) {
     return static_cast<const Layout*>(bound);
 }
 
+/** The larger of the two end radii. */
+inline float phLargerRadius(const phBoundTaperedCapsuleLayout* capsule) {
+    const float a = capsule->m_radiusA.x;
+    const float b = capsule->m_radiusB.x;
+    return phSelect(a - b, a, b);
+}
+
 // ── Segment queries ─────────────────────────────────────────────────────────
 
 struct phSegment {
@@ -289,22 +325,51 @@ struct phSegment {
 
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
-    uint8_t  m_unk00[16];      // +0x00  not written by the bound code
+    uint32_t m_unk00;          // +0x00  zeroed by the pair tests
+    uint8_t  m_unk04[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
     float    m_t;              // +0x30  0 at the segment start, 1 at its end
     float    m_depth;          // +0x34  how far the segment end lies behind the surface
     uint32_t m_materialId;     // +0x38
     int32_t  m_unk3C;          // +0x3C  set to -1
-    uint16_t m_unk40;          // +0x40  0, or for a capsule 0 = -y cap, 1 = +y cap, 2 = side
-    uint16_t m_unk42;          // +0x42  2 for a sphere or capsule
-    uint8_t  m_unk44;          // +0x44  0 for a point test, 1 for a segment
+    uint16_t m_part;           // +0x40  polygon, edge or vertex; for a capsule 0 = -y cap, 1 = +y cap, 2 = side
+    uint16_t m_feature;        // +0x42  phPolygonFeature; 2 for a sphere or capsule
+    uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
     uint8_t  m_unk45;          // +0x45
     uint16_t m_unk46;          // +0x46  0
     uint8_t  m_unk48[8];       // +0x48
 };
 PH_CHECK_OFFSET(phSegmentHit, m_t, 0x30);
 PH_CHECK_OFFSET(phSegmentHit, m_unk46, 0x46);
+
+/** Default values of a hit; +0x04 to +0x0F stay as they are. */
+inline void phSegmentHit_Reset(phSegmentHit* hit) {
+    hit->m_unk00 = 0;
+    hit->m_position = {0.0f, 0.0f, 0.0f, 0.0f};
+    hit->m_normal = {0.0f, 0.0f, 0.0f, 0.0f};
+    hit->m_t = 0.0f;
+    hit->m_depth = 0.0f;
+    hit->m_materialId = 0;
+    hit->m_unk3C = -1;
+    hit->m_part = 0xFFFF;
+    hit->m_feature = 0;
+    hit->m_startsOutside = 0;
+    hit->m_unk46 = 0;
+}
+
+/** Fields that every shape with one material sets the same way. */
+inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint16_t part, uint32_t materialId,
+                                   uint8_t startsOutside) {
+    hit->m_t = t;
+    hit->m_depth = depth;
+    hit->m_materialId = materialId;
+    hit->m_unk3C = -1;
+    hit->m_part = part;
+    hit->m_feature = 2;
+    hit->m_startsOutside = startsOutside;
+    hit->m_unk46 = 0;
+}
 
 // ── Constructors (each returns nothing; `bound` is raw storage) ─────────────
 
@@ -325,7 +390,6 @@ void  phBound_CalcAABB(void* bound, const phMat44* matrix);     // slot 3 @ 0x82
 void  phBound_CentreOnBox(void* bound);                         // @ 0x8228CF78
 void  phBound_CopyBase(void* bound, const void* source);        // @ 0x8228DA50
 void  phBound_CapsuleInertia(float mass, float radius, float length, float* outInertia);  // @ 0x82411B78
-void  phBound_SelectMaterial(uint32_t materialId);  // body shared by slot 11 of the shapes with one material
 void  phBound_AddCentroidOffset(void* bound, const phVec4* offset);          // slot 7 @ 0x8233AB50
 void  phBound_SetCentroidOffsetAndRecalc(void* bound, const phVec4* offset); // slot 6 @ 0x8233AB08
 void  phBound_DrawFirstMaterial(void* bound);                                // slots 14 and 15 @ 0x8233A8F8
@@ -338,6 +402,11 @@ void  phBoundGeometry_ComputeSphereAndBox(const void* bound, phVec4* outCentre, 
                                           phVec4* outMax);  // @ 0x822B7288
 
 extern void* g_display_obj_ptr;  // @ 0x826066E4, called with material ids
+
+/** Tail of slot 11 for the shapes that hold one material id. */
+inline void phBound_SelectMaterial(uint32_t materialId) {
+    phGuestVCall<5>(g_display_obj_ptr, materialId);
+}
 
 /** Used where a bound has no material to select. */
 inline void phBound_SelectDefaultMaterial() {

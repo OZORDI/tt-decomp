@@ -25,17 +25,13 @@ extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* text, bool 
 extern int parMember_DeserializeField(void* parser, void* stream, void* result);  // @ 0x82123F18
 extern void ke_0E08(void* target, void* source);                               // @ 0x82220E08
 
-extern void rage_FFE8(int32_t slot, const char* name);                         // @ 0x820EFFE8
 extern void* atSingleton_1E58_fw(void* effect, uint32_t typeId);               // @ 0x821B1E58
 
 extern uint8_t g_assetManager[];             // @ 0x825D0080
 extern void* g_phCollisionSolver;            // @ 0x8271A374
-extern uint32_t g_grmShaderFx_registry[];    // @ 0x825EAF88 — 128 pointers
-extern uint32_t* g_threadBlock;              // @ 0x82600000 — thread-local block (r13+0), allocator at +4
 
 namespace {
 
-constexpr int32_t SHADER_SLOT_COUNT = 128;
 
 /** Finds "<path>/<file>.anim" and loads it; null if the file is missing. */
 void* LoadAnimationFrom(const char* path, const char* file, const char* name) {
@@ -179,43 +175,6 @@ float phInst_SumWeights(uint8_t* obj) {
         }
     }
     return sum;
-}
-
-/**
- * grmShaderFx_FindOrRegisterByName @ 0x820F0468 | size: 0x110
- *
- * Returns the slot of the named shader template, loading it into the first
- * free slot if needed. Returns -1 when there is no free slot or when virtual
- * slot 17 of the thread's allocator reports true. The index is also returned
- * if loading fails.
- */
-int32_t grmShaderFx_FindOrRegisterByName(const char* name) {
-    for (int32_t slot = 0; slot < SHADER_SLOT_COUNT; ++slot) {
-        void* shader = GuestPointer(g_grmShaderFx_registry[slot]);
-        if (shader != nullptr &&
-            _stricmp(static_cast<const char*>(GuestPointer(Field<uint32_t>(shader, 0))), name) == 0) {
-            return slot;
-        }
-    }
-
-    void* allocator = GuestPointer(g_threadBlock[1]);
-    using QueryFn = uint8_t (*)(void* self);
-    if (GuestVirtual<QueryFn>(allocator, 17)(allocator) != 0) {
-        return -1;
-    }
-
-    for (int32_t slot = 0; slot < SHADER_SLOT_COUNT; ++slot) {
-        if (g_grmShaderFx_registry[slot] == 0) {
-            rage_FFE8(slot, name);
-            if (g_grmShaderFx_registry[slot] != 0) {
-                nop_8240E6D0("Demand-loaded template '%s' into slot %d", name, slot);
-            } else {
-                nop_8240E6D0("Unable to demand-load template '%s'", name);
-            }
-            return slot;
-        }
-    }
-    return -1;
 }
 
 /**

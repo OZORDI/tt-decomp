@@ -3,19 +3,14 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "graphics/grc_texture.hpp"
 #include "rage/swf_internal.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstring>
 
-class grcTextureFactory {
-public:
-    grcTexture* LookupReference(const char* name);              // @ 0x82151990
-};
-
 extern "C" {
-extern grcTextureFactory* g_pGrcTextureFactory;                 // @ 0x82606404
 extern int32_t g_mouseX;                                        // @ 0x825F312C
 extern int32_t g_mouseY;                                        // @ 0x825F3138
 }
@@ -340,15 +335,15 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
 
     if (m_drawState.m_pTexture != nullptr) {
         hudFlashBase_76F8_g(0, 0, m_drawState.m_pTexture);
-        grcFlushStates();
+        grcState_FlushIfNeeded();
         m_drawState.m_bTextureSet = true;
     }
 
     // A mask goes into the depth buffer only. It covers the depths up to m_clipDepth.
     if (m_clipDepth != 0) {
         grcClear(false, 0, true, 1.0f, 0);
-        grcSetState(kGrcStateUnk24, 0);
-        grcSetState(kGrcStateUnk18, 3);
+        grcSetState(grcsColorWrite, 0);
+        grcSetState(grcsDepthFunc, grccfLessEqual);
         g_swfMaskDepth = static_cast<uint16_t>(GetTotalDepth() + m_clipDepth);
     }
 
@@ -356,9 +351,9 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
         g_pSwfContext->m_drawCallback.Invoke(&m_drawState.m_drawCallback);
     }
 
-    const int32_t oldState = g_grcState[kGrcStateUnk18];
+    const int32_t oldState = g_grcState[grcsDepthFunc];
     if (m_drawState.m_bSeamFix) {
-        grcSetState(kGrcStateUnk18, 2);
+        grcSetState(grcsDepthFunc, grccfLess);
     }
 
     if (m_pFirstChild != nullptr) {
@@ -367,7 +362,7 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
         }
     } else {
         if (g_swfMaskDepth != 0 && GetTotalDepth() > g_swfMaskDepth) {
-            grcSetState(kGrcStateUnk18, 3);
+            grcSetState(grcsDepthFunc, grccfLessEqual);
             g_swfMaskDepth = 0;
         }
         if (!m_drawState.IsHidden()) {
@@ -382,11 +377,11 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
     }
 
     if (m_drawState.m_bSeamFix) {
-        grcSetState(kGrcStateUnk18, oldState);
+        grcSetState(grcsDepthFunc, oldState);
     }
     if (m_clipDepth != 0) {
-        grcSetState(kGrcStateUnk24, 15);
-        grcSetState(kGrcStateUnk18, 5);
+        grcSetState(grcsColorWrite, 15);
+        grcSetState(grcsDepthFunc, grccfGreaterEqual);
     }
 }
 

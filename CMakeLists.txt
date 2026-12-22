@@ -74,22 +74,33 @@ set(SOURCES
     
     # RAGE engine
     src/rage/animation/rage_anim.cpp
-    src/rage/audio/audio_control_wrappers.cpp
+    src/rage/audio/aud_control_pool.cpp
     src/rage/audio/rage_audio.cpp
     src/rage/audio/aud_driver.cpp
+    src/rage/audio/xact2_bank.cpp
+    src/rage/audio/xact2_effect_buses.cpp
+    src/rage/audio/xact2_effects.cpp
+    src/rage/audio/xact2_sound.cpp
+    src/rage/audio/xact2_system.cpp
+    src/rage/audio/xact_api.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
     src/rage/audio/aud_control.cpp
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
-    src/rage/audio/aud_scene.cpp
     src/rage/audio/aud_voice.cpp
     src/rage/core/fsmMachine.c
     src/rage/core/game_loop.c
     src/rage/core/hsm.cpp
     src/rage/core/main.c
     src/rage/rage_grm.cpp
+    src/rage/grmodel/grm_shader.cpp
+    src/rage/grmodel/grm_shader_var.cpp
+    src/rage/grmodel/grm_shader_fx.cpp
+    src/rage/grmodel/grm_shader_preset.cpp
+    src/rage/grmodel/grm_shader_factory.cpp
+    src/rage/grmodel/grm_shader_group.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/rage_xml.cpp
     src/rage/data/at_pool.cpp
@@ -156,6 +167,7 @@ set(SOURCES
     src/game/cutscene/gd_cutscene.cpp
     src/game/cutscene/gd_cutscene_anims.cpp
     src/game/cutscene/cutscene_manager.cpp
+    src/game/data/gd_cr_data.cpp
     src/game/data/gd_data.cpp
     src/game/data/gd_game_data.cpp
     src/game/data/gd_unlock_conditions.cpp
@@ -166,6 +178,8 @@ set(SOURCES
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_vib_event.cpp
+    src/game/data/gd_ai_data.cpp
+    src/game/data/gd_ai_data_mgr.cpp
     src/game/data/gd_ai_logic.cpp
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_stats.cpp
@@ -178,13 +192,25 @@ set(SOURCES
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
-    src/game/audio/pong_audio.cpp
+    src/game/audio/pong_announcer.cpp
+    src/game/audio/pong_audio_effect_manager.cpp
     src/game/audio/pong_audio_effects.cpp
+    src/game/audio/pong_audio_filters.cpp
+    src/game/audio/pong_audio_manager.cpp
+    src/game/audio/pong_audio_play.cpp
+    src/game/audio/pong_audio_tuning.cpp
+    src/game/audio/pong_control_group.cpp
+    src/game/audio/pong_message_sink.cpp
+    src/game/audio/pong_music_player.cpp
+    src/game/audio/pong_narrator.cpp
+    src/game/audio/pong_sound_tracker.cpp
+    src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
     src/game/ball/pong_ball_physics.cpp
+    src/game/ball/pong_ball_predict.cpp
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp
@@ -198,6 +224,7 @@ set(SOURCES
     src/game/creature/frag_type.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_state.cpp
+    src/game/creature/pong_creature_play_mode.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_mover.cpp
@@ -263,14 +290,24 @@ set(SOURCES
     src/game/network/pong_net_state_machine.cpp
     src/game/network/pong_network_helpers.cpp
     src/game/network/pong_network_props.cpp
+    src/game/player/pong_blender.cpp
+    src/game/player/ai_player.cpp
+    src/game/player/ai_player_aim.cpp
+    src/game/player/ai_player_choice.cpp
+    src/game/player/ai_player_move.cpp
     src/game/player/pong_player.cpp
     src/game/player/pong_player_swing.cpp
     src/game/player/pong_player_grid.cpp
     src/game/player/pong_player_helpers.cpp
     src/game/player/pong_player_input.cpp
     src/game/player/pong_player_net.cpp
+    src/game/player/pong_player_move.cpp
     src/game/player/pong_player_physics.cpp
     src/game/player/pong_player_recovery.cpp
+    src/game/player/pong_player_setup.cpp
+    src/game/player/pong_hit_timing.cpp
+    src/game/player/pong_player_update.cpp
+    src/game/player/pong_serve_meter.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp
@@ -288,7 +325,6 @@ set(SOURCES
     src/game/match/pong_states.cpp
     src/game/match/match_rtti_strings.cpp
     src/game/match/logic_spectator.cpp
-    src/game/match/match_cues.cpp
     src/game/match/match_score.cpp
     src/game/match/pong_context.cpp
     src/game/match/pong_dialog.cpp
@@ -325,6 +361,10 @@ set(SOURCES
     src/anim/court_region.cpp
     src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/pcr_face_anim_blender.cpp
+    src/anim/pcr_swing_blender.cpp
+    src/anim/pcr_swing_data.cpp
+    src/anim/pcr_swing_solver.cpp
     src/anim/player_anim_state.cpp
     src/anim/resource_fixup.cpp
 
@@ -333,6 +373,11 @@ set(SOURCES
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp
+    src/physics/ph_bound_geometry_impacts.cpp
+    src/physics/ph_bound_geometry_load.cpp
+    src/physics/ph_bound_geometry_tests.cpp
+    src/physics/ph_mesh_cuts.cpp
+    src/physics/ph_mesh_inertia.cpp
     src/physics/ph_bound_octree.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_instances.cpp
@@ -346,10 +391,17 @@ set(SOURCES
     src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_bound_sphere.cpp
+    src/physics/ph_impact_list.cpp
+    src/physics/ph_segment_tests.cpp
+    src/physics/ph_sphere_sweep.cpp
+    src/physics/ph_polygon_overlap.cpp
+    src/physics/ph_bound_box_tests.cpp
+    src/physics/ph_bound_box_impacts.cpp
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp
@@ -358,16 +410,29 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_vtable_thunks.cpp
+    src/physics/ph_xaudio_effect_support.cpp
     src/physics/ph_xaudio_objects.cpp
     src/physics/ph_xaudio_voice.cpp
     
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_immediate.cpp
+    src/graphics/gamma_control.cpp
+    src/graphics/grc_draw.cpp
+    src/graphics/grc_effect.cpp
+    src/graphics/grc_font.cpp
+    src/graphics/grc_image.cpp
     src/graphics/grc_render.cpp
-    src/graphics/texture_reference.cpp
+    src/graphics/grc_setup.cpp
+    src/graphics/grc_state.cpp
+    src/graphics/grc_texture.cpp
+    src/graphics/grc_texture_xenon.cpp
+    src/graphics/grc_tiling.cpp
+    src/graphics/grc_viewport.cpp
+    src/graphics/host_window.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp

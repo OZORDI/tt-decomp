@@ -195,8 +195,8 @@ void swfFILE::Draw(swfINSTANCE* root, swfINSTANCE* focus) {
     const auto* const viewport = static_cast<const cameraViewport*>(g_pHudOverlay);
     g_pSwfFile = this;
     g_pSwfFocus = focus;
-    g_swfScreenScaleX = static_cast<float>(static_cast<int>(viewport->m_width * viewport->m_widthFraction)) / m_width;
-    g_swfScreenScaleY = static_cast<float>(static_cast<int>(viewport->m_height * viewport->m_heightFraction)) / m_height;
+    g_swfScreenScaleX = static_cast<float>(static_cast<int>(viewport->m_width * viewport->m_window.m_width)) / m_width;
+    g_swfScreenScaleY = static_cast<float>(static_cast<int>(viewport->m_height * viewport->m_window.m_height)) / m_height;
 
     const swfDRAWSTATE state;
     root->Draw(state);
