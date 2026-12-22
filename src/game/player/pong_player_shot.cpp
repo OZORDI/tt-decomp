@@ -38,11 +38,9 @@ extern void PlayerMovementMessage_D258_2hr(void* messageHandler, float x,
  * table. While there is a ball object, the float at +0x08 of the object that
  * its member +0x04 holds at +0x0C is added to the table height.
  */
-vec3* pongBallHitData::GetTargetPosition(vec3* outPosition, uint8_t ignoreFixedTarget) const {
-    if (m_bUseFixedTarget && !ignoreFixedTarget) {
-        *outPosition = m_fixedTarget;
-        return outPosition;
-    }
+vec3 pongBallHitData::GetTargetPosition(uint8_t ignoreFixedTarget) const {
+    if (m_bUseFixedTarget && !ignoreFixedTarget)
+        return m_fixedTarget;
 
     const pongTableDims* table = TableDims();
     vec3 cornerA, cornerB;
@@ -54,16 +52,16 @@ vec3* pongBallHitData::GetTargetPosition(vec3* outPosition, uint8_t ignoreFixedT
 
     const vec3& from = m_side ? cornerB : cornerA;
     const vec3& to   = m_side ? cornerA : cornerB;
-    outPosition->x = __builtin_fmaf((to.x - from.x) * (m_tableTargetPos[0] + 1.0f), 0.5f, from.x);
-    outPosition->y = table->m_surfaceY + height;
-    outPosition->z = __builtin_fmaf((to.z - from.z) * (m_tableTargetPos[1] + 1.0f), 0.5f, from.z);
-    return outPosition;
+    vec3 position;
+    position.x = __builtin_fmaf((to.x - from.x) * (m_tableTargetPos[0] + 1.0f), 0.5f, from.x);
+    position.y = table->m_surfaceY + height;
+    position.z = __builtin_fmaf((to.z - from.z) * (m_tableTargetPos[1] + 1.0f), 0.5f, from.z);
+    return position;
 }
 
 /** pongBallHitData::UpdateWorldTarget @ 0x821D62A8 | size: 0x60 */
 void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
-    vec3 target = {};
-    GetTargetPosition(&target, ignoreFixedTarget);
+    const vec3 target = GetTargetPosition(ignoreFixedTarget);
     m_worldTargetPos = {
         target.x + m_tableTargetError.x + m_tableTargetKick.x,
         target.y + m_tableTargetError.y + m_tableTargetKick.y,
@@ -74,8 +72,7 @@ void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
 
 /** pongBallHitData::UpdateWorldTargetWithoutKick @ 0x821D6308 | size: 0x54 */
 void pongBallHitData::UpdateWorldTargetWithoutKick() {
-    vec3 target = {};
-    GetTargetPosition(&target, 0);
+    const vec3 target = GetTargetPosition(0);
     m_worldTargetPos = {
         target.x + m_tableTargetError.x,
         target.y + m_tableTargetError.y,

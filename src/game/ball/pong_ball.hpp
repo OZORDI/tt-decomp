@@ -178,8 +178,7 @@ struct pongBallHitData {
     const char* GetKey();                        // [22] @ 0x821D65B0
 
     // pong_player_shot.cpp
-    vec3* GetTargetPosition(vec3* outPosition,
-                            uint8_t ignoreFixedTarget) const;     // @ 0x821D6470
+    vec3 GetTargetPosition(uint8_t ignoreFixedTarget) const;      // @ 0x821D6470
     void UpdateWorldTarget(uint8_t ignoreFixedTarget);            // @ 0x821D62A8
     void UpdateWorldTargetWithoutKick();                          // @ 0x821D6308
     void UpdateGravity(float inputPower);                         // @ 0x821D6100

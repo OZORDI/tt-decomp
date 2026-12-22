@@ -160,7 +160,7 @@ struct pongSyncRecord {
     uint8_t       m_unk4C;         // +0x4C
     uint8_t       m_unk4D;         // +0x4D
 
-    void ResetValues(uint32_t word);                // @ 0x82199310
+    void ResetValues(float unused, uint32_t word);  // @ 0x82199310
     void Reset();                                   // @ 0x821992A0
     void LowerValueA(float delta);                  // @ 0x82199C08
     void RaiseValueB(float delta, uint32_t playerBit);  // @ 0x82199AE0
@@ -305,6 +305,14 @@ inline int32_t PlayerRecordIndex(int32_t slot) {
 inline ControllerRecord* PlayerRecord(int32_t recordIndex) {
     return reinterpret_cast<ControllerRecord*>(
         static_cast<uint8_t*>(g_pPlayerDataTable) + 12 + recordIndex * 808);
+}
+
+// Swing data of the player state that owns a physics bound: bound +0x70 ->
+// +0xBC (player state) -> +0x94. Null when no swing is set.
+inline pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound) {
+    const void* owner = pongGuest::ReadGuestPtr<void>(physicsBound, 0x70);
+    const void* playerState = pongGuest::ReadGuestPtr<void>(owner, 0xBC);
+    return pongGuest::ReadGuestPtr<pongSwingData>(playerState, 0x94);
 }
 
 // ── Functions of other modules ───────────────────────────────────────────

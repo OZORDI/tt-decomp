@@ -7,7 +7,6 @@
  */
 
 #include "pong_player_internal.hpp"
-#include <cstring>  // memset
 
 using namespace pongGuest;
 
@@ -134,80 +133,41 @@ void pongPlayer::UpdateAnimationState() {
     }
 }
 
-// ===========================================================================
-// D7B0: GetSwingTargetVector  @ 0x820CD7B0 | size: 0x154
-// ===========================================================================
 /**
- * pongPlayerState::GetSwingTargetVector(vec3* out, pongPlayerState* state)
- *   @ 0x820CD7B0
+ * pongPlayer::GetSwingTargetVector @ 0x820CD7B0 | size: 0x154
  *
- * Fills *out with the 3D position that the current swing is aimed at.
- * There are three priority-ordered paths:
- *
- *  PATH A — Swing timer running (m_pTimingState->IsRunning()):
- *    Looks up the geometry record for the timing state's m_playerIndex via plrPlayerMgr_GetCharData,
- *    reads a pre-baked vector from the timing state (+80, 16-byte aligned),
- *    optionally flips its sign if a "mirror" flag doesn't match the geometry
- *    record's handedness, then stores the result.
- *
- *  PATH B — Swing phase open (IsSwingPhaseBlocked returns true):
- *    Computes the position analytically via pcrAnimState_ComputePosition(out, m_pAnimState).
- *
- *  PATH C — In recovery (IsRecovering returns true):
- *    Copies the 16-byte vector stored at m_pRecoveryState+0x70 (112) directly.
- *
- *  Fallback: all paths fail → *out is left as the zero-initialised value.
- *
- * TODO(researched): tried resolve_address on 0x820CD868 (returns
- *       pongPlayer_D7B0_g+0xB8 — inside the same function) and struct_fields.txt
- *       searches for the geom record layout; no concrete struct doc found for
- *       the handedness byte at geomRecord[44]+260. Inconclusive because the
- *       geometry record type has no RTTI entry. Leaving semantics intact.
+ * Runs on the player state. The position the current action aims at:
+ *   - swing timer running: the vector at +0x50 of the timing state, negated
+ *     when the handedness byte of the character (+0x104 of its data at +0x2C)
+ *     differs from the player's court side
+ *   - swing phase blocked: the position of the junk swing animation
+ *   - recovering: the vector stored at +0x70 of the recovery state
+ * Otherwise x, y and z are zero; the original leaves the fourth lane unset.
  */
-void pongPlayer::GetSwingTargetVector(vec3* out, pongPlayer* state) const {
-    // Zero-initialise output (matches the stfs f0 × 3 prologue in the scaffold).
-    memset(out, 0, sizeof(vec3));
+vec3 pongPlayer::GetSwingTargetVector() const {
+    if (IsSwingTimerActive()) {
+        const uint32_t playerIndex = m_pTimingState->m_playerIndex;
+        vec3 target = m_pTimingState->m_swingTargetVec;
 
-    pongTimingState* timing = state->m_pTimingState;
-
-    // PATH A: timer has not reached its target.
-    if (timing && timing->IsRunning()) {
-        // Retrieve geometry base via singleton lookup.
-        uint32_t playerIndex = timing->m_playerIndex;  // +0x88
-        void*    geomRecord = plrPlayerMgr_GetCharData(g_pGameData, playerIndex);
-
-        // Read the 16-byte target vector from the timing state (+0x50).
-        vec3 target = timing->m_swingTargetVec;
-
-        // Mirror check: if handedness flags don't match, flip the vector sign.
-        // geomRecord+44 → pointer; byte at ptr+260 is the handedness flag.
-        // NOTE: the `vsubfp128` at 0x820CD868 implements g_hitVectorFlip - target
-        //       per lane; g_hitVectorFlip is effectively a sign/scale vector.
-        void** geomWords = static_cast<void**>(geomRecord);
-        uint8_t* geomSubPtr = static_cast<uint8_t*>(geomWords[11]);  // +44 / 4
-        uint8_t geomFlag = geomSubPtr[260];
-        uint8_t animFlag = static_cast<uint8_t*>(g_pGameData)[playerIndex + 64];
-        if (geomFlag != animFlag) {
-            target.x = g_hitVectorFlip.x - target.x;
-            target.y = g_hitVectorFlip.y - target.y;
-            target.z = g_hitVectorFlip.z - target.z;
+        const void* character = plrPlayerMgr_GetCharData(g_pGameData, playerIndex);
+        const uint8_t handedness = FieldAt<uint8_t>(ReadGuestPtr<void>(character, 0x2C), 0x104);
+        if (handedness != MatchSlots()->m_side[playerIndex]) {
+            target.x    = g_hitVectorFlip.x - target.x;
+            target.y    = g_hitVectorFlip.y - target.y;
+            target.z    = g_hitVectorFlip.z - target.z;
+            target._pad = g_hitVectorFlip._pad - target._pad;
         }
-
-        *out = target;
-        return;
+        return target;
     }
 
-    // PATH B: swing phase window is open (IsSwingPhaseBlocked returns true here).
-    if (state->IsSwingPhaseBlocked()) {
-        pcrAnimState_ComputePosition(out, state->m_pAnimState);
-        return;
+    if (IsSwingPhaseBlocked()) {
+        vec3 position;
+        pcrAnimState_ComputePosition(&position, m_pAnimState);
+        return position;
     }
-
-    // PATH C: player is in recovery — use the stored recovery vector.
-    if (state->IsRecovering()) {
-        *out = state->m_pRecoveryState->m_recoveryVec;  // +0x70 (112)
-    }
-    // else: output stays zeroed.
+    if (IsRecovering())
+        return m_pRecoveryState->m_recoveryVec;
+    return {};
 }
 
 
@@ -286,16 +246,14 @@ bool pongPlayer::CanAcceptSwingInput() const
  *    Zero-fills the timing state's position/velocity data (12 floats across
  *    three vector slots), restores currentTime fields to g_kZero, clears the
  *    global "swing in flight" flag, and clears the m_bComplete byte.
- *    Debug-logs the creature pointer.
  *
  *  PATH B — In recovery (IsRecovering):
- *    Calls game_CD20 on the recovery state to flush queued recovery callbacks,
- *    then debug-logs the creature pointer.
+ *    Calls game_CD20 on the recovery state to flush queued recovery callbacks.
  *
  *  PATH C — Swing phase blocked (IsSwingPhaseBlocked):
  *    Loads the anim state, calls crAnimBlenderState_Init at anim+16 (resets the anim
  *    "phase blocked" sub-system), zeroes the swing-phase float (m_swingPhase
- *    at +412), then debug-logs the creature pointer.
+ *    at +412).
  *
  * All three paths are independent — multiple can fire in one call if several
  * subsystems are simultaneously active.
@@ -324,7 +282,8 @@ void pongPlayer::CancelSwing()
             g_swingCountFlag               = 0;
             m_pTimingState->m_swingTargetVec.z = kZero;
             m_pTimingState->m_bComplete    = 0;
-            rage_debugLog("pongPlayer::CancelSwing() timing reset", (uintptr_t)m_pCreature);
+            nop_8240E6D0("Interrupting Player %d Swing Blender",
+                         static_cast<const pongPlayerState*>(this)->PlayerIndex());
         }
     }
 
@@ -332,7 +291,8 @@ void pongPlayer::CancelSwing()
     if (IsRecovering())
     {
         game_CD20(m_pRecoveryState);     // flush recovery state @ 0x820DCD20
-        rage_debugLog("pongPlayer::CancelSwing() recovery flush", (uintptr_t)m_pCreature);
+        nop_8240E6D0("Interrupting Player %d Serve Blender",
+                         static_cast<const pongPlayerState*>(this)->PlayerIndex());
     }
 
     // ── PATH C: reset anim phase-blocked state ───────────────────────────
@@ -342,7 +302,8 @@ void pongPlayer::CancelSwing()
         // pongAnimState::m_pAnimSubState lives at +16 — pass its address.
         crAnimBlenderState_Init(&anim->m_pAnimSubState);   // reset phase-blocked sub-system @ 0x8224C810
         anim->m_swingPhase = kZero;        // clear swing phase progress (+412)
-        rage_debugLog("pongPlayer::CancelSwing() anim reset", (uintptr_t)m_pCreature);
+        nop_8240E6D0("Interrupting Player %d Junk Swing Blender",
+                         static_cast<const pongPlayerState*>(this)->PlayerIndex());
     }
 }
 

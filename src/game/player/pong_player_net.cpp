@@ -62,13 +62,14 @@ void pongSync_SetWord(pongSyncWord* target, const uint32_t* value) {
 /**
  * pongSyncRecord::ResetValues @ 0x82199310 | size: 0x7C
  *
- * Zeroes both values and the limit, unlocks the record and sets its word.
+ * Zeroes both values and the limit, unlocks the record and sets its word. The
+ * float is not read; Reset passes 0.
  */
-void pongSyncRecord::ResetValues(uint32_t word) {
+void pongSyncRecord::ResetValues(float /*unused*/, uint32_t word) {
     const float zero = g_kFloatZero;
     pongSync_SetFloat(&m_valueA, &zero);
     pongSync_SetFloat(&m_valueB, &zero);
-    m_limitA  = zero;
+    m_limitA  = g_kFloatZero;
     m_bLocked = 0;
     pongSync_SetWord(&m_word, &word);
 }
@@ -79,7 +80,7 @@ void pongSyncRecord::ResetValues(uint32_t word) {
  * Resets the record and the tracked columns of both match slots.
  */
 void pongSyncRecord::Reset() {
-    ResetValues(0);
+    ResetValues(g_kFloatZero, 0);
     pongMatchSlots_ResetTrackedColumns(MatchSlots(), 0);
     pongMatchSlots_ResetTrackedColumns(MatchSlots(), 1);
     m_unk48 = 0;

@@ -289,8 +289,7 @@ struct pongPlayer {
     bool IsSwingApexReached()     const;  // @ 0x820CDA58
     bool IsSwingSystemIdle()      const;  // @ 0x820CDDC0
     bool IsInReturnPosition()     const;  // @ 0x820CDE98
-    void GetSwingTargetVector(vec3* out,
-                              pongPlayer* state) const;   // @ 0x820CD7B0
+    vec3 GetSwingTargetVector()   const;  // @ 0x820CD7B0
     void CancelSwing();                                   // @ 0x820CD908
     void UpdateAnimationState();                          // @ 0x820CD228
     bool IsLocomotionReady() const;                       // @ 0x82192578
@@ -366,11 +365,11 @@ extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
-pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound);
 bool pongPlayer_IsLocoStateReady(void* locoState);                    // @ 0x820D6AA0
 void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
                                      float* outStrength, vec3* outTarget); // @ 0x820D42E0
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
 bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
+bool pongAnimState_StartClip(void* animState, float startTime);       // @ 0x820DC7A0
 extern "C" void gdGameData_GetPlayerArea(void* courtData, int playerIndex,
                                          void* outLower, void* outUpper);    // @ 0x821C9CD0

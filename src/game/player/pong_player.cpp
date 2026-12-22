@@ -27,9 +27,7 @@ extern uint32_t g_messageSinks[];       // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
-namespace rage {
-void UnbindObject(void* object, void* arg);                                 // @ 0x8218B410
-}
+extern void pongPlayer_Destruct(void* self);                                // @ 0x8218B410
 extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
 extern void phBoundCapsule_A080_g(void* physicsBound);                      // @ 0x820CA080
 extern void phBoundCapsule_0880_g(void* source, vec3* outMatrix,
@@ -48,11 +46,11 @@ extern void* g_pCameraMgr;                                                  // @
 /**
  * pongPlayer::ScalarDtor @ 0x8218B3C0 | size: 0x50
  *
- * Deleting destructor (vtable slot 0): runs the base destructor and frees the
+ * Deleting destructor (vtable slot 0): runs the destructor body and frees the
  * object when bit 0 of `flags` is set.
  */
 void pongPlayer::ScalarDtor(int flags) {
-    rage::UnbindObject(this, nullptr);
+    pongPlayer_Destruct(this);
     if (flags & 1)
         rage_free(this);
 }

@@ -24,8 +24,7 @@ extern void ref_fi_FCD8(void* tracker);          // @ 0x8219FCD8
  * An angle of zero leaves the margin alone.
  */
 void pongSwingTracker::UpdateTimingAdjustment() {
-    vec3 target;
-    ShotEntry(m_pOwner->m_inputSlotIdx)->GetTargetPosition(&target, 0);
+    const vec3 target = ShotEntry(m_pOwner->m_inputSlotIdx)->GetTargetPosition(0);
 
     const float depth = TableDims()->m_extentZ * 0.9f;                      // @ 0x825C4930
     const float halfAngle = m_angleDegrees * 0.5f * 0.017453292f;           // @ 0x82079BAC
@@ -62,8 +61,7 @@ void pongSwingTracker::ProcessInputVector(float x, float y, float z, uint8_t fla
     entry->m_tableTargetKick.x = m_scaleZ * z;
     entry->m_tableTargetKick.z = inputY;
 
-    vec3 target;
-    entry->GetTargetPosition(&target, 0);
+    const vec3 target = entry->GetTargetPosition(0);
     const vec3& offset = entry->m_tableTargetKick;
     m_position = { target.x + offset.x, target.y + offset.y, target.z + offset.z,
                    target._pad + offset._pad };
