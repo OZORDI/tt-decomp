@@ -107,13 +107,6 @@ void GetPointResponse(void* instance, phCollider* collider, phMat44* out, const 
     }
 }
 
-/** Side of the contact where the instance is hit, taking the parts into account if both sides are the same. */
-phVec4 PositionOn(const phContact& contact, uint32_t instance) {
-    const bool isFirst = instance == contact.m_pInst[0];
-    const int32_t part = isFirst ? contact.m_part[0] : contact.m_part[1];
-    return contact.m_position[isFirst && part == contact.m_part[0] ? 0 : 1];
-}
-
 } // namespace
 
 /**
@@ -128,7 +121,7 @@ void phContact_GetResponse(const phContact* contact, void* instance, phCollider*
     const uint32_t address = AddressOf(instance);
     phMat44 response;
     if (contact->m_type != phContact::TYPE_ANGULAR) {
-        const phVec4 position = PositionOn(*contact, address);
+        const phVec4 position = phContact_PositionOn(*contact, address);
         const int32_t contactPart = contact->m_part[address == contact->m_pInst[0] ? 0 : 1];
         GetPointResponse(instance, collider, &response, point, &position, part, contactPart, &axesB->row[0]);
         phResponse_ToContactAxes(&response, axesA, axesB, out);
@@ -155,7 +148,7 @@ void phContact_GetAngResponse(const phContact* contact, void* instance, phCollid
                               const phMat44* axesB, phMat44* out) {
     const uint32_t address = AddressOf(instance);
     if (contact->m_type != phContact::TYPE_ANGULAR) {
-        const phVec4 position = PositionOn(*contact, address);
+        const phVec4 position = phContact_PositionOn(*contact, address);
         if (collider != nullptr) {
             phGuestVCall<16>(collider, out, &position);
         } else {

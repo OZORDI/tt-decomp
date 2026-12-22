@@ -12,8 +12,6 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 
-extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new @ 0x820DEC88
-
 namespace rage {
 
 namespace {
@@ -403,20 +401,10 @@ void CopyRow(phLimitRow* out, const phLimitRow& row) {
     out->m_dof = row.m_dof;
 }
 
-template <class Row> Row* AllocateRows(uint32_t count) {
-    Row* rows = static_cast<Row*>(rage_Alloc(phHeap_ArraySize(count, sizeof(Row))));
-    if (rows != nullptr) {
-        for (int32_t i = 0; i < static_cast<int32_t>(count); i++) {
-            rows[i].m_size = sizeof(Row);
-        }
-    }
-    return rows;
-}
-
 template <class Row> Row* AppendRow(phGuestArray<Row>* rows) {
     if (rows->m_count == rows->m_capacity) {
         rows->m_capacity += phSweepRow::ROOM_STEP;
-        Row* moved = AllocateRows<Row>(rows->m_capacity);
+        Row* moved = phSweepRows_Allocate<Row>(rows->m_capacity);
         for (int i = 0; i < rows->m_count; i++) {
             CopyRow(&moved[i], (*rows)[i]);
         }
@@ -435,7 +423,7 @@ phLinkContactRow* phLinkContactRows_Append(phGuestArray<phLinkContactRow>* rows)
 
 /** phLinkPairRows_Allocate (phJoint3Dof_5D48_h) @ 0x822D5D48 | size: 0xDC | Memory for an array that has none yet. */
 void phLinkPairRows_Allocate(phGuestArray<phLinkPairRow>* rows, uint32_t count) {
-    rows->m_pData = count != 0 ? AddressOf(AllocateRows<phLinkPairRow>(count)) : 0;
+    rows->m_pData = count != 0 ? AddressOf(phSweepRows_Allocate<phLinkPairRow>(count)) : 0;
     rows->m_capacity = static_cast<uint16_t>(count);
 }
 
@@ -516,9 +504,9 @@ template <class Row> void SolveAll(const phGuestArray<Row>& rows) {
 
 /**
  * phContactSweeps::Solve (phSimulator_A678_2h) @ 0x822DA678 | size: 0x16C
- * The second argument is the number of sweeps in one caller, but it is not read.
+ * The first argument is the number of sweeps in one caller, but it is not read.
  */
-void phContactSweeps::Solve(float relaxation, int /*unused*/) {
+void phContactSweeps::Solve(int /*unused*/, float relaxation) {
     enum { SWEEP_COUNT = 16 };
 
     const phVec4 relaxations = {relaxation, relaxation, relaxation, 0.0f};

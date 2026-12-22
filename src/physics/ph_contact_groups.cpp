@@ -252,19 +252,6 @@ void phContactGroups::Clear() {
     }
 }
 
-/** Takes a contact out of its group. A function of its own only here. */
-void phContactGroups::Unlink(phContact* contact, int32_t group) {
-    if (contact->m_pPrevious != 0) {
-        phGuestPtr<phContact>(contact->m_pPrevious)->m_pNext = contact->m_pNext;
-    } else {
-        Groups()[group] = contact->m_pNext;
-    }
-    if (contact->m_pNext != 0) {
-        phGuestPtr<phContact>(contact->m_pNext)->m_pPrevious = contact->m_pPrevious;
-    }
-    GroupSizes()[group]--;
-}
-
 /**
  * phContactGroups::TakeContact (phJoint3Dof_54D0_p39) @ 0x822D54D0 | size: 0xD0
  *

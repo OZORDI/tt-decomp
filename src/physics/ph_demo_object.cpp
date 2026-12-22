@@ -111,7 +111,7 @@ void* LoadTextureDictionary() {
     fiStreamBuf_Reset(static_cast<fiStreamBuf*>(stream), 0);
     reader.Begin(stream);
 
-    void* dictionary = rage_Alloc(0x1C);
+    void* dictionary = rage::phHeap_Allocate(0x1C);
     if (dictionary != nullptr) {
         dictionary = rage_32B8(dictionary, count);
     }

@@ -17,6 +17,9 @@
 #include "ph_constraint_solver.hpp"
 #include "ph_contact_groups.hpp"
 #include "ph_field_access.hpp"
+#include "ph_heap.hpp"
+
+extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new @ 0x820DEC88
 
 namespace rage {
 
@@ -152,7 +155,7 @@ struct phContactSweeps {
 
     void ClearRows();                                 // @ 0x822CE858
     void ClearImpulses();                             // @ 0x822D9EC0
-    void Solve(float relaxation, int unused);         // @ 0x822DA678
+    void Solve(int unused, float relaxation);         // @ 0x822DA678
 };
 static_assert(sizeof(phContactSweeps) == 0x48, "phContactSweeps");
 
@@ -160,6 +163,17 @@ void phLink_AddImpulseAt(const phArticulatedCollider* collider, int32_t part, co
                          const phVec4* impulse);           // @ 0x822D7BA8
 void phLink_GetVelocityAt(const phArticulatedCollider* collider, int32_t part, const phVec4* position,
                           phVec4* out);                    // @ 0x822D7C08
+
+/** Memory for `count` rows, whose m_size is set. */
+template <class Row> Row* phSweepRows_Allocate(uint32_t count) {
+    Row* rows = static_cast<Row*>(rage_Alloc(phHeap_ArraySize(count, sizeof(Row))));
+    if (rows != nullptr) {
+        for (int32_t i = 0; i < static_cast<int32_t>(count); i++) {
+            rows[i].m_size = sizeof(Row);
+        }
+    }
+    return rows;
+}
 
 phLinkContactRow* phLinkContactRows_Append(phGuestArray<phLinkContactRow>* rows);           // @ 0x822D5BC0
 void              phLinkPairRows_Allocate(phGuestArray<phLinkPairRow>* rows, uint32_t count);  // @ 0x822D5D48
@@ -201,6 +215,9 @@ void phContactGroups_BuildSweeps(phContactGroups* contacts, phContact* first, in
                                  float invTimeStep, phContactProblem* problem);
 /** Lists the contacts by the first and by the second object. @ 0x822D1908 */
 void phContactGroups_SortContacts(phContactGroups* contacts, phContact* first, int32_t count, phContactProblem* problem);
+/** Lists the articulated colliders and counts the contacts with one and with two of them. @ 0x822D2C98 */
+void phContactGroups_CountArticulated(phContactGroups* contacts, const phContact* first, int32_t* colliderCount,
+                                      int32_t* oneCount, int32_t* twoCount, uint32_t* colliders, uint16_t* counts);
 /** Copies the impulses of the sweeps to the solution. @ 0x822CF6A0 */
 void phContactProblem_StoreSweeps(const phContact* first, phContactProblem* problem, bool isForPushes);
 
@@ -224,6 +241,13 @@ inline phCollider* phContact_GetCollider(const phContact& contact, int side) {
         return nullptr;
     }
     return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(instance, 0x08));
+}
+
+/** Side of the contact where the instance is hit, taking the parts into account if both sides are the same. */
+inline phVec4 phContact_PositionOn(const phContact& contact, uint32_t instance) {
+    const bool isFirst = instance == contact.m_pInst[0];
+    const int32_t part = isFirst ? contact.m_part[0] : contact.m_part[1];
+    return contact.m_position[isFirst && part == contact.m_part[0] ? 0 : 1];
 }
 
 inline bool phCollider_IsArticulated(void* collider) {

@@ -376,3 +376,10 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+
+// ============================================================================
+// Heaps of a thread, while code replaces them for a short time.
+// ============================================================================
+
+uint32_t g_savedHeaps[8] = {0};  // @ 0x825EBCC0
+int32_t  g_savedHeapCount = 0;   // @ 0x825EBCE0

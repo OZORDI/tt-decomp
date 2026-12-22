@@ -7,7 +7,7 @@
  */
 
 #include "ph_collider.hpp"
-#include "ph_contact_groups.hpp"
+#include "ph_contact_solver.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_physics.hpp"
@@ -21,13 +21,6 @@ struct phImpactListLayout;
 void phImpactList_Constructor(phImpactListLayout* list);  // @ 0x822943E8
 bool phImpactList_SortByBoundType(phImpactListLayout* list);  // @ 0x82294600
 void phImpactList_Reverse(phImpactListLayout* list, int firstImpact);  // @ 0x82294650
-
-/** The work memory of the contact solver, on the stack of PostUpdate. */
-struct phContactProblem {
-    alignas(16) uint8_t m_memory[0x11820];
-};
-void phJoint3Dof_FBF0(rage::phContactGroups* contacts, float timeStep, phContactProblem* problem);  // @ 0x822CFBF0
-void phSimulator_08E8(rage::phContactGroups* contacts, float timeStep, phContactProblem* problem);  // @ 0x822D08E8
 
 namespace rage {
 
@@ -474,8 +467,8 @@ void phSimulator::FindCollisions() {
  * colliders that are awake. Instances whose collider fell asleep lose it.
  */
 void phSimulator::PostUpdate(float timeStep) {
-    phContactProblem problem;
-    phJoint3Dof_FBF0(Contacts(), timeStep, &problem);
+    phContactProblem problems[phContactGroups::MAX_GROUPS];
+    Contacts()->Solve(timeStep, problems);
 
     for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
         phCollider* collider = GetCollider(index);
@@ -498,7 +491,7 @@ void phSimulator::PostUpdate(float timeStep) {
         phGuestVCall<8>(collider, timeStep);  // ApplyForces
     }
 
-    phSimulator_08E8(Contacts(), timeStep, &problem);
+    Contacts()->SolvePushes(timeStep, problems);
 
     for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
         phCollider* collider = GetCollider(index);

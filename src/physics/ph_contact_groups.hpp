@@ -86,8 +86,11 @@ struct phConstraintPool {
     uint32_t m_pFree;             // +0x0C
 };
 
+struct phContactProblem;
+
 struct phContactGroups {
     enum {
+        MAX_PARTS = 0x80,
         MAX_CONTACTS = 0x800,
         MAX_GROUPS = 0x200,
         MAX_CONTACTS_PER_GROUP = 0xFF,
@@ -126,6 +129,9 @@ struct phContactGroups {
     phPointConstraint* AddPointConstraint(const phVec4* target, const phVec4* point, void* instance, int32_t part,
                                           float unknown);               // @ 0x822D4D08
 
+    void Solve(float timeStep, phContactProblem* problems);             // @ 0x822CFBF0
+    void SolvePushes(float timeStep, phContactProblem* problems);       // @ 0x822D08E8
+
     uint32_t* Groups() const { return phGuestPtr<uint32_t>(m_pGroups); }
     int32_t*  GroupSizes() const { return phGuestPtr<int32_t>(m_pGroupSizes); }
     uint32_t* Sorted(int side) const { return phGuestPtr<uint32_t>(m_pSorted[side]); }
@@ -133,7 +139,29 @@ struct phContactGroups {
 
 private:
     void Unlink(phContact* contact, int32_t group);
+
+    bool    ApplySolution(int32_t group, phContactProblem* problem);    // @ 0x822D4680
+    static void ReportImpulses(const phFunctor& functor, const uint32_t* sorted, int32_t count, int side);
+    static void ApplyImpulseTo(const phContact& contact, uint32_t instance, phCollider* collider, const phVec4& impulse);
+    void    Free(phContact* contact);
+    void    RemoveEmptyGroups();
+    bool    BreakInstances(phContact* first, phVec4* impulses);         // @ 0x822D4E10
+    int32_t CollectImpulses(phContact* first, const phVec4* impulses, uint32_t* instances,
+                            phVec4 (*partImpulses)[MAX_PARTS]);         // @ 0x822D51B8
 };
+/** Takes a contact out of its group. The original has this code in every caller. */
+inline void phContactGroups::Unlink(phContact* contact, int32_t group) {
+    if (contact->m_pPrevious != 0) {
+        phGuestPtr<phContact>(contact->m_pPrevious)->m_pNext = contact->m_pNext;
+    } else {
+        Groups()[group] = contact->m_pNext;
+    }
+    if (contact->m_pNext != 0) {
+        phGuestPtr<phContact>(contact->m_pNext)->m_pPrevious = contact->m_pPrevious;
+    }
+    GroupSizes()[group]--;
+}
+
 PH_CHECK_OFFSET(phContactGroups, m_addedCount, 0x30);
 PH_CHECK_OFFSET(phContactGroups, m_constraintCount, 0x40);
 

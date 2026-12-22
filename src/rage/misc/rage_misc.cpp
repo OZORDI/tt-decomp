@@ -8,17 +8,8 @@
 #include "rage_misc.hpp"
 #include <cstdint>
 
-namespace {
-    // Global miniheap state structure @ 0x82402808
-    struct MiniheapState {
-        uint32_t start;    // +0x00 @ 0x82402808 - heap start address
-        uint32_t current;  // +0x04 @ 0x8240280C - current allocation pointer
-        uint32_t end;      // +0x08 @ 0x82402810 - heap end address
-    };
-    
-    // Global miniheap instance — defined here (was extern-only before)
-    MiniheapState g_miniheap = {};
-}
+rage::miniheapState g_miniheap = {};           // @ 0x82602808
+uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  set by the static initialiser @ 0x82585B40
 
 namespace rage {
 

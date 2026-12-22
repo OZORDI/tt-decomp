@@ -349,6 +349,7 @@ set(SOURCES
     src/physics/ph_contact_groups.cpp
     src/physics/ph_contact_problem.cpp
     src/physics/ph_contact_rows.cpp
+    src/physics/ph_contact_solve.cpp
     src/physics/ph_contact_sort.cpp
     src/physics/ph_demo_object.cpp
     src/physics/ph_helpers.cpp
