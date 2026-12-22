@@ -6,7 +6,7 @@
 
 #include <cstring>
 
-extern "C" void pg_SleepYield(int milliseconds);  // @ 0x82566C80
+extern "C" void Sleep(int milliseconds);  // @ 0x82566C80
 
 namespace rage {
 
@@ -78,7 +78,7 @@ bool audBank::LoadBank(int32_t unk) {
 
     int32_t elapsed = 0;
     do {
-        pg_SleepYield(kPollInterval);
+        Sleep(kPollInterval);
         elapsed += kPollInterval;
         FlushDriver();
     } while (IsLoading() && elapsed < kPollTimeout);
@@ -110,7 +110,7 @@ void audBank::RemoveUser(bool wait) {
             if (wait) {
                 int32_t elapsed = 0;
                 do {
-                    pg_SleepYield(kPollInterval);
+                    Sleep(kPollInterval);
                     elapsed += kPollInterval;
                     FlushDriver();
                 } while (IsLoaded() && elapsed < kPollTimeout);

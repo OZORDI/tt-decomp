@@ -120,12 +120,6 @@ extern "C" void sdl_PollAndSwap(void)
 /* pg subsystem — begin GPU pass for this device @ 0x82305D50 */
 extern void grcDevice_beginGPUPass(void* pDevice);
 
-/* pgStreamer — cancel profiling bracket (mode=-1) @ 0x8242C3B8 */
-extern void pgStreamer_cancelBracket(void* pStream, int32_t mode);
-
-/* pgStreamer — open profiling bracket (mode=1) @ 0x82566DC0 */
-extern void pgStreamer_openBracket(void* pStream, int32_t mode);
-
 /* gameLoop singleton pointer (gameLoop struct defined in render_loop.c) */
 extern void* g_pShell;         /* @ 0x825EAB30 */
 
@@ -235,13 +229,13 @@ struct grcDeviceBeginScene {
  *        call grcDevice_beginGPUPass(this) to begin the GPU pass.
  *   2. If !m_bDeviceReady: return.
  *   3. If m_pStreamObj != NULL and m_pStreamObj[4] != 0:
- *        cancel the profiling bracket (pgStreamer_cancelBracket(m_pStreamObj[56], -1)).
+ *        wait for the semaphore (sysThread_WaitTimeout(m_pStreamObj[56], -1)).
  *   4. If m_pRenderTarget != NULL:
  *        vtable[11](pRT, m_bColorChannel)
  *        vtable[12](pRT, m_bDepthChannel)
  *        vtable[8](pRT)
  *   5. If m_pStreamObj != NULL and m_pStreamObj[4] != 0:
- *        open profiling bracket (pgStreamer_openBracket(m_pStreamObj[56], 1)).
+ *        release the semaphore (sysIpcReleaseSema(m_pStreamObj[56], 1)).
  * ═══════════════════════════════════════════════════════════════════════════ */
 void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
 {
@@ -320,7 +314,7 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
     if (pStreamObj != NULL && ((uint8_t*)pStreamObj)[4] != 0) {
         /* An active profiling bracket is open — cancel it before proceeding. */
         void* pStream = *(void**)((uint8_t*)pStreamObj + 56);
-        pgStreamer_cancelBracket(pStream, -1);
+        sysThread_WaitTimeout(pStream, -1);
         /* Re-read gameLoop after the call. */
         pLoop = (uint8_t*)g_pShell;
     }
@@ -346,7 +340,7 @@ void grcDevice_beginScene(grcDeviceBeginScene* pDevice)
     pStreamObj = *(void**)((uint8_t*)pLoop + 556);
     if (pStreamObj != NULL && ((uint8_t*)pStreamObj)[4] != 0) {
         void* pStream = *(void**)((uint8_t*)pStreamObj + 56);
-        pgStreamer_openBracket(pStream, 1);
+        sysIpcReleaseSema(pStream, 1, nullptr);
     }
 }
 

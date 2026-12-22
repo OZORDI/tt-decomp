@@ -49,6 +49,7 @@ set(SOURCES
     src/crt/startup.c
     src/crt/string.c
     src/crt/xe_tls.c
+    src/crt/xapi_thread.c
     src/crt/version.c
     src/globals.c
     src/globals_shared.c

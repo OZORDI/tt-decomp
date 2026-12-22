@@ -180,13 +180,9 @@ extern "C" void grcDevice_shutdownAlt(void);
 // Begin GPU rendering pass for this device (wraps pgStreamer).
 extern void grcDevice_beginGPUPass(void* pDevice);
 
-// pgStreamer_cancelBracket @ 0x8242C3B8
-// Cancel or start a profiling bracket (mode=0: start, mode=-1: cancel).
-extern void pgStreamer_cancelBracket(void* pStream, int32_t mode);
-
-// pgStreamer_openBracket @ 0x82566DC0
-// Open a profiling bracket after render target dispatch (mode=1).
-extern void pgStreamer_openBracket(void* pStream, int32_t mode);
+// WaitForSingleObject @ 0x8242C3B8 and ReleaseSemaphore @ 0x82566DC0
+extern "C" uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds);
+extern "C" int32_t sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* previousCount);
 
 // Default viewport rectangle (16 bytes, float[4]) @ 0x8261A0C0
 extern const uint8_t g_defaultViewportRect[16];

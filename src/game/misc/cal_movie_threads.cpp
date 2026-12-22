@@ -11,14 +11,14 @@
 #include "cal_movie_player.hpp"
 
 extern "C" {
-void pg_SleepYield(int milliseconds);                                                       // @ 0x82566C80
-uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_pg_B850");                      // @ 0x8242B850
+void Sleep(int milliseconds);                                                       // @ 0x82566C80
+uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                      // @ 0x8242B850
 uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
 void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                       // @ 0x82566F10
-void sysIpcHandle_Release(void* handle) __asm__("_pg_6F48");                                // @ 0x82566F48 - resumes a thread
+void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");                                // @ 0x82566F48 - resumes a thread
 void* sysThread_Create(void* attributes, uint32_t stackSize, uint32_t (*entry)(void*),
-                       void* ctx, uint32_t flags, uint32_t* outId) __asm__("_pg_6F88_w");   // @ 0x82566F88
-int xe_SetThreadProcessor(void* threadHandle, uint32_t processor);                          // @ 0x8242B8A8
+                       void* ctx, uint32_t flags, uint32_t* outId) __asm__("_CreateThread");   // @ 0x82566F88
+int XSetThreadProcessor(void* threadHandle, uint32_t processor);                          // @ 0x8242B8A8
 void grcDevice_Release(void* device) __asm__("_rage_EAD8");                                 // @ 0x8235EAD8
 void grcDevice_Present(void* device) __asm__("_grc_BDC0");                                  // @ 0x8235BDC0
 }
@@ -157,10 +157,10 @@ int32_t CCalMoviePlayer::Initialize(const CCalPlayerParams* params) {
             renderAudio = params->m_renderAudioProcessor;
             renderVideo = params->m_renderVideoProcessor;
         }
-        xe_SetThreadProcessor(m_hFillVideoThread, fillVideo);
-        xe_SetThreadProcessor(m_hRenderVideoThread, renderVideo);
-        xe_SetThreadProcessor(m_hFillAudioThread, fillAudio);
-        xe_SetThreadProcessor(m_hRenderAudioThread, renderAudio);
+        XSetThreadProcessor(m_hFillVideoThread, fillVideo);
+        XSetThreadProcessor(m_hRenderVideoThread, renderVideo);
+        XSetThreadProcessor(m_hFillAudioThread, fillAudio);
+        XSetThreadProcessor(m_hRenderAudioThread, renderAudio);
 
         result = SetDevice(params->m_pDevice);
         if (result >= 0) {
@@ -546,7 +546,7 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
             AtomicAdd(player->m_videoDrainPending, 1);
             if (player->GetVideoState() == kCalStreamPaused) {
                 sample->vfn_18(payload);
-                pg_SleepYield(33);
+                Sleep(33);
             } else {
                 queue->AdvanceRead();
                 player->PresentAt(timestamp);
