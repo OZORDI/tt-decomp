@@ -9,6 +9,10 @@
 #include "../rage/animation/anim_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_collider_math.hpp"
+#include "ph_field_access.hpp"
+#include "ph_heap.hpp"
+
+extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new @ 0x820DEC88
 
 namespace rage {
 
@@ -349,6 +353,100 @@ void phLimitRow::Solve() {
     change.w = m_impulse.w;
     body->AddTestLimitImpulse(joint, dof, -change.x);
     m_impulse = m_impulse - change;
+}
+
+// ── Growing arrays ───────────────────────────────────────────────────────────
+
+/** phHoldRow::Copy (phJoint3Dof_61C8_g) @ 0x822D61C8 | size: 0x13C */
+void phHoldRow::Copy(const phHoldRow& other) {
+    m_impulse = other.m_impulse;
+    m_target = other.m_target;
+    m_size = other.m_size;
+    m_pObject[0] = other.m_pObject[0];
+    m_pObject[1] = other.m_pObject[1];
+    m_invResponse = other.m_invResponse;
+    m_arms[0] = other.m_arms[0];
+    m_arms[1] = other.m_arms[1];
+    m_axes = other.m_axes;
+}
+
+namespace {
+
+void CopyRow(phLinkContactRow* out, const phLinkContactRow& row) {
+    out->Copy(row);
+    out->m_normalResponse = row.m_normalResponse;
+    out->m_friction = row.m_friction;
+    out->m_position = row.m_position;
+    out->m_part = row.m_part;
+}
+
+void CopyRow(phLinkPairRow* out, const phLinkPairRow& row) {
+    out->Copy(row);
+    out->m_normalResponse = row.m_normalResponse;
+    out->m_friction = row.m_friction;
+    out->m_position[0] = row.m_position[0];
+    out->m_position[1] = row.m_position[1];
+    out->m_part[0] = row.m_part[0];
+    out->m_part[1] = row.m_part[1];
+}
+
+void CopyRow(phLimitRow* out, const phLimitRow& row) {
+    out->m_impulse = row.m_impulse;
+    out->m_target = row.m_target;
+    out->m_size = row.m_size;
+    out->m_pObject[0] = row.m_pObject[0];
+    out->m_pObject[1] = row.m_pObject[1];
+    out->m_unk30[0] = row.m_unk30[0];
+    out->m_unk30[1] = row.m_unk30[1];
+    out->m_response = row.m_response;
+    out->m_invResponse = row.m_invResponse;
+    out->m_dof = row.m_dof;
+}
+
+template <class Row> Row* AllocateRows(uint32_t count) {
+    Row* rows = static_cast<Row*>(rage_Alloc(phHeap_ArraySize(count, sizeof(Row))));
+    if (rows != nullptr) {
+        for (int32_t i = 0; i < static_cast<int32_t>(count); i++) {
+            rows[i].m_size = sizeof(Row);
+        }
+    }
+    return rows;
+}
+
+template <class Row> Row* AppendRow(phGuestArray<Row>* rows) {
+    if (rows->m_count == rows->m_capacity) {
+        rows->m_capacity += phSweepRow::ROOM_STEP;
+        Row* moved = AllocateRows<Row>(rows->m_capacity);
+        for (int i = 0; i < rows->m_count; i++) {
+            CopyRow(&moved[i], (*rows)[i]);
+        }
+        phHeap_Free(phGuestPtr(rows->m_pData));
+        rows->m_pData = AddressOf(moved);
+    }
+    return &(*rows)[rows->m_count++];
+}
+
+} // namespace
+
+/** phLinkContactRows_Append (phJoint3Dof_5BC0_g) @ 0x822D5BC0 | size: 0x184 */
+phLinkContactRow* phLinkContactRows_Append(phGuestArray<phLinkContactRow>* rows) {
+    return AppendRow(rows);
+}
+
+/** phLinkPairRows_Allocate (phJoint3Dof_5D48_h) @ 0x822D5D48 | size: 0xDC | Memory for an array that has none yet. */
+void phLinkPairRows_Allocate(phGuestArray<phLinkPairRow>* rows, uint32_t count) {
+    rows->m_pData = count != 0 ? AddressOf(AllocateRows<phLinkPairRow>(count)) : 0;
+    rows->m_capacity = static_cast<uint16_t>(count);
+}
+
+/** phLinkPairRows_Append (phJoint3Dof_5E28_g) @ 0x822D5E28 | size: 0x1DC */
+phLinkPairRow* phLinkPairRows_Append(phGuestArray<phLinkPairRow>* rows) {
+    return AppendRow(rows);
+}
+
+/** phLimitRows_Append (phJoint3Dof_6008_g) @ 0x822D6008 | size: 0x1BC */
+phLimitRow* phLimitRows_Append(phGuestArray<phLimitRow>* rows) {
+    return AppendRow(rows);
 }
 
 // ── All rows ─────────────────────────────────────────────────────────────────

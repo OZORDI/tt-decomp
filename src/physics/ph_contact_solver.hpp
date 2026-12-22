@@ -16,6 +16,7 @@
 #include "ph_articulated_collider.hpp"
 #include "ph_constraint_solver.hpp"
 #include "ph_contact_groups.hpp"
+#include "ph_field_access.hpp"
 
 namespace rage {
 
@@ -35,6 +36,8 @@ static_assert(sizeof(phSolverBody) == 0x70, "phSolverBody");
 
 /** Start of every row. */
 struct phSweepRow {
+    enum { ROOM_STEP = 16 };  // by which full arrays grow
+
     phVec4   m_impulse;     // +0x00 — with the sign turned
     phVec4   m_target;      // +0x10 — relative velocity to reach
     uint16_t m_size;        // +0x20 — bytes of the row
@@ -62,6 +65,7 @@ struct phHoldRow : phSweepRow {
     void Apply(const phVec4* impulse);                // @ 0x822D7008
     void GetResponse(phMat44* out) const;             // @ 0x822D9398
     void Solve();                                     // @ 0x822D76B0
+    void Copy(const phHoldRow& other);                // @ 0x822D61C8
 };
 static_assert(sizeof(phHoldRow) == 0x130, "phHoldRow");
 
@@ -124,7 +128,7 @@ static_assert(sizeof(phLinkHoldRow) == 0x150, "phLinkHoldRow");
 
 /** Limit of a joint. */
 struct phLimitRow : phSweepRow {
-    uint8_t m_unk30[0x20];
+    phVec4  m_unk30[2];     // +0x30
     phVec4  m_response;     // +0x50
     phVec4  m_invResponse;  // +0x60 — negative
     int32_t m_dof;          // +0x70 — index for phArticulatedCollider
@@ -206,14 +210,24 @@ void phResponse_ToContactAxes(const phMat44* response, const phMat44* axesA, con
 } // namespace rage
 
 extern void*    g_phSimulatorPtr;           // @ 0x825F5BD0
+extern uint32_t g_playerManagerPtr;         // @ 0x826065E4  the physics level
 extern uint8_t  g_phUseContactSweeps;       // @ 0x8260659B
 extern float    g_phNearlyStillDistance;    // @ 0x825C48E0  penetration that is left alone
 extern float    g_phLimitSlack;             // @ 0x825C48E4  the same for joint limits
 
 namespace rage {
 
-inline phCollider* phInst_GetCollider(const void* instance) {
+/** Collider of side 0 or 1 of a contact, or null. The original has this code in most places. */
+inline phCollider* phContact_GetCollider(const phContact& contact, int side) {
+    const void* instance = phGuestPtr(contact.m_pInst[side]);
+    if (side == 1 && instance == nullptr) {
+        return nullptr;
+    }
     return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(instance, 0x08));
+}
+
+inline bool phCollider_IsArticulated(void* collider) {
+    return phGuestVCall<44, bool>(collider);
 }
 
 } // namespace rage

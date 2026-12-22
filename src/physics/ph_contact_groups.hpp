@@ -17,8 +17,11 @@ namespace rage {
 
 /** One contact, side 0 being an object with a collider. */
 struct phContact {
-    /** Value of m_type of a contact that only acts on the rotation. */
-    enum { TYPE_ANGULAR = 3 };
+    enum Type {
+        TYPE_IMPACT = 0,   // the objects bounce apart
+        TYPE_HOLD = 1,     // the points stay together: no friction limit, and it may pull
+        TYPE_ANGULAR = 3,  // like TYPE_HOLD for the rotation of the objects
+    };
 
     uint32_t m_pNext;             // +0x00
     uint32_t m_pPrevious;         // +0x04
@@ -40,6 +43,12 @@ struct phContact {
     void Init(void* instanceA, void* instanceB, const phImpact* impact, int32_t type);         // @ 0x822DE868
     bool UpdateIfSame(const phImpact* impact, const void* instanceA, const void* instanceB);  // @ 0x822DEDC0
     bool IsAngular() const;                                                                    // @ 0x822CE660
+    void ApplyImpulse() const;                                                                 // @ 0x822DEB40
+    void ApplyPush(float timeStep, const phVec4* push) const;                                  // @ 0x822DEC28
+
+    phCollider* FirstCollider() const;                                                         // @ 0x822DE7C0
+    phCollider* SecondCollider() const;                                                        // @ 0x822DE810
+    phContact*  Next() const { return phGuestPtr<phContact>(m_pNext); }
 };
 static_assert(sizeof(phContact) == 0x90, "phContact");
 
@@ -87,14 +96,14 @@ struct phContactGroups {
 
     uint32_t m_pContacts;         // +0x00 — phContact[MAX_CONTACTS]
     uint32_t m_pGroups;           // +0x04 — first contact of each group; sorted by the first object's index
-    uint32_t m_unk08;             // +0x08 — 0x2000 bytes, as the next
-    uint32_t m_unk0C;             // +0x0C
+    uint32_t m_pSorted[2];        // +0x08 — phContact*[MAX_CONTACTS], group after group; each group sorted by the
+                                  //         address of the first and of the second object
     uint32_t m_pFreeContacts;     // +0x10
     uint32_t m_pLastContact;      // +0x14 — where Add starts to search
     int32_t  m_lastGroup;         // +0x18
     uint32_t m_pGroupSizes;       // +0x1C
     int32_t  m_groupCount;        // +0x20
-    uint32_t m_unk24;             // +0x24 — 0x800 bytes
+    uint32_t m_pGroupNumbers;     // +0x24 — int32_t[MAX_GROUPS]; Solve writes the index of each group
     uint32_t m_pWorkMemory;       // +0x28
     uint32_t m_workMemorySize;    // +0x2C
     int32_t  m_addedCount;        // +0x30 — contacts added in this step
@@ -119,6 +128,7 @@ struct phContactGroups {
 
     uint32_t* Groups() const { return phGuestPtr<uint32_t>(m_pGroups); }
     int32_t*  GroupSizes() const { return phGuestPtr<int32_t>(m_pGroupSizes); }
+    uint32_t* Sorted(int side) const { return phGuestPtr<uint32_t>(m_pSorted[side]); }
     phContact* Group(int32_t group) const { return phGuestPtr<phContact>(Groups()[group]); }
 
 private:

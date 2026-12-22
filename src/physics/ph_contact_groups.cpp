@@ -124,6 +124,68 @@ bool phContact::IsAngular() const {
     return m_type == TYPE_ANGULAR;
 }
 
+/** phContact::FirstCollider (phJoint3Dof_E7C0_2h) @ 0x822DE7C0 | size: 0x4C | Null if the object is not active. */
+phCollider* phContact::FirstCollider() const {
+    return ActiveCollider(LevelIndex(phGuestPtr(m_pInst[0])));
+}
+
+/** phContact::SecondCollider (phJoint3Dof_E810_2hr) @ 0x822DE810 | size: 0x54 | Also null without a second object. */
+phCollider* phContact::SecondCollider() const {
+    return m_pInst[1] != 0 ? ActiveCollider(LevelIndex(phGuestPtr(m_pInst[1]))) : nullptr;
+}
+
+/**
+ * phContact_ApplyImpulse (phJoint3Dof_EA88_2hr) @ 0x822DEA88 | size: 0xB4
+ *
+ * Gives the impulse to a collider, or to the instance if it has none. The
+ * angular one goes to part 0 of the collider, whatever `part` is.
+ */
+void phContact_ApplyImpulse(const phContact* contact, phCollider* collider, void* instance, const phVec4* impulse,
+                            const phVec4* point, int32_t part) {
+    const bool isAngular = contact->m_type == phContact::TYPE_ANGULAR;
+    if (collider != nullptr) {
+        if (isAngular) {
+            phGuestVCall<38>(collider, impulse, 0);  // ApplyAngImpulse
+        } else {
+            phGuestVCall<34>(collider, impulse, point, part, 0u);  // ApplyImpulse, without a push
+        }
+    } else if (isAngular) {
+        phGuestVCall<12>(instance, impulse, point, part);
+    } else {
+        phGuestVCall<10>(instance, impulse, point, part, 0u);
+    }
+}
+
+/** phContact::ApplyImpulse (phJoint3Dof_EB40) @ 0x822DEB40 | size: 0xE8 | Gives m_impulse to both objects. */
+void phContact::ApplyImpulse() const {
+    phContact_ApplyImpulse(this, ActiveCollider(LevelIndex(phGuestPtr(m_pInst[0]))), phGuestPtr(m_pInst[0]),
+                           &m_impulse, &m_position[0], m_part[0]);
+    if (m_pInst[1] != 0) {
+        const phVec4 opposite = kZero - m_impulse;
+        phContact_ApplyImpulse(this, SecondCollider(), phGuestPtr(m_pInst[1]), &opposite, &m_position[1], m_part[1]);
+    }
+}
+
+/** phContact::ApplyPush (phSimulator_EC28_2h) @ 0x822DEC28 | size: 0x198 | Moves the objects that have a collider. */
+void phContact::ApplyPush(float timeStep, const phVec4* push) const {
+    const phVec4 opposite = kZero - *push;
+    for (int side = 0; side < 2; side++) {
+        if (side == 1 && m_pInst[1] == 0) {
+            continue;
+        }
+        phCollider* collider = ActiveCollider(LevelIndex(phGuestPtr(m_pInst[side])));
+        if (collider == nullptr) {
+            continue;
+        }
+        const phVec4* applied = side == 0 ? push : &opposite;
+        if (m_type == TYPE_ANGULAR) {
+            phGuestVCall<37>(collider, timeStep, applied, m_part[side]);  // ApplyTurn
+        } else {
+            phGuestVCall<36>(collider, timeStep, applied, &m_position[side], m_part[side]);  // ApplyPush
+        }
+    }
+}
+
 // ── phContactGroups ──────────────────────────────────────────────────────────
 
 /** phContactGroups::Construct (cmOperatorCtor_E940_w_E940_1) @ 0x822CE940 | size: 0x204 */
@@ -142,10 +204,10 @@ phContactGroups* phContactGroups::Construct() {
     }
     m_pContacts = AddressOf(contacts);
     m_pGroups = AddressOf(phHeap_Allocate(MAX_GROUPS * 4));
-    m_unk08 = AddressOf(phHeap_Allocate(0x2000));
-    m_unk0C = AddressOf(phHeap_Allocate(0x2000));
+    m_pSorted[0] = AddressOf(phHeap_Allocate(0x2000));
+    m_pSorted[1] = AddressOf(phHeap_Allocate(0x2000));
     m_pGroupSizes = AddressOf(phHeap_Allocate(MAX_GROUPS * 4));
-    m_unk24 = AddressOf(phHeap_Allocate(0x800));
+    m_pGroupNumbers = AddressOf(phHeap_Allocate(0x800));
     m_pWorkMemory = AddressOf(phHeap_Allocate(m_workMemorySize));
     m_pConstraintPool = 0;
     m_pConstraints = 0;

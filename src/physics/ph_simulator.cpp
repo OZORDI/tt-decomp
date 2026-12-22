@@ -271,10 +271,10 @@ void phSimulator::Destruct() {
         if (contacts->m_pContacts != 0) {
             rage_free(phGuestPtr(contacts->m_pContacts - 0x10));
         }
-        rage_free(phGuestPtr(contacts->m_unk08));
-        rage_free(phGuestPtr(contacts->m_unk0C));
+        rage_free(phGuestPtr(contacts->m_pSorted[0]));
+        rage_free(phGuestPtr(contacts->m_pSorted[1]));
         rage_free(phGuestPtr(contacts->m_pGroups));
-        rage_free(phGuestPtr(contacts->m_unk24));
+        rage_free(phGuestPtr(contacts->m_pGroupNumbers));
         rage_free(phGuestPtr(contacts->m_pGroupSizes));
         rage_free(contacts);
     }
