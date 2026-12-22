@@ -1,340 +1,234 @@
 /**
- * cm_camera_factories.cpp — Existing cm operators implementations grouped by owner.
+ * cm_camera_factories.cpp — Factories for the camera actions
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Source-organization pass: bodies and ABI declarations retain their existing
- * behavior. Address annotations are retained; relocation does not verify an
- * unresolved lift or convert a guest-memory contract into a native layout.
+ * 0x8217BEF8 registers each factory under the name in quotes. H_LookAtWithUp and
+ * H_LookAtWithRoll share the factory of H_LookAt. Not here: P_VelocityFollow
+ * (0x8217E6D0) and H_SmoothLookAt_LimitedTilt (0x8217E778), which have classes
+ * of their own.
  */
 
-#include "cm_operators.hpp"
-#include <stdint.h>
-#include <stddef.h>
 #include "cm_factory_support.hpp"
 
-// Dependencies used by this implementation group.
+#include "game/camera/cm_cam_actions.hpp"
 
-extern "C" {
-void atSingleton_9728_2h(void* actionCtx, void* actionNode);
+// ── Callbacks ────────────────────────────────────────────────────────────────
 
-void cmSampleCamActions_OrientationPair(void* actionCtx, void* actionNode);
+// A function with the code that calls it. The object is null for a plain function.
+struct cmActionCallback {
+    void (*m_pfnFunction)();  // +0x00  cast by the invoker
+    uint32_t m_unk04;         // +0x04  not written by the factories
+    void*    m_pObject;       // +0x08
+    void (*m_pfnInvoke)();    // +0x0C
+};
 
-void cmSampleCamActions_HeadingAndFOV(void* actionCtx, void* actionNode);
-
-void rage_DebugLog(const char* fmt, ...);
-
-void phDemoWorld_F120(void* node);
-
-void atSingleton_EB38_p(void* node);
-
-void* cmActionCtor_11D0_fw(void* mem, void* callerArg, int portCount, void* typeFlags, void* initDesc, void* funcTable1,
-                           void* funcTable2);
+/** InvokeCallback1 @ 0x8217F120 | size: 0x14 — calls a function that takes one argument. */
+static void InvokeCallback1(const cmActionCallback* pCallback, void* pArg) {
+    reinterpret_cast<void (*)(void*)>(pCallback->m_pfnFunction)(pArg);
 }
 
-static void* cmOperatorCtor_CreateCamAction(void* callerArg, void* actionFn, uint32_t dirtyFlags);
-
 extern "C" {
-void cmSampleCamActions_Rotation(void* actionCtx, void* actionNode);
+void rage_DebugLog(const char* fmt, ...);                          // @ 0x8240E6D0, empty; used as the no-op callback
+void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2);    // @ 0x8225EB38, the same with two arguments
 
-void cmSampleCamActions_BaseXYZ(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_FOV(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_Orientation(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_LookAtTarget(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_9BD8_g(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_9D80_g(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_A060_g(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_A238_g(void* actionCtx, void* actionNode);
-
-void cmSampleCamActions_A488_g(void* actionCtx, void* actionNode);
+// Constructor of rage::cmSimpleAction (vtable @ 0x8205226C), not decompiled. It
+// copies the callbacks to +0x60 (sample), +0x70 (begin sample) and +0x80 (end).
+cmAction* cmActionCtor_11D0_fw(void* pMemory, const char* pName, int32_t unk0C, const uint32_t* pSlotMask,
+                               const cmActionCallback* pSample, const cmActionCallback* pBeginSample,
+                               const cmActionCallback* pEnd);      // @ 0x822611D0
 }
 
-/**
- * Helper: builds the common function descriptor tables and calls
- * cmActionCtor_11D0_fw to construct a cmAction camera sampler node.
- *
- * @param callerArg   Opaque argument forwarded from the factory caller
- * @param actionFn    The camera action sampler function pointer
- * @param dirtyFlags  Bitmask of camera output slots this action writes
- * @return            Constructed cmAction object, or nullptr on allocation failure
- */
-static void* cmOperatorCtor_CreateCamAction(void* callerArg, void* actionFn, uint32_t dirtyFlags) {
-    void* mem = cmOperatorCtor_Allocate(144);
-    if (mem == nullptr) {
+// ── Construction ─────────────────────────────────────────────────────────────
+
+static constexpr uint32_t kDistanceEdge = CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE);
+static constexpr uint32_t kVertigo      = CamSlotBit(CAM_SLOT_VERTIGO);
+static constexpr uint32_t kFilm         = kDistanceEdge | kVertigo;
+static constexpr uint32_t kHeading      = CamSlotBit(CAM_SLOT_YAW) | CamSlotBit(CAM_SLOT_PITCH) | CamSlotBit(CAM_SLOT_ROLL);
+static constexpr uint32_t kCamera       = 0xFu << CAM_SLOT_OFFSET_X;
+static constexpr uint32_t kPlatform     = 0xFu << CAM_SLOT_PLATFORM_X;
+static constexpr uint32_t kDepth        = CamSlotBit(CAM_SLOT_DEPTH_A) | CamSlotBit(CAM_SLOT_DEPTH_B);
+static constexpr uint32_t kAll          = kFilm | kHeading | kCamera | kPlatform;  // without the depth of field
+
+/** Shared body of the factories; each has its own copy in the original. */
+static cmAction* CreateCamAction(const char* pName, int32_t unk0C, uint32_t slotMask, cmCamSampler sampler) {
+    constexpr uint32_t kSimpleActionSize = sizeof(cmAction) + 3 * sizeof(cmActionCallback);  // 0x90 in the original
+    void* const pMemory = cmOperatorCtor_Allocate(kSimpleActionSize);
+    if (pMemory == nullptr) {
         return nullptr;
     }
 
-    // Type/flags descriptor (passed as r6)
-    uint32_t typeDesc[1] = {dirtyFlags};
-
-    // Init descriptor: {actionFn, atSingleton_EB38_p, 0, 0}
-    void* initDesc[4] = {actionFn, (void*)atSingleton_EB38_p, nullptr, nullptr};
-
-    // Function table 1: {rage_DebugLog, phDemoWorld_F120 data, ...}
-    // These are copied from the stack-built structs at sp+96 and sp+112
-    // Table 1 (sp+144 = copy of sp+96): {rage_DebugLog, phDemoWorld_F120, 0, atSingleton_EB38_p}
-    void* funcTable1[4] = {(void*)rage_DebugLog, (void*)phDemoWorld_F120, nullptr, (void*)atSingleton_EB38_p};
-
-    // Table 2 (sp+160 = copy of sp+112): {rage_DebugLog, ?, 0, atSingleton_EB38_p}
-    void* funcTable2[4] = {(void*)rage_DebugLog, nullptr, nullptr, (void*)atSingleton_EB38_p};
-
-    return cmActionCtor_11D0_fw(mem, callerArg, 2, typeDesc, initDesc, funcTable2, funcTable1);
+    const auto invoke1 = reinterpret_cast<void (*)()>(InvokeCallback1);
+    const auto invoke2 = reinterpret_cast<void (*)()>(atSingleton_EB38_p);
+    const auto noOp = reinterpret_cast<void (*)()>(rage_DebugLog);
+    const cmActionCallback sample = {reinterpret_cast<void (*)()>(sampler), 0, nullptr, invoke2};
+    const cmActionCallback beginSample = {noOp, 0, nullptr, invoke2};
+    const cmActionCallback end = {noOp, 0, nullptr, invoke1};
+    return cmActionCtor_11D0_fw(pMemory, pName, unk0C, &slotMask, &sample, &beginSample, &end);
 }
 
-// ── Camera position XYZ + vec4 slots 14+15 factory (flags=0xC000) ────────────
+// ── Factories ────────────────────────────────────────────────────────────────
 
-/**
- * cmOperatorCtor_CAA0_w @ 0x8217CAA0 | size: 0x124
- *
- * Creates a cmAction that samples two vec4 values from ports 0 and 1,
- * writing them to camera output vec4 slots 14 and 15.
- * Uses atSingleton_9728_2h as the action sampler.
- */
-// cmOperatorCtor_CAA0_w @ 0x8217CAA0
-void* cmOperatorCtor_CamActionVec4Pair_A(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 0xC000);
+/** "D_DoNothing" @ 0x8217CAA0 | size: 0x124 */
+cmAction* cmCreateAction_D_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kDepth, CamSample_DoNothing);
 }
 
-/**
- * cmOperatorCtor_CBC8_w @ 0x8217CBC8 | size: 0x124
- *
- * Creates a cmAction that samples two vec4 values from ports 0 and 1,
- * writing them to camera output vec4 slots 14 and 15.
- * Uses cmSampleCamActions_OrientationPair as the action sampler.
- */
-// cmOperatorCtor_CBC8_w @ 0x8217CBC8
-void* cmOperatorCtor_CamActionVec4Pair_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_OrientationPair, 0xC000);
+/** "D_Set" @ 0x8217CBC8 | size: 0x124 */
+cmAction* cmCreateAction_D_Set(const char* pName) {
+    return CreateCamAction(pName, 2, kDepth, CamSample_SetDepth);
 }
 
-// ── Camera base params factory (flags=0x7 = position XYZ) ────────────────────
-
-/**
- * cmOperatorCtor_CCF0_w @ 0x8217CCF0 | size: 0x120
- *
- * Creates a cmAction that samples camera base position parameters (XYZ).
- * Dirty flags 0x7 = slots 0, 1, 2.
- */
-// cmOperatorCtor_CCF0_w @ 0x8217CCF0
-void* cmOperatorCtor_CamActionBaseXYZ(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 7);
+/** "F_DoNothing" @ 0x8217CCF0 | size: 0x120 */
+cmAction* cmCreateAction_F_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kFilm, CamSample_DoNothing);
 }
 
-// ── Camera rotation factory (flags=0x3 = pitch+yaw) ──────────────────────────
-
-/**
- * cmOperatorCtor_CE10_w @ 0x8217CE10 | size: 0x120
- *
- * Creates a cmAction that samples camera rotation (pitch and yaw).
- * Dirty flags 0x3 = slots 0, 1.
- */
-// cmOperatorCtor_CE10_w @ 0x8217CE10
-void* cmOperatorCtor_CamActionRotation(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 3);
+/** "F_DE_DoNothing" @ 0x8217CE10 | size: 0x120 */
+cmAction* cmCreateAction_F_DE_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kDistanceEdge, CamSample_DoNothing);
 }
 
-// ── Camera FOV factory (flags=0x4 = FOV slot) ────────────────────────────────
-
-/**
- * cmOperatorCtor_CF30_w @ 0x8217CF30 | size: 0x120
- *
- * Creates a cmAction that samples the camera field of view.
- * Dirty flags 0x4 = slot 2.
- */
-// cmOperatorCtor_CF30_w @ 0x8217CF30
-void* cmOperatorCtor_CamActionFOV(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 4);
+/** "F_V_DoNothing" @ 0x8217CF30 | size: 0x120 */
+cmAction* cmCreateAction_F_V_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kVertigo, CamSample_DoNothing);
 }
 
-// ── Camera look-at target factory (flags=0x38 = target XYZ) ──────────────────
-
-/**
- * cmOperatorCtor_D050_w @ 0x8217D050 | size: 0x120
- *
- * Creates a cmAction that samples the camera look-at target position.
- * Dirty flags 0x38 = slots 3, 4, 5.
- */
-// cmOperatorCtor_D050_w @ 0x8217D050
-void* cmOperatorCtor_CamActionLookAtTarget(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 56);
+/** "H_DoNothing" @ 0x8217D050 | size: 0x120 */
+cmAction* cmCreateAction_H_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kHeading, CamSample_DoNothing);
 }
 
-// ── Camera orientation factory (flags=0x3C0 = orientation vec4) ──────────────
-
-/**
- * cmOperatorCtor_D170_w @ 0x8217D170 | size: 0x120
- *
- * Creates a cmAction that samples camera orientation (vec4 + angle).
- * Dirty flags 0x3C0 = slots 6, 7, 8, 9.
- */
-// cmOperatorCtor_D170_w @ 0x8217D170
-void* cmOperatorCtor_CamActionOrientation(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 960);
+/** "C_DoNothing" @ 0x8217D170 | size: 0x120 */
+cmAction* cmCreateAction_C_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kCamera, CamSample_DoNothing);
 }
 
-// ── Camera secondary orientation factory (flags=0x3C00) ──────────────────────
-
-/**
- * cmOperatorCtor_D290_w @ 0x8217D290 | size: 0x120
- *
- * Creates a cmAction that samples secondary camera orientation.
- * Dirty flags 0x3C00 = slots 10, 11, 12, 13.
- */
-// cmOperatorCtor_D290_w @ 0x8217D290
-void* cmOperatorCtor_CamActionSecondaryOrientation(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 15360);
+/** "P_DoNothing" @ 0x8217D290 | size: 0x120 */
+cmAction* cmCreateAction_P_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kPlatform, CamSample_DoNothing);
 }
 
-// ── Camera all-slots factory (flags=0x3FFF = all 14 scalar slots) ────────────
-
-/**
- * cmOperatorCtor_D3B0_w @ 0x8217D3B0 | size: 0x120
- *
- * Creates a cmAction that samples all 14 scalar camera output slots.
- * Dirty flags 0x3FFF = all slots 0-13.
- */
-// cmOperatorCtor_D3B0_w @ 0x8217D3B0
-void* cmOperatorCtor_CamActionAllSlots(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)atSingleton_9728_2h, 16383);
+/** "All_DoNothing" @ 0x8217D3B0 | size: 0x120 */
+cmAction* cmCreateAction_All_DoNothing(const char* pName) {
+    return CreateCamAction(pName, 2, kAll, CamSample_DoNothing);
 }
 
-// ── Camera 2-float sampler factory (flags=0x7, different sampler) ────────────
-
-/**
- * cmOperatorCtor_D4D0_w @ 0x8217D4D0 | size: 0x120
- *
- * Creates a cmAction that samples 2 floats from ports 0 and 1, checking
- * port status and writing to camera output slots 0 and 1.
- * Uses cmSampleCamActions_HeadingAndFOV as the action sampler.
- * Dirty flags 0x7 = base position slots.
- */
-// cmOperatorCtor_D4D0_w @ 0x8217D4D0
-void* cmOperatorCtor_CamAction2Float(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_HeadingAndFOV, 7);
+/** "F_Set" @ 0x8217D4D0 | size: 0x120 */
+cmAction* cmCreateAction_F_Set(const char* pName) {
+    return CreateCamAction(pName, 2, kFilm, CamSample_SetDistanceEdge);
 }
 
-/**
- * cmOperatorCtor_D5F0_w @ 0x8217D5F0 | size: 0x120
- *
- * Creates a cmAction that samples camera rotation (pitch + yaw).
- * Uses cmSampleCamActions_Rotation as the action sampler.
- * Dirty flags 0x3 = slots 0, 1.
- */
-// cmOperatorCtor_D5F0_w @ 0x8217D5F0
-void* cmOperatorCtor_CamActionRotation_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_Rotation, 3);
+/** "F_SetDistanceEdgeOnly" @ 0x8217D5F0 | size: 0x120 */
+cmAction* cmCreateAction_F_SetDistanceEdgeOnly(const char* pName) {
+    return CreateCamAction(pName, 2, kDistanceEdge, CamSample_SetDistanceEdge);
 }
 
-/**
- * cmOperatorCtor_D710_w @ 0x8217D710 | size: 0x120
- *
- * Creates a cmAction that samples camera base position parameters (XYZ).
- * Uses cmSampleCamActions_BaseXYZ as the action sampler.
- * Dirty flags 0x7 = slots 0, 1, 2.
- */
-// cmOperatorCtor_D710_w @ 0x8217D710
-void* cmOperatorCtor_CamActionBaseXYZ_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_BaseXYZ, 7);
+/** "F_SetVertigo" @ 0x8217D710 | size: 0x120 */
+cmAction* cmCreateAction_F_SetVertigo(const char* pName) {
+    return CreateCamAction(pName, 2, kFilm, CamSample_SetVertigo);
 }
 
-/**
- * cmOperatorCtor_D830_w @ 0x8217D830 | size: 0x120
- *
- * Creates a cmAction that samples the camera field of view.
- * Uses cmSampleCamActions_FOV as the action sampler.
- * Dirty flags 0x4 = slot 2.
- */
-// cmOperatorCtor_D830_w @ 0x8217D830
-void* cmOperatorCtor_CamActionFOV_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_FOV, 4);
+/** "F_SetVertigoOnly" @ 0x8217D830 | size: 0x120 */
+cmAction* cmCreateAction_F_SetVertigoOnly(const char* pName) {
+    return CreateCamAction(pName, 2, kVertigo, CamSample_SetVertigo);
 }
 
-/**
- * cmOperatorCtor_D950_w @ 0x8217D950 | size: 0x120
- *
- * Creates a cmAction that samples camera base position parameters (XYZ).
- * Uses cmSampleCamActions_Orientation as the action sampler.
- * Dirty flags 0x7 = slots 0, 1, 2.
- */
-// cmOperatorCtor_D950_w @ 0x8217D950
-void* cmOperatorCtor_CamActionBaseXYZ_C(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_Orientation, 7);
+/** "F_SetAll" @ 0x8217D950 | size: 0x120 */
+cmAction* cmCreateAction_F_SetAll(const char* pName) {
+    return CreateCamAction(pName, 2, kFilm, CamSample_SetFilm);
 }
 
-/**
- * cmOperatorCtor_DA70_w @ 0x8217DA70 | size: 0x120
- *
- * Creates a cmAction that samples the camera look-at target position.
- * Uses cmSampleCamActions_LookAtTarget as the action sampler.
- * Dirty flags 0x38 = slots 3, 4, 5.
- */
-// cmOperatorCtor_DA70_w @ 0x8217DA70
-void* cmOperatorCtor_CamActionLookAtTarget_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_LookAtTarget, 56);
+/** "H_Set" @ 0x8217DA70 | size: 0x120 */
+cmAction* cmCreateAction_H_Set(const char* pName) {
+    return CreateCamAction(pName, 2, kHeading, CamSample_SetHeading);
 }
 
-/**
- * cmOperatorCtor_DB90_w @ 0x8217DB90 | size: 0x120
- *
- * Creates a cmAction that samples camera orientation (vec4 + angle).
- * Uses cmSampleCamActions_9BD8_g as the action sampler.
- * Dirty flags 0x3C0 = slots 6, 7, 8, 9.
- */
-// cmOperatorCtor_DB90_w @ 0x8217DB90
-void* cmOperatorCtor_CamActionOrientation_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_9BD8_g, 960);
+/** "C_Set" @ 0x8217DB90 | size: 0x120 */
+cmAction* cmCreateAction_C_Set(const char* pName) {
+    return CreateCamAction(pName, 2, kCamera, CamSample_SetCamera);
 }
 
-/**
- * cmOperatorCtor_DCB0_w @ 0x8217DCB0 | size: 0x120
- *
- * Creates a cmAction that samples secondary camera orientation.
- * Uses cmSampleCamActions_9D80_g as the action sampler.
- * Dirty flags 0x3C00 = slots 10, 11, 12, 13.
- */
-// cmOperatorCtor_DCB0_w @ 0x8217DCB0
-void* cmOperatorCtor_CamActionSecondaryOrientation_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_9D80_g, 15360);
+/** "P_Set" @ 0x8217DCB0 | size: 0x120 */
+cmAction* cmCreateAction_P_Set(const char* pName) {
+    return CreateCamAction(pName, 2, kPlatform, CamSample_SetPlatform);
 }
 
-/**
- * cmOperatorCtor_DDD0_w @ 0x8217DDD0 | size: 0x120
- *
- * Creates a cmAction that samples the camera look-at target position.
- * Uses cmSampleCamActions_A060_g as the action sampler.
- * Dirty flags 0x38 = slots 3, 4, 5.
- */
-// cmOperatorCtor_DDD0_w @ 0x8217DDD0
-void* cmOperatorCtor_CamActionLookAtTarget_C(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_A060_g, 56);
+/** "H_LookAt" @ 0x8217DDD0 | size: 0x120 */
+cmAction* cmCreateAction_H_LookAt(const char* pName) {
+    return CreateCamAction(pName, 2, kHeading, CamSample_LookAt);
 }
 
-/**
- * cmOperatorCtor_DEF0_w @ 0x8217DEF0 | size: 0x120
- *
- * Creates a cmAction that samples the camera look-at target position.
- * Uses cmSampleCamActions_A238_g as the action sampler.
- * Dirty flags 0x38 = slots 3, 4, 5.
- */
-// cmOperatorCtor_DEF0_w @ 0x8217DEF0
-void* cmOperatorCtor_CamActionLookAtTarget_D(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_A238_g, 56);
+/** "H_SmoothLookAt" @ 0x8217DEF0 | size: 0x120 */
+cmAction* cmCreateAction_H_SmoothLookAt(const char* pName) {
+    return CreateCamAction(pName, 2, kHeading, CamSample_SmoothLookAt);
 }
 
-/**
- * cmOperatorCtor_E010_w @ 0x8217E010 | size: 0x120
- *
- * Creates a cmAction that samples all 14 scalar camera output slots.
- * Uses cmSampleCamActions_A488_g as the action sampler.
- * Dirty flags 0x3FFF = all slots 0-13.
- */
-// cmOperatorCtor_E010_w @ 0x8217E010
-void* cmOperatorCtor_CamActionAllSlots_B(void* callerArg) {
-    return cmOperatorCtor_CreateCamAction(callerArg, (void*)cmSampleCamActions_A488_g, 16383);
+/** "All_SetDofs" @ 0x8217E010 | size: 0x120 */
+cmAction* cmCreateAction_All_SetDofs(const char* pName) {
+    return CreateCamAction(pName, 2, kAll, CamSample_SetAll);
+}
+
+/** "All_StartBehindPlayer" @ 0x8217E130 | size: 0x120 */
+cmAction* cmCreateAction_All_StartBehindPlayer(const char* pName) {
+    return CreateCamAction(pName, 2, kAll, CamSample_StartBehindPlayer);
+}
+
+/** "All_TwoPointAlignment" @ 0x8217E250 | size: 0x120 */
+cmAction* cmCreateAction_All_TwoPointAlignment(const char* pName) {
+    return CreateCamAction(pName, 2, kAll, CamSample_TwoPointAlignment);
+}
+
+/** "P_FollowSimple" @ 0x8217E370 | size: 0x120 */
+cmAction* cmCreateAction_P_FollowSimple(const char* pName) {
+    return CreateCamAction(pName, 2, kPlatform, CamSample_FollowSimple);
+}
+
+/** "P_Drive" @ 0x8217E490 | size: 0x120 */
+cmAction* cmCreateAction_P_Drive(const char* pName) {
+    return CreateCamAction(pName, 2, kPlatform, CamSample_Drive);
+}
+
+/** "P_Pivot" @ 0x8217E5B0 | size: 0x120 */
+cmAction* cmCreateAction_P_Pivot(const char* pName) {
+    return CreateCamAction(pName, 2, kPlatform, CamSample_Pivot);
+}
+
+/** "All_TransToPlatAttach" @ 0x8217E820 | size: 0x120 */
+cmAction* cmCreateAction_All_TransToPlatAttach(const char* pName) {
+    return CreateCamAction(pName, 0, kAll, CamSample_ToPlatform);
+}
+
+/** "All_TransToZeroBearingPlatAttach" @ 0x8217E940 | size: 0x120 */
+cmAction* cmCreateAction_All_TransToZeroBearingPlatAttach(const char* pName) {
+    return CreateCamAction(pName, 0, kAll, CamSample_ToZeroBearingPlatform);
+}
+
+/** "All_TransFromPlatAttach" @ 0x8217EA60 | size: 0x120 */
+cmAction* cmCreateAction_All_TransFromPlatAttach(const char* pName) {
+    return CreateCamAction(pName, 0, kAll, CamSample_FromPlatform);
+}
+
+/** "All_TransBearingToPlatform" @ 0x8217EB80 | size: 0x120 */
+cmAction* cmCreateAction_All_TransBearingToPlatform(const char* pName) {
+    return CreateCamAction(pName, 0, kAll, CamSample_BearingToPlatform);
+}
+
+/** "All_TransBearingToHead" @ 0x8217ECA0 | size: 0x120 */
+cmAction* cmCreateAction_All_TransBearingToHead(const char* pName) {
+    return CreateCamAction(pName, 0, kAll, CamSample_BearingToHead);
+}
+
+/** "All_TransBearingToHead_MovePlatform" @ 0x8217EDC0 | size: 0x120 */
+cmAction* cmCreateAction_All_TransBearingToHead_MovePlatform(const char* pName) {
+    return CreateCamAction(pName, 0, kAll, CamSample_BearingToHeadMovePlatform);
+}
+
+/** "C_SwingCut" @ 0x8217EEE0 | size: 0x120 */
+cmAction* cmCreateAction_C_SwingCut(const char* pName) {
+    return CreateCamAction(pName, 0, kCamera, CamSample_CutCamera);
+}
+
+/** "P_SwingCut" @ 0x8217F000 | size: 0x120 */
+cmAction* cmCreateAction_P_SwingCut(const char* pName) {
+    return CreateCamAction(pName, 0, kPlatform, CamSample_CutPlatform);
 }

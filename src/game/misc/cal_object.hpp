@@ -1,0 +1,77 @@
+/**
+ * cal_object.hpp — Shared base of the CCal* movie-playback objects
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * CCalMoviePlayer and CCalChannel carry the same nine functions in vtable
+ * slots 0-8 and the same constructor (@ 0x82488580), so they share a base.
+ * The binary does not name that base; "CCalObject", "CCalSample" and
+ * "CCalSampleQueue" are our names. "CCalMoviePlayer" and "CCalChannel" come
+ * from debug strings.
+ */
+#pragma once
+
+#include <stdint.h>
+#include "xam/kernel.h"
+
+// Reference-counted, lockable object that can sit in a circular list.
+struct CCalObject {
+    CCalObject();                                         // @ 0x82488580
+
+    virtual ~CCalObject();                                // [0] base part @ 0x824885C8
+    virtual uint32_t AddRef();                            // [1] @ 0x824885D8
+    virtual uint32_t Release();                           // [2] @ 0x82488600
+    virtual int32_t Lock();                               // [3] @ 0x82488678
+    virtual int32_t TryLock();                            // [4] @ 0x824886A0
+    virtual int32_t Unlock();                             // [5] @ 0x824886E8
+    virtual CCalObject* InsertIntoList(CCalObject** ppHead);   // [6] @ 0x82488710
+    virtual CCalObject* RemoveFromList(CCalObject** ppHead);   // [7] @ 0x82488760
+    virtual int32_t GetLastErrorAsResult();               // [8] @ 0x824887B0
+
+    CCalObject* m_pNext;                                  // +0x04
+    CCalObject* m_pPrev;                                  // +0x08
+    int32_t m_refCount;                                   // +0x0C
+    RTL_CRITICAL_SECTION m_lock;                          // +0x10
+};
+
+// One entry of a sample queue (0x3C bytes in the original). Only the slots the
+// player calls are listed with a meaning; the rest are placeholders.
+struct CCalSample : CCalObject {
+    virtual void vfn_9() = 0;
+    virtual void vfn_10() = 0;
+    virtual void vfn_11() = 0;
+    virtual void vfn_12() = 0;
+    virtual void vfn_13() = 0;
+    virtual void vfn_14(int32_t value) = 0;               // [14] always called with 1
+    virtual void vfn_15() = 0;
+    virtual void vfn_16() = 0;
+    virtual void vfn_17() = 0;
+    virtual void vfn_18(uint32_t value) = 0;              // [18] called with 8, or with the payload size
+    virtual void vfn_19() = 0;
+    virtual const int64_t* GetTimestamp() = 0;            // [20] presentation time
+    virtual uint32_t GetCapacity() = 0;                   // [21] bytes, including an 8-byte header
+    virtual uint32_t GetSize() = 0;                       // [22] bytes, including an 8-byte header
+
+    uint32_t m_unk2C[4];                                  // +0x2C
+};
+
+// Single-producer, single-consumer ring of samples, embedded in CCalChannel.
+// The fill thread writes and the render thread reads; only the filled count is
+// shared, so only it is updated atomically.
+struct CCalSampleQueue : CCalObject {
+    uint32_t GetFilledCount() const;                      // @ 0x8248DBC8
+    uint32_t GetFreeCount() const;                        // @ 0x8248DBD0
+    CCalSample* PeekReadSample();                         // @ 0x8248DBE0
+    CCalSample* PeekWriteSample();                        // @ 0x8248DC30
+    CCalSample* GetSample(uint32_t index);                // @ 0x8248DC80
+    void AdvanceRead();                                   // @ 0x8248DCC8
+    void AdvanceWrite();                                  // @ 0x8248DD30
+    void Reset();                                         // @ 0x8248DD98
+
+    void* m_unk2C;                                        // +0x2C
+    CCalSample* m_pSamples;                               // +0x30  contiguous array
+    uint32_t m_capacity;                                  // +0x34
+    uint32_t m_readIndex;                                 // +0x38
+    uint32_t m_writeIndex;                                // +0x3C
+    uint32_t m_unk40;                                     // +0x40  only cleared by Reset
+    int32_t m_filledCount;                                // +0x44
+};

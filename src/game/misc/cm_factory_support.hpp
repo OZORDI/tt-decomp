@@ -1,36 +1,32 @@
 /**
- * cm_factory_support.hpp — Private operator-factory allocation support.
+ * cm_factory_support.hpp — Allocation shared by the operator factories
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Source-organization pass: bodies and ABI declarations retain their existing
- * behavior. Address annotations are retained; relocation does not verify an
- * unresolved lift or convert a guest-memory contract into a native layout.
  */
 
 #pragma once
 
-#include "cm_operators.hpp"
-#include <stdint.h>
 #include <stddef.h>
+#include <stdint.h>
+
+#include <new>
 
 typedef void* (*AllocFn)(void* self, uint32_t size, uint32_t alignment);
 
-// Dependencies used by this implementation group.
+extern "C" void sysMemAllocator_InitMainThread(void);    // @ 0x820C0038
+extern "C" uint32_t* g_sda_base;                         // thread-local storage block (r13)
 
-extern "C" {
-void sysMemAllocator_InitMainThread(void);
+/** Allocates from the current thread's heap with 16-byte alignment. */
+static inline void* cmOperatorCtor_Allocate(uint32_t size) {
+    sysMemAllocator_InitMainThread();
+    uint32_t* const threadData = reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(g_sda_base[0]));
+    void* const allocator = reinterpret_cast<void*>(static_cast<uintptr_t>(threadData[1]));
+    void** const vtable = *static_cast<void***>(allocator);
+    return reinterpret_cast<AllocFn>(vtable[1])(allocator, size, 16);
 }
 
-extern uint32_t* g_sda_base;
-
-/**
- * Helper: allocate from TLS heap with 16-byte alignment.
- * Used by all cmOperatorCtor factory functions below.
- */
-static void* cmOperatorCtor_Allocate(uint32_t size) {
-    sysMemAllocator_InitMainThread();
-    uint32_t* sdaCtx = (uint32_t*)(uintptr_t)g_sda_base[0];
-    void** allocator = (void**)(uintptr_t)sdaCtx[1];
-    AllocFn alloc = (AllocFn)allocator[1];
-    return alloc(allocator, size, 16);
+template <typename T>
+static inline void* cmCreateOperator() {
+    static_assert(alignof(T) <= 16, "the heap aligns to 16 bytes");
+    void* const memory = cmOperatorCtor_Allocate(sizeof(T));
+    return memory != nullptr ? new (memory) T : nullptr;
 }

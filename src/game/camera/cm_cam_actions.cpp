@@ -1,141 +1,41 @@
 /**
- * cm_cam_actions.cpp — cmSampleCamActions camera parameter sampler functions
+ * cm_cam_actions.cpp — Camera actions of the connection machine
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The cmSampleCamActions system is a set of CM node action functions for camera
- * sampling. They read camera parameters (position, rotation, FOV, etc.) from
- * the connection machine graph ports and write them into camera output structures.
+ * The named actions that camera files use, for example H_LookAt or P_Drive.
+ * Angles are in radians. A yaw or bearing of zero looks along -z.
  */
 
-#include <cstdint>
-#include <cstring>
+#include "cm_cam_actions.hpp"
+
 #include <cmath>
 
-// ── Struct layouts ──────────────────────────────────────────────────────────
+using rage::cmVec4;
 
-// cmCamOutput — output buffer that receives sampled camera parameters.
-//   +0x00  m_pNode       owning CM node (vtable[1] = GetSlot())
-//   +0x04  m_dirtyFlags  bitmask of which slots have been written
-struct cmCamOutput {
-    void*    m_pNode;        // +0x00
-    uint32_t m_dirtyFlags;   // +0x04
-};
+extern "C" void rage_DebugLog(const char* fmt, ...);  // @ 0x8240E6D0, empty in this build
 
-// cmCameraAction — action context passed to sampler functions.
-//   +0x00  vtable / action ptr
-//   +0x04  m_pCamOutput  pointer to the camera output buffer
-struct cmCameraAction {
-    void*         vtable;        // +0x00
-    cmCamOutput*  m_pCamOutput;  // +0x04
-};
+static constexpr float kPi     = 3.1415927f;
+static constexpr float kHalfPi = 1.5707964f;
+static constexpr float kTwoPi  = 6.2831855f;
 
-// cmActionNode — CM graph action node header (partial layout).
-//   +0x00  vtable
-//   +0x04  m_name       action name (string hash or ptr)
-//   +0x10  m_portStatus port status bitmask (low 3 bits = connectivity)
-struct cmActionNode {
-    void*     vtable;        // +0x00
-    uint32_t  m_name;        // +0x04
-    uint32_t  _pad_0x08;     // +0x08
-    uint32_t  _pad_0x0C;     // +0x0C
-    uint32_t  m_portStatus;  // +0x10
-};
-
-// cmSampleCamActions_P_VelocityFollow — sampler with delegation support.
-//   +0x00  vtable
-//   +0x04  m_actionName   action name ptr (passed to rage_DebugLog)
-//   +0x1C  m_pReporter    optional reporter object (reset in init)
-//   +0x54  m_frameCounter cleared on init
-//   +0x58  m_delegateFlag set when primary evaluation failed
-//   +0x5C  m_pDelegateNode fallback inner node used when delegation active
-//   +0x60  m_tiltLimitLow  tilt clamp (cleared by vfn_13)
-//   +0x64  m_tiltLimitHigh tilt clamp (cleared by vfn_13)
-//   +0x70  m_velocity[4]  accumulated velocity vec4
-struct cmSampleCamActions_P_VelocityFollow {
-    void*     vtable;             // +0x00
-    void*     m_actionName;       // +0x04
-    uint8_t   _pad_0x08[0x14];    // +0x08..+0x1B
-    void*     m_pReporter;        // +0x1C
-    uint8_t   _pad_0x20[0x34];    // +0x20..+0x53
-    uint32_t  m_frameCounter;     // +0x54
-    uint8_t   m_delegateFlag;     // +0x58
-    uint8_t   _pad_0x59[3];       // +0x59..+0x5B
-    void*     m_pDelegateNode;    // +0x5C
-    float     m_tiltLimitLow;     // +0x60
-    float     m_tiltLimitHigh;    // +0x64
-    uint8_t   _pad_0x68[8];       // +0x68..+0x6F
-    float     m_velocity[4];      // +0x70..+0x7F
-};
-
-// ── External declarations for CM helper functions ───────────────────────────
-
-extern "C" {
-
-// cmAction_ReadPortFloat @ 0x822610B8 | size: 0x8C
-float cmAction_ReadPortFloat(void* node, int portIndex);
-
-// cmAction_ReadPortVec4 @ 0x82261148 | size: 0x88
-float* cmAction_ReadPortVec4(float* outVec, void* node, int portIndex);
-
-// cmCamOutput_WriteSlot @ 0x82275CC8 | size: 0x6C
-void cmCamOutput_WriteSlot(void* camOutput, int slotIndex, void* actionNode,
-                            float value);
-
-// cmAction_ReadRotation @ 0x82183220 | size: 0x154
-void cmAction_ReadRotation(float* outVec, void* actionNode);
-
-// cmReporter_Reset @ 0x822752F0 | size: 0x90
-void cmReporter_Reset(void* reporter);
-
-// cmAction_TeardownPorts @ 0x822771E0 | size: 0x9C
-void cmAction_TeardownPorts(void* node);
-
-// rage_free @ 0x820C00C0 | size: 0x60
-void rage_free(void* ptr);
-
-// cmSimple_vfn_4 @ 0x822772A0 | size: 0xA4
-void cmSimple_vfn_4(void* node, float* out);
-
-// cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_10 @ 0x822774B8 | size: 0x90
-void cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_10(void* node, void* data);
-
-// fmod_safe @ 0x82431D78 | size: 0x128
-float fmod_safe(float value, float range);
-
-// rage_DebugLog @ 0x8240E6D0 | size: 0x4 (nop in retail build)
-void rage_DebugLog(const char* fmt, ...);
-
-} // extern "C"
-
-// ── Extern data ─────────────────────────────────────────────────────────────
-
-extern "C" void* cmAction_vtable;  // rage::cmAction vtable @ 0x82052224 (.rdata)
-
-// Vtable slot signature for cmNode::GetSlot(slotIndex) at vtable[1].
-typedef void* (*GetSlotFn)(void*, int);
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  GLOBAL HELPER FUNCTIONS
-// ═══════════════════════════════════════════════════════════════════════════════
+// ── Math helpers ─────────────────────────────────────────────────────────────
 
 /**
  * TransformPoint3x4 @ 0x820E86A8 | size: 0x94
  *
- * Transforms a 3D point by a 4x3 affine matrix.
- * out[i] = mat_row_i . pt + translation_i
+ * Row vector times a 4x3 matrix with 16-byte rows; the last row is the translation.
  */
 extern "C" void TransformPoint3x4(float* out, const float* pt, const float* mat) {
-    float x = pt[0], y = pt[1], z = pt[2];
-
-    out[0] = mat[4] * y + mat[8] * z + x * mat[0] + mat[12];
-    out[1] = mat[9] * z + mat[1] * x + mat[5] * y + mat[13];
-    out[2] = mat[10] * z + mat[2] * x + mat[6] * y + mat[14];
+    const float x = pt[0], y = pt[1], z = pt[2];
+    out[0] = x * mat[0] + (mat[8] * z + mat[4] * y) + mat[12];
+    out[1] = y * mat[5] + (mat[1] * x + mat[9] * z) + mat[13];
+    out[2] = y * mat[6] + (mat[2] * x + mat[10] * z) + mat[14];
 }
 
 /**
  * WrapValueInRange @ 0x821129D0 | size: 0x88
  *
- * Wraps a value into the range [min, max) with circular wrapping.
+ * Moves a value by whole ranges into [min, max]. Returns it unchanged if max is below min.
  */
 extern "C" float WrapValueInRange(float value, float min, float max) {
     if (max < min) {
@@ -145,715 +45,797 @@ extern "C" float WrapValueInRange(float value, float min, float max) {
         return min;
     }
     if (value < min) {
-        float range = max - min;
-        float dist = min - value;
-        float wrapped = fmod_safe(dist, range);
-        return max - wrapped;
+        return max - std::fmod(min - value, max - min);
     }
-    if (value <= max) {
-        return value;
+    if (value > max) {
+        return std::fmod(value - max, max - min) + min;
     }
-    float range = max - min;
-    float dist = value - max;
-    float wrapped = fmod_safe(dist, range);
-    return wrapped + min;
+    return value;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-//  CAMERA ACTION SAMPLER FUNCTIONS
-// ═══════════════════════════════════════════════════════════════════════════════
+static float Length(const cmVec4& v) { return std::sqrt(cmDot3(v, v)); }
+
+static cmVec4 Normalize(const cmVec4& v) {
+    const float length = Length(v);
+    return length != 0.0f ? v * (1.0f / length) : cmVec4{};
+}
+
+/** RotateX @ 0x8223AB00 | size: 0x6C */
+static void RotateX(cmVec4& v, float angle) {
+    const float sine = std::sin(angle);
+    const float cosine = std::cos(angle);
+    const float y = v.y;
+    v.y = y * cosine - v.z * sine;
+    v.z = v.z * cosine + y * sine;
+}
+
+/** RotateY @ 0x8223AB70 | size: 0x6C */
+static void RotateY(cmVec4& v, float angle) {
+    const float sine = std::sin(angle);
+    const float cosine = std::cos(angle);
+    const float x = v.x;
+    v.x = x * cosine + v.z * sine;
+    v.z = v.z * cosine - x * sine;
+}
 
 /**
- * cmSampleCamActions_HeadingAndFOV @ 0x821797F8 | size: 0xAC
+ * RotateAboutAxis — rotates v about a unit axis.
  *
- * Samples 2 floats from ports 0 and 1. If all ports connected (status & 7 == 7),
- * sets dirty bit 0x4 (FOV). Writes to cam output slots 0 (pitch) and 1 (yaw).
+ * The original builds the matrix at 0x820C3DA0 and applies it with
+ * TransformPoint3x4. That function takes a zero axis to be -z.
  */
-extern "C" void cmSampleCamActions_HeadingAndFOV(void* actionCtx, void* actionNode) {
-    auto* ctx  = (cmCameraAction*)actionCtx;
-    auto* node = (cmActionNode*)actionNode;
-
-    float pitch = cmAction_ReadPortFloat(actionNode, 0);
-    float yaw   = cmAction_ReadPortFloat(actionNode, 1);
-
-    if ((node->m_portStatus & 0x7) == 7) {
-        ctx->m_pCamOutput->m_dirtyFlags |= 0x4;
+static cmVec4 RotateAboutAxis(const cmVec4& v, cmVec4 axis, float angle) {
+    if (axis.x == 0.0f && axis.y == 0.0f && axis.z == 0.0f) {
+        axis.z = -1.0f;
     }
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 0, actionNode, pitch);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 1, actionNode, yaw);
+    const float sine = std::sin(angle);
+    const float cosine = std::cos(angle);
+    const cmVec4 cross = {axis.y * v.z - axis.z * v.y, axis.z * v.x - axis.x * v.z, axis.x * v.y - axis.y * v.x, 0.0f};
+    return v * cosine + cross * sine + axis * (cmDot3(axis, v) * (1.0f - cosine));
 }
 
-/**
- * cmSampleCamActions_Rotation @ 0x821798A8 | size: 0x70
- *
- * Samples 1 float from port 0. If all ports connected, sets dirty bits 0x3
- * (pitch + yaw). Writes the sampled value to cam output slot 2 (FOV).
- */
-extern "C" void cmSampleCamActions_Rotation(void* actionCtx, void* actionNode) {
-    auto* ctx  = (cmCameraAction*)actionCtx;
-    auto* node = (cmActionNode*)actionNode;
-
-    float rotationValue = cmAction_ReadPortFloat(actionNode, 0);
-
-    if ((node->m_portStatus & 0x7) == 7) {
-        ctx->m_pCamOutput->m_dirtyFlags |= 0x3;
+/** AngleBetween @ 0x8223ABE0 | size: 0xCC — unsigned; 0 if either vector has no length. */
+static float AngleBetween(const cmVec4& a, const cmVec4& b) {
+    const float lengths = std::sqrt(cmDot3(b, b) * cmDot3(a, a));
+    if (lengths == 0.0f) {
+        return 0.0f;
     }
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 2, actionNode, rotationValue);
+    const float cosine = cmDot3(a, b) / lengths;
+    if (cosine > 0.9999999f) {
+        return 0.0f;
+    }
+    return cosine < -1.0f ? kPi : std::acos(cosine);
 }
 
-/**
- * cmSampleCamActions_BaseXYZ @ 0x82179918 | size: 0xB8
- *
- * Samples 3 floats from ports 0, 1, 2. Writes to cam output slots 0/1/2.
- */
-extern "C" void cmSampleCamActions_BaseXYZ(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
-
-    float val0 = cmAction_ReadPortFloat(actionNode, 0);
-    float val1 = cmAction_ReadPortFloat(actionNode, 1);
-    float val2 = cmAction_ReadPortFloat(actionNode, 2);
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 0, actionNode, val0);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 1, actionNode, val1);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 2, actionNode, val2);
+/** GetYawTo @ 0x82179668 | size: 0xBC — yaw that faces from one point to another. */
+static float GetYawTo(const cmVec4& from, const cmVec4& to) {
+    cmVec4 direction = to - from;
+    direction.y = 0.0f;
+    const float angle = AngleBetween(direction, {0.0f, 0.0f, -1.0f, 0.0f});
+    return direction.x > 0.0f ? -angle : angle;
 }
 
-/**
- * cmSampleCamActions_FOV @ 0x821799D0 | size: 0xB8
- *
- * Samples 3 floats from ports 0, 1, 2. Writes to cam output slots 5, 4, 3
- * (look-at target, reversed slot order).
- */
-extern "C" void cmSampleCamActions_FOV(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
-
-    float val0 = cmAction_ReadPortFloat(actionNode, 0);
-    float val1 = cmAction_ReadPortFloat(actionNode, 1);
-    float val2 = cmAction_ReadPortFloat(actionNode, 2);
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 5, actionNode, val0);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 4, actionNode, val1);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 3, actionNode, val2);
-}
+struct LookAtAngles {
+    float m_pitch;
+    float m_yaw;
+    float m_roll;
+};
 
 /**
- * cmSampleCamActions_Orientation @ 0x82179A88 | size: 0xA8
+ * GetLookAtAngles @ 0x82179430 | size: 0x238
  *
- * Reads vec4 from port 0 and float from port 1. Writes vec4 x/y/z to slots 6/7/8
- * and float to slot 9 (orientation vec3 + angle).
+ * Angles that face from one point to another. The roll is zero unless an up
+ * vector is given. (The original takes a flag as well as the vector.)
  */
-extern "C" void cmSampleCamActions_Orientation(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
+static LookAtAngles GetLookAtAngles(const cmVec4& from, const cmVec4& to, const cmVec4* pUp) {
+    LookAtAngles angles;
+    angles.m_yaw = GetYawTo(from, to);  // inlined in the original
 
-    float orientVec[4];
-    cmAction_ReadPortVec4(orientVec, actionNode, 0);
-    float orientAngle = cmAction_ReadPortFloat(actionNode, 1);
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 6, actionNode, orientVec[0]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 7, actionNode, orientVec[1]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 8, actionNode, orientVec[2]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 9, actionNode, orientAngle);
-}
-
-/**
- * cmSampleCamActions_LookAtTarget @ 0x82179B30 | size: 0xA8
- *
- * Reads vec4 from port 0 and float from port 1. Writes vec4 x/y/z to slots
- * 10/11/12 and float to slot 13 (secondary orientation vec3 + angle).
- */
-extern "C" void cmSampleCamActions_LookAtTarget(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
-
-    float targetVec[4];
-    cmAction_ReadPortVec4(targetVec, actionNode, 0);
-    float targetAngle = cmAction_ReadPortFloat(actionNode, 1);
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 10, actionNode, targetVec[0]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 11, actionNode, targetVec[1]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 12, actionNode, targetVec[2]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 13, actionNode, targetAngle);
-}
-
-/**
- * cmSampleCamActions_OrientationPair @ 0x82179740 | size: 0xB8
- *
- * Samples two vec4 values from ports 0 and 1. Writes via vcall slot 1 (GetSlot)
- * to cam output slots 14 and 15. Sets dirty bits 0x4000 and 0x8000.
- */
-extern "C" void cmSampleCamActions_OrientationPair(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
-
-    float orientVec0[4], orientVec1[4];
-    cmAction_ReadPortVec4(orientVec0, actionNode, 0);
-    cmAction_ReadPortVec4(orientVec1, actionNode, 1);
-
-    // Write orientVec0 to slot 14 via vcall GetSlot
-    {
-        cmCamOutput* camOutput = ctx->m_pCamOutput;
-        void* cmNode = camOutput->m_pNode;
-        void** vtable = *(void***)cmNode;
-        void* slot14ptr = ((GetSlotFn)vtable[1])(cmNode, 14);
-        memcpy(slot14ptr, orientVec0, 16);
-        camOutput->m_dirtyFlags |= 0x4000;
+    cmVec4 flat = to - from;
+    flat.y = 0.0f;
+    const float distance = Length(flat);
+    if (distance != 0.0f) {
+        angles.m_pitch = std::atan((to.y - from.y) / distance);
+    } else if (std::fabs(to.y - from.y) < 0.0001f) {
+        angles.m_pitch = 0.0f;
+    } else {
+        angles.m_pitch = to.y > from.y ? kHalfPi : -kHalfPi;
     }
 
-    // Write orientVec1 to slot 15 via vcall GetSlot
-    {
-        cmCamOutput* camOutput = ctx->m_pCamOutput;
-        void* cmNode = camOutput->m_pNode;
-        void** vtable = *(void***)cmNode;
-        void* slot15ptr = ((GetSlotFn)vtable[1])(cmNode, 15);
-        memcpy(slot15ptr, orientVec1, 16);
-        camOutput->m_dirtyFlags |= 0x8000;
+    angles.m_roll = 0.0f;
+    if (pUp != nullptr) {
+        cmVec4 up = *pUp;
+        RotateX(up, -angles.m_pitch);
+        RotateY(up, -angles.m_yaw);
+        up.z = 0.0f;
+        up = Normalize(up);
+        angles.m_roll = std::atan2(up.x, up.y);
+    }
+    return angles;
+}
+
+/**
+ * Approach @ 0x82277AC8 | size: 0xB0
+ *
+ * Moves a value towards a target by distance^0.75 * rate * time. Returns whether it is there.
+ */
+static bool Approach(float* pValue, float target, float rate, float time) {
+    const float distance = std::fabs(*pValue - target);
+    const float step = static_cast<float>(std::pow(distance, 0.75)) * rate * time;
+    if (step > distance) {
+        *pValue = target;
+        return true;
+    }
+    *pValue = target > *pValue ? *pValue + step : *pValue - step;
+    return *pValue == target;
+}
+
+// ── Reading and writing slots ────────────────────────────────────────────────
+
+/** cmAction::ReadPortFloat @ 0x822610B8 | size: 0x8C */
+float cmAction::ReadPortFloat(int index) const {
+    return GetPort(index).GetFloat();
+}
+
+/** cmAction::ReadPortVector @ 0x82261148 | size: 0x88 */
+cmVec4 cmAction::ReadPortVector(int index) const {
+    return GetPort(index).GetVector();
+}
+
+static float GetFloatSlot(const cmCamState* pState, int slot) {
+    return *static_cast<const float*>(pState->m_pParams->GetSlot(slot));
+}
+
+/**
+ * ReadSlot @ 0x82276E48 | size: 0x70
+ *
+ * An action sees its own output in the slots that it writes, and the input state in the others.
+ */
+static float ReadSlot(const cmCamSample* pSample, int slot, const cmAction* pAction) {
+    const bool isOwn = (pAction->m_slotMask & CamSlotBit(slot)) != 0;
+    return GetFloatSlot(isOwn ? pSample->m_pOutput : pSample->m_pInput, slot);
+}
+
+/** WriteSlot @ 0x82275CC8 | size: 0x6C */
+static void WriteSlot(cmCamSample* pSample, int slot, float value) {
+    *static_cast<float*>(pSample->m_pOutput->m_pParams->GetSlot(slot)) = value;
+    pSample->m_pOutput->MarkWritten(CamSlotBit(slot));
+}
+
+static void WriteVectorSlot(cmCamSample* pSample, int slot, const cmVec4& value) {
+    *static_cast<cmVec4*>(pSample->m_pOutput->m_pParams->GetSlot(slot)) = value;
+    pSample->m_pOutput->MarkWritten(CamSlotBit(slot));
+}
+
+static void WriteOffset(cmCamSample* pSample, const cmVec4& offset) {
+    WriteSlot(pSample, CAM_SLOT_OFFSET_X, offset.x);
+    WriteSlot(pSample, CAM_SLOT_OFFSET_Y, offset.y);
+    WriteSlot(pSample, CAM_SLOT_OFFSET_Z, offset.z);
+}
+
+static void WritePlatform(cmCamSample* pSample, const cmVec4& position, float bearing) {
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_Y, position.y);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, bearing);
+}
+
+/** GetPlatformPosition @ 0x82183378 | size: 0xB4 — from the input state. */
+static cmVec4 GetPlatformPosition(const cmCamSample* pSample) {
+    return {GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_Y),
+            GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_Z), 0.0f};
+}
+
+/** GetCameraPosition @ 0x82183220 | size: 0x154 — world position of the camera in the input state. */
+static cmVec4 GetCameraPosition(const cmCamSample* pSample) {
+    cmVec4 offset = {GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_Y),
+                     GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_Z), 0.0f};
+    RotateY(offset, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
+    return offset + GetPlatformPosition(pSample);
+}
+
+// ── Set actions ──────────────────────────────────────────────────────────────
+
+/** CamSample_DoNothing @ 0x82179728 | size: 0x18 — the DoNothing actions. Leaves the slots as they are but claims them. */
+void CamSample_DoNothing(cmCamSample* pSample, const cmAction* pAction) {
+    pSample->m_pOutput->MarkWritten(pAction->m_slotMask);
+}
+
+/** CamSample_SetDepth @ 0x82179740 | size: 0xB8 — D_Set. */
+void CamSample_SetDepth(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 depthA = pAction->ReadPortVector(0);
+    const cmVec4 depthB = pAction->ReadPortVector(1);
+    WriteVectorSlot(pSample, CAM_SLOT_DEPTH_A, depthA);
+    WriteVectorSlot(pSample, CAM_SLOT_DEPTH_B, depthB);
+}
+
+static bool OwnsWholeFilm(const cmAction* pAction) {
+    constexpr uint32_t kFilm = CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE) | CamSlotBit(CAM_SLOT_VERTIGO);
+    return (pAction->m_slotMask & kFilm) == kFilm;
+}
+
+/** CamSample_SetDistanceEdge @ 0x821797F8 | size: 0xAC — F_Set and F_SetDistanceEdgeOnly. */
+void CamSample_SetDistanceEdge(cmCamSample* pSample, const cmAction* pAction) {
+    const float distance = pAction->ReadPortFloat(0);
+    const float edge = pAction->ReadPortFloat(1);
+    if (OwnsWholeFilm(pAction)) {
+        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_VERTIGO));
+    }
+    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
+    WriteSlot(pSample, CAM_SLOT_EDGE, edge);
+}
+
+/** CamSample_SetVertigo @ 0x821798A8 | size: 0x70 — F_SetVertigo and F_SetVertigoOnly. */
+void CamSample_SetVertigo(cmCamSample* pSample, const cmAction* pAction) {
+    const float vertigo = pAction->ReadPortFloat(0);
+    if (OwnsWholeFilm(pAction)) {
+        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE));
+    }
+    WriteSlot(pSample, CAM_SLOT_VERTIGO, vertigo);
+}
+
+/** CamSample_SetFilm @ 0x82179918 | size: 0xB8 — F_SetAll. */
+void CamSample_SetFilm(cmCamSample* pSample, const cmAction* pAction) {
+    const float distance = pAction->ReadPortFloat(0);
+    const float edge = pAction->ReadPortFloat(1);
+    const float vertigo = pAction->ReadPortFloat(2);
+    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
+    WriteSlot(pSample, CAM_SLOT_EDGE, edge);
+    WriteSlot(pSample, CAM_SLOT_VERTIGO, vertigo);
+}
+
+/** CamSample_SetHeading @ 0x821799D0 | size: 0xB8 — H_Set. Ports: roll, pitch, yaw. */
+void CamSample_SetHeading(cmCamSample* pSample, const cmAction* pAction) {
+    const float roll = pAction->ReadPortFloat(0);
+    const float pitch = pAction->ReadPortFloat(1);
+    const float yaw = pAction->ReadPortFloat(2);
+    WriteSlot(pSample, CAM_SLOT_ROLL, roll);
+    WriteSlot(pSample, CAM_SLOT_PITCH, pitch);
+    WriteSlot(pSample, CAM_SLOT_YAW, yaw);
+}
+
+/** CamSample_SetCamera @ 0x82179A88 | size: 0xA8 — C_Set. */
+void CamSample_SetCamera(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 offset = pAction->ReadPortVector(0);
+    const float value = pAction->ReadPortFloat(1);
+    WriteOffset(pSample, offset);
+    WriteSlot(pSample, CAM_SLOT_9, value);
+}
+
+/** CamSample_SetPlatform @ 0x82179B30 | size: 0xA8 — P_Set. */
+void CamSample_SetPlatform(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 position = pAction->ReadPortVector(0);
+    const float bearing = pAction->ReadPortFloat(1);
+    WritePlatform(pSample, position, bearing);
+}
+
+/**
+ * CamSample_SetAll @ 0x8217A060 | size: 0x1D8 — All_SetDofs.
+ *
+ * Ports: platform position and bearing, camera offset and slot 9, angles as
+ * (pitch, yaw, roll), then the three film values.
+ */
+void CamSample_SetAll(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 platform = pAction->ReadPortVector(0);
+    const float bearing = pAction->ReadPortFloat(1);
+    const cmVec4 offset = pAction->ReadPortVector(2);
+    const float slot9 = pAction->ReadPortFloat(3);
+    const cmVec4 angles = pAction->ReadPortVector(4);
+    const float distance = pAction->ReadPortFloat(5);
+    const float edge = pAction->ReadPortFloat(6);
+    const float vertigo = pAction->ReadPortFloat(7);
+
+    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
+    WriteSlot(pSample, CAM_SLOT_EDGE, edge);
+    WriteSlot(pSample, CAM_SLOT_VERTIGO, vertigo);
+    WriteSlot(pSample, CAM_SLOT_PITCH, angles.x);
+    WriteSlot(pSample, CAM_SLOT_YAW, angles.y);
+    WriteSlot(pSample, CAM_SLOT_ROLL, angles.z);
+    WriteOffset(pSample, offset);
+    WriteSlot(pSample, CAM_SLOT_9, slot9);
+    WritePlatform(pSample, platform, bearing);
+}
+
+// ── Look-at actions ──────────────────────────────────────────────────────────
+
+/**
+ * CamSample_LookAt @ 0x82179BD8 | size: 0x1A4
+ *
+ * H_LookAt, H_LookAtWithUp and H_LookAtWithRoll. Ports: camera position, target
+ * position, then an up vector or a roll. Without the third port the roll slot is
+ * only marked as written.
+ */
+void CamSample_LookAt(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 position = pAction->ReadPortVector(0);
+    const cmVec4 target = pAction->ReadPortVector(1);
+
+    int32_t rollSource = rage::CM_DIM_NONE;
+    if ((pAction->m_slotMask & CamSlotBit(CAM_SLOT_ROLL)) != 0 && pAction->m_pPorts->m_count > 2) {
+        rollSource = pAction->GetPort(2).GetDim();
+    }
+
+    cmVec4 up;
+    if (rollSource == rage::CM_DIM_VECTOR) {
+        up = pAction->GetPort(2).GetVector();
+    }
+    const LookAtAngles angles = GetLookAtAngles(position, target, rollSource == rage::CM_DIM_VECTOR ? &up : nullptr);
+
+    WriteSlot(pSample, CAM_SLOT_YAW, angles.m_yaw - ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction));
+    WriteSlot(pSample, CAM_SLOT_PITCH, angles.m_pitch);
+    if (rollSource == rage::CM_DIM_VECTOR) {
+        WriteSlot(pSample, CAM_SLOT_ROLL, angles.m_roll);
+    } else if (rollSource == rage::CM_DIM_FLOAT) {
+        WriteSlot(pSample, CAM_SLOT_ROLL, pAction->GetPort(2).GetFloat());
+    } else {
+        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_ROLL));
     }
 }
 
-/**
- * cmSampleCamActions_ZeroTiltRoll @ 0x8217BDE0 | size: 0x8C
- *
- * Writes 0.0f to slots 6 and 8 (orientation X/Z). Sets dirty bits 0x80 (slot 7)
- * and 0x200 (slot 9) to mark the full orientation group as dirty.
- */
-extern "C" void cmSampleCamActions_ZeroTiltRoll(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 6, actionNode, 0.0f);
-    ctx->m_pCamOutput->m_dirtyFlags |= 0x80;
-
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 8, actionNode, 0.0f);
-    ctx->m_pCamOutput->m_dirtyFlags |= 0x200;
-}
-
-/**
- * cmSampleCamActions_RotationXZ @ 0x8217BE70 | size: 0x88
- *
- * Reads camera rotation, writes x-component to slot 10 and z-component to slot 12.
- * Sets dirty bits 0x800 (slot 11) and 0x2000 (slot 13).
- */
-extern "C" void cmSampleCamActions_RotationXZ(void* actionCtx, void* actionNode) {
-    auto* ctx = (cmCameraAction*)actionCtx;
-
-    float rotVec[4];
-    cmAction_ReadRotation(rotVec, actionNode);
-
-    ctx->m_pCamOutput->m_dirtyFlags |= 0x800;
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 10, actionNode, rotVec[0]);
-    cmCamOutput_WriteSlot(ctx->m_pCamOutput, 12, actionNode, rotVec[2]);
-    ctx->m_pCamOutput->m_dirtyFlags |= 0x2000;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  cmSampleCamActions::H_SmoothLookAt_LimitedTilt VTABLE METHODS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_13 @ 0x8217B550 | size: 0x14
- *
- * Resets tilt limit parameters (m_tiltLimitLow / m_tiltLimitHigh) to 0.0f.
- */
-extern "C" void cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_13(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-    obj->m_tiltLimitLow  = 0.0f;  // +0x60
-    obj->m_tiltLimitHigh = 0.0f;  // +0x64
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  cmSampleCamActions::P_VelocityFollow VTABLE METHODS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * cmSampleCamActions_P_VelocityFollow_vfn_0 @ 0x821793D0 | size: 0x5C
- *
- * Destructor. Sets vtable to rage::cmAction base, tears down ports, optionally
- * frees memory.
- */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_0(void* self, int flags) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-    obj->vtable = &cmAction_vtable;
-    cmAction_TeardownPorts(self);
-    if (flags & 1) {
-        rage_free(self);
+/** Angles from the camera to a target, relative to the platform. A target at the camera is moved along z. */
+static LookAtAngles GetAnglesFromCamera(const cmCamSample* pSample, const cmAction* pAction, cmVec4 target) {
+    const cmVec4 position = GetCameraPosition(pSample);
+    if (target.x == position.x && target.y == position.y && target.z == position.z) {
+        rage_DebugLog("Warning: target == camera in h_smoothlookat");
+        target.z += 0.2f;
     }
+    LookAtAngles angles = GetLookAtAngles(position, target, nullptr);
+    angles.m_yaw -= ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
+    return angles;
 }
 
-/**
- * cmSampleCamActions_P_VelocityFollow_vfn_3 @ 0x82260F40 | size: 0x4C
- *
- * Init/reset. Clears m_frameCounter, resets reporter if present, calls vfn_12.
- */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_3(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-
-    obj->m_frameCounter = 0;
-
-    if (obj->m_pReporter != nullptr) {
-        cmReporter_Reset(obj->m_pReporter);
+/** Blends two angles over the shorter arc. */
+static float BlendAngle(float from, float to, float t) {
+    from = WrapValueInRange(from, 0.0f, kTwoPi);
+    to = WrapValueInRange(to, 0.0f, kTwoPi);
+    if (from < kPi && to > from + kPi) {
+        to -= kTwoPi;
+    } else if (from > kPi && to < from - kPi) {
+        to += kTwoPi;
     }
+    return from + (to - from) * t;
+}
 
-    void** vtable = *(void***)self;
-    typedef void (*VFn12)(void*);
-    ((VFn12)vtable[12])(self);
+static void WriteBlendedAngles(cmCamSample* pSample, const LookAtAngles& from, const LookAtAngles& to, float t) {
+    WriteSlot(pSample, CAM_SLOT_PITCH, BlendAngle(from.m_pitch, to.m_pitch, t));
+    WriteSlot(pSample, CAM_SLOT_YAW, BlendAngle(from.m_yaw, to.m_yaw, t));
+    WriteSlot(pSample, CAM_SLOT_ROLL, BlendAngle(from.m_roll, to.m_roll, t));
+}
+
+/** CamSample_SmoothLookAt @ 0x82179D80 | size: 0x2E0 — H_SmoothLookAt. Ports: blend factor, target position. */
+void CamSample_SmoothLookAt(cmCamSample* pSample, const cmAction* pAction) {
+    const float t = rage::cmSaturate(pAction->ReadPortFloat(0));
+    const LookAtAngles wanted = GetAnglesFromCamera(pSample, pAction, pAction->ReadPortVector(1));
+
+    LookAtAngles current;
+    current.m_pitch = ReadSlot(pSample, CAM_SLOT_PITCH, pAction);
+    current.m_yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    current.m_roll = ReadSlot(pSample, CAM_SLOT_ROLL, pAction);
+    WriteBlendedAngles(pSample, current, wanted, t);
+}
+
+/** cmSmoothLookAtLimitedTiltAction::OnBeginSample @ 0x8217B550 | size: 0x14 */
+void cmSmoothLookAtLimitedTiltAction::OnBeginSample(cmCamSample* /*pSample*/) {
+    m_tilt = 0.0f;
+    m_tiltSpeed = 0.0f;
 }
 
 /**
- * cmSampleCamActions_P_VelocityFollow_vfn_2 @ 0x82260F90 | size: 0xA0
+ * cmSmoothLookAtLimitedTiltAction::OnSample @ 0x8217B1D8 | size: 0x378
  *
- * Update. Calls vfn_11 (evaluate), then vfn_15 (validate). If validation fails
- * and a delegation node exists, sets delegation flag and logs debug message.
+ * As H_SmoothLookAt, but the pitch is not blended: it follows the target
+ * directly, plus a tilt that the ports steer between two limits.
  */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_2(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
+void cmSmoothLookAtLimitedTiltAction::OnSample(cmCamSample* pSample) {
+    const float t = rage::cmSaturate(ReadPortFloat(0));
+    const cmVec4 target = ReadPortVector(1);
+    float wantedTiltSpeed = ReadPortFloat(2);
+    const float tiltSpeedFactor = ReadPortFloat(3);
+    const float minTilt = ReadPortFloat(4);
+    const float maxTilt = ReadPortFloat(5);
 
-    void** vtable = *(void***)self;
-    typedef void (*VFn11)(void*);
-    ((VFn11)vtable[11])(self);
+    LookAtAngles wanted = GetAnglesFromCamera(pSample, this, target);
 
-    vtable = *(void***)self;
-    typedef uint8_t (*VFn15)(void*);
-    uint8_t isValid = ((VFn15)vtable[15])(self);
+    if ((m_tilt > maxTilt && wantedTiltSpeed > 0.0f) || (m_tilt < minTilt && wantedTiltSpeed < 0.0f)) {
+        wantedTiltSpeed = 0.0f;
+    }
+    m_tiltSpeed += (wantedTiltSpeed - m_tiltSpeed) * tiltSpeedFactor;
+    m_tilt += m_tiltSpeed;
+    wanted.m_pitch += m_tilt;
 
-    if ((isValid & 0xFF) == 0) {
-        void* delegateNode = obj->m_pDelegateNode;
-        void* actionName   = obj->m_actionName;
-        if (delegateNode != nullptr) {
-            obj->m_delegateFlag = 1;
-            uint32_t delegateName = ((cmActionNode*)delegateNode)->m_name;
-            rage_DebugLog("%s", actionName, delegateName);
-        } else {
-            rage_DebugLog("%s", actionName);
+    LookAtAngles current;
+    current.m_pitch = wanted.m_pitch;
+    current.m_yaw = ReadSlot(pSample, CAM_SLOT_YAW, this);
+    current.m_roll = ReadSlot(pSample, CAM_SLOT_ROLL, this);
+
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE));
+    WriteBlendedAngles(pSample, current, wanted, t);
+}
+
+// ── Whole-camera actions ─────────────────────────────────────────────────────
+
+/**
+ * CamSample_StartBehindPlayer @ 0x8217A238 | size: 0x24C — All_StartBehindPlayer.
+ *
+ * Ports: a point whose height the platform takes, target position, camera
+ * position, field of view. The platform is put under the camera.
+ */
+void CamSample_StartBehindPlayer(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 base = pAction->ReadPortVector(0);
+    const cmVec4 target = pAction->ReadPortVector(1);
+    const cmVec4 position = pAction->ReadPortVector(2);
+    const float fieldOfView = pAction->ReadPortFloat(3);
+
+    const float distance = Length(target - position);
+    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
+    WriteSlot(pSample, CAM_SLOT_EDGE, std::tan(fieldOfView * 0.5f) * distance * 2.0f);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_VERTIGO));
+
+    const LookAtAngles angles = GetLookAtAngles(position, target, nullptr);
+    WriteSlot(pSample, CAM_SLOT_PITCH, angles.m_pitch);
+    WriteSlot(pSample, CAM_SLOT_YAW, 0.0f);
+    WriteSlot(pSample, CAM_SLOT_ROLL, angles.m_roll);
+    WriteOffset(pSample, {0.0f, position.y - base.y, 0.0f, 0.0f});
+    WriteSlot(pSample, CAM_SLOT_9, 0.0f);
+    WritePlatform(pSample, {position.x, base.y, position.z, 0.0f}, angles.m_yaw);
+
+    pSample->m_flags |= 1;
+}
+
+/**
+ * CamSample_TwoPointAlignment @ 0x8217A488 | size: 0x330 — All_TwoPointAlignment.
+ *
+ * Ports: platform position, a near point relative to it, the position of a far
+ * point, a pitch, a distance. The camera is put on a line through the near
+ * point: the line to the far point, turned about the horizontal axis by the pitch.
+ */
+void CamSample_TwoPointAlignment(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 platform = pAction->ReadPortVector(0);
+    cmVec4 nearPoint = pAction->ReadPortVector(1);
+    const cmVec4 farPoint = pAction->ReadPortVector(2);
+    const float pitch = pAction->ReadPortFloat(3);
+    const float distance = pAction->ReadPortFloat(4);
+
+    RotateY(nearPoint, GetYawTo(platform, farPoint));
+    nearPoint = nearPoint + platform;
+
+    const cmVec4 toFar = farPoint - nearPoint;
+    const cmVec4 side = Normalize({-toFar.z, 0.0f, toFar.x, 0.0f});  // toFar x up
+    const cmVec4 line = RotateAboutAxis(toFar, side, -pitch);
+    const cmVec4 position = nearPoint + Normalize(line) * distance;
+    const LookAtAngles angles = GetLookAtAngles(position, nearPoint + line, nullptr);
+
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE) |
+                                    CamSlotBit(CAM_SLOT_VERTIGO));
+    WriteSlot(pSample, CAM_SLOT_PITCH, angles.m_pitch - pitch);
+    WriteSlot(pSample, CAM_SLOT_YAW, angles.m_yaw);
+    WriteSlot(pSample, CAM_SLOT_ROLL, angles.m_roll);
+    WriteOffset(pSample, position - platform);
+    WriteSlot(pSample, CAM_SLOT_9, 0.0f);
+    WritePlatform(pSample, platform, 0.0f);
+}
+
+// ── Platform actions ─────────────────────────────────────────────────────────
+
+/** Platform position that the action sees, without its height. */
+static cmVec4 ReadFlatPlatform(const cmCamSample* pSample, const cmAction* pAction) {
+    return {ReadSlot(pSample, CAM_SLOT_PLATFORM_X, pAction), 0.0f, ReadSlot(pSample, CAM_SLOT_PLATFORM_Z, pAction), 0.0f};
+}
+
+/**
+ * CamSample_FollowSimple @ 0x8217A7B8 | size: 0x1B0 — P_FollowSimple.
+ *
+ * Ports: distance, target position. Keeps the platform at that distance and at the target's height.
+ */
+void CamSample_FollowSimple(cmCamSample* pSample, const cmAction* pAction) {
+    const float distance = pAction->ReadPortFloat(0);
+    const cmVec4 target = pAction->ReadPortVector(1);
+
+    cmVec4 offset = ReadFlatPlatform(pSample, pAction) - target;
+    offset.y = 0.0f;
+    offset = offset * (distance / Length(offset));
+    WritePlatform(pSample, {offset.x + target.x, target.y, offset.z + target.z, 0.0f}, std::atan2(offset.x, offset.z));
+}
+
+/** CamSample_Drive @ 0x8217A968 | size: 0x1E4 — P_Drive. Ports: forward speed, turning speed. */
+void CamSample_Drive(cmCamSample* pSample, const cmAction* pAction) {
+    constexpr float kMoveScale = 5.0f;  // @ 0x8202C504
+
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_Y));
+    const float speed = pAction->ReadPortFloat(0);
+    const float turn = pAction->ReadPortFloat(1);
+    const float time = rage::cmGetTimeStep();
+
+    // The turning speed scales with the forward speed.
+    const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction) + time * turn * speed;
+    cmVec4 forward = {0.0f, 0.0f, 1.0f, 0.0f};
+    RotateY(forward, bearing);
+    const cmVec4 position = ReadFlatPlatform(pSample, pAction) + forward * (time * speed * kMoveScale);
+
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, bearing);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
+}
+
+/**
+ * CamSample_Pivot @ 0x8217AB50 | size: 0x17C — P_Pivot.
+ *
+ * Ports: a factor, the pivot position, an angle. Turns the platform about the
+ * pivot by angle * factor. The bearing written is the one before the turn.
+ */
+void CamSample_Pivot(cmCamSample* pSample, const cmAction* pAction) {
+    const float factor = pAction->ReadPortFloat(0);
+    cmVec4 pivot = pAction->ReadPortVector(1);
+    const float angle = pAction->ReadPortFloat(2);
+    pivot.y = 0.0f;
+
+    cmVec4 offset = ReadFlatPlatform(pSample, pAction) - pivot;
+    const float bearing = std::atan2(offset.x, offset.z);
+    RotateY(offset, angle * factor);
+    const cmVec4 position = offset + pivot;
+
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, bearing);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_Y));
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
+}
+
+/** cmVelocityFollowAction::ShiftOrigin @ 0x8217B188 | size: 0x4C */
+void cmVelocityFollowAction::ShiftOrigin(const cmVec4& shift) {
+    cmAction::ShiftOrigin(shift);
+    m_lastTarget = m_lastTarget - shift;
+}
+
+/** cmVelocityFollowAction::OnBeginSample @ 0x8217ACD0 | size: 0x110 */
+void cmVelocityFollowAction::OnBeginSample(cmCamSample* pSample) {
+    const cmVec4 target = ReadPortVector(3);
+    const cmVec4 offset = ReadFlatPlatform(pSample, this) - target;
+    m_bearingOffset = static_cast<float>(std::atan2(offset.x, offset.z)) -
+                      ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, this);
+    m_lastTarget = target;
+    m_height = ReadSlot(pSample, CAM_SLOT_PLATFORM_Y, this);
+}
+
+/** cmVelocityFollowAction::OnSample @ 0x8217ADE0 | size: 0x3A4 */
+void cmVelocityFollowAction::OnSample(cmCamSample* pSample) {
+    constexpr float kSoftZone = 0.2f;    // @ 0x825C8084  part of the range at each end
+    constexpr float kHeightSpeed = 5.0f;  // @ 0x8202C504
+    constexpr float kSettleRate = 3.0f;   // @ 0x825C2EA0
+
+    const float minDistance = ReadPortFloat(0);
+    const float maxDistance = ReadPortFloat(1);
+    const float rate = ReadPortFloat(2);
+    const cmVec4 target = ReadPortVector(3);
+    const float time = rage::cmGetTimeStep();
+
+    cmVec4 position = {ReadSlot(pSample, CAM_SLOT_PLATFORM_X, this), ReadSlot(pSample, CAM_SLOT_PLATFORM_Y, this),
+                       ReadSlot(pSample, CAM_SLOT_PLATFORM_Z, this), 0.0f};
+    const cmVec4 offset = position - target;
+    const cmVec4 targetMotion = target - m_lastTarget;
+    m_lastTarget = target;
+
+    float distance = Length(offset);
+    const cmVec4 direction = offset * (1.0f / distance);
+    const float motion = cmDot3(targetMotion, direction);  // positive when the target approaches the platform
+
+    // Near either limit, move along with the target, more so the closer the limit.
+    const float softZone = (maxDistance - minDistance) * kSoftZone;
+    if (distance < softZone + minDistance) {
+        if (motion > 0.0f) {
+            distance += motion * (1.0f - rage::cmSaturate((distance - minDistance) / softZone));
+        }
+    } else if (distance > maxDistance - softZone) {
+        if (motion < 0.0f) {
+            distance += motion * (1.0f - rage::cmSaturate((maxDistance - distance) / softZone));
         }
     }
-}
-
-/**
- * cmSampleCamActions_P_VelocityFollow_vfn_4 @ 0x82261030 | size: 0x24
- *
- * Delegated GetFloat. If m_delegateFlag is set, delegates to the inner node
- * vtable[4]. Otherwise falls through to cmSimple_vfn_4.
- */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_4(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-
-    if (obj->m_delegateFlag != 0) {
-        void* delegateNode = obj->m_pDelegateNode;
-        void** vtable = *(void***)delegateNode;
-        typedef void (*VFn4)(void*);
-        ((VFn4)vtable[4])(delegateNode);
-        return;
+    if (distance < minDistance) {
+        Approach(&distance, minDistance, rate, time);
+    } else if (distance > maxDistance) {
+        Approach(&distance, maxDistance, rate, time);
     }
-    cmSimple_vfn_4(self, nullptr);
-}
+    position = direction * distance + target;
 
-/**
- * cmSampleCamActions_P_VelocityFollow_vfn_5 @ 0x82261058 | size: 0x30
- *
- * Delegated GetDim. If m_delegateFlag is set, delegates to inner node vtable[13].
- * Otherwise calls own vtable[13].
- */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_5(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-
-    if (obj->m_delegateFlag != 0) {
-        void* delegateNode = obj->m_pDelegateNode;
-        void** vtable = *(void***)delegateNode;
-        typedef void (*VFn13)(void*);
-        ((VFn13)vtable[13])(delegateNode);
-        return;
+    // m_height moves to the target's height at a constant speed, and the platform eases towards m_height.
+    const float heightStep = time * kHeightSpeed;
+    const float heightLeft = std::fabs(m_height - target.y);
+    if (heightStep >= heightLeft) {
+        m_height = target.y;
+    } else {
+        m_height += (target.y - m_height) * (heightStep / heightLeft);
     }
-    void** vtable = *(void***)self;
-    typedef void (*VFn13)(void*);
-    ((VFn13)vtable[13])(self);
+    float height = ReadSlot(pSample, CAM_SLOT_PLATFORM_Y, this);
+    Approach(&height, m_height, kSettleRate, time);
+
+    const cmVec4 newOffset = position - target;
+    const float bearing = std::atan2(newOffset.x, newOffset.z);
+    Approach(&m_bearingOffset, 0.0f, kSettleRate, time);
+
+    position.y = height;
+    WritePlatform(pSample, position, bearing - m_bearingOffset);
 }
 
-/**
- * cmSampleCamActions_P_VelocityFollow_vfn_6 @ 0x82261088 | size: 0x30
- *
- * Delegated SyncPorts. If m_delegateFlag is set, delegates to inner node
- * vtable[6]. Otherwise calls own vtable[14].
- */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_6(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-
-    if (obj->m_delegateFlag != 0) {
-        void* delegateNode = obj->m_pDelegateNode;
-        void** vtable = *(void***)delegateNode;
-        typedef void (*VFn6)(void*);
-        ((VFn6)vtable[6])(delegateNode);
-        return;
-    }
-    void** vtable = *(void***)self;
-    typedef void (*VFn14)(void*);
-    ((VFn14)vtable[14])(self);
-}
-
-/**
- * cmSampleCamActions_P_VelocityFollow_vfn_10 @ 0x8217B188 | size: 0x4C
- *
- * Position update. Calls parent H_SmoothLookAt_LimitedTilt vfn_10, then
- * subtracts the input position from m_velocity, computing relative velocity.
- */
-extern "C" void cmSampleCamActions_P_VelocityFollow_vfn_10(void* self, void* posData) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-
-    cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_10(self, posData);
-
-    const float* inputPos = (const float*)posData;
-    obj->m_velocity[0] -= inputPos[0];
-    obj->m_velocity[1] -= inputPos[1];
-    obj->m_velocity[2] -= inputPos[2];
-    obj->m_velocity[3] -= inputPos[3];
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  cmAction — shared action dispatch / fallback method
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// String anchors (used by rage_DebugLog; NOPed in retail, but preserved for
-// static analysis and symbol cross-referencing).
-//   0x820521A0  "Warning: Can't run action '%s'. Using '%s' as a fallback"
-//   0x820521DC  "Warning: Can't run action '%s'"
-extern "C" const char kWarn_CmAction_UsingFallback[];  // @ 0x820521A0
-extern "C" const char kWarn_CmAction_CantRun[];        // @ 0x820521DC
-
-/**
- * cmAction_RunWithFallback @ 0x82260F90 | size: 0x90
- *
- * Shared action-dispatch method installed at vtable slot 14 (0x38) of many
- * cmAction-derived samplers (cmSampleCamActions::*, etc.). Referenced from
- * vtables 0x82037874 and 0x820378BC (and dozens more via the same pattern).
- *
- * Pattern:
- *   1. vtable[11]  (offset 0x2C) — primary setup / prepare-ports hook.
- *   2. vtable[15]  (offset 0x3C) — primary evaluate (returns bool).
- *   3. If the primary returned true, we're done.
- *   4. Otherwise, if m_pDelegateNode (+0x5C) is set: flip the delegation flag
- *      (+0x58 = 1) so subsequent vfn dispatch reroutes through the fallback
- *      node (see the trampolines at 0x82261030 / 0x82261058 / 0x82261088), and
- *      log a "using fallback" warning with both action names.
- *   5. Otherwise, log a plain "can't run action" warning.
- *
- * In the retail build rage_DebugLog is NOPed so the warnings are suppressed;
- * the side-effect of setting m_delegateFlag is still observable.
- */
-extern "C" void cmAction_RunWithFallback(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;  // base cmAction layout
-    void** vtable = *(void***)self;
-
-    typedef void (*SetupFn)(void*);
-    typedef unsigned char (*EvaluateFn)(void*);
-
-    // vtable[11] — prepare / setup
-    ((SetupFn)vtable[11])(self);
-
-    // vtable[15] — evaluate (returns bool)
-    unsigned char ok = ((EvaluateFn)vtable[15])(self);
-    if (ok != 0) {
-        return;
-    }
-
-    // Primary failed: try fallback delegate if present.
-    void* delegate = obj->m_pDelegateNode;            // +0x5C
-    if (delegate != nullptr) {
-        // +0x58 = delegation active flag
-        obj->m_delegateFlag = 1;
-        const char* delegateName = *(const char**)((char*)delegate + 4);
-        rage_DebugLog(kWarn_CmAction_UsingFallback,
-                      obj->m_actionName, delegateName);
-        return;
-    }
-
-    rage_DebugLog(kWarn_CmAction_CantRun, obj->m_actionName);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Delegation trampolines (inline dispatch stubs that share cmAction_RunWithFallback's
-// flag convention). When m_delegateFlag (+0x58) is set, forward to the delegate
-// node's vtable slot; otherwise fall through to the base behavior.
+// ── Transition actions ───────────────────────────────────────────────────────
 //
-// These are raw tail-call trampolines in the binary. Reproduced here as small
-// C wrappers for documentation — the real hooks would need assembly tail calls
-// to match byte-for-byte.
-// ─────────────────────────────────────────────────────────────────────────────
+// These express the same view with another platform. The transition actions do
+// not blend; the machine does that between actions.
+
+static constexpr uint32_t kFilmSlots =
+    CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE) | CamSlotBit(CAM_SLOT_VERTIGO);
+static constexpr uint32_t kAllFloatSlots = 0x3FFF;
 
 /**
- * cmAction_DispatchSlot4 @ 0x82261030 | size: 0x28
+ * CamSample_ToPlatform @ 0x8217B568 | size: 0x1B0 — All_TransToPlatAttach.
  *
- * If m_delegateFlag set, forward to delegate->vtable[4]; else tail-call to
- * cmSimple_vfn_4 (0x822772A0).
+ * Ports: platform position, yaw. Turns the platform so that the camera is
+ * straight behind it, on its -z side.
  */
-extern "C" void cmAction_DispatchSlot4(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-    if (obj->m_delegateFlag != 0) {
-        void* delegate = obj->m_pDelegateNode;
-        void** dvt = *(void***)delegate;
-        typedef void (*Slot4Fn)(void*);
-        ((Slot4Fn)dvt[4])(delegate);
-        return;
-    }
-    float tmp;
-    cmSimple_vfn_4(self, &tmp);
+void CamSample_ToPlatform(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 platform = pAction->ReadPortVector(0);
+    const float yaw = pAction->ReadPortFloat(1);
+    const cmVec4 position = GetCameraPosition(pSample);
+    const float yawToPlatform = GetYawTo(position, platform);
+    const cmVec4 offset = position - platform;
+
+    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_PITCH));
+    WriteSlot(pSample, CAM_SLOT_ROLL, 0.0f);
+    WriteSlot(pSample, CAM_SLOT_YAW, kPi - yawToPlatform + yaw);
+    WritePlatform(pSample, platform, WrapValueInRange(yawToPlatform + kPi, 0.0f, kTwoPi));
+    WriteOffset(pSample, {0.0f, offset.y, -std::sqrt(offset.z * offset.z + offset.x * offset.x), 0.0f});
+    WriteSlot(pSample, CAM_SLOT_9, 0.0f);
+}
+
+/** CamSample_ToZeroBearingPlatform @ 0x8217B718 | size: 0x178 — All_TransToZeroBearingPlatAttach. Port: platform position. */
+void CamSample_ToZeroBearingPlatform(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 platform = pAction->ReadPortVector(0);
+    const cmVec4 position = GetCameraPosition(pSample);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
+
+    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_PITCH) | CamSlotBit(CAM_SLOT_9));
+    WriteSlot(pSample, CAM_SLOT_ROLL, 0.0f);
+    WriteSlot(pSample, CAM_SLOT_YAW, bearing + yaw);
+    WriteOffset(pSample, position - platform);
+    WritePlatform(pSample, platform, 0.0f);
 }
 
 /**
- * cmAction_DispatchSlot13 @ 0x82261058 | size: 0x30
+ * CamSample_FromPlatform @ 0x8217B890 | size: 0x170 — All_TransFromPlatAttach.
  *
- * If m_delegateFlag set, forward to delegate->vtable[13]; else forward to
- * self->vtable[13] (i.e. call the virtual on self).
+ * Ports: target position, world yaw. Puts the platform under the camera, at the
+ * target's height and facing the target.
  */
-extern "C" void cmAction_DispatchSlot13(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-    typedef void (*Slot13Fn)(void*);
-    if (obj->m_delegateFlag != 0) {
-        void* delegate = obj->m_pDelegateNode;
-        void** dvt = *(void***)delegate;
-        ((Slot13Fn)dvt[13])(delegate);
-        return;
-    }
-    void** vt = *(void***)self;
-    ((Slot13Fn)vt[13])(self);
+void CamSample_FromPlatform(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 target = pAction->ReadPortVector(0);
+    const float yaw = pAction->ReadPortFloat(1);
+    const cmVec4 position = GetCameraPosition(pSample);
+    const float bearing = GetYawTo(position, target);
+
+    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_PITCH) | CamSlotBit(CAM_SLOT_ROLL) |
+                                    CamSlotBit(CAM_SLOT_9));
+    WriteSlot(pSample, CAM_SLOT_YAW, yaw - bearing);
+    WritePlatform(pSample, {position.x, target.y, position.z, 0.0f}, bearing);
+    WriteOffset(pSample, {0.0f, position.y - target.y, 0.0f, 0.0f});
+}
+
+static void WriteTurnedOffset(cmCamSample* pSample, const cmAction* pAction, float angle) {
+    cmVec4 offset = {ReadSlot(pSample, CAM_SLOT_OFFSET_X, pAction), 0.0f,
+                     ReadSlot(pSample, CAM_SLOT_OFFSET_Z, pAction), 0.0f};
+    RotateY(offset, angle);
+    WriteSlot(pSample, CAM_SLOT_OFFSET_X, offset.x);
+    WriteSlot(pSample, CAM_SLOT_OFFSET_Z, offset.z);
+}
+
+/** CamSample_BearingToPlatform @ 0x8217BA00 | size: 0x120 — All_TransBearingToPlatform. Moves the yaw into the bearing. */
+void CamSample_BearingToPlatform(cmCamSample* pSample, const cmAction* pAction) {
+    pSample->m_pOutput->MarkWritten(kAllFloatSlots);
+    const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    WriteTurnedOffset(pSample, pAction, -yaw);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, WrapValueInRange(yaw + bearing, 0.0f, kTwoPi));
+    WriteSlot(pSample, CAM_SLOT_YAW, 0.0f);
+}
+
+/** CamSample_BearingToHead @ 0x8217BB20 | size: 0x120 — All_TransBearingToHead. Moves the bearing into the yaw. */
+void CamSample_BearingToHead(cmCamSample* pSample, const cmAction* pAction) {
+    pSample->m_pOutput->MarkWritten(kAllFloatSlots);
+    const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    WriteTurnedOffset(pSample, pAction, bearing);
+    WriteSlot(pSample, CAM_SLOT_YAW, WrapValueInRange(yaw + bearing, 0.0f, kTwoPi));
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, 0.0f);
 }
 
 /**
- * cmAction_DispatchSlot6 @ 0x82261088 | size: 0x30
+ * CamSample_BearingToHeadMovePlatform @ 0x8217BC40 | size: 0x1A0 — All_TransBearingToHead_MovePlatform.
  *
- * If m_delegateFlag set, forward to delegate->vtable[6]; else forward to
- * self->vtable[14] (slot 0x38 — the "run with fallback" method itself but
- * routed through slot 14's own override in subclasses).
+ * Ports: target position, camera position. Puts the platform under the camera,
+ * at the target's height and facing the target, and keeps the view direction.
  */
-extern "C" void cmAction_DispatchSlot6(void* self) {
-    auto* obj = (cmSampleCamActions_P_VelocityFollow*)self;
-    typedef void (*Slot6Fn)(void*);
-    if (obj->m_delegateFlag != 0) {
-        void* delegate = obj->m_pDelegateNode;
-        void** dvt = *(void***)delegate;
-        ((Slot6Fn)dvt[6])(delegate);
-        return;
-    }
-    void** vt = *(void***)self;
-    ((Slot6Fn)vt[14])(self);
+void CamSample_BearingToHeadMovePlatform(cmCamSample* pSample, const cmAction* pAction) {
+    const cmVec4 target = pAction->ReadPortVector(0);
+    const cmVec4 position = pAction->ReadPortVector(1);
+    pSample->m_pOutput->MarkWritten(kAllFloatSlots);
+    const float oldBearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+
+    const cmCamTunable* pHeightOffset = pongCSActionCamAnim_4870_g(pSample->m_pTunables, "cr_offset");
+    const float heightOffset = pHeightOffset != nullptr ? pHeightOffset->m_value : 0.0f;
+    WriteOffset(pSample, {0.0f, position.y - target.y - heightOffset, 0.0f, 0.0f});
+
+    const float bearing = GetYawTo(position, target);
+    WriteSlot(pSample, CAM_SLOT_YAW, WrapValueInRange(yaw + oldBearing - bearing, 0.0f, kTwoPi));
+    WritePlatform(pSample, {position.x, target.y, position.z, 0.0f}, bearing);
+
+    pSample->m_flags |= 2;
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-//  cmSampleCamActions::H_SmoothLookAt_LimitedTilt::vfn_14 — smooth look-at update
-// ═══════════════════════════════════════════════════════════════════════════════
+// ── Cut actions ──────────────────────────────────────────────────────────────
 
-// Additional externs used by vfn_14.
+/** CamSample_CutCamera @ 0x8217BDE0 | size: 0x8C — C_SwingCut. Centres the camera on its platform. */
+void CamSample_CutCamera(cmCamSample* pSample, const cmAction* /*pAction*/) {
+    WriteSlot(pSample, CAM_SLOT_OFFSET_X, 0.0f);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_OFFSET_Y));
+    WriteSlot(pSample, CAM_SLOT_OFFSET_Z, 0.0f);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_9));
+}
 
-extern "C" {
+/** CamSample_CutPlatform @ 0x8217BE70 | size: 0x88 — P_SwingCut. Moves the platform under the camera. */
+void CamSample_CutPlatform(cmCamSample* pSample, const cmAction* /*pAction*/) {
+    const cmVec4 position = GetCameraPosition(pSample);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_Y));
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
+    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_BEARING));
+}
 
-// cmSampleCamActions_9430_g @ 0x82179430 | size: 0x238
-// Given target position (r4), camera position (r3), and a roll vec (r7),
-// computes rotation deltas (pitch, yaw, roll) into the vec3 at r5.
-void cmSampleCamActions_9430_g(float* outCamPos, float* outEulers,
-                                float* outDelta, void* rollTable, int mode);
+// ── cmAction ─────────────────────────────────────────────────────────────────
 
-// cmSampleCamActions_6E48_g @ 0x82276E48 | size: 0x70
-// Reads a float from a camera output slot: r3=outputNode, r4=slotIndex,
-// r5=actionNode. Returns value in f1.
-float cmSampleCamActions_6E48_g(void* outputNode, int slotIndex,
-                                 void* actionNode);
-
-} // extern "C"
-
-// Static constants referenced from .rdata by vfn_14.
-//   lbl_8202D110 = 0.0f                  (+0x8217B2CC)
-//   lbl_8202C02C = 2*PI                  (wrap range)
-//   0x82079B30   = PI                    (half range, shortest-path test)
-//   lbl_8203708C + 0x14 = "Warning: target == camera in h_smoothlookat"  @0x820375C0 (actually 0x820375C0)
-//   0x825C8084 = 0.2f                    (offset that breaks target==camera)
-
-static constexpr float kSmoothLookAt_Zero      = 0.0f;      // lbl_8202D110
-static constexpr float kSmoothLookAt_WrapRange = 6.2831855f; // lbl_8202C02C  (radians)
-static constexpr float kSmoothLookAt_HalfRange = 3.1415927f; // @ 0x82079B30
-static constexpr float kSmoothLookAt_NudgeY    = 0.2f;      // @ 0x825C8084 — used when target == camera
-static constexpr const char* kWarn_TargetEqCam = "Warning: target == camera in h_smoothlookat";  // @0x820375C0
-
-/**
- * cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_14 @ 0x8217B1D8 | size: 0x378
- *
- * Smooth look-at camera parameter sampler. Each frame, this reads:
- *   port 0: smoothing alpha input (clamped to >= 0, then alpha = max(0, a) - 1.0f
- *           selected through fsel — produces a damping factor).
- *   port 1: target position (vec4)
- *   port 2: desired tilt value (f31)
- *   port 3: tilt smoothing alpha (f29)
- *   port 4: tilt low limit (f28)
- *   port 5: tilt high limit (f30)
- *
- * Then the current camera position is read via cmAction_ReadRotation. If the
- * target and camera positions are bitwise identical (ignoring the sign bit),
- * the function emits the debug warning
- *   "Warning: target == camera in h_smoothlookat"
- * and nudges the target by (0, 0, 0.2) to avoid a zero-length direction
- * vector / NaN in the subsequent look-at computation.
- *
- * cmSampleCamActions_9430_g then computes the pitch/yaw/roll euler deltas
- * required to look from the camera position toward the target. The yaw
- * component is smoothed toward the current slot-13 yaw (read back via
- * cmSampleCamActions_6E48_g), with the desired tilt f31 clamped to
- * [f28, f30] whenever the smoothed yaw leaves that range.
- *
- * Each of the 3 euler components is wrapped through WrapValueInRange into
- * [0, 2*PI) for both current and target, then if one crossed the wrap seam
- * the other is offset by ±2*PI so the subsequent lerp takes the short path.
- *
- * Finally, output = lerp(current, target, alpha) is written back to the
- * camera output via GetSlot() vcalls for slots 1, 3, and 5, setting dirty
- * bits 0x1 | 0x2 | 0x10 | 0x8 | 0x20 (pitch / yaw / roll group).
- */
-extern "C" void cmSampleCamActions_H_SmoothLookAt_LimitedTilt_vfn_14(
-        void* selfNode, void* outputCtx) {
-    auto*         self    = (cmActionNode*)selfNode;
-    cmCamOutput*  output  = ((cmCameraAction*)outputCtx)->m_pCamOutput;
-
-    // --- Read smoothing alpha from port 0.
-    // Pattern: fsel(val, val, 0)  = max(val, 0)        [only when val != NaN]
-    //          then subtract 1.0; fsel(diff, 1.0, max) picks the second arg
-    //          when diff>=0 — i.e. alpha = (val >= 1.0) ? 1.0 : max(val, 0).
-    float alphaIn = cmAction_ReadPortFloat(self, 0);
-    float alphaClampedLo = (alphaIn >= 0.0f) ? alphaIn : 0.0f;
-    float alpha = (alphaClampedLo - 1.0f >= 0.0f) ? 1.0f : alphaClampedLo;
-
-    // --- Read target position from port 1.
-    float targetPos[4];
-    cmAction_ReadPortVec4(targetPos, self, 1);
-
-    // --- Read tilt-limit parameters from ports 2-5.
-    float tiltDesired  = cmAction_ReadPortFloat(self, 2);   // f31
-    float tiltSmoothA  = cmAction_ReadPortFloat(self, 3);   // f29
-    float tiltLow      = cmAction_ReadPortFloat(self, 4);   // f28
-    float tiltHigh     = cmAction_ReadPortFloat(self, 5);   // f30
-
-    // --- Read current camera position/rotation.
-    // cmAction_ReadRotation fills a vec4 at +128 on the PPC stack. For our
-    // purposes this is a 3D position used for the look-at source.
-    float camPos[4];
-    cmAction_ReadRotation(camPos, self);
-
-    // --- Detect target == camera by comparing the three position lanes with
-    // the sign bit masked out (vand with 0x7FFFFFFF SIMD mask, then vcmpeqfp).
-    bool targetEqualsCamera = true;
-    for (int i = 0; i < 3; ++i) {
-        // Mask out sign bit on both sides.
-        union { float f; uint32_t u; } a{targetPos[i]}, b{camPos[i]};
-        if ((a.u & 0x7FFFFFFFu) != (b.u & 0x7FFFFFFFu)) {
-            targetEqualsCamera = false;
-            break;
-        }
+/** cmAction::End @ 0x82260F40 | size: 0x4C */
+void cmAction::End() {
+    m_pPorts = nullptr;
+    if (m_pUnk1C != nullptr) {
+        m_pUnk1C->Reset();
     }
+    OnEnd();
+}
 
-    if (targetEqualsCamera) {
-        rage_DebugLog(kWarn_TargetEqCam);
-        // Nudge target by (0, 0, 0.2) (lane 3 gets 0.0; lane 2 gets the
-        // small offset — matches the stfs f27,112(r1); stfs f27,116(r1);
-        // stfs f0,120(r1) sequence with f0 = 0.2f).
-        targetPos[0] += 0.0f;
-        targetPos[1] += 0.0f;
-        targetPos[2] += kSmoothLookAt_NudgeY;
-        // targetPos[3] gets the v127 w-lane sum; harmless since we only use xyz.
+/** cmAction::Begin @ 0x82260F90 | size: 0xA0 — switches to the fallback if the action cannot run. */
+void cmAction::Begin() {
+    OnBegin();
+    if (CanRun()) {
+        return;
     }
-
-    // --- Compute look-at eulers (pitch/yaw/roll deltas) into localEulers.
-    // cmSampleCamActions_9430_g writes a 3-float delta set into outEulers
-    // (at +80 on the original stack frame).
-    float localEulers[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    float tmpVec[4]      = {0.0f, 0.0f, 0.0f, 0.0f};
-    cmSampleCamActions_9430_g(camPos, targetPos, localEulers, /*rollTable*/ nullptr, 0);
-
-    // --- Smooth yaw toward current slot-13 reading and clamp tilt.
-    float currentYaw = cmSampleCamActions_6E48_g(output, 13, self);
-    localEulers[1] -= currentYaw;                  // stfs f10,84(r1)
-
-    float selfFieldYaw = *(float*)((uint8_t*)self + 96);   // +0x60 yaw state
-    float selfFieldAcc = *(float*)((uint8_t*)self + 100);  // +0x64 smooth acc
-
-    // Clamp desired tilt to [tiltLow, tiltHigh] if current drifts out of band.
-    if ((selfFieldYaw > tiltHigh && tiltDesired > kSmoothLookAt_Zero) ||
-        (selfFieldYaw < tiltLow  && tiltDesired < kSmoothLookAt_Zero)) {
-        tiltDesired = kSmoothLookAt_Zero;
+    if (m_pFallback != nullptr) {
+        m_useFallback = true;
+        rage_DebugLog("Warning: Can't run action '%s'. Using '%s' as a fallback", m_pName, m_pFallback->m_pName);
+    } else {
+        rage_DebugLog("Warning: Can't run action '%s'", m_pName);
     }
+}
 
-    // Integrate tilt smoothing:
-    //   acc += (tiltDesired - acc) * tiltSmoothA
-    //   yaw += acc
-    float tiltDelta = tiltDesired - selfFieldAcc;
-    float newAcc    = selfFieldAcc + tiltDelta * tiltSmoothA;
-    *(float*)((uint8_t*)self + 100) = newAcc;
-
-    float newYaw = selfFieldYaw + newAcc;
-    *(float*)((uint8_t*)self + 96)  = newYaw;
-
-    // Fold tilt into pitch lane (stack+80) and push into stack+112 buffer.
-    float pitchCorr = newYaw + localEulers[0];   // +80
-    localEulers[0]  = pitchCorr;
-    // pitch is stored in tmpVec[0] — read from slot 3 and slot 5 to smooth.
-    tmpVec[0] = pitchCorr;
-    tmpVec[1] = cmSampleCamActions_6E48_g(output, 3, self);
-    tmpVec[2] = cmSampleCamActions_6E48_g(output, 5, self);
-
-    // --- For each of the 3 euler components, wrap both tmpVec (current) and
-    // localEulers (target) into [0, 2*PI). If they are on opposite sides of
-    // the wrap seam, shift one by ±2*PI so the lerp below takes the short path.
-    for (int i = 0; i < 3; ++i) {
-        tmpVec[i]      = WrapValueInRange(tmpVec[i],      kSmoothLookAt_Zero, kSmoothLookAt_WrapRange);
-        localEulers[i] = WrapValueInRange(localEulers[i], kSmoothLookAt_Zero, kSmoothLookAt_WrapRange);
-
-        float cur = tmpVec[i];
-        float tgt = localEulers[i];
-        if (cur < kSmoothLookAt_HalfRange) {
-            if (tgt > cur + kSmoothLookAt_HalfRange) {
-                localEulers[i] = tgt - kSmoothLookAt_WrapRange;
-            }
-        } else if (cur > kSmoothLookAt_HalfRange) {
-            float diff = cur - kSmoothLookAt_HalfRange;
-            if (localEulers[i] < diff) {
-                localEulers[i] = localEulers[i] + kSmoothLookAt_WrapRange;
-            }
-        }
+/** cmAction::SetPorts @ 0x82261030 | size: 0x24 */
+void cmAction::SetPorts(const cmPortArray* pPorts) {
+    if (m_useFallback) {
+        m_pFallback->SetPorts(pPorts);
+    } else {
+        SetBlockPorts(pPorts);
     }
+}
 
-    // --- Lerp: out = current + (target - current) * alpha_vec(w-lane broadcast)
-    // The original broadcasts the w-lane of (alpha, alpha, alpha, alpha)
-    // from a +144 stack buffer where only +144 received `alpha`. Every lane
-    // therefore gets the scalar alpha.
-    float lerped[4];
-    for (int i = 0; i < 3; ++i) {
-        lerped[i] = tmpVec[i] + (localEulers[i] - tmpVec[i]) * alpha;
+/** cmAction::BeginSample @ 0x82261058 | size: 0x30 */
+void cmAction::BeginSample(cmCamSample* pSample) {
+    if (m_useFallback) {
+        m_pFallback->OnBeginSample(pSample);  // slot 13, unlike Sample below
+    } else {
+        OnBeginSample(pSample);
     }
-    lerped[3] = 0.0f;
+}
 
-    // --- Write lerped[0..2] to slots 1, 3, 5 via GetSlot() vcalls, OR in
-    // dirty bits 0x1 | 0x2 | 0x10 | 0x8 | 0x20.
-    void*  cmNode     = output->m_pNode;
-    void** cmVtable   = *(void***)cmNode;
-    // Two back-to-back writes to the flags word BEFORE slot 1 vcall:
-    //   flags |= 0x1;
-    //   flags |= 0x2;
-    output->m_dirtyFlags |= 0x1;
-    output->m_dirtyFlags |= 0x2;
-
-    // Slot 1 (pitch).
-    {
-        float* slotPtr = (float*)((GetSlotFn)cmVtable[1])(cmNode, 1);
-        *slotPtr = lerped[0];
-        output->m_dirtyFlags |= 0x10;
-    }
-    // Slot 3 (yaw).
-    {
-        // Vtable may have been reloaded; refetch for safety (matches
-        // "lwz r3,0(r31); bctrl" pattern where r31 was reloaded).
-        cmVtable  = *(void***)cmNode;
-        float* slotPtr = (float*)((GetSlotFn)cmVtable[1])(cmNode, 3);
-        *slotPtr = lerped[1];
-        output->m_dirtyFlags |= 0x8;
-    }
-    // Slot 5 (roll).
-    {
-        cmVtable  = *(void***)cmNode;
-        float* slotPtr = (float*)((GetSlotFn)cmVtable[1])(cmNode, 5);
-        *slotPtr = lerped[2];
-        output->m_dirtyFlags |= 0x20;
+/** cmAction::Sample @ 0x82261088 | size: 0x30 */
+void cmAction::Sample(cmCamSample* pSample) {
+    if (m_useFallback) {
+        m_pFallback->Sample(pSample);
+    } else {
+        OnSample(pSample);
     }
 }

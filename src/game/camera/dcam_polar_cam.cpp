@@ -1,216 +1,109 @@
 /**
- * dcam_polar_cam.cpp — rage::dcamPolarCam virtual method implementations
+ * dcam_polar_cam.cpp — Debug camera that orbits a target
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * dcamPolarCam is a polar-coordinate debug camera used during development.
- * It provides orbit/zoom/pan controls mapped to gamepad buttons and renders
- * debug HUD text showing the control bindings.
- *
- * Vtable: rage::dcamPolarCam @ 0x82056E04
- *
- * Implemented here:
- *   vfn_6  @ 0x8227E1A8 | size: 0x160 — SetFromCameraParams (copy matrix + compute angles)
- *   vfn_7  @ 0x823F77D0 | size: 0xAC  — ComputeTargetPosition (SIMD lerp + normalize)
- *   vfn_8  @ 0x823F7B08 | size: 0x11C — RenderDebugHUD (draw control hint text)
- *   vfn_9  @ 0x8227DD98 | size: 0x124 — RenderDebugOverlay (draw separator + labels)
+ * Not decompiled: LookAt, Update, SetPolar and the matrix update at 0x823F7880.
  */
 
-#include <cstdint>
-#include <cstddef>
-#include <cstring>
+#include "dcam_polar_cam.hpp"
+
 #include <cmath>
+#include <string>
 
-// ── dcamPolarCam instance layout ────────────────────────────────────────────
-//
-//   +0x00   void*    vtable
-//   +0x10   uint8_t  m_bFlipAzimuth     — azimuth direction flag
-//   +0x34   float    m_fAzimuthAngle    — current azimuth (radians)
-//   +0x38   float    m_fInclineAngle    — current incline (radians)
-//   +0x3C   float    m_fDistance         — distance from target
-//   +0x40   float    m_fElevation        — elevation offset
-//   +0x50   float[4] m_vTargetPos       — target position (vec4, 16-byte aligned)
-//   +0x60   uint32_t m_pLookAtTarget    — pointer to look-at target object
-//   +0x64   uint8_t  m_bHasTarget       — non-zero if look-at target is valid
-//   +0x6C   float    m_fAzimuthSpeed    — azimuth rotation speed
-//   +0xD0   float[16] m_mViewMatrix     — 4x4 view matrix (4 rows of vec4)
-//   +0x100  float[4] m_vDeltaOffset     — delta offset vector (SIMD)
+using rage::cmVec4;
 
-// ── External dependencies ───────────────────────────────────────────────────
+// Draws text with a shadow and returns the y of the next line. In rage/data/rage_dat.cpp.
+int DrawDebugText(int x, int y, const char* text, uint32_t color);  // @ 0x8227DEC0
 
 extern "C" {
-
-// phBoundCapsule_DD20_fw @ 0x8227DD20 — angle normalization (wraps to [-PI, PI])
-// Takes f1 = angle, returns f1 = normalized angle
-extern float phBoundCapsule_DD20_fw(float angle);
-
-// rage_0000 @ 0x82150000 — converts float opacity to ARGB alpha byte
-extern uint32_t rage_0000(float opacity);
-
-// dcamPolarCam_DEC0 @ 0x8227DEC0 — debug text rendering helper
-// Draws a line of text at position (r3=textObj, r4=x, r5=string, r6=color)
-extern int32_t dcamPolarCam_DEC0(void* textObj, int32_t x, const char* text, uint32_t color);
-
-// Global debug text renderer object
-// @ 0x825EBC3C (.data, 4 bytes) — loaded via lis(-32161) + (-17348)
-extern void* lbl_825EBC3C;  // g_pDebugTextRenderer
-
-// GPU fence counter
-// @ 0x825EB97C (.data, 4 bytes)
-extern int32_t lbl_825EB97C;  // g_nGPUFenceCounter
-
-// GPU device pointer (for fence signal)
-// @ 0x825EB988 (.data, 4 bytes)
-extern void* lbl_825EB988;  // g_pGrcGPUDevice
-
-// .rdata float constants
-extern const float lbl_82079BE0;  // PI/180 (degrees to radians conversion factor)
-extern const float lbl_8202D184;  // 3.0f (used as SIMD splat for lerp factor)
-
-// .rdata string constants for debug HUD
-extern const char lbl_82074ABC[];  // "L1 & R1: zoom in/out"
-extern const char lbl_82074AD4[];  // "L2 & R2: up/down"
-extern const char lbl_82074AE8[];  // "lLeft & lRight: azimuth left/right"
-extern const char lbl_82074B0C[];  // "lUp & lDown: incline left/right"
-
-// Stack check helper
-extern void _RtlCheckStack12(void);
-
-} // extern "C"
-
-
-/**
- * dcamPolarCam_vfn_6_impl @ 0x8227E1A8 | size: 0x160
- *
- * SetFromCameraParams — copies a 4x4 camera matrix from the parameter block
- * into the dcamPolarCam's view matrix, computes the azimuth and incline
- * angles from the matrix, and optionally applies a delta offset from the
- * look-at target.
- *
- * Parameters:
- *   this (r3) — dcamPolarCam instance
- *   params (r4) — camera parameter block:
- *     +0x00  float[4]  row0 (right vector)
- *     +0x10  float[4]  row1 (up vector)
- *     +0x20  float[4]  row2 (forward vector)
- *     +0x30  float[4]  row3 (position)
- *     +0x00  float     m_fFOV (at offset 0, reused)
- *     +0x04  float     m_fAzimuthHint
- *     +0x08  float     m_fInclineHint
- *     +0x14  float     m_fElevationHint
- *     +0x24  float     m_fDistanceHint
- *     +0x28  float     m_fAzimuthAlt
- */
-void dcamPolarCam_vfn_6_impl() __asm__("dcamPolarCam_vfn_6");
-void dcamPolarCam_vfn_6_impl() {
-    // This function is SIMD-heavy and operates on 16-byte aligned vectors.
-    // The original copies 4 vec4 rows from params into this+208 (m_mViewMatrix),
-    // then computes azimuth/incline from the forward vector components.
-    //
-    // On the host platform, the debug camera is not active, so this is
-    // effectively a no-op. The full SIMD implementation would require
-    // matching the exact AltiVec → SSE translation for the matrix copy
-    // and angle extraction.
-    //
-    // TODO: Full SIMD lift when debug camera is needed for development.
+// Counts the open 2D passes, and sets the device up for the first.
+void rage_0000(void);          // @ 0x82150000
+extern int32_t lbl_825EB97C;   // number of open 2D passes
+extern void* g_binkVideoPlayer;  // @ 0x825EB988, really the graphics device
 }
 
-
-/**
- * dcamPolarCam_vfn_7_impl @ 0x823F77D0 | size: 0xAC
- *
- * ComputeTargetPosition — computes the camera's target position by
- * interpolating between the current position and the view matrix's
- * forward direction, then normalizing the result.
- *
- * Uses SIMD (AltiVec) for:
- *   1. Splat the lerp factor from params[+16] * degToRad
- *   2. vmaddfp: target = viewDir * factor + currentPos
- *   3. vsubfp: delta = target - currentPos
- *   4. vmsum3fp128: dot = dot3(delta, delta)
- *   5. vrsqrtefp + Newton-Raphson refinement for normalize
- *   6. Store normalized distance into this+52 (m_fAzimuthAngle)
- *   7. Store currentPos into this+80 (m_vTargetPos)
- */
-void dcamPolarCam_vfn_7_impl() __asm__("dcamPolarCam_vfn_7");
-void dcamPolarCam_vfn_7_impl() {
-    // SIMD-heavy vector math: lerp + normalize.
-    // The debug camera computes a smooth interpolation toward the target.
-    //
-    // On the host platform, the debug camera is not active.
-    // TODO: Full SIMD lift when debug camera is needed.
+/** SafeAcos @ 0x8227DD20 | size: 0x78 */
+static float SafeAcos(float x) {
+    if (x > -1.0f) {
+        return x < 1.0f ? std::acos(x) : 0.0f;
+    }
+    return 3.1415927f;
 }
 
-
 /**
- * dcamPolarCam_vfn_8_impl @ 0x823F7B08 | size: 0x11C
+ * dcamPolarCam::SetMatrix @ 0x8227E1A8 | size: 0x160
  *
- * RenderDebugHUD — draws debug camera control hints on screen.
- * Converts the current opacity (f1) to an ARGB color, then calls
- * dcamPolarCam_DEC0 four times to render:
- *   "L1 & R1: zoom in/out"
- *   "L2 & R2: up/down"
- *   "lLeft & lRight: azimuth left/right"
- *   "lUp & lDown: incline left/right"
- *
- * After rendering, decrements the global GPU fence counter and signals
- * the GPU device if the counter reaches zero.
- *
- * Parameters:
- *   this (r3) — unused (debug camera doesn't need instance state)
- *   textObj (r4) — text rendering context
- *   opacity (f1) — text opacity (0.0 = transparent, 1.0 = opaque)
- *   r5 — additional context pointer
+ * Puts the camera at a matrix, with the target at the default distance in front of it.
  */
-void dcamPolarCam_vfn_8_impl() __asm__("dcamPolarCam_vfn_8");
-void dcamPolarCam_vfn_8_impl() {
-    // This function renders debug HUD text for the polar camera controls.
-    // It's only active when the debug camera is enabled during development.
-    //
-    // The implementation:
-    // 1. Converts opacity float to alpha byte: alpha = (int)(opacity * degToRad)
-    //    Then packs as 0xAAFFFFFF (alpha in high byte, white text)
-    // 2. Calls dcamPolarCam_DEC0 four times with the control hint strings
-    // 3. Decrements g_nGPUFenceCounter; if it hits 0, signals the GPU device
-    //    via vtable slot 101 (byte offset +404)
-    //
-    // On the host platform, debug camera HUD is not rendered.
-    // Decrement the fence counter to maintain engine state consistency.
-    lbl_825EB97C--;
-    if (lbl_825EB97C == 0 && lbl_825EB988 != nullptr) {
-        // Signal GPU device — vtable[101](device, 1)
-        void** vtable = *reinterpret_cast<void***>(&lbl_825EB988);
-        typedef void (*SignalFn)(void*, int);
-        SignalFn signalFn = reinterpret_cast<SignalFn>(vtable[101]);
-        signalFn(lbl_825EB988, 1);
+void dcamPolarCam::SetMatrix(const rage::cmMatrix34* pMatrix) {
+    const cmVec4& xAxis = pMatrix->m_aRows[0];
+    const cmVec4& yAxis = pMatrix->m_aRows[1];
+    const cmVec4& zAxis = pMatrix->m_aRows[2];
+
+    m_matrix = *pMatrix;
+    m_unk64 = false;
+    if (m_pTrackPosition != nullptr) {
+        m_matrix.m_aRows[3] = m_matrix.m_aRows[3] - *m_pTrackPosition;
+    }
+
+    m_distance = m_defaultDistance;
+    m_followAzimuth = 0.0f;
+    m_target = zAxis * -m_defaultDistance + pMatrix->m_aRows[3];
+
+    m_azimuth = SafeAcos(xAxis.x);
+    if (m_zUp ? xAxis.y < 0.0f : xAxis.z > 0.0f) {
+        m_azimuth = -m_azimuth;
+    }
+
+    if (m_zUp) {
+        m_incline = -SafeAcos(zAxis.z);
+    } else {
+        m_incline = -SafeAcos(yAxis.y);
+        if (zAxis.y > 0.0f) {
+            m_incline = -m_incline;
+        }
     }
 }
 
-
 /**
- * dcamPolarCam_vfn_9_impl @ 0x8227DD98 | size: 0x124
+ * dcamPolarCam::FrameSphere @ 0x823F77D0 | size: 0xAC
  *
- * RenderDebugOverlay — draws a separator line and label text for the
- * debug camera overlay. Calls the camera's vtable[10] (GetName) to get
- * the camera name string, then fills a buffer with '-' characters
- * (separator line) and renders both via dcamPolarCam_DEC0.
- *
- * Parameters:
- *   this (r3) — dcamPolarCam instance (vtable used for GetName)
- *   textObj (r4) — text rendering context
- *   r5 — additional context pointer
- *   opacity (f1) — text opacity
+ * Targets a sphere from twice its radius. The distance is measured along the
+ * z axis of the matrix, so a negative radius gives a positive distance too.
  */
-void dcamPolarCam_vfn_9_impl() __asm__("dcamPolarCam_vfn_9");
-void dcamPolarCam_vfn_9_impl() {
-    // This function renders the debug camera overlay header:
-    // 1. Converts opacity to ARGB color (same as vfn_8)
-    // 2. Calls vtable[10] (GetName) on this to get the camera name
-    // 3. Computes strlen of the name
-    // 4. Allocates a stack buffer of that length filled with '-' chars
-    // 5. Calls dcamPolarCam_DEC0 twice:
-    //    - First with the separator line ("----...")
-    //    - Second with the camera name
-    //
-    // On the host platform, debug camera overlay is not rendered.
-    // No-op implementation.
+void dcamPolarCam::FrameSphere(const dcamSphere* pSphere) {
+    const cmVec4 center = pSphere->m_center;
+    const cmVec4 position = m_matrix.m_aRows[2] * (pSphere->m_radius * 2.0f) + center;
+    const cmVec4 offset = position - center;
+    m_distance = std::sqrt(cmDot3(offset, offset));
+    m_target = center;
+}
+
+static uint32_t GetTextColor(float opacity) {
+    return static_cast<uint32_t>(static_cast<int32_t>(opacity * 255.0f)) << 24 | 0xFFFFFF;
+}
+
+/** dcamPolarCam::DrawHelp @ 0x823F7B08 | size: 0x11C */
+void dcamPolarCam::DrawHelp(int x, int y, float opacity) {
+    rage_0000();
+    const uint32_t color = GetTextColor(opacity);
+    y = DrawDebugText(x, y, "L1 & R1: zoom in/out", color);
+    y = DrawDebugText(x, y, "L2 & R2: up/down", color);
+    y = DrawDebugText(x, y, "lLeft & lRight: azimuth left/right", color);
+    DrawDebugText(x, y, "lUp & lDown: incline left/right", color);
+
+    if (--lbl_825EB97C == 0) {
+        // The device starts with a table of functions that set its render states.
+        using SetRenderStateFn = void (*)(void* pDevice, int32_t value);
+        reinterpret_cast<SetRenderStateFn>(static_cast<void**>(g_binkVideoPlayer)[101])(g_binkVideoPlayer, 1);
+    }
+}
+
+/** dcamPolarCam::DrawTitle @ 0x8227DD98 | size: 0x124 — the name, underlined with dashes. */
+void dcamPolarCam::DrawTitle(int x, int y, float opacity) {
+    const uint32_t color = GetTextColor(opacity);
+    y = DrawDebugText(x, y, GetName(), color);
+    const char* const pName = GetName();
+    const std::string underline(pName != nullptr ? std::char_traits<char>::length(pName) : 0, '-');
+    DrawDebugText(x, y, underline.c_str(), color);
 }

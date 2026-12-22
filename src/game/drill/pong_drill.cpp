@@ -1,1028 +1,414 @@
-// pong_drill.cpp — Training drill implementations | Rockstar Presents Table Tennis (Xbox 360, 2006)
-
 /**
- * Training Drill Classes Implementation
- * Rockstar Presents Table Tennis (Xbox 360)
- */
-
-#include "pong_drill.hpp"
-#include "globals.h"
-#include "game/pong_strings.hpp"
-#include <stdio.h>
-#include <math.h>
-
-// External function declarations
-extern "C" {
-    void ProcessPageGroupInput(int param1, int param2, const char* param3, int param4);
-    void NotifyUIEvent(int eventId, int flags, int param3, int param4);  // pg_E6E0 @ 0x8225E6E0
-    void SetTrainingState(void* pStateMachine, int nState);             // atSingleton_E9F8_w @ 0x821EE9F8
-    void rage_debugLog(const char* message);
-    void xmlNodeStruct_vfn_2(void* self);  // @ base class PostLoadProperties
-}
-
-// External globals
-extern struct SinglesNetworkClient* g_singles_network_client;  // @ 0x82036614
-extern void  ComputeNetworkHash(void* networkClient, int numSuccesses);
-
-// Game state globals
-extern struct pongGameState* g_pGameState;   // @ SDA+25648 (0x82606430) — player/game state manager
-extern void*      g_pTrainingStateMachine;   // @ 0x8271A34C — training HSM singleton
-extern pongTrainingDrill* g_pTrainingData;  // @ 0x8271A31C — training drill data manager
-extern uint32_t*  g_pDrillSaveData;          // @ 0x8271A35C — drill high-score save array
-
-// PRNG state (Multiply-With-Carry LCG)
-extern uint32_t   g_prngState[2];            // @ 0x825CA2C8 — [0]=seed, [1]=carry
-extern float      g_fPrngNormalize;          // @ 0x82079E68 — 1.0f / 2^23, scales 23-bit int to [0,1)
-
-// Drill score scaling constant
-extern float      g_fDrillScoreScale;        // @ 0x8202C504 — multiplier for bonus score computation
-
-/**
- * pongTrainingDrill::Init
- * @ 0x8210CDB8 | size: 0x30
- * 
- * Initializes/resets the training drill to default state.
- * Sets all counters to zero, loads default time limit, and resets target index.
- * 
- * Assembly details:
- *   - Loads float constant from 0x825C5938
- *   - Initializes 7 fields to known values
- *   - Sets target index to -1 (no target)
- */
-void pongTrainingDrill::Init() {
-    // Initialize counters and state
-    m_numAttempts = 0;
-    m_numSuccesses = 0;
-    m_prevSuccesses = 0;
-    m_numFailures = 0;
-    
-    // Load default time limit from data section @ 0x825C5938
-    // Original: lis r10,-32164; lfs f0,22840(r10)
-    // Value is -1.0f (sentinel "no time limit") per float_constants.txt.
-    m_timeRemaining = -1.0f;
-    
-    m_completionFlag = 0;
-    m_targetIndex = 0xFFFFFFFF;  // -1 = no target selected
-}
-
-/**
- * pongTrainingDrill::SetConfig
- * @ 0x8210CDA0 | size: 0x8 (vfn_1)
+ * pong_drill.cpp — base class of the training drills
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Stores the drill configuration pointer at +32 (m_pConfig).
+ * The drills are in drill_movement.cpp, drill_shots.cpp, drill_charging.cpp and
+ * drill_spin.cpp.
  */
-void pongTrainingDrill::SetConfig(pongTrainingDrillConfig* pConfig) {
+#include "game/drill/drill_internal.hpp"
+
+#include <cstring>
+
+#include "game/pong_controls.hpp"
+#include "ui/hud.hpp"
+
+extern void game_E848(void* unlocks, int controller, int group, const char* name, int value,
+                      int force);                                       // @ 0x821EE848
+extern void atSingleton_E9F8_w(void* unlocks, int reason);              // @ 0x821EE9F8
+extern void util_94B8(void* fade, int unk1, int unk2, const void* rectA, const void* rectB);  // @ 0x823794B8
+
+extern void* lbl_8271A34C;                      // @ 0x8271A34C  unlock manager
+extern void* lbl_826063A4;                      // @ 0x826063A4  not identified; flag at +0x220
+extern ControllerRecords* g_pPlayerRecords;     // @ 0x8271A31C
+extern const uint8_t g_defaultViewportRect[16]; // @ 0x8261A0C0  zeros
+
+namespace {
+
+const float kShortTimer = 0.1f;                 // @ 0x8202CFE8
+const int kMaxRating = 5;
+
+void SetUnkFlag220(bool value) {
+    static_cast<uint8_t*>(lbl_826063A4)[0x220] = value;
+}
+
+}  // namespace
+
+/** game_CB88 @ 0x8210CB88 | size: 0x48 */
+int RoundToInt(float value) {
+    return static_cast<int>(value < 0.0f ? value - 0.5f : value + 0.5f);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Set-up and life of a drill
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** pongTrainingDrill::SetConfig @ 0x8210CDA0 | size: 0x8 */
+void pongTrainingDrill::SetConfig(gdTrainingDrillData* pConfig) {
     m_pConfig = pConfig;
 }
 
-/**
- * pongTrainingDrill::CallInit
- * @ 0x8210CDA8 | size: 0x10 (vfn_2)
- *
- * Thin thunk: dispatches to vtable slot 3 (Init) via virtual call.
- * Original loads vtable[12/4]=vtable[3] and jumps through CTR.
- */
+/** pongTrainingDrill::CallInit @ 0x8210CDA8 | size: 0x10 */
 void pongTrainingDrill::CallInit() {
-    // vtable slot 3 (byte offset 12) → Init()
-    (*(void(**)(pongTrainingDrill*))((*(void***)this) + 3))(this);
+    Init();
 }
 
-/**
- * pongTrainingDrill::OnEnd
- * @ 0x8210D098 | size: 0x4C (vfn_6)
- *
- * Decrements m_timeRemaining by the elapsed time (f1). When the timer
- * hits zero or below, reloads the default time from data (@ 0x825C5938)
- * and broadcasts UI event 16 with channel 64. Early-returns if already
- * expired or still above zero after decrement.
- *
- * @param fDelta  Elapsed time (PowerPC FP arg in f1)
- */
-void pongTrainingDrill::OnEnd(float fDelta) {
-    // Load pre-expiry threshold from .rdata @ 0x8202CFE8 (float 0.0f)
-    const float kExpiredThreshold = 0.0f;  // lbl_8202CFE8
+/** pongTrainingDrill::Init @ 0x8210CDB8 | size: 0x30 */
+void pongTrainingDrill::Init() {
+    m_timer = -1.0f;
+    m_numTries = 0;
+    m_numSuccesses = 0;
+    m_successesAtTryStart = 0;
+    m_rating = 0;
+    m_isMissReported = false;
+    m_targetIndex = -1;
+}
 
-    // If already expired, nothing to do
-    if (m_timeRemaining <= kExpiredThreshold) {
+/** pongTrainingDrill::Begin @ 0x8210CDE8 | size: 0x208 */
+void pongTrainingDrill::Begin() {
+    Init();
+
+    TrainingHud_SetDrill(*g_pTrainingHud, GetType());
+    TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries);
+    TrainingHud_SetSuccesses(*g_pTrainingHud, 0);
+    TrainingHud_SetValue(*g_pTrainingHud, "HUDranking", 0);
+    g_pTrainingHud->ShowServeMeter(0.0f, false);
+
+    // The serve drills turn the reticle on when the serve meter is shown.
+    if (GetType() != DRILL_SERVE_METER && GetType() != DRILL_SERVE_AIM) {
+        const bool isEnabled = IsReticleEnabled();
+        if (drillPlayerView::Reticle* reticle = ActivePlayer()->m_pReticle) {
+            reticle->m_isEnabled = isEnabled;
+        }
+    }
+
+    SetUnkFlag220(GetUnk19());
+    g_pTableTargets->m_wasHit = false;
+    g_pTableTargets->m_isOnTable = true;
+    g_pTableTargets->m_unk16 = true;
+    g_pTableTargets->m_isVisible = HasTableTargets();
+
+    if (!ScreenFade()->IsRunning()) {
+        util_94B8(lbl_8271A320, 2, 1, g_defaultViewportRect, g_defaultViewportRect);
+    }
+    SendDrillMessage(MESSAGE_DRILL_BEGIN);
+}
+
+/** pongTrainingDrill::End @ 0x8210CFF0 | size: 0xA4 */
+void pongTrainingDrill::End(pongDrillShot* /*pShot*/) {
+    SendDrillMessage(MESSAGE_DRILL_END);
+    HideReticle();
+    UpdateRating(true);
+    UnlockReward();
+    atSingleton_E9F8_w(lbl_8271A34C, 5);
+}
+
+/** pongTrainingDrill::Update @ 0x8210D098 | size: 0x4C */
+void pongTrainingDrill::Update(float seconds) {
+    SendTimerEventWhenDue(seconds);
+}
+
+/** pongTrainingDrill::IsFinished @ 0x8210D0E8 | size: 0x40 */
+bool pongTrainingDrill::IsFinished(uint8_t* pPassed) {
+    if (m_numTries < m_pConfig->m_totalNumTries) {
+        return false;
+    }
+    *pPassed = m_numSuccesses >= m_pConfig->m_minNumSuccesses;
+    return true;
+}
+
+/** pongTrainingDrill::IncreaseNumTries @ 0x8210D128 | size: 0x164 */
+void pongTrainingDrill::IncreaseNumTries(int count) {
+    if (GetType() != DRILL_SOFT_SHOT && m_numTries > 0 && m_successesAtTryStart == m_numSuccesses) {
+        ReportMiss();
+    }
+    m_successesAtTryStart = m_numSuccesses;
+    m_isMissReported = false;
+    m_numTries += count;
+
+    SetUnkFlag220(GetUnk19());
+    SetUpTableTargets();
+    TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries - m_numTries + 1);
+
+    if (GetUnk32()) {
+        SendDrillMessage(MESSAGE_23);
+    } else {
+        SendDrillMessage(MESSAGE_0F);
+        SendDrillMessage(MESSAGE_24);
+    }
+    SendDrillMessage(MESSAGE_NEXT_TRY);
+}
+
+/** pongTrainingDrill::StartShortTimer @ 0x8210D310 | size: 0x10 */
+void pongTrainingDrill::StartShortTimer() {
+    m_timer = kShortTimer;
+}
+
+/** pongTrainingDrill::SetUpTableTargets @ 0x8210D380 | size: 0x7C */
+void pongTrainingDrill::SetUpTableTargets() {
+    if (HasTableTargets() && GetType() != DRILL_MOVEMENT) {
+        g_pTableTargets->SelectSet(m_pConfig->m_tableTargetSetId, -1, 1);
+    }
+}
+
+/** pongTrainingDrill::IncreaseNumSuccesses @ 0x8210D400 | size: 0x84 */
+void pongTrainingDrill::IncreaseNumSuccesses(int count) {
+    m_numSuccesses += count;
+    const int maximum = m_pConfig->m_totalNumTries;
+    if (m_numSuccesses > maximum) {
+        rage_debugLog("pongTrainingDrill::IncreaseNumSuccesses() - winning more than total possible, "
+                      "something is wrong");
+        m_numSuccesses = maximum;
+    }
+    TrainingHud_SetSuccesses(*g_pTrainingHud, m_numSuccesses);
+    pg_E480(MESSAGE_SUCCESS, kSendNow, "i", 1);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rating
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** pongTrainingDrill::UpdateRating @ 0x8210D488 | size: 0x144 */
+void pongTrainingDrill::UpdateRating(bool save) {
+    const int required = m_pConfig->m_minNumSuccesses;
+    if (m_numSuccesses < required) {
         return;
     }
 
-    // Decrement remaining time by elapsed delta
-    m_timeRemaining -= fDelta;
+    const int range = m_pConfig->m_totalNumTries - required;
+    if (range == 0) {
+        m_rating = kMaxRating;
+    } else {
+        const float fraction = static_cast<float>(m_numSuccesses - required) / static_cast<float>(range);
+        const int rating = RoundToInt(std::floor(fraction * 5.0f));
+        m_rating = rating < 1 ? 1 : rating;
+    }
 
-    // If we've just crossed to zero, reset and fire UI event 16
-    if (m_timeRemaining > kExpiredThreshold) {
+    if (save) {
+        SaveRatingIfBetter();
+    }
+}
+
+void pongTrainingDrill::SaveRatingIfBetter() {
+    int32_t& best = static_cast<drillRatingTable*>(g_pDrillRatings)
+                        ->m_ratings[g_pPlayerRecords->m_activeIndex][GetType()];
+    if (best < m_rating) {
+        best = m_rating;
+        SendDrillMessage(MESSAGE_BEST_RATING);
+    }
+}
+
+/** pongTrainingDrill::UnlockReward @ 0x8210D5D0 | size: 0x90 */
+void pongTrainingDrill::UnlockReward() {
+    const char* const name = GetUnlockDrillName();
+    if (name == nullptr || name[0] == '\0') {
+        return;
+    }
+    const uint32_t controller = static_cast<uint32_t>(g_pPlayerRecords->m_activeIndex);
+    if (controller <= 3) {
+        game_E848(lbl_8271A34C, static_cast<int>(controller), 5, name, 0x95, 0);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shots of the robot
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** pongTrainingDrill::SetUpShot @ 0x8210D290 | size: 0x80 */
+void pongTrainingDrill::SetUpShot(pongDrillShot* pShot) {
+    SetUpBallSpeed(pShot);
+    SetUpBallSpin(pShot);
+    pShot->m_kickPitchOffset = m_pConfig->m_kickPitchOffset;
+    ChooseRobotTarget(pShot);
+}
+
+/** pongTrainingDrill::SetUpBallSpeed @ 0x8210D660 | size: 0xD4. Leaves the speed alone without a valid range. */
+void pongTrainingDrill::SetUpBallSpeed(pongDrillShot* pShot) {
+    const float minimum = m_pConfig->m_minBallSpeed;
+    const float maximum = m_pConfig->m_maxBallSpeed;
+    if (!(minimum > 0.0f && maximum > 0.0f && minimum <= maximum)) {
+        return;
+    }
+    pShot->m_speed =
+        minimum == maximum ? minimum : std::fma(maximum - minimum, RandomFraction(), minimum);
+}
+
+/** pongTrainingDrill::SetUpBallSpin @ 0x8210D738 | size: 0x174. Spin along one axis, in a random direction. */
+void pongTrainingDrill::SetUpBallSpin(pongDrillShot* pShot) {
+    const int spinType = RandomIndex(SPIN_GOAL_COUNT);
+
+    const float minimum = m_pConfig->m_minBallSpin;
+    const float maximum = m_pConfig->m_maxBallSpin;
+    const float amount = minimum == maximum ? minimum : RandomInRange(minimum, maximum);
+
+    float spin[4] = {};     // the original leaves the fourth value uninitialised
+    switch (spinType) {
+    case SPIN_X_NEGATIVE: spin[0] = -amount; break;
+    case SPIN_X_POSITIVE: spin[0] = amount; break;
+    case SPIN_Y_POSITIVE: spin[1] = amount; break;
+    case SPIN_Y_NEGATIVE: spin[1] = -amount; break;
+    default:
+        rage_debugLog("pongTrainingDrill::SetUpBallSpin() - unknown spin type [%d]", spinType);
+        break;
+    }
+    std::memcpy(pShot->m_spin, spin, sizeof(spin));
+}
+
+void pongTrainingDrill::UseRobotTarget(pongDrillShot* pShot, int index) {
+    m_targetIndex = index;
+    pShot->m_target = m_pConfig->m_robotTargets[index];
+}
+
+/** pongTrainingDrill::ChooseRobotTarget @ 0x8210D8B0 | size: 0x230 */
+void pongTrainingDrill::ChooseRobotTarget(pongDrillShot* pShot) {
+    constexpr int kTargetCount = gdTrainingDrillData::kRobotTargetCount;
+
+    // The easy shots go to the target in the middle.
+    if (m_numTries <= m_pConfig->m_numEasyShots) {
+        for (int i = 0; i < kTargetCount; i++) {
+            if (m_pConfig->m_robotTargets[i].x == 0.0f) {
+                UseRobotTarget(pShot, i);
+                return;
+            }
+        }
+        rage_debugLog("pongTrainingDrill::ChooseRobotTarget() - unable to find centered target, pick first one");
+        UseRobotTarget(pShot, 0);
         return;
     }
 
-    // Reload default time limit from data (@ 0x825C5938) and notify UI
-    extern float g_fDrillDefaultTime;   // @ 0x825C5938
-    m_timeRemaining = g_fDrillDefaultTime;
-    NotifyUIEvent(16, 64, 0, 0);
-}
-
-/**
- * pongTrainingDrill::OnReset
- * @ 0x8210D0E8 | size: 0x40 (vfn_7)
- *
- * Writes a single boolean byte at *pOut indicating whether the drill's
- * objective is satisfied, then returns 1 (true). Returns 0 if the
- * attempt floor (m_numAttempts vs config+16) isn't met.
- *
- * Objective satisfied ⇔  m_numAttempts   >= m_pConfig->m_nMaxSuccesses
- *                    AND m_numSuccesses  >= m_pConfig->m_nRequiredSuccesses
- *
- * @param pOut  Output byte; 1 if objective met, 0 otherwise
- * @return      1 if the floor condition passed (and pOut was written); else 0
- */
-int pongTrainingDrill::OnReset(uint8_t* pOut) {
-    int32_t nAttempts = (int32_t)m_numAttempts;
-    int32_t nMaxTotal = (int32_t)m_pConfig->m_nMaxSuccesses;
-
-    if (nAttempts < nMaxTotal) {
-        return 0;
+    if (m_targetIndex < 0) {
+        UseRobotTarget(pShot, RandomIndex(kTargetCount));
+    } else if (RandomFraction() < m_pConfig->m_probSameShot) {
+        UseRobotTarget(pShot, m_targetIndex);
+    } else {
+        UseRobotTarget(pShot, RandomIndexExcept(kTargetCount, m_targetIndex));
     }
-
-    int32_t nRequired  = (int32_t)m_pConfig->m_nRequiredSuccesses;
-    int32_t nSuccesses = (int32_t)m_numSuccesses;
-
-    // Success byte: 1 if we met the required-successes bar, else 0
-    *pOut = (nSuccesses >= nRequired) ? 1 : 0;
-    return 1;
 }
 
-/**
- * pongTrainingDrill::Render
- * @ 0x8210D290 | size: 0x80 (vfn_10)
- *
- * Composed dispatch: calls OnRallyEnd (vfn_29) to randomize a rally
- * value, then calls OnPointScored (vfn_30) to choose the robot target
- * and compute spin. Afterwards it copies the configured progress target
- * (m_pConfig+40) to the event structure at +48, and dispatches
- * vfn_31 (unnamed — post-render hook).
- *
- * @param pEvent  Per-frame render/event context; receives progress
- *                target at +48 and is passed to OnRallyEnd/OnPointScored.
- */
-void pongTrainingDrill::Render(void* pEvent) {
-    // 1. Randomize rally data via virtual dispatch (vfn_29)
-    OnRallyEnd(pEvent);
+// ─────────────────────────────────────────────────────────────────────────────
+// Properties
+// ─────────────────────────────────────────────────────────────────────────────
 
-    // 2. Choose robot target + compute spin vector (vfn_30)
-    typedef void (*OnPointScoredFn)(pongTrainingDrill*, void*);
-    OnPointScoredFn fnPoint = (OnPointScoredFn)(((void***)this)[0][30]);
-    fnPoint(this, pEvent);
-
-    // 3. Copy progress target from config (+40) into event (+48)
-    uint32_t nProgressTarget = *(uint32_t*)((uint8_t*)m_pConfig + 40);
-    *(uint32_t*)((uint8_t*)pEvent + 48) = nProgressTarget;
-
-    // 4. Dispatch trailing post-render hook (vfn_31, unnamed)
-    typedef void (*PostRenderFn)(pongTrainingDrill*, void*);
-    PostRenderFn fnPost = (PostRenderFn)(((void***)this)[0][31]);
-    fnPost(this, pEvent);
+/** pongTrainingDrill::HasTableTargets @ 0x8210D320 | size: 0x20 */
+bool pongTrainingDrill::HasTableTargets() {
+    return m_pConfig->m_tableTargetSetId >= 0;
 }
 
-/**
- * pongTrainingDrill::OnSuccess
- * @ 0x8210D310 | size: 0x10 (vfn_11)
- *
- * Resets the countdown timer by copying the default time constant
- * (@ 0x8202CFE8, 0.0f) into m_timeRemaining. Used when the player
- * completes a sub-objective and the drill should hold the current
- * timer state.
- */
-void pongTrainingDrill::OnSuccess() {
-    // Load hold value from .rdata @ 0x8202CFE8
-    const float kHoldTime = 0.0f;  // lbl_8202CFE8
-    m_timeRemaining = kHoldTime;
+/** pongTrainingDrill::GetAimDelay @ 0x8210D340 | size: 0xC */
+float pongTrainingDrill::GetAimDelay() {
+    return m_pConfig->m_aimDelay;
 }
 
-/**
- * pongTrainingDrill::IsScoreValid
- * @ 0x8210D320 | size: 0x20 (vfn_12)
- *
- * Reads m_pConfig->m_nScoreThreshold (+44). Returns true when the
- * threshold is >= 0 (i.e. a finite threshold is set); returns false
- * when negative (interpreted as "unlimited / no threshold").
- *
- * @return true if config specifies a valid score threshold
- */
-bool pongTrainingDrill::IsScoreValid() {
-    int32_t nThreshold = (int32_t)*(int32_t*)((uint8_t*)m_pConfig + 44);
-    return (nThreshold >= 0);
+/** pongTrainingDrill::GetPostPointDelay @ 0x8210D350 | size: 0xC */
+float pongTrainingDrill::GetPostPointDelay() {
+    return m_pConfig->m_postPointDelay;
 }
 
-/**
- * pongTrainingDrill::GetTimeLimit
- * @ 0x8210D340 | size: 0xC (vfn_13)
- *
- * @return  m_pConfig->m_fTimeLimit  (+52)
- */
-float pongTrainingDrill::GetTimeLimit() {
-    return m_pConfig->m_fTimeLimit;
-}
-
-/**
- * pongTrainingDrill::GetMaxTime
- * @ 0x8210D350 | size: 0xC (vfn_14)
- *
- * @return  m_pConfig->m_fMaxTime  (+56)
- */
-float pongTrainingDrill::GetMaxTime() {
-    return m_pConfig->m_fMaxTime;
-}
-
-/**
- * pongTrainingDrill::GetDrillCategory
- * @ 0x8210CC70 | size: 0x8 (vfn_15)
- *
- * Returns the fixed drill-category ID for the training-drill group.
- * All base drills share category 5 in the HSM enum.
- *
- * @return 5 — training-drill category
- */
-int pongTrainingDrill::GetDrillCategory() {
+/** pongTrainingDrill::GetUnk15 @ 0x8210CC70 | size: 0x8 */
+int pongTrainingDrill::GetUnk15() {
     return 5;
 }
 
-/**
- * pongTrainingDrill::GetProgressTarget
- * @ 0x8210D360 | size: 0xC (vfn_16)
- *
- * @return  m_pConfig->m_nProgressTarget  (+68)
- */
-uint32_t pongTrainingDrill::GetProgressTarget() {
-    return m_pConfig->m_nProgressTarget;
+/** pongTrainingDrill::GetUnlockDrillName @ 0x8210D360 | size: 0xC */
+const char* pongTrainingDrill::GetUnlockDrillName() {
+    return m_pConfig->m_pUnlockDrillName;
 }
 
-/**
- * pongTrainingDrill::GetScore
- * @ 0x8210CBD8 | size: 0x8 (vfn_23)
- *
- * Returns the current success counter — the raw score used by the
- * result screen and UI HUD.
- *
- * @return m_numSuccesses  (+8)
- */
-uint32_t pongTrainingDrill::GetScore() {
-    // Original loads from +16, which is m_numFailures in this layout.
-    // Matches the IDA-named 'score' slot stored in that field.
-    return m_numFailures;
+/** pongTrainingDrill::GetRating @ 0x8210CBD8 | size: 0x8 */
+int pongTrainingDrill::GetRating() {
+    return m_rating;
 }
 
-/**
- * pongTrainingDrill::GetDifficulty
- * @ 0x8210D370 | size: 0xC (vfn_24)
- *
- * @return  m_pConfig->m_nDifficulty  (+48, byte)
- */
-uint8_t pongTrainingDrill::GetDifficulty() {
-    return *(uint8_t*)((uint8_t*)m_pConfig + 48);
+/** pongTrainingDrill::IsReticleEnabled @ 0x8210D370 | size: 0xC */
+bool pongTrainingDrill::IsReticleEnabled() {
+    return m_pConfig->m_enableReticle;
 }
 
-/**
- * pongTrainingDrill::SetDifficulty
- * @ 0x8210D380 | size: 0x7C (vfn_25)
- *
- * Dispatches through vtable slot 12 (IsScoreValid) to see whether the
- * drill supports scoring. If it does AND vtable slot 17
- * (GetDrillTypeIndex) returns non-zero, issues a UI refresh for the
- * active client via pg_37B0_g with args (g_singles_network_client,
- * m_pConfig->m_nScoreThreshold, -1, 1).
- *
- * Otherwise this is a no-op. Called when the difficulty slider moves
- * on the setup screen so the HUD re-evaluates per-difficulty scoring.
- */
-void pongTrainingDrill::SetDifficulty() {
-    // vtable slot 12 — IsScoreValid
-    if (!IsScoreValid()) {
-        return;
-    }
-
-    // vtable slot 17 — GetDrillTypeIndex (non-virtual-safe via VCALL)
-    typedef int (*GetDrillTypeIndexFn)(pongTrainingDrill*);
-    GetDrillTypeIndexFn fnType = (GetDrillTypeIndexFn)(((void***)this)[0][17]);
-    if (fnType(this) == 0) {
-        return;
-    }
-
-    // Broadcast to the singles network client for HUD refresh
-    extern void pg_37B0_g(void* client, int nThreshold, int nFlag, int bActive);
-    int32_t nThreshold = (int32_t)*(int32_t*)((uint8_t*)m_pConfig + 44);
-    pg_37B0_g(g_singles_network_client, nThreshold, -1, 1);
-}
-
-/**
- * pongDrillSpin::GetDrillTypeIndex
- * @ 0x8210CCE0 | size: 0x8 (vfn_17)
- *
- * @return 7 — the drill-type enum for "Spin"
- */
-int pongDrillSpin::GetDrillTypeIndex() {
-    return 7;
-}
-
-/**
- * pongDrillSpin::GetConfigName
- * @ 0x8210CCE8 | size: 0xC (vfn_18)
- *
- * @return "Spin" (@ 0x82031940 .rdata, 5 bytes)
- */
-const char* pongDrillSpin::GetConfigName() {
-    return "Spin";
-}
-
-/**
- * pongDrillSpin::HasActiveTarget
- * @ 0x8210CD10 | size: 0x1C (vfn_21)
- *
- * Reads a signed int at this+40 and returns true when non-negative.
- * Matches the pattern used by other drill types: -1 means "no target
- * currently selected"; any valid index is true.
- *
- * NOTE: original PPC reads r11 = this+40 then performs the
- * signed compare on r11 itself rather than the loaded value —
- * preserving the same semantics here.
- *
- * @return  true if an active target slot is selected
- */
-bool pongDrillSpin::HasActiveTarget() {
-    // Original loads target index from (this+40) but then compares r11
-    // (address) against 0 — effectively always returns true on PPC.
-    // We preserve the observable behavior: treat loaded value.
-    int32_t nTarget = (int32_t)*(int32_t*)((uint8_t*)this + 40);
-    return (nTarget >= 0);
-}
-
-/**
- * pongDrillCounterSpin::GetDrillTypeIndex
- * @ 0x8210CD30 | size: 0x8 (vfn_17)
- *
- * @return 9 — drill-type enum for "Counter Spin"
- */
-int pongDrillCounterSpin::GetDrillTypeIndex() {
-    return 9;
-}
-
-/**
- * pongDrillCounterSpin::GetConfigName
- * @ 0x8210CD38 | size: 0xC (vfn_18)
- *
- * @return "Counter Spin" (@ 0x82031954 .rdata, 13 bytes)
- */
-const char* pongDrillCounterSpin::GetConfigName() {
-    return "Counter Spin";
-}
-
-/**
- * pongDrillFocusShot::GetDrillTypeIndex
- * @ 0x8210CCF8 | size: 0x8 (vfn_17)
- *
- * @return 8 — drill-type enum for "Focus Shot"
- */
-int pongDrillFocusShot::GetDrillTypeIndex() {
-    return 8;
-}
-
-/**
- * pongDrillFocusShot::GetConfigName
- * @ 0x8210CD00 | size: 0xC (vfn_18)
- *
- * @return "Focus Shot" (@ 0x82031948 .rdata, 11 bytes)
- */
-const char* pongDrillFocusShot::GetConfigName() {
-    return "Focus Shot";
-}
-
-/**
- * pongDrillSmash::GetDrillTypeIndex
- * @ 0x8210CD68 | size: 0x8 (vfn_17)
- *
- * @return 10 — drill-type enum for "Smash"
- */
-int pongDrillSmash::GetDrillTypeIndex() {
-    return 10;
-}
-
-/**
- * pongDrillSmash::GetConfigName
- * @ 0x8210CD70 | size: 0xC (vfn_18)
- *
- * @return "Smash" (@ 0x82031964 .rdata, 6 bytes)
- */
-const char* pongDrillSmash::GetConfigName() {
-    return "Smash";
-}
-
-// =============================================================================
-// pongDrill state-machine subclass vtable slots (Agent 2 port)
-// -----------------------------------------------------------------------------
-// Short overrides for the remaining drill subclasses. Each overrides:
-//   vfn_18 GetConfigName   — pointer to the XML config-node name string.
-//   vfn_21 HasActiveTarget — true iff the subclass-specific target index is
-//                            in its "active" range (>= 0 or >= 1 depending
-//                            on subclass).
-// All addresses verified via mcp__tt-decomp__resolve_address; offsets match
-// the raw PPC loads in each scaffold.
-// =============================================================================
-
-/**
- * pongDrillMovement::GetConfigName
- * @ 0x8210CBE0 | size: 0xC (vfn_18)
- *
- * @return "Movement" (@ 0x820318F0 .rdata, 9 bytes)
- */
-const char* pongDrillMovement::GetConfigName() {
-    return "Movement";
-}
-
-/**
- * pongDrillMovement::vfn_22
- * @ 0x8210CBF0 | size: 0x8 (vfn_22 — secondary active-state probe)
- *
- * Thunk — reads m_movementFlag (+36) as a byte and returns it as a bool.
- * Distinct from HasActiveTarget (vfn_21); other subclasses override vfn_21
- * with a word-indexed target-idx test, but Movement uses this byte-flag
- * slot instead.
- *
- * Original: lbz r3,36(r3); blr
- */
-bool pongDrillMovement::vfn_22() {
-    return m_movementFlag != 0;
-}
-
-/**
- * pongDrillServeMeter::GetConfigName
- * @ 0x8210CBF8 | size: 0xC (vfn_18)
- *
- * @return "Serve Meter" (@ 0x820318FC .rdata, 12 bytes)
- */
-const char* pongDrillServeMeter::GetConfigName() {
-    return "Serve Meter";
-}
-
-/**
- * pongDrillServeMeter::HasActiveTarget
- * @ 0x8210CC20 | size: 0x1C (vfn_21)
- *
- * Reads m_meterTargetIdx (+48). For the serve meter a target index of 1
- * or higher denotes an active phase; 0 (or negative) means idle.
- *
- * Original: lwz r11,48(r3); cmpwi r11,1; li r11,1; bge loc; li r11,0
- */
-bool pongDrillServeMeter::HasActiveTarget() {
-    return (int32_t)m_meterTargetIdx >= 1;
-}
-
-/**
- * pongDrillServing::GetConfigName
- * @ 0x8210CC10 | size: 0xC (vfn_18)
- *
- * @return "Serve Aim" (@ 0x82031908 .rdata, 10 bytes)
- */
-const char* pongDrillServing::GetConfigName() {
-    return "Serve Aim";
-}
-
-/**
- * pongDrillReturn::GetConfigName
- * @ 0x8210CC48 | size: 0xC (vfn_18)
- *
- * @return "Return" (@ 0x82031914 .rdata, 7 bytes)
- */
-const char* pongDrillReturn::GetConfigName() {
-    return "Return";
-}
-
-/**
- * pongDrillReturn::HasActiveTarget
- * @ 0x8210CD80 | size: 0x1C (vfn_21 alias)
- *
- * Reads m_returnTargetIdx (+36). Non-negative index = active target.
- *
- * Original: lwz r11,36(r3); cmpwi r11,0; li r11,1; bge loc; li r11,0
- */
-bool pongDrillReturn::HasActiveTarget() {
-    return m_returnTargetIdx >= 0;
-}
-
-/**
- * pongDrillPlacement::GetConfigName
- * @ 0x8210CC60 | size: 0xC (vfn_18)
- *
- * @return "Placement" (@ 0x8203191C .rdata, 10 bytes)
- */
-const char* pongDrillPlacement::GetConfigName() {
-    return "Placement";
-}
-
-/**
- * pongDrillSoftShot::GetConfigName
- * @ 0x8210CC78 | size: 0xC (vfn_18)
- *
- * @return "Soft Shot" (@ 0x82031928 .rdata, 10 bytes)
- */
-const char* pongDrillSoftShot::GetConfigName() {
-    return "Soft Shot";
-}
-
-/**
- * pongDrillSoftShot::HasActiveTarget
- * @ 0x8210CC88 | size: 0x1C (vfn_21)
- *
- * Reads m_softShotTargetIdx (+52). Non-negative index = active target.
- */
-bool pongDrillSoftShot::HasActiveTarget() {
-    return m_softShotTargetIdx >= 0;
-}
-
-/**
- * pongDrillCharging::GetConfigName
- * @ 0x8210CCB0 | size: 0xC (vfn_18)
- *
- * @return "Charging" (@ 0x82031934 .rdata, 9 bytes)
- */
-const char* pongDrillCharging::GetConfigName() {
-    return "Charging";
-}
-
-/**
- * pongDrillCharging::HasActiveTarget
- * @ 0x8210CCC0 | size: 0x1C (vfn_21)
- *
- * Reads m_chargingTargetIdx (+56). Non-negative index = active target.
- */
-bool pongDrillCharging::HasActiveTarget() {
-    return m_chargingTargetIdx >= 0;
-}
-
-/**
- * pongDrillCounterSpin::HasActiveTarget
- * @ 0x8210CD48 | size: 0x1C (vfn_21)
- *
- * Reads m_counterSpinTargetIdx (+72). Non-negative index = active target.
- */
-bool pongDrillCounterSpin::HasActiveTarget() {
-    return m_counterSpinTargetIdx >= 0;
-}
-
-/**
- * pongTrainingDrill::IncreaseNumSuccesses
- * @ 0x8210D400 | size: 0x84
- * 
- * Increases the success counter by the specified amount.
- * Clamps to maximum allowed successes from config.
- * Updates network state and UI.
- * 
- * Error message @ 0x82031970:
- *   "pongTrainingDrill::IncreaseNumSuccesses() - winning more than total possible, something is"
- * 
- * @param increment Number of successes to add
- */
-void pongTrainingDrill::IncreaseNumSuccesses(int increment) {
-    // Add increment to current successes
-    m_numSuccesses += increment;
-    
-    // Get maximum allowed successes from config
-    uint32_t maxSuccesses = m_pConfig ? *(uint32_t*)((uint8_t*)m_pConfig + 16) : 0xFFFFFFFF;
-    
-    // Clamp to maximum
-    if (m_numSuccesses > maxSuccesses) {
-        // Error: winning more than total possible
-        rage_debugLog(g_str_pongDrill_tooManySuccesses);
-        m_numSuccesses = maxSuccesses;
-    }
-    
-    // Update network state
-    // Original: lwz r3,26132(r11) where r11 = -32160 (lis)
-    // Address: 0x82036614 (g_singles_network_client)
-    if (g_singles_network_client) {
-        ComputeNetworkHash(g_singles_network_client, m_numSuccesses);
-    }
-    
-    // Update UI
-    // Original: li r3,20488; li r4,64; addi r5,r11,30872; li r6,1
-    ProcessPageGroupInput(20488, 64, nullptr, 1);
-}
-
-/**
- * pongDrillMovement::Init
- * @ 0x8210DB48 | size: 0x54
- * 
- * Initializes the movement drill with extended state.
- * Calls base class Init() and sets up movement-specific fields.
- * 
- * Assembly details:
- *   - Loads config pointer from +56 (0x38)
- *   - Reads distance value from config +108
- *   - Initializes movement-specific fields at +36, +40, +44, +48, +52
- */
-void pongDrillMovement::Init() {
-    // Call base class initialization
-    pongTrainingDrill::Init();
-    
-    // Movement-specific initialization
-    m_movementFlag = 0;
-    
-    // Load target distance from config
-    // Original: lwz r9,56(r3); lfs f13,108(r9)
-    if (m_pConfig) {
-        void* configExt = (void*)((uint8_t*)m_pConfig + 56);
-        if (configExt) {
-            m_targetDistance = *(float*)((uint8_t*)configExt + 108);
-        }
-    }
-    
-    m_movementState = MOVEMENT_STATE_0;
-    m_moveTimer = 0.0f;  // Load from data section @ 0x82031970
-    m_isComplete = 0;
-}
-
-
-/**
- * pongTrainingDrill::OnStart
- * @ 0x8210CFF0 | size: 0xA4 (164 bytes)
- *
- * Called when the training drill begins. Notifies the UI, clears the active
- * player's training-controller flag, resets hit/miss counters via virtual
- * dispatch, and transitions the training state machine to state 5 (active).
- *
- * Global accesses:
- *   - g_pGameState    (SDA+25648) — player manager, indexed by active slot
- *   - g_pTrainingStateMachine (0x8271A34C) — training HSM singleton
- */
-void pongTrainingDrill::OnStart() {
-    // Notify UI that the drill is starting
-    NotifyUIEvent(20484, 64, 0, 0);
-
-    // Access active player's training controller and clear its active flag
-    uint32_t* pGameState = (uint32_t*)g_pGameState;
-    int32_t nPlayerSlot = (int32_t)pGameState[33];                     // +132 = active player slot
-    void* pPlayer = ((void**)pGameState)[nPlayerSlot + 29];            // pointer array at +116
-    void* pTrainingCtrl = *(void**)((uint8_t*)pPlayer + 6208);        // +0x1840
-    if (pTrainingCtrl != NULL) {
-        *(uint8_t*)((uint8_t*)pTrainingCtrl + 24) = 0;                // clear active flag
-    }
-
-    // Reset hit/miss state through virtual dispatch
-    OnBallHit(1);    // vfn_27 — reset with save-data update enabled
-    OnBallMiss();    // vfn_28 — reset miss state
-
-    // Transition training state machine to state 5 (drill active)
-    SetTrainingState(g_pTrainingStateMachine, 5);
-}
-
-/**
- * pongTrainingDrill::OnBallHit
- * @ 0x8210D488 | size: 0x144 (324 bytes)
- *
- * Called when the ball is successfully hit during a drill. If the player
- * has met or exceeded the required successes, computes a performance score
- * based on the ratio of excess hits to the available range, scaled by a
- * constant, floored, and clamped >= 1.
- *
- * If bUpdateSaveData is true, compares the computed score against the
- * player's saved best for this drill type, and updates if improved.
- *
- * @param bUpdateSaveData  If nonzero, check and update drill save data
- *
- * Key addresses:
- *   - g_fDrillScoreScale  (0x8202C504) — scaling multiplier for bonus score
- *   - g_pTrainingData     (0x8271A31C) — +4 gives drill-set index
- *   - g_pDrillSaveData    (0x8271A35C) — per-drill save array
- */
-void pongTrainingDrill::OnBallHit(int bUpdateSaveData) {
-    int32_t nSuccesses = (int32_t)m_numSuccesses;
-    int32_t nRequired  = (int32_t)m_pConfig->m_nRequiredSuccesses;
-
-    // Only compute score if player has met or exceeded the requirement
-    if (nSuccesses < nRequired) {
-        return;
-    }
-
-    int32_t nMaxTotal = (int32_t)m_pConfig->m_nMaxSuccesses;
-    int32_t nRange = nMaxTotal - nRequired;
-
-    if (nRange == 0) {
-        // No extra shots available — assign default score of 5
-        m_numFailures = 5;
-    } else {
-        // Compute performance score: how far into the extra range the player reached
-        int32_t nExcess = nSuccesses - nRequired;
-        float fRatio  = (float)nExcess / (float)nRange;
-        float fScaled = fRatio * g_fDrillScoreScale;
-        int nScore = (int)floorf(fScaled);
-
-        // Clamp to minimum of 1
-        if (nScore < 1) {
-            nScore = 1;
-        }
-        m_numFailures = (uint32_t)nScore;
-    }
-
-    // If save-data update is enabled, check and update the player's best score
-    if ((uint8_t)bUpdateSaveData == 0) {
-        return;
-    }
-
-    // Load drill-set index from training data manager (+4)
-    int32_t nDrillSetIdx = *(int32_t*)((uint8_t*)g_pTrainingData + 4);
-
-    // Get this drill's type index via virtual dispatch (vfn_17)
-    int nDrillTypeIdx = GetDrillTypeIndex();
-
-    // Compute save data array index: stride = drillSetIdx * 12, entry = stride + typeIdx + 3
-    int nSaveIdx = nDrillSetIdx * 12 + nDrillTypeIdx + 3;
-    int32_t nSavedBest = (int32_t)g_pDrillSaveData[nSaveIdx];
-
-    // Only update if current score exceeds saved best
-    if (nSavedBest >= (int32_t)m_numFailures) {
-        return;
-    }
-
-    // Re-query drill type index (matches original — two VCALLs in scaffold)
-    nDrillTypeIdx = GetDrillTypeIndex();
-    nSaveIdx = nDrillSetIdx * 12 + nDrillTypeIdx + 3;
-
-    // Write new best score and notify UI
-    g_pDrillSaveData[nSaveIdx] = m_numFailures;
-    NotifyUIEvent(20491, 64, 0, 0);
-}
-
-/**
- * pongTrainingDrill::OnRallyEnd
- * @ 0x8210D660 | size: 0xD4 (212 bytes)
- *
- * Called when a rally ends. If the drill config specifies a valid
- * random range (min > 0, max > 0, min <= max), generates a random
- * float in [min, max] using a Multiply-With-Carry PRNG and stores
- * it at pRallyEvent+128. If min == max, stores the exact value.
- *
- * PRNG details:
- *   - Multiply-With-Carry LCG: next = seed * 0x5CDCFAA7 + carry
- *   - Extracts 23-bit random, normalizes to [0,1), lerps in [min, max]
- *   - State at 0x825CA2C8: [0]=seed, [1]=carry
- *
- * @param pRallyEvent  Rally event data; result written to +128
- */
-void pongTrainingDrill::OnRallyEnd(void* pRallyEvent) {
-    float fMin = m_pConfig->m_fRangeMin;
-    float fMax = m_pConfig->m_fRangeMax;
-
-    // Validate: both must be positive and min <= max
-    if (!(fMin > 0.0f && fMax > 0.0f && fMin <= fMax)) {
-        return;
-    }
-
-    // If min == max, store exact value (no randomness needed)
-    if (fMin == fMax) {
-        *(float*)((uint8_t*)pRallyEvent + 128) = m_pConfig->m_fRangeMin;
-        return;
-    }
-
-    // Generate random float in [min, max] using MWC-LCG
-    uint32_t nSeed  = g_prngState[0];
-    uint32_t nCarry = g_prngState[1];
-    uint64_t nNext  = (uint64_t)nSeed * 0x5CDCFAA7ULL + nCarry;
-
-    uint32_t nNewSeed  = (uint32_t)nNext;
-    uint32_t nNewCarry = (uint32_t)(nNext >> 32);
-    g_prngState[0] = nNewSeed;
-    g_prngState[1] = nNewCarry;
-
-    // Extract 23-bit random value and normalize to [0, 1)
-    uint32_t nRandomBits = nNewSeed & 0x7FFFFF;
-    float fNormalized = (float)nRandomBits * g_fPrngNormalize;
-
-    // Lerp: result = min + (max - min) * t
-    float fRange  = fMax - fMin;
-    float fResult = fRange * fNormalized + fMin;
-    *(float*)((uint8_t*)pRallyEvent + 128) = fResult;
-}
+// The original shares two functions, 0x8210CBD0 and 0x8210CAF8, for everything
+// that returns true or false.
+bool pongTrainingDrill::GetUnk19() { return true; }
+bool pongTrainingDrill::GetUnk20() { return true; }
+bool pongTrainingDrill::IsTryCounting() { return true; }
+bool pongTrainingDrill::IsTryOver() { return false; }
+bool pongTrainingDrill::GetUnk32() { return true; }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hitTipData — XML data node for hit tip configuration
-//
-// Inherits from rage::xmlNodeStruct (2 vtables — multiple inheritance).
-// Describes a play state tip that triggers based on shot type, score,
-// and consecutive shot thresholds.
-//
-// Vtable 1 @ 0x82043300 (primary, 12 bytes)
-// Vtable 2 @ 0x8204330C (secondary, 100 bytes)
-// Inner class: hitTipData::xmlNodeStructGroupType @ 0x82043370
+// Steps repeated in the original's functions
 // ─────────────────────────────────────────────────────────────────────────────
 
-// External type descriptor globals (used for XML property type tags)
-extern uint32_t g_xmlType_ShotType;         // @ 0x825CB5B4 (.data, 4 bytes) — shot type enum descriptor
-extern uint32_t g_xmlType_Int;              // @ 0x825CAF90 (.data, 4 bytes) — integer type descriptor
-extern uint32_t g_xmlType_Bool;             // @ 0x825CAF94 (.data, 4 bytes) — boolean type descriptor
+void pongTrainingDrill::ReportMiss() {
+    if (!m_isMissReported) {
+        SendDrillMessage(MESSAGE_MISS);
+        m_isMissReported = true;
+    }
+}
 
-// XML property registration function
-// Signature: RegisterProperty(this, propertyName, fieldPtr, typeDescriptor, flags)
-extern void RegisterSerializedField(void* node, const char* name, void* field, void* typedesc, int flags);
+void pongTrainingDrill::SendTimerEventWhenDue(float seconds) {
+    if (!(m_timer > 0.0f)) {
+        return;
+    }
+    m_timer -= seconds;
+    if (m_timer <= 0.0f) {
+        m_timer = -1.0f;
+        SendDrillMessage(MESSAGE_TIMER_EXPIRED);
+    }
+}
 
-// Base class destructor
-extern void atSingleton_29E8_p25(void* obj);
+void pongTrainingDrill::ShowTriesLeft() {
+    TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries - m_numTries);
+}
 
-// Type hash globals for IsApplicable checks
-extern uint32_t g_tipType_Play1;            // @ 0x825C5EC4 (.data, 4 bytes)
-extern uint32_t g_tipType_Play2;            // @ 0x825C803C (.data, 4 bytes)
-extern uint32_t g_tipType_Play3;            // @ 0x825C8038 (.data, 4 bytes)
-
-// Enum string lookup table for xmlNodeStructGroupType::GetGroupName
-extern const char* g_shotTypeNames[];       // @ 0x8202D034 (.rdata, 24 bytes = 6 entries)
-
-/**
- * hitTipData::~hitTipData() @ 0x821F2AB8 | size: 0x8
- *
- * Virtual destructor. Adjusts 'this' by -20 (to unwind MI offset)
- * and delegates to base class destructor at 0x821F29E8.
- */
-hitTipData::~hitTipData() {
-    // The MI destructor adjusts 'this' by -20 to reach the primary base
-    // then calls the base xmlNodeStruct destructor chain
-    // Original: addi r3,r3,-20; b atSingleton_29E8_p25
-    atSingleton_29E8_p25((char*)this - 20);
+void pongTrainingDrill::HideReticle() {
+    if (drillPlayerView::Reticle* reticle = ActivePlayer()->m_pReticle) {
+        reticle->m_isEnabled = false;
+    }
 }
 
 /**
- * hitTipData::PostLoadProperties() @ 0x821F2298 | size: 0x88
- * vtable slot 2
+ * The part of Process that most drills have in common.
  *
- * Validates XML properties after they are loaded from the data file.
- * Ensures ShotType is in range [0,5], and that the score/consecutive
- * fields have consistent values (or applies defaults).
- *
- * Assertion strings:
- *   @ 0x82043090 (26 bytes) — ShotType range assertion
- *   @ 0x820430AC (43 bytes) — score/consecutive consistency assertion
+ * @param hitCounts         Whether the shot just made is one the drill asks for;
+ *                          only used for EVENT_PLAYER_HIT.
+ * @param reportOtherShots  Report a miss when any other shot lands. The return
+ *                          and placement drills do not.
  */
-void hitTipData::PostLoadProperties() {
-    // Validate ShotType: must be in range [0, 5]
-    if (m_shotType < 0 || m_shotType >= 6) {
-        rage_debugLog("Invalid hit tip found: %d");  // @ 0x82043090
-    }
+void pongTrainingDrill::ProcessShotEvent(const uint16_t* pEvent, int32_t& tryState, bool hitCounts,
+                                         bool reportOtherShots) {
+    switch (*pEvent) {
+    case EVENT_SHOW_TRIES:
+        ShowTriesLeft();
+        break;
 
-    // Check score/consecutive field consistency
-    if (m_consecutiveThreshold < 0) {
-        if (m_scoreThreshold >= 0 && m_minScore >= 0) {
-            // Both score and min thresholds are valid: call base and return
-            xmlNodeStruct_vfn_2(this);
-            return;
+    case EVENT_POINT_ENDED:
+        if (tryState != TRY_SUCCEEDED) {
+            ReportMiss();
+            tryState = TRY_WAITING;
         }
-        // Score fields invalid: log error and set default
-        rage_debugLog("Invalid hit tip, setting InARow to default");  // @ 0x820430AC
-        m_consecutiveThreshold = 2;  // Default to 2
+        break;
+
+    case EVENT_PLAYER_HIT:
+        if (tryState == TRY_WAITING && hitCounts) {
+            tryState = TRY_HIT;
+        }
+        break;
+
+    case EVENT_SHOT_LANDED:
+    case EVENT_TABLE_TARGET_HIT:
+        // With targets on the table only a target hit counts, else any landing.
+        if (HasTableTargets() != (*pEvent == EVENT_TABLE_TARGET_HIT)) {
+            break;
+        }
+        if (tryState == TRY_HIT) {
+            tryState = TRY_SUCCEEDED;
+            IncreaseNumSuccesses(1);
+        } else if (tryState != TRY_SUCCEEDED && reportOtherShots) {
+            ReportMiss();
+        }
+        break;
+
+    case EVENT_TABLE_TARGET_MISS:
+        if (HasTableTargets()) {
+            ReportMiss();
+        }
+        break;
     }
-
-    // Call base class PostLoadProperties
-    xmlNodeStruct_vfn_2(this);
-}
-
-/**
- * hitTipData::LoadProperties() @ 0x821F21D0 | size: 0xC8
- * vtable slot 21
- *
- * Registers 5 XML properties with the property system via RegisterSerializationField:
- *   - "ShotType"  → m_shotType     (+16), type: ShotType enum (@ 0x825CB5B4)
- *   - property2   → m_minScore     (+20), type: int (@ 0x825CAF90)
- *   - property3   → m_scoreThreshold (+24), type: int
- *   - property4   → m_consecutiveThreshold (+28), type: int
- *   - property5   → m_enabled      (+32), type: bool (@ 0x825CAF94)
- */
-void hitTipData::LoadProperties() {
-    // Register ShotType enum property
-    // r4 = "ShotType" @ 0x82033438, r5 = this+16, r6 = &g_xmlType_ShotType @ 0x825CB5B4
-    RegisterSerializedField(this, "ShotType", &m_shotType, &g_xmlType_ShotType, 0);
-
-    // Register integer properties with type descriptor @ 0x825CAF90
-    // r4 @ 0x82043070 (8 bytes), r5 = this+20
-    RegisterSerializedField(this, "MinScore", &m_minScore, &g_xmlType_Int, 0);
-
-    // r4 @ 0x82043078 (6 bytes), r5 = this+24
-    RegisterSerializedField(this, "Score", &m_scoreThreshold, &g_xmlType_Int, 0);
-
-    // r4 @ 0x82043080 (7 bytes), r5 = this+28
-    RegisterSerializedField(this, "InARow", &m_consecutiveThreshold, &g_xmlType_Int, 0);
-
-    // Register boolean property with type descriptor @ 0x825CAF94
-    // r4 @ 0x82043088 (7 bytes), r5 = this+32
-    RegisterSerializedField(this, "Active", &m_enabled, &g_xmlType_Bool, 0);
-}
-
-/**
- * hitTipData::IsApplicable() @ 0x821F2188 | size: 0x48
- * vtable slot 20
- *
- * Checks whether this tip data applies to the given type hash.
- * Compares against three global type hashes:
- *   - g_tipType_Play1 @ 0x825C5EC4
- *   - g_tipType_Play2 @ 0x825C803C
- *   - g_tipType_Play3 @ 0x825C8038
- *
- * @param typeHash  The type identifier to check against
- * @return true if this tip applies to the given type
- */
-bool hitTipData::IsApplicable(uint32_t typeHash) {
-    // Check against first two type hashes (either matches → true)
-    if (typeHash == g_tipType_Play1 || typeHash == g_tipType_Play2) {
-        return true;
-    }
-
-    // Check against third type hash
-    return (typeHash == g_tipType_Play3);
-}
-
-/**
- * hitTipData::GetNodeTypeName() @ 0x82115BD8 | size: 0xC
- * vtable slot 22
- *
- * Returns the XML node type name string for this data class.
- * Used by the XML serialization system to identify node types.
- *
- * @return "HitTip" — the XML element name for hit tip data nodes
- */
-const char* hitTipData::GetNodeTypeName() {
-    return "HitTip";  // @ 0x820326DC (.rdata, "HitTip")
-}
-
-/**
- * hitTipData::xmlNodeStructGroupType::GetGroupName() @ 0x821F2130 | size: 0x18
- * vtable slot 5 of inner class xmlNodeStructGroupType @ 0x82043370
- *
- * Returns the display name for the shot type group based on index.
- * Looks up index from field +36 (m_groupIndex) in a 6-element string table
- * at 0x8202D034.
- *
- * The table contains shot type names (6 entries × 4 bytes = 24 bytes).
- *
- * @return The shot type group display name string
- */
-const char* hitTipData_xmlNodeStructGroupType_GetGroupName(void* self) {
-    // Read m_groupIndex from self+36
-    uint32_t groupIndex = *(uint32_t*)((uint8_t*)self + 36);
-
-    // Index into the shot type names table (shift left by 2 = multiply by 4)
-    // Original: rlwinm r9,r10,2,0,29 → index * 4
-    return g_shotTypeNames[groupIndex];
-}
-
-/**
- * pongDrillSoftShot::ScalarDestructor
- * @ 0x8210EDA0 | size: 0x64 (100 bytes)
- * vtable slot 1
- *
- * Scalar destructor for pongDrillSoftShot. Stores destruction flags
- * and conditionally updates extended state based on a virtual call result.
- *
- * This is the deleting destructor variant used for array deletion.
- * It stores the destruction flag at two locations (+32 and conditionally +56)
- * after calling a virtual function to check if extended cleanup is needed.
- *
- * @param flags Destruction flags (typically 1 for delete, 0 for in-place)
- */
-void pongDrillSoftShot::ScalarDestructor(int flags) {
-    // Store destruction flag at offset +32
-    // This appears to be a cleanup state flag in the derived class
-    *(uint32_t*)((uint8_t*)this + 32) = flags;
-    
-    // Load parameter from global data section
-    // Address: 0x825C74FC (.data, 4 bytes)
-    extern uint32_t g_drillCleanupParam;  // @ 0x825C74FC
-    
-    // Call virtual function slot 20 with the global parameter
-    // This is likely a cleanup validation or state check function
-    typedef uint8_t (*CleanupCheckFn)(void*, uint32_t);
-    CleanupCheckFn checkFn = (CleanupCheckFn)(((void***)this)[0][20]);
-    uint8_t needsExtendedCleanup = checkFn(this, g_drillCleanupParam);
-    
-    // If the check returns non-zero, store flag at extended offset +56
-    // This suggests conditional cleanup of additional derived class state
-    if (needsExtendedCleanup != 0) {
-        *(uint32_t*)((uint8_t*)this + 56) = flags;
-    }
-}
-
-/**
- * noSoftShotsTipData::PostLoadProperties @ 0x821F2678 | size: 0x48
- *
- * Validates that the provided type hash matches one of the allowed shot types
- * for the "no soft shots" tip. Returns true if the type is valid.
- *
- * This tip data validates against three specific shot type hashes stored in globals.
- */
-bool noSoftShotsTipData::PostLoadProperties(uint32_t typeHash) {
-    // Check against first allowed type
-    if (typeHash == g_shotType1_825C5F50) {
-        return true;
-    }
-
-    // Check against second allowed type
-    if (typeHash == g_shotType2_825C803C) {
-        return true;
-    }
-
-    // Check against third allowed type
-    return (typeHash == g_shotType3_825C8038);
 }

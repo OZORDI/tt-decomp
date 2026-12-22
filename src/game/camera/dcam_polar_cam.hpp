@@ -1,0 +1,61 @@
+/**
+ * dcam_polar_cam.hpp — Debug camera that orbits a target
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#pragma once
+
+#include <cstdint>
+
+#include "rage/misc/rage_cm_types.hpp"
+
+struct dcamSphere {
+    rage::cmVec4 m_center;  // +0x00
+    float        m_radius;  // +0x10
+};
+
+/**
+ * dcamPolarCam — vtable @ 0x82056E04.
+ *
+ * rage/data/rage_dat.hpp has a class of the same name in namespace rage, without
+ * members. Its ProcessPolarInput (0x823F7128) works on this layout.
+ */
+class dcamPolarCam {
+public:
+    virtual ~dcamPolarCam();                                                          // [0]  @ 0x8227E148
+    virtual void LookAt(const rage::cmVec4* pPosition, const rage::cmVec4* pTarget);  // [1]  @ 0x823F6FA0
+    virtual void vfn_2() {}                                                           // [2]
+    virtual bool Update(float deltaTime);                                             // [3]  @ 0x823F7700
+    virtual void Reset() { SetPolar(m_defaultTarget, m_defaultDistance, m_defaultAzimuth, m_defaultIncline); }
+                                                                                      // [4]  @ 0x823F7110
+    virtual rage::cmMatrix34* GetMatrix() { return &m_matrix; }                       // [5]  @ 0x8227E1A0
+    virtual void SetMatrix(const rage::cmMatrix34* pMatrix);                          // [6]  @ 0x8227E1A8
+    virtual void FrameSphere(const dcamSphere* pSphere);                              // [7]  @ 0x823F77D0
+    virtual void DrawHelp(int x, int y, float opacity);                               // [8]  @ 0x823F7B08
+    virtual void DrawTitle(int x, int y, float opacity);                              // [9]  @ 0x8227DD98
+    virtual const char* GetName() const { return "Polar Cam"; }                       // [10] @ 0x8227E190
+
+    void SetPolar(const rage::cmVec4& target, float distance, float azimuth, float incline);  // @ 0x823F6920
+
+    uint8_t             m_unk04[0x0C];     // +0x04
+    bool                m_zUp;             // +0x10  z is up instead of y
+    uint8_t             m_unk11[0x1F];
+    bool                m_acceptsInput;    // +0x30
+    float               m_distance;        // +0x34  the camera looks along -z from here to the target
+    float               m_azimuth;         // +0x38
+    float               m_followAzimuth;   // +0x3C  azimuth taken from m_pFollowAxis
+    float               m_incline;         // +0x40
+    float               m_moveSpeed;       // +0x44
+    float               m_turnSpeed;       // +0x48
+    float               m_followRate;      // +0x4C
+    rage::cmVec4        m_target;          // +0x50
+    const rage::cmVec4* m_pTrackPosition;  // +0x60  the matrix position is relative to this, if set
+    bool                m_unk64;           // +0x64
+    const rage::cmVec4* m_pFollowAxis;     // +0x68
+    float               m_defaultDistance; // +0x6C
+    float               m_defaultAzimuth;  // +0x70
+    float               m_defaultIncline;  // +0x74
+    rage::cmVec4        m_defaultTarget;   // +0x80
+    uint8_t             m_unk90[0x40];
+    rage::cmMatrix34    m_matrix;          // +0xD0
+};

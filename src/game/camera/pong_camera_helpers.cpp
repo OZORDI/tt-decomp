@@ -2,14 +2,14 @@
  * pong_camera_helpers.cpp
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Event-timeline queries and small container helpers behind pongCameraMgr.
+ * Event-timeline queries behind the camera conditions.
  *
  * The "game state" passed to these functions owns a ring buffer of timestamped
  * events. A query asks for the first event at or after a given time that has a
  * given mode and satisfies a list of property conditions.
  *
  * Guest-memory overlays below keep the PPC32 layout: pointers are 32-bit
- * guest addresses, following the convention used in pong_camera.cpp.
+ * guest addresses, following the convention used in pong_camera_graph.cpp.
  */
 
 #include <cstddef>
@@ -19,9 +19,6 @@
 #include "pong_camera_conditions.hpp"
 
 extern uint32_t g_cameraDataPtr;    // @ 0x8271A2EC — guest address of the game data block
-
-extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern void  rage_free(void* ptr);       // @ 0x820C00C0
 
 namespace {
 
@@ -247,54 +244,4 @@ extern "C" bool pg_6F68(void* gameState, EventQuery* query, int mode,
 
     query->time = events[cursor.index].time;
     return true;
-}
-
-namespace {
-
-struct ParameterSlot {
-    uint32_t words[6];
-};
-static_assert(sizeof(ParameterSlot) == 24, "ParameterSlot stride");
-
-// Growable array header; 8 bytes in the original (32-bit pointer).
-struct ParameterArray {
-    ParameterSlot* slots;     // +0x00
-    uint16_t       count;     // +0x04
-    uint16_t       capacity;  // +0x06
-};
-
-}  // namespace
-
-// ─────────────────────────────────────────────────────────────────────────────
-// pongCameraMgr_B9B0_g @ 0x8220B9B0 | size: 0x170
-//
-// Appends one slot to a ParameterArray, growing it by 16 when full, and returns
-// the new slot for the caller to fill. The caller passes 16 as the second
-// argument, but the original ignores it.
-// ─────────────────────────────────────────────────────────────────────────────
-void* pongCameraMgr_B9B0_g(void* self, int /*growBy*/) {
-    ParameterArray* array = static_cast<ParameterArray*>(self);
-
-    if (array->count == array->capacity) {
-        array->capacity = static_cast<uint16_t>(array->capacity + 16);
-
-        ParameterSlot* grown =
-            static_cast<ParameterSlot*>(rage_Alloc(array->capacity * sizeof(ParameterSlot)));
-        if (grown != nullptr) {
-            // The slot constructor leaves words 3 and 5 uninitialised.
-            for (int i = 0; i < array->capacity; ++i) {
-                grown[i].words[0] = 0;
-                grown[i].words[1] = 0;
-                grown[i].words[2] = 0;
-                grown[i].words[4] = 0;
-            }
-        }
-        if (array->count != 0) {
-            std::memcpy(grown, array->slots, array->count * sizeof(ParameterSlot));
-        }
-        rage_free(array->slots);
-        array->slots = grown;
-    }
-
-    return &array->slots[array->count++];
 }
