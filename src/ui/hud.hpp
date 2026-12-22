@@ -49,6 +49,7 @@
 #pragma once
 
 #include "../game/data/xml_tree.hpp"
+#include "../game/dialog/dialog_manager.hpp"
 #include <stdint.h>
 
 #include "localized_text.hpp"
@@ -258,27 +259,9 @@ public:
     // waiting. When another one is waiting it is entered instead.
     bool PollFinished();            //     @ 0x82322470
 
-    // What to show. Filled in by the dialog queue.
-    struct Request {
-        float m_timeLeft;           // +0x64  -1.0; events set it to 0 to close the dialog
-        int32_t m_unk68;            // +0x68
-        int32_t m_mode;             // +0x6C  0..8, chooses which events may close the dialog
-        int32_t m_dialogId;         // +0x70  id of a dialogData entry
-        int32_t m_unk74;            // +0x74
-        int32_t m_unk78;            // +0x78  1
-        uint32_t m_unk7C[4];        // +0x7C  copy of the 16 bytes at 0x8261A0C0
-        int32_t m_unk8C;            // +0x8C
-        int32_t m_playerIndex;      // +0x90  -1
-        int32_t m_unk94;            // +0x94
-        uint8_t m_unk98;            // +0x98
-        int32_t m_unk9C;            // +0x9C
-        int32_t m_unkA0;            // +0xA0
-    };
-
     uint8_t m_unk60;                // +0x60
     uint8_t m_bActive;              // +0x61  cleared by OnEnter; PollFinished asks the movie only when set
-    Request m_request;              // +0x64
-    uint8_t m_unkA4[0x5E4 - 0xA4];  // +0xA4  not identified
+    dialogPage m_page;              // +0x64  what to show, filled in from the dialog manager
 
 private:
     void SendRequestToMovie();      //     @ 0x82321A20  not lifted

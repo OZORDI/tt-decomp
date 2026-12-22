@@ -139,12 +139,7 @@ void* netBBAllocator::GetBufferBase() const {
  */
 void datParserRecord::Cleanup() {
     if (m_type == 10) {
-        if (m_pOwnedObject != nullptr) {
-            // Call scalar deleting destructor through vtable slot 0
-            auto vtable = reinterpret_cast<void**>(m_pOwnedObject->m_pVtable);
-            auto scalarDtor = reinterpret_cast<void(*)(datBase*, int)>(vtable[0]);
-            scalarDtor(m_pOwnedObject, 1);  // 1 = delete self
-        }
+        delete m_pOwnedObject;
         m_pOwnedObject = nullptr;
     }
 }

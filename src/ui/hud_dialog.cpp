@@ -12,29 +12,8 @@
 
 #include <cstring>
 
-extern const uint8_t g_defaultViewportRect[16];     // @ 0x8261A0C0  16 zero bytes in the image
-extern void* g_pDialogManager;                      // @ 0x8271A33C
-
-// Takes the next waiting dialog out of the queue. Returns false when there is
-// none. Both callers seen pass -1 for the last two arguments. @ 0x822ECD68
-extern bool dialogQueue_TakeNext(void* queue, hudDialog::Request* request, int unk1, int unk2);
-
 /** hudDialog::hudDialog @ 0x82321620 | size: 0x174 */
 hudDialog::hudDialog() {
-    m_request.m_timeLeft = -1.0f;
-    m_request.m_unk68 = 0;
-    m_request.m_mode = 0;
-    m_request.m_dialogId = 0;
-    m_request.m_unk74 = 0;
-    m_request.m_unk78 = 1;
-    std::memcpy(m_request.m_unk7C, g_defaultViewportRect, sizeof(m_request.m_unk7C));
-    m_request.m_unk8C = 0;
-    m_request.m_playerIndex = -1;
-    m_request.m_unk94 = 0;
-    m_request.m_unk98 = 0;
-    m_request.m_unk9C = 0;
-    m_request.m_unkA0 = 0;
-
     m_pMovieInfo = new FlashMovieInfo("Pong_Popups_001", 400, 0x1400);
     m_unk50 = 200.0f;
     m_unk08 = 8.0f;
@@ -54,15 +33,15 @@ void hudDialog::OnEnter() {
 
     {
         FlashLock lock(this);
-        rage::swfCONTEXT* movie = GetFlashContext();
-        movie->SetInt("aspect", GetMovieAspect());
-        movie->SetInt("iPopup", 0);
-        movie->SetString("iText", "");
-        movie->SetInt("iNextPage", 0);
-        movie->SetInt("iLastPage", 0);
-        movie->SetInt("iDisableHints", 0);
-        movie->SetInt("iInputMode", 0);
-        movie->SetInt("iDone", 0);
+        const int aspect = GetMovieAspect();
+        GetFlashContext()->SetInt("aspect", aspect);
+        GetFlashContext()->SetInt("iPopup", 0);
+        GetFlashContext()->SetString("iText", "");
+        GetFlashContext()->SetInt("iNextPage", 0);
+        GetFlashContext()->SetInt("iLastPage", 0);
+        GetFlashContext()->SetInt("iDisableHints", 0);
+        GetFlashContext()->SetInt("iInputMode", 0);
+        GetFlashContext()->SetInt("iDone", 0);
         SendRequestToMovie();
     }
 
@@ -84,8 +63,8 @@ bool hudDialog::PollFinished() {
         }
     }
 
-    Request nextRequest;
-    if (!dialogQueue_TakeNext(g_pDialogManager, &nextRequest, -1, -1)) {
+    dialogPage next;
+    if (!g_pDialogManager->Find(next, DIALOG_TYPE_ANY, DIALOG_CONTROLLER_ANY)) {
         return true;
     }
     OnEnter();
