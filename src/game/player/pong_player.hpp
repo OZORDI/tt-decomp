@@ -278,7 +278,7 @@ struct pongPlayer {
     void*               m_pDebugDrawObject;  // +0x0F8  registered for debug drawing when non-null
     uint8_t             _pad0FC[192];        // +0x0FC..+0x1BB
     void*               m_pDrawData;         // +0x1BC (+444) draw/render data object
-    uint32_t            m_unk1C0;            // +0x1C0  passed to 0x8219EF38
+    uint32_t            m_unk1C0;            // +0x1C0  guest address of the ball object
     pongPlayer*         m_pOpponent;         // +0x1C4 (+452) R:66 W:0 — set once at init
     uint32_t            m_unk1C8;            // +0x1C8
     int32_t             m_playMode;          // +0x1CC  written by pongPlayer_SetPlayMode; 2, 3 and 4 allow a swing
@@ -291,8 +291,9 @@ struct pongPlayer {
     uint8_t             m_unk1E0;            // +0x1E0
     uint8_t             m_unk1E1;            // +0x1E1
     uint8_t             m_unk1E2;            // +0x1E2
-    uint8_t             _pad1E3[5];          // +0x1E3
-    void*               m_unk1E8;            // +0x1E8
+    uint8_t             _pad1E3[1];          // +0x1E3
+    float               m_unk1E4;            // +0x1E4  compared with the target of a shot, like m_unk1E8
+    float               m_unk1E8;            // +0x1E8
     void*               m_pSwingTracker;     // +0x1EC  pongSwingTracker
     void*               m_pActionState;      // +0x1F0  aiPlayer
     void*               m_pMessageHandler;   // +0x1F4  serve flag at +0x16B
@@ -314,7 +315,8 @@ struct pongPlayer {
     void*               m_unk1840;           // +0x1840  +4 of this object is registered for debug drawing
     float               m_unk1844;           // +0x1844
     float               m_unk1848;           // +0x1848
-    uint8_t             _pad184C[8];         // +0x184C
+    float               m_unk184C;           // +0x184C
+    float               m_unk1850;           // +0x1850
     uint8_t             m_unk1854;           // +0x1854
     uint8_t             _pad1855[11];        // +0x1855
     uint8_t             m_unk1860;           // +0x1860
@@ -324,14 +326,18 @@ struct pongPlayer {
     float               m_focusMeter;        // +0x1864  0 to 1000; the computer uses it by gdaiMeterLogic
     uint8_t             _pad1868[32];        // +0x1868
     int32_t             m_unk1888;           // +0x1888
-    uint8_t             _pad188C[32];        // +0x188C
+    uint8_t             _pad188C[12];        // +0x188C
+    float               m_unk1898;           // +0x1898  how much more was spent than the meter had
+    uint8_t             _pad189C[16];        // +0x189C
     uint32_t            m_unk18AC;           // +0x18AC  cleared by UpdateCreatureSlotAnims
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
     uint8_t             m_unk18B8;           // +0x18B8
     uint8_t             m_unk18B9;           // +0x18B9
     uint8_t             m_unk18BA;           // +0x18BA
-    uint8_t             _pad18BB[13];        // +0x18BB
+    uint8_t             _pad18BB[5];         // +0x18BB
+    float               m_anticipationTime;  // +0x18C0  match time at which the last swing was final
+    float               m_buttonPressTime;   // +0x18C4  match time, by the log text of FinalizeSwing
     uint8_t             m_unk18C8;           // +0x18C8
     uint8_t             m_unk18C9;           // +0x18C9
     uint8_t             m_unk18CA;           // +0x18CA
@@ -400,7 +406,8 @@ struct pongPlayer {
     uint8_t             m_unk19D6;           // +0x19D6
     uint8_t             m_unk19D7;           // +0x19D7
     uint8_t             m_unk19D8;           // +0x19D8
-    uint8_t             _pad19D9[7];         // +0x19D9
+    uint8_t             _pad19D9[3];         // +0x19D9
+    uint32_t            m_swingFlags;        // +0x19DC  input of ProcessSwingDecision
     uint8_t             m_unk19E0;           // +0x19E0
     uint8_t             m_unk19E1;           // +0x19E1
     uint8_t             m_unk19E2;           // +0x19E2  non-zero limits the spin value to [-4, 31]

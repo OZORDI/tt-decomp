@@ -16,10 +16,6 @@ extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
 extern float g_unk825CBCE0[];         // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
-extern void pongPlayer_EF38_g(void* tracker, float strengthX, float strengthY, uint32_t unk1C0,
-                              float recordValue, uint8_t inPlayMode4, uint8_t side,
-                              uint8_t isShotType3);                          // @ 0x8219EF38
-extern void pongPlayer_F2A0_g(void* tracker, const void* position);          // @ 0x8219F2A0
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
@@ -104,9 +100,9 @@ void pongPlayer::UpdateSwingTrajectory() {
     const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot));
     const float recordValue = FieldAt<float>(ReadGuestPtr<void>(record, 0x28), 0x9C);
 
-    pongPlayer_EF38_g(m_pSwingTracker, m_swingStrengthX, m_swingStrengthY, m_unk1C0, recordValue,
+    static_cast<pongSwingTracker*>(m_pSwingTracker)->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0), recordValue,
                       m_playMode == 4, slots->m_side[slot], ShotEntry(slot)->m_swingType == 3);
-    pongPlayer_F2A0_g(m_pSwingTracker, &FieldAt<vec3>(slots->m_pTransform[slot], 0x30));
+    static_cast<pongSwingTracker*>(m_pSwingTracker)->ApplyAim(&FieldAt<float>(slots->m_pTransform[slot], 0x30));
 }
 
 /**

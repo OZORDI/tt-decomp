@@ -299,7 +299,9 @@ set(SOURCES
     src/game/player/pong_player_setup.cpp
     src/game/player/pong_hit_timing.cpp
     src/game/player/pong_player_update.cpp
+    src/game/player/pong_player_swing_start.cpp
     src/game/player/pong_serve_meter.cpp
+    src/game/player/pong_swing_aim.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp
