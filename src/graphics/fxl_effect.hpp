@@ -42,12 +42,33 @@ struct FXLParameter {
     uint32_t GetElementCount() const { return (m_info >> 2) & 0x3FFF; }  // containers only
 };
 
+/** The two shaders of a pass. */
+struct FXLPassShaders {
+    uint32_t           m_unk00[18];       // +0x00
+    D3DVertexShader**  m_ppVertexShader;  // +0x48
+    D3DPixelShader**   m_ppPixelShader;   // +0x4C
+};
+
+/** Render states that a pass sets. */
+struct FXLRenderStates {
+    alignas(16) uint64_t m_mask[2];  // +0x00  bit n (highest first) = entry n of g_renderStateCache
+    uint32_t             m_count;    // +0x10
+    RenderStateDefault   m_aStates[1];  // +0x14
+};
+
+/** Sampler states that a pass sets. */
+struct FXLSamplerStates {
+    alignas(16) uint64_t m_mask[16];  // +0x00  32 bits per sampler
+    uint32_t             m_count;     // +0x80
+    SamplerStateDefault  m_aStates[1];  // +0x84
+};
+
 /** One pass of a technique. */
 struct FXLPass {
-    uint32_t m_unk00[2];         // +0x00
-    void*    m_pShaders;         // +0x08
-    void*    m_pRenderStates;    // +0x0C
-    void*    m_pSamplerStates;   // +0x10
+    uint32_t          m_unk00[2];         // +0x00
+    FXLPassShaders*   m_pShaders;         // +0x08
+    FXLRenderStates*  m_pRenderStates;    // +0x0C
+    FXLSamplerStates* m_pSamplerStates;   // +0x10
 };
 
 /** One technique of an effect. */
@@ -67,12 +88,20 @@ struct FXLEffectPool {
     uint32_t      m_unk10C[3];         // +0x10C
     uint32_t      m_parameterCount;    // +0x118
     const char*   m_pParameterNames;   // +0x11C  zero-terminated names, one after the other
+
+    /** Marks the parameter as changed and returns its first constant. */
+    FXLConstant* Modify(FXLHANDLE handle) {
+        const uint32_t index = (handle >> 1) & 0x1FFFF;
+        m_dirtyBits[index >> 3] |= 0x80 >> (index & 7);
+        return m_pConstants + m_pParameters[handle >> 18].m_register;
+    }
 };
 
 struct FXLEffect {
-    uint8_t        m_dirtyBits[0x100];      // +0x000  as in the pool
+    alignas(16) uint8_t m_dirtyBits[0x80];  // +0x000  as in the pool
+    alignas(16) uint8_t m_usedBits[0x80];   // +0x080  parameters that the active technique uses
     uint8_t*       m_pPoolDirtyBits;        // +0x100
-    uint32_t       m_unk104;                // +0x104
+    uint8_t*       m_pPoolUsedBits;         // +0x104
     FXLParameter*  m_pParameters;           // +0x108
     FXLParameter** m_ppPoolParameters;      // +0x10C
     uint32_t       m_parameterCount;        // +0x110
@@ -94,7 +123,7 @@ struct FXLEffect {
     uint32_t       m_techniqueCount;        // +0x20C
     uint32_t       m_unk210;                // +0x210
     FXLPass*       m_pPass;                 // +0x214  the active pass
-    void*          m_pPassShaders;          // +0x218  its m_pShaders
+    FXLPassShaders* m_pPassShaders;         // +0x218  its m_pShaders
     FXLPass*       m_pPreviousPass;         // +0x21C
     uint32_t       m_unk220[16];            // +0x220
     FXLParameter*  m_pUnk260;               // +0x260  table for handles that carry kUnk260Index
@@ -112,6 +141,32 @@ struct FXLEffect {
     uint32_t       m_unk2B8;                // +0x2B8
     D3DDevice*     m_pDevice;               // +0x2BC
 
+    /** The next BeginPass can then skip what is still set. */
+    void EndPass() {
+        FXLPass* const pPass = m_pPass;
+        m_pPass = nullptr;
+        m_pPreviousPass = pPass;
+    }
+
+    FXLTechnique* GetTechnique(FXLHANDLE technique) const { return m_ppTechniques[technique >> 18]; }
+
+    /** BeginTechnique: kRestoreStates or 0. The passes start afterwards. */
+    void BeginTechnique(FXLHANDLE technique, uint32_t flags) {
+        FXLTechnique* const pTechnique = GetTechnique(technique);
+        m_beginFlags = flags;
+        m_pPreviousPass = nullptr;
+        if ((flags & kRestoreStates) != 0) {
+            m_changedRenderStates[0] = 0;
+            m_changedRenderStates[1] = 0;
+            for (uint64_t& states : m_changedSamplerStates) {
+                states = 0;
+            }
+        }
+        m_technique = technique;
+        m_pTechnique = pTechnique;
+    }
+
+    static constexpr uint32_t kRestoreStates = 3;
     static constexpr uint32_t kIndexMask = 0x1FFFF;
     static constexpr uint32_t kUnk260Index = 0x1FFFD;       // value of the index field, see m_pUnk260
     static constexpr FXLHANDLE kTechniqueHandle = 0x3FFFC;  // low bits of every technique handle
@@ -174,6 +229,7 @@ void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass);                   
 
 // Library functions, not rewritten.
 extern "C" {
+void    FXLEffect_FlushConstants(FXLEffect* pEffect);                                       // @ 0x82446370
 int32_t FXLEffect_Release(FXLEffect* pEffect);                                              // @ 0x82445BF8
 int32_t FXLEffect_Clone(const FXLEffect* pEffect, FXLEffect** ppClone);                     // @ 0x82445D00
 int32_t FXLCreateEffect(void* pDevice, const void* pData, FXLEffectPool* pPool, FXLEffect** ppEffect);  // @ 0x82445778

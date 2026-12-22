@@ -7,6 +7,12 @@
 
 #include <cstring>
 
+extern "C" {
+extern uint32_t g_unk_825B1F70;                                                             // @ 0x825B1F70  1 in the image, written by the library
+void D3DVertexShader_Release(D3DVertexShader* pShader);                                    // @ 0x82356DA8
+void D3DPixelShader_Release(D3DPixelShader* pShader);                                      // @ 0x82356CF0
+}
+
 /**
  * Finds a name in a list of zero-terminated names and returns the parameter's handle without the
  * pool bit, or 0. The first table entry is a container that holds all parameters.
@@ -188,4 +194,91 @@ void FXLEffect_EndTechnique(FXLEffect* pEffect) {
     }
     pEffect->m_pTechnique = nullptr;
     pEffect->m_technique = 0;
+}
+
+/**
+ * FXLEffect_BeginPass @ 0x82158C48 | size: 0x330
+ *
+ * Sets the shaders and states of a pass. If the shaders are not the ones of the pass before, all
+ * parameters count as changed.
+ */
+void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass) {
+    FXLPassShaders* const pShaders = pPass->m_pShaders;
+    const FXLRenderStates* const pRenderStates = pPass->m_pRenderStates;
+    const FXLSamplerStates* const pSamplerStates = pPass->m_pSamplerStates;
+
+    if (pEffect->m_pPreviousPass == nullptr ||
+        (pShaders != nullptr && pShaders != pEffect->m_pPreviousPass->m_pShaders)) {
+        // The words are set in pairs, so their number is rounded up.
+        memset(pEffect->m_dirtyBits, 0, sizeof(pEffect->m_dirtyBits));
+        memset(pEffect->m_dirtyBits, 0xFF, (pEffect->m_dirtyWords + 1) / 2 * 16);
+        if (g_unk_825B1F70 == 0 || pEffect->m_unk2B8 == 0) {
+            memset(pEffect->m_pPoolDirtyBits, 0, 0x80);
+            memset(pEffect->m_pPoolDirtyBits, 0xFF, (pEffect->m_poolDirtyWords + 1) / 2 * 16);
+        }
+    }
+
+    D3DDevice* const pDevice = pEffect->m_pDevice;
+    D3DVertexShader* const pOldVertexShader = pDevice->m_pVertexShader;
+    if (pOldVertexShader != nullptr) {
+        ++pOldVertexShader->m_refCount;
+    }
+    D3DVertexShader* const pVertexShader = *pShaders->m_ppVertexShader;
+    if (pVertexShader != pOldVertexShader) {
+        if (pVertexShader != nullptr) {
+            ++pVertexShader->m_refCount;
+        }
+        if (pDevice->m_pVertexShader != nullptr) {
+            D3DVertexShader_Release(pDevice->m_pVertexShader);
+        }
+        pDevice->m_pVertexShader = pVertexShader;
+        D3DDevice_SetVertexShader(pDevice, pVertexShader);
+    }
+
+    D3DPixelShader* const pOldPixelShader = pDevice->m_pPixelShader;
+    if (pOldPixelShader != nullptr) {
+        ++pOldPixelShader->m_refCount;
+    }
+    if (*pShaders->m_ppPixelShader != pOldPixelShader) {
+        D3DDevice_SetPixelShader(pDevice, *pShaders->m_ppPixelShader);
+    }
+    if (pOldVertexShader != nullptr) {
+        D3DVertexShader_Release(pOldVertexShader);
+    }
+    if (pOldPixelShader != nullptr) {
+        D3DPixelShader_Release(pOldPixelShader);
+    }
+
+    for (uint32_t i = 0; i < pRenderStates->m_count; ++i) {
+        pDevice->SetRenderState(pRenderStates->m_aStates[i].m_state, pRenderStates->m_aStates[i].m_value);
+    }
+    for (uint32_t i = 0; i < pSamplerStates->m_count; ++i) {
+        const SamplerStateDefault& state = pSamplerStates->m_aStates[i];
+        pDevice->SetSamplerState(state.m_sampler, state.m_state, state.m_value);
+    }
+
+    if ((pEffect->m_beginFlags & FXLEffect::kRestoreStates) != 0) {
+        for (int i = 0; i < 2; ++i) {
+            pEffect->m_changedRenderStates[i] |= pRenderStates->m_mask[i];
+        }
+        for (int i = 0; i < 16; ++i) {
+            pEffect->m_changedSamplerStates[i] |= pSamplerStates->m_mask[i];
+        }
+    }
+    pEffect->m_pPass = pPass;
+    pEffect->m_pPassShaders = pShaders;
+}
+
+/** FXLEffect_Commit @ 0x82159E70 | size: 0x118 — sends the changed parameters that the technique uses. */
+void FXLEffect_Commit(FXLEffect* pEffect) {
+    // Four 64-bit words at a time, so their number is rounded up.
+    const uint32_t bytes = (pEffect->m_dirtyWords + 3) / 4 * 32;
+    for (uint32_t i = 0; i < bytes; ++i) {
+        pEffect->m_dirtyBits[i] &= pEffect->m_usedBits[i];
+    }
+    const uint32_t poolBytes = (pEffect->m_poolDirtyWords + 3) / 4 * 32;
+    for (uint32_t i = 0; i < poolBytes; ++i) {
+        pEffect->m_pPoolDirtyBits[i] &= pEffect->m_pPoolUsedBits[i];
+    }
+    FXLEffect_FlushConstants(pEffect);
 }

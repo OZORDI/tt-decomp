@@ -23,8 +23,11 @@ enum D3DRENDERSTATETYPE {
     D3DRS_ALPHATESTENABLE = 0x60,
     D3DRS_ALPHAREF = 0x64,
     D3DRS_ALPHAFUNC = 0x68,
+    D3DRS_CLIPPLANEENABLE = 0xAC,
     D3DRS_COLORWRITEENABLE = 0xD4,
+    D3DRS_VIEWPORTENABLE = 0x134,
     D3DRS_HIGHPRECISIONBLENDENABLE = 0x138,
+    D3DRS_PRESENTIMMEDIATETHRESHOLD = 0x180,
 };
 
 enum D3DSAMPLERSTATETYPE {
@@ -46,24 +49,58 @@ struct D3DVIEWPORT9 {
     float    m_minZ, m_maxZ;               // +0x10
 };
 
+struct D3DVertexShader {
+    uint32_t m_unk00;
+    int32_t  m_refCount;  // +0x04
+};
+struct D3DPixelShader {
+    uint32_t m_unk00;
+    int32_t  m_refCount;  // +0x04
+};
+
+struct D3DVertexDeclaration {
+    uint32_t m_unk00;
+    int32_t  m_refCount;  // +0x04
+};
+
 struct D3DDevice {
     typedef void (*RenderStateSetter)(D3DDevice* pDevice, uint32_t value);
     typedef void (*SamplerStateSetter)(D3DDevice* pDevice, uint32_t sampler, uint32_t value);
 
-    uint32_t           m_unk00[0x60 / 4];        // +0x000
+    uint32_t           m_commandWrite;           // +0x000  address of the next command
+    uint32_t           m_unk04[2];
+    uint32_t           m_refCount;               // +0x00C
+    uint32_t           m_unk10[(0x60 - 0x10) / 4];
     RenderStateSetter  m_aSetRenderState[97];    // +0x060
     SamplerStateSetter m_aSetSamplerState[20];   // +0x1E4
     uint32_t           m_unk234[(0x2888 - 0x234) / 4];
     uint32_t           m_ownerThreadId;          // +0x2888
     uint32_t           m_unk288C[4];
     uint32_t           m_currentFence;           // +0x289C
-    uint32_t           m_unk28A0[(0x30F8 - 0x28A0) / 4];
+    uint32_t           m_unk28A0[(0x30F4 - 0x28A0) / 4];
+    D3DResource*       m_pIndices;               // +0x30F4
     D3DResource*       m_pRenderTargets[4];      // +0x30F8
     D3DResource*       m_pDepthStencilSurface;   // +0x3108
-    uint32_t           m_unk310C[(0x3208 - 0x310C) / 4];
+    struct { uint32_t m_offset; D3DResource* m_pBuffer; } m_aStreams[16];  // +0x310C
+    uint32_t           m_unk318C;
+    uint8_t            m_aStreamStrides[16];     // +0x3190
+    D3DResource*       m_pTextures[26];          // +0x31A0
     D3DVIEWPORT9       m_viewport;               // +0x3208
+    uint32_t           m_unk3220[(0x3290 - 0x3220) / 4];
+    D3DPixelShader*    m_pPixelShader;           // +0x3290
+    uint32_t           m_unk3294[(0x3554 - 0x3294) / 4];
+    uint32_t           m_commandAfterVertices;   // +0x3554  set by BeginVertices
+    uint32_t           m_unk3558[(0x4FFC - 0x3558) / 4];
+    D3DVertexShader*   m_pVertexShader;          // +0x4FFC
+    uint32_t           m_unk5000[0x70 / 4];
+    uint32_t           m_creationFlags;          // +0x5070
+    uint32_t           m_unk5074[3];
+
+    void EndVertices() { m_commandWrite = m_commandAfterVertices; }
 
     void SetRenderState(uint32_t state, uint32_t value) { m_aSetRenderState[state / 4](this, value); }
+    /** Takes a resource out of a slot. It stays alive until the GPU has reached the current fence. */
+    inline void Unbind(D3DResource*& pSlot);
     void SetSamplerState(uint32_t sampler, uint32_t state, uint32_t value) {
         m_aSetSamplerState[state / 4](this, sampler, value);
     }
@@ -135,7 +172,8 @@ enum D3DFORMAT {
 struct D3DResource {
     enum Common : uint32_t {
         kRefCountMask = 0xFF,
-        kGpuBusyMask = 0xF80000,         // a command buffer being recorded uses it
+        kGpuBusyMask = 0xF80000,         // number of slots of the device that hold it
+        kBinding = 0x80000,              // one of them
         kD3DCreated = 0x1000000,         // made by the library, not by the game with an XG function
         kSurfaceOfTexture = 0x2000000,   // a surface that is a level of m_pParent
         kPhysicalMemory = 0x40000000,    // the game's own mark: memory from the resource allocator
@@ -184,6 +222,40 @@ struct XGTEXTURE_DESC {
     uint32_t  m_widthInBlocks;       // +0x20
     uint32_t  m_unk24[7];            // +0x24
 };
+/** One element of a vertex. */
+struct D3DVERTEXELEMENT9 {
+    uint16_t m_stream;      // +0x00
+    uint16_t m_offset;      // +0x02
+    uint32_t m_type;        // +0x04
+    uint8_t  m_method;      // +0x08
+    uint8_t  m_usage;       // +0x09
+    uint8_t  m_usageIndex;  // +0x0A
+};
+struct D3DPRESENT_PARAMETERS {
+    uint32_t  m_backBufferWidth;             // +0x00
+    uint32_t  m_backBufferHeight;            // +0x04
+    D3DFORMAT m_backBufferFormat;            // +0x08
+    uint32_t  m_backBufferCount;             // +0x0C
+    uint32_t  m_multiSampleType;             // +0x10
+    uint32_t  m_multiSampleQuality;          // +0x14
+    uint32_t  m_swapEffect;                  // +0x18
+    uint32_t  m_deviceWindow;                // +0x1C
+    uint32_t  m_isWindowed;                  // +0x20
+    uint32_t  m_enableAutoDepthStencil;      // +0x24
+    D3DFORMAT m_autoDepthStencilFormat;      // +0x28
+    uint32_t  m_flags;                       // +0x2C
+    uint32_t  m_refreshRate;                 // +0x30
+    uint32_t  m_presentationInterval;        // +0x34
+    uint32_t  m_disableAutoBackBuffer;       // +0x38
+    uint32_t  m_disableAutoFrontBuffer;      // +0x3C
+    D3DFORMAT m_frontBufferFormat;           // +0x40
+    uint32_t  m_frontBufferColorSpace;       // +0x44
+    struct {
+        uint32_t m_flags, m_primarySize, m_primary, m_secondarySize, m_secondary, m_segmentCount;
+    }         m_ringBuffer;                  // +0x48
+    uint32_t  m_videoScaler[7];              // +0x60
+};
+static_assert(sizeof(D3DPRESENT_PARAMETERS) == 0x7C, "D3DPRESENT_PARAMETERS size");
 struct XGPOINT3D {
     int32_t m_x, m_y, m_z;
 };
@@ -195,14 +267,15 @@ struct D3DBOX {
 extern "C" {
 uint32_t D3DResource_AddRef(D3DResource* pResource);                                       // @ 0x82352E78
 uint32_t D3DResource_Release(D3DResource* pResource);                                      // @ 0x82352EE0
+void     D3DResource_Destroy(D3DResource* pResource);                                      // @ 0x82352708
 void     D3DResource_InvalidateGpuCache(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
 void     D3DDevice_SetViewport(D3DDevice* pDevice, const D3DVIEWPORT9* pViewport);         // @ 0x82355ED0
 void     D3DDevice_SetRenderTarget(D3DDevice* pDevice, uint32_t index, D3DResource* pSurface);  // @ 0x82356290
 void     D3DDevice_SetDepthStencilSurface(D3DDevice* pDevice, D3DResource* pSurface);      // @ 0x823565F8
-void     D3DDevice_SetPixelShader(D3DDevice* pDevice, void* pShader);                      // @ 0x82356F50
-void     D3DDevice_SetVertexShader(D3DDevice* pDevice, void* pShader);                     // @ 0x82357240
-void     D3DPixelShader_Release(void* pShader);                                            // @ 0x82356CF0
-void     D3DVertexShader_Release(void* pShader);                                           // @ 0x82356DA8
+void     D3DDevice_SetPixelShader(D3DDevice* pDevice, D3DPixelShader* pShader);            // @ 0x82356F50
+void     D3DDevice_SetVertexShader(D3DDevice* pDevice, D3DVertexShader* pShader);           // @ 0x82357240
+void     D3DPixelShader_Release(D3DPixelShader* pShader);                                  // @ 0x82356CF0
+void     D3DVertexShader_Release(D3DVertexShader* pShader);                                // @ 0x82356DA8
 void     D3DTexture_GetLevelDesc(D3DResource* pTexture, uint32_t level, D3DSURFACE_DESC* pDesc);  // @ 0x82358928
 // The two last results are not used by the game; the third is the size of a slice.
 void     D3DTexture_LockLevel(D3DResource* pTexture, uint32_t face, uint32_t level, uint32_t flags, void** ppBits,
@@ -215,6 +288,26 @@ void     D3DDevice_SetTexture(D3DDevice* pDevice, uint32_t sampler, D3DResource*
 void     D3DDevice_Resolve(D3DDevice* pDevice, uint32_t flags, const void* pSourceRect, D3DResource* pTexture,
                            const void* pDestPoint, uint32_t level, uint32_t face, const float* pClearColor,
                            float clearZ, uint32_t clearStencil, const void* pParameters);  // @ 0x8235DD08
+/** Reserves room in the command buffer for vertices; null if there is none. */
+void*    D3DDevice_BeginVertices(D3DDevice* pDevice, uint32_t primitiveType, uint32_t count, uint32_t stride);  // @ 0x82357630
+void     D3DDevice_SetVertexDeclaration(D3DDevice* pDevice, D3DVertexDeclaration* pDeclaration);  // @ 0x82357400
+D3DVertexDeclaration* D3DDevice_CreateVertexDeclaration(const D3DVERTEXELEMENT9* pElements);  // @ 0x82357480
+void     D3DDevice_SetVertexShaderConstantF(D3DDevice* pDevice, uint32_t firstRegister, const float* pVectors,
+                                            uint32_t count);                               // @ 0x82356928
+void     D3DDevice_SetPixelShaderConstantF(D3DDevice* pDevice, uint32_t firstRegister, const float* pVectors,
+                                           uint32_t count);                                // @ 0x82356A70
+void     D3DDevice_SetClipPlane(D3DDevice* pDevice, uint32_t index, const float* pPlane);  // @ 0x82356858
+void     D3DDevice_Clear(D3DDevice* pDevice, uint32_t flags, const void* pRect, const float* pColor, float depth,
+                         uint32_t stencil);                                                // @ 0x8235CFD8
+void     D3DDevice_BlockUntilIdle(D3DDevice* pDevice);                                     // @ 0x8235AD98
+void     D3DDevice_SynchronizeToPresentationInterval(D3DDevice* pDevice);                  // @ 0x8235B5E0
+void     D3DDevice_Swap(D3DDevice* pDevice, D3DResource* pFrontBuffer, const void* pParameters);  // @ 0x8235B750
+void     D3DDevice_ReleaseBuffers(D3DDevice* pDevice);                                     // @ 0x823666F0
+int32_t  D3DDevice_ApplyPresentParameters(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pParameters);  // @ 0x82366530
+void*    D3D_Allocate(uint32_t size, uint32_t alignment);                                  // @ 0x82359A98
+int32_t  D3DDevice_Construct(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pParameters);  // @ 0x82366A30
+void     D3DDevice_Destroy(D3DDevice* pDevice);                                            // @ 0x8235EAD8
+void     D3DDevice_Shutdown(D3DDevice* pDevice);                                           // @ 0x82366CA0
 void     D3DDevice_BlockOnFence(D3DDevice* pDevice, const uint32_t* pFence);               // @ 0x8235AA78
 void     XGTileTextureLevel(uint32_t width, uint32_t height, uint32_t level, uint32_t gpuFormat, uint32_t flags,
                             void* pDest, const void* pPoint, const void* pSource, uint32_t rowPitch,
@@ -247,3 +340,15 @@ extern D3DFORMAT    g_depthBufferFormat;     // @ 0x825C9030
 
 /** Floating-point depth is stored with 1 at the near plane. */
 inline bool IsDepthReversed() { return g_depthBufferFormat == D3DFMT_D24FS8; }
+
+inline void D3DDevice::Unbind(D3DResource*& pSlot) {
+    D3DResource* const pResource = pSlot;
+    pSlot = nullptr;
+    if (pResource != nullptr) {
+        pResource->m_fence = m_currentFence;
+        pResource->m_common -= D3DResource::kBinding;
+        if ((pResource->m_common & (D3DResource::kGpuBusyMask | D3DResource::kRefCountMask)) == 0) {
+            D3DResource_Destroy(pResource);
+        }
+    }
+}

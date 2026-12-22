@@ -252,7 +252,6 @@ TT_SAME_OBJECT(g_pGrcDeviceObj, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pD3DDevice, g_binkVideoPlayer);
 uint32_t g_grcDevicePtr = 0u;  // @ 0x8260637C  guest address
 void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
-void* g_grcRefCountedObjs[4] = {0};  // @ 0x826063E8
 void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
 void* g_grcTextureDevice = NULL;  // @ 0x825EBA18

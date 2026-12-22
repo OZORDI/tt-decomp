@@ -75,7 +75,6 @@ void* g_grcDevice = (void*)&lbl_8271A81C;  /* was 0x8271A81C */
 // REMOVED: g_pGrcDevice_beginScene (in globals_extended.c)  /* full device for beginScene */
 // REMOVED: g_pGrcDevice_clear (in globals_extended.c)  /* compact clear-queue device */
 
-void* g_grcDeviceState = NULL;
 void* g_grcDeviceVtable = NULL;
 void* g_grcFlagsObj = NULL;
 uint32_t g_grcInstanceIdSeed = 0;

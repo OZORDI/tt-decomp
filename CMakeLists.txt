@@ -349,10 +349,13 @@ set(SOURCES
     src/graphics/grc_debug_strings.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
+    src/graphics/grc_effect.cpp
     src/graphics/grc_image.cpp
     src/graphics/grc_render.cpp
+    src/graphics/grc_state.cpp
     src/graphics/grc_texture.cpp
     src/graphics/grc_texture_xenon.cpp
+    src/graphics/grc_viewport.cpp
     src/graphics/host_window.cpp
     
     # Scene Graph
