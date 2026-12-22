@@ -16,17 +16,6 @@
 #include "pong_player_fields.hpp"
 #include "pong_save_file.hpp"
 
-// ── NetMatchTimer  [vtable @ 0x8206C4B4] ──────────────────────────
-struct NetMatchTimer {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~NetMatchTimer();                  // [0] @ 0x8239c318
-    virtual void ScalarDtor(int flags); // [1] @ 0x8239c3d0
-    virtual void vfn_2();  // [2] @ 0x8239c4e8
-    virtual void vfn_3();  // [3] @ 0x8239c568
-};
-
 namespace Timer {
 
 // ── Timer::sAlerts  [vtable @ 0x8203F258] ──────────────────────────

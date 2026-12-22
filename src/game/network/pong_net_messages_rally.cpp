@@ -105,9 +105,7 @@ void HitDataMessage::Write(Buffer& buffer) {
 
 /** HitDataMessage::Print @ 0x823B5C40 | size: 0x60 */
 void HitDataMessage::Print() {
-    static char s_text[pongnet::kTimeTextSize];   // @ 0x8271B1DC
-    pongnet::FormatTime(s_text, m_estimatedHitTime);
-    nop_8240E6D0("Estimated Hit Time = %s", s_text);
+    nop_8240E6D0("Estimated Hit Time = %s", pongnet::FormatTime(m_estimatedHitTime));
     m_hit.Print();
 }
 
@@ -216,7 +214,7 @@ void HitMessage::Use() {
         return;
     }
 
-    pongnet::Clock* clock = pongnet::GetClock();
+    pongnet::NetTimerBase* clock = pongnet::GetClock();
     const float expectedTime = Field<float>(player, 0x17E0);   // -1 if not set
     if (expectedTime != -1.0f) {
         const float late = expectedTime - clock->GetTime();

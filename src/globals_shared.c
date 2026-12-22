@@ -66,6 +66,7 @@ TT_ALIGN16 const float g_kCourtBoxInnerMin[4] = {0};  // @ 0x82607240
 TT_ALIGN16 const float g_kCourtBoxOuterMax[4] = {0};  // @ 0x82607220
 TT_ALIGN16 const float g_kCourtBoxOuterMin[4] = {0};  // @ 0x82607210
 float g_ballHitTime = 0.0f;  // @ 0x8260657C
+float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are kept, see 0x82282A50
 
 // ============================================================================
 // XML field type descriptors. Only their addresses are used; each holds a guest vtable.

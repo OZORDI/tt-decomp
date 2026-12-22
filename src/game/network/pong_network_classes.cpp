@@ -298,8 +298,8 @@ void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int conn
     MatchTimeSyncRequestMessageEx* request = MatchTimeSyncRequestMessageEx::Allocate();
     request->Read(buffer);
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
-    mainClock->m_peerFrameRatio = request->m_unk10;
-    mainClock->m_peerLatency = OneWaySeconds(GetPing(connection), request->m_pingMs);
+    mainClock->m_peer.m_frameRatio = request->m_unk10;
+    mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), request->m_pingMs);
     SendMatchTime(connection, request->m_requestTime, GetPing(connection));
     request->ReturnToPool();
 }
@@ -315,8 +315,8 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
 
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
     const netClockTime now = mainClock->GetClockTime();
-    mainClock->m_peerFrameRatio = message->m_unk18;
-    mainClock->m_peerLatency = OneWaySeconds(GetPing(connection), message->m_pingMs);
+    mainClock->m_peer.m_frameRatio = message->m_unk18;
+    mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), message->m_pingMs);
 
     netClockTime difference{now.m_seconds - message->m_requestTime.m_seconds, 0.0f};
     difference.Add(now.m_fraction - message->m_requestTime.m_fraction);

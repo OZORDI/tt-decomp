@@ -242,6 +242,7 @@ set(SOURCES
     src/game/network/pongLiveManager.cpp
     src/game/network/pong_net_ack.cpp
     src/game/network/pong_net_averager.cpp
+    src/game/network/pong_net_clock.cpp
     src/game/network/pong_net_events.cpp
     src/game/network/pong_net_game_access.cpp
     src/game/network/pong_net_message.cpp
@@ -250,6 +251,7 @@ set(SOURCES
     src/game/network/pong_net_message_registry.cpp
     src/game/network/pong_net_messages_match.cpp
     src/game/network/pong_net_messages_rally.cpp
+    src/game/network/pong_net_messages_swing.cpp
     src/game/network/pong_net_messages_session.cpp
     src/game/network/pong_net_messages_timing.cpp
     src/game/network/pong_net_state_machine.cpp

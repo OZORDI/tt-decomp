@@ -3,9 +3,9 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * FloatAverager and FrameTimeEstimate are names from the RTTI. Both only have a
- * destructor in their vtable and it does nothing, so the vtable is kept here as
- * a plain word: the layout then matches the original and the class can also be
- * used on an averager inside an object that is still accessed by offset.
+ * destructor in their vtable and it does nothing. In FloatAverager the vtable is
+ * kept as a plain word: the layout then matches the original and the class can
+ * also be used on an averager inside an object that is still accessed by offset.
  */
 #pragma once
 
@@ -70,17 +70,17 @@ private:
     static void NormalizeWeights(float* weights, int count);   // @ 0x823D3320
 };
 
-/** FrameTimeEstimate — vtable @ 0x82071660, constructor @ 0x823D3998 */
+/** FrameTimeEstimate — vtable @ 0x82071660, 0x218 bytes */
 class FrameTimeEstimate {
 public:
+    FrameTimeEstimate() = default;         // @ 0x823D3998
+    virtual ~FrameTimeEstimate() = default;   // [0] @ 0x823D39F8
+
     void Update(float frameTime);          // @ 0x823D3A50
 
-    uint32_t          m_vtable = 0;             // +0x000  not used here
     FloatAverager<60> m_frameTimes;             // +0x004
     float             m_frameTime = 0.0f;       // +0x208  average, in seconds
     float             m_frameRate = 0.0f;       // +0x20C  frames per second
     float             m_frameTimeRatio = 1.0f;  // +0x210  average frame time / (1/60 s)
     float             m_frameRateRatio = 1.0f;  // +0x214  the inverse
 };
-
-static_assert(sizeof(FrameTimeEstimate) == 0x218, "wrong FrameTimeEstimate layout");

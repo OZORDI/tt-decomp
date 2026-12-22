@@ -17,6 +17,7 @@ extern void* g_pMatchData;                    // @ 0x825EAB2C — match
 extern void* g_pGameData;                     // @ 0x825EAB28 — match settings
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
+extern void* g_pBallPredictManager;           // @ 0x8271A2F8 — pongLerpCorrection
 extern void* g_pLiveManager;                  // @ 0x8271A7B0 — session manager
 
 extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
@@ -61,23 +62,21 @@ NetTimer* GetMainClock() {
     return static_cast<NetTimer*>(Pointer(g_pPongNet, 0x14));
 }
 
+void* GetNetworkTuning() {
+    return Pointer(g_pPongNet, 0x04);
+}
+
+void* GetBallPrediction() {
+    return Pointer(g_pBallPredictManager, 0x14);
+}
+
 float GetFrameTime() {
-    const Clock* clock = GetClock();
+    const NetTimerBase* clock = GetClock();
     return clock->m_fraction + static_cast<float>(clock->m_seconds);
 }
 
 float GetHitTimeTolerance() {
     return GetMainClock()->m_pFrameTime->m_frameTime;
-}
-
-/** NetMatchTimer::SetTime @ 0x8239C478 | size: 0x6C */
-void NetMatchTimer::SetTime(const netClockTime& time) {
-    if (m_isLocked) {
-        return;
-    }
-    m_seconds = time.m_seconds;
-    m_fraction = time.m_fraction;
-    m_setTime = m_pSource->GetClockTime();
 }
 
 /**
@@ -137,7 +136,7 @@ bool HasPendingHit(int playerIndex) {
     return pendingHit != nullptr && Field<int32_t>(pendingHit, 0x08) == playerIndex;
 }
 
-void QueueMessage(Clock* clock, PongNetMessage* message) {
+void QueueMessage(NetTimerBase* clock, PongNetMessage* message) {
     SinglesNetworkClient_F400_g(clock, message);
 }
 
@@ -284,6 +283,13 @@ void FormatTime(char* text, float seconds) {
                   minutes, wholeSeconds, milliseconds);
 }
 
+char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
+
+const char* FormatTime(float seconds) {
+    FormatTime(g_timeText, seconds);
+    return g_timeText;
+}
+
 /** FormatClockTime @ 0x8239BF30 | size: 0x8C */
 const char* FormatClockTime(const netClockTime& time) {
     static char s_text[kTimeTextSize];   // @ 0x8271A978
@@ -299,7 +305,7 @@ const char* FormatClockTime(const netClockTime& time) {
  * index of one of several clocks; the messages always pass 0.
  */
 const char* FormatCurrentTime() {
-    Clock* clock = GetClock();
+    NetTimerBase* clock = GetClock();
     const float now = GetFrameTime();
     if (clock->m_formattedTime != now) {
         clock->m_formattedTime = now;
