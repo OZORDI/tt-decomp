@@ -11,11 +11,7 @@
 extern "C" {
 void* atSingleton_9560_2hr(void* mem);
 void* phJoint3Dof_8BE8_fw(void* mem);
-void* ph_ctor_01D0(void* mem);
-void* atSingleton_2560_2hr(void* mem);
-void* phJoint3Dof_AA28_w(void* mem);
 void* ph_ctor_FEC8(void* mem);
-void* atSingleton_E050_2hr(void* mem);
 void* ph_ctor_FB70(void* mem);
 void* ph_09B8(void* mem);
 void* atSingleton_B358_p46(void* mem);
@@ -54,51 +50,6 @@ void* cmOperatorCtor_plrPlayerMgr() {
     return nullptr;
 }
 
-// ── gdCrData factory ─────────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_0AF0_w @ 0x821D0AF0 | size: 0x64
- *
- * Allocates 368 bytes and constructs a gdCrData object.
- */
-void* cmOperatorCtor_gdCrData() {
-    void* mem = cmOperatorCtor_Allocate(368);
-    if (mem != nullptr) {
-        return ph_ctor_01D0(mem);
-    }
-    return nullptr;
-}
-
-// ── gdCharPlayerBias factory ─────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_2878_w @ 0x821D2878 | size: 0x64
- *
- * Allocates 160 bytes and constructs a gdCharPlayerBias object.
- */
-void* cmOperatorCtor_gdCharPlayerBias() {
-    void* mem = cmOperatorCtor_Allocate(160);
-    if (mem != nullptr) {
-        return atSingleton_2560_2hr(mem);
-    }
-    return nullptr;
-}
-
-// ── gdLevelData factory ──────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_AE88_w @ 0x821DAE88 | size: 0x64
- *
- * Allocates 5936 bytes and constructs a gdLevelData object.
- */
-void* cmOperatorCtor_gdLevelData() {
-    void* mem = cmOperatorCtor_Allocate(5936);
-    if (mem != nullptr) {
-        return phJoint3Dof_AA28_w(mem);
-    }
-    return nullptr;
-}
-
 // ── gdNetData factory ────────────────────────────────────────────────────────
 
 /**
@@ -110,21 +61,6 @@ void* cmOperatorCtor_gdNetData() {
     void* mem = cmOperatorCtor_Allocate(144);
     if (mem != nullptr) {
         return ph_ctor_FEC8(mem);
-    }
-    return nullptr;
-}
-
-// ── gdPlyrLimits factory ─────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_E338_w @ 0x8220E338 | size: 0x64
- *
- * Allocates 148 bytes and constructs a gdPlyrLimits object.
- */
-void* cmOperatorCtor_gdPlyrLimits() {
-    void* mem = cmOperatorCtor_Allocate(148);
-    if (mem != nullptr) {
-        return atSingleton_E050_2hr(mem);
     }
     return nullptr;
 }

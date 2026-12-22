@@ -159,6 +159,8 @@ set(SOURCES
     src/game/data/gd_data.cpp
     src/game/data/gd_game_data.cpp
     src/game/data/gd_unlock_conditions.cpp
+    src/game/data/gd_char_data.cpp
+    src/game/data/gd_level_data.cpp
     src/game/data/gd_unlock_data.cpp
     src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
