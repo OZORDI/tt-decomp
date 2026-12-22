@@ -3,7 +3,8 @@
  * Vtable 0x82058494. Fields are read through phBoundGeometryLayout.
  *
  * The point, segment and sphere tests are in ph_bound_geometry_tests.cpp.
- * TODO: slots 28..31, 36, 38 and 39 are not decompiled.
+ * The contacts are in ph_bound_geometry_impacts.cpp and ph_mesh_cuts.cpp, the
+ * loader in ph_bound_geometry_load.cpp. TODO: slot 29 (0x822B0F10) is not decompiled.
  */
 
 #include "ph_bound_geometry.hpp"
@@ -311,6 +312,59 @@ bool phBoundGeometry::CallVTableSlot37() {
 }
 
 } // namespace rage
+
+// ── Centre ──────────────────────────────────────────────────────────────────
+
+/** Mean of the corners of a polygon. */
+static phVec4 PolygonMiddle(const phPolygonLayout& polygon, const phVec4* vertices) {
+    phVec4 sum = vertices[polygon.m_vertex[0]] + vertices[polygon.m_vertex[1]] + vertices[polygon.m_vertex[2]];
+    if (phPolygonLayout_VertexCount(polygon) == 3) {
+        return sum * 0.33333334f;
+    }
+    return (sum + vertices[polygon.m_vertex[3]]) * 0.25f;
+}
+
+static bool HasOpenEdge(const phPolygonLayout& polygon) {
+    const uint16_t kNone = 0xFFFF;
+    return polygon.m_neighbour[0] == kNone || polygon.m_neighbour[1] == kNone || polygon.m_neighbour[2] == kNone ||
+           (polygon.m_vertex[3] != 0 && polygon.m_neighbour[3] == kNone);
+}
+
+/**
+ * Slot 38 @ 0x822B94D0 | size: 0x448
+ *
+ * Centre of the volume of a closed mesh, or of the surface of an open one. The
+ * original looks for open edges at every second polygon only. A quad counts as a
+ * pyramid over the mean of its corners.
+ */
+void phBoundGeometry_CalculateCentre(const void* self, phVec4* outCentre) {
+    const phBoundGeometryLayout* mesh = phLayout<phBoundGeometryLayout>(self);
+    const phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(mesh->m_pPolygons);
+    const phVec4* vertices = phGuestPtr<phVec4>(mesh->m_pVertices);
+    const int count = static_cast<int>(mesh->m_polygonCount);
+
+    bool isOpen = false;
+    for (int i = 0; i < count && !isOpen; i += 2) {
+        isOpen = HasOpenEdge(polygons[i]);
+    }
+
+    *outCentre = {0.0f, 0.0f, 0.0f, 0.0f};
+    float total = 0.0f;
+    for (int i = 0; i < count; i++) {
+        const phPolygonLayout& polygon = polygons[i];
+        phVec4 middle = PolygonMiddle(polygon, vertices);
+        float weight = polygon.m_area;
+        if (!isOpen) {
+            // Pyramid from the origin: its centre is at 3/4 of the way, its volume a third of this weight.
+            middle = middle * 0.75f;
+            weight *= phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]);
+        }
+        *outCentre = *outCentre + middle * weight;
+        total += weight;
+    }
+    *outCentre = *outCentre * (1.0f / total);
+    outCentre->w = 0.0f;
+}
 
 // ── Neighbours ──────────────────────────────────────────────────────────────
 
