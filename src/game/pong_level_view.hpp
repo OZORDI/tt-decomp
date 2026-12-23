@@ -7,16 +7,23 @@
 #include <cstdint>
 
 #include "game/data/gd_level_data.hpp"
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_state.hpp"
 
-extern void* g_pLevelMgr;            // @ 0x82606564  lvlLevelMgr
 extern void* g_pShell;               // @ 0x825EAB30  pongShell
 
+
 /** The level behind the menus is shown, and not that of the match. */
-bool pongShowsFrontEndLevel();
+inline bool pongShowsFrontEndLevel() {
+    return static_cast<const pongShell*>(g_pShell)->m_bClearColor;
+}
 
 /** Number of the level that is shown; negative = none. */
-int32_t pongGetCurrentLevelIndex();
+inline int32_t pongGetCurrentLevelIndex() {
+    return pongShowsFrontEndLevel() ? g_pLevelDataManager->m_frontEndLevel
+                                    : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+}
 
 /** The level that is shown, or null. */
 inline gdLevelData* pongGetCurrentLevel() {

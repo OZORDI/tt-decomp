@@ -146,7 +146,7 @@ void aiPlayer::Update() {
 
     switch (m_pPlayer->m_playMode) {
     case 1: {
-        const pongPlayerState* state = m_pPlayer->m_pOpponent->m_pPlayerState;
+        const pongPlayerState* state = m_pPlayer->m_creature->m_animBlock;
         const bool isSwinging = state->IsSwingTimerActive() || state->IsRecovering();
         m_pServePlan->Restart();
         if (m_pPlayer->m_focusMeter * 0.001f > 0.9999f)
@@ -207,9 +207,9 @@ void aiPlayer::Update() {
                 WalkTo(&m_walkTarget, m_walkUnk18, 0.25f);
         }
     }
-    if (m_pPlayer->m_pOpponent) {
+    if (m_pPlayer->m_creature) {
         const float speed = pongPlayer_GetTopSpeed(m_pPlayer);
-        pongMover* mover = static_cast<pongMover*>(m_pPlayer->m_pOpponent->m_pPhysicsBound);
+        pongMover* mover = m_pPlayer->m_creature->m_mover;
         mover->m_unk48[0] = speed;
         mover->m_unk48[1] = speed * speed;
     }
@@ -234,7 +234,7 @@ static int32_t FirstSpinDirection(const vec3& axis) {
  */
 void aiPlayer::UpdateRally() {
     UpdateCatchPosition();
-    if (m_pPlayer->m_pOpponent->m_pPlayerState->IsSwingTimerActive()) {
+    if (m_pPlayer->m_creature->m_animBlock->IsSwingTimerActive()) {
         CorrectAim();
         if (m_unk521) {
             m_strengthX = 0.0f;
@@ -426,7 +426,7 @@ bool aiServePlan::UpdateWalk(pongPlayer* player, aiPlayer* ai) {
     m_walkTimeLeft -= g_cm_frameTime;
     if (!m_hasTarget) {
         alignas(16) float matrix[16];
-        pongMover::CalcInitMatrix(matrix, static_cast<pongMover*>(player->m_pOpponent->m_pPhysicsBound), false);
+        pongMover::CalcInitMatrix(matrix, player->m_creature->m_mover, false);
         ChooseTarget(matrix + 12, &m_targetX);
         m_hasTarget = 1;
     }
