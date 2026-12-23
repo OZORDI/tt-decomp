@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "rage/data/resource_map.hpp"
@@ -18,7 +19,10 @@ struct pongMover {
         kHasTarget           = 1 << 5,  // the creature is on its way to m_posX and m_posZ
     };
 
-    void**        m_vtable;               // +0x00
+    /** For a mover that was loaded as a resource. @ 0x820CB5F0 */
+    explicit pongMover(const rage::ResourceMap& map);
+    virtual ~pongMover();                 // [0] @ 0x820C9EF8
+
     uint8_t       m_pad04[0x0C];          // +0x04
     float         m_posX;                 // +0x10
     float         m_posZ;                 // +0x14
@@ -49,18 +53,15 @@ struct pongMover {
     uint32_t      m_unkE0;                // +0xE0
     uint32_t      m_unkE4;                // +0xE4
 
-    /** Finishes a mover that was loaded as part of a resource. @ 0x820CB5F0 */
-    void InitFromResource(const rage::ResourceMap& map);
-
-    /** Deleting destructor; frees the mover when bit 0 of flags is set. @ 0x820C9EF8 */
-    pongMover* Destroy(int flags);
-
     /** Returns the creature to its rest position and clears the motion state. @ 0x820C9F40 */
     void Reset(bool isLocalPlayer);
 
     /** Works out where the creature waits before play. @ 0x820CAC78 */
     static void CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer);
 };
+
+static_assert(sizeof(void*) != 4 || (offsetof(pongMover, m_posX) == 0x10 && offsetof(pongMover, m_unkE4) == 0xE4),
+              "pongMover layout");
 
 /** The velocity that leads to the target, see pong_mover_steering.cpp. @ 0x820CA640 */
 vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover);

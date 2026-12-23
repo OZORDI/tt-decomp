@@ -18,9 +18,6 @@
 #include <float.h>
 #include <string.h>
 
-
-extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 extern uint8_t lbl_825D4520[];  // @ 0x825D4520  rage::phInstBehavior
 extern uint8_t lbl_825D4544[];  // @ 0x825D4544  rage::phRope
 extern const float g_identityMatrix[16];     // @ 0x825CB800
@@ -30,11 +27,6 @@ void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
 struct AnimSkeletonData;
 int   AnimSkeletonData_Release(AnimSkeletonData* data);                 // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
-void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8228F098
-void  phBoundComposite_CalculateCentroid(void* self);                   // @ 0x8228F250
-void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
-                                  const phVec4* inertias);              // @ 0x8228EF10
-extern "C" void phBoundComposite_UpdateExtents(void* bound, unsigned int flags);  // recomputes the extents @ 0x8228E828 (was pongCreatureInst_E828_v12)
 
 namespace rage {
 
@@ -89,9 +81,8 @@ void RemoveUnusedLinks(const fragState& state, int childCount) {
         if (isUsed[link]) {
             continue;
         }
-        void* bound = phInst_GetBound(phGuestPtr(collider->m_pInstance));
-        const phBoundCompositeLayout* composite =
-            static_cast<const phBoundCompositeLayout*>(rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0));
+        const auto* composite =
+            dynamic_cast<const phBoundComposite*>(phInst_GetBound(phGuestPtr(collider->m_pInstance)));
         const int partCount = composite->m_childCount;
         for (int i = 0; i < partCount; i++) {
             int32_t& linkOfPart = collider->m_componentLink[i];
@@ -333,8 +324,8 @@ void fragCacheEntry::Release() {
     if (m_state.m_pSkeleton != 0) {
         AnimSkeletonData_Release(static_cast<AnimSkeletonData*>(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4)));
     }
-    for (int i = 0; i < phGuestPtr<const phBoundCompositeLayout>(m_pBound)->m_childCount; i++) {
-        ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
+    for (int i = 0; i < phGuestPtr<const phBoundComposite>(m_pBound)->m_childCount; i++) {
+        ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
     }
 
     fragInst* inst = phGuestPtr<fragInst>(m_pInst);
@@ -438,16 +429,16 @@ bool fragCacheEntry::HasTurningChildren() const {
 void fragCacheEntry::SetMass(float mass) {
     const fragInst* inst = phGuestPtr<const fragInst>(m_pInst);
     const fragTypeLayout* type = GetType(inst);
+    phBoundComposite* bound = phGuestPtr<phBoundComposite>(m_pBound);
     if (HasTurningChildren()) {
-        const phBoundLayout* typeBound = phGuestPtr<const phBoundLayout>(type->m_pBound);
-        phBoundLayout* bound = phGuestPtr<phBoundLayout>(m_pBound);
-        bound->m_hasCGOffset = 1;
+        const phBound* typeBound = phGuestPtr<const phBound>(type->m_pBound);
+        bound->m_hasCGOffset = true;
         bound->m_cgOffset = typeBound->m_cgOffset;
     } else {
-        phBoundComposite_CalculateCentreOfGravity(phGuestPtr(m_pBound));
+        bound->CalculateCenterOfGravity();
     }
-    phBoundComposite_CalculateCentroid(phGuestPtr(m_pBound));
-    phBoundComposite_UpdateExtents(phGuestPtr(m_pBound), 0);
+    bound->CalculateCentroid();
+    bound->UpdateExtents(false);
 
     inst = phGuestPtr<const fragInst>(m_pInst);
     if (inst->m_levelIndex != kNotInLevel) {
@@ -475,7 +466,7 @@ void fragCacheEntry::SetMass(float mass) {
         masses[i] = damaged ? GetChild(type, i)->m_damagedMass : GetChild(type, i)->m_pristineMass;
     }
     alignas(16) phVec4 inertia;
-    phBoundComposite_SumInertia(&inertia, phGuestPtr(m_archetype.m_pBound), 0.0f, masses, inertias);
+    phGuestPtr<const phBoundComposite>(m_archetype.m_pBound)->SumInertia(&inertia, 0.0f, masses, inertias);
     m_archetype.SetAngInertia(&inertia.x);
 }
 
@@ -502,7 +493,7 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
     float mass = 0.0f;
     for (int i = 0; i < type->m_childCount; i++) {
         if (m_state.IsMissing(i)) {
-            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
+            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
         } else {
             const fragTypeChildLayout* child = GetChild(type, i);
             mass += m_state.IsDamaged(i) ? child->m_damagedMass : child->m_pristineMass;

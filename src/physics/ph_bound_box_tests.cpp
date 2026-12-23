@@ -2,7 +2,7 @@
  * ph_bound_box_tests.cpp — segments and spheres against a rage::phBoundBox.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The tests work in a frame around the centre of the box, where the box is
+ * The tests work in a frame around the center of the box, where the box is
  * given by its half extents. Faces come in the order +x, -x, +y, -y, +z, -z,
  * so face / 2 is the axis.
  */
@@ -53,7 +53,7 @@ static const float* Lanes(const phVec4& v) {
     return &v.x;
 }
 
-/** A corner of the box around its centre. */
+/** A corner of the box around its center. */
 static phVec4 Corner(const phVec4& half, int corner) {
     return {kBoxCornerSigns[corner].x * half.x, kBoxCornerSigns[corner].y * half.y, kBoxCornerSigns[corner].z * half.z,
             0.0f};
@@ -65,14 +65,14 @@ static bool IsInsideBox(const phVec4& half, const phVec4& p) {
 }
 
 /** Moves a point into the frame of the box. m_centroidOffset only counts if its flag is set. */
-static phVec4 ToBoxFrame(const phBoundBoxLayout* box, const phVec4& point) {
+static phVec4 ToBoxFrame(const phBoundBox* box, const phVec4& point) {
     return box->m_hasCentroidOffset ? point - box->m_centroidOffset : point;
 }
-static phVec4 FromBoxFrame(const phBoundBoxLayout* box, const phVec4& point) {
+static phVec4 FromBoxFrame(const phBoundBox* box, const phVec4& point) {
     return box->m_hasCentroidOffset ? point + box->m_centroidOffset : point;
 }
 
-static void SetHit(const phBoundBoxLayout* box, phSegmentHit* hit, float t, float depth, int element, int feature,
+static void SetHit(const phBoundBox* box, phSegmentHit* hit, float t, float depth, int element, int feature,
                    uint8_t outside, const phVec4& position, const phVec4& normal) {
     phSegmentHit_SetCommon(hit, t, depth, static_cast<uint16_t>(element), box->m_materialId, outside);
     hit->m_feature = static_cast<uint16_t>(feature);
@@ -141,46 +141,44 @@ static int NearestAxis(const phVec4& half, const phVec4& point, float* outDistan
 // ── Points and segments ─────────────────────────────────────────────────────
 
 /** Slot 18 @ 0x822AACF0 | size: 0x1C0. `hit` may be null and gets the nearest point of the surface. */
-uint8_t phBoundBox_ContainsPoint(const void* self, const phVec4* point, phSegmentHit* hit) {
-    const phBoundBoxLayout* box = phLayout<phBoundBoxLayout>(self);
-    const phVec4 half = ToBoxFrame(box, box->m_boxMax);
-    const phVec4 local = ToBoxFrame(box, *point);
+bool phBoundBox::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
+    const phVec4 half = ToBoxFrame(this, m_boxMax);
+    const phVec4 local = ToBoxFrame(this, *point);
     if (fabsf(local.x) > half.x || fabsf(local.y) > half.y || fabsf(local.z) > half.z) {
-        return 0;
+        return false;
     }
     if (hit != nullptr) {
         float depth;
         const int axis = NearestAxis(half, local, &depth);
         const int face = axis * 2 + (Lanes(local)[axis] < 0.0f ? 1 : 0);
         const phVec4& normal = kBoxFaceNormals[face];
-        SetHit(box, hit, 0.0f, depth, face, PH_POLYGON_FACE, 0, normal * depth + *point, normal);
+        SetHit(this, hit, 0.0f, depth, face, PH_POLYGON_FACE, 0, normal * depth + *point, normal);
     }
-    return 1;
+    return true;
 }
 
 /** Slot 19 @ 0x822AAEB0 | size: 0x168. The segment must end below the face that it enters. */
-uint8_t phBoundBox_TestSegment(const void* self, const phSegment* segment, phSegmentHit* hit, float maxT) {
-    const phBoundBoxLayout* box = phLayout<phBoundBoxLayout>(self);
+bool phBoundBox::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
     const phVec4 delta = segment->end - segment->start;
     float first, last;
     phVec4 firstNormal, lastNormal;
     int firstFace, lastFace;
-    if (phBox_TestSegment(&segment->start, &delta, &box->m_boxMin, &box->m_boxMax, &first, &firstNormal, &firstFace,
+    if (phBox_TestSegment(&segment->start, &delta, &m_boxMin, &m_boxMax, &first, &firstNormal, &firstFace,
                           &last, &lastNormal, &lastFace) == 0) {
-        return 0;
+        return false;
     }
     if (!(first < maxT)) {
-        return 0;
+        return false;
     }
     const phVec4& normal = kBoxFaceNormals[firstFace];
-    const float depth = -phDot3(segment->end - box->m_corners[kFaceFirstCorner[firstFace]], normal);
+    const float depth = -phDot3(segment->end - m_corners[kFaceFirstCorner[firstFace]], normal);
     if (!(depth > 0.0f)) {
-        return 0;
+        return false;
     }
     if (hit != nullptr) {
-        SetHit(box, hit, first, depth, firstFace, PH_POLYGON_FACE, 1, delta * first + segment->start, normal);
+        SetHit(this, hit, first, depth, firstFace, PH_POLYGON_FACE, 1, delta * first + segment->start, normal);
     }
-    return 1;
+    return true;
 }
 
 /**
@@ -189,26 +187,25 @@ uint8_t phBoundBox_TestSegment(const void* self, const phSegment* segment, phSeg
  * Both crossings: `first` for one before `maxT`, `last` for one after `minT`.
  * Either may be null. A single crossing can fill both but counts once.
  */
-int phBoundBox_TestSegmentBothWays(const void* self, const phSegment* segment, phSegmentHit* first, phSegmentHit* last,
-                                   float maxT, float minT) {
-    const phBoundBoxLayout* box = phLayout<phBoundBoxLayout>(self);
+int phBoundBox::TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
+                                    float minT) {
     const phVec4 delta = segment->end - segment->start;
     float t[2];
     phVec4 normal[2];
     int face[2];
-    const int crossings = phBox_TestSegment(&segment->start, &delta, &box->m_boxMin, &box->m_boxMax, &t[0], &normal[0],
+    const int crossings = phBox_TestSegment(&segment->start, &delta, &m_boxMin, &m_boxMax, &t[0], &normal[0],
                                             &face[0], &t[1], &normal[1], &face[1]);
     if (crossings <= 0) {
         return 0;
     }
-    const phVec4& corner = box->m_corners[kFaceFirstCorner[face[0]]];
+    const phVec4& corner = m_corners[kFaceFirstCorner[face[0]]];
     const uint8_t startsOutside = phDot3(segment->start - corner, normal[0]) > 0.0f;
 
     int hits = 0;
     if (t[0] < maxT) {
         hits = 1;
         if (first != nullptr) {
-            SetHit(box, first, t[0], 0.0f, face[0], PH_POLYGON_FACE, startsOutside, delta * t[0] + segment->start,
+            SetHit(this, first, t[0], 0.0f, face[0], PH_POLYGON_FACE, startsOutside, delta * t[0] + segment->start,
                    normal[0]);
         }
     }
@@ -216,7 +213,7 @@ int phBoundBox_TestSegmentBothWays(const void* self, const phSegment* segment, p
     if ((crossings == 2 || crossings == 1) && t[second] > minT) {
         hits += second;
         if (last != nullptr) {
-            SetHit(box, last, t[second], 0.0f, face[second], PH_POLYGON_FACE, startsOutside,
+            SetHit(this, last, t[second], 0.0f, face[second], PH_POLYGON_FACE, startsOutside,
                    delta * t[second] + segment->start, normal[second]);
         }
     }
@@ -226,14 +223,13 @@ int phBoundBox_TestSegmentBothWays(const void* self, const phSegment* segment, p
 // ── Spheres ─────────────────────────────────────────────────────────────────
 
 /** Slot 21 @ 0x822AB2E0 | size: 0x788. Tests a sphere given in local space. */
-uint8_t phBoundBox_TestSphere(const void* self, const phVec4* centre, float radius, phSegmentHit* hit) {
-    const phBoundBoxLayout* box = phLayout<phBoundBoxLayout>(self);
-    const phVec4 half = ToBoxFrame(box, box->m_boxMax);
-    const phVec4 local = ToBoxFrame(box, *centre);
+bool phBoundBox::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    const phVec4 half = ToBoxFrame(this, m_boxMax);
+    const phVec4 local = ToBoxFrame(this, *center);
     for (int axis = 0; axis < 3; axis++) {
         const float reach = Lanes(half)[axis] + radius;
         if (Lanes(local)[axis] > reach || Lanes(local)[axis] < -reach) {
-            return 0;
+            return false;
         }
     }
 
@@ -247,10 +243,10 @@ uint8_t phBoundBox_TestSphere(const void* self, const phVec4* centre, float radi
             const phVec4 away = local - position;
             const float distanceSq = phDot3(away, away);
             if (distanceSq > radius * radius) {
-                return 0;
+                return false;
             }
             if (hit == nullptr) {
-                return 1;
+                return true;
             }
             float distance = 0.0f;
             if (distanceSq > 1e-12f) {
@@ -259,8 +255,8 @@ uint8_t phBoundBox_TestSphere(const void* self, const phVec4* centre, float radi
             } else {
                 normal = phNormalize3(kBoxCornerSigns[index]);
             }
-            SetHit(box, hit, 0.0f, radius - distance, index, feature, 1, FromBoxFrame(box, position), normal);
-            return 1;
+            SetHit(this, hit, 0.0f, radius - distance, index, feature, 1, FromBoxFrame(this, position), normal);
+            return true;
         }
 
         case PH_POLYGON_EDGE: {
@@ -276,10 +272,10 @@ uint8_t phBoundBox_TestSphere(const void* self, const phVec4* centre, float radi
             const float awayB = Lanes(local)[axisB] - edgeB;
             const float distanceSq = awayB * awayB + awayA * awayA;
             if (distanceSq > radius * radius) {
-                return 0;
+                return false;
             }
             if (hit == nullptr) {
-                return 1;
+                return true;
             }
             float distance = 0.0f;
             if (distanceSq > 1e-12f) {
@@ -292,27 +288,27 @@ uint8_t phBoundBox_TestSphere(const void* self, const phVec4* centre, float radi
             Lanes(&position)[axisA] = edgeA;
             Lanes(&position)[axisB] = edgeB;
             Lanes(&position)[along] = Lanes(local)[along];
-            SetHit(box, hit, 0.0f, radius - distance, index, feature, 1, FromBoxFrame(box, position), normal);
-            return 1;
+            SetHit(this, hit, 0.0f, radius - distance, index, feature, 1, FromBoxFrame(this, position), normal);
+            return true;
         }
 
         case PH_POLYGON_FACE: {
             if (hit == nullptr) {
-                return 1;
+                return true;
             }
             const int axis = index / 2;
             position = local;
             position.w = half.w;
             Lanes(&position)[axis] = Lanes(kBoxFaceNormals[index])[axis] * Lanes(half)[axis];
             const float depth = radius - fabsf(Lanes(local)[axis]) + Lanes(half)[axis];
-            SetHit(box, hit, 0.0f, phSelect(-depth, 0.0f, depth), index, PH_POLYGON_FACE, 1,
-                   FromBoxFrame(box, position), kBoxFaceNormals[index]);
-            return 1;
+            SetHit(this, hit, 0.0f, phSelect(-depth, 0.0f, depth), index, PH_POLYGON_FACE, 1,
+                   FromBoxFrame(this, position), kBoxFaceNormals[index]);
+            return true;
         }
 
-        default: {  // the centre is inside
+        default: {  // the center is inside
             if (hit == nullptr) {
-                return 1;
+                return true;
             }
             float distance;
             const int axis = NearestAxis(half, local, &distance);
@@ -322,8 +318,8 @@ uint8_t phBoundBox_TestSphere(const void* self, const phVec4* centre, float radi
             position.w = half.w;
             Lanes(&position)[axis] = Lanes(half)[axis] * sign;
             const int face = axis * 2 + (Lanes(position)[axis] > 0.0f ? 0 : 1);
-            SetHit(box, hit, 0.0f, distance + radius, face, PH_POLYGON_FACE, 0, FromBoxFrame(box, position), normal);
-            return 1;
+            SetHit(this, hit, 0.0f, distance + radius, face, PH_POLYGON_FACE, 0, FromBoxFrame(this, position), normal);
+            return true;
         }
     }
 }
@@ -543,7 +539,7 @@ static SpherePath ChooseSpherePath(const phVec4& half, const phVec4& start, cons
 }
 
 /** The whole path runs inside the box: push the sphere out through the nearest face. */
-static void SetInsideHit(const phBoundBoxLayout* box, const phVec4& half, const phVec4& start, const phVec4& travel,
+static void SetInsideHit(const phBoundBox* box, const phVec4& half, const phVec4& start, const phVec4& travel,
                          float radius, const SpherePath& path, phSegmentHit* hit) {
     int face = -1;
     float nearest = 3.40282347e+38f;
@@ -568,7 +564,7 @@ static void SetInsideHit(const phBoundBoxLayout* box, const phVec4& half, const 
     SetHit(box, hit, 0.0f, nearest + radius, path.index, path.feature, 0, travel * 0.5f + start, normal);
 }
 
-static bool SweepAgainstFace(const phBoundBoxLayout* box, const phVec4& half, const phVec4& start, const phVec4& travel,
+static bool SweepAgainstFace(const phBoundBox* box, const phVec4& half, const phVec4& start, const phVec4& travel,
                              float radius, float travelLength, const SpherePath& path, phSegmentHit* hit,
                              bool firstContact) {
     const int axis = path.index / 2;
@@ -578,8 +574,8 @@ static bool SweepAgainstFace(const phBoundBoxLayout* box, const phVec4& half, co
     }
     // The lowest point of the sphere where the path comes nearest to the face.
     const phVec4& normal = kBoxFaceNormals[path.index];
-    const phVec4 centre = fromHeight >= fabsf(Lanes(path.to)[axis]) ? start + travel : start;
-    const phVec4 lowest = centre - normal * radius;
+    const phVec4 center = fromHeight >= fabsf(Lanes(path.to)[axis]) ? start + travel : start;
+    const phVec4 lowest = center - normal * radius;
     const float height = Lanes(lowest)[axis];
     const bool sameSide = std::signbit(height) == std::signbit(Lanes(normal)[axis]);
     const float depth = sameSide ? Lanes(half)[axis] - fabsf(height) : Lanes(half)[axis] + fabsf(height);
@@ -608,7 +604,7 @@ static bool SweepAgainstFace(const phBoundBoxLayout* box, const phVec4& half, co
     return true;
 }
 
-static bool SweepAgainstEdge(const phBoundBoxLayout* box, const phVec4& half, const phVec4& start, const phVec4& travel,
+static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const phVec4& start, const phVec4& travel,
                              float radius, float travelLength, const SpherePath& path, phSegmentHit* hit,
                              bool firstContact) {
     const phVec4 edgeStart = Corner(half, kBoxEdgeCorners[path.index][0]);
@@ -636,10 +632,10 @@ static bool SweepAgainstEdge(const phBoundBoxLayout* box, const phVec4& half, co
 
     float onPath, onEdge;
     phSegments_Nearest(&path.from, &path.delta, &edgeStart, &edgeDelta, &onPath, &onEdge);
-    const phVec4 centre = path.delta * onPath + path.from;
-    phVec4 away = centre - (edgeDelta * onEdge + edgeStart);
+    const phVec4 center = path.delta * onPath + path.from;
+    phVec4 away = center - (edgeDelta * onEdge + edgeStart);
     const float distanceSq = phDot3(away, away);
-    const bool inside = IsInsideBox(half, centre);
+    const bool inside = IsInsideBox(half, center);
     if (distanceSq > 1e-12f) {
         if (inside) {
             away = -away;
@@ -650,23 +646,23 @@ static bool SweepAgainstEdge(const phBoundBoxLayout* box, const phVec4& half, co
             const float distance = sqrtf(distanceSq);
             const phVec4 normal = phScale3(away, 1.0f / distance);
             SetHit(box, hit, 0.0f, inside ? distance + radius : radius - distance, path.index, PH_POLYGON_EDGE, 1,
-                   FromBoxFrame(box, centre - normal * distance), normal);
+                   FromBoxFrame(box, center - normal * distance), normal);
         }
         return true;
     }
     if (hit != nullptr) {
-        // The path crosses the edge: push at a right angle to both, away from the centre of the box.
+        // The path crosses the edge: push at a right angle to both, away from the center of the box.
         phVec4 normal = phNormalize3(phCross3(travel, edgeDelta));
-        if (phDot3(normal, centre) < 0.0f) {
+        if (phDot3(normal, center) < 0.0f) {
             normal = -normal;
         }
-        const phVec4 position = inside ? normal * radius + centre : centre - normal * radius;
+        const phVec4 position = inside ? normal * radius + center : center - normal * radius;
         SetHit(box, hit, 0.0f, radius, path.index, PH_POLYGON_EDGE, 1, FromBoxFrame(box, position), normal);
     }
     return true;
 }
 
-static bool SweepAgainstCorner(const phBoundBoxLayout* box, const phVec4& half, const phVec4& start,
+static bool SweepAgainstCorner(const phBoundBox* box, const phVec4& half, const phVec4& start,
                                const phVec4& travel, float radius, float travelLength, const SpherePath& path,
                                phSegmentHit* hit, bool firstContact) {
     const phVec4 corner = Corner(half, path.index);
@@ -698,8 +694,8 @@ static bool SweepAgainstCorner(const phBoundBoxLayout* box, const phVec4& half, 
     float t = -phDot3(path.delta, path.from - corner);
     const float lengthSq = phDot3(path.delta, path.delta);
     t = t <= 0.0f ? 0.0f : lengthSq <= t ? 1.0f : t / lengthSq;
-    const phVec4 centre = path.delta * t + path.from;
-    const phVec4 away = centre - corner;
+    const phVec4 center = path.delta * t + path.from;
+    const phVec4 away = center - corner;
     const float distanceSq = phDot3(away, away);
     if (distanceSq > radius * radius) {
         return false;
@@ -710,12 +706,12 @@ static bool SweepAgainstCorner(const phBoundBoxLayout* box, const phVec4& half, 
         if (distanceSq > 1e-12f) {
             const float distance = sqrtf(distanceSq);
             normal = phScale3(away, 1.0f / distance);
-            depth = IsInsideBox(half, centre) ? distance + radius : radius - distance;
+            depth = IsInsideBox(half, center) ? distance + radius : radius - distance;
         } else {
             normal = kBoxCornerSigns[path.index] * 0.577350259f;
         }
         SetHit(box, hit, (path.toT - path.fromT) * t + path.fromT, depth, path.index, PH_POLYGON_VERTEX, 1,
-               FromBoxFrame(box, centre - normal * (radius - depth)), normal);
+               FromBoxFrame(box, center - normal * (radius - depth)), normal);
     }
     return true;
 }
@@ -728,25 +724,24 @@ static bool SweepAgainstCorner(const phBoundBoxLayout* box, const phVec4& half, 
  * first meet, and a sphere that starts inside is ignored; otherwise it is the
  * deepest overlap along the path.
  */
-uint8_t phBoundBox_TestMovingSphere(void* self, const phVec4* start, const phVec4* travel, float radius,
-                                    float travelLength, phSegmentHit* hit, uint8_t firstContact) {
-    const phBoundBoxLayout* box = phLayout<phBoundBoxLayout>(self);
-    const phVec4 half = ToBoxFrame(box, box->m_boxMax);
-    const phVec4 localStart = ToBoxFrame(box, *start);
+bool phBoundBox::TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
+                                  phSegmentHit* hit, bool firstContact) {
+    const phVec4 half = ToBoxFrame(this, m_boxMax);
+    const phVec4 localStart = ToBoxFrame(this, *start);
     const SpherePath path = ChooseSpherePath(half, localStart, *travel, radius, firstContact != 0);
     switch (path.feature) {
         case PH_POLYGON_VERTEX:
-            return SweepAgainstCorner(box, half, localStart, *travel, radius, travelLength, path, hit, firstContact != 0);
+            return SweepAgainstCorner(this, half, localStart, *travel, radius, travelLength, path, hit, firstContact != 0);
         case PH_POLYGON_EDGE:
-            return SweepAgainstEdge(box, half, localStart, *travel, radius, travelLength, path, hit, firstContact != 0);
+            return SweepAgainstEdge(this, half, localStart, *travel, radius, travelLength, path, hit, firstContact != 0);
         case PH_POLYGON_FACE:
-            return SweepAgainstFace(box, half, localStart, *travel, radius, travelLength, path, hit, firstContact != 0);
+            return SweepAgainstFace(this, half, localStart, *travel, radius, travelLength, path, hit, firstContact != 0);
         default:
             if (firstContact) {
-                return 0;
+                return false;
             }
             // Unlike the other cases this does not check for a null hit.
-            SetInsideHit(box, half, localStart, *travel, radius, path, hit);
-            return 1;
+            SetInsideHit(this, half, localStart, *travel, radius, path, hit);
+            return true;
     }
 }

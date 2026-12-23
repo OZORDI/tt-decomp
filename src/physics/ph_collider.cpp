@@ -204,7 +204,7 @@ void phCollider::SyncWithInstance() {
     m_matrix = instance->m_matrix;
     m_lastMatrix = *instance->GetLastMatrix();
 
-    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
+    const phBound* bound = static_cast<const phInst*>(instance)->Bound();
     if (bound->m_hasCGOffset != 0) {
         phVec4 center = phTransformPoint(m_matrix, bound->m_cgOffset);
         center.w = bound->m_cgOffset.x;  // leftover, as in the original
@@ -268,7 +268,7 @@ void phCollider::Rotate(const phVec4* turn) {
  * Whether no point of the bound can have moved more than 7 mm in this step.
  */
 void phCollider::UpdateNearlyStill(float timeStep) {
-    const phBoundLayout* bound = phGuestPtr<const phInst>(m_pInstance)->Bound();
+    const phBound* bound = phGuestPtr<const phInst>(m_pInstance)->Bound();
     // Farthest corner along each axis, with the ties of the original
     const float reachX = bound->m_boxMax.x >= -bound->m_boxMin.x ? bound->m_boxMax.x : -bound->m_boxMin.x;
     const float reachY = bound->m_boxMax.y >= -bound->m_boxMin.y ? bound->m_boxMax.y : -bound->m_boxMin.y;
@@ -346,7 +346,7 @@ void phCollider::MoveInstance() {
  */
 void phCollider::CopyMatrixToInstance() const {
     phInst* instance = phGuestPtr<phInst>(m_pInstance);
-    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
+    const phBound* bound = static_cast<const phInst*>(instance)->Bound();
 
     phMat44 matrix = m_matrix;
     if (bound->m_hasCGOffset != 0) {

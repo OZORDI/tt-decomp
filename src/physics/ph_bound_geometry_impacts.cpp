@@ -14,19 +14,18 @@
  * Slot 28 @ 0x822B08A8 | size: 0x4D0
  *
  * The other bound counts as a sphere. A polygon that it does not touch is also
- * tested against the path of the centre during this step.
+ * tested against the path of the center during this step.
  */
-bool phBoundGeometry_FindImpactsToSphere(void* self, phImpactListLayout* impacts) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
-    const phBoundLayout* other = phGuestPtr<phBoundLayout>(impacts->m_pBound[1]);
+    const phBound* other = phGuestPtr<phBound>(impacts->m_pBound[1]);
     const float radius = other->m_radiusAboutCentroid;
 
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];
-    phVec4 centre = phUnrotate(*matrixA, separation);
+    phVec4 center = phUnrotate(*matrixA, separation);
     if (other->m_hasCentroidOffset) {
-        centre = centre + phUnrotate(*matrixA, phRotate(*matrixB, other->m_centroidOffset));
+        center = center + phUnrotate(*matrixA, phRotate(*matrixB, other->m_centroidOffset));
     }
     phVec4 travel;
     phImpactList_RelativeTravel(matrixA, &impacts->m_lastMatrix[0], &impacts->m_lastMatrix[1].row[3], &separation,
@@ -35,7 +34,7 @@ bool phBoundGeometry_FindImpactsToSphere(void* self, phImpactListLayout* impacts
 
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
-    const phPolygonSelection selection(bound);
+    const phPolygonSelection selection(this);
     bool found = false;
     for (int i = 0; i < selection.count; i++) {
         const int index = selection.Index(i);
@@ -47,7 +46,7 @@ bool phBoundGeometry_FindImpactsToSphere(void* self, phImpactListLayout* impacts
         float depth;
         int element;
         uint32_t kind;
-        const int feature = phPolygon_TestSphere(&centre, radius, corners, cornerCount, &polygonNormal, &onSphere,
+        const int feature = phPolygon_TestSphere(&center, radius, corners, cornerCount, &polygonNormal, &onSphere,
                                                  &onPolygon, &element, &normal, &depth);
         if (feature == PH_POLYGON_VERTEX) {
             normal = -normal;
@@ -65,13 +64,13 @@ bool phBoundGeometry_FindImpactsToSphere(void* self, phImpactListLayout* impacts
             if (!(phDot3(polygonNormal, localTravel) < 0.0f)) {
                 continue;
             }
-            const phSegment path = {centre - localTravel, centre};
-            if (!phPolygonLayout_TestSegment(&polygon, phGuestPtr<const phVec4>(bound->m_pVertices), &path, &hit,
+            const phSegment path = {center - localTravel, center};
+            if (!phPolygonLayout_TestSegment(&polygon, phGuestPtr<const phVec4>(m_pVertices), &path, &hit,
                                              2.0f)) {
                 continue;
             }
             normal = -polygonNormal;
-            onSphere = centre - polygonNormal * radius;
+            onSphere = center - polygonNormal * radius;
             depth = phDot3(corners[0] - onSphere, polygonNormal);
             onPolygon = onSphere + polygonNormal * depth;
             element = index;
@@ -88,17 +87,17 @@ bool phBoundGeometry_FindImpactsToSphere(void* self, phImpactListLayout* impacts
 }
 
 /** Slot 30 @ 0x822AD8C8 | size: 0x10. A box is tested like any other mesh. */
-bool phBoundGeometry_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
-    return phGuestVCall<31, bool>(self, impacts);
+bool phBoundPolyhedron::FindImpactsToBox(phImpactListLayout* impacts) {
+    return FindImpactsToGeometry(impacts);
 }
 
 /** Slot 31 @ 0x822B29B0 | size: 0xA0 */
-bool phBoundGeometry_FindImpactsToGeometry(void* self, phImpactListLayout* impacts) {
+bool phBoundPolyhedron::FindImpactsToGeometry(phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];
     int32_t countA = 0;
     int32_t countB = 0;
-    return phMeshes_FindCuts(self, impacts, &separation, &countA, &countB) &&
-           phMeshes_AddImpactsFromCuts(self, impacts, &separation, &countA, &countB);
+    return phMeshes_FindCuts(this, impacts, &separation, &countA, &countB) &&
+           phMeshes_AddImpactsFromCuts(this, impacts, &separation, &countA, &countB);
 }
