@@ -63,8 +63,8 @@ void pongDrillCharging::Update(float seconds) {
         return;
     }
 
-    const drillPlayerView* const player = ActivePlayer();
-    if (!IsFocusHit(LastHit(player->m_playerIndex)) && pongPlayer_IsSpinTooEarly(reinterpret_cast<const pongPlayer*>(player))) {
+    const pongPlayer* const player = ActivePlayer();
+    if (!IsFocusHit(LastHit(player->m_inputSlotIdx)) && pongPlayer_IsSpinTooEarly(player)) {
         m_pendingCharge = m_pChargingConfig->m_chargePerFrame + m_pendingCharge;
     }
 
