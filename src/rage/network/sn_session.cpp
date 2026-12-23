@@ -57,7 +57,7 @@ snSession::~snSession() { Shutdown(); }
 void snSession::Init(rageAllocator* allocator, snSessionManager* manager) {
     constexpr int kMaxMembers = 32, kMaxPeers = 32;
     nop_8240E6D0("Initializing session");
-    m_root.AddChildren();
+    m_root.InitRoot(this, &m_root);
     hsmContext::Start(allocator, &m_root);
     m_commands.Init(allocator);
     m_pManager = manager;

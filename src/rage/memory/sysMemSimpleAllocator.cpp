@@ -215,6 +215,16 @@ void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t hea
     sysMemSimpleAllocator_Init(heap, memory, alignedSize);
 }
 
+void sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void* memory, uint32_t heapSize,
+                                              uint8_t unkB8) {
+    heap->m_vtable = kVtable;
+    heap->m_requestedSize = heapSize;
+    heap->m_unkB8 = unkB8;
+    heap->m_isLocked = 0;
+    heap->m_flags &= static_cast<uint8_t>(~kOwnsMemory);
+    sysMemSimpleAllocator_Init(heap, memory, heapSize);
+}
+
 /** sysMemSimpleAllocator_Destroy @ 0x82186D40 | size: 0x58 */
 void sysMemSimpleAllocator_Destroy(sysMemSimpleAllocator* heap) {
     heap->m_vtable = kVtable;

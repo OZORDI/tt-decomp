@@ -215,6 +215,14 @@ public:
         hsmStateBase::Reset();
     }
 
+    /** Prepares the root state and all below it. Inlined in the original. */
+    void InitRoot(Session* session, Machine* self) {
+        m_pContext = session;
+        m_pSession = session;
+        m_pMachine = self;
+        AddChildren();
+    }
+
     Session* m_pSession = nullptr;   // +0x10
     Machine* m_pMachine = nullptr;   // +0x14
 

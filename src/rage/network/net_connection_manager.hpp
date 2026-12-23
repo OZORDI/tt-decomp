@@ -129,11 +129,17 @@ public:
     bool Init(uint16_t port, int unk5, int unk6, int unk7);   // @ 0x82413538
     void Shutdown();                                 // @ 0x82413680
     void AddHandler(MessageHandler* handler);        // @ 0x82413840
+    void RemoveHandler(MessageHandler* handler) {    // inlined in the original
+        m_messageHandlers.Remove(handler);
+        handler->m_pManager = nullptr;
+    }
 
     /** Adds a message to a queue. @ 0x82414128 */
     bool Send(int connection, netBitBuffer& message, uint32_t flags, uint16_t* sequence);
     /** Sends a message to a console without a connection. @ 0x82414098 */
     bool SendUnconnected(const netAddress& address, netBitBuffer& message);
+    /** Sends a message to all consoles in the local network. @ 0x82413F30 */
+    bool Broadcast(netBitBuffer& message);
     /** Asks another console for a connection. Returns its number, -1 on failure. @ 0x824139E8 */
     int RequestConnection(const netAddress& address, netBitBuffer* message);
     /** Creates the connection that another console has asked for. @ 0x824138C0 */

@@ -48,6 +48,48 @@ bool snJoinRequest::Read(netBitBuffer& message) {
     return isRead;
 }
 
+void snSyslinkRequest::Read(netBitBuffer& message) {
+    if (message.ReadU64(&m_nonce)) {
+        ReadGamerData(message, m_data);
+    }
+}
+
+void snSyslinkReply::Read(netBitBuffer& message) {
+    if (message.ReadU64(&m_nonce) && ReadDetail(message, m_detail)) {
+        ReadGamerData(message, m_data);
+    }
+}
+
+/** snSyslinkReply::AppendDetail @ 0x823EDE60 | size: 0x138 */
+bool snSyslinkReply::AppendDetail(netBitBuffer& message, const rlSessionDetail& detail) const {
+    if (!message.AppendSigned(detail.m_publicSlots, 32) || !message.AppendSigned(detail.m_filledPublicSlots, 32) ||
+        !message.AppendSigned(detail.m_privateSlots, 32) || !message.AppendSigned(detail.m_filledPrivateSlots, 32) ||
+        message.AppendString(detail.m_name) == 0 ||
+        message.AppendBytes(&detail.m_info, sizeof(detail.m_info)) != static_cast<int>(sizeof(detail.m_info))) {
+        return false;
+    }
+    const int size = detail.m_attributes.GetSize();
+    return message.AppendUnsigned(static_cast<uint32_t>(size), 32) &&
+           (size == 0 || message.AppendBytes(&detail.m_attributes, size) == size);
+}
+
+/** snSyslinkReply::ReadDetail @ 0x823EDF98 | size: 0x198 */
+bool snSyslinkReply::ReadDetail(netBitBuffer& message, rlSessionDetail& detail) const {
+    detail.Clear();
+    if (!message.ReadS32(&detail.m_publicSlots, 32) || !message.ReadS32(&detail.m_filledPublicSlots, 32) ||
+        !message.ReadS32(&detail.m_privateSlots, 32) || !message.ReadS32(&detail.m_filledPrivateSlots, 32) ||
+        message.ReadString(detail.m_name) == 0 ||
+        message.ReadBytes(&detail.m_info, sizeof(detail.m_info)) != static_cast<int>(sizeof(detail.m_info))) {
+        return false;
+    }
+    uint32_t size;
+    if (!message.ReadU32(&size, 32)) {
+        return false;
+    }
+    return size == 0 || (size <= sizeof(detail.m_attributes) &&
+                         message.ReadBytes(&detail.m_attributes, static_cast<int>(size)) == static_cast<int>(size));
+}
+
 bool snLeaveInfo::Write(netBitBuffer& message) const {
     return AppendGamerId(message, m_gamerId) && message.AppendU64(m_nonce);
 }
@@ -141,6 +183,13 @@ snNetMsgChangePresenceReply::snNetMsgChangePresenceReply(const snPresenceReply& 
     : snMessage(g_snNetMsgChangePresenceReplyType) {
         if (AppendU64(reply.m_nonce)) {
         AppendBool(reply.m_hasSucceeded);
+    }
+}
+
+/** The message of a host that has got a snNetMsgSyslinkRequest. @ 0x823EF8B0 | size: 0xD8 */
+snNetMsgSyslinkReply::snNetMsgSyslinkReply(const snSyslinkReply& reply) : snMessage(g_snNetMsgSyslinkReplyType) {
+    if (AppendU64(reply.m_nonce) && reply.AppendDetail(*this, reply.m_detail)) {
+        AppendGamerData(*this, reply.m_data);
     }
 }
 

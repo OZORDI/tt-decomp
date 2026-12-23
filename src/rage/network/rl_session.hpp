@@ -173,6 +173,8 @@ public:
     uint32_t GetStatsHandle() const { return m_arbitratedHandle != 0 ? m_arbitratedHandle : m_handle; }
     Notifier& GetNotifier() { return m_notifier; }
     const Config& GetConfig() const { return m_config; }
+    int GetPublicMemberCount() const { return m_publicCount; }
+    int GetPrivateMemberCount() const { return m_privateCount; }
     const rlSessionInfo& GetInfo() const { return m_info; }
 
 private:

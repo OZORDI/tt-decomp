@@ -225,6 +225,29 @@ struct EvtFindSessionCancel final : snEventType<EvtFindSessionCancel> {
     static constexpr const char* kName = "EvtFindSessionCancel";
 };
 
+struct EvtFindSessionSyslink final : snEventType<EvtFindSessionSyslink> {
+    static constexpr const char* kName = "EvtFindSessionSyslink";
+    EvtFindSessionSyslink(int32_t interval, int32_t attempts, const netBitBuffer* data)
+        : m_interval(interval), m_attempts(attempts) { m_data.Set(data); }
+
+    int32_t m_interval;     // +0x0C  between two requests, in milliseconds
+    int32_t m_attempts;     // +0x10
+    snGamerData m_data;     // +0x14  from the game, for the hosts
+};
+struct EvtFindSessionOnline final : snEventType<EvtFindSessionOnline> {
+    static constexpr const char* kName = "EvtFindSessionOnline";
+    EvtFindSessionOnline(const rlGamer* gamer, int32_t userCount, int32_t maxResults, const rlSchema& schema,
+                         uint32_t procedure)
+        : m_pGamer(gamer), m_userCount(userCount), m_maxResults(maxResults), m_schema(schema),
+          m_procedure(procedure) {}
+
+    const rlGamer* m_pGamer;    // +0x0C
+    int32_t m_userCount;        // +0x10
+    int32_t m_maxResults;       // +0x14
+    rlSchema m_schema;          // +0x18
+    uint32_t m_procedure;       // +0x118
+};
+
 // Events with data
 
 struct EvtHostCreate final : snEventType<EvtHostCreate> {

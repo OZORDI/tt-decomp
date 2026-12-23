@@ -9,6 +9,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "rage/network/net_message_type.hpp"
 #include "rage/network/rl_session.hpp"
+#include "rage/network/rl_session_finder.hpp"
 #include "rage/network/sn_gamer_data.hpp"
 
 namespace rage {
@@ -110,8 +111,30 @@ struct snMigration {
     rlSessionInfo m_info;               // +0x10
 };
 
+/** Who is there? Sent to all consoles in the local network. Size 0x70 */
+struct snSyslinkRequest {
+    void Read(netBitBuffer& message);   // inlined in the original
+
+    uint64_t m_nonce;                   // +0x00  of this search
+    snGamerData m_data;                 // +0x08  from the game
+};
+
+/** The answer of a host, size 0x1F0 */
+struct snSyslinkReply {
+    void Read(netBitBuffer& message);   // inlined in the original
+    bool AppendDetail(netBitBuffer& message, const rlSessionDetail& detail) const;   // @ 0x823EDE60
+    bool ReadDetail(netBitBuffer& message, rlSessionDetail& detail) const;           // @ 0x823EDF98
+
+    uint64_t m_nonce;                   // +0x000  from the request
+    rlSessionDetail m_detail;           // +0x008
+    snGamerData m_data;                 // +0x188  from the game
+};
+
 struct snNetMsgConfigReply : snMessage {
     explicit snNetMsgConfigReply(const snConfigReply& reply);              // @ 0x823EAE20
+};
+struct snNetMsgSyslinkReply : snMessage {
+    explicit snNetMsgSyslinkReply(const snSyslinkReply& reply);            // @ 0x823EF8B0
 };
 struct snNetMsgAddGamer : snMessage {
     explicit snNetMsgAddGamer(const snJoinInfo& info);                     // @ 0x823EAD68

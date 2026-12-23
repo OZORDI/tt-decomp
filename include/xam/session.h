@@ -68,9 +68,36 @@ typedef struct XUSER_PROPERTY {
             int32_t nData;
             int64_t i64Data;
             float fData;
+            struct {
+                uint32_t cbData;            /* +0x10 */
+                const uint16_t* pwszData;   /* +0x14 */
+            } string;
         } data;                  /* +0x10 */
     } value;
 } XUSER_PROPERTY;
+
+typedef struct XUSER_CONTEXT {
+    uint32_t dwContextId;        /* +0x00 */
+    uint32_t dwValue;            /* +0x04 */
+} XUSER_CONTEXT;
+
+/** A session that XSessionSearchEx has found, 0x5C bytes. */
+typedef struct XSESSION_SEARCHRESULT {
+    XSESSION_INFO info;                    /* +0x00 */
+    uint32_t dwOpenPublicSlots;            /* +0x3C */
+    uint32_t dwOpenPrivateSlots;           /* +0x40 */
+    uint32_t dwFilledPublicSlots;          /* +0x44 */
+    uint32_t dwFilledPrivateSlots;         /* +0x48 */
+    uint32_t cProperties;                  /* +0x4C */
+    uint32_t cContexts;                    /* +0x50 */
+    const XUSER_PROPERTY* pProperties;     /* +0x54 */
+    const XUSER_CONTEXT* pContexts;        /* +0x58 */
+} XSESSION_SEARCHRESULT;
+
+typedef struct XSESSION_SEARCHRESULT_HEADER {
+    uint32_t dwSearchResults;              /* +0x00 */
+    const XSESSION_SEARCHRESULT* pResults; /* +0x04 */
+} XSESSION_SEARCHRESULT_HEADER;
 
 /** The columns to read from a leaderboard. */
 typedef struct XUSER_STATS_SPEC {
@@ -101,8 +128,9 @@ uint32_t XSessionStart(uint32_t handle, uint32_t flags, XOVERLAPPED* overlapped)
 uint32_t XSessionEnd(uint32_t handle, XOVERLAPPED* overlapped);                   /* @ 0x8256A430 */
 /** Looks for sessions on Xbox Live. `results` starts with their count. @ 0x8256A4E0 */
 uint32_t XSessionSearchEx(uint32_t procedure, uint32_t user, uint32_t resultCount, uint32_t userCount,
-                          uint16_t propertyCount, uint16_t contextCount, const void* properties,
-                          const void* contexts, uint32_t* resultSize, uint32_t* results,
+                          uint16_t propertyCount, uint16_t contextCount, const XUSER_PROPERTY* properties,
+                          const XUSER_CONTEXT* contexts, uint32_t* resultSize,
+                          XSESSION_SEARCHRESULT_HEADER* results,
                           XOVERLAPPED* overlapped);
 uint32_t XSessionWriteStats(uint32_t handle, uint64_t xuid, uint32_t viewCount, const void* views,
                             XOVERLAPPED* overlapped);                             /* @ 0x8256A5D8 */

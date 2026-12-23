@@ -185,6 +185,7 @@ set(SOURCES
     src/rage/network/rl_qos_query.cpp
     src/rage/network/rl_schema.cpp
     src/rage/network/rl_session.cpp
+    src/rage/network/rl_session_finder.cpp
     src/rage/network/rl_session_members.cpp
     src/rage/network/netBBAllocator.cpp
     src/rage/network/sn_arb_machine.cpp
@@ -198,6 +199,7 @@ set(SOURCES
     src/rage/network/sn_messages.cpp
     src/rage/network/sn_migrate_machine.cpp
     src/rage/network/sn_session.cpp
+    src/rage/network/sn_session_finder.cpp
     src/rage/network/sn_session_manager.cpp
     src/rage/network/sn_session_messages.cpp
     src/rage/network/sn_session_states.cpp
