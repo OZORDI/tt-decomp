@@ -11,6 +11,7 @@
 #include "anim/pcr_face_anim_blender.hpp"
 
 #include "anim/pcr_swing_blender.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_player.hpp"
@@ -48,7 +49,7 @@ enum FaceMessage {
 };
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** 0 to 1; NaN becomes 0. */
@@ -101,15 +102,6 @@ void FreeEntries(FaceUnkTable* table) {
 
 }  // namespace
 
-/** pcrFaceAnimBlender::Destroy @ 0x820C0C50 | size: 0x50 */
-pcrFaceAnimBlender* pcrFaceAnimBlender::Destroy(int flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
 /** Restores the clip of a list or map after loading. @ 0x820C2BA0, and a jump to it @ 0x820C0C48 */
 static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     rage::Relocate(clip, map);
@@ -144,7 +136,6 @@ pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
     : m_serveClips(map, RestoreClipName, RestoreClip),
       m_emoteClips(map, RestoreClipName, RestoreClip),
       m_postPointClips(map, RestoreClipName, RestoreClip) {
-    m_vtable = reinterpret_cast<void**>(static_cast<uintptr_t>(0x820276D0));
     m_anticipationTime = 0.0f;
     m_contactTime = 0.0f;
     m_endTime = 0.0f;
@@ -177,8 +168,8 @@ pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
     m_blink = nullptr;
 }
 
-/** pcrFaceAnimBlender::Destruct @ 0x820C1188 | size: 0x730 */
-void pcrFaceAnimBlender::Destruct() {
+/** pcrFaceAnimBlender::~pcrFaceAnimBlender @ 0x820C1188 | size: 0x730 (deleting: 0x820C0C50) */
+pcrFaceAnimBlender::~pcrFaceAnimBlender() {
     for (FaceClipList* list : m_lists) {
         rage_free(list->m_clips);
         list->m_clips = nullptr;
@@ -195,14 +186,11 @@ void pcrFaceAnimBlender::Destruct() {
     rage_free(m_unkBC);
     rage_free(m_unkC0);
     rage_free(m_unkC4);
-    DeleteObject(m_frame);
-    DeleteObject(m_clipFrame);
-    DeleteObject(m_idleFrame);
+    delete m_frame;
+    delete m_clipFrame;
+    delete m_idleFrame;
     delete m_faceFilter;
     delete m_blinkFilter;
-    m_postPointClips.Clear();
-    m_emoteClips.Clear();
-    m_serveClips.Clear();
 }
 
 /** pcrFaceAnimBlender::GetWeight @ 0x820C1910 | size: 0x68 */

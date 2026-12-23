@@ -24,7 +24,7 @@ void cmPrintMessage(const char* pFormat, ...) {
     char text[0x110];
     va_list arguments;
     va_start(arguments, pFormat);
-    std::vsnprintf(text, sizeof(text), pFormat, arguments);
+    std::vsprintf(text, pFormat, arguments);
     va_end(arguments);
     nop_8240E6D0(text);
 }
@@ -726,7 +726,7 @@ bool cmCompiledMachineBank::Load(fiAsciiTokenizer& tokenizer, const char* /*pVer
     SkipToken(tokenizer);
     const int32_t probeCount = tokenizer.GetInt();
     for (int32_t i = 0; i < probeCount; i++) {
-        m_pRunner->m_data.m_pProbes->Append();
+        m_pRunner->m_data.m_pProbes->Append(16);
     }
 
     SkipToken(tokenizer);

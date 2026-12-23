@@ -49,7 +49,7 @@ struct ServeMemory {
  * Plays the serve animations (vtable @ 0x82028B0C). The code that runs a serve
  * sees the same object as a pongRecoveryState.
  */
-struct pcrServeBlender : pcrBlenderBase {
+struct pcrServeBlender : rage::datBase {
     int32_t                  m_playerIndex;      // +0x04
     pongCreature*            m_creature;         // +0x08
     ServeList<pcrServeData*> m_serves;           // +0x0C  the last one is used

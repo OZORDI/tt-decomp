@@ -62,7 +62,7 @@ public:
     bool                                      m_keepsRootOnLoop = false;  // +0x0D4  never set in the code read so far
     bool                                      m_startsAtMover = true;     // +0x0D5  where the next round begins; else at the origin
     mfMatrix                                  m_masterRoot;          // +0x0E0  root of the master clip
-    std::vector<mfMatrix>                     m_clipMatrices;        // +0x120  one per clip, no rotation and at the origin
+    std::vector<mfMatrix>                     m_clipMatrices;        // +0x120  one per clip: the displacements of its rounds so far
     float                                     m_nextU = 0.0f;        // +0x12C  position for the next update
     float                                     m_leftTime = 0.0f;     // +0x130  the part of the last step after the end
     mfName                                    m_label;               // +0x134  for debug output

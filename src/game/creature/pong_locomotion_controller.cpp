@@ -16,7 +16,7 @@
 
 #include "anim/anim_library.hpp"
 #include "anim/pcr_anim_events.hpp"
-#include "character_speeds.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "pong_creature.hpp"
@@ -25,6 +25,7 @@
 #include "game/data/gd_game_data.hpp"
 
 extern void* g_pPlayerMgr;              // @ 0x82606430
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
@@ -329,19 +330,19 @@ void pongLocomotionController::GetMoverSpeeds(float* minSpeed, float* accelerati
                                               bool isLimited) {
     LocomotionController::GetMoverSpeeds(minSpeed, acceleration, maxSpeed, isLimited);
 
-    const MoverSpeeds& speeds = *((const CharacterSpeedTable*)g_pCharDataMgr)->m_speeds;
-    const auto factors = [&]() -> const CharacterSpeedFactors& {
-        return *((const CharacterSpeedRecord*)plrPlayerMgr_GetCharData(g_pGameData, m_creature->m_playerIndex))
-                    ->m_factors;
+    const gdPlyrLimits& limits = *g_pCharDataMgr->m_pLimits;
+    const auto attributes = [&]() -> const gdPlyrAttr& {
+        return *static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, m_creature->m_playerIndex))
+                    ->m_pAttributes;
     };
     if (m_mode == kLocomotionRally) {
         *acceleration = m_creature->m_mover->m_unk84 != 0
-                            ? factors().m_rallyAcceleration * speeds.m_rallyAcceleration
-                            : factors().m_rallyAccelerationB * speeds.m_rallyAccelerationB;
-        *maxSpeed = factors().m_rallySpeed * speeds.m_rallySpeed;
+                            ? attributes().m_locoRallyAccel * limits.m_locoRallyMaxAccel
+                            : attributes().m_locoRallyCIDAccel * limits.m_locoRallyMaxCIDAccel;
+        *maxSpeed = attributes().m_locoRallySpeed * limits.m_locoRallyMaxSpeed;
     } else {
-        *acceleration = factors().m_serveAcceleration * speeds.m_serveAcceleration;
-        *maxSpeed = factors().m_serveSpeed * speeds.m_serveSpeed;
+        *acceleration = attributes().m_locoServeAccel * limits.m_locoServeMaxAccel;
+        *maxSpeed = attributes().m_locoServeSpeed * limits.m_locoServeMaxSpeed;
     }
 
     if (isLimited) {

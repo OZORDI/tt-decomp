@@ -15,7 +15,7 @@
 
 struct pcrJunkSwingData;
 struct pongCreature;
-struct CourtRegion;
+struct gdMotionRange;
 
 /** Plays one clip on a creature (vtable @ 0x82028220). */
 struct pcrEmoteBlender {
@@ -64,7 +64,7 @@ struct EmotePath {
     explicit EmotePath(const rage::ResourceMap& map);  // @ 0x820EBB50
 
     /** True when every point stays in the region, starting from a creature matrix. @ 0x820EBA98 */
-    bool IsInside(const float* creatureMatrix, const CourtRegion* region) const;
+    bool IsInside(const float* creatureMatrix, const gdMotionRange* region) const;
 };
 
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */

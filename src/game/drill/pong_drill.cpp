@@ -15,8 +15,6 @@
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-
 namespace {
 
 const float kShortTimer = 0.1f;                 // @ 0x8202CFE8
