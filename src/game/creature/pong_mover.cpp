@@ -8,6 +8,7 @@
 #include "creature_slots.hpp"
 
 #include "globals.h"
+#include "game/data/gd_game_data.hpp"
 
 extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
@@ -16,7 +17,6 @@ extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
 struct CharacterRecord;
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 /** Two corners of a player's half of the court. */
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
 
 extern uint8_t g_useDebugRestMatrix;    // @ 0x82606327, 0; the original name is not known
 extern float g_debugRestMatrix[16];     // @ 0x82606910
@@ -141,7 +141,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
 
     alignas(16) float lower[4];
     alignas(16) float upper[4];
-    gdGameData_GetPlayerArea(g_pGameData, (int)player, lower, upper);
+    g_pGameData->GetPlayerArea((int)player, lower, upper);
 
     matrix[13] = RestInfo(player).m_rootHeight;
     const uint8_t courtSide = slots->m_courtSide[player];

@@ -128,9 +128,9 @@ void cmBlockBank::End() {
     }
 }
 
-/** cmBlockBank::AddBlock @ 0x82277788 | size: 0x78 — the original also gets the empty suffix, but does not read it. */
-void cmBlockBank::AddBlock(cmBlock* pBlock) {
-    m_blocks.Append(16) = new cmBlockEntry{"", pBlock};
+/** cmBlockBank::AddBlock @ 0x82277788 | size: 0x78 — in the original the empty suffix is a constant in the function. */
+void cmBlockBank::AddBlock(const char* pSuffix, cmBlock* pBlock) {
+    m_blocks.Append(16) = new cmBlockEntry{pSuffix, pBlock};
 }
 
 /** cmBlockBank::FindBlock @ 0x82277800 | size: 0xB8 — the name is always "cameraroot" and a constant in the original. */

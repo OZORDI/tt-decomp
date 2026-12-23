@@ -304,7 +304,7 @@ struct pongSwingTracker {
 };
 
 // ── Globals ──────────────────────────────────────────────────────────────
-extern void*    g_pGameData;              // @ 0x825EAB28  pongMatchSlots*
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void*    g_pShell;                 // @ 0x825EAB30  state number at +0x0C
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
 extern void*    g_pongMatchTiming;        // @ 0x8271A2E8  match clock at +0x30
@@ -335,7 +335,7 @@ inline vec3 NormalizeOrZero(const vec3& v) {
 bool pongPlayer_5B60_gen(const pongPlayer* player);                        // @ 0x82195B60
 
 inline pongMatchSlots* MatchSlots() {
-    return static_cast<pongMatchSlots*>(g_pGameData);
+    return reinterpret_cast<pongMatchSlots*>(g_pGameData);
 }
 inline pongTableDims* TableDims() {
     return static_cast<pongTableDims*>(g_pGlobalClock);
@@ -404,10 +404,8 @@ inline pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound) {
 extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
 extern void rage_debugLog(const char* format, ...);                       // @ 0x8240E6D0
 extern void PostGameMessage(int messageId, int flags, int count, void* data); // @ 0x8225E6E0 (was pg_E6E0_msg)
-extern "C" int  io_Input_poll_9D68(void* inputObj);                           // @ 0x821C9D68
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
 
@@ -523,7 +521,6 @@ int  pongPlayer_GetSpinStickDirection(pongPlayer* player);                // @ 0
 float ControllerRecord_GetStickValue(const ControllerRecord* record, int button);  // @ 0x821E0508 (was pongPlayer_0508_g)
 bool  pongPlayer_5B60_gen(const pongPlayer* player);                      // @ 0x82195B60
 void  VibrateController(void* controllers, int32_t slot, int unused, float strength);  // @ 0x8220F3A0
-void  pongPlayer_9C60_g(void* slots, int slot, uint32_t value);           // @ 0x821C9C60
 void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628 (was pongPlayer_3628_g)
 void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0 (was pongPlayer_06A0_g)
 
@@ -537,9 +534,6 @@ void pongPlayer_B208_g(void* physicsBound, const vec3* movement,
 void pongSync_SetByte(pongSyncByte* target, const uint8_t* value);        // @ 0x82199108
 void pongSync_SetFloat(pongSyncFloat* target, const float* value);        // @ 0x8219CF10
 void pongSync_SetWord(pongSyncWord* target, const uint32_t* value);       // @ 0x82199EA8
-void pongMatchSlots_SetTrackedColumn(pongMatchSlots* slots, int slot,
-                                     int column);                         // @ 0x821C9870
-void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot); // @ 0x821C9918
 
 // pong_player_grid.cpp
 void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosition,

@@ -120,7 +120,7 @@ cmBlock* cmActionFactory::CreateAction(const char* pName) {
         return nullptr;
     }
     cmBlock* const pAction = (*ppCtor)->Create(pName);
-    AddBlock(pAction);
+    AddBlock("", pAction);
     return pAction;
 }
 

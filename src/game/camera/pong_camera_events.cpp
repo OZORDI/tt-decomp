@@ -11,11 +11,12 @@
 #include "inline_camera_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/misc/rage_cm_tuning_set.hpp"
+#include "rage/sys_param.hpp"
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern void* g_pOptionsData;                 // @ 0x8271A364
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
-extern const char* g_optionForceSpectator[4];    // @ 0x825D1768  "forcespectator", then its value
+extern sysParam g_forceSpectator;  // @ 0x825D1768
 
 using namespace inlineCinematicParts;
 
@@ -93,7 +94,7 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     constexpr float kReach = 0.15f;                  // @ 0x825C89EC
     constexpr float kLeastDistance = 0.3f;           // @ 0x825C4890
 
-    const CreatureSlots* const pSlots = static_cast<const CreatureSlots*>(g_pGameData);
+    const CreatureSlots* const pSlots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
     const int side = isCameraPosZ ? pSlots->m_courtSide[1] : pSlots->m_courtSide[1] == 0;
 
     const cmVec4 position = {pPosition[0], 0.0f, pPosition[1], 0.0f};
@@ -211,12 +212,12 @@ void pongCameraMgr::SelectFirstShot() const {
     constexpr int32_t kOtherShot = 2;
     constexpr int32_t kSpectatorShot = 3;
 
-    const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+    const pongMatchSlots* const pSlots = reinterpret_cast<const pongMatchSlots*>(g_pGameData);
     const CameraOptionsView* const pOptions = static_cast<const CameraOptionsView*>(g_pOptionsData);
     const int playerCount = (pSlots->m_controlMode[0] == 1) + (pSlots->m_controlMode[1] == 1);
 
     int32_t shot = kUsualShot;
-    if (g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr) {
+    if (g_gameLogicType == 2 || g_forceSpectator.IsSet()) {
         shot = kSpectatorShot;
     } else if (pSlots->m_unk14E || pSlots->m_unk154 != 0) {
         shot = kOtherShot;
@@ -254,7 +255,7 @@ void pongCameraMgr::OnMessage(const pongMessage* pMessage) {
         case msgBall::kBouncePaddleA:
         case msgBall::kBouncePaddleB: {
             const int player = pMessage->m_id != msgBall::kBouncePaddleA;
-            const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+            const pongMatchSlots* const pSlots = reinterpret_cast<const pongMatchSlots*>(g_pGameData);
             if (GetLastHit(player).m_kickPitchOffset > kLeastKick &&
                 (player == GetPlayerByDistance(true) || pSlots->m_controlMode[player] == 1)) {
                 GetMatchCamera()->m_swingTilt.Start();

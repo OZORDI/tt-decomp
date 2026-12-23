@@ -9,6 +9,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_stats.hpp"
+#include "game/match/match_score.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
 extern "C" {
@@ -20,7 +21,6 @@ extern void* g_pPostPointMgr;                 // @ 0x8271A2FC
 extern void* g_pStatsMgr;                     // @ 0x8271A324
 }
 
-void pg_0DD0(void* match);                                 // @ 0x82100DD0
 
 using pongnet::Field;
 using pongnet::PostEvent;
@@ -135,7 +135,7 @@ void MatchDataSyncResponseMessage::Use() {
     void* match = pongnet::GetMatch();
     Field<netMatchState>(match, 0x04) = m_matchState;
     if (!Field<bool>(match, 0x120)) {
-        pg_0DD0(match);
+        static_cast<MatchScore*>(match)->SendMessages();
     }
     if (pongnet::GetNetworkMode() == 2 && pongnet::GetNetworkCoordinator() != nullptr) {
         PostEvent(0x86A, pongnet::EventTargetUnlessState8());

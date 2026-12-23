@@ -18,7 +18,7 @@
  */
 class gmLogicNode : public xmlDataNode, public pongMessageSink {
 public:
-    // The destructor is that of the bases.  [0] @ 0x82101758
+    // The destructor is that of the bases.  [0] @ 0x82101758; through pongMessageSink 0x82101F08
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x82101E00
     void RegisterFields() override {}                       // [21]
     const char* GetTypeName() const override { return "gmLogicNode"; }  // [22] @ 0x82101E38

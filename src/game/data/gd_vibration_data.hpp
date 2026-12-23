@@ -111,7 +111,7 @@ public:
     /** False if vibration is off or an effect is running. @ 0x8220F480 */
     bool Start(int controller, const gdVibEffect* effect);
     /** Null if there is none with this name. @ 0x8220F550 */
-    const gdVibEffect* FindEffect(const char* name) const __asm__("__Z9game_F550PvPKc");
+    const gdVibEffect* FindEffect(const char* name) const;
 
     XmlTree m_tree;                         // +0x04
     xmlArray<gdVibEffect*> m_effects;       // +0x14

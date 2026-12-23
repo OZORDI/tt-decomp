@@ -99,31 +99,3 @@ void datBase_DestroyArray192(uint8_t* container) {
         }
     }
 }
-
-/**
- * atSingleton_9850 @ 0x82459850 | size: 0x50
- *
- * Unlinks the first node whose word at +0x0C is `key` from the circular list
- * with its sentinel at +0x30, and links the node to itself.
- */
-void atSingleton_9850(void* self, uint32_t key) {
-    struct ListNode {
-        uint32_t m_unk00;  // +0x00
-        uint32_t m_next;   // +0x04
-        uint32_t m_prev;   // +0x08
-        uint32_t m_key;    // +0x0C
-    };
-    const auto node = [](uint32_t address) { return static_cast<ListNode*>(GuestPointer(address)); };
-
-    const uint32_t sentinel = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(self)) + 0x30;
-    for (uint32_t address = node(sentinel)->m_next; address != sentinel; address = node(address)->m_next) {
-        ListNode* current = node(address);
-        if (current->m_key == key) {
-            node(current->m_next)->m_prev = current->m_prev;
-            node(current->m_prev)->m_next = current->m_next;
-            current->m_next = address;
-            current->m_prev = address;
-            return;
-        }
-    }
-}

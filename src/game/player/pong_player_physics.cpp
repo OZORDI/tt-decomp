@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -113,7 +114,7 @@ void pongPlayer_B208_g(void* physicsBound, const vec3* movement, bool clampToCou
     vec3& position = FieldAt<vec3>(body, 0x40);
 
     vec3 lower, upper;
-    gdGameData_GetPlayerArea(g_pGameData, playerIndex, &lower, &upper);
+    g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
 
     vec3 step = *movement;
     if (clampToCourt) {
@@ -165,7 +166,7 @@ void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement
  */
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB) {
     vec3 lower, upper;
-    gdGameData_GetPlayerArea(g_pGameData, playerIndex, &lower, &upper);
+    g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
 
     const pongMatchSlots* slots = MatchSlots();
     const bool  mirrored = slots->m_side[playerIndex] != 0;
@@ -190,7 +191,7 @@ extern "C" void pongPlayer_8B90_fw(pongPlayer* self, void* srcTransform,
                                    vec3* outLower, vec3* outUpper) {
     *outLower = {};
     *outUpper = {};
-    gdGameData_GetPlayerArea(g_pGameData, FieldAt<int32_t>(self, 0x190), outLower, outUpper);
+    g_pGameData->GetPlayerArea(FieldAt<int32_t>(self, 0x190), &outLower->x, &outUpper->x);
 
     const vec3* rows = static_cast<const vec3*>(srcTransform);
     const auto transform = [rows](vec3* point) {

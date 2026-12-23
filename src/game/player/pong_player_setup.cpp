@@ -18,7 +18,10 @@
 #include "graphics/fx_body_springs.hpp"
 #include "graphics/fx_strings.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/sys_param.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_vibration_data.hpp"
 
 #include <initializer_list>
 
@@ -26,15 +29,14 @@ using namespace pongGuest;
 
 struct pongCreature;
 
-extern void*    g_pVibMgr;                 // @ 0x8271A3A8
 extern void*    g_pCameraMgr;              // @ 0x8260641C
 extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
 extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern uint32_t g_messageSinks[];          // @ 0x825F3868
-extern const char* g_optionNoPlayerDraw[]; // @ 0x825C9F28
-extern const char* g_optionNoPonytail[];       // @ 0x825CAF68
+extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
 
 extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
@@ -43,7 +45,6 @@ extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
 
 // Not decompiled.
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
-extern int32_t game_F550(void* vibrationManager, const char* name);  // @ 0x8220F550  a gdVibEffect
 
 namespace {
 
@@ -187,7 +188,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->m_unk1958    = 0.0f;
     player->m_unk195D    = 0;
     player->m_unk196D    = 0;
-    pongMatchSlots_ResetTrackedColumns(MatchSlots(), player->m_inputSlotIdx);
+    g_pGameData->ResetOnFire(player->m_inputSlotIdx);
 
     const uint8_t side = MatchSlots()->m_side[player->m_inputSlotIdx];
     tracker->m_gridA.m_zone = 1;
@@ -196,7 +197,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_gridB.m_mode = side;
     tracker->m_gridB.m_zone = 0;
     tracker->m_gridB.Initialize(side, 0);
-    FieldAt<int32_t>(tracker, 0x1584) = game_F550(g_pVibMgr, "FootStompVibe");
+    FieldAt<int32_t>(tracker, 0x1584) = static_cast<int32_t>(
+        reinterpret_cast<uintptr_t>(g_pVibMgr->FindEffect("FootStompVibe")));
 
     player->m_deferredCall.Flush();
     player->m_unk19E4 = 1.0f;
@@ -366,7 +368,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->Clear();
     meter->m_unk22 = 0;
 
-    FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;
+    FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = !g_optionNoPlayerDraw.IsSet();
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = 1;
 
     if (player->m_unk18B8 || player->m_pOpponent->m_bSwingActive) {
@@ -504,7 +506,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
         return;
     }
     const pongPlayer* const creature = player->m_pOpponent;
-    if (updateHair && player->m_pHair && g_optionNoPonytail[1] == nullptr) {
+    if (updateHair && player->m_pHair && !g_optionNoPonytail.IsSet()) {
         player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_pPlayerState->m_unk020),
                                     ReadGuestPtr<AnimSkeleton>(creature, 0xAC));
     }

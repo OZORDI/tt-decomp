@@ -174,7 +174,7 @@ bool Vector2_ApplyDeadZone(const float* in, float* out) {
 
 extern void* g_pGlobalClock;     // @ 0x8271A304
 extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
-extern void* g_pGameData;        // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 
 /** Byte +0xC0 of the object at +0x30 of the camera machine. Its meaning is not known. */
 static bool GetCameraFlagC0() {

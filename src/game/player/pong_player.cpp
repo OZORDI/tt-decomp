@@ -22,6 +22,7 @@
 #include "anim/pcr_swing.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "pong_blender.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using namespace pongGuest;
 
@@ -209,7 +210,7 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
     vec3  target   = {};
     if (pTargetVec) {
         target = *pTargetVec;
-    } else if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
+    } else if (!g_pGameData->IsOnlineMatch()) {
         pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData, g_kOneMinusAlpha,
                                         &strength, &target);
     } else {
@@ -220,7 +221,7 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
 
     switch (pongPlayerState_StartSwing(m_pPlayerState, swingFlags, strength, reselect)) {
     case 0:
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
+        if (!g_pGameData->IsOnlineMatch()) {
             pongSwingData* swingData = m_pPlayerState->m_pSwingData;
             pongPlayer_ComputeSwingStrength(swingData, g_kOneMinusAlpha, &strength, &target);
             swingData->m_swingStrength = strength;
