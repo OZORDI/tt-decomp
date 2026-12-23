@@ -36,8 +36,8 @@ struct VectorN {
 
 /** Two components. "WM" is part of the original name; its meaning is not known. */
 struct Vector2WM {
-    float m_x = 0.0f;  // +0x00
-    float m_y = 0.0f;  // +0x04
+    float m_x;  // +0x00
+    float m_y;  // +0x04
 
     void SetScaled(const Vector2WM& vector, float scale);
     void AddScaled(const Vector2WM& vector, float scale);
@@ -51,10 +51,10 @@ static_assert(sizeof(Vector2WM) == 8, "Vector2WM");
 
 /** Three components in a vector register; the fourth one is carried along. */
 struct alignas(16) Vector3WM {
-    float m_x = 0.0f;  // +0x00
-    float m_y = 0.0f;  // +0x04
-    float m_z = 0.0f;  // +0x08
-    float m_w = 0.0f;  // +0x0C
+    float m_x;  // +0x00
+    float m_y;  // +0x04
+    float m_z;  // +0x08
+    float m_w;  // +0x0C
 
     void SetScaled(const Vector3WM& vector, float scale);
     void AddScaled(const Vector3WM& vector, float scale);
