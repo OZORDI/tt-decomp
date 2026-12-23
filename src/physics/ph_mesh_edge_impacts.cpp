@@ -56,7 +56,7 @@ void phMeshCut_SetCrossing(phMeshCut* cut, int crossing, uint8_t isMoving, uint8
     if ((cut->m_flags & (PH_CUT_NO_EDGE_IMPACT | PH_CUT_INNER_EDGE)) != 0) {
         return;
     }
-    const float height = phDot3(*otherPoint - cut->m_position, cut->m_faceNormal);
+    const float height = phDot3(*otherPoint - cut->m_position, cut->m_normal);
     if (isMoving != 0) {
         if (cut->m_crossing >= 0 && height <= cut->m_crossingHeight && cut->m_contactTime <= timeLimit &&
             (cut->m_flags & PH_CUT_CROSSING_FITS) != 0) {
@@ -68,7 +68,7 @@ void phMeshCut_SetCrossing(phMeshCut* cut, int crossing, uint8_t isMoving, uint8
         }
         if (cut->m_crossing >= 0) {
             if (height * height + depthSq * 4.0f >= cut->m_crossingDepth * cut->m_crossingDepth * 4.0f +
-                                                        cut->m_crossingHeight * cut->m_crossingHeight) {
+                cut->m_crossingHeight * cut->m_crossingHeight) {
                 return;
             }
         } else if (height * height + depthSq >= cut->m_depth * cut->m_depth) {
@@ -190,7 +190,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
         return false;
     }
     *outMiddle = (onFaceEdge + onCutEdge) * 0.5f;
-    *outEdge = cut->m_face * 4 + startSide;
+    *outEdge = cut->m_part * 4 + startSide;
     return true;
 }
 

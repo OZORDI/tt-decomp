@@ -222,7 +222,7 @@ static void WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment*
                           phSegmentHit* hit) {
     const phVec4 local = from + travelled;
     phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-    &normal->GetNormalAt(capsule, &local, part);
+    capsule->GetNormalAt(&normal, &local, part);
     phSegmentHit_SetCommon(hit, t, fabsf(phDot3(position - segment->end, normal)), static_cast<uint16_t>(part), 0,
                            startsOutside);
     hit->m_position = position;
@@ -248,7 +248,7 @@ int phBoundTaperedCapsule::TestSegmentBothWays(const phSegment* segment, phSegme
     float tNear, tFar, alongNear, alongFar;
     int partNear, partFar;
     const int crossings = ClipSegment(&start, &end, &tNear, &tFar, &alongNear, &alongFar, &partNear,
-                                               &partFar);
+                                      &partFar);
     if (crossings == 0) {
         return 0;
     }

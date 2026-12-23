@@ -169,7 +169,7 @@ struct phSegmentHit {
     uint16_t m_feature;        // +0x42  phPolygonFeature; 2 for a sphere or capsule
     uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
     uint8_t  m_unk45;          // +0x45
-    uint16_t m_compositePart;  // +0x46  part of a composite (phBoundComposite_FindPart), else 0
+    uint16_t m_compositePart;  // +0x46  component of a composite, else 0
     uint8_t  m_unk48[8];       // +0x48
 };
 PH_CHECK_OFFSET(phSegmentHit, m_t, 0x30);

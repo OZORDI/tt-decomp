@@ -189,8 +189,8 @@ template <class Bound> struct phBoundTreeCode {
                     cut->m_edge = index * 4 + side;
                     cut->m_pBound = phGuestAddress(bound);
                     cut->m_flags &= 0x3F;
-                    cut->m_pFace = phGuestAddress(otherPolygons + cut->m_face);
-                    cut->m_endIsInside = phDot3(cut->m_faceNormal, along) < 0.0f;
+                    cut->m_pFace = phGuestAddress(otherPolygons + cut->m_part);
+                    cut->m_startsOutside = phDot3(cut->m_normal, along) < 0.0f;
                     cut->m_startVertex = startVertex;
                     cut->m_endVertex = endVertex;
                     cut->m_edgeNormal = edgeNormal;

@@ -50,7 +50,7 @@ static void* FreeIfRequested(void* self, uint32_t flags) {
 
 /** @ 0x82421F70 | size: 0x68. The base vtable is left installed. */
 void phClothVerletBehavior_Destructor(void* self) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    clothBehaviorLayout* behavior = static_cast<clothBehaviorLayout*>(self);
     behavior->m_pVtable = 0x82079010;
     FreeArray(&behavior->m_colliders);
     FreeArray(&behavior->m_instances);
@@ -65,7 +65,7 @@ void* phClothVerletBehavior_ScalarDtor(void* self, uint32_t flags) {
 
 /** Slot 1. Forgets the contacts. @ 0x823D7C50 | size: 0x40 */
 void phClothVerletBehavior_Reset(void* self) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    clothBehaviorLayout* behavior = static_cast<clothBehaviorLayout*>(self);
     ClearArray(&behavior->m_instances);
     ClearArray(&behavior->m_colliders);
 }
@@ -78,7 +78,7 @@ void phClothVerletBehavior_Reset(void* self) {
  * the instance's bound the cloth's radius.
  */
 void phClothVerletBehavior_Update(void* self, float timeStep) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    clothBehaviorLayout* behavior = static_cast<clothBehaviorLayout*>(self);
     phVerletCloth* cloth = phGuestPtr<phVerletCloth>(behavior->m_pCloth);
     const float previousRadius = cloth->m_radius.x;
 
@@ -119,7 +119,7 @@ PH_CHECK_OFFSET(clothContactLayout, m_instances, 0x42B0);
  * does not check for a null collider here; nor does this.
  */
 void phClothVerletBehavior_AddContact(void* self, const void* contactPtr) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
+    clothBehaviorLayout* behavior = static_cast<clothBehaviorLayout*>(self);
     const clothContactLayout* contact = static_cast<const clothContactLayout*>(contactPtr);
     if (!behavior->m_collides) {
         return;

@@ -133,8 +133,8 @@ void phBoundComposite::CalculateCentroid() {
         }
         const phMat44& matrix = phGuestPtr<const phMat44>(m_pChildMatrices)[i];
         sum = sum + (child->HasCentroidOffset()
-                         ? phTransformPoint(matrix, child->m_centroidOffset)
-                         : matrix.row[3]);
+                     ? phTransformPoint(matrix, child->m_centroidOffset)
+                     : matrix.row[3]);
         count++;
     }
     if (count > 0) {

@@ -184,8 +184,7 @@ phBound* phBound::LoadFile(const char* name) {
 /**
  * @ 0x8228CA78 | size: 0x3A0
  *
- * Mesh files of version 1.01 and
- * types from g_phBoundCreateByName are not supported here.
+ * Mesh files of version 1.01 and types from g_phBoundCreateByName are not supported here.
  */
 phBound* phBound::LoadFromTokenizer(void* tokenizer) {
     char skipped[64];

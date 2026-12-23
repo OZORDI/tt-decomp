@@ -303,7 +303,7 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
 
     const phMeshCut& source = cuts[index];
     int corner = previous;
-    if (polygon->m_vertex[previous] == (source.m_endIsInside ? source.m_startVertex : source.m_endVertex)) {
+    if (polygon->m_vertex[previous] == (source.m_startsOutside ? source.m_startVertex : source.m_endVertex)) {
         corner = next;
     }
     const int otherVertex = polygon->m_vertex[corner];
@@ -312,7 +312,7 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
     for (; found < count; found++) {
         const phMeshCut& cut = cuts[found];
         if (found != index && (cut.m_flags & (PH_CUT_VERTEX_PATH | PH_CUT_GOES_THROUGH)) == 0 &&
-            (cut.m_endIsInside ? cut.m_endVertex : cut.m_startVertex) == otherVertex) {
+            (cut.m_startsOutside ? cut.m_endVertex : cut.m_startVertex) == otherVertex) {
             break;
         }
     }
@@ -349,10 +349,10 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
     cut->m_matrix = *matrix;
     cut->m_pBound = phGuestAddress(bound);
     cut->m_pOther = cuts[found].m_pOther;
-    cut->m_face = cuts[found].m_face;
+    cut->m_part = cuts[found].m_part;
     cut->m_pFace = cuts[found].m_pFace;
     cut->m_depth = source.m_depth;
-    cut->m_faceNormal = *phGuestPtr<const phVec4>(cuts[found].m_pFace);
+    cut->m_normal = *phGuestPtr<const phVec4>(cuts[found].m_pFace);
     cut->m_flags &= 0xE0;
     cut->m_contactTime = FLT_MAX;
     cut->m_flags2 &= 0x7F;
@@ -370,7 +370,7 @@ int phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int coun
         if ((cut.m_flags & PH_CUT_VERTEX_PATH) != 0) {
             continue;
         }
-        const int vertex = cut.m_endIsInside ? cut.m_endVertex : cut.m_startVertex;
+        const int vertex = cut.m_startsOutside ? cut.m_endVertex : cut.m_startVertex;
         const int polygon = cut.m_edge >> 2;
         const int side = cut.m_edge & 3;
         if (AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, polygon, &polygons[polygon])) {
@@ -400,10 +400,10 @@ void phMeshCuts_ToWorld(const phMat44* matrix, const phMat44* otherMatrix, phMes
         phMesh_TransformInPlace(*matrix, &cut->m_end);
         if ((cut->m_flags & PH_CUT_INNER_EDGE) != 0) {
             phMesh_RotateInPlace(*matrix, &cut->m_edgeNormal);
-            phMesh_RotateInPlace(*otherMatrix, &cut->m_faceNormal);
-            cut->m_position = cut->m_faceNormal * cut->m_depth + cut->m_end;
+            phMesh_RotateInPlace(*otherMatrix, &cut->m_normal);
+            cut->m_position = cut->m_normal * cut->m_depth + cut->m_end;
         } else {
-            phMesh_RotateInPlace(*matrix, &cut->m_faceNormal);
+            phMesh_RotateInPlace(*matrix, &cut->m_normal);
             phMesh_TransformInPlace(*matrix, &cut->m_position);
         }
     }
@@ -420,7 +420,7 @@ bool phMeshes_AddImpactsFromCuts(phBoundPolyhedron* bound, phImpactListLayout* i
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const int addedA = phMeshCuts_AddInnerEdges(bound, g_phMeshCutsA, *countA, matrixA);
     const int addedB =
-        phMeshCuts_AddInnerEdges(phGuestPtr<void>(impacts->m_pBound[1]), g_phMeshCutsB, *countB, matrixB);
+        phMeshCuts_AddInnerEdges(phGuestPtr<phBoundPolyhedron>(impacts->m_pBound[1]), g_phMeshCutsB, *countB, matrixB);
     phMeshCuts_ToWorld(matrixA, matrixB, g_phMeshCutsB, *countB);
     phMeshCuts_ToWorld(matrixB, matrixA, g_phMeshCutsA, *countA);
     if (addedA != 0) {

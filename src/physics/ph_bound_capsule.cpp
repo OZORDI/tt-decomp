@@ -107,7 +107,7 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
         const phVec4 travelled = (segment->end - segment->start) * t;
         const phVec4 local = start + travelled;
         phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-        &normal->GetNormalAt(this, &local, part);
+        GetNormalAt(&normal, &local, part);
         hit->m_position = segment->start + travelled;
         hit->m_normal = normal;
         const float behind = phDot3(hit->m_position - segment->end, normal);
@@ -123,7 +123,7 @@ static void WriteCrossing(const phBoundCapsule* capsule, const phSegment* segmen
     const phVec4 travelled = (segment->end - segment->start) * t;
     const phVec4 local = start + travelled;
     phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-    &normal->GetNormalAt(capsule, &local, part);
+    capsule->GetNormalAt(&normal, &local, part);
     phSegmentHit_SetCommon(hit, t, 0.0f, static_cast<uint16_t>(part), capsule->m_materialId,
                            capsule->ContainsPointInFrame(&from));
     hit->m_position = segment->start + travelled;
@@ -145,7 +145,7 @@ int phBoundCapsule::TestSegmentBothWays(const phSegment* segment, phSegmentHit* 
     float tNear, tFar, alongNear, alongFar;
     int partNear, partFar;
     const int crossings = ClipSegment(&start, &end, &tNear, &tFar, &alongNear, &alongFar, &partNear,
-                                               &partFar);
+                                      &partFar);
     if (crossings <= 0) {
         return 0;
     }

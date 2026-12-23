@@ -358,7 +358,7 @@ void phBoundRibbon::CalculateExtents() {
     m_boxMax.x = m_boxMax.y = m_boxMax.z = -FLT_MAX;
     phVec4 centre;
     CalculateSphere(&centre, &m_radiusAboutCentroid, 0.0f, 1.0f, &m_boxMin,
-                            &m_boxMax);
+                    &m_boxMax);
     SetCentroidOffset(&centre);
     m_radiusAboutOrigin =
         sqrtf(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
@@ -402,10 +402,10 @@ void phBoundRibbon::CalculateExtents() {
             const float endT = borderT[(i + 1) * width];
             phVec4* nodeCentre = phGuestPtr<phVec4>(m_pNodeCentres) + node;
             CalculateSphere(nodeCentre, phGuestPtr<float>(m_pNodeRadii) + node, startT, endT,
-                                    nullptr, nullptr);
+                            nullptr, nullptr);
             CalculateSlab(nodeCentre, phGuestPtr<phVec4>(m_pNodeNormals) + node,
-                                  phGuestPtr<float>(m_pNodeHalfHeights) + node,
-                                  phGuestPtr<float>(m_pNodeOffsets) + node, startT, endT);
+                          phGuestPtr<float>(m_pNodeHalfHeights) + node,
+                          phGuestPtr<float>(m_pNodeOffsets) + node, startT, endT);
         }
     }
 }
@@ -467,7 +467,7 @@ void phBoundRibbon::MeasureSegments(const float* sectionT, int segmentCount, flo
             for (int curve = 0; curve < 2; curve++) {
                 phVec4 point;
                 EvaluateCurve(curve, &point, -1,
-                                 (sectionT[i + 1] - sectionT[i]) * part + sectionT[i]);
+                              (sectionT[i + 1] - sectionT[i]) * part + sectionT[i]);
                 const float height = phDot3(point - left, outNormals[i]) * 1.001f;
                 lowest = phSelect(height - lowest, lowest, height);
                 highest = phSelect(height - highest, height, highest);

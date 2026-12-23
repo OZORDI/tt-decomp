@@ -32,7 +32,7 @@ template <class T> class cvCurve;
 struct phImpactListLayout;
 struct phMeshCut;
 struct phOctree;
-struct phPolytreeCell;
+union phPolytreeCell;
 struct phQuadtree;
 
 enum phBoundType : uint8_t {

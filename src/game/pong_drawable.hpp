@@ -11,6 +11,10 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
+namespace rage {
+struct phBound;
+}
+
 class atListedStringMap;
 class fxCloth;
 class grmEdgeModel;

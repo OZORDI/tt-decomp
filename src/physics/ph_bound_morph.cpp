@@ -46,7 +46,7 @@ phMorphGeometry::phMorphGeometry(const rage::ResourceMap& map) : phBoundGeometry
 }
 
 /** Constructs a bound of one of the two optional types in a resource. False for others. @ 0x82345C88 | size: 0x7C */
-bool phOptionalBound_ResourceConstruct(void* object, const grcResourceMap* map) {
+bool phOptionalBound_ResourceConstruct(void* object, const rage::ResourceMap* map) {
     phBound* bound = static_cast<phBound*>(object);
     if (bound->m_type == PH_BOUND_MORPH_GEOMETRY) {
         new (bound) phMorphGeometry(*map);

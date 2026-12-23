@@ -308,7 +308,7 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     const bool edgesHaveNormals = fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "readedgenormals:", 1) &&
                                   phTokenizer_GetInt(tokenizer) == 1;
     Allocate(m_vertexCount, static_cast<uint8_t>(materialCount == 0 ? 1 : materialCount),
-                    m_polygonCount);
+             m_polygonCount);
     if (materialCount == 0) {
         *phGuestPtr<uint32_t>(m_pMaterials) = 0;
         m_materialCount = 1;

@@ -31,8 +31,8 @@ void phMeshCuts_Pair(phMeshCut* cuts, int count) {
         if ((cut->m_flags & PH_CUT_INNER_EDGE) != 0) {
             continue;
         }
-        if (cut->m_endIsInside == 0) {
-            cut->m_endIsInside = 1;
+        if (cut->m_startsOutside == 0) {
+            cut->m_startsOutside = 1;
             const int32_t vertex = cut->m_startVertex;
             cut->m_startVertex = cut->m_endVertex;
             cut->m_endVertex = vertex;
@@ -108,18 +108,18 @@ static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, 
     phVec4 start, end;
     if ((cut.m_flags & PH_CUT_INNER_EDGE) == 0) {
         const phVec4 toEnd = cut.m_end - cut.m_position;
-        *position = cut.m_position + (toEnd - cut.m_faceNormal * phDot3(toEnd, cut.m_faceNormal));
+        *position = cut.m_position + (toEnd - cut.m_normal * phDot3(toEnd, cut.m_normal));
         const phVec4 offset = *position - cut.m_end;
         if (phDot3(offset, offset) > 0.01f) {
             start = cut.m_end;
             end = offset * 2.0f + start;
         } else {
-            start = cut.m_end - cut.m_faceNormal * 0.05f;
-            end = cut.m_faceNormal * 0.2f + start;
+            start = cut.m_end - cut.m_normal * 0.05f;
+            end = cut.m_normal * 0.2f + start;
         }
     } else {
         start = cut.m_end;
-        end = cut.m_faceNormal * (phSelect(cut.m_depth - 0.1f, cut.m_depth, 0.1f) * 2.0f) + start;
+        end = cut.m_normal * (phSelect(cut.m_depth - 0.1f, cut.m_depth, 0.1f) * 2.0f) + start;
     }
 
     // Stored with the ends exchanged: the test runs from outside to the vertex.
@@ -129,7 +129,7 @@ static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, 
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(other->m_pPolygons);
-    return phPolygonLayout_TestSegment(&polygons[cut.m_face], phMesh_Corners(other), &segment, &hit, 2.0f);
+    return phPolygonLayout_TestSegment(&polygons[cut.m_part], phMesh_Corners(other), &segment, &hit, 2.0f);
 }
 
 /** The best cut of a vertex so far. */
@@ -192,7 +192,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
             time = (1.0f - cut->m_t) * g_cm_frameTime * 0.9f;
             cut->m_flags |= PH_CUT_APPROACHES;
         } else {
-            const float speed = phDot3(velocity, cut->m_faceNormal);
+            const float speed = phDot3(velocity, cut->m_normal);
             if (speed > 0.0f) {
                 time = phSelect(depth, depth, 0.0f) / speed;
                 cut->m_flags &= static_cast<uint8_t>(~PH_CUT_APPROACHES);
@@ -229,7 +229,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
                 bestEdge = isPath ? -1 : cut->m_edge;
                 found = true;
                 cut->m_flags |= PH_CUT_VERTEX_DONE;
-                phImpact_Set(target, 1, vertex, cut->m_face, depth, &end, &position, &cut->m_faceNormal, 0);
+                phImpact_Set(target, 1, vertex, cut->m_part, depth, &end, &position, &cut->m_normal, 0);
                 if (isPath) {
                     isCovered = false;
                 } else {
@@ -241,7 +241,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
             const bool isSecond = (approaches && time < second.time) ||
                                   (second.time > timeLimit && depth < second.depth && cut->m_t > 0.001f &&
                                    !reachesOutside);
-            if (isSecond && found && cut->m_face != target->m_element[1]) {
+            if (isSecond && found && cut->m_part != target->m_element[1]) {
                 second = {i, time, depth};
             }
         }
@@ -266,7 +266,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
         }
         phVec4 edge;
         if (cut->m_endVertex == vertex) {
-            if (cut->m_face == target->m_element[1]) {
+            if (cut->m_part == target->m_element[1]) {
                 cut->m_flags |= PH_CUT_NO_EDGE_IMPACT;
                 continue;
             }
@@ -278,7 +278,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
             if (cut->m_startVertex != vertex || (cuts[best.index].m_flags & PH_CUT_VERTEX_PATH) == 0) {
                 continue;
             }
-            if (cut->m_face == target->m_element[1]) {
+            if (cut->m_part == target->m_element[1]) {
                 cut->m_flags |= PH_CUT_NO_EDGE_IMPACT;
                 continue;
             }
@@ -323,8 +323,8 @@ void phMeshCut_AddPendingImpact(phMeshCut* cut, phImpactLayout** impact, int* re
         !(cut->m_depth * cut->m_depth < phDot3(edge, edge) * 0.04f)) {
         return;
     }
-    phImpact_Set(*impact, 1, cut->m_endVertex, cut->m_face, cut->m_depth, &cut->m_end, &cut->m_position,
-                 &cut->m_faceNormal, 0);
+    phImpact_Set(*impact, 1, cut->m_endVertex, cut->m_part, cut->m_depth, &cut->m_end, &cut->m_position,
+                 &cut->m_normal, 0);
     if (isA == 0) {
         phImpact_Reverse(*impact);
     }
