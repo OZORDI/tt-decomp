@@ -180,7 +180,8 @@ void pongPlayer_Render(void* renderable, int bucket) {
         pongPlayer_DrawLights(player, lights);
     }
     player->m_pShaderParams->Apply();
-    player->m_creature->Draw(bucket);
+    phUpdateObject& creature = *player->m_creature;
+    creature.Draw(bucket);
     player->m_isPoseNew[g_phFrameCounter] = 0;
 }
 
@@ -195,7 +196,8 @@ void pongPlayer_SaveDrawData(void* renderable) {
         nop_8240E6D0("pongPlayer::SaveDrawData() - player is not active");
         return;
     }
-    player->m_creature->OnAdded();
+    phUpdateObject& creature = *player->m_creature;
+    creature.OnAdded();
 }
 
 /** 0x82199100, slot 0 of the vtable of the message sink at +0x04. */

@@ -80,7 +80,12 @@ struct PendingTeleport {
     uint8_t m_wait;            // +0x42  lets one update pass first
 };
 
-/** pongCreature  [vtables @ 0x82027AFC and, for the phUpdateObject at +0x10, 0x82027B08] */
+/**
+ * pongCreature  [vtables @ 0x82027AFC and, for the phUpdateObject at +0x10, 0x82027B08]
+ *
+ * Call the functions of phUpdateObject through a phUpdateObject&: the original uses the second vtable. A call through
+ * pongCreature* does the same work, but our compiler then takes the first one, so the tester sees a difference.
+ */
 struct pongCreature : rage::datBase, phUpdateObject {
     /** For a creature that was loaded as a resource. @ 0x820C8138 */
     explicit pongCreature(const rage::ResourceMap& map);
