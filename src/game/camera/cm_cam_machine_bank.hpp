@@ -14,7 +14,18 @@ namespace rage {
 class cmSampleCamMachineBank : public cmMachineBank {
 public:
     ~cmSampleCamMachineBank() override = default;           // [0] @ 0x8216DCB8
-    void Begin(cmMachineRunner* pRunner) override;          // [1] TODO: 0x82184A50, 0x108 bytes
+    void Begin(cmMachineRunner* pRunner) override;          // [1] @ 0x82184A50
+
+private:
+    /** The machine for everything but the debug values. @ 0x821845E8 */
+    cmBlock* CreateRoamCamera(cmActionFactory& actions, cmOperatorSet& operators, const cmValueSet& parameters,
+                              cmConstValueSet& constants, cmTuningSet& tuning, cmValueSet& values);
+    /** For a subject that moves. @ 0x82183C08 */
+    cmBlock* CreateMoveRoam(cmActionFactory& actions, cmOperatorSet& operators, const cmValueSet& parameters,
+                            cmConstValueSet& constants, cmTuningSet& tuning, cmValueSet& values);
+    /** For a subject that stands still. @ 0x821840F8 */
+    cmBlock* CreateStandRoam(cmActionFactory& actions, cmOperatorSet& operators, const cmValueSet& parameters,
+                             cmConstValueSet& constants, cmTuningSet& tuning, cmValueSet& values);
 };
 
 }  // namespace rage

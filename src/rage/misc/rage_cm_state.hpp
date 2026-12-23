@@ -365,7 +365,7 @@ struct cmProbe {
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60
     Shape       m_shape = kSegment;        // +0x68
-    void*       m_pUnk6C = nullptr;        // +0x6C  passed on to the query
+    uint32_t    m_unk6C = 0;               // +0x6C  passed on to the query
     bool        m_hit = false;             // +0x70
     bool        m_evaluated = false;       // +0x71
 

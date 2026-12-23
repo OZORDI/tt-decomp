@@ -364,7 +364,7 @@ cmReporter* cmReporterFactory::Create(const char* pName) const {
 }
 
 /** cmReporterTable::Find @ 0x82274870 | size: 0x90 */
-const cmReporter* cmReporterTable::Find(const char* pName) const {
+cmReporter* cmReporterTable::Find(const char* pName) const {
     cmReporter* const* const ppReporter = cmNameTable::Find(pName);
     return ppReporter != nullptr ? *ppReporter : nullptr;
 }

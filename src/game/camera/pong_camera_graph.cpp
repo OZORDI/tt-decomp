@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "match_camera.hpp"
 #include "pong_camera_graph.hpp"
 
 #include <cstdio>

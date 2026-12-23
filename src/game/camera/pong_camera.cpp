@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "match_camera.hpp"
 #include "pong_camera.hpp"
 #include "rage/data/dat_parser.hpp"
 
@@ -94,20 +95,6 @@ uint8_t pongCameraMgr_GetTuningBool(const char* pName) {
 /** pongCameraMgr_GetTuningVector @ 0x82173638 (was pongCameraMgr_3638_2h) | size: 0x8C */
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
     return FindTuningValue(pName)->m_vector;
-}
-
-/** cameraShake::LoadTuning @ 0x8216D0C0 | size: 0x128 (was pongCameraMgr_D0C0) */
-void cameraShake::LoadTuning() {
-    m_stompTime = pongCameraMgr_GetTuningFloat("SH_StompTime");
-    m_magnitude = pongCameraMgr_GetTuningFloat("SH_Magnitude");
-    m_rotationAmplitude = pongCameraMgr_GetTuningVector("SH_RotAmp");
-    m_rotationFrequency = pongCameraMgr_GetTuningVector("SH_RotFreq");
-    m_rotationRandom = pongCameraMgr_GetTuningVector("SH_RotRandom");
-    m_translationAmplitude = pongCameraMgr_GetTuningVector("SH_TranAmp");
-    m_translationFrequency = pongCameraMgr_GetTuningVector("SH_TranFreq");
-    m_translationRandom = pongCameraMgr_GetTuningVector("SH_TranRandom");
-    m_isEnabled = pongCameraMgr_GetTuningBool("SH_Enable") != 0;
-    m_isContinuous = pongCameraMgr_GetTuningBool("SH_Continuous") != 0;
 }
 
 /** The time at +0x08 is negative and counts up through the durations. */

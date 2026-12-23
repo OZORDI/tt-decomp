@@ -17,8 +17,10 @@ struct pongPaddleFields {
         virtual ~Owned() = default;          // [0]
     };
 
+    uint8_t m_unk00[0x10];                   // +0x00  the vtable is in front
     Owned*  m_pUnk10 = nullptr;              // +0x10
-    float   m_matrix[16];                    // +0x20
+    alignas(16) float m_matrix[16];          // +0x20
+    uint8_t m_unk60[0x40];                   // +0x60
     float   m_frameMatrices[2][16];          // +0xA0  one for each buffered frame
     uint8_t m_unk120;                        // +0x120
     uint8_t m_unk121;                        // +0x121

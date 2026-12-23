@@ -2,6 +2,7 @@
  * pong_ambience_player.cpp — pongAmbiencePlayer
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "../camera/inline_cinematics.hpp"
 #include "pong_ambience_player.hpp"
 
 #include <algorithm>
@@ -26,7 +27,6 @@ extern void* g_pTournamentData;                          // @ 0x8271A334
 extern void* g_pongMatchTiming;                          // @ 0x8271A2E8
 extern void* g_pShell;                                   // @ 0x825EAB30
 
-bool pongInlineCinematics_IsRunning(const void* pInlineCinematics);                          // @ 0x8216EA00
 int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
 void* _crt_tls_fiber_setup(void);                                                            // @ 0x82566B78  thread id
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
@@ -619,7 +619,7 @@ void pongAmbiencePlayer::OnWhiff(int32_t loser) {
 
 /** pongAmbiencePlayer::OnTableEdge @ 0x821BA5F8 | size: 0xC8 */
 void pongAmbiencePlayer::OnTableEdge() {
-    if (pongInlineCinematics_IsRunning(g_pInlineCinematics)) {
+    if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
         React(NextRandomFraction() > 0.5f ? kApplauseSmall : kMildAwe, 2, kDefaultDelay);
         m_hasTouchedTableEdge = true;
     }

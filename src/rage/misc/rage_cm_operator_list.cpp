@@ -38,10 +38,22 @@ void cmUpdateOperators(cmOperatorArray& operators) {
 }
 
 /** cmConnectOperator @ 0x8217F138 | size: 0x6C */
-void cmConnectOperator(cmOperator* pOperator, const cmNodePort& port) {
+cmOperator* cmConnectOperator(cmOperator* pOperator, const cmNodePort& port) {
     pOperator->SetPort(0, &port);
     pOperator->RegisterPorts();
     pOperator->AllocateState();
+    return pOperator;
+}
+
+/** cmConnectOperator @ 0x82183B50 | size: 0xA0 */
+cmOperator* cmConnectOperator(cmOperator* pOperator, const cmNodePort& port0, const cmNodePort& port1,
+                              const cmNodePort& port2) {
+    pOperator->SetPort(0, &port0);
+    pOperator->SetPort(1, &port1);
+    pOperator->SetPort(2, &port2);
+    pOperator->RegisterPorts();
+    pOperator->AllocateState();
+    return pOperator;
 }
 
 /** cmFinishOperator @ 0x82270FE8 | size: 0x50 */

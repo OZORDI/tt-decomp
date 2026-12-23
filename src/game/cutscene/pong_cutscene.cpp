@@ -9,7 +9,7 @@
 #include <cstring>
 
 #include "../audio/pong_audio_manager.hpp"
-#include "../camera/pong_camera.hpp"
+#include "../camera/match_camera.hpp"
 #include "../char_view/char_view_internal.hpp"
 #include "../char_view/char_view_types.hpp"
 #include "../creature/pong_creature.hpp"

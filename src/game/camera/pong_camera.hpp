@@ -14,6 +14,7 @@
 #include "pong_cm_camera.hpp"
 #include "rage/parFileIO.hpp"
 
+class CMtoCSAdapter;
 class camViewCS;
 class pongCineCamMgr;
 struct gdCamData;
@@ -116,31 +117,6 @@ public:
     bool            m_unk44 = false;                      // +0x44
 };
 
-/**
- * CMtoCSAdapter — vtable @ 0x82036844, 0x11B0 bytes. The match camera: it shows what the
- * camera machine of the shot computes. Only what is used elsewhere is declared.
- */
-class CMtoCSAdapter : public camBaseCS {
-public:
-    // Not decompiled.
-    void SetShot(const class camShot* pShot);             // @ 0x82172580
-    void SetMatrix(const rage::cmMatrix34* pMatrix);      // @ 0x821722F8
-
-    /** Finds out which of the players and the ball an animated camera has in its picture. @ 0x82170430 */
-    void CheckViewOfAnimation(const gdCamData* pCamera);
-    /** The same for a given view. The angle is in radians. @ 0x8216FAF0 */
-    void CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix);
-
-    bool         m_unkC0;                                 // +0xC0  copied to ActiveCamera at each new shot
-    uint8_t      m_unkC1[4];
-    bool         m_isOneshot;                             // +0xC5  the shot runs once, as its graph says
-    uint8_t      m_unkC6[0xA];
-    rage::cmVec4 m_unkD0;                                 // +0xD0  cleared for each new shot, except within a sequence
-    float        m_startTime;                             // +0xE0  how far into its movement the shot starts
-    uint8_t      m_unkE4[0x5D];
-    bool         m_unk141;                                // +0x141  cleared at the end of a replay
-};
-
 /** camShot — vtable @ 0x82035CFC, a state of camShotMgr that does nothing itself. */
 class camShot final : public pongnet::State {
 public:
@@ -233,20 +209,4 @@ struct ActiveCamera {
 
     /** Changes to a shot of the set for this match. @ 0x821E7BD0 */
     void SelectShot(int32_t position) const;
-};
-
-/** Settings of the camera shake. */
-struct cameraShake {
-    rage::cmVec4 m_rotationAmplitude;                     // +0x00
-    rage::cmVec4 m_rotationFrequency;                     // +0x10
-    rage::cmVec4 m_rotationRandom;                        // +0x20
-    rage::cmVec4 m_translationAmplitude;                  // +0x30
-    rage::cmVec4 m_translationFrequency;                  // +0x40
-    rage::cmVec4 m_translationRandom;                     // +0x50
-    float        m_stompTime;                             // +0x60
-    float        m_magnitude;                             // +0x64
-    bool         m_isEnabled;                             // +0x68
-    bool         m_isContinuous;                          // +0x69
-
-    void LoadTuning();                                    // @ 0x8216D0C0
 };
