@@ -431,7 +431,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
 /** BallPath_FindOutcome @ 0x82289A08 | size: 0x104 (was atSingleton_9A08_h) */
 void BallPath_FindOutcome(int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
-    path->m_outcome.Clear();
+    path->m_outcome.Reset();
     BallPath_FindFault(1);
     if (!(path->Outcome() & gdBallPredictData::kOutcomeKnown))
         BallPath_FindSecondBounce(1);
