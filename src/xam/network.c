@@ -74,16 +74,16 @@ uint32_t XNetQosListen(const XNKID* pxnkid, const uint8_t* pb, uint32_t cb,
     return ERROR_NOT_SUPPORTED;
 }
 
-uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* axna, const XNKID* axnkid,
-                       const XNKEY* axnkey, uint32_t cina, const uint32_t* aina,
+uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* const* apxna, const XNKID* const* apxnkid,
+                       const XNKEY* const* apxnkey, uint32_t cina, const uint32_t* aina,
                        const uint32_t* ainaService, uint32_t cProbes,
                        uint32_t dwBitsPerSec, uint32_t dwFlags, void** phEvent,
                        XNQOS** pxnqos)
 {
     (void)cxna;
-    (void)axna;
-    (void)axnkid;
-    (void)axnkey;
+    (void)apxna;
+    (void)apxnkid;
+    (void)apxnkey;
     (void)cina;
     (void)aina;
     (void)ainaService;
