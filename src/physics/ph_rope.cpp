@@ -10,13 +10,11 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
-#include "ph_shapes.hpp"
 #include "ph_world.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
-
 
 namespace rage {
 namespace {
@@ -34,7 +32,7 @@ const phMat44& InstanceMatrix(const phInst* instance) {
     return instance->m_matrix;
 }
 
-void* InstanceBound(const phInst* instance) {
+phBound* InstanceBound(const phInst* instance) {
     return instance->Bound();
 }
 
@@ -81,7 +79,7 @@ void InitVertex(phRopeVertex* vertex, int32_t next) {
 }  // namespace
 
 const phBoundCompositeLayout* phRopeLayout::Bound() const {
-    return phLayout<phBoundCompositeLayout>(static_cast<const void*>(InstanceBound(phGuestPtr<phInst>(m_pInstance))));
+    return static_cast<const phBoundComposite*>(InstanceBound(phGuestPtr<phInst>(m_pInstance)));
 }
 
 phBoundCapsuleLayout* phRopeLayout::Capsule(int32_t part) const {
@@ -120,7 +118,7 @@ phRopeLayout* phRopeLayout::ScalarDestructor(uint32_t flags) {
  */
 void phRopeLayout::Init(phInst* instance, uint32_t matrices, uint32_t lastMatrices, float /* density */) {
     m_pInstance = AddressOf(instance);
-    phBoundCompositeLayout* bound = phLayout<phBoundCompositeLayout>(InstanceBound(instance));
+    auto* bound = static_cast<phBoundComposite*>(InstanceBound(instance));
     m_instanceOffset = InstanceMatrix(instance).row[3];
     m_pMatrices = matrices != 0 ? matrices : m_pOwnMatrices;
     m_pLastMatrices = matrices != 0 ? lastMatrices : m_pOwnLastMatrices;
@@ -349,7 +347,7 @@ void phRopeLayout::UpdateMatrices() {
         partMatrix = matrix;
 
         phBoundCapsuleLayout* capsule = Capsule(edge.m_part);
-        reinterpret_cast<phBoundCapsule*>(capsule)->InitializeCapsule(capsule->m_radius.x, length);
+        capsule->SetDimensions(capsule->m_radius.x, length);
         start = end;
         index = edge.m_next;
     } while (index != -1);
@@ -392,11 +390,11 @@ void phRopeLayout::UpdateBound(int32_t vertexCount) {
     alignas(16) phVec4 localCentre = phUnrotate(instanceMatrix, centre - instanceMatrix.row[3]);
     localCentre.w = localCentre.y;  // as the vector code leaves it
     const float reach = sqrtf(reachSq);
-    phBoundLayout* bound = phLayout<phBoundLayout>(InstanceBound(instance));
+    phBound* bound = InstanceBound(instance);
     const float previousRadius = bound->m_radiusAboutCentroid;
     const float radius = phSelect(reach - totalLength, totalLength, reach);
     bound->m_radiusAboutCentroid = radius;
-    phGuestVCall<6, void, const phVec4*>(bound, &localCentre);  // set centroid offset
+    bound->SetCentroidOffset(&localCentre);
 
     phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
     const uint32_t levelIndex = instance->m_levelIndex;
@@ -461,8 +459,8 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
     }
 
     const phBoundCompositeLayout* bound = Bound();
-    void* firstBound = own == 0 ? InstanceBound(phGuestPtr<phInst>(m_pInstance)) : InstanceBound(otherInstance);
-    phGuestVCall<27, void, phImpactListLayout*>(firstBound, impacts);  // fills the list
+    phBound* firstBound = own == 0 ? InstanceBound(phGuestPtr<phInst>(m_pInstance)) : InstanceBound(otherInstance);
+    firstBound->FindImpacts(impacts);
 
     const int32_t count = impacts->m_count;
     for (int32_t i = 0; i < count; i++) {

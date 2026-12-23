@@ -15,7 +15,6 @@
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
 void snListNode_Init(void* reference);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
-void phBound_GetWorldCG(const void* bound, const phMat44* matrix, phVec4* outCG);  // @ 0x8228D250
 
 namespace rage {
 
@@ -115,7 +114,7 @@ void phInst::GetInvMassMatrix(phMat44* out, const phVec4* /*point*/, const phVec
 /** phInst::GetMotion (pongCreatureInst_9238) @ 0x822C9238 | size: 0xA0 — of the centre of gravity; only for active instances */
 void phInst::GetMotion(phVec4* outCentre, phVec4* outVelocity, phVec4* outAngVelocity) const {
     const phCollider* collider = ColliderOf(this);
-    phBound_GetWorldCG(phGuestPtr<const phInst>(collider->m_pInstance)->Bound(), &m_matrix, outCentre);
+    phGuestPtr<const phInst>(collider->m_pInstance)->Bound()->GetWorldCG(&m_matrix, outCentre);
     *outVelocity = collider->m_velocity;
     *outAngVelocity = collider->m_angVelocity;
 }

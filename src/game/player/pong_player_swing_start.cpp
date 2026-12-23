@@ -27,7 +27,7 @@ extern uint8_t g_unk8260642E;   // @ 0x8260642E  log the time from the button pr
 extern uint8_t g_unk8260642F;   // @ 0x8260642F
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
-extern void* pongNet_GetTimeText(void* pongNet);                     // @ 0x82391510  the network time as text
+extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
 extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
 

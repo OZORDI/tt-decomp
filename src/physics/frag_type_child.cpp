@@ -252,7 +252,7 @@ void fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLay
 float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawable* drawable) {
     float volume = 0.0f;
     if (drawable->m_pBound != nullptr) {
-        volume = phGuestVCall<8, float>(drawable->m_pBound);
+        volume = drawable->m_pBound->GetVolume();
         if (volume < 0.0f) {
             nop_8240E6D0("Bound part has volume %f!", volume);
             volume = -volume;

@@ -18,8 +18,6 @@ static_assert(offsetof(pongDrawable, m_edgeModels) == 0xC0, "wrong pongDrawable 
 static_assert(sizeof(pongDrawable) == 0x120 || sizeof(pongDrawable) == 0x11C, "size of pongDrawable");
 #endif
 
-void* phBound_LoadFile(const char* name);    // @ 0x8228C3C0
-
 /** Virtual function 0 is the destructor, which also frees the memory. */
 static void DeleteObject(void*& pObject) {
     if (pObject != nullptr) {
@@ -55,7 +53,8 @@ pongDrawable::~pongDrawable() {
     m_pShirt = nullptr;
     delete m_pShorts;
     m_pShorts = nullptr;
-    DeleteObject(m_pBound);
+    delete m_pBound;
+    m_pBound = nullptr;
     for (grmEdgeModel*& pModel : m_edgeModels) {
         delete pModel;
         pModel = nullptr;
@@ -125,6 +124,6 @@ void pongDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
     char name[128];
     arguments.m_pTokenizer->GetToken(name, sizeof(name));
     if (_stricmp(name, "none") != 0) {
-        m_pBound = phBound_LoadFile(name);
+        m_pBound = phBound::LoadFile(name);
     }
 }

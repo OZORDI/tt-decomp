@@ -21,10 +21,10 @@ struct grmGeometry;
 class grmModel;
 struct mshMesh;
 namespace rage {
+struct phBoundGeometry;
 struct phClothTopology;
 struct phVerletCloth;
 }
-struct phBoundGeometryLayout;
 struct phVec4;
 
 /** The points a cloth consists of. */
@@ -96,7 +96,7 @@ private:
     void UpdateVertices();                        // @ 0x820FCD20
 
     // fx_cloth_build.cpp
-    phBoundGeometryLayout* CreateBound() const;                       // @ 0x820FB3C8
+    rage::phBoundGeometry* CreateBound() const;                       // @ 0x820FB3C8
     void MatchPoints();                                               // @ 0x820FB8B8
     bool ReadVertexData(float* values, const mshMesh& mesh, int channel, float defaultValue) const;  // @ 0x820FBC28
     void ReadOrDelete(float*& values, const mshMesh& mesh, int channel, float defaultValue) const;

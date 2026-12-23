@@ -20,16 +20,6 @@
 #include <math.h>
 #include <string.h>
 
-extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
-
-void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                       int isReference);                                        // @ 0x82430978  __RTDynamicCast
-int   phBoundComposite_CountParts(const void* bound);                      // @ 0x8228E750
-int   phBoundComposite_ChildOfPart(const void* composite, int component);  // @ 0x8228F5C8
-void  phBoundComposite_SetBound(phBoundCompositeLayout* composite, int index,
-                                phBoundLayout* child);                 // @ 0x8228E7B8  sets a child
-
 sysParam PARAM_nofragbreak("nofragbreak");  // @ 0x825CA204
 
 namespace rage {
@@ -117,10 +107,11 @@ void fragInst::OnImpulses(phImpulseReport* report) {
         otherBound = phInst_GetArchetype(other) != nullptr ? phInst_GetBound(other) : nullptr;
     }
     if (bound->m_type == PH_BOUND_COMPOSITE) {
-        collision.m_part = phBoundComposite_ChildOfPart(bound, collision.m_part);
+        collision.m_part = GetBound(this)->GetChildOfComponent(collision.m_part);
     }
     if (otherBound != nullptr && otherBound->m_type == PH_BOUND_COMPOSITE) {
-        collision.m_otherPart = phBoundComposite_ChildOfPart(otherBound, collision.m_otherPart);
+        collision.m_otherPart =
+            static_cast<const phBoundComposite*>(otherBound)->GetChildOfComponent(collision.m_otherPart);
     }
 
     alignas(16) phVec4 otherVelocity = phSplat(0.0f);
@@ -240,8 +231,8 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
     float least = 0.0f;
     if (child->m_pDamagedDrawable != 0) {
         if (healths[index] > 0.0f && loss > healths[index]) {
-            phBoundComposite_SetBound(phGuestPtr<phBoundCompositeLayout>(entry->m_pBound), index,
-                                      phGuestPtr<const fragDrawable>(child->m_pDamagedDrawable)->m_pBound);
+            phGuestPtr<phBoundComposite>(entry->m_pBound)->SetChild(
+                index, phGuestPtr<const fragDrawable>(child->m_pDamagedDrawable)->m_pBound);
             UpdateMass(entry, type);
         }
         least = kBrokenHealth;
@@ -323,9 +314,9 @@ bool fragInst::WouldBreak(const phVec4* impulses, float* outShare, fragBreak* ou
     const float minMoveForce = type->m_minMoveForce;
     if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
         outBreak->m_group = kNoGroup;
-        const phBoundLayout* bound = GetBound(this);
+        const phBoundComposite* bound = GetBound(this);
         float force = 0.0f;
-        for (int i = 0; i < phBoundComposite_CountParts(bound); i++) {
+        for (int i = 0; i < bound->CountComponents(); i++) {
             force += Length(impulses[i]);
         }
         if (Tuning() != nullptr) {
@@ -356,14 +347,14 @@ bool fragInst::WouldBreak(const phVec4* impulses, float* outShare, fragBreak* ou
     const int groupCount = type->m_groupCount;
     if ((m_flags & kMovesFreely) == 0 && minMoveForce >= 0.0f) {
         memset(outBreak->m_groupForces, 0, groupCount * sizeof(float));
-        const void* composite = rage_DynamicCast(GetBound(this), 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
-        const int partCount = phBoundComposite_CountParts(composite);
+        const auto* composite = dynamic_cast<const phBoundComposite*>(static_cast<const phInst*>(this)->Bound());
+        const int partCount = composite->CountComponents();
         float total = 0.0f;
         float forceOnObject = 0.0f;
         for (int i = 0; i < partCount; i++) {
             const float force = Length(impulses[i]);
             total += force;
-            const int child = phBoundComposite_ChildOfPart(composite, i);
+            const int child = composite->GetChildOfComponent(i);
             if (forceOnObject <= minMoveForce && !state->IsMissing(child)) {
                 forceOnObject += GetForceOnObject(force, GetChild(type, child)->m_groupIndex, state, type);
             }
@@ -377,11 +368,11 @@ bool fragInst::WouldBreak(const phVec4* impulses, float* outShare, fragBreak* ou
 
     memset(outBreak->m_groupForces, 0, groupCount * 2 * sizeof(float));  // only the first half is used
     const bool canBreak = !Manager()->m_bNothingBreaks;
-    const void* composite = rage_DynamicCast(GetBound(this), 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
-    const int partCount = phBoundComposite_CountParts(composite);
+    const auto* composite = dynamic_cast<const phBoundComposite*>(static_cast<const phInst*>(this)->Bound());
+    const int partCount = composite->CountComponents();
     float total = 0.0f;
     for (int i = 0; i < partCount; i++) {
-        const uint8_t group = GetChild(type, phBoundComposite_ChildOfPart(composite, i))->m_groupIndex;
+        const uint8_t group = GetChild(type, composite->GetChildOfComponent(i))->m_groupIndex;
         if (IsGroupMissing(state, group) || !(GetGroup(type, group)->m_strength >= 0.0f)) {
             continue;
         }
