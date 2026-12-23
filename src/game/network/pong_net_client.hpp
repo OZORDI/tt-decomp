@@ -74,7 +74,7 @@ public:
 
     void OnMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;        // [7]  @ 0x8239B4F8
     void OnForceMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;   // [8]  @ 0x8239B420
-    virtual void vfn_9() {}                                    // [9]  SinglesNetworkClient: 0x823941D0
+    virtual void QueryLoadingState() {}                        // [9]
     virtual void SendForceMatchTimeSync(int connection);       // [10] @ 0x8239AD40
     virtual void RequestMatchTimeSync(int connection);         // [11] @ 0x8239ADC0
     virtual void LockMatchTime();                              // [12] @ 0x8239AF80
