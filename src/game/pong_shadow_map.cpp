@@ -35,7 +35,6 @@ extern void* g_pPlayerMgr;    // @ 0x82606430
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused2,
                                 unsigned int unused3);             // @ 0x8214B8D8
 const grcLightGroup& pongPlayer_GetLights(void* pPlayer);          // @ 0x8218E640  not written yet
-void pongShadowMap_34A0_w(void* pNet);                             // @ 0x822434A0  draws the net
 
 sysParam PARAM_noshadowdraw("noshadowdraw");      // @ 0x825CA3D8
 sysParam PARAM_noselfshadows("noselfshadows");    // @ 0x825CA3EC
@@ -94,6 +93,45 @@ static const FXLConstant* AsConstants(const void* pVectors) {
 static void SetMatrices(FXLHANDLE var, const cameraMatrix44* pMatrices, int count) {
     ++grcEffect::s_globalVarCount;
     FXLEffectPool_SetMatrixArray(grcEffect::s_pPool, var, AsConstants(pMatrices), count);
+}
+
+// ── The net ──────────────────────────────────────────────────────────────────────────────────────
+
+/** What the shadow map needs from the parts of the net, which are drawables. */
+class pongShadowDrawable {
+public:
+    virtual ~pongShadowDrawable() = default;                                                      // [0]
+    virtual void vfn_1() = 0;
+    virtual void vfn_2() = 0;
+    virtual void vfn_3() = 0;
+    virtual void vfn_4() = 0;
+    virtual void Draw(const cmMatrix34& matrix, uint32_t bucketMask, int lod, int unk) = 0;        // [5]
+};
+
+/** The net of the table in g_pLevelMgr; only what its shadow needs. */
+struct pongShadowNet {
+    struct Part {
+        uint32_t            m_unk00;     // +0x00
+        pongShadowDrawable* m_pDrawable; // +0x04
+    };
+
+    void Draw() const;
+
+    uint8_t    m_unk00[0x10];
+    cmMatrix34 m_matrix;                 // +0x10
+    uint8_t    m_unk50[0x8C];
+    Part*      m_pParts[3];              // +0xDC
+    bool       m_bVisible;               // +0xE8
+};
+
+/** pongShadowNet::Draw @ 0x822434A0 | size: 0xDC */
+void pongShadowNet::Draw() const {
+    static constexpr uint32_t kBucketMask = 6;
+    for (const Part* const pPart : m_pParts) {
+        if (pPart != nullptr && m_bVisible) {
+            pPart->m_pDrawable->Draw(m_matrix, kBucketMask, 0, 0);
+        }
+    }
 }
 
 // ── Life cycle ───────────────────────────────────────────────────────────────────────────────────
@@ -771,7 +809,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
                 if (void* const pNet = Field<void*>(g_pLevelMgr, 0x44)) {
                     g_pGrmOverrideShader = nullptr;
                     g_grmForcedVariant = g_netShadowVariant;
-                    pongShadowMap_34A0_w(pNet);
+                    static_cast<pongShadowNet*>(pNet)->Draw();
                     g_grmForcedVariant = -1;
                     g_pGrmOverrideShader = g_pShadowMapShader;
                 }
