@@ -27,6 +27,7 @@
 #include "graphics/grc_tiling.hpp"
 #include "hud_internal.hpp"
 #include "movies.hpp"
+#include "pad_view.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 
@@ -52,14 +53,6 @@ constexpr float kLoaded = -1.0f;                // for m_loadDelays
 constexpr int kLoadedStream = 1;
 constexpr int kHardestCircuit = 3;
 constexpr int kNeutralBrightness = 5;
-
-struct ConnectedPad {
-    uint8_t m_unk00[0x1C];
-    bool m_bConnected;                          // +0x1C
-    uint8_t m_unk1D[7];
-};
-static_assert(sizeof(ConnectedPad) == 0x24, "ConnectedPad");
-extern "C" ConnectedPad lbl_82619AF0[kControllerCount];     // @ 0x82619AF0
 
 /** The value of a variable, 0 if the movie does not have it. */
 int32_t ReadInt(swfCONTEXT* movie, const char* name) {

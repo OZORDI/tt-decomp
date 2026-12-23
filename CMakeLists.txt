@@ -720,6 +720,7 @@ set(SOURCES
     src/ui/hud_dialog.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_flash_draw.cpp
+    src/ui/hud_leaderboard.cpp
     src/ui/hud_legals.cpp
     src/ui/hud_list.cpp
     src/ui/hud_live.cpp

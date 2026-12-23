@@ -42,6 +42,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "ui/hud_internal.hpp"
+#include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
 
 extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C

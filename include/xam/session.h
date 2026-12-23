@@ -72,6 +72,15 @@ typedef struct XUSER_PROPERTY {
     } value;
 } XUSER_PROPERTY;
 
+#pragma pack(push, 4)
+/** A friend of a user, as far as it is known here. */
+typedef struct XONLINE_FRIEND {
+    uint64_t xuid;               /* +0x00 */
+    char szGamertag[16];         /* +0x08 */
+    uint8_t unk18[0xAC];         /* +0x18 */
+} XONLINE_FRIEND;
+#pragma pack(pop)
+
 /** The columns to read from a leaderboard. */
 typedef struct XUSER_STATS_SPEC {
     uint32_t dwViewId;           /* +0x00 */

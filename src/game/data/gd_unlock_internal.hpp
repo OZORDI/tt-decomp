@@ -10,6 +10,7 @@
 #include "../network/pong_net_message_data.hpp"
 #include "../pong_controls.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/network/rl_gamer_id.hpp"
 
 /** The parts of pongLiveManager used here. */
 struct LiveManagerUnlocks {
@@ -17,9 +18,14 @@ struct LiveManagerUnlocks {
     struct Gamer {
         uint8_t m_unk000[0x4C];
         char m_name[0x10];              // +0x04C  the size is that of XUSER_NAME_SIZE
-        uint8_t m_unk05C[0x1D4 - 0x5C];
+        uint8_t m_unk05C[4];
+        netGamerId m_id;                // +0x060
+        uint8_t m_unk078[0x1D4 - 0x78];
         GamerSettings m_settings;           // +0x1D4
-        uint8_t m_unk1E0[0xA5C - 0x1E0];
+        uint8_t m_unk1E0[0x2A8 - 0x1E0];
+        XONLINE_FRIEND m_friends[10];   // +0x2A8
+        int32_t m_friendCount;          // +0xA50
+        uint8_t m_unkA54[8];
         rage::netBitBuffer m_netData;   // +0xA5C
         uint8_t m_unkA84[0xAC4 - 0xA84];
         int32_t m_skills[2];            // +0xAC4  two leaderboards; which is which is not known

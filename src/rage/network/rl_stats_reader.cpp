@@ -94,6 +94,14 @@ bool rlStatsView::ReadGamer(int rowIndex, netGamerId* gamer) const {
     return true;
 }
 
+/** GetFriendId @ 0x82372958 | size: 0xD0 */
+void GetFriendId(const XONLINE_FRIEND& person, netGamerId* gamer) {
+    gamer->m_id = 0;
+    gamer->m_name[0] = '\0';
+    gamer->m_id = person.xuid;
+    CopyGamertag(gamer->m_name, person.szGamertag);
+}
+
 // ── rlStatsReader ───────────────────────────────────────────────────────────
 
 /** rlStatsReader::rlStatsReader @ 0x82372A28 | size: 0x78 */

@@ -6,6 +6,7 @@
  */
 
 #include "movies.hpp"
+#include "pad_view.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -89,16 +90,6 @@ binkPlayer* g_pBinkPlayer = nullptr;            // @ 0x82606624
 
 namespace {
 
-/** What a controller shows, one for each. */
-struct PadView {
-    uint8_t m_unk00[4];
-    uint32_t m_buttons;                 // +0x04
-    uint32_t m_previousButtons;         // +0x08
-    uint8_t m_unk0C[0x10];
-    bool m_bConnected;                  // +0x1C
-    uint8_t m_unk1D[7];
-};
-enum { PAD_COUNT = 4 };
 const uint32_t kSkipButtons[] = {0x40, 0x20, 0x800};
 
 const float kMostPalFrames = 50.0f;     // pictures per second
@@ -136,8 +127,6 @@ bool PauseRenderThread() {
 }
 
 }  // namespace
-
-extern "C" PadView lbl_82619AF0[PAD_COUNT];     // @ 0x82619AF0
 
 /** True if a player has just let go of one of the buttons that skip a movie. */
 static bool IsSkipRequested(const PadView& pad) {

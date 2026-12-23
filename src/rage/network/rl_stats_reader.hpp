@@ -15,6 +15,9 @@ namespace rage {
 
 class rlSchema;
 
+/** Makes the id of a friend. @ 0x82372958 */
+void GetFriendId(const XONLINE_FRIEND& person, netGamerId* gamer);
+
 /** A leaderboard to read: which columns, and after the read what was found. */
 class rlStatsView {
 public:
@@ -29,8 +32,13 @@ public:
 
     void AddColumn(uint32_t id) { m_pColumnIds[m_columnCount++] = id; }
 
-    /** Memory that the system needs for the results of this leaderboard. Inlined in the original. */
-    uint32_t GetBufferSize() const;
+    /** Memory for the results of this leaderboard, with some to spare. Inlined in the original. */
+    uint32_t GetBufferSize() const {
+        constexpr uint32_t kSpare = 4;
+        const uint32_t columnsSize = static_cast<uint32_t>(m_columnCount) * (sizeof(XUSER_STATS_COLUMN) + kSpare);
+        const uint32_t rowsSize = static_cast<uint32_t>(m_maxRows) * (sizeof(XUSER_STATS_ROW) + kSpare + columnsSize);
+        return sizeof(XUSER_STATS_READ_RESULTS) + sizeof(XUSER_STATS_VIEW) + rowsSize;
+    }
 
     /** Rows that were found, and rows that the leaderboard has. Inlined in the original. */
     int GetRowCount() const { return m_pResults != nullptr ? m_pResults->dwNumRows : 0; }
