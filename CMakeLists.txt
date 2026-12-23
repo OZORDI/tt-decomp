@@ -355,7 +355,6 @@ set(SOURCES
     src/game/drill/drill_shots.cpp
     src/game/drill/drill_spin.cpp
     src/game/drill/table_targets.cpp
-    src/game/drill/training_hud_values.cpp
     src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
@@ -680,6 +679,7 @@ set(SOURCES
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp
+    src/ui/hud_training.cpp
     src/ui/hud_training_popup.cpp
     src/ui/movie_players.cpp
     src/ui/movies.cpp

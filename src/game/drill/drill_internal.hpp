@@ -9,7 +9,7 @@
 
 #include "game/drill/pong_drill.hpp"
 #include "game/drill/table_targets.hpp"
-#include "game/drill/training_hud_values.hpp"
+#include "ui/hud_training.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/screen_transition.hpp"
