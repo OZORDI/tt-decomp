@@ -8,6 +8,7 @@
 
 #include "pong_ball_internal.hpp"
 
+#include "game/camera/replay_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include <cmath>
@@ -36,7 +37,6 @@ extern "C" void rage_free(void* memory);                                     // 
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
 extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 extern void game_4B60(void* simulator, uint32_t levelIndex);             // @ 0x822C4B60  takes an instance out of the active ones
-extern void game_D248(void* cameraData, const float* sample);            // @ 0x821CD248  appends to the camera data's 900-entry ring
 
 namespace {
 
@@ -319,16 +319,16 @@ void pongNet_36E8(void* net, float timeUntilHit, const vec3* position, const vec
     const float before  = -__builtin_fmaf(timeUntilHit, g_blendCurveOffset, -hitTime);
     float& unkA4 = FieldAt<float>(net, 0xA4);
     unkA4 = 0.0f;
-    const float firstSample[3] = { before, strength, 0.0f };
+    const pongLerpWords firstSample = { before, strength, 0.0f };
     if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        game_D248(cameraData, firstSample);
+        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&firstSample);
 
     strength = settings.m_strength;
-    const float secondSample[3] = {
+    const pongLerpWords secondSample = {
         __builtin_fmaf(timeUntilHit, 0.005f, before), strength, unkA4,  // @ 0x8202D17C
     };
     if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        game_D248(cameraData, secondSample);
+        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&secondSample);
 
     FieldAt<float>(net, 0xD4)   = 0.0f;
     FieldAt<uint8_t>(net, 0xD8) = 1;

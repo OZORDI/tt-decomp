@@ -15,10 +15,10 @@
 namespace {
 
 // Shares its code with every other function that returns true. @ 0x8210CBD0
-bool MatchAlways(EventQuery* /*query*/, void* /*timeline*/, float /*param*/, float /*tolerance*/) { return true; }
+bool MatchAlways(EventQuery* /*query*/, gdTimeline* /*timeline*/, float /*param*/, float /*tolerance*/) { return true; }
 
 // Shares its code with every other function that returns false. @ 0x8210CAF8
-bool MatchNever(EventQuery* /*query*/, void* /*timeline*/, float /*param*/, float /*tolerance*/) { return false; }
+bool MatchNever(EventQuery* /*query*/, gdTimeline* /*timeline*/, float /*param*/, float /*tolerance*/) { return false; }
 
 constexpr bool kAll = true;   // the conditions have to be met one after the other
 constexpr bool kAny = false;  // the first condition that is met is enough

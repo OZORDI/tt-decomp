@@ -73,9 +73,21 @@ struct pongLerpPoint {
 };
 static_assert(sizeof(pongLerpPoint) == 0x30, "pongLerpPoint size");
 
-/** Three words; their meaning is not established. */
+/** A motion of the net, or of something that is not identified. */
 struct pongLerpWords {
-    uint32_t m_unk00[3];       // +0x00
+    float m_time;              // +0x00
+    float m_strength;          // +0x04
+    float m_unk08;             // +0x08
+};
+
+/** What a spectator does: one clip that fades into another. */
+struct replayCrowdSample {
+    float       m_time = 0.0f;             // +0x00
+    const void* m_pClip = nullptr;         // +0x04
+    float       m_clipTime = 0.0f;         // +0x08
+    const void* m_pNextClip = nullptr;     // +0x0C
+    float       m_nextClipTime = 0.0f;     // +0x10
+    float       m_weight;                  // +0x14  of the next clip
 };
 
 /** Ring buffer. The oldest entry sits one place after m_readIndex. */
@@ -114,6 +126,7 @@ struct pongRing {
 };
 using pongLerpPointRing = pongRing<pongLerpPoint, 900>;
 using pongLerpWordRing  = pongRing<pongLerpWords, 900>;
+using replayCrowdRing   = pongRing<replayCrowdSample, 900>;
 static_assert(offsetof(pongLerpPointRing, m_writeIndex) == 0xA8C0, "point ring layout");
 static_assert(offsetof(pongLerpWordRing, m_writeIndex) == 0x2A30, "word ring layout");
 
@@ -302,7 +315,16 @@ void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
 void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t,
                                      const pongLerpPoint* start,
                                      const pongLerpPoint* end);                // @ 0x821CB048
+/** As the last one, but with the bounce that may happen at `start`. @ 0x821CB120 */
+void pongLerpPoint_InterpolateWithBounce(pongLerpPoint* result, float t, const pongLerpPoint* previous,
+                                         const pongLerpPoint* start, const pongLerpPoint* end);
 int  pongLerpQueue_CalculateFrameOffset(const pcrSwingSet* clip);           // @ 0x820EAE60
+bool pongLerpWords_FindNeighborIndices(pongLerpWordRing* ring, float time, int32_t* outFirst,
+                                       int32_t* outSecond, float* outT);       // @ 0x821CF698
+void pongLerpWords_InsertAt(pongLerpWordRing* ring, int32_t index, const pongLerpWords* entry);  // @ 0x821CFA10
+void pongLerpWords_InsertByTime(pongLerpWordRing* ring, const pongLerpWords* entry);   // @ 0x821CEBA0
+bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t* outFirst,
+                                     int32_t* outSecond, float* outT);         // @ 0x821CFE68
 bool pongLerpQueue_PushEntry(pongLerpWordRing* ring, const pongLerpWords* entry);      // @ 0x821CF998
 bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* entry); // @ 0x821CF1F8
 /** Finds the points around a time, as pongLerpQueue::FindNeighborIndices. @ 0x821CFB60 */

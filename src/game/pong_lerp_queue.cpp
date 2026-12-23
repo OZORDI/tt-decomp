@@ -203,6 +203,18 @@ bool pongLerpPoint_FindNeighborIndices(pongLerpPointRing* ring, float time, int3
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
+/** pongLerpWords_FindNeighborIndices @ 0x821CF698 | size: 0x2FC (was pongLerpQueue_FindNeighborIndices) */
+bool pongLerpWords_FindNeighborIndices(pongLerpWordRing* ring, float time, int32_t* outFirst,
+                                       int32_t* outSecond, float* outT) {
+    return FindNeighbors(*ring, time, outFirst, outSecond, outT);
+}
+
+/** replayCrowd_FindNeighborIndices @ 0x821CFE68 | size: 0x2FC (was pongLerpQueue_FindNeighborIndices_FE68) */
+bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t* outFirst,
+                                     int32_t* outSecond, float* outT) {
+    return FindNeighbors(*ring, time, outFirst, outSecond, outT);
+}
+
 /** pongLerpQueue::Construct @ 0x821D7668 | size: 0xE8 (was pongNetMessageHolder_7668_2hr) */
 pongLerpQueue* pongLerpQueue::Construct() {
     for (pongLerpEntry& entry : m_ring.m_entries)
@@ -353,6 +365,59 @@ void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongL
 }
 
 /**
+ * pongLerpPoint_InterpolateWithBounce @ 0x821CB120 | size: 0x280 (was pongLerpQueue_B120_h)
+ *
+ * As pongLerpQueue_InterpolateSmooth, but the ball leaves the start with a speed. When it bounces there, off the
+ * table or a paddle, that is the speed after it. Otherwise it changes from the speed before it to that after it.
+ */
+void pongLerpPoint_InterpolateWithBounce(pongLerpPoint* result, float t, const pongLerpPoint* previous,
+                                         const pongLerpPoint* start, const pongLerpPoint* end) {
+    if (g_unk8260648C) {
+        pongLerpQueue_InterpolateLinear(result, t, start, end);
+        return;
+    }
+
+    // The value at +0x04 seems to be a better time, but not every point has it.
+    const auto getSeconds = [](const pongLerpPoint* from, const pongLerpPoint* to) {
+        return from->m_unk04 > 0.0f && to->m_unk04 > 0.0f ? to->m_unk04 - from->m_unk04 : to->m_time - from->m_time;
+    };
+    const auto combine = [](const vec3& a, const vec3& b, auto operation) {
+        return vec3{operation(a.x, b.x), operation(a.y, b.y), operation(a.z, b.z), operation(a._pad, b._pad)};
+    };
+
+    result->m_time = Mix(start->m_time, end->m_time, t);
+    result->m_unk04 = start->m_unk04 > 0.0f && end->m_unk04 > 0.0f ? Mix(start->m_unk04, end->m_unk04, t) : 0.0f;
+    const float secondsBefore = getSeconds(previous, start);
+    const float secondsAfter = getSeconds(start, end);
+    if (!(secondsBefore > 0.0f) || !(secondsAfter > 0.0f)) {
+        pongLerpQueue_InterpolateSmooth(result, t, start, end);
+        return;
+    }
+    const float elapsed = getSeconds(start, result);
+
+    const auto getSpeed = [&](const pongLerpPoint* from, const pongLerpPoint* to, float seconds) {
+        const float scale = 1.0f / seconds;
+        return combine(from->m_blended, to->m_blended, [=](float a, float b) { return (b - a) * scale; });
+    };
+    const auto mix = [=](float a, float b) { return std::fma(b - a, t, a); };
+    const vec3 before = getSpeed(previous, start, secondsBefore);
+    const vec3 after = getSpeed(start, end, secondsAfter);
+    vec3 speed;
+    if ((before.y < 0.0f && after.y >= 0.0f) || (before.z < 0.0f && after.z >= 0.0f) ||
+        (before.z >= 0.0f && after.z < 0.0f)) {
+        speed = after;
+        result->m_stepped = end->m_stepped;
+    } else {
+        speed = combine(before, after, mix);
+        result->m_stepped = combine(start->m_stepped, end->m_stepped, mix);
+    }
+    result->m_blended = combine(start->m_blended, speed, [=](float position, float v) {
+        const float step = v * elapsed;
+        return step + position;
+    });
+}
+
+/**
  * pongLerpQueue_CalculateFrameOffset @ 0x820EAE60 | size: 0x74
  *
  * Frames of the clip that the fraction at +0x20 stands for, from 0 to one
@@ -388,49 +453,87 @@ bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* e
     return true;
 }
 
-/**
- * pongLerpPoint_InsertAt @ 0x821CF298 | size: 0x400 (was pongLerpQueue_F298_2h)
- *
- * The newest entry is pushed once more to make room. If the ring is full it is
- * lost instead.
- */
-void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point) {
-    pongLerpQueue_PushFullEntry(ring, &ring->At(ring->m_count - 1));
-    for (int32_t i = ring->m_count - 2; i > index; --i)
-        ring->At(i).CopyFrom(ring->At(i - 1));
-    ring->At(index).CopyFrom(*point);
+namespace {
+
+// Of the rings with points and of those with three words.
+bool Push(pongLerpPointRing* ring, const pongLerpPoint* point) { return pongLerpQueue_PushFullEntry(ring, point); }
+bool Push(pongLerpWordRing* ring, const pongLerpWords* entry) { return pongLerpQueue_PushEntry(ring, entry); }
+void Copy(pongLerpPoint* to, const pongLerpPoint& from) { to->CopyFrom(from); }
+void Copy(pongLerpWords* to, const pongLerpWords& from) { *to = from; }
+void InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point) {
+    pongLerpPoint_InsertAt(ring, index, point);
+}
+void InsertAt(pongLerpWordRing* ring, int32_t index, const pongLerpWords* entry) {
+    pongLerpWords_InsertAt(ring, index, entry);
+}
+bool FindIndices(pongLerpPointRing* ring, float time, int32_t* outFirst, int32_t* outSecond, float* outT) {
+    return pongLerpPoint_FindNeighborIndices(ring, time, outFirst, outSecond, outT);
+}
+bool FindIndices(pongLerpWordRing* ring, float time, int32_t* outFirst, int32_t* outSecond, float* outT) {
+    return pongLerpWords_FindNeighborIndices(ring, time, outFirst, outSecond, outT);
 }
 
 /**
- * pongLerpPoint_InsertByTime @ 0x821CE780 | size: 0x18C (was pongLerpQueue_E780)
- *
- * Keeps the points in order of time; the point comes after those of the same time.
+ * The newest entry is pushed once more to make room. If the ring is full it is
+ * lost instead.
  */
-void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point) {
+template <typename Entry, int Capacity>
+void MakeRoomAndInsert(pongRing<Entry, Capacity>* ring, int32_t index, const Entry* entry) {
+    Push(ring, &ring->At(ring->m_count - 1));
+    for (int32_t i = ring->m_count - 2; i > index; --i)
+        Copy(&ring->At(i), ring->At(i - 1));
+    Copy(&ring->At(index), *entry);
+}
+
+/** Keeps the entries in order of time; a new one comes after those of the same time. */
+template <typename Entry, int Capacity>
+void InsertByTime(pongRing<Entry, Capacity>* ring, const Entry* entry) {
     const int32_t count = ring->m_count;
-    const float time = point->m_time;
+    const float time = entry->m_time;
     if (count == 0 || time > ring->At(count - 1).m_time) {
-        pongLerpQueue_PushFullEntry(ring, point);
+        Push(ring, entry);
         return;
     }
     if (count == 1) {
         if (time >= ring->At(0).m_time)
-            pongLerpQueue_PushFullEntry(ring, point);
+            Push(ring, entry);
         else
-            pongLerpPoint_InsertAt(ring, 0, point);
+            InsertAt(ring, 0, entry);
         return;
     }
 
     int32_t first;
     int32_t index = -1;
     float fraction;
-    pongLerpPoint_FindNeighborIndices(ring, time, &first, &index, &fraction);
+    FindIndices(ring, time, &first, &index, &fraction);
     while (index < count && time == ring->At(index).m_time)
         ++index;
     if (index == count)
-        pongLerpQueue_PushFullEntry(ring, point);
+        Push(ring, entry);
     else
-        pongLerpPoint_InsertAt(ring, index, point);
+        InsertAt(ring, index, entry);
+}
+
+}  // namespace
+
+/** pongLerpPoint_InsertAt @ 0x821CF298 | size: 0x400 (was pongLerpQueue_F298_2h) */
+void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point) {
+    MakeRoomAndInsert(ring, index, point);
+}
+
+/** pongLerpPoint_InsertByTime @ 0x821CE780 | size: 0x18C (was pongLerpQueue_E780) */
+void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point) {
+    InsertByTime(ring, point);
+}
+
+/** pongLerpWords_InsertAt @ 0x821CFA10 | size: 0x14C (was pongLerpQueue_FA10_2h) */
+void pongLerpWords_InsertAt(pongLerpWordRing* ring, int32_t index, const pongLerpWords* entry) {
+    MakeRoomAndInsert(ring, index, entry);
+}
+
+/** pongLerpWords_InsertByTime @ 0x821CEBA0 | size: 0x17C (was pongLerpQueue_EBA0) */
+void pongLerpWords_InsertByTime(pongLerpWordRing* ring, const pongLerpWords* entry) {
+    InsertByTime(ring, entry);
 }
 
 /**

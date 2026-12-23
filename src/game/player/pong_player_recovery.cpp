@@ -10,6 +10,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -21,7 +22,6 @@ extern const float g_kFloatOneThirtieth;  // @ 0x82079BB8  1/30, seconds per fra
 extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
 extern int32_t     g_unk825C9A2C;         // @ 0x825C9A2C  -1 in the image; 1 skips a call in game_D060
 
-extern void game_E0F0(void* gameData);                                    // @ 0x821CE0F0
 
 namespace {
 
@@ -170,7 +170,7 @@ void game_D060(void* recoveryState, const vec3* position,
     PostGameMessage(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
 
     if (g_unk825C9A2C != 1)
-        game_E0F0(GuestPtr<void>(g_pReplayMgr));
+        GuestPtr<gdReplayMgr>(g_pReplayMgr)->ClearEvents();
 
     PostGameMessage(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,
                     0, nullptr);

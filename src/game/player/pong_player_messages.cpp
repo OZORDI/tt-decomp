@@ -8,6 +8,7 @@
 #include "pong_player_internal.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
@@ -36,7 +37,6 @@ extern void  pongCreature_7CE8_g(pongCreature* creature, const char* caller, con
                                  bool immediate, bool skipInstance);         // @ 0x820C7CE8
 extern void  pongCreature_ReplayStarting_5780(void* creature, int isReady);  // @ 0x820C5780
 extern void  pongCreature_StartEmote(void* creature, int isWinner);          // @ 0x820C7530
-extern float pongLerpQueue_DCE8_g(void* replay);                             // @ 0x821CDCE8
 extern void* game_BAA0(void* clipStack);                                     // @ 0x820DBAA0  AnimClip with the most weight
 
 namespace {
@@ -167,7 +167,7 @@ void HandleReplayStart(pongPlayer* player) {
     const uint32_t entryCount = !FieldAt<uint8_t>(replay, 0x68CFE) && list ? FieldAt<uint16_t>(list, 0x04) : 0;
     if (FieldAt<int32_t>(replay, 0xE8E8) >= 2) {
         const float last = FieldAt<float>(ReadGuestPtr<uint8_t>(list, 0x00) + (entryCount << 4) - 0x10, 0x00);
-        const float first = pongLerpQueue_DCE8_g(replay);
+        const float first = static_cast<const gdReplayMgr*>(replay)->GetStartTime();
         const float time = last - first >= 0.0f ? last : first;
         FieldAt<float>(replay, 0x68CE4) = time;
         FieldAt<float>(replay, 0x68CE8) = time;
