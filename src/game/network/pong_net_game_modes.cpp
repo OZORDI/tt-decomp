@@ -93,7 +93,7 @@ void PongNetGameModeManager::Reset() {
 void PongNetGameModeManager::Start(GameMode mode, int state) {
     constexpr int kModeStarted = 0x813;   // event
 
-    GetConnections()->SetPolicies(GetNetworkTuning()->m_initialPolicies.m_values);
+    PongNet::Get()->ApplyInitialPolicies();
     Reset();
     m_mode = mode;
     PostEvent(kModeStarted, kEvent40, static_cast<int32_t>(state == kState3 ? 2 : 0));

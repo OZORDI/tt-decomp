@@ -95,6 +95,12 @@ netMatchScore GetLocalMatchScore(bool isFinal) {
     return score;
 }
 
+void LogTotals(const Gamer& gamer) {
+    const Gamer::Totals& totals = gamer.m_totals;
+    nop_8240E6D0("WriteStats - Gamer:%s - yrWin=%d yrLoss=%d wkWin=%d wkLoss=%d", gamer.GetName(),
+                 totals.m_yearlyWins, totals.m_yearlyLosses, totals.m_weeklyWins, totals.m_weeklyLosses);
+}
+
 } // namespace
 
 /** PongNetRoundRobinCoordinator::~PongNetRoundRobinCoordinator @ 0x823A0438 | size: 0xA0 */
@@ -602,6 +608,53 @@ bool PongNetRoundRobinCoordinator::CanWriteStats() const {
     return true;
 }
 
+/** PongNetRoundRobinCoordinator::WriteFourPlayerWin @ 0x823A0C68 | size: 0x310 */
+void PongNetRoundRobinCoordinator::WriteFourPlayerWin(Gamer* gamer) {
+    TournamentStatsFor<live::kTournamentYearWins4> year;
+    TournamentStatsFor<live::kTournamentWeekWins4> week;
+    LogTotals(*gamer);
+    const uint32_t yearPercentage = GetYearWinPercentage(*gamer, true);
+    const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, true);
+    nop_8240E6D0("Writing 4P Win Stats for (%s) - WinPctYr=%d WinPctWk=%d", gamer->GetName(), yearPercentage,
+                 weekPercentage);
+
+    year.Set(TournamentResult::kWonWithFourPlayers, yearPercentage);
+    week.Set(TournamentResult::kWonWithFourPlayers, weekPercentage);
+    WriteRows(gamer, {&year, &week});
+}
+
+/** PongNetRoundRobinCoordinator::WriteEightPlayerWin @ 0x823A0F78 | size: 0x310 */
+void PongNetRoundRobinCoordinator::WriteEightPlayerWin(Gamer* gamer) {
+    TournamentStatsFor<live::kTournamentYearWins8> year;
+    TournamentStatsFor<live::kTournamentWeekWins8> week;
+    LogTotals(*gamer);
+    const uint32_t yearPercentage = GetYearWinPercentage(*gamer, true);
+    const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, true);
+    nop_8240E6D0("Writing 8P Win Stats for (%s) - WinPctYr=%d WinPctWk=%d", gamer->GetName(), yearPercentage,
+                 weekPercentage);
+
+    year.Set(TournamentResult::kWonWithEightPlayers, yearPercentage);
+    week.Set(TournamentResult::kWonWithEightPlayers, weekPercentage);
+    WriteRows(gamer, {&year, &week});
+}
+
+/** PongNetRoundRobinCoordinator::WriteLoss @ 0x823A1288 | size: 0x320 */
+void PongNetRoundRobinCoordinator::WriteLoss(Gamer* gamer) {
+    TournamentStatsFor<live::kTournamentYearLosses> year;
+    TournamentStatsFor<live::kTournamentYearUnk19> unusedYear;   // the original does not send these two
+    TournamentStatsFor<live::kTournamentWeekLosses> week;
+    TournamentStatsFor<live::kTournamentWeekUnk20> unusedWeek;
+    LogTotals(*gamer);
+    const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
+    const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);
+    nop_8240E6D0("Writing Loser Stats for (%s) - WinPctYr=%d WinPctWk=%d", gamer->GetName(), yearPercentage,
+                 weekPercentage);
+
+    year.Set(TournamentResult::kLost, yearPercentage);
+    week.Set(TournamentResult::kLost, weekPercentage);
+    WriteRows(gamer, {&year, &week});
+}
+
 /** PongNetRoundRobinCoordinator::WriteStats @ 0x823A15A8 | size: 0x2C0 */
 void PongNetRoundRobinCoordinator::WriteStats() {
     nop_8240E6D0("WriteStats - begin round robin stats update");
@@ -618,9 +671,13 @@ void PongNetRoundRobinCoordinator::WriteStats() {
             const bool hasWon = m_pData->FindPlayer(i)->m_rank == 0;
             Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
             if (gamer != nullptr && !hasLeft) {
-                WriteTournamentResult(gamer, !hasWon     ? TournamentResult::kLost
-                                             : isForFour ? TournamentResult::kWonWithFourPlayers
-                                                         : TournamentResult::kWonWithEightPlayers);
+                if (!hasWon) {
+                    WriteLoss(gamer);
+                } else if (isForFour) {
+                    WriteFourPlayerWin(gamer);
+                } else {
+                    WriteEightPlayerWin(gamer);
+                }
             }
         }
     }
@@ -638,7 +695,20 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
         nop_8240E6D0("WriteStatsQuitter - invalid gamer, not writing");
         return;
     }
-    WriteTournamentResult(gamer, TournamentResult::kQuit);
+    TournamentStatsFor<live::kTournamentYearLosses> yearLosses;
+    TournamentStatsFor<live::kTournamentYearQuits> yearQuits;
+    TournamentStatsFor<live::kTournamentWeekLosses> weekLosses;
+    TournamentStatsFor<live::kTournamentWeekQuits> weekQuits;
+    LogTotals(*gamer);
+    const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
+    const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);
+    nop_8240E6D0("WriteStats - (%s) New WinPctYr=%d WinPctWk=%d", gamer->GetName(), yearPercentage, weekPercentage);
+
+    yearLosses.Set(TournamentResult::kQuit, yearPercentage);
+    yearQuits.Set(TournamentResult::kQuit, yearPercentage);
+    weekLosses.Set(TournamentResult::kQuit, weekPercentage);
+    weekQuits.Set(TournamentResult::kQuit, weekPercentage);
+    WriteRows(gamer, {&yearLosses, &yearQuits, &weekLosses, &weekQuits});
     nop_8240E6D0("WriteStatsQuitter - done!");
 }
 
