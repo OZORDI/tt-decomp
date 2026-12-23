@@ -99,6 +99,9 @@ TEXTS = {
     # lists for eleven, and starts with numbers 4 and 3.
     "characters/characters.xml": "<root>\n  <gdPlyrLimits />\n" + "".join(CHARACTER.replace("NAME", "placeholder%d" % i)
                                                                           for i in range(11)) + "</root>\n",
+    # The paddles that the characters name. There are no files for them, so nobody holds one.
+    "props/props.xml": "<root>\n" + "".join('  <gdPropData AssetName="placeholder%d" EntityName="placeholder%d" />\n' % (i, i)
+                                            for i in range(11)) + "</root>\n",
     # One empty group of each type, see kGroupTypeNames
     "tune/unlockables/unlockables.xml": "<root>\n" + "".join('  <UnlockGroup Type="%s" />\n' % name for name in
         ['GROUP_CHARACTERS', 'GROUP_LEVELS', 'GROUP_OUTFITS', 'GROUP_VIEWER', 'GROUP_GAME_MODES', 'GROUP_TRAINING_DRILLS', 'GROUP_ACHIEVEMENTS']) + "</root>\n",
