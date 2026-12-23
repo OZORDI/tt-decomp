@@ -84,9 +84,18 @@ static void EnableAlphaToMask() {
 
 /** Inlined in Create. The matrices, the lists and the variables are not set. */
 pongMotionBlur::pongMotionBlur()
-    : m_pFrameCopy(nullptr), m_pDepthCopy(nullptr), m_unk00008(nullptr),
+    : m_pFrameCopy(nullptr), m_pDepthCopy(nullptr), m_pUnk00008(nullptr),
       m_bEnabled(!PARAM_nomotionblur.IsSet()), m_isCut{true, true}, m_isCutNext{true, true},
       m_objectCount(0), m_pObjects(), m_bActive(false), m_bDrawsBall(false) {
+}
+
+pongMotionBlur::~pongMotionBlur() {
+    delete m_pShader;
+    for (grcRenderTarget* const pTarget : {m_pUnk00008, m_pFrameCopy, m_pDepthCopy}) {
+        if (pTarget != nullptr) {
+            pTarget->Release();
+        }
+    }
 }
 
 /** pongMotionBlur::Create @ 0x820FD6F8 | size: 0xFC */

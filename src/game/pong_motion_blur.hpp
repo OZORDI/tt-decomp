@@ -26,6 +26,9 @@ public:
     /** Creates g_pMotionBlur. @ 0x820FD6F8 */
     static void Create();
 
+    /** Inlined in the destructor of pongGraphicsManager. */
+    ~pongMotionBlur();
+
     /** @ 0x820FD1A8 */
     void Init();
 
@@ -46,7 +49,7 @@ public:
 
     grcRenderTarget*  m_pFrameCopy;                          // +0x00000
     grcRenderTarget*  m_pDepthCopy;                          // +0x00004
-    void*             m_unk00008;                            // +0x00008  released as a texture; always null
+    grcRenderTarget*  m_pUnk00008;                           // +0x00008  always null
     uint32_t          m_unk0000C;                            // +0x0000C
     cameraMatrix44    m_previousViewProjection;              // +0x00010
     cameraMatrix44    m_previousView;                        // +0x00050

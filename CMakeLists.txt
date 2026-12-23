@@ -71,7 +71,6 @@ set(SOURCES
     src/xam/xam_stubs.c
     src/xam/xam_utils.c
     src/xam/xe_buffers.c
-    src/xam/xe_graphics.c
     src/xam/kernel_memory.c
     src/xam/kernel_sync.c
     src/xam/kernel_file.c
@@ -507,6 +506,8 @@ set(SOURCES
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fx_ball_trail_shader.cpp
+    src/graphics/fx_light_shaft.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/gamma_control.cpp
