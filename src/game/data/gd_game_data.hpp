@@ -46,7 +46,7 @@ public:
         void* m_pListener = nullptr;                // +0x04
         void (*m_pOnChange)(void* listener) = nullptr;      // +0x08
 
-        /** The same function as pongSync_SetByte. */
+        /** @ 0x82199108 */
         void Set(bool isSet) {
             if (m_isSet != isSet) {
                 if (m_pOnChange != nullptr) {
@@ -83,13 +83,24 @@ public:
     virtual void Reset();                       // [5] @ 0x821C8F00
 
     /** A match against somebody on another console. @ 0x821C9D68 */
-    bool IsOnlineMatch() const __asm__("_io_Input_poll_9D68");
+    bool IsOnlineMatch() const;
 
     /**
      * Gives a player a character and an outfit: number `choice`, or one that is not locked and that the
      * other player does not wear. Returns the outfit. @ 0x821C95A8
      */
     int32_t CalculateVariation(int player, int32_t character, int32_t lod, int32_t choice);
+
+    /** Bias of the speed of the shots, that of a network match or the other. @ 0x821C8E88 */
+    float GetGamePaceBias() const;
+    /** What the buttons of the player's controller do. @ 0x821C9C60 */
+    void SetControllerLayout(int player, uint32_t layout);
+    /** Sets one flag of m_unkAC and the value that belongs to it. @ 0x821C9870 */
+    void SetOnFire(int player, int index);
+    /** Clears the flags of the player in m_unkAC. @ 0x821C9918 */
+    void ResetOnFire(int player);
+    /** The rectangle in which the player may stand, as two corners of three floats with a height of 0. @ 0x821C9CD0 */
+    void GetPlayerArea(int player, float* lower, float* upper) const;
 
     /** Takes part in an online session, with or without IsOnlineMatch. */
     bool IsInOnlineSession() const { return m_unk14E || m_unk154 != 0; }

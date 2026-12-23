@@ -16,6 +16,7 @@
 #include "game/player/pong_blender.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_collider.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern float g_gravity[];                 // @ 0x825CBCE0 — element 1 is the gravity, -9.8
 extern void* g_pPlayerMgr;                // @ 0x82606430
@@ -67,7 +68,7 @@ void pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result) {
     if (result == nullptr) {
         return;
     }
-    const bool hasInput = static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0;
+    const bool hasInput = g_pGameData->IsOnlineMatch();
     *result = hasInput && Field<int32_t>(player, 0x17EC) != 0 ? 1 : 0;
 }
 
@@ -241,9 +242,9 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
         if (present & (0x08 << column)) {
             const bool isTracked = block.Take<uint8_t>() != 0;
             if (isTracked) {
-                pongMatchSlots_SetTrackedColumn(MatchSlots(), player->m_inputSlotIdx, column);
+                g_pGameData->SetOnFire(player->m_inputSlotIdx, column);
             } else {
-                pongMatchSlots_ResetTrackedColumns(MatchSlots(), player->m_inputSlotIdx);
+                g_pGameData->ResetOnFire(player->m_inputSlotIdx);
             }
         }
     }

@@ -75,9 +75,9 @@ parMemberSimple::~parMemberSimple() {
 
 /** rage::parMemberSimple::Reset @ 0x8234F778 | size: 0x2D0 */
 void parMemberSimple::Reset(void* instance) {
-    const float value = static_cast<const parMemberSimpleData*>(m_data)->m_default;
-    void* const field = GetField(instance);
     const parMemberType type = GetType();
+    void* const field = GetField(instance);
+    const float value = static_cast<const parMemberSimpleData*>(m_data)->m_default;
     switch (type) {
         case PAR_MEMBER_BOOL:
             *static_cast<bool*>(field) = fabsf(value) > 0.001f;
@@ -111,8 +111,9 @@ void parMemberSimple::Reset(void* instance) {
 
 /** rage::parMemberSimple::SaveToTree @ 0x8234FA48 | size: 0x400 */
 parTreeNode* parMemberSimple::SaveToTree(void* instance) {
+    const parMemberType type = GetType();
     const void* const field = GetField(instance);
-    switch (GetType()) {
+    switch (type) {
         case PAR_MEMBER_BOOL: {
             parTreeNode* const node = new parTreeNode;
             node->SetName(GetName(), false);
@@ -149,8 +150,8 @@ parTreeNode* parMemberSimple::SaveToTree(void* instance) {
  * The attributes must exist, the original does not check it either.
  */
 void parMemberSimple::Load(const parTreeNode* node, void* instance) {
-    void* const field = GetField(instance);
     const parMemberType type = GetType();
+    void* const field = GetField(instance);
     switch (type) {
         case PAR_MEMBER_BOOL:
             *static_cast<bool*>(field) = node->FindAttribute("value")->GetBool();
@@ -185,28 +186,26 @@ void parMemberString::Reset(void* instance) {
     if (GetSubType() != CHARACTERS) {
         return;
     }
-    void* const field = GetField(instance);
     if (HasFlag(PAR_MEMBER_IS_POINTER)) {
-        *static_cast<char**>(field) = nullptr;
+        *static_cast<char**>(GetField(instance)) = nullptr;
     } else {
-        *static_cast<char*>(field) = '\0';
+        *static_cast<char*>(GetField(instance)) = '\0';
     }
 }
 
 /** rage::parMemberString::SaveToTree @ 0x8234F408 | size: 0x138 */
 parTreeNode* parMemberString::SaveToTree(void* instance) {
-    const void* const field = GetField(instance);
     const char* text = nullptr;
     switch (GetSubType()) {
         case CHARACTERS:
-            text = HasFlag(PAR_MEMBER_IS_POINTER) ? *static_cast<const char* const*>(field)
-                                                 : static_cast<const char*>(field);
+            text = HasFlag(PAR_MEMBER_IS_POINTER) ? *static_cast<const char* const*>(GetField(instance))
+                                                 : static_cast<const char*>(GetField(instance));
             break;
         case STD_STRING:
-            text = static_cast<const std::string*>(field)->c_str();
+            text = static_cast<const std::string*>(GetField(instance))->c_str();
             break;
         case CONST_STRING:
-            text = *static_cast<const char* const*>(field);
+            text = *static_cast<const char* const*>(GetField(instance));
             break;
     }
     return parTreeNode::CreateString(GetName(), text);
@@ -220,23 +219,24 @@ parTreeNode* parMemberString::SaveToTree(void* instance) {
  * it has after loading a file.
  */
 void parMemberString::Load(const parTreeNode* node, void* instance) {
-    void* const field = GetField(instance);
     switch (GetSubType()) {
         case CHARACTERS: {
-            char* text = static_cast<char*>(field);
-            if (HasFlag(PAR_MEMBER_IS_POINTER)) {
+            const bool isPointer = HasFlag(PAR_MEMBER_IS_POINTER);
+            char* text = static_cast<char*>(GetField(instance));
+            if (isPointer) {
+                char** const field = reinterpret_cast<char**>(text);
                 text = new char[node->m_dataSize + 1];
-                *static_cast<char**>(field) = text;
+                *field = text;
             }
             memcpy(text, node->m_data, node->m_dataSize);
             text[node->m_dataSize] = '\0';
             break;
         }
         case STD_STRING:
-            static_cast<std::string*>(field)->assign(node->m_data, node->m_dataSize);
+            static_cast<std::string*>(GetField(instance))->assign(node->m_data, node->m_dataSize);
             break;
         case CONST_STRING:
-            rage_strReplace(static_cast<char**>(field), node->m_data);
+            rage_strReplace(static_cast<char**>(GetField(instance)), node->m_data);
             break;
     }
 }

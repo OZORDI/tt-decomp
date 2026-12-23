@@ -19,13 +19,15 @@
 #include "../network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "ui/hud_match.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 extern int32_t     g_gameLogicType;          // @ 0x825C9A2C  1 in training, 2 for a spectator
-extern const char* g_optionForceSpectator[]; // @ 0x825D1768
+extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern void*       g_pGameLogic;             // @ 0x8260639C  network coordinator
 extern void*       g_pAudioManager;          // @ 0x82606410
 extern void*       g_pCameraMgr;             // @ 0x8260641C
@@ -75,7 +77,7 @@ ControllerRecord* Controller(const pongPlayer* player) {
 }
 
 bool IsSpectating() {
-    return g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr;
+    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
 }
 
 /** The three shots from behind a player, or what else they have in common. */
@@ -139,7 +141,7 @@ bool pongPlayer_IsSwingButtonPressed(pongPlayer* player) {
  */
 bool pongPlayer_IsSwingPressed(pongPlayer* player) {
     const gdGameData* const slots = MatchSlots();
-    const bool isBlocked = static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0 && slots->m_unk14F;
+    const bool isBlocked = g_pGameData->IsOnlineMatch() && slots->m_unk14F;
     const int32_t controlMode = slots->m_controlModes[player->m_inputSlotIdx];
     if ((controlMode == 0 || player->m_unk1988 || pongPlayer_5B60_gen(player)) && controlMode != 2)
         return static_cast<const aiPlayer*>(player->m_pActionState)->m_isSwingPressed;
@@ -759,7 +761,7 @@ void UpdateStick(pongPlayer* player) {
 void pongPlayer_ProcessInput(pongPlayer* player) {
     constexpr int32_t kStatePaused = 10;  // the name is a guess from what is skipped
     const gdGameData* const slots = MatchSlots();
-    const bool isPolled = static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0;
+    const bool isPolled = g_pGameData->IsOnlineMatch();
     const int32_t shellState = FieldAt<int32_t>(g_pShell, 0x0C);
     if (shellState == kStatePaused
         && !(isPolled && (slots->m_controlModes[player->m_inputSlotIdx] == 2 || player->m_unk1988)))

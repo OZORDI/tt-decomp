@@ -13,17 +13,18 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
-extern uint8_t  g_replayStateData[];       // @ 0x825CB3C0
+extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of pongBallInstance
 
-extern "C" int io_Input_poll_9D68(void* pMatch);                                    // @ 0x821C9D68
 extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType, int isReference);  // @ 0x82430978 (was rlEvent_Init)
 extern void  game_3860(void* gameState, int unused, const char* caller);             // @ 0x821D3860  clears the prediction
 extern int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                   // @ 0x821D8990
@@ -334,8 +335,8 @@ void BallPath_SlowStart(const vec3* paddleVelocity, int32_t /*unused*/) {
  */
 void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const vec3* spin, float time,
                             bool /*unused*/, bool updatesBall) {
-    const bool usesGivenTime = (io_Input_poll_9D68(g_pGameData) & 0xFF) != 0
-                            || FieldAt<uint32_t>(g_replayStateData, 4) != 0;
+    const bool usesGivenTime = g_pGameData->IsOnlineMatch()
+                            || g_networkedShotTester.IsSet();
     const float pace = hit->m_gamePace;
     *reinterpret_cast<netBallHitData*>(CorrectedPath()->m_hit + 0x10) = hit->SentData();
     pongBallInstance* const ball = CastBall();

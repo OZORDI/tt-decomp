@@ -40,7 +40,7 @@ struct fxReticleGrid {
 class fxReticle : public rage::datBase, public pongMessageSink, public pongRenderable {
 public:
     explicit fxReticle(const rage::ResourceMap& map);  // @ 0x823845D8
-    ~fxReticle() override;                             // [0] @ 0x82384588, 0x823846B0
+    ~fxReticle() override;                             // [0] @ 0x82384588, 0x823846B0; through pongMessageSink 0x823856D8
 
     virtual void LoadTextures();                       // [1] @ 0x82384930
     virtual void LoadTuning();                         // [2] @ 0x82384780

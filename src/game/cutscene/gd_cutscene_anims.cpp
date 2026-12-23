@@ -14,7 +14,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "cutscene_internal.hpp"
-#include "rage/audio/aud_string_map.hpp"
+#include "rage/at_map.hpp"
 
 extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
@@ -52,8 +52,9 @@ const CommandLineOption g_noCutSceneDebugOption = {"nocsdebug", nullptr, {}};
 // with two characters uses it to give the second one a different animation.
 char g_lastCharacterAnimation[64];
 
-// @ 0x8262F660  animation files by name
-rage::audStringMap<XmlTree*> g_cutSceneAnimations;
+// @ 0x8262F660  animation files by name. The original has its own copy of Insert (0x82346B28), AllocateBuckets
+// (0x82346C60) and Rehash (0x82346D00) for this map.
+rage::atMap<const char*, XmlTree*> g_cutSceneAnimations;
 
 bool IsEmpty(const char* text) {
     return text == nullptr || *text == '\0';
@@ -571,19 +572,18 @@ bool LoadCutSceneAnimation(const char* fileName) {
 
 /** FindCutSceneAnimation @ 0x82348878 | size: 0xB4 */
 XmlTree* const* FindCutSceneAnimation(const char* fileName) {
-    return g_cutSceneAnimations.FindValue(fileName);
+    return g_cutSceneAnimations.Find(fileName);
 }
 
 /** CreateCutSceneAnimations @ 0x82346C60 | size: 0xA0 (was xe_6C60) */
 void CreateCutSceneAnimations(int bucketCount) {
-    g_cutSceneAnimations.Reserve(static_cast<uint32_t>(bucketCount));
+    g_cutSceneAnimations.AllocateBuckets(static_cast<uint16_t>(bucketCount));
 }
 
 void DeleteCutSceneAnimations() {
-    g_cutSceneAnimations.ForEach([](XmlTree* animation) {
-        delete animation;
-        return false;
-    });
+    for (decltype(g_cutSceneAnimations)::Iterator i(g_cutSceneAnimations); !i.IsAtEnd(); i.Next()) {
+        delete i->m_value;
+    }
     ForgetCutSceneAnimations();
 }
 

@@ -21,7 +21,7 @@ extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
-extern const char* g_optionForceSpectator[4];    // @ 0x825D1768  "forcespectator", then its value
+extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
 int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
@@ -81,7 +81,7 @@ bool IsNearPlayer(int player) {
 }
 
 bool IsSpectator() {
-    return g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr;
+    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
 }
 
 bool IsReplay() {

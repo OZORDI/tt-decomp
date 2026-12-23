@@ -13,6 +13,7 @@
 
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cmath>
 #include <new>
@@ -28,8 +29,8 @@ extern uint32_t    g_gameBallStatePtr;           // @ 0x8271A2F4  guest address 
 extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
 extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
-extern const char* g_optionDebugHeadIk[4];       // @ 0x825C9FBC  [1] is the value
-extern const char* g_optionDebugHeadXy[4];       // @ 0x825C9FD0
+sysParam g_optionDebugHeadIk("debugheadik");  // @ 0x825C9FBC
+sysParam g_optionDebugHeadXy("debugheadxy");  // @ 0x825C9FD0
 
 phVec4  g_lookAtPoint = {0.0f, 0.0f, 0.0f, 0.0f};  // @ 0x82606950  for LookAtWanderer::MODE_POINT
 int32_t g_lookAtPointPlayer = 0;                   // @ 0x82606338  the player who would look at a point given now
@@ -315,7 +316,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
             driver->UseCrouchedPoses();
         }
         if (wanderer != nullptr) {
-            if (g_optionDebugHeadIk[1] == nullptr && g_optionDebugHeadXy[1] == nullptr) {
+            if (!g_optionDebugHeadIk.IsSet() && !g_optionDebugHeadXy.IsSet()) {
                 g_lookAtSpeedScale = 0.5f;
                 wanderer->m_isAllowed = true;
                 wanderer->Start(!m_isServing);
@@ -426,7 +427,7 @@ void pongLookAtController::OnMessage(const pongMessage* message) {
 /** pongLookAtController::UpdateBody @ 0x820D2950 | size: 0xEC (was game_2950) */
 void pongLookAtController::UpdateBody() {
     m_reactions.Update(this);
-    if (g_optionDebugHeadIk[1] == nullptr && g_optionDebugHeadXy[1] == nullptr && m_wanderer != nullptr &&
+    if (!g_optionDebugHeadIk.IsSet() && !g_optionDebugHeadXy.IsSet() && m_wanderer != nullptr &&
         m_wanderer->m_isActive) {
         m_wanderer->Update();
         m_target.m_position = m_wanderer->m_position;

@@ -120,7 +120,8 @@ public:
 
     /** Null for an unknown name. @ 0x822737E8 */
     cmBlock* FindMachine(const char* pName) const;
-    cmGang* CreateMachine(const char* pName, cmBlockEnd end, const uint32_t& slotMask);  // @ 0x822738A0
+    /** All callers give an empty suffix. @ 0x822738A0 */
+    cmGang* CreateMachine(const char* pName, const char* pSuffix, cmBlockEnd end, const uint32_t& slotMask);
 
 protected:
     atArray<cmBlockEntry*> m_machines;                      // +0x14  owned

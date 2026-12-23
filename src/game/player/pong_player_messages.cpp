@@ -19,6 +19,8 @@
 #include "game/match/pong_context.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cmath>
 
@@ -28,8 +30,8 @@ extern int32_t g_currentInputSlot;            // @ 0x82606578  slot of the playe
 extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
 extern void*   g_pCameraMgr;                  // @ 0x8260641C
 extern float   g_gameTime;                    // @ 0x825CAECC  seconds
-extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
-const char* g_optionServeMeter[4] = {"servemeter"};  // @ 0x825CAF54
+extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
@@ -68,7 +70,7 @@ int32_t IntArgument(const pongMessage* message) {
 void SetVisible(pongPlayer* player, bool isVisible) {
     void* const creature = player->m_pOpponent;
     FieldAt<uint8_t>(creature, 0xD4) = isVisible;
-    if (g_optionNoPlayerDraw[1])
+    if (g_optionNoPlayerDraw.IsSet())
         FieldAt<uint8_t>(creature, 0xD4) = 0;
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = isVisible;
 }
@@ -109,7 +111,7 @@ void HandleMeterReset(pongPlayer* player) {
     player->m_unk195D = 0;
     player->m_unk1958 = 0.33f;  // @ 0x825C76F4
     player->m_unk1960 = 0.33f;
-    pongMatchSlots_ResetTrackedColumns(MatchSlots(), player->m_inputSlotIdx);
+    g_pGameData->ResetOnFire(player->m_inputSlotIdx);
     g_useDebugRestMatrix = 0;
 }
 
@@ -119,7 +121,7 @@ void HandleMatchStart(pongPlayer* player) {
         FieldAt<uint8_t>(player->m_pMessageHandler, 0x16B) = 0;
 
     gdGameData* const slots = MatchSlots();
-    if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) && slots->m_trainingType <= 0
+    if (!g_pGameData->IsOnlineMatch() && slots->m_trainingType <= 0
         && slots->m_gameType == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
         if (slots->m_controlModes[player->m_inputSlotIdx] == 1)
             slots->m_unk159 = 1;
@@ -130,7 +132,7 @@ void HandleMatchStart(pongPlayer* player) {
 
 void HandleTimingReset(pongPlayer* player) {
     pongPlayer_Reset(player, false);
-    if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+    if (!g_pGameData->IsOnlineMatch())
         return;
     pongHitTiming* const timing = HitTiming(player);
     if (IsRemote(player)) {
@@ -331,7 +333,7 @@ void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
     const int32_t slot = player->m_inputSlotIdx;
     ShotEntry(slot)->m_isServeMeterLeft = IntArgument(message) == 1;
     player->m_unk18FC = 1;
-    if ((MatchSlots()->m_controlModes[slot] == 1 || g_optionServeMeter[1]) && IsAbout(message, player)
+    if ((MatchSlots()->m_controlModes[slot] == 1 || g_optionServeMeter.IsSet()) && IsAbout(message, player)
         && !IsRemote(player))
         PostGameMessage(0x862, 0x40, 0, nullptr);
 }
@@ -485,7 +487,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x101F:
         if (player->m_playMode == 3 && !player->m_unk196D) {
             player->m_unk196D = 1;
-            if (isHere || !static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+            if (isHere || !g_pGameData->IsOnlineMatch())
                 ShotEntry(slot)->m_flags |= 0x2000;
         }
         break;
@@ -527,7 +529,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x383E:
     case 0x383F:
-        if (isHere && static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+        if (isHere && g_pGameData->IsOnlineMatch())
             player->m_unk19F2 = message->m_id == 0x383E;
         break;
 

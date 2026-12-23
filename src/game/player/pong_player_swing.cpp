@@ -12,6 +12,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using namespace pongGuest;
 
@@ -49,42 +50,6 @@ bool pongPlayer_IsLocoStateReady(void* locoState) {
         && bytes[0x88] == 0
         && (flags & 0x04) == 0
         && (flags & 0x08) == 0;
-}
-
-/**
- * gdGameData_GetPlayerArea @ 0x821C9CD0 (was pongPlayer_9CD0_g) | size: 0x94
- *
- * Computes the X/Z rectangle that a player's position is clamped to.
- *
- * @param outLower     Receives the lower corner (x, y = 0, z)
- * @param outUpper     Receives the upper corner (x, y = 0, z)
- *
- * Half of the clock object's +0x18 value is added to the Z offset. The fourth
- * float of each output is not written.
- */
-extern "C" void gdGameData_GetPlayerArea(const gdGameData* gameData, int playerIndex,
-                                         void* outLower, void* outUpper) {
-    auto* lower = static_cast<vec3*>(outLower);
-    auto* upper = static_cast<vec3*>(outUpper);
-
-    lower->y = kZero;
-    upper->y = kZero;
-
-    const float width = gameData->m_areaWidth;
-    lower->x = width * kNegHalf;
-    upper->x = width * kHalf;
-
-    const float halfClockValue = FieldAt<float>(g_pGlobalClock, 0x18) * kHalf;
-    const float depth  = gameData->m_areaLength;
-    const float offset = gameData->m_areaDistance;
-
-    if (gameData->m_unk40[playerIndex]) {
-        lower->z = offset + halfClockValue;
-        upper->z = depth + lower->z;
-    } else {
-        upper->z = -halfClockValue - offset;
-        lower->z = upper->z - depth;
-    }
 }
 
 /**
@@ -129,7 +94,7 @@ void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
     const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
         static_cast<const uint8_t*>(creature) + 0xCC);
     vec3 lower, upper;
-    gdGameData_GetPlayerArea(g_pGameData, playerIndex, &lower, &upper);
+    g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
 
     outTarget->x = ClampToRange(outTarget->x, lower.x, upper.x);
     outTarget->z = ClampToRange(outTarget->z, lower.z, upper.z);
@@ -169,7 +134,7 @@ void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound) {
     const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
         static_cast<const uint8_t*>(physicsBound) + 0x44);
     vec3 lower, upper;
-    gdGameData_GetPlayerArea(g_pGameData, playerIndex, &lower, &upper);
+    g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
 
     out->x = ClampToRange(out->x, lower.x, upper.x);
     out->z = ClampToRange(out->z, lower.z, upper.z);
@@ -304,7 +269,7 @@ bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime) {
 
     float strength = kZero;
 
-    if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
+    if (!g_pGameData->IsOnlineMatch()) {
         auto* swingData = ReadGuestPtr<pongSwingData>(playerState, 0x94);
         vec3 target = {};
         pongPlayer_ComputeSwingStrength(swingData, kSwingInputStrength, &strength, &target);

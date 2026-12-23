@@ -26,6 +26,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
+#include "game/data/gd_game_data.hpp"
 
 using namespace pongGuest;
 
@@ -50,7 +51,6 @@ extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folde
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
-extern "C" int io_Input_poll_9D68(void* gameData);      // @ 0x821C9D68  whether it is a network match under way
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
@@ -60,8 +60,6 @@ extern void RegisterSerializedField(void* object, const char* name, void* field,
 extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
 /** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
 extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
-extern void atSingleton_C100_g(void* replay);                                   // @ 0x821CC100, not decompiled
-extern void xe_BB68(void* replay, void* firstAnims, void* secondAnims);         // @ 0x821CBB68, not decompiled
 extern void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex, const void* sequence);  // @ 0x8218AED0
 
 namespace {
@@ -517,7 +515,7 @@ void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
 
 /** plrPlayerMgr::AvoidSameVariation @ 0x82189DD8 | size: 0xEC (was plrPlayerMgr_9DD8_p33). Only in a network match. */
 void plrPlayerMgr::AvoidSameVariation(int slot) {
-    if ((io_Input_poll_9D68(g_pGameData) & 0xFF) == 0) {
+    if (!g_pGameData->IsOnlineMatch()) {
         return;
     }
     const gdGameData::PlayerSetup& own = g_pGameData->m_players[slot];
@@ -576,7 +574,7 @@ void plrPlayerMgr::SetUpPlayers() {
     pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
     pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
     const int humanCount = (match->m_controlModes[0] == 1 ? 1 : 0) + (match->m_controlModes[1] == 1 ? 1 : 0);
-    const bool isNetworkMatch = (io_Input_poll_9D68(match) & 0xFF) != 0;
+    const bool isNetworkMatch = g_pGameData->IsOnlineMatch();
 
     if (humanCount == 0) {
         const bool isSpectator = match->m_unk154 == 3 || g_gameLogicType == 2;

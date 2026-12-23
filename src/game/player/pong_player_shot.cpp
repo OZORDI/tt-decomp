@@ -13,6 +13,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/grc_setup_types.h"
+#include "game/data/gd_game_data.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -235,7 +236,7 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 /** pongPlayer_StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
 void pongPlayer_StartServe(pongPlayer* player) {
     nop_8240E6D0("pongPlayer::StartServe() %s", pongnet::FormatCurrentTime());
-    if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData))) {
+    if (g_pGameData->IsOnlineMatch()) {
         player->m_unk17E8 = FLT_MAX;
         player->m_unk17EC = 2;
     }

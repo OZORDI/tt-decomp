@@ -142,8 +142,8 @@ public:
     int GetBucketCount() const { return m_bucketCount; }
 
     /** The map must not have any yet. */
-    void AllocateBuckets() {
-        m_bucketCount = 11;
+    void AllocateBuckets(uint16_t bucketCount = 11) {
+        m_bucketCount = bucketCount;
         m_buckets = new Entry*[m_bucketCount]();
     }
 

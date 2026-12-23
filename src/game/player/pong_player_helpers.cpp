@@ -12,7 +12,6 @@
 
 using namespace pongGuest;
 
-extern uint8_t g_replayStateData[];                          // @ 0x825CB3C0
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
 namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
@@ -41,20 +40,6 @@ void* pongPlayer_1510_g(void* self) {
 }
 
 /**
- * pongPlayer_5170_w @ 0x82285170 | size: 0x5C
- *
- * True when +0x24 lies in [0.8, 0.89) and +0x20 in [0.99, 1.25).
- */
-int pongPlayer_5170_w(void* object) {
-    const float first  = FieldAt<float>(object, 0x24);
-    const float second = FieldAt<float>(object, 0x20);
-    return first >= 0.8f     // @ 0x8202C4E4
-        && first < 0.89f     // @ 0x82079B24
-        && second >= 0.99f   // @ 0x82079B20
-        && second < 1.25f;   // @ 0x8202CFF4
-}
-
-/**
  * pongPlayer_AED0_p39 @ 0x8218AED0 | size: 0x6C
  *
  * Reports whether `sequence` is among the sequences of a controller (count at
@@ -73,19 +58,6 @@ void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex,
         }
     }
     nop_8240E6D0("controller %d: got callback for unknown sequence %s", controllerIndex, name);
-}
-
-/**
- * pongPlayer_8E88_g @ 0x821C8E88 | size: 0x78
- *
- * Picks between two floats of the match slots: +0x10C when the byte at +0x14E,
- * the word at +0x154 or the replay word at 0x825CB3C4 is set, else +0x108.
- */
-extern "C" float pongPlayer_8E88_g(void* self) {
-    const gdGameData* slots = static_cast<const gdGameData*>(self);
-    const bool useSecond = slots->m_unk14E || slots->m_unk154
-                        || FieldAt<uint32_t>(g_replayStateData, 4);
-    return useSecond ? slots->m_gamePaceNetworkBias : slots->m_gamePaceNormalBias;
 }
 
 /**
@@ -146,23 +118,6 @@ int pongPlayer_F0B8_p46(const void* a, const void* b) {
         if (*nameA == 0 || difference != 0)
             return difference;
     }
-}
-
-/**
- * pongPlayer_B1E0_g @ 0x821EB1E0 | size: 0x90
- *
- * Element of a table (pointers at +0x18, count at +0x1C) for a float index.
- * The index is truncated after a limit of 15. Without room for it, or when it
- * is negative or NaN, the first element is returned.
- */
-void* pongPlayer_B1E0_g(const void* table, float index) {
-    const uint32_t* elements = ReadGuestPtr<uint32_t>(table, 0x18);
-    const float     count    = static_cast<float>(FieldAt<uint16_t>(table, 0x1C));
-
-    int32_t element = 0;
-    if (index + g_kFloatOne <= count && index >= g_kFloatZero)
-        element = static_cast<int32_t>(ClampToRange(index, 0.0f, 15.0f));  // @ 0x82079C90
-    return GuestPtr<void>(elements[element]);
 }
 
 /**

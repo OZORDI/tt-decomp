@@ -18,11 +18,12 @@
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
 #include "rage/network/rl_gamer.hpp"
+#include "rage/sys_param.hpp"
 #include "xam/xapi.h"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-extern const char* g_optionAlwaysWriteStats[4];   // @ 0x825D0FC8 — name, value
+sysParam g_optionAlwaysWriteStats("alwayswritestats");  // @ 0x825D0FC8
 }
 extern void* g_pShell;                        // @ 0x825EAB30  the game loop
 
@@ -608,7 +609,7 @@ void PongNetRoundRobinCoordinator::WriteStats() {
         return;
     }
     const int playerCount = m_pData->m_playerCount;
-    const bool isForced = g_optionAlwaysWriteStats[1] != nullptr;
+    const bool isForced = g_optionAlwaysWriteStats.IsSet();
     const bool isForFour = playerCount == 4 || isForced;
     const bool isForEight = playerCount == 8;
     if (isForFour || isForEight) {

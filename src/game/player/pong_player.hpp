@@ -600,5 +600,3 @@ bool pongAnimState_StartClip(void* animState, float startTime);       // @ 0x820
 void pongAnimState_Update(pongAnimState* state);                      // @ 0x820DC540
 /** Where the movement comes back, as a fraction of the clip. @ 0x820DC8E0 */
 float pongAnimState_GetEndPhase(const pongAnimState* state);
-extern "C" void gdGameData_GetPlayerArea(const gdGameData* gameData, int playerIndex,
-                                         void* outLower, void* outUpper);    // @ 0x821C9CD0

@@ -14,6 +14,8 @@
 #include "pong_creature.hpp"
 #include "pong_mover.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/sys_param.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -23,9 +25,9 @@ using namespace pongGuest;
 extern void* g_pCharDataMgr;                     // @ 0x8271A2E4
 extern uint8_t g_useDebugRestMatrix;             // @ 0x82606327
 extern float g_debugRestMatrix[16];              // @ 0x82606910
-extern const char* g_optionNoPlayerDraw[];       // @ 0x825C9F28
+sysParam g_optionNoPlayerDraw("noplayerdraw");  // @ 0x825C9F28
 
-extern const char* g_optionNoHeadIk[4];          // @ 0x825C9F3C  [1] is the value
+sysParam g_optionNoHeadIk("noheadik");  // @ 0x825C9F3C
 uint8_t g_unk82606325 = 0;                       // @ 0x82606325  if set, creatures look at nothing; only read
 
 extern void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
@@ -138,7 +140,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         CallVirtual<void>(blender->m_pSwingData, 3, 1, 0, 0);
         mover->m_flags &= ~4;
     } else if (currentMode == PLAY_MODE_EMOTE) {
-        creature->m_isVisible = g_optionNoPlayerDraw[1] == nullptr;
+        creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
         isEmoteStarted = 0;
         CallVirtual<void>(blender->m_pCreatureState, 3);
         const PlayerManagerView* players = GetPlayerManager();
@@ -164,7 +166,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         for (int i = 0; i < 16; ++i)
             g_debugRestMatrix[i] = place[i];
         const int32_t player = creature->m_playerIndex;
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0
+        if (g_pGameData->IsOnlineMatch()
             && MatchSlots()->m_controlModes[player] == 1) {
             PostGameMessage(0x3809, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
         }
@@ -204,7 +206,7 @@ void pongCreature::UpdatePose() {
     // The original asks here whether a replay is playing, but does the same in both cases.
     AnimSkeleton_CalcBoneMatrices(m_skeleton);
 
-    if (m_hasLookAt && g_optionNoHeadIk[1] == nullptr && !g_unk82606325) {
+    if (m_hasLookAt && !g_optionNoHeadIk.IsSet() && !g_unk82606325) {
         AnimFrame* const frame = reinterpret_cast<AnimFrame*>(&blender->m_unk020);
         m_lookAtController->UpdateBody();
         m_lookAtController->ApplyToFrame(frame, false);

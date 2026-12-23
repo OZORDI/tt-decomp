@@ -18,6 +18,7 @@
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/sys_param.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
@@ -44,8 +45,8 @@ extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
 extern void* g_pLogicalClipDataMgr;          // @ 0x8271A380  gdLogicalClipDataMgr*
 extern void* g_renderContext;                // @ 0x826063D4
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
-extern const char* g_optionNoDof[4];         // @ 0x825CA360  "nodof"
-extern const char* g_optionCamPrintDebug[4]; // @ 0x825CA98C  "camprintdebug"
+extern sysParam PARAM_nodof;  // @ 0x825CA360
+sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
 extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
 extern uint8_t  lbl_82606419;                // @ 0x82606419  set when a transition follows a finished shot
@@ -321,7 +322,7 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
     GetActiveCamera()->m_unk05 = m_pMatchCamera->m_isCameraPosZ;
 
     RenderFocusView* const pRender = static_cast<RenderFocusView*>(g_renderContext);
-    const bool isAllowed = g_optionNoDof[1] == nullptr;
+    const bool isAllowed = !PARAM_nodof.IsSet();
     const gdCamData* const pCamera = pShot->m_pDefinition->m_pCam;
     if (!(pCamera->m_dofFalloffRange >= 0.0f)) {
         if (isAllowed) {
@@ -599,7 +600,7 @@ bool camShotMgr::onIsStateChangeOK(int state) {
 void camShotMgr::OnTransition() {
     const camShot* const pShot = static_cast<const camShot*>(m_pStates[m_shotIndex + 1]);
     GetCameraManager()->ApplyShot(pShot);
-    if (g_optionCamPrintDebug[1] != nullptr) {
+    if (g_optionCamPrintDebug.IsSet()) {
         nop_8240E6D0("shot change: %s", pShot->m_pDefinition->m_pName);
     }
 }

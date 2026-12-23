@@ -11,9 +11,9 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" int io_Input_poll_9D68(void* pMatch);         // @ 0x821C9D68
 extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
 
 void PostGameMessagef(int messageId, int targets, const char* format, ...);          // @ 0x8225E480
@@ -206,7 +206,7 @@ bool pongSpeechPlayer::RequestHeckle(int32_t player) {
     if (!CanHeckle(player)) {
         return false;
     }
-    if ((io_Input_poll_9D68(g_pGameData) & 0xFF) == 0) {
+    if (!g_pGameData->IsOnlineMatch()) {
         PostGameMessage(kMessageHeckle, 0x80, 0, nullptr);
     } else if (GetAudioMatch()->m_unk14D) {
         const int32_t position = m_hecklePositions.Next();

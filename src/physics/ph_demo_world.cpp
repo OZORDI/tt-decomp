@@ -15,6 +15,7 @@
 #include "game/camera/dcam_polar_cam.hpp"
 #include "graphics/grc_font.hpp"
 #include "rage/at_pool.hpp"
+#include "rage/sys_param.hpp"
 
 #include <new>
 #if !defined(__PPC__)
@@ -39,7 +40,7 @@ extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
 extern void*        g_pPhLevel;             // @ 0x826065E4  the current level
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
 extern void*        g_pongMatchTiming;      // @ 0x8271A2E8
-extern const char*  g_optionRealTime[4];    // @ 0x825CBA20  option "realTime"; [1] is its value
+sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
 extern float        g_frameTimer[];         // @ 0x825CAEB8  frame clock
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
 extern int32_t      g_screenWidth;          // @ 0x825C9014
@@ -308,7 +309,7 @@ void phDemoWorld::MakeCurrent() {
         g_physicsSystem = nullptr;
     }
 
-    if (g_optionRealTime[1] != nullptr) {
+    if (g_optionRealTime.IsSet()) {
         const float refreshRate = GetDisplayRefreshRate();
         Clock().m_unk18 = 60.0f;
         Clock().m_unk34 = 0;

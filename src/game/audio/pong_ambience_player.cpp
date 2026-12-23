@@ -148,13 +148,6 @@ bool HaveCharactersBeenLoaded() {
     return true;
 }
 
-/** Whether only the opponent is at his home level. Players with the same character are treated alike. */
-bool IsAgainstHomePlayer(int32_t player) {
-    const int32_t opponent = GetOther(player);
-    return GetAudioCharacter(opponent)->m_tournamentLevel == GetAudioMatch()->m_level && HaveCharactersBeenLoaded() &&
-           GetSlotCharacter(player) != GetSlotCharacter(opponent);
-}
-
 /** One of the two variations of a chant, if the character has only one of them. */
 int32_t GetExistingChant(const gdCharData& character, int32_t variation) {
     if (!character.m_pAudio->m_bHasFirstNameChant) {
@@ -868,6 +861,14 @@ void pongAmbiencePlayer::ForcePriorityDrop(bool evenInAnticipateRally) {
 /** pongAmbiencePlayer::IsHomeLevel @ 0x821BC110 | size: 0x4C — whether the match is where the player comes from. */
 bool pongAmbiencePlayer::IsHomeLevel(int32_t player) const {
     return GetAudioCharacter(player)->m_tournamentLevel == GetAudioMatch()->m_level;
+}
+
+// Whether only the opponent is at his home level. Players with the same character are treated alike.
+// Inlined in the original.
+bool pongAmbiencePlayer::IsAgainstHomePlayer(int32_t player) const {
+    const int32_t opponent = GetOther(player);
+    return IsHomeLevel(opponent) && HaveCharactersBeenLoaded() &&
+           GetSlotCharacter(player) != GetSlotCharacter(opponent);
 }
 
 /** pongAmbiencePlayer::IsFavourite @ 0x821BC160 | size: 0xC0 — whether the crowd prefers this character. */
