@@ -216,7 +216,7 @@ uint16_t phLevelNew::NextInstance(const phLevelIterator* iterator) {
     uint16_t levelIndex = Entry(iterator->m_levelIndex)->m_next;
     while (levelIndex != kNoLevelIndex) {
         const uint32_t state = State(levelIndex);
-        const phInst* instance = phGuestVCall<14, const phInst*>(this, static_cast<uint32_t>(levelIndex));
+        const phInst* instance = GetInstance(levelIndex);
         if (((1u << state) & iterator->m_stateFlags) != 0 && iterator->AcceptsInstance(instance)) {
             break;
         }

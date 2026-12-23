@@ -30,7 +30,7 @@ public:
     void Draw() override;                                   // [29] @ 0x823D9208
     phMat44& GetMatrix() override;                          // [31] @ 0x823D9380
     void SetMatrix(const phMat44& matrix) override;         // [32] @ 0x823D93A0
-    virtual void DrawShadow(void* pass, float scale);       // [33] @ 0x823D9368
+    virtual void DrawShadow(bool useThirdLod, float scale); // [33] @ 0x823D9368
     virtual bool IsVisible() const { return m_isVisible; }  // [34] @ 0x8223FB18
     virtual void SetVisible(bool isVisible);                // [35] @ 0x823D94B0
     virtual void CreateInstance();                          // [36] @ 0x823D9708

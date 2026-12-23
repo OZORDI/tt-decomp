@@ -70,12 +70,6 @@ template <class Test> bool ForEachInstance(phLevelNew* level, phLevelIterator* i
     return false;
 }
 
-uint16_t FirstNearInstance(phLevelNew* level, phLevelIterator* iterator) {
-    return static_cast<uint16_t>(phGuestVCall<28, uint32_t>(level, iterator));
-}
-uint16_t NextNearInstance(phLevelNew* level, phLevelIterator* iterator) {
-    return static_cast<uint16_t>(phGuestVCall<29, uint32_t>(level, iterator));
-}
 
 } // namespace
 
@@ -93,7 +87,7 @@ bool phLevelNew::TestPoint(const phVec4* point, phSegmentHit* hit, const phInst*
     iterator.m_shape = PH_LEVEL_POINT;
     iterator.SetFilter(typeFlags, includeFlags, stateFlags);
 
-    for (uint16_t i = FirstNearInstance(this, &iterator); i != kNoLevelIndex; i = NextNearInstance(this, &iterator)) {
+    for (uint16_t i = FirstNear(&iterator); i != kNoLevelIndex; i = NextNear(&iterator)) {
         const phInst* instance = phGuestPtr<const phInst>(Entry(i)->m_pInstance);
         if (instance == ignored) {
             continue;
@@ -304,10 +298,10 @@ bool phLevelNew::TestSphere(const phVec4* centre, float radius, phSegmentHit* hi
 }
 
 /** phLevelNew::TestCapsule (phLevelNew_vfn_26) @ 0x822C5030 | size: 0xA4 — the points are passed in v1 and v2 */
-bool phLevelNew::TestCapsule(const phVec4* start, const phVec4* end, float radius, phSegmentHit* hit, const phInst* ignored,
+bool phLevelNew::TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit, const phInst* ignored,
                              uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags, uint8_t boundFlag) {
-    alignas(16) const phVec4 direction = *end - *start;
-    return FindDeepestCapsuleHit(start, &direction, sqrtf(phDot3(direction, direction)), radius, hit, ignored, typeFlags,
+    const phVec4 direction = end - start;
+    return FindDeepestCapsuleHit(start, direction, sqrtf(phDot3(direction, direction)), radius, hit, ignored, typeFlags,
                                  includeFlags, stateFlags, boundFlag);
 }
 
@@ -317,7 +311,7 @@ bool phLevelNew::TestCapsule(const phVec4* start, const phVec4* end, float radiu
  * `start` and `direction` are passed in v1 and v2. The bounds get the direction
  * as it is, the iterator a unit vector.
  */
-bool phLevelNew::FindDeepestCapsuleHit(const phVec4* start, const phVec4* direction, float length, float radius,
+bool phLevelNew::FindDeepestCapsuleHit(phVec4 start, phVec4 direction, float length, float radius,
                                        phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                                        uint8_t stateFlags, uint8_t boundFlag) {
     if (hit != nullptr) {
@@ -328,20 +322,20 @@ bool phLevelNew::FindDeepestCapsuleHit(const phVec4* start, const phVec4* direct
     alignas(16) phSegmentHit found;
     phSegmentHit_Reset(&found);
     phLevelIterator iterator;
-    iterator.m_start = *start;
-    iterator.m_direction = phNormalize3(*direction);
+    iterator.m_start = start;
+    iterator.m_direction = phNormalize3(direction);
     iterator.m_length = length;
     iterator.m_capsuleRadius = radius;
     iterator.m_shape = PH_LEVEL_CAPSULE;
     iterator.SetFilter(typeFlags, includeFlags, stateFlags);
 
-    for (uint16_t i = FirstNearInstance(this, &iterator); i != kNoLevelIndex; i = NextNearInstance(this, &iterator)) {
+    for (uint16_t i = FirstNear(&iterator); i != kNoLevelIndex; i = NextNear(&iterator)) {
         const phInst* instance = phGuestPtr<const phInst>(Entry(i)->m_pInstance);
         if (instance == ignored) {
             continue;
         }
-        alignas(16) const phVec4 localStart = PointToLocal(instance, *start);
-        alignas(16) const phVec4 localDirection = DirectionToLocal(phLevel_GetMatrix(instance), *direction);
+        alignas(16) const phVec4 localStart = PointToLocal(instance, start);
+        alignas(16) const phVec4 localDirection = DirectionToLocal(phLevel_GetMatrix(instance), direction);
         if (!phGuestVCall<22, bool>(phLevel_GetBound(instance), &localStart, &localDirection, radius, length,
                                     hit != nullptr ? &found : nullptr, boundFlag)) {
             continue;
@@ -383,7 +377,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
     iterator.m_shape = PH_LEVEL_SPHERE;
     iterator.SetFilter(typeFlags, includeFlags, stateFlags);
 
-    for (uint16_t i = FirstNearInstance(this, &iterator); i != kNoLevelIndex; i = NextNearInstance(this, &iterator)) {
+    for (uint16_t i = FirstNear(&iterator); i != kNoLevelIndex; i = NextNear(&iterator)) {
         phInst* other = phGuestPtr<phInst>(Entry(i)->m_pInstance);
         if (other == instance || other == ignored) {
             continue;

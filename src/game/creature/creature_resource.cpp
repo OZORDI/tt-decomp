@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * A player's creature with its model, clips and controllers is one resource
- * file. pongCreature::Restore is the start: it runs over all loaded objects,
+ * file. The constructor of pongCreature is the start: it runs over all loaded objects,
  * see rage/data/resource_map.hpp.
  */
 
@@ -27,10 +27,6 @@ using rage::RelocateObject;
 
 namespace {
 
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
-constexpr uint32_t kUpdateObjectVtable = 0x82027AC0;
-constexpr uint32_t kCreatureVtable = 0x82027AFC;
-constexpr uint32_t kCreatureUpdateVtable = 0x82027B08;
 constexpr uint32_t kLookAtDriverVtable = 0x82028014;
 
 /** Relocates a pointer to an object without a constructor in the port and restores the object. */
@@ -87,13 +83,8 @@ static void RestoreLookAtController(const rage::ResourceMap& map, pongLookAtCont
     RelocateObject(controller, map);
 }
 
-/** pongCreature::Restore @ 0x820C8138 | size: 0x4E0 (the resource constructor) */
-void pongCreature::Restore(const rage::ResourceMap& map) {
-    SetVtable(this, kDatBaseVtable);
-    phDemoObject_Restore(&m_update, map);
-    SetVtable(&m_update, kUpdateObjectVtable);
-    SetVtable(this, kCreatureVtable);
-    SetVtable(&m_update, kCreatureUpdateVtable);
+/** pongCreature::pongCreature @ 0x820C8138 | size: 0x4E0 */
+pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
 
     // The fourth lanes of the first three rows keep what was loaded.
     for (int row = 0; row < 3; ++row) {

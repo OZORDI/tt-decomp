@@ -127,8 +127,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
         player->m_unk1988 = 1;
-    // Slot 7 of the creature's phUpdateObject steps the animation.
-    CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 7);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->FinishUpdate();
 }
 
 // The name is from its debug string.

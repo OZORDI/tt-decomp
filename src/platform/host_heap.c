@@ -265,3 +265,19 @@ void* hostHeap_Reallocate(void* memory, size_t size)
     }
     return copy;
 }
+
+uint32_t hostHeap_GetSize(const void* memory)
+{
+    return memory != NULL ? ((const BlockHeader*)memory - 1)->m_size : 0;
+}
+
+uint32_t hostHeap_GetAvailable(void)
+{
+    size_t size = 0;
+    pthread_mutex_lock(&s_mutex);
+    for (const FreeRun* run = s_runs; run != NULL; run = run->m_pNext) {
+        size += run->m_size;
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return (uint32_t)size;
+}

@@ -498,12 +498,11 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
     constexpr float kMinDistance = 0.014f;              // @ 0x8207A378  from the middle
 
     const phVec4 position = ::GetMatrix(ball).row[3];
-    if (rage::phLevel_GetState(phGuestPtr(g_pPhLevel), ball.m_levelIndex) != rage::PH_LEVEL_ACTIVE ||
+    if (rage::phLevel_GetState(rage::phLevel_Current(), ball.m_levelIndex) != rage::PH_LEVEL_ACTIVE ||
         !(position.z < kFarEnd)) {
         return;
     }
-    void* const level = PointerAt(g_phSimulatorPtr, 0x04);
-    rage::phCollider* const collider = rage::phLevel_GetCollider(level, ball.m_levelIndex);
+    rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(ball.m_levelIndex);
     phVec4 velocity = collider->m_velocity;
     if (!(velocity.z > 0.0f) || !(std::fabs(position.x) > kMinDistance) ||
         position.y <= Table().m_surfaceY + GetRadius(ball)) {
@@ -523,7 +522,7 @@ void lvlTable::Draw(int bucket) {
         return;
     }
     if (bucket != kNetBucket) {
-        phGuestVCall<6, void, const phMat44*, uint32_t>(phGuestPtr(m_pObject), &m_matrix, bucket);
+        phGuestPtr<phDemoObject>(m_pObject)->DrawMatrix(&m_matrix, bucket);
         return;
     }
     constexpr int32_t kColors = 7;
@@ -538,7 +537,7 @@ void lvlTable::Draw(int bucket) {
 /** lvlTable::DrawNet @ 0x822433A8 | size: 0xF8 */
 void lvlTable::DrawNet() {
     if (!m_usesClothNet) {
-        phGuestVCall<6, void, const phMat44*, uint32_t>(phGuestPtr(m_pObject), &m_matrix, kNetBucket);
+        phGuestPtr<phDemoObject>(m_pObject)->DrawMatrix(&m_matrix, kNetBucket);
         return;
     }
     for (const int i : {1, 2, 0}) {

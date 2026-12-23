@@ -38,6 +38,7 @@ void cmBufferedOperator<N>::EvaluateInteger(int32_t* pOut) {
     *pOut = m_pOutput->m_int;
 }
 
+// The original transforms the output first for N = 2 and 3. The two values do not depend on each other.
 template <int N>
 void cmBufferedOperator<N>::TransformState(const cmMatrix34* pMatrix) {
     this->TransformValue(m_pState.get(), pMatrix);

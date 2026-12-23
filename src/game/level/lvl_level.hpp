@@ -90,7 +90,7 @@ static_assert(sizeof(void*) != 4 || sizeof(lvlLevel) == 0x38, "lvlLevel");
  */
 struct lvlTableTop : sgPhysicalObject {
     void Draw() override {}                                 // [29]
-    void DrawShadow(void*, float) override {}               // [33]
+    void DrawShadow(bool, float) override {}                // [33]
     void CreateFixedObject() override;                      // [39] @ 0x82241E88
 
     void Draw(int) override {}                              // [0] of the renderable

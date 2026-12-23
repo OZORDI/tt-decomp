@@ -569,8 +569,8 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     g_ballSpinPower = pongShot_GetSpinPower(&spin, &velocity);
 
     const uint16_t levelIndex = Ball()->m_levelIndex;
-    if (LevelState(GuestPtr<void>(g_pPhLevel), levelIndex) == PH_STATE_ACTIVE)
-        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(levelIndex);
+    if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE)
+        rage::phSimulator_Current()->Deactivate(levelIndex);
     if (isHit) {
         FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;
         FieldAt<float>(g_pBallPredictManager, 0x08) = 0.0f;
