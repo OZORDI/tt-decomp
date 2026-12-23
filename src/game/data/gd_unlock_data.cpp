@@ -246,11 +246,7 @@ gdUnlockItemData* gdUnlockGroupData::FindItem(const char* name) const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** gdUnlockDataMgr::~gdUnlockDataMgr @ 0x82214A00 | size: 0x60 */
-gdUnlockDataMgr::~gdUnlockDataMgr() {
-    m_rulesByName.Clear();
-    delete[] m_rules.m_pData;
-    m_rules.m_pData = nullptr;
-}
+gdUnlockDataMgr::~gdUnlockDataMgr() = default;
 
 /**
  * gdUnlockDataMgr::AddRuleNodeTypes @ 0x82214A60 | size: 0xC10
