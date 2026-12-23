@@ -34,6 +34,14 @@ void MarkChanged(void* gamer, uint32_t change) {
 
 } // namespace
 
+netGamerId& GamerId(void* gamer) {
+    return Field<netGamerId>(gamer, 0x60);
+}
+
+const char* GamerName(void* gamer) {
+    return &Field<char>(gamer, 0x4C);
+}
+
 int32_t GetGamerValue(void* gamer, const netGamerValue& value) {
     auto& data = Field<rage::netBitBuffer>(gamer, kData);
     const int32_t readBit = data.m_readBit;
@@ -73,9 +81,9 @@ int32_t GetGamerUnk41(void* gamer) {
     return GetGamerValue(gamer, kGamerUnk41);
 }
 
-/** IsForfeiter @ 0x823B4E18 | size: 0x64 */
-bool IsForfeiter(void* gamer) {
-    return GetGamerValue(gamer, kIsForfeiter) != 0;
+/** IsPlaying @ 0x823B4E18 | size: 0x64 */
+bool IsPlaying(void* gamer) {
+    return GetGamerValue(gamer, kIsPlaying) != 0;
 }
 
 /** IsSessionGamer @ 0x823B5748 | size: 0x70 */
@@ -104,18 +112,29 @@ void SetGamerRole(void* gamer, int32_t role) {
     }
 }
 
-/** SetForfeiter @ 0x823B4D80 | size: 0x98 */
-void SetForfeiter(void* gamer, bool isForfeiter) {
-    if (IsForfeiter(gamer) != isForfeiter) {
-        SetGamerValue(gamer, kIsForfeiter, isForfeiter ? 1 : 0);
+/** SetPlaying @ 0x823B4D80 | size: 0x98 */
+void SetPlaying(void* gamer, bool isPlaying) {
+    if (IsPlaying(gamer) != isPlaying) {
+        SetGamerValue(gamer, kIsPlaying, isPlaying ? 1 : 0);
     }
 }
 
-/** SetGamerUnk48 @ 0x823B4E80 | size: 0xA0 */
-void SetGamerUnk48(void* gamer, int32_t value) {
-    if (GetGamerValue(gamer, kGamerUnk48) != value) {
-        SetGamerValue(gamer, kGamerUnk48, value);
+/** SetTournamentMatch @ 0x823B4E80 | size: 0xA0 */
+void SetTournamentMatch(void* gamer, int32_t value) {
+    if (GetGamerValue(gamer, kTournamentMatch) != value) {
+        SetGamerValue(gamer, kTournamentMatch, value);
     }
+}
+
+/** GetTournamentMatch @ 0x823B4F20 | size: 0x54 */
+int32_t GetTournamentMatch(void* gamer) {
+    return GetGamerValue(gamer, kTournamentMatch);
+}
+
+/** IsSpectator @ 0x823B57B8 | size: 0x70 */
+bool IsSpectator(void* gamer) {
+    const int32_t role = GetGamerValue(gamer, kGamerRole);
+    return role == kRoleSpectatorOnly || role == kRoleSpectator;
 }
 
 /** IsGamerConnected @ 0x823B49A0 | size: 0x78 */
@@ -130,7 +149,7 @@ void WriteGamerChanges(void* gamer, netDataBlock& block) {
     // In the order of their bits. All but the last are sent as single bytes.
     static constexpr netGamerValue kValues[] = {
         kSpectatorCount, kGamerRole,    kMatchIndex, kSpectatorIndex, kGamerCharacter,
-        kGamerUnk21,     kGamerUnk41,   kIsForfeiter, kGamerUnk48,
+        kGamerUnk21,     kGamerUnk41,   kIsPlaying, kTournamentMatch,
     };
     const auto changes = Field<uint32_t>(gamer, kChanges);
     block.m_tag = static_cast<int16_t>(changes);
@@ -140,7 +159,7 @@ void WriteGamerChanges(void* gamer, netDataBlock& block) {
             continue;
         }
         const int32_t number = GetGamerValue(gamer, value);
-        block.Append(static_cast<int8_t>(value.m_change == kIsForfeiterChanged ? number != 0 : number));
+        block.Append(static_cast<int8_t>(value.m_change == kIsPlayingChanged ? number != 0 : number));
     }
     if ((changes & kGamerStatisticsChanged) != 0) {
         block.AppendBytes(&Field<uint8_t>(gamer, kStatistics), kStatisticsSize);
@@ -183,7 +202,7 @@ void* GetSessionGamer(int session, int index) {
 }
 
 /** FindSessionGamer @ 0x823ACCF8 | size: 0x84 */
-void* FindSessionGamer(int session, netGamerId& id) {
+void* FindSessionGamer(int session, const netGamerId& id) {
     return ToGamer(FindGamerInSession(GetSession(session), id));
 }
 
@@ -225,6 +244,39 @@ bool IsLocalGamerWatching() {
 bool IsLocalGamerInSpectatorSession() {
     constexpr int kId = 0x60;
     return IsGamerInSession(GetSession(1), Field<netGamerId>(GetLocalGamer(), kId));
+}
+
+/** Whether a list of the session manager has a player with this number. */
+static bool IsListed(int list, int playerCount, int index) {
+    void* manager = GetSessionManager();
+    const auto* players = &Field<netCachedPlayer>(manager, list);
+    for (int i = 0; i < Field<int32_t>(manager, playerCount); ++i) {
+        if (players[i].m_unk28 == index) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** IsKnownPlayer @ 0x823B2810 | size: 0x158 */
+bool IsKnownPlayer(int session, int index) {
+    // The list of PlayerCacheMessage and one for up to 100 players.
+    constexpr int kPlayers = 0x1DCE0, kPlayerCount = 0x1DEA0;
+    constexpr int kAllPlayers = 0x1DEA8, kAllPlayerCount = 0x1F488;
+
+    if (static_cast<uint32_t>(index) >= static_cast<uint32_t>(kMaxSessionGamers)) {
+        return false;
+    }
+    return GetSessionGamer(session, index) != nullptr || IsListed(kPlayers, kPlayerCount, index) ||
+           IsListed(kAllPlayers, kAllPlayerCount, index);
+}
+
+/** IsRankedMatch @ 0x823ACF10 | size: 0x54 */
+bool IsRankedMatch() {
+    constexpr int kFlags = 0xEA0;
+    constexpr uint8_t kIsRanked = 0x20;
+    void* session = GetSession(0);
+    return session != nullptr && (Field<uint8_t>(session, kFlags) & kIsRanked) != 0;
 }
 
 /** FindSessionGamer @ 0x823AD498 | size: 0x8C */

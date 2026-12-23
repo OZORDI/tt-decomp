@@ -25,7 +25,6 @@ void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targe
 void SinglesNetworkClient_D910_g(void* sessionManager, void* sessionInfo,
                                  int localGamerIndex, bool unk);       // @ 0x823AD910
 void SinglesNetworkClient_6F48_w(void* session, void* localGamer);     // @ 0x823E6F48
-void SinglesNetworkClient_4E80_g(void* localGamer, int32_t value);     // @ 0x823B4E80
 void atSingleton_5338_g(void* gamer, netDataBlock* data);              // @ 0x823B5338
 
 netGamerId* PongNetRoundRobinCoordinator_CF68_g(void* sessionManager);  // @ 0x823ACF68, id of the opponent
@@ -85,7 +84,7 @@ void AcceptSpectatorMessage::Read(Buffer& buffer) {
         ReadRaw(buffer, gamer.m_id);
         buffer.ReadString(gamer.m_name);
     }
-    buffer.ReadS32(&m_unk40, 32);
+    buffer.ReadS32(&m_tournamentMatch, 32);
 }
 
 /** AcceptSpectatorMessage::Write @ 0x823BB7B8 | size: 0x90 */
@@ -96,7 +95,7 @@ void AcceptSpectatorMessage::Write(Buffer& buffer) {
         WriteRaw(buffer, gamer.m_id);
         buffer.AppendString(gamer.m_name);
     }
-    buffer.AppendSigned(m_unk40, 32);
+    buffer.AppendSigned(m_tournamentMatch, 32);
 }
 
 /** AcceptSpectatorMessage::Print @ 0x823BB9D8 | size: 0xCC */
@@ -136,7 +135,7 @@ void AcceptSpectatorMessage::Apply() {
     SpectatorNetworkClient* client = GetSpectatorClient();
     client->m_gamers[0] = m_gamers[0];
     client->m_gamers[1] = m_gamers[1];
-    SinglesNetworkClient_4E80_g(localGamer, m_unk40);
+    pongnet::SetTournamentMatch(localGamer, m_tournamentMatch);
 }
 
 /** AcceptSpectatorMessage::SetFromMatch @ 0x823BB528 | size: 0x1EC */
@@ -156,7 +155,7 @@ void AcceptSpectatorMessage::SetFromMatch() {
     m_setup.m_unk05 = static_cast<int8_t>(PongNet::Get()->m_loadingState);
     m_setup.m_isHost = Field<bool>(settings, kIsHost);
     void* localGamer = pongnet::GetLocalGamer();
-    m_unk40 = pongnet::GetGamerValue(localGamer, pongnet::kGamerUnk48);
+    m_tournamentMatch = pongnet::GetGamerValue(localGamer, pongnet::kTournamentMatch);
 
     if (pongnet::GetNetworkCoordinator() == nullptr) {
         return;
