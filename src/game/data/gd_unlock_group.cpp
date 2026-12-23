@@ -1,12 +1,10 @@
 /**
- * gd_data.cpp — unlock groups
+ * gd_unlock_group.cpp — unlock groups
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * The statistics groups that used to be here are in data/gd_stats.cpp.
  */
 
-#include "data/gd_unlock_group.hpp"
-#include "data/xml_enum_types.hpp"
+#include "gd_unlock_group.hpp"
+#include "xml_enum_types.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
@@ -15,7 +13,6 @@ extern "C" void atHashMap_Clear(void* map);                             // @ 0x8
 extern "C" void atHashMap_Init(void* map, uint16_t bucketCount);        // @ 0x8221CAB8
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
 extern "C" void atHashMap_Insert(void* map, const char* key, void* const* value);   // @ 0x8221C980
-
 
 namespace {
 

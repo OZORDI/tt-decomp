@@ -17,10 +17,10 @@
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
 #include "xam/video.h"
 
 extern "C" {
-extern float g_audRealFrameTime;    // @ 0x825CAF0C  seconds, not changed by slow motion
 }
 extern float g_gameTime;            // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
@@ -796,7 +796,7 @@ void pongPostEffects::UpdateAdaptedLuminance() {
     DrawTexture(m_pLuminance4, m_pLuminance16, m_reSampleAverageLuminance, m_toneMapVar);
     DrawTexture(m_pLuminance1, m_pLuminance4, m_reSampleAverageLuminanceExp, m_toneMapVar);
     SetVar(m_elapsedTimeVar, g_gameTime);
-    SetVar(m_fpsVar, 1.0f / g_audRealFrameTime / (m_adaptationTime * 100.0f));
+    SetVar(m_fpsVar, 1.0f / g_timeManager.m_realFrameTime / (m_adaptationTime * 100.0f));
     SetVar(m_adaptedLuminanceMapVar, m_pAdaptedLuminance);
     DrawTexture(m_pAdaptedLuminance, m_pLuminance1, m_calculateAdaptedLuminance, m_toneMapVar);
     SetVar(m_toneMapVar, g_pNoneTexture);

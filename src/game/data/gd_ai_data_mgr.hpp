@@ -55,7 +55,7 @@ public:
     float m_baseDifficulty = 10.0f;                 // +0x4C
     float m_difficulty = 10.0f;                     // +0x50
 
-    virtual ~gdaiDataMgr();                         // [0] @ 0x821EAA80 (deleting: 0x821EAA30)
+    virtual ~gdaiDataMgr();                         // [0] @ 0x821EAA80 (deleting: 0x821EAA30); of atSingleton @ 0x821CA9C8
 
     void RegisterNodeTypes();                       // @ 0x821EAB08
     void Load();                                    // @ 0x821EAED0

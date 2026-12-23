@@ -82,7 +82,7 @@ hudFrontEnd::hudFrontEnd() {
     m_pMovieInfo->m_symbolCount = 4500;
     m_pMovieInfo->m_objectCount = 1500;
     m_pMovieInfo->m_stringBytes = 0x2800;
-    m_pMovieInfo->m_unk1C = 0;
+    m_pMovieInfo->m_bWrapTextures = false;
     for (int player = 0; player < kPlayerCount; ++player) {
         m_loadDelays[player] = kLoaded;
         m_characterEntries[player] = -1;

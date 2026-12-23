@@ -25,11 +25,8 @@
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
 
-extern "C" uint8_t g_logicNetworkClientTypeDescriptor[];  // type descriptor of LogicNetworkClient
-extern "C" uint8_t g_spectatorNetworkClientTypeDescriptor[];  // type descriptor of SpectatorNetworkClient
 extern void* g_pMatchData;                  // @ 0x825EAB2C  the MatchScore
 extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
-extern "C" float g_cm_unwarpedFrameTime;    // @ 0x825CAF0C
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern bool CheckButtonPressed(void* record);       // @ 0x821DFFF8  only on the frame a button goes down
 extern int32_t g_unk8271A834;               // @ 0x8271A834
@@ -39,10 +36,6 @@ namespace hudMatch {
 /** Targets of messages, see pongnet::EventTarget. */
 constexpr int kTargetGame = 0x40;
 constexpr int kTargetMenus = 0x80;
-
-/** A cheat's place in the table: the gamertags are also shown without a network match, and nothing is measured. */
-constexpr int kCheatGamertags = 7;
-constexpr int kCheatNoMeters = 10;
 
 /**
  * The Flash lock of the display. The original also counts how many of these there are and never reads the number.
@@ -103,8 +96,7 @@ template <uint32_t kSize> void CopyCharacterName(int character, char (&name)[kSi
 
 /** The client of somebody who watches. Null when he plays. */
 inline SpectatorNetworkClient* GetSpectatorClient() {
-    return static_cast<SpectatorNetworkClient*>(
-        rage_DynamicCast(pongnet::PongNet::Get()->GetClient(), 0, g_logicNetworkClientTypeDescriptor, g_spectatorNetworkClientTypeDescriptor, 0));
+    return dynamic_cast<SpectatorNetworkClient*>(pongnet::PongNet::Get()->GetClient());
 }
 
 /** Name of somebody in the list of players, also if he has left. Null for others. */

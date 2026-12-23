@@ -8,7 +8,6 @@
 
 #include "memory_internal.hpp"
 
-#include "graphics/grc_texture.hpp"
 #include "rage/animation/anim_frame.hpp"
 
 extern void mfResource_Free(void* data, int mode);                  // @ 0x82115B40
@@ -240,46 +239,4 @@ void atSingleton_5878(void* tree) {
         }
         node = next;
     }
-}
-
-/**
- * atSingleton_9F08_w @ 0x82409F08 | size: 0x300
- *
- * Releases what an object with two parallel pairs of arrays refers to: the
- * reference-counted objects in the arrays at +0x00 and +0x10, and the
- * objects with a count at +0x20 (images) in those at
- * +0x08 and +0x18. Then frees the arrays and the buffers at +0x20, +0x170 and
- * +0x64.
- */
-void atSingleton_9F08_w(void* self) {
-    const auto element = [self](size_t arrayOffset, int32_t index) {
-        return GuestPointer(static_cast<uint32_t*>(GuestPointer(Field<uint32_t>(self, arrayOffset)))[index]);
-    };
-
-    for (int32_t i = 0; i < Field<uint16_t>(self, 0x04); ++i) {
-        for (const size_t arrayOffset : {size_t{0x00}, size_t{0x10}}) {
-            if (void* object = element(arrayOffset, i)) {
-                datRef_Release(object);
-            }
-        }
-    }
-    for (int32_t i = 0; i < Field<uint16_t>(self, 0x0C); ++i) {
-        for (const size_t arrayOffset : {size_t{0x08}, size_t{0x18}}) {
-            void* object = element(arrayOffset, i);
-            if (object != nullptr && --Field<int32_t>(object, 0x20) == 0) {
-                delete static_cast<grcImage*>(object);
-            }
-        }
-    }
-
-    for (const size_t arrayOffset : {size_t{0x00}, size_t{0x10}, size_t{0x08}, size_t{0x18}, size_t{0x20}}) {
-        auto& array = Field<SmallArray>(self, arrayOffset);
-        rage_free(GuestPointer(array.m_data));
-        array = {};
-    }
-    rage_free(GuestPointer(Field<uint32_t>(self, 0x170)));
-    Field<uint32_t>(self, 0x170) = 0;
-    rage_free(GuestPointer(Field<uint32_t>(self, 0x64)));
-    Field<uint32_t>(self, 0x64) = 0;
-    Field<uint32_t>(self, 0x68) = 0;
 }

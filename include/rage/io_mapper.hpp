@@ -8,7 +8,7 @@
 
 #include <cstdint>
 
-#include "game/pong_controls.hpp"
+struct ButtonState;
 
 namespace rage {
 

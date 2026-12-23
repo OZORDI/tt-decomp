@@ -50,7 +50,7 @@ public:
     rlNotifyHandler() = default;
     rlNotifyHandler(const rlNotifyHandler&) = delete;
     rlNotifyHandler& operator=(const rlNotifyHandler&) = delete;
-    ~rlNotifyHandler() override { Unregister(); }   // @ 0x823E9078 for rlSession
+    ~rlNotifyHandler() override { Unregister(); }   // @ 0x823E9078 for rlSession, 0x822F9888, 0x82336F38
 
     /** The other handlers are called before this one. @ 0x823DD170 for rlSession */
     void Register(Notifier& notifier) { notifier.Add(this); }
@@ -71,6 +71,7 @@ class rlNotifier : public SafeList<rlNotifyHandler<Source, Code, Argument>> {
 public:
     using NotifyHandler = rlNotifyHandler<Source, Code, Argument>;
 
+    /** The original also has copies that are not inlined. @ 0x822EDAD8, 0x82329DD0 */
     void Add(NotifyHandler* handler) {
         this->PushBack(handler);
         handler->m_pNotifier = this;

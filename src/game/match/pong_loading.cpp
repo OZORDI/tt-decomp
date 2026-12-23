@@ -27,6 +27,7 @@
 #include "ui/hud_loading.hpp"
 #include "ui/movies.hpp"
 #include "ui/portraits.hpp"
+#include "xam/xapi.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430

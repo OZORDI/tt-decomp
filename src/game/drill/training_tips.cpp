@@ -281,7 +281,7 @@ const char* firstServeTipData::GetTypeName() const {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// reviewOnlyTipData
+// reviewOnlyTipData. Nothing refers to 0x821F29E8, a deleting destructor for an xmlDataNode at +0x14 like the one here.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** reviewOnlyTipData::PostLoadProperties @ 0x821F2A68 | size: 0x50 */

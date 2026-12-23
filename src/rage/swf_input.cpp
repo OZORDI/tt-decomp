@@ -58,11 +58,14 @@ static const KeySource s_keySources[] = {
     {swfINPUT::kKeySpace, 0, 16},
 };
 
-/**
- * swfINPUT::swfINPUT @ 0x823FACA8 | size: 0x1F0
- * The original leaves m_noButton and the keys without a button uninitialised.
- */
-swfINPUT::swfINPUT() : m_deviceCount(kDeviceCount), m_noButton{} {
+swfINPUT::swfINPUT() {
+    g_pSwfInput = this;
+    Create(kDeviceCount);
+}
+
+/** swfINPUT::Create @ 0x823FACA8 | size: 0x1F0. The original has the number of devices as a constant. */
+void swfINPUT::Create(int deviceCount) {
+    m_deviceCount = deviceCount;
     for (int device = 0; device < m_deviceCount; ++device) {
         m_pMappers[device] = new ioMapper;
         m_pMappers[device]->m_padIndex = device;

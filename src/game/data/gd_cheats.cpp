@@ -15,14 +15,29 @@ extern void* g_pAudioManager;                   // @ 0x82606410
 
 gdCheatMgr* g_pCheatMgr = nullptr;              // @ 0x8271A368
 
+CheatState lbl_825C5EC8[CHEAT_COUNT] = {        // @ 0x825C5EC8
+    { false, false, 8 },
+    { false, true, 13 },
+    { false, true, 9 },
+    { false, true, 10 },
+    { false, true, 11 },
+    { false, true, 14 },
+    { false, false, 12 },
+    { false, true, 15 },
+    { false, true, 16 },
+    { false, true, 17 },
+    { false, true, 18 },
+    { false, false, 19 },
+};
+
 /** gdCheatMgr::CheckCheats @ 0x821F2C10 | size: 0x170 */
 void gdCheatMgr::CheckCheats(int controller) {
     constexpr int kTargetData = 0x80;
 
-    const ControllerUnk324* const sequences = g_pInputDataMgr->m_records[controller].m_pUnk324;
+    const ControllerSequences* const sequences = g_pInputDataMgr->m_records[controller].m_pSequences;
     for (int cheat = 0; cheat < CHEAT_COUNT; ++cheat) {
         CheatState& state = lbl_825C5EC8[cheat];
-        if (sequences == nullptr || !(sequences->m_entries[state.m_sequence].m_flags & ControllerUnk324::ENTERED)) {
+        if (sequences == nullptr || !(sequences->m_entries[state.m_sequence].m_flags & ControllerSequences::Entry::ENTERED)) {
             continue;
         }
         rage_debugLog("Cheat[ %d ] %s by User[ %d ]!", cheat, state.m_bEntered ? "Deactivated" : "Activated", controller);

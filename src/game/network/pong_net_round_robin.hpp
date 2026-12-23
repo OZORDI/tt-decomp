@@ -53,6 +53,9 @@ public:
         m_nextMatch = -1;
     }
     const netRoundRobinData& GetData() const { return *m_pData; }
+    netRoundRobinData* GetTournament() const { return m_pData; }
+    /** Number of the player for the next match, -1 while it is not known. */
+    int32_t GetNextOpponent() const { return m_nextOpponent; }
 
 private:
     using Match = netRoundRobinData::Match;
