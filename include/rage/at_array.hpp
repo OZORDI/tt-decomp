@@ -61,6 +61,26 @@ public:
         m_capacity = capacity;
     }
 
+    /** Sets the number of elements. An array without memory gets it, another one must have room. */
+    void Resize(uint16_t count) {
+        if (m_capacity == 0) {
+            Create(count);
+        }
+        m_count = count;
+    }
+
+    void Swap(atArray& other) {
+        T* const data = m_data;
+        const uint16_t count = m_count;
+        const uint16_t capacity = m_capacity;
+        m_data = other.m_data;
+        m_count = other.m_count;
+        m_capacity = other.m_capacity;
+        other.m_data = data;
+        other.m_count = count;
+        other.m_capacity = capacity;
+    }
+
     /** Frees the memory. */
     void Reset() {
         delete[] m_data;
@@ -75,6 +95,10 @@ public:
     int GetCapacity() const { return m_capacity; }
     T& operator[](int index) { return m_data[index]; }
     const T& operator[](int index) const { return m_data[index]; }
+    T* begin() { return m_data; }
+    T* end() { return m_data + m_count; }
+    const T* begin() const { return m_data; }
+    const T* end() const { return m_data + m_count; }
 
 private:
     T* m_data;

@@ -9,8 +9,8 @@
 #include "cal_movie_player.hpp"
 
 extern "C" void DbgPrint(const char* format, ...);                             // @ 0x82585DCC
-extern "C" void pg_SleepYield(int milliseconds);                               // @ 0x82566C80
-extern "C" void sysIpcHandle_Release(void* handle) __asm__("_pg_6F48");        // @ 0x82566F48 - resumes a thread
+extern "C" void Sleep(int milliseconds);                               // @ 0x82566C80
+extern "C" void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");        // @ 0x82566F48 - resumes a thread
 extern "C" void grcDevice_Release(void* device) __asm__("_rage_EAD8");         // @ 0x8235EAD8
 
 static const int32_t kResultFail = static_cast<int32_t>(0x80004005);            // E_FAIL
@@ -402,7 +402,7 @@ void CCalMoviePlayer::PresentAt(int64_t timestamp) {
         int32_t milliseconds = 0;
         m_pChannel->GetTimeUntil(timestamp, &milliseconds);
         if (milliseconds > 5) {
-            pg_SleepYield(milliseconds - 5);
+            Sleep(milliseconds - 5);
         }
     }
     m_pChannel->CountVideoFrame();

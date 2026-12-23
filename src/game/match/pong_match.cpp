@@ -5,6 +5,9 @@
 
 #include "pong_match_internal.hpp"
 
+#include "game/network/pong_net_events.hpp"
+#include "game/pong_lerp_queue.hpp"
+
 // ═════════════════════════════════════════════════════════════════════════════
 // gmLogicSinglesMatch::stateHelpTips — HSM state for in-match help tip display
 //
@@ -143,7 +146,6 @@ extern "C" {
     void  singles_5B70(void* self);                         // +0x82105B70 (base_onEnter chain)
     void  singles_5D38_dispatch(void* self);                // +0x82105D38
     void* SinglesNetworkClient_25D0_v12(void* netClient);   // +0x823D25D0 — network tick
-    void  PostGlobalMessage(int msgId, int mask, int argc, void* args); // PostGameMessage @ 0x8225E6E0 (was pg_E6E0)
     void  fsmMachine_SetNextState(void* self, int stateId);
     bool  CanDispatchTrainingEvent_21(void* self, int evtId); // atSingleton_67E0_g @ 0x821067E0
 }
@@ -230,7 +232,7 @@ bool gmLogicSinglesMatch_vfn_13(void* self, int stateId) { // @ 0x82105AF8
 void gmLogicSinglesMatch_vfn_20(void* self) { // @ 0x82106788
     if (*(void**)((char*)self + 48) != nullptr) {
         uint32_t arg = 1;
-        PostGlobalMessage(14372, 0, 1, &arg);
+        PostGameMessage(14372, 0, 1, &arg);
         *(void**)((char*)self + 48) = nullptr;
     }
 }
@@ -295,7 +297,7 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) {
     ReplayStateView* const state = static_cast<ReplayStateView*>(self);
 
     stateServeBounce_OnEnter(self, 0);
-    PostGlobalMessage(0x850, 0x40, 0, nullptr);
+    PostGameMessage(0x850, 0x40, 0, nullptr);
 
     const bool hasReplay = FieldAt<uint8_t>(g_pPostPointMgr, 0x1D) != 0;
     state->m_unk11[0] = 0;
@@ -331,7 +333,6 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) {
     FieldAt<uint8_t>(g_pPostPointMgr, 0x25) = 1;
 }
 
-extern void game_7750(void* ballPrediction, const char* caller);    // @ 0x821D7750  "BallPredictData::Reset()"
 
 /**
  * game_3860 @ 0x821D3860 | size: 0x84
@@ -348,7 +349,7 @@ void game_3860(void* gameState, int, const char* caller) {
     };
     const uint32_t kEmptyFunction = 0x8240E6D0;     // guest address
 
-    game_7750(FieldAt<void*>(gameState, 0x14), caller);
+    static_cast<gdBallPredictData*>(FieldAt<void*>(gameState, 0x14))->Reset(caller);
     FieldAt<Callback>(FieldAt<void*>(gameState, 0x14), 0x27E8) = {
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(gameState)), kEmptyFunction, 0, 4
     };

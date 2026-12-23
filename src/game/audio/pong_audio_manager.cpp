@@ -324,20 +324,20 @@ void pongAudioManager::Update() {
     m_pSoundTracker->Update();
     m_pMessageSink->Update();
 
-    if (m_isSlowMotion) {
+    if (m_isTimeWarp) {
         if (lbl_825CAEB8[20] != 1.0f) {
             g_audIsSlowMotion = true;
         } else {
             rage_DebugLog("[pongAudioManager] In slow mo, but GetTimeWarp() == 1.0f!");
         }
     }
-    if (m_unk4F) {
+    if (m_isInReplay) {
         g_audUnk82606473 = true;
     }
     if (m_onlyVisiblePlayers) {
         g_audUnk82606484 = true;
     }
-    if (m_unk54 && !m_unk4F) {
+    if (m_isInGame && !m_isInReplay) {
         g_audUnk82606486 = true;
     }
     pongControlGroup::UpdateAll(false);
@@ -375,16 +375,16 @@ void pongAudioManager::Reset() {
     m_pMusicPlayer->m_lastUnlockableType = kPongMusicUnlockableLow;
     StopExcept(m_pUiGroup);
 
-    m_unk4F = false;
+    m_isInReplay = false;
     m_onlyVisiblePlayers = false;
-    m_unk51 = false;
-    m_unk344 = -1;
-    m_unk54 = false;
-    m_unk56 = false;
-    m_unk57 = false;
-    m_unk55 = false;
-    if (m_isSlowMotion) {
-        m_isSlowMotion = false;
+    m_isAnticipationCamera = false;
+    m_anticipatedPlayer = -1;
+    m_isInGame = false;
+    m_isBeforeGame = false;
+    m_isPostMatchUi = false;
+    m_isPostGameUi = false;
+    if (m_isTimeWarp) {
+        m_isTimeWarp = false;
         m_unk59 = false;
     }
     Update();

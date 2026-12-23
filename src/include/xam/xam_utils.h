@@ -49,7 +49,6 @@ const void* xam_2560_g(const void* properties, int32_t index);   /* @ 0x82372560
 void* xam_52F8_g(void* task);                                /* @ 0x823752F8 */
 void* xam_18A0_fw(void* task);                               /* @ 0x823718A0 */
 uint32_t xam_1978_wrh(void* task);                           /* @ 0x82371978 */
-bool sysMemSimpleAllocator_7EA8_p44(void* lock);             /* @ 0x82187EA8 */
 
 /* ── XAM library ─────────────────────────────────────────────────────────── */
 

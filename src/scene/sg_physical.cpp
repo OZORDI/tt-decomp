@@ -1,5 +1,7 @@
 #include "sg_physical.hpp"
 
+#include "physics/ph_update_object.hpp"
+
 struct pongDrawBucketManager;
 /** @ 0x822278D8, in pong_render.cpp */
 void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
@@ -7,7 +9,6 @@ void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, u
 extern "C" {
 void*    CreatePhysicsInstance(void* physics, void* source, void* name);  // @ 0x8227F6A8
 void*    CreateSimplePhysicsInstance(void* physics, void* source);        // @ 0x8227F810
-void     LinkPhysicsResource(void* instance, void* name);                 // @ 0x8227D220
 extern void* g_physicsSystem;    // @ 0x82606568
 extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
 extern void* g_pDrawBucketManager;  // @ 0x826064F4
@@ -89,6 +90,6 @@ void sgPhysicalObject_CreateInstance(void* self) {
     } else {
         void* instance = CreateSimplePhysicsInstance(g_physicsSystem, source);
         object->m_pInstance = ToGuest(instance);
-        LinkPhysicsResource(instance, name);
+        phDemoObject_Load(static_cast<phDemoObject*>(instance), static_cast<const char*>(name));
     }
 }

@@ -17,8 +17,6 @@ using namespace pongGuest;
 
 extern uint8_t g_unk8260648C;                          // @ 0x8260648C  zero in the image
 
-extern void pongLerpQueue_DCE8_g(void* cameraData);    // @ 0x821CDCE8
-extern void pongCameraMgr_8C10(void* graphSet);        // @ 0x82168C10
 
 namespace {
 
@@ -259,25 +257,6 @@ void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
         state->m_flags |= 0x02;
     else
         state->m_flags &= 0xFD;
-}
-
-/**
- * pongLerpQueue_ProcessCamera @ 0x82167110 | size: 0x6C
- *
- * Restarts the camera graph set at +0x10 of the object. Its float at +0x08
- * becomes the camera data value at +0x68CE4, but at least minimumValue.
- */
-void pongLerpQueue_ProcessCamera(void* object, float minimumValue) {
-    uint8_t* cameraData = GuestPtr<uint8_t>(g_pReplayMgr);
-    pongLerpQueue_DCE8_g(cameraData);
-
-    void* graphSet = ReadGuestPtr<void>(object, 0x10);
-    const float value = FieldAt<float>(cameraData, 0x68CE4);
-    FieldAt<float>(graphSet, 0x0C) = 0.0f;
-    FieldAt<float>(graphSet, 0x08) = value - minimumValue >= 0.0f ? value : minimumValue;
-    pongCameraMgr_8C10(graphSet);
-
-    FieldAt<float>(GuestPtr<void>(g_pReplayMgr), 0x68D04) = 0.8f;     // @ 0x8202C4E4
 }
 
 /**

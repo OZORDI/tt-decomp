@@ -8,6 +8,7 @@
 
 #include "game/network/live_leaderboard.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "xam/xapi.h"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -15,19 +16,13 @@ bool xam_F4A0_g(const void* session);         // @ 0x8236F4A0 — true if the se
 int32_t xam_2030_g(const void* row, uint32_t id);        // @ 0x82372030  index of a value, or -1
 bool xam_1F78_g(const void* row, int32_t index);         // @ 0x82371F78  true if it is not set
 const void* xam_2560_g(const void* row, int32_t index);  // @ 0x82372560  a value, or null
-uint32_t CreateEventA(void* attributes, int manualReset, int initialState, const char* name);   // @ 0x82566C88
-uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");   // @ 0x8242C3B8
-void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
-}
 uint32_t XSessionWriteStats(uint32_t hSession, uint64_t xuid, uint32_t viewCount, const void* views,
-                            void* overlapped);                                                 // @ 0x8256A5D8
-uint32_t XGetOverlappedResult(void* overlapped, uint32_t* result, int wait);                   // @ 0x8242BF18
-void XUserSetContext(uint32_t userIndex, uint32_t contextId, uint32_t value);                  // @ 0x8257B0E0
+                            XOVERLAPPED* overlapped);                                      // @ 0x8256A5D8
+void XUserSetContext(uint32_t userIndex, uint32_t contextId, uint32_t value);        // @ 0x8257B0E0
+}
 
 using pongnet::Field;
-using pongnet::FromGuest;
 using pongnet::Pointer;
-using pongnet::ToGuest;
 
 namespace rage {
 
@@ -35,8 +30,6 @@ namespace {
 
 // Results of the system functions
 constexpr uint32_t kSuccess = 0;            // ERROR_SUCCESS
-constexpr uint32_t kIoIncomplete = 0x3E4;   // ERROR_IO_INCOMPLETE
-constexpr uint32_t kIoPending = 0x3E5;      // ERROR_IO_PENDING
 
 // Properties and contexts of the Xbox SDK
 constexpr uint32_t kRelativeScore = 0x1000800A;   // X_PROPERTY_RELATIVE_SCORE
@@ -47,7 +40,7 @@ constexpr uint32_t kSkillLeaderboard = 0xFFFF0000;   // X_STATS_VIEW_SKILL
 constexpr uint8_t  kTypeInt32 = 1;                // XUSER_DATA_TYPE_INT32
 
 bool IsPendingResult(uint32_t result) {
-    return result == kIoPending || result == kIoIncomplete;
+    return result == kErrorIoPending || result == kErrorIoIncomplete;
 }
 
 /** The function 0x823724B0, which is private to xam_utils.c. -1 for a type a row cannot hold. */
@@ -95,8 +88,8 @@ rlStatsWriter::~rlStatsWriter() {
     constexpr uint32_t kTimeoutMs = 5000;
     if (IsPending()) {
         nop_8240E6D0("Destructor called while write is pending");
-        sysThread_WaitTimeout(FromGuest(m_hEvent), kTimeoutMs);
-        sysIpcHandle_Close(FromGuest(m_hEvent));
+        sysThread_WaitTimeout(m_hEvent, kTimeoutMs);
+        sysIpcHandle_Close(m_hEvent);
     }
     // The destructor of the list, 0x824244F0, takes the remaining iterators off it.
     while (m_handlers.m_pFirstIterator != nullptr) {
@@ -113,10 +106,10 @@ void rlStatsWriter::SetStatus(Status status) {
 
 void rlStatsWriter::PrepareOverlapped() {
     m_overlapped = {};
-    if (m_hEvent == 0) {
-        m_hEvent = CreateEventA(nullptr, 0, 0, nullptr);
+    if (m_hEvent == nullptr) {
+        m_hEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     }
-    m_overlapped.m_hEvent = m_hEvent;
+    m_overlapped.hEvent = m_hEvent;
 }
 
 rlStatsWriter::Status rlStatsWriter::StartWrite(void* session, const netGamerId& gamer, int viewCount) {
@@ -157,7 +150,7 @@ bool rlStatsWriter::Write(void* session, const netGamerId& gamer, rlStatsRow* co
             View& view = m_views[i];
             view.m_leaderboard = rows[i]->m_leaderboard;
             view.m_propertyCount = 0;
-            view.m_pProperties = ToGuest(property);
+            view.m_pProperties = property;
 
             const int32_t valueCount = values != nullptr ? *static_cast<const int32_t*>(values) : 0;
             for (int32_t k = 0; k < valueCount; ++k) {
@@ -197,7 +190,7 @@ bool rlStatsWriter::WriteRelativeScore(void* session, const netGamerId& gamer, i
         };
         set(m_properties[0], kRelativeScore, score);
         set(m_properties[1], kSessionTeam, team);
-        m_views[0] = {kSkillLeaderboard, 2, ToGuest(m_properties)};
+        m_views[0] = {kSkillLeaderboard, 2, m_properties};
         status = StartWrite(session, gamer, 1);
     }
     SetStatus(status);

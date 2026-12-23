@@ -153,32 +153,6 @@ float Vector_GetHeading(const float* vec) {
 }
 
 /**
- * Gaussian_Density @ 0x821426B8 | size: 0x84 (was phBoundCapsule_26B8)
- * Zero-mean normal density at `x`. The original skips its second float argument.
- */
-float Gaussian_Density(float x, float unused, float sigma) {
-    (void)unused;
-    const float variance = sigma * sigma;
-    const float normaliser = 1.0f / sqrtf(variance * kTwoPi);
-    return normaliser * expf(-(x * x / (variance * 2.0f)));
-}
-
-/**
- * Box_GetCorners @ 0x82147EF8 | size: 0x1C8 (was ApplyTransform)
- * The eight corners of an axis-aligned box: +z face first, y down to up within
- * a face, x fastest. w is the centre's.
- */
-void Box_GetCorners(phVec4* outCorners, const phVec4* centre, const phVec4* size) {
-    const phVec4 half = *size * 0.5f;
-    for (int i = 0; i < 8; i++) {
-        outCorners[i].x = centre->x + ((i & 1) ? half.x : -half.x);
-        outCorners[i].y = centre->y + ((i & 2) ? half.y : -half.y);
-        outCorners[i].z = centre->z + ((i & 4) ? -half.z : half.z);
-        outCorners[i].w = centre->w;
-    }
-}
-
-/**
  * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8 (was NormalizeVector2D)
  * Rescales the ring 0.75 .. 1 to 0 .. 1. Returns false, with a zero output,
  * inside the dead zone.
@@ -365,15 +339,6 @@ void ObjectList_ApplyCross(void* list, const phVec4* vec) {
     }
 }
 
-/** Sum of the `lastIndex` + 1 floats from +0x30. @ 0x82172C08 | size: 0x90 (was SumFloatArray) */
-float Object_SumFloats30(const void* object, int lastIndex) {
-    float sum = 0.0f;
-    for (int i = 0; i <= lastIndex; i++) {
-        sum += At<float>(object, 0x30 + i * 4);
-    }
-    return sum;
-}
-
 // ── Cameras ─────────────────────────────────────────────────────────────────
 
 extern void* g_pShell;             // @ 0x825EAB30
@@ -383,8 +348,6 @@ extern float g_cameraTableA7DC[];  // @ 0x8271A7DC, zero in the image
 extern const float g_cameraTable81B4[];  // @ 0x825D81B4, starts {1, 0, 0.5}
 
 extern int   phBoundCapsule_ResolvePlayerIndex(void* config);   // @ 0x821E7D90
-extern void  phBoundCapsule_DispatchCollisionTest(void* self, void* p1, const void* viewEntry, void* p2, float nearLimit,
-                                                  float f2, float f3, float aspect);               // @ 0x821481D8
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 /**
@@ -440,79 +403,6 @@ void CameraMachine_SetActive(void* machine, int index) {
 
     At<uint32_t>(g_pMatchConfig, 0) = At<uint32_t>(phGuestPtr(At<uint32_t>(machine, 0x28)), 0x2C) + 0x10;
     nop_8240E6D0("camera change: %s", kCameraNames[At<int32_t>(machine, 0x1C)]);
-}
-
-/**
- * @ 0x82148608 | size: 0x9C (was DispatchCapsuleFromCamera)
- * Forwards to 0x821481D8 with the current 0x390-byte view entry of the camera
- * machine: its block at +0x40, +0x340 capped to 0.1, +0x344, +0x338 and the
- * aspect ratio.
- */
-void Camera_ForwardCurrentView(void* self, void* p1, void* p2) {
-    const uint32_t entries = At<uint32_t>(g_pCameraMgr, 0x18);
-    const void* entry = phGuestPtr(entries + g_phFrameCounter * 0x390);
-    const float aspect = static_cast<const cameraViewport*>(entry)->GetAspectRatio();
-    const float value340 = At<float>(entry, 0x340);
-    const float nearLimit = phSelect(0.1f - value340, value340, 0.1f);  // @ 0x8202CFE8, 0x82079FB8
-    phBoundCapsule_DispatchCollisionTest(self, p1, static_cast<const uint8_t*>(entry) + 0x40, p2, nearLimit,
-                                         At<float>(entry, 0x344), At<float>(entry, 0x338), aspect);
-}
-
-/** An axis aligned box. */
-struct CenterSizeBox {
-    phVec4 m_center;  // +0x00
-    phVec4 m_size;    // +0x10  whole edge lengths
-};
-
-struct AxisRange {
-    float low, high;
-};
-
-/** Smallest range that covers both. The branches on >= 0 decide what happens to NaN. */
-static AxisRange MergeAxis(float centerA, float sizeA, float centerB, float sizeB) {
-    const auto rangeOf = [](float center, float size) {
-        const float a = center - size * 0.5f;
-        const float b = center + size * 0.5f;
-        return AxisRange{phSelect(a - b, b, a), phSelect(a - b, a, b)};
-    };
-    const AxisRange a = rangeOf(centerA, sizeA);
-    const AxisRange b = rangeOf(centerB, sizeB);
-    return {phSelect(a.low - b.low, b.low, a.low), phSelect(a.high - b.high, a.high, b.high)};
-}
-
-/**
- * phBoundCapsule_3F90_g @ 0x82143F90 | size: 0x1F0
- * Extends a box so that it covers another one. A box without a positive edge
- * is empty and takes over the other.
- */
-void phBoundCapsule_SetCapsuleExtents(void* self, const phVec4* center, const phVec4* size) {
-    CenterSizeBox* box = static_cast<CenterSizeBox*>(self);
-    if (box->m_size.x <= 0.0f && box->m_size.y <= 0.0f && box->m_size.z <= 0.0f) {
-        box->m_center = *center;
-        box->m_size = *size;
-        return;
-    }
-
-    const AxisRange x = MergeAxis(box->m_center.x, box->m_size.x, center->x, size->x);
-    const AxisRange y = MergeAxis(box->m_center.y, box->m_size.y, center->y, size->y);
-    const AxisRange z = MergeAxis(box->m_center.z, box->m_size.z, center->z, size->z);
-    const float w = size->w * 0.5f;  // left over in the original, not meaningful
-
-    box->m_size = {x.high - x.low, y.high - y.low, z.high - z.low, w - w};
-    box->m_center = {box->m_size.x * 0.5f + x.low, box->m_size.y * 0.5f + y.low, box->m_size.z * 0.5f + z.low,
-                     box->m_size.w * 0.5f + w};
-}
-
-/**
- * @ 0x82143F08 | size: 0x84 (was ValidateAndSetExtents)
- * Extends a box by one given as a matrix: its center is row 0 + row 2 and its
- * size is row 1. Does nothing if the size is zero.
- */
-void Camera_ForwardMatrixRows(void* self, const phMat44* matrix) {
-    if (phAnyNonZero3(matrix->row[1])) {
-        const phVec4 sum = matrix->row[0] + matrix->row[2];
-        phBoundCapsule_SetCapsuleExtents(self, &sum, &matrix->row[1]);
-    }
 }
 
 // ── Packed integers ─────────────────────────────────────────────────────────

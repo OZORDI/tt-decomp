@@ -15,12 +15,10 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_statistics.hpp"
+#include "xam/xapi.h"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-namespace xact {
-uint32_t GetTickCountMs();                    // @ 0x82566F98
-}
 void pongLiveManager_EndSession(void* manager);   // @ 0x823ADD68
 extern "C" bool xam_9608_g(const void* gamer);           // @ 0x82369608 — true if the gamer can use Live
 
@@ -111,7 +109,7 @@ void PongNetExhibitionCoordinator::Update() {
         return;
     }
     if (isWatching) {
-        UpdateSpectateRequest(xact::GetTickCountMs());
+        UpdateSpectateRequest(GetTickCount());
         return;
     }
     constexpr int kIsMember = 0x1C1;   // in a gamer: of the first session
@@ -195,7 +193,7 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
     case kLookForMatch:
         if (m_pSpectateRequest == nullptr) {
             m_pSpectateRequest = SpectateRequest::Begin(-1);
-            UpdateSpectateRequest(xact::GetTickCountMs());
+            UpdateSpectateRequest(GetTickCount());
         }
         return true;
     case kMatchScoreChanged:

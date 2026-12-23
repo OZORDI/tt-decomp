@@ -88,7 +88,9 @@ struct LocalGamer {
     uint8_t  m_unk28[0x24];
     char     m_name[0x24];       // +0x4C  true length not known
     uint64_t m_xuid;             // +0x70  0: nobody
-    uint8_t  m_unk78[0x14F];
+    uint8_t  m_unk78[0x13C];
+    uint8_t  m_unk1B4;           // +0x1B4
+    uint8_t  m_unk1B5[0x12];
     uint8_t  m_unk1C7;           // +0x1C7
     uint32_t m_changeFlags;      // +0x1C8 set when something changes; readers not decompiled
     uint8_t  m_unk1CC[0x8F8];
@@ -306,6 +308,13 @@ void StoreTournamentStats(void* manager) {
 }
 
 }  // namespace
+
+/** pongLiveManager_IsGamerSignedIn @ 0x823695A8 | size: 0x60 */
+bool pongLiveManager_IsGamerSignedIn(const void* gamer) {
+    constexpr uint8_t kUnk1B4 = 0x80;       // also enough; meaning not known
+    const LocalGamer* const localGamer = static_cast<const LocalGamer*>(gamer);
+    return (localGamer->m_unk24 < 0 && localGamer->m_name[0] != '\0') || (localGamer->m_unk1B4 & kUnk1B4) != 0;
+}
 
 /**
  * pongLiveManager::~pongLiveManager @ 0x823AAE40 | size: 0x50

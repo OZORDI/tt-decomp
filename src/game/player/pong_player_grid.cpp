@@ -141,7 +141,7 @@ void pongSwingGrid::Initialize(uint8_t mode, uint8_t zone) {
  */
 void pongSwingGrid::InitializeCells(int /*columns*/, int /*rows*/, uint8_t mode) {
     static constexpr float kCornerSign[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-    const vec3 noOffset = {};
+    alignas(16) const vec3 noOffset = {};
 
     vec3 cornerA, cornerB;
     TableDims()->GetZoneCorners(mode, &cornerA, &cornerB, m_zone, 1);
@@ -159,12 +159,13 @@ void pongSwingGrid::InitializeCells(int /*columns*/, int /*rows*/, uint8_t mode)
                 cellFlat.m_centre[axis] = centre[axis];
             }
 
+            alignas(16) vec3 position = {};
+            alignas(16) vec3 positionFlat = {};
             for (int corner = 0; corner < 4; ++corner) {
                 const float fractions[2] = {
                     centre[0] + kCornerSign[corner][0] * kHalfCellSize,
                     centre[1] + kCornerSign[corner][1] * kHalfCellSize,
                 };
-                vec3 position = {}, positionFlat = {};
                 InterpolateGridPosition(fractions, mode, &position, &cornerA, &cornerB, &m_offset);
                 InterpolateGridPosition(fractions, mode, &positionFlat, &cornerA, &cornerB,
                                         &noOffset);
@@ -190,7 +191,7 @@ void pongSwingGrid::InitializeCells(int /*columns*/, int /*rows*/, uint8_t mode)
  */
 void pongSwingGrid::InitializeEdges(int /*columns*/, int /*rows*/, uint8_t mode,
                                     uint8_t includeFlat) {
-    const vec3 noOffset = {};
+    alignas(16) const vec3 noOffset = {};
     for (int line = 0; line < 4; ++line) {
         m_rowEdges[line].m_bValid = 0;
         m_columnEdges[line].m_bValid = 0;
@@ -232,7 +233,7 @@ void pongSwingGrid::InitializeEdges(int /*columns*/, int /*rows*/, uint8_t mode,
  *
  * Target of the selected cell plus the target offset.
  */
-void pongSwingGrid::UpdateTargetPosition() {
+const vec3* pongSwingGrid::UpdateTargetPosition() {
     const vec3* target = m_cells[m_column * 3 + m_row].UpdateTarget();
     m_targetPosition = {
         target->x + m_targetOffset.x,
@@ -240,6 +241,7 @@ void pongSwingGrid::UpdateTargetPosition() {
         target->z + m_targetOffset.z,
         target->_pad + m_targetOffset._pad,
     };
+    return &m_targetPosition;
 }
 
 /**
@@ -259,4 +261,28 @@ void pongSwingGrid::ClampMovementToCourtBounds(float* delta) const {
     };
     shorten(delta[0], m_unk380.x);
     shorten(delta[2], m_unk380.z);
+}
+
+/** pongSwingGrid::Construct @ 0x8219CF90 | size: 0x160 (was game_CF90) */
+pongSwingGrid* pongSwingGrid::Construct() {
+    for (pongGridCell& cell : m_cells)
+        cell.Reset();
+    for (pongGridCell& cell : m_cellsFlat)
+        cell.Reset();
+    pongGridEdge* const edgeLists[4] = {m_rowEdges, m_columnEdges, m_rowEdgesFlat,
+                                        m_columnEdgesFlat};
+    for (pongGridEdge* edges : edgeLists) {
+        for (int i = 0; i < 4; ++i) {
+            edges[i].m_start = {};
+            edges[i].m_end = {};
+            edges[i].m_bValid = 0;
+        }
+    }
+    for (vec3& value : m_unk300)
+        value = {};
+    m_mode = 0;
+    m_zone = 0;
+    m_unk3C8 = 0;
+    Initialize(0, 0);
+    return this;
 }

@@ -70,10 +70,13 @@ struct D3DDevice {
     uint32_t           m_commandWrite;           // +0x000  address of the next command
     uint32_t           m_unk04[2];
     uint32_t           m_refCount;               // +0x00C
-    uint32_t           m_unk10[(0x60 - 0x10) / 4];
+    uint64_t           m_dirtyVertexConstants;   // +0x010  one bit for 4 registers, the first ones in the highest
+    uint32_t           m_unk18[(0x60 - 0x18) / 4];
     RenderStateSetter  m_aSetRenderState[97];    // +0x060
     SamplerStateSetter m_aSetSamplerState[20];   // +0x1E4
-    uint32_t           m_unk234[(0x2888 - 0x234) / 4];
+    uint32_t           m_unk234[(0x780 - 0x234) / 4];
+    float              m_vertexConstants[256][4];  // +0x780
+    uint32_t           m_unk1780[(0x2888 - 0x1780) / 4];
     uint32_t           m_ownerThreadId;          // +0x2888
     uint32_t           m_unk288C[4];
     uint32_t           m_currentFence;           // +0x289C
@@ -107,6 +110,10 @@ struct D3DDevice {
 };
 
 extern "C" D3DDevice* g_pD3DDevice;  // @ 0x825EB988
+
+/** Shares the 128 registers of the shader processor. 0 and 0 = as usual. @ 0x82357580 */
+extern "C" void D3DDevice_SetShaderGPRAllocation(D3DDevice* pDevice, uint32_t flags, uint32_t vertexRegisters,
+                                                 uint32_t pixelRegisters);
 
 // The values the library restores after an effect that saved the state. The game changes them so
 // that they describe the current defaults. Bit n (highest first) of a pass's masks is entry n.
@@ -195,6 +202,17 @@ struct D3DResource {
     uint32_t GetMipAddress() const { return m_mipAddress & 0xFFFFF000; }
 };
 
+/** The part of a resource that a vertex or index buffer has. 20 bytes. */
+struct D3DBuffer {
+    uint32_t m_common;   // +0x00  as D3DResource
+    uint32_t m_fence;    // +0x04
+    uint32_t m_unk08;    // +0x08
+    uint32_t m_address;  // +0x0C  of a vertex buffer: bits 0-1 are 3
+    uint32_t m_size;     // +0x10  of a vertex buffer: bits 2-25, and bit 1 is set
+
+    D3DResource* AsResource() { return reinterpret_cast<D3DResource*>(this); }
+};
+
 /** What a surface or a texture level looks like. */
 struct D3DSURFACE_DESC {
     D3DFORMAT m_format;       // +0x00
@@ -269,6 +287,12 @@ uint32_t D3DResource_AddRef(D3DResource* pResource);                            
 uint32_t D3DResource_Release(D3DResource* pResource);                                      // @ 0x82352EE0
 void     D3DResource_Destroy(D3DResource* pResource);                                      // @ 0x82352708
 void     D3DResource_InvalidateGpuCache(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
+/** Waits until the GPU does not use a buffer any more, and returns the address for the processor. The library has no
+ *  public name for it. @ 0x823529E0 */
+void*    D3DBuffer_Lock(D3DBuffer* pBuffer, uint32_t fence, uint32_t reason, uint32_t flags, uint32_t address,
+                        uint32_t mipAddress, uint32_t firstByte, uint32_t size, uint32_t unk9, uint32_t unk10);
+D3DBuffer* D3DDevice_CreateVertexBuffer(uint32_t size, uint32_t usage);                    // @ 0x82353010
+D3DBuffer* D3DDevice_CreateIndexBuffer(uint32_t size, uint32_t usage, uint32_t format);    // @ 0x82353140
 void     D3DDevice_SetViewport(D3DDevice* pDevice, const D3DVIEWPORT9* pViewport);         // @ 0x82355ED0
 void     D3DDevice_SetRenderTarget(D3DDevice* pDevice, uint32_t index, D3DResource* pSurface);  // @ 0x82356290
 void     D3DDevice_SetDepthStencilSurface(D3DDevice* pDevice, D3DResource* pSurface);      // @ 0x823565F8
@@ -288,6 +312,14 @@ void     D3DDevice_SetTexture(D3DDevice* pDevice, uint32_t sampler, D3DResource*
 void     D3DDevice_Resolve(D3DDevice* pDevice, uint32_t flags, const void* pSourceRect, D3DResource* pTexture,
                            const void* pDestPoint, uint32_t level, uint32_t face, const float* pClearColor,
                            float clearZ, uint32_t clearStencil, const void* pParameters);  // @ 0x8235DD08
+void     D3DDevice_SetIndices(D3DDevice* pDevice, D3DBuffer* pIndices);                    // @ 0x82356210
+void     D3DDevice_SetStreamSource(D3DDevice* pDevice, uint32_t stream, D3DBuffer* pVertices, uint32_t offset,
+                                   uint32_t stride);                                       // @ 0x82356118
+void     D3DDevice_DrawIndexedVertices(D3DDevice* pDevice, uint32_t primitiveType, int32_t baseVertex,
+                                       uint32_t firstIndex, uint32_t indexCount);          // @ 0x82357B30
+/** Until EndExport, vertex shaders may write to the buffer. */
+void     D3DDevice_BeginExport(D3DDevice* pDevice, uint32_t flags, D3DBuffer* pBuffer);    // @ 0x82353268
+void     D3DDevice_EndExport(D3DDevice* pDevice, uint32_t flags, D3DBuffer* pBuffer);      // @ 0x823533C8
 /** Reserves room in the command buffer for vertices; null if there is none. */
 void*    D3DDevice_BeginVertices(D3DDevice* pDevice, uint32_t primitiveType, uint32_t count, uint32_t stride);  // @ 0x82357630
 void     D3DDevice_SetVertexDeclaration(D3DDevice* pDevice, D3DVertexDeclaration* pDeclaration);  // @ 0x82357400

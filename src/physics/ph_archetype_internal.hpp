@@ -7,6 +7,8 @@
 #include "rage/fiStreamBuf.h"
 #include "ph_archetype.hpp"
 
+#include "rage/fiAssetManager.hpp"
+
 #include <stdint.h>
 
 extern int   phBound_Release(void* bound, int destroyAtZero);  // drops one bound reference @ 0x8228CEE0 (was ph_CEE0)
@@ -15,11 +17,6 @@ extern "C" void  nop_8240E6D0(const char* format, ...);  // debug output, empty 
 
 extern uint8_t  g_phBoundRefCounting;  // @ 0x826064E1
 extern "C" uint32_t g_phCollisionFlags;    // @ 0x825C48E8
-
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;  // @ 0x825D0080
-extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                                     int unknown2);  // @ 0x822E3040
 
 /** Allocates and constructs an archetype; null for an unknown type or without memory. */
 rage::phArchetype* phArchetype_CreateByType(int type);

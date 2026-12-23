@@ -11,50 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void Crt_SetLastError(int32_t error);
 void XamLoaderTerminateTitle(void);
-void game_CrtFatalExit_thunk(int32_t status);   /* records an NTSTATUS as last error @ 0x8242BF10 */
-
-/**
- * CreateEventA @ 0x82566C88 | size: 0x98
- *
- * Returns a handle for NtSetEvent and NtWaitForSingleObjectEx, or NULL. Names
- * are not supported: the event is made without one.
- */
-void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name)
-{
-    (void)attributes;
-    (void)name;
-
-    HANDLE handle = NULL;
-    const NTSTATUS status =
-        NtCreateEvent(&handle, 0x1F0003, NULL,
-                      manualReset ? NotificationEvent : SynchronizationEvent,
-                      (uint32_t)initialState);
-    if (status < 0) {
-        game_CrtFatalExit_thunk(status);
-        return NULL;
-    }
-    Crt_SetLastError(0);
-    return handle;
-}
-
-/** CreateSemaphoreA @ 0x82566D28 | size: 0x98 - names are not supported. */
-void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name)
-{
-    (void)attributes;
-    (void)name;
-
-    HANDLE handle = NULL;
-    const NTSTATUS status =
-        NtCreateSemaphore(&handle, 0x1F0003, NULL, initialCount, maximumCount);
-    if (status < 0) {
-        game_CrtFatalExit_thunk(status);
-        return NULL;
-    }
-    Crt_SetLastError(0);
-    return handle;
-}
 
 /* ── Console settings ────────────────────────────────────────────────────── */
 

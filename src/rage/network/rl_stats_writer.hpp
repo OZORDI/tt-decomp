@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/network/net_io_notifier.hpp"
+#include "xam/content.h"
 
 struct netGamerId;
 
@@ -61,14 +62,7 @@ private:
     struct View {
         uint32_t m_leaderboard;      // +0x00
         int32_t  m_propertyCount;    // +0x04
-        uint32_t m_pProperties;      // +0x08  a guest address
-    };
-    /** XOVERLAPPED */
-    struct Overlapped {
-        uint32_t m_result;           // +0x00
-        uint32_t m_unk04[2];
-        uint32_t m_hEvent;           // +0x0C
-        uint32_t m_unk10[3];
+        const Property* m_pProperties;   // +0x08
     };
 
     void PrepareOverlapped();        // inlined in the original
@@ -78,10 +72,11 @@ private:
 
     rlNotifier m_handlers = {};      // +0x000
     Status     m_status = kIdle;     // +0x01C
-    uint32_t   m_hEvent = 0;         // +0x020
-    Overlapped m_overlapped;         // +0x024
-    View       m_views[kMaxRows];    // +0x040
-    Property   m_properties[kMaxProperties];   // +0x0D0
+    void*      m_hEvent = nullptr;   // +0x020
+    // The other members are only set when a write starts.
+    XOVERLAPPED m_overlapped;        // +0x024
+    View        m_views[kMaxRows];   // +0x040
+    Property    m_properties[kMaxProperties];   // +0x0D0
 };
 
 } // namespace rage

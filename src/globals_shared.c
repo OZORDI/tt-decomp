@@ -10,23 +10,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#if defined(_MSC_VER)
-#define TT_ALIGN16 __declspec(align(16))
-#error "globals_shared.c needs symbol aliases; add an MSVC version of TT_PART_OF_OBJECT"
-#else
+#include "tt_symbol_alias.h"
+
 #define TT_ALIGN16 __attribute__((aligned(16)))
-#endif
-
-#if defined(__APPLE__)
-#define TT_SYMBOL(name) "_" #name
-#else
-#define TT_SYMBOL(name) #name
-#endif
-
-/* Makes `name` a symbol for the address of `object` plus `offset` bytes. */
-#define TT_PART_OF_OBJECT(name, object, offset) \
-    __asm__(".globl " TT_SYMBOL(name) "\n.set " TT_SYMBOL(name) ", " TT_SYMBOL(object) " + " #offset "\n")
-#define TT_SAME_OBJECT(name, object) TT_PART_OF_OBJECT(name, object, 0)
 
 // ============================================================================
 // Player, ball and swing queue.
@@ -69,25 +55,6 @@ float g_ballHitTime = 0.0f;  // @ 0x8260657C
 float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are kept, see 0x82282A50
 
 // ============================================================================
-// XML field type descriptors. Only their addresses are used; each holds a guest vtable.
-// ============================================================================
-
-void* g_boolFieldType = (void*)(uintptr_t)0x8203AA10u;  // @ 0x825CAF80
-void* g_stringFieldType = (void*)(uintptr_t)0x8203AA38u;  // @ 0x825CAF88
-TT_SAME_OBJECT(g_resourceFieldType, g_stringFieldType);
-void* g_enumFieldType = (void*)(uintptr_t)0x8203AA60u;  // @ 0x825CAF90
-TT_SAME_OBJECT(g_xmlType_Int, g_enumFieldType);
-void* g_floatFieldType = (void*)(uintptr_t)0x8203AA74u;  // @ 0x825CAF94
-void* g_vec2FieldType = (void*)(uintptr_t)0x8203AA88u;  // @ 0x825CAF98
-TT_SAME_OBJECT(g_vector2FieldType, g_vec2FieldType);
-void* g_vectorFieldType = (void*)(uintptr_t)0x8203AA9Cu;  // @ 0x825CAF9C
-void* g_hitZoneFieldType = (void*)(uintptr_t)0x8203E600u;  // @ 0x825CB3E0
-void* g_swingTypeFieldType = (void*)(uintptr_t)0x8203E628u;  // @ 0x825CB3E4
-void* g_hitTipFieldType = (void*)(uintptr_t)0x82043370u;  // @ 0x825CB5B4
-void* g_serveTipFieldType = (void*)(uintptr_t)0x82043408u;  // @ 0x825CB5B8
-void* g_unlockGroupFieldType = (void*)(uintptr_t)0x8204CCFCu;  // @ 0x825CB688
-
-// ============================================================================
 // Match, network and front end.
 // ============================================================================
 
@@ -101,7 +68,8 @@ void* g_pPostPointMgr = NULL;  // @ 0x8271A2FC
 void* g_pIntensityMgr = NULL;  // @ 0x8271A308
 void* g_pMotionRangeMgr = NULL;  // @ 0x8271A30C
 void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
-void* g_pShotDataMgr = NULL;  // @ 0x8271A314  camera shot sets
+void* g_pShotDataMgr = NULL;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets
+void* g_pLogicalClipDataMgr = NULL;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
 void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
 TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
@@ -135,11 +103,10 @@ void* lbl_826065E4 = NULL;  // @ 0x826065E4  physics level; some users read a gu
 TT_SAME_OBJECT(g_playerManagerPtr, lbl_826065E4);
 TT_SAME_OBJECT(g_player_manager_ptr, lbl_826065E4);
 void* g_pCameraMgr = NULL;  // @ 0x8260641C  camera manager
-void* lbl_82606328 = NULL;  // @ 0x82606328
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* lbl_826063A4 = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
-uint32_t lbl_82606420 = 0u;  // @ 0x82606420
+const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
 void* lbl_82606600 = NULL;  // @ 0x82606600
 TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
@@ -151,7 +118,10 @@ void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
-int32_t g_pongMenuPendingState = 3;  // @ 0x825C9A6C
+int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
+TT_SAME_OBJECT(g_pongMenuPendingState, g_grmMemExportFrameCount);  // no menu code of the game reads this address
+TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
+TT_SAME_OBJECT(g_dynamicBufferCount, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
@@ -163,7 +133,7 @@ void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
 uint8_t g_bServeMeterLeft = 0;  // @ 0x8261A4D7
 void* g_pAudioManager = NULL;    // @ 0x82606410  sound manager
-uint32_t g_assetManager[0x604 / 4] = {0};  // @ 0x825D0080  fiAssetManager: 12 folders of 0x80 bytes, then the depth
+uint32_t g_assetManager[0x608 / 4] = {0};  // @ 0x825D0080  fiAssetManager: 4 roots and 8 folders of 0x80 bytes, folder depth, number of roots
 TT_ALIGN16 uint32_t lbl_8261A0C0[4] = {0};  // @ 0x8261A0C0
 TT_SAME_OBJECT(g_msgSinkTemplate, lbl_8261A0C0);
 TT_SAME_OBJECT(g_sceneResetMatrix, lbl_8261A0C0);
@@ -200,6 +170,8 @@ TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
 TT_ALIGN16 uint32_t lbl_82619AF0[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  ControllerInput per pad
 void* g_animState = NULL;  // @ 0x826063C4
 
+void* g_parManager = NULL;  // @ 0x8271A374  rage::parManager
+
 // ============================================================================
 // Physics.
 // ============================================================================
@@ -207,12 +179,10 @@ void* g_animState = NULL;  // @ 0x826063C4
 uint16_t g_phDefaultPropertyFlags = 0;  // @ 0x826065E8
 uint8_t g_phBoundRefCounting = 0;  // @ 0x826064E1
 uint8_t g_physicsDisabled = 0;  // @ 0x826064E0
-uint32_t g_phCollisionSolver = 0u;  // @ 0x8271A374
 void* g_phArchetypeMgr = NULL;  // @ 0x826065EC
 float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 float g_phRangeFactor = 1.2f;  // @ 0x825C5834
 uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
-TT_SAME_OBJECT(g_phDebugFlags, g_phCollisionFlags);
 TT_ALIGN16 const float g_identityQuatPose[8] = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB850  no rotation, no offset
 TT_ALIGN16 const float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  phAudioLock
@@ -244,6 +214,7 @@ TT_ALIGN16 const uint32_t g_phStateTransitionTable[120] = {
 int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
+void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
 const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
 uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
@@ -388,7 +359,7 @@ const uint8_t lbl_825DEE40[0x28] = {
 };  // @ 0x825DEE40  .?AVSpectatorNetworkClient@@
 
 // ============================================================================
-// Frame clock @ 0x825CAEB8. The parts also have names of their own.
+// The clock of the game, a rage::sysTimeManager (rage/time_manager.hpp). The parts also have names of their own.
 // ============================================================================
 TT_ALIGN16 float lbl_825CAEB8[24] = {
     -9.664726e-38f, 0.0f, 0.016666668f, 6e+01f,
@@ -398,9 +369,12 @@ TT_ALIGN16 float lbl_825CAEB8[24] = {
     0.0f, 0.0f, 0.0f, 0.016666668f,
     1.0f, 0.016666668f, 0.016666668f, 0.0f,
 };  // @ 0x825CAEB8
+TT_SAME_OBJECT(g_timeManager, lbl_825CAEB8);
 TT_PART_OF_OBJECT(g_cm_frameTime, lbl_825CAEB8, 0x08);  // @ 0x825CAEC0
 TT_PART_OF_OBJECT(g_cm_frameRate, lbl_825CAEB8, 0x0C);  // @ 0x825CAEC4
 TT_PART_OF_OBJECT(g_unk825CAEE0, lbl_825CAEB8, 0x28);   // @ 0x825CAEE0
+TT_PART_OF_OBJECT(g_gameTime, lbl_825CAEB8, 0x14);  // @ 0x825CAECC
+TT_PART_OF_OBJECT(g_cm_unwarpedFrameTime, lbl_825CAEB8, 0x54);  // @ 0x825CAF0C
 TT_PART_OF_OBJECT(g_audRealFrameTime, lbl_825CAEB8, 0x54);  // @ 0x825CAF0C
 
 // ============================================================================
@@ -411,6 +385,21 @@ uint32_t g_messageSinkCount = 0;        // @ 0x825F3864
 void*    g_messageSinks[256] = {0};     // @ 0x825F3868
 uint32_t g_messageSinkGroups[256] = {0};  // @ 0x825F3968
 uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
+
+// ============================================================================
+// Match, serve meter and graphics.
+// ============================================================================
+
+uint32_t g_ballTuning = 0u;       // @ 0x8271A300  guest address
+void* g_pMatchHud = NULL;         // @ 0x82606610
+void* lbl_8271A398 = NULL;        // @ 0x8271A398  settings of the effects
+float g_spinTilt = 0.0f;          // @ 0x82606498
+float g_unk825C8104 = -3.40282347e+38f;  // @ 0x825C8104
+uint8_t g_unk8260642F = 0;        // @ 0x8260642F
+int32_t g_unk82606580 = 0;        // @ 0x82606580
+int32_t g_unk8271A834 = 0;        // @ 0x8271A834
+uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
+uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
 
 // ============================================================================
 // Command line options: name, value and two more words.
@@ -427,6 +416,16 @@ const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionAlwaysWriteStats[4] = {"alwayswritestats"};  // @ 0x825D0FC8
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
+const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
+const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
+
+// ============================================================================
+// Models.
+// ============================================================================
+
+void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
+TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);

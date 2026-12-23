@@ -14,6 +14,7 @@
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_statistics.hpp"
+#include "xam/xapi.h"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -21,9 +22,6 @@ extern const char* g_optionAlwaysWriteStats[4];   // @ 0x825D0FC8 — name, valu
 }
 extern void* g_pShell;                        // @ 0x825EAB30  the game loop
 
-namespace xact {
-uint32_t GetTickCountMs();                    // @ 0x82566F98
-}
 void pongLiveManager_EndSession(void* manager);   // @ 0x823ADD68
 extern "C" bool xam_9608_g(const void* gamer);           // @ 0x82369608 — true if the gamer can use Live
 
@@ -124,7 +122,7 @@ void PongNetRoundRobinCoordinator::Reset() {
 void PongNetRoundRobinCoordinator::Update() {
     PongNetGameModeCoordinator::Update();
     if (IsLocalGamerWatching()) {
-        UpdateExternalRequest(xact::GetTickCountMs());
+        UpdateExternalRequest(GetTickCount());
         return;
     }
     if (m_sessions[kMatchSession].m_state != SessionEntry::kStarted) {
@@ -159,7 +157,7 @@ void PongNetRoundRobinCoordinator::Update() {
         }
     }
     if (m_pInternalRequest != nullptr) {
-        UpdateInternalRequest(xact::GetTickCountMs());
+        UpdateInternalRequest(GetTickCount());
     }
 }
 
@@ -354,7 +352,7 @@ bool PongNetRoundRobinCoordinator::OnEvent(const pongGameEvent& event) {
     case kWatchMatch:
         if (m_pInternalRequest == nullptr) {
             m_pInternalRequest = SpectateRequest::Begin(event.GetArgument());
-            UpdateInternalRequest(xact::GetTickCountMs());
+            UpdateInternalRequest(GetTickCount());
         }
         return true;
     case kWatchPeer:
@@ -403,7 +401,7 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
     if (match >= 0) {
         nop_8240E6D0("Requesting to spectate off of peer:%d in match:%d", spectatorIndex, match);
         m_pExternalRequest = SpectateRequest::Begin(match);
-        UpdateExternalRequest(xact::GetTickCountMs());
+        UpdateExternalRequest(GetTickCount());
     }
 }
 

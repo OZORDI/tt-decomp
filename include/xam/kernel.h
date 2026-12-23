@@ -8,6 +8,7 @@
  *
  *   kernel.c         threads' local storage, time, strings, status codes
  *   kernel_sync.c    handles, events, semaphores, threads, locks
+ *   kernel_file.c    files, see xam/kernel_file.h
  *   kernel_memory.c  physical memory and the XAM heap
  */
 
@@ -23,6 +24,8 @@ extern "C" {
 #define ERROR_SUCCESS                0
 #endif
 #define STATUS_SUCCESS               0
+#define STATUS_USER_APC              0x000000C0
+#define STATUS_ALERTED               0x00000101
 #define STATUS_TIMEOUT               0x00000102
 #define STATUS_PENDING               0x00000103
 #define STATUS_NOT_IMPLEMENTED       0xC0000002
@@ -43,6 +46,19 @@ typedef void* PVOID;
 typedef uint32_t DWORD;
 typedef int32_t NTSTATUS;
 typedef int64_t LARGE_INTEGER;
+
+typedef struct _ANSI_STRING {
+    uint16_t Length;            /* without the terminator */
+    uint16_t MaximumLength;
+    char* Buffer;
+} ANSI_STRING, *PANSI_STRING;
+
+/** The name of an object, and how to look for it. */
+typedef struct _OBJECT_ATTRIBUTES {
+    HANDLE RootDirectory;           /* +0x00  -3: the name starts with a drive; -4: named events and semaphores */
+    const ANSI_STRING* ObjectName;  /* +0x04 */
+    uint32_t Attributes;            /* +0x08  0x40: ignore case, 0x80: open it if it exists */
+} OBJECT_ATTRIBUTES;
 
 typedef enum _EVENT_TYPE {
     NotificationEvent = 0,      /* manual reset */
@@ -78,13 +94,13 @@ void ObDereferenceObject(void* Object);                           /* @ 0x82585D1
 int32_t KeSetEvent(void* Event, int32_t Increment, uint32_t Wait);     /* @ 0x825864EC */
 int32_t KeResetEvent(void* Event);                                     /* @ 0x825864DC */
 /** EventType is an EVENT_TYPE. @ 0x82585D9C */
-NTSTATUS NtCreateEvent(HANDLE* EventHandle, uint32_t DesiredAccess, void* ObjectAttributes,
+NTSTATUS NtCreateEvent(HANDLE* EventHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
                        uint32_t EventType, uint32_t InitialState);
 NTSTATUS NtSetEvent(HANDLE EventHandle, int32_t* PreviousState);       /* @ 0x8258663C */
 NTSTATUS NtClearEvent(HANDLE EventHandle);                             /* @ 0x8258669C */
 
-NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, uint32_t DesiredAccess,
-                           void* ObjectAttributes, int32_t InitialCount,
+NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
+                           int32_t InitialCount,
                            int32_t MaximumCount);                      /* @ 0x8258665C */
 NTSTATUS NtReleaseSemaphore(HANDLE SemaphoreHandle, int32_t ReleaseCount,
                             int32_t* PreviousCount);                   /* @ 0x8258666C */
@@ -97,6 +113,10 @@ NTSTATUS KeWaitForSingleObject(void* Object, uint32_t WaitReason, uint32_t WaitM
                                uint32_t Alertable, LARGE_INTEGER* Timeout);
 NTSTATUS NtWaitForSingleObjectEx(HANDLE Handle, uint32_t WaitMode, uint32_t Alertable,
                                  LARGE_INTEGER* Timeout);              /* @ 0x82585EFC */
+/** WaitType 0 waits for all, 1 for any. Returns the index of the object. @ 0x8258667C */
+NTSTATUS NtWaitForMultipleObjectsEx(uint32_t Count, const HANDLE* Handles, uint32_t WaitType,
+                                    uint32_t WaitMode, uint32_t Alertable,
+                                    LARGE_INTEGER* Timeout);
 
 /* ── Threads ─────────────────────────────────────────────────────────────── */
 
@@ -111,6 +131,15 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
 /** Ends the calling thread. @ 0x8258668C */
 void ExTerminateThread(uint32_t ExitCode);
 NTSTATUS NtResumeThread(HANDLE ThreadHandle, uint32_t* SuspendCount);  /* @ 0x825866AC */
+/** A running thread stops when it next waits or sleeps. @ 0x82585D6C */
+NTSTATUS NtSuspendThread(HANDLE ThreadHandle, uint32_t* SuspendCount);
+/** Number of the calling thread, never 0. The console keeps it in the thread block. */
+uint32_t KeGetCurrentThreadId(void);
+/** Finds threads made by ExCreateThread only. Adds a reference. @ 0x82585D3C */
+NTSTATUS ObLookupThreadByThreadId(uint32_t ThreadId, void** Thread);
+NTSTATUS ObOpenObjectByPointer(void* Object, HANDLE* Handle);          /* @ 0x82585D2C */
+/** Only recorded. Returns the old value. @ 0x82585D4C */
+int32_t KeSetBasePriorityThread(void* Thread, int32_t Increment);
 /** Only records the mask: the host schedules its own threads. @ 0x82585D7C */
 NTSTATUS KeSetAffinityThread(void* Thread, uint32_t Affinity, uint32_t* PreviousAffinity);
 NTSTATUS NtYieldExecution(void);                                       /* @ 0x8258659C */
@@ -157,6 +186,8 @@ void KeUnlockL2(void);                    /* @ 0x8258651C */
 void KeQuerySystemTime(LARGE_INTEGER* CurrentTime);
 /** Ticks per second of the host's steady clock. @ 0x825865EC */
 uint64_t KeQueryPerformanceFrequency(void);
+/** The same clock. The console reads the CPU's time base register instead. */
+uint64_t KeQueryPerformanceCounter(void);
 
 /* ── Memory ──────────────────────────────────────────────────────────────── */
 
@@ -178,12 +209,6 @@ uint32_t MmQueryAllocationSize(void* pAddress);
 uint64_t MmGetPhysicalAddress(void* BaseAddress);
 
 /* ── Strings, errors and the executable's header ─────────────────────────── */
-
-typedef struct _ANSI_STRING {
-    uint16_t Length;            /* without the terminator */
-    uint16_t MaximumLength;
-    char* Buffer;
-} ANSI_STRING, *PANSI_STRING;
 
 typedef struct _UNICODE_STRING {
     uint16_t Length;            /* in bytes, without the terminator */

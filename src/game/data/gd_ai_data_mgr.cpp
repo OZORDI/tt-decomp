@@ -28,23 +28,6 @@ float Clamp01(float value) {
     return static_cast<float>(raised - 1.0 >= 0.0 ? 1.0 : raised);
 }
 
-/** Creates the object for an XML element; one copy for each class in the original. */
-template <typename Node>
-xmlDataNode* CreateNode() {
-    return new Node;
-}
-
-/** Tells the XML reader about an element. Expanded inline in the original. */
-template <typename Node>
-void AddNodeType(XmlTree& tree, const char* elementName) {
-    XmlNodeType* const type = xmlTree_AddNodeType(&tree.m_pNodeTypes, 16);
-    char* const name = rage_strDuplicate(elementName);
-    rage_free(type->m_pName);
-    type->m_pName = name;
-    type->m_unk08 = nullptr;
-    type->m_pCreate = CreateNode<Node>;
-}
-
 }  // namespace
 
 /** gdaiDataMgr::~gdaiDataMgr @ 0x821EAA80 | size: 0x84 (was rage_AA80) */
@@ -52,29 +35,28 @@ gdaiDataMgr::~gdaiDataMgr() {
     m_comeBackLogics.Free();
     m_skillStats.Free();
     m_difficulties.Free();
-    xmlTree_Destroy(&m_tree);
 }
 
 /** gdaiDataMgr::RegisterNodeTypes @ 0x821EAB08 | size: 0x2DC (was atSingleton_AB08_g) */
 void gdaiDataMgr::RegisterNodeTypes() {
-    AddNodeType<gdaiDifficulty>(m_tree, "gdaiDifficulty");          // creator @ 0x821E9A20
-    AddNodeType<gdaiData>(m_tree, "gdaiData");                      // creator @ 0x821E89A8
-    AddNodeType<gdaiSkillStats>(m_tree, "gdaiSkillStats");          // creator @ 0x821E9E68
-    AddNodeType<gdaiComeBackLogic>(m_tree, "gdaiComeBackLogic");    // creator @ 0x821EA120
-    AddNodeType<gdaiSkillSet>(m_tree, "gdaiSkillSet");              // creator @ 0x821E97A8
-    AddNodeType<gdaiMeterLogic>(m_tree, "gdaiMeterLogic");          // creator @ 0x821E9218
-    AddNodeType<gdaiDefPos>(m_tree, "gdaiDefPos");                  // creator @ 0x821E8E08
-    AddNodeType<gdaiOffPos>(m_tree, "gdaiOffPos");                  // creator @ 0x821E9020
-    AddNodeType<gdaiShotSelection>(m_tree, "gdaiShotSelection");    // creator @ 0x821E9430
-    AddNodeType<gdaiDeficit>(m_tree, "gdaiDeficit");                // creator @ 0x821EA728
-    AddNodeType<gdaiLead>(m_tree, "gdaiLead");                      // creator @ 0x821EA908
+    m_tree.AddNodeType<gdaiDifficulty>("gdaiDifficulty");          // creator @ 0x821E9A20
+    m_tree.AddNodeType<gdaiData>("gdaiData");                      // creator @ 0x821E89A8
+    m_tree.AddNodeType<gdaiSkillStats>("gdaiSkillStats");          // creator @ 0x821E9E68
+    m_tree.AddNodeType<gdaiComeBackLogic>("gdaiComeBackLogic");    // creator @ 0x821EA120
+    m_tree.AddNodeType<gdaiSkillSet>("gdaiSkillSet");              // creator @ 0x821E97A8
+    m_tree.AddNodeType<gdaiMeterLogic>("gdaiMeterLogic");          // creator @ 0x821E9218
+    m_tree.AddNodeType<gdaiDefPos>("gdaiDefPos");                  // creator @ 0x821E8E08
+    m_tree.AddNodeType<gdaiOffPos>("gdaiOffPos");                  // creator @ 0x821E9020
+    m_tree.AddNodeType<gdaiShotSelection>("gdaiShotSelection");    // creator @ 0x821E9430
+    m_tree.AddNodeType<gdaiDeficit>("gdaiDeficit");                // creator @ 0x821EA728
+    m_tree.AddNodeType<gdaiLead>("gdaiLead");                      // creator @ 0x821EA908
 }
 
 /** gdaiDataMgr::Load @ 0x821EAED0 | size: 0x310 (was atSingleton_AED0_g) */
 void gdaiDataMgr::Load() {
     rage_debugLog("Loading AI data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/ai");
-    const bool isLoaded = xmlTree_Load(&m_tree, "aidata.xml", nullptr, 1);
+    const bool isLoaded = m_tree.Load("aidata.xml", 0, 1);
     --g_assetManager.m_folderDepth;
 
     if (isLoaded) {

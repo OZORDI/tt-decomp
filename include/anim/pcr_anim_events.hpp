@@ -145,7 +145,7 @@ struct pcrAnimObserverHash {
         uint16_t m_bucketCount = 0;
         uint16_t m_entryCount = 0;
     } m_observedByClip;              // +0x08  clip name to pcrAnimObserved*
-    XmlTree  m_tree = {};            // +0x10  owns the events
+    XmlTree  m_tree;                 // +0x10  owns the events
 
     virtual ~pcrAnimObserverHash();                // [0]  @ 0x820CF038
 };

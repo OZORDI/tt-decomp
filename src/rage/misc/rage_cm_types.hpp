@@ -117,7 +117,7 @@ struct cmPortSignature {
 
 extern "C" float g_cm_frameTime;          // @ 0x825CAEC0  1/60 in the image
 extern float g_cm_timeScale;          // @ 0x825C4958  1.0 in the image
-extern float g_cm_unwarpedFrameTime;  // @ 0x825CAF0C  1/60 in the image; used by timers that ignore the time scale
+extern "C" float g_cm_unwarpedFrameTime;  // @ 0x825CAF0C  1/60 in the image; used by timers that ignore the time scale
 
 // Time by which stateful operators advance on each update.
 inline float cmGetTimeStep() { return g_cm_frameTime * g_cm_timeScale; }
@@ -134,5 +134,6 @@ float cmEaseInOut(float t);  // @ 0x820CB768  (1 - cos(t * pi)) / 2
 
 float  cmLength(const cmVec4& v);
 cmVec4 cmNormalize(const cmVec4& v);
+float  cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned; 0 if either has no length
 
 }  // namespace rage

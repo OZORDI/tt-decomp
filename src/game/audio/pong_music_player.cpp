@@ -201,7 +201,7 @@ void pongMusicPlayer::Update() {
         }
         const pongAudioManager* const pManager = static_cast<const pongAudioManager*>(g_pAudioManager);
         const ShellView* const pShell = static_cast<const ShellView*>(g_pShell);
-        if (GetAudioLevel()->m_isUnlockable && pManager->m_unk54 && !pManager->m_isPaused && !pShell->m_unk1ED &&
+        if (GetAudioLevel()->m_isUnlockable && pManager->m_isInGame && !pManager->m_isPaused && !pShell->m_unk1ED &&
             !pShell->m_unk1EE && m_type >= kPongMusicUnlockableLow && m_type <= kPongMusicUnlockable) {
             Play(kPongMusicUnlockable, -1);
         }

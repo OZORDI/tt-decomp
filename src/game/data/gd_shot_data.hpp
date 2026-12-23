@@ -1,88 +1,122 @@
 /**
- * gd_shot_data.hpp — game data classes: shots
+ * gd_shot_data.hpp — camera shots, as read from tune/camera/shots.xml
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * gdShotName and gdShotSet are read from the disassembly. The other classes are
- * generated skeletons: vtable slots and
- * addresses are from the image, names of the slots are not. Included by
- * gd_data.hpp.
+ * A shot joins a camera and a view. Shot sets list the shots to choose from.
+ * Offsets and slot numbers are those of the original.
  */
 #pragma once
 
-#include <stdint.h>
+#include <cstdint>
 
-#include "xml_data_node.hpp"
+#include "xml_node_types.hpp"
 
-// What the shots and the shot sets have in common.
-struct gdNamedShot {
-    uint8_t m_unk00[0x10];
-    const char* m_pName;                // +0x10
+class crAnimation;
+
+/** In which levels something may be shown. Only the name of 0 is in the image. */
+enum unlockablePlayType : int32_t {
+    UL_PLAY_ALWAYS = 0,
+    UL_PLAY_UNLOCKABLE_LEVEL = 1,   // only in a level with "IsUnlockable" set
+    UL_PLAY_STANDARD_LEVEL = 2,     // only in the other levels
 };
 
-// ── gdShotData  [vtable @ 0x8203F4E4] ──────────────────────────
-struct gdShotData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdShotData();                  // [0] @ 0x821dcac8
-    virtual void PostLoadProperties();  // [2] @ 0x821dccb0 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x821dcb40 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821dcc28 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821dcb88 (was PostLoadChildren)
+/** What the depth of field is focused on. Only the name of 0 is in the image. */
+enum dofTrackingType : int32_t {
+    DOF_TRACK_NONE = 0,     // a fixed distance
+    DOF_TRACK_BALL = 1,
+    DOF_TRACK_PLAYER_B = 2, // the creature of the second player slot
+    DOF_TRACK_PLAYER_A = 3,
 };
 
-// ── gdShotDataMgr  [vtable @ 0x8203F63C] ──────────────────────────
-struct gdShotDataMgr {
-    void**      vtable;           // +0x00
+/** gdCamData — a camera.  [vtable @ 0x8204C1A4] */
+struct gdCamData final : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C5BDC;
 
-    // ── virtual methods ──
-    virtual ~gdShotDataMgr();                  // [0] @ 0x821dd908
+    // Values of m_camType. Their names are in xml_enum_types.cpp.
+    enum CamType : int32_t {
+        CAM_SWING = 0,
+        CAM_ANIMATED = 14,
+        CAM_ANIMATED_BALL_TRACKER = 15,
+        CAM_ANIMATED_POSZ_TRACKER = 16,
+        CAM_ANIMATED_NEGZ_TRACKER = 17,
+        CAM_REPLAY = 18,
+        CAM_TYPE_COUNT = 19,
+    };
+    static constexpr int kAnimTypeCount = 5;        // 0 is ANIM_STRAIGHT
+    static constexpr int kTrackingTypeCount = 10;   // 0 is TRACK_NONE
+
+    ~gdCamData() override;                          // [0]  @ 0x82217858
+    void PostLoadProperties() override;             // [2]  @ 0x82217BA0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x822178D0
+    void RegisterFields() override;                 // [21] @ 0x822179F8
+    const char* GetTypeName() const override;       // [22] @ 0x82217918
+
+    char*        m_pName = nullptr;                 // +0x10  "CamName"
+    int32_t      m_camType = -1;                    // +0x14  "CamType"
+    int32_t      m_subCamType = -1;                 // +0x18  "SubCamType"
+    char*        m_pAnimName = nullptr;             // +0x1C  "AnimName"
+    crAnimation* m_pAnimation = nullptr;            // +0x20
+    int32_t      m_animType = 0;                    // +0x24  "AnimType"
+    int32_t      m_trackingType = 0;                // +0x28  "TrackingType"
+    int32_t      m_dofTrackingType = DOF_TRACK_NONE;    // +0x2C  "DOFTrackingType"
+    float        m_dofFocalPlaneDistance = 9.0f;    // +0x30  "DOFFocalPlaneDist"
+    float        m_dofFalloffRange = 10.0f;         // +0x34  "DOFFalloffRange", negative: no depth of field
+    float        m_dofBlurMax = 0.7f;               // +0x38  "DOFBlurMax"
+    int32_t      m_unlockablePlayType = UL_PLAY_ALWAYS; // +0x3C  "UnlockablePlayType"
+    bool         m_isSideNegZ = false;              // +0x40  "SideNegZ"
+    char*        m_pTuningFileName = nullptr;       // +0x44  "TuningFileName"
 };
 
-// ── gdShotMultiSet  [vtable @ 0x8203F45C] ──────────────────────────
-struct gdShotMultiSet {
-    void**      vtable;           // +0x00
+/** gdViewData — a view.  [vtable @ 0x8204C29C] */
+struct gdViewData final : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C5B54;
 
-    // ── virtual methods ──
-    virtual ~gdShotMultiSet();                  // [0] @ 0x821dd428
-    virtual void PostLoadChildren();  // [3] @ 0x821dd5c0 (was vfn_3)
-    virtual void IsType();              // [20] @ 0x821dd4a0 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821dd038 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821dd4f8 (was PostLoadChildren)
-    virtual void vfn_24();  // [24] @ 0x821dd750
-    virtual void vfn_25();  // [25] @ 0x821dd770
-    virtual void vfn_26();  // [26] @ 0x821dd790
-    virtual void vfn_27();  // [27] @ 0x821dd7b0
-    virtual void vfn_28();  // [28] @ 0x821dd7d0
-    virtual void vfn_29();  // [29] @ 0x821dd7f0
-    virtual void vfn_30();  // [30] @ 0x821dd850
-    virtual void vfn_31();  // [31] @ 0x821dd8a0
+    ~gdViewData() override;                         // [0]  @ 0x82217D60
+    void PostLoadProperties() override;             // [2]  @ 0x82217F68
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x82217DC8
+    void RegisterFields() override;                 // [21] @ 0x82217EB8
+    const char* GetTypeName() const override;       // [22] @ 0x82217E10
+
+    char* m_pName = nullptr;                        // +0x10  "ViewName"
+    bool  m_isOnSidePosZ = true;                    // +0x14  "OnSidePosZ"
+    float m_nearAlpha = 1.0f;                       // +0x18  "NearAlpha"
+    float m_farAlpha = 1.0f;                        // +0x1C  "FarAlpha"
 };
 
-// ── gdShotName  [vtable @ 0x8203F54C] ──────────────────────────
-// A "gdShotName" element: names one camera shot of the set it is in.
-struct gdShotName : public xmlDataNode {
-    char* m_pName = nullptr;            // +0x10  "Name"
+/** gdShotData — a shot.  [vtable @ 0x8203F4E4] */
+struct gdShotData final : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C7514;
+
+    ~gdShotData() override;                         // [0]  @ 0x821DCAC8
+    void PostLoadProperties() override;             // [2]  @ 0x821DCCB0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCB40
+    void RegisterFields() override;                 // [21] @ 0x821DCC28
+    const char* GetTypeName() const override;       // [22] @ 0x821DCB88
+
+    char*       m_pName = nullptr;                  // +0x10  "Name"
+    char*       m_pCamName = nullptr;               // +0x14  "CamName"
+    char*       m_pViewName = nullptr;              // +0x18  "ViewName"
+    int32_t     m_camIndex;                         // +0x1C  set by gdShotDataMgr::Load, like the rest
+    int32_t     m_viewIndex;                        // +0x20
+    gdCamData*  m_pCam = nullptr;                   // +0x24
+    gdViewData* m_pView = nullptr;                  // +0x28
+};
+
+/** gdShotName — names one shot of the set it is in.  [vtable @ 0x8203F54C] */
+struct gdShotName final : public xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C7518;
 
     ~gdShotName() override;                         // [0]  @ 0x821DCD20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DCD88
     void RegisterFields() override;                 // [21] @ 0x821DCE60
     const char* GetTypeName() const override;       // [22] @ 0x821DCDD0 (was GetKey)
+
+    char* m_pName = nullptr;                        // +0x10  "Name"
 };
 
-// ── gdShotSet  [vtable @ 0x8203F5B4] ──────────────────────────
-// A list of camera shots, with the one in use. gdShotMultiSet overrides most
-// of these methods, so they are all virtual.
+/** gdShotSet — a list of shots, with the one in use.  [vtable @ 0x8203F5B4] */
 struct gdShotSet : public xmlDataNode {
-    char* m_pName = nullptr;            // +0x10  "Name"
-    uint8_t m_bCanUserCycle = 0;        // +0x14  "CanUserCycle"
-    gdShotName** m_ppShotNames = nullptr;   // +0x18  the children that are gdShotName nodes
-    uint16_t m_shotNameCount = 0;       // +0x1C
-    uint16_t m_shotNameCapacity = 0;    // +0x1E
-    int32_t* m_pShotIndices = nullptr;  // +0x20  indices into the shot list, -1: no such shot
-    uint16_t m_shotIndexCount = 0;      // +0x24
-    uint16_t m_shotIndexCapacity = 0;   // +0x26
-    int32_t m_current = 0;              // +0x28
+    static constexpr uint32_t kTypeId = 0x825C751C;
 
     ~gdShotSet() override;                          // [0]  @ 0x821DCE80 (body 0x821DCED0)
     void PostLoadChildren() override;               // [3]  @ 0x821DD0A0 (was OnChildrenLoaded)
@@ -90,7 +124,7 @@ struct gdShotSet : public xmlDataNode {
     void RegisterFields() override;                 // [21] @ 0x821DD038
     const char* GetTypeName() const override;       // [22] @ 0x821DCF88 (was GetKey)
     virtual int32_t GetShotCount() const;           // [23] @ 0x821DD1D8
-    virtual gdNamedShot* GetShot(int32_t position) const;           // [24] @ 0x821DD1E0
+    virtual gdShotData* GetShot(int32_t position) const;            // [24] @ 0x821DD1E0
     virtual int32_t GetShotIndex(int32_t position) const;           // [25] @ 0x821DD218
     virtual const char* GetShotName(int32_t position) const;        // [26] @ 0x821DD228
     virtual int32_t GetCurrentShotIndex() const;    // [27] @ 0x821DD268
@@ -98,19 +132,55 @@ struct gdShotSet : public xmlDataNode {
     virtual void SetCurrent(int32_t position);      // [29] @ 0x821DD318
     virtual void FindShots();                       // [30] @ 0x821DD320
     virtual bool SelectNext();                      // [31] @ 0x821DD3C8
+
+    /** The position of the shot with this name in the set, or -1. @ 0x821DD298 */
+    int32_t FindPosition(const char* pShotName) const;
+
+    char*                 m_pName = nullptr;        // +0x10  "Name"
+    bool                  m_canUserCycle = false;   // +0x14  "CanUserCycle"
+    xmlArray<gdShotName*> m_shotNames;              // +0x18  the children that are gdShotName nodes
+    xmlArray<int32_t>     m_shotIndices;            // +0x20  indices into the shot list, -1: no such shot
+    int32_t               m_current = 0;            // +0x28
 };
 
-// All shots and shot sets, object at *0x8271A314. It is gdShotDataMgr by the
-// way it is used; only these two lists are known.
-struct gdShotListsView {
-    uint8_t m_unk00[0x24];
-    gdNamedShot** m_ppShots;            // +0x24
-    uint16_t m_shotCount;               // +0x28
-    uint16_t m_shotCapacity;            // +0x2A
-    gdNamedShot** m_ppShotSets;         // +0x2C
-    uint16_t m_shotSetCount;            // +0x30
-    uint16_t m_shotSetCapacity;         // +0x32
+/** gdShotMultiSet — a set of shot sets that change shots together.  [vtable @ 0x8203F45C] */
+struct gdShotMultiSet final : public gdShotSet {
+    static constexpr uint32_t kTypeId = 0x825C7520;
+
+    void PostLoadChildren() override;               // [3]  @ 0x821DD5C0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DD4A0
+    const char* GetTypeName() const override;       // [22] @ 0x821DD4F8
+    int32_t GetShotCount() const override { return m_shotCount; }   // [23] @ 0x82488838, shared code
+    gdShotData* GetShot(int32_t position) const override;           // [24] @ 0x821DD750
+    int32_t GetShotIndex(int32_t position) const override;          // [25] @ 0x821DD770
+    const char* GetShotName(int32_t position) const override;       // [26] @ 0x821DD790
+    int32_t GetCurrentShotIndex() const override;   // [27] @ 0x821DD7B0
+    const char* GetCurrentShotName() const override;    // [28] @ 0x821DD7D0
+    void SetCurrent(int32_t position) override;     // [29] @ 0x821DD7F0
+    void FindShots() override;                      // [30] @ 0x821DD850
+    bool SelectNext() override;                     // [31] @ 0x821DD8A0
+
+    int32_t              m_shotCount = -1;          // +0x2C  that of the smallest set
+    int32_t              m_currentSet = -1;         // +0x30
+    xmlArray<gdShotSet*> m_sets;                    // +0x34
 };
 
-int32_t FindShot(const gdShotListsView* lists, const char* name);       // @ 0x821DDAF0
-int32_t FindShotSet(const gdShotListsView* lists, const char* name);    // @ 0x821DDB70
+/** gdShotDataMgr — all of shots.xml. The object is at *0x8271A314.  [vtable @ 0x8203F63C] */
+struct gdShotDataMgr {
+    virtual ~gdShotDataMgr();                       // [0] @ 0x821DD908, body 0x821DD958
+
+    void AddNodeTypes();                            // @ 0x821DDBF0
+    void Load();                                    // @ 0x821DDD90
+
+    // The index of the entry with this name, or -1.
+    int32_t FindCam(const char* pName) const;       // @ 0x821DD9F0
+    int32_t FindView(const char* pName) const;      // @ 0x821DDA70
+    int32_t FindShot(const char* pName) const;      // @ 0x821DDAF0
+    int32_t FindShotSet(const char* pName) const;   // @ 0x821DDB70
+
+    XmlTree               m_tree;                    // +0x04
+    xmlArray<gdCamData*>  m_cams;                   // +0x14
+    xmlArray<gdViewData*> m_views;                  // +0x1C
+    xmlArray<gdShotData*> m_shots;                  // +0x24
+    xmlArray<gdShotSet*>  m_shotSets;               // +0x2C
+};

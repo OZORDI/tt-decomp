@@ -10,30 +10,7 @@
 
 #include <cstdint>
 
-#include "game/data/xml_data_node.hpp"
-
-struct XmlTree;
-
-/** An array that is allocated once for a known number of entries. */
-template <typename T>
-struct gdCSArray {
-    T*       m_pData = nullptr;     // +0x00
-    uint16_t m_count = 0;           // +0x04
-    uint16_t m_capacity = 0;        // +0x06
-
-    gdCSArray() = default;
-    gdCSArray(const gdCSArray&) = delete;
-    gdCSArray& operator=(const gdCSArray&) = delete;
-    ~gdCSArray() { delete[] m_pData; }
-
-    void Allocate(uint32_t capacity) {
-        m_pData = capacity != 0 ? new T[capacity]() : nullptr;
-        m_capacity = static_cast<uint16_t>(capacity);
-    }
-    void Append(const T& value) { m_pData[m_count++] = value; }
-    T& operator[](int index) { return m_pData[index]; }
-    const T& operator[](int index) const { return m_pData[index]; }
-};
+#include "game/data/xml_node_types.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Camera shots of an animation
@@ -66,7 +43,7 @@ struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C6F0
     const char* GetTypeName() const override;       // [22] @ 0x8240C748 (was GetKey)
 
-    gdCSArray<gdCSCharCamShotName*> m_shots;        // +0x28
+    xmlArray<gdCSCharCamShotName*> m_shots;        // +0x28
 };
 
 /** A shot that does not depend on a character.  [vtable @ 0x82077024] */
@@ -95,7 +72,7 @@ struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DEB8
     const char* GetTypeName() const override;       // [22] @ 0x8240DF10 (was GetKey)
 
-    gdCSArray<gdCSCamAnimShotName*> m_shots;        // +0x24
+    xmlArray<gdCSCamAnimShotName*> m_shots;        // +0x24
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -114,8 +91,8 @@ struct gdCSCamAnimNames : public xmlDataNode {
     /** Null when no shot qualifies. @ 0x8240E3D8 */
     gdCSCamAnimShotName* FindRandShot(bool noRepeat);
 
-    gdCSArray<gdCSCamAnimShotName*> m_shots;        // +0x10
-    gdCSArray<bool> m_isShotUsed;                   // +0x18
+    xmlArray<gdCSCamAnimShotName*> m_shots;        // +0x10
+    xmlArray<bool> m_isShotUsed;                   // +0x18
 };
 
 /** One animation of a character, with the camera shots that go with it.  [vtable @ 0x82076D4C] */
@@ -143,8 +120,8 @@ struct gdCSCharAnimData : public xmlDataNode {
     float   m_emoteMin = -1.0f;             // +0x48  "EmoteMin"  only used while the emotion of the
     float   m_emoteMax = 1.0f;              // +0x4C  "EmoteMax"  character is in this range
     bool    m_isEmotionIgnored = false;     // +0x50  "IgnoreEmotion"
-    gdCSArray<gdCSCharCamShotName*> m_shots;        // +0x54
-    gdCSArray<bool> m_isShotUsed;                   // +0x5C
+    xmlArray<gdCSCharCamShotName*> m_shots;        // +0x54
+    xmlArray<bool> m_isShotUsed;                   // +0x5C
 };
 
 /** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4] */
@@ -163,9 +140,9 @@ struct gdCSCharAnimNames : public xmlDataNode {
      */
     gdCSCharAnimData* FindRandAnimData(int playerId, bool noRepeat);
 
-    gdCSArray<gdCSCharAnimData*> m_anims;           // +0x10
-    gdCSArray<bool> m_isInEmotionRange;             // +0x18
-    gdCSArray<bool> m_isAnimUsed;                   // +0x20
+    xmlArray<gdCSCharAnimData*> m_anims;           // +0x10
+    xmlArray<bool> m_isInEmotionRange;             // +0x18
+    xmlArray<bool> m_isAnimUsed;                   // +0x20
     int32_t m_lastAnim = -1;                        // +0x28
 };
 

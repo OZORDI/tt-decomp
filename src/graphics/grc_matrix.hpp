@@ -1,0 +1,20 @@
+/**
+ * grc_matrix.hpp — Products and inverses of matrices whose vectors are rows
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include "game/camera/camera_viewport.hpp"
+
+/** Inverse of a matrix with a translation, whatever its axes are. The result stays as it was if there is none.
+ *  @ 0x820D7B90 */
+void grcInvert(rage::cmMatrix34& result, const rage::cmMatrix34& matrix);
+/** The same in place. @ 0x820D7B30 */
+void grcInvert(rage::cmMatrix34& matrix);
+
+/** pResult = pVector * matrix, four components each. @ 0x8223ECB0 */
+void grcTransform(float* pResult, const float* pVector, const cameraMatrix44& matrix);
+/** result = left * right. @ 0x8223EFA8 */
+void grcMultiply(cameraMatrix44& result, const cameraMatrix44& right, const cameraMatrix44& left);
+/** left = left * right. @ 0x8223ED88 */
+void grcMultiply(cameraMatrix44& left, const cameraMatrix44& right);

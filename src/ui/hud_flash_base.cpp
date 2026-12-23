@@ -15,7 +15,10 @@
 #include <cstring>
 
 #include "../game/pong_render.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/resource_memory.hpp"
+#include "rage/time_manager.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
@@ -27,20 +30,6 @@ extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in th
 extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
 extern "C" void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_sysIpcReleaseSema"); // @ 0x82566DC0
 
-// Asset path stack: folder names of 0x80 bytes each, then the current depth.
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;          // +0x600
-};
-extern fiAssetManager g_assetManager;                                           // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
-extern void fiAssetManager_BuildPath(fiAssetManager* manager, char* out, int outSize,
-                                     const char* name, const char* extension, int unk); // @ 0x822E2B50
-
-// Loads a resource file and returns its root object. The two outputs go to
-// flashResource_InitFixup below. @ 0x820F9380
-extern FlashMovieFile* flashResource_Load(const char* path, int resourceVersion,
-                                          uint32_t* outA, uint32_t* outB);
 struct FlashResourceFixup { uint8_t m_data[0x60]; };                            // stack object at sp+0x60
 extern void flashResource_InitFixup(FlashResourceFixup* fixup, void* resource, uint32_t a, uint32_t b); // @ 0x82188190
 extern void flashResource_ApplyFixup(FlashMovieFile* movie, FlashResourceFixup* fixup);                 // @ 0x823F9EA0
@@ -59,7 +48,6 @@ struct datRefCounted {
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;       // @ 0x825CAF0C, a writable global in the original
 
 // The render thread object hangs off gameLoop+0x22C while it exists. Its
 // "flash sema" handle is at +0x34.
@@ -94,38 +82,7 @@ FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t pool
       m_poolCount3(poolCount),
       m_poolBytes(poolBytes),
       m_unk1C(0) {
-    SetName(name);
-}
-
-FlashMovieInfo::~FlashMovieInfo() {
-    delete[] m_pName;
-}
-
-/** FlashMovieInfo::SetName @ 0x8224D370 | size: 0x68 */
-void FlashMovieInfo::SetName(const char* name) {
-    m_nameLength = 0;
-    if (name != nullptr) {
-        AppendName(name, static_cast<int>(strlen(name)));
-    }
-}
-
-/** FlashMovieInfo::AppendName @ 0x8223A8D0 | size: 0xA8 */
-void FlashMovieInfo::AppendName(const char* text, int length) {
-    const int needed = m_nameLength + length + 1;
-    if (needed > m_nameCapacity) {
-        const int newCapacity = (needed + 15) & ~15;
-        char* newName = new char[newCapacity];
-        if (m_pName != nullptr) {
-            memcpy(newName, m_pName, m_nameCapacity);
-        }
-        m_nameCapacity = static_cast<uint16_t>(newCapacity);
-        delete[] m_pName;
-        m_pName = newName;
-    }
-
-    memcpy(m_pName + m_nameLength, text, length);
-    m_pName[m_nameLength + length] = '\0';
-    m_nameLength = static_cast<uint16_t>(m_nameLength + length);
+    m_name.Set(name);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -184,12 +141,13 @@ void hudFlashBase::Load(int resourceVersion) {
         fiAssetManager_BuildPath(&g_assetManager, builtPath, sizeof(builtPath), movieName, "swf", 0);
 
         snprintf(resourcePath, sizeof(resourcePath), "%s/%s", "$/resource/flash", movieName);
-        uint32_t loadResultA;
-        uint32_t loadResultB;
-        m_pMovieFile = flashResource_Load(resourcePath, resourceVersion, &loadResultA, &loadResultB);
+        uint32_t resourceBase;
+        uint32_t resourceSize;
+        m_pMovieFile = static_cast<FlashMovieFile*>(
+            rage_LoadResource(resourcePath, resourceVersion, &resourceBase, &resourceSize));
         if (m_pMovieFile != nullptr) {
             FlashResourceFixup fixup;
-            flashResource_InitFixup(&fixup, m_pMovieFile, loadResultA, loadResultB);
+            flashResource_InitFixup(&fixup, m_pMovieFile, resourceBase, resourceSize);
             flashResource_ApplyFixup(m_pMovieFile, &fixup);
             flashResource_FreeFixup(&fixup);
         }
@@ -226,7 +184,7 @@ void hudFlashBase::AdvanceOneFrame() {
 
 /** hudFlashBase::Update @ 0x8231EFD0 | size: 0x1C */
 void hudFlashBase::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 }
 
 /** hudFlashBase::Advance @ 0x822EB058 | size: 0x8C */

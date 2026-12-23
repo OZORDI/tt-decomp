@@ -215,8 +215,6 @@ struct phInst {
     void* GetUnkCC();
     uint32_t GetErrorCode();
     int GetPhysicsLayer();
-    int StoreSize(int* outSize);
-    int StoreSizeConstant(uint32_t* outSize);
     int GetDescriptorStorageSize(uint32_t* outSize);
 
     void ForwardSlot23(void* arg);
@@ -266,8 +264,6 @@ struct phInstBehavior {
 // Free functions defined in ph_instances.cpp.
 void phInst_D020_w(void* container);
 void phInst_5910_p39(void* object);
-int phInst_5938_p39(void* object, uint32_t* outSize);
-int phInst_5980_p39(void* params, void* allocator, uint32_t* outObject);
 void phInst_6158_p39(void* object);
 int phInst_9070_p42(const void* object, uint32_t* outSize);
 void phInst_92F8_p42(void* a, void* b, void* c, void* d, void* e);

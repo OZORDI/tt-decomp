@@ -2,6 +2,7 @@
  * rage_cm_logic.cpp — comparison, boolean, selection and reference operators.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage_cm_block.hpp"
 #include "rage_cm_math.hpp"
 #include "rage_cm_value_set.hpp"
 
@@ -329,6 +330,10 @@ void cmTunable::EvaluateFloat(float* pOut) {
 /** cmTunable::EvaluateInteger @ 0x8227AFD8 */
 void cmTunable::EvaluateInteger(int32_t* pOut) {
     *pOut = m_pTuningSet->GetValue(m_index)->m_int;
+}
+
+const cmNodePort& cmControlRef::GetControl() const {
+    return (*m_pBlock->m_pPorts)[m_index];
 }
 
 /** cmControlRef::EvaluatePointer @ 0x8227CD68 */
