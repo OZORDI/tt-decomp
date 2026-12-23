@@ -26,6 +26,7 @@
 #include "drill/help_tips.hpp"
 #include "game/char_view.hpp"
 #include "game/gd_cutscene.hpp"
+#include "game/gm_scene_graph.hpp"
 #include "game/pong_frontend.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "graphics/fx_ball_trail.hpp"
@@ -59,7 +60,6 @@
 #include "rage/swf_internal.hpp"
 #include "rage/sys_param.hpp"
 #include "save/mc_memcard.hpp"
-#include "scene/sg_scene_graph.hpp"
 #include "screen_capture.hpp"
 #include "screen_transition.hpp"
 #include "ui/console_banner.hpp"
@@ -388,12 +388,12 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
         g_pConsoleBanner->Load();
     }
 
-    sgSceneGraph_Create();
-    if (!sgSceneGraph_Load(g_pSceneGraph)) {
+    g_pSceneGraph = new gmSceneGraph;
+    if (!g_pSceneGraph->Load()) {
         nop_8240E6D0("Could not initialize scene graph");
         return;
     }
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pReset);
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
 }
 
 /** Written out for both screens in the original. The event was made by the screen. */
@@ -487,8 +487,8 @@ void pongShell::DestroyStates() {
 
     delete static_cast<pongGraphicsManager*>(g_phShadowState);
     DeleteAndClear(g_pTournamentData);
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pTerminate);
-    sgSceneGraph_ScalarDtor(g_pSceneGraph, 1);
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pTerminate);
+    delete g_pSceneGraph;
     g_pSceneGraph = nullptr;
     DeleteAndClear(g_pSaveFile);
     delete static_cast<pongAudioManager*>(g_pAudioManager);

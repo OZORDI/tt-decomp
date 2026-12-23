@@ -31,6 +31,6 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender);
 /** Fades from the frame kept at +0x40 to `frame`; returns the result. @ 0x820CC5A8 */
 AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);
 /** @ 0x820CD738 */
-int   pongBlender_D738(pongPlayerState* blender);
+int   pongBlender_IsPlayingAlternative(pongPlayerState* blender);
 /** Place of a ball held in the hand. @ 0x820CE090 */
 void  pongBlender_GetHeldBallMatrix(pongPlayerState* blender, phMat44* outMatrix);

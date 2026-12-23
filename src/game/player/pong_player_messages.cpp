@@ -22,6 +22,10 @@
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/camera/match_camera.hpp"
+#include "game/creature/pong_creature.hpp"
 
 #include <cmath>
 
@@ -35,7 +39,7 @@ extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
-extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
+extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
 extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // @ 0x820CC490
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
@@ -206,8 +210,7 @@ void HandleOpponentHit(pongPlayer* player) {
         aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
         if (!IsServe(player->m_inputSlotIdx))
             ai->m_unk4E0 = 1;
-        const int32_t index = FieldAt<int32_t>(g_pPlayerMgr, player->m_inputSlotIdx == 0 ? 0x88 : 0x84);
-        const pongPlayer* const opponent = ReadGuestPtr<pongPlayer>(g_pPlayerMgr, 0x74 + 4 * index);
+        const pongPlayer* const opponent = reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0));
         const vec3& spin = ShotEntry(opponent->m_inputSlotIdx)->m_spinAxis;
         const float right = Above(spin.x), left = Below(spin.x);
         const float up = Above(spin.y), down = Below(spin.y);
@@ -217,7 +220,7 @@ void HandleOpponentHit(pongPlayer* player) {
     }
     pongPlayer_SetPlayMode(player, 1);
     if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 1)
-        pongPlayer_62C0_g(player, 0);
+        pongPlayer_SetOpponentUnk86(player, 0);
     player->m_unk196C = 0;
 }
 
@@ -461,7 +464,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x820: {
         const uint8_t isServer = IsAbout(message, player);
         player->m_unk18CA = isServer;
-        FieldAt<uint8_t>(ReadGuestPtr<void>(g_pCameraMgr, 0x30), 0x200 + slot) = isServer;
+        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isTossing[slot] = isServer;
         break;
     }
     case 0x821:  // the ball of a serve was hit

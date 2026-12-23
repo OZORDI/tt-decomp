@@ -182,7 +182,7 @@ fxReticle::fxReticle(const rage::ResourceMap& map)
     g_pGrcTextureFactory->PlaceTexture(map, &m_pActualTexture, 1);
 }
 
-/** fxReticle::~fxReticle @ 0x823846B0 | size: 0xCC (was rage_46B0_1). The deleting destructor is 0x82384588. */
+/** fxReticle::~fxReticle @ 0x823846B0 | size: 0xCC (was rage_46B0_1). The deleting destructor is 0x82384588. The entry of the second base is 0x823856D8. */
 fxReticle::~fxReticle() {
     m_pIdealTexture->Release();
     m_pIdealTexture = nullptr;

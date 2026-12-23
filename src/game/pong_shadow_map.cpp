@@ -29,6 +29,7 @@
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
+#include "game/data/gd_level_data.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;

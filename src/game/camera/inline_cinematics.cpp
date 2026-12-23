@@ -231,7 +231,7 @@ pongInlineCinematics::pongInlineCinematics() {
     g_pInlineCinematics = this;
 }
 
-/** pongInlineCinematics::~pongInlineCinematics @ 0x82169658 | size: 0x80 */
+/** pongInlineCinematics::~pongInlineCinematics @ 0x82169658 | size: 0x80. The entry of the message sink is 0x8216BBE8. */
 pongInlineCinematics::~pongInlineCinematics() {
     g_pInlineCinematics = nullptr;
 }
@@ -246,13 +246,8 @@ const char* pongInlineCinematics::GetTypeName() const {
     return "pongInlineCinematics";
 }
 
-/** pongInlineCinematics::CreateObject @ 0x821694C0 | size: 0x64 */
-xmlNode* pongInlineCinematics::CreateObject() {
-    return new pongInlineCinematics;
-}
-
-/** pongInlineCinematics::Create @ 0x821696D8 | size: 0x140 */
-void pongInlineCinematics::Create() {
+/** pongInlineCinematics::Initialize @ 0x821696D8 | size: 0x140 */
+void pongInlineCinematics::Initialize() {
     RegisterMessageSink(this, 0x307);
     postPointMgr* const pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
     RegisterMessageSink(pManager, 0x82);
@@ -406,7 +401,7 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
 
 /** pongInlineCinematics::HandleServe @ 0x82169E00 | size: 0x508 */
 bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
-    const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     const bool hasServeScenes = shot == 0 || shot == 1 || shot == 2;
     if (!hasServeScenes || IsSpectator() || IsReplay()) {
         return true;
@@ -507,7 +502,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         const float netTime = sample.m_time;
         cmVec4 position = ToVector(sample.m_position);
         const auto isShotFromEnd = [] {
-            const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+            const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
             return shot == 2 || shot == 5;
         };
 

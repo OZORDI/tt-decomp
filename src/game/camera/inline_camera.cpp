@@ -181,7 +181,7 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
 
 /** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C (was pongCameraMgr_2F00) */
 bool inlineCinematicClock::Load(const inlineCinematicRequest* pRequest) {
-    const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     GetMatchCamera()->SelectTuning(
         shot, pRequest->m_type, pRequest->m_isNear, pRequest->m_isBack, pRequest->m_speed);
 

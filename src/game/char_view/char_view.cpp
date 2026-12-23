@@ -19,6 +19,8 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/level/lvl_level.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
 #include "physics/ph_world.hpp"
@@ -64,13 +66,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-struct BackgroundsView {
-    uint8_t m_unk00[0x40];
-    void*   m_pBackground40;                // +0x40
-    uint8_t m_unk44[8];                     // +0x44
-    void*   m_pBackground4C;                // +0x4C  used while the game loop clears the colour buffer
-};
 
 pongAudioManager* GetSoundManager() {
     return static_cast<pongAudioManager*>(g_pAudioManager);
@@ -249,9 +244,7 @@ void pongCharViewContext::OnUpdate() {
         UpdateSlotPlayer(i);
         m_isSlotVisible[i] = IsSlotInView(i) || m_slotStates[i] == SLOT_LOADED;
     }
-    PlayerManagerView* const players = GetPlayerManager();
-    using UpdatePlayers = void (*)(PlayerManagerView*, const uint8_t* visibleSlots, int slotCount);
-    reinterpret_cast<UpdatePlayers>(players->m_pVtable[31])(players, m_isSlotVisible, SLOT_COUNT);
+    GetPlayerManager()->UpdatePlayers(reinterpret_cast<const bool*>(m_isSlotVisible), SLOT_COUNT);
 
     // The camera looks at the origin. The original points it to a matrix on the stack.
     static const rage::cmMatrix34 kTarget = {
@@ -293,11 +286,9 @@ void pongCharViewContext::OnDraw() {
         m_pHud->Draw();
     }
 
-    const BackgroundsView* const backgrounds = static_cast<const BackgroundsView*>(g_pLevelMgr);
-    void* const background =
-        g_pShell->m_bClearColor ? backgrounds->m_pBackground4C : backgrounds->m_pBackground40;
-    using DrawBackground = void (*)(void*);
-    reinterpret_cast<DrawBackground>((*static_cast<void***>(background))[29])(background);
+    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    level->Draw();
 
     bool isDrawn = false;
     for (int i = 0; i < SLOT_COUNT; ++i) {

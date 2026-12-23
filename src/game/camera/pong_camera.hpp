@@ -9,7 +9,7 @@
 
 #include "camera_viewport.hpp"
 #include "cm_cam_actions.hpp"
-#include "game/data/xml_data_node.hpp"
+#include "scene/sg_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 #include "pong_cm_camera.hpp"
@@ -166,7 +166,7 @@ public:
 /**
  * pongCameraMgr — vtables @ 0x82035E24 and 0x82035EA8, 0x3C bytes.
  */
-class pongCameraMgr : public xmlDataNode, public pongMessageSink {
+class pongCameraMgr : public sgNode, public pongMessageSink {
 public:
     static constexpr int kFrameCount = 2;
 
@@ -176,17 +176,16 @@ public:
         kCameraCount = 2,
     };
 
-    /** Creates the manager for the reader of game data. @ 0x82165840 */
-    static xmlNode* CreateObject();
-
+    /** Also becomes g_pCameraMgr. Expanded inline in the original. */
+    pongCameraMgr();
     ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through pongMessageSink 0x82166DB8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)
-    virtual void Create();                                // [23] @ 0x82165960
-    virtual void Terminate();                             // [24] @ 0x82165F30 (was Destroy)
-    virtual void Reset();                                 // [25] @ 0x82166068
-    virtual void Update();                                // [27] @ 0x82166118
+    void Initialize() override;                           // [23] @ 0x82165960
+    void Terminate() override;                            // [24] @ 0x82165F30 (was Destroy)
+    void Reset() override;                                // [25] @ 0x82166068
+    void Update() override;                               // [27] @ 0x82166118
 
     /** Follows the ball, the rally and the scenes. [1] of the second vtable, @ 0x82166678 */
     void OnMessage(const pongMessage* pMessage) override;

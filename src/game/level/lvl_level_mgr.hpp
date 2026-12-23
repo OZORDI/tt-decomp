@@ -7,7 +7,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../../scene/sg_node.hpp"
+#include "game/match/pong_context.hpp"
+#include "scene/sg_node.hpp"
 
 struct gdLevelData;
 class grcTextureReference;
@@ -16,7 +17,6 @@ struct lvlLevel;
 struct lvlTable;
 struct lvlTableTop;
 struct pgFileLoad;
-struct pongMessage;
 
 /**
  * lvlLevelMgr — a node of the scene graph [vtables @ 0x8204F2C4, 0x8204F348 (+0x10)], 100 bytes
@@ -24,47 +24,43 @@ struct pongMessage;
  * The level of a match and its table are read by the streamer. The level that is
  * behind the menus is the last one of the list, and stays in memory.
  */
-struct lvlLevelMgr : sgNodeLayout {
-    uint32_t     m_sinkVtable;          // +0x10  pongMessageSink
-    int32_t      m_currentLevel;        // +0x14  number of the level of the match, -1 = none
-    float        m_levelBufferSize;     // +0x18  "LevelBufferSize", in MB
-    void*        m_pLevelBuffer;        // +0x1C
-    float        m_frontEndBufferSize;  // +0x20  "FELvlBufferSize"
-    void*        m_pFrontEndBuffer;     // +0x24
-    float        m_tableBufferSize;     // +0x28  "TableBufferSize"
-    void*        m_pTableBuffer;        // +0x2C
-    pgFileLoad*  m_pLevelLoad;          // +0x30
-    pgFileLoad*  m_pTableLoad;          // +0x34
-    bool         m_isLevelLoaded;       // +0x38
-    bool         m_isTableLoaded;       // +0x39
-    bool         m_drawsLevel;          // +0x3A  not with the option -noleveldraw
-    bool         m_drawsTable;          // +0x3B  not with the option -notabledraw
-    bool         m_usesClothNet;        // +0x3C  option -clothnet
-    lvlLevel*    m_pLevel;              // +0x40
-    lvlTable*    m_pTable;              // +0x44
-    lvlTableTop* m_pTableTop;           // +0x48
-    lvlLevel*    m_pFrontEndLevel;      // +0x4C  behind the menus
+struct lvlLevelMgr : sgNode, pongMessageSink {
+    int32_t      m_currentLevel = -1;                   // +0x14  number of the level of the match, -1 = none
+    float        m_levelBufferSize = 0.0f;              // +0x18  "LevelBufferSize", in MB
+    void*        m_pLevelBuffer = nullptr;              // +0x1C
+    float        m_frontEndBufferSize = 0.0f;           // +0x20  "FELvlBufferSize"
+    void*        m_pFrontEndBuffer = nullptr;           // +0x24
+    float        m_tableBufferSize = 0.0f;              // +0x28  "TableBufferSize"
+    void*        m_pTableBuffer = nullptr;              // +0x2C
+    pgFileLoad*  m_pLevelLoad = nullptr;                // +0x30
+    pgFileLoad*  m_pTableLoad = nullptr;                // +0x34
+    bool         m_isLevelLoaded = false;               // +0x38
+    bool         m_isTableLoaded = false;               // +0x39
+    bool         m_drawsLevel;                          // +0x3A  not with the option -noleveldraw
+    bool         m_drawsTable;                          // +0x3B  not with the option -notabledraw
+    bool         m_usesClothNet;                        // +0x3C  option -clothnet
+    lvlLevel*    m_pLevel = nullptr;                    // +0x40
+    lvlTable*    m_pTable = nullptr;                    // +0x44
+    lvlTableTop* m_pTableTop = nullptr;                 // +0x48
+    lvlLevel*    m_pFrontEndLevel = nullptr;            // +0x4C  behind the menus
     // Textures of the current level that shaders find by their names.
-    grcTextureReference* m_pEnvironmentMap;     // +0x50  "__envcubemap"
-    grcTextureReference* m_pEnvironmentMap2;    // +0x54  "__envcubemap2"
-    grcTextureReference* m_pGroundMap;          // +0x58  "__groundmap"
-    grcTextureReference* m_pRefractionMap;      // +0x5C  "__refractmap"
-    bool         m_isLevelRequested;    // +0x60  reading has begun
-    bool         m_isTableRequested;    // +0x61
+    grcTextureReference* m_pEnvironmentMap = nullptr;   // +0x50  "__envcubemap"
+    grcTextureReference* m_pEnvironmentMap2 = nullptr;  // +0x54  "__envcubemap2"
+    grcTextureReference* m_pGroundMap = nullptr;        // +0x58  "__groundmap"
+    grcTextureReference* m_pRefractionMap = nullptr;    // +0x5C  "__refractmap"
+    bool         m_isLevelRequested = false;            // +0x60  reading has begun
+    bool         m_isTableRequested = false;            // +0x61
 
     /** Also becomes g_pLevelMgr. @ 0x8223FB70 */
-    lvlLevelMgr* Construct();
-    lvlLevelMgr* DeletingDestructor(uint32_t flags);        // [0]  @ 0x8223FCF0
-    bool IsType(uint32_t typeId) const;                     // [20] @ 0x8223FD78
-    void RegisterFields();                                  // [21] @ 0x8223FE28
-    const char* GetTypeName() const;                        // [22] @ 0x8223FDB0
-    void Initialize();                                      // [23] @ 0x82240010
-    void Terminate();                                       // [24] @ 0x82240378
+    lvlLevelMgr();
+    ~lvlLevelMgr() override;                                // [0]  @ 0x8223FCF0
+    bool IsType(uint32_t typeId) const override;            // [20] @ 0x8223FD78
+    void RegisterFields() override;                         // [21] @ 0x8223FE28
+    const char* GetTypeName() const override;               // [22] @ 0x8223FDB0
+    void Initialize() override;                             // [23] @ 0x82240010
+    void Terminate() override;                              // [24] @ 0x82240378
 
-    /** Slot 0 of the message sink. @ 0x82241280 */
-    static lvlLevelMgr* SinkDeletingDestructor(void* sink, uint32_t flags);
-    /** Slot 1 of the message sink. @ 0x8223FEB0 */
-    static void OnMessage(void* sink, const pongMessage* message);
+    void OnMessage(const pongMessage* message) override;    // [1] of the second vtable  @ 0x8223FEB0
 
     /** Loads a level with its table and waits for it. @ 0x82240800 */
     void LoadLevel(int32_t level);
@@ -96,6 +92,8 @@ private:
 };
 static_assert(sizeof(void*) != 4 || offsetof(lvlLevelMgr, m_isTableRequested) == 0x61, "lvlLevelMgr");
 static_assert(sizeof(void*) != 4 || sizeof(lvlLevelMgr) == 100, "lvlLevelMgr");
+
+enum : uint32_t { TYPE_LVL_LEVEL_MGR = 0x825C5844 };
 
 extern void* g_pLevelMgr;               // @ 0x82606564  lvlLevelMgr
 

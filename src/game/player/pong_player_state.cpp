@@ -22,12 +22,8 @@ struct AnimDof;
 extern void AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);          // @ 0x8224C128
 extern void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float unused, void* skeleton);  // @ 0x8224C288
 
-// ===========================================================================
-// State query methods
-// ===========================================================================
-
 /**
- * pongPlayerState::IsSwingTimerActive()  @ 0x820CD550 | size: 0x48
+ * pongPlayerState::IsSwingTimerActive @ 0x820CD550 | size: 0x48
  *
  * True until the phase of the current swing reaches the end of its blend.
  */
@@ -39,7 +35,7 @@ bool pongPlayer::IsSwingTimerActive() const {
 }
 
 /**
- * pongPlayerState::IsRecovering()  @ 0x820CD598 | size: 0x58
+ * pongPlayerState::IsRecovering @ 0x820CD598 | size: 0x58
  *
  * Returns true when the player is locked in a post-swing recovery phase.
  * Either a force-block flag is set, or the recovery timer has not yet
@@ -56,7 +52,7 @@ bool pongPlayer::IsRecovering() const {
 }
 
 /**
- * pongPlayerState::IsSwingPhaseBlocked()  @ 0x820CD5F0 | size: 0x70
+ * pongPlayerState::IsSwingPhaseBlocked @ 0x820CD5F0 | size: 0x70
  *
  * Returns true when the swing phase is above the threshold or NaN, or when
  * bit 0 of the anim state's halfword at +0x5A is set.
@@ -72,7 +68,7 @@ bool pongPlayer::IsSwingPhaseBlocked() const {
 }
 
 /**
- * pongPlayerState::IsCreatureStateReady()  @ 0x820CD660 | size: 0x54
+ * pongPlayerState::IsCreatureStateReady @ 0x820CD660 | size: 0x54
  *
  * Compound gate: requires the state to be active (m_bActive != 0) AND the
  * creature-state sub-object to return true from its virtual IsReady (slot 7).
@@ -85,7 +81,7 @@ bool pongPlayer::IsCreatureStateReady() const {
 }
 
 /**
- * pongPlayerState::IsCreatureState2Active()  @ 0x820CD6B8 | size: 0x80
+ * pongPlayerState::IsCreatureState2Active @ 0x820CD6B8 | size: 0x80
  *
  * True when the secondary creature state exists, its virtual slot 6 returns
  * false and its virtual slot 7 returns true.
@@ -175,93 +171,40 @@ vec3 pongPlayer::GetSwingTargetVector() const {
     return {};
 }
 
-
-// ===========================================================================
-// C3C8: CanAcceptSwingInput  @ 0x820CC3C8 | size: 0xC8
-// ===========================================================================
 /**
- * pongPlayer::CanAcceptSwingInput()  @ 0x820CC3C8
+ * pongPlayer::CanAcceptSwingInput @ 0x820CC3C8 | size: 0xC8
  *
- * Returns true when the player's swing subsystem is in a fully neutral state
- * and is ready to register a new swing command.
- *
- * All five conditions must hold simultaneously:
- *   1. Swing phase is NOT blocked (IsSwingPhaseBlocked == false)
- *   2. Swing timer is NOT running: no timing state, OR
- *      currentTime >= targetTime (NaN counts as still running)
- *   3. NOT in recovery (IsRecovering == false)
- *   4. Secondary creature state is NOT active (IsCreatureState2Active == false)
- *   5. Primary creature state is NOT in "ready" state (IsCreatureStateReady == false)
- *
- * Condition 5 is counterintuitive: "ready" here means the creature state
- * machine is in a post-action "ready-for-next" state, which means it is still
- * completing the previous action's resolution. Returning false for "ready"
- * prevents double-queuing.
- *
- * Called from pongPlayer_ProcessSwingInput (the swing-input polling loop) on the inner
- * pongPlayerState object (this = pongPlayer+0xBC).
+ * Runs on the player state. Whether a new swing may be started: no swing,
+ * recovery or creature state is under way.
  */
-bool pongPlayer::CanAcceptSwingInput() const
-{
-    // Gate 1: swing phase must not be blocked (anim hasn't passed the window).
+bool pongPlayer::CanAcceptSwingInput() const {
     if (IsSwingPhaseBlocked())
         return false;
 
-    // Gate 2: the last swing must be over. A NaN phase counts as running.
     if (IsSwingTimerActive())
         return false;
 
-    // Gate 3: recovery window must have elapsed.
     if (IsRecovering())
         return false;
 
-    // Gate 4: secondary creature state must not be in mid-action.
     if (IsCreatureState2Active())
         return false;
 
-    // Gate 5: primary creature state must NOT be in the "ready" sentinel state.
-    // "Ready" = state machine just completed something and is waiting; return
-    // false to prevent immediate re-entry into the swing path.
     if (IsCreatureStateReady())
         return false;
 
     return true;
 }
 
-
-// ===========================================================================
-// D908: CancelSwing  @ 0x820CD908 | size: 0x150
-// ===========================================================================
 /**
- * pongPlayer::CancelSwing()  @ 0x820CD908
+ * pongPlayer::CancelSwing @ 0x820CD908 | size: 0x150
  *
- * Aborts the currently-pending swing and resets all associated state.
- * Safe to call even when no swing is active (guards protect all paths).
- *
- * Three independent cleanup paths (each only runs if the relevant subsystem
- * is currently active):
- *
- *  PATH A — Timing state active (timer running):
- *    Zero-fills the timing state's position/velocity data (12 floats across
- *    three vector slots), restores currentTime fields to g_kZero, clears the
- *    global "swing in flight" flag, and clears the m_bComplete byte.
- *
- *  PATH B — In recovery (IsRecovering):
- *    Calls pongRecoveryState_Reset on the recovery state to flush queued recovery callbacks.
- *
- *  PATH C — Swing phase blocked (IsSwingPhaseBlocked):
- *    Loads the anim state, calls crAnimBlenderState_Init at anim+16 (resets the anim
- *    "phase blocked" sub-system), zeroes the swing-phase float (m_swingPhase
- *    at +412).
- *
- * All three paths are independent — multiple can fire in one call if several
- * subsystems are simultaneously active.
+ * Runs on the player state. Ends the swing, the serve and the junk swing,
+ * each if it is under way.
  */
-void pongPlayer::CancelSwing()
-{
+void pongPlayer::CancelSwing() {
     const float kZero = g_kZero;
 
-    // ── PATH A: abort active swing timer ────────────────────────────────
     if (m_pSwingBlender)
     {
         if (m_pSwingBlender->IsRunning()) {
@@ -271,47 +214,31 @@ void pongPlayer::CancelSwing()
         }
     }
 
-    // ── PATH B: flush recovery callbacks ────────────────────────────────
     if (IsRecovering())
     {
-        pongRecoveryState_Reset(m_pRecoveryState);  // flush recovery state @ 0x820DCD20 (was game_CD20)
+        pongRecoveryState_Reset(m_pRecoveryState);
         nop_8240E6D0("Interrupting Player %d Serve Blender",
                          static_cast<const pongPlayerState*>(this)->PlayerIndex());
     }
 
-    // ── PATH C: reset anim phase-blocked state ───────────────────────────
     if (IsSwingPhaseBlocked())
     {
         pongAnimState* anim = m_pAnimState;
-        // pongAnimState::m_pAnimSubState lives at +16 — pass its address.
-        crAnimBlenderState_Init(&anim->m_pAnimSubState);   // reset phase-blocked sub-system @ 0x8224C810
-        anim->m_swingPhase = kZero;        // clear swing phase progress (+412)
+        crAnimBlenderState_Init(&anim->m_pAnimSubState);
+        anim->m_swingPhase = kZero;
         nop_8240E6D0("Interrupting Player %d Junk Swing Blender",
                          static_cast<const pongPlayerState*>(this)->PlayerIndex());
     }
 }
 
-
-// ===========================================================================
-// DA58: IsSwingApexReached  @ 0x820CDA58 | size: 0x27C
-// ===========================================================================
 /**
- * pongPlayer::IsSwingApexReached()  @ 0x820CDA58
+ * pongPlayer::IsSwingApexReached @ 0x820CDA58 | size: 0x27C
  *
- * Tests whichever swing subsystem is live against the end time of its clip
- * (frame count / 30 / clip speed).  Checked in this order:
- *
- *  1. Creature state ready, or secondary creature state active → false.
- *  2. Swing timer running and a swing sub-state exists → true when its
- *     progress is not above zero, otherwise currentTime > clip end.
- *  3. Swing phase blocked → false when the phase is above zero (or NaN),
- *     otherwise the anim position >= clip end.
- *  4. Recovering → false when force-blocked or without a follow-up action,
- *     otherwise the recovery timer >= the action's end time.
- *  5. Nothing live → true.
+ * Runs on the player state. Whether what is under way has come to the point
+ * where its clip may be blended out. False while one of the creature states is
+ * in use, true when nothing is under way.
  */
-bool pongPlayer::IsSwingApexReached() const
-{
+bool pongPlayer::IsSwingApexReached() const {
     if (IsCreatureStateReady() || IsCreatureState2Active())
         return false;
 
@@ -347,22 +274,13 @@ bool pongPlayer::IsSwingApexReached() const
     return m_pRecoveryState->m_recoveryTimer >= pongRecoveryState_GetEndFraction(m_pRecoveryState);
 }
 
-
-// ===========================================================================
-// DCD8: IsBeforeSwingPeak  @ 0x820CDCD8 | size: 0xE8
-// ===========================================================================
 /**
- * pongPlayer::IsBeforeSwingPeak()  @ 0x820CDCD8
+ * pongPlayer::IsBeforeSwingPeak @ 0x820CDCD8 | size: 0xE8
  *
- * While the swing timer is running, returns peakTime > currentTime.
- * Otherwise, while recovering, returns whether the recovery clip is inside
- * its timing window (0x820DD298).  Otherwise false.
- *
- * The original repeats the timer test after the first one passes; the second
- * test cannot change the result.
+ * Runs on the player state. The original repeats the test of the swing timer,
+ * which cannot change the result.
  */
-bool pongPlayer::IsBeforeSwingPeak() const
-{
+bool pongPlayer::IsBeforeSwingPeak() const {
     if (IsSwingTimerActive())
         return m_pSwingBlender->m_anticipationPhase > m_pSwingBlender->m_phase;
 
@@ -372,74 +290,39 @@ bool pongPlayer::IsBeforeSwingPeak() const
     return false;
 }
 
-
-// ===========================================================================
-// DDC0: IsSwingSystemIdle  @ 0x820CDDC0 | size: 0xD4
-// ===========================================================================
 /**
- * pongPlayer::IsSwingSystemIdle()  @ 0x820CDDC0
+ * pongPlayer::IsSwingSystemIdle @ 0x820CDDC0 | size: 0xD4
  *
- * Returns true when the entire swing subsystem is completely at rest and
- * no residual state is blocking the next action.
- *
- * This is a stricter version of CanAcceptSwingInput(): it requires ALL
- * subsystems to be inactive simultaneously, with NO exceptions.
- *
- * Returns false (not idle) if ANY of:
- *   - IsSwingPhaseBlocked()         — anim phase window still open
- *   - Swing timer running           — m_pSwingBlender->IsRunning()
- *   - IsCreatureStateReady()        — creature in post-action "ready" state
- *   - IsCreatureState2Active()      — secondary creature state is active
- *   - IsRecovering()                — recovery timer still counting
- *
- * Returns true only when ALL return false.
- *
- * Used as a pre-condition for serve/reset operations where the player
- * must be fully neutral before any new sequence begins.
+ * Runs on the player state. The same tests as CanAcceptSwingInput, in another
+ * order.
  */
-bool pongPlayer::IsSwingSystemIdle() const
-{
-    // Any blocked phase → not idle.
+bool pongPlayer::IsSwingSystemIdle() const {
     if (IsSwingPhaseBlocked())
         return false;
 
-    // Timer still running → not idle.
     if (IsSwingTimerActive())
         return false;
 
-    // Creature state in post-action resolution → not idle.
     if (IsCreatureStateReady())
         return false;
 
-    // Secondary creature state still active → not idle.
     if (IsCreatureState2Active())
         return false;
 
-    // Still in recovery window → not idle.
     if (IsRecovering())
         return false;
 
     return true;
 }
 
-
-// ===========================================================================
-// DE98: IsInReturnPosition  @ 0x820CDE98 | size: 0x168
-// ===========================================================================
 /**
- * pongPlayer::IsInReturnPosition()  @ 0x820CDE98
+ * pongPlayer::IsInReturnPosition @ 0x820CDE98 | size: 0x168
  *
- * Called from pcrPostPointBlender_vfn_5.
- *
- *  Swing timer running: false while the embedded locomotion state has flag
- *  0x8 or 0x4 set or reports ready (0x820D6AA0); otherwise whether
- *  currentTime has reached the clip end (frame count / 30 / clip speed).
- *
- *  Swing timer not running: true only when the swing phase is not blocked
- *  and the player is not recovering.
+ * Runs on the player state. During a swing: whether its clip may be blended
+ * out, never while the plan has flag 4 or 8 or is ready (0x820D6AA0).
+ * Otherwise whether neither a junk swing nor a recovery is under way.
  */
-bool pongPlayer::IsInReturnPosition() const
-{
+bool pongPlayer::IsInReturnPosition() const {
     if (IsSwingTimerActive()) {
         const uint8_t flags = m_pSwingSubState->m_plan.m_flags;  // loco state +0x138
         if ((flags & 0x8) || (flags & 0x4))
@@ -492,13 +375,12 @@ bool pongPlayer_IsInReturnPosition(void* playerState) {
     return static_cast<const pongPlayer*>(playerState)->IsInReturnPosition();
 }
 
-// ---------------------------------------------------------------------------
-// pongPlayerState_GetActiveSwing  @ 0x820CE000 (was pongPlayer_E000_g) | size: 0x8C (140 bytes)
-//
-// Returns the address of the swing sub-state's progress record (+0xA0) while
-// the swing timer is running and that progress is above zero, else null.
-// Callers read further fields through the returned pointer.
-// ---------------------------------------------------------------------------
+/**
+ * pongPlayerState_GetActiveSwing @ 0x820CE000 (was pongPlayer_E000_g) | size: 0x8C
+ *
+ * The snapshot of the ball in the plan of the running swing, null without a
+ * swing or while the time of the snapshot is not above zero.
+ */
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* self) {
     if (!self->IsSwingTimerActive() || !self->m_pSwingSubState) {
         return nullptr;

@@ -15,6 +15,8 @@
 
 #include <cmath>
 
+extern float g_phNearlyStillDistance;    // @ 0x825C48E0
+
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8
 extern "C" float g_cm_frameTime;         // @ 0x825CAEC0
 
@@ -733,7 +735,7 @@ bool phBoundBox_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
     const phVec4 halfA = HalfExtents(boxA);
     const phVec4 halfB = HalfExtents(boxB);
     const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};
-    const float margin = 0.007f;  // @ 0x825C48E0
+    const float margin = g_phNearlyStillDistance;
 
     PlaceOtherCorners(&halfA, &centreA, true);
     ClassifyAxes();

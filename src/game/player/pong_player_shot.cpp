@@ -15,6 +15,8 @@
 #include "physics/ph_archetype.hpp"
 #include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/camera/pong_camera.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -146,11 +148,11 @@ void pongPlayer::UpdateServeSpeed() {
     const int32_t count   = FieldAt<int32_t>(g_pCamShotMgr, 0x08);
 
     float speed = g_kFloatOne;
-    if (current >= 0 && current < count - 1 && FieldAt<uint8_t>(g_pMatchConfig, 6)) {
+    if (current >= 0 && current < count - 1 && static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
         const uint32_t* entries = ReadGuestPtr<uint32_t>(g_pCamShotMgr, 0x0C);
         const void* values = ReadGuestPtr<void>(
             ReadGuestPtr<void>(GuestPtr<void>(entries[current + 1]), 0x08), 0x28);
-        const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ FieldAt<uint8_t>(g_pMatchConfig, 5);
+        const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
         speed = FieldAt<float>(values, firstPlayer == m_inputSlotIdx ? 0x18 : 0x1C);
     }
     m_pOpponent->m_serveSpeed = speed;
@@ -228,8 +230,7 @@ serveCallback MakeCallback(pongPlayer* player, Function* function, uint32_t kind
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    const int32_t index = FieldAt<int32_t>(g_pPlayerMgr, 0x84 + 4 * slot);
-    return ReadGuestPtr<pongPlayer>(g_pPlayerMgr, 0x74 + 4 * index);
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
 
 }  // namespace

@@ -110,7 +110,7 @@ pcrFaceAnimBlender* pcrFaceAnimBlender::Destroy(int flags) {
     return this;
 }
 
-/** Restores the clip of a list or map after loading. @ 0x820C2BA0 */
+/** Restores the clip of a list or map after loading. @ 0x820C2BA0, and a jump to it @ 0x820C0C48 */
 static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     rage::Relocate(clip, map);
     if (clip) {

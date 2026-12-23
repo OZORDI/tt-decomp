@@ -25,14 +25,11 @@ extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  type descri
 
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);             // @ 0x820C7CE8
-extern void  ph_BuildRotationMatrixY(void* outMatrix, float angle);              // @ 0x820C3F98
-extern void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      // @ 0x820C3BC8
 extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType,
                               int isReference);                                      // @ 0x82430978  __RTDynamicCast
 
 namespace {
 
-constexpr float kPi = 3.14159274f;           // @ 0x82079B30
 constexpr float kRadiusForEmotes = 2.0f;     // @ 0x8202D184
 
 }  // namespace

@@ -21,9 +21,8 @@ void ForEachVisiblePiece(Function function) {
         return;
     }
     for (int i = 0; i < pLevel->m_pieceCount; ++i) {
-        constexpr int kIsVisible = 34;
         lvlLevelPiece* const pPiece = pLevel->m_pPieces[i];
-        if (phGuestVCall<kIsVisible, bool>(pPiece)) {
+        if (pPiece->IsVisible()) {
             function(*phGuestPtr<pongDrawable>(phGuestPtr<phDemoObject>(pPiece->m_pObject)->m_pDrawable));
         }
     }

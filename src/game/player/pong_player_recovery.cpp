@@ -68,25 +68,13 @@ vec3 AddVec(const vec3& a, const vec3& b) {
 
 }  // namespace
 
-// ===========================================================================
-// SetupRecoverySlots  @ 0x820C7248 | size: 0x19C
-// Called from: pongPlayer_StartServe, ServeStartedMessage_5728
-//
-// Configures the recovery system with two target "slot" vectors — the
-// positions the player should move through during a serve recovery arc.
-//
-// @param pSlotA  First 16-byte target vector (serve aim or return start)
-// @param pSlotB  Second 16-byte target vector (serve aim or return end)
-//
-// Logic:
-//  1. If the swing timer is running and this player's control mode is 2, cancel the swing.
-//  2. If the timer is still running, stop.
-//  3. Copy both vectors into the recovery state and start the recovery clip
-//     (0x820DD060), passing the racket position and two flags read from the
-//     swing data.  The flags do not gate the copy or the call.
-// ===========================================================================
-void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
-{
+/**
+ * pongPlayer::SetupRecoverySlots @ 0x820C7248 | size: 0x19C
+ *
+ * Gives the recovery state its two target positions and starts its clip. Does
+ * nothing during a swing, which is only cancelled in control mode 2.
+ */
+void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB) {
     pongPlayerState* ps = m_pPlayerState;
 
     if (ps->IsSwingTimerActive()
@@ -153,7 +141,7 @@ void pongRecoveryState_Start(void* recoveryState, const vec3* position,
         return;
 
     const uint32_t playerSlot = FieldAt<uint32_t>(recovery->m_pCreature, 0xCC);
-    if (!startClip || game_D388(recovery)) {
+    if (!startClip || pongRecoveryState_InvokeCallback(recovery)) {
         recovery->m_bForceBlock = 1;
         return;
     }
@@ -207,12 +195,12 @@ bool pongPlayer_IsWithinTimingWindow(void* recoveryState) {
 }
 
 /**
- * game_D388 @ 0x820DD388 | size: 0x60
+ * pongRecoveryState_InvokeCallback @ 0x820DD388 | size: 0x60 (was game_D388)
  *
  * Runs the event callback stored at +0x60 and tells whether it reported a
  * non-zero result. False when no callback is set (kind at +0x6C is 0).
  */
-bool game_D388(const void* recoveryState) {
+bool pongRecoveryState_InvokeCallback(const void* recoveryState) {
     if (FieldAt<int32_t>(recoveryState, 0x6C) == 0)
         return false;
 
@@ -230,7 +218,7 @@ bool game_D388(const void* recoveryState) {
  */
 void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool useAlternate) {
     const int32_t slot = static_cast<const pongCreature*>(recovery->m_pCreature)->m_playerIndex;
-    if (recovery->m_bForceBlock && startClip && !game_D388(recovery)) {
+    if (recovery->m_bForceBlock && startClip && !pongRecoveryState_InvokeCallback(recovery)) {
         recovery->m_bForceBlock = 0;
         pongRecoveryState_Start(recovery, &FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30), startClip, useAlternate);
     }

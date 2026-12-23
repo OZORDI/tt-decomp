@@ -164,7 +164,7 @@ void pongGameState::Restart() {
     g_pGameData->m_unk40[0] = g_pGameData->m_unk42[0];
     g_pGameData->m_unk40[1] = g_pGameData->m_unk42[1];
     m_pContext->OnReset();
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pReset);
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
     static_cast<pongAudioManager*>(g_pAudioManager)->Reset();
     g_pAIDataMgr->ForgetLearned();
     g_pReplayMgr->Reset();
@@ -229,8 +229,8 @@ void pongGameState::onEnterState(int previousState) {
             StartRenderThread();
         }
 
-        sgSceneGraph_Visit(&sgSceneGraphLayout::m_pRestart);
-        sgSceneGraph_Visit(&sgSceneGraphLayout::m_pReset);
+        g_pSceneGraph->Visit(*g_pSceneGraph->m_pRestart);
+        g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
         m_pContext->ResetToReady();
         SetMatchEffects(true);
         GetContextManager()->Push(m_pContext);

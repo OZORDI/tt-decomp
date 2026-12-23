@@ -7,6 +7,7 @@
 #include "pong_player_internal.hpp"
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/data/gd_vibration_data.hpp"
 
 #include <cmath>
@@ -362,7 +363,7 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
     }
 
     // Which way is left depends on the camera, for a person.
-    const bool isTurned = FieldAt<uint8_t>(g_pMatchConfig, 5) != 0;
+    const bool isTurned = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05 != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
         m_targetOffset.x = __builtin_fmaf(left, kStep, __builtin_fmaf(-right, kStep, m_targetOffset.x));
@@ -408,7 +409,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
     if (!m_unk3BC || isOutside || m_unk3C8) {
         const float force = ClampToRange(strength, 0.25f, 1.0f);
         const float slowed = 1.015f - resistance;
-        if (m_unk3C8 && isOutside && IsDirectionOutward(direction))
+        if (m_unk3C8 && (!isOutside || IsDirectionOutward(direction)))
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
             Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);

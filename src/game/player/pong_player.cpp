@@ -23,6 +23,9 @@
 #include "game/data/gd_cr_data.hpp"
 #include "pong_blender.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/camera/match_camera.hpp"
+#include "game/creature/locomotion_controller.hpp"
 
 using namespace pongGuest;
 
@@ -115,7 +118,7 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
         FieldAt<float>(m_pPhysicsBound, 0x3C) * g_cm_frameTime,
         0.0f,
     };
-    pongPlayer_B208_g(m_pPhysicsBound, &movement, clampToCourt);
+    pongMover_Move(m_pPhysicsBound, &movement, clampToCourt);
 
     g_inputScoreByPlayer[m_swingInputSlot] = FieldAt<float>(m_pPhysicsBody, 0x48);
 }
@@ -295,8 +298,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     player->m_playMode = playMode;
     pongCreature_SetPlayMode(reinterpret_cast<pongCreature*>(player->m_pOpponent), playMode);
 
-    int32_t* modeTable = ReadGuestPtr<int32_t>(g_pCameraMgr, 0x30);
-    modeTable[player->m_inputSlotIdx + 0x81] = player->m_playMode;
+    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
 
     const bool disable = playMode == 0 || playMode == 2 || playMode == 3
                       || playMode == 4 || playMode == 7;
