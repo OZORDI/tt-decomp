@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/fx_hair.hpp"
 
 #include <initializer_list>
 #include <new>
@@ -13,7 +14,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "graphics/fx_body_springs.hpp"
-#include "graphics/fx_effects.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "graphics/fx_strings.hpp"
 #include "rage/data/resource_map.hpp"
@@ -21,7 +22,6 @@
 using namespace pongGuest;
 
 extern "C" void rage_free(void* memory);                                    // @ 0x820C00C0
-extern void game_FBD8(void* hairGroup, const rage::ResourceMap& map);       // @ 0x820FFBD8  constructor of an fxHairGroup in a resource
 
 namespace {
 
@@ -30,7 +30,6 @@ constexpr uint32_t kMessageSinkVtable   = 0x82027B34;
 constexpr uint32_t kPlayerVtables[3]    = {0x8203A43C, 0x8203A46C, 0x8203A47C};
 constexpr uint32_t kSwingTrackerVtable  = 0x8203A824;
 constexpr uint32_t kShaderParamsVtable  = 0x8203A8F8;
-constexpr uint32_t kTrailVtable         = 0x8206ACDC;
 
 /** The members of pongRenderable. */
 struct RenderableView {
@@ -104,7 +103,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     });
     rage::Relocate(player->m_pServeMeter, map);
     PlaceMember(player->m_pStrings, map, [&](fxStringGroup* strings) { strings->PlaceResource(map); });
-    PlaceMember(player->m_pHair, map, [&](void* hair) { game_FBD8(hair, map); });
+    PlaceMember(player->m_pHair, map, [&](fxHairGroup* hair) { new (hair) fxHairGroup(map); });
     PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { boobs->PlaceResource(map); });
     PlaceMember(player->m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
     PlaceMember(player->m_pShaderParams, map, [&](pongPlayerShaderParams* params) {
@@ -118,12 +117,8 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
             GuestPtr<fxBoneSpringAnim>(accessory)->PlaceResource(map);
         }
     }
-    for (void*& trail : player->m_pCreatureSlots) {
-        PlaceMember(trail, map, [](void* object) {
-            static_cast<RenderableView*>(object)->Clear();
-            FieldAt<uint32_t>(object, 0) = kTrailVtable;
-            static_cast<fxBallTrail*>(object)->fxBallTrail::Reset();
-        });
+    for (fxTrail*& trail : player->m_pTrails) {
+        rage::RelocateObject(trail, map);
     }
     return player;
 }
@@ -151,7 +146,7 @@ void pongPlayer_Destruct(pongPlayer* player) {
     FreeMember(player->m_pServeMeter);
     DeleteMember(player->m_pStrings);
     DeleteMember(player->m_pHair);
-    for (void*& trail : player->m_pCreatureSlots) {
+    for (fxTrail*& trail : player->m_pTrails) {
         FreeMember(trail);
     }
 

@@ -131,27 +131,6 @@ struct SampleHistory {
 };
 static_assert(sizeof(SampleHistory) == 0x25E0, "SampleHistory");
 
-/** gdInputData — vtable @ 0x82041468. The part the constructor sets. */
-struct InputData {
-    static constexpr int kEntryCount = 58;
-    struct Entry { uint8_t m_unk00[4]; };
-
-    uint8_t  m_unk04[4] = {};          // +0x04
-    uint32_t m_unk08 = 0;              // +0x08
-    uint8_t  m_unk0C = 0;              // +0x0C
-    uint32_t m_unk10 = 0;              // +0x10
-    uint32_t m_unk14 = 0;              // +0x14
-    uint32_t m_unk18 = 0;              // +0x18
-    uint8_t  m_unk1C[0x300];           // +0x1C   not initialised
-    SmallArray<Entry> m_entries;       // +0x31C
-    uint32_t m_unk324 = 0;             // +0x324
-
-    InputData();                       // @ 0x821E0138
-    ~InputData() { delete[] m_entries.m_pData; }
-    InputData(const InputData&) = delete;
-    InputData& operator=(const InputData&) = delete;
-};
-
 // ── events of a set ─────────────────────────────────────────────────────────
 
 struct EventInstance;

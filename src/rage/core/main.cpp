@@ -11,6 +11,7 @@
 
 #include "crt/crt_internal.h"
 #include "rage/sys_mem_simple_allocator.h"
+#include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
 #include "globals.h"
 #include "rage/archives.hpp"
@@ -46,7 +47,6 @@ void rage_render_default(void);                             // @ 0x822C08D8
 }
 
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
-extern void* g_pGameData;                                   // @ 0x825EAB28  the settings of the match
 extern void* g_pMatchData;                                  // @ 0x825EAB2C  the score of the match
 
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
@@ -73,7 +73,7 @@ static sysParam s_noDoubleBufferOption("nodbcb");                   // @ 0x825C9
 static sysParam s_ringBufferSizeOption("cbsize");                   // @ 0x825C9E88  in megabytes
 static sysParam s_ringBufferSegmentsOption("cbsegs");               // @ 0x825C9E9C
 static sysParam s_noFaceBlinkOption("nofaceblink");                 // @ 0x825C9EC4
-static sysParam s_clothNetOption("clothnet");                       // @ 0x825CB958
+extern sysParam g_clothNetOption;                                   // @ 0x825CB958
 
 static sysParam s_widthOption("width");                             // @ 0x825CB6F8
 static sysParam s_heightOption("height");                           // @ 0x825CB70C
@@ -119,10 +119,6 @@ struct GameShellParams {
     int32_t m_unk2C;                // +0x2C
 };
 
-// Parts of the classes of 0x82027544 and 0x82027564. TODO: not decompiled.
-void* pongMatchSettings_Create();                   // operator new(0x15C) and constructor 0x821C77E8
-void pongMatchSettings_Init(void* settings);        // [1] @ 0x821C7948
-void pongMatchSettings_Delete(void* settings);      // [0] @ 0x821C7900
 gameLoop* gameShell_Create();                       // operator new(0x250) and constructor 0x822BC2D0
 void gameShell_Delete(gameLoop* shell);             // [0] @ 0x822BC3D8
 
@@ -223,7 +219,7 @@ static int GameMain() {
     g_prngState[1] = (seed >> 16 | seed << 16) ^ seed;
 
     if (!s_noClothNetOption.IsSet()) {
-        s_clothNetOption.Set("");
+        g_clothNetOption.Set("");
     }
     s_noFaceBlinkOption.Set("");
 
@@ -238,9 +234,9 @@ static int GameMain() {
     }
     MountArchives(mainArchive);
 
-    g_pGameData = pongMatchSettings_Create();
+    g_pGameData = new gdGameData;
     g_pMatchData = new MatchScore;
-    pongMatchSettings_Init(g_pGameData);
+    g_pGameData->CreateManagers();
 
     GameShellParams params = {};
     params.m_unk00 = 5;
@@ -285,7 +281,7 @@ static int GameMain() {
     g_pShell = nullptr;
     delete static_cast<MatchScore*>(g_pMatchData);
     g_pMatchData = nullptr;
-    pongMatchSettings_Delete(g_pGameData);
+    delete g_pGameData;
     g_pGameData = nullptr;
     if (hasHeap) {
         sysMemSimpleAllocator_Destroy(&heap);       // its destructor

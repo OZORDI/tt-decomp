@@ -161,7 +161,7 @@ struct gdLevelData : public xmlDataNode {
     bool m_bPostChoose10bit = true;                     // +0x1706  "PostChoose10bit"
     uint8_t m_unk1707[9];                               // +0x1707  alignment
     FXLConstant m_ballColor = {{1.0f, 1.0f, 1.0f, 1.0f}};// +0x1710  "BallColor"
-    void* m_unk1720;                                    // +0x1720  into the object at *0x826064F8
+    int32_t m_version;                                  // +0x1720  of the resource files of the level
     uint8_t m_unk1724[0xC];                             // +0x1724  alignment
 
     gdLevelData();                                  //      @ 0x821DAA28
@@ -200,9 +200,9 @@ public:
     XmlTree m_tree;     // +0x04
     int32_t m_levelCount = 0;           // +0x14
     int32_t m_selectableCount = 0;      // +0x18
-    int32_t m_trainingLevel;            // +0x1C
-    int32_t m_frontEndLevel;            // +0x20
-    float m_onFireAmount;               // +0x24  0 to 1
+    int32_t m_trainingLevel = -1;       // +0x1C
+    int32_t m_frontEndLevel = -1;       // +0x20
+    float m_onFireAmount = 0.0f;        // +0x24  0 to 1
 };
 
 extern gdLevelDataManager* g_pLevelDataManager;     // @ 0x8271A310

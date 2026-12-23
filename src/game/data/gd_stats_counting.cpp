@@ -125,8 +125,8 @@ const pongPlayer& GetPlayer(int player) {
 
 /** True while one of three things of a player is set; what they are is not known. */
 bool HasUnknownFlag(int player) {
-    for (const gdGameData::Unknown& unknown : g_pGameData->m_unkAC[player]) {
-        if (unknown.m_unk00) {
+    for (const gdGameData::NotifiedFlag& flag : g_pGameData->m_unkAC[player]) {
+        if (flag.m_isSet) {
             return true;
         }
     }

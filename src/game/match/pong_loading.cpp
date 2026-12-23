@@ -11,6 +11,7 @@
 #include "game/cutscene/cutscene_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_network.hpp"
 #include "pong_overlays.hpp"
@@ -26,7 +27,6 @@ extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pLiveManager;                    // @ 0x8271A7B0
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern void* g_pLevelMgr;                       // @ 0x82606564
 extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* lbl_82606688;                      // @ 0x82606688  fxAmbientMgr
@@ -42,7 +42,6 @@ void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                    
 }
 
 
-extern void pg_0800_g(void* levelManager, int level, bool unk1);    // @ 0x82240800  loads a level and waits for it
 extern void ke_E630(void* ambientManager);      // @ 0x8237E630  loads the bystanders
 extern void pg_EAF8_g(void* ambientManager);    // @ 0x8237EAF8
 extern void phBoundCapsule_A1F8_p46(void* lightShaftManager, int level);    // @ 0x8237A1F8  collects the light shafts of a level
@@ -268,7 +267,7 @@ void pongLoadingContext::LoadPlayers() {
 
 /** pongLoadingContext::LoadLevel @ 0x82308008 | size: 0xC8 */
 void pongLoadingContext::LoadLevel() {
-    pg_0800_g(g_pLevelMgr, g_pGameData->m_level, true);
+    static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
     for (const PlayerView* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
         if (player != nullptr) {
             const PlayerView::Unk1C4::Model* const model = player->m_pUnk1C4->m_pModel;

@@ -1,0 +1,98 @@
+/**
+ * grc_sprite.cpp — pictures that always face the camera
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#include "grc_sprite.hpp"
+
+#include "grc_immediate.hpp"
+
+#include "game/camera/camera_viewport.hpp"
+
+#include <cmath>
+
+extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
+extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);    // @ 0x8223F840
+
+grcSpriteFrame        g_grcWholeTexture[1]     = {{0.0f, 1.0f, 1.0f, 0.0f}};    // @ 0x825C2ADC
+const grcSpriteFrame* g_grcDefaultSpriteFrames = g_grcWholeTexture;            // @ 0x825C2AF0
+const grcSpriteFrame* g_grcSpriteFrames        = g_grcWholeTexture;            // @ 0x825C2B10
+grcSpriteKey          g_grcSpriteKeys[9];      // @ 0x82719FE0
+
+namespace {
+
+constexpr int kAngleCount = 512;
+
+/** Directions of the sides of a picture. */
+struct Axes {
+    rage::cmVec4 m_right;
+    rage::cmVec4 m_up;
+};
+
+}  // namespace
+
+rage::cmVec4 g_grcSpriteUp;         // @ 0x82715FB0
+rage::cmVec4 g_grcSpriteRight;      // @ 0x82715FC0
+Axes g_grcSpriteAxes[512];          // @ 0x82715FD0  turned by a multiple of 1/512 turn
+rage::cmVec4 g_grcSpriteForward;    // @ 0x82719FD0
+
+/** grcSprite_SetCamera @ 0x8240FE58 | size: 0x200 (was phBoundCapsule_FE58_g) */
+void grcSprite_SetCamera() {
+    const rage::cmMatrix34& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera;
+    g_grcSpriteRight   = camera.m_aRows[0];
+    g_grcSpriteUp      = camera.m_aRows[1];
+    g_grcSpriteForward = camera.m_aRows[2];
+    const rage::cmVec4& axis = g_grcSpriteForward;
+    for (int i = 0; i < kAngleCount; ++i) {
+        const float angle  = static_cast<float>(i) * (1.0f / kAngleCount) * 6.2831855f;
+        const float cosine = static_cast<float>(cos(angle));
+        const float sine   = static_cast<float>(sin(angle));
+        const float rest   = 1.0f - cosine;
+        const auto turn = [&](const rage::cmVec4& v) {
+            const float xy = axis.y * axis.x * rest;
+            const float xz = axis.z * axis.x * rest;
+            const float yz = axis.z * axis.y * rest;
+            const float x = v.x * __builtin_fmaf(axis.x * axis.x, rest, cosine) + v.y * (xy - axis.z * sine) +
+                            v.z * (axis.y * sine + xz);
+            const float y = v.x * (axis.z * sine + xy) + v.y * __builtin_fmaf(axis.y * axis.y, rest, cosine) +
+                            v.z * (yz - axis.x * sine);
+            const float z = v.x * (xz - axis.y * sine) + v.y * (axis.x * sine + yz) +
+                            v.z * __builtin_fmaf(axis.z * axis.z, rest, cosine);
+            return rage::cmVec4{x, y, z, z};    // the original leaves a copy of a component in w
+        };
+        g_grcSpriteAxes[i].m_right = turn(g_grcSpriteRight);
+        g_grcSpriteAxes[i].m_up    = turn(g_grcSpriteUp);
+    }
+}
+
+/** grcSprite_Draw @ 0x82410058 | size: 0x2CC (was fxBallSpinTex_0058) */
+void grcSprite_Draw(int frame, float angle, float x, float y, float z, float halfWidth, float halfHeight, uint32_t color) {
+    const grcSpriteFrame& part = g_grcSpriteFrames[frame];
+    const rage::cmVec4* pRight = &g_grcSpriteRight;
+    const rage::cmVec4* pUp    = &g_grcSpriteUp;
+    if (angle != 0.0f) {
+        const Axes& axes = g_grcSpriteAxes[static_cast<int32_t>(angle * 0.15915494f * kAngleCount) & (kAngleCount - 1)];
+        pRight = &axes.m_right;
+        pUp    = &axes.m_up;
+    }
+    const float rightX = pRight->x * halfWidth, rightY = pRight->y * halfWidth, rightZ = pRight->z * halfWidth;
+    const float upX = pUp->x * halfHeight, upY = pUp->y * halfHeight, upZ = pUp->z * halfHeight;
+    grcVertex(x - rightX - upX, y - rightY - upY, z - rightZ - upZ, 0.0f, 0.0f, 0.0f, color, part.m_left, part.m_top);
+    grcVertex(rightX + x - upX, rightY + y - upY, rightZ + z - upZ, 0.0f, 0.0f, 0.0f, color, part.m_right, part.m_top);
+    grcVertex(upX + rightX + x, upY + rightY + y, upZ + rightZ + z, 0.0f, 0.0f, 0.0f, color, part.m_right, part.m_bottom);
+    grcVertex(x - rightX + upX, y - rightY + upY, z - rightZ + upZ, 0.0f, 0.0f, 0.0f, color, part.m_left, part.m_bottom);
+}
+
+/** grcSprite_DrawKey @ 0x82410328 | size: 0xF4 (was fxBallSpinTex_0328_h) */
+void grcSprite_DrawKey(int frame, int key, float time, float x, float y, float z) {
+    const grcSpriteKey& state = g_grcSpriteKeys[key];
+    const float age = time - state.m_time;
+    float color[4];
+    for (int i = 0; i < 4; ++i)
+        color[i] = __builtin_fmaf(age, state.m_colorRate[i], state.m_color[i]);
+    uint32_t packedColor;
+    util_PackColorRGBA(&packedColor, color);
+    grcSprite_Draw(frame, __builtin_fmaf(state.m_angleRate, age, state.m_angle), x, y, z,
+                   __builtin_fmaf(state.m_halfWidthRate, age, state.m_halfWidth),
+                   __builtin_fmaf(state.m_halfHeightRate, age, state.m_halfHeight), packedColor);
+}

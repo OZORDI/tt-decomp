@@ -127,6 +127,8 @@ public:
     void Reset();
     /** Starts the thread that compresses the animations. @ 0x821CBA70 */
     void CreateThread();
+    /** Expanded inline in gdGameData::DeleteManagers. */
+    void StopThread();
 
     // ── The recording, replay_recording.cpp ──
     /** Whether it is time for another sample of the ball. @ 0x821CCEE8 */

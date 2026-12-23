@@ -18,6 +18,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_body_springs.hpp"
 #include "graphics/fx_strings.hpp"
 #include "physics/ph_bound_layout.hpp"
@@ -370,11 +371,11 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
             AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }
 
-    void* const trail = player->m_pCreatureSlots[0];
+    fxTrail* const trail = player->m_pTrails[0];
     if (!trail)
         return;
-    CallVirtual(trail, 6);
-    if (player->m_unk18AC >= 8 || FieldAt<float>(trail, 0x3C20) >= 0.0f) {
+    trail->UpdateFade();
+    if (player->m_unk18AC >= 8 || trail->m_fadeTime >= 0.0f) {
         // From the right elbow to the right wrist, in the last frame and in this one.
         const void* creature = player->m_pOpponent;
         const void* skeleton = ReadGuestPtr<void>(creature, 0xAC);
@@ -388,7 +389,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         const vec3 wristBefore = FieldAt<vec3>(before, wrist);
         const vec3 elbowNow    = FieldAt<vec3>(now, elbow);
         const vec3 wristNow    = FieldAt<vec3>(now, wrist);
-        CallVirtual(trail, 5, &elbowBefore, &elbowNow, &wristBefore, &wristNow);
+        trail->AddSection(&elbowBefore, &elbowNow, &wristBefore, &wristNow);
     }
 }
 

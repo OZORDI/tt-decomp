@@ -37,18 +37,10 @@ struct TrackedMemoryList {
 };
 TrackedMemoryList s_tracked;    // @ 0x82607C40
 
-/** At the start of a resource file (0x20 bytes, big-endian). */
-struct ResourceHeader {
-    uint32_t m_magic;       // +0x00  "csrr"
-    uint32_t m_version;     // +0x04
-    uint32_t m_base;        // +0x08  address of the file when it was made
-    uint32_t m_size;        // +0x0C  with the header
-    uint32_t m_unk10[4];    // +0x10
-};
 const uint32_t kResourceMagic = 0x63737272;
 
 /** Reads a header and changes it to this machine's byte order. */
-void ReadHeader(fiStreamBuf* stream, ResourceHeader* header) {
+void ReadHeader(fiStreamBuf* stream, pgResourceHeader* header) {
     *header = {};
     fiStreamBuf_Read(stream, header, sizeof(*header));
     header->m_magic = SwapBigEndian(header->m_magic);
@@ -145,8 +137,8 @@ bool rage_FreeResourceMemory(void* pointer) {
     if (index == -1) {
         return false;
     }
-    if (address - s_tracked.m_blocks[index].m_first == sizeof(ResourceHeader)) {
-        void* const block = static_cast<uint8_t*>(pointer) - sizeof(ResourceHeader);
+    if (address - s_tracked.m_blocks[index].m_first == sizeof(pgResourceHeader)) {
+        void* const block = static_cast<uint8_t*>(pointer) - sizeof(pgResourceHeader);
         rage_UntrackMemory(block);
         XMemFree(block, kPhysicalMemory);
     }
@@ -164,7 +156,7 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
     if (stream == nullptr) {
         return nullptr;
     }
-    ResourceHeader header;
+    pgResourceHeader header;
     ReadHeader(stream, &header);
     if (header.m_magic != kResourceMagic) {
         rage_DebugLog("LoadBuild(%s): Old format", name);
@@ -194,7 +186,7 @@ void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, in
     if (stream == nullptr) {
         return nullptr;
     }
-    auto* const header = static_cast<ResourceHeader*>(buffer);
+    auto* const header = static_cast<pgResourceHeader*>(buffer);
     ReadHeader(stream, header);
     if (header->m_magic != kResourceMagic) {
         rage_DebugLog("ReloadBuild(%s): Old format", name);

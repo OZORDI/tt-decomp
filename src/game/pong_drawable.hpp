@@ -30,7 +30,7 @@ public:
         bool      m_bIsForRootsOnly;   // +0x0D  "rootsonly"
         char*     m_pName;             // +0x10
         float     m_unk14;             // +0x14
-        float     m_unk18;             // +0x18
+        float     m_time;              // +0x18  where the clip is shown
     };
 
     /** Place for a spectator, from a locator "CrowdSlot:". 96 bytes. */

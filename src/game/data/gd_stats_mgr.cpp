@@ -107,6 +107,19 @@ gdStatsMgr::~gdStatsMgr() {
 // Settings
 // ─────────────────────────────────────────────────────────────────────────────
 
+void gdStatsMgr::Load() {
+    for (int controller = 0; controller < kControllerCount; ++controller) {
+        CreateGroups(m_groups[controller]);
+        CreateSession(m_sessions[controller]);
+        AllocateProfile(controller);
+    }
+    for (PlayerStats& stats : m_players) {
+        CreateMatchGroups(stats);
+    }
+    LoadThresholds();
+    LoadList();
+}
+
 /** gdStatsMgr::LoadThresholds @ 0x821E1A18 | size: 0x198 */
 void gdStatsMgr::LoadThresholds() {
     m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");
@@ -142,6 +155,29 @@ void gdStatsMgr::LoadList() {
     }
     rage_debugLog("Stats list data load done...");
     --g_assetManager.m_folderDepth;
+}
+
+/** gdStatsMgr::CreateSession @ 0x82218938 | size: 0xDC (was game_8938) */
+void gdStatsMgr::CreateSession(gdStatsOfflineSession*& session) {
+    session = new gdStatsOfflineSession;
+    if (session == nullptr) {
+        rage_debugLog("Invalid Stats Group %d", 0);
+    }
+    session->Reset();
+}
+
+/** gdStatsMgr::CreateMatchGroups @ 0x821F2AC0 | size: 0x150 (was game_2AC0) */
+void gdStatsMgr::CreateMatchGroups(PlayerStats& stats) {
+    stats.m_pMatch = new gdStatsMatch;
+    stats.m_pGame = new gdStatsGame;
+    if (stats.m_pMatch == nullptr) {
+        rage_debugLog("Invalid Stats Group %d", 0);
+    }
+    if (stats.m_pGame == nullptr) {
+        rage_debugLog("Invalid Stats Group %d", 1);
+    }
+    stats.m_pMatch->Reset();
+    stats.m_pGame->Reset();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

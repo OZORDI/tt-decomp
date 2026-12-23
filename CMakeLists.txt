@@ -256,6 +256,8 @@ set(SOURCES
     src/game/data/gd_data.cpp
     src/game/data/gd_hit_tuning.cpp
     src/game/data/gd_game_data.cpp
+    src/game/data/gd_game_data_managers.cpp
+    src/game/data/gd_itz_data.cpp
     src/game/data/gd_unlock_conditions.cpp
     src/game/data/gd_char_data.cpp
     src/game/data/gd_char_emotion.cpp
@@ -309,6 +311,7 @@ set(SOURCES
     src/game/audio/pong_sound_tracker.cpp
     src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
+    src/game/ball/ball_spin.cpp
     src/game/ball/ball_splash.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_audio.cpp
@@ -383,6 +386,9 @@ set(SOURCES
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
     src/game/misc/cm_camera_factories.cpp
+    src/game/level/lvl_level.cpp
+    src/game/level/lvl_level_mgr.cpp
+    src/game/level/lvl_table.cpp
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
@@ -608,6 +614,7 @@ set(SOURCES
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
+    src/physics/environment_cloth.cpp
     src/physics/frag_cache.cpp
     src/physics/frag_cache_body.cpp
     src/physics/frag_cache_setup.cpp
@@ -681,11 +688,14 @@ set(SOURCES
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fx_ball_trail.cpp
     src/graphics/fx_ball_trail_shader.cpp
+    src/graphics/fx_lvl_anim.cpp
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
     src/graphics/fx_reticle.cpp
     src/graphics/fx_strings.cpp
+    src/graphics/grc_sprite.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_immediate.cpp

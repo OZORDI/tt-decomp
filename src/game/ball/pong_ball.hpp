@@ -82,7 +82,7 @@ struct gmBallNode {
     pongBallInstance* CreateInstance();          // [37] @ 0x82282430
     static void HandleMessage(void* baseC, const uint16_t* message);  // [1] of the vtable at +0x80 @ 0x82281D10
 
-    void SetTrails(int32_t color);               // @ 0x82282010
+    void SetTrails(int32_t power);               // @ 0x82282010
     void PlaceFromReplay();                      // @ 0x82282110
     void SpinMatrix(float time, const vec3* angularVelocity, vec3* matrix);  // @ 0x82282240
     void SetScale(float scale);                  // @ 0x82282318

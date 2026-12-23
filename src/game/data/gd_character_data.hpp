@@ -29,7 +29,3 @@ struct gdMotionRange {
     virtual void GetTypeName();       // [22] @ 0x821da068 (was PostLoadChildren)
 };
 
-// ── gdMotionRangeMgr  [vtable @ 0x8203EA20] ──────────────────────────
-struct gdMotionRangeMgr {
-    void**      vtable;           // +0x00
-};

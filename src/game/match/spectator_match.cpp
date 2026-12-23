@@ -325,8 +325,8 @@ void gmLogicSpectator::AwardPoint() {
     if (!m_score.m_isReplayChosen) {
         CancelReplayRequests();
     }
-    g_pGameData->m_unk9C[0] = 0;
-    g_pGameData->m_unk9C[1] = 0;
+    g_pGameData->m_gamePace[0] = 0.0f;
+    g_pGameData->m_gamePace[1] = 0.0f;
 
     pScore = GetScore();
     const int32_t game = pScore->m_games[0] + pScore->m_games[1];

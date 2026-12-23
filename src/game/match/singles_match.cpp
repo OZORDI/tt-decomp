@@ -461,14 +461,14 @@ gmLogicSinglesMatch::AnticipationPlayer gmLogicSinglesMatch::ChooseAnticipationP
     if (pScore->IsGameOver()) {
         return kNobody;
     }
-    if (g_pGameData->m_unk120) {
+    if (g_pGameData->m_unk120[0]) {
         m_anticipationScene = 0;
-        if (g_pGameData->m_unk121 && pScore->m_points[1] > pScore->m_points[0]) {
+        if (g_pGameData->m_unk120[1] && pScore->m_points[1] > pScore->m_points[0]) {
             return pScore->m_server == 1 ? kFirstPlayer : kSecondPlayer;
         }
         return pScore->m_server == 0 ? kFirstPlayer : kSecondPlayer;
     }
-    if (g_pGameData->m_unk121) {
+    if (g_pGameData->m_unk120[1]) {
         m_anticipationScene = 0;
         return pScore->m_server == 1 ? kFirstPlayer : kSecondPlayer;
     }
@@ -545,8 +545,8 @@ void gmLogicSinglesMatch::AwardPoint() {
     if (!GetScore()->m_bNoMessages) {
         Send(winner == 0 ? msgGame::kPointScoredA : msgGame::kPointScoredB, kSendBoth);
     }
-    g_pGameData->m_unk9C[0] = 0;
-    g_pGameData->m_unk9C[1] = 0;
+    g_pGameData->m_gamePace[0] = 0.0f;
+    g_pGameData->m_gamePace[1] = 0.0f;
 
     MatchScore* const pScore = GetScore();
     const int32_t game = pScore->m_games[0] + pScore->m_games[1];

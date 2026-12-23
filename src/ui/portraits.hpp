@@ -47,6 +47,9 @@ public:
     void LoadAll();
     /** Loads what the coming match needs. @ 0x822FB560 */
     void LoadForMatch();
+    /** Gets the memory that the files are read to. */
+    void CreateBuffers();
+    void Free();
     /** Null unless the portrait is loaded. @ 0x822FB858 */
     grcTexture* GetTexture(int slot, int index) const;
 

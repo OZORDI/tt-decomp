@@ -14,7 +14,7 @@
 #include "game/camera/replay_data.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_context.hpp"
-#include "graphics/fx_ball_trail_shader.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_body_springs.hpp"
 #include "graphics/fx_strings.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -165,9 +165,9 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
         if (const void* bone = AnimSkeletonData_FindBone(ReadGuestPtr<void>(data, 0x04), kLimbBoneNames[i], 0, 0))
             player->m_limbBones[i] = FieldAt<uint16_t>(bone, 0x14);
     }
-    for (void* object : player->m_pCreatureSlots) {
-        if (object)
-            CallVirtual(object, 3, 1, 0, &g_ballTrailShader);
+    for (fxTrail* trail : player->m_pTrails) {
+        if (trail)
+            trail->SetLook(fxTrailDataMgr::kCreaturePower, 0, &g_ballTrailShader);
     }
 
     pongPlayer_Reset(player, false);
@@ -406,9 +406,9 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         Accessory(player, i)->Reset();
     if (player->m_pBoobs)
         player->m_pBoobs->Reset();
-    for (void* object : player->m_pCreatureSlots) {
-        if (object)
-            CallVirtual(object, 2);
+    for (fxTrail* trail : player->m_pTrails) {
+        if (trail)
+            trail->Reset();
     }
 
     pongPlayer* const creature = player->m_pOpponent;

@@ -14,10 +14,11 @@
 
 #include <cmath>
 
+#include "game/data/gd_itz_data.hpp"
+
 using namespace pongGuest;
 
 extern void* g_pCharDataMgr;   // @ 0x8271A2E4  tuning values at +0x14
-extern void* g_pITZDataMgr;    // @ 0x8271A39C
 extern "C" float g_audRealFrameTime;  // @ 0x825CAF0C  1/60
 
 extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);  // @ 0x8220E1B0
@@ -105,7 +106,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         else if (swingType == 9 || swingType == 10)
             shot->m_swingType = 11;
     }
-    const float scale = swingType == 8 ? FieldAt<float>(ReadGuestPtr<void>(g_pITZDataMgr, 0x14), 0x1C) : 1.0f;
+    const float scale = swingType == 8 ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
     const int kind = SwingKind(swingType);
     const float endurance = FieldAt<float>(stats, 0x70);
     const float chargeTime = FieldAt<float>(tuning, 0x40 + 4 * kind);
