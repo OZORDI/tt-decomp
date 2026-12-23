@@ -76,15 +76,6 @@ struct fontData {
     };
 };
 
-// ── fsmMachine  [vtable @ 0x8204DD14] ──────────────────────────
-// mc_memcard.hpp declares the same class; the two layouts must stay equal.
-struct fsmMachine {
-    int32_t     m_stateCount;     // +0x04
-    void**      m_ppStates;       // +0x08  owned array
-
-    virtual ~fsmMachine();        // [0] @ 0x82222758, body @ 0x822227A8
-};
-
 // ── listData  [vtable @ 0x8204C434] ──────────────────────────
 struct listData {
     void**      vtable;           // +0x00

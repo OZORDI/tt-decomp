@@ -55,16 +55,24 @@ public:
         rage::cmTuningDiff* m_pStomp = nullptr;
     };
 
-    /** Of the vibration that starts at 0x82166678. What the values mean has not been found out. */
-    struct Ramp {
-        bool  m_unk00 = false;
-        float m_unk04[6] = {};                            // +0x04
+    /** The tilt of the "swing camera", which rises, holds and falls. The message handler at 0x82166678 starts it. */
+    struct Tilt {
+        /** Expanded inline in the original. */
+        float GetValue() const;
+
+        bool  m_isActive = false;                         // +0x00
+        float m_rest = 0.0f;                              // +0x04
+        float m_peak = 0.0f;                              // +0x08
+        float m_riseTime = 0.0f;                          // +0x0C
+        float m_holdTime = 0.0f;                          // +0x10
+        float m_fallTime = 0.0f;                          // +0x14
+        float m_time = 0.0f;                              // +0x18
     };
 
     explicit CMtoCSAdapter(pongCMCamera* pCamera);        //      @ 0x8216EE68
     ~CMtoCSAdapter() override = default;                  // [0]  @ 0x8216E968
     void Reset() override;                                // [8]  @ 0x8216F828
-    void Update() override;                               // [9]  TODO: 0x821709F8, 0x1574 bytes
+    void Update() override;                               // [9]  @ 0x821709F8
 
     /** Prepares everything that the kind of shot decides. @ 0x82172580 */
     void SetShot(const camShot* pShot);
@@ -98,16 +106,16 @@ public:
      */
     void PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const;
 
-    bool                m_unkC0 = true;                   // +0xC0  copied to ActiveCamera at each new shot
-    bool                m_unkC1 = true;                   // +0xC1
-    bool                m_unkC2 = true;                   // +0xC2
-    bool                m_unkC3 = true;                   // +0xC3
-    bool                m_unkC4 = false;                  // +0xC4  unless the shot begins with a change of the kind of camera
+    bool                m_isCameraPosZ = true;            // +0xC0  copied to ActiveCamera at each new shot
+    bool                m_isMainCameraPosZ = true;        // +0xC1
+    bool                m_isVertigoEnabled = true;        // +0xC2
+    bool                m_isAspectRatioEnabled = true;    // +0xC3
+    bool                m_isCameraReset = false;          // +0xC4  unless the shot begins with a change of the kind of camera
     bool                m_isOneshot = false;              // +0xC5  the shot runs once, as its graph says
     bool                m_unkC6 = true;                   // +0xC6
     bool                m_unkC7 = true;                   // +0xC7
     bool                m_unkC8 = false;                  // +0xC8
-    rage::cmVec4        m_unkD0;                          // +0xD0  cleared for each new shot, except within a sequence
+    rage::cmVec4        m_animBaseVector;                 // +0xD0  cleared for each new shot, except within a sequence
     float               m_startTime = 0.0f;               // +0xE0  how far into its movement the shot starts
     // Of a player, that player's paddle and the ball, or of both players and the ball.
     rage::cmVec4        m_centroidPPBA;                   // +0xF0
@@ -119,7 +127,7 @@ public:
     int32_t             m_animType = -1;                  // +0x138
     int32_t             m_trackingType = -1;              // +0x13C
     bool                m_isSideNegZ = false;             // +0x140  this one too
-    bool                m_unk141 = false;                 // +0x141  cleared at the end of a replay
+    bool                m_isLineParityNegX = false;       // +0x141  cleared at the end of a replay
     bool                m_unk142 = false;                 // +0x142
     // The two players, the one at the side of the server first.
     rage::cmVec4        m_endPositions[2];                // +0x150  in the replay when the animation of the camera ends
@@ -128,18 +136,16 @@ public:
     rage::cmVec4        m_ballPosition;                   // +0x1A0  in the last frame of the replay
     rage::cmVec4        m_ballPathOrigin;                 // +0x1B0  where it crosses the line z = 0
     float               m_ballPathBearing = 0.0f;         // +0x1C0
-    rage::cmVec4        m_unk1D0;                         // +0x1D0
-    rage::cmVec4        m_unk1E0;                         // +0x1E0
-    bool                m_unk1F0 = false;                 // +0x1F0
-    bool                m_unk1F1 = false;                 // +0x1F1
-    bool                m_unk1F2 = false;                 // +0x1F2
-    int32_t             m_unk1F4 = 0;                     // +0x1F4
+    rage::cmVec4        m_inlinePosition;                 // +0x1D0
+    rage::cmVec4        m_inlineLookAt;                   // +0x1E0
+    bool                m_isSideShiftEnabled = false;     // +0x1F0
+    bool                m_sideShiftState = false;         // +0x1F1
+    bool                m_isSideShiftServe = false;       // +0x1F2
+    int32_t             m_rallyCount = 0;                 // +0x1F4
     uint32_t            m_unk1F8[2] = {};                 // +0x1F8
-    bool                m_unk200 = false;                 // +0x200
-    bool                m_unk201 = false;                 // +0x201
-    int32_t             m_unk204 = 0;                     // +0x204
-    int32_t             m_unk208 = 0;                     // +0x208
-    bool                m_unk20C;                         // +0x20C  the machine moves the camera, not an animation
+    bool                m_isTossing[2] = {};              // +0x200
+    int32_t             m_moveModes[2] = {};              // +0x204  by side of the table
+    bool                m_isMachineCamera;                // +0x20C  the machine moves the camera, not an animation
     rage::cmTuningDiff* m_pShotTuning;                    // +0x210  of a shot that is not one of those below
 
     rage::cmTuningDiff* m_pEndTuning[kTuningGroupCount][3];   // +0x214  low, medium, high
@@ -150,7 +156,7 @@ public:
 
     cameraShake         m_shakes[2];                      // +0xD70
     cameraShake         m_shake1030;                      // +0x1030
-    Ramp                m_ramp;                           // +0x1190
+    Tilt                m_swingTilt;                      // +0x1190
 
 private:
     /** Whether a point is in the picture of a camera. @ 0x821723D8 */

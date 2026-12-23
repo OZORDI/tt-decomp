@@ -5,22 +5,12 @@
 
 #include "gd_blend_targets.hpp"
 
+#include "xml_enum_types.hpp"
+
 extern void rage_debugLog(const void* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 
-extern void* g_vector2FieldType;                  // @ 0x825CAF98
-
 namespace {
-
-// Field types that read one of a list of names. The objects belong to
-// xml_enum_types.hpp.
-constexpr uint32_t kBlendFunctionFieldType = 0x825CB3D4;
-constexpr uint32_t kInterpFunctionFieldType = 0x825CB3D8;
-constexpr uint32_t kAverageFunctionFieldType = 0x825CB3DC;
-
-const void* FieldType(uint32_t address) {
-    return reinterpret_cast<const void*>(static_cast<uintptr_t>(address));
-}
 
 const char* const kUnknownNodeType = "unknown node type found: %s";
 constexpr float kDegreesToRadians = 0.0174532924f;
@@ -65,8 +55,8 @@ void gdBTgtBoneName::RegisterFields() {
     RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_xmlType_Int, 0);
     RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "InterpFcn", &m_interpFunction, FieldType(kInterpFunctionFieldType), 0);
-    RegisterSerializedField(this, "AvgFcn", &m_averageFunction, FieldType(kAverageFunctionFieldType), 0);
+    RegisterSerializedField(this, "InterpFcn", &m_interpFunction, &g_interpFunctionFieldType, 0);
+    RegisterSerializedField(this, "AvgFcn", &m_averageFunction, &g_averageFunctionFieldType, 0);
 }
 
 /** gdBTgtBoneName::GetTypeName @ 0x821D4BA8 | size: 0xC */
@@ -90,7 +80,7 @@ gdBlendTargetName::~gdBlendTargetName() {
 void gdBlendTargetName::PostLoadChildren() {
     int boneCount = 0;
     int totalWeight = 0;
-    for (const xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (const xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_BTGT_BONE_NAME)) {
             ++boneCount;
             totalWeight += static_cast<const gdBTgtBoneName*>(child)->m_weight;
@@ -110,7 +100,7 @@ bool gdBlendTargetName::IsType(uint32_t typeId) const {
 /** gdBlendTargetName::RegisterFields @ 0x821D4860 | size: 0x84 */
 void gdBlendTargetName::RegisterFields() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "BlendFcn", &m_blendFunction, FieldType(kBlendFunctionFieldType), 0);
+    RegisterSerializedField(this, "BlendFcn", &m_blendFunction, &g_blendFunctionFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_isEnabled, &g_boolFieldType, 0);
 }
 
@@ -129,7 +119,7 @@ xmlDataNode* gdBlendTargets::Create() {
 /** gdBlendTargets::PostLoadChildren @ 0x821D46D0 | size: 0x90 */
 void gdBlendTargets::PostLoadChildren() {
     int targetCount = 0;
-    for (const xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (const xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_BLEND_TARGET_NAME)) {
             ++targetCount;
         } else {

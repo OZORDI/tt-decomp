@@ -147,8 +147,8 @@ cmCachedOperatorList::~cmCachedOperatorList() {
 /** cmCachedOperatorList::Add @ 0x822719B0 | size: 0x100 */
 cmNodePort cmCachedOperatorList::Add(const cmNodePort& port) {
     cmCachedOperator* const pOperator = new cmCachedOperator(port.GetDim());
-    m_operators.Append() = pOperator;
-    m_restartConditions.Append();
+    m_operators.Append(16) = pOperator;
+    m_restartConditions.Append(16);
     cmConnectOperator(pOperator, port);
     return cmNodePort(pOperator);
 }
@@ -156,8 +156,8 @@ cmNodePort cmCachedOperatorList::Add(const cmNodePort& port) {
 /** cmCachedOperatorList::Add @ 0x82271AB0 | size: 0xAC */
 cmCachedOperator* cmCachedOperatorList::Add(int32_t dim) {
     cmCachedOperator* const pOperator = new cmCachedOperator(dim);
-    m_operators.Append() = pOperator;
-    m_restartConditions.Append();
+    m_operators.Append(16) = pOperator;
+    m_restartConditions.Append(16);
     return pOperator;
 }
 
@@ -174,7 +174,7 @@ void cmCachedOperatorList::StoreLastValues() {
 void cmCachedOperatorList::Restart() {
     const int count = m_operators.GetCount();
     atArray<bool> restarts;     // on the stack in the original
-    restarts.Create(count);
+    restarts.Resize(count);
     bool isAnyRestarted = false;
     for (int i = 0; i < count; ++i) {
         const cmNodePort& condition = m_restartConditions[i];

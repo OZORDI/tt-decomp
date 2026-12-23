@@ -175,8 +175,8 @@ struct pcrAnimObserverHash {
         uint16_t m_bucketCount = 0;
         uint16_t m_entryCount = 0;
     } m_observedByClip;              // +0x08  clip name to pcrAnimObserved*
-    XmlTree  m_tree = {};            // +0x10  owns the events
-    xmlDataNode* m_root = nullptr;   // +0x20  the root of m_tree again; restored when a resource is loaded
+    XmlTree  m_tree;                 // +0x10  owns the events
+    xmlNode* m_root = nullptr;       // +0x20  the root of m_tree again; restored when a resource is loaded
 
     pcrAnimObserverHash() = default;
     /** For an object that was loaded as a resource. @ 0x820CF778 */

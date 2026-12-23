@@ -7,6 +7,7 @@
  */
 
 #include "pcr_anim_blenders.hpp"
+#include "anim_library.hpp"
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing.hpp"
@@ -21,13 +22,10 @@
 #include <cstring>
 
 extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
-extern void atArray_Clear(void* tree);                          // @ 0x821A8070  destructor of XmlTree
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern bool pongPlayer_IsInReturnPosition(void* playerState);   // @ 0x820CDE98 (was pongPlayer_DE98_g)  standing where a point starts
 struct vec3;
 extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
-extern void* lbl_8203A928[];                                    // @ 0x8203A928  vtable of rage::xmlTree
-extern xmlDataNode* xe_7AD0_1();                                // @ 0x82227AD0  creates a plain node
 
 /** Match data; only the emotion of each player is read here. */
 struct MatchEmotionView {
@@ -47,18 +45,6 @@ extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
 namespace {
 
 constexpr uint32_t kTypeEmoteData = 0x825C9A88;
-
-/** Field type of a clip that is referred to by name. @ 0x825C9FA0 */
-void* const kClipFieldType = reinterpret_cast<void*>(static_cast<uintptr_t>(0x825C9FA0));
-
-void AddNodeType(XmlTree& tree, const char* name, xmlDataNode* (*create)()) {
-    XmlNodeType* type = xmlTree_AddNodeType(&tree.m_pNodeTypes, 16);
-    char* copy = rage_strDuplicate(name);
-    rage_free(type->m_pName);
-    type->m_pName = copy;
-    type->m_unk08 = nullptr;
-    type->m_pCreate = create;
-}
 
 }  // namespace
 
@@ -184,7 +170,7 @@ void pcrEmoteBlender::ApplyMotion(float* outMotion) {
 // ── pcrEmoteData ────────────────────────────────────────────────────────────
 
 /** pcrEmoteData_Create @ 0x820EB958 | size: 0x8C */
-xmlDataNode* pcrEmoteData_Create() {
+xmlNode* pcrEmoteData_Create(xmlNode*, XmlTree*, const char*) {
     return new pcrEmoteData;
 }
 
@@ -203,7 +189,7 @@ bool pcrEmoteData::IsType(uint32_t typeId) const {
 
 /** pcrEmoteData::RegisterFields @ 0x820EBA30 | size: 0x64 */
 void pcrEmoteData::RegisterFields() {
-    RegisterSerializedField(this, "AnimName", &m_clip, kClipFieldType, 0);
+    RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "Emotion", &m_emotion, &g_floatFieldType, 0);
 }
 
@@ -255,7 +241,6 @@ pcrPostPointBlender::pcrPostPointBlender(const rage::ResourceMap& map)
       m_startFailed(m_startFailed),
       m_activeEmote(m_activeEmote),
       m_unk1B0(m_unk1B0),
-      m_tree{lbl_8203A928, nullptr, nullptr, 0, 0},
       m_root(m_root) {
     rage::Relocate(m_unk1B0, map);
     for (int32_t i = 0; i < m_emotes.m_count; ++i) {
@@ -265,13 +250,12 @@ pcrPostPointBlender::pcrPostPointBlender(const rage::ResourceMap& map)
     xmlRoot::Restore(map, m_root);
     m_tree.m_pRoot = m_root;
     for (int32_t i = 0; i < m_emotes.m_count; ++i) {
-        m_root->AppendChild(m_emotes.m_data[i]);
+        m_emotes.m_data[i]->AppendTo(m_root);
     }
 }
 
 /** pcrPostPointBlender::~pcrPostPointBlender @ 0x820DDCB8 | size: 0xBC */
 pcrPostPointBlender::~pcrPostPointBlender() {
-    atArray_Clear(&m_tree);
     rage_free(m_unk1B0);
     if (m_playCounts.m_capacity != 0) {
         rage_free(m_playCounts.m_data);
@@ -291,8 +275,8 @@ pcrPostPointBlender::~pcrPostPointBlender() {
  */
 void pcrPostPointBlender::Attach(pongCreature* creature, const void* source) {
     pcrEmoteBlender::Attach(creature, source);
-    AddNodeType(m_tree, "root", xe_7AD0_1);
-    AddNodeType(m_tree, "pcrEmoteData", pcrEmoteData_Create);
+    m_tree.AddNodeType<xmlRoot>("root");
+    m_tree.AddNodeType("pcrEmoteData", pcrEmoteData_Create);
 }
 
 /** pcrPostPointBlender::Reset @ 0x820DDE28 | size: 0x1C */
@@ -403,7 +387,7 @@ int32_t pcrPostPointBlender::SelectEmote() const {
 
 /** pcrJunkSwingBlender(map) @ 0x820DCA40 | size: 0x220 */
 pcrJunkSwingBlender::pcrJunkSwingBlender(const rage::ResourceMap& map)
-    : m_player(map), m_frame(map), m_tree{lbl_8203A928, nullptr, nullptr, 0, 0} {
+    : m_player(map), m_frame(map) {
     rage::Relocate(m_unk1A0, map);
     rage::Relocate(m_creature, map);
     xmlRoot::Restore(map, m_root);
@@ -413,6 +397,6 @@ pcrJunkSwingBlender::pcrJunkSwingBlender(const rage::ResourceMap& map)
     }
     m_tree.m_pRoot = m_root;
     for (int32_t i = 0; i < m_swingCount; ++i) {
-        m_root->AppendChild(m_swings[i]);
+        m_swings[i]->AppendTo(m_root);
     }
 }

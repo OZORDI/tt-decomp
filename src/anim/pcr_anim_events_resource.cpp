@@ -91,7 +91,7 @@ pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
     for (int i = 0; i < m_eventCount; ++i) {
         Relocate(m_events[i], map);
         pcrAnimEvent::Restore(map, m_events[i]);
-        AppendChild(m_events[i]);
+        m_events[i]->AppendTo(this);
     }
 }
 
@@ -105,7 +105,6 @@ pcrAnimObserverHash::pcrAnimObserverHash(const rage::ResourceMap& map)
         Relocate(node->m_clipName, map);
         rage::RelocateObject(node->m_observed, map);
     });
-    m_tree.m_pVtable = reinterpret_cast<void*>(static_cast<uintptr_t>(0x8203A928));
     xmlRoot::Restore(map, m_root);
     RebuildTree();
 }
@@ -139,7 +138,7 @@ void pcrAnimObserverHash::RebuildTree() {
     for (int i = 0; i < count; ++i) {
         // The original looks each value up again, although it is in the node.
         const char* const* clipName = &nodes[i]->m_clipName;
-        m_root->AppendChild(*static_cast<pcrAnimObserved**>(atHashMap_FindByStringObject(&m_observedByClip, clipName)));
+        (*static_cast<pcrAnimObserved**>(atHashMap_FindByStringObject(&m_observedByClip, clipName)))->AppendTo(m_root);
     }
     {
         AlternateAllocatorScope useAlternate;

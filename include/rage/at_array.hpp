@@ -95,6 +95,10 @@ public:
     int GetCapacity() const { return m_capacity; }
     T& operator[](int index) { return m_data[index]; }
     const T& operator[](int index) const { return m_data[index]; }
+    T* begin() { return m_data; }
+    T* end() { return m_data + m_count; }
+    const T* begin() const { return m_data; }
+    const T* end() const { return m_data + m_count; }
 
 private:
     T* m_data;

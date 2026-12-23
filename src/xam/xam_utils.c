@@ -14,8 +14,8 @@
 
 #include "xam/input.h"
 #include "xam/kernel.h"
+#include "rage/spin_lock.h"
 
-#include <stdatomic.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -351,35 +351,6 @@ void* xam_01A8_g(const void* session, const char* name)
 
 /* ── Asynchronous task ───────────────────────────────────────────────────── */
 
-/* A lock its owner can take several times. */
-typedef struct RecursiveLock {
-    uint32_t m_owner;               /* +0x00  thread id, 0xFFFFFFFF when free */
-    int32_t  m_depth;               /* +0x04 */
-    _Atomic uint32_t m_bTaken;      /* +0x08 */
-} RecursiveLock;
-
-/**
- * sysMemSimpleAllocator_7EA8_p44 @ 0x82187EA8 | size: 0xB8
- *
- * Takes the lock if it is free or already held by this thread. The name is
- * wrong: this has nothing to do with the allocator.
- */
-bool sysMemSimpleAllocator_7EA8_p44(void* lock)
-{
-    RecursiveLock* const self = (RecursiveLock*)lock;
-    const uint32_t threadId = (uint32_t)(uintptr_t)_crt_tls_fiber_setup();
-
-    if (self->m_owner != threadId) {
-        uint32_t expected = 0;
-        if (!atomic_compare_exchange_strong(&self->m_bTaken, &expected, 1)) {
-            return false;
-        }
-        self->m_owner = threadId;
-    }
-    ++self->m_depth;
-    return true;
-}
-
 typedef struct AsyncTask {
     GuestAddress  m_vtable;         /* +0x00 */
     uint32_t      m_semaphore;      /* +0x04  handle */
@@ -387,7 +358,7 @@ typedef struct AsyncTask {
     GuestAddress  m_pUnk0C;         /* +0x0C */
     GuestAddress  m_pUnk10;         /* +0x10 */
     uint8_t       m_unk14;          /* +0x14  flags in the top two bits */
-    RecursiveLock m_lock;           /* +0x18 */
+    sysRecursiveLock m_lock;           /* +0x18 */
     uint8_t       m_flags;          /* +0x24  0x80: the result, see xam_1978_wrh */
 } AsyncTask;
 _Static_assert(offsetof(AsyncTask, m_lock) == 0x18, "task lock offset");
@@ -418,7 +389,7 @@ void* xam_18A0_fw(void* task)
     self->m_vtable = 0x820680F4u;
     self->m_lock.m_owner = 0xFFFFFFFFu;
     self->m_lock.m_depth = 0;
-    self->m_lock.m_bTaken = 0;
+    self->m_lock.m_isTaken = 0;
     self->m_flags &= 0x3F;
     return self;
 }
@@ -427,13 +398,13 @@ void* xam_18A0_fw(void* task)
 uint32_t xam_1978_wrh(void* task)
 {
     AsyncTask* const self = (AsyncTask*)task;
-    if (!sysMemSimpleAllocator_7EA8_p44(&self->m_lock)) {
+    if (!sysRecursiveLock_TryEnter(&self->m_lock)) {
         return 0;
     }
     const uint32_t result = self->m_flags >> 7;
     if (--self->m_lock.m_depth == 0) {
         self->m_lock.m_owner = 0xFFFFFFFFu;
-        atomic_store_explicit(&self->m_lock.m_bTaken, 0, memory_order_release);
+        sysSpinLock_Leave(&self->m_lock.m_isTaken);
     }
     return result;
 }

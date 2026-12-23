@@ -59,7 +59,7 @@ struct pcrServeBlender : pcrBlenderBase {
     uint8_t                  m_unkA8[8];         // +0xA8
     void*                    m_unkB0;            // +0xB0  allocated
     XmlTree                  m_tree;             // +0xB4
-    xmlDataNode*             m_root;             // +0xC4  parent of all serves
+    xmlNode*                 m_root;             // +0xC4  parent of all serves
     int32_t                  m_unkC8;            // +0xC8
     uint32_t                 m_unkCC;            // +0xCC
     uint32_t                 m_unkD0;            // +0xD0

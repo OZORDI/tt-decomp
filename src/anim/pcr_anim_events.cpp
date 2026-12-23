@@ -4,6 +4,7 @@
  */
 
 #include "anim/pcr_anim_events.hpp"
+#include "anim_library.hpp"
 
 #include "game/creature/creature_internal.hpp"
 #include "game/creature/creature_slots.hpp"
@@ -18,23 +19,17 @@ struct atSingleton;
 
 extern "C" void* atHashMap_Find(void* table, const void* key);   // @ 0x8234C208
 extern "C" void atHashMap_Clear(void* table);                    // @ 0x8234C0E0
-extern void atArray_Clear(void* tree);                           // @ 0x821A8070  destructor of XmlTree
 extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88 (was xe_EC88)  operator new
-extern void* crAnimation_LoadByName(atSingleton* loader, const char* name, uint8_t cachedOnly);
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
-extern atSingleton* lbl_82606328;  // @ 0x82606328  loader and cache of animations
+/** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
+extern uint16_t GetMessageIdFromName(const char* messageName);
+
 
 namespace {
 
 constexpr float kSecondsPerFrame = 0.03333333507180214f;  // @ 0x82079BB8
-
-/**
- * Field type of an int array (vtable @ 0x82028D4C). The original keeps the
- * object in a function-local static @ 0x8271B0D0, destroyed at exit.
- */
-void* s_intArrayFieldType = reinterpret_cast<void*>(static_cast<uintptr_t>(0x82028D4C));
 
 /** Message target mask with only this player's bit set. */
 int PlayerMask(const pcrAnimObserver* observer) {
@@ -62,7 +57,7 @@ bool pcrAnimEvent::IsType(uint32_t typeId) const {
 
 /** pcrAnimEvent::RegisterFields @ 0x820DE820 | size: 0x88 */
 void pcrAnimEvent::RegisterFields() {
-    RegisterSerializedField(this, "Frames", &m_frames, &s_intArrayFieldType, 0);
+    RegisterSerializedField(this, "Frames", &m_frames, &g_intArrayFieldType, 0);
 }
 
 /**
@@ -262,13 +257,13 @@ const char* pcrAnimObserved::GetTypeName() const {
  * clip. The clip must already be loaded.
  */
 void pcrAnimObserved::PostLoadChildren() {
-    AnimClip* clip = static_cast<AnimClip*>(crAnimation_LoadByName(lbl_82606328, m_animName, 1));
+    AnimClip* clip = g_pAnimLibrary->Find(m_animName, true);
     if (clip == nullptr) {
         nop_8240E6D0("pcrAnimObserved - Can't find anim '%s'.", m_animName);
     }
 
     int eventCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(kTypeAnimEvent)) {
             ++eventCount;
         } else {
@@ -284,7 +279,7 @@ void pcrAnimObserved::PostLoadChildren() {
     m_eventCount = static_cast<uint16_t>(eventCount);
 
     int eventIndex = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (!child->IsType(kTypeAnimEvent)) {
             continue;
         }
@@ -313,7 +308,6 @@ void pcrAnimObserved::PostLoadChildren() {
 
 /** pcrAnimObserverHash::~pcrAnimObserverHash @ 0x820CF038 | size: 0x7C */
 pcrAnimObserverHash::~pcrAnimObserverHash() {
-    atArray_Clear(&m_tree);
     atHashMap_Clear(&m_observedByClip);
     rage_free(m_name);
 }

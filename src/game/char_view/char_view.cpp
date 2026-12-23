@@ -19,6 +19,7 @@
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
 #include "../audio/pong_audio_manager.hpp"
+#include "rage/time_manager.hpp"
 
 extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
@@ -45,13 +46,6 @@ extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t rep
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
-/** Stack of folder names. */
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;              // +0x600
-};
-extern fiAssetManager g_assetManager;   // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder); // @ 0x822E2E60
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
 extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
@@ -201,21 +195,12 @@ bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character
     return entry.m_character == character && static_cast<int32_t>(entry.m_unk08) == costume;
 }
 
-xmlDataNode* CreateSettings() {     // @ 0x8230A598
+xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
     return new charViewData;
 }
 
-xmlDataNode* CreateCharSettings() { // @ 0x8230A508
+xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
     return new charViewCharData;
-}
-
-void AddNodeType(XmlTree& tree, const char* name, xmlDataNode* (*create)()) {
-    XmlNodeType* const type = xmlTree_AddNodeType(&tree.m_pNodeTypes, 16);
-    char* const copy = rage_strDuplicate(name);
-    rage_free(type->m_pName);
-    type->m_pName = copy;
-    type->m_pCreate = create;
-    type->m_unk08 = nullptr;
 }
 
 /**
@@ -246,7 +231,6 @@ void ResetSelection(MatchFlowView* flow) {
 pongCharViewContext::~pongCharViewContext() {
     delete m_pHud;
     m_pHud = nullptr;
-    xmlTree_Destroy(&m_settingsTree);
 }
 
 /** pongCharViewContext::OnActivate @ 0x8230A898 | size: 0x60 */
@@ -274,16 +258,16 @@ void pongCharViewContext::Load() {
     m_pHud->hudFlashBase::Load(g_charViewScreenVersion + 50);
     rage_debugLog("Character viewer menu loaded.");
 
-    AddNodeType(m_settingsTree, "Settings", CreateSettings);
-    AddNodeType(m_settingsTree, "CharSettings", CreateCharSettings);
+    m_settingsTree.AddNodeType("Settings", CreateSettings);
+    m_settingsTree.AddNodeType("CharSettings", CreateCharSettings);
 
     rage_debugLog("Loading character viewer settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/charviewer");
-    xmlTree_Load(&m_settingsTree, "settings.xml", nullptr, 1);
+    m_settingsTree.Load("settings.xml", 0, 1);
     --g_assetManager.m_folderDepth;
 
     // As in the original, a file that could not be read is not handled.
-    for (xmlDataNode* node = m_settingsTree.m_pRoot->m_pFirstChild; node != nullptr && m_pSettings == nullptr;
+    for (xmlNode* node = m_settingsTree.m_pRoot->m_pFirstChild; node != nullptr && m_pSettings == nullptr;
          node = node->m_pNextSibling) {
         if (node->IsType(charViewData::kTypeId)) {
             m_pSettings = static_cast<charViewData*>(node);
@@ -611,7 +595,6 @@ void pongCharViewContext::FinishViewChange() {
  * frame.
  */
 void pongCharViewContext::UpdateLoadTimers() {
-    constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
 
     int slot = 0;
     for (; slot < SLOT_COUNT; ++slot) {
@@ -619,7 +602,7 @@ void pongCharViewContext::UpdateLoadTimers() {
         if (timer < 0.0f) {
             continue;
         }
-        timer += kFrameTime;
+        timer += g_timeManager.m_realFrameTime;
 
         const bool isAllowed = slot != 0 || m_pHud->IsFadedOut();
         const float limit = slot == 0 ? m_pSettings->m_lowResTimer : m_pSettings->m_highResTimer;

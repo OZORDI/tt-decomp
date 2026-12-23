@@ -3,12 +3,10 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/drill/training_tips.hpp"
+#include "game/data/xml_enum_types.hpp"
 
 extern void rage_debugLog(const char* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
-// Descriptions of the two "Type" enumerations for the XML reader, passed by address.
-extern void* g_hitTipFieldType;         // @ 0x825CB5B4
-extern void* g_serveTipFieldType;       // @ 0x825CB5B8
 
 namespace {
 

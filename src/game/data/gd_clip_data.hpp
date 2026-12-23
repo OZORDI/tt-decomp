@@ -119,6 +119,6 @@ struct gdLogicalClipDataMgr {
     /** The graph with this name, or null. @ 0x8220D0E0 */
     gdCameraDef* FindDef(const char* pName) const;
 
-    XmlTree                m_tree = MakeXmlTree();  // +0x04
+    XmlTree                m_tree;                    // +0x04
     xmlArray<gdCameraDef*> m_defs;                  // +0x14
 };

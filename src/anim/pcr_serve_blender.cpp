@@ -8,26 +8,20 @@
 
 #include "pcr_serve_blender.hpp"
 
+#include "anim_library.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "game/player/pong_player_internal.hpp"
 
 #include <new>
 
 using namespace pongGuest;
 
-extern void* lbl_8203A928[];               // @ 0x8203A928  vtable of rage::xmlTree
 extern "C" void rage_free(void* pointer);  // @ 0x820C00C0
 
 namespace {
 
 constexpr uint32_t TYPE_SERVE_DATA  = 0x825C9C70;
 constexpr float    kRacketThickness = 0.006f;  // @ 0x825D30BC
-
-/** Field types that exist only as addresses here. */
-const void* FieldType(uint32_t address) {
-    return reinterpret_cast<const void*>(static_cast<uintptr_t>(address));
-}
-constexpr uint32_t kClipFieldType      = 0x825C9FA0;  // a clip by its name
-constexpr uint32_t kServeTypeFieldType = 0x825C9FF0;  // "Forehand" or "Backhand"
 
 /** Radius of the ball's bound, 0 when there is no ball. */
 float BallRadius() {
@@ -61,14 +55,14 @@ bool pcrServeData::IsType(uint32_t typeId) const {
 
 /** pcrServeData::RegisterFields @ 0x820DDA68 | size: 0x110 */
 void pcrServeData::RegisterFields() {
-    RegisterSerializedField(this, "ServeType", &m_serveType, FieldType(kServeTypeFieldType), 0);
+    RegisterSerializedField(this, "ServeType", &m_serveType, &g_serveTypeFieldType, 0);
     RegisterSerializedField(this, "ReleaseFrame", &m_releaseFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "LowAnimName", &m_lowClip, FieldType(kClipFieldType), 0);
-    RegisterSerializedField(this, "HighAnimName", &m_highClip, FieldType(kClipFieldType), 0);
-    RegisterSerializedField(this, "AnimName", &m_lowClip, FieldType(kClipFieldType), 0);
+    RegisterSerializedField(this, "LowAnimName", &m_lowClip, &g_clipFieldType, 0);
+    RegisterSerializedField(this, "HighAnimName", &m_highClip, &g_clipFieldType, 0);
+    RegisterSerializedField(this, "AnimName", &m_lowClip, &g_clipFieldType, 0);
 }
 
 /** pcrServeData::GetBallContactPosition @ 0x820DD978 | size: 0x78 (was game_D978) */
@@ -92,7 +86,6 @@ template <class T> ServeList<T>::~ServeList() {
 pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
     : m_serves(map), m_alternateServes(map), m_allServes(map), m_unk50{}, m_unk60{}, m_frame(map), m_blendFrame(map) {
     rage::Relocate(m_unkB0, map);
-    m_tree = {lbl_8203A928, nullptr, nullptr, 0, 0};
     rage::Relocate(m_creature, map);
     xmlRoot::Restore(map, m_root);
 
@@ -113,11 +106,10 @@ pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
     m_unkC8 = -1;
     m_tree.m_pRoot = m_root;
     for (int32_t i = 0; i < m_allServes.m_count; ++i)
-        m_root->AppendChild(m_allServes.m_data[i]);
+        m_allServes.m_data[i]->AppendTo(m_root);
 }
 
 /** pcrServeBlender::~pcrServeBlender @ 0x820DCC60 | size: 0xC0 */
 pcrServeBlender::~pcrServeBlender() {
-    xmlTree_Destroy(&m_tree);
-    rage_free(m_unkB0);
+    rage_free(m_unkB0);  // the original destroys m_tree first
 }

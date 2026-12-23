@@ -213,7 +213,8 @@ struct grcTextureDictionary {
         return m_refCount;
     }
     int  Find(uint32_t hash) const;      // -1 = not there
-    bool Add(const char* pName, grcTexture* pTexture);                                // @ 0x820C3540
+    /** Returns false if there is a texture with this name, or the same hash. There must be room. @ 0x820C3540 */
+    bool Add(const char* pName, grcTexture* pTexture);
     /** Changes g_pTextureDictionary. @ 0x820C34E8, shared with other classes */
     static void SetCurrent(grcTextureDictionary* pDictionary);
 };

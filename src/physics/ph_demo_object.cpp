@@ -65,25 +65,17 @@ void SetIdentity(phMat44& matrix) {
     matrix.row[3] = {0.0f, 0.0f, 0.0f, 0.0f};
 }
 
-/** The reference count is at +8 of a texture dictionary. */
-void AddReference(void* dictionary) {
-    if (dictionary != nullptr) {
-        FieldAt<int32_t>(dictionary, 8)++;
-    }
-}
-
-void Release(void* dictionary) {
-    if (dictionary != nullptr) {
-        ReleaseAnimInstance(static_cast<AnimInstanceRef*>(dictionary));
-    }
-}
 
 /** Makes a texture dictionary current and returns the previous one, which it releases. */
-void* SwapCurrentDictionary(void* dictionary) {
-    void* previous = g_locomotionAnimInstance;
-    g_locomotionAnimInstance = dictionary;
-    AddReference(dictionary);
-    Release(previous);
+grcTextureDictionary* SwapCurrentDictionary(grcTextureDictionary* dictionary) {
+    grcTextureDictionary* const previous = g_pTextureDictionary;
+    g_pTextureDictionary = dictionary;
+    if (dictionary != nullptr) {
+        dictionary->AddRef();
+    }
+    if (previous != nullptr) {
+        previous->Release();
+    }
     return previous;
 }
 
@@ -113,8 +105,8 @@ struct TextureListReader {
 };
 
 /** Loads the textures named in entityTextureList.txt into a new dictionary. */
-void* LoadTextureDictionary() {
-    void* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, 1);
+grcTextureDictionary* LoadTextureDictionary() {
+    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
     TextureListReader reader;
     char name[kTokenSize];
 
@@ -123,17 +115,13 @@ void* LoadTextureDictionary() {
     while (reader.Next(name) != 0) {
         count++;
     }
-    fiStreamBuf_Reset(static_cast<fiStreamBuf*>(stream), 0);
+    fiStreamBuf_Reset(stream, 0);
     reader.Begin(stream);
 
-    void* dictionary = rage_Alloc(0x1C);
-    if (dictionary != nullptr) {
-        dictionary = rage_32B8(dictionary, count);
-    }
+    auto* const dictionary = new grcTextureDictionary(count);
     for (int i = 0; i < count; i++) {
         reader.Next(name);
-        void* texture = phGuestVCall<2, void*>(g_pGrcTextureFactory, static_cast<const char*>(name));
-        if (!rage_3540(dictionary, name, texture)) {
+        if (!dictionary->Add(name, g_pGrcTextureFactory->Create(name))) {
             nop_8240E6D0("Texture '%s' already in this texdict!", name);
         }
     }
@@ -218,14 +206,14 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
 
     g_loadedTristripCount = 0;
     g_loadedVertexCount = 0;
-    rage_GetFactory(&g_assetManager, assetFolder);
+    fiAssetManager_PushFolder(&g_assetManager, assetFolder);
 
-    void* listFile = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, 1);
+    fiStreamBuf* listFile = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, true);
     const bool hasTextureList = listFile != nullptr;
-    void* previousDictionary = nullptr;
+    grcTextureDictionary* previousDictionary = nullptr;
     if (hasTextureList) {
         fiStreamBuf_Close(static_cast<fiStreamBuf*>(listFile));
-        void* dictionary = LoadTextureDictionary();
+        grcTextureDictionary* const dictionary = LoadTextureDictionary();
         object->m_pTextureDictionary = AddressOf(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);
     }
@@ -238,7 +226,7 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     if (hasTextureList) {
         SwapCurrentDictionary(previousDictionary);
     }
-    FieldAt<int32_t>(&g_assetManager, 0x600)--;  // leaves the folder
+    --g_assetManager.m_folderDepth;
 
     if (g_loadedTristripCount != 0) {
         const float average = float(g_loadedVertexCount) / float(g_loadedTristripCount);

@@ -88,7 +88,7 @@ void nullZone::EvaluateFloat(float* pOut) {
 
 /** Gives a value to the block of a state. Expanded inline in the referenceal. */
 void AddPort(cmStateMachine* pStateMachine, int32_t state, const cmNodePort& port) {
-    pStateMachine->m_states[state]->m_ports.Append() = port;
+    pStateMachine->m_states[state]->m_ports.Append(16) = port;
 }
 
 /** Goes to another state at the end of the block. Expanded inline in the referenceal. */

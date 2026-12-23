@@ -7,14 +7,14 @@
 
 #include "memory_internal.hpp"
 
+#include "game/network/net_io_bit_buffer.hpp"
+
 extern int32_t atSingleton_BEF0_wrh(void* self, int32_t value);     // @ 0x824BBEF0
 extern void atSingleton_BA68_w(const void* target, int32_t value);  // @ 0x824BBA68
 extern void rage_FreePhysicalBlock(void* ptr);                      // @ 0x824ADC40
-extern int32_t SinglesNetworkClient_0E18_g(void* self, uint32_t* result, int32_t count);  // @ 0x82260E18
-extern "C" void nop_8240E6D0(const char* format, ...);              // @ 0x8240E6D0 — debug print, empty in retail
-extern void jumptable_5C20(void* self);                             // @ 0x821C5C20
-extern void game_5D80(void* self, uint32_t flag);                   // @ 0x821C5D80
-extern void rage_2A78(uint32_t primitiveType, uint32_t vertexCount);  // @ 0x82152A78 — begins a primitive
+
+extern "C" void nop_8240E6D0(const char* format, ...);                // @ 0x8240E6D0
+extern void datBase_SetState(void* self, int state);                 // @ 0x8244AA58
 
 extern uint8_t* g_pDialogManager;  // @ 0x8271A33C
 extern uint8_t g_unk8262F378[];    // @ 0x8262F378 — 128-byte records
@@ -99,25 +99,6 @@ int32_t atSingleton_0F80_w(void* self) {
     }
     rage_FreePhysicalBlock(self);
     return 0;
-}
-
-/**
- * atSingleton_74C8_p39 @ 0x821C74C8 | size: 0x68
- *
- * Depends on the word at +0x0C of g_pDialogManager: 1 calls jumptable_5C20, 3
- * calls game_5D80 with whether the record selected by +0x214 has its word at
- * +0x38 set, and any other value clears the word at +0x127EC.
- */
-void atSingleton_74C8_p39(uint8_t* self) {
-    const int32_t state = Field<int32_t>(g_pDialogManager, 0x0C);
-    if (state == 1) {
-        jumptable_5C20(self);
-    } else if (state == 3) {
-        const uint32_t recordOffset = Field<uint32_t>(self, 0x214) << 7;
-        game_5D80(self, Field<uint32_t>(g_unk8262F378 + recordOffset, 0x38) != 0 ? 1 : 0);
-    } else {
-        Field<uint32_t>(self, 0x127EC) = 0;
-    }
 }
 
 /**
@@ -234,12 +215,12 @@ void atSingleton_01B0_h(uint8_t* out, uint32_t includeOutcome) {
     uint8_t* player = playerIndex <= 3 ? g_pNetworkBase + playerIndex * 0xAE0 + 0x18DA0 : nullptr;
     void* client = GuestPointer(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)) + 0xA5C);
 
-    uint32_t value;
+    int32_t value;
     const uint32_t saved = Field<uint32_t>(client, 0x1C);
     Field<uint32_t>(client, 0x1C) = 0x30;
-    SinglesNetworkClient_0E18_g(client, &value, 6);
+    static_cast<rage::netBitBuffer*>(client)->ReadS32(&value, 6);
     Field<uint32_t>(client, 0x1C) = saved;
-    result->m_unk00 = value;
+    result->m_unk00 = static_cast<uint32_t>(value);
 
     // The home player is the first of the two whose word at +0x1D8 is zero.
     void* home = GuestPointer(Field<uint32_t>(g_pPlayerMgr, 0x74));
@@ -276,113 +257,82 @@ void atSingleton_01B0_h(uint8_t* out, uint32_t includeOutcome) {
 
 namespace {
 
-/** Vertex of the immediate-mode renderer. */
-struct ImmediateVertex {
-    float m_position[3];  // +0x00
-    float m_unk0C[3];     // +0x0C — a normal, going by its place
-    uint32_t m_color;     // +0x18
-    float m_unk1C[2];     // +0x1C — a texture coordinate, going by its place
-};
-static_assert(sizeof(ImmediateVertex) == 0x24, "ImmediateVertex size mismatch");
-
-/** State of the primitive being built, at 0x825EBA6C. */
-struct ImmediateState {
-    float m_unk0C_x;            // +0x00 (0x825EBA6C)
-    float m_unk1C_y;            // +0x04
-    uint32_t m_nextVertex;      // +0x08 — place for the next vertex, or null
-    float m_unk1C_x;            // +0x0C
-    uint32_t m_unk10;           // +0x10
-    float m_unk0C_y;            // +0x14
-    uint32_t m_active;          // +0x18 (0x825EBA84)
-    int32_t m_vertexCount;      // +0x1C (0x825EBA88)
-    float m_unk0C_z;            // +0x20
-};
-static_assert(sizeof(ImmediateState) == 0x24, "ImmediateState size mismatch");
-
-/** 2D transform: x' = x*m[0] + y*m[2] + m[4], y' = x*m[1] + y*m[3] + m[5]. */
-struct Transform2D {
-    float m[6];
-};
+using VirtualFn = void (*)(void* self);
+using VirtualWordFn = void (*)(void* self, int value);
+using VirtualStatusFn = int32_t (*)(void* self);
 
 }  // namespace
 
 /**
- * atSingleton_3D90_v12 @ 0x82403D90 | size: 0x290
+ * atSingleton::SetEnabled @ 0x8244A578 | size: 0xF8 (vtable slot 17)
  *
- * Draws a shape stored as a list of pen commands, such as a vector-font
- * character. Commands are words, ended by 0:
- *   1 dx dy   draw a line from the pen to pen + (dx, dy)
- *   2 x y     move the pen to origin + (x, y)
- *   3, 4, 5   skip one argument
+ * Stores the enable state in bit 7 of the byte at +0x18 and passes a change
+ * on to the child object at +0x24. The child is only told of a disable when
+ * bit 1 is set, its slot 4 does not fail and bit 6 is set.
+ *
+ * The state is compared before it is reduced to 0 or 1, so a value above 1
+ * always counts as a change.
  */
-void atSingleton_3D90_v12(void* shape, float originX, float originY, float scale) {
-    // State of the immediate-mode renderer.
-    auto& state = *static_cast<ImmediateState*>(GuestPointer(0x825EBA6C));
-    const auto& transform = *static_cast<const Transform2D*>(GuestPointer(0x82606120));
-    const auto& screenScaleX = *static_cast<const float*>(GuestPointer(0x82602824));
-    const auto& screenScaleY = *static_cast<const float*>(GuestPointer(0x8260283C));
-    const auto& color = *static_cast<const uint32_t*>(GuestPointer(0x825CA604));
-    const auto& device = *static_cast<const uint32_t*>(GuestPointer(0x825EB988));
+void atSingleton::SetEnabled(int enableFlag) {
+    constexpr uint8_t STATE_ENABLED = 0x80;
+    constexpr uint8_t STATE_UNK40 = 0x40;
+    constexpr uint8_t STATE_UNK02 = 0x02;
 
-    const auto addVertex = [&](float penX, float penY) {
-        if (state.m_active == 0 || state.m_nextVertex != 0) {
-            const float x = penX * scale;
-            const float y = penY * scale;
-            const float* m = transform.m;
-            auto* vertex = static_cast<ImmediateVertex*>(GuestPointer(state.m_nextVertex));
-            state.m_nextVertex += sizeof(ImmediateVertex);
-            vertex->m_position[0] = (m[2] * y + m[0] * x + m[4]) * screenScaleX;
-            vertex->m_position[1] = (m[3] * y + m[1] * x + m[5]) * screenScaleY;
-            vertex->m_position[2] = 0.0f;
-            vertex->m_unk0C[0] = state.m_unk0C_x;
-            vertex->m_unk0C[1] = state.m_unk0C_y;
-            vertex->m_unk0C[2] = state.m_unk0C_z;
-            vertex->m_color = color;
-            vertex->m_unk1C[0] = state.m_unk1C_x;
-            vertex->m_unk1C[1] = state.m_unk1C_y;
-        }
-        ++state.m_vertexCount;
-    };
-
-    const auto endPrimitive = [&]() {
-        if (state.m_nextVertex != 0) {
-            state.m_nextVertex = 0;
-            // Commit the inline vertices by restoring the device's write
-            // pointer from the end position saved at +0x3554.
-            void* d3dDevice = GuestPointer(device);
-            Field<uint32_t>(d3dDevice, 0) = Field<uint32_t>(d3dDevice, 0x3554);
-        }
-        state.m_active = 0;
-    };
-
-    float penX = originX;
-    float penY = originY;
-    const auto* command = static_cast<const uint32_t*>(GuestPointer(Field<uint32_t>(shape, 0)));
-    while (*command != 0) {
-        const uint32_t code = *command++;
-        const auto* arguments = reinterpret_cast<const float*>(command);
-        switch (code) {
-            case 1:
-                rage_2A78(1, 2);
-                addVertex(penX, penY);
-                penX += arguments[0];
-                penY += arguments[1];
-                addVertex(penX, penY);
-                endPrimitive();
-                command += 2;
-                break;
-            case 2:
-                penX = originX + arguments[0];
-                penY = originY + arguments[1];
-                command += 2;
-                break;
-            case 3:
-            case 4:
-            case 5:
-                command += 1;
-                break;
-            default:
-                break;
-        }
+    uint8_t state = Field<uint8_t>(this, 0x18);
+    if (enableFlag == ((state & STATE_ENABLED) != 0 ? 1 : 0)) {
+        return;
     }
+
+    state = static_cast<uint8_t>(enableFlag != 0 ? state | STATE_ENABLED : state & ~STATE_ENABLED);
+    void* child = GuestPointer(Field<uint32_t>(this, 0x24));
+    Field<uint8_t>(this, 0x18) = state;
+    if (child == nullptr) {
+        return;
+    }
+
+    if (enableFlag != 0) {
+        GuestVirtual<VirtualWordFn>(child, 5)(child, 1);
+        return;
+    }
+
+    if ((state & STATE_UNK02) != 0 && GuestVirtual<VirtualStatusFn>(child, 4)(child) >= 0 &&
+        (Field<uint8_t>(this, 0x18) & STATE_UNK40) != 0) {
+        child = GuestPointer(Field<uint32_t>(this, 0x24));
+        GuestVirtual<VirtualFn>(child, 6)(child);
+    }
+}
+
+/**
+ * atSingleton::OnTransition @ 0x8245C108 | size: 0xF8 (vtable slot 21)
+ *
+ * Starts the object. The state at +0x20 becomes 4 from state 3, or from
+ * state 4 for type 0 while the counter at +0x10 is zero. State 5 is final and
+ * any other state goes to it. Always returns 0.
+ */
+int atSingleton::OnTransition(int transitionType) {
+    const int32_t state = Field<int32_t>(this, 0x20);
+    if (state == 5) {
+        return 0;
+    }
+    if (state == 4 && (Field<int32_t>(this, 0x10) != 0 || transitionType != 0)) {
+        return 0;
+    }
+    if (state != 3 && state != 4) {
+        datBase_SetState(this, 5);
+        return 0;
+    }
+
+    if (transitionType == 0) {
+        Field<int32_t>(this, 0x10) = 1;
+        Field<uint8_t>(this, 0xD4) |= 0x80;
+        datBase_SetState(this, 4);
+        void* child = GuestPointer(Field<uint32_t>(this, 0x24));
+        GuestVirtual<VirtualWordFn>(child, 5)(child, 1);
+    } else if (transitionType == 1) {
+        datBase_SetState(this, 4);
+        void* child = GuestPointer(Field<uint32_t>(this, 0x24));
+        Field<uint8_t>(this, 0x38) = 0;
+        GuestVirtual<VirtualFn>(child, 12)(child);
+    }
+    return 0;
 }

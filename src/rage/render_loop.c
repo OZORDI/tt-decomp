@@ -38,6 +38,7 @@
  * Slot numbers in comments are relative to *that object's* vtable.
  */
 
+#include "rage/fiStreamBuf.h"
 #include "rage/rage_system.hpp"
 #include <stdint.h>
 #include "rage/grc_setup_types.h"  /* __mftb() */
@@ -114,9 +115,8 @@ extern void fsmMachine_SetNextState(void* pHsm, int32_t stateIdx);
 /* Xbox 360 video-mode query @ 0x82585F0C */
 extern void XGetVideoMode(void* pMode);
 
-/* gmLogic step-frame dispatch — iterates child nodes, calls vtable[3]
- * (StepFrame) on each, then resets frame index. @ 0x82222A78 */
-extern void gmLogic_StepFrame(void* pLogic);
+/* Puts a state machine into its first state. @ 0x82222A78 */
+extern void fsmMachine_Reset(void* pMachine);
 
 /* ── XVIDEO_MODE layout (Xbox 360 SDK) ────────────────────────────────────── */
 typedef struct XVideoMode {
@@ -160,23 +160,11 @@ typedef void*   (*sysMemAlloc_Fn)    (void* pAlloc, int32_t size, int32_t align)
 /* ═══════════════════════════════════════════════════════════════════════════
  * gameLoop_StepFrame_9760 @ 0x82229760 | size: 0x4
  *
- * Thunk — tail-calls gmLogic::StepFrame (vtable slot 3 of the global gmLogic
- * singleton).  The function is only 4 bytes: a single unconditional branch to
- * gmLogic_StepFrame @ 0x82222A78.
- *
- * gmLogic_StepFrame iterates child nodes registered in the gmLogic singleton,
- * invokes vtable slot 3 on each, then resets m_nLastFrameIndex to -1 and
- * clears the child array.
+ * Only calls the function of the base class (a state machine).
  * ═══════════════════════════════════════════════════════════════════════════ */
-/* gmLogic global singleton pointer — gmLogic_StepFrame uses this directly. */
-extern void* g_pGmLogic;
-
 void gameLoop_StepFrame(gameLoop* pLoop)
 {
-    (void)pLoop;
-    /* The assembly is just "b gmLogic_StepFrame" — the pLoop argument is unused;
-     * gmLogic_StepFrame reads from g_pGmLogic internally. */
-    gmLogic_StepFrame(g_pGmLogic);
+    fsmMachine_Reset(pLoop);
 }
 
 
@@ -625,6 +613,27 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
 }
 
 
+extern void* g_pScreenCaptureMgr;   /* @ 0x8271A344 */
+extern void* g_pongMatchTiming;     /* @ 0x8271A2E8 */
+extern void  pg_FDF0_fw(void* pTiming);    /* @ 0x821DFDF0 */
+
+/** gameLoop_UpdateTiming @ 0x822BDC38 | size: 0x44 (vtable slot 16) */
+void gameLoop_UpdateTiming(gameLoop* pLoop)
+{
+    const uint8_t isCapturing = ((const uint8_t*)g_pScreenCaptureMgr)[0x18];
+    if (pLoop->m_bSkipRender == 0 && isCapturing == 0) {
+        pg_FDF0_fw(g_pongMatchTiming);
+    }
+}
+
+/** gameLoop_CallSlot20 @ 0x822C1B10 | size: 0x10 (vtable slot 19) */
+void gameLoop_CallSlot20(gameLoop* pLoop)
+{
+    typedef void (*LoopMethod)(gameLoop*);
+    ((LoopMethod*)pLoop->vtable)[20](pLoop);
+}
+
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * gameLoop_Shutdown_94B8 @ 0x822294B8 | size: 0x17C
  *
@@ -652,7 +661,7 @@ extern void* g_audio_unknown_25436; /* SDA+25436 @ 0x8260635C */
 extern void* g_audio_unknown_25440; /* SDA+25440 @ 0x82606360 */
 extern void* g_audio_config_ptr;    /* SDA+25448 @ 0x82606368 */
 
-/* Leaves the current state and destroys all of them, see rage/fsmMachine.h. @ 0x822229C0 */
+/* Leaves the current state and destroys all of them, see fsm_machine.cpp. @ 0x822229C0 */
 extern void fsmMachine_Stop(gameLoop* pLoop);
 
 /* GRC device shutdown variants. */
@@ -770,10 +779,10 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
  *
  *   1. Set up TLS fiber, store handle at +508.
  *   2. Copy display states from config (+8, +12) to gameLoop (+532, +536).
- *   3. Initialise hsmContext with display modes via fiAsciiTokenizer_InitializeTokenizer.
+ *   3. Initialise hsmContext with display modes via grcSetup_Init.
  *   4. Validate target FPS from config (+16) against bounds, store at +500.
  *   5. Allocate net system singleton (24 bytes) → lbl_8271A374.
- *   6. Set default screen 1280×720, apply exe-name overrides.
+ *   6. Set default screen 1280×720, apply the options "width" and "height".
  *   7. Query XGetVideoMode for hi-def / widescreen detection.
  *   8. Compute truncated refresh rate → m_fRefreshRate (+520).
  *   9. Create the pongPostEffects → g_renderContext (0x826063D4).
@@ -796,8 +805,9 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
 /* TLS fiber setup (CRT) @ 0x82566B78 */
 extern uint32_t _crt_tls_fiber_setup(void);
 
-/* hsmContext display-mode init @ 0x8215CE30 */
-extern void fiAsciiTokenizer_InitializeTokenizer(hsmContext* pHsm, uint32_t stateA, uint32_t stateB);
+/* grcSetup::Init @ 0x8215CE30. TODO: the object is a grcSetup and the two words are texts:
+ * the folder of the assets and a name. */
+extern void grcSetup_Init(hsmContext* pHsm, uint32_t stateA, uint32_t stateB);
 
 /* FPS bound constants in .rdata. */
 extern const float k_fpsLowerBound;     /* lbl_8202D110 (same as k_initSceneTime) */
@@ -805,8 +815,8 @@ extern const float k_fpsUpperBound;     /* lbl_82079BE0 */
 
 /* Subsystem init helpers. */
 extern void rage_SetRenderMode(int32_t nFPS, int32_t flag);  /* @ 0x8214F9A8 */
-extern void sysMemAllocator_InitThreadHeap(void);
-extern void rage_GetExecutableName(const char* pKey, uint32_t* pOut);
+extern void sysMemAllocator_InitMainThread(void);
+extern void gameOptions_GetScreenSize(uint32_t* width, uint32_t* height);
 extern void hsmContext_InitTimers(hsmContext* pHsm);  /* @ 0x8215CEF0 */
 
 /* Net system / singleton init @ 0x8234B618 */
@@ -824,10 +834,11 @@ extern void* g_renderContext;  /* @ 0x826063D4 */
 /* Render config check for post-render enable @ 0x825CB720 (+4). */
 extern uint8_t g_postRenderConfig[8]; /* lbl_825CB720 */
 
-/* Object factory creation @ 0x822E3040 / finalise @ 0x822E3B38 */
-extern void* fiStreamBuf_OpenAll(void* pFactory, void* pVtable,
-                                          void* pParam, int bFlag1, int bFlag2);
-extern void fiStreamBuf_Close(void* pObj);
+/* Opens a file in the asset folders @ 0x822E3040 */
+struct fiAssetManager;
+extern struct fiAssetManager g_assetManager;  /* @ 0x825D0080 */
+extern fiStreamBuf* fiStreamBuf_OpenAll(struct fiAssetManager* manager, const char* name, const char* extension,
+                                        int unused, bool isReadOnly);
 
 /* Debug log — no-op (blr) in release builds. @ 0x8240E6D0 */
 extern void rage_DebugLog(const char* pFmt, ...);
@@ -876,13 +887,6 @@ extern uint8_t g_bInitComplete;
 /* Zero global @ 0x825EB188 */
 extern uint32_t g_initStateFlag;
 
-/* Object factory base @ 0x825D0080 */
-extern uint8_t g_objFactory[];
-
-/* Factory create params (rdata). */
-extern void* k_factoryParam1;     /* lbl_8203AB50 */
-extern void* k_factoryVtable;     /* lbl_8204E8CC */
-
 /* Physics world container vtable @ 0x8204EADC */
 extern void* physicsWorld_vtable;
 
@@ -896,7 +900,7 @@ extern void rage_RenderDebugOverlay(void);  /* @ 0x82228C68 */
 /* Callback store location @ 0x825C2AD8 */
 extern void* g_configCallback;
 
-/* Creates the states and enters the first one, see rage/fsmMachine.h. @ 0x82222930 */
+/* Creates the states and enters the first one, see fsm_machine.cpp. @ 0x82222930 */
 extern void fsmMachine_Start(gameLoop* pLoop, void* pConfig);
 
 /* Non-widescreen init config @ 0x825EB900. */
@@ -915,7 +919,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     pLoop->m_nDisplayStateA = *(uint32_t*)(pCfg + 8);
 
     /* 3. Initialise hsmContext with display modes. */
-    fiAsciiTokenizer_InitializeTokenizer(pSm, *(uint32_t*)(pCfg + 8), *(uint32_t*)(pCfg + 12));
+    grcSetup_Init(pSm, *(uint32_t*)(pCfg + 8), *(uint32_t*)(pCfg + 12));
 
     /* 4. Validate target FPS from config. */
     float fTargetFPS = *(float*)(pCfg + 16);
@@ -933,7 +937,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     }
 
     /* 5. Allocate net system singleton (24 bytes). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         /* Allocator chain: SDA+0 → table → entry at +4 → VCALL slot 1. */
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
@@ -958,12 +962,11 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
     }
 
-    /* 6. Set default screen 1280×720 and apply exe-name overrides. */
+    /* 6. Set default screen 1280×720 and apply the options "width" and "height". */
     {
         uint32_t width  = 1280;
         uint32_t height = 720;
-        rage_GetExecutableName("ScreenWidth", &width);
-        rage_GetExecutableName("ScreenHeight", &height);
+        gameOptions_GetScreenSize(&width, &height);
         g_nScreenWidth  = width;
         g_nScreenHeight = height;
 
@@ -1013,17 +1016,13 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
     }
 
-    /* 10. Create display device via object factory. */
+    /* 10. Is there a scene graph file? */
     {
-        void* pCreated = fiStreamBuf_OpenAll(
-            g_objFactory + 128,    /* factory instance */
-            &k_factoryVtable,      /* vtable param */
-            &k_factoryParam1,      /* creation param */
-            1, 1);
+        fiStreamBuf* pCreated = fiStreamBuf_OpenAll(&g_assetManager, "scenegraph", "xml", 1, true);
         if (pCreated != NULL) {
             fiStreamBuf_Close(pCreated);
         } else {
-            rage_DebugLog("Failed to create display device");
+            rage_DebugLog("is SysTrayRfs running?  (can't find scenegraph.xml)");
         }
     }
 
@@ -1064,7 +1063,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     g_bInitComplete = 1;
 
     /* 12. Allocate display device object (84 bytes, align 16). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
         void* pDispMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 84, 16);
@@ -1105,7 +1104,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     }
 
     /* 14. Allocate physics world container (64 bytes, align 16). */
-    sysMemAllocator_InitThreadHeap();
+    sysMemAllocator_InitMainThread();
     {
         rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
         void* pAcMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 64, 16);
@@ -1148,7 +1147,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
 
         /* Allocate backing buffer for physics world container. */
-        sysMemAllocator_InitThreadHeap();
+        sysMemAllocator_InitMainThread();
         {
             rageVObj* allocObj2 = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
             void* pBuf = ((sysMemAlloc_Fn)allocObj2->vtable[1])(allocObj2, (int32_t)nAllocSize, 16);

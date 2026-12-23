@@ -46,8 +46,8 @@ float GetFraction(const gdAngleRange& limits, float angle) {
 }
 
 /** The enabled entry for a blend shape of the model, or null. */
-const gdBlendTargetName* FindTarget(const xmlDataNode* targets, int model, int geometry, int target) {
-    for (const xmlDataNode* node = targets->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+const gdBlendTargetName* FindTarget(const xmlNode* targets, int model, int geometry, int target) {
+    for (const xmlNode* node = targets->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_BLEND_TARGET_NAME)) {
             continue;
         }
@@ -82,7 +82,7 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
         return;
     }
     const int variation = players->m_streams[players->m_slotPlayers[playerIndex]][0].m_unk08;
-    const xmlDataNode* const targets = characterData->m_crData->m_blendTargets[variation].m_pRoot;
+    const xmlNode* const targets = characterData->m_crData->m_blendTargets[variation].m_pRoot;
     if (targets == nullptr || !targets->IsType(TYPE_BLEND_TARGETS)) {
         return;
     }
@@ -114,7 +114,7 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
                 const char* const complaint =
                     "pongBlendShapeController::UpdateBlendShape() - blend function '%s' not supported";
                 float sum = 0.0f;
-                for (const xmlDataNode* node = target->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+                for (const xmlNode* node = target->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
                     if (!node->IsType(TYPE_BTGT_BONE_NAME)) {
                         continue;
                     }

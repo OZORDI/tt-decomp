@@ -12,7 +12,7 @@
 #include "ph_mesh_cuts.hpp"
 #include "ph_polytree.hpp"
 
-namespace rage { void rage_1058(void* bound); }                              // @ 0x82291058, destructor of a mesh
+namespace rage { void phBoundGeometry_Destruct(void* self); }                // @ 0x82291058, destructor of a mesh
 extern "C" uint32_t g_phCollisionFlags;                                      // @ 0x825C48E8
 void phMatrix33TransposeMultiply(float* out, const float* a, const float* b);  // @ 0x82296D20
 void phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
@@ -46,7 +46,7 @@ template <class Bound> struct phBoundTreeCode {
             rage_free(GetTree(self));
         }
         bound->m_pVtable = kMeshCullableVtable;
-        rage::rage_1058(self);
+        rage::phBoundGeometry_Destruct(self);
     }
 
     /** Lists the polygons that a sphere touches. */

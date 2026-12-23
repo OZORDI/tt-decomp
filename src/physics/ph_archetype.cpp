@@ -250,9 +250,9 @@ phArchetype* phArchetype::CreateOfType(void* tokenizer) {
  * a missing file.
  */
 phArchetype* phArchetype::Load(const char* name, void* bound) {
-    if (void* probe = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 1, 1)) {
-        fiStreamBuf_Close(static_cast<fiStreamBuf*>(probe));
-        if (void* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 0, 1)) {
+    if (fiStreamBuf* probe = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 1, true)) {
+        fiStreamBuf_Close(probe);
+        if (fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 0, true)) {
             phTokenizerStorage tokenizer;
             tokenizer.Init(name, stream);
 

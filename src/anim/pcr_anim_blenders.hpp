@@ -53,7 +53,7 @@ struct pcrEmoteData : xmlDataNode {
 };
 
 /** Creates the object for a "pcrEmoteData" element. @ 0x820EB958 */
-xmlDataNode* pcrEmoteData_Create();
+xmlNode* pcrEmoteData_Create(xmlNode* parent, XmlTree* tree, const char* name);
 
 /** Points on the ground that a clip passes, relative to where it starts. */
 struct EmotePath {
@@ -75,8 +75,8 @@ struct pcrPostPointBlender : pcrEmoteBlender {
     bool                     m_startFailed = false;  // +0x1A8  the last Start did not start a clip
     int32_t                  m_activeEmote = -1;     // +0x1AC
     void*                    m_unk1B0 = nullptr;     // +0x1B0
-    XmlTree                  m_tree = {};    // +0x1B4
-    xmlDataNode*             m_root = nullptr;  // +0x1C4  parent of the emotes
+    XmlTree                  m_tree;         // +0x1B4
+    xmlNode*                 m_root = nullptr;  // +0x1C4  parent of the emotes
 
     pcrPostPointBlender() = default;
     explicit pcrPostPointBlender(const rage::ResourceMap& map);  // @ 0x820DE1E0
@@ -107,7 +107,7 @@ struct pcrJunkSwingBlender {
     float              m_waitTime;    // +0x19C  seconds until the next clip, zero or less while one runs
     void*              m_unk1A0;      // +0x1A0
     XmlTree            m_tree;        // +0x1A4
-    xmlDataNode*       m_root;        // +0x1B4  parent of the swings
+    xmlNode*           m_root;        // +0x1B4  parent of the swings
 
     explicit pcrJunkSwingBlender(const rage::ResourceMap& map);  // @ 0x820DCA40
 };
