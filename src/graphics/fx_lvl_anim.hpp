@@ -7,17 +7,20 @@
 #include <cstdint>
 
 #include "game/pong_drawable.hpp"
+#include "rage/data/resource_map.hpp"
 
 namespace rage {
 class fiAsciiTokenizer;
-struct ResourceMap;
 }
 
 /** fxLvlAnimData — how an animation is played. Vtable 0x8206AA64, 0x14 bytes. */
 struct fxLvlAnimData {
     fxLvlAnimData() = default;
     /** For an object in a resource file. Expanded inline in the original. */
-    explicit fxLvlAnimData(const rage::ResourceMap& map);
+    explicit fxLvlAnimData(const rage::ResourceMap& map) :
+        m_pName(m_pName), m_playCount(m_playCount), m_hasRandomPause(m_hasRandomPause), m_pause(m_pause) {
+        rage::Relocate(m_pName, map);
+    }
     fxLvlAnimData(const fxLvlAnimData&) = delete;
     fxLvlAnimData& operator=(const fxLvlAnimData&) = delete;
 

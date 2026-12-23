@@ -24,10 +24,10 @@ fxAmbient* FindBystander(fxAmbient* pAmbient, const char* pName) {
     return pAmbient;
 }
 
-AnimClip* FindClip(const fxAmbientAnimation* pEntry, const char* pName) {
+AnimClip* FindClip(const fxAmbAnim* pEntry, const char* pName) {
     for (; pEntry != nullptr; pEntry = pEntry->m_pNext) {
-        if (std::strcmp(pName, pEntry->m_clip->m_name) == 0) {
-            return pEntry->m_clip;
+        if (std::strcmp(pName, pEntry->m_pClip->m_name) == 0) {
+            return pEntry->m_pClip;
         }
     }
     return nullptr;
@@ -94,7 +94,7 @@ void gmBallRobot::OnMessage(const pongMessage* pMessage) {
             return;
         }
         m_pSkeleton = m_pCharacter->m_pSkeleton;
-        m_pReloadClip = FindClip(m_pCharacter->GetFirstAnimation(), "robot_reload");
+        m_pReloadClip = FindClip(m_pCharacter->m_animations.m_pFirst, "robot_reload");
         m_pFrame = new AnimFrame;
         AnimFrame_InitFromClip(m_pFrame, m_pReloadClip);
 

@@ -6,77 +6,18 @@
 
 #include <cstdint>
 
-#include "anim/anim_sequence.hpp"
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
-#include "game/pong_draw_bucket.hpp"
 #include "game/random_order.hpp"
+#include "graphics/fx_ambient.hpp"
 #include "graphics/fx_lvl_anim.hpp"
-#include "rage/animation/anim_frame.hpp"
 
 struct gdLevelData;
 
-// ── Bystanders ──────────────────────────────────────────────────────────────
-
-/** An animation that a bystander knows. The class of the original is not known. */
-struct fxAmbientAnimation : AnimSequenceEntry {
-    uint8_t             m_unk70[4];     // +0x70
-    int32_t             m_piece;        // +0x74  1 + the piece of the level that he belongs to; 0 or less = none
-    uint8_t             m_unk78[8];     // +0x78
-    fxAmbientAnimation* m_pNext;        // +0x80
-};
-
-/** What the manager calls. Prepare, Reset and AddToBuckets go on to the rest of the list by themselves. */
-class fxAmbientInterface {
-public:
-    virtual ~fxAmbientInterface() {}                                        // [0]
-    virtual void vfn_1() = 0;                                               // [1]
-    /** Connects the skeleton with the place. */
-    virtual void Prepare() = 0;                                             // [2]
-    virtual void Reset() = 0;                                               // [3]
-    /** False if the bystander is hidden or does not know the animation. */
-    virtual bool Play(const char* pAnimation, bool isImmediate) = 0;        // [4]
-    virtual void Update() = 0;                                              // [5]
-    /** Shows a moment of a clip, for a replay. */
-    virtual void Pose(const void* pClip, float time) = 0;                   // [6]
-    /** Puts it into the buckets of what is to be drawn. */
-    virtual void AddToBuckets() = 0;                                        // [7]
-};
-
-/** fxAmbient — a bystander of a level. TODO: its functions (0x823874E0 to 0x82387F70) are not here. */
-class fxAmbient : public fxAmbientInterface, public pongRenderable {
-public:
-    /** For an object in a resource file. @ 0x823875C0 */
-    explicit fxAmbient(const rage::ResourceMap& map);
-    ~fxAmbient() override;                          // [0] @ 0x823874E0
-    void vfn_1() override;                          // [1] @ 0x82387968
-    void Prepare() override;                        // [2] @ 0x823879A8
-    void Reset() override;                          // [3] @ 0x823879E0
-    bool Play(const char* pAnimation, bool isImmediate) override;   // [4] @ 0x82387AE0
-    void Update() override;                         // [5] @ 0x82387B08
-    void Pose(const void* pClip, float time) override;  // [6] @ 0x82387B30
-    void AddToBuckets() override;                   // [7] @ 0x82387C08
-    void Draw(int bucket) override;                 // [0] of the second vtable  @ 0x82387EC0
-    void OnAdded() override;                        // [1] of the second vtable  @ 0x82387E40
-
-    /** The first animation it knows. */
-    const fxAmbientAnimation* GetFirstAnimation() const {
-        return static_cast<const fxAmbientAnimation*>(m_sequence.m_next);
-    }
-
-    const char*   m_pName;              // +0x14
-    pongDrawable* m_pDrawable;          // +0x18
-    AnimSkeleton* m_pSkeleton;          // +0x1C
-    alignas(16) float m_matrix[4][4];   // +0x20
-    void*         m_pBoneMatrices[2];   // +0x60  owned; one for each frame being drawn
-    uint8_t       m_unk68[8];           // +0x68
-    bool          m_isShown;            // +0x70
-    AnimSequence  m_sequence;           // +0x74
-    fxAmbient*    m_pNext;              // +0xB8
-};
+// ── Bystanders of the characters ────────────────────────────────────────────
 
 /** A bystander that belongs to one of the two characters. The class of the original is not known. */
-class fxCharacterAmbient : public fxAmbientInterface, public pongRenderable {
+class fxCharacterAmbient : public fxAmbientBase, public pongRenderable {
 public:
     const char*         m_pName;            // +0x14
     uint8_t             m_unk18[0x58];      // +0x18

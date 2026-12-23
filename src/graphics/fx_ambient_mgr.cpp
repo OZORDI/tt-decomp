@@ -210,12 +210,12 @@ void fxAmbientMgr::Update() {
             pAmbient->Update();
         } else if (isPlaying) {
             const replayJudgeSample& sample = g_pReplayMgr->m_judge.m_sample;
-            pAmbient->Pose(sample.m_pClip, sample.m_clipTime);
+            pAmbient->ShowPose(static_cast<const AnimClip*>(sample.m_pClip), sample.m_clipTime);
         } else {
             pAmbient->Update();
-            const AnimSequenceEntry* const pCurrent = pAmbient->m_sequence.m_current;
-            if (isRecording && pCurrent != nullptr && pCurrent->m_frame != nullptr) {
-                g_pReplayMgr->RecordJudgeSample(pCurrent->m_clip, pAmbient->m_sequence.m_time);
+            const fxAmbAnim* const pCurrent = pAmbient->m_animations.m_pCurrent;
+            if (isRecording && pCurrent != nullptr && pCurrent->m_pFrame != nullptr) {
+                g_pReplayMgr->RecordJudgeSample(pCurrent->m_pClip, pAmbient->m_animations.m_time);
             }
         }
     }
@@ -223,7 +223,7 @@ void fxAmbientMgr::Update() {
     if (g_hasPigeon && !g_hasPigeonDied) {
         const fxAmbient* const pPigeon = FindByName(m_pAmbients, "pigeon");
         // In its second animation it is hit.
-        if (pPigeon != nullptr && pPigeon->GetFirstAnimation()->m_pNext == pPigeon->m_sequence.m_current) {
+        if (pPigeon != nullptr && pPigeon->m_animations.m_pFirst->m_pNext == pPigeon->m_animations.m_pCurrent) {
             const rage::audVector position = {-0.168f, 1.88f, -9.5f};
             g_hasPigeonDied = true;
             pongAudioManager* const pAudio = static_cast<pongAudioManager*>(g_pAudioManager);
@@ -284,7 +284,7 @@ void fxAmbientMgr::ShowPoint(const pongMessage* pMessage) {
     }
     // His left and right depend on the side of the table where he sits.
     const fxAmbient* const pAmbient = FindByName(m_pAmbients, pJudge);
-    const bool isOnPosXSide = pAmbient == nullptr || pAmbient->m_matrix[3][0] >= 0.0f;
+    const bool isOnPosXSide = pAmbient == nullptr || pAmbient->m_matrix.m_aRows[3].x >= 0.0f;
 
     int player;
     if (pMessage->m_id == msgGame::kPointScoredA) {
@@ -390,11 +390,11 @@ void fxAmbientMgr::PrepareMatch() {
         }
     }
     if (m_pAmbients != nullptr) {
-        m_pAmbients->Prepare();
+        m_pAmbients->ConnectToSkeleton();
     }
     for (fxCharacterAmbient* pAmbient : m_pCharacterAmbients) {
         if (pAmbient != nullptr) {
-            pAmbient->Prepare();
+            pAmbient->ConnectToSkeleton();
         }
     }
 }
