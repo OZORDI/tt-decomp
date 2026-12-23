@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "game/data/gd_level_data.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
@@ -23,8 +24,6 @@
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 
-extern void* g_pLevelDataManager;          // @ 0x8271A310
-float game_C418_1(void* pLevelManager);    // @ 0x821DC418
 
 extern "C" {
 extern const float g_identityMatrixRef[16];    // @ 0x825CB800
@@ -155,7 +154,7 @@ void pongGraphicsManager::SetPixelRegisters(int count) {
 /** pongGraphicsManager::UpdateGroundFog @ 0x8213EBC8 | size: 0xA4 */
 void pongGraphicsManager::UpdateGroundFog() const {
     if (m_groundFogVar != 0) {
-        g_groundFog.f[2] = game_C418_1(g_pLevelDataManager);
+        g_groundFog.f[2] = g_pLevelDataManager->GetLevelBrightness();
         grcEffect::SetGlobalVar(m_groundFogVar, g_groundFog);
     }
 }
