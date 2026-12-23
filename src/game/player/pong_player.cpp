@@ -25,6 +25,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/match_camera.hpp"
+#include "game/drill/pong_drill.hpp"
 #include "game/creature/locomotion_controller.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/swing_practice.hpp"
