@@ -18,7 +18,7 @@ namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x
 
 namespace {
 
-void* BallObject() {
+pongBallInstance* BallObject() {
     return *g_gameBallStatePtr;
 }
 
@@ -61,11 +61,11 @@ bool IsStretchedHit(int32_t shotType) {
  */
 bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
     vec3 velocity = {};
-    CallVirtual(BallObject(), 4, &velocity);
+    BallObject()->GetVelocity(reinterpret_cast<phVec4*>(&velocity));
 
     pongLerpEntry* snapshot = static_cast<pongLerpEntry*>(outSnapshot);
     snapshot->m_time            = FieldAt<float>(g_pongMatchTiming, 0x30);
-    snapshot->m_position        = static_cast<const pongBallInstance*>(BallObject())->m_position;
+    snapshot->m_position        = BallObject()->Position();
     snapshot->m_velocity        = velocity;
     snapshot->m_angularVelocity = {};
     snapshot->m_unk08 = 0;

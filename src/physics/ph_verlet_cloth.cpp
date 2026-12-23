@@ -12,6 +12,7 @@
 #include "../rage/animation/anim_math.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
+#include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 
 extern float g_gravity[];      // @ 0x825CBCE0  gravity
@@ -30,7 +31,7 @@ float DistanceSq(const phVec4& a, const phVec4& b) {
 }
 
 phMat44* InstMatrix(uint32_t instance) {
-    return &FieldAt<phMat44>(phGuestPtr(instance), 0x10);
+    return &phGuestPtr<phInst>(instance)->m_matrix;
 }
 
 } // namespace
@@ -154,7 +155,7 @@ void phVerletCloth::FollowInstance() {
 void phVerletCloth::UpdatePartMotions() {
     alignas(16) phMat44 instMatrix = *InstMatrix(m_pInst);
     alignas(16) phMat44 lastInstMatrix = m_lastInstMatrix;
-    const phBoundCompositeLayout* bound = static_cast<const phBoundCompositeLayout*>(rage::phInst_GetBound(phGuestPtr(m_pInst)));
+    const phBoundCompositeLayout* bound = static_cast<const phBoundCompositeLayout*>(phGuestPtr<const phInst>(m_pInst)->Bound());
     phMat44* motions = phGuestPtr<phMat44>(m_pPartMotions);
     const int count = m_collisionParts.m_count;
     for (int i = 0; i < count; i++) {

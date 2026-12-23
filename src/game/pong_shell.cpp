@@ -7,6 +7,7 @@
 
 #include <cstring>
 
+#include "game/ball/pong_ball.hpp"
 #include "camera/pong_camera.hpp"
 #include "cutscene/cutscene_manager.hpp"
 #include "data/gd_game_data.hpp"
@@ -361,9 +362,7 @@ void pongShell::NextFrame() {
     g_pMotionBlur->m_bActive = shell.m_bClearStencil;
     g_pMotionBlur->m_bDrawsBall = false;
     if (shell.m_bClearStencil) {
-        void* const ball = g_activeBallNodePtr;
-        using IsVisibleFunction = bool (*)(void*);
-        g_pMotionBlur->m_bDrawsBall = reinterpret_cast<IsVisibleFunction>((*static_cast<void***>(ball))[34])(ball);
+        g_pMotionBlur->m_bDrawsBall = g_activeBallNodePtr->IsVisible();
     }
 
     if (pongnet::PongNet* const net = pongnet::PongNet::Get(); net != nullptr && g_pGameData->IsOnlineMatch()) {

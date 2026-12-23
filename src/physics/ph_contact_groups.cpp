@@ -21,7 +21,7 @@ namespace {
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 
 uint32_t LevelIndex(const void* instance) {
-    return FieldAt<uint16_t>(instance, 0x08);
+    return static_cast<const phInst*>(instance)->m_levelIndex;
 }
 
 phCollider* ActiveCollider(uint32_t levelIndex) {
@@ -148,9 +148,9 @@ void phContact_ApplyImpulse(const phContact* contact, phCollider* collider, void
             collider->ApplyImpulse(impulse, point, part, nullptr, nullptr);
         }
     } else if (isAngular) {
-        phGuestVCall<12>(instance, impulse, point, part);
+        static_cast<phInst*>(instance)->ApplyAngImpulse(impulse, point, part);
     } else {
-        phGuestVCall<10>(instance, impulse, point, part, 0u);
+        static_cast<phInst*>(instance)->ApplyImpulse(impulse, point, part, nullptr);
     }
 }
 
@@ -557,9 +557,9 @@ static phVec4 PointToLocal(const phMat44& matrix, const phVec4& point) {
 
 /** phInst_ToPartSpace (phPolytree_8D88_2h) @ 0x822D8D88 | size: 0xA4 — the first argument is not used */
 void phInst_ToPartSpace(void* /*unused*/, const phVec4* point, const void* instance, int32_t part, phVec4* out) {
-    *out = PointToLocal(FieldAt<phMat44>(instance, 0x10), *point);
+    *out = PointToLocal(static_cast<const phInst*>(instance)->m_matrix, *point);
 
-    const phBoundLayout* bound = phInst_GetBound(instance);
+    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
     if (bound->m_type == PH_BOUND_COMPOSITE) {
         const phBoundCompositeLayout* composite = static_cast<const phBoundCompositeLayout*>(bound);
         *out = PointToLocal(phGuestPtr<const phMat44>(composite->m_pChildMatrices)[part], *out);

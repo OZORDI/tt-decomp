@@ -66,7 +66,8 @@ float Dot(const vec3& a, const vec3& b) {
 /** Velocities of the ball's collider. False if the ball is not active in the physics. */
 bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
     void* ball = *g_gameBallStatePtr;
-    const rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(FieldAt<uint16_t>(ball, 0x08));
+    const rage::phCollider* const collider =
+        rage::phSimulator_Current()->GetCollider(static_cast<const rage::phInst*>(ball)->m_levelIndex);
     if (!collider)
         return false;
     *outVelocity = reinterpret_cast<const vec3&>(collider->m_velocity);

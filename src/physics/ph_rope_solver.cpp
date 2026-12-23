@@ -411,7 +411,7 @@ void phRopeLayout::Update(float timeStep) {
     m_isAsleep = !FinishStep(&vertexCount);
     UpdateBound(vertexCount);
     UpdateMatrices();
-    static_cast<phSimulator*>(g_phSimulatorPtr)->TestInactive(FieldAt<uint16_t>(phGuestPtr(m_pInstance), 0x08));
+    static_cast<phSimulator*>(g_phSimulatorPtr)->TestInactive(phGuestPtr<phInst>(m_pInstance)->m_levelIndex);
 }
 
 }  // namespace rage

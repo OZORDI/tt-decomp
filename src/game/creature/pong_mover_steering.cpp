@@ -50,7 +50,7 @@ float ClampTo(float value, float lower, float upper) {
 }
 
 const vec3& GetPosition(const pongMover* mover) {
-    return FieldAt<vec3>(mover->m_creature->m_instance, 0x40);
+    return reinterpret_cast<const vec3&>(mover->m_creature->m_instance->m_matrix.row[3]);
 }
 
 }  // namespace

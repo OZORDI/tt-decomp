@@ -30,20 +30,20 @@ constexpr float    kMinEdgeLength = 0.01f;
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const phVec4 kUp = {0.0f, 1.0f, 0.0f, 0.0f};
 
-const phMat44& InstanceMatrix(const void* instance) {
-    return FieldAt<phMat44>(instance, 0x10);
+const phMat44& InstanceMatrix(const phInst* instance) {
+    return instance->m_matrix;
 }
 
-void* InstanceBound(const void* instance) {
-    return phInst_GetBound(instance);
+void* InstanceBound(const phInst* instance) {
+    return instance->Bound();
 }
 
 /** Velocity of an instance at a point; its collider, if it has one, knows better. */
-void GetVelocityAt(void* instance, const phCollider* collider, const phVec4* position, int32_t part, phVec4* out) {
+void GetVelocityAt(phInst* instance, const phCollider* collider, const phVec4* position, int32_t part, phVec4* out) {
     if (collider != nullptr) {
         collider->GetPointVelocity(position, out, part);
     } else {
-        phGuestVCall<6, void, const phVec4*, phVec4*, int32_t>(instance, position, out, part);
+        instance->GetPointVelocity(position, out, part);
     }
 }
 
@@ -81,7 +81,7 @@ void InitVertex(phRopeVertex* vertex, int32_t next) {
 }  // namespace
 
 const phBoundCompositeLayout* phRopeLayout::Bound() const {
-    return phLayout<phBoundCompositeLayout>(static_cast<const void*>(InstanceBound(phGuestPtr(m_pInstance))));
+    return phLayout<phBoundCompositeLayout>(static_cast<const void*>(InstanceBound(phGuestPtr<phInst>(m_pInstance))));
 }
 
 phBoundCapsuleLayout* phRopeLayout::Capsule(int32_t part) const {
@@ -118,7 +118,7 @@ phRopeLayout* phRopeLayout::ScalarDestructor(uint32_t flags) {
  * null. The original takes the density and more constants after it, but uses
  * its own.
  */
-void phRopeLayout::Init(void* instance, uint32_t matrices, uint32_t lastMatrices, float /* density */) {
+void phRopeLayout::Init(phInst* instance, uint32_t matrices, uint32_t lastMatrices, float /* density */) {
     m_pInstance = AddressOf(instance);
     phBoundCompositeLayout* bound = phLayout<phBoundCompositeLayout>(InstanceBound(instance));
     m_instanceOffset = InstanceMatrix(instance).row[3];
@@ -317,7 +317,7 @@ void phRopeLayout::RemoveEdge(int32_t index) {
 
 /** phRope::UpdateMatrices (phBoundCapsule_4EA8_g) @ 0x82344EA8 | size: 0x2C4 — puts each capsule around its edge */
 void phRopeLayout::UpdateMatrices() {
-    const phMat44& instanceMatrix = InstanceMatrix(phGuestPtr(m_pInstance));
+    const phMat44& instanceMatrix = InstanceMatrix(phGuestPtr<phInst>(m_pInstance));
     phVec4 start = Vertices()[0].m_position;
     int32_t index = 0;
     do {
@@ -362,9 +362,9 @@ void phRopeLayout::UpdateMatrices() {
  * the vertex in the middle.
  */
 void phRopeLayout::UpdateBound(int32_t vertexCount) {
-    void* instance = phGuestPtr(m_pInstance);
-    phMat44& instanceMatrix = FieldAt<phMat44>(instance, 0x10);
-    phGuestVCall<3, void, const phMat44*>(instance, &instanceMatrix);
+    phInst* instance = phGuestPtr<phInst>(m_pInstance);
+    phMat44& instanceMatrix = instance->m_matrix;
+    instance->SetLastMatrix(&instanceMatrix);
 
     const phRopeVertex* vertices = Vertices();
     instanceMatrix.row[3] = m_instanceOffset + vertices[0].m_position - vertices[0].m_restPosition;
@@ -399,7 +399,7 @@ void phRopeLayout::UpdateBound(int32_t vertexCount) {
     phGuestVCall<6, void, const phVec4*>(bound, &localCentre);  // set centroid offset
 
     phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
-    const uint32_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
+    const uint32_t levelIndex = instance->m_levelIndex;
     if (previousRadius == radius) {
         level->UpdateLocation(levelIndex);
     } else {
@@ -446,7 +446,7 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
     const int other = 1 - own;
     const uint32_t otherAddress =
         own != 0 ? objectA : (impacts->m_pInstance[1] != 0 ? impacts->m_pInstance[1] : lastImpact.m_pInstance[1]);
-    void* otherInstance = phGuestPtr(otherAddress);
+    phInst* otherInstance = phGuestPtr<phInst>(otherAddress);
 
     int32_t ignored = -1;
     for (int32_t i = 0; i < m_ignoredCount; i++) {
@@ -461,7 +461,7 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
     }
 
     const phBoundCompositeLayout* bound = Bound();
-    void* firstBound = own == 0 ? InstanceBound(phGuestPtr(m_pInstance)) : InstanceBound(otherInstance);
+    void* firstBound = own == 0 ? InstanceBound(phGuestPtr<phInst>(m_pInstance)) : InstanceBound(otherInstance);
     phGuestVCall<27, void, phImpactListLayout*>(firstBound, impacts);  // fills the list
 
     const int32_t count = impacts->m_count;
@@ -513,7 +513,7 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
     alignas(16) phVec4 target;
     int32_t ownPart;
     int32_t otherPart;
-    void* otherInstance;
+    phInst* otherInstance;
     if (m_pInstance == c.m_pInst[0]) {
         ownPart = c.m_part[0];
         if (c.m_pInst[1] != 0) {
@@ -521,12 +521,12 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
         } else {
             target = c.m_target;
         }
-        otherInstance = phGuestPtr(c.m_pInst[1]);
+        otherInstance = phGuestPtr<phInst>(c.m_pInst[1]);
         otherPart = c.m_part[1];
     } else {
         ownPart = c.m_part[1];
         c.GetWorldPoint(&c.m_localPoint, phGuestPtr(c.m_pInst[0]), c.m_part[0], &target);
-        otherInstance = phGuestPtr(c.m_pInst[0]);
+        otherInstance = phGuestPtr<phInst>(c.m_pInst[0]);
         otherPart = c.m_part[0];
     }
 
@@ -557,7 +557,7 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
     alignas(16) phVec4 velocity;
     if (otherInstance != nullptr) {
         phLevelNew* level = phGuestPtr<phLevelNew>(static_cast<phSimulator*>(g_phSimulatorPtr)->m_pLevel);
-        const uint16_t levelIndex = FieldAt<uint16_t>(otherInstance, 0x08);
+        const uint16_t levelIndex = otherInstance->m_levelIndex;
         phCollider* collider = nullptr;
         if (phLevel_GetState(level, levelIndex) == PH_LEVEL_ACTIVE) {
             collider = level->GetCollider(levelIndex);

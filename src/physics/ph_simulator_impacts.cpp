@@ -72,8 +72,8 @@ bool IsOpenImpactOf(const phImpact& impact, uint32_t instance) {
 // them. phSimulator::Construct stores their addresses.
 
 /** phInst_OnImpacts (pongXMVMovie_1B20_h) @ 0x822C1B20 | size: 0x10 — calls slot 24 */
-void phInst_OnImpacts(void* instance, phImpactList* impacts, void* other) {
-    phGuestVCall<24>(instance, impacts, other);
+void phInst_OnImpacts(phInst* instance, phImpactList* impacts, phInst* other) {
+    instance->OnImpacts(impacts, other);
 }
 
 /** phImpulseReport::IsAtEnd @ 0x8211CF90 | size: 0x20 */
@@ -96,7 +96,7 @@ float phImpulseReport::GetDepth() const {
 void phInst_OnImpulses(const phImpulseReport* event) {
     if (event->m_pInst != 0) {
         phImpulseReport copy = *event;
-        phGuestVCall<26>(phGuestPtr(copy.m_pInst), &copy);
+        phGuestPtr<phInst>(copy.m_pInst)->OnImpulses(&copy);
     }
 }
 
@@ -207,7 +207,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
     bool canBreak[2];
     for (int side = 0; side < 2; side++) {
         canBreak[side] = impacts->m_pInst[side] != 0 &&
-                         (phGuestVCall<8, uint32_t>(phGuestPtr(impacts->LastInst(side)), isHit[side] ? 1 : 0) & 0xFF) != 0;
+                         phGuestPtr<phInst>(impacts->LastInst(side))->CanBreak(isHit[side]);
     }
 
     int32_t index = -1;
@@ -407,7 +407,7 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
 
         // The original logs when a composite has more parts than fit.
         int partCount = 1;
-        void* bound = phInst_GetBound(inst);
+        void* bound = inst->Bound();
         if (FieldAt<uint8_t>(bound, 4) == PH_BOUND_COMPOSITE) {
             partCount = phBoundComposite_CountParts(bound);
             if (partCount > kMaxBreakableParts) {
@@ -435,7 +435,8 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
         }
 
         float score;
-        if ((phGuestVCall<34, uint32_t>(inst, partImpulses, &score, *scratchParts) & 0xFF) && score < *outScore) {
+        if (static_cast<phInstBreakable*>(inst)->WouldBreak(partImpulses, &score, phGuestPtr<fragBreak>(*scratchParts)) &&
+            score < *outScore) {
             *outScore = score;
             const uint32_t parts = *scratchParts;
             *scratchParts = *bestParts;
@@ -470,8 +471,9 @@ void phSimulator::SolveBreaking(phImpactList* impacts, const uint32_t* instances
     impacts->ApplyScaledImpulses(weakest, score);
 
     uint32_t newInstances[kMaxNewInstances];
-    const int32_t newCount = phGuestVCall<36, int32_t>(weakest, impacts, instances, &instanceCount, newInstances, 0,
-                                                       phGuestPtr(bestParts));
+    const int32_t newCount = static_cast<phInstBreakable*>(weakest)->BreakAtImpact(
+        impacts, const_cast<uint32_t*>(instances), &instanceCount, newInstances, nullptr,
+        phGuestPtr<const uint8_t>(bestParts));
     RecomputeImpulses(impacts, newInstances, newCount);
 }
 
