@@ -8,6 +8,10 @@
 
 #include "pong_player_internal.hpp"
 
+#include "anim/pcr_anim_events.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "rage/animation/anim_player.hpp"
+
 using namespace pongGuest;
 
 extern void game_AF18(vec3* outDelta, void* physicsBound,
@@ -15,6 +19,9 @@ extern void game_AF18(vec3* outDelta, void* physicsBound,
 
 extern bool AnimPlayer_PlayClip(void* blender, const void* clipDesc, uint32_t flags);  // @ 0x8224CDF0 (was util_CDF0), false if locked
 
+extern int WrapInclusive(int value, int low, int high);                    // @ 0x820DC4E8
+
+static constexpr float kFrameTime          = 1.0f / 30.0f;  // @ 0x82079BB8
 static constexpr float kZero               = 0.0f;   // @ 0x8202D110
 static constexpr float kHalf               = 0.5f;   // @ 0x8202D10C
 static constexpr float kNegHalf            = -0.5f;  // @ 0x82079BF8
@@ -210,6 +217,75 @@ bool pongAnimState_StartClip(void* animState, float startTime) {
     const uint32_t mask = (slot & 0x20) ? 0u : (1u << (slot & 0x1F));  // PPC slw
     PostGameMessage(0x1011, static_cast<uint8_t>(mask), 0, nullptr);
     return true;
+}
+
+namespace {
+
+/** What pongAnimState plays. */
+struct JunkSwingData {
+    uint8_t  _pad00[0x10];   // +0x00
+    uint32_t m_pClip;        // +0x10  AnimClip
+    uint8_t  _pad14[0x1C];   // +0x14
+    int32_t  m_frame30;      // +0x30  sends message 0x1012
+    int32_t  m_frame34;      // +0x34  sends message 0x1013
+    int32_t  m_endFrame;     // +0x38
+
+    /** 0 for a clip without length. */
+    float Fraction(int32_t frame) const {
+        const float duration = GuestPtr<const AnimClip>(m_pClip)->m_duration;
+        return duration > 0.0f ? static_cast<float>(frame) * kFrameTime / duration : 0.0f;
+    }
+};
+
+const JunkSwingData* CurrentSwing(const pongAnimState* state) {
+    return ReadGuestPtr<const JunkSwingData>(state->m_pFrameArray, 4 * state->m_frameIndex);
+}
+
+void PostSwingMessage(const pongAnimState* state, int message) {
+    PostGameMessage(message, SlotMask(static_cast<uint32_t>(FieldAt<int32_t>(state, 0x198))), 0, nullptr);
+}
+
+}  // namespace
+
+/**
+ * pongAnimState_Update @ 0x820DC540 | size: 0x260
+ *
+ * Counts the delay down, or plays the clip. At most one message is sent in a
+ * step. When the clip is over the next one of the list is chosen.
+ */
+void pongAnimState_Update(pongAnimState* state) {
+    if (!(state->m_swingPhase <= 0.0f)) {
+        state->m_swingPhase -= g_cm_frameTime;
+        if (state->m_swingPhase <= 0.0f)
+            pongAnimState_StartClip(state, 0.0f);
+        return;
+    }
+
+    AnimPlayer* const player = &FieldAt<AnimPlayer>(state, 0x10);
+    player->Update();
+    player->Sample(&FieldAt<AnimFrame>(state, 0x180));
+
+    const JunkSwingData* const swing = CurrentSwing(state);
+    const float phase30 = swing->Fraction(swing->m_frame30);
+    const float phase34 = swing->Fraction(swing->m_frame34);
+    if (player->m_previousPhase < phase30 && player->m_phase >= phase30) {
+        PostSwingMessage(state, 0x1012);
+    } else if (player->m_previousPhase < phase34 && player->m_phase >= phase34) {
+        PostSwingMessage(state, 0x1013);
+    } else if (state->m_swingPhase <= 0.0f && !(state->m_phaseFlags & 1)) {
+        PostSwingMessage(state, 0x1014);
+        state->m_frameIndex = WrapInclusive(state->m_frameIndex + 1, 0, state->m_clipCount - 1);
+    }
+
+    const uint32_t clip = player->m_mode == AnimPlayer::kModeClip ? player->m_clip : 0;
+    static_cast<const pongCreature*>(state->m_pCreature)->m_animObserver->OnClipPlayed(
+        ReadGuestPtr<char>(GuestPtr<void>(clip), 0x20), player->m_previousPhase, player->m_phase);
+}
+
+/** pongAnimState_GetEndPhase @ 0x820DC8E0 | size: 0x58 */
+float pongAnimState_GetEndPhase(const pongAnimState* state) {
+    const JunkSwingData* const swing = CurrentSwing(state);
+    return swing->Fraction(swing->m_endFrame);
 }
 
 /**

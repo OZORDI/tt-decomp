@@ -554,6 +554,8 @@ void  game_D060(void* recoveryState, const vec3* position,
                 bool startClip, bool useAlternate);                       // @ 0x820DD060
 bool  game_D388(const void* recoveryState);                               // @ 0x820DD388
 void  game_D3E8(const void* recoveryState);                               // @ 0x820DD3E8
+/** One step of the clip of a serve. The arguments are for game_D060, when a serve is waiting. @ 0x820DCDB8 */
+void  pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool useAlternate);
 float pongPlayer_D238_g(void* recoveryState);                             // @ 0x820DD238
 bool  pongPlayer_IsWithinTimingWindow(void* recoveryState);               // @ 0x820DD298
 

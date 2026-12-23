@@ -70,7 +70,12 @@ struct pongPlayerState;
 
 struct pongSwingData {
     uint32_t vtable_ptr;       // +0x000 guest vtable address
-    uint8_t  _pad004[337];     // +0x004..+0x154
+    uint8_t  _pad004[24];      // +0x004
+    int32_t  m_unk01C;         // +0x01C
+    int32_t  m_unk020;         // +0x020
+    int32_t  m_unk024;         // +0x024
+    uint8_t  _pad028[300];     // +0x028
+    uint8_t  m_isActive;       // +0x154  0 while a clip covers the movement
     uint8_t  m_bAlternateInput; // +0x155
     uint8_t  m_bTriggered;     // +0x156
     uint8_t  _pad157;          // +0x157
@@ -115,22 +120,29 @@ struct pongRecoveryState {
 };
 
 // ── Sub-struct: pongAnimState ────────────────────────────────────────────
+// The swings that a player makes while he waits. A debug text calls it "Junk Swing Blender".
 struct pongAnimState {
-    void*       vtable;          // +0x00
+    void*       m_pCreature;     // +0x00
     void*       m_pFrameArray;   // +0x04  frame-data array pointer
-    uint8_t     _pad08[8];       // +0x08..+0x0F
-    void*       m_pAnimSubState; // +0x10 (16)  anim blender sub-state (crAnimBlenderState)
+    int32_t     m_clipCount;     // +0x08  entries in m_pFrameArray
+    uint8_t     _pad0C[4];       // +0x0C
+    void*       m_pAnimSubState; // +0x10 (16)  start of an AnimPlayer, which ends at +0x180
     uint8_t     _pad14[70];      // +0x14..+0x59
     uint16_t    m_phaseFlags;    // +0x5A (90)  bit 0 = IsSwingPhaseBlocked secondary
     uint8_t     _pad5C[4];       // +0x5C..+0x5F
-    float       m_animProgress;  // +0x60 (96)  current frame index (cast to int for array lookup)
-    uint8_t     _pad64[36];      // +0x64..+0x87
+    float       m_animProgress;  // +0x60 (96)  phase of the clip
+    float       m_previousProgress;  // +0x64  phase before the last update
+    uint8_t     _pad68[32];      // +0x68..+0x87
     uint8_t     _pad88[268];     // +0x88..+0x193
     int32_t     m_frameIndex;    // +0x194 (404) frame index for apex fraction computation
     uint8_t     _pad198[4];      // +0x198..+0x19B
     float       m_swingPhase;    // +0x19C (412) — confirmed from D908, 73E8
     uint32_t    m_flags;         // +0x1A0 (416)
     float       m_animPhase;     // +0x1A4 (420)
+
+    // The clip starts when m_swingPhase, a delay in seconds, has run out.
+    float GetPhase() const { return m_swingPhase <= 0.0f ? m_animProgress : 0.0f; }
+    float GetPreviousPhase() const { return m_swingPhase <= 0.0f ? m_previousProgress : 0.0f; }
 };
 
 // ── Sub-struct: pongCreatureState ────────────────────────────────────────
@@ -294,7 +306,9 @@ struct pongPlayer {
     pongCreatureState*  m_pCreatureState;    // +0x08C  (IsCreatureStateReady, D660)
     pongCreatureState*  m_pCreatureState2;   // +0x090  (IsCreatureState2Active, D6B8)
     pongSwingData*      m_pSwingData;        // +0x094  byte@+341, float@+344, vec3@+352
-    uint8_t             _pad098[12];         // +0x098
+    uint32_t            m_bodyPartFilter;    // +0x098  (player state) AnimBoneSlotWeightFilter
+    uint32_t            m_extraFrame;        // +0x09C  (player state) frame that is laid over everything, or null
+    float               m_fadeInEnd;         // +0x0A0  (player state) phase at which a clip hides the movement
     void*               m_pPhysicsBody;      // +0x0A4  vtable slot3 = physics pose update
     void*               m_pPhysicsBound;     // +0x0A8  phBoundCapsule; floats +56,+60,+64,+72
     int32_t             m_swingSelectResult; // +0x0AC  (player state) last result of 0x820CBF18
@@ -573,5 +587,8 @@ void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
 bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
 bool pongAnimState_StartClip(void* animState, float startTime);       // @ 0x820DC7A0
+void pongAnimState_Update(pongAnimState* state);                      // @ 0x820DC540
+/** Where the movement comes back, as a fraction of the clip. @ 0x820DC8E0 */
+float pongAnimState_GetEndPhase(const pongAnimState* state);
 extern "C" void gdGameData_GetPlayerArea(void* courtData, int playerIndex,
                                          void* outLower, void* outUpper);    // @ 0x821C9CD0

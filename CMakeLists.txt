@@ -284,6 +284,7 @@ set(SOURCES
     src/game/network/pong_network_helpers.cpp
     src/game/network/pong_network_props.cpp
     src/game/player/pong_blender.cpp
+    src/game/player/pong_blender_update.cpp
     src/game/player/ai_player.cpp
     src/game/player/ai_player_aim.cpp
     src/game/player/ai_player_choice.cpp

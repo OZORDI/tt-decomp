@@ -8,7 +8,12 @@
 
 #include "pong_player_internal.hpp"
 
+#include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "game/network/pong_net_message_data.hpp"
+#include "rage/animation/anim_frame.hpp"
+#include "rage/animation/anim_math.hpp"
 
 using namespace pongGuest;
 
@@ -16,7 +21,6 @@ extern const float g_kFloatOneThirtieth;  // @ 0x82079BB8  1/30, seconds per fra
 extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
 extern int32_t     g_unk825C9A2C;         // @ 0x825C9A2C  -1 in the image; 1 skips a call in game_D060
 
-extern bool util_FFF8(void* callback, int32_t* outResult);                // @ 0x8225FFF8
 extern void game_E0F0(void* gameData);                                    // @ 0x821CE0F0
 
 namespace {
@@ -213,8 +217,64 @@ bool game_D388(const void* recoveryState) {
         return false;
 
     int32_t result;
-    util_FFF8(const_cast<uint8_t*>(static_cast<const uint8_t*>(recoveryState)) + 0x60, &result);
+    FieldAt<netCallback>(recoveryState, 0x60).Invoke(&result);
     return result != 0;
+}
+
+/**
+ * pongRecoveryState_Update @ 0x820DCDB8 | size: 0x2A8 (was LocomotionStateAnim_CDB8_g)
+ *
+ * Starts a serve that was held back, once its callback allows it. Then moves
+ * the clip on by one step: samples its pose, finds the movement of the step
+ * and lets the observer send the events of the clip.
+ */
+void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool useAlternate) {
+    const int32_t slot = static_cast<const pongCreature*>(recovery->m_pCreature)->m_playerIndex;
+    if (recovery->m_bForceBlock && startClip && !game_D388(recovery)) {
+        recovery->m_bForceBlock = 0;
+        game_D060(recovery, &FieldAt<vec3>(MatchSlots()->m_pTransform[slot], 0x30), startClip, useAlternate);
+    }
+    if (recovery->m_bForceBlock)
+        return;
+
+    recovery->m_unkA8 = recovery->m_recoveryTimer;
+    if (recovery->m_unkC8 >= 0) {
+        // The original takes the clip from address 0x24 here, a null pointer it
+        // must have found at compile time. m_unkC8 is not known to be ever set.
+        const uint32_t animation = *GuestPtr<const volatile uint32_t>(0x24);
+        const float length = FieldAt<float>(GuestPtr<void>(animation), 0x0C);
+        recovery->m_recoveryTimer = length > g_kFloatZero
+            ? static_cast<float>(static_cast<int32_t>(recovery->m_unkD0)) * g_kFloatOneThirtieth / length
+            : g_kFloatZero;
+    } else {
+        const RecoveryClip* const clip = CurrentClip(recovery);
+        if (recovery->m_startTime != MatchClock()) {
+            const float frames = (clip->Length() * 30.0f + 1.0f) - 1.0f;
+            const float step = g_cm_frameTime / (1.0f - frames >= 0.0f ? 1.0f : frames);
+            recovery->m_recoveryTimer = ClampToRange(step * 30.0f + recovery->m_recoveryTimer, 0.0f, 1.0f);
+        }
+        const float start = clip->Fraction(clip->m_windowStart);
+        if (recovery->m_unkA8 < start && recovery->m_recoveryTimer >= start)
+            FieldAt<netCallback>(recovery, 0x50).Invoke(nullptr);
+    }
+
+    const uint32_t* const stacks = GuestPtr<uint32_t>(CurrentClip(recovery)->m_ppTransforms);
+    const ClipStack* const clips = GuestPtr<ClipStack>(stacks[recovery->m_transformIndex]);
+    AnimFrame* const frame = &FieldAt<AnimFrame>(recovery, 0x80);
+    clips->Sample(recovery->m_unkA8, recovery->m_recoveryTimer, frame, &FieldAt<AnimFrame>(recovery, 0x94));
+
+    recovery->m_recoveryVec = {};
+    alignas(16) QuatPose motion;
+    AnimFrame_GetPose(frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &motion);
+    recovery->m_recoveryVec = reinterpret_cast<const vec3&>(motion.m_translation);
+    if (!MatchSlots()->m_side[slot]) {
+        const vec3 movement = recovery->m_recoveryVec;
+        recovery->m_recoveryVec = { g_hitVectorFlip.x - movement.x, g_hitVectorFlip.y - movement.y,
+                                    g_hitVectorFlip.z - movement.z, g_hitVectorFlip._pad - movement._pad };
+    }
+
+    static_cast<const pongCreature*>(recovery->m_pCreature)->m_animObserver->OnClipPlayed(
+        clips->GetHeaviestClip()->m_name, recovery->m_unkA8, recovery->m_recoveryTimer);
 }
 
 /**
@@ -241,10 +301,10 @@ void game_D3E8(const void* recoveryState) {
     const vec3 position = FieldAt<vec3>(MatchSlots()->m_pTransform[player], 0x30);
     entry->m_endPosition = AddVec(FieldAt<vec3>(transform, 0x60), position);
 
-    vec3 offset;
-    ClipStack_GetMotion(&offset, static_cast<const ClipStack*>(transform), g_kFloatZero,
-                               clip->Fraction(clip->m_frame1C));
-    entry->m_contactPosition = AddVec(offset, position);
+    alignas(16) vec3 result;
+    const vec3* const offset = ClipStack_GetMotion(&result, static_cast<const ClipStack*>(transform), g_kFloatZero,
+                                                   clip->Fraction(clip->m_frame1C));
+    entry->m_contactPosition = AddVec(*offset, position);
 }
 
 /**
