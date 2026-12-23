@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "../../physics/ph_segment_tests.hpp"
+#include "../data/gd_options_data.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "inline_camera_internal.hpp"
@@ -14,7 +15,6 @@
 #include "rage/sys_param.hpp"
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
-extern void* g_pOptionsData;                 // @ 0x8271A364
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
@@ -25,13 +25,6 @@ namespace {
 // The tilt of the "swing camera", by shot.
 float s_restTilt[6] = {};                                        // @ 0x8271A7DC
 float s_peakTilt[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};      // @ 0x825D81B4
-
-/** Part of the options. */
-struct CameraOptionsView {
-    uint8_t m_unk00[0x40];
-    int32_t m_onePlayerCamera;               // +0x40  1: a match starts with shot 2 of the set, or else with shot 0
-    int32_t m_twoPlayerCamera;               // +0x44  the same for two players at one console
-};
 
 const pongBallHitData& GetLastHit(int player) {
     return g_playerShots[player].m_hit;
@@ -175,7 +168,7 @@ void pongCameraMgr::ChangeShake(const pongMessage* pMessage) {
         const int32_t type = GetInlineCinematics()->m_camera.m_request.m_type;
         pTuning->m_chosenDiffs.m_items[kShakeTuning] = pCamera->m_inlineShakeTuning[type].m_pContinuous;
     }
-    static const cmVec4 kOrigin;                     // the shared zero vector @ 0x82606740
+    static const cmVec4 kOrigin = {};                 // the shared zero vector @ 0x82606740
     pTuning->Update(kOrigin);
 
     cameraShake& shake = m_pMatchCamera->m_shakes[0];
@@ -213,7 +206,7 @@ void pongCameraMgr::SelectFirstShot() const {
     constexpr int32_t kSpectatorShot = 3;
 
     const gdGameData* const pSlots = g_pGameData;
-    const CameraOptionsView* const pOptions = static_cast<const CameraOptionsView*>(g_pOptionsData);
+    const gdOptionsValues& options = g_pOptionsData->m_values;
     const int playerCount = (pSlots->m_controlModes[0] == 1) + (pSlots->m_controlModes[1] == 1);
 
     int32_t shot = kUsualShot;
@@ -224,9 +217,9 @@ void pongCameraMgr::SelectFirstShot() const {
     } else if (g_gameLogicType == 1) {
         shot = kUsualShot;
     } else if (playerCount == 1) {
-        shot = pOptions->m_onePlayerCamera == 1 ? kOtherShot : kUsualShot;
+        shot = options.m_singlePlayerCamera == 1 ? kOtherShot : kUsualShot;
     } else if (playerCount == 2) {
-        shot = pOptions->m_twoPlayerCamera == 1 ? kOtherShot : kUsualShot;
+        shot = options.m_multiPlayerCamera == 1 ? kOtherShot : kUsualShot;
     }
     static_cast<const ActiveCamera*>(g_pMatchConfig)->SelectShot(shot);
 }

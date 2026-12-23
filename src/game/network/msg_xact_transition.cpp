@@ -74,6 +74,11 @@ Result TransitionCue::Play() {
     return kOk;
 }
 
+/** TransitionCue::PlayAndRelease @ 0x821EFD10 | size: 0x10 — only plays; the cue is not released. */
+Result TransitionCue::PlayAndRelease(int32_t /*releaseWhenStopped*/) {
+    return CallSlot<Result>(this, kSlotPlay);
+}
+
 /** TransitionCue::Stop @ 0x824577D0 | size: 0x144 */
 Result TransitionCue::Stop(uint32_t flags) {
     EngineLock lock(m_pEngine);

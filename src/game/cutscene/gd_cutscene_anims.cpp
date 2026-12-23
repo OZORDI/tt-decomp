@@ -307,6 +307,8 @@ gdCSCamAnimShotName* gdCSCamAnimNames::FindRandShot(bool noRepeat) {
 
 /** gdCSCharAnimData::~gdCSCharAnimData @ 0x8240CAE0, body 0x8240CB30 | size: 0xA0 */
 gdCSCharAnimData::~gdCSCharAnimData() {
+    m_shots.Clear();
+    m_isShotUsed.Clear();
     rage_free(m_fileName);
 }
 

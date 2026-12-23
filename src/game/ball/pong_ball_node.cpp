@@ -5,6 +5,7 @@
 
 #include "ball_spin.hpp"
 #include "ball_splash.hpp"
+#include "pong_ball_audio.hpp"
 #include "pong_ball_internal.hpp"
 
 #include "physics/ph_update_object.hpp"
@@ -21,7 +22,6 @@
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
-#include "rage/audio/aud_control.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
@@ -36,8 +36,6 @@ extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
-extern uint8_t  g_phBoundTypeDescriptor[];     // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t  g_type_phBoundSphere[];        // @ 0x825DE100  type descriptor of rage::phBoundSphere
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
 extern uint8_t  lbl_825C5EC8[];                // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
@@ -48,8 +46,6 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                              int isReference);                                           // @ 0x82430978  __RTDynamicCast
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
@@ -84,8 +80,8 @@ vec3 Cross(const vec3& a, const vec3& b) {
     return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f };
 }
 
-void SetSoundPosition(uint8_t* control, const vec3& position) {
-    reinterpret_cast<rage::audControl3d*>(control)->SetPosition(reinterpret_cast<const rage::audVector&>(position));
+void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
+    control.SetPosition(reinterpret_cast<const rage::audVector&>(position));
 }
 
 void AddToDrawBucket(pongRenderable* renderable) {
@@ -281,8 +277,8 @@ void gmBallNode::Reset() {
         rage::phSimulator_Current()->Deactivate(instance->m_levelIndex);
     rage::phInst_GetArchetype(instance)->m_includeFlags = 0;
     instance->m_bAllowActivation = 1;
-    if (instance->m_pAudio != 0)
-        GuestPtr<pongBallAudio>(instance->m_pAudio)->m_contactFrame = 0;
+    if (instance->m_pAudio != nullptr)
+        instance->m_pAudio->m_contactFrame = 0;
     game_3860(g_pBallPredictManager, 1, "gmBallNode::Reset");
 
     m_fadeEnd      = 1.0f;
@@ -372,8 +368,7 @@ void gmBallNode::Update() {
         GuestPtr<fxBallSplash2D>(m_pSplash)->Update();
 
     const pongBallInstance* const sounding = BallInstance();
-    if (sounding->m_pAudio != 0) {
-        auto* const audio = GuestPtr<pongBallAudio>(sounding->m_pAudio);
+    if (pongBallAudio* const audio = sounding->m_pAudio) {
         if (audio->m_unk338)
             SetSoundPosition(audio->m_rollSound, sounding->Position());
         if (g_ballSoundOffsetEnabled) {
@@ -475,8 +470,7 @@ gmBallNode::gmBallNode() {
 pongBallInstance::pongBallInstance() {
     m_bLogCollisions = 0;
     SetIdentity(reinterpret_cast<vec3 (&)[4]>(m_lastMatrix));
-    void* const memory = cmOperatorCtor_Allocate(sizeof(pongBallAudio));
-    m_pAudio = memory != nullptr ? AddressOf(static_cast<pongBallAudio*>(memory)->Construct()) : 0;
+    m_pAudio = new pongBallAudio;
     m_bAllowActivation = 1;
     RegisterMessageSink(this, 0xA3);
 }
@@ -537,13 +531,12 @@ void gmBallNode::SetScale(float scale) {
     for (float& component : GuestPtr<phDemoObject>(m_pObject)->m_scale)
         component = scale;
 
-    void* const sphere = rage_DynamicCast(rage::phInst_GetBound(GuestPtr<void>(m_pInstance)), 0,
-                                          g_phBoundTypeDescriptor, g_type_phBoundSphere, 0);
+    auto* const sphere = dynamic_cast<phBoundSphere*>(rage::phInst_GetBound(GuestPtr<void>(m_pInstance)));
     if (sphere != nullptr) {
         const float radius = scale * kBallRadius;
-        FieldAt<float>(sphere, 0x08) = radius;
-        FieldAt<vec3>(sphere, 0x70)  = { radius, radius, radius, radius };
-        CallVirtual(sphere, 37);
+        sphere->m_radiusAboutCentroid = radius;
+        sphere->m_radius = phSplat(radius);
+        sphere->CalculateExtents();
     }
     if (m_isLoaded)
         m_scale = scale;

@@ -9,32 +9,14 @@
 
 #include "game/misc/cm_factory_support.hpp"
 
-extern "C" void rage_free(void* ptr);         // @ 0x820C00C0
-
 extern float g_cameraCounterLimit;           // @ 0x825C5EBC
 extern float g_cameraTimeLimit;              // @ 0x825C5EC0
 
-// Adds a pointer to an array of them. The second argument is not used. @ 0x822665C0
-extern "C" void* atFreeList_Alloc(void* pArray, int growBy);
+static constexpr int kArrayGrowth = 16;
 
-/** gdPatternSet::ConditionArray::Append @ 0x8220B9B0 | size: 0x170 */
-gdPatternCondition* gdPatternSet::ConditionArray::Append() {
-    if (m_count == m_capacity) {
-        m_capacity = static_cast<uint16_t>(m_capacity + 16);
-        // The original leaves the second and last words of each callback as they are.
-        gdPatternCondition* const pGrown = new gdPatternCondition[m_capacity]();
-        for (int i = 0; i < m_count; ++i) {
-            pGrown[i] = m_pItems[i];
-        }
-        delete[] m_pItems;
-        m_pItems = pGrown;
-    }
-    return &m_pItems[m_count++];
-}
-
-/** gdPatternSet::AddCondition @ 0x821F99D0 | size: 0x58 */
+/** gdPatternSet::AddCondition @ 0x821F99D0 | size: 0x58. atArray<gdPatternCondition>::Append is 0x8220B9B0. */
 void gdPatternSet::AddCondition(gdPatternCondition condition) {
-    *m_conditions.Append() = condition;
+    m_conditions.Append(kArrayGrowth) = condition;
 }
 
 /** gdPatternSet::Test @ 0x821F9A28 | size: 0x2B0 */
@@ -45,8 +27,8 @@ bool gdPatternSet::Test(EventQuery* pQuery, gdTimeline* pTimeline) const {
 
     // Without conditions nothing is met.
     bool isMet = false;
-    for (int i = 0; i < m_conditions.m_count; ++i) {
-        isMet = m_conditions.m_pItems[i].m_pCondition(pQuery, pTimeline, m_param, m_tolerance);
+    for (int i = 0; i < m_conditions.GetCount(); ++i) {
+        isMet = m_conditions[i].m_pCondition(pQuery, pTimeline, m_param, m_tolerance);
         if (isMet != m_needsAll) {
             break;
         }
@@ -60,18 +42,18 @@ bool gdPatternSet::Test(EventQuery* pQuery, gdTimeline* pTimeline) const {
 
 /** gdPatternBank::~gdPatternBank @ 0x821F9CD8 | size: 0x110 */
 gdPatternBank::~gdPatternBank() {
-    for (int i = 0; i < m_setCount; ++i) {
-        delete m_ppSets[i];
+    for (int i = 0; i < m_sets.GetCount(); ++i) {
+        delete m_sets[i];
     }
-    rage_free(m_ppSets);
+    m_sets.Reset();
 }
 
-/** gdPatternBank::AddPatternSet @ 0x821F9DE8 | size: 0xC0 */
+/** gdPatternBank::AddPatternSet @ 0x821F9DE8 | size: 0xC0. atArray<gdPatternSet*>::Append is 0x822665C0. */
 gdPatternSet* gdPatternBank::AddPatternSet(const char* pName, float /*unused*/, bool needsAll,
                                            gdPatternSet::ViewEvent viewEvent) {
     void* const pMemory = cmOperatorCtor_Allocate(sizeof(gdPatternSet));
     gdPatternSet* const pSet = pMemory != nullptr ? new (pMemory) gdPatternSet(pName, needsAll, viewEvent) : nullptr;
-    *static_cast<gdPatternSet**>(atFreeList_Alloc(&m_ppSets, 16)) = pSet;
+    m_sets.Append(kArrayGrowth) = pSet;
     return pSet;
 }
 
@@ -83,16 +65,20 @@ static void InvokeCallback(gdPatternCallback* pCallback) { pCallback->m_pfnFunct
 
 /** MakePatternCondition @ 0x821F3498 | size: 0x68 */
 gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition) {
-    // m_unk04 of the callback is not initialised in the original.
-    return {pCondition, DoNothing, {DoNothing, 0, 0, InvokeCallback}};
+    gdPatternCondition condition;
+    condition.m_pCondition = pCondition;
+    condition.m_pUnk04 = DoNothing;
+    condition.m_callback.m_pfnFunction = DoNothing;
+    condition.m_callback.m_pfnInvoke = InvokeCallback;
+    return condition;
 }
 
 /** gdPatternBank::Find @ 0x8220B928 | size: 0x88 */
 gdPatternSet* gdPatternBank::Find(const char* pName) const {
-    for (int i = 0; i < m_setCount; ++i) {
-        if (std::strcmp(pName, m_ppSets[i]->m_pName) == 0) {
-            m_ppSets[i]->m_offset = gdPatternSet::kNoOffset;
-            return m_ppSets[i];
+    for (int i = 0; i < m_sets.GetCount(); ++i) {
+        if (std::strcmp(pName, m_sets[i]->m_pName) == 0) {
+            m_sets[i]->m_offset = gdPatternSet::kNoOffset;
+            return m_sets[i];
         }
     }
     return nullptr;

@@ -11,10 +11,10 @@
 #include "ph_capsule_shape.hpp"
 
 /** Slot 28. First looks for the moment of contact during the step, then for an overlap at its end. */
-inline bool phCapsule_FindImpactsToSphere(void* thisPtr, phImpactListLayout* impacts) {
+inline bool phCapsule_FindImpactsToSphere(phBound* capsule, phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
-    const phBoundLayout* other = phGuestPtr<phBoundLayout>(impacts->m_pBound[1]);
+    const phBound* other = phGuestPtr<phBound>(impacts->m_pBound[1]);
     const float otherRadius = other->m_radiusAboutCentroid;
 
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];
@@ -22,8 +22,8 @@ inline bool phCapsule_FindImpactsToSphere(void* thisPtr, phImpactListLayout* imp
     phImpactList_RelativeTravel(matrixA, &impacts->m_lastMatrix[0], &impacts->m_lastMatrix[1].row[3], &separation,
                                 &travel);
     const phVec4 localTravel = phUnrotate(*matrixA, travel);
-    const phVec4 centre = other->m_hasCentroidOffset ? separation + other->m_centroidOffset : separation;
-    const phVec4 localCentre = phUnrotate(*matrixA, centre);
+    const phVec4 center = other->m_hasCentroidOffset ? separation + other->m_centroidOffset : separation;
+    const phVec4 localCenter = phUnrotate(*matrixA, center);
 
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
@@ -31,15 +31,13 @@ inline bool phCapsule_FindImpactsToSphere(void* thisPtr, phImpactListLayout* imp
     bool found = false;
     const float travelSq = phDot3(localTravel, localTravel);
     if (travelSq > 1e-6f) {
-        const phVec4 start = localCentre - localTravel;
-        if (phGuestVCall<22, uint8_t>(thisPtr, static_cast<const phVec4*>(&start),
-                                      static_cast<const phVec4*>(&localTravel), otherRadius, sqrtf(travelSq), &hit,
-                                      static_cast<uint8_t>(1))) {
+        const phVec4 start = localCenter - localTravel;
+        if (capsule->TestMovingSphere(&start, &localTravel, otherRadius, sqrtf(travelSq), &hit, true)) {
             positionB = phNormalize3(localTravel) * hit.m_depth + hit.m_position;
             found = true;
         }
     }
-    if (!found && phGuestVCall<21, uint8_t>(thisPtr, static_cast<const phVec4*>(&localCentre), otherRadius, &hit)) {
+    if (!found && capsule->TestSphere(&localCenter, otherRadius, &hit)) {
         positionB = hit.m_position - hit.m_normal * hit.m_depth;
         found = true;
     }
@@ -57,27 +55,27 @@ inline bool phCapsule_FindImpactsToSphere(void* thisPtr, phImpactListLayout* imp
 
 /** Ends of a capsule axis in world space. */
 struct CapsuleAxis {
-    phVec4 centre;
+    phVec4 center;
     phVec4 delta;  // from the -y end to the +y end
     phVec4 low;
     phVec4 high;
 };
 
-template <class Layout>
-inline CapsuleAxis WorldAxis(const Layout* capsule, const phMat44* matrix) {
+template <class Capsule>
+inline CapsuleAxis WorldAxis(const Capsule* capsule, const phMat44* matrix) {
     CapsuleAxis axis;
-    axis.centre = capsule->m_hasCentroidOffset ? phTransformPoint(*matrix, capsule->m_centroidOffset) : matrix->row[3];
+    axis.center = capsule->m_hasCentroidOffset ? phTransformPoint(*matrix, capsule->m_centroidOffset) : matrix->row[3];
     axis.delta = matrix->row[1] * capsule->m_length.x;
-    axis.low = axis.centre - axis.delta * 0.5f;
-    axis.high = axis.centre + axis.delta * 0.5f;
+    axis.low = axis.center - axis.delta * 0.5f;
+    axis.high = axis.center + axis.delta * 0.5f;
     return axis;
 }
 
 /** An end cap of one capsule that moves into the other one during a step. */
 struct MovingCap {
-    void* target;              // the other capsule
+    phBound* target;           // the other capsule
     const phMat44* matrix;     // its matrix
-    const phVec4* start;       // where the cap centre was, in the space of `matrix`
+    const phVec4* start;       // where the cap center was, in the space of `matrix`
     const phVec4* travel;      // how it moved since, in the same space
     float radius;
     phVec4 inward;             // from this cap to the opposite one, in the same space
@@ -85,8 +83,8 @@ struct MovingCap {
 
 /** Runs the moving sphere test and accepts it if the cap, not the side, can touch there. */
 inline bool TestMovingCap(const MovingCap& cap, bool lowEnd, float earliest, bool parallel, phSegmentHit* hit) {
-    if (!phGuestVCall<22, uint8_t>(cap.target, cap.start, cap.travel, cap.radius, sqrtf(phDot3(*cap.travel, *cap.travel)),
-                                   hit, static_cast<uint8_t>(1))) {
+    if (!cap.target->TestMovingSphere(cap.start, cap.travel, cap.radius, sqrtf(phDot3(*cap.travel, *cap.travel)),
+                                      hit, true)) {
         return false;
     }
     if (!(hit->m_t < earliest) && !parallel) {
@@ -108,13 +106,13 @@ inline void DropLaterImpact(phImpactListLayout* impacts, float earliest, bool pa
  * each cap of A against B. Only the earliest one stays unless the capsules are
  * parallel.
  */
-template <class Layout>
-inline void FindMovingCapsuleImpacts(Layout* capsuleA, phBoundCapsuleLayout* capsuleB,
+template <class Capsule>
+inline void FindMovingCapsuleImpacts(Capsule* capsuleA, phBoundCapsule* capsuleB,
                                      const CapsuleAxis& a, const CapsuleAxis& b, const phVec4& separation,
                                      const phVec4& travelB, phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
-    const float radiusA = phCapsuleTraits<Layout>::Radius(capsuleA);
+    const float radiusA = phCapsuleTraits<Capsule>::Radius(capsuleA);
     const float radiusB = capsuleB->m_radius.x;
 
     const phVec4 cross = phCross3(a.delta, b.delta);
@@ -172,7 +170,7 @@ inline void FindMovingCapsuleImpacts(Layout* capsuleA, phBoundCapsuleLayout* cap
 
     phVec4 travelA;  // the way the contacts are apart, from B to A
     phVec4 travel;   // of A, in the space of B
-    if (phCapsuleTraits<Layout>::kMeasuresTravelOfA) {
+    if (phCapsuleTraits<Capsule>::kMeasuresTravelOfA) {
         phVec4 relative;
         phImpactList_RelativeTravel(matrixB, &impacts->m_lastMatrix[1], &impacts->m_lastMatrix[0].row[3], &separation,
                                     &relative);
@@ -182,7 +180,7 @@ inline void FindMovingCapsuleImpacts(Layout* capsuleA, phBoundCapsuleLayout* cap
         travelA = travelB;
         travel = -phUnrotate(*matrixB, travelB);
     }
-    const float shortestForHighEnd = phCapsuleTraits<Layout>::kMeasuresTravelOfA ? 1e-12f : 1e-6f;
+    const float shortestForHighEnd = phCapsuleTraits<Capsule>::kMeasuresTravelOfA ? 1e-12f : 1e-6f;
     float length = phDot3(travel, travel);
     for (int end = 0; end < 2; end++) {
         if (end == 0 ? !(length > 1e-6f) : !(length > shortestForHighEnd)) {
@@ -222,16 +220,15 @@ inline bool AddAxisImpact(phImpactListLayout* impacts, const phMat44* matrixA, f
                             nullptr, 0);
 }
 
-/** Slot 29. See phBoundCapsule_FindImpactsToCapsule. */
-template <class Layout>
-inline bool phCapsule_FindImpactsToCapsule(void* thisPtr, phImpactListLayout* impacts) {
-    Layout* capsuleA = phLayout<Layout>(thisPtr);
-    phBoundCapsuleLayout* capsuleB = phGuestPtr<phBoundCapsuleLayout>(impacts->m_pBound[1]);
+/** Slot 29. If the bounds moved, first looks for contacts during the step. Parallel capsules can get two contacts. */
+template <class Capsule>
+inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout* impacts) {
+    phBoundCapsule* capsuleB = phGuestPtr<phBoundCapsule>(impacts->m_pBound[1]);
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const CapsuleAxis a = WorldAxis(capsuleA, matrixA);
     const CapsuleAxis b = WorldAxis(capsuleB, matrixB);
-    const float radiusA = phCapsuleTraits<Layout>::Radius(capsuleA);
+    const float radiusA = phCapsuleTraits<Capsule>::Radius(capsuleA);
     const float reach = radiusA + capsuleB->m_radius.x;
 
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];

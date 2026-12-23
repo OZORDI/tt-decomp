@@ -21,13 +21,13 @@ static const float kEdgeTolerance = 0.003f;    // @ 0x82079F84
 
 /** The capsule in the space of the mesh. Index 0 is the end at -y, 1 the one at +y. */
 struct CapsuleInMesh {
-    const phBoundCapsuleLayout* bound;
+    const phBoundCapsule* bound;
     float  radius;
     float  halfLength;
-    phVec4 centre;
+    phVec4 center;
     phVec4 travel;      // relative to the mesh in this step
     phVec4 end[2];
-    phVec4 outward[2];  // from the centre to each end, unit length
+    phVec4 outward[2];  // from the center to each end, unit length
     phVec4 lastEnd[2];  // at the start of the step
     bool   touched[2];  // whether an impact near this end was found
 };
@@ -39,7 +39,7 @@ static float Get(const phVec4& v, int axis) {
 /**
  * @ 0x822B0D78 | size: 0x198
  *
- * Whether a segment is further than `radius` from the corner of a centred box
+ * Whether a segment is further than `radius` from the corner of a centered box
  * that is nearest to it, in a direction that leads away from the box.
  */
 bool phSegment_IsBeyondBoxCorner(const phVec4* delta, const phVec4* start, const phVec4* halfExtents, float radius) {
@@ -69,7 +69,7 @@ bool phSegment_IsBeyondBoxCorner(const phVec4* delta, const phVec4* start, const
 
 /**
  * Whether the capsule, seen along one axis, is further than `radius` from the
- * box. `a` and `b` are the other two axes; everything is relative to the box centre.
+ * box. `a` and `b` are the other two axes; everything is relative to the box center.
  */
 static bool IsApartInPlane(const phVec4& low, const phVec4& high, const phVec4& halfExtents, float radius, int a,
                            int b) {
@@ -90,7 +90,7 @@ static bool IsApartInPlane(const phVec4& low, const phVec4& high, const phVec4& 
 }
 
 /** Whether the capsule cannot touch the bounding box of the mesh, which is first extended by the travel. */
-static bool MissesBox(const phBoundGeometryLayout* mesh, const CapsuleInMesh& capsule) {
+static bool MissesBox(const phBoundPolyhedron* mesh, const CapsuleInMesh& capsule) {
     phVec4 boxMax = mesh->m_boxMax;
     phVec4 boxMin = mesh->m_boxMin;
     for (int i = 0; i < 3; i++) {
@@ -123,14 +123,14 @@ static bool MissesBox(const phBoundGeometryLayout* mesh, const CapsuleInMesh& ca
 }
 
 /** Vertices of the mesh that enter the capsule during the step. Returns true if the list is full. */
-static bool AddVertexImpacts(const phBoundGeometryLayout* mesh, const CapsuleInMesh& capsule,
+static bool AddVertexImpacts(const phBoundPolyhedron* mesh, const CapsuleInMesh& capsule,
                              const phVec4& worldTravel, phSegmentHit* hit, phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
     const uint16_t* listed = phGuestPtr<const uint16_t>(mesh->m_pListedVertices);
     const int count = static_cast<int>(mesh->m_isCulled ? mesh->m_listedVertexCount : mesh->m_vertexCount);
-    void* other = const_cast<phBoundCapsuleLayout*>(capsule.bound);
+    phBoundCapsule* other = const_cast<phBoundCapsule*>(capsule.bound);
 
     bool full = false;
     phVec4 middle = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -140,7 +140,7 @@ static bool AddVertexImpacts(const phBoundGeometryLayout* mesh, const CapsuleInM
         const phVec4 positionA = phTransformPoint(*matrixA, vertices[vertex]);
         const phSegment path = {phUnrotate(*matrixB, worldTravel + positionA - matrixB->row[3]),
                                 phUnrotate(*matrixB, positionA - matrixB->row[3])};
-        if (!phGuestVCall<19, uint8_t>(other, &path, hit, 2.0f)) {
+        if (!other->TestSegment(&path, hit, 2.0f)) {
             continue;
         }
         const phVec4 positionB = phTransformPoint(*matrixB, hit->m_position);
@@ -149,7 +149,7 @@ static bool AddVertexImpacts(const phBoundGeometryLayout* mesh, const CapsuleInM
         if (hit->m_part == kCapsuleSide) {
             cull = PH_CULL_SAME_SIDE;
             middle = matrixB->row[3];
-            if (phBound_HasCentroidOffset(other)) {
+            if (other->HasCentroidOffset()) {
                 middle = middle + phRotate(*matrixB, capsule.bound->m_centroidOffset);
             }
         }
@@ -160,24 +160,24 @@ static bool AddVertexImpacts(const phBoundGeometryLayout* mesh, const CapsuleInM
 }
 
 /** Sine of the fold at an edge, times lengths. Negative if the edge is concave. */
-static float EdgeFold(const phPolygonLayout& polygon, const phPolygonLayout& neighbour, const phVec4& edge) {
-    return phDot3(phCross3(phPolygonLayout_Normal(polygon), phPolygonLayout_Normal(neighbour)), edge);
+static float EdgeFold(const phPolygonLayout& polygon, const phPolygonLayout& neighbor, const phVec4& edge) {
+    return phDot3(phCross3(phPolygonLayout_Normal(polygon), phPolygonLayout_Normal(neighbor)), edge);
 }
 
 /** Whether a contact at an edge can have this normal, which points into the mesh. */
-static bool IsNormalOfEdge(const phBoundGeometryLayout* mesh, const phPolygonLayout& polygon, uint16_t neighbour,
+static bool IsNormalOfEdge(const phBoundPolyhedron* mesh, const phPolygonLayout& polygon, uint16_t neighbor,
                            const phVec4& edge, const phVec4& normal) {
-    if (neighbour == 0xFFFF) {
+    if (neighbor == 0xFFFF) {
         return !(phDot3(normal, phPolygonLayout_Normal(polygon)) > 0.0f);
     }
-    const phPolygonLayout& other = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons)[neighbour];
+    const phPolygonLayout& other = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons)[neighbor];
     return !(EdgeFold(polygon, other, edge) < 0.0f) &&
            phEdge_IsNormalBetween(&normal, reinterpret_cast<const phVec4*>(polygon.m_normal),
                                   reinterpret_cast<const phVec4*>(other.m_normal), nullptr, 1, kEdgeTolerance);
 }
 
 /** The two ends of the capsule, as spheres, against the polygons. Returns true if the list is full. */
-static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& capsule, phSegmentHit* hit, bool full,
+static bool AddEndImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule, phSegmentHit* hit, bool full,
                           phImpactListLayout* impacts) {
     const phPolygonSelection selection(mesh);
     for (int i = 0; i < selection.count && !full; i++) {
@@ -190,12 +190,12 @@ static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& caps
             if (!(phDot3(polygonNormal, capsule.outward[end]) <= 0.1f)) {
                 continue;  // the end points away from the polygon
             }
-            const phVec4 centre = capsule.end[end];
+            const phVec4 center = capsule.end[end];
             phVec4 positionA, positionB, normal;
             float depth;
             int element;
             uint32_t kind;
-            const int feature = phPolygon_TestSphere(&centre, capsule.radius, corners, cornerCount, &polygonNormal,
+            const int feature = phPolygon_TestSphere(&center, capsule.radius, corners, cornerCount, &polygonNormal,
                                                      &positionB, &positionA, &element, &normal, &depth);
             if (feature == PH_POLYGON_FACE) {
                 normal = -normal;
@@ -206,11 +206,11 @@ static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& caps
                 if (!(phDot3(polygonNormal, capsule.travel) < 0.0f)) {
                     continue;
                 }
-                const phSegment path = {capsule.lastEnd[end], centre};
+                const phSegment path = {capsule.lastEnd[end], center};
                 if (!phPolygonLayout_TestSegment(&polygon, selection.vertices, &path, hit, 2.0f)) {
                     continue;
                 }
-                positionB = centre - polygonNormal * capsule.radius;
+                positionB = center - polygonNormal * capsule.radius;
                 depth = phDot3(corners[0] - positionB, polygonNormal);
                 positionA = positionB + polygonNormal * depth;
                 normal = -polygonNormal;
@@ -218,7 +218,7 @@ static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& caps
                 element = index;
             } else {
                 normal = -normal;
-                if (phDot3(positionB - centre, capsule.outward[end]) < 0.0f) {
+                if (phDot3(positionB - center, capsule.outward[end]) < 0.0f) {
                     continue;  // on the half of the sphere that is inside the capsule
                 }
                 if (feature == PH_POLYGON_VERTEX) {
@@ -229,7 +229,7 @@ static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& caps
                     const int next = (side + 1) % phPolygonLayout_VertexCount(polygon);
                     const phVec4 edge =
                         selection.vertices[polygon.m_vertex[next]] - selection.vertices[polygon.m_vertex[side]];
-                    if (!IsNormalOfEdge(mesh, polygon, polygon.m_neighbour[side], edge, normal)) {
+                    if (!IsNormalOfEdge(mesh, polygon, polygon.m_neighbor[side], edge, normal)) {
                         continue;
                     }
                     kind = PH_IMPACT_GENERAL;
@@ -250,7 +250,7 @@ static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& caps
  * from the polygon with the smaller index. Sets `outHitWhileMoving` if an edge
  * met the capsule during the step. Returns true if the list is full.
  */
-static bool AddSideImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& capsule, bool full,
+static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule, bool full,
                            bool* outHitWhileMoving, phImpactListLayout* impacts) {
     const phPolygonSelection selection(mesh);
     const float radius = capsule.radius;
@@ -259,8 +259,8 @@ static bool AddSideImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& cap
         const phPolygonLayout& polygon = selection.polygons[index];
         const int cornerCount = phPolygonLayout_VertexCount(polygon);
         for (int side = 0; side < cornerCount; side++) {
-            const uint16_t neighbour = polygon.m_neighbour[side];
-            if (index > neighbour) {
+            const uint16_t neighbor = polygon.m_neighbor[side];
+            if (index > neighbor) {
                 continue;
             }
             const int next = side < cornerCount - 1 ? side + 1 : 0;
@@ -310,8 +310,8 @@ static bool AddSideImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& cap
                     pushOtherWay = phDot3(normal, capsule.travel) * -1.5f > radius * 2.0f - depth;
                 } else {
                     phVec4 outside = phPolygonLayout_Normal(polygon);
-                    if (neighbour != 0xFFFF) {
-                        outside = outside + phPolygonLayout_Normal(selection.polygons[neighbour]);
+                    if (neighbor != 0xFFFF) {
+                        outside = outside + phPolygonLayout_Normal(selection.polygons[neighbor]);
                     }
                     pushOtherWay = phDot3(normal, outside) > 0.0f;
                 }
@@ -325,14 +325,14 @@ static bool AddSideImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& cap
                     if (phDot3(selection.vertices[element], normal) > 0.0f) {
                         continue;
                     }
-                } else if (!IsNormalOfEdge(mesh, polygon, neighbour, edge, normal)) {
+                } else if (!IsNormalOfEdge(mesh, polygon, neighbor, edge, normal)) {
                     continue;
                 }
                 positionA = positionB - normal * depth;
             }
 
             full = phImpactList_AddCulled(impacts, moving, PH_CULL_SAME_SIDE, &positionA, &positionB, &normal, depth,
-                                          kind, element, kCapsuleSide, 1, &capsule.centre, &capsule.outward[0]);
+                                          kind, element, kCapsuleSide, 1, &capsule.center, &capsule.outward[0]);
             const phVec4 fromLow = onAxis - capsule.end[0];
             capsule.touched[phDot3(fromLow, fromLow) > capsule.halfLength * capsule.halfLength ? 1 : 0] = true;
         }
@@ -346,13 +346,12 @@ static bool AddSideImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& cap
  * normal of the polygon if that is shorter. An edge that is not against the
  * travel only counts at an end without an impact.
  */
-static void AddAxisImpacts(void* self, const CapsuleInMesh& capsule, phSegmentHit* hits,
+static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule, phSegmentHit* hits,
                            phImpactListLayout* impacts) {
-    const phBoundGeometryLayout* mesh = phLayout<phBoundGeometryLayout>(self);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons);
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
     const phSegment axis = {capsule.end[0], capsule.end[1]};
-    const int crossings = phGuestVCall<20, int>(self, &axis, &hits[0], &hits[1], 2.0f, -1.0f);
+    const int crossings = mesh->TestSegmentBothWays(&axis, &hits[0], &hits[1], 2.0f, -1.0f);
     const phVec4 delta = capsule.end[1] - capsule.end[0];
 
     bool full = false;
@@ -409,7 +408,7 @@ static void AddAxisImpacts(void* self, const CapsuleInMesh& capsule, phSegmentHi
         int cull = PH_CULL_SAME_SIDE;
         uint32_t kind = PH_IMPACT_GENERAL;
         int elementB = kCapsuleSide;
-        phVec4 middle = capsule.centre;
+        phVec4 middle = capsule.center;
         if (!foundFacing) {
             const phVec4 polygonNormal = phPolygonLayout_Normal(polygon);
             const int end = phDot3(delta, polygonNormal) > 0.0f ? 0 : 1;
@@ -439,8 +438,7 @@ static void AddAxisImpacts(void* self, const CapsuleInMesh& capsule, phSegmentHi
  * ends against the polygons, its side against the edges, and if no edge moved
  * into it, the places where its axis passes through the surface.
  */
-bool phBoundGeometry_FindImpactsToCapsule(void* self, phImpactListLayout* impacts) {
-    const phBoundGeometryLayout* mesh = phLayout<phBoundGeometryLayout>(self);
+bool phBoundPolyhedron::FindImpactsToCapsule(phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     phVec4 separation = matrixB->row[3] - matrixA->row[3];
@@ -449,28 +447,28 @@ bool phBoundGeometry_FindImpactsToCapsule(void* self, phImpactListLayout* impact
                                 &travel);
 
     CapsuleInMesh capsule;
-    capsule.bound = phGuestPtr<phBoundCapsuleLayout>(impacts->m_pBound[1]);
+    capsule.bound = phGuestPtr<phBoundCapsule>(impacts->m_pBound[1]);
     capsule.radius = capsule.bound->m_radius.x;
     capsule.halfLength = capsule.bound->m_length.x * 0.5f;
     if (capsule.bound->m_hasCentroidOffset) {
         separation = separation + phRotate(*matrixB, capsule.bound->m_centroidOffset);
     }
-    capsule.centre = phUnrotate(*matrixA, separation);
+    capsule.center = phUnrotate(*matrixA, separation);
     capsule.travel = phUnrotate(*matrixA, travel);
     capsule.outward[1] = phUnrotate(*matrixA, matrixB->row[1]);
     capsule.outward[0] = -capsule.outward[1];
     const phVec4 toLow = capsule.outward[0] * capsule.halfLength;
-    capsule.end[0] = toLow + capsule.centre;
-    capsule.end[1] = -toLow + capsule.centre;
-    if (MissesBox(mesh, capsule)) {
+    capsule.end[0] = toLow + capsule.center;
+    capsule.end[1] = -toLow + capsule.center;
+    if (MissesBox(this, capsule)) {
         return false;
     }
 
     const phVec4 lastAxis = phUnrotate(impacts->m_lastMatrix[0], impacts->m_lastMatrix[1].row[1]);
-    const phVec4 lastCentre = capsule.centre - capsule.travel;
+    const phVec4 lastCenter = capsule.center - capsule.travel;
     const phVec4 toLastLow = lastAxis * -capsule.halfLength;
-    capsule.lastEnd[0] = toLastLow + lastCentre;
-    capsule.lastEnd[1] = -toLastLow + lastCentre;
+    capsule.lastEnd[0] = toLastLow + lastCenter;
+    capsule.lastEnd[1] = -toLastLow + lastCenter;
     capsule.touched[0] = false;
     capsule.touched[1] = false;
 
@@ -478,11 +476,11 @@ bool phBoundGeometry_FindImpactsToCapsule(void* self, phImpactListLayout* impact
     phSegmentHit_Reset(&hits[0]);
     phSegmentHit_Reset(&hits[1]);
     bool hitWhileMoving = false;
-    bool full = AddVertexImpacts(mesh, capsule, travel, &hits[0], impacts);
-    full = AddEndImpacts(mesh, capsule, &hits[0], full, impacts);
-    full = AddSideImpacts(mesh, capsule, full, &hitWhileMoving, impacts);
+    bool full = AddVertexImpacts(this, capsule, travel, &hits[0], impacts);
+    full = AddEndImpacts(this, capsule, &hits[0], full, impacts);
+    full = AddSideImpacts(this, capsule, full, &hitWhileMoving, impacts);
     if (!hitWhileMoving && !full) {
-        AddAxisImpacts(self, capsule, hits, impacts);
+        AddAxisImpacts(this, capsule, hits, impacts);
     }
     phImpactList_CullBackFacing(impacts, &travel);
     return impacts->m_count > impacts->m_firstOfPair;

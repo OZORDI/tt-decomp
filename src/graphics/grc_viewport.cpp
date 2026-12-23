@@ -21,16 +21,6 @@ static void SetIdentity(cameraMatrix44& matrix) {
     }
 }
 
-/** Leaves w of the axes alone, as the original does. */
-static void SetIdentity(rage::cmMatrix34& matrix) {
-    for (int row = 0; row < 3; ++row) {
-        matrix.m_aRows[row].x = row == 0 ? 1.0f : 0.0f;
-        matrix.m_aRows[row].y = row == 1 ? 1.0f : 0.0f;
-        matrix.m_aRows[row].z = row == 2 ? 1.0f : 0.0f;
-    }
-    matrix.m_aRows[3] = {0.0f, 0.0f, 0.0f, 0.0f};
-}
-
 /** (x, y, z, w) * matrix */
 static void Transform(const float (&vector)[4], const cameraMatrix44& matrix, float (&result)[4]) {
     float sums[4];
@@ -61,10 +51,10 @@ static void SetScreenMatrix(cameraMatrix44& matrix, int x, int y, int width, int
 
 /** cameraViewport::cameraViewport @ 0x82152BC0 | size: 0x270 */
 cameraViewport::cameraViewport() {
-    SetIdentity(m_world34);
+    m_world34.Identity();
     SetIdentity(m_world);
     SetIdentity(m_unk0C0);
-    SetIdentity(m_camera);
+    m_camera.Identity();
     SetIdentity(m_cameraToWorld);
     SetIdentity(m_view);
     SetIdentity(m_screen);

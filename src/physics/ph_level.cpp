@@ -14,8 +14,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0
 
-void phBound_GetWorldCentroid(const void* thisPtr, const phMat44* matrix, phVec4* outCentroid);  // @ 0x8228D1D0
-
 namespace rage {
 
 namespace {
@@ -392,7 +390,7 @@ void phLevelNew::UpdateRadius(uint32_t levelIndex, float previousRadius) {
             }
         } else if (previousRadius > childHalfWidth && radius <= childHalfWidth) {
             alignas(16) phVec4 centre;
-            phBound_GetWorldCentroid(phLevel_GetBound(instance), phLevel_GetMatrix(instance), &centre);
+            phLevel_GetBound(instance)->GetWorldCentroid(phLevel_GetMatrix(instance), &centre);
             const uint32_t octant = OctantOf(node, centre);
             node->m_smallCounts += CountUnit(octant);
             entry->SetOctant(octant);

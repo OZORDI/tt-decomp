@@ -559,9 +559,9 @@ static phVec4 PointToLocal(const phMat44& matrix, const phVec4& point) {
 void phInst_ToPartSpace(void* /*unused*/, const phVec4* point, const void* instance, int32_t part, phVec4* out) {
     *out = PointToLocal(static_cast<const phInst*>(instance)->m_matrix, *point);
 
-    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
+    const phBound* bound = static_cast<const phInst*>(instance)->Bound();
     if (bound->m_type == PH_BOUND_COMPOSITE) {
-        const phBoundCompositeLayout* composite = static_cast<const phBoundCompositeLayout*>(bound);
+        const phBoundComposite* composite = static_cast<const phBoundComposite*>(bound);
         *out = PointToLocal(phGuestPtr<const phMat44>(composite->m_pChildMatrices)[part], *out);
     }
 }

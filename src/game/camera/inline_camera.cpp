@@ -317,7 +317,12 @@ cmVec4 positionAverager::Get() const {
 }
 
 void positionAverager::Clear() {
-    *this = positionAverager();
+    m_count = 0;
+    m_next = 0;
+    m_sum = cmVec4();
+    for (cmVec4& sample : m_samples) {
+        sample = cmVec4();
+    }
 }
 
 // ── inlineCameraMgr ─────────────────────────────────────────────────────────
@@ -334,7 +339,7 @@ void inlineCameraMgr::Reset() {
     m_clock.m_isTVShotOfNearPlayer = false;
     m_clock.m_isTVShotOfFarPlayer = false;
     m_clock.m_hasBegun = false;
-    m_request = inlineCinematicRequest();
+    m_request.Reset();
     m_beginTime = 0.0f;
     m_isDone = false;
     m_isAtPlayer = false;
@@ -368,7 +373,7 @@ bool inlineCameraMgr::Stop() {
     if (HasScene()) {
         hadScene = true;
         SendStopMessage();
-        m_request = inlineCinematicRequest();
+        m_request.Reset();
     }
     SetMatchSpeed(1.0f);
     return hadScene;
@@ -377,6 +382,7 @@ bool inlineCameraMgr::Stop() {
 /** inlineCameraMgr::GetPosition @ 0x821738F8 | size: 0xB0 */
 cmVec4 inlineCameraMgr::GetPosition() const {
     cmVec4 position;
+    position.x = position.y = position.z = 0.0f;
     if (m_isAtPlayer) {
         const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(m_player)->m_pUnk1C4);
         position = reinterpret_cast<const cmVec4&>(pCreature->m_instance->m_matrix.row[3]);
@@ -478,7 +484,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     if (m_request.m_isCalledOff) {
         return kCalledOff;
     }
-    if (!GetIntensity().m_isBallInPlay && m_isAfterPoint && !m_isAnytime) {
+    if (!GetIntensity().m_isPointRunning && m_isAfterPoint && !m_isAnytime) {
         return 0.0f;
     }
 

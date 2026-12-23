@@ -295,13 +295,11 @@ void fxCloth::Reset(const AnimSkeleton* skeleton) {
     if (instance == nullptr || instance->m_pArchetype == 0 || instance->Archetype()->m_pBound == 0) {
         return;
     }
-    phBoundCompositeLayout* const bound =
-        static_cast<phBoundCompositeLayout*>(instance->Bound());
+    auto* const bound = static_cast<phBoundComposite*>(instance->Bound());
     if (bound->m_type == PH_BOUND_COMPOSITE) {
-        phGuestVCall<1>(bound, 1);
+        bound->SetUpdatesWorldSpace(true);
         for (int i = 0; i < m_simulation->m_collisionPartCount; ++i) {
-            const uint32_t* const parts = phGuestPtr<const uint32_t>(bound->m_pChildren);
-            phGuestVCall<1>(phGuestPtr<void>(parts[m_simulation->m_collisionParts[i]]), 1);
+            bound->GetChild(m_simulation->m_collisionParts[i])->SetUpdatesWorldSpace(true);
         }
     }
 }

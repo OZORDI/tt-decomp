@@ -15,15 +15,6 @@ void phNormalizePath(char* out, const char* path, int size);               // @ 
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
 
-void phBoundPolyhedron_ResourceConstructor(void* bound, void* resource);    // @ 0x822AFFD8 (was ph_ctor_FFD8)
-void phCollisionPairArrayInit(void* polygon);                               // @ 0x8221FD78
-void* phBoundGeometryIntermediate_Constructor(void* bound, void* resource);  // @ 0x82291310
-void phBoundOctree_ResourceConstructor(void* bound, void* resource);        // @ 0x82298F50
-void phBoundQuadtree_ResourceConstructor(void* bound, void* resource);      // @ 0x822AD610
-void phBoundOTGrid_ResourceConstructor(void* bound, void* resource);        // @ 0x8229D5D0
-void phBoundRibbon_ResourceConstructor(void* bound, void* resource);        // @ 0x822A2668
-void phBoundComposite_ResourceConstructor(void* bound, void* resource);     // @ 0x82290E50
-
 extern uint8_t g_physicsDisabled;  // @ 0x826064E0
 
 /** For bound types that this library does not know: creates one from its type name, or loads one from a resource.
@@ -51,70 +42,54 @@ static void AppendName(char* out, const char* fileName, const char* suffix) {
 }
 
 /** A new bound for the name that follows "type:". Sets `known` to false for a name not in the list. */
-static void* CreateByTypeName(const char* typeName, bool* known) {
-    static const phVec4 kUnitSize = {1.0f, 1.0f, 1.0f, 0.0f};  // w is not set in the original
+static phBound* CreateByTypeName(const char* typeName, bool* known) {
     *known = true;
-    void* bound;
     if (_stricmp(typeName, "SPHERE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundSphereLayout))) != nullptr) {
-            phBoundSphere_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "HOTDOG") == 0 || _stricmp(typeName, "CAPSULE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundCapsuleLayout))) != nullptr) {
-            phBoundCapsule_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "BOX") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundBoxLayout))) != nullptr) {
-            phBoundBox_Constructor(bound, &kUnitSize.x);
-        }
-    } else if (_stricmp(typeName, "GEOMETRY") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundGeometryLayout))) != nullptr) {
-            phBoundGeometry_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "OCTREE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundTreeLayout))) != nullptr) {
-            phBoundOctree_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "QUADTREE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundTreeLayout))) != nullptr) {
-            phBoundQuadtree_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "OTGRID") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundOTGridLayout))) != nullptr) {
-            phBoundOTGrid_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "COMPOSITE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundCompositeLayout))) != nullptr) {
-            phBoundComposite_Constructor(bound);
-        }
-    } else if (_stricmp(typeName, "RIBBON") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundRibbonLayout))) != nullptr) {
-            phBoundRibbon_Constructor(bound);
-        }
-    } else {
-        *known = false;
-        bound = nullptr;
+        return new phBoundSphere;
     }
-    return bound;
+    if (_stricmp(typeName, "HOTDOG") == 0 || _stricmp(typeName, "CAPSULE") == 0) {
+        return new phBoundCapsule;
+    }
+    if (_stricmp(typeName, "BOX") == 0) {
+        return new phBoundBox({1.0f, 1.0f, 1.0f, 0.0f});  // w is not set in the original
+    }
+    if (_stricmp(typeName, "GEOMETRY") == 0) {
+        return new phBoundGeometry;
+    }
+    if (_stricmp(typeName, "OCTREE") == 0) {
+        return new phBoundOctree;
+    }
+    if (_stricmp(typeName, "QUADTREE") == 0) {
+        return new phBoundQuadtree;
+    }
+    if (_stricmp(typeName, "OTGRID") == 0) {
+        return new phBoundOTGrid;
+    }
+    if (_stricmp(typeName, "COMPOSITE") == 0) {
+        return new phBoundComposite;
+    }
+    if (_stricmp(typeName, "RIBBON") == 0) {
+        return new phBoundRibbon;
+    }
+    *known = false;
+    return nullptr;
 }
 
 /** Reads the rest of the file into `bound` (slot 36). Deletes the bound and returns null if that fails. */
-static void* FinishLoad(void* bound, void* tokenizer) {
-    if (bound != nullptr && !phGuestVCall<36, uint8_t>(bound, tokenizer)) {
-        phGuestVCall<0>(bound, 1);
+static phBound* FinishLoad(phBound* bound, void* tokenizer) {
+    if (bound != nullptr && !bound->Load_v110(tokenizer)) {
+        delete bound;
         return nullptr;
     }
     return bound;
 }
 
 /**
- * phBound_LoadFile @ 0x8228C3C0 | size: 0x6B8 (was ph_C3C0)
+ * @ 0x8228C3C0 | size: 0x6B8
  *
- * Loads NAME.bnd, NAME/bound.bnd or NAME/bound/bound.bnd. A folder in `name`
- * is entered first. Returns null without a file or for a file that cannot be
- * read; an unknown type leaves the stream open.
+ * A folder in `name` is entered first. An unknown type leaves the stream open.
  */
-void* phBound_LoadFile(const char* name) {
+phBound* phBound::LoadFile(const char* name) {
     char path[256];
     char folder[256];
     phNormalizePath(path, name, static_cast<int>(sizeof path));
@@ -142,7 +117,7 @@ void* phBound_LoadFile(const char* name) {
         stream = fiStreamBuf_OpenAll(&g_assetManager, nested, "bnd", 1, 1);
     }
 
-    void* bound = nullptr;
+    phBound* bound = nullptr;
     if (stream != nullptr) {
         rage::fiAsciiTokenizer tokenizer;
         tokenizer.Start(fileName, stream);
@@ -158,16 +133,12 @@ void* phBound_LoadFile(const char* name) {
                 PopFolder();
                 inFolder = false;
             }
-            bound = rage_Alloc(sizeof(phBoundGeometryLayout));
-            if (bound != nullptr) {
-                phBoundGeometry_Constructor(bound);
-            }
-            if (!phBoundGeometry_LoadFile(bound, name, nullptr)) {
-                if (bound != nullptr) {
-                    phGuestVCall<0>(bound, 1);
-                }
+            phBoundGeometry* mesh = new phBoundGeometry;
+            if (!mesh->LoadFile(name, nullptr)) {
+                delete mesh;
                 return nullptr;
             }
+            bound = mesh;
         } else if (_stricmp(token, "1.1") == 0 || _stricmp(token, "1.10") == 0) {
             skipped[0] = '\0';
             phTokenizer_GetToken(&tokenizer, skipped, static_cast<int>(sizeof skipped));  // "type:"
@@ -176,7 +147,7 @@ void* phBound_LoadFile(const char* name) {
             bound = CreateByTypeName(token, &known);
             if (!known) {
                 if (IsSet(g_phBoundCreateByName)) {
-                    typedef void* (*Invoker)(const rage::phFunctor*, const char*);
+                    typedef phBound* (*Invoker)(const rage::phFunctor*, const char*);
                     const uintptr_t invoker = g_phBoundCreateByName.m_pInvoke;
                     bound = reinterpret_cast<Invoker>(invoker)(&g_phBoundCreateByName, token);
                 }
@@ -211,12 +182,11 @@ void* phBound_LoadFile(const char* name) {
 }
 
 /**
- * phBound_LoadFromTokenizer @ 0x8228CA78 | size: 0x3A0 (was ph_CA78)
+ * @ 0x8228CA78 | size: 0x3A0
  *
- * Reads a bound that is part of a larger file. Mesh files of version 1.01 and
- * types from g_phBoundCreateByName are not supported here.
+ * Mesh files of version 1.01 and types from g_phBoundCreateByName are not supported here.
  */
-void* phBound_LoadFromTokenizer(void* tokenizer) {
+phBound* phBound::LoadFromTokenizer(void* tokenizer) {
     char skipped[64];
     char token[32];
     skipped[0] = '\0';
@@ -272,54 +242,34 @@ uint32_t phBound_LoadMaterial(void* tokenizer) {
 }
 
 /** phBound slot 36 @ 0x8228DB60 | size: 0x5C. Every shape that can be loaded overrides this. */
-bool phBound_Load(const void* self, void* /*tokenizer*/) {
+bool phBound::Load_v110(void* /*tokenizer*/) {
     if (HasDebugOutput(0x200)) {
         nop_8240E6D0("phBound::Load_v110 - not defined for this bound type (%d)",
-                     static_cast<unsigned>(phLayout<phBoundLayout>(self)->m_type));
+                     static_cast<unsigned>(m_type));
     }
     return false;
 }
 
-/**
- * phBound_Place @ 0x8228DBC0 | size: 0x1C4
- *
- * Turns a bound that came with a resource into a live object: sets its vtable
- * and relocates its pointers.
- */
-void phBound_Place(void* resource, void* bound) {
+/** @ 0x8228DBC0 | size: 0x1C4 */
+void phBound::Place(const rage::ResourceMap& map, phBound* bound) {
     g_physicsDisabled = 1;
-    phBoundLayout* layout = phLayout<phBoundLayout>(bound);
-    switch (layout->m_type) {
-        case PH_BOUND_SPHERE:
-            layout->m_pVtable = 0x82058584;
-            break;
-        case PH_BOUND_CAPSULE:
-            layout->m_pVtable = 0x82058AAC;
-            break;
-        case PH_BOUND_BOX:
-            phBoundPolyhedron_ResourceConstructor(bound, resource);
-            layout->m_pVtable = 0x82058B8C;
-            for (phPolygonLayout& polygon : phLayout<phBoundBoxLayout>(bound)->m_polygons) {
-                phCollisionPairArrayInit(&polygon);
-            }
-            break;
-        case PH_BOUND_GEOMETRY:  phBoundGeometryIntermediate_Constructor(bound, resource); break;
-        case PH_BOUND_OCTREE:    phBoundOctree_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_QUADTREE:  phBoundQuadtree_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_OTGRID:    phBoundOTGrid_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_RIBBON:    phBoundRibbon_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_SURFACE:
-            // Not relocated: the surface starts empty.
-            phBound_Constructor(bound);
-            layout->m_pVtable = 0x82058CE4;
-            break;
-        case PH_BOUND_COMPOSITE: phBoundComposite_ResourceConstructor(bound, resource); break;
+    switch (bound->m_type) {
+        case PH_BOUND_SPHERE:    new (bound) phBoundSphere(map); break;
+        case PH_BOUND_CAPSULE:   new (bound) phBoundCapsule(map); break;
+        case PH_BOUND_BOX:       new (bound) phBoundBox(map); break;
+        case PH_BOUND_GEOMETRY:  new (bound) phBoundGeometry(map); break;
+        case PH_BOUND_OCTREE:    new (bound) phBoundOctree(map); break;
+        case PH_BOUND_QUADTREE:  new (bound) phBoundQuadtree(map); break;
+        case PH_BOUND_OTGRID:    new (bound) phBoundOTGrid(map); break;
+        case PH_BOUND_RIBBON:    new (bound) phBoundRibbon(map); break;
+        case PH_BOUND_SURFACE:   new (bound) phBoundSurface; break;  // not relocated: it starts empty
+        case PH_BOUND_COMPOSITE: new (bound) phBoundComposite(map); break;
         default: {
-            typedef uint8_t (*Invoker)(const rage::phFunctor*, void*, void*);
+            typedef uint8_t (*Invoker)(const rage::phFunctor*, void*, const void*);
             const uintptr_t invoker = g_phBoundPlaceUnknownType.m_pInvoke;
             if (!IsSet(g_phBoundPlaceUnknownType) ||
-                !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, bound, resource)) {
-                nop_8240E6D0("Unknown bound type %d\n", static_cast<unsigned>(layout->m_type));
+                !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, bound, &map)) {
+                nop_8240E6D0("Unknown bound type %d\n", static_cast<unsigned>(bound->m_type));
             }
             break;
         }
@@ -327,18 +277,12 @@ void phBound_Place(void* resource, void* bound) {
     g_physicsDisabled = 0;
 }
 
-/**
- * phBoundRef_Construct (SinglesNetworkClient_8108) @ 0x823D8108 | size: 0x120
- *
- * Constructor of a pointer to a bound. In a resource that is being loaded it is
- * relocated, and the bound is made a live object; everywhere else it becomes null.
- */
-void phBoundRef_Construct(void* reference) {
-    uint32_t* pointer = static_cast<uint32_t*>(reference);
-    if (!phResource_IsLoading(pointer)) {
-        *pointer = 0;
+/** @ 0x823D8108 | size: 0x120 */
+void phBoundRef::Init() {
+    if (!phResource_IsLoading(&m_address)) {
+        m_address = 0;
         return;
     }
-    phResource_Fixup(pointer, grcResourceMap::GetCurrent());
-    phBound_Place(const_cast<grcResourceMap*>(grcResourceMap::GetCurrent()), phGuestPtr(*pointer));
+    rage::Relocate(m_address, *rage::ResourceMap::GetCurrent());
+    phBound::Place(*rage::ResourceMap::GetCurrent(), phGuestPtr<phBound>(m_address));
 }

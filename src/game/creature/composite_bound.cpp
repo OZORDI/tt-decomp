@@ -8,22 +8,14 @@
  * src/physics/ph_bound_composite.cpp.
  */
 
-#include "physics/ph_bound_layout.hpp"
+#include "physics/ph_bound.hpp"
 
 #include <float.h>
 
-extern uint8_t g_phBoundRefCounting;                     // @ 0x826064E1
-int phBound_Release(void* bound, int destroyAtZero);      // @ 0x8228CEE0 (was ph_CEE0)  drops one reference
-
 namespace {
 
-const phBoundLayout* GetChild(const phBoundCompositeLayout* composite, int index) {
-    const uint32_t* children = phGuestPtr<const uint32_t>(composite->m_pChildren);
-    return phGuestPtr<const phBoundLayout>(children[index]);
-}
-
 /** One lane of a transformed box corner: the smaller or larger product per axis. */
-float BoxEdge(const phMat44& matrix, const phBoundLayout& child, int lane, bool upper) {
+float BoxEdge(const phMat44& matrix, const phBound& child, int lane, bool upper) {
     const float* boxMin = &child.m_boxMin.x;
     const float* boxMax = &child.m_boxMax.x;
     float edge = (&matrix.row[3].x)[lane];
@@ -37,7 +29,7 @@ float BoxEdge(const phMat44& matrix, const phBoundLayout& child, int lane, bool 
 }
 
 /** Makes one axis of the box symmetric about zero, keeping the larger side. */
-void MakeSymmetric(float& upper, float& lower) {
+void MirrorAxis(float& upper, float& lower) {
     if (fabsf(upper) < fabsf(lower)) {
         upper = -lower;
     } else {
@@ -48,23 +40,22 @@ void MakeSymmetric(float& upper, float& lower) {
 }  // namespace
 
 /**
- * phBoundComposite_CalculateExtents @ 0x8228E888 (was util_E888) | size: 0x424
+ * @ 0x8228E888 | size: 0x424
  *
- * Fits the box round the boxes of all children, then takes the centre and the
- * radius about the origin from it. Without children the box is empty.
+ * Also computes the radius about the origin. Without children the box is empty.
  */
-void phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite) {
-    float* boxMin = &composite->m_boxMin.x;
-    float* boxMax = &composite->m_boxMax.x;
+void phBoundComposite::FitBox() {
+    float* boxMin = &m_boxMin.x;
+    float* boxMax = &m_boxMax.x;
     for (int lane = 0; lane < 3; lane++) {
         boxMin[lane] = FLT_MAX;
         boxMax[lane] = -FLT_MAX;
     }
 
     bool hasChild = false;
-    const phMat44* matrices = phGuestPtr<const phMat44>(composite->m_pChildMatrices);
-    for (int i = composite->m_childCount - 1; i >= 0; i--) {
-        const phBoundLayout* child = GetChild(composite, i);
+    const phMat44* matrices = phGuestPtr<const phMat44>(m_pChildMatrices);
+    for (int i = m_childCount - 1; i >= 0; i--) {
+        const phBound* child = GetChild(i);
         if (!child) {
             continue;
         }
@@ -78,28 +69,23 @@ void phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite) {
     }
 
     if (!hasChild) {
-        composite->m_boxMin = phSplat(0.0f);
-        composite->m_boxMax = phSplat(0.0f);
+        m_boxMin = phSplat(0.0f);
+        m_boxMax = phSplat(0.0f);
     }
 
-    composite->m_centroidOffset = (composite->m_boxMax + composite->m_boxMin) * 0.5f;
-    composite->m_hasCentroidOffset = phAnyNonZero3(composite->m_centroidOffset);
+    m_centroidOffset = (m_boxMax + m_boxMin) * 0.5f;
+    m_hasCentroidOffset = phAnyNonZero3(m_centroidOffset);
 
-    const float minSq = phDot3(composite->m_boxMin, composite->m_boxMin);
-    const float maxSq = phDot3(composite->m_boxMax, composite->m_boxMax);
-    composite->m_radiusAboutOrigin = sqrtf(phSelect(maxSq - minSq, maxSq, minSq));
+    const float minSq = phDot3(m_boxMin, m_boxMin);
+    const float maxSq = phDot3(m_boxMax, m_boxMax);
+    m_radiusAboutOrigin = sqrtf(phSelect(maxSq - minSq, maxSq, minSq));
 }
 
-/**
- * phBoundComposite_CalcRadius @ 0x8228ECB0 (was util_ECB0) | size: 0x150
- *
- * Radius about a centre that covers every child: the distance to the child's
- * transformed centre plus the child's own radius.
- */
-float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices, const phVec4* centre) {
+/** @ 0x8228ECB0 | size: 0x150 */
+float phBoundComposite::CalculateRadius(const phMat44* matrices, const phVec4* centre) const {
     float radius = 0.0f;
-    for (int i = composite->m_childCount - 1; i >= 0; i--) {
-        const phBoundLayout* child = GetChild(composite, i);
+    for (int i = m_childCount - 1; i >= 0; i--) {
+        const phBound* child = GetChild(i);
         if (child) {
             const phVec4 offset = phTransformPoint(matrices[i], child->m_centroidOffset) - *centre;
             const float reach = child->m_radiusAboutCentroid + sqrtf(phDot3(offset, offset));
@@ -109,54 +95,36 @@ float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const
     return radius;
 }
 
-/**
- * phBoundComposite_MakeSymmetric @ 0x8228F3E0 (was pongCreatureInst_F3E0_v12) | size: 0x128
- *
- * Grows the box until it is symmetric about the origin, so that the centre
- * becomes zero and both radii are half the diagonal. The "centre is not zero"
- * byte is left as it was.
- */
-void phBoundComposite_MakeSymmetric(phBoundCompositeLayout* composite) {
-    MakeSymmetric(composite->m_boxMax.x, composite->m_boxMin.x);
-    MakeSymmetric(composite->m_boxMax.y, composite->m_boxMin.y);
-    MakeSymmetric(composite->m_boxMax.z, composite->m_boxMin.z);
+/** @ 0x8228F3E0 | size: 0x128. m_hasCentroidOffset is left as it was. */
+void phBoundComposite::MakeSymmetric() {
+    MirrorAxis(m_boxMax.x, m_boxMin.x);
+    MirrorAxis(m_boxMax.y, m_boxMin.y);
+    MirrorAxis(m_boxMax.z, m_boxMin.z);
 
-    const phVec4 diagonal = composite->m_boxMax - composite->m_boxMin;
+    const phVec4 diagonal = m_boxMax - m_boxMin;
     const float radius = sqrtf(phDot3(diagonal, diagonal)) * 0.5f;
-    composite->m_radiusAboutCentroid = radius;
-    composite->m_radiusAboutOrigin = radius;
-    composite->m_centroidOffset = phSplat(0.0f);
+    m_radiusAboutCentroid = radius;
+    m_radiusAboutOrigin = radius;
+    m_centroidOffset = phSplat(0.0f);
 }
 
-/**
- * phBoundComposite_UpdateExtents @ 0x8228E828 (was pongCreatureInst_E828_v12) | size: 0x60
- *
- * Refreshes all extents; a non-zero low byte of centred also makes the box
- * symmetric about the origin.
- */
-extern "C" void phBoundComposite_UpdateExtents(void* bound, unsigned int centred) {
-    phBoundCompositeLayout* composite = static_cast<phBoundCompositeLayout*>(bound);
-    phBoundComposite_CalculateExtents(composite);
-    composite->m_radiusAboutCentroid =
-        phBoundComposite_CalcRadius(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
-    if (centred & 0xFF) {
-        phBoundComposite_MakeSymmetric(composite);
+/** @ 0x8228E828 | size: 0x60 */
+void phBoundComposite::UpdateExtents(bool centred) {
+    FitBox();
+    m_radiusAboutCentroid = CalculateRadius(phGuestPtr<const phMat44>(m_pChildMatrices), &m_centroidOffset);
+    if (centred) {
+        MakeSymmetric();
     }
 }
 
-/**
- * phBoundComposite_SetBound @ 0x8228E7B8 (was pongCreatureInst_E7B8_h) | size: 0x64
- *
- * Replaces a child bound, taking a reference to the new one before the old
- * one is dropped.
- */
-void phBoundComposite_SetBound(phBoundCompositeLayout* composite, int index, phBoundLayout* child) {
-    if (child && g_phBoundRefCounting) {
-        child->m_refCount++;
+/** @ 0x8228E7B8 | size: 0x64 */
+void phBoundComposite::SetChild(int index, phBound* child) {
+    if (child) {
+        child->AddRef();
     }
-    uint32_t* children = phGuestPtr<uint32_t>(composite->m_pChildren);
-    if (children[index]) {
-        phBound_Release(phGuestPtr(children[index]), 1);
+    phBound* old = GetChild(index);
+    if (old) {
+        old->Release(true);
     }
-    children[index] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
+    phGuestPtr<uint32_t>(m_pChildren)[index] = phGuestAddress(child);
 }

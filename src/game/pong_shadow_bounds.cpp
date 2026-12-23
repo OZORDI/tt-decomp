@@ -6,14 +6,17 @@
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/creature/pong_creature.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_inst.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -21,10 +24,6 @@ using rage::cmVec4;
 struct pongBallInstance;
 extern "C" pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4
 extern void* g_pPlayerMgr;          // @ 0x82606430
-
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
 
 int32_t g_shadowBones[pongShadowMap::kPlayerCount][kShadowBoneCount] = {{-1}};          // @ 0x825C9198
 const cmVec4 g_shadowTableLimits = {0.7612055f, 0.763f, 1.3719535f, 0.0f};              // @ 0x825CA480
@@ -37,23 +36,34 @@ static constexpr float kMaxNearClip = 0.1f;
 
 /** The smallest box around the points that were added. */
 struct PointRange {
-    float m_min[3] = {FLT_MAX, FLT_MAX, FLT_MAX};
-    float m_max[3] = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    cmVec4 m_min;
+    cmVec4 m_max;
 
-    void Add(const cmVec4& point) {
-        const float values[3] = {point.x, point.y, point.z};
-        for (int i = 0; i < 3; ++i) {
-            if (!(m_min[i] < values[i])) {
-                m_min[i] = values[i];
-            }
-            if (!(m_max[i] > values[i])) {
-                m_max[i] = values[i];
-            }
-        }
+    /** Empty. The w of both corners is not set. */
+    PointRange() {
+        m_min.x = m_min.y = m_min.z = FLT_MAX;
+        m_max.x = m_max.y = m_max.z = -FLT_MAX;
     }
-    cmVec4 GetSize() const { return {m_max[0] - m_min[0], m_max[1] - m_min[1], m_max[2] - m_min[2], 0.0f}; }
-    cmVec4 GetCenter() const {
-        return {(m_min[0] + m_max[0]) * 0.5f, (m_min[1] + m_max[1]) * 0.5f, (m_min[2] + m_max[2]) * 0.5f, 0.0f};
+    /** Empty, with `limit` in all four parts. */
+    explicit PointRange(float limit) : m_min{limit, limit, limit, limit}, m_max{-limit, -limit, -limit, -limit} {}
+
+    /** The w of the range stays as it is. */
+    void Add(const cmVec4& point) {
+        AddAxis(m_min.x, m_max.x, point.x);
+        AddAxis(m_min.y, m_max.y, point.y);
+        AddAxis(m_min.z, m_max.z, point.z);
+    }
+    cmVec4 GetSize() const { return m_max - m_min; }
+    cmVec4 GetCenter() const { return (m_min + m_max) * 0.5f; }
+
+private:
+    static void AddAxis(float& min, float& max, float value) {
+        if (!(min < value)) {
+            min = value;
+        }
+        if (!(max > value)) {
+            max = value;
+        }
     }
 };
 
@@ -269,7 +279,8 @@ bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmMatrix34& camer
         corner = TransformPoint(corner, view);
     }
     cmVec4 planes[kPlaneCount];
-    GetViewPlanes(nearClip >= kMaxNearClip ? kMaxNearClip : nearClip, farClip, fieldOfView, aspectRatio, planes, 0.0f);
+    GetViewPlanes(Select(kMaxNearClip - nearClip, nearClip, kMaxNearClip), farClip, fieldOfView, aspectRatio, planes,
+                  0.0f);
 
     PointRange range;
     int pointCount = 0;
@@ -324,8 +335,8 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
     // Looks in the mean direction of the corners.
     cmVec4 corners[kCornerCount];
     pongGetBoxCorners(corners, target.m_center, target.m_size);
-    cmVec4 direction;
-    PointRange range;
+    cmVec4 direction = {};
+    PointRange range(FLT_MAX);
     for (const cmVec4& corner : corners) {
         direction = direction + Normalize(corner - caster.m_camera.m_aRows[3]);
         range.Add(corner);
@@ -372,13 +383,13 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
         ClipBounds(bounds, caster.m_camera, kMaxNearClip, 1000.0f, caster.m_fieldOfView, caster.m_aspectRatio, nullptr);
     }
     pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
-    PointRange depth;
+    PointRange depth(FLT_MAX);
     for (const cmVec4& corner : corners) {
         depth.Add(TransformPoint(corner, view));
     }
-    const float nearClip = -depth.m_max[2] - s_nearMargin;
+    const float nearClip = -depth.m_max.z - s_nearMargin;
     caster.m_nearClip = kMinNearClip - nearClip >= 0.0f ? kMinNearClip : nearClip;
-    caster.m_farClip = -depth.m_min[2] + s_farMargin;
+    caster.m_farClip = -depth.m_min.z + s_farMargin;
     return true;
 }
 
@@ -421,7 +432,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
     static constexpr int kBoneLines = kShadowBoneCount / 2;
     static constexpr int kLines = kBoneLines + 4;
     static constexpr float kPlaneOffset = 0.05f;
-    static const cmVec4 s_margin;                                   // @ 0x82606710  zero
+    static const cmVec4 s_margin = {};                                   // @ 0x82606710  zero
     static const cmVec4 s_lineThickness = {0.16f, 0.1f, 0.16f, 0.0f};
 
     const bool isSelfShadow = set > 0;
@@ -436,11 +447,11 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
     }
     const cmVec4* const pDirection = isSelfShadow ? &lightDirection : nullptr;
 
-    PointRange range;
+    PointRange range(FLT_MAX);
     bool isEmpty = true;
-    if (void* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
-        void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
-        const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
+    if (const auto* const pPlayer = reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(player))) {
+        const AnimSkeleton* const pSkeleton = pPlayer->m_creature->m_skeleton;
+        const cmMatrix34* const pMatrices = reinterpret_cast<const cmMatrix34*>(pSkeleton->m_boneMatrices);
         const int32_t* const bones = g_shadowBones[player];
 
         // The player consists of the lines between bones, and four more around head, hips and chest.
@@ -546,17 +557,16 @@ void pongShadowMap::ProjectBounds(const pongShadowBounds& bounds, const pongShad
         point.y = limits.y;
         range.Add(point);
     }
-    const float maxX = Select(range.m_max[0] - limits.x, limits.x, range.m_max[0]);
-    const float maxZ = Select(range.m_max[2] - limits.z, limits.z, range.m_max[2]);
-    const float minX = Select(range.m_min[0] - -limits.x, range.m_min[0], -limits.x);
-    const float minZ = Select(range.m_min[2] - -limits.z, range.m_min[2], -limits.z);
-    if (maxX <= minX || maxZ <= minZ) {
+    range.m_max.x = Select(range.m_max.x - limits.x, limits.x, range.m_max.x);
+    range.m_max.z = Select(range.m_max.z - limits.z, limits.z, range.m_max.z);
+    range.m_min.x = Select(range.m_min.x - -limits.x, range.m_min.x, -limits.x);
+    range.m_min.z = Select(range.m_min.z - -limits.z, range.m_min.z, -limits.z);
+    if (range.m_max.x <= range.m_min.x || range.m_max.z <= range.m_min.z) {
         result.SetEmpty();
         return;
     }
-    result.m_size = cmVec4{maxX - minX, range.m_max[1] - range.m_min[1], maxZ - minZ, 0.0f} +
-                    (limits.y < kMaxFloorHeight ? s_floorMargin : cmVec4());
-    result.m_center = {(maxX + minX) * 0.5f, (range.m_max[1] + range.m_min[1]) * 0.5f, (maxZ + minZ) * 0.5f, 0.0f};
+    result.m_size = range.GetSize() + (limits.y < kMaxFloorHeight ? s_floorMargin : cmVec4());
+    result.m_center = range.GetCenter();
     ClipBounds(result, nullptr);
 }
 

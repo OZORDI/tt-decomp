@@ -16,6 +16,7 @@
 #include "physics/ph_inst.hpp"
 #include "scene/sg_physical.hpp"
 
+class pongBallAudio;
 struct pongImpactList;
 
 // gdBallPredictManager  [vtable @ 0x8203DF30] is pongLerpCorrection in game/pong_lerp_queue.hpp.
@@ -83,53 +84,6 @@ struct gmBallNode : sgPhysicalObject, pongMessageSink {
     void ResetEffects();
 };
 static_assert(sizeof(void*) != 4 || sizeof(gmBallNode) == 0x150, "gmBallNode size");
-
-/** pongBallAudio  [vtable @ 0x82057CDC] */
-struct alignas(16) pongBallAudio {
-    uint32_t m_pVtable;            // +0x000
-    uint8_t  _pad004[0x0C];        // +0x004
-    uint8_t  m_impactSound[0xA0];  // +0x010  audControl3d, as are the other sounds except for m_focusSound
-    uint8_t  m_paddleSound[0xA0];  // +0x0B0
-    uint8_t  m_focusSound[0x50];   // +0x150  audControl: replaces m_paddleSound for the focused player
-    uint8_t  m_rollSound[0xA0];    // +0x1A0  many contacts one after the other
-    uint8_t  m_spinSound[0xA0];    // +0x240
-    float    m_minimumDistance;    // +0x2E0  of all sounds but the spin
-    float    m_maximumDistance;    // +0x2E4
-    float    m_spinMinimumDistance;  // +0x2E8
-    float    m_spinMaximumDistance;  // +0x2EC
-    float    m_spinRolloff;        // +0x2F0
-    float    m_smashImpact;        // +0x2F4  1/10000 of it is the least impact for this sound, as for the next two
-    float    m_hardImpact;         // +0x2F8
-    float    m_mediumImpact;       // +0x2FC
-    float    m_unk300;             // +0x300
-    float    m_unk304;             // +0x304
-    float    m_unk308;             // +0x308
-    float    m_unk30C;             // +0x30C
-    float    m_playerImpact;       // +0x310  1/10000 of it is the least impact for the loud player cue
-    float    m_spinOffset;         // +0x314  along X, from the ball to the sound of its spin
-    int32_t  m_itemCount;          // +0x318
-    uint32_t m_pItems;             // +0x31C  array of owned strings: names of the materials, from ballsounds.list
-    int32_t  m_highContacts;       // +0x320  above the table: contacts right after the last one
-    uint8_t  m_isRolling;          // +0x324
-    uint8_t  _pad325[3];           // +0x325
-    int32_t  m_tableContacts;      // +0x328  since the last contact with something else
-    int32_t  m_contactFrame;       // +0x32C  last contact with the table or the level
-    uint32_t m_netFrame;           // +0x330  last contact with the net
-    uint32_t m_playerFrame;        // +0x334  last contact with a player
-    uint8_t  m_unk338;             // +0x338
-
-    pongBallAudio* Construct();            // @ 0x8228A7D8
-    pongBallAudio* ScalarDtor(int flags);  // [0] @ 0x8228ABE0
-    void Destruct();                       // @ 0x8228AC30
-    /** Plays the sound of a contact; `collision` is a pongBallCollision. False if there is none. */
-    bool PreImpact(float impactSquared, int32_t collision, const vec3* position, int32_t material);  // @ 0x8228AD58
-    void PlayPaddle(const vec3* position, int32_t slot);                    // @ 0x8228B6D0
-    void PlayRobotLaunch(const vec3* position);                             // @ 0x8228BC88
-    void PlaceSpin(int32_t slot, const vec3* position, bool isAfterLaunch);  // @ 0x8228BD58
-};
-static_assert(offsetof(pongBallAudio, m_playerImpact) == 0x310, "pongBallAudio layout");
-static_assert(offsetof(pongBallAudio, m_unk338) == 0x338, "pongBallAudio layout");
-static_assert(sizeof(pongBallAudio) == 0x340, "pongBallAudio size");
 
 struct netBallHitData;
 
@@ -324,19 +278,33 @@ struct pongServeSearch {
     int32_t m_count;               // +0x110C
 };
 
-/** Entry of the shot table at 0x8261A3D0, one for each player slot. */
+/**
+ * Entry of the shot table at 0x8261A3D0, one for each player slot. The class is
+ * pongBallHit of the original. What the members without a name are for is not
+ * established; their values are those that the program sets at its start.
+ */
 struct pongShot {
-    uint8_t _pad00[4];             // +0x00
+    uint32_t m_pVtable = 0x820573A8;  // +0x00
     uint8_t m_isServeReady;        // +0x04  the contact point has been found
     uint8_t m_isServeWanted;       // +0x05  look for it in the next update
-    uint8_t _pad06[0x1F];          // +0x06
-    uint8_t m_unk25;               // +0x25
+    uint8_t _pad06[2];             // +0x06
+    float   m_unk08 = 0.75f;       // +0x08
+    uint8_t _pad0C[4];             // +0x0C
+    float   m_unk10 = 0.25f;       // +0x10
+    float   m_unk14 = 0.25f;       // +0x14
+    float   m_unk18 = 0.25f;       // +0x18
+    uint8_t _pad1C[4];             // +0x1C
+    float   m_unk20 = 1e-4f;       // +0x20
+    uint8_t m_unk24 = 1;           // +0x24
+    uint8_t m_unk25 = 1;           // +0x25
     uint8_t _pad26[2];             // +0x26
     int32_t m_slot;                // +0x28
     uint8_t _pad2C[4];             // +0x2C
     pongBallHitData m_hit;         // +0x30
 
     // pong_ball_flight.cpp
+    pongShot();
+    ~pongShot();
     void OnHit();                                                    // @ 0x82282758
     bool Launch(float time, bool unused, bool keepsQueue, bool isHit);      // @ 0x822827E8
     void PostSpinMessage() const;                                    // @ 0x82282C50
@@ -367,16 +335,13 @@ struct pongShot {
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
 static_assert(sizeof(pongShot) == 0x1A0, "pongShot size");
+static_assert(offsetof(pongShot, m_unk25) == 0x25 && offsetof(pongShot, m_hit) == 0x30, "pongShot layout");
 extern "C" pongShot g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
 float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 
 /** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);
-
-// XML nodes for the enum types of HitZone and SwingType, declared only:
-// xmlNodeStructHitZone slots 5 @ 0x821D6930 and 6 @ 0x821D6940,
-// xmlNodeStructSwingType slot 5 @ 0x821D6948.
 
 /** What the ball hit, as named by the log strings of ClassifyCollision. */
 enum pongBallCollision {
@@ -424,7 +389,7 @@ struct pongBallInstance : rage::phInst, pongMessageSink {
     uint8_t  m_bLogCollisions;     // +0x54
     uint8_t  m_bAllowActivation;   // +0x55
     uint8_t  _pad56[2];            // +0x56
-    uint32_t m_pAudio;             // +0x58  pongBallAudio, owned
+    pongBallAudio* m_pAudio;       // +0x58  owned
     uint8_t  _pad5C[4];            // +0x5C
     phMat44  m_lastMatrix;         // +0x60  ActivateBall takes the velocity from its distance to the position
     vec3     m_angularVelocity;    // +0xA0  of the predicted path

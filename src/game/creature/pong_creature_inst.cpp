@@ -14,14 +14,6 @@
 
 extern void* g_pFragTuning;       // @ 0x8271A36C
 
-extern void phBound_Place(void* resource, void* bound);  // @ 0x8228DBC0
-
-namespace {
-
-constexpr uint32_t kBoundStride = 0x100;  // of the array at m_unk124
-
-}  // namespace
-
 // ---------------------------------------------------------------------------
 // pongCreatureInst
 // ---------------------------------------------------------------------------
@@ -30,21 +22,15 @@ constexpr uint32_t kBoundStride = 0x100;  // of the array at m_unk124
 pongCreatureInst::pongCreatureInst(const rage::ResourceMap& map) : rage::fragInst(map) {
     rage::Relocate(m_unk124, map);
     for (int i = 0; i < m_unk128; ++i) {
-        phBound_Place(const_cast<rage::ResourceMap*>(&map), reinterpret_cast<uint8_t*>(m_unk124) + i * kBoundStride);
+        phBound::Place(map, &m_unk124[i]);
     }
     rage::Relocate(m_creature, map);
 }
 
 /** pongCreatureInst::~pongCreatureInst @ 0x820C8EE0 | size: 0x9C [vtable slot 0] */
 pongCreatureInst::~pongCreatureInst() {
-    if (m_unk12A && m_unk124) {
-        // The element count is stored 16 bytes before an array from new[].
-        int32_t* const header = reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(m_unk124) - 16);
-        if (*header) {
-            phGuestVCall<0, void, int>(m_unk124, 3);
-        } else {
-            rage_free(header);
-        }
+    if (m_unk12A) {
+        delete[] m_unk124;
     }
 }
 

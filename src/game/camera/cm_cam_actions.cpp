@@ -18,6 +18,8 @@ static constexpr float kPi     = 3.1415927f;
 static constexpr float kHalfPi = 1.5707964f;
 static constexpr float kTwoPi  = 6.2831855f;
 
+static const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
+
 // ── Math helpers ─────────────────────────────────────────────────────────────
 
 /**
@@ -96,11 +98,11 @@ struct LookAtAngles {
 /**
  * GetLookAtAngles @ 0x82179430 | size: 0x238
  *
- * Angles that face from one point to another. The roll is zero unless an up
- * vector is given. (The original takes a flag as well as the vector.)
+ * Angles that face from one point to another. The up vector is only used for the
+ * roll, which is zero without it.
  */
-static LookAtAngles GetLookAtAngles(const cmVec4& from, const cmVec4& to, const cmVec4* pUp) {
-    LookAtAngles angles;
+static void GetLookAtAngles(const cmVec4& from, const cmVec4& to, LookAtAngles& angles, bool hasRoll = false,
+                            const cmVec4& worldUp = kWorldUp) {
     angles.m_yaw = GetYawTo(from, to);  // inlined in the original
 
     cmVec4 flat = to - from;
@@ -114,16 +116,16 @@ static LookAtAngles GetLookAtAngles(const cmVec4& from, const cmVec4& to, const 
         angles.m_pitch = to.y > from.y ? kHalfPi : -kHalfPi;
     }
 
-    angles.m_roll = 0.0f;
-    if (pUp != nullptr) {
-        cmVec4 up = *pUp;
+    if (hasRoll) {
+        cmVec4 up = worldUp;
         Vector_RotateX(&up.x, -angles.m_pitch);
         Vector_RotateY(&up.x, -angles.m_yaw);
         up.z = 0.0f;
         up = Normalize(up);
         angles.m_roll = std::atan2(up.x, up.y);
+    } else {
+        angles.m_roll = 0.0f;
     }
-    return angles;
 }
 
 /**
@@ -184,16 +186,23 @@ static void WritePlatform(cmBlockUpdateData* pSample, const cmVec4& position, fl
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
 }
 
+/** A point in three slots that follow each other. The last one is read first, and w is not set. */
+static cmVec4 ReadPosition(const cmDofState* pState, int firstSlot) {
+    cmVec4 position;
+    position.z = GetFloatSlot(pState, firstSlot + 2);
+    position.y = GetFloatSlot(pState, firstSlot + 1);
+    position.x = GetFloatSlot(pState, firstSlot);
+    return position;
+}
+
 /** GetPlatformPosition @ 0x82183378 | size: 0xB4 — from the input state. */
 cmVec4 GetPlatformPosition(const cmBlockUpdateData* pSample) {
-    return {GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_Y),
-            GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_Z), 0.0f};
+    return ReadPosition(pSample->m_pInput, CAM_SLOT_PLATFORM_X);
 }
 
 /** GetCameraPosition @ 0x82183220 | size: 0x154 — world position of the camera in the input state. */
 static cmVec4 GetCameraPosition(const cmBlockUpdateData* pSample) {
-    cmVec4 offset = {GetFloatSlot(pSample->m_pInput, CAM_SLOT_CRANE_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_CRANE_Y),
-                     GetFloatSlot(pSample->m_pInput, CAM_SLOT_CRANE_Z), 0.0f};
+    cmVec4 offset = ReadPosition(pSample->m_pInput, CAM_SLOT_CRANE_X);
     Vector_RotateY(&offset.x, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
     return offset + GetPlatformPosition(pSample);
 }
@@ -318,11 +327,12 @@ void H_LookAt(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
         rollSource = (*pAction->m_pPorts)[2].GetDim();
     }
 
-    cmVec4 up;
+    cmVec4 up = kWorldUp;
     if (rollSource == CM_DIM_VECTOR) {
         up = (*pAction->m_pPorts)[2].GetVector();
     }
-    const LookAtAngles angles = GetLookAtAngles(position, target, rollSource == CM_DIM_VECTOR ? &up : nullptr);
+    LookAtAngles angles;
+    GetLookAtAngles(position, target, angles, rollSource == CM_DIM_VECTOR, up);
 
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, angles.m_yaw - ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction));
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.m_pitch);
@@ -342,7 +352,8 @@ static LookAtAngles GetAnglesFromCamera(const cmBlockUpdateData* pSample, const 
         nop_8240E6D0("Warning: target == camera in h_smoothlookat");
         target.z += 0.2f;
     }
-    LookAtAngles angles = GetLookAtAngles(position, target, nullptr);
+    LookAtAngles angles;
+    GetLookAtAngles(position, target, angles);
     angles.m_yaw -= ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
     return angles;
 }
@@ -434,7 +445,8 @@ void All_StartBehindPlayer(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_EDGE, std::tan(fieldOfView * 0.5f) * distance * 2.0f);
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));
 
-    const LookAtAngles angles = GetLookAtAngles(position, target, nullptr);
+    LookAtAngles angles;
+    GetLookAtAngles(position, target, angles);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.m_pitch);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, 0.0f);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, angles.m_roll);
@@ -466,7 +478,8 @@ void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     const cmVec4 side = Normalize({-toFar.z, 0.0f, toFar.x, 0.0f});  // toFar x up
     const cmVec4 line = RotateAboutAxis(toFar, side, -pitch);
     const cmVec4 position = nearPoint + Normalize(line) * distance;
-    const LookAtAngles angles = GetLookAtAngles(position, nearPoint + line, nullptr);
+    LookAtAngles angles;
+    GetLookAtAngles(position, nearPoint + line, angles);
 
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) |
                                     CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));

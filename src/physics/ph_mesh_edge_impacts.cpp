@@ -56,7 +56,7 @@ void phMeshCut_SetCrossing(phMeshCut* cut, int crossing, uint8_t isMoving, uint8
     if ((cut->m_flags & (PH_CUT_NO_EDGE_IMPACT | PH_CUT_INNER_EDGE)) != 0) {
         return;
     }
-    const float height = phDot3(*otherPoint - cut->m_position, cut->m_faceNormal);
+    const float height = phDot3(*otherPoint - cut->m_position, cut->m_normal);
     if (isMoving != 0) {
         if (cut->m_crossing >= 0 && height <= cut->m_crossingHeight && cut->m_contactTime <= timeLimit &&
             (cut->m_flags & PH_CUT_CROSSING_FITS) != 0) {
@@ -68,7 +68,7 @@ void phMeshCut_SetCrossing(phMeshCut* cut, int crossing, uint8_t isMoving, uint8
         }
         if (cut->m_crossing >= 0) {
             if (height * height + depthSq * 4.0f >= cut->m_crossingDepth * cut->m_crossingDepth * 4.0f +
-                                                        cut->m_crossingHeight * cut->m_crossingHeight) {
+                cut->m_crossingHeight * cut->m_crossingHeight) {
                 return;
             }
         } else if (height * height + depthSq >= cut->m_depth * cut->m_depth) {
@@ -123,7 +123,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
         }
     }
 
-    const phBoundGeometryLayout* other = phGuestPtr<const phBoundGeometryLayout>(cut->m_pOther);
+    const phBoundPolyhedron* other = phGuestPtr<const phBoundPolyhedron>(cut->m_pOther);
     const phVec4* corners = phMesh_Corners(other);
     const int sideCount = phPolygonLayout_VertexCount(face);
     float firstTime = FLT_MAX;
@@ -167,30 +167,30 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     const phVec4 cutDelta = cut->m_end - cut->m_start;
 
     // At an open edge the polygon gives the normal; it is only turned for the edges of B, with the matrix of B.
-    const int neighbour = face.m_neighbour[startSide];
+    const int neighbor = face.m_neighbor[startSide];
     phVec4 openNormal = faceNormal;
-    if (neighbour == 0xFFFF && edgeIsOfA == 0) {
+    if (neighbor == 0xFFFF && edgeIsOfA == 0) {
         phMesh_RotateInPlace(cut->m_matrix, &openNormal);
     }
     phVec4 onFaceEdge, onCutEdge;
     uint8_t crosses;
     phEdges_Overlap(&start, &end, &delta, &cut->m_start, &cut->m_end, &cutDelta, outNormal, &onFaceEdge, &onCutEdge,
-                    outDepth, &crosses, neighbour == 0xFFFF ? &openNormal : nullptr);
+                    outDepth, &crosses, neighbor == 0xFFFF ? &openNormal : nullptr);
     if (crosses == 0) {
         return false;
     }
-    if (neighbour != 0xFFFF) {
-        const phVec4 neighbourNormal =
-            phMesh_NormalAt(phGuestPtr<const phPolygonLayout>(other->m_pPolygons), neighbour);
-        if (!(phDot3(phUnrotate(*matrix, delta), phCross3(faceNormal, neighbourNormal)) > 0.0f) ||
-            !phEdge_IsNormalBetween(outNormal, &faceNormal, &neighbourNormal, matrix, 0, 0.003f)) {
+    if (neighbor != 0xFFFF) {
+        const phVec4 neighborNormal =
+            phMesh_NormalAt(phGuestPtr<const phPolygonLayout>(other->m_pPolygons), neighbor);
+        if (!(phDot3(phUnrotate(*matrix, delta), phCross3(faceNormal, neighborNormal)) > 0.0f) ||
+            !phEdge_IsNormalBetween(outNormal, &faceNormal, &neighborNormal, matrix, 0, 0.003f)) {
             return false;
         }
     } else if (!(phDot3(*outNormal, openNormal) < 0.0f)) {
         return false;
     }
     *outMiddle = (onFaceEdge + onCutEdge) * 0.5f;
-    *outEdge = cut->m_face * 4 + startSide;
+    *outEdge = cut->m_part * 4 + startSide;
     return true;
 }
 
@@ -215,9 +215,8 @@ static bool IsEdgeAgainstNormal(const phVec4& edge, const phVec4& normalSum, con
  * The normals of both polygons are added although each is in the space of its
  * own mesh, and the impact that moves up after a removal is not looked at.
  */
-int phMeshes_RemoveVertexImpacts(const void* self, phImpactListLayout* list, int end, int edgeA, int edgeB) {
-    const phBoundGeometryLayout* boundA = phLayout<phBoundGeometryLayout>(self);
-    const phBoundGeometryLayout* boundB = phGuestPtr<const phBoundGeometryLayout>(list->m_pBound[1]);
+int phMeshes_RemoveVertexImpacts(const phBoundPolyhedron* boundA, phImpactListLayout* list, int end, int edgeA, int edgeB) {
+    const phBoundPolyhedron* boundB = phGuestPtr<const phBoundPolyhedron>(list->m_pBound[1]);
     const phPolygonLayout& polygonA = phGuestPtr<const phPolygonLayout>(boundA->m_pPolygons)[edgeA >> 2];
     const phPolygonLayout& polygonB = phGuestPtr<const phPolygonLayout>(boundB->m_pPolygons)[edgeB >> 2];
     const int startA = polygonA.m_vertex[edgeA & 3];
@@ -270,7 +269,7 @@ int phMeshes_RemoveVertexImpacts(const void* self, phImpactListLayout* list, int
 
 /** What the parts of phMeshes_MakeImpacts share. */
 struct MeshPair {
-    const void* self;
+    const phBoundPolyhedron* bound;
     const phMat44* matrix[2];
     const phMat44* lastMatrix[2];
     int count[2];  // of the cuts
@@ -337,22 +336,22 @@ struct EdgeOfCut {
     const phPolygonLayout* polygon;
     const phVec4* corners;
     int side;
-    int neighbour;
+    int neighbor;
 
     explicit EdgeOfCut(const phMeshCut& cut) {
-        const phBoundGeometryLayout* bound = phGuestPtr<const phBoundGeometryLayout>(cut.m_pBound);
+        const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
         polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         polygon = &polygons[cut.m_edge >> 2];
         corners = phMesh_Corners(bound);
         side = cut.m_edge & 3;
-        neighbour = polygon->m_neighbour[side];
+        neighbor = polygon->m_neighbor[side];
     }
-    bool IsOpen() const { return neighbour == 0xFFFF; }
+    bool IsOpen() const { return neighbor == 0xFFFF; }
 
     /** For an edge between two polygons: it sticks out, and `normal` lies between the polygons. */
     bool HasInFold(const phVec4& normal, const phMat44& matrix, uint8_t reversed) const {
         const phVec4 own = phPolygonLayout_Normal(*polygon);
-        const phVec4* next = reinterpret_cast<const phVec4*>(polygons[neighbour].m_normal);
+        const phVec4* next = reinterpret_cast<const phVec4*>(polygons[neighbor].m_normal);
         const phVec4 edge = corners[polygon->m_vertex[(side + 1) % phPolygonLayout_VertexCount(*polygon)]] -
                             corners[polygon->m_vertex[side]];
         return phDot3(phCross3(own, *next), edge) > 0.0f &&
@@ -485,7 +484,7 @@ static void AddCrossingImpact(MeshPair* pair, int* vertexImpactsEnd, const phMes
     const phVec4 normal = g_phZeroVector - cut.m_crossingNormal;
     phImpact_Set(pair->next, 0, edgeA, edgeB, cut.m_crossingDepth, &onA, &onB, &normal, 0);
     pair->impacts->m_count++;
-    const int removed = phMeshes_RemoveVertexImpacts(pair->self, pair->impacts, *vertexImpactsEnd, edgeA, edgeB);
+    const int removed = phMeshes_RemoveVertexImpacts(pair->bound, pair->impacts, *vertexImpactsEnd, edgeA, edgeB);
     pair->next += 1 - removed;
     pair->remaining += removed - 1;
     *vertexImpactsEnd -= removed;
@@ -629,12 +628,12 @@ static void AddPendingImpacts(MeshPair* pair, int side) {
  * the mesh with fewer cut edges is tested against the edges of the polygons.
  * Returns whether there are impacts.
  */
-bool phMeshes_MakeImpacts(void* self, const phVec4* separation, const phMat44* matrixA, const phMat44* lastMatrixA,
+bool phMeshes_MakeImpacts(phBoundPolyhedron* bound, const phVec4* separation, const phMat44* matrixA, const phMat44* lastMatrixA,
                           const phMat44* matrixB, const phMat44* lastMatrixB, int countA, int countB,
                           phImpactListLayout* impacts) {
     const int first = impacts->m_firstOfPair;
     const int free = kMaxImpacts - first;
-    MeshPair pair = {self,
+    MeshPair pair = {bound,
                      {matrixA, matrixB},
                      {lastMatrixA, lastMatrixB},
                      {countA, countB},

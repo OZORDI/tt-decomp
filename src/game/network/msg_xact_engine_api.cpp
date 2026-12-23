@@ -21,7 +21,6 @@ constexpr uint32_t kDefaultReadFile            = 0x82567738;
 
 constexpr uint32_t kSlotEngineUnregisterNotification = 0x24;
 constexpr uint32_t kSlotEngineGetGlobalVariable      = 0x40;
-constexpr uint32_t kSlotRefCountOnZero               = 0x0C;
 constexpr uint32_t kSlotSoundBankDestroy             = 0x10;
 constexpr uint32_t kSlotWaveBankDestroy              = 0x00;
 constexpr uint32_t kSlotWaveBankUpdate               = 0x30;
@@ -53,6 +52,15 @@ void DeleteAllNodes(ListNode& list) {
 }
 
 }  // namespace
+
+/** RefCount::Release @ 0x8246BC00 | size: 0x54 */
+int32_t RefCount::Release() {
+    const int32_t count = --m_count;
+    if (count == 0) {
+        CallSlot(this, kSlotRefCountOnZero);
+    }
+    return count;
+}
 
 // ── life ────────────────────────────────────────────────────────────────────
 

@@ -24,6 +24,8 @@ struct pongShadowBounds {
     rage::cmVec4 m_size;      // +0x10  whole edge lengths; all zero = empty
     rage::cmVec4 m_offset;    // +0x20  added to m_center
 
+    pongShadowBounds() { SetEmpty(); }
+
     bool IsEmpty() const { return m_size.x == 0.0f && m_size.y == 0.0f && m_size.z == 0.0f; }
     void SetEmpty() { m_center = m_size = m_offset = rage::cmVec4(); }
 
@@ -52,17 +54,6 @@ struct pongShadowCaster {
                                              //        player on himself
 };
 static_assert(sizeof(pongShadowCaster) == 0xE0, "pongShadowCaster size");
-
-/** What the shadow map needs from the creature of a player, which is a pongCreature. */
-class pongShadowCreature {
-public:
-    virtual ~pongShadowCreature() = default;                     // [0]
-    virtual void vfn_1() = 0;
-    virtual void vfn_2() = 0;
-    virtual void vfn_3() = 0;
-    virtual void vfn_4() = 0;
-    virtual void DrawShadow(bool useThirdLod, float scale) = 0;  // [5]
-};
 
 /** The shadow settings of one level. */
 struct pongShadowLevel {

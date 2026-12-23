@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "game/player/pong_player.hpp"
+#include "rage/net_callback.hpp"
 
 struct AnimClip;
 namespace rage { struct netBitBuffer; }
@@ -164,14 +165,6 @@ struct pongPredictedBounce {
     uint8_t _pad05[3];           // +0x05
 };
 
-/** Record that is called with the oldest sample when it leaves the queue, as netCallback in guest words. */
-struct pongSampleCallback {
-    uint32_t m_pObject;          // +0x00
-    uint32_t m_pFunction;        // +0x04
-    uint32_t m_pArgument;        // +0x08
-    uint32_t m_kind;             // +0x0C  0 for none
-};
-
 /** The path the ball is going to take. The name is from log strings. */
 struct gdBallPredictData {
     static constexpr int kMaxBounces = 10;
@@ -198,7 +191,7 @@ struct gdBallPredictData {
     int32_t       m_bounceCount; // +0x27E0
     uint8_t       m_hasBounces;  // +0x27E4  m_bounces has been filled
     uint8_t       _pad27E5[3];   // +0x27E5
-    pongSampleCallback m_onSampleExpired;  // +0x27E8
+    netCallback   m_onSampleExpired;  // +0x27E8  called with the oldest sample when it leaves the queue
     uint8_t       _pad27F8[8];   // +0x27F8
 
     gdBallPredictData* Construct();                                // @ 0x821D75B0
@@ -310,6 +303,7 @@ bool IsFiniteVector(const vec3* vector);                                 // @ 0x
 
 struct SwingPlan;    // anim/pcr_swing.hpp
 struct pcrSwingSet;
+struct pcrSwingSolver;
 
 void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime);     // @ 0x820D6EE0
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
@@ -338,7 +332,7 @@ bool pongLerpPoint_FindNeighborIndices(pongLerpPointRing* ring, float time, int3
 void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point);  // @ 0x821CF298
 void pongLerpPoint_RemoveAt(pongLerpPointRing* ring, int32_t index);           // @ 0x821CE910
 void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point);  // @ 0x821CE780
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
+void pongLerpQueue_ProcessLargeUpdate(const pcrSwingSolver* owner, SwingPlan* state,
                                       const pcrSwingSet* clip,
                                       const pongLerpEntry* snapshot, float delay,
                                       float compareLeft, float compareRight);  // @ 0x820D8898

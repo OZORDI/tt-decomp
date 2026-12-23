@@ -7,6 +7,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include <cmath>
@@ -48,8 +49,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
               ? BallPath_FindNearestDepth(path, m_catchPosition.z)->m_position.x
               : m_catchPosition.x;
     } else if (const pongPlayer* opponent = GetOpponent(m_pPlayer)) {
-        const void* character = plrPlayerMgr_GetCharData(MatchSlots(), opponent->m_inputSlotIdx);
-        if (FieldAt<float>(ReadGuestPtr<void>(character, 0x28), 0x18) >= 0.9f) {
+        if (GetPlayerCharData(opponent->m_inputSlotIdx).m_pAttributes->m_strength >= 0.9f) {
             if (Happens(m_shortFactor)) {
                 m_unk4F9 = 1;
             } else {
@@ -265,7 +265,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
  * computer lets ChooseShot have the last word.
  */
 void aiPlayer::PrepareShot() {
-    static_cast<pongSwingTracker*>(m_pPlayer->m_pSwingTracker)->ResetTrackingState();
+    m_pPlayer->m_pSwingTracker->ResetTrackingState();
     m_pSpin->Clear();
     m_unk718 = 1.0f;
     m_serveMeterTarget = 90.0f;

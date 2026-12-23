@@ -414,14 +414,14 @@ void phEdges_Overlap(const phVec4* startA, const phVec4* endA, const phVec4* del
  * `outIndex` gets the vertex, or the edge from that vertex to the next one.
  * The normal points to the sphere.
  */
-int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* vertices, int vertexCount,
+int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* vertices, int vertexCount,
                          const phVec4* normal, phVec4* outOnSphere, phVec4* outOnPolygon, int* outIndex,
                          phVec4* outNormal, float* outDepth) {
-    // Where the centre lies as seen from each edge.
+    // Where the center lies as seen from each edge.
     enum { OUTSIDE = 0, INSIDE = 1, BEFORE_START = -1, BEHIND_END = -2 };
     int side[8];
 
-    const float height = phDot3(*normal, *centre - vertices[0]);
+    const float height = phDot3(*normal, *center - vertices[0]);
     if (fabsf(height) > radius) {
         return PH_POLYGON_NONE;
     }
@@ -431,7 +431,7 @@ int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* verti
         const phVec4& from = vertices[i];
         const phVec4& to = vertices[(i + 1) % vertexCount];
         const phVec4 edge = to - from;
-        const phVec4 offset = *centre - from;
+        const phVec4 offset = *center - from;
         side[i] = OUTSIDE;
         if (phDot3(phCross3(*normal, edge), offset) > 0.0f) {
             side[i] = INSIDE;
@@ -442,7 +442,7 @@ int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* verti
             side[i] = BEFORE_START;
             continue;
         }
-        if (phDot3(edge, *centre - to) > 0.0f) {
+        if (phDot3(edge, *center - to) > 0.0f) {
             side[i] = BEHIND_END;
             continue;
         }
@@ -451,7 +451,7 @@ int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* verti
         }
 
         // Beside this edge and above the polygon: the edge is nearest.
-        const float toSq = phDot3(*centre - to, *centre - to);
+        const float toSq = phDot3(*center - to, *center - to);
         const float fromSq = phDot3(offset, offset);
         const float edgeSq = phDot3(edge, edge);
         const float difference = fromSq - toSq;
@@ -472,7 +472,7 @@ int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* verti
             along = edge * sqrtf(alongSq);
         }
         *outOnPolygon = along + from;
-        *outNormal = *centre - *outOnPolygon;
+        *outNormal = *center - *outOnPolygon;
         const float lengthSq = phDot3(*outNormal, *outNormal);
         if (lengthSq > kTinySq) {
             *outNormal = phScale3(*outNormal, 1.0f / sqrtf(lengthSq));
@@ -486,8 +486,8 @@ int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* verti
     if (insideAll) {
         *outIndex = 0;
         *outDepth = radius - height;
-        *outOnPolygon = *centre - *normal * height;
-        *outOnSphere = *centre - *normal * radius;
+        *outOnPolygon = *center - *normal * height;
+        *outOnSphere = *center - *normal * radius;
         *outNormal = *normal;
         return PH_POLYGON_FACE;
     }
@@ -505,7 +505,7 @@ int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* verti
         return PH_POLYGON_NONE;
     }
     *outOnPolygon = vertices[vertex];
-    *outNormal = *centre - vertices[vertex];
+    *outNormal = *center - vertices[vertex];
     const float distanceSq = phDot3(*outNormal, *outNormal);
     if (distanceSq > radius * radius) {
         return PH_POLYGON_NONE;
@@ -887,9 +887,9 @@ bool phRectangle_ClipLine(const phVec4* point, const phVec4* delta, const phVec4
  * of the edges.
  */
 bool phPolygon_TouchesBox(const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
-                          const phVec4* normal, const phVec4* boxCentre, const phMat44* boxAxes,
+                          const phVec4* normal, const phVec4* boxCenter, const phMat44* boxAxes,
                           const float* halfExtents) {
-    const phVec4 offset = *v0 - *boxCentre;
+    const phVec4 offset = *v0 - *boxCenter;
     const float reach = fabsf(phDot3(*normal, boxAxes->row[0])) * halfExtents[0] +
                         (halfExtents[2] * fabsf(phDot3(*normal, boxAxes->row[2])) +
                          halfExtents[1] * fabsf(phDot3(*normal, boxAxes->row[1])));
@@ -964,16 +964,16 @@ bool phBox_ClipLine(const float* start, const float* delta, const float* halfExt
     return true;
 }
 
-/** @ 0x8223EA10 | size: 0x80. phCentredBox_TestSegment for a box given by its corners. */
+/** @ 0x8223EA10 | size: 0x80. phCenteredBox_TestSegment for a box given by its corners. */
 int phBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* boxMin, const phVec4* boxMax,
                       float* outFirst, phVec4* outFirstNormal, int* outFirstSide, float* outLast,
                       phVec4* outLastNormal, int* outLastSide) {
-    const phVec4 centre = (*boxMax + *boxMin) * 0.5f;
-    phVec4 localStart = *start - centre;
-    phVec4 halfExtents = *boxMax - centre;
+    const phVec4 center = (*boxMax + *boxMin) * 0.5f;
+    phVec4 localStart = *start - center;
+    phVec4 halfExtents = *boxMax - center;
     localStart.w = start->w;
     halfExtents.w = boxMax->w;
-    return phCentredBox_TestSegment(&localStart, delta, &halfExtents, outFirst, outFirstNormal, outFirstSide, outLast,
+    return phCenteredBox_TestSegment(&localStart, delta, &halfExtents, outFirst, outFirstNormal, outFirstSide, outLast,
                                     outLastNormal, outLastSide);
 }
 
@@ -996,7 +996,7 @@ static void WriteBoxCrossing(float t, int side, float* outT, phVec4* outNormal, 
  * crossings there are; the only crossing of a segment that starts or ends
  * inside is the first one. `outFirst` or `outLast` may be null.
  */
-int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* halfExtents, float* outFirst,
+int phCenteredBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* halfExtents, float* outFirst,
                              phVec4* outFirstNormal, int* outFirstSide, float* outLast, phVec4* outLastNormal,
                              int* outLastSide) {
     float enter = -1.0f;
