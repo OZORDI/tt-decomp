@@ -92,4 +92,3 @@ struct pongPlayerShaderParams {
     // Not virtual; the names come from debug strings.
     void UpdateParams();
 };
-

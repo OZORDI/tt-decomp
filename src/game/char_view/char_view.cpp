@@ -732,8 +732,8 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     const CharacterInfo* const info =
         static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;
-    request.m_clip = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
-    request.m_unk44 = 0.0f;
+    request.m_clipName = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
+    request.m_startTime = 0.0f;
 
     ClearPlayerFlags(GetSlotPlayer(slot));
 

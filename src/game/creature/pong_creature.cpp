@@ -14,6 +14,7 @@
 #include "creature_internal.hpp"
 #include "creature_slots.hpp"
 #include "frag_type.hpp"
+#include "locomotion_state_internal.hpp"
 #include "look_at_driver.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
@@ -21,6 +22,7 @@
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/animation/anim_math.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -48,7 +50,6 @@ extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C6
 extern void pongShadowMap_EC70_g(void* drawable, void* shadowMap, uint32_t unk, void* matrices,
                                  uint32_t flags);                 // @ 0x8213EC70
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
-extern void pongPlayer_69A0_g(pongCreature* creature);           // @ 0x820C69A0
 extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  // @ 0x820FAB78
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
@@ -287,7 +288,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
     const bool hasAttachment = attachmentA || attachmentB;
 
     if (resetSimulated && hasAttachment && notify) {
-        pongPlayer_69A0_g(creature);
+        creature->UpdatePose();
     }
     if (!skipInstance) {
         pongCreature_8FA8_g(creature->m_instance, matrix);
@@ -404,6 +405,27 @@ struct RecordedCreature {
     float m_unk20;         // +0x20
 };
 
+static const RecordedCreature* GetRecordedCreature(int32_t playerIndex) {
+    const uint32_t recordings = g_pReplayMgr + 0x1BC40;
+    return reinterpret_cast<const RecordedCreature*>(
+        static_cast<uintptr_t>(recordings + (playerIndex != 0 ? 0xA900 : 0)));
+}
+
+/** The teleport has been carried out. */
+static void ClearPendingTeleport(pongCreature* creature) {
+    creature->m_hasPendingTeleport = 0;
+    PendingTeleport& pending = creature->m_pendingTeleport;
+    for (int i = 0; i < 16; ++i) {
+        const bool isUnused = i == 3 || i == 7 || i == 11;
+        if (!isUnused) {
+            pending.m_matrix[i] = (i == 0 || i == 5 || i == 10) ? 1.0f : 0.0f;
+        }
+    }
+    pending.m_resetSimulated = 0;
+    pending.m_skipInstance = 0;
+    pending.m_wait = 0;
+}
+
 /** Applies the dofs of a recorded frame to the local pose. */
 static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* frame) {
     const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
@@ -428,6 +450,17 @@ static void StartAttachment(pongCreature* creature, CreatureAttachment* attachme
     pongCreature_58B8_g(creature, attachment->m_state, 0);
 }
 
+/** Starts the next simulation step of both attachments. */
+static void StartAttachments(pongCreature* creature) {
+    CreatureDrawable* drawable = creature->m_type->m_drawable;
+    if (drawable->m_attachmentA) {
+        StartAttachment(creature, drawable->m_attachmentA);
+    }
+    if (drawable->m_attachmentB) {
+        StartAttachment(creature, drawable->m_attachmentB);
+    }
+}
+
 /**
  * pongCreature_59C0_g @ 0x820C59C0 | size: 0x358
  *
@@ -438,8 +471,7 @@ static void StartAttachment(pongCreature* creature, CreatureAttachment* attachme
 void pongCreature_59C0_g(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
     const uint8_t* gameData = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(g_pReplayMgr));
-    const RecordedCreature* recorded = reinterpret_cast<const RecordedCreature*>(
-        gameData + 0x1BC40 + (creature->m_playerIndex ? 0xA900 : 0));
+    const RecordedCreature* recorded = GetRecordedCreature(creature->m_playerIndex);
 
     pongCreatureInst* instance = creature->m_instance;
     instance->SetSubObjectTransform(instance->m_matrix);
@@ -459,10 +491,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
     pongCreature_6B68_g(creature);
 
-    // Which object this is has not been worked out; it has 16 bytes per player.
-    float fraction = (recorded->m_unk20 >= 0.0f) ? recorded->m_unk20 : 0.0f;
-    fraction = (fraction >= 1.0f) ? 1.0f : fraction;
-    static_cast<float*>(lbl_8271A2F0)[creature->m_playerIndex * 4 + 3] = fraction;
+    static_cast<float*>(lbl_8271A2F0)[creature->m_playerIndex * 4 + 3] = ClampUnit(recorded->m_unk20);
 
     if (creature->m_hasPendingTeleport) {
         PendingTeleport& pending = creature->m_pendingTeleport;
@@ -471,26 +500,49 @@ void pongCreature_59C0_g(void* creaturePtr) {
         } else {
             pongCreature_Teleport(creature, pending.m_matrix, pending.m_resetSimulated, false,
                                   pending.m_skipInstance);
-            creature->m_hasPendingTeleport = 0;
-            for (int i = 0; i < 16; ++i) {
-                const bool isUnused = i == 3 || i == 7 || i == 11;
-                if (!isUnused) {
-                    pending.m_matrix[i] = (i == 0 || i == 5 || i == 10) ? 1.0f : 0.0f;
-                }
-            }
-            pending.m_resetSimulated = 0;
-            pending.m_skipInstance = 0;
-            pending.m_wait = 0;
+            ClearPendingTeleport(creature);
         }
     }
 
-    CreatureDrawable* drawable = creature->m_type->m_drawable;
-    if (drawable->m_attachmentA) {
-        StartAttachment(creature, drawable->m_attachmentA);
+    StartAttachments(creature);
+}
+
+/** pongCreature::FinishUpdate @ 0x820C5D18 | size: 0x150 [update slot 7] */
+void pongCreature::FinishUpdate() {
+    if (!m_instance->m_unk120) {
+        return;
     }
-    if (drawable->m_attachmentB) {
-        StartAttachment(creature, drawable->m_attachmentB);
+    UpdatePose();
+    pongCreature_6B68_g(this);
+    if (m_hasPendingTeleport) {
+        pongCreature_Teleport(this, m_pendingTeleport.m_matrix, m_pendingTeleport.m_resetSimulated, true, false);
+        ClearPendingTeleport(this);
+        return;  // the attachments have been moved along
     }
+    StartAttachments(this);
+}
+
+/**
+ * pongCreature::ReplayStarting @ 0x820C5780 | size: 0x138
+ *
+ * The creature faces the middle of the table. The name comes from the string
+ * passed to 0x820C7CE8.
+ */
+void pongCreature::ReplayStarting(bool skipInstance) {
+    const RecordedCreature* const recorded = GetRecordedCreature(m_playerIndex);
+
+    alignas(16) float matrix[16];
+    std::memcpy(matrix, g_identityMatrixRef, sizeof(matrix));
+    if (recorded->m_position[2] < 0.0f) {
+        Matrix_RotateYHalfTurn(matrix);
+    }
+    std::memcpy(&matrix[12], recorded->m_position, sizeof(recorded->m_position));
+
+    float* const view = static_cast<float*>(lbl_8271A2F0) + m_playerIndex * 4;
+    view[4] = view[3];
+    view[3] = ClampUnit(recorded->m_unk20);
+
+    pongCreature_7CE8_g(this, "pongCreature::ReplayStarting", matrix, true, false, skipInstance);
 }
 
 /**
@@ -557,4 +609,3 @@ pongAnimationInfo* game_2F80(const pongCreatureType* type, const char* name) {
     }
     return nullptr;
 }
-

@@ -1,6 +1,6 @@
 /**
  * pong_creature_play_mode.cpp - what a creature does when the play mode changes,
- * and how fast its mover may go
+ * how fast its mover may go, and what it does in every update
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
@@ -9,10 +9,13 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_blender.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "look_at_driver.hpp"
 #include "pong_creature.hpp"
 #include "pong_mover.hpp"
+#include "rage/animation/anim_math.hpp"
 
 #include <cmath>
+#include <cstring>
 
 using namespace pongGuest;
 
@@ -21,6 +24,12 @@ extern uint8_t g_useDebugRestMatrix;             // @ 0x82606327
 extern float g_debugRestMatrix[16];              // @ 0x82606910
 extern const char* g_optionNoPlayerDraw[];       // @ 0x825C9F28
 
+extern const char* g_optionNoHeadIk[4];          // @ 0x825C9F3C  [1] is the value
+uint8_t g_unk82606325 = 0;                       // @ 0x82606325  if set, creatures look at nothing; only read
+
+extern void game_2678(void* faceBlender, const char* clipName, float startTime);  // @ 0x820C2678  the face for a body clip
+extern void pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix,
+                                bool resetSimulated, bool immediate, bool skipInstance);  // @ 0x820C7CE8  teleports
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690
 
 namespace {
@@ -172,4 +181,83 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
     }
     reinterpret_cast<pongPlayer*>(creature)->SetSwingActiveState(false);
     currentMode = playMode;
+}
+
+/**
+ * pongCreature::UpdatePose @ 0x820C69A0 | size: 0x1C8 (was pongPlayer_69A0_g)
+ *
+ * Steps the blenders, moves the creature along with its swing and turns the
+ * result into bone matrices. Then the head and the eyes are turned.
+ */
+void pongCreature::UpdatePose() {
+    pongPlayer* const blender = static_cast<pongPlayer*>(m_animBlock);
+    if (blender != nullptr) {
+        blender->UpdateAnimationState();
+        if (m_mover != nullptr && m_playerIndex >= 0 && !blender->IsCreatureStateReady() &&
+            (blender->IsSwingTimerActive() || blender->IsRecovering() || blender->IsSwingPhaseBlocked())) {
+            const bool clampToCourt = blender->IsSwingPhaseBlocked();
+            const vec3 movement = blender->GetSwingTargetVector();
+            pongPlayer_B208_g(m_mover, &movement, clampToCourt);
+        }
+    }
+
+    // The original asks here whether a replay is playing, but does the same in both cases.
+    AnimSkeleton_CalcBoneMatrices(m_skeleton);
+
+    if (m_hasLookAt && g_optionNoHeadIk[1] == nullptr && !g_unk82606325) {
+        AnimFrame* const frame = reinterpret_cast<AnimFrame*>(&blender->m_unk020);
+        m_lookAtController->UpdateBody();
+        m_lookAtController->ApplyToFrame(frame, false);
+        m_lookAtController->UpdateFace();
+        m_lookAtController->ApplyToFrame(frame, true);
+    }
+}
+
+/** pongCreature::StartEmote @ 0x820C7530 | size: 0x360. The name comes from its messages. */
+void pongCreature::StartEmote(bool resetSimulated) {
+    const CreatureAnimationRequest& request = g_creatureAnimationRequests[m_playerIndex];
+    if (request.m_clipName == nullptr) {
+        nop_8240E6D0("pongCreature::StartEmote() - specify an animation before starting to play");
+        return;
+    }
+    const pongAnimationInfo* const info = game_2F80(m_type, request.m_clipName);
+    const AnimClip* const clip = info != nullptr ? info->m_clip : nullptr;
+    if (clip == nullptr) {
+        nop_8240E6D0("pongCreature::StartEmote() - trying to play nonexistent anim '%s'", request.m_clipName);
+        return;
+    }
+
+    float matrix[4][4];
+    std::memcpy(matrix, request.m_matrix, sizeof(matrix));
+    if (game_3C70(request.m_matrix[0])) {
+        AnimDofQuaternion rotation(kAnimDofMoverRotation, 0);
+        AnimDofVector3 translation(kAnimDofMoverTranslation, 0);
+        AnimClip_SampleDof(clip, 0.0f, &rotation);
+        AnimClip_SampleDof(clip, 0.0f, &translation);
+        Quat_ToMatrix(matrix[0], rotation.m_value);
+        std::memcpy(matrix[3], translation.m_value, sizeof(matrix[3]));
+        if (MatchSlots()->m_side[m_playerIndex] == 0) {
+            Matrix_RotateYHalfTurn(matrix[0]);
+        }
+    }
+    const void* const character =
+        ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(m_playerIndex)), 0x2C);
+    nop_8240E6D0("pongCreature::StartEmote() - '%s' playing '%s' anim at (%.2f, %.2f, %.2f)",
+                 ReadGuestPtr<const char>(character, 0x10), request.m_clipName, matrix[3][0], matrix[3][1], matrix[3][2]);
+
+    pongPlayerState* const blender = static_cast<pongPlayerState*>(m_animBlock);
+    float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original
+    if (CallVirtual<bool>(blender->m_pCreatureState, 5, clip, motion, request.m_startTime)) {
+        if (void* const face = FieldAt<void*>(blender, 0x84)) {
+            game_2678(face, clip->m_name, request.m_startTime);
+        }
+    }
+    m_unkE6 = 1;
+
+    if (request.m_startTime > 0.0f) {
+        for (int axis = 0; axis < 3; ++axis) {
+            matrix[3][axis] += matrix[0][axis] * motion[0] + (matrix[2][axis] * motion[2] + matrix[1][axis] * motion[1]);
+        }
+    }
+    pongCreature_7CE8_g(this, "pongCreature::StartEmote", matrix[0], resetSimulated, true, false);
 }

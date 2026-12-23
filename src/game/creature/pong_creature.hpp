@@ -132,8 +132,8 @@ struct CreatureUnkB8 {
 /**
  * Vtables @ 0x82027AFC and, for the phUpdateObject part, 0x82027B08. The
  * methods of that part are given the whole creature here; the original passes
- * the address of m_update. Slot 6 (0x820C6378) and slot 7 (0x820C5D18), which
- * step the animation, are not decompiled.
+ * the address of m_update. Slot 6 (0x820C6378), which draws the creature, is not
+ * decompiled.
  */
 struct pongCreature {
     void**                m_vtable;          // +0x000
@@ -181,6 +181,13 @@ struct pongCreature {
     void StoreSkinMatrices();                     // update slot 1 @ 0x820C67C0
     void Reset(void* world, void* scene);         // update slot 3 @ 0x820C6840
     void DrawShadow(bool useThirdLod);            // update slot 5 @ 0x820C60C8
+    void FinishUpdate();                          // update slot 7 @ 0x820C5D18
+
+    void UpdatePose();                            // @ 0x820C69A0
+    /** Puts the creature where a replay begins. @ 0x820C5780 */
+    void ReplayStarting(bool skipInstance);
+    /** Plays the clip of g_creatureAnimationRequests. @ 0x820C7530 */
+    void StartEmote(bool resetSimulated);
 
     void LookupHashValue(AnimClip** outClip, const int32_t* index) const;    // @ 0x820C79F0
     void FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const;      // @ 0x820C7990
@@ -198,9 +205,9 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
 
 /** Where the next animation of a creature starts, and which it is. */
 struct CreatureAnimationRequest {
-    float m_matrix[4][4];   // +0x00
-    void* m_clip;           // +0x40
-    float m_unk44;          // +0x44
+    float m_matrix[4][4];   // +0x00  the identity: the clip says where the creature stands
+    const char* m_clipName;  // +0x40  see pongCreatureType
+    float m_startTime;      // +0x44  in seconds
     uint8_t m_pad48[8];     // +0x48
 };
 extern CreatureAnimationRequest g_creatureAnimationRequests[2];     // @ 0x82619A30, one per player

@@ -840,8 +840,8 @@ void pongCSActionCharAnim::Play() {
         Matrix_FromEulersXYZ(request.m_matrix, angles);
         std::memcpy(request.m_matrix[3], position, sizeof(position));
     }
-    request.m_unk44 = anim->m_timeOffset;
-    request.m_clip = anim->m_fileName;
+    request.m_startTime = anim->m_timeOffset;
+    request.m_clipName = anim->m_fileName;
 
     int32_t argument = 1;
     PostGameMessage(kMessageCharAnimStarted, (1 << playerId) | kMessageTargetsUi, 1, &argument);

@@ -45,7 +45,8 @@ struct pongCreatureInst {
     pongCreature*   m_creature;       // +0xD0
     uint8_t         m_padD4[0x0C];    // +0xD4
     float           m_unkE0[16];      // +0xE0  matrix, see SetSubObjectTransform
-    uint8_t         m_pad120[4];      // +0x120
+    uint8_t         m_unk120;         // +0x120  the creature only finishes its update when this is set
+    uint8_t         m_pad121[3];      // +0x121
     void*           m_unk124;         // +0x124  array of objects with a count 16 bytes before it
     uint16_t        m_unk128;         // +0x128
     uint16_t        m_unk12A;         // +0x12A  array capacity
