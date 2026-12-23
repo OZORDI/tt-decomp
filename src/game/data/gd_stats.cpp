@@ -185,6 +185,11 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
 // gdStatsGame
 // ─────────────────────────────────────────────────────────────────────────────
 
+gdStatsGame::gdStatsGame() {
+    m_values[VALUE_RALLY_START] = gdStatValue(0.0f);
+    Reset();
+}
+
 /** gdStatsGame::Reset @ 0x821F2DD8 | size: 0xF8. The original resets values 3 and 4 twice. */
 void gdStatsGame::Reset() {
     ResetValues();
@@ -224,6 +229,11 @@ const char* gdStatsGame::GetName() const {
 // gdStatsMatch
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** gdStatsMatch::gdStatsMatch @ 0x822190E0 | size: 0x19C */
+gdStatsMatch::gdStatsMatch() {
+    Reset();
+}
+
 /** gdStatsMatch::Reset @ 0x82219280 | size: 0x168 */
 void gdStatsMatch::Reset() {
     ResetValues();
@@ -236,6 +246,20 @@ const char* gdStatsMatch::GetName() const {
 // ─────────────────────────────────────────────────────────────────────────────
 // gdStatsOfflineCharacter
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineCharacter::gdStatsOfflineCharacter @ 0x82218A28 | size: 0x140 */
+gdStatsOfflineCharacter::gdStatsOfflineCharacter() {
+    const int characterCount = static_cast<const gdStatsGameDataView*>(g_pCharDataMgr)->m_characterCount;
+    m_pCharacters = characterCount != 0 ? new CharacterValues[characterCount] : nullptr;
+    m_characterCapacity = static_cast<uint16_t>(characterCount);
+    for (int character = 0; character < characterCount; ++character) {
+        for (gdStatValue& value : m_pCharacters[m_characterCount]) {
+            value = gdStatValue(0);
+        }
+        ++m_characterCount;
+    }
+    Reset();
+}
 
 /** gdStatsOfflineCharacter::~gdStatsOfflineCharacter @ 0x82218B68 | size: 0x6C */
 gdStatsOfflineCharacter::~gdStatsOfflineCharacter() {
@@ -287,6 +311,13 @@ void gdStatsOfflineCharacter::GetText(char* text, int textSize, int index) {
 // gdStatsOfflineCircuit
 // ─────────────────────────────────────────────────────────────────────────────
 
+gdStatsOfflineCircuit::gdStatsOfflineCircuit() {
+    for (int circuit = 0; circuit < kCircuitCount; ++circuit) {
+        m_values[circuit * VALUES_PER_CIRCUIT + VALUE_BEST_TIME] = gdStatValue(0.0f);
+    }
+    Reset();
+}
+
 /** gdStatsOfflineCircuit::Reset @ 0x82218F08 | size: 0x68 */
 void gdStatsOfflineCircuit::Reset() {
     ResetValues();
@@ -323,6 +354,14 @@ void gdStatsOfflineCircuit::GetText(char* text, int textSize, int index) {
 // ─────────────────────────────────────────────────────────────────────────────
 // gdStatsOfflineGeneral
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** gdStatsOfflineGeneral::gdStatsOfflineGeneral @ 0x8221CB60 | size: 0x1E0 */
+gdStatsOfflineGeneral::gdStatsOfflineGeneral() {
+    m_values[VALUE_PLAY_TIME] = gdStatValue(0.0f);
+    m_values[VALUE_FASTEST_HIT] = gdStatValue(0.0f);
+    m_values[VALUE_PLAY_TIME_UNKNOWN] = gdStatValue(0.0f);
+    Reset();
+}
 
 /** gdStatsOfflineGeneral::Reset @ 0x8221CD40 | size: 0xB4 */
 void gdStatsOfflineGeneral::Reset() {
@@ -361,6 +400,13 @@ void gdStatsOfflineGeneral::GetText(char* text, int textSize, int index) {
 // gdStatsOfflineHumanCPU
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** gdStatsOfflineHumanCPU::gdStatsOfflineHumanCPU @ 0x8221CF20 | size: 0x9C */
+gdStatsOfflineHumanCPU::gdStatsOfflineHumanCPU() {
+    m_values[VALUE_LONGEST_RALLY_TIME] = gdStatValue(0.0f);
+    m_values[VALUE_AVERAGE_MARGIN] = gdStatValue(0.0f);
+    Reset();
+}
+
 /** gdStatsOfflineHumanCPU::Reset @ 0x8221CFC0 | size: 0x148 */
 void gdStatsOfflineHumanCPU::Reset() {
     ResetValues();
@@ -379,6 +425,10 @@ void gdStatsOfflineHumanCPU::GetText(char* text, int textSize, int index) {
 // gdStatsOfflineSession
 // ─────────────────────────────────────────────────────────────────────────────
 
+gdStatsOfflineSession::gdStatsOfflineSession() {
+    Reset();
+}
+
 /** gdStatsOfflineSession::Reset @ 0x8221D2D0 | size: 0x90 */
 void gdStatsOfflineSession::Reset() {
     ResetValues();
@@ -391,6 +441,11 @@ const char* gdStatsOfflineSession::GetName() const {
 // ─────────────────────────────────────────────────────────────────────────────
 // gdStatsOnlineGeneral
 // ─────────────────────────────────────────────────────────────────────────────
+
+gdStatsOnlineGeneral::gdStatsOnlineGeneral() {
+    m_values[VALUE_PLAY_TIME] = gdStatValue(0.0f);
+    Reset();
+}
 
 /** gdStatsOnlineGeneral::Reset @ 0x8221D178 | size: 0xF0 */
 void gdStatsOnlineGeneral::Reset() {

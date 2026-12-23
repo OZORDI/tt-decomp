@@ -144,6 +144,29 @@ void gdStatsMgr::LoadList() {
     --g_assetManager.m_folderDepth;
 }
 
+/** gdStatsMgr::CreateSession @ 0x82218938 | size: 0xDC (was game_8938) */
+void gdStatsMgr::CreateSession(gdStatsOfflineSession*& session) {
+    session = new gdStatsOfflineSession;
+    if (session == nullptr) {
+        rage_debugLog("Invalid Stats Group %d", 0);
+    }
+    session->Reset();
+}
+
+/** gdStatsMgr::CreateMatchGroups @ 0x821F2AC0 | size: 0x150 (was game_2AC0) */
+void gdStatsMgr::CreateMatchGroups(PlayerStats& stats) {
+    stats.m_pMatch = new gdStatsMatch;
+    stats.m_pGame = new gdStatsGame;
+    if (stats.m_pMatch == nullptr) {
+        rage_debugLog("Invalid Stats Group %d", 0);
+    }
+    if (stats.m_pGame == nullptr) {
+        rage_debugLog("Invalid Stats Group %d", 1);
+    }
+    stats.m_pMatch->Reset();
+    stats.m_pGame->Reset();
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Saved game
 // ─────────────────────────────────────────────────────────────────────────────
