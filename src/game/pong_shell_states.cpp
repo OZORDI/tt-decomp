@@ -87,7 +87,6 @@ extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
 extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
 extern const rage::cmMatrix34 g_identityMatrix;     // @ 0x825CB800
 extern void nop_8240E6D0(const void* format, ...) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, prints in a debug build
-extern void LoadDialogData(void* dialogs);                  // @ 0x822EC960
 void game_2E80(void* pViewport);                    // @ 0x82152E80  sends its matrices to the device
 
 static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84

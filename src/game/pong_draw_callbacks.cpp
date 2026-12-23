@@ -5,24 +5,23 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "game/data/gd_game_data.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/player/plyr_intensity_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/fx_light_shaft.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "rage/time_manager.hpp"
-#include "game/data/player_slots.hpp"
-#include "game/data/gd_game_data.hpp"
-#include "game/data/gd_level_data.hpp"
-#include "graphics/fx_light_shaft.hpp"
 
 extern "C" {
 extern const float g_identityMatrix[16];        // @ 0x825CB800
@@ -74,7 +73,7 @@ void pongPostEffects_BeginCallback() {
     }
 
     // The level follows the intensity of the match at once, and goes back slowly.
-    const float intensity = Clamp01(Field<float>(g_pIntensityMgr, 0x90));
+    const float intensity = Clamp01(static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_deepFocus);
     float& levelIntensity = g_pLevelDataManager->m_onFireAmount;
     if (intensity > 0.0f) {
         levelIntensity = Clamp01(intensity / (0.4f / 3.0f));

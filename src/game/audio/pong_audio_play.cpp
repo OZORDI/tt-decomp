@@ -6,7 +6,9 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../camera/camera_viewport.hpp"
 #include "../camera/inline_cinematics.hpp"
+#include "../camera/pong_camera.hpp"
 #include "../match/gm_logic.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
@@ -16,18 +18,8 @@
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
-extern void* g_pCameraMgr;                               // @ 0x8260641C
+extern void* g_pCameraMgr;                               // @ 0x8260641C  a pongCameraMgr
 extern void* g_pInlineCinematics;                        // @ 0x82606424
-
-
-/** Part of the class in game/camera/camera_viewport.hpp. */
-class cameraViewport {
-public:
-    int IsSphereVisible(float x, float y, float z, float radius, float* pDepth) const;  // @ 0x82153BF8
-
-private:
-    uint8_t m_unk000[0x390];
-};
 
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 rage::audMatrix g_audListenerMatrix;                              // @ 0x82619880
@@ -66,11 +58,10 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
     const rage::audVector cameraPosition = listener.m_position;
     if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !g_forceSpectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
-        const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
             listener.m_position = AddScaled(cameraPosition, backwards, 1.0f);
-        } else if (pActiveCamera->m_isBehindPlayer) {
-            const rage::audVector& mouth = GetAudioPlayer(GetAudioMatch()->m_unk40[0] ^ pActiveCamera->m_unk05)->m_mouth;
+        } else if (static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
+            const rage::audVector& mouth = GetAudioPlayer(GetPlayerAtCamera())->m_mouth;
             const rage::audVector offset = AddScaled(mouth, cameraPosition, -1.0f);
             listener.m_position = AddScaled(cameraPosition, offset, m_listenerShift);
         } else {
@@ -222,13 +213,8 @@ void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::au
 /** @ 0x821B6408 | size: 0x90 */
 bool pongAudio_IsPlayerVisible(int32_t player) {
     constexpr float kRadius = 0.5f;
-
-    struct CameraManagerView {
-        uint8_t         m_unk00[0x18];
-        cameraViewport* m_pViewports;  // +0x18  one per frame
-    };
     const cameraViewport* const pViewport =
-        &static_cast<const CameraManagerView*>(g_pCameraMgr)->m_pViewports[g_phFrameCounter];
+        &static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pFrameViewports[g_phFrameCounter];
     if (!GetAudioMatch()->m_pPlayerMatrices[player] || !pViewport) {
         return false;
     }

@@ -8,6 +8,8 @@
 #include <cstdarg>
 #include <cstring>
 
+#include "game/network/pong_net_state_machine.hpp"
+
 extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 
 // Broadcast list. globals.c names the arrays by content.
@@ -334,30 +336,6 @@ void pongStateBase::ActivateContext(pongContextBase* context) {
     context->Activate();
 }
 
-namespace {
-
-// The parts of rage::hsmContext used here.
-class StateMachineView {
-public:
-    virtual void vfn_0() = 0;
-    virtual void vfn_1() = 0;
-    virtual void vfn_2() = 0;
-    virtual void vfn_3() = 0;
-    virtual void vfn_4() = 0;
-    virtual void vfn_5() = 0;
-    virtual bool IsValidState(uint32_t stateIndex) = 0; // [6]
-
-    uint32_t m_unk04;                                   // +0x04
-    pongStateBase** m_ppStates;                         // +0x08
-};
-
-}  // namespace
-
-/** fsmMachine_GetStateName @ 0x822228B8 (was hsmContext_GetStateName) | size: 0x78 */
 const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex) {
-    StateMachineView* const states = static_cast<StateMachineView*>(machine);
-    if (!states->IsValidState(stateIndex)) {
-        return "UNKNOWN";
-    }
-    return states->m_ppStates[stateIndex]->GetName();
+    return static_cast<const pongnet::StateMachine*>(machine)->GetStateName(static_cast<int>(stateIndex));
 }

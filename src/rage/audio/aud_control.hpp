@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "aud_control_mgr.hpp"
 #include "aud_voice.hpp"
 #include "rage/parFileIO.hpp"
 
@@ -215,24 +216,6 @@ public:
     float     m_dopplerPitch = 1.0f;        // +0x88
     int32_t   m_listener = 0;               // +0x8C  nearest listener
     bool      m_isDone = true;              // +0x90  stopped, or could not be heard when it was started
-};
-
-/** audControlMgr  [vtable @ 0x82035570] */
-class audControlMgr {
-public:
-    explicit audControlMgr(bool isEnabled);                              // @ 0x82160048
-    virtual ~audControlMgr();                                            // [0] @ 0x821600A8
-
-    virtual void Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap,
-                      audHeap* pDriverHeap);                      // [1] @ 0x82160280
-    virtual void Update();                                               // [2] @ 0x82160518
-    virtual void PauseAll();                                             // [3] @ 0x82160578  every group
-    virtual void ResumeAll();                                            // [4] @ 0x821605C8  every group
-    virtual void StopExcept(const audControlGroup* pGroup);              // [5] @ 0x82160618
-
-    static void UpdateControls();                                        // @ 0x82161610
-
-    bool m_isEnabled;  // +0x04
 };
 
 // Copies of the flags of g_audDriverSettings, which audControlMgr::Init takes.

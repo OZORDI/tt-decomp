@@ -9,21 +9,16 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "../pong_controls.hpp"
+#include "../pong_shell.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/io_pad.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern void* g_pShell;                                   // @ 0x825EAB30
+extern pongShell* g_pShell;                              // @ 0x825EAB30
 
 namespace {
 
 constexpr int32_t kNumPads = 4;
-
-struct ShellView {
-    uint8_t m_unk000[0x1ED];
-    bool    m_unk1ED;            // +0x1ED
-    bool    m_unk1EE;            // +0x1EE
-};
 
 struct DirectionButton {
     int32_t  index;              // in ControllerRecord::m_pButtons
@@ -192,9 +187,8 @@ void pongMusicPlayer::Update() {
             continue;
         }
         const pongAudioManager* const pManager = static_cast<const pongAudioManager*>(g_pAudioManager);
-        const ShellView* const pShell = static_cast<const ShellView*>(g_pShell);
-        if (GetAudioLevel()->m_bIsUnlockable && pManager->m_isInGame && !pManager->m_isPaused && !pShell->m_unk1ED &&
-            !pShell->m_unk1EE && m_type >= kPongMusicUnlockableLow && m_type <= kPongMusicUnlockable) {
+        if (GetAudioLevel()->m_bIsUnlockable && pManager->m_isInGame && !pManager->m_isPaused && !g_pShell->m_bDialogOpen &&
+            !g_pShell->m_bSystemUIOpen && m_type >= kPongMusicUnlockableLow && m_type <= kPongMusicUnlockable) {
             Play(kPongMusicUnlockable, -1);
         }
     }

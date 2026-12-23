@@ -247,7 +247,7 @@ void pongFrontendContext::Load() {
     m_pStats = new pongStatsContext;
 
     grcRenderTarget* const target = g_pGrcTextureFactory->CreateRenderTarget(
-        "FrontendRenderTarget", grcRenderTarget::kPermanent, g_screenWidth, g_screenHeight, 32, nullptr);
+        "FrontendRenderTarget", grcRenderTarget::kFrontBuffer, g_screenWidth, g_screenHeight, 32, nullptr);
     m_pHud->m_pSceneTarget = target;
     g_textureRegistry.Insert("__char_select", target);
     m_pHud->m_sortKey = 1.0f;

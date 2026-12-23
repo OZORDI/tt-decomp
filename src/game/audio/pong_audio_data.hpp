@@ -9,24 +9,18 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../camera/pong_camera.hpp"
 #include "../data/gd_char_data.hpp"
 #include "../data/gd_cr_data.hpp"
 #include "../data/gd_game_data.hpp"
 #include "../data/gd_level_data.hpp"
 #include "../match/match_score.hpp"
+#include "../network/pong_net.hpp"
+#include "../network/pong_net_round_robin.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 #include "game/data/player_slots.hpp"
-
-struct netRoundRobinData;
-
-/** Object at g_pMatchConfig, the active camera. */
-struct pongAudioCameraView {
-    uint8_t m_unk00[5];
-    uint8_t m_unk05;               // +0x05  0 or 1, see IsFarFromCamera
-    bool    m_isBehindPlayer;      // +0x06  the listener is near this player
-};
 
 /** Where the sounds of a player come from. */
 struct pongAudioPlayerView {
@@ -60,32 +54,14 @@ struct pongAudioOptionsView {
     }       m_pads[4];             // +0x50
 };
 
-/** Object at g_pPongNet. */
-struct pongAudioNetView {
-    struct Session {
-        uint8_t m_unk00[0x2C];
-        void*   m_pCoordinator;    // +0x2C  a PongNetGameModeCoordinator
-    };
-
-    uint8_t  m_unk00[8];
-    Session* m_pSession;           // +0x08
-};
-
-extern void* g_pPongNet;           // @ 0x8271A328
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
 extern void* g_pOptionsData;       // @ 0x8271A364
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;      // @ 0x8271A308
-extern void* g_pMatchConfig;       // @ 0x8271A32C
+extern void* g_pMatchConfig;       // @ 0x8271A32C  the ActiveCamera
 extern void* g_pPlayerMgr;         // @ 0x82606430
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
-
-extern "C" uint8_t lbl_825E0AFC[];  // type descriptor of PongNetGameModeCoordinator
-extern "C" uint8_t lbl_825E0B54[];  // type descriptor of PongNetRoundRobinCoordinator
-
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 inline const gdGameData* GetAudioMatch() {
     return g_pGameData;
@@ -122,10 +98,14 @@ inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
     return reinterpret_cast<const pongAudioPlayerView*>(plrPlayerMgr::GetPlayer(player));
 }
 
+/** The player that the camera is behind, if the camera has sides. */
+inline int32_t GetPlayerAtCamera() {
+    return GetAudioMatch()->m_unk40[0] ^ static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05);
+}
+
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */
 inline bool IsFarFromCamera(int32_t player) {
-    const auto* const pCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
-    return pCamera->m_isBehindPlayer && (GetAudioMatch()->m_unk40[0] ^ pCamera->m_unk05) != player;
+    return static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides && GetPlayerAtCamera() != player;
 }
 
 /** 0 <= result < 1. Expanded inline in the original. */
@@ -142,11 +122,7 @@ inline float LimitToUnit(float value) {
 
 /** The state of the tournament on the network. */
 inline netRoundRobinData* GetAudioRoundRobin() {
-    struct CoordinatorView {
-        uint8_t            m_unk00[0x54];
-        netRoundRobinData* m_pTournament;  // +0x54
-    };
-    void* const pCoordinator = static_cast<const pongAudioNetView*>(g_pPongNet)->m_pSession->m_pCoordinator;
-    return static_cast<const CoordinatorView*>(rage_DynamicCast(pCoordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0))
-        ->m_pTournament;
+    const pongnet::PongNetGameModeManager& modes = *pongnet::PongNet::Get()->m_pGameModes;
+    return dynamic_cast<const pongnet::PongNetRoundRobinCoordinator*>(modes.m_pModes[pongnet::kRoundRobin])
+        ->GetTournament();
 }

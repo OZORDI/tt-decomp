@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "game/camera/camera_viewport.hpp"
+#include "game/data/gd_options_data.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_draw.hpp"
 #include "graphics/grc_immediate.hpp"
@@ -16,7 +17,6 @@
 #include "rage/sys_param.hpp"
 #include "xam/video.h"
 
-extern "C" void* g_pOptionsData;    // @ 0x8271A364  +0x38 is the brightness, 0 to 10
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
 
 struct D3DGAMMARAMP {
@@ -69,7 +69,7 @@ void pongGammaControl::Update() {
         return;
     }
 
-    const int32_t brightness = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(g_pOptionsData) + 0x38);
+    const int32_t brightness = g_pOptionsData->m_values.m_brightness;
     if (brightness == m_brightness) {
         return;
     }

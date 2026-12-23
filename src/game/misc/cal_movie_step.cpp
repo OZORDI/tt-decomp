@@ -9,7 +9,6 @@
 #include <cmath>
 #include <cstring>
 
-extern "C" void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");   // @ 0x82566F48 - resumes a thread
 
 static const int32_t kResultPending = static_cast<int32_t>(0x8000000A);         // E_PENDING
 static const int32_t kResultNotImplemented = static_cast<int32_t>(0x80004001);  // E_NOTIMPL
@@ -119,8 +118,8 @@ static int32_t StartFilling(CCalMoviePlayer* player, bool isIntoPicture) {
     player->SignalEvent7();
     player->SetAudioState(kCalStreamStarting);
     player->SetVideoState(kCalStreamStarting);
-    sysIpcHandle_Release(player->m_hFillAudioThread);
-    sysIpcHandle_Release(player->m_hFillVideoThread);
+    ResumeThread(player->m_hFillAudioThread);
+    ResumeThread(player->m_hFillVideoThread);
     player->m_bAudioRenderHeld = 1;
     player->Unlock();
     return result;
@@ -129,7 +128,7 @@ static int32_t StartFilling(CCalMoviePlayer* player, bool isIntoPicture) {
 /** The sound starts with the first frame. Part of Step. */
 static void ReleaseAudio(CCalMoviePlayer* player) {
     if (player->m_bAudioRenderHeld != 0) {
-        sysIpcHandle_Release(player->m_hRenderAudioThread);
+        ResumeThread(player->m_hRenderAudioThread);
         player->m_bAudioRenderHeld = 0;
     }
 }

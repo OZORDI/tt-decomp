@@ -14,20 +14,8 @@
 #include "rage/audio/xaudio_api.hpp"
 #include "xam/xapi.h"
 
-extern "C" {
-uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                      // @ 0x8242B850
-uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
-void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                       // @ 0x82566F10
-void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");                                // @ 0x82566F48 - resumes a thread
-void* sysThread_Create(void* attributes, uint32_t stackSize, uint32_t (*entry)(void*),
-                       void* ctx, uint32_t flags, uint32_t* outId) __asm__("_CreateThread");   // @ 0x82566F88
-int XSetThreadProcessor(void* threadHandle, uint32_t processor);                          // @ 0x8242B8A8
-}
-
 static const int32_t kResultPending = static_cast<int32_t>(0x8000000A);  // E_PENDING
-static const uint32_t kWaitTimeout = 258;                                // WAIT_TIMEOUT
 static const uint32_t kThreadStackSize = 0x10000;
-static const uint32_t kCreateSuspended = 4;
 
 typedef void (*CCalVideoDrainCallback)(void* ctx);
 
@@ -134,7 +122,8 @@ int32_t CCalMoviePlayer::Initialize(const CCalPlayerParams* params) {
         };
         for (const Worker& worker : workers) {
             *worker.m_ppHandle =
-                sysThread_Create(nullptr, kThreadStackSize, worker.m_pEntry, this, kCreateSuspended, nullptr);
+                CreateThread(nullptr, kThreadStackSize, reinterpret_cast<void*>(worker.m_pEntry), this, kCreateSuspended,
+                             nullptr);
             if (*worker.m_ppHandle == nullptr) {
                 result = GetLastErrorAsResult();
             }
@@ -186,52 +175,52 @@ int32_t CCalMoviePlayer::Shutdown() {
     if (GetAudioState() != kCalStreamIdle || GetVideoState() != kCalStreamIdle) {
         Stop();
         if (m_hFillAudioThread != nullptr) {
-            sysIpcHandle_Release(m_hFillAudioThread);
+            ResumeThread(m_hFillAudioThread);
             WaitForEvent4();
         }
         if (m_hFillVideoThread != nullptr) {
-            sysIpcHandle_Release(m_hFillVideoThread);
+            ResumeThread(m_hFillVideoThread);
             WaitForEvent5();
         }
         if (m_hRenderAudioThread != nullptr) {
-            sysIpcHandle_Release(m_hRenderAudioThread);
+            ResumeThread(m_hRenderAudioThread);
             WaitForEvent6();
         }
         if (m_hRenderVideoThread != nullptr) {
-            sysIpcHandle_Release(m_hRenderVideoThread);
+            ResumeThread(m_hRenderVideoThread);
             WaitForEvent7();
         }
     }
 
     if (m_hFillAudioThread != nullptr) {
         do {
-            sysIpcHandle_Release(m_hFillAudioThread);
+            ResumeThread(m_hFillAudioThread);
             SignalEvent0();
-        } while (sysThread_WaitTimeout(m_hFillAudioThread, 1) == kWaitTimeout);
+        } while (sysThread_WaitTimeout(m_hFillAudioThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hFillAudioThread);
         m_hFillAudioThread = nullptr;
     }
     if (m_hFillVideoThread != nullptr) {
         do {
-            sysIpcHandle_Release(m_hFillVideoThread);
+            ResumeThread(m_hFillVideoThread);
             SignalEvent1();
-        } while (sysThread_WaitTimeout(m_hFillVideoThread, 1) == kWaitTimeout);
+        } while (sysThread_WaitTimeout(m_hFillVideoThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hFillVideoThread);
         m_hFillVideoThread = nullptr;
     }
     if (m_hRenderAudioThread != nullptr) {
         do {
-            sysIpcHandle_Release(m_hRenderAudioThread);
+            ResumeThread(m_hRenderAudioThread);
             SignalEvent2();
-        } while (sysThread_WaitTimeout(m_hRenderAudioThread, 1) == kWaitTimeout);
+        } while (sysThread_WaitTimeout(m_hRenderAudioThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hRenderAudioThread);
         m_hRenderAudioThread = nullptr;
     }
     if (m_hRenderVideoThread != nullptr) {
         do {
-            sysIpcHandle_Release(m_hRenderVideoThread);
+            ResumeThread(m_hRenderVideoThread);
             SignalEvent3();
-        } while (sysThread_WaitTimeout(m_hRenderVideoThread, 1) == kWaitTimeout);
+        } while (sysThread_WaitTimeout(m_hRenderVideoThread, 1) == kWaitTimedOut);
         sysIpcHandle_Close(m_hRenderVideoThread);
         m_hRenderVideoThread = nullptr;
     }
@@ -299,7 +288,7 @@ void CCalMoviePlayer::FillAudioThread() {
             break;
         }
         SignalEvent4();
-        sysIpcThread_Suspend(m_hFillAudioThread);
+        SuspendThread(m_hFillAudioThread);
     }
     SignalEvent4();
 }
@@ -349,7 +338,7 @@ void CCalMoviePlayer::FillVideoThread() {
             break;
         }
         SignalEvent5();
-        sysIpcThread_Suspend(m_hFillVideoThread);
+        SuspendThread(m_hFillVideoThread);
     }
     SignalEvent5();
 }
@@ -468,7 +457,7 @@ void CCalMoviePlayer::RenderAudioThread() {
         }
         SetAudioState(kCalStreamStopped);
         SignalEvent6();
-        sysIpcThread_Suspend(m_hRenderAudioThread);
+        SuspendThread(m_hRenderAudioThread);
     }
     SetAudioState(kCalStreamTerminated);
     SignalEvent6();
@@ -570,7 +559,7 @@ void CCalMoviePlayer::RenderVideoThread() {
         CCalStreamOutput* output = nullptr;
         m_pChannel->GetOutputs(nullptr, &output, nullptr);
         if (output == nullptr) {
-            sysIpcHandle_Release(m_hRenderAudioThread);
+            ResumeThread(m_hRenderAudioThread);
             m_bAudioRenderHeld = 0;
         } else {
             CCalSampleQueue* queue = nullptr;
@@ -587,7 +576,7 @@ void CCalMoviePlayer::RenderVideoThread() {
             RenderVideoSamples(this, output, queue);
 
             if (m_bAudioRenderHeld != 0) {
-                sysIpcHandle_Release(m_hRenderAudioThread);
+                ResumeThread(m_hRenderAudioThread);
                 m_bAudioRenderHeld = 0;
             }
             if (GetVideoState() != kCalStreamStopping) {
@@ -609,7 +598,7 @@ void CCalMoviePlayer::RenderVideoThread() {
         }
         SetVideoState(kCalStreamStopped);
         SignalEvent7();
-        sysIpcThread_Suspend(m_hRenderVideoThread);
+        SuspendThread(m_hRenderVideoThread);
     }
     SetVideoState(kCalStreamTerminated);
     SignalEvent7();

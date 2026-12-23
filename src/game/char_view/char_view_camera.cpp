@@ -8,12 +8,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/audio/pong_audio_manager.hpp"
 #include "rage/io_pad.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 
 extern float g_frameTimer[];        // @ 0x825CAEB8  frame timer; [2] is the step in seconds, with time warp
-extern void* g_pShell;              // @ 0x825EAB30  also holds the display settings
 extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
@@ -26,11 +26,6 @@ constexpr float kPi = 3.14159265f;
 /** Part of a value's range, at each end, in which its speed is reduced. */
 constexpr float kSlowZone = 0.2f;               // @ 0x825C8084
 constexpr float kSlowZoneZoomed = 0.3f;         // @ 0x825C4890  added to it for the height at full zoom
-
-struct SoundManagerView {
-    uint8_t                m_unk00[0x38];
-    rage::audControlGroup* m_pUnk38;            // +0x38
-};
 
 /** The upper limit wins if the limits are the wrong way round. */
 float Clamp(float value, float minimum, float maximum) {
@@ -72,7 +67,7 @@ float LimitSpeed(float speed, float maxSpeed, float position, float slowZone) {
 /** charViewCS::charViewCS @ 0x8216BC48 | size: 0xD8 */
 charViewCS::charViewCS() {
     m_isTimeWarpIgnored = true;
-    audControl_SetGroup(&m_sound, static_cast<SoundManagerView*>(g_pAudioManager)->m_pUnk38);
+    audControl_SetGroup(&m_sound, static_cast<const pongAudioManager*>(g_pAudioManager)->m_pHudGroup);
     m_sound.SetSound("HUD:CHARVIEW_CAMERA_LP");
 }
 

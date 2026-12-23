@@ -12,7 +12,6 @@
 #include "xam/xapi.h"
 
 extern "C" void DbgPrint(const char* format, ...);                             // @ 0x82585DCC
-extern "C" void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");        // @ 0x82566F48 - resumes a thread
 
 static const int32_t kResultFail = static_cast<int32_t>(0x80004005);            // E_FAIL
 static const int32_t kResultNotImplemented = static_cast<int32_t>(0x80004001);  // E_NOTIMPL
@@ -260,9 +259,9 @@ int32_t CCalMoviePlayer::Play(uint32_t playFlags) {
         Lock();
         SetAudioState(kCalStreamStarting);
         SetVideoState(kCalStreamStarting);
-        sysIpcHandle_Release(m_hFillAudioThread);
-        sysIpcHandle_Release(m_hFillVideoThread);
-        sysIpcHandle_Release(m_hRenderVideoThread);
+        ResumeThread(m_hFillAudioThread);
+        ResumeThread(m_hFillVideoThread);
+        ResumeThread(m_hRenderVideoThread);
         Unlock();
 
         WaitForEvent4();
@@ -362,7 +361,7 @@ int32_t CCalMoviePlayer::Seek() {
 // Lets the render-audio thread go once there is something on screen.
 static void ReleaseHeldAudioThread(CCalMoviePlayer* player) {
     if (player->m_bAudioRenderHeld != 0) {
-        sysIpcHandle_Release(player->m_hRenderAudioThread);
+        ResumeThread(player->m_hRenderAudioThread);
         player->m_bAudioRenderHeld = 0;
     }
 }

@@ -4,11 +4,10 @@
  */
 #pragma once
 
+#include "aud_control_mgr.hpp"
 #include "aud_driver.hpp"
 
 #include <cmath>
-
-extern void* g_pAudioManager;  // @ 0x82606410  the sound manager
 
 namespace rage {
 
@@ -157,11 +156,6 @@ extern audVoiceList g_audFreeSfxVoices;         // @ 0x825CA92C
 extern audVoiceList g_audFreeStreamVoices;      // @ 0x825CA938
 extern audVoiceList g_audStoppingStreamVoices;  // @ 0x825CA944
 extern char*        g_audStreamPath;            // @ 0x825EBCB8  copy of the path given to CreateVoices
-
-// The flag at +0x04 of the sound manager. Inlined in the original.
-inline bool audIsEnabled() {
-    return static_cast<const uint8_t*>(g_pAudioManager)[4] != 0;
-}
 
 /** Converts a frequency ratio to octaves; ratios that are not positive count as 1. Inlined in the original. */
 inline float audRatioToOctaves(float ratio) {

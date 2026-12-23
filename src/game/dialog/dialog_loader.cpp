@@ -3,13 +3,13 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 
 #include "../data/gd_options_data.hpp"
 #include "../data/xml_tree.hpp"
 #include "../match/pong_ui_data.hpp"
+#include "dialog_manager.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/string_table.hpp"
 
@@ -18,15 +18,7 @@ extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    
 
 namespace {
 
-const int kDialogIdLimit = 210;
 const uint32_t kDialogDataTypeId = 0x825C2BCC;
-
-// The dialog queue, object at *0x8271A33C. Only the table filled in here.
-struct DialogQueueView {
-    uint8_t m_unk00[0x18];
-    int32_t m_lineCounts[kDialogIdLimit];   // +0x18  by dialog id; 0 is not a valid id
-};
-static_assert(offsetof(DialogQueueView, m_lineCounts) == 0x18, "dialog queue layout");
 
 }  // namespace
 
@@ -41,11 +33,10 @@ xmlNode* CreateDialogData(xmlNode*, XmlTree*, const char*) {
 /**
  * LoadDialogData @ 0x822EC960 | size: 0x22C
  *
- * Reads $/tune/dialogs/dialogs_<language> into the line count table of the
- * dialog queue and reports every dialog that has no lines.
+ * Reads $/tune/dialogs/dialogs_<language> into the line counts of the dialogs
+ * and reports every dialog that has no lines.
  */
-void LoadDialogData(void* dialogQueue) {
-    DialogQueueView* const queue = static_cast<DialogQueueView*>(dialogQueue);
+void LoadDialogData(dialogManager* dialogs) {
     rage_debugLog("Loading dialog data...");
 
     XmlTree tree;
@@ -65,18 +56,18 @@ void LoadDialogData(void* dialogQueue) {
             continue;
         }
         const dialogData* const dialog = static_cast<dialogData*>(node);
-        if (dialog->m_id >= 1 && dialog->m_id < kDialogIdLimit) {
-            queue->m_lineCounts[dialog->m_id] = dialog->m_lineCount;
+        if (dialog->m_id >= 1 && dialog->m_id < dialogManager::kMaxDialogId) {
+            dialogs->m_lineCounts[dialog->m_id] = dialog->m_lineCount;
         }
     }
 
-    for (int id = 1; id < kDialogIdLimit; ++id) {
-        if (queue->m_lineCounts[id] <= 0) {
+    for (int id = 1; id < dialogManager::kMaxDialogId; ++id) {
+        if (dialogs->m_lineCounts[id] <= 0) {
             char key[16];
             char text[1024];
             snprintf(key, sizeof(key), "dialog_%d", id);
             CopyLocalizedText(key, text, sizeof(text));
-            rage_debugLog("Invalid line count %d, for dialog %d [%s]", queue->m_lineCounts[id], id, text);
+            rage_debugLog("Invalid line count %d, for dialog %d [%s]", dialogs->m_lineCounts[id], id, text);
         }
     }
 
