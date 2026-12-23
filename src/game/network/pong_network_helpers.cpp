@@ -16,6 +16,7 @@ namespace pongnet_misc {
 /** @ 0x821D6D08 | size: 0x84 — called by 0x821D75B0 and the SwingStartedMessage constructor */
 TimedBitSet::TimedBitSet() {
     Resize(kBitCount);
+    Clear();
 }
 
 /** TimedBitSet::ToByte @ 0x821D6E18 | size: 0x74 */
@@ -23,7 +24,7 @@ uint8_t TimedBitSet::ToByte() const {
     uint8_t bits = 0;
     for (int bit = 0; bit < m_bitCount; ++bit) {
         if ((m_pWords[bit >> 5] & (1u << (bit & 31))) != 0) {
-            bits = static_cast<uint8_t>(bits | (bit < 32 ? 1u << bit : 0u));
+            bits |= 1u << bit;
         }
     }
     return bits;
@@ -36,7 +37,7 @@ void TimedBitSet::SetFromByte(uint8_t bits) {
     }
     for (int bit = 0; bit < m_bitCount; ++bit) {
         const uint32_t mask = 1u << (bit & 31);
-        const bool isSet = bit < 8 && (bits & (1u << bit)) != 0;
+        const bool isSet = (bits & (1u << bit)) != 0;
         m_pWords[bit >> 5] = (m_pWords[bit >> 5] & ~mask) | (isSet ? mask : 0u);
     }
 }

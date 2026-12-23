@@ -24,7 +24,7 @@ namespace pongnet_misc {
 struct TimedBitSet : rage::BitSet {
     static constexpr int kBitCount = 5;
 
-    float     m_time = -1.0f;       // +0x08
+    float     m_time;               // +0x08
 
     TimedBitSet();                  // @ 0x821D6D08
 

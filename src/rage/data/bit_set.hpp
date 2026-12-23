@@ -29,7 +29,7 @@ public:
 
     uint32_t* m_pWords = nullptr;    // +0x00
     uint16_t  m_wordCount = 0;       // +0x04
-    uint16_t  m_bitCount = 0;        // +0x06
+    uint16_t  m_bitCount;            // +0x06  not set before Resize
 };
 
 struct BitSetLayout {

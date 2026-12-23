@@ -76,9 +76,9 @@ public:
     /** Decides whose emotion the scene after the point shows. Expanded inline in postPointMgr::FinishDecisions. */
     void DecideEmote();
 
-    int32_t m_stateAfterForfeit = 0;        // +0x18  where AskAboutPeer goes on; not set by the constructor in the original
+    int32_t m_stateAfterForfeit;            // +0x18  where AskAboutPeer goes on, which sets it
     float   m_matchTime = 0.0f;             // +0x1C  seconds since the match began
-    bool    m_isInRally = false;            // +0x20
+    bool    m_isInRally;                    // +0x20  not set before ResetMatch
     float   m_rallyTime = 0.0f;             // +0x24  seconds of all rallies
     float   m_tournamentTime = 0.0f;        // +0x28  the same with the matches before
     bool    m_unk2C = false;                // +0x2C  statePostPoint ended by itself or by a player

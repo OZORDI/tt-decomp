@@ -106,7 +106,7 @@ const char* pcrSwingBlend::GetTypeName() const {
     return "pcrSwingBlend";
 }
 
-/** pcrSwingBlend::operator= : written out at each place in the original (0x820D7358, 0x820E9890, 0x820E9AB8). */
+/** Expanded inline in SwingPlan::CopyFrom and in the two searches of pcrSwingSpace. */
 pcrSwingBlend& pcrSwingBlend::operator=(const pcrSwingBlend& other) {
     for (int i = 0; i < 3; ++i) {
         m_clips[i] = other.m_clips[i];
