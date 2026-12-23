@@ -3,16 +3,11 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage/mesh/msh_mesh.hpp"
+#include "rage/mesh/msh_strips.hpp"
 
 #include "physics/ph_segment_tests.hpp"
 
 #include <cmath>
-
-/**
- * Makes strips of triangles. Strips are joined with a repeated index. `pStrips` gets an array, which the caller frees.
- * Returns its length. @ 0x821358B8
- */
-int mshMakeStrips(int triangleCount, const uint16_t* pIndices, int unk, uint16_t** pStrips, bool unk2);
 
 namespace {
 
@@ -465,7 +460,7 @@ bool mshPrimitive::MakeStrips(const mshMaterial& material, mshArray<mshPrimitive
     for (int i = 0; i < indexCount; ++i) {
         pIndices[i] = static_cast<uint16_t>(m_indices[i]);
     }
-    const uint32_t length = mshMakeStrips(indexCount / 3, pIndices, 0, &pStrips, true);
+    const uint32_t length = mshMakeStrip(indexCount / 3, pIndices, 0, &pStrips, 1);
     delete[] pIndices;
 
     mshPrimitive* pStrip = nullptr;

@@ -171,6 +171,8 @@ struct plyrIntensityMgr {
     float    m_rallyGameFactor;    // +0xB0
     float    m_rallyMatchFactor;   // +0xB4
 
+    /** Makes g_pIntensityMgr. @ 0x822BF8E8 */
+    static void Create();
     void Reset();                                   // @ 0x82199F28 (was util_9F28)
     void Update();                                  // @ 0x8219A070 (was pg_A070_h)
     int32_t GetPointLevel() const;                  // @ 0x8219A328

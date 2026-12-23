@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "game/data/gd_input_seq.hpp"
 #include "rage/at_array.hpp"
 
 /** One button, 4 bytes. Values above 0x7F count as down, after the XOR with m_flip. */
@@ -32,17 +33,6 @@ struct ControllerUnk324 {
     uint8_t m_unk00[0x10];      // +0x00
     Entry   m_entries[kMaxEntries];     // +0x10
 };
-
-/** An input sequence, 0x1C bytes in the original [vtable @ 0x82049890]. */
-struct gdInputSeq {
-    void*       m_pVtable;
-    const char* m_pName;        // +0x04
-    uint8_t     m_unk08[4];     // +0x08
-    int32_t     m_minFrames;    // +0x0C  not usable if either is more than the frames per second allow
-    int32_t     m_maxFrames;    // +0x10
-    uint8_t     m_unk14[8];     // +0x14
-};
-static_assert(sizeof(void*) != 4 || sizeof(gdInputSeq) == 0x1C, "gdInputSeq size");
 
 /** The sequences that turn on "in the zone"; there are kSetCount sets at *0x8271A390. */
 struct ControllerSequenceSet {

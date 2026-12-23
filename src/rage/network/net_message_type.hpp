@@ -47,6 +47,11 @@ public:
 
     void Register(netMessageType* type);    // inlined in the original
     void AssignIds();                       // @ 0x82238B80
+    /** Forgets all types. Inlined in pongLiveManager::Shutdown. */
+    void Clear() {
+        delete[] m_ppSorted;
+        *this = netMessageTypeRegistry();
+    }
     /** Position of a type in m_ppSorted, kNotFound if there is no such id. @ 0x82238CC0 */
     int  FindIndex(uint32_t id) const;
 

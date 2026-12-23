@@ -55,7 +55,7 @@ static int32_t GetPressedDirection(const ControllerRecord& record, const rage::i
  * Starts music unless the type does not fit the level. character is only used for the character view.
  */
 void pongMusicPlayer::Play(pongMusicType type, int32_t character) {
-    const pongAudioLevelView* const pLevel = GetAudioLevel();
+    const gdLevelData* const pLevel = GetAudioLevel();
     const pongAudioManager* const pManager = static_cast<const pongAudioManager*>(g_pAudioManager);
     const char* pBankName = "MUSIC";
     const char* pCue = nullptr;
@@ -67,61 +67,61 @@ void pongMusicPlayer::Play(pongMusicType type, int32_t character) {
             pCue = "FRONTEND_LP";
             break;
         case kPongMusicUnlockableLow:
-            if (!pLevel->m_isUnlockable) {
+            if (!pLevel->m_bIsUnlockable) {
                 return;
             }
             m_lastUnlockableType = type;
             pCue = "UN_START_LOW_LP";
             break;
         case kPongMusicUnlockableMedium:
-            if (!pLevel->m_isUnlockable) {
+            if (!pLevel->m_bIsUnlockable) {
                 return;
             }
             m_lastUnlockableType = type;
             pCue = "UN_START_MED_LP";
             break;
         case kPongMusicUnlockableHigh:
-            if (!pLevel->m_isUnlockable) {
+            if (!pLevel->m_bIsUnlockable) {
                 return;
             }
             m_lastUnlockableType = type;
             pCue = "UN_START_HIGH_LP";
             break;
         case kPongMusicUnlockable:
-            if (!pLevel->m_isUnlockable) {
+            if (!pLevel->m_bIsUnlockable) {
                 return;
             }
             m_lastUnlockableType = type;
             pCue = "UN_START_LP";
             break;
         case kPongMusicGameEnd:
-            pCue = pLevel->m_isUnlockable ? "UN_GAME_END" : "GAME_END";
+            pCue = pLevel->m_bIsUnlockable ? "UN_GAME_END" : "GAME_END";
             break;
         case kPongMusicMatchEnd:
-            pCue = pLevel->m_isUnlockable ? "UN_MATCH_END" : "MATCH_END";
+            pCue = pLevel->m_bIsUnlockable ? "UN_MATCH_END" : "MATCH_END";
             break;
         case kPongMusicIntro:
-            if (pLevel->m_isUnlockable || !pLevel->m_pIntroMusic) {
+            if (pLevel->m_bIsUnlockable || !pLevel->m_pIntroMusic) {
                 return;
             }
             pCue = pLevel->m_pIntroMusic;
             break;
         case kPongMusicReplay:
-            if (pLevel->m_isUnlockable) {
+            if (pLevel->m_bIsUnlockable) {
                 return;
             }
             pCue = "REPLAY_LP";
             break;
         case kPongMusicReplayEnd:
-            if (pLevel->m_isUnlockable) {
+            if (pLevel->m_bIsUnlockable) {
                 return;
             }
             pCue = "REPLAY_END";
             break;
         case kPongMusicCharacterView: {
-            const pongAudioCharacterView* const pCharacter =
-                static_cast<const pongAudioCharacterListView*>(g_pCharDataMgr)->m_ppCharacters[character];
-            snprintf(aCharacterCue, sizeof(aCharacterCue), "CHARVIEW_%s_LP", pCharacter->m_pAudio->m_pName);
+            const gdCharData* const pCharacter =
+                g_pCharDataMgr->m_ppCharacters[character];
+            snprintf(aCharacterCue, sizeof(aCharacterCue), "CHARVIEW_%s_LP", pCharacter->m_pAudio->m_pAudioSuffix);
             pCue = aCharacterCue;
             break;
         }
@@ -129,7 +129,7 @@ void pongMusicPlayer::Play(pongMusicType type, int32_t character) {
             pCue = "TRAINING_START_LP";
             break;
         case kPongMusicRally:
-            if (pLevel->m_isUnlockable) {
+            if (pLevel->m_bIsUnlockable) {
                 return;
             }
             pCue = "RALLY";
@@ -194,7 +194,7 @@ void pongMusicPlayer::Update() {
         }
         const pongAudioManager* const pManager = static_cast<const pongAudioManager*>(g_pAudioManager);
         const ShellView* const pShell = static_cast<const ShellView*>(g_pShell);
-        if (GetAudioLevel()->m_isUnlockable && pManager->m_isInGame && !pManager->m_isPaused && !pShell->m_unk1ED &&
+        if (GetAudioLevel()->m_bIsUnlockable && pManager->m_isInGame && !pManager->m_isPaused && !pShell->m_unk1ED &&
             !pShell->m_unk1EE && m_type >= kPongMusicUnlockableLow && m_type <= kPongMusicUnlockable) {
             Play(kPongMusicUnlockable, -1);
         }

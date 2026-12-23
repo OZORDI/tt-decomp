@@ -5,6 +5,8 @@
 
 #include "asset_versions.hpp"
 
+#include <cstring>
+
 extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 
 // Each class has a static whose value is its own address, used as a unique type
@@ -103,4 +105,24 @@ void assetVersionsCharSpecific::RegisterFields() {
 /** assetVersionsCharSpecific::GetTypeName @ 0x82228410 | size: 0xC */
 const char* assetVersionsCharSpecific::GetTypeName() const {
     return "assetVersionsCharSpecific";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Versions of the characters
+// ─────────────────────────────────────────────────────────────────────────────
+
+int32_t g_characterResourceVersion = 0x266;     // @ 0x825CB6E0  of the program
+int32_t g_sharedCharacterVersion = 0;           // @ 0x82606548  assetVersionsChar::m_character
+char    g_characterVersionNames[kMaxCharacterVersions][kCharacterVersionNameSize];
+int32_t g_characterVersions[kMaxCharacterVersions][2];
+int32_t g_characterVersionCount = 0;
+
+/** assetVersions_GetCharacterVersion @ 0x822288C8 | size: 0xC4 (was game_88C8) */
+int32_t assetVersions_GetCharacterVersion(const char* modelName, int32_t levelOfDetail) {
+    for (int i = 0; i < g_characterVersionCount; ++i) {
+        if (std::strcmp(g_characterVersionNames[i], modelName) == 0) {
+            return g_sharedCharacterVersion + g_characterResourceVersion + g_characterVersions[i][levelOfDetail];
+        }
+    }
+    return g_sharedCharacterVersion + g_characterResourceVersion;
 }

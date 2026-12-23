@@ -9,7 +9,7 @@
 #include "graphics/grc_state.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
-void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 static constexpr uint32_t kWhite = 0xFFFFFFFF;
 static constexpr int kColorChannels = 7;

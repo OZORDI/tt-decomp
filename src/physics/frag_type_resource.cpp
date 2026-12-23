@@ -22,6 +22,16 @@ void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float de
 
 namespace rage {
 
+/** Constructor of a counted pointer to an archetype. @ 0x823D8498 | size: 0x120 (was ke_8498) */
+void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
+    if (!phResource_IsLoading(pointer)) {
+        *pointer = 0;
+        return;
+    }
+    phResource_Fixup(pointer, grcResourceMap::GetCurrent());
+    phArchetype_ResourceConstruct(grcResourceMap::GetCurrent(), phGuestPtr<phArchetype>(*pointer));
+}
+
 namespace {
 
 constexpr uint32_t kVtableFragType = 0x82032CA4;
@@ -50,16 +60,6 @@ void PlacePointer(uint32_t* pointer) {
     } else {
         *pointer = 0;
     }
-}
-
-/** Constructor of a counted pointer to an archetype. @ 0x823D8498 | size: 0x120 (was ke_8498) */
-void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
-    if (!phResource_IsLoading(pointer)) {
-        *pointer = 0;
-        return;
-    }
-    phResource_Fixup(pointer, grcResourceMap::GetCurrent());
-    phArchetype_ResourceConstruct(grcResourceMap::GetCurrent(), phGuestPtr<phArchetype>(*pointer));
 }
 
 fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {

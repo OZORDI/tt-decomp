@@ -28,7 +28,6 @@ extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);       // @ 0x821E7CC0
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
 
-extern void util_6470(void* to, const void* from);         // @ 0x821E6470  assignment of netBallHitData
 
 namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C
@@ -69,7 +68,7 @@ pongBallHitData* pongBallHitData::Construct() {
 /** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 (was gdCharIntensityFactors_3FC8_p46) */
 pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     std::memcpy(_pad004, other._pad004, sizeof(_pad004));
-    util_6470(&m_quality, &other.m_quality);
+    SentData() = other.SentData();
     m_unk0D0           = other.m_unk0D0;
     m_isLocked         = other.m_isLocked;
     m_isLockingEnabled = other.m_isLockingEnabled;

@@ -111,7 +111,7 @@ bool pongLiveManager::IsKnownPlayer(int session, int index) const {
     const netPlayerCache& cache = m_gamerCache;
     return GetSessionGamer(session, index) != nullptr ||
            IsListed(cache.m_players, cache.m_playerCount, index) ||
-           IsListed(m_spectators, m_spectatorCount, index);
+           IsListed(m_spectatorCache.m_players, m_spectatorCache.m_count, index);
 }
 
 /** pongLiveManager::IsRankedMatch @ 0x823ACF10 | size: 0x54 */

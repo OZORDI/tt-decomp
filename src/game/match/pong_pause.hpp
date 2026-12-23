@@ -33,7 +33,7 @@ private:
 class pongPauseState : public pongStateBase {
 public:
     ~pongPauseState() override;                     // [0]  @ 0x82308FE8
-    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared)
     void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
     void onEnterState(int previousState) override;  // [11] @ 0x82309108
     void onExitState(int nextState) override;       // [12] @ 0x82309250

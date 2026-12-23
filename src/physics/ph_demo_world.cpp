@@ -268,7 +268,10 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
 
     rage::phContactGroups* contacts = Simulator()->Contacts();
     void* pool = phGuestPtr(phHeap_Allocate(0x14));
-    contacts->m_pConstraintPool = pool != nullptr ? AddressOf(new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints)) : 0;
+    if (pool != nullptr) {
+        new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints);
+    }
+    contacts->m_pConstraintPool = AddressOf(pool);
     contacts->m_pConstraints = phHeap_Allocate(kMaxPointConstraints * sizeof(uint32_t));
     contacts->m_constraintCount = 0;
 

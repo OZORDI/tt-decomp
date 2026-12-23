@@ -32,7 +32,7 @@ public:
 /** [vtable @ 0x8205E68C] 0x0C bytes */
 class pongTrainingUIState : public pongStateBase {
 public:
-    void onCreate(int argument) override;           // [7]  @ 0x823057E8, shared code
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8, shared code
     void onDestroy() override;                      // [8]  @ 0x823075A8
     void onEnterState(int previousState) override;  // [11] @ 0x82307628
     void onExitState(int nextState) override;       // [12] @ 0x82307728

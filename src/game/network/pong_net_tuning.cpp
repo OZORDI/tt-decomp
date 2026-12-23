@@ -6,43 +6,26 @@
 
 #include <cstdio>
 
+#include "rage/data/dat_parser.hpp"
+
 extern "C" {
-// Registers a field for the XML reader. @ 0x82177B60
-void RegisterTuningField(void* parser, int type, const char* name, void* field, int unk1, int unk0);
 void rage_free(void* block);                      // @ 0x820C00C0
-char* rage_strDuplicate(const char* text);         // @ 0x820C29E0
+char* rage_strDuplicate(const char* text);        // @ 0x820C29E0
 }
 
 namespace {
 
-// Second argument of RegisterTuningField.
-enum FieldType : int { kBool = 1, kInt = 5, kFloat = 6 };
-
-void Register(void* parser, const char* name, bool& value) {
-    RegisterTuningField(parser, kBool, name, &value, 1, 0);
+void Register(rage::datParser& parser, const char* name, bool& value) {
+    parser.AddValue(rage::datParserRecord::kBool, name, &value);
 }
-void Register(void* parser, const char* name, int32_t& value) {
-    RegisterTuningField(parser, kInt, name, &value, 1, 0);
+void Register(rage::datParser& parser, const char* name, int32_t& value) {
+    parser.AddValue(rage::datParserRecord::kInt, name, &value);
 }
-void Register(void* parser, const char* name, float& value) {
-    RegisterTuningField(parser, kFloat, name, &value, 1, 0);
+void Register(rage::datParser& parser, const char* name, float& value) {
+    parser.AddValue(rage::datParserRecord::kFloat, name, &value);
 }
 
 }  // namespace
-
-// ── pongTuningFile ──────────────────────────────────────────────────────────
-
-void pongTuningFile::SetName(const char* name) {
-    rage_free(m_name);
-    m_name = rage_strDuplicate(name);
-}
-
-// TODO: Save @ 0x82177688 and Load @ 0x82177760 are not decompiled.
-
-/** pongTuningFile::~pongTuningFile @ 0x82177630, see parFileIO.cpp */
-pongTuningFile::~pongTuningFile() {
-    rage_free(m_name);
-}
 
 // ── netPoliciesDerived ──────────────────────────────────────────────────────
 
@@ -53,7 +36,7 @@ netPoliciesDerived::netPoliciesDerived(const char* name) : m_name(name) {
 }
 
 /** netPoliciesDerived::RegisterFields @ 0x823D0AE8 | size: 0x1B0 */
-void netPoliciesDerived::RegisterFields(void* parser) {
+void netPoliciesDerived::RegisterFields(rage::datParser& parser) {
     char name[100];
     const auto registerPolicy = [&](const char* policy, auto& value) {
         std::snprintf(name, sizeof(name), "%s.%s", m_name, policy);
@@ -77,8 +60,9 @@ void netPoliciesDerived::SetOnChanged(const netCallback& callback) {
 
 /** NetTuningData::NetTuningData @ 0x823D0C98 | size: 0x194 */
 NetTuningData::NetTuningData() {
-    SetName("PongNet");
-    pongTuningFile::Load();
+    rage_free(m_pFileName);
+    m_pFileName = rage_strDuplicate("PongNet");
+    parFileIO::Load();
 }
 
 /** NetTuningData::SetOnPoliciesChanged @ 0x823D0EA8 | size: 0x124 */
@@ -101,7 +85,8 @@ const char* NetTuningData::GetFileType() const {
 }
 
 /** NetTuningData::RegisterFields @ 0x823D0FF0 | size: 0x32C. "latancy" is spelled like that in the file. */
-void NetTuningData::RegisterFields(void* parser) {
+void NetTuningData::RegisterFields(void* pParser) {
+    auto& parser = *static_cast<rage::datParser*>(pParser);
     m_initialPolicies.RegisterFields(parser);
     m_loadingPolicies.RegisterFields(parser);
     m_inGamePolicies.RegisterFields(parser);

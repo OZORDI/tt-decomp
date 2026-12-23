@@ -265,6 +265,12 @@ void gdVibrator::Stop() {
     SetMotor(VIB_MOTOR_RIGHT, 0.0f);
 }
 
+void gdVibMgr::Update() {
+    for (gdVibrator* const vibrator : m_pVibrators) {
+        vibrator->Update();
+    }
+}
+
 /** gdVibrator::Update @ 0x8220F5C8 | size: 0x258 */
 void gdVibrator::Update() {
     if (!IsEnabled() || (!m_bPulse && m_pEffect == nullptr)) {

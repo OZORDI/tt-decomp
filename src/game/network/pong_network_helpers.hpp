@@ -18,17 +18,6 @@ namespace pongnet_misc {
 
 // ── arrays ──────────────────────────────────────────────────────────────────
 
-/** Element of 0x82134E90. */
-struct TwoBufferEntry {
-    uint32_t m_unk00[2];
-    void*    m_pUnk08;                // +0x08
-    uint32_t m_unk0C;
-    void*    m_pUnk10;                // +0x10
-};
-
-/** `position` points into `entries`. */
-void RemoveAndDelete(TwoBufferEntry** entries, uint32_t& count, TwoBufferEntry** position);   // @ 0x82134350
-
 // ── bit set ─────────────────────────────────────────────────────────────────
 
 /** A set of bits followed by a time. */

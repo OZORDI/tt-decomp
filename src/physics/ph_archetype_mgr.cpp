@@ -17,10 +17,6 @@ extern "C" {
 char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
 }
 
-// An atStringMap that is in a list of all such maps
-extern void* game_64E0(int bucketCount, int unknown2, int unknown3, int unknown4, int unknown5);  // new map @ 0x821764E0
-extern "C" void rage_88D8(void* map, int unknown);                     // deletes the map @ 0x820C88D8
-
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
 extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
@@ -44,12 +40,12 @@ const int kDefaultCapacity = 400;
 const uint32_t kVtableBase = 0x820276C4;
 const uint32_t kVtableArchetypeMgr = 0x82059F18;
 
-atStringMap* NameMap(const phArchetypeMgr* manager) {
-    return phGuestPtr<atStringMap>(manager->m_pNameMap);
-}
-
 phArchetype* ArchetypeOf(const phArchetypeMgr::Entry* entry) {
     return phGuestPtr<phArchetype>(entry->m_pArchetype);
+}
+
+atListedStringMap* NameMap(const phArchetypeMgr* manager) {
+    return phGuestPtr<atListedStringMap>(manager->m_pNameMap);
 }
 
 /** Drops one reference; `destroy` deletes the archetype with the last one. */
@@ -80,7 +76,7 @@ phArchetypeMgr* phArchetypeMgr::Create() {
         phArchetype::Construct(&manager->m_default);
         manager->m_pEntries = 0;
         manager->m_capacity = kDefaultCapacity;
-        manager->m_pNameMap = AddressOf(game_64E0(kDefaultCapacity, 0, 0x20, 0, 0));
+        manager->m_pNameMap = AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
         if (g_phBoundRefCounting != 0) {
             manager->m_default.m_refCount++;
         }
@@ -108,8 +104,9 @@ void phArchetypeMgr::Init(int capacity) {
     (void)capacity;
     Clear();
     m_capacity = kDefaultCapacity;
-    NameMap(this)->m_usesPool = false;
-    NameMap(this)->Init(kDefaultCapacity);
+    atListedStringMap* const map = NameMap(this);
+    map->m_usesPool = false;
+    map->Init(kDefaultCapacity);
 
     {
         phBaseHeapScope heap;
@@ -136,7 +133,7 @@ void phArchetypeMgr::Clear() {
             }
         }
         if (m_pNameMap != 0) {
-            rage_88D8(phGuestPtr(m_pNameMap), 1);
+            atListedStringMap::Destroy(NameMap(this));
         }
         for (int i = 0; i < m_capacity; i++) {
             {

@@ -310,8 +310,7 @@ float audControl::GetTotalVolume() const {
 
 }  // namespace rage
 
-/**
- * Placeholder for calls of the destructor body @ 0x82161568. The callers pass storage inside structures that still have
- * the layout of the original, so the native destructor cannot run on it. It does nothing.
- */
-void audControl_Destructor(void* /*pControl*/) {}
+/** Destroys a control that is part of an object whose class the caller describes with plain bytes. */
+void audControl_Destructor(void* pControl) {
+    static_cast<rage::audControl*>(pControl)->rage::audControl::~audControl();  // @ 0x82161568
+}

@@ -91,7 +91,7 @@ struct gmBallNode {
 static_assert(sizeof(gmBallNode) == 0x150, "gmBallNode size");
 
 /** pongBallAudio  [vtable @ 0x82057CDC] */
-struct pongBallAudio {
+struct alignas(16) pongBallAudio {
     uint32_t m_pVtable;            // +0x000
     uint8_t  _pad004[0x0C];        // +0x004
     uint8_t  m_impactSound[0xA0];  // +0x010  audControl3d, as are the other sounds except for m_focusSound
@@ -135,6 +135,9 @@ struct pongBallAudio {
 };
 static_assert(offsetof(pongBallAudio, m_playerImpact) == 0x310, "pongBallAudio layout");
 static_assert(offsetof(pongBallAudio, m_unk338) == 0x338, "pongBallAudio layout");
+static_assert(sizeof(pongBallAudio) == 0x340, "pongBallAudio size");
+
+struct netBallHitData;
 
 /** pongBallHit  [vtable @ 0x820573A8] */
 struct pongBallHit {
@@ -215,6 +218,9 @@ struct pongBallHitData {
     uint8_t  _pad161[15];          // +0x161
 
     pongBallHitData() = default;
+    /** The members from +0x10 to +0xC8, which are sent over the network. */
+    netBallHitData& SentData() { return *reinterpret_cast<netBallHitData*>(&m_quality); }
+    const netBallHitData& SentData() const { return *reinterpret_cast<const netBallHitData*>(&m_quality); }
     pongBallHitData(const pongBallHitData& other);  // @ 0x821E6318
     pongBallHitData* Construct();                // @ 0x821D5E70
     pongBallHitData* CopyFrom(const pongBallHitData& other);  // @ 0x821D3FC8
@@ -413,6 +419,7 @@ struct pongBallInstance {
     uint32_t m_netHitFrame;        // +0xC8  frame of the last hit on the net
     uint8_t  _padCC[4];            // +0xCC
 
+    pongBallInstance* Construct();                         // @ 0x8227F870
     pongBallInstance* DeletingDestructor(int flags);       // [0]  @ 0x8227F990
     vec3* GetLastMatrix();                                 // [2]  @ 0x82280028
     void SetLastMatrix(const vec3* matrix);                // [3]  @ 0x82280030

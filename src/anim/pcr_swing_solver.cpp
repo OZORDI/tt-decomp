@@ -11,9 +11,11 @@
 
 #include "anim/pcr_swing.hpp"
 
+#include "game/data/xml_enum_types.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "graphics/grc_font.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
 
@@ -35,9 +37,13 @@ extern uint32_t g_ballTuning;              // @ 0x8271A300  guest address, see S
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
 uint8_t  g_ignoreActivationHistory;        // @ 0x82606336
-/** Categories that stay active once used, see g_categoryUsed. @ 0x825C9CC0 */
-uint8_t  g_isCategorySticky[14] = { 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0 };
-uint8_t  g_categoryUsed[2][14];            // @ 0x825EAB48  cleared by 0x820CE170
+uint8_t  g_showsActivationCategories;      // @ 0x82606337  nothing sets it
+float    g_activationCategoriesX = 50.0f;  // @ 0x825C9FE4
+float    g_activationCategoriesY = 260.0f; // @ 0x825C9FE8
+constexpr int32_t kCategoryCount = 14;
+/** Categories that stay active once used, see g_categoryUsed. */
+uint8_t  g_isCategorySticky[kCategoryCount] = { 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0 };  // @ 0x825C9CC0
+uint8_t  g_categoryUsed[2][kCategoryCount];           // @ 0x825EAB48  cleared by 0x820CE170
 float    g_overTableMaxZ = 2.8f;           // @ 0x825C9C7C
 float    g_overTableMinX = -1.5f;          // @ 0x825C9C80
 float    g_overTableMaxXBackhand = 1.5f;   // @ 0x825C9C8C
@@ -205,6 +211,31 @@ bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
     }
 }
 
+/** What the list shows for a player: '*' if a sticky category was used, else 'X' if the category is active. */
+static char GetCategoryMark(int32_t playerIndex, int32_t category) {
+    if (!g_ignoreActivationHistory && g_isCategorySticky[category] && g_categoryUsed[playerIndex][category])
+        return '*';
+    return pcrActivationCategory_IsActive(playerIndex, category) ? 'X' : ' ';
+}
+
+/** pcrActivationCategory_DrawDebug @ 0x820D4DA0 | size: 0x1D8 (was pcrPostPointBlender_4DA0_2hr) */
+void pcrActivationCategory_DrawDebug() {
+    constexpr float kLineHeight = 12.0f;    // @ 0x82079CA8
+    const float x = g_activationCategoriesX;
+    float y = g_activationCategoriesY;
+    if (!g_showsActivationCategories)
+        return;
+    const char sticky = g_ignoreActivationHistory ? '-' : '+';
+    const char* const* const names = g_categoryFieldType.GetNames();
+    for (int32_t category = 0; category < kCategoryCount; ++category) {
+        const char second = GetCategoryMark(1, category);
+        const char first  = GetCategoryMark(0, category);
+        g_pGrcFont->Printf(x, y, "%c %c|%c %s", g_isCategorySticky[category] ? sticky : ' ', first, second,
+                           names[category]);
+        y += kLineHeight;
+    }
+}
+
 // ── SwingPlan ───────────────────────────────────────────────────────────────
 
 /** SwingPlan::Construct @ 0x820D69F8 | size: 0xA8 (was ph_ctor_69F8) */
@@ -350,6 +381,9 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
 }
 
 // ── SwingBallPath ───────────────────────────────────────────────────────────
+
+/** SwingBallPath::SwingBallPath @ 0x820E8830 | size: 0xC4 (was xam_8830_wrh), expanded in what creates g_swingBallPath */
+SwingBallPath::SwingBallPath() {}
 
 /**
  * SwingBallPath::Refresh @ 0x820E88F8 | size: 0x258 (was pongPlayer_88F8_wrh)

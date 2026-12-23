@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 namespace rage {
 
@@ -134,6 +135,67 @@ private:
     int32_t m_elementSize = sizeof(T);       // +0x0C
     FreeElement* m_pFirstFree;               // +0x10
     uint8_t m_ownsMemory : 1 = 0;            // +0x14
+};
+
+/**
+ * Pool of elements whose memory is allocated. The members are those of atInlinePool; the original does not
+ * look whether there is a free element.
+ */
+template <class T> class atHeapPool {
+public:
+    explicit atHeapPool(int capacity)   // @ 0x82237B40 for 32 talkers of rlVoice
+        : m_pMemory(::operator new(capacity * sizeof(T))), m_capacity(capacity), m_freeCount(capacity),
+          m_pFirstFree(static_cast<FreeElement*>(m_pMemory)), m_ownsMemory(1) {
+        FreeElement* element = m_pFirstFree;
+        for (int i = capacity - 1; i != 0; --i) {
+            FreeElement* const next =
+                reinterpret_cast<FreeElement*>(reinterpret_cast<uint8_t*>(element) + m_elementSize);
+            element->m_pNext = next;
+            element = next;
+        }
+        element->m_pNext = nullptr;
+    }
+    ~atHeapPool() {                     // @ 0x82125D60
+        if (m_ownsMemory) {
+            ::operator delete(m_pMemory);
+        }
+        m_pMemory = nullptr;
+        m_capacity = 0;
+        m_freeCount = 0;
+        m_pFirstFree = nullptr;
+        m_ownsMemory = 0;
+    }
+    atHeapPool(const atHeapPool&) = delete;
+    atHeapPool& operator=(const atHeapPool&) = delete;
+
+    bool IsEmpty() const { return m_pFirstFree == nullptr; }
+
+    /** Memory for an element. */
+    void* Allocate() {
+        FreeElement* const element = m_pFirstFree;
+        --m_freeCount;
+        m_pFirstFree = element->m_pNext;
+        return element;
+    }
+
+    void Free(void* memory) {
+        FreeElement* const element = static_cast<FreeElement*>(memory);
+        element->m_pNext = m_pFirstFree;
+        m_pFirstFree = element;
+        ++m_freeCount;
+    }
+
+private:
+    struct FreeElement {
+        FreeElement* m_pNext;
+    };
+
+    void* m_pMemory;                         // +0x00
+    int32_t m_capacity;                      // +0x04
+    int32_t m_freeCount;                     // +0x08
+    int32_t m_elementSize = sizeof(T);       // +0x0C
+    FreeElement* m_pFirstFree;               // +0x10
+    uint8_t m_ownsMemory : 1;                // +0x14
 };
 
 }  // namespace rage

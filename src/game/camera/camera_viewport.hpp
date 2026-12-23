@@ -95,5 +95,8 @@ struct displaySettings {
     float   m_aspectScale;   // +0x204
 };
 
+/** displaySettings::m_aspectMode for an aspect ratio, or -1. Inlined in shShell::Start. */
+int FindAspectMode(float aspectRatio);
+
 /** Aspect ratio of the display. @ 0x82228EA0 */
 float GetDisplayAspectRatio(const displaySettings* pSettings);

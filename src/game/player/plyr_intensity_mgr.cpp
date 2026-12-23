@@ -32,11 +32,12 @@ extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);        
 extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
+extern void* g_pIntensityMgr;    // @ 0x8271A308
 extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 namespace rage {
 struct cmVec4;
-float AngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned
+float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned
 }
 
 // ── Tuning, read from $/tune/intensity/intensity.tune ───────────────────
@@ -151,6 +152,20 @@ int32_t FindLevel(float share, const float (&ranges)[5]) {
 }  // namespace
 
 // ── State ────────────────────────────────────────────────────────────────
+
+/** plyrIntensityMgr::Create @ 0x822BF8E8 | size: 0xC8 (was xe_F8E8) */
+void plyrIntensityMgr::Create() {
+    plyrIntensityMgr* const mgr = new plyrIntensityMgr();       // the original leaves the other fields to Reset
+    mgr->m_vtable = 0x820592D4;
+    mgr->m_rallyIntensityThreshold = 0.8f;
+    mgr->m_emotePointFactor = 0.3f;
+    mgr->m_emoteGameFactor = 0.5f;
+    mgr->m_emoteMatchFactor = 0.2f;
+    mgr->m_rallyPointFactor = 0.3f;
+    mgr->m_rallyGameFactor = 0.5f;
+    mgr->m_rallyMatchFactor = 0.2f;
+    g_pIntensityMgr = mgr;
+}
 
 /** plyrIntensityMgr::Reset @ 0x82199F28 | size: 0x148 (was util_9F28) */
 void plyrIntensityMgr::Reset() {
@@ -471,7 +486,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     across.x = 1.0f;
     across.y = 0.0f;
     across.z = 0.0f;
-    const float angle = rage::AngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
+    const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
                                            reinterpret_cast<const rage::cmVec4&>(CallVirtual<const vec3*>(ball, 2)[3]));
     if (angle * 57.2957764f <= Factors(this, player).m_extremeAngleDegrees) {
         PostEvent(EVENT_EXTREME_ANGLE, target);
