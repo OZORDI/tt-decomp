@@ -21,6 +21,8 @@ cmMachineRunner::cmMachineRunner(const char* pName, const uint32_t& allSlots) : 
 }
 
 cmMachineRunner::~cmMachineRunner() {
+    // The original forgets the parameters before it deletes them, so that memory is never freed (0x8216DF2C).
+    m_data.m_pParameters = nullptr;
     delete m_data.m_pInput;
     delete m_data.m_pOutput;
     delete m_data.m_pParameters;
