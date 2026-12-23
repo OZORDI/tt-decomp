@@ -23,10 +23,10 @@ class cmOperator;
 
 // Four-lane vector. Operators only give meaning to x, y and z; what w holds differs between them.
 struct alignas(16) cmVec4 {
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    float w = 0.0f;
+    float x;
+    float y;
+    float z;
+    float w;
 };
 
 inline cmVec4 operator+(const cmVec4& a, const cmVec4& b) { return {a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w}; }
@@ -37,6 +37,23 @@ inline float cmDot3(const cmVec4& a, const cmVec4& b) { return a.x * b.x + a.y *
 // Row-vector 3x4 matrix, as passed to cmOperator::TransformState.
 struct cmMatrix34 {
     cmVec4 m_aRows[4];  // x, y and z axes, then the translation
+
+    // Both leave w of the axes as it is.
+    void Identity() {
+        Identity3x3();
+        m_aRows[3] = {};
+    }
+    void Identity3x3() {
+        m_aRows[0].x = 1.0f;
+        m_aRows[0].y = 0.0f;
+        m_aRows[0].z = 0.0f;
+        m_aRows[1].x = 0.0f;
+        m_aRows[1].y = 1.0f;
+        m_aRows[1].z = 0.0f;
+        m_aRows[2].x = 0.0f;
+        m_aRows[2].y = 0.0f;
+        m_aRows[2].z = 1.0f;
+    }
 };
 
 // Type of a value. Each code has its own getter slot in the cmOperator vtable.
@@ -65,7 +82,7 @@ struct cmValue {
     uint8_t m_dim;        // +0x10  cmDimType
     uint8_t m_keepValue;  // +0x11  bit 0: Reset() leaves the value alone
 
-    explicit cmValue(cmDimType dim = CM_DIM_NONE) : m_vector(), m_dim(static_cast<uint8_t>(dim)), m_keepValue(0) {}
+    explicit cmValue(cmDimType dim = CM_DIM_NONE) : m_dim(static_cast<uint8_t>(dim)), m_keepValue(0) { Reset(); }
 
     void Reset();
     void SetFromPort(const cmNodePort& port);

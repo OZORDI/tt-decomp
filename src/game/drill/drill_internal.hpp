@@ -15,6 +15,8 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/screen_transition.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/player/pong_player.hpp"
+#include "graphics/fx_reticle.hpp"
 
 extern void rage_debugLog(const char* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
@@ -62,23 +64,14 @@ inline void SendDrillMessage(int message) {
     PostGameMessage(message, kSendNow, 0, nullptr);
 }
 
-// ── Views of objects of other modules ────────────────────────────────────
+// ── Objects of other modules ─────────────────────────────────────────────
 
-struct drillPlayerView {
-    uint8_t m_pad0000[0x1D0];
-    int32_t m_playerIndex;              // +0x1D0
-    uint8_t m_pad01D4[0x1840 - 0x1D4];
-    struct Reticle {
-        uint8_t m_pad00[0x18];
-        uint8_t m_isEnabled;            // +0x18
-    }* m_pReticle;                      // +0x1840
-};
 extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
-inline drillPlayerView* ActivePlayer() {
-    return reinterpret_cast<drillPlayerView*>(plrPlayerMgr::GetPlayer(0));
+inline pongPlayer* ActivePlayer() {
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(0));
 }
 inline const netPlayerHitRecord& LastHit(int playerIndex) {
     return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];
