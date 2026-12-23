@@ -10,6 +10,7 @@
 #include "../../anim/pcr_swing_blender.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../creature/pong_creature_inst.hpp"
+#include "../data/gd_options_data.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
@@ -19,7 +20,6 @@
 #include "rage/sys_param.hpp"
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
-extern void* g_pOptionsData;                 // @ 0x8271A364
 extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
@@ -204,15 +204,15 @@ void inlineMiniEmote::RecordPointEnd() {
 
 /** inlineMiniEmote::Decide @ 0x82174AA0 | size: 0x2A8 */
 void inlineMiniEmote::Decide() {
-    const IntensityView& intensity = GetIntensity();
+    const plyrIntensityMgr& intensity = GetIntensity();
     const bool isWanted = PARAM_alwaysminiemote.IsSet() ||
-                          (intensity.m_isMiniEmoteWanted && !intensity.m_unk67 && !AreBothPlayersOnFire());
+                          (intensity.m_isMiniEmoteDue && !intensity.m_unk67 && !AreBothPlayersOnFire());
     const pongInlineCinematics* const pCinematics = GetInlineCinematics();
     const bool isAfterScene =
         pCinematics->m_camera.m_clock.m_isFinished && pCinematics->m_camera.m_isAfterPoint;
     const bool hasScene = pCinematics->IsRunning() || pCinematics->IsWaiting();
     const bool isPrevented = g_gameLogicType == 1 || IsSpectator() || PARAM_nominiemote.IsSet() ||
-                             isAfterScene || hasScene || intensity.m_isBallInPlay || IsReplay();
+                             isAfterScene || hasScene || intensity.m_isPointRunning || IsReplay();
 
     // The player who does not show a longer emotion later.
     postPointMgr* const pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
@@ -480,7 +480,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     constexpr float kMinNetDistance = 0.45f;                 // @ 0x82079CD8
 
     const gdGameData* const pSlots = g_pGameData;
-    const bool isEnabledByPlayer = FieldAt<bool>(g_pOptionsData, 0x3D);
+    const bool isEnabledByPlayer = g_pOptionsData->m_values.m_bInlineCamera;
     const bool isWaiting = GetInlineCinematics()->IsWaiting();
     if (g_gameLogicType == 1 || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
         PARAM_noinline.IsSet() || isWaiting) {
@@ -590,7 +590,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     constexpr float kReach = 0.5f;                           // from the player towards the table
     constexpr float kMaxDepthError = 0.3f;                   // @ 0x825C4890
     constexpr float kMaxDistance = 1.2f;                     // @ 0x825C5834
-    if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isBallInPlay) {
+    if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isPointRunning) {
         return true;
     }
     const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(player)->m_pUnk1C4);
