@@ -545,6 +545,8 @@ set(SOURCES
     src/rage/swf_command.cpp
     src/rage/swf_file.cpp
     src/rage/swf_function.cpp
+    src/rage/io_mapper.cpp
+    src/rage/io_pad.cpp
     src/rage/swf_input.cpp
     src/rage/swf_instance.cpp
     src/rage/swf_interpreter.cpp

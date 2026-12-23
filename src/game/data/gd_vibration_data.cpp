@@ -12,18 +12,10 @@
 #include "gd_options_data.hpp"
 #include "game/pong_controls.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/io_pad.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-
-/** One controller of the console. */
-struct ioPad {
-    uint8_t m_unk00[0x1E];
-    bool m_bMotorsChanged;                      // +0x1E  the speeds have not been sent yet
-    uint8_t m_unk1F;                            // +0x1F
-    uint16_t m_motorSpeeds[VIB_MOTOR_COUNT];    // +0x20
-};
-extern "C" ioPad lbl_82619AF0[4];               // @ 0x82619AF0
 
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */
 extern "C" void* atFreeList_Alloc(void* array, int growBy);
@@ -256,7 +248,7 @@ void gdVibrator::SetMotor(int motor, float magnitude) {
     } else if (magnitude > 1.0f) {
         magnitude = 1.0f;
     }
-    ioPad& pad = lbl_82619AF0[m_controller];
+    rage::ioPad& pad = g_ioPads[m_controller];
     pad.m_motorSpeeds[motor] = static_cast<uint16_t>(static_cast<int64_t>(magnitude * 65535.0f));
     pad.m_bMotorsChanged = true;
 }
@@ -276,7 +268,7 @@ void gdVibrator::Update() {
     if (!IsEnabled() || (!m_bPulse && m_pEffect == nullptr)) {
         return;
     }
-    if (lbl_82619AF0[m_controller].m_bMotorsChanged) {
+    if (g_ioPads[m_controller].m_bMotorsChanged) {
         rage_debugLog("Could not set pad actuator this frame -- another vibration is pending!");
         return;
     }

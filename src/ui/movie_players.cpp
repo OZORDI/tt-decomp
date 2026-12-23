@@ -6,7 +6,6 @@
  */
 
 #include "movies.hpp"
-#include "pad_view.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -19,6 +18,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 
 extern sysParam PARAM_xmv;                      // @ 0x825D08CC
@@ -90,7 +90,7 @@ binkPlayer* g_pBinkPlayer = nullptr;            // @ 0x82606624
 
 namespace {
 
-const uint32_t kSkipButtons[] = {0x40, 0x20, 0x800};
+const uint32_t kSkipButtons[] = {rage::ioPad::BUTTON_A, rage::ioPad::BUTTON_B, rage::ioPad::BUTTON_START};
 
 const float kMostPalFrames = 50.0f;     // pictures per second
 const int32_t kEndOfMovie = 0x16660026;     // a result of XMVPlayer_DrawNextFrame
@@ -129,7 +129,7 @@ bool PauseRenderThread() {
 }  // namespace
 
 /** True if a player has just let go of one of the buttons that skip a movie. */
-static bool IsSkipRequested(const PadView& pad) {
+static bool IsSkipRequested(const rage::ioPad& pad) {
     if (!pad.m_bConnected) {
         return false;
     }
@@ -271,7 +271,7 @@ void pongXMVMovie::Update() {
     if (m_pPlayer == nullptr || !m_isPlaying || !m_isSkippable) {
         return;
     }
-    for (const PadView& pad : lbl_82619AF0) {
+    for (const rage::ioPad& pad : g_ioPads) {
         if (!m_isPlaying) {
             break;
         }
@@ -463,7 +463,7 @@ void pongBinkMovie::Update() {
     if (!m_isSkippable) {
         return;
     }
-    for (const PadView& pad : lbl_82619AF0) {
+    for (const rage::ioPad& pad : g_ioPads) {
         if (!IsPlaying()) {
             break;
         }

@@ -178,7 +178,8 @@ TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
     0, 1, 0, 0, 0, 0, 0, 0x11, 0, 1, 0, 0,
     0, 0, 0, 0x12, 0, 0, 0, 0, 0, 0, 0, 0x13,
 };  // @ 0x825C5EC8
-TT_ALIGN16 uint32_t lbl_82619AF0[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  ControllerInput per pad
+TT_ALIGN16 uint32_t g_ioPads[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  rage::ioPad per controller
+TT_SAME_OBJECT(lbl_82619AF0, g_ioPads);
 void* g_animState = NULL;  // @ 0x826063C4
 
 void* g_parManager = NULL;  // @ 0x8271A374  rage::parManager

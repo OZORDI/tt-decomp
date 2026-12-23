@@ -27,7 +27,7 @@
 #include "graphics/grc_tiling.hpp"
 #include "hud_internal.hpp"
 #include "movies.hpp"
-#include "pad_view.hpp"
+#include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 
@@ -375,7 +375,7 @@ void hudFrontEnd::Update() {
 
     const swfVALUE* const connected = movie->FindVariable("GLOBAL_CONTROLLERS_CONNECTED");
     for (int i = 0; i < kControllerCount; ++i) {
-        SetElement(*connected, i, swfVALUE(lbl_82619AF0[i].m_bConnected ? 1 : 0));
+        SetElement(*connected, i, swfVALUE(g_ioPads[i].m_bConnected ? 1 : 0));
     }
     UpdateControllerScreen();
 }

@@ -14,7 +14,7 @@
 #include "game/data/gd_unlock_internal.hpp"
 #include "game/network/live_leaderboard.hpp"
 #include "hud_internal.hpp"
-#include "pad_view.hpp"
+#include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
 
@@ -353,19 +353,18 @@ void hudLeaderboard::OnEnter() {
 
 /** hudLeaderboard::Update @ 0x8232BC50 | size: 0x128 */
 void hudLeaderboard::Update() {
-    constexpr uint32_t kLeftTrigger = 1, kRightTrigger = 2;
     m_reader.Update();
     Advance(kFrameSeconds);
 
     FlashLock lock(this);
     swfCONTEXT* const movie = GetFlashContext();
-    for (const PadView& pad : lbl_82619AF0) {
+    for (const rage::ioPad& pad : g_ioPads) {
         if (!pad.m_bConnected) {
             continue;
         }
-        if ((pad.m_buttons & kLeftTrigger) != 0) {
+        if ((pad.m_buttons & rage::ioPad::LEFT_TRIGGER) != 0) {
             ShowPreviousPage();
-        } else if ((pad.m_buttons & kRightTrigger) != 0) {
+        } else if ((pad.m_buttons & rage::ioPad::RIGHT_TRIGGER) != 0) {
             ShowNextPage();
         }
     }
