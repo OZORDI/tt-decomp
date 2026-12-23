@@ -340,7 +340,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         player->m_unk1D8 = -1;
     }
     CallVirtual(player->m_pMessageHandler, 3);
-    player->m_creature->Reset(rage::phLevel_Current(), rage::phSimulator_Current());
+    phUpdateObject& object = *player->m_creature;
+    object.Reset(rage::phLevel_Current(), rage::phSimulator_Current());
     player->UpdateServeSpeed();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);

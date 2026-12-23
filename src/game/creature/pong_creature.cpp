@@ -152,7 +152,8 @@ pongCreature::~pongCreature() {
 
 /** pongCreature::Draw @ 0x820C6358 | size: 0x1C. With the identity matrix. */
 void pongCreature::Draw(int bucket) {
-    DrawMatrix(reinterpret_cast<const phMat44*>(g_identityMatrix), bucket);
+    phUpdateObject& object = *this;
+    object.DrawMatrix(reinterpret_cast<const phMat44*>(g_identityMatrix), bucket);
 }
 
 /**

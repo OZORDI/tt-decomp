@@ -128,7 +128,8 @@ void pongPlayer_Update1(pongPlayer* player) {
     pongPlayer_UpdateUnk1954(player, isPreMatch || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
         player->m_unk1988 = 1;
-    player->m_creature->FinishUpdate();
+    phUpdateObject& creature = *player->m_creature;
+    creature.FinishUpdate();
 }
 
 // The name is from its debug string.
