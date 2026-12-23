@@ -53,6 +53,7 @@
 #include <stdint.h>
 
 #include "localized_text.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
@@ -63,16 +64,6 @@ struct datRefCounted;
 struct creditsData;       // game/match/pong_ui_data.hpp
 struct creditsSettings;   // game/match/pong_ui_data.hpp
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudRenderable — interface for anything the draw buckets can hold
-//   RTTI name pongRenderable; vtable 0x82032404 (slot 0 pure, slot 1 empty).
-// ─────────────────────────────────────────────────────────────────────────────
-class hudRenderable {
-public:
-    virtual void Draw(int pass) = 0;    // [0] called with 0 at every known site
-    virtual void PrepareDraw() {}       // [1] called when added to a draw bucket
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FlashMovieInfo — how a screen wants its movie loaded (0x20 bytes)
@@ -105,7 +96,7 @@ struct FlashMovieInfo {
 // Owns a loaded movie file and a running instance of it (the flash context).
 // Implementation: hud_flash_base.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
-class hudFlashBase : public rage::datBase, public hudRenderable {
+class hudFlashBase : public rage::datBase, public pongRenderable {
 public:
     hudFlashBase();                         //     @ 0x822EAC88
     ~hudFlashBase() override;               // [0] @ 0x822EAD38 (body 0x822EAD88)
@@ -144,12 +135,9 @@ public:
     void GetElement(const rage::swfVALUE& array, int index, rage::swfVALUE& value);
     void SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value);
 
-    // hudRenderable, +0x04
+    // pongRenderable, +0x04. The sort key is 0; screens set 1, 4 or 8.
     void Draw(int pass) override;           // renderable [0] @ 0x822EB380  size 0x890, not lifted
 
-    float m_unk08;                          // +0x08  0.0; screens set 1.0, 4.0 or 8.0
-    uint32_t m_unk0C;                       // +0x0C  0
-    int32_t m_unk10;                        // +0x10  -1
     uint8_t m_unk14[2];                     // +0x14
     uint32_t m_unk18[2];                    // +0x18
     uint32_t m_unk20[2];                    // +0x20

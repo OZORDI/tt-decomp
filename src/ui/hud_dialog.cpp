@@ -16,7 +16,7 @@
 hudDialog::hudDialog() {
     m_pMovieInfo = new FlashMovieInfo("Pong_Popups_001", 400, 0x1400);
     m_unk50 = 200.0f;
-    m_unk08 = 8.0f;
+    m_sortKey = 8.0f;
     m_unk60 = 0;
     m_bActive = 0;
 }

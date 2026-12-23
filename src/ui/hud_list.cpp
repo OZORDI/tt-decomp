@@ -32,7 +32,7 @@ hudList::hudList() {
     m_pMovieInfo = new FlashMovieInfo("list", 400, 0x1400);
     m_pMovieInfo->m_objectCount = 1000;
     m_unk50 = 200.0f;
-    m_unk08 = 1.0f;
+    m_sortKey = 1.0f;
 }
 
 /** hudList::~hudList @ 0x82304FE0 (scalar deleting wrapper at 0x82304F90) */

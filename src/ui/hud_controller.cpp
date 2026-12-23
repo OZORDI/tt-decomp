@@ -14,7 +14,7 @@
 hudController::hudController() {
     m_pMovieInfo = new FlashMovieInfo("controller", 400, 0x1400);
     m_unk50 = 200.0f;
-    m_unk08 = 6.0f;
+    m_sortKey = 6.0f;
 }
 
 /** hudController::~hudController @ 0x8231EEB8 (scalar deleting wrapper at 0x8231EE68) */

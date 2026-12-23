@@ -129,10 +129,7 @@ void FlashMovieInfo::AppendName(const char* text, int length) {
 
 /** hudFlashBase::hudFlashBase @ 0x822EAC88 | size: 0xAC */
 hudFlashBase::hudFlashBase()
-    : m_unk08(0.0f),
-      m_unk0C(0),
-      m_unk10(-1),
-      m_unk14{0, 0},
+    : m_unk14{0, 0},
       m_unk18{0, 0},
       m_unk20{0, 0},
       m_unk28{0, 0},
@@ -148,7 +145,11 @@ hudFlashBase::hudFlashBase()
       m_bReportButtons(1),
       m_unk56{0, 0},
       m_pMovieFile(nullptr),
-      m_pFlashContext(nullptr) {}
+      m_pFlashContext(nullptr) {
+    m_sortKey = 0.0f;
+    pongRenderable::m_unk08 = 0;
+    m_lightGroup = -1;
+}
 
 /**
  * hudFlashBase::~hudFlashBase @ 0x822EAD38, body @ 0x822EAD88 | size: 0x6C
@@ -288,9 +289,9 @@ void hudFlashBase::Draw() {
     pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
     if (buckets != nullptr && buckets->m_unk68 == 0) {
         PrepareQueuedDraw();
-        pongDrawBucket_AddEntry(buckets, static_cast<hudRenderable*>(this), buckets->m_uiBucketMask);
+        pongDrawBucket_AddEntry(buckets, static_cast<pongRenderable*>(this), buckets->m_uiBucketMask);
     } else {
-        static_cast<hudRenderable*>(this)->Draw(0);
+        static_cast<pongRenderable*>(this)->Draw(0);
     }
 }
 

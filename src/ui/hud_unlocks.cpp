@@ -71,7 +71,7 @@ hudUnlocks::hudUnlocks() {
     m_nameCapacity = 0;
     m_pMovieInfo = new FlashMovieInfo("unlockable", 2000, 0x1400);
     m_unk50 = 200.0f;
-    m_unk08 = 3.0f;
+    m_sortKey = 3.0f;
 }
 
 /** hudUnlocks::~hudUnlocks @ 0x823151D0 (scalar deleting wrapper at 0x82315180) */

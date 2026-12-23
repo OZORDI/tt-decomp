@@ -9,16 +9,18 @@
 #include "../ui/hud.hpp"
 
 /** [vtable @ 0x8205B0EC], 0x28 bytes. Derives from pongRenderable, which has the first members. */
-class pongScreenCapture : public hudRenderable {
+class pongScreenCapture : public pongRenderable {
 public:
+    pongScreenCapture() {                   // inlined in the original
+        m_sortKey = 2.0f;
+        m_unk08 = 0;
+        m_lightGroup = -1;
+    }
     void Draw(int pass) override;           // [0] @ 0x822ED968
 
     /** Starts, fades and ends the picture. @ 0x822ED7B8 */
     void Update();
 
-    float m_unk04 = 2.0f;           // +0x04
-    int32_t m_unk08 = 0;            // +0x08
-    int32_t m_unk0C = -1;           // +0x0C
     bool m_bActive = false;         // +0x10
     bool m_bVisible = false;        // +0x11
     bool m_bCut = true;             // +0x12  no fade, once

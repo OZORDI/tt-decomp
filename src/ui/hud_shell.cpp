@@ -12,7 +12,7 @@
 hudShell::hudShell() {
     m_pMovieInfo = new FlashMovieInfo("shell", 400, 0x1400);
     m_unk50 = 200.0f;
-    m_unk08 = 7.0f;
+    m_sortKey = 7.0f;
     m_bAnimating = false;
     m_unk61 = true;
 }

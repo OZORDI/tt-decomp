@@ -10,6 +10,8 @@
 #include "game/cutscene/cutscene_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/network/pong_net.hpp"
+#include "game/network/pong_network.hpp"
 #include "pong_overlays.hpp"
 #include "pong_states_internal.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
@@ -21,7 +23,6 @@
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pLiveManager;                    // @ 0x8271A7B0
-extern void* g_pPongNet;                        // @ 0x8271A328
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 extern void* g_pLevelMgr;                       // @ 0x82606564
@@ -40,8 +41,6 @@ extern "C" {
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                // @ 0x82566C40
 }
 
-void SetMemberPolicies(void* liveManager);      // @ 0x823B2FD8  of the network session
-void WaitForOtherMachine(void* net) __asm__("_pg_1888_g");      // @ 0x82391888  until it has loaded, too
 
 /** Gives the second of two equal players another costume. @ 0x82189DD8 */
 extern void plrPlayerMgr_9DD8_p33(void* playerManager, int slot);
@@ -82,40 +81,6 @@ struct BallView {
 
     uint8_t m_unk00[0x7C];
     Model* m_pModel;                // +0x7C
-};
-
-struct NetLoadingView {
-    enum { STATE_LOADING = 1 };
-
-    uint8_t m_unk00[0x2C];
-    bool m_bThreadActive;           // +0x2C  the thread that keeps the connection alive while the game loads
-    uint8_t m_unk2D[0x0B];
-    void* m_hThreadLock;            // +0x38  semaphore
-    void* m_hThreadStart;           // +0x3C  semaphore
-    int32_t m_loadingState;         // +0x40
-    uint8_t m_unk44[8];
-    bool m_bLoading;                // +0x4C
-
-    void StartThread() {
-        if (m_bThreadActive) {
-            rage_debugLog("attempting to start thread when it is already running");
-            return;
-        }
-        sysThread_WaitTimeout(m_hThreadLock, kWaitForever);
-        m_bThreadActive = true;
-        sysIpcReleaseSema(m_hThreadLock, 1, nullptr);
-        sysIpcReleaseSema(m_hThreadStart, 1, nullptr);
-    }
-    void StopThread() {
-        if (!m_bThreadActive) {
-            rage_debugLog("attempting to stop thread when it is already stopped");
-            return;
-        }
-        sysThread_WaitTimeout(m_hThreadStart, kWaitForever);
-        sysThread_WaitTimeout(m_hThreadLock, kWaitForever);
-        m_bThreadActive = false;
-        sysIpcReleaseSema(m_hThreadLock, 1, nullptr);
-    }
 };
 
 DrawBucketManagerView* GetDrawBuckets() {
@@ -232,13 +197,13 @@ void pongLoadingContext::BeginLoading() {
     }
 
     if (g_pGameData->IsOnlineMatch()) {
-        NetLoadingView* const net = static_cast<NetLoadingView*>(g_pPongNet);
-        net->m_bLoading = true;
-        net->m_loadingState = NetLoadingView::STATE_LOADING;
+        pongnet::PongNet* const net = pongnet::PongNet::Get();
+        net->m_isSpectatorLoading = true;
+        net->m_loadingState = pongnet::PongNet::kLoadingStarted;
         if (g_pLiveManager != nullptr) {
             SetMemberPolicies(g_pLiveManager);
         }
-        net->StartThread();
+        net->m_loadingThread.Start();
     }
 
     const int playerCount = g_pGameData->m_playerCount;
@@ -273,13 +238,13 @@ void pongLoadingContext::EndLoading() {
     PrepareLevel();
 
     if (g_pGameData->IsOnlineMatch()) {
-        NetLoadingView* const net = static_cast<NetLoadingView*>(g_pPongNet);
-        net->StopThread();
-        net->m_bLoading = false;
+        pongnet::PongNet* const net = pongnet::PongNet::Get();
+        net->m_loadingThread.Stop();
+        net->m_isSpectatorLoading = false;
         if (g_pLiveManager != nullptr) {
             SetMemberPolicies(g_pLiveManager);
         }
-        WaitForOtherMachine(g_pPongNet);
+        pongnet::PongNet::Get()->WaitForLoading();
     }
     SendContextMessage(MESSAGE_LOADING_DONE, kMessageTargetsUi, 0, 0);
 

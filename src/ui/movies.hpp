@@ -47,8 +47,13 @@ struct gdMovieData : public xmlDataNode {
 };
 
 /** A video.  [vtable @ 0x82060A8C] */
-class pongMovie : public hudRenderable {
+class pongMovie : public pongRenderable {
 public:
+    pongMovie() {                           //      inlined in the original
+        m_sortKey = 0.0f;
+        m_unk08 = 0;
+        m_lightGroup = -1;
+    }
     void Draw(int pass) override;           // [0]  @ 0x82316E80
     virtual ~pongMovie() {}                 // [2]  @ 0x82316FA0
     /** Selects the file for this console and fits the picture to the screen. */
@@ -80,9 +85,6 @@ public:
     virtual void QueueDraw() = 0;           // [21]
     virtual void DrawFrame() = 0;           // [22]
 
-    float m_sortKey = 0.0f;                 // +0x004
-    int32_t m_unk08 = 0;                    // +0x008
-    int32_t m_lightGroup = -1;              // +0x00C
     char m_fileName[0x100];                 // +0x010
 };
 

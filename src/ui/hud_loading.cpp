@@ -94,7 +94,7 @@ hudLoadingScreen::hudLoadingScreen() {
     m_pCharacterNames = nullptr;
     m_characterNameCount = 0;
     m_characterNameCapacity = 0;
-    m_unk08 = 1.0f;
+    m_sortKey = 1.0f;
     m_bDrawPortraits = false;
     m_bReadyToContinue = false;
     m_tip = -1;

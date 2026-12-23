@@ -50,7 +50,7 @@ void LoadFact(const char* prefix, const char* characterName, char (&text)[Size])
 /** hudCharViewScreen::hudCharViewScreen @ 0x82320A20 | size: 0x100. The texts are not cleared. */
 hudCharViewScreen::hudCharViewScreen() {
     m_pMovieInfo = new FlashMovieInfo("charviewer", 500, 0x1400);
-    m_unk08 = 1.0f;
+    m_sortKey = 1.0f;
 }
 
 /** hudCharViewScreen::~hudCharViewScreen @ 0x82320B70 | size: 0x6C */
