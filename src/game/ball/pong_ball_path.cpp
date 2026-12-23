@@ -26,7 +26,6 @@ extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType
 extern void  util_6470(void* to, const void* from);                                  // @ 0x821E6470
 extern void  game_3860(void* gameState, int unused, const char* caller);             // @ 0x821D3860  clears the prediction
 extern bool  game_1B98_h(void* simulator, uint32_t levelIndex);                      // @ 0x822C1B98
-extern void  game_AD58(void* audio, float impactSquared, int collision, const vec3* position, int soundIndex);  // @ 0x8228AD58
 extern int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                   // @ 0x821D8990
 extern int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first);    // @ 0x821D8A30
 extern void  PostGameMessagef(int messageId, int flags, const char* format, ...);    // @ 0x8225E480
@@ -762,21 +761,21 @@ void BallPath_UpdateBall() {
     alignas(16) vec3 velocity;
     velocity.x = velocity.y = velocity.z = 0.0f;
     CallVirtual(ball, 4, &velocity);
-    const auto playImpact = [&](int collision) {
+    const auto playImpact = [&](pongBallCollision collision) {
         const float speed   = std::fabs(velocity.y);
         const float impulse = CallVirtual<float>(GuestPtr<void>(ball->m_pArchetype), 7) * speed * 2.0f;
-        game_AD58(GuestPtr<void>(ball->m_pAudio), impulse * impulse, collision, &ball->m_position, 0);
+        GuestPtr<pongBallAudio>(ball->m_pAudio)->PreImpact(impulse * impulse, collision, &ball->m_position, 0);
     };
     if (isHighest)
         PostGameMessage(11, 0x40, 0, nullptr);
     if (isBounce) {
         nop_8240E6D0("Sending msgBall::kBounceTable%s now(%f)", isServerSideBounce ? "A" : "B", MatchTime());
         PostGameMessage(isServerSideBounce ? 1 : 2, 0x40, 0, nullptr);
-        playImpact(2);
+        playImpact(BALL_HIT_TABLE);
     }
     if (hitsNet) {
         PostGameMessage(7, 0x40, 0, nullptr);
-        playImpact(3);
+        playImpact(BALL_HIT_NET);
     }
     if (leavesTableEnd)
         PostGameMessage(13, 0x40, 0, nullptr);

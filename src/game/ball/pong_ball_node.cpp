@@ -412,7 +412,7 @@ void gmBallNode::Reset() {
     FieldAt<uint32_t>(GuestPtr<void>(instance->m_pArchetype), 0x14) = 0;
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != 0)
-        FieldAt<uint32_t>(GuestPtr<void>(instance->m_pAudio), 0x32C) = 0;
+        GuestPtr<pongBallAudio>(instance->m_pAudio)->m_contactFrame = 0;
     game_3860(g_pBallPredictManager, 1, "gmBallNode::Reset");
 
     m_fadeEnd      = 1.0f;
@@ -505,14 +505,14 @@ void gmBallNode::Update() {
     const pongBallInstance* const sounding = BallInstance();
     if (sounding->m_pAudio != 0) {
         auto* const audio = GuestPtr<pongBallAudio>(sounding->m_pAudio);
-        if (FieldAt<uint8_t>(audio, 0x338))
-            SetSoundPosition(audio->m_soundB, sounding->m_position);
+        if (audio->m_unk338)
+            SetSoundPosition(audio->m_rollSound, sounding->m_position);
         if (g_ballSoundOffsetEnabled) {
             alignas(16) vec3 position = sounding->m_position;
-            position.x += FieldAt<float>(audio, 0x314);
-            SetSoundPosition(audio->m_soundA, position);
+            position.x += audio->m_spinOffset;
+            SetSoundPosition(audio->m_spinSound, position);
         } else {
-            SetSoundPosition(audio->m_soundA, sounding->m_position);
+            SetSoundPosition(audio->m_spinSound, sounding->m_position);
         }
     }
 

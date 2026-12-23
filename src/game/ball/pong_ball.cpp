@@ -36,8 +36,6 @@ extern "C" void rage_free(void* memory);                                     // 
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
 extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 extern void game_D248(void* cameraData, const float* sample);            // @ 0x821CD248  appends to the camera data's 900-entry ring
-extern void game_AD58(void* audio, float impactSquared, int collision,
-                      const vec3* position, int soundIndex);             // @ 0x8228AD58  plays the impact sound
 
 namespace {
 
@@ -214,7 +212,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
         break;
 
     case BALL_HIT_PLAYER: {
-        const float threshold = GuestPtr<pongBallAudio>(m_pAudio)->m_unk310 * 0.0001f;  // @ 0x82079B18
+        const float threshold = GuestPtr<pongBallAudio>(m_pAudio)->m_playerImpact * 0.0001f;  // @ 0x82079B18
         const int target      = IsOnSideOf(1, contactZ) ? 1 : 0;
         PostGameMessage(impactSquared > threshold ? 9 : 8, 1 << target, 0, nullptr);
         break;
@@ -252,7 +250,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
             nop_8240E6D0("got a material that isn't a pongSurface::PONG_MATERIAL material: %s", name);
         }
     }
-    game_AD58(GuestPtr<void>(m_pAudio), impactSquared, collision, &m_position, soundIndex);
+    GuestPtr<pongBallAudio>(m_pAudio)->PreImpact(impactSquared, collision, &m_position, soundIndex);
 }
 
 /**
@@ -432,15 +430,15 @@ void pongBallAudio::Destruct() {
         rage_free(GuestPtr<void>(m_pItems));
     }
 
-    FieldAt<uint32_t>(m_soundA, 0) = kSoundVtable;
-    audControl_Destructor(m_soundA);
-    FieldAt<uint32_t>(m_soundB, 0) = kSoundVtable;
-    audControl_Destructor(m_soundB);
-    audControl_Destructor(m_soundC);  // the original leaves this vtable alone
-    FieldAt<uint32_t>(m_soundD, 0) = kSoundVtable;
-    audControl_Destructor(m_soundD);
-    FieldAt<uint32_t>(m_soundE, 0) = kSoundVtable;
-    audControl_Destructor(m_soundE);
+    FieldAt<uint32_t>(m_spinSound, 0) = kSoundVtable;
+    audControl_Destructor(m_spinSound);
+    FieldAt<uint32_t>(m_rollSound, 0) = kSoundVtable;
+    audControl_Destructor(m_rollSound);
+    audControl_Destructor(m_focusSound);  // the original leaves this vtable alone
+    FieldAt<uint32_t>(m_paddleSound, 0) = kSoundVtable;
+    audControl_Destructor(m_paddleSound);
+    FieldAt<uint32_t>(m_impactSound, 0) = kSoundVtable;
+    audControl_Destructor(m_impactSound);
     m_pVtable = kDatBaseVtable;
 }
 

@@ -139,21 +139,47 @@ static_assert(offsetof(gmBallRobot, m_pLauncherB) == 0x23C, "gmBallRobot layout"
 struct pongBallAudio {
     uint32_t m_pVtable;            // +0x000
     uint8_t  _pad004[0x0C];        // +0x004
-    uint8_t  m_soundE[0xA0];       // +0x010  audControl, as are the next four
-    uint8_t  m_soundD[0xA0];       // +0x0B0
-    uint8_t  m_soundC[0x50];       // +0x150
-    uint8_t  m_soundB[0xA0];       // +0x1A0
-    uint8_t  m_soundA[0xD0];       // +0x240
-    float    m_unk310;             // +0x310  1/10000 of it is the least impact for the loud player cue
-    uint8_t  _pad314[4];           // +0x314
+    uint8_t  m_impactSound[0xA0];  // +0x010  audControl3d, as are the other sounds except for m_focusSound
+    uint8_t  m_paddleSound[0xA0];  // +0x0B0
+    uint8_t  m_focusSound[0x50];   // +0x150  audControl: replaces m_paddleSound for the focused player
+    uint8_t  m_rollSound[0xA0];    // +0x1A0  many contacts one after the other
+    uint8_t  m_spinSound[0xA0];    // +0x240
+    float    m_minimumDistance;    // +0x2E0  of all sounds but the spin
+    float    m_maximumDistance;    // +0x2E4
+    float    m_spinMinimumDistance;  // +0x2E8
+    float    m_spinMaximumDistance;  // +0x2EC
+    float    m_spinRolloff;        // +0x2F0
+    float    m_smashImpact;        // +0x2F4  1/10000 of it is the least impact for this sound, as for the next two
+    float    m_hardImpact;         // +0x2F8
+    float    m_mediumImpact;       // +0x2FC
+    float    m_unk300;             // +0x300
+    float    m_unk304;             // +0x304
+    float    m_unk308;             // +0x308
+    float    m_unk30C;             // +0x30C
+    float    m_playerImpact;       // +0x310  1/10000 of it is the least impact for the loud player cue
+    float    m_spinOffset;         // +0x314  along X, from the ball to the sound of its spin
     int32_t  m_itemCount;          // +0x318
-    uint32_t m_pItems;             // +0x31C  array of owned pointers
+    uint32_t m_pItems;             // +0x31C  array of owned strings: names of the materials, from ballsounds.list
+    int32_t  m_highContacts;       // +0x320  above the table: contacts right after the last one
+    uint8_t  m_isRolling;          // +0x324
+    uint8_t  _pad325[3];           // +0x325
+    int32_t  m_tableContacts;      // +0x328  since the last contact with something else
+    int32_t  m_contactFrame;       // +0x32C  last contact with the table or the level
+    uint32_t m_netFrame;           // +0x330  last contact with the net
+    uint32_t m_playerFrame;        // +0x334  last contact with a player
+    uint8_t  m_unk338;             // +0x338
 
+    pongBallAudio* Construct();            // @ 0x8228A7D8
     pongBallAudio* ScalarDtor(int flags);  // [0] @ 0x8228ABE0
     void Destruct();                       // @ 0x8228AC30
+    /** Plays the sound of a contact; `collision` is a pongBallCollision. False if there is none. */
+    bool PreImpact(float impactSquared, int32_t collision, const vec3* position, int32_t material);  // @ 0x8228AD58
+    void PlayPaddle(const vec3* position, int32_t slot);                    // @ 0x8228B6D0
+    void PlayRobotLaunch(const vec3* position);                             // @ 0x8228BC88
+    void PlaceSpin(int32_t slot, const vec3* position, bool isAfterLaunch);  // @ 0x8228BD58
 };
-static_assert(offsetof(pongBallAudio, m_unk310) == 0x310, "pongBallAudio layout");
-static_assert(offsetof(pongBallAudio, m_pItems) == 0x31C, "pongBallAudio layout");
+static_assert(offsetof(pongBallAudio, m_playerImpact) == 0x310, "pongBallAudio layout");
+static_assert(offsetof(pongBallAudio, m_unk338) == 0x338, "pongBallAudio layout");
 
 /** pongBallHit  [vtable @ 0x820573A8] */
 struct pongBallHit {
