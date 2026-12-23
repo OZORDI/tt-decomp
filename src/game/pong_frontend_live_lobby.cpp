@@ -17,7 +17,7 @@
 #include "network/pong_net_messages_session.hpp"
 #include "network/pong_net_session_gamers.hpp"
 #include "network/pong_net_singles_client.hpp"
-#include "network/voice_manager.hpp"
+#include "rage/network/rl_voice.hpp"
 #include "ui/localized_text.hpp"
 
 using namespace frontendLive;
@@ -190,19 +190,14 @@ int pongFrontendLive::GetVoiceIcon(pongLiveManager::Gamer* gamer) {
     if (gamer == nullptr || (!pongnet::IsGamerConnected(gamer) && gamer != user)) {
         return VOICE_NONE;
     }
-    VoiceManager* const voices = g_pVoiceManager;
-    if (!voices->IsTalker(gamer)) {
+    rage::rlVoice* const voice = g_pVoice;
+    if (!voice->IsTalker(gamer)) {
         return VOICE_NONE;
     }
-    if (gamer != user && voices->IsMuted(user->GetId(), gamer->GetId())) {
+    if (gamer != user && voice->IsMuted(user->GetId(), gamer->GetId())) {
         return VOICE_MUTED;
     }
-    if (!voices->m_isRunning) {
-        return VOICE_SILENT;
-    }
-    const int isTalking = gamer->GetLocalIndex() >= 0 ? voices->m_pEngine->IsLocalTalking(static_cast<uint32_t>(gamer->GetLocalIndex()))
-                                              : voices->m_pEngine->IsRemoteTalking(gamer->GetId().m_id);
-    return isTalking != 0 ? VOICE_TALKING : VOICE_SILENT;
+    return voice->IsTalking(gamer) ? VOICE_TALKING : VOICE_SILENT;
 }
 
 /** pongFrontendLive::ShowVoice @ 0x82300220 | size: 0x68 */

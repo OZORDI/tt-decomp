@@ -83,7 +83,7 @@ void pongAttractContext::OnMessage(const pongMessage* message) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongAttractState::onCreate @ 0x823057E8 | size: 0x18, shared with the other screens */
-void pongAttractState::onCreate(int) {
+void pongAttractState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

@@ -8,6 +8,7 @@
 
 #include "game/ball/pong_paddle.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "game/data/gd_net_data.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/resource_memory.hpp"
 
@@ -18,7 +19,7 @@ extern void* g_pCharDataMgr;                                         // @ 0x8271
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
-static int32_t s_unk82606530 = 0;    // @ 0x82606530  added to the version of the paddles; nothing sets it
+extern "C" int32_t g_paddleVersion;     // @ 0x82606530  "PropPaddle" in versions.xml
 
 // ── plrPropMgr ──────────────────────────────────────────────────────────────
 
@@ -87,7 +88,14 @@ void plrPropMgr::Reset() {
     }
 }
 
-// TODO: plrPropMgr::GetPaddleName @ 0x823D48A0 looks up gdCrData::m_paddleAssetName in the gdPropDataMgr.
+/** plrPropMgr::GetPaddleName @ 0x823D48A0 | size: 0x90 (was game_48A0) */
+void plrPropMgr::GetPaddleName(int character, const char** outName) const {
+    const void* const characterData =
+        pongGuest::ReadGuestPtr<void>(pongGuest::ReadGuestPtr<void>(g_pCharDataMgr, 0x18), 4 * character);
+    const gdCrData* const creature = pongGuest::ReadGuestPtr<gdCrData>(characterData, 0x2C);
+    const gdAssetData* const asset = g_pPropDataMgr->GetAsset(g_pPropDataMgr->FindAsset(creature->m_paddleAssetName));
+    *outName = dynamic_cast<const gdPropData*>(asset)->m_pEntityName;
+}
 
 /** plrPropMgr::LoadPaddle @ 0x823D4930 | size: 0x158 (was ref_fi_4930) */
 void plrPropMgr::LoadPaddle(int slot, int character) {
@@ -116,7 +124,7 @@ void plrPropMgr::LoadPaddle(int slot, int character) {
     }
     if (m_pPaddles[slot] == nullptr) {
         m_pPaddles[slot] = pongPaddle::Load(m_pPaddleBuffers[slot], m_paddleBufferSize, path,
-                                            s_unk82606530 + kPaddleVersion);
+                                            g_paddleVersion + kPaddleVersion);
     }
     m_paddleCharacters[slot] = character;
     rage_debugLog("paddle resource load complete");

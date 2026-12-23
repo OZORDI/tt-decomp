@@ -5,7 +5,7 @@
 #include "game/drill/drill_internal.hpp"
 
 struct pongPlayer;
-bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);  // @ 0x82194648  a spin button is held while the swing still runs
+extern bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);  // @ 0x82194648
 
 namespace {
 
@@ -64,8 +64,7 @@ void pongDrillCharging::Update(float seconds) {
     }
 
     const drillPlayerView* const player = ActivePlayer();
-    if (!IsFocusHit(LastHit(player->m_playerIndex))
-        && pongPlayer_IsSpinTooEarly(reinterpret_cast<const pongPlayer*>(player))) {
+    if (!IsFocusHit(LastHit(player->m_playerIndex)) && pongPlayer_IsSpinTooEarly(reinterpret_cast<const pongPlayer*>(player))) {
         m_pendingCharge = m_pChargingConfig->m_chargePerFrame + m_pendingCharge;
     }
 

@@ -7,7 +7,7 @@
 #include "xact2_system.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" void aud_A138(const char* format, ...);       // @ 0x823DA138, formats the message and then loops forever
+[[noreturn]] void rage_FatalError(const char* format, ...);  // @ 0x823DA138
 
 namespace rage {
 
@@ -243,7 +243,7 @@ bool xact2Sound::Prime(int32_t bank, int32_t cue) {
         }
     } else {
         if (result == kOutOfMemory) {
-            aud_A138("[xact2Sound] Unable to prepare cue %d from bank %d! OUT OF MEMEORY!!!!", cue, bank);
+            rage_FatalError("[xact2Sound] Unable to prepare cue %d from bank %d! OUT OF MEMEORY!!!!", cue, bank);
         }
         rage_DebugLog("[xact2Sound] Unable to prepare cue %d from bank %d!", cue, bank);
     }

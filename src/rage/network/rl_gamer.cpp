@@ -91,6 +91,7 @@ void rlGamer::PresenceWorker::Run() {
 
 // ── rlGamer ─────────────────────────────────────────────────────────────────
 
+/** rlGamer::rlGamer @ 0x82368DA0 | size: 0x108 */
 rlGamer::rlGamer() { m_name[0] = '\0'; }
 
 /** rlGamer::~rlGamer @ 0x82368EF8 | size: 0x80 */

@@ -70,6 +70,7 @@ set(SOURCES
     src/xam/video.c
     src/xam/session.c
     src/xam/voice.c
+    src/xam/xhv.cpp
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
     src/xam/xam_utils.c
@@ -124,6 +125,10 @@ set(SOURCES
     src/rage/rmptx/rm_ptx_emitter.cpp
     src/rage/rmptx/rm_ptx_system.cpp
     src/rage/mesh/msh_mesh.cpp
+    src/rage/mesh/msh_strips.cpp
+    src/rage/mesh/msh_mesh_serialize.cpp
+    src/rage/mesh/msh_optimize.cpp
+    src/rage/mesh/msh_serializer.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/dat_parser.cpp
@@ -169,7 +174,6 @@ set(SOURCES
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/pgStreamer.cpp
     src/rage/io/save_game.cpp
-    src/rage/io/token_stream_fields.cpp
     src/rage/parser/par_element.cpp
     src/rage/parser/par_manager.cpp
     src/rage/parser/par_member.cpp
@@ -181,8 +185,6 @@ set(SOURCES
     src/rage/parser/par_stream_out_xml.cpp
     src/rage/parser/par_structure.cpp
     src/rage/parser/par_tree.cpp
-    src/rage/render_loop.c
-    src/rage/scene_render.c
     src/rage/network/hsm.cpp
     src/rage/network/rl_gamer.cpp
     src/rage/network/rl_qos_query.cpp
@@ -213,7 +215,9 @@ set(SOURCES
     src/rage/network/sn_session_states.cpp
     src/rage/swf.cpp
     src/rage/core/timer.cpp
+    src/rage/core/demo_check.cpp
     src/rage/core/rage_core_utils.cpp
+    src/rage/core/sh_shell.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp
     src/rage/animation/anim_channel.cpp
@@ -279,6 +283,7 @@ set(SOURCES
     src/game/data/gd_game_data.cpp
     src/game/data/gd_game_data_managers.cpp
     src/game/data/gd_itz_data.cpp
+    src/game/data/gd_input_seq.cpp
     src/game/data/gd_unlock_conditions.cpp
     src/game/data/gd_char_data.cpp
     src/game/data/gd_char_emotion.cpp
@@ -414,6 +419,7 @@ set(SOURCES
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
+    src/game/misc/asset_versions_load.cpp
     src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
@@ -431,6 +437,8 @@ set(SOURCES
     src/game/network/msg_xact_bank.cpp
     src/game/network/msg_xact_cue.cpp
     src/game/network/msg_xact_engine.cpp
+    src/game/network/msg_xact_engine_api.cpp
+    src/game/network/msg_xact_limits.cpp
     src/game/network/msg_xact_prepare.cpp
     src/game/network/msg_xact_selector.cpp
     src/game/network/msg_xact_sound.cpp
@@ -442,10 +450,11 @@ set(SOURCES
     src/game/network/net_io_misc.cpp
     src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
-    src/game/network/pongLiveManager.cpp
     src/game/network/pong_live_gamers.cpp
+    src/game/network/pong_live_manager.cpp
     src/game/network/pong_live_session_events.cpp
     src/game/network/pong_live_sessions.cpp
+    src/game/network/pong_live_stats.cpp
     src/game/network/pong_gamer.cpp
     src/game/network/pong_net_ack.cpp
     src/game/network/pong_net_averager.cpp
@@ -460,8 +469,12 @@ set(SOURCES
     src/game/network/pong_net_round_robin_data.cpp
     src/game/network/pong_net_spectate_request.cpp
     src/game/network/pong_net_statistics.cpp
+    src/rage/network/rl_achievement.cpp
+    src/rage/network/rl_friends_reader.cpp
+    src/rage/network/rl_gamer_profile.cpp
     src/rage/network/rl_stats_reader.cpp
     src/rage/network/rl_stats_writer.cpp
+    src/rage/network/rl_voice.cpp
     src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
     src/game/network/pong_presence.cpp
@@ -573,6 +586,8 @@ set(SOURCES
     src/game/match/pong_ui_data.cpp
     src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
+    src/game/pong_shell.cpp
+    src/game/pong_shell_states.cpp
     src/game/match/spectator_match.cpp
     src/game/match/spectator_match_states.cpp
     src/game/match/singles_match.cpp

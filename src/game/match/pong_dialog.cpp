@@ -35,7 +35,7 @@ bool CanDialogCover(int state) {
 }
 
 // gameLoop +0x1ED, set while a dialog is open.
-uint8_t& IsDialogOpen() {
+bool& IsDialogOpen() {
     return g_pShell->m_bDialogOpen;
 }
 
@@ -146,7 +146,7 @@ pongDialogState::~pongDialogState() {
 }
 
 /** pongDialogState::onCreate @ 0x8230CC88 | size: 0x18 */
-void pongDialogState::onCreate(int) {
+void pongDialogState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

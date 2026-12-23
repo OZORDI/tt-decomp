@@ -11,6 +11,9 @@
 #include "game/network/pong_net_averager.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_presence.hpp"
+#include "rage/network/rl_achievement.hpp"
+#include "rage/network/rl_friends_reader.hpp"
+#include "rage/network/rl_gamer_profile.hpp"
 #include "rage/network/rl_qos_query.hpp"
 #include "rage/network/rl_schema.hpp"
 #include "rage/network/rl_session_finder.hpp"
@@ -31,32 +34,30 @@ struct pongMatchProperties;
  * The sessions of the game (the match, and those who watch), the users of this console and what is read
  * from Xbox Live about them.
  */
-class pongLiveManager {
+class pongLiveManager : public pongMessageSink {
 public:
     using Gamer = ::Gamer;
+    static constexpr int kAchievementCount = 29;   // of the game
 
-    /** XACHIEVEMENT_DETAILS of the Xbox libraries. */
-    struct Achievement {
-        enum { FLAG_ACHIEVED = 0x20000 };
+    /** Gives a gamer of this console a picture for his profile. */
+    class PictureWriter {
+    public:
+        bool IsPending() const { return m_state != kIdle; }
+        /** Starts to write a picture. Nothing tells the game about a failure. */
+        void Write(int controller, int32_t pictureId);
+        /** Notices the end of a write. */
+        void Update();
 
-        uint32_t m_id;                  // +0x00
-        uint32_t m_texts[3];            // +0x04  guest pointers to the label and two descriptions
-        uint32_t m_imageId;             // +0x10
-        uint32_t m_gamerscore;          // +0x14
-        uint32_t m_timeAchieved[2];     // +0x18
-        uint32_t m_flags;               // +0x20
+    private:
+        enum State : int32_t { kIdle = 0, kPending = 1 };
+
+        State m_state = kIdle;          // +0x00
+        XOVERLAPPED m_overlapped = {};  // +0x04
     };
-    /** Achievements of the gamer at one controller, as read from the console. */
-    struct AchievementList {
-        int32_t m_count;                // +0x00
-        uint32_t m_unk04;               // +0x04
-        Achievement* m_pAchievements;   // +0x08
-        uint8_t m_unk0C[0x4C];          // +0x0C
-    };
-    /** Things a gamer has earned and the console has not been told yet. */
+    /** Pictures that a gamer has earned and the console has not been told yet. */
     struct PendingPictures {
         int32_t m_ids[2];               // +0x00
-        int32_t m_count;                // +0x08
+        int32_t m_count = 0;            // +0x08
     };
 
     /** pongLiveManager::SessionManager, vtable @ 0x8206E65C, 0x17D4 bytes. The gamers are of the class Gamer. */
@@ -67,7 +68,12 @@ public:
             void (*m_pFunction)(pongLiveManager* manager, Gamer* gamer) = nullptr;   // +0x00
             uint32_t m_unk04;                                                        // +0x04
             pongLiveManager* m_pManager = nullptr;                                   // +0x08
-            void (*m_pCall)(const GamerCallback* callback, Gamer* gamer);            // +0x0C
+            void (*m_pCall)(const GamerCallback* callback, Gamer* gamer);            // +0x0C  not set without a manager
+
+            GamerCallback() = default;
+            /** @ 0x823B3E58 */
+            GamerCallback(pongLiveManager* manager, void (*function)(pongLiveManager* manager, Gamer* gamer))
+                : m_pFunction(manager != nullptr ? function : nullptr), m_unk04(0), m_pManager(manager), m_pCall(&Call) {}
 
             /** Does nothing without a function. */
             void operator()(Gamer* gamer) const {
@@ -75,10 +81,23 @@ public:
                     m_pCall(this, gamer);
                 }
             }
+
+        private:
+            /** @ 0x823999E0 */
+            static void Call(const GamerCallback* callback, Gamer* gamer) {
+                callback->m_pFunction(callback->m_pManager, gamer);
+            }
         };
 
         SessionManager();                       // @ 0x823A9C60
         ~SessionManager() override;             // [0] @ 0x823AA048, body @ 0x823A9D48
+
+        void Init(uint16_t port);               // inlined in the original
+        void Shutdown();                        // @ 0x823A9DA8
+        void SetCallbacks(const GamerCallback& onNewGamer, const GamerCallback& onDeleteGamer) {
+            m_onNewGamer = onNewGamer;
+            m_onDeleteGamer = onDeleteGamer;
+        }
 
     private:
         rage::snGamer* NewGamer(const netGamerId& id, const char* name, const rage::rlPeerAddress& address,
@@ -86,7 +105,7 @@ public:
         void DeleteGamer(rage::snGamer* gamer) override;                    // [2] @ 0x823A9F80
 
         rage::atPoolBase* m_pGamerPool = nullptr;   // +0x02E4
-        int32_t m_maxGamers = 0;                // +0x02E8  set by pongLiveManager::Init
+        int32_t m_maxGamers = 0;                // +0x02E8
         int32_t m_gamerCount = 0;               // +0x02EC  of other consoles
         uint8_t m_memory[0x1400];               // +0x02F0  for the sessions
         sysMemSimpleAllocator m_allocator;      // +0x16F0  for m_memory
@@ -94,36 +113,72 @@ public:
         GamerCallback m_onDeleteGamer;          // +0x17C4
     };
     struct Session {
-        uint32_t m_unk00;               // +0x00
+        int32_t m_index;                // +0x00
         int32_t m_ownPlayer;            // +0x04
         Gamer* m_pGamers[32];           // +0x08  by number
         bool m_isUsed;                  // +0x88
         int32_t m_unk8C;                // +0x8C  2: agreed on, 3: failed; the same for the next one
         int32_t m_unk90;                // +0x90
+
+        Session() { Reset(); }
+        void Reset() {
+            m_index = -1;
+            m_ownPlayer = -1;
+            m_isUsed = false;
+            m_unk8C = 0;
+            m_unk90 = 0;
+            for (Gamer*& gamer : m_pGamers) {
+                gamer = nullptr;
+            }
+        }
     };
     /** A session that somebody on another console has opened. */
     using FoundSession = rage::rlSessionDetail;
     /** Result of a measurement. */
     struct PingReport {
         rage::rlQosQuery::Report m_report;  // +0x00
-        bool m_hasSucceeded;            // +0x10
-        bool m_isDone;                  // +0x11
+        bool m_hasSucceeded = false;    // +0x10
+        bool m_isDone = false;          // +0x11
     };
     /** Achievements that a user has earned and the console has not been told yet. */
     struct PendingAchievements {
-        int32_t m_ids[29];              // +0x00
-        int32_t m_count;                // +0x74
+        int32_t m_ids[kAchievementCount];   // +0x00
+        int32_t m_count = 0;            // +0x74
     };
     /** Which of the users have to be allowed to play online. */
     struct OnlineCheck {
-        bool m_needsLive;               // +0x00  they must also be signed in to Xbox Live
-        bool m_users[4];                // +0x01
+        bool m_needsLive = false;       // +0x00  they must also be signed in to Xbox Live
+        bool m_users[4] = {};           // +0x01
     };
-    /** One of the leaderboards that are read. The original has a rage::rlConcreteStatsView here. */
-    struct StatsReadView : rage::rlStatsView {
-        uint32_t m_unk1C;               // +0x1C  most likely the id of the column
+    /** The leaderboards that are read, elements of m_statsViews. */
+    enum StatsRead {
+        kReadSkillA,
+        kReadSkillB,
+        kReadWeeklyWins,
+        kReadYearlyWins,
+        kReadWeeklyLosses,
+        kReadYearlyLosses,
+        kReadWeeklyWins8,       // tournaments of eight players
+        kReadYearlyWins8,
+        kReadWeeklyWins4,       // tournaments of four players
+        kReadYearlyWins4,
+        kReadTournamentWeeklyLosses,
+        kReadTournamentYearlyLosses,
+        kStatsReadCount,
     };
-    static constexpr int kStatsReadCount = 12;
+    enum StatsReadMode : int32_t {
+        kNoStatsRead = 0,
+        kExhibitionStats = 1,
+        kTournamentStats = 2,
+    };
+    /** Leaderboards that are read together, with the memory for the results. */
+    template <int Count> struct StatsReadGroup {
+        rage::rlStatsView* m_pViews[Count];     // +0x00
+        void* m_pBuffer = nullptr;              // +0x04 * Count
+        int32_t m_bufferSize = -1;              // +0x04 * Count + 4
+
+        void AllocateBuffer();                  // inlined in the original
+    };
     /** An invitation or a friend's session that a user wants to join. */
     struct JoinRequest {
         rage::rlSessionInfo m_session;  // +0x00
@@ -145,11 +200,20 @@ public:
     static constexpr int kMaxNumbers = 32;      // of a session
     static constexpr int kMaxSpectators = 100;
 
-    pongLiveManager();                          // @ 0x823AA128, TODO: not decompiled
-    virtual ~pongLiveManager();                 // [0] @ 0x823AAE40, body @ 0x823AAF98, TODO: not decompiled
-    void Init();                                // @ 0x823AB5A0, TODO: not decompiled
-    void Shutdown();                            // @ 0x823ABFC0, TODO: not decompiled
-    void Update();                              // @ 0x823AC3E8, TODO: not decompiled
+    /** Those who have watched the match. */
+    struct SpectatorCache {
+        netCachedPlayer m_players[kMaxSpectators];   // +0x0000
+        int32_t m_count = 0;            // +0x15E0
+
+        SpectatorCache() = default;     // @ 0x823B37D0
+    };
+
+    pongLiveManager();                          // @ 0x823AA128
+    ~pongLiveManager() override;                // [0] @ 0x823AAE40, body @ 0x823AAF98
+    void OnMessage(const pongMessage* message) override;   // [1] @ 0x823B22B8
+    void Init();                                // @ 0x823AB5A0
+    void Shutdown();                            // @ 0x823ABFC0
+    void Update();                              // @ 0x823AC3E8
 
     // ── sessions ──
     /** Looks for sessions that fit; the results go to m_found. @ 0x823AD528 */
@@ -241,6 +305,18 @@ public:
     static void OnDeleteGamer(pongLiveManager* manager, Gamer* gamer);    // @ 0x823AFC78
     static void OnPlayerCache(void* manager, bool isReceived, int connection, rage::netBitBuffer* buffer);   // @ 0x823B0560
 
+    // ── what else is ready, see pong_live_manager.cpp ──
+    void OnFinderEvent(rage::snSessionFinder* finder, rage::snFinderNotifyCode code,
+                       rage::snNotifyBase* notification);                                         // @ 0x823B2D18
+    void OnPing(rage::rlQosQuery* query, rage::rlQosQuery::NotifyCode code,
+                const rage::rlQosQuery::Report* report);                                          // @ 0x823B2EE8
+    void OnProfileRead(rage::rlGamerProfileReader* reader, rage::rlGamerProfileReader::NotifyCode code, void*);
+    void OnAchievementsRead(rage::rlAchievementReader* reader, rage::rlAchievementReader::NotifyCode code, void*);
+    void OnAchievementWritten(rage::rlAchievementWriter*, rage::rlAchievementWriter::NotifyCode, void*) {}
+    void OnFriendsRead(rage::rlFriendsReader* reader, rage::rlFriendsReader::NotifyCode code, void*);
+    /** Takes over the leaderboards. @ 0x823B0D38, see pong_live_stats.cpp */
+    void OnStatsRead(rage::rlStatsReader* reader, rage::rlStatsReader::NotifyCode code, void*);
+
     /** Gives a gamer a number, which can be -1. @ 0x823ADAC0 */
     void SetGamerNumber(int session, int number, Gamer* gamer);
     void AddSpectator(Gamer* gamer);
@@ -257,47 +333,62 @@ public:
         return gamer == nullptr || !gamer->m_sessions[session].m_isMember;
     }
 
+    /** Chooses the leaderboards and gets the memory for them. @ 0x823B05C8, see pong_live_stats.cpp */
+    void InitStatsReads();
+    /** Starts to read or to write what is due for a gamer of this console. Inlined in the original. */
+    void StartRequests(int controller);
+    void StartStatsRead();                      // inlined in the original
+    void RemoveUnusedGamers();                  // inlined in the original
+    void ResetSessions();                       // inlined in the original
+
     rage::snSession::Notifier::NotifyHandler m_sessionHandlers[2];   // +0x00004
     SessionManager m_sessionManager;            // +0x00034
-    OnlineCheck* m_pOnlineCheck;                // +0x01808
-    uint8_t m_unk0180C[4];
+    OnlineCheck* m_pOnlineCheck = nullptr;      // +0x01808
     rage::snSessionFinder m_finder;             // +0x01810
-    uint8_t m_unk12538[0x18];
+    rage::snSessionFinder::Notifier::NotifyHandler m_finderHandler;   // +0x12538
     FoundSession m_found[kMaxFound];            // +0x12550
-    int32_t m_foundCount;                       // +0x17050
-    int32_t m_searchState;                      // +0x17054  1: running, 2 and 3: over
+    int32_t m_foundCount = 0;                   // +0x17050
+    int32_t m_searchState;                      // +0x17054  1: running, 2 and 3: over; set by Init()
     rage::rlQosQuery m_pingQueries[kMaxFound];  // +0x17058  of the sessions in m_found
     PingReport m_pingReports[kMaxFound];        // +0x184A8
-    uint8_t m_unk18890[0x18DA0 - 0x18890];
+    rage::rlQosQuery::Notifier::NotifyHandler m_pingHandlers[kMaxFound];   // +0x18890
+    rage::rlGamer::Notifier::NotifyHandler m_gamerHandlers[kMaxGamers];    // +0x18D40
     Gamer m_gamers[kMaxGamers];                 // +0x18DA0
-    bool m_needsProfile[kMaxGamers];            // +0x1B920  these are set by OnGamerEvent
-    uint8_t m_unk1B924[0x1BFB8 - 0x1B924];
+    // What has to be read or written, and the objects that do it. Init() sets the flags and the buffers,
+    // OnGamerEvent the flags that something has to be read.
+    bool m_needsProfile[kMaxGamers];            // +0x1B920
+    bool m_hasNewSettings[kMaxGamers];          // +0x1B924  they have to be written
+    rage::rlGamerProfileReader::Notifier::NotifyHandler m_profileHandlers[kMaxGamers];   // +0x1B928
+    rage::rlGamerProfileReader m_profileReaders[kMaxGamers];     // +0x1B988
+    rage::rlGamerProfileWriter m_profileWriters[kMaxGamers];     // +0x1BAA8
+    rage::rlAchievementReader::Notifier::NotifyHandler m_achievementHandlers[kMaxGamers];   // +0x1BEF8
+    rage::rlAchievementWriter::Notifier::NotifyHandler m_awardHandlers[kMaxGamers];         // +0x1BF58
     bool m_needsAchievements[kMaxGamers];       // +0x1BFB8
-    uint8_t m_unk1BFBC[0x24];
-    AchievementList m_achievements[4];          // +0x1BFE0
-    uint8_t m_unk1C140[0x12C];
+    rage::rlAchievementReader m_achievementReaders[kMaxGamers];  // +0x1BFBC
+    rage::rlAchievementWriter m_achievementWriters[kMaxGamers];  // +0x1C11C
+    uint8_t* m_pAchievementBuffers[kMaxGamers];                  // +0x1C25C  for the readers
     PendingAchievements m_pendingAchievements[kMaxGamers];   // +0x1C26C
-    uint8_t m_unk1C44C[0x60];
+    rage::rlFriendsReader::Notifier::NotifyHandler m_friendsHandlers[kMaxGamers];   // +0x1C44C
     bool m_needsFriends[kMaxGamers];            // +0x1C4AC
-    uint8_t m_unk1C4B0[0x1D0];
-    PendingPictures m_pendingPictures[4];       // +0x1C680
-    uint8_t m_unk1C6B0[0x18];
-    int32_t m_unk1C6C8;                         // +0x1C6C8  1 before the leaderboards are shown
-    uint8_t m_unk1C6CC[0x1CD20 - 0x1C6CC];
+    rage::rlFriendsReader m_friendsReaders[kMaxGamers];          // +0x1C4B0
+    PictureWriter m_pictureWriters[kMaxGamers]; // +0x1C600
+    PendingPictures m_pendingPictures[kMaxGamers];   // +0x1C680
+    rage::rlStatsReader::Notifier::NotifyHandler m_statsHandler;   // +0x1C6B0
+    int32_t m_statsReadMode;                    // +0x1C6C8  StatsReadMode; set before the leaderboards are shown
+    rage::rlStatsReader m_statsReader;          // +0x1C6D0
     rage::rlStatsWriter m_statsWriter;          // +0x1CD20
-    StatsReadView m_statsViews[kStatsReadCount];   // +0x1D9F0  see StatsRead in pongLiveManager.cpp
-    uint8_t m_unk1DB70[0x48];
+    rage::rlConcreteStatsView<4, 1> m_statsViews[kStatsReadCount];   // +0x1D9F0  see StatsRead
+    StatsReadGroup<6> m_exhibitionReads;        // +0x1DB70
+    StatsReadGroup<8> m_tournamentReads;        // +0x1DB90
     Session m_sessions[2];                      // +0x1DBB8  of the match, and of those who watch
     netPlayerCache m_gamerCache;                // +0x1DCE0
-    netCachedPlayer m_spectators[kMaxSpectators];   // +0x1DEA8
-    int32_t m_spectatorCount;                   // +0x1F488
-    uint8_t m_unk1F48C[4];
+    SpectatorCache m_spectatorCache;            // +0x1DEA8
     pongPresence m_presence;                    // +0x1F490  what friends see of the users
     int32_t m_opponentPlayer;                   // +0x1F4B4  number in the first session, -1 without one
     JoinRequest m_joinRequest;                  // +0x1F4B8
     TimeDifferenceHistory m_roundTrips;         // +0x1F520  of the messages that set the lobby clock
     bool m_hasJoinRequest;                      // +0x1F5E4
-    bool m_hasSessionTime;                      // +0x1F5E5  the lobby clock is that of the host
+    bool m_hasSessionTime = false;              // +0x1F5E5  the lobby clock is that of the host
     SessionMessageRequester* m_pRequester;      // +0x1F5E8  asks for the state of the tournament
 
     /** Null when there is no such session. Expanded inline in the original. */
@@ -315,7 +406,12 @@ public:
 };
 #if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
 static_assert(offsetof(pongLiveManager, m_pOnlineCheck) == 0x1808, "pongLiveManager layout");
+static_assert(offsetof(pongLiveManager, m_profileWriters) == 0x1BAA8, "pongLiveManager layout");
+static_assert(offsetof(pongLiveManager, m_pendingAchievements) == 0x1C26C, "pongLiveManager layout");
+static_assert(offsetof(pongLiveManager, m_pictureWriters) == 0x1C600, "pongLiveManager layout");
+static_assert(offsetof(pongLiveManager, m_statsReader) == 0x1C6D0, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_statsViews) == 0x1D9F0, "pongLiveManager layout");
+static_assert(offsetof(pongLiveManager, m_sessions) == 0x1DBB8, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_gamers) == 0x18DA0, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_joinRequest) == 0x1F4B8, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_pRequester) == 0x1F5E8, "pongLiveManager layout");

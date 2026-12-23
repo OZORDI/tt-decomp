@@ -8,6 +8,8 @@
 #include <cstdarg>
 #include <cstring>
 
+extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+
 // Broadcast list. globals.c names the arrays by content.
 extern "C" {
 extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of sinks
@@ -137,6 +139,110 @@ void pongContextBase::CallHook22() {
 // ctxManager
 // ─────────────────────────────────────────────────────────────────────────────
 
+ctxManager::ctxManager(int32_t capacity)
+    : m_capacity(capacity), m_ppContexts(new pongContextBase*[static_cast<size_t>(capacity)]) {}
+
+/** ctxManager::~ctxManager @ 0x82229FC0 | size: 0x7C — forgets the overlays; the list of contexts is not freed. */
+ctxManager::~ctxManager() {
+    for (Overlay& overlay : m_overlays) {
+        overlay = Overlay();
+    }
+}
+
+/** ctxManager::Update @ 0x8222AB48 | size: 0x1F8 */
+void ctxManager::Update() {
+    if (m_pLeavingContext != nullptr && m_pLeavingContext->m_state == pongContextBase::READY) {
+        m_pLeavingContext = nullptr;
+    }
+
+    if (m_pendingOperation != OPERATION_NONE) {
+        pongContextBase* oldContext = nullptr;
+        switch (m_pendingOperation) {
+        case OPERATION_REPLACE:
+            oldContext = m_ppContexts[m_top];
+            m_ppContexts[m_top] = m_pPendingContext;
+            break;
+        case OPERATION_PUSH:
+            if (m_top > -1) {
+                oldContext = m_ppContexts[m_top];
+            }
+            ++m_top;
+            m_ppContexts[m_top] = m_pPendingContext;
+            break;
+        case OPERATION_POP:
+            oldContext = m_ppContexts[m_top];
+            m_ppContexts[m_top] = nullptr;
+            --m_top;
+            if (m_top > -1) {
+                m_ppContexts[m_top]->RequestState(pongContextBase::SHOWN);
+            }
+            break;
+        default:
+            nop_8240E6D0("invalid operation set: %d", m_pendingOperation);
+            break;
+        }
+        if (m_pPendingContext != nullptr) {
+            m_pPendingContext->RequestState(pongContextBase::SHOWN);
+        }
+        if (oldContext != nullptr) {
+            oldContext->RequestState(pongContextBase::READY);
+            if (oldContext->m_requestedState != pongContextBase::LEAVING) {
+                oldContext->ApplyRequestedState();
+            } else if (m_pLeavingContext == nullptr) {
+                m_pLeavingContext = oldContext;
+            }
+        }
+        m_pendingOperation = OPERATION_NONE;
+        m_pPendingContext = nullptr;
+    }
+
+    for (int i = 0; i <= m_top; ++i) {
+        m_ppContexts[i]->ApplyRequestedState();
+    }
+    if (m_pLeavingContext != nullptr) {
+        if (m_pLeavingContext->m_state == pongContextBase::READY) {
+            m_pLeavingContext = nullptr;
+        } else {
+            m_pLeavingContext->ApplyRequestedState();
+        }
+    }
+}
+
+/** ctxManager::UpdateOverlays @ 0x8222AE20 | size: 0x60 */
+void ctxManager::UpdateOverlays() {
+    for (int i = 0; i < m_overlayCount; ++i) {
+        if (m_overlays[i].m_bVisible) {
+            m_overlays[i].m_pContext->Update();
+        }
+    }
+}
+
+/** Part of shShell::Update. */
+void ctxManager::UpdateAll() {
+    Update();
+    for (int i = 0; i <= m_top; ++i) {
+        if (m_ppContexts[i]->IsVisible()) {
+            m_ppContexts[i]->Update();
+        }
+    }
+    if (m_pLeavingContext != nullptr) {
+        m_pLeavingContext->Update();
+    }
+    UpdateOverlays();
+}
+
+/** Part of shShell::BeginRender. */
+void ctxManager::DrawContexts() {
+    for (int i = 0; i <= m_top; ++i) {
+        if (m_ppContexts[i]->IsVisible()) {
+            m_ppContexts[i]->Draw();
+        }
+    }
+    if (m_pLeavingContext != nullptr) {
+        m_pLeavingContext->Draw();
+    }
+}
+
 /** ctxManager::DrawOverlays @ 0x8222AE80 | size: 0x60 */
 void ctxManager::DrawOverlays() {
     for (int i = 0; i < m_overlayCount; ++i) {
@@ -218,7 +324,7 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...) 
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongStateBase::Create @ 0x82222D48 | size: 0x1C */
-void pongStateBase::Create(void* machine, int argument) {
+void pongStateBase::Create(void* machine, void* argument) {
     m_pMachine = machine;
     onCreate(argument);
 }

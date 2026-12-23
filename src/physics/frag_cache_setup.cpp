@@ -11,7 +11,7 @@
 #include "ph_level.hpp"
 #include "ph_rope.hpp"
 #include "ph_world.hpp"
-#include "game/network/pong_network_helpers.hpp"
+#include "rage/data/bit_set.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/event/evt_player.hpp"
 
@@ -87,8 +87,8 @@ void fragCacheEntry::CreateDamage(const fragState* from) {
         memcpy(phGuestPtr(m_state.m_pDamageHealth), phGuestPtr(from->m_pDamageHealth), healthCount * sizeof(float));
         return;
     }
-    phGuestPtr<pongnet_misc::TimedBitSet>(m_state.m_pMissingGroups)->Resize(type->m_groupCount);
-    phGuestPtr<pongnet_misc::TimedBitSet>(m_state.m_pMissingChildren)->Resize(type->m_childCount);
+    phGuestPtr<rage::BitSet>(m_state.m_pMissingGroups)->Resize(type->m_groupCount);
+    phGuestPtr<rage::BitSet>(m_state.m_pMissingChildren)->Resize(type->m_childCount);
     for (int i = 0; i < healthCount; i++) {
         phGuestPtr<float>(m_state.m_pDamageHealth)[i] = 1.0f;
     }

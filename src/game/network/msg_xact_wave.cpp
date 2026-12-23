@@ -315,8 +315,7 @@ void WaveInstance::ReleasePlayEvent() {
 
 /** WaveBank::RoundUpToSector @ 0x82457EF8 | size: 0x70 */
 int32_t WaveBank::RoundUpToSector(uint32_t size) {
-    const uint32_t sectorSize = GetSectorSize(this);
-    return static_cast<int32_t>((size + sectorSize - 1) / sectorSize * sectorSize);
+    return static_cast<int32_t>((size + GetSectorSize(this) - 1) / GetSectorSize(this) * GetSectorSize(this));
 }
 
 // Computed in both functions below. XMA with six channels uses three streams,

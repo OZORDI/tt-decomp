@@ -419,12 +419,12 @@ fragTypeLayout* fragType_LoadByName(const char* name) {
     fiStreamBuf* tuneStream = fiStreamBuf_OpenAll(&g_assetManager, tuneName, "tune", 1, true);
     g_assetManager.m_folderDepth--;
     nop_8240E6D0("\x1b[34mRegenerating fragment type %s", folder);
-    phTokenizerStorage tokenizer;
-    phTokenizerStorage tuneTokenizer;
-    tokenizer.Init("fragment.type", stream);
+    rage::fiAsciiTokenizer tokenizer;
+    rage::fiAsciiTokenizer tuneTokenizer;
+    tokenizer.Start("fragment.type", stream);
     if (tuneStream != nullptr) {
         nop_8240E6D0("\x1b[34m...found tuning data %s", tuneName);
-        tuneTokenizer.Init(folder, tuneStream);
+        tuneTokenizer.Start(folder, tuneStream);
     }
 
     char path[0x100];

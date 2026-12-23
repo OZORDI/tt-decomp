@@ -84,11 +84,12 @@ public:
     uint32_t            m_unk4C[4] = {};                    // +0x4C
     uint32_t            m_visiblePieces = ~0u;               // +0x5C  of the level, a bit for each
 
+    void LoadCrowd(const gdLevelData& level);               // @ 0x8237ED28
+
 private:
     /** Lets the judge point to the side of the player who gets a point. @ 0x8237EBC8 */
     void ShowPoint(const pongMessage* pMessage);
     void LoadAmbients(const gdLevelData& level);            // @ 0x8237E9F0
-    void LoadCrowd(const gdLevelData& level);               // @ 0x8237ED28
 };
 
 extern void* g_pAmbientMgr;     // @ 0x8260668C  fxAmbientMgr

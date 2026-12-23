@@ -55,11 +55,14 @@ extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* to
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
-extern pongBallInstance* cmOperatorCtor_F870_w(void* memory);                        // @ 0x8227F870  constructor
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
 extern void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // @ 0x820C3BC8
 extern void Matrix_Orthonormalize(float* matrix);  // @ 0x820C9220
+
+namespace rage {
+void* phInst_Construct(void* object);                                                // @ 0x822C8F70
+}
 
 namespace {
 
@@ -535,10 +538,24 @@ gmBallNode* gmBallNode::Construct() {
     return this;
 }
 
+/** pongBallInstance::pongBallInstance @ 0x8227F870 | size: 0x120 (was cmOperatorCtor_F870_w) */
+pongBallInstance* pongBallInstance::Construct() {
+    rage::phInst_Construct(this);
+    m_pVtable        = 0x8205700C;
+    m_pVtableB       = 0x82057094;
+    m_bLogCollisions = 0;
+    SetIdentity(m_lastMatrix);
+    void* const memory = cmOperatorCtor_Allocate(sizeof(pongBallAudio));
+    m_pAudio = memory != nullptr ? AddressOf(static_cast<pongBallAudio*>(memory)->Construct()) : 0;
+    m_bAllowActivation = 1;
+    AddMessageSink(&m_pVtableB, 0xA3);
+    return this;
+}
+
 /** gmBallNode::CreateInstance @ 0x82282430 | size: 0x68 */
 pongBallInstance* gmBallNode::CreateInstance() {
     void* memory = cmOperatorCtor_Allocate(sizeof(pongBallInstance));
-    return memory != nullptr ? cmOperatorCtor_F870_w(memory) : nullptr;
+    return memory != nullptr ? static_cast<pongBallInstance*>(memory)->Construct() : nullptr;
 }
 
 /** gmBallNode::SetTrails @ 0x82282010 | size: 0x100 */

@@ -25,10 +25,6 @@ constexpr uint32_t kContextGameType = 0x800A;     // X_CONTEXT_GAME_TYPE
 constexpr uint32_t kContextGameMode = 0x800B;     // X_CONTEXT_GAME_MODE
 constexpr uint32_t kSkillLeaderboard = 0xFFFF0000;   // X_STATS_VIEW_SKILL
 
-bool IsPendingResult(uint32_t result) {
-    return result == kErrorIoPending || result == kErrorIoIncomplete;
-}
-
 } // namespace
 
 /**

@@ -17,7 +17,7 @@ namespace rage {
 
 struct fiAsciiTokenizerState {
     void* m_pVTable;                       // Original +0x00; not dispatched by these methods.
-    std::uint32_t m_objectFlags;           // Original +0x04; legacy opaque word, not interpreted here.
+    const char* m_pFileName;               // Original +0x04; only for messages.
     std::int32_t m_lineNumber;             // Original +0x08; increments with 32-bit wraparound.
     fiStreamBuf* m_pInputStream;           // Original +0x0C; live host stream, not FILE* or a handle.
     std::int32_t m_currentChar;            // Original +0x10; lookahead, distinct from ReadChar's result.

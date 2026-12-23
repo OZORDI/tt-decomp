@@ -92,6 +92,39 @@ extern "C" DynArrayU32* stlVector_Constructor(DynArrayU32* array, std::uint32_t 
     return array;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Other template copies of the STL library (STLport) in the original
+//
+// The port gets them from std::vector and std::basic_string, so they have no
+// source here. Which member each one is follows from its code.
+//
+// std::vector, elements of 4 bytes (floats, pointers)
+//   vector(n, value)               0x8222EA28
+//   vector(const vector&)          0x8222EAB0
+//   operator=                      0x8222D150
+//   resize(n, value)               0x822330F0
+//   erase(first, last)             0x822331A8
+//   fill insert, room / no room    0x8222D7E8, 0x8222D278
+// std::vector, elements of 8 bytes: destructor 0x8222EB58, end test of its reverse loop 0x82234330
+// std::vector, elements of 12 bytes (mfRegistrationTrack::Point)
+//   resize(n, value)               0x82236E40
+//   fill insert, room / no room    0x822377E8, 0x82237618
+// std::vector, elements of 32 bytes (mfRootSample): push_back without room 0x82234210
+// std::vector, elements of 64 bytes (mfMatrix)
+//   resize(n, value)               0x8222CD98
+//   fill insert, room / no room    0x8222DAF0, 0x8222D958
+//   copy to new storage            0x8222DDD0
+// std::string
+//   basic_string(const char*)      0x8222CF40
+//   first storage                  0x8222CEB8
+//   construct from a range         0x8222D480
+//   assign from a range            0x8222CFA8
+//   append of a range              0x8222D5E8
+//   copy to new storage            0x8222DD78
+// std::wstring (the static strings "true" and "false" at 0x8262F2B8 and 0x8262F310)
+//                                  0x822DEFD0, 0x822DF060, 0x822DF1D0
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Compatibility aliases: no second copy of the allocation/overflow policy.
 extern "C" std::uint8_t* fiAsciiTokenizer_AllocateByteArray(void* allocatorContext, std::uint32_t count) {
     return static_cast<std::uint8_t*>(stlAllocator_AllocateUint8(allocatorContext, count));

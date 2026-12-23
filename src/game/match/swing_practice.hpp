@@ -31,7 +31,7 @@ public:
     enum { kDrillCount = 11 };
 
     ~gmLogicSwingPractice() override;                       // [0]  @ 0x82101F80, body 0x82101FD0
-    void CreateStates() override;                           // [8]  @ 0x821020D8
+    void CreateStates(void* argument) override;                           // [8]  @ 0x821020D8
     void onReset() override;                                // [10] @ 0x82102A58
     void OnBeforeUpdate() override;                         // [11] @ 0x82102A90
     bool onIsStateChangeOK(int state) override;             // [13] @ 0x82102B60

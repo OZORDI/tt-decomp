@@ -17,11 +17,12 @@ constexpr uint32_t kVtableListNode      = 0x82003DC8;
 constexpr uint32_t kVtableRpc           = 0x82004A4C;
 constexpr uint32_t kVtableRpcLink       = 0x82004A48;
 constexpr uint32_t kVtableWave          = 0x82005098;
+constexpr uint32_t kVtableScheduledEvent = 0x82004A34;
+constexpr uint32_t kVtablePlayEvent     = 0x82005590;
 
 constexpr uint32_t kMemTagRpcInstances = 0x20840053;
 constexpr uint32_t kMemTagWave         = 0x20848008;
 constexpr uint32_t kMemTagWaveEvent    = 0x2084800D;
-constexpr uint32_t kWaveEventSize      = 0x48;
 
 constexpr uint32_t kSlotRpcApply         = 0x00;
 constexpr uint32_t kSlotSoundGetRpcTable = 0x10;
@@ -257,6 +258,35 @@ void Sound::AddScheduled(ScheduledEvent* event) {
     event->m_link.InsertBefore(position);
 }
 
+/** ScheduledEvent::ConstructBase @ 0x824526E8 | size: 0x54 */
+void ScheduledEvent::ConstructBase(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                                   bool isInWaveList) {
+    InitListNode(m_link, kVtableScheduledEvent);
+    m_pEngine = engine;
+    m_pData = data;
+    m_pReference = reference;
+    m_pWave = wave;
+    m_time = 0;
+    m_unk18 = 0;
+    m_unk20 = 0;
+    m_endTime = 0;
+    m_flags = isInWaveList ? kEventInWaveList : 0;
+}
+
+/** PlayEvent::Construct @ 0x8245D3E8 | size: 0x70 */
+PlayEvent* PlayEvent::Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                                uint32_t unk38) {
+    ConstructBase(engine, wave, data, reference, false);
+    m_link.m_vtable = kVtablePlayEvent;
+    m_unk30 = 0;
+    m_unk34 = ReadUnaligned<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
+    m_unk38 = unk38;
+    m_unk3C[0] = 0;
+    m_unk3C[1] = 0;
+    m_unk3C[2] = 0;
+    return this;
+}
+
 /** ScheduledEvent::Cancel @ 0x824527C0 | size: 0xC0 */
 void ScheduledEvent::Cancel() {
     m_link.Unlink();
@@ -412,9 +442,8 @@ Result Wave::PrepareSingle(EventData* event, int32_t startTime) {
     m_eventCount = 1;
     m_pEvents = static_cast<GuestPtr<ScheduledEvent>*>(XMemAlloc(sizeof(GuestPtr<ScheduledEvent>), kMemTagGeneral));
     if (m_pEvents != nullptr) {
-        void* memory = XMemAlloc(kWaveEventSize, kMemTagWaveEvent);
-        m_pEvents[0] = static_cast<ScheduledEvent*>(
-            memory != nullptr ? msgMsgSink_D3E8_v12(memory, m_pEngine, this, event, 0, 0) : nullptr);
+        auto* playEvent = static_cast<PlayEvent*>(XMemAlloc(sizeof(PlayEvent), kMemTagWaveEvent));
+        m_pEvents[0] = playEvent != nullptr ? playEvent->Construct(m_pEngine, this, event, nullptr, 0) : nullptr;
         if (m_pEvents[0] != nullptr) {
             m_pPlayEvent = m_pEvents[0];
             const Result result = CallSlot<Result>(m_pPlayEvent, kSlotEventPrepare, startTime);

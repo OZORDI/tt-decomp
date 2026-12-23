@@ -520,7 +520,7 @@ void Unformat::OnEnter(int /*previousState*/) {
 // ── mcMemcardControl ────────────────────────────────────────────────────────
 
 /** mcMemcardControl::CreateStates @ 0x8221E628 | size: 0x488 — also loads the icon */
-void mcMemcardControl::CreateStates() {
+void mcMemcardControl::CreateStates(void* /*argument*/) {
     m_stateCount = STATE_COUNT;
     m_pStates = new pongnet::State*[STATE_COUNT]();
     m_pStates[STATE_IDLE] = new Idle;

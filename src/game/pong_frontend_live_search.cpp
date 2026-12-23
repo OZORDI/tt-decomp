@@ -330,11 +330,11 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         if (isJoined) {
             GetModes()->TakeOverFromProxy(pongnet::kRoundRobin);
             GetTournament()->Prepare(playerCount);
-            g_pLiveManager->m_unk1C6C8 = 1;
+            g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
         } else {
             GetModes()->Start(pongnet::kRoundRobin, NetworkClient::kHost);
             GetTournament()->Prepare(playerCount);
-            g_pLiveManager->m_unk1C6C8 = 2;
+            g_pLiveManager->m_statsReadMode = pongLiveManager::kTournamentStats;
         }
         if (!g_untimedRoundRobin.IsSet()) {
             g_pGameData->m_bTimedPoints = true;
@@ -351,7 +351,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         } else {
             GetModes()->Start(pongnet::kExhibition, NetworkClient::kHost);
         }
-        g_pLiveManager->m_unk1C6C8 = 1;
+        g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
         m_pMovie->SetInt("iCurrChooseModeSel", 0);
         if (properties.m_roundTime.m_value != 0) {
             g_pGameData->m_bTimedPoints = true;

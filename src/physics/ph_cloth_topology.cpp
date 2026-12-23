@@ -4,6 +4,7 @@
  */
 
 #include "ph_cloth_topology.hpp"
+#include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
 
@@ -13,6 +14,9 @@
 extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 extern "C" void  rage_free(void* memory);    // @ 0x820C00C0
 void phVec4Array_Allocate(uint32_t* array, int count);  // @ 0x822A2C08
+struct vec3;
+int  Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8
+void Matrix_PreMultiply(float* matrix, const float* transform);  // @ 0x820DECD8
 void xe_7C20(void* array, int count);  // sets the count of a vector array and allocates an empty one  @ 0x82247C20
 
 namespace rage {
@@ -52,6 +56,10 @@ template <class T> inline void Swap(T* elements, int a, int b) {
     const T first = elements[a];
     elements[a] = elements[b];
     elements[b] = first;
+}
+
+inline float Dot3(const phVec4& a, const float* b) {
+    return a.x * b[0] + a.y * b[1] + a.z * b[2];
 }
 
 inline float Larger(float a, float b) {
@@ -160,6 +168,75 @@ int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
         }
     }
     return edgeCount;
+}
+
+/** The polygon whose edge is nearest to a point, in the space of the bound. Of the two at that edge, the one facing it. */
+static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& point) {
+    const phPolygonLayout* const polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phVec4* const corners = phGuestPtr<const phVec4>(bound->m_pVertices);
+    float leastDistance = FLT_MAX;
+    int nearest = -1;
+    int nearestSide = -1;
+    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
+        const phPolygonLayout& polygon = polygons[i];
+        const int sideCount = polygon.m_vertex[3] != 0 ? 4 : 3;
+        for (int side = 0; side < sideCount; side++) {
+            if (!OwnsEdge(i, polygon.m_neighbour[side])) {
+                continue;
+            }
+            const phVec4& corner = corners[polygon.m_vertex[side]];
+            alignas(16) const phVec4 direction = corners[polygon.m_vertex[(side + 1) % sideCount]] - corner;
+            alignas(16) const phVec4 start = corner - point;
+            alignas(16) phVec4 offset;
+            Segment_ClosestToOrigin(reinterpret_cast<const vec3*>(&start), reinterpret_cast<const vec3*>(&direction),
+                                    reinterpret_cast<vec3*>(&offset));
+            offset = (offset + point) - point;
+            const float distance = sqrtf(phDot3(offset, offset));
+            if (distance < leastDistance) {
+                leastDistance = distance;
+                nearest = i;
+                nearestSide = side;
+            }
+        }
+    }
+    const phPolygonLayout& polygon = polygons[nearest];  // the original does not check for a bound without polygons
+    const int neighbour = polygon.m_neighbour[nearestSide];
+    if (neighbour != kNoClothIndex) {
+        const phVec4 offset = point - corners[polygon.m_vertex[nearestSide]];
+        const float height = Dot3(offset, polygon.m_normal);
+        if (height < Dot3(offset, polygons[neighbour].m_normal)) {
+            return neighbour;
+        }
+    }
+    return nearest;
+}
+
+/**
+ * xe_9F50 @ 0x82339F50 | size: 0x478
+ *
+ * Finds the polygon that each vertex is over. `matrix` is that of the bound. The original then goes through the edges
+ * of the polygons once more and tests how they are folded, but does nothing with the result.
+ */
+void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometryLayout* bound, const phMat44* matrix) {
+    const int vertexCount = mesh->m_positions.m_count;
+    if (mesh->m_pPolygonOfVertex == 0) {
+        phClothPolygonMap* const map = static_cast<phClothPolygonMap*>(rage_Alloc(sizeof(phClothPolygonMap)));
+        memset(map, 0, sizeof(*map));
+        mesh->m_pPolygonOfVertex = phGuestAddress(map);
+        phClothArray* const current = reinterpret_cast<phClothArray*>(&map->m_pCurrent);
+        SetCount(current, vertexCount, sizeof(uint16_t));  // @ 0x820FFF00
+        for (int i = 0; i < vertexCount; i++) {
+            Elements<uint16_t>(*current)[i] = 0;
+        }
+        SetCount(reinterpret_cast<phClothArray*>(&map->m_pStart), vertexCount, sizeof(int32_t));  // @ 0x8240A250
+    }
+    for (int i = 0; i < vertexCount; i++) {
+        const phVec4 point = phUnrotate(*matrix, Elements<phVec4>(mesh->m_positions)[i] - matrix->row[3]);
+        const int polygon = FindNearestPolygon(bound, point);
+        const phClothPolygonMap* const map = phGuestPtr<phClothPolygonMap>(mesh->m_pPolygonOfVertex);
+        phGuestPtr<uint16_t>(map->m_pCurrent)[i] = static_cast<uint16_t>(polygon);
+        phGuestPtr<uint32_t>(map->m_pStart)[i] = static_cast<uint32_t>(polygon);
+    }
 }
 
 /** phBoundTaperedCapsule_A3C8_p44 @ 0x8233A3C8 | size: 0x228 — exchanges the numbers of two vertices everywhere */
@@ -700,6 +777,89 @@ void phVerletCloth_BuildSecondEdges(phVerletCloth* cloth, const phClothTopology*
     }
     for (int i = 0; i < fillCount; i++) {
         SetFillEdge(phGuestPtr<phVerletEdge>(phVec4Array_Append(edges, 16)), i * 2, i * 2 + 1);
+    }
+}
+
+// =============================================================================
+// Reactions to a movement from outside
+// =============================================================================
+
+/** The bound of the archetype of an instance. */
+static void* GetBound(const void* inst) {
+    return phGuestPtr(FieldAt<uint32_t>(phGuestPtr(FieldAt<uint32_t>(inst, 0x04)), 0x0C));
+}
+
+/**
+ * fxHair_06E8_wrh @ 0x823406E8 | size: 0x190
+ *
+ * After the vertices were put somewhere else: tells the parts of the instance's bound that they have moved, and finds
+ * the polygons of the bound that the vertices are over now.
+ */
+void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
+    alignas(16) phMat44 matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};  // @ 0x825CB800
+    const void* const inst = phGuestPtr(cloth->m_pInst);
+    if (inst != nullptr && FieldAt<uint32_t>(inst, 0x04) != 0) {
+        void* bound = GetBound(inst);
+        if (bound != nullptr) {
+            if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE) {
+                const phBoundCompositeLayout* const composite = phLayout<phBoundCompositeLayout>(bound);
+                matrix = FieldAt<phMat44>(inst, 0x10);
+                Matrix_PreMultiply(&matrix.row[0].x,
+                                   &phGuestPtr<phMat44>(composite->m_pChildMatrices)[cloth->m_part].row[0].x);
+                phGuestVCall<1>(bound, 1);
+                for (int i = 0; i < cloth->m_collisionParts.m_count; i++) {
+                    const int part = Elements<int32_t>(cloth->m_collisionParts)[i];
+                    phGuestVCall<1>(phGuestPtr(phGuestPtr<uint32_t>(composite->m_pChildren)[part]), 1);
+                }
+            }
+            bound = GetBound(inst);
+            if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
+                bound = phGuestPtr(
+                    phGuestPtr<uint32_t>(phLayout<phBoundCompositeLayout>(bound)->m_pChildren)[cloth->m_part]);
+            }
+            phClothMesh_FindPolygons(phVerletCloth_GetMesh(cloth), phLayout<phBoundGeometryLayout>(bound), &matrix);
+        }
+    }
+    cloth->UpdateSphere();
+}
+
+/**
+ * game_1C88 @ 0x82341C88 | size: 0x2C0
+ *
+ * The normal of each vertex is the mean of the normals of the triangles around it, weighted by their areas. A triangle
+ * counts twice for each of its vertices, once for each edge.
+ */
+void phVerletCloth_CalcNormals(const phVerletCloth* cloth, phVec4* normals, const phClothTopology* topology) {
+    const int triangleCount = topology->m_triangleEdges.m_count;
+    const int vertexCount = cloth->m_vertexCount;
+    phVec4* const triangleNormals = static_cast<phVec4*>(__builtin_alloca(triangleCount * sizeof(phVec4)));
+    float* const counts = static_cast<float*>(__builtin_alloca(vertexCount * sizeof(float)));
+
+    const phVec4* const positions = phGuestPtr<const phVec4>(cloth->m_pPositions);
+    for (int i = 0; i < triangleCount; i++) {
+        const int32_t* const corners = &Elements<int32_t>(topology->m_triangleVertices)[i * 3];
+        const phVec4& origin = positions[corners[0]];
+        triangleNormals[i] = phCross3(positions[corners[1]] - origin, positions[corners[2]] - origin);
+    }
+    for (int i = 0; i < vertexCount; i++) {
+        counts[i] = 0.0f;
+        normals[i] = phSplat(0.0f);
+    }
+    for (int i = 0; i < cloth->m_edgeVertexCount; i++) {
+        const int32_t* const triangles = &Elements<int32_t>(topology->m_edgeTriangles)[i * 2];
+        const int32_t* const ends = &phGuestPtr<int32_t>(cloth->m_pEdgeVertices)[i * 2];
+        for (int side = 0; side < 2; side++) {
+            if (triangles[side] == kNoClothIndex) {
+                continue;
+            }
+            for (int end = 0; end < 2; end++) {
+                normals[ends[end]] = normals[ends[end]] + triangleNormals[triangles[side]];
+                counts[ends[end]] += 1.0f;
+            }
+        }
+    }
+    for (int i = 0; i < vertexCount; i++) {
+        normals[i] = phNormalize3(normals[i] * (1.0f / counts[i]));
     }
 }
 

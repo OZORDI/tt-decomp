@@ -474,8 +474,8 @@ Result Cue::GetProperties(CueProperties* properties) {
 }
 
 /** Cue::GetInstanceLimitData @ 0x8244F7B8 | size: 0x10 */
-uint8_t* Cue::GetInstanceLimitData() {
-    return &m_pData->m_instanceLimit;
+InstanceLimit* Cue::GetInstanceLimitData() {
+    return &m_pData->m_limit;
 }
 
 /** Cue::CheckInstanceLimit @ 0x8244F768 | size: 0x10 */
@@ -654,7 +654,7 @@ void Cue::StartFadeInInstant() {
 
 /** Cue::StartFadeIn @ 0x824564A0 | size: 0x20 */
 void Cue::StartFadeIn() {
-    m_fade.Start(Fade::kIn, m_pData->m_fadeInTime, m_pData->m_limitFlags & 3);
+    m_fade.Start(Fade::kIn, m_pData->m_limit.m_fadeInTime, m_pData->m_limit.Curve());
 }
 
 /** CueFade_OnFadeOutFinished @ 0x8244EF08 | size: 0x18 */

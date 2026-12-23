@@ -8,10 +8,11 @@
 
 #include "cal_movie_player.hpp"
 
+#include "graphics/d3d_device.hpp"
+
 extern "C" void DbgPrint(const char* format, ...);                             // @ 0x82585DCC
 extern "C" void Sleep(int milliseconds);                               // @ 0x82566C80
 extern "C" void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");        // @ 0x82566F48 - resumes a thread
-extern "C" void grcDevice_Release(void* device) __asm__("_rage_EAD8");         // @ 0x8235EAD8
 
 static const int32_t kResultFail = static_cast<int32_t>(0x80004005);            // E_FAIL
 static const int32_t kResultNotImplemented = static_cast<int32_t>(0x80004001);  // E_NOTIMPL
@@ -144,7 +145,7 @@ int32_t CCalMoviePlayer::SetDevice(void* device) {
         grcDevice_AddRef(device);
     }
     if (m_pDevice != nullptr) {
-        grcDevice_Release(m_pDevice);
+        D3DDevice_Release(static_cast<D3DDevice*>(m_pDevice));
         m_pDevice = nullptr;
     }
     m_pDevice = device;

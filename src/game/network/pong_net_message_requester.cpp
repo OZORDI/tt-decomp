@@ -137,7 +137,7 @@ SessionMessageRequester::SessionMessageRequester() {
 }
 
 /** SessionMessageRequester::CreateStates @ 0x823C9C40 | size: 0x140 */
-void SessionMessageRequester::CreateStates() {
+void SessionMessageRequester::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
     m_pStates[kIdle] = new StateIdle;

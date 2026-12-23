@@ -143,7 +143,7 @@ public:
     void OnMessage(const pongMessage* /*message*/) override {}
     ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through StateMachine 0x82166E38
     void Update() override;                               // [4]  @ 0x82165458
-    void CreateStates() override;                         // [8]  @ 0x82165468
+    void CreateStates(void* argument) override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558
     void onReset() override;                              // [10] @ 0x821655D8 (was OnReset)
     bool onIsStateChangeOK(int state) override;           // [13] @ 0x821655F0 (was CanTransition)
