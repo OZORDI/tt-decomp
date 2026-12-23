@@ -10,7 +10,11 @@ extern "C" void rage_free(void* block);                     // @ 0x820C00C0
 /** The original is 4 bytes. */
 class ConstString {
 public:
-    ConstString() = default;
+    ConstString() : m_pText(nullptr) {}
+    /** For a string in a loaded resource: only moves the pointer. */
+    template <class ResourceMap> explicit ConstString(const ResourceMap& map) {
+        map.Fixup(m_pText);
+    }
     ConstString(const ConstString&) = delete;
     ~ConstString() { rage_free(m_pText); }
 
@@ -23,5 +27,5 @@ public:
     }
     ConstString& operator=(const ConstString& other) { return *this = other.m_pText; }
 
-    char* m_pText = nullptr;
+    char* m_pText;
 };

@@ -55,7 +55,6 @@ extern pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player);        
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider);     // @ 0x8218EAA8
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
-// Not decompiled.
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
 
 namespace {
@@ -105,7 +104,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     HitTiming(player)->m_delay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
     pongPlayer_UpdateServeAndHit(player);
 
-    const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
+    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if (controlMode == 0 || player->m_unk1988 || pongPlayer_5B60_gen(player)) {
         static_cast<aiPlayer*>(player->m_pActionState)->Update();
         player->m_pOpponent->UpdatePhysicsAndSwingInput();
@@ -121,7 +120,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     const bool isLocalGame = g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) == 2;
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
-    if (MatchSlots()->m_unk014 <= 0) {
+    if (MatchSlots()->m_trainingType <= 0) {
         SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
     }
     pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
@@ -267,7 +266,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
 
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
-        if (FieldAt<uint8_t>(g_pGameData, 0x14D) && g_gameLogicType == 0) {
+        if (g_pGameData->m_unk14D && g_gameLogicType == 0) {
             const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }
@@ -469,7 +468,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
 
 /** pongPlayer_E038 @ 0x8218E038 | size: 0x140 (was game_E038). Also passes the side of the player on to the level. */
 void pongPlayer_E038(pongPlayer* player) {
-    const float target = FieldAt<uint8_t>(g_pGameData, player->m_inputSlotIdx * 0x24 + 0xC4) ? 1.0f : 0.0f;
+    const float target = g_pGameData->m_unkAC[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
     float value = player->m_unk1968;
     if (value < target) {
         value = __builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, value);
@@ -492,7 +491,7 @@ void pongPlayer_E038(pongPlayer* player) {
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
     if (!FieldAt<uint8_t>(g_pShell, 0x240))
-        return MatchSlots()->m_side[player->m_inputSlotIdx] != 0;
+        return MatchSlots()->m_unk40[player->m_inputSlotIdx] != 0;
     return !FieldAt<uint8_t>(g_pShell, 0x241)
-        && FieldAt<float>(MatchSlots()->m_pTransform[player->m_inputSlotIdx], 0x30) < 0.0f;
+        && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
 }

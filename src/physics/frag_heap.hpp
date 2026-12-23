@@ -128,8 +128,9 @@ struct fragPageHeap {
     static constexpr uint32_t kPageSize = 0x1C000;
     static constexpr uint32_t kPageCount = 64;
 
-    uint32_t m_pPools;  // +0x00  fragPagePool**
-    uint16_t m_count;   // +0x04
+    uint32_t m_pPools;    // +0x00  fragPagePool**
+    uint16_t m_count;     // +0x04
+    uint16_t m_capacity;  // +0x06
 
     /** @ 0x8212AD70. The original gets the page size and count, but uses constants. */
     void AddPool(uint32_t pageSize, uint32_t pageCount);

@@ -23,8 +23,6 @@ extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
 
 
-// Not decompiled.
-
 extern int32_t g_unk82606580;          // @ 0x82606580
 
 namespace {
@@ -218,7 +216,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
             const uint8_t isPending = 0;
-            pongSync_SetByte(reinterpret_cast<pongSyncByte*>(&player->m_deferredCall), &isPending);
+            pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_deferredCall), &isPending);
         }
     }
     vec3 angularVelocity;
@@ -245,7 +243,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         for (int32_t i = 0; i < contactCount && !isFound; ++i) {
             nop_8240E6D0("Trying out serve contact pos %d");
             const vec3 local = FindServeSet(serve, isLeft)->GetBallContactPosition(i);
-            const float* place = static_cast<const float*>(MatchSlots()->m_pTransform[player->m_inputSlotIdx]);
+            const float* place = MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx);
             vec3 position;
             position.x = __builtin_fmaf(place[0], local.x, __builtin_fmaf(place[8], local.z, place[4] * local.y)) + place[12];
             position.y = __builtin_fmaf(place[1], local.x, __builtin_fmaf(place[9], local.z, place[5] * local.y)) + place[13];
@@ -277,7 +275,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
 
     static_cast<pongSwingTracker*>(player->m_pSwingTracker)->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0),
                       FieldAt<float>(stats, 0x9C), player->m_playMode == 4,
-                      MatchSlots()->m_side[player->m_inputSlotIdx], shot->m_swingType == 3);
+                      MatchSlots()->m_unk40[player->m_inputSlotIdx], shot->m_swingType == 3);
     static_cast<pongSwingTracker*>(player->m_pSwingTracker)->ApplyAim(
-        &FieldAt<float>(MatchSlots()->m_pTransform[player->m_inputSlotIdx], 0x30));
+        &FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 }

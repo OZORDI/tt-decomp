@@ -7,7 +7,7 @@
 #include "anim_library.hpp"
 
 #include "game/creature/creature_internal.hpp"
-#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/message_names.hpp"
@@ -23,7 +23,7 @@ extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820D
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
-/** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
+/** Finds the id of a message by name, 0 if there is none. @ 0x8225EA68 */
 extern uint16_t GetMessageIdFromName(const char* messageName);
 
 
@@ -102,8 +102,8 @@ void pcrAnimEventFootAud::RegisterFields() {
  */
 void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const pongMover* mover = observer->m_creature->m_mover;
-    const CreatureSlots* slots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
-    const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
+    const gdGameData* slots = g_pGameData;
+    const float side = slots->m_unk40[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
     PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_inputZ, 0.0f,
                      side * mover->m_inputX, m_volume);

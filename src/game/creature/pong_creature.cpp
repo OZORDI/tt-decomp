@@ -12,7 +12,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "creature_internal.hpp"
-#include "creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "frag_type.hpp"
 #include "fx_cloth.hpp"
 #include "fx_hair.hpp"
@@ -60,7 +60,6 @@ extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes a
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
-// Not decompiled.
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
@@ -347,7 +346,8 @@ void pongCreature::Reset(void* world, void* scene) {
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
-    ((CreatureSlots*)g_pGameData)->m_creatureMatrix[m_playerIndex] = m_instance->m_matrix;
+    g_pGameData->m_pPlayerMatrices[m_playerIndex] =
+        reinterpret_cast<const rage::cmMatrix34*>(m_instance->m_matrix);
     m_unkC4 = 0;
     m_unkC5 = 0;
     m_unkE6 = 0;

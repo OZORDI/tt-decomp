@@ -18,8 +18,6 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t allocationTag);      // rage 
 extern "C" void XMemFree(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0 (was _locale_register)
 }
 
-extern void ph_ctor_32E8(void* object);                                               // @ 0x824832E8
-extern void set_3348(void* object, float value);                                      // @ 0x82483348
 extern void rage_4CD0(void* object);                                                  // @ 0x82484CD0
 extern void phObject_8BC0_w(void* streamContext);                                     // @ 0x82488BC0
 extern int32_t phObject_2588_w(void* entry);                                          // @ 0x82492588
@@ -54,6 +52,17 @@ void ReleaseReference(void* object) {
     VirtualSlot<ObjectMethod>(object, 2)(object);
 }
 
+/** @ 0x824832E8 (was ph_ctor_32E8) | size: 0x10. Destructor of the part at +0x7C; its base is a CCalObject. */
+void DestroyPart7C(void* part) {
+    FieldAt<uint32_t>(part, 0) = 0x82008308;
+    static_cast<rage::phInst*>(part)->InitVtableAndCleanup();
+}
+
+/** @ 0x82483348 (was set_3348) | size: 0x8 */
+void SetPart7CValue(void* part, float value) {
+    FieldAt<float>(part, 0x48) = value;
+}
+
 void LockObject(void* object) {
     VirtualSlot<ObjectMethod>(object, 3)(object);
 }
@@ -86,7 +95,7 @@ phObject* phObject::ScalarDestructor(uint32_t flags) {
     vtable = reinterpret_cast<void**>(static_cast<uintptr_t>(0x82008918));
     Shutdown();
     phObject_DestructorThunk(SubObject(this, 0xC8));
-    ph_ctor_32E8(SubObject(this, 0x7C));
+    DestroyPart7C(SubObject(this, 0x7C));
     static_cast<rage::phInst*>(SubObject(this, 0x38))->InitVtableAndCleanup();
     FieldAt<uint32_t>(this, 0x0C) = 0;    // ~CCalObject @ 0x824885C8
     if (flags & 1) {
@@ -353,10 +362,10 @@ int32_t phObject_33(phObject* object, uint32_t valueA, uint32_t valueB) {
 /**
  * phObject_34 @ 0x82488A20 | size: 0x28
  *
- * Passes the value to set_3348 for the object embedded at +0x7C.
+ * Passes the value to the object embedded at +0x7C.
  */
 int32_t phObject_34(void* object, float value) {
-    set_3348(SubObject(object, 0x7C), value);
+    SetPart7CValue(SubObject(object, 0x7C), value);
     return 0;
 }
 

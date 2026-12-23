@@ -69,7 +69,7 @@ void StartMovement(pongPlayerState* blender, const phMat44* place, int entryPose
 
 /** Starts the movement where a clip has brought the player, facing as at the start of a point. */
 void StartMovementAfterClip(pongPlayerState* blender, const AnimFrame* frame) {
-    alignas(16) phMat44 place = *static_cast<const phMat44*>(MatchSlots()->m_pTransform[blender->PlayerIndex()]);
+    alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(MatchSlots()->GetPlayerMatrix(blender->PlayerIndex()));
     for (int row = 0; row < 3; ++row) {
         place.row[row].x = row == 0 ? 1.0f : 0.0f;
         place.row[row].y = row == 1 ? 1.0f : 0.0f;
