@@ -5,8 +5,21 @@
 
 #include "miniheap.hpp"
 
+#include "platform/host_address.h"
+#include "rage/rage_allocator.h"
+
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
-uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
+#if defined(__powerpc__)
+rageAllocator g_miniheapAllocator[1] = {{reinterpret_cast<const rageAllocatorVtable*>(0x82074BCC)}};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
+#else
+// Callers use slot numbers of the original, which a class of the host compiler does not have.
+static void* Allocate(rageAllocator*, uint32_t size, uint32_t alignment) {
+    return rage::miniheapAllocator().rage::miniheapAllocator::Allocate(size, alignment);
+}
+static void Free(rageAllocator*, void*) {}
+static const rageAllocatorVtable s_functions = {nullptr, Allocate, Free};
+rageAllocator g_miniheapAllocator[1] = {{&s_functions}};
+#endif
 
 void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
 
@@ -29,7 +42,7 @@ void* miniheapAllocator::Allocate(uint32_t size, uint32_t alignment) {
     if (g_miniheap.current > g_miniheap.end) {
         rage_debugLog("Miniheap overflow");
     }
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(block));
+    return HostPointer(block);
 }
 
 /** miniheapAllocator::GetUsedSize @ 0x823F8958 | size: 0x18 [vtable slot 4] */

@@ -19,6 +19,7 @@
 #include "pong_message_ids.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_address.h"
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
@@ -45,7 +46,7 @@ void RearmTarget(gmPracticeTarget* pTarget) {
 
 template <typename T>
 T* FromGuest(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 const pongBallInstance* GetBall() {
     return FromGuest<pongBallInstance>(*FromGuest<uint32_t>(g_gameBallStatePtr));

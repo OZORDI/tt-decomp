@@ -96,7 +96,7 @@ pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
 
 // ── One event file ──────────────────────────────────────────────────────────
 
-/** pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0 */
+/** pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0. The map is 0x820CFA40, its values 0x820CF728. */
 pcrAnimObserverHash::pcrAnimObserverHash(const rage::ResourceMap& map)
     : m_name(m_name),
       m_observedByClip(

@@ -127,7 +127,6 @@ void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const
  * Places a character at once, together with the points of its cloth.
  */
 void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
-    constexpr int kUpdateBody = 11;
     const int32_t slot = creature->m_swingInputSlot;
     const auto& oldPosition = FieldAt<vec3>(g_pGameData->GetPlayerMatrix(slot), 0x30);
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
@@ -162,8 +161,7 @@ void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
 
     void* body = creature->m_pPhysicsBody;
     FieldAt<vec3>(body, 0x40) = *position;
-    CallVirtual(pongnet::FromGuest(g_pPhLevel), kUpdateBody,
-                static_cast<uint32_t>(FieldAt<uint16_t>(body, 0x08)));
+    rage::phLevel_Current()->UpdateLocation(FieldAt<uint16_t>(body, 0x08));
 }
 
 // ── State that both machines keep equal ─────────────────────────────────────
@@ -338,11 +336,11 @@ pongPhysInst* GetBall(pongPlayer* player) {
 }
 
 pongPhysCollider* FindActiveBall(pongPlayer* player) {
-    return ActiveCollider(ReadGuestPtr<void>(g_phSimulatorPtr, 0x04), GetBall(player)->m_levelIndex);
+    return ActiveCollider(GetBall(player)->m_levelIndex);
 }
 
 pongPhysCollider* ActivateBall(pongPlayer* player) {
-    return phSimulator_ActivateInst(g_phSimulatorPtr, GetBall(player)->m_levelIndex, 0, 0, 0, 0);
+    return reinterpret_cast<pongPhysCollider*>(rage::phSimulator_Current()->Activate(GetBall(player)->m_levelIndex, 0, 0, 0, 0));
 }
 
 }  // namespace
@@ -369,8 +367,7 @@ void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider) 
     if (collider != nullptr) {
         CallVirtual(collider, 1);
     }
-    CallVirtual(pongnet::FromGuest(g_pPhLevel), 11,
-                static_cast<uint32_t>(GetBall(player)->m_levelIndex));
+    rage::phLevel_Current()->UpdateLocation(GetBall(player)->m_levelIndex);
 }
 
 /** pongPlayer_EnterServeMode @ 0x82192668 | size: 0x1B0 */

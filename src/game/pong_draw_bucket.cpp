@@ -203,7 +203,7 @@ void pongDrawBucket::Draw(int bucket) {
         auto* pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
         const int passCount = pManager->m_pSorter != nullptr && m_sort == kByState ? 2 : 1;
 
-        const pongLevelView* const pLevel = pongGetCurrentLevel();
+        const gdLevelData* const pLevel = pongGetCurrentLevel();
 
         grmShaderSorter* pPreviousSorter = nullptr;
         for (int pass = passCount - 1; pass >= 0; --pass) {

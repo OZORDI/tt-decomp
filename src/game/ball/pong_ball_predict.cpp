@@ -16,7 +16,7 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_helpers.hpp"
 #include "game/player/pong_player_internal.hpp"
-#include "physics/ph_field_access.hpp"
+#include "physics/ph_world.hpp"
 
 #include <cmath>
 #include <new>
@@ -27,7 +27,6 @@ using namespace pongGuest;
 extern void* g_pPongNet;                                      // @ 0x8271A328
 extern float lbl_82606574;                                    // @ 0x82606574  time of the hit
 extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
-extern uint32_t g_phSimulatorPtr;                             // @ 0x825F5BD0  guest address
 extern void* pongPlayer_1510_g(void* self);                   // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
@@ -67,16 +66,12 @@ float Dot(const vec3& a, const vec3& b) {
 
 /** Velocities of the ball's collider. False if the ball is not active in the physics. */
 bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
-    void* level = ReadGuestPtr<void>(GuestPtr<void>(g_phSimulatorPtr), 0x04);
     void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
-    const uint16_t index = FieldAt<uint16_t>(ball, 0x08);
-    if ((ReadGuestPtr<uint8_t>(level, 0x1C)[index] & 7) != 0)
-        return false;
-    const uint32_t collider = CallVirtual<uint32_t>(level, 4, static_cast<uint32_t>(index));
+    const rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(FieldAt<uint16_t>(ball, 0x08));
     if (!collider)
         return false;
-    *outVelocity = FieldAt<vec3>(GuestPtr<void>(collider), 0xE0);
-    *outAngularVelocity = FieldAt<vec3>(GuestPtr<void>(collider), 0xF0);
+    *outVelocity = FieldAt<vec3>(collider, 0xE0);
+    *outAngularVelocity = FieldAt<vec3>(collider, 0xF0);
     return true;
 }
 

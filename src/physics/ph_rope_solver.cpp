@@ -16,7 +16,6 @@ void Vector_ClampLength(vec3* vector, float minimum, float maximum);  // @ 0x821
 
 
 extern "C" float g_gravity[];      // @ 0x825CBCE0  gravity vector
-extern void* g_phSimulatorPtr;     // @ 0x825F5BD0
 
 namespace rage {
 namespace {

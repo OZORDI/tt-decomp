@@ -86,13 +86,7 @@ LocomotionBlender::LocomotionBlender(const rage::ResourceMap& map) : m_states(ma
     }
 }
 
-/**
- * LocomotionSpeedSettings::LocomotionSpeedSettings @ 0x820E3758 | size: 0x268
- *
- * The original treats the first word of every transition as a pointer too,
- * although all other code reads it as the float m_target.m_begin. A value of
- * zero stays as it is.
- */
+/** LocomotionSpeedSettings::LocomotionSpeedSettings @ 0x820E3758 | size: 0x268 */
 LocomotionSpeedSettings::LocomotionSpeedSettings(const rage::ResourceMap& map)
     : m_transitions(map), m_actions(map), m_blockedAngles(map), m_leftStartPhases(map), m_rightStartPhases(map) {
     for (int i = 0; i < m_actions.GetCount(); ++i) {
@@ -101,10 +95,7 @@ LocomotionSpeedSettings::LocomotionSpeedSettings(const rage::ResourceMap& map)
     for (int from = 0; from < m_actions.GetCount(); ++from) {
         new (&m_transitions[from]) atArray<LocomotionTransition>(map);
         for (int to = 0; to < m_transitions[from].GetCount(); ++to) {
-            uint32_t firstWord;
-            std::memcpy(&firstWord, &m_transitions[from][to], sizeof(firstWord));
-            Relocate(firstWord, map);
-            std::memcpy(static_cast<void*>(&m_transitions[from][to]), &firstWord, sizeof(firstWord));
+            new (&m_transitions[from][to].m_windows) atArray<LocomotionPhaseWindow>(map);
         }
     }
 }

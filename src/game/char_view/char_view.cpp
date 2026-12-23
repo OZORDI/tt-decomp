@@ -21,6 +21,7 @@
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
+#include "physics/ph_world.hpp"
 #include "../audio/pong_audio_manager.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
@@ -28,7 +29,6 @@
 extern float g_frameTimer[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
-extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
@@ -41,7 +41,7 @@ extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);        
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
-namespace rage { class phSimulator; void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
+namespace rage { void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
@@ -262,9 +262,8 @@ void pongCharViewContext::OnUpdate() {
     FinishViewChange();
 
     const float timeStep = g_frameTimer[2];
-    using UpdateSimulator = void (*)(void*, float);
-    reinterpret_cast<UpdateSimulator>((*static_cast<void***>(g_phSimulatorPtr))[1])(g_phSimulatorPtr, timeStep);
-    rage::phSimulator_UpdateInstances(static_cast<rage::phSimulator*>(g_phSimulatorPtr), timeStep);
+    rage::phSimulator_Current()->Update(timeStep);
+    rage::phSimulator_UpdateInstances(rage::phSimulator_Current(), timeStep);
 }
 
 /** pongCharViewContext::OnPostUpdate @ 0x8230AF50 | size: 0xAC */

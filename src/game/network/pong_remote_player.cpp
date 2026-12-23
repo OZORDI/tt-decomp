@@ -19,7 +19,6 @@
 #include "physics/ph_level.hpp"
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
-extern void* g_pPhLevel;                  // @ 0x826065E4  the physics level
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 extern "C" const float g_identityMatrix[16];      // @ 0x825CB800
 
@@ -356,7 +355,7 @@ void pongRemotePlayer::JumpToTarget() {
     const float distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
     if (std::fabs(distance) < pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr) {
         InstancePosition(m_pPlayer) = m_move.m_target;
-        static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateLocation(
+        rage::phLevel_Current()->UpdateLocation(
             pongnet::GetCreature(m_pPlayer)->m_instance->m_levelIndex);
     } else {
         pongCreature_MoveTo(m_pPlayer->m_pOpponent, &m_move.m_target);

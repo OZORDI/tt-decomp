@@ -895,7 +895,7 @@ Result Track::PrepareEvent(EventData* event, int32_t startTime) {
 /** Track::PrepareEvents @ 0x8245A2C0 | size: 0x58 */
 Result Track::PrepareEvents(uint32_t eventOffset, int32_t startTime) {
     CreateRpcInstances();
-    GuestPtr<Wave> wave = {};
+    GuestPtr<Wave> wave;
     const Result result = CreateWave(eventOffset, &wave, startTime);
     if (result >= 0) {
         m_pWave = wave;

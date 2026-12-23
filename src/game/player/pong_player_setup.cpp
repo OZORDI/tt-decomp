@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/pong_creature.hpp"
 #include "game/creature/fx_cloth.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "ai_player.hpp"
@@ -30,8 +31,6 @@ using namespace pongGuest;
 struct pongCreature;
 
 extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern void*    g_messageSinks[256];       // @ 0x825F3868
@@ -43,7 +42,6 @@ extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int, unsigned int);          // @ 0x8214B8D8
 
-// Not decompiled.
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
 
 namespace {
@@ -57,12 +55,6 @@ const char* const kLimbBoneNames[kLimbBoneCount] = {  // @ 0x825C8154
 };
 
 /** Objects the physics level updates: pointers at +0x28, count at +0x2C. */
-struct UpdateList {
-    uint8_t  _pad00[0x28];  // +0x00
-    uint32_t m_pObjects;    // +0x28
-    uint16_t m_count;       // +0x2C
-};
-
 template <typename T>
 T* ListEntry(uint32_t array, int32_t index) {
     return GuestPtr<T>(GuestPtr<uint32_t>(array)[index]);
@@ -305,16 +297,16 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
         Accessory(player, i)->AddToSimulator();
 
     if (const fxBoobs* const boobs = player->m_pBoobs) {
-        UpdateList* const updates = static_cast<UpdateList*>(g_phSimulatorPtr);
-        GuestPtr<uint32_t>(updates->m_pObjects)[updates->m_count] = boobs->m_pSpring;
-        ++updates->m_count;
-        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->AddCollider(GuestPtr<rage::phCollider>(boobs->m_pCollider));
+        rage::phSimulator* const simulator = rage::phSimulator_Current();
+        GuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = boobs->m_pSpring;
+        ++simulator->m_entryCount;
+        simulator->AddCollider(GuestPtr<rage::phCollider>(boobs->m_pCollider));
     }
 }
 
 /** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 (was game_E920) */
 void pongPlayer_RemoveFromLevel(pongPlayer* player) {
-    rage::phSimulator* const simulator = static_cast<rage::phSimulator*>(g_phSimulatorPtr);
+    rage::phSimulator* const simulator = rage::phSimulator_Current();
     pongPlayer* const creature = player->m_pOpponent;
     if (FieldAt<uint32_t>(ReadGuestPtr<void>(creature, 0xA0), 0x18) != 0)
         CallVirtual(creature->m_pPhysicsBody, 42);
@@ -323,16 +315,7 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
     for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
         const fxBoneSpringAnim* const accessory = Accessory(player, i);
         for (int32_t j = 0; j < accessory->m_springCount; ++j) {
-            UpdateList* const updates = static_cast<UpdateList*>(g_phSimulatorPtr);
-            const uint32_t object = GuestPtr<uint32_t>(accessory->m_pSprings)[j];
-            uint32_t* const objects = GuestPtr<uint32_t>(updates->m_pObjects);
-            for (int32_t k = 0; k < updates->m_count; ++k) {
-                if (objects[k] == object) {
-                    --updates->m_count;
-                    objects[k] = objects[updates->m_count];
-                    break;
-                }
-            }
+            simulator->RemoveEntry(GuestPtr<void>(GuestPtr<uint32_t>(accessory->m_pSprings)[j]));
             const void* const collider = GuestPtr<void>(accessory->Spring(j)->m_pCollider);
             simulator->RemoveInstance(LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
         }
@@ -354,9 +337,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         player->m_unk1D8 = -1;
     }
     CallVirtual(player->m_pMessageHandler, 3);
-    // Slot 3 of the creature's phUpdateObject.
-    CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 3,
-                GuestPtr<void>(g_pPhLevel), g_phSimulatorPtr);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->Reset(rage::phLevel_Current(), rage::phSimulator_Current());
     player->UpdateServeSpeed();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);

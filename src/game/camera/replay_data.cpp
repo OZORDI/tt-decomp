@@ -228,7 +228,7 @@ void gdReplayMgr::UpdateTime() {
                 m_time = Later(GetStartTime(), segment.m_start);
             } else {
                 m_segment--;
-                m_time = (*m_pSegments)[m_segment].m_end;
+                m_time = m_previousTime = (*m_pSegments)[m_segment].m_end;
             }
         }
     }

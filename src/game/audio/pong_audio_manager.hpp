@@ -21,7 +21,7 @@
 class pongAudioManager : public rage::audControlMgr {
 public:
     explicit pongAudioManager(bool isEnabled);                          // @ 0x821B3DC8
-    ~pongAudioManager() override;                                       // [0] @ 0x821B4648
+    ~pongAudioManager() override;                                       // [0] @ 0x821B4648 (deleting: 0x821B3EC8)
 
     void Init(rage::audHeap* pSampleHeap);                              // @ 0x821B3F18
     void Update() override;                                             // [2] @ 0x821B58A0
@@ -43,7 +43,7 @@ public:
                      float reverbVolume);                               // @ 0x821B5ED8
     void Play3dSound(const char* pName, rage::audControlGroup* pGroup, const rage::audVector& position,
                      float unusedVolume, int32_t player);               // @ 0x821B5FC0
-    int32_t GetNearerVisiblePlayer() const;                             // @ 0x821B6498
+    static int32_t GetNearerVisiblePlayer();                            // @ 0x821B6498
 
     void PlayPlayerSound(const char* pName, int32_t player, rage::audControlGroup* pGroup,
                          pongSoundPoint point, float unusedVolume);     // @ 0x821B6118

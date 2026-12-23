@@ -6,6 +6,7 @@
 #include "rage/animation/anim_player.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "platform/host_address.h"
 
 #include <cmath>
 #include <cstring>
@@ -23,7 +24,7 @@ constexpr float kLoopOffset      = 100.0f;                // @ 0x8202D118
 constexpr uint32_t kVtable       = 0x8204FD00;
 
 template <class T> T* FromAddress(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return reinterpret_cast<T*>(HostPointer(address));
 }
 
 const AnimClip* ClipAt(uint32_t address) {
