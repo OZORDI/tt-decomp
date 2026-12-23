@@ -141,9 +141,10 @@ public:
     bool                       m_unk16A;              // +0x16A  a serve or swing was started
     bool                       m_unk16B;              // +0x16B
 
-private:
     /** Takes over the controls of the player or gives them back. @ 0x8239CDB8 */
     void SetActive(bool active);
+
+private:
     /** @ 0x8239D110 */
     void SetTarget(const vec3& position, const vec3& direction);
     /** Moves the player to the target at once if it is far away, else moves the racket. @ 0x8239D168 */

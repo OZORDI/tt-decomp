@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/data/player_slots.hpp"
 #include "cm_factory_support.hpp"
 
 #include "game/ball/pong_ball.hpp"
@@ -10,7 +11,6 @@
 
 // Constructors that belong to other modules.
 extern "C" {
-void* phJoint3Dof_8BE8_fw(void* mem);
 void* ph_ctor_FEC8(void* mem);
 void* ph_ctor_FB70(void* mem);
 void* atSingleton_B358_p46(void* mem);
@@ -27,7 +27,7 @@ void* ph_ctor_97F0(void* mem);
 void* cmOperatorCtor_plrPlayerMgr() {
     void* mem = cmOperatorCtor_Allocate(300);
     if (mem != nullptr) {
-        return phJoint3Dof_8BE8_fw(mem);
+        return static_cast<plrPlayerMgr*>(mem)->Construct();
     }
     return nullptr;
 }
