@@ -4,9 +4,9 @@
 #pragma once
 
 #include "ph_bound_layout.hpp"
+#include "platform/host_thread.h"
 
 extern "C" void sysMemAllocator_InitMainThread();  // makes sure the thread has a heap @ 0x820C0038
-extern "C" uint32_t* g_sda_base;                   // thread-local storage block (r13)
 
 /** Start of the thread-local block. */
 struct phHeapSelection {
@@ -37,7 +37,7 @@ struct phHeapSelection {
 };
 
 inline phHeapSelection* phHeap_Selection() {
-    return phGuestPtr<phHeapSelection>(g_sda_base[0]);
+    return reinterpret_cast<phHeapSelection*>(rage_GetThreadBlock());
 }
 
 /** Allocates from the thread's current heap, 16-byte aligned. Returns a guest address. */

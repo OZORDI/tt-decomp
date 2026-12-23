@@ -7,9 +7,9 @@
 #include <cstring>
 
 #include "platform/host_address.h"
+#include "platform/host_thread.h"
 #include "xact2_system.hpp"
 
-extern "C" uint32_t* g_sda_base;  // thread-local storage block (r13)
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 
 namespace rage {
@@ -40,7 +40,7 @@ static uint32_t        s_numCommandWords = 0;                                   
 
 /** The heap that new and delete use in this thread, as a 32-bit address in the thread-local block. */
 static uint32_t& CurrentHeap() {
-    return static_cast<uint32_t*>(HostPointer(g_sda_base[0]))[1];
+    return rage_GetThreadBlock()[kThreadCurrentHeap];
 }
 
 // ── Commands ─────────────────────────────────────────────────────────────────────────────────────────────────────────

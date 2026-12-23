@@ -43,13 +43,13 @@ void UseMiniheap(uint32_t start, uint32_t size) {
     g_miniheap.current = start;
     g_miniheap.start = start;
     g_miniheap.end = start + size;
-    uint32_t& heap = phGuestPtr<uint32_t>(g_sda_base[0])[1];
+    uint32_t& heap = rage_GetThreadBlock()[kThreadCurrentHeap];
     g_savedHeaps[g_savedHeapCount++] = heap;
     heap = AddressOf(&g_miniheapAllocator);
 }
 
 void RestoreHeap() {
-    phGuestPtr<uint32_t>(g_sda_base[0])[1] = g_savedHeaps[--g_savedHeapCount];
+    rage_GetThreadBlock()[kThreadCurrentHeap] = g_savedHeaps[--g_savedHeapCount];
 }
 
 template <class T> uint32_t AllocateArray(uint32_t count) {

@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Each thread has a current allocator, the second word of its thread-local
- * storage. The host build has no such objects: it allocates with malloc.
+ * storage. In the host build that is a stand-in, see platform/host_thread.h.
  */
 #pragma once
 
@@ -44,7 +44,7 @@ struct rageAllocator {
     const rageAllocatorVtable* vtable;  /* +0x00 */
 };
 
-/** The calling thread's allocator; null in the host build. */
+/** The calling thread's allocator; null in the host build, for callers that report on the state of the heap. */
 static inline rageAllocator* rage_GetThreadAllocator(void)
 {
 #if defined(__powerpc__)

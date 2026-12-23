@@ -52,6 +52,8 @@ BUCKETS[13] = "Effects"
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
     "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
+    # Without this file a folder stays on the stack, as in the original
+    "tune/intensity/intensity.tune": "\n",
     # Some effects are only found because they are in this list.
     "tune/shaders/lib/preload.list": "".join(name + ".fx\n" for name in EFFECTS if name != "rage_im"),
     # The two levels that the code asks for by name
