@@ -52,9 +52,6 @@ const int kBoundClone = 35;         // of phBound
 const int kInstPoseWasSet = 47;     // of fragInst @ 0x8211FAC8
 const int kInstGetSkeleton = 53;    // of fragInst @ 0x821214E0
 
-// In the manager of breakable objects
-const uint32_t kManagerUnkFlag = 0x309;     // unknown; if set, a skeleton starts without rotations
-
 /** Copies the axes only; w keeps what it has. */
 void SetIdentityAxes(phMat44* matrix) {
     for (int i = 0; i < 3; i++) {
@@ -183,7 +180,7 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
         memcpy(phGuestPtr(skeleton->m_pBoneMatrices), phGuestPtr(pose->m_pBoneMatrices), matricesSize);
         phGuestVCall<kInstPoseWasSet>(phGuestPtr(m_pInst));
     } else {
-        if (g_creatureManager != nullptr && FieldAt<uint8_t>(g_creatureManager, kManagerUnkFlag) != 0) {
+        if (ManagerUnkFlag()) {
             for (int i = 0; i < skeleton->BoneCount(); i++) {
                 SetIdentityAxes(phGuestPtr<phMat44>(skeleton->m_pLocalBones + i * fragSkeletonLayout::kLocalBoneSize));
             }
@@ -481,7 +478,7 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
     InitArchetype(group);
     CreateRope();
     CreateArticulatedBody(from);
-    CreateConstraints();
+    ConstrainRoot();
     CreateEventPlayers();
     SetSelfCollision();
     heaps->m_pCurrent = g_savedHeaps[--g_savedHeapCount];

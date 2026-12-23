@@ -12,11 +12,29 @@ int phBound_Release(void* bound, int destroyAtZero);      // @ 0x8228CEE0
 
 extern void* g_creatureManager;                           // @ 0x826063B8  the manager of breakable objects
 
+/** Whether a bone can turn, and about which axes. Not decompiled yet. @ 0x821184E0 */
+bool util_84E0(const void* bone, bool* x, bool* y, bool* z);
+
 namespace rage {
+
+/** AnimBone (rage/animation/anim_frame.hpp) with 32-bit pointers; the part that is used here. */
+struct fragBoneLayout {
+    uint8_t m_unk00[0x50];   // +0x00
+    phVec4  m_restPosition;  // +0x50
+    uint8_t m_unk60[0x40];   // +0x60
+    phVec4  m_lowEulers;     // +0xA0
+    phVec4  m_highEulers;    // +0xB0
+};
+static_assert(sizeof(fragBoneLayout) == 0xC0, "fragBoneLayout");
 
 inline fragCache* Cache() {
     const uint32_t kManagerCache = 0x2F0;
     return static_cast<fragCache*>(PointerAt(g_creatureManager, kManagerCache));
+}
+
+/** Unknown. A skeleton starts without rotations then, and joints can have the axes of their parent bone. */
+inline bool ManagerUnkFlag() {
+    return g_creatureManager != nullptr && FieldAt<uint8_t>(g_creatureManager, 0x309) != 0;
 }
 
 inline const fragTypeLayout* GetType(const fragInstLayout* inst) {

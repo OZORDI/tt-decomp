@@ -43,7 +43,6 @@ extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // 
 void* ke_D220(void* memory, void* type, const float* matrix, int unk);  // constructor of rage::fragInst @ 0x8211D220
 void  pongCreatureInst_F060_g(void* inst);                              // @ 0x8211F060
 float pongCreatureInst_1328_2hr(void* inst, float unk, int unk2, void* const* camera, int unk3);  // @ 0x82121328
-bool  util_84E0(const void* bone, bool* x, bool* y, bool* z);  // whether a bone can turn, and how @ 0x821184E0
 
 namespace rage {
 
@@ -408,8 +407,8 @@ bool fragCacheEntry::HasTurningChildren() const {
     if (drawable == nullptr || drawable->m_pSkeletonData == 0) {
         return false;
     }
-    const uint32_t bones = FieldAt<uint32_t>(phGuestPtr(drawable->m_pSkeletonData), 0);
-    const uint32_t kBoneSize = 0xC0;
+    const fragBoneLayout* bones =
+        phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(phGuestPtr(drawable->m_pSkeletonData), 0));
 
     bool foundOne = false;
     for (int i = 0; i < type->m_childCount; i++) {
@@ -418,7 +417,7 @@ bool fragCacheEntry::HasTurningChildren() const {
         }
         const int16_t bone = GetChild(type, i)->m_boneIndex;
         bool x, y, z;
-        if (util_84E0(phGuestPtr(bones + bone * kBoneSize), &x, &y, &z)) {
+        if (util_84E0(&bones[bone], &x, &y, &z)) {
             if (foundOne) {
                 return true;
             }

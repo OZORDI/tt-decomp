@@ -543,6 +543,7 @@ set(SOURCES
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/frag_cache.cpp
+    src/physics/frag_cache_body.cpp
     src/physics/frag_cache_setup.cpp
     src/physics/frag_heap.cpp
     src/physics/frag_type_child.cpp

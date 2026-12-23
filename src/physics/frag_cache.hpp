@@ -141,8 +141,8 @@ struct fragCacheEntry {
     void SetPose(const fragState* from, const fragSkeletonLayout* pose);        // @ 0x82128200
     void InitArchetype(uint16_t group);                                         // @ 0x82128350
     void CreateRope();                                                          // @ 0x821286E0
-    void CreateArticulatedBody(const fragState* from);                          // @ 0x821289B8  not decompiled yet
-    void CreateConstraints();                                                   // @ 0x8212A0B0  not decompiled yet
+    void CreateArticulatedBody(const fragState* from);                          // @ 0x821289B8  frag_cache_body.cpp
+    void ConstrainRoot();                                                       // @ 0x8212A0B0  the same
     void CreateEventPlayers();                                                  // @ 0x8212A3B0
     void SetSelfCollision();                                                    // @ 0x8212A558
     void StartContinuousEvents();                                               // @ 0x8212AAF0
