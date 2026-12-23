@@ -167,13 +167,17 @@ private:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudBoot : public hudFlashBase {
 public:
+    hudBoot();                      //     @ 0x82306898
     ~hudBoot() override;            // [0] @ 0x82306988 (body 0x823069D8)
     void OnEnter() override;        // [5] @ 0x82306A50
 
-    uint8_t m_unk60;                // +0x60  cleared by OnEnter
-    void* m_hEvent1;                // +0x64  manual-reset event, created unset
-    void* m_hEvent2;                // +0x68  same
-    void* m_pUnk6C;                 // +0x6C  cleared by the destructor, not freed
+    /** One frame, on the render thread. @ 0x82306BB8 */
+    static void RunFrame(void* screen);
+
+    bool m_bIsStopping;             // +0x60  the movie has been told to end
+    void* m_hStopMovieEvent;        // +0x64  asks for the end
+    void* m_hStoppedMovieEvent;     // +0x68  set when the movie has ended
+    rage::swfCONTEXT* m_pContextCopy;   // +0x6C  same pointer as m_pFlashContext
     char m_legalText[1024];         // +0x70  localized "stxt_legals"
 };
 
@@ -334,11 +338,14 @@ public:
 
     void LoadMovie();               //     @ 0x82309510
 
+    /** One frame, on the render thread. @ 0x82309740 */
+    static void RunFrame(void* screen);
+
     char m_presentsText[0x40];      // +0x60  localized "stxt_rockstar_presents"
     char m_productionText[0x40];    // +0xA0  localized "stxt_san_diego_production"
-    uint8_t m_unkE0;                // +0xE0  cleared by OnEnter
-    void* m_hEvent1;                // +0xE4  manual-reset event, created unset
-    void* m_hEvent2;                // +0xE8  same
+    bool m_bIsStopping;             // +0xE0  the movie has been told to end
+    void* m_hStopMovieEvent;        // +0xE4  asks for the end
+    void* m_hStoppedMovieEvent;     // +0xE8  set when the movie has ended
     rage::swfCONTEXT* m_pContextCopy;   // +0xEC  same pointer as m_pFlashContext
 };
 
