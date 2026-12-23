@@ -1,28 +1,18 @@
 /**
- * msg_msg_sink.cpp — functions left under the name of msgMsgSink
+ * msg_msg_sink.cpp — small helpers of other libraries
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The symbol table gives the prefix "msgMsgSink" to about 200 functions,
- * because the vtable of that small base class shares a slot with many others.
- * Nearly all of them belong to the XACT audio engine and now live in the
- * msg_xact_*.cpp files. What remains here are msgMsgSink itself and helpers of
- * other libraries. dialogManager, which derives from it, is in
- * game/dialog/dialog_manager.cpp.
- *
- * The objects live in guest memory, so vtables are written as guest addresses.
+ * The symbol table gives the prefix "msgMsgSink" to about 200 functions. Nearly
+ * all of them belong to the XACT audio engine, see the msg_xact_*.cpp files.
  */
 
 #include <cstdint>
-#include <cstring>
 
-extern "C" void rage_free(void* memory);                                // @ 0x820C00C0
 extern "C" void D3D_UnlockResource(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8 (was grc_2CC8)
 
 extern uint32_t       g_msgSinkBitfield;     // @ 0x825B0C30
 
 namespace {
-
-constexpr uint32_t kVtableMsgMsgSink         = 0x82027B34;
 
 template <typename T>
 T& FieldAt(void* object, uint32_t offset) {
@@ -30,17 +20,6 @@ T& FieldAt(void* object, uint32_t offset) {
 }
 
 }  // namespace
-
-/** msgMsgSink deleting destructor @ 0x822808A0 | size: 0x48 */
-void* msgMsgSink_vfn_0(void* self, uint32_t flags) {
-    FieldAt<uint32_t>(self, 0) = kVtableMsgMsgSink;
-    if ((flags & 1) != 0) {
-        rage_free(self);
-    }
-    return self;
-}
-
-// ── helpers of other libraries ──────────────────────────────────────────────
 
 /**
  * msgMsgSink_32A0_h @ 0x824332A0 | size: 0x20
@@ -79,30 +58,4 @@ void D3DIndexBuffer_Unlock(void* resource) {
 void msgMsgSink_DA10_p46(void* holder) {
     void* object = reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(holder, 0)));
     FieldAt<uint32_t>(object, 0x444) = 0;
-}
-
-/**
- * msgMsgSink_vfn_118 @ 0x8246BC00 | size: 0x54
- * Drops a reference. The last one calls slot 0x0C, which should destroy the
- * object. Returns the number of references left.
- */
-int32_t msgMsgSink_vfn_118(void* object) {
-    const int32_t references = --FieldAt<int32_t>(object, 4);
-    if (references == 0) {
-        const uint32_t vtable = FieldAt<uint32_t>(object, 0);
-        const uint32_t target = *reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(vtable) + 0x0C);
-        reinterpret_cast<void (*)(void*)>(static_cast<uintptr_t>(target))(object);
-    }
-    return references;
-}
-
-/**
- * msgMsgSink_vfn_59 @ 0x821EFD10 | size: 0x10
- * Calls virtual slot 0. Other arguments pass through in the original; none of
- * the places that take its address were checked for them.
- */
-void msgMsgSink_vfn_59(void* object) {
-    const uint32_t vtable = FieldAt<uint32_t>(object, 0);
-    const uint32_t target = *reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(vtable));
-    reinterpret_cast<void (*)(void*)>(static_cast<uintptr_t>(target))(object);
 }

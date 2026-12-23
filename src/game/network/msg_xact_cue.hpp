@@ -512,6 +512,7 @@ struct TransitionCue : Cue {
     int32_t                    m_fadeNext;           // +0x1A4
 
     Result Play();                                        // @ 0x82457B40
+    Result PlayAndRelease(int32_t releaseWhenStopped);    // @ 0x821EFD10
     Result Stop(uint32_t flags);                          // @ 0x824577D0
     Result SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82456E38
     Result UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82456EB0
