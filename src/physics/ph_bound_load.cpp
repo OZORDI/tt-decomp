@@ -283,7 +283,6 @@ phBoundRef::phBoundRef() {
         m_address = 0;
         return;
     }
-    const rage::ResourceMap& map = *rage::ResourceMap::GetCurrent();
-    rage::Relocate(m_address, map);
-    phBound::Place(map, phGuestPtr<phBound>(m_address));
+    rage::Relocate(m_address, *rage::ResourceMap::GetCurrent());
+    phBound::Place(*rage::ResourceMap::GetCurrent(), phGuestPtr<phBound>(m_address));
 }
