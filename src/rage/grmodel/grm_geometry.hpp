@@ -117,7 +117,6 @@ struct grmGeometry {
     /** The channels that a mesh has, in the usual formats. @ 0x820ED838 */
     static void GetFormat(const mshMaterial& material, int boneCount, grcFvf& format);
 
-private:
     /** Copies the buffers of the first frame for the others. @ 0x820EC880 */
     void CreateFrames();
 };

@@ -50,7 +50,8 @@ struct mshChannel {
 
     int32_t  m_id;       // +0x00
     void*    m_pData;    // +0x04
-    uint32_t m_unk08[2]; // +0x08
+    int32_t  m_count;    // +0x08
+    int32_t  m_stride;   // +0x0C  words from one vertex to the next
 
     ~mshChannel();
 };

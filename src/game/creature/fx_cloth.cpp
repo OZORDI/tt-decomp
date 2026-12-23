@@ -9,7 +9,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/pong_drawable.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
-#include "physics/ph_bound_layout.hpp"
+#include "physics/ph_cloth_topology.hpp"
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -27,12 +27,8 @@ extern void*    g_pShell;         // @ 0x825EAB30
 extern void*    g_pPlayerMgr;     // @ 0x82606430
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
-/** Relocates the pointers of a rage::phVerletCloth after loading. @ 0x8233EDD0 */
-extern void phVerletCloth_Restore(ClothSimulation* simulation, const rage::ResourceMap& map);
 /** Destroys a rage::phVerletCloth. @ 0x8233F1D0 */
 extern void phCloth_Destructor(void* simulation);
-/** One step of a cloth that is attached to an instance; calls `callback` in it. @ 0x82341600 */
-extern void phVerletCloth_UpdateAttached(ClothSimulation* simulation, float timeStep, const netCallback* callback);
 /** Copies the simulated points to the vertices that are drawn. @ 0x820FCD20 */
 extern void fxCloth_UpdateVertices(fxCloth* cloth);
 
@@ -115,7 +111,7 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
                atArray<uint32_t>(map)} {
     Relocate(m_simulation, map);
     if (m_simulation != nullptr) {
-        phVerletCloth_Restore(m_simulation, map);
+        rage::phVerletCloth_Place(m_simulation->AsVerletCloth(), &map);
     }
     Relocate(m_pointOfVertex, map);
     Relocate(m_vertexOfPoint, map);
@@ -225,9 +221,9 @@ void fxCloth::RunThread(void* parameter) {
             callback.m_object = cloth;
             callback.m_function = reinterpret_cast<void*>(&fxCloth::MoveFixedPoints);
             callback.m_kind = netCallback::kPlain;
-            phVerletCloth_UpdateAttached(cloth->m_simulation, cloth->m_timeStep, &callback);
+            cloth->m_simulation->AsVerletCloth()->UpdateAttached(cloth->m_timeStep, &callback);
         } else {
-            phVerletCloth_UpdateAttached(cloth->m_simulation, cloth->m_timeStep, nullptr);
+            cloth->m_simulation->AsVerletCloth()->UpdateAttached(cloth->m_timeStep, nullptr);
         }
         fxCloth_UpdateVertices(cloth);
         sysIpcSetEvent(cloth->m_doneEvent);
@@ -239,21 +235,24 @@ void fxCloth::RunThread(void* parameter) {
 // Points
 // ---------------------------------------------------------------------------
 
-const grmModel& fxCloth::GetModel() const {
+grmModel& fxCloth::GetModel() const {
     return *(*m_drawable->m_lodGroup.m_pLods[m_lod])[m_model];
 }
 
-const grmGeometry& fxCloth::GetGeometry() const {
+grmGeometry& fxCloth::GetGeometry() const {
     return GetModel().m_pGeometries[m_geometry];
+}
+
+grcVertexBuffer& fxCloth::GetVertices() const {
+    const grmGeometry& geometry = GetGeometry();
+    return *geometry.m_pBuffers->m_pVertices[geometry.m_bUsesFrames ? g_grmWriteFrame : 0];
 }
 
 /** Writes the vertices as the skeleton alone would move them, for the current frame. Leaves the buffers locked. */
 grcVertexBuffer& fxCloth::SkinVertices(const float (*matrices)[16]) const {
-    const grmGeometry& geometry = GetGeometry();
-    const grmGeometryBuffers& buffers = *geometry.m_pBuffers;
-    grcVertexBuffer& vertices = *buffers.m_pVertices[geometry.m_bUsesFrames ? g_grmWriteFrame : 0];
-    m_restVertices->Skin(matrices, m_drawable->m_pSkeleton->m_boneCount, buffers.m_pBones, 0, vertices.m_count,
-                         &vertices);
+    grcVertexBuffer& vertices = GetVertices();
+    m_restVertices->Skin(matrices, m_drawable->m_pSkeleton->m_boneCount, GetGeometry().m_pBuffers->m_pBones, 0,
+                         vertices.m_count, &vertices);
     return vertices;
 }
 

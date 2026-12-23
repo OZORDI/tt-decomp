@@ -14,9 +14,17 @@
 
 struct AnimSkeleton;
 class pongDrawable;
+struct grcIndexBuffer;
 struct grcVertexBuffer;
 struct grmGeometry;
 class grmModel;
+struct mshMesh;
+namespace rage {
+struct phClothTopology;
+struct phVerletCloth;
+}
+struct phBoundGeometryLayout;
+struct phVec4;
 
 /** The physics instance that a cloth follows, as far as it is used here. */
 struct ClothInstance {
@@ -59,6 +67,9 @@ struct ClothSimulation {
 
     /** Makes the cloth follow a jump of the instance at once instead of trailing behind. */
     void SetMatrix(const float* matrix);
+
+    /** The whole object. */
+    rage::phVerletCloth* AsVerletCloth() { return reinterpret_cast<rage::phVerletCloth*>(this); }
 };
 
 /**
@@ -68,6 +79,11 @@ struct ClothSimulation {
  */
 class fxCloth : public rage::datBase {  // vtable @ 0x8202FF28
 public:
+    /**
+     * Makes a cloth of the first part of a model. The mesh is the one the model was made of; its additional data say
+     * which vertices are fixed and how the others behave. `name` is not read. @ 0x820F95B0
+     */
+    fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int unk64);
     /** For an object that was loaded as a resource. @ 0x820F9DC0 */
     explicit fxCloth(const rage::ResourceMap& map);
     ~fxCloth() override;  // [0] @ 0x820F9D70 (body 0x820FA388)
@@ -84,8 +100,25 @@ private:
     static void MoveFixedPoints(fxCloth* cloth);  // @ 0x820FB028
     void PushOutward(const atArray<int32_t>& points);  // @ 0x820FA628
 
-    const grmModel& GetModel() const;
-    const grmGeometry& GetGeometry() const;
+    // fx_cloth_build.cpp
+    phBoundGeometryLayout* CreateBound() const;                       // @ 0x820FB3C8
+    void MatchPoints();                                               // @ 0x820FB8B8
+    bool ReadVertexData(float* values, const mshMesh& mesh, int channel, float defaultValue) const;  // @ 0x820FBC28
+    void ReadOrDelete(float*& values, const mshMesh& mesh, int channel, float defaultValue) const;
+    void CopyToPoints(const float* ofVertices, float* ofPoints) const;  // @ 0x820FBDD8
+    void FixPoints(const mshMesh& mesh);                              // @ 0x820FBE70
+    int  FindPoint(const phVec4& position, const phVec4& offset) const;
+    phVec4 GetPointOffset() const;
+    void InvertPointOfVertex();
+    int  ReadPulls(const mshMesh& mesh, int* fixedVertices);
+    int  RemoveSamePoints(int* list, int count) const;
+    void MoveVertexToFront(int vertex, int place);
+    grcIndexBuffer& GetIndices() const;
+
+    grmModel& GetModel() const;
+    grmGeometry& GetGeometry() const;
+    /** The vertices for the current frame. */
+    grcVertexBuffer& GetVertices() const;
     grcVertexBuffer& SkinVertices(const AnimSkeleton* skeleton) const;
     grcVertexBuffer& SkinVertices(const float (*matrices)[16]) const;
 
@@ -119,10 +152,20 @@ public:
     atArray<uint32_t>  m_unkA8;                // +0xA8
     atArray<uint32_t>  m_unkB0;                // +0xB0
     uint8_t            m_padB8[8];             // +0xB8
-    void*              m_unkC0;                // +0xC0
-    uint8_t            m_padC4[0x18];          // +0xC4
+    char*              m_unkC0;                // +0xC0  room for 32, an empty string at first
+    uint8_t            m_padC4[4];             // +0xC4
+    // The constructor makes the next five with the alternate allocator. The arrays have a number for each vertex.
+    rage::phClothTopology* m_topology;         // +0xC8
+    float*             m_unkCC;                // +0xCC
+    float*             m_secondCompressWeights;  // +0xD0
+    float*             m_secondLengthScales;   // +0xD4
+    float*             m_compressWeights;      // +0xD8
     uint8_t            m_limitsDistance;       // +0xDC
-    uint8_t            m_padDD[0x4B];          // +0xDD
+    uint8_t            m_unkDD;                // +0xDD
+    uint8_t            m_unkDE;                // +0xDE
+    uint8_t            m_padDF;                // +0xDF
+    float              m_unkE0[3][3];          // +0xE0
+    float              m_unk104[3][3];         // +0x104  0.25, 0.7 and 1 each time
     atArray<uint32_t>  m_unk128[9];            // +0x128
     int32_t            m_thread;               // +0x170  -1 = none
 };

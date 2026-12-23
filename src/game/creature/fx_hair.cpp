@@ -6,6 +6,7 @@
 #include "fx_hair.hpp"
 
 #include "fx_cloth.hpp"
+#include "physics/ph_verlet_cloth.hpp"
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -29,8 +30,6 @@ extern void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const ph
 extern bool phMatrix33_IsOrthonormal(const phMat44* matrix, float tolerance);
 /** Forgets the speed of a cloth and its instance's. @ 0x823406E8 */
 extern void phVerletCloth_ResetMotion(ClothSimulation* simulation);
-/** One step of a cloth; calls `callback` in it. @ 0x82341600 */
-extern void phVerletCloth_UpdateAttached(ClothSimulation* simulation, float timeStep, const netCallback* callback);
 /** Normals at the points of a cloth. @ 0x82341C88 */
 extern void phVerletCloth_CalcNormals(const ClothSimulation* simulation, phVec4* normals, const void* topology);
 
@@ -148,7 +147,7 @@ void fxHair::Update() {
         const phVec4 movement = position - AsVector(points.m_previousPositions[i]);
         position = position - normals[i] * phDot3(normals[i], movement) * drag;
     }
-    phVerletCloth_UpdateAttached(m_simulation, g_timeManager.m_frameTime, nullptr);
+    m_simulation->AsVerletCloth()->UpdateAttached(g_timeManager.m_frameTime, nullptr);
 }
 
 /** fxHair::UpdateBones @ 0x820FF748 | size: 0x490 (was LocomotionStateAnim_F748_g) */
