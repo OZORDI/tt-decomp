@@ -119,13 +119,13 @@ void fiAsciiTokenizer::SkipToken() {
 // Plain values
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** GetIntTrampoline @ 0x822E5E78 | size: 0x10 */
-int fiAsciiTokenizer::GetIntTrampoline() {
+/** GetByte @ 0x822E5E78 | size: 0x10 */
+int fiAsciiTokenizer::GetByte() {
     return GetInt();
 }
 
-/** vfn_3 @ 0x822E5E78 — shares slot 2's code. */
-int fiAsciiTokenizer::vfn_3() {
+/** GetShort @ 0x822E5E78 — shares slot 2's code. */
+int fiAsciiTokenizer::GetShort() {
     return GetInt();
 }
 
@@ -419,6 +419,14 @@ bool fiAsciiTokenizer::WriteStringPadded(const char* text, unsigned tabCount) {
 /** WriteString @ 0x822E6D00 | size: 0x18 */
 bool fiAsciiTokenizer::WriteString(const char* text) {
     return WriteStringPadded(text, 0);
+}
+
+bool fiAsciiTokenizer::WriteByte(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
+}
+
+bool fiAsciiTokenizer::WriteShort(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
 }
 
 } // namespace rage

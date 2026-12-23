@@ -11,12 +11,13 @@
 namespace rage {
 
 /**
- * rage::parRTStructure @ 0x821C5090
+ * pongSaveFileObject @ 0x821C5090
  *
+ * Was called parRTStructure, which is the class of a part of each slot (par_rt_structure.hpp).
  * Runtime serialization container used by the save/profile bootstrap path.
  * The constructor initializes five slot records and two UTF-16 labels.
  */
-struct parRTStructure {
+struct pongSaveFileObject {
     static constexpr std::size_t kSlotCount = 5;
     static constexpr std::size_t kSlotStride = 0x3AC4;
     static constexpr std::size_t kPathChars = 129;
@@ -37,17 +38,17 @@ struct parRTStructure {
     std::uint8_t m_pad127F1[3];
 
     /**
-     * parRTStructure::parRTStructure() @ 0x821C5090 | size: 0x180
+     * pongSaveFileObject::pongSaveFileObject() @ 0x821C5090 | size: 0x180
      *
      * Builds five slot descriptors, registers this object in the global save
      * slot registry, and caches two UTF-16 labels for downstream lookups.
      */
-    parRTStructure();
+    pongSaveFileObject();
 };
 
-static_assert(offsetof(parRTStructure, m_slotStorage) == 0x218, "parRTStructure slot storage offset mismatch");
-static_assert(offsetof(parRTStructure, m_runtimeHandle) == 0x127EC, "parRTStructure runtime handle offset mismatch");
-static_assert(sizeof(parRTStructure) == 0x127F4, "parRTStructure size mismatch");
+static_assert(offsetof(pongSaveFileObject, m_slotStorage) == 0x218, "pongSaveFileObject slot storage offset mismatch");
+static_assert(offsetof(pongSaveFileObject, m_runtimeHandle) == 0x127EC, "pongSaveFileObject runtime handle offset mismatch");
+static_assert(sizeof(pongSaveFileObject) == 0x127F4, "pongSaveFileObject size mismatch");
 
 struct cmOperator;
 

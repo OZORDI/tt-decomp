@@ -102,6 +102,7 @@ set(SOURCES
     src/rage/grmodel/grm_shader_factory.cpp
     src/rage/grmodel/grm_shader_group.cpp
     src/rage/data/rage_dat.cpp
+    src/rage/data/dat_parser.cpp
     src/rage/data/rage_xml.cpp
     src/rage/data/at_types.cpp
     src/rage/data/par_xml_types.cpp
@@ -117,6 +118,8 @@ set(SOURCES
     src/rage/io/rage_par.cpp
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
+    src/rage/io/fiBinTokenizer.cpp
+    src/rage/io/parFileIO.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/cmOperatorAttributes.cpp
@@ -151,7 +154,17 @@ set(SOURCES
     src/rage/misc/rage_cm_logic.cpp
     src/rage/misc/rage_cm_probe.cpp
     src/rage/misc/rage_cm_state.cpp
+    src/rage/misc/rage_cm_reporter.cpp
+    src/rage/misc/rage_cm_operator_list.cpp
+    src/rage/misc/rage_cm_operator_set.cpp
+    src/rage/misc/rage_cm_animation.cpp
+    src/rage/misc/rage_cm_block.cpp
+    src/rage/misc/rage_cm_action.cpp
+    src/rage/misc/rage_cm_machine.cpp
+    src/rage/misc/rage_cm_motor_plant.cpp
+    src/rage/misc/rage_cm_runner.cpp
     src/rage/misc/rage_cm_value_set.cpp
+    src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
     src/rage/rage_engine_dtors.cpp
 
@@ -175,6 +188,9 @@ set(SOURCES
     src/game/data/gd_ai_data_mgr.cpp
     src/game/data/gd_ai_logic.cpp
     src/game/data/gd_shot_set.cpp
+    src/game/data/gd_shot_data.cpp
+    src/game/data/gd_clip_data.cpp
+    src/game/random_order.cpp
     src/game/data/gd_stats.cpp
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp
@@ -210,7 +226,11 @@ set(SOURCES
     src/game/camera/pong_camera_helpers.cpp
     src/game/camera/camera_viewport.cpp
     src/game/camera/cm_cam_actions.cpp
+    src/game/camera/cm_cam_motor_plant.cpp
+    src/game/camera/cm_cam_parameters.cpp
+    src/game/camera/pong_cm_camera.cpp
     src/game/camera/dcam_polar_cam.cpp
+    src/game/camera/gd_pattern_bank.cpp
     src/game/camera/gd_pattern_set.cpp
     src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp
@@ -233,12 +253,8 @@ set(SOURCES
     src/game/drill/training_hud_values.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
-    src/game/misc/cm_animation_factories.cpp
     src/game/misc/cm_camera_factories.cpp
-    src/game/misc/cm_logic_factories.cpp
-    src/game/misc/cm_math_factories.cpp
     src/game/misc/cm_object_factories.cpp
-    src/game/misc/cm_signal_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/cal_movie_device.cpp

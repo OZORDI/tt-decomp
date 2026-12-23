@@ -27,7 +27,7 @@ int  fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int co
 
 /** Prepares a tokenizer for a file. The name is only for messages. */
 inline void grmStartTokenizer(rage::fiAsciiTokenizer& tokenizer, const char* pName, fiStreamBuf* pStream) {
-    tokenizer.m_objectFlags = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pName));
+    tokenizer.m_pFileName = pName;
     tokenizer.m_lineNumber = 1;
     tokenizer.m_pStream = pStream;
     tokenizer.m_currentChar = ' ';

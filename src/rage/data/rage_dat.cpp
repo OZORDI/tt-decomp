@@ -72,36 +72,6 @@ void datBitBufferDefaultAllocator::Free(void* memory) {
     }
 }
 
-datParser::~datParser() {
-    datParserRecord* record = m_pFirstRecord;
-    while (record != nullptr) {
-        datParserRecord* next = record->m_pNext;
-        if (record < m_records || record >= m_records + kNumPooledRecords) {
-            delete record;
-        }
-        record = next;
-    }
-    // The pooled records are destroyed after this, last one first.
-}
-
-datParserRecord::~datParserRecord() {
-    Cleanup();
-}
-
-/**
- * datParserRecord::Cleanup @ 0x82177A68 | size: 0x68
- */
-void datParserRecord::Cleanup() {
-    if (m_type == 10) {
-        if (m_pOwnedObject != nullptr) {
-            // Call scalar deleting destructor through vtable slot 0
-            auto vtable = reinterpret_cast<void**>(m_pOwnedObject->m_pVtable);
-            auto scalarDtor = reinterpret_cast<void(*)(datBase*, int)>(vtable[0]);
-            scalarDtor(m_pOwnedObject, 1);  // 1 = delete self
-        }
-        m_pOwnedObject = nullptr;
-    }
-}
 
 } // namespace rage
 

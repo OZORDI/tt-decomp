@@ -29,7 +29,7 @@ private:
     uint8_t m_unk000[0x390];
 };
 
-const char*     g_optionForceSpectator[4] = {"forcespectator"};  // @ 0x825D1768
+extern const char* g_optionForceSpectator[4];  // @ 0x825D1768
 rage::audMatrix g_audListenerMatrix;                              // @ 0x82619880
 
 static constexpr float kPlayer3dMinimumDistance = 150.0f;

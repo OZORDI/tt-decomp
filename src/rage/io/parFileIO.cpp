@@ -1,52 +1,59 @@
 /**
- * rage::parFileIO — File I/O Implementation
- * Rockstar Presents Table Tennis (Xbox 360)
+ * parFileIO.cpp — base of the classes that keep their values in a text file
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include "rage/parFileIO.hpp"
-#include <cstdlib>
+
+#include "rage/fiAssetManager.hpp"
+#include "rage/data/dat_parser.hpp"
+
+extern "C" void rage_free(void* pMemory);       // @ 0x820C00C0
 
 namespace rage {
 
-// Forward declaration of memory management function
-extern "C" void rage_free(void* ptr);
-
-// ────────────────────────────────────────────────────────────────────────────
-// datBase — Base class destructor
-// ────────────────────────────────────────────────────────────────────────────
-
-/**
- * datBase::~datBase @ 0x82177630 | size: 0x58
- * 
- * Base destructor. Frees owned data pointer if non-null.
- * Sets vtable to datBase vtable (0x820276C4).
- */
-datBase::~datBase() {
-    // Free owned data if present
-    if (m_pData != nullptr) {
-        rage_free(m_pData);
-        m_pData = nullptr;
+/** parFileIO::~parFileIO @ 0x82177630 | size: 0x58 (scalar deleting wrapper at 0x821775E0) */
+parFileIO::~parFileIO() {
+    if (m_pFileName != nullptr) {
+        rage_free(m_pFileName);
+        m_pFileName = nullptr;
     }
-    // Vtable is set to datBase vtable by compiler
 }
 
-// ────────────────────────────────────────────────────────────────────────────
-// parFileIO — File I/O destructor
-// ────────────────────────────────────────────────────────────────────────────
+/** parFileIO::Save @ 0x82177688 | size: 0xD4 */
+bool parFileIO::Save() {
+    const char* const pFileType = GetFileType();
+    PreSave();
+    datParser parser(pFileType);
+    RegisterFields(&parser);
 
-/**
- * parFileIO::~parFileIO @ 0x821775E0 | size: 0x50
- * 
- * Scalar destructor for parFileIO.
- * Calls base class destructor, then optionally frees the object itself.
- * 
- * The delete flag (bit 0 of the second parameter in assembly) determines
- * whether to free the object memory after destruction.
- */
-parFileIO::~parFileIO() {
-    // Base class destructor is called automatically
-    // If this was called with delete flag set, rage_free is called
-    // on 'this' by the compiler-generated deleting destructor
+    fiAssetManager_PushFolder(&g_assetManager, GetDirectory());
+    const bool isSaved = parser.Save(GetFileName(), pFileType, false);
+    --g_assetManager.m_folderDepth;
+    return isSaved;
+}
+
+/** parFileIO::Load @ 0x82177760 | size: 0xD0 */
+bool parFileIO::Load() {
+    const char* const pFileType = GetFileType();
+    datParser parser(pFileType);
+    RegisterFields(&parser);
+
+    fiAssetManager_PushFolder(&g_assetManager, GetDirectory());
+    const bool isLoaded = parser.Load(GetFileName(), pFileType);
+    PostLoad();
+    --g_assetManager.m_folderDepth;
+    return isLoaded;
+}
+
+/** parFileIO::GetDirectory @ 0x82177830 */
+const char* parFileIO::GetDirectory() const {
+    return "tune";
+}
+
+/** parFileIO::GetFileType @ 0x82177840 */
+const char* parFileIO::GetFileType() const {
+    return "parFileIO";
 }
 
 } // namespace rage

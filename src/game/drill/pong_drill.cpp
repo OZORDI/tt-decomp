@@ -71,7 +71,7 @@ void pongTrainingDrill::Begin() {
     TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries);
     TrainingHud_SetSuccesses(*g_pTrainingHud, 0);
     TrainingHud_SetValue(*g_pTrainingHud, "HUDranking", 0);
-    g_pTrainingHud->ShowServeMeter(0.0f, false);
+    g_pTrainingHud->ShowServeMeter(false, 0.0f);
 
     // The serve drills turn the reticle on when the serve meter is shown.
     if (GetType() != DRILL_SERVE_METER && GetType() != DRILL_SERVE_AIM) {
@@ -189,10 +189,10 @@ void pongTrainingDrill::UpdateRating(bool save) {
 }
 
 void pongTrainingDrill::SaveRatingIfBetter() {
-    int32_t& best = static_cast<drillRatingTable*>(g_pTrainingSaveData)
-                        ->m_ratings[g_pInputDataMgr->m_activeIndex][GetType()];
-    if (best < m_rating) {
-        best = m_rating;
+    const int controller = g_pInputDataMgr->m_activeIndex;
+    auto& ratings = static_cast<drillRatingTable*>(g_pTrainingSaveData)->m_ratings[controller];
+    if (ratings[GetType()] < m_rating) {
+        ratings[GetType()] = m_rating;
         SendDrillMessage(MESSAGE_BEST_RATING);
     }
 }
@@ -323,8 +323,8 @@ bool pongTrainingDrill::IsReticleEnabled() {
     return m_pConfig->m_enableReticle;
 }
 
-// The original shares two functions, 0x8210CBD0 and 0x8210CAF8, for everything
-// that returns true or false.
+// Shared with every other function that returns a constant: true is 0x8210CBD0,
+// false is 0x8210CAF8.
 bool pongTrainingDrill::GetUnk19() { return true; }
 bool pongTrainingDrill::GetUnk20() { return true; }
 bool pongTrainingDrill::IsTryCounting() { return true; }

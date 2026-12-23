@@ -101,7 +101,8 @@ void* g_pPostPointMgr = NULL;  // @ 0x8271A2FC
 void* g_pIntensityMgr = NULL;  // @ 0x8271A308
 void* g_pMotionRangeMgr = NULL;  // @ 0x8271A30C
 void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
-void* g_pShotDataMgr = NULL;  // @ 0x8271A314  camera shot sets
+void* g_pShotDataMgr = NULL;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets
+void* g_pLogicalClipDataMgr = NULL;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
 void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
 TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
@@ -139,7 +140,7 @@ void* lbl_82606328 = NULL;  // @ 0x82606328
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* lbl_826063A4 = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
-uint32_t lbl_82606420 = 0u;  // @ 0x82606420
+const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
 void* lbl_82606600 = NULL;  // @ 0x82606600
 TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
@@ -421,6 +422,9 @@ const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
 const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
+const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
+const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8

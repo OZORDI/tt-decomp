@@ -22,9 +22,12 @@ struct cmPortVisitor;
 class cmOperator {
 public:
     enum Flags : uint32_t {
-        kWorldSpace = 0x01,  // TransformState moves the stored vectors
-        kStarted    = 0x08,  // Start has run
-        kStarting   = 0x10,  // set while EnsureStarted runs Start
+        kWorldSpace    = 0x01,  // TransformState moves the stored vectors
+        kLatched       = 0x02,  // cmCachedOperator: keeps the value of the last frame for a new start
+        kCommitsAtOnce = 0x04,  // CommitState directly follows Update, see cmUpdateOperators
+        kStarted       = 0x08,  // Start has run
+        kStarting      = 0x10,  // set while EnsureStarted runs Start
+        kEvaluated     = 0x20,  // cmCachedOperator: the value of this frame is there
     };
 
     virtual ~cmOperator() = default;  // [0]  @ 0x8227CBA0
@@ -67,6 +70,10 @@ struct cmPortVisitor {
 };
 
 void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor);  // @ 0x82271038
+/** VisitStart for all operators that a port reads. Expanded inline in the original. */
+void cmVisitPortToStart(const cmNodePort& port);
+/** VisitUpdate for all operators that a port reads. Expanded inline in the original. */
+void cmVisitPortToUpdate(const cmNodePort& port);
 
 /**
  * cmEvaluatedOperator — getters for the types an operator does not produce. The original reports an error in debug
@@ -88,8 +95,7 @@ public:
     void VisitPorts(cmPortVisitor* /*pVisitor*/) override {}
 };
 
-// Whether the port types equal the signature's inputs. The per-port-count copies in the original, which also store the
-// output type, are at 0x821854C8 (N = 1), 0x82185698 (N = 2) and 0x82185868 (N = 3).
+// Whether the port types equal the signature's inputs.
 bool cmMatchPorts(const cmNodePort* pPorts, int32_t numPorts, const cmPortSignature& signature);
 
 /** cmNaryOperator — operator with a fixed number of ports. */
@@ -109,12 +115,15 @@ public:
     }
 
 protected:
+    // Sets m_outputType and returns true if the port types equal the signature's inputs.
+    // @ 0x821854C8, 0x82185698 and 0x82185868 for N = 1, 2 and 3
+    bool MatchSignature(const cmPortSignature& signature);
+
     // Takes the first signature that matches the connected ports. If none does, m_outputType is left alone.
     template <int NumSignatures>
     void ChooseSignature(const cmPortSignature (&aSignatures)[NumSignatures]) {
-        for (const cmPortSignature& signature : aSignatures) {
-            if (cmMatchPorts(m_aPorts, m_numPorts, signature)) {
-                m_outputType = signature.m_output;
+        for (const cmPortSignature signature : aSignatures) {
+            if (MatchSignature(signature)) {
                 return;
             }
         }
