@@ -6,6 +6,7 @@
 
 #include "graphics/host_window.hpp"
 
+#include <atomic>
 #include <cstdlib>
 
 #include <SDL.h>
@@ -17,12 +18,10 @@
 static SDL_Window*   s_pWindow    = NULL;
 static SDL_GLContext  s_glContext  = NULL;
 static int            s_bSDLInited = 0;
+static std::atomic<bool> s_isFrameFinished{false};
 
-/**
- * hostWindow_Init — one-shot SDL2 + OpenGL 3.3 context creation.
- * Called on the first invocation of pongMovieMgr::Update.
- */
-void hostWindow_Init()
+/** hostWindow_Init — one-shot SDL2 + OpenGL 3.3 context creation. */
+static void hostWindow_Init()
 {
     if (s_bSDLInited) return;
     s_bSDLInited = 1;
@@ -68,10 +67,11 @@ void hostWindow_Init()
 }
 
 /**
- * hostWindow_PollAndSwap — pump SDL events, swap buffers.
+ * hostWindow_Update — creates the window, handles its events and shows a finished frame. The main thread calls this:
+ * macOS allows events only there, and the OpenGL context is current there.
  */
-void hostWindow_PollAndSwap()
-{
+void hostWindow_Update() {
+    hostWindow_Init();
     if (!s_pWindow) return;
 
     SDL_Event ev;
@@ -84,7 +84,14 @@ void hostWindow_PollAndSwap()
         }
     }
 
-    SDL_GL_SwapWindow(s_pWindow);
+    if (s_isFrameFinished.exchange(false)) {
+        SDL_GL_SwapWindow(s_pWindow);
+    }
+}
+
+/** hostWindow_FinishFrame — any thread: the next hostWindow_Update shows the frame. */
+void hostWindow_FinishFrame() {
+    s_isFrameFinished = true;
 }
 
 void hostWindow_Clear() {
