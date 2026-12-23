@@ -270,7 +270,7 @@ inline phLevelNew* phLevel_Current() {
 inline const phArchetype* phLevel_GetArchetype(const phInst* instance) {
     return instance->Archetype();
 }
-inline phBoundLayout* phLevel_GetBound(const phInst* instance) {
+inline phBound* phLevel_GetBound(const phInst* instance) {
     return instance->Bound();
 }
 inline const phMat44* phLevel_GetMatrix(const phInst* instance) {

@@ -45,7 +45,7 @@ void phSetByteFlag15(void* polygon, uint8_t materialIndex) {
 /**
  * phCollisionPairArrayInit @ 0x8221FD78 | size: 0x58
  *
- * Polygon constructor: zero normal, area and vertices, and no neighbours. Does
+ * Polygon constructor: zero normal, area and vertices, and no neighbors. Does
  * nothing while the global byte is set (resources loaded in place keep their
  * contents).
  */
@@ -57,7 +57,7 @@ void phCollisionPairArrayInit(void* polygon) {
     phPolygonLayout* self = AsPolygon(polygon);
     for (int i = 0; i < 4; i++) {
         self->m_vertex[i] = 0;
-        self->m_neighbour[i] = 0xFFFF;
+        self->m_neighbor[i] = 0xFFFF;
     }
     self->m_normal[0] = 0.0f;
     self->m_normal[1] = 0.0f;

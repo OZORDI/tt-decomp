@@ -10,9 +10,6 @@
 
 #include <math.h>
 
-void phBound_GetWorldCentroid(const void* thisPtr, const phMat44* matrix, phVec4* outCentroid);      // @ 0x8228D1D0
-uint8_t phBound_SegmentHitsSphere(const phVec4* centre, float radius, const phSegment* segment);     // @ 0x8228D6B0
-
 namespace rage {
 
 namespace {
@@ -128,10 +125,10 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
     if (m_shape < PH_LEVEL_SPHERE || m_shape > PH_LEVEL_POINT) {
         return true;
     }
-    const phBoundLayout* bound = phLevel_GetBound(instance);
+    const phBound* bound = phLevel_GetBound(instance);
     const float boundRadius = bound->m_radiusAboutCentroid;
     alignas(16) phVec4 centre;
-    phBound_GetWorldCentroid(bound, phLevel_GetMatrix(instance), &centre);
+    bound->GetWorldCentroid(phLevel_GetMatrix(instance), &centre);
 
     switch (m_shape) {
     case PH_LEVEL_SPHERE: {
@@ -141,7 +138,7 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
     }
     case PH_LEVEL_SEGMENT:
         // The original contains the code of this function.
-        return phBound_SegmentHitsSphere(&centre, boundRadius, reinterpret_cast<const phSegment*>(&m_start)) != 0;
+        return phSegment_TouchesSphere(&centre, boundRadius, reinterpret_cast<const phSegment*>(&m_start));
     case PH_LEVEL_CYLINDER: {
         const float x = m_start.x - centre.x;
         const float z = m_start.z - centre.z;

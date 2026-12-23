@@ -16,10 +16,6 @@
 // Constructors of the two reference fields. They relocate the pointer while a
 // resource is being loaded and otherwise clear it.
 extern void snListNode_Init(void* reference);                       // @ 0x82121B00
-extern void phBoundRef_Construct(void* reference);  // @ 0x823D8108
-
-extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
-extern void* phBound_LoadFromTokenizer(void* tokenizer);   // reads a bound from a tokenizer @ 0x8228CA78
 
 extern uint16_t    g_phDefaultPropertyFlags;  // @ 0x826065E8
 extern const float g_phVectorOne[4];          // @ 0x825CB7C0  { 1, 1, 1, 0 }
@@ -41,7 +37,7 @@ const float kDefaultDensity = 300.0f;
 /** phArchetype::phArchetype (ph_98B8) @ 0x822C98B8 | size: 0x5C */
 phArchetype::phArchetype() {
     snListNode_Init(&m_pName);
-    phBoundRef_Construct(&m_pBound);
+    new (&m_pBound) phBoundRef;
     m_type = PH_ARCHETYPE_BASE;
     m_refCount = 0;
     m_pBound = 0;
@@ -51,13 +47,13 @@ phArchetype::phArchetype() {
 
 phArchetype::phArchetype(const ResourceMap& /*map*/) {
     snListNode_Init(&m_pName);
-    phBoundRef_Construct(&m_pBound);
+    new (&m_pBound) phBoundRef;
 }
 
 /** phArchetype::~phArchetype (ph_99C8) @ 0x822C99C8 | size: 0x5C */
 phArchetype::~phArchetype() {
     if (m_pBound != 0) {
-        phBound_Release(phGuestPtr(m_pBound), 1);
+        phGuestPtr<phBound>(m_pBound)->Release(true);
     }
     m_pBound = 0;
 }
@@ -95,7 +91,7 @@ void phArchetype_PlacePointer(const ResourceMap& map, uint32_t& pointer) {
 /** phArchetype::Reset @ 0x822C9968 | size: 0x60 | slot 3 */
 void phArchetype::Reset() {
     if (m_pBound != 0) {
-        phBound_Release(phGuestPtr(m_pBound), 1);
+        phGuestPtr<phBound>(m_pBound)->Release(true);
     }
     m_pBound = 0;
     m_typeFlags = 1;
@@ -110,23 +106,23 @@ void phArchetype::Reset() {
  * bound comes from "boundsource: file <name>", from "boundsource: local { ... }"
  * or, by default, from the file with the same name as this one.
  */
-void phArchetype::LoadData(void* tokenizer, void* bound) {
+void phArchetype::LoadData(void* tokenizer, phBound* bound) {
     if (bound == nullptr) {
         if (fiAsciiTokenizer_CheckToken(tokenizer, "boundsource:", true)) {
             char token[128];
             phTokenizer_GetToken(tokenizer, token, sizeof token);
             if (strcasecmp(token, "file") == 0) {
                 phTokenizer_GetToken(tokenizer, token, sizeof token);
-                bound = phBound_LoadFile(token);
+                bound = phBound::LoadFile(token);
             } else if (strcasecmp(token, "local") == 0) {
                 phTokenizer_SkipToken(tokenizer, "{");
-                bound = phBound_LoadFromTokenizer(tokenizer);
+                bound = phBound::LoadFromTokenizer(tokenizer);
                 phTokenizer_SkipToken(tokenizer, "}");
             } else {
                 nop_8240E6D0("phArchetype:Load - boundsource unknown, '%s'", token);
             }
         } else {
-            bound = phBound_LoadFile(phTokenizer_GetFileName(tokenizer));
+            bound = phBound::LoadFile(phTokenizer_GetFileName(tokenizer));
         }
     }
     SetBound(bound);
@@ -156,10 +152,10 @@ void phArchetype::CopyFrom(const phArchetype* source) {
     m_pName = source->m_pName;
 
     if (m_pBound != 0) {
-        phGuestVCall<34>(phGuestPtr(m_pBound), source->m_pBound);
+        phGuestPtr<phBound>(m_pBound)->Copy(phGuestPtr<const phBound>(source->m_pBound));
     } else if (source->m_pBound != 0) {
-        SetBound(phGuestVCall<35, void*>(phGuestPtr(source->m_pBound)));
-        phBound_Release(phGuestPtr(m_pBound), 1);  // the clone's own reference
+        SetBound(phGuestPtr<const phBound>(source->m_pBound)->Clone());
+        phGuestPtr<phBound>(m_pBound)->Release(true);  // the clone's own reference
     }
     m_refCount = 0;
 }
@@ -202,12 +198,12 @@ void phArchetype::CalcInvInertiaMatrix(const float* /*matrix*/, float* out) cons
 }
 
 /** phArchetype::SetBound (ph_9E50) @ 0x822C9E50 | size: 0x70 — swaps the counted reference */
-void phArchetype::SetBound(void* bound) {
+void phArchetype::SetBound(phBound* bound) {
     if (bound != nullptr && g_phBoundRefCounting != 0) {
-        static_cast<phBoundLayout*>(bound)->m_refCount++;
+        bound->m_refCount++;
     }
     if (m_pBound != 0) {
-        phBound_Release(phGuestPtr(m_pBound), 1);
+        phGuestPtr<phBound>(m_pBound)->Release(true);
     }
     m_pBound = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bound));
 }
@@ -246,7 +242,7 @@ phArchetype* phArchetype::CreateOfType(void* tokenizer) {
  * then again to be read. Bit 7 of the collision flags silences the message about
  * a missing file.
  */
-phArchetype* phArchetype::Load(const char* name, void* bound) {
+phArchetype* phArchetype::Load(const char* name, phBound* bound) {
     if (fiStreamBuf* probe = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 1, true)) {
         fiStreamBuf_Close(probe);
         if (fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 0, true)) {
@@ -309,19 +305,19 @@ void phArchetypePhys::Reset() {
  * solid box in "inertiaBox:", or comes from the bound, optionally scaled by
  * "inertiaScale:".
  */
-void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
+void phArchetypePhys::LoadData(void* tokenizer, phBound* bound) {
     phArchetype::LoadData(tokenizer, bound);
-    void* ownBound = phGuestPtr(m_pBound);
+    phBound* ownBound = phGuestPtr<phBound>(m_pBound);
 
     if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "mass:", 1)) {
         m_mass = phTokenizer_GetFloat(tokenizer);
     } else if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "density:", 1)) {
         const float density = phTokenizer_GetFloat(tokenizer);
         if (ownBound != nullptr) {
-            m_mass = phGuestVCall<8, float>(ownBound) * density * kWaterDensity;
+            m_mass = ownBound->GetVolume() * density * kWaterDensity;
         }
     } else if (ownBound != nullptr) {
-        m_mass = phGuestVCall<8, float>(ownBound) * kDefaultDensity;
+        m_mass = ownBound->GetVolume() * kDefaultDensity;
     }
     if (m_mass != 0.0f) {
         m_invMass = 1.0f / m_mass;
@@ -341,8 +337,8 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
         m_angInertia[2] = (xx + yy) * scale;
     } else {
         if (ownBound != nullptr) {
-            float inertia[4];
-            memcpy(m_angInertia, phBound_CalcInertia(ownBound, m_mass, inertia), sizeof m_angInertia);
+            const phVec4 inertia = ownBound->GetInertia(m_mass);
+            memcpy(m_angInertia, &inertia, sizeof m_angInertia);
         }
         if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "inertiaScale:", 1)) {
             const float scale = phTokenizer_GetFloat(tokenizer);
@@ -390,8 +386,8 @@ void phArchetypePhys::SetMass(float mass) {
         m_invMass = 1.0f / mass;
     }
     if (m_pBound != 0) {
-        float inertia[4];
-        SetAngInertia(phBound_CalcInertia(phGuestPtr(m_pBound), mass, inertia));
+        const phVec4 inertia = phGuestPtr<phBound>(m_pBound)->GetInertia(mass);
+        SetAngInertia(&inertia.x);
     }
 }
 
@@ -456,7 +452,7 @@ void phArchetypeDamp::Reset() {
 }
 
 /** phArchetypeDamp::LoadData @ 0x822CA438 | size: 0x244 | slot 4 */
-void phArchetypeDamp::LoadData(void* tokenizer, void* bound) {
+void phArchetypeDamp::LoadData(void* tokenizer, phBound* bound) {
     static const char* const kNames[kDampingTypeCount] = {
         "linearC:", "linearV:", "linearV2:", "angularC:", "angularV:", "angularV2:",
     };
@@ -512,9 +508,3 @@ rage::phArchetype* phArchetype_CreateByType(int type) {
     }
 }
 
-/** Bound slot 9: angular inertia for a given mass, returned through `out`. */
-const float* phBound_CalcInertia(const void* bound, float mass, float* out) {
-    typedef const float* (*Method)(float*, const void*, float);
-    const uint32_t* vtable = phGuestPtr<const uint32_t>(*static_cast<const uint32_t*>(bound));
-    return reinterpret_cast<Method>(static_cast<uintptr_t>(vtable[9]))(out, bound, mass);
-}

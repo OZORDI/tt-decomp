@@ -18,7 +18,6 @@ namespace rage {
 void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map);   // @ 0x8233EDD0
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
 }
-void phBoundRef_Construct(void* reference);                                  // @ 0x823D8108
 
 extern uint32_t g_grmWriteFrame;                                             // @ 0x82606348
 
@@ -85,11 +84,11 @@ void clothInstancePointer_Place(uint32_t* pointer) {
 
 /** environmentCloth_PlaceResource @ 0x823D7E30 | size: 0x68 (was ke_7E30) */
 void* environmentCloth_PlaceResource(void* self) {
-    environmentClothLayout* const cloth = phLayout<environmentClothLayout>(self);
+    environmentClothLayout* const cloth = static_cast<environmentClothLayout*>(self);
     cloth->m_pVtable = kEnvironmentClothVtable;
     clothDrawablePointer_Place(&cloth->m_pDrawable);
     clothBehaviorPointer_Place(&cloth->m_pBehavior);
-    phBoundRef_Construct(&cloth->m_pBound);
+    new (&cloth->m_pBound) phBoundRef;
     clothControllerPointer_Place(&cloth->m_pController);
     clothInstancePointer_Place(&cloth->m_pInstance);
     rage::phArchetypePointer_ResourceConstruct(&cloth->m_pArchetype);
@@ -98,7 +97,7 @@ void* environmentCloth_PlaceResource(void* self) {
 
 /** clothController_PlaceResource @ 0x823D87B8 | size: 0x158 (was ke_87B8) */
 void clothController_PlaceResource(void* self, const rage::ResourceMap* map) {
-    clothControllerLayout* const controller = phLayout<clothControllerLayout>(self);
+    clothControllerLayout* const controller = static_cast<clothControllerLayout*>(self);
     controller->m_pVtable = kControllerVtable;
     clothPointer_Place(&controller->m_pCloth);
     snListNode_Init(&controller->m_pDrawable);
@@ -138,7 +137,7 @@ static phVec4 ReadPosition(grcVertexBuffer& vertices, int index) {
  * part of the way that it goes.
  */
 void clothController_PullBack(const void* self, int vertex, phVec4* positions, const phVec4& center) {
-    const clothControllerLayout* const controller = phLayout<clothControllerLayout>(self);
+    const clothControllerLayout* const controller = static_cast<const clothControllerLayout*>(self);
     phVec4& position        = positions[phGuestPtr<const int32_t>(controller->m_pPointOfVertex)[vertex]];
     const phVec4 offset     = position - center;
     const float maxDistance = phGuestPtr<const phVec4>(controller->m_pMaxDistances)[vertex].x;
@@ -153,7 +152,7 @@ void clothController_PullBack(const void* self, int vertex, phVec4* positions, c
 
 /** clothController_MoveFixedPoints @ 0x823D8A20 | size: 0x180 (was lvlTable_8A20_h) */
 void clothController_MoveFixedPoints(void* self) {
-    const clothControllerLayout* const controller = phLayout<clothControllerLayout>(self);
+    const clothControllerLayout* const controller = static_cast<const clothControllerLayout*>(self);
     const grmGeometry& geometry = GetGeometry(controller);
     grcVertexBuffer& vertices   = *geometry.m_pBuffers->m_pVertices[GetFrame(geometry)];
     const phVerletCloth* cloth  = phGuestPtr<const phVerletCloth>(controller->m_pCloth);
@@ -177,7 +176,7 @@ void clothController_MoveFixedPoints(void* self) {
 
 /** clothController_UpdateVertices @ 0x823D8910 | size: 0x110 (was grc_8910) */
 void clothController_UpdateVertices(void* self) {
-    const clothControllerLayout* const controller = phLayout<clothControllerLayout>(self);
+    const clothControllerLayout* const controller = static_cast<const clothControllerLayout*>(self);
     grmGeometry& geometry       = GetGeometry(controller);
     grcVertexBuffer& vertices   = *geometry.m_pBuffers->m_pVertices[GetFrame(geometry)];
     const phVerletCloth* cloth  = phGuestPtr<const phVerletCloth>(controller->m_pCloth);

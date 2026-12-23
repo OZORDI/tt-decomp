@@ -163,7 +163,7 @@ int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
     int edgeCount = 0;
     for (int polygon = 0; polygon < polygonCount; polygon++) {
         for (int side = 0; side < 3; side++) {
-            if (OwnsEdge(polygon, CheckedPolygon(polygons[polygon].m_neighbour[side], polygonCount))) {
+            if (OwnsEdge(polygon, CheckedPolygon(polygons[polygon].m_neighbor[side], polygonCount))) {
                 edgeCount++;
             }
         }
@@ -172,7 +172,7 @@ int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
 }
 
 /** The polygon whose edge is nearest to a point, in the space of the bound. Of the two at that edge, the one facing it. */
-static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& point) {
+static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point) {
     const phPolygonLayout* const polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const phVec4* const corners = phGuestPtr<const phVec4>(bound->m_pVertices);
     float leastDistance = FLT_MAX;
@@ -182,7 +182,7 @@ static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& 
         const phPolygonLayout& polygon = polygons[i];
         const int sideCount = polygon.m_vertex[3] != 0 ? 4 : 3;
         for (int side = 0; side < sideCount; side++) {
-            if (!OwnsEdge(i, polygon.m_neighbour[side])) {
+            if (!OwnsEdge(i, polygon.m_neighbor[side])) {
                 continue;
             }
             const phVec4& corner = corners[polygon.m_vertex[side]];
@@ -201,7 +201,7 @@ static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& 
         }
     }
     const phPolygonLayout& polygon = polygons[nearest];  // the original does not check for a bound without polygons
-    const int neighbour = polygon.m_neighbour[nearestSide];
+    const int neighbour = polygon.m_neighbor[nearestSide];
     if (neighbour != kNoClothIndex) {
         const phVec4 offset = point - corners[polygon.m_vertex[nearestSide]];
         const float height = Dot3(offset, polygon.m_normal);
@@ -218,7 +218,7 @@ static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& 
  * Finds the polygon that each vertex is over. `matrix` is that of the bound. The original then goes through the edges
  * of the polygons once more and tests how they are folded, but does nothing with the result.
  */
-void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometryLayout* bound, const phMat44* matrix) {
+void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometry* bound, const phMat44* matrix) {
     const int vertexCount = mesh->m_positions.m_count;
     if (mesh->m_pPolygonOfVertex == 0) {
         phClothPolygonMap* const map = static_cast<phClothPolygonMap*>(rage_Alloc(sizeof(phClothPolygonMap)));
@@ -364,7 +364,7 @@ void phClothTopology_Build(phClothTopology* topology, const phPolygonLayout* pol
     for (int polygon = 0; polygon < polygonCount; polygon++) {
         const uint16_t* corners = polygons[polygon].m_vertex;
         for (int side = 0; side < 3; side++) {
-            const int neighbour = CheckedPolygon(polygons[polygon].m_neighbour[side], polygonCount);
+            const int neighbour = CheckedPolygon(polygons[polygon].m_neighbor[side], polygonCount);
             if (OwnsEdge(polygon, neighbour)) {
                 int32_t* triangles = &Elements<int32_t>(topology->m_edgeTriangles)[edge * 2];
                 triangles[1] = neighbour;
@@ -476,7 +476,7 @@ void phVerletCloth_Init(phVerletCloth* cloth, const phVec4* positions, int verte
     for (int polygon = 0; polygon < polygonCount; polygon++) {
         const uint16_t* corners = polygons[polygon].m_vertex;
         for (int side = 0; side < 3; side++) {
-            if (OwnsEdge(polygon, CheckedPolygon(polygons[polygon].m_neighbour[side], polygonCount))) {
+            if (OwnsEdge(polygon, CheckedPolygon(polygons[polygon].m_neighbor[side], polygonCount))) {
                 phGuestPtr<int32_t>(cloth->m_pEdgeVertices)[edge * 2] = corners[side];
                 phGuestPtr<int32_t>(cloth->m_pEdgeVertices)[edge * 2 + 1] = corners[(side + 1) % 3];
                 edge++;
@@ -795,25 +795,24 @@ void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
     alignas(16) phMat44 matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};  // @ 0x825CB800
     const auto* const inst = phGuestPtr<const rage::phInst>(cloth->m_pInst);
     if (inst != nullptr && inst->m_pArchetype != 0) {
-        void* bound = inst->Bound();
+        phBound* bound = inst->Bound();
         if (bound != nullptr) {
-            if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE) {
-                const phBoundCompositeLayout* const composite = phLayout<phBoundCompositeLayout>(bound);
+            if (bound->m_type == PH_BOUND_COMPOSITE) {
+                const auto* const composite = static_cast<const phBoundComposite*>(bound);
                 matrix = inst->m_matrix;
                 Matrix_PreMultiply(&matrix.row[0].x,
                                    &phGuestPtr<phMat44>(composite->m_pChildMatrices)[cloth->m_part].row[0].x);
-                phGuestVCall<1>(bound, 1);
+                bound->SetUpdatesWorldSpace(true);
                 for (int i = 0; i < cloth->m_collisionParts.m_count; i++) {
                     const int part = Elements<int32_t>(cloth->m_collisionParts)[i];
-                    phGuestVCall<1>(phGuestPtr(phGuestPtr<uint32_t>(composite->m_pChildren)[part]), 1);
+                    composite->GetChild(part)->SetUpdatesWorldSpace(true);
                 }
             }
             bound = inst->Bound();
-            if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
-                bound = phGuestPtr(
-                    phGuestPtr<uint32_t>(phLayout<phBoundCompositeLayout>(bound)->m_pChildren)[cloth->m_part]);
+            if (bound->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
+                bound = static_cast<const phBoundComposite*>(bound)->GetChild(cloth->m_part);
             }
-            phClothMesh_FindPolygons(phVerletCloth_GetMesh(cloth), phLayout<phBoundGeometryLayout>(bound), &matrix);
+            phClothMesh_FindPolygons(phVerletCloth_GetMesh(cloth), static_cast<const phBoundGeometry*>(bound), &matrix);
         }
     }
     cloth->UpdateSphere();

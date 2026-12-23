@@ -136,8 +136,8 @@ private:
     void UpdateMatrices();                                                               // @ 0x82344EA8
     void UpdateBound(int32_t vertexCount);                                               // @ 0x82345170
 
-    const phBoundCompositeLayout* Bound() const;
-    phBoundCapsuleLayout* Capsule(int32_t part) const;
+    const phBoundComposite* Bound() const;
+    phBoundCapsule* Capsule(int32_t part) const;
     int32_t NearerVertex(const phRopeEdge& edge, const phVec4& position, float* distanceSq) const;
     bool    IgnoresPart(int32_t ignored, int32_t part) const;
     bool    IsHoldSmall(const phRopeVertex& vertex) const;

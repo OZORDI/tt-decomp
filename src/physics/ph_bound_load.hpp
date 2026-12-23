@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "ph_bound_layout.hpp"
+#include "ph_bound.hpp"
 #include "ph_tokenizer.hpp"
 
 uint32_t phBound_LoadMaterial(void* tokenizer);  // @ 0x8228D308
@@ -31,22 +31,21 @@ inline int phBoundLoad_NamedInt(void* tokenizer) {
     return phTokenizer_GetInt(tokenizer);
 }
 
-/** Optional "centroid:" and "cg:" vectors. Without the second, the first is also the centre of gravity. */
-inline void phBoundLoad_Centroids(void* self, void* tokenizer) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(self);
+/** Optional "centroid:" and "cg:" vectors. Without the second, the first is also the center of gravity. */
+inline void phBoundLoad_Centroids(phBound* bound, void* tokenizer) {
     if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
         phVec4 centroid;
         phTokenizer_GetVector3(tokenizer, &centroid.x);
-        phGuestVCall<6>(self, static_cast<const phVec4*>(&centroid));
+        bound->SetCentroidOffset(&centroid);
     }
     if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
-        phVec4 centreOfGravity;
-        phTokenizer_GetVector3(tokenizer, &centreOfGravity.x);
-        bound->m_cgOffset = centreOfGravity;
-        bound->m_hasCGOffset = 1;
+        phVec4 centerOfGravity;
+        phTokenizer_GetVector3(tokenizer, &centerOfGravity.x);
+        bound->m_cgOffset = centerOfGravity;
+        bound->m_hasCGOffset = true;
     } else if (bound->m_hasCentroidOffset) {
         bound->m_cgOffset = bound->m_centroidOffset;
-        bound->m_hasCGOffset = 1;
+        bound->m_hasCGOffset = true;
     }
 }
 

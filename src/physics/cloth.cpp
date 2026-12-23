@@ -79,11 +79,11 @@ void phClothVerletBehavior::Update(float timeStep) {
     m_pInst->m_matrix = {
         {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, m_pCloth->m_centre}};
 
-    void* bound = m_pInst->Bound();
-    *reinterpret_cast<float*>(static_cast<uint8_t*>(bound) + 0x08) = radius;
-    *reinterpret_cast<phVec4*>(static_cast<uint8_t*>(bound) + 0x70) = phSplat(radius);
-    phGuestVCall<37>(bound);  // recalculate extents
-    phGuestVCall<6, void, const phVec4*>(bound, reinterpret_cast<const phVec4*>(g_hitVectorFlip));  // set centroid offset
+    auto* const bound = static_cast<phBoundSphere*>(m_pInst->Bound());
+    bound->m_radiusAboutCentroid = radius;
+    bound->m_radius = phSplat(radius);
+    bound->CalculateExtents();
+    bound->SetCentroidOffset(reinterpret_cast<const phVec4*>(g_hitVectorFlip));
 
     static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
 }
@@ -116,9 +116,9 @@ bool phClothVerletBehavior::AcceptsImpacts(phImpactList* impacts, phInstBehavior
     }
 
     const phCollider* const collider = phGuestPtr<const phCollider>(colliderAddress);
-    phGuestVCall<1, void, int>(phGuestPtr<const phInst>(collider->m_pInstance)->Bound(), 1);
-    phGuestVCall<3, void, const phMat44*>(phGuestPtr<const phInst>(collider->m_pInstance)->Bound(),
-                                          &collider->m_matrix);
+    const phInst* const instance = phGuestPtr<const phInst>(collider->m_pInstance);
+    instance->Bound()->SetUpdatesWorldSpace(true);
+    instance->Bound()->UpdateWorldSpace(&collider->m_matrix);
     Append(&m_instances, other);
     Append(&m_colliders, colliderAddress);
     return false;

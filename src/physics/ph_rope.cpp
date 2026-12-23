@@ -10,13 +10,11 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
-#include "ph_shapes.hpp"
 #include "ph_world.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
-
 
 namespace rage {
 namespace {
@@ -33,7 +31,7 @@ const phMat44& InstanceMatrix(const phInst* instance) {
     return instance->m_matrix;
 }
 
-void* InstanceBound(const phInst* instance) {
+phBound* InstanceBound(const phInst* instance) {
     return instance->Bound();
 }
 
@@ -79,12 +77,12 @@ void InitVertex(phRopeVertex* vertex, int32_t next) {
 
 }  // namespace
 
-const phBoundCompositeLayout* phRope::Bound() const {
-    return phLayout<phBoundCompositeLayout>(static_cast<const void*>(InstanceBound(m_pInst)));
+const phBoundComposite* phRope::Bound() const {
+    return static_cast<const phBoundComposite*>(InstanceBound(m_pInst));
 }
 
-phBoundCapsuleLayout* phRope::Capsule(int32_t part) const {
-    return phGuestPtr<phBoundCapsuleLayout>(phGuestPtr<const uint32_t>(Bound()->m_pChildren)[part]);
+phBoundCapsule* phRope::Capsule(int32_t part) const {
+    return phGuestPtr<phBoundCapsule>(phGuestPtr<const uint32_t>(Bound()->m_pChildren)[part]);
 }
 
 // ── Construction ────────────────────────────────────────────────────────────
@@ -108,7 +106,7 @@ phRope::~phRope() {
  */
 void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, float /* density */) {
     m_pInst = instance;
-    phBoundCompositeLayout* bound = phLayout<phBoundCompositeLayout>(InstanceBound(instance));
+    auto* bound = static_cast<phBoundComposite*>(InstanceBound(instance));
     m_instanceOffset = InstanceMatrix(instance).row[3];
     m_pMatrices = matrices != nullptr ? matrices : m_pOwnMatrices;
     m_pLastMatrices = matrices != nullptr ? lastMatrices : m_pOwnLastMatrices;
@@ -330,8 +328,8 @@ void phRope::UpdateMatrices() {
         m_pLastMatrices[edge.m_part] = partMatrix;
         partMatrix = matrix;
 
-        phBoundCapsuleLayout* capsule = Capsule(edge.m_part);
-        reinterpret_cast<phBoundCapsule*>(capsule)->InitializeCapsule(capsule->m_radius.x, length);
+        phBoundCapsule* capsule = Capsule(edge.m_part);
+        capsule->SetDimensions(capsule->m_radius.x, length);
         start = end;
         index = edge.m_next;
     } while (index != -1);
@@ -374,11 +372,11 @@ void phRope::UpdateBound(int32_t vertexCount) {
     alignas(16) phVec4 localCentre = phUnrotate(instanceMatrix, centre - instanceMatrix.row[3]);
     localCentre.w = localCentre.y;  // as the vector code leaves it
     const float reach = sqrtf(reachSq);
-    phBoundLayout* bound = phLayout<phBoundLayout>(InstanceBound(instance));
+    phBound* bound = InstanceBound(instance);
     const float previousRadius = bound->m_radiusAboutCentroid;
     const float radius = phSelect(reach - totalLength, totalLength, reach);
     bound->m_radiusAboutCentroid = radius;
-    phGuestVCall<6, void, const phVec4*>(bound, &localCentre);  // set centroid offset
+    bound->SetCentroidOffset(&localCentre);
 
     phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
     const uint32_t levelIndex = instance->m_levelIndex;
@@ -439,9 +437,9 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
         }
     }
 
-    const phBoundCompositeLayout* bound = Bound();
-    void* firstBound = InstanceBound(own == 0 ? m_pInst : otherInstance);
-    phGuestVCall<27, void, phImpactList*>(firstBound, impacts);  // fills the list
+    const phBoundComposite* bound = Bound();
+    phBound* firstBound = InstanceBound(own == 0 ? m_pInst : otherInstance);
+    firstBound->FindImpacts(impacts);
 
     const int32_t count = impacts->m_count;
     for (int32_t i = 0; i < count; i++) {
@@ -458,7 +456,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
         GetVelocityAt(otherInstance, phGuestPtr<phCollider>(collider), &impact.m_position[other], impact.m_part[other],
                       &velocity);
 
-        const float capsuleRadius = phGuestPtr<const phBoundCapsuleLayout>(
+        const float capsuleRadius = phGuestPtr<const phBoundCapsule>(
             phGuestPtr<const uint32_t>(bound->m_pChildren)[part])->m_radius.x;
         const phVec4 onAxis = normal * capsuleRadius + impact.m_position[own];
         float distanceSq;

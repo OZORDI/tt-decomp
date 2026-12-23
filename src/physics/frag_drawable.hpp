@@ -116,8 +116,8 @@ public:
     void LoadSkeletonType(const rmcTypeFileParser::Arguments& arguments);    // @ 0x82124EF0
 
     phMat44                 m_boundMatrix;            // +0x0C0
-    phBoundLayout*          m_pBound;                 // +0x100
-    atArray<phBoundLayout*> m_extraBounds;            // +0x104  the count is that of the memory, see m_extraBoundCount
+    phBound*          m_pBound;                 // +0x100
+    atArray<phBound*> m_extraBounds;            // +0x104  the count is that of the memory, see m_extraBoundCount
     phMat44*                m_pExtraBoundMatrices;    // +0x10C
     uint16_t                m_extraBoundCount;        // +0x110
     bool                    m_bLoadsSkeleton;         // +0x112  true
