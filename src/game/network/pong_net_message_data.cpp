@@ -60,17 +60,18 @@ netBallHitData::netBallHitData() {
     m_flags = 0;
 }
 
-/** BallHitData::Print @ 0x821D5AD8 | size: 0x398 */
-void netBallHitData::Print() const {
-    static const char* const kHitZoneNames[] = {        // @ 0x825C7620
+const char* const kHitZoneNames[19] = {                  // @ 0x825C7620
     "Push", "FH", "FH_Lunge", "FH_LungeFar", "FH_Slam", "FH_Scoop", "FH_OTT", "FH_SOT",
     "FH_JIT", "BH", "BH_Lunge", "BH_LungeFar", "BH_Slam", "BH_Scoop", "BH_OTT", "BH_SOT",
     "BH_JIT", "SoftPush", "SoftMid",
-    };
-    static const char* const kSwingTypeNames[] = {      // @ 0x825C766C
-        "None", "Serve", "SoftServe", "Soft", "Block", "Normal", "Special", "Slam", "ITZSlam",
-        "ITZ_Partial", "ITZ_Full", "ITZ_Max",
-    };
+};
+const char* const kSwingTypeNames[12] = {                // @ 0x825C766C
+    "None", "Serve", "SoftServe", "Soft", "Block", "Normal", "Special", "Slam", "ITZSlam",
+    "ITZ_Partial", "ITZ_Full", "ITZ_Max",
+};
+
+/** BallHitData::Print @ 0x821D5AD8 | size: 0x398 */
+void netBallHitData::Print() const {
     static const char* const kOutOfRange = "ERROR: OUT OF RANGE";
     // The original also lets swing type 12 through and reads past its table.
     const char* hitZone = m_unk88 < 19 ? kHitZoneNames[m_unk88] : kOutOfRange;

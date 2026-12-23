@@ -369,6 +369,7 @@ set(SOURCES
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
     src/game/match/post_game_states.cpp
+    src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
     src/game/match/scene_iterator.cpp
     src/game/match/spectator_states.cpp

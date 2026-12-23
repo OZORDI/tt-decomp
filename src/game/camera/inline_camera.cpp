@@ -7,29 +7,18 @@
 
 #include <cmath>
 
-#include "../creature/creature_slots.hpp"
-#include "../data/player_slots.hpp"
-#include "../player/pong_player_internal.hpp"
+#include "../match/pong_message_ids.hpp"
+#include "inline_camera_internal.hpp"
 #include "inline_cinematics.hpp"
-#include "match_camera.hpp"
 
-using pongGuest::FieldAt;
-using pongGuest::ReadGuestPtr;
-using rage::cmVec4;
+using namespace inlineCinematicParts;
 
-extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr
-extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
-extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
-extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
-extern void* g_pIntensityMgr;                // @ 0x8271A308
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
 extern uint32_t g_activeBallNodePtr;         // @ 0x82606570  guest address of a gmBallNode
-extern "C" void nop_8240E6D0(const char* format, ...);    // debug text, compiled out
 extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
 extern "C" uint32_t g_grcDevicePtr;          // @ 0x8260637C  guest address
 
-int32_t      phBoundCapsule_7D90_g(void* pActiveCamera);        // @ 0x821E7D90  the shot in the set of shots in use
 void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
 uint32_t     pongCameraMgr_GetTuningInt(const char* pName);     // @ 0x82173548
@@ -37,19 +26,6 @@ uint8_t      pongCameraMgr_GetTuningBool(const char* pName);    // @ 0x821735C0
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName);  // @ 0x82173638
 
 namespace {
-
-enum InlineMessage {
-    kMessageCutIn = 0x481A,                  // the scene begins without a transition
-    kMessageCutOut = 0x481B,
-    kMessageTransitionInBegins = 0x481C,
-    kMessageTransitionInEnds = 0x481D,
-    kMessageTransitionOutBegins = 0x481E,
-    kMessageTransitionOutEnds = 0x481F,
-    kMessageEvent = 0x4820,
-    kMessageBegin = 0x4817,
-    kMessageEnd = 0x4818,
-    kMessageInterrupted = 0x4819,
-};
 
 void Post(int message) {
     PostGameMessage(message, 0x40, 0, nullptr);
@@ -61,22 +37,12 @@ void MarkFrameAsCut() {
     reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + kIsCutOffset] = 1;
 }
 
-float NotNegative(float value) {
-    return -value >= 0.0f ? 0.0f : value;
-}
-
 /** Part of the match clock at *0x8271A2E8. */
 struct MatchTimingView {
     uint8_t m_unk00[0xC];
     float   m_speed;                         // +0x0C  how fast the match goes
     int32_t m_unk10;                         // +0x10
     uint8_t m_flags;                         // +0x14
-};
-
-/** Part of the object at *0x8271A308. */
-struct IntensityView {
-    uint8_t m_unk00[0x9D];
-    bool    m_isBallInPlay;                  // +0x9D
 };
 
 void SetMatchSpeed(float speed) {
@@ -86,41 +52,12 @@ void SetMatchSpeed(float speed) {
     pTiming->m_flags |= 0x40;
 }
 
-/** Of the picture, in frames per second. */
-float GetFrameRate() {
-    return FieldAt<float>(g_pShell, 0x208);
-}
-
-bool IsCameraPosZ() {
-    return static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
-}
-
-/** The player at the end of the table with the camera, or the other one. */
-int GetPlayerByDistance(bool isNear) {
-    const int playerPosZ = static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[0] == 0;
-    return IsCameraPosZ() == isNear ? playerPosZ : playerPosZ == 0;
-}
-
-const PlayerView* GetPlayer(int slot) {
-    const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
-    return pPlayers->m_pPlayers[pPlayers->m_slotPlayers[slot]];
-}
-
-/** The two places that the game keeps for a player. */
-const cmVec4& GetPlayerPosition(int slot) {
-    return FieldAt<cmVec4>(GetPlayer(slot), 0x70);
-}
-const cmVec4& GetCreaturePosition(int slot) {
-    return FieldAt<cmVec4>(GetPlayer(slot)->m_pUnk30, 0x50);
-}
-
-const pongTableDims& GetTable() {
-    return *static_cast<const pongTableDims*>(g_pGlobalClock);
-}
-
 /** The messages that tell the game that a scene of a type begins; the next number tells that it ends. */
 constexpr int kStartMessages[] = {
-    0x4801, 0x4803, 0x4805, 0x4809, 0x4807, 0x480B, 0x480D, 0x480D, 0x480F, 0x480F, 0x4811, 0x4813, 0x4815, 0x4815,
+    msgInline::kEnterFocusShot, msgInline::kEnterLunge,   msgInline::kEnterMiniEmote, msgInline::kEnterMissFar,
+    msgInline::kEnterMiss,      msgInline::kEnterNetGlance, msgInline::kEnterNetStop, msgInline::kEnterNetStop,
+    msgInline::kEnterOut,       msgInline::kEnterOut,     msgInline::kEnterServe,     msgInline::kEnterServeReady,
+    msgInline::kEnterTableEdge, msgInline::kEnterTableEdge,
 };
 
 /** Of a transition, whose start may also be given as its length. */
@@ -201,13 +138,13 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
     const float inEnd = m_timewarp.GetEndTime(kTransitionIn);
     if (m_timewarp.m_durations[kTransitionIn] > 0.0f) {
         if (passes(inBegin)) {
-            Post(kMessageTransitionInBegins);
+            Post(msgInline::kEnvelopeTransitionInStart);
         }
         if (passes(inEnd)) {
-            Post(kMessageTransitionInEnds);
+            Post(msgInline::kEnvelopeTransitionInStop);
         }
     } else if (oldTime <= inBegin && newTime > inEnd) {
-        Post(kMessageCutIn);
+        Post(msgInline::kEnvelopeCutIn);
         MarkFrameAsCut();
     }
 
@@ -220,18 +157,18 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
     const float outEnd = m_timewarp.GetEndTime(kTransitionOut);
     if (m_timewarp.m_durations[kTransitionOut] > 0.0f) {
         if (passes(outBegin)) {
-            Post(kMessageTransitionOutBegins);
+            Post(msgInline::kEnvelopeTransitionOutStart);
         }
         if (passes(outEnd)) {
-            Post(kMessageTransitionOutEnds);
+            Post(msgInline::kEnvelopeTransitionOutStop);
         }
     } else if (oldTime <= outBegin && newTime > outEnd) {
-        Post(kMessageCutOut);
+        Post(msgInline::kEnvelopeCutOut);
         MarkFrameAsCut();
     }
 
     if (m_eventShift != 0.0f && passes(-m_eventShift)) {
-        Post(kMessageEvent);
+        Post(msgInline::kEnvelopeEvent);
     }
 
     const float end = m_timewarp.GetEndTime(kAfter);
@@ -245,7 +182,7 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
 /** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C (was pongCameraMgr_2F00) */
 bool inlineCinematicClock::Load(const inlineCinematicRequest* pRequest) {
     const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
-    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->SelectTuning(
+    GetMatchCamera()->SelectTuning(
         shot, pRequest->m_type, pRequest->m_isNear, pRequest->m_isBack, pRequest->m_speed);
 
     cameraTimewarp::Step* const pSteps = m_timewarp.m_steps;
@@ -419,11 +356,11 @@ bool inlineCameraMgr::Stop() {
     if (m_clock.m_isActive) {
         hadScene = true;
         if (!m_clock.m_isFinished) {
-            Post(kMessageInterrupted);
+            Post(msgInline::kEnvelopeAborted);
         }
         m_clock.m_time = 0.0f;
         m_clock.m_isActive = false;
-        Post(kMessageEnd);
+        Post(msgInline::kEnvelopeStop);
         m_clock.m_hasBegun = false;
     }
     if (HasScene()) {
@@ -459,7 +396,7 @@ void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
     const cmVec4 creature = m_creaturePositions.Get();
     const cmVec4 ball = m_ballPositions.Get();
 
-    CMtoCSAdapter* const pMatchCamera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera;
+    CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
     cmVec4 offset = m_clock.m_lookAtPosition + m_clock.m_lookAtOffset;
     if (!pMatchCamera->m_isCameraPosZ) {
         offset.x = -offset.x;
@@ -501,7 +438,7 @@ bool inlineCameraMgr::Update(float beginTime) {
         timeStep = beginTime;
         m_clock.m_time = 0.0f;
         m_clock.m_isActive = true;
-        Post(kMessageBegin);
+        Post(msgInline::kEnvelopeStart);
         m_clock.m_hasBegun = true;
         m_playerPositions.Clear();
         m_creaturePositions.Clear();
@@ -519,14 +456,14 @@ bool inlineCameraMgr::Update(float beginTime) {
                 speed = 1.0f;
             }
             const cmVec4 position = GetPosition();
-            static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_inlinePosition = position;
+            GetMatchCamera()->m_inlinePosition = position;
             SendLookAtPosition(position);
         } else {
             Stop();
         }
         SetMatchSpeed(speed);
     }
-    m_lastTime = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->m_time;
+    m_lastTime = GetInlineCinematics()->m_time;
     return isActive;
 }
 
@@ -540,12 +477,12 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     if (m_request.m_isCalledOff) {
         return kCalledOff;
     }
-    if (!static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay && m_isAfterPoint && !m_isAnytime) {
+    if (!GetIntensity().m_isBallInPlay && m_isAfterPoint && !m_isAnytime) {
         return 0.0f;
     }
 
     // Does it begin in this frame, or between the last one and this one?
-    const float now = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->m_time;
+    const float now = GetInlineCinematics()->m_time;
     const float next = 1.0f / GetFrameRate() + now;
     float beginTime;
     if (now <= m_beginTime && next >= m_beginTime) {

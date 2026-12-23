@@ -138,7 +138,20 @@ struct inlineCameraMgr {
     void SendStartMessage();                              // @ 0x82174518
     void SendStopMessage();                               // @ 0x821746B8
 
-    /** Expanded inline in the original. */
+    // Expanded inline in the original.
+    void ShowPlayer(int player, float height) {
+        m_isAtPlayer = true;
+        m_isAtPosition = false;
+        m_player = player;
+        m_height = height;
+    }
+    void ShowPosition(const rage::cmVec4& position, int player) {
+        m_isAtPlayer = false;
+        m_isAtPosition = true;
+        m_position = position;
+        m_player = player;
+        m_height = 0.0f;
+    }
     bool HasScene() const { return m_request.m_type >= 0 && m_request.m_type < 14; }
     /** The same: there is one that has not begun. */
     bool IsWaiting() const { return HasScene() && !m_clock.m_isActive; }
