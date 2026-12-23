@@ -49,6 +49,7 @@
 
 #include "../game/data/xml_tree.hpp"
 #include "../game/dialog/dialog_manager.hpp"
+#include "../game/match/pong_ui_data.hpp"
 #include "../rage/data/at_string.hpp"
 #include <stdint.h>
 
@@ -62,8 +63,7 @@
 class grcRenderTarget;
 class grcTexture;
 
-struct creditsData;       // game/match/pong_ui_data.hpp
-struct creditsSettings;   // game/match/pong_ui_data.hpp
+class atStringMap;        // rage/data/at_string_map.hpp
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -116,6 +116,7 @@ public:
     bool LockFlash();                       // @ 0x822EB2A8
     void UnlockFlash();                     // @ 0x822EB320
     rage::swfCONTEXT* GetFlashContext();    // @ 0x822EB1E8
+    rage::swfFILE* GetMovieFile();          // @ 0x822EB248
 
     // Writes the state of 14 buttons of each controller to the "controllers"
     // array of the movie. @ 0x822EBF88
@@ -219,33 +220,37 @@ class hudCredits : public hudFlashBase {
 public:
     hudCredits();                   //     @ 0x8231F4C0
     ~hudCredits() override;         // [0] @ 0x8231F630 (body 0x8231F680)
-    void Update() override;         // [2] @ 0x823202D0  scroll and fill the cells (1,452 bytes, not lifted)
+    void Update() override;         // [2] @ 0x823202D0  scrolls and fills the cells
     void OnEnter() override;        // [5] @ 0x82320138
     void Draw() override;           // [6] @ 0x82320880
 
     void HandleInput();             //     @ 0x82320890  back buttons and scroll speed
-    void LoadCreditsData();         //     @ 0x8231F728  reads the credits XML (604 bytes, not lifted)
+    void LoadCreditsData();         //     @ 0x8231F728
 
-    XmlTree m_tree60;               // +0x60
-    XmlTree m_tree70;               // +0x70
-    creditsData** m_ppEntries;      // +0x80
-    uint16_t m_entryCount;          // +0x84
-    uint16_t m_entryCapacity;       // +0x86
-    uint32_t m_unk88;               // +0x88
-    void* m_pUnk8C;                 // +0x8C  freed when m_unk92 is non-zero
-    uint16_t m_unk90;               // +0x90
-    uint16_t m_unk92;               // +0x92
+private:
+    enum { kFontCount = 3 };        // of xmlNodeStructFaceType
+
+    void LoadFonts();               //     @ 0x8231F988
+    void LoadCredits();             //     @ 0x8231FB58
+    void LayOut();                  //     @ 0x8231FE70  sizes and positions of all texts
+
+public:
+    XmlTree m_creditsTree;          // +0x60  credits.xml
+    XmlTree m_fontTree;             // +0x70  fonts.xml
+    xmlArray<creditsData*> m_credits;   // +0x80
+    atStringMap* m_pFontMap;        // +0x88  name to fontData, never freed
+    xmlArray<fontData*> m_fonts;    // +0x8C
     creditsSettings* m_pSettings;   // +0x94
-    uint8_t m_bLeaveRequested;      // +0x98  a button asked to leave the credits
-    uint8_t m_unk99;                // +0x99
+    uint8_t m_bLeaveRequested;      // +0x98  a button asked to leave the credits, or all have been shown
+    uint8_t m_bHasCheered;          // +0x99  for the one name in the credits that gets a cheer
     uint8_t m_bFirstEnter;          // +0x9A  set up the fixed variables once
     uint8_t m_bShowBackPrompt;      // +0x9B
     uint8_t m_unk9C;                // +0x9C
-    int32_t m_cellCount;            // +0xA0  the movie's NUM_CELLS
+    int32_t m_cellCount;            // +0xA0  the movie's NUM_CELLS, for each font
     float m_offset;                 // +0xA4  starts at creditsSettings::m_initialOffset
-    float m_speed;                  // +0xA8  starts at creditsSettings::m_initialSpeed
-    float m_unkAC;                  // +0xAC
-    uint32_t m_unkB0[3];            // +0xB0
+    float m_speed;                  // +0xA8  pixels per second, starts at creditsSettings::m_initialSpeed
+    float m_height;                 // +0xAC  of all credits
+    int32_t m_usedCells[kFontCount];    // +0xB0  in this frame
     char m_backText[32];            // +0xBC  localized "stxt_back"
 };
 

@@ -8,17 +8,10 @@
 #include <cstddef>
 
 #include "rage/par_register.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "gd_game_data.hpp"
 #include "gd_unlock_conditions.hpp"
 #include "gd_unlock_internal.hpp"
-
-/** Folders the files are looked for in, see hud_flash_base.cpp. */
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;              // +0x600
-};
-extern fiAssetManager g_assetManager;                                                   // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 

@@ -226,12 +226,20 @@ void hudFlashBase::Draw() {
     }
 }
 
-/** hudFlashBase::GetFlashContext @ 0x822EB1E8 | size: 0xBC */
+/** hudFlashBase::GetFlashContext @ 0x822EB1E8 | size: 0x60 */
 rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
     if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
         rage_debugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
     }
     return m_pFlashContext;
+}
+
+/** hudFlashBase::GetMovieFile @ 0x822EB248 | size: 0x60 */
+rage::swfFILE* hudFlashBase::GetMovieFile() {
+    if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
+        rage_debugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
+    }
+    return m_pMovieFile;
 }
 
 /** hudFlashBase::LockFlash @ 0x822EB2A8 | size: 0x78 */
