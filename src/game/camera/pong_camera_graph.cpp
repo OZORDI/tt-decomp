@@ -361,7 +361,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
 
     CMtoCSAdapter* const pMatchCamera = GetCameraManager()->m_pMatchCamera;
     pMatchCamera->m_isOneshot = pState->m_pDef->m_isOneshot;
-    pMatchCamera->m_unkD0 = {};
+    pMatchCamera->m_animBaseVector = {};
     pMatchCamera->m_startTime = 0.0f;
 
     const gdCamData* const pCamera = GetReplayCamera(pNode);
@@ -520,7 +520,7 @@ void pongCineCamMgr::UpdateState() {
             m_pGovernors[kReplayGovernor]->SetTime(GetReplayTime());
             if (m_request == kStop) {
                 m_request = kNoRequest;
-                GetCameraManager()->m_pMatchCamera->m_unk141 = false;
+                GetCameraManager()->m_pMatchCamera->m_isLineParityNegX = false;
                 pReplay->m_speedFactor = -1.0f;
                 pReplay->m_speed = 1.0f;
                 pReplay->m_envelope = kDefaultEnvelope;

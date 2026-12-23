@@ -137,7 +137,7 @@ void StartFirstShot(int32_t position, float startTime) {
     StartShot(position);
     CMtoCSAdapter* const camera = GetMatchCamera();
     camera->m_isOneshot = true;
-    camera->m_unkD0 = {};
+    camera->m_animBaseVector = {};
     camera->m_startTime = startTime;
 }
 
