@@ -25,6 +25,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/ik_body.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -201,8 +202,8 @@ void pongCreature::StoreSkinMatrices() {
         return;
     }
 
-    const CreatureModel* model = m_type->m_drawable->m_lods[0]->m_models[0];
-    if (model->m_isSkinned & 1) {
+    const grmModel* model = (*m_type->m_drawable->m_lods[0])[0];
+    if (model->m_flags & grmModel::kMeshIsSkinned) {
         AnimSkeleton_GetSkinMatrices(m_skeleton, matrices);
     } else {
         std::memcpy(matrices, m_skeleton->m_boneMatrices, m_skeleton->m_data->m_boneCount * sizeof(matrices[0]));
@@ -219,8 +220,8 @@ void pongCreature::DrawShadow(bool useThirdLod) {
     }
     rage_C668(drawable, matrices, -1);
     pongGraphicsManager::DrawModels(
-        *reinterpret_cast<const atArray<grmModel*>*>(lod), *static_cast<grmShader*>(g_phShadowAtlasSlot),
-        *phGuestPtr<const grmShaderGroup>(drawable->m_unk04), reinterpret_cast<const rage::cmMatrix34*>(matrices),
+        *lod, *static_cast<grmShader*>(g_phShadowAtlasSlot),
+        *drawable->m_shaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
 }
 

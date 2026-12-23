@@ -9,6 +9,7 @@
 
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/at_array.hpp"
 
 #include <stdint.h>
 
@@ -16,6 +17,8 @@ struct pongCreatureInst;
 struct pongMover;
 struct pongHairData;
 struct grcTextureDictionary;
+class grmModel;
+class grmShaderGroup;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
@@ -45,14 +48,7 @@ struct CreatureClipNode {
     CreatureClipNode*  m_next;   // +0x08
 };
 
-struct CreatureModel {
-    uint8_t m_pad00[0x11];  // +0x00
-    uint8_t m_isSkinned;    // +0x11  bit 0: vertices are weighted to bones
-};
-
-struct CreatureLod {
-    CreatureModel** m_models;  // +0x00
-};
+typedef atArray<grmModel*> CreatureLod;
 
 /** What an attachment follows. */
 struct AttachmentSource {
@@ -91,14 +87,17 @@ struct CreatureAttachment {
 };
 
 struct CreatureDrawable {
-    uint32_t            m_unk00;         // +0x00
-    uint32_t            m_unk04;         // +0x04
+    uint32_t            m_vtable;        // +0x00  of pongDrawable
+    grmShaderGroup*     m_shaders;       // +0x04
     AnimSkeletonData*   m_skeletonData;  // +0x08
     uint8_t             m_pad0C[0x34];   // +0x0C
     CreatureLod*        m_lods[4];       // +0x40
     uint8_t             m_pad50[0x88];   // +0x50
     CreatureAttachment* m_attachmentA;   // +0xD8
     CreatureAttachment* m_attachmentB;   // +0xDC
+    int32_t             m_hairModel;     // +0xE0  index in the first level of detail
+    uint32_t            m_unkE4;         // +0xE4
+    int32_t             m_hairVertexCount;  // +0xE8
 };
 
 /** Everything the creatures of one type share (vtable @ 0x8202776C). */
