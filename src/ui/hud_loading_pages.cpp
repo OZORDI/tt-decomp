@@ -22,8 +22,6 @@ extern void* g_pPongNet;                            // @ 0x8271A328
 extern "C" uint8_t lbl_825E0AFC[];                  // type descriptor of PongNetGameModeCoordinator
 extern "C" uint8_t lbl_825E0B54[];                  // type descriptor of PongNetRoundRobinCoordinator
 
-/** Whether a gamer is still in a session. @ 0x823B2810 */
-extern bool PongNetRoundRobinCoordinator_2810_g(void* manager, int session, int player);
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
@@ -254,7 +252,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
         const netRoundRobinData::Match& match = tournament->m_matches[round * netRoundRobinData::kMaxMatchesPerRound + i];
         for (int side = 0; side < 2; ++side) {
             const int player = match.m_players[side];
-            const bool isPresent = PongNetRoundRobinCoordinator_2810_g(g_pLiveManager, session, player);
+            const bool isPresent = pongnet::IsKnownPlayer(session, player);
             movie->SetArrayElement("tourneyGame_matchups", line, MakeString(isPresent ? m_gamerNames[player] : kQuitter));
             movie->SetArrayElement("matchup_portraits", line, MakeString(isPresent ? m_gamerCharacters[player] : kQuitter));
             const char* const position = round > 0 ? m_rankNames[tournament->FindPlayer(player)->m_rank] : "";

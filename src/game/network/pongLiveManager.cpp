@@ -343,6 +343,11 @@ int pongLiveManager::GetAvailableSpectatorIndex(void* gamer) {
     return -1;
 }
 
+/** pongLiveManager_IsGamerSignedIn @ 0x823695A8 | size: 0x40. rage::rlGamer::IsSignedIn() */
+bool pongLiveManager_IsGamerSignedIn(const void* gamer) {
+    return static_cast<const rage::rlGamer*>(gamer)->IsSignedIn();
+}
+
 /**
  * pongLiveManager_StartSession @ 0x8239FEB0 | size: 0x10C
  *

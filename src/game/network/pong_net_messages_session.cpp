@@ -25,7 +25,6 @@ void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targe
                    int isReference);
 void SinglesNetworkClient_D910_g(void* sessionManager, void* sessionInfo,
                                  int localGamerIndex, bool unk);       // @ 0x823AD910
-void atSingleton_5338_g(void* gamer, netDataBlock* data);              // @ 0x823B5338
 
 
 using pongnet::Field;
@@ -296,7 +295,7 @@ void GamerUpdateMessage::Print() {
 void GamerUpdateMessage::Use() {
     void* gamer = FindGamerInAnySession(m_gamer);
     if (gamer != nullptr) {
-        atSingleton_5338_g(gamer, &m_data);
+        pongnet::ReadGamerChanges(gamer, m_data);
     }
 }
 
