@@ -163,7 +163,7 @@ protected:
         int32_t m_otherSlot;            // +0x08  the picture to fade from or to, -1 = none
         int32_t m_otherIndex;           // +0x0C
         float m_blend;                  // +0x10  1 = only the first picture
-        float m_darkness;               // +0x14
+        float m_blur;               // +0x14
         bool m_bVisible;                // +0x18
     };
 

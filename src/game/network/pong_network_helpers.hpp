@@ -98,6 +98,8 @@ struct TimedBitSet {
     TimedBitSet& operator=(const TimedBitSet&) = delete;
 
     void Resize(int bitCount);      // @ 0x821268E0
+    uint8_t ToByte() const;         // @ 0x821D6E18  bit 0 first; more than 8 bits are lost
+    void SetFromByte(uint8_t bits); // @ 0x821D6E90
 };
 
 // ── other classes ───────────────────────────────────────────────────────────

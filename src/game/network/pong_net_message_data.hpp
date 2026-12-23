@@ -88,6 +88,12 @@ struct netDataBlock {
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // @ 0x82390598
 
+    void Clear() {
+        m_tag = 0;
+        m_byteCount = 0;
+        m_readPosition = -1;
+    }
+
     // Access to the bytes, also inlined in the original. The bytes keep the order
     // of the machine; the original has no other kind of machine to talk to.
     void AppendBytes(const void* bytes, int16_t count) {
@@ -255,6 +261,7 @@ struct netRoundRobinData {
 
     netRoundRobinData();                    // @ 0x8220FC20
     ~netRoundRobinData();                   // @ 0x822100E0
+    int32_t GetWinner() const;              // @ 0x82210E48  index of the winner, -1 for a tie or before the end
 
     /** Null if there is no such player. */
     const Player* FindPlayer(int index) const {
@@ -269,10 +276,11 @@ struct netRoundRobinData {
     Match   m_matches[kMatchCount];         // +0x000
     Player  m_players[kPlayerCount];        // +0x348
     int32_t m_playerCount = 4;              // +0x398
-    int32_t m_unk39C = -1;                  // +0x39C
+    int32_t m_roundCount = -1;              // +0x39C
     int32_t m_matchesPerRound = -1;         // +0x3A0  of this tournament
     int32_t m_currentRound = -1;            // +0x3A4
-    int32_t m_unk3A8;                       // +0x3A8  not initialised
+    bool    m_isOver;                       // +0x3A8  not initialised; set when the last round is over
+    uint8_t m_unk3A9[3];                    // +0x3A9  not initialised
     int32_t m_unk3AC = 9;                   // +0x3AC
 };
 static_assert(sizeof(netRoundRobinData) == 0x3B0, "wrong netRoundRobinData layout");

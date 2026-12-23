@@ -24,12 +24,7 @@ extern void SinglesNetworkClient_AB80_g(void* trainingHud, float value);        
 extern void SinglesNetworkClient_SetFloatContextProperty(void* matchHud, float value);  // @ 0x822F1408
 
 // Not decompiled.
-extern void pongPlayer_1B10_g(pongPlayer* player, uint8_t unk);                     // @ 0x82191B10
-extern void pongPlayer_FinalizeServe(pongPlayer* player);                           // @ 0x82191240
 extern void pongPlayer_StartServe(pongPlayer* player);                              // @ 0x82193190
-extern void pongPlayer_EF38_g(void* tracker, float strengthX, float strengthY, uint32_t unk1C0, float recordValue,
-                              uint8_t inPlayMode4, uint8_t side, uint8_t isShotType3);  // @ 0x8219EF38
-extern void pongPlayer_F2A0_g(void* tracker, const void* position);                 // @ 0x8219F2A0
 extern bool pongPlayer_47B8_g(void* shotEntry, const vec3* ballPos, const vec3* targetPos, const vec3* angularVelocity,
                               vec3* outVelocity, float meterValue, float unk);      // @ 0x822847B8
 extern vec3* game_D978(vec3* out, const void* serveSet, int32_t contact);          // @ 0x820DD978
@@ -190,7 +185,7 @@ float pongServeMeter::GetValue() const {
  * of the serve (+0x19C8, to 100) in the time that the first five rises take.
  */
 void pongPlayer_UpdateServeMeter(pongPlayer* player) {
-    pongPlayer_1B10_g(player, 1);
+    pongPlayer_ReadSpinButtons(player, 1);
     const void* stats = CharacterStats(player);
     pongServeMeter* const meter = player->m_pServeMeter;
     if (!meter->m_isPrepared) {
@@ -296,9 +291,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         return;
     }
 
-    pongPlayer_EF38_g(player->m_pSwingTracker, player->m_swingStrengthX, player->m_swingStrengthY, player->m_unk1C0,
+    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0),
                       FieldAt<float>(stats, 0x9C), player->m_playMode == 4,
                       MatchSlots()->m_side[player->m_inputSlotIdx], shot->m_swingType == 3);
-    pongPlayer_F2A0_g(player->m_pSwingTracker,
-                      static_cast<const uint8_t*>(MatchSlots()->m_pTransform[player->m_inputSlotIdx]) + 0x30);
+    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->ApplyAim(
+        &FieldAt<float>(MatchSlots()->m_pTransform[player->m_inputSlotIdx], 0x30));
 }

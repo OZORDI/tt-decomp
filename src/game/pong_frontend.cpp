@@ -90,7 +90,7 @@ pongFrontendContext::~pongFrontendContext() {
 /** pongFrontendContext::OnActivate @ 0x8230D198 | size: 0xDC */
 bool pongFrontendContext::OnActivate() {
     RegisterMessageSink(this, kFrontendSelector);
-    m_shotSet = FindShotSet(static_cast<gdShotListsView*>(g_pShotDataMgr), "Frontend");
+    m_shotSet = static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->FindShotSet("Frontend");
 
     m_pLeaderboards->Activate();
     m_pStats->Activate();

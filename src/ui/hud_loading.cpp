@@ -23,6 +23,7 @@
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/screen_transition.hpp"
+#include "game/pong_post_effects.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_tiling.hpp"
@@ -33,7 +34,6 @@
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
-extern void* g_renderContext;                   // @ 0x826063D4  the pongPostEffects
 extern int g_loadingScreenVersion;              // @ 0x8260651C  "LoadingScreen" in versions.xml
 extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
 extern "C" void pg_SleepYield(int milliseconds);                    // @ 0x82566C80
@@ -42,10 +42,6 @@ extern "C" void phMaterialMgrImpl_UpdateActive(void* contexts);     // @ 0x8222A
 extern void ControllerRecords_Update(ControllerRecords* records);   // @ 0x821E0B00
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-
-/** Darkens the kept frame by `amount`. Textures are drawn on it first if there are any. @ 0x82140F08 */
-extern void hudFlashBase_0F08_g(void* postEffects, int unused, float amount, float textureAlpha,
-                                void* unkTexture1, void* unkTexture2);
 
 extern "C" void rage_render_default(void);      // @ 0x822C08D8
 
@@ -57,11 +53,6 @@ struct RenderStateView {
 extern void* g_phShadowState;                   // @ 0x826063C8
 
 /** The member of pongPostEffects with the picture that is drawn so far. */
-struct PostEffectsView {
-    uint8_t m_unk00[0x6C];
-    grcRenderTarget* m_pPicture;        // +0x6C
-};
-
 namespace {
 
 const int kMessageLocalPlayerReady = 0x817;
@@ -299,7 +290,7 @@ void hudLoadingScreen::UpdatePortraits() {
     rage::swfVALUE value;
     value.m_type = rage::SWF_VALUE_UNDEFINED;
     GetElement(*portraits, 0, value);
-    state.m_darkness = Saturate(value.ToFloat() * kPercent);
+    state.m_blur = Saturate(value.ToFloat() * kPercent);
     GetElement(*portraits, 1, value);
     state.m_blend = Saturate(value.ToFloat() * kPercent);
     GetElement(*portraits, 2, value);
@@ -325,12 +316,12 @@ void hudLoadingScreen::DrawPortraits() {
         other = portraits->GetTexture(state.m_otherSlot, state.m_otherIndex);
     }
     grcTexture* const texture = portraits->GetTexture(state.m_slot, state.m_index);
-    hudFlashBase_0F08_g(g_renderContext, 0, 0.0f, state.m_blend, other, texture);
+    GetPostEffects()->DrawBlurred(0, 0.0f, state.m_blend, other, texture);
 
-    // Up to three passes make the picture darker and darker.
-    for (float darkness = state.m_darkness * kMostPasses; darkness > 0.0f; darkness -= 1.0f) {
-        grcDevice_CopySurfaces(static_cast<PostEffectsView*>(g_renderContext)->m_pPicture, nullptr);
-        hudFlashBase_0F08_g(g_renderContext, 0, Saturate(darkness), 0.0f, nullptr, nullptr);
+    // Up to three passes blur the picture more and more.
+    for (float blur = state.m_blur * kMostPasses; blur > 0.0f; blur -= 1.0f) {
+        grcDevice_CopySurfaces(GetPostEffects()->m_pKeptFrame, nullptr);
+        GetPostEffects()->DrawBlurred(0, Saturate(blur), 0.0f, nullptr, nullptr);
     }
 }
 

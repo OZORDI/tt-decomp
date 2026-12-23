@@ -12,7 +12,7 @@
 #include "game/data/xml_node_types.hpp"
 #include "game/data/gd_stats.hpp"
 #include "game/match/pong_context.hpp"
-#include "rage/dat_base.hpp"
+#include "rage/data/dat_base.hpp"
 #include "training_tips.hpp"
 
 /** rage::atSingleton<pongHelpTipMgr>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */

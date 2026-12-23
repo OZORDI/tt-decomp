@@ -12,6 +12,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/match/render_thread.hpp"
+#include "game/pong_post_effects.hpp"
 #include "game/pong_render.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_state.hpp"
@@ -22,18 +23,13 @@
 extern sysParam PARAM_xmv;                      // @ 0x825D08CC
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern void* g_renderContext;                   // @ 0x826063D4  the pongPostEffects
 extern struct D3DVertexDeclaration* g_pVertexDeclaration;   // @ 0x825EB98C  the current one
-extern float g_movieDarkness;                   // @ 0x82606620
+extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
 extern "C" const float g_identityMatrixRef[16]; // @ 0x825CB800
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);      // @ 0x822E3B38
 extern void grcViewport_Apply();                // @ 0x82152E30
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-
-/** Darkens the kept frame by `amount`. Textures are drawn on it first if there are any. @ 0x82140F08 */
-extern void hudFlashBase_0F08_g(void* postEffects, int unused, float amount, float textureAlpha,
-                                void* unkTexture1, void* unkTexture2);
 
 // ── Libraries ────────────────────────────────────────────────────────────────
 
@@ -104,11 +100,6 @@ struct PadView {
 };
 enum { PAD_COUNT = 4 };
 const uint32_t kSkipButtons[] = {0x40, 0x20, 0x800};
-
-struct PostEffectsView {
-    uint8_t m_unk00[0x6C];
-    grcRenderTarget* m_pPicture;        // +0x6C
-};
 
 const float kMostPalFrames = 50.0f;     // pictures per second
 const int32_t kEndOfMovie = 0x16660026;     // a result of XMVPlayer_DrawNextFrame
@@ -203,10 +194,10 @@ void pongMovie::Draw(int pass) {
         UnlockMovies();
     }
 
-    // Up to three passes make the picture darker and darker.
-    for (float darkness = g_movieDarkness; darkness > 0.0f; darkness -= 1.0f) {
-        grcDevice_CopySurfaces(static_cast<PostEffectsView*>(g_renderContext)->m_pPicture, nullptr);
-        hudFlashBase_0F08_g(g_renderContext, 0, Saturate(darkness), 0.0f, nullptr, nullptr);
+    // Up to three passes blur the picture more and more.
+    for (float blur = g_movieBlur; blur > 0.0f; blur -= 1.0f) {
+        grcDevice_CopySurfaces(GetPostEffects()->m_pKeptFrame, nullptr);
+        GetPostEffects()->DrawBlurred(0, Saturate(blur), 0.0f, nullptr, nullptr);
     }
 }
 

@@ -60,19 +60,19 @@ void hudTrainingHUD::OnEvent(const uint16_t* message) {
         if (GetActivePlayer()->m_pUnk1840 != nullptr) {
             GetActivePlayer()->m_pUnk1840->m_unk20 = 0;
         }
-        ShowServeMeter(0.0f, true);
+        ShowServeMeter(true, 0.0f);
         break;
     case MESSAGE_HIDE_SERVE_METER:
-        ShowServeMeter(0.0f, false);
+        ShowServeMeter(false, 0.0f);
         break;
     case MESSAGE_SERVE_TOSS:
-        ShowServeMeter(1.0f, false);
+        ShowServeMeter(false, 1.0f);
         break;
     }
 }
 
 /** hudTrainingHUD::ShowServeMeter @ 0x822FA950 | size: 0x22C */
-void hudTrainingHUD::ShowServeMeter(float hideDelay, bool show) {
+void hudTrainingHUD::ShowServeMeter(bool show, float hideDelay) {
     FlashLock lock(this);
     rage::swfCONTEXT* movie = GetFlashContext();
 

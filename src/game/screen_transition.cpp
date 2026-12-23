@@ -17,7 +17,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/host_window.hpp"
-#include "graphics/screen_overlay.hpp"
+#include "game/pong_post_effects.hpp"
 #include "pong_render.hpp"
 #include "rage/game_loop_types.h"
 #include "random_order.hpp"
@@ -105,7 +105,7 @@ void pongScrnTransFreezeAndFadeOut::Update(float seconds) {
 void pongScrnTransFreezeAndFadeOut::Draw() {
     const uint32_t gray = ToColorByte(m_brightness);
     uint32_t color = 0xFF000000 | gray << 16 | gray << 8 | gray;
-    util_03C0(g_renderContext, &color);
+    GetPostEffects()->DrawKeptFrame(color);
 }
 
 /** pongScrnTransFreezeAndFadeOut::End @ 0x823786A8 | size: 0x20 */
@@ -194,7 +194,7 @@ void pongScrnTransFreezeAndCrossFade::Update(float seconds) {
 /** pongScrnTransFreezeAndCrossFade::Draw @ 0x82378A18 | size: 0x60 */
 void pongScrnTransFreezeAndCrossFade::Draw() {
     uint32_t color = ToColorByte(m_alpha) << 24 | 0x00FFFFFF;
-    util_03C0(g_renderContext, &color);
+    GetPostEffects()->DrawKeptFrame(color);
 }
 
 /** pongScrnTransFreezeAndCrossFade::End @ 0x82378A78 | size: 0x8 */
@@ -264,8 +264,8 @@ void pongScrnTransSwipe::Draw() {
         color[i] = std::fma(pattern.m_endColor[i] - pattern.m_startColor[i], progress, pattern.m_startColor[i]);
     }
     uint32_t packedColor;
-    hudFlashBase_0420_g(g_renderContext, offset, size, pattern.m_rotationScale * kTwoPi * progress, pattern.m_reverse,
-                        util_PackColorRGBA(&packedColor, color));
+    GetPostEffects()->DrawMovingFrame(offset, size, pattern.m_rotationScale * kTwoPi * progress, pattern.m_reverse,
+                                      *util_PackColorRGBA(&packedColor, color));
 }
 
 /** pongScrnTransSwipe::End @ 0x82378D98 | size: 0x48 */

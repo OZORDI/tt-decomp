@@ -53,7 +53,7 @@
 #include <stdint.h>
 
 #include "localized_text.hpp"
-#include "rage/dat_base.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
 
@@ -394,7 +394,7 @@ public:
 
     // Shows the serve meter with the active player's current spin, or takes it
     // away after hideDelay seconds (at once when hideDelay is not positive).
-    void ShowServeMeter(float hideDelay, bool show); // @ 0x822FA950
+    void ShowServeMeter(bool show, float hideDelay); // @ 0x822FA950
 
     uint8_t m_unk60[0xCC - 0x60];   // +0x60  not identified
     float m_serveMeterTimer;        // +0xCC

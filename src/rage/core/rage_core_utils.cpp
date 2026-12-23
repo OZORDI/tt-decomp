@@ -866,8 +866,6 @@ namespace rage {
 extern const float g_capsuleVolK1 = 1.5f;
 extern const float g_capsuleVolK2 = 4.18879f;
 uint8_t  g_contextStack[128] = {};
-void*    g_currentGeometry = nullptr;
-uint32_t* g_iccProfilePtr = nullptr;
 extern "C" { uint32_t  g_mmioStoredValue = 0; }
 void*    g_phAllocator = nullptr;
 extern "C" { uint16_t g_phDefaultStatusId = 10; }

@@ -192,11 +192,11 @@ public:
     /**
      * Plays a movie from its start, or MOVIE_NONE. A movie that is already open just goes on. Nobody
      * asks for a skippable movie, so the original has false in place of that argument.
-     * `darkness` works as in pongScreenCapture: 0 = normal, 3 = black. @ 0x823061E8
+     * `blur` is 0 for the plain picture, up to 3. @ 0x823061E8
      */
-    void Play(int movie, bool isLooping, bool isSkippable, float darkness);
+    void Play(int movie, bool isLooping, bool isSkippable, float blur);
     /** Plays the movie with this name in movies.xml. @ 0x823062F0 */
-    void Play(const char* name, bool isLooping, float darkness);
+    void Play(const char* name, bool isLooping, float blur);
     /** While this is off, nothing is drawn and Play is ignored. @ 0x82306518 */
     void SetEnabled(bool isEnabled);
 
@@ -210,7 +210,7 @@ public:
     uint8_t m_unk6F;                        // +0x6F
     bool m_isEnabled = true;                // +0x70
     bool m_runsWhenFrozen = false;          // +0x71  also while the picture is frozen, unless a dialog is open
-    float m_darkness[2] = {};               // +0x74  for each of the frames that are drawn in parallel
+    float m_blur[2] = {};               // +0x74  for each of the frames that are drawn in parallel
 
 private:
     void AddMovie(const gdMovieData* data); // @ 0x82306358

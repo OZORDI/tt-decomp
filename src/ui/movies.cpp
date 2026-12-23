@@ -26,7 +26,7 @@ extern void* g_movieTypeFieldType;              // @ 0x825D1C38
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 pongMovieMgr* g_pMovieMgr = nullptr;            // @ 0x8271A81C
-float g_movieDarkness = 0.0f;                   // @ 0x82606620  for the frame that is being drawn
+float g_movieBlur = 0.0f;                   // @ 0x82606620  for the frame that is being drawn
 uint8_t g_isMovieOpen = false;                  // @ 0x8260660F
 
 sysParam PARAM_nomovies("nomovies");            // @ 0x825D07CC
@@ -165,7 +165,7 @@ void pongMovieMgr::SwitchMovie() {
             }
             m_isSwitching = false;
         }
-        g_movieDarkness = m_darkness[g_phFrameCounter];
+        g_movieBlur = m_blur[g_phFrameCounter];
     }
     if (IsRenderThreadRunning()) {
         UnlockMovies();
@@ -235,7 +235,7 @@ bool pongMovieMgr::IsPlaying() const {
 }
 
 /** pongMovieMgr::Play @ 0x823061E8 | size: 0x108 */
-void pongMovieMgr::Play(int movie, bool isLooping, bool isSkippable, float darkness) {
+void pongMovieMgr::Play(int movie, bool isLooping, bool isSkippable, float blur) {
     if (PARAM_nomovies.IsSet() || !m_isEnabled) {
         return;
     }
@@ -249,16 +249,16 @@ void pongMovieMgr::Play(int movie, bool isLooping, bool isSkippable, float darkn
     }
     m_isLooping = isLooping;
     m_isSkippable = isSkippable;
-    m_darkness[g_phFrameIndex] = darkness;
+    m_blur[g_phFrameIndex] = blur;
     if (IsRenderThreadRunning()) {
         UnlockMovies();
     }
 }
 
 /** pongMovieMgr::Play @ 0x823062F0 | size: 0x68 */
-void pongMovieMgr::Play(const char* name, bool isLooping, float darkness) {
+void pongMovieMgr::Play(const char* name, bool isLooping, float blur) {
     const int32_t* const movie = m_names.FindValue(name);
-    Play(movie != nullptr ? *movie : MOVIE_NONE, isLooping, false, darkness);
+    Play(movie != nullptr ? *movie : MOVIE_NONE, isLooping, false, blur);
 }
 
 /** pongMovieMgr::SetEnabled @ 0x82306518 | size: 0xA0 */

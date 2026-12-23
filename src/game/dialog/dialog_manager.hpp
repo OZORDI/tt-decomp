@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "game/match/pong_context.hpp"
-#include "rage/dat_base.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"
 
 /** What a dialog is about and how it is closed. Only the types with a known property are named. */

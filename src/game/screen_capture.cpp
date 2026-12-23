@@ -6,8 +6,8 @@
 #include "screen_capture.hpp"
 
 #include "camera/camera_viewport.hpp"
+#include "game/pong_post_effects.hpp"
 #include "graphics/grc_device.hpp"
-#include "graphics/screen_overlay.hpp"
 #include "screen_transition.hpp"
 
 extern void* g_pGrcDeviceAlt;               // @ 0x825EBA9C  the default cameraViewport
@@ -17,10 +17,6 @@ extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is b
 
 extern float ph_ClampAndSin(float t);       // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 extern void game_2E80(void* viewport);      // @ 0x82152E80  sends the matrices to the shader registers
-
-/** Darkens the kept frame by `amount`. Textures are drawn on it first if there are any. @ 0x82140F08 */
-extern void hudFlashBase_0F08_g(void* postEffects, int unused, float amount, float textureAlpha,
-                                void* unkTexture1, void* unkTexture2);
 
 /** The Xbox SDK's XVIDEO_MODE. */
 struct XVideoMode {
@@ -35,14 +31,6 @@ struct XVideoMode {
 extern "C" void XGetVideoMode(XVideoMode* mode);    // @ 0x82585F0C
 
 namespace {
-
-/** Members of the object at g_renderContext, a pongPostEffects, that keep a frame. */
-struct FrameKeeperView {
-    uint8_t m_unk00[0x68];
-    bool m_bKeepFrame[2];       // +0x68  for each of the frames that are drawn in parallel
-    uint8_t m_unk6A[2];
-    void* m_pKeptFrame;         // +0x6C  texture, null when the feature is off
-};
 
 float GetFrameSeconds(float direction) {
     XVideoMode mode;
@@ -63,9 +51,9 @@ void SetViewport(void* viewport) {
 }  // namespace
 
 void RequestFrameCapture() {
-    FrameKeeperView* const keeper = static_cast<FrameKeeperView*>(g_renderContext);
-    if (keeper->m_pKeptFrame != nullptr) {
-        keeper->m_bKeepFrame[g_phFrameIndex] = true;
+    pongPostEffects* const effects = GetPostEffects();
+    if (effects->m_pKeptFrame != nullptr) {
+        effects->m_bKeepsFrame[g_phFrameIndex] = true;
     }
 }
 
@@ -73,7 +61,7 @@ void RequestFrameCapture() {
 void pongScreenCapture::Draw(int) {
     void* const oldViewport = g_pHudOverlay;
     SetViewport(g_pGrcDeviceAlt);
-    hudFlashBase_0F08_g(g_renderContext, 0, m_amount[g_phFrameCounter], 0.0f, nullptr, nullptr);
+    GetPostEffects()->DrawBlurred(0, m_amount[g_phFrameCounter], 0.0f, nullptr, nullptr);
     SetViewport(oldViewport);
 }
 

@@ -50,6 +50,9 @@ enum pongDrillMessage : int {
     MESSAGE_BEST_RATING   = 0x500B,
 };
 
+// Seconds left at which the drills with a clock send MESSAGE_COUNTDOWN.
+constexpr float kCountdown[] = {5.0f, 4.0f, 3.0f, 2.0f, 1.0f};
+
 // All drill messages are handled at once.
 constexpr int kSendNow = 0x40;
 

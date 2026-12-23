@@ -16,7 +16,7 @@ struct gdStatValue {
         TYPE_FLOAT = 2,
     };
     enum Operation {
-        OP_ADD = 1,     // saturates at the int limits
+        OP_ADD = 1,     // saturates at the limits of the type
         OP_MAX = 2,
         OP_MIN = 3,
         OP_SET = 4,
@@ -31,6 +31,8 @@ struct gdStatValue {
     void Reset();
     // Works on the integer whatever the type is.
     void ApplyInt(int operand, int operation);  // @ 0x821F2FC0
+    // Works on the float whatever the type is.
+    void ApplyFloat(float operand, int operation);  // @ 0x821F3078
 };
 
 /** How GetText shows a value. Anything else prints the number. */

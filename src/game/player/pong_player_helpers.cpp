@@ -179,33 +179,6 @@ void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column) {
 }
 
 /**
- * pongPlayer_D6C8_fw @ 0x8239D6C8 | size: 0xDC
- *
- * Clears two 80-byte blocks, three vectors and a byte. If the byte at +0x160
- * is set it also puts the player at +0x04 in play mode 3 and clears bit 5 of
- * the flags of the opponent's bound.
- */
-void pongPlayer_D6C8_fw(void* object) {
-    uint32_t* firstBlock  = &FieldAt<uint32_t>(object, 0x70);
-    uint32_t* secondBlock = &FieldAt<uint32_t>(object, 0xC4);
-    for (int i = 0; i < 20; ++i) {
-        firstBlock[i]  = 0;
-        secondBlock[i] = 0;
-    }
-    vec3* vectors = &FieldAt<vec3>(object, 0x120);
-    for (int i = 0; i < 3; ++i)
-        vectors[i] = {};
-    FieldAt<uint8_t>(object, 0x150) = 0;
-
-    if (FieldAt<uint8_t>(object, 0x160)) {
-        pongPlayer* player = ReadGuestPtr<pongPlayer>(object, 0x04);
-        pongPlayer_SetPlayMode(player, 3);
-        FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) &= 0xDF;
-        FieldAt<uint8_t>(object, 0x160) = 0;
-    }
-}
-
-/**
  * pongPlayer_F0B8_p46 @ 0x820CF0B8 | size: 0x38
  *
  * qsort-style comparison of two objects by name; the string pointer is the

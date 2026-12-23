@@ -270,7 +270,7 @@ void hudPause::Leave() {
     const int controller = GetController();
     const int32_t config = g_pOptionsData->m_profiles[controller].m_controllerConfig;
     const int32_t currentConfig =
-        controller > -1 && controller < 4 ? g_pInputDataMgr->m_records[controller].m_config : -1;
+        controller > -1 && controller < 4 ? static_cast<int32_t>(g_pInputDataMgr->m_records[controller].m_layout) : -1;
     if (config != currentConfig) {
         pongPlayer_9C60_g(g_pGameData, m_player, config);
     }
