@@ -29,7 +29,7 @@ using namespace pongGuest;
 extern const float g_kOneMinusAlpha;  // @ 0x8202CFE8  0.1
 
 extern uint32_t g_messageSinkCount;     // @ 0x825F3864
-extern uint32_t g_messageSinks[];       // @ 0x825F3868
+extern void*    g_messageSinks[256];    // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
@@ -339,14 +339,14 @@ void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
  */
 void pongPlayer::RegisterDebugDrawEntries() {
     uint32_t count = g_messageSinkCount;
-    const auto append = [&count](const void* object, uint32_t type) {
-        g_messageSinks[count]     = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
+    const auto append = [&count](void* object, uint32_t type) {
+        g_messageSinks[count]     = object;
         g_messageSinkGroups[count]    = type;
         g_messageSinkTargets[count] = 128;
         ++count;
     };
 
-    append(static_cast<const pongMessageSink*>(m_pReticle), 0x407);
+    append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
     if (m_pOpponent->m_pDebugDrawObject)
         append(m_pOpponent->m_pDebugDrawObject, 15);
     append(&m_flags, 0x6A7);

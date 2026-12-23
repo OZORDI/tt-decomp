@@ -65,6 +65,7 @@ struct phDemoWorld {
     uint8_t  m_unkE0;              // +0xE0
     uint8_t  _padE1[3];
     uint32_t m_unkE4[3];           // +0xE4  the last one is a pointer
+    uint8_t  _padF0[0x40];         // the game allocates 0x130 bytes
 
     static void InitPhysics();                                             // @ 0x8227E308
     phDemoWorld* Construct();                                              // @ 0x8227E360
