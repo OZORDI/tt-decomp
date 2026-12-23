@@ -104,6 +104,9 @@ That a function links and returns does not mean that the feature works. With "lo
 |KeGetCurrentProcessType|always 1, a title|no|
 
 The functions of src/xam (kernel, XAM, sockets) are not in this list; what they do is written there.
+Two of them are easily taken for more than they are: XHVCreateEngine (xhv.cpp) gives an engine that finds no headset and plays
+no voice (log: yes), and NetDll_bind (network.c) takes a free port, with a message, if another program holds the port of the
+game (UDP 1000). The game does not test whether its start of the network failed, and crashes later if it did.
 
 The host heap (host_heap.c, host_new.cpp, host_thread.c) replaces the heaps of the original. Objects, textures and buffers of
 Direct3D (d3d_resource.cpp, xgraphics.cpp) have real memory, headers and user counts. State for drawing is stored.
