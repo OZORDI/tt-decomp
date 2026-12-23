@@ -81,7 +81,7 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
     if (characterData == nullptr) {
         return;
     }
-    const int variation = players->m_streams[players->m_slotPlayers[playerIndex]][0].m_unk08;
+    const int variation = players->m_streams[players->m_slotPlayers[playerIndex]][0].m_variation;
     const xmlNode* const targets = characterData->m_crData->m_blendTargets[variation].m_pRoot;
     if (targets == nullptr || !targets->IsType(TYPE_BLEND_TARGETS)) {
         return;
