@@ -80,11 +80,3 @@ struct CCalSampleQueue : CCalObject {
     uint32_t m_unk40;                                     // +0x40  only cleared by Reset
     int32_t m_filledCount;                                // +0x44
 };
-
-// The part at +0x38 of the stream readers, and the base of the part at +0x7C.
-/** [vtable @ 0x82008DF0] */
-struct CCalPart38 : CCalObject {
-    ~CCalPart38() override;  // [0] base part @ 0x824887F8
-
-    uint32_t m_unk2C[6];     // +0x2C
-};

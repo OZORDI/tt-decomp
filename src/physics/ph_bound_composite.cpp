@@ -436,24 +436,16 @@ void* phBoundComposite_FindPart(const void* self, int index, int* remaining) {
 
 // ── Per-part forwards ───────────────────────────────────────────────────────
 
-/** Slot 14 @ 0x82290898 | size: 0x80. Selects the material of a polygon of one part. */
-void phBoundComposite_SelectPolygonMaterial(void* self, int polygonIndex, int partIndex) {
+/** Slot 14 @ 0x82290898 | size: 0x80. The material of a polygon of one part. */
+const rage::phMaterial* phBoundComposite_GetPolygonMaterial(void* self, int polygonIndex, int partIndex) {
     void* part = phBoundComposite_FindPart(self, partIndex, nullptr);
-    if (part != nullptr) {
-        phGuestVCall<14>(part, polygonIndex, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
-    }
+    return part != nullptr ? phGuestVCall<14, const rage::phMaterial*>(part, polygonIndex, 0) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 15 @ 0x82290988 | size: 0x68 */
-void phBoundComposite_SelectPartMaterial(void* self, int partIndex) {
+const rage::phMaterial* phBoundComposite_GetPartMaterial(void* self, int partIndex) {
     void* part = phBoundComposite_FindPart(self, partIndex, nullptr);
-    if (part != nullptr) {
-        phGuestVCall<15>(part, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
-    }
+    return part != nullptr ? phGuestVCall<15, const rage::phMaterial*>(part, 0) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 16 @ 0x82290918 | size: 0x6C */
@@ -469,28 +461,24 @@ int phBoundComposite_ForwardSlot17(void* self, int partIndex) {
 }
 
 /** Slot 38 @ 0x82290708 | size: 0x7C */
-void phBoundComposite_SelectMaterialOfPart(void* self, int materialIndex, int partIndex) {
+const rage::phMaterial* phBoundComposite_GetMaterialOfPart(void* self, int materialIndex, int partIndex) {
     void* part = phBoundComposite_FindPart(self, partIndex, nullptr);
-    if (part != nullptr) {
-        phGuestVCall<11>(part, materialIndex);
-    } else {
-        phBound_SelectDefaultMaterial();
-    }
+    return part != nullptr ? phGuestVCall<11, const rage::phMaterial*>(part, materialIndex) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 39 @ 0x822907A0 | size: 0x68 */
-uint32_t phBoundComposite_GetMaterialOfPart(void* self, int materialIndex, int partIndex) {
+uint32_t phBoundComposite_GetMaterialIdOfPart(void* self, int materialIndex, int partIndex) {
     void* part = phBoundComposite_FindPart(self, partIndex, nullptr);
     return part != nullptr ? phGuestVCall<12, uint32_t>(part, materialIndex) : 0;
 }
 
 /** Slot 11 @ 0x822906F0 | size: 0x14. Slot 38 for part 0. */
-void phBoundComposite_SelectMaterial(void* self, int materialIndex) {
-    phGuestVCall<38>(self, materialIndex, 0);
+const rage::phMaterial* phBoundComposite_GetMaterial(void* self, int materialIndex) {
+    return phGuestVCall<38, const rage::phMaterial*>(self, materialIndex, 0);
 }
 
 /** Slot 12 @ 0x82290788 | size: 0x14. Slot 39 for part 0. */
-uint32_t phBoundComposite_GetMaterial(void* self, int materialIndex) {
+uint32_t phBoundComposite_GetMaterialId(void* self, int materialIndex) {
     return phGuestVCall<39, uint32_t>(self, materialIndex, 0);
 }
 

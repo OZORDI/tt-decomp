@@ -34,7 +34,6 @@ extern uint32_t g_messageSinkGroups[];         // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
 
 extern "C" void rage_free(void* memory);                          // @ 0x820C00C0
-extern void datBase_DestroyWithAnimFrames(atSingleton* object);   // @ 0x820CB960
 extern void crAnimBlenderState_Init(void* animSubState);          // @ 0x8224C810
 extern void pongRecoveryState_Reset(void* recoveryState);         // @ 0x820DCD20 (was game_CD20)  stops a serve
 extern void Vector_RotateY(float* vec, float angle);              // @ 0x8223AB70
@@ -75,9 +74,15 @@ const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
 
 // ── Set-up ──────────────────────────────────────────────────────────────────
 
+/** pongBlender::~pongBlender @ 0x820CB960 | size: 0xE0. Only the four frames of animation have to be destroyed. */
+static void DestroyFrames(pongPlayerState* blender) {
+    for (uint32_t offset = 0x50; offset >= 0x20; offset -= 0x10)
+        FrameAt(blender, offset)->AnimFrame::~AnimFrame();
+}
+
 /** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0] */
 pongPlayerState* pongBlender_Destroy(pongPlayerState* blender, int flags) {
-    datBase_DestroyWithAnimFrames(reinterpret_cast<atSingleton*>(blender));
+    DestroyFrames(blender);
     if (flags & 1)
         rage_free(blender);
     return blender;

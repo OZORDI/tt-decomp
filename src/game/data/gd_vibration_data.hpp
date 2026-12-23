@@ -106,6 +106,8 @@ public:
     void Load();
     void Update();                          // expanded inline in the original
     void StopAll();                         // @ 0x8220F208
+    /** Turns the right motor on for a frame, for a person whose controller is free. The second argument is not read. @ 0x8220F3A0 */
+    void PulseForPlayer(int player, int, float strength);
     /** Frees the arrays; the objects stay in the document. @ 0x8220F290 */
     void Clear();
     /** False if vibration is off or an effect is running. @ 0x8220F480 */

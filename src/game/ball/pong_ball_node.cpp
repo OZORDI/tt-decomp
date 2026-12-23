@@ -69,7 +69,7 @@ void* phInst_Construct(void* object);                                           
 namespace {
 
 constexpr float    kBallRadius         = 0.02f;        // @ 0x825C8138
-constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x8207A31C  20 turns in a second
+constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x82079B28  20 turns in a second
 constexpr float    kSphereInertia      = 0.6666667f;   // @ 0x825D4164  of a hollow sphere: 2/3 m r^2
 
 const vec3* AsVector(const phVec4* vector) {

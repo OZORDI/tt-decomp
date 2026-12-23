@@ -10,6 +10,7 @@
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/at_array.hpp"
+#include "rage/at_map.hpp"
 
 #include <stdint.h>
 
@@ -43,13 +44,6 @@ struct pongAnimationInfo {
     AnimClip* m_clip = nullptr;    // +0x04
 };
 
-/** Chain link of the name lookup table. */
-struct CreatureClipNode {
-    const char*        m_name;   // +0x00
-    pongAnimationInfo* m_entry;  // +0x04
-    CreatureClipNode*  m_next;   // +0x08
-};
-
 /** Everything the creatures of one type share (vtable @ 0x8202776C). */
 struct pongCreatureType {
     pongCreatureType() = default;
@@ -59,9 +53,7 @@ struct pongCreatureType {
 
     int32_t             m_clipCount = 0;       // +0x04
     pongAnimationInfo*  m_clips = nullptr;     // +0x08
-    CreatureClipNode**  m_buckets = nullptr;   // +0x0C  hash map from clip name to clip
-    uint16_t            m_bucketCount = 0;     // +0x10
-    uint16_t            m_entryCount = 0;      // +0x12
+    rage::atMap<const char*, pongAnimationInfo*> m_clipsByName;  // +0x0C
     pongDrawable*       m_drawable = nullptr;  // +0x14
     void*               m_unk18 = nullptr;     // +0x18  the collision skeleton is only driven when this is set
     void*               m_unk1C = nullptr;     // +0x1C

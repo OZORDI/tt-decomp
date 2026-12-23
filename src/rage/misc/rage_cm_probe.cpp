@@ -4,11 +4,12 @@
  */
 #include "rage_cm_state.hpp"
 
+#include "physics/ph_material_mgr.hpp"
+
 #include <cstring>
 
 extern "C" {
 extern void* g_pPhLevel;          // @ 0x826065E4  physics level that the probes query
-extern void*  g_display_obj_ptr;  // @ 0x826066E4  object that slot 5 is asked for materials here
 }
 
 namespace rage {
@@ -119,20 +120,12 @@ void cmMaterialProbe::EvaluateBool(bool* pOut) {
         const void*         m_pVtable;     // +0x00
         const HitArchetype* m_pArchetype;  // +0x04
     };
-    struct Material {
-        uint32_t    m_unk00[2];
-        const char* m_pName;  // +0x08
-    };
 
     m_pProbe->Evaluate();
     *pOut = false;
     const HitInstance* const pInstance = static_cast<const HitInstance*>(m_pProbe->m_pHitInstance);
     if (m_pProbe->m_hit && pInstance && pInstance->m_pArchetype->m_pUnk0C) {
-        using GetMaterialFn = const Material* (*)(void*, int32_t);
-        void** const pVtable = *static_cast<void***>(g_display_obj_ptr);
-        const Material* const pMaterial =
-            reinterpret_cast<GetMaterialFn>(pVtable[5])(g_display_obj_ptr, m_pProbe->m_materialId);
-        *pOut = std::strcmp(pMaterial->m_pName, m_pMaterialName) == 0;
+        *pOut = std::strcmp(g_pMaterialMgr->GetMaterial(m_pProbe->m_materialId).m_pName, m_pMaterialName) == 0;
     }
 }
 

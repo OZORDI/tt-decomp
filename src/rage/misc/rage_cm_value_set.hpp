@@ -25,8 +25,9 @@ public:
     virtual ~cmValueSet();  // [0] @ 0x82275458, body @ 0x82275640
 
     // [1] and [2] are the same function in the original, presumably the two overloads.
-    virtual cmValue* GetValue(int32_t index) { return m_values[index]; }              // @ 0x82275A40
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual const cmValue* GetValue(int32_t index) const { return m_values[index]; }  // @ 0x82275A40
+    virtual cmValue* GetValue(int32_t index) { return m_values[index]; }              // @ 0x82275A40
 
     virtual int32_t FindIndex(const char* /*pName*/) const { return -1; }  // [3] @ 0x824FF7C8
 

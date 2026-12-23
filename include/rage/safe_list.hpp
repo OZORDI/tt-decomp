@@ -3,7 +3,12 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The list knows its iterators. An iterator whose handler is removed moves to the next one, and
- * its next step then does nothing. rage::atSafeDLListSimple<Handler, 0> in the original.
+ * its next step then does nothing. rage::atSafeDLListSimple<Handler, 0> in the original, with the
+ * base class atSafeContainer<Handler, DLListSimple<Handler, 0>>.
+ *
+ * Copies for the lists of rage::netConnectionManager (handlers; connections): destructor
+ * 0x82415450; 0x824156F8, deleting destructors 0x82415C90, 0x82415CF0; 0x82415D40, 0x82415DA0,
+ * PushBack 0x82415688, Remove 0x824157C8, Iterator() 0x82415940, Iterator::Next 0x82415A40.
  */
 #pragma once
 
