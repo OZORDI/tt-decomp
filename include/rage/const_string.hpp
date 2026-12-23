@@ -7,9 +7,8 @@
 #include <cstring>
 
 #include "rage/data/resource_map.hpp"
-
-extern "C" char* rage_strDuplicate(const char* text);       // @ 0x820C29E0  null for null
-extern "C" void rage_free(void* block);                     // @ 0x820C00C0
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 /** The original is 4 bytes. */
 class ConstString {

@@ -9,11 +9,11 @@
 
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiBinTokenizer.hpp"
+#include "rage/rage_string.h"
 
 #include <cstring>
 
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
-extern "C" int _stricmp(const char* a, const char* b);                                // @ 0x82433A40
 
 namespace {
 

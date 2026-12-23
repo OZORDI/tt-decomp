@@ -8,13 +8,12 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 #include "tt_symbol_alias.h"
 
 extern "C" {
-char* rage_strDuplicate(const char* text);                              // @ 0x820C29E0
 void* rage_Alloc(uint32_t byteCount);                                   // @ 0x820DEC88  operator new
-void rage_free(void* memory);                                           // @ 0x820C00C0  operator delete
-char* rage_snprintf(char* text, size_t size, const char* format, ...);        // @ 0x820C0B40
 int atoi(const char* text);                                             // @ 0x82432120
 int sscanf(const char* text, const char* format, ...);                  // @ 0x82432C38
 }

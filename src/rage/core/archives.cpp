@@ -11,10 +11,10 @@
 #include "rage/disk_cache.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiPackfile.hpp"
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);                     // @ 0x8240E6D0
-extern "C" int _stricmp(const char* a, const char* b);                      // @ 0x82433A40
 
 atArray<Archive> g_archives;        // @ 0x82619BA8
 const char* g_archiveRoot;          // @ 0x826064EC

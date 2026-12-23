@@ -7,8 +7,7 @@
 
 #include "rage/fiAssetManager.hpp"
 #include "rage/data/dat_parser.hpp"
-
-extern "C" void rage_free(void* pMemory);       // @ 0x820C00C0
+#include "rage/rage_allocator.h"
 
 namespace rage {
 

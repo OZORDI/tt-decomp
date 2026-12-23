@@ -12,10 +12,9 @@
 #include <cstring>
 
 #include "aud_text_file.hpp"
+#include "rage/rage_string.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
-extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
-extern "C" int  _stricmp(const char* a, const char* b);                       // @ 0x82433A40
 
 namespace rage {
 

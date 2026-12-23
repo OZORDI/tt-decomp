@@ -5,10 +5,9 @@
 
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 
 #include <cstring>
-
-extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
 
 /**
  * AnimFrame_FindDof @ 0x8224BEF8 | size: 0x9C

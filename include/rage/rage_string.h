@@ -1,0 +1,24 @@
+/**
+ * rage_string.h — functions for C strings
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** A copy that rage_free releases; null for null. @ 0x820C29E0 */
+char* rage_strDuplicate(const char* text);
+/** Releases *destination and puts a copy of the text there. @ 0x820CEC58 */
+void rage_strReplace(char** destination, const char* text);
+/** Like snprintf, but returns the text. @ 0x820C0B40 */
+char* rage_snprintf(char* text, size_t size, const char* format, ...);
+/** Compares without regard to upper and lower case. @ 0x82433A40 */
+int _stricmp(const char* a, const char* b);
+
+#ifdef __cplusplus
+}
+#endif

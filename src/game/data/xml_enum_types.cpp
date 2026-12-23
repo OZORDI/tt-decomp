@@ -4,11 +4,10 @@
  */
 
 #include "xml_enum_types.hpp"
+#include "rage/rage_string.h"
 
 #include <cstddef>
 #include <cstring>
-
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 
 // ─────────────────────────────────────────────────────────────────────────────
 // xmlEnumFieldType

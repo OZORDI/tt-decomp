@@ -15,9 +15,8 @@
 #include "rage/at_array.hpp"
 #include "rage/const_string.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
-
-extern "C" void  rage_free(void* pointer);                 // @ 0x820C00C0
-extern "C" char* rage_strDuplicate(const char* text);      // @ 0x820C29E0
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 struct grmMatrixSet;
 class grmModel;

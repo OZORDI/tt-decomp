@@ -7,8 +7,7 @@
 #include <cstring>
 
 #include "game/audio/pong_audio_effects.hpp"
-
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
+#include "rage/rage_string.h"
 
 namespace rage {
 

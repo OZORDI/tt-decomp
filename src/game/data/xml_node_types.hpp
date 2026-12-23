@@ -6,10 +6,9 @@
 
 #include <cstdint>
 
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 #include "xml_tree.hpp"
-
-extern "C" char* rage_strDuplicate(const char* text);       // @ 0x820C29E0
-extern "C" void rage_free(void* block);                     // @ 0x820C00C0
 
 /** An array that is allocated once for a known number of entries. */
 template <typename T>

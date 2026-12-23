@@ -11,13 +11,13 @@
 #pragma once
 
 #include "rage/network/net_message_type.hpp"
+#include "rage/rage_allocator.h"
 #include <cstddef>
 #include <cstdint>
 #include <new>
 
 extern "C" {
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
-extern "C" void  rage_free(void* block);   // @ 0x820C00C0 — operator delete
 }
 
 extern "C" uint32_t g_netMessageHolderCount;   // @ 0x826066A4 (src/globals.c)

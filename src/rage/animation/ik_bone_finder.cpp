@@ -4,14 +4,13 @@
  */
 
 #include "ik_parts.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
-extern "C" void rage_free(void* memory);                                      // @ 0x820C00C0
-extern "C" int  _stricmp(const char* a, const char* b);                       // @ 0x82433A40
 
 namespace rage {
 

@@ -8,10 +8,8 @@
 #include <string>
 
 #include "rage/par_structure.hpp"
-
-extern "C" char* rage_strDuplicate(const char* text);   // @ 0x820C29E0
-extern "C" void rage_strReplace(char** destination, const char* text);  // @ 0x820CEC58
-extern "C" void rage_free(void* memory);                // @ 0x820C00C0
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 namespace rage {
 

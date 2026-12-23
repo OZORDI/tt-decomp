@@ -8,9 +8,8 @@
 
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/rage_allocator.h"
 #include "rage/rmcore/rmc_drawable.hpp"
-
-extern "C" void rage_free(void* memory);  // @ 0x820C00C0
 
 sgRMDrawable::sgRMDrawable() {
     for (int row = 0; row < 3; ++row) {

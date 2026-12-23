@@ -13,12 +13,12 @@
 #include "serialized_fields.hpp"
 
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 #include <cstdint>
 
 extern "C" {
-extern "C" void rage_free(void* ptr);                 // @ 0x820C00C0 — operator delete
-extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 extern "C" void* rage_Alloc(uint32_t byteCount);      // @ 0x820DEC88 (was xe_EC88) — operator new
 }
 

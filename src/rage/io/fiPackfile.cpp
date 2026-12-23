@@ -11,10 +11,9 @@
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "../memory/alternate_allocator.hpp"
+#include "rage/rage_allocator.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);                         // @ 0x8240E6D0
-extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);   // @ 0x821861A0
-extern "C" void sysMemAllocator_Free(void* memory);                             // @ 0x82186228
 
 uint16_t g_packfileOpenFileCount = 16;      // @ 0x825C4814
 

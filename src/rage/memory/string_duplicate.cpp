@@ -9,20 +9,22 @@
 #include <cstdio>
 #include <cstring>
 
-extern "C" void rage_free(void* memory);          // @ 0x820C00C0
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
+
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 
 /**
  * rage_strDuplicate @ 0x820C29E0 | size: 0x78
  *
- * Returns a copy of `str` made with operator new, or null for a null string.
+ * Returns a copy of `text` made with operator new, or null for a null string.
  */
-extern "C" char* rage_strDuplicate(const char* str) {
-    if (str == nullptr) {
+extern "C" char* rage_strDuplicate(const char* text) {
+    if (text == nullptr) {
         return nullptr;
     }
-    uint32_t size = static_cast<uint32_t>(std::strlen(str)) + 1;
-    return static_cast<char*>(std::memcpy(rage_Alloc(size), str, size));
+    uint32_t size = static_cast<uint32_t>(std::strlen(text)) + 1;
+    return static_cast<char*>(std::memcpy(rage_Alloc(size), text, size));
 }
 
 /** rage_strReplace @ 0x820CEC58 | size: 0x4C — replaces a text by a copy of another. */

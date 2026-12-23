@@ -7,11 +7,8 @@
 #include <cstdio>
 
 #include "rage/data/dat_parser.hpp"
-
-extern "C" {
-void rage_free(void* block);                      // @ 0x820C00C0
-char* rage_strDuplicate(const char* text);        // @ 0x820C29E0
-}
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 namespace {
 

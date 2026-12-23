@@ -12,8 +12,7 @@
 
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
-
-extern "C" void rage_free(void* block);  // @ 0x820C00C0
+#include "rage/rage_allocator.h"
 
 /** Base of the events. The original name is known from RTTI. */
 struct msgEvent : xmlDataNode {

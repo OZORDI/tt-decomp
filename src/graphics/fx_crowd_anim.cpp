@@ -12,8 +12,8 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* pointer);    // @ 0x820C00C0
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC
 
 namespace {

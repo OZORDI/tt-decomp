@@ -4,11 +4,10 @@
  */
 
 #include "game/msg_event_handler.hpp"
+#include "rage/rage_allocator.h"
 
 #include <cstring>
 #include <new>
-
-extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
 
 // Makes room for one more pointer in an array and returns its address. The
 // second argument is not used. @ 0x822665C0

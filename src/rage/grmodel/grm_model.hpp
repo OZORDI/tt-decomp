@@ -8,6 +8,7 @@
 
 #include "rage/at_array.hpp"
 #include "rage/grmodel/grm_geometry.hpp"
+#include "rage/rage_allocator.h"
 
 class grmShader;
 class grmShaderGroup;
@@ -16,8 +17,6 @@ using grcResourceMap = rage::ResourceMap;
 struct grmMatrixSet;
 struct mshBounds;
 struct mshMesh;
-
-extern "C" void rage_free(void* pointer);    // @ 0x820C00C0
 
 /** [vtable @ 0x8202F3B4] */
 class grmModel {

@@ -14,7 +14,6 @@
 #include <cstdint>
 
 extern "C" void sysMemAllocator_InitMainThread(void);
-extern "C" void rage_free(void* ptr);
 namespace {
 
 constexpr std::uint32_t kBitBufferAlignment = 16u;

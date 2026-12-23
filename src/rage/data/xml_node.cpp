@@ -9,11 +9,8 @@
 #include "../../game/data/xml_data_node.hpp"
 #include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
-
-extern "C" {
-char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
-void rage_free(void* memory);               // @ 0x820C00C0
-}
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 namespace {
 

@@ -11,9 +11,10 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
 #include "rage/mesh/msh_mesh.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* pointer);    // @ 0x820C00C0
 namespace rage {
+
 extern bool g_bTextureEndianDirty;           // @ 0x82606562
 }
 extern uint32_t g_grmMemExportFrame;         // @ 0x8260634C

@@ -5,6 +5,7 @@
 
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 #include "globals.h"
 
 #include <cstring>
@@ -14,7 +15,6 @@
 struct phMat44;
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // 3x3 only @ 0x820C3BC8
 void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-extern "C" void rage_free(void* memory);                  // @ 0x820C00C0
 extern void mfResource_Free(void* object, int mode);  // @ 0x82115B40
 
 /**

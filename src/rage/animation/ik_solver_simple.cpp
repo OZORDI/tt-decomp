@@ -9,11 +9,10 @@
 #include "ik_solver.hpp"
 
 #include "ik_math.hpp"
+#include "rage/rage_allocator.h"
 #include "xam/xe_buffers.h"
 
 #include <math.h>
-
-extern "C" void rage_free(void* memory);  // @ 0x820C00C0
 
 namespace rage {
 

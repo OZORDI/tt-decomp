@@ -7,9 +7,9 @@
 #include <cstddef>
 
 #include "rage/pgStreamer.hpp"
+#include "rage/rage_string.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
-extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
 extern "C" void Crt_SetLastError(int32_t error);                              // @ 0x8242C318
 
 namespace rage {
