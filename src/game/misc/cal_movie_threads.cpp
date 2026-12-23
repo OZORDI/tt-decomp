@@ -10,6 +10,8 @@
 
 #include "cal_movie_player.hpp"
 
+#include "rage/audio/xaudio_api.hpp"
+
 extern "C" {
 void Sleep(int milliseconds);                                                       // @ 0x82566C80
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                      // @ 0x8242B850
@@ -77,11 +79,9 @@ static void VideoSampleDoneCallback(void* player) {
 // Stream outputs
 // ─────────────────────────────────────────────────────────────────────────────
 
-extern "C" uint32_t phInst_Release(void* object);  // @ 0x82460850 - adds a reference, despite the symbol map's name
-
 /** CCalStreamOutput::GetUnk38 @ 0x82483AD8 | size: 0x48 — the caller owns the added reference. */
 int32_t CCalStreamOutput::GetUnk38(void** outObject) {
-    phInst_Release(m_pUnk38);
+    rage::xaudAddRefVoice(static_cast<rage::xaudVoice*>(m_pUnk38));
     *outObject = m_pUnk38;
     return 0;
 }

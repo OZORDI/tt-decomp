@@ -200,38 +200,8 @@ uint8_t hudLoadingScreen::vfn_14() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Two functions that are not HUD code. They were filed here and are kept until
-// they are moved: the first belongs with the graphics device, the second with
-// rage::mfAnimationController in src/anim.
+// Not HUD code. It belongs with rage::mfAnimationController in src/anim.
 // ─────────────────────────────────────────────────────────────────────────────
-
-struct RenderStateCacheEntry {
-    uint32_t m_deviceOffset;
-    uint32_t m_value;
-};
-extern const uint32_t g_renderStateOffsets[31];         // @ 0x825C8ED8  device offset of each state
-extern void* g_renderStateDevice;                       // @ 0x825EB988
-extern RenderStateCacheEntry g_renderStateCache[87];    // @ 0x825B1F90
-
-/**
- * SetRenderState @ 0x8215B060 | size: 0x84
- *
- * Calls the device's setter for a render state and remembers the value.
- */
-void SetRenderState(int state, uint32_t value) {
-    typedef void (*Setter)(uint8_t* device, uint32_t value);
-    const uint32_t deviceOffset = g_renderStateOffsets[state];
-    // The setter table starts at +0x60 of the device.
-    const Setter setter = *reinterpret_cast<Setter*>(static_cast<uint8_t*>(g_renderStateDevice) + deviceOffset + 0x60);
-    setter(static_cast<uint8_t*>(g_renderStateDevice), value);
-
-    for (RenderStateCacheEntry& entry : g_renderStateCache) {
-        if (entry.m_deviceOffset == deviceOffset) {
-            entry.m_value = value;
-            return;
-        }
-    }
-}
 
 /* ── External dependencies for network cleanup ────────────────────────────── */
 

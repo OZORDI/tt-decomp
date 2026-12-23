@@ -18,10 +18,7 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t allocationTag);      // rage 
 extern "C" void XMemFree(void* memory, uint32_t allocationTag); // rage free @ 0x820C02D0 (was _locale_register)
 }
 
-extern void phInstStatic_B9B8_2h(void* object);                                       // @ 0x8248B9B8
-extern void phInst_87F8(void* object);                                                // @ 0x824887F8
 extern void ph_ctor_32E8(void* object);                                               // @ 0x824832E8
-extern void util_85C8(void* object);                                                  // @ 0x824885C8
 extern void set_3348(void* object, float value);                                      // @ 0x82483348
 extern void rage_4CD0(void* object);                                                  // @ 0x82484CD0
 extern void phObject_8BC0_w(void* streamContext);                                     // @ 0x82488BC0
@@ -90,8 +87,8 @@ phObject* phObject::ScalarDestructor(uint32_t flags) {
     Shutdown();
     phObject_DestructorThunk(SubObject(this, 0xC8));
     ph_ctor_32E8(SubObject(this, 0x7C));
-    phInst_87F8(SubObject(this, 0x38));
-    util_85C8(this);
+    static_cast<rage::phInst*>(SubObject(this, 0x38))->InitVtableAndCleanup();
+    FieldAt<uint32_t>(this, 0x0C) = 0;    // ~CCalObject @ 0x824885C8
     if (flags & 1) {
         XMemFree(this, kReaderAllocationTag);
     }
@@ -257,7 +254,7 @@ int32_t phObject::ReleaseOutput() {
  * the object embedded at +0x7C.
  */
 void phInstStatic_88F8_fw(void* object) {
-    phInstStatic_B9B8_2h(object);
+    static_cast<rage::phInstStatic*>(object)->ClearAllMotion();
 
     void* embedded = SubObject(object, 0x7C);
     VirtualSlot<ObjectMethod>(embedded, 15)(embedded);
@@ -370,7 +367,7 @@ int32_t phObject_34(void* object, float value) {
  */
 void phObject_DestructorThunk(void* object) {
     FieldAt<uint32_t>(object, 0) = 0x82009168;
-    util_85C8(object);
+    FieldAt<uint32_t>(object, 0x0C) = 0;    // ~CCalObject @ 0x824885C8
 }
 
 // Stores the address of the object embedded at `embeddedOffset` and asks another

@@ -15,7 +15,7 @@
 
 extern "C" void  rage_free(void* memory);                                       // @ 0x820C00C0
 extern "C" void  nop_8240E6D0(const char* format, ...);                         // @ 0x8240E6D0  debug log, empty in this build
-extern "C" void  datString_Set(void* pStringValue, const char* pText);          // @ 0x820CEC58
+extern "C" void  rage_strReplace(char** destination, const char* text);         // @ 0x820CEC58
 extern "C" char* rage_strDuplicate(const char* text);                            // @ 0x820C29E0  copy of a string, null for null
 
 struct fiAssetManager;
@@ -83,7 +83,7 @@ bool grcEffect::Init(const char* pName) {
         if (!InsertSubfolder(path, sizeof(path))) {
             return false;
         }
-        datString_Set(&m_pName, path);
+        rage_strReplace(&m_pName, path);
     }
 
     fiStreamBuf* const pStream = fiStream_Open(m_pName, true);

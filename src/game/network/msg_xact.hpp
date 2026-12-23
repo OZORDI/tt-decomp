@@ -30,7 +30,7 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @
 extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
-void*    _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
+extern "C" void* _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
 uint32_t util_8858(void* seed);                                  // @ 0x82568858  random number
 void     atSingleton_9980(void* engine, uint64_t word0, uint64_t word1, uint64_t word2,
                           uint64_t word3);                       // @ 0x82449980  post notification

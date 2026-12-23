@@ -91,7 +91,7 @@ bool grmShaderPreset::Load(const char* pName) {
             }
         } else if (strcmp(word, "comment") == 0) {
             rage_free(m_pComment);
-            while (util_5A70(&tokenizer, word, sizeof(word), '\n', 1) == 0) {
+            while (tokenizer.ReadLine(word, sizeof(word), '\n', true) == 0) {
             }
             m_pComment = rage_strDuplicate(word);
         } else {

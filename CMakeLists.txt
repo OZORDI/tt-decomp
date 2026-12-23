@@ -89,6 +89,7 @@ set(SOURCES
     src/rage/audio/xact2_sound.cpp
     src/rage/audio/xact2_system.cpp
     src/rage/audio/xact_api.cpp
+    src/rage/audio/xaudio_api.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp

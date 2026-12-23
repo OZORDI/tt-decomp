@@ -6,23 +6,13 @@
 
 #include <cstring>
 
-#include "game/audio/pong_audio_effects.hpp"
 #include "aud_text_file.hpp"
 #include "rage/fiDevice.hpp"
 #include "xact2_effect_buses.hpp"
 #include "xact2_sound.hpp"
+#include "xaudio_api.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-
-// Effects that are part of XAudio. Number 3 is the reverb.
-int32_t xaudEffect0_GetSize(const audEffectFormat*, uint32_t*);                               // @ 0x8245FEA8
-int32_t xaudEffect0_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**);     // @ 0x8245FED0
-int32_t xaudEffect1_GetSize(const audEffectFormat*, uint32_t*);                               // @ 0x82465938
-int32_t xaudEffect1_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**);     // @ 0x82465980
-int32_t xaudEffect2_GetSize(const audEffectFormat*, uint32_t*);                               // @ 0x82461488
-int32_t xaudEffect2_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**);     // @ 0x82461540
-int32_t xaudReverb_GetSize(const audEffectFormat*, uint32_t*);                                // @ 0x824631A0
-int32_t xaudReverb_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**);      // @ 0x82464BF0
 
 namespace rage {
 

@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 
+extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
 
 /**
@@ -22,6 +23,13 @@ extern "C" char* rage_strDuplicate(const char* str) {
     }
     uint32_t size = static_cast<uint32_t>(std::strlen(str)) + 1;
     return static_cast<char*>(std::memcpy(rage_Alloc(size), str, size));
+}
+
+/** rage_strReplace @ 0x820CEC58 | size: 0x4C — replaces a text by a copy of another. */
+extern "C" void rage_strReplace(char** destination, const char* text) {
+    char* const copy = rage_strDuplicate(text);
+    rage_free(*destination);
+    *destination = copy;
 }
 
 /**

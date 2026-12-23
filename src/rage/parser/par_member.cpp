@@ -10,6 +10,7 @@
 #include "rage/par_structure.hpp"
 
 extern "C" char* rage_strDuplicate(const char* text);   // @ 0x820C29E0
+extern "C" void rage_strReplace(char** destination, const char* text);  // @ 0x820CEC58
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 
 namespace rage {
@@ -33,13 +34,6 @@ void StoreInt(void* field, parMemberType type, int32_t value) {
             *static_cast<int32_t*>(field) = value;
             break;
     }
-}
-
-/** Replaces a text by a copy of another. @ 0x820CEC58 | size: 0x4C */
-void SetText(char*& destination, const char* text) {
-    char* const copy = rage_strDuplicate(text);
-    rage_free(destination);
-    destination = copy;
 }
 
 } // namespace
@@ -242,7 +236,7 @@ void parMemberString::Load(const parTreeNode* node, void* instance) {
             static_cast<std::string*>(field)->assign(node->m_data, node->m_dataSize);
             break;
         case CONST_STRING:
-            SetText(*static_cast<char**>(field), node->m_data);
+            rage_strReplace(static_cast<char**>(field), node->m_data);
             break;
     }
 }

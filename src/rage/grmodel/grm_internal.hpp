@@ -18,7 +18,6 @@ void  rage_free(void* pointer);                                                /
 int   _stricmp(const char* a, const char* b);                                  // @ 0x82433A40
 char* rage_snprintf(char* text, size_t size, const char* format, ...);             // @ 0x820C0B40
 char* rage_strDuplicate(const char* text);                                     // @ 0x820C29E0
-int   util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);  // @ 0x822E5A70
 }
 /** Lower case, and '/' instead of '\\'. */
 void phNormalizePath(char* out, const char* path, int size);                                // @ 0x820F0908
