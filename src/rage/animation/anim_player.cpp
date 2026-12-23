@@ -5,8 +5,6 @@
 
 #include "rage/animation/anim_player.hpp"
 #include "rage/animation/anim_math.hpp"
-#include "game/network/pong_net_message_data.hpp"
-#include "platform/host_address.h"
 
 #include <cmath>
 #include <cstring>
@@ -21,38 +19,8 @@ constexpr float kSecondsPerFrame = 0.03333333507180214f;  // @ 0x82079BB8
 constexpr float kAlmostOne       = 0.999f;                // @ 0x82079C48
 constexpr float kLoopOffset      = 100.0f;                // @ 0x8202D118
 
-constexpr uint32_t kVtable       = 0x8204FD00;
-
-template <class T> T* FromAddress(uint32_t address) {
-    return reinterpret_cast<T*>(HostPointer(address));
-}
-
-const AnimClip* ClipAt(uint32_t address) {
-    return FromAddress<const AnimClip>(address);
-}
-
-void Invoke(AnimPlayerCallback& callback) {
-    FromAddress<void(AnimPlayerCallback*)>(callback.m_invoke)(&callback);
-}
-
-/** Calls the function of a callback object. @ 0x821E7BC0 | size: 0x10, shared with the camera patterns */
-void InvokeTarget(AnimPlayerCallback* callback) {
-    FromAddress<void()>(callback->m_target)();
-}
-
 /** @ 0x8240E6D0 */
 void DoNothing() {}
-
-template <class Function> uint32_t AddressOfFunction(Function* function) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(function));
-}
-
-/** Fills in a callback that does nothing. The second word is left alone. */
-void ResetCallback(AnimPlayerCallback& callback) {
-    callback.m_target = AddressOfFunction(&DoNothing);
-    callback.m_unk08 = 0;
-    callback.m_invoke = AddressOfFunction(&InvokeTarget);
-}
 
 /** Number of frame steps in a clip, at least 1. */
 float FrameSteps(const AnimClip* clip) {
@@ -73,111 +41,110 @@ struct TranslationDof : AnimDofVector3 {
 
 // ── Player ──────────────────────────────────────────────────────────────────
 
-/**
- * crAnimBlenderState_Init @ 0x8224C810 | size: 0x120
- *
- * The original copies uninitialised stack words into the second word of both
- * callbacks; they are left alone here.
- */
-void crAnimBlenderState_Init(void* playerPtr) {
-    AnimPlayer* player = static_cast<AnimPlayer*>(playerPtr);
+namespace rage {
 
-    std::memset(player->m_onStop, 0, sizeof(player->m_onStop));
-    ResetCallback(player->m_onStopped);
-    ResetCallback(player->m_onNextClip);
+/** Functor0::CallFunction @ 0x821E7BC0 | size: 0x10 */
+void Functor0::CallFunction(const Functor0& functor) {
+    functor.m_function();
+}
 
-    player->m_nextClip = 0;
-    player->m_clip = 0;
-    player->m_mode = AnimPlayer::kModeNone;
-    player->m_flags = 0;
-    player->m_phase = 0.0f;
-    player->m_previousPhase = 0.0f;
-    player->m_rate = 1.0f;
-    player->m_unk7C = 0.0f;
-    player->m_unk80 = 1.0f;
-    player->m_unk84 = 0.0f;
-    player->m_rateScale = 1.0f;
-    player->m_unk8C = 0;
-    player->m_unk8E = 0xFFFF;
-    player->m_unk90 = 0xFFFF;
-    player->m_unk92 = 0xFFFF;
-    player->m_targetRateScale = 0.0f;
-    player->m_rampSpeed = 0.0f;
+/** crAnimPlayer::Init @ 0x8224C810 | size: 0x120 */
+void crAnimPlayer::Init() {
+    m_onStop = netCallback();
+    m_onStopped = Functor0(&DoNothing);
+    m_onNextClip = Functor0(&DoNothing);
+
+    m_nextClip = nullptr;
+    m_clip = nullptr;
+    m_mode = kModeNone;
+    m_flags = 0;
+    m_phase = 0.0f;
+    m_previousPhase = 0.0f;
+    m_rate = 1.0f;
+    m_unk7C = 0.0f;
+    m_unk80 = 1.0f;
+    m_unk84 = 0.0f;
+    m_rateScale = 1.0f;
+    m_unk8C = 0;
+    m_unk8E = 0xFFFF;
+    m_unk90 = 0xFFFF;
+    m_unk92 = 0xFFFF;
+    m_targetRateScale = 0.0f;
+    m_rampSpeed = 0.0f;
 }
 
 /**
- * AnimPlayer::AnimPlayer @ 0x8224D0B0 | size: 0x2C0
+ * crAnimPlayer::crAnimPlayer @ 0x8224D0B0 | size: 0x2C0
  *
  * The callbacks cannot be saved, so there are none after loading.
  */
-AnimPlayer::AnimPlayer(const rage::ResourceMap& map) {
-    m_vtable = kVtable;
-    std::memset(m_onStop, 0, sizeof(m_onStop));
-    ResetCallback(m_onStopped);
-    ResetCallback(m_onNextClip);
+crAnimPlayer::crAnimPlayer(const ResourceMap& map) {
+    m_onStop = netCallback();
+    m_onStopped = Functor0(&DoNothing);
+    m_onNextClip = Functor0(&DoNothing);
     m_flags &= ~kUnk0800;
 
     switch (m_mode) {
     case kModeNone:
         break;
     case kModeClip:
-        rage::Relocate(m_clip, map);
-        rage::Relocate(m_nextClip, map);
+        Relocate(m_clip, map);
+        Relocate(m_nextClip, map);
         break;
     case kModeUnk2:
+        Relocate(m_clip, map);
+        break;
     case kModeGroup:
-        rage::Relocate(m_clip, map);
+        Relocate(m_group, map);
         break;
     default:
         nop_8240E6D0("unknown play type set, resource is probably bad");
         break;
     }
-    rage::Relocate(m_unk4C, map);
-    rage::Relocate(m_unk74, map);
-    rage::Relocate(m_unk94, map);
+    Relocate(m_unk4C, map);
+    Relocate(m_unk74, map);
+    Relocate(m_unk94, map);
 }
 
-/** AnimPlayer_PlayClip @ 0x8224CDF0 (was util_CDF0) | size: 0xB4 */
-bool AnimPlayer_PlayClip(void* playerPtr, const void* clip, uint32_t loop) {
-    AnimPlayer* player = static_cast<AnimPlayer*>(playerPtr);
-
-    if (player->m_flags & AnimPlayer::kLocked) {
+/** crAnimPlayer::Play @ 0x8224CDF0 | size: 0xB4 */
+bool crAnimPlayer::Play(const AnimClip* clip, bool loop) {
+    if (m_flags & kLocked) {
         return false;
     }
-    if (player->m_mode != AnimPlayer::kModeNone) {
-        player->Stop();
+    if (m_mode != kModeNone) {
+        Stop();
     }
-    crAnimBlenderState_Init(player);
+    Init();
 
-    player->m_clip = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(clip));
-    player->m_mode = AnimPlayer::kModeClip;
-    player->m_flags |= AnimPlayer::kPlaying;
-    if (static_cast<uint8_t>(loop) != 0) {
-        player->m_flags |= AnimPlayer::kLoop;
+    m_clip = clip;
+    m_mode = kModeClip;
+    m_flags |= kPlaying;
+    if (loop) {
+        m_flags |= kLoop;
     } else {
-        player->m_flags &= ~AnimPlayer::kLoop;
+        m_flags &= ~kLoop;
     }
     return true;
 }
 
-/** AnimPlayer::GetRateRampStep @ 0x8224D048 | size: 0x18 */
-float AnimPlayer::GetRateRampStep() const {
+/** crAnimPlayer::GetRateRampStep @ 0x8224D048 | size: 0x18 */
+float crAnimPlayer::GetRateRampStep() const {
     return m_rampSpeed * g_frameTimer[2];
 }
 
-/** AnimPlayer::GetPhaseStep @ 0x8224D060 | size: 0x50 */
-float AnimPlayer::GetPhaseStep() const {
-    return m_rate / FrameSteps(ClipAt(m_clip)) * g_frameTimer[2] * kFramesPerSecond;
+/** crAnimPlayer::GetPhaseStep @ 0x8224D060 | size: 0x50 */
+float crAnimPlayer::GetPhaseStep() const {
+    return m_rate / FrameSteps(m_clip) * g_frameTimer[2] * kFramesPerSecond;
 }
 
 /**
- * AnimPlayer::Update @ 0x8224C930 | size: 0x4C0
+ * crAnimPlayer::Update @ 0x8224C930 | size: 0x4C0
  *
  * When the phase reaches 1 a waiting clip takes over, at a phase that covers
  * the same amount of time. Otherwise the flags decide whether the clip loops,
  * holds, turns round or stops.
  */
-void AnimPlayer::Update() {
+void crAnimPlayer::Update() {
     m_previousPhase = m_phase;
     m_unkA0 = 0;
     m_flags &= ~kReachedEnd;
@@ -204,22 +171,21 @@ void AnimPlayer::Update() {
     }
 
     if (m_mode == kModeGroup) {
-        AnimPlayerGroup* group = FromAddress<AnimPlayerGroup>(m_clip);
         m_phase = 0.0f;
-        if (!group->m_isUpdating) {
-            group->m_isUpdating = 1;
-            for (int i = 0; i < group->m_playerCount; ++i) {
-                AnimPlayer& player = FromAddress<AnimPlayer>(group->m_players)[i];
+        if (!m_group->m_isUpdating) {
+            m_group->m_isUpdating = true;
+            for (int i = 0; i < m_group->m_playerCount; ++i) {
+                crAnimPlayer& player = m_group->m_players[i];
                 if (player.IsPlaying()) {
                     player.Update();
                 }
             }
-            group->m_isUpdating = 0;
+            m_group->m_isUpdating = false;
         }
     } else if (m_mode == kModeClip) {
         m_phase += GetPhaseStep();
 
-        if (m_phase >= 1.0f && m_nextClip != 0) {
+        if (m_phase >= 1.0f && m_nextClip != nullptr) {
             m_phase = static_cast<float>(fmod(m_phase, 1.0));
             m_unk84 = 0.0f;
             if (m_flags & kUnk2000) {
@@ -230,12 +196,12 @@ void AnimPlayer::Update() {
             }
 
             const float oldRate = m_rate;
-            const float newClipStep = kFramesPerSecond / FrameSteps(ClipAt(m_nextClip));
-            const float oldClipStep = kFramesPerSecond / FrameSteps(ClipAt(m_clip));
+            const float newClipStep = kFramesPerSecond / FrameSteps(m_nextClip);
+            const float oldClipStep = kFramesPerSecond / FrameSteps(m_clip);
 
             m_rate = 1.0f;
             m_clip = m_nextClip;
-            m_nextClip = 0;
+            m_nextClip = nullptr;
             if (m_flags & kNextClipLoops) {
                 m_flags |= kLoop;
             } else {
@@ -243,7 +209,7 @@ void AnimPlayer::Update() {
             }
             m_flags &= ~kNextClipLoops;
 
-            Invoke(m_onNextClip);  // may change the rate or the phase
+            m_onNextClip();  // may change the rate or the phase
             m_phase *= (m_rate * newClipStep) / (oldClipStep * oldRate);
         } else if (m_phase >= 1.0f) {
             m_flags |= kReachedEnd;
@@ -283,12 +249,12 @@ void AnimPlayer::Update() {
 }
 
 /**
- * AnimPlayer::Stop @ 0x8224CEA8 | size: 0x134
+ * crAnimPlayer::Stop @ 0x8224CEA8 | size: 0x134
  *
  * The clip pointer and the mode stay set. Both callbacks are replaced by ones
  * that do nothing once m_onStopped has run.
  */
-void AnimPlayer::Stop() {
+void crAnimPlayer::Stop() {
     if (m_mode == kModeNone) {
         return;
     }
@@ -296,31 +262,26 @@ void AnimPlayer::Stop() {
 
     if (m_flags & kUnk0800) {
         m_flags &= ~kUnk0800;
-        // The original layout of netCallback is four 32-bit words.
-        netCallback onStop;
-        onStop.m_object = FromAddress<void>(m_onStop[0]);
-        onStop.m_function = FromAddress<void>(m_onStop[1]);
-        onStop.m_argument = FromAddress<void>(m_onStop[2]);
-        onStop.m_kind = static_cast<int32_t>(m_onStop[3]);
-        onStop.Invoke(nullptr);
-        std::memset(m_onStop, 0, sizeof(m_onStop));
+        m_onStop.Invoke(nullptr);
+        m_onStop = netCallback();
     }
 
-    Invoke(m_onStopped);
-    m_nextClip = 0;
-    ResetCallback(m_onStopped);
-    ResetCallback(m_onNextClip);
+    m_onStopped();
+    m_nextClip = nullptr;
+    m_onStopped = Functor0(&DoNothing);
+    m_onNextClip = Functor0(&DoNothing);
 }
 
-/** AnimPlayer::Sample @ 0x8224CFE0 | size: 0x68 */
-bool AnimPlayer::Sample(const AnimFrame* frame) const {
-    const AnimClip* clip = ClipAt(m_clip);
-    const float time = clip->m_duration * m_phase;
-    if (clip->m_flags & AnimClip::kHasMover) {
-        return AnimClip_SampleWithMotion(clip, time, kSecondsPerFrame, frame);
+/** crAnimPlayer::Sample @ 0x8224CFE0 | size: 0x68 */
+bool crAnimPlayer::Sample(const AnimFrame* frame) const {
+    const float time = m_clip->m_duration * m_phase;
+    if (m_clip->m_flags & AnimClip::kHasMover) {
+        return AnimClip_SampleWithMotion(m_clip, time, kSecondsPerFrame, frame);
     }
-    return AnimClip_Sample(clip, time, frame, false, true);
+    return AnimClip_Sample(m_clip, time, frame, false, true);
 }
+
+}  // namespace rage
 
 // ── Root motion ─────────────────────────────────────────────────────────────
 

@@ -5,13 +5,13 @@
 
 #include "pong_blender.hpp"
 
+#include "anim/pcr_anim_blenders.hpp"
 #include "anim/pcr_face_anim_blender.hpp"
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
-#include "rage/animation/anim_player.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 using namespace pongGuest;
@@ -178,10 +178,9 @@ void UpdatePostPoint(pongPlayerState* blender, ActionPhase* action) {
     if (blender->IsSwingTimerActive())
         return;
 
-    const AnimPlayer* const player = &FieldAt<AnimPlayer>(blender->m_pCreatureState2, 0x10);
-    const uint32_t clipAddress = player->m_mode == AnimPlayer::kModeClip ? player->m_clip : 0;
-    const float duration = FieldAt<float>(GuestPtr<AnimClip>(clipAddress), 0x0C);
-    action->m_phase        = player->m_phase;
+    const rage::crAnimPlayer& player = reinterpret_cast<pcrPostPointBlender*>(blender->m_pCreatureState2)->m_player;
+    const float duration = player.GetClip()->m_duration;
+    action->m_phase        = player.m_phase;
     action->m_fadeInEnd    = duration > 0.0f ? kPostPointFade / duration : 0.0f;
     action->m_fadeOutStart = 1.0f;
     action->m_isBlended    = action->m_phase < action->m_fadeInEnd;

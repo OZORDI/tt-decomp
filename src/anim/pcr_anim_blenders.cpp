@@ -16,15 +16,16 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/match/pong_message_ids.hpp"
+#include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 
 #include <cmath>
 #include <cstring>
 
 extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
+extern int WrapInclusive(int value, int low, int high);         // @ 0x820DC4E8
 extern bool pongPlayer_IsInReturnPosition(void* playerState);   // @ 0x820CDE98 (was pongPlayer_DE98_g)  standing where a point starts
-struct vec3;
 extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
 
 /** Match data; only the emotion of each player is read here. */
@@ -57,7 +58,7 @@ pcrEmoteBlender::~pcrEmoteBlender() = default;
 /** pcrEmoteBlender::Attach @ 0x820DB508 | size: 0x10 */
 void pcrEmoteBlender::Attach(pongCreature* creature, const void* source) {
     m_creature = creature;
-    m_player.m_unk4C = static_cast<const uint32_t*>(source)[1];
+    m_player.m_unk4C = static_cast<void* const*>(source)[1];
 }
 
 /** pcrEmoteBlender::SetPlayerIndex @ 0x820CB8D0 | size: 0x8 */
@@ -67,14 +68,14 @@ void pcrEmoteBlender::SetPlayerIndex(int32_t playerIndex) {
 
 /** pcrEmoteBlender::Reset @ 0x820DB518 | size: 0x8 */
 void pcrEmoteBlender::Reset() {
-    crAnimBlenderState_Init(&m_player);
+    m_player.Init();
 }
 
 /**
  * pcrEmoteBlender::Update @ 0x820DB520 | size: 0xD4
  *
  * Advances the clip, moves the creature along with it and fires the clip's
- * events. Message 0x1010 tells everyone that the clip has ended.
+ * events. kEmoteAnimDone tells everyone that the clip has ended.
  */
 void pcrEmoteBlender::Update() {
     const bool wasStopped = IsStopped();
@@ -90,7 +91,7 @@ void pcrEmoteBlender::Update() {
     m_creature->m_animObserver->OnClipPlayed(m_player.GetClip()->m_name, m_player.m_previousPhase,
                                              m_player.m_phase);
     if (!wasStopped && isStopped) {
-        PostGameMessage(0x1010, static_cast<uint8_t>(1u << m_playerIndex) | 0x40, 0, nullptr);
+        PostGameMessage(msgPlyr::kEmoteAnimDone, static_cast<uint8_t>(1u << m_playerIndex) | 0x40, 0, nullptr);
     }
 }
 
@@ -101,7 +102,7 @@ void pcrEmoteBlender::Update() {
  * the skipped part covers. Whether the player accepted the clip is not checked.
  */
 bool pcrEmoteBlender::Start(const AnimClip* clip, float* outMotion, float startTime) {
-    AnimPlayer_PlayClip(&m_player, clip, (clip->m_flags & AnimClip::kLoops) ? 1 : 0);
+    m_player.Play(clip, (clip->m_flags & AnimClip::kLoops) != 0);
 
     float phase = (clip->m_duration > 0.0f) ? startTime / clip->m_duration : 0.0f;
     phase = (phase >= 0.0f) ? phase : 0.0f;
@@ -278,7 +279,7 @@ void pcrPostPointBlender::Attach(pongCreature* creature, const void* source) {
 void pcrPostPointBlender::Reset() {
     m_startFailed = false;
     m_activeEmote = -1;
-    crAnimBlenderState_Init(&m_player);
+    m_player.Init();
 }
 
 /** pcrPostPointBlender::Update @ 0x820DDE48 | size: 0x14 */
@@ -308,10 +309,10 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
         m_activeEmote = SelectEmote();
         if (m_activeEmote >= 0) {
             const AnimClip* clip = m_emotes.m_data[m_activeEmote]->m_clip;
-            started = AnimPlayer_PlayClip(&m_player, clip, 0);
+            started = m_player.Play(clip, false);
             if (started) {
                 nop_8240E6D0("Player %d: starting post-point anim '%s'", m_playerIndex, clip->m_name);
-                PostGameMessage(0x100F, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
+                PostGameMessage(msgPlyr::kStartingPostPoint, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
                 if (m_activeEmote >= 0) {
                     ++m_playCounts.m_data[m_activeEmote];
                 }
@@ -394,4 +395,90 @@ pcrJunkSwingBlender::pcrJunkSwingBlender(const rage::ResourceMap& map)
     for (int32_t i = 0; i < m_swingCount; ++i) {
         m_swings[i]->AppendTo(m_root);
     }
+}
+
+/** pcrJunkSwingBlender::Start @ 0x820DC7A0 | size: 0x140 */
+bool pcrJunkSwingBlender::Start(float startTime) {
+    if (!IsStopped()) {
+        return false;
+    }
+    const bool started = m_player.Play(m_swings[m_swingIndex]->m_clip, false);
+    if (started && startTime > 0.0f) {
+        const float duration = m_swings[m_swingIndex]->m_clip->m_duration;
+        float phase = duration > 0.0f ? startTime / duration : 0.0f;
+        phase = phase >= 0.0f ? phase : 0.0f;
+        phase = phase - 1.0f >= 0.0f ? 1.0f : phase;
+        m_player.m_phase = phase;
+        m_player.m_previousPhase = phase;
+    }
+    if (started) {
+        PostGameMessage(msgPlyr::kJunkSwingAnimStart, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
+    }
+    return started;
+}
+
+/**
+ * pcrJunkSwingBlender::Update @ 0x820DC540 | size: 0x260
+ *
+ * At most one message is sent in a step. When the clip is over the next one of
+ * the list is chosen; it does not start by itself.
+ */
+void pcrJunkSwingBlender::Update() {
+    if (!HasWaited()) {
+        m_waitTime -= g_cm_frameTime;
+        if (HasWaited()) {
+            Start(0.0f);
+        }
+        return;
+    }
+
+    m_player.Update();
+    m_player.Sample(&m_frame);
+
+    const pcrJunkSwingData* const swing = m_swings[m_swingIndex];
+    const float anticipation = swing->GetPhase(swing->m_anticipationFrame);
+    const float contact = swing->GetPhase(swing->m_contactFrame);
+    const int players = static_cast<uint8_t>(1u << m_playerIndex);
+    if (m_player.m_previousPhase < anticipation && m_player.m_phase >= anticipation) {
+        PostGameMessage(msgPlyr::kJunkSwingAnimSwing, players, 0, nullptr);
+    } else if (m_player.m_previousPhase < contact && m_player.m_phase >= contact) {
+        PostGameMessage(msgPlyr::kJunkSwingAnimContact, players, 0, nullptr);
+    } else if (IsStopped()) {
+        PostGameMessage(msgPlyr::kJunkSwingAnimDone, players, 0, nullptr);
+        m_swingIndex = WrapInclusive(m_swingIndex + 1, 0, m_swingCount - 1);
+    }
+    m_creature->m_animObserver->OnClipPlayed(m_player.GetClip()->m_name, m_player.m_previousPhase, m_player.m_phase);
+}
+
+/** pcrJunkSwingBlender::GetBlendOutPhase @ 0x820DC8E0 | size: 0x58 */
+float pcrJunkSwingBlender::GetBlendOutPhase() const {
+    const pcrJunkSwingData* const swing = m_swings[m_swingIndex];
+    return swing->GetPhase(swing->m_blendOutFrame);
+}
+
+/**
+ * pcrJunkSwingBlender::GetMotion @ 0x820DC938 | size: 0x104
+ *
+ * Zero while the clip waits. Turned round for a player on the side of negative z.
+ */
+vec3 pcrJunkSwingBlender::GetMotion() const {
+    vec3 result;
+    result.x = 0.0f;
+    result.y = 0.0f;
+    result.z = 0.0f;
+    if (!HasWaited()) {
+        return result;
+    }
+
+    QuatPose motion = {};
+    if (const AnimClip* const clip = m_player.GetClip()) {
+        AnimClip_GetMoverMotion(clip, clip->m_duration * m_player.m_phase,
+                                (m_player.m_phase - m_player.m_previousPhase) * clip->m_duration, &motion);
+    }
+    std::memcpy(&result, motion.m_translation, sizeof(result));
+    if (!g_pGameData->m_unk40[m_playerIndex]) {
+        result = { g_hitVectorFlip.x - result.x, g_hitVectorFlip.y - result.y, g_hitVectorFlip.z - result.z,
+                   g_hitVectorFlip._pad - result._pad };
+    }
+    return result;
 }

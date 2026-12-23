@@ -111,6 +111,12 @@ struct pcrJunkSwingData : pcrSwingData {
     int32_t m_contactFrame;         // +0x34  XML ContactFrame
     int32_t m_blendOutFrame;        // +0x38  XML BlendOutFrame
 
+    /** Phase of the clip at a frame, 0 for a clip without length. */
+    float GetPhase(int32_t frame) const {
+        const float duration = m_clip->m_duration;
+        return duration > 0.0f ? static_cast<float>(frame) * (1.0f / 30.0f) / duration : 0.0f;
+    }
+
     pcrJunkSwingData() = default;
     explicit pcrJunkSwingData(const rage::ResourceMap& map);  // @ 0x820EB888
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB788
