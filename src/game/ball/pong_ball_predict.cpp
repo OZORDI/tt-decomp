@@ -28,7 +28,7 @@ using namespace pongGuest;
 extern void* g_pPongNet;                                      // @ 0x8271A328
 extern float lbl_82606574;                                    // @ 0x82606574  time of the hit
 extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
-extern void* pongNet_GetTimeText(void* self);                 // @ 0x82391510  text of the network time
+extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
@@ -139,7 +139,7 @@ gdBallPredictData* gdBallPredictData::Construct() {
     reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
-    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_zeroVector);
+    m_onSampleExpired = netCallback();
     return this;
 }
 
@@ -155,7 +155,7 @@ void gdBallPredictData::Reset(const char* caller) {
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
     m_initialAngularVelocity = {};
-    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_zeroVector);
+    m_onSampleExpired = netCallback();
     m_bounceCount = 0;
     m_hasBounces = 0;
 }
@@ -188,7 +188,7 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
                 g_pReplayMgr->RecordBallPoint(&point);
         }
         if (m_onSampleExpired.m_kind != 0)
-            reinterpret_cast<netCallback*>(&m_onSampleExpired)->Invoke(&ring.At(0));
+            m_onSampleExpired.Invoke(&ring.At(0));
         ring.PopFront();
         ++removed;
     }
