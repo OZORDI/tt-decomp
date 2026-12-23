@@ -26,6 +26,7 @@
 #include "ui/hud_loading.hpp"
 #include "ui/movies.hpp"
 #include "ui/portraits.hpp"
+#include "xam/xapi.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430
@@ -38,7 +39,6 @@ extern int32_t lbl_825C9260[];                  // @ 0x825C9260  the same for th
 static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
 
 extern "C" {
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                // @ 0x82566C40
 }
 
 

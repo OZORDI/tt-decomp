@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "rage/game_loop_types.h"
+#include "xam/xapi.h"
 
 /** What the thread is told to do. It keeps a copy. 0x10 bytes */
 struct renderThreadJob {
@@ -37,8 +38,6 @@ struct renderThread {
 };
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");     // @ 0x8242C3B8
-extern "C" void sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* previousCount) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0
 
 // The field of the game loop is a 32-bit guest pointer.
 inline renderThread* GetRenderThread() {

@@ -7,6 +7,7 @@
 #include "game/match/pong_context.hpp"
 #include "rage/game_loop_types.h"
 #include "hud.hpp"
+#include "xam/xapi.h"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8
@@ -16,7 +17,6 @@ extern void fsmMachine_SetNextState(void* machine, int stateIndex);     // @ 0x8
 // Kernel events, Win32 CreateEvent argument order. @ 0x82566C88
 extern "C" void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name);
 // CloseHandle. Bound by the label pong_misc.cpp uses for it. @ 0x82566F10
-extern "C" void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");
 
 inline void* CreateManualResetEvent() {
     return xam_CreateEvent(nullptr, 1, 0, nullptr);
