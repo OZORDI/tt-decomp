@@ -298,6 +298,7 @@ set(SOURCES
     src/game/ball/pong_ball_flight.cpp
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
+    src/game/ball/pong_paddle.cpp
     src/game/ball/pong_ball_path.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
@@ -455,6 +456,7 @@ set(SOURCES
     src/game/player/pong_player_process.cpp
     src/game/player/pong_player_recovery.cpp
     src/game/player/pong_player_remote.cpp
+    src/game/player/pong_player_render.cpp
     src/game/player/pong_player_resource.cpp
     src/game/player/pong_player_setup.cpp
     src/game/player/pong_hit_timing.cpp

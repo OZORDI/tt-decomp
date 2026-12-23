@@ -329,19 +329,6 @@ void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
 }
 
 /**
- * pongPlayer::SaveDrawData @ 0x8218E860 | size: 0x30
- *
- * Runs virtual function 1 of the draw object embedded at +0x10 of the draw data.
- */
-void pongPlayer::SaveDrawData() {
-    if (!m_unk024) {
-        nop_8240E6D0("pongPlayer::SaveDrawData() - player is not active");
-        return;
-    }
-    CallVirtual(static_cast<uint8_t*>(m_pDrawData) + 0x10, 1);
-}
-
-/**
  * pongPlayer::RegisterDebugDrawEntries @ 0x8218BB38 | size: 0xA4
  *
  * Appends up to three objects to the debug draw table: the one at +0x1840,

@@ -74,9 +74,8 @@ extern void RegisterSerializedField(void* object, const char* name, void* field,
 
 extern gdInputSeq* gdInputSeq_CreateArray(int32_t count);                       // @ 0x8220D158, not decompiled
 extern uint32_t game_88C8(const char* characterName, int lod);                  // @ 0x822288C8, not decompiled
-extern void plrPropMgr_LoadPaddle(plrPropMgr* manager, int slot, int character);  // @ 0x823D4930, not decompiled
 extern void pcrPostPointBlender_4DA0_2hr();                                     // @ 0x820D4DA0, not decompiled
-extern void pongPlayer_Draw(void* player, int isFrontEnd);                      // @ 0x8218E1E0, not decompiled
+extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
 /** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
 extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
 extern void atSingleton_C100_g(void* replay);                                   // @ 0x821CC100, not decompiled
@@ -491,7 +490,7 @@ void plrPlayerMgr::PostUpdate() {
 void plrPlayerMgr::Draw() {
     for (PlayerView* player : m_pPlayers) {
         if (player != nullptr) {
-            pongPlayer_Draw(player, 0);
+            pongPlayer_Draw(PlayerOf(player), false);
         }
     }
 }
@@ -788,7 +787,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         if (stream.m_pPlayer != nullptr) {
             pongPlayer_AE10_g(this, slot, lod);
         }
-        plrPropMgr_LoadPaddle(g_pPlrPropMgr, slot, character);
+        g_pPlrPropMgr->LoadPaddle(slot, character);
         StartLoad(slot, character, variation, lod);
         if (m_pPlayers[row] == nullptr || !stream.m_bReady) {
             UpdateLoad(slot, lod, isWaiting);
@@ -994,7 +993,7 @@ void plrPlayerMgr::RunLoader(void* parameter) {
             }
 
             log("[CHAR LOAD THREAD] StartLoadPaddle() player[%d] char[%d] var[%d] lod[%d]");
-            plrPropMgr_LoadPaddle(g_pPlrPropMgr, slot, request.m_character);
+            g_pPlrPropMgr->LoadPaddle(slot, request.m_character);
             if (manager->HasStopped(slot)) {
                 cancel("[CHAR LOAD THREAD] CANCEL AFTER StartLoadPaddle() player[%d] char[%d] var[%d] lod[%d]");
                 continue;

@@ -13,8 +13,8 @@ extern void* g_pPlayerMgr;                              // @ 0x82606430  the pla
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
-extern void pongPlayer_Draw(void* player, int flags);   // @ 0x8218E1E0
 struct pongPlayer;
+extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);   // @ 0x8218E1E0
 extern void pongPlayer_Deactivate(pongPlayer* player);  // @ 0x8218BDC0
 
 PlayerManagerView* GetPlayerManager() {
@@ -99,7 +99,7 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
     const int player = manager->m_slotPlayers[slot];
     if (manager->m_pPlayers[player] != nullptr && manager->m_requests[player].m_character < 0 &&
         !manager->m_bDeactivateRequested[player]) {
-        pongPlayer_Draw(manager->m_pPlayers[player], 1);
+        pongPlayer_Draw(reinterpret_cast<pongPlayer*>(manager->m_pPlayers[player]), true);
     }
 }
 

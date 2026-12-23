@@ -460,12 +460,3 @@ static_assert(offsetof(pongBallInstance, m_lastMatrix) == 0x60, "pongBallInstanc
 static_assert(sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");
 static_assert(offsetof(pongBallInstance, m_tableHitFrame) == 0xC0, "pongBallInstance layout");
 
-// ── pongPaddle  [vtable @ 0x82071678] ───────────────────────────────
-struct pongPaddle {
-    void** vtable; // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPaddle();          // [0] @ 0x823d4208
-    virtual void vfn_1();           // [1] @ 0x823d4488
-    virtual void ScalarDtor(int flags); // [2] @ 0x823d4140
-};

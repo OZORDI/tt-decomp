@@ -252,7 +252,10 @@ struct pongPlayerShaderParams {
     const void* m_unk08;        // +0x08
     const void* m_unk0C;        // +0x0C
     uint8_t     m_isEnabled;    // +0x10
-    uint8_t     _pad11[0x1B];   // +0x11
+    uint8_t     _pad11[0x0F];   // +0x11
+    int32_t     m_unk20;        // +0x20  a grmShaderGroupVar that gets m_unk34 times m_unk28; 0 = none
+    int32_t     m_unk24;        // +0x24  one that gets m_unk34
+    float       m_unk28;        // +0x28
     float       m_unk2C;        // +0x2C  from m_unk0C
     float       m_unk30;        // +0x30  from m_unk08
     float       m_unk34;        // +0x34
@@ -260,6 +263,8 @@ struct pongPlayerShaderParams {
     float       m_unk3C;        // +0x3C  25 times the difference, -1 to 1
 
     void UpdateParams();
+    /** Gives the values to the shaders of the player. */
+    void Apply() const;
 };
 
 /** A call that waits until something else has happened. */
@@ -290,7 +295,7 @@ struct pongPlayer {
     uint8_t             _pad015[7];          // +0x015
     void*               m_pParent;           // +0x01C  (player state) owner passed to the animation nodes
     uint32_t            m_unk020;            // +0x020  (player state) start of an embedded animation list
-    uint8_t             m_unk024;            // +0x024  0: SaveDrawData logs "player is not active"
+    uint8_t             m_unk024;            // +0x024
     uint8_t             m_unk025;            // +0x025
     uint8_t             m_unk026;            // +0x026  cleared by every swing
     uint8_t             _pad027[5];          // +0x027
@@ -522,7 +527,6 @@ struct pongPlayer {
                               const vec3* pTargetVec);    // @ 0x820C7038
     void SetSwingActiveState(bool active);                // @ 0x820C7C78
     void UpdateCreatureSlotAnims(uint8_t resetFlag);      // @ 0x821987B0
-    void SaveDrawData();                                  // @ 0x8218E860
     void RegisterDebugDrawEntries();                      // @ 0x8218BB38
     void UpdateOpponentBoundTransform();                  // @ 0x82194C08
 

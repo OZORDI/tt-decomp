@@ -18,7 +18,6 @@
 #include "gd_unlock_data.hpp"
 #include "gd_vibration_data.hpp"
 #include "gd_ai_data.hpp"
-#include "gd_player_mgr.hpp"
 #include "gd_ladder.hpp"
 #include "gd_stats.hpp"
 #include "gd_unlock_group.hpp"
