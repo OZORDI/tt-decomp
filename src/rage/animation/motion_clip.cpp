@@ -124,7 +124,7 @@ bool mfMotionClipRAGE::Init(AnimClip* animation, mfHierarchyRAGE* hierarchy, int
     m_frameRate = frameRate;
     m_animation = animation;
     if ((animation->m_flags & AnimClip::kLoops) != 0) {
-        nop_8240E6D0("MF doesnt like looping .anim files - reexport %s", animation->m_name);
+        nop_8240E6D0("MF doesnt like looping .anim files - reexport %s\n", animation->m_name);
         return false;
     }
 
