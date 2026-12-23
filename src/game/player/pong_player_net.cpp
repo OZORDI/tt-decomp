@@ -13,12 +13,12 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
+#include "game/match/gm_logic.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern int32_t g_gameLogicType;        // @ 0x825C9A2C
 extern void* g_pPongNet;               // @ 0x8271A328
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
@@ -424,7 +424,7 @@ void pongPlayer_SendMovement(pongPlayer* player) {
     const pongPlayerState* const blender = player->m_creature->m_animBlock;
     const bool isBusy = blender->IsRecovering() || blender->IsSwingTimerActive() || blender->IsSwingPhaseBlocked()
                      || blender->IsCreatureStateReady() || player->m_playMode == 3 || player->m_playMode == 4;
-    if (g_gameLogicType != 0 || isBusy)
+    if (g_gameLogicType != GAME_LOGIC_MATCH || isBusy)
         return;
 
     const int32_t slot = player->m_inputSlotIdx;

@@ -30,6 +30,8 @@
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/singles_match.hpp"
 
 #include <cmath>
 
@@ -44,8 +46,6 @@ extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
 extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
-extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
-extern int32_t  g_gameLogicType;           // @ 0x825C9A2C
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
 extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
@@ -118,13 +118,14 @@ void pongPlayer_Update1(pongPlayer* player) {
             pongPlayer_ReleaseStick(player);
     }
 
-    const bool isLocalGame = g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) == 2;
+    const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
+                          && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_trainingType <= 0) {
         SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
     }
-    pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
+    pongPlayer_UpdateUnk1954(player, isPreMatch || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
         player->m_unk1988 = 1;
     player->m_creature->FinishUpdate();
@@ -266,7 +267,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
 
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
-        if (g_pGameData->m_unk14D && g_gameLogicType == 0) {
+        if (g_pGameData->m_unk14D && g_gameLogicType == GAME_LOGIC_MATCH) {
             const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }

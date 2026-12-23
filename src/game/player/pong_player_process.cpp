@@ -23,14 +23,14 @@
 #include "rage/sys_param.hpp"
 #include "game/camera/match_camera.hpp"
 #include "game/data/gd_options_data.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/singles_match.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern int32_t     g_gameLogicType;          // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern void*       g_pGameLogic;             // @ 0x8260639C  network coordinator
 extern void*       g_pAudioManager;          // @ 0x82606410
 extern void*       g_pCameraMgr;             // @ 0x8260641C
 extern void*       g_pInlineCinematics;      // @ 0x82606424
@@ -78,7 +78,7 @@ ControllerRecord* Controller(const pongPlayer* player) {
 }
 
 bool IsSpectating() {
-    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
 }
 
 /** The three shots from behind a player, or what else they have in common. */
@@ -155,7 +155,7 @@ bool pongPlayer_IsSwingPressed(pongPlayer* player) {
 
 /** NextCameraShot @ 0x821E7F48 | size: 0xB0 (was pg_7F48_g). The next of the six shots that can be used here. */
 int32_t NextCameraShot(int32_t shot) {
-    const int32_t use = g_gameLogicType == 1 ? 1 : IsSpectating() ? 2 : 0;
+    const int32_t use = g_gameLogicType == GAME_LOGIC_TRAINING ? 1 : IsSpectating() ? 2 : 0;
     do {
         if (++shot == 6)
             shot = 0;
@@ -699,13 +699,13 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
         player->m_pServeMeter->Clear();
         player->m_unk196D = 0;
     } else if (player->m_playMode == 2) {
-        if (g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) != 8)
+        if (g_gameLogicType == GAME_LOGIC_MATCH && g_pGameLogic->m_currentState != gmLogicSinglesMatch::kPreServe)
             return;
         if (!startsMeter && !IsTossPressed(player))
             return;
         pongPlayer_SetPlayMode(player, 3);
         player->m_pServeMeter->Clear();
-        if (g_gameLogicType == 1)
+        if (g_gameLogicType == GAME_LOGIC_TRAINING)
             pongTrainingHud_SetServeMeter(g_pTrainingHud, 0.0f);
         else
             static_cast<hudHUD*>(g_pMatchHud)->SetServe(0.0f);

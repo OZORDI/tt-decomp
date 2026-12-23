@@ -26,6 +26,8 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/match_camera.hpp"
 #include "game/creature/locomotion_controller.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/swing_practice.hpp"
 
 using namespace pongGuest;
 
@@ -43,8 +45,6 @@ extern void pongLerpQueue_BlendToTarget(void* queue);                       // @
 extern void pongCreature_59C0_g(void* creature);                            // @ 0x820C59C0
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 extern void* g_pMatchData;                                                  // @ 0x825EAB2C
-extern void* g_pGameLogic;                                                  // @ 0x8260639C  network coordinator
-extern int32_t g_gameLogicType;                                             // @ 0x825C9A2C
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
@@ -273,18 +273,18 @@ void pongPlayer::UpdateOpponentBoundTransform() {
 /**
  * pongPlayer_IsServing @ 0x8218C690 | size: 0x118 (was game_C690)
  *
- * In mode 1 of g_gameLogicType only slot 0 serves, and only while the word +0x54
- * of the network coordinator is 1 or 2. Otherwise the match data tell. (In mode
- * 2 the original also casts the coordinator and does not use the result.)
+ * In training only slot 0 serves, and only in the two drills for the serve.
+ * Otherwise the match data tell. (For a spectator the original also casts the
+ * logic and does not use the result.)
  */
 bool pongPlayer_IsServing(const pongPlayer* player) {
     switch (g_gameLogicType) {
-    case 0:
-    case 2:
+    case GAME_LOGIC_MATCH:
+    case GAME_LOGIC_SPECTATOR:
         return FieldAt<int32_t>(g_pMatchData, 0x128) == player->m_inputSlotIdx;
-    case 1: {
-        const int32_t unk54 = FieldAt<int32_t>(g_pGameLogic, 0x54);
-        return player->m_inputSlotIdx == 0 && (unk54 == 1 || unk54 == 2);
+    case GAME_LOGIC_TRAINING: {
+        const int32_t drill = static_cast<const gmLogicSwingPractice*>(g_pGameLogic)->m_drill;
+        return player->m_inputSlotIdx == 0 && (drill == DRILL_SERVE_METER || drill == DRILL_SERVE_AIM);
     }
     default:
         return false;

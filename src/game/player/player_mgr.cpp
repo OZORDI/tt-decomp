@@ -29,6 +29,7 @@
 #include "xam/xapi.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
+#include "game/match/gm_logic.hpp"
 
 using namespace pongGuest;
 
@@ -43,7 +44,6 @@ extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchSc
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
-extern "C" int32_t g_gameLogicType;                     // @ 0x825C9A2C  network mode: 2 in a network match
 
 sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 
@@ -507,7 +507,7 @@ void plrPlayerMgr::StartReplay() {
 
     gdReplayMgr* const replay = g_pReplayMgr;
     replay->Shutdown();
-    if (g_gameLogicType == 1) {
+    if (g_gameLogicType == GAME_LOGIC_TRAINING) {
         replay->m_requestedState = gdReplayMgr::kStopped;
         return;
     }
@@ -526,7 +526,7 @@ void plrPlayerMgr::SetUpPlayers() {
     const bool isNetworkMatch = g_pGameData->IsOnlineMatch();
 
     if (humanCount == 0) {
-        const bool isSpectator = match->m_unk154 == 3 || g_gameLogicType == 2;
+        const bool isSpectator = match->m_unk154 == 3 || g_gameLogicType == GAME_LOGIC_SPECTATOR;
         if (isNetworkMatch && !isSpectator) {
             return;
         }
