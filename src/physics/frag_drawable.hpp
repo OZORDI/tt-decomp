@@ -136,8 +136,6 @@ private:
         void* m_unk04;    // +0x04
     };
 
-    /** What the constructors for resources have in common. */
-    void PlaceExtraBounds();
     /** Uses a parser of its own if there is none. unused is always 3. Returns the parser. @ 0x82124F78 */
     rmcTypeFileParser* RegisterLoaders(int unused, rmcTypeFileParser* pParser);
     /** @ 0x82124828 */

@@ -237,10 +237,11 @@ fragDrawable* fragDrawable::Create() {
     return pMemory != nullptr ? new (pMemory) fragDrawable : nullptr;
 }
 
-/** The constructor of the array is at 0x82125600 (size: 0x84), with this loop in it. */
-void fragDrawable::PlaceExtraBounds() {
-    for (int i = 0; i < m_extraBounds.GetCount(); ++i) {
-        phBoundRef_Construct(&m_extraBounds[i]);
+/** atArray<phBoundLayout*>::atArray @ 0x82125600 | size: 0x84 */
+template <> template <> atArray<phBoundLayout*>::atArray(const grcResourceMap& map) {
+    map.Fixup(m_data);
+    for (int i = 0; i < m_count; ++i) {
+        phBoundRef_Construct(&m_data[i]);
     }
 }
 
@@ -248,7 +249,6 @@ void fragDrawable::PlaceExtraBounds() {
 fragDrawable::fragDrawable(const grcResourceMap& map)
     : rmcDrawable(map), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
     phBoundRef_Construct(&m_pBound);
-    PlaceExtraBounds();
     grcResourceMap::PlaceObject(m_pUnk124);
     for (int i = 0; i < m_animations.GetCount(); ++i) {
         grcResourceMap::PlaceObject(m_animations[i]);
@@ -260,7 +260,6 @@ fragDrawable::fragDrawable(const grcResourceMap& map)
 fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
     : rmcDrawable(map, pShaders), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
     phBoundRef_Construct(&m_pBound);
-    PlaceExtraBounds();
     grcResourceMap::PlaceObject(m_pUnk124);
     map.Fixup(m_pExtraBoundMatrices);
 }
