@@ -97,22 +97,22 @@ float GetHitTimeTolerance() {
 }
 
 /**
- * SyncMatchTimer @ 0x82391570 | size: 0x280
+ * PongNet::SyncMatchTimer @ 0x82391570 | size: 0x280
  *
  * A received time is late by a delay that is only estimated, so the smallest
  * difference seen so far is taken as the best one. After two minutes the
  * search starts again.
  */
-void SyncMatchTimer(const netClockTime& time, bool force, ClockIndex clock) {
+void PongNet::SyncMatchTimer(ClockIndex index, bool force, const netClockTime& time) {
     constexpr float kNoDifference = 1.0f;
     constexpr float kTooBig = 0.1f;
     constexpr float kSearchSeconds = 120.0f;
 
-    NetMatchTimer* timer = GetClock(clock);
+    NetMatchTimer* timer = m_pClocks[index];
     if (force) {
         timer->SetTime(time);
         timer->m_smallestDifference = kNoDifference;
-        nop_8240E6D0("Forcing Match Time %s", FormatCurrentTime(clock));
+        nop_8240E6D0("Forcing Match Time %s", FormatCurrentTime(index));
         return;
     }
 
@@ -126,14 +126,14 @@ void SyncMatchTimer(const netClockTime& time, bool force, ClockIndex clock) {
         timer->SetTime(time);
         timer->m_smallestDifference = seconds;
         nop_8240E6D0("Abs time difference (in seconds (which is way too big)) between match "
-                     "timers %f, new time %s", seconds, FormatCurrentTime(clock));
+                     "timers %f, new time %s", seconds, FormatCurrentTime(index));
         return;
     }
     if (seconds < timer->m_smallestDifference) {
         timer->SetTime(time);
         timer->m_smallestDifference = seconds;
         nop_8240E6D0("Abs time difference (in seconds) between match timers %f, new time %s",
-                     seconds, FormatCurrentTime(clock));
+                     seconds, FormatCurrentTime(index));
         return;
     }
 
@@ -181,24 +181,30 @@ static pongPlayer* PlayerOfSlot(int slot) {
     return reinterpret_cast<pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
 }
 
-/**
- * FindPlayer @ 0x823B58E8 | size: 0x88, with 0x8218A3E8 inlined for index 0
- *
- * Index 0 is the player whose field +0x1D8 is 0, index 1 the one where it is 1.
- * The debug message calls it the home player.
- */
-pongPlayer* FindPlayer(int networkIndex) {
-    if (networkIndex != 0 && networkIndex != 1) {
-        return nullptr;
-    }
-    for (int index = 0; index < 2; ++index) {
-        pongPlayer* player = PlayerOfSlot(index);
-        if (player->m_unk1D8 == networkIndex) {
+/** The two players have the numbers 0 and 1 in m_unk1D8; 0 is the home player. */
+static pongPlayer* FindPlayerWithNumber(int number) {
+    for (int slot = 0; slot < 2; ++slot) {
+        pongPlayer* const player = PlayerOfSlot(slot);
+        if (player->m_unk1D8 == number) {
             return player;
         }
     }
     nop_8240E6D0("No home player set");
     return nullptr;
+}
+
+/** GetHomePlayer @ 0x8218A3E8 | size: 0x50 — in the original a method of the player manager */
+static pongPlayer* GetHomePlayer() {
+    return FindPlayerWithNumber(0);
+}
+
+/** FindPlayer @ 0x823B58E8 | size: 0x88 */
+pongPlayer* FindPlayer(int networkIndex) {
+    switch (networkIndex) {
+        case 0:  return GetHomePlayer();
+        case 1:  return FindPlayerWithNumber(1);    // the debug text is the same
+        default: return nullptr;
+    }
 }
 
 pongPlayer* GetPlayer(int playerIndex) {
@@ -302,13 +308,12 @@ const char* FormatClockTime(const netClockTime& time) {
 }
 
 /**
- * FormatCurrentTime @ 0x82391480 | size: 0x90
+ * PongNet::FormatCurrentTime @ 0x82391480 | size: 0x90
  *
- * The text is only made again when the time has changed. The original takes the
- * index of one of several clocks; the messages always pass 0.
+ * The text is only made again when the time has changed.
  */
-const char* FormatCurrentTime(ClockIndex clockIndex) {
-    NetTimerBase* clock = GetClock(clockIndex);
+const char* PongNet::FormatCurrentTime(ClockIndex index) {
+    NetTimerBase* clock = m_pClocks[index];
     const float now = clock->GetFrameTime();
     if (clock->m_formattedTime != now) {
         clock->m_formattedTime = now;

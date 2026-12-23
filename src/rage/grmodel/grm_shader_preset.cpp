@@ -10,9 +10,11 @@
 #include "rage/grmodel/grm_shader.hpp"
 
 grmShaderPreset* g_shaderPresetArray = nullptr;
-static uint32_t  s_presetCapacity = 0;          // @ 0x82606360  only written
+uint32_t         g_shaderPresetCapacity = 0;
 int32_t          g_shaderPresetCount = 0;
 const char*      g_shaderPresetFolder = nullptr;
+int32_t          g_unk8260636C = 0;
+int32_t          g_unk82606370 = 0;
 
 /** grmShaderPreset::~grmShaderPreset @ 0x820F5710 | size: 0x88. The deleting destructor is at 0x820F5CE8. */
 grmShaderPreset::~grmShaderPreset() {
@@ -25,18 +27,19 @@ grmShaderPreset::~grmShaderPreset() {
 /** grmShaderPreset::Allocate @ 0x820F5BB0 | size: 0x138 */
 void grmShaderPreset::Allocate(uint32_t count) {
     g_shaderPresetArray = new grmShaderPreset[count];
-    s_presetCapacity = count;
+    g_shaderPresetCapacity = count;
     for (uint32_t i = 0; i < count; ++i) {
         g_shaderPresetArray[i].m_index = static_cast<int32_t>(i);
     }
-    // The original also sets 0x8260636C and 0x82606370 to 0, which nothing reads.
+    g_unk8260636C = 0;
+    g_unk82606370 = 0;
 }
 
 void grmShaderPreset::Release() {
     delete[] g_shaderPresetArray;
     g_shaderPresetArray = nullptr;
     g_shaderPresetCount = 0;
-    s_presetCapacity = 0;
+    g_shaderPresetCapacity = 0;
     rage_free(const_cast<char*>(g_shaderPresetFolder));
     g_shaderPresetFolder = nullptr;
 }

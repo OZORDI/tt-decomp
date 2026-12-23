@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "game/match/match_score.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_message_queue.hpp"
@@ -67,12 +68,6 @@ void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments);
 
 // ── network game ────────────────────────────────────────────────────────────
 
-/** Clocks that both machines keep equal. */
-enum ClockIndex : int {
-    kMatchClock = 0,
-    kSessionClock = 1,   // runs in the lobby, too
-};
-
 NetTimedMessageSortedQueue* GetClock(ClockIndex index = kMatchClock);   // PONGNET (0x8271A328) +0x0C
 NetTimer* GetMainClock();                 // PONGNET +0x14
 NetBallHitManager* GetBallHitManager();   // PONGNET +0x18
@@ -86,8 +81,6 @@ float GetGameTime();
 float GetFrameTime();                     // time of the match clock at the start of the frame
 /** Seconds. A predicted hit may be off by 1.05 times this value, the average frame time. */
 float GetHitTimeTolerance();
-/** Sets a clock to the time of the other machine if that improves it. @ 0x82391570 */
-void SyncMatchTimer(const netClockTime& time, bool force, ClockIndex clock = kMatchClock);
 
 /** True if NetBallHitManager has a pending hit of this player. */
 bool HasPendingHit(int playerIndex);
@@ -165,7 +158,9 @@ rage::snSession* GetSession(int index);
 void FormatTime(char* text, float seconds);              // @ 0x8239BE30
 const char* FormatTime(float seconds);                   // in one buffer for all callers, 0x8271B1DC
 const char* FormatClockTime(const netClockTime& time);   // @ 0x8239BF30, static buffer
-/** Current time as text. @ 0x82391480 */
-const char* FormatCurrentTime(ClockIndex clock = kMatchClock);
+/** Current time as text, for debug output. */
+inline const char* FormatCurrentTime(ClockIndex index = kMatchClock) {
+    return PongNet::Get()->FormatCurrentTime(index);
+}
 
 } // namespace pongnet

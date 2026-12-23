@@ -243,7 +243,12 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
     }
 }
 
-/** pongPresence::OnMessage @ 0x823C9560 | size: 0x1E0. Compares the id with 0x820CB680. */
+/** @ 0x820CB680 | size: 0x20 */
+static bool HasId(const pongMessage* message, uint16_t id) {
+    return message->m_id == id;
+}
+
+/** pongPresence::OnMessage @ 0x823C9560 | size: 0x1E0 */
 void pongPresence::OnMessage(const pongMessage* message) {
     for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
         pongLiveManager::Gamer* const user = g_pLiveManager->GetGamer(g_pInputDataMgr->m_playerControllers[i]);
@@ -255,8 +260,7 @@ void pongPresence::OnMessage(const pongMessage* message) {
             continue;
         }
         auto* const gamer = reinterpret_cast<rage::rlGamer*>(user);
-        switch (message->m_id) {
-        case msgGame::kEnterFrontend:
+        if (HasId(message, msgGame::kEnterFrontend)) {
             // The front end goes on where the match was started, see gdGameData::m_quitReason.
             switch (g_pGameData->m_quitReason) {
             case 2:
@@ -271,17 +275,11 @@ void pongPresence::OnMessage(const pongMessage* message) {
                 SetDefault(gamer);
                 break;
             }
-            break;
-        case msgGame::kEnterGameState:
-        case msgGame::kSetScores:
-        case msgGame::kSetGames:
-        case msgGame::kScoreUpdated:
+        } else if (HasId(message, msgGame::kEnterGameState) || HasId(message, msgGame::kSetScores)
+                   || HasId(message, msgGame::kSetGames) || HasId(message, msgGame::kScoreUpdated)) {
             if (g_pShell->m_bClearStencil) {        // in a match
                 SetInGamePresence(gamer);
             }
-            break;
-        default:
-            break;
         }
     }
 }

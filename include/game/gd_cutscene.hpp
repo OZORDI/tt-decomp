@@ -432,5 +432,6 @@ struct gdCSActionShowAllAmbientsData : public gdCSActionData {
     void RegisterFields() override;                 // [21] @ 0x8240FDE8
     const char* GetTypeName() const override;       // [22] @ 0x82347910 (was GetKey)
 
-    bool m_isShown = true;                  // +0x14  "Show"
+    // The original compiler does not use the tail padding of the base class.
+    alignas(4) bool m_isShown = true;       // +0x14  "Show"
 };
