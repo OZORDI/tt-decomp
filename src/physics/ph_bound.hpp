@@ -27,7 +27,7 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
-struct Vector3WM;
+struct Vector3;
 template <class T> class cvCurve;
 struct phImpactListLayout;
 struct phMeshCut;
@@ -726,8 +726,8 @@ struct phBoundRibbon : phBound {
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x822A06D0
     void CalculateExtents() override;                                                               // [37] @ 0x8229DDF8
 
-    cvCurve<Vector3WM>* GetCurve(int index) const {
-        return phGuestPtr<cvCurve<Vector3WM>>(phGuestPtr<const uint32_t>(m_pCurves)[index]);
+    cvCurve<Vector3>* GetCurve(int index) const {
+        return phGuestPtr<cvCurve<Vector3>>(phGuestPtr<const uint32_t>(m_pCurves)[index]);
     }
     void EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent = nullptr) const;
     /** Points of both borders, and the tangent of the first one. */
@@ -768,7 +768,7 @@ struct phBoundRibbon : phBound {
     bool AddImpactsFromCuts(phMeshCut* cuts, phImpactListLayout* impacts, int count);
 
     uint32_t m_materialId;        // +0x70
-    uint32_t m_pCurves;           // +0x74  cvCurve<Vector3WM>*[]; the surface lies between the first two
+    uint32_t m_pCurves;           // +0x74  cvCurve<Vector3>*[]; the surface lies between the first two
     int32_t  m_curveCount;        // +0x78
     int32_t  m_pointsPerCurve;    // +0x7C
     float    m_pointStep;         // +0x80  1 / (m_pointsPerCurve - 1)
