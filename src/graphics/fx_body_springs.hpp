@@ -37,6 +37,7 @@ public:
     float    m_stiffness;        // +0x40
     float    m_restLength;       // +0x44
     float    m_damping;          // +0x48
+    uint8_t  m_unk4C[4];         // +0x4C  as a member, or a derived class could begin here
 };
 static_assert(sizeof(void*) != 4 || sizeof(phSpringAninmatedAttachment) == 0x50, "phSpringAninmatedAttachment");
 
