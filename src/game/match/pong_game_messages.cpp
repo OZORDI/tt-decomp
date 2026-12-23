@@ -6,6 +6,7 @@
 #include "pong_game_internal.hpp"
 
 #include "../audio/pong_audio_manager.hpp"
+#include "../player/plyr_intensity_mgr.hpp"
 
 /**
  * pongGameContext::ProcessInput  [14]  @ 0x823D5440 | size: 0xA8
@@ -13,7 +14,7 @@
  * Per-frame input fan-out. VCALL slot 5 on local-player + spectator
  * children; polls the input singleton. On "active" result + netclient
  * present, clears netclient's +1384 transient gate. Ticks g_pIntensityMgr
- * via util_9F28 and clears m_bPostLoadDone (next frame re-runs post-load).
+ * with plyrIntensityMgr::Reset and clears m_bPostLoadDone (next frame re-runs post-load).
  */
 void pongGameContext::ProcessInput() {
     if (m_pLocalPlayerState != 0) {
@@ -34,7 +35,7 @@ void pongGameContext::ProcessInput() {
         reinterpret_cast<Vfn5>(spec->vtable[5])(spec);
     }
 
-    util_9F28(g_pIntensityMgr);
+    static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Reset();
     m_bPostLoadDone = false;
 }
 
@@ -90,7 +91,7 @@ void pongGameContext::OnUpdate() {
             atSingleton_A600_h(lbl_8271A2F0, payloadFloat);
         }
 
-        pg_A070_h(g_pIntensityMgr);
+        static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Update();
 
         // The first word of the active camera points to its matrix.
         const rage::audMatrix* pCamera = *static_cast<const rage::audMatrix* const*>(g_pMatchConfig);

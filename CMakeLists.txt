@@ -304,6 +304,7 @@ set(SOURCES
     src/game/player/pong_serve_meter.cpp
     src/game/player/pong_swing_aim.cpp
     src/game/player/pong_swing_power.cpp
+    src/game/player/plyr_intensity_mgr.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp

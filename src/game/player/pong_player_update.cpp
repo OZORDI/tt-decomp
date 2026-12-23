@@ -42,7 +42,6 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 // Not decompiled.
 extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
 extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
-extern void pongPlayer_9390_g(void* unk, bool isRunning, float unk1960, int32_t slot, bool isUnseen);  // @ 0x82199390
 extern void game_5E68(void* creature);                             // @ 0x820C5E68
 extern void phBoundOTGrid_4DC0_g(pongPlayer* player);              // @ 0x82194DC0
 extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
@@ -123,8 +122,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_unk014 <= 0) {
-        pongPlayer_9390_g(reinterpret_cast<uint8_t*>(player) + 0x185C, isRunning, player->m_unk1960,
-                          player->m_inputSlotIdx, isUnseen);
+        SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
     }
     pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))

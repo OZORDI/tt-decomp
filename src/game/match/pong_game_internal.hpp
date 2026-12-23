@@ -25,8 +25,6 @@ extern "C" {
     // ── helpers used by the 7 true vtable slots (lifted in this pass) ──
     void  atSingleton_ECE0_h(void* ctx);                          // @ 0x8227ECE0
     extern "C" int   io_Input_poll_9D68(void* inputObj);                     // @ 0x821C9D68
-    void  util_9F28(void* arg);                                   // @ 0x82199F28
-    void  pg_A070_h(void* arg);                                   // @ 0x8219A070
     void  atSingleton_A600_h(void* arg, float f);                 // @ 0x8240A600
     void  sgIter_SkipNonSgNodes(void* guardRec);                  // @ 0x823DA070 (was pongGameContext_A070)
     // pongGameContext_6970_h defined in this file below (uses pongGameContext fields).

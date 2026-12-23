@@ -13,7 +13,17 @@ using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
 
-extern void ref_fi_FCD8(void* tracker);          // @ 0x8219FCD8
+extern void* g_controllerArray;              // @ 0x8271A3A8  controllers at +0x1C
+
+/** One controller as the vibration sees it. */
+struct PadVibration {
+    uint8_t  m_unk00[0x1E];
+    uint8_t  m_isChanged;          // +0x1E
+    uint8_t  m_unk1F;
+    uint16_t m_leftMotor;          // +0x20
+    uint16_t m_rightMotor;         // +0x22
+};
+extern PadVibration lbl_82619AF0[4];  // @ 0x82619AF0
 
 /**
  * pongSwingTracker::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
@@ -129,5 +139,27 @@ void pongSwingTracker::FinalizeServeSetup() {
     ResetTrackingState();
     m_unk1588 = 0;
     m_unk1580 = 1;
-    ref_fi_FCD8(this);
+    StopVibration();
+}
+
+/**
+ * pongSwingTracker::StopVibration @ 0x8219FCD8 | size: 0xF4 (was ref_fi_FCD8)
+ *
+ * Ends the vibration of the controller of a person.
+ */
+void pongSwingTracker::StopVibration() {
+    const int32_t slot = m_pOwner->m_inputSlotIdx;
+    if (MatchSlots()->m_controlMode[slot] != 1)
+        return;
+
+    void* const vibration = ReadGuestPtr<void>(g_controllerArray, 0x1C + 4 * PlayerRecordIndex(slot));
+    FieldAt<float>(vibration, 0x14)   = 0.0f;
+    FieldAt<uint32_t>(vibration, 0x10) = 0;
+    FieldAt<uint8_t>(vibration, 0x04)  = 0;
+    FieldAt<uint32_t>(vibration, 0x08) = 0;
+    FieldAt<uint32_t>(vibration, 0x0C) = 0;
+    PadVibration& pad = lbl_82619AF0[FieldAt<int32_t>(vibration, 0x18)];
+    pad.m_leftMotor  = 0;
+    pad.m_isChanged  = 1;
+    pad.m_rightMotor = 0;
 }

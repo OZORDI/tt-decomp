@@ -228,7 +228,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         const float frames = ClampToRange(g_cm_frameTime / g_audRealFrameTime, 0.0f, 1.0f);
         if (pongPlayer_IsSpinTooEarly(player) && !player->m_unk196C) {
             const int32_t ownSlot = player->m_inputSlotIdx;
-            pongSyncRecord* const record = SyncRecord(player);
+            plrSwingLogic* const record = SwingLogic(player);
             if (!ShotEntry(ownSlot)->m_unk150[2] && pongPlayer_IsSpinTooEarly(player)) {
                 const float cost = __builtin_fmaf(endurance, 0.75f, 0.25f);
                 const float tiredness = (player->m_unk1958 + 1.0f) * 0.5f;
@@ -253,7 +253,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     if (player->m_unk1854 && player->m_playMode != 4)
         pongPlayer_AimAgainstSpin(player);
 
-    float meterSpent = __builtin_fmaf(SyncRecord(player)->m_valueB.m_value, kMeterScale,
+    float meterSpent = __builtin_fmaf(SwingLogic(player)->m_valueB.m_value, kMeterScale,
                                       -(player->m_focusMeter * kMeterScale));
     if (MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value)
         meterSpent = 1.0f;
