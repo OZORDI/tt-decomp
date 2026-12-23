@@ -28,8 +28,6 @@ void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0
 bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
 
 void pongPlayer_6D90_p46(void* bits, const void* sourceBits);             // @ 0x821D6D90
-bool gdBallPredictData_2A50_g(netPlayerHitRecord* record, float mergeTime,
-                              const netBallHitData* hit, bool startCorrection);   // @ 0x82282A50
 
 using pongnet::Field;
 using pongnet::Pointer;
@@ -227,12 +225,12 @@ void SwingStartedMessage::MergePrediction(void* player) {
     nop_8240E6D0("re-merging to non-finalized data\nrealTime difference Estimate: %s\nmerge time: %f",
                  pongnet::FormatTime(timeLeft), mergeTime);
 
-    // The original does not check whether the data was found; 0x82282A50 then
+    // The original does not check whether the data was found; MergeHit then
     // gets the address 0x10.
     pongnet::netBallHitRecord* hit = FindHitRecord(m_updateCount);
     const int ownIndex = pongnet::PlayerIndex(player);
     netPlayerHitRecord* records = &pongnet::PlayerHitRecord(player) - ownIndex;
-    gdBallPredictData_2A50_g(&records[ownIndex == 0 ? 1 : 0], mergeTime, &hit->m_hit, true);
+    records[ownIndex == 0 ? 1 : 0].MergeHit(mergeTime, hit->m_hit, true);
 }
 
 /** SwingStartedMessage::Use @ 0x823BA118 | size: 0x3F0 */

@@ -62,6 +62,12 @@ struct alignas(16) netPlayerHitRecord {
 
     // Unlocks the record, replaces the hit and locks the record again.
     void SetHit(const netBallHitData& hit);          // @ 0x82287040
+    /**
+     * Takes a hit that the other machine has sent and moves the ball accordingly, within `mergeTime` seconds
+     * if `isBlended` is set. False if the hit is known or if the ball could not be launched. The name is
+     * ours. pong_ball_predict.cpp @ 0x82282A50
+     */
+    bool MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended);
 };
 static_assert(sizeof(netPlayerHitRecord) == 0x1A0, "wrong netPlayerHitRecord layout");
 

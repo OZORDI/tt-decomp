@@ -36,7 +36,7 @@ extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that 
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern int g_loadingScreenVersion;              // @ 0x8260651C  "LoadingScreen" in versions.xml
 extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
-extern "C" void pg_SleepYield(int milliseconds);                    // @ 0x82566C80
+extern "C" void Sleep(int milliseconds);                    // @ 0x82566C80
 extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
 extern "C" void phMaterialMgrImpl_UpdateActive(void* contexts);     // @ 0x8222AE20  updates the overlays
 extern void ControllerRecords_Update(ControllerRecords* records);   // @ 0x821E0B00
@@ -489,7 +489,7 @@ void hudLoadingScreen::PostReady(bool wait) {
     }
     PostGameMessage(kMessageLocalPlayerReady, 0x40, 0, nullptr);
     if (wait) {
-        pg_SleepYield(g_pAudioTuning->m_loadFinishedDelay);
+        Sleep(g_pAudioTuning->m_loadFinishedDelay);
     }
     m_bReadyPosted = true;
 }

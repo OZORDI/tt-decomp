@@ -21,9 +21,7 @@ extern uint8_t g_isLet;                // @ 0x826063A2  the serve is repeated, n
 }
 
 int  GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
-void SinglesNetworkClient_5010_wrh(void* player, netDataBlock* state);   // @ 0x82195010, writes the state of a player
-bool gdBallPredictData_2A50_g(netPlayerHitRecord* record, float mergeTime,
-                              const netBallHitData* hit, bool startCorrection);   // @ 0x82282A50
+void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block);    // @ 0x82195010
 
 using pongnet::Field;
 using pongnet::kSendNow;
@@ -160,7 +158,7 @@ void SinglesNetworkClient::SendPlayerState(int playerIndex) {
     message->m_playerIndex = NetworkIndex(playerIndex);
     message->m_state.Clear();
     if (pongPlayer* player = pongnet::FindPlayer(message->m_playerIndex)) {
-        SinglesNetworkClient_5010_wrh(player, &message->m_state);
+        pongPlayer_WriteSyncedValues(player, &message->m_state);
     }
     SendToAll(*message, (message->m_state.m_tag & kImportantParts) != 0 ? kSendReliable : 0);
 }
@@ -211,8 +209,7 @@ void SinglesNetworkClient::UseReceivedHit(int playerIndex) {
     const pongnet::PongBallHitDataStack& received = hits->m_receivedHits;
     const netBallHitData* hit =
         received.m_count != 0 ? &received.m_records[received.m_count - 1]->m_hit : nullptr;
-    gdBallPredictData_2A50_g(&g_ballHitData[playerIndex], pongnet::GetNetworkTuning()->m_mergeTime, hit,
-                             false);
+    g_ballHitData[playerIndex].MergeHit(pongnet::GetNetworkTuning()->m_mergeTime, *hit, false);
 }
 
 /** Sends any game event to the other machines, and handles it here, too. Part of OnEvent. */

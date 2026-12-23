@@ -13,7 +13,7 @@
 #include "ui/localized_text.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
-extern "C" void pg_SleepYield(int milliseconds);            // @ 0x82566C80
+extern "C" void Sleep(int milliseconds);            // @ 0x82566C80
 
 frontendLiveTexts g_liveTexts;                              // @ 0x82601E60
 
@@ -362,7 +362,7 @@ void pongFrontendLive::UpdateSignIn() {
         s_signInDeadline = GetTickCount() + kSignInDelay;
         while (GetTickCount() < s_signInDeadline) {
             g_pLiveManager->Update();
-            pg_SleepYield(kSignInSleep);
+            Sleep(kSignInSleep);
         }
         if (!pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
             rage_debugLog("online STILL NOT authorized, showing error dialog! (errorCode = %d)", error);
