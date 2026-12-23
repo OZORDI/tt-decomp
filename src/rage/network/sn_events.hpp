@@ -20,8 +20,14 @@ namespace rage {
 
 class snGamer;
 
-/** The types of all events. @ 0x823EFAE0, AssignIds @ 0x823EF9A0 */
-netMessageTypeRegistry& GetEventTypes();
+/** The events are numbered apart from the messages, by a copy of the function of their own. */
+class snEventTypeRegistry : public netMessageTypeRegistry {
+public:
+    static void AssignIds();   // @ 0x823EF9A0
+};
+
+/** The types of all events. @ 0x823EFAE0 */
+snEventTypeRegistry& GetEventTypes();
 
 /** rage::snEvent, vtable @ 0x82072878, size 0xC. Constructor @ 0x823DDA08 */
 class snEvent : public hsmEvent {};

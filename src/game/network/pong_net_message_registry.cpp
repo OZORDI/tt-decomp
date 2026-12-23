@@ -40,7 +40,7 @@ void netMessageTypeRegistry::Register(netMessageType* type) {
 }
 
 /** Order of the sorted array, for qsort: types without a number come first, by name. @ 0x82238F28 | size: 0x80 */
-static int CompareTypes(const void* a, const void* b) {
+int CompareMessageTypes(const void* a, const void* b) {
     const auto* first = *static_cast<netMessageType* const*>(a);
     const auto* second = *static_cast<netMessageType* const*>(b);
     if (first->m_id == netMessageType::kNoId) {
@@ -77,7 +77,7 @@ void netMessageTypeRegistry::AssignIds() {
     for (netMessageType* type = registry.m_pFirst; type != nullptr; type = type->m_next) {
         *entry++ = type;
     }
-    std::qsort(registry.m_ppSorted, registry.m_count, sizeof(netMessageType*), CompareTypes);
+    std::qsort(registry.m_ppSorted, registry.m_count, sizeof(netMessageType*), CompareMessageTypes);
 
     for (int i = 0; i < registry.m_numberedCount; ++i) {
         registry.m_ppSorted[i]->m_id = static_cast<int32_t>(registry.m_firstId) + i;
