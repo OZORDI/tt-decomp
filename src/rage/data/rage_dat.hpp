@@ -19,7 +19,7 @@ namespace datBitBuffer {
 
 class Allocator {
 public:
-    virtual ~Allocator() = default;    // [0] @ 0x82238FA8, also of the default allocator
+    virtual ~Allocator() = default;     // [0] @ 0x82238FA8
 
     virtual bool CanAllocate(std::uint32_t sizeBytes) const = 0;
     virtual void* Allocate(std::uint32_t sizeBytes) = 0;

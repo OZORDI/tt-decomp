@@ -121,7 +121,8 @@ void pongPostEffects_EndCallback() {
 
     if (hasEffects) {
         // What is drawn on the finished picture has a camera that fits the size of the screen.
-        cameraViewport viewport(*pongCameraMgr_GetViewport(g_pCameraMgr));    // copied @ 0x82226AE8
+        // 0x82226AE8 is the copy constructor of the compiler.
+        cameraViewport viewport(*pongCameraMgr_GetViewport(g_pCameraMgr));
         const float scale = static_cast<float>(g_screenHeight) / static_cast<float>(pEffects->m_height);
         const float aspectRatio = viewport.GetAspectRatio();
         viewport.m_fieldOfView *= scale;

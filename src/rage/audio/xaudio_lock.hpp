@@ -1,6 +1,6 @@
 /**
- * ph_audio_lock.hpp — recursive spin lock used by the XAudio functions.
- * Private to src/physics.
+ * xaudio_lock.hpp — recursive spin lock used by the XAudio functions.
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #pragma once
 
@@ -15,7 +15,7 @@ void KfLowerIrql(uint32_t irql);
 }
 
 /** The original inlines Lock and Unlock everywhere; it is 16 bytes. */
-struct phAudioLock {
+struct xaudSpinLock {
     uint32_t m_spinLock;  // +0x0
     int32_t  m_depth;     // +0x4
     uint32_t m_owner;     // +0x8 — r13 of the owner, which is per hardware thread
@@ -71,17 +71,17 @@ private:
 #endif
     }
 };
-static_assert(sizeof(phAudioLock) == 0x10, "phAudioLock");
+static_assert(sizeof(xaudSpinLock) == 0x10, "xaudSpinLock");
 
-extern phAudioLock g_audioLock;  // @ 0x825E7870
+extern xaudSpinLock g_audioLock;  // @ 0x825E7870
 
-class phAudioLockScope {
+class xaudSpinLockScope {
 public:
-    explicit phAudioLockScope(phAudioLock& lock) : m_lock(lock) { m_lock.Lock(); }
-    ~phAudioLockScope() { m_lock.Unlock(); }
-    phAudioLockScope(const phAudioLockScope&) = delete;
-    phAudioLockScope& operator=(const phAudioLockScope&) = delete;
+    explicit xaudSpinLockScope(xaudSpinLock& lock) : m_lock(lock) { m_lock.Lock(); }
+    ~xaudSpinLockScope() { m_lock.Unlock(); }
+    xaudSpinLockScope(const xaudSpinLockScope&) = delete;
+    xaudSpinLockScope& operator=(const xaudSpinLockScope&) = delete;
 
 private:
-    phAudioLock& m_lock;
+    xaudSpinLock& m_lock;
 };

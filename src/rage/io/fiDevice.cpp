@@ -151,7 +151,7 @@ fiDevice* fiDevice::GetDevice(const char* name, bool isReadOnly) {
     return isReadOnly || s_mounts[found].m_isReadOnly == 0 ? device : nullptr;
 }
 
-/** fiDevice::Mount @ 0x822E14E8 | size: 0x2C8 */
+/** fiDevice::Mount @ 0x822E14E8 | size: 0x2C8. The array grows in 0x822E20C0. */
 bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     if (strcmp(path, "default") == 0) {
         if (s_defaultDevice != nullptr) {
@@ -182,7 +182,7 @@ bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     strcpy(mount.m_path, path);
     mount.m_pathLength = static_cast<uint16_t>(strlen(path));
     mount.m_isReadOnly = 1;
-    mount.m_devices.Append(1) = device;    // @ 0x822E20C0
+    mount.m_devices.Append(1) = device;
     return true;
 }
 

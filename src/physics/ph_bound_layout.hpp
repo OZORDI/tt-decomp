@@ -8,6 +8,8 @@
  */
 #pragma once
 
+#include "ph_material_mgr.hpp"
+
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -415,7 +417,7 @@ void  phBound_CopyBase(void* bound, const void* source);        // @ 0x8228DA50
 void  phBound_CapsuleInertia(float mass, float radius, float length, float* outInertia);  // @ 0x82411B78
 void  phBound_AddCentroidOffset(void* bound, const phVec4* offset);          // slot 7 @ 0x8233AB50
 void  phBound_SetCentroidOffsetAndRecalc(void* bound, const phVec4* offset); // slot 6 @ 0x8233AB08
-void  phBound_DrawFirstMaterial(void* bound);                                // slots 14 and 15 @ 0x8233A8F8
+const rage::phMaterial* phBound_GetFirstMaterial(void* bound);               // slots 14 and 15 @ 0x8233A8F8
 int   phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float radiusSq, float* outNear, float* outFar,
                                bool nearOnly);                               // @ 0x8223DF98
 
@@ -441,14 +443,12 @@ void  phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint
 void  phBoundGeometry_ComputeSphereAndBox(const void* bound, phVec4* outCentre, float* outRadius, phVec4* outMin,
                                           phVec4* outMax);  // @ 0x822B7288
 
-extern void* g_display_obj_ptr;  // @ 0x826066E4, called with material ids
-
-/** Tail of slot 11 for the shapes that hold one material id. */
-inline void phBound_SelectMaterial(uint32_t materialId) {
-    phGuestVCall<5>(g_display_obj_ptr, materialId);
+/** Slot 11 of the shapes that hold one material id. */
+inline const rage::phMaterial* phBound_GetMaterial(uint32_t materialId) {
+    return &g_pMaterialMgr->GetMaterial(static_cast<int32_t>(materialId));
 }
 
-/** Used where a bound has no material to select. */
-inline void phBound_SelectDefaultMaterial() {
-    phGuestVCall<9>(g_display_obj_ptr);
+/** For a bound without a material. */
+inline const rage::phMaterial* phBound_GetDefaultMaterial() {
+    return &g_pMaterialMgr->GetDefaultMaterial();
 }

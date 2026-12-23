@@ -131,6 +131,8 @@ void gdCameraDest::Bind() {
 
 /** gdCameraInst::~gdCameraInst @ 0x8220C0B8 | size: 0x7C (scalar deleting wrapper at 0x8220C068) */
 gdCameraInst::~gdCameraInst() {
+    m_dests.Clear();
+    m_pDef = nullptr;
     rage_free(m_pDefinitionName);
     rage_free(m_pName);
 }
@@ -198,6 +200,7 @@ bool gdCameraInst::IsOneshot() const {
 
 /** gdCameraDef::~gdCameraDef @ 0x8220C558 | size: 0x78 (scalar deleting wrapper at 0x8220C508) */
 gdCameraDef::~gdCameraDef() {
+    m_insts.Clear();
     rage_free(m_pEntryCondition);
     rage_free(m_pName);
 }

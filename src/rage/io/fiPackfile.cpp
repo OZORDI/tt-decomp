@@ -43,10 +43,10 @@ int CompareFirstPart(const char* path, const char* name) {
 
 } // namespace
 
-/** fiPackfile::fiPackfile @ 0x822E3FC8 | size: 0x88 */
+/** fiPackfile::fiPackfile @ 0x822E3FC8 | size: 0x88. The array of open files grows in 0x822E50A8. */
 fiPackfile::fiPackfile() {
     for (uint16_t i = 0; i < g_packfileOpenFileCount; ++i) {
-        m_openFiles.Append(1);    // @ 0x822E50A8
+        m_openFiles.Append(1);
     }
 }
 

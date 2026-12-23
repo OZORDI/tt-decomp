@@ -499,8 +499,8 @@ bool phBoundSphere_Load(void* thisPtr, void* tokenizer) {
 namespace rage {
 
 /** Slot 11 @ 0x82295478 | size: 0x20 */
-void phBoundSphere::DispatchMaterialAlloc() {
-    phBound_SelectMaterial(phLayout<phBoundSphereLayout>(this)->m_materialId);
+const phMaterial* phBoundSphere::GetMaterial() {
+    return phBound_GetMaterial(phLayout<phBoundSphereLayout>(this)->m_materialId);
 }
 
 /**

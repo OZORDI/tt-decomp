@@ -435,9 +435,9 @@ float phBoundTaperedCapsule::GetVolume() {
     return (radius * 1.3333334f + capsule->m_length.x) * radius * radius * 3.1415927f;
 }
 
-/** Slot 11 @ 0x8233A8C8 | size: 0x20. Selects the bound's material. */
-void phBoundTaperedCapsule::UpdateBound() {
-    phBound_SelectMaterial(phLayout<phBoundTaperedCapsuleLayout>(this)->m_materialId);
+/** Slot 11 @ 0x8233A8C8 | size: 0x20. */
+const phMaterial* phBoundTaperedCapsule::GetMaterial() {
+    return phBound_GetMaterial(phLayout<phBoundTaperedCapsuleLayout>(this)->m_materialId);
 }
 
 /** Slot 37 @ 0x8233AA00 | size: 0x104. Rebuilds the box and both radii. */

@@ -135,10 +135,11 @@ public:
     rmPtxSystem() : m_pOldest(nullptr), m_pPool(nullptr), m_pBirth(nullptr), m_remainder(0.0f), m_count(0),
                     m_maxCount(0xFFFF), m_unk48(0) {}
     virtual ~rmPtxSystem();                                                     // [0] @ 0x8242A1C8, body @ 0x8242A218
-    /** Makes particles that are `seconds` old. @ 0x8242A7B8 */
-    virtual void Emit(int count, float seconds);                                // [1]
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     /** The same with the birth's vectors turned by a matrix. @ 0x8242A610 */
     virtual void Emit(int count, const rage::cmMatrix34& matrix, float seconds);  // [2]
+    /** Makes particles that are `seconds` old. @ 0x8242A7B8 */
+    virtual void Emit(int count, float seconds);                                // [1]
     virtual void Update(float seconds);                                         // [3] @ 0x8242AF50
     /** Moves one particle. @ 0x8242ACC8 */
     virtual void UpdateParticle(rmPtxParticle& particle, float seconds);        // [4]

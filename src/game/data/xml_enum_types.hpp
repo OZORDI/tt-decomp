@@ -56,6 +56,6 @@ XML_ENUM_FIELD_TYPE(xmlNodeStructHitType, g_hitTypeFieldType, 9);           // @
 XML_ENUM_FIELD_TYPE(xmlNodeStructUnlockSwingType, g_unlockSwingTypeFieldType, 2); // @ 0x825CB684, vtable @ 0x8204CB34
 XML_ENUM_FIELD_TYPE(xmlNodeStructGroupType, g_unlockGroupFieldType, 7);     // @ 0x825CB688, vtable @ 0x8204CCFC
 XML_ENUM_FIELD_TYPE(xmlNodeStructReverbMode, g_reverbModeFieldType, 30);    // @ 0x825CB6DC, vtable @ 0x8204E2E8
-XML_ENUM_FIELD_TYPE(xmlNodeStructMovieType, g_movieTypeFieldType, 23);      // @ 0x825D1C38, vtable @ 0x82076018, GetType @ 0x8240AFA0
+XML_ENUM_FIELD_TYPE(xmlNodeStructMovieType, g_movieTypeFieldType, 23);      // @ 0x825D1C38, vtable @ 0x82076018
 XML_ENUM_FIELD_TYPE(xmlNodeStructAlignmentType, g_alignmentFieldType, 3);   // @ 0x825D1C40, vtable @ 0x820765CC
 XML_ENUM_FIELD_TYPE(xmlNodeStructFaceType, g_faceFieldType, 3);             // @ 0x825D1C3C, vtable @ 0x82076658

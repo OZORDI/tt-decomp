@@ -195,14 +195,14 @@ void gmPracticeTarget::Show() {
     }
 }
 
-/** DrawAreaCorner @ 0x82112A58 | size: 0xA4. The caller passes the height too, but it is not used. */
-static void DrawAreaCorner(const tableTargetArea::Corner& corner) {
+/** DrawAreaCorner @ 0x82112A58 | size: 0xA4. The callers pass a height, but it is not used. */
+static void DrawAreaCorner(float x, float /*height*/, float z) {
     grcImmediateState& state = g_grcImmediate;
     if (state.m_wantedCount == 0 || state.m_pNextVertex != nullptr) {
         grcImmediateVertex& vertex = *state.m_pNextVertex++;
-        vertex.m_position[0] = corner.m_x;
+        vertex.m_position[0] = x;
         vertex.m_position[1] = s_areaHeight;
-        vertex.m_position[2] = corner.m_z;
+        vertex.m_position[2] = z;
         vertex.m_color = g_grcImmediateColor;
         vertex.m_normal[0] = state.m_normalX;
         vertex.m_normal[1] = state.m_normalY;
@@ -232,7 +232,7 @@ void gmPracticeTarget::Draw(int /*bucket*/) {
                 g_grcImmediateColor = m_wasHit ? s_hitColor : s_defaultColor;
                 grcBegin(grcdmTriangleStrip, 4);
                 for (const tableTargetArea::Corner& corner : g_tableTargetAreas[i].m_corners) {
-                    DrawAreaCorner(corner);
+                    DrawAreaCorner(corner.m_x, s_areaHeight, corner.m_z);
                 }
                 grcEnd();
             }

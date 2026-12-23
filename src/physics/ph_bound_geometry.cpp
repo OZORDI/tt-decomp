@@ -163,16 +163,16 @@ float phBoundGeometry_GetVolume(const void* self) {
     return sum * (1.0f / 3.0f);  // @ 0x825C806C
 }
 
-/** Slot 11 @ 0x822912A8 | size: 0x58. Selects entry `index` of the material array. */
-void phBoundGeometry_SelectMaterial(const void* self, int index) {
+/** Slot 11 @ 0x822912A8 | size: 0x58. 0x82228C58 is the getter of the manager. The material at an entry of the material array. */
+const rage::phMaterial* phBoundGeometry_GetMaterial(const void* self, int index) {
     const uint32_t* materials = phGuestPtr<const uint32_t>(phLayout<phBoundGeometryLayout>(self)->m_pMaterials);
-    phGuestVCall<5>(g_display_obj_ptr, materials[index]);
+    return phBound_GetMaterial(materials[index]);
 }
 
-/** Slot 14 @ 0x82293BE8 | size: 0x60. Selects the material of one polygon. */
-void phBoundGeometry_SelectPartMaterial(void* self, int partIndex) {
+/** Slot 14 @ 0x82293BE8 | size: 0x60. The material of one polygon. */
+const rage::phMaterial* phBoundGeometry_GetPartMaterial(void* self, int partIndex) {
     const int index = phGuestVCall<16, int>(self, partIndex);
-    phBoundGeometry_SelectMaterial(self, index);
+    return phBoundGeometry_GetMaterial(self, index);
 }
 
 /**
@@ -267,11 +267,6 @@ void* phBoundGeomCullable_Delete(void* self, uint32_t flags) {
     return self;
 }
 
-/** @ 0x82228C58 | size: 0xC. Does not read `this`; returns the object the material selectors call. */
-void* phBoundGeometry::GetDisplayObject() {
-    return g_display_obj_ptr;
-}
-
 /** Slot 6 @ 0x82293D88 | size: 0x84. Moves the mesh so that its centroid is at `point`. */
 void phBoundGeometry::CheckBoundsAndUpdate(const float* point) {
     const phVec4 offset =
@@ -300,32 +295,31 @@ uint8_t phBoundGeometry::GetMaterialCount() const {
 }
 
 /** Slot 12 @ 0x82290F68 | size: 0x10 */
-void* phBoundGeometry::GetMaterialAtIndex(int index) const {
-    return phGuestPtr(phGuestPtr<const uint32_t>(phLayout<phBoundGeometryLayout>(this)->m_pMaterials)[index]);
+uint32_t phBoundGeometry::GetMaterialId(int index) const {
+    return phGuestPtr<const uint32_t>(phLayout<phBoundGeometryLayout>(this)->m_pMaterials)[index];
 }
 
 /** Slot 13 @ 0x82293D50 | size: 0x38. Uses one material for the whole mesh. */
-void phBoundGeometry::SetAllMaterials(void* material) {
+void phBoundGeometry::SetAllMaterials(uint32_t materialId) {
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(this);
-    const uint32_t value = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(material));
     uint32_t* materials = phGuestPtr<uint32_t>(bound->m_pMaterials);
     for (int i = 0; i < bound->m_materialCount; i++) {
-        materials[i] = value;
+        materials[i] = materialId;
     }
-    bound->m_currentMaterial = value;
+    bound->m_currentMaterial = materialId;
 }
 
-/** Slot 15 @ 0x82293CF8 | size: 0x54. Selects the current material, the only one, or the default. */
-void phBoundGeometry::SelectMaterialForRendering() {
+/** Slot 15 @ 0x82293CF8 | size: 0x54. The current material, the only one, or the default. */
+const rage::phMaterial* phBoundGeometry::GetCurrentMaterial() {
     const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(this);
     const int current = static_cast<int>(bound->m_currentMaterial);
     if (current != kNoCurrentMaterial) {
-        phGuestVCall<11>(this, current);
-    } else if (bound->m_materialCount == 1) {
-        phGuestVCall<11>(this, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
+        return phGuestVCall<11, const rage::phMaterial*>(this, current);
     }
+    if (bound->m_materialCount == 1) {
+        return phGuestVCall<11, const rage::phMaterial*>(this, 0);
+    }
+    return phBound_GetDefaultMaterial();
 }
 
 /** Slot 40 @ 0x82291260 | size: 0x44 */

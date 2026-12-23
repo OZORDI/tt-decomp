@@ -5,6 +5,7 @@
 #pragma once
 
 #include "gd_unlock_data.hpp"
+#include "rage/at_map.hpp"
 #include "xml_data_node.hpp"
 
 /** One "UnlockGroup" element with its items.  [vtable @ 0x8204AE2C] */
@@ -16,11 +17,7 @@ struct gdUnlockGroupData : public xmlDataNode {
     gdUnlockItemData** m_ppItems = nullptr;     // +0x20
     uint16_t m_itemCount = 0;       // +0x24
     uint16_t m_itemCapacity = 0;    // +0x26
-    struct {
-        void** m_ppBuckets = nullptr;
-        uint16_t m_bucketCount = 0;
-        uint16_t m_entryCount = 0;
-    } m_itemsByName;                // +0x28  atHashMap from item name to item
+    rage::atMap<const char*, gdUnlockItemData*> m_itemsByName;   // +0x28
     int32_t m_updateCounts[4] = {}; // +0x30  unlocked for each controller since the last match began
 
     ~gdUnlockGroupData() override;                  // [0]  @ 0x82213748

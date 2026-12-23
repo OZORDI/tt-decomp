@@ -350,9 +350,9 @@ float phBoundCapsule::GetVolume() const {
     return (radius * 1.3333334f + capsule->m_length.x) * radius * radius * 3.1415927f;
 }
 
-/** Slot 11 @ 0x822A2DE0 | size: 0x20. Selects the bound's material. */
-void phBoundCapsule::RenderDebug() {
-    phBound_SelectMaterial(phLayout<phBoundCapsuleLayout>(this)->m_materialId);
+/** Slot 11 @ 0x822A2DE0 | size: 0x20. */
+const phMaterial* phBoundCapsule::GetMaterial() {
+    return phBound_GetMaterial(phLayout<phBoundCapsuleLayout>(this)->m_materialId);
 }
 
 /**
