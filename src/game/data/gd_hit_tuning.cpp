@@ -4,18 +4,11 @@
  */
 
 #include "gd_hit_tuning.hpp"
+#include "rage/fiAssetManager.hpp"
 
 #include <cstring>
 
-// Asset path stack: folder names of 0x80 bytes each, then the current depth.
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;                              // +0x600
-};
 
-extern fiAssetManager g_assetManager;                   // @ 0x825D0080
-
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 /** Of the hit zones, in the order of xmlNodeStructHitZone. */

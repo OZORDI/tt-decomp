@@ -6,6 +6,7 @@
 #include "rage/animation/anim_frame.hpp"
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/io/fiSerialize.hpp"
 
@@ -16,10 +17,6 @@ struct phMat44;
 extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8
 extern void ph_BuildRotationMatrixY(void* matrix, float angle);             // @ 0x820C3F98
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;  // @ 0x825D0080
-extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                                     int unknown2);                    // @ 0x822E3040
 extern "C" char* rage_strDuplicate(const char* text);                  // @ 0x820C29E0
 extern "C" void nop_8240E6D0(const char* format, ...);                 // @ 0x8240E6D0, empty in the retail build
 
@@ -268,7 +265,7 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
  * belongs to it, in the heap for temporary objects.
  */
 bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
-    fiStreamBuf* stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "anim", openFlag, 1));
+    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "anim", openFlag, 1);
     if (stream == nullptr) {
         return false;
     }

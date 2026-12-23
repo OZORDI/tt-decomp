@@ -17,8 +17,8 @@ using namespace pongGuest;
 extern void* g_pCharDataMgr;        // @ 0x8271A2E4  tuning values at +0x14
 extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
-struct pongPhysCollider;
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, pongPhysCollider* collider);  // @ 0x8219FBD8
+namespace rage { struct phCollider; }
+void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider);  // @ 0x8219FBD8
 
 namespace {
 
@@ -135,7 +135,7 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
     if (inPlayMode4) {
         const uint16_t levelIndex = FieldAt<uint16_t>(ball, 0x08);
         if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE) {
-            pongPhysCollider* const collider = ActiveCollider(levelIndex);
+            rage::phCollider* const collider = ActiveCollider(levelIndex);
             if (collider)
                 pongSwingTracker_CorrectServeTarget(this, collider);
         }

@@ -19,8 +19,6 @@
 
 extern "C" uint32_t g_savedHeaps[8];   // @ 0x825EBCC0  heaps of the thread that others replace for a while
 extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
-extern uint8_t lbl_825D4740[];  // @ 0x825D4740  type descriptor of rage::phCollider
-extern uint8_t lbl_825D4760[];  // @ 0x825D4760  rage::phArticulatedCollider
 
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
@@ -167,7 +165,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     const fragTypeLayout* type = GetType(inst);
     float oldRadius = 0.0f;
     if (inst->m_levelIndex != kNotInLevel) {
-        oldRadius = phGuestPtr<const phBoundLayout>(phGuestPtr<const phArchetype>(inst->m_pArchetype)->m_pBound)
+        oldRadius = phInst_GetBound(inst)
                         ->m_radiusAboutCentroid;
     }
 
@@ -329,8 +327,8 @@ void fragCacheEntry::SetSelfCollision() {
     if (m_state.m_pBody == 0) {
         return;
     }
-    phArticulatedCollider* collider = static_cast<phArticulatedCollider*>(
-        rage_DynamicCast(phGuestPtr(m_state.m_pCollider), 0, lbl_825D4740, lbl_825D4760, 0));
+    phArticulatedCollider* collider =
+        dynamic_cast<phArticulatedCollider*>(phGuestPtr<phCollider>(m_state.m_pCollider));
     const uint32_t* groups = phGuestPtr<const uint32_t>(type->m_pGroups);
     for (int i = 0; i < type->m_selfCollisionCount; i++) {
         const uint32_t groupA = groups[phGuestPtr<const uint8_t>(type->m_pSelfCollisionA)[i]];

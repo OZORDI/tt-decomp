@@ -12,6 +12,7 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "physics/ph_archetype.hpp"
 #include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
@@ -55,7 +56,7 @@ vec3 pongBallHitData::GetTargetPosition(uint8_t ignoreFixedTarget) const {
 
     float height = 0.0f;
     if (void* ball = *g_gameBallStatePtr)
-        height = FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08);
+        height = rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 
     const vec3& from = m_side ? cornerB : cornerA;
     const vec3& to   = m_side ? cornerA : cornerB;

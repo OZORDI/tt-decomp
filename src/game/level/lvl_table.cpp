@@ -34,7 +34,6 @@ extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of
 extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
 
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0
-extern void phBound_RelocatePointers(void* collider, void* map);                // @ 0x822CD1B0
 extern void phInst_SetArchetype(void* instance, void* archetype);               // @ 0x822C9030
 extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
 extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
@@ -164,7 +163,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
     }
     rage::Relocate(m_pSphereCollider, map);
     if (m_pSphereCollider != 0) {
-        phBound_RelocatePointers(phGuestPtr(m_pSphereCollider), const_cast<rage::ResourceMap*>(&map));
+        new (phGuestPtr(m_pSphereCollider)) rage::phCollider(map);
     }
     rage::Relocate(m_pSphereInstance, map);
     if (m_pSphereInstance != 0) {
@@ -184,15 +183,15 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
         rage::phArchetype* const archetype = phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
         archetype->SetBound(phGuestPtr(m_pSphereBound));
         phInst_SetArchetype(phGuestPtr(m_pSphereInstance), archetype);
-        auto* const collider = phGuestPtr<pongPhysCollider>(m_pSphereCollider);
+        auto* const collider = phGuestPtr<rage::phCollider>(m_pSphereCollider);
         collider->m_pInstance = m_pSphereInstance;
-        collider->Reset();
+        collider->ResetFromInstance();
     }
 }
 
 /** lvlTable::FindShaderVars @ 0x82243580 | size: 0x164 (was net_3580) */
 void lvlTable::FindShaderVars() {
-    auto* const archetype = phGuestPtr<rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(m_pInstance), 0x04));
+    auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
     archetype->m_typeFlags    = 16;
     archetype->m_includeFlags = 2;
 
@@ -211,9 +210,9 @@ void lvlTable::FindShaderVars() {
 
 /** lvlTable::~lvlTable @ 0x82242050 | size: 0x150 (was rage_2050) */
 lvlTable::~lvlTable() {
-    DeleteObject(m_pSphereArchetype);
+    delete phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
     DeleteObject(m_pSphereInstance);
-    DeleteObject(m_pSphereCollider);
+    delete phGuestPtr<rage::phCollider>(m_pSphereCollider);
     DeleteObject(m_pSphereBound);
     DeleteObject(m_pCloths[2]);
     DeleteObject(m_pCloths[1]);
@@ -399,7 +398,7 @@ void lvlTable::SetShaderVars(float timeStep) {
 
 void* lvlTable::SphereBound() const {
     const uint32_t instance = *phGuestPtr<const uint32_t>(m_instances.m_pElements);
-    return phGuestPtr(phGuestPtr<const rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(instance), 0x04))->m_pBound);
+    return rage::phInst_GetBound(phGuestPtr(instance));
 }
 
 void lvlTable::MoveSphere(const phMat44& matrix, const phMat44& lastMatrix) {
@@ -511,7 +510,7 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
     velocity.x *= 0.9f;
     velocity.z *= 0.8f;
     velocity.y *= velocity.y - 0.1f >= 0.0f ? 0.5f : 1.0f;
-    phGuestVCall<40, void, const phVec4*>(collider, &velocity);
+    collider->SetVelocity(&velocity);
 }
 
 // ── Drawing ─────────────────────────────────────────────────────────────────

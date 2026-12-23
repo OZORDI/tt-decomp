@@ -11,13 +11,9 @@
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
 
-#include "game/ball/pong_ball_internal.hpp"  // pongPhysCollider: velocity limits
-
 #include <float.h>
 
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
-
-extern "C" void rage_free(void* block);  // @ 0x820C00C0
 
 extern uint32_t g_locomotionRngState[2];  // @ 0x825CA2B8  random generator {state, carry}
 extern float g_gravity[];                // @ 0x825CBCE0  gravity vector
@@ -49,8 +45,6 @@ const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const float  kMinTurnSq = 1e-12f;  // @ 0x82079C58
 const float  kMinMass = 1e-12f;    // @ 0x82079C58
 
-const uint32_t kVtableCollider = 0x82059C3C;
-
 void SetIdentity(phMat44* matrix) {
     for (int i = 0; i < 3; i++) {
         matrix->row[i].x = i == 0 ? 1.0f : 0.0f;  // w stays
@@ -60,13 +54,24 @@ void SetIdentity(phMat44* matrix) {
     matrix->row[3] = kZero;
 }
 
+/** Shortens a vector to the given length and scales a second one with it. */
+void ClampLength(phVec4* v, phVec4* companion, float maximum) {
+    const float lengthSq = phDot3(*v, *v);
+    if (!(lengthSq > maximum * maximum)) {
+        return;
+    }
+    const float inverse = lengthSq == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSq);
+    const float factor = maximum * inverse;
+    *v = *v * factor;
+    *companion = *companion * factor;
+}
+
 } // namespace
 
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
-/** phCollider::Construct (phPolytree_A808_w) @ 0x822CA808 | size: 0x14C — a unit mass at the origin */
-phCollider* phCollider::Construct() {
-    m_pVtable = kVtableCollider;
+/** phCollider::phCollider (phPolytree_A808_w) @ 0x822CA808 | size: 0x14C — a unit mass at the origin */
+phCollider::phCollider() {
     m_mass = 1.0f;
     m_invMass = 1.0f;
     m_angInertia.x = 1.0f;  // w stays, here and below
@@ -86,35 +91,49 @@ phCollider* phCollider::Construct() {
     m_angMomentum = kZero;
     m_velocity = kZero;
     m_angVelocity = kZero;
-    phGuestVCall<4>(this);
-    return this;
+    ClearAccumulators();
 }
 
-/** phCollider::ScalarDestructor @ 0x822C1998 | size: 0xB8 | slot 0 — bit 1 destroys an array */
-void* phCollider::ScalarDestructor(uint32_t flags) {
-    void* block = this;
-    if ((flags & 2) != 0) {
-        block = SubObject(this, -0x10);
-        for (int i = FieldAt<int32_t>(block, 0) - 1; i >= 0; i--) {
-            this[i].m_pVtable = kVtableCollider;
-        }
-    } else {
-        m_pVtable = kVtableCollider;
-    }
-    if ((flags & 1) != 0) {
-        rage_free(block);
-    }
-    return block;
+/** phCollider::phCollider (phBound_RelocatePointers) @ 0x822CD1B0 | size: 0x78 — for a collider in a resource */
+phCollider::phCollider(const ResourceMap& map) {
+    Relocate(m_pInstance, map);
+    Relocate(m_pSleep, map);
 }
+
+/** phCollider::~phCollider @ 0x822C1998 | size: 0xB8 | slot 0 */
+phCollider::~phCollider() {}
 
 /** phCollider::Init (game_A958) @ 0x822CA958 | size: 0x5C — both may be null */
 void phCollider::Init(void* instance, void* sleep) {
     m_pInstance = AddressOf(instance);
     if (instance != nullptr) {
-        reinterpret_cast<pongPhysCollider*>(this)->Reset();
+        ResetFromInstance();
     }
-    phGuestVCall<1>(this);
+    Reset();
     m_pSleep = AddressOf(sleep);
+}
+
+/** phCollider::ResetFromInstance (pongPhysCollider::Reset) @ 0x822CA9B8 | size: 0xCC */
+void phCollider::ResetFromInstance() {
+    const phArchetype* archetype = phInst_GetArchetype(phGuestPtr(m_pInstance));
+    m_mass = archetype->GetMass();
+    m_invMass = archetype->GetInvMass();
+    m_angInertia = *reinterpret_cast<const phVec4*>(archetype->GetAngInertia());
+    m_invAngInertia = *reinterpret_cast<const phVec4*>(archetype->GetInvAngInertia());
+    SyncWithInstance();
+    TakeInstanceMotion();
+}
+
+/** phCollider::TakeInstanceMotion (pongPhysCollider::SyncWithInstance) @ 0x822CAA88 | size: 0xE8 */
+void phCollider::TakeInstanceMotion() {
+    alignas(16) phVec4 velocity;
+    phGuestVCall<4>(phGuestPtr(m_pInstance), &velocity);
+    SetVelocity(&velocity);
+    ClampVelocity();
+    phGuestVCall<5>(phGuestPtr(m_pInstance), &velocity);
+    SetAngVelocity(&velocity);
+    ClampAngVelocity();
+    m_lastMatrix = *phGuestVCall<2, const phMat44*>(phGuestPtr(m_pInstance));
 }
 
 /** phCollider::SetMass @ 0x822CAB70 | size: 0x6C */
@@ -130,9 +149,9 @@ void phCollider::SetMass(float mass, const phVec4* angInertia) {
 void phCollider::Reset() {
     SetIdentity(&m_matrix);
     m_totalPush = kZero;
-    phGuestVCall<2>(this);
+    Freeze();
     if (m_pInstance != 0) {
-        phGuestVCall<7>(this);
+        SyncWithInstance();
     } else {
         SetIdentity(&m_lastMatrix);
     }
@@ -147,7 +166,7 @@ void phCollider::Reset() {
         sleep->m_neverDeactivates = 0;
         sleep->m_stillSteps = 13;
         sleep->m_heldSteps = 18;
-        phGuestVCall<1>(sleep);
+        sleep->Activate();
     }
 }
 
@@ -157,7 +176,7 @@ void phCollider::Freeze() {
     m_angMomentum = kZero;
     m_velocity = kZero;
     m_angVelocity = kZero;
-    phGuestVCall<4>(this);
+    ClearAccumulators();
 }
 
 /** phCollider::ClearAccumulators @ 0x822CAD78 | size: 0x80 | slot 4 */
@@ -184,7 +203,7 @@ void phCollider::SyncWithInstance() {
     m_matrix = FieldAt<phMat44>(instance, 0x10);
     m_lastMatrix = *phGuestVCall<2, const phMat44*>(instance);
 
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
+    const phBoundLayout* bound = phInst_GetBound(instance);
     if (bound->m_hasCGOffset != 0) {
         phVec4 center = phTransformPoint(m_matrix, bound->m_cgOffset);
         center.w = bound->m_cgOffset.x;  // leftover, as in the original
@@ -199,20 +218,20 @@ void phCollider::SyncWithInstance() {
  * damping forces for the next step last.
  */
 void phCollider::Update(float timeStep) {
-    phGuestVCall<10>(this);
+    ApplyPushAndTurn();
     m_lastMatrix = FieldAt<phMat44>(phGuestPtr(m_pInstance), 0x10);
     m_maxPushSq = 0.0f;
     m_pLastMaxPushInstance = m_pMaxPushInstance;
     m_pMaxPushInstance = 0;
 
-    phGuestVCall<9>(this);
-    phGuestVCall<6>(this, timeStep);
+    ApplyImpulses();
+    Move(timeStep);
     CopyMatrixToInstance();
     UpdateNearlyStill(timeStep);
-    phGuestVCall<22>(this);
-    phGuestVCall<23>(this, timeStep);
+    ApplyLevelGravity();
+    ApplyDamping(timeStep);
     if (++m_stepsSinceOrthonormalize > 32) {
-        phGuestVCall<66>(this);
+        OrthonormalizeMatrix();
     }
 }
 
@@ -237,7 +256,7 @@ void phCollider::Rotate(const phVec4* turn) {
         alignas(16) phMat44 rotation;
         Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);
-        phGuestVCall<65>(this);
+        vfn_65();
         m_angVelocity = phToWorld(m_matrix, phScale(phToLocal(m_matrix, m_angMomentum), m_invAngInertia));
     }
 }
@@ -248,7 +267,7 @@ void phCollider::Rotate(const phVec4* turn) {
  * Whether no point of the bound can have moved more than 7 mm in this step.
  */
 void phCollider::UpdateNearlyStill(float timeStep) {
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(phGuestPtr(m_pInstance), 4), 0xC));
+    const phBoundLayout* bound = phInst_GetBound(phGuestPtr(m_pInstance));
     // Farthest corner along each axis, with the ties of the original
     const float reachX = bound->m_boxMax.x >= -bound->m_boxMin.x ? bound->m_boxMax.x : -bound->m_boxMin.x;
     const float reachY = bound->m_boxMax.y >= -bound->m_boxMin.y ? bound->m_boxMax.y : -bound->m_boxMin.y;
@@ -313,7 +332,7 @@ void phCollider::ApplyPushAndTurn() {
 
 /** phCollider::MoveInstance @ 0x822CB360 | size: 0x54 | slot 11 */
 void phCollider::MoveInstance() {
-    phGuestVCall<10>(this);
+    ApplyPushAndTurn();
     CopyMatrixToInstance();
     phGuestVCall<28>(phGuestPtr(m_pInstance));
 }
@@ -326,7 +345,7 @@ void phCollider::MoveInstance() {
  */
 void phCollider::CopyMatrixToInstance() const {
     void* instance = phGuestPtr(m_pInstance);
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
+    const phBoundLayout* bound = phInst_GetBound(instance);
 
     phMat44 matrix = m_matrix;
     if (bound->m_hasCGOffset != 0) {
@@ -338,7 +357,7 @@ void phCollider::CopyMatrixToInstance() const {
 // ── Mass ────────────────────────────────────────────────────────────────────
 
 /** phCollider::GetInertiaMatrix @ 0x822CB8B0 | size: 0xD8 | slot 13 — in world axes */
-void phCollider::GetInertiaMatrix(phMat44* out) const {
+void phCollider::GetInertiaMatrix(phMat44* out, int /*component*/) const {
     const phVec4* row = m_matrix.row;
     out->row[0].x = m_angInertia.x * row[0].x;
     out->row[0].y = m_angInertia.y * row[1].x;
@@ -354,7 +373,7 @@ void phCollider::GetInertiaMatrix(phMat44* out) const {
 }
 
 /** phCollider::GetInvInertiaMatrix @ 0x822CB988 | size: 0x10 | slot 14 — in world axes */
-void phCollider::GetInvInertiaMatrix(phMat44* out) const {
+void phCollider::GetInvInertiaMatrix(phMat44* out, int /*component*/) const {
     phMatrix33_ScaleInFrame(&m_matrix.row[0].x, &m_invAngInertia.x, &out->row[0].x);
 }
 
@@ -364,7 +383,8 @@ void phCollider::GetInvInertiaMatrix(phMat44* out) const {
  * Velocity change at `pointA` for a unit impulse at `pointB`. Without `pointB`
  * both points are `pointA`.
  */
-void phCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB) const {
+void phCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB, int /*componentA*/,
+                                  int /*componentB*/, const phVec4* /*direction*/) const {
     alignas(16) const phVec4 center = m_matrix.row[3];
     phGetInvInertiaAt(out, *this, *pointA - center, *(pointB != nullptr ? pointB : pointA) - center);
     out->row[0].x += m_invMass;
@@ -385,7 +405,7 @@ void phCollider::GetInvInertiaCrossMatrix(phMat44* out, const phVec4* point) con
 // ── Motion of a point ───────────────────────────────────────────────────────
 
 /** phCollider::GetPointVelocity @ 0x822CBC68 | size: 0x4C | slot 18 */
-void phCollider::GetPointVelocity(const phVec4* point, phVec4* out) const {
+void phCollider::GetPointVelocity(const phVec4* point, phVec4* out, int /*component*/) const {
     *out = phCross3(m_angVelocity, *point - m_matrix.row[3]) + m_velocity;
 }
 
@@ -394,7 +414,7 @@ void phCollider::GetPointVelocity(const phVec4* point, phVec4* out) const {
  *
  * Velocity that the collected force and torque give a point in one step.
  */
-phVec4 phCollider::GetPointForceVelocity(const phVec4* point, float timeStep) const {
+phVec4 phCollider::GetPointForceVelocity(const phVec4* point, float timeStep, int /*component*/) const {
     alignas(16) phVec4 velocity = m_force * (m_invMass * timeStep);
     if (phAnyNonZero3(m_torque)) {
         alignas(16) const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
@@ -405,7 +425,7 @@ phVec4 phCollider::GetPointForceVelocity(const phVec4* point, float timeStep) co
 }
 
 /** phCollider::GetForceAngVelocity @ 0x822CBE38 | size: 0xF4 | slot 20 — that the torque gives in one step */
-phVec4 phCollider::GetForceAngVelocity(float timeStep) const {
+phVec4 phCollider::GetForceAngVelocity(float timeStep, int /*component*/) const {
     if (!phAnyNonZero3(m_torque)) {
         return kZero;
     }
@@ -426,7 +446,7 @@ void phCollider::GetPointAcceleration(const phVec4* point, phVec4* out) const {
 // ── Pushes ──────────────────────────────────────────────────────────────────
 
 /** phCollider::AccumulatePush @ 0x822CC700 | size: 0x8 | slot 24 */
-void phCollider::AccumulatePush(const phVec4* push) {
+void phCollider::AccumulatePush(const phVec4* push, const phVec4* /*point*/, int /*component*/) {
     phVec4_AccumulatePush(&m_push, push);
 }
 
@@ -436,18 +456,18 @@ void phCollider::AccumulateTurn(const phVec4* turn) {
 }
 
 /** phCollider::ApplyPush @ 0x822CC978 | size: 0x138 | slot 36 — moves the object as an impulse would */
-void phCollider::ApplyPush(float scale, const phVec4* push, const phVec4* point) {
+void phCollider::ApplyPush(float scale, const phVec4* push, const phVec4* point, int /*component*/) {
     m_push = m_push + *push * (m_invMass * scale);
     alignas(16) const phVec4 torque = phCross3(*point - m_matrix.row[3], *push);
     alignas(16) phMat44 invInertia;
-    phGuestVCall<14>(this, &invInertia, 0);
+    GetInvInertiaMatrix(&invInertia, 0);
     m_turn = m_turn + phToWorld(invInertia, torque) * scale;
 }
 
 /** phCollider::ApplyTurn @ 0x822CCAB0 | size: 0xD4 | slot 37 */
-void phCollider::ApplyTurn(float scale, const phVec4* turn) {
+void phCollider::ApplyTurn(float scale, const phVec4* turn, int /*component*/) {
     alignas(16) phMat44 invInertia;
-    phGuestVCall<14>(this, &invInertia, 0);
+    GetInvInertiaMatrix(&invInertia, 0);
     m_turn = m_turn + phToWorld(invInertia, *turn) * scale;
 }
 
@@ -459,7 +479,7 @@ void phCollider::ApplyForces(float timeStep) {
     m_angImpulse = m_angImpulse + m_torque * timeStep;
     m_force = kZero;
     m_torque = kZero;
-    phGuestVCall<9>(this);
+    ApplyImpulses();
 }
 
 /** phCollider::ApplyImpulses @ 0x822CB450 | size: 0xCC | slot 9 */
@@ -479,34 +499,34 @@ void phCollider::ApplyImpulses() {
 /** phCollider::ApplyLevelGravity @ 0x822CC080 | size: 0xA8 | slot 22 — times the archetype's factor */
 void phCollider::ApplyLevelGravity() {
     const phVec4 gravity = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
-    const float factor = phGuestVCall<12, float>(PointerAt(phGuestPtr(m_pInstance), 4));
+    const float factor = phInst_GetArchetype(phGuestPtr(m_pInstance))->GetGravityFactor();
     alignas(16) const phVec4 force = gravity * factor * m_mass;
-    phGuestVCall<32>(this, &force);
+    ApplyForceAtCenter(&force);
 }
 
 /** phCollider::ApplyDamping @ 0x822CC128 | size: 0x5D8 | slot 23 — if the archetype has damping */
 void phCollider::ApplyDamping(float timeStep) {
-    void* archetype = PointerAt(phGuestPtr(m_pInstance), 4);
-    if ((phGuestVCall<16, uint32_t>(archetype) & 0xFF) == 0) {
+    const phArchetype* archetype = phInst_GetArchetype(phGuestPtr(m_pInstance));
+    if (!archetype->HasDamping()) {
         return;
     }
     const phArchetypeDamp* damping = static_cast<const phArchetypeDamp*>(archetype);
 
     const phVec4 slowing = phDampingAcceleration(damping, 0, phToLocal(m_matrix, m_velocity), timeStep);
     alignas(16) const phVec4 force = phToWorld(m_matrix, slowing * -m_mass);
-    phGuestVCall<32>(this, &force);
+    ApplyForceAtCenter(&force);
 
     alignas(16) const phVec4 angSlowing = phDampingAcceleration(damping, 3, phToLocal(m_matrix, m_angVelocity), timeStep);
     alignas(16) const phVec4 torque = phToWorld(m_matrix, kZero - phScale(angSlowing, m_angInertia));
-    phGuestVCall<33>(this, &torque);
+    ApplyTorque(&torque);
 }
 
 /** phCollider::ApplyAngAcceleration @ 0x822CC7B8 | size: 0xC4 | slot 26 */
 void phCollider::ApplyAngAcceleration(const phVec4* acceleration) {
     alignas(16) phMat44 inertia;
-    phGuestVCall<13>(this, &inertia, 0);
+    GetInertiaMatrix(&inertia, 0);
     alignas(16) const phVec4 torque = phToWorld(inertia, *acceleration);
-    phGuestVCall<33>(this, &torque);
+    ApplyTorque(&torque);
 }
 
 /** phCollider::ApplyGravity @ 0x8224FD58 | size: 0x4C | slot 27 */
@@ -515,7 +535,7 @@ void phCollider::ApplyGravity(float gravity) {
     force.x = 0.0f;
     force.y = m_mass * gravity;
     force.z = 0.0f;
-    phGuestVCall<32>(this, &force);
+    ApplyForceAtCenter(&force);
 }
 
 /** phCollider::ApplyAngAccelerationX @ 0x822CC710 | size: 0x38 | slot 28 — about the object's own x axis */
@@ -556,12 +576,12 @@ void phCollider::ApplyTorque(const phVec4* torque) {
  * `push` is optional. The largest one is remembered together with the instance
  * of `other`, the collider that caused it. Notifies the instance.
  */
-void phCollider::ApplyImpulse(const phVec4* impulse, const phVec4* point, int component, phVec4* push,
+void phCollider::ApplyImpulse(const phVec4* impulse, const phVec4* point, int component, const phVec4* push,
                               const phCollider* other) {
     m_impulse = m_impulse + *impulse;
     m_angImpulse = m_angImpulse + phCross3(*point - m_matrix.row[3], *impulse);
     if (push != nullptr) {
-        phGuestVCall<24>(this, push);
+        AccumulatePush(push, point, component);
         const float pushSq = phDot3(*push, *push);
         if (pushSq > m_maxPushSq) {
             m_maxPushSq = pushSq;
@@ -577,7 +597,7 @@ void phCollider::ApplyImpulseAtCenter(const phVec4* impulse) {
 }
 
 /** phCollider::ApplyAngImpulse @ 0x822CCBA0 | size: 0x18 | slot 38 */
-void phCollider::ApplyAngImpulse(const phVec4* angImpulse) {
+void phCollider::ApplyAngImpulse(const phVec4* angImpulse, int /*component*/) {
     m_angImpulse = m_angImpulse + *angImpulse;
 }
 
@@ -604,7 +624,7 @@ void phCollider::SetMomentum(const phVec4* momentum) {
 void phCollider::SetAngVelocity(const phVec4* angVelocity) {
     m_angVelocity = *angVelocity;
     alignas(16) phMat44 inertia;
-    phGuestVCall<13>(this, &inertia, 0);
+    GetInertiaMatrix(&inertia, 0);
     m_angMomentum = phToWorld(inertia, m_angVelocity);
 }
 
@@ -617,24 +637,34 @@ void phCollider::SetAngMomentum(const phVec4* angMomentum) {
 /** phCollider::ApplyImpulseNow (phBoundCapsule_CBB8) @ 0x822CCBB8 | size: 0x90 — without waiting for the next step */
 void phCollider::ApplyImpulseNow(const phVec4* impulse, const phVec4* point) {
     alignas(16) const phVec4 momentum = m_momentum + *impulse;
-    phGuestVCall<41>(this, &momentum);
+    SetMomentum(&momentum);
     m_angMomentum = m_angMomentum + phCross3(*point - m_matrix.row[3], *impulse);
     UpdateAngVelocityFromMomentum();
+}
+
+/** phCollider::ClampVelocity (pongPhysCollider::ClampVelocity) @ 0x822CAE18 | size: 0x8C */
+void phCollider::ClampVelocity() {
+    ClampLength(&m_velocity, &m_momentum, m_maxSpeed);
+}
+
+/** phCollider::ClampAngVelocity (pongPhysCollider::ClampAngularVelocity) @ 0x822CAEA8 | size: 0x8C */
+void phCollider::ClampAngVelocity() {
+    ClampLength(&m_angVelocity, &m_angMomentum, m_maxAngSpeed);
 }
 
 /** phCollider::UpdateVelocityFromMomentum (phCollider_CDF0_p39) @ 0x822CCDF0 | size: 0x68 */
 void phCollider::UpdateVelocityFromMomentum() {
     m_velocity = m_momentum * m_invMass;
-    phGuestVCall<67>(this);
-    reinterpret_cast<pongPhysCollider*>(this)->ClampVelocity();
+    ConstrainVelocity();
+    ClampVelocity();
 }
 
 /** phCollider::UpdateAngVelocityFromMomentum (game_CE58) @ 0x822CCE58 | size: 0xDC */
 void phCollider::UpdateAngVelocityFromMomentum() {
     alignas(16) const phVec4 local = phToLocal(m_matrix, m_angMomentum);
     m_angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
-    phGuestVCall<68>(this);
-    reinterpret_cast<pongPhysCollider*>(this)->ClampAngularVelocity();
+    ConstrainAngVelocity();
+    ClampAngVelocity();
 }
 
 } // namespace rage

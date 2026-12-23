@@ -267,7 +267,7 @@ inline phLevelNew* phLevel_Current() {
 // ── Shared by the level's files ──────────────────────────────────────────────
 
 inline const phArchetype* phLevel_GetArchetype(const phInst* instance) {
-    return phGuestPtr<const phArchetype>(FieldAt<uint32_t>(instance, 0x04));
+    return phInst_GetArchetype(instance);
 }
 inline phBoundLayout* phLevel_GetBound(const phInst* instance) {
     return phGuestPtr<phBoundLayout>(phLevel_GetArchetype(instance)->m_pBound);

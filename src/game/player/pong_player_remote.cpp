@@ -335,24 +335,24 @@ pongPhysInst* GetBall(pongPlayer* player) {
     return pongGuest::GuestPtr<pongPhysInst>(player->m_unk1C0);
 }
 
-pongPhysCollider* FindActiveBall(pongPlayer* player) {
+rage::phCollider* FindActiveBall(pongPlayer* player) {
     return ActiveCollider(GetBall(player)->m_levelIndex);
 }
 
-pongPhysCollider* ActivateBall(pongPlayer* player) {
-    return reinterpret_cast<pongPhysCollider*>(rage::phSimulator_Current()->Activate(GetBall(player)->m_levelIndex, 0, 0, 0, 0));
+rage::phCollider* ActivateBall(pongPlayer* player) {
+    return rage::phSimulator_Current()->Activate(GetBall(player)->m_levelIndex, 0, 0, 0, 0);
 }
 
 }  // namespace
 
 /** pongPlayer_GetBallCollider @ 0x821925C8 | size: 0xA0. Activates the ball if necessary. */
-pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player) {
-    pongPhysCollider* collider = FindActiveBall(player);
+rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player) {
+    rage::phCollider* collider = FindActiveBall(player);
     return collider != nullptr ? collider : ActivateBall(player);
 }
 
 /** pongPlayer_PlaceBallInHand @ 0x8218EAA8 | size: 0xF8 */
-void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider) {
+void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider) {
     alignas(16) vec3 matrix[4];
     pongBlender_GetHeldBallMatrix(player->m_pOpponent->m_pPlayerState, reinterpret_cast<phMat44*>(matrix));
     pongPhysInst* ball = GetBall(player);
@@ -365,14 +365,14 @@ void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider) 
     FieldAt<vec3>(ball, 0xB0) = FieldAt<vec3>(ball, 0xA0);
     FieldAt<vec3>(ball, 0xA0) = {};
     if (collider != nullptr) {
-        CallVirtual(collider, 1);
+        collider->Reset();
     }
     rage::phLevel_Current()->UpdateLocation(GetBall(player)->m_levelIndex);
 }
 
 /** pongPlayer_EnterServeMode @ 0x82192668 | size: 0x1B0 */
 void pongPlayer_EnterServeMode(pongPlayer* player) {
-    pongPhysCollider* collider = FindActiveBall(player);
+    rage::phCollider* collider = FindActiveBall(player);
     if (collider == nullptr) {
         if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) > 0) {
             game_3860(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
@@ -401,20 +401,19 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
  * Gives the ball the velocity that takes it to the position of the serve hit in
  * `time` seconds.
  */
-void pongPlayer_ThrowBall(pongPlayer* player, pongPhysCollider* collider, float time) {
+void pongPlayer_ThrowBall(pongPlayer* player, rage::phCollider* collider, float time) {
     const float halfGravity = g_gravity[1] * 0.5f;
     const auto* serves = ReadGuestPtr<pcrServeBlender>(player->m_pOpponent->m_pPlayerState, 0x80);
     alignas(16) const vec3 target = serves->GetBallContactPosition();
-    const vec3& position = FieldAt<vec3>(collider, 0xD0);
-    const float mass = collider->m_unk064;
+    const vec3& position = AsVec3(collider->m_matrix.row[3]);
+    const float mass = collider->m_mass;
 
     const float scale = 1.0f / time;
     const float velocityY = (target.y - position.y) * scale - halfGravity * time;
     alignas(16) const vec3 impulse = {(target.x - position.x) * scale * mass, velocityY * mass,
                                       (target.z - position.z) * scale * mass, 0.0f};
-    CallVirtual(collider, 1);
-    reinterpret_cast<rage::phCollider*>(collider)->ApplyImpulseNow(reinterpret_cast<const phVec4*>(&impulse),
-                                                            reinterpret_cast<const phVec4*>(&position));
+    collider->Reset();
+    collider->ApplyImpulseNow(reinterpret_cast<const phVec4*>(&impulse), &collider->m_matrix.row[3]);
 }
 
 /**
@@ -423,9 +422,9 @@ void pongPlayer_ThrowBall(pongPlayer* player, pongPhysCollider* collider, float 
  * A ball that is thrown behind the end of the table needs a target further
  * away from the net.
  */
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, pongPhysCollider* collider) {
+void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider) {
     constexpr float kMargin = 0.1f;
-    const float ballZ = std::fabs(FieldAt<vec3>(collider, 0xD0).z);
+    const float ballZ = std::fabs(AsVec3(collider->m_matrix.row[3]).z);
     const float extentZ = TableDims()->m_extentZ;
     if (!(ballZ > extentZ - kMargin)) {
         return;
@@ -450,7 +449,7 @@ void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, pongPhysColl
 void pongPlayer_Serve(pongPlayer* player) {
     constexpr float kSecondsPerFrame = 1.0f / 30.0f;
     nop_8240E6D0("pongPlayer::Serve() %s", pongnet::FormatCurrentTime());
-    pongPhysCollider* ball = pongPlayer_GetBallCollider(player);
+    rage::phCollider* ball = pongPlayer_GetBallCollider(player);
     pongPlayer_PlaceBallInHand(player, ball);
 
     // Time until the racket hits the ball.
@@ -467,7 +466,7 @@ void pongPlayer_Serve(pongPlayer* player) {
     const float side = MatchSlots()->m_unk40[slot] != 0 ? 0.5f : -0.5f;
     const float halfLength = TableDims()->m_extentZ * 0.5f;
     const float quarterLength = halfLength * 0.5f;
-    const float ballZ = std::fabs(FieldAt<vec3>(ball, 0xD0).z);
+    const float ballZ = std::fabs(AsVec3(ball->m_matrix.row[3]).z);
     float targetZ = -ShotEntry(slot)->m_worldTargetPos.z;
     if (std::fabs(targetZ) < quarterLength) {
         targetZ = halfLength * side;

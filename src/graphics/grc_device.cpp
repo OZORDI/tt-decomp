@@ -14,6 +14,7 @@
 #include "graphics/host_window.hpp"
 #include "physics/ph_segment_tests.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/fiAssetManager.hpp"
 
 extern "C" {
 void rage_free(void* memory);                                                   // @ 0x820C00C0
@@ -31,10 +32,6 @@ extern grmShader* g_pActiveShader;          // @ 0x825EBA68  its technique repla
 }
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  current viewport
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;       // @ 0x825D0080
-/** Copies the current folder. */
-void fiAssetManager_GetFolder(const fiAssetManager* manager, char* path, int maxLength);       // @ 0x822E2D30
 
 sysParam PARAM_hdr("hdr");                          // @ 0x825CA554
 sysParam PARAM_debugshaders("debugshaders");        // @ 0x825CA568

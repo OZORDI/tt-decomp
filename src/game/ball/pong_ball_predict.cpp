@@ -51,8 +51,7 @@ float BallRadius() {
     void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
-    void* archetype = ReadGuestPtr<void>(ball, 0x04);
-    return FieldAt<float>(ReadGuestPtr<void>(archetype, 0x0C), 0x08);
+    return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 }
 
 /** Path 0 or 1 of the prediction manager. */
@@ -70,8 +69,8 @@ bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
     const rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(FieldAt<uint16_t>(ball, 0x08));
     if (!collider)
         return false;
-    *outVelocity = FieldAt<vec3>(collider, 0xE0);
-    *outAngularVelocity = FieldAt<vec3>(collider, 0xF0);
+    *outVelocity = reinterpret_cast<const vec3&>(collider->m_velocity);
+    *outAngularVelocity = reinterpret_cast<const vec3&>(collider->m_angVelocity);
     return true;
 }
 

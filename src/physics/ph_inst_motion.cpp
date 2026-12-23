@@ -109,8 +109,8 @@ void phInst_SetMotion(void* object, const phVec4* centre, const phVec4* velocity
     const phInstLayout* instance = static_cast<const phInstLayout*>(object);
     phCollider* collider = ColliderOf(instance);
     alignas(16) const phVec4 ownVelocity = phCross3(*angVelocity, instance->m_matrix.row[3] - *centre) + *velocity;
-    phGuestVCall<40>(collider, &ownVelocity);
-    phGuestVCall<42>(collider, angVelocity);
+    collider->SetVelocity(&ownVelocity);
+    collider->SetAngVelocity(angVelocity);
 }
 
 } // namespace rage

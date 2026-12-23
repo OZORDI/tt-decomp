@@ -88,7 +88,7 @@ void phDemoObject::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
         // The original also calls slot 1 when the state is not clear, on a null
         // pointer.
         rage::phCollider* const collider = simulator->GetCollider(levelIndex);
-        phGuestVCall<1>(collider);
+        collider->Reset();
         level->UpdateLocation(levelIndex);
     } else if (m_updateMode == PH_UPDATE_REMOVE) {
         if (level->State(levelIndex) == rage::PH_LEVEL_ACTIVE) {

@@ -11,10 +11,6 @@
 
 extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
-static constexpr uint32_t kWhite = 0xFFFFFFFF;
-static constexpr int kColorChannels = 7;
-static constexpr int kAllChannels = 15;
-
 /** pongPostEffects::DrawKeptFrame @ 0x821403C0 | size: 0x5C */
 void pongPostEffects::DrawKeptFrame(const uint32_t& color) {
     if (m_pKeptFrame != nullptr) {

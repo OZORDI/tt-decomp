@@ -50,10 +50,7 @@ static float s_fixedBrightPassOffset = 3.0f;      // @ 0x825CA354
 static float s_fixedMiddleGray = 1.0f;            // @ 0x825CA358
 static float s_fixedExposure = 2.0f;              // @ 0x825CA35C
 
-static constexpr uint32_t kWhite = 0xFFFFFFFF;
 static constexpr uint32_t kBlack = 0xFF000000;
-static constexpr int kColorChannels = 7;
-static constexpr int kAllChannels = 15;
 static constexpr int kPixelRegisters = 96;
 static constexpr int kOverdrawBorder = 8;    // lines
 
@@ -683,6 +680,7 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
 
     const int targetHeight = pTarget->GetHeight();
     const int border = (targetHeight - pSource->GetHeight()) / 2;    // above and below the picture
+    const float borderPart = static_cast<float>(border) / static_cast<float>(pSource->GetHeight());
     if (g_bDrawsOnTexture) {
         if (border > 0) {
             grcSetState(grcsDepthWrite, 1);
@@ -696,7 +694,6 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
         DrawTexture(pTarget, pSource, technique, m_fullResMapVar, false, nullptr, m_pCourtNoResolveDepth, m_focusDepth,
                     true, nullptr, true);
     } else {
-        const float borderPart = static_cast<float>(border) / static_cast<float>(pSource->GetHeight());
         grcSetState(grcsDepthWrite, 1);
         grcSetState(grcsDepthTest, 0);
         SetVar(m_fullResMapVar, pSource);

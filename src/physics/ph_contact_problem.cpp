@@ -67,11 +67,11 @@ void SetAxes(phMat44* axes, const phContact& contact) {
 
 /** Velocity that a point of the object will have at the end of the step without contacts. */
 phVec4 PointVelocity(phCollider* collider, const phVec4* point, float timeStep, int32_t part) {
-    return collider != nullptr ? phGuestVCall<19, phVec4>(collider, point, timeStep, part) : kZero;
+    return collider != nullptr ? collider->GetPointForceVelocity(point, timeStep, part) : kZero;
 }
 
 phVec4 AngVelocity(phCollider* collider, float timeStep, int32_t part) {
-    return collider != nullptr ? phGuestVCall<20, phVec4>(collider, timeStep, part) : kZero;
+    return collider != nullptr ? collider->GetForceAngVelocity(timeStep, part) : kZero;
 }
 
 /** Relative velocity along the axes, plus what the depth asks for. */
@@ -101,7 +101,7 @@ namespace {
 void GetPointResponse(void* instance, phCollider* collider, phMat44* out, const phVec4* point, const phVec4* impulsePoint,
                       int32_t part, int32_t impulsePart, const phVec4* axis) {
     if (collider != nullptr) {
-        phGuestVCall<15>(collider, out, point, impulsePoint, part, impulsePart, axis);  // GetInvMassMatrix
+        collider->GetInvMassMatrix(out, point, impulsePoint, part, impulsePart, axis);
     } else {
         phGuestVCall<31>(instance, out, point, impulsePoint, part, impulsePart, axis);
     }
@@ -127,7 +127,7 @@ void phContact_GetResponse(const phContact* contact, void* instance, phCollider*
         phResponse_ToContactAxes(&response, axesA, axesB, out);
     } else {
         if (collider != nullptr) {
-            phGuestVCall<16>(collider, &response, point);
+            collider->GetInvInertiaCrossMatrix(&response, point);
         } else {
             Clear(&response);
         }
@@ -150,7 +150,7 @@ void phContact_GetAngResponse(const phContact* contact, void* instance, phCollid
     if (contact->m_type != phContact::TYPE_ANGULAR) {
         alignas(16) const phVec4 position = phContact_PositionOn(*contact, address);
         if (collider != nullptr) {
-            phGuestVCall<16>(collider, out, &position);
+            collider->GetInvInertiaCrossMatrix(out, &position);
         } else {
             Clear(out);
         }
@@ -160,7 +160,7 @@ void phContact_GetAngResponse(const phContact* contact, void* instance, phCollid
         }
         Transpose(out);
     } else if (collider != nullptr) {
-        phGuestVCall<14>(collider, out, 0);  // GetInvInertiaMatrix
+        collider->GetInvInertiaMatrix(out, 0);
     } else {
         Clear(out);
     }
@@ -216,11 +216,11 @@ void phContact_GetLinkResponse(const phContact* contact, void* instance, phColli
         }
     } else {
         if (contact->m_pInst[0] == address) {
-            phGuestVCall<54>(collider, contact->m_part[0], &response);  // GetAngResponseMatrix
+            collider->GetAngResponseMatrix(contact->m_part[0], &response);
         }
         if (contact->m_pInst[1] == address) {
             alignas(16) phMat44 other;
-            phGuestVCall<54>(collider, contact->m_part[1], &other);
+            collider->GetAngResponseMatrix(contact->m_part[1], &other);
             for (int i = 0; i < 3; i++) {
                 response.row[i] = response.row[i] - other.row[i];
             }
@@ -266,9 +266,9 @@ void AddLinkColumns(phContactProblem* problem, phContact* first, const phContact
     phConstraintSolver* rows = &problem->m_rows;
     const phMat44* axes = problem->Axes(number);
     if (contact.IsAngular()) {
-        phGuestVCall<53>(collider, part);  // UpdateAngResponse
+        collider->UpdateAngResponse(part);
     } else {
-        phGuestVCall<52>(collider, part, point);  // UpdateResponse
+        collider->UpdateResponse(part, point);
     }
 
     int32_t otherNumber = 0;
@@ -288,14 +288,14 @@ void AddLinkColumns(phContactProblem* problem, phContact* first, const phContact
     for (int32_t i = 0; i < problem->m_colliderCount; i++) {
         phArticulatedCollider* listed = problem->Collider(i);
         const bool isFound = listed == collider;
-        const int32_t limitCount = phGuestVCall<46, int32_t>(listed);
+        const int32_t limitCount = listed->GetDofCount();
         if (!isFound) {
             column += limitCount;
             continue;
         }
         for (int32_t limit = 0; limit < limitCount; limit++, column++) {
             alignas(16) phVec4 response;
-            phGuestVCall<55>(collider, limit, &response);
+            collider->GetLimitResponses(limit, &response);
             response = phToLocal(*axes, response);
             if (side == 0) {
                 response = kZero - response;
@@ -310,10 +310,10 @@ void AddLinkColumns(phContactProblem* problem, phContact* first, const phContact
 phVec4 LimitResponse(phArticulatedCollider* collider, const phContact& contact, int side, const phMat44& axes) {
     alignas(16) phVec4 response;
     if (contact.m_type == phContact::TYPE_ANGULAR) {
-        phGuestVCall<49>(collider, contact.m_part[side], &response);  // GetAngResponse
+        collider->GetAngResponse(contact.m_part[side], &response);
         return response;
     }
-    phGuestVCall<48>(collider, contact.m_part[side], &contact.m_position[side], &response);  // GetPointResponse
+    collider->GetPointResponse(contact.m_part[side], &contact.m_position[side], &response);
     return phToLocal(axes, response);
 }
 
@@ -322,16 +322,16 @@ void AddLimit(phContactProblem* problem, const phContact* first, phArticulatedCo
               int32_t limitCount, int32_t firstRow, float invTimeStep) {
     phConstraintSolver* rows = &problem->m_rows;
     const int32_t row = firstRow + limit;
-    phGuestVCall<51>(collider, limit);  // test impulse at the joint
+    collider->UpdateLimitResponse(limit);  // test impulse at the joint
     phGuestPtr<int32_t>(rows->m_pRowKind)[row] = PH_ROW_UNILATERAL;
     phGuestPtr<float>(rows->m_pFriction)[row] = 0.0f;
-    const float value = phGuestVCall<56, float>(collider, limit);  // GetDofValue
-    const float range = phGuestVCall<60, float>(collider, limit);  // GetDofRange
+    const float value = collider->GetDofValue(limit);
+    const float range = collider->GetDofRange(limit);
     phGuestPtr<float>(rows->m_pRightSide)[row] = MaxZero(g_phLimitSlack - range) * invTimeStep - value;
 
     for (int32_t other = 0; other < limitCount; other++) {
         phGuestPtr<float>(rows->m_pMatrix)[(firstRow + other) * rows->m_count + row] =
-            phGuestVCall<50, float>(collider, other);
+            collider->GetLimitResponse(other);
     }
 
     const uint32_t instance = collider->m_pInstance;
@@ -410,7 +410,7 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
     }
     problem->m_limitCount = 0;
     for (int32_t i = 0; i < problem->m_colliderCount; i++) {
-        problem->m_limitCount += phGuestVCall<47, int32_t>(problem->Collider(i));  // UpdateDofs
+        problem->m_limitCount += problem->Collider(i)->UpdateDofs();
     }
 
     const int32_t rowCount = contactRowCount + problem->m_limitCount;
@@ -467,7 +467,7 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
         int32_t firstRow = contactRowCount;
         for (int32_t i = 0; i < problem->m_colliderCount; i++) {
             phArticulatedCollider* collider = problem->Collider(i);
-            const int32_t limitCount = phGuestVCall<46, int32_t>(collider);
+            const int32_t limitCount = collider->GetDofCount();
             for (int32_t limit = 0; limit < limitCount; limit++) {
                 AddLimit(problem, first, collider, limit, limitCount, firstRow, invTimeStep);
             }
@@ -548,8 +548,8 @@ int32_t phContactProblem_FindBody(phCollider* collider, void* instance, phContac
     (*indices)[count] = levelIndex;
 
     alignas(16) phMat44 invInertia;
-    phGuestVCall<14>(collider, &invInertia, 0);                                           // GetInvInertiaMatrix
-    const float invMass = phGuestVCall<8, float>(phGuestPtr(FieldAt<uint32_t>(instance, 0x04)));  // of the archetype
+    collider->GetInvInertiaMatrix(&invInertia, 0);
+    const float invMass = phInst_GetArchetype(instance)->GetInvMass();
     phSolverBody* body = &sweeps->m_bodies[sweeps->m_bodies.m_count++];
     body->m_velocity = collider->m_velocity;
     body->m_angVelocity = collider->m_angVelocity;
@@ -575,7 +575,9 @@ void InvertContactResponse(phContactRow* row) {
 /** Both objects are links, maybe of the same body. */
 void AddLinkPair(phContactProblem* problem, const phContact& contact, phMat44* axes, float timeStep, float invTimeStep,
                  float invScale) {
-    phCollider* colliders[SIDE_COUNT] = {phContact_GetCollider(contact, 0), phContact_GetCollider(contact, 1)};
+    phArticulatedCollider* colliders[SIDE_COUNT] = {
+        static_cast<phArticulatedCollider*>(phContact_GetCollider(contact, 0)),
+        static_cast<phArticulatedCollider*>(phContact_GetCollider(contact, 1))};
     const int32_t parts[SIDE_COUNT] = {contact.m_part[0], contact.m_part[1]};
     alignas(16) const phVec4 points[SIDE_COUNT] = {contact.m_position[0], contact.m_position[1]};
     axes->row[0] = contact.m_normal;
@@ -592,13 +594,13 @@ void AddLinkPair(phContactProblem* problem, const phContact& contact, phMat44* a
 
     alignas(16) phMat44 response;
     alignas(16) phMat44 other;
-    phGuestVCall<70>(colliders[0], parts[0], &points[0], &response);  // GetPointResponseMatrix
-    phGuestVCall<70>(colliders[1], parts[1], &points[1], &other);
+    colliders[0]->GetPointResponseMatrix(parts[0], &points[0], &response);
+    colliders[1]->GetPointResponseMatrix(parts[1], &points[1], &other);
     for (int i = 0; i < 3; i++) {
         response.row[i] = response.row[i] + other.row[i];
     }
     if (colliders[0] == colliders[1]) {
-        phGuestVCall<69>(colliders[0], parts[0], &points[0], parts[1], &points[1], &other);  // GetCrossResponseMatrix
+        colliders[0]->GetCrossResponseMatrix(parts[0], &points[0], parts[1], &points[1], &other);
         alignas(16) phMat44 transposed = other;
         Transpose(&transposed);
         for (int i = 0; i < 3; i++) {
@@ -624,7 +626,7 @@ void AddLinkContact(phContactProblem* problem, const phContact& contact, phMat44
     phCollider* colliders[SIDE_COUNT] = {phContact_GetCollider(contact, 0), phContact_GetCollider(contact, 1)};
     const int linkSide = phCollider_IsArticulated(colliders[0]) ? 0 : 1;
     const int otherSide = 1 - linkSide;
-    phCollider* link = colliders[linkSide];
+    phArticulatedCollider* link = static_cast<phArticulatedCollider*>(colliders[linkSide]);
     phCollider* other = colliders[otherSide];
     void* otherInstance = phGuestPtr(contact.m_pInst[otherSide]);
     const int32_t part = contact.m_part[linkSide];
@@ -664,7 +666,7 @@ void AddLinkContact(phContactProblem* problem, const phContact& contact, phMat44
         row->m_part = part;
         row->m_pObject[1] = AddressOf(&problem->Sweeps()->m_bodies[body]);
         row->m_position = point - link->m_matrix.row[3];
-        phGuestVCall<70>(link, part, &point, &response);  // GetPointResponseMatrix
+        link->GetPointResponseMatrix(part, &point, &response);
         Transpose(&response);
         phResponse_ToContactAxes(&response, axes, axes, &alongAxes);
         row->SetResponse(&alongAxes);
@@ -677,11 +679,11 @@ void AddLinkContact(phContactProblem* problem, const phContact& contact, phMat44
     if (contact.m_type == phContact::TYPE_ANGULAR) {
         row->SetAngular(1);
         row->m_isAngular = 1;
-        phGuestVCall<14>(link, &response, part);  // GetInvInertiaMatrix
+        link->GetInvInertiaMatrix(&response, part);
     } else {
         row->SetArm(1, &otherPoint, &center, axes);
         row->m_isAngular = 0;
-        phGuestVCall<70>(link, part, &point, &response);  // GetPointResponseMatrix
+        link->GetPointResponseMatrix(part, &point, &response);
     }
     row->m_pObject[0] = AddressOf(link);
     row->m_part = part;
@@ -811,14 +813,14 @@ void phContactGroups_BuildSweeps(phContactGroups* contacts, phContact* first, in
     const int32_t colliderCount = problem->m_colliderCount;
     for (int32_t i = 0; i < colliderCount; i++) {
         phArticulatedCollider* collider = problem->Collider(i);
-        const int32_t limitCount = phGuestVCall<46, int32_t>(collider);
+        const int32_t limitCount = collider->GetDofCount();
         for (int32_t limit = 0; limit < limitCount; limit++) {
-            const float value = phGuestVCall<56, float>(collider, limit);  // GetDofValue
-            const float range = phGuestVCall<60, float>(collider, limit);  // GetDofRange
+            const float value = collider->GetDofValue(limit);
+            const float range = collider->GetDofRange(limit);
             const float velocity = MaxZero(g_phLimitSlack - range) * invTimeStep - value;
             phLimitRow* row = phLimitRows_Append(&problem->Sweeps()->m_limits);
             row->m_target = Splat(-velocity);
-            const float response = phGuestVCall<17, float>(collider, limit);
+            const float response = collider->GetDofResponse(limit);
             row->m_response = {response, response, response, 0.0f};  // the original leaves w undefined, here as below
             const float inverse = -(1.0f / response);
             row->m_invResponse = {inverse, inverse, inverse, 0.0f};

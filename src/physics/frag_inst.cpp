@@ -27,7 +27,6 @@ extern const float g_identityMatrix[16];     // @ 0x825CB800
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
-int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
@@ -219,7 +218,7 @@ void fragInstLayout::Remove() {
         static_cast<phSimulator*>(g_phSimulatorPtr)->RemoveInstance(m_levelIndex);
     }
     if (m_pArchetype != 0) {
-        phArchetype_Release(phGuestPtr<phArchetypeRef>(m_pArchetype), true);
+        phInst_GetArchetype(this)->Release(true);
     }
     m_pArchetype = 0;
 
@@ -300,7 +299,7 @@ void fragInstLayout::HasMoved() {
         return;
     }
     const phBoundLayout* bound =
-        phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+        phInst_GetBound(this);
     m_viewRadius = bound->m_radiusAboutCentroid;
     m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
     fragManager::Call(Manager()->m_onMove, m_unkC0);
@@ -401,7 +400,7 @@ static void PlaceSkeleton(fragInstLayout* inst, const fragTypeLayout* type, frag
 /** fragInst::PoseWasChanged @ 0x8211F2A0 (was pongCreatureInst_vfn_28) | size: 0x75C | slot 28 */
 void fragInstLayout::PoseWasChanged() {
     if (m_pArchetype != 0) {
-        const phBoundLayout* bound = phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+        const phBoundLayout* bound = phInst_GetBound(this);
         if (bound != nullptr) {
             m_viewRadius = bound->m_radiusAboutCentroid;
             m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
@@ -418,7 +417,7 @@ void fragInstLayout::PoseWasChanged() {
         PlaceSkeleton(this, GetType(this), entry->m_state, skeleton);
 
         phBoundCompositeLayout* bound =
-            phGuestPtr<phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+            static_cast<phBoundCompositeLayout*>(phInst_GetBound(this));
         const float oldRadius = bound->m_radiusAboutCentroid;
         phBoundComposite_CalculateExtents(bound);
         bound->m_radiusAboutCentroid =
@@ -451,7 +450,7 @@ void fragInstLayout::SetLinksFromPose() {
     phGuestVCall<kGetVelocity>(this, AddressOf(&velocity));
     phGuestVCall<kGetAngVelocity>(this, AddressOf(&angVelocity));
     const phBoundCompositeLayout* bound =
-        phGuestPtr<const phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+        static_cast<const phBoundCompositeLayout*>(phInst_GetBound(this));
 
     for (int i = 0; i < type->m_childCount; i++) {
         const int index = phGuestPtr<const phArticulatedCollider>(state.m_pCollider)->LinkOfComponent(i);

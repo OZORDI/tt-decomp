@@ -318,14 +318,14 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
         const fxBoneSpringAnim* const accessory = Accessory(player, i);
         for (int32_t j = 0; j < accessory->m_springCount; ++j) {
             simulator->RemoveEntry(GuestPtr<void>(GuestPtr<uint32_t>(accessory->m_pSprings)[j]));
-            const void* const collider = GuestPtr<void>(accessory->Spring(j)->m_pCollider);
-            simulator->RemoveInstance(LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
+            const auto* const collider = GuestPtr<rage::phCollider>(accessory->Spring(j)->m_pCollider);
+            simulator->RemoveInstance(LevelIndex(GuestPtr<void>(collider->m_pInstance)));
         }
     }
     if (const fxBoobs* const boobs = player->m_pBoobs) {
         simulator->RemoveEntry(GuestPtr<void>(boobs->m_pSpring));
-        const void* const collider = GuestPtr<void>(boobs->m_pCollider);
-        simulator->RemoveInstance(LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
+        const auto* const collider = GuestPtr<rage::phCollider>(boobs->m_pCollider);
+        simulator->RemoveInstance(LevelIndex(GuestPtr<void>(collider->m_pInstance)));
     }
 }
 

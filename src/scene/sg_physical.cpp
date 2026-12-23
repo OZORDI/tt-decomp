@@ -74,7 +74,7 @@ sgPhysicalObject::~sgPhysicalObject() {
             delete ObjectOf(*this);
     }
     if (m_pArchetype != 0)
-        phGuestVCall<0, void, uint32_t>(phGuestPtr(m_pArchetype), 1);
+        delete phGuestPtr<rage::phArchetype>(m_pArchetype);
 }
 
 // ── Type and fields ─────────────────────────────────────────────────────────
@@ -130,10 +130,8 @@ void sgPhysicalObject::CreateInstance() {
         phGuestPtr<atStringMap>(g_phArchetypeMgr->m_pNameMap)->Find(m_pName));
     rage::phArchetype* archetype;
     if (entry != nullptr && entry->m_pArchetype != 0) {
-        void* const source = phGuestPtr(entry->m_pArchetype);
-        void* const memory = ::operator new(sizeof(rage::phArchetypePhys));
-        archetype = memory != nullptr ? rage::phArchetypePhys::Construct(memory) : nullptr;
-        phGuestVCall<5, void, void*>(archetype, source);
+        archetype = new rage::phArchetypePhys;
+        archetype->CopyFrom(phGuestPtr<rage::phArchetype>(entry->m_pArchetype));
         g_phArchetypeMgr->AddWithUniqueName(archetype, m_pName);
     } else {
         archetype = g_phArchetypeMgr->Get(m_pName);

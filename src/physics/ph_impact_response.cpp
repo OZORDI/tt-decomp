@@ -47,7 +47,7 @@ bool HasLimitedPush(uint32_t collider) {
         return false;
     }
     const void* instance = phGuestPtr(phGuestPtr<phCollider>(collider)->m_pInstance);
-    return (FieldAt<uint16_t>(PointerAt(instance, 0x04), 0x18) & 1) != 0;
+    return (phInst_GetArchetype(instance)->m_propertyFlags & 1) != 0;
 }
 
 /** Where the impulses on one side of a list go. */
@@ -84,7 +84,7 @@ void phImpactList::GetInvMassMatrix(const phImpact* impact, phMat44* out, bool f
     }
     const phVec4* point = &impact->m_position[side];
     if (collider != nullptr) {
-        phGuestVCall<15>(collider, out, point, 0, 0, 0, &g_phUnitAxes[0]);
+        collider->GetInvMassMatrix(out, point, nullptr, 0, 0, &g_phUnitAxes[0]);
     } else {
         phGuestVCall<31>(phGuestPtr(instance), out, point, 0, 0, 0, &g_phUnitAxes[0]);
     }
@@ -115,8 +115,8 @@ bool phImpactList::TestPair(void* /*unused*/, bool /*unusedFlag*/) {
         list.m_impacts[i].m_pInst[1] = list.m_pInst[1];
     }
     if ((g_phCollisionFlags & kReportManyImpacts) && list.m_count > kManyImpacts) {
-        const void* nameA = PointerAt(PointerAt(phGuestPtr(list.m_pInst[0]), 0x04), 0x08);
-        const void* nameB = PointerAt(PointerAt(phGuestPtr(list.m_pInst[1]), 0x04), 0x08);
+        const void* nameA = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[0]))->m_pName);
+        const void* nameB = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[1]))->m_pName);
         nop_8240E6D0("There are %i impacts in a collision between %s and %s", list.m_count, nameA, nameB);
     }
     return true;
@@ -199,7 +199,7 @@ void phImpactList_ApplyImpulse(void* /*unused*/, const phVec4* impulse, const ph
     } else if (target != TARGET_COLLIDER) {
         return;
     }
-    phGuestVCall<34>(collider, impulse, position, part, push, other);
+    collider->ApplyImpulse(impulse, position, part, push, other);
 }
 
 /** phImpactList_ApplyForce (phSimulator_E450_2h) @ 0x822CE450 | size: 0x124 — as above for a resting contact */
@@ -218,8 +218,8 @@ void phImpactList_ApplyForce(void* /*unused*/, const phVec4* force, const phVec4
             return;
         }
     }
-    phGuestVCall<31>(collider, force, position, part);  // ApplyForce
-    phGuestVCall<24>(collider, push);                   // AccumulatePush
+    collider->ApplyForce(force, position, part);
+    collider->AccumulatePush(push, position, part);
 }
 
 /** phImpactList::Apply (phSimulator_DF20) @ 0x822CDF20 | size: 0x220 — to both objects; the arguments are not used */

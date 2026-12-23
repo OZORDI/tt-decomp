@@ -91,7 +91,7 @@ void AllocateSweeps(phContactGroups* contacts, phContact* first, phContactProble
                                      problem->m_pColliders, phGuestPtr<uint16_t>(problem->m_pArticulatedCounts));
     problem->m_limitCount = 0;
     for (int32_t i = 0; i < problem->m_colliderCount; i++) {
-        problem->m_limitCount += phGuestVCall<47, int32_t>(problem->Collider(i));  // UpdateDofs
+        problem->m_limitCount += problem->Collider(i)->UpdateDofs();
     }
 
     const int32_t rowCount = count * 3 + problem->m_limitCount;
@@ -285,9 +285,9 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
         int32_t row = count * 3;
         for (int32_t i = 0; i < problem->m_colliderCount; i++) {
             phArticulatedCollider* collider = problem->Collider(i);
-            const int32_t dofCount = phGuestVCall<46, int32_t>(collider);  // GetDofCount
+            const int32_t dofCount = collider->GetDofCount();
             for (int32_t dof = 0; dof < dofCount; dof++) {
-                phGuestVCall<58>(collider, dof, -phGuestPtr<float>(problem->m_rows.m_pSolution)[row++]);  // ApplyLimitImpulse
+                collider->ApplyLimitImpulse(dof, -phGuestPtr<float>(problem->m_rows.m_pSolution)[row++]);
             }
         }
     }
@@ -451,9 +451,9 @@ float ContactPushSpeed(const phContact& contact, float invTimeStep) {
 
 /** The same for a joint beyond its limit. */
 float LimitPushSpeed(phArticulatedCollider* collider, int32_t dof, float invTimeStep) {
-    const float excess = phGuestVCall<60, float>(collider, dof) - g_phLimitSlack;  // GetDofRange
+    const float excess = collider->GetDofRange(dof) - g_phLimitSlack;  // GetDofRange
     const float push = excess - PartToLeave(excess, g_phLimitSlack, 0.03f);
-    return -phGuestVCall<62, float>(collider, dof) - push * invTimeStep;           // GetLimitSpeed
+    return -collider->GetLimitSpeed(dof) - push * invTimeStep;           // GetLimitSpeed
 }
 
 phVec4 HoldPushVelocity(const phContact& contact, const phVec4& normal, float invTimeStep) {
@@ -509,7 +509,7 @@ int32_t PreparePushRows(phContact* first, int32_t count, phContactProblem* probl
         row = holdCount * 2 + count;
         for (int32_t i = 0; i < problem->m_colliderCount; i++) {
             phArticulatedCollider* collider = problem->Collider(i);
-            const int32_t dofCount = phGuestVCall<46, int32_t>(collider);  // GetDofCount
+            const int32_t dofCount = collider->GetDofCount();
             for (int32_t dof = 0; dof < dofCount; dof++, row++) {
                 const float speed = LimitPushSpeed(collider, dof, invTimeStep);
                 phGuestPtr<float>(rows.m_pRightSide)[row] = speed;
@@ -518,7 +518,7 @@ int32_t PreparePushRows(phContact* first, int32_t count, phContactProblem* probl
         }
     }
     for (int32_t i = 0; i < problem->m_colliderCount; i++) {
-        phGuestVCall<63>(problem->Collider(i));  // SaveVelocities
+        problem->Collider(i)->SaveVelocities();
     }
     return holdCount;
 }
@@ -601,7 +601,7 @@ void PreparePushSweeps(phContact* first, int32_t count, phContactProblem* proble
         int32_t limitIndex = 0;
         for (int32_t i = 0; i < problem->m_colliderCount; i++) {
             phArticulatedCollider* collider = problem->Collider(i);
-            const int32_t dofCount = phGuestVCall<46, int32_t>(collider);  // GetDofCount
+            const int32_t dofCount = collider->GetDofCount();
             for (int32_t dof = 0; dof < dofCount; dof++) {
                 sweeps.m_limits[limitIndex++].m_target = Splat(-LimitPushSpeed(collider, dof, invTimeStep));
                 phGuestPtr<int32_t>(problem->m_rows.m_pRowKind)[oldRow++] = PH_ROW_UNILATERAL;
@@ -614,8 +614,8 @@ void PreparePushSweeps(phContact* first, int32_t count, phContactProblem* proble
         sweeps.m_bodies[i].m_velocity = kZero;
     }
     for (int32_t i = 0; i < problem->m_colliderCount; i++) {
-        phGuestVCall<63>(problem->Collider(i));  // SaveVelocities
-        phGuestVCall<3>(problem->Collider(i));   // ClearLinkVelocities
+        problem->Collider(i)->SaveVelocities();
+        problem->Collider(i)->ClearLinkVelocities();
     }
     if (sweeps.m_contacts.m_capacity == 0) {
         sweeps.m_contacts.m_pData = 0;
@@ -674,14 +674,14 @@ void phContactGroups::SolvePushes(float timeStep, phContactProblem* problems) {
             row = holdCount * 2 + count;
             for (int32_t i = 0; i < problem->m_colliderCount; i++) {
                 phArticulatedCollider* collider = problem->Collider(i);
-                const int32_t dofCount = phGuestVCall<46, int32_t>(collider);  // GetDofCount
+                const int32_t dofCount = collider->GetDofCount();
                 for (int32_t dof = 0; dof < dofCount; dof++) {
-                    phGuestVCall<58>(collider, dof, -phGuestPtr<float>(problem->m_rows.m_pSolution)[row++]);  // ApplyLimitImpulse
+                    collider->ApplyLimitImpulse(dof, -phGuestPtr<float>(problem->m_rows.m_pSolution)[row++]);
                 }
             }
         }
         for (int32_t i = 0; i < problem->m_colliderCount; i++) {
-            phGuestVCall<64>(problem->Collider(i), timeStep);  // UpdateWithPush
+            problem->Collider(i)->UpdateWithPush(timeStep);
         }
     }
 }

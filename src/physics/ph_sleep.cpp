@@ -60,21 +60,21 @@ bool phSleep::IsStill(float timeStep) {
 
     const phVec4 angImpulse = collider->m_torque * timeStep + collider->m_angImpulse;
     phMat44 invInertia;
-    phGuestVCall<14>(phGuestPtr(m_pCollider), &invInertia, 0);  // GetInvInertiaMatrix
+    phGuestPtr<phCollider>(m_pCollider)->GetInvInertiaMatrix(&invInertia, 0);
     const phVec4 newAngVelocity = phToWorld(invInertia, angImpulse) + angVelocity;
     if (phDot3(newAngVelocity, newAngVelocity) - angSpeedSq > kMaxAngSpeedSq) {
         return false;
     }
 
     phVec4 impulse;
-    phGuestVCall<39>(phGuestPtr(m_pCollider), timeStep, &impulse);  // GetTotalImpulse
+    phGuestPtr<phCollider>(m_pCollider)->GetTotalImpulse(timeStep, &impulse);
     const phVec4 newVelocity = impulse * phGuestPtr<const phCollider>(m_pCollider)->m_invMass + velocity;
     if (phDot3(newVelocity, newVelocity) - speedSq > kMaxSpeedSq) {
         return false;
     }
 
     // Slot 12 is 0 for a phCollider, see phArticulatedCollider::GetMotionPerLink.
-    return !(phGuestVCall<12, float>(phGuestPtr(m_pCollider), timeStep) > kMaxMotionPerLink);
+    return !(phGuestPtr<phCollider>(m_pCollider)->GetMotionPerLink(timeStep) > kMaxMotionPerLink);
 }
 
 /** phSleep::Update (phSimulator_D4E8_wrh) @ 0x822DD4E8 | size: 0x114 */
@@ -92,11 +92,11 @@ void phSleep::Update(float timeStep) {
     if (m_state == MOVING && ++m_stillSteps >= kStillStepsToHold) {
         m_state = HELD;
         if (m_pCollider != 0) {
-            phGuestVCall<2>(phGuestPtr(m_pCollider));  // Freeze
+            phGuestPtr<phCollider>(m_pCollider)->Freeze();
         }
     }
     if (m_state != MOVING) {
-        phGuestVCall<4>(phGuestPtr(m_pCollider));  // ClearAccumulators
+        phGuestPtr<phCollider>(m_pCollider)->ClearAccumulators();
         if (++m_heldSteps >= kHeldStepsToSleep) {
             m_state = ASLEEP;
         }

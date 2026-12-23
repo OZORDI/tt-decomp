@@ -30,6 +30,8 @@
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_reflections.hpp"
 #include "globals.h"
+#include "physics/frag_cache.hpp"
+#include "physics/ph_archetype.hpp"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "game/pong_drawable.hpp"
@@ -486,8 +488,7 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
 /** pongCreature::AddBallToCloth @ 0x820C58B8 | size: 0x108 (was pongCreature_58B8_g). The simulation is not used. */
 void pongCreature::AddBallToCloth(ClothSimulation*, int) {
     constexpr uint32_t kHoldsBall = 2;
-    const void* const archetype = PointerAt(phGuestPtr<void>(m_pInstance), 0x04);
-    if ((FieldAt<uint32_t>(archetype, 0x14) & kHoldsBall) == 0) {
+    if ((rage::phInst_GetArchetype(phGuestPtr<void>(m_pInstance))->m_includeFlags & kHoldsBall) == 0) {
         return;
     }
     void* const ball = *g_gameBallStatePtr;
@@ -616,7 +617,7 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
 
     pongCreatureInst* instance = creature->m_instance;
     const AnimSkeleton* source = creature->m_skeleton;
-    AnimSkeleton* target = instance->m_cacheEntry->m_skeleton;
+    AnimSkeleton* target = phGuestPtr<AnimSkeleton>(instance->m_cacheEntry->m_state.m_pSkeleton);
     const int boneCount = source->m_data->m_boneCount;
 
     const fragType* type = instance->GetFragType();
@@ -631,10 +632,9 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
 
     CallSlot(instance, 47);
 
-    void* bound = instance->m_archetype->m_bound;
-    void** vtable = *(void***)bound;
-    if (((bool (*)(void*))vtable[2])(bound)) {
-        ((void (*)(void*, const float*))vtable[3])(bound, instance->m_matrix);
+    void* bound = rage::phInst_GetBound(instance);
+    if (phGuestVCall<2, bool>(bound)) {
+        phGuestVCall<3>(bound, static_cast<const float*>(instance->m_matrix));
     }
 }
 

@@ -12,6 +12,7 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "physics/ph_archetype.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -63,7 +64,7 @@ float BallRadius() {
     void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
-    return FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08);
+    return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 }
 
 const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {

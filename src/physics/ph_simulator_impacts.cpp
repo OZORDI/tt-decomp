@@ -407,7 +407,7 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
 
         // The original logs when a composite has more parts than fit.
         int partCount = 1;
-        void* bound = PointerAt(PointerAt(inst, 4), 0xC);
+        void* bound = phInst_GetBound(inst);
         if (FieldAt<uint8_t>(bound, 4) == PH_BOUND_COMPOSITE) {
             partCount = phBoundComposite_CountParts(bound);
             if (partCount > kMaxBreakableParts) {
