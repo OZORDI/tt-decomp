@@ -43,6 +43,9 @@ extern "C" void RegisterSerializationField(void* object, const char* name, void*
 /** In the image it holds its own address. */
 uint32_t g_lvlLevelMgr_typeId = 0;                      // @ 0x825C5844
 
+constexpr int kMaxEdgeModels = 50;
+grmEdgeModel* g_levelEdgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known
+
 sysParam g_noLevelDrawOption("noleveldraw");            // @ 0x825CB930
 sysParam g_noTableDrawOption("notabledraw");            // @ 0x825CB944
 sysParam g_clothNetOption("clothnet");                  // @ 0x825CB958
@@ -57,8 +60,6 @@ constexpr int32_t  kFirstVersion   = 0x90;              // of the resource files
 constexpr uint32_t kPhysicalMemory = 0xE0010000;        // attributes for XMemFree
 constexpr int      kAudioTargets   = 0xC0;
 
-constexpr int      kMaxEdgeModels = 50;
-grmEdgeModel*      s_edgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known
 
 xmlNode* AsNode(sgNodeLayout* node) {
     return reinterpret_cast<xmlNode*>(node);
@@ -142,7 +143,7 @@ void SetReverb(const gdLevelData& level) {
 
 void AddEdgeModels(const atArray<grmEdgeModel*>& models) {
     for (int i = 0; i < models.GetCount(); ++i) {
-        for (grmEdgeModel*& entry : s_edgeModels) {
+        for (grmEdgeModel*& entry : g_levelEdgeModels) {
             if (entry == models[i]) {
                 break;
             }
@@ -301,10 +302,10 @@ void lvlLevelMgr::OnMessage(void* sink, const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kShotChange:
     case msgInline::kEnvelopeStart:
-    case msgInline::kEnvelopeCutOut:
         self->UpdateVisiblePieces(true);
         break;
     case msgInline::kEnvelopeStop:
+    case msgInline::kEnvelopeCutOut:
         self->UpdateVisiblePieces(false);
         break;
     case msgGame::kEnterFrontend:
@@ -357,7 +358,7 @@ void lvlLevelMgr::SetTextures(const lvlLevel& level) {
 
 /** lvlLevelMgr::CollectEdgeModels @ 0x82241110 | size: 0x170 (was game_1110) */
 void lvlLevelMgr::CollectEdgeModels() {
-    for (grmEdgeModel*& entry : s_edgeModels) {
+    for (grmEdgeModel*& entry : g_levelEdgeModels) {
         entry = nullptr;
     }
     const bool isFrontEnd = g_pShell->m_bClearColor;
@@ -426,8 +427,8 @@ const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
         if (m_pFirstChild == 0) {
             AsNode(m_pLevel)->AppendTo(AsNode(this));
             AsNode(m_pTable)->AppendTo(AsNode(this));
+            SetTextures(*m_pLevel);
         }
-        SetTextures(*m_pLevel);
         rage_debugLog("already loaded level: %s", data->m_pFriendlyName);
         return nullptr;
     }
