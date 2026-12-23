@@ -69,6 +69,10 @@ protected:
 template <int N>
 class cmRemap : public cmNaryOperator<2 * N + 1> {
 public:
+    // The three getters without a result are empty here: they do not report an error as those of cmEvaluatedOperator do.
+    void EvaluatePointer(void** /*ppOut*/) override {}
+    void EvaluateBool(bool* /*pOut*/) override {}
+    void EvaluateInteger(int32_t* /*pOut*/) override {}
     void EvaluateVector(cmVec4* pOut) override;
     void EvaluateFloat(float* pOut) override;
     void RegisterPorts() override;  // @ 0x8226D840
