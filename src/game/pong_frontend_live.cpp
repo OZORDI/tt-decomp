@@ -267,7 +267,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
         break;
 
     case PAGE_JOIN_RESULT:
-        if (pongnet::IsLocalGamerWatching()) {
+        if (g_pLiveManager->IsLocalGamerWatching()) {
             WatchResult(ReadInt("currentMatchSelection"));
         } else {
             JoinResult(ReadInt("currentMatchSelection"));

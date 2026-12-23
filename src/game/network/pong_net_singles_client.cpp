@@ -69,7 +69,7 @@ void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
 /** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */
 bool SinglesNetworkClient::IsRankedSession() {
     constexpr int32_t kOnlineSession = 5;
-    return g_pGameData->IsOnlineMatch() && g_pGameData->m_gameType == kOnlineSession && pongnet::IsRankedMatch();
+    return g_pGameData->IsOnlineMatch() && g_pGameData->m_gameType == kOnlineSession && g_pLiveManager->IsRankedMatch();
 }
 
 // ── Messages that wait in the match clock ───────────────────────────────────

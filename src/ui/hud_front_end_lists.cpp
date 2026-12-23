@@ -19,7 +19,6 @@
 
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 
 namespace {
 
@@ -51,7 +50,7 @@ PackedColor::PackedColor(const vec3& color)
 int32_t GetPreferredDifficulty(int controller) {
     if (controller < kControllerCount) {
         const pongLiveManager::Gamer* const gamer = &g_pLiveManager->m_gamers[controller];
-        if (gamer != nullptr && pongLiveManager_IsGamerSignedIn(gamer)) {
+        if (gamer != nullptr && gamer->IsSignedIn()) {
             switch (gamer->m_settings.GetDifficulty()) {
             case GamerSettings::DIFFICULTY_NORMAL:
                 return DIFFICULTY_MEDIUM;

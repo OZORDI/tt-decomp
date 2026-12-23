@@ -791,7 +791,7 @@ void pongFrontendContext::SetUpTournament(bool isContinued) {
 }
 
 void pongFrontendContext::SetUpOnlineMatch() {
-    if (pongnet::IsLocalGamerWatching()) {
+    if (g_pLiveManager->IsLocalGamerWatching()) {
         g_pGameData->m_controlModes[0] = gdGameData::CONTROL_REMOTE;
         g_pGameData->m_controlModes[1] = gdGameData::CONTROL_REMOTE;
         return;
@@ -800,8 +800,8 @@ void pongFrontendContext::SetUpOnlineMatch() {
     g_pGameData->m_controlModes[1] = gdGameData::CONTROL_REMOTE;
     const int32_t players[2] = { g_pLiveManager->m_sessions[0].m_ownPlayer, g_pLiveManager->m_opponentPlayer };
     for (int slot = 0; slot < 2; ++slot) {
-        const int32_t character = pongnet::GetPlayerCharacter(players[slot]);
-        g_pGameData->SetCharacter(slot, character, pongnet::GetPlayerVariation(players[slot]));
+        const int32_t character = g_pLiveManager->GetPlayerCharacter(players[slot]);
+        g_pGameData->SetCharacter(slot, character, g_pLiveManager->GetPlayerVariation(players[slot]));
     }
 }
 

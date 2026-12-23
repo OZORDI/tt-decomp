@@ -87,7 +87,7 @@ bool StateRequestingMessage::AskNextMember() {
             g_pLiveManager->m_sessions[m_session].m_ownPlayer == i) {
             continue;
         }
-        Gamer* gamer = pongnet::GetSessionGamer(m_session, i);
+        Gamer* gamer = g_pLiveManager->GetSessionGamer(m_session, i);
         if (gamer == nullptr || !gamer->m_sessions[m_session].m_isMember) {
             continue;
         }

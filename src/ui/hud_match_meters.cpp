@@ -21,7 +21,6 @@ using rage::swfVALUE;
 
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);     // @ 0x823695A8
 extern int WrapInclusive(int value, int low, int high);             // @ 0x820DC4E8
 extern int RoundToInt(float value);         // @ 0x8210CB88
 /** 2 when the point is in front of the camera and inside of the picture. @ 0x821528D8 */
@@ -301,12 +300,12 @@ const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
             gamer = &GetSpectatorClient()->m_gamers[player == 0 ? 0 : 1];
         } else {
             const int number = player == 0 ? g_pLiveManager->m_sessions[0].m_ownPlayer : g_pLiveManager->m_opponentPlayer;
-            if (!pongnet::IsKnownPlayer(0, number)) {
+            if (!g_pLiveManager->IsKnownPlayer(0, number)) {
                 return nullptr;
             }
             // The original uses a bad pointer without a controller.
             gamer = player == 0 ? &g_pLiveManager->m_gamers[g_pInputDataMgr->m_activeIndex].GetId()
-                                : pongnet::GetOpponentId();
+                                : g_pLiveManager->GetOpponentId();
         }
         return gamer != nullptr ? FindGamerName(gamer->m_name) : nullptr;
     }
@@ -316,7 +315,7 @@ const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
         const uint32_t controller = static_cast<uint32_t>(g_pInputDataMgr->m_playerControllers[player]);
         if (controller < static_cast<uint32_t>(kControllerCount)) {
             const pongLiveManager::Gamer& gamer = g_pLiveManager->m_gamers[controller];
-            if (pongLiveManager_IsGamerSignedIn(&gamer)) {
+            if (gamer.IsSignedIn()) {
                 return gamer.GetName();
             }
         }

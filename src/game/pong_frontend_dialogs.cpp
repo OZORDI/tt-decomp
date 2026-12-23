@@ -19,7 +19,6 @@
 #include "xam/input.h"
 
 extern int32_t lbl_825C9A2C;                    // @ 0x825C9A2C  2 while somebody else's match is watched
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 
 namespace {
@@ -46,7 +45,7 @@ constexpr int kNoController = -1;
 
 bool IsSignedIn(int controller) {
     return static_cast<uint32_t>(controller) < static_cast<uint32_t>(kControllerCount) &&
-           pongLiveManager_IsGamerSignedIn(&g_pLiveManager->m_gamers[controller]);
+           g_pLiveManager->m_gamers[controller].IsSignedIn();
 }
 
 dialogRequest MakeRequest(pongFrontendContext* context, void (*onAnswer)(pongFrontendContext*), int type, int id,

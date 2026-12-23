@@ -29,7 +29,7 @@ namespace {
 /** Tells a player that this machine wants to watch his match. @ 0x823A8290 */
 void SendConnectRequest(int session, int index) {
     const PooledMessage<SpectatorConnectRequest> message;
-    if (Gamer* gamer = GetSessionGamer(session, index)) {
+    if (Gamer* gamer = g_pLiveManager->GetSessionGamer(session, index)) {
         SendReliableMessage(FindGamerConnection(gamer), *message);
     }
 }
@@ -111,7 +111,7 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             state = SpectateRequest::kDenied;
         } else if (state == SpectateRequest::kNotAsked) {
             const int player = match != nullptr ? match->m_players[i] : i;
-            Gamer* gamer = GetSessionGamer(session, player);
+            Gamer* gamer = g_pLiveManager->GetSessionGamer(session, player);
             if (gamer == nullptr || (isExternal && !IsGamerConnected(gamer))) {
                 continue;
             }

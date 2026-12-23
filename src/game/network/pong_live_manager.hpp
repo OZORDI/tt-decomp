@@ -147,6 +147,42 @@ public:
     /** Gives the users in m_pOnlineCheck the opportunity to sign in. @ 0x823AE468 */
     void ShowSignIn() const;
 
+    // ── gamers of the sessions, see pong_live_gamers.cpp ──
+    /** @ 0x823ACBE0 */
+    int GetMemberCount(int session) const;
+    /** Null when he is not of the class of the game, or there are not that many. @ 0x823ACC18 */
+    Gamer* GetMember(int session, int index) const;
+    /** Null without one. @ 0x823ACCF8 */
+    Gamer* FindGamer(int session, const netGamerId& id) const;
+    /** The one that this machine has the connection to. @ 0x823AD498 */
+    Gamer* FindGamer(int session, int connection) const;
+    /** The same in all sessions, the second one first. Inlined in the original. */
+    Gamer* FindGamerWithConnection(int connection) const;
+    /** The gamer that a session belongs to, null without one. @ 0x823AD020 */
+    Gamer* GetHost(int session);
+    /** The other player of the match, null without one. Inlined in the original. */
+    Gamer* GetOpponentGamer() const;
+    /** Id of the other player, also if he has left. Null without one. @ 0x823ACF68 */
+    const netGamerId* GetOpponentId() const;
+    /** What the player with a number in the first session has chosen, also if he has left. @ 0x823B26C0, 0x823B2768 */
+    int32_t GetPlayerCharacter(int index) const;
+    int32_t GetPlayerVariation(int index) const;
+    /** Also true for a player who has left but is still in a list of players. @ 0x823B2810 */
+    bool IsKnownPlayer(int session, int index) const;
+    /** The active user has the role kRoleSpectatorOnly. @ 0x823B2BA8 */
+    bool IsLocalGamerWatching();
+    /** The active user is a member of the second session. @ 0x823B2C08 */
+    bool IsLocalGamerInSpectatorSession();
+    /** The first session was made for ranked matches, whose results are written. @ 0x823ACF10 */
+    bool IsRankedMatch() const;
+    /** The properties of the session that the gamer is in. False if there is none. @ 0x823ACD80 */
+    bool GetMatchProperties(pongMatchProperties* properties);
+    /** A pongMatchProperties::GameType. False if there is no session. @ 0x823ACE90 */
+    bool GetGameType(int32_t* gameType);
+
+    /** The console is told in Update(). Only for users who have signed in. @ 0x823ACB68 */
+    void AwardAchievement(int controller, int achievementId);
+
     /** How much of the match is sent to the members of both sessions. @ 0x823B2FD8 */
     void SetMemberPolicies();
     void SetMatchPolicies();                    // @ 0x823B3180
@@ -209,8 +245,8 @@ public:
     Gamer* GetGamer(int controller) {
         return static_cast<uint32_t>(controller) < 4 ? &m_gamers[controller] : nullptr;
     }
-    /** The gamer who has a number in a session. Expanded inline in the original. */
-    Gamer* GetSessionGamer(int session, int number) {
+    /** The gamer who has a number in a session, null without one. @ 0x823AD430, mostly inlined */
+    Gamer* GetSessionGamer(int session, int number) const {
         return static_cast<uint32_t>(number) < 32 ? m_sessions[session].m_pGamers[number] : nullptr;
     }
 };

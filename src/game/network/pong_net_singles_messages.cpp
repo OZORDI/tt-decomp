@@ -459,7 +459,7 @@ void SinglesNetworkClient::UsePendingEmote() {
 
 /** SinglesNetworkClient::OnSpectatorConnectRequest @ 0x82395B40 | size: 0x250 */
 void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& /*buffer*/) {
-    Gamer* gamer = pongnet::FindGamerWithConnection(connection);
+    Gamer* gamer = g_pLiveManager->FindGamerWithConnection(connection);
     if (gamer != nullptr && CanAddSpectator(gamer, connection)) {
         AddSpectatorConnection(gamer);
         const PooledMessage<AcceptSpectatorMessage> message;
@@ -492,7 +492,7 @@ bool SinglesNetworkClient::CanAddSpectator(Gamer* gamer, int connection) const {
     if (count >= kPlacesForOthers && !pongnet::IsMatchSessionMember(gamer)) {
         return false;
     }
-    Gamer* opponent = pongnet::GetOpponentGamer();
+    Gamer* opponent = g_pLiveManager->GetOpponentGamer();
     return opponent == nullptr ||
            pongnet::GetSpectatorCount(opponent) >= pongnet::GetSpectatorCount(pongnet::GetLocalGamer());
 }

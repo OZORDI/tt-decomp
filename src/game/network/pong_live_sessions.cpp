@@ -204,7 +204,7 @@ bool pongLiveManager::HasOldSession() const {
 /** pongLiveManager::CacheGamers @ 0x823B2968 | size: 0x240 */
 void pongLiveManager::CacheGamers() {
     m_gamerCache.m_playerCount = 0;
-    const int session = pongnet::IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
+    const int session = g_pLiveManager->IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
     for (Gamer* const gamer : pongnet::SessionGamers(GetNetSession(session))) {
         const int32_t role = pongnet::GetGamerValue(gamer, pongnet::kGamerRole);
         if (role != pongnet::kRolePlayer && role != pongnet::kRoleSpectator) {

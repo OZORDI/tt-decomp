@@ -16,8 +16,6 @@
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 /** Tells the console that a gamer has an achievement. False when nobody is signed in there. */
-extern bool pongLiveManager_AwardAchievement(pongLiveManager* manager, int controller, int achievementId);   // @ 0x823ACB68
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 
 // Descriptions of the saved classes for rage::par, made when the game starts.
 rage::parStructure* g_pUnlockProfileStructure;              // @ 0x826064AC
@@ -380,10 +378,10 @@ void gdUnlockMgr::UpdateGroup(int event, int controller, int player, gdUnlockGro
         }
         pongLiveManager* const live = g_pLiveManager;
         if (item->m_achievementId >= 0) {
-            pongLiveManager_AwardAchievement(live, controller, item->m_achievementId);
+            live->AwardAchievement(controller, item->m_achievementId);
         }
         if (item->m_gamerPictureId >= 0) {
-            if (pongLiveManager_IsGamerSignedIn(&live->m_gamers[controller])) {
+            if (live->m_gamers[controller].IsSignedIn()) {
                 pongLiveManager::PendingPictures& pictures = live->m_pendingPictures[controller];
                 pictures.m_ids[pictures.m_count++] = item->m_gamerPictureId;
             }
@@ -540,7 +538,7 @@ void gdUnlockMgr::OnMessage(const pongMessage* message) {
                 const int activeController = g_pInputDataMgr->m_activeIndex;
                 g_pInputDataMgr->m_activeIndex = controller;
                 if (UpdateItem(UNLOCK_EVENT_NONE, controller, 0, item) && item->m_achievementId >= 0) {
-                    pongLiveManager_AwardAchievement(g_pLiveManager, controller, item->m_achievementId);
+                    g_pLiveManager->AwardAchievement(controller, item->m_achievementId);
                 }
                 g_pInputDataMgr->m_activeIndex = activeController;
             }
@@ -561,7 +559,7 @@ void gdUnlockMgr::OnMessage(const pongMessage* message) {
                 const uint32_t controller = g_pInputDataMgr->m_activeIndex;
                 if (controller < kControllerCount && UpdateItem(UNLOCK_EVENT_MATCH, controller, 0, item) &&
                     item->m_achievementId >= 0) {
-                    pongLiveManager_AwardAchievement(g_pLiveManager, controller, item->m_achievementId);
+                    g_pLiveManager->AwardAchievement(controller, item->m_achievementId);
                 }
             }
             Update(UNLOCK_EVENT_MATCH);

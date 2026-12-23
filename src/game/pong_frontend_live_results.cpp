@@ -71,7 +71,7 @@ void pongFrontendLive::UpdateAfterMatch() {
             continue;
         }
         auto* const gamer =
-            static_cast<pongLiveManager::Gamer*>(pongnet::GetSessionGamer(kMatchSession, player->m_unk28));
+            static_cast<pongLiveManager::Gamer*>(g_pLiveManager->GetSessionGamer(kMatchSession, player->m_unk28));
         if (player->m_character >= 0) {
             SetCharacterName(i, player->m_character);
         } else {

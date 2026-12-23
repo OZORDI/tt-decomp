@@ -142,7 +142,7 @@ inline void pongFrontendLive::ShowLobbyLine(int line, pongLiveManager::Gamer* ga
 inline void pongFrontendLive::ShowSessionCard() {
     const int selection = ReadInt("currentLobbyTourneySelection");
     if (GetMember(selection) != nullptr) {
-        if (const void* const gamer = pongnet::GetSessionGamer(kMatchSession, selection)) {
+        if (const void* const gamer = g_pLiveManager->GetSessionGamer(kMatchSession, selection)) {
             ShowGamerCard(static_cast<const pongLiveManager::Gamer*>(gamer)->GetId());
         }
     }
@@ -355,7 +355,7 @@ bool pongFrontendLive::WantsToWatch() {
     }
     int selection = 0;
     m_pMovie->ReadInt("currentLobbyTourneySelection", &selection);
-    const auto* const gamer = static_cast<const pongLiveManager::Gamer*>(pongnet::GetSessionGamer(kSpectatorSession, selection));
+    const auto* const gamer = static_cast<const pongLiveManager::Gamer*>(g_pLiveManager->GetSessionGamer(kSpectatorSession, selection));
     return gamer != nullptr && gamer->m_sessions[kSpectatorSession].m_isMember;
 }
 
@@ -389,7 +389,7 @@ void pongFrontendLive::PublishCharacter() {
 
 /** pongFrontendLive::UpdateCharacter @ 0x822FF6D0 | size: 0x288 */
 void pongFrontendLive::UpdateCharacter() {
-    if (GetMenuGamer() == nullptr || pongnet::IsLocalGamerWatching()) {
+    if (GetMenuGamer() == nullptr || g_pLiveManager->IsLocalGamerWatching()) {
         return;
     }
     int character = GetCharacter();
@@ -415,7 +415,7 @@ void pongFrontendLive::UpdateCharacter() {
 
 /** pongFrontendLive::UpdateVariation @ 0x822FF958 | size: 0x2D0 */
 void pongFrontendLive::UpdateVariation() {
-    if (GetMenuGamer() == nullptr || pongnet::IsLocalGamerWatching()) {
+    if (GetMenuGamer() == nullptr || g_pLiveManager->IsLocalGamerWatching()) {
         return;
     }
     const int character = GetCharacter();
@@ -447,7 +447,7 @@ void pongFrontendLive::UpdateVariation() {
 void pongFrontendLive::UpdateLevel() {
     const rage::snSession* const session = g_pLiveManager->GetNetSession(0);
     const bool isHost = session->IsHost();
-    m_pMovie->SetInt("canPickLevel", isHost && !pongnet::IsLocalGamerWatching());
+    m_pMovie->SetInt("canPickLevel", isHost && !g_pLiveManager->IsLocalGamerWatching());
 
     int level = g_pGameData->m_level;
     const int count = g_pLevelDataManager->m_levelCount;

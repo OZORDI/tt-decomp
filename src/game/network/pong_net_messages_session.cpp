@@ -33,8 +33,8 @@ void WriteRaw(PongNetMessage::Buffer& buffer, const T& value) {
 }
 
 Gamer* FindGamerInAnySession(netGamerId& id) {
-    Gamer* const gamer = pongnet::FindSessionGamer(0, id);
-    return gamer != nullptr ? gamer : pongnet::FindSessionGamer(1, id);
+    Gamer* const gamer = g_pLiveManager->FindGamer(0, id);
+    return gamer != nullptr ? gamer : g_pLiveManager->FindGamer(1, id);
 }
 
 } // namespace
@@ -137,7 +137,7 @@ void AcceptSpectatorMessage::SetFromMatch() {
     if (pongnet::GetNetworkMode() == kSinglesMatch) {
         m_gamers[0] = localGamer->GetId();
         if (g_pLiveManager->m_opponentPlayer != -1) {
-            m_gamers[1] = *pongnet::GetOpponentId();
+            m_gamers[1] = *g_pLiveManager->GetOpponentId();
         } else {
             m_gamers[1] = netGamerId();
         }
@@ -229,14 +229,14 @@ void GamerReadyMessage::Write(Buffer& buffer) {
  * GamerUpdateMessage. The id is printed here.
  */
 void GamerReadyMessage::Print() {
-    Gamer* gamer = pongnet::FindSessionGamer(0, m_gamer);
+    Gamer* gamer = g_pLiveManager->FindGamer(0, m_gamer);
     const char* name = gamer != nullptr ? gamer->GetName() : "<Unknown>";
     nop_8240E6D0("GamerReadyMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
 }
 
 /** GamerReadyMessage::Use @ 0x823BE6E0 | size: 0x88 */
 void GamerReadyMessage::Use() {
-    Gamer* gamer = pongnet::FindSessionGamer(0, m_gamer);
+    Gamer* gamer = g_pLiveManager->FindGamer(0, m_gamer);
     if (gamer != nullptr) {
         gamer->m_isReady = true;
     }

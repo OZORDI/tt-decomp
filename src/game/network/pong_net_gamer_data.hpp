@@ -93,31 +93,6 @@ void RemoveOneSpectator();
 
 // ── Gamers of the sessions ──────────────────────────────────────────────────
 
-/** Gamer number `index` of a session, null without one. @ 0x823AD430 */
-Gamer* GetSessionGamer(int session, int index);
-/** What the player with a number in the first session has chosen, also if he has left. @ 0x823B26C0, 0x823B2768 */
-int32_t GetPlayerCharacter(int index);
-int32_t GetPlayerVariation(int index);
-/** Also true for a player who has left but is still in a list of players. @ 0x823B2810 */
-bool IsKnownPlayer(int session, int index);
-/** Gamer of a session that this machine has the connection to. @ 0x823AD498 */
-Gamer* FindSessionGamer(int session, int connection);
-/** The same in all sessions, the second one first. Inlined in the original. */
-Gamer* FindGamerWithConnection(int connection);
-/** The other player of the match, null without one. Inlined in the original. */
-Gamer* GetOpponentGamer();
-/** Id of the other player, also if he has left. Null without one. @ 0x823ACF68 */
-const netGamerId* GetOpponentId();
-/** Gamer with this id in a session, null without one. @ 0x823ACCF8 */
-Gamer* FindSessionGamer(int session, const netGamerId& id);
-/** The gamer that a session belongs to, null without one. @ 0x823AD020 */
-Gamer* GetSessionHost(int session);
-/** The local gamer has the role kRoleSpectatorOnly. @ 0x823B2BA8 */
-bool IsLocalGamerWatching();
-/** The local gamer is a member of the second session. @ 0x823B2C08 */
-bool IsLocalGamerInSpectatorSession();
-/** The first session was made for ranked matches, whose results are written. @ 0x823ACF10 */
-bool IsRankedMatch();
 /** Whether a gamer has a place in the first session. Inlined in the original. */
 bool IsMatchSessionMember(Gamer* gamer);
 

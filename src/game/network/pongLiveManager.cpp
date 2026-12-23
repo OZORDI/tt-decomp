@@ -247,39 +247,6 @@ int pongLiveManager::GetAvailableSpectatorIndex(Gamer* gamer) const {
     return -1;
 }
 
-/** pongLiveManager_IsGamerSignedIn @ 0x823695A8 | size: 0x40. rage::rlGamer::IsSignedIn() */
-bool pongLiveManager_IsGamerSignedIn(const void* gamer) {
-    return static_cast<const rage::rlGamer*>(gamer)->IsSignedIn();
-}
-
-/**
- * pongLiveManager_StartSession @ 0x8239FEB0 | size: 0x10C
- *
- * Belongs to the game mode coordinators in spite of the name in its debug text:
- * they pass themselves, and the manager comes from the global.
- */
-void pongLiveManager_StartSession(void* coordinator) {
-    constexpr int32_t kUnkState = 4;
-
-    if (pongnet::IsLocalGamerWatching()) {
-        pongnet::Field<int32_t>(coordinator, 0x4C) = kUnkState;
-        return;
-    }
-    pongnet::Field<int32_t>(coordinator, 0x44) = kUnkState;
-    rage::snSession* const match = g_pLiveManager->GetNetSession(0);
-    if (!match->IsHost()) {
-        return;
-    }
-    nop_8240E6D0("pongLiveManager::StartSession called..");
-
-    // Nobody can join a match that has begun.
-    match->ChangePresence(rage::rlSession::kNoMatchmaking | rage::rlSession::kNoInvites |
-                          rage::rlSession::kNoJoinViaPresence | rage::rlSession::kNoJoinInProgress);
-    match->Start();
-    g_pLiveManager->m_sessions[0].m_unk8C = 1;
-    g_pLiveManager->m_sessions[0].m_unk90 = 1;
-}
-
 /**
  * pongLiveManager::EndSession @ 0x823ADD68 | size: 0x178
  *

@@ -6,6 +6,7 @@
  * console, online matches only change the few online values and those of the match.
  */
 
+#include "game/network/pong_live_manager.hpp"
 #include "gd_stats_mgr.hpp"
 
 #include <cmath>
@@ -25,7 +26,6 @@
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
-extern void* g_pLiveManager;                    // @ 0x8271A7B0
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -107,7 +107,7 @@ gdStatsMgr::Group GetMatchGroup(int opponent) {
 
 bool IsRankedMatch() {
     int32_t gameType;
-    return pongLiveManager_GetGameType(g_pLiveManager, &gameType) && gameType == pongMatchProperties::GAME_TYPE_RANKED;
+    return g_pLiveManager->GetGameType(&gameType) && gameType == pongMatchProperties::GAME_TYPE_RANKED;
 }
 
 int GetPlayedCharacter(int player) {
@@ -815,7 +815,7 @@ void gdStatsMgr::OnMatchWon(int player) {
         if (IsRankedMatch()) {
             const int kGameModeWithStreak = 1;
             pongMatchProperties properties;
-            countsForStreak = pongLiveManager_GetMatchProperties(g_pLiveManager, &properties) &&
+            countsForStreak = g_pLiveManager->GetMatchProperties(&properties) &&
                               properties.m_gameMode.m_value == kGameModeWithStreak;
         }
         if (g_pMatchData->m_isForfeited && g_pMatchData->m_isConnectionLost) {

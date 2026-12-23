@@ -443,6 +443,7 @@ set(SOURCES
     src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
     src/game/network/pongLiveManager.cpp
+    src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_sessions.cpp
     src/game/network/pong_gamer.cpp
     src/game/network/pong_net_ack.cpp

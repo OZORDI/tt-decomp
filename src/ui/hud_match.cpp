@@ -445,11 +445,11 @@ void hudHUD::AskToQuit() {
         MakeRequest(this, OnQuitAnswer, DIALOG_TYPE_QUIT, DIALOG_LEAVE_MATCH, 1, g_pInputDataMgr->m_activeIndex);
     m_mode = MODE_NONE;
     pongnet::PongNetGameModeCoordinator* const coordinator = pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
-    if (pongnet::IsLocalGamerWatching()) {
+    if (g_pLiveManager->IsLocalGamerWatching()) {
         request.m_dialogId = DIALOG_LEAVE_WATCHED_MATCH;
     } else if (coordinator != nullptr && coordinator->IsFinished()) {
         request.m_dialogId = DIALOG_LEAVE_TOURNAMENT;
-    } else if (pongnet::IsRankedMatch()) {
+    } else if (g_pLiveManager->IsRankedMatch()) {
         request.m_dialogId = DIALOG_LEAVE_RANKED_MATCH;
     }
     g_pDialogManager->Add(request, true, nullptr);
@@ -466,7 +466,7 @@ void hudHUD::OnQuitAnswer(hudHUD* hud) {
         PostGameMessage(msgUI::kPostMatchUIEnd, kTargetMenus, 0, nullptr);
         g_pGameData->m_quitReason = kQuitOnlineMatch;
         g_pGameData->m_bQuitRequested = true;
-        PostGameMessage(pongnet::IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kTargetGame, 0,
+        PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kTargetGame, 0,
                         nullptr);
     } else {
         hud->m_mode = MODE_POST_NET_TOURNEY;
