@@ -244,7 +244,7 @@ rage::swfFILE* hudFlashBase::GetMovieFile() {
 
 /** hudFlashBase::LockFlash @ 0x822EB2A8 | size: 0x78 */
 bool hudFlashBase::LockFlash() {
-    renderThread* const thread = GetRenderThread();
+    pongRenderThread* const thread = GetRenderThread();
     if (thread == nullptr || g_bNetworkDebugFlag) {
         return false;
     }
@@ -256,7 +256,7 @@ bool hudFlashBase::LockFlash() {
 
 /** hudFlashBase::UnlockFlash @ 0x822EB320 | size: 0x60 */
 void hudFlashBase::UnlockFlash() {
-    renderThread* const thread = GetRenderThread();
+    pongRenderThread* const thread = GetRenderThread();
     if (thread == nullptr || !g_bNetworkDebugFlag) {
         return;
     }

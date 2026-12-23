@@ -21,7 +21,6 @@ extern void* g_pLightShaftMgr;                      // @ 0x82606684
 extern const char* g_optionNoMultithreadFe[4];      // @ 0x825D07F4  "nomultithreadfe"
 extern const char* g_optionNoDof[4];                // @ 0x825CA360  "nodof"
 
-
 namespace {
 
 enum {
@@ -78,7 +77,7 @@ void SetScreensCurrent(pongFrontendContext* context, bool current) {
 
 }  // namespace
 
-void pongFrontendState::onCreate(int) {
+void pongFrontendState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

@@ -83,6 +83,8 @@ void grcDevice_shutdownAlt();                          // @ 0x821540D0
 void InitializeRenderConfig();
 /** interval: D3DPRESENT_INTERVAL value, 0 = as fast as possible. Resets the device if there is one. @ 0x8214F9A8 */
 void rage_SetRenderMode(int32_t interval, bool presentsLateFrames);
+/** Tells the device that the display is not wide. Inlined in shShell::Start. */
+void grcDevice_SetNotWidescreen();
 }
 
 // ── Frames ───────────────────────────────────────────────────────────────────────────────────────

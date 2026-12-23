@@ -516,36 +516,4 @@ int32_t XAudioPcmVoice_SetFormat(void* voice, const uint32_t* format, uint8_t va
     return result;
 }
 
-// =============================================================================
-// Reference count guarded by a critical section
-// =============================================================================
-
-/** ph_vt3DB0_12_8DB8 @ 0x82448DB8 | size: 0x58 — AddRef; returns the new count */
-int32_t ph_vt3DB0_12_8DB8(void* object) {
-    void* criticalSection = SubObject(object, 0x90);
-    RtlEnterCriticalSection(criticalSection);
-    const int32_t count = ++FieldAt<int32_t>(object, 8);
-    RtlLeaveCriticalSection(criticalSection);
-    return count;
-}
-
-/**
- * ph_vt3DB0_13_8E10 @ 0x82448E10 | size: 0x78
- *
- * Release: calls slot 3 of the interface at +4 when the count reaches zero, and
- * then leaves the critical section of the same object.
- */
-int32_t ph_vt3DB0_13_8E10(void* object) {
-    void* criticalSection = SubObject(object, 0x90);
-    RtlEnterCriticalSection(criticalSection);
-    const int32_t count = --FieldAt<int32_t>(object, 8);
-    if (count == 0) {
-        typedef void (*Method)(void*);
-        void* interface4 = SubObject(object, 4);
-        VirtualSlot<Method>(interface4, 3)(interface4);
-    }
-    RtlLeaveCriticalSection(criticalSection);
-    return count;
-}
-
 } // namespace rage

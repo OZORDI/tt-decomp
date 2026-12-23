@@ -23,7 +23,7 @@ bool  gmLogicSpectator::s_isLet = false;            // @ 0x82606672
 // ── creation ────────────────────────────────────────────────────────────────
 
 /** gmLogicSpectator::CreateStates @ 0x8238C230 | size: 0x630 */
-void gmLogicSpectator::CreateStates() {
+void gmLogicSpectator::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
     m_pStates[kPreInit] = new statePreInit(this);

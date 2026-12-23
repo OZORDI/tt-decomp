@@ -163,11 +163,8 @@ void ObserverList::Destroy() {
 
 // ── time, names, random numbers ─────────────────────────────────────────────
 
-/**
- * HashName @ 0x82448290 | size: 0x78
- * The original has another parameter in front of these two that it does not read.
- */
-uint16_t HashName(const char* name, uint16_t tableSize) {
+/** Engine::HashName @ 0x82448290 | size: 0x78 */
+uint16_t Engine::HashName(const char* name, uint16_t tableSize) const {
     uint16_t hash = 0;
     for (; *name != '\0'; ++name) {
         const auto character = static_cast<uint16_t>(static_cast<int8_t>(*name));
@@ -207,7 +204,7 @@ static uint32_t s_shuffledRandom[128] = {
  * A linear generator modulo 2^31 - 1, stepped twice. The second value picks the
  * entry of the table that is given out; the first one replaces it.
  */
-static uint32_t NextShuffledRandom(uint32_t* seed) {
+uint32_t NextShuffledRandom(uint32_t* seed) {
     constexpr uint32_t kModulus = 0x7FFFFFFF;
     constexpr uint32_t kMultiplier = 0x7FFFFFED;
     constexpr uint32_t kIncrement = 0x7FFFFFC3;
@@ -298,7 +295,7 @@ LimitResult Engine::LimitCategoryInstances(Sound* sound) {
     if (m_pSettings == nullptr) {
         return kLimitPass;
     }
-    return static_cast<LimitResult>(RtlEnterCriticalSection_D310_fw(m_pSettings, sound));
+    return m_pSettings->LimitCategoryInstances(sound);
 }
 
 /** Engine::LimitCueInstances @ 0x82448A60 | size: 0x18 */
@@ -306,7 +303,7 @@ LimitResult Engine::LimitCueInstances(Cue* cue) {
     if (m_pSettings == nullptr) {
         return kLimitPass;
     }
-    return static_cast<LimitResult>(RtlEnterCriticalSection_D6F0_fw(m_pSettings, cue));
+    return m_pSettings->LimitCueInstances(cue);
 }
 
 /** Engine::FindVariable @ 0x82448CF8 | size: 0x18 */
@@ -338,12 +335,12 @@ Variable* Engine::GetGlobalVariable(uint16_t index) {
 
 /**
  * Engine::DestroyCues @ 0x82448BA8 | size: 0xB8
- * Deletes the cues of m_cueList80 that match every filter given. A null wave
+ * Deletes the cues of m_queuedCues that match every filter given. A null wave
  * bank, null sound bank or index 0xFFFF matches everything.
  */
 void Engine::DestroyCues(void* waveBank, SoundBank* bank, uint16_t cueIndex) {
     ListNode* next = nullptr;
-    for (ListNode* link = m_cueList80.m_pNext; link != &m_cueList80; link = next) {
+    for (ListNode* link = m_queuedCues.m_pNext; link != &m_queuedCues; link = next) {
         next = link->m_pNext;
         Cue* cue = CueFromLink(link);
         if (waveBank != nullptr && CallSlot<int32_t>(cue, kSlotUsesWaveBank, waveBank) == 0) {
@@ -382,7 +379,7 @@ void Engine::SetCueInstanceCount(SoundBank* bank, uint16_t cueIndex, int32_t cou
  */
 void Engine::DetachWaveBank(void* waveBank) {
     for (ListNode* link = m_soundBanks.m_pNext; link != &m_soundBanks; link = link->m_pNext) {
-        atSingleton_0128_wrh(SoundBankFromLink(link), waveBank);
+        SoundBankFromLink(link)->ForgetWaveBank(static_cast<const WaveBank*>(waveBank));
     }
 }
 
@@ -415,7 +412,7 @@ uint16_t GlobalSettings::FindVariable(const char* name) {
         return kInvalidIndex;
     }
     const auto* hashTable = CallSlot<const uint16_t*>(this, kSlotGetHashTable);
-    uint16_t entryIndex = hashTable[HashName(name, header->m_nameHashSize)];
+    uint16_t entryIndex = hashTable[m_pEngine->HashName(name, header->m_nameHashSize)];
     while (entryIndex != kInvalidIndex) {
         auto* entry = CallSlot<NameEntry*>(this, kSlotGetNameEntry, entryIndex);
         if (NamesEqual(name, CallSlot<const char*>(this, kSlotGetName, entry->m_nameOffset))) {
@@ -424,14 +421,6 @@ uint16_t GlobalSettings::FindVariable(const char* name) {
         entryIndex = entry->m_next;
     }
     return kInvalidIndex;
-}
-
-// ── notifications ───────────────────────────────────────────────────────────
-
-void PostNotification(Engine* engine, Notification notification) {
-    uint64_t words[4];
-    std::memcpy(words, &notification, sizeof(words));
-    atSingleton_9980(engine, words[0], words[1], words[2], words[3]);
 }
 
 // ── fades ───────────────────────────────────────────────────────────────────

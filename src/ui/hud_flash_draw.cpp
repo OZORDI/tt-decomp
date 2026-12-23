@@ -102,10 +102,10 @@ void hudFlashBase::Draw(int) {
 
     // Without multisampling the movie goes on top of what the game drew.
     const bool isAntialiased =
-        m_bAntialiased || m_backgroundBrightness < 1.0f || g_pShell->_unk00C != GAME_STATE_GAME;
+        m_bAntialiased || m_backgroundBrightness < 1.0f || g_pShell->m_currentState != GAME_STATE_GAME;
     const bool keepsBackground =
-        !m_bNoBackground[frame] && (g_pShell->_unk00C == GAME_STATE_LOADING ||
-                                    (GetRenderThread() != nullptr && !GetRenderThread()->m_unk07));
+        !m_bNoBackground[frame] && (g_pShell->m_currentState == GAME_STATE_LOADING ||
+                                    (GetRenderThread() != nullptr && !GetRenderThread()->m_bFree));
     m_bNoBackground[frame] = false;
 
     grcState_Reset();

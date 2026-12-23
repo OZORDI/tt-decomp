@@ -24,9 +24,6 @@ extern void* g_pAudioManager;                       // @ 0x82606410  the sound m
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
-// A new map. It takes its nodes from a pool if poolSize is not 0. @ 0x821764E0
-extern atStringMap* atStringMap_Create(int bucketCount, int poolSize, int maxKeyLength, bool usesCurrentHeap);
-
 namespace {
 
 enum : uint32_t {
@@ -110,7 +107,7 @@ void hudCredits::LoadCreditsData() {
 /** hudCredits::LoadFonts @ 0x8231F988 | size: 0x1D0 */
 void hudCredits::LoadFonts() {
     if (m_pFontMap == nullptr) {
-        m_pFontMap = atStringMap_Create(101, 0, 0x20, true);
+        m_pFontMap = atListedStringMap::Create(101, 0, 0x20, true);
     }
     rage_debugLog("Loading credit fonts...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/credits");

@@ -11,7 +11,6 @@
 #include "xam/xapi.h"
 
 extern int g_bootScreenVersion;                 // @ 0x82606528  "BootScreen" in versions.xml
-extern "C" void rage_render_default(void);      // @ 0x822C08D8
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 sysParam g_noBootMovies("nobootmovie");        // @ 0x825CBCAC
@@ -35,7 +34,7 @@ void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie) {
     movie.m_pContext->Advance(256.0f / static_cast<float>(movie.m_pContext->m_pFile->m_frameRateFixed), true, true);
     sysIpcReleaseSema(GetRenderThread()->m_hFlashSemaphore, 1, nullptr);
 
-    rage_render_default();
+    pongShell::NextFrame();
     grcDevice_BeginFrame();
     grcClear(true, 0xFF000000, true, 1.0f, 0);
     static_cast<pongRenderable*>(screen)->Draw(0);

@@ -104,12 +104,9 @@ void* g_pBallRobot = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
 const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
-void* lbl_82606600 = NULL;  // @ 0x82606600
-TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
 void* g_pLightShaftMgr = NULL;  // @ 0x82606684
 void* g_pLightGlowMgr = NULL;  // @ 0x82606688
 void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
-uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t g_num2DPasses = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
 int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory

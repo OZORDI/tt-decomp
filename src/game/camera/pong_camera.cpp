@@ -573,7 +573,7 @@ void camShotMgr::Update() {
 }
 
 /** camShotMgr::CreateStates @ 0x82165468 | size: 0xF0 */
-void camShotMgr::CreateStates() {
+void camShotMgr::CreateStates(void* /*argument*/) {
     m_stateCount = GetShotData()->m_shots.m_count + 1;
     m_pStates = new State*[m_stateCount];
     for (int i = 0; i < m_stateCount; ++i) {

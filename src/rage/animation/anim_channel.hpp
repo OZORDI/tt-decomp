@@ -168,7 +168,7 @@ struct AnimChannelRawInt : AnimChannelRaw<int32_t> {
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x82245758
 };
 
-/** rage::crAnimChannelRawBool (vtable @ 0x8204F88C). Eight key frames per byte. */
+/** rage::crAnimChannelRawBool (vtable @ 0x8204F88C). Eight key frames per byte. 0x82247C98 sets the size of its array. */
 struct AnimChannelRawBool : AnimChannelRaw<uint8_t> {
     AnimChannelRawBool() : AnimChannelRaw(kRawBool) {}
     AnimChannelRawBool(const AnimChannelRawBool&) = default;
@@ -246,6 +246,7 @@ struct AnimChannelCurveFloat : AnimChannel {
     int GetSize() const override;                                      // [13] @ 0x82247560
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x822475A0
 
+    // Copies of the array's members: copy constructor 0x82247F28, destructor 0x82247D00, set size 0x82247DA8.
     atArray<AnimCurveSegment> m_segments;  // +0x08
     float                           m_scale;     // +0x10
     float                           m_offset;    // +0x14

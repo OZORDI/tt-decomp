@@ -155,6 +155,12 @@ bool LoadCutSceneAnimation(const char* fileName);
 /** The contents of an animation file that was loaded before, or null. @ 0x82348878 */
 XmlTree* const* FindCutSceneAnimation(const char* fileName);
 
+/** Makes the empty list of animation files. @ 0x82346C60 */
+void CreateCutSceneAnimations(int bucketCount);
+
+/** Deletes the animation files that were read. Inlined in pongShell::DestroyStates. */
+void DeleteCutSceneAnimations();
+
 /** Forgets the animation files, without deleting what was read. @ 0x823469F8 */
 void ForgetCutSceneAnimations();
 

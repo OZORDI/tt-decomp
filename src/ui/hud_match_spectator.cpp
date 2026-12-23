@@ -175,7 +175,7 @@ int hudHUD::FindSpectatorPage() {
     if (IsSystemUIOpen()) {
         return SPECTATOR_PAGE_XBOX_360_HUD_SHOWN;
     }
-    if (g_pShell->_unk00C == GAME_STATE_PAUSE || g_pShell->m_bDialogOpen) {
+    if (g_pShell->m_currentState == GAME_STATE_PAUSE || g_pShell->m_bDialogOpen) {
         return SPECTATOR_PAGE_PAUSED;
     }
 

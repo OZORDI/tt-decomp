@@ -68,6 +68,8 @@ public:
     /** @ 0x824090D0 */
     static uint32_t Hash(const char* stringId);
 
+    bool IsLoaded() const { return m_table != nullptr; }
+
 private:
     txtHashTable* m_table;          // +0x00
     void** m_unk04;                 // +0x04  owned like the objects in it; the game never makes it

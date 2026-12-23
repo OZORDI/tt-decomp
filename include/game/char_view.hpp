@@ -48,7 +48,7 @@ public:
 class pongAttractState : public pongStateBase {
 public:
     ~pongAttractState() override = default;         // [0]  @ 0x823083F8, leaves the context alone
-    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
     void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
     void onEnterState(int previousState) override;  // [11] @ 0x823058E0 (was OnEnter)
     void onExitState(int nextState) override;       // [12] @ 0x823059A8 (was OnExit)
@@ -218,7 +218,7 @@ private:
 class pongCharViewState : public pongStateBase {
 public:
     ~pongCharViewState() override;                  // [0]  @ 0x8230C490
-    void onCreate(int argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
     void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
     void onEnterState(int previousState) override;  // [11] @ 0x8230C5F8 (was OnEnter)
     void onExitState(int nextState) override;       // [12] @ 0x8230C6B0 (was OnExit)

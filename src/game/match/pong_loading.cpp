@@ -38,10 +38,6 @@ extern int32_t lbl_825C9260[];                  // @ 0x825C9260  the same for th
 
 static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
 
-extern "C" {
-}
-
-
 
 namespace {
 
@@ -324,7 +320,7 @@ void pongTrainingLoadingContext::EndLoading() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongLoadingState::onCreate @ 0x82308440 | size: 0x58 */
-void pongLoadingState::onCreate(int argument) {
+void pongLoadingState::onCreate(void* argument) {
     (void)argument;
     m_pContext->Activate();
     m_pTrainingContext->Activate();
@@ -406,7 +402,7 @@ void pongLoadingState::Init() {
 
 /** pongLoadingState::StartGame @ 0x82308948 | size: 0xA0 */
 void pongLoadingState::StartGame() {
-    if (g_pShell->_unk00C != GAME_STATE_LOADING) {
+    if (g_pShell->m_currentState != GAME_STATE_LOADING) {
         return;
     }
     fsmMachine_SetNextState(m_pMachine, GAME_STATE_GAME);

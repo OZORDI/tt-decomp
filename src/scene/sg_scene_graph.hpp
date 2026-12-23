@@ -49,6 +49,8 @@ private:
 
 extern void* g_pSceneGraph;     // @ 0x8271A820  the sgSceneGraph of the game
 
+/** Makes g_pSceneGraph. Inlined in pongShell::CreateManagers. */
+void sgSceneGraph_Create();
 void* sgSceneGraph_ScalarDtor(void* self, uint32_t flags);  // slot 0
 void  sgSceneGraph_Destructor(void* self);
 void  sgSceneGraph_CreateVisitors(void* self);              // slot 13
