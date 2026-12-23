@@ -3,13 +3,14 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The constructors leave the fields alone, apart from the pointers and the vtable.
+ * Only the iterative solver has no constructor for this and starts anew.
  */
 
 #include "ik_solver.hpp"
 
 #include <new>
 
-extern void* crIKSolverIterativeLimb_Constructor(void* solver);  // @ 0x8213C650, in ph_physics.cpp
+extern const QuatPose g_identityQuatPose;  // @ 0x825CB850
 
 namespace rage {
 
@@ -61,6 +62,15 @@ crIKSolverSimple::crIKSolverSimple(const ResourceMap& map) {
     Relocate(m_lastMatrices, map);
 }
 
+/** crIKSolverIterativeLimb::crIKSolverIterativeLimb @ 0x8213C650 | size: 0xAC */
+crIKSolverIterativeLimb::crIKSolverIterativeLimb()
+    : m_stepCount(10), m_unk34(0.08726647f), m_maxStepAngle(0.2617994f), m_startBlend(0.75f), m_resultBlend(0.25f) {
+    m_kind = kIterativeLimb;
+    m_hasLimits = false;
+    m_hasPlainMatrices = false;
+    m_effector = g_identityQuatPose;
+}
+
 /** crIKSolverBase::Place @ 0x82136330 | size: 0x1F0 */
 void crIKSolverBase::Place(crIKSolverBase*& solver) {
     if (!ResourceMap::IsLoading(solver)) {
@@ -80,7 +90,7 @@ void crIKSolverBase::Place(crIKSolverBase*& solver) {
             new (solver) crIKSolverGleicherLimb;
             break;
         case kIterativeLimb:
-            crIKSolverIterativeLimb_Constructor(solver);
+            new (solver) crIKSolverIterativeLimb();
             break;
         default:
             break;

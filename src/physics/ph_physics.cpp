@@ -1,7 +1,7 @@
 /**
  * ph_physics.cpp — small functions whose symbol-map names start with "ph_" and
- * that belong to no physics class: constructors of drawable and scene objects,
- * relocation of loaded pointers, and path and string helpers.
+ * that belong to no physics class: relocation of loaded pointers, path and string
+ * helpers, and the placing of the level's pieces.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The physics code itself is in ph_math, ph_collision, ph_simulator,
@@ -15,13 +15,14 @@
 #include "ph_physics_internal.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/pong_shell.hpp"
 
 #include <new>
 #include <stdlib.h>
 
 void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
-extern uint8_t* g_pShell;        // @ 0x825EAB30
+extern pongShell* g_pShell;     // @ 0x825EAB30
 
 // =============================================================================
 // Strings
@@ -86,25 +87,6 @@ void* ph_GetSimulationContext(void* object) {
 }
 
 // =============================================================================
-// Constructors
-// =============================================================================
-
-/** ph_ctor_C650 @ 0x8213C650 | size: 0xAC — rage::crIKSolverIterativeLimb constructor */
-void* crIKSolverIterativeLimb_Constructor(void* solver) {
-    FieldAt<uint32_t>(solver, 0x04) = 3;
-    FieldAt<uint8_t>(solver, 0x08) = 0;
-    FieldAt<uint8_t>(solver, 0x09) = 0;
-    memcpy(SubObject(solver, 0x10), phGuestPtr<const void>(0x825CB850), 0x20);
-    FieldAt<uint32_t>(solver, 0x00) = 0x82033CC4;
-    FieldAt<uint32_t>(solver, 0x30) = 10;
-    FieldAt<float>(solver, 0x34) = 0.08726647f;  // 5 degrees
-    FieldAt<float>(solver, 0x38) = 0.2617994f;   // 15 degrees
-    FieldAt<float>(solver, 0x3C) = 0.75f;
-    FieldAt<float>(solver, 0x40) = 0.25f;
-    return solver;
-}
-
-// =============================================================================
 // Drawing
 // =============================================================================
 
@@ -116,7 +98,7 @@ void* crIKSolverIterativeLimb_Constructor(void* solver) {
  */
 extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
     const lvlLevelMgr& levels = *g_pLevelMgr;
-    const lvlLevel& level = g_pShell[0x240] != 0 ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
+    const lvlLevel& level = g_pShell->m_bClearColor ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
     for (int32_t i = 0; i < level.m_pieceCount; i++) {
         alignas(16) phMat44 matrix = {};
         matrix.row[0].x = 1.0f;

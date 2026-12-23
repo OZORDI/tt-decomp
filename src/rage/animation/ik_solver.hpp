@@ -202,9 +202,10 @@ public:
     float m_maxStretch;  // +0x34  how much longer the bones may get, as a factor
 };
 
-/** Comes closer to the target step by step. [vtable @ 0x82033CC4, constructor @ 0x8213C650 in ph_physics.cpp] */
+/** Comes closer to the target step by step. [vtable @ 0x82033CC4] */
 class crIKSolverIterativeLimb : public crIKSolverLimb {
 public:
+    crIKSolverIterativeLimb();  // @ 0x8213C650
     bool Init(const AnimSkeleton* skeleton, const crIKPart* part) override;           // [1] @ 0x8213C538
     uint8_t SolveRotations(const crIKTarget* target, Rotations* rotations, Offsets* offsets, const Limits* limits,
                            const phVec4* bendAxis) override;                         // [3] @ 0x8213C700
