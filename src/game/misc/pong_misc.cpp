@@ -33,18 +33,6 @@ static const uint32_t kWaitForever = 0xFFFFFFFF;
 // State machines
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * fsmMachine::~fsmMachine @ 0x822227A8 | size: 0x58
- *
- * The deleting destructor @ 0x82222758 is this plus freeing the object.
- */
-fsmMachine::~fsmMachine() {
-    if (m_ppStates != nullptr) {
-        rage_free(m_ppStates);
-        m_ppStates = nullptr;
-    }
-}
-
 namespace {
 
 // An object, a function of it and two words copied with them.

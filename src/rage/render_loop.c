@@ -115,9 +115,8 @@ extern void fsmMachine_SetNextState(void* pHsm, int32_t stateIdx);
 /* Xbox 360 video-mode query @ 0x82585F0C */
 extern void XGetVideoMode(void* pMode);
 
-/* gmLogic step-frame dispatch — iterates child nodes, calls vtable[3]
- * (StepFrame) on each, then resets frame index. @ 0x82222A78 */
-extern void gmLogic_StepFrame(void* pLogic);
+/* Puts a state machine into its first state. @ 0x82222A78 */
+extern void fsmMachine_Reset(void* pMachine);
 
 /* ── XVIDEO_MODE layout (Xbox 360 SDK) ────────────────────────────────────── */
 typedef struct XVideoMode {
@@ -161,23 +160,11 @@ typedef void*   (*sysMemAlloc_Fn)    (void* pAlloc, int32_t size, int32_t align)
 /* ═══════════════════════════════════════════════════════════════════════════
  * gameLoop_StepFrame_9760 @ 0x82229760 | size: 0x4
  *
- * Thunk — tail-calls gmLogic::StepFrame (vtable slot 3 of the global gmLogic
- * singleton).  The function is only 4 bytes: a single unconditional branch to
- * gmLogic_StepFrame @ 0x82222A78.
- *
- * gmLogic_StepFrame iterates child nodes registered in the gmLogic singleton,
- * invokes vtable slot 3 on each, then resets m_nLastFrameIndex to -1 and
- * clears the child array.
+ * Only calls the function of the base class (a state machine).
  * ═══════════════════════════════════════════════════════════════════════════ */
-/* gmLogic global singleton pointer — gmLogic_StepFrame uses this directly. */
-extern void* g_pGmLogic;
-
 void gameLoop_StepFrame(gameLoop* pLoop)
 {
-    (void)pLoop;
-    /* The assembly is just "b gmLogic_StepFrame" — the pLoop argument is unused;
-     * gmLogic_StepFrame reads from g_pGmLogic internally. */
-    gmLogic_StepFrame(g_pGmLogic);
+    fsmMachine_Reset(pLoop);
 }
 
 

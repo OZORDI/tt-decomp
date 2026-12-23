@@ -78,14 +78,12 @@ int main(int argc, char** argv) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 extern "C" {
-void* fsmMachine_vtable[16] = {nullptr};
 void* gameLoop_vtable_derived[16] = {nullptr};
 void* gameLoop_vtable_parent[16] = {nullptr};
 void* grcDisplay_vtable[16] = {nullptr};
 void* grcDisplay_vtable2[16] = {nullptr};
 void* hsmContext_vtable_init[16] = {nullptr};
 void* physicsWorld_vtable[16] = {nullptr};
-void* rage_datBase_vtable[16] = {nullptr};
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

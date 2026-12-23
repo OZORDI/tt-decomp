@@ -96,8 +96,7 @@ set(SOURCES
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
     src/rage/audio/aud_voice.cpp
-    src/rage/core/fsmMachine.c
-    src/rage/core/hsm.cpp
+    src/rage/core/fsm_machine.cpp
     src/rage/core/io_input.cpp
     src/rage/core/archives.cpp
     src/rage/core/main.cpp
@@ -271,6 +270,7 @@ set(SOURCES
     src/game/misc/cal_movie_player.cpp
     src/game/misc/cal_movie_threads.cpp
     src/game/misc/cal_object.cpp
+    src/game/misc/pong_config.cpp
     src/game/misc/pong_save_file.cpp
     src/game/network/pong_network.cpp
     src/game/network/pong_network_classes.cpp

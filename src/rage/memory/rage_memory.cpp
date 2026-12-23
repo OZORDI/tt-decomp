@@ -20,9 +20,6 @@ extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 
 // Forward declarations for functions defined in stubs.cpp
 void SinglesNetworkClient_4FB0_g(void* a);
-void jumptable_5C20(void* a);
-void hsmContext_5BC8_fw(void* a);
-void hsmContext_5B40_w(void* a);
 void atSingleton_2038(void* a, uint32_t b);
 void atSingleton_22B0(void* arrayDesc, int32_t newCapacity);
 
@@ -183,70 +180,6 @@ extern "C" void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
     
     // Call function with arguments
     func(arg1, arg2);
-}
-
-/**
- * atSingleton_6BC0_w @ 0x821C6BC0 | size: 0x38
- * 
- * Conditional state machine dispatcher based on game mode.
- * Routes to different handlers based on mode value at offset +12.
- * 
- * @param obj    Pointer to game state object
- */
-void atSingleton_6BC0_w(void* obj) {
-    // Load global game state pointer
-    uint32_t* globalState = *(uint32_t**)0x8271A33C;
-    
-    // Load mode from global state
-    int32_t mode = *(int32_t*)((char*)globalState + 12);
-    
-    if (mode == 1) {
-        // Mode 1: Jump table handler
-        jumptable_5C20(obj);
-        return;
-    }
-    
-    if (mode == 3) {
-        // Mode 3: HSM context handler
-        hsmContext_5BC8_fw(obj);
-        return;
-    }
-    
-    // Default: Clear flag at offset 0x127EC
-    const uint32_t offset = 0x127EC;  // (1 << 16) | 75756
-    *(uint32_t*)((char*)obj + offset) = 0;
-}
-
-/**
- * atSingleton_6108_p33 @ 0x821C6108 | size: 0x38
- * 
- * Similar to atSingleton_6BC0_w but routes to different handler for mode 3.
- * Conditional state machine dispatcher with alternate mode 3 handler.
- * 
- * @param obj    Pointer to game state object
- */
-void atSingleton_6108_p33(void* obj) {
-    // Load global game state pointer
-    uint32_t* globalState = *(uint32_t**)0x8271A33C;
-    
-    // Load mode from global state
-    int32_t mode = *(int32_t*)((char*)globalState + 12);
-    
-    if (mode == 1) {
-        // Mode 1: Jump table handler
-        jumptable_5C20(obj);
-        return;
-    }
-    
-    if (mode == 3) {
-        // Mode 3: Alternate HSM context handler
-        hsmContext_5B40_w(obj);
-        return;
-    }
-    
-    // Default: Clear flag at offset 0x127EC
-    const uint32_t offset = 0x127EC;  // (1 << 16) | 75756
-    *(uint32_t*)((char*)obj + offset) = 0;
 }
 
 /**
