@@ -99,6 +99,7 @@ inline void grcSetState(int state, int32_t value) {
     grcMarkState(state);
 }
 
+/** Inlined nearly everywhere. @ 0x82112B00 */
 inline void grcSetLighting(int32_t mode) {
     grcSetState(grcsLighting, mode < g_grcMaxLighting ? mode : g_grcMaxLighting);
 }

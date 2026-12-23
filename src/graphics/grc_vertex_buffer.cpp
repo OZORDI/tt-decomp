@@ -253,29 +253,11 @@ void grcVertexBuffer::ComputeOffsets() {
     }
 }
 
-/** Constructor of a pointer that a resource file filled in. Outside of such a resource it becomes null. */
-template <class T>
-static inline bool PlacePointer(T*& pointer) {
-    if (!grcResourceMap::IsLoading(pointer)) {
-        pointer = nullptr;
-        return false;
-    }
-    grcResourceMap::GetCurrent()->Fixup(pointer);
-    return true;
-}
-
 /** grcVertexBuffer::grcVertexBuffer @ 0x821574A0 | size: 0xD4 */
 grcVertexBuffer::grcVertexBuffer(const grcResourceMap& map) {
-    if (PlacePointer(m_pFormat)) {    // the constructor of the pointer is at 0x82157DF0
-        grcResourceMap::GetCurrent();    // for the constructor of the format, which does nothing
-    }
+    grcResourceMap::PlaceObject(m_pFormat);       // @ 0x82157DF0
     grcResourceMap::PlacePointer(m_pMemory);
-    if (PlacePointer(m_pAdjacency)) {    // the constructor of the pointer is at 0x82157F08
-        const grcResourceMap& currentMap = *grcResourceMap::GetCurrent();
-        if (m_pAdjacency != nullptr) {
-            new (m_pAdjacency) grcVertexAdjacency(currentMap);
-        }
-    }
+    grcResourceMap::PlaceObject(m_pAdjacency);    // @ 0x82157F08
     m_bLocked = false;
     m_pCursor = nullptr;
     m_lockThreadId = 0;

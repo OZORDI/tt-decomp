@@ -144,8 +144,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     void* const skeleton = creature ? ReadGuestPtr<void>(creature, 0xAC) : nullptr;
     if (skeleton) {
         if (player->m_pStrings) {
-            for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
-                player->m_pStrings->String(i)->Init(static_cast<const AnimSkeleton*>(skeleton));
+            for (fxString* string : player->m_pStrings->m_strings)
+                string->Init(static_cast<const AnimSkeleton*>(skeleton));
         }
         if (player->m_pHair) {
             for (fxHair* hair : player->m_pHair->m_hairs)
@@ -227,8 +227,8 @@ void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section) {
         accessory->m_duration = duration;
         accessory->m_section  = section;
         if (reached == 0 && section != 0 && accessory->m_amount == 0.0f) {
-            for (int32_t j = 0; j < accessory->m_springCount; ++j)
-                CallVirtual(accessory->Spring(j), 1);
+            for (fxBoneSpringAnimSpring* spring : accessory->m_springs)
+                spring->Reset();
         }
     }
 }
@@ -301,9 +301,9 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
 
     if (const fxBoobs* const boobs = player->m_pBoobs) {
         rage::phSimulator* const simulator = rage::phSimulator_Current();
-        GuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = boobs->m_pSpring;
+        GuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = phGuestAddress(boobs->m_pSpring);
         ++simulator->m_entryCount;
-        simulator->AddCollider(GuestPtr<rage::phCollider>(boobs->m_pCollider));
+        simulator->AddCollider(boobs->m_pCollider);
     }
 }
 
@@ -317,16 +317,14 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
 
     for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
         const fxBoneSpringAnim* const accessory = Accessory(player, i);
-        for (int32_t j = 0; j < accessory->m_springCount; ++j) {
-            simulator->RemoveEntry(GuestPtr<void>(GuestPtr<uint32_t>(accessory->m_pSprings)[j]));
-            const auto* const collider = GuestPtr<rage::phCollider>(accessory->Spring(j)->m_pCollider);
-            simulator->RemoveInstance(LevelIndex(GuestPtr<void>(collider->m_pInstance)));
+        for (fxBoneSpringAnimSpring* spring : accessory->m_springs) {
+            simulator->RemoveEntry(spring);
+            simulator->RemoveInstance(LevelIndex(GuestPtr<void>(spring->m_pCollider->m_pInstance)));
         }
     }
     if (const fxBoobs* const boobs = player->m_pBoobs) {
-        simulator->RemoveEntry(GuestPtr<void>(boobs->m_pSpring));
-        const auto* const collider = GuestPtr<rage::phCollider>(boobs->m_pCollider);
-        simulator->RemoveInstance(LevelIndex(GuestPtr<void>(collider->m_pInstance)));
+        simulator->RemoveEntry(boobs->m_pSpring);
+        simulator->RemoveInstance(LevelIndex(GuestPtr<void>(boobs->m_pCollider->m_pInstance)));
     }
 }
 
@@ -381,8 +379,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19C4 = 0;
     player->m_unk19C5 = 0;
     if (player->m_pStrings) {
-        for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
-            player->m_pStrings->String(i)->Reset();
+        for (fxString* string : player->m_pStrings->m_strings)
+            string->Reset();
     }
     if (player->m_pHair) {
         for (fxHair* hair : player->m_pHair->m_hairs)

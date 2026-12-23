@@ -64,8 +64,8 @@ void FreeBuffer(void* buffer) {
 template <typename T>
 T* LoadIntoBuffer(void* buffer, float bufferSize, const char* name, int32_t version) {
     uint32_t base;
-    uint32_t size;
-    void* const object = rage_ReloadResource(buffer, ToBytes(bufferSize), name, version, &base, &size);
+    uint32_t size = ToBytes(bufferSize);
+    void* const object = rage_ReloadResource(buffer, size, name, version, &base, &size);
     if (object == nullptr) {
         return nullptr;
     }

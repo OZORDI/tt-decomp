@@ -65,9 +65,9 @@ struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
-struct fxBoobs;         // graphics/fx_body_springs.hpp
+class fxBoobs;          // graphics/fx_body_springs.hpp
 class fxReticle;        // graphics/fx_reticle.hpp
-struct fxStringGroup;   // graphics/fx_strings.hpp
+class fxStringGroup;    // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
 struct pongRecoveryState;
 struct pongAnimState;
