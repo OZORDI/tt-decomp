@@ -140,7 +140,10 @@ public:
     /** Sends what is left first. False if there is no such connection. @ 0x82413B78 */
     bool CloseConnection(int connection);
     bool IsOpen(int connection) const;               // @ 0x82413D88
-    /** Average time to the other console in milliseconds, 0 before the first measurement, -1 if it is not measured. @ 0x82413E00 */
+    /**
+     * Average time to the other console in milliseconds, 0 before the first measurement, -1 if it is not
+     * measured. @ 0x82413E00
+     */
     int32_t GetPing(int connection) const;
     /** kNoConnection if there is none. @ 0x82413E80 */
     int FindConnection(const netAddress& address);

@@ -48,9 +48,9 @@ public:
      * Writes a row to each of `count` leaderboards. False if that is not possible,
      * for example because the session has not started. @ 0x82423E08
      */
-    bool Write(void* session, const netGamerId& gamer, rlStatsRow* const* rows, int count);
+    bool Write(const rlSession* session, const netGamerId& gamer, rlStatsRow* const* rows, int count);
     /** Writes the result of a match, from which the system computes the skill. @ 0x82424140 */
-    bool WriteRelativeScore(void* session, const netGamerId& gamer, int32_t score, int32_t team);
+    bool WriteRelativeScore(const rlSession* session, const netGamerId& gamer, int32_t score, int32_t team);
     /** Notices the end of a write. @ 0x82424330 */
     void Update();
 
@@ -72,9 +72,8 @@ private:
 
     /** Tells the system the type and the mode of the game of the session. @ 0x82424418 */
     void SetGameContexts(const rlSession& session);
-    void PrepareOverlapped();        // inlined in the original
     /** Starts the write of the views. */
-    Status StartWrite(void* session, const netGamerId& gamer, int viewCount);
+    Status StartWrite(const rlSession& session, const netGamerId& gamer, int viewCount);
     void SetStatus(Status status);
 
     Notifier   m_notifier;           // +0x000

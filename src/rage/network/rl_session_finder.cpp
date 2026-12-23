@@ -99,11 +99,7 @@ bool rlSessionFinder::Find(const rlGamer& gamer, int32_t userCount, const rlSche
     XSessionSearchEx(procedure, user, static_cast<uint32_t>(maxResults), 0, 0, 0, nullptr, nullptr, &size,
                      nullptr, nullptr);
 
-    m_overlapped = {};
-    if (m_pEvent == nullptr) {
-        m_pEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
-    }
-    m_overlapped.hEvent = m_pEvent;
+    PrepareOverlapped(m_overlapped, m_pEvent);
 
     int propertyCount = 0;
     int contextCount = 0;
