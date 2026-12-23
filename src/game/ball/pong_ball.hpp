@@ -90,6 +90,7 @@ struct gmBallNode {
     uint32_t m_ballColorVar;       // +0x140  global shader parameter "Ball_Color"
     uint8_t  _pad144[0x0C];        // +0x144
 
+    gmBallNode* Construct();                     // @ 0x822809B8
     gmBallNode* DeletingDestructor(int flags);   // [0]  @ 0x82280B18
     const char* GetTypeName();                   // [19] @ 0x82280940
     bool IsType(uint32_t typeId);                // [20] @ 0x822808E8
@@ -451,7 +452,8 @@ struct pongBallInstance {
     vec3     m_angularVelocity;    // +0xA0  of the predicted path
     vec3     m_lastAngularVelocity;  // +0xB0
     uint32_t m_tableHitFrame[2];   // +0xC0  frame of the last table hit on the side of each player
-    uint8_t  _padC8[8];            // +0xC8
+    uint32_t m_netHitFrame;        // +0xC8  frame of the last hit on the net
+    uint8_t  _padCC[4];            // +0xCC
 
     pongBallInstance* DeletingDestructor(int flags);       // [0]  @ 0x8227F990
     vec3* GetLastMatrix();                                 // [2]  @ 0x82280028
@@ -463,6 +465,8 @@ struct pongBallInstance {
     pongBallInstance* PrepareForActivation(void* outCollider, uint32_t unk1, uint32_t unk2,
                                            uint32_t unk3);  // [30] @ 0x8227FA28
     static pongBallInstance* DestructorThunk(void* baseB, int flags);  // @ 0x82280890
+
+    static void HandleMessage(void* baseB, const uint16_t* message);   // [1] of the vtable at +0x50 @ 0x822803F0
 
     pongBallCollision ClassifyCollision(uint32_t otherTypeFlags, int32_t otherPart,
                                         const vec3* direction);  // @ 0x82280070

@@ -35,6 +35,7 @@ extern float g_blendCurveOffset;          // @ 0x825C8078  0.01 once initialised
 extern "C" void rage_free(void* memory);                                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
 extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
+extern void game_4B60(void* simulator, uint32_t levelIndex);             // @ 0x822C4B60  takes an instance out of the active ones
 extern void game_D248(void* cameraData, const float* sample);            // @ 0x821CD248  appends to the camera data's 900-entry ring
 
 namespace {
@@ -364,6 +365,89 @@ void pongBallInstance::HandleNetCollision() {
     velocity = { velocity.x * kVelocityScale, velocity.y * kVelocityScale,
                  velocity.z * kVelocityScale, velocity._pad * kVelocityScale };
     pongNet_36E8(net, time, &m_position, &velocity);
+}
+
+/**
+ * pongBallInstance::HandleMessage @ 0x822803F0 | size: 0x4A0 (was pongBallInstance_rtti_7094_1)
+ *
+ * Slot 1 of the vtable at +0x50. Many messages only set what the ball can hit:
+ * the bits are the values of pongBallCollision.
+ */
+void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
+    auto* const ball = reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50);
+    uint32_t& hitFlags = FieldAt<uint32_t>(GuestPtr<void>(ball->m_pArchetype), 0x14);
+    const auto isInactive = [ball] {
+        return (ReadGuestPtr<uint8_t>(GuestPtr<void>(g_playerManagerPtr), 0x1C)[ball->m_levelIndex] & 7) == 0;
+    };
+    const auto takeFromPhysics = [&](uint32_t flags) {
+        if (isInactive())
+            game_4B60(g_phSimulatorPtr, ball->m_levelIndex);
+        hitFlags = flags;
+    };
+    switch (*message) {
+    case 7:
+        ball->HandleNetCollision();
+        ball->m_netHitFrame = g_unk825CAEE0;
+        break;
+    case 1:
+        ball->m_tableHitFrame[0] = g_unk825CAEE0;
+        break;
+    case 2:
+        ball->m_tableHitFrame[1] = g_unk825CAEE0;
+        break;
+    case 17:
+        hitFlags &= ~4u;
+        break;
+    case 18:
+        hitFlags |= 4u;
+        break;
+    case 19:
+        hitFlags &= ~1u;
+        break;
+    case 20:
+        hitFlags |= 1u;
+        break;
+    case 15:
+    case 0x849:
+    case 0x2801:
+        takeFromPhysics(0);
+        break;
+    case 0x83B:
+    case 0x83C:
+        takeFromPhysics(4);
+        break;
+    case 0x838:
+        takeFromPhysics(0xFFFFFFFF);
+        break;
+    case 0x84B:
+    case 0x2802:
+    case 0x2803:
+    case 0x86B:
+        if (FieldAt<uint8_t>(g_pShell, 0x242)) {
+            if (!isInactive())
+                pongBallInstance_4980_g(g_phSimulatorPtr, ball->m_levelIndex, 0, 0, 0, 0);
+            hitFlags = 0xFFFFFFFF;
+        }
+        break;
+    case 16:
+        hitFlags = 28;
+        break;
+    case 42:
+        ball->m_bAllowActivation = 0;
+        break;
+    case 43:
+    case 0x381F:
+        ball->m_bAllowActivation = 1;
+        break;
+    case 0x3849:
+        if (!ball->m_bAllowActivation) {
+            ball->m_bAllowActivation = 1;
+            ball->ActivateBall(nullptr);
+        }
+        break;
+    default:
+        break;
+    }
 }
 
 /**
