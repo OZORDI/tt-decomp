@@ -9,7 +9,10 @@
 
 #include <cstdint>
 
+#include "game/data/gd_input_seq.hpp"
 #include "rage/at_array.hpp"
+#include "rage/io_mapper.hpp"
+#include "rage/net_callback.hpp"
 
 /** One button, 4 bytes. Values above 0x7F count as down, after the XOR with m_flip. */
 struct ButtonState {
@@ -22,27 +25,7 @@ struct ButtonState {
     float GetAxis() const;
 };
 
-/** Series of buttons that are looked for on a controller, see player_mgr.cpp. The first eight are for the zone. */
-struct ControllerUnk324 {
-    enum { kMaxEntries = 32, ENTERED = 8 };
-    struct Entry {
-        uint8_t  m_unk00[12];
-        uint32_t m_flags;       // +0x0C
-    };
-    uint8_t m_unk00[0x10];      // +0x00
-    Entry   m_entries[kMaxEntries];     // +0x10
-};
-
-/** An input sequence, 0x1C bytes in the original [vtable @ 0x82049890]. */
-struct gdInputSeq {
-    void*       m_pVtable;
-    const char* m_pName;        // +0x04
-    uint8_t     m_unk08[4];     // +0x08
-    int32_t     m_minFrames;    // +0x0C  not usable if either is more than the frames per second allow
-    int32_t     m_maxFrames;    // +0x10
-    uint8_t     m_unk14[8];     // +0x14
-};
-static_assert(sizeof(void*) != 4 || sizeof(gdInputSeq) == 0x1C, "gdInputSeq size");
+struct ControllerRecord;
 
 /** The sequences that turn on "in the zone"; there are kSetCount sets at *0x8271A390. */
 struct ControllerSequenceSet {
@@ -53,7 +36,43 @@ struct ControllerSequenceSet {
     gdInputSeq* m_pSequences[32] = {};  // +0x08
 };
 
-/** The meaning of the source numbers is not established: 6 goes with one bit, 8 and 9 with a number. */
+/** Watches a controller for a set of sequences. 0x21C bytes in the original. */
+struct ControllerSequences {
+    struct Entry {
+        enum Flag : uint32_t {
+            ON = 1,
+            STARTED = 2,        // follows gdInputSeq::m_isEnabled
+            USABLE = 4,         // the controller has the buttons of the sequence
+            ENTERED = 8         // in this frame
+        };
+
+        void Restart() {
+            m_time = 0.0f;
+            m_step = 0;
+        }
+        /** Goes on to the next step or back to the start. @ 0x8220D418 */
+        void Update(float seconds, const ControllerRecord& controller, const netCallback& callback);
+
+        uint32_t    m_flags;        // +0x00
+        gdInputSeq* m_pSequence;    // +0x04
+        float       m_time;         // +0x08  since the last step
+        int32_t     m_step;         // +0x0C
+    };
+    enum { kMaxSequences = 32 };
+
+    ControllerSequences();
+    void SetSequences(ControllerSequenceSet* set);
+    void Restart();
+
+    bool              m_isOn = true;        // +0x00
+    netCallback       m_onEntered;          // +0x04  the event is the sequence
+    ControllerRecord* m_pOwner = nullptr;   // +0x14
+    ControllerSequenceSet* m_pSet = nullptr;    // +0x18
+    Entry             m_entries[kMaxSequences]; // +0x1C  the first eight are for the zone
+};
+static_assert(sizeof(void*) != 4 || sizeof(ControllerSequences) == 0x21C, "ControllerSequences size");
+
+/** What feeds a button of a record, see rage::ioMapper. */
 struct ButtonBinding {
     int32_t  m_source;
     uint32_t m_code;
@@ -87,15 +106,11 @@ struct ControllerRecord {
         float m_time;                           // +0x08  set to that of the match when the training serves a ball
     };
     Unknown010* m_pUnk010 = nullptr;    // +0x010  always null
-    int32_t m_bindingCount = 0;     // +0x014
-    int32_t m_index = 0;            // +0x018  number of the controller
-    int32_t m_bindingSources[64];   // +0x01C
-    uint32_t m_bindingCodes[64];    // +0x11C
-    ButtonState* m_pBindingButtons[64];  // +0x21C
+    rage::ioMapper m_mapper;            // +0x014
     ButtonState* m_pButtons = nullptr;  // +0x31C
     uint16_t m_buttonCount = 0;     // +0x320
     uint16_t m_buttonCapacity = 0;  // +0x322
-    ControllerUnk324* m_pUnk324 = nullptr;  // +0x324
+    ControllerSequences* m_pSequences = nullptr;    // +0x324
 
     int RemapButton(int button) const;      // @ 0x821E0270
     bool IsButtonDown(int button) const;    // @ 0x821E04B0
@@ -105,19 +120,18 @@ struct ControllerRecord {
 };
 
 inline void ControllerRecord::SetBindings(int layout) {
-    m_bindingCount = 0;
+    m_mapper.m_count = 0;
     for (const ButtonBinding* binding = g_buttonLayouts[layout]; binding->m_button != -1; ++binding) {
-        const int32_t index = m_bindingCount;
-        m_bindingSources[index] = binding->m_source;
-        m_bindingCodes[index] = binding->m_code | 0xFF000000u;
-        m_pBindingButtons[index] = m_pButtons + binding->m_button;
-        ++m_bindingCount;
+        m_mapper.Add(binding->m_source, binding->m_code, m_pButtons + binding->m_button);
     }
 }
 
 /** rage::atSingleton<gdInputDataMgr>, object at *0x8271A31C  [vtable @ 0x8203CE94], 0xCAC bytes */
 struct ControllerRecords {
     virtual ~ControllerRecords() {}         // [0] @ 0x821E0A90 (deleting; the records: 0x821E0BA8)
+
+    /** Reads the controllers and looks for the sequences. @ 0x821E0B00 */
+    void Update();
 
     union {
         int32_t m_activeIndex;          // +0x04  controller the menus listen to

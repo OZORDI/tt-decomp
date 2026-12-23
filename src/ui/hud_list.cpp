@@ -20,7 +20,7 @@ const int kOpaque = 100;    // percent
 
 }  // namespace
 
-/** hudList::hudList @ 0x82304E58 | size: 0x138 */
+/** hudList::hudList @ 0x82304E58 | size: 0x138. 0x82304E48 is the constructor of an element of its lines. */
 hudList::hudList() {
     m_visibleLines = 0;
     m_bCloseRequested = false;

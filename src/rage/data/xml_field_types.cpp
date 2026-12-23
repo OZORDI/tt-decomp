@@ -296,7 +296,7 @@ void xmlNodeStructIntArray::Save(char* text, const void* field) const {
     WriteArray(text, static_cast<const ArrayField<int32_t>*>(field));
 }
 
-/** @ 0x821DC560 | size: 0xEC */
+/** @ 0x821DC560 | size: 0xEC. Gets the memory in 0x821DC490. */
 bool xmlNodeStructCharArray::Load(void* field, const char* text) const {
     auto* const array = static_cast<ArrayField<signed char>*>(field);
     rage_free(array->m_pElements);

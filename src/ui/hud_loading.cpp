@@ -39,7 +39,6 @@ extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_s
 extern "C" void pg_SleepYield(int milliseconds);                    // @ 0x82566C80
 extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
 extern "C" void phMaterialMgrImpl_UpdateActive(void* contexts);     // @ 0x8222AE20  updates the overlays
-extern void ControllerRecords_Update(ControllerRecords* records);   // @ 0x821E0B00
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
@@ -415,7 +414,7 @@ void hudLoadingScreen::UpdateThread() {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
     }
     SinglesNetworkClient_TickAll();
-    ControllerRecords_Update(g_pInputDataMgr);
+    g_pInputDataMgr->Update();
     {
         FlashLock lock(this);
         g_pSwfInput->Update();

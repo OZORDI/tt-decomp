@@ -406,7 +406,6 @@ set(SOURCES
     src/game/drill/practice_target.cpp
     src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
-    src/game/misc/cm_operators.cpp
     src/game/misc/cm_camera_factories.cpp
     src/game/level/lvl_level.cpp
     src/game/level/lvl_level_mgr.cpp
@@ -774,6 +773,8 @@ set(SOURCES
     src/ui/hud_controller.cpp
     src/ui/hud_credits.cpp
     src/ui/hud_dialog.cpp
+    src/ui/console_banner.cpp
+    src/ui/flash_setup.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_flash_draw.cpp
     src/ui/hud_leaderboard.cpp

@@ -202,7 +202,11 @@ void gdStatsMgr::CreateMatchGroups(PlayerStats& stats) {
 // Saved game
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdStatsMgr::AllocateProfile @ 0x821E1E40 | size: 0x328 */
+/**
+ * gdStatsMgr::AllocateProfile @ 0x821E1E40 | size: 0x328
+ *
+ * Makes the array of groups in 0x821E76E8; 0x821E0CE8 is the destructor of a group.
+ */
 void gdStatsMgr::AllocateProfile(int controller) {
     gdStatsProfile& profile = m_profiles[controller];
 

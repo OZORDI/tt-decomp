@@ -107,8 +107,6 @@ const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera gra
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
 void* lbl_82606600 = NULL;  // @ 0x82606600
 TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
-uint8_t lbl_8260660D = 0;  // @ 0x8260660D
-TT_SAME_OBJECT(g_flashLoadUnk1C, lbl_8260660D);
 void* g_pLightShaftMgr = NULL;  // @ 0x82606684
 void* g_pLightGlowMgr = NULL;  // @ 0x82606688
 void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager

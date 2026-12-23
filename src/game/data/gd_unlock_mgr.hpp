@@ -103,7 +103,7 @@ extern gdUnlockMgr* g_pUnlockMgr;           // @ 0x8271A34C
 struct CheatState {
     bool m_bEntered;                    // +0x00
     bool m_bAllowsUnlocks;              // +0x01
-    int32_t m_sequence;                 // +0x04  of the buttons, a position in ControllerUnk324::m_entries
+    int32_t m_sequence;                 // +0x04  of the buttons, a position in ControllerSequences::m_entries
 };
 enum { CHEAT_EVERYTHING_UNLOCKED = 0, CHEAT_COUNT = 12 };
 extern CheatState lbl_825C5EC8[CHEAT_COUNT];                // @ 0x825C5EC8

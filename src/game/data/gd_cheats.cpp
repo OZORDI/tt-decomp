@@ -19,10 +19,10 @@ gdCheatMgr* g_pCheatMgr = nullptr;              // @ 0x8271A368
 void gdCheatMgr::CheckCheats(int controller) {
     constexpr int kTargetData = 0x80;
 
-    const ControllerUnk324* const sequences = g_pInputDataMgr->m_records[controller].m_pUnk324;
+    const ControllerSequences* const sequences = g_pInputDataMgr->m_records[controller].m_pSequences;
     for (int cheat = 0; cheat < CHEAT_COUNT; ++cheat) {
         CheatState& state = lbl_825C5EC8[cheat];
-        if (sequences == nullptr || !(sequences->m_entries[state.m_sequence].m_flags & ControllerUnk324::ENTERED)) {
+        if (sequences == nullptr || !(sequences->m_entries[state.m_sequence].m_flags & ControllerSequences::Entry::ENTERED)) {
             continue;
         }
         rage_debugLog("Cheat[ %d ] %s by User[ %d ]!", cheat, state.m_bEntered ? "Deactivated" : "Activated", controller);

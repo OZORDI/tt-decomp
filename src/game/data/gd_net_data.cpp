@@ -84,7 +84,7 @@ void gdNetDataFile::AddNodeTypes() {
     m_tree.AddNodeType<gdNetData>("gdNetData");    // creator @ 0x821F0030
 }
 
-/** gdNetDataFile::OnLoaded @ 0x821F02D8 | size: 0x98 */
+/** gdNetDataFile::OnLoaded @ 0x821F02D8 | size: 0x98. Adds in 0x821F0578, a copy of atArray::Append. */
 void gdNetDataFile::OnLoaded() {
     CollectAssets(*this, TYPE_NET);
 }
