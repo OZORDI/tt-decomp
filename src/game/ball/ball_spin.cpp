@@ -265,7 +265,7 @@ void fxBallSpin::OnAdded() {
         m_isShown[frame] = false;
     if (const pongBallInstance* const ball = Ball()) {
         for (int row = 0; row < 4; ++row)
-            m_frameMatrices[frame][row] = (&FieldAt<vec3>(ball, 0x10))[row];
+            m_frameMatrices[frame][row] = ball->Rows()[row];
     }
     m_frameFade[frame]              = m_fade;
     m_unkD0[frame]                  = BallPrediction()->m_initialAngularVelocity;
@@ -322,7 +322,7 @@ void fxBallSpinTex::Update() {
         const vec3& shotAxis = shot->m_spinAxis;
         if (shotAxis.x < 0.0f)
             spin.y *= -1.0f;
-        const vec3 ballPosition = FieldAt<vec3>(ball, 0x40);
+        const vec3 ballPosition = ball->Position();
         const vec3 position = {spin.x + ballPosition.x, spin.y + ballPosition.y, spin.z + ballPosition.z,
                                spin._pad + ballPosition._pad};
         if (!(Dot(ballPosition, ballPosition) < kTooLargeSq))

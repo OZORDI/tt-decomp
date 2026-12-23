@@ -133,7 +133,7 @@ void RecordBall(gdReplayMgr* replay) {
         std::memcpy(&point.m_blended, &collider->m_matrix.row[3], sizeof(point.m_blended));
         std::memcpy(&point.m_stepped, &collider->m_angVelocity, sizeof(point.m_stepped));
     } else {
-        point.m_blended = ball->m_position;
+        point.m_blended = ball->Position();
         point.m_stepped = {};
     }
     replay->RecordBallPoint(&point);

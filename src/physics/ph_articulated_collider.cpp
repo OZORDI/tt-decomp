@@ -173,7 +173,7 @@ void phArticulatedCollider::Update(float timeStep) {
 void phArticulatedCollider::CollideWithItself() {
     const void* instance = phGuestPtr(m_pInstance);
     const phBoundCompositeLayout* composite =
-        static_cast<const phBoundCompositeLayout*>(phInst_GetBound(instance));
+        static_cast<const phBoundCompositeLayout*>(static_cast<const phInst*>(instance)->Bound());
     const phMat44* lastMatrices = phGuestPtr<const phMat44>(composite->m_pLastChildMatrices);
     const phMat44* matrices = phGuestPtr<const phMat44>(composite->m_pChildMatrices);
 
@@ -213,7 +213,7 @@ void phArticulatedCollider::CollideWithItself() {
         const bool isSwapped = impacts.m_pBound[0] != boundA;
         for (int j = impacts.m_firstOfPair; j < impacts.m_count; j++) {
             phImpact* impact = &impacts.m_impacts[j];
-            phImpact_ToWorld(reinterpret_cast<phImpactLayout*>(impact), &FieldAt<phMat44>(instance, 0x10));
+            phImpact_ToWorld(reinterpret_cast<phImpactLayout*>(impact), &static_cast<const phInst*>(instance)->m_matrix);
             impact->m_pInst[0] = m_pInstance;
             impact->m_pInst[1] = m_pInstance;
             impact->m_part[0] = isSwapped ? componentB : componentA;
@@ -352,7 +352,7 @@ void phArticulatedCollider::MoveToRoot() {
 
 /** phArticulatedCollider::LinkOfComponent (E668) @ 0x8224E668 | size: 0x70 */
 int phArticulatedCollider::LinkOfComponent(int component) const {
-    void* bound = phInst_GetBound(phGuestPtr(m_pInstance));
+    void* bound = phGuestPtr<const phInst>(m_pInstance)->Bound();
     void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     return m_componentLink[phBoundComposite_ChildOfPart(composite, component)];
 }
@@ -469,7 +469,7 @@ void phArticulatedCollider::ApplyLevelGravity() {
 
 /** phArticulatedCollider::ApplyDamping @ 0x8224F228 | size: 0x648 | slot 23 — on each link */
 void phArticulatedCollider::ApplyDamping(float timeStep) {
-    const phArchetype* archetype = phInst_GetArchetype(phGuestPtr(m_pInstance));
+    const phArchetype* archetype = phGuestPtr<const phInst>(m_pInstance)->Archetype();
     if (!archetype->HasDamping()) {
         return;
     }
@@ -517,7 +517,7 @@ void phArticulatedCollider::ApplyAngAccelerationY(float acceleration) {
 
 /** phArticulatedCollider::ApplyForce @ 0x8224FA98 | size: 0xF4 | slot 31 — also notifies the instance */
 void phArticulatedCollider::ApplyForce(const phVec4* force, const phVec4* point, int component) {
-    phGuestVCall<16>(phGuestPtr(m_pInstance), force, point, component);
+    phGuestPtr<phInst>(m_pInstance)->OnForce(force, point, component);
     alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     phLinkForce* total = &ComponentLink(component)->m_force;
     phAdd3(&total->m_angular, phCross3(offset, *force));
@@ -526,7 +526,7 @@ void phArticulatedCollider::ApplyForce(const phVec4* force, const phVec4* point,
 
 /** phArticulatedCollider::ApplyForceAtCenter @ 0x8224FB90 | size: 0xCC | slot 32 — on the root link */
 void phArticulatedCollider::ApplyForceAtCenter(const phVec4* force) {
-    phGuestVCall<16>(phGuestPtr(m_pInstance), force, &kZero, 0);
+    phGuestPtr<phInst>(m_pInstance)->OnForce(force, &kZero, 0);
     phLinkForce* total = &Body()->Link(0)->m_force;
     phAdd3(&total->m_angular, phCross3(kZero, *force));
     total->m_linear = total->m_linear + *force;
@@ -552,7 +552,7 @@ void phArticulatedCollider::ApplyImpulse(const phVec4* impulse, const phVec4* po
 
 /** phArticulatedCollider::ApplyImpulseAtCenter @ 0x8224FC60 | size: 0xCC | slot 35 — on the root link */
 void phArticulatedCollider::ApplyImpulseAtCenter(const phVec4* impulse) {
-    phGuestVCall<15>(phGuestPtr(m_pInstance), impulse, &kZero, 0);
+    phGuestPtr<phInst>(m_pInstance)->OnImpulse(impulse, &kZero, 0);
     phLinkForce* total = &Body()->Link(0)->m_impulse;
     phAdd3(&total->m_angular, phCross3(kZero, *impulse));
     total->m_linear = total->m_linear + *impulse;

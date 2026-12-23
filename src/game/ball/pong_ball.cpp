@@ -19,21 +19,12 @@
 
 using namespace pongGuest;
 
-namespace {
-
-constexpr uint32_t kBallVtable          = 0x8205700C;
-constexpr uint32_t kBallVtableB         = 0x82057094;
-constexpr uint32_t kBaseVtableB         = 0x82027B34;
-constexpr uint32_t kDatBaseVtable       = 0x820276C4;
-
-}  // namespace
+constexpr uint32_t kDatBaseVtable = 0x820276C4;
 
 extern void* g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection; its corrected queue predicts the ball
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
 
-extern "C" void rage_free(void* memory);                                     // @ 0x820C00C0
-extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
 extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 
 namespace {
@@ -49,35 +40,10 @@ bool IsOnSideOf(int slot, float z) {
 
 }  // namespace
 
-/** pongBallInstance::DeletingDestructor @ 0x8227F990 | size: 0x98 */
-pongBallInstance* pongBallInstance::DeletingDestructor(int flags) {
-    m_pVtable  = kBallVtable;
-    m_pVtableB = kBallVtableB;
+/** pongBallInstance::~pongBallInstance @ 0x8227F990 | size: 0x98. The entry of the message sink is 0x82280890. */
+pongBallInstance::~pongBallInstance() {
     if (m_pAudio != 0)
         CallVirtual(GuestPtr<void>(m_pAudio), 0, 1);
-
-    m_pVtableB = kBaseVtableB;
-    pongCreatureInst_Cleanup(this);
-    if (flags & 1)
-        rage_free(this);
-    return this;
-}
-
-/** pongBallInstance::DestructorThunk @ 0x82280890 | size: 0x8 — entry for the base at +0x50 */
-pongBallInstance* pongBallInstance::DestructorThunk(void* baseB, int flags) {
-    return reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50)
-        ->DeletingDestructor(flags);
-}
-
-/** pongBallInstance::GetLastMatrix @ 0x82280028 | size: 0x8 */
-vec3* pongBallInstance::GetLastMatrix() {
-    return m_lastMatrix;
-}
-
-/** pongBallInstance::SetLastMatrix @ 0x82280030 | size: 0x40 */
-void pongBallInstance::SetLastMatrix(const vec3* matrix) {
-    for (int row = 0; row < 4; ++row)
-        m_lastMatrix[row] = matrix[row];
 }
 
 /**
@@ -85,32 +51,27 @@ void pongBallInstance::SetLastMatrix(const vec3* matrix) {
  *
  * Velocity of the oldest predicted snapshot, zero without a prediction.
  */
-void pongBallInstance::GetVelocity(vec3* outVelocity) {
+void pongBallInstance::GetVelocity(phVec4* out) {
     auto& prediction = Prediction();
-    *outVelocity = prediction.m_count > 0 ? prediction.At(0).m_velocity : vec3{};
+    reinterpret_cast<vec3&>(*out) = prediction.m_count > 0 ? prediction.At(0).m_velocity : vec3{};
 }
 
-/** pongBallInstance::GetAngularVelocity @ 0x8227FFB0 | size: 0x78 — see GetVelocity */
-void pongBallInstance::GetAngularVelocity(vec3* outVelocity) {
+/** pongBallInstance::GetAngVelocity @ 0x8227FFB0 | size: 0x78 — see GetVelocity */
+void pongBallInstance::GetAngVelocity(phVec4* out) {
     auto& prediction = Prediction();
-    *outVelocity = prediction.m_count > 0 ? prediction.At(0).m_angularVelocity : vec3{};
-}
-
-/** pongBallInstance::OnEnter @ 0x822C90D0 | size: 0x10 — calls slot 16, which is empty for the ball */
-void pongBallInstance::OnEnter() {
-    CallVirtual(this, 16);
+    reinterpret_cast<vec3&>(*out) = prediction.m_count > 0 ? prediction.At(0).m_angularVelocity : vec3{};
 }
 
 /**
  * pongBallInstance::PrepareForActivation @ 0x8227FA28 | size: 0x20
  *
  * The simulator asks this before it activates the instance. Returns null, which
- * refuses, unless the last three arguments are all zero. They come from the
- * caller of phSimulator::Activate; the first is the context of the hit.
+ * refuses, if something has hit the ball.
  */
-pongBallInstance* pongBallInstance::PrepareForActivation(void* /*outCollider*/, uint32_t unk1,
-                                                         uint32_t unk2, uint32_t unk3) {
-    return unk1 == 0 && unk2 == 0 && unk3 == 0 ? this : nullptr;
+rage::phInst* pongBallInstance::PrepareForActivation(uint32_t* /*outCollider*/, const rage::phImpactList* impacts,
+                                                     const rage::phImpact* impact,
+                                                     const rage::phContact* contacts) {
+    return impacts == nullptr && impact == nullptr && contacts == nullptr ? this : nullptr;
 }
 
 /**
@@ -125,7 +86,7 @@ pongBallCollision pongBallInstance::ClassifyCollision(uint32_t otherTypeFlags, i
     pongBallCollision collision = BALL_HIT_UNKNOWN;
     const char* message = nullptr;
     if (otherTypeFlags & 1) {
-        if (IsOnSideOf(0, m_position.z)) {
+        if (IsOnSideOf(0, Position().z)) {
             collision = BALL_HIT_PADDLE_A;
             message   = "Ball collided with Paddle A";
         } else {
@@ -153,7 +114,7 @@ pongBallCollision pongBallInstance::ClassifyCollision(uint32_t otherTypeFlags, i
 }
 
 /**
- * pongBallInstance::ProcessCollision @ 0x8227FA48 | size: 0x364
+ * pongBallInstance::OnImpacts @ 0x8227FA48 | size: 0x364
  *
  * Slot 24, called with the contacts of a hit. An unexpected collision (player
  * or unknown) hands the ball over to the physics. Table hits send message 1 or
@@ -162,7 +123,8 @@ pongBallCollision pongBallInstance::ClassifyCollision(uint32_t otherTypeFlags, i
  * played for everything but the paddles, and like the net's reaction and the
  * table messages only without a prediction.
  */
-void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
+void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /*other*/) {
+    auto* const impacts = reinterpret_cast<pongImpactList*>(impactList);
     const pongImpact& impact = impacts->m_impacts[0];
     const pongImpact& last   = impacts->m_impacts[impacts->m_count - 1];
     const auto instanceOf = [&](int index) {
@@ -173,7 +135,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
     uint32_t other = instanceOf(0);
     int32_t part   = impact.m_part[0];
     const rage::phMaterial* material = impacts->GetMaterial(0, true);
-    if (GuestPtr<void>(other) == this) {
+    if (GuestPtr<rage::phInst>(other) == this) {
         other    = instanceOf(1);
         part     = impact.m_part[1];
         material = impacts->GetMaterial(0, false);
@@ -242,7 +204,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
             nop_8240E6D0("got a material that isn't a pongSurface::PONG_MATERIAL material: %s", name);
         }
     }
-    GuestPtr<pongBallAudio>(m_pAudio)->PreImpact(impactSquared, collision, &m_position, soundIndex);
+    GuestPtr<pongBallAudio>(m_pAudio)->PreImpact(impactSquared, collision, &Position(), soundIndex);
 }
 
 /**
@@ -258,13 +220,13 @@ void pongBallInstance::HandleNetCollision() {
     if (const rage::phCollider* collider = ActiveCollider(m_levelIndex))
         velocity = AsVec3(collider->m_velocity);
     else
-        CallVirtual(this, 4, &velocity);
+        GetVelocity(reinterpret_cast<phVec4*>(&velocity));
 
-    const float sum = CallVirtual<vec3*>(this, 2)[3].z + velocity.z;
+    const float sum = GetLastMatrix()->row[3].z + velocity.z;
     if (!(std::fabs(sum) > 1e-12f))  // @ 0x82079C58
         return;
 
-    const float time = std::fabs(CallVirtual<vec3*>(this, 2)[3].z / sum) * frameTime;
+    const float time = std::fabs(GetLastMatrix()->row[3].z / sum) * frameTime;
     if (FieldAt<uint8_t>(g_pShell, 0x240))
         return;
     lvlTable* const table = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
@@ -274,36 +236,35 @@ void pongBallInstance::HandleNetCollision() {
     constexpr float kVelocityScale = 1.5f;  // @ 0x825C9C8C
     velocity = { velocity.x * kVelocityScale, velocity.y * kVelocityScale,
                  velocity.z * kVelocityScale, velocity._pad * kVelocityScale };
-    table->HitNet(time, m_position, velocity);
+    table->HitNet(time, Position(), velocity);
 }
 
 /**
- * pongBallInstance::HandleMessage @ 0x822803F0 | size: 0x4A0 (was pongBallInstance_rtti_7094_1)
+ * pongBallInstance::OnMessage @ 0x822803F0 | size: 0x4A0 (was pongBallInstance_rtti_7094_1)
  *
  * Slot 1 of the vtable at +0x50. Many messages only set what the ball can hit:
  * the bits are the values of pongBallCollision.
  */
-void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
-    auto* const ball = reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50);
-    uint32_t& hitFlags = rage::phInst_GetArchetype(ball)->m_includeFlags;
-    const auto isInactive = [ball] {
-        return LevelState(ball->m_levelIndex) == rage::PH_LEVEL_ACTIVE;
+void pongBallInstance::OnMessage(const pongMessage* message) {
+    uint32_t& hitFlags = Archetype()->m_includeFlags;
+    const auto isInactive = [this] {
+        return LevelState(m_levelIndex) == rage::PH_LEVEL_ACTIVE;
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
-            rage::phSimulator_Current()->Deactivate(ball->m_levelIndex);
+            rage::phSimulator_Current()->Deactivate(m_levelIndex);
         hitFlags = flags;
     };
-    switch (*message) {
+    switch (message->m_id) {
     case 7:
-        ball->HandleNetCollision();
-        ball->m_netHitFrame = g_frameNumber;
+        HandleNetCollision();
+        m_netHitFrame = g_frameNumber;
         break;
     case 1:
-        ball->m_tableHitFrame[0] = g_frameNumber;
+        m_tableHitFrame[0] = g_frameNumber;
         break;
     case 2:
-        ball->m_tableHitFrame[1] = g_frameNumber;
+        m_tableHitFrame[1] = g_frameNumber;
         break;
     case 17:
         hitFlags &= ~4u;
@@ -335,7 +296,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     case 0x86B:
         if (FieldAt<uint8_t>(g_pShell, 0x242)) {
             if (!isInactive())
-                rage::phSimulator_Current()->Activate(ball->m_levelIndex, 0, 0, 0, 0);
+                rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;
         }
         break;
@@ -343,16 +304,16 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
         hitFlags = 28;
         break;
     case 42:
-        ball->m_bAllowActivation = 0;
+        m_bAllowActivation = 0;
         break;
     case 43:
     case 0x381F:
-        ball->m_bAllowActivation = 1;
+        m_bAllowActivation = 1;
         break;
     case 0x3849:
-        if (!ball->m_bAllowActivation) {
-            ball->m_bAllowActivation = 1;
-            ball->ActivateBall(nullptr);
+        if (!m_bAllowActivation) {
+            m_bAllowActivation = 1;
+            ActivateBall(nullptr);
         }
         break;
     default:
@@ -380,8 +341,8 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     rage::phCollider* collider = ActiveCollider(m_levelIndex);
     collider->TakeInstanceMotion();
 
-    const vec3 position = m_position;
-    const vec3& last    = CallVirtual<vec3*>(this, 2)[3];
+    const vec3 position = Position();
+    const vec3& last    = reinterpret_cast<const vec3&>(GetLastMatrix()->row[3]);
     const vec3 velocity = {
         (position.x - last.x) * g_cm_frameRate,
         (position.y - last.y) * g_cm_frameRate,

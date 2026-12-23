@@ -33,7 +33,7 @@ extern float g_extraNetHeight;                  // @ 0x826064B8
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 
 extern "C" void rage_free(void* memory);        // @ 0x820C00C0
-extern "C" void* CreateSimplePhysicsInstance(void* physics, void* instance);   // @ 0x8227F810
+extern "C" void* CreateSimplePhysicsInstance(void* physics, rage::phInst* instance);   // @ 0x8227F810
 
 sysParam g_forceFloorDrawOption("forcefloordraw");       // @ 0x825CB96C
 
@@ -123,9 +123,7 @@ lvlLevel::~lvlLevel() {
     if (m_pPieces != nullptr) {
         for (int i = 0; i < m_pieceCount; ++i) {
             // The piece deletes the object again.
-            if (void* const object = phGuestPtr(m_pPieces[i]->m_pObject)) {
-                phGuestVCall<2, void, uint32_t>(object, 1);
-            }
+            delete phGuestPtr<phDemoObject>(m_pPieces[i]->m_pObject);
             delete m_pPieces[i];
         }
     }
@@ -259,7 +257,7 @@ void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic
 
 /** lvlTableTop::CreateFixedObject @ 0x82241E88 | size: 0x40 */
 void lvlTableTop::CreateFixedObject() {
-    m_pObject = AddressOf(CreateSimplePhysicsInstance(g_physicsSystem, phGuestPtr(m_pInstance)));
+    m_pObject = AddressOf(CreateSimplePhysicsInstance(g_physicsSystem, phGuestPtr<rage::phInst>(m_pInstance)));
 }
 
 /**
