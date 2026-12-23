@@ -702,6 +702,27 @@ bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const p
 }
 
 /**
+ * phPlane_IntersectRay @ 0x8223E120 | size: 0x70
+ *
+ * How far along `direction` a point in front of the plane (normal and distance) reaches it. That is negative
+ * if the point moves away. False if it is behind the plane or moves parallel to it. The last argument is only
+ * stored.
+ */
+bool phPlane_IntersectRay(const phVec4* start, const phVec4* direction, const phVec4* plane, float* outDistance,
+                          bool /*unused*/) {
+    const float height = phDot3(*plane, *start) - plane->w;
+    if (height < 0.0f) {
+        return false;
+    }
+    const float approach = phDot3(*direction, *plane);
+    if (approach == 0.0f) {
+        return false;
+    }
+    *outDistance = -(height / approach);
+    return true;
+}
+
+/**
  * @ 0x8223E190 | size: 0x30C
  *
  * Tests a capsule, given by its axis and radius, against the edge of a polygon

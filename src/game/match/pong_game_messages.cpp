@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/network/pong_match_properties.hpp"
 #include "pong_game_internal.hpp"
 
 #include "../audio/pong_audio_manager.hpp"

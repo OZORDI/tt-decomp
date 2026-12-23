@@ -19,20 +19,30 @@ extern "C" uint32_t g_currentResourceMapSlot;         // @ 0x825F5AA8  0 = not a
 
 namespace rage {
 
-/** Says where the segments of a resource were loaded. The part of datResource that is used so far. */
+/** Says where the segments of a resource were loaded. */
 struct ResourceMap {
+    /** For a resource in one segment. It is the current one of this thread as long as it exists. @ 0x82188190 */
+    ResourceMap(void* resource, uint32_t fileBase, uint32_t size);
+    ~ResourceMap();    // @ 0x82188220
+    ResourceMap(const ResourceMap&) = delete;
+    ResourceMap& operator=(const ResourceMap&) = delete;
+
     uint32_t m_begin;        // +0x00  where the resource is now
     uint32_t m_fileBase;     // +0x04  address the file was saved for
     uint32_t m_offsets[16];  // +0x08  per segment: what to add to an address
     uint32_t m_size;         // +0x48
     uint32_t m_segmentSize;  // +0x4C
+    ResourceMap* m_previous;  // +0x50  the one that was current before
 
     /** The resource that this thread is loading, or null. */
     static const ResourceMap* GetCurrent() {
+        return static_cast<const ResourceMap*>(KeTlsGetValue(GetCurrentSlot()));
+    }
+    static uint32_t GetCurrentSlot() {
         if (g_currentResourceMapSlot == 0) {
             g_currentResourceMapSlot = KeTlsAlloc();
         }
-        return static_cast<const ResourceMap*>(KeTlsGetValue(g_currentResourceMapSlot));
+        return g_currentResourceMapSlot;
     }
 
     bool Contains(const void* pointer) const {
@@ -72,8 +82,10 @@ struct ResourceMap {
             pointer = reinterpret_cast<T*>(static_cast<uintptr_t>(address + GetOffset(address)));
         }
     }
+    /** The name that the Flash code uses. */
+    template <class T>
+    void Fix(T*& pointer) const { Fixup(pointer); }
 };
-static_assert(sizeof(ResourceMap) == 0x50, "ResourceMap");
 
 template <typename T>
 void Relocate(T*& pointer, const ResourceMap& map) {

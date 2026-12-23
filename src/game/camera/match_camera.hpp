@@ -55,8 +55,14 @@ public:
         rage::cmTuningDiff* m_pStomp = nullptr;
     };
 
-    /** The tilt of the "swing camera", which rises, holds and falls. The message handler at 0x82166678 starts it. */
+    /** The tilt of the "swing camera", which rises, holds and falls after a hard hit. */
     struct Tilt {
+        /** Starts it, or lets it rise again from where it is. Expanded inline in the original. */
+        void Start();
+        /** Ends it and prepares the next one. Expanded inline in the original. */
+        void Prepare();
+        /** Takes the two values for the shot in use. @ 0x8216CF48 */
+        void LoadValues();
         /** Expanded inline in the original. */
         float GetValue() const;
 
@@ -67,6 +73,19 @@ public:
         float m_holdTime = 0.0f;                          // +0x10
         float m_fallTime = 0.0f;                          // +0x14
         float m_time = 0.0f;                              // +0x18
+    };
+
+    /** The shift of the "swing camera" to one side, to follow the player at the near end. */
+    struct SideShift {
+        /**
+         * Starts it if a ball at this place, with this velocity, will reach the player's end of the table.
+         * Both are x and z. @ 0x8216C820
+         */
+        bool Start(const float* pPosition, const float* pVelocity, bool isCameraPosZ);
+
+        bool m_isEnabled = false;                         // +0x00
+        bool m_state = false;                             // +0x01  the direction
+        bool m_isServe = false;                           // +0x02
     };
 
     explicit CMtoCSAdapter(pongCMCamera* pCamera);        //      @ 0x8216EE68
@@ -138,9 +157,7 @@ public:
     float               m_ballPathBearing = 0.0f;         // +0x1C0
     rage::cmVec4        m_inlinePosition;                 // +0x1D0
     rage::cmVec4        m_inlineLookAt;                   // +0x1E0
-    bool                m_isSideShiftEnabled = false;     // +0x1F0
-    bool                m_sideShiftState = false;         // +0x1F1
-    bool                m_isSideShiftServe = false;       // +0x1F2
+    SideShift           m_sideShift;                      // +0x1F0
     int32_t             m_rallyCount = 0;                 // +0x1F4
     uint32_t            m_unk1F8[2] = {};                 // +0x1F8
     bool                m_isTossing[2] = {};              // +0x200

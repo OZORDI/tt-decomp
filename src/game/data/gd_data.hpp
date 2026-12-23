@@ -78,17 +78,6 @@ struct gdAttributeBuffer {
     virtual ~gdAttributeBuffer();                  // [0] @ 0x82215c80
 };
 
-// ── gdAudData  [vtable @ 0x8204BC2C] ──────────────────────────
-struct gdAudData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAudData();                  // [0] @ 0x82217580
-    virtual void IsType();              // [20] @ 0x82217690 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x822176d8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x822175f8 (was PostLoadChildren)
-};
-
 // ── gdDrillServingData  [vtable @ 0x820410C4] ──────────────────────────
 // Confirmed methods: PostLoadProperties
 struct gdDrillServingData {
@@ -136,18 +125,6 @@ struct gdInputSeq {
 
     // ── virtual methods ──
     virtual ~gdInputSeq();                  // [0] @ 0x8220d260
-};
-
-// ── gdMovieData  [vtable @ 0x82075FB4] ──────────────────────────
-struct gdMovieData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdMovieData();                  // [0] @ 0x8240aff0
-    virtual void PostLoadProperties();  // [2] @ 0x8240b168 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x8240afa8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8240b058 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x82305a78 (was PostLoadChildren)
 };
 
 namespace gdMovieDataInner {
@@ -200,28 +177,6 @@ struct gdOptionsValues {
 };
 
 // gdPatternBank and gdPatternSet are in game/camera/gd_pattern_set.hpp.
-
-// ── gdPlyrAttr  [vtable @ 0x82049F1C] ──────────────────────────
-struct gdPlyrAttr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPlyrAttr();                  // [0] @ 0x8220da58
-    virtual void IsType();              // [20] @ 0x8220dbe0 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8220dc28 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8220dab8 (was PostLoadChildren)
-};
-
-// ── gdPlyrLimits  [vtable @ 0x82049F84] ──────────────────────────
-struct gdPlyrLimits {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPlyrLimits();                  // [0] @ 0x8220e150
-    virtual void IsType();              // [20] @ 0x8220e3a0 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8220e3e8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8220e328 (was PostLoadChildren)
-};
 
 // ── gdProfileOptionsValues  [vtable @ 0x8204A57C] ──────────────────────────
 struct gdProfileOptionsValues {

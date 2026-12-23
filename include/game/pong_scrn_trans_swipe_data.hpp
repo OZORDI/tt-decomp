@@ -53,5 +53,5 @@ static_assert(offsetof(SwipePattern, m_reserved48) == 0x48);
 static_assert(sizeof(SwipePattern) * SWIPE_PATTERN_COUNT == 0x550);
 
 extern "C" {
-extern SwipePattern g_swipePatterns[SWIPE_PATTERN_COUNT];
+extern SwipePattern g_swipePatterns[SWIPE_PATTERN_COUNT];  // @ 0x825D09A0
 }

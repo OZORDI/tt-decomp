@@ -31,9 +31,19 @@ struct netRoundRobinData {
 
         bool IsFinished() const { return (m_flags & kIsFinished) != 0; }
         /** 0 or 1, -1 if the player does not play here. Inlined in the original. */
-        int  FindSide(int player) const;
+        int  FindSide(int player) const {
+            if (m_players[0] == player) {
+                return 0;
+            }
+            return m_players[1] == player ? 1 : -1;
+        }
         /** @ 0x82211160 */
         void SetPoints(int player, const int32_t* points, int pointCount, int32_t gamesWon);
+
+        /** @ 0x82211200 */
+        void GetPoints(int player, int32_t (&points)[kMaxGames]) const;
+        /** The games before the first one without points. @ 0x82211298 */
+        int  GetGameCount() const;
 
         char    m_label[4];                 // +0x00  "round-match", for example "2-1"
         int8_t  m_index;                    // +0x04  0..27, -1 when unused
@@ -89,7 +99,14 @@ struct netRoundRobinData {
     /** Index of the winner, -1 for a tie or before the end. @ 0x82210E48 */
     int32_t GetWinner() const;
     /** Null if there is no such player. Inlined in the original. */
-    const Player* FindPlayer(int index) const;
+    const Player* FindPlayer(int index) const {
+        for (int i = 0; i < m_playerCount; ++i) {
+            if (m_players[i].m_index == index) {
+                return &m_players[i];
+            }
+        }
+        return nullptr;
+    }
 
     Match* GetRound(int round) { return m_matches + round * kMaxMatchesPerRound; }
 

@@ -8,6 +8,7 @@
  */
 
 #include "ai_player.hpp"
+#include "../camera/match_camera.hpp"
 #include "pong_player_internal.hpp"
 
 #include "../audio/pong_audio_manager.hpp"
@@ -35,7 +36,6 @@ extern void*       g_pOptionsData;           // @ 0x8271A364
 extern void*       g_pPongNet;               // @ 0x8271A328
 
 extern bool pongInlineCinematics_IsRunning(const void* cinematics);               // @ 0x8216EA00
-extern void Camera_LoadPlayerTableValues(void* object);                           // @ 0x8216CF48
 extern int32_t phBoundCapsule_7D90_g(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
 extern void pg_7BD0_g(void* activeCamera, int32_t shot);                          // @ 0x821E7BD0  changes to a camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
@@ -211,7 +211,8 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
     if (pongPlayer_IsCameraChangePressed(player)) {
         shot = NextCameraShot(shot);
         pg_7BD0_g(g_pMatchConfig, shot);
-        Camera_LoadPlayerTableValues(static_cast<uint8_t*>(ReadGuestPtr<void>(g_pCameraMgr, 0x30)) + 0x1190);
+        reinterpret_cast<CMtoCSAdapter::Tilt*>(static_cast<uint8_t*>(ReadGuestPtr<void>(g_pCameraMgr, 0x30)) + 0x1190)
+            ->LoadValues();
         pongAudioManager* const audio = static_cast<pongAudioManager*>(g_pAudioManager);
         audio->Play2dSound("HUD:CAMERA_CHANGE", ReadGuestPtr<rage::audControlGroup>(audio, 0x38), 0, 1.0f, 0.0f);
         isPlayerShot = IsPlayerShot(shot);

@@ -5,6 +5,32 @@
 
 #include "resource_map.hpp"
 
+extern "C" uint32_t KeTlsSetValue(uint32_t dwTlsIndex, void* lpTlsValue);  // @ 0x8258622C
+
+/** Number of maps that exist, not read by the code that is known. */
+int32_t g_resourceMapCount = 0;  // @ 0x826025FC
+
+namespace rage {
+
+/** ResourceMap::ResourceMap @ 0x82188190 | size: 0x90 */
+ResourceMap::ResourceMap(void* resource, uint32_t fileBase, uint32_t size)
+    : m_begin(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(resource))), m_fileBase(fileBase), m_size(size) {
+    constexpr uint32_t kOneSegment = 0x7FFFFFFF;
+    m_previous = const_cast<ResourceMap*>(GetCurrent());
+    KeTlsSetValue(GetCurrentSlot(), this);
+    m_offsets[0] = m_begin - fileBase;
+    m_segmentSize = kOneSegment;
+    ++g_resourceMapCount;
+}
+
+/** ResourceMap::~ResourceMap @ 0x82188220 | size: 0x60 */
+ResourceMap::~ResourceMap() {
+    KeTlsSetValue(GetCurrentSlot(), m_previous);
+    --g_resourceMapCount;
+}
+
+}  // namespace rage
+
 /** snListNode_Init @ 0x82121B00 | size: 0xF4 */
 void snListNode_Init(void* pointerField) {
     using rage::ResourceMap;

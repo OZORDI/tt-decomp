@@ -9,18 +9,13 @@
 
 #include <cstring>
 
+#include "game/data/gd_unlock_conditions.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 
-extern void game_E848(void* unlocks, int controller, int group, const char* name, int value,
-                      int force);                                       // @ 0x821EE848
-extern void atSingleton_E9F8_w(void* unlocks, int reason);              // @ 0x821EE9F8
-extern void util_94B8(void* fade, int unk1, int unk2, const void* rectA, const void* rectB);  // @ 0x823794B8
-
-extern void* g_pUnlockMgr;                      // @ 0x8271A34C  unlock manager
 extern void* lbl_826063A4;                      // @ 0x826063A4  not identified; flag at +0x220
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-extern const uint8_t g_defaultViewportRect[16]; // @ 0x8261A0C0  zeros
 
 namespace {
 
@@ -87,8 +82,8 @@ void pongTrainingDrill::Begin() {
     g_pTableTargets->m_unk16 = true;
     g_pTableTargets->m_isVisible = HasTableTargets();
 
-    if (!ScreenFade()->IsRunning()) {
-        util_94B8(lbl_8271A320, 2, 1, g_defaultViewportRect, g_defaultViewportRect);
+    if (!g_pScreenTransitions->IsRunning()) {
+        g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }
     SendDrillMessage(MESSAGE_DRILL_BEGIN);
 }
@@ -99,7 +94,7 @@ void pongTrainingDrill::End(pongDrillShot* /*pShot*/) {
     HideReticle();
     UpdateRating(true);
     UnlockReward();
-    atSingleton_E9F8_w(g_pUnlockMgr, 5);
+    g_pUnlockMgr->Update(UNLOCK_EVENT_TRAINING);
 }
 
 /** pongTrainingDrill::Update @ 0x8210D098 | size: 0x4C */
@@ -205,7 +200,7 @@ void pongTrainingDrill::UnlockReward() {
     }
     const uint32_t controller = static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex);
     if (controller <= 3) {
-        game_E848(g_pUnlockMgr, static_cast<int>(controller), 5, name, 0x95, 0);
+        g_pUnlockMgr->Unlock(static_cast<int>(controller), UNLOCK_GROUP_TRAINING_DRILLS, name, 0x95, false);
     }
 }
 

@@ -61,16 +61,6 @@ void* AllocateVtableTrackedStruct32(void)
 
 /* ── Game data nodes ─────────────────────────────────────────────────────── */
 
-/** gdUnlockConditionMultiBounce factory @ 0x82213CA8 | size: 0x7C */
-void* xe_3CA8(void)
-{
-    XmlNodeBase* const node = (XmlNodeBase*)rage_Alloc(sizeof(XmlNodeBase));
-    if (node != NULL) {
-        *node = (XmlNodeBase){ .m_vtable = 0x8204B244u };
-    }
-    return node;
-}
-
 typedef struct GdCSActionCharVisibleData {
     XmlNodeBase m_base;     /* +0x00  vtable 0x82077D1C */
     uint8_t     m_unk10;    /* +0x10 */
@@ -89,104 +79,6 @@ void* xe_75F8(void)
         };
     }
     return data;
-}
-
-/* ── Tips ────────────────────────────────────────────────────────────────── */
-
-typedef struct TipDataBase {
-    uint32_t    m_vtable;      /* +0x00 */
-    uint32_t    m_unk04;       /* +0x04 */
-    uint32_t    m_unk08;       /* +0x08  1 */
-    uint32_t    m_tipKind;     /* +0x0C  different for each class: 0..7 but not 3 */
-    uint8_t     m_unk10;       /* +0x10  1 except in noSoftShotsTipData */
-    XmlNodeBase m_node;        /* +0x14  second base class */
-} TipDataBase;
-
-/* The part after +0x24 differs between the classes. */
-typedef struct TipData {
-    TipDataBase m_base;        /* +0x00 */
-    int32_t     m_values[4];   /* +0x24 */
-    float       m_unk34;       /* +0x34 */
-} TipData;
-_Static_assert(offsetof(TipData, m_values) == 0x24, "tip values offset");
-
-/* The factories return the second base class, m_node, not the object's start. */
-
-static void* GetNode(TipData* tip)
-{
-    return tip != NULL ? &tip->m_base.m_node : NULL;
-}
-
-/** Allocates `size` bytes, enough for the first valueCount values. */
-static TipData* NewTipData(uint32_t size, uint32_t vtable, uint32_t nodeVtable,
-                           uint32_t tipKind, const int32_t* values, uint32_t valueCount)
-{
-    TipData* const tip = (TipData*)rage_Alloc(size);
-    if (tip != NULL) {
-        tip->m_base = (TipDataBase){
-            .m_vtable = vtable, .m_unk08 = 1, .m_tipKind = tipKind, .m_unk10 = 1,
-            .m_node.m_vtable = nodeVtable,
-        };
-        memcpy(tip->m_values, values, valueCount * sizeof(values[0]));
-    }
-    return tip;
-}
-
-/** hitTipData factory @ 0x82115BE8 | size: 0xD0 */
-void* xe_5BE8(void)
-{
-    static const int32_t kValues[] = { -1, -1, -1, -1 };
-    TipData* const tip = NewTipData(56, 0x82043300u, 0x8204330Cu, 0, kValues, 4);
-    if (tip != NULL) {
-        tip->m_unk34 = -1.0f;   /* a variable @ 0x825C5938 */
-    }
-    return GetNode(tip);
-}
-
-/** serveTipData factory @ 0x82115CC8 | size: 0xC4 */
-void* xe_5CC8(void)
-{
-    static const int32_t kValues[] = { -1, -1, -1, -1 };
-    return GetNode(NewTipData(52, 0x82043398u, 0x820433A4u, 1, kValues, 4));
-}
-
-/** focusMeterTipData factory @ 0x82115DA0 | size: 0xC8 */
-void* xe_5DA0(void)
-{
-    static const int32_t kValues[] = { 3, 0, 6 };
-    return GetNode(NewTipData(48, 0x82043430u, 0x8204343Cu, 2, kValues, 3));
-}
-
-/** forcedFromTableCenterTipData factory @ 0x82115E78 | size: 0xBC */
-void* xe_5E78(void)
-{
-    static const int32_t kValues[] = { 4, 4 };
-    return GetNode(NewTipData(44, 0x820434A0u, 0x820434ACu, 4, kValues, 2));
-}
-
-/** noSoftShotsTipData factory @ 0x82115F48 | size: 0xC8 */
-void* xe_5F48(void)
-{
-    static const int32_t kValues[] = { 2, 0, 48 };
-    TipData* const tip = NewTipData(48, 0x82043510u, 0x8204351Cu, 5, kValues, 3);
-    if (tip != NULL) {
-        tip->m_base.m_unk10 = 0;
-    }
-    return GetNode(tip);
-}
-
-/** tooFarFromTableTipData factory @ 0x82116020 | size: 0xC4 */
-void* xe_6020(void)
-{
-    static const int32_t kValues[] = { 2, 50 };
-    return GetNode(NewTipData(44, 0x82043580u, 0x8204358Cu, 6, kValues, 2));
-}
-
-/** badSoftShotTipData factory @ 0x821160F8 | size: 0xC4 */
-void* xe_60F8(void)
-{
-    static const int32_t kValues[] = { 2, 52 };
-    return GetNode(NewTipData(44, 0x820435F0u, 0x820435FCu, 7, kValues, 2));
 }
 
 /* ── Other objects ───────────────────────────────────────────────────────── */

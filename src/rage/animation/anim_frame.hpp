@@ -109,8 +109,15 @@ enum AnimBoneDofFlags : uint32_t {
 
 /** Static description of one bone; 192 bytes each in the original. */
 struct AnimBone {
+    /** Axes about which the bone turns. Inferred: the limits below only count for these. */
+    enum Flags : uint32_t {
+        kTurnsAboutX = 1 << 1,
+        kTurnsAboutY = 1 << 2,
+        kTurnsAboutZ = 1 << 3,
+    };
+
     const char* m_name;                // +0x00
-    uint32_t    m_dofFlags;            // +0x04  AnimBoneDofFlags
+    uint32_t    m_flags;               // +0x04  also AnimBoneDofFlags
     AnimBone*   m_nextSibling;         // +0x08
     AnimBone*   m_firstChild;          // +0x0C
     AnimBone*   m_parent;              // +0x10
@@ -126,7 +133,9 @@ struct AnimBone {
     float       m_restPosition[4];     // +0x50  used as the skinning origin
     float       m_preEulers[4];        // +0x60
     float       m_postEulers[4];       // +0x70
-    uint8_t     m_pad80[0x40];         // +0x80
+    uint8_t     m_pad80[0x20];         // +0x80
+    float       m_lowEulers[4];        // +0xA0  limits of the rotation
+    float       m_highEulers[4];       // +0xB0
 };
 
 /** Maps a bone id from an animation file to an index into the skeleton. */
@@ -159,9 +168,9 @@ struct AnimSkeleton;
 /** Local pose of one bone; 80 bytes each in the original. */
 struct AnimLocalBone {
     float         m_matrix[16];  // +0x00
-    AnimSkeleton* m_skeleton;    // +0x40
-    int32_t       m_index;       // +0x44
-    uint32_t      m_dofFlags;    // +0x48  AnimBoneDofFlags
+    AnimSkeleton* m_skeleton;    // +0x40  the one it is part of
+    uint32_t      m_boneIndex;   // +0x44
+    uint32_t      m_dofFlags;    // +0x48  AnimBone::m_flags
     uint32_t      m_unk4C;       // +0x4C
 };
 
@@ -514,6 +523,24 @@ void AnimSkeleton_ResetLocalMatrices(void* skeleton);
 
 /** Bone matrix relative to its parent, joint rotations included. @ 0x82137E68 */
 void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix);
+
+/** Opposite of AnimSkeleton_GetLocalMatrix. @ 0x82137D70 */
+void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix);
+
+/** Current bone matrix; worked out from the local ones if joints have extra rotations. @ 0x82137DF0 */
+void AnimSkeleton_GetBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix);
+
+/**
+ * Works out the matrices of a bone, of the siblings after it and of everything
+ * below them. Without a parent matrix the local ones are copied. @ 0x8214E618
+ */
+void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMatrix, AnimLocalBone* localBones);
+
+/** Extra joint rotations from a bone up to the root, as one rotation. @ 0x8214E718 */
+void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);
+
+/** Rest translation in the joint space of the bone's parent. @ 0x8214E8E8 */
+void AnimBone_GetRestOffset(const AnimBone* bone, float* offset);
 
 /** Bone matrix in world space, found by walking up the parents. @ 0x8214D480 */
 void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix);

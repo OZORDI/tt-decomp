@@ -52,18 +52,6 @@ struct MatchDataSyncResponseMessage {
     virtual void GetTypeName();  // [7] @ 0x823bcba0 (was vfn_7)
 };
 
-// ── gdDifficultyLadder  [vtable @ 0x82042F94] ──────────────────────────
-// Confirmed methods: PostLoadProperties
-struct gdDifficultyLadder {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdDifficultyLadder();                  // [0] @ 0x821f1c58
-    virtual void IsType();              // [20] @ 0x821f1b70 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821f1d10 (was Validate)
-
-};
-
 // ── gdGameData  [vtable @ 0x8203CDF4] ──────────────────────────
 // Confirmed methods: CalculateVariation
 // Field hints: m_playerIndex:int
@@ -72,84 +60,6 @@ struct gdGameData {
 
     // ── non-virtual methods (from debug strings) ──
     bool CalculateVariation();
-};
-
-// ── gdLadder  [vtable @ 0x8203267C] ──────────────────────────
-struct gdLadder {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdLadder();                  // [0] @ 0x82115128
-    virtual void PostLoadProperties();  // [20] @ 0x821f1ea0
-    virtual void PostLoadChildren();  // [22] @ 0x821f1ee8
-};
-
-// ── gdLadderCommonData  [vtable @ 0x82042EC4] ──────────────────────────
-struct gdLadderCommonData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdLadderCommonData();                  // [0] @ 0x821f1118
-    virtual void IsType();              // [20] @ 0x821f1030 (was PostLoadProperties)
-    virtual void GetTypeName();       // [22] @ 0x821f1078 (was PostLoadChildren)
-};
-
-// ── gdLadderMatch  [vtable @ 0x82042F2C] ──────────────────────────
-struct gdLadderMatch {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdLadderMatch();                  // [0] @ 0x821f14a0
-    virtual void IsType();              // [20] @ 0x821f1390 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821f14f0 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821f13d8 (was PostLoadChildren)
-};
-
-// ── gdRivalry  [vtable @ 0x820325AC] ──────────────────────────
-struct gdRivalry {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdRivalry();                  // [0] @ 0x82115088
-    virtual void PostLoadProperties();  // [20] @ 0x821f0888
-    virtual void PostLoadChildren();  // [22] @ 0x821f08d0
-};
-
-// ── gdRivalryData  [vtable @ 0x82042DF4] ──────────────────────────
-// Confirmed methods: PostLoadProperties
-struct gdRivalryData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();              // [20] @ 0x821f0650 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821f0738 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821f0698 (was PostLoadChildren)
-
-};
-
-// ── gdTier  [vtable @ 0x82032614] ──────────────────────────
-// Confirmed methods: PostLoadProperties
-struct gdTier {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdTier();                  // [0] @ 0x821150d8
-    virtual void IsType();              // [20] @ 0x821f0d28 (was PostLoadProperties)
-    virtual void Validate();  // [21] @ 0x821f0e80
-    virtual void PostLoadChildren();  // [22] @ 0x821f0d70
-
-};
-
-// ── gdTierMember  [vtable @ 0x82042E5C] ──────────────────────────
-// Confirmed methods: PostLoadProperties
-struct gdTierMember {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();              // [20] @ 0x821f0b88 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821f0c68 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821f0bd0 (was PostLoadChildren)
-
 };
 
 // ── gmLogic  [vtable @ 0x820300EC] ──────────────────────────

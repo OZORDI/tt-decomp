@@ -26,7 +26,7 @@
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "game/pong_drawable.hpp"
-#include "rage/animation/ik_body.hpp"
+#include "rage/animation/ik_solver.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"

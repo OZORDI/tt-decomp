@@ -102,7 +102,7 @@ mfMatrix CarryAlignment(const std::vector<float>& weights, const mfRootOffsets& 
         Matrix_PostMultiply(matrix, const_cast<float*>(alignment));
         mfRootSample sample;
         sample.Set(matrix);
-        samples.push_back(sample);
+        samples.push_back(sample);  // @ 0x82234190
     }
     return MakeRootMatrix(AverageSamples(samples, weights));
 }

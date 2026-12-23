@@ -18,7 +18,7 @@
 #include "pong_hair_data.hpp"
 #include "pong_mover.hpp"
 #include "rage/animation/anim_frame.hpp"
-#include "rage/animation/ik_body.hpp"
+#include "rage/animation/ik_solver.hpp"
 #include "rage/data/resource_map.hpp"
 
 using rage::Relocate;

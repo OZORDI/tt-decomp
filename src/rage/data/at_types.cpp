@@ -12,6 +12,7 @@
 extern "C" {
 extern "C" void rage_free(void* ptr);          // @ 0x820C00C0 — operator delete, null-safe
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
+extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 }
 void atSingleton_0148_p39(void* obj);                                     // @ 0x82460148
 void atSingleton_6108(void* source, uint32_t zero, uint32_t* pStart,
@@ -118,6 +119,58 @@ void ClearHashMap(HashMap* map) {
 /** atHashMap_Clear @ 0x8234C0E0 | size: 0x128 — frees every node, key and the buckets. */
 extern "C" void atHashMap_Clear(void* container) {
     ClearHashMap(static_cast<HashMap*>(container));
+}
+
+/** atHashMap_Init @ 0x8221CAB8 | size: 0x98 — the previous buckets are not freed. */
+extern "C" void atHashMap_Init(void* container, uint16_t bucketCount) {
+    HashMap* const map = static_cast<HashMap*>(container);
+    map->m_bucketCount = bucketCount;
+    map->m_pBuckets = new HashNode*[bucketCount];
+    for (uint32_t i = 0; i < map->m_bucketCount; ++i) {
+        map->m_pBuckets[i] = nullptr;
+    }
+}
+
+/** Moves all nodes to a new array of buckets. @ 0x8241D940 | size: 0x120 */
+static void RehashHashMap(HashMap* map, uint16_t bucketCount) {
+    HashNode** const buckets = new HashNode*[bucketCount];
+    for (uint32_t i = 0; i < bucketCount; ++i) {
+        buckets[i] = nullptr;
+    }
+    for (uint32_t i = 0; i < map->m_bucketCount; ++i) {
+        HashNode* node = map->m_pBuckets[i];
+        while (node != nullptr) {
+            HashNode* const next = node->m_pNext;
+            HashNode*& bucket = buckets[rage::ComputeHash(node->m_pKey) % bucketCount];
+            node->m_pNext = bucket;
+            bucket = node;
+            node = next;
+        }
+    }
+    HashNode** const oldBuckets = map->m_pBuckets;
+    map->m_bucketCount = bucketCount;
+    delete[] oldBuckets;
+    map->m_pBuckets = buckets;
+}
+
+/**
+ * atHashMap_Insert @ 0x8221C980 | size: 0x138
+ *
+ * Adds an entry in front of its bucket, without looking for the key first.
+ * The original copies the key twice and frees one copy (a string object
+ * passed by value).
+ */
+extern "C" void atHashMap_Insert(void* container, const char* key, void* const* value) {
+    HashMap* const map = static_cast<HashMap*>(container);
+    if (map->m_bucketCount == 0) {
+        atHashMap_Init(map, 11);
+    }
+    ++map->m_entryCount;
+    if (map->m_entryCount == map->m_bucketCount) {
+        RehashHashMap(map, atHashMap_ChooseBucketCount(map->m_bucketCount));
+    }
+    HashNode*& bucket = map->m_pBuckets[rage::ComputeHash(key) % map->m_bucketCount];
+    bucket = new HashNode{rage_strDuplicate(key), *value, bucket};
 }
 
 /**

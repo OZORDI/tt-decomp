@@ -470,7 +470,7 @@ void pongCineCamMgr::SetRequest(Request request) {
 
 /** The present time of a replay. */
 static float GetReplayTime() {
-    const float startTime = pongReplay_GetStartTime(GetReplay());
+    const float startTime = GetReplay()->GetStartTime();
     const float time = GetReplay()->m_time;
     return time - startTime >= 0.0f ? time : startTime;
 }

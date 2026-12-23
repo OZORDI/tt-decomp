@@ -186,37 +186,7 @@ public:
     pongLegalsContext* m_pContext = nullptr;        // +0x08
 };
 
-// ── pongLoadingContext  [vtable @ 0x8205E8BC] ──────────────────────────
-struct pongLoadingContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void OnEnter();  // [11] @ 0x823078a8
-    virtual void OnEnterCredits();  // [16] @ 0x82307a18
-    virtual void OnExitCredits();  // [18] @ 0x82307b00
-    virtual void vfn_23();  // [23] @ 0x823078e0
-    virtual void vfn_24();  // [24] @ 0x82307980
-    virtual void vfn_25();  // [25] @ 0x823079c8
-    virtual void vfn_26();  // [26] @ 0x823079d8
-    virtual void vfn_27();  // [27] @ 0x82307a00
-    virtual void vfn_28();  // [28] @ 0x82307b28
-    virtual void vfn_29();  // [29] @ 0x82307d30
-    virtual void vfn_30();  // [30] @ 0x82307f48
-    virtual void vfn_31();  // [31] @ 0x82308008
-};
-
-// ── pongLoadingState  [vtable @ 0x8205E874] ──────────────────────────
-struct pongLoadingState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void onCreate();  // [7] @ 0x82308440 (was Reset)
-    virtual void onDestroy();  // [8] @ 0x823085a8 (was Shutdown)
-    virtual void onEnterState();  // [11] @ 0x82308660 (was OnEnter)
-    virtual void onExitState();  // [12] @ 0x823087d8 (was OnExit)
-    virtual void GetName();  // [13] @ 0x82308938
-    virtual void ProcessInput();  // [14] @ 0x82308498
-};
+// pongLoadingContext and pongLoadingState are in pong_loading.hpp.
 
 // ── pongLogosContext  [vtable @ 0x8205E564] ──────────────────────────
 class pongLogosState;
@@ -247,90 +217,10 @@ public:
     pongLogosContext* m_pContext = nullptr;         // +0x08
 };
 
-// ── pongPauseContext  [2 vtables — template/MI] ──────────────────────────
-struct pongPauseContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPauseContext();                  // [0] @ 0x82308a08
-    virtual void OnEnter();  // [11] @ 0x82308a70
-    virtual void OnEnterCredits();  // [16] @ 0x82308b68
-    virtual void OnExitCredits();  // [18] @ 0x82308d20
-    virtual void vfn_23();  // [23] @ 0x82308ad0
-};
-
-// ── pongPauseState  [vtable @ 0x8205EA6C] ──────────────────────────
-struct pongPauseState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPauseState();                  // [0] @ 0x82308fe8
-    virtual void onEnterState();  // [11] @ 0x82309108 (was OnEnter)
-    virtual void onExitState();  // [12] @ 0x82309250 (was OnExit)
-    virtual void GetName();  // [13] @ 0x823089f8
-    virtual void ProcessInput();  // [14] @ 0x82309050
-};
-
-// ── pongTrainingLoadingContext  [vtable @ 0x8205E944] ──────────────────────────
-struct pongTrainingLoadingContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void vfn_23();  // [23] @ 0x82308350
-    virtual void vfn_28();  // [28] @ 0x823080d0
-    virtual void vfn_29();  // [29] @ 0x823081e8
-};
-
-// ── pongTrainingUIContext  [2 vtables — template/MI] ──────────────────────────
-struct pongTrainingUIContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongTrainingUIContext();                  // [0] @ 0x82307080
-    virtual void OnEnter();  // [11] @ 0x82307120
-    virtual void OnExit();  // [12] @ 0x82307180
-    virtual void OnEnterCredits();  // [16] @ 0x823071b8
-    virtual void OnExitCredits();  // [18] @ 0x823072e0
-    virtual void vfn_23();  // [23] @ 0x82307420
-};
-
-// ── pongTrainingUIState  [vtable @ 0x8205E68C] ──────────────────────────
-struct pongTrainingUIState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongTrainingUIState();                  // [0] @ 0x82307520
-    virtual void onDestroy();  // [8] @ 0x823075a8 (was Shutdown)
-    virtual void onExitState();  // [12] @ 0x82307728 (was OnExit)
-    virtual void GetName();  // [13] @ 0x82307070
-    virtual void ProcessInput();  // [14] @ 0x823077e0
-};
-
 // ── rlConcreteStatsView  [2 vtables — template/MI] ──────────────────────────
 struct rlConcreteStatsView {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
     virtual ~rlConcreteStatsView();                  // [0] @ 0x82336fb0
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// dialogManager  [vtable @ 0x8205B0D0 / secondary @ 0x8205B0DC]
-//
-// RTTI-declared class with no observable implementation.
-// Multiple-inheritance layout (2 vtables) but no virtual methods, field accesses,
-// or instantiation sites found in the binary.
-//
-// This appears to be an unused class - likely a planned feature that was never
-// implemented or a development artifact that remained in the RTTI data.
-//
-// Status: UNUSED - No implementation required (no code references this class)
-// ─────────────────────────────────────────────────────────────────────────────
-struct dialogManager {
-    // Primary vtable @ 0x8205B0D0 (12 bytes)
-    // Secondary vtable @ 0x8205B0DC (16 bytes)
-    // No virtual methods beyond base class
-    // No field accesses observed
-    // No global instances
-    // No references in recomp output
 };

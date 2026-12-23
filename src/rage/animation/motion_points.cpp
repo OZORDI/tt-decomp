@@ -41,7 +41,7 @@ void Normalize(float* out, const float* vector) {
 mfPoint GetBonePoint(const AnimSkeleton* skeleton, const AnimBone* bone) {
     const AnimLocalBone& local = skeleton->m_localBones[bone->m_index];
     mfPoint point;
-    std::memcpy(point.m_values, &local.m_skeleton->m_boneMatrices[local.m_index][12], sizeof(point.m_values));
+    std::memcpy(point.m_values, &local.m_skeleton->m_boneMatrices[local.m_boneIndex][12], sizeof(point.m_values));
     return point;
 }
 
@@ -253,9 +253,9 @@ float GetSignedAngle(const float* a, const float* b) {
 void GetJointPosition(float* position, const AnimLocalBone* bone) {
     const AnimSkeleton* skeleton = bone->m_skeleton;
     const float* offset = skeleton->m_skinOrigins != nullptr
-                              ? skeleton->m_skinOrigins->m_offsets[bone->m_index]
-                              : skeleton->m_data->m_bones[bone->m_index].m_restTranslation;
-    const float* origin = &skeleton->m_boneMatrices[bone->m_index][12];
+                              ? skeleton->m_skinOrigins->m_offsets[bone->m_boneIndex]
+                              : skeleton->m_data->m_bones[bone->m_boneIndex].m_restTranslation;
+    const float* origin = &skeleton->m_boneMatrices[bone->m_boneIndex][12];
     for (int i = 0; i < 4; ++i) {
         position[i] = origin[i] + offset[i];
     }

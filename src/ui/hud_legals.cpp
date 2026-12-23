@@ -12,7 +12,7 @@ extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in ve
 /** hudLegals::hudLegals @ 0x82309358 */
 hudLegals::hudLegals() : m_pContextCopy(nullptr) {
     m_pMovieInfo = new FlashMovieInfo("boot", 200, 0x1400);
-    m_unk08 = 1.0f;
+    m_sortKey = 1.0f;
 }
 
 /** hudLegals::~hudLegals @ 0x82309498 (scalar deleting wrapper at 0x82309448) */
@@ -38,14 +38,14 @@ void hudLegals::OnEnter() {
     m_unkE0 = 0;
 
     FlashLock lock(this);
-    FlashContext* movie = GetFlashContext();
-    FlashContext_SetInt(movie, "aspect", GetMovieAspect());
-    FlashContext_SetInt(movie, "ready", 1);
-    FlashContext_SetInt(movie, "done", 0);
-    FlashContext_SetInt(movie, "quit", 0);
+    rage::swfCONTEXT* movie = GetFlashContext();
+    movie->SetInt("aspect", GetMovieAspect());
+    movie->SetInt("ready", 1);
+    movie->SetInt("done", 0);
+    movie->SetInt("quit", 0);
 
     CopyLocalizedText("stxt_rockstar_presents", m_presentsText, sizeof(m_presentsText));
-    FlashContext_SetString(movie, "t_rockstar_presents", m_presentsText);
+    movie->SetString("t_rockstar_presents", m_presentsText);
     CopyLocalizedText("stxt_san_diego_production", m_productionText, sizeof(m_productionText));
-    FlashContext_SetString(movie, "t_san_diego_production", m_productionText);
+    movie->SetString("t_san_diego_production", m_productionText);
 }

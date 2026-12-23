@@ -24,7 +24,7 @@ struct pongLookAtController;
 struct pongLookAtDriver;
 
 namespace rage {
-struct crIKBodyHumanoid;
+class crIKBodyHumanoid;
 struct crIKSolverSet;
 }
 

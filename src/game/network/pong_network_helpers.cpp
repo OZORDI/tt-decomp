@@ -42,18 +42,6 @@ void SetCapacity(CountedArray<Block64>& array, int capacity) {
     ResetCapacity(array, capacity);
 }
 
-/**
- * @ 0x821379C8 | size: 0x94 — called by crIKSpine::Init and crIKHead::Init
- *
- * m_count is left alone. The original constructs each pointer with 0x82121B00,
- * which sets it to null unless the object is part of a resource being loaded;
- * then it relocates the pointer.
- */
-void InitPointerArray(SmallArray<void*>& array, uint16_t count) {
-    array.m_pData = count != 0 ? new void*[count]() : nullptr;
-    array.m_capacity = count;
-}
-
 /** @ 0x8212FE60 | size: 0xCC */
 void Copy(CountedArray<uint16_t>& to, const CountedArray<uint16_t>& from) {
     if (&to == &from) {
@@ -277,17 +265,6 @@ void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const 
 // ─────────────────────────────────────────────────────────────────────────────
 // Menu and Flash code
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** @ 0x823FA420 | size: 0xA8 — called by the Flash player (0x823FA964, 0x823FFE70) and the menus */
-bool IsTrue(const ScriptValue& value) {
-    switch (value.m_type) {
-    case ScriptValue::kBool:    return value.m_bool != 0;
-    case ScriptValue::kInt:     return value.m_int != 0;
-    case ScriptValue::kFloat:   return value.m_float != 0.0f;
-    case ScriptValue::kPointer: return value.m_pointer != 0;
-    default:                    return false;
-    }
-}
 
 /** NamedEntryTable::Find @ 0x822F97B8 | size: 0x80 — called by 0x822F65D0 and 0x822F8750 */
 NamedEntryTable::Entry* NamedEntryTable::Find(const char* name) {

@@ -32,7 +32,7 @@ TrainingHudFields& Fields(hudTrainingHUD& hud) {
 
 void TrainingHud_SetValue(hudTrainingHUD& hud, const char* name, int value) {
     const bool isLocked = hud.LockFlash();
-    FlashContext_SetInt(hud.GetFlashContext(), name, value);
+    hud.GetFlashContext()->SetInt(name, value);
     if (isLocked) {
         hud.UnlockFlash();
     }

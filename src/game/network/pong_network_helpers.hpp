@@ -70,7 +70,6 @@ struct TwoBufferEntry {
 void SetCapacity(CountedArray<Block16>& array, int capacity);    // @ 0x8212D2E8
 void SetCapacity(CountedArray<uint32_t>& array, int capacity);   // @ 0x82133EB8
 void SetCapacity(CountedArray<Block64>& array, int capacity);    // @ 0x8212D1D8
-void InitPointerArray(SmallArray<void*>& array, uint16_t count); // @ 0x821379C8
 
 void Copy(CountedArray<uint16_t>& to, const CountedArray<uint16_t>& from);   // @ 0x8212FE60
 void Copy(WordTable& to, const WordTable& from);                             // @ 0x8212B690
@@ -209,23 +208,6 @@ void Copy(EventSet& to, const EventSet& from, uint32_t (*hash)(const char*));   
 void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const char*));   // @ 0x821232F0
 
 // ── menu and Flash code ─────────────────────────────────────────────────────
-
-/** Value of a script variable. */
-struct ScriptValue {
-    enum Type : int32_t {
-        kNothing0 = 0, kNothing1 = 1,    // both count as false
-        kBool = 2, kInt = 3, kFloat = 4, kPointer = 5,
-    };
-
-    union {
-        uint8_t  m_bool;
-        int32_t  m_int;
-        float    m_float;
-        uint32_t m_pointer;
-    };                                                   // +0x00
-    Type m_type;                                         // +0x04
-};
-bool IsTrue(const ScriptValue& value);                   // @ 0x823FA420
 
 /** Table of up to 8 named entries. What an entry describes is not known. */
 struct NamedEntryTable {

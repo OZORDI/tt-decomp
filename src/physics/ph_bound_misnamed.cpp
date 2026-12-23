@@ -9,7 +9,6 @@
  */
 
 #include "ph_bound_layout.hpp"
-#include "game/camera/camera_viewport.hpp"
 #include "ph_physics.hpp"
 
 void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
@@ -224,93 +223,6 @@ void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     matrix->row[3] = At<phVec4>(object, 0x180);
 }
 
-extern void phBoundCapsule_ComputeAngleXZ(void* object, const phVec4* vec);  // @ 0x82258FC0
-
-/**
- * @ 0x82256C28 | size: 0x108 (was phBoundCapsule_6C28_fw)
- *
- * For every object of a list (+4 count, +0x28 pointers): with d = vec x +0xC0,
- * adds d to +0xC0 and d x +0x130 to +0x140. +0xC0 is read before the call.
- */
-void ObjectList_ApplyCross(void* list, const phVec4* vec) {
-    for (int i = 0; i < At<int32_t>(list, 4); i++) {
-        void* object = phGuestPtr(At<uint32_t>(list, 0x28 + i * 4));
-        const phVec4 d = phCross3(*vec, At<phVec4>(object, 0xC0));
-        phBoundCapsule_ComputeAngleXZ(object, vec);
-        At<phVec4>(object, 0xC0) = At<phVec4>(object, 0xC0) + d;
-        const phVec4 change = phCross3(d, At<phVec4>(object, 0x130));
-        phVec4& total = At<phVec4>(object, 0x140);
-        total.x += change.x;
-        total.y += change.y;
-        total.z += change.z;
-    }
-}
-
-// ── Cameras ─────────────────────────────────────────────────────────────────
-
-extern void* g_pShell;             // @ 0x825EAB30
-extern void* g_pMatchConfig;       // @ 0x8271A32C
-extern uint32_t g_phFrameCounter;  // @ 0x825C4898
-extern float g_cameraTableA7DC[];  // @ 0x8271A7DC, zero in the image
-extern const float g_cameraTable81B4[];  // @ 0x825D81B4, starts {1, 0, 0.5}
-
-extern int32_t phBoundCapsule_7D90_g(void* config);  // the shot in the set of shots in use  @ 0x821E7D90
-extern "C" void nop_8240E6D0(const char* format, ...);
-
-/**
- * @ 0x8216DB10 | size: 0x74 (was SetupCapsuleFromState)
- * Copies a camera's own values (+0xA4, +0xA8, +0xAC) and the aspect ratio
- * into the camera data at +0x98, if it has any.
- */
-extern "C" void phBoundCapsule_DB10_g(void* camera) {
-    const uint32_t data = At<uint32_t>(camera, 0x98);
-    if (data == 0) {
-        return;
-    }
-    void* cameraData = phGuestPtr(data);
-    const float aspect = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
-    At<float>(cameraData, 0x338) = At<float>(camera, 0xA4);
-    At<float>(cameraData, 0x33C) = aspect;
-    At<float>(cameraData, 0x340) = At<float>(camera, 0xA8);
-    At<float>(cameraData, 0x344) = At<float>(camera, 0xAC);
-    At<uint8_t>(cameraData, 0x360) = 1;
-    static_cast<cameraViewport*>(cameraData)->UpdatePerspective();
-}
-
-/** Values for the player selected by the match configuration. @ 0x8216CF48 | size: 0x70 (was LookupTableValues) */
-void Camera_LoadPlayerTableValues(void* object) {
-    At<float>(object, 4) = g_cameraTableA7DC[phBoundCapsule_7D90_g(g_pMatchConfig)];
-    At<float>(object, 8) = g_cameraTable81B4[phBoundCapsule_7D90_g(g_pMatchConfig)];
-}
-
-/** Names logged by the next function. @ 0x825C8A38 */
-static const char* const kCameraNames[2] = {"CamMach", "CharView"};
-
-/**
- * CameraMachine_SetActive @ 0x821665B8 | size: 0xBC (was SetActiveState)
- *
- * Makes camera `index` (pointers at +0x20) the active one: index at +0x1C,
- * linked both ways with the view at +0x28.
- */
-void CameraMachine_SetActive(void* machine, int index) {
-    void* view = phGuestPtr(At<uint32_t>(machine, 0x28));
-    const uint32_t camera = At<uint32_t>(machine, 0x20 + index * 4);
-    At<int32_t>(machine, 0x1C) = index;
-
-    const uint32_t reference = At<uint32_t>(view, 0x34);
-    if (camera != reference && At<uint32_t>(view, 0x2C) != reference) {
-        At<uint16_t>(view, 0x10) = 4;
-    }
-    At<uint32_t>(view, 0x2C) = camera;
-    At<uint32_t>(phGuestPtr(camera), 0x94) = At<uint32_t>(machine, 0x28);
-    At<uint32_t>(phGuestPtr(camera), 0x98) = At<uint32_t>(view, 0x28);
-    At<uint32_t>(view, 0x30) = 0;
-
-    phBoundCapsule_DB10_g(phGuestPtr(At<uint32_t>(machine, 0x20 + At<int32_t>(machine, 0x1C) * 4)));
-
-    At<uint32_t>(g_pMatchConfig, 0) = At<uint32_t>(phGuestPtr(At<uint32_t>(machine, 0x28)), 0x2C) + 0x10;
-    nop_8240E6D0("camera change: %s", kCameraNames[At<int32_t>(machine, 0x1C)]);
-}
 
 // ── Packed integers ─────────────────────────────────────────────────────────
 //

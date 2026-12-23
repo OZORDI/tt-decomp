@@ -10,7 +10,6 @@
 
 #include "anim/pcr_serve_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
-#include "ui/flash_context.hpp"
 #include "ui/hud.hpp"
 #include "rage/time_manager.hpp"
 
@@ -77,10 +76,7 @@ float pongServeMeter::GetSpeed(int32_t turnCount) const {
 void pongTrainingHud_SetServeMeter(void* trainingHud, float value) {
     hudFlashBase* const hud = static_cast<hudFlashBase*>(trainingHud);
     const bool isLocked = hud->LockFlash();
-    if (FlashVariable* variable = FlashContext_FindVariable(hud->GetFlashContext(), "playersServe")) {
-        variable->m_int  = static_cast<int32_t>(value);
-        variable->m_type = 3;
-    }
+    hud->GetFlashContext()->SetInt("playersServe", static_cast<int32_t>(value));
     if (isLocked)
         hud->UnlockFlash();
 }
@@ -143,10 +139,7 @@ void pongServeMeter::Stop() {
     const bool isTraining = g_unk825C9A2C == 1;
     hudFlashBase* const hud = isTraining ? static_cast<hudFlashBase*>(g_pTrainingHud) : g_pMatchHud;
     const bool isLocked = hud->LockFlash();
-    if (FlashVariable* variable = FlashContext_FindVariable(hud->GetFlashContext(), "perfectServe")) {
-        variable->m_int  = 1;
-        variable->m_type = 3;
-    }
+    hud->GetFlashContext()->SetInt("perfectServe", 1);
     if (isLocked)
         hud->UnlockFlash();
     if (!isTraining)

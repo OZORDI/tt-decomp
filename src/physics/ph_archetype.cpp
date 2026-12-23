@@ -15,8 +15,8 @@ extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 
 // Constructors of the two reference fields. They relocate the pointer while a
 // resource is being loaded and otherwise clear it.
-extern void snListNode_Init(void* reference);               // @ 0x82121B00
-extern void SinglesNetworkClient_8108_gen(void* reference);  // @ 0x823D8108
+extern void snListNode_Init(void* reference);                       // @ 0x82121B00
+extern void phBoundRef_Construct(void* reference);  // @ 0x823D8108
 
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 extern void* phBound_LoadFromTokenizer(void* tokenizer);   // reads a bound from a tokenizer @ 0x8228CA78
@@ -61,7 +61,7 @@ phArchetype* phArchetype::Construct(void* memory) {
     phArchetype* self = static_cast<phArchetype*>(memory);
     self->m_pVtable = kVtableArchetype;
     snListNode_Init(&self->m_unk08);
-    SinglesNetworkClient_8108_gen(&self->m_pBound);
+    phBoundRef_Construct(&self->m_pBound);
     self->m_type = PH_ARCHETYPE_BASE;
     self->m_refCount = 0;
     self->m_pBound = 0;

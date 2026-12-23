@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "physics/ph_field_access.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/pong_controls.hpp"
@@ -23,15 +24,7 @@ inline T* GuestPtr(uint32_t address) {
     return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
 }
 
-template <typename T>
-inline T& FieldAt(void* object, uint32_t byteOffset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + byteOffset);
-}
-
-template <typename T>
-inline const T& FieldAt(const void* object, uint32_t byteOffset) {
-    return *reinterpret_cast<const T*>(static_cast<const uint8_t*>(object) + byteOffset);
-}
+using ::FieldAt;
 
 template <typename T>
 inline T* ReadGuestPtr(const void* object, uint32_t byteOffset) {

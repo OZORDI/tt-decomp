@@ -53,6 +53,10 @@ struct parMemberSimpleData : parMemberData {
     float m_default;        // +0x0C  for all components of a vector
 };
 
+struct parMemberStringData : parMemberData {
+    uint32_t m_size;        // +0x0C  of the characters in the instance
+};
+
 struct parMemberStructData : parMemberData {
     /** Sub type of a pointer to something that is not saved with the structure, only its name. */
     static constexpr uint8_t REFERENCE = 1;
@@ -108,6 +112,8 @@ public:
     /** The object that a node is loaded into. A pointer gets a new one. */
     virtual void* CreateInstance(const parTreeNode* /*node*/, void* /*instance*/) { return nullptr; }   // [9] @ 0x8210CAF8
     virtual uint8_t GetSubType() const { return m_data->m_subType; }            // [10] @ 0x8234F6E0
+
+    parMemberData& GetMemberData() { return *m_data; }
 
     /** Where the member is in an instance. */
     void* GetField(const void* instance) const {
@@ -238,7 +244,8 @@ public:
 
     /* The names have less than 0x40 characters and are copied. */
     void AddMember(const char* name, int /*unused*/, void* value, parMemberType type);      // @ 0x8234D7C8
-    void AddStructure(const char* name, parStructure* structure);               // @ 0x8234D6E8
+    /** The caller sets the offset of the new member, usually to the address of an instance. */
+    parMember* AddStructure(const char* name, parStructure* structure);         // @ 0x8234D6E8
 
 private:
     union MemberData {
