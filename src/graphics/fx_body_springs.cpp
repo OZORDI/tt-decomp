@@ -20,7 +20,7 @@ extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A
 extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
-extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x821A99B0
+extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x820C99B0
 extern void phBoundRef_Construct(void* pointer);                    // @ 0x823D8108
 extern void phMorphGeometry_Update(void* mesh);                     // @ 0x823461F0
 

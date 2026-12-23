@@ -199,7 +199,7 @@ void fxAmbient::Draw(int bucket) {
     if (!m_isShown) {
         return;
     }
-    grcSetLighting(kLighting);    // a function of its own, 0x82112B00 (was fxAmbient_2B00_h), in the original
+    grcSetLighting(kLighting);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     pongLevel_SetAmbientCube(kLightGroup);
     m_pDrawable->Draw(m_pSkeleton != nullptr ? *m_pFrameMatrices[g_phFrameCounter] : g_identityMatrix, bucket,
