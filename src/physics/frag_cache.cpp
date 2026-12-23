@@ -43,10 +43,6 @@ namespace {
 const uint16_t kNotInLevel = 0xFFFF;
 
 // Virtual functions of fragInst
-const int kLosesCacheEntry = 42;  // @ 0x8211ECC0  called for an own instance
-const int kKeepsCacheEntry = 44;  // @ 0x821212B0
-const int kBeforeReset = 51;      // empty in fragInst
-const int kAfterReset = 52;       // @ 0x82121488
 
 phSimulator* Simulator() {
     return static_cast<phSimulator*>(g_phSimulatorPtr);
@@ -105,8 +101,8 @@ void RemoveUnusedLinks(const fragState& state, int childCount) {
     }
 }
 
-float BoundRadius(const fragInstLayout* inst) {
-    return phInst_GetBound(inst)->m_radiusAboutCentroid;
+float BoundRadius(const fragInst* inst) {
+    return static_cast<const phInst*>(inst)->Bound()->m_radiusAboutCentroid;
 }
 
 }  // namespace
@@ -207,7 +203,7 @@ int fragCache::CountAvailable() const {
     const fragCacheEntry* entry = phGuestPtr<const fragCacheEntry>(m_entries.m_pFirst);
     for (uint32_t i = 0; i < m_usedCount; i++) {
         if (entry->m_lastFrame < m_frame - 1 &&
-            !phGuestVCall<kKeepsCacheEntry, bool>(phGuestPtr(entry->m_pInst))) {
+            !entry->Inst()->NeedsCacheEntry()) {
             available++;
             if (available >= 1) {
                 break;
@@ -224,7 +220,7 @@ int fragCache::CountAvailable() const {
  * The original takes the length of the vector from an estimate that it refines, so its last bits differ.
  * fragInst_GetWeight @ 0x82121328 (was pongCreatureInst_1328_2hr) | size: 0x15C
  */
-static float fragInst_GetWeight(const fragInstLayout* inst, float distanceScale, bool /*unused*/,
+static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool /*unused*/,
                                 const phMat44* const* camera, bool /*unused2*/) {
     const phVec4 position = phTransformPoint(**camera, inst->m_viewCentre);
     const float distance = sqrtf(phDot3(position, position));
@@ -255,14 +251,14 @@ fragCacheEntry* fragCache::Acquire() {
 
     const auto canTake = [this](const fragCacheEntry* entry) {
         return entry->m_lastFrame < m_frame - 1 &&
-               !phGuestVCall<kKeepsCacheEntry, bool>(phGuestPtr(entry->m_pInst));
+               !entry->Inst()->NeedsCacheEntry();
     };
 
     fragCacheEntry* taken = nullptr;
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_entries.m_pFirst);
     for (uint32_t i = 0; taken == nullptr && i < m_usedCount; i++) {
         if (canTake(entry)) {
-            const fragInstLayout* inst = phGuestPtr<const fragInstLayout>(entry->m_pInst);
+            const fragInst* inst = phGuestPtr<const fragInst>(entry->m_pInst);
             if (!IsVisible(Manager()->m_view, inst->m_viewCentre, inst->m_viewRadius)) {
                 taken = entry;
             }
@@ -276,7 +272,7 @@ fragCacheEntry* fragCache::Acquire() {
         entry = phGuestPtr<fragCacheEntry>(m_entries.m_pFirst);
         for (uint32_t i = 0; i < m_usedCount; i++) {
             if (canTake(entry)) {
-                const float weight = fragInst_GetWeight(phGuestPtr<const fragInstLayout>(entry->m_pInst),
+                const float weight = fragInst_GetWeight(phGuestPtr<const fragInst>(entry->m_pInst),
                                                         0.00333333341f, false, &camera, true);
                 if (weight < least) {
                     least = weight;
@@ -304,7 +300,7 @@ fragCacheEntry* fragCacheEntry::Construct(void* memory) {
     entry->m_pages.m_count = 0;
     entry->m_flags = 0;
     new (&entry->m_archetype) phArchetypeDamp;
-    entry->m_ownInst.Construct();
+    new (&entry->m_ownInst) fragInst;
     entry->m_pBound = 0;
     entry->m_pInst = 0;
     entry->m_links.m_pPrevious = 0;
@@ -327,7 +323,7 @@ void fragCacheEntry::Release() {
         simulator->RemoveEntry(phGuestPtr(m_state.m_pRope));
     }
 
-    for (int i = 0; i < GetType(phGuestPtr<const fragInstLayout>(m_pInst))->m_childCount; i++) {
+    for (int i = 0; i < GetType(phGuestPtr<const fragInst>(m_pInst))->m_childCount; i++) {
         uint32_t* players = phGuestPtr<uint32_t>(m_state.m_pEventPlayers);
         if (players[i] != 0) {
             evtPlayer_Stop(phGuestPtr<evtPlayerLayout>(players[i]), 1.0f);
@@ -341,17 +337,17 @@ void fragCacheEntry::Release() {
         ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
     }
 
-    fragInstLayout* inst = phGuestPtr<fragInstLayout>(m_pInst);
+    fragInst* inst = phGuestPtr<fragInst>(m_pInst);
     if (inst == &m_ownInst) {
         m_ownInst.m_pCacheEntry = 0;
-        phGuestVCall<kLosesCacheEntry>(inst);
+        inst->Remove();
     } else {
         inst->m_pCacheEntry = 0;
-        inst = phGuestPtr<fragInstLayout>(m_pInst);
-        if ((inst->m_flags & fragInstLayout::kRemovedWithCacheEntry) != 0) {
+        inst = phGuestPtr<fragInst>(m_pInst);
+        if ((inst->m_flags & fragInst::kRemovedWithCacheEntry) != 0) {
             if (inst->m_levelIndex != kNotInLevel) {
                 Simulator()->RemoveInstance(inst->m_levelIndex);
-                inst = phGuestPtr<fragInstLayout>(m_pInst);
+                inst = phGuestPtr<fragInst>(m_pInst);
                 ReleaseArchetype(inst->m_pArchetype);
                 inst->m_pArchetype = 0;
                 ReleaseBound(&m_archetype.m_pBound);
@@ -359,14 +355,14 @@ void fragCacheEntry::Release() {
         } else {
             // Back to the archetype of its type.
             inst->Reset();
-            phGuestVCall<kBeforeReset>(phGuestPtr(m_pInst));
-            inst = phGuestPtr<fragInstLayout>(m_pInst);
+            Inst()->BeforeReset();
+            inst = phGuestPtr<fragInst>(m_pInst);
             const float oldRadius = BoundRadius(inst);
             ReleaseArchetype(inst->m_pArchetype);
             inst->m_pArchetype = 0;
             ReleaseBound(&m_archetype.m_pBound);
 
-            inst = phGuestPtr<fragInstLayout>(m_pInst);
+            inst = phGuestPtr<fragInst>(m_pInst);
             const fragTypeLayout* type = GetType(inst);
             if (type != nullptr) {
                 phArchetype* archetype = phGuestPtr<phArchetype>(type->m_pArchetype);
@@ -376,11 +372,11 @@ void fragCacheEntry::Release() {
                 ReleaseArchetype(inst->m_pArchetype);
                 inst->m_pArchetype = AddressOf(archetype);
             }
-            inst = phGuestPtr<fragInstLayout>(m_pInst);
+            inst = phGuestPtr<fragInst>(m_pInst);
             if (oldRadius != BoundRadius(inst)) {
                 static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
             }
-            phGuestVCall<kAfterReset>(phGuestPtr(m_pInst));
+            Inst()->AfterReset();
         }
     }
 
@@ -413,7 +409,7 @@ bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
 
 /** fragCacheEntry::HasTurningChildren @ 0x82127C48 (was pongCreatureInst_7C48_p46) | size: 0x108 */
 bool fragCacheEntry::HasTurningChildren() const {
-    const fragTypeLayout* type = GetType(phGuestPtr<const fragInstLayout>(m_pInst));
+    const fragTypeLayout* type = GetType(phGuestPtr<const fragInst>(m_pInst));
     const fragDrawable* drawable = phGuestPtr<const fragDrawable>(type->m_pCommonDrawable);
     if (drawable == nullptr || drawable->m_pSkeleton == nullptr) {
         return false;
@@ -440,7 +436,7 @@ bool fragCacheEntry::HasTurningChildren() const {
 
 /** fragCacheEntry::SetMass @ 0x821270F0 (was util_70F0) | size: 0x250 */
 void fragCacheEntry::SetMass(float mass) {
-    const fragInstLayout* inst = phGuestPtr<const fragInstLayout>(m_pInst);
+    const fragInst* inst = phGuestPtr<const fragInst>(m_pInst);
     const fragTypeLayout* type = GetType(inst);
     if (HasTurningChildren()) {
         const phBoundLayout* typeBound = phGuestPtr<const phBoundLayout>(type->m_pBound);
@@ -453,7 +449,7 @@ void fragCacheEntry::SetMass(float mass) {
     phBoundComposite_CalculateCentroid(phGuestPtr(m_pBound));
     phBoundComposite_UpdateExtents(phGuestPtr(m_pBound), 0);
 
-    inst = phGuestPtr<const fragInstLayout>(m_pInst);
+    inst = phGuestPtr<const fragInst>(m_pInst);
     if (inst->m_levelIndex != kNotInLevel) {
         phCollider* collider = Simulator()->GetCollider(inst->m_levelIndex);
         if (collider != nullptr) {

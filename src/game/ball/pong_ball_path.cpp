@@ -12,6 +12,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
@@ -23,10 +24,7 @@ using namespace pongGuest;
 
 extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
-extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of rage::phInst
-extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of pongBallInstance
 
-extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType, int isReference);  // @ 0x82430978 (was rlEvent_Init)
 extern void  game_3860(void* gameState, int unused, const char* caller);             // @ 0x821D3860  clears the prediction
 extern int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                   // @ 0x821D8990
 extern int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first);    // @ 0x821D8A30
@@ -85,7 +83,7 @@ pongBallInstance* Ball() {
     return *g_gameBallStatePtr;
 }
 pongBallInstance* CastBall() {
-    return static_cast<pongBallInstance*>(rage_DynamicCast(Ball(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
+    return dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(Ball()));
 }
 
 float Dot(const vec3& a, const vec3& b) {
@@ -181,7 +179,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
     alignas(16) vec3 way = AddScaled(end, sample->m_position, -1.0f);
 
     const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
-    void* const tableInst  = ReadGuestPtr<void>(GuestPtr<void>(top.m_pObject), 0x14);
+    void* const tableInst  = GuestPtr<void>(GuestPtr<phDemoObject>(top.m_pObject)->m_pInstance);
     void* const tableBound = rage::phInst_GetBound(tableInst);
 
     alignas(16) SweepHit hit;
@@ -744,14 +742,14 @@ void BallPath_UpdateBall() {
         ball->m_lastAngularVelocity = ball->m_angularVelocity;
         ball->m_angularVelocity     = sample.m_angularVelocity;
         alignas(16) const vec3 spin = sample.m_angularVelocity;
-        alignas(16) vec3 matrix[4] = { ball->m_matrix[0], ball->m_matrix[1], ball->m_matrix[2], sample.m_position };
+        alignas(16) vec3 matrix[4] = { ball->Rows()[0], ball->Rows()[1], ball->Rows()[2], sample.m_position };
         g_activeBallNodePtr->SpinMatrix(g_cm_frameTime, &spin, matrix);
         for (int i = 0; i < 3; ++i) {
-            ball->m_lastMatrix[i] = ball->m_matrix[i];
-            ball->m_matrix[i]     = matrix[i];
+            ball->LastRows()[i] = ball->Rows()[i];
+            ball->Rows()[i]     = matrix[i];
         }
-        ball->m_lastMatrix[3] = ball->m_position;
-        ball->m_position      = matrix[3];
+        ball->LastRows()[3] = ball->Position();
+        ball->Position()    = matrix[3];
         rage::phLevel_Current()->UpdateLocation(ball->m_levelIndex);
         if (ring.m_count > 1)
             rage::phSimulator_Current()->TestInactive(ball->m_levelIndex);
@@ -759,11 +757,11 @@ void BallPath_UpdateBall() {
 
     alignas(16) vec3 velocity;
     velocity.x = velocity.y = velocity.z = 0.0f;
-    CallVirtual(ball, 4, &velocity);
+    ball->GetVelocity(reinterpret_cast<phVec4*>(&velocity));
     const auto playImpact = [&](pongBallCollision collision) {
         const float speed   = std::fabs(velocity.y);
-        const float impulse = CallVirtual<float>(GuestPtr<void>(ball->m_pArchetype), 7) * speed * 2.0f;
-        GuestPtr<pongBallAudio>(ball->m_pAudio)->PreImpact(impulse * impulse, collision, &ball->m_position, 0);
+        const float impulse = ball->Archetype()->GetMass() * speed * 2.0f;
+        GuestPtr<pongBallAudio>(ball->m_pAudio)->PreImpact(impulse * impulse, collision, &ball->Position(), 0);
     };
     if (isHighest)
         PostGameMessage(11, 0x40, 0, nullptr);

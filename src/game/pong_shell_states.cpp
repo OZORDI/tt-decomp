@@ -269,8 +269,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     }
 
     plyrIntensityMgr::Create();
-    // TODO: the table of its virtual functions is still that of the original.
-    RegisterMessageSink(static_cast<pongMessageSink*>(g_pIntensityMgr), 0x107);
+    RegisterMessageSink(static_cast<plyrIntensityMgr*>(g_pIntensityMgr), 0x107);
     static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->LoadTuning();
     static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Reset();
 

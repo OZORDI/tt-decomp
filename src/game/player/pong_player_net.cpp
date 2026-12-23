@@ -8,6 +8,8 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -429,9 +431,9 @@ void pongPlayer_SendMovement(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
     if (player->m_unk19F2) {
         const pongMover* const mover = static_cast<const pongMover*>(player->m_pOpponent->m_pPhysicsBound);
-        const void* const instance = ReadGuestPtr<void>(mover->m_creature, 0xA4);
-        const float x = mover->m_unk60[0] - FieldAt<float>(instance, 0x40);
-        const float z = mover->m_unk60[2] - FieldAt<float>(instance, 0x48);
+        const float* const position = mover->m_creature->m_instance->Position();
+        const float x = mover->m_unk60[0] - position[0];
+        const float z = mover->m_unk60[2] - position[2];
         if (z * z + x * x > 1e-06f) {
             if (player->m_unk19F8 != -1) {
                 player->m_unk19F8 = -1;

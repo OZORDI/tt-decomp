@@ -19,7 +19,7 @@ enum ShotKind : uint32_t {
 
 /** Position of the ball. */
 const float* BallPosition() {
-    return &(*g_gameBallStatePtr)->m_position.x;
+    return &(*g_gameBallStatePtr)->Position().x;
 }
 
 }  // namespace

@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "ph_inst.hpp"
 #include "ph_verlet_cloth.hpp"
 
 namespace rage { struct ResourceMap; }
@@ -44,6 +45,16 @@ struct clothControllerLayout {
     uint32_t m_pPullFactors;      // +0x38  phVec4[]
 };
 static_assert(sizeof(clothControllerLayout) == 0x3C, "clothControllerLayout");
+
+/** rage::phClothVerletInst [vtable @ 0x82071BAC]: only the destructor is its own. */
+struct phClothVerletInst : rage::phInst {
+    /** For an instance in a resource. It is a part of clothInstancePointer_Place in the image. */
+    explicit phClothVerletInst(const rage::ResourceMap& map);
+    // The destructor adds nothing. [0] @ 0x823D7C90
+
+    uint32_t m_pUnk50;  // +0x50  a pointer
+};
+static_assert(sizeof(void*) != 4 || sizeof(phClothVerletInst) == 0x54, "phClothVerletInst");
 
 /** [vtable @ 0x82071C34] */
 struct environmentClothLayout {

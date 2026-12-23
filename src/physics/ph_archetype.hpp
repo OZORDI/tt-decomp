@@ -134,15 +134,6 @@ static_assert(sizeof(void*) != 4 || sizeof(phArchetypeDamp) == 0xC0, "phArchetyp
 /** Constructor for an archetype of any type in a resource. @ 0x822CA700 */
 void phArchetype_ResourceConstruct(const ResourceMap& map, phArchetype* archetype);
 
-/** Archetype of a phInst. */
-inline phArchetype* phInst_GetArchetype(const void* instance) {
-    return phGuestPtr<phArchetype>(FieldAt<uint32_t>(instance, 0x04));
-}
-/** Bound of the archetype of a phInst. */
-inline phBoundLayout* phInst_GetBound(const void* instance) {
-    return phGuestPtr<phBoundLayout>(phInst_GetArchetype(instance)->m_pBound);
-}
-
 /** rage::phArchetypeMgr, vtable @ 0x82059F18 — archetypes by name. */
 struct phArchetypeMgr : datBase {
     struct Entry {
