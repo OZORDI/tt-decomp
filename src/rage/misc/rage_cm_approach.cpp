@@ -173,16 +173,19 @@ void cmPauseApproach::Start() {
 template <class Condition>
 void cmPauseApproach::UpdateWith(Condition shouldFollow) {
     const float timeStep = cmGetTimeStep();
+    const float current = m_pState->m_float;    // read before the ports are evaluated
     const float input = m_aPorts[0].GetFloat();
     const float pause = m_aPorts[1].GetFloat();
     const float rate = m_aPorts[2].GetFloat();
-    if (shouldFollow(input, m_pState->m_float)) {
+    if (shouldFollow(input, current)) {
         m_pState->m_float = input;
         m_pauseLeft = pause;
     } else if (m_pauseLeft > 0.0f) {
         m_pauseLeft -= timeStep;
     } else {
-        StepLinear(&m_pState->m_float, input, rate, timeStep);
+        float value = m_pState->m_float;
+        StepLinear(&value, input, rate, timeStep);
+        m_pState->m_float = value;
     }
 }
 
