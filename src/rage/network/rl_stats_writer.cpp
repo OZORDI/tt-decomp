@@ -8,6 +8,7 @@
 
 #include "game/network/live_leaderboard.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "xam/session.h"
 #include "xam/xapi.h"
 
 extern "C" {
@@ -16,9 +17,6 @@ bool xam_F4A0_g(const void* session);         // @ 0x8236F4A0 — true if the se
 int32_t xam_2030_g(const void* row, uint32_t id);        // @ 0x82372030  index of a value, or -1
 bool xam_1F78_g(const void* row, int32_t index);         // @ 0x82371F78  true if it is not set
 const void* xam_2560_g(const void* row, int32_t index);  // @ 0x82372560  a value, or null
-uint32_t XSessionWriteStats(uint32_t hSession, uint64_t xuid, uint32_t viewCount, const void* views,
-                            XOVERLAPPED* overlapped);                                      // @ 0x8256A5D8
-void XUserSetContext(uint32_t userIndex, uint32_t contextId, uint32_t value);        // @ 0x8257B0E0
 }
 
 using pongnet::Field;

@@ -52,6 +52,7 @@ set(SOURCES
     src/crt/xe_tls.c
     src/crt/xapi_thread.c
     src/crt/xapi_content.c
+    src/crt/xapi_session.c
     src/crt/xapi_file.c
     src/crt/version.c
     src/globals.c
@@ -66,6 +67,7 @@ set(SOURCES
     src/xam/network.c
     src/xam/winsock.c
     src/xam/video.c
+    src/xam/session.c
     src/xam/voice.c
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
