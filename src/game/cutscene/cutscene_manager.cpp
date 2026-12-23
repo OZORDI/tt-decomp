@@ -107,16 +107,8 @@ void pongCutSceneManager::Load() {
             rage_debugLog("unknown node type: %s", node->GetName());
         }
     }
-    if (m_sceneCapacity == 0) {
-        m_ppScenes = count != 0 ? new pongCutScene*[count]() : nullptr;
-        m_sceneCapacity = static_cast<uint16_t>(count);
-    }
-    m_sceneCount = static_cast<uint16_t>(count);
-    if (m_scriptCapacity == 0) {        // inlined here, a function of its own (0x8240A250) in the original
-        m_ppScripts = count != 0 ? new XmlTree*[count]() : nullptr;
-        m_scriptCapacity = static_cast<uint16_t>(count);
-    }
-    m_scriptCount = static_cast<uint16_t>(count);
+    m_scenes.SetCount(count);
+    m_scripts.SetCount(count);
 
     int index = 0;
     for (xmlNode* node = m_names.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
@@ -125,11 +117,11 @@ void pongCutSceneManager::Load() {
         }
         gdCSNameData* const name = static_cast<gdCSNameData*>(node);
         pongCutScene* const scene = new pongCutScene;
-        m_ppScenes[index] = scene;
+        m_scenes[index] = scene;
         scene->Init();
 
         XmlTree* const script = new XmlTree;
-        m_ppScripts[index] = script;
+        m_scripts[index] = script;
         rage_debugLog("\tfile: %s", name->m_fileName);
         AddActionTypes(*script);
         if (!script->Load(name->m_fileName, 0, 1)) {
@@ -143,8 +135,8 @@ void pongCutSceneManager::Load() {
         ++index;
     }
 
-    for (int i = 0; i < m_sceneCount; ++i) {
-        m_ppScenes[i]->Load();
+    for (int i = 0; i < m_scenes.m_count; ++i) {
+        m_scenes[i]->Load();
     }
     --g_assetManager.m_folderDepth;
     rage_debugLog("... Cut scene script load done.");
@@ -152,21 +144,15 @@ void pongCutSceneManager::Load() {
 
 /** pongCutSceneManager::Unload @ 0x82348018 | size: 0x14C */
 void pongCutSceneManager::Unload() {
-    for (int i = 0; i < m_sceneCount; ++i) {
-        delete m_ppScenes[i];
+    for (int i = 0; i < m_scenes.m_count; ++i) {
+        delete m_scenes[i];
     }
-    delete[] m_ppScenes;
-    m_ppScenes = nullptr;
-    m_sceneCount = 0;
-    m_sceneCapacity = 0;
+    m_scenes.Clear();
 
-    for (int i = 0; i < m_scriptCount; ++i) {
-        delete m_ppScripts[i];
+    for (int i = 0; i < m_scripts.m_count; ++i) {
+        delete m_scripts[i];
     }
-    delete[] m_ppScripts;
-    m_ppScripts = nullptr;
-    m_scriptCount = 0;
-    m_scriptCapacity = 0;
+    m_scripts.Clear();
 }
 
 /**
@@ -186,8 +172,8 @@ void pongCutSceneManager::OnMessage(const pongMessage* message) {
     if (!IsCutSceneMessage(message->m_id)) {
         return;
     }
-    for (int i = 0; i < m_sceneCount; ++i) {
-        pongCutScene* const scene = m_ppScenes[i];
+    for (int i = 0; i < m_scenes.m_count; ++i) {
+        pongCutScene* const scene = m_scenes[i];
         if (scene->m_pNameData->m_triggerMessageId != message->m_id) {
             continue;
         }

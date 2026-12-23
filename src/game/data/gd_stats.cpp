@@ -201,6 +201,7 @@ gdStatsGame::Hit& gdStatsGame::AddHit() {
     return m_hits[0];
 }
 
+/** gdStatsGame::GetName @ 0x821F2D80 | size: 0xC */
 const char* gdStatsGame::GetName() const {
     return "Game";
 }
@@ -219,6 +220,7 @@ void gdStatsMatch::Reset() {
     ResetValues();
 }
 
+/** gdStatsMatch::GetName @ 0x822190D0 | size: 0xC */
 const char* gdStatsMatch::GetName() const {
     return "Match";
 }
@@ -259,6 +261,7 @@ void gdStatsOfflineCharacter::Reset() {
     }
 }
 
+/** gdStatsOfflineCharacter::GetName @ 0x82218A18 | size: 0xC */
 const char* gdStatsOfflineCharacter::GetName() const {
     return "Offline Character";
 }
@@ -277,6 +280,7 @@ int gdStatsOfflineCharacter::GetCharacter(int index) const {
     return FloorToInt(static_cast<float>(index) * (1.0f / VALUES_PER_CHARACTER));
 }
 
+/** gdStatsOfflineCharacter::GetValueCount @ 0x82218DE0 | size: 0xC */
 int gdStatsOfflineCharacter::GetValueCount() const {
     return m_characterCount * VALUES_PER_CHARACTER;
 }
@@ -303,6 +307,7 @@ void gdStatsOfflineCircuit::Reset() {
     ResetValues();
 }
 
+/** gdStatsOfflineCircuit::GetName @ 0x82218EF8 | size: 0xC */
 const char* gdStatsOfflineCircuit::GetName() const {
     return "Offline Circuit";
 }
@@ -352,6 +357,7 @@ void gdStatsOfflineGeneral::Reset() {
     m_values[32].ApplyInt(-1, gdStatValue::OP_SET);
 }
 
+/** gdStatsOfflineGeneral::GetName @ 0x8221CB50 | size: 0xC */
 const char* gdStatsOfflineGeneral::GetName() const {
     return "Offline General";
 }
@@ -392,6 +398,7 @@ void gdStatsOfflineHumanCPU::Reset() {
     ResetValues();
 }
 
+/** gdStatsOfflineHumanCPU::GetName @ 0x8221CF10 | size: 0xC */
 const char* gdStatsOfflineHumanCPU::GetName() const {
     return "Offline Human/CPU";
 }
@@ -414,6 +421,7 @@ void gdStatsOfflineSession::Reset() {
     ResetValues();
 }
 
+/** gdStatsOfflineSession::GetName @ 0x8221D2C0 | size: 0xC */
 const char* gdStatsOfflineSession::GetName() const {
     return "Offline Session";
 }
@@ -432,6 +440,7 @@ void gdStatsOnlineGeneral::Reset() {
     ResetValues();
 }
 
+/** gdStatsOnlineGeneral::GetName @ 0x8221D168 | size: 0xC */
 const char* gdStatsOnlineGeneral::GetName() const {
     return "Online General";
 }
