@@ -10,10 +10,11 @@
 
 #include "graphics/color.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
 
 extern "C" void  sysMemAllocator_Free(void* memory);                      // @ 0x82186228
-extern "C" void* sysMemAllocator_Allocate(void* size, size_t alignment);  // @ 0x821861A0
+extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
 extern "C" void* _crt_tls_fiber_setup(void);                              // @ 0x82566B78  returns the current thread id
 namespace rage {
 extern bool g_bTextureEndianDirty;                                        // @ 0x82606562
@@ -22,10 +23,13 @@ extern bool g_bTextureEndianDirty;                                        // @ 0
 bool g_bLocksVertexBuffers;  // @ 0x8260640C  wait for the GPU before writing; never set in this build
 
 static inline uint32_t AddressOf(const void* pointer) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
+    return HostAddress(pointer);
 }
 static inline uint8_t* PointerTo(uint32_t address) {
-    return reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(address));
+    return HostPointerTo<uint8_t>(address);
+}
+static inline uint32_t GetThreadId() {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
 }
 static inline uint32_t BitsOf(float value) {
     uint32_t bits;
@@ -139,7 +143,7 @@ grcVertexBuffer::grcVertexBuffer(int count, uint32_t usage, const grcFvf& format
         // The header is a block of its own, and the vertices come from the allocator.
         D3DBuffer* const pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
         const uint32_t size = m_count * m_stride;
-        m_pMemory = sysMemAllocator_Allocate(PointerTo(size), 16);
+        m_pMemory = sysMemAllocator_Allocate(size, 16);
         pBuffer->m_fence = 0;
         pBuffer->m_unk08 = 0xFFFF0000;
         pBuffer->m_common = 0x40010001;
@@ -293,7 +297,7 @@ bool grcVertexBuffer::Lock() {
             m_pLocked = PointerTo(address);
         }
         m_bLocked = true;
-        m_lockThreadId = AddressOf(_crt_tls_fiber_setup());
+        m_lockThreadId = GetThreadId();
     }
     return m_bLocked;
 }
@@ -357,7 +361,7 @@ void grcVertexBuffer::ConvertToMemExport() {
     if (IsBuildingResource()) {
         pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
         const uint32_t size = m_count * stride;
-        void* const pMemory = sysMemAllocator_Allocate(PointerTo(size), 16);
+        void* const pMemory = sysMemAllocator_Allocate(size, 16);
         XGSetVertexBufferHeader(size, 4, 1, 0, pBuffer);
         pBuffer->m_common |= D3DResource::kPhysicalMemory;
         XGOffsetResourceAddress(pBuffer->AsResource(), pMemory);
@@ -867,7 +871,7 @@ grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
     if (IsBuildingResource()) {
         D3DBuffer* const pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
         const uint32_t size = m_count * m_indexSize;
-        m_pMemory = sysMemAllocator_Allocate(PointerTo(size), 16);
+        m_pMemory = sysMemAllocator_Allocate(size, 16);
         pBuffer->m_common = 0x40020001;
         if (m_indexSize == 4) {
             pBuffer->m_common = 0xC0020001;

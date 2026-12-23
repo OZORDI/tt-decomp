@@ -18,6 +18,7 @@
 #include "rage/sys_param.hpp"
 #include "replay_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "platform/host_address.h"
 
 extern uint32_t g_pReplayMgr;                // @ 0x8271A2EC  guest address of the gdReplayMgr
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
@@ -43,7 +44,7 @@ constexpr int32_t kSoftSwing = 3;
 constexpr int32_t kPartialFocusSwing = 9;
 
 gdReplayMgr* GetReplay() {
-    return reinterpret_cast<gdReplayMgr*>(static_cast<uintptr_t>(g_pReplayMgr));
+    return static_cast<gdReplayMgr*>(HostPointer(g_pReplayMgr));
 }
 
 pongCineCamMgr* GetCineCamMgr() {
@@ -56,8 +57,8 @@ float GetTime() {
 }
 
 pongBallInstance* GetBall() {
-    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-    return reinterpret_cast<pongBallInstance*>(static_cast<uintptr_t>(ball));
+    const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
+    return static_cast<pongBallInstance*>(HostPointer(ball));
 }
 
 uint8_t GetCourtSide(int32_t playerId) {
@@ -205,7 +206,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
                 float position[3];
                 Message_ReadArguments(&message, "fff", &position[0], &position[1], &position[2]);
                 const gmBallNode* const pNode =
-                    reinterpret_cast<const gmBallNode*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+                    static_cast<const gmBallNode*>(HostPointer(g_activeBallNodePtr));
                 if (position[1] >= pNode->m_popFlyMinHeight) {
                     AddEvent()->SetPopFly(m_lastHitter);
                 }

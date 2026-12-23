@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "platform/host_address.h"
 #include "xact2_system.hpp"
 
 extern "C" uint32_t* g_sda_base;  // thread-local storage block (r13)
@@ -39,7 +40,7 @@ static uint32_t        s_numCommandWords = 0;                                   
 
 /** The heap that new and delete use in this thread, as a 32-bit address in the thread-local block. */
 static uint32_t& CurrentHeap() {
-    return reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(g_sda_base[0]))[1];
+    return static_cast<uint32_t*>(HostPointer(g_sda_base[0]))[1];
 }
 
 // ── Commands ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -113,7 +114,7 @@ void audDriver_Start(int32_t packetSize, const char* pSettingsName, audHeap* pSa
         g_audDriverSettingsName = pSettingsName;
         g_pAudSampleHeap = pSampleHeap != nullptr
                                ? pSampleHeap
-                               : reinterpret_cast<audHeap*>(static_cast<uintptr_t>(CurrentHeap()));
+                               : static_cast<audHeap*>(HostPointer(CurrentHeap()));
         g_xact2IsInitialized = false;
     }
 

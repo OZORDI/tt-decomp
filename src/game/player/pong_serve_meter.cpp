@@ -23,8 +23,6 @@ extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
 
 
-// Not decompiled.
-
 extern int32_t g_unk82606580;          // @ 0x82606580
 
 namespace {

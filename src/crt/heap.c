@@ -1,15 +1,14 @@
 /**
- * heap.c - memory allocation, implemented with the host's malloc
+ * heap.c - memory allocation, from the heap of the host build (platform/host_heap.c)
  * Rockstar Presents Table Tennis (Xbox 360)
  *
- * The original allocates from the calling thread's heap (see entry.c). Every
- * block handed out here comes from malloc or posix_memalign, so any of the free
- * functions can release any of them.
+ * The original allocates from the calling thread's heap (see entry.c). Here there is
+ * one heap, so any of the free functions can release any block.
  */
 
 #include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
+
+#include "platform/host_heap.h"
 
 enum {
     kAttributePhysical  = 0x80000000u,
@@ -41,19 +40,9 @@ static size_t AttributeAlignment(uint32_t attributes)
  */
 void* XMemAlloc(uint32_t size, uint32_t attributes)
 {
-    size_t alignment = AttributeAlignment(attributes);
-    if (alignment < sizeof(void*)) {
-        alignment = sizeof(void*);
-    }
-
-    void* memory = NULL;
-    if (posix_memalign(&memory, alignment, size != 0 ? size : 1u) != 0) {
-        return NULL;
-    }
-    if ((attributes & kAttributeZeroFill) != 0) {
-        memset(memory, 0, size);
-    }
-    return memory;
+    const size_t alignment = AttributeAlignment(attributes);
+    return (attributes & kAttributeZeroFill) != 0 ? hostHeap_AllocateZeroed(size, alignment)
+                                                  : hostHeap_Allocate(size, alignment);
 }
 
 /**
@@ -64,13 +53,13 @@ void* XMemAlloc(uint32_t size, uint32_t attributes)
 void XMemFree(void* memory, uint32_t attributes)
 {
     (void)attributes;
-    free(memory);
+    hostHeap_Free(memory);
 }
 
 /** LocalFree @ 0x825689F8 | size: 0x48 - returns NULL, or the block if it could not be freed. */
 void* LocalFree(void* memory)
 {
-    free(memory);
+    hostHeap_Free(memory);
     return NULL;
 }
 
@@ -87,5 +76,5 @@ void XMemFreeDefault(void* memory, uint32_t attributes)
  */
 void* rage_alloc(uint32_t size)
 {
-    return calloc(1, size != 0 ? size : 1u);
+    return hostHeap_AllocateZeroed(size, 0);
 }

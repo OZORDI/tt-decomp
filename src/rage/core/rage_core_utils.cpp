@@ -10,9 +10,11 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "platform/host_heap.h"
+
 /** Zeroed memory from the host's heap. Not an original function. */
 extern "C" void* rage_malloc(size_t size) {
-    return size != 0 ? std::calloc(1, size) : nullptr;
+    return size != 0 ? hostHeap_AllocateZeroed(size, 0) : nullptr;
 }
 
 /** rage_Alloc @ 0x820DEC88, for the files that declare it with C++ linkage. */
