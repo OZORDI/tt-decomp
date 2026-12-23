@@ -12,9 +12,6 @@
 #include <cmath>
 #include <new>
 
-namespace rage {
-float AngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0
-}
 void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
 void  phMatrix33_Multiply(float* out, const float* a, const float* b);             // @ 0x820D4F88
@@ -39,7 +36,7 @@ int32_t NextRandom() {
 }
 
 float AngleBetween(const phVec4& a, const phVec4& b) {
-    return rage::AngleBetween(reinterpret_cast<const rage::cmVec4&>(a), reinterpret_cast<const rage::cmVec4&>(b));
+    return rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(a), reinterpret_cast<const rage::cmVec4&>(b));
 }
 
 /**

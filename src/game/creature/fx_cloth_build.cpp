@@ -21,6 +21,7 @@
 #include <new>
 
 extern "C" void nop_8240E6D0(const char* message, ...);
+extern "C" char* rage_strDuplicate(const char* text);    // @ 0x820C29E0
 
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
@@ -458,4 +459,22 @@ void fxCloth::FixPoints(const mshMesh& mesh) {
         delete[] compressWeights;
     }
     delete[] fixedPoints;
+}
+
+// ---------------------------------------------------------------------------
+// Bone names
+// ---------------------------------------------------------------------------
+
+/** fxCloth::AllocateBoneNames @ 0x820FCEA8 | size: 0xD0 (was rage_CEA8) */
+void fxCloth::AllocateBoneNames(int count) {
+    m_boneNameCapacity = count;
+    m_boneNameCount = 0;
+    AlternateAllocatorScope usesTemporaryMemory;
+    m_boneNames = new char*[static_cast<uint32_t>(count)];
+}
+
+/** fxCloth::AddBoneName @ 0x820FCF78 | size: 0xB0 (was rage_CF78) */
+void fxCloth::AddBoneName(const char* name) {
+    AlternateAllocatorScope usesTemporaryMemory;
+    m_boneNames[m_boneNameCount++] = rage_strDuplicate(name);
 }

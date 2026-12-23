@@ -93,6 +93,10 @@ public:
     /** Moves all points to where the skeleton alone would put them. @ 0x820FAB78 */
     void Reset(const AnimSkeleton* skeleton);
 
+    // Both use the alternate allocator.
+    void AllocateBoneNames(int count);            // @ 0x820FCEA8
+    void AddBoneName(const char* name);           // @ 0x820FCF78
+
     void StartThread(int player, bool isSecond);  // @ 0x820FAF28
     void StopThread();                            // @ 0x820FB320
 
@@ -147,7 +151,9 @@ public:
     int32_t            m_unk64;                // +0x64  0 = the fixed points are moved during the step
     int32_t            m_fixedVertexCount;     // +0x68
     grcVertexBuffer*   m_restVertices;         // +0x6C  not skinned
-    uint8_t            m_pad70[0x0C];          // +0x70
+    char**             m_boneNames;            // +0x70  from the *.type file, never read; not set without them
+    int32_t            m_boneNameCapacity;     // +0x74
+    int32_t            m_boneNameCount;        // +0x78
     AnimSkeleton*      m_skeleton;             // +0x7C
     uint8_t            m_pad80[0x28];          // +0x80
     atArray<uint32_t>  m_unkA8;                // +0xA8

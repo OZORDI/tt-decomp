@@ -13,10 +13,6 @@
 
 #include "locomotion_controller.hpp"
 
-namespace rage {
-extern float AngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0
-}
-
 namespace {
 
 constexpr float kPi = 3.1415927410125732f;             // @ 0x82079B30
@@ -127,7 +123,7 @@ void LocomotionController::CatchUp(float* magnitudeChange) {
     }
 
     const rage::cmVec4 toMover = rage::cmVec4{} - m_error;
-    const float angle = rage::AngleBetween(m_velocity, toMover);
+    const float angle = rage::cmAngleBetween(m_velocity, toMover);
     const float ahead = std::cos(angle) * Length(m_error);
     if (std::fabs(ahead) > nearDistance) {
         float slowDown;

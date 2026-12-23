@@ -8,6 +8,7 @@
 
 #include <cstddef>
 
+#include "rage/data/at_string_map.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_edge_model.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -18,8 +19,6 @@ static_assert(sizeof(pongDrawable) == 0x120 || sizeof(pongDrawable) == 0x11C, "s
 #endif
 
 void* phBound_LoadFile(const char* name);    // @ 0x8228C3C0
-/** Takes a name map out of the list of all maps and deletes it. */
-extern "C" void sysThread_UnlinkAndDestroy(void* pMap);    // @ 0x820C88D8
 
 /** Virtual function 0 is the destructor, which also frees the memory. */
 static void DeleteObject(void*& pObject) {
@@ -62,7 +61,7 @@ pongDrawable::~pongDrawable() {
         pModel = nullptr;
     }
     if (m_pAnimationMap != nullptr) {
-        sysThread_UnlinkAndDestroy(m_pAnimationMap);
+        atListedStringMap::Destroy(m_pAnimationMap);
     }
     m_pAnimationMap = nullptr;
     for (Animation*& pAnimation : m_animations) {
