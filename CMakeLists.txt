@@ -155,6 +155,7 @@ set(SOURCES
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/animation/ik_body.cpp
     src/rage/math/rage_math.cpp
     src/rage/misc/rage_globals.cpp
     src/rage/misc/rage_misc.cpp
@@ -229,6 +230,7 @@ set(SOURCES
     src/game/creature/pong_creature.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
+    src/game/creature/creature_resource.cpp
     src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_movement.cpp
@@ -239,6 +241,7 @@ set(SOURCES
     src/game/creature/pong_creature_play_mode.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
+    src/game/creature/pong_hair_data.cpp
     src/game/creature/pong_locomotion_controller.cpp
     src/game/creature/look_at_blend_driver.cpp
     src/game/creature/look_at_controller.cpp
@@ -437,6 +440,7 @@ set(SOURCES
     src/graphics/grc_setup.cpp
     src/graphics/grc_state.cpp
     src/graphics/grc_texture.cpp
+    src/graphics/grc_texture_dictionary.cpp
     src/graphics/grc_texture_xenon.cpp
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp

@@ -406,16 +406,6 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 // pongLookAtController
 // ---------------------------------------------------------------------------
 
-/** pongLookAtController(map), expanded inline in 0x820C8698 (size: 0xDC) */
-pongLookAtController::pongLookAtController(const rage::ResourceMap& map) {
-    m_reactions.m_playerIndex = -1;
-    m_reactions.m_mode = LookAtReactions::MODE_OFF;
-    m_reactions.m_isServing = false;
-    m_reactions.m_isCrouched = false;
-    rage::Relocate(m_driver, map);
-    rage::Relocate(m_wanderer, map);
-}
-
 void pongLookAtController::Reset() {
     m_driver->Reset();
     m_reactions.m_mode = LookAtReactions::MODE_OFF;

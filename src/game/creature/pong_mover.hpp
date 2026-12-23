@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "rage/data/resource_map.hpp"
+
 struct pongCreature;
 
 /** Vtable @ 0x820280DC. The field names after +0x44 are not confirmed by the original. */
@@ -47,7 +49,7 @@ struct pongMover {
     uint32_t      m_unkE4;                // +0xE4
 
     /** Finishes a mover that was loaded as part of a resource. @ 0x820CB5F0 */
-    void InitFromResource(const uint32_t* relocation);
+    void InitFromResource(const rage::ResourceMap& map);
 
     /** Deleting destructor; frees the mover when bit 0 of flags is set. @ 0x820C9EF8 */
     pongMover* Destroy(int flags);

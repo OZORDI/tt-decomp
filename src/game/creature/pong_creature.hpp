@@ -14,9 +14,16 @@
 
 struct pongCreatureInst;
 struct pongMover;
+struct pongHairData;
+struct grcTextureDictionary;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
+
+namespace rage {
+struct crIKBodyHumanoid;
+struct crIKSolverSet;
+}
 
 // ---------------------------------------------------------------------------
 // Data shared by all creatures of one type
@@ -24,6 +31,9 @@ struct pongLookAtDriver;
 
 /** One clip of a creature type (vtable @ 0x82027760). */
 struct pongAnimationInfo {
+    pongAnimationInfo() = default;
+    /** For an object that was loaded as a resource. @ 0x820C8858 */
+    explicit pongAnimationInfo(const rage::ResourceMap& map);
     virtual ~pongAnimationInfo();  // [0] @ 0x820C3040
     AnimClip* m_clip = nullptr;    // +0x04
 };
@@ -93,6 +103,9 @@ struct CreatureDrawable {
 
 /** Everything the creatures of one type share (vtable @ 0x8202776C). */
 struct pongCreatureType {
+    pongCreatureType() = default;
+    /** For an object that was loaded as a resource. @ 0x820C30F8 */
+    explicit pongCreatureType(const rage::ResourceMap& map);
     virtual ~pongCreatureType();  // [0] @ 0x820C2DA0 (body 0x820C2E80)
 
     int32_t             m_clipCount = 0;       // +0x04
@@ -103,8 +116,8 @@ struct pongCreatureType {
     CreatureDrawable*   m_drawable = nullptr;  // +0x14
     void*               m_unk18 = nullptr;     // +0x18  the collision skeleton is only driven when this is set
     void*               m_unk1C = nullptr;     // +0x1C
-    uint8_t             m_pad20[0x40] = {};    // +0x20
-    void*               m_unk60 = nullptr;     // +0x60
+    uint8_t             m_pad20[0x40];         // +0x20
+    grcTextureDictionary* m_textures = nullptr;  // +0x60
 };
 
 /** Finds a clip of a creature type by name, or nullptr. @ 0x820C2F80 */
@@ -122,13 +135,6 @@ struct PendingTeleport {
     uint8_t m_wait;            // +0x42  lets one update pass first
 };
 
-struct CreatureUnkB8 {
-    uint8_t  m_pad00[8];    // +0x00
-    void*    m_elements;    // +0x08
-    uint16_t m_count;       // +0x0C
-    uint16_t m_capacity;    // +0x0E
-};
-
 /**
  * Vtables @ 0x82027AFC and, for the phUpdateObject part, 0x82027B08. The
  * methods of that part are given the whole creature here; the original passes
@@ -144,8 +150,8 @@ struct pongCreature {
     pongMover*            m_mover;           // +0x0A8
     AnimSkeleton*         m_skeleton;        // +0x0AC
     AnimBone*             m_headBone;        // +0x0B0  a copy; where others look at
-    void*                 m_unkB4;           // +0x0B4
-    CreatureUnkB8*        m_unkB8;           // +0x0B8
+    rage::crIKBodyHumanoid* m_ikBody;        // +0x0B4
+    rage::crIKSolverSet*  m_ikSolvers;       // +0x0B8
     void*                 m_animBlock;       // +0x0BC  blenders, see 0x820CBBC8
     pcrAnimObserver*      m_animObserver;    // +0x0C0
     uint8_t               m_unkC4;           // +0x0C4
@@ -160,7 +166,7 @@ struct pongCreature {
     uint8_t               m_unkE6;           // +0x0E6
     uint8_t               m_unkE7;           // +0x0E7
     uint8_t               m_padE8[4];        // +0x0E8
-    void*                 m_unkEC;           // +0x0EC
+    pongHairData*         m_hairData;        // +0x0EC
     uint8_t               m_hasLookAt;       // +0x0F0
     uint8_t               m_padF1[3];        // +0x0F1
     pongLookAtDriver*     m_lookAtDriver;    // +0x0F4
@@ -169,10 +175,13 @@ struct pongCreature {
     void*                 m_unk100;          // +0x100
     uint8_t               m_pad104[0x0C];    // +0x104
     PendingTeleport       m_pendingTeleport;  // +0x110
-    uint8_t               m_pad153[0x0D];    // +0x153
+    uint8_t               m_pad154[0x0C];    // +0x154
     void*                 m_unk160;          // +0x160
     uint16_t              m_unk164;          // +0x164
     uint16_t              m_unk166;          // +0x166  capacity of m_unk160
+
+    /** Finishes a creature that was loaded as a resource. @ 0x820C8138 */
+    void Restore(const rage::ResourceMap& map);
 
     void ScalarDeletingDtor(int flags);           // [0] @ 0x820C5398
     void Destruct();                              // @ 0x820C53E8

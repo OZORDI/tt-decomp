@@ -12,6 +12,10 @@
 
 struct phMat44;
 
+namespace rage {
+struct ResourceMap;
+}
+
 enum phObjectUpdateMode {
     PH_UPDATE_ADD    = 1,  // Reset adds the instance to the level
     PH_UPDATE_REMOVE = 2,  // Reset removes it
@@ -64,6 +68,8 @@ extern "C" void phUpdateObject_Reset(void* object, void* level, void* simulator)
 
 // In ph_demo_object.cpp
 phDemoObject* phDemoObject_Construct(phDemoObject* object);                                 // @ 0x8227CDC8
+/** For an object that was loaded as a resource. @ 0x8227DB78 */
+void phDemoObject_Restore(phDemoObject* object, const rage::ResourceMap& map);
 void phDemoObject_Destruct(phDemoObject* object);                                           // @ 0x8227CFA0
 void phDemoObject_SetInstance(phDemoObject* object, void* instance, const phMat44* matrix); // @ 0x8227D150
 void phDemoObject_Load(phDemoObject* object, const char* assetFolder);                      // @ 0x8227D220

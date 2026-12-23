@@ -4,9 +4,14 @@
  */
 #pragma once
 
+#include "rage/data/resource_map.hpp"
+
 /** parFileIO  [vtable @ 0x82037450] — the file is <GetDirectory()>/<m_pFileName>.<GetFileType()>. */
 class parFileIO {
 public:
+    parFileIO() = default;
+    /** For an object that was loaded as a resource. Always inlined. */
+    explicit parFileIO(const rage::ResourceMap& map) : m_pFileName(m_pFileName) { rage::Relocate(m_pFileName, map); }
     virtual ~parFileIO() = default;                                     // [0] @ 0x821775E0
     virtual bool Save();                                                // [1] @ 0x82177688  TODO: not decompiled
     virtual bool Load();                                                // [2] @ 0x82177760  TODO: not decompiled

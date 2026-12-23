@@ -406,7 +406,14 @@ struct LookAtReactions {
 /** Vtable @ 0x82027AEC. */
 struct pongLookAtController : pongMessageSink {
     /** For a controller that was loaded as a resource; part of 0x820C8698. */
-    explicit pongLookAtController(const rage::ResourceMap& map);
+    explicit pongLookAtController(const rage::ResourceMap& map) {
+        m_reactions.m_playerIndex = -1;
+        m_reactions.m_mode = LookAtReactions::MODE_OFF;
+        m_reactions.m_isServing = false;
+        m_reactions.m_isCrouched = false;
+        rage::Relocate(m_driver, map);
+        rage::Relocate(m_wanderer, map);
+    }
 
     ~pongLookAtController() override { UnregisterMessageSink(this); }   // [0] @ 0x820C52F0
     void OnMessage(const pongMessage* message) override;                // [1] @ 0x820D28E0

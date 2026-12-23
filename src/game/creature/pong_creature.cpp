@@ -22,6 +22,7 @@
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/animation/ik_body.hpp"
 #include "rage/animation/anim_math.hpp"
 
 #include <cmath>
@@ -122,18 +123,18 @@ void pongCreature::Destruct() {
     DeleteAndClear(m_instance);
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
-    DeleteAndClear(m_unkEC);
+    DeleteAndClear(m_hairData);
     DeleteAndClear(m_animBlock);
 
-    if (m_unkB8) {
-        if (m_unkB8->m_elements) {
-            atSingleton_8620(m_unkB8->m_elements);
+    if (m_ikSolvers) {
+        if (m_ikSolvers->m_elements.m_elements) {
+            atSingleton_8620(m_ikSolvers->m_elements.m_elements);
         }
-        rage_free(m_unkB8);
+        rage_free(m_ikSolvers);
     }
-    m_unkB8 = nullptr;
+    m_ikSolvers = nullptr;
 
-    DeleteAndClear(m_unkB4);
+    DeleteAndClear(m_ikBody);
     if (m_skeleton) {
         AnimSkeleton_Delete(m_skeleton);
     }

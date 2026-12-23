@@ -63,16 +63,6 @@ struct pongBlender {
     virtual ~pongBlender();  // [0] @ 0x820CB910
 };
 
-/** pongHairData (vtable @ 0x820284F4) */
-struct pongHairData {
-    virtual ~pongHairData();  // [0] @ 0x820CFC08
-    virtual void Save(int flags);        // [1] @ 0x82177688 (was ScalarDtor)
-    virtual void Load();   // [2] @ 0x82177760 (was vfn_2)
-    virtual void RegisterFields();  // [3] @ 0x820CFC68 (was vfn_3)
-    virtual void GetDirectory();  // [6] @ 0x820CFBE8 (was vfn_6)
-    virtual void GetFileType();  // [7] @ 0x820CFBF8 (was vfn_7)
-};
-
 /** pongPlayerShaderParams (vtable @ 0x8203A8F8) */
 struct pongPlayerShaderParams {
     // Not virtual; the names come from debug strings.

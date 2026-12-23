@@ -199,8 +199,10 @@ struct grcTextureDictionary {
     int32_t               m_refCount;    // +0x08
     uint32_t*             m_pHashes;     // +0x0C
     uint16_t              m_count;       // +0x10
-    uint16_t              m_unk12;       // +0x12
+    uint16_t              m_capacity;    // +0x12
     grcTexture**          m_ppTextures;  // +0x14
+    uint16_t              m_textureCount;     // +0x18
+    uint16_t              m_textureCapacity;  // +0x1A
 
     void AddRef() { ++m_refCount; }
     /** @ 0x820C36A8, shared with other classes */

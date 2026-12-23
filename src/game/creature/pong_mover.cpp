@@ -53,7 +53,7 @@ void TurnRound(float* matrix) {
 }  // namespace
 
 /** pongMover::InitFromResource @ 0x820CB5F0 | size: 0x90 (the resource constructor) */
-void pongMover::InitFromResource(const uint32_t* relocation) {
+void pongMover::InitFromResource(const rage::ResourceMap& map) {
     SetVtable(this, kMoverVtable);
     m_posX = 0.0f;
     m_posZ = 0.0f;
@@ -68,10 +68,7 @@ void pongMover::InitFromResource(const uint32_t* relocation) {
     m_unkE0 = 0;
     m_unkE4 = 0;
 
-    if (m_creature) {
-        const uint32_t address = (uint32_t)(uintptr_t)m_creature;
-        m_creature = (pongCreature*)(uintptr_t)RelocateAddress(address, relocation);
-    }
+    rage::Relocate(m_creature, map);
 }
 
 /** pongMover::Destroy @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */

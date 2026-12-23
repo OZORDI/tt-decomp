@@ -52,34 +52,6 @@ void FreeArrayData(const SmallArray& array) {
 }  // namespace
 
 /**
- * pgDictionary_Destroy @ 0x820C33A8 | size: 0x140
- *
- * Releases the linked object at +0x04, drops one reference on every entry of
- * the array at +0x14 (destroying those that reach zero), then frees that
- * array and the one at +0x0C.
- */
-void pgDictionary_Destroy(atSingleton* obj) {
-    Field<uint32_t>(obj, 0) = 0x82027824;
-    if (Field<uint32_t>(obj, 4) != 0) {
-        rage_FreeRefCounted(GuestPointer(Field<uint32_t>(obj, 4)));
-    }
-    Field<uint32_t>(obj, 4) = 0;
-
-    auto& entries = Field<SmallArray>(obj, 0x14);
-    for (int32_t i = 0; i < entries.m_count; ++i) {
-        void* entry = GuestPointer(static_cast<uint32_t*>(GuestPointer(entries.m_data))[i]);
-        uint16_t& references = Field<uint16_t>(entry, 6);
-        if (--references == 0) {
-            using DestroyFn = void (*)(void* self, int32_t deleteFlag);
-            GuestVirtual<DestroyFn>(entry, 0)(entry, 1);
-        }
-    }
-    FreeArrayData(entries);
-    FreeArrayData(Field<SmallArray>(obj, 0x0C));
-    Field<uint32_t>(obj, 0) = 0x820276C4;
-}
-
-/**
  * datBase_DestroyWithAnimFrames @ 0x820CB960 | size: 0xE0
  *
  * Destructor of an object with two vtables and four embedded frame buffers,
