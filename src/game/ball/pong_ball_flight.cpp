@@ -263,11 +263,10 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
                               && std::fabs(position.x) <= now->m_extentX * 0.5f - kSmallMargin;
     }
     moving = AddScaled(moving, acceleration, -late);
-    void* const bound    = rage::phInst_GetBound(Ball());
-    void* const material = CallVirtual<void*>(bound, 11, 0);
+    const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
     alignas(16) static const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB7A0
     Bounce(&kUp, &position, &moving, &turning, radius,
-           FieldAt<float>(material, 0x0C) * FieldAt<float>(TableDims(), 0x04), m_hit.m_elasticity);
+           material->m_friction * FieldAt<float>(TableDims(), 0x04), m_hit.m_elasticity);
     Step(this, &position, &moving, &turning, late);
     pongShot_CheckNet(flight, &position, &before, netTop);
 

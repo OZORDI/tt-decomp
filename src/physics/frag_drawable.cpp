@@ -14,9 +14,6 @@
 #include "rage/data/resource_map.hpp"
 
 extern uint8_t g_phBoundRefCounting;                     // @ 0x826064E1
-int   phBound_Release(void* bound, int destroyAtZero);    // @ 0x8228CEE0
-void  phBoundRef_Construct(void* reference);              // @ 0x823D8108  relocates a pointer to a bound
-void* phBound_LoadFile(const char* name);                 // @ 0x8228C3C0
 extern "C" int _stricmp(const char* a, const char* b);    // @ 0x82433A40
 
 namespace rage {
@@ -240,14 +237,14 @@ fragDrawable* fragDrawable::Create() {
 /** The constructor of the array is at 0x82125600 (size: 0x84), with this loop in it. */
 void fragDrawable::PlaceExtraBounds() {
     for (int i = 0; i < m_extraBounds.GetCount(); ++i) {
-        phBoundRef_Construct(&m_extraBounds[i]);
+        new (&m_extraBounds[i]) phBoundRef;
     }
 }
 
 /** fragDrawable::fragDrawable @ 0x82125358 (was ke_5358) | size: 0x138 */
 fragDrawable::fragDrawable(const grcResourceMap& map)
     : rmcDrawable(map), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
-    phBoundRef_Construct(&m_pBound);
+    new (&m_pBound) phBoundRef;
     PlaceExtraBounds();
     grcResourceMap::PlaceObject(m_pUnk124);
     for (int i = 0; i < m_animations.GetCount(); ++i) {
@@ -259,7 +256,7 @@ fragDrawable::fragDrawable(const grcResourceMap& map)
 /** fragDrawable::fragDrawable @ 0x82125490 (was ke_5490) | size: 0x170 */
 fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
     : rmcDrawable(map, pShaders), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
-    phBoundRef_Construct(&m_pBound);
+    new (&m_pBound) phBoundRef;
     PlaceExtraBounds();
     grcResourceMap::PlaceObject(m_pUnk124);
     map.Fixup(m_pExtraBoundMatrices);
@@ -271,9 +268,9 @@ static void ReleaseBound(phBoundLayout* pBound) {
         return;
     }
     if (g_phBoundRefCounting != 0) {
-        phBound_Release(pBound, 1);
+        pBound->Release(true);
     } else {
-        phGuestVCall<0>(pBound, 1);
+        delete pBound;
     }
 }
 
@@ -355,7 +352,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
     char name[128];
     tokenizer.GetToken(name, sizeof(name));
     if (_stricmp(name, "none") != 0) {
-        *ppBound = static_cast<phBoundLayout*>(phBound_LoadFile(name));
+        *ppBound = phBound::LoadFile(name);
     }
 
     phVec4& position = pMatrix->row[3];

@@ -10,7 +10,6 @@
 
 struct AnimSkeleton;
 struct fragType;
-struct phBoundCapsule;
 
 /** pongCreatureInst [vtable @ 0x82027DAC] */
 struct pongCreatureInst : rage::fragInst {
@@ -37,7 +36,7 @@ struct pongCreatureInst : rage::fragInst {
     phMat44         m_lastMatrix;     // +0xE0
     uint8_t         m_unk120;         // +0x120  the creature only finishes its update when this is set
     uint8_t         m_pad121[3];      // +0x121
-    phBoundCapsule* m_unk124;         // +0x124  array from new[]
+    phBoundTaperedCapsule* m_unk124;  // +0x124  array from new[]
     uint16_t        m_unk128;         // +0x128
     uint16_t        m_unk12A;         // +0x12A  array capacity
     uint8_t         m_pad12C[4];      // +0x12C

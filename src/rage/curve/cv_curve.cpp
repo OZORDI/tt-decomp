@@ -369,7 +369,7 @@ void cvCurveNurbs<T>::EvaluateDerivative(T* point, int unk, float u, T* derivati
 }
 
 template <class T>
-void cvCurveNurbs<T>::EvaluateMany(int count, const Base* const* curves, T* points, void* unk, float u,
+void cvCurveNurbs<T>::EvaluateMany(int count, const Base* const* curves, T* points, int unk, float u,
                                    T* const* derivatives) {
     const float t = std::max((float)(uint32_t)GetSegmentCount() * u, 0.0f);
     const int last = CalcWeights(t);

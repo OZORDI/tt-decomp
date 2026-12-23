@@ -36,8 +36,6 @@ extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
 extern int32_t  g_gameLogicType;               // @ 0x825C9A2C  1 in training, 2 for a spectator
-extern uint8_t  g_phBoundTypeDescriptor[];     // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t  g_type_phBoundSphere[];        // @ 0x825DE100  type descriptor of rage::phBoundSphere
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
 extern uint8_t  lbl_825C5EC8[];                // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
@@ -48,8 +46,6 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                              int isReference);                                           // @ 0x82430978  __RTDynamicCast
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
@@ -537,13 +533,12 @@ void gmBallNode::SetScale(float scale) {
     for (float& component : GuestPtr<phDemoObject>(m_pObject)->m_scale)
         component = scale;
 
-    void* const sphere = rage_DynamicCast(rage::phInst_GetBound(GuestPtr<void>(m_pInstance)), 0,
-                                          g_phBoundTypeDescriptor, g_type_phBoundSphere, 0);
+    auto* const sphere = dynamic_cast<phBoundSphere*>(rage::phInst_GetBound(GuestPtr<void>(m_pInstance)));
     if (sphere != nullptr) {
         const float radius = scale * kBallRadius;
-        FieldAt<float>(sphere, 0x08) = radius;
-        FieldAt<vec3>(sphere, 0x70)  = { radius, radius, radius, radius };
-        CallVirtual(sphere, 37);
+        sphere->m_radiusAboutCentroid = radius;
+        sphere->m_radius = phSplat(radius);
+        sphere->CalculateExtents();
     }
     if (m_isLoaded)
         m_scale = scale;

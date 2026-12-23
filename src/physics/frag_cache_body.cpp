@@ -22,12 +22,7 @@
 #include <float.h>
 
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
-void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                       int isReference);                                // @ 0x82430978  __RTDynamicCast
-int   phBoundComposite_ChildOfPart(const void* composite, int component);              // @ 0x8228F5C8
 void  Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
 struct AnimBone;
@@ -58,7 +53,6 @@ const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const phVec4 kUnitX = {1.0f, 0.0f, 0.0f, 0.0f};
 const phVec4 kUnitY = {0.0f, 1.0f, 0.0f, 0.0f};
 const phVec4 kUnitZ = {0.0f, 0.0f, 1.0f, 0.0f};
-
 
 struct TurnAxes {
     bool x, y, z;
@@ -240,9 +234,9 @@ void BodyBuilder::AddChild(int index) {
     }
 
     phArticulatedCollider* collider = Collider();
-    void* bound = phInst_GetBound(phGuestPtr(collider->m_pInstance));
-    void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
-    collider->m_componentLink[phBoundComposite_ChildOfPart(composite, index)] = m_linkOfBone[bone];
+    const auto* composite =
+        dynamic_cast<const phBoundComposite*>(phInst_GetBound(phGuestPtr(collider->m_pInstance)));
+    collider->m_componentLink[composite->GetChildOfComponent(index)] = m_linkOfBone[bone];
 }
 
 /** Makes the body with its root link, and the collider. The child counts for the root as well as for its own link. */
@@ -620,7 +614,7 @@ void fragCacheEntry::ConstrainRoot() {
     // It turns about its origin, not about its centre of gravity.
     phBoundLayout* bound = phGuestPtr<phBoundLayout>(m_archetype.m_pBound);
     const phVec4 cgOffset = bound->m_cgOffset;
-    bound->m_hasCGOffset = 1;
+    bound->m_hasCGOffset = true;
     bound->m_cgOffset = kZero;
 
     collider->Init(phGuestPtr(m_pInst), new phSleep(collider));
