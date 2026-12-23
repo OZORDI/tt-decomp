@@ -190,7 +190,7 @@ void gmLogicSinglesMatch::stateUnlockDialog::OnUpdate() {
     }
     switch (m_step) {
     case kWaitForGame:
-        if (g_pShell->_unk00C == kLoopStateGame) {
+        if (g_pShell->m_currentState == kLoopStateGame) {
             g_pUnlockContext->Show(g_pDialogManager->m_unk10);
             GetContextManager()->RequestPush(g_pUnlockContext);
             m_step = kShown;

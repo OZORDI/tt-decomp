@@ -181,8 +181,6 @@ set(SOURCES
     src/rage/parser/par_stream_out_xml.cpp
     src/rage/parser/par_structure.cpp
     src/rage/parser/par_tree.cpp
-    src/rage/render_loop.c
-    src/rage/scene_render.c
     src/rage/network/hsm.cpp
     src/rage/network/rl_gamer.cpp
     src/rage/network/rl_qos_query.cpp
@@ -213,7 +211,9 @@ set(SOURCES
     src/rage/network/sn_session_states.cpp
     src/rage/swf.cpp
     src/rage/core/timer.cpp
+    src/rage/core/demo_check.cpp
     src/rage/core/rage_core_utils.cpp
+    src/rage/core/sh_shell.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp
     src/rage/animation/anim_channel.cpp
@@ -414,6 +414,7 @@ set(SOURCES
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
+    src/game/misc/asset_versions_load.cpp
     src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp

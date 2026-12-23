@@ -7,8 +7,6 @@
  * pointers); see each function for what has been established.
  */
 
-#include "game/match/render_thread.hpp"
-#include "game/pong_draw_bucket.hpp"
 #include "pong_misc.hpp"
 
 #include <cstring>
@@ -18,7 +16,8 @@ extern "C" void rage_free(void* ptr);                                           
 
 // Kernel wrappers. Handles are thread, event and semaphore handles.
 extern "C" {
-// sysThread_WaitTimeout and sysIpcReleaseSema: see render_thread.hpp
+uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
+void sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* previousCount) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                         // @ 0x8242B850
 void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
 void* OpenThread(uint32_t access, int32_t inherit, int32_t threadId);         // @ 0x8242B760 - opens a thread
@@ -123,41 +122,4 @@ void pg_6708_g(void* resetContext) {
         reader->m_state = 0;
         xam_3368_g(reader, reader, 0, 0);
     }
-}
-
-struct D3DDevice;
-extern "C" D3DDevice* g_pD3DDevice;                                   // @ 0x825EB988
-extern void* g_pDrawBucketManager;
-extern void* lbl_82606600;                                            // event handle
-extern uint8_t lbl_825C40FF;
-
-/**
- * pg_0708_g @ 0x822C0708 | size: 0xD8
- *
- * Hands the graphics device over to the waiting render thread, gives it its job,
- * wakes it and waits for it to report that it started.
- */
-void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
-    renderThread* const starter = static_cast<renderThread*>(requestContext);
-
-    if (starter->m_bRunning) {
-        rage_debugLog("attempting to start thread when it is already running");
-        return;
-    }
-
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->Clear(true);
-    sysIpcResetEvent(lbl_82606600);
-    grcDevice_ReleaseThreadOwnership(g_pD3DDevice);
-
-    starter->m_job = *static_cast<const renderThreadJob*>(params);
-    starter->m_unk07 = flag;
-    sysIpcSetEvent(starter->m_hEvent1C);
-    sysIpcSetEvent(starter->m_hEvent14);
-    sysThread_WaitTimeout(starter->m_hStarted, kWaitForever);
-    if (starter->m_unk07 != 0) {
-        sysIpcSetEvent(starter->m_hEvent14);
-    }
-
-    starter->m_bRunning = true;
-    lbl_825C40FF = 1;
 }

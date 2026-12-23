@@ -57,7 +57,7 @@ public:
 
     gmLogicSinglesMatch();                                  //      @ 0x82104630
     ~gmLogicSinglesMatch() override = default;              // [0]  @ 0x82104718
-    void CreateStates() override;                           // [8]  @ 0x82104778
+    void CreateStates(void* argument) override;                           // [8]  @ 0x82104778
     void onReset() override;                                // [10] @ 0x82105AA8
     void OnBeforeUpdate() override;                         // [11] @ 0x82105568
     void OnAfterUpdate() override;                          // [12] @ 0x821057C0

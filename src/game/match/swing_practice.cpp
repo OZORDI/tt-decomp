@@ -409,7 +409,7 @@ gmLogicSwingPractice::~gmLogicSwingPractice() {
 }
 
 /** gmLogicSwingPractice::CreateStates @ 0x821020D8 | size: 0x980 */
-void gmLogicSwingPractice::CreateStates() {
+void gmLogicSwingPractice::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
     m_pStates[kPreInit] = new statePreInit(this);

@@ -148,7 +148,7 @@ void hudHUD::Update() {
             }
         }
     }
-    if (pausingPlayer > -1 && g_pGameData->m_unk18[2] != 0 && AllowsPause() && g_pShell->_unk00C == GAME_STATE_GAME
+    if (pausingPlayer > -1 && g_pGameData->m_unk18[2] != 0 && AllowsPause() && g_pShell->m_currentState == GAME_STATE_GAME
         && !g_pGameData->m_bCanResume && !hudPause::CanResume()) {
         PauseMatch(pausingPlayer);
     } else if (replayingPlayer > -1 && m_replayButtonTimer >= kReplayButtonDelay) {

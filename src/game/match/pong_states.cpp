@@ -116,7 +116,7 @@ pongCreditsState::~pongCreditsState() {
     DestroyContext(m_pContext);
 }
 
-void pongCreditsState::onCreate(int) {
+void pongCreditsState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 
