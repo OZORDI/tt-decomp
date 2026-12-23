@@ -47,6 +47,19 @@ typedef uint32_t DWORD;
 typedef int32_t NTSTATUS;
 typedef int64_t LARGE_INTEGER;
 
+typedef struct _ANSI_STRING {
+    uint16_t Length;            /* without the terminator */
+    uint16_t MaximumLength;
+    char* Buffer;
+} ANSI_STRING, *PANSI_STRING;
+
+/** The name of an object, and how to look for it. */
+typedef struct _OBJECT_ATTRIBUTES {
+    HANDLE RootDirectory;           /* +0x00  -3: the name starts with a drive; -4: named events and semaphores */
+    const ANSI_STRING* ObjectName;  /* +0x04 */
+    uint32_t Attributes;            /* +0x08  0x40: ignore case, 0x80: open it if it exists */
+} OBJECT_ATTRIBUTES;
+
 typedef enum _EVENT_TYPE {
     NotificationEvent = 0,      /* manual reset */
     SynchronizationEvent = 1    /* a wait resets it */
@@ -81,13 +94,13 @@ void ObDereferenceObject(void* Object);                           /* @ 0x82585D1
 int32_t KeSetEvent(void* Event, int32_t Increment, uint32_t Wait);     /* @ 0x825864EC */
 int32_t KeResetEvent(void* Event);                                     /* @ 0x825864DC */
 /** EventType is an EVENT_TYPE. @ 0x82585D9C */
-NTSTATUS NtCreateEvent(HANDLE* EventHandle, uint32_t DesiredAccess, void* ObjectAttributes,
+NTSTATUS NtCreateEvent(HANDLE* EventHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
                        uint32_t EventType, uint32_t InitialState);
 NTSTATUS NtSetEvent(HANDLE EventHandle, int32_t* PreviousState);       /* @ 0x8258663C */
 NTSTATUS NtClearEvent(HANDLE EventHandle);                             /* @ 0x8258669C */
 
-NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, uint32_t DesiredAccess,
-                           void* ObjectAttributes, int32_t InitialCount,
+NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
+                           int32_t InitialCount,
                            int32_t MaximumCount);                      /* @ 0x8258665C */
 NTSTATUS NtReleaseSemaphore(HANDLE SemaphoreHandle, int32_t ReleaseCount,
                             int32_t* PreviousCount);                   /* @ 0x8258666C */
@@ -196,12 +209,6 @@ uint32_t MmQueryAllocationSize(void* pAddress);
 uint64_t MmGetPhysicalAddress(void* BaseAddress);
 
 /* ── Strings, errors and the executable's header ─────────────────────────── */
-
-typedef struct _ANSI_STRING {
-    uint16_t Length;            /* without the terminator */
-    uint16_t MaximumLength;
-    char* Buffer;
-} ANSI_STRING, *PANSI_STRING;
 
 typedef struct _UNICODE_STRING {
     uint16_t Length;            /* in bytes, without the terminator */

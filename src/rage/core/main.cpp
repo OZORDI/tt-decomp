@@ -10,6 +10,7 @@
 #include <cstdio>
 
 #include "crt/crt_internal.h"
+#include "rage/sys_mem_simple_allocator.h"
 #include "globals.h"
 #include "rage/archives.hpp"
 #include "rage/dirty_disc.hpp"
@@ -112,7 +113,7 @@ struct GameShellParams {
     void (*m_callback)();           // +0x18
     void* m_unk1C;                  // +0x1C
     int32_t m_unk20;                // +0x20
-    XeTlsBlock* m_heap;             // +0x24
+    sysMemSimpleAllocator* m_heap;             // +0x24
     int32_t m_unk28;                // +0x28
     int32_t m_unk2C;                // +0x2C
 };
@@ -210,7 +211,7 @@ static int GameMain() {
     g_dynamicBufferCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
 
     // A second heap for the shell. The host's heap has no limits, so there it is not made.
-    static XeTlsBlock heap;         // on the stack in the original
+    static sysMemSimpleAllocator heap;         // on the stack in the original
     const bool hasHeap = rage_GetThreadAllocator() != nullptr;
     if (hasHeap) {
         sysMemSimpleAllocator_Constructor(&heap, 0x1B00000, 1);
@@ -288,7 +289,7 @@ static int GameMain() {
     pongMatchSettings_Delete(g_pGameData);
     g_pGameData = nullptr;
     if (hasHeap) {
-        XeTlsBlock_BindMainThread(&heap);       // its destructor
+        sysMemSimpleAllocator_Destroy(&heap);       // its destructor
     }
     return 0;
 }

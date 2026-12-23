@@ -353,7 +353,6 @@ uint32_t g_shotType3_825C8038 = 0;  // @ 0x825C8038 (.data, 4 bytes)
 // ============================================================================
 
 void* g_mainThreadHandle = NULL;
-void* g_mainThreadXtf = NULL;
 void* g_threadpool_head = NULL;
 void* g_pgThreadInitGate = NULL;
 void* g_semIO = NULL;

@@ -342,10 +342,9 @@ int32_t KeResetEvent(void* Event)
     return SetSignalState((DISPATCHER_HEADER*)Event, 0);
 }
 
-NTSTATUS NtCreateEvent(HANDLE* EventHandle, uint32_t DesiredAccess, void* ObjectAttributes,
+NTSTATUS NtCreateEvent(HANDLE* EventHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
                        uint32_t EventType, uint32_t InitialState)
 {
-    (void)DesiredAccess;
     (void)ObjectAttributes;
 
     if (EventHandle == NULL || EventType > SynchronizationEvent) {
@@ -381,10 +380,9 @@ NTSTATUS NtClearEvent(HANDLE EventHandle)
 
 /* ── Semaphores ──────────────────────────────────────────────────────────── */
 
-NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, uint32_t DesiredAccess,
-                           void* ObjectAttributes, int32_t InitialCount, int32_t MaximumCount)
+NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
+                           int32_t InitialCount, int32_t MaximumCount)
 {
-    (void)DesiredAccess;
     (void)ObjectAttributes;
 
     if (SemaphoreHandle == NULL || InitialCount < 0 || MaximumCount <= 0 ||

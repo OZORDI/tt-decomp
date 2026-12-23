@@ -31,12 +31,6 @@ extern "C" {
 #define STATUS_DISK_FULL             0xC000007F
 #define STATUS_FILE_IS_A_DIRECTORY   0xC00000BA
 
-typedef struct _OBJECT_ATTRIBUTES {
-    HANDLE RootDirectory;           /* +0x00  -3: the name starts with a drive */
-    const ANSI_STRING* ObjectName;  /* +0x04 */
-    uint32_t Attributes;            /* +0x08  0x40: ignore case */
-} OBJECT_ATTRIBUTES;
-
 typedef struct _IO_STATUS_BLOCK {
     NTSTATUS Status;                /* +0x00 */
     uint32_t Information;           /* +0x04  bytes moved, or what an open did */

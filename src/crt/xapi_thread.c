@@ -30,6 +30,65 @@ static int32_t ReportStatus(NTSTATUS status)
 
 /* ── Events and semaphores ─────────────────────────────────────────────── */
 
+/**
+ * InitNamedObject @ 0x82568D48 | size: 0x58
+ *
+ * Fills in the attributes of an object that is opened if there already is one
+ * with this name.
+ */
+static const OBJECT_ATTRIBUTES* InitNamedObject(OBJECT_ATTRIBUTES* attributes, ANSI_STRING* string,
+                                                const char* name)
+{
+    enum { kNamedObjects = -4, kOpenIf = 0x80 };
+
+    RtlInitAnsiString(string, name);
+    attributes->ObjectName    = string;
+    attributes->RootDirectory = (HANDLE)(intptr_t)kNamedObjects;
+    attributes->Attributes    = kOpenIf;
+    return attributes;
+}
+
+/** The handle of a new object, or NULL. */
+static void* ReportNewObject(NTSTATUS status, HANDLE handle)
+{
+    enum { kNameExists = 0x40000000, kErrorAlreadyExists = 0xB7 };
+
+    if (status < 0) {
+        game_CrtFatalExit_thunk(status);
+        return NULL;
+    }
+    Crt_SetLastError(status == kNameExists ? kErrorAlreadyExists : 0);
+    return handle;
+}
+
+/** xam_CreateEvent @ 0x82566C88 | size: 0xA0 */
+void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name)
+{
+    (void)attributes;
+
+    HANDLE handle;
+    ANSI_STRING string;
+    OBJECT_ATTRIBUTES object;
+    const NTSTATUS status =
+        NtCreateEvent(&handle, name != NULL ? InitNamedObject(&object, &string, name) : NULL,
+                      manualReset ? NotificationEvent : SynchronizationEvent, (uint8_t)initialState);
+    return ReportNewObject(status, handle);
+}
+
+/** xam_6D28_g @ 0x82566D28 | size: 0x98 */
+void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name)
+{
+    (void)attributes;
+
+    HANDLE handle;
+    ANSI_STRING string;
+    OBJECT_ATTRIBUTES object;
+    const NTSTATUS status =
+        NtCreateSemaphore(&handle, name != NULL ? InitNamedObject(&object, &string, name) : NULL,
+                          initialCount, maximumCount);
+    return ReportNewObject(status, handle);
+}
+
 /** sysIpcSetEvent @ 0x82566C40 | size: 0x3C */
 int32_t sysIpcSetEvent(void* event)
 {
