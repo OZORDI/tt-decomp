@@ -11,17 +11,17 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_singles_client.hpp"
-#include "game/player/pong_player_internal.hpp"
 #include "physics/ph_level.hpp"
 
+void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 extern void* g_pPhLevel;                  // @ 0x826065E4  the physics level
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 extern "C" const float g_identityMatrix[16];      // @ 0x825CB800
-
 
 using pongnet::ToGuest;
 
@@ -75,7 +75,7 @@ float netMoveAverage::Add(float value) {
         sum += m_values[index];
     }
     const float average = m_scale * sum;
-    m_values[count - 1] = value;
+    m_values[count - 1] = average;   // not the value: the average follows slowly
     return average;
 }
 
@@ -287,7 +287,7 @@ void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarge
 void pongRemotePlayer::SetActive(bool active) {
     pongMover& mover = GetMover(m_pPlayer);
     if (active) {
-        MatchSlots()->m_controlMode[m_pPlayer->m_inputSlotIdx] = 2;
+        g_pGameData->m_controlModes[m_pPlayer->m_inputSlotIdx] = gdGameData::CONTROL_REMOTE;
         mover.m_flags |= pongMover::kUseRemoteRestMatrix;
         mover.m_unkE0 = ToGuest(this);
         mover.m_unkE4 = ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::GetMoveCallback));
