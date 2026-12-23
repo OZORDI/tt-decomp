@@ -38,28 +38,75 @@ struct gdBallPredictManager {
     virtual ~gdBallPredictManager(); // [0] @ 0x821d31c8
 };
 
+struct pongBallInstance;
+
 /**
  * gmBallNode  [vtables @ 0x820571DC, 0x82057288 (+0x60), 0x82057298 (+0x80)]
  *
- * Slots 21 @ 0x82280B98, 23 @ 0x82280D48, 27 @ 0x82281630, 29 @ 0x82281C10 and
- * 37 @ 0x82282430 are not decompiled.
+ * The ball in the scene: its settings, its physics instance and its effects.
+ * Also a renderable (+0x60) and a message sink (+0x80).
  */
 struct gmBallNode {
     uint32_t m_pVtable;            // +0x00
-    uint8_t  _pad04[0x5C];         // +0x04
+    uint8_t  _pad04[0x0C];         // +0x04
+    vec3     m_matrix[4];          // +0x10  "matrix" of the scene node
+    uint8_t  _pad50[0x10];         // +0x50
     uint32_t m_pVtableB;           // +0x60
-    uint8_t  _pad64[0x1C];         // +0x64
+    uint8_t  _pad64[0x0C];         // +0x64
+    uint8_t  m_isFixed;            // +0x70  XML Fixed
+    uint8_t  _pad71[3];            // +0x71
+    uint32_t m_pInstance;          // +0x74  pongBallInstance
+    uint8_t  _pad78[4];            // +0x78
+    uint32_t m_pDrawable;          // +0x7C
     uint32_t m_pVtableC;           // +0x80
-    uint8_t  _pad84[0x28];         // +0x84
-    uint32_t m_pBuffers[3];        // +0xAC
-    uint32_t m_unkB8;              // +0xB8  object with a destructor at its +0x10
-    uint32_t m_unkBC;              // +0xBC  object with a destructor
-    uint8_t  _padC0[0x90];         // +0xC0
+    float    m_popFlyMinHeight;    // +0x84  XML PopFlyMinHeight
+    uint8_t  m_isLoaded;           // +0x88
+    uint8_t  _pad89[3];            // +0x89
+    float    m_scale;              // +0x8C  XML Scale
+    float    m_visualSpinScale;    // +0x90  XML VisualSpinScale
+    float    m_fadeValue;          // +0x94  moves from m_fadeStart to m_fadeEnd; what it scales is not established
+    float    m_fadeStart;          // +0x98
+    float    m_fadeEnd;            // +0x9C
+    float    m_fadeDuration;       // +0xA0
+    float    m_fadeTime;           // +0xA4  -1 when not fading
+    uint8_t  m_resetWhenActive;    // +0xA8  clear the effects as long as the ball has a collider
+    uint8_t  _padA9[3];            // +0xA9
+    uint32_t m_pTrails[2];         // +0xAC  fxBallTrail
+    uint32_t m_pShadow;            // +0xB4  fxBallShadow
+    uint32_t m_pSpinEffect;        // +0xB8  fxBallSpinTex
+    uint32_t m_pSplash;            // +0xBC  fxBallSplash2D
+    float    m_gamePace;           // +0xC0  XML GamePace, as the names of the next eight
+    float    m_gamePaceFactor;     // +0xC4
+    float    m_gamePaceNormalBias; // +0xC8
+    float    m_gamePaceNetworkBias;  // +0xCC
+    int32_t  m_gamePaceStart;      // +0xD0
+    float    m_minGamePaceDelta;   // +0xD4
+    float    m_maxGamePaceDelta;   // +0xD8
+    float    m_serveTimeout;       // +0xDC
+    float    m_networkFastestBallTravelTime;  // +0xE0
+    uint8_t  _padE4[0x0C];         // +0xE4
+    vec3     m_lastMatrix[4];      // +0xF0  matrix of the instance at the last update
+    vec3     m_velocity;           // +0x130  distance to the update before, by the frame time
+    uint32_t m_ballColorVar;       // +0x140  global shader parameter "Ball_Color"
+    uint8_t  _pad144[0x0C];        // +0x144
 
     gmBallNode* DeletingDestructor(int flags);   // [0]  @ 0x82280B18
     const char* GetTypeName();                   // [19] @ 0x82280940
     bool IsType(uint32_t typeId);                // [20] @ 0x822808E8
-    void Reset();                                // [24] @ 0x82281368
+    void RegisterFields();                       // [21] @ 0x82280B98
+    void Load();                                 // [23] @ 0x82280D48
+    void Unload();                               // [24] @ 0x82281368
+    void Reset();                                // [25] @ 0x82281408
+    void Update();                               // [27] @ 0x82281630
+    void Draw();                                 // [29] @ 0x82281C10
+    pongBallInstance* CreateInstance();          // [37] @ 0x82282430
+    static void HandleMessage(void* baseC, const uint16_t* message);  // [1] of the vtable at +0x80 @ 0x82281D10
+
+    void SetTrails(int32_t color);               // @ 0x82282010
+    void PlaceFromReplay();                      // @ 0x82282110
+    void SpinMatrix(float time, const vec3* angularVelocity, vec3* matrix);  // @ 0x82282240
+    void SetScale(float scale);                  // @ 0x82282318
+    void ResetEffects();
 };
 static_assert(sizeof(gmBallNode) == 0x150, "gmBallNode size");
 
@@ -282,6 +329,7 @@ struct pongBallInstance {
     vec3     m_lastMatrix[4];      // +0x60  ActivateBall takes the velocity from its distance to m_position
     uint8_t  _padA0[0x20];         // +0xA0
     uint32_t m_tableHitFrame[2];   // +0xC0  frame of the last table hit on the side of each player
+    uint8_t  _padC8[8];            // +0xC8
 
     pongBallInstance* DeletingDestructor(int flags);       // [0]  @ 0x8227F990
     vec3* GetLastMatrix();                                 // [2]  @ 0x82280028
@@ -300,6 +348,7 @@ struct pongBallInstance {
     void ActivateBall(pongImpactList* impacts);            // @ 0x822801B8
 };
 static_assert(offsetof(pongBallInstance, m_lastMatrix) == 0x60, "pongBallInstance layout");
+static_assert(sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");
 static_assert(offsetof(pongBallInstance, m_tableHitFrame) == 0xC0, "pongBallInstance layout");
 
 // ── pongPaddle  [vtable @ 0x82071678] ───────────────────────────────
