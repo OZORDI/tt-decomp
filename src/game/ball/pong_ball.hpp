@@ -15,21 +15,6 @@
 
 struct pongImpactList;
 
-// ── gdBallFudgeData  [vtable @ 0x8203E8FC] ──────────────────────────
-struct gdBallFudgeData {
-    void** vtable;  // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();          // [20] @ 0x821d9cc0 (was IsApplicable)
-    virtual void RegisterFields();  // [21] @ 0x821d9d08 (was LoadProperties)
-    virtual void GetTypeName(); // [22] @ 0x821d9c10 (was GetNodeTypeName)
-};
-
-// ── gdBallFudgeMgr  [vtable @ 0x8203E960] ──────────────────────────
-struct gdBallFudgeMgr {
-    void** vtable;  // +0x00
-};
-
 // gdBallPredictManager  [vtable @ 0x8203DF30] is pongLerpCorrection in game/pong_lerp_queue.hpp.
 
 struct pongBallInstance;
