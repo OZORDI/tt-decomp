@@ -8,6 +8,7 @@
 #include "ph_field_access.hpp"
 #include "ph_update_object.hpp"
 
+#include "graphics/grc_texture.hpp"
 #include "rage/fiAsciiTokenizerState.hpp"
 
 #include <string.h>
@@ -19,14 +20,7 @@ extern uint32_t* g_sda_base;         // thread-local storage block (r13)
 }
 
 extern void* evtInstance_2D98_p46(void* drawable);           // pongDrawable constructor @ 0x82222D98
-extern void* rage_32B8(void* dictionary, int capacity);      // texture dictionary constructor @ 0x820C32B8
-extern bool  rage_3540(void* dictionary, const char* name, void* texture);  // adds a texture @ 0x820C3540
 
-struct AnimInstanceRef;
-int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
-
-extern "C" void* g_pGrcTextureFactory;   // @ 0x82606404  the texture factory
-extern void* g_locomotionAnimInstance;   // @ 0x8271A378  here: the current texture dictionary
 extern void* lbl_826065E4;               // @ 0x826065E4  the physics level
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
 extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
@@ -61,25 +55,17 @@ void SetIdentity(phMat44& matrix) {
     matrix.row[3] = {0.0f, 0.0f, 0.0f, 0.0f};
 }
 
-/** The reference count is at +8 of a texture dictionary. */
-void AddReference(void* dictionary) {
-    if (dictionary != nullptr) {
-        FieldAt<int32_t>(dictionary, 8)++;
-    }
-}
-
-void Release(void* dictionary) {
-    if (dictionary != nullptr) {
-        ReleaseAnimInstance(static_cast<AnimInstanceRef*>(dictionary));
-    }
-}
 
 /** Makes a texture dictionary current and returns the previous one, which it releases. */
-void* SwapCurrentDictionary(void* dictionary) {
-    void* previous = g_locomotionAnimInstance;
-    g_locomotionAnimInstance = dictionary;
-    AddReference(dictionary);
-    Release(previous);
+grcTextureDictionary* SwapCurrentDictionary(grcTextureDictionary* dictionary) {
+    grcTextureDictionary* const previous = g_pTextureDictionary;
+    g_pTextureDictionary = dictionary;
+    if (dictionary != nullptr) {
+        dictionary->AddRef();
+    }
+    if (previous != nullptr) {
+        previous->Release();
+    }
     return previous;
 }
 
@@ -109,7 +95,7 @@ struct TextureListReader {
 };
 
 /** Loads the textures named in entityTextureList.txt into a new dictionary. */
-void* LoadTextureDictionary() {
+grcTextureDictionary* LoadTextureDictionary() {
     fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
     TextureListReader reader;
     char name[kTokenSize];
@@ -122,14 +108,10 @@ void* LoadTextureDictionary() {
     fiStreamBuf_Reset(stream, 0);
     reader.Begin(stream);
 
-    void* dictionary = rage_Alloc(0x1C);
-    if (dictionary != nullptr) {
-        dictionary = rage_32B8(dictionary, count);
-    }
+    auto* const dictionary = new grcTextureDictionary(count);
     for (int i = 0; i < count; i++) {
         reader.Next(name);
-        void* texture = phGuestVCall<2, void*>(g_pGrcTextureFactory, static_cast<const char*>(name));
-        if (!rage_3540(dictionary, name, texture)) {
+        if (!dictionary->Add(name, g_pGrcTextureFactory->Create(name))) {
             nop_8240E6D0("Texture '%s' already in this texdict!", name);
         }
     }
@@ -218,10 +200,10 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
 
     fiStreamBuf* listFile = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 1, true);
     const bool hasTextureList = listFile != nullptr;
-    void* previousDictionary = nullptr;
+    grcTextureDictionary* previousDictionary = nullptr;
     if (hasTextureList) {
         fiStreamBuf_Close(static_cast<fiStreamBuf*>(listFile));
-        void* dictionary = LoadTextureDictionary();
+        grcTextureDictionary* const dictionary = LoadTextureDictionary();
         object->m_pTextureDictionary = AddressOf(dictionary);
         previousDictionary = SwapCurrentDictionary(dictionary);
     }

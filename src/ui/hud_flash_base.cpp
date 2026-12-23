@@ -18,6 +18,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/resource_memory.hpp"
+#include "rage/time_manager.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
@@ -47,7 +48,6 @@ struct datRefCounted {
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;       // @ 0x825CAF0C, a writable global in the original
 
 // The render thread object hangs off gameLoop+0x22C while it exists. Its
 // "flash sema" handle is at +0x34.
@@ -184,7 +184,7 @@ void hudFlashBase::AdvanceOneFrame() {
 
 /** hudFlashBase::Update @ 0x8231EFD0 | size: 0x1C */
 void hudFlashBase::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 }
 
 /** hudFlashBase::Advance @ 0x822EB058 | size: 0x8C */

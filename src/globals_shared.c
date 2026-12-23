@@ -345,7 +345,7 @@ const uint8_t lbl_825DEE40[0x28] = {
 };  // @ 0x825DEE40  .?AVSpectatorNetworkClient@@
 
 // ============================================================================
-// Frame clock @ 0x825CAEB8. The parts also have names of their own.
+// The clock of the game, a rage::sysTimeManager (rage/time_manager.hpp). The parts also have names of their own.
 // ============================================================================
 TT_ALIGN16 float lbl_825CAEB8[24] = {
     -9.664726e-38f, 0.0f, 0.016666668f, 6e+01f,
@@ -355,9 +355,12 @@ TT_ALIGN16 float lbl_825CAEB8[24] = {
     0.0f, 0.0f, 0.0f, 0.016666668f,
     1.0f, 0.016666668f, 0.016666668f, 0.0f,
 };  // @ 0x825CAEB8
+TT_SAME_OBJECT(g_timeManager, lbl_825CAEB8);
 TT_PART_OF_OBJECT(g_cm_frameTime, lbl_825CAEB8, 0x08);  // @ 0x825CAEC0
 TT_PART_OF_OBJECT(g_cm_frameRate, lbl_825CAEB8, 0x0C);  // @ 0x825CAEC4
 TT_PART_OF_OBJECT(g_unk825CAEE0, lbl_825CAEB8, 0x28);   // @ 0x825CAEE0
+TT_PART_OF_OBJECT(g_gameTime, lbl_825CAEB8, 0x14);  // @ 0x825CAECC
+TT_PART_OF_OBJECT(g_cm_unwarpedFrameTime, lbl_825CAEB8, 0x54);  // @ 0x825CAF0C
 TT_PART_OF_OBJECT(g_audRealFrameTime, lbl_825CAEB8, 0x54);  // @ 0x825CAF0C
 
 // ============================================================================

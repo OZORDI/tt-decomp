@@ -15,6 +15,7 @@
 
 #include "crt/crt_internal.h"
 #include "rage/fiStreamBuf.h"
+#include "rage/spin_lock.h"
 
 #include <cstring>
 
@@ -224,28 +225,6 @@ void sysMemSimpleAllocator_Destroy(sysMemSimpleAllocator* heap) {
 }
 
 /**
- * sysMemSimpleAllocator_SpinAcquire @ 0x82187D90 | size: 0xB8
- *
- * Takes a lock that is 0 when free. Waits longer after each failure.
- */
-extern "C" void sysMemSimpleAllocator_SpinAcquire(uint32_t* lock) {
-    uint32_t delay = 8;
-    while (!__sync_bool_compare_and_swap(lock, 0u, 1u)) {
-        for (volatile uint32_t i = 0; i < delay; i = i + 1) {
-        }
-        if (delay < 0x4000) {
-            delay <<= 1;
-        }
-    }
-    __sync_synchronize();
-}
-
-static void ReleaseLock(uint32_t* lock) {
-    __sync_synchronize();
-    *lock = 0;
-}
-
-/**
  * FillNewMemory @ 0x821862A0 | size: 0xB8
  *
  * Fills new memory with 0xCD, or with the low byte of each
@@ -308,9 +287,9 @@ static void* AllocateNode(sysMemSimpleAllocator* heap, uint32_t size) {
 
 /** sysMemSimpleAllocator_Allocate @ 0x82186DA0 | size: 0x50 */
 void* sysMemSimpleAllocator_Allocate(sysMemSimpleAllocator* heap, uint32_t size, uint32_t /*alignment*/) {
-    sysMemSimpleAllocator_SpinAcquire(&g_allocatorLock);
+    sysSpinLock_Enter(&g_allocatorLock);
     void* memory = AllocateNode(heap, size);
-    ReleaseLock(&g_allocatorLock);
+    sysSpinLock_Leave(&g_allocatorLock);
     return memory;
 }
 
@@ -347,9 +326,9 @@ static void FreeNode(sysMemSimpleAllocator* heap, void* memory) {
 
 /** sysMemSimpleAllocator_Free @ 0x82187178 | size: 0x48 */
 void sysMemSimpleAllocator_Free(sysMemSimpleAllocator* heap, void* memory) {
-    sysMemSimpleAllocator_SpinAcquire(&g_allocatorLock);
+    sysSpinLock_Enter(&g_allocatorLock);
     FreeNode(heap, memory);
-    ReleaseLock(&g_allocatorLock);
+    sysSpinLock_Leave(&g_allocatorLock);
 }
 
 /**
@@ -505,8 +484,8 @@ void sysMemSimpleAllocator_EndLogging(sysMemSimpleAllocator* heap) {
  * debug print the walk is left out.
  */
 void sysMemSimpleAllocator_SanityCheck(sysMemSimpleAllocator* /*heap*/) {
-    sysMemSimpleAllocator_SpinAcquire(&g_allocatorLock);
-    ReleaseLock(&g_allocatorLock);
+    sysSpinLock_Enter(&g_allocatorLock);
+    sysSpinLock_Leave(&g_allocatorLock);
 }
 
 /** IsValidPointer @ 0x82187558 | size: 0x30 — whether an address is in the heap, after the first header */

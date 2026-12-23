@@ -15,7 +15,6 @@ static const int32_t kNoCurrentMaterial = -1;
 extern uint32_t g_phDebugFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 extern "C" void nop_8240E6D0(const char* format, ...);
-namespace rage { void rage_1058(void*); }                                  // @ 0x82291058, frees the mesh arrays
 void phCollisionPairArrayInit(void* polygon);                             // @ 0x8221FD78, resets one phPolygonLayout
 extern "C" void rage_free(void*);                                    // @ 0x820C00C0
 extern void ph_AdvanceSegmentedPtr(void* param, void* dest);     // @ 0x820C3870
@@ -235,9 +234,22 @@ void phBoundGeometry_CalculateExtents(void* self) {
 
 namespace rage {
 
+/** Destructor body @ 0x82291058 | size: 0x74 */
+void phBoundGeometry_Destruct(void* self) {
+    auto* const bound = static_cast<phBoundGeometryLayout*>(self);
+    const uint32_t vertices = bound->m_pVertices;
+    bound->m_pVtable = 0x82058494;
+    rage_free(phGuestPtr<void>(bound->m_pPolygons));
+    rage_free(phGuestPtr<void>(vertices));
+    rage_free(phGuestPtr<void>(bound->m_pMaterials));
+    rage_free(phGuestPtr<void>(bound->m_pWorldVertices));
+    rage_free(phGuestPtr<void>(bound->m_pWorldPolygons));
+    bound->m_pVtable = 0x820276C4;  // datBase
+}
+
 /** Slot 0 @ 0x82291008 | size: 0x50 */
 void phBoundGeometry::Destructor(int shouldFree) {
-    rage::rage_1058(this);
+    phBoundGeometry_Destruct(this);
     if (shouldFree & 1) {
         rage_free(this);
     }

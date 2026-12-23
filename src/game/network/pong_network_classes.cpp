@@ -13,6 +13,7 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_timing.hpp"
 #include "game/match/pong_context.hpp"
+#include "rage/time_manager.hpp"
 
 using pongnet::Field;
 using rage::netBitBuffer;
@@ -56,10 +57,9 @@ float OneWaySeconds(uint32_t ownPing, uint32_t otherPing) {
     return static_cast<float>(ownPing + otherPing) * 0.0005f;
 }
 
-/** Own frame rate divided by 60, limited to 0..1. */
+/** Own frame rate divided by that of the game, limited to 0..1. */
 float GetFrameRatio() {
-    constexpr float kTargetFrameRate = 60.0f;   // @ 0x825CAEC4
-    const float ratio = pongnet::GetMainClock()->m_pUnkFrameTime->m_frameRate / kTargetFrameRate;
+    const float ratio = pongnet::GetMainClock()->m_pUnkFrameTime->m_frameRate / g_timeManager.m_frameRate;
     if (!(ratio >= 0.0f)) {
         return 0.0f;
     }

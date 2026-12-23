@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 extern float lbl_825CAEB8[];        // @ 0x825CAEB8  frame timer; [2] is the step in seconds, with time warp
 extern void* g_pShell;              // @ 0x825EAB30  also holds the display settings
@@ -34,7 +35,6 @@ extern ControllerInput lbl_82619AF0[4];     // @ 0x82619AF0
 
 namespace {
 
-constexpr float kFrameTime = 1.0f / 60.0f;      // @ 0x825CAF0C, writable in the original
 constexpr float kPi = 3.14159265f;
 
 /** Part of a value's range, at each end, in which its speed is reduced. */
@@ -134,7 +134,7 @@ void charViewCS::Translate(const rage::cmVec4* pOffset) {
 }
 
 float charViewCS::GetTimeStep() const {
-    return m_isTimeWarpIgnored ? kFrameTime : lbl_825CAEB8[2];
+    return m_isTimeWarpIgnored ? g_timeManager.m_realFrameTime : lbl_825CAEB8[2];
 }
 
 /** 0 at the smallest distance, 1 at the largest. */

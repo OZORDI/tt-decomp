@@ -19,6 +19,7 @@
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
 #include "../audio/pong_audio_manager.hpp"
+#include "rage/time_manager.hpp"
 
 extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
@@ -594,7 +595,6 @@ void pongCharViewContext::FinishViewChange() {
  * frame.
  */
 void pongCharViewContext::UpdateLoadTimers() {
-    constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
 
     int slot = 0;
     for (; slot < SLOT_COUNT; ++slot) {
@@ -602,7 +602,7 @@ void pongCharViewContext::UpdateLoadTimers() {
         if (timer < 0.0f) {
             continue;
         }
-        timer += kFrameTime;
+        timer += g_timeManager.m_realFrameTime;
 
         const bool isAllowed = slot != 0 || m_pHud->IsFadedOut();
         const float limit = slot == 0 ? m_pSettings->m_lowResTimer : m_pSettings->m_highResTimer;

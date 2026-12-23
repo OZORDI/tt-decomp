@@ -102,7 +102,9 @@ set(SOURCES
     src/rage/core/archives.cpp
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp
+    src/rage/core/spin_lock.c
     src/rage/core/sys_thread.cpp
+    src/rage/core/time_manager.cpp
     src/rage/rage_grm.cpp
     src/rage/grmodel/grm_shader.cpp
     src/rage/grmodel/grm_shader_var.cpp

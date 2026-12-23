@@ -16,6 +16,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/grc_setup_types.h"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
@@ -35,7 +36,7 @@ extern int32_t  g_unk825C9A2C;             // @ 0x825C9A2C
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 extern const char* g_optionNoPonytail[];   // @ 0x825CAF68
 extern const char* g_unkOption825CAF2C[];  // @ 0x825CAF2C  turns the serve time limit off
-extern float    g_gameTime;                // @ 0x825CAECC  seconds
+extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
@@ -62,7 +63,6 @@ extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE0
 namespace {
 
 constexpr float kTimeBasePeriod = 2.00501251e-08f;  // @ 0x8202D998  seconds of one tick
-constexpr float kFrameTime      = 1.0f / 60.0f;     // @ 0x825CAF0C
 constexpr float kSecondsPerClipFrame = 1.0f / 30.0f;  // @ 0x82079BB8
 constexpr int   kFootCount = 2;
 
@@ -475,11 +475,11 @@ void pongPlayer_E038(pongPlayer* player) {
     const float target = FieldAt<uint8_t>(g_pGameData, player->m_inputSlotIdx * 0x24 + 0xC4) ? 1.0f : 0.0f;
     float value = player->m_unk1968;
     if (value < target) {
-        value = __builtin_fmaf(kFrameTime, 10.0f, value);
+        value = __builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, value);
         if (value > target)
             value = target;
     } else if (value > target) {
-        value = -__builtin_fmaf(kFrameTime, 10.0f, -value);
+        value = -__builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, -value);
         if (value < target)
             value = target;
     }

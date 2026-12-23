@@ -22,6 +22,7 @@
 #include <cstdint>
 
 #include "game/match/match_score.hpp"
+#include "rage/time_manager.hpp"
 
 extern "C" void fsmMachine_Reset(void* machine);          // @ 0x82222A78
 extern "C" void fsmMachine_Update(void* machine);         // @ 0x82222B20
@@ -69,7 +70,6 @@ struct SpectatorLogic {
     int32_t           spectatorModeActive;  // +0x38
 };
 
-constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C
 
 // Calls a virtual method by slot index.
 template <typename Ret = void, typename... Args>
@@ -109,7 +109,7 @@ extern "C" void gmLogicSpectator_vfn_4_impl(void* self) {
 // match is over, or spectator mode is active.
 extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
     SpectatorLogic* logic = static_cast<SpectatorLogic*>(self);
-    logic->elapsedTime += kFrameTime;
+    logic->elapsedTime += g_timeManager.m_realFrameTime;
 
     uint8_t* context = static_cast<uint8_t*>(g_pGameData);
     *reinterpret_cast<float*>(context + 144) = logic->elapsedTime;

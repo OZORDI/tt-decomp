@@ -8,6 +8,7 @@
 
 #include "hud_internal.hpp"
 #include "rage/resource_memory.hpp"
+#include "rage/time_manager.hpp"
 
 extern "C" int io_Input_poll_9D68(void* inputObj);      // @ 0x821C9D68
 extern void* g_pGameData;                           // @ 0x825EAB28
@@ -34,7 +35,6 @@ extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the s
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;           // @ 0x825CAF0C, a writable global in the original
 const float g_hudPauseUnk08 = 4.0f;                 // @ 0x825C90BC, a writable global in the original
 
 enum TrainingHudMessage : uint16_t {
@@ -124,7 +124,7 @@ hudShell::~hudShell() {
 
 /** hudShell::Update @ 0x82316A20 | size: 0xA8 */
 void hudShell::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     // The original tests an uninitialised stack word when the movie has no such

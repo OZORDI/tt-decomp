@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_net_averager.hpp"
+#include "rage/time_manager.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -151,10 +152,9 @@ float TimeDifferenceHistory::GetWeightedAverage() const {
 
 /** FrameTimeEstimate::Update @ 0x823D3A50 | size: 0x60 */
 void FrameTimeEstimate::Update(float frameTime) {
-    constexpr float kTargetFrameTime = 1.0f / 60.0f;   // @ 0x825CAF0C
     m_frameTimes.AddSample(frameTime);
     m_frameRate = m_frameTimes.m_inverseAverage;
     m_frameTime = m_frameTimes.m_average;
-    m_frameTimeRatio = m_frameTime / kTargetFrameTime;
-    m_frameRateRatio = kTargetFrameTime / m_frameTime;
+    m_frameTimeRatio = m_frameTime / g_timeManager.m_realFrameTime;
+    m_frameRateRatio = g_timeManager.m_realFrameTime / m_frameTime;
 }
