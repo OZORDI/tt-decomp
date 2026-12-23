@@ -46,7 +46,8 @@ public:
 
     /** Returns its index. @ 0x82272E80 */
     int32_t AddState(cmBlock* pBlock);
-    void AddTransition(int32_t state, int32_t target);      // @ 0x82273030
+    /** The caller connects its condition. @ 0x82273030 */
+    cmTransition* AddTransition(int32_t state, int32_t target);
 
     void Stop();                                            // @ 0x82272D88
     void Update(cmBlockUpdateData* pData);                  // @ 0x82272F38
@@ -81,9 +82,10 @@ public:
     cmStateMachine* AddStateMachine(const uint32_t& slotMask);
 
     atArray<cmStateMachine*> m_stateMachines;               // +0x58  owned
+    int32_t                  m_unk60 = 0;                   // +0x60
 };
 
-/** cmSimple — vtable @ 0x820562D0. Its destructor (0x82273578) is that of cmMachine. */
+/** cmSimple — vtable @ 0x820562D0, 0x64 bytes. Its destructor (0x82273578) is that of cmMachine. */
 class cmSimple : public cmMachine {
 public:
     using cmMachine::cmMachine;
@@ -93,8 +95,6 @@ public:
 class cmGang : public cmMachine {
 public:
     using cmMachine::cmMachine;
-
-    int32_t m_unk60 = 0;                                    // +0x60
 };
 
 /** cmMachineBank — machines, and the actions of their own that they have. vtable @ 0x8205636C, 0x1C bytes */

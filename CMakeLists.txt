@@ -160,6 +160,7 @@ set(SOURCES
     src/rage/misc/rage_cm_block.cpp
     src/rage/misc/rage_cm_action.cpp
     src/rage/misc/rage_cm_machine.cpp
+    src/rage/misc/rage_cm_compiled_bank.cpp
     src/rage/misc/rage_cm_motor_plant.cpp
     src/rage/misc/rage_cm_runner.cpp
     src/rage/misc/rage_cm_value_set.cpp

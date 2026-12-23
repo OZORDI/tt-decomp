@@ -5,9 +5,6 @@
 
 #include "pong_cm_camera.hpp"
 
-#include <cstdarg>
-#include <cstdio>
-
 #include "cm_cam_actions.hpp"
 #include "cm_cam_machine_bank.hpp"
 #include "cm_cam_parameters.hpp"
@@ -19,24 +16,12 @@
 
 using namespace rage;
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
-
 sysParam PARAM_cammach("cammach");                       // @ 0x825CB9B4  file with the camera machines
 
 namespace {
 
 constexpr const char* kRootName = "cameraroot";
 constexpr int kChosenDiffCount = 6;                      // what the game may put into cmDiffTuningSet::m_chosenDiffs
-
-/** Prints a message about a machine file. @ 0x8217F1A8 | size: 0x5C */
-void PrintMessage(const char* pFormat, ...) {
-    char text[0x110];
-    va_list arguments;
-    va_start(arguments, pFormat);
-    std::vsnprintf(text, sizeof(text), pFormat, arguments);
-    va_end(arguments);
-    nop_8240E6D0(text);
-}
 
 }  // namespace
 
@@ -118,7 +103,7 @@ void pongCMCamera::LoadMachines(const char* pFileName, int /*unused*/) {
         isLoaded = pMachines->Load(tokenizer, "pongcam.1");
         fiStreamBuf_Close(pStream);
     } else {
-        PrintMessage("Can't find cammach file %s.ccm", pFileName);
+        cmPrintMessage("Can't find cammach file %s.ccm", pFileName);
     }
     --g_assetManager.m_folderDepth;
 

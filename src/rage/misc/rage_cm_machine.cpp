@@ -114,10 +114,11 @@ void cmStateMachine::Update(cmBlockUpdateData* pData) {
 }
 
 /** cmStateMachine::AddTransition @ 0x82273030 | size: 0x98 — the caller has to connect its condition. */
-void cmStateMachine::AddTransition(int32_t state, int32_t target) {
+cmTransition* cmStateMachine::AddTransition(int32_t state, int32_t target) {
     cmTransition* const pTransition = new cmTransition;
     pTransition->m_target = target;
     m_states[state]->m_transitions.Append() = pTransition;
+    return pTransition;
 }
 
 void cmStateMachine::BeginSample(cmBlockUpdateData* pData) {

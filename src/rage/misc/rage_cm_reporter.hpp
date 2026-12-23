@@ -45,7 +45,7 @@ private:
 class cmReporterTable : public cmNameTable<cmReporter*> {
 public:
     /** Null for an unknown name. @ 0x82274870 */
-    const cmReporter* Find(const char* pName) const;
+    cmReporter* Find(const char* pName) const;
 };
 
 }  // namespace rage
