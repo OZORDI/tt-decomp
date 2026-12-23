@@ -324,7 +324,7 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
     // Looks in the mean direction of the corners.
     cmVec4 corners[kCornerCount];
     pongGetBoxCorners(corners, target.m_center, target.m_size);
-    cmVec4 direction;
+    cmVec4 direction = {};
     PointRange range;
     for (const cmVec4& corner : corners) {
         direction = direction + Normalize(corner - caster.m_camera.m_aRows[3]);
@@ -421,7 +421,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
     static constexpr int kBoneLines = kShadowBoneCount / 2;
     static constexpr int kLines = kBoneLines + 4;
     static constexpr float kPlaneOffset = 0.05f;
-    static const cmVec4 s_margin;                                   // @ 0x82606710  zero
+    static const cmVec4 s_margin = {};                                   // @ 0x82606710  zero
     static const cmVec4 s_lineThickness = {0.16f, 0.1f, 0.16f, 0.0f};
 
     const bool isSelfShadow = set > 0;

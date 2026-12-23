@@ -130,11 +130,12 @@ void pongShadowNet::Draw() const {
 
 /** pongShadowCaster::pongShadowCaster @ 0x82144180 | size: 0xD8 — the clips and the angles are not set. */
 pongShadowCaster::pongShadowCaster() : m_bEnabled(false), m_depthBias(-0.005f), m_set(0) {
-    m_camera.m_aRows[0].x = 1.0f;
-    m_camera.m_aRows[1].y = 1.0f;
-    m_camera.m_aRows[2].z = 1.0f;
+    m_camera.Identity();
     m_composite = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f},
                     {0.0f, 0.0f, 0.0f, 1.0f}}};
+    m_color = {};
+    m_unkA0 = {};
+    m_unkB0 = {};
 }
 
 /** pongShadowLevel::pongShadowLevel @ 0x82144258 | size: 0x258 */

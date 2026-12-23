@@ -155,8 +155,8 @@ public:
     rage::cmVec4        m_ballPosition;                   // +0x1A0  in the last frame of the replay
     rage::cmVec4        m_ballPathOrigin;                 // +0x1B0  where it crosses the line z = 0
     float               m_ballPathBearing = 0.0f;         // +0x1C0
-    rage::cmVec4        m_inlinePosition;                 // +0x1D0
-    rage::cmVec4        m_inlineLookAt;                   // +0x1E0
+    rage::cmVec4        m_inlinePosition = {};            // +0x1D0
+    rage::cmVec4        m_inlineLookAt = {};              // +0x1E0
     SideShift           m_sideShift;                      // +0x1F0
     int32_t             m_rallyCount = 0;                 // +0x1F4
     uint32_t            m_unk1F8[2] = {};                 // +0x1F8

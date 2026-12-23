@@ -36,6 +36,8 @@ struct replayPlayerSample {
     uint16_t     m_clip = 0;        // +0x0A
     rage::cmVec4 m_position;        // +0x10
     float        m_heading = 0.0f;  // +0x20
+
+    replayPlayerSample() { m_position.x = m_position.y = m_position.z = 0.0f; }
 };
 static_assert(sizeof(replayPlayerSample) == 0x30, "replayPlayerSample size");
 
