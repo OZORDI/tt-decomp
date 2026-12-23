@@ -70,7 +70,9 @@ mshMesh* LoadTemporaryMesh(const char* pName) {
 
 /** One number for each vertex. */
 float GetChannelValue(const mshChannel& channel, int vertex) {
-    return static_cast<const float*>(channel.m_pData)[channel.m_stride * vertex];
+    float value;
+    std::memcpy(&value, &channel.At(vertex, 0), sizeof(value));
+    return value;
 }
 
 /** Both cloth sections are the same. */

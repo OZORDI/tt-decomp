@@ -23,20 +23,38 @@ struct alignas(16) grcVector4 {
     float x, y, z, w;
 };
 
+class mshSerializer;
+
+/** The bones that move a vertex. 32 bytes. */
+struct grcMeshBinding {
+    int32_t m_indices[4];    // +0x00
+    float   m_weights[4];    // +0x10
+
+    void Serialize(mshSerializer& s);    // @ 0x82131D10
+};
+
+struct alignas(16) grcMeshTangents {
+    float m_tangent[4];     // +0x00
+    float m_binormal[4];    // +0x10
+};
+
 /** A vertex of a mesh, before it is packed for the GPU. 224 bytes. */
-struct grcMeshVertex {
-    float   m_position[4];         // +0x00
-    int32_t m_blendIndices[4];     // +0x10
-    float   m_blendWeights[4];     // +0x20
-    float   m_normal[4];           // +0x30
-    float   m_diffuse[4];          // +0x40
-    float   m_unk50[2];            // +0x50
-    float   m_texCoords[8][2];     // +0x58
-    float   m_unk98[2];            // +0x98
-    struct {
-        float m_tangent[4];
-        float m_binormal[4];
-    } m_tangents[2];               // +0xA0  there is room for 2, although a format can have 8
+struct alignas(16) grcMeshVertex {
+    float           m_position[4];      // +0x00
+    grcMeshBinding  m_binding;          // +0x10
+    float           m_normal[4];        // +0x30
+    float           m_diffuse[4];       // +0x40
+    int32_t         m_texCoordCount;    // +0x50
+    int32_t         m_tangentCount;     // +0x54
+    float           m_texCoords[8][2];  // +0x58
+    grcMeshTangents m_tangents[1];      // +0xA0  there is room for one, although the counts allow more
+    int32_t         m_unkC0;            // +0xC0
+    float           m_unkC4[4];         // +0xC4
+
+    grcMeshVertex();                                         // @ 0x8212B5B0
+    grcMeshVertex& operator=(const grcMeshVertex& other);    // @ 0x8212B750
+
+    void Serialize(mshSerializer& s);    // @ 0x82130B68
 };
 
 struct grcVertexBuffer;

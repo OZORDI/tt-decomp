@@ -25,13 +25,22 @@ extern "C" {
 #ifndef ERROR_INVALID_PARAMETER
 #define ERROR_INVALID_PARAMETER      87
 #endif
+#define WSAEACCES                    10013
 #define WSAEINVAL                    10022
 #define WSAEWOULDBLOCK               10035
+#define WSAEINPROGRESS               10036
+#define WSAENOTSOCK                  10038
 #define WSAEMSGSIZE                  10040
+#define WSAEAFNOSUPPORT              10047
+#define WSAEADDRNOTAVAIL             10049
 #define WSAENETDOWN                  10050
 #define WSAECONNRESET                10054
 #define WSAENOBUFS                   10055
+#define WSAENOTCONN                  10057
+#define WSAESHUTDOWN                 10058
+#define WSAETIMEDOUT                 10060
 #define WSAEHOSTUNREACH              10065
+#define WSANOTINITIALISED            10093
 
 /** Address of a console, 36 bytes. */
 typedef struct _XNADDR {
