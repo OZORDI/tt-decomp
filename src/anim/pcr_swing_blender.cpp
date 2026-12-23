@@ -13,6 +13,7 @@
 #include "anim/pcr_anim_events.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/match/match_timing.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -25,16 +26,6 @@ namespace {
 
 constexpr float kFrameTime = 1.0f / 30.0f;  // @ 0x82079BB8
 constexpr float kFrameRate = 30.0f;         // @ 0x82079BBC
-
-enum SwingMessage {
-    MESSAGE_SWING_STARTED      = 0x1008,  // "f": speed up to the contact, 1 is that of the clip
-    MESSAGE_SWING_ANTICIPATION = 0x1009,
-    MESSAGE_SWING_CONTACT      = 0x100A,
-    MESSAGE_SWING_ENDED        = 0x100B,
-    MESSAGE_SWING_MISS         = 0x100C,  // "i": 1 for a backhand
-    MESSAGE_SWING_ABORT        = 0x100D,
-    MESSAGE_SWING_FROZEN       = 0x1016,
-};
 
 float MatchTime() {
     return GetMatchTiming()->m_time;
@@ -140,12 +131,12 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
     FillPlayback(plan);
 
     const uint32_t playerBit = 1u << (m_playerIndex & 0x3F);
-    PostGameMessagef(MESSAGE_SWING_STARTED, (playerBit & 0xFF) | 0x40, "f", speed);
+    PostGameMessagef(msgPlyr::kSwingAnimStart, (playerBit & 0xFF) | 0x40, "f", speed);
     if (plan->m_flags & SwingPlan::kAbort) {
-        PostGameMessage(MESSAGE_SWING_ABORT, (playerBit & 0x7F) | 0x80, 0, nullptr);
+        PostGameMessage(msgPlyr::kSwingAbort, (playerBit & 0x7F) | 0x80, 0, nullptr);
     } else if (plan->m_flags & SwingPlan::kMiss) {
         const bool isBackhand = plan->m_hitZone >= HIT_ZONE_BACKHAND && plan->m_hitZone <= HIT_ZONE_BACKHAND + 7;
-        PostGameMessagef(MESSAGE_SWING_MISS, (playerBit & 0x7F) | 0x80, "i", isBackhand ? 1 : 0);
+        PostGameMessagef(msgPlyr::kSwingMiss, (playerBit & 0x7F) | 0x80, "i", isBackhand ? 1 : 0);
     }
 }
 
@@ -176,7 +167,7 @@ void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
         if (m_phase > m_previousPhase) {
             nop_8240E6D0("pcrSwingBlender::UpdatePhase--anim %s is kAnimFrozenAtEnd\n",
                          plan->m_clips.GetHeaviestClip()->m_name);
-            PostGameMessage(MESSAGE_SWING_FROZEN, 0x40, 0, nullptr);
+            PostGameMessage(msgPlyr::kAnimFrozenAtEnd, 0x40, 0, nullptr);
         }
         m_phase -= 0.0001f;
     }
@@ -263,16 +254,16 @@ void pcrSwingBlender::PostEvents(const SwingPlan* plan) {
 
     const int targets = ((1u << (m_playerIndex & 0x3F)) & 0xFF) | 0x40;
     if (!IsRunning()) {
-        PostGameMessage(MESSAGE_SWING_ENDED, targets, 0, nullptr);
+        PostGameMessage(msgPlyr::kSwingAnimDone, targets, 0, nullptr);
     } else if (plan->HasSnapshot()) {
         const AnimClip* clip = plan->m_clips.m_clips[0];
         const float anticipation = FrameToPhase(clip, plan->m_anticipationFrame);
         const float contact = FrameToPhase(clip, plan->m_contactFrame);
         if (m_previousPhase < anticipation && m_phase >= anticipation) {
-            PostGameMessage(MESSAGE_SWING_ANTICIPATION, targets, 0, nullptr);
+            PostGameMessage(msgPlyr::kSwingAnimSwing, targets, 0, nullptr);
         }
         if (m_previousPhase < contact && m_phase >= contact) {
-            PostGameMessage(MESSAGE_SWING_CONTACT, targets, 0, nullptr);
+            PostGameMessage(msgPlyr::kSwingAnimContact, targets, 0, nullptr);
         }
     }
 
