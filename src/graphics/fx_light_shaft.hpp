@@ -7,17 +7,13 @@
 #include <cstdint>
 
 #include "game/pong_draw_bucket.hpp"
+#include "graphics/fx_light_shaft_beam.hpp"
 #include "graphics/fxl_effect.hpp"
 #include "graphics/grc_texture.hpp"
 
 class grmShader;
 class grmShaderGroup;
-
-/** Something that fxLightShaftMgr has an array of; its class is not known yet. */
-class fxLightShaftObject {
-public:
-    virtual ~fxLightShaftObject();
-};
+struct XmlTree;
 
 /** First base of fxLightShaftMgr. [vtable @ 0x820276C4] */
 class fxLightShaftMgrBase {
@@ -25,14 +21,17 @@ public:
     virtual ~fxLightShaftMgrBase() {}
 };
 
-/** 0x7C bytes. The name is from the type information. [vtables @ 0x8206A618, 0x8206A624]
- *  TODO: Draw 0x8237A4B8 and the functions that read the tune files (0x82379FE0, 0x8237A168, 0x8237A290). */
+/** 0x7C bytes. The name is from the type information. [vtables @ 0x8206A618, 0x8206A624] */
 class fxLightShaftMgr : public fxLightShaftMgrBase, public pongRenderable {
 public:
     ~fxLightShaftMgr() override;    // [0] @ 0x82379BD0, body @ 0x82379EF0
 
     /** Loads the shader. @ 0x82379C20 */
     void Init();
+    /** Reads the tune files of all levels. @ 0x82379FE0 */
+    void LoadTunes();
+    /** Selects the shafts of a level. @ 0x8237A1F8 */
+    void SetLevel(int level);
 
     void Draw(int bucket) override;    // [0] of the second vtable @ 0x8237A4B8
 
@@ -52,11 +51,18 @@ public:
     FXLHANDLE           m_sampleColorVar;       // +0x54
     FXLHANDLE           m_particleColorVar;     // +0x58
     FXLHANDLE           m_noiseScaleVar;        // +0x5C
-    void**              m_ppTuneFiles;          // +0x60  one for each level, "fxLightShaftTune"
+    XmlTree**           m_ppTuneFiles;          // +0x60  one for each level, of fxLightShaftTune
     bool                m_bEnabled;             // +0x64
-    fxLightShaftObject* m_pObjects;             // +0x68  array
-    uint32_t            m_objectCount;          // +0x6C
-    uint32_t            m_unk70;                // +0x70
+    fxLightShaft*       m_pShafts;              // +0x68  array
+    int32_t             m_shaftCount;           // +0x6C  of the level
+    int32_t             m_maxShaftCount;        // +0x70  size of the array
     grcTexture*         m_pUnk74;               // +0x74
     grcTexture*         m_pUnk78;               // +0x78
+
+private:
+    void LoadTune(XmlTree* pTree, const char* pLevelName);      // @ 0x8237A168
+    /** Creates as many shafts as the level with the most needs. @ 0x8237A290 */
+    void CreateShafts();
 };
+
+extern void* g_pLightShaftMgr;                  // @ 0x82606684  fxLightShaftMgr

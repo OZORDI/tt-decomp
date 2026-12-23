@@ -35,7 +35,9 @@ public:
 
     /** Place for a spectator, from a locator "CrowdSlot:". 96 bytes. */
     struct CrowdSlot {
-        bool             m_unk00[3];     // +0x00
+        bool             m_unk00;        // +0x00
+        bool             m_isVisible;    // +0x01  in the frame that is being drawn
+        bool             m_isTaken;      // +0x02  by a spectator
         float            m_unk04;        // +0x04  random, from 0 to 3
         rage::cmMatrix34 m_matrix;       // +0x10
         CrowdSlot*       m_pNext;        // +0x50

@@ -5,16 +5,10 @@
 
 #include "game/data/player_slots.hpp"
 #include "cm_factory_support.hpp"
-
 #include "game/ball/pong_ball.hpp"
 #include "game/drill/drill_config.hpp"
 #include "game/level/lvl_level_mgr.hpp"
-
-// Constructors that belong to other modules.
-extern "C" {
-void* atSingleton_B358_p46(void* mem);
-void* ph_ctor_97F0(void* mem);
-}
+#include "graphics/fx_light_shaft_tune.hpp"
 
 // ── plrPlayerMgr factory ─────────────────────────────────────────────────────
 
@@ -61,36 +55,11 @@ void* cmOperatorCtor_gmBallNode() {
     return nullptr;
 }
 
-// ── pongCharViewContext factory ──────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_A598_w @ 0x8230A598 | size: 0x64
- *
- * Allocates 388 bytes and constructs a pongCharViewContext object.
- */
-void* cmOperatorCtor_pongCharViewContext() {
-    void* mem = cmOperatorCtor_Allocate(388);
-    if (mem != nullptr) {
-        return atSingleton_B358_p46(mem);
-    }
-    return nullptr;
-}
-
-// @ 0x8260660D — flag byte
-
 // ── fxLightShaftTune factory ─────────────────────────────────────────────────
 
-/**
- * cmOperatorCtor_9978_w @ 0x82379978 | size: 0x64
- *
- * Allocates 192 bytes and constructs an fxLightShaftTune object.
- */
+/** cmOperatorCtor_9978_w @ 0x82379978 | size: 0x64 */
 void* cmOperatorCtor_fxLightShaftTune() {
-    void* mem = cmOperatorCtor_Allocate(192);
-    if (mem != nullptr) {
-        return ph_ctor_97F0(mem);
-    }
-    return nullptr;
+    return cmCreateOperator<fxLightShaftTune>();
 }
 
 // ── gdDrillSoftShotData factory ──────────────────────────────────────────────

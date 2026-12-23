@@ -15,6 +15,7 @@
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "graphics/pong_light_glow.hpp"
 
 extern "C" {
 extern float g_audRealFrameTime;                // @ 0x825CAF0C  seconds
@@ -26,10 +27,8 @@ extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pLevelDataManager;               // @ 0x8271A310
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* g_pPlayerMgr;                      // @ 0x82606430
-extern void* lbl_82606688;                      // @ 0x82606688
 bool pongPlayer_99B0_g(float* pValue, float target, float rate, float timeStep);    // @ 0x820C99B0  approaches
 void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
-void hudFlashBase_D528_g(void* pObject, int unused);    // @ 0x8237D528
 
 template <class T> static T& Field(void* pObject, size_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
@@ -108,7 +107,7 @@ void pongPostEffects_EndCallback() {
     const bool hasEffects = HasPostEffect(pongDrawBucketManager::kPostEffect1);
     grcState_Reset();
     if (hasEffects) {
-        hudFlashBase_D528_g(lbl_82606688, 0);
+        g_pLightGlowMgr->Draw(false);
     }
     pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
     pEffects->End();

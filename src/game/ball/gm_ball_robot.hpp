@@ -11,7 +11,7 @@
 #include "rage/audio/aud_control.hpp"
 #include "rage/data/dat_base.hpp"
 
-struct ambientCharacter;
+class fxAmbient;
 
 /** gmBallRobot — vtables @ 0x82032338 and, as pongMessageSink, 0x82032344. 0x250 bytes. */
 class gmBallRobot : public rage::datBase, public pongMessageSink {
@@ -41,7 +41,7 @@ public:
 private:
     void UpdateAnimation();                                 // @ 0x82112870
 
-    ambientCharacter* m_pCharacter = nullptr;               // +0x224  the one with the name "robot"
+    fxAmbient*        m_pCharacter = nullptr;               // +0x224  the one with the name "robot"
     AnimSkeleton*     m_pSkeleton = nullptr;                // +0x228
     AnimClip*         m_pReloadClip = nullptr;              // +0x22C
     AnimFrame*        m_pFrame = nullptr;                   // +0x230

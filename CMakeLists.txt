@@ -598,7 +598,6 @@ set(SOURCES
     # Animation
     src/anim/pcr_anim_blenders.cpp
     src/anim/locomotion.cpp
-    src/anim/anim_sequence.cpp
     src/anim/clip_player.cpp
     src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
@@ -719,11 +718,20 @@ set(SOURCES
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fx_amb_anim_set.cpp
+    src/graphics/fx_ambient.cpp
+    src/graphics/fx_ambient_mgr.cpp
+    src/graphics/fx_crowd.cpp
+    src/graphics/fx_crowd_anim.cpp
+    src/graphics/fx_crowd_gfx.cpp
     src/graphics/fx_ball_trail.cpp
     src/graphics/fx_ball_trail_shader.cpp
     src/graphics/fx_lvl_anim.cpp
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
+    src/graphics/fx_light_shaft_beam.cpp
+    src/graphics/fx_light_shaft_tune.cpp
+    src/graphics/pong_light_glow.cpp
     src/graphics/fx_reticle.cpp
     src/graphics/fx_special_fx.cpp
     src/graphics/fx_strings.cpp

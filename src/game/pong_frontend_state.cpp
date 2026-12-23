@@ -6,6 +6,7 @@
 #include "game/pong_frontend.hpp"
 
 #include "data/player_slots.hpp"
+#include "graphics/pong_light_glow.hpp"
 #include "match/pong_states_internal.hpp"
 #include "match/render_thread.hpp"
 #include "ui/hud_leaderboard.hpp"
@@ -14,7 +15,6 @@
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object
 extern void* g_pLightShaftMgr;                      // @ 0x82606684
-extern void* lbl_82606688;                          // @ 0x82606688
 
 // Command line options: { name, value, ... }.
 extern const char* g_optionNoMultithreadFe[4];      // @ 0x825D07F4  "nomultithreadfe"
@@ -50,7 +50,7 @@ void ResetMatchEffects() {
         FieldAt<uint8_t>(g_renderContext, 0xFC) = 0;
     }
     FieldAt<uint8_t>(g_pLightShaftMgr, 0x64) = 0;
-    FieldAt<uint8_t>(lbl_82606688, 0x0C) = 0;
+    g_pLightGlowMgr->m_bEnabled = false;
 }
 
 void RequestDeactivationOfBothPlayers() {

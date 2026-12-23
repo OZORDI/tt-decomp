@@ -157,6 +157,24 @@ void gdStatsMgr::LoadList() {
     --g_assetManager.m_folderDepth;
 }
 
+/** gdStatsMgr::CreateGroups @ 0x82217FC0 | size: 0x2D8 (was game_7FC0) */
+void gdStatsMgr::CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]) {
+    groups[GROUP_OFFLINE_GENERAL] = new gdStatsOfflineGeneral;
+    groups[GROUP_OFFLINE_HUMAN] = new gdStatsOfflineHumanCPU;
+    groups[GROUP_OFFLINE_CPU] = new gdStatsOfflineHumanCPU;
+    groups[GROUP_OFFLINE_CIRCUIT] = new gdStatsOfflineCircuit;
+    groups[GROUP_OFFLINE_CHARACTER] = new gdStatsOfflineCharacter;
+    groups[GROUP_ONLINE_GENERAL] = new gdStatsOnlineGeneral;
+    for (int i = 0; i < GROUP_COUNT; ++i) {
+        if (groups[i] == nullptr) {
+            rage_debugLog("Invalid Stats Group %d", i);
+        }
+    }
+    for (gdStatsGroup* const pGroup : groups) {
+        pGroup->Reset();
+    }
+}
+
 /** gdStatsMgr::CreateSession @ 0x82218938 | size: 0xDC (was game_8938) */
 void gdStatsMgr::CreateSession(gdStatsOfflineSession*& session) {
     session = new gdStatsOfflineSession;

@@ -11,30 +11,13 @@
 #include "game/gd_cutscene.hpp"
 #include "pong_cutscene.hpp"
 
-/** What the cut scenes read of a level. */
-struct CutSceneLevel {
-    uint8_t     m_unk00[0x14];
-    const char* m_pName;                    // +0x14
-    uint8_t     m_unk18[8];
-    bool        m_isNonArena;               // +0x20  what scripts call "NonArena"
-};
-
-/** The levels in the game data, object at *0x8271A310. */
-struct CutSceneLevels {
-    uint8_t m_unk00[0x14];
-    int32_t m_levelCount;                   // +0x14
-    uint8_t m_unk18[8];
-    int32_t m_unk20;                        // +0x20  see GetActiveLevel
-};
-
-const CutSceneLevels* GetLevels();
-const CutSceneLevel* GetLevel(int index);   // null if there is no such level
+struct gdLevelData;
 
 /**
- * The level that is loaded, or null. Expanded inline in the original. Which of
- * two numbers it is depends on a flag of the main loop, not worked out.
+ * The level that is shown, that of the front end or that of the match, or null.
+ * Expanded inline in the original.
  */
-const CutSceneLevel* GetActiveLevel();
+const gdLevelData* GetActiveLevel();
 
 /**
  * The cut scene that plays, object at *0x8271A340. The class derives from

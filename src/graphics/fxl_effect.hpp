@@ -247,6 +247,9 @@ void FXLEffectPool_SetMatrixArray(FXLEffectPool* pPool, FXLHANDLE handle, const 
 void FXLEffect_GetParameterDesc(const FXLEffect* pEffect, FXLHANDLE handle, FXLPARAMETER_DESC* pDesc);  // @ 0x82159BC8
 void FXLEffect_EndTechnique(FXLEffect* pEffect);                                            // @ 0x82159CF0
 void FXLEffect_Commit(FXLEffect* pEffect);                                                  // @ 0x82159E70
+/** Sets whether FXLEffect_Commit sends a parameter with the active technique. The name is not the original one.
+ *  @ 0x8243E980 */
+void FXLEffect_SetParameterUsed(FXLEffect* pEffect, FXLHANDLE handle, bool isUsed);
 void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass);                               // @ 0x82158C48
 
 // Library functions, not rewritten.

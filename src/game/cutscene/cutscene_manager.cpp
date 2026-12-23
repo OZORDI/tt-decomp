@@ -7,15 +7,13 @@
 
 #include "../char_view/char_view_internal.hpp"
 #include "cutscene_internal.hpp"
+#include "game/data/gd_level_data.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "graphics/fx_ambient_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern void* g_pLevelDataManager;           // @ 0x8271A310  CutSceneLevels
-extern void* g_pLevelMgr;                   // @ 0x82606564
-extern void* g_pAmbientMgr;                 // @ 0x8260668C  the bystanders of the level
 extern float lbl_825CAEB8[];                // @ 0x825CAEB8  [2]: length of a frame in seconds
-extern "C" void* xmlNodeStruct_GetChild(void* levels, uint32_t index);          // @ 0x821DC2A0 (was pg_C2A0_g)
-extern void fxAmbientMgr_E958_p39(void* ambientManager, bool isShown, bool unk);    // @ 0x8237E958
 
 namespace {
 
@@ -29,23 +27,10 @@ bool IsCutSceneMessage(uint16_t id) {
 // Levels
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CutSceneLevels* GetLevels() {
-    return static_cast<const CutSceneLevels*>(g_pLevelDataManager);
-}
-
-const CutSceneLevel* GetLevel(int index) {
-    return static_cast<const CutSceneLevel*>(xmlNodeStruct_GetChild(g_pLevelDataManager, index));
-}
-
-const CutSceneLevel* GetActiveLevel() {
-    struct LoadedLevelView {
-        uint8_t m_unk00[0x14];
-        int32_t m_level;                    // +0x14
-    };
-    const int32_t index = g_pShell->m_bClearColor != 0
-                              ? GetLevels()->m_unk20
-                              : static_cast<const LoadedLevelView*>(g_pLevelMgr)->m_level;
-    return index > -1 ? GetLevel(index) : nullptr;
+const gdLevelData* GetActiveLevel() {
+    const int32_t index = g_pShell->m_bClearColor != 0 ? g_pLevelDataManager->m_frontEndLevel
+                                                       : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+    return index > -1 ? g_pLevelDataManager->GetLevel(index) : nullptr;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,7 +54,7 @@ void cutScenePlayer::Update() {
         m_isPlaying = false;
         m_animatedPlayer = -1;
         SendContextMessage(msgCS::kSceneEnd, kMessageTargetsUi, 0, 0);
-        fxAmbientMgr_E958_p39(g_pAmbientMgr, true, false);
+        GetAmbientManager()->ShowAll(true, false);
     }
 }
 
@@ -192,8 +177,8 @@ void pongCutSceneManager::Unload() {
  */
 void pongCutSceneManager::OnMessage(const pongMessage* message) {
     if (message->m_id == msgCS::kPlayCSMatchIntro) {
-        const CutSceneLevel* const level = GetActiveLevel();
-        if (level == nullptr || level->m_isNonArena) {
+        const gdLevelData* const level = GetActiveLevel();
+        if (level == nullptr || level->m_bIsUnlockable) {
             SendContextMessage(msgCS::kSceneBypass, kMessageTargetsUi, 0, 0);
             return;
         }

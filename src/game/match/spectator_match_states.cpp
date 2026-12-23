@@ -213,7 +213,7 @@ void gmLogicSpectator::statePreGameSync::Abort() {
 /** gmLogicSpectator::statePreServe::OnEnter @ 0x8238E628 | size: 0x1B4 */
 void gmLogicSpectator::statePreServe::OnEnter(int previousState) {
     constexpr int32_t kWithPlaces = 2;
-    constexpr int kLightShaftsEnabled = 0x64, kAmbientEnabled = 0x0C;
+    constexpr int kLightShaftsEnabled = 0x64;
 
     stateBase::OnEnter(previousState);
     ++GetScore()->m_servesThisGame;
@@ -235,7 +235,7 @@ void gmLogicSpectator::statePreServe::OnEnter(int previousState) {
     }
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
     pongnet::Field<bool>(g_pLightShaftMgr, kLightShaftsEnabled) = false;
-    pongnet::Field<bool>(lbl_82606688, kAmbientEnabled) = false;
+    g_pLightGlowMgr->m_bEnabled = false;
     Send(msgGame::kEnterPreServe, kSendNow);
 
     if (SpectatorNetworkClient* const pClient = GetClient()) {

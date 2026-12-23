@@ -11,6 +11,7 @@
 #include "../match/pong_message_ids.hpp"
 #include "pong_audio_data.hpp"
 #include "game/network/pong_net_round_robin_data.hpp"
+#include "graphics/fx_ambient_mgr.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -21,7 +22,6 @@ extern "C" float pongIntensityMgr_A448(const void* pIntensityMgr);  // @ 0x8219A
 extern "C" int32_t pongIntensityMgr_A328(const void* pIntensityMgr);  // @ 0x8219A328  0 to 4, for how close a match is
 extern "C" int32_t pongIntensityMgr_A3B0(const void* pIntensityMgr);  // @ 0x8219A3B0  0 to 4, another such level
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
-extern void* g_pAmbientMgr;                              // @ 0x8260668C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern void* g_pTournamentData;                          // @ 0x8271A334
 extern void* g_pongMatchTiming;                          // @ 0x8271A2E8
@@ -33,18 +33,6 @@ extern void PostGameMessagef(int messageId, int targets, const char* format, ...
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
 namespace {
-
-struct AmbientManagerView {
-    struct Settings {
-        uint8_t m_unk00[0x29];
-        bool    m_unk29;           // +0x29  the crowd prefers a character, see IsFavourite
-        uint8_t m_unk2A[2];
-        int32_t m_unk2C;           // +0x2C  1: full crowd, 0: small crowd
-    };
-
-    uint8_t   m_unk00[0x18];
-    Settings* m_pSettings;         // +0x18
-};
 
 struct TournamentView {
     uint8_t m_unk00[0x2C];
@@ -134,8 +122,8 @@ const pongAudioManager* GetManager() {
     return static_cast<const pongAudioManager*>(g_pAudioManager);
 }
 
-const AmbientManagerView::Settings* GetAmbientSettings() {
-    return static_cast<const AmbientManagerView*>(g_pAmbientMgr)->m_pSettings;
+const fxCrowdManager* GetCrowd() {
+    return GetAmbientManager()->m_pCrowd;
 }
 
 const pongAudioIntensityView* GetIntensity() {
@@ -147,7 +135,7 @@ float GetMatchTime() {
 }
 
 bool IsCrowdFull() {
-    return GetAmbientSettings()->m_unk2C == 1;
+    return GetCrowd()->m_size == 1;
 }
 
 int32_t GetOther(int32_t player) {
@@ -291,7 +279,7 @@ void pongAmbiencePlayer::Start() {
         m_pLastSpecialNoises[level] = NextRandom() % (pLevel->m_numSpecialNoises + 1) - 1;
         m_pLastSuperSpecialNoises[level] = NextRandom() % (pLevel->m_numSuperSpecialNoises + 1) - 1;
     }
-    const char* const pPrefix = m_hasCrowd && GetAmbientSettings()->m_unk2C == 0 ? "AMB_SM_" : "AMB_";
+    const char* const pPrefix = m_hasCrowd && GetCrowd()->m_size == 0 ? "AMB_SM_" : "AMB_";
 
     char aSound[0x100];
     snprintf(aSound, sizeof(aSound), "%s:%sFRNT_LP", GetManager()->GetAmbienceBankName(), pPrefix);
@@ -896,8 +884,8 @@ bool pongAmbiencePlayer::IsHomeLevel(int32_t player) const {
 
 /** pongAmbiencePlayer::IsFavourite @ 0x821BC160 | size: 0xC0 — whether the crowd prefers this character. */
 bool pongAmbiencePlayer::IsFavourite(int32_t player) const {
-    const AmbientManagerView::Settings* const pSettings = GetAmbientSettings();
-    if (!pSettings || !pSettings->m_unk29) {
+    const fxCrowdManager* const pCrowd = GetCrowd();
+    if (!pCrowd || !pCrowd->m_isRowdy) {
         return false;
     }
     const pongAudioLevelView* const pLevel = GetAudioLevel();
@@ -907,7 +895,7 @@ bool pongAmbiencePlayer::IsFavourite(int32_t player) const {
 }
 
 /** pongAmbiencePlayer::IsTournamentFinal @ 0x821BC220 | size: 0xD8 */
-bool pongAmbiencePlayer::IsTournamentFinal() const {
+bool pongAmbiencePlayer::IsTournamentFinal() {
     constexpr int32_t kModeTournament = 3;
     constexpr int32_t kModeNetTournament = 5;
 

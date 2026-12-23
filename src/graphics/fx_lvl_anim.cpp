@@ -20,11 +20,6 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty i
 
 // ── fxLvlAnimData ───────────────────────────────────────────────────────────
 
-fxLvlAnimData::fxLvlAnimData(const rage::ResourceMap& map) :
-    m_pName(m_pName), m_playCount(m_playCount), m_hasRandomPause(m_hasRandomPause), m_pause(m_pause) {
-    rage::Relocate(m_pName, map);
-}
-
 /** fxLvlAnimData::~fxLvlAnimData @ 0x8237EEF8 | size: 0x5C */
 fxLvlAnimData::~fxLvlAnimData() {
     delete[] m_pName;

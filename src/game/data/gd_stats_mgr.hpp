@@ -61,7 +61,7 @@ public:
     void LoadThresholds();                      // @ 0x821E1A18
     void LoadList();                            // @ 0x821E1BB0
     // The groups of one controller, the session of one controller and the groups of one player.
-    static void CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]);     // @ 0x82217FC0  TODO: not decompiled
+    static void CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]);     // @ 0x82217FC0
     static void CreateSession(gdStatsOfflineSession*& session);         // @ 0x82218938
     static void CreateMatchGroups(PlayerStats& stats);                  // @ 0x821F2AC0
     /** Gets the memory for the saved form. The groups must exist. */

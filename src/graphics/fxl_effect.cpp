@@ -314,3 +314,40 @@ void FXLEffect_Commit(FXLEffect* pEffect) {
     }
     FXLEffect_FlushConstants(pEffect);
 }
+
+/**
+ * 0x8243E898 | size: 0xE8 (was rage_E898) — for all numeric parameters in a table entry. `index` is the number of
+ * the first one, and then that of the parameter behind them.
+ */
+static void SetEntryUsed(const FXLParameter* pEntry, uint8_t* pUsedBits, uint32_t& index, uint32_t isUsed) {
+    constexpr uint32_t kArray = 2;    // the other containers are structures
+    const FXLParameter* pElement = pEntry;
+    uint32_t count = 1;
+    if ((pEntry->m_info & 3) == kArray) {
+        count = pEntry->GetElementCount();
+        ++pElement;
+    }
+    if (!pElement->IsContainer()) {
+        for (const uint32_t end = index + count; index < end; ++index) {
+            const uint8_t bit = 0x80 >> (index & 7);
+            uint8_t& bits = pUsedBits[index >> 3];
+            bits = isUsed != 0 ? bits | bit : bits & ~bit;
+        }
+        return;
+    }
+    if (pElement == pEntry) {
+        count = pEntry->GetElementCount();
+        ++pElement;
+    }
+    for (; count != 0; --count) {
+        SetEntryUsed(pElement, pUsedBits, index, isUsed);
+        pElement += pElement->m_register;
+    }
+}
+
+/** FXLEffect_SetParameterUsed @ 0x8243E980 | size: 0x74 (was rage_E980) */
+void FXLEffect_SetParameterUsed(FXLEffect* pEffect, FXLHANDLE handle, bool isUsed) {
+    uint32_t index = FXLEffect::GetIndex(handle);
+    SetEntryUsed(pEffect->GetParameter(handle), FXLEffect::IsPooled(handle) ? pEffect->m_pPoolUsedBits : pEffect->m_usedBits,
+                 index, isUsed);
+}

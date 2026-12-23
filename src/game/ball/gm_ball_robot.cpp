@@ -9,44 +9,22 @@
 #include <cstring>
 
 #include "game/audio/pong_audio_manager.hpp"
+#include "graphics/fx_ambient_mgr.hpp"
 #include "pong_ball_internal.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 
 using namespace pongGuest;
 
-/** A character that belongs to the level. Only what the robot needs. */
-struct ambientCharacter {
-    struct Clip {
-        AnimClip* m_pClip;              // +0x00
-        uint8_t   m_unk04[0x7C];        // +0x04
-        Clip*     m_pNext;              // +0x80
-    };
-
-    uint8_t           m_unk00[0x14];    // +0x00
-    const char*       m_pName;          // +0x14
-    uint8_t           m_unk18[4];       // +0x18
-    AnimSkeleton*     m_pSkeleton;      // +0x1C
-    uint8_t           m_unk20[0x74];    // +0x20
-    Clip*             m_pClips;         // +0x94
-    uint8_t           m_unk98[0x20];    // +0x98
-    ambientCharacter* m_pNext;          // +0xB8
-};
-
 namespace {
 
-struct AmbientManagerView {
-    uint8_t           m_unk00[0x14];    // +0x00
-    ambientCharacter* m_pCharacters;    // +0x14
-};
-
-ambientCharacter* FindCharacter(ambientCharacter* pCharacter, const char* pName) {
-    while (pCharacter != nullptr && std::strcmp(pName, pCharacter->m_pName) != 0) {
-        pCharacter = pCharacter->m_pNext;
+fxAmbient* FindBystander(fxAmbient* pAmbient, const char* pName) {
+    while (pAmbient != nullptr && std::strcmp(pName, pAmbient->m_pName) != 0) {
+        pAmbient = pAmbient->m_pNext;
     }
-    return pCharacter;
+    return pAmbient;
 }
 
-AnimClip* FindClip(const ambientCharacter::Clip* pEntry, const char* pName) {
+AnimClip* FindClip(const fxAmbAnim* pEntry, const char* pName) {
     for (; pEntry != nullptr; pEntry = pEntry->m_pNext) {
         if (std::strcmp(pName, pEntry->m_pClip->m_name) == 0) {
             return pEntry->m_pClip;
@@ -67,7 +45,6 @@ float s_turnDuration = 0.5f;            // @ 0x825C9A04
 
 }  // namespace
 
-extern void* g_pAmbientMgr;                     // @ 0x8260668C  see AmbientManagerView
 extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManager
 extern void* g_pongMatchTiming;                 // @ 0x8271A2E8  the time is at +0x30
 
@@ -112,12 +89,12 @@ void gmBallRobot::OnMessage(const pongMessage* pMessage) {
         if (g_pAmbientMgr == nullptr || m_pCharacter != nullptr) {
             return;
         }
-        m_pCharacter = FindCharacter(static_cast<AmbientManagerView*>(g_pAmbientMgr)->m_pCharacters, "robot");
+        m_pCharacter = FindBystander(GetAmbientManager()->m_pAmbients, "robot");
         if (m_pCharacter == nullptr) {
             return;
         }
         m_pSkeleton = m_pCharacter->m_pSkeleton;
-        m_pReloadClip = FindClip(m_pCharacter->m_pClips, "robot_reload");
+        m_pReloadClip = FindClip(m_pCharacter->m_animations.m_pFirst, "robot_reload");
         m_pFrame = new AnimFrame;
         AnimFrame_InitFromClip(m_pFrame, m_pReloadClip);
 

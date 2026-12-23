@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <cstring>
 
+#include "rage/data/resource_map.hpp"
+
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
 extern "C" char* rage_strDuplicate(const char* text);                   // @ 0x820C29E0
 extern "C" void rage_free(void* memory);                                // @ 0x820C00C0
@@ -74,6 +76,15 @@ public:
     };
 
     atMap() = default;
+    /** For a map in a resource file. The functions restore the key and the value of an entry. */
+    atMap(const ResourceMap& map, void (*restoreKey)(const ResourceMap&, Key&),
+          void (*restoreValue)(const ResourceMap&, Value&))
+        : m_buckets(m_buckets), m_bucketCount(m_bucketCount), m_count(m_count) {
+        RelocateHashMap(m_buckets, m_bucketCount, map, [&](Entry* entry) {
+            restoreKey(map, entry->m_key);
+            restoreValue(map, entry->m_value);
+        });
+    }
     atMap(const atMap&) = delete;
     atMap& operator=(const atMap&) = delete;
     ~atMap() { Clear(); }
@@ -109,7 +120,9 @@ public:
 
     /** Does not look for an entry with the same key. The new one is found first. */
     Entry* Insert(Key key, const Value& value) {
-        AllocateBuckets();
+        if (m_bucketCount == 0) {
+            AllocateBuckets();
+        }
         ++m_count;
         if (m_count == m_bucketCount) {
             Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
@@ -128,13 +141,13 @@ public:
     int GetCount() const { return m_count; }
     int GetBucketCount() const { return m_bucketCount; }
 
-private:
+    /** The map must not have any yet. */
     void AllocateBuckets() {
-        if (m_bucketCount == 0) {
-            m_bucketCount = 11;
-            m_buckets = new Entry*[m_bucketCount]();
-        }
+        m_bucketCount = 11;
+        m_buckets = new Entry*[m_bucketCount]();
     }
+
+private:
 
     void Rehash(uint16_t bucketCount) {
         Entry** const buckets = new Entry*[bucketCount]();
