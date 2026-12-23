@@ -6,6 +6,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_face_anim_blender.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_blender.hpp"
@@ -22,7 +23,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;                     // @ 0x8271A2E4
 extern uint8_t g_useDebugRestMatrix;             // @ 0x82606327
 extern float g_debugRestMatrix[16];              // @ 0x82606910
 sysParam g_optionNoPlayerDraw("noplayerdraw");  // @ 0x825C9F28

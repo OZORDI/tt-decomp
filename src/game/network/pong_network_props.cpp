@@ -7,6 +7,7 @@
 #include <cstdio>
 
 #include "game/ball/pong_paddle.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -15,7 +16,6 @@
 extern "C" void XMemFreeDefault(void* memory, unsigned int flags);   // @ 0x82566C20
 
 extern void rage_debugLog(const void* fmt, ...);                      // @ 0x8240E6D0, no-op in the shipped game
-extern void* g_pCharDataMgr;                                         // @ 0x8271A2E4
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 

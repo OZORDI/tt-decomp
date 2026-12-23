@@ -19,6 +19,7 @@
 #include "rage/data/dat_parser.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/data/gd_char_data.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -27,7 +28,6 @@
 using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn

@@ -5,6 +5,7 @@
  * The functions that compute shots are in pong_player_shot.cpp.
  */
 
+#include "game/data/gd_char_data.hpp"
 #include "game/data/xml_data_node.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "rage/data/serialized_fields.hpp"
@@ -20,7 +21,6 @@
 
 extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe while an element is read
 
-extern void* g_pCharDataMgr;         // @ 0x8271A2E4
 extern void* g_pMatchConfig;         // @ 0x8271A32C
 extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
 
@@ -237,7 +237,7 @@ float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t sw
 /** pongBallHitData::GetAngularVelocity @ 0x821D5010 | size: 0x118 (was pongPlayer_5010_g) */
 void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                          bool alongShot) {
-    const void* settings = *reinterpret_cast<void**>(static_cast<uint8_t*>(g_pCharDataMgr) + 0x14);
+    const void* settings = g_pCharDataMgr->m_pLimits;
     const float speed = gdSpin_GetRevolutions(settings, shot->GetSpinDirection(), shot->m_swingType,
                                                (shot->m_flags & kFlagServe) != 0) * kTwoPi;
     outVelocity->x = spinAxis->x * speed;

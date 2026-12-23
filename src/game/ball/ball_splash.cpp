@@ -17,6 +17,7 @@
 #include "physics/ph_archetype.hpp"
 #include "rage/data/dat_parser.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/data/gd_char_data.hpp"
 
 #include <cmath>
 
@@ -25,7 +26,6 @@ using namespace pongGuest;
 struct fiAssetManager;
 
 extern void*    g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
-extern void*    g_pCharDataMgr;             // @ 0x8271A2E4
 extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled

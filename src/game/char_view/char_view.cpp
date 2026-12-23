@@ -13,8 +13,9 @@
 
 #include "char_view_camera.hpp"
 #include "char_view_internal.hpp"
-#include "char_view_types.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/gd_char_emotion.hpp"
@@ -378,23 +379,22 @@ PlayerView* pongCharViewContext::GetSlotPlayer(int slot) const {
  * there is no other.
  */
 int pongCharViewContext::FindCharacter(int step) const {
-    const GameCharacters* const game = GetGameCharacters();
     int character = m_character;
+    const char* name;
     do {
-        character = StepIndex(character, step, game->m_characterCount);
-    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS,
-                                          game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0]) &&
-             character != m_character);
+        character = StepIndex(character, step, g_pCharDataMgr->m_count);
+        name = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0];
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS, name) && character != m_character);
     return character;
 }
 
 /** pongCharViewContext::FindCostume @ 0x8230BDB0 | size: 0xD0. The same for the character's costumes. */
 int pongCharViewContext::FindCostume(int step) const {
-    const CharacterInfo* const info = GetGameCharacters()->m_ppCharacters[m_character]->m_pInfo;
+    const gdCrData* const creature = g_pCharDataMgr->m_ppCharacters[m_character]->m_pCreature;
     int costume = m_costume;
     do {
-        costume = StepIndex(costume, step, info->m_costumeCount);
-    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, info->m_costumeNames[costume]) &&
+        costume = StepIndex(costume, step, creature->m_variationCount);
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, creature->m_modelNames[0][costume]) &&
              costume != m_costume);
     return costume;
 }
@@ -621,7 +621,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
         m_musicCharacter = m_character;
         char name[0x20];
         snprintf(name, sizeof(name), "CHARVIEW_%s_LP",
-                 GetGameCharacters()->m_ppCharacters[m_character]->m_pMusicInfo->m_pName);
+                 g_pCharDataMgr->m_ppCharacters[m_character]->m_pAudio->m_pAudioSuffix);
         PlayMusic(name);
     }
 }
@@ -639,9 +639,9 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
     std::memset(request.m_matrix, 0, sizeof(request.m_matrix));
     Matrix_FromAxisAngle(reinterpret_cast<phMat44*>(request.m_matrix), axis, rotation);
 
-    const CharacterInfo* const info =
-        static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;
-    request.m_clipName = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
+    const gdCrData* const creature =
+        static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pCreature;
+    request.m_clipName = slot == 0 ? creature->m_feIdleAnim : creature->m_cvIdleAnim;
     request.m_startTime = 0.0f;
 
     ClearPlayerFlags(GetSlotPlayer(slot));

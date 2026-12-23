@@ -6,10 +6,10 @@
  */
 
 #include "game/char_view.hpp"
+#include "game/data/gd_char_data.hpp"
 
 #include <algorithm>
 
-#include "char_view_types.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 extern "C" void rage_free(void* block);             // @ 0x820C00C0
@@ -87,7 +87,7 @@ void charViewData::PostLoadProperties() {
  * does not mention stay 0.
  */
 void charViewData::PostLoadChildren() {
-    const uint32_t characterCount = GetGameCharacters()->m_characterCount;
+    const uint32_t characterCount = g_pCharDataMgr->m_count;
     m_ppHeights = characterCount != 0 ? new CharacterHeight*[characterCount] : nullptr;
     m_heightCapacity = static_cast<uint16_t>(characterCount);
     for (uint32_t i = 0; i < characterCount; ++i) {

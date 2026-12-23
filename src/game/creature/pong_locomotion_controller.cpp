@@ -16,6 +16,7 @@
 
 #include "anim/anim_library.hpp"
 #include "anim/pcr_anim_events.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "character_speeds.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_message_data.hpp"

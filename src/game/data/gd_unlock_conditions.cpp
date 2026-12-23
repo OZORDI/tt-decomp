@@ -11,6 +11,7 @@
 #include "../drill/drill_internal.hpp"
 #include "../match/gm_logic.hpp"
 #include "../match/match_score.hpp"
+#include "gd_char_data.hpp"
 #include "gd_game_data.hpp"
 #include "gd_options_data.hpp"
 #include "gd_stats_mgr.hpp"
@@ -31,11 +32,7 @@ extern void* g_hitTypeFieldType;            // @ 0x825CB680
 extern void* g_unlockSwingTypeFieldType;    // @ 0x825CB684
 extern void* g_unlockGroupFieldType;        // @ 0x825CB688
 
-/** The parts of gdCharDataMgr, gdLevelDataManager and the arena used here. */
-struct CharacterList {
-    uint8_t m_unk00[0x1C];
-    int32_t m_count;            // +0x1C
-};
+/** The parts of gdLevelDataManager and the arena used here. */
 struct LevelList {
     uint8_t m_unk00[0x20];
     int32_t m_selectedLevel;    // +0x20
@@ -49,7 +46,6 @@ struct LevelDataView {
     const char* m_pName;        // +0x14
 };
 
-extern CharacterList* g_pCharDataMgr;       // @ 0x8271A2E4
 extern LevelList* g_pLevelDataManager;      // @ 0x8271A310
 extern LevelManagerView* g_pLevelMgr;       // @ 0x82606564
 

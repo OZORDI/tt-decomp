@@ -12,6 +12,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
@@ -38,7 +39,6 @@ struct fiAssetManager {
 extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
 extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchScore
-extern void*    g_pCharDataMgr;                         // @ 0x8271A2E4
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern void* g_pOptionsData;                            // @ 0x8271A364  the options
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options

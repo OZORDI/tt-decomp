@@ -11,6 +11,7 @@
 
 #include "game/pong_lerp_queue.hpp"
 #include "../anim/pcr_swing_blender.hpp"
+#include "game/data/gd_char_data.hpp"
 
 #include <cmath>
 
@@ -19,7 +20,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;   // @ 0x8271A2E4  tuning values at +0x14
 extern "C" float g_audRealFrameTime;  // @ 0x825CAF0C  1/60
 
 extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);  // @ 0x8220E1B0
@@ -226,7 +226,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         };
         shot->AddSpin(presses, 0.0f, mostSpin);
 
-        player->m_unk1900 = FieldAt<float>(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), 0x84);
+        player->m_unk1900 = g_pCharDataMgr->m_pLimits->m_meterChargeDelta;
         const float frames = ClampToRange(g_cm_frameTime / g_audRealFrameTime, 0.0f, 1.0f);
         if (pongPlayer_IsSpinTooEarly(player) && !player->m_unk196C) {
             const int32_t ownSlot = player->m_inputSlotIdx;

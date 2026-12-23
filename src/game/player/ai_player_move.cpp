@@ -7,6 +7,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -15,7 +16,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;                // @ 0x8271A2E4
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 namespace {

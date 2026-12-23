@@ -10,6 +10,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cheats.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -28,7 +29,6 @@
 using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn

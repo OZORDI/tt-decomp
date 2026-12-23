@@ -8,13 +8,13 @@
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;        // @ 0x8271A2E4  tuning values at +0x14
 extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
 namespace rage { struct phCollider; }
