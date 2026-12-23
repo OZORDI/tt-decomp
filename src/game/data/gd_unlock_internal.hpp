@@ -9,6 +9,7 @@
 #include "../network/net_io_bit_buffer.hpp"
 #include "../network/pong_gamer_settings.hpp"
 #include "../network/pong_net_message_data.hpp"
+#include "../network/pong_presence.hpp"
 #include "../pong_controls.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/network/rl_gamer_id.hpp"
@@ -153,7 +154,7 @@ struct LiveManagerUnlocks {
     netCachedPlayer m_spectators[kMaxSpectators];   // +0x1DEA8
     int32_t m_spectatorCount;                   // +0x1F488
     uint8_t m_unk1F48C[4];
-    int32_t m_presence[9];                      // +0x1F490  what friends see of the users
+    pongPresence m_presence;                    // +0x1F490  what friends see of the users
     int32_t m_opponentPlayer;                   // +0x1F4B4  number in the first session, -1 without one
     JoinRequest m_joinRequest;                  // +0x1F4B8
     uint8_t m_unk1F520[0x1F5E4 - 0x1F520];

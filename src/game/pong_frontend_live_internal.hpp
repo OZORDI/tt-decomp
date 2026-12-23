@@ -18,6 +18,7 @@
 #include "network/pong_net_game_modes.hpp"
 #include "network/pong_net_gamer_data.hpp"
 #include "network/pong_net_round_robin.hpp"
+#include "rage/network/rl_gamer.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/hud_internal.hpp"
 #include "ui/hud_tournament.hpp"
@@ -37,8 +38,6 @@ extern void pongLiveManager_JoinSession(LiveManagerUnlocks* manager, const rage:
 extern bool pongLiveManager_CheckOnline(LiveManagerUnlocks::OnlineCheck* check, int32_t* error);    // @ 0x823D3FF8
 
 // What friends see of a gamer. The texts are those of the messages in the functions.
-extern void pongPresence_SetDefault(int32_t* presence, LiveManagerUnlocks::Gamer* gamer);           // @ 0x823C8310
-extern void pongPresence_SetPreparingOnline(int32_t* presence, LiveManagerUnlocks::Gamer* gamer);   // @ 0x823C91D8
 
 namespace frontendLive {
 
@@ -62,6 +61,10 @@ inline int GetConnectionIcon(int ping) {
 
 inline LiveManagerUnlocks::Gamer* GetMenuGamer() {
     return g_pLiveManager->GetGamer(g_pInputDataMgr->m_activeIndex);
+}
+/** The same gamer as the class that knows Xbox Live. */
+inline rage::rlGamer* GetLiveGamer(LiveManagerUnlocks::Gamer* gamer) {
+    return reinterpret_cast<rage::rlGamer*>(gamer);
 }
 inline pongnet::PongNetGameModeManager* GetModes() {
     return pongnet::PongNet::Get()->m_pGameModes;

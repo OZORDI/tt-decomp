@@ -93,7 +93,7 @@ bool IsSessionGamer(void* gamer) {
 }
 
 /** IsWatching @ 0x823B5828 | size: 0x68 */
-static bool IsWatching(void* gamer) {
+bool IsWatching(void* gamer) {
     return GetGamerValue(gamer, kGamerRole) == kRoleSpectatorOnly;
 }
 

@@ -75,6 +75,8 @@ void SetTournamentMatch(void* gamer, int32_t match);   // @ 0x823B4E80
 int32_t GetTournamentMatch(void* gamer);    // @ 0x823B4F20
 /** Role 0 or 1. @ 0x823B5748 */
 bool IsSessionGamer(void* gamer);
+/** Role kRoleSpectatorOnly. @ 0x823B5828 */
+bool IsWatching(void* gamer);
 /** Role 1 or 2. @ 0x823B57B8 */
 bool IsSpectator(void* gamer);
 /** Whether there is an open connection to the gamer. @ 0x823B49A0 */

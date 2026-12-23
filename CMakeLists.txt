@@ -441,6 +441,7 @@ set(SOURCES
     src/rage/network/rl_stats_writer.cpp
     src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
+    src/game/network/pong_presence.cpp
     src/game/network/pong_net_singles_client.cpp
     src/game/network/pong_net_singles_events.cpp
     src/game/network/pong_net_singles_messages.cpp
