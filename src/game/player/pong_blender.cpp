@@ -158,7 +158,7 @@ void pongBlender_Reset(pongPlayerState* blender) {
     CallVirtual<void>(blender->m_pCreatureState, 3);
     if (blender->m_pSwingData)
         CallVirtual<void>(blender->m_pSwingData, 3, 1,
-                          MatchSlots()->m_pTransform[blender->PlayerIndex()], 0);
+                          MatchSlots()->GetPlayerMatrix(blender->PlayerIndex()), 0);
 
     AnimSkeleton* const skeleton = static_cast<AnimSkeleton*>(blender->m_pParent);
     AnimFrame* const frame = FrameAt(blender, 0x40);
@@ -186,7 +186,7 @@ void pongBlender_PrepareServe(pongPlayerState* blender) {
 bool pongBlender_MustQueueSwing(const pongPlayerState* blender, const SwingPlan* plan) {
     if (g_optionNoDeferredSwings[1] != nullptr)
         return false;
-    if (MatchSlots()->m_controlMode[blender->PlayerIndex()] != 1 || (plan->m_flags & SwingPlan::kAbort))
+    if (MatchSlots()->m_controlModes[blender->PlayerIndex()] != 1 || (plan->m_flags & SwingPlan::kAbort))
         return false;
     if (!plan->HasSnapshot())
         return true;
@@ -253,7 +253,7 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
             *out = none;
         }
     }
-    if (!MatchSlots()->m_side[blender->PlayerIndex()])
+    if (!MatchSlots()->m_unk40[blender->PlayerIndex()])
         Vector_RotateY(&out->x, kPi);
     return out;
 }

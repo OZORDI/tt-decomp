@@ -81,7 +81,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         if (!isFrontEnd) {
             const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
             const auto* const matrix =
-                static_cast<const rage::cmMatrix34*>(MatchSlots()->m_pTransform[player->m_inputSlotIdx]);
+                MatchSlots()->m_pPlayerMatrices[player->m_inputSlotIdx];
             isVisible = GetDrawable(creature)->IsVisible(*matrix, *camera->m_pViewport, lod, &distance) != 0;
         }
         if (isVisible) {

@@ -93,8 +93,8 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     constexpr float kReach = 0.15f;                  // @ 0x825C89EC
     constexpr float kLeastDistance = 0.3f;           // @ 0x825C4890
 
-    const CreatureSlots* const pSlots = static_cast<const CreatureSlots*>(g_pGameData);
-    const int side = isCameraPosZ ? pSlots->m_courtSide[1] : pSlots->m_courtSide[1] == 0;
+    const gdGameData* const pSlots = g_pGameData;
+    const int side = isCameraPosZ ? pSlots->m_unk40[1] : pSlots->m_unk40[1] == 0;
 
     const cmVec4 position = {pPosition[0], 0.0f, pPosition[1], 0.0f};
     const cmVec4 velocity = {pVelocity[0], 0.0f, pVelocity[1], 0.0f};
@@ -104,7 +104,7 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     const cmVec4 direction = rage::cmNormalize(velocity);
 
     // The plane through the player, across the table and facing the net.
-    const float* const pPlayer = pSlots->m_creatureMatrix[side] + 12;
+    const float* const pPlayer = pSlots->GetPlayerMatrix(side) + 12;
     const float playerZ = pPlayer[2];
     const float normalZ = -(playerZ > 0.0f ? 1.0f : playerZ < 0.0f ? -1.0f : 0.0f);
     const cmVec4 plane = {0.0f, 0.0f, normalZ, -std::fabs(playerZ)};
@@ -211,9 +211,9 @@ void pongCameraMgr::SelectFirstShot() const {
     constexpr int32_t kOtherShot = 2;
     constexpr int32_t kSpectatorShot = 3;
 
-    const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+    const gdGameData* const pSlots = g_pGameData;
     const CameraOptionsView* const pOptions = static_cast<const CameraOptionsView*>(g_pOptionsData);
-    const int playerCount = (pSlots->m_controlMode[0] == 1) + (pSlots->m_controlMode[1] == 1);
+    const int playerCount = (pSlots->m_controlModes[0] == 1) + (pSlots->m_controlModes[1] == 1);
 
     int32_t shot = kUsualShot;
     if (g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr) {
@@ -254,9 +254,9 @@ void pongCameraMgr::OnMessage(const pongMessage* pMessage) {
         case msgBall::kBouncePaddleA:
         case msgBall::kBouncePaddleB: {
             const int player = pMessage->m_id != msgBall::kBouncePaddleA;
-            const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+            const gdGameData* const pSlots = g_pGameData;
             if (GetLastHit(player).m_kickPitchOffset > kLeastKick &&
-                (player == GetPlayerByDistance(true) || pSlots->m_controlMode[player] == 1)) {
+                (player == GetPlayerByDistance(true) || pSlots->m_controlModes[player] == 1)) {
                 GetMatchCamera()->m_swingTilt.Start();
             }
             break;

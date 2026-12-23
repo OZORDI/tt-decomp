@@ -12,10 +12,10 @@
 #include <cstring>
 #include <strings.h>
 
+#include "game/data/gd_game_data.hpp"
 #include "cutscene_internal.hpp"
 #include "rage/audio/aud_string_map.hpp"
 
-extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 

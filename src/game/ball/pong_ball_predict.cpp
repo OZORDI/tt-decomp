@@ -498,7 +498,7 @@ void gdBallPredictData::AddBounce(int32_t index) {
     const pongLerpEntry& sample = m_queue.m_ring.At(index);
     pongPredictedBounce& bounce = m_bounces[m_bounceCount++];
     bounce.m_time = sample.m_time;
-    bounce.m_isServerSide = FieldAt<uint8_t>(g_pGameData, 0x40) == (sample.m_position.z > 0.0f ? 1 : 0);
+    bounce.m_isServerSide = g_pGameData->m_unk40[0] == (sample.m_position.z > 0.0f ? 1 : 0);
 }
 
 /** gdBallPredictData::CollectBounces @ 0x821D90B8 | size: 0x108 (was ballPredict_90B8_fw) */

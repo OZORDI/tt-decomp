@@ -9,6 +9,7 @@
  */
 
 #include "ph_bound_layout.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "ph_physics.hpp"
 
 void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
@@ -174,7 +175,6 @@ bool Vector2_ApplyDeadZone(const float* in, float* out) {
 
 extern void* g_pGlobalClock;     // @ 0x8271A304
 extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
-extern void* g_pGameData;        // @ 0x825EAB28
 
 /** Byte +0xC0 of the object at +0x30 of the camera machine. Its meaning is not known. */
 static bool GetCameraFlagC0() {
@@ -210,14 +210,13 @@ int Value_GetSideWithMargin(const float* value) {
  * @ 0x820D9730 | size: 0xB0 (was phBoundCapsule_InitFromTemplate)
  *
  * Matrix at the position +0x180 of `object`, turned half way round y unless
- * the flag at +0x40 of its record is set. +0x190 is the record's byte offset
- * from the object at 0x825EAB28.
+ * the player whose index is at +0x190 stands on the side of positive z.
  */
 void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     // Identity @ 0x825CB800
     *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
-    const uint32_t recordOffset = At<uint32_t>(object, 0x190);
-    if (At<uint8_t>(g_pGameData, recordOffset + 0x40) == 0) {
+    const uint32_t playerIndex = At<uint32_t>(object, 0x190);
+    if (!g_pGameData->m_unk40[playerIndex]) {
         ph_BuildRotationMatrixY(matrix, kPi);
     }
     matrix->row[3] = At<phVec4>(object, 0x180);

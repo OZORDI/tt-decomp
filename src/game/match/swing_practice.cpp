@@ -32,7 +32,7 @@ void PostGameMessagef(int messageId, int targets, const char* format, ...);     
 /** Forgets the path of the ball. `caller` is only for the message. */
 void game_3860(void* gameState, int unused, const char* caller);                // @ 0x821D3860
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
+extern "C" void gdGameData_GetPlayerArea(const gdGameData* gameData, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
 
 namespace {
 

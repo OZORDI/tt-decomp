@@ -124,7 +124,7 @@ void aiPlayer::UpdateWander() {
     if (!(m_wanderTimeLeft <= 0.0f))
         return;
 
-    const float z = MatchSlots()->m_side[m_pPlayer->m_inputSlotIdx] ? m_extraDepth + position.z
+    const float z = MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx] ? m_extraDepth + position.z
                                                                     : position.z - m_extraDepth;
     m_wanderOffset = {};
     m_wanderOffset.x = NextRandomFrom(m_wanderOffset.x) + m_wanderDistance;
@@ -152,9 +152,9 @@ void aiPlayer::UpdateWander() {
  */
 void aiPlayer::UpdateReadyPosition() {
     const vec3 rest = RestPosition(m_pPlayer);
-    pongMatchSlots* const slots = MatchSlots();
+    gdGameData* const slots = MatchSlots();
     const vec3 position = PlayerPosition(m_pPlayer->m_inputSlotIdx);
-    const bool isFarSide = slots->m_side[m_pPlayer->m_inputSlotIdx] != 0;
+    const bool isFarSide = slots->m_unk40[m_pPlayer->m_inputSlotIdx] != 0;
     if (m_hasReadyPosition)
         return;
     if (m_reactionStart == 0.0f)
@@ -173,7 +173,7 @@ void aiPlayer::UpdateReadyPosition() {
                         || std::fabs(position.z) > (stats ? stats->m_safeZoneZ : 0.0f);
     if (random <= awareness || isOutside) {
         m_readyPosition.x = 0.0f;
-        if (slots->TrackedColumns(0)[2].m_value || slots->TrackedColumns(1)[2].m_value) {
+        if (slots->m_unkAC[0][2].m_isSet || slots->m_unkAC[1][2].m_isSet) {
             m_extraDepth += 0.2f;
         } else if (NextRandomFraction() <= data->GetDefendSlam()) {
             const pongBallHitData* shot = ShotEntry(m_pPlayer->m_inputSlotIdx);
@@ -201,7 +201,7 @@ void aiPlayer::UpdateReadyPosition() {
     float distance = 0.0f;
     if (m_extraDepth > 0.0f || data->GetIntelligence() < 0.5f)
         distance = ClampToRange(std::fabs(target.z - position.z), 0.0f, 0.2f);
-    if (MatchSlots()->m_side[m_pPlayer->m_inputSlotIdx])
+    if (MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx])
         target.z = distance + position.z;
     else
         target.z = position.z - distance;
@@ -297,7 +297,7 @@ void aiPlayer::FindPositionsBesideBall() {
     if (path->m_queue.m_ring.m_count > 0) {
         for (int32_t i = 0; i < kPositionCount; ++i) {
             const int32_t slot = m_pPlayer->m_inputSlotIdx;
-            const float depth = MatchSlots()->m_side[slot] ? __builtin_fmaf(static_cast<float>(i), step, 0.5f)
+            const float depth = MatchSlots()->m_unk40[slot] ? __builtin_fmaf(static_cast<float>(i), step, 0.5f)
                                                            : -(static_cast<float>(i) * step) - 0.5f;
             const vec3 ball = BallPath_FindNearestDepth(path, depth)->m_position;
             vec3 left = ball;

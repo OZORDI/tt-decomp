@@ -99,18 +99,6 @@ struct ResourceHeader {
     uint32_t m_size;            // +0x0C
 };
 
-/** Characters and variations in the match data. */
-struct MatchCharacters {
-    struct Entry {
-        int32_t m_character;
-        int32_t m_variation;
-        int32_t m_unk08;
-    };
-    uint8_t m_unk00[0x4C];
-    Entry   m_entries[2];       // +0x4C
-    Entry   m_copies[2];        // +0x64
-};
-
 pongPlayer* PlayerOf(PlayerView* view) {
     return reinterpret_cast<pongPlayer*>(view);
 }
@@ -153,7 +141,7 @@ void Place(pongPlayer* player, int32_t side, bool isRemote) {
 
 /** What Place does if there is no player of the second slot. */
 void PlaceMissing(int32_t side) {
-    MatchSlots()->m_side[1] = static_cast<uint8_t>(side);
+    MatchSlots()->m_unk40[1] = static_cast<uint8_t>(side);
     ShotEntry(1)->m_side = static_cast<uint8_t>(side);
 }
 
@@ -516,8 +504,8 @@ void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
                 static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(true);
             }
         }
-        MatchSlots()->m_controlMode[0] = 2;
-        MatchSlots()->m_controlMode[1] = 2;
+        MatchSlots()->m_controlModes[0] = 2;
+        MatchSlots()->m_controlModes[1] = 2;
         break;
     }
     default:
@@ -532,9 +520,8 @@ void plrPlayerMgr::AvoidSameVariation(int slot) {
     if ((io_Input_poll_9D68(g_pGameData) & 0xFF) == 0) {
         return;
     }
-    MatchCharacters* const characters = static_cast<MatchCharacters*>(g_pGameData);
-    MatchCharacters::Entry& own = characters->m_entries[slot];
-    const MatchCharacters::Entry& other = characters->m_entries[slot == 0 ? 1 : 0];
+    const gdGameData::PlayerSetup& own = g_pGameData->m_players[slot];
+    const gdGameData::PlayerSetup& other = g_pGameData->m_players[slot == 0 ? 1 : 0];
     if (own.m_variation != other.m_variation || own.m_character != other.m_character) {
         return;
     }
@@ -542,12 +529,7 @@ void plrPlayerMgr::AvoidSameVariation(int slot) {
     const bool isSecond = MatchSlots()->m_unk14D == 0;
     if ((slot == 0 && isSecond) || (slot == 1 && !isSecond)) {
         nop_8240E6D0("Character and variation is the same for both players! Using alternate variation for the away player.");
-        const int32_t character = own.m_character;
-        const int32_t variation = own.m_variation == 0 ? 1 : 0;
-        own.m_character = character;
-        characters->m_copies[slot].m_character = character;
-        own.m_variation = variation;
-        characters->m_copies[slot].m_variation = variation;
+        g_pGameData->SetCharacter(slot, own.m_character, own.m_variation == 0 ? 1 : 0);
     }
 }
 
@@ -563,9 +545,9 @@ void plrPlayerMgr::StartReplay() {
                 player->m_pUnk30->m_unk121 = isBallTrail;
             }
         }
-        if (MatchSlots()->m_controlMode[i] == 1) {
+        if (MatchSlots()->m_controlModes[i] == 1) {
             const uint32_t options = FieldAt<uint32_t>(g_pOptionsData, 0x4C + 12 * PlayerRecordIndex(i));
-            const uint8_t side = MatchSlots()->m_side[i];
+            const uint8_t side = MatchSlots()->m_unk40[i];
             const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
             const int32_t index = PlayerRecordIndex(i);
             if (index > -1 && index < 4) {
@@ -590,10 +572,10 @@ void plrPlayerMgr::StartReplay() {
 
 /** plrPlayerMgr::SetUpPlayers @ 0x8218AF40 | size: 0x394 (was pongPlayer_AF40) */
 void plrPlayerMgr::SetUpPlayers() {
-    pongMatchSlots* const match = MatchSlots();
+    gdGameData* const match = MatchSlots();
     pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
     pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
-    const int humanCount = (match->m_controlMode[0] == 1 ? 1 : 0) + (match->m_controlMode[1] == 1 ? 1 : 0);
+    const int humanCount = (match->m_controlModes[0] == 1 ? 1 : 0) + (match->m_controlModes[1] == 1 ? 1 : 0);
     const bool isNetworkMatch = (io_Input_poll_9D68(match) & 0xFF) != 0;
 
     if (humanCount == 0) {

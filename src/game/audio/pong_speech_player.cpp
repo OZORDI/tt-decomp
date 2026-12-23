@@ -222,7 +222,7 @@ bool pongSpeechPlayer::RequestHeckle(int32_t player) {
  * The player has to be far behind. The random number is taken in any case.
  */
 bool pongSpeechPlayer::CanHeckle(int32_t player) const {
-    const pongAudioMatchView* const pMatch = GetAudioMatch();
+    const gdGameData* const pMatch = GetAudioMatch();
     const pongAudioTuning& tuning = *g_pAudioTuning;
     const int32_t points0 = GetAudioScore()->m_points[0];
     const int32_t points1 = GetAudioScore()->m_points[1];
@@ -236,7 +236,7 @@ bool pongSpeechPlayer::CanHeckle(int32_t player) const {
 
     const int32_t setting = pMatch->m_pointsSetting;
     const bool isLeadLarge = lead >= tuning.m_heckleLeads[setting >= 0 && setting <= 2 ? setting : 3];
-    return pMatch->m_unk38[0] == 1 && pMatch->m_unk38[1] == 1 && isLeadLarge && isBehind && isChosen;
+    return pMatch->m_controlModes[0] == 1 && pMatch->m_controlModes[1] == 1 && isLeadLarge && isBehind && isChosen;
 }
 
 /** pongSpeechPlayer::Heckle @ 0x821C41B8 | size: 0xA4 — -1 stands for a random number. */

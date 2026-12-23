@@ -11,6 +11,7 @@
 
 #include "../data/gd_char_data.hpp"
 #include "../data/gd_cr_data.hpp"
+#include "../data/gd_game_data.hpp"
 #include "../data/gd_level_data.hpp"
 #include "../match/match_score.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
@@ -18,44 +19,6 @@
 #include "rage/audio/aud_control.hpp"
 
 struct netRoundRobinData;
-
-/** Object at g_pGameData: the settings of the match. */
-struct pongAudioMatchView {
-    uint8_t m_unk00[8];
-    int32_t m_mode;               // +0x08  3: tournament, 5: tournament on the network
-    bool    m_isTimed;            // +0x0C
-    uint8_t m_unk0D[3];
-    float   m_timeLimit;          // +0x10  seconds
-    int32_t m_unk14;              // +0x14
-    uint8_t m_unk18[0x10];
-    int32_t m_level;              // +0x28
-    uint8_t m_unk2C[0x0C];
-    int32_t m_unk38[2];           // +0x38  one per player
-    uint8_t m_unk40;              // +0x40  0 or 1, see IsFarFromCamera
-    struct Creature {
-        uint8_t         m_unk00[0x30];
-        rage::audVector m_position;  // +0x30
-    }*      m_apCreatures[2];     // +0x44
-    int32_t m_character0;         // +0x4C  character of player 0
-    uint8_t m_unk50[8];
-    int32_t m_character1;         // +0x58  character of player 1
-    uint8_t m_unk5C[0x68];
-    struct Player {
-        bool    m_unk00;
-        uint8_t m_unk01[0x23];
-    }       m_players[2];         // +0xC4
-    uint8_t m_unk10C[0x1C];
-    int32_t m_unk128;             // +0x128  copied from pongAudioTuning
-    int32_t m_pointsSetting;      // +0x12C  0: 5, 1: 7, 2: 11, other: 21 points
-    int32_t m_gamesSetting;       // +0x130  0: single game, 1: best of 3, other: best of 5
-    int32_t m_unk134;             // +0x134
-    int32_t m_pointsPerGame;      // +0x138
-    int32_t m_unk13C;             // +0x13C
-    int32_t m_servesPerTurn;      // +0x140
-    uint8_t m_unk144[9];
-    bool    m_unk14D;             // +0x14D
-};
-static_assert(offsetof(pongAudioMatchView, m_pointsSetting) == 0x12C || sizeof(void*) != 4, "layout");
 
 /** Object at g_pMatchConfig, the active camera. */
 struct pongAudioCameraView {
@@ -115,7 +78,6 @@ struct pongAudioNetView {
 };
 
 extern void* g_pPongNet;           // @ 0x8271A328
-extern void* g_pGameData;          // @ 0x825EAB28
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
 extern void* g_pOptionsData;       // @ 0x8271A364
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
@@ -131,8 +93,12 @@ extern "C" uint8_t lbl_825E0B54[];  // type descriptor of PongNetRoundRobinCoord
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
-inline const pongAudioMatchView* GetAudioMatch() {
-    return static_cast<const pongAudioMatchView*>(g_pGameData);
+inline const gdGameData* GetAudioMatch() {
+    return g_pGameData;
+}
+/** Where a player stands. */
+inline const rage::audVector& GetCreaturePosition(int player) {
+    return *reinterpret_cast<const rage::audVector*>(GetAudioMatch()->GetPlayerMatrix(player) + 12);
 }
 
 inline const MatchScore* GetAudioScore() {
@@ -166,7 +132,7 @@ inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */
 inline bool IsFarFromCamera(int32_t player) {
     const auto* const pCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
-    return pCamera->m_isBehindPlayer && (GetAudioMatch()->m_unk40 ^ pCamera->m_unk05) != player;
+    return pCamera->m_isBehindPlayer && (GetAudioMatch()->m_unk40[0] ^ pCamera->m_unk05) != player;
 }
 
 /** 0 <= result < 1. Expanded inline in the original. */

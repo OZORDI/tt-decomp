@@ -45,7 +45,7 @@ pongRing<pongLerpEntry, 120>& Prediction() {
 }
 
 bool IsOnSideOf(int slot, float z) {
-    return MatchSlots()->m_side[slot] == (z > 0.0f ? 1 : 0);
+    return MatchSlots()->m_unk40[slot] == (z > 0.0f ? 1 : 0);
 }
 
 }  // namespace

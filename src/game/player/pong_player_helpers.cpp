@@ -82,10 +82,10 @@ void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex,
  * the word at +0x154 or the replay word at 0x825CB3C4 is set, else +0x108.
  */
 extern "C" float pongPlayer_8E88_g(void* self) {
-    const pongMatchSlots* slots = static_cast<const pongMatchSlots*>(self);
+    const gdGameData* slots = static_cast<const gdGameData*>(self);
     const bool useSecond = slots->m_unk14E || slots->m_unk154
                         || FieldAt<uint32_t>(g_replayStateData, 4);
-    return useSecond ? slots->m_unk10C : slots->m_unk108;
+    return useSecond ? slots->m_gamePaceNetworkBias : slots->m_gamePaceNormalBias;
 }
 
 /**

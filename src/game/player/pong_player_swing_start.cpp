@@ -53,7 +53,7 @@ float WholePart(float value) {
 
 /** Speed of a shot with that force: 1 without force and for negative force, m_unk104 with all of it. */
 float SpeedFactor(float force) {
-    const float factor = __builtin_fmaf(MatchSlots()->m_unk104 - 1.0f, std::fabs(force), 1.0f);
+    const float factor = __builtin_fmaf(MatchSlots()->m_gamePaceFactor - 1.0f, std::fabs(force), 1.0f);
     return force < 0.0f ? 1.0f : factor;
 }
 
@@ -161,7 +161,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     PostGameMessage(0x0863, 0x40, 0, nullptr);
 
-    pongMatchSlots* const slots = MatchSlots();
+    gdGameData* const slots = MatchSlots();
     if (IsComputerControlled(player)) {
         aiPlayer* ai = static_cast<aiPlayer*>(player->m_pActionState);
         ai->m_strengthX = 0.0f;
@@ -171,7 +171,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
 
     const float prepared = ClampToRange(WholePart(player->m_unk19C8) * 0.01f, 0.0f, 1.0f);
     const float meterForce = std::fabs(player->m_pServeMeter->m_stoppedValue) == 100.0f ? 0.5f : 0.0f;
-    float* const force = &slots->m_unk09C[player->m_inputSlotIdx];
+    float* const force = &slots->m_gamePace[player->m_inputSlotIdx];
     if (player->m_unk19A8 == 1.0f && shot->m_swingType != 2)
         *force = meterForce + 0.5f;
     else
@@ -225,8 +225,8 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0), FieldAt<float>(stats, 0x9C),
-                       player->m_playMode == 4, MatchSlots()->m_side[player->m_inputSlotIdx], isShotType3);
-    tracker->ApplyAim(static_cast<const float*>(MatchSlots()->m_pTransform[player->m_inputSlotIdx]) + 12);
+                       player->m_playMode == 4, MatchSlots()->m_unk40[player->m_inputSlotIdx], isShotType3);
+    tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
     tracker->AddAimError();
 
     player->m_unk18E4 = 0;
@@ -235,7 +235,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     const float wayY = player->m_unk1E8 - shot->m_tableTargetPos[1];
     shot->m_unk140 = std::sqrt(__builtin_fmaf(wayY, wayY, wayX * wayX));
 
-    pongMatchSlots* const slots = MatchSlots();
+    gdGameData* const slots = MatchSlots();
     float force = ClampToRange(pongMatchSlots_GetHitForce(slots, player->m_inputSlotIdx, 0.0f, player->m_unk1958,
                                                       player->m_unk1888) + shot->m_unk130, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
@@ -289,16 +289,16 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
  * returns it. It depends on the level at +0x1888 of the player and on whether
  * the marks of the slot are set.
  */
-float pongMatchSlots_GetHitForce(pongMatchSlots* slots, int32_t slot, float /*unused1*/, float /*unused2*/,
+float pongMatchSlots_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/, float /*unused2*/,
                                  int32_t level) {
-    slots->m_unk0A4[slot] = __builtin_fmaf(slots->m_unk118 - slots->m_unk114, 0.0f, slots->m_unk114);
-    float* const force = &slots->m_unk09C[slot];
-    if (slots->TrackedColumns(0)[2].m_value && slots->TrackedColumns(1)[2].m_value) {
+    slots->m_unkA4[slot] = __builtin_fmaf(slots->m_maxGamePaceDelta - slots->m_minGamePaceDelta, 0.0f, slots->m_minGamePaceDelta);
+    float* const force = &slots->m_gamePace[slot];
+    if (slots->m_unkAC[0][2].m_isSet && slots->m_unkAC[1][2].m_isSet) {
         *force = 0.25f;                     // @ 0x825C8080
         return *force;
     }
-    const pongSyncByte* const columns = slots->TrackedColumns(slot);
-    if (columns[0].m_value || columns[1].m_value || columns[2].m_value) {
+    const gdGameData::NotifiedFlag* const columns = slots->m_unkAC[slot];
+    if (columns[0].m_isSet || columns[1].m_isSet || columns[2].m_isSet) {
         *force = 0.1f;
         return *force;
     }
@@ -337,9 +337,9 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
     const float squared = toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z;
     const float distance = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
 
-    const pongMatchSlots* const slots = MatchSlots();
-    const float shortestTime = slots->m_unk11C;
-    float factor = __builtin_fmaf(slots->m_unk104 - 1.0f, std::fabs(*force), 1.0f);
+    const gdGameData* const slots = MatchSlots();
+    const float shortestTime = slots->m_fastestBallTravelTime;
+    float factor = __builtin_fmaf(slots->m_gamePaceFactor - 1.0f, std::fabs(*force), 1.0f);
     if (pongPlayer_8E88_g(g_pGameData) + *force < 0.0f)
         factor = factor > 0.0f ? 1.0f / factor : 1.0f;
     shot->m_unk15C = factor * *speed;
@@ -367,7 +367,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
     player->m_unk19C3 = 0;
 
     float up = 0.0f, down = 0.0f, left = 0.0f, right = 0.0f;
-    if (MatchSlots()->m_controlMode[slot] == 1 && !player->m_unk1988 && !pongPlayer_5B60_gen(player)) {
+    if (MatchSlots()->m_controlModes[slot] == 1 && !player->m_unk1988 && !pongPlayer_5B60_gen(player)) {
         const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
         // The spin that the shot already has cannot be turned round.
         if (record->IsButtonDown(50) && !(shot->m_spinAxis.x > 0.0f))
@@ -462,7 +462,7 @@ void pongPlayer_UpdateTiredness(pongPlayer* player, bool hasSwung) {
     const float lead = slot == 0
         ? static_cast<float>(static_cast<int64_t>(score->m_points[0])) - static_cast<float>(static_cast<int64_t>(score->m_points[1]))
         : static_cast<float>(static_cast<int64_t>(score->m_points[1])) - static_cast<float>(static_cast<int64_t>(score->m_points[0]));
-    const float leadFraction = std::fabs(lead) / static_cast<float>(static_cast<int64_t>(MatchSlots()->m_unk138));
+    const float leadFraction = std::fabs(lead) / static_cast<float>(static_cast<int64_t>(MatchSlots()->m_pointsToWin));
 
     const plyrIntensityMgr* intensity = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
     const float first  = ClampToRange(intensity->m_pointIntensity[slot], 0.0f, g_maxPointIntensity);
@@ -498,7 +498,7 @@ void pongPlayer_UpdateTiredness(pongPlayer* player, bool hasSwung) {
  * slots is above 0.
  */
 void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
-    if (MatchSlots()->m_unk014 > 0)
+    if (MatchSlots()->m_trainingType > 0)
         return;
 
     const int32_t slot = player->m_inputSlotIdx;
@@ -542,7 +542,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
  */
 void pongPlayer_RememberStick(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
-    if (MatchSlots()->m_controlMode[slot] != 1 || player->m_unk198C <= 0)
+    if (MatchSlots()->m_controlModes[slot] != 1 || player->m_unk198C <= 0)
         return;
 
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));

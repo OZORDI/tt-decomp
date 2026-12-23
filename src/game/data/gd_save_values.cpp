@@ -16,7 +16,6 @@
 #include "rage/par_register.hpp"
 
 extern gameLoop* g_pShell;                          // @ 0x825EAB30
-extern gdGameData* g_pGameData;                     // @ 0x825EAB28
 extern void rage_debugLog(const void* format, ...); // @ 0x8240E6D0, no-op in the shipped game
 
 rage::parStructure* g_pTourneySaveValuesStructure = nullptr;    // @ 0x826064A8

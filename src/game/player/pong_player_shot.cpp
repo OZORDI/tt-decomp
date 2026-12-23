@@ -104,14 +104,14 @@ void pongBallHitData::UpdateGravity(float inputPower) {
  * Passes the swing strength and the player's position to the swing tracker.
  */
 void pongPlayer::UpdateSwingTrajectory() {
-    const pongMatchSlots* slots = MatchSlots();
+    const gdGameData* slots = MatchSlots();
     const int32_t slot = m_inputSlotIdx;
     const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot));
     const float recordValue = FieldAt<float>(ReadGuestPtr<void>(record, 0x28), 0x9C);
 
     static_cast<pongSwingTracker*>(m_pSwingTracker)->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0), recordValue,
-                      m_playMode == 4, slots->m_side[slot], ShotEntry(slot)->m_swingType == 3);
-    static_cast<pongSwingTracker*>(m_pSwingTracker)->ApplyAim(&FieldAt<float>(slots->m_pTransform[slot], 0x30));
+                      m_playMode == 4, slots->m_unk40[slot], ShotEntry(slot)->m_swingType == 3);
+    static_cast<pongSwingTracker*>(m_pSwingTracker)->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
 /**
@@ -123,7 +123,7 @@ void pongPlayer::UpdateSwingTrajectory() {
  */
 void pongPlayer::InitMovementAndContact() {
     pongPlayer_SetPlayMode(this, 0);
-    if (MatchSlots()->m_controlMode[m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(this))
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(this))
         return;
 
     float restMatrix[16];
@@ -148,7 +148,7 @@ void pongPlayer::UpdateServeSpeed() {
         const uint32_t* entries = ReadGuestPtr<uint32_t>(g_pCamShotMgr, 0x0C);
         const void* values = ReadGuestPtr<void>(
             ReadGuestPtr<void>(GuestPtr<void>(entries[current + 1]), 0x08), 0x28);
-        const int32_t firstPlayer = MatchSlots()->m_side[0] ^ FieldAt<uint8_t>(g_pMatchConfig, 5);
+        const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ FieldAt<uint8_t>(g_pMatchConfig, 5);
         speed = FieldAt<float>(values, firstPlayer == m_inputSlotIdx ? 0x18 : 0x1C);
     }
     m_pOpponent->m_serveSpeed = speed;
@@ -161,7 +161,7 @@ void pongPlayer::UpdateServeSpeed() {
  * m_pOpponent to its rest position.
  */
 void pongPlayer::ResetServePosition() {
-    pongPlayer_SetSide(this, MatchSlots()->m_side[m_inputSlotIdx] == 0);
+    pongPlayer_SetSide(this, MatchSlots()->m_unk40[m_inputSlotIdx] == 0);
     static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(pongPlayer_IsServing(this));
 }
 
@@ -172,7 +172,7 @@ void pongPlayer::ResetServePosition() {
  * +0x4C of the opponent's bound and requests a movement from it.
  */
 void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPower) {
-    if (MatchSlots()->m_controlMode[m_inputSlotIdx] != 1)
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] != 1)
         return;
 
     const float value = pongPlayer_GetTopSpeed(this);

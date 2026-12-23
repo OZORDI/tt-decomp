@@ -2,9 +2,7 @@
  * gd_game_data.hpp — settings of the match and of the players' profiles
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Only the members whose use is known are named. Other files still have
- * partial views of gdGameData of their own (pongMatchSlots, MatchSettingsView,
- * CreatureSlots).
+ * Only the members whose use is known are named.
  */
 #pragma once
 
@@ -48,14 +46,16 @@ public:
         void* m_pListener = nullptr;                // +0x04
         void (*m_pOnChange)(void* listener) = nullptr;      // +0x08
 
-        void Clear() {
-            if (m_isSet) {
+        /** The same function as pongSync_SetByte. */
+        void Set(bool isSet) {
+            if (m_isSet != isSet) {
                 if (m_pOnChange != nullptr) {
                     m_pOnChange(m_pListener);
                 }
-                m_isSet = false;
+                m_isSet = isSet;
             }
         }
+        void Clear() { Set(false); }
     };
     /** Options of the command line that load everything of a kind, to test the files. */
     enum LoadOption : uint32_t {
@@ -98,6 +98,8 @@ public:
         m_players[player].m_character = m_wishes[player].m_character = character;
         m_players[player].m_variation = m_wishes[player].m_variation = variation;
     }
+    /** Where a player stands: his axes and his position, each of four numbers. */
+    const float* GetPlayerMatrix(int player) const { return reinterpret_cast<const float*>(m_pPlayerMatrices[player]); }
     bool IsTraining() const { return m_trainingType > 0; }
 
     uint32_t m_loadOptions = 0;     // +0x04  LoadOption
@@ -119,7 +121,7 @@ public:
     int32_t m_quitReason;           // +0x30  4 = online match left, 1 = other matches
     int8_t m_unk34;                 // +0x34
     int32_t m_controlModes[kMaxPlayers];        // +0x38
-    bool m_unk40[2];                // +0x40  for each player; given to his ControllerRecords
+    bool m_unk40[2];                // +0x40  for each player: he stands on the side of positive z; given to his ControllerRecords
     bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
     const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C

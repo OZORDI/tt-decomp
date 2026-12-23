@@ -10,6 +10,7 @@
 
 #include <cstring>
 
+#include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_save_values.hpp"
 #include "game/data/gd_stats_mgr.hpp"
@@ -30,7 +31,6 @@
 #include "rage/network/rl_gamer.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
-extern void* g_pGameData;                   // @ 0x825EAB28
 extern void* g_pLiveManager;                // @ 0x8271A7B0
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 

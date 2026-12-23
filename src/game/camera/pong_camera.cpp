@@ -11,7 +11,7 @@
 #include <cstdint>
 
 #include "game/char_view/char_view_camera.hpp"
-#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -50,12 +50,6 @@ extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
 extern uint8_t  lbl_82606419;                // @ 0x82606419  set when a transition follows a finished shot
 extern const char* lbl_82606420;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
-
-/** Part of the object at *0x825EAB28. */
-struct MatchControllersView {
-    uint8_t m_unk00[0x38];
-    int32_t m_controllers[2];                // +0x38  1: someone plays here
-};
 
 /** Part of the object at *0x826063D4. */
 struct RenderFocusView {
@@ -298,14 +292,14 @@ extern "C" void pongCameraMgr_6280_g(void* pManager) {
 
 /** The point that the depth of field follows. */
 static const float* GetFocusPoint(int32_t target) {
-    const CreatureSlots* const pSlots = static_cast<const CreatureSlots*>(g_pGameData);
+    const gdGameData* const pSlots = g_pGameData;
     switch (target) {
         case DOF_TRACK_BALL: {
             const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
             return reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40);
         }
-        case DOF_TRACK_PLAYER_B: return pSlots->m_creatureMatrix[pSlots->m_courtSide[1]] + 12;
-        case DOF_TRACK_PLAYER_A: return pSlots->m_creatureMatrix[pSlots->m_courtSide[0]] + 12;
+        case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_unk40[1]) + 12;
+        case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_unk40[0]) + 12;
         default:                 return nullptr;
     }
 }
@@ -354,8 +348,8 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
  * Both sets have to be gdShotMultiSet nodes: other sets are left alone.
  */
 void ActiveCamera::SelectShot(int32_t position) const {
-    const MatchControllersView* const pMatch = static_cast<const MatchControllersView*>(g_pGameData);
-    const bool isTwoPlayer = pMatch->m_controllers[0] == 1 && pMatch->m_controllers[1] == 1;
+    const gdGameData* const pMatch = g_pGameData;
+    const bool isTwoPlayer = pMatch->m_controlModes[0] == 1 && pMatch->m_controlModes[1] == 1;
     const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
     if (setIndex == -1) return;
 
@@ -373,8 +367,8 @@ void ActiveCamera::SelectShot(int32_t position) const {
 
 /** ActiveCamera::SwitchShotSet @ 0x821E7E50 | size: 0xF8 (was game_7E50) */
 void ActiveCamera::SwitchShotSet() const {
-    const MatchControllersView* const pMatch = static_cast<const MatchControllersView*>(g_pGameData);
-    const bool isTwoPlayer = pMatch->m_controllers[0] == 1 && pMatch->m_controllers[1] == 1;
+    const gdGameData* const pMatch = g_pGameData;
+    const bool isTwoPlayer = pMatch->m_controlModes[0] == 1 && pMatch->m_controlModes[1] == 1;
     const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
     if (setIndex == -1) return;
 

@@ -56,16 +56,13 @@ bool pongPlayer_IsLocoStateReady(void* locoState) {
  *
  * Computes the X/Z rectangle that a player's position is clamped to.
  *
- * @param courtData    Object at 0x825EAB28: +0x80 is the full X width,
- *                     +0x84 the Z depth and +0x88 a Z offset from the centre
- * @param playerIndex  Selects the side byte at +0x40: non-zero is +Z
  * @param outLower     Receives the lower corner (x, y = 0, z)
  * @param outUpper     Receives the upper corner (x, y = 0, z)
  *
  * Half of the clock object's +0x18 value is added to the Z offset. The fourth
  * float of each output is not written.
  */
-extern "C" void gdGameData_GetPlayerArea(void* courtData, int playerIndex,
+extern "C" void gdGameData_GetPlayerArea(const gdGameData* gameData, int playerIndex,
                                          void* outLower, void* outUpper) {
     auto* lower = static_cast<vec3*>(outLower);
     auto* upper = static_cast<vec3*>(outUpper);
@@ -73,15 +70,15 @@ extern "C" void gdGameData_GetPlayerArea(void* courtData, int playerIndex,
     lower->y = kZero;
     upper->y = kZero;
 
-    const float width = FieldAt<float>(courtData, 0x80);
+    const float width = gameData->m_areaWidth;
     lower->x = width * kNegHalf;
     upper->x = width * kHalf;
 
     const float halfClockValue = FieldAt<float>(g_pGlobalClock, 0x18) * kHalf;
-    const float depth  = FieldAt<float>(courtData, 0x84);
-    const float offset = FieldAt<float>(courtData, 0x88);
+    const float depth  = gameData->m_areaLength;
+    const float offset = gameData->m_areaDistance;
 
-    if (static_cast<const uint8_t*>(courtData)[playerIndex + 0x40] != 0) {
+    if (gameData->m_unk40[playerIndex]) {
         lower->z = offset + halfClockValue;
         upper->z = depth + lower->z;
     } else {

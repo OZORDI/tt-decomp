@@ -5,7 +5,7 @@
 
 #include "pong_mover.hpp"
 #include "creature_internal.hpp"
-#include "creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include "globals.h"
 
@@ -16,7 +16,7 @@ extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
 struct CharacterRecord;
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 /** Two corners of a player's half of the court. */
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
+extern "C" void gdGameData_GetPlayerArea(const gdGameData* gameData, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
 
 extern uint8_t g_useDebugRestMatrix;    // @ 0x82606327, 0; the original name is not known
 extern float g_debugRestMatrix[16];     // @ 0x82606910
@@ -120,7 +120,7 @@ void pongMover::Reset(bool isLocalPlayer) {
 void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer) {
     std::memcpy(matrix, g_identityMatrix, 16 * sizeof(float));
 
-    const CreatureSlots* slots = (const CreatureSlots*)g_pGameData;
+    const gdGameData* slots = g_pGameData;
     const uint32_t player = mover->m_playerIndex;
 
     if ((mover->m_flags & kUseRemoteRestMatrix) && !Matrix_IsIdentity(mover->m_remoteRestMatrix)) {
@@ -128,7 +128,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
         nop_8240E6D0("pongMover::CalcInitMatrix() - setting rest mtx to remote rest mtx [%f,%f,%f]",
                      (double)remote[12], (double)remote[13], (double)remote[14]);
         std::memcpy(matrix, remote, 16 * sizeof(float));
-        if (RestInfo(player).m_facesFarSide != slots->m_courtSide[player]) {
+        if (RestInfo(player).m_facesFarSide != slots->m_unk40[player]) {
             TurnRound(matrix);
         }
         return;
@@ -144,7 +144,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     gdGameData_GetPlayerArea(g_pGameData, (int)player, lower, upper);
 
     matrix[13] = RestInfo(player).m_rootHeight;
-    const uint8_t courtSide = slots->m_courtSide[player];
+    const uint8_t courtSide = slots->m_unk40[player];
     matrix[14] = courtSide ? lower[2] : upper[2];
     if (isLocalPlayer) {
         matrix[12] = courtSide ? -kServeOffset : kServeOffset;

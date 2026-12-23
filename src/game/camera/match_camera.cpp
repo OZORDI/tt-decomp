@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "../creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../data/gd_shot_data.hpp"
 #include "../data/player_slots.hpp"
@@ -62,12 +62,6 @@ sysParam PARAM_noreplayclipper("noreplayclipper");       // @ 0x825CAA24  the ca
 
 namespace {
 
-/** Part of the object at *0x825EAB28. */
-struct MatchControllersView {
-    uint8_t m_unk00[0x38];
-    int32_t m_controllers[2];                // +0x38  1: someone plays here
-};
-
 /** The folders of the inline cinematics. @ 0x825C89F4 */
 constexpr const char* kInlineNames[CMtoCSAdapter::kInlineTypeCount] = {
     "inline_focus_1",      "inline_lunge_1",       "inline_miniemote",         "inline_miss_far",
@@ -118,12 +112,6 @@ struct CharacterDataView {
     const Body* m_pBody;                     // +0x2C
 };
 
-/** Part of the object at *0x825EAB28. */
-struct MatchHallView {
-    uint8_t m_unk00[0x28];
-    int32_t m_hall;                          // +0x28
-};
-
 constexpr int kHallCount = 20;
 
 /** Where the players change serve in each hall. Only x and y are set. @ 0x825CAD00 */
@@ -147,7 +135,7 @@ const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
 /** The players are known by their side of the table; the first is the one that the game data tells. */
 int GetFirstPlayer() {
-    return static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[1];
+    return g_pGameData->m_unk40[1];
 }
 
 const PlayerView* GetPlayer(int side) {
@@ -173,7 +161,7 @@ cmVec4 GetPaddlePosition(int side) {
 
 /** Where the creature stands. */
 cmVec4 GetGroundPosition(int side) {
-    return LoadVector(static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 12);
+    return LoadVector(g_pGameData->GetPlayerMatrix(side) + 12);
 }
 
 cmVec4 GetBallPosition() {
@@ -392,7 +380,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
     }
 
     const bool isNarrow = static_cast<const displaySettings*>(g_pShell)->m_aspectMode == 1;
-    const int32_t* const pControllers = static_cast<const MatchControllersView*>(g_pGameData)->m_controllers;
+    const int32_t* const pControllers = g_pGameData->m_controlModes;
     const bool isTwoPlayers = pControllers[0] == 1 && pControllers[1] == 1;
 
     // The more special changes come first and win.
@@ -797,7 +785,7 @@ void CMtoCSAdapter::Update() {
 
     // The players, first by their end of the table and then by their distance to the camera.
     const auto getFacing = [](int side) {
-        return LoadVector(static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 8) * -1.0f;
+        return LoadVector(g_pGameData->GetPlayerMatrix(side) + 8) * -1.0f;
     };
     const cmVec4 firstGround = GetGroundPosition(first);
     const cmVec4 secondGround = GetGroundPosition(second);
@@ -845,7 +833,7 @@ void CMtoCSAdapter::Update() {
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_sideShift.m_isServe);
-    int32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
+    int32_t hall = g_pGameData->m_level;
     if (hall < 0 || hall >= kHallCount) {
         hall = 0;
     }

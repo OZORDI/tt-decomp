@@ -123,7 +123,7 @@ void pongCreature_StartEmote(void* creaturePtr, int resetSimulated) {
         AnimClip_SampleDof(clip, 0.0f, &translation);
         Quat_ToMatrix(&matrix.row[0].x, rotation.m_value);
         matrix.row[3] = *reinterpret_cast<const phVec4*>(translation.m_value);
-        if (!MatchSlots()->m_side[creature->m_playerIndex])
+        if (!MatchSlots()->m_unk40[creature->m_playerIndex])
             Matrix_RotateYHalfTurn(&matrix.row[0].x);
     }
     const void* const character = plrPlayerMgr_GetCharData(g_pGameData, creature->m_playerIndex);

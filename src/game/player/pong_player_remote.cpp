@@ -128,7 +128,7 @@ void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const
 void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
     constexpr int kUpdateBody = 11;
     const int32_t slot = creature->m_swingInputSlot;
-    const auto& oldPosition = FieldAt<vec3>(ReadGuestPtr<void>(g_pGameData, (slot + 17) * 4), 0x30);
+    const auto& oldPosition = FieldAt<vec3>(g_pGameData->GetPlayerMatrix(slot), 0x30);
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
                        position->z - oldPosition.z, position->_pad - oldPosition._pad};
 
@@ -175,14 +175,20 @@ void MarkDirty(void* player) {
     (static_cast<pongPlayer*>(player)->*Mark)();
 }
 
+template <void (pongPlayer::*Mark)()>
+void SetCallback(gdGameData::NotifiedFlag& flag, pongPlayer* player, bool isEnabled) {
+    flag.m_pListener = isEnabled ? player : nullptr;
+    flag.m_pOnChange = isEnabled ? &MarkDirty<Mark> : nullptr;
+}
+
 template <void (pongPlayer::*Mark)(), class Synced>
 void SetCallback(Synced& value, pongPlayer* player, bool isEnabled) {
     value.m_pCallbackArg = isEnabled ? player : nullptr;
     value.m_pOnChange = isEnabled ? reinterpret_cast<void*>(&MarkDirty<Mark>) : nullptr;
 }
 
-pongSyncByte& GetSyncByte(pongPlayer* player) {
-    return FieldAt<pongSyncByte>(player, 0x1978);
+gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
+    return FieldAt<gdGameData::NotifiedFlag>(player, 0x1978);
 }
 
 }  // namespace
@@ -194,7 +200,7 @@ pongSyncByte& GetSyncByte(pongPlayer* player) {
  * in m_netDirtyFlags. Clears the bits.
  */
 void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
-    pongSyncByte* columns = MatchSlots()->TrackedColumns(player->m_inputSlotIdx);
+    gdGameData::NotifiedFlag* columns = MatchSlots()->m_unkAC[player->m_inputSlotIdx];
     player->m_bNetDirtyEnabled = isEnabled;
     SetCallback<&pongPlayer::MarkNetDirtyPosition>(SwingLogic(player)->m_valueA, player, isEnabled);
     SetCallback<&pongPlayer::MarkNetDirtyRotation>(SwingLogic(player)->m_valueB, player, isEnabled);
@@ -375,7 +381,7 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
         }
         collider = ActivateBall(player);
     }
-    const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
+    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if ((controlMode == 1 && !pongPlayer_5B60_gen(player)) || controlMode == 2) {
         pongPlayer_PlaceBallInHand(player, collider);
         pongPlayer_SetPlayMode(player, 2);
@@ -432,7 +438,7 @@ void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, pongPhysColl
     if (!(std::fabs(shot->m_worldTargetPos.z) < targetZ)) {
         return;
     }
-    if (MatchSlots()->m_side[slot] != 0) {
+    if (MatchSlots()->m_unk40[slot] != 0) {
         targetZ = -targetZ;
     }
     const float* zone = TableDims()->m_defaultZone;
@@ -460,7 +466,7 @@ void pongPlayer_Serve(pongPlayer* player) {
 
     // Depth of the target on the side of the other player.
     const int32_t slot = player->m_inputSlotIdx;
-    const float side = MatchSlots()->m_side[slot] != 0 ? 0.5f : -0.5f;
+    const float side = MatchSlots()->m_unk40[slot] != 0 ? 0.5f : -0.5f;
     const float halfLength = TableDims()->m_extentZ * 0.5f;
     const float quarterLength = halfLength * 0.5f;
     const float ballZ = std::fabs(FieldAt<vec3>(ball, 0xD0).z);

@@ -298,7 +298,7 @@ void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarge
 void pongRemotePlayer::SetActive(bool active) {
     boundMover& mover = GetMover(m_pPlayer);
     if (active) {
-        MatchSlots()->m_controlMode[m_pPlayer->m_inputSlotIdx] = 2;
+        MatchSlots()->m_controlModes[m_pPlayer->m_inputSlotIdx] = 2;
         mover.m_flags |= kBoundUsesMoveCallback;
         mover.m_callbackArgument = ToGuest(this);
         mover.m_callback = ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::GetMoveCallback));

@@ -55,9 +55,9 @@ int32_t TruncateToInt(float value) {
 
 }  // namespace
 
-/** pongSync_SetByte @ 0x82199108 | size: 0x7C */
-void pongSync_SetByte(pongSyncByte* target, const uint8_t* value) {
-    SetSynced(target, *value);
+/** pongSync_SetByte @ 0x82199108 | size: 0x7C, gdGameData::NotifiedFlag::Set */
+void pongSync_SetByte(gdGameData::NotifiedFlag* target, const uint8_t* value) {
+    target->Set(*value != 0);
 }
 
 /** pongSync_SetFloat @ 0x8219CF10 | size: 0x7C. A NaN always counts as a change. */
@@ -120,7 +120,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
         m_wasFullSent = 1;
     };
 
-    if (MatchSlots()->m_controlMode[slot] == 2) {
+    if (MatchSlots()->m_controlModes[slot] == 2) {
         if (isFull())
             sendFull();
         else if (isEmpty())
@@ -137,17 +137,17 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
         if (!m_bCommitting) {
             const int32_t record = PlayerRecordIndex(slot);
             const bool isAutomatic = record >= 0 && FieldAt<uint8_t>(g_pOptionsData, 0x51 + 12 * record) != 0;
-            if ((m_unk45 || isAutomatic) && column < 3 && !MatchSlots()->TrackedColumns(slot)[column].m_value)
+            if ((m_unk45 || isAutomatic) && column < 3 && !MatchSlots()->m_unkAC[slot][column].m_isSet)
                 pongMatchSlots_SetTrackedColumn(MatchSlots(), slot, static_cast<int>(column));
             sendFull();
         }
     } else if (isEmpty()) {
         // The next column is one further, up to the last.
-        if (column < 3 && MatchSlots()->TrackedColumns(slot)[column].m_value) {
+        if (column < 3 && MatchSlots()->m_unkAC[slot][column].m_isSet) {
             pongMatchSlots_ResetTrackedColumns(MatchSlots(), slot);
             ResetValues(g_kFloatZero, column == 0 ? 1 : 2);
         }
-        MatchSlots()->m_bColumnNotified[slot] = 0;
+        MatchSlots()->m_unk120[slot] = 0;
         m_wasFullSent = 0;
     } else {
         m_wasFullSent = 0;
@@ -161,21 +161,21 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
     }
 
     if (isDraining && !ShotEntry(g_currentInputSlot)->m_unk160
-        && MatchSlots()->TrackedColumns(slot)[m_word.m_value].m_value) {
-        pongMatchSlots* const slots = MatchSlots();
+        && MatchSlots()->m_unkAC[slot][m_word.m_value].m_isSet) {
+        gdGameData* const slots = MatchSlots();
         const float duration = g_columnSpeeds[m_word.m_value];
         const float left = m_valueA.m_value * kMeterScale * duration;
-        if (slots->m_unk0FC[slot] <= 0.0f)
-            slots->m_unk0FC[slot] = g_gameTime;
+        if (slots->m_unkFC[slot] <= 0.0f)
+            slots->m_unkFC[slot] = g_gameTime;
         // Four times slower while both players have the third column.
-        const float time = slots->TrackedColumns(0)[2].m_value && slots->TrackedColumns(1)[2].m_value
+        const float time = slots->m_unkAC[0][2].m_isSet && slots->m_unkAC[1][2].m_isSet
                          ? __builtin_fmaf(-g_audRealFrameTime, 0.25f, left)  // @ 0x825C8080
                          : left - g_audRealFrameTime;
         const float share = ClampToRange(time / duration, 0.0f, 1.0f);
         float value = 0.0f;
         if (time > 0.0f) {
             value = share * kValueLimit;
-            slots->m_trackedSpeed[slot] = time;
+            slots->m_unkF4[slot] = time;
         }
         pongSync_SetFloat(&m_valueA, &value);
         pongSync_SetFloat(&m_valueB, &value);
@@ -346,13 +346,13 @@ void plrSwingLogic::RequestCommit(bool restart) {
  * Marks one of the three tracked columns of a slot and stores the speed that
  * belongs to it. Posts message 0x1022 when the column was not marked yet.
  */
-void pongMatchSlots_SetTrackedColumn(pongMatchSlots* slots, int slot, int column) {
-    slots->m_trackedSpeed[slot] = g_columnSpeeds[column];
+void pongMatchSlots_SetTrackedColumn(gdGameData* slots, int slot, int column) {
+    slots->m_unkF4[slot] = g_columnSpeeds[column];
 
-    pongSyncByte* tracked = slots->TrackedColumns(slot) + column;
-    if (!tracked->m_value) {
+    gdGameData::NotifiedFlag* tracked = slots->m_unkAC[slot] + column;
+    if (!tracked->m_isSet) {
         PostGameMessage(0x1022, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
-        slots->m_bColumnNotified[slot] = 1;
+        slots->m_unk120[slot] = 1;
     }
     const uint8_t marked = 1;
     pongSync_SetByte(tracked, &marked);
@@ -364,20 +364,20 @@ void pongMatchSlots_SetTrackedColumn(pongMatchSlots* slots, int slot, int column
  * Clears the tracked columns of a slot and its two floats. Posts message
  * 0x1023 with the first marked column when there was one.
  */
-void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot) {
-    pongSyncByte* tracked = slots->TrackedColumns(slot);
+void pongMatchSlots_ResetTrackedColumns(gdGameData* slots, int slot) {
+    gdGameData::NotifiedFlag* tracked = slots->m_unkAC[slot];
     for (int column = 0; column < 3; ++column) {
-        if (tracked[column].m_value) {
+        if (tracked[column].m_isSet) {
             PostGameMessage(0x1023, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
             break;
         }
     }
 
-    slots->m_trackedSpeed[slot] = g_kFloatZero;
+    slots->m_unkF4[slot] = g_kFloatZero;
     const uint8_t cleared = 0;
     for (int column = 0; column < 3; ++column)
         pongSync_SetByte(&tracked[column], &cleared);
-    slots->m_unk0FC[slot] = g_kFloatZero;
+    slots->m_unkFC[slot] = g_kFloatZero;
 }
 
 // ── Network dirty flags ─────────────────────────────────────────────────
@@ -440,13 +440,13 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
         block->Append(logic->m_valueB.m_value);
     if (changed & 0x04)
         block->Append(static_cast<int8_t>(player->m_unk1888));
-    const pongSyncByte* const columns = MatchSlots()->TrackedColumns(player->m_inputSlotIdx);
+    const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_unkAC[player->m_inputSlotIdx];
     for (int column = 0; column < 3; ++column) {
         if (changed & (0x08u << column))
-            block->Append(columns[column].m_value);
+            block->Append(columns[column].m_isSet);
     }
     if (changed & 0x40)
-        block->Append(reinterpret_cast<const pongSyncByte*>(&player->m_deferredCall)->m_value);
+        block->Append(reinterpret_cast<const gdGameData::NotifiedFlag*>(&player->m_deferredCall)->m_isSet);
 }
 
 /**
