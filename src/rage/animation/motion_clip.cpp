@@ -247,7 +247,9 @@ void mfMotionClipRAGE::Measure() {
     mfMatrix last = GetRootMatrix(static_cast<float>(m_lastFrame));
     mfMatrix inverse;
     Matrix_Invert(inverse, first);
-    Matrix_Multiply(m_displacement, inverse, last);
+    mfMatrix movement;
+    Matrix_Multiply(movement, inverse, last);
+    Matrix_Invert(m_displacement, movement);
 }
 
 // ── mfHierarchyRAGE ─────────────────────────────────────────────────────────
