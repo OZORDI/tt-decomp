@@ -138,8 +138,8 @@ const rage::phMaterial* phBoundGeometry::GetMaterial(int index) const {
 }
 
 /** Slot 14 @ 0x82293BE8 | size: 0x60. The material of one polygon. */
-const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex, int /*component*/) const {
-    return GetMaterial(GetMaterialIndexFromPartIndex(partIndex));
+const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex, int component) const {
+    return GetMaterial(GetMaterialIndexFromPartIndex(partIndex, component));
 }
 
 /**
