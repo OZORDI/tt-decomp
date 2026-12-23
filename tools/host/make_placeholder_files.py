@@ -92,6 +92,8 @@ TEXTS = {
 
 # Files of data without any entry
 EMPTY = [
+    "tune/credits/credits.xml",
+    "tune/credits/fonts.xml",
     "scenegraph.xml",
     "tune/helptips/helptips.xml",
     "tune/dialogs/dialogs_en.xml",
