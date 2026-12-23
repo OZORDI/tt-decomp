@@ -29,6 +29,13 @@ struct xmlArray {
         m_pData = capacity != 0 ? new T[capacity] : nullptr;
         m_capacity = static_cast<uint16_t>(capacity);
     }
+    /** The entries are allocated only once. @ 0x8240A250 for 32-bit entries */
+    void SetCount(uint32_t count) {
+        if (m_capacity == 0) {
+            Allocate(count);
+        }
+        m_count = static_cast<uint16_t>(count);
+    }
     void Clear() {
         delete[] m_pData;
         m_pData = nullptr;

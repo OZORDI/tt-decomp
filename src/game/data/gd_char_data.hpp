@@ -276,6 +276,8 @@ public:
 
     void AddNodeTypes();                            // @ 0x821D1F68
     void Load();                                    // @ 0x821D2288
+    /** Position of a character, -1 for an unknown name. Every model name is accepted. @ 0x821D2458 */
+    int32_t FindCharacter(const char* name) const __asm__("_FindCharacterByName");
 
     XmlTree m_tree = MakeXmlTree();             // +0x04
     gdPlyrLimits* m_pLimits = nullptr;          // +0x14

@@ -638,10 +638,6 @@ void* g_game_data_manager  = NULL;         // @ 0x825CA174
 
 // Game data type IDs
 uint32_t g_gdEventBase_typeId    = 0;      // @ 0x825C5800
-uint32_t g_gdRivalryData_typeId  = 0;      // @ 0x825C5F68
-uint32_t g_gdRivalry_typeId      = 0;      // @ 0x825C5F6C
-uint32_t g_gdTierMember_typeId   = 0;      // @ 0x825C5F70
-uint32_t g_gdTier_typeId         = 0;      // @ 0x825C5F80
 uint32_t g_gdVibEvent_typeId     = 0;      // @ 0x825C5DF4
 
 // Global streamer

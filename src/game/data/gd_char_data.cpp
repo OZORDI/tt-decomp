@@ -5,6 +5,8 @@
 
 #include "gd_char_data.hpp"
 
+#include <cstring>
+
 #include "gd_cr_data.hpp"
 #include "gd_level_data.hpp"
 #include "xml_node_types.hpp"
@@ -528,4 +530,18 @@ void gdCharDataMgr::Load() {
             gdCrData_LoadBlendTargets(creature);
         }
     }
+}
+
+/** gdCharDataMgr::FindCharacter @ 0x821D2458 | size: 0xA8 */
+int32_t gdCharDataMgr::FindCharacter(const char* name) const {
+    for (int i = 0; i < m_count; ++i) {
+        for (const auto& modelNames : m_ppCharacters[i]->m_pCreature->m_modelNames) {
+            for (const char* modelName : modelNames) {
+                if (strcmp(modelName, name) == 0) {
+                    return i;
+                }
+            }
+        }
+    }
+    return -1;
 }

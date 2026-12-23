@@ -178,6 +178,7 @@ set(SOURCES
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_options_data.cpp
+    src/game/data/gd_ladder.cpp
     src/game/data/gd_vibration_data.cpp
     src/game/data/gd_ai_data.cpp
     src/game/data/gd_ai_data_mgr.cpp
@@ -334,6 +335,7 @@ set(SOURCES
     src/game/match/pong_game_messages.cpp
     src/game/match/pong_legals.cpp
     src/game/match/pong_overlays.cpp
+    src/game/match/pong_ladder.cpp
     src/game/match/pong_pause.cpp
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp

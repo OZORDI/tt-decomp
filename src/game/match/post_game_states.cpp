@@ -281,11 +281,7 @@ void statePostGame_PostGameCheck(void* self) { // @ 0x8210C738
 
         if (player1Score > player2Score) {
             // Player 1 won this game — check if it's the final game
-            void* tournamentData = g_pTournamentData;
-            int totalGames = *(int*)((char*)tournamentData + 44);
-            int currentGame = *(int*)((char*)tournamentData + 128);
-
-            if (currentGame == totalGames - 1) {
+            if (g_pTournamentData->m_currentMatch == g_pTournamentData->m_matchCount - 1) {
                 isFinalGameWinner = true;
             }
         }

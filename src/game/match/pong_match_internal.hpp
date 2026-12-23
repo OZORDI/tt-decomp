@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "pong_ladder.hpp"
 #include "pong_match.hpp"
 #include <cstdint>
 #include <cstddef>
@@ -83,7 +84,6 @@ extern "C" {
 // Globals for post-game logic
 extern void* g_pGameData;          // @ 0x825EAB28 — match context singleton
 extern void* g_pMatchData;         // @ 0x825EAB2C
-extern void* g_pTournamentData;    // @ 0x8271A334 — tournament progress (+44=total,+128=current)
 extern void* g_pCutScenePlayer; // @ 0x8271A340 — network session state (+8=mode)
 
 // ExitPostGameMessage class identifier for linked list lookups
