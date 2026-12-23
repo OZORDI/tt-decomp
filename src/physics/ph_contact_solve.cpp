@@ -297,7 +297,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
 /** Tells each instance of one side its contacts, which follow each other in `sorted`. Part of ApplySolution. */
 void phContactGroups::ReportImpulses(const phFunctor& functor, const uint32_t* sorted, int32_t count, int side) {
     typedef void (*Invoke)(const phFunctor*, phImpulseReport*);
-    const Invoke invoke = reinterpret_cast<Invoke>(static_cast<uintptr_t>(functor.m_pInvoke));
+    const Invoke invoke = reinterpret_cast<Invoke>(HostPointer(functor.m_pInvoke));
 
     uint32_t instance = phGuestPtr<phContact>(sorted[0])->m_pInst[side];
     int32_t start = 0;
