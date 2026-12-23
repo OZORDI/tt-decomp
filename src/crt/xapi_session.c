@@ -28,6 +28,7 @@ enum {
 enum {
     kSetContext          = 0xB0006,
     kSetProperty         = 0xB0007,
+    kWriteAchievements   = 0xB0008,
     kSessionCreate       = 0xB0010,
     kSessionDelete       = 0xB0011,
     kSessionJoin         = 0xB0012,
@@ -51,6 +52,13 @@ static uint32_t SendRequest(uint32_t message, XOVERLAPPED* overlapped, void* arg
         return kErrorIoPending;
     }
     return thunk_fn_8242C368() != 0 ? kErrorFunctionFailed : kSuccess;
+}
+
+/** Inlined in the original. */
+static int IsGuestXuid(uint64_t xuid)
+{
+    const uint32_t kind = (uint32_t)(xuid >> 48);
+    return (kind & 0xF) == 9 && (kind & 0xC0) != 0;
 }
 
 /** True if a combination of XSESSION_CREATE flags makes sense. Inlined in the original. */
@@ -287,8 +295,7 @@ uint32_t XSessionSearchEx(uint32_t procedure, uint32_t user, uint32_t resultCoun
 uint32_t XSessionWriteStats(uint32_t handle, uint64_t xuid, uint32_t viewCount, const void* views,
                             XOVERLAPPED* overlapped)
 {
-    const uint32_t kind = (uint32_t)(xuid >> 48);
-    if ((kind & 0xF) == 9 && (kind & 0xC0) != 0) {
+    if (IsGuestXuid(xuid)) {
         return kSuccess;
     }
     struct {
@@ -357,6 +364,96 @@ uint32_t XUserAwardGamerPicture(uint32_t user, uint32_t picture, uint32_t reserv
 
     (void)reserved;
     return XamWriteGamerTile(user, 0, picture | kSmallPicture, picture | kLargePicture, 1, overlapped);
+}
+
+/** CheckTitle @ 0x8257B738 | size: 0x64. Another title can only be asked about if it has the same publisher. */
+static uint32_t CheckTitle(uint32_t title)
+{
+    enum { kPublisherShift = 16 };
+
+    if (title == 0) {
+        return kSuccess;
+    }
+    const XEX_EXECUTION_ID* id;
+    if (XamGetExecutionId(&id) < 0 || id->dwTitleId >> kPublisherShift != title >> kPublisherShift) {
+        return kErrorFunctionFailed;
+    }
+    return kSuccess;
+}
+
+/** XUserCreateStatsEnumeratorByRank @ 0x8257B320 | size: 0x60 */
+uint32_t XUserCreateStatsEnumeratorByRank(uint32_t title, uint32_t firstRank, uint32_t rowCount, uint32_t specCount,
+                                          const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator)
+{
+    const uint32_t error = CheckTitle(title);
+    return error != kSuccess ? error
+                             : XamUserCreateStatsEnumerator(title, 1, firstRank, rowCount, specCount, specs,
+                                                            resultSize, enumerator);
+}
+
+/** XUserCreateStatsEnumeratorByXuid @ 0x8257B380 | size: 0x60 */
+uint32_t XUserCreateStatsEnumeratorByXuid(uint32_t title, uint64_t xuid, uint32_t rowCount, uint32_t specCount,
+                                          const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator)
+{
+    const uint32_t error = CheckTitle(title);
+    return error != kSuccess ? error
+                             : XamUserCreateStatsEnumerator(title, 0, xuid, rowCount, specCount, specs, resultSize,
+                                                            enumerator);
+}
+
+/** XUserWriteAchievements @ 0x8257B060 | size: 0x80 */
+uint32_t XUserWriteAchievements(uint32_t count, const XUSER_ACHIEVEMENT* achievements, XOVERLAPPED* overlapped)
+{
+    struct {
+        uint32_t count;
+        const XUSER_ACHIEVEMENT* achievements;
+    } arguments = {count, achievements};
+    return SendRequest(kWriteAchievements, overlapped, &arguments, sizeof(arguments));
+}
+
+/** XUserCreateAchievementEnumerator @ 0x8257B3F8 | size: 0x88 */
+uint32_t XUserCreateAchievementEnumerator(uint32_t title, uint32_t user, uint64_t xuid, uint32_t detailFlags,
+                                          uint32_t first, uint32_t count, uint32_t* bufferSize, void** enumerator)
+{
+    const uint32_t error = CheckTitle(title);
+    if (error != kSuccess) {
+        return error;
+    }
+    if (IsGuestXuid(xuid)) {
+        return kErrorInvalidParameter;
+    }
+    return XamUserCreateAchievementEnumerator(title, user, xuid, detailFlags, first, count, bufferSize, enumerator);
+}
+
+/** XUserReadProfileSettings @ 0x8257B7A0 | size: 0x68 */
+uint32_t XUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t idCount, const uint32_t* ids,
+                                  uint32_t* resultSize, void* results, XOVERLAPPED* overlapped)
+{
+    const uint32_t error = CheckTitle(title);
+    return error != kSuccess ? error
+                             : XamUserReadProfileSettings(title, user, 0, NULL, idCount, ids, resultSize, results,
+                                                          overlapped);
+}
+
+/** XUserReadProfileSettingsByXuid @ 0x8257B808 | size: 0x70 */
+uint32_t XUserReadProfileSettingsByXuid(uint32_t title, uint32_t requestor, uint32_t xuidCount, const uint64_t* xuids,
+                                        uint32_t idCount, const uint32_t* ids, uint32_t* resultSize, void* results,
+                                        XOVERLAPPED* overlapped)
+{
+    const uint32_t error = CheckTitle(title);
+    return error != kSuccess ? error
+                             : XamUserReadProfileSettings(title, requestor, xuidCount, xuids, idCount, ids,
+                                                          resultSize, results, overlapped);
+}
+
+/** XUserWriteProfileSettings @ 0x8257B878 | size: 0x48. The original does nothing with the xuid it asks for. */
+uint32_t XUserWriteProfileSettings(uint32_t user, uint32_t count, const void* settings, XOVERLAPPED* overlapped)
+{
+    enum { kLocalAndOnline = 3 };
+
+    uint64_t xuid;
+    XamUserGetXUID(user, kLocalAndOnline, &xuid);
+    return XamUserWriteProfileSettings(0, user, count, settings, overlapped);
 }
 
 /** XUserGetXUID @ 0x8257B480 | size: 0x50 */

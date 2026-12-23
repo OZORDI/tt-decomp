@@ -139,6 +139,8 @@ evtInstanceLayout* evtInstance_Create(const void* element);                     
 void  evtInstance_CopyFrom(evtInstanceLayout* event, const evtInstanceLayout* from);  // slot 2 @ 0x82221E90
 void  evtInstancePointer_ResourceConstruct(uint32_t* pointer);                     // @ 0x82220C00
 void  evtSet_ResourceConstruct(evtSetLayout* set, const grcResourceMap* map);      // @ 0x82220978
+/** Adds copies of the events of another set, and takes its other values. The old array is not freed. */
+void  evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from);                // @ 0x82220838
 void  evtSet_Destructor(evtSetLayout* set);                                        // @ 0x82220A80
 void* evtSet_Delete(evtSetLayout* set, uint32_t flags);                            // slot 0 @ 0x822207E8
 void  evtSetPointer_ResourceConstruct(uint32_t* pointer);                          // @ 0x8211C9E8

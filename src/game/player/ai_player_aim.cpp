@@ -21,7 +21,7 @@ void aiPlayer::SetMeterUse(bool isWanted) {
     if (IsBehindOrLevel()) {
         const float random = NextRandomFraction();
         if (random <= AiData()->GetIntelligence() && meter <= 0.125f
-            && MatchSlots()->TrackedColumns(m_pPlayer->m_inputSlotIdx)[2].m_value == 0) {
+            && MatchSlots()->m_unkAC[m_pPlayer->m_inputSlotIdx][2].m_isSet == 0) {
             isFocusShot = 0;
             m_pPlayer->m_unk1860 = 0;
             return;
@@ -51,7 +51,7 @@ void aiPlayer::GetSideAwayFromOpponent(float* outX, float deadZone) const {
  * end and with pongMatchConfig +5.
  */
 void aiPlayer::SetSideSpin(float aimX) {
-    const uint8_t side = MatchSlots()->m_side[m_pPlayer->m_inputSlotIdx];
+    const uint8_t side = MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx];
     const bool isNegative = aimX < 0.0f;
     bool usePositiveX;
     if (FieldAt<uint8_t>(g_pMatchConfig, 5) != side)
@@ -138,7 +138,7 @@ void aiPlayer::PlanKillShot(float* aimX) {
 void aiPlayer::SetAim(float x, float y) {
     m_aimX = x;
     m_aimY = y;
-    if (!MatchSlots()->m_side[m_pPlayer->m_inputSlotIdx])
+    if (!MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx])
         x *= -1.0f;
     if (m_isAimFinal)
         return;

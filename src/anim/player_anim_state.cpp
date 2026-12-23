@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/player/pong_player.hpp"
 #include "pcr_anim_blenders.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -85,7 +85,7 @@ void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* animState) {
     std::memcpy(&playerIndex, animState->_pad198, sizeof(playerIndex));
     float* out = reinterpret_cast<float*>(outMotion);
     const float* flip = reinterpret_cast<const float*>(&g_hitVectorFlip);
-    const bool mirror = reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerIndex] == 0;
+    const bool mirror = g_pGameData->m_unk40[playerIndex] == 0;
     for (int i = 0; i < 4; ++i) {
         out[i] = mirror ? flip[i] - motion.m_translation[i] : motion.m_translation[i];
     }

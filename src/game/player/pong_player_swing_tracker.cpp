@@ -65,7 +65,7 @@ void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float
     m_position = { target.x + offset.x, target.y + offset.y, target.z + offset.z,
                    target._pad + offset._pad };
 
-    const float side = FieldAt<float>(MatchSlots()->m_pTransform[m_pOwner->m_inputSlotIdx], 0x38);
+    const float side = FieldAt<float>(MatchSlots()->GetPlayerMatrix(m_pOwner->m_inputSlotIdx), 0x38);
     const int32_t direction = side * inputX >= 0.0f ? -1 : 1;
 
     int32_t spin = 0;
@@ -138,7 +138,7 @@ void pongSwingTracker::FinalizeServeSetup() {
  */
 void pongSwingTracker::StopVibration() {
     const int32_t slot = m_pOwner->m_inputSlotIdx;
-    if (MatchSlots()->m_controlMode[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != 1)
         return;
 
     g_pVibMgr->m_pVibrators[PlayerRecordIndex(slot)]->Stop();

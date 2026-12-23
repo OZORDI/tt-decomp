@@ -134,8 +134,8 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
 
     const float halfZ   = TableDims()->m_extentZ * 0.5f;
     const float nearest = halfZ + 0.2f;  // @ 0x825C8084
-    const float farthest = TableDims()->m_extentZ * 0.5f + FieldAt<float>(g_pGameData, 0x88)
-                         + FieldAt<float>(g_pGameData, 0x84) + halfZ;
+    const float farthest = TableDims()->m_extentZ * 0.5f + g_pGameData->m_areaDistance
+                         + g_pGameData->m_areaLength + halfZ;
     const float place   = ClampToRange(std::fabs(m_hit.m_ballPos.z), nearest, farthest);
     const float share   = ClampToRange((place - nearest) / (farthest - nearest), 0.0f, 1.0f);
     const float maxDegrees = 62.0f - share * 30.0f;

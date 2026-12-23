@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/data/gd_game_data.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
@@ -22,7 +23,6 @@ extern "C" {
 extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
-extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pLevelDataManager;               // @ 0x8271A310
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
@@ -93,7 +93,7 @@ void pongPostEffects_BeginCallback() {
     pEffects->Begin(true, false, false);
     pongCameraMgr_UseViewport(g_pCameraMgr);
     if (!hasReflections) {
-        bool& usesKeptFrame = Field<bool>(g_pGameData, 0x158);
+        bool& usesKeptFrame = g_pGameData->m_unk158;
         if (usesKeptFrame) {
             usesKeptFrame = false;
             DrawKeptFrame(*pEffects);

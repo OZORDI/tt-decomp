@@ -1,5 +1,5 @@
 /**
- * xe_tls.c - the last error of a thread, and physical memory
+ * xe_tls.c - the last error of a thread, and memory from the kernel
  * Rockstar Presents Table Tennis (Xbox 360)
  */
 
@@ -9,6 +9,8 @@ void*    MmAllocatePhysicalMemoryEx(uint32_t type, uint32_t size, uint32_t prote
                                     uint32_t minAddress, uint32_t maxAddress,
                                     uint32_t alignment);          /* @ 0x8258660C */
 void     MmFreePhysicalMemory(uint32_t type, void* address);       /* @ 0x8258635C */
+int32_t  NtFreeVirtualMemory(void** address, uint32_t* size, uint32_t type,
+                             int32_t isDebugMemory);              /* @ 0x82585EAC */
 uint32_t RtlNtStatusToDosError(int32_t status);                   /* @ 0x82585E5C */
 
 /* ── Last error ──────────────────────────────────────────────────────────── */
@@ -70,4 +72,24 @@ void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress,
 void XPhysicalFree(void* memory)
 {
     MmFreePhysicalMemory(0, memory);
+}
+
+/**
+ * VirtualFree @ 0x82568948 | size: 0x68
+ *
+ * @param size  Must be 0 to release a whole reservation.
+ * @return 0 on failure, with the last error set.
+ */
+int32_t VirtualFree(void* address, uint32_t size, uint32_t type)
+{
+    enum { kRelease = 0x8000 };
+    const int32_t kInvalidParameter = (int32_t)0xC000000D;
+
+    const int32_t status = (type & kRelease) != 0 && size != 0 ? kInvalidParameter
+                                                               : NtFreeVirtualMemory(&address, &size, type, 0);
+    if (status < 0) {
+        game_CrtFatalExit_thunk(status);
+        return 0;
+    }
+    return 1;
 }

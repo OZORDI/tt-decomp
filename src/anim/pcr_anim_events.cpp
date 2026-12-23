@@ -7,7 +7,7 @@
 #include "anim_library.hpp"
 
 #include "game/creature/creature_internal.hpp"
-#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/message_names.hpp"
@@ -100,8 +100,8 @@ void pcrAnimEventFootAud::RegisterFields() {
  */
 void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const pongMover* mover = observer->m_creature->m_mover;
-    const CreatureSlots* slots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
-    const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
+    const gdGameData* slots = g_pGameData;
+    const float side = slots->m_unk40[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
     PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_inputZ, 0.0f,
                      side * mover->m_inputX, m_volume);

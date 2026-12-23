@@ -88,7 +88,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     const int32_t zone = shot->m_hitZone;
     player->m_unk19E2 = zone == 14 || zone == 6;
 
-    const pongMatchSlots* const slots = MatchSlots();
+    const gdGameData* const slots = MatchSlots();
     const void* const stats = CharacterData(slot, 0x28);
     const void* const zoneTable = CharacterData(slot, 0x30);
     const void* const tuning = ReadGuestPtr<void>(g_pCharDataMgr, 0x14);
@@ -137,7 +137,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         down = prepared * downShare * scale;
     } else {
         float sideLimit, upLimit, downLimit, hitForce;
-        if ((MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value && !player->m_unk19E2)
+        if ((MatchSlots()->m_unkAC[player->m_inputSlotIdx][2].m_isSet && !player->m_unk19E2)
             || shot->m_unk150[2]) {
             player->m_unk1848 = 1.0f;
             player->m_unk1844 = 1.0f;
@@ -199,7 +199,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     }
 
     player->m_unk026 = 0;
-    if ((isSmashZone || upShare >= 0.5f || MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value)
+    if ((isSmashZone || upShare >= 0.5f || MatchSlots()->m_unkAC[player->m_inputSlotIdx][2].m_isSet)
         && shot->m_kickPitchOffset < 1 && !player->m_unk19E2)
         shot->m_unk130 = ClampToRange(__builtin_fmaf(force * force, 0.003f, shot->m_unk130), 0.0f, 1.0f);
 
@@ -257,7 +257,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 
     float meterSpent = __builtin_fmaf(SwingLogic(player)->m_valueB.m_value, kMeterScale,
                                       -(player->m_focusMeter * kMeterScale));
-    if (MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value)
+    if (MatchSlots()->m_unkAC[player->m_inputSlotIdx][2].m_isSet)
         meterSpent = 1.0f;
     pongShot_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
                          ClampToRange(meterSpent, 0.0f, 1.0f), player->m_unk1888);
@@ -323,7 +323,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     float push = power * 2.0f;
     float remains = 1.0f;
     if ((shot->m_unk150[2] && WholePart(player->m_focusMeter * 0.1f) > 0.0f)
-        || MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value) {
+        || MatchSlots()->m_unkAC[player->m_inputSlotIdx][2].m_isSet) {
         push = 0.05f;
         remains = 0.1f;
     }
@@ -367,7 +367,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     float pushY = signY >= 0.0f ? player->m_unk19B4 : player->m_unk19B4 * -1.0f;
     if (!(signX >= 0.0f))
         pushX = pushX * -1.0f;
-    if (MatchSlots()->m_side[player->m_inputSlotIdx])
+    if (MatchSlots()->m_unk40[player->m_inputSlotIdx])
         pushY = pushY * -1.0f;
     tracker->ProcessInputVector(player->m_unk19D6, 0.0f, pushX, pushY, ownSpin.x, player->m_unk184C);
 }
@@ -383,14 +383,14 @@ float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     const pongBallHitData* const shot = ShotEntry(slot);
-    const float playerZ = FieldAt<float>(MatchSlots()->m_pTransform[slot], 0x38);
+    const float playerZ = FieldAt<float>(MatchSlots()->GetPlayerMatrix(slot), 0x38);
 
     alignas(16) vec3 lower, upper;
     g_pGameData->GetPlayerArea(slot, &lower.x, &upper.x);
     const float margin = std::fabs(lower.z - upper.z) * 0.2f;
     alignas(16) const vec3 target = shot->GetTargetPosition(0);
 
-    const float edge = MatchSlots()->m_side[m_pOwner->m_inputSlotIdx] ? lower.z + margin : upper.z - margin;
+    const float edge = MatchSlots()->m_unk40[m_pOwner->m_inputSlotIdx] ? lower.z + margin : upper.z - margin;
     const float depth = (playerZ - edge) / margin;
     float fromBall = 0.0f;
     if (ballSpeed >= 18.0f) {

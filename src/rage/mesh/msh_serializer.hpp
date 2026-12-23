@@ -71,6 +71,11 @@ inline void mshSerializer::ReadArray(mshArray<T>& array) {
     m_tokenizer.SkipToken("}");
 }
 
+/**
+ * The original has a copy for each type of element: mshPosSkin 8212E240, positions 8212E498, tangents 8212E698,
+ * colours 8212E900, texture coordinates 8212EB48, adjacencies 8212ED90, old materials 8212EFE8, old primitives
+ * 8212DD90, mshMaterial 8212F1F0, mshPrimitive 82132388, vertices 82132590 and channels 82132790.
+ */
 template <class T>
 inline void mshSerializer::Array(mshArray<T>& array) {
     if (!m_bWriting) {
@@ -95,6 +100,7 @@ inline void mshSerializer::Array(mshArray<T>& array) {
     m_tokenizer.WriteNewLine();
 }
 
+/** Copies for uint16_t 8212DF98 and int32_t 82134038. */
 template <class T>
 inline void mshSerializer::NumberArray(mshArray<T>& array) {
     constexpr int kLineLength = 15;

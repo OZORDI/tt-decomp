@@ -295,7 +295,7 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
     m_matchData.m_byteCount = 0;
     m_matchData.AppendBytes(message->m_data.m_data, message->m_data.m_byteCount);
     if (m_matchDataKind == kWithPlaces) {
-        m_places = pongnet::ToGuest(m_matchData.m_data);
+        m_pPlaces = reinterpret_cast<const netPlayerPlace*>(m_matchData.m_data);
     }
 
     // The client of the logic is this one while the match is watched.
