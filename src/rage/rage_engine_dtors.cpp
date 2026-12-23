@@ -13,7 +13,6 @@
  *   grmShaderGroup (Graphics):
  *     - grmShaderGroup_ArrayDtor68    — array dtor for 68-byte shader elements
  *     - grmModelGeom_Destroy          — graphics model geometry destructor
- *     - grmShaderGroup_Cleanup        — resource cleanup (buffer + pointer array)
  *     - grmDataBlock_CopyAssign       — copy assignment for managed resources
  *
  *   crAnimFrame (Animation):
@@ -55,11 +54,6 @@ extern "C" void crAnimFrame_CleanupFields(void* self);
 // Thread pool per-thread cleanup — tears down thread state (508 bytes).
 // @ 0x82176878 | size: 0x1FC
 extern "C" void sysThread_Cleanup(void* thread);
-
-// grmShaderGroup pointer-array destructor — iterates pointer array and
-// destroys each entry, then frees.
-// @ 0x821240F8 | size: 0x6C
-extern "C" void grmShaderGroup_PtrArrayDtor(void* arrayBase, int mode);
 
 // Managed resource copy assignment helper — deep-copies resource data.
 // @ 0x82126998 | size: 0x94
@@ -166,33 +160,6 @@ extern "C" void grmShaderGroup_ArrayDtor68(void* self)
         }
 
         rage_free(countPtr);
-    }
-}
-
-
-/**
- * grmShaderGroup_Cleanup  @ 0x82124020 | size: 0x5C
- *
- * Cleanup for a resource with an owned buffer and a pointer array.
- * Frees the buffer at +12 if ownership flag at +18 is set,
- * then destroys the pointer array at +0 via grmShaderGroup_PtrArrayDtor.
- */
-extern "C" void grmShaderGroup_Cleanup(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    uint16_t ownsBuffer = *reinterpret_cast<uint16_t*>(obj + 18);
-    if (ownsBuffer != 0) {
-        void* buffer = *reinterpret_cast<void**>(obj + 12);
-        rage_free(buffer);
-    }
-
-    uint16_t hasArray = *reinterpret_cast<uint16_t*>(obj + 6);
-    if (hasArray != 0) {
-        void* arrayBase = *reinterpret_cast<void**>(obj + 0);
-        if (arrayBase == nullptr)
-            return;
-        grmShaderGroup_PtrArrayDtor(arrayBase, 3);
     }
 }
 

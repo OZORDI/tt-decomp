@@ -13,52 +13,10 @@
 #pragma once
 
 #include "ph_bound_layout.hpp"
+#include "rage/event/evt_player.hpp"
 #include "rage/rmcore/rmc_type_file_parser.hpp"
 
-struct grcResourceMap;
-
 namespace rage {
-
-/** rage::evtSet, 0x18 bytes [vtable @ 0x8204DA44]: what happens at one occasion. */
-struct phEventSetLayout {
-    uint32_t m_pVtable;    // +0x00
-    uint32_t m_pEvents;    // +0x04  evtInstance**
-    uint16_t m_count;      // +0x08
-    uint16_t m_capacity;   // +0x0A
-    uint32_t m_unk0C;      // +0x0C
-    uint32_t m_unk10;      // +0x10
-    uint32_t m_unk14;      // +0x14
-};
-static_assert(sizeof(phEventSetLayout) == 0x18, "phEventSetLayout");
-
-/** An array of pointers to rage::atAny holders; each holder belongs to the array. */
-struct phAnyArrayLayout {
-    uint32_t m_pItems;     // +0x00  their number is in the word before them
-    uint16_t m_count;      // +0x04
-    uint16_t m_capacity;   // +0x06
-};
-static_assert(sizeof(phAnyArrayLayout) == 0x08, "phAnyArrayLayout");
-
-/** Plays an event set and holds the parameters for its events. */
-struct phEventPlayerLayout {
-    enum State : int32_t { kForward = 0, kStill = 1, kBackward = 2 };
-
-    phAnyArrayLayout m_parameters;    // +0x00
-    uint32_t m_pParameterSource;      // +0x08  phAnyArrayLayout that m_parameters was copied from
-    uint32_t m_pTimeline;             // +0x0C  used if there is no set
-    uint32_t m_pSet;                  // +0x10  phEventSetLayout
-    uint8_t  m_active[0xA0];          // +0x14  pairs of an event and its data
-    int32_t  m_activeCount;           // +0xB4
-    float    m_time;                  // +0xB8
-    int32_t  m_state;                 // +0xBC
-    int32_t  m_nextEvent;             // +0xC0
-    uint32_t m_unkC4;                 // +0xC4
-    uint8_t  m_isPlaying;             // +0xC8
-    uint8_t  m_unkC9;                 // +0xC9
-    uint8_t  m_unkCA;                 // +0xCA
-    uint8_t  m_unkCB;                 // +0xCB
-};
-static_assert(sizeof(phEventPlayerLayout) == 0xCC, "phEventPlayerLayout");
 
 /** The part of rage::fragDrawable [vtable @ 0x82033094] that is used here. */
 struct fragDrawableLayout {
@@ -92,11 +50,11 @@ struct fragTypeChildLayout {
     uint16_t m_boneIndex;                  // +0x09A
     uint32_t m_pDrawable;                  // +0x09C  fragDrawable
     uint32_t m_pDamagedDrawable;           // +0x0A0  fragDrawable; may be null
-    uint32_t m_pContinuousEvents;          // +0x0A4  phEventSetLayout
+    uint32_t m_pContinuousEvents;          // +0x0A4  evtSetLayout
     uint32_t m_pCollisionEvents;           // +0x0A8
     uint32_t m_pBreakEvents;               // +0x0AC
-    phEventPlayerLayout m_collisionPlayer; // +0x0B0
-    phEventPlayerLayout m_breakPlayer;     // +0x17C
+    evtPlayerLayout m_collisionPlayer; // +0x0B0
+    evtPlayerLayout m_breakPlayer;     // +0x17C
     uint32_t m_unk248[2];                  // +0x248
 };
 static_assert(sizeof(fragTypeChildLayout) == 0x250, "fragTypeChildLayout");
@@ -140,14 +98,6 @@ struct fragLoaderArguments {
     uint32_t m_pEntity;       // +0x00
     uint32_t m_pTokenizer;    // +0x04
 };
-
-// ── Events ──────────────────────────────────────────────────────────────────
-
-void phAny_Assign(uint32_t* any, const uint32_t* from);                            // @ 0x82123FA8
-void phEventPlayer_CopyParameters(phEventPlayerLayout* player, const phAnyArrayLayout* source);  // @ 0x82221C30
-void phEventPlayer_SetEventSet(phEventPlayerLayout* player, phEventSetLayout* set);  // @ 0x82220E08
-void phEventPlayer_ResourceConstruct(phEventPlayerLayout* player, const grcResourceMap* map);  // @ 0x82124080
-void phEventSetPtr_ResourceConstruct(uint32_t* pointer);                           // @ 0x8211C9E8
 
 // ── Children ────────────────────────────────────────────────────────────────
 
