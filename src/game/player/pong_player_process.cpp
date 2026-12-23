@@ -22,6 +22,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/match_camera.hpp"
+#include "game/data/gd_options_data.hpp"
 
 #include <cmath>
 
@@ -39,7 +40,6 @@ extern void*       g_pMatchHud;              // @ 0x82606610
 extern void*       g_pTrainingHud;           // @ 0x82606614
 extern float       g_cm_frameTime;           // @ 0x825CAEC0
 extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each player, X and Z
-extern void*       g_pOptionsData;           // @ 0x8271A364
 extern void*       g_pPongNet;               // @ 0x8271A328
 
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
@@ -201,8 +201,9 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
     const gdGameData* const slots = MatchSlots();
     const bool isOnePerson = (slots->m_controlModes[1] == 1) + (slots->m_controlModes[0] == 1) == 1;
     int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
-    const uint32_t settingOffset = isOnePerson ? 0x40 : 0x44;
-    const int32_t setting = FieldAt<int32_t>(g_pOptionsData, settingOffset);
+    gdOptionsValues& options = g_pOptionsData->m_values;
+    int32_t& option = isOnePerson ? options.m_singlePlayerCamera : options.m_multiPlayerCamera;
+    const int32_t setting = option;
 
     bool isPlayerShot = IsPlayerShot(shot);
     if (shot == 2) {
@@ -225,9 +226,9 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
         return;
     const int32_t current = ActiveCamera_GetShot(g_pMatchConfig);
     if (current == 0 && setting == 1)
-        FieldAt<int32_t>(g_pOptionsData, settingOffset) = 0;
+        option = 0;
     else if (current == 2 && setting == 0)
-        FieldAt<int32_t>(g_pOptionsData, settingOffset) = 1;
+        option = 1;
 }
 
 // ── Start of a serve or a swing ──────────────────────────────────────────

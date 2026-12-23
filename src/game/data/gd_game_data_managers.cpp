@@ -46,7 +46,6 @@ extern ActiveCamera* g_pMatchConfig;                // @ 0x8271A32C
 extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
 extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
 extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr; // @ 0x8271A380
-extern gdOptionsData* g_pOptionsData;               // @ 0x8271A364
 extern pongMatchClock* g_pongMatchTiming;           // @ 0x8271A2E8
 
 namespace {

@@ -28,6 +28,7 @@
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_options_data.hpp"
 
 using namespace pongGuest;
 
@@ -40,7 +41,6 @@ extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
 extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchScore
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
-extern void* g_pOptionsData;                            // @ 0x8271A364  the options
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
 extern "C" int32_t g_gameLogicType;                     // @ 0x825C9A2C  network mode: 2 in a network match
@@ -494,7 +494,7 @@ void plrPlayerMgr::StartReplay() {
             }
         }
         if (MatchSlots()->m_controlModes[i] == 1) {
-            const uint32_t options = FieldAt<uint32_t>(g_pOptionsData, 0x4C + 12 * PlayerRecordIndex(i));
+            const uint32_t options = g_pOptionsData->m_profiles[PlayerRecordIndex(i)].m_controllerConfig;
             const uint8_t side = MatchSlots()->m_unk40[i];
             const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
             const int32_t index = PlayerRecordIndex(i);

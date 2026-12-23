@@ -10,6 +10,7 @@
 #include "../../anim/pcr_swing_blender.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../creature/pong_creature_inst.hpp"
+#include "../data/gd_options_data.hpp"
 #include "../match/gm_logic.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../match/post_point_mgr.hpp"
@@ -21,7 +22,6 @@
 #include "rage/sys_param.hpp"
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
-extern void* g_pOptionsData;                 // @ 0x8271A364
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -479,7 +479,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     constexpr float kMinNetDistance = 0.45f;                 // @ 0x82079CD8
 
     const gdGameData* const pSlots = g_pGameData;
-    const bool isEnabledByPlayer = FieldAt<bool>(g_pOptionsData, 0x3D);
+    const bool isEnabledByPlayer = g_pOptionsData->m_values.m_bInlineCamera;
     const bool isWaiting = GetInlineCinematics()->IsWaiting();
     if (g_gameLogicType == GAME_LOGIC_TRAINING || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
         PARAM_noinline.IsSet() || isWaiting) {
