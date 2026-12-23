@@ -18,8 +18,7 @@ struct pongMover;
 struct pongHairData;
 struct grcTextureDictionary;
 class fxCloth;
-class grmModel;
-class grmShaderGroup;
+class pongDrawable;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
@@ -49,73 +48,6 @@ struct CreatureClipNode {
     CreatureClipNode*  m_next;   // +0x08
 };
 
-typedef atArray<grmModel*> CreatureLod;
-
-/** An animation with a name of its own, in CreatureDrawable::m_clips. */
-struct DrawableClip {
-    AnimClip* m_clip;   // +0x00
-    uint32_t  m_unk04;  // +0x04
-    void*     m_unk08;  // +0x08
-    uint32_t  m_unk0C;  // +0x0C
-    void*     m_unk10;  // +0x10
-};
-
-struct DrawableClipMap {
-    struct Node {
-        char*         m_name;   // +0x00
-        DrawableClip* m_value;  // +0x04
-        Node*         m_next;   // +0x08
-    };
-    uint32_t m_unk00[2];     // +0x00
-    int32_t  m_bucketCount;  // +0x08
-    uint32_t m_unk0C;        // +0x0C
-    Node**   m_buckets;      // +0x10
-};
-
-struct DrawableList {
-    struct Node {
-        uint32_t m_unk00;       // +0x00
-        float    m_unk04;       // +0x04  a random number from 0 to 3 after loading
-        uint8_t  m_unk08[0x48];  // +0x08
-        Node*    m_next;        // +0x50
-    };
-    Node* m_first;  // +0x00
-    Node* m_last;   // +0x04
-};
-
-/** The start of a rage::grmEdgeModel. */
-struct DrawableEdgeModel {
-    uint32_t m_vtable;       // +0x00
-    uint32_t m_unk04;        // +0x04
-    void*    m_packets;      // +0x08
-    int32_t  m_packetCount;  // +0x0C
-};
-
-/** pongDrawable (vtable @ 0x8204DD9C), 0x120 bytes. The part up to +0xC0 is its base class rage::rmcDrawable. */
-struct CreatureDrawable {
-    uint32_t            m_vtable;        // +0x00
-    grmShaderGroup*     m_shaders;       // +0x04
-    AnimSkeletonData*   m_skeletonData;  // +0x08
-    uint8_t             m_pad0C[0x34];   // +0x0C
-    CreatureLod*        m_lods[4];       // +0x40
-    uint8_t             m_pad50[0x70];   // +0x50
-    DrawableEdgeModel** m_edgeModels;    // +0xC0
-    uint16_t            m_edgeModelCount;     // +0xC4
-    uint16_t            m_edgeModelCapacity;  // +0xC6
-    DrawableClipMap*    m_clips;         // +0xC8
-    void**              m_unkCC;         // +0xCC
-    uint16_t            m_unkD0;         // +0xD0  number of elements of m_unkCC
-    uint16_t            m_unkD2;         // +0xD2
-    void*               m_unkD4;         // +0xD4
-    fxCloth*            m_clothA;        // +0xD8
-    fxCloth*            m_clothB;        // +0xDC
-    int32_t             m_hairModel;     // +0xE0  index in the first level of detail
-    void*               m_unkE4;         // +0xE4
-    int32_t             m_hairVertexCount;  // +0xE8
-    DrawableList*       m_lists[12];    // +0xEC
-    uint32_t            m_unk11C;        // +0x11C
-};
-
 /** Everything the creatures of one type share (vtable @ 0x8202776C). */
 struct pongCreatureType {
     pongCreatureType() = default;
@@ -128,7 +60,7 @@ struct pongCreatureType {
     CreatureClipNode**  m_buckets = nullptr;   // +0x0C  hash map from clip name to clip
     uint16_t            m_bucketCount = 0;     // +0x10
     uint16_t            m_entryCount = 0;      // +0x12
-    CreatureDrawable*   m_drawable = nullptr;  // +0x14
+    pongDrawable*       m_drawable = nullptr;  // +0x14
     void*               m_unk18 = nullptr;     // +0x18  the collision skeleton is only driven when this is set
     void*               m_unk1C = nullptr;     // +0x1C
     uint8_t             m_pad20[0x40];         // +0x20

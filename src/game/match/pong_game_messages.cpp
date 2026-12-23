@@ -6,6 +6,8 @@
 #include "pong_game_internal.hpp"
 
 #include "../audio/pong_audio_manager.hpp"
+#include "../network/pong_net_gamer_data.hpp"
+#include "../player/plyr_intensity_mgr.hpp"
 
 /**
  * pongGameContext::ProcessInput  [14]  @ 0x823D5440 | size: 0xA8
@@ -13,7 +15,7 @@
  * Per-frame input fan-out. VCALL slot 5 on local-player + spectator
  * children; polls the input singleton. On "active" result + netclient
  * present, clears netclient's +1384 transient gate. Ticks g_pIntensityMgr
- * via util_9F28 and clears m_bPostLoadDone (next frame re-runs post-load).
+ * with plyrIntensityMgr::Reset and clears m_bPostLoadDone (next frame re-runs post-load).
  */
 void pongGameContext::ProcessInput() {
     if (m_pLocalPlayerState != 0) {
@@ -34,7 +36,7 @@ void pongGameContext::ProcessInput() {
         reinterpret_cast<Vfn5>(spec->vtable[5])(spec);
     }
 
-    util_9F28(g_pIntensityMgr);
+    static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Reset();
     m_bPostLoadDone = false;
 }
 
@@ -90,7 +92,7 @@ void pongGameContext::OnUpdate() {
             atSingleton_A600_h(lbl_8271A2F0, payloadFloat);
         }
 
-        pg_A070_h(g_pIntensityMgr);
+        static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Update();
 
         // The first word of the active camera points to its matrix.
         const rage::audMatrix* pCamera = *static_cast<const rage::audMatrix* const*>(g_pMatchConfig);
@@ -548,15 +550,8 @@ void pongGameContext::HandleMsg_MenuBackRequest(void* /*event*/) {
         return;
     }
 
-    // Net-exhibition pending (state 2) → let the coordinator decide whether
-    // to accept the back. Its return value gates the flag set.
-    if (g_pongMenuPendingState == 2) {
-        PongNetExhibitionCoordinator_2BA8_g(g_pLiveManager);
-        // Original calls PongNetExhibitionCoordinator_2BA8_g then tests the
-        // return byte: zero → drop, nonzero → set back flag. Void trampoline
-        // here captures the full control path for pass5 scaffolding; see
-        // recomp @ 0x823D5D3C for the exact `clrlwi r5,r3,24; beq` gate.
-        state->m_bMenuBack = 1;  // +0x16 (gated in original by the coord retval)
+    // In a network match only someone who is watching can go back.
+    if (lbl_825C9A2C == 2 && !pongnet::IsLocalGamerWatching()) {
         return;
     }
 
@@ -762,7 +757,7 @@ void pongGameContext::HandleMsg_NetHashGate(void* /*event*/) {
  * numbers refer to recomp.21.cpp):
  *   - net-exhibition coordinator nonzero   → id 156  (loc_823D6104 @40783)
  *   - ctx vtable[10] returns nonzero       → id 147  (loc_823D6140 @40810)
- *   - util_CF10 tourney probe nonzero      → id 159  (loc_823D6178 @40832)
+ *   - pongnet::IsRankedMatch               → id 159  (loc_823D6178 @40832)
  *   - default                              → id 148  (loc_823D6184 @40842)
  *
  * 72-byte modal argpack layout (sp+128..sp+204):
@@ -846,21 +841,20 @@ void pongGameContext::HandleMsg_JoinFromHudRequested(void* /*event*/) {
     // Determine which modal ID to enqueue. The original walks a three-way
     // probe chain; we follow the same order (line 40684 onwards).
     //   (1) if input->m_bStateAllowReady == 0 → short-circuit to 147
-    //   (2) else probe the net-exhibition coordinator — nonzero → 156
+    //   (2) else pongnet::IsLocalGamerWatching — true → 156
     //   (3) else probe ctx vtable[10]        — nonzero → 147
-    //   (4) else probe util_CF10 tourney     — nonzero → 159
+    //   (4) else pongnet::IsRankedMatch       — true → 159
     //   (5) default → 148
     uint32_t modalId;
     if (input->m_bStateAllowReady != 0) {
         // The fast-path sets 147 and jumps straight to loc_823D6190.
         modalId = 147;
     } else {
-        PongNetExhibitionCoordinator_2BA8_g(g_pLiveManager);
-        // The PPC recomp tests the u8 return of 2BA8. Our trampoline is
-        // declared void, so we approximate by falling straight to the
-        // secondary probe chain. When a proper return-value shim lands for
-        // 2BA8 this branch will gain the 156 short-circuit.
-        if (util_CF10(g_pLiveManager) != 0) {
+        // TODO: before the ranked test the original asks slot 10 of the object at +0x34 of
+        // g_pPongNet's session (0x823D6104..0x823D6154); if that returns true the id is 147.
+        if (pongnet::IsLocalGamerWatching()) {
+            modalId = 156;
+        } else if (pongnet::IsRankedMatch()) {
             modalId = 159;  // tourney invite
         } else {
             modalId = 148;  // generic join (default)

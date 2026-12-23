@@ -129,22 +129,6 @@ int32_t PeekGamerField(void* gamer, uint32_t field) {
 }
 
 /**
- * PeekGamerField28 @ 0x823B4868 | size: 0x54
- * Reads the three bits at bit 28 of the same buffer.
- */
-int32_t PeekGamerField28(void* gamer) {
-    return PeekSigned(FieldAt<netBitBuffer>(gamer, 0xA5C), 28, 3);
-}
-
-/**
- * PeekGamerField48 @ 0x823B4F20 | size: 0x54
- * Reads the six bits at bit 48 of the same buffer.
- */
-int32_t PeekGamerField48(void* gamer) {
-    return PeekSigned(FieldAt<netBitBuffer>(gamer, 0xA5C), 48, 6);
-}
-
-/**
  * PeekMessageField16 @ 0x8236A3A0 | size: 0x50
  * The 16 bits at bit 16 of a message.
  */

@@ -13,7 +13,7 @@
 #include <cstdint>
 
 struct AnimSkeleton;
-struct CreatureDrawable;
+class pongDrawable;
 struct grcVertexBuffer;
 struct grmGeometry;
 class grmModel;
@@ -98,7 +98,7 @@ public:
     float            (*m_pullOffsets)[4];      // +0x30  see MoveFixedPoints
     float            (*m_maxDistances)[4];     // +0x34
     float            (*m_pullFactors)[4];      // +0x38
-    CreatureDrawable*  m_drawable;             // +0x3C
+    pongDrawable*      m_drawable;             // +0x3C
     int32_t            m_lod;                  // +0x40
     int32_t            m_model;                // +0x44
     int32_t            m_geometry;             // +0x48

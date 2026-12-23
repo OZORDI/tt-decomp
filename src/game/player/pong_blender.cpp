@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The queries (is a swing running, may one start) are in pong_player_state.cpp.
- * Not decompiled: the constructor 0x820CE658 and the update 0x820CC678.
+ * The update is in pong_blender_update.cpp. Not decompiled: the constructor 0x820CE658.
  */
 
 #include "pong_blender.hpp"

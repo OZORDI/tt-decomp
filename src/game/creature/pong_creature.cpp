@@ -21,9 +21,11 @@
 #include "pong_mover.hpp"
 
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "game/pong_drawable.hpp"
 #include "rage/animation/ik_body.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -37,7 +39,6 @@ extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
-extern uint32_t g_grcDevicePtr;      // @ 0x8260637C  guest address
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
@@ -51,7 +52,6 @@ extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes a
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
 // Not decompiled.
-extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C668  -1 takes the bone count
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
@@ -200,7 +200,7 @@ void pongCreature::StoreSkinMatrices() {
         return;
     }
 
-    const grmModel* model = (*m_type->m_drawable->m_lods[0])[0];
+    const grmModel* model = (*m_type->m_drawable->m_lodGroup.m_pLods[0])[0];
     if (model->m_flags & grmModel::kMeshIsSkinned) {
         AnimSkeleton_GetSkinMatrices(m_skeleton, matrices);
     } else {
@@ -211,15 +211,15 @@ void pongCreature::StoreSkinMatrices() {
 /** pongCreature::DrawShadow @ 0x820C60C8 | size: 0xB4 [slot 5] */
 void pongCreature::DrawShadow(bool useThirdLod) {
     float (*matrices)[16] = m_skinMatrices[g_phFrameCounter];
-    CreatureDrawable* drawable = m_type->m_drawable;
-    CreatureLod* lod = useThirdLod ? drawable->m_lods[2] : drawable->m_lods[0];
+    pongDrawable* drawable = m_type->m_drawable;
+    rmcLod* lod = drawable->m_lodGroup.m_pLods[useThirdLod ? 2 : 0];
     if (!lod) {
         return;
     }
-    rage_C668(drawable, matrices, -1);
+    drawable->SetBoneMatrices(reinterpret_cast<const rage::cmMatrix34*>(matrices), -1);
     pongGraphicsManager::DrawModels(
         *lod, *static_cast<grmShader*>(g_phShadowAtlasSlot),
-        *drawable->m_shaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
+        *drawable->m_pShaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
 }
 
@@ -285,8 +285,8 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
     nop_8240E6D0("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", creature->m_playerIndex,
                  (double)matrix[12], (double)matrix[13], (double)matrix[14]);
 
-    fxCloth* clothA = creature->m_type->m_drawable->m_clothA;
-    fxCloth* clothB = creature->m_type->m_drawable->m_clothB;
+    fxCloth* clothA = creature->m_type->m_drawable->m_pShirt;
+    fxCloth* clothB = creature->m_type->m_drawable->m_pShorts;
     const bool hasCloth = clothA || clothB;
 
     if (resetSimulated && hasCloth && notify) {
@@ -318,9 +318,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         player->m_unk181C->m_wasTeleported = 1;
     }
 
-    // One flag per frame in flight, in the block at 0x8260637C.
-    uint8_t* frameFlags = (uint8_t*)(uintptr_t)g_grcDevicePtr + 0x91;
-    frameFlags[g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
 /** pongCreature_8FA8_g @ 0x820C8FA8 | size: 0xE8 */
@@ -376,8 +374,8 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
     phMat44 turn;
     Matrix_FromAxisAngle(&turn, axis, change);
 
-    const CreatureDrawable* const drawable = creature->m_type->m_drawable;
-    for (fxCloth* cloth : {drawable->m_clothA, drawable->m_clothB}) {
+    const pongDrawable* const drawable = creature->m_type->m_drawable;
+    for (fxCloth* cloth : {drawable->m_pShirt, drawable->m_pShorts}) {
         if (cloth) {
             ClothSimulation* const simulation = cloth->m_simulation;
             RotatePoints(simulation->m_points, turn);
@@ -452,12 +450,12 @@ static void StartCloth(pongCreature* creature, fxCloth* cloth) {
 
 /** Starts the next simulation step of both cloths. */
 static void StartCloths(pongCreature* creature) {
-    CreatureDrawable* drawable = creature->m_type->m_drawable;
-    if (drawable->m_clothA) {
-        StartCloth(creature, drawable->m_clothA);
+    pongDrawable* drawable = creature->m_type->m_drawable;
+    if (drawable->m_pShirt) {
+        StartCloth(creature, drawable->m_pShirt);
     }
-    if (drawable->m_clothB) {
-        StartCloth(creature, drawable->m_clothB);
+    if (drawable->m_pShorts) {
+        StartCloth(creature, drawable->m_pShorts);
     }
 }
 

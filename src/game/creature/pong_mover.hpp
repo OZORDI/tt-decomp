@@ -9,6 +9,7 @@
 #include "rage/data/resource_map.hpp"
 
 struct pongCreature;
+struct vec3;
 
 /** Vtable @ 0x820280DC. The field names after +0x44 are not confirmed by the original. */
 struct pongMover {
@@ -60,6 +61,15 @@ struct pongMover {
     /** Works out where the creature waits before play. @ 0x820CAC78 */
     static void CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer);
 };
+
+/** The velocity that leads to the target, see pong_mover_steering.cpp. @ 0x820CA640 */
+vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover);
+/** The one that reaches it in the next step, or that of a callback. @ 0x820CA790 */
+vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover);
+/** @ 0x820CA390 */
+void pongMover_UpdateSpeedUp(pongMover* mover);
+/** Slows down before the edges of the area. @ 0x820CA488 */
+void pongMover_LimitAtAreaEdge(const pongMover* mover, float* velocityX, float* velocityZ);
 
 /** Compares the xyz part of all four rows with the identity matrix. @ 0x820C3C70 */
 uint8_t game_3C70(const float* matrix);

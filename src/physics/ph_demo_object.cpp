@@ -8,10 +8,12 @@
 #include "ph_field_access.hpp"
 #include "ph_update_object.hpp"
 
+#include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/fiAsciiTokenizerState.hpp"
 
+#include <new>
 #include <string.h>
 
 extern "C" {
@@ -20,12 +22,6 @@ extern "C" void rage_free(void* memory);   // operator delete @ 0x820C00C0
 extern uint32_t* g_sda_base;         // thread-local storage block (r13)
 }
 
-extern void* evtInstance_2D98_p46(void* drawable);           // pongDrawable constructor @ 0x82222D98
-/** The resource constructor of the drawable. @ 0x82224AD8 */
-extern void  pongDrawable_Restore(void* drawable, const rage::ResourceMap& map);
-extern void  rage_GetFactory(void* assetManager, const char* folder);  // enters a folder @ 0x822E2E60
-extern void* rage_32B8(void* dictionary, int capacity);      // texture dictionary constructor @ 0x820C32B8
-extern bool  rage_3540(void* dictionary, const char* name, void* texture);  // adds a texture @ 0x820C3540
 
 struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
@@ -201,7 +197,7 @@ void phDemoObject_SetInstance(phDemoObject* object, void* instance, const phMat4
  */
 void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     void* drawable = AllocateFromHeap(kDrawableSize);
-    object->m_pDrawable = drawable != nullptr ? AddressOf(evtInstance_2D98_p46(drawable)) : 0;
+    object->m_pDrawable = drawable != nullptr ? AddressOf(new (drawable) pongDrawable) : 0;
     nop_8240E6D0("\nloading phDemoObject: %s", assetFolder);
 
     g_loadedTristripCount = 0;
@@ -296,7 +292,7 @@ void phDemoObject_Restore(phDemoObject* object, const rage::ResourceMap& map) {
     }
     rage::Relocate(object->m_pDrawable, map);
     if (object->m_pDrawable != 0) {
-        pongDrawable_Restore(phGuestPtr<void>(object->m_pDrawable), map);
+        new (phGuestPtr<void>(object->m_pDrawable)) pongDrawable(map);
     }
     rage::Relocate(object->m_pCloth, map);
     rage::Relocate(object->m_pFrameMatrices, map);

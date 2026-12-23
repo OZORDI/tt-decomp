@@ -844,7 +844,7 @@ extern fiStreamBuf* fiStreamBuf_OpenAll(struct fiAssetManager* manager, const ch
 extern void rage_DebugLog(const char* pFmt, ...);
 
 /* Display device creation @ 0x82243E20 */
-extern void grcDisplay_Create(void* pDisplay);
+extern void pongSurface_Construct(void* material);  /* @ 0x82243E20 */
 
 /* Display device vtable (rdata). */
 extern void* grcDisplay_vtable;   /* lbl_8204EAEC */
@@ -1073,8 +1073,8 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
             /* Set vtable. */
             *(void**)(pDisp + 0) = &grcDisplay_vtable;
             *(uint32_t*)(pDisp + 4) = 0;
-            /* Initialise grcDisplay subsystem at +8. */
-            grcDisplay_Create(pDisp + 8);
+            /* The default material. */
+            pongSurface_Construct(pDisp + 8);
             /* Zero display mode fields. */
             *(uint16_t*)(pDisp + 74) = 0;
             *(uint16_t*)(pDisp + 72) = 0;

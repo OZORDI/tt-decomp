@@ -252,8 +252,17 @@ extern int32_t g_shadowBones[pongShadowMap::kPlayerCount][kShadowBoneCount];
 /** Half the size of the table, and its height. @ 0x825CA480 */
 extern const rage::cmVec4 g_shadowTableLimits;
 
+class grmShaderGroup;
 class grmShader;
+extern grmShaderGroup* g_pShadowShaderGroup;    // @ 0x826063DC
 extern grmShader* g_pShadowDepthShader;    // @ 0x826063E0
 extern grmShader* g_pShadowMapShader;      // @ 0x826063E4
+
+/** Techniques for the shadows, see grmRegisterVariant. */
+extern int32_t g_selfShadowVariant;      // @ 0x825C909C
+extern int32_t g_preShadowVariant;       // @ 0x825C90A0
+extern int32_t g_netShadowVariant;       // @ 0x825C90A4
+extern int32_t g_blurShadowVariant;      // @ 0x825C90A8
+extern int32_t g_noBlurShadowVariant;    // @ 0x825C90AC
 
 extern "C" void* g_pShadowMap;    // @ 0x825EB2FC  the pongShadowMap

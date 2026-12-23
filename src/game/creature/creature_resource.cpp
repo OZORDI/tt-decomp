@@ -12,6 +12,7 @@
 #include "creature_internal.hpp"
 #include "graphics/grc_texture.hpp"
 #include "look_at_driver.hpp"
+#include "game/pong_drawable.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_hair_data.hpp"
@@ -23,10 +24,6 @@
 using rage::Relocate;
 using rage::RelocateObject;
 
-/** The resource constructor of the drawable. @ 0x82224AD8 */
-extern void pongDrawable_Restore(void* drawable, const rage::ResourceMap& map);
-/** TODO: not decompiled. Creates vertex buffers for a skeleton with more than one bone. @ 0x8225C9E8 */
-extern void rmcDrawable_CreateSkinBuffers(void* drawable);
 /** TODO: not decompiled. The resource constructor of rage::fragType. @ 0x8211BD60 */
 extern void fragType_Restore(void* type, const rage::ResourceMap& map);
 
@@ -76,8 +73,8 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
         new (&m_clips[i]) pongAnimationInfo(map);
     }
     RelocateObject(m_textures, map);
-    RelocateWith(m_drawable, map, [&map](void* drawable) { pongDrawable_Restore(drawable, map); });
-    rmcDrawable_CreateSkinBuffers(m_drawable);
+    RelocateObject(m_drawable, map);
+    m_drawable->CreateBoneBuffers();
     RelocateWith(m_unk18, map, [&map](void* type) { fragType_Restore(type, map); });
     Relocate(m_unk1C, map);
 }

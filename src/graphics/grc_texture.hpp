@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstdint>
+#include <new>
 
 #include "graphics/d3d_device.hpp"
 #include "rage/data/resource_map.hpp"

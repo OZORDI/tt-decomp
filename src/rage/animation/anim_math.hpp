@@ -80,7 +80,19 @@ float Quat_GetAngle(const float* quat);
 void Quat_ToAxisAngle(const float* quat, float* axis, float* angle);
 
 /** Builds a rotation about a unit axis. @ 0x8223B198 */
-void Quat_FromAxisAngle(float* quat, float angle, const float* axis);
+void Quat_FromAxisAngle(float* quat, const float* axis, float angle);
+
+/**
+ * Shortest rotation that turns one direction into another. Returns false for
+ * opposite directions, where it picks one of many. @ 0x8223B4B8
+ */
+bool Quat_FromTwoDirections(float* quat, const float* from, const float* to);
+
+/** Rotation about a unit axis that turns one direction into the plane of another. @ 0x8223B6A8 */
+void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to, const float* axis);
+
+/** Angle that a rotation turns about a unit axis, from -pi to pi. @ 0x8223BA80 */
+float Quat_GetTwist(const float* quat, const float* axis);
 
 /** Multiplies the angle of a rotation; one without an angle or axis is left alone. @ 0x820C4248 */
 void Quat_ScaleAngle(float* quat, float scale);

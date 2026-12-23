@@ -33,11 +33,14 @@ struct phMeshCut {
     phVec4   m_faceNormal;       // +0x20
     float    m_t;                // +0x30  along the edge, 0..1
     float    m_depth;            // +0x34  of the end that is inside
-    uint8_t  m_unk38[8];         // +0x38
+    uint32_t m_materialId;       // +0x38  the cuts of two meshes leave this and the next three alone
+    int32_t  m_unk3C;            // +0x3C
     uint16_t m_face;             // +0x40  polygon of the other mesh
-    uint8_t  m_unk42[2];         // +0x42
+    uint16_t m_feature;          // +0x42  phPolygonFeature
     uint8_t  m_endIsInside;      // +0x44  1 for m_end, 0 for m_start
-    uint8_t  m_unk45[11];        // +0x45
+    uint8_t  m_unk45;            // +0x45
+    int16_t  m_unk46;            // +0x46
+    uint8_t  m_unk48[8];         // +0x48
     int32_t  m_edge;             // +0x50  polygon * 4 + side; the vertex for a vertex path
     int32_t  m_startVertex;      // +0x54  -1 for a vertex path
     int32_t  m_endVertex;        // +0x58

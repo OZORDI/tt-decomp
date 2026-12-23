@@ -7,6 +7,7 @@
 
 #include "creature_internal.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/pong_drawable.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "pong_creature.hpp"
@@ -239,7 +240,7 @@ void fxCloth::RunThread(void* parameter) {
 // ---------------------------------------------------------------------------
 
 const grmModel& fxCloth::GetModel() const {
-    return *(*m_drawable->m_lods[m_lod])[m_model];
+    return *(*m_drawable->m_lodGroup.m_pLods[m_lod])[m_model];
 }
 
 const grmGeometry& fxCloth::GetGeometry() const {
@@ -251,14 +252,14 @@ grcVertexBuffer& fxCloth::SkinVertices(const float (*matrices)[16]) const {
     const grmGeometry& geometry = GetGeometry();
     const grmGeometryBuffers& buffers = *geometry.m_pBuffers;
     grcVertexBuffer& vertices = *buffers.m_pVertices[geometry.m_bUsesFrames ? g_grmWriteFrame : 0];
-    m_restVertices->Skin(matrices, m_drawable->m_skeletonData->m_boneCount, buffers.m_pBones, 0, vertices.m_count,
+    m_restVertices->Skin(matrices, m_drawable->m_pSkeleton->m_boneCount, buffers.m_pBones, 0, vertices.m_count,
                          &vertices);
     return vertices;
 }
 
 grcVertexBuffer& fxCloth::SkinVertices(const AnimSkeleton* skeleton) const {
     float (*const matrices)[16] =
-        static_cast<float (*)[16]>(__builtin_alloca(m_drawable->m_skeletonData->m_boneCount * sizeof(float[16])));
+        static_cast<float (*)[16]>(__builtin_alloca(m_drawable->m_pSkeleton->m_boneCount * sizeof(float[16])));
     AnimSkeleton_GetSkinMatrices(skeleton, matrices);
     return SkinVertices(matrices);
 }
@@ -270,7 +271,7 @@ grcVertexBuffer& fxCloth::SkinVertices(const AnimSkeleton* skeleton) const {
  * so the vertices are made relative to it too.
  */
 void fxCloth::Reset(const AnimSkeleton* skeleton) {
-    const int boneCount = m_drawable->m_skeletonData->m_boneCount;
+    const int boneCount = m_drawable->m_pSkeleton->m_boneCount;
     float (*const matrices)[16] = static_cast<float (*)[16]>(__builtin_alloca(boneCount * sizeof(float[16])));
     AnimSkeleton_GetSkinMatrices(skeleton, matrices);
     if (PARAM_nocloth.IsSet()) {

@@ -5,6 +5,7 @@
 
 #include "pong_hair_data.hpp"
 
+#include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
@@ -37,12 +38,9 @@ constexpr float kDetailLossPerUnit = 0.5f;     // @ 0x8202D10C
 constexpr double kShellOpacityPower = 3.0;     // @ 0x82079D20
 constexpr float kShellScaleUnit = 0.001f;      // @ 0x8202D168
 
-/** pongDrawable::Draw, virtual function 5: draws what is in a bucket. The last parameters are not used here. */
-void DrawBucket(CreatureDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) {
-    using DrawFunction = void (*)(CreatureDrawable*, const rage::cmMatrix34*, uint32_t bucket, int lod,
-                                  const void* visibleBones);
-    const uint32_t* const vtable = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(drawable.m_vtable));
-    reinterpret_cast<DrawFunction>(static_cast<uintptr_t>(vtable[5]))(&drawable, &matrix, bucket, 0, nullptr);
+/** Draws what is in a bucket. */
+void DrawBucket(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) {
+    drawable.Draw(matrix, bucket, 0, nullptr);
 }
 
 /** Fewer shells the farther away the creature is, down to half of them. */
@@ -64,8 +62,6 @@ int GetShellCount(int count, const rage::cmMatrix34& matrix) {
 }  // namespace
 
 bool g_hairSharesRegisters = false;    // @ 0x82606335  nothing in the game sets it
-int32_t g_longHairDepthVariant = -1;  // @ 0x825C9D38  technique variant "longHairDepth", registered at 0x8213E64C
-int32_t g_longHairColorVariant = -1;  // @ 0x825C9D3C  "longHairColor"
 
 /** pongHairData::pongHairData @ 0x820D03E8 | size: 0x108 */
 pongHairData::pongHairData(const rage::ResourceMap& map) : parFileIO(map) {
@@ -111,7 +107,7 @@ void pongHairData::SetShaderVars(grmShaderGroup& shaders) const {
 }
 
 /** pongHairData::Draw @ 0x820CFF60 | size: 0x484 (was atSingleton_FF60_g) */
-void pongHairData::Draw(CreatureDrawable& drawable, const rage::cmMatrix34& matrix, int bucket, int) const {
+void pongHairData::Draw(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket, int) const {
     if (bucket >= kFirstStrandBucket && bucket <= kFirstStrandBucket + 2) {
         if (!m_drawsTwice) {
             g_grmForcedVariant = -1;
@@ -136,9 +132,9 @@ void pongHairData::Draw(CreatureDrawable& drawable, const rage::cmMatrix34& matr
         return;
     }
 
-    grmShaderGroup& shaders = *drawable.m_shaders;
+    grmShaderGroup& shaders = *drawable.m_pShaders;
     if (drawable.m_hairVertexCount > 0) {
-        grmGeometry& geometry = (*drawable.m_lods[0])[drawable.m_hairModel]->m_pGeometries[0];
+        grmGeometry& geometry = (*drawable.m_lodGroup.m_pLods[0])[drawable.m_hairModel]->m_pGeometries[0];
         geometry.m_pSecondStream = m_vertices;
         grmReleaseDeclaration(geometry.m_pDeclaration);
         geometry.m_pDeclaration = grmGetDeclaration(&geometry.m_format, m_vertices->m_pFormat);

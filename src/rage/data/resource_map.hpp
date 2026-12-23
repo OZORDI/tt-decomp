@@ -49,6 +49,18 @@ struct ResourceMap {
     /** Constructor of a pointer in a file, see RelocateOrClear. */
     template <class T>
     static void PlacePointer(T*& pointer);
+    /** The same for a pointer to an object, whose constructor for objects in a file is called. */
+    template <class T>
+    static void PlaceObject(T*& pointer) {
+        if (!IsLoading(pointer)) {
+            pointer = nullptr;
+            return;
+        }
+        GetCurrent()->Fixup(pointer);
+        if (pointer != nullptr) {
+            new (pointer) T(*GetCurrent());
+        }
+    }
 
     uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
 

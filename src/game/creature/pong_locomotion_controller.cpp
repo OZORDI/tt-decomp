@@ -31,7 +31,7 @@ extern "C" float lbl_825CAEB8[24];      // @ 0x825CAEB8  timer; [2] is the lengt
 /** Two corners of a player's half of the court. */
 extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
 extern "C" int  io_Input_poll_9D68(void* inputObj);                             // @ 0x821C9D68
-extern float pg_B4D0_g(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
+extern float pongMover_GetMaxSpeed(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
 extern float ph_Atan2fSafe(float y, float x);                                   // @ 0x820D0550
 extern void Vector_RotateY(float* vector, float angle);                         // @ 0x8223AB70
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -227,7 +227,7 @@ bool pongLocomotionController::ReadInput(LocomotionInput* input) {
         return false;
     }
 
-    const float scale = 1.0f / pg_B4D0_g(m_creature->m_mover);
+    const float scale = 1.0f / pongMover_GetMaxSpeed(m_creature->m_mover);
     input->m_heading = ph_Atan2fSafe(z, x);
     input->m_isStopped = false;
     input->m_magnitude = std::pow(Min(Max(scale * length, 0.0f), 1.0f), m_inputExponent);
