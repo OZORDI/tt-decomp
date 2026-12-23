@@ -570,7 +570,6 @@ set(SOURCES
     # Animation
     src/anim/pcr_anim_blenders.cpp
     src/anim/locomotion.cpp
-    src/anim/anim_sequence.cpp
     src/anim/clip_player.cpp
     src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
@@ -691,6 +690,8 @@ set(SOURCES
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fx_amb_anim_set.cpp
+    src/graphics/fx_ambient.cpp
     src/graphics/fx_ball_trail.cpp
     src/graphics/fx_ball_trail_shader.cpp
     src/graphics/fx_lvl_anim.cpp

@@ -13,39 +13,7 @@
 #pragma once
 #include <stdint.h>
 
-// ── fxAmbAnimData  [vtable @ 0x8206AA74] ──────────────────────────
-struct fxAmbAnimData {
-    void**      vtable;           // +0x00
-};
-
-// ── fxAmbient  [2 vtables — template/MI] ──────────────────────────
-// Multi-vtable ambient animation effect. Aliases observed in binary:
-//   vfn_3 == vfn_2, vfn_5 == vfn_4, vfn_7 == vfn_6.
-// Known offsets (from vfn_2/vfn_4/vfn_6/vfn_1):
-//   +0x1C     ptr   — owning holder back-reference target at holder+8
-//   +0x20     embedded anim-state block (passed as &this+32)
-//   +0x68     ptr   — LocomotionStateAnim dispatch context
-//   +0x70     u8    — enabled flag (non-zero gates vfn_4/vfn_6)
-//   +0x74     embedded fxAmbAnimSet block (reinit in vfn_1 at this+116)
-//   +0xB8     ptr   — streaming/anim-list head
-struct fxAmbient {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxAmbient();                              // [0] @ 0x823874E0 — rage_77C0 + optional free
-    virtual void ScalarDtor(int flags);                // [1] @ 0x82387968 — xe_0710(this+104,11) + fxAmbAnimSet_F938_h
-    virtual void BindHolder();                         // [2] @ 0x823879A8 — patch holder back-ref, indirect dispatch via +184
-    virtual void BindHolderAlias();                    // [3] @ 0x823879E0 — alias of vfn_2
-    virtual void* Tick(void* unused, void* ctx);       // [4] @ 0x82387AE0 — tail-call LocomotionStateAnim_FAB0_w when enabled
-    virtual void* TickAlias(void* unused, void* ctx);  // [5] @ 0x82387B08 — alias of vfn_4
-    virtual void Play(void* bundle);                   // [6] @ 0x82387B30 — prime anim, iterate animList, call LocomotionStateAnim_C128_g / _C288_g
-    virtual void PlayAlias(void* bundle);              // [7] @ 0x82387C08 — alias of vfn_6
-
-    // ── non-virtual helpers from pass5 ──
-    void  RequestStreamSlot(int requestedSlot);  // @ 0x82112B00 (fxAmbient_2B00_h)
-    void  LoadAndApply(void* param);             // @ 0x82387E74 (fxAmbient_rtti_B0BC_0)
-    void  ApplyBoneOverrides();                  // @ 0x82387E40 (fxAmbient_rtti_B0BC_1)
-};
+// fxAmbAnimData is in fx_amb_anim_set.hpp, fxAmbient in fx_ambient.hpp.
 
 // ── fxAmbientMgr  [2 vtables — template/MI] ──────────────────────────
 struct fxAmbientMgr {

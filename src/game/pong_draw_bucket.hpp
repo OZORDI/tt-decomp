@@ -18,11 +18,17 @@
 class grmShaderSorter;
 namespace rage {
 class fiAsciiTokenizer;
+struct ResourceMap;
 }
 
 /** Anything that can be in a bucket. [vtables @ 0x82030F18, 0x82032404] */
 class pongRenderable {
 public:
+    pongRenderable() = default;
+    /** For an object in a resource file. */
+    explicit pongRenderable(const rage::ResourceMap&)
+        : m_sortKey(m_sortKey), m_unk08(m_unk08), m_lightGroup(m_lightGroup) {}
+
     virtual void Draw(int bucket) = 0;    // [0]
     /** Called when the object is added to buckets. */
     virtual void OnAdded() {}             // [1]
