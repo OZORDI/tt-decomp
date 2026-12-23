@@ -17,6 +17,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/game_loop_types.h"
 #include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
 
@@ -24,7 +25,7 @@ extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern const char* g_optionAlwaysWriteStats[4];   // @ 0x825D0FC8 — name, value
 }
-extern void* g_pShell;                        // @ 0x825EAB30  the game loop
+extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 
 using rage::netBitBuffer;
@@ -59,7 +60,7 @@ int32_t& OpponentIndex() {
 }
 
 bool IsMatchOver() {
-    return static_cast<const MatchScore*>(GetMatch())->IsMatchOver();
+    return GetMatch()->IsMatchOver();
 }
 
 /** Describes the running match. @ 0x823A01B0 | size: 0x238 */
@@ -69,7 +70,7 @@ netMatchScore GetLocalMatchScore(bool isFinal) {
     const bool isLocalPlayerHome = PlayerRemoteFlag(FindPlayer(0)) == 0;
 
     // The local player is the first one in the match.
-    const auto& match = *static_cast<const MatchScore*>(GetMatch());
+    const auto& match = *GetMatch();
     const int home = isLocalPlayerHome ? 0 : 1;
     const int away = 1 - home;
     score.m_gameCount = match.m_games[0] + match.m_games[1];
@@ -287,9 +288,8 @@ void PongNetRoundRobinCoordinator::SendNextMatch(int player, int opponent, bool 
 
 /** PongNetRoundRobinCoordinator::OnNextMatch @ 0x823A30D0 | size: 0xD0 */
 void PongNetRoundRobinCoordinator::OnNextMatch(NextMatchMessage& message) {
-    constexpr int kUnk240 = 0x240;   // in the game loop; set before the first round, says a debug text
     SetPlaying(GetLocalGamer(), true);
-    if (Field<bool>(g_pShell, kUnk240)) {
+    if (g_pShell->m_bClearColor) {   // set before the first round, says the debug text
         nop_8240E6D0("HandleNextMatchMessage: Got first round next match message");
         PongNetGameModeCoordinator::OnNextMatch(message);
         return;

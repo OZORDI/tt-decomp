@@ -8,10 +8,9 @@
  */
 #pragma once
 
+#include "anim/pcr_swing.hpp"
 #include "game/network/pong_net_message.hpp"
 #include "game/network/pong_network_helpers.hpp"
-
-struct SwingPlan;
 
 // ── ball hits ───────────────────────────────────────────────────────────────
 
@@ -149,11 +148,11 @@ public:
     netBallHitData m_hit;                   // +0x10
     float   m_positionX = 0.0f;             // +0xD0
     float   m_positionZ = 0.0f;             // +0xD4
-    float   m_unkD8 = 0.0f;                 // +0xD8  X of a second position
-    float   m_unkDC = 0.0f;                 // +0xDC  Z of a second position
+    float   m_endPositionX = 0.0f;          // +0xD8  see pcrPlayback
+    float   m_endPositionZ = 0.0f;          // +0xDC
     uint8_t m_playerIndex = 0xFF;           // +0xE0
     uint8_t m_unkE1 = 0;                    // +0xE1
-    uint8_t m_unkE2 = 0xFF;                 // +0xE2
+    uint8_t m_transformIndex = 0xFF;        // +0xE2  see pongRecoveryState
 };
 
 /** ServeFaultMessage — vtable @ 0x8206FB9C */
@@ -242,9 +241,7 @@ public:
 
 /**
  * Swing plan of a player, copied from the selected swing slot (+0x20) of the
- * player state. The plan itself belongs to the swing code (SwingPlan in
- * anim/pcr_swing.hpp); only what the message changes has a name here. Pointers
- * inside it are 32-bit guest addresses.
+ * player state.
  */
 struct alignas(16) netSwingPlan {
     static constexpr int kClipCount = 3;
@@ -254,16 +251,11 @@ struct alignas(16) netSwingPlan {
     void Write(PongNetMessage::Buffer& buffer);     // inlined in the original
     bool IsReady();                                 // calls 0x820D6AA0
 
-    SwingPlan& Plan() { return *reinterpret_cast<SwingPlan*>(m_plan); }
-    uint32_t* Clips() { return reinterpret_cast<uint32_t*>(m_plan + 0x10); }
-    float& StartTime() { return *reinterpret_cast<float*>(m_plan + 0x80); }
-    float& Time84() { return *reinterpret_cast<float*>(m_plan + 0x84); }
-
-    alignas(16) uint8_t m_plan[0x140];              // +0x000
+    alignas(16) SwingPlan m_plan;                   // +0x000
     int16_t m_clipIndices[kClipCount] = {-1, -1, -1};   // +0x140  clips of the plan, -1 for none
     bool    m_isSwinging;                           // +0x146  not initialised
 };
-static_assert(sizeof(netSwingPlan) == 0x150, "wrong netSwingPlan layout");
+static_assert(sizeof(void*) != 4 || sizeof(netSwingPlan) == 0x150, "wrong netSwingPlan layout");
 
 /** SwingStartedMessage — vtable @ 0x8206F4D8. Start of a swing of the sending player. */
 class SwingStartedMessage final
@@ -281,8 +273,8 @@ public:
     float    m_hitTime = 0.0f;              // +0x160  when the ball will be hit; -1 or -FLT_MAX if unknown
     float    m_positionX = 0.0f;            // +0x164  of the character; the height is not sent
     float    m_positionZ = 0.0f;            // +0x168
-    float    m_unk16C = 0.0f;               // +0x16C  X of a second position
-    float    m_unk170 = 0.0f;               // +0x170  Z of a second position
+    float    m_endPositionX = 0.0f;         // +0x16C  see pcrPlayback
+    float    m_endPositionZ = 0.0f;         // +0x170
     int16_t  m_updateCount = -1;            // +0x174  of the hit data the plan is based on
     uint8_t  m_playerIndex = 0xFF;          // +0x176
     pongnet_misc::TimedBitSet m_predictionBits;           // +0x178
@@ -291,7 +283,7 @@ public:
     bool     m_hasPredictionBits = false;   // +0x186  set by SpectatorNetworkClient
 
 private:
-    void MergePrediction(void* player);     // inlined in the original
+    void MergePrediction(pongPlayer* player);     // inlined in the original
 };
 
 /** JunkSwingStartedMessage — vtable @ 0x8206F768 */

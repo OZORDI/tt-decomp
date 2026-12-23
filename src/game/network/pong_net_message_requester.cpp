@@ -15,7 +15,6 @@
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 
-using pongnet::Field;
 using pongnet::PooledMessage;
 using rage::netBitBuffer;
 

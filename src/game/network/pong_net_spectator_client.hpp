@@ -91,7 +91,7 @@ public:
     alignas(16) pongnet::NetDataRequestQueue m_dataRequests;   // +0x0830
     int32_t      m_matchDataKind = 0;             // +0x0F00  m_unk08 of the message, 2 with data for PlacePlayers
     netDataBlock m_matchData;                     // +0x0F04
-    uint32_t     m_places = 0;                    // +0x1104  guest address of two netPlayerPlace in m_matchData
+    const netPlayerPlace* m_pPlaces = nullptr;    // +0x1104  two of them, in m_matchData
     int32_t      m_matchState = -1;               // +0x1108  state of the logic of the other machine
     pongnet::NetTimedMessageSortedQueue m_queue;  // +0x110C  replays and other messages for later
     alignas(8) netGamerId m_gamers[2];            // +0x1170  the players of the match

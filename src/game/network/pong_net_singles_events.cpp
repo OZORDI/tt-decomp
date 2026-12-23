@@ -2,6 +2,8 @@
  * pong_net_singles_events.cpp — SinglesNetworkClient: game events become messages
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
@@ -23,7 +25,6 @@ extern uint8_t g_isLet;                // @ 0x826063A2  the serve is repeated, n
 int  GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block);    // @ 0x82195010
 
-using pongnet::Field;
 using pongnet::kSendNow;
 using pongnet::kSendReliable;
 using pongnet::NetBallOwner;
@@ -165,28 +166,24 @@ void SinglesNetworkClient::SendPlayerState(int playerIndex) {
 
 /** Part of OnEvent */
 void SinglesNetworkClient::SendPlayerStop(int playerIndex) {
-    constexpr int kCharacter = 0x1C4, kMover = 0xA4, kPosition = 0x40;
-    constexpr int kState = 0x0C, kPostPoint = 5;
+    constexpr int kPostPoint = 5;
 
     const PooledMessage<PlayerStopMessage> message;
     message->m_playerIndex = NetworkIndex(playerIndex);
-    void* character = pongnet::Pointer(pongnet::FindPlayer(message->m_playerIndex), kCharacter);
-    message->m_position = Field<PlayerMovementMessage::Vector>(pongnet::Pointer(character, kMover), kPosition);
-    void* logic = pongnet::GetNetworkCoordinator();
-    message->m_unk21 = pongnet::GetNetworkMode() == 0 && logic != nullptr &&
-                       Field<int32_t>(logic, kState) == kPostPoint;
+    const pongCreature* creature = pongnet::GetCreature(pongnet::FindPlayer(message->m_playerIndex));
+    const float* position = &creature->m_instance->m_matrix[12];
+    message->m_position = {position[0], position[1], position[2]};
+    message->m_unk21 = pongnet::GetMatchLogicState() == kPostPoint;
     SendToAll(*message, 0);
 }
 
 /** Part of OnEvent */
 void SinglesNetworkClient::SendReadyToServe(int slot) {
-    constexpr int kRemoteFlag = 0x1D4;
-
     m_ballOwner.Reset();
     const PooledMessage<SignalReadyToServeMessage> message;
     message->Set(NetworkIndex(slot));
     SendToAll(*message, kSendReliable);
-    const bool isRemote = Field<int32_t>(pongnet::GetPlayer(slot), kRemoteFlag) != 0;
+    const bool isRemote = pongnet::PlayerRemoteFlag(pongnet::GetPlayer(slot)) != 0;
     m_ballOwner.OnEvent(isRemote ? NetBallOwner::kOwnServe : NetBallOwner::kServeOfOther);
 }
 
@@ -412,16 +409,14 @@ void SinglesNetworkClient::SendBallHit(const pongGameEvent& event) {
 }
 
 void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
-    constexpr int kUnk04 = 0x04, kUnk08 = 0x08, kUnk66 = 0x66, kUnk12C = 0x12C;
-
-    void* match = pongnet::GetMatch();
+    const MatchScore* match = pongnet::GetMatch();
     const PooledMessage<ScoreMessage> message;
     netScoreEvent& score = message->m_event;
     score.m_unk00 = -1;
-    score.m_pointWinner = static_cast<uint8_t>(Field<int32_t>(match, kUnk12C));
-    score.m_points[0] = static_cast<uint8_t>(Field<int32_t>(match, kUnk04));
-    score.m_points[1] = static_cast<uint8_t>(Field<int32_t>(match, kUnk08));
-    score.m_isTimeExpired = Field<uint8_t>(match, kUnk66) != 0;
+    score.m_pointWinner = static_cast<uint8_t>(match->m_pointWinner);
+    score.m_points[0] = static_cast<uint8_t>(match->m_points[0]);
+    score.m_points[1] = static_cast<uint8_t>(match->m_points[1]);
+    score.m_isTimeExpired = match->m_isTimeExpired != 0;
     score.m_isLet = g_isLet != 0;
     score.m_isReplayChosen = emote.m_isReplayChosen;
     score.m_isEmoteChosen = emote.m_isEmoteChosen;
@@ -591,13 +586,11 @@ void SinglesNetworkClient::AnswerDataRequest(const Block& block) {
 
 /** SinglesNetworkClient::OnDataEvent @ 0x82393B58 | size: 0x2F0 */
 bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
-    constexpr int kUnk12C = 0x12C;   // in the match, 0 or 1
-
     switch (event.m_id) {
     case kGetScoreData: {
         // The players are the other way round on the other machine.
         ScoreData info;
-        const int32_t value = Field<int32_t>(pongnet::GetMatch(), kUnk12C);
+        const int32_t value = pongnet::GetMatch()->m_pointWinner;
         info.m_pointWinner = g_isLet != 0 ? value : static_cast<int32_t>(value == 0);
         info.m_isOwner = m_ballOwner.m_isOwner;
         info.m_ownerSince = m_ballOwner.m_ownerSince;

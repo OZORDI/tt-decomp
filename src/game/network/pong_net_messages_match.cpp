@@ -9,20 +9,20 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_stats.hpp"
+#include "game/data/gd_stats_mgr.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/post_point_mgr.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "rage/game_loop_types.h"
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern uint32_t g_pReplayMgr;                 // @ 0x8271A2EC — guest address of the game data block
-extern void* g_pShell;                        // @ 0x825EAB30 — game loop
-extern void* g_pPostPointMgr;                 // @ 0x8271A2FC
-extern void* g_pStatsMgr;                     // @ 0x8271A324
+extern void* g_pReplayMgr;                    // @ 0x8271A2EC  gdReplayMgr
+extern gameLoop* g_pShell;                    // @ 0x825EAB30
+extern void* g_pPostPointMgr;                 // @ 0x8271A2FC  postPointMgr
 }
 
-void pg_0DD0(void* match);                                 // @ 0x82100DD0
-
-using pongnet::Field;
 using pongnet::PostEvent;
 using pongnet::kEvent40;
 using pongnet::kEvent80;
@@ -35,23 +35,7 @@ bool ReadBool(PongNetMessage::Buffer& buffer) {
     return bit != 0;
 }
 
-void* GameData() {
-    return pongnet::FromGuest(g_pReplayMgr);
-}
-
-// Statistics of one player, in two versions with the same entries.
-struct MatchStatTable {
-    static constexpr int kEntryCount = 30;
-
-    virtual void Unknown0() = 0;
-    virtual void Unknown1() = 0;
-    virtual gdStatValue* GetLocalStat(int index) = 0;     // [2] used when the stats are sent
-    virtual gdStatValue* GetReceivedStat(int index) = 0;  // [3] used when they arrive
-};
-
-MatchStatTable* GetMatchStatTable(int player) {
-    return static_cast<MatchStatTable*>(pongnet::Pointer(g_pStatsMgr, 0xFC + player * 8));
-}
+constexpr int kStatisticCount = 30;   // of gdStatsMatch
 
 } // namespace
 
@@ -132,12 +116,12 @@ void MatchDataSyncResponseMessage::Write(Buffer& buffer) {
 
 /** MatchDataSyncResponseMessage::Use @ 0x823BCCC8 | size: 0xB0 */
 void MatchDataSyncResponseMessage::Use() {
-    void* match = pongnet::GetMatch();
-    Field<netMatchState>(match, 0x04) = m_matchState;
-    if (!Field<bool>(match, 0x120)) {
-        pg_0DD0(match);
+    MatchScore* match = pongnet::GetMatch();
+    pongnet::MatchStateOf(match) = m_matchState;
+    if (!match->m_bNoMessages) {
+        match->SendMessages();
     }
-    if (pongnet::GetNetworkMode() == 2 && pongnet::GetNetworkCoordinator() != nullptr) {
+    if (pongnet::GetNetworkMode() == 2 && pongnet::GetGameLogic() != nullptr) {
         PostEvent(0x86A, pongnet::EventTargetUnlessState8());
     }
 }
@@ -221,13 +205,13 @@ void MatchStatsMessage::Write(Buffer& buffer) {
 /** MatchStatsMessage::SetFromLocalStats @ 0x823BEBE0 | size: 0x13C */
 void MatchStatsMessage::SetFromLocalStats() {
     m_time = pongnet::GetFrameTime();
-    m_data.m_tag = MatchStatTable::kEntryCount;
+    m_data.m_tag = kStatisticCount;
     m_data.m_byteCount = 0;
     m_data.m_readPosition = -1;
     for (int player = 0; player < 2; ++player) {
-        MatchStatTable* table = GetMatchStatTable(player);
-        for (int index = 0; index < MatchStatTable::kEntryCount; ++index) {
-            const gdStatValue* stat = table->GetLocalStat(index);
+        const gdStatsGroup* statistics = g_pStatsMgr->m_players[player].m_pMatch;
+        for (int index = 0; index < kStatisticCount; ++index) {
+            const gdStatValue* stat = statistics->GetValue(index);
             if (stat->m_type == gdStatValue::TYPE_FLOAT) {
                 m_data.Append(stat->m_float);
             } else if (stat->m_type == gdStatValue::TYPE_INT) {
@@ -241,9 +225,9 @@ void MatchStatsMessage::SetFromLocalStats() {
 void MatchStatsMessage::Use() {
     m_data.m_readPosition = 0;
     for (int player = 0; player < 2; ++player) {
-        MatchStatTable* table = GetMatchStatTable(player);
-        for (int index = 0; index < MatchStatTable::kEntryCount; ++index) {
-            gdStatValue* stat = table->GetReceivedStat(index);
+        gdStatsGroup* statistics = g_pStatsMgr->m_players[player].m_pMatch;
+        for (int index = 0; index < kStatisticCount; ++index) {
+            gdStatValue* stat = statistics->GetValue(index);
             if (stat->m_type == gdStatValue::TYPE_FLOAT) {
                 stat->ApplyFloat(m_data.Take<float>(), gdStatValue::OP_SET);
             } else if (stat->m_type == gdStatValue::TYPE_INT) {
@@ -411,7 +395,7 @@ void TournamentCompleteMessage::Write(Buffer& buffer) {
 /** TournamentCompleteMessage::Use @ 0x823BC8C8 | size: 0x98 */
 void TournamentCompleteMessage::Use() {
     nop_8240E6D0("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
-    if (Field<bool>(g_pShell, 0x242) || pongnet::IsLoopInState8(false)) {
+    if (g_pShell->m_bClearStencil || pongnet::IsLoopInState8(false)) {
         pongnet::GetMatchSettings()->m_quitReason = 4;
     }
     PostEvent(0x3832, kEvent80, static_cast<int32_t>(m_unk08));
@@ -433,11 +417,11 @@ void ForfeitMatchMessage::Write(Buffer& buffer) {
 
 /** TerminateRallyMessage::Use @ 0x823BDDD8 | size: 0x78 */
 void TerminateRallyMessage::Use() {
-    void* coordinator = pongnet::GetNetworkCoordinator();
-    if (pongnet::GetNetworkMode() != 0 || coordinator == nullptr) {
+    const gmLogic* logic = pongnet::GetGameLogic();
+    if (pongnet::GetNetworkMode() != 0 || logic == nullptr) {
         return;
     }
-    if (Field<int32_t>(coordinator, 0x0C) < 0x11 && Field<int32_t>(coordinator, 0x10) < 0x11) {
+    if (logic->m_currentState < 0x11 && logic->m_requestedState < 0x11) {
         Print();
         PostEvent(0x3849, kEvent40);
     }
@@ -508,7 +492,7 @@ void SkipReplayMessage::Read(Buffer& buffer) {
 
 /** UserRequestReplayMessage::Use @ 0x823BC2C8 | size: 0x10 */
 void UserRequestReplayMessage::Use() {
-    static_cast<gdReplayMgr*>(GameData())->RequestReplay(1);
+    static_cast<gdReplayMgr*>(g_pReplayMgr)->RequestReplay(1);
 }
 
 /** SkipReplayMessage::Use @ 0x823BC470 | size: 0x14 */
@@ -534,21 +518,15 @@ void ReplayEmoteMessage::Write(Buffer& buffer) {
 
 /** ReplayEmoteMessage::Use @ 0x823BD500 | size: 0x84 */
 void ReplayEmoteMessage::Use() {
-    void* emotes = g_pPostPointMgr;
-    if (!Field<bool>(emotes, 0x18)) {
-        Field<bool>(emotes, 0x10) = true;
-        Field<bool>(emotes, 0x11) = m_isEmoteChosen;
-        Field<int32_t>(emotes, 0x14) = m_player;
-        Field<bool>(emotes, 0x18) = false;
-    }
+    static_cast<postPointMgr*>(g_pPostPointMgr)->m_emote.Set(m_isEmoteChosen, m_player);
 
-    void* gameData = GameData();
+    auto* replays = static_cast<gdReplayMgr*>(g_pReplayMgr);
     if (m_isReplayChosen) {
-        Field<bool>(gameData, 0x68CFC) = true;
+        replays->m_unk68CFC = true;
     } else {
-        Field<bool>(gameData, 0x68CFD) = false;
-        Field<bool>(gameData, 0x68CFC) = false;
-        Field<bool>(gameData, 0x68CFB) = false;
+        replays->m_unk68CFD = false;
+        replays->m_unk68CFC = false;
+        replays->m_unk68CFB = false;
     }
-    static_cast<gdReplayMgr*>(gameData)->UpdateReplayDecision();
+    replays->UpdateReplayDecision();
 }

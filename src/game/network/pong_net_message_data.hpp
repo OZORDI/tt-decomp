@@ -61,7 +61,9 @@ struct alignas(16) netPlayerHitRecord {
     int32_t m_unk100;                // +0x100  set to 2 when a remote hit is final
     bool    m_isLocked;              // +0x104
     bool    m_isLockingEnabled;      // +0x105
-    uint8_t m_unk106[0x9A];          // +0x106
+    uint8_t m_unk106[0x5E];          // +0x106
+    float   m_hitElapsedTime;        // +0x164  as in pongBallHitData, which starts at +0x30
+    uint8_t m_unk168[0x38];          // +0x168
 
     // Unlocks the record, replaces the hit and locks the record again.
     void SetHit(const netBallHitData& hit);          // @ 0x82287040
