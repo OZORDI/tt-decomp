@@ -15,6 +15,7 @@
 
 #include "anim/pcr_anim_blenders.hpp"
 #include "audio/pong_audio_manager.hpp"
+#include "ball/pong_paddle.hpp"
 #include "camera/pong_camera.hpp"
 #include "creature/pong_creature.hpp"
 #include "data/gd_ai_data_mgr.hpp"
@@ -96,14 +97,9 @@ bool IsPictureKept() {
     return g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
-PlayerView* GetSlotPlayer(int slot) {
-    PlayerManagerView* const manager = GetPlayerManager();
-    return manager->m_pPlayers[manager->m_slotPlayers[slot]];
-}
-
 /** The animations of a player. The front end uses only one blender of them. */
-const pongPlayer* GetAnimations(const PlayerView* player) {
-    return static_cast<const pongPlayer*>(reinterpret_cast<const pongCreature*>(player->m_pUnk1C4)->m_animBlock);
+const pongPlayer* GetAnimations(const pongPlayer* player) {
+    return static_cast<const pongPlayer*>(player->m_creature->m_animBlock);
 }
 
 const gdCrData* GetSlotCreature(int slot) {
@@ -136,9 +132,9 @@ void DrawBackground() {
     level->Draw();
 }
 
-void SetPlayerDrawn(PlayerView* player, bool drawn) {
-    player->m_pUnk1C4->m_unkD4 = drawn && !g_optionNoPlayerDraw.IsSet() ? 1 : 0;
-    player->m_pUnk30->m_unk120 = drawn ? 1 : 0;
+void SetPlayerDrawn(pongPlayer* player, bool drawn) {
+    player->m_creature->m_isVisible = drawn && !g_optionNoPlayerDraw.IsSet() ? 1 : 0;
+    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = drawn ? 1 : 0;
 }
 
 }  // namespace
@@ -298,8 +294,8 @@ void pongFrontendContext::Restart(bool isReturning) {
     for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
         int32_t isVisible = 0;
         PostGameMessage(msgCS::kPlyrSetVisible, PlayerTargets(slot), 1, &isVisible);
-        if (PlayerView* const player = GetSlotPlayer(slot)) {
-            pongPlayer_Reset(reinterpret_cast<pongPlayer*>(player), true);
+        if (pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(slot)) {
+            pongPlayer_Reset(player, true);
         }
     }
     for (ControllerRecord& record : g_pInputDataMgr->m_records) {
@@ -368,7 +364,7 @@ bool pongFrontendContext::HasCharacter(int slot) {
 
 /** pongFrontendContext::OnPostUpdate @ 0x8230EAE8 | size: 0x118 */
 void pongFrontendContext::OnPostUpdate() {
-    typedef void (*PlayerMethod)(PlayerView* player, int unk1, int unk2);
+    typedef void (*PlayerMethod)(pongPlayer* player, int unk1, int unk2);
 
     if (IsPictureKept()) {
         return;
@@ -377,8 +373,8 @@ void pongFrontendContext::OnPostUpdate() {
     for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
         PlayerManagerView* const manager = GetPlayerManager();
         if (IsPlayerStreamReady(manager, slot, kLoadedStream) && m_bShowPlayer[slot]) {
-            PlayerView* const player = manager->m_pPlayers[manager->m_slotPlayers[slot]];
-            reinterpret_cast<PlayerMethod>(player->m_pVtable[6])(player, 1, 1);
+            pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(slot);
+            reinterpret_cast<PlayerMethod>(player->vtable[6])(player, 1, 1);
         }
     }
 }
@@ -400,7 +396,7 @@ void pongFrontendContext::OnDraw() {
 
     for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
         PlayerManagerView* const manager = GetPlayerManager();
-        PlayerView* const player = manager->m_pPlayers[manager->m_slotPlayers[slot]];
+        pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(slot);
         if (m_framesStalled[slot] >= GetCharacterStall() && m_playersShown > slot && HasCharacter(slot) && m_bShowPlayer[slot]) {
             SetPlayerDrawn(player, true);
             plrPlayerMgr_DrawPlayerConditional(reinterpret_cast<plrPlayerMgr*>(manager), slot);
@@ -508,7 +504,7 @@ void pongFrontendContext::UpdatePlayers() {
 
 /** Changes the clip when the character gets confirmed or not, once it cannot be seen. */
 void pongFrontendContext::UpdateClip(int slot) {
-    if (!GetAnimations(GetSlotPlayer(slot))->IsCreatureStateReady()) {
+    if (!GetAnimations(plrPlayerMgr::GetSlotPlayer(slot))->IsCreatureStateReady()) {
         m_framesStalled[slot] = 0;
         PlayCharacterClip(slot, false);
         return;
@@ -900,7 +896,7 @@ float pongFrontendContext::GetClipStartTime(int slot) {
         return 0.0f;
     }
     // Both play the same clip: this one is half of it ahead of the other.
-    const pongPlayer* const animations = GetAnimations(GetSlotPlayer(other));
+    const pongPlayer* const animations = GetAnimations(plrPlayerMgr::GetSlotPlayer(other));
     float time, duration;
     if (!animations->IsCreatureStateReady() ||
         !reinterpret_cast<const pcrEmoteBlender*>(animations->m_pCreatureState)->GetTime(&time, &duration)) {
@@ -948,11 +944,11 @@ void pongFrontendContext::PlayCharacterClip(int slot, bool isRepeat) {
     const char* const character = creature->m_modelNames[0][0];
     const bool isLocked = isForAll ? g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS, character)
                                    : g_pUnlockMgr->IsLocked(controller, UNLOCK_GROUP_CHARACTERS, character);
-    PlayerView* const player = GetSlotPlayer(slot);
-    if (player->m_pUnk1C4 != nullptr) {
-        player->m_pUnk1C4->m_unkD5 = isLocked;
+    pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(slot);
+    if (player->m_creature != nullptr) {
+        player->m_creature->m_drawsSilhouette = isLocked;
     }
-    if (player->m_pUnk30 != nullptr) {
-        player->m_pUnk30->m_unk121 = isLocked;
+    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pLocoState2)) {
+        paddle->m_isSilhouette = isLocked;
     }
 }

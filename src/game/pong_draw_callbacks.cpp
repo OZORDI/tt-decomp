@@ -10,12 +10,14 @@
 #include "game/data/gd_level_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/player/plyr_intensity_mgr.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
@@ -30,10 +32,6 @@ extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketM
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0 (was pongPlayer_99B0_g)  approaches
-
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
 
 static bool HasPostEffect(uint32_t effect) {
     return (static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_postEffects[g_phFrameCounter] & effect) != 0;
@@ -136,11 +134,9 @@ void pongPostEffects_EndCallback() {
         g_pLightShaftMgr->Draw(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
-            void* const pPlayer = plrPlayerMgr::GetPlayer(i);
-            if (pPlayer != nullptr) {
-                if (pongRenderable* const pRenderable = Field<pongRenderable*>(pPlayer, 0x1804)) {
-                    pRenderable->Draw(0);
-                }
+            const pongPlayer* const pPlayer = plrPlayerMgr::GetSlotPlayer(i);
+            if (pPlayer != nullptr && pPlayer->m_pTrails[0] != nullptr) {
+                pPlayer->m_pTrails[0]->Draw(0);
             }
         }
         pongCameraMgr_UseViewport(g_pCameraMgr);

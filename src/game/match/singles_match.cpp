@@ -15,6 +15,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/dialog/dialog_manager.hpp"
 #include "game/message_names.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
 #include "pong_ladder.hpp"
 #include "rage/game_loop_types.h"
@@ -412,13 +413,11 @@ void gmLogicSinglesMatch::AskAboutPeer(int nextState) {
 
 /** The player does not look around any more. */
 static void StopLookingAround(int slot) {
-    plrPlayerMgr* const pPlayers = static_cast<plrPlayerMgr*>(g_pPlayerMgr);
-    PlayerView* const pPlayer = pPlayers->m_pPlayers[pPlayers->m_slotPlayers[slot]];
-    if (pPlayer == nullptr || pPlayer->m_pUnk1C4 == nullptr) {
+    pongPlayer* const pPlayer = plrPlayerMgr::GetSlotPlayer(slot);
+    if (pPlayer == nullptr || pPlayer->m_creature == nullptr) {
         return;
     }
-    LookAtWanderer* const pWanderer =
-        reinterpret_cast<pongCreature*>(pPlayer->m_pUnk1C4)->m_lookAtController->m_wanderer;
+    LookAtWanderer* const pWanderer = pPlayer->m_creature->m_lookAtController->m_wanderer;
     if (pWanderer != nullptr && pWanderer->m_isActive) {
         pWanderer->m_isActive = false;
     }

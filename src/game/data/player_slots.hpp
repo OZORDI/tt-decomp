@@ -101,6 +101,8 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
 
     /** The player of a slot of g_pPlayerMgr. Expanded inline everywhere. */
     static inline PlayerView* GetPlayer(int slot);
+    /** The same as the real class; GetPlayer goes when no file uses PlayerView any more. */
+    static inline pongPlayer* GetSlotPlayer(int slot);
 
     /** Also becomes g_pPlayerMgr. @ 0x82188BE8 */
     plrPlayerMgr();
@@ -162,6 +164,10 @@ inline PlayerManagerView* GetPlayerManager() {
 inline PlayerView* plrPlayerMgr::GetPlayer(int slot) {
     const plrPlayerMgr* const manager = GetPlayerManager();
     return manager->m_pPlayers[manager->m_slotPlayers[slot]];
+}
+
+inline pongPlayer* plrPlayerMgr::GetSlotPlayer(int slot) {
+    return reinterpret_cast<pongPlayer*>(GetPlayer(slot));
 }
 
 // Whether the player of a slot uses the given stream and its character is loaded.

@@ -9,6 +9,8 @@
 
 #include "game/ball/pong_ball.hpp"
 #include "camera/pong_camera.hpp"
+#include "creature/fx_cloth.hpp"
+#include "creature/pong_creature.hpp"
 #include "cutscene/cutscene_manager.hpp"
 #include "data/gd_game_data.hpp"
 #include "data/gd_vibration_data.hpp"
@@ -23,7 +25,9 @@
 #include "network/pong_net_clock.hpp"
 #include "network/pong_net_events.hpp"
 #include "pong_controls.hpp"
+#include "player/pong_player.hpp"
 #include "pong_draw_bucket.hpp"
+#include "pong_drawable.hpp"
 #include "pong_graphics_manager.hpp"
 #include "pong_motion_blur.hpp"
 #include "pong_post_effects.hpp"
@@ -252,23 +256,6 @@ void pongShell::onBeginRender() {
     }
 }
 
-namespace {
-
-/** A thread that computes something of a player. What it is has not been established. */
-struct PlayerTask {
-    uint8_t m_unk00[0x58];
-    void* m_hDone;              // +0x58
-    bool m_isRunning;           // +0x60
-};
-
-/** The object at +0x14 of the player's model. */
-struct TaskOwner {
-    uint8_t m_unk00[0xD8];
-    PlayerTask* m_pTasks[2];    // +0xD8
-};
-
-}  // namespace
-
 /** pongShell::onEndRender @ 0x822BD598 | size: 0x128 */
 void pongShell::onEndRender() {
     pongDrawBucketManager* const buckets = GetDrawBuckets();
@@ -279,16 +266,16 @@ void pongShell::onEndRender() {
     }
 
     const uint64_t start = ReadTimeBase();
-    for (PlayerView* const player : static_cast<plrPlayerMgr*>(g_pPlayerMgr)->m_pPlayers) {
-        if (player == nullptr || player->m_pUnk1C4 == nullptr) {
+    for (int slot = 0; slot < plrPlayerMgr::SLOT_COUNT; ++slot) {
+        const pongPlayer* const player = reinterpret_cast<const pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
+        if (player == nullptr || player->m_creature == nullptr) {
             continue;
         }
-        // PlayerView calls this a Drawable, which knows only its shaders.
-        TaskOwner* const owner = reinterpret_cast<TaskOwner*>(player->m_pUnk1C4->m_pModel->m_pDrawable);
-        for (PlayerTask* const task : owner->m_pTasks) {
-            if (task != nullptr && task->m_isRunning) {
-                sysThread_WaitTimeout(task->m_hDone, static_cast<uint32_t>(-1));
-                task->m_isRunning = false;
+        const pongDrawable* const drawable = player->m_creature->m_type->m_drawable;
+        for (fxCloth* const cloth : {drawable->m_pShirt, drawable->m_pShorts}) {
+            if (cloth != nullptr && cloth->m_isRunning) {
+                sysThread_WaitTimeout(cloth->m_doneEvent, static_cast<uint32_t>(-1));
+                cloth->m_isRunning = false;
             }
         }
     }

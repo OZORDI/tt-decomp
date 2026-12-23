@@ -33,15 +33,9 @@ constexpr float kHalfPi = 1.57079637f;
 constexpr float kFadeSpeed = 300.0f;        // percent of the full alpha in a second
 constexpr int kFullAlpha = 100;
 
-pongPlayer* GetPlayer(int side) {
-    const plrPlayerMgr* const players = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
-    return reinterpret_cast<pongPlayer*>(players->m_pPlayers[players->m_slotPlayers[side]]);
-}
-
 const pongCreature* GetCreature(int side) {
-    const plrPlayerMgr* const players = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
-    const PlayerView* const player = players->m_pPlayers[players->m_slotPlayers[side]];
-    return player != nullptr ? reinterpret_cast<const pongCreature*>(player->m_pUnk1C4) : nullptr;
+    const pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(side);
+    return player != nullptr ? player->m_creature : nullptr;
 }
 
 /** The place of the head's bone. */
@@ -74,7 +68,7 @@ void hudHUD::UpdateMeters() {
     name[0] = '\0';
 
     for (int i = 0; i < kPlayerCount; ++i) {
-        pongPlayer* const player = GetPlayer(i);
+        pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(i);
         if (player == nullptr) {
             continue;
         }
@@ -203,7 +197,7 @@ void hudHUD::PlaceServeMeter() {
     GetFlashContext()->SetInt("ServeMeterX", x);
     const int y = RoundToInt(m_serveMeterY);
     GetFlashContext()->SetInt("ServeMeterY", y);
-    const int32_t timer = static_cast<int32_t>(GetPlayer(m_server)->m_unk19C8);
+    const int32_t timer = static_cast<int32_t>(plrPlayerMgr::GetSlotPlayer(m_server)->m_unk19C8);
     GetFlashContext()->SetInt("playerServeTimer", timer);
     GetFlashContext()->SetInt("ServeMeterscale", m_serveMeterScale);
 }
@@ -214,7 +208,7 @@ void hudHUD::StartServeMeter() {
     m_serveMeterY = 0.0f;
     m_unkFC = g_pGameData->m_unk40[m_server] == static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
 
-    const pongPlayer* const player = GetPlayer(m_server);
+    const pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(m_server);
     const int32_t spin = static_cast<int32_t>(player->m_unk19C8);
     if (g_playerShots[player->m_inputSlotIdx].m_hit.m_isServeMeterLeft) {
         m_serveMeterX = 790.0f;

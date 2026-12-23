@@ -13,6 +13,7 @@
 
 #include "char_view_camera.hpp"
 #include "char_view_internal.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -22,6 +23,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/player/pong_player.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
 #include "physics/ph_world.hpp"
@@ -124,21 +126,21 @@ int StepIndex(int index, int step, int count) {
     return index;
 }
 
-void SetPlayerShown(PlayerView* player, bool isShown) {
-    player->m_pUnk1C4->m_unkD4 = isShown;
+void SetPlayerShown(pongPlayer* player, bool isShown) {
+    player->m_creature->m_isVisible = isShown;
     if (g_optionNoPlayerDraw.IsSet()) {
-        player->m_pUnk1C4->m_unkD4 = 0;
+        player->m_creature->m_isVisible = 0;
     }
-    player->m_pUnk30->m_unk120 = isShown;
+    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = isShown;
 }
 
-/** Clears the byte after the one that shows a drawable. What it does is not known. */
-void ClearPlayerFlags(PlayerView* player) {
-    if (player->m_pUnk1C4 != nullptr) {
-        (&player->m_pUnk1C4->m_unkD4)[1] = 0;
+/** The player is drawn with its textures, not as a silhouette. */
+void ClearSilhouette(pongPlayer* player) {
+    if (player->m_creature != nullptr) {
+        player->m_creature->m_drawsSilhouette = false;
     }
-    if (player->m_pUnk30 != nullptr) {
-        (&player->m_pUnk30->m_unk120)[1] = 0;
+    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pLocoState2)) {
+        paddle->m_isSilhouette = 0;
     }
 }
 
@@ -264,9 +266,9 @@ void pongCharViewContext::OnPostUpdate() {
     }
     for (int i = 0; i < SLOT_COUNT; ++i) {
         if (m_isSlotVisible[i]) {
-            PlayerView* const player = GetSlotPlayer(i);
-            using PostUpdate = void (*)(PlayerView*, int, int);
-            reinterpret_cast<PostUpdate>(player->m_pVtable[6])(player, 1, 1);
+            pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(i);
+            using PostUpdate = void (*)(pongPlayer*, int, int);
+            reinterpret_cast<PostUpdate>(player->vtable[6])(player, 1, 1);
         }
     }
 }
@@ -290,7 +292,7 @@ void pongCharViewContext::OnDraw() {
 
     bool isDrawn = false;
     for (int i = 0; i < SLOT_COUNT; ++i) {
-        PlayerView* const player = GetSlotPlayer(i);
+        pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(i);
         if (!isDrawn && m_isSlotVisible[i] && IsSlotInView(i) && m_slotStates[i] == SLOT_READY) {
             SetPlayerShown(player, true);
             plrPlayerMgr_DrawPlayerConditional(reinterpret_cast<plrPlayerMgr*>(GetPlayerManager()), i);
@@ -362,11 +364,6 @@ void pongCharViewContext::Leave() {
 bool pongCharViewContext::IsSlotInView(int slot) const {
     return (slot == 0 && (m_view == VIEW_FAR || m_view == VIEW_ZOOMING_IN)) ||
            (slot == 1 && (m_view == VIEW_NEAR || m_view == VIEW_ZOOMING_OUT));
-}
-
-PlayerView* pongCharViewContext::GetSlotPlayer(int slot) const {
-    const PlayerManagerView* const manager = GetPlayerManager();
-    return manager->m_pPlayers[manager->m_slotPlayers[slot]];
 }
 
 /**
@@ -574,7 +571,7 @@ void pongCharViewContext::UpdateSlotState(int slot) {
 
 /** pongCharViewContext::UpdateSlotPlayer @ 0x8230B7D8 | size: 0x188. Turns the player and shows or hides it. */
 void pongCharViewContext::UpdateSlotPlayer(int slot) {
-    PlayerView* const player = GetSlotPlayer(slot);
+    pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(slot);
     if (player == nullptr) {
         return;
     }
@@ -582,8 +579,7 @@ void pongCharViewContext::UpdateSlotPlayer(int slot) {
     if (isInView) {
         const float axis[4] = {0.0f, 1.0f, 0.0f, 0.0f};
         const float rotation = GetCamera()->m_values[CHAR_VIEW_ROTATION];
-        pongCreature_SetRotation(reinterpret_cast<pongCreature*>(player->m_pUnk1C4), axis, rotation,
-                                 rotation - m_drawnRotations[slot]);
+        pongCreature_SetRotation(player->m_creature, axis, rotation, rotation - m_drawnRotations[slot]);
         m_drawnRotations[slot] = rotation;
     }
     SetPlayerShown(player, isInView);
@@ -599,7 +595,7 @@ void pongCharViewContext::UpdateSlotPlayer(int slot) {
 void pongCharViewContext::OnSlotLoaded(int slot) {
     m_slotStates[slot] = SLOT_LOADED;
     m_stallFrames = 0;
-    ClearPlayerFlags(GetSlotPlayer(slot));
+    ClearSilhouette(plrPlayerMgr::GetSlotPlayer(slot));
 
     g_pCharEmotionManager->m_players[slot].m_sweat = lbl_825C5EC8[CHEAT_HOT_N_SWEATY].m_bEntered ? 1.0f : 0.0f;
 
@@ -641,7 +637,7 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
     request.m_clipName = slot == 0 ? creature->m_feIdleAnim : creature->m_cvIdleAnim;
     request.m_startTime = 0.0f;
 
-    ClearPlayerFlags(GetSlotPlayer(slot));
+    ClearSilhouette(plrPlayerMgr::GetSlotPlayer(slot));
 
     const int targets = static_cast<uint8_t>(1u << slot) | kMessageTargetsUi;
     int argument = isFirst ? 1 : 0;

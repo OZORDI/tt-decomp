@@ -23,7 +23,6 @@
 
 class hudCharViewScreen;
 struct ControllerRecord;
-struct PlayerView;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Attract screen
@@ -199,7 +198,6 @@ public:
 
 private:
     bool IsSlotInView(int slot) const;              // expanded inline
-    PlayerView* GetSlotPlayer(int slot) const;      // expanded inline
     int FindCharacter(int step) const;              // @ 0x8230BCE8
     int FindCostume(int step) const;                // @ 0x8230BDB0
     void ChangeSelection(int step, bool costumeOnly, bool delayLoad);   // @ 0x8230BC00
