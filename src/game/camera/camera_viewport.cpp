@@ -17,7 +17,7 @@ static_assert(offsetof(cameraViewport, m_topBottomNormals) == 0x374, "cameraView
 // The viewport being drawn. @ 0x825EBAA0
 extern void* g_pHudOverlay;
 
-// Sends the matrices of the viewport to the graphics device. Not decompiled.
+// Sends the matrices of the viewport to the graphics device.
 void game_2E80(void* pViewport);  // @ 0x82152E80
 
 static cameraMatrix44 Multiply(const cameraMatrix44& a, const cameraMatrix44& b) {

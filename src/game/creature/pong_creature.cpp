@@ -56,7 +56,6 @@ extern void** g_pPhLevel;            // @ 0x826065E4  physics object told about 
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
-// Not decompiled.
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame

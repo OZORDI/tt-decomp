@@ -21,7 +21,7 @@ extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820D
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
-/** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
+/** Finds the id of a message by name, 0 if there is none. @ 0x8225EA68 */
 extern uint16_t GetMessageIdFromName(const char* messageName);
 
 

@@ -55,7 +55,6 @@ extern pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player);        
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider);     // @ 0x8218EAA8
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
-// Not decompiled.
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
 
 namespace {
