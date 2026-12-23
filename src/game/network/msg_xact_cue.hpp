@@ -66,7 +66,7 @@ struct Track {
     void LoadNextWave(const struct NextWaveEvent* event);        // @ 0x8245A318
     void ReleasePendingEvent();                                  // @ 0x8245A650
     bool UsesWaveBank(const WaveBank* bank);                     // @ 0x82459B98
-    bool IsBusy();                                          // @ 0x82459D58
+    int32_t IsBusy();                                       // @ 0x82459D58, not 0 while the wave is busy
     void ForwardPlayEventSlot44(float value);                    // @ 0x82459C78
     void SetChannelMatrix(ChannelMatrix* matrix);                // @ 0x82459CF8
     void UpdateChannelMatrix(ChannelMatrix* matrix);             // @ 0x82459D10

@@ -71,7 +71,7 @@ struct Wave {
     void   UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82458E00
     void   SetChannelMap(ChannelVolumes* map);            // @ 0x82458E20
     void   SetChannelVolumes(ChannelVolumes* volumes);    // @ 0x82458E40
-    bool   IsBusy();                                 // @ 0x82458E60
+    int32_t IsBusy();                                // @ 0x82458E60, not 0 while the event is busy
     Result Pause(bool pause);                             // @ 0x82458E88
     bool   UsesWaveBank(const WaveBank* bank);            // @ 0x82458D28
 };
