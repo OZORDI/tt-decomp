@@ -53,6 +53,9 @@ void Matrix_GetEulersXYZ(const float* matrix, float* eulers);
 /** Same as above for the rotation order in which y is outermost. @ 0x82234360 */
 void Matrix_GetEulersXZY(const float* matrix, float* eulers);
 
+/** matrix = transform * matrix, rotation part only. @ 0x82137A60 */
+void Matrix_PreMultiplyRotation(float* matrix, const float* transform);
+
 // ── Quaternions ─────────────────────────────────────────────────────────────
 
 /** Writes the 3x3 rotation for a unit quaternion. @ 0x8223AD30 */
@@ -94,6 +97,21 @@ float Quat_AngleBetween(const float* a, const float* b);
 /** out = spherical interpolation from a to b. out may alias a. @ 0x8223AED0 */
 void Quat_Slerp(float* out, float t, const float* a, const float* b);
 
+/** The same, the short way round. @ 0x82137CA8 */
+void Quat_SlerpShort(float* out, float t, const float* a, const float* b);
+
+/**
+ * Shortest rotation that turns one direction into another. Returns false for
+ * opposite directions, where it picks one of many. @ 0x8223B4B8
+ */
+bool Quat_FromTwoDirections(float* quat, const float* from, const float* to);
+
+/** Rotation about a unit axis that turns one direction into the plane of another. @ 0x8223B6A8 */
+void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to, const float* axis);
+
+/** Angle that a rotation turns about a unit axis, from -pi to pi. @ 0x8223BA80 */
+float Quat_GetTwist(const float* quat, const float* axis);
+
 /** Interpolates rotation (short way round) and translation from a to b. @ 0x8223ADE0 */
 void Matrix_Interpolate(float* out, const float* a, const float* b, float t);
 
@@ -126,5 +144,18 @@ bool Angle_IsCloser(float angle, float candidate, float other);
 /** Clamps an angle to the arc from low to high, or returns the nearer end. @ 0x823DA1F8 */
 float Angle_ClampToRange(float angle, float low, float high);
 
+/**
+ * The same, but an angle whose last value was at one end stays at that end
+ * unless the other is nearer by 10 degrees. The original does not read the
+ * tolerance it is given. @ 0x823DA2E0
+ */
+float Angle_ClampToRangeSteady(float angle, float low, float high, float last, float tolerance);
+
 /** Limits a rotation to a range of x, y, z Euler angles. @ 0x82138110 */
-void LocomotionStateAnim_8110_g(void* quat, float* lowEulers, float* highEulers);
+void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEulers);
+
+/**
+ * Limits x, y, z Euler angles. If one of them is within 5 degrees of a pole,
+ * where the angles jump, the last ones are taken instead. @ 0x82137FD8
+ */
+void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last, float tolerance);

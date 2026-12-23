@@ -65,6 +65,20 @@ void Matrix_PreMultiply(float* matrix, const float* transform) {
     Matrix_Multiply(matrix, (void*)transform, matrix);
 }
 
+/** Matrix_PreMultiplyRotation @ 0x82137A60 (was util_7A60) | size: 0xA4. The w lanes are left as they were; the original spoils them. */
+void Matrix_PreMultiplyRotation(float* matrix, const float* transform) {
+    float rows[3][3];
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 3; col++) {
+            rows[row][col] = transform[row * 4] * matrix[col] + transform[row * 4 + 1] * matrix[col + 4] +
+                             transform[row * 4 + 2] * matrix[col + 8];
+        }
+    }
+    for (int row = 0; row < 3; row++) {
+        memcpy(&matrix[row * 4], rows[row], sizeof(rows[row]));
+    }
+}
+
 /**
  * Matrix_InvertOrthonormal @ 0x820D50A0 | size: 0x94
  *
@@ -531,6 +545,17 @@ void Quat_Slerp(float* out, float t, const float* a, const float* b) {
     Quat_Normalize(out);
 }
 
+/** Quat_SlerpShort @ 0x82137CA8 (was phBoundCapsule_7CA8_fw) | size: 0xC4 */
+void Quat_SlerpShort(float* out, float t, const float* a, const float* b) {
+    const float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (dot < 0.0f) {
+        const float opposite[4] = {-b[0], -b[1], -b[2], -b[3]};
+        Quat_Slerp(out, t, a, opposite);
+    } else {
+        Quat_Slerp(out, t, a, b);
+    }
+}
+
 /**
  * Matrix_Interpolate @ 0x8223ADE0 | size: 0xF0
  */
@@ -635,20 +660,74 @@ float Angle_ClampToRange(float angle, float low, float high) {
 }
 
 /**
- * LocomotionStateAnim_8110_g @ 0x82138110 | size: 0x8C
+ * StaysAtLow @ 0x823DA3E0 (was LocomotionStateAnim_A3E0_w) | size: 0x12C
+ *
+ * Which end an angle outside of a range goes to. The nearer one if the last
+ * angle was inside, otherwise the last end with an advantage of 10 degrees.
+ */
+static bool StaysAtLow(float angle, float low, float high, float last) {
+    const float kEpsilon = 1e-6f;
+    const float kAdvantage = 0.174532935f;  // 10 degrees
+
+    const float upperLimit = (high < low) ? high + kTwoPi : high;
+    if (last > low + kEpsilon && last < upperLimit - kEpsilon) {
+        return Angle_IsCloser(angle, low, high);
+    }
+    if (Angle_IsCloser(last, low, high)) {
+        return fabsf(Angle_Wrap(angle - low)) < fabsf(Angle_Wrap(angle - high)) + kAdvantage;
+    }
+    return fabsf(Angle_Wrap(angle - low)) + kAdvantage < fabsf(Angle_Wrap(angle - high));
+}
+
+/** Angle_ClampToRangeSteady @ 0x823DA2E0 (was LocomotionStateAnim_A2E0_w) | size: 0x100 */
+float Angle_ClampToRangeSteady(float angle, float low, float high, float last, float /*tolerance*/) {
+    const float kFullRange = 6.28318452835083f;  // @ 0x8207A08C - just under 2 PI
+
+    angle = Angle_Wrap(angle);
+    if (fabsf(high - low) > kFullRange) {
+        return angle;
+    }
+
+    low  = Angle_Wrap(low);
+    high = Angle_Wrap(high);
+    last = Angle_Wrap(last);
+    const float upperLimit = (high < low) ? high + kTwoPi : high;
+    if (angle >= low && angle <= upperLimit) {
+        return angle;
+    }
+    return StaysAtLow(angle, low, high, last) ? low : high;
+}
+
+/** Eulers_Clamp @ 0x82137FD8 (was LocomotionStateAnim_7FD8_w) | size: 0x138 */
+void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last, float tolerance) {
+    const float kPoleMargin = 0.0872664675f;  // 5 degrees
+
+    for (int axis = 0; axis < 3; axis++) {
+        const float angle = fabsf((float)fmod((double)eulers[axis], (double)kPi));
+        if (fabsf(angle - kPi * 0.5f) < kPoleMargin) {
+            memcpy(eulers, last, 4 * sizeof(float));
+            return;
+        }
+    }
+    for (int axis = 0; axis < 3; axis++) {
+        eulers[axis] = Angle_ClampToRangeSteady(eulers[axis], low[axis], high[axis], last[axis], tolerance);
+    }
+}
+
+/**
+ * Quat_ClampEulers (LocomotionStateAnim_8110_g) @ 0x82138110 | size: 0x8C
  *
  * Goes through Euler angles: each is limited on its own, so the result can
  * be far from the input for rotations near the poles.
  */
-void LocomotionStateAnim_8110_g(void* quat, float* lowEulers, float* highEulers) {
-    float* rotation = (float*)quat;
+void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEulers) {
     alignas(16) float matrix[16];
     alignas(16) float eulers[4];
-    Quat_ToMatrix(matrix, rotation);
+    Quat_ToMatrix(matrix, quat);
     Matrix_GetEulersXYZ(matrix, eulers);
     for (int axis = 0; axis < 3; axis++) {
         eulers[axis] = Angle_ClampToRange(eulers[axis], lowEulers[axis], highEulers[axis]);
     }
     Matrix_FromEulersXYZ(matrix, eulers);
-    Quat_FromMatrix(rotation, matrix);
+    Quat_FromMatrix(quat, matrix);
 }

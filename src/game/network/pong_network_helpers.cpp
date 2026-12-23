@@ -42,18 +42,6 @@ void SetCapacity(CountedArray<Block64>& array, int capacity) {
     ResetCapacity(array, capacity);
 }
 
-/**
- * @ 0x821379C8 | size: 0x94 — called by crIKSpine::Init and crIKHead::Init
- *
- * m_count is left alone. The original constructs each pointer with 0x82121B00,
- * which sets it to null unless the object is part of a resource being loaded;
- * then it relocates the pointer.
- */
-void InitPointerArray(SmallArray<void*>& array, uint16_t count) {
-    array.m_pData = count != 0 ? new void*[count]() : nullptr;
-    array.m_capacity = count;
-}
-
 /** @ 0x8212FE60 | size: 0xCC */
 void Copy(CountedArray<uint16_t>& to, const CountedArray<uint16_t>& from) {
     if (&to == &from) {
