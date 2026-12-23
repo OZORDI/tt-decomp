@@ -164,19 +164,19 @@ void cmAnglePowerApproach::RegisterPorts() {
 
 // ── Approaches that pause ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** cmPauseApproach::Start @ 0x822791B8 */
+/** cmPauseApproach::Start @ 0x822791B8 | size: 0x10 */
 void cmPauseApproach::Start() {
     m_pauseLeft = 0.0f;
     StartFromPort(m_aPorts[0]);
 }
 
-/** cmPauseApproach::Update @ 0x82278FE8 (min), 0x822790D0 (max), 0x822791C8 (expand) */
-void cmPauseApproach::Update() {
+template <class Condition>
+void cmPauseApproach::UpdateWith(Condition shouldFollow) {
     const float timeStep = cmGetTimeStep();
     const float input = m_aPorts[0].GetFloat();
     const float pause = m_aPorts[1].GetFloat();
     const float rate = m_aPorts[2].GetFloat();
-    if (ShouldFollow(input, m_pState->m_float)) {
+    if (shouldFollow(input, m_pState->m_float)) {
         m_pState->m_float = input;
         m_pauseLeft = pause;
     } else if (m_pauseLeft > 0.0f) {
@@ -186,6 +186,23 @@ void cmPauseApproach::Update() {
     }
 }
 
+/** cmMinPauseApproach::Update @ 0x82278FE8 | size: 0xE8 */
+void cmMinPauseApproach::Update() {
+    UpdateWith([](float input, float current) { return input <= current; });
+}
+
+/** cmMaxPauseApproach::Update @ 0x822790D0 | size: 0xE8 */
+void cmMaxPauseApproach::Update() {
+    UpdateWith([](float input, float current) { return input >= current; });
+}
+
+/** cmExpandPauseApproach::Update @ 0x822791C8 | size: 0x110 */
+void cmExpandPauseApproach::Update() {
+    UpdateWith([](float input, float current) {
+        return input * current > 0.0f && std::fabs(input) >= std::fabs(current);
+    });
+}
+
 /** cmPauseApproach::RegisterPorts @ 0x82262B98 */
 void cmPauseApproach::RegisterPorts() {
     static const cmPortSignature kSignatures[] = {
@@ -193,10 +210,6 @@ void cmPauseApproach::RegisterPorts() {
         {{CM_DIM_VECTOR, CM_DIM_FLOAT, CM_DIM_FLOAT}, CM_DIM_VECTOR},
     };
     ChooseSignature(kSignatures);
-}
-
-bool cmExpandPauseApproach::ShouldFollow(float input, float current) const {
-    return input * current > 0.0f && std::fabs(input) >= std::fabs(current);
 }
 
 // ── cmApproach2 ──────────────────────────────────────────────────────────────────────────────────────────────────────

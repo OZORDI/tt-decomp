@@ -216,12 +216,12 @@ gdEvent* gdTimeline::Add(const gdEventTime& time) {
 /**
  * gdTimelineCursor::Advance @ 0x82215B10 | size: 0xB8 (was pg_5B10_fw)
  *
- * In a range that wraps, a cursor outside of it does not move.
+ * In a range that wraps, a cursor outside of it does not move. The ends are compared without sign.
  */
 void gdTimelineCursor::Advance(const int32_t& begin, const int32_t& end) {
-    if (end > begin) {
+    if (static_cast<uint32_t>(end) > static_cast<uint32_t>(begin)) {
         m_index = WrapInclusive(m_index + 1, begin, end);
-    } else if (end < begin) {
+    } else if (static_cast<uint32_t>(end) < static_cast<uint32_t>(begin)) {
         if (m_index >= begin) {
             if (++m_index >= m_size) m_index = 0;
         } else if (m_index <= end) {
@@ -232,7 +232,7 @@ void gdTimelineCursor::Advance(const int32_t& begin, const int32_t& end) {
 
 /** gdTimelineCursor::Retreat @ 0x82215BC8 | size: 0xB8 (was pg_5BC8_fw) */
 void gdTimelineCursor::Retreat(const int32_t& begin, const int32_t& end) {
-    if (end > begin) {
+    if (static_cast<uint32_t>(end) > static_cast<uint32_t>(begin)) {
         m_index = WrapInclusive(m_index - 1, begin, end);
     } else if (end < begin) {
         if (m_index >= begin) {
