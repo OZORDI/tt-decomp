@@ -29,7 +29,7 @@ class hudLogosScreen;
 /** Context of the credits screen, 0x20 bytes.  [vtables @ 0x8205EE04, sink 0x8205EE6C] */
 class pongCreditsContext : public pongContextBase, public pongMessageSink {
 public:
-    ~pongCreditsContext() override;                 // [0]  @ 0x82309C38
+    ~pongCreditsContext() override;                 // [0]  @ 0x82309C38; second base @ 0x8230A310
     bool OnActivate() override;                     // [11] @ 0x82309D38
     bool OnDeactivate() override;                   // [12] @ 0x82309E00 (shared with the dialog context)
     void OnUpdate() override;                       // [16] @ 0x82309E18
@@ -99,7 +99,7 @@ struct pongAttractContext {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual ~pongAttractContext();                  // [0] @ 0x823055a0
+    virtual ~pongAttractContext();                  // [0] @ 0x823055a0; second base @ 0x82305A70
     virtual void OnEnterCredits();  // [16] @ 0x82305600
     virtual void OnExitCredits();  // [18] @ 0x82305790
 };
@@ -123,7 +123,7 @@ struct pongBootState {
 /** Context of the dialog box, 0x24 bytes.  [vtables @ 0x8205F31C, sink 0x8205F384] */
 class pongDialogContext : public pongContextBase, public pongMessageSink {
 public:
-    ~pongDialogContext() override;                  // [0]  @ 0x8230C7A0
+    ~pongDialogContext() override;                  // [0]  @ 0x8230C7A0; second base @ 0x8230CF88
     bool OnActivate() override;                     // [11] @ 0x82308A70 (shared with the pause context)
     bool OnDeactivate() override;                   // [12] @ 0x82309E00 (shared)
     void OnUpdate() override;                       // [16] @ 0x8230C8A8

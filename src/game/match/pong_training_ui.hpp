@@ -13,7 +13,7 @@ class pongTrainingUIState;
 class pongTrainingUIContext : public pongContextBase, public pongMessageSink {
 public:
     explicit pongTrainingUIContext(pongTrainingUIState* state) : m_pState(state) {}     // expanded inline
-    ~pongTrainingUIContext() override;              // [0]  @ 0x82307080
+    ~pongTrainingUIContext() override;              // [0]  @ 0x82307080; second base @ 0x823078A0
 
     bool OnActivate() override;                     // [11] @ 0x82307120
     bool OnDeactivate() override;                   // [12] @ 0x82307180

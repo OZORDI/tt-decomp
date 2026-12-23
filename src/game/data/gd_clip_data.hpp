@@ -21,6 +21,7 @@ struct gdShotData;
 struct gdEnvelope final : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C5EB4;
 
+    // destructor                                   // [0]  @ 0x8220BB20, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220CA08
     void RegisterFields() override;                 // [21] @ 0x8220CB08
     const char* GetTypeName() const override;       // [22] @ 0x8220CA50
@@ -111,7 +112,7 @@ struct gdCameraDef final : public xmlDataNode {
 
 /** gdLogicalClipDataMgr — all of clips.xml. The object is at *0x8271A380.  [vtable @ 0x82049800] */
 struct gdLogicalClipDataMgr {
-    virtual ~gdLogicalClipDataMgr();                // [0] @ 0x8220CC08, body 0x8220CC58
+    virtual ~gdLogicalClipDataMgr();                // [0] @ 0x8220CC08, body 0x8220CC58; of atSingleton @ 0x821CA898
 
     void AddNodeTypes();                            // @ 0x8220CCD0
     void Load();                                    // @ 0x8220CDF0

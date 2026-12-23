@@ -186,7 +186,7 @@ private:
 /** rage::atSingleton<gdLevelDataManager>, object at *0x8271A310  [vtable @ 0x8203F1F0] */
 class gdLevelDataManager {
 public:
-    virtual ~gdLevelDataManager() {}                // [0]
+    virtual ~gdLevelDataManager() {}                // [0]; of atSingleton @ 0x821CA590
 
     void AddNodeTypes();                            // @ 0x821DBFB8
     void Load();                                    // @ 0x821DC0D8

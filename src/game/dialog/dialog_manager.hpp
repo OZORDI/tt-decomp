@@ -55,7 +55,7 @@ public:
     static constexpr int kMaxDialogId = 210;
 
     dialogManager();                                            // @ 0x822EC7F8
-    ~dialogManager() override {}                                // [0] @ 0x822EC900
+    ~dialogManager() override {}                                // [0] @ 0x822EC900; second base @ 0x822ED740
 
     /**
      * Adds a dialog, unless one with the same type and id waits already. With `compare` the

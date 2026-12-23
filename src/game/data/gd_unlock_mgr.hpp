@@ -56,7 +56,7 @@ public:
 class gdUnlockMgr : public mcFileSegment, public pongMessageSink {
 public:
     gdUnlockMgr();                                          //     @ 0x821EE178
-    ~gdUnlockMgr() override {}                              // [0] @ 0x821EE338 (body 0x821CAB08)
+    ~gdUnlockMgr() override {}                              // [0] @ 0x821EE338 (body 0x821CAB08); of atSingleton @ 0x821CAAA0; second base @ 0x821CAD68; second base @ 0x821EFB68
     void StoreProfile(int controller) override;             // [1] @ 0x821EF7B0
     void RestoreProfile(int controller) override;           // [2] @ 0x821EF958
     int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x821EF718

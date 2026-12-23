@@ -796,6 +796,8 @@ set(SOURCES
     src/ui/hud_pause.cpp
     src/ui/hud_shell.cpp
     src/ui/hud_unlocks.cpp
+    src/rage/text/txt_font_tex.cpp
+    src/rage/text/txt_string_table.cpp
     src/ui/localized_text.cpp
     src/ui/portraits.cpp
 )
