@@ -9,6 +9,14 @@
 
 #include "graphics/grc_state.hpp"
 
+/** Light from six directions. What the shaders get for each is the color times the strength of the level. */
+struct pongAmbientCube {
+    enum Side { kPositiveX, kNegativeX, kPositiveY, kNegativeY, kPositiveZ, kNegativeZ, kSideCount };
+
+    uint8_t     m_unk00[0xC0];           // +0x00
+    FXLConstant m_colors[kSideCount];    // +0xC0
+};
+
 /** One level of g_pLevelDataManager. Offsets are those of the original. */
 struct pongLevelView {
     static constexpr int kLightGroupCount = 4;
@@ -28,10 +36,13 @@ struct pongLevelView {
     float         m_tableBrightness;                   // +0x00B4
     uint8_t       m_unk00B8[0x18];
     grcLightGroup m_lights[kLightGroupCount];          // +0x00D0
-    uint8_t       m_unk0950[0x490];
+    pongAmbientCube m_ambient[kLightGroupCount];       // +0x0950  see pongLevel_SetAmbientCube
+    uint8_t       m_unk0DD0[0x10];
     grcLightGroup m_otherLights[kLightGroupCount];     // +0x0DE0  used instead where m_unk1660 is positive
     float         m_unk1660[kLightGroupCount];         // +0x1660
-    uint8_t       m_unk1670[0x14];
+    float         m_unk1670;
+    float         m_ambientScale;                      // +0x1674  times m_unk1660
+    uint8_t       m_unk1678[0xC];
     float         m_exposure;                          // +0x1684
     float         m_brightPassThreshold;               // +0x1688
     float         m_brightPassOffset;                  // +0x168C
@@ -75,3 +86,6 @@ inline pongLevelView* pongGetCurrentLevel() {
     const int32_t level = pongGetCurrentLevelIndex();
     return level >= 0 ? static_cast<pongLevelView*>(xmlNodeStruct_GetChild(g_pLevelDataManager, level)) : nullptr;
 }
+
+/** Gives the ambient light of a light group to the shaders. @ 0x820FFF78 */
+void pongLevel_SetAmbientCube(int group);

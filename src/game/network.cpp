@@ -2605,51 +2605,6 @@ void SinglesNetworkClient_SetSessionProperties(void* client, void* args, uint32_
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SinglesNetworkClient::RelocateAndInitEntries @ 0x820E7350 | size: 0x8C
-//
-// Relocates a vtable pointer using a relocation table, then iterates
-// over an array of 16-byte entries and initializes each one via snListNode_Init.
-// Used during deserialization to fix up pointers after loading.
-//
-// Parameters:
-//   obj      - Object with vtable at +0 and entry count at +4
-//   relocTbl - Relocation table for pointer fixup
-//
-// Returns:
-//   Pointer to the object (for chaining)
-// ─────────────────────────────────────────────────────────────────────────────
-void* SinglesNetworkClient_RelocateAndInitEntries(void* obj, void* relocTbl)
-{
-    uint32_t* o = (uint32_t*)obj;
-    uint32_t* tbl = (uint32_t*)relocTbl;
-
-    // Relocate vtable pointer if non-null
-    uint32_t vtablePtr = o[0];
-    if (vtablePtr != 0) {
-        // Compute index into relocation table
-        uint32_t baseAddr = tbl[1];
-        uint32_t entrySize = tbl[19];  // offset +76
-        uint32_t index = (vtablePtr - baseAddr) / entrySize;
-
-        // Apply relocation delta from table entry at (index+2)*4
-        uint32_t delta = tbl[index + 2];
-        o[0] = vtablePtr + delta;
-    }
-
-    // Initialize each 16-byte entry
-    uint16_t entryCount = *(uint16_t*)((uint8_t*)obj + 4);
-    for (int i = 0; i < entryCount; i++) {
-        uint8_t* entry = guest_pointer<uint8_t>(o[0]) + (i * 16);
-        if (entry != nullptr) {
-            snListNode_Init(entry);
-        }
-    }
-
-    return obj;
-}
-
-
-// ─────────────────────────────────────────────────────────────────────────────
 // SinglesNetworkClient::CheckStreamAlignment @ 0x82238A50 | size: 0x8C
 //
 // Checks whether the bit stream has enough data for a 48-bit aligned read.

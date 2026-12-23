@@ -7,10 +7,12 @@
 #include <cstdint>
 
 #include "rage/at_array.hpp"
+#include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
 class atStringMap;
+class fxCloth;
 class grmEdgeModel;
 struct AnimClip;
 
@@ -34,7 +36,7 @@ public:
     /** Place for a spectator, from a locator "CrowdSlot:". 96 bytes. */
     struct CrowdSlot {
         bool             m_unk00[3];     // +0x00
-        float            m_unk04;        // +0x04  random
+        float            m_unk04;        // +0x04  random, from 0 to 3
         rage::cmMatrix34 m_matrix;       // +0x10
         CrowdSlot*       m_pNext;        // +0x50
     };
@@ -47,6 +49,8 @@ public:
     };
 
     pongDrawable();                                                                             // @ 0x82222D98
+    /** For an object in a resource file. @ 0x82224AD8 */
+    explicit pongDrawable(const rage::ResourceMap& map);
     ~pongDrawable() override;                                                                   // [0] @ 0x82222E20, body @ 0x82222E70
 
     bool LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser,
@@ -66,10 +70,10 @@ public:
     atStringMap*           m_pAnimationMap;                      // +0xC8  name to Animation
     atArray<Animation*>    m_animations;                         // +0xCC
     void*                  m_pBound;                             // +0xD4  the phBound
-    void*                  m_pShirt;                             // +0xD8  cloth
-    void*                  m_pShorts;                            // +0xDC
-    int32_t                m_hairCombValue;                      // +0xE0  number in the section "haircomb"
+    fxCloth*               m_pShirt;                             // +0xD8
+    fxCloth*               m_pShorts;                            // +0xDC
+    int32_t                m_hairModel;                          // +0xE0  index in the first level of detail; from the section "haircomb"
     void*                  m_pHairComb;                          // +0xE4  16 bytes for each point
-    int32_t                m_hairCombCount;                      // +0xE8
+    int32_t                m_hairVertexCount;                    // +0xE8
     CrowdSlotList*         m_pCrowdSlots[kCrowdSlotListCount];   // +0xEC  null = none
 };

@@ -11,6 +11,7 @@
 
 #include "ik_parts.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/at_array.hpp"
 
 #include <cstdint>
 
@@ -37,12 +38,22 @@ struct crIKTarget {
 /** [vtable @ 0x82033C70] */
 class crIKSolverBase {
 public:
+    enum Kind : uint32_t {
+        kSimpleSpine   = 0,
+        kSimpleHead    = 1,
+        kGleicherLimb  = 2,
+        kIterativeLimb = 3,
+    };
+
+    /** Restores the solver behind a pointer that can be a part of a resource. @ 0x82136330 */
+    static void Place(crIKSolverBase*& solver);
+
     virtual ~crIKSolverBase() {}                                                    // [0]
     virtual bool Init(const AnimSkeleton* skeleton, const crIKPart* part) = 0;       // [1]
     virtual void Solve(AnimSkeleton* skeleton, const crIKPart* part, const crIKTarget* target,
                        float timeStep) = 0;                                         // [2]
 
-    uint32_t m_kind;              // +0x04  0 spine, 1 head, 2 and 3 limbs
+    uint32_t m_kind;              // +0x04  Kind
     bool     m_hasLimits;         // +0x08  keeps joints within the limits of the skeleton
     bool     m_hasPlainMatrices;  // +0x09  the skeleton has no extra joint rotations
     alignas(16) QuatPose m_effector;  // +0x10  what is placed at the target, relative to the end bone
@@ -88,6 +99,8 @@ inline phMat44 crIKSolverBase::GetWorld(const AnimSkeleton* skeleton, const Anim
 /** Common to the spine and the head. Not a class of the original. */
 class crIKSolverSimple : public crIKSolverBase {
 public:
+    crIKSolverSimple() = default;
+    explicit crIKSolverSimple(const ResourceMap& map);
     ~crIKSolverSimple() override;
 
     phMat44* m_lastMatrices;     // +0x30  local matrices of the last frame, one for each bone
@@ -119,6 +132,7 @@ protected:
 /** [vtable @ 0x82033C84] */
 class crIKSolverSimpleSpine : public crIKSolverSimple {
 public:
+    using crIKSolverSimple::crIKSolverSimple;
     ~crIKSolverSimpleSpine() override {}                                             // [0] @ 0x82137EE8
     bool Init(const AnimSkeleton* skeleton, const crIKPart* part) override;           // [1] @ 0x821381A0
     void Solve(AnimSkeleton* skeleton, const crIKPart* part, const crIKTarget* target,
@@ -128,6 +142,7 @@ public:
 /** [vtable @ 0x82033C98] */
 class crIKSolverSimpleHead : public crIKSolverSimple {
 public:
+    using crIKSolverSimple::crIKSolverSimple;
     ~crIKSolverSimpleHead() override {}                                              // [0] @ 0x82137F60
     bool Init(const AnimSkeleton* skeleton, const crIKPart* part) override;           // [1] @ 0x82138F40
     void Solve(AnimSkeleton* skeleton, const crIKPart* part, const crIKTarget* target,
@@ -201,6 +216,28 @@ public:
     float     m_resultBlend;    // +0x40  how far to go from the last solution to the new one
     uint32_t  m_unk44[7];       // +0x44
     Rotations m_lastRotations;  // +0x60
+};
+
+/** The solvers of a creature; the class is not known. */
+struct crIKSolverSet {
+    struct Element {
+        uint8_t         m_pad00[0x40];  // +0x00
+        crIKSolverBase* m_solver;       // +0x40
+        uint8_t         m_pad44[0x0C];  // +0x44
+    };
+
+    /** For an object in a resource file. In 0x820C8778, which also relocates the pointer to it. */
+    explicit crIKSolverSet(const ResourceMap& map) : m_elements(map) {
+        RelocateOrClear(m_unk00);
+        RelocateOrClear(m_unk04);
+        for (int i = 0; i < m_elements.GetCount(); ++i) {
+            crIKSolverBase::Place(m_elements[i].m_solver);
+        }
+    }
+
+    void*            m_unk00;     // +0x00
+    void*            m_unk04;     // +0x04
+    atArray<Element> m_elements;  // +0x08
 };
 
 }  // namespace rage

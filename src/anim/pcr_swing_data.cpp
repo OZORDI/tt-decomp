@@ -129,6 +129,9 @@ const char* pcrSwingData::GetTypeName() const {
     return "pcrSwingData";
 }
 
+/** pcrJunkSwingData(map) @ 0x820EB888 | size: 0x60 (was pcrSwingData_ctor_B888) */
+pcrJunkSwingData::pcrJunkSwingData(const rage::ResourceMap& map) : pcrSwingData(map) {}
+
 /** pcrJunkSwingData::IsType @ 0x820EB788 | size: 0x58 */
 bool pcrJunkSwingData::IsType(uint32_t typeId) const {
     return typeId == TYPE_JUNK_SWING_DATA || IsTypeOrBase(typeId, TYPE_SWING_DATA);

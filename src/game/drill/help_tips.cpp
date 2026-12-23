@@ -14,6 +14,7 @@
 #include "game/match/match_score.hpp"
 #include "game/pong_controls.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "ui/localized_text.hpp"
 
 sysParam PARAM_nohelptips("nohelptips");                        // @ 0x825CA1A0
@@ -24,14 +25,6 @@ pongHelpTipMgr* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchScore
 extern uint8_t g_unk825C5F20;                       // @ 0x825C5F20
-
-/** Looks for files in the folder on top of a stack. */
-struct fiAssetManager {
-    uint8_t m_unk000[0x600];
-    int32_t m_folderDepth;              // +0x600
-};
-extern fiAssetManager g_assetManager;                                                   // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
 
 extern void rage_debugLog(const void* format, ...); // @ 0x8240E6D0, empty in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0

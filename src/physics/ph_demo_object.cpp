@@ -12,12 +12,17 @@
 
 #include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/data/resource_map.hpp"
 #include "rage/fiAsciiTokenizerState.hpp"
 
 #include <new>
 #include <string.h>
 
 
+struct AnimInstanceRef;
+int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
+
+extern void* g_locomotionAnimInstance;   // @ 0x8271A378  here: the current texture dictionary
 extern void* lbl_826065E4;               // @ 0x826065E4  the physics level
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
 extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
@@ -243,4 +248,37 @@ extern "C" void* CreateSimplePhysicsInstance(void* world, void* instance) {
     object->m_updateMode = PH_UPDATE_ACTIVE;
     object->m_pDrawable = 0;
     return object;
+}
+
+/** Restores the instance when it is a plain phInst. @ 0x82243D48 */
+static void RestorePlainInstance(const rage::ResourceMap& map, uint32_t& instance) {
+    rage::Relocate(instance, map);
+    if (instance != 0) {
+        uint32_t* const fields = phGuestPtr<uint32_t>(instance);
+        fields[0] = 0x8205991C;      // rage::phInst
+        snListNode_Init(&fields[1]);  // its archetype
+    }
+}
+
+/** phDemoObject_Restore @ 0x8227DB78 | size: 0x1A8 */
+void phDemoObject_Restore(phDemoObject* object, const rage::ResourceMap& map) {
+    object->m_pVtable = 0x82056C3C;
+    object->m_unk04 = 0.0f;
+    object->m_lodLevel = 0;
+    object->m_unk0C = -1;
+    if (object->m_unk86 != 0) {
+        RestorePlainInstance(map, object->m_pInstance);
+    } else {
+        rage::Relocate(object->m_pInstance, map);  // its owner restores it
+    }
+    rage::Relocate(object->m_pTextureDictionary, map);
+    if (object->m_pTextureDictionary != 0) {
+        new (phGuestPtr<void>(object->m_pTextureDictionary)) grcTextureDictionary(map);
+    }
+    rage::Relocate(object->m_pDrawable, map);
+    if (object->m_pDrawable != 0) {
+        new (phGuestPtr<void>(object->m_pDrawable)) pongDrawable(map);
+    }
+    rage::Relocate(object->m_pCloth, map);
+    rage::Relocate(object->m_pFrameMatrices, map);
 }

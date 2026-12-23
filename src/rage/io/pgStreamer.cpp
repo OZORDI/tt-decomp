@@ -19,6 +19,8 @@
 extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
 extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 
+sysParam g_synchronousOption("synchronous");    // @ 0x825CA074
+
 namespace {
 
 const uint32_t kForever = 0xFFFFFFFF;
@@ -26,7 +28,6 @@ const uint32_t kPhysicalMemory = 0xE0010000;    // attributes for XMemFree
 const uintptr_t kCancelled = 1;
 const int kMaxFiles = 256;
 
-sysParam s_synchronousOption("synchronous");    // @ 0x825CA074
 sysParam s_noDiskCacheOption("nohdcaching");    // @ 0x825CA088
 
 int32_t s_pendingReads;             // @ 0x825EB25C
@@ -217,7 +218,7 @@ void pgStreamer::Init() {
         s_files[i].m_pendingReads = i + 1 != kMaxFiles ? i + 1 : -1;
     }
     s_firstFreeFile = 0;
-    if (!s_synchronousOption.IsSet()) {
+    if (!g_synchronousOption.IsSet()) {
         rage_RegisterThread(RunStreamer, nullptr, 0x10000, 6, "[RAGE] pgStreamer::Worker", 1, 0);
     }
 }
@@ -291,7 +292,7 @@ const pgStreamerRequest* pgStreamer::Read(int32_t file, void* buffer, int32_t of
         CriticalSectionLock lock(s_pendingLock);
         AddPendingReads(&s_files[file], 1);
     }
-    if (s_synchronousOption.IsSet()) {
+    if (g_synchronousOption.IsSet()) {
         ProcessRequest(&request);
         return reinterpret_cast<const pgStreamerRequest*>(static_cast<intptr_t>(-1));
     }

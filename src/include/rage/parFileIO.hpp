@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include "rage/data/resource_map.hpp"
+
 namespace rage {
 
 /**
@@ -14,6 +16,9 @@ namespace rage {
  */
 class parFileIO {
 public:
+    parFileIO() = default;
+    /** For an object that was loaded as a resource. Always inlined. */
+    explicit parFileIO(const ResourceMap& map) : m_pFileName(m_pFileName) { Relocate(m_pFileName, map); }
     virtual ~parFileIO();                       // [0] @ 0x821775E0, body @ 0x82177630
 
     virtual bool Save();                        // [1] @ 0x82177688

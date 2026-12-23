@@ -1,5 +1,5 @@
 /**
- * locomotion.cpp - bone lookup and two entry points under older names
+ * locomotion.cpp - looking up a bone by name
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The locomotion states themselves are in src/game/creature/locomotion_state.cpp,
@@ -26,19 +26,4 @@ void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsign
         }
     }
     return nullptr;
-}
-
-// pong_player_state.cpp calls the dof functions 0x8224C128 and 0x8224C288 by
-// these names, with the dof as a 32-bit address.
-
-/** Applies one dof; the body is LocomotionStateAnim_C128_g. @ 0x8224C128 */
-void LocomotionStateAnim_BlendLocomotionAnims(uint32_t dofAddress, void* skeleton, float weight) {
-    LocomotionStateAnim_C128_g(reinterpret_cast<void*>(static_cast<uintptr_t>(dofAddress)), skeleton,
-                               weight);
-}
-
-/** Applies one dof; the body is LocomotionStateAnim_C288_g. @ 0x8224C288 */
-void LocomotionStateAnim_TransitionLocomotionState(uint32_t dofAddress, void* skeleton, float weight) {
-    LocomotionStateAnim_C288_g(reinterpret_cast<void*>(static_cast<uintptr_t>(dofAddress)), skeleton,
-                               weight);
 }

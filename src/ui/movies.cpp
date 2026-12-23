@@ -13,13 +13,8 @@
 #include "graphics/host_window.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
+#include "rage/fiAssetManager.hpp"
 
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;              // +0x600
-};
-extern fiAssetManager g_assetManager;                                                   // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern void* g_movieTypeFieldType;              // @ 0x825D1C38

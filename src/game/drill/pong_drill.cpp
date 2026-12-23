@@ -62,10 +62,10 @@ void pongTrainingDrill::Reset() {
 void pongTrainingDrill::Begin() {
     Reset();
 
-    TrainingHud_SetDrill(*g_pTrainingHud, GetType());
-    TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries);
-    TrainingHud_SetSuccesses(*g_pTrainingHud, 0);
-    TrainingHud_SetValue(*g_pTrainingHud, "HUDranking", 0);
+    g_pTrainingHud->SetDrill(GetType());
+    g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries);
+    g_pTrainingHud->SetSuccesses(0);
+    g_pTrainingHud->SetValue("HUDranking", 0);
     g_pTrainingHud->ShowServeMeter(false, 0.0f);
 
     // The serve drills turn the reticle on when the serve meter is shown.
@@ -122,7 +122,7 @@ void pongTrainingDrill::IncreaseNumTries(int count) {
 
     SetUnkFlag220(GetUnk19());
     SetUpTableTargets();
-    TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries - m_numTries + 1);
+    g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries + 1);
 
     if (GetUnk32()) {
         SendDrillMessage(MESSAGE_23);
@@ -154,7 +154,7 @@ void pongTrainingDrill::IncreaseNumSuccesses(int count) {
                       "something is wrong");
         m_numSuccesses = maximum;
     }
-    TrainingHud_SetSuccesses(*g_pTrainingHud, m_numSuccesses);
+    g_pTrainingHud->SetSuccesses(m_numSuccesses);
     PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", 1);
 }
 
@@ -349,7 +349,7 @@ void pongTrainingDrill::SendTimerEventWhenDue(float seconds) {
 }
 
 void pongTrainingDrill::ShowTriesLeft() {
-    TrainingHud_SetTriesLeft(*g_pTrainingHud, m_pConfig->m_totalNumTries - m_numTries);
+    g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries);
 }
 
 void pongTrainingDrill::HideReticle() {

@@ -17,10 +17,6 @@ uint8_t g_moverStopsAtAreaEdge = 0;  // @ 0x82606326
 
 extern float ph_GetCapsuleRadius(void* object);                 // @ 0x820CB598  here the share of the steering, 0 to 1
 extern float pongMover_GetMaxSpeed(const pongMover* mover);     // @ 0x820CB4D0
-extern vec3* phBoundCapsule_A790_g(vec3* outVelocity, void* mover);  // @ 0x820CA790  to the target, through a callback if set
-extern vec3* phBoundCapsule_A640_g(vec3* outVelocity, void* mover);  // @ 0x820CA640  to the target
-extern void  game_A390(void* mover);                            // @ 0x820CA390  running or not
-extern void  phBoundCapsule_A488_g(void* mover, float* x, float* z);  // @ 0x820CA488  slows down before the edges
 
 namespace {
 
@@ -45,16 +41,16 @@ void phBoundCapsule_A080_g(void* moverPtr) {
     FieldAt<vec3>(mover, 0x60) = position;
 
     if (mover->m_flags & kFlagHoldsTarget) {
-        float& timeLeft = FieldAt<float>(mover, 0x18);
+        float& timeLeft = mover->m_unk18[0];
         timeLeft -= g_cm_frameTime;
         if (timeLeft <= 0.0f)
             mover->m_flags &= ~kFlagHoldsTarget;
     }
 
-    const float stickX = FieldAt<float>(mover, 0x20);
-    const float stickZ = FieldAt<float>(mover, 0x24);
+    const float stickX = mover->m_unk18[2];
+    const float stickZ = mover->m_unk18[3];
     const float stickShare = 1.0f - ph_GetCapsuleRadius(mover);
-    const float limit = FieldAt<float>(mover, 0x48);
+    const float limit = mover->m_unk48[0];
     const float speed = ClampToRange(pongMover_GetMaxSpeed(mover), -limit, limit);
     float x = stickX * speed * stickShare + 0.0f;
     float z = stickZ * speed * stickShare + 0.0f;
@@ -62,26 +58,26 @@ void phBoundCapsule_A080_g(void* moverPtr) {
     const bool usesCallback = (mover->m_flags & kFlagUsesCallback) != 0;
     const float targetShare = ph_GetCapsuleRadius(mover);
     alignas(16) vec3 result;
-    const vec3* const toTarget = usesCallback ? phBoundCapsule_A790_g(&result, mover)
-                                              : phBoundCapsule_A640_g(&result, mover);
+    const vec3* const toTarget = usesCallback ? pongMover_GetDirectTargetVelocity(&result, mover)
+                                              : pongMover_GetTargetVelocity(&result, mover);
     x += toTarget->x * targetShare;
     z += toTarget->z * targetShare;
 
-    game_A390(mover);
-    mover->m_unk30 = x;
-    mover->m_unk34 = z;
+    pongMover_UpdateSpeedUp(mover);
+    mover->m_inputX = x;
+    mover->m_inputZ = z;
     if (g_moverStopsAtAreaEdge)
-        phBoundCapsule_A488_g(mover, &mover->m_unk30, &mover->m_unk34);
+        pongMover_LimitAtAreaEdge(mover, &mover->m_inputX, &mover->m_inputZ);
 
-    if (mover->m_unk74 && mover->m_unk30 * mover->m_unk30 + mover->m_unk34 * mover->m_unk34 <= kLowSpeedSquared)
+    if (mover->m_unk74 && mover->m_inputX * mover->m_inputX + mover->m_inputZ * mover->m_inputZ <= kLowSpeedSquared)
         mover->m_unk84 = !(std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f);
 
     const bool isMirrored = !MatchSlots()->m_side[mover->m_creature->m_playerIndex];
-    mover->m_unk38[0] = isMirrored ? -mover->m_unk30 : mover->m_unk30;
-    mover->m_unk38[1] = isMirrored ? -mover->m_unk34 : mover->m_unk34;
+    mover->m_velocityX = isMirrored ? -mover->m_inputX : mover->m_inputX;
+    mover->m_velocityZ = isMirrored ? -mover->m_inputZ : mover->m_inputZ;
 
-    if (mover->m_unk85 && mover->m_unk30 == 0.0f && mover->m_unk34 == 0.0f && mover->m_unk38[0] == 0.0f
-        && mover->m_unk38[1] == 0.0f) {
+    if (mover->m_unk85 && mover->m_inputX == 0.0f && mover->m_inputZ == 0.0f && mover->m_velocityX == 0.0f
+        && mover->m_velocityZ == 0.0f) {
         float& standingTime = FieldAt<float>(mover, 0x80);
         standingTime += g_cm_frameTime;
         if (standingTime > kUnk85Time) {

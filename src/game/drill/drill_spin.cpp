@@ -80,7 +80,7 @@ void pongDrillSpin::Process(const uint16_t* pEvent) {
 void pongDrillSpin::IncreaseNumTries(int count) {
     pongTrainingDrill::IncreaseNumTries(count);
     m_spinGoal = NextSpinGoal(m_spinGoal, m_numTries, m_pSpinConfig->m_probSameSpin);
-    TrainingHud_SetValue(*g_pTrainingHud, "currentSpin", m_spinGoal + 1);
+    g_pTrainingHud->SetCurrentSpin(m_spinGoal + 1);
     m_tryState = TRY_WAITING;
 }
 
@@ -143,7 +143,7 @@ void pongDrillFocusShot::IncreaseNumTries(int count) {
 
     // The movie has a second set of four pictures for the focus shots.
     const int spinNumber = m_spinGoal + 1;
-    TrainingHud_SetValue(*g_pTrainingHud, "currentSpin", spinNumber > 0 ? spinNumber + 4 : spinNumber);
+    g_pTrainingHud->SetCurrentSpin(spinNumber > 0 ? spinNumber + 4 : spinNumber);
     m_tryState = TRY_WAITING;
 }
 

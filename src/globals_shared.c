@@ -121,12 +121,14 @@ TT_SAME_OBJECT(g_dynamicBufferCount, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
+int32_t g_bootScreenVersion = 0;  // @ 0x82606528
 int32_t g_legalScreenVersion = 0;  // @ 0x8260652C
 int32_t g_creditsScreenVersion = 0;  // @ 0x82606520
 int32_t g_loadingScreenVersion = 0;  // @ 0x8260651C
 int32_t g_pauseMenuVersion = 0;  // @ 0x82606510
 int32_t g_dialogMenuVersion = 0;  // @ 0x82606514
 int32_t g_trainingPopUpVersion = 0;  // @ 0x82606538
+int32_t g_trainingHudVersion = 0;  // @ 0x8260653C
 int32_t g_shellHudVersion = 0;  // @ 0x8260654C
 int32_t g_controllerHudVersion = 0;  // @ 0x82606550
 int32_t g_unlocksHudVersion = 0;  // @ 0x82606554
@@ -418,6 +420,9 @@ uint8_t g_unk8260642F = 0;        // @ 0x8260642F
 int32_t g_unk82606580 = 0;        // @ 0x82606580
 int32_t g_unk8271A834 = 0;        // @ 0x8271A834
 uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
+TT_SAME_OBJECT(g_renderClearRingSaved, g_grmMemExportFrame);
+uint32_t g_grmWriteFrame = 0u;  // @ 0x82606348  the frame whose vertices the CPU writes; the next g_grmMemExportFrame
+TT_SAME_OBJECT(g_renderClearRingIdx, g_grmWriteFrame);
 uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
 
 // ============================================================================
@@ -431,6 +436,9 @@ const char* g_optionDebugFace[4] = {"debugface"};              // @ 0x825C9F00
 const char* g_optionNoFaceAnim[4] = {"nofaceanim"};            // @ 0x825C9F14
 const char* g_optionNoDeferredSwings[4] = {"nodeferredswings"};  // @ 0x825C9FA8
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
+const char* g_optionNoHeadIk[4] = {"noheadik"};                // @ 0x825C9F3C
+const char* g_optionDebugHeadIk[4] = {"debugheadik"};          // @ 0x825C9FBC
+const char* g_optionDebugHeadXy[4] = {"debugheadxy"};          // @ 0x825C9FD0
 const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionAlwaysWriteStats[4] = {"alwayswritestats"};  // @ 0x825D0FC8
@@ -462,6 +470,7 @@ uint8_t g_unk8260656C = 0;                                     // @ 0x8260656C  
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
 
+uint32_t g_emotePathBytes = 0;  // @ 0x82606344  total size of the paths of all emotes
 // Object that loads and owns the curves of the ribbon bounds. Nothing in this game sets it.
 uint32_t g_pCurveManager = 0;  // @ 0x8260666C
 

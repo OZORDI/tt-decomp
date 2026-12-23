@@ -11,7 +11,8 @@
 
 class grmShader;
 class grmShaderGroup;
-struct grcResourceMap;
+namespace rage { struct ResourceMap; }
+using grcResourceMap = rage::ResourceMap;
 struct grmMatrixSet;
 struct mshBounds;
 struct mshMesh;

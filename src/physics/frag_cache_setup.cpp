@@ -36,8 +36,7 @@ struct AnimSkeletonData;
 void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
 void  AnimSkeleton_CalcLocalMatrices(void* skeleton);         // @ 0x8214CAA0
 void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
-void  AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform,
-                        int unused);                          // @ 0x8214C6D0
+void  AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
 
 namespace rage {
 
@@ -469,7 +468,7 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
                 AnimSkeleton_Construct(skeleton, boneCount, 1);
             }
             m_state.m_pSkeleton = AddressOf(skeleton);
-            AnimSkeleton_Init(skeleton, phGuestPtr<AnimSkeletonData>(bones), &Inst()->m_matrix.row[0].x, 0);
+            AnimSkeleton_Init(skeleton, phGuestPtr<AnimSkeletonData>(bones), &Inst()->m_matrix.row[0].x);
         }
     }
     CreateDamage(from);

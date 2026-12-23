@@ -17,7 +17,8 @@ struct AnimSkeleton;
 struct AnimSkeletonData;
 struct D3DBuffer;
 struct grbBlendShape;
-struct grcResourceMap;
+namespace rage { struct ResourceMap; }
+using grcResourceMap = rage::ResourceMap;
 class grmEdgeModel;
 class grmModel;
 class grmShaderGroup;

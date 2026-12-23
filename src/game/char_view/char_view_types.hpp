@@ -11,9 +11,9 @@ struct CharacterInfo {
     const char* m_costumeNames[10];             // +0x10  names of its costumes; the first is also its own
     int32_t     m_costumeCount;                 // +0x38
     uint8_t     m_unk3C[0xD4];                  // +0x3C
-    void*       m_pFarIdleClip;                 // +0x110  animation of the far view
+    const char* m_pFarIdleClip;                 // +0x110  animation of the far view
     uint8_t     m_unk114[4];                    // +0x114
-    void*       m_pNearIdleClip;                // +0x118  animation of the near view
+    const char* m_pNearIdleClip;                // +0x118  animation of the near view
 };
 
 /** Only the name of its music is read. */

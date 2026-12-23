@@ -14,6 +14,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cstring>
 
@@ -107,13 +108,6 @@ void FreeEntries(FaceUnkTable* table) {
     }
 }
 
-void FreeFilter(AnimBoneWeightFilter* filter) {
-    if (filter) {
-        DeleteObject(const_cast<AnimWeightSet*>(filter->m_weightSet));
-        rage_free(filter);
-    }
-}
-
 }  // namespace
 
 /** pcrFaceAnimBlender::Destroy @ 0x820C0C50 | size: 0x50 */
@@ -123,6 +117,76 @@ pcrFaceAnimBlender* pcrFaceAnimBlender::Destroy(int flags) {
         rage_free(this);
     }
     return this;
+}
+
+/** Restores the clip of a list or map after loading. @ 0x820C2BA0 */
+static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
+    rage::Relocate(clip, map);
+    if (clip) {
+        rage::Relocate(clip->m_name, map);
+        rage::Relocate(clip->m_clip, map);
+    }
+}
+
+/** Restores a map after loading. @ 0x820C2A58 */
+static void RestoreMap(FaceClipMap& clips, const rage::ResourceMap& map) {
+    rage::RelocateHashMap(clips.m_buckets, clips.m_bucketCount, map, [&map](FaceClipMap::Node* node) {
+        rage::Relocate(node->m_key, map);
+        RestoreClip(map, node->m_clip);
+    });
+}
+
+/** Restores one block of a table after loading. @ 0x820C2CF0 */
+static void RestoreEntry(const rage::ResourceMap& map, FaceUnkTable::Entry*& entry) {
+    rage::Relocate(entry, map);
+    if (entry) {
+        rage::Relocate(entry->m_data, map);
+        rage::Relocate(entry->m_unk04, map);
+    }
+}
+
+static void RestoreEntries(FaceUnkTable* table, const rage::ResourceMap& map) {
+    for (int32_t i = 0; i < table->m_count; ++i) {
+        RestoreEntry(map, table->m_entries[i]);
+    }
+}
+
+/** pcrFaceAnimBlender(map) @ 0x820C0CA0 | size: 0x4E8 */
+pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map) {
+    m_vtable = reinterpret_cast<void**>(static_cast<uintptr_t>(0x820276D0));
+    m_anticipationTime = 0.0f;
+    m_contactTime = 0.0f;
+    m_endTime = 0.0f;
+
+    RestoreMap(m_serveClips, map);
+    RestoreMap(m_emoteClips, map);
+    RestoreMap(m_postPointClips, map);
+    rage::Relocate(m_unkB8, map);
+    for (FaceClipList*& list : m_lists) {
+        rage::Relocate(list, map);
+        if (list) {
+            rage::Relocate(list->m_clips, map);
+        }
+        for (int32_t i = 0; i < list->m_count; ++i) {
+            RestoreClip(map, list->m_clips[i]);
+        }
+    }
+    rage::Relocate(m_unk40, map);
+    rage::Relocate(m_base, map);
+    rage::Relocate(m_idle, map);
+
+    rage::RelocateObject(m_frame, map);
+    rage::RelocateObject(m_clipFrame, map);
+    rage::RelocateObject(m_idleFrame, map);
+    rage::RelocateObject(m_faceFilter, map);
+    rage::RelocateObject(m_blinkFilter, map);
+    rage::Relocate(m_unkBC, map);
+    rage::Relocate(m_unkC0, map);
+    rage::Relocate(m_unkC4, map);
+    RestoreEntries(m_unkBC, map);
+    RestoreEntries(m_unkC0, map);
+    RestoreEntries(m_unkC4, map);
+    m_blink = nullptr;
 }
 
 /** pcrFaceAnimBlender::Destruct @ 0x820C1188 | size: 0x730 */
@@ -146,8 +210,8 @@ void pcrFaceAnimBlender::Destruct() {
     DeleteObject(m_frame);
     DeleteObject(m_clipFrame);
     DeleteObject(m_idleFrame);
-    FreeFilter(m_faceFilter);
-    FreeFilter(m_blinkFilter);
+    delete m_faceFilter;
+    delete m_blinkFilter;
     atHashMap_Clear(&m_postPointClips);
     atHashMap_Clear(&m_emoteClips);
     atHashMap_Clear(&m_serveClips);

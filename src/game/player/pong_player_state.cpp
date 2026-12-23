@@ -16,8 +16,10 @@ using namespace pongGuest;
 
 extern void crAnimBlenderState_Init(void* animSubState);                       // @ 0x8224C810
 extern void pcrAnimState_ComputePosition(vec3* out, pongAnimState* animState);   // @ 0x820DC938
-extern void LocomotionStateAnim_BlendLocomotionAnims(uint32_t entry, void* parent, float dt);       // @ 0x8224C128
-extern void LocomotionStateAnim_TransitionLocomotionState(uint32_t entry, void* parent, float dt);  // @ 0x8224C288
+extern bool pcrFaceAnimBlender_StartPostPoint(void* playerState);              // @ 0x820CC490
+struct AnimDof;
+extern void AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);          // @ 0x8224C128
+extern void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float unused, void* skeleton);  // @ 0x8224C288
 
 // ===========================================================================
 // State query methods
@@ -127,10 +129,11 @@ void pongPlayer::UpdateAnimationState() {
     const uint32_t* entries = ReadGuestPtr<uint32_t>(list, 0x08);
     const uint16_t  count   = FieldAt<uint16_t>(list, 0x0C);
     for (uint16_t i = 0; i < count; ++i) {
+        AnimDof* dof = reinterpret_cast<AnimDof*>(static_cast<uintptr_t>(entries[i]));
         if (useTransition)
-            LocomotionStateAnim_TransitionLocomotionState(entries[i], m_pParent, g_kFloatZero);
+            AnimSkeleton_ApplyDofRootOnly(dof, g_kFloatZero, m_pParent);
         else
-            LocomotionStateAnim_BlendLocomotionAnims(entries[i], m_pParent, g_kFloatZero);
+            AnimSkeleton_ApplyDof(dof, g_kFloatZero, m_pParent);
     }
 }
 

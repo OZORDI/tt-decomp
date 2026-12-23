@@ -97,8 +97,6 @@ const uint8_t g_shaderConstantData[440] = {
 
 void* g_pMatchData = NULL;
 uint64_t g_renderBeginTimestamp = 0;
-uint32_t g_renderClearRingIdx = 0;
-uint32_t g_renderClearRingSaved = 0;
 void* g_renderCmdBufBase = NULL;
 void* g_renderCmdRingBufPtr = NULL;
 uint32_t g_renderCmdRingCounter = 0;

@@ -1,5 +1,5 @@
 /**
- * hud.cpp — smaller HUD screens: training, front end, loading
+ * hud.cpp — the front end screen
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The base class is in hud_flash_base.cpp; the other screens have files of their
@@ -9,90 +9,6 @@
 #include "hud_internal.hpp"
 #include "rage/resource_memory.hpp"
 #include "rage/time_manager.hpp"
-
-extern "C" int io_Input_poll_9D68(void* inputObj);      // @ 0x821C9D68
-extern void* g_pGameData;                           // @ 0x825EAB28
-
-// Player state read by the training HUD.
-struct TrainingPlayerView {
-    uint8_t m_unk0000[0x1840];
-    struct Unk1840 {
-        uint8_t m_unk00[0x20];
-        int32_t m_unk20;                            // +0x20
-    }* m_pUnk1840;                                  // +0x1840
-    uint8_t m_unk1844[0x19C8 - 0x1844];
-    float m_spin;                                   // +0x19C8  sent to the movie as "playersSpin"
-    float m_unk19CC;                                // +0x19CC
-    float m_spinWheelSpeed;                         // +0x19D0  sent to the movie as "SpinWheelSpeed"
-};
-struct TrainingPlayerManagerView {
-    uint8_t m_unk00[0x74];
-    TrainingPlayerView* m_pPlayers[4];              // +0x74
-    int32_t m_activePlayer;                         // +0x84
-};
-extern void* g_pPlayerMgr;                          // @ 0x82606430  the player manager
-extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the serve meter from x 800 to 700
-
-namespace {
-
-enum TrainingHudMessage : uint16_t {
-    MESSAGE_SERVE_TOSS = 0x820,     // hides the serve meter after one second
-    MESSAGE_SHOW_SERVE_METER = 0x862,
-    MESSAGE_HIDE_SERVE_METER = 0x863,
-};
-
-TrainingPlayerView* GetActivePlayer() {
-    TrainingPlayerManagerView* manager = static_cast<TrainingPlayerManagerView*>(g_pPlayerMgr);
-    return manager->m_pPlayers[manager->m_activePlayer];
-}
-
-}  // namespace
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudTrainingHUD
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudTrainingHUD::OnEvent @ 0x822FA518 | size: 0xE0 */
-void hudTrainingHUD::OnEvent(const uint16_t* message) {
-    switch (*message) {
-    case MESSAGE_SHOW_SERVE_METER:
-        if (GetActivePlayer()->m_pUnk1840 != nullptr) {
-            GetActivePlayer()->m_pUnk1840->m_unk20 = 0;
-        }
-        ShowServeMeter(true, 0.0f);
-        break;
-    case MESSAGE_HIDE_SERVE_METER:
-        ShowServeMeter(false, 0.0f);
-        break;
-    case MESSAGE_SERVE_TOSS:
-        ShowServeMeter(false, 1.0f);
-        break;
-    }
-}
-
-/** hudTrainingHUD::ShowServeMeter @ 0x822FA950 | size: 0x22C */
-void hudTrainingHUD::ShowServeMeter(bool show, float hideDelay) {
-    FlashLock lock(this);
-    rage::swfCONTEXT* movie = GetFlashContext();
-
-    if (show) {
-        const float x = g_bServeMeterLeft ? 700.0f : 800.0f;
-        movie->SetInt("ServeMeterX", static_cast<int>(x + 0.5f));
-        movie->SetInt("ServeMeterY", 500);
-        movie->SetInt("toggleServeMeter", 1);
-        movie->SetInt("spinalpha", 1);
-
-        const TrainingPlayerView* player = GetActivePlayer();
-        movie->SetInt("ServeMeterscale", 90);
-        movie->SetInt("playersSpin", static_cast<int>(player->m_spin));
-        movie->SetInt("SpinWheelSpeed", static_cast<int>(player->m_spinWheelSpeed));
-    } else if (hideDelay > 0.0f) {
-        m_serveMeterTimer = hideDelay;
-    } else {
-        m_serveMeterTimer = 0.0f;
-        movie->SetInt("toggleServeMeter", 0);
-    }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // hudFrontEnd
@@ -105,69 +21,5 @@ hudFrontEnd::~hudFrontEnd() {
     }
     if (m_array124Capacity != 0) {
         ::operator delete(m_pArray124);
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Not HUD code: this belongs with rage::mfAnimationController in src/anim.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/* ── External dependencies for network cleanup ────────────────────────────── */
-
-/* RAGE cleanup function @ 0x8214C788 */
-extern void mfResource_Release(void* pObject);
-
-/* Network cleanup function @ 0x82115B40 */
-extern void mfResource_Free(void* pObject, int mode);
-
-/* Vtable for rage::mfAnimationController @ 0x8205A054 */
-extern void* g_vtable_mfAnimationController;  /* @ 0x8205A054 */
-
-
-/* ═══════════════════════════════════════════════════════════════════════════
- * mfAnimationController_DestroyBody @ 0x822DF5D8 | size: 0x5c (92 bytes)
- *
- * Network object cleanup/destructor function.
- *
- * This function performs cleanup operations on a network object, setting its
- * vtable and calling cleanup functions on embedded objects.
- *
- * Network object layout (partial):
- *   +0x00 (0)    m_vtable      - Vtable pointer
- *   +0x04 (4)    m_embedded    - Embedded object requiring cleanup
- *   +0x1C (28)   m_pResource   - Resource pointer (at embedded+24)
- *   +0x22 (34)   m_flags       - Status flags (at embedded+30)
- *
- * Algorithm:
- *   1. Set vtable to mfAnimationController
- *   2. Call mfResource_Release on embedded object at offset +4
- *   3. If flags at embedded+30 are non-zero:
- *      a. Check if resource pointer at embedded+24 is non-null
- *      b. If so, call mfResource_Free with mode 3 to clean up resource
- * ═══════════════════════════════════════════════════════════════════════════ */
-void mfAnimationController_DestroyBody(void* pThis)
-{
-    uint8_t* netObj = (uint8_t*)pThis;
-
-    /* Set vtable pointer */
-    *(void**)netObj = &g_vtable_mfAnimationController;
-
-    /* Get pointer to embedded object at offset +4 */
-    void* pEmbedded = netObj + 4;
-
-    /* Call RAGE cleanup on embedded object */
-    mfResource_Release(pEmbedded);
-
-    /* Check flags at embedded+30 */
-    uint16_t flags = *(uint16_t*)((uint8_t*)pEmbedded + 30);
-
-    if (flags != 0) {
-        /* Load resource pointer from embedded+24 */
-        void* pResource = *(void**)((uint8_t*)pEmbedded + 24);
-
-        if (pResource != nullptr) {
-            /* Clean up resource with mode 3 */
-            mfResource_Free(pResource, 3);
-        }
     }
 }
