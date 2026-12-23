@@ -88,6 +88,12 @@ struct netDataBlock {
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // @ 0x82390598
 
+    void Clear() {
+        m_tag = 0;
+        m_byteCount = 0;
+        m_readPosition = -1;
+    }
+
     // Access to the bytes, also inlined in the original. The bytes keep the order
     // of the machine; the original has no other kind of machine to talk to.
     void AppendBytes(const void* bytes, int16_t count) {
@@ -229,21 +235,23 @@ struct netRoundRobinData {
         void Reset(int8_t index);
 
         int8_t  m_index;                    // +0x00  0..7, -1 when unused
-        int8_t  m_unk01[2];                 // +0x01
+        int8_t  m_unk01[2];                 // +0x01  [1] is 0 for the winner at the end
         uint8_t m_unk03[6];                 // +0x03
         uint8_t m_flags;                    // +0x09  only bit 7 is cleared at first
     };
 
     netRoundRobinData();                    // @ 0x8220FC20
     ~netRoundRobinData();                   // @ 0x822100E0
+    int32_t GetWinner() const;              // @ 0x82210E48  index of the winner, -1 for a tie or before the end
 
     Match   m_matches[kMatchCount];         // +0x000
     Player  m_players[kPlayerCount];        // +0x348
-    int32_t m_unk398 = 4;                   // +0x398
-    int32_t m_unk39C = -1;                  // +0x39C
+    int32_t m_unk398 = 4;                   // +0x398  number of players that GetWinner looks at
+    int32_t m_unk39C = -1;                  // +0x39C  one more than the last value of m_unk3A4
     int32_t m_unk3A0 = -1;                  // +0x3A0
     int32_t m_unk3A4 = -1;                  // +0x3A4
-    int32_t m_unk3A8;                       // +0x3A8  not initialised
+    uint8_t m_unk3A8;                       // +0x3A8  not initialised; set when the last step is over
+    uint8_t m_unk3A9[3];                    // +0x3A9  not initialised
     int32_t m_unk3AC = 9;                   // +0x3AC
 };
 static_assert(sizeof(netRoundRobinData) == 0x3B0, "wrong netRoundRobinData layout");

@@ -3,7 +3,8 @@
  * Vtable 0x82058494. Fields are read through phBoundGeometryLayout.
  *
  * The point, segment and sphere tests are in ph_bound_geometry_tests.cpp.
- * TODO: slots 28..31, 36, 38 and 39 are not decompiled.
+ * The contacts are in ph_bound_geometry_impacts.cpp, ph_bound_geometry_capsule.cpp
+ * and ph_mesh_cuts.cpp, the loader in ph_bound_geometry_load.cpp.
  */
 
 #include "ph_bound_geometry.hpp"
@@ -12,7 +13,7 @@
 
 static const int32_t kNoCurrentMaterial = -1;
 
-extern uint32_t g_phDebugFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
+extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 void phCollisionPairArrayInit(void* polygon);                             // @ 0x8221FD78, resets one phPolygonLayout
@@ -36,8 +37,8 @@ void phBoundGeometry_Constructor(void* self) {
     bound->m_isCulled = 0;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
     bound->m_pListedPolygons = 0;
-    bound->m_unk8C = 0xFFFFFFFF;
-    bound->m_unk90 = 0;
+    bound->m_listedVertexCount = 0xFFFFFFFF;
+    bound->m_pListedVertices = 0;
     bound->m_vertexCount = 0;
     bound->m_polygonCount = 0;
     bound->m_pMaterials = 0;
@@ -57,8 +58,8 @@ void ph_ctor_FFD8(void* self, void* resource) {
     bound->m_pVtable = 0x82058DD4;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
     bound->m_pListedPolygons = 0;
-    bound->m_unk8C = 0xFFFFFFFF;
-    bound->m_unk90 = 0;
+    bound->m_listedVertexCount = 0xFFFFFFFF;
+    bound->m_pListedVertices = 0;
     for (uint32_t offset = 0x70; offset <= 0x7C; offset += 4) {
         ph_AdvanceSegmentedPtr(resource, static_cast<uint8_t*>(self) + offset);
     }
@@ -186,7 +187,7 @@ int phBoundGeometry_GetMaterialIndexFromPartIndex(const void* self, int partInde
         return phPolygon_GetMaterialIndex(&phGuestPtr<const phPolygonLayout>(bound->m_pPolygons)[partIndex]);
     }
 
-    if (g_phDebugFlags & 0x200) {
+    if (g_phCollisionFlags & 0x200) {
         nop_8240E6D0("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
         nop_8240E6D0("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
@@ -253,6 +254,16 @@ void phBoundGeometry::Destructor(int shouldFree) {
     if (shouldFree & 1) {
         rage_free(this);
     }
+}
+
+/** Slot 0 of rage::phBoundGeomCullable @ 0x822BB2D8 | size: 0x5C. Bit 0 of `flags` frees the memory. */
+void* phBoundGeomCullable_Delete(void* self, uint32_t flags) {
+    phLayout<phBoundLayout>(self)->m_pVtable = 0x82058E7C;
+    phBoundGeometry_Destruct(self);
+    if ((flags & 1) != 0) {
+        rage_free(self);
+    }
+    return self;
 }
 
 /** @ 0x82228C58 | size: 0xC. Does not read `this`; returns the object the material selectors call. */
@@ -324,21 +335,66 @@ bool phBoundGeometry::CallVTableSlot37() {
 
 } // namespace rage
 
-// ── Neighbours ──────────────────────────────────────────────────────────────
+// ── Centre ──────────────────────────────────────────────────────────────────
 
-bool rage_FreeResourceMemory(void* block);  // @ 0x820F90D0  frees a block of a resource; false for other blocks
+/** Mean of the corners of a polygon. */
+static phVec4 PolygonMiddle(const phPolygonLayout& polygon, const phVec4* vertices) {
+    phVec4 sum = vertices[polygon.m_vertex[0]] + vertices[polygon.m_vertex[1]] + vertices[polygon.m_vertex[2]];
+    if (phPolygonLayout_VertexCount(polygon) == 3) {
+        return sum * 0.33333334f;
+    }
+    return (sum + vertices[polygon.m_vertex[3]]) * 0.25f;
+}
+
+static bool HasOpenEdge(const phPolygonLayout& polygon) {
+    const uint16_t kNone = 0xFFFF;
+    return polygon.m_neighbour[0] == kNone || polygon.m_neighbour[1] == kNone || polygon.m_neighbour[2] == kNone ||
+           (polygon.m_vertex[3] != 0 && polygon.m_neighbour[3] == kNone);
+}
+
+/**
+ * Slot 38 @ 0x822B94D0 | size: 0x448
+ *
+ * Centre of the volume of a closed mesh, or of the surface of an open one. The
+ * original looks for open edges at every second polygon only. A quad counts as a
+ * pyramid over the mean of its corners.
+ */
+void phBoundGeometry_CalculateCentre(const void* self, phVec4* outCentre) {
+    const phBoundGeometryLayout* mesh = phLayout<phBoundGeometryLayout>(self);
+    const phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(mesh->m_pPolygons);
+    const phVec4* vertices = phGuestPtr<phVec4>(mesh->m_pVertices);
+    const int count = static_cast<int>(mesh->m_polygonCount);
+
+    bool isOpen = false;
+    for (int i = 0; i < count && !isOpen; i += 2) {
+        isOpen = HasOpenEdge(polygons[i]);
+    }
+
+    *outCentre = {0.0f, 0.0f, 0.0f, 0.0f};
+    float total = 0.0f;
+    for (int i = 0; i < count; i++) {
+        const phPolygonLayout& polygon = polygons[i];
+        phVec4 middle = PolygonMiddle(polygon, vertices);
+        float weight = polygon.m_area;
+        if (!isOpen) {
+            // Pyramid from the origin: its centre is at 3/4 of the way, its volume a third of this weight.
+            middle = middle * 0.75f;
+            weight *= phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]);
+        }
+        *outCentre = *outCentre + middle * weight;
+        total += weight;
+    }
+    *outCentre = *outCentre * (1.0f / total);
+    outCentre->w = 0.0f;
+}
+
+// ── Neighbours ──────────────────────────────────────────────────────────────
 
 /** Entry of the list of polygons that use a vertex. */
 struct PolygonUse {
     uint32_t m_polygon;  // +0x00
     uint32_t m_pNext;    // +0x04  PolygonUse
 };
-
-static void FreeToHeap(uint32_t block) {
-    if (!rage_FreeResourceMemory(phGuestPtr(block))) {
-        phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
-    }
-}
 
 /**
  * phBoundGeometry_FindNeighbours @ 0x822B02A0 | size: 0x3F0
@@ -412,11 +468,11 @@ void phBoundGeometry_FindNeighbours(void* self, const char* fileName) {
     for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
         for (uint32_t address = usesOfVertex[i]; address != 0;) {
             const uint32_t next = phGuestPtr<PolygonUse>(address)->m_pNext;
-            FreeToHeap(address);
+            phHeap_Free(address);
             address = next;
         }
     }
     if (usesOfVertex != nullptr) {
-        FreeToHeap(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
+        phHeap_Free(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
     }
 }

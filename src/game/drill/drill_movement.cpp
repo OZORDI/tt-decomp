@@ -9,7 +9,6 @@
 namespace {
 
 const float kTargetMargin = 0.05f;      // @ 0x820290F0  between a target and the edge of its area
-const float kCountdown[] = {5.0f, 4.0f, 3.0f, 2.0f, 1.0f};
 
 /** Position of the player in training. */
 const float* PlayerPosition() {

@@ -8,14 +8,14 @@
 
 #include <string.h>
 
+int phBoundComposite_CountParts(const void* bound);  // number of parts @ 0x8228E750
+
 namespace rage {
 
 extern "C" {
 void rage_14F0(void* simulator);  // destructor body @ 0x822C14F0
 extern "C" void rage_free(void* memory);
 }
-
-extern int phBoundComposite_E750(void* bound);  // number of parts @ 0x8228E750
 
 namespace {
 
@@ -210,7 +210,7 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, phInst** insta
         int partCount = 1;
         void* bound = PointerAt(PointerAt(inst, 4), 0xC);
         if (FieldAt<uint8_t>(bound, 4) == kBoundTypeComposite) {
-            partCount = phBoundComposite_E750(bound);
+            partCount = phBoundComposite_CountParts(bound);
             if (partCount > kMaxBreakableParts) {
                 partCount = kMaxBreakableParts;
             }

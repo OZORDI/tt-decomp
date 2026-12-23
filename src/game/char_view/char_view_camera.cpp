@@ -15,9 +15,6 @@ extern float lbl_825CAEB8[];        // @ 0x825CAEB8  frame timer; [2] is the ste
 extern void* g_pShell;              // @ 0x825EAB30  also holds the display settings
 extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
-// Registers a field for the XML reader; type 1 is a bool, 6 a float. @ 0x82177B60
-extern "C" void RegisterTuningField(void* pParser, int type, const char* pName, void* pField, int unk1,
-                                    int unk0);
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 extern void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
 
@@ -48,7 +45,8 @@ struct SoundManagerView {
 
 /** The upper limit wins if the limits are the wrong way round. */
 float Clamp(float value, float minimum, float maximum) {
-    return std::min(std::max(value, minimum), maximum);
+    const float raised = value >= minimum ? value : minimum;
+    return raised >= maximum ? maximum : raised;
 }
 
 float Lerp(float from, float to, float t) {
@@ -84,53 +82,9 @@ float LimitSpeed(float speed, float maxSpeed, float position, float slowZone) {
 
 /** charViewCS::charViewCS @ 0x8216BC48 | size: 0xD8 */
 charViewCS::charViewCS() {
-    // Values of the base constructor @ 0x8216D9B8, which camBaseCS does not set.
-    m_matrix = {};
-    m_matrix.m_aRows[0].x = m_matrix.m_aRows[1].y = m_matrix.m_aRows[2].z = 1.0f;
-    m_matrix50 = m_matrix;
-    m_unk9C = 1.2f;
-    m_blendGoal = 1.0f;
-    m_fieldOfView = 65.0f;
-    m_nearClip = 0.25f;
-    m_farClip = 150.0f;
-
+    m_isTimeWarpIgnored = true;
     audControl_SetGroup(&m_sound, static_cast<SoundManagerView*>(g_pAudioManager)->m_pUnk38);
     m_sound.SetSound("HUD:CHARVIEW_CAMERA_LP");
-}
-
-/** charViewCS::RegisterFields @ 0x8216DBB8 | size: 0xF4 */
-void charViewCS::RegisterFields(void* pParser) {
-    RegisterTuningField(pParser, 6, "BlendTime", &m_unk9C, 1, 0);
-    RegisterTuningField(pParser, 6, "BlendGoal", &m_blendGoal, 1, 0);
-    RegisterTuningField(pParser, 6, "CameraFOV", &m_fieldOfView, 1, 0);
-    RegisterTuningField(pParser, 6, "CameraNear", &m_nearClip, 1, 0);
-    RegisterTuningField(pParser, 6, "CameraFar", &m_farClip, 1, 0);
-    RegisterTuningField(pParser, 1, "IgnoreTimeWarp", &m_isTimeWarpIgnored, 1, 0);
-}
-
-/** charViewCS::PostLoad @ 0x8216DCB0, a jump to 0x8216DB10 (size 0x74) */
-void charViewCS::PostLoad() {
-    if (m_pViewport != nullptr) {
-        m_pViewport->SetPerspective(
-            m_fieldOfView, GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell)),
-            m_nearClip, m_farClip);
-    }
-}
-
-/** charViewCS::GetDirectory @ 0x8216DB00 */
-const char* charViewCS::GetDirectory() const {
-    return "tune/camera";
-}
-
-/** charViewCS::GetFileType @ 0x82177840 */
-const char* charViewCS::GetFileType() const {
-    return "parFileIO";
-}
-
-/** charViewCS::Translate @ 0x8216DB88 | size: 0x2C */
-void charViewCS::Translate(const rage::cmVec4* pOffset) {
-    m_matrix.m_aRows[3] = m_matrix.m_aRows[3] + *pOffset;
-    m_matrix50.m_aRows[3] = m_matrix50.m_aRows[3] + *pOffset;
 }
 
 float charViewCS::GetTimeStep() const {
@@ -162,20 +116,20 @@ void charViewCS::ReadController(int controller) {
 
     const float rotation = -ReadStick(input.m_rotationStick, deadZone);
     if (rotation != 0.0f) {
-        Accelerate(rotation, CHAR_VIEW_ROTATION);
+        Accelerate(CHAR_VIEW_ROTATION, rotation);
     }
     const float zoom = ReadStick(input.m_zoomStick, deadZone);
     if (zoom != 0.0f) {
-        Accelerate(zoom, CHAR_VIEW_ZOOM);
+        Accelerate(CHAR_VIEW_ZOOM, zoom);
     }
     const float height = -ReadStick(input.m_heightStick, deadZone);
     if (height != 0.0f) {
-        Accelerate(height, CHAR_VIEW_HEIGHT);
+        Accelerate(CHAR_VIEW_HEIGHT, height);
     }
 }
 
 /** charViewCS::Accelerate @ 0x8216C100 | size: 0x78 */
-void charViewCS::Accelerate(float input, int axis) {
+void charViewCS::Accelerate(int axis, float input) {
     const CharViewAxis& settings = m_pSettings->m_axes[axis];
     const float speed = settings.m_acceleration * GetTimeStep() * input + m_speeds[axis];
     m_speeds[axis] = Clamp(speed, -settings.m_maxSpeed, settings.m_maxSpeed);

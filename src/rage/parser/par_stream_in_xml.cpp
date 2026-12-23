@@ -1,9 +1,6 @@
 /**
  * par_stream_in_xml.cpp — reads elements from an XML file
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * TODO: Match (0x824197B8), ReadPattern (0x82419920), ReadDataBlock (0x8241A3A0) and ReadTag
- * (0x8241A8E8) are not here yet.
  */
 
 #include <cstdlib>
@@ -116,6 +113,49 @@ int parStreamInXml::ReadTextChar() {
         return ENTITY + '"';
     }
     return ENTITY + (strcmp(name, "amp") == 0 ? '&' : '?');
+}
+
+/** rage::parStreamInXml::Match @ 0x824197B8 | size: 0xD4 — a different text is not consumed. */
+bool parStreamInXml::Match(const char* text, bool consume) {
+    int count = 0;
+    for (; text[count] != '\0'; ++count) {
+        const int character = ReadChar();
+        if (character != text[count]) {
+            UnreadChar(character);
+            Unread(text, count);
+            return false;
+        }
+    }
+    if (!consume) {
+        Unread(text, count);
+    }
+    return true;
+}
+
+/**
+ * rage::parStreamInXml::ReadPattern @ 0x82419920 | size: 0xC8
+ *
+ * In the pattern 's' stands for white space, 'S' for white space and comments, and 'w' for a name.
+ * Every other character stands for one character, which is not checked.
+ */
+bool parStreamInXml::ReadPattern(const char* pattern, char* word) {
+    for (; *pattern != '\0'; ++pattern) {
+        switch (*pattern) {
+            case 's':
+                SkipSpace(false, nullptr, -1);
+                break;
+            case 'S':
+                SkipSpace(true, nullptr, -1);
+                break;
+            case 'w':
+                ReadWord(word);
+                break;
+            default:
+                ReadChar();
+                break;
+        }
+    }
+    return true;
 }
 
 /** rage::parStreamInXml::MatchChar @ 0x82419890 | size: 0x90 — another character is not consumed. */
@@ -292,6 +332,146 @@ int parStreamInXml::ReadUtf16(uint16_t* buffer, int count) {
         }
     }
     return i;
+}
+
+/** Reads numbers up to the next tag and returns how many. Written out for each type by the original. */
+template <class Store> int parStreamInXml::ReadNumbers(int count, Store store) {
+    int i = 0;
+    for (; i < count; ++i) {
+        SkipSpace(false, nullptr, -1);
+        if (MatchChar('<', false)) {
+            m_hasMoreData = false;
+            break;
+        }
+        char word[NAME_SIZE];
+        ReadWord(word);
+        store(i, word);
+    }
+    return i;
+}
+
+/**
+ * rage::parStreamInXml::ReadDataBlock @ 0x8241A3A0 | size: 0x544
+ *
+ * Returns the number of bytes, or -1 for CONTENT_RAW_XML. m_hasMoreData tells if the end tag was not
+ * reached. Text loses one character at the end of each full block, and at the end of the file there
+ * is always more data.
+ */
+int parStreamInXml::ReadDataBlock(char* buffer, int size, Content content) {
+    m_hasMoreData = true;
+    const uint32_t byteCount = static_cast<uint32_t>(size);
+
+    switch (content) {
+        case CONTENT_NONE:
+        case CONTENT_ASCII: {
+            int count = 0;
+            int character = ReadTextChar();
+            while (character != END_OF_FILE && character != '<' && count < size - 1) {
+                buffer[count++] = static_cast<char>(character);
+                character = ReadTextChar();
+            }
+            buffer[count] = '\0';
+            if (character == '<') {
+                UnreadChar('<');
+                m_hasMoreData = false;
+            }
+            return count;
+        }
+        case CONTENT_UTF16:
+            return ReadUtf16(reinterpret_cast<uint16_t*>(buffer), static_cast<int>(byteCount / 2)) * 2;
+        case CONTENT_BINARY:
+            return ReadBase64(buffer, size);
+        case CONTENT_INT_ARRAY: {
+            int32_t* const values = reinterpret_cast<int32_t*>(buffer);
+            return ReadNumbers(static_cast<int>(byteCount / 4), [&](int i, const char* word) { values[i] = atoi(word); }) * 4;
+        }
+        case CONTENT_CHAR_ARRAY:
+            return ReadNumbers(size, [&](int i, const char* word) { buffer[i] = static_cast<char>(atoi(word)); });
+        case CONTENT_SHORT_ARRAY: {
+            int16_t* const values = reinterpret_cast<int16_t*>(buffer);
+            return ReadNumbers(static_cast<int>(byteCount / 2),
+                               [&](int i, const char* word) { values[i] = static_cast<int16_t>(atoi(word)); }) * 2;
+        }
+        case CONTENT_FLOAT_ARRAY: {
+            float* const values = reinterpret_cast<float*>(buffer);
+            return ReadNumbers(static_cast<int>(byteCount / 4),
+                               [&](int i, const char* word) { values[i] = static_cast<float>(atof(word)); }) * 4;
+        }
+        // An incomplete vector is not counted.
+        case CONTENT_VECTOR2_ARRAY:
+        case CONTENT_VECTOR3_ARRAY:
+        case CONTENT_VECTOR4_ARRAY: {
+            float* const values = reinterpret_cast<float*>(buffer);
+            const int components = static_cast<int>(content) - CONTENT_VECTOR2_ARRAY + 2;
+            const int stride = content == CONTENT_VECTOR2_ARRAY ? 2 : 4;
+            const int vectorCount = static_cast<int>(byteCount / (stride * sizeof(float)));
+            const int count = ReadNumbers(vectorCount * components, [&](int i, const char* word) {
+                values[i / components * stride + i % components] = static_cast<float>(atof(word));
+            });
+            return count / components * stride * static_cast<int>(sizeof(float));
+        }
+        default:
+            return -1;
+    }
+}
+
+/**
+ * rage::parStreamInXml::ReadTag @ 0x8241A8E8 | size: 0x310
+ *
+ * Reads a tag with its attributes. Returns true if the element is complete with it. At an end tag it
+ * returns true and reads nothing. The attribute "v" is the version; a version without a point is used
+ * for both numbers.
+ */
+bool parStreamInXml::ReadTag(parElement& element) {
+    element.Reset();
+    if (Match("</", false)) {
+        return true;
+    }
+
+    char attributeName[0x40];
+    ReadPattern("S<", attributeName);
+    char elementName[0x40];
+    ReadWord(elementName);
+    element.SetName(elementName, true);
+    SkipSpace(false, nullptr, -1);
+
+    m_base64Rest = 0;
+    m_base64RestCount = 0;
+    m_content = CONTENT_NONE;
+    while (!MatchChar('>', false) && !Match("/>", false)) {
+        char text[0x400];
+        char word[0x40];
+        ReadWord(attributeName);
+        ReadPattern("s=s", word);
+        int length = 0;
+        const int quote = ReadTextChar();
+        for (int character = ReadTextChar(); character > 0 && character != quote; character = ReadTextChar()) {
+            text[length++] = static_cast<char>(character);
+        }
+        text[length] = '\0';
+
+        if (strcmp(attributeName, "content") == 0) {
+            m_content = FindContent(text);
+        }
+        if (strcmp(attributeName, "v") == 0) {
+            const char* minor = text;
+            for (char* character = text; *character != '\0'; ++character) {
+                if (*character == '.') {
+                    *character = '\0';
+                    minor = character + 1;
+                }
+            }
+            element.m_version = parVersion(atoi(text), atoi(minor));
+        } else {
+            element.AddAttribute(attributeName, text, true, true);
+        }
+        SkipSpace(false, nullptr, -1);
+    }
+
+    if (element.GetAttributeCount() > 4) {
+        element.SortAttributes();
+    }
+    return !MatchChar('>', true) && Match("/>", true);
 }
 
 /** rage::parStreamInXml::ReadBeginElement @ 0x8241ABF8 | size: 0x44 */

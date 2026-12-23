@@ -613,6 +613,27 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
 }
 
 
+extern void* g_pScreenCaptureMgr;   /* @ 0x8271A344 */
+extern void* g_pongMatchTiming;     /* @ 0x8271A2E8 */
+extern void  pg_FDF0_fw(void* pTiming);    /* @ 0x821DFDF0 */
+
+/** gameLoop_UpdateTiming @ 0x822BDC38 | size: 0x44 (vtable slot 16) */
+void gameLoop_UpdateTiming(gameLoop* pLoop)
+{
+    const uint8_t isCapturing = ((const uint8_t*)g_pScreenCaptureMgr)[0x18];
+    if (pLoop->m_bSkipRender == 0 && isCapturing == 0) {
+        pg_FDF0_fw(g_pongMatchTiming);
+    }
+}
+
+/** gameLoop_CallSlot20 @ 0x822C1B10 | size: 0x10 (vtable slot 19) */
+void gameLoop_CallSlot20(gameLoop* pLoop)
+{
+    typedef void (*LoopMethod)(gameLoop*);
+    ((LoopMethod*)pLoop->vtable)[20](pLoop);
+}
+
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * gameLoop_Shutdown_94B8 @ 0x822294B8 | size: 0x17C
  *
@@ -623,7 +644,7 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
  *        else → rage_free.
  *   3. Null SDA audio globals (+25444, +25436), load +25448,
  *      null +25440, free loaded +25448 ptr, null +25448.
- *   5. fsmMachine_Stop — full audio system teardown.
+ *   5. fsmMachine_Stop — destroys the states of the loop.
  *   6. Destroy physics world at g_pCtxManager via VCALL slot 0.
  *   7. Shutdown hsmContext at +24 via VCALL slot 6.
  *   8. Conditional grcDevice shutdown (FA58 or alt 40D0).
@@ -640,8 +661,7 @@ extern void* g_audio_unknown_25436; /* SDA+25436 @ 0x8260635C */
 extern void* g_audio_unknown_25440; /* SDA+25440 @ 0x82606360 */
 extern void* g_audio_config_ptr;    /* SDA+25448 @ 0x82606368 */
 
-/* Audio system shutdown — destroys active device, iterates channel array
- * calling vtable[2] (Close), then calls vtable[9] (Reset). @ 0x822229C0 */
+/* Leaves the current state and destroys all of them, see fsm_machine.cpp. @ 0x822229C0 */
 extern void fsmMachine_Stop(gameLoop* pLoop);
 
 /* GRC device shutdown variants. */
@@ -702,7 +722,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
     }
     g_audio_config_ptr = NULL;  /* SDA+25448 */
 
-    /* 5. Full audio system shutdown. */
+    /* 5. Destroy the states. */
     fsmMachine_Stop(pLoop);
 
     /* 6. Destroy physics world if present (VCALL slot 0 with arg 1). */
@@ -765,7 +785,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
  *   6. Set default screen 1280×720, apply the options "width" and "height".
  *   7. Query XGetVideoMode for hi-def / widescreen detection.
  *   8. Compute truncated refresh rate → m_fRefreshRate (+520).
- *   9. Allocate pongPostEffects → g_pPostEffects (SDA+25556).
+ *   9. Create the pongPostEffects → g_renderContext (0x826063D4).
  *  10. Create display device via rage_obj_factory → grcDisplay (84 bytes).
  *  11. Display-mode matching loop → m_nDisplayModeIdx (+512).
  *  12. Allocate physics world container (64 bytes) → g_pPhysicsWorld (0x8271A358).
@@ -807,12 +827,9 @@ extern void rage_InitializeNetSystem(void);  /* rage::InitializeNetSystem @ 0x82
  * Slot 1 = allocate(size, alignment). */
 extern void* g_pAllocator;  /* SDA+0 @ 0x82600000 — points to allocator table */
 
-/* pongPostEffects constructor — initialises post-processing effect chain
- * (bloom, color grading, etc.) in pre-allocated memory. @ 0x8213F160 */
-extern void* pongPostEffects_Create(void* pMem);
-
-/* Post-effects singleton @ 0x826063D4 */
-extern void* g_pPostEffects;
+/* A new pongPostEffects, see game/pong_post_effects.hpp. */
+extern void* pongPostEffects_Create(void);
+extern void* g_renderContext;  /* @ 0x826063D4 */
 
 /* Render config check for post-render enable @ 0x825CB720 (+4). */
 extern uint8_t g_postRenderConfig[8]; /* lbl_825CB720 */
@@ -883,8 +900,7 @@ extern void rage_RenderDebugOverlay(void);  /* @ 0x82228C68 */
 /* Callback store location @ 0x825C2AD8 */
 extern void* g_configCallback;
 
-/* Audio system configure — resets state index, calls vtable[8] (Reset),
- * iterates channels calling vtable[1] (Configure), then vtable[3]. @ 0x82222930 */
+/* Creates the states and enters the first one, see fsm_machine.cpp. @ 0x82222930 */
 extern void fsmMachine_Start(gameLoop* pLoop, void* pConfig);
 
 /* Non-widescreen init config @ 0x825EB900. */
@@ -989,18 +1005,8 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     g_initStateFlag = 0;
     grmShaderPreset_AllocArray(*(uint32_t*)(pCfg + 32));
 
-    /* 9. Allocate pongPostEffects (512 bytes, align 16). */
-    sysMemAllocator_InitMainThread();
-    {
-        rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
-        void* pFxMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 512, 16);
-
-        if (pFxMem != NULL) {
-            g_pPostEffects = pongPostEffects_Create(pFxMem);
-        } else {
-            g_pPostEffects = NULL;
-        }
-    }
+    /* 9. Create the post effects. */
+    g_renderContext = pongPostEffects_Create();
 
     /* Enable post-render if render config flag is set. */
     {
@@ -1154,7 +1160,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
     }
 
-    /* 15. Configure audio system. */
+    /* 15. Create the states. */
     fsmMachine_Start(pLoop, pConfig);
 
     /* 16. Store config+20 to m_nUnknown504 on vtable slot 6 success. */

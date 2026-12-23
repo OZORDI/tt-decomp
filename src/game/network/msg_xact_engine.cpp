@@ -234,6 +234,14 @@ int32_t Engine::Random(int32_t minimum, int32_t maximum) {
     return static_cast<int32_t>(value % range) + minimum;
 }
 
+/**
+ * Engine::RandomUnsigned @ 0x82447C78 | size: 0x68
+ * Uniform integer in [minimum, maximum].
+ */
+uint32_t Engine::RandomUnsigned(uint32_t minimum, uint32_t maximum) {
+    return minimum == maximum ? minimum : NextRandom(&m_random) % (maximum - minimum + 1) + minimum;
+}
+
 // ── engine ──────────────────────────────────────────────────────────────────
 
 /**
@@ -427,6 +435,16 @@ void PostNotification(Engine* engine, Notification notification) {
 }
 
 // ── fades ───────────────────────────────────────────────────────────────────
+
+/** Fade::ConstructBase @ 0x82453A08 | size: 0x30 */
+void Fade::ConstructBase() {
+    m_vtable = 0x82004A94;
+    m_gain = 1.0f;
+    m_position = 1.0f;
+    m_duration = 0;
+    m_curve = 0;
+    m_direction = kIdle;
+}
 
 /** Fade::DestroyBase @ 0x82453A38 | size: 0x10 */
 void Fade::DestroyBase() {

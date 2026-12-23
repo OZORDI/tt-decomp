@@ -8,6 +8,9 @@
 
 #include "snSessionStates_internal.hpp"
 
+#include <cstdio>
+#include <cstring>
+
 namespace rage {
 
 /**
@@ -21,6 +24,56 @@ void hsmEvent_Init(hsmEventData* event) {
     event->m_pVtable = GuestVtable(VTBL_SN_EVENT);
     event->m_nEventParam1 = 0;
     event->m_nEventParam2 = 0;
+}
+
+/** Slot 2 of a state that has no name of its own @ 0x823ED280 | size: 0xC */
+const char* hsmState_GetName(const hsmStateBase* /*state*/) {
+    return "**NONAME**";
+}
+
+/**
+ * hsmState_GetPath @ 0x823ED290 | size: 0xF8
+ *
+ * Slot 3: writes the names of the state and of all its parents, the outermost
+ * first, with dots between them. Returns the buffer.
+ */
+char* hsmState_GetPath(hsmStateBase* state, char* buffer, int32_t size) {
+    using GetNameFn = const char* (*)(hsmStateBase*);
+    using GetPathFn = char* (*)(hsmStateBase*, char*, int32_t);
+    const auto getName = reinterpret_cast<GetNameFn>(state->m_pVtable[2]);
+
+    hsmStateBase* const parent = state->m_pParent;
+    if (parent != nullptr) {
+        reinterpret_cast<GetPathFn>(parent->m_pVtable[3])(parent, buffer, size);
+        const int32_t length = static_cast<int32_t>(std::strlen(buffer));
+        if (length < size) {
+            std::snprintf(buffer + length, size - length, ".%s", getName(state));
+        }
+        return buffer;
+    }
+
+    const char* name = getName(state);
+    char* out = buffer;
+    for (int32_t left = size - 1; left > 0 && *name != '\0'; --left) {
+        *out++ = *name++;
+    }
+    *out = '\0';
+    return buffer;
+}
+
+/** hsmState_Reset @ 0x823E8D58 | size: 0x50 — slot 4: calls slot 6 and clears all links. */
+void hsmState_Reset(hsmStateBase* state) {
+    reinterpret_cast<void (*)(hsmStateBase*)>(state->m_pVtable[6])(state);
+    state->m_pSession = nullptr;
+    state->m_pSelf = nullptr;
+    hsmStateBase_Reset(state);
+}
+
+/** hsmStateBase_Reset @ 0x823ED388 | size: 0x14 — slot 4 of the base class, inlined above. */
+void hsmStateBase_Reset(hsmStateBase* state) {
+    state->m_pSessionCtx = nullptr;
+    state->m_pParent = nullptr;
+    state->m_field_0x0C = nullptr;
 }
 
 /**

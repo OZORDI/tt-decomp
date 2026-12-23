@@ -7,53 +7,91 @@
 
 #include <cstdint>
 
-/** One condition of a pattern. The four functions that build the patterns fill in m_function. */
-struct gdPatternCondition {
-    uint32_t m_function;     // +0x00  guest address, see pong_camera_conditions.hpp
-    uint32_t m_unk04;        // +0x04  guest address of a function that does nothing (0x8240E6D0)
-    uint32_t m_callback[4];  // +0x08  a callback object; by default it calls the same function
-};
-static_assert(sizeof(gdPatternCondition) == 24, "gdPatternCondition size");
+#include "pong_camera_conditions.hpp"
 
-/**
- * gdPatternSet — vtable @ 0x8204911C.
- *
- * The conditions have to be met one after the other. 0x821F9A28 tests them.
- */
+/** A callback object. Nothing calls the ones of the patterns. */
+struct gdPatternCallback {
+    void (*m_pfnFunction)();                             // +0x00
+    uint32_t m_unk04;                                    // +0x04
+    uint32_t m_unk08;                                    // +0x08
+    void (*m_pfnInvoke)(gdPatternCallback* pCallback);   // +0x0C
+};
+
+/** One condition of a pattern. */
+struct gdPatternCondition {
+    CameraConditionFn* m_pCondition;  // +0x00
+    void (*m_pUnk04)();               // +0x04  a function that does nothing (0x8240E6D0)
+    gdPatternCallback  m_callback;    // +0x08  by default it calls the same function
+};
+
+/** gdPatternSet — vtable @ 0x8204911C. A pattern: conditions that are tested against the events of the match. */
 class gdPatternSet {
 public:
-    gdPatternSet(const char* pName, bool unk20, uint32_t unk24)
-        : m_pName(pName), m_unk20(unk20), m_unk24(unk24) {}
-    virtual ~gdPatternSet();                                  // [0] @ 0x821F9920, body 0x821F9970
+    /** What the pattern waits for in the view of the camera. */
+    enum ViewEvent : uint32_t {
+        kNoViewEvent = 0,
+        kEnteringView = 1,
+        kExitingView = 2,
+    };
 
-    void AddCondition(gdPatternCondition condition);          // @ 0x821F99D0
+    gdPatternSet(const char* pName, bool needsAll, ViewEvent viewEvent)
+        : m_pName(pName), m_needsAll(needsAll), m_viewEvent(viewEvent) {}
+    virtual ~gdPatternSet() = default;                // [0] @ 0x821F9920, body 0x821F9970
 
-    // An array that grows by 16. The original is 8 bytes.
-    gdPatternCondition* m_pConditions = nullptr;  // +0x04
-    uint16_t            m_conditionCount = 0;     // +0x08
-    uint16_t            m_conditionCapacity = 0;  // +0x0A
-    float               m_unk0C = 0.0f;           // +0x0C
-    float               m_unk10 = 99999.0f;       // +0x10  this and the next two are set by the camera transition
-    float               m_unk14 = 0.0f;           // +0x14
-    float               m_unk18 = 0.0f;           // +0x18
-    const char*         m_pName;                  // +0x1C
-    bool                m_unk20;                  // +0x20
-    uint32_t            m_unk24;                  // +0x24
+    void AddCondition(gdPatternCondition condition);  // @ 0x821F99D0
+
+    /** Whether the conditions are met. The conditions move the time of the query. @ 0x821F9A28 */
+    bool Test(EventQuery* pQuery, void* pTimeline) const;
+
+    static constexpr float kNoOffset = 99999.0f;      // @ 0x82079B4C
+
+    /** An array that grows by 16. */
+    struct ConditionArray {
+        gdPatternCondition* m_pItems = nullptr;       // +0x00
+        uint16_t            m_count = 0;              // +0x04
+        uint16_t            m_capacity = 0;           // +0x06
+
+        ~ConditionArray() { delete[] m_pItems; }
+
+        /** Adds a condition for the caller to fill in. @ 0x8220B9B0 */
+        gdPatternCondition* Append();
+    };
+
+    ConditionArray      m_conditions;                 // +0x04
+    float               m_defaultOffset = 0.0f;       // +0x0C  how far ahead of the query the test starts
+    float               m_offset = kNoOffset;         // +0x10  replaces the default; the camera transition sets it
+    float               m_param = 0.0f;               // +0x14  third argument of the conditions
+    float               m_tolerance = 0.0f;           // +0x18  fourth argument of the conditions
+    const char*         m_pName;                      // +0x1C
+    bool                m_needsAll;                   // +0x20  false if one condition is enough
+    ViewEvent           m_viewEvent;                  // +0x24
 
 private:
-    gdPatternCondition* AppendCondition();        // @ 0x8220B9B0
+    float GetOffset() const { return m_offset < kNoOffset ? m_offset : m_defaultOffset; }
 };
 
-/** What owns the sets. Only the array is known. */
-struct gdPatternSetOwner {
-    uint32_t       m_unk00;
-    gdPatternSet** m_ppSets;    // +0x04
-    uint16_t       m_count;     // +0x08
-    uint16_t       m_capacity;  // +0x0A
+/** gdPatternBank — vtable @ 0x8203D22C, all the patterns. */
+class gdPatternBank {
+public:
+    virtual ~gdPatternBank();                         // [0] @ 0x821CAD70, body 0x821F9CD8
 
-    /** Adds a set without conditions. The float is not used. @ 0x821F9DE8 */
-    gdPatternSet* AddPatternSet(const char* pName, float unused, bool unk20, uint32_t unk24);
+    /** Adds a pattern without conditions. The float is not used. @ 0x821F9DE8 */
+    gdPatternSet* AddPatternSet(const char* pName, float unused, bool needsAll, gdPatternSet::ViewEvent viewEvent);
+
+    /** The pattern with this name, with its own offset, or null. @ 0x8220B928 */
+    gdPatternSet* Find(const char* pName) const;
+
+    // An array that grows by 16. The original is 8 bytes.
+    gdPatternSet** m_ppSets = nullptr;                // +0x04
+    uint16_t       m_setCount = 0;                    // +0x08
+    uint16_t       m_setCapacity = 0;                 // +0x0A
 };
 
 /** A condition whose callback does nothing. @ 0x821F3498 */
-gdPatternCondition MakePatternCondition(uint32_t function);
+gdPatternCondition MakePatternCondition(CameraConditionFn* pCondition);
+
+// The game data manager calls these to fill the bank.
+void AddPointPatterns(gdPatternBank* pBank);          // @ 0x821F9EA8
+void AddShotPatterns(gdPatternBank* pBank);           // @ 0x821FD648
+void AddCounterPatterns(gdPatternBank* pBank);        // @ 0x822024A0
+void AddViewPatterns(gdPatternBank* pBank);           // @ 0x82206D60

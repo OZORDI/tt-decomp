@@ -1,8 +1,6 @@
 /**
  * par_element.cpp — attributes and elements of the parser's trees
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * TODO: parElement::~parElement @ 0x82239100 is not here yet.
  */
 
 #include <algorithm>
@@ -123,6 +121,16 @@ const char* parAttribute::ToString(char* buffer) const {
             break;
     }
     return buffer;
+}
+
+/** rage::parElement::~parElement @ 0x82239100 | size: 0xD8 */
+parElement::~parElement() {
+    if ((m_flags & OWNS_NAME) != 0) {
+        rage_free(const_cast<char*>(m_name));
+    }
+    for (int i = 0; i < m_attributes.GetCount(); ++i) {
+        delete m_attributes[i];
+    }
 }
 
 /** rage::parElement::operator= @ 0x822391D8 | size: 0x238 */

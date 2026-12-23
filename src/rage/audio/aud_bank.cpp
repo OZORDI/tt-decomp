@@ -1,6 +1,8 @@
 /**
  * aud_bank.cpp — audBank and audBankMgr
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * std::string replaces the string class of the original (constructor from text @ 0x82162C68, size: 0x70).
  */
 #include "aud_bank.hpp"
 

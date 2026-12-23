@@ -93,8 +93,6 @@ void* physicsWorld_vtable[16] = {nullptr};
 namespace rage {
 
 uint8_t g_contextStack[128] = {};               // @ 0x82604C68
-void* g_currentGeometry = nullptr;              // @ 0x82606350
-uint32_t* g_iccProfilePtr = nullptr;            // @ 0x825EB1D0
 extern "C" uint32_t g_mmioStoredValue = 0;      // @ 0x825E7890
 extern "C" uint16_t g_phDefaultStatusId = 10;
 extern "C" void* g_phGlobalState = nullptr;     // @ 0x825E788C

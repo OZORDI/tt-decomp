@@ -23,6 +23,7 @@ extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage
 }
 
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0, through the jump at 0x820C0120
+extern "C" int32_t XAudioUnregisterRenderDriverClient(void* client);
 extern int32_t msgMsgSink_84C0_gen(void* object);   // compares the calling thread with +0x14 @ 0x824484C0
 extern int32_t ph_vt5CD8_15_D080(void* object, uint32_t flags, uint32_t operationSet);  // @ 0x8246D080
 extern "C" void phDemoWorld_67D0_g(void* allocator, void* memory, uint32_t allocationTag);  // @ 0x824667D0
@@ -455,4 +456,20 @@ extern "C" void aud_67E0(void* voice) {
         FieldAt<uint32_t>(voice, 0xB4) = 0;
     }
     atSingleton_0148_p39(SubObject(voice, 4));
+}
+
+/** aud_6A20_wrap_6A20 @ 0x82466A20 | size: 0x2C — the same as a deleting destructor that does not free the object */
+void aud_6A20_wrap_6A20(void* voice) {
+    aud_67E0(voice);
+}
+
+/** aud_1498 @ 0x82461498 | size: 0x6C — destructor of the object that registers with the audio hardware */
+void aud_1498(void* object) {
+    void* client = PointerAt(object, 0x10);
+    FieldAt<uint32_t>(object, 0x0) = 0x8200586C;
+    FieldAt<uint32_t>(object, 0x4) = 0x82005850;
+    if (client != nullptr && XAudioUnregisterRenderDriverClient(client) >= 0) {
+        FieldAt<uint32_t>(object, 0x10) = 0;
+    }
+    FieldAt<uint32_t>(object, 0x4) = kVtableReleased;
 }

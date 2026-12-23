@@ -83,7 +83,7 @@ void AckHandling::ReleaseAll() {
  * With 20 messages pending the original writes to a null packet. Here the
  * message is not remembered in that case.
  */
-void AckHandling::Add(const netCallback& onAcknowledged, uint16_t sequence) {
+void AckHandling::Add(const netCallback& onAcknowledged, const uint16_t& sequence) {
     Packet* packet = m_pool.Allocate();
     if (packet == nullptr) {
         return;

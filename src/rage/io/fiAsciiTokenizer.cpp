@@ -123,13 +123,13 @@ void fiAsciiTokenizer::SkipToken() {
 // Plain values
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** GetIntTrampoline @ 0x822E5E78 | size: 0x10 */
-int fiAsciiTokenizer::GetIntTrampoline() {
+/** GetByte @ 0x822E5E78 | size: 0x10 */
+int fiAsciiTokenizer::GetByte() {
     return GetInt();
 }
 
-/** vfn_3 @ 0x822E5E78 — shares slot 2's code. */
-int fiAsciiTokenizer::vfn_3() {
+/** GetShort @ 0x822E5E78 — shares slot 2's code. */
+int fiAsciiTokenizer::GetShort() {
     return GetInt();
 }
 
@@ -422,6 +422,38 @@ bool fiAsciiTokenizer::WriteStringPadded(const char* text, unsigned tabCount) {
 /** WriteString @ 0x822E6D00 | size: 0x18 */
 bool fiAsciiTokenizer::WriteString(const char* text) {
     return WriteStringPadded(text, 0);
+}
+
+/** fiAsciiTokenizer::Print @ 0x822E5D48 | size: 0x80 — the text may have up to 511 characters, which is not checked. */
+bool fiAsciiTokenizer::Print(const char* format, ...) {
+    m_lineState = kMidLine;
+    char text[512];
+    va_list arguments;
+    va_start(arguments, format);
+    std::vsprintf(text, format, arguments);
+    va_end(arguments);
+    return WriteStringPadded(text, 0);
+}
+
+/** fiAsciiTokenizer::PrintLine @ 0x822E5DC8 | size: 0xB0 — Print with the tabs before it and the end of the line. */
+bool fiAsciiTokenizer::PrintLine(const char* format, ...) {
+    WriteIndent();
+    char text[512];
+    va_list arguments;
+    va_start(arguments, format);
+    std::vsprintf(text, format, arguments);
+    va_end(arguments);
+    const bool isWritten = WriteStringPadded(text, 0);
+    WriteNewLine();
+    return isWritten;
+}
+
+bool fiAsciiTokenizer::WriteByte(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
+}
+
+bool fiAsciiTokenizer::WriteShort(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
 }
 
 } // namespace rage

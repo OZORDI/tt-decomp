@@ -9,6 +9,9 @@
 #pragma once
 
 #include "game/network/pong_net_message.hpp"
+#include "game/network/pong_network_helpers.hpp"
+
+struct SwingPlan;
 
 // ── ball hits ───────────────────────────────────────────────────────────────
 
@@ -16,6 +19,8 @@
 class HitDataMessage final : public PooledNetMessage<HitDataMessage, PongNetMessage, 50> {
 public:
     static constexpr const char* kTypeName = "HitDataMessage";
+
+    HitDataMessage();                      // @ 0x823B59F8
 
     void Read(Buffer& buffer) override;     // @ 0x823B5B58
     void Write(Buffer& buffer) override;    // @ 0x823B5BD8
@@ -50,7 +55,7 @@ public:
 
     bool CanUse() const;                    // @ 0x823B66E8
 
-    uint16_t m_rallyCount = 0;              // +0x0C
+    alignas(4) uint16_t m_rallyCount = 0;   // +0x0C
     uint8_t  m_gameCount = 0;               // +0x0E
     int16_t  m_servesThisGame = -1;            // +0x10
 };
@@ -93,7 +98,7 @@ public:
     void Use() override {}
     void Set(uint8_t playerIndex, float time) override;   // @ 0x823B6E50
 
-    uint16_t m_unk0C = 0;                   // +0x0C
+    alignas(4) uint16_t m_unk0C = 0;        // +0x0C
 };
 
 /** SignalReadyToServeMessage — vtable @ 0x8206F6BC */
@@ -233,11 +238,63 @@ public:
     bool m_unk21 = false;                   // +0x21
 };
 
+// ── swing ───────────────────────────────────────────────────────────────────
+
 /**
- * JunkSwingStartedMessage — vtable @ 0x8206F768
- * SwingStartedMessage (vtable @ 0x8206F4D8, holder @ 0x825D123C, 20 messages) is
- * not decompiled yet.
+ * Swing plan of a player, copied from the selected swing slot (+0x20) of the
+ * player state. The plan itself belongs to the swing code (SwingPlan in
+ * anim/pcr_swing.hpp); only what the message changes has a name here. Pointers
+ * inside it are 32-bit guest addresses.
  */
+struct alignas(16) netSwingPlan {
+    static constexpr int kClipCount = 3;
+
+    netSwingPlan();                                 // calls SwingPlan::Construct
+    void Read(PongNetMessage::Buffer& buffer);      // inlined in the original
+    void Write(PongNetMessage::Buffer& buffer);     // inlined in the original
+    bool IsReady();                                 // calls 0x820D6AA0
+
+    SwingPlan& Plan() { return *reinterpret_cast<SwingPlan*>(m_plan); }
+    uint32_t* Clips() { return reinterpret_cast<uint32_t*>(m_plan + 0x10); }
+    float& StartTime() { return *reinterpret_cast<float*>(m_plan + 0x80); }
+    float& Time84() { return *reinterpret_cast<float*>(m_plan + 0x84); }
+
+    alignas(16) uint8_t m_plan[0x140];              // +0x000
+    int16_t m_clipIndices[kClipCount] = {-1, -1, -1};   // +0x140  clips of the plan, -1 for none
+    bool    m_isSwinging;                           // +0x146  not initialised
+};
+static_assert(sizeof(netSwingPlan) == 0x150, "wrong netSwingPlan layout");
+
+/** SwingStartedMessage — vtable @ 0x8206F4D8. Start of a swing of the sending player. */
+class SwingStartedMessage final
+    : public PooledNetMessage<SwingStartedMessage, PongNetMessage, 20> {
+public:
+    static constexpr const char* kTypeName = "SwingStartedMessage";
+
+    void Read(Buffer& buffer) override;     // @ 0x823B9EA8
+    void Write(Buffer& buffer) override;    // @ 0x823BA018
+    void Use() override;                    // @ 0x823BA118
+
+    void Set(uint8_t playerIndex);          // @ 0x823B9B60
+
+    netSwingPlan m_swing;                   // +0x010
+    float    m_hitTime = 0.0f;              // +0x160  when the ball will be hit; -1 or -FLT_MAX if unknown
+    float    m_positionX = 0.0f;            // +0x164  of the character; the height is not sent
+    float    m_positionZ = 0.0f;            // +0x168
+    float    m_unk16C = 0.0f;               // +0x16C  X of a second position
+    float    m_unk170 = 0.0f;               // +0x170  Z of a second position
+    int16_t  m_updateCount = -1;            // +0x174  of the hit data the plan is based on
+    uint8_t  m_playerIndex = 0xFF;          // +0x176
+    pongnet_misc::TimedBitSet m_predictionBits;           // +0x178
+    uint8_t  m_swingSlot = 0xFF;            // +0x184  of the player state, 0..4
+    uint8_t  m_unk185 = 0xFF;               // +0x185  +0xAC of the player state
+    bool     m_hasPredictionBits = false;   // +0x186  set by SpectatorNetworkClient
+
+private:
+    void MergePrediction(void* player);     // inlined in the original
+};
+
+/** JunkSwingStartedMessage — vtable @ 0x8206F768 */
 class JunkSwingStartedMessage final
     : public PooledNetMessage<JunkSwingStartedMessage, PongNetMessage, 20> {
 public:

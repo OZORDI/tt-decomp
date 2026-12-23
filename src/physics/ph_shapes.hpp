@@ -78,13 +78,13 @@ struct phBoundBox {
     virtual void SetMaterialIndex();     // [13] @ 0x822A6A08
     virtual void ContainsPoint();        // [18] @ 0x822AACF0
     virtual void TestSegment();          // [19] @ 0x822AAEB0
-    virtual void TestMovingSphere();     // [20] @ 0x822AB018
-    virtual void TestAABBOverlap();      // [21] @ 0x822AB2E0
-    virtual void TestSweep();            // [22] @ 0x822ABA68
-    virtual void CollideVsBound();       // [28] @ 0x822A7B10
+    virtual void TestSegmentBothWays();  // [20] @ 0x822AB018
+    virtual void TestSphere();           // [21] @ 0x822AB2E0
+    virtual void TestMovingSphere();     // [22] @ 0x822ABA68
+    virtual void FindImpactsToSphere();  // [28] @ 0x822A7B10
     virtual void ComputeSupportDistance(); // [33] @ 0x822A7A00
     virtual void CopyFrom();             // [34] @ 0x822B99F0
-    virtual void Deserialize();          // [36] @ 0x822A75D0
+    virtual void Load();                 // [36] @ 0x822A75D0
     virtual void RecalcBounds();         // [37] @ 0x822A78D0
 
     // debug string: "phBoundBox::FindImpactsToBox() -- MAX_NUM_IMPACTS %d exceeded"
@@ -331,18 +331,18 @@ struct phBoundCapsule {
     virtual void UpdateBound();          // [11] @ 0x822A2DE0
     virtual void GetMaterialIndex();     // [12] @ 0x8256FBD0
     virtual void SetMaterialIndex();     // [13] @ 0x822A2E00
-    virtual void ContainsPoint();        // [18] @ 0x822A32B8 — test point inside capsule
-    virtual void TestSegment();          // [19] @ 0x822A3490 — segment vs capsule
-    virtual void TestMovingSphere();     // [20] @ 0x822A3648 — moving sphere vs capsule
-    virtual void TestAABBOverlap();      // [21] @ 0x822A3948 — AABB overlap test
-    virtual void TestSweep();            // [22] @ 0x822A3DB0 — sweep with contact gen
-    virtual void GetClosestPoint();      // [23] @ 0x822A3C70 — closest point on capsule
-    virtual void TestSphereOverlap();    // [24] @ 0x822A3B10 — sphere overlap test
-    virtual void CollideVsBound();       // [28] @ 0x822A48D8 — capsule vs bound collision
-    virtual void CollideVsCapsule();     // [29] @ 0x822A4DC8 — capsule vs capsule collision
+    virtual void ContainsPoint();        // [18] @ 0x822A32B8
+    virtual void TestSegment();          // [19] @ 0x822A3490
+    virtual void TestSegmentBothWays();  // [20] @ 0x822A3648
+    virtual void TestSphere();           // [21] @ 0x822A3948
+    virtual void TestMovingSphere();     // [22] @ 0x822A3DB0
+    virtual void TestWorldSphereVec();   // [23] @ 0x822A3C70
+    virtual void TestWorldSphere();      // [24] @ 0x822A3B10
+    virtual void FindImpactsToSphere();  // [28] @ 0x822A48D8
+    virtual void FindImpactsToCapsule(); // [29] @ 0x822A4DC8
     virtual void ComputeSupportDistance(); // [33] @ 0x822A3268
     virtual void CopyFrom();             // [34] @ 0x822A2F28 — copy capsule from source
-    virtual void Deserialize();          // [36] @ 0x822A6828 — read data from stream
+    virtual void Load();                 // [36] @ 0x822A6828
     virtual void RecalcBounds();         // [37] @ 0x822A2FE8 — recompute AABB extents
 
     // Non-virtual methods
@@ -424,14 +424,14 @@ struct phBoundComposite {
     virtual void ContainsPointComposite();  // [17] @ 0x8228F668
     virtual void ContainsPoint();           // [18] @ 0x8228F910
     virtual void TestSegment();             // [19] @ 0x8228FB60
-    virtual void TestMovingSphere();        // [20] @ 0x8228FDE0
-    virtual void TestAABBOverlap();         // [21] @ 0x822901C0
-    virtual void TestSweep();               // [22] @ 0x82290428
+    virtual void TestSegmentBothWays();     // [20] @ 0x8228FDE0
+    virtual void TestSphere();              // [21] @ 0x822901C0
+    virtual void TestMovingSphere();        // [22] @ 0x82290428
     virtual void CollideDispatch();         // [27] @ 0x822909F0
     virtual void CalculateExtents();        // [28] @ 0x8228DDA0
     virtual void CopyFrom();               // [34] @ 0x8228F6C0
     virtual void Clone();                   // [35] @ 0x8228F870
-    virtual void Deserialize();             // [36] @ 0x8228E2B0
+    virtual void Load();                    // [36] @ 0x8228E2B0
     virtual void SetDefaultFlags();         // [37] @ 0x8228E820
     virtual void GetChildMaterialIndex();   // [38] @ 0x82290708
     virtual void SetChildMaterialIndex();   // [39] @ 0x822907A0
@@ -519,16 +519,16 @@ struct phBoundGeometry {
     virtual void GetMaterialCountAlt();       // [16] @ 0x82293C48
     virtual void ContainsPoint();             // [18] @ 0x822B9AD8
     virtual void TestSegment();               // [19] @ 0x822B9D40
-    virtual void TestMovingSphere();          // [20] @ 0x822B9DE8
-    virtual void TestAABBOverlap();           // [21] @ 0x822BA048
-    virtual void TestSweep();                 // [22] @ 0x822BA0B0
-    virtual void CollideVsBound();            // [28] @ 0x822B08A8
-    virtual void CollideVsGeometry();         // [29] @ 0x822B0F10
-    virtual void CollideVsQuadtree();         // [30] @ 0x822AD8C8
-    virtual void CollideVsOTGrid();           // [31] @ 0x822B29B0
+    virtual void TestSegmentBothWays();       // [20] @ 0x822B9DE8
+    virtual void TestSphere();                // [21] @ 0x822BA048
+    virtual void TestMovingSphere();          // [22] @ 0x822BA0B0
+    virtual void FindImpactsToSphere();       // [28] @ 0x822B08A8
+    virtual void FindImpactsToCapsule();      // [29] @ 0x822B0F10
+    virtual void FindImpactsToBox();          // [30] @ 0x822AD8C8
+    virtual void FindImpactsToGeometry();     // [31] @ 0x822B29B0
     virtual void ComputeSupportDistance();    // [33] @ 0x822B0818
     virtual void CopyFrom();                  // [34] @ 0x822941D0
-    virtual void Deserialize();               // [36] @ 0x82291738
+    virtual void Load();                      // [36] @ 0x82291738
     virtual void RecalcBounds();              // [37] @ 0x82293E98
     virtual void GetTriangleData();           // [38] @ 0x822B94D0
     virtual void TestSweepTriangles();        // [39] @ 0x822BA530
@@ -585,13 +585,13 @@ struct phBoundOTGrid {
     virtual void* ProcessCell(int cellIndex);         // [16] @ 0x8229D508
     virtual bool IsCellValid(int cellIndex);          // [17] @ 0x8229D598
     virtual void TestSegment();                        // [19] @ 0x8229C888
-    virtual void TestAABBOverlap();                    // [21] @ 0x8229CE38
-    virtual void TestSweep();                          // [22] @ 0x8229D120
-    virtual void CastRay();                            // [25] @ 0x8229CA78
-    virtual void CollideVsBound();                     // [28] @ 0x8229BCB0
-    virtual void CollideVsGeometry();                  // [29] @ 0x8229BF98
-    virtual void CollideVsOTGrid();                    // [31] @ 0x8229C280
-    virtual void Deserialize();                        // [36] @ 0x8229B8D0
+    virtual void TestSphere();                         // [21] @ 0x8229CE38
+    virtual void TestMovingSphere();                   // [22] @ 0x8229D120
+    virtual void TestSegments();                       // [25] @ 0x8229CA78
+    virtual void FindImpactsToSphere();                // [28] @ 0x8229BCB0
+    virtual void FindImpactsToCapsule();               // [29] @ 0x8229BF98
+    virtual void FindImpactsToGeometry();              // [31] @ 0x8229C280
+    virtual void Load();                               // [36] @ 0x8229B8D0
     virtual void RecalcBounds();                       // [37] @ 0x8229B860
     virtual void GetTriangleData();                    // [38] @ 0x8229B5B8
     virtual void TestSweepTriangles();                 // [39] @ 0x8229B7A0
@@ -623,12 +623,12 @@ struct phBoundOctree {
 
     virtual ~phBoundOctree();     // [0] @ 0x8229B6F8
     virtual void TestSegment();    // [19] @ 0x82298DB8
-    virtual void TestAABBOverlap();// [21] @ 0x82298DC0
-    virtual void TestSweep();      // [22] @ 0x82298E10
-    virtual void CastRay();        // [25] @ 0x82298F18
-    virtual void CollideVsBound(); // [28] @ 0x82297660
-    virtual void CollideVsGeometry(); // [29] @ 0x82297790
-    virtual void Deserialize();    // [36] @ 0x822973D0
+    virtual void TestSphere();     // [21] @ 0x82298DC0
+    virtual void TestMovingSphere(); // [22] @ 0x82298E10
+    virtual void TestSegments();   // [25] @ 0x82298F18
+    virtual void FindImpactsToSphere(); // [28] @ 0x82297660
+    virtual void FindImpactsToCapsule(); // [29] @ 0x82297790
+    virtual void Load();           // [36] @ 0x822973D0
 };
 
 // ── rage::phBoundPolyhedron  [vtable @ 0x82058DD4] ───────────────────────────
@@ -642,13 +642,13 @@ struct phBoundQuadtree {
 
     virtual ~phBoundQuadtree();   // [0] @ 0x822AD0F0
     virtual void TestSegment();    // [19] @ 0x822AED40
-    virtual void TestAABBOverlap();// [21] @ 0x822AEDB0
-    virtual void TestSweep();      // [22] @ 0x822AEE00
-    virtual void CastRay();        // [25] @ 0x822AED78
-    virtual void CollideVsBound(); // [28] @ 0x822AD668
-    virtual void CollideVsGeometry(); // [29] @ 0x822AD798
-    virtual void CollideVsOTGrid();// [31] @ 0x822AD8D8
-    virtual void Deserialize();    // [36] @ 0x822AD358
+    virtual void TestSphere();     // [21] @ 0x822AEDB0
+    virtual void TestMovingSphere(); // [22] @ 0x822AEE00
+    virtual void TestSegments();   // [25] @ 0x822AED78
+    virtual void FindImpactsToSphere(); // [28] @ 0x822AD668
+    virtual void FindImpactsToCapsule(); // [29] @ 0x822AD798
+    virtual void FindImpactsToGeometry(); // [31] @ 0x822AD8D8
+    virtual void Load();           // [36] @ 0x822AD358
 };
 
 // ── rage::phBoundRibbon  [vtable @ 0x820589BC] ───────────────────────────────
@@ -689,13 +689,13 @@ struct phBoundRibbon {
     virtual void GetMaterialIndex(); // [12] @ 0x8229D6C0
     virtual void SetMaterialIndex(); // [13] @ 0x8229D6C8
     virtual void TestSegment();    // [19] @ 0x822A2300
-    virtual void TestMovingSphere(); // [20] @ 0x822A1E48
-    virtual void TestAABBOverlap();// [21] @ 0x822A2420
-    virtual void TestSweep();      // [22] @ 0x822A25B0
-    virtual void CollideVsBound(); // [28] @ 0x822A09E0
-    virtual void CollideVsGeometry(); // [29] @ 0x822A0BF0
-    virtual void CollideVsOTGrid();// [31] @ 0x822A1198
-    virtual void Deserialize();    // [36] @ 0x822A06D0
+    virtual void TestSegmentBothWays(); // [20] @ 0x822A1E48
+    virtual void TestSphere();     // [21] @ 0x822A2420
+    virtual void TestMovingSphere(); // [22] @ 0x822A25B0
+    virtual void FindImpactsToSphere(); // [28] @ 0x822A09E0
+    virtual void FindImpactsToCapsule(); // [29] @ 0x822A0BF0
+    virtual void FindImpactsToGeometry(); // [31] @ 0x822A1198
+    virtual void Load();           // [36] @ 0x822A06D0
     virtual void RecalcBounds();   // [37] @ 0x8229DDF8
 };
 
@@ -713,14 +713,14 @@ struct phBoundSphere {
     virtual void DebugDraw();            // [14] @ 0x8233A8F8
     virtual void ContainsPoint();                           // [18] @ 0x82295C70
     virtual int  TestSegment(const float* point, uint8_t* hitOut); // [19] @ 0x82295DC8
-    virtual void TestMovingSphere();     // [20] @ 0x82295FA0
-    virtual void TestAABBOverlap();      // [21] @ 0x82296300
-    virtual void TestSweep();            // [22] @ 0x82296438
-    virtual void GetClosestPoint();      // [23] @ 0x82296B38
-    virtual void TestSphereOverlap();    // [24] @ 0x82296A10
-    virtual void CollideVsBound();       // [28] @ 0x82295898
+    virtual void TestSegmentBothWays();  // [20] @ 0x82295FA0
+    virtual void TestSphere();           // [21] @ 0x82296300
+    virtual void TestMovingSphere();     // [22] @ 0x82296438
+    virtual void TestWorldSphereVec();   // [23] @ 0x82296B38
+    virtual void TestWorldSphere();      // [24] @ 0x82296A10
+    virtual void FindImpactsToSphere();  // [28] @ 0x82295898
     virtual void ComputeSupportDistance(); // [33] @ 0x82295860
-    virtual void Deserialize();          // [36] @ 0x822956A8
+    virtual void Load();                 // [36] @ 0x822956A8
     virtual void RecalcBounds();         // [37] @ 0x82295598
 
     // Non-virtual methods
@@ -761,15 +761,15 @@ struct phBoundTaperedCapsule {
     virtual void   SetMaterialIndex(uint32_t idx);            // [13] @ 0x8233A8F0
     virtual void   ContainsPoint();                           // [18] @ 0x8233B020
     virtual void   TestSegment();                             // [19] @ 0x8233B1F8
-    virtual void   TestMovingSphere();                        // [20] @ 0x8233ADA8
-    virtual void   TestAABBOverlap();                         // [21] @ 0x8233B6F8
-    virtual void   TestSweep();                               // [22] @ 0x8233BC28
-    virtual void   TestMovingBound();                         // [23] @ 0x8233BA48
-    virtual void   TestMovingCapsule();                       // [24] @ 0x8233B8B8
-    virtual void   CollideVsBound();                          // [28] @ 0x8233C760
-    virtual void   CollideVsBoundEx();                        // [29] @ 0x8233CC50
+    virtual void   TestSegmentBothWays();                     // [20] @ 0x8233ADA8
+    virtual void   TestSphere();                              // [21] @ 0x8233B6F8
+    virtual void   TestMovingSphere();                        // [22] @ 0x8233BC28
+    virtual void   TestWorldSphereVec();                      // [23] @ 0x8233BA48
+    virtual void   TestWorldSphere();                         // [24] @ 0x8233B8B8
+    virtual void   FindImpactsToSphere();                     // [28] @ 0x8233C760
+    virtual void   FindImpactsToCapsule();                    // [29] @ 0x8233CC50
     virtual float  ComputeSupportDistance();                  // [33] @ 0x8233AD48
-    virtual void   Deserialize();                             // [36] @ 0x8233E688
+    virtual void   Load();                                    // [36] @ 0x8233E688
     virtual void   RecalcBounds();                            // [37] @ 0x8233AA00
 };
 

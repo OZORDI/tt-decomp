@@ -365,15 +365,6 @@ void ObjectList_ApplyCross(void* list, const phVec4* vec) {
     }
 }
 
-/** Sum of the `lastIndex` + 1 floats from +0x30. @ 0x82172C08 | size: 0x90 (was SumFloatArray) */
-float Object_SumFloats30(const void* object, int lastIndex) {
-    float sum = 0.0f;
-    for (int i = 0; i <= lastIndex; i++) {
-        sum += At<float>(object, 0x30 + i * 4);
-    }
-    return sum;
-}
-
 // ── Cameras ─────────────────────────────────────────────────────────────────
 
 extern void* g_pShell;             // @ 0x825EAB30

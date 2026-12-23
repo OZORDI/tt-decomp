@@ -4,7 +4,8 @@
  */
 #include "aud_voice.hpp"
 
-extern "C" void rage_free(void* pMemory);  // @ 0x820C00C0
+extern "C" void rage_free(void* pMemory);             // @ 0x820C00C0
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 
 namespace rage {
 
@@ -23,7 +24,9 @@ audVoice::~audVoice() {
 /** audVoice::PlayByEntry @ 0x82163190 | size: 0xC */
 void audVoice::PlayByEntry(const audBankEntry* /*pEntry*/, float /*volume*/, float /*reverbVolume*/,
                            float /*effectVolume*/, float /*pitch*/, bool /*is3d*/, uint32_t /*unk*/,
-                           bool /*useGlobalEffects*/) {}
+                           bool /*useGlobalEffects*/) {
+    rage_DebugLog("virtual audVoice::PlayByEntry used");
+}
 
 void audVoice::PlayFile(const char* /*pName*/, float /*volume*/, float /*pan*/, float /*pitch*/, bool /*is3d*/) {}
 
@@ -101,14 +104,15 @@ void audVoiceSfx::Send(uint16_t commandId, uint32_t value) {
 void audVoiceSfx::PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume,
                               float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
     if (pEntry->m_bank == -1) {
-        return;  // The original logs "bank not resident for SFX entry".
+        rage_DebugLog("audVoiceSfx::PlayByEntry - bank not resident for SFX entry (%p)", pEntry);
+        return;
     }
     const float octaves = audRatioToOctaves(pitch);
     if (pEntry->m_restartWhenAudible) {
         audVoiceSfx::Stop();
     }
-    audSfx_Play(m_pRef, pEntry->m_bank, pEntry->m_sound,
-                {volume, reverbVolume, effectVolume, octaves, is3d, unk, useGlobalEffects});
+    audSfx_Play(m_pRef, pEntry->m_bank, pEntry->m_sound, volume, reverbVolume, effectVolume,
+                octaves, is3d, unk, useGlobalEffects);
 }
 
 /** audVoiceSfx::Pause @ 0x821635B8 | size: 0x50 */
@@ -169,18 +173,22 @@ void audVoiceSfx::SetDistances(float minimum, float maximum) {
     audDriver_Send(kAudCommandSfx, kAudSfxSetDistances, aParams, 3);
 }
 
-/** audVoiceSfx::SetReverbVolume @ 0x821639A0 | size: 0x88 — logs a message when the bank is not resident. */
+/** audVoiceSfx::SetReverbVolume @ 0x821639A0 | size: 0x88 */
 void audVoiceSfx::SetReverbVolume(const audBankEntry* pEntry, float volume) {
-    if (pEntry->m_bank != -1) {
-        Send(kAudSfxSetReverbVolume, audLevelToDriver(volume));
+    if (pEntry->m_bank == -1) {
+        rage_DebugLog("audVoiceSfx::SetReverbVolume - bank not resident for SFX entry (%p)", pEntry);
+        return;
     }
+    Send(kAudSfxSetReverbVolume, audLevelToDriver(volume));
 }
 
-/** audVoiceSfx::SetEffectVolume @ 0x82163A28 | size: 0x88 — logs a message when the bank is not resident. */
+/** audVoiceSfx::SetEffectVolume @ 0x82163A28 | size: 0x88 */
 void audVoiceSfx::SetEffectVolume(const audBankEntry* pEntry, float volume) {
-    if (pEntry->m_bank != -1) {
-        Send(kAudSfxSetEffectVolume, audLevelToDriver(volume));
+    if (pEntry->m_bank == -1) {
+        rage_DebugLog("audVoiceSfx::SetEffectVolume - bank not resident for SFX entry (%p)", pEntry);
+        return;
     }
+    Send(kAudSfxSetEffectVolume, audLevelToDriver(volume));
 }
 
 /** audVoiceSfx::SetEffect @ 0x82163AB0 | size: 0x60 */

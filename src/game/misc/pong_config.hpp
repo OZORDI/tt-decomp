@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-#include "rage/dat_base.hpp"
+#include "rage/data/dat_base.hpp"
 
 /** rage::atSingleton<pongConfig>, object at *0x8271A7C4  [vtable @ 0x820591F0], 0x50 bytes */
 class pongConfig : public rage::datBase {

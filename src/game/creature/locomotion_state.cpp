@@ -16,8 +16,6 @@
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 /** Consumes the next token and returns non-zero if it equals name, else leaves it unread. */
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
-/** Reads a word; returns its length, 0 for an empty one. */
-extern "C" int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
 uint32_t g_locomotionRngState[2] = {1, 65537};

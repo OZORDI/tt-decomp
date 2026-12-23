@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/network/pong_remote_player.hpp"
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 
@@ -16,18 +17,10 @@ extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
 extern float g_unk825CBCE0[];         // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
-extern void pongPlayer_EF38_g(void* tracker, float strengthX, float strengthY, uint32_t unk1C0,
-                              float recordValue, uint8_t inPlayMode4, uint8_t side,
-                              uint8_t isShotType3);                          // @ 0x8219EF38
-extern void pongPlayer_F2A0_g(void* tracker, const void* position);          // @ 0x8219F2A0
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
                                  float velocityZ);                           // @ 0x820CB088
-extern void ServeStartedMessage_CFE8_2h(void* messageHandler, const vec3* position,
-                                        int unk);                            // @ 0x8239CFE8
-extern void PlayerMovementMessage_D258_2hr(void* messageHandler, float x,
-                                           float z);                         // @ 0x8239D258
 
 /**
  * pongBallHitData::GetTargetPosition @ 0x821D6470 | size: 0x13C
@@ -104,9 +97,9 @@ void pongPlayer::UpdateSwingTrajectory() {
     const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot));
     const float recordValue = FieldAt<float>(ReadGuestPtr<void>(record, 0x28), 0x9C);
 
-    pongPlayer_EF38_g(m_pSwingTracker, m_swingStrengthX, m_swingStrengthY, m_unk1C0, recordValue,
+    static_cast<pongSwingTracker*>(m_pSwingTracker)->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0), recordValue,
                       m_playMode == 4, slots->m_side[slot], ShotEntry(slot)->m_swingType == 3);
-    pongPlayer_F2A0_g(m_pSwingTracker, &FieldAt<vec3>(slots->m_pTransform[slot], 0x30));
+    static_cast<pongSwingTracker*>(m_pSwingTracker)->ApplyAim(&FieldAt<float>(slots->m_pTransform[slot], 0x30));
 }
 
 /**
@@ -180,15 +173,16 @@ void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPowe
 /**
  * pongPlayer::SendServeOrMovementMessage @ 0x82195598 | size: 0xF4
  *
- * With the byte at +0x16B of the message handler set, stops the opponent's
- * bound and reports a started serve, unless the opponent's second creature
- * state is active. Otherwise sends X and Z of the target as a movement if
- * hasDirectMovement is set.
+ * Handles a PlayerStopMessage. With the byte at +0x16B of the remote player set,
+ * the player walks to the target and stops there, unless the second creature
+ * state is active. Otherwise only the marker is placed if hasDirectMovement is
+ * set.
  */
 void pongPlayer::SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMovement) {
-    if (!FieldAt<uint8_t>(m_pMessageHandler, 0x16B)) {
+    auto* remotePlayer = static_cast<pongRemotePlayer*>(m_pMessageHandler);
+    if (!remotePlayer->m_unk16B) {
         if (hasDirectMovement)
-            PlayerMovementMessage_D258_2hr(m_pMessageHandler, targetVec->x, targetVec->z);
+            remotePlayer->PlaceMarker(targetVec->x, targetVec->z);
         return;
     }
     if (m_pOpponent->m_pPlayerState->IsCreatureState2Active())
@@ -198,5 +192,5 @@ void pongPlayer::SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMo
     FieldAt<float>(bound, 0x20) = 0.0f;
     FieldAt<float>(bound, 0x24) = 0.0f;
     FieldAt<uint8_t>(bound, 0x40) |= 0x10;
-    ServeStartedMessage_CFE8_2h(m_pMessageHandler, targetVec, 0);
+    remotePlayer->StopAt(*targetVec, false);
 }

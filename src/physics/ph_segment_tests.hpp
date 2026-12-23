@@ -93,6 +93,8 @@ int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phV
 
 // ── Matrices ────────────────────────────────────────────────────────────────
 
+void phSegment_MakeCapsuleFrame(const phVec4* start, const phVec4* end, phMat44* outFrame, phVec4* outDelta,
+                                float* outLength);                                           // @ 0x82411410
 void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4* out, int count);  // @ 0x82296DB8
 void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);                           // @ 0x820D2038
 float phMat44_Determinant(const phMat44* matrix);                                            // @ 0x8223F008

@@ -140,8 +140,8 @@ SearchSpan SpanToLimit(const EventQuery& query) {
     return span;
 }
 
-// Shared body of 3500_fw, 35A0_fw, 3650_fw and every MatchWindow* condition.
-bool MatchUpToLimit(EventQuery* query, void* timeline, int eventType,
+// Shared body of the MatchWindow* conditions.
+bool MatchConditionsUpToLimit(EventQuery* query, void* timeline, int eventType,
                     std::initializer_list<EventCondition> conditions = {}) {
     SearchSpan span = SpanToLimit(*query);
     if (!EventTimeline_FindNextEvent(timeline, &span.start, eventType, ConditionData(conditions),
@@ -153,8 +153,23 @@ bool MatchUpToLimit(EventQuery* query, void* timeline, int eventType,
     return true;
 }
 
+// pongCameraMgr_3500_fw @ 0x821F3500 | size: 0x9C
+bool MatchUpToLimit(EventQuery* query, void* timeline, int eventType) {
+    return MatchConditionsUpToLimit(query, timeline, eventType);
+}
+
+// pongCameraMgr_35A0_fw @ 0x821F35A0 | size: 0xAC
+bool MatchUpToLimitA(EventQuery* query, void* timeline, int eventType) {
+    return MatchConditionsUpToLimit(query, timeline, eventType, {kPlayerA});
+}
+
+// pongCameraMgr_3650_fw @ 0x821F3650 | size: 0xAC
+bool MatchUpToLimitB(EventQuery* query, void* timeline, int eventType) {
+    return MatchConditionsUpToLimit(query, timeline, eventType, {kPlayerB});
+}
+
 // True when the player scores after `hit` without another paddle hit of theirs in between.
-bool ScoresBeforeNextHit(const EventQuery& hit, void* timeline, const EventCondition& player) {
+bool ScoresBeforeNextHit(const EventQuery& hit, void* timeline, EventCondition player) {
     EventQuery next = hit;
     if (!EventTimeline_FindNextEvent(timeline, &next, kEventScore, &player, 1)) return false;
 
@@ -162,11 +177,13 @@ bool ScoresBeforeNextHit(const EventQuery& hit, void* timeline, const EventCondi
     // compares the following hit against the first one.
     next.time = hit.time + kNextHitOffset;
     return !EventTimeline_FindNextEvent(timeline, &next, kEventPaddleHit, &player, 1) ||
-           !(next.time >= hit.time);
+           next.time < hit.time;
 }
 
-// pongCameraMgr_3ED8_2h @ 0x821F3ED8
-bool FindPaddleHitThenScore(EventQuery* query, void* timeline, const EventCondition& player) {
+// pongCameraMgr_3ED8_2h @ 0x821F3ED8 | size: 0x124
+bool FindPaddleHitThenScore(EventQuery* query, void* timeline, int playerIndex) {
+    const EventCondition player = {kPropertyPlayer, playerIndex};
+
     SearchSpan span = SpanToLimit(*query);
     if (!EventTimeline_FindNextEvent(timeline, &span.start, kEventPaddleHit, &player, 1)) return false;
     if (span.start.time > span.latest) return false;
@@ -175,7 +192,7 @@ bool FindPaddleHitThenScore(EventQuery* query, void* timeline, const EventCondit
     return true;
 }
 
-bool PaddleHitInWindowThenScore(EventQuery* query, void* timeline, const EventCondition& player) {
+bool PaddleHitInWindowThenScore(EventQuery* query, void* timeline, EventCondition player) {
     EventQuery hit = *query;
     if (!EventTimeline_FindEventInWindow(timeline, &hit, kEventPaddleHit, &player, 1)) return false;
     if (!ScoresBeforeNextHit(hit, timeline, player)) return false;
@@ -185,8 +202,8 @@ bool PaddleHitInWindowThenScore(EventQuery* query, void* timeline, const EventCo
 
 // The shooter plays the shot and the opponent misses. Both searches start from the
 // same time, so the miss is not required to follow the shot.
-bool ShotWinsPoint(EventQuery* query, void* timeline, int shot, const EventCondition& shooter,
-                   const EventCondition& opponent) {
+bool ShotWinsPoint(EventQuery* query, void* timeline, int shot, EventCondition shooter,
+                   EventCondition opponent) {
     const SearchSpan span = SpanToLimit(*query);
 
     EventQuery shotQuery = span.start;
@@ -202,7 +219,7 @@ bool ShotWinsPoint(EventQuery* query, void* timeline, int shot, const EventCondi
 }
 
 // The player attempts the shot, then misses within the query window after it.
-bool ShotThenMiss(EventQuery* query, void* timeline, int shot, const EventCondition& player) {
+bool ShotThenMiss(EventQuery* query, void* timeline, int shot, EventCondition player) {
     SearchSpan span = SpanToLimit(*query);
     if (!EventTimeline_FindNextEvent(timeline, &span.start, shot, &player, 1)) return false;
     if (span.start.time > span.latest) return false;
@@ -236,7 +253,7 @@ bool OnceTimerElapsed(float seconds) {
 //
 // True when a paddle hit in the window will bring the hit count to `hits`. A second
 // hit just after the window (within 1 ms of the first) counts one fewer.
-bool HitCountReached(EventQuery* query, void* timeline, int hits) {
+bool HitCountReached(EventQuery* query, void* timeline, float, float, int hits) {
     const int count = g_cameraHitCount;
     if (g_cameraCounterLimit <= 0.0f) return count == hits;
     if (!(g_cameraCounterLimit > 0.0f)) return false;
@@ -252,16 +269,33 @@ bool HitCountReached(EventQuery* query, void* timeline, int hits) {
     return count == (sameHit ? hits - 1 : hits - 2);
 }
 
-// 0x821F83B8 and 0x821F8428 are this test for a single event type, for player A and B.
-bool NoRallyInterestBefore(const EventQuery* query, void* timeline, float latest,
-                           const EventCondition* conditions, int conditionCount) {
+// No event of the type, by any player, up to `latest`.
+bool NoEventBefore(const EventQuery* query, void* timeline, int eventType, float latest) {
+    EventQuery copy = *query;
+    return !EventTimeline_FindNextEvent(timeline, &copy, eventType, nullptr, -1) || copy.time > latest;
+}
+
+// pongCameraMgr_83B8_fw @ 0x821F83B8 | size: 0x6C
+bool NoEventBeforeA(const EventQuery* query, void* timeline, int eventType, float latest) {
+    const EventCondition player = kPlayerA;
+    EventQuery           copy   = *query;
+    return !EventTimeline_FindNextEvent(timeline, &copy, eventType, &player, 1) || copy.time > latest;
+}
+
+// pongCameraMgr_8428_fw @ 0x821F8428 | size: 0x6C
+bool NoEventBeforeB(const EventQuery* query, void* timeline, int eventType, float latest) {
+    const EventCondition player = kPlayerB;
+    EventQuery           copy   = *query;
+    return !EventTimeline_FindNextEvent(timeline, &copy, eventType, &player, 1) || copy.time > latest;
+}
+
+// None of the showy shots happens up to `latest`. Every search runs.
+template <typename Search>
+bool NoRallyInterestBefore(Search noEventBefore, const EventQuery* query, void* timeline, float latest) {
     bool clear = true;
     for (int eventType : kRallyInterestEvents) {
         EventQuery copy = *query;
-        if (EventTimeline_FindNextEvent(timeline, &copy, eventType, conditions, conditionCount) &&
-            copy.time <= latest) {
-            clear = false;
-        }
+        if (!noEventBefore(&copy, timeline, eventType, latest)) clear = false;
     }
     return clear;
 }
@@ -275,13 +309,15 @@ bool NothingAlmostMatches(CameraConditionFn* const (&conditions)[N], const Event
     bool        clear  = true;
     for (CameraConditionFn* condition : conditions) {
         EventQuery copy = {latest, query->window};
-        if (condition(&copy, timeline, param, tolerance) && copy.time <= latest) clear = false;
+        if (condition(&copy, timeline, param, tolerance) && !(copy.time > latest)) {
+            clear = false;
+        }
     }
     return clear;
 }
 
 bool AlmostMatches(const EventQuery* query, void* timeline, int eventType,
-                   const EventCondition& player, float tolerance) {
+                   EventCondition player, float tolerance) {
     EventQuery copy = *query;
     if (!EventTimeline_FindNextEvent(timeline, &copy, eventType, &player, 1)) return false;
     return copy.time <= g_cameraTimeLimit + tolerance && copy.time >= query->time;
@@ -322,12 +358,12 @@ bool MatchWindowServeHit(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F3948
 bool MatchWindowServeHitA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventServeHit, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventServeHit);
 }
 
 // @ 0x821F3980
 bool MatchWindowServeHitB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventServeHit, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventServeHit);
 }
 
 // @ 0x821F39B8
@@ -362,12 +398,12 @@ bool MatchWindowPaddleHit(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F3BC0
 bool MatchWindowPaddleHitA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventPaddleHit, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventPaddleHit);
 }
 
 // @ 0x821F3BF8
 bool MatchWindowPaddleHitB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventPaddleHit, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventPaddleHit);
 }
 
 // @ 0x821F3C30 — A paddle hit, searched from the time the ball needs to cover `distance` earlier.
@@ -379,16 +415,18 @@ bool MatchPaddleHitDisplaced(EventQuery* query, void* timeline, float distance, 
 
 // @ 0x821F3D08
 bool MatchPaddleHitDisplacedA(EventQuery* query, void* timeline, float distance, float) {
-    EventQuery displaced = *query;
+    const EventCondition player    = kPlayerA;
+    EventQuery           displaced = *query;
     displaced.time -= DisplacementTime(distance);
-    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, &kPlayerA, 1);
+    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, &player, 1);
 }
 
 // @ 0x821F3DF0
 bool MatchPaddleHitDisplacedB(EventQuery* query, void* timeline, float distance, float) {
-    EventQuery displaced = *query;
+    const EventCondition player    = kPlayerB;
+    EventQuery           displaced = *query;
     displaced.time -= DisplacementTime(distance);
-    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, &kPlayerB, 1);
+    return EventTimeline_FindEventInWindow(timeline, &displaced, kEventPaddleHit, &player, 1);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -399,8 +437,8 @@ bool MatchPaddleHitDisplacedB(EventQuery* query, void* timeline, float distance,
 bool MatchWindowPaddleHitThenScore(EventQuery* query, void* timeline, float, float) {
     EventQuery hitA = *query;
     EventQuery hitB = *query;
-    const bool foundA = FindPaddleHitThenScore(&hitA, timeline, kPlayerA);
-    const bool foundB = FindPaddleHitThenScore(&hitB, timeline, kPlayerB);
+    const bool foundA = FindPaddleHitThenScore(&hitA, timeline, 0);
+    const bool foundB = FindPaddleHitThenScore(&hitB, timeline, 1);
     query->time = (hitA.time - hitB.time >= 0.0f) ? hitB.time : hitA.time;
     return foundA || foundB;
 }
@@ -417,12 +455,12 @@ bool MatchPaddleHitThenScoreB(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F4280
 bool MatchWindowPaddleHitThenScoreA(EventQuery* query, void* timeline, float, float) {
-    return FindPaddleHitThenScore(query, timeline, kPlayerA);
+    return FindPaddleHitThenScore(query, timeline, 0);
 }
 
 // @ 0x821F43A8
 bool MatchWindowPaddleHitThenScoreB(EventQuery* query, void* timeline, float, float) {
-    return FindPaddleHitThenScore(query, timeline, kPlayerB);
+    return FindPaddleHitThenScore(query, timeline, 1);
 }
 
 // @ 0x821F44D0
@@ -447,12 +485,12 @@ bool MatchWindowScore(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F4618
 bool MatchWindowScoreA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventScore, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventScore);
 }
 
 // @ 0x821F4650
 bool MatchWindowScoreB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventScore, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventScore);
 }
 
 // @ 0x821F4688
@@ -513,12 +551,12 @@ bool MatchWindowMiss(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F4998
 bool MatchWindowMissA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventMiss, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventMiss);
 }
 
 // @ 0x821F49D0
 bool MatchWindowMissB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventMiss, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventMiss);
 }
 
 // @ 0x821F4FB0
@@ -533,12 +571,12 @@ bool MatchEndOfPointB(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F5070
 bool MatchWindowEndOfPointA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventEndOfPoint, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventEndOfPoint);
 }
 
 // @ 0x821F50A8
 bool MatchWindowEndOfPointB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventEndOfPoint, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventEndOfPoint);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -577,22 +615,22 @@ bool MatchWindowReturnOut(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F4C78
 bool MatchWindowReturnOutSideNearPZ(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventReturnOut, {kEndPZ, NearSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventReturnOut, {kEndPZ, NearSide()});
 }
 
 // @ 0x821F4D48
 bool MatchWindowReturnOutSideNearNZ(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventReturnOut, {kEndNZ, NearSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventReturnOut, {kEndNZ, NearSide()});
 }
 
 // @ 0x821F4E18
 bool MatchWindowReturnOutSideFarPZ(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventReturnOut, {kEndPZ, FarSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventReturnOut, {kEndPZ, FarSide()});
 }
 
 // @ 0x821F4EE8
 bool MatchWindowReturnOutSideFarNZ(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventReturnOut, {kEndNZ, FarSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventReturnOut, {kEndNZ, FarSide()});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -606,32 +644,32 @@ bool MatchWindowPlayerCollide(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F5118
 bool MatchWindowPlayerCollideA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventPlayerCollide, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventPlayerCollide);
 }
 
 // @ 0x821F5150
 bool MatchWindowPlayerCollideB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventPlayerCollide, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventPlayerCollide);
 }
 
 // @ 0x821F5188
 bool MatchWindowNetCollideReboundA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventNetCollide, {kPlayerA, kNetRebound});
+    return MatchConditionsUpToLimit(query, timeline, kEventNetCollide, {kPlayerA, kNetRebound});
 }
 
 // @ 0x821F5248
 bool MatchWindowNetCollideReboundB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventNetCollide, {kPlayerB, kNetRebound});
+    return MatchConditionsUpToLimit(query, timeline, kEventNetCollide, {kPlayerB, kNetRebound});
 }
 
 // @ 0x821F5308
 bool MatchWindowNetCollideRebound(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventNetCollide, {kNetRebound});
+    return MatchConditionsUpToLimit(query, timeline, kEventNetCollide, {kNetRebound});
 }
 
 // @ 0x821F53B8
 bool MatchWindowNetCollideOver(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventNetCollide, {kNetOver});
+    return MatchConditionsUpToLimit(query, timeline, kEventNetCollide, {kNetOver});
 }
 
 // @ 0x821F5468
@@ -656,22 +694,22 @@ bool MatchTableEndHitNZ_B(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F5608
 bool MatchWindowTableEndHitPZ_A(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableEndHit, {kPlayerA, kEndPZ});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableEndHit, {kPlayerA, kEndPZ});
 }
 
 // @ 0x821F56C8
 bool MatchWindowTableEndHitPZ_B(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableEndHit, {kPlayerB, kEndPZ});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableEndHit, {kPlayerB, kEndPZ});
 }
 
 // @ 0x821F5788
 bool MatchWindowTableEndHitNZ_A(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableEndHit, {kPlayerA, kEndNZ});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableEndHit, {kPlayerA, kEndNZ});
 }
 
 // @ 0x821F5848
 bool MatchWindowTableEndHitNZ_B(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableEndHit, {kPlayerB, kEndNZ});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableEndHit, {kPlayerB, kEndNZ});
 }
 
 // @ 0x821F5900
@@ -716,42 +754,42 @@ bool MatchTableSideHitFarNZ_B(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F5D38
 bool MatchWindowTableSideHitNearPZ_A(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndPZ, NearSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndPZ, NearSide()});
 }
 
 // @ 0x821F5E18
 bool MatchWindowTableSideHitNearPZ_B(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndPZ, NearSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndPZ, NearSide()});
 }
 
 // @ 0x821F5EF8
 bool MatchWindowTableSideHitNearNZ_A(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndNZ, NearSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndNZ, NearSide()});
 }
 
 // @ 0x821F5FD8
 bool MatchWindowTableSideHitNearNZ_B(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndNZ, NearSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndNZ, NearSide()});
 }
 
 // @ 0x821F60B0
 bool MatchWindowTableSideHitFarPZ_A(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndPZ, FarSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndPZ, FarSide()});
 }
 
 // @ 0x821F6188
 bool MatchWindowTableSideHitFarPZ_B(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndPZ, FarSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndPZ, FarSide()});
 }
 
 // @ 0x821F6260
 bool MatchWindowTableSideHitFarNZ_A(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndNZ, FarSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerA, kEndNZ, FarSide()});
 }
 
 // @ 0x821F6338
 bool MatchWindowTableSideHitFarNZ_B(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndNZ, FarSide()});
+    return MatchConditionsUpToLimit(query, timeline, kEventTableSideHit, {kPlayerB, kEndNZ, FarSide()});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -871,12 +909,12 @@ bool MatchWindowSlam(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F6B78
 bool MatchWindowSlamA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventSlam, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventSlam);
 }
 
 // @ 0x821F6BB0
 bool MatchWindowSlamB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventSlam, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventSlam);
 }
 
 // @ 0x821F6D00
@@ -931,12 +969,12 @@ bool MatchPopFlyB(EventQuery* query, void* timeline, float, float) {
 
 // @ 0x821F74E0
 bool MatchWindowPopFlyA(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventPopFly, {kPlayerA});
+    return MatchUpToLimitA(query, timeline, kEventPopFly);
 }
 
 // @ 0x821F7518
 bool MatchWindowPopFlyB(EventQuery* query, void* timeline, float, float) {
-    return MatchUpToLimit(query, timeline, kEventPopFly, {kPlayerB});
+    return MatchUpToLimitB(query, timeline, kEventPopFly);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1062,33 +1100,33 @@ bool MatchOnceTimerPointFiveSec(EventQuery*, void*, float, float) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // @ 0x821F7DF8
-bool MatchCounterOneHits(EventQuery* query, void* timeline, float, float) {
-    return HitCountReached(query, timeline, 1);
+bool MatchCounterOneHits(EventQuery* query, void* timeline, float param, float tolerance) {
+    return HitCountReached(query, timeline, param, tolerance, 1);
 }
 
 // @ 0x821F7E00
-bool MatchCounterTwoHits(EventQuery* query, void* timeline, float, float) {
-    return HitCountReached(query, timeline, 2);
+bool MatchCounterTwoHits(EventQuery* query, void* timeline, float param, float tolerance) {
+    return HitCountReached(query, timeline, param, tolerance, 2);
 }
 
 // @ 0x821F7E08
-bool MatchCounterThreeHits(EventQuery* query, void* timeline, float, float) {
-    return HitCountReached(query, timeline, 3);
+bool MatchCounterThreeHits(EventQuery* query, void* timeline, float param, float tolerance) {
+    return HitCountReached(query, timeline, param, tolerance, 3);
 }
 
 // @ 0x821F7E10
-bool MatchCounterFourHits(EventQuery* query, void* timeline, float, float) {
-    return HitCountReached(query, timeline, 4);
+bool MatchCounterFourHits(EventQuery* query, void* timeline, float param, float tolerance) {
+    return HitCountReached(query, timeline, param, tolerance, 4);
 }
 
 // @ 0x821F7E18
-bool MatchCounterFiveHits(EventQuery* query, void* timeline, float, float) {
-    return HitCountReached(query, timeline, 5);
+bool MatchCounterFiveHits(EventQuery* query, void* timeline, float param, float tolerance) {
+    return HitCountReached(query, timeline, param, tolerance, 5);
 }
 
 // @ 0x821F7E20
-bool MatchCounterSixHits(EventQuery* query, void* timeline, float, float) {
-    return HitCountReached(query, timeline, 6);
+bool MatchCounterSixHits(EventQuery* query, void* timeline, float param, float tolerance) {
+    return HitCountReached(query, timeline, param, tolerance, 6);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1127,17 +1165,17 @@ bool MatchWindowInterestConclude(EventQuery* query, void* timeline, float param,
 
 // @ 0x821F8498
 bool MatchNotAlmostInterestRallyA(EventQuery* query, void* timeline, float, float tolerance) {
-    return NoRallyInterestBefore(query, timeline, g_cameraTimeLimit + tolerance, &kPlayerA, 1);
+    return NoRallyInterestBefore(NoEventBeforeA, query, timeline, g_cameraTimeLimit + tolerance);
 }
 
 // @ 0x821F85D8
 bool MatchNotAlmostInterestRallyB(EventQuery* query, void* timeline, float, float tolerance) {
-    return NoRallyInterestBefore(query, timeline, g_cameraTimeLimit + tolerance, &kPlayerB, 1);
+    return NoRallyInterestBefore(NoEventBeforeB, query, timeline, g_cameraTimeLimit + tolerance);
 }
 
 // @ 0x821F8718
 bool MatchNotAlmostInterestRally(EventQuery* query, void* timeline, float, float tolerance) {
-    return NoRallyInterestBefore(query, timeline, g_cameraTimeLimit + tolerance, nullptr, -1);
+    return NoRallyInterestBefore(NoEventBefore, query, timeline, g_cameraTimeLimit + tolerance);
 }
 
 // @ 0x821F8960
@@ -1350,8 +1388,8 @@ bool MatchCameraState21(EventQuery*, void*, float, float) {
 void UpdatePaddleHitCount(const EventQuery* query) {
     void*      timeline = CurrentTimeline();
     EventQuery copy     = *query;
-    if (MatchPaddleHitA(&copy, timeline, 1.0f, 1.0f) ||
-        MatchPaddleHitB(&copy, timeline, 1.0f, 1.0f)) {
+    if (MatchPaddleHitA(&copy, timeline, 0.0f, 0.0f) ||
+        MatchPaddleHitB(&copy, timeline, 0.0f, 0.0f)) {
         ++g_cameraHitCount;
     }
 }
@@ -1361,9 +1399,7 @@ void UpdatePaddleHitCount(const EventQuery* query) {
 // Looks 0.65 s ahead of the query. If a rally-ending hit is coming, the masks are
 // cleared; otherwise each shot type found in that span sets its bit.
 //
-// The original also searches for player B's over-the-table shot and for all four
-// lunge variants, then discards the results. Those searches have no side effects
-// and are omitted.
+// The results of the last five searches are not used.
 void UpdateShotMasks(const EventQuery* query) {
     void*            timeline  = CurrentTimeline();
     const EventQuery lookAhead = {query->time + kShotMaskLookAhead, query->window};
@@ -1372,22 +1408,32 @@ void UpdateShotMasks(const EventQuery* query) {
     g_cameraTimeLimit = query->time;
 
     EventQuery copy = lookAhead;
-    if (MatchWindowPaddleHitThenScore(&copy, timeline, 1.0f, 1.0f)) {
+    if (MatchWindowPaddleHitThenScore(&copy, timeline, 0.0f, 0.0f)) {
         g_cameraShotMasks = 0;
         g_cameraTimeLimit = kNoTimeLimit;
         return;
     }
 
-    const auto updateMask = [&](uint32_t mask, int eventType, const EventCondition& player) {
+    using PlayerSearch = bool(EventQuery*, void*, int);
+    const auto updateMask = [&](uint32_t mask, int eventType, PlayerSearch* search) {
         if ((g_cameraShotMasks & mask) != 0) return;
         EventQuery shotQuery = lookAhead;
-        if (MatchUpToLimit(&shotQuery, timeline, eventType, {player})) g_cameraShotMasks |= mask;
+        if (search(&shotQuery, timeline, eventType)) g_cameraShotMasks |= mask;
     };
-    updateMask(kMaskFocusShotA, kEventFocusShot, kPlayerA);
-    updateMask(kMaskFocusShotB, kEventFocusShot, kPlayerB);
-    updateMask(kMaskJustInTimeA, kEventJustInTime, kPlayerA);
-    updateMask(kMaskJustInTimeB, kEventJustInTime, kPlayerB);
-    updateMask(kMaskOverTheTableA, kEventOverTheTable, kPlayerA);
+    updateMask(kMaskFocusShotA, kEventFocusShot, MatchUpToLimitA);
+    updateMask(kMaskFocusShotB, kEventFocusShot, MatchUpToLimitB);
+    updateMask(kMaskJustInTimeA, kEventJustInTime, MatchUpToLimitA);
+    updateMask(kMaskJustInTimeB, kEventJustInTime, MatchUpToLimitB);
+    updateMask(kMaskOverTheTableA, kEventOverTheTable, MatchUpToLimitA);
+
+    copy = lookAhead;
+    MatchUpToLimitB(&copy, timeline, kEventOverTheTable);
+    for (EventCondition stroke : {kForehand, kBackhand}) {
+        for (EventCondition player : {kPlayerA, kPlayerB}) {
+            copy = lookAhead;
+            MatchConditionsUpToLimit(&copy, timeline, kEventLunge, {player, stroke});
+        }
+    }
 
     g_cameraTimeLimit = kNoTimeLimit;
 }

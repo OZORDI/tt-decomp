@@ -19,6 +19,16 @@ extern "C" void fsmMachine_SetNextState_C(void* machine, int state) {
     fsmMachine_SetNextState(machine, state);
 }
 
+/** @ 0x82222930 */
+extern "C" void fsmMachine_Start(void* machine, void* argument) {
+    static_cast<pongnet::StateMachine*>(machine)->pongnet::StateMachine::Start(argument);
+}
+
+/** @ 0x822229C0 */
+extern "C" void fsmMachine_Stop(void* machine) {
+    static_cast<pongnet::StateMachine*>(machine)->pongnet::StateMachine::Stop();
+}
+
 /** The function of the base class, for screens that override it. @ 0x82222A78 */
 extern "C" void fsmMachine_Reset(void* machine) {
     static_cast<pongnet::StateMachine*>(machine)->pongnet::StateMachine::Reset();
