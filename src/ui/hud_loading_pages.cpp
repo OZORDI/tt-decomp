@@ -15,13 +15,13 @@
 #include "game/data/gd_unlock_internal.hpp"
 #include "game/match/pong_ladder.hpp"
 #include "game/network/pong_net_round_robin_data.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 #include "hud_internal.hpp"
 
 extern void* g_pPongNet;                            // @ 0x8271A328
 extern "C" uint8_t lbl_825E0AFC[];                  // type descriptor of PongNetGameModeCoordinator
 extern "C" uint8_t lbl_825E0B54[];                  // type descriptor of PongNetRoundRobinCoordinator
 
-extern bool pongLiveManager_2BA8(void* manager);    // @ 0x823B2BA8  the gamer only watches
 /** Whether a gamer is still in a session. @ 0x823B2810 */
 extern bool PongNetRoundRobinCoordinator_2810_g(void* manager, int session, int player);
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
@@ -163,7 +163,7 @@ void hudLoadingScreen::SetUpTournament() {
 void hudLoadingScreen::SetUpRoundRobin() {
     rage::swfCONTEXT* const movie = GetFlashContext();
     const netRoundRobinData* const tournament = GetRoundRobin();
-    const int session = pongLiveManager_2BA8(g_pLiveManager) ? kSessionWatchers : kSessionMatch;
+    const int session = pongnet::IsLocalGamerWatching() ? kSessionWatchers : kSessionMatch;
     const int round = tournament->m_round;
     const int playerCount = tournament->m_playerCount;
     movie->SetInt("LOADING_TYPE", round != 0 ? 4 : 3);
@@ -239,7 +239,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
                 ++line;
             }
         }
-        if (pongLiveManager_2BA8(g_pLiveManager)) {
+        if (pongnet::IsLocalGamerWatching()) {
             movie->SetInt("playerRank", 0);
         }
     }
