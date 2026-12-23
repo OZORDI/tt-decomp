@@ -12,8 +12,8 @@
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
 #include "ph_heap.hpp"
+#include "ph_resource.hpp"
 #include "ph_segment_tests.hpp"
-#include "graphics/grc_texture.hpp"
 
 #include <cstring>
 
@@ -126,19 +126,6 @@ inline bool phBitSet_TestAndSet(uint8_t* bits, int index) {
     const bool wasSet = (bits[index >> 3] & mask) != 0;
     bits[index >> 3] |= mask;
     return wasSet;
-}
-
-// ── Resources ───────────────────────────────────────────────────────────────
-
-inline void phResource_Fixup(uint32_t* pointer, const grcResourceMap* map) {
-    if (*pointer != 0) {
-        *pointer = map->GetOffset(*pointer) + *pointer;
-    }
-}
-
-inline bool phResource_IsLoading(const uint32_t* pointer) {
-    return grcResourceMap::GetCurrent() != nullptr && *pointer != 0 &&
-           grcResourceMap::GetCurrent()->Contains(pointer);
 }
 
 // ── Code ────────────────────────────────────────────────────────────────────

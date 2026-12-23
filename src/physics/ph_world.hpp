@@ -89,9 +89,9 @@ struct phMaterialMgr {
     void**      vtable;           // +0x00
 
     virtual ~phMaterialMgr();                     // [0] @ 0x82228BE8
-    virtual void vfn_7();                         // [7] @ 0x82410900
-    virtual void vfn_14();                        // [14] @ 0x824109A0
-    virtual void vfn_15();                        // [15] @ 0x82410AF0
+    virtual void GetMaterialName();               // [7] @ 0x82410900
+    virtual void LoadMaterial();                  // [14] @ 0x824109A0
+    virtual void SaveMaterial();                  // [15] @ 0x82410AF0
 };
 
 // ── Impact list passed between the simulator and the breakable instances ─────

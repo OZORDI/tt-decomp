@@ -145,14 +145,14 @@ void MatchDataSyncResponseMessage::Use() {
 /** MatchDataMessage::Read @ 0x823BF248 | size: 0x80 */
 void MatchDataMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    m_unk08 = ReadBool(buffer);
+    m_isHost = ReadBool(buffer);
     m_matchState.Read(buffer);
 }
 
 /** MatchDataMessage::Write @ 0x823BF2C8 | size: 0x58 */
 void MatchDataMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBool(m_unk08);
+    buffer.AppendBool(m_isHost);
     m_matchState.Write(buffer);
 }
 
@@ -377,7 +377,7 @@ void NextMatchMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
     buffer.ReadBytes(&m_opponentIndex, sizeof(m_opponentIndex));
     buffer.ReadBytes(&m_isSenderHost, sizeof(m_isSenderHost));
-    buffer.ReadBytes(&m_unk08, sizeof(m_unk08));
+    buffer.ReadBytes(&m_match, sizeof(m_match));
 }
 
 /** NextMatchMessage::Write @ 0x823BC6C8 | size: 0x70 */
@@ -385,7 +385,7 @@ void NextMatchMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
     buffer.AppendBytes(&m_opponentIndex, sizeof(m_opponentIndex));
     buffer.AppendBytes(&m_isSenderHost, sizeof(m_isSenderHost));
-    buffer.AppendBytes(&m_unk08, sizeof(m_unk08));
+    buffer.AppendBytes(&m_match, sizeof(m_match));
 }
 
 /** NextMatchSpectatorMessage::Read @ 0x823BC898 | size: 0x14 */

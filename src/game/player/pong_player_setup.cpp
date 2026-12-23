@@ -9,6 +9,7 @@
 
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_context.hpp"
+#include "graphics/fx_ball_trail_shader.hpp"
 
 #include <initializer_list>
 
@@ -20,7 +21,6 @@ extern void*    g_controllerArray;         // @ 0x8271A3A8
 extern void*    g_pCameraMgr;              // @ 0x8260641C
 extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
 extern uint32_t g_playerManagerPtr;        // @ 0x826065E4  guest address of the physics level
-extern uint8_t  g_unk82630710[];           // @ 0x82630710  argument for the objects at +0x1804
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern uint32_t g_messageSinks[];          // @ 0x825F3868
@@ -190,7 +190,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     }
     for (void* object : player->m_pCreatureSlots) {
         if (object)
-            CallVirtual(object, 3, 1, 0, g_unk82630710);
+            CallVirtual(object, 3, 1, 0, &g_ballTrailShader);
     }
 
     pongPlayer_Reset(player, false);
@@ -384,24 +384,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     shot->Lock();
 
     pongServeMeter* const meter = player->m_pServeMeter;
-    meter->m_isRising = 0;
-    meter->m_unk00 = 0.0f;
-    meter->m_isIdle = 1;
-    meter->m_riseTime = 0.0f;
-    meter->m_isStopRequested = 0;
-    meter->m_riseTimeLeft = 0.0f;
-    meter->m_isStopped = 0;
-    meter->m_fallTimeLeft = 0.0f;
-    meter->m_unk20 = 0;
-    meter->m_fallTime = 0.0f;
-    meter->m_unk21 = 0;
-    meter->m_stoppedValue = 0.0f;
-    meter->m_turnCount = 0;
-    meter->m_difficulty = 0.0f;
-    meter->m_stopsWhenFull = 0;
-    meter->m_fillTime = 0.0f;
-    meter->m_isPrepared = 0;
-    meter->m_speed = 0.0f;
+    meter->Clear();
     meter->m_unk22 = 0;
 
     FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;

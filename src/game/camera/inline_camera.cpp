@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "../match/pong_message_ids.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
 #include "inline_cinematics.hpp"
 
@@ -17,7 +18,6 @@ extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
 extern uint32_t g_activeBallNodePtr;         // @ 0x82606570  guest address of a gmBallNode
 extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
-extern "C" uint32_t g_grcDevicePtr;          // @ 0x8260637C  guest address
 
 void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
@@ -33,8 +33,7 @@ void Post(int message) {
 
 /** The picture of this frame has nothing to do with the last one. */
 void MarkFrameAsCut() {
-    constexpr int kIsCutOffset = 0x91;
-    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + kIsCutOffset] = 1;
+    g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
 /** Part of the match clock at *0x8271A2E8. */

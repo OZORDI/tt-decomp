@@ -14,6 +14,7 @@
 #include "../char_view/char_view_types.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../match/pong_context.hpp"
+#include "../pong_motion_blur.hpp"
 #include "cutscene_internal.hpp"
 #include "cutscene_manager.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -26,7 +27,6 @@ extern void* g_pAudioManager;               // @ 0x82606410  the sound manager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
 extern void* g_pAmbientMgr;                 // @ 0x8260668C  AmbientManagerView
-extern uint32_t g_grcDevicePtr;             // @ 0x8260637C  guest address
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
 extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8  here the player who won the point, despite the name
 
@@ -124,8 +124,7 @@ void StartShot(int32_t position) {
     gdShotSet* const set = GetCutSceneShotSet();
     set->SetCurrent(position);
 
-    // One flag per frame in flight, in the block at 0x8260637C.
-    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + 0x93] = 1;
+    g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
     camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
     shots->m_shotSetIndex = g_cutSceneShotSetIndex;

@@ -132,18 +132,20 @@ void ApplyMatchSetup(const netMatchSetup& setup);
 
 void* GetSessionManager();                // 0x8271A7B0
 int GetLocalGamerIndex();                 // 0x8271A31C -> +4
-/** Entry of the local gamer in the session manager, null if the index is above 3. */
-void* GetLocalGamer();
+constexpr int kMaxLocalGamers = 4;
+/** Entry of a gamer of this console in the session manager, null if there is none. */
+void* GetLocalGamer(int index);
+void* GetLocalGamer();   // the one that plays
 /** Session 0 or 1, null if there are not that many. */
 void* GetSession(int index);
-bool IsGamerInSession(void* session, netGamerId& gamer);
+bool IsGamerInSession(void* session, const netGamerId& gamer);
 /** Entry of a gamer in a session, null if it is not a member. */
-void* FindGamerInSession(void* session, netGamerId& gamer);
+void* FindGamerInSession(void* session, const netGamerId& gamer);
 
 // ── time formatting ─────────────────────────────────────────────────────────
 
 void FormatTime(char* text, float seconds);              // @ 0x8239BE30
-const char* FormatTime(float seconds);                   // in one buffer for all callers
+const char* FormatTime(float seconds);                   // in one buffer for all callers, 0x8271B1DC
 const char* FormatClockTime(const netClockTime& time);   // @ 0x8239BF30, static buffer
 /** Current time as text. @ 0x82391480 */
 const char* FormatCurrentTime(ClockIndex clock = kMatchClock);

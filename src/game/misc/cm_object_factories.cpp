@@ -6,6 +6,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "cm_factory_support.hpp"
 
+#include "game/ball/pong_ball.hpp"
 #include "game/drill/drill_config.hpp"
 
 // Constructors that belong to other modules.
@@ -16,7 +17,6 @@ void* phJoint3Dof_AA28_w(void* mem);
 void* ph_ctor_FEC8(void* mem);
 void* atSingleton_E050_2hr(void* mem);
 void* ph_ctor_FB70(void* mem);
-void* ph_09B8(void* mem);
 void* atSingleton_B358_p46(void* mem);
 void* ph_ctor_97F0(void* mem);
 }
@@ -132,7 +132,7 @@ void* cmOperatorCtor_lvlLevelMgr() {
 void* cmOperatorCtor_gmBallNode() {
     void* mem = cmOperatorCtor_Allocate(336);
     if (mem != nullptr) {
-        return ph_09B8(mem);
+        return static_cast<gmBallNode*>(mem)->Construct();
     }
     return nullptr;
 }

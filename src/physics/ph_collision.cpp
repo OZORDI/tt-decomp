@@ -7,19 +7,12 @@
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
-#include "rage/par_manager.hpp"
 
 extern uint8_t g_physicsDisabled;     // @ 0x826064E0
 extern "C" uint32_t g_phCollisionFlags;   // @ 0x825C48E8
 
-extern uint32_t ph_3760(uint32_t tokenizer, uint32_t bound, uint32_t materialIndex, uint32_t unused);  // @ 0x82123760
-extern void ph_1EF8(uint32_t tokenizer, uint32_t a, uint32_t b, uint8_t* outA, uint32_t c, uint8_t* outB, uint32_t d,
-                    uint32_t e);                     // @ 0x82121EF8
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* expectedToken, bool consume);  // @ 0x822E5908 (was ph_5908)
 
 namespace {
-
-const float kDefaultDensity = 300.0f;  // @ 0x8202D114
 
 phPolygonLayout* AsPolygon(void* polygon) {
     return static_cast<phPolygonLayout*>(polygon);
@@ -127,59 +120,3 @@ void* ph_GetBoundPointer(const void* object, bool useFirst) {
 }
 
 } // namespace rage
-
-/**
- * phContactManager_AddShape @ 0x82118DB8 | size: 0x44
- *
- * Calls ph_3760 with the word at +4 of `source` and of the object at +0xA4, and
- * stores the result at +0xA8.
- */
-void phContactManager_AddShape(void* self, const void* source) {
-    const void* target = PointerAt(self, 0xA4);
-    FieldAt<uint32_t>(self, 0xA8) = ph_3760(FieldAt<uint32_t>(source, 4), FieldAt<uint32_t>(target, 4), 0xFF, 0);
-}
-
-/**
- * phContactManager_RegisterSurface @ 0x82118E00 | size: 0x6C
- *
- * Calls ph_1EF8 with data from the object at +0xA4 and counts the calls in the
- * byte at +0x1AC. The original tests that pointer before reading +8 but reads
- * +4 without a test.
- */
-void phContactManager_RegisterSurface(void* self, const void* source) {
-    const void* target = PointerAt(self, 0xA4);
-    const uint32_t targetField8 = target != nullptr ? FieldAt<uint32_t>(target, 8) : 0;
-
-    ph_1EF8(FieldAt<uint32_t>(source, 4), targetField8, FieldAt<uint32_t>(target, 4), &FieldAt<uint8_t>(self, 0x1AA),
-            FieldAt<uint32_t>(self, 0xB0), &FieldAt<uint8_t>(self, 0x1AB), FieldAt<uint32_t>(self, 0xB4), 0xFF);
-    FieldAt<uint8_t>(self, 0x1AC)++;
-}
-
-/**
- * phPool_ResolveHandleLocked @ 0x82123608 | size: 0x74
- *
- * Reads one block from a tokenizer: checks the opening token, lets the parser create
- * the object for the field at +0xA4 and checks the closing token.
- */
-void phPool_ResolveHandleLocked(void* self, const void* source) {
-    fiAsciiTokenizer_CheckToken(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "{", true);
-    void* object;
-    g_parManager->LoadObject(static_cast<fiStreamBuf*>(PointerAt(PointerAt(source, 4), 0xC)), &object);
-    FieldAt<uint32_t>(self, 0xA4) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
-    fiAsciiTokenizer_CheckToken(reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(source, 4))), "}", true);
-}
-
-/**
- * phContact_ComputeImpulse @ 0x82123E78 | size: 0x9C
- *
- * Default mass of a bound part: 300 times the absolute volume of the bound at
- * +0x100 (slot 8), or zero without a bound. The original logs a negative volume
- * ("Bound part has volume %f!") through a function that is empty in this build.
- */
-float phContact_ComputeImpulse(void* /*unused*/, const void* part) {
-    float volume = 0.0f;
-    if (void* bound = PointerAt(part, 0x100)) {
-        volume = fabsf(phGuestVCall<8, float>(bound));
-    }
-    return volume * kDefaultDensity;
-}

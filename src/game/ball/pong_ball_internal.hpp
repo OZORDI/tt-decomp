@@ -135,3 +135,15 @@ pongPhysCollider* phSimulator_HitInstance(void* simulator, void* hitContext, pon
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);                            // @ 0x822D5400
 pongPhysCollider* pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int unused,
                                           int hitContext, int unk1, int unk2);                  // @ 0x822C4980
+
+/** Radius of the ball's bound, 0 without a ball. */
+inline float BallRadius() {
+    const pongBallInstance* const ball =
+        pongGuest::ReadGuestPtr<pongBallInstance>(pongGuest::GuestPtr<void>(g_gameBallStatePtr), 0);
+    return ball != nullptr ? pongGuest::FieldAt<float>(pongGuest::ReadGuestPtr<void>(
+                                 pongGuest::GuestPtr<void>(ball->m_pArchetype), 0x0C), 0x08) : 0.0f;
+}
+/** Y of the ball's middle when it lies on the table. */
+inline float BallRestHeight() {
+    return BallRadius() + TableDims()->m_surfaceY;
+}

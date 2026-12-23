@@ -191,7 +191,7 @@ static_assert(sizeof(netScoreEvent) == 0x10, "wrong netScoreEvent layout");
 struct netCachedPlayer {
     netGamerId m_gamer;          // +0x00
     char       m_name[16];       // +0x18  only the first byte is cleared
-    int32_t    m_unk28 = -1;     // +0x28
+    int32_t    m_unk28 = -1;     // +0x28  number in a session, compared in 0x823B2810
     int32_t    m_unk2C = -1;     // +0x2C
     int32_t    m_unk30 = -1;     // +0x30
 
@@ -210,51 +210,5 @@ struct netPlayerCache {
 
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
+    void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540
 };
-
-/**
- * Schedule and results of a round robin tournament of eight players, 0x3B0 bytes.
- * The fields without a name are only known from the values they start with.
- */
-struct netRoundRobinData {
-    static constexpr int kPlayerCount = 8;
-    static constexpr int kRoundCount = 7;
-    static constexpr int kMatchesPerRound = kPlayerCount / 2;
-    static constexpr int kMatchCount = kRoundCount * kMatchesPerRound;
-
-    struct Match {
-        Match();                            // @ 0x822110F8
-
-        char    m_label[4];                 // +0x00  "round-match", for example "2-1"
-        int8_t  m_index;                    // +0x04  0..27, -1 when unused
-        int8_t  m_unk05[2];                 // +0x05
-        uint8_t m_unk07[2][8];              // +0x07
-        uint8_t m_unk17[2];                 // +0x17
-        uint8_t m_unk19[2];                 // +0x19
-        uint8_t m_unk1B[2];                 // +0x1B
-        uint8_t m_flags;                    // +0x1D  only bits 6 and 7 are cleared at first
-    };
-    struct Player {
-        void Reset(int8_t index);
-
-        int8_t  m_index;                    // +0x00  0..7, -1 when unused
-        int8_t  m_unk01[2];                 // +0x01  [1] is 0 for the winner at the end
-        uint8_t m_unk03[6];                 // +0x03
-        uint8_t m_flags;                    // +0x09  only bit 7 is cleared at first
-    };
-
-    netRoundRobinData();                    // @ 0x8220FC20
-    ~netRoundRobinData();                   // @ 0x822100E0
-    int32_t GetWinner() const;              // @ 0x82210E48  index of the winner, -1 for a tie or before the end
-
-    Match   m_matches[kMatchCount];         // +0x000
-    Player  m_players[kPlayerCount];        // +0x348
-    int32_t m_unk398 = 4;                   // +0x398  number of players that GetWinner looks at
-    int32_t m_unk39C = -1;                  // +0x39C  one more than the last value of m_unk3A4
-    int32_t m_unk3A0 = -1;                  // +0x3A0
-    int32_t m_unk3A4 = -1;                  // +0x3A4
-    uint8_t m_unk3A8;                       // +0x3A8  not initialised; set when the last step is over
-    uint8_t m_unk3A9[3];                    // +0x3A9  not initialised
-    int32_t m_unk3AC = 9;                   // +0x3AC
-};
-static_assert(sizeof(netRoundRobinData) == 0x3B0, "wrong netRoundRobinData layout");

@@ -17,6 +17,7 @@
 
 #include <cstring>
 
+extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
 extern "C" void atHashMap_Clear(void* map);     // @ 0x8234C0E0
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
@@ -42,6 +43,8 @@ enum FaceMessage {
     MESSAGE_FACE_ENDED   = 0x580E,
     MESSAGE_FACE_ENDING  = 0x580F,
     MESSAGE_FACE_STARTED = 0x5810,  // with the name of the clip
+    MESSAGE_FACE_EMOTE   = 0x5811,  // with m_unk00 and the name
+    MESSAGE_FACE_SERVE   = 0x5812,  // with the name
 };
 
 float MatchTime() {
@@ -131,8 +134,8 @@ void pcrFaceAnimBlender::Destruct() {
         list->m_capacity = 0;
         rage_free(list);
     }
-    FreeClips(m_unkA0);
-    FreeClips(m_unkA8);
+    FreeClips(m_serveClips);
+    FreeClips(m_emoteClips);
     FreeClips(m_postPointClips);
     FreeEntries(m_unkBC);
     FreeEntries(m_unkC0);
@@ -146,8 +149,8 @@ void pcrFaceAnimBlender::Destruct() {
     FreeFilter(m_faceFilter);
     FreeFilter(m_blinkFilter);
     atHashMap_Clear(&m_postPointClips);
-    atHashMap_Clear(&m_unkA8);
-    atHashMap_Clear(&m_unkA0);
+    atHashMap_Clear(&m_emoteClips);
+    atHashMap_Clear(&m_serveClips);
 }
 
 /** pcrFaceAnimBlender::GetWeight @ 0x820C1910 | size: 0x68 */
@@ -321,6 +324,42 @@ bool pcrFaceAnimBlender::ChooseFrom(int32_t listIndex) {
     m_active = list->m_clips[m_clipOffset + m_clipIndex];
     g_faceAnimDirty = 0;
     return true;
+}
+
+bool pcrFaceAnimBlender::Choose(FaceClipMap* clips, const char* bodyClipName) {
+    if (!m_isEnabled || g_optionNoFace[1]) {
+        return false;
+    }
+    ClipPlayer* const* const entry = static_cast<ClipPlayer* const*>(atHashMap_Find(clips, bodyClipName));
+    if (!entry) {
+        return false;
+    }
+    if (m_active) {
+        m_active->m_phase = 0.0f;
+        g_faceAnimDirty = 0;
+    }
+    m_active = *entry;
+    return true;
+}
+
+/** pcrFaceAnimBlender::StartServe @ 0x820C2770 | size: 0xE8 */
+void pcrFaceAnimBlender::StartServe(const char* bodyClipName) {
+    if (!Choose(&m_serveClips, bodyClipName)) {
+        return;
+    }
+    const int target = m_playerIndex != 0 ? 2 : 1;
+    const int words = ((std::strlen(m_active->m_name) + 4) >> 2) & 0xFF;
+    PostGameMessage(MESSAGE_FACE_SERVE, target, words, m_active->m_name);
+}
+
+/** pcrFaceAnimBlender::StartEmote @ 0x820C2678 | size: 0xF4 (was game_2678) */
+void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
+    if (!Choose(&m_emoteClips, bodyClipName)) {
+        return;
+    }
+    const float duration = m_active->m_clip->m_duration;
+    m_active->m_phase = duration > 0.0f ? startTime / duration : 0.0f;
+    PostGameMessagef(MESSAGE_FACE_EMOTE, m_playerIndex != 0 ? 2 : 1, "is", m_active->m_unk00, m_active->m_name);
 }
 
 /** pcrFaceAnimBlender::StartSwing @ 0x820C2358 | size: 0x31C */

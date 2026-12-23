@@ -95,8 +95,8 @@ int32_t NextBounce(pongRing<pongLerpEntry, 120>& ring, int32_t first) {
 
 /** gdBallPredictData::Construct @ 0x821D75B0 | size: 0xB8 (was pongNetMessageHolder_75B0) */
 gdBallPredictData* gdBallPredictData::Construct() {
-    m_unk00.x = m_unk00.y = m_unk00.z = 0.0f;
-    m_unk10.x = m_unk10.y = m_unk10.z = 0.0f;
+    m_initialAngularVelocity.x = m_initialAngularVelocity.y = m_initialAngularVelocity.z = 0.0f;
+    m_initialVelocity.x = m_initialVelocity.y = m_initialVelocity.z = 0.0f;
     m_queue.Construct();
     m_fudgeTime = -1.0f;
     m_unk2600 = 0;
@@ -116,10 +116,10 @@ void gdBallPredictData::Reset(const char* caller) {
     m_queue.m_ring.m_writeIndex = 0;
     for (int i = 0; i < m_flagWordCount; ++i)
         GuestPtr<uint32_t>(m_pFlags)[i] = 0;
-    m_unk2610 = -1.0f;
+    m_outcomeTime = -1.0f;
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
-    m_unk00 = {};
+    m_initialAngularVelocity = {};
     m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_defaultViewportRect);
     m_bounceCount = 0;
     m_hasBounces = 0;

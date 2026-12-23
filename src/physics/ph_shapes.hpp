@@ -597,24 +597,8 @@ struct phBoundOTGrid {
     virtual void TestSweepTriangles();                 // [39] @ 0x8229B7A0
 
     // Non-virtual methods
-    int SetupCollisionGrid(void* gridMinX, void* gridMinY, void* gridMinZ,
-                          float extentX, float extentY, float extentZ,
-                          void* gridMaxX, void* gridMaxY, void* gridMaxZ,
-                          float minX, float minY, float minZ,
-                          float maxX, float maxY, float maxZ);  // @ 0x82508098
-
     // Grid coordinate conversion
     int WorldPositionToGridIndex(const float* position);        // @ 0x8229B418
-
-    // Collision detection helpers (called by SetupCollisionGrid)
-    int CollideLineX(float minX, float maxX, float z);
-    int CollidePlaneXZ(float minX, float maxX, float minZ, float maxZ);
-    int CollidePlaneXY(float minX, float maxX, float y);
-    int Collide3D(float minX, float maxX, float y, float minZ, float maxZ);
-    int Collide3DYExtent(float minX, float maxX, float minY, float maxY);
-    int Collide3DFull(float minX, float maxX, float minY, float maxY, float minZ, float maxZ);
-    int CollideCapsule(float minX, float maxX, float minY, float maxY,
-                      float minZ, float maxZ, float extentY, float extentZ);
 };
 
 // ── rage::phBoundOctree  [vtable @ 0x8205872C] ───────────────────────────────
@@ -652,42 +636,14 @@ struct phBoundQuadtree {
 };
 
 // ── rage::phBoundRibbon  [vtable @ 0x820589BC] ───────────────────────────────
-// Physics bound for ribbon/strip geometry (likely used for cloth or flexible objects)
-// Total size: 168 bytes (0xA8)
+// Strip between two curves. Fields: phBoundRibbonLayout in ph_bound_layout.hpp.
 struct phBoundRibbon {
     void**      vtable;           // +0x00
-    uint32_t    m_nBoundType;     // +0x04 — bound type ID
-    uint32_t    m_nRibbonFlags;   // +0x08 — ribbon flags
-    uint32_t    m_nSegmentCount;  // +0x0C — segment count
-    uint32_t    m_pSegmentData;   // +0x10 — segment data ptr
-    uint8_t     _pad0x14[12];     // +0x14
-
-    // SIMD vectors for geometry/physics data
-    float       m_vec1[4];        // +0x20 (32)  - 16-byte aligned vector
-    float       m_vec2[4];        // +0x30 (48)
-    float       m_vec3[4];        // +0x40 (64)
-
-    // Float parameters
-    float       m_float1;         // +0x50 (80)
-    float       m_float2;         // +0x54 (84)
-    float       m_float3;         // +0x58 (88)
-    uint8_t     m_flags;          // +0x5C (92)
-    uint8_t     _pad0x5D[3];      // +0x5D
-
-    // Additional SIMD vectors
-    float       m_vec4[4];        // +0x60 (96)
-    float       m_vec5[4];        // +0x70 (112)
-    float       m_vec6[4];        // +0x80 (128)
-    float       m_vec7[4];        // +0x90 (144)
-
-    // Trailing fields
-    uint32_t    m_nMaterialIndex; // +0xA0 (160) — material index
-    uint32_t    m_pMaterialData;  // +0xA4 (164) — material data ptr
 
     virtual ~phBoundRibbon();     // [0] @ 0x8229D970
-    virtual void UpdateBound();    // [11] @ 0x8229D6A0
-    virtual void GetMaterialIndex(); // [12] @ 0x8229D6C0
-    virtual void SetMaterialIndex(); // [13] @ 0x8229D6C8
+    virtual void SelectMaterial(); // [11] @ 0x8229D6A0
+    virtual void GetMaterial();    // [12] @ 0x8229D6C0
+    virtual void SetMaterial();    // [13] @ 0x8229D6C8
     virtual void TestSegment();    // [19] @ 0x822A2300
     virtual void TestSegmentBothWays(); // [20] @ 0x822A1E48
     virtual void TestSphere();     // [21] @ 0x822A2420
@@ -696,7 +652,7 @@ struct phBoundRibbon {
     virtual void FindImpactsToCapsule(); // [29] @ 0x822A0BF0
     virtual void FindImpactsToGeometry(); // [31] @ 0x822A1198
     virtual void Load();           // [36] @ 0x822A06D0
-    virtual void RecalcBounds();   // [37] @ 0x8229DDF8
+    virtual void CalculateExtents(); // [37] @ 0x8229DDF8
 };
 
 // ── rage::phBoundSphere  [vtable @ 0x82058584] ───────────────────────────────

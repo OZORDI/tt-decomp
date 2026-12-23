@@ -24,28 +24,6 @@ struct pongPresence {
     void**      vtable;           // +0x00
 };
 
-// ── PongNetGameModeCoordinator  [vtable @ 0x8206D48C] ───
-// Confirmed methods: Reset
-struct PongNetGameModeCoordinator {
-    // ── virtual methods ──
-    virtual ~PongNetGameModeCoordinator();                  // [0] @ 0x8239e428
-    virtual void ScalarDtor(int flags); // [1] @ 0x8239e4f0
-    virtual void vfn_2();  // [2] @ 0x8239e8e0
-    virtual void vfn_5();  // [5] @ 0x8239e9e8
-    virtual void vfn_6();  // [6] @ 0x8239eca8
-    virtual void GetName();  // [13] @ 0x8239e6b0
-    virtual void vfn_14();  // [14] @ 0x8239e7d0
-    virtual void vfn_19();  // [19] @ 0x8239e6a8
-    virtual void PostLoadProperties();  // [20] @ 0x8239faa8
-    virtual void PostLoadChildren();  // [22] @ 0x8239fb40
-    virtual void vfn_23();  // [23] @ 0x8239fc30
-    virtual void vfn_24();  // [24] @ 0x8239fca0
-
-    // ── non-virtual methods (from debug strings) ──
-    void Reset();
-    int CheckNetworkStatus();
-};
-
 // ── PongNetExhibitionCoordinator  [vtable @ 0x8206D4FC] ───
 struct PongNetExhibitionCoordinator {
     // ── virtual methods ──
@@ -62,12 +40,6 @@ struct PongNetExhibitionCoordinator {
     virtual void vfn_17();  // [17] @ 0x823a46c8
     virtual void PostLoadChildren();  // [22] @ 0x823a5f18
     virtual void vfn_23();  // [23] @ 0x823a6030
-};
-
-// ── PongNetProxyCoordinator  [vtable @ 0x8206D5DC] ───
-struct PongNetProxyCoordinator {
-    // ── virtual methods ──
-    virtual ~PongNetProxyCoordinator();                  // [0] @ 0x823a6528
 };
 
 // ── PongNetRoundRobinCoordinator  [vtable @ 0x8206D56C] ───

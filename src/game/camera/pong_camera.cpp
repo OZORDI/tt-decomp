@@ -14,6 +14,7 @@
 #include "game/creature/creature_slots.hpp"
 #include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -27,7 +28,6 @@ extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is 
 extern uint32_t g_phFrameCounter;            // @ 0x825C4898  the frame that is being drawn
 char* rage_strDuplicate(const char* pText);  // @ 0x820C29E0
 void rage_free(void* pMemory);               // @ 0x820C00C0
-extern uint32_t g_grcDevicePtr;              // @ 0x8260637C  guest address
 }
 
 void game_2E80(void* pViewport);             // @ 0x82152E80  sends its matrices to the device
@@ -363,7 +363,7 @@ void ActiveCamera::SelectShot(int32_t position) const {
     pSet->SetCurrent(position);
 
     // One flag for each frame in flight: the picture does not follow on the last.
-    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[0x93 + g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
     camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
     pShotMgr->m_shotSetIndex = setIndex;
