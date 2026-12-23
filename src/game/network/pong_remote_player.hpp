@@ -162,7 +162,7 @@ void pongPlayer_StartRemoteServe(pongPlayer* player, float time, const vec3& pos
                                  const vec3& target);                     // @ 0x82195728
 void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const vec3& velocity,
                                  bool placeMarker);                       // @ 0x821954B0
-void pongCreature_MoveTo(pongPlayer* creature, const vec3* position);     // @ 0x820C7DB8
+void pongCreature_MoveTo(pongCreature* creature, const vec3* position);     // @ 0x820C7DB8
 void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled);  // @ 0x82192950
 void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block);   // @ 0x821952C0
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time);         // @ 0x82194CB0

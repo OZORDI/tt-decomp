@@ -44,8 +44,8 @@ pongPlayer* PlayerOf(void* renderable) {
     return reinterpret_cast<pongPlayer*>(static_cast<uint8_t*>(renderable) - 0x08);
 }
 
-pongDrawable* GetDrawable(const void* creature) {
-    return ReadGuestPtr<pongDrawable>(ReadGuestPtr<void>(creature, 0xA0), 0x14);
+pongDrawable* GetDrawable(const pongCreature* creature) {
+    return creature->m_type->m_drawable;
 }
 
 uint8_t ToByte(float value) {
@@ -67,7 +67,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         return;
     }
     static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[player->m_inputSlotIdx][g_phFrameIndex] =
-        FieldAt<uint8_t>(player->m_pOpponent, 0xD4) != 0;
+        player->m_creature->m_isVisible != 0;
     pongRenderable* const renderable = RenderableOf(player);
     renderable->m_lightGroup = 0;
     if (g_optionNoPlayerDraw.IsSet()) {
@@ -75,8 +75,8 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
     }
 
     float distance = 0.0f;
-    const void* const creature = player->m_pOpponent;
-    if (creature != nullptr && FieldAt<uint8_t>(creature, 0xD4) != 0 && GetDrawable(creature) != nullptr) {
+    const pongCreature* const creature = player->m_creature;
+    if (creature != nullptr && creature->m_isVisible != 0 && GetDrawable(creature) != nullptr) {
         uint8_t lod = 0;
         bool isVisible = true;
         if (!isFrontEnd) {
@@ -89,7 +89,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
             renderable->m_sortKey = distance;
             renderable->m_unk08   = lod;
             pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable,
-                                    GetDrawable(player->m_pOpponent)->GetBucketMask(lod));
+                                    GetDrawable(player->m_creature)->GetBucketMask(lod));
         } else {
             CallVirtual(renderable, 1);
         }
@@ -144,7 +144,7 @@ inline void pongPlayerShaderParams::Apply() const {
     if (m_player == nullptr) {
         return;
     }
-    const void* const creature = m_player->m_pOpponent;
+    const pongCreature* const creature = m_player->m_creature;
     if (creature == nullptr) {
         nop_8240E6D0("m_player->GetCreature()== NULL");
         return;
@@ -180,7 +180,7 @@ void pongPlayer_Render(void* renderable, int bucket) {
         pongPlayer_DrawLights(player, lights);
     }
     player->m_pShaderParams->Apply();
-    phUpdateObject& creature = *reinterpret_cast<pongCreature*>(player->m_pOpponent);
+    phUpdateObject& creature = *player->m_creature;
     creature.Draw(bucket);
     player->m_isPoseNew[g_phFrameCounter] = 0;
 }
@@ -196,7 +196,8 @@ void pongPlayer_SaveDrawData(void* renderable) {
         nop_8240E6D0("pongPlayer::SaveDrawData() - player is not active");
         return;
     }
-    static_cast<pongRenderable*>(reinterpret_cast<pongCreature*>(player->m_pOpponent))->OnAdded();
+    phUpdateObject& creature = *player->m_creature;
+    creature.OnAdded();
 }
 
 /** 0x82199100, slot 0 of the vtable of the message sink at +0x04. */

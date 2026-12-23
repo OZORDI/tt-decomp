@@ -122,8 +122,8 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
 
 /** pongCreature_SetPlayMode @ 0x820C6CF8 | size: 0x340 (was pg_6CF8). See pongPlayer_SetPlayMode. */
 void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
-    pongPlayerState* const blender = static_cast<pongPlayerState*>(creature->m_animBlock);
-    int32_t& currentMode = FieldAt<int32_t>(creature, 0xC8);
+    pongPlayerState* const blender = creature->m_animBlock;
+    int32_t& currentMode = creature->m_playMode;
     uint8_t& isEmoteStarted = FieldAt<uint8_t>(blender, 0x14);
     pongMover* const mover = creature->m_mover;
 
@@ -181,7 +181,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         creature->m_unkE6 = 0;
         creature->m_unkE7 = 0;
     }
-    reinterpret_cast<pongPlayer*>(creature)->SetSwingActiveState(false);
+    creature->SetSwingActiveState(false);
     currentMode = playMode;
 }
 
@@ -192,7 +192,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
  * result into bone matrices. Then the head and the eyes are turned.
  */
 void pongCreature::UpdatePose() {
-    pongPlayer* const blender = static_cast<pongPlayer*>(m_animBlock);
+    pongPlayer* const blender = m_animBlock;
     if (blender != nullptr) {
         blender->UpdateAnimationState();
         if (m_mover != nullptr && m_playerIndex >= 0 && !blender->IsCreatureStateReady() &&
@@ -247,7 +247,7 @@ void pongCreature::StartEmote(bool resetSimulated) {
     nop_8240E6D0("pongCreature::StartEmote() - '%s' playing '%s' anim at (%.2f, %.2f, %.2f)",
                  ReadGuestPtr<const char>(character, 0x10), request.m_clipName, matrix[3][0], matrix[3][1], matrix[3][2]);
 
-    pongPlayerState* const blender = static_cast<pongPlayerState*>(m_animBlock);
+    pongPlayerState* const blender = m_animBlock;
     float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original
     if (CallVirtual<bool>(blender->m_pCreatureState, 5, clip, motion, request.m_startTime)) {
         if (auto* const face = GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)) {

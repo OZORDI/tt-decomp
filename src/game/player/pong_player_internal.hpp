@@ -337,7 +337,7 @@ inline plrSwingLogic* SwingLogic(pongPlayer* player) {
 /** Controller of the creature that a mover belongs to, or null. */
 inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
     const pongCreature* const creature = static_cast<const pongMover*>(mover)->m_creature;
-    return static_cast<const pongPlayerState*>(creature->m_animBlock)->m_pLocomotion;
+    return creature->m_animBlock->m_pLocomotion;
 }
 
 // ── Functions of other modules ───────────────────────────────────────────
