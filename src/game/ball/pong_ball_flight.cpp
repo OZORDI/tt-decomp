@@ -140,13 +140,13 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
     }
     result = Scaled(result, 0.004f);  // @ 0x825C75F0
 
-    void* const archetype    = GuestPtr<void>(Ball()->m_pArchetype);
+    const rage::phArchetype* const archetype = Ball()->Archetype();
     const float speedSquared = Dot(*velocity, *velocity);
     if (speedSquared > kTinyNumber) {
         const float drag = m_hit.m_swingType == 10 ? 0.011f : 0.01f;  // @ 0x825C75FC, 0x825C8078
         result = AddScaled(result, *velocity, -(sqrtf(speedSquared) * drag));
     }
-    const float gravityFactor = CallVirtual<float>(archetype, 12);
+    const float gravityFactor = archetype->GetGravityFactor();
     return AddScaled(result, *reinterpret_cast<const vec3*>(g_gravity), gravityFactor);
 }
 
@@ -558,7 +558,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
         velocity = m_hit.m_serveHitVelocity;
         spin     = m_hit.m_serveHitAngularVelocity;
     } else {
-        CallVirtual(GuestPtr<void>(Ball()->m_pArchetype), 15, m_hit.m_gravity / g_gravity[1]);
+        Ball()->Archetype()->SetGravityFactor(m_hit.m_gravity / g_gravity[1]);
         g_unk82606580 = 0;
         if (g_pGameData->m_controlModes[m_slot] == 2)
             spin = m_hit.m_spinVelocity;
@@ -579,7 +579,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
         FieldAt<int32_t>(g_pBallPredictManager, 0x2C) = 0;
     }
     ballPredict_ProcessHit(&m_hit, &velocity, &spin, time, true, keepsQueue);
-    CallVirtual(GuestPtr<void>(Ball()->m_pArchetype), 15, 1.0f);
+    Ball()->Archetype()->SetGravityFactor(1.0f);
     return isFound;
 }
 

@@ -34,13 +34,11 @@ extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of
 extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
 
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0
-extern void phInst_SetArchetype(void* instance, void* archetype);               // @ 0x822C9030
 extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
 extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
 
 namespace {
 
-constexpr uint32_t kInstanceVtable   = 0x8205991C;      // rage::phInst
 constexpr uint32_t kSphereVtable     = 0x82058584;      // rage::phBoundSphere
 
 constexpr int      kNetBucket = 6;                      // of the drawable
@@ -68,12 +66,11 @@ pongBallInstance* GetBall() {
 }
 
 float GetRadius(const pongBallInstance& ball) {
-    const auto* const archetype = phGuestPtr<rage::phArchetype>(ball.m_pArchetype);
-    return phGuestPtr<phBoundLayout>(archetype->m_pBound)->m_radiusAboutCentroid;
+    return ball.Bound()->m_radiusAboutCentroid;
 }
 
 const phMat44& GetMatrix(const pongBallInstance& ball) {
-    return reinterpret_cast<const phMat44&>(ball.m_matrix);
+    return ball.m_matrix;
 }
 
 phVec4 ToVector(const vec3& v) {
@@ -167,9 +164,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
     }
     rage::Relocate(m_pSphereInstance, map);
     if (m_pSphereInstance != 0) {
-        uint32_t* const instance = phGuestPtr<uint32_t>(m_pSphereInstance);
-        instance[0] = kInstanceVtable;
-        snListNode_Init(&instance[1]);
+        new (phGuestPtr(m_pSphereInstance)) rage::phInst(map);
     }
     rage::Relocate(m_pSphereBound, map);
     if (m_pSphereBound != 0) {
@@ -182,7 +177,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
     if (m_pSphereArchetype != 0 && m_pSphereInstance != 0 && m_pSphereCollider != 0) {
         rage::phArchetype* const archetype = phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
         archetype->SetBound(phGuestPtr(m_pSphereBound));
-        phInst_SetArchetype(phGuestPtr(m_pSphereInstance), archetype);
+        phGuestPtr<rage::phInst>(m_pSphereInstance)->SetArchetype(archetype);
         auto* const collider = phGuestPtr<rage::phCollider>(m_pSphereCollider);
         collider->m_pInstance = m_pSphereInstance;
         collider->ResetFromInstance();
@@ -211,7 +206,7 @@ void lvlTable::FindShaderVars() {
 /** lvlTable::~lvlTable @ 0x82242050 | size: 0x150 (was rage_2050) */
 lvlTable::~lvlTable() {
     delete phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
-    DeleteObject(m_pSphereInstance);
+    delete phGuestPtr<rage::phInst>(m_pSphereInstance);
     delete phGuestPtr<rage::phCollider>(m_pSphereCollider);
     DeleteObject(m_pSphereBound);
     DeleteObject(m_pCloths[2]);
@@ -422,7 +417,7 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     const float radius = GetRadius(ball);
     phMat44 matrix = ::GetMatrix(ball);
     matrix.row[3] = GetBallPosition(ball);
-    FieldAt<phMat44>(phGuestPtr(*phGuestPtr<uint32_t>(m_instances.m_pElements)), 0x10) = matrix;
+    phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
 
     const float growth = ballSpeed * 0.125f * 2.5f;
     const gmBallNode& node = *g_activeBallNodePtr;
@@ -472,7 +467,7 @@ void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& 
     const phMat44& matrix = ::GetMatrix(ball);
     phMat44 lastMatrix = matrix;
     lastMatrix.row[3] = matrix.row[3] - ballVelocity * g_cm_frameTime;
-    FieldAt<phMat44>(phGuestPtr(*phGuestPtr<uint32_t>(m_instances.m_pElements)), 0x10) = matrix;
+    phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
     MoveSphere(matrix, lastMatrix);
     SetSphereRadius((ballSpeed * 0.375f + 2.0f) * radius);
     phGuestVCall<1, void, uint32_t>(SphereBound(), 1);

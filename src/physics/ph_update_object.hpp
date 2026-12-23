@@ -37,9 +37,9 @@ public:
     virtual void DrawShadow(bool useThirdLod, float scale);                  // [5] @ 0x8227D898
     virtual void DrawMatrix(const phMat44* matrix, int bucket);              // [6] @ 0x8227DA40
 
-    void SetInstance(void* instance, const phMat44* matrix);                 // @ 0x8227D150
+    void SetInstance(rage::phInst* instance, const phMat44* matrix);                 // @ 0x8227D150
     /** Gives the object an archetype and a place. An object without an instance gets a new one. @ 0x8227D040 */
-    void SetArchetype(void* archetype, const phMat44* matrix);
+    void SetArchetype(rage::phArchetype* archetype, const phMat44* matrix);
     void Load(const char* assetFolder);                                      // @ 0x8227D220
 
     // The visibility test of the drawable writes m_sortKey and m_unk08, which is
@@ -79,6 +79,6 @@ public:
 phDemoObject* phDemoWorld_AddObject(void* world);                           // @ 0x8227F4C0
 
 extern "C" {
-void* CreatePhysicsInstance(void* world, void* instance, void* assetName);  // @ 0x8227F6A8, ph_archetype_mgr.cpp
-void* CreateSimplePhysicsInstance(void* world, void* instance);             // @ 0x8227F810
+void* CreatePhysicsInstance(void* world, rage::phInst* instance, void* assetName);  // @ 0x8227F6A8, ph_archetype_mgr.cpp
+void* CreateSimplePhysicsInstance(void* world, rage::phInst* instance);          // @ 0x8227F810
 }

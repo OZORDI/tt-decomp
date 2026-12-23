@@ -36,6 +36,7 @@ float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const
                                   const phVec4* centre);                                  // @ 0x8228ECB0  radius
 void  phBoundComposite_MakeSymmetric(phBoundCompositeLayout* composite);  // @ 0x8228F3E0 (was pongCreatureInst_F3E0_v12)  centres the box
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
+void  snListNode_Init(void* reference);                                 // @ 0x82121B00  relocates one pointer
 void  rage_free(void* block);                                           // @ 0x820C00C0
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
@@ -43,26 +44,11 @@ int g_fragCacheWarningCount = 0;                // @ 0x826063B4
 
 namespace rage {
 
-void* phInst_Construct(void* object);  // @ 0x822C8F70
-
 namespace {
 
-const uint32_t kVtableFragInst = 0x82032D2C;
 const uint16_t kNotInLevel = 0xFFFF;
 const float kPi = 3.14159274f;
 const float kTwoPi = 6.28318548f;
-
-// Virtual slots
-const int kGetVelocity = 4;        // @ 0x822C90F8  zero in phInst
-const int kGetAngVelocity = 5;     // @ 0x822C90F8  the same
-const int kForceWasApplied = 16;   // empty in fragInst
-const int kPoseWasChanged = 28;    // @ 0x8211F2A0
-const int kPutIntoCache = 43;
-const int kNeedsCacheEntry = 44;
-const int kPlaceParts = 47;
-const int kAddToLevel = 48;
-const int kGetSkeleton = 53;
-const int kNoCacheEntryWasFree = 57;
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -111,11 +97,9 @@ void Matrix_FromEulersZYX(phMat44* matrix, const phVec4* eulers) {
 
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
-/** fragInst::Construct @ 0x8211D220 (was ke_D220) | size: 0x148 */
-fragInstLayout* fragInstLayout::Construct() {
-    phInst_Construct(this);
+/** fragInst::fragInst @ 0x8211D220 (was ke_D220) | size: 0x148 */
+fragInst::fragInst() {
     m_flags = 0;
-    m_pVtable = kVtableFragInst;
     m_pCacheEntry = 0;
     m_links.m_pPrevious = 0;
     m_links.m_pNext = 0;
@@ -136,16 +120,29 @@ fragInstLayout* fragInstLayout::Construct() {
     alignas(16) float eulers[4];
     Matrix_GetEulersZYX(g_identityMatrix, eulers);
     m_packedEulers = fragPackEulers(eulers);
-    return this;
 }
 
-/** fragInst::ScalarDestructor @ 0x8211D368 (was fragInst_vfn_0) | size: 0x50 | slot 0 */
-fragInstLayout* fragInstLayout::ScalarDestructor(uint32_t flags) {
-    reinterpret_cast<pongCreatureInst*>(this)->Detach();
-    if ((flags & 1) != 0) {
-        rage_free(this);
-    }
-    return this;
+/** fragInst::fragInst (SinglesNetworkClient_D3B8_w) @ 0x8211D3B8 | size: 0xB8 */
+fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
+    m_flags = 0;
+    m_pCacheEntry = 0;
+    snListNode_Init(&m_links.m_pPrevious);
+    snListNode_Init(&m_links.m_pNext);
+    m_links.m_pNext = 0;
+    m_links.m_pPrevious = 0;
+    m_viewCentre.x = 0.0f;
+    m_viewCentre.y = 0.0f;
+    m_viewCentre.z = 0.0f;
+    m_viewRadius = 0.0f;
+    snListNode_Init(&m_pType);
+    snListNode_Init(&m_pTypeStub);
+    m_packedEulers = 0;
+    m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
+}
+
+/** fragInst::~fragInst (pongCreatureInst_D470_p33) @ 0x8211D470 | size: 0x58 */
+fragInst::~fragInst() {
+    fragManager::Call(Manager()->m_onDestruct, m_unkC0);
 }
 
 /**
@@ -153,7 +150,7 @@ fragInstLayout* fragInstLayout::ScalarDestructor(uint32_t flags) {
  *
  * False if the instance has a node in the map of the cache and `checkMap` is set.
  */
-bool fragInstLayout::Add(bool checkMap) {
+bool fragInst::Add(bool checkMap) {
     if (checkMap && m_cacheKey != 0) {
         const uint32_t key[2] = {m_cacheKey, 0};
         if (phGuestPtr<const fragCacheMap>(Cache()->m_pMap)->Find(key) != nullptr) {
@@ -162,8 +159,8 @@ bool fragInstLayout::Add(bool checkMap) {
     }
     m_flags |= kIsAdded;
     fragManager::Call(Manager()->m_onAdd, m_unkC0);
-    if (GetType(this) != nullptr) {
-        phGuestVCall<kAddToLevel>(this);
+    if (rage::GetType(this) != nullptr) {
+        AddToLevel();
     }
     if (m_pTypeStub != 0) {
         phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances.InsertAfterLast(this);
@@ -172,23 +169,23 @@ bool fragInstLayout::Add(bool checkMap) {
 }
 
 /** fragInst::AddToLevel @ 0x82121138 (was pongCreatureInst_vfn_48) | size: 0x174 | slot 48 */
-void fragInstLayout::AddToLevel() {
-    const fragTypeLayout* type = GetType(this);
+void fragInst::AddToLevel() {
+    const fragTypeLayout* type = rage::GetType(this);
     m_viewRadius = type->m_centre.w;
     if (type->m_minMoveForce == 0.0f) {
         m_flags |= kMovesFreely;
     }
     if (m_pCacheEntry == 0) {
-        phInst_SetArchetype(this, phGuestPtr(type->m_pArchetype));
+        SetArchetype(phGuestPtr<phArchetype>(type->m_pArchetype));
     }
     if (m_pCacheEntry != 0) {
         fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
         entry->Create(entry->m_group, phGuestPtr<const fragSkeletonLayout>(entry->m_pPose), nullptr);
     }
-    phSimulator_Current()->Level()->AddInactive(reinterpret_cast<phInst*>(this));
-    phGuestVCall<kPoseWasChanged>(this);
-    if (m_pCacheEntry == 0 && phGuestVCall<kNeedsCacheEntry, bool>(this)) {
-        phGuestVCall<kPutIntoCache>(this);
+    phSimulator_Current()->Level()->AddInactive(this);
+    PoseWasChanged();
+    if (m_pCacheEntry == 0 && NeedsCacheEntry()) {
+        PutIntoCache();
     }
 }
 
@@ -197,7 +194,7 @@ void fragInstLayout::AddToLevel() {
  *
  * Out of the cache, the level and the list of its type's holder.
  */
-void fragInstLayout::Remove() {
+void fragInst::Remove() {
     if (m_pCacheEntry != 0) {
         fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
         fragCache* cache = Cache();
@@ -206,24 +203,24 @@ void fragInstLayout::Remove() {
         cache->m_entries.InsertAfterLast(entry);
         cache->m_usedCount--;
     }
-    if (GetType(this) != nullptr) {
+    if (rage::GetType(this) != nullptr) {
         alignas(16) phVec4 eulers = UnpackEulers(m_packedEulers);
         alignas(16) phMat44 start;
         Matrix_FromEulersZYX(&start, &eulers);
         start.row[3] = m_startPosition;
-        m_viewCentre = phTransformPoint(start, GetType(this)->m_centre);
+        m_viewCentre = phTransformPoint(start, rage::GetType(this)->m_centre);
     }
     fragManager::Call(Manager()->m_onRemove, m_unkC0);
     if (m_levelIndex != kNotInLevel) {
         static_cast<phSimulator*>(g_phSimulatorPtr)->RemoveInstance(m_levelIndex);
     }
     if (m_pArchetype != 0) {
-        phInst_GetArchetype(this)->Release(true);
+        Archetype()->Release(true);
     }
     m_pArchetype = 0;
 
     if (m_pTypeStub != 0) {
-        fragList<fragInstLayout>& list = phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances;
+        fragList<fragInst>& list = phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances;
         if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == AddressOf(this)) {
             list.Remove(this);
         }
@@ -232,7 +229,7 @@ void fragInstLayout::Remove() {
 }
 
 /** fragInst::Reset @ 0x8211F060 (was pongCreatureInst_F060_g) | size: 0x240 — back to the start, in one piece */
-void fragInstLayout::Reset() {
+void fragInst::Reset() {
     if (m_pCacheEntry != 0) {
         phGuestPtr<fragCacheEntry>(m_pCacheEntry)->Release();
         return;
@@ -242,8 +239,8 @@ void fragInstLayout::Reset() {
     Matrix_FromEulersZYX(&start, &eulers);
     start.row[3] = m_startPosition;
 
-    if (m_levelIndex == kNotInLevel && GetType(this) != nullptr) {
-        phGuestVCall<kAddToLevel>(this);
+    if (m_levelIndex == kNotInLevel && rage::GetType(this) != nullptr) {
+        AddToLevel();
     }
     if (m_levelIndex != kNotInLevel && Level()->State(m_levelIndex) == PH_LEVEL_ACTIVE) {
         static_cast<phSimulator*>(g_phSimulatorPtr)->Deactivate(m_levelIndex);
@@ -251,13 +248,13 @@ void fragInstLayout::Reset() {
     m_matrix = start;
     if (m_levelIndex != kNotInLevel) {
         Level()->UpdateLocation(m_levelIndex);
-        phGuestVCall<kPoseWasChanged>(this);
+        PoseWasChanged();
     }
 }
 
 /** fragInst::AfterReset @ 0x82121488 (was ref_fi_1488) | size: 0x58 | slot 52 */
-void fragInstLayout::AfterReset() {
-    const fragTypeLayout* type = GetType(this);
+void fragInst::AfterReset() {
+    const fragTypeLayout* type = rage::GetType(this);
     if (type != nullptr && type->m_minMoveForce != 0.0f) {
         m_flags &= ~kMovesFreely;
     }
@@ -266,24 +263,24 @@ void fragInstLayout::AfterReset() {
 // ── Motion ──────────────────────────────────────────────────────────────────
 
 /** fragInst::Activate @ 0x82121088 (was fragInst_vfn_40) | size: 0x20 | slot 40 */
-void fragInstLayout::Activate(void* simulator) {
-    static_cast<phSimulator*>(simulator)->Activate(m_levelIndex, 0, 0, 0, 0);
+void fragInst::Activate(phSimulator* simulator) {
+    simulator->Activate(m_levelIndex, 0, 0, 0, 0);
 }
 
 /** fragInst::CanBreak @ 0x8211EC48 (was fragInst_vfn_8) | size: 0x74 | slot 8 */
-bool fragInstLayout::CanBreak() const {
+bool fragInst::CanBreak(bool /*isHit*/) const {
     if ((m_flags & kMovesFreely) == 0) {
         return true;  // a hit can make it move
     }
     if (m_pCacheEntry == 0) {
         return false;
     }
-    return phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->HasTwoChildren(GetType(this));
+    return phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->HasTwoChildren(rage::GetType(this));
 }
 
 /** fragInst::ApplyForce @ 0x821210A8 (was pongCreatureInst_vfn_11) | size: 0x8C | slot 11 */
-void fragInstLayout::ApplyForce(const phVec4* force, const phVec4* position, int32_t part) {
-    phGuestVCall<kForceWasApplied>(this, AddressOf(force), AddressOf(position), part);
+void fragInst::ApplyForce(const phVec4* force, const phVec4* position, int32_t part) {
+    OnForce(force, position, part);
     if (m_pCacheEntry != 0) {
         void* rope = phGuestPtr(phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state.m_pRope);
         rope = rage_DynamicCast(rope, 0, lbl_825D4520, lbl_825D4544, 0);
@@ -294,16 +291,16 @@ void fragInstLayout::ApplyForce(const phVec4* force, const phVec4* position, int
 }
 
 /** fragInst::HasMoved @ 0x82121530 (was pongCreatureInst_vfn_46) | size: 0x12C | slot 46 */
-void fragInstLayout::HasMoved() {
-    if (m_pCacheEntry == 0 || GetType(this) == nullptr) {
+void fragInst::HasMoved() {
+    if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return;
     }
     const phBoundLayout* bound =
-        phInst_GetBound(this);
+        Bound();
     m_viewRadius = bound->m_radiusAboutCentroid;
     m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
     fragManager::Call(Manager()->m_onMove, m_unkC0);
-    phGuestVCall<kPlaceParts>(this);
+    PlaceParts();
 }
 
 /** The bone in the world, from its parent. */
@@ -312,7 +309,7 @@ static void CalcBoneMatrix(fragSkeletonLayout* skeleton, int bone, phMat44& pare
 }
 
 /** Places the skeleton by the links of the body: the reverse of PlaceParts, for all bones. */
-static void PlaceSkeleton(fragInstLayout* inst, const fragTypeLayout* type, fragState& state,
+static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState& state,
                           fragSkeletonLayout* skeleton) {
     phMat44* matrices = phGuestPtr<phMat44>(state.m_pMatrices);
     const phArticulatedBody* body = phGuestPtr<const phArticulatedBody>(state.m_pBody);
@@ -398,9 +395,9 @@ static void PlaceSkeleton(fragInstLayout* inst, const fragTypeLayout* type, frag
 }
 
 /** fragInst::PoseWasChanged @ 0x8211F2A0 (was pongCreatureInst_vfn_28) | size: 0x75C | slot 28 */
-void fragInstLayout::PoseWasChanged() {
+void fragInst::PoseWasChanged() {
     if (m_pArchetype != 0) {
-        const phBoundLayout* bound = phInst_GetBound(this);
+        const phBoundLayout* bound = Bound();
         if (bound != nullptr) {
             m_viewRadius = bound->m_radiusAboutCentroid;
             m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
@@ -412,12 +409,12 @@ void fragInstLayout::PoseWasChanged() {
     }
 
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
-    fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(phGuestVCall<kGetSkeleton, uint32_t>(this));
+    fragSkeletonLayout* skeleton = GetSkeleton();
     if (entry != nullptr && entry->m_state.m_pBody != 0) {
-        PlaceSkeleton(this, GetType(this), entry->m_state, skeleton);
+        PlaceSkeleton(this, rage::GetType(this), entry->m_state, skeleton);
 
         phBoundCompositeLayout* bound =
-            static_cast<phBoundCompositeLayout*>(phInst_GetBound(this));
+            static_cast<phBoundCompositeLayout*>(Bound());
         const float oldRadius = bound->m_radiusAboutCentroid;
         phBoundComposite_CalculateExtents(bound);
         bound->m_radiusAboutCentroid =
@@ -438,19 +435,19 @@ void fragInstLayout::PoseWasChanged() {
  * Gives the links of the body the place of their first child, and the velocity
  * at which it went there from its last place.
  */
-void fragInstLayout::SetLinksFromPose() {
+void fragInst::SetLinksFromPose() {
     if (m_pCacheEntry == 0) {
         return;
     }
     const float framesPerSecond = g_frameTimer[3];
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
     bool isDone[32] = {};
-    const fragTypeLayout* type = GetType(this);
+    const fragTypeLayout* type = rage::GetType(this);
     alignas(16) phVec4 velocity, angVelocity;
-    phGuestVCall<kGetVelocity>(this, AddressOf(&velocity));
-    phGuestVCall<kGetAngVelocity>(this, AddressOf(&angVelocity));
+    GetVelocity(&velocity);
+    GetAngVelocity(&angVelocity);
     const phBoundCompositeLayout* bound =
-        static_cast<const phBoundCompositeLayout*>(phInst_GetBound(this));
+        static_cast<const phBoundCompositeLayout*>(Bound());
 
     for (int i = 0; i < type->m_childCount; i++) {
         const int index = phGuestPtr<const phArticulatedCollider>(state.m_pCollider)->LinkOfComponent(i);
@@ -499,12 +496,12 @@ void fragInstLayout::SetLinksFromPose() {
 }
 
 /** fragInst::PlaceParts @ 0x8211FAC8 (was pongCreatureInst_vfn_47) | size: 0x208 | slot 47 */
-void fragInstLayout::PlaceParts() {
+void fragInst::PlaceParts() {
     if (m_pCacheEntry == 0) {
         return;
     }
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
-    const fragTypeLayout* type = GetType(this);
+    const fragTypeLayout* type = rage::GetType(this);
     const int childCount = type->m_childCount;
     for (int i = 0; i < childCount; i++) {
         if (state.IsMissing(i)) {
@@ -531,21 +528,20 @@ void fragInstLayout::PlaceParts() {
 // ── Cache ───────────────────────────────────────────────────────────────────
 
 /** fragInst::PutIntoCache @ 0x8211EFC0 (was pongCreatureInst_vfn_43) | size: 0xA0 | slot 43 */
-fragCacheEntry* fragInstLayout::PutIntoCache() {
+fragCacheEntry* fragInst::PutIntoCache() {
     fragCacheEntry* entry = Cache()->Acquire();
     if (entry == nullptr) {
-        phGuestVCall<kNoCacheEntryWasFree>(this);
+        NoCacheEntryWasFree();
         return nullptr;
     }
-    const uint32_t pose = phGuestVCall<kGetSkeleton, uint32_t>(this);
-    entry->SetUser(m_pTypeStub, m_pType, &m_matrix, this, fragCacheEntry::kWholeObject,
-                   phGuestPtr<const fragSkeletonLayout>(pose), nullptr);
+    const fragSkeletonLayout* pose = GetSkeleton();
+    entry->SetUser(m_pTypeStub, m_pType, &m_matrix, this, fragCacheEntry::kWholeObject, pose, nullptr);
     return entry;
 }
 
 /** fragInst::NeedsCacheEntry @ 0x821212B0 (was fragInst_vfn_44) | size: 0x78 | slot 44 — for a rope or lasting events */
-bool fragInstLayout::NeedsCacheEntry() const {
-    const fragTypeLayout* type = GetType(this);
+bool fragInst::NeedsCacheEntry() const {
+    const fragTypeLayout* type = rage::GetType(this);
     if (type->m_becomeRope != 0) {
         return true;
     }
@@ -559,22 +555,22 @@ bool fragInstLayout::NeedsCacheEntry() const {
 }
 
 /** fragInst::GetSkeleton @ 0x821214E0 (was pongCreatureInst_vfn_53) | size: 0x50 | slot 53 */
-fragSkeletonLayout* fragInstLayout::GetSkeleton() const {
-    if (m_pCacheEntry == 0 || GetType(this) == nullptr) {
+fragSkeletonLayout* fragInst::GetSkeleton() const {
+    if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return nullptr;
     }
     return phGuestPtr<fragSkeletonLayout>(phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state.m_pSkeleton);
 }
 
 /** fragInst::NoCacheEntryWasFree @ 0x8211FA00 (was ref_fi_FA00) | size: 0xC8 | slot 57 */
-void fragInstLayout::NoCacheEntryWasFree() const {
+void fragInst::NoCacheEntryWasFree() const {
     int maxWarnings = 256;
     PARAM_fragcachewarn.Get(maxWarnings);
     if (g_fragCacheWarningCount >= maxWarnings) {
         return;
     }
     g_fragCacheWarningCount++;
-    const char* path = phGuestPtr<const char>(GetType(this)->m_pName);
+    const char* path = phGuestPtr<const char>(rage::GetType(this)->m_pName);
     const char* slash = strrchr(path, '/');
     const phVec4& position = m_matrix.row[3];
     nop_8240E6D0("Fragment cache entry could not be allocated for instance of type '%s' at <%f %f %f>",

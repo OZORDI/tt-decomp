@@ -385,7 +385,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
         pongImpacts->Clear();
         phInst* const objects[2] = {instance, other};
         for (int side = 0; side < 2; side++) {
-            impacts.m_lastMatrix[side] = *phGuestVCall<2, const phMat44*>(objects[side]);
+            impacts.m_lastMatrix[side] = *objects[side]->GetLastMatrix();
             impacts.m_pCollider[side] = 0;
             impacts.m_pInst[side] = AddressOf(objects[side]);
             impacts.m_pBound[side] = AddressOf(phLevel_GetBound(objects[side]));

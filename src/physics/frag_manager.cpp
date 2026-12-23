@@ -11,8 +11,8 @@ extern void* rage_Alloc(uint32_t size);    // @ 0x820DEC88
 namespace rage {
 
 /** Lets the instance handle it itself, with its virtual function 55. @ 0x82122BF0 (was Holder_2BF0_p45) | size: 0x10 */
-static void OnBreak(void* inst, const uint32_t* childBits, void* partInst) {
-    phGuestVCall<55>(inst, childBits, partInst);
+static void OnBreak(fragInst* inst, const uint32_t* childBits, fragInst* parts) {
+    inst->OnBreak(childBits, parts);
 }
 
 /** fragManager::fragManager @ 0x82122910 (was xe_2910) | size: 0x2E0 */

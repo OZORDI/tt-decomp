@@ -105,7 +105,7 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     RestoreLookAtController(map, m_lookAtController);
     Relocate(m_unkFC, map);
     RelocateObject(m_type, map);
-    RelocateWith(m_instance, map, [&map](pongCreatureInst* instance) { instance->Restore(map); });
+    RelocateObject(m_instance, map);
     RelocateWith(m_mover, map, [&map](pongMover* mover) { mover->InitFromResource(map); });
     RelocateObject(m_skeleton, map);
     RelocateObject(m_ikBody, map);

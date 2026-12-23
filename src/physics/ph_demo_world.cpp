@@ -30,7 +30,6 @@ void* rage_Alloc(uint32_t size);                                   // @ 0x820DEC
 void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80
 extern float g_kTicksPerSec;                                       // @ 0x8202D9A4  milliseconds per tick of the time base
 }
-void  phInst_SetArchetype(void* instance, void* archetype);  // @ 0x822C9030
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
 extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
@@ -46,7 +45,6 @@ extern int32_t      g_screenHeight;         // @ 0x825C9018
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 
 namespace rage {
-void* phInst_Construct(void* object);                                  // @ 0x822C8F70
 void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
 }
 
@@ -59,7 +57,6 @@ extern rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
 namespace {
 
-const uint32_t kInstanceSize = 0x50;
 const int kMaxConstraintRows = 93;
 const int kMaxPointConstraints = 12;
 const int kPointConstraintSize = 0xB0;
@@ -133,8 +130,7 @@ void ForEachObject(const int32_t& count, const uint32_t& array, Function functio
 }
 
 bool IsInLevel(const phDemoObject* object) {
-    const void* instance = phGuestPtr(object->m_pInstance);
-    return FieldAt<uint16_t>(instance, 8) != rage::kInvalidLevelIndex;
+    return phGuestPtr<const rage::phInst>(object->m_pInstance)->m_levelIndex != rage::kInvalidLevelIndex;
 }
 
 } // namespace
@@ -341,16 +337,15 @@ void phDemoWorld::Reset() {
 // ── Objects ─────────────────────────────────────────────────────────────────
 
 /** phDemoObject::SetArchetype (pongNetMessageHolder_D040) @ 0x8227D040 | size: 0x10C */
-void phDemoObject::SetArchetype(void* archetype, const phMat44* matrix) {
+void phDemoObject::SetArchetype(rage::phArchetype* archetype, const phMat44* matrix) {
     m_resetMatrix = *matrix;
     if (m_pInstance == 0) {
-        void* instance = rage_Alloc(kInstanceSize);
-        m_pInstance = instance != nullptr ? AddressOf(rage::phInst_Construct(instance)) : 0;
+        m_pInstance = AddressOf(new rage::phInst);
     }
-    void* instance = phGuestPtr(m_pInstance);
-    phInst_SetArchetype(instance, archetype);
-    FieldAt<phMat44>(instance, 0x10) = m_resetMatrix;
-    const uint16_t levelIndex = FieldAt<uint16_t>(instance, 8);
+    auto* const instance = phGuestPtr<rage::phInst>(m_pInstance);
+    instance->SetArchetype(archetype);
+    instance->m_matrix = m_resetMatrix;
+    const uint16_t levelIndex = instance->m_levelIndex;
     if (levelIndex != rage::kInvalidLevelIndex) {
         rage::phLevel_Current()->UpdateLocation(levelIndex);
     }
@@ -373,7 +368,7 @@ bool phDemoWorld::AddToSimulation(phDemoObject* object, uint32_t stays) {
  * Without `instance` the object gets a new one.
  */
 phDemoObject* phDemoWorld::CreateObject(const char* name, const phMat44* matrix, uint32_t /*unused*/, uint32_t stays,
-                                        void* instance) {
+                                        rage::phInst* instance) {
     phDemoObject* object = phDemoWorld_AddObject(this);
     rage::phArchetype* archetype = g_phArchetypeMgr->Get(name);
     if (instance == nullptr) {
@@ -382,7 +377,7 @@ phDemoObject* phDemoWorld::CreateObject(const char* name, const phMat44* matrix,
         if (archetype == nullptr) {
             return nullptr;
         }
-        phInst_SetArchetype(instance, archetype);
+        instance->SetArchetype(archetype);
         object->SetInstance(instance, matrix);
     }
     AddToSimulation(object, stays);

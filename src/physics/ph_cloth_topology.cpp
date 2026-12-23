@@ -4,7 +4,7 @@
  */
 
 #include "ph_cloth_topology.hpp"
-#include "ph_archetype.hpp"
+#include "ph_inst.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
@@ -489,7 +489,7 @@ void phVerletCloth_Init(phVerletCloth* cloth, const phVec4* positions, int verte
 /** phBoundTaperedCapsule_01D8_p44 @ 0x823401D8 | size: 0xE0 — the present positions become start and rest shape */
 void phVerletCloth_Start(phVerletCloth* cloth) {
     if (cloth->m_pInst != 0) {
-        cloth->m_lastInstMatrix = *phGuestPtr<phMat44>(cloth->m_pInst + 0x10);
+        cloth->m_lastInstMatrix = phGuestPtr<const phInst>(cloth->m_pInst)->m_matrix;
         cloth->m_lastInstPosition = cloth->m_lastInstMatrix.row[3];
     }
     cloth->m_lastTimeStep = 0.01667f;
@@ -793,13 +793,13 @@ void phVerletCloth_BuildSecondEdges(phVerletCloth* cloth, const phClothTopology*
  */
 void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
     alignas(16) phMat44 matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};  // @ 0x825CB800
-    const void* const inst = phGuestPtr(cloth->m_pInst);
-    if (inst != nullptr && rage::phInst_GetArchetype(inst) != nullptr) {
-        void* bound = rage::phInst_GetBound(inst);
+    const auto* const inst = phGuestPtr<const rage::phInst>(cloth->m_pInst);
+    if (inst != nullptr && inst->m_pArchetype != 0) {
+        void* bound = inst->Bound();
         if (bound != nullptr) {
             if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE) {
                 const phBoundCompositeLayout* const composite = phLayout<phBoundCompositeLayout>(bound);
-                matrix = FieldAt<phMat44>(inst, 0x10);
+                matrix = inst->m_matrix;
                 Matrix_PreMultiply(&matrix.row[0].x,
                                    &phGuestPtr<phMat44>(composite->m_pChildMatrices)[cloth->m_part].row[0].x);
                 phGuestVCall<1>(bound, 1);
@@ -808,7 +808,7 @@ void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
                     phGuestVCall<1>(phGuestPtr(phGuestPtr<uint32_t>(composite->m_pChildren)[part]), 1);
                 }
             }
-            bound = rage::phInst_GetBound(inst);
+            bound = inst->Bound();
             if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
                 bound = phGuestPtr(
                     phGuestPtr<uint32_t>(phLayout<phBoundCompositeLayout>(bound)->m_pChildren)[cloth->m_part]);

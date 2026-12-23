@@ -149,10 +149,10 @@ fxCloth::~fxCloth() {
 }
 
 /** fxCloth::Start @ 0x820FA560 | size: 0xC8 */
-void fxCloth::Start(ClothInstance* instance, const AnimSkeleton* skeleton, int player, bool isSecond) {
+void fxCloth::Start(rage::phInst* instance, const AnimSkeleton* skeleton, int player, bool isSecond) {
     m_simulation->m_instance = instance;
     if (instance != nullptr) {
-        m_simulation->SetMatrix(instance->m_matrix);
+        m_simulation->SetMatrix(&instance->m_matrix.row[0].x);
     }
     Reset(skeleton);
     if (!PARAM_nocloth.IsSet()) {
@@ -291,12 +291,12 @@ void fxCloth::Reset(const AnimSkeleton* skeleton) {
     vertices.Unlock();
 
     // Tell the bound of the instance and its parts that they have moved.
-    const ClothInstance* const instance = m_simulation->m_instance;
-    if (instance == nullptr || instance->m_archetype == nullptr || instance->m_archetype->m_bound == nullptr) {
+    const rage::phInst* const instance = m_simulation->m_instance;
+    if (instance == nullptr || instance->m_pArchetype == 0 || instance->Archetype()->m_pBound == 0) {
         return;
     }
     phBoundCompositeLayout* const bound =
-        static_cast<phBoundCompositeLayout*>(instance->m_archetype->m_bound);
+        static_cast<phBoundCompositeLayout*>(instance->Bound());
     if (bound->m_type == PH_BOUND_COMPOSITE) {
         phGuestVCall<1>(bound, 1);
         for (int i = 0; i < m_simulation->m_collisionPartCount; ++i) {
@@ -336,7 +336,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
     }
 
     grcVertexBuffer& vertices = SkinVertices(m_skeleton);
-    const phMat44& instanceMatrix = *reinterpret_cast<const phMat44*>(m_simulation->m_instance->m_matrix);
+    const phMat44& instanceMatrix = m_simulation->m_instance->m_matrix;
     const float distance = character == 5 ? 0.06f : character == 4 ? 0.45f : 0.5f;  // @ 0x8202D194, 82079CD8, 8202D10C
     const float axisOffset = character == 4 ? 0.1f : 0.015f;                        // @ 0x8202CFE8, 825C807C
     const phVec4& forward = instanceMatrix.row[2];

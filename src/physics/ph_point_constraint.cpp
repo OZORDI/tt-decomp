@@ -31,15 +31,15 @@ const float kLengthSlack = 0.01f;       // @ 0x825C8078
 const float kMinLengthSq = 1e-12f;
 
 phCollider* ActiveColliderOf(uint32_t instance) {
-    return phSimulator_Current()->GetCollider(FieldAt<uint16_t>(phGuestPtr(instance), 0x08));
+    return phSimulator_Current()->GetCollider(phGuestPtr<phInst>(instance)->m_levelIndex);
 }
 
 void* EntryOf(uint32_t instance) {
-    return instance != 0 ? phSimulator_Current()->FindEntry(FieldAt<uint16_t>(phGuestPtr(instance), 0x08)) : nullptr;
+    return instance != 0 ? phSimulator_Current()->FindEntry(phGuestPtr<phInst>(instance)->m_levelIndex) : nullptr;
 }
 
 phCollider* Activate(uint32_t instance, phImpact* impact) {
-    return phSimulator_Current()->Activate(FieldAt<uint16_t>(phGuestPtr(instance), 0x08), 0, 0, AddressOf(impact), 0);
+    return phSimulator_Current()->Activate(phGuestPtr<phInst>(instance)->m_levelIndex, 0, 0, AddressOf(impact), 0);
 }
 
 /** Slot 3 of the entry tells whether an object without an awake collider is at rest. */
@@ -61,7 +61,7 @@ void GetVelocityAt(phCollider* collider, uint32_t instance, const phVec4* point,
     if (collider != nullptr) {
         collider->GetPointVelocity(point, out, part);
     } else {
-        phGuestVCall<6>(phGuestPtr(instance), point, out, part);
+        phGuestPtr<phInst>(instance)->GetPointVelocity(point, out, part);
     }
 }
 
@@ -70,7 +70,7 @@ phVec4 GetAngVelocity(const phCollider* collider, uint32_t instance) {
         return collider->m_angVelocity;
     }
     alignas(16) phVec4 velocity;
-    phGuestVCall<5>(phGuestPtr(instance), &velocity);
+    phGuestPtr<phInst>(instance)->GetAngVelocity(&velocity);
     return velocity;
 }
 
@@ -78,7 +78,7 @@ void ApplyForce(phCollider* collider, uint32_t instance, const phVec4& force, co
     if (collider != nullptr) {
         collider->ApplyForce(&force, point, 0);
     } else {
-        phGuestVCall<11>(phGuestPtr(instance), &force, point, 0);
+        phGuestPtr<phInst>(instance)->ApplyForce(&force, point, 0);
     }
 }
 
@@ -86,7 +86,7 @@ void ApplyTorque(phCollider* collider, uint32_t instance, const phVec4& torque) 
     if (collider != nullptr) {
         collider->ApplyTorque(&torque);
     } else {
-        phGuestVCall<13>(phGuestPtr(instance), &torque);
+        phGuestPtr<phInst>(instance)->ApplyTorque(&torque);
     }
 }
 
@@ -116,7 +116,7 @@ phVec4 PointToWorld(const phMat44& matrix, const phVec4& point) {
 }
 
 const phMat44* PartMatrix(const void* instance, int32_t part) {
-    const phBoundLayout* bound = phInst_GetBound(instance);
+    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
     if (bound->m_type != PH_BOUND_COMPOSITE) {
         return nullptr;
     }
@@ -333,7 +333,7 @@ void phPointConstraint::GetWorldPoint(const phVec4* point, const void* instance,
     if (const phMat44* partMatrix = PartMatrix(instance, part)) {
         world = PointToWorld(*partMatrix, world);
     }
-    *out = PointToWorld(FieldAt<phMat44>(instance, 0x10), world);
+    *out = PointToWorld(static_cast<const phInst*>(instance)->m_matrix, world);
 }
 
 /** phPointConstraint::GetRotation (LocomotionStateAnim_8E30_h) @ 0x822D8E30 | size: 0xFC — a quaternion; none for the world */
@@ -342,7 +342,7 @@ void phPointConstraint::GetRotation(const void* instance, int32_t part, phVec4* 
         *out = {0.0f, 0.0f, 0.0f, 1.0f};
         return;
     }
-    const phMat44& matrix = FieldAt<phMat44>(instance, 0x10);
+    const phMat44& matrix = static_cast<const phInst*>(instance)->m_matrix;
     alignas(16) phMat44 world;
     if (const phMat44* partMatrix = PartMatrix(instance, part)) {
         phMatrix33_Multiply(&world.row[0].x, &partMatrix->row[0].x, &matrix.row[0].x);

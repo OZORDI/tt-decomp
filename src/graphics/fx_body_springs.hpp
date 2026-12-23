@@ -9,20 +9,11 @@
 
 #include <cstdint>
 
-#include "physics/ph_bound_layout.hpp"
+#include "physics/ph_inst.hpp"
 
 namespace rage {
 
 struct ResourceMap;
-
-/** The fields of rage::phInst that are used here. */
-struct phSpringInst {
-    uint32_t m_pVtable;          // +0x00
-    uint32_t m_pArchetype;       // +0x04
-    uint16_t m_levelIndex;       // +0x08  0xFFFF outside the level
-    uint8_t  m_unk0A[6];         // +0x0A
-    phMat44  m_matrix;           // +0x10
-};
 
 /**
  * rage::phSpringAninmatedAttachment [vtable @ 0x8206AD20]; the name is the
@@ -45,7 +36,7 @@ struct phSpringAninmatedAttachment {
     void Reset();                                     // [1] @ 0x82382548
     void Update(float timeStep);                      // [5] @ 0x82421B98
 
-    phSpringInst* Inst() const { return phGuestPtr<phSpringInst>(m_pInst); }
+    phInst* Inst() const { return phGuestPtr<phInst>(m_pInst); }
 };
 static_assert(sizeof(phSpringAninmatedAttachment) == 0x50, "phSpringAninmatedAttachment");
 

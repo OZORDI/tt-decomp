@@ -9,7 +9,7 @@
 
 namespace rage {
 
-struct fragInstLayout;
+struct fragInst;
 
 // Assignments of a value to a rage::atAny (see rage/memory/holder.h), given as the
 // address of its holder. A holder that is there is taken to be of the same type.

@@ -7,6 +7,8 @@
 #include "ball_splash.hpp"
 #include "pong_ball_internal.hpp"
 
+#include "physics/ph_update_object.hpp"
+
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/misc/cm_factory_support.hpp"
@@ -35,8 +37,6 @@ extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that i
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
 extern int32_t  g_gameLogicType;               // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern uint8_t  g_phBoundTypeDescriptor[];     // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t  lbl_825D2CB8[];                // @ 0x825D2CB8  type descriptor of rage::phInst
-extern uint8_t  lbl_825D2CD4[];                // @ 0x825D2CD4  type descriptor of pongBallInstance
 extern uint8_t  g_type_phBoundSphere[];        // @ 0x825DE100  type descriptor of rage::phBoundSphere
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
@@ -57,10 +57,6 @@ extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);       
 extern void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // @ 0x820C3BC8
 extern void Matrix_Orthonormalize(float* matrix);  // @ 0x820C9220
-
-namespace rage {
-void* phInst_Construct(void* object);                                                // @ 0x822C8F70
-}
 
 namespace {
 
@@ -123,7 +119,7 @@ gmBallNode::~gmBallNode() = default;
 
 /** gmBallNode::Draw @ 0x82281CF8 | size: 0x14. The object draws itself, slot 0. */
 void gmBallNode::Draw(int bucket) {
-    CallVirtual(GuestPtr<void>(m_pObject), 0, static_cast<uint32_t>(bucket));
+    GuestPtr<phDemoObject>(m_pObject)->Draw(bucket);
 }
 
 /** The same function as GetTypeName in the original. */
@@ -199,7 +195,7 @@ void gmBallNode::Initialize() {
     archetype->SetAngInertia(inertia);
 
     // The original does not test for null here.
-    ActiveCollider(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex)
+    ActiveCollider(GuestPtr<rage::phInst>(m_pInstance)->m_levelIndex)
         ->m_maxAngSpeed = kMaxAngularSpeed;
 
     *g_gameBallStatePtr = GuestPtr<pongBallInstance>(m_pInstance);
@@ -232,7 +228,7 @@ void gmBallNode::Initialize() {
 
     g_activeBallNodePtr = this;
     pongGetGraphicsManager()->m_pShadowMap->m_pBall = this;
-    FieldAt<int32_t>(GuestPtr<void>(m_pObject), 0x0C) = 2;
+    GuestPtr<phDemoObject>(m_pObject)->m_lightGroup = 2;
 
     g_pGameData->m_gamePace[0] = m_gamePace;
     g_pGameData->m_gamePace[1] = m_gamePace;
@@ -318,29 +314,28 @@ void gmBallNode::Update() {
 
     auto* instance = GuestPtr<pongBallInstance>(m_pInstance);
     const float perSecond = 1.0f / g_cm_frameTime;
-    const vec3& now  = instance->m_position;
+    const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
                    (now.z - last.z) * perSecond, (now._pad - last._pad) * perSecond };
     for (int row = 0; row < 3; ++row)
-        m_lastMatrix[row] = instance->m_matrix[row];
-    m_lastMatrix[3] = instance->m_position;
+        m_lastMatrix[row] = instance->Rows()[row];
+    m_lastMatrix[3] = instance->Position();
 
     if (ActiveCollider(instance->m_levelIndex) != nullptr
         && m_resetWhenActive)
         ResetEffects();
 
-    auto* const ball = static_cast<pongBallInstance*>(
-        rage_DynamicCast(BallInstance(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
+    auto* const ball = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(BallInstance()));
     if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) > 0) {
-        const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->m_position;
+        const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->Position();
         BallPath_UpdateBall();
-        const vec3 after = GuestPtr<pongBallInstance>(m_pInstance)->m_position;
+        const vec3 after = GuestPtr<pongBallInstance>(m_pInstance)->Position();
 
         // A matrix that looks along the way of this frame.
         static const phMat44 kIdentity = { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
                                              { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } } };
-        alignas(16) phMat44 way = ball != nullptr ? *AsMatrix(ball->m_matrix) : kIdentity;
+        alignas(16) phMat44 way = ball != nullptr ? ball->m_matrix : kIdentity;
         const vec3 forward = NormalizeOrZero(
             { after.x - before.x, after.y - before.y, after.z - before.z, 0.0f });
         const vec3 side = NormalizeOrZero(Cross({ 0.0f, 1.0f, 0.0f, 0.0f }, forward));
@@ -365,7 +360,7 @@ void gmBallNode::Update() {
             GuestPtr<fxTrail>(m_pTrails[1])->AddPosition(AsVector(&left), AsVector(&right));
         }
     } else {
-        CallVirtual<void, const vec3*>(ball, 3, ball->m_matrix);
+        ball->SetLastMatrix(&ball->m_matrix);
         for (uint32_t trail : m_pTrails)
             if (trail != 0)
                 GuestPtr<fxTrail>(trail)->Reset();
@@ -380,13 +375,13 @@ void gmBallNode::Update() {
     if (sounding->m_pAudio != 0) {
         auto* const audio = GuestPtr<pongBallAudio>(sounding->m_pAudio);
         if (audio->m_unk338)
-            SetSoundPosition(audio->m_rollSound, sounding->m_position);
+            SetSoundPosition(audio->m_rollSound, sounding->Position());
         if (g_ballSoundOffsetEnabled) {
-            alignas(16) vec3 position = sounding->m_position;
+            alignas(16) vec3 position = sounding->Position();
             position.x += audio->m_spinOffset;
             SetSoundPosition(audio->m_spinSound, position);
         } else {
-            SetSoundPosition(audio->m_spinSound, sounding->m_position);
+            SetSoundPosition(audio->m_spinSound, sounding->Position());
         }
     }
 
@@ -404,9 +399,9 @@ void gmBallNode::Update() {
 
 /** gmBallNode::Draw @ 0x82281C10 | size: 0xE8 */
 void gmBallNode::Draw() {
-    void* const drawable = GuestPtr<void>(m_pObject);
-    if (FieldAt<uint32_t>(drawable, 0x60) != 0)
-        CallVirtual(drawable, 1);
+    auto* const object = GuestPtr<phDemoObject>(m_pObject);
+    if (object->m_pDrawable != 0)
+        object->OnAdded();
     if (m_pTrails[0] != 0)
         GuestPtr<fxTrail>(m_pTrails[0])->OnAdded();
     if (m_pShadow != 0) {
@@ -477,23 +472,18 @@ gmBallNode::gmBallNode() {
 }
 
 /** pongBallInstance::pongBallInstance @ 0x8227F870 | size: 0x120 (was cmOperatorCtor_F870_w) */
-pongBallInstance* pongBallInstance::Construct() {
-    rage::phInst_Construct(this);
-    m_pVtable        = 0x8205700C;
-    m_pVtableB       = 0x82057094;
+pongBallInstance::pongBallInstance() {
     m_bLogCollisions = 0;
-    SetIdentity(m_lastMatrix);
+    SetIdentity(reinterpret_cast<vec3 (&)[4]>(m_lastMatrix));
     void* const memory = cmOperatorCtor_Allocate(sizeof(pongBallAudio));
     m_pAudio = memory != nullptr ? AddressOf(static_cast<pongBallAudio*>(memory)->Construct()) : 0;
     m_bAllowActivation = 1;
-    RegisterMessageSink(reinterpret_cast<pongMessageSink*>(&m_pVtableB), 0xA3);
-    return this;
+    RegisterMessageSink(this, 0xA3);
 }
 
 /** gmBallNode::NewInstance @ 0x82282430 | size: 0x68 */
 void* gmBallNode::NewInstance() {
-    void* memory = cmOperatorCtor_Allocate(sizeof(pongBallInstance));
-    return memory != nullptr ? static_cast<pongBallInstance*>(memory)->Construct() : nullptr;
+    return new pongBallInstance;
 }
 
 /** gmBallNode::SetTrails @ 0x82282010 | size: 0x100 */
@@ -511,15 +501,15 @@ void gmBallNode::SetTrails(int32_t power) {
 void gmBallNode::PlaceFromReplay() {
     const gdReplayMgr* const replay = g_pReplayMgr;
     alignas(16) vec3 matrix[4];
-    const vec3* const old = GuestPtr<pongBallInstance>(m_pInstance)->m_matrix;
+    const vec3* const old = GuestPtr<pongBallInstance>(m_pInstance)->Rows();
     for (int row = 0; row < 3; ++row)
         matrix[row] = old[row];
     matrix[3] = replay->m_ball.m_sample.m_blended;
     SpinMatrix(replay->m_time - replay->m_previousTime, &replay->m_ball.m_sample.m_stepped, matrix);
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
-    CallVirtual<void, const vec3*>(instance, 3, instance->m_matrix);
-    vec3* const rows = GuestPtr<pongBallInstance>(m_pInstance)->m_matrix;
+    instance->SetLastMatrix(&instance->m_matrix);
+    vec3* const rows = GuestPtr<pongBallInstance>(m_pInstance)->Rows();
     for (int row = 0; row < 4; ++row)
         rows[row] = matrix[row];
     rage::phLevel_Current()->UpdateLocation(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex);
@@ -544,7 +534,8 @@ void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matri
 
 /** gmBallNode::SetScale @ 0x82282318 | size: 0xC8 */
 void gmBallNode::SetScale(float scale) {
-    FieldAt<vec3>(GuestPtr<void>(m_pObject), 0x70) = { scale, scale, scale, scale };
+    for (float& component : GuestPtr<phDemoObject>(m_pObject)->m_scale)
+        component = scale;
 
     void* const sphere = rage_DynamicCast(rage::phInst_GetBound(GuestPtr<void>(m_pInstance)), 0,
                                           g_phBoundTypeDescriptor, g_type_phBoundSphere, 0);

@@ -12,138 +12,40 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
 
-extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_pFragTuning;       // @ 0x8271A36C
 
 extern void phBound_Place(void* resource, void* bound);  // @ 0x8228DBC0
-namespace rage {
-struct fragInstLayout;
-extern fragInstLayout* fragInst_PrepareForActivation(fragInstLayout* inst, uint32_t* outCollider,
-                                                     const phImpactList* impacts, const phImpact* impact,
-                                                     const phContact* contacts);  // @ 0x82120120
-}  // namespace rage
-
-extern "C" void pongCreatureInst_Cleanup(void* object);
 
 namespace {
 
-/** Vtables, by their address in the original image. */
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
-constexpr uint32_t kPhInstVtable = 0x8205991C;
-constexpr uint32_t kCreatureInstVtable = 0x82027DAC;
-constexpr uint32_t kFragInstVtable = 0x82032D2C;
 constexpr uint32_t kBoundStride = 0x100;  // of the array at m_unk124
-
-/** Children of the composite bound, as far as slots 37 and 38 read them. */
-struct CompositeChildren {
-    uint8_t  m_pad00[0x70];  // +0x00
-    void**   m_children;     // +0x70
-    uint8_t  m_pad74[4];     // +0x74
-    float*   m_matrices;     // +0x78  4x4 each
-    uint8_t  m_pad7C[4];     // +0x7C
-    uint16_t m_maxChildren;  // +0x80
-    uint16_t m_childCount;   // +0x82
-};
 
 }  // namespace
 
 // ---------------------------------------------------------------------------
-// Virtual methods
+// pongCreatureInst
 // ---------------------------------------------------------------------------
 
-/** The resource constructor of rage::fragInst, which includes that of rage::phInst. @ 0x8211D3B8 | size: 0xB8 */
-static void RestoreFragInst(pongCreatureInst* instance) {
-    SetVtable(instance, kPhInstVtable);
-    rage::RelocateOrClear(instance->m_archetype);
-
-    SetVtable(instance, kFragInstVtable);
-    instance->m_flags = 0;
-    instance->m_cacheEntry = nullptr;
-    rage::RelocateOrClear(instance->m_unk58);
-    rage::RelocateOrClear(instance->m_unk5C);
-    instance->m_unk58 = nullptr;
-    instance->m_unk5C = nullptr;
-    for (float& value : instance->m_unk70) {
-        value = 0.0f;
-    }
-    instance->m_unk80 = 0.0f;
-    rage::RelocateOrClear(instance->m_type);
-    rage::RelocateOrClear(instance->m_extra);
-    instance->m_unkA0 = 0;
-    instance->m_unkC0 = rage::fragManager::Call<uint32_t>(rage::Manager()->m_onConstruct, instance);
-}
-
-/** pongCreatureInst::Restore @ 0x820C9090 | size: 0xD8 (the resource constructor) */
-void pongCreatureInst::Restore(const rage::ResourceMap& map) {
-    RestoreFragInst(this);
-    SetVtable(this, kCreatureInstVtable);
+/** pongCreatureInst::pongCreatureInst @ 0x820C9090 | size: 0xD8 (the resource constructor) */
+pongCreatureInst::pongCreatureInst(const rage::ResourceMap& map) : rage::fragInst(map) {
     rage::Relocate(m_unk124, map);
     for (int i = 0; i < m_unk128; ++i) {
-        phBound_Place(const_cast<rage::ResourceMap*>(&map), (uint8_t*)m_unk124 + i * kBoundStride);
+        phBound_Place(const_cast<rage::ResourceMap*>(&map), reinterpret_cast<uint8_t*>(m_unk124) + i * kBoundStride);
     }
     rage::Relocate(m_creature, map);
 }
 
-/** pongCreatureInst::Destroy @ 0x820C8EE0 | size: 0x9C [vtable slot 0] */
-pongCreatureInst* pongCreatureInst::Destroy(int flags) {
+/** pongCreatureInst::~pongCreatureInst @ 0x820C8EE0 | size: 0x9C [vtable slot 0] */
+pongCreatureInst::~pongCreatureInst() {
     if (m_unk12A && m_unk124) {
         // The element count is stored 16 bytes before an array from new[].
-        int32_t* header = (int32_t*)((uint8_t*)m_unk124 - 16);
+        int32_t* const header = reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(m_unk124) - 16);
         if (*header) {
-            void** vtable = *(void***)m_unk124;
-            ((void (*)(void*, int))vtable[0])(m_unk124, 3);
+            phGuestVCall<0, void, int>(m_unk124, 3);
         } else {
             rage_free(header);
         }
     }
-
-    Detach();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-/** pongCreatureInst::SetSubObjectTransform @ 0x820C8E98 | size: 0x40 [vtable slot 3] */
-void pongCreatureInst::SetSubObjectTransform(const float* matrix) {
-    std::memcpy(m_unkE0, matrix, sizeof(m_unkE0));
-}
-
-/** pongCreatureInst::ClearBoundingVector @ 0x822C90F8 | size: 0x10 [vtable slot 4] */
-void pongCreatureInst::ClearBoundingVector(float* outVector) const {
-    std::memset(outVector, 0, 4 * sizeof(float));
-}
-
-/**
- * pongCreatureInst::UpdateBoundsWithDefaults @ 0x822C90B0 | size: 0x1C [vtable slot 9]
- *
- * Calls slot 10 with the position and two zero arguments.
- */
-void pongCreatureInst::UpdateBoundsWithDefaults(void* arg) {
-    ((void (*)(void*, void*, void*, void*, void*))m_vtable[10])(this, arg, &m_matrix[12], nullptr, nullptr);
-}
-
-/** pongCreatureInst::ForwardToSlot15 @ 0x822C90A0 | size: 0x10 [vtable slot 10] */
-void pongCreatureInst::ForwardToSlot15() {
-    CallSlot(this, 15);
-}
-
-/** pongCreatureInst::ForwardToSlot10 @ 0x822C90E0 | size: 0x14 [vtable slot 14] */
-void pongCreatureInst::ForwardToSlot10(void* arg1, void* arg2, void* arg3) {
-    ((void (*)(void*, void*, void*, void*, void*))m_vtable[10])(this, arg1, arg2, arg3, nullptr);
-}
-
-/**
- * pongCreatureInst::RefreshCacheEntry @ 0x8211DDB8 | size: 0x3C [vtable slot 22]
- *
- * Marks the cache entry, if the instance has one, as used in this frame.
- * Always returns true.
- */
-bool pongCreatureInst::RefreshCacheEntry() {
-    if (m_cacheEntry) {
-        m_cacheEntry->m_lastFrame = rage::Manager()->m_pCache->m_frame;
-    }
-    return true;
 }
 
 /**
@@ -151,75 +53,17 @@ bool pongCreatureInst::RefreshCacheEntry() {
  *
  * Runs the base class version but discards its result.
  */
-int pongCreatureInst::PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts,
-                                           const rage::phImpact* impact, const rage::phContact* contacts) {
-    rage::fragInst_PrepareForActivation(reinterpret_cast<rage::fragInstLayout*>(this), outCollider, impacts, impact,
-                                        contacts);
-    return 0;
+rage::phInst* pongCreatureInst::PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts,
+                                                     const rage::phImpact* impact,
+                                                     const rage::phContact* contacts) {
+    rage::fragInst::PrepareForActivation(outCollider, impacts, impact, contacts);
+    return nullptr;
 }
 
-/** pongCreatureInst::ClearMatrix @ 0x822C9200 | size: 0x38 [vtable slot 31] */
-void pongCreatureInst::ClearMatrix(float* outMatrix) const {
-    for (int row = 0; row < 4; row++) {
-        std::memcpy(outMatrix + 4 * row, g_hitVectorFlip, 4 * sizeof(float));  // the zero vector
-    }
-}
-
-/** pongCreatureInst::CountChildBounds @ 0x822C92D8 | size: 0x40 [vtable slot 37] */
-int pongCreatureInst::CountChildBounds() const {
-    const CompositeChildren* bound = static_cast<const CompositeChildren*>(static_cast<const void*>(rage::phInst_GetBound(this)));
-    int count = 0;
-    for (int i = 0; i < bound->m_childCount; i++) {
-        if (bound->m_children[i]) {
-            count++;
-        }
-    }
-    return count;
-}
-
-/** pongCreatureInst::GetChildMatrix @ 0x822C9318 | size: 0x18 [vtable slot 38] */
-float* pongCreatureInst::GetChildMatrix(int index) const {
-    return static_cast<const CompositeChildren*>(static_cast<const void*>(rage::phInst_GetBound(this)))->m_matrices + 16 * index;
-}
-
-// ---------------------------------------------------------------------------
-// Destruction and reference counting
-// ---------------------------------------------------------------------------
-
-/**
- * pongCreatureInst::Detach @ 0x8211D470 | size: 0x58
- *
- * The fragInst destructor: tells the fragment manager, then runs the phInst
- * destructor.
- */
-void pongCreatureInst::Detach() {
-    SetVtable(this, kFragInstVtable);
-    rage::fragManager::Call(rage::Manager()->m_onDestruct, m_unkC0);
-    pongCreatureInst_Cleanup(this);
-}
-
-/** pongCreatureInst_Cleanup @ 0x822C8FD0 | size: 0x5C (the phInst destructor) */
-extern "C" void pongCreatureInst_Cleanup(void* object) {
-    pongCreatureInst* instance = (pongCreatureInst*)object;
-    SetVtable(instance, kPhInstVtable);
-    if (instance->m_archetype) {
-        instance->m_archetype->Release(true);
-    }
-    instance->m_archetype = nullptr;
-    SetVtable(instance, kDatBaseVtable);
-}
-
-/** phInst_SetArchetype @ 0x822C9030 (was pongCreatureInst_9030_g) | size: 0x70 */
-void phInst_SetArchetype(void* instance, void* archetype) {
-    pongCreatureInst* inst = (pongCreatureInst*)instance;
-    auto* const next = static_cast<rage::phArchetype*>(archetype);
-    if (next && g_phBoundRefCounting) {
-        next->m_refCount++;
-    }
-    if (inst->m_archetype) {
-        inst->m_archetype->Release(true);
-    }
-    inst->m_archetype = next;
+const fragType* pongCreatureInst::GetFragType() const {
+    const uint32_t type =
+        m_pTypeStub != 0 ? phGuestPtr<const rage::fragTypeStubLayout>(m_pTypeStub)->m_pType : m_pType;
+    return phGuestPtr<const fragType>(type);
 }
 
 // ---------------------------------------------------------------------------

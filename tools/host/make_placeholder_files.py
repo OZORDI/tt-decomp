@@ -54,8 +54,20 @@ LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_train
 # Path in assets: contents
 # lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
 # have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
-SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "gmBallNode", "fxSpecialFx", "fxAmbientMgr",
+SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "fxSpecialFx", "fxAmbientMgr",
                "pongInlineCinematics", "pongCSReplayDirector"]
+CHARACTER = """  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
+    <gdCrData%s PaddleAssetName="NAME" FEIdleAnim="NAME" FEReadyAnim="NAME" CVIdleAnim="NAME" />
+    <gdPlyrAttr />
+    <powerZoneAttr>
+%s    </powerZoneAttr>
+    <gdAudData />
+    <gdCharEmoFactors />
+    <gdCharSweatFactors />
+    <gdCharIntensityFactors />
+  </gdCharData>
+""" % ("".join(' ModelNameLod%d%s="NAME"' % (lod, "Var%d" % (i + 1)) for lod in range(2) for i in range(5)),
+       "      <powerZoneData />\n" * 4)
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
     "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
@@ -73,24 +85,16 @@ TEXTS = {
     "tune/stats/stats.xml": "<root>\n<Thresholds />\n</root>\n",
     # One node of each class that has a global pointer. Which nodes the real file has, and their order, is not known.
     "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + "</sgNode>\n",
+    # The sets that the code asks for. Their only shot does not exist, which the game reports and leaves the camera alone.
+    "tune/camera/shots.xml": "<root>\n" + "".join(
+        '  <gdShotSet Name="%s">\n    <gdShotName Name="placeholder" />\n  </gdShotSet>\n' % name
+        for name in ("Frontend", "OnePlayer", "TwoPlayer", "Replay", "CutScene")) + "</root>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
-    # One character with the values that the code gives it when the file says nothing. It has no model.
-    "characters/characters.xml": """<root>
-  <gdPlyrLimits />
-  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
-    <gdCrData%s PaddleAssetName="placeholder" FEIdleAnim="placeholder" FEReadyAnim="placeholder" CVIdleAnim="placeholder" />
-    <gdPlyrAttr />
-    <powerZoneAttr>
-%s    </powerZoneAttr>
-    <gdAudData />
-    <gdCharEmoFactors />
-    <gdCharSweatFactors />
-    <gdCharIntensityFactors />
-  </gdCharData>
-</root>
-""" % ("".join(' ModelNameLod%d%s="placeholder"' % (lod, "Var%d" % (i + 1)) for lod in range(2) for i in range(5)),
-       "      <powerZoneData />\n" * 4),
+    # Characters with the values that the code gives them when the file says nothing. They have no models. The code has
+    # lists for eleven, and starts with numbers 4 and 3.
+    "characters/characters.xml": "<root>\n  <gdPlyrLimits />\n" + "".join(CHARACTER.replace("NAME", "placeholder%d" % i)
+                                                                          for i in range(11)) + "</root>\n",
     # One empty group of each type, see kGroupTypeNames
     "tune/unlockables/unlockables.xml": "<root>\n" + "".join('  <UnlockGroup Type="%s" />\n' % name for name in
         ['GROUP_CHARACTERS', 'GROUP_LEVELS', 'GROUP_OUTFITS', 'GROUP_VIEWER', 'GROUP_GAME_MODES', 'GROUP_TRAINING_DRILLS', 'GROUP_ACHIEVEMENTS']) + "</root>\n",
@@ -106,7 +110,6 @@ EMPTY = [
     "tune/frontend/settings.xml",
     "tune/unlockables/rules.xml",
     "tune/camera/clips.xml",
-    "tune/camera/shots.xml",
     "anim/motionrange.xml",
     "anim/ballfudge.xml",
     "tune/input/vibration.xml",
@@ -120,8 +123,8 @@ MOVIES = ["boot", "LadderLoad", "trainingLoad", "legals", "leaderboard", "list",
 MOVIE_ARRAYS = """
 BEST_TOURNEY GLOBAL_CHARACTER GLOBAL_CHARACTER_FADEIN GLOBAL_CHARACTER_LOCKED GLOBAL_CHARACTER_VISIBLE
 GLOBAL_CHAR_LOADING GLOBAL_CHAR_SELECT GLOBAL_CONTROLLER GLOBAL_CONTROLLERS_CONNECTED GLOBAL_LEVEL_IDS
-GLOBAL_LEVEL_SELECT_LOCKED GLOBAL_OUTFIT_SELECT Gamertags LIGHT_RING LIST_CONTROLLER LIST_DESCRIPTION NEXT_ITEM
-NEXT_PAGE audioOptions charNames characterStats circuitLevel dataRank dataTitleLong finalGames flagList gameOptions
+GLOBAL_LEVEL_SELECT_LOCKED GLOBAL_OUTFIT_SELECT Gamertags LIGHT_RING LIST_CONTROLLER[] LIST_DESCRIPTION NEXT_ITEM
+NEXT_PAGE audioOptions charNames characterStats[] circuitLevel dataRank dataTitleLong finalGames flagList gameOptions
 gameSelection iButtonActive iButtonPressed iMatchScores matchup_portraits matchup_position portraits positionA positionB
 sPlayerNames spectatorJoinFlag standings_losses standings_portraits standings_rank standings_ties standings_wins t_labels
 tourneyGame_matchups tourneyGame_names tourneyGame_standings data0 data1 data2 data3 data4 data5 data6 data7

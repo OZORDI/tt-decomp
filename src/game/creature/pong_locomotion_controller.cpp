@@ -60,7 +60,7 @@ float Min(float value, float high) {
 }
 
 const float* PositionOf(const pongCreature* creature) {
-    return &creature->m_instance->m_matrix[12];
+    return creature->m_instance->Position();
 }
 
 /** What a message needs to reach the parts that belong to a player, and others. */
@@ -402,7 +402,7 @@ bool pongLocomotionController::GetBounds(float* lower, float* upper) {
 
 /** pongLocomotionController::GetPosition @ 0x820D3FA8 | size: 0x18 */
 rage::cmVec4 pongLocomotionController::GetPosition() const {
-    const float* const translation = &m_creature->m_instance->m_matrix[12];
+    const float* const translation = m_creature->m_instance->Position();
     return {translation[0], translation[1], translation[2], translation[3]};
 }
 

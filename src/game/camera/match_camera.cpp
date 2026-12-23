@@ -165,7 +165,7 @@ cmVec4 GetGroundPosition(int side) {
 }
 
 cmVec4 GetBallPosition() {
-    return LoadVector(&(*g_gameBallStatePtr)->m_position.x);
+    return LoadVector(&(*g_gameBallStatePtr)->Position().x);
 }
 
 /** a * scale + b, computed as the original does. */
