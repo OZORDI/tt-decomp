@@ -62,6 +62,8 @@ TEXTS = {
     "level/levels.xml": "<gdLevelDataRoot>\n" + "".join(
         '  <gdLevelData LevelName="%s" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />\n' %
         name for name in LEVELS) + "</gdLevelDataRoot>\n",
+    # No tiers. The code takes the first element for this class without a check.
+    "tune/tourney/ladder_common_data.xml": "<gdLadderCommonData>\n</gdLadderCommonData>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     # One character with the values that the code gives it when the file says nothing. It has no model.
@@ -87,7 +89,7 @@ TEXTS = {
 
 # Files of data without any entry
 EMPTY = [
-    "tune/tourney/ladder_common_data.xml",
+    "scenegraph.xml",
     "tune/helptips/helptips.xml",
     "tune/dialogs/dialogs_en.xml",
     "tune/charviewer/settings.xml",
