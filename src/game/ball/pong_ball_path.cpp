@@ -8,6 +8,9 @@
  */
 
 #include "pong_ball_internal.hpp"
+#include "pong_ball_audio.hpp"
+#include "game/pong_shell.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net_message_data.hpp"
@@ -40,25 +43,6 @@ constexpr float kShortWidth    = 1.36f;   // @ 0x825C7554
 constexpr float kShortLength   = 1.71f;   // @ 0x825C7558
 constexpr int   kMaxSamples    = 120;
 
-/** Result of a bound's sweep test. */
-struct SweepHit {
-    int32_t  m_unk00;        // +0x00
-    uint8_t  _pad04[0x0C];   // +0x04
-    vec3     m_position;     // +0x10
-    vec3     m_normal;       // +0x20
-    float    m_t;            // +0x30  part of the way until the hit
-    float    m_unk34;        // +0x34
-    int32_t  m_unk38;        // +0x38
-    int32_t  m_unk3C;        // +0x3C
-    int16_t  m_unk40;        // +0x40
-    int16_t  m_unk42;        // +0x42
-    uint8_t  m_unk44;        // +0x44
-    uint8_t  _pad45;         // +0x45
-    uint16_t m_part;         // +0x46  0 the table, 1 the net
-    uint8_t  _pad48[8];      // +0x48
-};
-static_assert(sizeof(SweepHit) == 0x50, "SweepHit size");
-
 pongLerpCorrection* State() {
     return static_cast<pongLerpCorrection*>(g_pBallPredictManager);
 }
@@ -74,7 +58,7 @@ uint32_t& Outcome(gdBallPredictData* path) {
 }
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 pongShot* CurrentShot() {
     return &g_playerShots[g_currentInputSlot];
@@ -169,7 +153,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
     alignas(16) vec3 spin     = sample->m_angularVelocity;
     const vec3 acceleration = shot->GetAcceleration(&velocity, &spin);
 
-    float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(FieldAt<float>(g_pShell, 0x208) + 0.5f));
+    float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
     float sampleTime = State()->m_sampleTime;
     const bool wasNegative = std::signbit(velocity.z);
     velocity = AddScaled(velocity, acceleration, stepTime);
@@ -180,20 +164,11 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
 
     const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
     void* const tableInst  = GuestPtr<void>(GuestPtr<phDemoObject>(top.m_pObject)->m_pInstance);
-    void* const tableBound = rage::phInst_GetBound(tableInst);
+    phBound* const tableBound = rage::phInst_GetBound(tableInst);
 
-    alignas(16) SweepHit hit;
-    hit.m_unk00    = 0;
-    hit.m_position = {};
-    hit.m_normal   = {};
-    hit.m_t        = 0.0f;
-    hit.m_unk34    = 0.0f;
-    hit.m_unk38    = 0;
-    hit.m_unk3C    = -1;
-    hit.m_unk40    = -1;
-    hit.m_unk42    = 0;
-    hit.m_unk44    = 0;
-    hit.m_part     = 0;
+    alignas(16) phSegmentHit hit;
+    phSegmentHit_Reset(&hit);
+    vec3& hitNormal = reinterpret_cast<vec3&>(hit.m_normal);
 
     // The test starts a little before the last position.
     const float waySquared = Dot(way, way);
@@ -225,19 +200,19 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                 way     = AddScaled(end, start, -1.0f);
                 length  = Length(way);
             }
-            if (CallVirtual<bool>(tableBound, 22, &start, &way, radius, length, &hit, 1)) {
+            if (tableBound->TestMovingSphere(reinterpret_cast<const phVec4*>(&start),
+                                             reinterpret_cast<const phVec4*>(&way), radius, length, &hit, true)) {
                 float friction = 0.0f, restitution = 0.0f;
-                if (hit.m_part == 0) {
+                if (hit.m_compositePart == 0) {  // the table
                     isTable = hit.m_normal.y > 0.0f;
                     if (isTable && hit.m_normal.y < 1.0f)
-                        BendNormal(&hit.m_normal, reinterpret_cast<const pongBallHitData*>(CorrectedPath()->m_hit)
+                        BendNormal(&hitNormal, reinterpret_cast<const pongBallHitData*>(CorrectedPath()->m_hit)
                                                       ->m_extraCornerBounceAngle);
-                    void* const bound    = rage::phInst_GetBound(Ball());
-                    const auto* const material = CallVirtual<const rage::phMaterial*>(bound, 11, 0);
+                    const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f
                                                     : material->m_friction * FieldAt<float>(TableDims(), 0x04);
-                } else if (hit.m_part == 1) {
+                } else if (hit.m_compositePart == 1) {  // the net
                     isNet = true;
                     const void* const set = ReadGuestPtr<void>(TableDims(), 0);
                     friction    = FieldAt<float>(set, 0x78);
@@ -251,7 +226,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                         end      = AddScaled(end, velocity, -back);
                         velocity = AddScaled(velocity, acceleration, -back);
                     }
-                    CurrentShot()->Bounce(&hit.m_normal, &end, &velocity, &spin, radius, friction, restitution);
+                    CurrentShot()->Bounce(&hitNormal, &end, &velocity, &spin, radius, friction, restitution);
                     const float used = stepTime - (1.0f - ClampToRange(hit.m_t, 0.0f, 1.0f)) * stepTime;
                     sampleTime = used / stepTime * sampleTime;
                     stepTime   = used;
@@ -369,7 +344,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     const float paceFactor = g_pGameData->m_gamePaceFactor;
     const float timeFactor = paceShare <= 0.0f ? (paceFactor - 1.0f) * std::fabs(paceShare) + 1.0f
                                                : (1.0f / paceFactor - 1.0f) * paceShare + 1.0f;
-    State()->m_sampleTime = 1.0f / FieldAt<float>(g_pShell, 0x208) * timeFactor;
+    State()->m_sampleTime = 1.0f / static_cast<const pongShell*>(g_pShell)->m_fRefreshRate * timeFactor;
     CorrectedPath()->PushSample(first);
 
     if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
@@ -703,13 +678,13 @@ void BallPath_UpdateBall() {
 
     bool isHighest = false, fallsBelowTable = false, leavesTableEnd = false, hitsFloor = false, passesPlayer = false;
     int32_t slot = -1;
-    if (ring.m_count > 1 && ring.At(0).m_time < FieldAt<float>(g_pongMatchTiming, 0x34)) {
+    if (ring.m_count > 1 && ring.At(0).m_time < GetMatchTiming()->m_lastTime) {
         const vec3  extents = FieldAt<vec3>(TableDims(), 0x10);
         const float tableEnd    = extents.z * 0.5f + BallRadius();
         const float tableHeight = extents.y - BallRadius();
         alignas(16) pongLerpEntry before, now;
         before.Clear();
-        path->m_queue.SampleTo(FieldAt<float>(g_pongMatchTiming, 0x34), &before);
+        path->m_queue.SampleTo(GetMatchTiming()->m_lastTime, &before);
         now.CopyFrom(ring.At(ring.m_count - 1));
         if (ring.At(ring.m_count - 1).m_time >= MatchTime())
             path->m_queue.SampleTo(MatchTime(), &now);
@@ -761,7 +736,7 @@ void BallPath_UpdateBall() {
     const auto playImpact = [&](pongBallCollision collision) {
         const float speed   = std::fabs(velocity.y);
         const float impulse = ball->Archetype()->GetMass() * speed * 2.0f;
-        GuestPtr<pongBallAudio>(ball->m_pAudio)->PreImpact(impulse * impulse, collision, &ball->Position(), 0);
+        ball->m_pAudio->PreImpact(impulse * impulse, collision, &ball->Position(), 0);
     };
     if (isHighest)
         PostGameMessage(11, 0x40, 0, nullptr);

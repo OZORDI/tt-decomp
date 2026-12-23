@@ -216,7 +216,7 @@ void aiPlayer::CorrectAim() {
     const float beyondZ = -__builtin_fmaf(TableDims()->m_extentZ * 0.5f, scale, -std::fabs(target.z));
     const float beyondNet = std::fabs(target.z) - m_unk714;
     if (!m_isAimHeld) {
-        const auto* tracker = static_cast<const pongSwingTracker*>(m_pPlayer->m_pSwingTracker);
+        const auto* tracker = m_pPlayer->m_pSwingTracker;
         if (tracker && tracker->m_unk1589)
             m_isAimHeld = 1;
     }

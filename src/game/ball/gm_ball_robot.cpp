@@ -8,10 +8,12 @@
 #include <cmath>
 #include <cstring>
 
+#include "game/match/match_timing.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "pong_ball_internal.hpp"
+#include "pong_ball_audio.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_game_data.hpp"
 
@@ -47,7 +49,6 @@ float s_turnDuration = 0.5f;            // @ 0x825C9A04
 }  // namespace
 
 extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManager
-extern void* g_pongMatchTiming;                 // @ 0x8271A2E8  the time is at +0x30
 
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused1,
                                 unsigned int unused2);  // @ 0x8214B8D8
@@ -204,7 +205,7 @@ void gmBallRobot::Launch() {
     pongShot& shot = g_playerShots[1];
     shot.m_hit.m_isLockingEnabled = 0;
     shot.m_hit.m_isLocked = 1;
-    shot.m_hit.m_hitElapsedTime = FieldAt<float>(g_pongMatchTiming, 0x30);
+    shot.m_hit.m_hitElapsedTime = GetMatchTiming()->m_time;
     shot.m_hit.UpdateWorldTarget(1);
     pongShot_UpdateElasticity(&shot, 0.0f, 0);
     shot.m_hit.m_isLockingEnabled = 1;
@@ -215,7 +216,7 @@ void gmBallRobot::Launch() {
     m_reloadTime = 0.0f;
     m_isReloading = true;
     const pongBallInstance* const pBall = *g_gameBallStatePtr;
-    GuestPtr<pongBallAudio>(pBall->m_pAudio)->PlayRobotLaunch(&shot.m_hit.m_ballPos);
+    pBall->m_pAudio->PlayRobotLaunch(&shot.m_hit.m_ballPos);
     PostGameMessage(kMessageRobotLaunch, 0x40, 0, nullptr);
 
     m_turnTime = 0.0f;

@@ -9,7 +9,12 @@
 #include <cstdio>
 #include <cstring>
 
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/match_timing.hpp"
+#include "game/player/plyr_intensity_mgr.hpp"
+#include "game/screen_transition.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../data/gd_shot_data.hpp"
 #include "../data/player_slots.hpp"
@@ -38,7 +43,6 @@ using rage::cmVec4;
 extern "C" int32_t g_gameLogicType;          // @ 0x825C9A2C
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
-extern void* g_pScreenTransitions;                   // @ 0x8271A320  full-screen fade
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
@@ -47,8 +51,7 @@ extern void* g_pShell;                       // @ 0x825EAB30  its displaySetting
 extern float g_cameraBallPos[4];             // @ 0x82619AE0
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
-extern void* g_pongMatchTiming;              // @ 0x8271A2E8
-extern void* g_pIntensityMgr;                // @ 0x8271A308
+extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
 extern "C" void nop_8240E6D0(const char* format, ...);
@@ -80,38 +83,6 @@ constexpr InlineVariants kInlineVariants[CMtoCSAdapter::kInlineTypeCount] = {
     {false, false}, {true, false},  {true, false}, {true, true}, {true, true},  {false, false}, {false, false},
 };
 
-/** Part of the full-screen fade at *0x8271A320. */
-struct ScreenFadeView {
-    struct State {
-        uint8_t m_unk00[0xD];
-        bool    m_unk0D;                     // +0x0D
-    };
-    const State* m_pStates[4];               // +0x00
-    int32_t      m_state;                    // +0x10  -1: there is no fade
-};
-
-/** Part of the match clock at *0x8271A2E8. */
-struct MatchTimingView {
-    uint8_t m_unk00[0x24];
-    bool    m_unk24;                         // +0x24  machines run without the speed of time
-};
-
-/** Part of the object at *0x8271A308. */
-struct IntensityView {
-    uint8_t m_unk00[0x9D];
-    bool    m_isBallInPlay;                  // +0x9D
-};
-
-/** Part of the data of a character. */
-struct CharacterDataView {
-    struct Body {
-        uint8_t m_unk00[0x100];
-        float   m_height;                    // +0x100
-    };
-    uint8_t     m_unk00[0x2C];
-    const Body* m_pBody;                     // +0x2C
-};
-
 constexpr int kHallCount = 20;
 
 /** Where the players change serve in each hall. Only x and y are set. @ 0x825CAD00 */
@@ -119,12 +90,6 @@ constexpr float kServiceChangePositions[kHallCount][2] = {
     {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f},
     {2.4f, 1.7f}, {2.4f, 1.0f}, {2.3f, 1.0f}, {2.75f, 1.0f}, {2.4f, 1.0f}, {-1.5f, 1.0f}, {2.5f, 1.0f},
     {2.4f, 1.0f}, {-2.0f, 2.0f}, {1.0f, 0.8f}, {1.75f, 1.5f}, {-1.8f, 1.5f}, {2.75f, 1.0f},
-};
-
-/** What a creature has at +0xB0. */
-struct RootBoneView {
-    uint8_t  m_unk00[0x14];
-    uint16_t m_index;                        // +0x14
 };
 
 gdReplayMgr* GetReplay() {
@@ -179,7 +144,7 @@ cmVec4 GetPaddlePositionIfAny(int side) {
 }
 
 float GetHeight(int side) {
-    return static_cast<const CharacterDataView*>(plrPlayerMgr_GetCharData(g_pGameData, side))->m_pBody->m_height;
+    return static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, side))->m_pCreature->m_characterHeight;
 }
 
 /** Where the player of a side aims, or zero without a player. */
@@ -431,9 +396,10 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
     if (camType == previousType || (IsAnimated(camType) && IsAnimated(previousType))) {
         m_isCameraReset = true;
     } else {
-        const ScreenFadeView* const pFade = static_cast<const ScreenFadeView*>(g_pScreenTransitions);
-        const ScreenFadeView::State* const pState = pFade->m_state != -1 ? pFade->m_pStates[pFade->m_state] : nullptr;
-        m_isCameraReset = pState != nullptr && pState->m_unk0D;
+        const int32_t current = g_pScreenTransitions->m_current;
+        const pongScrnTransition* const pTransition =
+            current != pongScrnTransitionMgr::TRANSITION_NONE ? g_pScreenTransitions->m_pTransitions[current] : nullptr;
+        m_isCameraReset = pTransition != nullptr && pTransition->m_bCaptureFrame;
     }
 
     m_isCameraPosZ = pDefinition->m_pView->m_isOnSidePosZ;
@@ -827,7 +793,7 @@ void CMtoCSAdapter::Update() {
     setInt(CAM_PARAM_RALLY_COUNT, m_rallyCount);
     setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || g_forceSpectator.IsSet());
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
-    setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay);
+    setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_isPointRunning);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
@@ -850,7 +816,7 @@ void CMtoCSAdapter::Update() {
     m_pCMCamera->m_pTuning->Update(cmVec4());
     rage::cmMachineRunner* const pMachine = m_pCMCamera->m_pMachine;
     pMachine->m_timeScale =
-        static_cast<const MatchTimingView*>(g_pongMatchTiming)->m_unk24 ? 1.0f / g_frameTimer[20] : 1.0f;
+        GetMatchTiming()->m_isTimeWarp ? 1.0f / g_frameTimer[20] : 1.0f;
     pMachine->Update();
     rage::cmSampleCamConfigurationState* const pState =
         static_cast<rage::cmSampleCamConfigurationState*>(pMachine->m_pPlant->m_pState);
