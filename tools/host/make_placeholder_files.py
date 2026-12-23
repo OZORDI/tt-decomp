@@ -55,7 +55,7 @@ LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_train
 # lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
 # have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
 SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "fxSpecialFx", "fxAmbientMgr",
-               "pongInlineCinematics", "pongCSReplayDirector"]
+               "pongInlineCinematics", "pongCSReplayDirector", "gmBallNode"]
 CHARACTER = """  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
     <gdCrData%s PaddleAssetName="NAME" FEIdleAnim="NAME" FEReadyAnim="NAME" CVIdleAnim="NAME" />
     <gdPlyrAttr />
