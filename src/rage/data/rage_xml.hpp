@@ -219,12 +219,4 @@ struct xmlNodeStructReverbMode {
     virtual void GetNames();  // [5] @ 0x82227d20 (was vfn_5)
 };
 
-// ── xmlRoot  [vtable @ 0x8204E28C] ──────────────────────────
-struct xmlRoot {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void vfn_12();  // [12] @ 0x82227ac0
-    virtual void vfn_13();  // [13] @ 0x82227ab0
-    virtual bool IsType(uint32_t typeId);  // [20] @ 0x82227b50
-};
+// xmlRoot is in game/data/xml_data_node.hpp.

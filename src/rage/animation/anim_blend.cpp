@@ -91,6 +91,14 @@ AnimBoneWeightFilter::AnimBoneWeightFilter(const rage::ResourceMap& map) {
     }
 }
 
+/** FilteredAnimFrame(map) @ 0x820EB690 | size: 0x88 */
+FilteredAnimFrame::FilteredAnimFrame(const rage::ResourceMap& map) : AnimFrame(map), m_filter(m_filter) {
+    rage::Relocate(m_filter, map);
+    if (m_filter != nullptr) {
+        new (m_filter) AnimBoneWeightFilter(map);
+    }
+}
+
 /**
  * AnimFilter_BoneWeight @ 0x822481A8 | size: 0xA4
  */

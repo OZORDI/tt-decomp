@@ -10,6 +10,10 @@
 
 #include <cstdint>
 
+namespace rage {
+struct ResourceMap;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // xmlDataNode — the parts of rage::xmlNodeStruct these classes use
 //
@@ -22,6 +26,24 @@ struct xmlDataNode {
     xmlDataNode* m_pNextSibling = nullptr;   // +0x08
     xmlDataNode* m_pFirstChild = nullptr;    // +0x0C
 
+    /** Makes a node the last child, taking it from its old parent. Always inlined. */
+    void AppendChild(xmlDataNode* child) {
+        if (child == this)
+            return;
+        if (child->m_pParent != nullptr) {
+            xmlDataNode** link = &static_cast<xmlDataNode*>(child->m_pParent)->m_pFirstChild;
+            while (*link != child)
+                link = &(*link)->m_pNextSibling;
+            *link = child->m_pNextSibling;
+        }
+        child->m_pNextSibling = nullptr;
+        child->m_pParent = this;
+        xmlDataNode** link = &m_pFirstChild;
+        while (*link != nullptr)
+            link = &(*link)->m_pNextSibling;
+        *link = child;
+    }
+
     virtual ~xmlDataNode();                         // [0]  @ 0x822145D0 (body 0x821A9420)
     virtual void PostLoadProperties();              // [2]  @ 0x821A8988 (was OnFieldsLoaded)
     virtual void PostLoadChildren() {}              // [3]  empty in the base (was OnChildrenLoaded)
@@ -29,6 +51,16 @@ struct xmlDataNode {
     virtual bool IsType(uint32_t typeId) const = 0; // [20]
     virtual void RegisterFields() = 0;              // [21]
     virtual const char* GetTypeName() const = 0;    // [22] name of the XML element (was GetKey)
+};
+
+/** The node "root" of an XML file, without fields of its own (vtable @ 0x8204E28C). */
+struct xmlRoot : xmlDataNode {
+    bool IsType(uint32_t typeId) const override;  // [20] @ 0x82227B50  TODO: not written yet
+    void RegisterFields() override {}             // [21]
+    const char* GetTypeName() const override;     // [12] @ 0x82227AC0  "root"  TODO: not written yet
+
+    /** Finds a root node again in a loaded resource; its children are lost. @ 0x820CFB88 */
+    static void Restore(const rage::ResourceMap& map, xmlDataNode*& root);
 };
 
 // Field type descriptors for RegisterSerializedField, passed by address.

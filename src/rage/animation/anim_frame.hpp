@@ -15,6 +15,7 @@
 #include <cstdint>
 
 #include "anim_dof.hpp"
+#include "rage/data/resource_map.hpp"
 
 struct QuatPose;
 
@@ -320,6 +321,8 @@ struct AnimBoneWeightFilter {
 
 /** A frame with the filter it is blended with; owns the filter. The original name is not known. */
 struct FilteredAnimFrame : AnimFrame {
+    FilteredAnimFrame() = default;
+    explicit FilteredAnimFrame(const rage::ResourceMap& map);  // @ 0x820EB690
     ~FilteredAnimFrame() override { delete m_filter; }  // body @ 0x820EB628
 
     AnimBoneWeightFilter* m_filter = nullptr;  // +0x10
@@ -369,6 +372,14 @@ template <class T> struct AnimArray {
     T*       m_data = nullptr;  // +0x00
     uint16_t m_count = 0;       // +0x04
     uint16_t m_capacity = 0;    // +0x06
+
+    AnimArray() = default;
+    AnimArray(T* data, uint16_t count, uint16_t capacity) : m_data(data), m_count(count), m_capacity(capacity) {}
+    /** Finds the entries again in a loaded resource; restoring them is left to the owner. */
+    explicit AnimArray(const rage::ResourceMap& map)
+        : m_data(m_data), m_count(m_count), m_capacity(m_capacity) {
+        rage::Relocate(m_data, map);
+    }
 
     /** Sets the number of entries; an array that has none yet is allocated. @ 0x8240A250 */
     void SetCount(uint32_t count) {

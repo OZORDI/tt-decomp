@@ -50,6 +50,8 @@ struct pcrSwingBlend : xmlDataNode {
     vec3      m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
     vec3      m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
 
+    pcrSwingBlend() = default;
+    explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428  TODO: not written yet
     ~pcrSwingBlend() override;                    // [0]  @ 0x820DB990
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820DC280
     void RegisterFields() override;               // [21] @ 0x820DC2C8

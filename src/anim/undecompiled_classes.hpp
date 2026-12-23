@@ -24,20 +24,6 @@ struct xmlNodeStructCategory {
 
 } // namespace pcrActivationCategory
 
-/** pcrServeBlender (vtable @ 0x82028B0C) */
-struct pcrServeBlender {
-    virtual ~pcrServeBlender();  // [0] @ 0x820DCC60
-};
-
-/** pcrServeData (vtable @ 0x82028B9C) */
-struct pcrServeData {
-    virtual ~pcrServeData();  // [0] @ 0x820DD900
-    virtual void PostLoadProperties(void* serializer);  // [2] @ 0x821E9370 — forwards to xmlNodeStruct serialize (was Serialize)
-    virtual bool IsType(uint32_t type) const;       // [20] @ 0x820DDA00 — compares against static type tag (was MatchesType)
-    virtual void RegisterFields(void* xmlWriter);      // [21] @ 0x820DDA68 — registers XML attributes for serialization (was RegisterAttributes)
-    virtual const char* GetTypeName();  // [22] @ 0x820DD9F0 — returns static type name string
-};
-
 namespace pcrServeDataInner {
 
 /** pcrServeData::xmlNodeStructServeType (vtable @ 0x82028C00) */
