@@ -19,6 +19,7 @@
 #include "game/dialog/dialog_manager.hpp"
 #include "game/match/pong_overlays.hpp"
 #include "game/misc/pong_config.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/save/mc_memcard.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -28,11 +29,8 @@
 #include "rage/save_game.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
-#include "rage/network/rl_gamer.hpp"
-#include "game/data/gd_game_data.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
-extern void* g_pLiveManager;                // @ 0x8271A7B0
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
 extern "C" {
@@ -78,21 +76,6 @@ void GetWideText(const char* stringId, char16_t (&out)[pongSaveFile::NAME_LENGTH
     char text[pongSaveFile::NAME_LENGTH];
     CopyLocalizedText(stringId, text, sizeof(text));
     MultiByteToWideChar(UTF8_CODE_PAGE, 0, text, -1, out, pongSaveFile::NAME_LENGTH);
-}
-
-/** One local gamer of the live manager, or null. */
-const uint8_t* GetGamer(int user) {
-    constexpr int kFirstGamer = 0x18DA0, kGamerSize = 0xAE0;
-    return static_cast<unsigned>(user) < pongSaveFile::USER_COUNT
-               ? static_cast<const uint8_t*>(g_pLiveManager) + kFirstGamer + user * kGamerSize
-               : nullptr;
-}
-
-/** True for a guest, who has the XUID of an online user with a number in two of its bits. */
-bool IsGuest(const uint8_t* gamer) {
-    uint64_t xuid;
-    memcpy(&xuid, gamer + 0x70, sizeof(xuid));
-    return ((xuid >> 48) & 0xF) == 9 && ((xuid >> 48) & 0xC0) != 0;
 }
 
 }  // namespace
@@ -335,9 +318,9 @@ void pongSaveFile::CheckRequest(int index) {
     bool isSignedIn = true;
     bool isGuest = false;
     if (index != SLOT_SETTINGS) {
-        const uint8_t* const gamer = GetGamer(index);
-        isSignedIn = gamer != nullptr && reinterpret_cast<const rage::rlGamer*>(gamer)->IsSignedIn();
-        isGuest = isSignedIn && IsGuest(gamer);
+        const Gamer* const gamer = g_pLiveManager->GetGamer(index);
+        isSignedIn = gamer != nullptr && gamer->IsSignedIn();
+        isGuest = isSignedIn && gamer->GetId().IsGuest();
     }
 
     const Request request = slot.m_request;

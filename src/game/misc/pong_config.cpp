@@ -18,10 +18,10 @@ static sysParam s_languageOption("lang");                   // @ 0x825D1C6C
 
 namespace {
 
-/** Appends as much as fits. The original gives strncat the full size, which is enough for its texts. */
+/** Appends a text. The limit is the whole buffer, not the room that is left; the texts of the game fit. */
 template <size_t SIZE>
 void Append(char (&text)[SIZE], const char* more) {
-    strncat(text, more, SIZE - 1 - strlen(text));
+    strncat(text, more, SIZE);
 }
 
 }  // namespace

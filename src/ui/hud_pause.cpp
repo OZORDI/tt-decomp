@@ -16,6 +16,7 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
 #include "game/drill/help_tips.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_overlays.hpp"
 #include "game/screen_capture.hpp"
@@ -24,7 +25,6 @@
 #include "rage/sys_param.hpp"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchScore
-extern "C" int32_t g_gameLogicType;             // @ 0x825C9A2C  2 while a match is watched
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -53,7 +53,7 @@ enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 }
 enum DialogAnswer { ANSWER_NEXT = 1, ANSWER_PREVIOUS = 3 };
 
 bool IsWatching() {
-    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
 }
 
 const char* GetQuitMessage() {

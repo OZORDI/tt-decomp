@@ -12,14 +12,14 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_options_data.hpp"
+#include "game/match/gm_logic.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern int32_t g_gameLogicType;        // @ 0x825C9A2C
 extern void* g_pPongNet;               // @ 0x8271A328
-extern void* g_pOptionsData;           // @ 0x8271A364
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
 extern const float g_columnSpeeds[];  // @ 0x825C76DC  {5, 10, 15}
@@ -138,7 +138,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
     if (isFull()) {
         if (!m_bCommitting) {
             const int32_t record = PlayerRecordIndex(slot);
-            const bool isAutomatic = record >= 0 && FieldAt<uint8_t>(g_pOptionsData, 0x51 + 12 * record) != 0;
+            const bool isAutomatic = record >= 0 && g_pOptionsData->m_profiles[record].m_bAutoFocus;
             if ((m_unk45 || isAutomatic) && column < 3 && !MatchSlots()->m_unkAC[slot][column].m_isSet)
                 g_pGameData->SetOnFire(slot, static_cast<int>(column));
             sendFull();
@@ -424,7 +424,7 @@ void pongPlayer_SendMovement(pongPlayer* player) {
     const pongPlayerState* const blender = player->m_creature->m_animBlock;
     const bool isBusy = blender->IsRecovering() || blender->IsSwingTimerActive() || blender->IsSwingPhaseBlocked()
                      || blender->IsCreatureStateReady() || player->m_playMode == 3 || player->m_playMode == 4;
-    if (g_gameLogicType != 0 || isBusy)
+    if (g_gameLogicType != GAME_LOGIC_MATCH || isBusy)
         return;
 
     const int32_t slot = player->m_inputSlotIdx;

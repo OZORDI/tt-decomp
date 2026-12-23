@@ -13,8 +13,6 @@
 #include "game/pong_controls.hpp"
 #include "rage/time_manager.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-
 using namespace matchLogic;
 
 float gmLogicSpectator::s_postPointDelay = 1.0f;    // @ 0x825C2DB8

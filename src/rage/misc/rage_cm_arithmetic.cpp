@@ -16,6 +16,31 @@ namespace rage {
 static constexpr float kPi = 3.1415927f;     // @ 0x82079B30
 static constexpr float kTwoPi = 6.2831855f;  // @ 0x82079D30, a double there
 
+// ── Helpers ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+static float Max(float a, float b) {
+    return a - b >= 0.0f ? a : b;
+}
+
+static float Min(float a, float b) {
+    return a - b >= 0.0f ? b : a;
+}
+
+// Where value lies between minimum (0) and maximum (1), not clamped.
+static float Range(float value, float minimum, float maximum) {
+    return minimum == maximum ? 1.0f : (value - minimum) / (maximum - minimum);
+}
+
+static float ClampRange(float value, float minimum, float maximum) {
+    if (value <= minimum) {
+        return 0.0f;
+    }
+    if (value >= maximum) {
+        return 1.0f;
+    }
+    return (value - minimum) / (maximum - minimum);
+}
+
 // ── Port signatures ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmFloatUnary::RegisterPorts @ 0x822623F8 */
@@ -204,9 +229,7 @@ void cmSign::EvaluateInteger(int32_t* pOut) {
 
 /** cmMax::EvaluateFloat @ 0x8227B838 */
 void cmMax::EvaluateFloat(float* pOut) {
-    const float a = m_aPorts[0].GetFloat();
-    const float b = m_aPorts[1].GetFloat();
-    *pOut = a - b >= 0.0f ? a : b;
+    *pOut = Max(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat());
 }
 
 /** cmMax::EvaluateInteger @ 0x8227B898 */
@@ -216,9 +239,7 @@ void cmMax::EvaluateInteger(int32_t* pOut) {
 
 /** cmMin::EvaluateFloat @ 0x8227B8E0 */
 void cmMin::EvaluateFloat(float* pOut) {
-    const float a = m_aPorts[0].GetFloat();
-    const float b = m_aPorts[1].GetFloat();
-    *pOut = a - b >= 0.0f ? b : a;
+    *pOut = Min(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat());
 }
 
 /** cmMin::EvaluateInteger @ 0x8227B940 */
@@ -352,24 +373,12 @@ void cmAngleLerp::EvaluateFloat(float* pOut) {
 
 /** cmRange::EvaluateFloat @ 0x8227BD30 */
 void cmRange::EvaluateFloat(float* pOut) {
-    const float value = m_aPorts[0].GetFloat();
-    const float minimum = m_aPorts[1].GetFloat();
-    const float maximum = m_aPorts[2].GetFloat();
-    *pOut = minimum == maximum ? 1.0f : (value - minimum) / (maximum - minimum);
+    *pOut = Range(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat(), m_aPorts[2].GetFloat());
 }
 
 /** cmClampRange::EvaluateFloat @ 0x8227C0A8 */
 void cmClampRange::EvaluateFloat(float* pOut) {
-    const float value = m_aPorts[0].GetFloat();
-    const float minimum = m_aPorts[1].GetFloat();
-    const float maximum = m_aPorts[2].GetFloat();
-    if (value <= minimum) {
-        *pOut = 0.0f;
-    } else if (value >= maximum) {
-        *pOut = 1.0f;
-    } else {
-        *pOut = (value - minimum) / (maximum - minimum);
-    }
+    *pOut = ClampRange(m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat(), m_aPorts[2].GetFloat());
 }
 
 // Applies the lower limit first, so the upper one wins when they are crossed. A NaN value becomes the lower limit.
@@ -430,7 +439,6 @@ struct RandomState {
     float    m_spareNormal;     // +0x0C
 
     float NextUniform();
-    float NextNormal();
 };
 static RandomState s_random = {1, 0x10001, false, 0.0f};  // @ 0x825CB9F0
 
@@ -443,27 +451,27 @@ float RandomState::NextUniform() {
 }
 
 /**
- * RandomState::NextNormal @ 0x8212B468 | size: 0x148 — polar Box-Muller, which makes two values at a time.
+ * RandomNormal @ 0x8212B468 | size: 0x148 — normally distributed: polar Box-Muller, which makes two values at a time.
  * The original also takes a mean and a deviation but ignores them; the callers pass 0 and 1.
  */
-float RandomState::NextNormal() {
-    if (m_hasSpareNormal) {
-        m_hasSpareNormal = false;
-        return m_spareNormal;
+static float RandomNormal() {
+    if (s_random.m_hasSpareNormal) {
+        s_random.m_hasSpareNormal = false;
+        return s_random.m_spareNormal;
     }
 
     float first;
     float second;
     float lengthSquared;
     do {
-        first = NextUniform();
-        second = NextUniform();
+        first = s_random.NextUniform();
+        second = s_random.NextUniform();
         lengthSquared = second * second + first * first;
     } while (lengthSquared >= 1.0f || lengthSquared == 0.0f);
 
     const float scale = std::sqrt(std::log(lengthSquared) / lengthSquared * -2.0f);
-    m_hasSpareNormal = true;
-    m_spareNormal = scale * first;
+    s_random.m_hasSpareNormal = true;
+    s_random.m_spareNormal = scale * first;
     return scale * second;
 }
 
@@ -490,14 +498,14 @@ void cmSphericalNoise::EvaluateVector(cmVec4* pOut) {
 
 /** cmGNoise::EvaluateFloat @ 0x8227C5F0 */
 void cmGNoise::EvaluateFloat(float* pOut) {
-    *pOut = s_random.NextNormal();
+    *pOut = RandomNormal();
 }
 
 /** cmVectorGNoise::EvaluateVector @ 0x8227C638 */
 void cmVectorGNoise::EvaluateVector(cmVec4* pOut) {
-    pOut->x = s_random.NextNormal();
-    pOut->y = s_random.NextNormal();
-    pOut->z = s_random.NextNormal();
+    pOut->x = RandomNormal();
+    pOut->y = RandomNormal();
+    pOut->z = RandomNormal();
 }
 
 }  // namespace rage

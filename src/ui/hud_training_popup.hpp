@@ -4,29 +4,8 @@
  */
 #pragma once
 
+#include "game/match/swing_practice.hpp"
 #include "hud.hpp"
-
-class pongTrainingDrill;
-
-/** The parts of gmLogicSwingPractice that the menu uses. The object is *0x8260639C. */
-class TrainingLogic {
-public:
-    enum { DRILL_COUNT = 11 };
-    enum DrillResult { RESULT_NONE = 0, RESULT_PASSED = 1, RESULT_FAILED = 2 };
-
-    virtual ~TrainingLogic() = 0;       // [0]
-    virtual void vfn_1() = 0;           // [1]
-    virtual void vfn_2() = 0;           // [2]
-    virtual void vfn_3() = 0;           // [3]
-    virtual void Update() = 0;          // [4]
-
-    /** How the drill has ended. @ 0x82102D58 */
-    DrillResult GetDrillResult() const;
-
-    uint8_t m_unk04[0x24];                      // +0x04
-    pongTrainingDrill* m_pDrills[DRILL_COUNT];  // +0x28  by pongDrillType
-    int32_t m_drill;                            // +0x54  a pongDrillType, -1 = none
-};
 
 /** Shows the drills, and the result after each one.  [vtables 0x820619B4 / 0x820619DC] 0x7154 bytes */
 class hudTrainingPopUp : public hudFlashBase {
@@ -45,13 +24,13 @@ public:
     void Restart();
 
     bool m_isFinished;              // +0x0060  the game goes on
-    TrainingLogic* m_pLogic;        // +0x0064
+    gmLogicSwingPractice* m_pLogic; // +0x0064
     bool m_isListOutdated;          // +0x0068
     bool m_isPictureUnlocked;       // +0x0069  the drill has unlocked a gamer picture
 
     // Values of the movie's variable "STATE_CURRENT", -1 if the movie does not have the state.
     int32_t m_stateExit;                    // +0x006C  "TM_BEGIN_EXIT"
-    int32_t m_statesBegin[TrainingLogic::DRILL_COUNT];  // +0x0070
+    int32_t m_statesBegin[gmLogicSwingPractice::kDrillCount];   // +0x0070  by pongDrillType
     int32_t m_stateRetry;                   // +0x009C  "TM_BEGIN_RETRY"
     int32_t m_stateMain;                    // +0x00A0  "TM_MAIN"
     int32_t m_stateComplete;                // +0x00A4  "TM_COMPLETE"
