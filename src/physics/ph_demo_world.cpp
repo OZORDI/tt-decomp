@@ -14,6 +14,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/dcam_polar_cam.hpp"
 #include "graphics/grc_font.hpp"
+#include "rage/at_pool.hpp"
 
 #include <new>
 #if !defined(__PPC__)
@@ -22,15 +23,14 @@
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0
-int  _snprintf(char* text, size_t size, const char* format, ...);  // @ 0x820C0B40
+char* rage_snprintf(char* text, size_t size, const char* format, ...);  // @ 0x820C0B40
 void XGetVideoMode(void* mode);                                    // @ 0x82585F0C
 void* rage_Alloc(uint32_t size);                                   // @ 0x820DEC88
+void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80
 extern float g_kTicksPerSec;                                       // @ 0x8202D9A4  milliseconds per tick of the time base
 }
-void  pg_SleepYield(int milliseconds);                  // @ 0x82566C80
 void  phInst_SetArchetype(void* instance, void* archetype);  // @ 0x822C9030
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
-void* game_2C60(void* pool, int itemSize, int itemCount);  // @ 0x82122C60  constructor of a pool with a list of free items
 
 extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
 extern uint8_t      g_unk8260656C;          // @ 0x8260656C
@@ -268,7 +268,10 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
 
     rage::phContactGroups* contacts = Simulator()->Contacts();
     void* pool = phGuestPtr(phHeap_Allocate(0x14));
-    contacts->m_pConstraintPool = pool != nullptr ? AddressOf(game_2C60(pool, kPointConstraintSize, kMaxPointConstraints)) : 0;
+    if (pool != nullptr) {
+        new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints);
+    }
+    contacts->m_pConstraintPool = AddressOf(pool);
     contacts->m_pConstraints = phHeap_Allocate(kMaxPointConstraints * sizeof(uint32_t));
     contacts->m_constraintCount = 0;
 
@@ -492,7 +495,7 @@ void phDemoWorld::EndFrame() {
         const float elapsed = static_cast<float>(ticks) * g_kTicksPerSec;
         const int32_t milliseconds = static_cast<int32_t>(m_clockFrameTime * 1000.0f - elapsed + 0.5f);
         if (milliseconds > 0) {
-            pg_SleepYield(milliseconds + 1);
+            Sleep(milliseconds + 1);
         }
     }
     m_frameEndTicks = ReadTicks();
@@ -535,7 +538,7 @@ void phDemoWorld::DrawStats() {
         float y = static_cast<float>(g_screenHeight) - 80.0f;
         const auto print = [&](const char* format, float value) {
             char text[100];
-            _snprintf(text, sizeof text, format, static_cast<double>(value));
+            rage_snprintf(text, sizeof text, format, static_cast<double>(value));
             draw(left, y, text);
             y += lineHeight;
         };
