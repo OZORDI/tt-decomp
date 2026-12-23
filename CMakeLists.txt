@@ -347,6 +347,9 @@ set(SOURCES
     src/physics/ph_constraint_solver.cpp
     src/physics/ph_impact_response.cpp
     src/physics/ph_simulator_impacts.cpp
+    src/physics/ph_level.cpp
+    src/physics/ph_level_iterator.cpp
+    src/physics/ph_level_tests.cpp
     src/physics/ph_sleep.cpp
     src/physics/ph_contact_groups.cpp
     src/physics/ph_contact_problem.cpp

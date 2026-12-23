@@ -10,6 +10,7 @@
 #include "ph_contact_solver.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+#include "ph_level.hpp"
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"
@@ -36,19 +37,6 @@ enum phLevelStateMask {
     TEST_ACTIVE_AND_INACTIVE = 3,
     TEST_ALL = 7,
 };
-
-/** Argument of level slots 28 and 29, which visit the instances near a sphere. */
-struct phSphereQuery {
-    phVec4   m_centre;            // +0x00
-    float    m_radius;            // +0x10
-    uint8_t  _pad14[0x1C];
-    int32_t  m_unk30;             // +0x30
-    int32_t  m_unk34;             // +0x34
-    int32_t  m_unk38;             // +0x38
-    uint32_t m_stateMask;         // +0x3C — bit n: visit instances of phLevelState n
-    uint16_t m_levelIndex;        // +0x40 — the current one
-};
-PH_CHECK_OFFSET(phSphereQuery, m_stateMask, 0x3C);
 
 uint32_t FirstActive(void* level) {
     return phGuestVCall<15, uint32_t>(level);
@@ -538,11 +526,11 @@ void phSimulator::GrowSphere(void* /*unused*/, const void* instance, const phCol
  */
 void phSimulator::TestActive() {
     phGuestVCall<13>(Level(), 1);
-    phSphereQuery query;
-    query.m_unk34 = -1;
-    query.m_unk30 = -1;
-    query.m_unk38 = -1;
-    query.m_stateMask = TEST_ALL;
+    phLevelIterator query;
+    query.m_typeFlags = 0xFFFFFFFF;
+    query.m_shape = -1;
+    query.m_includeFlags = 0xFFFFFFFF;
+    query.m_stateFlags = TEST_ALL;
 
     for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
         const phCollider* collider = GetCollider(index);
@@ -556,8 +544,8 @@ void phSimulator::TestActive() {
         GetBoundSphere(instance, &centre, &radius);
         GrowSphere(this, instance, collider, &radius, &centre);
 
-        query.m_centre = centre;
-        query.m_unk30 = 0;
+        query.m_start = centre;
+        query.m_shape = PH_LEVEL_SPHERE;
         query.m_radius = radius;
         for (uint32_t other = query.m_levelIndex = phGuestVCall<28, uint16_t>(Level(), &query);
              other != kInvalidLevelIndex; other = query.m_levelIndex = phGuestVCall<29, uint16_t>(Level(), &query)) {
@@ -595,11 +583,11 @@ void phSimulator::TestActive() {
  * once. The code of the next two functions.
  */
 static void TestListed(phSimulator* simulator, const uint32_t* listAddress, const uint32_t* count, uint32_t stateMask) {
-    phSphereQuery query;
-    query.m_unk30 = -1;
-    query.m_unk34 = -1;
-    query.m_unk38 = -1;
-    query.m_stateMask = stateMask;
+    phLevelIterator query;
+    query.m_shape = -1;
+    query.m_typeFlags = 0xFFFFFFFF;
+    query.m_includeFlags = 0xFFFFFFFF;
+    query.m_stateFlags = stateMask;
 
     for (uint16_t i = 0; i < *count; i++) {
         void* level = simulator->Level();
@@ -611,8 +599,8 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
         const phArchetype* archetype = Archetype(instance);
         const uint32_t includeFlags = archetype->m_includeFlags;
         const uint32_t typeFlags = archetype->m_typeFlags;
-        GetBoundSphere(instance, &query.m_centre, &query.m_radius);
-        query.m_unk30 = 0;
+        GetBoundSphere(instance, &query.m_start, &query.m_radius);
+        query.m_shape = PH_LEVEL_SPHERE;
 
         for (uint32_t other = query.m_levelIndex = phGuestVCall<28, uint16_t>(simulator->Level(), &query);
              other != kInvalidLevelIndex;
