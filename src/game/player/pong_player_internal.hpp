@@ -140,7 +140,7 @@ struct TransitionBlend {
     uint8_t  m_unk3E;        // +0x3E
 };
 
-// Parts of a player such as hair (pongPlayer +0x17FC and +0x1800).
+// Strings on the clothes of a player (pongPlayer +0x17FC).
 struct pongPartList {
     uint8_t  _pad00[0x24];   // +0x00
     uint32_t m_pParts;       // +0x24  guest array of guest pointers

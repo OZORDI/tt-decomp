@@ -329,6 +329,7 @@ set(SOURCES
     src/game/creature/creature_resource.cpp
     src/game/creature/pong_drawable_resource.cpp
     src/game/creature/fx_cloth.cpp
+    src/game/creature/fx_hair.cpp
     src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_movement.cpp

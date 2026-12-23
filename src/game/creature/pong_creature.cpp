@@ -15,6 +15,7 @@
 #include "creature_slots.hpp"
 #include "frag_type.hpp"
 #include "fx_cloth.hpp"
+#include "fx_hair.hpp"
 #include "locomotion_state_internal.hpp"
 #include "look_at_driver.hpp"
 #include "pong_creature_inst.hpp"
@@ -63,22 +64,6 @@ extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
 extern void pongCreature_58B8_g(pongCreature* creature, ClothSimulation* simulation, int arg);  // @ 0x820C58B8
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
-
-/** What a player has besides the parts of its model; not identified. */
-struct MatchPlayerProp {
-    struct Source {
-        uint8_t m_pad00[0x140];               // +0x00
-        struct Simulation {
-            uint8_t             m_pad00[0x0C];    // +0x00
-            ClothPoints         m_points;         // +0x0C
-        }* m_simulation;                      // +0x140
-    };
-    struct State {
-        Source* m_source;                     // +0x00
-    };
-    uint8_t m_pad00[0x24];                    // +0x00
-    State*  m_state;                          // +0x24
-};
 
 namespace {
 
@@ -502,8 +487,8 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
 
     const MatchPlayer* const player =
         ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
-    if (player->m_unk1800) {
-        RotatePoints(player->m_unk1800->m_state->m_source->m_simulation->m_points, turn);
+    if (player->m_hair) {
+        RotatePoints(player->m_hair->m_hairs[0]->m_simulation->m_points, turn);
     }
 }
 

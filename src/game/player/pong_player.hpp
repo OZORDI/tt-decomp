@@ -56,6 +56,7 @@
 #include <stdint.h>
 
 // Forward declarations
+class fxHairGroup;
 struct pcrCreature;
 struct pcrSwingBlender;
 struct vec3 {
@@ -356,7 +357,7 @@ struct pongPlayer {
     uint8_t             m_unk17F8;           // +0x17F8  set while the spin stick is in its dead zone
     uint8_t             _pad17F9[3];         // +0x17F9
     void*               m_pClothes;          // +0x17FC  pongPartList
-    void*               m_pHair;             // +0x1800  pongPartList
+    fxHairGroup*        m_pHair;             // +0x1800
     void*               m_pCreatureSlots[4]; // +0x1804
     void*               m_pAccessories;      // +0x1814  array of TransitionBlend pointers
     uint16_t            m_accessoryCount;    // +0x1818

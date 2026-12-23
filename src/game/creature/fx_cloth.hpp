@@ -41,7 +41,8 @@ struct ClothPoints {
 /** The start of the rage::phVerletCloth of src/physics. */
 struct ClothSimulation {
     ClothInstance* m_instance;                // +0x000
-    uint8_t        m_pad004[8];               // +0x004
+    uint8_t        m_pad004[4];               // +0x004
+    int32_t        m_firstFree;               // +0x008  the points before this one are not simulated
     ClothPoints    m_points;                  // +0x00C
     uint8_t        m_pad028[0x10];            // +0x028
     uint16_t       m_iterations;              // +0x038
