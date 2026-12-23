@@ -23,8 +23,6 @@ void thunk_DbgBreakPoint();                                                     
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C
 int32_t FXLCreateEffectPool(FXLEffectPool** ppPool);                            // @ 0x824455D0
 int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            // @ 0x824456A8
-/** Library function; what the last argument means is not known. */
-int32_t FXLEffectPool_E9F8(FXLEffectPool* pPool, FXLHANDLE parameter, int32_t unk);  // @ 0x8243E9F8
 extern void*    g_pGrcDeviceAlt;            // @ 0x825EBA9C  default viewport
 extern int32_t  g_num2DPasses;              // @ 0x825EB97C  number of open grcBeginScreenSpace calls
 extern const uint32_t g_renderStateOffsets[31];  // @ 0x825C8ED8  D3DRENDERSTATETYPE
@@ -229,6 +227,17 @@ void rage_SetRenderMode(int32_t interval, bool presentsLateFrames) {
     CreateSurfaces();
 }
 
+void grcDevice_SetNotWidescreen() {
+    g_bIsWidescreen = false;
+    InitializeRenderConfig();
+    D3DDevice* const pDevice = g_pD3DDevice;
+    D3DDevice_BlockUntilIdle(pDevice);
+    D3DDevice_ReleaseBuffers(pDevice);
+    if (D3DDevice_ApplyPresentParameters(pDevice, &s_presentParameters) == 0) {
+        D3DDevice_ReleaseBuffers(pDevice);
+    }
+}
+
 /** Inline part of the library: Direct3D_CreateDevice. */
 static bool CreateDevice(uint32_t flags) {
     g_pD3DDevice = nullptr;
@@ -241,7 +250,7 @@ static bool CreateDevice(uint32_t flags) {
     }
     pDevice->m_creationFlags = flags;
     if (D3DDevice_Construct(pDevice, &s_presentParameters) == 0) {
-        D3DDevice_Destroy(pDevice);
+        D3DDevice_Release(pDevice);
         return false;
     }
     g_pD3DDevice = pDevice;
@@ -320,11 +329,11 @@ void grcDevice_InitViewport() {
     s_worldViewVar = grcEffect::LookupGlobalVar("WorldView", false);
     s_worldViewProjectionVar = grcEffect::LookupGlobalVar("WorldViewProjection", false);
     s_viewInverseVar = grcEffect::LookupGlobalVar("ViewInverse", false);
-    FXLEffectPool_E9F8(grcEffect::s_pPool, s_worldVar, 0);
-    FXLEffectPool_E9F8(grcEffect::s_pPool, s_worldInverseTransposeVar, 0);
-    FXLEffectPool_E9F8(grcEffect::s_pPool, s_worldViewVar, 0);
-    FXLEffectPool_E9F8(grcEffect::s_pPool, s_worldViewProjectionVar, 0);
-    FXLEffectPool_E9F8(grcEffect::s_pPool, s_viewInverseVar, 0);
+    FXLEffectPool_SetParameterUsed(grcEffect::s_pPool, s_worldVar, false);
+    FXLEffectPool_SetParameterUsed(grcEffect::s_pPool, s_worldInverseTransposeVar, false);
+    FXLEffectPool_SetParameterUsed(grcEffect::s_pPool, s_worldViewVar, false);
+    FXLEffectPool_SetParameterUsed(grcEffect::s_pPool, s_worldViewProjectionVar, false);
+    FXLEffectPool_SetParameterUsed(grcEffect::s_pPool, s_viewInverseVar, false);
 }
 
 

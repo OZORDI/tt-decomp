@@ -7,7 +7,6 @@
 
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
-#include "game/data/gd_character_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
 

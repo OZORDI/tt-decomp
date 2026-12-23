@@ -19,8 +19,6 @@ extern "C" void* rage_alloc(uint32_t size);
 
 extern "C" uint16_t g_phDefaultStatusId;
 
-extern void* ph_A330(void* object, uint32_t flags);
-
 extern void ph_E1E8(void* object);
 
 extern void aud_1498(void* obj);

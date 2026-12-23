@@ -54,7 +54,7 @@ void pongTrainingUIContext::OnUpdate() {
         }
         m_isSaving = false;
     }
-    if (g_pShell->_unk00C == GAME_STATE_TRAINING_UI) {
+    if (g_pShell->m_currentState == GAME_STATE_TRAINING_UI) {
         m_pHud->Update();
         if (m_pHud->m_isFinished) {
             if (g_pControllerContext->IsOverlayVisible()) {
@@ -67,7 +67,7 @@ void pongTrainingUIContext::OnUpdate() {
 
 /** pongTrainingUIContext::OnDraw @ 0x823072E0 | size: 0x40 */
 void pongTrainingUIContext::OnDraw() {
-    if (g_pShell->_unk00C == GAME_STATE_TRAINING_UI && !g_pGameData->m_bQuitRequested) {
+    if (g_pShell->m_currentState == GAME_STATE_TRAINING_UI && !g_pGameData->m_bQuitRequested) {
         m_pHud->Draw();
     }
 }
@@ -101,7 +101,7 @@ void pongTrainingUIContext::LoadMovie() {
     rage_debugLog("Loading Traing Mode UI...");
     m_pHud = new hudTrainingPopUp;
     m_pHud->Load(g_trainingPopUpVersion + 50);
-    m_pHud->Advance(kFrameSeconds);
+    m_pHud->Advance(g_timeManager.m_realFrameTime);
     {
         FlashLock lock(m_pHud);
         m_pHud->ReadStates();
@@ -115,7 +115,7 @@ void pongTrainingUIContext::LoadMovie() {
 // pongTrainingUIState
 // ─────────────────────────────────────────────────────────────────────────────
 
-void pongTrainingUIState::onCreate(int argument) {
+void pongTrainingUIState::onCreate(void* argument) {
     (void)argument;
     ActivateContext(m_pContext);
 }

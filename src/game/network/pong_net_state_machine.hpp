@@ -54,7 +54,7 @@ public:
     virtual bool CanEnter(int state);             // [5]  @ 0x82222BA0
     virtual bool IsValidState(int state) const;   // [6]  @ 0x82222BF0
     virtual void ApplyTransition();               // [7]  @ 0x82222C18
-    virtual void CreateStates() = 0;              // [8]
+    virtual void CreateStates(void* argument) = 0;              // [8]
     virtual void DestroyStates();                 // [9]  @ 0x82222CC8
     virtual void onReset() {}                     // [10] (was OnReset)
     virtual void OnBeforeUpdate() {}              // [11]
@@ -102,7 +102,7 @@ public:
 
     NetDataQuery();                           // @ 0x823D1530
 
-    void CreateStates() override;             // @ 0x823D1628
+    void CreateStates(void* argument) override;             // @ 0x823D1628
     void onReset() override;                  // @ 0x823D17C8 (was OnReset)
     bool onIsStateChangeOK(int state) override;  // @ 0x823D1850 (was CanTransition)
 
@@ -128,7 +128,7 @@ public:
         kStateCount = 7,
     };
 
-    void CreateStates() override;             // @ 0x823D1AD8
+    void CreateStates(void* argument) override;             // @ 0x823D1AD8
     void onReset() override;                  // @ 0x823D1D70 (was OnReset)
     bool onIsStateChangeOK(int state) override;  // @ 0x823D1DD0 (was CanTransition)
 

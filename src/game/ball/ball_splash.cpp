@@ -117,6 +117,13 @@ void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "MaxRotAngle", &m_maxRotAngle);
 }
 
+void fxBallSplash2D::ResetLooks() {
+    for (int i = 0; i < kMarkCount; ++i) {
+        s_textures[i] = nullptr;
+        g_ballSplashLooks[i] = fxBallSplashLook();
+    }
+}
+
 /** fxBallSplash2D::LoadTuning @ 0x82389AC8 | size: 0x10C (was pongHairData_9AC8_g) */
 void fxBallSplash2D::LoadTuning() {
     rage::datParser parser("BallSplashData");
@@ -266,10 +273,10 @@ void fxBallSplash2D::Update() {
             angle -= kFullTurn;
         for (float (&corner)[2] : mark.m_corners) {
             const float x = corner[0], y = corner[1];
-            const float cosine = static_cast<float>(cos(angle));
-            const float sine   = static_cast<float>(sin(angle));
-            corner[0] = cosine * x - sine * y + mark.m_position.x;
-            corner[1] = cosine * y + sine * x + (i == kPaddleMark ? mark.m_position.y : mark.m_position.z);
+            corner[0] = std::cos(angle) * x - std::sin(angle) * y;
+            corner[1] = std::cos(angle) * y + std::sin(angle) * x;
+            corner[0] += mark.m_position.x;
+            corner[1] += i == kPaddleMark ? mark.m_position.y : mark.m_position.z;
         }
     }
 }

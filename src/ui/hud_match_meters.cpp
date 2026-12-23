@@ -52,7 +52,7 @@ const float (&GetHeadPosition(const pongCreature& creature))[3] {
 
 /** One step of a fade. */
 float Fade(float alpha, bool isShown) {
-    const float step = g_cm_unwarpedFrameTime * kFadeSpeed;
+    const float step = g_timeManager.m_realFrameTime * kFadeSpeed;
     return ClampPercent(isShown ? step + alpha : alpha - step);
 }
 
@@ -169,7 +169,7 @@ void hudHUD::PulseFocusAlpha(int player, float /*unused*/) {
 
 /** hudHUD::AreMetersOff @ 0x822F9478 | size: 0x58 (was io_9478). By a cheat, which does not work in a network match. */
 bool hudHUD::AreMetersOff() {
-    return !g_pGameData->IsOnlineMatch() && lbl_825C5EC8[kCheatNoMeters].m_bEntered;
+    return !g_pGameData->IsOnlineMatch() && lbl_825C5EC8[CHEAT_NO_HUD].m_bEntered;
 }
 
 /** hudHUD::ShowMeters @ 0x822F61D0 | size: 0xB8 (was io_61D0) */
@@ -289,7 +289,7 @@ void hudHUD::SetRallyCount(int count) {
 
 /** hudHUD::ShowGamertags @ 0x822F6558 | size: 0x78 (was io_6558) */
 void hudHUD::ShowGamertags(bool isShown) {
-    m_bGamertagsShown = (g_pGameData->IsOnlineMatch() || lbl_825C5EC8[kCheatGamertags].m_bEntered) && isShown;
+    m_bGamertagsShown = (g_pGameData->IsOnlineMatch() || lbl_825C5EC8[CHEAT_KNOW_YOUR_ENEMY].m_bEntered) && isShown;
 }
 
 /** Null when nobody is there. Expanded inline in the original. */

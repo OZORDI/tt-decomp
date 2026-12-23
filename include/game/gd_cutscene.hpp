@@ -40,6 +40,7 @@ struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
 
     void PostLoadProperties() override;             // [2]  @ 0x8240C878 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240C8C0 (was OnChildrenLoaded)
+    // destructor                                   //      body @ 0x8240C800, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C6F0
     const char* GetTypeName() const override;       // [22] @ 0x8240C748 (was GetKey)
 
@@ -69,6 +70,7 @@ struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
 
     void PostLoadProperties() override;             // [2]  @ 0x8240E038 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240E080 (was OnChildrenLoaded)
+    // destructor                                   //      body @ 0x8240DFC8, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DEB8
     const char* GetTypeName() const override;       // [22] @ 0x8240DF10 (was GetKey)
 
@@ -84,6 +86,7 @@ struct gdCSCamAnimNames : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B80;
 
     void PostLoadChildren() override;               // [3]  @ 0x8240E2D8 (was OnChildrenLoaded)
+    // destructor                                   //      body @ 0x8240E240, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E150
     void RegisterFields() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x8240E198 (was GetKey)
@@ -151,6 +154,12 @@ bool LoadCutSceneAnimation(const char* fileName);
 
 /** The contents of an animation file that was loaded before, or null. @ 0x82348878 */
 XmlTree* const* FindCutSceneAnimation(const char* fileName);
+
+/** Makes the empty list of animation files. @ 0x82346C60 */
+void CreateCutSceneAnimations(int bucketCount);
+
+/** Deletes the animation files that were read. Inlined in pongShell::DestroyStates. */
+void DeleteCutSceneAnimations();
 
 /** Forgets the animation files, without deleting what was read. @ 0x823469F8 */
 void ForgetCutSceneAnimations();

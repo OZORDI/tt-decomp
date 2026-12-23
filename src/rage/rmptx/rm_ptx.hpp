@@ -47,7 +47,7 @@ public:
              const rage::cmVec4& drag);
     void ComputeRates();                                                        // @ 0x8242A038
 
-    atArray<rmPtxKey> m_keys;         // +0x04
+    atArray<rmPtxKey> m_keys;         // +0x04  its Append is 0x8242A098
 };
 
 /** One particle. The numbers of its neighbours in a list are those of the array of the pool. */
@@ -186,7 +186,7 @@ struct rmPtxRateKey {
 
 /** Sorted by time. */
 struct rmPtxRates {
-    atArray<rmPtxRateKey> m_keys;     // +0x00
+    atArray<rmPtxRateKey> m_keys;     // +0x00  its Append is 0x82428F68
 
     /** Changes the key with this time, or adds one. @ 0x82428DC8 */
     void Add(float time, float rate);

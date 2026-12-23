@@ -117,17 +117,17 @@ rage::parStructure* gdUnlockProfile::GetStructure() const {
     return g_pUnlockProfileStructure;
 }
 
-/** gdUnlockProfileRule::RegisterStructure @ 0x821EDE70 | size: 0x178 */
+/** gdUnlockProfileRule::RegisterStructure @ 0x821EDE70 | size: 0x178. The parser makes objects with 0x821EFC10. */
 void gdUnlockProfileRule::RegisterStructure() {
     rage::parRegisterStructure<gdUnlockProfileRule>(g_pUnlockProfileRuleStructure, kRuleName, s_ruleMembers);
 }
 
-/** gdUnlockProfileItem::RegisterStructure @ 0x821EDFE8 | size: 0x190 */
+/** gdUnlockProfileItem::RegisterStructure @ 0x821EDFE8 | size: 0x190. The parser makes objects with 0x821EFC88. */
 void gdUnlockProfileItem::RegisterStructure() {
     rage::parRegisterStructure<gdUnlockProfileItem>(g_pUnlockProfileItemStructure, kItemName, s_itemMembers);
 }
 
-/** gdUnlockProfile::RegisterStructure @ 0x821EDCC8 | size: 0x1A8 */
+/** gdUnlockProfile::RegisterStructure @ 0x821EDCC8 | size: 0x1A8. The parser makes objects with 0x821EFB70. */
 void gdUnlockProfile::RegisterStructure() {
     rage::parRegisterStructure<gdUnlockProfile>(g_pUnlockProfileStructure, "gdUnlockProfile", s_profileMembers);
 }
@@ -615,16 +615,18 @@ void gdUnlockMgr::OnAchievementsLoaded(int controller) {
         ACHIEVEMENT_ALL_VIEWER = 23,
     };
 
-    const pongLiveManager::AchievementList& list = g_pLiveManager->m_achievements[controller];
-    const int count = list.m_count;
+    constexpr uint32_t kIsAchieved = 0x20000;   // XACHIEVEMENT_DETAILS_ACHIEVED
+
+    const rage::rlAchievementReader& list = g_pLiveManager->m_achievementReaders[controller];
+    const int count = list.GetCount();
     for (int i = 0; i < count; ++i) {
-        const pongLiveManager::Achievement* const achievement =
-            i < list.m_count ? &list.m_pAchievements[i] : nullptr;
-        if (achievement == nullptr || (achievement->m_flags & pongLiveManager::Achievement::FLAG_ACHIEVED) == 0) {
+        const XACHIEVEMENT_DETAILS* const achievement =
+            i < list.GetCount() ? &list.GetAchievements()[i] : nullptr;
+        if (achievement == nullptr || (achievement->dwFlags & kIsAchieved) == 0) {
             continue;
         }
 
-        const int id = achievement->m_id;
+        const int id = static_cast<int>(achievement->dwId);
         const gdUnlockGroupData& achievements = *m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS];
         for (int j = 0; j < achievements.m_itemCount; ++j) {
             gdUnlockItemData& item = *achievements.m_ppItems[j];

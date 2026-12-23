@@ -34,4 +34,3 @@ struct atSingleton {
 };
 
 // Global data
-extern uint32_t g_grcDevicePtr;  // @ 0x8260637C (SDA +25468)

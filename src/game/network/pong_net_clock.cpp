@@ -12,6 +12,8 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "xam/xapi.h"
 
+extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
+
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
@@ -212,7 +214,6 @@ void NetPeerTiming::Update(float frameLength) {
 
 /** NetPeerTiming::DropFrame @ 0x823CEDE0 | size: 0x150 */
 void NetPeerTiming::DropFrame() {
-    constexpr float kFrameTime = 1.0f / 60.0f;   // @ 0x825CAF0C
     constexpr int kShortestSleep = 2;
 
     sysThread_WaitTimeout(m_hEvent, kInfinite);
@@ -225,7 +226,7 @@ void NetPeerTiming::DropFrame() {
             --m_latencyFrames;
         }
 
-        const float sleep = kFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
+        const float sleep = g_audRealFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
         m_sleepError = 0.0f;
         m_sleepMs = static_cast<int32_t>(sleep);
         m_sleepMsFraction = sleep - static_cast<float>(m_sleepMs);

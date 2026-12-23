@@ -4,6 +4,7 @@
  */
 #include "rage/grmodel/grm_geometry.hpp"
 
+#include <cmath>
 #include <cstring>
 #include <new>
 
@@ -128,8 +129,8 @@ void grmGeometryBuffers::Build(const mshMaterial& material, int boneCount, const
             for (int influence = 0; influence < 4; ++influence) {
                 for (int i = 0; i < material.m_vertices.m_count; ++i) {
                     const grcMeshVertex& vertex = material.m_vertices[i];
-                    const int bone = vertex.m_blendIndices[influence];
-                    if (vertex.m_blendWeights[influence] != 0.0f && pMatrixOfBone[bone] == kUnused &&
+                    const int bone = vertex.m_binding.m_indices[influence];
+                    if (vertex.m_binding.m_weights[influence] != 0.0f && pMatrixOfBone[bone] == kUnused &&
                         usedCount != kMaxUsedBones) {
                         pUsedBones[usedCount] = static_cast<uint16_t>(bone);
                         pMatrixOfBone[bone] = static_cast<uint8_t>(usedCount++);
@@ -367,6 +368,136 @@ void grmGeometry::SkinOnCpu(const float (*pMatrices)[16], int matrixCount) {
                                     pTarget);
         m_pBuffers->m_pSource->Unlock();
         pTarget->Unlock();
+    }
+}
+
+// ── Normals of moving vertices ───────────────────────────────────────────────────────────────────
+
+/** An estimate with one more step. Of 0 it is not a number. */
+static inline float Reciprocal(float value) {
+    const float estimate = 1.0f / value;
+    return estimate + estimate * (1.0f - value * estimate);
+}
+
+static inline float Dot(const grcVector4& a, const grcVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+/** A null vector stays as it is. */
+static inline void Normalize(grcVector4& v) {
+    const float square = Dot(v, v);
+    const float estimate = square == 0.0f ? 0.0f : 1.0f / sqrtf(square);
+    const float scale = estimate + 0.5f * estimate * (1.0f - square * estimate * estimate);
+    v = {v.x * scale, v.y * scale, v.z * scale, 0.0f};
+}
+
+static inline void Accumulate(grcVector4& sum, const grcVector4& v) {
+    sum.x += v.x;
+    sum.y += v.y;
+    sum.z += v.z;
+}
+
+/**
+ * grmGeometry::ComputeNormals @ 0x820EC9F0 | size: 0xE48
+ *
+ * The original reads positions and texture coordinates as whole vectors, so both have to be aligned as in a buffer
+ * that shaders write.
+ */
+void grmGeometry::ComputeNormals() {
+    grcVertexBuffer& vertices = *m_pBuffers->m_pVertices[m_bUsesFrames ? g_grmWriteFrame : 0];
+    const int count = vertices.m_count;
+    const grcVertexAdjacency* const pAdjacency = vertices.m_pAdjacency;
+    vertices.Lock();
+
+    const size_t size = count * sizeof(grcVector4);
+    grcVector4* const tangents = static_cast<grcVector4*>(__builtin_alloca(size));
+    grcVector4* const binormals = static_cast<grcVector4*>(__builtin_alloca(size));
+    grcVector4* const normals = static_cast<grcVector4*>(__builtin_alloca(size));
+    grcVector4* const positions = static_cast<grcVector4*>(__builtin_alloca(size));
+    grcVector4* const texCoords = static_cast<grcVector4*>(__builtin_alloca(size));
+    memset(tangents, 0, size);
+    memset(binormals, 0, size);
+    memset(normals, 0, size);
+    for (int i = 0; i < count; ++i) {
+        // Without the channel, the original uses values that were never set.
+        positions[i] = {};
+        if (vertices.m_bHas[grcFvf::kPosition]) {
+            vertices.Lock();
+            memcpy(&positions[i], vertices.m_pLocked + vertices.m_stride * i, sizeof(grcVector3));
+        }
+        texCoords[i] = {};
+        if (vertices.m_pFormat->Has(grcFvf::kTexture0)) {
+            vertices.Lock();
+            const float* const pTexCoord = reinterpret_cast<const float*>(vertices.GetChannel(i, grcFvf::kTexture0));
+            texCoords[i].x = -pTexCoord[0];
+            texCoords[i].y = 1.0f - pTexCoord[1];
+        }
+    }
+
+    grcIndexBuffer& indices = *m_pBuffers->m_pIndices[m_bUsesFrames ? g_grmWriteFrame : 0];
+    indices.Lock();
+    // The last triangle is left out.
+    const uint16_t* pTriangle = static_cast<const uint16_t*>(indices.m_pLocked);
+    for (int i = 0; i < indices.m_count - 3; i += 3, pTriangle += 3) {
+        const grcVector4& position0 = positions[pTriangle[0]];
+        const grcVector4& position1 = positions[pTriangle[1]];
+        const grcVector4& position2 = positions[pTriangle[2]];
+        const grcVector4 edge1 = {position1.x - position0.x, position1.y - position0.y, position1.z - position0.z, 0.0f};
+        const grcVector4 edge2 = {position2.x - position0.x, position2.y - position0.y, position2.z - position0.z, 0.0f};
+        const grcVector4& texCoord0 = texCoords[pTriangle[0]];
+        const float u1 = texCoords[pTriangle[1]].x - texCoord0.x;
+        const float v1 = texCoords[pTriangle[1]].y - texCoord0.y;
+        const float u2 = texCoords[pTriangle[2]].x - texCoord0.x;
+        const float v2 = texCoords[pTriangle[2]].y - texCoord0.y;
+
+        const float scale = Reciprocal(u1 * v2 - u2 * v1);
+        const grcVector4 normal = {edge1.y * edge2.z - edge1.z * edge2.y, edge1.z * edge2.x - edge1.x * edge2.z,
+                                   edge1.x * edge2.y - edge1.y * edge2.x, 0.0f};
+        const grcVector4 tangent = {(edge1.x * v2 - edge2.x * v1) * scale, (edge1.y * v2 - edge2.y * v1) * scale,
+                                    (edge1.z * v2 - edge2.z * v1) * scale, 0.0f};
+        const grcVector4 binormal = {(edge2.x * u1 - edge1.x * u2) * scale, (edge2.y * u1 - edge1.y * u2) * scale,
+                                     (edge2.z * u1 - edge1.z * u2) * scale, 0.0f};
+
+        // Vertices at the same position get the same normal, but tangents of their own.
+        if (pAdjacency != nullptr) {
+            for (int corner = 0; corner < 3; ++corner) {
+                const atArray<int32_t>& neighbours = (*pAdjacency)[pTriangle[corner]];
+                for (int j = 0; j < neighbours.GetCount(); ++j) {
+                    Accumulate(normals[neighbours[j]], normal);
+                }
+            }
+        }
+        for (int corner = 0; corner < 3; ++corner) {
+            Accumulate(normals[pTriangle[corner]], normal);
+            Accumulate(tangents[pTriangle[corner]], tangent);
+            Accumulate(binormals[pTriangle[corner]], binormal);
+        }
+    }
+
+    for (int i = 0; i < count; ++i) {
+        grcVector4& normal = normals[i];
+        Normalize(normal);
+
+        grcVector4 source = tangents[i];
+        if (source.x == 0.0f && source.y == 0.0f && source.z == 0.0f) {
+            // The cosine is compared with an angle of 90 degrees, so this is always the y axis.
+            if (fabsf(normal.y) >= 3.14159274f * 0.5f) {
+                source = {1.0f, 0.0f, 0.0f, 0.0f};
+            } else {
+                source = {0.0f, 1.0f, 0.0f, 0.0f};
+            }
+        }
+        const float projection = Dot(source, normal);
+        grcVector4 tangent = {source.x - normal.x * projection, source.y - normal.y * projection,
+                              source.z - normal.z * projection, 0.0f};
+        Normalize(tangent);
+
+        grcVector4 binormal = {normal.y * source.z - normal.z * source.y, normal.z * source.x - normal.x * source.z,
+                               normal.x * source.y - normal.y * source.x, 0.0f};
+        const float side = Dot(binormals[i], binormal) < 0.0f ? 1.0f : -1.0f;
+        binormal = {binormal.x * side, binormal.y * side, binormal.z * side, 0.0f};
+        Normalize(binormal);
+
+        vertices.SetNormal(i, &normal.x);
+        vertices.SetTangent(i, 0, &tangent.x, &binormal.x, &normal.x);
     }
 }
 

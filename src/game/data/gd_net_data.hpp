@@ -74,7 +74,7 @@ public:
 class gdPropDataMgr : public gdAssetDataMgr {
 public:
     gdPropDataMgr() : gdAssetDataMgr("gdPropDataMgr") {}
-    ~gdPropDataMgr() override {}
+    ~gdPropDataMgr() override {}                        // of atSingleton @ 0x821CA600
     void Init() override;                           // [3] @ 0x82211638
     void Shutdown() override;                       // [4] @ 0x821F0400, shared code
     gdAssetDataFile* CreateFile() override;         // [5] @ 0x822116B0

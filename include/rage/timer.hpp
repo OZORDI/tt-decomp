@@ -26,7 +26,7 @@ struct TimerAlert {
     TimerAlert(float time, const TimerCallback& callback, uint16_t message = 0)
         : m_time(time), m_callback(callback), m_message(message) {}
 
-    virtual void Reset();                   // [0] @ 0x821DC708
+    virtual void Reset();                   // [0] @ 0x821DC708, of sAlerts @ 0x821DC750
 
     /** Calls the function and sends the message, whichever there is. Expanded inline in the original. */
     void Fire();

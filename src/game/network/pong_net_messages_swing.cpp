@@ -13,6 +13,8 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 
+extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
+
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
@@ -41,7 +43,6 @@ constexpr int kPlanInSwingSlot = 0x20;
 constexpr int kSwingSlotCount = 5;
 constexpr int kPredictedBits = 0x2608;   // TimedBitSet of the ball prediction
 constexpr int kPredictedHit = 0x2630;    // netBallHitData of the ball prediction
-constexpr float kFrameSeconds = 1.0f / 60.0f;   // @ 0x825CAF0C
 
 pongCreature* GetCreature(void* player) {
     return static_cast<pongCreature*>(Pointer(player, 0x1C4));
@@ -217,7 +218,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
  */
 void SwingStartedMessage::MergePrediction(void* player) {
     const float timeLeft = m_hitTime - pongnet::GetFrameTime();
-    if (!(timeLeft > kFrameSeconds)) {
+    if (!(timeLeft > g_audRealFrameTime)) {
         return;
     }
     float mergeTime = pongnet::GetNetworkTuning()->m_mergeTime;

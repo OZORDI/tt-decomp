@@ -15,6 +15,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_network.hpp"
+#include "game/pong_shadow_map.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/pong_light_glow.hpp"
@@ -26,21 +27,15 @@
 #include "ui/hud_loading.hpp"
 #include "ui/movies.hpp"
 #include "ui/portraits.hpp"
+#include "xam/xapi.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
 extern pongCutSceneManager* g_pCutSceneManager; // @ 0x8271A824
-extern int32_t lbl_825C9198[];                  // @ 0x825C9198  bones of the shadow of the first player
-extern int32_t lbl_825C9260[];                  // @ 0x825C9260  the same for the second player
 
 static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
-
-extern "C" {
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                // @ 0x82566C40
-}
-
 
 
 namespace {
@@ -214,8 +209,8 @@ void pongLoadingContext::PrepareLevel() {
     g_pNetDataMgr->SelectNet();
     static_cast<fxLightShaftMgr*>(g_pLightShaftMgr)->SetLevel(g_pGameData->m_level);
     g_pLightGlowMgr->SetLevel(g_pGameData->m_level);
-    lbl_825C9198[0] = -1;
-    lbl_825C9260[0] = -1;
+    g_shadowBones[0][0] = -1;
+    g_shadowBones[1][0] = -1;
     GetPlayerManager()->SetUpPlayers();
     GetAmbientManager()->PrepareMatch();
 }
@@ -324,7 +319,7 @@ void pongTrainingLoadingContext::EndLoading() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongLoadingState::onCreate @ 0x82308440 | size: 0x58 */
-void pongLoadingState::onCreate(int argument) {
+void pongLoadingState::onCreate(void* argument) {
     (void)argument;
     m_pContext->Activate();
     m_pTrainingContext->Activate();
@@ -406,7 +401,7 @@ void pongLoadingState::Init() {
 
 /** pongLoadingState::StartGame @ 0x82308948 | size: 0xA0 */
 void pongLoadingState::StartGame() {
-    if (g_pShell->_unk00C != GAME_STATE_LOADING) {
+    if (g_pShell->m_currentState != GAME_STATE_LOADING) {
         return;
     }
     fsmMachine_SetNextState(m_pMachine, GAME_STATE_GAME);

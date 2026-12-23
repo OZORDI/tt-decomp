@@ -156,6 +156,13 @@ float Angle_ClampToRange(float angle, float low, float high);
  */
 float Angle_ClampToRangeSteady(float angle, float low, float high, float last, float tolerance);
 
+/**
+ * How far an angle really goes when it should change by `change`. Up to
+ * `softLimit` it goes all the way. What is beyond is squeezed: a change to pi
+ * gets half way there, and starts and ends smoothly. @ 0x8213C420
+ */
+float Angle_SoftenChange(float softLimit, float angle, float change);
+
 /** Limits a rotation to a range of x, y, z Euler angles. @ 0x82138110 */
 void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEulers);
 

@@ -286,6 +286,8 @@ public:
 
     /** Creates presets without content. @ 0x820F5BB0 */
     static void Allocate(uint32_t count);
+    /** Deletes the presets. Inlined in shShell::Stop. */
+    static void Release();
     /** Loads all presets of a folder and of those in it. The names start behind prefixLength. @ 0x820F5D88 */
     static void LoadFolder(const char* pPath, int prefixLength);
     /** Index of a preset, or -1. @ 0x820F5FC0 */

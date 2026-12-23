@@ -15,6 +15,11 @@ float NextRandomRanged(uint32_t* pState, float minimum, float maximum) {
     return __builtin_fmaf((maximum - minimum) * static_cast<float>(pState[0] & 0x7FFFFF), 0x1p-23f, minimum);
 }
 
+/** randomOrder::randomOrder @ 0x821B2998 | size: 0x5C (was game_2998) */
+randomOrder::randomOrder(int32_t count, bool isOneBased) : m_isShuffledAgain(0), m_isOneBased(isOneBased) {
+    Init(count, isOneBased, false);
+}
+
 /** randomOrder::Init @ 0x821B2A58 | size: 0xD0 */
 void randomOrder::Init(int32_t count, bool isOneBased, bool isShuffledAgain) {
     m_count = count;

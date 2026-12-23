@@ -63,7 +63,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     m_pFoleyGroup = pongControlGroup::Create(true, "FOLEY", kPongGroupFoley, kPongVolumeEffects);
     m_pRallyEffectsGroup = pongControlGroup::Create(true, "RALLY_FX", kPongGroupRallyEffects, kPongVolumeEffects);
     m_pCrowdEffectsGroup = pongControlGroup::Create(true, "CROWD_FX", kPongGroupCrowdEffects, kPongVolumeCrowd);
-    rage::g_audControlGroups->Load();
+    rage::g_audControlGroups->audControlGroup::Load();  // not a virtual call in the original
 
     g_pAudioTuning = new pongAudioTuning;
     g_pAudioTuning->Load();
@@ -98,8 +98,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
         }
     }
 
-    m_pMenuSongs = new randomOrder;
-    m_pMenuSongs->Init(g_pAudioTuning->m_numMenuSongs, true, false);
+    m_pMenuSongs = new randomOrder(g_pAudioTuning->m_numMenuSongs, true);
     m_pMenuSongs->Shuffle();
     AddBanks();
     g_pAudioEffectManager->InitSounds();
@@ -250,26 +249,26 @@ void pongAudioManager::LoadMatchBanks() {
     constexpr int32_t kLevelStreamBuffer = 5;
     constexpr int32_t kFootstepStreamBuffer = 6;
 
-    pongAudioCharacterView* const* const ppCharacters =
-        static_cast<const pongAudioCharacterListView*>(g_pCharDataMgr)->m_ppCharacters;
-    const pongAudioCharacterView::AudioData* const apCharacters[2] = {
+    const gdCharData* const* const ppCharacters =
+        g_pCharDataMgr->m_ppCharacters;
+    const gdAudData* const apCharacters[2] = {
         ppCharacters[GetAudioMatch()->m_character0]->m_pAudio, ppCharacters[GetAudioMatch()->m_character1]->m_pAudio};
-    const pongAudioLevelView* const pLevel = GetAudioLevel();
+    const gdLevelData* const pLevel = GetAudioLevel();
     char aLevelName[kBankNameSize];
-    snprintf(aLevelName, sizeof(aLevelName), "%s", pLevel->m_pLevelName);
+    snprintf(aLevelName, sizeof(aLevelName), "%s", pLevel->m_pName);
 
     snprintf(m_stageBankName, sizeof(m_stageBankName), "%s", pLevel->m_pBallBankName);
     m_pStageBank = LoadAddedBank(m_stageBankName, kStageStreamBuffer);
     for (int32_t i = 0; i < 2; ++i) {
         const auto* const pCharacter = apCharacters[i];
         snprintf(m_voiceBankNames[i], kBankNameSize, "VO_%s",
-                 pCharacter->m_hasShortVoiceBank ? pCharacter->m_pShortName : pCharacter->m_pName);
+                 pCharacter->m_bUseNewVO ? pCharacter->m_pAudioName : pCharacter->m_pAudioSuffix);
         m_apVoiceBanks[i] = LoadAddedBank(m_voiceBankNames[i], kVoiceStreamBuffer + i);
     }
     for (int32_t i = 0; i < 2; ++i) {
         const auto* const pCharacter = apCharacters[i];
         snprintf(m_fansBankNames[i], kBankNameSize, "FANS_%s",
-                 pCharacter->m_hasShortFansBank ? pCharacter->m_pShortName : pCharacter->m_pName);
+                 pCharacter->m_bHasNewFans ? pCharacter->m_pAudioName : pCharacter->m_pAudioSuffix);
         m_apFansBanks[i] = LoadAddedBank(m_fansBankNames[i], kNoStreamBuffer);
     }
 
@@ -279,7 +278,7 @@ void pongAudioManager::LoadMatchBanks() {
     m_pLevelBank = LoadAddedBank(m_levelBankName, kLevelStreamBuffer);
     snprintf(m_footstepBankName, sizeof(m_footstepBankName), "FS_%s", ConvertToUpper(aLevelName));
     m_pFootstepBank = LoadAddedBank(m_footstepBankName, kFootstepStreamBuffer);
-    if (pLevel->m_hasCrowd) {
+    if (pLevel->m_bHasCrowd) {
         snprintf(m_announcerBankName, sizeof(m_announcerBankName), "%s", "ANNOUNCER");
     }
 }

@@ -16,7 +16,7 @@ namespace rage {
 
 class fiAsciiTokenizer {
 public:
-    virtual ~fiAsciiTokenizer();                                          // [0]  @ 0x8210CAF8
+    virtual bool  IsBinary() const { return false; }                      // [0]  @ 0x8210CAF8
     virtual int   GetToken(char* out, int outSize);                       // [1]  @ 0x822E5550
     virtual int   GetByte();                                              // [2]  @ 0x822E5E78, calls GetInt
     virtual int   GetShort();                                             // [3]  @ 0x822E5E78 (same body as slot 2)
@@ -27,8 +27,8 @@ public:
     virtual void  GetVector4NoStage(float out[4]);                        // [8]  @ 0x822E6070
     virtual void  GetVector3NoStage(float out[3]);                        // [9]  @ 0x822E5FF8
     virtual void  GetVector2(float out[2]);                               // [10] @ 0x822E5F98
-    virtual void  SkipToken();                                            // [11] @ 0x822E6260
-    // The name argument of slots 12-18 is passed by callers but never read.
+    // The name argument of slots 11-18 is passed by callers but never read.
+    virtual void  SkipToken(const char* name);                            // [11] @ 0x822E6260
     virtual int   MatchIntField(const char* name);                        // [12] @ 0x822E62A0
     virtual float MatchFloatField(const char* name);                      // [13] @ 0x822E6300
     virtual void  MatchVector4Field(const char* name, float out[4]);      // [14] @ 0x822E6520
@@ -74,7 +74,7 @@ public:
      * start of the line are left out.
      */
     int ReadLine(char* out, int outSize, int delimiter, bool skipsBlanks);    // @ 0x822E5A70
-    /** Starts at the present place of a stream. Expanded inline in the original. */
+    /** Starts at the present place of a stream. @ 0x822E5278, often expanded inline */
     void Start(const char* pFileName, fiStreamBuf* pStream) {
         m_pFileName = pFileName;
         m_lineNumber = 1;

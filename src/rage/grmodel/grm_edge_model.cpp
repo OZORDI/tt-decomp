@@ -210,7 +210,7 @@ grmEdgeModel::~grmEdgeModel() {
     delete[] m_pPackets;
 }
 
-/** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C */
+/** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C (growing the arrays: 0x82377C10, 0x82377D88, 0x82377EE8, 0x82378040) */
 void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
     static constexpr int kGrowBy = 16;
     const int vertexCount = tokenizer.MatchIntField("verts:");
@@ -242,7 +242,7 @@ void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
         atArray<Edge> edges;
         for (int i = 0; i < edgeCount; ++i) {
             Edge& edge = edges.Append(kGrowBy);
-            tokenizer.SkipToken();
+            tokenizer.SkipToken("e");
             edge.m_vertices[0] = static_cast<int16_t>(tokenizer.GetInt());
             edge.m_vertices[1] = static_cast<int16_t>(tokenizer.GetInt());
             edge.m_triangles[0] = static_cast<int16_t>(tokenizer.GetInt());

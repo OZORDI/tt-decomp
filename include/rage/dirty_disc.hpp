@@ -13,6 +13,11 @@ struct fiDirtyDisc {
 
 extern fiDirtyDisc* g_dirtyDisc;        // @ 0x82606604  main sets it
 
+// Events that stay set.
+extern void* g_hDiscError;              // @ 0x826065F8
+extern void* g_hDiscErrorDone;          // @ 0x826065FC  the render thread waits for it after an error; nothing sets it
+extern void* g_hRendererIdle;           // @ 0x82606600  nothing draws, so that the message can take the screen
+
 /** Starts the thread that waits for a read error. Needs g_dirtyDisc. @ 0x822E2430 */
 void SetupDirtyDisc();
 

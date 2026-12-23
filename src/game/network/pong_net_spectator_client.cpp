@@ -17,6 +17,8 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_remote_player.hpp"
 
+extern "C" float g_cm_frameTime;   // @ 0x825CAEC0  in seconds of the match
+
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 
 using pongnet::Field;
@@ -197,13 +199,12 @@ namespace {
 void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
     constexpr int kCreature = 0x1C4, kRemotePlayer = 0x1F4;
     constexpr uint8_t kPlacedFlags = 1 << 1 | 1 << 4;
-    constexpr float kFrameTime = 1.0f / 60.0f;   // @ 0x825CAEC0, writable in the original
     constexpr float kFrames = 10.0f;             // @ 0x825C8A50, writable in the original
 
     pongMover& mover = *static_cast<pongCreature*>(pongnet::Pointer(player, kCreature))->m_mover;
     mover.m_posX = place.m_x;
     mover.m_posZ = place.m_z;
-    mover.m_unk18[0] = kFrameTime * kFrames;
+    mover.m_unk18[0] = g_cm_frameTime * kFrames;
     mover.m_unk18[2] = 0.0f;
     mover.m_unk18[3] = 0.0f;
     mover.m_flags |= kPlacedFlags;

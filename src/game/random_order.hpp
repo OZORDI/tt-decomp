@@ -23,6 +23,7 @@ float NextRandomRanged(uint32_t* pState, float minimum, float maximum);
 class randomOrder {
 public:
     randomOrder() : m_isShuffledAgain(0), m_isOneBased(0) {}
+    randomOrder(int32_t count, bool isOneBased);
     ~randomOrder() {                                                    // @ 0x821B29F8
         delete[] m_pItems;
         m_pItems = nullptr;

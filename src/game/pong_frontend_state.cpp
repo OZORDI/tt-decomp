@@ -11,6 +11,7 @@
 #include "match/render_thread.hpp"
 #include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
+#include "xam/xapi.h"
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object
@@ -19,12 +20,6 @@ extern void* g_pLightShaftMgr;                      // @ 0x82606684
 // Command line options: { name, value, ... }.
 extern const char* g_optionNoMultithreadFe[4];      // @ 0x825D07F4  "nomultithreadfe"
 extern const char* g_optionNoDof[4];                // @ 0x825CA360  "nodof"
-
-extern "C" {
-void Sleep(int milliseconds);                                   // @ 0x82566C80
-void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");        // @ 0x82566ED8
-}
-
 
 namespace {
 
@@ -82,7 +77,7 @@ void SetScreensCurrent(pongFrontendContext* context, bool current) {
 
 }  // namespace
 
-void pongFrontendState::onCreate(int) {
+void pongFrontendState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

@@ -50,6 +50,8 @@ public:
     ~pongSaveFile() override = default;                     // [0] @ 0x821C5210, body @ 0x821C5260; [0] of the sink @ 0x821C7720
     void OnMessage(const pongMessage* message) override;    // [1] of the sink @ 0x821C7680
 
+    /** Adds the data of the game that belongs into the file. @ 0x822BC440 */
+    void AddGameData();
     /** Goes on with the current operation, or starts one that was asked for. @ 0x821C52F0 */
     void Update();
 

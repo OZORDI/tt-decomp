@@ -85,7 +85,7 @@ void sysThreadPoolBase::ThreadMain(void* parameter) {
     Signal(thread.m_stoppedSemaphore);
 }
 
-/** sysThreadPoolBase::DispatcherMain @ 0x82375BD0 | size: 0x160 */
+/** sysThreadPoolBase::DispatcherMain @ 0x82375BD0 | size: 0x160 (taking an item from a list: 0x82375D30) */
 void sysThreadPoolBase::DispatcherMain(void* parameter) {
     sysThreadPoolBase* pool = static_cast<sysThreadPoolBase*>(parameter);
     nop_8240E6D0("Thread pool dispatcher starting...");

@@ -83,6 +83,8 @@ void grcDevice_shutdownAlt();                          // @ 0x821540D0
 void InitializeRenderConfig();
 /** interval: D3DPRESENT_INTERVAL value, 0 = as fast as possible. Resets the device if there is one. @ 0x8214F9A8 */
 void rage_SetRenderMode(int32_t interval, bool presentsLateFrames);
+/** Tells the device that the display is not wide. Inlined in shShell::Start. */
+void grcDevice_SetNotWidescreen();
 }
 
 // ── Frames ───────────────────────────────────────────────────────────────────────────────────────
@@ -99,7 +101,8 @@ float grcDevice_GetDeviceDepth(float depth);
 
 /**
  * Sets a state of the device at once, and makes the value the default. `state` is an index into
- * g_renderStateOffsets, not a grcStateId. @ 0x8215B060
+ * g_renderStateOffsets, not a grcStateId: 0 depth test, 1 fill mode, 2 depth write, 3 alpha test, 4 and 5 blend
+ * factors, 6 cull mode, 7 depth function, 19 color write ... @ 0x8215B060
  */
 void grcDevice_SetRenderState(int state, uint32_t value);
 

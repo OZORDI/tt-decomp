@@ -16,6 +16,8 @@
 
 #include <cmath>
 
+extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
+
 using namespace pongGuest;
 
 extern void* g_pIntensityMgr;   // @ 0x8271A308
@@ -31,7 +33,6 @@ extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x823915
 namespace {
 
 constexpr float kStickHoldTime  = 0.65f;            // @ 0x825C8110
-constexpr float kFrameTime      = 1.0f / 60.0f;     // @ 0x825CAF0C
 constexpr float kMeterScale     = 0.001f;           // the meter goes up to 1000
 constexpr float kSecondsPerTick = 2.0050125e-08f;   // of the time base
 
@@ -417,7 +418,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
             right = spin->m_presses[2];
             up    = spin->m_presses[0];
             down  = spin->m_presses[1];
-            ai->m_strengthY = kFrameTime + pressed;
+            ai->m_strengthY = g_audRealFrameTime + pressed;
         }
     }
 

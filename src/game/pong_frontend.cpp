@@ -238,7 +238,7 @@ pongFrontendContext::pongFrontendContext(pongFrontendState* state)
 /** pongFrontendContext::~pongFrontendContext @ 0x8230D110 | size: 0x84 */
 pongFrontendContext::~pongFrontendContext() = default;
 
-/** pongFrontendContext::Load @ 0x8230D278 | size: 0x4F8 */
+/** pongFrontendContext::Load @ 0x8230D278 | size: 0x4F8. Two arrays get their memory in 0x82329D68. */
 void pongFrontendContext::Load() {
     rage_debugLog("Loading front end...");
     m_pHud = new hudFrontEnd;
@@ -419,7 +419,7 @@ void pongFrontendContext::OnDraw() {
 /** pongFrontendContext::OnUpdate @ 0x8230DB30 | size: 0xFB8 */
 void pongFrontendContext::OnUpdate() {
     if (m_bStartRequested) {
-        if (g_pShell->m_bUnknown488 && g_pShell->_unk00C == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
+        if (g_pShell->m_bUnknown488 && g_pShell->m_currentState == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
             m_pHud->m_bDrawsScene[g_phFrameIndex] = false;
             fsmMachine_SetNextState(g_pShell, GAME_STATE_LOADING);
         }
@@ -581,7 +581,7 @@ void pongFrontendContext::RunCommands() {
         fsmMachine_SetNextState(g_pShell, GAME_STATE_ATTRACT);
         StartTransition();
     } else if (m_pHud->TakeCommand("GLOBAL_SHOW_LEADERBOARD")) {
-        g_pLiveManager->m_unk1C6C8 = 1;
+        g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
         if (m_pLeaderboards->m_pHud != nullptr) {
             m_pLeaderboards->m_pHud->OnEnter();
         }

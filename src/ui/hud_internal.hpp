@@ -6,17 +6,14 @@
 
 #include "game/match/pong_context.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/time_manager.hpp"
 #include "hud.hpp"
+#include "xam/xapi.h"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8
 extern int32_t g_pausingPlayer;             // @ 0x825C478C
 extern void fsmMachine_SetNextState(void* machine, int stateIndex);     // @ 0x82222800
-
-// Kernel events, Win32 CreateEvent argument order. @ 0x82566C88
-extern "C" void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name);
-// CloseHandle. Bound by the label pong_misc.cpp uses for it. @ 0x82566F10
-extern "C" void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");
 
 inline void* CreateManualResetEvent() {
     return xam_CreateEvent(nullptr, 1, 0, nullptr);
@@ -39,7 +36,6 @@ private:
     bool m_bLocked;
 };
 
-const float kFrameSeconds = 1.0f / 60.0f;   // @ 0x825CAF0C, a writable global in the original
 
 /** Gives a variable of the movie a text of the current language. The movie keeps `buffer`. */
 template <uint32_t kSize>

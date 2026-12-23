@@ -13,7 +13,7 @@ public:
     enum { kDrillCount = 11, kTextCount = 13, kTextSize = 0x20 };
 
     hudTrainingHUD();                                   //     @ 0x822F9EA8
-    ~hudTrainingHUD() override;                         // [0] @ 0x822FA110
+    ~hudTrainingHUD() override;                         // [0] @ 0x822FA110; second base @ 0x822FB250
     void Update() override;                             // [2] @ 0x822FA340
     void OnEnter() override;                            // [5] @ 0x822FA1B0
     void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x822FA518

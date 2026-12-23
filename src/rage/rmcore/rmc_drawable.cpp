@@ -31,10 +31,6 @@ void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress, uint32_t alig
 }
 extern void* g_pHudOverlay;                                                // @ 0x825EBAA0  the current cameraViewport
 void rage_FreePhysicalMemory(void* pMemory);                               // @ 0x82566B58
-/** Loads the bones from a *.skel file. */
-AnimSkeletonData* crSkeletonData_AllocateAndLoad(const char* pName, fiStreamBuf* pStream);    // @ 0x8214B4E8
-void AnimSkeletonData_Place(AnimSkeletonData* pSkeleton, const grcResourceMap& map);          // @ 0x8214B370
-int  AnimSkeletonData_Release(AnimSkeletonData* pSkeleton);                                   // @ 0x82126A90
 
 // Matrices of the previous frame for the shaders. Nothing in the game sets any of these.
 static bool s_sendsPreviousMatrices = false;               // @ 0x8260633D
@@ -54,7 +50,7 @@ static void PlaceSkeleton(AnimSkeletonData*& pSkeleton) {
     grcResourceMap::GetCurrent()->Fixup(pSkeleton);
     const grcResourceMap& map = *grcResourceMap::GetCurrent();
     if (pSkeleton != nullptr) {
-        AnimSkeletonData_Place(pSkeleton, map);
+        new (pSkeleton) AnimSkeletonData(map);
     }
 }
 
@@ -359,6 +355,7 @@ bool rmcDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFilePar
     rmcTypeFileParser ownParser;
     rmcTypeFileParser& parser = pParser != nullptr ? *pParser : ownParser;
     if (registersLoaders) {
+        // Calls through the vtable: 0x8211CC68, 0x8211CC48, 0x8211CC58, 0x8211CC78, 0x8225D230.
         parser.RegisterLoader("shadinggroup", "shadinggroup", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadShaders>(this));
         parser.RegisterLoader("lodgroup", "mesh", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(this));
         parser.RegisterLoader("skel", "skel", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadSkeleton>(this));
@@ -397,7 +394,7 @@ void rmcDrawable::LoadSkeleton(const rmcTypeFileParser::Arguments& arguments) {
     }
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, name, "skel", false, true);
     if (pStream != nullptr) {
-        m_pSkeleton = crSkeletonData_AllocateAndLoad(name, pStream);
+        m_pSkeleton = AnimSkeletonData_AllocateAndLoad(name, pStream);
         fiStreamBuf_Close(pStream);
     }
 }
@@ -422,7 +419,8 @@ void rmcDrawable::LoadEdges(const rmcTypeFileParser::Arguments& arguments) {
     }
 }
 
-/** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 */
+/** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 (growing the array: 0x8225CBF0). 0x8225D230 calls it as a
+ *  virtual function for the loader. */
 void rmcDrawable::LoadBlendShapes(const rmcTypeFileParser::Arguments& arguments) {
     rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
     char brace[64];
@@ -435,7 +433,7 @@ void rmcDrawable::LoadBlendShapes(const rmcTypeFileParser::Arguments& arguments)
             pMorphable->CreateBuffers((*ppModel)->m_pGeometries[pMorphable->m_geometry].m_format);
         }
     }
-    m_blendShapes.Append(16) = pShape;
+    m_blendShapes.Append(16) = pShape;  // @ 0x8225CBF0
     tokenizer.GetToken(brace, sizeof(brace));
 }
 

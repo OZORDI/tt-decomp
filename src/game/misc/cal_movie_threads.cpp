@@ -10,6 +10,7 @@
 
 #include "cal_movie_player.hpp"
 
+#include "graphics/d3d_device.hpp"
 #include "rage/audio/xaudio_api.hpp"
 
 extern "C" {
@@ -21,8 +22,6 @@ void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");               
 void* sysThread_Create(void* attributes, uint32_t stackSize, uint32_t (*entry)(void*),
                        void* ctx, uint32_t flags, uint32_t* outId) __asm__("_CreateThread");   // @ 0x82566F88
 int XSetThreadProcessor(void* threadHandle, uint32_t processor);                          // @ 0x8242B8A8
-void grcDevice_Release(void* device) __asm__("_rage_EAD8");                                 // @ 0x8235EAD8
-void grcDevice_Present(void* device) __asm__("_grc_BDC0");                                  // @ 0x8235BDC0
 }
 
 static const int32_t kResultPending = static_cast<int32_t>(0x8000000A);  // E_PENDING
@@ -238,7 +237,7 @@ int32_t CCalMoviePlayer::Shutdown() {
     }
 
     if (m_pDevice != nullptr) {
-        grcDevice_Release(m_pDevice);
+        D3DDevice_Release(static_cast<D3DDevice*>(m_pDevice));
         m_pDevice = nullptr;
     }
     if (m_pChannel != nullptr) {
@@ -550,7 +549,7 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
                 queue->AdvanceRead();
                 player->PresentAt(timestamp);
             }
-            grcDevice_Present(player->m_pDevice);
+            D3DDevice_Present(static_cast<D3DDevice*>(player->m_pDevice));
         } else if (result == kResultPending) {
             sample->Skip(payload);
             AtomicAdd(player->m_videoInFlight, -1);

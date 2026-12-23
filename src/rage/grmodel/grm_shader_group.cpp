@@ -60,7 +60,7 @@ void grmShaderGroup::BindNamedTextures() {
     }
 }
 
-/** grmShaderGroup::LookupVar @ 0x820F2340 | size: 0x150 */
+/** grmShaderGroup::LookupVar @ 0x820F2340 | size: 0x150 (growing the array of arrays: 0x820F35C8) */
 grmShaderGroupVar grmShaderGroup::LookupVar(const char* pName) {
     const int count = m_shaders.GetCount();
     FXLHANDLE* const pHandles = static_cast<FXLHANDLE*>(__builtin_alloca(count * sizeof(FXLHANDLE)));
@@ -207,7 +207,7 @@ void grmShaderGroup::Load(rage::fiAsciiTokenizer& tokenizer) {
         m_sources.Create(static_cast<uint16_t>(count));
         m_varTexts.Create(static_cast<uint16_t>(count));
     }
-    tokenizer.SkipToken();
+    tokenizer.SkipToken("{");
     const int version = fiAsciiTokenizer_CheckToken(&tokenizer, "Vers:", true) ? tokenizer.GetInt() : 0;
 
     for (int i = 0; i < count; ++i) {
@@ -268,7 +268,7 @@ void grmShaderGroup::Load(rage::fiAsciiTokenizer& tokenizer) {
             m_shaders.Append() = pShader;
         }
     }
-    tokenizer.SkipToken();
+    tokenizer.SkipToken("}");
 
     if (pOwnTextures != nullptr) {
         grcTextureDictionary::SetCurrent(nullptr);

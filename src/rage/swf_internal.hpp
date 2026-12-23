@@ -9,6 +9,7 @@
 
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
+#include "game/pong_controls.hpp"
 #include "rage/io_mapper.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
@@ -29,7 +30,8 @@ public:
     static constexpr int kKeyCount = 128;
     static constexpr int kDeviceCount = 4;
 
-    swfINPUT();                                 // @ 0x823FACA8
+    /** The new object becomes g_pSwfInput. Expanded inline in the original. */
+    swfINPUT();
 
     /** Reads the devices that are connected. @ 0x822EAC20 */
     void Update();
@@ -43,16 +45,19 @@ public:
 private:
     static constexpr int kButtonCount = 17;
 
+    /** Makes the buttons of the controllers and finds those of the keys. @ 0x823FACA8 */
+    void Create(int deviceCount);
+
     struct Key {
-        int32_t m_device;
-        int32_t m_button;                       // -1: no button
+        int32_t m_device = -1;
+        int32_t m_button = -1;                  // -1: no button
     };
 
     Key m_keys[kKeyCount];                      // +0x000
-    int32_t m_deviceCount;                      // +0x400
-    ioMapper* m_pMappers[kDeviceCount];         // +0x404
-    ButtonState* m_pButtons[kDeviceCount];      // +0x414
-    ButtonState m_noButton;                     // +0x424
+    int32_t m_deviceCount = 0;                  // +0x400
+    ioMapper* m_pMappers[kDeviceCount] = {};    // +0x404
+    ButtonState* m_pButtons[kDeviceCount] = {}; // +0x414
+    ButtonState m_noButton = {};                // +0x424
 };
 
 /** Copies a name into a table of 128 names. Returns null when it is full. @ 0x823F9FB0 */
@@ -65,7 +70,8 @@ void swfForgetNames();
 const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actions, int length,
                           swfVALUE* registers, bool keepStack);
 
-/** Function that a script defined. Runs in the scope of the object it is called on. [vtable @ 0x82075314] */
+/** Function that a script defined. Runs in the scope of the object it is called on. [vtable @ 0x82075314]
+    The assignment is 0x82402FC0. */
 class swfACTIONFUNC : public swfBASE {
 public:
     static constexpr int kMaxNameLength = 0x80;
@@ -106,7 +112,7 @@ public:
 
 /** The functions that were defined with DefineFunction. */
 struct swfFUNCTIONLIST {
-    ~swfFUNCTIONLIST() { delete[] m_pFunctions; }
+    ~swfFUNCTIONLIST() { delete[] m_pFunctions; }      // the destructor of an element is 0x82403460
 
     /** Makes room for one more and returns it. @ 0x824032F0 */
     swfACTIONFUNC& Append();
@@ -344,6 +350,7 @@ inline swfEDITTEXT::swfEDITTEXT(const datResourceMap& map) {
 
 // ─── Inline parts of swfSYMTAB ───────────────────────────────────────────────
 
+/** The original also has a copy that is not inlined. @ 0x823F9B00 */
 inline swfSYMTAB::~swfSYMTAB() {
     Symbol* symbol = m_pFirst;
     m_pFirst = nullptr;

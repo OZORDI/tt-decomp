@@ -34,6 +34,8 @@ enum D3DRENDERSTATETYPE {
     D3DRS_HALFPIXELOFFSET = 0x148,
     D3DRS_ALPHATOMASKENABLE = 0x154,
     D3DRS_ALPHATOMASKOFFSETS = 0x158,
+    D3DRS_GUARDBAND_X = 0x15C,
+    D3DRS_GUARDBAND_Y = 0x160,
     D3DRS_HISTENCILENABLE = 0x16C,
     D3DRS_HISTENCILWRITEENABLE = 0x170,
     D3DRS_HISTENCILFUNC = 0x174,
@@ -300,7 +302,8 @@ extern "C" {
 uint32_t D3DResource_AddRef(D3DResource* pResource);                                       // @ 0x82352E78
 uint32_t D3DResource_Release(D3DResource* pResource);                                      // @ 0x82352EE0
 void     D3DResource_Destroy(D3DResource* pResource);                                      // @ 0x82352708
-void     D3DResource_InvalidateGpuCache(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
+/** Makes the GPU read the memory of a resource again after it was written. */
+void     D3D_UnlockResource(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
 /** Waits until the GPU does not use a buffer any more, and returns the address for the processor. The library has no
  *  public name for it. @ 0x823529E0 */
 void*    D3DBuffer_Lock(D3DBuffer* pBuffer, uint32_t fence, uint32_t reason, uint32_t flags, uint32_t address,
@@ -352,7 +355,8 @@ void     D3DDevice_ReleaseBuffers(D3DDevice* pDevice);                          
 int32_t  D3DDevice_ApplyPresentParameters(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pParameters);  // @ 0x82366530
 void*    D3D_Allocate(uint32_t size, uint32_t alignment);                                  // @ 0x82359A98
 int32_t  D3DDevice_Construct(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pParameters);  // @ 0x82366A30
-void     D3DDevice_Destroy(D3DDevice* pDevice);                                            // @ 0x8235EAD8
+uint32_t D3DDevice_Release(D3DDevice* pDevice);  // @ 0x8235EAD8, returns the number of users that are left
+void     D3DDevice_Present(D3DDevice* pDevice);  // @ 0x8235BDC0
 void     D3DDevice_Shutdown(D3DDevice* pDevice);                                           // @ 0x82366CA0
 void     D3DDevice_BlockOnFence(D3DDevice* pDevice, const uint32_t* pFence);               // @ 0x8235AA78
 void     XGTileTextureLevel(uint32_t width, uint32_t height, uint32_t level, uint32_t gpuFormat, uint32_t flags,

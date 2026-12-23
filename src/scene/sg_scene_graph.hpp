@@ -94,15 +94,15 @@ public:
         visitor.Run(iterator);
     }
 
-    char* m_pFileName;                      // +0x10  owned
-    sgTraverseInitialize* m_pInitialize;    // +0x14
-    sgTraverseReset* m_pReset;              // +0x18
-    sgTraverseRestart* m_pRestart;          // +0x1C  the destructor does not free this one
-    sgTraverseUpdate* m_pUpdate;            // +0x20
-    sgTraversePostUpdate* m_pPostUpdate;    // +0x24
-    sgTraverseDraw* m_pDraw;                // +0x28
-    sgTraverseDrawDebug* m_pDrawDebug;      // +0x2C
-    sgTraverseTerminate* m_pTerminate;      // +0x30  nor this one
+    char* m_pFileName = nullptr;            // +0x10  owned
+    sgTraverseInitialize* m_pInitialize = nullptr;  // +0x14
+    sgTraverseReset* m_pReset = nullptr;    // +0x18
+    sgTraverseRestart* m_pRestart;          // +0x1C  not set by the constructor, not freed
+    sgTraverseUpdate* m_pUpdate = nullptr;  // +0x20
+    sgTraversePostUpdate* m_pPostUpdate = nullptr;  // +0x24
+    sgTraverseDraw* m_pDraw = nullptr;      // +0x28
+    sgTraverseDrawDebug* m_pDrawDebug = nullptr;  // +0x2C
+    sgTraverseTerminate* m_pTerminate;      // +0x30  the same
 };
 static_assert(sizeof(void*) != 4 || sizeof(sgSceneGraph) == 0x34, "sgSceneGraph");
 

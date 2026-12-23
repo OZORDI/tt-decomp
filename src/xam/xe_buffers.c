@@ -65,14 +65,6 @@ void AllocateFixed6Capacity24Bytes(XeBuffer* buffer)
     buffer->capacity = 6;
 }
 
-/** AllocateU32AlignedWithCounter @ 0x82134408 | size: 0x84 */
-void AllocateU32AlignedWithCounter(XeBuffer* buffer, uint32_t elementCount)
-{
-    buffer->data = AllocateElements(elementCount, 4);
-    buffer->count = 0;
-    buffer->capacity = 0;
-}
-
 /** EnsureBufferInit8 @ 0x820F0DA0 | size: 0x60 - one 8-byte element. */
 void EnsureBufferInit8(XeBuffer* buffer)
 {

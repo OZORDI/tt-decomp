@@ -67,7 +67,7 @@ void grcSetup::BeginGfx(bool /*useWindow*/) {
         grcDevice_InitViewport();
     } else {
         grcDevice_Init();
-        SetRenderState(6, 2);    // cull mode
+        grcDevice_SetRenderState(6, 2);    // cull mode
     }
     m_gpuTime = 0.0f;
     m_frameTime = 0.0f;

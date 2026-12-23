@@ -22,7 +22,6 @@ using rage::swfCONTEXT;
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
-extern "C" float g_cm_frameTime;            // @ 0x825CAEC0  in seconds of the match
 extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
 
@@ -65,12 +64,12 @@ void hudHUD::Update() {
     }
     MatchFlashLock lock(this);
     if (m_replayButtonTimer >= 0.0f && m_replayButtonTimer < kReplayButtonDelay) {
-        m_replayButtonTimer += g_cm_unwarpedFrameTime;
+        m_replayButtonTimer += g_timeManager.m_realFrameTime;
         if (m_replayButtonTimer >= kReplayButtonDelay) {
             ShowReplayButton(true);
         }
     }
-    Advance(g_cm_unwarpedFrameTime);
+    Advance(g_timeManager.m_realFrameTime);
     swfCONTEXT* const movie = GetFlashContext();
     UpdateMetersAlpha();
     movie->SetInt("METERS_ALPHA",
@@ -148,7 +147,7 @@ void hudHUD::Update() {
             }
         }
     }
-    if (pausingPlayer > -1 && g_pGameData->m_unk18[2] != 0 && AllowsPause() && g_pShell->_unk00C == GAME_STATE_GAME
+    if (pausingPlayer > -1 && g_pGameData->m_unk18[2] != 0 && AllowsPause() && g_pShell->m_currentState == GAME_STATE_GAME
         && !g_pGameData->m_bCanResume && !hudPause::CanResume()) {
         PauseMatch(pausingPlayer);
     } else if (replayingPlayer > -1 && m_replayButtonTimer >= kReplayButtonDelay) {
@@ -217,7 +216,7 @@ void hudHUD::UpdatePostGame(bool isSkipping) {
     }
     bool isOver = isSkipping;
     if (!isOver) {
-        m_skipDelay -= g_cm_frameTime;
+        m_skipDelay -= g_timeManager.m_frameTime;
         isOver = m_skipDelay < 0.0f;
     }
     if (isOver) {
@@ -233,7 +232,7 @@ void hudHUD::UpdatePostMatch(bool isSkipping) {
     if (ReadVariable("iPostMatchMsgDone") != 1) {
         bool isOver = isSkipping;
         if (!isOver && g_pGameData->m_bCanResume) {
-            m_postMatchDelay -= g_cm_unwarpedFrameTime;
+            m_postMatchDelay -= g_timeManager.m_realFrameTime;
             isOver = m_postMatchDelay <= 0.0f;
         }
         if (isOver) {

@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "anim/clip_player.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
@@ -25,7 +26,6 @@ using namespace pongGuest;
 
 extern int32_t g_currentInputSlot;            // @ 0x82606578  slot of the player who hit the ball last
 extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
-extern uint8_t g_unk825C5F20;                 // @ 0x825C5F20
 extern void*   g_pCameraMgr;                  // @ 0x8260641C
 extern float   g_gameTime;                    // @ 0x825CAECC  seconds
 extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
@@ -120,7 +120,7 @@ void HandleMatchStart(pongPlayer* player) {
 
     pongMatchSlots* const slots = MatchSlots();
     if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) && slots->m_unk014 <= 0
-        && FieldAt<int32_t>(slots, 0x08) == 1 && g_unk825C5F20) {
+        && FieldAt<int32_t>(slots, 0x08) == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
         if (slots->m_controlMode[player->m_inputSlotIdx] == 1)
             slots->m_unk159 = 1;
     } else {

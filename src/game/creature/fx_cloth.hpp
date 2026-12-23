@@ -93,6 +93,10 @@ public:
     /** Moves all points to where the skeleton alone would put them. @ 0x820FAB78 */
     void Reset(const AnimSkeleton* skeleton);
 
+    // Both use the alternate allocator.
+    void AllocateBoneNames(int count);            // @ 0x820FCEA8
+    void AddBoneName(const char* name);           // @ 0x820FCF78
+
     void StartThread(int player, bool isSecond);  // @ 0x820FAF28
     void StopThread();                            // @ 0x820FB320
 
@@ -100,6 +104,7 @@ private:
     static void RunThread(void* cloth);           // @ 0x820FAE38
     static void MoveFixedPoints(fxCloth* cloth);  // @ 0x820FB028
     void PushOutward(const atArray<int32_t>& points);  // @ 0x820FA628
+    void UpdateVertices();                        // @ 0x820FCD20
 
     // fx_cloth_build.cpp
     phBoundGeometryLayout* CreateBound() const;                       // @ 0x820FB3C8
@@ -113,6 +118,9 @@ private:
     void InvertPointOfVertex();
     int  ReadPulls(const mshMesh& mesh, int* fixedVertices);
     int  RemoveSamePoints(int* list, int count) const;
+    static void SwapPoints(fxCloth* cloth, int a, int b);             // @ 0x820FBB58
+    void CopyToPointsOrDelete(const float* ofVertices, float*& ofPoints) const;
+    void BuildSecondEdges();                                          // @ 0x820FCA88
     void MoveVertexToFront(int vertex, int place);
     grcIndexBuffer& GetIndices() const;
 
@@ -147,7 +155,9 @@ public:
     int32_t            m_unk64;                // +0x64  0 = the fixed points are moved during the step
     int32_t            m_fixedVertexCount;     // +0x68
     grcVertexBuffer*   m_restVertices;         // +0x6C  not skinned
-    uint8_t            m_pad70[0x0C];          // +0x70
+    char**             m_boneNames;            // +0x70  from the *.type file, never read; not set without them
+    int32_t            m_boneNameCapacity;     // +0x74
+    int32_t            m_boneNameCount;        // +0x78
     AnimSkeleton*      m_skeleton;             // +0x7C
     uint8_t            m_pad80[0x28];          // +0x80
     atArray<uint32_t>  m_unkA8;                // +0xA8

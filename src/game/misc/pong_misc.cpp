@@ -7,24 +7,13 @@
  * pointers); see each function for what has been established.
  */
 
-#include "game/match/render_thread.hpp"
-#include "game/pong_draw_bucket.hpp"
 #include "pong_misc.hpp"
+#include "xam/xapi.h"
 
 #include <cstring>
 
 extern void rage_debugLog(const char* fmt, ...);                      // @ 0x8240E6D0 - does nothing in the shipped game
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
-
-// Kernel wrappers. Handles are thread, event and semaphore handles.
-extern "C" {
-// sysThread_WaitTimeout and sysIpcReleaseSema: see render_thread.hpp
-uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                         // @ 0x8242B850
-void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
-void* OpenThread(uint32_t access, int32_t inherit, int32_t threadId);         // @ 0x8242B760 - opens a thread
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                   // @ 0x82566C40 (was pg_6C40_g) - sets an event
-void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                               // @ 0x82566ED8 (was pg_6ED8_g) - clears an event
-}
 
 static const uint32_t kWaitForever = 0xFFFFFFFF;
 
@@ -69,7 +58,7 @@ void pg_8058(void* channelContext) {
             sysThread_WaitTimeout(channel->m_hThreadSemaphore, kWaitForever);
             void* const thread = OpenThread(0x001F03FF, 0, channel->m_threadId);
             if (thread != nullptr) {
-                sysIpcThread_Suspend(thread);
+                SuspendThread(thread);
                 sysIpcHandle_Close(thread);
             }
             sysIpcReleaseSema(channel->m_hThreadSemaphore, 1, nullptr);
@@ -77,87 +66,4 @@ void pg_8058(void* channelContext) {
         }
     }
     sysIpcReleaseSema(channel->m_hLock, 1, nullptr);
-}
-
-namespace {
-
-struct AsyncReader {
-    uint8_t m_pad00[28];                     // +0x00
-    uint32_t m_unk1C;                        // +0x1C
-    uint32_t m_unk20;                        // +0x20
-    uint32_t m_unk24;                        // +0x24
-    uint32_t m_unk28;                        // +0x28
-    int32_t m_state;                         // +0x2C  0 = reset, 1 = read pending
-    void* m_hReadDone;                       // +0x30
-    void* m_hFile;                           // +0x34
-};
-
-}  // namespace
-
-// @ 0x82373368 - told about the state change; its arguments are not understood
-extern "C" void xam_3368_g(void* self, void* owner, int32_t arg2, int32_t arg3) __asm__("_xam_3368_g");
-
-/**
- * pg_6708_g @ 0x82426708 | size: 0xB8
- *
- * Resets a reader: waits up to five seconds for a pending read, closes its
- * handle and clears its counters.
- */
-void pg_6708_g(void* resetContext) {
-    AsyncReader* const reader = static_cast<AsyncReader*>(resetContext);
-
-    if (reader->m_state == 1) {
-        rage_debugLog("Reset() called while read is pending");
-        sysThread_WaitTimeout(reader->m_hReadDone, 5000);
-    }
-    if (reader->m_hFile != nullptr) {
-        sysIpcHandle_Close(reader->m_hFile);
-        reader->m_hFile = nullptr;
-    }
-
-    reader->m_unk24 = 0;
-    reader->m_unk20 = 0;
-    reader->m_unk28 = 0;
-    reader->m_unk1C = 0;
-    if (reader->m_state != 0) {
-        reader->m_state = 0;
-        xam_3368_g(reader, reader, 0, 0);
-    }
-}
-
-struct D3DDevice;
-extern "C" D3DDevice* g_pD3DDevice;                                   // @ 0x825EB988
-extern void* g_pDrawBucketManager;
-extern void* lbl_82606600;                                            // event handle
-extern uint8_t lbl_825C40FF;
-
-/**
- * pg_0708_g @ 0x822C0708 | size: 0xD8
- *
- * Hands the graphics device over to the waiting render thread, gives it its job,
- * wakes it and waits for it to report that it started.
- */
-void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
-    renderThread* const starter = static_cast<renderThread*>(requestContext);
-
-    if (starter->m_bRunning) {
-        rage_debugLog("attempting to start thread when it is already running");
-        return;
-    }
-
-    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->Clear(true);
-    sysIpcResetEvent(lbl_82606600);
-    grcDevice_ReleaseThreadOwnership(g_pD3DDevice);
-
-    starter->m_job = *static_cast<const renderThreadJob*>(params);
-    starter->m_unk07 = flag;
-    sysIpcSetEvent(starter->m_hEvent1C);
-    sysIpcSetEvent(starter->m_hEvent14);
-    sysThread_WaitTimeout(starter->m_hStarted, kWaitForever);
-    if (starter->m_unk07 != 0) {
-        sysIpcSetEvent(starter->m_hEvent14);
-    }
-
-    starter->m_bRunning = true;
-    lbl_825C40FF = 1;
 }

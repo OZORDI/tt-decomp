@@ -122,7 +122,7 @@ void gdStatsMgr::Load() {
 
 /** gdStatsMgr::LoadThresholds @ 0x821E1A18 | size: 0x198 */
 void gdStatsMgr::LoadThresholds() {
-    m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");
+    m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");  // creator @ 0x821E1080
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
     rage_debugLog("Loading stats data...");
     m_thresholdTree.Load("stats.xml", 0, 1);
@@ -140,8 +140,8 @@ void gdStatsMgr::LoadThresholds() {
 
 /** gdStatsMgr::LoadList @ 0x821E1BB0 | size: 0x218 */
 void gdStatsMgr::LoadList() {
-    m_listTree.AddNodeType<listItemData>("Item");
-    m_listTree.AddNodeType<listData>("List");
+    m_listTree.AddNodeType<listItemData>("Item");                   // creator @ 0x821E0F10
+    m_listTree.AddNodeType<listData>("List");                       // creator @ 0x821E0FD0
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
     rage_debugLog("Loading stats list data...");
     m_listTree.Load("list.xml", 0, 1);
@@ -202,7 +202,11 @@ void gdStatsMgr::CreateMatchGroups(PlayerStats& stats) {
 // Saved game
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdStatsMgr::AllocateProfile @ 0x821E1E40 | size: 0x328 */
+/**
+ * gdStatsMgr::AllocateProfile @ 0x821E1E40 | size: 0x328
+ *
+ * Makes the array of groups in 0x821E76E8; 0x821E0CE8 is the destructor of a group.
+ */
 void gdStatsMgr::AllocateProfile(int controller) {
     gdStatsProfile& profile = m_profiles[controller];
 

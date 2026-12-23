@@ -8,6 +8,7 @@
 #include "../game/camera/camera_viewport.hpp"
 #include "../game/match/pong_context.hpp"
 #include "../game/match/render_thread.hpp"
+#include "../game/pong_motion_blur.hpp"
 #include "../game/pong_post_effects.hpp"
 #include "../game/pong_shadow_map.hpp"
 #include "../graphics/grc_device.hpp"
@@ -19,7 +20,6 @@
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
-extern "C" uint32_t g_grcDevicePtr;             // @ 0x8260637C  guest address: shadows and motion blur of players
 extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
@@ -80,9 +80,8 @@ void hudFlashBase::DrawScene(uint32_t frame) {
     grcSetState(grcsBlendSet, grcbsNormal);
     grcState_FlushIfNeeded();
 
-    grcTexture* const picture = *reinterpret_cast<grcTexture**>(static_cast<uintptr_t>(g_grcDevicePtr));
     GetPostEffects()->DrawOnTarget(m_pSceneTarget, m_focus[frame], m_depthOfField[frame], m_playerAlphaA[frame],
-                                   m_playerAlphaB[frame], picture);
+                                   m_playerAlphaB[frame], g_pMotionBlur->m_pFrameCopy);
     SetPlayerAlpha(m_playerAlphaA[frame], m_playerAlphaB[frame]);
 
     grcSetState(grcsDepthWrite, depthWrite);
@@ -103,10 +102,10 @@ void hudFlashBase::Draw(int) {
 
     // Without multisampling the movie goes on top of what the game drew.
     const bool isAntialiased =
-        m_bAntialiased || m_backgroundBrightness < 1.0f || g_pShell->_unk00C != GAME_STATE_GAME;
+        m_bAntialiased || m_backgroundBrightness < 1.0f || g_pShell->m_currentState != GAME_STATE_GAME;
     const bool keepsBackground =
-        !m_bNoBackground[frame] && (g_pShell->_unk00C == GAME_STATE_LOADING ||
-                                    (GetRenderThread() != nullptr && !GetRenderThread()->m_unk07));
+        !m_bNoBackground[frame] && (g_pShell->m_currentState == GAME_STATE_LOADING ||
+                                    (GetRenderThread() != nullptr && !GetRenderThread()->m_bFree));
     m_bNoBackground[frame] = false;
 
     grcState_Reset();

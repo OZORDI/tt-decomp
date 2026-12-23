@@ -111,7 +111,7 @@ void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
     tokenizer.Start(g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName, pStream);
     const int count = tokenizer.MatchIntField("");    // labels are skipped, and are not in the image
     for (int i = 0; i < count; ++i) {
-        tokenizer.SkipToken();
+        tokenizer.SkipToken("");
         char name[256];
         while (tokenizer.ReadLine(name, 64, '\n', true) == 0) {
         }

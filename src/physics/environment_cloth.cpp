@@ -17,11 +17,9 @@
 namespace rage {
 void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map);   // @ 0x8233EDD0
 void* phInst_Construct(void* object);                                        // @ 0x822C8F70
+void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
 }
 void phBoundRef_Construct(void* reference);                                  // @ 0x823D8108
-void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
-/** Makes the normals and tangents again after the vertices have moved. */
-void grmGeometry_ComputeNormals(grmGeometry* geometry);                      // @ 0x820EC9F0
 
 extern uint32_t g_grmWriteFrame;                                             // @ 0x82606348
 
@@ -101,7 +99,7 @@ void* environmentCloth_PlaceResource(void* self) {
     phBoundRef_Construct(&cloth->m_pBound);
     clothControllerPointer_Place(&cloth->m_pController);
     clothInstancePointer_Place(&cloth->m_pInstance);
-    phArchetypePointer_ResourceConstruct(&cloth->m_pArchetype);
+    rage::phArchetypePointer_ResourceConstruct(&cloth->m_pArchetype);
     return self;
 }
 
@@ -198,7 +196,7 @@ void clothController_UpdateVertices(void* self) {
             vertices.SetPosition(i, &position.x);
         }
     }
-    grmGeometry_ComputeNormals(&geometry);
+    geometry.ComputeNormals();
     vertices.Unlock();
     geometry.m_pBuffers->m_pIndices[GetFrame(geometry)]->Unlock();
 }

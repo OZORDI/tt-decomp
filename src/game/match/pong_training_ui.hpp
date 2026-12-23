@@ -13,7 +13,7 @@ class pongTrainingUIState;
 class pongTrainingUIContext : public pongContextBase, public pongMessageSink {
 public:
     explicit pongTrainingUIContext(pongTrainingUIState* state) : m_pState(state) {}     // expanded inline
-    ~pongTrainingUIContext() override;              // [0]  @ 0x82307080
+    ~pongTrainingUIContext() override;              // [0]  @ 0x82307080; second base @ 0x823078A0
 
     bool OnActivate() override;                     // [11] @ 0x82307120
     bool OnDeactivate() override;                   // [12] @ 0x82307180
@@ -32,7 +32,8 @@ public:
 /** [vtable @ 0x8205E68C] 0x0C bytes */
 class pongTrainingUIState : public pongStateBase {
 public:
-    void onCreate(int argument) override;           // [7]  @ 0x823057E8, shared code
+    ~pongTrainingUIState() override { delete m_pContext; }      // [0]  @ 0x82307520
+    void onCreate(void* argument) override;         // [7]  @ 0x823057E8, shared code
     void onDestroy() override;                      // [8]  @ 0x823075A8
     void onEnterState(int previousState) override;  // [11] @ 0x82307628
     void onExitState(int nextState) override;       // [12] @ 0x82307728

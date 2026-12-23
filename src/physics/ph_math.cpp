@@ -8,7 +8,11 @@
  */
 
 #include "ph_archetype_internal.hpp"
+#include "ph_bound_layout.hpp"
 #include "ph_physics_internal.hpp"
+
+void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
+void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
 
 // =============================================================================
 // Scalar helpers
@@ -388,4 +392,78 @@ void phVec3_InvertSafe(float* out, const float* vector) {
     for (int axis = 0; axis < 3; axis++) {
         out[axis] = vector[axis] != 0.0f ? 1.0f / vector[axis] : 3.40282347e+38f;
     }
+}
+
+// =============================================================================
+// Rotations
+// =============================================================================
+
+/** Whether x differs from `value` by no more than the tolerance. False for NaN. */
+static bool IsNear(float x, float value, float tolerance) {
+    return fabsf(x - value) <= tolerance;
+}
+
+/**
+ * phMatrix33_IsOrthonormal @ 0x820FE710 | size: 0x150 (was game_E710)
+ *
+ * Whether the rows are unit vectors, the third along the cross product of the
+ * others. The tolerance argument is not used.
+ */
+bool phMatrix33_IsOrthonormal(const phMat44* matrix, float /*tolerance*/) {
+    const float kLengthTolerance = 0.02f;     // @ 0x825C8138, of the squared length
+    const float kDirectionTolerance = 1e-4f;  // @ 0x82079B18
+    const phVec4* row = matrix->row;
+
+    for (int i = 0; i < 3; i++) {
+        if (!IsNear(phDot3(row[i], row[i]), 1.0f, kLengthTolerance)) {
+            return false;
+        }
+    }
+    const phVec4 errorZ = phCross3(phCross3(row[0], row[1]), row[2]);
+    if (!(phDot3(errorZ, errorZ) <= kDirectionTolerance)) {
+        return false;
+    }
+    const phVec4 errorX = phCross3(phCross3(row[1], row[2]), row[0]);
+    return phDot3(errorX, errorX) <= kDirectionTolerance;
+}
+
+/**
+ * phMatrix33_TurnTowards @ 0x820FE860 | size: 0x238 (was phJoint_E860_g)
+ *
+ * Turns a matrix by the rotation that takes one unit vector to another. For
+ * opposite vectors any axis at a right angle to them will do.
+ */
+void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to) {
+    const float kParallel = 0.99999f;          // @ 0x82079EE8, 0x8207A068
+    const float kSmallComponent = 0.5773503f;  // @ 0x82079F34, 1 / sqrt(3)
+    const float kPi = 3.14159265f;             // @ 0x82079B30
+
+    const float cosine = phDot3(*from, *to);
+    if (!(cosine < kParallel)) {
+        return;
+    }
+    alignas(16) phVec4 axis;
+    float angle = kPi;
+    if (cosine > -kParallel) {
+        const phVec4 normal = phCross3(*from, *to);
+        const float sine = sqrtf(phDot3(normal, normal));
+        axis = phScale3(normal, 1.0f / sine);
+        angle = asinf(sine);
+        if (!(cosine > 0.0f)) {
+            angle = kPi - angle;
+        }
+    } else {
+        phVec4 other = {0.0f, 0.0f, 0.0f, 0.0f};
+        if (fabsf(from->x) < kSmallComponent) {
+            other.x = 1.0f;
+        } else if (fabsf(from->y) < kSmallComponent) {
+            other.y = 1.0f;
+        } else {
+            other.z = 1.0f;
+        }
+        axis = phNormalize3(phCross3(*from, other));
+    }
+    alignas(16) phMat44 turn;
+    Matrix_FromUnitAxisAngle(&turn, &axis.x, angle);
+    Matrix_MultiplyColumns(matrix, &turn);
 }

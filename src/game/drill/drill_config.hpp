@@ -40,7 +40,7 @@ struct drillTarget {
     float y = 0.0f;
 };
 
-/** Settings every drill has. [vtable 0x82040F8C], 0x60 bytes */
+/** Settings every drill has. [vtable 0x82040F8C], 0x60 bytes. The constructor is 0x821DE330. */
 struct gdTrainingDrillData : public xmlDataNode {
     static constexpr int kRobotTargetCount = 3;
 

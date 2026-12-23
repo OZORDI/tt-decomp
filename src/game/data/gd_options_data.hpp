@@ -61,7 +61,7 @@ public:
     enum { kProfileCount = 4 };
 
     gdOptionsData();                                    //     @ 0x82211AF0
-    ~gdOptionsData() override {}                        // [0] @ 0x821CACD8, shared code
+    ~gdOptionsData() override {}                        // [0] @ 0x821CACD8, shared code; of atSingleton @ 0x821CA8F8; second base @ 0x821CAD40; second base @ 0x821CAD58
 
     /** `controller` 4 stands for the options of the console. */
     int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x82211F58

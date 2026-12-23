@@ -23,20 +23,38 @@ struct alignas(16) grcVector4 {
     float x, y, z, w;
 };
 
+class mshSerializer;
+
+/** The bones that move a vertex. 32 bytes. */
+struct grcMeshBinding {
+    int32_t m_indices[4];    // +0x00
+    float   m_weights[4];    // +0x10
+
+    void Serialize(mshSerializer& s);    // @ 0x82131D10
+};
+
+struct alignas(16) grcMeshTangents {
+    float m_tangent[4];     // +0x00
+    float m_binormal[4];    // +0x10
+};
+
 /** A vertex of a mesh, before it is packed for the GPU. 224 bytes. */
-struct grcMeshVertex {
-    float   m_position[4];         // +0x00
-    int32_t m_blendIndices[4];     // +0x10
-    float   m_blendWeights[4];     // +0x20
-    float   m_normal[4];           // +0x30
-    float   m_diffuse[4];          // +0x40
-    float   m_unk50[2];            // +0x50
-    float   m_texCoords[8][2];     // +0x58
-    float   m_unk98[2];            // +0x98
-    struct {
-        float m_tangent[4];
-        float m_binormal[4];
-    } m_tangents[2];               // +0xA0  there is room for 2, although a format can have 8
+struct alignas(16) grcMeshVertex {
+    float           m_position[4];      // +0x00
+    grcMeshBinding  m_binding;          // +0x10
+    float           m_normal[4];        // +0x30
+    float           m_diffuse[4];       // +0x40
+    int32_t         m_texCoordCount;    // +0x50
+    int32_t         m_tangentCount;     // +0x54
+    float           m_texCoords[8][2];  // +0x58
+    grcMeshTangents m_tangents[1];      // +0xA0  there is room for one, although the counts allow more
+    int32_t         m_unkC0;            // +0xC0
+    float           m_unkC4[4];         // +0xC4
+
+    grcMeshVertex();                                         // @ 0x8212B5B0
+    grcMeshVertex& operator=(const grcMeshVertex& other);    // @ 0x8212B750
+
+    void Serialize(mshSerializer& s);    // @ 0x82130B68
 };
 
 struct grcVertexBuffer;
@@ -91,6 +109,8 @@ struct grcVertexBuffer {
     static grcVertexBuffer* Create(int count, uint32_t usage, const grcFvf& format, bool isMemExport);
     /** @ 0x82156008 */
     void CopyFrom(grcVertexBuffer& other);
+    /** Stores the vertices the way a shader writes them to memory: every vector takes 16 bytes. @ 0x821576E0 */
+    void ConvertToMemExport();
 
     /** Packs a vertex. The remap turns a bone of the skeleton into one of the matrices of the shader. @ 0x82156228 */
     void SetVertex(int index, const grcMeshVertex& vertex, const uint8_t* pBoneRemap);
@@ -119,6 +139,16 @@ struct grcVertexBuffer {
     uint8_t* GetChannel(int index, int channel) { return m_pLocked + m_stride * index + m_offsets[channel]; }
 
 private:
+    /** A channel of 32 bits; all bits are set if the vertices do not have it. */
+    uint32_t GetPacked(int index, int channel) {
+        if (!m_pFormat->Has(channel)) {
+            return 0xFFFFFFFF;
+        }
+        if (!m_bLocked) {
+            Lock();
+        }
+        return *reinterpret_cast<const uint32_t*>(GetChannel(index, channel));
+    }
     /** A new format with the same channels, stored as a shader writes them to memory. @ 0x82154BE0 */
     grcFvf* CreateMemExportFormat(const grcFvf& source) const;
     void ComputeOffsets();    // @ 0x82154F90

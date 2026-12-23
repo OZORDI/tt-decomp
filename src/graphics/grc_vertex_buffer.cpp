@@ -320,7 +320,7 @@ bool grcVertexBuffer::Unlock() {
     if (m_bLocked) {
         if (m_pBuffer != nullptr) {
             if (!rage::g_bTextureEndianDirty && g_bLocksVertexBuffers) {
-                D3DResource_InvalidateGpuCache(m_pBuffer->AsResource(), m_pBuffer->m_address & ~3u, 0);
+                D3D_UnlockResource(m_pBuffer->AsResource(), m_pBuffer->m_address & ~3u, 0);
             }
 #if defined(__powerpc__)
             // The GPU reads the memory, not the cache of the processor.
@@ -335,6 +335,99 @@ bool grcVertexBuffer::Unlock() {
         m_bLocked = false;
     }
     return !m_bLocked;
+}
+
+/** Copies a value to the end of a vertex and moves the end on. */
+template <class T>
+static inline void Append(uint8_t*& pEnd, const T& value, int size = sizeof(T)) {
+    memcpy(pEnd, &value, sizeof(T));
+    pEnd += size;
+}
+
+/** grcVertexBuffer::ConvertToMemExport @ 0x821576E0 | size: 0x710 */
+void grcVertexBuffer::ConvertToMemExport() {
+    grcFvf* const pFormat = CreateMemExportFormat(*m_pFormat);
+    int stride = pFormat->m_stride;
+    if ((stride & 15) != 0) {
+        stride += 16 - (stride & 15);
+    }
+
+    D3DBuffer* pBuffer;
+    const uint32_t usage = m_usage | 4;
+    if (IsBuildingResource()) {
+        pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
+        const uint32_t size = m_count * stride;
+        void* const pMemory = sysMemAllocator_Allocate(PointerTo(size), 16);
+        XGSetVertexBufferHeader(size, 4, 1, 0, pBuffer);
+        pBuffer->m_common |= D3DResource::kPhysicalMemory;
+        XGOffsetResourceAddress(pBuffer->AsResource(), pMemory);
+    } else {
+        pBuffer = D3DDevice_CreateVertexBuffer(m_count * stride, usage);
+    }
+    const uint32_t address = pBuffer->m_address & ~3u;
+    uint8_t* pVertex = static_cast<uint8_t*>(
+        D3DBuffer_Lock(pBuffer, pBuffer->m_fence, 46, 0, address, 0, address, pBuffer->m_size & 0x3FFFFFC, 0, 0x3000000));
+
+    Lock();
+    for (int i = 0; i < m_count; ++i) {
+        uint8_t* pEnd = pVertex;
+        if (m_pFormat->Has(grcFvf::kPosition)) {
+            const grcVector3 position = GetPosition(i);
+            Append(pEnd, position, 16);
+        }
+        if (m_pFormat->Has(grcFvf::kNormal)) {
+            Append(pEnd, GetNormal(i));
+        }
+        for (int j = 0; j < 8; ++j) {
+            if (m_pFormat->Has(grcFvf::kTangent0 + j)) {
+                Append(pEnd, GetTangent(i, j));
+            }
+        }
+        for (int j = 0; j < grcFvf::kTextureCount; ++j) {
+            if (m_pFormat->Has(grcFvf::kTexture0 + j)) {
+                grcVector2 texCoord = GetTexCoord(i, j);
+                texCoord.y = 1.0f - texCoord.y;
+                Append(pEnd, texCoord, 16);
+            }
+        }
+        if (m_pFormat->Has(grcFvf::kBlendWeights)) {
+            Append(pEnd, GetBlendWeights(i));
+        }
+        if (m_pFormat->Has(grcFvf::kBlendIndices)) {
+            Append(pEnd, GetPacked(i, grcFvf::kBlendIndices));
+        }
+        if (m_pFormat->Has(grcFvf::kDiffuse)) {
+            Append(pEnd, GetPacked(i, grcFvf::kDiffuse));
+        }
+        if (m_pFormat->Has(grcFvf::kSpecular)) {
+            Append(pEnd, GetPacked(i, grcFvf::kSpecular));
+        }
+        pVertex += stride;
+    }
+    Unlock();
+    D3D_UnlockResource(pBuffer->AsResource(), pBuffer->m_address & ~3u, 0);
+
+    m_stride = stride;
+    delete m_pFormat;
+    m_pFormat = pFormat;
+
+    D3DBuffer* const pOldBuffer = m_pBuffer;
+    m_pBuffer = pBuffer;
+    if (IsBuildingResource()) {
+        operator delete(pOldBuffer);
+    } else if (pOldBuffer != nullptr) {
+        D3DResource_Release(pOldBuffer->AsResource());
+    }
+
+    for (int channel = 0; channel < grcFvf::kChannelCount; ++channel) {
+        m_bHas[channel] = m_pFormat->Has(channel);
+        m_sizes[channel] = m_pFormat->Has(channel) ? g_grcDataFormatSizes[m_pFormat->GetFormat(channel)] : 0;
+    }
+    m_bPackedNormal = false;
+    m_bPackedTangent = false;
+    m_bPackedBinormal = false;
+    m_bMemExport = true;
+    ComputeOffsets();
 }
 
 /** grcVertexBuffer::CopyFrom @ 0x82156008 | size: 0x158 */
@@ -380,14 +473,14 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
         // Bones without weight become the first one, so that the shader needs fewer matrices. The first weight is
         // what the others leave.
         uint8_t* const pWeights = pVertex + m_offsets[grcFvf::kBlendWeights];
-        const uint32_t bone0 = pBoneRemap[vertex.m_blendIndices[0]];
-        uint32_t bone1 = pBoneRemap[vertex.m_blendIndices[1]];
-        uint32_t bone2 = pBoneRemap[vertex.m_blendIndices[2]];
-        uint32_t bone3 = pBoneRemap[vertex.m_blendIndices[3]];
+        const uint32_t bone0 = pBoneRemap[vertex.m_binding.m_indices[0]];
+        uint32_t bone1 = pBoneRemap[vertex.m_binding.m_indices[1]];
+        uint32_t bone2 = pBoneRemap[vertex.m_binding.m_indices[2]];
+        uint32_t bone3 = pBoneRemap[vertex.m_binding.m_indices[3]];
         if (m_bMemExport) {
-            const float weight1 = vertex.m_blendWeights[1];
-            const float weight2 = vertex.m_blendWeights[2];
-            const float weight3 = vertex.m_blendWeights[3];
+            const float weight1 = vertex.m_binding.m_weights[1];
+            const float weight2 = vertex.m_binding.m_weights[2];
+            const float weight3 = vertex.m_binding.m_weights[3];
             float* const pOut = reinterpret_cast<float*>(pWeights);
             pOut[1] = weight1;
             pOut[2] = weight2;
@@ -405,9 +498,9 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
             *reinterpret_cast<uint32_t*>(pVertex + m_offsets[grcFvf::kBlendIndices]) =
                 bone3 << 24 | bone0 << 16 | bone1 << 8 | bone2;
         } else {
-            const int weight1 = static_cast<int>(vertex.m_blendWeights[1] * 255.0f);
-            const int weight2 = static_cast<int>(vertex.m_blendWeights[2] * 255.0f);
-            const int weight3 = static_cast<int>(vertex.m_blendWeights[3] * 255.0f);
+            const int weight1 = static_cast<int>(vertex.m_binding.m_weights[1] * 255.0f);
+            const int weight2 = static_cast<int>(vertex.m_binding.m_weights[2] * 255.0f);
+            const int weight3 = static_cast<int>(vertex.m_binding.m_weights[3] * 255.0f);
             uint32_t* const pOut = reinterpret_cast<uint32_t*>(pWeights);
             const int weight0 = 255 - weight3 - weight2 - weight1;
             pOut[0] = static_cast<uint32_t>(weight3 & 0xFF) << 24 | static_cast<uint32_t>(weight0 & 0xFF) << 16 |
@@ -458,12 +551,13 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
         }
     }
 
+    const grcMeshTangents* const pTangents = vertex.m_tangents;    // the formats of the game have one
     for (int i = 0; i < 8; ++i) {
         const int channel = grcFvf::kTangent0 + i;
         if (!m_pFormat->Has(channel)) {
             continue;
         }
-        const float* const pTangent = vertex.m_tangents[i].m_tangent;
+        const float* const pTangent = pTangents[i].m_tangent;
         if (m_pFormat->Has(grcFvf::kBinormal0 + i)) {
             if (m_pFormat->GetFormat(channel) == grcdsUbyte4) {
                 *reinterpret_cast<uint32_t*>(pVertex + m_offsets[channel]) = PackVector(pTangent);
@@ -475,7 +569,7 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
             float cross[3];
             Cross(cross, pTangent, vertex.m_normal);
             const float tangent[4] = {pTangent[0], pTangent[1], pTangent[2],
-                                      Dot3(cross, vertex.m_tangents[i].m_binormal) >= 0.0f ? -1.0f : 1.0f};
+                                      Dot3(cross, pTangents[i].m_binormal) >= 0.0f ? -1.0f : 1.0f};
             if (m_pFormat->GetFormat(channel) == grcdsUbyte4) {
                 *reinterpret_cast<uint32_t*>(pVertex + m_offsets[channel]) = grcPackTangent(tangent);
             } else {
@@ -487,7 +581,7 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
     for (int i = 0; i < 8; ++i) {
         const int channel = grcFvf::kBinormal0 + i;
         if (m_pFormat->Has(channel)) {
-            const float* const pBinormal = vertex.m_tangents[i].m_binormal;
+            const float* const pBinormal = pTangents[i].m_binormal;
             if (m_pFormat->GetFormat(channel) == grcdsUbyte4) {
                 *reinterpret_cast<uint32_t*>(pVertex + m_offsets[channel]) = PackVector(pBinormal);
             } else {
@@ -807,7 +901,7 @@ bool grcIndexBuffer::Lock() {
 bool grcIndexBuffer::Unlock() {
     if (m_bLocked) {
         if (m_pBuffer != nullptr && !rage::g_bTextureEndianDirty) {
-            D3DResource_InvalidateGpuCache(m_pBuffer->AsResource(), m_pBuffer->m_address, 0);
+            D3D_UnlockResource(m_pBuffer->AsResource(), m_pBuffer->m_address, 0);
         }
         m_bLocked = false;
     }

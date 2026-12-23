@@ -71,7 +71,7 @@ void pongPauseContext::SaveUnlocks() {
 
 /** pongPauseContext::OnUpdate @ 0x82308B68 | size: 0x1B8 */
 void pongPauseContext::OnUpdate() {
-    if (m_pHud == nullptr || g_pShell->_unk00C != GAME_STATE_PAUSE) {
+    if (m_pHud == nullptr || g_pShell->m_currentState != GAME_STATE_PAUSE) {
         return;
     }
     SaveChangedOptions();
@@ -112,7 +112,7 @@ void pongPauseContext::SaveChangedOptions() {
 
 /** pongPauseContext::OnDraw @ 0x82308D20 | size: 0x38 */
 void pongPauseContext::OnDraw() {
-    if (m_pHud != nullptr && g_pShell->_unk00C == GAME_STATE_PAUSE) {
+    if (m_pHud != nullptr && g_pShell->m_currentState == GAME_STATE_PAUSE) {
         m_pHud->Draw();
     }
 }
@@ -147,7 +147,7 @@ const char* pongPauseState::GetName() const {
 }
 
 /** pongPauseState::onCreate @ 0x823057E8. The same function as in the other states. */
-void pongPauseState::onCreate(int /*argument*/) {
+void pongPauseState::onCreate(void* /*argument*/) {
     ActivateContext(m_pContext);
 }
 

@@ -80,7 +80,6 @@ void* g_pCutSceneManager = NULL;  // @ 0x8271A824
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
 void* g_pSaveFile = NULL;  // @ 0x8271A350  a pongSaveFile
 int32_t g_pausingPlayer = -1;  // @ 0x825C478C  who opened the pause menu
-uint8_t g_unk825C5F20 = 0;  // @ 0x825C5F20
 void* g_pCtxManager = NULL;  // @ 0x8271A358
 void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C  a gdTrainingSaveData
 void* g_pAssetRootMgr = NULL;  // @ 0x8271A7CC  a gdAssetRootMgr
@@ -105,14 +104,9 @@ void* g_pBallRobot = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
 const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
-void* lbl_82606600 = NULL;  // @ 0x82606600
-TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
-uint8_t lbl_8260660D = 0;  // @ 0x8260660D
-TT_SAME_OBJECT(g_flashLoadUnk1C, lbl_8260660D);
 void* g_pLightShaftMgr = NULL;  // @ 0x82606684
 void* g_pLightGlowMgr = NULL;  // @ 0x82606688
 void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
-uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t g_num2DPasses = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
 int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
@@ -162,16 +156,6 @@ int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 
 uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
 TT_ALIGN16 float g_debugRestMatrix[16] = {0};  // @ 0x82606910
-TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
-    0, 0, 0, 0, 0, 0, 0, 8, 0, 1, 0, 0,
-    0, 0, 0, 0x0D, 0, 1, 0, 0, 0, 0, 0, 9,
-    0, 1, 0, 0, 0, 0, 0, 0x0A, 0, 1, 0, 0,
-    0, 0, 0, 0x0B, 0, 1, 0, 0, 0, 0, 0, 0x0E,
-    0, 0, 0, 0, 0, 0, 0, 0x0C, 0, 1, 0, 0,
-    0, 0, 0, 0x0F, 0, 1, 0, 0, 0, 0, 0, 0x10,
-    0, 1, 0, 0, 0, 0, 0, 0x11, 0, 1, 0, 0,
-    0, 0, 0, 0x12, 0, 0, 0, 0, 0, 0, 0, 0x13,
-};  // @ 0x825C5EC8
 TT_ALIGN16 uint32_t g_ioPads[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  rage::ioPad per controller
 TT_SAME_OBJECT(g_controllerInputs, g_ioPads);
 void* g_animState = NULL;  // @ 0x826063C4
@@ -227,10 +211,7 @@ void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 // ============================================================================
 
 void* g_pD3DDevice = NULL;       // @ 0x825EB988  the graphics device
-void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
-void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
-void* g_grcTextureDevice = NULL;  // @ 0x825EBA18
 uint32_t g_grcFormatId = 0u;  // @ 0x825E9070
 void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory without a device
 void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary

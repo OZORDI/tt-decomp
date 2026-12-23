@@ -265,12 +265,12 @@ phArchetype* phArchetype::Load(const char* name, void* bound) {
     if (fiStreamBuf* probe = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 1, true)) {
         fiStreamBuf_Close(probe);
         if (fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 0, true)) {
-            phTokenizerStorage tokenizer;
-            tokenizer.Init(name, stream);
+            rage::fiAsciiTokenizer tokenizer;
+            tokenizer.Start(name, stream);
 
             phArchetype* archetype = CreateOfType(&tokenizer);
             phGuestVCall<4>(archetype, &tokenizer, bound);
-            fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
+            fiStreamBuf_Close(stream);
             return archetype;
         }
     }

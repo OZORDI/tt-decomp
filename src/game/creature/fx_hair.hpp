@@ -19,6 +19,9 @@ struct AnimLocalBone;
 struct AnimSkeleton;
 struct ClothSimulation;
 struct pongCreature;
+namespace rage {
+struct phClothTopology;
+}
 
 /**
  * A strand of bones that follows a simulated tube of cloth. The tube consists
@@ -35,7 +38,7 @@ public:
         char           m_boneName[4]; // +0x10  as long as it needs to be
     };
 
-    /** For an object that was loaded as a resource. Not decompiled. @ 0x820FEB38 */
+    /** For an object that was loaded as a resource. @ 0x820FEB38 */
     explicit fxHair(const rage::ResourceMap& map);
     ~fxHair() override;  // [0] @ 0x820FEAE8 (body 0x820FEE58)
 
@@ -61,7 +64,7 @@ public:
     phMat44            m_turnedRootMatrix;    // +0xC0  of the first bone, as Update leaves it
     phMat44            m_turnedParentMatrix;  // +0x100
     ClothSimulation*   m_simulation;          // +0x140
-    const void*        m_topology;            // +0x144  rage::phClothTopology of the simulation
+    rage::phClothTopology* m_topology;        // +0x144  of the simulation
     float              m_turnScale;           // +0x148
     float              m_turnAbsoluteScale;   // +0x14C
     float              m_turnOffset;          // +0x150

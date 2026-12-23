@@ -30,20 +30,16 @@
 #include "hud_internal.hpp"
 #include "portraits.hpp"
 #include "rage/swf_internal.hpp"
+#include "xam/xapi.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern int g_loadingScreenVersion;              // @ 0x8260651C  "LoadingScreen" in versions.xml
-extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
-extern "C" void pg_SleepYield(int milliseconds);                    // @ 0x82566C80
 extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
-extern "C" void phMaterialMgrImpl_UpdateActive(void* contexts);     // @ 0x8222AE20  updates the overlays
-extern void ControllerRecords_Update(ControllerRecords* records);   // @ 0x821E0B00
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
-extern "C" void rage_render_default(void);      // @ 0x822C08D8
 
 /** Members of the render state object at 0x826063C8. */
 struct RenderStateView {
@@ -328,7 +324,7 @@ void hudLoadingScreen::DrawPortraits() {
 /** hudLoadingScreen::Update @ 0x8231C748 | size: 0x270 */
 void hudLoadingScreen::Update() {
     UpdatePortraits();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     UpdateControllerScreen();
 
     FlashLock lock(this);
@@ -363,7 +359,7 @@ void hudLoadingScreen::Update() {
         break;
     }
 
-    if (g_pShell->_unk00C == GAME_STATE_LOADING) {
+    if (g_pShell->m_currentState == GAME_STATE_LOADING) {
         UpdatePanels();
     }
 
@@ -415,7 +411,7 @@ void hudLoadingScreen::UpdateThread() {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
     }
     SinglesNetworkClient_TickAll();
-    ControllerRecords_Update(g_pInputDataMgr);
+    g_pInputDataMgr->Update();
     {
         FlashLock lock(this);
         g_pSwfInput->Update();
@@ -429,12 +425,12 @@ void hudLoadingScreen::UpdateThread() {
     hudFlashBase::Advance(1.0f / g_pShell->m_fRefreshRate);
     UpdateControllerScreen();
     UpdatePanels();
-    phMaterialMgrImpl_UpdateActive(GetContextManager());
+    GetContextManager()->UpdateOverlays();
 }
 
 /** hudLoadingScreen::DrawThread @ 0x8231CB78 | size: 0xE0 */
 void hudLoadingScreen::DrawThread() {
-    rage_render_default();
+    pongShell::NextFrame();
     grcDevice_BeginFrame();
     static_cast<RenderStateView*>(g_phShadowState)->m_pGammaControl->Update();
     grcClear(true, kBlack, true, 1.0f, 0);
@@ -489,7 +485,7 @@ void hudLoadingScreen::PostReady(bool wait) {
     }
     PostGameMessage(kMessageLocalPlayerReady, 0x40, 0, nullptr);
     if (wait) {
-        pg_SleepYield(g_pAudioTuning->m_loadFinishedDelay);
+        Sleep(g_pAudioTuning->m_loadFinishedDelay);
     }
     m_bReadyPosted = true;
 }
@@ -589,13 +585,13 @@ void hudTrainingLoadScreen::OnEnter() {
 /** hudTrainingLoadScreen::Update @ 0x8231E990 | size: 0x50 */
 void hudTrainingLoadScreen::Update() {
     UpdatePortraits();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 }
 
 /** hudTrainingLoadScreen::RunFrame @ 0x8231EA20 | size: 0x98 */
 void hudTrainingLoadScreen::RunFrame() {
     UpdateThread();
-    rage_render_default();
+    pongShell::NextFrame();
     grcDevice_BeginFrame();
     grcClear(true, kBlack, true, 1.0f, 0);
     if (m_bDrawPortraits) {

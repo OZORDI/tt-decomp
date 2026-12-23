@@ -51,3 +51,21 @@ private:
     void Rehash(int bucketCount);                                   // @ 0x82177240
     void DestroyNode(Node* node);
 };
+
+/**
+ * A map that can be in a list, which is how the program finds the maps that
+ * exist from the start when it ends. A map from Create is in no list.
+ */
+class atListedStringMap : public atStringMap {
+public:
+    /**
+     * A new map on the heap. `poolSize` and `maxKeyLength` are not used: the
+     * map allocates its nodes. The map itself comes from the heap that its
+     * nodes will come from. @ 0x821764E0
+     */
+    static atListedStringMap* Create(int bucketCount, int poolSize, int maxKeyLength, bool usesCurrentHeap);
+    /** Takes a map out of the list, if it is there, and deletes it. @ 0x820C88D8 */
+    static void Destroy(atListedStringMap* map);
+
+    atListedStringMap* m_pNext = nullptr;   // +0x14
+};

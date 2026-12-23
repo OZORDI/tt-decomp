@@ -7,6 +7,7 @@
  * The drawing itself is in hud_flash_draw.cpp.
  */
 
+#include "flash_setup.hpp"
 #include "hud_internal.hpp"
 
 #include <cstdio>
@@ -16,7 +17,6 @@
 #include "../game/match/pong_overlays.hpp"
 #include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
-#include "../game/pong_render.hpp"
 #include "../graphics/grc_texture.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
@@ -29,7 +29,6 @@ extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash
 
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
-extern uint8_t g_flashLoadUnk1C;                                                // @ 0x8260660D
 extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
 extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814
 extern rage::swfFILE* g_pSwfFile;                                               // @ 0x82602838
@@ -46,7 +45,7 @@ FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t stri
       m_symbolCount(poolCount),
       m_objectCount(poolCount),
       m_stringBytes(stringBytes),
-      m_unk1C(0) {
+      m_bWrapTextures(false) {
     m_name.Set(name);
 }
 
@@ -141,7 +140,7 @@ void hudFlashBase::Load(int resourceVersion) {
         char builtPath[0x80];
         char resourcePath[0x100];
 
-        g_flashLoadUnk1C = m_pMovieInfo->m_unk1C;
+        g_bWrapFlashTextures = m_pMovieInfo->m_bWrapTextures;
 
         fiAssetManager_PushFolder(&g_assetManager, "$/flash");
         // The built path is not used afterwards; the load below has its own.
@@ -244,7 +243,7 @@ rage::swfFILE* hudFlashBase::GetMovieFile() {
 
 /** hudFlashBase::LockFlash @ 0x822EB2A8 | size: 0x78 */
 bool hudFlashBase::LockFlash() {
-    renderThread* const thread = GetRenderThread();
+    pongRenderThread* const thread = GetRenderThread();
     if (thread == nullptr || g_bNetworkDebugFlag) {
         return false;
     }
@@ -256,7 +255,7 @@ bool hudFlashBase::LockFlash() {
 
 /** hudFlashBase::UnlockFlash @ 0x822EB320 | size: 0x60 */
 void hudFlashBase::UnlockFlash() {
-    renderThread* const thread = GetRenderThread();
+    pongRenderThread* const thread = GetRenderThread();
     if (thread == nullptr || !g_bNetworkDebugFlag) {
         return;
     }
