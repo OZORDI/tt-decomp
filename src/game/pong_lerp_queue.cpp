@@ -6,6 +6,7 @@
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -266,7 +267,7 @@ pongLerpEntry* pongLerpQueue::Sample(float time) {
  * match clock and more than one frame is left until the start; else clears it.
  */
 void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
-    const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
+    const float timeLeft = state->m_snapshot.m_time - static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
     if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
         state->m_flags |= 0x02;
     else
@@ -546,7 +547,7 @@ void pongLerpWords_InsertByTime(pongLerpWordRing* ring, const pongLerpWords* ent
  * the state is then not ready and +0x6C of the clip is not 1, the window is
  * laid again from the time of the state's own object at +0x10.
  */
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
+void pongLerpQueue_ProcessLargeUpdate(const pcrSwingSolver* owner, SwingPlan* state,
                                       const pcrSwingSet* clip,
                                       const pongLerpEntry* snapshot, float delay,
                                       float compareLeft, float compareRight) {
@@ -569,7 +570,7 @@ void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
         state->m_blendEndFrame = static_cast<int16_t>(clipFrame() + clip->m_blendEndFrameDelta - 1);
         state->m_unk12C = delay;
 
-        const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
+        const float timeLeft = state->m_snapshot.m_time - static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
         state->m_timeUntilStart =
             -__builtin_fmaf(static_cast<float>(start), kFrameTime, -timeLeft) - delay;
     };
@@ -578,7 +579,7 @@ void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
     state->m_contactPosition = snapshot->m_position;
     layWindow(static_cast<int32_t>(clip->m_blendOutFrameDelta) + clipFrame() - 1);
 
-    const float score = g_inputScoreByPlayer[FieldAt<int32_t>(owner, 0x190)];
+    const float score = g_inputScoreByPlayer[owner->m_playerIndex];
     pongLerpQueue_UpdateFlags(state, std::fabs(score) < kScoreThreshold ? clip->m_maxStartToContactTime
                                                                         : clip->m_farMaxStartToContactTime);
     state->m_hitZone = static_cast<uint8_t>(clip->m_hitZone);

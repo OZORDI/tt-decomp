@@ -844,7 +844,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
         candidate.Clear();
         if (set->m_space->FindForPoint(&position, &candidate, &distanceSquared,
                                        &areaLower, &areaUpper, set->IsNotOverTable())) {
-            pongLerpQueue_ProcessLargeUpdate(reinterpret_cast<pongPlayer*>(this), &candidate, set,
+            pongLerpQueue_ProcessLargeUpdate(this, &candidate, set,
                                              &samples[0], strength, distanceSquared, limit);
             if (isAcceptable()) {
                 plan->CopyFrom(candidate);
@@ -869,7 +869,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
                                            &areaLower, &areaUpper, avoidTable))
                 continue;  // the original keeps the previous end of the step here
 
-            pongLerpQueue_ProcessLargeUpdate(reinterpret_cast<pongPlayer*>(this), &candidate, set,
+            pongLerpQueue_ProcessLargeUpdate(this, &candidate, set,
                                              &samples[i + 1], strength, distanceSquared, limit);
             if ((!plan->HasSnapshot() || candidate.IsBetterThan(plan)) && isAcceptable()) {
                 plan->CopyFrom(candidate);
