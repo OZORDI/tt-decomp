@@ -10,6 +10,7 @@
  */
 #pragma once
 
+#include "rage/network/net_message_type.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -78,49 +79,6 @@ struct NetMessagePool {
         m_firstFree = index;
         ++m_freeCount;
     }
-};
-
-/**
- * Registration record of a message class, or of another kind of message of the
- * online services. A record without a number gets one from the registry.
- */
-struct netMessageType {
-    static constexpr int32_t kNoId = -1;
-
-    explicit netMessageType(const char* name);   // links the record, 0x8257F628 and others
-
-    int32_t         m_id = kNoId;   // +0x00  also the header value of the message
-    const char*     m_name;         // +0x04
-    netMessageType* m_next;         // +0x08
-};
-
-// Messages of the connection manager; their classes are not part of this code.
-extern netMessageType g_netNotifyDropMessageType;   // @ 0x825D1CA4
-extern netMessageType g_netNotifyConnectFailedMessageType;   // @ 0x825D1CB0
-extern netMessageType g_netNotifyOpenMessageType;   // @ 0x825D1CBC
-extern netMessageType g_netNotifyCloseMessageType;  // @ 0x825D1CC8
-extern netMessageType g_netNotifyKillMessageType;   // @ 0x825D1CD4
-extern netMessageType g_netNotifyAckMessageType;    // @ 0x825D1CE0
-
-/** All message types of the game. One object, @ 0x8271A860. */
-class netMessageTypeRegistry {
-public:
-    static constexpr int kNotFound = -1;
-
-    static netMessageTypeRegistry& Get();   // @ 0x82238D60
-
-    void Register(netMessageType* type);    // inlined in the original
-    void AssignIds();                       // @ 0x82238B80
-    /** Position of a type in m_ppSorted, kNotFound if there is no such id. @ 0x82238CC0 */
-    int  FindIndex(uint32_t id) const;
-
-    netMessageType** m_ppSorted = nullptr;  // +0x00  records without a fixed id come first
-    uint16_t         m_count = 0;           // +0x04  size of m_ppSorted
-    uint16_t         m_capacity = 0;        // +0x06
-    netMessageType*  m_pFirst = nullptr;    // +0x08
-    int32_t          m_numberedCount = 0;   // +0x0C  records that get their id from AssignIds
-    uint32_t         m_firstId = 0;         // +0x10
-    uint32_t         m_lastId = 0;          // +0x14
 };
 
 /**

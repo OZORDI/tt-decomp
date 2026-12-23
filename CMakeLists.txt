@@ -168,6 +168,7 @@ set(SOURCES
     src/rage/parser/par_tree.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
+    src/rage/network/hsm.cpp
     src/rage/network/netBBAllocator.cpp
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp

@@ -16,8 +16,11 @@ netMessageTypeRegistry& netMessageTypeRegistry::Get() {
     return s_registry;
 }
 
-netMessageType::netMessageType(const char* name) : m_name(name) {
-    netMessageTypeRegistry::Get().Register(this);
+netMessageType::netMessageType(const char* name)
+    : netMessageType(name, netMessageTypeRegistry::Get()) {}
+
+netMessageType::netMessageType(const char* name, netMessageTypeRegistry& registry) : m_name(name) {
+    registry.Register(this);
 }
 
 netMessageType g_netNotifyDropMessageType{"netNotifyDropMessage"};   // linked @ 0x82583348
