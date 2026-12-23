@@ -240,7 +240,7 @@ struct fragCacheEntry {
     fragState       m_state;               // +0x1C8
     uint8_t         m_unk204[0x0C];        // +0x204
 
-    static fragCacheEntry* Construct(void* memory);  // @ 0x82126F60
+    fragCacheEntry();  // @ 0x82126F60
 
     fragListLinks* GetLinks() { return &m_links; }
     fragInst* Inst() const { return phGuestPtr<fragInst>(m_pInst); }

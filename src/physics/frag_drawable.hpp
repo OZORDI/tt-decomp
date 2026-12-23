@@ -36,7 +36,7 @@ public:
     /** 64 bytes in the original. */
     struct Node {
         /** @ 0x821257F0 */
-        Node(const char* name, const fragLocator& locator);
+        Node(const ConstString& name, const fragLocator& locator);
         /** For a node in a resource, with all nodes below it. */
         explicit Node(const grcResourceMap& map);
 
@@ -54,9 +54,9 @@ public:
     fragLocatorMap& operator=(const fragLocatorMap&) = delete;
 
     /** Null without a locator of this name. *pParent, if wanted, gets the last node on the way. @ 0x821259A8 */
-    Node* Find(const char* name, Node** pParent) const;
+    Node* Find(const ConstString& name, Node** pParent) const;
     /** False if there is one of this name already. @ 0x82125688 */
-    bool Insert(const char* name, const fragLocator& locator);
+    bool Insert(const ConstString& name, const fragLocator& locator);
     /** Takes a node out of the tree without deleting it. @ 0x82125DC0 */
     void Remove(Node* pNode);
     /** Deletes all nodes. m_pRoot and m_count are 0 then. @ 0x82125878 */

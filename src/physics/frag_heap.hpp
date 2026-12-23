@@ -9,6 +9,7 @@
 
 #include "ph_field_access.hpp"
 #include "ph_bound_layout.hpp"
+#include "rage/data/resource_map.hpp"
 
 namespace rage {
 
@@ -25,6 +26,14 @@ template <class Entry> struct fragList {
 };
 
 struct fragListLinks {
+    /** Also for an entry in a resource, where they are placed first. */
+    fragListLinks() {
+        snListNode_Init(&m_pNext);
+        snListNode_Init(&m_pPrevious);
+        m_pPrevious = 0;
+        m_pNext = 0;
+    }
+
     uint32_t m_pNext;      // +0x00
     uint32_t m_pPrevious;  // +0x04
 };

@@ -31,7 +31,7 @@ public:
     bool CanBeHit() const override { return false; }  // [7] shared
 
     uint8_t  m_unk08[8];         // +0x08
-    phVec4   m_lastTarget;       // +0x10
+    alignas(16) phVec4 m_lastTarget;    // +0x10
     phVec4   m_attachPoint;      // +0x20  in the instance
     phVec4   m_target;           // +0x30
     float    m_stiffness;        // +0x40

@@ -126,7 +126,7 @@ public:
     float    m_sleepDistance;        // +0xC8
     float    m_sleepSpeed;           // +0xCC
     bool     m_isAsleep;             // +0xD0
-    phVec4   m_instanceOffset;       // +0xE0 — position of the instance at Init
+    alignas(16) phVec4 m_instanceOffset;    // +0xE0 — position of the instance at Init
     int32_t  m_freeEdge;             // +0xF0 — first of the unused ones
     int32_t  m_freeVertex;           // +0xF4
     int32_t  m_restFreeEdge;         // +0xF8

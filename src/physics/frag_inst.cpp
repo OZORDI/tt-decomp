@@ -97,12 +97,12 @@ void Matrix_FromEulersZYX(phMat44* matrix, const phVec4* eulers) {
 fragInst::fragInst() {
     m_flags = 0;
     m_pCacheEntry = 0;
-    m_links.m_pPrevious = 0;
-    m_links.m_pNext = 0;
     m_viewCentre.x = 0.0f;
     m_viewCentre.y = 0.0f;
     m_viewCentre.z = 0.0f;
     m_viewRadius = 0.0f;
+    snListNode_Init(&m_pType);
+    snListNode_Init(&m_pTypeStub);
     m_cacheKey = 0;
 
     const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
@@ -122,10 +122,6 @@ fragInst::fragInst() {
 fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_flags = 0;
     m_pCacheEntry = 0;
-    snListNode_Init(&m_links.m_pPrevious);
-    snListNode_Init(&m_links.m_pNext);
-    m_links.m_pNext = 0;
-    m_links.m_pPrevious = 0;
     m_viewCentre.x = 0.0f;
     m_viewCentre.y = 0.0f;
     m_viewCentre.z = 0.0f;
