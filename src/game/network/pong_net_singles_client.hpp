@@ -49,7 +49,7 @@ public:
     uint32_t GetEventGroups() const override { return 0x97; }  // [4] @ 0x82392310
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x82392318
     int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x82394268
-    void vfn_9() override;                                     // [9] @ 0x823941D0, asks for the loading state
+    void QueryLoadingState() override;                         // [9] @ 0x823941D0, the next Update sends the query
     bool Start(gmLogic* logic, int state) override;       // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
     virtual bool OnDataEvent(const pongGameEvent& event);

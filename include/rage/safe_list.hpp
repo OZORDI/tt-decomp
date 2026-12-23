@@ -18,7 +18,9 @@
  *   snConnectionManager::MessageHandler    vtables 0x82071F30 and 0x82071F3C, destructors 0x823DB978 and
  *                                          0x823DB9D8, body 0x823DB8A8
  *
- * Those of the notifiers are listed in rl_notifier.hpp.
+ *   the notifier of rlGamer                vtables 0x820668EC and 0x820668F8, body of the destructors 0x82369D68
+ *
+ * The others of the notifiers are listed in rl_notifier.hpp.
  */
 #pragma once
 

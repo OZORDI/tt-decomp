@@ -73,6 +73,28 @@ int OtherPlayerIndex() {
     return g_pLiveManager->IsLocalGamerWatching() ? (IsMatchHost() ? kSecondPlayer : kFirstPlayer) : GetOpponentIndex();
 }
 
+/** Writes the result of the match for one of the players. Inlined twice in WriteStats. */
+void WriteResult(Gamer* gamer, bool hasWon) {
+    const bool hasQuit = gamer->m_sessions[kMatchSession].m_hasQuit;
+    if (!hasWon && hasQuit) {
+        nop_8240E6D0("WriteStats - %s is also a quitter!", gamer->GetName());
+    }
+
+    ExhibitionStatsFor<live::kExhibitionYearWins> yearWins;
+    ExhibitionStatsFor<live::kExhibitionYearLosses> yearLosses;
+    ExhibitionStatsFor<live::kExhibitionYearQuits> yearQuits;
+    ExhibitionStatsFor<live::kExhibitionWeekWins> weekWins;
+    ExhibitionStatsFor<live::kExhibitionWeekLosses> weekLosses;
+    ExhibitionStatsFor<live::kExhibitionWeekQuits> weekQuits;
+    yearWins.Set(hasWon, GetYearWinPercentage(*gamer, hasWon), hasQuit);
+    yearLosses.Set(hasWon, GetYearWinPercentage(*gamer, hasWon), hasQuit);
+    weekWins.Set(hasWon, GetWeekWinPercentage(*gamer, hasWon), hasQuit);
+    weekLosses.Set(hasWon, GetWeekWinPercentage(*gamer, hasWon), hasQuit);
+    weekQuits.Set(hasWon, GetWeekWinPercentage(*gamer, hasWon), hasQuit);
+    yearQuits.Set(hasWon, GetYearWinPercentage(*gamer, hasWon), hasQuit);
+    WriteRows(gamer, {&yearWins, &yearLosses, &yearQuits, &weekWins, &weekLosses, &weekQuits});
+}
+
 } // namespace
 
 PongNetExhibitionCoordinator::PongNetExhibitionCoordinator() {
@@ -371,11 +393,13 @@ void PongNetExhibitionCoordinator::WriteStats() {
         nop_8240E6D0("WriteStats -- done, user is offline, can't end or write stats");
         return;
     }
-    const auto write = [](int index, bool isWinner) {
-        Gamer* gamer = g_pLiveManager->IsKnownPlayer(kMatchSession, index) ? g_pLiveManager->GetSessionGamer(kMatchSession, index) : nullptr;
+    const auto write = [](int player, bool hasWon) {
+        Gamer* const gamer = g_pLiveManager->IsKnownPlayer(kMatchSession, player)
+                                 ? g_pLiveManager->GetSessionGamer(kMatchSession, player)
+                                 : nullptr;
         if (gamer != nullptr) {
-            nop_8240E6D0("WriteStats - writing %s stats for (%s)", isWinner ? "winner" : "loser", gamer->GetName());
-            WriteExhibitionResult(gamer, isWinner, gamer->m_sessions[0].m_hasQuit);
+            nop_8240E6D0("WriteStats - writing %s stats for (%s)", hasWon ? "winner" : "loser", gamer->GetName());
+            WriteResult(gamer, hasWon);
         }
     };
     write(m_loser, false);

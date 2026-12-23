@@ -55,9 +55,7 @@ public:
     virtual void ClearData();                               // [12] @ 0x82349510
 
     gdCSActionData* m_pActionData = nullptr;    // +0x04
-    pongCSAction**  m_ppChildren = nullptr;     // +0x08
-    uint16_t        m_childCount = 0;           // +0x0C
-    uint16_t        m_childCapacity = 0;        // +0x0E
+    xmlArray<pongCSAction*> m_children;         // +0x08
 };
 
 /**

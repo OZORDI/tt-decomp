@@ -128,8 +128,8 @@ const char* gdVibActuator::GetTypeName() const {
 
 /** gdVibActuator::GetMagnitude @ 0x8220E9A8 | size: 0x128 */
 float gdVibActuator::GetMagnitude(float time) const {
-    const int count = static_cast<int16_t>(m_samples.m_count);
-    if (count <= 0 || !(time < m_samples[count - 1]->m_time)) {
+    const int count = m_samples.m_count;
+    if (count == 0 || !(time < m_samples[count - 1]->m_time)) {
         return 0.0f;
     }
     int next = -1;
@@ -196,7 +196,7 @@ void gdVibEvent::PostLoadProperties() {
     }
 
     const xmlArray<gdVibEffect*>& effects = g_pVibMgr->m_effects;
-    const int count = static_cast<int16_t>(effects.m_count);
+    const int count = effects.m_count;
     int index = 0;
     while (index < count && strcmp(m_pEffectName, effects[index]->m_pName) != 0) {
         ++index;
@@ -341,8 +341,6 @@ gdVibMgr::~gdVibMgr() {
     for (gdVibrator* vibrator : m_pVibrators) {
         delete vibrator;
     }
-    delete[] m_effects.m_pData;
-    m_effects.m_pData = nullptr;
 }
 
 /** gdVibMgr::AddNodeTypes @ 0x8220F0A8 | size: 0x160 */

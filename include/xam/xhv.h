@@ -3,7 +3,8 @@
  * Rockstar Presents Table Tennis
  *
  * An engine records the headsets of this console and plays what the gamers on
- * other consoles say. The host has no voice chat: XHVCreateEngine fails there.
+ * other consoles say. The host has no voice chat: its engine finds no headset and
+ * plays nothing.
  */
 
 #pragma once

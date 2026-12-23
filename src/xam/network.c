@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
@@ -240,8 +241,16 @@ int NetDll_bind(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length)
     if (!IsAddressLength(length)) {
         return -1;
     }
-    const struct sockaddr_in host = ToHostAddress(name);
-    return bind(s, (const struct sockaddr*)&host, sizeof(host));
+    struct sockaddr_in host = ToHostAddress(name);
+    int result = bind(s, (const struct sockaddr*)&host, sizeof(host));
+    if (result != 0 && errno == EADDRINUSE && host.sin_port != 0) {
+        /* On the console the ports belong to the game alone, and it does not expect this to fail. */
+        fprintf(stderr, "[host] port %u belongs to another program: a free port is used, "
+                        "other computers will not find this game\n", (unsigned)ntohs(host.sin_port));
+        host.sin_port = 0;
+        result = bind(s, (const struct sockaddr*)&host, sizeof(host));
+    }
+    return result;
 }
 
 int NetDll_connect(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length)

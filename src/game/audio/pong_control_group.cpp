@@ -8,6 +8,7 @@
 
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "game/camera/inline_cinematics.hpp"
 #include "rage/sys_param.hpp"
 
 extern "C" float g_cm_frameTime;     // @ 0x825CAEC0
@@ -32,11 +33,6 @@ bool  s_isFocusActive = false;  // @ 0x82606485
 float s_focus = 0.0f;      // @ 0x82606488  0 to 1
 
 constexpr float kFadeStep = 0.001f;  // @ 0x8202D168
-
-struct InlineCinematicsView {
-    uint8_t m_unk00[0xF8];
-    int32_t m_unkF8;     // +0xF8
-};
 
 bool IsMixFixed() {
     return g_optionNoDynMix.IsSet();
@@ -150,7 +146,10 @@ float pongControlGroup::GetEffectVolume() const {
  * In slow motion most groups are silent, and the callouts have full reverb and little direct sound.
  */
 void pongControlGroup::RequestSlowMotionFades() {
-    if (static_cast<const InlineCinematicsView*>(g_pInlineCinematics)->m_unkF8 >= 2 || !g_audIsSlowMotion) {
+    // Unsigned: without a scene the type is -1, and nothing is requested either.
+    const auto scene = static_cast<uint32_t>(
+        static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->m_camera.m_request.m_type);
+    if (scene >= 2 || !g_audIsSlowMotion) {
         return;
     }
     const float rate = g_pAudioTuning->m_slowMotionFadeRate;
