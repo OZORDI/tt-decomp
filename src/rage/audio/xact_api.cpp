@@ -2,9 +2,11 @@
  * xact_api.cpp — the C functions of XACT, which call the one engine object
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Part of Microsoft's library. The engine itself is not decompiled.
+ * Part of Microsoft's library. The engine is xact::Engine of msg_xact.hpp; here only its virtual functions matter.
  */
 #include "xact2_types.hpp"
+
+#include "game/network/msg_xact.hpp"
 
 namespace rage {
 
@@ -28,8 +30,6 @@ struct xactEngine {
     virtual int32_t  SetCategoryVolume(uint16_t category, float volume) = 0;  // [12]
     virtual int32_t  PauseCategory(uint16_t category, bool pause) = 0;        // [13]
 };
-
-extern xactEngine* CreateXactEngine(void* memory);  // constructor @ 0x82449000, not decompiled
 
 static xactEngine* s_pEngine = nullptr;  // @ 0x825E7864
 
@@ -82,7 +82,9 @@ int32_t xactDoWork() {
 int32_t xactCreateEngine(uint32_t /*flags*/, xactEngine** engine) {
     if (s_pEngine == nullptr) {
         void* pMemory = ::operator new(kEngineSize);
-        s_pEngine = pMemory != nullptr ? CreateXactEngine(pMemory) : nullptr;
+        s_pEngine = pMemory != nullptr
+                        ? reinterpret_cast<xactEngine*>(static_cast<xact::Engine*>(pMemory)->Construct())
+                        : nullptr;
         if (s_pEngine == nullptr) {
             return kOutOfMemory;
         }

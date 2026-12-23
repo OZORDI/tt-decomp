@@ -354,7 +354,8 @@ void     D3DDevice_ReleaseBuffers(D3DDevice* pDevice);                          
 int32_t  D3DDevice_ApplyPresentParameters(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pParameters);  // @ 0x82366530
 void*    D3D_Allocate(uint32_t size, uint32_t alignment);                                  // @ 0x82359A98
 int32_t  D3DDevice_Construct(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pParameters);  // @ 0x82366A30
-void     D3DDevice_Destroy(D3DDevice* pDevice);                                            // @ 0x8235EAD8
+uint32_t D3DDevice_Release(D3DDevice* pDevice);  // @ 0x8235EAD8, returns the number of users that are left
+void     D3DDevice_Present(D3DDevice* pDevice);  // @ 0x8235BDC0
 void     D3DDevice_Shutdown(D3DDevice* pDevice);                                           // @ 0x82366CA0
 void     D3DDevice_BlockOnFence(D3DDevice* pDevice, const uint32_t* pFence);               // @ 0x8235AA78
 void     XGTileTextureLevel(uint32_t width, uint32_t height, uint32_t level, uint32_t gpuFormat, uint32_t flags,

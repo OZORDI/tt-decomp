@@ -42,7 +42,7 @@ uint16_t SoundBank::GetCueIndex(const char* name) {
         return kInvalidIndex;
     }
     const auto* hashTable = CallSlot<const uint16_t*>(this, kSlotGetCueHashTable);
-    uint16_t entryIndex = hashTable[HashName(name, GetHeader(this)->m_nameHashSize)];
+    uint16_t entryIndex = hashTable[m_pEngine->HashName(name, GetHeader(this)->m_nameHashSize)];
     while (entryIndex != kInvalidIndex) {
         auto* entry = CallSlot<NameEntry*>(this, kSlotGetCueNameEntry, entryIndex);
         if (NamesEqual(name, CallSlot<const char*>(this, kSlotGetCueName, entry->m_nameOffset))) {
@@ -76,8 +76,8 @@ Result SoundBank::Play(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result)
         return kInvalidUsage;
     }
     const auto* data = CallSlot<const CueData*>(this, kSlotGetCueData, cueIndex);
-    if ((data->m_flags & kCueLimitActive) != 0 && data->m_instanceLimit != 0xFF &&
-        m_pInstanceCounts[cueIndex] >= data->m_instanceLimit && (data->m_limitFlags & 0x38) == 0) {
+    if ((data->m_flags & kCueLimitActive) != 0 && data->m_limit.m_limit != kUnlimited &&
+        m_pInstanceCounts[cueIndex] >= data->m_limit.m_limit && data->m_limit.Behavior() == kLimitFail) {
         return kInstanceLimit;
     }
 
@@ -101,7 +101,7 @@ Result SoundBank::Play(uint16_t cueIndex, uint32_t flags, GuestPtr<Cue>* result)
 /** SoundBank::Stop @ 0x8244FE80 | size: 0x68 */
 Result SoundBank::Stop(uint16_t cueIndex, uint32_t flags) {
     EngineLock lock(m_pEngine);
-    return RtlEnterCriticalSection_A158_h(m_pEngine, this, cueIndex, flags & kStopImmediate, 0);
+    return m_pEngine->StopCues(this, cueIndex, flags & kStopImmediate, 0);
 }
 
 /** SoundBank::Destroy @ 0x8244F9E8 | size: 0xBC */
@@ -240,6 +240,19 @@ void SoundBankObserver_OnWaveBankDestroyed(void* observer, void* source) {
 }
 
 // ── destruction ─────────────────────────────────────────────────────────────
+
+/** SoundBank::ForgetWaveBank @ 0x82450128 | size: 0xA8 (was atSingleton_0128_wrh) */
+void SoundBank::ForgetWaveBank(const WaveBank* bank) {
+    if (m_pWaveBanks == nullptr) {
+        return;
+    }
+    for (uint16_t i = 0; i < GetHeader(this)->m_waveBankCount; ++i) {
+        if (m_pWaveBanks[i] == bank) {
+            m_pWaveBanks[i] = nullptr;
+            return;
+        }
+    }
+}
 
 /** SoundBank::DestroyBase @ 0x8244F8B8 | size: 0x12C */
 void SoundBank::DestroyBase() {

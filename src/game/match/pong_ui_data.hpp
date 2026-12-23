@@ -5,6 +5,10 @@
  * creditsData, creditsSettings, frontendData and dialogData all derive from
  * rage::xmlNodeStruct: the XML reader creates one object per element, asks it
  * to register its fields, fills them in and then calls the "loaded" hooks.
+ *
+ * The functions which create the nodes are copies of the template
+ * XmlTree::AddNodeType: fontData @ 0x8231F208, cellData @ 0x8231F2B8,
+ * creditsData @ 0x8231F368 and creditsSettings @ 0x8231F418.
  */
 #pragma once
 
