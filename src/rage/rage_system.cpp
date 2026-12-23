@@ -319,40 +319,6 @@ extern "C" {
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// atArray_ClearOwned20 @ 0x82125D60 | size: 0x60
-//
-// Clears a 24-byte atArray-like structure with an ownership byte at +20.
-// Like atPoolBase (at_pool.cpp) but with wider layout (includes
-// additional uint32 fields at +4, +8, and +16).
-//
-// Layout:
-//   +0:  data pointer
-//   +4:  (uint32_t) field1
-//   +8:  (uint32_t) field2
-//   +16: (uint32_t) field3
-//   +20: (uint8_t) ownership flags (bit 7 = owns data)
-// ─────────────────────────────────────────────────────────────────────────────
-void atArray_ClearOwned20(void* obj) {
-    uint8_t flags = *(uint8_t*)((uint8_t*)obj + 20);
-
-    // Check if ownership bit (any of bits 1-7) is set
-    if ((flags & 0x80) != 0) {
-        void* data = *(void**)obj;
-        rage_free(data);
-    }
-
-    // Preserve only the low 7 bits of flags
-    uint8_t preservedFlags = *(uint8_t*)((uint8_t*)obj + 20) & 0x7F;
-
-    // Clear all fields
-    *(void**)obj = nullptr;
-    *(uint32_t*)((uint8_t*)obj + 4) = 0;
-    *(uint32_t*)((uint8_t*)obj + 8) = 0;
-    *(uint32_t*)((uint8_t*)obj + 16) = 0;
-    *(uint8_t*)((uint8_t*)obj + 20) = preservedFlags;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // cmOperator_Assign @ 0x82126A30 | size: 0x5C
 //
 // Assignment operator for a cmOperator object. If the source and destination

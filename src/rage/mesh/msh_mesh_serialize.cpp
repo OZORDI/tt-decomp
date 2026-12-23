@@ -217,7 +217,7 @@ void mshPrimitive::Serialize(mshSerializer& s) {
 /**
  * grcMeshBinding::Serialize @ 0x82131D10 | size: 0x108
  *
- * Four weights, each with a bone behind it unless it is 0.
+ * Up to four weights, each with a bone behind it. A weight of 0 ends the list.
  */
 void grcMeshBinding::Serialize(mshSerializer& s) {
     if (!s.m_bWriting) {
@@ -229,7 +229,7 @@ void grcMeshBinding::Serialize(mshSerializer& s) {
     for (int i = 0; i < 4; ++i) {
         s.Value(m_weights[i]);
         if (m_weights[i] == 0.0f) {
-            continue;
+            return;
         }
         if (s.m_tokenizer.IsBinary()) {
             uint8_t index = static_cast<uint8_t>(m_indices[i]);

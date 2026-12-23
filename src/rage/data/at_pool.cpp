@@ -45,4 +45,16 @@ atPoolBase::~atPoolBase() {
     m_bOwnsMemory = 0;
 }
 
+/** atLargePool::~atLargePool @ 0x82125D60 (was rage_5D60) | size: 0x60 */
+atLargePool::~atLargePool() {
+    if (m_bOwnsMemory) {
+        ::operator delete(m_pMemory);
+    }
+    m_pMemory = nullptr;
+    m_capacity = 0;
+    m_freeCount = 0;
+    m_pFirstFree = nullptr;
+    m_bOwnsMemory = 0;
+}
+
 }  // namespace rage

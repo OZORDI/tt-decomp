@@ -8,6 +8,7 @@
 #include "ph_material_mgr.hpp"
 #include "ph_tokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/fiDevice.hpp"
 
 extern "C" {
 void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88
@@ -20,7 +21,6 @@ void     atHashMap_Rehash(void* map, uint16_t bucketCount);       // @ 0x8241D94
 uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);        // @ 0x8223A710
 /** Returns the new entry, which begins with the address of its copy of the key. */
 void*    atHashMap_InsertPointer(void* map, const char* key, const uint32_t* value);  // @ 0x821E7550
-void*    fiDevice_GetDevice(const char* path, int isReadOnly);    // @ 0x822E12A0
 int      _stricmp(const char* left, const char* right);           // @ 0x82433A40
 }
 
@@ -406,7 +406,7 @@ void phMaterialMgrImpl_LoadAll(void* self, int extraCount) {
         return;
     }
 
-    void* const device = fiDevice_GetDevice(folder, 1);
+    fiDevice* const device = fiDevice::GetDevice(folder, true);
     FolderEntry entry;
     int32_t search = -1;
     if (device != nullptr) {

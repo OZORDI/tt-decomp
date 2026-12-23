@@ -61,7 +61,7 @@ struct TurnAxes {
 };
 
 bool GetTurnAxes(const fragBoneLayout* bone, TurnAxes* axes) {
-    return util_84E0(bone, &axes->x, &axes->y, &axes->z);
+    return fragBone_GetTurnAxes(bone, &axes->x, &axes->y, &axes->z);
 }
 
 /** Angular inertia of a point mass at `offset`. */
@@ -126,8 +126,7 @@ BodyBuilder::BodyBuilder(fragCacheEntry* entry, const fragTypeLayout* type, cons
         m_linkOfBone[i] = kNoLink;
     }
     if (type->m_pCommonDrawable != 0) {
-        const uint32_t bones = phGuestPtr<const fragDrawableLayout>(type->m_pCommonDrawable)->m_pSkeletonData;
-        m_pBones = FieldAt<uint32_t>(phGuestPtr(bones), 0);
+        m_pBones = FieldAt<uint32_t>(phGuestPtr<const fragDrawable>(type->m_pCommonDrawable)->m_pSkeleton, 0);
     }
     m_objectAxes = entry->Inst()->m_matrix;
     m_position = m_objectAxes.row[3];
@@ -553,11 +552,12 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
 bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outAxisCount, phVec4* outAxis,
                           phVec4* outLow, phVec4* outHigh) {
     const uint32_t drawable = static_cast<const fragTypeLayout*>(type)->m_pCommonDrawable;
-    const uint32_t skeleton = drawable != 0 ? phGuestPtr<const fragDrawableLayout>(drawable)->m_pSkeletonData : 0;
-    if (skeleton == 0) {
+    const AnimSkeletonData* const skeleton =
+        drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
+    if (skeleton == nullptr) {
         return false;
     }
-    const fragBoneLayout* bone = phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(phGuestPtr(skeleton), 0));
+    const fragBoneLayout* bone = phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(skeleton, 0));
     TurnAxes axes;
     if (!GetTurnAxes(bone, &axes)) {
         return false;
