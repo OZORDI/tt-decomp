@@ -4,40 +4,27 @@
  */
 
 #include "ph_bound_tree.hpp"
-#include "ph_physics.hpp"
 
-void* phBoundGeometryIntermediate_Constructor(phBoundGeometry* bound, void* resource);  // @ 0x82291310
-
-typedef phBoundTreeCode<phBoundQuadtreeCode> Code;
+typedef phBoundTreeCode<phBoundQuadtree> Code;
 
 // ── Construction ────────────────────────────────────────────────────────────
 
 /** @ 0x822AD088 | size: 0x68 */
-void phBoundQuadtree_Constructor(phBoundTree* bound) {
-    phBoundGeometry_Constructor(bound);
-
-    bound->m_isCulled = 1;
-    bound->m_pVtable = 0x82058C34;
-    phQuadtree::ConstructTreePointer(&bound->m_pTree);
-    bound->m_type = PH_BOUND_QUADTREE;
-    bound->m_pTree = 0;
-}
-
-/** The second word of a tree points back to its bound. */
-static void SetTreeOwner(phBoundTree* bound) {
-    phGuestPtr<uint32_t>(bound->m_pTree)[1] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bound));
+phBoundQuadtree::phBoundQuadtree() {
+    m_isCulled = true;
+    phQuadtree::ConstructTreePointer(&m_pTree);
+    m_type = PH_BOUND_QUADTREE;
+    m_pTree = 0;
 }
 
 /** @ 0x822AD610 | size: 0x58 */
-void phBoundQuadtree_ResourceConstructor(phBoundTree* bound, void* resource) {
-    phBoundGeometryIntermediate_Constructor(bound, resource);
-    bound->m_pVtable = 0x82058C34;
-    phQuadtree::ConstructTreePointer(&bound->m_pTree);
-    SetTreeOwner(bound);
+phBoundQuadtree::phBoundQuadtree(const rage::ResourceMap& map) : phBoundGeomCullable(map) {
+    phQuadtree::ConstructTreePointer(&m_pTree);
+    phGuestPtr<phPolytree>(m_pTree)->m_pBound = phGuestAddress(this);
 }
 
 /** Frees what is below the root; the compiler put FreeChildren in line. */
-void phBoundQuadtreeCode::FreeRoot(phPolytreeCell* root) {
+void phBoundQuadtree::FreeRoot(phPolytreeCell* root) {
     if (root->IsLeaf() || root->m_pChildren == 0) {
         return;
     }
@@ -48,18 +35,9 @@ void phBoundQuadtreeCode::FreeRoot(phPolytreeCell* root) {
     rage_free(block);
 }
 
-/** @ 0x822AD140 | size: 0xE0 */
-void phBoundQuadtree_Destructor(phBoundGeometry* bound) {
-    Code::Destroy(bound, 0x82058C34);
-}
-
-/** Slot 0 @ 0x822AD0F0 | size: 0x50. Bit 0 of `flags` frees the memory. */
-void* phBoundQuadtree_Delete(phBoundGeometry* bound, uint32_t flags) {
-    phBoundQuadtree_Destructor(bound);
-    if ((flags & 1) != 0) {
-        rage_free(bound);
-    }
-    return bound;
+/** @ 0x822AD140 | size: 0xE0. The deleting destructor is @ 0x822AD0F0 | size: 0x50. */
+phBoundQuadtree::~phBoundQuadtree() {
+    Code::FreeTree(this);
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
@@ -130,10 +108,9 @@ bool phBoundQuadtree::TestSegments(phBoundSegmentQuery* query) {
 // ── Pairs ───────────────────────────────────────────────────────────────────
 
 /** @ 0x822ADBD8 | size: 0x31C */
-void phBoundQuadtreeCode::ListNear(void* self, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
-                                  const phBound* other, const phMat44* matrix, const phVec4* centre,
-                                  uint8_t withBox) {
-    Code::ListNear(self, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
+void phBoundQuadtree::ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
+                               const phMat44* matrix, const phVec4* centre, bool withBox) {
+    Code::ListNear(this, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
 }
 
 /** Slot 28 @ 0x822AD668 | size: 0x130 */
@@ -149,25 +126,15 @@ bool phBoundQuadtree::FindImpactsToCapsule(phImpactListLayout* impacts) {
 // As in the octree, the tables of cuts are constants in the original.
 
 /** @ 0x822ADEF8 | size: 0x33C. `centre` is not used. */
-static int CutOwnEdges(phBoundGeometry* bound, phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
-                       const phMat44* matrix, phMeshCut* /*cuts*/, int32_t* outCount) {
-    return Code::CutOwnEdges(bound, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
+int phBoundQuadtree::CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
+                                 const phMat44* matrix, phMeshCut* /*cuts*/, int32_t* outCount) {
+    return Code::CutOwnEdges(this, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
 }
 
 /** @ 0x822AE238 | size: 0xB08 */
-static int CutOtherEdges(phBoundGeometry* bound, phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal,
-                         phMeshCut* /*cuts*/, int32_t* outCount, uint8_t withPaths) {
-    return Code::CutOtherEdges(bound, other, toLocal, lastToLocal, withPaths, g_phMeshCutsB, kMaxMeshCuts, outCount);
-}
-
-int phBoundQuadtreeCode::CutOwnEdges(void* self, void* other, const phMat44* otherMatrix, const phVec4* centre,
-                                     const phMat44* matrix, phMeshCut* cuts, int /*maxCount*/, int32_t* outCount) {
-    return ::CutOwnEdges(self, other, otherMatrix, centre, matrix, cuts, outCount);
-}
-
-int phBoundQuadtreeCode::CutOtherEdges(void* self, void* other, const phMat44* toLocal, const phMat44* lastToLocal,
-                                       uint8_t withPaths, phMeshCut* cuts, int /*maxCount*/, int32_t* outCount) {
-    return ::CutOtherEdges(self, other, toLocal, lastToLocal, cuts, outCount, withPaths);
+int phBoundQuadtree::CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal,
+                                   phMeshCut* /*cuts*/, int32_t* outCount, bool withPaths) {
+    return Code::CutOtherEdges(this, other, toLocal, lastToLocal, withPaths, g_phMeshCutsB, kMaxMeshCuts, outCount);
 }
 
 /** @ 0x822AD980 | size: 0x258 */

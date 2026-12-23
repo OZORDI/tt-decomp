@@ -146,11 +146,10 @@ static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath*
  * step. An edge gives at most two cuts: the first and the last polygon.
  * Positions and face normals are in the space of the other mesh.
  */
-void phBoundPolyhedron::FindCuts(void* other, const phMat44* matrix, const phMat44* lastMatrix,
+void phBoundPolyhedron::FindCuts(phBoundPolyhedron* other, const phMat44* matrix, const phMat44* lastMatrix,
                                  const phMat44* otherMatrix, const phMat44* otherLastMatrix, phMeshCut* cuts,
                                  int32_t* outCount, float limit, const phVec4* direction,
                                  const phVec4* lastDirection, bool withPaths) {
-    const phBoundPolyhedron* otherBound = phLayout<phBoundGeometry>(other);
     const int vertexCount = static_cast<int>(m_vertexCount);
     const uint32_t roundedCount = (m_vertexCount + 3) & ~3u;
     uint8_t* isSkipped = static_cast<uint8_t*>(__builtin_alloca(m_vertexCount));
@@ -173,13 +172,13 @@ void phBoundPolyhedron::FindCuts(void* other, const phMat44* matrix, const phMat
     phMat44_TransformPoints(&relative, phMesh_Corners(this), points, static_cast<int>(roundedCount));
     int32_t pathCount;
     int32_t edgeCount;
-    ListCandidates(this, otherBound->m_radiusAboutOrigin * otherBound->m_radiusAboutOrigin, paths, edges,
+    ListCandidates(this, other->m_radiusAboutOrigin * other->m_radiusAboutOrigin, paths, edges,
                    &lastRelative, limit, direction, lastDirection, isSkipped, points, &pathCount, &edgeCount);
 
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
-    const phVec4* otherVertices = phMesh_Corners(otherBound);
-    for (int face = static_cast<int>(otherBound->m_polygonCount) - 1; face >= 0; face--) {
-        const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(otherBound->m_pPolygons) + face;
+    const phVec4* otherVertices = phMesh_Corners(other);
+    for (int face = static_cast<int>(other->m_polygonCount) - 1; face >= 0; face--) {
+        const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(other->m_pPolygons) + face;
         const phVec4 normal = phPolygonLayout_Normal(*polygon);
         const phVec4 corner = otherVertices[polygon->m_vertex[0]];
         for (int i = vertexCount - 1; i >= 0; i--) {
@@ -236,7 +235,7 @@ void phBoundPolyhedron::FindCuts(void* other, const phMat44* matrix, const phMat
 /** @ 0x822B2A50 | size: 0x250. Fills both tables of cuts. Returns false if there are none. */
 bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, const phVec4* separation, int32_t* outCountA,
                        int32_t* outCountB) {
-    void* other = phGuestPtr<void>(impacts->m_pBound[1]);
+    phBoundPolyhedron* other = phGuestPtr<phBoundPolyhedron>(impacts->m_pBound[1]);
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const phMat44* lastA = &impacts->m_lastMatrix[0];
@@ -256,14 +255,14 @@ bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, co
     const float lastPositionB = phDot3(lastB->row[3], *separation);
     const phVec4 lastDirectionA = phUnrotate(*lastA, lastB->row[3] - lastA->row[3]);
     const phVec4 lastDirectionB = phUnrotate(*lastB, lastA->row[3] - lastB->row[3]);
-    const uint8_t withPaths = impacts->m_unk08[0];
+    const bool withPaths = impacts->m_unk08[0] != 0;
 
-    phGuestVCall<39>(bound, other, matrixA, lastA, matrixB, lastB, &g_phMeshCutsA[0], outCountA,
-                     startB - (positionA - lastPositionA >= 0.0f ? positionA : lastPositionA),
-                     static_cast<const phVec4*>(&directionA), static_cast<const phVec4*>(&lastDirectionA), withPaths);
-    phGuestVCall<39>(other, bound, matrixB, lastB, matrixA, lastA, &g_phMeshCutsB[0], outCountB,
-                     (positionB - lastPositionB >= 0.0f ? lastPositionB : positionB) - extentA,
-                     static_cast<const phVec4*>(&directionB), static_cast<const phVec4*>(&lastDirectionB), withPaths);
+    bound->FindCuts(other, matrixA, lastA, matrixB, lastB, g_phMeshCutsA, outCountA,
+                    startB - (positionA - lastPositionA >= 0.0f ? positionA : lastPositionA), &directionA,
+                    &lastDirectionA, withPaths);
+    other->FindCuts(bound, matrixB, lastB, matrixA, lastA, g_phMeshCutsB, outCountB,
+                    (positionB - lastPositionB >= 0.0f ? lastPositionB : positionB) - extentA, &directionB,
+                    &lastDirectionB, withPaths);
     return *outCountA + *outCountB > 0;
 }
 

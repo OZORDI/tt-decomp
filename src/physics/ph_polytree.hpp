@@ -46,7 +46,7 @@ static_assert(sizeof(phPolytreeCell) == 4, "phPolytreeCell");
 
 struct phPolytree {
     uint32_t m_pRoot;         // +0x00  phPolytreeCell
-    uint32_t m_pBound;        // +0x04  phBoundTree
+    uint32_t m_pBound;        // +0x04  phBoundGeomCullable
     int32_t  m_polygonCount;  // +0x08
     int32_t  m_vertexCount;   // +0x0C
     uint32_t m_pIndices;      // +0x10  uint16_t[], the polygons of the leaves
@@ -627,9 +627,8 @@ template <class Tree> struct phPolytreeCode {
     }
 
     /** Makes the tree of a bound and reads its cells. The limits are kept for the tools. */
-    static void Load(void* self, void* tokenizer, int cellCount, int indexCount, int maxHeight, int maxPerCell,
-                     float maxDuplication, const phVec4* boxMin, const phVec4* boxMax) {
-        phBoundTree* bound = phLayout<phBoundTree>(self);
+    static void Load(phBoundGeomCullable* bound, void* tokenizer, int cellCount, int indexCount, int maxHeight,
+                     int maxPerCell, float maxDuplication, const phVec4* boxMin, const phVec4* boxMax) {
         phPolytree* tree = phGuestPtr<phPolytree>(phHeap_Allocate(sizeof(phPolytree)));
         if (tree != nullptr) {
             Tree::Construct(tree);

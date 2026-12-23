@@ -269,7 +269,7 @@ int phMeshes_RemoveVertexImpacts(const phBoundPolyhedron* boundA, phImpactListLa
 
 /** What the parts of phMeshes_MakeImpacts share. */
 struct MeshPair {
-    const void* self;
+    const phBoundPolyhedron* bound;
     const phMat44* matrix[2];
     const phMat44* lastMatrix[2];
     int count[2];  // of the cuts
@@ -484,7 +484,7 @@ static void AddCrossingImpact(MeshPair* pair, int* vertexImpactsEnd, const phMes
     const phVec4 normal = g_phZeroVector - cut.m_crossingNormal;
     phImpact_Set(pair->next, 0, edgeA, edgeB, cut.m_crossingDepth, &onA, &onB, &normal, 0);
     pair->impacts->m_count++;
-    const int removed = phMeshes_RemoveVertexImpacts(pair->self, pair->impacts, *vertexImpactsEnd, edgeA, edgeB);
+    const int removed = phMeshes_RemoveVertexImpacts(pair->bound, pair->impacts, *vertexImpactsEnd, edgeA, edgeB);
     pair->next += 1 - removed;
     pair->remaining += removed - 1;
     *vertexImpactsEnd -= removed;

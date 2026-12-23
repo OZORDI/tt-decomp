@@ -1,6 +1,6 @@
 /**
- * ph_bound_geometry.cpp — rage::phBoundGeometry, the polygon mesh bound.
- * Vtable 0x82058494. Fields are read through phBoundGeometry.
+ * ph_bound_geometry.cpp — rage::phBoundGeometry, the polygon mesh, and what it
+ * has from rage::phBoundPolyhedron.
  *
  * The point, segment and sphere tests are in ph_bound_geometry_tests.cpp.
  * The contacts are in ph_bound_geometry_impacts.cpp, ph_bound_geometry_capsule.cpp
@@ -9,71 +9,42 @@
 
 #include "ph_bound_geometry.hpp"
 #include "ph_heap.hpp"
-#include "ph_physics.hpp"
-
-static const int32_t kNoCurrentMaterial = -1;
 
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 extern "C" void nop_8240E6D0(const char* format, ...);
-void phCollisionPairArrayInit(void* polygon);                             // @ 0x8221FD78, resets one phPolygonLayout
-extern "C" void rage_free(void*);                                    // @ 0x820C00C0
-extern void ph_AdvanceSegmentedPtr(void* param, void* dest);     // @ 0x820C3870
-namespace rage { bool ph_TestCollisionBit9(); }                          // @ 0x8228C1C8
-extern "C" void* rage_Alloc(uint32_t byteCount);                          // @ 0x820DEC88
-void* ph_GetSimulationContext(void* thisPtr);                    // @ 0x820F95A8
+void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
+extern "C" void rage_free(void*);                 // @ 0x820C00C0
+extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
+namespace rage { bool ph_TestCollisionBit9(); }   // @ 0x8228C1C8
 
 /** @ 0x82290F78 | size: 0x8C */
-void* phBoundGeometry_Constructor(phBoundGeometry* bound) {
-    phBound_Constructor(bound);
-
-    bound->m_pVtable = 0x82058494;
-    bound->m_type = PH_BOUND_GEOMETRY;
-    bound->m_pVertices = 0;
-    bound->m_pWorldVertices = 0;
-    bound->m_pPolygons = 0;
-    bound->m_pWorldPolygons = 0;
-    bound->m_isCulled = 0;
-    bound->m_listedPolygonCount = 0xFFFFFFFF;
-    bound->m_pListedPolygons = 0;
-    bound->m_listedVertexCount = 0xFFFFFFFF;
-    bound->m_pListedVertices = 0;
-    bound->m_vertexCount = 0;
-    bound->m_polygonCount = 0;
-    bound->m_pMaterials = 0;
-    bound->m_currentMaterial = 0;
-    bound->m_materialCount = 0;
-    for (uint8_t& unknown : bound->m_unkA9) {
-        unknown = 0;
-    }
-    return bound;
+phBoundGeometry::phBoundGeometry() : m_pMaterials(0), m_currentMaterial(0), m_materialCount(0), m_unkA9() {
+    m_type = PH_BOUND_GEOMETRY;
 }
 
-/**
- * phBoundPolyhedron_ResourceConstructor @ 0x822AFFD8 (was ph_ctor_FFD8) | size: 0xF8
- * The part of the resource constructor below that belongs to the base class.
- */
-void phBoundPolyhedron_ResourceConstructor(phBoundGeometry* bound, void* resource) {
-    bound->m_pVtable = 0x82058DD4;
-    bound->m_listedPolygonCount = 0xFFFFFFFF;
-    bound->m_pListedPolygons = 0;
-    bound->m_listedVertexCount = 0xFFFFFFFF;
-    bound->m_pListedVertices = 0;
-    for (uint32_t offset = 0x70; offset <= 0x7C; offset += 4) {
-        ph_AdvanceSegmentedPtr(resource, static_cast<uint8_t*>(bound) + offset);
-    }
+/** @ 0x822AFFD8 | size: 0xF8. The lists are not in the file. */
+phBoundPolyhedron::phBoundPolyhedron(const rage::ResourceMap& map)
+    : phBound(map), m_listedPolygonCount(kNoList), m_pListedPolygons(0), m_listedVertexCount(kNoList),
+      m_pListedVertices(0) {
+    rage::Relocate(m_pVertices, map);
+    rage::Relocate(m_pWorldVertices, map);
+    rage::Relocate(m_pPolygons, map);
+    rage::Relocate(m_pWorldPolygons, map);
 }
 
-/**
- * Resource constructor @ 0x82291310 | size: 0x6C
- * Used for an object already loaded in place; `resource` relocates its pointers.
- */
-void* phBoundGeometryIntermediate_Constructor(phBoundGeometry* bound, void* resource) {
-    phBoundPolyhedron_ResourceConstructor(bound, resource);
-    bound->m_pVtable = 0x82058494;
-    ph_GetSimulationContext(bound);
-    ph_AdvanceSegmentedPtr(resource, &bound->m_pMaterials);
-    return bound;
+/** @ 0x82291310 | size: 0x6C */
+phBoundGeometry::phBoundGeometry(const rage::ResourceMap& map) : phBoundPolyhedron(map) {
+    rage::Relocate(m_pMaterials, map);
+}
+
+/** @ 0x82291058 | size: 0x74. The deleting destructor is @ 0x82291008 | size: 0x50. */
+phBoundGeometry::~phBoundGeometry() {
+    rage_free(phGuestPtr<void>(m_pPolygons));
+    rage_free(phGuestPtr<void>(m_pVertices));
+    rage_free(phGuestPtr<void>(m_pMaterials));
+    rage_free(phGuestPtr<void>(m_pWorldVertices));
+    rage_free(phGuestPtr<void>(m_pWorldPolygons));
 }
 
 /** Size of an array; as large as possible if it does not fit in 32 bits. */
@@ -82,7 +53,7 @@ static uint32_t ArraySize(uint32_t count, uint32_t elementSize) {
 }
 
 /**
- * phBoundGeometry_Allocate @ 0x822910D0 | size: 0x190
+ * @ 0x822910D0 | size: 0x190
  *
  * Allocates the arrays, those for the world copies included. Room is made for
  * a multiple of four vertices.
@@ -104,33 +75,36 @@ void phBoundGeometry::Allocate(uint32_t vertexCount, uint8_t materialCount, uint
     m_pMaterials = phHeap_Allocate(m_materialCount * sizeof(uint32_t));
 }
 
-/** @ 0x82294100 | size: 0xCC. Copies the fields of a polyhedron; the arrays are shared afterwards. */
-void phBoundPolyhedron_CopyFields(phBoundGeometry* bound, const void* source) {
-    phBound_CopyBase(bound, source);
-    const size_t offset = offsetof(phBoundGeometry, m_pVertices);
-    memcpy(static_cast<uint8_t*>(bound) + offset, static_cast<const uint8_t*>(source) + offset,
-           offsetof(phBoundGeometry, m_pMaterials) - offset);
-}
+/** @ 0x82294100 | size: 0xCC */
+phBoundPolyhedron& phBoundPolyhedron::operator=(const phBoundPolyhedron& source) = default;
 
 /** @ 0x82294070 | size: 0x8C */
-static void CopyFields(phBoundGeometry* bound, const void* source) {
-    phBoundPolyhedron_CopyFields(bound, source);
-    const size_t offset = offsetof(phBoundGeometry, m_pMaterials);
-    memcpy(static_cast<uint8_t*>(bound) + offset, static_cast<const uint8_t*>(source) + offset,
-           sizeof(phBoundGeometry) - offset);
+phBoundGeometry& phBoundGeometry::operator=(const phBoundGeometry& source) = default;
+
+/** Slot 34 @ 0x822B99F0 | size: 0xE8 */
+void phBoundPolyhedron::Copy(const phBound* other) {
+    const phBoundPolyhedron* source = static_cast<const phBoundPolyhedron*>(other);
+    const uint32_t vertices = m_pVertices;
+    const uint32_t polygons = m_pPolygons;
+    *this = *source;
+    if (g_phBoundRefCounting != 0) {
+        m_refCount = 1;
+    }
+    m_pVertices = vertices;
+    m_pPolygons = polygons;
+    phBoundPolyhedron_CopyArrays(this, source);
 }
 
 /** Slot 34 @ 0x822941D0 | size: 0x15C. Makes this mesh a copy with arrays of its own. */
-void phBoundGeometry::Copy(const void* other) {
-    const phBoundGeometry* source = phLayout<phBoundGeometry>(other);
-    const uint8_t materialCount = const_cast<void*>(other)->GetMaterialCount();
-    Allocate(source->m_vertexCount, materialCount, source->m_polygonCount);
+void phBoundGeometry::Copy(const phBound* other) {
+    const phBoundGeometry* source = static_cast<const phBoundGeometry*>(other);
+    Allocate(source->m_vertexCount, static_cast<uint8_t>(source->GetMaterialCount()), source->m_polygonCount);
 
     // The world copies are lost here: the fields below point to those of `other`.
     const uint32_t vertices = m_pVertices;
     const uint32_t polygons = m_pPolygons;
     const uint32_t materials = m_pMaterials;
-    CopyFields(this, other);
+    *this = *source;
     if (g_phBoundRefCounting != 0) {
         m_refCount = 1;
     }
@@ -157,16 +131,15 @@ float phBoundPolyhedron::GetVolume() const {
     return sum * (1.0f / 3.0f);  // @ 0x825C806C
 }
 
-/** Slot 11 @ 0x822912A8 | size: 0x58. 0x82228C58 is the getter of the manager. The material at an entry of the material array. */
+/** Slot 11 @ 0x822912A8 | size: 0x58 */
 const rage::phMaterial* phBoundGeometry::GetMaterial(int index) const {
     const uint32_t* materials = phGuestPtr<const uint32_t>(m_pMaterials);
     return phBound_GetMaterial(materials[index]);
 }
 
 /** Slot 14 @ 0x82293BE8 | size: 0x60. The material of one polygon. */
-const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex) const {
-    const int index = GetMaterialIndexFromPartIndex(partIndex);
-    return phBoundGeometry::GetMaterial(index);
+const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex, int /*component*/) const {
+    return GetMaterial(GetMaterialIndexFromPartIndex(partIndex));
 }
 
 /**
@@ -175,7 +148,7 @@ const rage::phMaterial* phBoundGeometry::GetMaterialFromPartIndex(int partIndex)
  * Material index of a polygon. An index out of range gives the current
  * material; without one, 0 if there is a single material, else -1.
  */
-int phBoundGeometry::GetMaterialIndexFromPartIndex(int partIndex) const {
+int phBoundGeometry::GetMaterialIndexFromPartIndex(int partIndex, int /*component*/) const {
     const int polygonCount = static_cast<int>(m_polygonCount);
     if (partIndex < polygonCount && partIndex >= 0) {
         return phPolygon_GetMaterialIndex(&phGuestPtr<const phPolygonLayout>(m_pPolygons)[partIndex]);
@@ -185,9 +158,8 @@ int phBoundGeometry::GetMaterialIndexFromPartIndex(int partIndex) const {
         nop_8240E6D0("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
         nop_8240E6D0("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
-    const int current = static_cast<int>(m_currentMaterial);
-    if (current != kNoCurrentMaterial) {
-        return current;
+    if (m_currentMaterial != kNoMaterial) {
+        return static_cast<int>(m_currentMaterial);
     }
     return m_materialCount == 1 ? 0 : -1;
 }
@@ -218,108 +190,66 @@ void phBoundGeometry::CalculateExtents() {
     // The original fills the box in a loop of its own first; this call
     // computes the same box again.
     phVec4 centre = phSplat(0.0f);
-    phBoundGeometry_ComputeSphereAndBox(this, &centre, &m_radiusAboutCentroid, &m_boxMin,
-                                        &m_boxMax);
+    ComputeSphereAndBox(&centre, &m_radiusAboutCentroid, &m_boxMin, &m_boxMax);
     m_centroidOffset = centre;
     m_hasCentroidOffset = phAnyNonZero3(centre);
     m_radiusAboutOrigin = m_radiusAboutCentroid + sqrtf(phDot3(centre, centre));
 }
 
-namespace rage {
-
-/** Destructor body @ 0x82291058 | size: 0x74 */
-void phBoundGeometry_Destruct(phBoundGeometry* bound) {
-    auto* const bound = static_cast<phBoundGeometry*>(bound);
-    const uint32_t vertices = bound->m_pVertices;
-    bound->m_pVtable = 0x82058494;
-    rage_free(phGuestPtr<void>(bound->m_pPolygons));
-    rage_free(phGuestPtr<void>(vertices));
-    rage_free(phGuestPtr<void>(bound->m_pMaterials));
-    rage_free(phGuestPtr<void>(bound->m_pWorldVertices));
-    rage_free(phGuestPtr<void>(bound->m_pWorldPolygons));
-    bound->m_pVtable = 0x820276C4;  // datBase
-}
-
-/** Slot 0 @ 0x82291008 | size: 0x50 */
-void phBoundGeometry::Destructor(int shouldFree) {
-    phBoundGeometry_Destruct(this);
-    if (shouldFree & 1) {
-        rage_free(this);
+/** Slot 6 @ 0x82293D88 | size: 0x84 */
+void phBoundGeometry::SetCentroidOffset(const phVec4* offset) {
+    const phVec4 move = *offset - m_centroidOffset;
+    if (phAnyNonZero3(move)) {
+        AddCentroidOffset(&move);
     }
 }
 
-/** Slot 0 of rage::phBoundGeomCullable @ 0x822BB2D8 | size: 0x5C. Bit 0 of `flags` frees the memory. */
-void* phBoundGeomCullable_Delete(phBoundGeometry* bound, uint32_t flags) {
-    bound->m_pVtable = 0x82058E7C;
-    phBoundGeometry_Destruct(bound);
-    if ((flags & 1) != 0) {
-        rage_free(bound);
+/** Slot 7 @ 0x82293E10 | size: 0x88 */
+void phBoundGeometry::AddCentroidOffset(const phVec4* offset) {
+    phVec4* vertices = phGuestPtr<phVec4>(m_pVertices);
+    for (int i = 0; i < static_cast<int>(m_vertexCount); i++) {
+        vertices[i] = vertices[i] + *offset;
     }
-    return bound;
-}
-
-/** Slot 6 @ 0x82293D88 | size: 0x84. Moves the mesh so that its centroid is at `point`. */
-void phBoundGeometry::CheckBoundsAndUpdate(const float* point) {
-    const phVec4 offset =
-        *reinterpret_cast<const phVec4*>(point) - this->m_centroidOffset;
-    if (phAnyNonZero3(offset)) {
-        this->AddCentroidOffset(&offset);
-    }
-}
-
-/** Slot 7 @ 0x82293E10 | size: 0x88. Moves every vertex and the centroid, then recomputes the extents. */
-void phBoundGeometry::UpdateBounds(const float* offsetPtr) {
-    phBoundGeometry* bound = phLayout<phBoundGeometry>(this);
-    const phVec4& offset = *reinterpret_cast<const phVec4*>(offsetPtr);
-    phVec4* vertices = phGuestPtr<phVec4>(bound->m_pVertices);
-    for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
-        vertices[i] = vertices[i] + offset;
-    }
-    bound->m_centroidOffset = bound->m_centroidOffset + offset;
-    bound->m_hasCentroidOffset = phAnyNonZero3(bound->m_centroidOffset);
-    this->CalculateExtents();
+    m_centroidOffset = m_centroidOffset + *offset;
+    m_hasCentroidOffset = phAnyNonZero3(m_centroidOffset);
+    CalculateExtents();
 }
 
 /** Slot 10 @ 0x82290F60 | size: 0x8 */
-uint8_t phBoundGeometry::GetMaterialCount() const {
-    return this->m_materialCount;
+int phBoundGeometry::GetMaterialCount() const {
+    return m_materialCount;
 }
 
 /** Slot 12 @ 0x82290F68 | size: 0x10 */
 uint32_t phBoundGeometry::GetMaterialId(int index) const {
-    return phGuestPtr<const uint32_t>(this->m_pMaterials)[index];
+    return phGuestPtr<const uint32_t>(m_pMaterials)[index];
 }
 
-/** Slot 13 @ 0x82293D50 | size: 0x38. Uses one material for the whole mesh. */
-void phBoundGeometry::SetAllMaterials(uint32_t materialId) {
-    phBoundGeometry* bound = phLayout<phBoundGeometry>(this);
-    uint32_t* materials = phGuestPtr<uint32_t>(bound->m_pMaterials);
-    for (int i = 0; i < bound->m_materialCount; i++) {
+/** Slot 13 @ 0x82293D50 | size: 0x38 */
+void phBoundGeometry::SetMaterial(uint32_t materialId) {
+    uint32_t* materials = phGuestPtr<uint32_t>(m_pMaterials);
+    for (int i = 0; i < m_materialCount; i++) {
         materials[i] = materialId;
     }
-    bound->m_currentMaterial = materialId;
+    m_currentMaterial = materialId;
 }
 
 /** Slot 15 @ 0x82293CF8 | size: 0x54. The current material, the only one, or the default. */
-const rage::phMaterial* phBoundGeometry::GetCurrentMaterial() {
-    const phBoundGeometry* bound = phLayout<phBoundGeometry>(this);
-    const int current = static_cast<int>(bound->m_currentMaterial);
-    if (current != kNoCurrentMaterial) {
-        return this->GetMaterial(current);
+const rage::phMaterial* phBoundGeometry::GetComponentMaterial(int /*component*/) const {
+    if (m_currentMaterial != kNoMaterial) {
+        return GetMaterial(static_cast<int>(m_currentMaterial));
     }
-    if (bound->m_materialCount == 1) {
-        return this->GetMaterial(0);
+    if (m_materialCount == 1) {
+        return GetMaterial(0);
     }
     return phBound_GetDefaultMaterial();
 }
 
 /** Slot 40 @ 0x82291260 | size: 0x44 */
-bool phBoundGeometry::CallVTableSlot37() {
-    this->CalculateExtents();
+bool phBoundGeometry::vfn_40() {
+    CalculateExtents();
     return true;
 }
-
-} // namespace rage
 
 // ── Centre ──────────────────────────────────────────────────────────────────
 
@@ -341,8 +271,7 @@ static bool HasOpenEdge(const phPolygonLayout& polygon) {
 /**
  * Slot 38 @ 0x822B94D0 | size: 0x448
  *
- * Centre of the volume of a closed mesh, or of the surface of an open one. The
- * original looks for open edges at every second polygon only. A quad counts as a
+ * The original looks for open edges at every second polygon only. A quad counts as a
  * pyramid over the mean of its corners.
  */
 void phBoundPolyhedron::CalculateCentre(phVec4* outCentre) const {
@@ -382,7 +311,7 @@ struct PolygonUse {
 };
 
 /**
- * phBoundGeometry_FindNeighbours @ 0x822B02A0 | size: 0x3F0
+ * @ 0x822B02A0 | size: 0x3F0
  *
  * Fills in the polygon across each edge, 0xFFFF where there is none. An edge
  * with more than two polygons is reported with the name of the bound's file.

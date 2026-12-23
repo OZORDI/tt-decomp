@@ -223,8 +223,8 @@ inline void phMeshCut_SetFace(phMeshCut* cut, const phBoundPolyhedron* other, in
     cut->m_faceNormal = phPolygonLayout_Normal(*polygon);
 }
 
-inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other, int edge, int face, float t, float depth,
-                              const phVec4* points, const phMat44* matrix) {
+inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other, int edge, int face,
+                              float t, float depth, const phVec4* points, const phMat44* matrix) {
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const phPolygonLayout& polygon = polygons[edge >> 2];
     const int side = edge & 3;
@@ -254,8 +254,9 @@ inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundP
     cut->m_matrix = *matrix;
 }
 
-/** The path of a vertex of `self` through a polygon of `other`. m_matrix and m_edgeNormal are not set. */
-inline void phMeshCut_SetPath(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other, const phMeshPath& path, const phVec4& end) {
+/** The path of a vertex of `bound` through a polygon of `other`. m_matrix and m_edgeNormal are not set. */
+inline void phMeshCut_SetPath(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other,
+                              const phMeshPath& path, const phVec4& end) {
     cut->m_t = path.m_t;
     cut->m_depth = path.m_depth;
     cut->m_endIsInside = 1;

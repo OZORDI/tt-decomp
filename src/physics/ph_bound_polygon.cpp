@@ -165,20 +165,15 @@ void phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint3
     phSphere_EncloseRecursive(centre, radius, list, count, 0);
 }
 
-/**
- * phBoundGeometry_ComputeSphereAndBox @ 0x822B7288 | size: 0x1BC
- *
- * Enclosing sphere and axis-aligned box of the vertices. Either box pointer
- * may be null. With no vertices, everything is set to zero.
- */
-void phBoundGeometry_ComputeSphereAndBox(const phBoundGeometry* bound, phVec4* outCentre, float* outRadius, phVec4* outMin,
-                                         phVec4* outMax) {
-    const int count = static_cast<int>(bound->m_vertexCount);
+/** @ 0x822B7288 | size: 0x1BC */
+void phBoundPolyhedron::ComputeSphereAndBox(phVec4* outCentre, float* outRadius, phVec4* outMin,
+                                            phVec4* outMax) const {
+    const int count = static_cast<int>(m_vertexCount);
     phVec4 low = phSplat(0.0f);
     phVec4 high = phSplat(0.0f);
 
     if (count > 0) {
-        const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
+        const phVec4* vertices = phGuestPtr<const phVec4>(m_pVertices);
         low = high = vertices[0];
         for (int i = 1; i < count; i++) {
             const phVec4& v = vertices[i];

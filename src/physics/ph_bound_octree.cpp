@@ -4,68 +4,36 @@
  */
 
 #include "ph_bound_tree.hpp"
-#include "ph_physics.hpp"
 
-void* phBoundGeometryIntermediate_Constructor(phBoundGeometry* bound, void* resource);  // @ 0x82291310
-
-typedef phBoundTreeCode<phBoundOctreeCode> Code;
+typedef phBoundTreeCode<phBoundOctree> Code;
 
 // ── Construction ────────────────────────────────────────────────────────────
 
 /** @ 0x822971A8 | size: 0x74 */
-void phBoundOctree_Constructor(phBoundTree* bound) {
-    phBoundGeometry_Constructor(bound);
-
-    bound->m_isCulled = 1;
-    bound->m_pVtable = 0x8205872C;
-    phOctree::ConstructTreePointer(&bound->m_pTree);
-    bound->m_type = PH_BOUND_OCTREE;
-    bound->m_pTree = 0;
-    bound->m_unkB4[0] = 0;
-    bound->m_unkB4[1] = 0;
-    bound->m_unkB4[2] = 0;
-}
-
-/** The second word of a tree points back to its bound. */
-static void SetTreeOwner(phBoundTree* bound) {
-    phGuestPtr<uint32_t>(bound->m_pTree)[1] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bound));
+phBoundOctree::phBoundOctree() {
+    m_isCulled = true;
+    phOctree::ConstructTreePointer(&m_pTree);
+    m_type = PH_BOUND_OCTREE;
+    m_pTree = 0;
+    m_unkB4[0] = 0;
+    m_unkB4[1] = 0;
+    m_unkB4[2] = 0;
 }
 
 /** @ 0x82298F50 | size: 0x58 */
-void phBoundOctree_ResourceConstructor(phBoundTree* bound, void* resource) {
-    phBoundGeometryIntermediate_Constructor(bound, resource);
-    bound->m_pVtable = 0x8205872C;
-    phOctree::ConstructTreePointer(&bound->m_pTree);
-    SetTreeOwner(bound);
+phBoundOctree::phBoundOctree(const rage::ResourceMap& map) : phBoundGeomCullable(map) {
+    phOctree::ConstructTreePointer(&m_pTree);
+    phGuestPtr<phPolytree>(m_pTree)->m_pBound = phGuestAddress(this);
 }
 
 /** Frees what is below the root. */
-void phBoundOctreeCode::FreeRoot(phPolytreeCell* root) {
+void phBoundOctree::FreeRoot(phPolytreeCell* root) {
     phOctree::FreeChildren(root);
 }
 
-/** @ 0x82297220 | size: 0x78 */
-void phBoundOctree_Destructor(phBoundGeometry* bound) {
-    Code::Destroy(bound, 0x8205872C);
-}
-
-/** Slot 0 @ 0x8229B6F8 | size: 0xA4. Bit 1 of `flags` tells an array with its length in front, bit 0 frees the memory. */
-void* phBoundOctree_Delete(phBoundTree* bounds, uint32_t flags) {
-    if ((flags & 2) != 0) {
-        uint32_t* block = reinterpret_cast<uint32_t*>(bounds) - 4;
-        for (int i = static_cast<int>(*block) - 1; i >= 0; i--) {
-            phBoundOctree_Destructor(&bounds[i]);
-        }
-        if ((flags & 1) != 0) {
-            rage_free(block);
-        }
-        return block;
-    }
-    phBoundOctree_Destructor(bounds);
-    if ((flags & 1) != 0) {
-        rage_free(bounds);
-    }
-    return bounds;
+/** @ 0x82297220 | size: 0x78. The deleting destructor is @ 0x8229B6F8 | size: 0xA4, also for arrays. */
+phBoundOctree::~phBoundOctree() {
+    Code::FreeTree(this);
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
@@ -86,11 +54,11 @@ static void NamedVector(void* tokenizer, phVec4* out) {
 
 /** Slot 36 @ 0x822973D0 | size: 0x28C. A mesh and its tree. Slot 41 decides whether the mesh goes to the base heap. */
 bool phBoundOctree::Load_v110(void* tokenizer) {
-    if (phGuestVCall<41, bool>(this)) {
+    if (vfn_41()) {
         phHeap_Selection()->EnterBase();
     }
     const bool isLoaded = phBoundGeometry::Load_v110(tokenizer);
-    if (phGuestVCall<41, bool>(this)) {
+    if (vfn_41()) {
         phHeap_Selection()->LeaveBase();
     }
     const int cellCount = phBoundLoad_NamedInt(tokenizer);
@@ -132,10 +100,9 @@ bool phBoundOctree::TestSegments(phBoundSegmentQuery* query) {
 // ── Pairs ───────────────────────────────────────────────────────────────────
 
 /** @ 0x82297C18 | size: 0x31C */
-void phBoundOctreeCode::ListNear(void* self, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
-                                const phBound* other, const phMat44* matrix, const phVec4* centre,
-                                uint8_t withBox) {
-    Code::ListNear(self, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
+void phBoundOctree::ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
+                             const phMat44* matrix, const phVec4* centre, bool withBox) {
+    Code::ListNear(this, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
 }
 
 /** Slot 28 @ 0x82297660 | size: 0x130 */
@@ -152,15 +119,15 @@ bool phBoundOctree::FindImpactsToCapsule(phImpactListLayout* impacts) {
 // and their size in place of the parameters.
 
 /** @ 0x82297F38 | size: 0x348. `centre` is not used. */
-int phBoundOctreeCode::CutOwnEdges(void* self, void* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
-                                   const phMat44* matrix, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
-    return Code::CutOwnEdges(self, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
+int phBoundOctree::CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
+                               const phMat44* matrix, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
+    return Code::CutOwnEdges(this, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
 }
 
 /** @ 0x82298280 | size: 0xB34 */
-int phBoundOctreeCode::CutOtherEdges(void* self, void* other, const phMat44* toLocal, const phMat44* lastToLocal,
-                                     uint8_t withPaths, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
-    return Code::CutOtherEdges(self, other, toLocal, lastToLocal, withPaths, g_phMeshCutsB, kMaxMeshCuts, outCount);
+int phBoundOctree::CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal,
+                                 bool withPaths, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
+    return Code::CutOtherEdges(this, other, toLocal, lastToLocal, withPaths, g_phMeshCutsB, kMaxMeshCuts, outCount);
 }
 
 /** @ 0x822979B0 | size: 0x268 */

@@ -4,56 +4,28 @@
  */
 
 #include "ph_archetype_internal.hpp"
-#include "ph_bound_layout.hpp"
 #include "ph_bound_load.hpp"
-#include "ph_heap.hpp"
 #include "ph_impact_list.hpp"
-#include "ph_physics.hpp"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void rage_free(void* block);                              // @ 0x820C00C0
-void phBoundOctree_Constructor(phBoundGeometry* bound);                          // @ 0x822971A8
-void phBoundOctree_ResourceConstructor(phBoundGeometry* bound, void* resource);  // @ 0x82298F50
-void ph_AdvanceSegmentedPtr(void* resource, void* pointer);         // @ 0x820C3870, relocates one pointer
+/** @ 0x8229B4E0 | size: 0x70 */
+phBoundOTGrid::phBoundOTGrid()
+    : m_cellSize(0.0f), m_cellsPerUnit(0.0f), m_minCellX(0), m_maxCellX(0), m_cellCountX(0), m_minCellZ(0),
+      m_maxCellZ(0), m_cellCountZ(0), m_pCells(0), m_unk94(-1), m_unk98() {
+    m_type = PH_BOUND_OTGRID;
+}
 
-/** @ 0x8229D5D0 | size: 0xD0. The cells become octrees. */
-void phBoundOTGrid_ResourceConstructor(phBoundOTGrid* grid, void* resource) {
-    grid->m_pVtable = 0x82058854;
-    ph_AdvanceSegmentedPtr(resource, &grid->m_pCells);
-    for (int i = 0; i < grid->m_cellCountZ * grid->m_cellCountX; i++) {
-        phBoundTree* cell = phGuestPtr<phBoundTree>(grid->m_pCells) + i;
+/** @ 0x8229D5D0 | size: 0xD0 */
+phBoundOTGrid::phBoundOTGrid(const rage::ResourceMap& map) : phBound(map) {
+    rage::Relocate(m_pCells, map);
+    for (int i = 0; i < m_cellCountZ * m_cellCountX; i++) {
+        phBoundOctree* cell = phGuestPtr<phBoundOctree>(m_pCells) + i;
         if (cell != nullptr) {
-            phBoundOctree_ResourceConstructor(cell, resource);
+            new (cell) phBoundOctree(map);
         }
     }
-}
-
-/** @ 0x8229B4E0 | size: 0x70 */
-void phBoundOTGrid_Constructor(phBoundOTGrid* grid) {
-    phBound_Constructor(grid);
-
-    grid->m_pVtable = 0x82058854;
-    grid->m_type = PH_BOUND_OTGRID;
-    grid->m_cellSize = 0.0f;
-    grid->m_cellsPerUnit = 0.0f;
-    grid->m_minCellX = 0;
-    grid->m_maxCellX = 0;
-    grid->m_cellCountX = 0;
-    grid->m_minCellZ = 0;
-    grid->m_maxCellZ = 0;
-    grid->m_cellCountZ = 0;
-    grid->m_pCells = 0;
-    grid->m_unk94 = -1;
-    grid->m_unk98[0] = 0;
-    grid->m_unk98[1] = 0;
-}
-
-/** Bound of cell `index`, or null while the grid has no cells. */
-static void* GetCell(const phBoundGeometry* bound, int index) {
-    const uint32_t cells = bound->m_pCells;
-    return cells != 0 ? phGuestPtr<phBoundTree>(cells) + index : nullptr;
 }
 
 static int CellNumber(const phBoundOTGrid* grid, float position) {
@@ -65,8 +37,8 @@ static int CellNumber(const phBoundOTGrid* grid, float position) {
 /**
  * Slot 39 @ 0x8229B7A0 | size: 0xC0
  *
- * Gives the cells up. With reference counting only drops one reference of each,
- * and does not free the array.
+ * With reference counting only drops one reference of each cell, and does not
+ * free the array.
  */
 void phBoundOTGrid::FreeCells() {
     if (m_pCells == 0) {
@@ -75,26 +47,15 @@ void phBoundOTGrid::FreeCells() {
     if (g_phBoundRefCounting != 0) {
         const int count = m_cellCountZ * m_cellCountX;
         for (int i = 0; i < count; i++) {
-            GetCell(this, i)->Release(true);
+            GetCell(i)->Release(true);
         }
     } else {
-        uint32_t* block = phGuestPtr<uint32_t>(m_pCells) - 4;
-        if (*block != 0) {
-            phGuestVCall<0>(phGuestPtr(m_pCells), 3);  // delete[]
-        } else {
-            rage_free(block);
-        }
+        delete[] phGuestPtr<phBoundOctree>(m_pCells);
     }
     m_pCells = 0;
 }
 
-/**
- * Slot 38 @ 0x8229B5B8 | size: 0x13C
- *
- * Sets the range of cells, whose numbers are their place in the world divided
- * by `cellSize`, and makes an empty octree for each. The length of the array is
- * in the word 16 bytes before it.
- */
+/** Slot 38 @ 0x8229B5B8 | size: 0x13C */
 void phBoundOTGrid::AllocateCells(float cellSize, int minCellX, int maxCellX, int minCellZ, int maxCellZ) {
     m_cellSize = cellSize;
     m_minCellX = minCellX;
@@ -104,31 +65,12 @@ void phBoundOTGrid::AllocateCells(float cellSize, int minCellX, int maxCellX, in
     m_maxCellZ = maxCellZ;
     m_cellCountX = maxCellX - minCellX + 1;
     m_cellCountZ = maxCellZ - minCellZ + 1;
-    const uint32_t count = static_cast<uint32_t>(m_cellCountZ * m_cellCountX);
-    const uint32_t size = static_cast<uint32_t>(sizeof(phBoundTree));
-    const bool fits = count <= 0xFFFFFFFFu / size && count * size <= 0xFFFFFFEFu;
-    const uint32_t block = phHeap_Allocate(fits ? count * size + 16 : 0xFFFFFFFFu);
-    if (block == 0) {
-        m_pCells = 0;
-        return;
-    }
-    *phGuestPtr<uint32_t>(block) = count;
-    phBoundTree* cells = phGuestPtr<phBoundTree>(block + 16);
-    for (int i = 0; i < static_cast<int>(count); i++) {
-        phBoundOctree_Constructor(&cells[i]);
-    }
-    m_pCells = phGuestAddress(cells);
+    m_pCells = phGuestAddress(new phBoundOctree[m_cellCountZ * m_cellCountX]);
 }
 
-/** Slot 0 @ 0x8229B550 | size: 0x68. Bit 0 of `flags` frees the memory. */
-void* phBoundOTGrid_Delete(phBoundOTGrid* grid, uint32_t flags) {
-    grid->m_pVtable = 0x82058854;
-    grid->FreeCells();
-    grid->m_pVtable = 0x820276C4;
-    if ((flags & 1) != 0) {
-        rage_free(grid);
-    }
-    return grid;
+/** Slot 0 @ 0x8229B550 | size: 0x68 */
+phBoundOTGrid::~phBoundOTGrid() {
+    phBoundOTGrid::FreeCells();
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
@@ -140,7 +82,7 @@ bool phBoundOTGrid::LoadHeader(void* tokenizer) {
     const int maxCellX = phBoundLoad_NamedInt(tokenizer);
     const int minCellZ = phBoundLoad_NamedInt(tokenizer);
     const int maxCellZ = phBoundLoad_NamedInt(tokenizer);
-    phGuestVCall<38>(this, cellSize, minCellX, maxCellX, minCellZ, maxCellZ);
+    AllocateCells(cellSize, minCellX, maxCellX, minCellZ, maxCellZ);
     return true;
 }
 
@@ -169,14 +111,13 @@ bool phBoundOTGrid::Load_v110(void* tokenizer) {
     for (int z = m_minCellZ; isLoaded && z <= m_maxCellZ; z++) {
         for (int x = m_minCellX; x <= m_maxCellX; x++) {
             const int index = (z - m_minCellZ) * m_cellCountX - m_minCellX + x;
-            void* cell = phGuestPtr<phBoundTree>(m_pCells) + index;
-            if (!cell->Load_v110(tokenizer)) {
+            if (!phGuestPtr<phBoundOctree>(m_pCells)[index].Load_v110(tokenizer)) {
                 isLoaded = false;
                 break;
             }
-            const phBoundTree* loaded = phGuestPtr<phBoundTree>(m_pCells) + index;
-            m_boxMin.y = phSelect(m_boxMin.y - loaded->m_boxMin.y, loaded->m_boxMin.y, m_boxMin.y);
-            m_boxMax.y = phSelect(m_boxMax.y - loaded->m_boxMax.y, m_boxMax.y, loaded->m_boxMax.y);
+            const phBoundOctree* cell = phGuestPtr<phBoundOctree>(m_pCells) + index;
+            m_boxMin.y = phSelect(m_boxMin.y - cell->m_boxMin.y, cell->m_boxMin.y, m_boxMin.y);
+            m_boxMax.y = phSelect(m_boxMax.y - cell->m_boxMax.y, m_boxMax.y, cell->m_boxMax.y);
         }
     }
     if (isLoaded) {
@@ -190,13 +131,13 @@ bool phBoundOTGrid::Load_v110(void* tokenizer) {
 
 /** Slot 14 @ 0x8229D4B8 | size: 0x4C. The material of a polygon of one cell. */
 const rage::phMaterial* phBoundOTGrid::GetMaterialFromPartIndex(int polygonIndex, int cellIndex) const {
-    void* cell = GetCell(this, cellIndex);
+    phBoundOctree* cell = GetCell(cellIndex);
     return cell != nullptr ? cell->GetMaterialFromPartIndex(polygonIndex) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 16 @ 0x8229D508 | size: 0x3C */
 int phBoundOTGrid::GetMaterialIndexFromPartIndex(int polygonIndex, int cellIndex) const {
-    void* cell = GetCell(this, cellIndex);
+    phBoundOctree* cell = GetCell(cellIndex);
     return cell != nullptr ? cell->GetMaterialIndexFromPartIndex(polygonIndex) : 0;
 }
 
@@ -206,52 +147,47 @@ int phBoundOTGrid::GetMaterialIndexFromPartIndex(int polygonIndex, int cellIndex
  * Grows the box in y to cover every cell; x and z are left as they are.
  */
 void phBoundOTGrid::CalculateExtents() {
-    const phBoundTree* cells = phGuestPtr<const phBoundTree>(m_pCells);
+    const phBoundOctree* cells = phGuestPtr<const phBoundOctree>(m_pCells);
     for (int i = m_cellCountZ * m_cellCountX - 1; i >= 0; i--) {
-        const phBoundTree& cell = cells[i];
+        const phBoundOctree& cell = cells[i];
         m_boxMin.y = phSelect(m_boxMin.y - cell.m_boxMin.y, cell.m_boxMin.y, m_boxMin.y);
         m_boxMax.y = phSelect(m_boxMax.y - cell.m_boxMax.y, m_boxMax.y, cell.m_boxMax.y);
     }
     CentreOnBox();
 }
 
-namespace rage {
-
-/** Slot 11 @ 0x8229D448 | size: 0x3C. Material 0 of the first cell. */
-const phMaterial* phBoundOTGrid::GetMaterial() {
-    void* cell = GetCell(this, 0);
+/** Slot 11 @ 0x8229D448 | size: 0x3C */
+const rage::phMaterial* phBoundOTGrid::GetMaterial(int /*index*/) const {
+    const phBoundOctree* cell = GetCell(0);
     return cell != nullptr ? cell->GetMaterial(0) : phBound_GetDefaultMaterial();
 }
 
-/** Slot 12 @ 0x8229D488 | size: 0x2C. Number of material 0 of the first cell. */
-uint32_t phBoundOTGrid::GetMaterialId() {
-    void* cell = GetCell(this, 0);
+/** Slot 12 @ 0x8229D488 | size: 0x2C */
+uint32_t phBoundOTGrid::GetMaterialId(int /*index*/) const {
+    const phBoundOctree* cell = GetCell(0);
     return cell != nullptr ? cell->GetMaterialId(0) : 0;
 }
 
-/** Slot 15 @ 0x8229D548 | size: 0x50. The material of one cell. */
-const phMaterial* phBoundOTGrid::GetCellMaterial(int cellIndex) {
-    void* cell = GetCell(this, cellIndex);
+/** Slot 15 @ 0x8229D548 | size: 0x50 */
+const rage::phMaterial* phBoundOTGrid::GetComponentMaterial(int component) const {
+    const phBoundOctree* cell = GetCell(component);
     return cell != nullptr ? cell->GetComponentMaterial(0) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 17 @ 0x8229D598 | size: 0x38. The index is not checked against the cell count. */
-bool phBoundOTGrid::IsCellValid(int cellIndex) {
-    return cellIndex >= 0 && GetCell(this, cellIndex) != nullptr;
+bool phBoundOTGrid::IsPolygonal(int component) const {
+    return component >= 0 && GetCell(component) != nullptr;
 }
 
-/** @ 0x8229B418 | size: 0xC8. Index of the cell containing `position`, or -1 outside the grid. */
-int phBoundOTGrid::WorldPositionToGridIndex(const float* position) {
-    const phBoundOTGrid* grid = phLayout<phBoundOTGrid>(this);
-    const int cellZ = CellNumber(grid, position[2]) - grid->m_minCellZ;
-    const int cellX = CellNumber(grid, position[0]) - grid->m_minCellX;
-    if (cellX < 0 || cellX >= grid->m_cellCountX || cellZ < 0 || cellZ >= grid->m_cellCountZ) {
+/** @ 0x8229B418 | size: 0xC8 */
+int phBoundOTGrid::GetCellIndexAt(const phVec4* position) const {
+    const int cellZ = CellNumber(this, position->z) - m_minCellZ;
+    const int cellX = CellNumber(this, position->x) - m_minCellX;
+    if (cellX < 0 || cellX >= m_cellCountX || cellZ < 0 || cellZ >= m_cellCountZ) {
         return -1;
     }
-    return grid->m_cellCountX * cellZ + cellX;
+    return m_cellCountX * cellZ + cellX;
 }
-
-} // namespace rage
 
 // ── Which cells ─────────────────────────────────────────────────────────────
 
@@ -283,9 +219,8 @@ static int CellIndex(const phBoundOTGrid* grid, int x, int z) {
  * missed.
  */
 int phBoundOTGrid::FindFirstCell(const phVec4* start, const phVec4* travel) const {
-    rage::phBoundOTGrid* grid = static_cast<rage::phBoundOTGrid*>(this);
     const float cellSize = m_cellSize;
-    int index = grid->WorldPositionToGridIndex(&start->x);
+    int index = GetCellIndexAt(start);
     if (index != -1) {
         return index;
     }
@@ -309,7 +244,7 @@ int phBoundOTGrid::FindFirstCell(const phVec4* start, const phVec4* travel) cons
     for (int i = 0; i < stepCount && index == -1; i++) {
         point.x += stepX;
         point.z += stepZ;
-        index = grid->WorldPositionToGridIndex(&point.x);
+        index = GetCellIndexAt(&point);
     }
     return index;
 }
@@ -366,7 +301,7 @@ bool phBoundOTGrid::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
     bool isHit = false;
     for (int index = FindFirstCell(&segment->start, &travel); index != -1;
          index = FindNextCell(index, &segment->start, &travel)) {
-        void* cell = GetCell(this, index);
+        phBoundOctree* cell = GetCell(index);
         if (cell == nullptr || !cell->TestSegment(segment, hit, maxT)) {
             continue;
         }
@@ -421,7 +356,7 @@ bool phBoundOTGrid::TestSphere(const phVec4* centre, float radius, phSegmentHit*
     for (int x = cells.minX; x <= cells.maxX; x++) {
         for (int z = cells.minZ; z <= cells.maxZ; z++) {
             const int index = CellIndex(this, x, z);
-            void* cell = GetCell(this, index);
+            phBoundOctree* cell = GetCell(index);
             if (cell == nullptr ||
                 !cell->TestSphere(centre, radiusLeft, hit != nullptr ? &cellHit : nullptr)) {
                 continue;
@@ -460,7 +395,7 @@ bool phBoundOTGrid::TestMovingSphere(const phVec4* start, const phVec4* travel, 
     for (int x = cells.minX; x <= cells.maxX; x++) {
         for (int z = cells.minZ; z <= cells.maxZ; z++) {
             const int index = CellIndex(this, x, z);
-            void* cell = GetCell(this, index);
+            phBoundOctree* cell = GetCell(index);
             if (cell == nullptr ||
                 !cell->TestMovingSphere(start, travel, radius, travelLength, hit != nullptr ? &cellHit : nullptr,
                                         firstContact)) {
@@ -498,7 +433,7 @@ bool phBoundOTGrid::TestSegments(phBoundSegmentQuery* query) {
     for (int x = cells.minX; x <= cells.maxX; x++) {
         for (int z = cells.minZ; z <= cells.maxZ; z++) {
             const int index = CellIndex(this, x, z);
-            void* cell = GetCell(this, index);
+            phBoundOctree* cell = GetCell(index);
             if (cell == nullptr) {
                 continue;
             }
@@ -532,9 +467,9 @@ bool phBoundOTGrid::TestSegments(phBoundSegmentQuery* query) {
 
 // ── Pairs ───────────────────────────────────────────────────────────────────
 
-/** Impacts of the other bound with every cell that its sphere touches, by slot `Slot` of the cells. */
-template <int Slot> static bool FindImpacts(void* self, phImpactListLayout* list) {
-    const phBoundOTGrid* grid = phLayout<phBoundOTGrid>(self);
+/** Impacts of the other bound with every cell that its sphere touches. */
+template <class FindImpacts>
+static bool FindImpactsWithCells(const phBoundOTGrid* grid, phImpactListLayout* list, FindImpacts findImpacts) {
     const phBound* other = phGuestPtr<phBound>(list->m_pBound[1]);
     const phMat44* matrix = phGuestPtr<phMat44>(list->m_pMatrix[0]);
     const phMat44* otherMatrix = phGuestPtr<phMat44>(list->m_pMatrix[1]);
@@ -548,12 +483,12 @@ template <int Slot> static bool FindImpacts(void* self, phImpactListLayout* list
     for (int x = cells.minX; !isFull && x <= cells.maxX; x++) {
         for (int z = cells.minZ; z <= cells.maxZ; z++) {
             const int index = CellIndex(grid, x, z);
-            void* cell = GetCell(self, index);
+            phBoundOctree* cell = grid->GetCell(index);
             if (cell == nullptr) {
                 continue;
             }
             list->m_pBound[0] = phGuestAddress(cell);
-            if (!phGuestVCall<Slot, bool>(cell, list)) {
+            if (!findImpacts(cell)) {
                 continue;
             }
             for (int i = list->m_firstOfPair; i < list->m_count; i++) {
@@ -567,22 +502,22 @@ template <int Slot> static bool FindImpacts(void* self, phImpactListLayout* list
             }
         }
     }
-    list->m_pBound[0] = phGuestAddress(self);
+    list->m_pBound[0] = phGuestAddress(grid);
     list->m_firstOfPair = firstOfPair;
     return found;
 }
 
 /** Slot 28 @ 0x8229BCB0 | size: 0x2E8 */
 bool phBoundOTGrid::FindImpactsToSphere(phImpactListLayout* list) {
-    return FindImpacts<28>(this, list);
+    return FindImpactsWithCells(this, list, [list](phBoundOctree* cell) { return cell->FindImpactsToSphere(list); });
 }
 
 /** Slot 29 @ 0x8229BF98 | size: 0x2E8 */
 bool phBoundOTGrid::FindImpactsToCapsule(phImpactListLayout* list) {
-    return FindImpacts<29>(this, list);
+    return FindImpactsWithCells(this, list, [list](phBoundOctree* cell) { return cell->FindImpactsToCapsule(list); });
 }
 
 /** Slot 31 @ 0x8229C280 | size: 0x2E8 */
 bool phBoundOTGrid::FindImpactsToGeometry(phImpactListLayout* list) {
-    return FindImpacts<31>(this, list);
+    return FindImpactsWithCells(this, list, [list](phBoundOctree* cell) { return cell->FindImpactsToGeometry(list); });
 }

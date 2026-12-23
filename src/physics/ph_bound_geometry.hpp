@@ -11,9 +11,7 @@ bool phBoundGeometry_FindSphereContact(const phVec4* centre, float radius, const
                                        phSegmentHit* hit);  // @ 0x822B4D20
 bool phBoundGeometry_FindMovingSphereContact(const phVec4* start, const phVec4* travel, float radius,
                                              float travelLength, const phBoundPolyhedron* bound, phSegmentHit* hit,
-                                             uint8_t firstContact);  // @ 0x822B4F90
-
-void phBoundPolyhedron_CopyFields(phBoundPolyhedron* bound, const void* source);         // @ 0x82294100
+                                             bool firstContact);  // @ 0x822B4F90
 
 /** Copies the vertices and polygons into arrays that are already there. */
 inline void phBoundPolyhedron_CopyArrays(phBoundPolyhedron* bound, const phBoundPolyhedron* source) {
@@ -22,7 +20,6 @@ inline void phBoundPolyhedron_CopyArrays(phBoundPolyhedron* bound, const phBound
     memcpy(phGuestPtr<phPolygonLayout>(bound->m_pPolygons), phGuestPtr<const phPolygonLayout>(source->m_pPolygons),
            static_cast<int>(bound->m_polygonCount) > 0 ? bound->m_polygonCount * sizeof(phPolygonLayout) : 0);
 }
-
 
 inline phVec4 phPolygonLayout_Normal(const phPolygonLayout& polygon) {
     return *reinterpret_cast<const phVec4*>(polygon.m_normal);

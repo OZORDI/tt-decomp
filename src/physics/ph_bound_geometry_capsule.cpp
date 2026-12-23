@@ -130,7 +130,7 @@ static bool AddVertexImpacts(const phBoundPolyhedron* mesh, const CapsuleInMesh&
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
     const uint16_t* listed = phGuestPtr<const uint16_t>(mesh->m_pListedVertices);
     const int count = static_cast<int>(mesh->m_isCulled ? mesh->m_listedVertexCount : mesh->m_vertexCount);
-    void* other = const_cast<phBoundCapsule*>(capsule.bound);
+    phBoundCapsule* other = const_cast<phBoundCapsule*>(capsule.bound);
 
     bool full = false;
     phVec4 middle = {0.0f, 0.0f, 0.0f, 0.0f};

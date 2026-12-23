@@ -1,12 +1,8 @@
 /**
- * ph_bound_box.cpp — rage::phBoundBox. Vtable 0x82058B8C.
+ * ph_bound_box.cpp — rage::phBoundBox.
  *
- * A box is laid out like a phBoundGeometry whose eight vertices and six
- * quads are stored inside the object. The point, segment and sphere tests are
- * in ph_bound_box_tests.cpp and the contacts in ph_bound_box_impacts.cpp.
- *
- * These are free functions because the declarations in ph_shapes.hpp lack
- * the arguments that the code reads.
+ * The point, segment and sphere tests are in ph_bound_box_tests.cpp and the
+ * contacts in ph_bound_box_impacts.cpp.
  */
 
 #include "ph_bound_geometry.hpp"
@@ -43,48 +39,42 @@ void phBoundBox::CalculateExtents() {
     m_radiusAboutOrigin = sqrtf(phSelect(maxSq - minSq, maxSq, minSq));
 }
 
-/** @ 0x822A7450 | size: 0x180. `size` holds the full edge lengths. */
-void phBoundBox_Constructor(phBoundBox* box, const float* sizePtr) {
-    phBound_Constructor(box);
-
-    const phVec4 size = *reinterpret_cast<const phVec4*>(sizePtr);
-    box->m_pVtable = 0x82058B8C;
-    box->m_type = PH_BOUND_BOX;
-    box->m_unk74 = 0;
-    box->m_unk7C = 0;
-    box->m_unk80 = 0;
-    box->m_unk84[0] = 0xFFFFFFFF;
-    box->m_unk84[1] = 0;
-    box->m_unk84[2] = 0xFFFFFFFF;
-    box->m_unk84[3] = 0;
-    box->m_pVertices = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(box->m_corners));
-    box->m_vertexCount = 8;
-    box->m_pPolygons = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(box->m_polygons));
-    box->m_polygonCount = 6;
-    box->m_materialId = 0;
-    box->m_size = size;
+/** @ 0x822A7450 | size: 0x180 */
+phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
+    m_type = PH_BOUND_BOX;
+    m_pVertices = phGuestAddress(m_corners);
+    m_vertexCount = 8;
+    m_pPolygons = phGuestAddress(m_polygons);
+    m_polygonCount = 6;
     for (int i = 0; i < 8; i++) {
         const phVec4& unit = kUnitCorners[i];
-        box->m_corners[i] = {size.x * unit.x, size.y * unit.y, size.z * unit.z, size.w * unit.w};
+        m_corners[i] = {size.x * unit.x, size.y * unit.y, size.z * unit.z, size.w * unit.w};
     }
 
-    for (phPolygonLayout& polygon : box->m_polygons) {
+    for (phPolygonLayout& polygon : m_polygons) {
         phCollisionPairArrayInit(&polygon);
     }
     for (int i = 0; i < 6; i++) {
-        phPolygonLayout& polygon = box->m_polygons[i];
+        phPolygonLayout& polygon = m_polygons[i];
         for (int edge = 0; edge < 4; edge++) {
             polygon.m_vertex[edge] = kFaceVertices[i][edge];
             polygon.m_neighbour[edge] = kFaceNeighbours[i][edge];
         }
-        phPolygon_ComputeNormalAndArea(&polygon, box->m_corners);
+        phPolygon_ComputeNormalAndArea(&polygon, m_corners);
         phPolygon_SetMaterialIndex(&polygon, 0);
     }
 
-    box->CalculateExtents();
-    box->m_unk1F4[0] = 0;
-    box->m_unk1F4[1] = 0;
-    box->m_unk1F4[2] = 0;
+    phBoundBox::CalculateExtents();
+    m_unk1F4[0] = 0;
+    m_unk1F4[1] = 0;
+    m_unk1F4[2] = 0;
+}
+
+/** For a box in a resource. The polygons keep their values. */
+phBoundBox::phBoundBox(const rage::ResourceMap& map) : phBoundPolyhedron(map) {
+    for (phPolygonLayout& polygon : m_polygons) {
+        phCollisionPairArrayInit(&polygon);
+    }
 }
 
 /** Slot 6 @ 0x822A77E0 | size: 0xB8. Rebuilds the corners about a new centroid. */
@@ -119,17 +109,18 @@ float phBoundBox::GetVolume() const {
     return size.z * size.y * size.x;
 }
 
-/** Slot 9 @ 0x822A7AA0 | size: 0x6C. Principal moments of a solid box; w is not written. */
-void phBoundBox_GetInertia(float* outInertia, const void* self, float mass) {
-    const phBound* bound = phLayout<phBound>(self);
-    const phVec4 size = bound->m_boxMax - bound->m_boxMin;
+/** Slot 9 @ 0x822A7AA0 | size: 0x6C. Principal moments of a solid box. */
+phVec4 phBoundBox::GetInertia(float mass) const {
+    const phVec4 size = m_boxMax - m_boxMin;
     const float xx = size.x * size.x;
     const float yy = size.y * size.y;
     const float zz = size.z * size.z;
     const float kTwelfth = 1.0f / 12.0f;  // @ 0x82079BC0
-    outInertia[0] = (zz + yy) * mass * kTwelfth;
-    outInertia[1] = (zz + xx) * mass * kTwelfth;
-    outInertia[2] = (yy + xx) * mass * kTwelfth;
+    phVec4 inertia;  // w is not set
+    inertia.x = (zz + yy) * mass * kTwelfth;
+    inertia.y = (zz + xx) * mass * kTwelfth;
+    inertia.z = (yy + xx) * mass * kTwelfth;
+    return inertia;
 }
 
 /** Slot 11 @ 0x822A69E0 | size: 0x20 */
@@ -157,19 +148,6 @@ float phBoundBox::GetReach(const phVec4* direction, bool fromCentroid) const {
     const float reach =
         fabsf(direction->z * halfSize.z) + fabsf(direction->y * halfSize.y) + fabsf(direction->x * halfSize.x);
     return fromCentroid ? reach : phDot3(m_centroidOffset, *direction) + reach;
-}
-
-/** Slot 34 @ 0x822B99F0 | size: 0xE8. The vertices and polygons are inside the object, so they are copied over. */
-void phBoundPolyhedron::Copy(const void* other) {
-    const uint32_t vertices = m_pVertices;
-    const uint32_t polygons = m_pPolygons;
-    phBoundPolyhedron_CopyFields(this, other);
-    if (g_phBoundRefCounting != 0) {
-        m_refCount = 1;
-    }
-    m_pVertices = vertices;
-    m_pPolygons = polygons;
-    phBoundPolyhedron_CopyArrays(this, phLayout<phBoundGeometry>(other));
 }
 
 /** Slot 36, Load_v110 @ 0x822A75D0 | size: 0x210. A label and the edge lengths come first. */

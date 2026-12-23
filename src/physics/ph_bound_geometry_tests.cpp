@@ -28,7 +28,7 @@ static void SetHit(phSegmentHit* hit, float t, float depth, int part, int featur
 
 /** Slot 3 @ 0x822B00D0 | size: 0x1CC. Updates the world copies of the vertices and polygons, if there are any. */
 void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
-    if (m_updatesWorldSpace == 0) {
+    if (!m_updatesWorldSpace) {
         return;
     }
     phBound::UpdateWorldSpace(matrix);
@@ -53,20 +53,16 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
     }
 }
 
-/** Slot 9 @ 0x822B9918 | size: 0xD8. Diagonal of the inertia for a given mass, about the centre of gravity. */
-void phBoundGeometry_CalculateInertia(phVec4* outInertia, const void* self, float mass) {
-    const phBoundPolyhedron* bound = phLayout<phBoundGeometry>(self);
+/** Slot 9 @ 0x822B9918 | size: 0xD8. About the centre of gravity. */
+phVec4 phBoundPolyhedron::GetInertia(float mass) const {
+    phVec4 inertia;
     float massOfWater;
-    phMesh_MassAndInertia(1.0f, phGuestPtr<const phVec4>(bound->m_pVertices),
-                          phGuestPtr<const phPolygonLayout>(bound->m_pPolygons),
-                          static_cast<int>(bound->m_polygonCount), &bound->m_cgOffset, &massOfWater, &outInertia->x);
+    phMesh_MassAndInertia(1.0f, phGuestPtr<const phVec4>(m_pVertices), phGuestPtr<const phPolygonLayout>(m_pPolygons),
+                          static_cast<int>(m_polygonCount), &m_cgOffset, &massOfWater, &inertia.x);
     if (massOfWater > 1e-6f) {
-        *outInertia = *outInertia * (mass / massOfWater);
-    } else if (mass < 1e-6f) {
-        *outInertia = phSplat(0.0f);
-    } else {
-        *outInertia = phSplat(3.40282347e+38f);
+        return inertia * (mass / massOfWater);
     }
+    return phSplat(mass < 1e-6f ? 0.0f : 3.40282347e+38f);
 }
 
 // ── Points ──────────────────────────────────────────────────────────────────
@@ -493,7 +489,7 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
 /** @ 0x822B4F90 | size: 0xB94 */
 bool phBoundGeometry_FindMovingSphereContact(const phVec4* start, const phVec4* travel, float radius,
                                              float travelLength, const phBoundPolyhedron* bound, phSegmentHit* hit,
-                                             uint8_t firstContact) {
+                                             bool firstContact) {
     const phVec4 offset = *travel * 0.5f + *start - bound->m_centroidOffset;
     const float reach = bound->m_radiusAboutCentroid + (travelLength * 0.5f + radius);
     if (phDot3(offset, offset) > reach * reach) {

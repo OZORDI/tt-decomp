@@ -369,7 +369,10 @@ static_assert(sizeof(void*) != 4 || sizeof(phBoundTaperedCapsule) == 0x100, "phB
  * if m_isCulled is set, at the listed ones.
  */
 struct phBoundPolyhedron : phBound {
-    phBoundPolyhedron() = default;
+    phBoundPolyhedron()
+        : m_pVertices(0), m_pWorldVertices(0), m_pPolygons(0), m_pWorldPolygons(0), m_isCulled(false),
+          m_listedPolygonCount(kNoList), m_pListedPolygons(0), m_listedVertexCount(kNoList), m_pListedVertices(0),
+          m_vertexCount(0), m_polygonCount(0) {}
     explicit phBoundPolyhedron(const ResourceMap& map);                                             // @ 0x822AFFD8
     /** The copy shares the arrays. @ 0x82294100 */
     phBoundPolyhedron& operator=(const phBoundPolyhedron& source);
@@ -406,6 +409,15 @@ struct phBoundPolyhedron : phBound {
                           int32_t* outCount, float limit, const phVec4* direction, const phVec4* lastDirection,
                           bool withPaths);                                                          // [39] @ 0x822BA530
 
+    /**
+     * The smallest sphere and box around all vertices. Either box pointer may be null. Without vertices all results
+     * are zero. @ 0x822B7288
+     */
+    void ComputeSphereAndBox(phVec4* outCentre, float* outRadius, phVec4* outMin, phVec4* outMax) const;
+
+    /** Counts of the lists until the first search. */
+    static constexpr uint32_t kNoList = 0xFFFFFFFF;
+
     uint32_t m_pVertices;           // +0x70  phVec4[]
     uint32_t m_pWorldVertices;      // +0x74  phVec4[], may be null
     uint32_t m_pPolygons;           // +0x78  phPolygonLayout[]
@@ -426,7 +438,7 @@ static_assert(sizeof(void*) != 4 || sizeof(phBoundPolyhedron) == 0xA0, "phBoundP
 /** rage::phBoundBox [vtable @ 0x82058B8C]. Its vertices and polygons are inside the object. */
 struct phBoundBox : phBoundPolyhedron {
     explicit phBoundBox(const phVec4& size);                                                        // @ 0x822A7450
-    explicit phBoundBox(const ResourceMap& map) : phBoundPolyhedron(map) {}
+    explicit phBoundBox(const ResourceMap& map);
 
     /** Moves the corners too. */
     void SetCentroidOffset(const phVec4* offset) override;                                          // [6]  @ 0x822A77E0
@@ -501,6 +513,12 @@ struct phBoundGeometry : phBoundPolyhedron {
     void Allocate(uint32_t vertexCount, uint8_t materialCount, uint32_t polygonCount);
     /** Reads a mesh file of an older version. @ 0x822920D0 */
     bool LoadFile(const char* name, const float* scale);
+    /** Reads NAME.bnd of version 1.01 or 1.10. @ 0x82292110 */
+    bool LoadAscii(const char* name, const float* scale);
+    /** Reads all of a mesh in one step. Only version 110 is known. @ 0x82292EA8 */
+    bool LoadVersion(void* tokenizer, int version);
+    /** Reads the counts at the start of a version 1.10 mesh. Load_v110 does it if this was not called. @ 0x822914F8 */
+    static void LoadHeader(void* tokenizer);
     /** Fills in the polygon across each edge. `fileName` is for the message about edges with too many. @ 0x822B02A0 */
     void FindNeighbours(const char* fileName);
 
@@ -596,9 +614,18 @@ struct phBoundQuadtree : phBoundGeomCullable {
     void ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
                   const phMat44* matrix, const phVec4* centre, bool withBox);                       // @ 0x822ADBD8
     int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* centre, const phMat44* matrix,
-                    phMeshCut* cuts, int maxCount, int32_t* outCount);
+                    phMeshCut* cuts, int32_t* outCount);                                            // @ 0x822ADEF8
+    int CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal, phMeshCut* cuts,
+                      int32_t* outCount, bool withPaths);                                           // @ 0x822AE238
+    // With a limit, as in the octree. The tables have one size only.
+    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* centre, const phMat44* matrix,
+                    phMeshCut* cuts, int /*maxCount*/, int32_t* outCount) {
+        return CutOwnEdges(other, otherMatrix, centre, matrix, cuts, outCount);
+    }
     int CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal, bool withPaths,
-                      phMeshCut* cuts, int maxCount, int32_t* outCount);
+                      phMeshCut* cuts, int /*maxCount*/, int32_t* outCount) {
+        return CutOtherEdges(other, toLocal, lastToLocal, cuts, outCount, withPaths);
+    }
     bool FindTreeCuts(phImpactListLayout* impacts, phMeshCut* ownCuts, int32_t* outOwnCount, phMeshCut* otherCuts,
                       int32_t* outOtherCount);                                                      // @ 0x822AD980
 };

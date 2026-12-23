@@ -3,10 +3,9 @@
  * tested in its own space, and the best result is kept.
  *
  * A hit and an impact name the part of the composite that was touched, counted
- * as in phBoundComposite_FindPart.
+ * as in phBoundComposite::FindComponent.
  */
 
-#include "ph_bound_layout.hpp"
 #include "ph_impact_list.hpp"
 
 #include <cfloat>
@@ -33,23 +32,21 @@ struct ChildWalk {
     int index;
     int nestedStart;  // part number of the first part inside the next nested composite
 
-    explicit ChildWalk(const void* self)
-        : composite(phLayout<phBoundComposite>(self)), index(-1), nestedStart(composite->m_childCount) {}
+    explicit ChildWalk(const phBoundComposite* bound)
+        : composite(bound), index(-1), nestedStart(bound->m_childCount) {}
 
     bool Next() {
         if (index >= 0 && IsComposite()) {
-            nestedStart += Child()->CountComponents();
+            nestedStart += static_cast<phBoundComposite*>(Child())->CountComponents();
         }
         do {
             index++;
         } while (index < composite->m_childCount && Child() == nullptr);
         return index < composite->m_childCount;
     }
-    void* Child() const {
-        return phGuestPtr(phGuestPtr<const uint32_t>(composite->m_pChildren)[index]);
-    }
+    phBound* Child() const { return composite->GetChild(index); }
     bool IsComposite() const {
-        const void* child = Child();
+        const phBound* child = Child();
         return child != nullptr && child->m_type == PH_BOUND_COMPOSITE;
     }
     const phMat44& Matrix() const {
@@ -240,7 +237,7 @@ bool phBoundComposite::FindImpacts(phImpactListLayout* list) {
     bool found = false;
     ChildWalk walk(this);
     while (walk.Next()) {
-        phBound* child = phLayout<phBound>(walk.Child());
+        phBound* child = walk.Child();
         phMat44 matrix = walk.Matrix();
         Matrix_PostMultiply(&matrix, phGuestPtr(matrixAddress));
         const phMat44& otherMatrix = *phGuestPtr<const phMat44>(list->m_pMatrix[1]);
@@ -259,7 +256,7 @@ bool phBoundComposite::FindImpacts(phImpactListLayout* list) {
         if (isTurned) {
             phImpactList_SwapObjects(list);
         }
-        const bool touches = phGuestPtr(list->m_pBound[0])->FindImpacts(list);
+        const bool touches = phGuestPtr<phBound>(list->m_pBound[0])->FindImpacts(list);
         if (isTurned) {
             phImpactList_Reverse(list, list->m_firstOfPair);
         }
