@@ -8,6 +8,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
@@ -18,7 +19,6 @@
 extern "C" {
 extern float g_audRealFrameTime;                // @ 0x825CAF0C  seconds
 extern const float g_identityMatrixRef[16];     // @ 0x825CB800
-extern uint32_t g_grcDevicePtr;                 // @ 0x8260637C  guest address: shadows and motion blur of players
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pGameData;                       // @ 0x825EAB28
@@ -30,8 +30,6 @@ extern void* lbl_82606688;                      // @ 0x82606688
 bool pongPlayer_99B0_g(float* pValue, float target, float rate, float timeStep);    // @ 0x820C99B0  approaches
 void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
 void hudFlashBase_D528_g(void* pObject, int unused);    // @ 0x8237D528
-void hudFlashBase_DA50_g(void* pObject);        // @ 0x820FDA50
-void grc_DCA8(void* pObject);                   // @ 0x820FDCA8
 
 template <class T> static T& Field(void* pObject, size_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
@@ -158,10 +156,10 @@ void pongPostEffects_EndCallback() {
 /** pongMotionBlur_BeginCallback @ 0x82226EC0 | size: 0x30 */
 void pongMotionBlur_BeginCallback() {
     pongDrawBucket_ResetDevice();
-    hudFlashBase_DA50_g(reinterpret_cast<void*>(static_cast<uintptr_t>(g_grcDevicePtr)));
+    g_pMotionBlur->Begin();
 }
 
 /** pongMotionBlur_EndCallback @ 0x82226EF0 | size: 0x10 */
 void pongMotionBlur_EndCallback() {
-    grc_DCA8(reinterpret_cast<void*>(static_cast<uintptr_t>(g_grcDevicePtr)));
+    g_pMotionBlur->End();
 }

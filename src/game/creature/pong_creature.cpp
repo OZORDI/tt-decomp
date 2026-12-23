@@ -19,6 +19,7 @@
 #include "pong_mover.hpp"
 
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -32,7 +33,6 @@ extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
-extern uint32_t g_grcDevicePtr;      // @ 0x8260637C  guest address
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
@@ -332,9 +332,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         player->m_unk181C->m_wasTeleported = 1;
     }
 
-    // One flag per frame in flight, in the block at 0x8260637C.
-    uint8_t* frameFlags = (uint8_t*)(uintptr_t)g_grcDevicePtr + 0x91;
-    frameFlags[g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
 /** pongCreature_8FA8_g @ 0x820C8FA8 | size: 0xE8 */

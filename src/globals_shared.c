@@ -243,7 +243,6 @@ void* g_phShadowState = NULL;  // @ 0x826063C8
 void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
 const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
-uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
 
 // ============================================================================
 // Graphics.
@@ -253,7 +252,6 @@ void* g_binkVideoPlayer = NULL;  // @ 0x825EB988  the graphics device
 TT_SAME_OBJECT(g_renderStateDevice, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pGrcDeviceObj, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pD3DDevice, g_binkVideoPlayer);
-uint32_t g_grcDevicePtr = 0u;  // @ 0x8260637C  guest address
 void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
 void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C

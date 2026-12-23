@@ -4,6 +4,7 @@
  */
 #include "game/pong_graphics_manager.hpp"
 
+#include "game/pong_motion_blur.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_effect.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -16,10 +17,8 @@ float game_C418_1(void* pLevelManager);    // @ 0x821DC418
 
 extern "C" {
 extern const float g_identityMatrixRef[16];    // @ 0x825CB800
-extern uint32_t g_grcDevicePtr;                // @ 0x8260637C  guest address: shadows and motion blur of players
 }
 extern void* g_pCutScenePlayer;                // @ 0x8271A340
-void pongShadowMap_D3B8_g(void* pPlayerGfx, const rage::cmMatrix34& matrix, bool unk);    // @ 0x820FD3B8
 
 int32_t g_defaultPixelRegisters = 80;    // @ 0x825C9340
 FXLConstant g_groundFog;                 // @ 0x82606700
@@ -76,9 +75,9 @@ void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const ra
 /** pongGraphicsManager::DrawModels @ 0x8213EC70 | size: 0x3A0 */
 void pongGraphicsManager::DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,
                                      const rage::cmMatrix34* pMatrices, uint32_t bucketMask) {
-    const auto setWorldMatrix = [](const rage::cmMatrix34& matrix, bool unk) {
+    const auto setWorldMatrix = [](const rage::cmMatrix34& matrix, bool isPrevious) {
         static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
-        pongShadowMap_D3B8_g(reinterpret_cast<void*>(static_cast<uintptr_t>(g_grcDevicePtr)), matrix, unk);
+        g_pMotionBlur->SetPreviousWorldMatrix(matrix, isPrevious);
     };
     const auto isInBuckets = [&](const grmModel& model, int geometry) {
         const uint16_t flags = group.GetShader(model.m_pShaderIndices[geometry])->m_flags;
