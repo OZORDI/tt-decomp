@@ -11,7 +11,10 @@
 
 namespace rage {
 
-/** rage::snLeaveMachine, vtable @ 0x820731EC, size 0xDC */
+/**
+ * rage::snLeaveMachine,
+ * vtable @ 0x820731EC, destructor @ 0x823E5ED8, body @ 0x823E5900, constructor @ 0x823E57E8, size 0xDC
+ */
 class snLeaveMachine final : public snOperationState<snLeaveMachine> {
 public:
     using State = hsmState<snSession, snLeaveMachine>;
@@ -34,7 +37,7 @@ private:
         void OnEnter() override;                                         // [14] @ 0x823E0D50
     };
 
-    /** A guest removes a gamer of its own. vtable @ 0x8207327C */
+    /** A guest removes a gamer of its own. vtable @ 0x8207327C, destructor @ 0x823E63B8 */
     class snHsmRequestingLeave final : public State {
     public:
         bool HasChildren() const override { return true; }                    // [1] @ 0x8210CBD0
@@ -43,7 +46,7 @@ private:
         void ResetChildren() override;                                        // [6] @ 0x823E36A8
         void OnInitialEntry() override { GoTo(m_waitingForReply); }           // [13] @ 0x823DF810
 
-        /** vtable @ 0x820732C4 */
+        /** vtable @ 0x820732C4, destructor @ 0x823E6660, body @ 0x823E6420 */
         class snHsmWaitingForReply final : public snMessageState<snLeaveMachine> {
         public:
             const char* GetName() const override { return "WaitingForReply"; }   // [2] @ 0x823DF860
@@ -100,7 +103,7 @@ private:
     snHsmRequestingLeave m_requestingLeave;                              // +0x048
     snHsmRemoteLeavePending m_remoteLeavePending;                        // +0x0A8
     snHsmAcceptingLeaveRequest m_acceptingLeaveRequest;                  // +0x0C0
-    snGamer* m_pGamer = nullptr;                                         // +0x0D8
+    snGamer* m_pGamer;                                                   // +0x0D8
 };
 
 } // namespace rage

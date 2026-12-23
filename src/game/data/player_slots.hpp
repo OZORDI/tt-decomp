@@ -101,7 +101,7 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
 
     /** Also becomes g_pPlayerMgr. @ 0x82188BE8 */
     plrPlayerMgr();
-    ~plrPlayerMgr() override;                               // [0]  @ 0x82188D40
+    ~plrPlayerMgr() override;                               // [0]  @ 0x82188D40, from the sink 0x8218B2D8
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x82188B38
     void RegisterFields() override;                         // [21] @ 0x82189AD8
     const char* GetTypeName() const override;               // [22] @ 0x82188B70

@@ -39,7 +39,7 @@ protected:
 /** A state that waits for a message of another console. */
 template <class Machine> class snMessageState : public hsmState<snSession, Machine> {
 public:
-    void OnExit() override {   // [15] @ 0x823E3588
+    void OnExit() override {   // [15] @ 0x823E3588, 0x823DE408 for snHsmRequestingConfig
         this->m_pSession->GetConnections().RemoveHandler(&m_messageHandler);
     }
 

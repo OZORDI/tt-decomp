@@ -56,6 +56,9 @@ public:
         snConnectionManager* m_pManager = nullptr;   // +0x14  null while not registered
     };
 
+    snConnectionManager() {                          // @ 0x823DA678
+        m_messageHandler.Bind<snConnectionManager, &snConnectionManager::DispatchMessage>(this);
+    }
     ~snConnectionManager() override = default;       // [0] @ 0x823DA748, body @ 0x823DA798
     void Shutdown();                                 // @ 0x823DA828
 

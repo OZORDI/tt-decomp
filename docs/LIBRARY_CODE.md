@@ -90,14 +90,8 @@ Names in these files that refer to physics, animation or message classes are wro
 
 |File|Really|
 |-|-|
-|src/physics/ph_articulated_collider_state.cpp|Direct3D render and sampler state functions (177)|
-|src/physics/ph_vtable_thunks.cpp, ph_xaudio_voice.cpp, ph_xaudio_objects.cpp|XAudio, some XACT and XHV|
-|src/physics/ph_instances.cpp|XMEDIA, XAudio, XHV, Direct3D, XONLINE|
-|src/physics/ph_object.cpp|XMEDIA (all 37)|
-|src/game/misc/cal_*.cpp|XMEDIA; cal_movie_device.cpp is Direct3D|
+|src/physics/ph_articulated_collider_state.cpp|Direct3D render and sampler state functions (177); nothing calls them|
+|src/game/misc/cal_*.cpp|XMEDIA; cal_movie_device.cpp is Direct3D. Of these only the two functions for the owner of the Direct3D device are used, by render_thread.cpp|
 |src/game/network/msg_xact*.cpp|XACT; tested against the original and usable as its replacement|
-|src/rage/audio/aud_scene.cpp|XACT and XAudio entry points|
-|src/rage/io/crt_wrappers.cpp, src/crt|C runtime and XAPILIB|
-|src/xam/voice_chat.c|XHV|
-|src/rage/memory.cpp, src/rage/memory/bit_reader.cpp, src/rage/animation/cr_anim_dof.cpp, src/physics/ph_bound_misnamed.cpp|partly XMEDIA|
-|src/rage/io/static_initializers.cpp|initialisers and destructors of globals|
+|src/xam/voice_chat.c|XHV; only xam_D760_sp is used, by xaudio_api.cpp|
+|src/crt|C runtime and XAPILIB|

@@ -97,7 +97,7 @@ void atSafeDLListSimple_Init(struct atSafeDLListSimple* list);
 
 /**
  * rlGamerNotifyHandlerList_Destructor
- * @ 0x82369D68 | size: 0x60
+ * @ 0x82369D68 | size: 0x60 (deleting: 0x82369DC8)
  * 
  * Destructor - removes all nodes and cleans up
  */
