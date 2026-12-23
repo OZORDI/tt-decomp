@@ -20,8 +20,6 @@
 
 struct phArchetypeRef;  // an archetype
 
-extern void*       g_phSimulatorPtr;        // @ 0x825F5BD0
-extern void*       g_pPhLevel;              // @ 0x826065E4  the physics level
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 extern uint8_t lbl_825D4520[];  // @ 0x825D4520  rage::phInstBehavior

@@ -15,13 +15,10 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 
-extern void* g_phSimulatorPtr;                                      // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;                                         // @ 0x826065E4  the physics level
 extern uint32_t g_pReplayMgr;                                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
-extern void* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980 (was pongBallInstance_4980_g)
 extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x821A99B0
 extern void phBound_RelocatePointers(void* collider, void* map);    // @ 0x822CD1B0
 extern void phBoundRef_Construct(void* pointer);                    // @ 0x823D8108
@@ -32,7 +29,7 @@ namespace {
 constexpr uint16_t kNotInLevel = 0xFFFF;
 
 rage::phSimulator* Simulator() {
-    return static_cast<rage::phSimulator*>(g_phSimulatorPtr);
+    return rage::phSimulator_Current();
 }
 
 /** fsel twice: at least `lower`, then at most `upper`. */
@@ -114,8 +111,8 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
     }
 
     const uint16_t levelIndex = Inst()->m_levelIndex;
-    if (phLevel_GetState(phGuestPtr<void>(g_pPhLevel), levelIndex) != PH_LEVEL_ACTIVE) {
-        phSimulator_ActivateInst(g_phSimulatorPtr, levelIndex, 0, 0, 0, 0);
+    if (phLevel_GetState(phLevel_Current(), levelIndex) != PH_LEVEL_ACTIVE) {
+        Simulator()->Activate(levelIndex, 0, 0, 0, 0);
     }
     const phVec4 direction = way * (1.0f / distance);
     const float speed = phDot3(Simulator()->GetCollider(Inst()->m_levelIndex)->m_velocity - targetVelocity, direction);
@@ -137,7 +134,7 @@ void fxBoobSpring::Reset() {
     position.y -= m_restLength;
     Inst()->m_matrix.row[3] = position;
     if (Inst()->m_levelIndex != kNotInLevel) {
-        phGuestVCall<11>(phGuestPtr<void>(g_pPhLevel), static_cast<uint32_t>(Inst()->m_levelIndex));
+        rage::phLevel_Current()->UpdateLocation(Inst()->m_levelIndex);
     }
     m_lastTarget = m_target;
     if (Inst()->m_levelIndex != kNotInLevel) {

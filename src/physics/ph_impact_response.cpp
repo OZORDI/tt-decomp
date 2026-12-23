@@ -16,8 +16,6 @@
 extern "C" uint32_t g_phCollisionFlags;            // @ 0x825C48E8
 extern "C" void nop_8240E6D0(const char* format, ...);  // the original's log function, empty @ 0x8240E6D0
 extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
-extern void* g_phSimulatorPtr;                     // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;                        // @ 0x826065E4  the physics level
 extern "C" float g_cm_frameTime;                   // @ 0x825CAEC0
 extern float g_phNearlyStillDistance;              // @ 0x825C48E0
 
@@ -254,7 +252,7 @@ void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
 void phImpactList_ApplyImpulseNow(void* /*unused*/, const phVec4* impulse, const phVec4* position, int32_t part,
                                   void* instance, bool usesCollider) {
     const uint32_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
-    if (usesCollider && phLevel_GetState(phGuestPtr(g_pPhLevel), levelIndex) == PH_LEVEL_ACTIVE) {
+    if (usesCollider && phLevel_GetState(phLevel_Current(), levelIndex) == PH_LEVEL_ACTIVE) {
         ActiveCollider(levelIndex)->ApplyImpulseNow(impulse, position);
     } else {
         phGuestVCall<14>(instance, impulse, position, part);

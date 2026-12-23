@@ -32,23 +32,12 @@ void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport*
 
 namespace {
 
-const uint32_t kSimulatorVtable = 0x8205976C;
-const uint32_t kColliderVtable = 0x82059C3C;
-const uint32_t kSleepVtable = 0x8203327C;
-
 const uint32_t kMaxTests = 0x78;   // entries of each list of extra tests
 
 enum phLevelStateMask {
     TEST_ACTIVE_AND_INACTIVE = 3,
     TEST_ALL = 7,
 };
-
-uint32_t FirstActive(void* level) {
-    return phGuestVCall<15, uint32_t>(level);
-}
-uint32_t NextActive(void* level) {
-    return phGuestVCall<16, uint32_t>(level);
-}
 
 bool IsAtRest(const phCollider* collider) {
     const phSleep* sleep = phGuestPtr<const phSleep>(collider->m_pSleep);
@@ -145,9 +134,8 @@ namespace rage {
 
 // ── Construction ─────────────────────────────────────────────────────────────
 
-/** phSimulator::Construct (atSingleton_1328_2h) @ 0x822C1328 | size: 0x174 */
-phSimulator* phSimulator::Construct() {
-    m_pVtable = kSimulatorVtable;
+/** phSimulator::phSimulator (atSingleton_1328_2h) @ 0x822C1328 | size: 0x174 */
+phSimulator::phSimulator() {
     m_pLevel = 0;
     m_pContacts = 0;
     m_checksSleep = 1;
@@ -171,15 +159,14 @@ phSimulator* phSimulator::Construct() {
     m_onImpacts = phMakeFunctor(&phInst_OnImpacts);
     m_onImpulses = phMakeFunctor(&phInst_OnImpulses);
     m_onImpulses.m_pInvoke = phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeOnImpulses));
-    return this;
 }
 
 /** phSimulator::Init (cmOperatorCtor_1638_w) @ 0x822C1638 | size: 0x360 */
-void phSimulator::Init(void* level, int32_t maxColliders) {
+void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
     m_pLevel = AddressOf(level);
     m_maxColliders = maxColliders;
 
-    // Both arrays have their length in front.
+    // The array has its length in front.
     const uint32_t size = phHeap_ArraySize(maxColliders, sizeof(phCollider));
     int32_t* block = phGuestPtr<int32_t>(phHeap_Allocate(size > 0xFFFFFFEF ? 0xFFFFFFFF : size + 0x10));
     phCollider* colliders = nullptr;
@@ -193,19 +180,7 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
     m_pColliders = AddressOf(colliders);
     m_pColliderFlags = phHeap_Allocate(m_maxColliders);
 
-    const int32_t sleepCount = m_maxColliders;
-    const uint32_t sleepSize = phHeap_ArraySize(sleepCount, sizeof(phSleep));
-    block = phGuestPtr<int32_t>(phHeap_Allocate(sleepSize > 0xFFFFFFFB ? 0xFFFFFFFF : sleepSize + 4));
-    phSleep* sleeps = nullptr;
-    if (block != nullptr) {
-        block[0] = sleepCount;
-        sleeps = reinterpret_cast<phSleep*>(block + 1);
-        for (int32_t i = 0; i < sleepCount; i++) {
-            sleeps[i].m_pVtable = kSleepVtable;
-            sleeps[i].m_pCollider = 0;
-        }
-    }
-    m_pSleeps = AddressOf(sleeps);
+    m_pSleeps = AddressOf(new phSleep[m_maxColliders]);
     m_pFreeColliders = phHeap_Allocate(phHeap_ArraySize(m_maxColliders, 2));
 
     for (int32_t i = 0; i < m_maxColliders; i++) {
@@ -221,7 +196,7 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
             sleep->m_stillSteps = 13;
             sleep->m_heldSteps = 18;
             sleep->m_neverDeactivates = 0;
-            phGuestVCall<1>(sleep);  // Activate
+            sleep->Activate();
         }
     }
 
@@ -243,9 +218,8 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
     }
 }
 
-/** phSimulator::Destruct @ 0x822C14F0 | size: 0x144 */
-void phSimulator::Destruct() {
-    m_pVtable = kSimulatorVtable;
+/** phSimulator::~phSimulator @ 0x822C14F0 | size: 0x144 */
+phSimulator::~phSimulator() {
     rage_free(phGuestPtr(m_pEntries));
     rage_free(phGuestPtr(m_pInactiveTests));
     rage_free(phGuestPtr(m_pFirstTests));
@@ -271,14 +245,7 @@ void phSimulator::Destruct() {
     }
 
     rage_free(phGuestPtr(m_pFreeColliders));
-    if (m_pSleeps != 0) {
-        int32_t* block = phGuestPtr<int32_t>(m_pSleeps) - 1;
-        if (block[0] != 0) {
-            phGuestVCall<0>(phGuestPtr(m_pSleeps), 3);
-        } else {
-            rage_free(block);
-        }
-    }
+    delete[] phGuestPtr<phSleep>(m_pSleeps);
     rage_free(phGuestPtr(m_pColliderFlags));
     if (m_pColliders != 0) {
         int32_t* block = phGuestPtr<int32_t>(m_pColliders) - 4;
@@ -288,15 +255,6 @@ void phSimulator::Destruct() {
             rage_free(block);
         }
     }
-}
-
-/** phSimulator::ScalarDestructor @ 0x822C14A0 | size: 0x50 | slot 0 */
-phSimulator* phSimulator::ScalarDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
 }
 
 // ── Instances ────────────────────────────────────────────────────────────────
@@ -309,9 +267,9 @@ phSimulator* phSimulator::ScalarDestructor(uint32_t flags) {
  */
 void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
     uint32_t ownCollider = 0;
-    void* added = phGuestVCall<30, void*>(instance, &ownCollider, 0, 0, 0);
+    phInst* added = phGuestVCall<30, phInst*>(instance, &ownCollider, 0, 0, 0);
     if (added == nullptr) {
-        phGuestVCall<7>(Level(), instance);
+        Level()->AddInactive(instance);
         return;
     }
 
@@ -324,14 +282,14 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
         sleep->m_stillSteps = 13;
         sleep->m_heldSteps = 18;
         sleep->m_neverDeactivates = 0;
-        phGuestVCall<1>(sleep);  // Activate
+        sleep->Activate();
         phGuestPtr<uint8_t>(m_pColliderFlags)[index] = (stays & 0xFF) != 0 ? 1 : 0;
         collider->m_pInstance = AddressOf(added);
         AsPong(collider)->Reset();
     }
     collider->m_lastMatrix = *phGuestVCall<2, const phMat44*>(added);
 
-    const uint32_t levelIndex = phGuestVCall<5, uint32_t>(Level(), added, collider, 1);
+    const uint32_t levelIndex = Level()->AddActive(added, collider, 1);
     if (levelIndex != kInvalidLevelIndex && isFromArray) {
         m_colliderCount++;
     }
@@ -341,11 +299,11 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
 void phSimulator::AddCollider(phCollider* collider) {
     uint32_t unused = 0;
     void* instance = phGuestPtr(collider->m_pInstance);
-    void* added = phGuestVCall<30, void*>(instance, &unused, 0, 0, 0);
+    phInst* added = phGuestVCall<30, phInst*>(instance, &unused, 0, 0, 0);
     if (added != nullptr) {
-        phGuestVCall<5>(Level(), added, collider, 1);
+        Level()->AddActive(added, collider, 1);
     } else {
-        phGuestVCall<7>(Level(), phGuestPtr(collider->m_pInstance));
+        Level()->AddInactive(phGuestPtr<phInst>(collider->m_pInstance));
     }
 }
 
@@ -355,15 +313,99 @@ void phSimulator::RemoveInstance(uint32_t levelIndex) {
     if (collider != nullptr) {
         ReturnCollider(this, collider);
     }
-    phGuestVCall<8>(Level(), levelIndex);
+    Level()->RemoveAt(levelIndex);
+}
+
+/**
+ * phSimulator::FindEntry @ 0x822C1C60 | size: 0x50
+ *
+ * Entry of m_pEntries whose instance (at its +0x04) has the level index.
+ */
+void* phSimulator::FindEntry(uint32_t levelIndex) const {
+    const uint32_t* entries = phGuestPtr<const uint32_t>(m_pEntries);
+    const uint16_t count = m_entryCount;
+    for (uint16_t i = 0; i < count; ++i) {
+        void* entry = phGuestPtr(entries[i]);
+        if (FieldAt<uint16_t>(PointerAt(entry, 0x04), 0x08) == levelIndex) {
+            return entry;
+        }
+    }
+    return nullptr;
+}
+
+/** Whether the entry of an instance refuses that it is hit. */
+bool phSimulator::IsRefused(uint32_t levelIndex) const {
+    void* entry = FindEntry(levelIndex);
+    return entry != nullptr && !phGuestVCall<7, bool>(entry);
+}
+
+/**
+ * phSimulator::Activate @ 0x822C4980 (was pongBallInstance_4980_g) | size: 0x1DC
+ *
+ * Gives an instance a collider and tells the level. Returns the collider, or
+ * null if the level has no room, the instance's entry refuses or the instance
+ * does (slot 30). An instance may name its own collider there; otherwise the
+ * next free one is used. The last three arguments are 32-bit addresses.
+ */
+phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint32_t hitContext, uint32_t unk1,
+                                  uint32_t unk2) {
+    const phLevelNew* level = Level();
+    if (!level->HasRoomForActive(1)) {
+        return nullptr;
+    }
+    phInst* instance = level->GetInstance(levelIndex);
+    if (phSimulator_Current()->IsRefused(FieldAt<uint16_t>(instance, 0x08))) {
+        return nullptr;
+    }
+
+    uint32_t ownCollider = 0;
+    instance = phGuestVCall<30, phInst*>(instance, &ownCollider, hitContext, unk1, unk2);
+    if (instance == nullptr) {
+        return nullptr;
+    }
+
+    phCollider* collider = phGuestPtr<phCollider>(ownCollider);
+    if (collider == nullptr) {
+        const uint16_t next = phGuestPtr<uint16_t>(m_pFreeColliders)[m_colliderCount];
+        collider = phGuestPtr<phCollider>(m_pColliders) + next;
+        collider->m_pInstance = AddressOf(instance);
+        AsPong(collider)->Reset();
+        collider->m_lastMatrix = *phGuestVCall<2, const phMat44*>(instance);
+        m_colliderCount++;
+
+        phSleep* sleep = phGuestPtr<phSleep>(collider->m_pSleep);
+        sleep->m_stillSteps = 13;
+        sleep->m_heldSteps = 18;
+        sleep->m_neverDeactivates = 0;
+        sleep->Activate();
+    }
+    Level()->Activate(levelIndex, collider, 0);
+    return collider;
+}
+
+/**
+ * phSimulator::HitInstance @ 0x822C3B80 | size: 0xD8
+ *
+ * Collider of an instance that was hit; an inactive one is activated. Null for
+ * other instances and for those that refuse.
+ */
+phCollider* phSimulator::HitInstance(void* hitContext, phInst* instance) {
+    const uint16_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
+    if (Level()->State(levelIndex) != PH_LEVEL_INACTIVE) {
+        return GetCollider(levelIndex);
+    }
+    if (IsRefused(levelIndex)) {
+        return nullptr;
+    }
+    return Activate(levelIndex, 0, AddressOf(hitContext), 0, 0);
 }
 
 /** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 (was game_4B60) | size: 0xB4 — takes the collider of an active instance away */
 void phSimulator::Deactivate(uint32_t levelIndex) {
-    const phCollider* collider = phGuestVCall<4, const phCollider*>(Level(), levelIndex);
+    const phCollider* collider = Level()->GetCollider(levelIndex);
     void* instance = phGuestPtr(collider->m_pInstance);
     ReturnCollider(this, collider);
-    phGuestVCall<20>(Level(), levelIndex);
+    Level()->Deactivate(levelIndex);
     phGuestVCall<18>(instance);
 }
 
@@ -394,10 +436,10 @@ void phSimulator::RemoveEntry(const void* entry) {
  *
  * One step. Returns the result of PreUpdate.
  */
-uint32_t phSimulator::Update(float timeStep) {
-    const uint32_t result = phGuestVCall<3, uint32_t>(this, timeStep);  // PreUpdate
-    phGuestVCall<4>(this);                                              // FindCollisions
-    phGuestVCall<5>(this, timeStep);                                    // PostUpdate
+bool phSimulator::Update(float timeStep) {
+    const bool result = PreUpdate(timeStep);
+    FindCollisions();
+    PostUpdate(timeStep);
     return result;
 }
 
@@ -405,33 +447,33 @@ uint32_t phSimulator::Update(float timeStep) {
  * phSimulator::PreUpdate @ 0x822C1D18 | size: 0x1E4 | slot 3
  *
  * Wakes the colliders that are no longer still and moves the awake ones (slot
- * 5). Returns 1 if the step was skipped.
+ * 5). Returns true if the step was skipped.
  */
-uint32_t phSimulator::PreUpdate(float timeStep) {
-    phGuestVCall<17>(Level());
+bool phSimulator::PreUpdate(float timeStep) {
+    Level()->Freeze();
     if (m_skipsPreUpdate) {
-        return 1;
+        return true;
     }
 
     if (m_checksSleep) {
-        for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
-            const phCollider* collider = phGuestVCall<4, const phCollider*>(Level(), index);
-            if (IsAtRest(collider) &&
-                !(phGuestVCall<2, uint32_t>(phGuestPtr(collider->m_pSleep), timeStep) & 0xFF)) {  // IsStill
-                phGuestVCall<1>(phGuestPtr(collider->m_pSleep));                                  // Activate
+        for (uint32_t index = Level()->FirstActive(); index != kInvalidLevelIndex; index = Level()->NextActive()) {
+            const phCollider* collider = Level()->GetCollider(index);
+            phSleep* sleep = phGuestPtr<phSleep>(collider->m_pSleep);
+            if (IsAtRest(collider) && !sleep->IsStill(timeStep)) {
+                sleep->Activate();
             }
         }
     }
 
-    for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
-        phCollider* collider = phGuestVCall<4, phCollider*>(Level(), index);
+    for (uint32_t index = Level()->FirstActive(); index != kInvalidLevelIndex; index = Level()->NextActive()) {
+        phCollider* collider = Level()->GetCollider(index);
         const phSleep* sleep = phGuestPtr<const phSleep>(collider->m_pSleep);
         if (sleep == nullptr || sleep->m_state == phSleep::MOVING) {
             phGuestVCall<5>(collider, timeStep);
         }
-        phGuestVCall<11>(Level(), index);
+        Level()->UpdateLocation(index);
     }
-    return 0;
+    return false;
 }
 
 /** phSimulator_UpdateInstances @ 0x822C1CB0 (was phSimulator_1CB0_p45) | size: 0x68 — calls slot 5 of every entry */
@@ -468,7 +510,7 @@ void phSimulator::PostUpdate(float timeStep) {
     phContactProblem problems[phContactGroups::MAX_GROUPS];
     Contacts()->Solve(timeStep, problems);
 
-    for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
+    for (uint32_t index = Level()->FirstActive(); index != kInvalidLevelIndex; index = Level()->NextActive()) {
         phCollider* collider = GetCollider(index);
         phSleep* sleep = phGuestPtr<phSleep>(collider->m_pSleep);
         if (sleep != nullptr) {
@@ -491,12 +533,12 @@ void phSimulator::PostUpdate(float timeStep) {
 
     Contacts()->SolvePushes(timeStep, problems);
 
-    for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
+    for (uint32_t index = Level()->FirstActive(); index != kInvalidLevelIndex; index = Level()->NextActive()) {
         phCollider* collider = GetCollider(index);
         const phSleep* sleep = phGuestPtr<const phSleep>(collider->m_pSleep);
         if (sleep == nullptr || sleep->m_state == phSleep::MOVING) {
             phGuestVCall<11>(collider);  // MoveInstance
-            phGuestVCall<11>(Level(), index);
+            Level()->UpdateLocation(index);
         }
     }
 
@@ -510,7 +552,7 @@ void phSimulator::PostUpdate(float timeStep) {
     }
     contacts->m_lastGroup = 0;
     contacts->m_pLastContact = contacts->Groups()[0];
-    phGuestVCall<18>(Level());
+    Level()->Unfreeze();
 }
 
 // ── Collision tests ──────────────────────────────────────────────────────────
@@ -535,14 +577,14 @@ void phSimulator::GrowSphere(void* /*unused*/, const void* instance, const phCol
  * one with the lower level index does the test.
  */
 void phSimulator::TestActive() {
-    phGuestVCall<13>(Level(), 1);
+    Level()->SetKeepNodes(true);
     phLevelIterator query;
     query.m_typeFlags = 0xFFFFFFFF;
     query.m_shape = -1;
     query.m_includeFlags = 0xFFFFFFFF;
     query.m_stateFlags = TEST_ALL;
 
-    for (uint32_t index = FirstActive(Level()); index != kInvalidLevelIndex; index = NextActive(Level())) {
+    for (uint32_t index = Level()->FirstActive(); index != kInvalidLevelIndex; index = Level()->NextActive()) {
         const phCollider* collider = GetCollider(index);
         if (IsAtRest(collider)) {
             continue;
@@ -557,17 +599,17 @@ void phSimulator::TestActive() {
         query.m_start = centre;
         query.m_shape = PH_LEVEL_SPHERE;
         query.m_radius = radius;
-        for (uint32_t other = query.m_levelIndex = phGuestVCall<28, uint16_t>(Level(), &query);
-             other != kInvalidLevelIndex; other = query.m_levelIndex = phGuestVCall<29, uint16_t>(Level(), &query)) {
+        for (uint32_t other = query.m_levelIndex = Level()->FirstNear(&query);
+             other != kInvalidLevelIndex; other = query.m_levelIndex = Level()->NextNear(&query)) {
             const bool isActive = phLevel_GetState(Level(), other) == PH_LEVEL_ACTIVE;
             const phCollider* otherCollider = nullptr;
             if (isActive) {
-                otherCollider = phGuestVCall<4, const phCollider*>(Level(), other);
+                otherCollider = Level()->GetCollider(other);
                 if (!IsAtRest(otherCollider) && other <= instanceIndex) {
                     continue;
                 }
             }
-            phInst* otherInstance = phGuestVCall<14, phInst*>(Level(), other);
+            phInst* otherInstance = Level()->GetInstance(other);
             if (!CanCollide(Archetype(otherInstance), Archetype(instance))) {
                 continue;
             }
@@ -584,7 +626,7 @@ void phSimulator::TestActive() {
             }
         }
     }
-    phGuestVCall<13>(Level(), 0);
+    Level()->SetKeepNodes(false);
 }
 
 /**
@@ -600,9 +642,8 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
     query.m_stateFlags = stateMask;
 
     for (uint16_t i = 0; i < *count; i++) {
-        void* level = simulator->Level();
         const uint32_t index = phGuestPtr<const uint16_t>(*listAddress)[i];
-        phInst* instance = phGuestVCall<14, phInst*>(level, index);
+        phInst* instance = simulator->Level()->GetInstance(index);
         if (instance == nullptr) {
             continue;
         }
@@ -612,9 +653,9 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
         GetBoundSphere(instance, &query.m_start, &query.m_radius);
         query.m_shape = PH_LEVEL_SPHERE;
 
-        for (uint32_t other = query.m_levelIndex = phGuestVCall<28, uint16_t>(simulator->Level(), &query);
+        for (uint32_t other = query.m_levelIndex = simulator->Level()->FirstNear(&query);
              other != kInvalidLevelIndex;
-             other = query.m_levelIndex = phGuestVCall<29, uint16_t>(simulator->Level(), &query)) {
+             other = query.m_levelIndex = simulator->Level()->NextNear(&query)) {
             if (other == index || (other > index && Contains(phGuestPtr<const uint16_t>(*listAddress), *count, other))) {
                 continue;
             }
@@ -622,7 +663,7 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
                 (simulator->GetCollider(other)->m_pSleep == 0 || !IsAtRest(simulator->GetCollider(other)))) {
                 continue;
             }
-            phInst* otherInstance = phGuestVCall<14, phInst*>(simulator->Level(), other);
+            phInst* otherInstance = simulator->Level()->GetInstance(other);
             const phArchetype* otherArchetype = Archetype(otherInstance);
             if ((otherArchetype->m_typeFlags & includeFlags) != 0 && (otherArchetype->m_includeFlags & typeFlags) != 0) {
                 simulator->DoCollision(instance, otherInstance);
@@ -651,9 +692,9 @@ void phSimulator::TestInactiveTests(phImpactList* /*impacts*/) {
  * refuses the test, impacts that it has put into the list are processed.
  */
 void phSimulator::DoCollision(phInst* a, phInst* b) {
-    void* level = Level();
-    void* entryA = phSimulator_FindEntry(this, FieldAt<uint16_t>(a, 0x08));
-    void* entryB = phSimulator_FindEntry(this, FieldAt<uint16_t>(b, 0x08));
+    const phLevelNew* level = Level();
+    void* entryA = FindEntry(FieldAt<uint16_t>(a, 0x08));
+    void* entryB = FindEntry(FieldAt<uint16_t>(b, 0x08));
 
     // The first is the one that is more active. The entries are not exchanged.
     uint32_t stateA = phLevel_GetState(level, FieldAt<uint16_t>(a, 0x08));
@@ -706,7 +747,7 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
     if (!AcceptsTest(this, a, &list) || !AcceptsTest(this, b, &list) || !EntryAcceptsTest(entryA, &list, entryB) ||
         !EntryAcceptsTest(entryB, &list, entryA)) {
         if (list.m_count > 0) {
-            phGuestVCall<6>(this, &list);  // ProcessImpacts
+            ProcessImpacts(&list);
         }
         return;
     }
@@ -720,7 +761,7 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
         phImpactList_Reverse(AsLayout(&list), 0);
     }
     if (isHit) {
-        phGuestVCall<6>(this, &list);  // ProcessImpacts
+        ProcessImpacts(&list);
     }
 }
 

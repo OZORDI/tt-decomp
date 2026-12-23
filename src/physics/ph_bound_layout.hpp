@@ -18,6 +18,12 @@
 #define PH_CHECK_OFFSET(type, member, offset) \
     static_assert(offsetof(type, member) == (offset), #type "::" #member)
 
+/** For a class with virtual functions, whose vtable pointer is 8 bytes on the host: only checked in a 32-bit build. */
+#define PH_CHECK_OFFSET32(type, member, offset)                                                                  \
+    _Pragma("GCC diagnostic push") _Pragma("GCC diagnostic ignored \"-Winvalid-offsetof\"")                      \
+    static_assert(sizeof(void*) != 4 || offsetof(type, member) == (offset), #type "::" #member);                 \
+    _Pragma("GCC diagnostic pop") static_assert(true, "")
+
 // ── Guest pointers ──────────────────────────────────────────────────────────
 
 template <class T = void> inline T* phGuestPtr(uint32_t address) {

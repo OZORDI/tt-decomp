@@ -31,16 +31,15 @@ const float kLengthSlack = 0.01f;       // @ 0x825C8078
 const float kMinLengthSq = 1e-12f;
 
 phCollider* ActiveColliderOf(uint32_t instance) {
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(phGuestPtr(instance), 0x08));
+    return phSimulator_Current()->GetCollider(FieldAt<uint16_t>(phGuestPtr(instance), 0x08));
 }
 
 void* EntryOf(uint32_t instance) {
-    return instance != 0 ? phSimulator_FindEntry(g_phSimulatorPtr, FieldAt<uint16_t>(phGuestPtr(instance), 0x08)) : nullptr;
+    return instance != 0 ? phSimulator_Current()->FindEntry(FieldAt<uint16_t>(phGuestPtr(instance), 0x08)) : nullptr;
 }
 
 phCollider* Activate(uint32_t instance, phImpact* impact) {
-    return reinterpret_cast<phCollider*>(phSimulator_ActivateInst(
-        g_phSimulatorPtr, FieldAt<uint16_t>(phGuestPtr(instance), 0x08), 0, 0, static_cast<int>(AddressOf(impact)), 0));
+    return phSimulator_Current()->Activate(FieldAt<uint16_t>(phGuestPtr(instance), 0x08), 0, 0, AddressOf(impact), 0);
 }
 
 /** Slot 3 of the entry tells whether an object without an awake collider is at rest. */

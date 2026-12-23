@@ -752,9 +752,9 @@ void BallPath_UpdateBall() {
         }
         ball->m_lastMatrix[3] = ball->m_position;
         ball->m_position      = matrix[3];
-        CallVirtual(GuestPtr<void>(g_pPhLevel), 11, static_cast<uint32_t>(ball->m_levelIndex), matrix);
+        rage::phLevel_Current()->UpdateLocation(ball->m_levelIndex);
         if (ring.m_count > 1)
-            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->TestInactive(ball->m_levelIndex);
+            rage::phSimulator_Current()->TestInactive(ball->m_levelIndex);
     }
 
     alignas(16) vec3 velocity;

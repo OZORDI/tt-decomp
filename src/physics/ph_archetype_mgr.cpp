@@ -8,6 +8,7 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
+#include "ph_demo_world.hpp"
 #include "ph_update_object.hpp"
 #include "rage/data/at_string_map.hpp"
 
@@ -363,7 +364,7 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     const char* asset = static_cast<const char*>(assetName);
     phDemoObject* object = phDemoWorld_AddObject(world);
     object->m_pDrawable = 0;
-    phDemoObject_Load(object, asset);
+    object->Load(asset);
 
     void* bound = PointerAt(phGuestPtr<void>(object->m_pDrawable), 0xD4);
     rage::phArchetypeMgr* manager = g_phArchetypeMgr;
@@ -379,8 +380,8 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     phBound_Release(bound, 1);
     phInst_SetArchetype(instance, manager->Add(archetype, name));
 
-    phDemoObject_SetInstance(object, instance, &FieldAt<phMat44>(instance, 0x10));
-    phGuestVCall<6>(PointerAt(PointerAt(world, 0x14), 4), phGuestPtr<void>(object->m_pInstance));
+    object->SetInstance(instance, &FieldAt<phMat44>(instance, 0x10));
+    static_cast<phDemoWorld*>(world)->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
     object->m_updateMode = PH_UPDATE_ACTIVE;
     return object;
 }

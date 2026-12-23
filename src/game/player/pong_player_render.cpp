@@ -7,6 +7,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/pong_creature.hpp"
 
 #include "game/ball/pong_paddle.hpp"
 #include "game/camera/pong_camera.hpp"
@@ -182,7 +183,7 @@ void pongPlayer_Render(void* renderable, int bucket) {
         pongPlayer_DrawLights(player, lights);
     }
     player->m_pShaderParams->Apply();
-    CallVirtual(static_cast<uint8_t*>(static_cast<void*>(player->m_pOpponent)) + 0x10, 0, bucket);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->Draw(bucket);
     player->m_isPoseNew[g_phFrameCounter] = 0;
 }
 

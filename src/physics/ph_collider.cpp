@@ -143,10 +143,10 @@ void phCollider::Reset() {
     m_pLastMaxPushInstance = 0;
     m_stepsSinceOrthonormalize = 0;
     if (m_pSleep != 0) {
-        void* sleep = phGuestPtr(m_pSleep);
-        FieldAt<uint8_t>(sleep, 0x14) = 0;
-        FieldAt<int32_t>(sleep, 0x0C) = 13;
-        FieldAt<int32_t>(sleep, 0x10) = 18;
+        phSleep* sleep = phGuestPtr<phSleep>(m_pSleep);
+        sleep->m_neverDeactivates = 0;
+        sleep->m_stillSteps = 13;
+        sleep->m_heldSteps = 18;
         phGuestVCall<1>(sleep);
     }
 }
