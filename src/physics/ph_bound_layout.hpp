@@ -22,6 +22,10 @@ template <class T = void> inline T* phGuestPtr(uint32_t address) {
     return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
 }
 
+inline uint32_t phGuestAddress(const void* pointer) {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
+}
+
 /** Calls virtual slot `Slot` (vtable byte offset Slot * 4) of a guest object. */
 template <int Slot, class R = void, class... Args> inline R phGuestVCall(void* self, Args... args) {
     const uint32_t* vtable = phGuestPtr<const uint32_t>(*static_cast<const uint32_t*>(self));
@@ -229,8 +233,8 @@ struct phBoundGeometryLayout : phBoundLayout {  // vtable 0x82058494
     uint8_t  m_unk81[3];         // +0x81
     uint32_t m_listedPolygonCount;  // +0x84
     uint32_t m_pListedPolygons;  // +0x88  uint16_t[]
-    uint32_t m_unk8C;            // +0x8C
-    uint32_t m_unk90;            // +0x90
+    uint32_t m_listedVertexCount;  // +0x8C  corners of the listed polygons
+    uint32_t m_pListedVertices;  // +0x90  uint16_t[]
     uint32_t m_vertexCount;      // +0x94
     uint32_t m_polygonCount;     // +0x98
     uint32_t m_unk9C;            // +0x9C
@@ -244,7 +248,7 @@ PH_CHECK_OFFSET(phBoundGeometryLayout, m_materialCount, 0xA8);
 static_assert(sizeof(phBoundGeometryLayout) == 0xB0, "phBoundGeometryLayout");
 
 struct phBoundTreeLayout : phBoundGeometryLayout {  // octree 0x8205872C, quadtree 0x82058C34
-    uint32_t m_pTree;          // +0xB0
+    uint32_t m_pTree;          // +0xB0  phPolytree
     uint32_t m_unkB4[3];       // +0xB4  zeroed by the octree constructor only
 };
 static_assert(sizeof(phBoundTreeLayout) == 0xC0, "phBoundTreeLayout");
@@ -396,6 +400,23 @@ void  phBound_SetCentroidOffsetAndRecalc(void* bound, const phVec4* offset); // 
 void  phBound_DrawFirstMaterial(void* bound);                                // slots 14 and 15 @ 0x8233A8F8
 int   phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float radiusSq, float* outNear, float* outFar,
                                bool nearOnly);                               // @ 0x8223DF98
+
+/** Batch of segments tested against one bound (virtual slot 25). */
+struct phBoundSegmentQuery {
+    int32_t  m_segmentCount;   // +0x00
+    uint32_t m_pSegments;      // +0x04  phSegment* []
+    uint8_t  m_unk08[8];       // +0x08
+    phVec4   m_boundCentre;    // +0x10  world space
+    phVec4   m_boxCentre;      // +0x20  of a box around all segments, world space
+    phMat44  m_box;            // +0x30  its axes, and half the size of its box in row 3
+    float    m_boxRadius;      // +0x70  of a sphere around the box
+    uint32_t m_pMatrix;        // +0x74  bound to world
+    uint32_t m_pHits;          // +0x78  phSegmentHit* [], may be null, as may each entry
+    int32_t  m_hitCount;       // +0x7C
+    uint32_t m_pHitIndices;    // +0x80  uint16_t[], segment index of each hit
+};
+PH_CHECK_OFFSET(phBoundSegmentQuery, m_boundCentre, 0x10);
+PH_CHECK_OFFSET(phBoundSegmentQuery, m_pMatrix, 0x74);
 
 void  phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices);  // @ 0x8221FE48
 void  phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint32_t count);  // @ 0x822B7208

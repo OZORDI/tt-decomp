@@ -1,33 +1,16 @@
 /**
- * ph_bound_octree.cpp — the spatially divided bounds: rage::phBoundOctree,
- * rage::phBoundQuadtree and the grid of them, rage::phBoundOTGrid.
+ * ph_bound_octree.cpp — rage::phBoundOctree, a mesh with its polygons in an octree.
+ * The code is in ph_bound_tree.hpp.
  */
 
-#include "ph_bound_layout.hpp"
+#include "ph_bound_tree.hpp"
 #include "ph_physics.hpp"
 
 void* phBoundGeometryIntermediate_Constructor(void* self, void* resource);  // @ 0x82291310
-void ph_AdvanceSegmentedPtr(void* resource, void* pointer);                // @ 0x820C3870, relocates one pointer
 
-// ── Tree pointers ───────────────────────────────────────────────────────────
-//
-// Constructors for the tree pointer at +0xB0. If the current thread is loading
-// a resource and the pointer lies inside it, the original relocates the
-// pointer, fixes the tree up (0x82299EC0 and 0x822AFD58) and stores its tables
-// in globals. Otherwise it clears the pointer.
-//
-// TODO: only the second case is here. The first needs the loader's state in
-// thread-local storage (slot number at 0x825F5AA8), which the port does not have.
+typedef phBoundTreeCode<phBoundOctreeCode> Code;
 
-/** @ 0x82299BC0 | size: 0x1AC, octree */
-void ph_9BC0(void* treePointer) {
-    *static_cast<uint32_t*>(treePointer) = 0;
-}
-
-/** @ 0x822AFA58 | size: 0x1AC, quadtree */
-void ph_FA58(void* treePointer) {
-    *static_cast<uint32_t*>(treePointer) = 0;
-}
+// ── Construction ────────────────────────────────────────────────────────────
 
 /** @ 0x822971A8 | size: 0x74 */
 void phBoundOctree_Constructor(void* self) {
@@ -36,28 +19,13 @@ void phBoundOctree_Constructor(void* self) {
     phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
     bound->m_isCulled = 1;
     bound->m_pVtable = 0x8205872C;
-    ph_9BC0(&bound->m_pTree);
+    phOctree::ConstructTreePointer(&bound->m_pTree);
     bound->m_type = PH_BOUND_OCTREE;
     bound->m_pTree = 0;
     bound->m_unkB4[0] = 0;
     bound->m_unkB4[1] = 0;
     bound->m_unkB4[2] = 0;
 }
-
-/** @ 0x822AD088 | size: 0x68 */
-void phBoundQuadtree_Constructor(void* self) {
-    phBoundGeometry_Constructor(self);
-
-    phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
-    bound->m_isCulled = 1;
-    bound->m_pVtable = 0x82058C34;
-    ph_FA58(&bound->m_pTree);
-    bound->m_type = PH_BOUND_QUADTREE;
-    bound->m_pTree = 0;
-}
-
-// ── Resource constructors ───────────────────────────────────────────────────
-// For objects loaded in place; `resource` relocates their pointers.
 
 /** The second word of a tree points back to its bound. */
 static void SetTreeOwner(phBoundTreeLayout* bound) {
@@ -69,133 +37,160 @@ void phBoundOctree_ResourceConstructor(void* self, void* resource) {
     phBoundGeometryIntermediate_Constructor(self, resource);
     phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
     bound->m_pVtable = 0x8205872C;
-    ph_9BC0(&bound->m_pTree);
+    phOctree::ConstructTreePointer(&bound->m_pTree);
     SetTreeOwner(bound);
 }
 
-/** @ 0x822AD610 | size: 0x58 */
-void phBoundQuadtree_ResourceConstructor(void* self, void* resource) {
-    phBoundGeometryIntermediate_Constructor(self, resource);
-    phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
-    bound->m_pVtable = 0x82058C34;
-    ph_FA58(&bound->m_pTree);
-    SetTreeOwner(bound);
+/** Frees what is below the root. */
+void phBoundOctreeCode::FreeRoot(phPolytreeCell* root) {
+    phOctree::FreeChildren(root);
 }
 
-/** @ 0x8229D5D0 | size: 0xD0. The cells become octrees. */
-void phBoundOTGrid_ResourceConstructor(void* self, void* resource) {
-    phBoundOTGridLayout* grid = phLayout<phBoundOTGridLayout>(self);
-    grid->m_pVtable = 0x82058854;
-    ph_AdvanceSegmentedPtr(resource, &grid->m_pCells);
-    for (int i = 0; i < grid->m_cellCountZ * grid->m_cellCountX; i++) {
-        phBoundTreeLayout* cell = phGuestPtr<phBoundTreeLayout>(grid->m_pCells) + i;
-        if (cell != nullptr) {
-            phBoundOctree_ResourceConstructor(cell, resource);
+/** @ 0x82297220 | size: 0x78 */
+void phBoundOctree_Destructor(void* self) {
+    Code::Destroy(self, 0x8205872C);
+}
+
+/** Slot 0 @ 0x8229B6F8 | size: 0xA4. Bit 1 of `flags` tells an array with its length in front, bit 0 frees the memory. */
+void* phBoundOctree_Delete(void* self, uint32_t flags) {
+    if ((flags & 2) != 0) {
+        phBoundTreeLayout* bounds = phLayout<phBoundTreeLayout>(self);
+        uint32_t* block = reinterpret_cast<uint32_t*>(bounds) - 4;
+        for (int i = static_cast<int>(*block) - 1; i >= 0; i--) {
+            phBoundOctree_Destructor(&bounds[i]);
         }
+        if ((flags & 1) != 0) {
+            rage_free(block);
+        }
+        return block;
     }
-}
-
-/** @ 0x8229B4E0 | size: 0x70 */
-void phBoundOTGrid_Constructor(void* self) {
-    phBound_Constructor(self);
-
-    phBoundOTGridLayout* grid = phLayout<phBoundOTGridLayout>(self);
-    grid->m_pVtable = 0x82058854;
-    grid->m_type = PH_BOUND_OTGRID;
-    grid->m_unk70 = 0.0f;
-    grid->m_cellsPerUnit = 0.0f;
-    grid->m_minCellX = 0;
-    grid->m_unk7C = 0;
-    grid->m_cellCountX = 0;
-    grid->m_minCellZ = 0;
-    grid->m_unk88 = 0;
-    grid->m_cellCountZ = 0;
-    grid->m_pCells = 0;
-    grid->m_unk94 = -1;
-    grid->m_unk98[0] = 0;
-    grid->m_unk98[1] = 0;
-}
-
-/** Bound of cell `index`, or null while the grid has no cells. */
-static void* GetCell(const void* self, int index) {
-    const uint32_t cells = phLayout<phBoundOTGridLayout>(self)->m_pCells;
-    return cells != 0 ? phGuestPtr<phBoundTreeLayout>(cells) + index : nullptr;
-}
-
-/** Slot 14 @ 0x8229D4B8 | size: 0x4C. Selects the material of a polygon of one cell. */
-void phBoundOTGrid_SelectPolygonMaterial(void* self, int polygonIndex, int cellIndex) {
-    void* cell = GetCell(self, cellIndex);
-    if (cell != nullptr) {
-        phGuestVCall<14>(cell, polygonIndex);
-    } else {
-        phBound_SelectDefaultMaterial();
+    phBoundOctree_Destructor(self);
+    if ((flags & 1) != 0) {
+        rage_free(self);
     }
+    return self;
 }
 
-/** Slot 16 @ 0x8229D508 | size: 0x3C */
-int phBoundOTGrid_GetPolygonMaterialIndex(void* self, int polygonIndex, int cellIndex) {
-    void* cell = GetCell(self, cellIndex);
-    return cell != nullptr ? phGuestVCall<16, int>(cell, polygonIndex) : 0;
+// ── Loading ─────────────────────────────────────────────────────────────────
+
+/** @ 0x82297298 | size: 0x138. Makes the tree and reads its cells. */
+void phBoundOctree_LoadTree(void* self, void* tokenizer, int cellCount, int indexCount, int maxHeight, int maxPerCell,
+                            float maxDuplication, const phVec4* boxMin, const phVec4* boxMax) {
+    phPolytreeCode<phOctree>::Load(self, tokenizer, cellCount, indexCount, maxHeight, maxPerCell, maxDuplication,
+                                   boxMin, boxMax);
 }
 
-/**
- * Slot 37 @ 0x8229B860 | size: 0x6C
- *
- * Grows the box in y to cover every cell; x and z are left as they are.
- */
-void phBoundOTGrid_CalculateExtents(void* self) {
-    phBoundOTGridLayout* grid = phLayout<phBoundOTGridLayout>(self);
-    const phBoundTreeLayout* cells = phGuestPtr<const phBoundTreeLayout>(grid->m_pCells);
-    for (int i = grid->m_cellCountZ * grid->m_cellCountX - 1; i >= 0; i--) {
-        const phBoundTreeLayout& cell = cells[i];
-        grid->m_boxMin.y = phSelect(grid->m_boxMin.y - cell.m_boxMin.y, cell.m_boxMin.y, grid->m_boxMin.y);
-        grid->m_boxMax.y = phSelect(grid->m_boxMax.y - cell.m_boxMax.y, grid->m_boxMax.y, cell.m_boxMax.y);
+static int NamedInt(void* tokenizer) {
+    char name[64];
+    name[0] = '\0';
+    phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
+    return phTokenizer_GetInt(tokenizer);
+}
+
+static void NamedVector(void* tokenizer, phVec4* out) {
+    char name[64];
+    name[0] = '\0';
+    phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
+    phTokenizer_GetVector3(tokenizer, &out->x);
+}
+
+/** Slot 36 @ 0x822973D0 | size: 0x28C. A mesh and its tree. Slot 41 decides whether the mesh goes to the base heap. */
+bool phBoundOctree_Load(void* self, void* tokenizer) {
+    if (phGuestVCall<41, bool>(self)) {
+        phHeap_Selection()->EnterBase();
     }
-    phBound_CentreOnBox(self);
-}
-
-namespace rage {
-
-/** Slot 11 @ 0x8229D448 | size: 0x3C. Selects material 0 of the first cell. */
-void phBoundOTGrid::GetCellAtIndex() {
-    void* cell = GetCell(this, 0);
-    if (cell != nullptr) {
-        phGuestVCall<11>(cell, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
+    const bool isLoaded = phBoundGeometry_Load(self, tokenizer);
+    if (phGuestVCall<41, bool>(self)) {
+        phHeap_Selection()->LeaveBase();
     }
+    const int cellCount = NamedInt(tokenizer);
+    const int indexCount = NamedInt(tokenizer);
+    phVec4 boxMin;
+    phVec4 boxMax;
+    NamedVector(tokenizer, &boxMin);
+    NamedVector(tokenizer, &boxMax);
+    const int maxHeight = NamedInt(tokenizer);
+    const int maxPerCell = NamedInt(tokenizer);
+    const float maxDuplication = phBoundLoad_NamedFloat(tokenizer);
+    phBoundOctree_LoadTree(self, tokenizer, cellCount, indexCount, maxHeight, maxPerCell, maxDuplication, &boxMin,
+                           &boxMax);
+    return isLoaded;
 }
 
-/** Slot 12 @ 0x8229D488 | size: 0x2C. Material 0 of the first cell. */
-void* phBoundOTGrid::QueryCellState() {
-    void* cell = GetCell(this, 0);
-    return cell != nullptr ? phGuestPtr(phGuestVCall<12, uint32_t>(cell, 0)) : nullptr;
+// ── Tests ───────────────────────────────────────────────────────────────────
+
+/** Slot 19 @ 0x82298DB8 | size: 0x8 */
+bool phBoundOctree_TestSegment(void* self, const phSegment* segment, phSegmentHit* hit, float maxT) {
+    return phOctree::TestSegment(Code::GetTree(self), segment, hit, maxT);
 }
 
-/** Slot 15 @ 0x8229D548 | size: 0x50. Selects the material of one cell. */
-void phBoundOTGrid::UpdateCell(int cellIndex) {
-    void* cell = GetCell(this, cellIndex);
-    if (cell != nullptr) {
-        phGuestVCall<15>(cell, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
+/** Slot 21 @ 0x82298DC0 | size: 0x50 */
+bool phBoundOctree_TestSphere(void* self, const phVec4* centre, float radius, phSegmentHit* hit) {
+    return Code::TestSphere(self, centre, radius, hit);
+}
+
+/** Slot 22 @ 0x82298E10 | size: 0x108 */
+bool phBoundOctree_TestMovingSphere(void* self, const phVec4* start, const phVec4* travel, float radius,
+                                  float travelLength, phSegmentHit* hit, uint8_t firstContact) {
+    return Code::TestMovingSphere(self, start, travel, radius, travelLength, hit, firstContact);
+}
+
+/** Slot 25 @ 0x82298F18 | size: 0x38 */
+bool phBoundOctree_TestSegments(void* self, phBoundSegmentQuery* query) {
+    return phOctree::TestSegments(Code::GetTree(self), query);
+}
+
+// ── Pairs ───────────────────────────────────────────────────────────────────
+
+/** @ 0x82297C18 | size: 0x31C */
+void phBoundOctreeCode::ListNear(void* self, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
+                                const phBoundLayout* other, const phMat44* matrix, const phVec4* centre,
+                                uint8_t withBox) {
+    Code::ListNear(self, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
+}
+
+/** Slot 28 @ 0x82297660 | size: 0x130 */
+bool phBoundOctree_FindImpactsToSphere(void* self, phImpactListLayout* impacts) {
+    return Code::FindImpactsToSphere(self, impacts);
+}
+
+/** Slot 29 @ 0x82297790 | size: 0x130 */
+bool phBoundOctree_FindImpactsToCapsule(void* self, phImpactListLayout* impacts) {
+    return Code::FindImpactsToCapsule(self, impacts);
+}
+
+// The compiler knew that the tables of cuts are always the same two and used them
+// and their size in place of the parameters.
+
+/** @ 0x82297F38 | size: 0x348. `centre` is not used. */
+int phBoundOctreeCode::CutOwnEdges(void* self, void* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
+                                   const phMat44* matrix, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
+    return Code::CutOwnEdges(self, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
+}
+
+/** @ 0x82298280 | size: 0xB34 */
+int phBoundOctreeCode::CutOtherEdges(void* self, void* other, const phMat44* toLocal, const phMat44* lastToLocal,
+                                     uint8_t withPaths, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
+    return Code::CutOtherEdges(self, other, toLocal, lastToLocal, withPaths, g_phMeshCutsB, kMaxMeshCuts, outCount);
+}
+
+/** @ 0x822979B0 | size: 0x268 */
+bool phBoundOctree_FindCuts(void* self, phImpactListLayout* impacts, phMeshCut* ownCuts, int maxOwnCuts,
+                            int32_t* outOwnCount, phMeshCut* otherCuts, int maxOtherCuts, int32_t* outOtherCount) {
+    return Code::FindCuts(self, impacts, ownCuts, maxOwnCuts, outOwnCount, otherCuts, maxOtherCuts, outOtherCount);
+}
+
+/** Slot 31 @ 0x822978C0 | size: 0xF0 */
+bool phBoundOctree_FindImpactsToGeometry(void* self, phImpactListLayout* impacts) {
+    int32_t ownCount = 0;
+    int32_t otherCount = 0;
+    if (!phBoundOctree_FindCuts(self, impacts, g_phMeshCutsA, kMaxMeshCuts, &ownCount, g_phMeshCutsB, kMaxMeshCuts,
+                                &otherCount)) {
+        return false;
     }
-}
-
-/** Slot 17 @ 0x8229D598 | size: 0x38. The index is not checked against the cell count. */
-bool phBoundOTGrid::IsCellValid(int cellIndex) {
-    return cellIndex >= 0 && GetCell(this, cellIndex) != nullptr;
-}
-
-/** @ 0x8229B418 | size: 0xC8. Index of the cell containing `position`, or -1 outside the grid. */
-int phBoundOTGrid::WorldPositionToGridIndex(const float* position) {
-    const phBoundOTGridLayout* grid = phLayout<phBoundOTGridLayout>(this);
-    const int cellZ = static_cast<int>(static_cast<float>(floor(position[2] * grid->m_cellsPerUnit))) - grid->m_minCellZ;
-    const int cellX = static_cast<int>(static_cast<float>(floor(position[0] * grid->m_cellsPerUnit))) - grid->m_minCellX;
-    if (cellX < 0 || cellX >= grid->m_cellCountX || cellZ < 0 || cellZ >= grid->m_cellCountZ) {
-        return -1;
+    if ((g_phCollisionFlags & 0x200) != 0 && (ownCount == kMaxMeshCuts || otherCount == kMaxMeshCuts)) {
+        nop_8240E6D0("phBoundOctree::FindImpactsToPoly() : Completely filled up intersection table.  "
+                     "Likely missed intersections.");
     }
-    return grid->m_cellCountX * cellZ + cellX;
+    return Code::FindImpactsFromCuts(self, impacts, &ownCount, &otherCount);
 }
-
-} // namespace rage

@@ -7,6 +7,7 @@
 
 #include "ph_bound_geometry.hpp"
 #include "ph_impact_list.hpp"
+#include "ph_segment_tests.hpp"
 
 #include <cstring>
 
@@ -129,4 +130,141 @@ inline void phMesh_RotateInPlace(const phMat44& m, phVec4* v) {
     v->x = p.x;
     v->y = p.y;
     v->z = p.z;
+}
+
+// ── Search for cuts ─────────────────────────────────────────────────────────
+
+/** A vertex inside the step: from its place at the start to the one at the end. */
+struct phMeshPath {
+    uint16_t m_vertex;   // +0x00
+    uint16_t m_polygon;  // +0x02  first polygon on the path, 0xFFFF for none
+    float    m_t;        // +0x04
+    float    m_depth;    // +0x08
+    uint8_t  m_unk0C[4];
+    phVec4   m_start;    // +0x10
+};
+static_assert(sizeof(phMeshPath) == 0x20, "phMeshPath");
+
+/** An edge with the first and the last polygon that it goes through. A depth is negative if the start is inside. */
+struct phMeshEdgeCuts {
+    int32_t  m_edge;          // +0x00  polygon * 4 + side
+    uint16_t m_firstPolygon;  // +0x04
+    uint16_t m_lastPolygon;   // +0x06
+    float    m_firstT;        // +0x08
+    float    m_lastT;         // +0x0C
+    float    m_firstDepth;    // +0x10
+    float    m_lastDepth;     // +0x14
+};
+static_assert(sizeof(phMeshEdgeCuts) == 0x18, "phMeshEdgeCuts");
+
+const float kMinPathStart = 0.015f;  // a path has to start this far in front of a polygon   @ 0x825C807C
+
+void phMesh_PushAway(phVec4* point, const phVec4* from);  // @ 0x822B0690
+
+/** Looks for an earlier polygon on the path of a vertex to `end`. `corner` is a vertex of the polygon. */
+inline void phMeshPath_TestPolygon(phMeshPath* path, const phVec4& end, float endHeight, int face,
+                                   const phPolygonLayout& polygon, const phVec4& normal, const phVec4& corner,
+                                   const phVec4* vertices) {
+    if (!(endHeight < 0.0f)) {
+        return;
+    }
+    float startHeight = phDot3(path->m_start - corner, normal);
+    bool isInFront = startHeight > 0.0f;
+    if (!isInFront && !(startHeight <= -kMinPathStart)) {
+        phMesh_PushAway(&path->m_start, &end);
+        startHeight = phDot3(path->m_start - corner, normal);
+        isInFront = startHeight > 0.0f;
+    }
+    if (!isInFront) {
+        return;
+    }
+    const float t = startHeight / (startHeight - endHeight);
+    if (t < path->m_t && phPolygonLayout_LineEnters(&polygon, vertices, &path->m_start, &end)) {
+        path->m_t = t;
+        path->m_depth = -endHeight;
+        path->m_polygon = static_cast<uint16_t>(face);
+    }
+}
+
+/** Looks for an earlier or later polygon on an edge. */
+inline void phMeshEdge_TestPolygon(phMeshEdgeCuts* edge, const phVec4& start, const phVec4& end, float startHeight,
+                                   float endHeight, int face, const phPolygonLayout& polygon,
+                                   const phVec4* vertices) {
+    if (phMesh_IsNegative(startHeight) == phMesh_IsNegative(endHeight)) {
+        return;
+    }
+    const float t = startHeight / (startHeight - endHeight);  // NaN if both are zero: not on the polygon
+    if (!(t > edge->m_lastT) && !(t < edge->m_firstT)) {
+        return;
+    }
+    if (!phPolygonLayout_LineCrosses(&polygon, vertices, &start, &end)) {
+        return;
+    }
+    const float depth = startHeight >= 0.0f ? -endHeight : startHeight;
+    if (t < edge->m_firstT || (t == edge->m_firstT && startHeight > 0.0f)) {
+        edge->m_firstT = t;
+        edge->m_firstPolygon = static_cast<uint16_t>(face);
+        edge->m_firstDepth = depth;
+    }
+    if (t > edge->m_lastT || (t == edge->m_lastT && startHeight < 0.0f)) {
+        edge->m_lastT = t;
+        edge->m_lastPolygon = static_cast<uint16_t>(face);
+        edge->m_lastDepth = depth;
+    }
+}
+
+inline void phMeshCut_SetFace(phMeshCut* cut, const phBoundGeometryLayout* other, int face) {
+    const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(other->m_pPolygons) + face;
+    cut->m_face = static_cast<uint16_t>(face);
+    cut->m_pFace = phGuestAddress(polygon);
+    cut->m_faceNormal = phPolygonLayout_Normal(*polygon);
+}
+
+inline void phMeshCut_SetEdge(phMeshCut* cut, void* self, void* other, int edge, int face, float t, float depth,
+                              const phVec4* points, const phMat44* matrix) {
+    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phPolygonLayout& polygon = polygons[edge >> 2];
+    const int side = edge & 3;
+    cut->m_t = t;
+    if (depth <= 0.0f) {
+        cut->m_depth = -depth;
+        cut->m_endIsInside = 0;
+    } else {
+        cut->m_depth = depth;
+        cut->m_endIsInside = 1;
+    }
+    const int startVertex = polygon.m_vertex[side];
+    const int endVertex = polygon.m_vertex[phMesh_NextSide(polygon, side)];
+    cut->m_start = points[startVertex];
+    cut->m_end = points[endVertex];
+    cut->m_pOther = phGuestAddress(other);
+    cut->m_position = (cut->m_end - cut->m_start) * cut->m_t + cut->m_start;
+    phMeshCut_SetFace(cut, phLayout<phBoundGeometryLayout>(other), face);
+    cut->m_edge = edge;
+    cut->m_pBound = phGuestAddress(self);
+    cut->m_flags &= 0x3F;
+    cut->m_startVertex = startVertex;
+    cut->m_endVertex = endVertex;
+    const int neighbour = polygon.m_neighbour[side];
+    cut->m_edgeNormal = neighbour != 0xFFFF ? phMesh_NormalAt(polygons, neighbour) + phPolygonLayout_Normal(polygon)
+                                            : phPolygonLayout_Normal(polygon);
+    cut->m_matrix = *matrix;
+}
+
+/** The path of a vertex of `self` through a polygon of `other`. m_matrix and m_edgeNormal are not set. */
+inline void phMeshCut_SetPath(phMeshCut* cut, void* self, void* other, const phMeshPath& path, const phVec4& end) {
+    cut->m_t = path.m_t;
+    cut->m_depth = path.m_depth;
+    cut->m_endIsInside = 1;
+    cut->m_start = path.m_start;
+    cut->m_end = end;
+    cut->m_pOther = phGuestAddress(other);
+    cut->m_position = (cut->m_end - cut->m_start) * path.m_t + cut->m_start;
+    phMeshCut_SetFace(cut, phLayout<phBoundGeometryLayout>(other), path.m_polygon);
+    cut->m_edge = path.m_vertex;
+    cut->m_pBound = phGuestAddress(self);
+    cut->m_startVertex = -1;
+    cut->m_endVertex = path.m_vertex;
+    cut->m_flags = static_cast<uint8_t>((cut->m_flags & 0x3F) | PH_CUT_VERTEX_PATH);
 }

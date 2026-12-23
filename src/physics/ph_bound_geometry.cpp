@@ -38,8 +38,8 @@ void phBoundGeometry_Constructor(void* self) {
     bound->m_isCulled = 0;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
     bound->m_pListedPolygons = 0;
-    bound->m_unk8C = 0xFFFFFFFF;
-    bound->m_unk90 = 0;
+    bound->m_listedVertexCount = 0xFFFFFFFF;
+    bound->m_pListedVertices = 0;
     bound->m_vertexCount = 0;
     bound->m_polygonCount = 0;
     bound->m_pMaterials = 0;
@@ -59,8 +59,8 @@ void ph_ctor_FFD8(void* self, void* resource) {
     bound->m_pVtable = 0x82058DD4;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
     bound->m_pListedPolygons = 0;
-    bound->m_unk8C = 0xFFFFFFFF;
-    bound->m_unk90 = 0;
+    bound->m_listedVertexCount = 0xFFFFFFFF;
+    bound->m_pListedVertices = 0;
     for (uint32_t offset = 0x70; offset <= 0x7C; offset += 4) {
         ph_AdvanceSegmentedPtr(resource, static_cast<uint8_t*>(self) + offset);
     }

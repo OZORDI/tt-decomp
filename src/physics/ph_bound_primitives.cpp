@@ -154,21 +154,6 @@ uint8_t phBound_SegmentHitsSphere(const phVec4* centre, float radius, const phSe
     return phDot3(toStart, toStart) * lengthSq - along * along <= lengthSq * radius * radius;
 }
 
-/** Batch of segments tested against one bound (virtual slot 25). */
-struct phBoundSegmentQuery {
-    int32_t  m_segmentCount;   // +0x00
-    uint32_t m_pSegments;      // +0x04  phSegment* []
-    uint8_t  m_unk08[8];       // +0x08
-    phVec4   m_boundCentre;    // +0x10  world space
-    uint8_t  m_unk20[0x54];    // +0x20
-    uint32_t m_pMatrix;        // +0x74  bound to world
-    uint32_t m_pHits;          // +0x78  phSegmentHit* [], may be null, as may each entry
-    int32_t  m_hitCount;       // +0x7C
-    uint32_t m_pHitIndices;    // +0x80  uint16_t[], segment index of each hit
-};
-PH_CHECK_OFFSET(phBoundSegmentQuery, m_boundCentre, 0x10);
-PH_CHECK_OFFSET(phBoundSegmentQuery, m_pMatrix, 0x74);
-
 /** World to local through an orthonormal matrix. */
 static phVec4 phUntransformPoint(const phMat44& m, const phVec4& point) {
     const phVec4 v = point - m.row[3];

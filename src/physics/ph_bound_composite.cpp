@@ -78,13 +78,12 @@ void phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices) {
     composite->m_pChildren = children;
     if (matrices != nullptr) {
         composite->m_pOwnMatrices = 0;
-        composite->m_pChildMatrices = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(matrices));
+        composite->m_pChildMatrices = phGuestAddress(matrices);
         composite->m_pLastChildMatrices = composite->m_pChildMatrices;
         return;
     }
 
-    composite->m_pOwnMatrices = static_cast<uint32_t>(
-        reinterpret_cast<uintptr_t>(rage_Alloc(composite->m_maxChildren * static_cast<uint32_t>(sizeof(phMat44)))));
+    composite->m_pOwnMatrices = phGuestAddress(rage_Alloc(composite->m_maxChildren * static_cast<uint32_t>(sizeof(phMat44))));
     composite->m_pChildMatrices = composite->m_pOwnMatrices;
     for (int i = 0; i < composite->m_maxChildren; i++) {
         phMat44* matrix = phGuestPtr<phMat44>(composite->m_pOwnMatrices) + i;
@@ -242,7 +241,7 @@ bool phBoundComposite_Load(void* self, void* tokenizer) {
         if (old != nullptr) {
             phBound_Release(old, 1);
         }
-        phGuestPtr<uint32_t>(composite->m_pChildren)[index] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
+        phGuestPtr<uint32_t>(composite->m_pChildren)[index] = phGuestAddress(child);
         phBound_Release(child, 1);  // the reference of the loader
 
         phMat44 matrix;

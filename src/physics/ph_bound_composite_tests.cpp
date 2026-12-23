@@ -257,8 +257,8 @@ bool phBoundComposite_FindImpacts(void* self, phImpactListLayout* list) {
             continue;
         }
 
-        list->m_pBound[0] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
-        list->m_pMatrix[0] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&matrix));
+        list->m_pBound[0] = phGuestAddress(child);
+        list->m_pMatrix[0] = phGuestAddress(&matrix);
         phMat44 childLastMatrix = phGuestPtr<const phMat44>(composite->m_pLastChildMatrices)[walk.index];
         Matrix_PostMultiply(&childLastMatrix, const_cast<phMat44*>(&lastMatrix));
         list->m_lastMatrix[0] = childLastMatrix;
@@ -285,7 +285,7 @@ bool phBoundComposite_FindImpacts(void* self, phImpactListLayout* list) {
         }
     }
 
-    list->m_pBound[0] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(self));
+    list->m_pBound[0] = phGuestAddress(self);
     list->m_pMatrix[0] = matrixAddress;
     list->m_lastMatrix[0] = lastMatrix;
     list->m_firstOfPair = firstOfPair;
