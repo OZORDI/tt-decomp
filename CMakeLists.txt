@@ -424,6 +424,7 @@ set(SOURCES
     src/game/pong_draw_bucket.cpp
     src/game/pong_draw_callbacks.cpp
     src/game/pong_graphics_manager.cpp
+    src/game/pong_level_ambient.cpp
     src/game/pong_post_effects.cpp
     src/game/pong_reflections.cpp
     src/game/pong_shadow_bounds.cpp
