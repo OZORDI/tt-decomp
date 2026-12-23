@@ -111,27 +111,6 @@ struct BytePairArray {
 };
 void SetCount(BytePairArray& arrays, uint8_t count);             // @ 0x82118BB0
 
-/** Default values of a pongSurface (vtable @ 0x8204F70C). */
-struct SurfaceDefaults {
-    int32_t     m_unk04 = 2;             // +0x04
-    const char* m_name = "default";      // +0x08
-    float       m_unk0C = 0.5f;
-    float       m_unk10 = 0.1f;
-    float       m_unk14 = 1.0f;
-    float       m_unk18 = 0.0f;
-    float       m_unk1C = 1.0f;
-    float       m_unk20 = 0.0f;
-    float       m_unk24 = 0.0f;
-    int16_t     m_unk28 = -1;
-    int16_t     m_unk2A = -1;
-    float       m_unk2C = 0.25f;
-    float       m_unk30 = 0.5f;
-    int16_t     m_unk34 = -1;
-    int16_t     m_unk36 = -1;
-    uint16_t    m_unk38 = 0;
-};
-void InitSurfaces(SmallArray<SurfaceDefaults>& array, uint16_t count);   // @ 0x8222A838
-
 /**
  * History of 120 samples, 2 seconds at 60 frames per second.
  * Belongs to an object 0x821D30A8 constructs; what is sampled is not known.
