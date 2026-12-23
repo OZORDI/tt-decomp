@@ -384,24 +384,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     shot->Lock();
 
     pongServeMeter* const meter = player->m_pServeMeter;
-    meter->m_isRising = 0;
-    meter->m_unk00 = 0.0f;
-    meter->m_isIdle = 1;
-    meter->m_riseTime = 0.0f;
-    meter->m_isStopRequested = 0;
-    meter->m_riseTimeLeft = 0.0f;
-    meter->m_isStopped = 0;
-    meter->m_fallTimeLeft = 0.0f;
-    meter->m_unk20 = 0;
-    meter->m_fallTime = 0.0f;
-    meter->m_unk21 = 0;
-    meter->m_stoppedValue = 0.0f;
-    meter->m_turnCount = 0;
-    meter->m_difficulty = 0.0f;
-    meter->m_stopsWhenFull = 0;
-    meter->m_fillTime = 0.0f;
-    meter->m_isPrepared = 0;
-    meter->m_speed = 0.0f;
+    meter->Clear();
     meter->m_unk22 = 0;
 
     FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;

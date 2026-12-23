@@ -21,7 +21,6 @@ extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
 
-extern void SinglesNetworkClient_AB80_g(void* trainingHud, float value);           // @ 0x822FAB80
 extern void SinglesNetworkClient_SetFloatContextProperty(void* matchHud, float value);  // @ 0x822F1408
 
 // Not decompiled.
@@ -70,17 +69,6 @@ const ServeSet* FindServeSet(const pongRecoveryState* serve, int32_t isLeft) {
     return nullptr;
 }
 
-/** Each entry of the shot table follows 0x30 bytes of its own. */
-struct ShotEntryHeader {
-    int32_t m_playerIndex;    // +0x00
-    uint8_t m_isServeReady;   // +0x04  the contact point has been found
-    uint8_t m_isServeWanted;  // +0x05  look for it in the next update
-};
-
-ShotEntryHeader* ShotHeader(int32_t slot) {
-    return reinterpret_cast<ShotEntryHeader*>(g_ballSplashArray + slot * kShotEntrySize);
-}
-
 }  // namespace
 
 // ── Meter ───────────────────────────────────────────────────────────────────
@@ -94,6 +82,18 @@ static inline float SpeedForTurn(float difficulty, int32_t turnCount) {
 /** pongServeMeter::GetSpeed @ 0x821A7BF8 | size: 0x68 (was game_7BF8) */
 float pongServeMeter::GetSpeed(int32_t turnCount) const {
     return SpeedForTurn(m_difficulty, turnCount);
+}
+
+/** pongTrainingHud_SetServeMeter @ 0x822FAB80 | size: 0x84 (was SinglesNetworkClient_AB80_g). In whole numbers. */
+void pongTrainingHud_SetServeMeter(void* trainingHud, float value) {
+    hudFlashBase* const hud = static_cast<hudFlashBase*>(trainingHud);
+    const bool isLocked = hud->LockFlash();
+    if (FlashVariable* variable = FlashContext_FindVariable(hud->GetFlashContext(), "playersServe")) {
+        variable->m_int  = static_cast<int32_t>(value);
+        variable->m_type = 3;
+    }
+    if (isLocked)
+        hud->UnlockFlash();
 }
 
 /** pongServeMeter::Update @ 0x821A7C60 | size: 0x1A8 (was pongPlayer_7C60_g) */
@@ -126,7 +126,7 @@ void pongServeMeter::Update(bool isFull) {
     const bool isTraining = g_unk825C9A2C == 1;
     const float value = m_stoppedValue == 0.0f && !m_isStopped ? GetValue() : m_stoppedValue;
     if (isTraining)
-        SinglesNetworkClient_AB80_g(g_pTrainingHud, value);
+        pongTrainingHud_SetServeMeter(g_pTrainingHud, value);
     else
         SinglesNetworkClient_SetFloatContextProperty(g_pMatchHud, value);
 }

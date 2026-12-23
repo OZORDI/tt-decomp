@@ -188,6 +188,41 @@ struct pongServeMeter {
     uint8_t m_isPrepared;       // +0x34  m_difficulty has been set
     float   m_speed;            // +0x38
 
+    // Written out at every place in the original.
+    /** Back to the state before a serve. m_unk22 is left alone. */
+    void Clear() {
+        m_unk00 = 0.0f;
+        m_riseTimeLeft = 0.0f;
+        m_riseTime = 0.0f;
+        m_fallTimeLeft = 0.0f;
+        m_fallTime = 0.0f;
+        m_stoppedValue = 0.0f;
+        m_isRising = 0;
+        m_isIdle = 1;
+        m_isStopRequested = 0;
+        m_isStopped = 0;
+        m_unk20 = 0;
+        m_unk21 = 0;
+        m_turnCount = 0;
+        m_difficulty = 0.0f;
+        m_stopsWhenFull = 0;
+        m_fillTime = 0.0f;
+        m_isPrepared = 0;
+        m_speed = 0.0f;
+    }
+    /** Lets the meter run, 0.45 seconds up and as long down. */
+    void Start() {
+        Clear();
+        m_unk00 = 0.9f;             // @ 0x825C4930
+        m_riseTimeLeft = 0.45f;
+        m_riseTime = 0.45f;
+        m_fallTimeLeft = 0.45f;
+        m_fallTime = 0.45f;
+        m_isIdle = 0;
+        m_isRising = 1;
+        m_unk21 = 1;
+    }
+
     float   GetSpeed(int32_t turnCount) const;  // @ 0x821A7BF8
     void    Stop();                             // @ 0x821A7E08
     float   GetValue() const;                   // @ 0x821A7F98
@@ -287,7 +322,8 @@ struct pongPlayer {
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
     int32_t             m_unk1D4;            // +0x1D4  -1 after a full reset; cleared by Deactivate
     int32_t             m_unk1D8;            // +0x1D8  -1 after a full reset
-    uint8_t             _pad1DC[2];          // +0x1DC
+    uint8_t             _pad1DC[1];          // +0x1DC
+    uint8_t             m_unk1DD;            // +0x1DD  the stick counts as a swing button
     uint8_t             m_unk1DE;            // +0x1DE
     uint8_t             m_unk1DF;            // +0x1DF
     uint8_t             m_unk1E0;            // +0x1E0

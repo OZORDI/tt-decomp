@@ -151,7 +151,10 @@ struct pongBallHitData {
     int32_t  m_swingType;          // +0x09C  XML SwingType
     vec3     m_serveHitVelocity;   // +0x0A0  XML ServeHitVel
     vec3     m_serveHitAngularVelocity;  // +0x0B0  XML ServeHitAngVel
-    uint8_t  _pad0C0[6];           // +0x0C0
+    uint16_t m_unk0C0;             // +0x0C0  +0x18 of the match score when the swing began
+    uint16_t m_serveNumber;        // +0x0C2  serves in this game by then
+    uint8_t  m_gameNumber;         // +0x0C4  finished games by then
+    uint8_t  _pad0C5;              // +0x0C5
     uint16_t m_flags;              // +0x0C6  see the constants below
     uint8_t  _pad0C8[8];           // +0x0C8
     uint32_t m_unk0D0;             // +0x0D0
@@ -200,6 +203,9 @@ struct pongBallHitData {
     }
 
     static constexpr uint16_t kFlagServe  = 0x1000;  // XML IsServe
+    // The low bits count how often something was repeated, see pongPlayer_AimSwing.
+    static constexpr uint16_t kCountMask  = 0x07FF;
+    static constexpr uint16_t kFlagCounts = 0x0800;
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established
 
     /** Direction of the stronger axis of m_spinAxis. */
