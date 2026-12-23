@@ -8,6 +8,7 @@
  */
 
 #include "anim/pcr_anim_events.hpp"
+#include "anim/pong_blender_resource.hpp"
 #include "creature_internal.hpp"
 #include "graphics/grc_texture.hpp"
 #include "look_at_driver.hpp"
@@ -28,8 +29,6 @@ extern void pongDrawable_Restore(void* drawable, const rage::ResourceMap& map);
 extern void rmcDrawable_CreateSkinBuffers(void* drawable);
 /** TODO: not decompiled. The resource constructor of rage::fragType. @ 0x8211BD60 */
 extern void fragType_Restore(void* type, const rage::ResourceMap& map);
-/** TODO: the resource constructor of pongBlender. @ 0x820CE658 */
-extern void pongBlender_Restore(void* blender, const rage::ResourceMap& map);
 
 namespace {
 

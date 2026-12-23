@@ -53,11 +53,6 @@ struct xmlNodeStructSpecialty {
 
 } // namespace pcrSwingSetInner
 
-/** pcrSwingSpaceMgr (vtable @ 0x82028CCC) */
-struct pcrSwingSpaceMgr {
-    virtual ~pcrSwingSpaceMgr();  // [0] @ 0x820DE500
-};
-
 /** pongBlender (two vtables) */
 struct pongBlender {
     virtual ~pongBlender();  // [0] @ 0x820CB910
