@@ -174,7 +174,7 @@ struct pongMessage {
 /** Receives broadcast messages once registered. Second base class of the contexts that use it. */
 class pongMessageSink {
 public:
-    virtual ~pongMessageSink() {}                           // [0]
+    virtual ~pongMessageSink() {}                           // [0] @ 0x822808A0
     virtual void OnMessage(const pongMessage* message) = 0; // [1]
 };
 
