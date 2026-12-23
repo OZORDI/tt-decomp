@@ -9,7 +9,7 @@
 
 #include "rage/misc/rage_cm_types.hpp"
 
-/** Speed of time in up to six steps, each of which goes evenly from one speed to another. 0x48 bytes */
+/** Speed of time in up to six steps, each of which goes evenly from one speed to another. 0x48 bytes. Copied @ 0x82168D38 */
 struct cameraTimewarp {
     static constexpr int kStepCount = 6;
 
@@ -54,7 +54,7 @@ struct inlineCinematicRequest {
  * The time of a scene. It goes through six steps, whose tunables are named after the ends A to L of the steps: a
  * step before the scene, the transition into it, two within it, the transition out of it and a step after it.
  */
-struct inlineCinematicClock {                             // constructor @ 0x82168DC0
+struct inlineCinematicClock {                             // constructor @ 0x82168DC0, copied @ 0x82168E80
     enum Step {
         kBefore = 0,
         kTransitionIn = 1,

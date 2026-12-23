@@ -147,6 +147,7 @@ struct gdShotSet : public xmlDataNode {
 struct gdShotMultiSet final : public gdShotSet {
     static constexpr uint32_t kTypeId = 0x825C7520;
 
+    ~gdShotMultiSet() override = default;           // [0]  @ 0x821DD428
     void PostLoadChildren() override;               // [3]  @ 0x821DD5C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DD4A0
     const char* GetTypeName() const override;       // [22] @ 0x821DD4F8
