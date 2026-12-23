@@ -14,12 +14,12 @@ extern pongImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
 
 namespace {
 
-uint8_t BoundType(const pongPhysInst* instance) {
+uint8_t BoundType(const rage::phInst* instance) {
     return rage::phInst_GetBound(instance)->m_type;
 }
 
 uint8_t BoundType(const rage::phCollider* collider) {
-    return BoundType(GuestPtr<pongPhysInst>(collider->m_pInstance));
+    return BoundType(GuestPtr<rage::phInst>(collider->m_pInstance));
 }
 
 void CopyMatrix(vec3* destination, const vec3* source) {
@@ -53,22 +53,22 @@ void pongImpactList::Clear() {
 
 /** Fills one side from a collider. The original has this code in each caller. */
 void pongImpactList::SetCollider(int side, rage::phCollider* collider) {
-    const pongPhysInst* instance = GuestPtr<pongPhysInst>(collider->m_pInstance);
+    const rage::phInst* instance = GuestPtr<rage::phInst>(collider->m_pInstance);
     m_pCollider[side]       = AddressOf(collider);
     m_pInstance[side]       = collider->m_pInstance;
-    m_pBound[side]          = instance->Bound();
-    m_pInstanceMatrix[side] = AddressOf(instance->m_matrix);
+    m_pBound[side]          = instance->Archetype()->m_pBound;
+    m_pInstanceMatrix[side] = AddressOf(&instance->m_matrix);
     CopyMatrix(m_matrix[side], &AsVec3(collider->m_lastMatrix.row[0]));
 }
 
 /** Fills one side from an instance without a collider. */
-void pongImpactList::SetInstance(int side, pongPhysInst* instance) {
-    const vec3* matrix = CallVirtual<const vec3*>(instance, 2);
+void pongImpactList::SetInstance(int side, rage::phInst* instance) {
+    const phMat44* matrix = instance->GetLastMatrix();
     m_pCollider[side]       = 0;
     m_pInstance[side]       = AddressOf(instance);
-    m_pBound[side]          = instance->Bound();
-    m_pInstanceMatrix[side] = AddressOf(instance->m_matrix);
-    CopyMatrix(m_matrix[side], matrix);
+    m_pBound[side]          = instance->Archetype()->m_pBound;
+    m_pInstanceMatrix[side] = AddressOf(&instance->m_matrix);
+    CopyMatrix(m_matrix[side], &AsVec3(matrix->row[0]));
 }
 
 /**
@@ -93,7 +93,7 @@ const rage::phMaterial* pongImpactList::GetMaterial(int32_t impactIndex, bool fi
         reinterpret_cast<const uint8_t*>(m_impacts) + impactIndex * static_cast<int32_t>(sizeof(pongImpact)));
     void* bound = GuestPtr<void>(
         impactIndex == -1 ? m_pBound[side]
-                          : GuestPtr<pongPhysInst>(impact->m_pInstance[side])->Bound());
+                          : GuestPtr<rage::phInst>(impact->m_pInstance[side])->Archetype()->m_pBound);
 
     const int32_t part = impact->m_part[side];
     if (CallVirtual<bool>(bound, 17, part) && impact->m_materialSource == side + 1)
@@ -114,19 +114,19 @@ const rage::phMaterial* pongImpactList::GetMaterial(int32_t impactIndex, bool fi
 void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
     vec3 velocity[2];
     for (int side = 0; side < 2; ++side) {
-        void* instance = GuestPtr<void>(m_pInstance[side]);
+        rage::phInst* instance = GuestPtr<rage::phInst>(m_pInstance[side]);
         const rage::phCollider* collider = GuestPtr<rage::phCollider>(m_pCollider[side]);
         if (!instance) {
-            const pongPhysInst* own = GuestPtr<pongPhysInst>(impact->m_pInstance[side]);
-            instance = GuestPtr<void>(impact->m_pInstance[side]);
-            collider = ActiveCollider(own->m_levelIndex);
+            instance = GuestPtr<rage::phInst>(impact->m_pInstance[side]);
+            collider = ActiveCollider(instance->m_levelIndex);
         }
         const vec3* point = &impact->m_contactPoint[side];
         if (collider)
             collider->GetPointVelocity(reinterpret_cast<const phVec4*>(point),
                                        reinterpret_cast<phVec4*>(&velocity[side]), impact->m_part[side]);
         else
-            CallVirtual(instance, 6, point, &velocity[side], impact->m_part[side]);
+            instance->GetPointVelocity(reinterpret_cast<const phVec4*>(point),
+                                       reinterpret_cast<phVec4*>(&velocity[side]), impact->m_part[side]);
     }
     impact->m_relativeVelocity = {
         velocity[0].x - velocity[1].x,
@@ -152,12 +152,12 @@ void pongImpactList::ComputeMaterialsAndVelocities() {
 }
 
 /** @ 0x822CD5F0 | size: 0xA0 */
-void pongImpactList_SetFirstInstance(void* /*unused*/, pongPhysInst* instance) {
+void pongImpactList_SetFirstInstance(void* /*unused*/, rage::phInst* instance) {
     g_pairBroadphaseScratch.SetInstance(0, instance);
 }
 
 /** @ 0x822CD690 | size: 0xA0 */
-void pongImpactList_SetSecondInstance(void* /*unused*/, pongPhysInst* instance) {
+void pongImpactList_SetSecondInstance(void* /*unused*/, rage::phInst* instance) {
     g_pairBroadphaseScratch.SetInstance(1, instance);
 }
 
@@ -176,7 +176,7 @@ void pongImpactList_SetTwoColliders(void* /*unused*/, rage::phCollider* a, rage:
 
 /** pongImpactList_SetColliderAndInstance @ 0x822CD3C0 | size: 0x13C — ordered as above */
 void pongImpactList_SetColliderAndInstance(void* /*unused*/, rage::phCollider* collider,
-                                           pongPhysInst* instance) {
+                                           rage::phInst* instance) {
     g_pairBroadphaseScratch.Clear();
     if (BoundType(collider) < BoundType(instance)) {
         pongImpactList_SetFirstInstance(nullptr, instance);
@@ -195,7 +195,7 @@ void pongImpactList_SetColliderAndInstance(void* /*unused*/, rage::phCollider* c
  * Activates an inactive instance and returns whether that worked; true for
  * other instances. The context becomes the last argument of the activation.
  */
-bool phSimulator_ActivateFor(void* context, pongPhysInst* instance) {
+bool phSimulator_ActivateFor(void* context, rage::phInst* instance) {
     if (LevelState(instance->m_levelIndex) != rage::PH_LEVEL_INACTIVE)
         return true;
     rage::phSimulator* const simulator = rage::phSimulator_Current();

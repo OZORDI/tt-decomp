@@ -40,10 +40,6 @@ const uint8_t kNoGroup = fragTypeGroupLayout::kNone;
 const float   kBrokenHealth = -1.0f;  // @ 0x825C5938  least health of a part that has a damaged form
 
 // Virtual slots
-const int kInstGetPointVelocity = 6;
-const int kPutIntoCache = 43;
-const int kOnCollision = 56;
-const int kNoCacheEntryWasFree = 57;
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -75,13 +71,13 @@ template <class Hit> static void ReadHit(const Hit* hit, uint32_t inst, fragColl
 }
 
 /** Velocity of a point of the object; from the collider if it is active. */
-static void GetPointVelocity(uint32_t inst, const phVec4* point, phVec4* out, int part) {
+static void GetVelocityAt(uint32_t inst, const phVec4* point, phVec4* out, int part) {
     phCollider* collider =
-        static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(phGuestPtr(inst), 0x08));
+        static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(phGuestPtr<phInst>(inst)->m_levelIndex);
     if (collider != nullptr) {
         collider->GetPointVelocity(point, out, part);
     } else {
-        phGuestVCall<kInstGetPointVelocity>(phGuestPtr(inst), point, out, part);
+        phGuestPtr<phInst>(inst)->GetPointVelocity(point, out, part);
     }
 }
 
@@ -92,7 +88,7 @@ static void GetPointVelocity(uint32_t inst, const phVec4* point, phVec4* out, in
  * It should be the deepest one, but the original takes the second whenever that
  * or a later one is deeper than the first.
  */
-void fragInstLayout::OnImpulses(phImpulseReport* report) {
+void fragInst::OnImpulses(phImpulseReport* report) {
     if (report->m_pInst != AddressOf(this) && report->GetOtherInst() != AddressOf(this)) {
         return;
     }
@@ -128,9 +124,9 @@ void fragInstLayout::OnImpulses(phImpulseReport* report) {
     }
 
     alignas(16) phVec4 otherVelocity = phSplat(0.0f);
-    GetPointVelocity(AddressOf(this), &collision.m_position, &collision.m_velocity, collision.m_part);
+    GetVelocityAt(AddressOf(this), &collision.m_position, &collision.m_velocity, collision.m_part);
     if (collision.m_pOtherInst != 0) {
-        GetPointVelocity(collision.m_pOtherInst, &collision.m_position, &otherVelocity, collision.m_otherPart);
+        GetVelocityAt(collision.m_pOtherInst, &collision.m_position, &otherVelocity, collision.m_otherPart);
     }
     collision.m_speed = -phDot3(collision.m_velocity - otherVelocity, collision.m_normal);
     collision.m_velocity = collision.m_normal * collision.m_speed;
@@ -150,7 +146,7 @@ void fragInstLayout::OnImpulses(phImpulseReport* report) {
         speed = phSelect(speed - maxSpeed, maxSpeed, speed);
         const float share = (speed - minSpeed) / (maxSpeed - minSpeed);
         collision.m_damage = maxDamage * share * share;
-        phGuestVCall<kOnCollision>(this, &collision);
+        OnCollision(&collision);
     }
 }
 
@@ -189,7 +185,7 @@ int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point) {
 }
 
 /** Plays the events of a collision, with all that is known about it. */
-static void PlayCollisionEvents(evtPlayerLayout* player, const fragInstLayout* inst, const fragCollision* collision,
+static void PlayCollisionEvents(evtPlayerLayout* player, const fragInst* inst, const fragCollision* collision,
                                 const float* oldHealth, const float* health) {
     const uint32_t address = AddressOf(inst);
     phAny_SetVector(evtPlayer_GetParameter(player, g_hitPositionEventParameter), &collision->m_position);
@@ -218,13 +214,13 @@ static void UpdateMass(fragCacheEntry* entry, const fragTypeLayout* type) {
 }
 
 /** Damages the object as a whole. Returns the health that is left. */
-static float DamageObject(fragInstLayout* inst, const fragTypeLayout* type, const fragTypeChildLayout* child,
+static float DamageObject(fragInst* inst, const fragTypeLayout* type, const fragTypeChildLayout* child,
                           float damage) {
     const float loss = damage / child->m_damageHealth;
     float least = 0.0f;
     if (child->m_pDamagedDrawable != 0) {
         if (inst->m_damageHealth > 0.0f && loss > inst->m_damageHealth) {
-            phInst_SetArchetype(inst, phGuestPtr(type->m_pDamagedArchetype));
+            inst->SetArchetype(phGuestPtr<phArchetype>(type->m_pDamagedArchetype));
         }
         least = kBrokenHealth;
     }
@@ -236,7 +232,7 @@ static float DamageObject(fragInstLayout* inst, const fragTypeLayout* type, cons
 }
 
 /** Damages one child. Returns the health that is left, of the region of the child if it has regions. */
-static float DamageChild(const fragInstLayout* inst, fragCacheEntry* entry, const fragTypeLayout* type, int index,
+static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const fragTypeLayout* type, int index,
                          const phVec4& position, float damage) {
     const fragTypeChildLayout* child = GetChild(type, index);
     float* healths = phGuestPtr<float>(entry->m_state.m_pDamageHealth);
@@ -275,8 +271,8 @@ static float DamageChild(const fragInstLayout* inst, fragCacheEntry* entry, cons
  * Damages the child, or the object as a whole without a cache entry, and plays
  * the collision events of the child and of the object.
  */
-void fragInstLayout::OnCollision(const fragCollision* collision) {
-    const fragTypeLayout* type = GetType(this);
+void fragInst::OnCollision(const fragCollision* collision) {
+    const fragTypeLayout* type = rage::GetType(this);
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     float damage = collision->m_damage;
     if (Tuning() != nullptr) {
@@ -319,11 +315,11 @@ void fragInstLayout::OnCollision(const fragCollision* collision) {
  * First whether an object that is held in place gets loose, then which group has
  * the largest force relative to its strength.
  */
-bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBreak* outBreak) {
+bool fragInst::WouldBreak(const phVec4* impulses, float* outShare, fragBreak* outBreak) {
     if (PARAM_nofragbreak.IsSet()) {
         return false;
     }
-    const fragTypeLayout* type = GetType(this);
+    const fragTypeLayout* type = rage::GetType(this);
     const float minMoveForce = type->m_minMoveForce;
     if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
         outBreak->m_group = kNoGroup;
@@ -343,7 +339,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     }
 
     // To break it needs an entry, and at least one more for the parts.
-    if (m_pCacheEntry == 0 && phGuestVCall<kPutIntoCache, uint32_t>(this) == 0) {
+    if (m_pCacheEntry == 0 && PutIntoCache() == nullptr) {
         return false;
     }
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
@@ -353,7 +349,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
         return false;
     }
     if (Cache()->CountAvailable() < 1) {
-        phGuestVCall<kNoCacheEntryWasFree>(this);
+        NoCacheEntryWasFree();
         return false;
     }
 

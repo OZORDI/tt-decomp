@@ -8,6 +8,8 @@
 #include <algorithm>
 
 #include "../../anim/pcr_swing_blender.hpp"
+#include "../creature/pong_creature.hpp"
+#include "../creature/pong_creature_inst.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
@@ -591,12 +593,13 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isBallInPlay) {
         return true;
     }
-    const void* const pInstance = ReadGuestPtr<void>(GetPlayer(player)->m_pUnk1C4, 0xA4);
-    cmVec4 toTable = FieldAt<cmVec4>(pInstance, 0x30);
+    const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(player)->m_pUnk1C4);
+    const auto& matrix = reinterpret_cast<const rage::cmMatrix34&>(pCreature->m_instance->m_matrix);
+    cmVec4 toTable = matrix.m_aRows[2];
     toTable.x = 0.0f;
     toTable.y = 0.0f;
     toTable.z = toTable.z < 0.0f ? 1.0f : -1.0f;
-    cmVec4 position = FieldAt<cmVec4>(pInstance, 0x40) + toTable * kReach;
+    cmVec4 position = matrix.m_aRows[3] + toTable * kReach;
 
     int32_t index = -1;
     const pongLerpEntry* const pSample = GetBallPath()->FindNearestToPlane(

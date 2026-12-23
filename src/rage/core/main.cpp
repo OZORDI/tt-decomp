@@ -259,6 +259,26 @@ static const char* GetPath(const sysParam& option, const char* defaultPath) {
 }
 
 /**
+ * RunGame @ 0x82186780 | size: 0x5C
+ *
+ * Runs the game under an exception handler. Its filter (0x821867DC, compiler generated) takes every exception; the
+ * result is then 1. Only Microsoft's compilers have such handlers: elsewhere the exception ends the program.
+ */
+static int RunGame() {
+#ifdef _MSC_VER
+    int result = 1;
+    __try {
+        result = GameMain();
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        rage_DebugLog("ExceptMain: Abnormal exit.");
+    }
+    return result;
+#else
+    return GameMain();
+#endif
+}
+
+/**
  * rage_main_stub @ 0x82186970 | size: 0x278
  *
  * The arguments that the C runtime passes are replaced by the console's command
@@ -289,8 +309,7 @@ int rage_main_stub(void* argumentCountWord, void* argumentsPointer) {
         }
     }
 
-    // 0x82186780 puts an exception handler (filter 0x821867DC) around the call that reports "ExceptMain: Abnormal exit."
-    const int result = GameMain();
+    const int result = RunGame();
 
     if (heap != nullptr) {
         if (s_logMemoryOption.IsSet()) {

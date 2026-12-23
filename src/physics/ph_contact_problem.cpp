@@ -103,7 +103,7 @@ void GetPointResponse(void* instance, phCollider* collider, phMat44* out, const 
     if (collider != nullptr) {
         collider->GetInvMassMatrix(out, point, impulsePoint, part, impulsePart, axis);
     } else {
-        phGuestVCall<31>(instance, out, point, impulsePoint, part, impulsePart, axis);
+        static_cast<phInst*>(instance)->GetInvMassMatrix(out, point, impulsePoint, part, impulsePart, axis);
     }
 }
 
@@ -437,11 +437,11 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
         for (int side = 0; side < SIDE_COUNT; side++) {
             phCollider* colliders[SIDE_COUNT] = {phContact_GetCollider(*contact, 0), phContact_GetCollider(*contact, 1)};
             phCollider* collider = colliders[side];
-            void* instance = phGuestPtr(contact->m_pInst[side]);
+            phInst* instance = phGuestPtr<phInst>(contact->m_pInst[side]);
             const int32_t part = contact->m_part[side];
             alignas(16) const phVec4 point = contact->m_position[side];
             if (instance == nullptr ||
-                phLevel_GetState(phLevel_Current(), FieldAt<uint16_t>(instance, 0x08)) == PH_LEVEL_FIXED) {
+                phLevel_GetState(phLevel_Current(), instance->m_levelIndex) == PH_LEVEL_FIXED) {
                 continue;
             }
             if (collider != nullptr && phCollider_IsArticulated(collider)) {
@@ -537,7 +537,7 @@ int32_t phContactProblem_FindBody(phCollider* collider, void* instance, phContac
     }
     phContactSweeps* sweeps = problem->Sweeps();
     phGuestArray<int32_t>* indices = &sweeps->m_bodyIndices;
-    const int32_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
+    const int32_t levelIndex = static_cast<const phInst*>(instance)->m_levelIndex;
     const int32_t count = indices->m_count;
     for (int32_t i = 0; i < count; i++) {
         if ((*indices)[i] == levelIndex) {
@@ -549,7 +549,7 @@ int32_t phContactProblem_FindBody(phCollider* collider, void* instance, phContac
 
     alignas(16) phMat44 invInertia;
     collider->GetInvInertiaMatrix(&invInertia, 0);
-    const float invMass = phInst_GetArchetype(instance)->GetInvMass();
+    const float invMass = static_cast<const phInst*>(instance)->Archetype()->GetInvMass();
     phSolverBody* body = &sweeps->m_bodies[sweeps->m_bodies.m_count++];
     body->m_velocity = collider->m_velocity;
     body->m_angVelocity = collider->m_angVelocity;

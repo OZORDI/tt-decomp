@@ -13,6 +13,7 @@
 #include "pong_player_internal.hpp"
 
 #include "rage/audio/aud_text_file.hpp"
+#include "../ball/pong_ball.hpp"
 #include "../camera/replay_data.hpp"
 #include "../cutscene/cutscene_manager.hpp"
 #include "../data/gd_char_data.hpp"
@@ -30,15 +31,12 @@ using namespace pongGuest;
 
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
 extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
-extern uint8_t lbl_825D2CB8[];               // @ 0x825D2CB8  type descriptor of rage::phInst
-extern uint8_t lbl_825D2CD4[];               // @ 0x825D2CD4  type descriptor of pongBallInstance
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 extern void* g_pIntensityMgr;    // @ 0x8271A308
-extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 namespace rage {
 struct cmVec4;
@@ -125,11 +123,13 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
     return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
 
-/** Matrix of the ball. */
+pongBallInstance* GetBall() {
+    return dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(*g_gameBallStatePtr));
+}
+
+/** Matrix of the ball before the last step. */
 const vec3* GetBallMatrix() {
-    void* const object = *g_gameBallStatePtr;
-    void* const ball = rage_DynamicCast(object, 0, lbl_825D2CB8, lbl_825D2CD4, 0);
-    return CallVirtual<const vec3*>(ball, 2);
+    return reinterpret_cast<const vec3*>(GetBall()->GetLastMatrix());
 }
 
 bool IsLunge(int32_t hitZone) {
@@ -463,8 +463,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     else if (IsFarLunge(hitZone))
         PostEvent(EVENT_FAR_LUNGE_SHOT_HIT, target);
 
-    void* const ball = rage_DynamicCast(*g_gameBallStatePtr, 0,
-                                        lbl_825D2CB8, lbl_825D2CD4, 0);
+    pongBallInstance* const ball = GetBall();
     if (m_hasHitNet) {
         m_hasHitNet = 0;
         PostEvent(EVENT_HIT_NET_RET, target);
@@ -480,7 +479,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
 
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
-    const vec3& position = CallVirtual<const vec3*>(ball, 2)[3];
+    const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
     if (farDistance <= position.x * position.x + position.y * position.y + position.z * position.z)
         PostEvent(EVENT_FAR_SHOT, target);
 
@@ -489,7 +488,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     across.y = 0.0f;
     across.z = 0.0f;
     const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
-                                           reinterpret_cast<const rage::cmVec4&>(CallVirtual<const vec3*>(ball, 2)[3]));
+                                           reinterpret_cast<const rage::cmVec4&>(ball->GetLastMatrix()->row[3]));
     if (angle * 57.2957764f <= Factors(this, player).m_extremeAngleDegrees) {
         PostEvent(EVENT_EXTREME_ANGLE, target);
         m_hasExtremeAngle = 1;

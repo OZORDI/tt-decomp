@@ -2,7 +2,7 @@
  * pong_ball.hpp — Ball, shot data, ball robot and paddle declarations
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Except for gmBallNode the classes whose fields are known keep their PPC32
+ * Except for gmBallNode and pongBallInstance the classes whose fields are known keep their PPC32
  * layout: vtables and pointers are 32-bit guest addresses and methods are not
  * virtual. The slot numbers in the comments are those of the original vtables.
  */
@@ -13,6 +13,7 @@
 
 #include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
+#include "physics/ph_inst.hpp"
 #include "scene/sg_physical.hpp"
 
 struct pongImpactList;
@@ -390,47 +391,49 @@ enum pongBallCollision {
 /**
  * pongBallInstance  [vtables @ 0x8205700C, 0x82057094 (+0x50)]
  *
- * The physics instance (rage::phInst) of the ball.
+ * The physics instance of the ball.
  */
-struct pongBallInstance {
-    uint32_t m_pVtable;            // +0x00
-    uint32_t m_pArchetype;         // +0x04
-    uint16_t m_levelIndex;         // +0x08  index in the physics level
-    uint8_t  _pad0A[6];            // +0x0A
-    vec3     m_matrix[3];          // +0x10  rotation rows
-    vec3     m_position;           // +0x40  last row of the matrix
-    uint32_t m_pVtableB;           // +0x50
-    uint8_t  m_bLogCollisions;     // +0x54
-    uint8_t  m_bAllowActivation;   // +0x55
-    uint8_t  _pad56[2];            // +0x56
-    uint32_t m_pAudio;             // +0x58  pongBallAudio, owned
-    uint8_t  _pad5C[4];            // +0x5C
-    vec3     m_lastMatrix[4];      // +0x60  ActivateBall takes the velocity from its distance to m_position
-    vec3     m_angularVelocity;    // +0xA0  of the predicted path
-    vec3     m_lastAngularVelocity;  // +0xB0
-    uint32_t m_tableHitFrame[2];   // +0xC0  frame of the last table hit on the side of each player
-    uint32_t m_netHitFrame;        // +0xC8  frame of the last hit on the net
-    uint8_t  _padCC[4];            // +0xCC
+struct pongBallInstance : rage::phInst, pongMessageSink {
+    pongBallInstance();                                    // @ 0x8227F870
+    ~pongBallInstance() override;                          // [0]  @ 0x8227F990
+    int32_t GetType() const override { return 4; }         // [1]  shared
+    phMat44* GetLastMatrix() override { return &m_lastMatrix; }                      // [2]  @ 0x82280028
+    void SetLastMatrix(const phMat44* matrix) override { m_lastMatrix = *matrix; }   // [3]  @ 0x82280030
+    void GetVelocity(phVec4* out) override;                // [4]  @ 0x8227FF38
+    void GetAngVelocity(phVec4* out) override;             // [5]  @ 0x8227FFB0
+    void OnImpacts(rage::phImpactList* impactList, rage::phInst* other) override;    // [24] @ 0x8227FA48
+    rage::phInst* PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts,
+                                       const rage::phImpact* impact,
+                                       const rage::phContact* contacts) override;    // [30] @ 0x8227FA28
 
-    pongBallInstance* Construct();                         // @ 0x8227F870
-    pongBallInstance* DeletingDestructor(int flags);       // [0]  @ 0x8227F990
-    vec3* GetLastMatrix();                                 // [2]  @ 0x82280028
-    void SetLastMatrix(const vec3* matrix);                // [3]  @ 0x82280030
-    void GetVelocity(vec3* outVelocity);                   // [4]  @ 0x8227FF38
-    void GetAngularVelocity(vec3* outVelocity);            // [5]  @ 0x8227FFB0
-    void OnEnter();                                        // [11] @ 0x822C90D0, inherited from phInst
-    void ProcessCollision(pongImpactList* impacts);        // [24] @ 0x8227FA48
-    pongBallInstance* PrepareForActivation(void* outCollider, uint32_t unk1, uint32_t unk2,
-                                           uint32_t unk3);  // [30] @ 0x8227FA28
-    static pongBallInstance* DestructorThunk(void* baseB, int flags);  // @ 0x82280890
-
-    static void HandleMessage(void* baseB, const uint16_t* message);   // [1] of the vtable at +0x50 @ 0x822803F0
+    void OnMessage(const pongMessage* message) override;   // [1] of the vtable at +0x50 @ 0x822803F0
 
     pongBallCollision ClassifyCollision(uint32_t otherTypeFlags, int32_t otherPart,
                                         const vec3* direction);  // @ 0x82280070
     void HandleNetCollision();                             // @ 0x8227FDB0
     void ActivateBall(pongImpactList* impacts);            // @ 0x822801B8
+
+    /** The matrices as rows of the game's vector type; the last one is the position. */
+    vec3*       Rows() { return reinterpret_cast<vec3*>(m_matrix.row); }
+    const vec3* Rows() const { return reinterpret_cast<const vec3*>(m_matrix.row); }
+    vec3*       LastRows() { return reinterpret_cast<vec3*>(m_lastMatrix.row); }
+    vec3&       Position() { return Rows()[3]; }
+    const vec3& Position() const { return Rows()[3]; }
+
+    // +0x50 is the vtable of pongMessageSink.
+    uint8_t  m_bLogCollisions;     // +0x54
+    uint8_t  m_bAllowActivation;   // +0x55
+    uint8_t  _pad56[2];            // +0x56
+    uint32_t m_pAudio;             // +0x58  pongBallAudio, owned
+    uint8_t  _pad5C[4];            // +0x5C
+    phMat44  m_lastMatrix;         // +0x60  ActivateBall takes the velocity from its distance to the position
+    vec3     m_angularVelocity;    // +0xA0  of the predicted path
+    vec3     m_lastAngularVelocity;  // +0xB0
+    uint32_t m_tableHitFrame[2];   // +0xC0  frame of the last table hit on the side of each player
+    uint32_t m_netHitFrame;        // +0xC8  frame of the last hit on the net
+    uint8_t  _padCC[4];            // +0xCC
 };
-static_assert(offsetof(pongBallInstance, m_lastMatrix) == 0x60, "pongBallInstance layout");
-static_assert(sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");
-static_assert(offsetof(pongBallInstance, m_tableHitFrame) == 0xC0, "pongBallInstance layout");
+PH_CHECK_OFFSET32(pongBallInstance, m_bLogCollisions, 0x54);
+PH_CHECK_OFFSET32(pongBallInstance, m_lastMatrix, 0x60);
+PH_CHECK_OFFSET32(pongBallInstance, m_tableHitFrame, 0xC0);
+static_assert(sizeof(void*) != 4 || sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");

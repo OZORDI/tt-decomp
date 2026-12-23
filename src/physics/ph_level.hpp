@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "ph_archetype.hpp"
+#include "ph_inst.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 
@@ -16,7 +17,7 @@ extern void* g_pPhLevel;  // @ 0x826065E4  the current level, a phLevelNew
 
 namespace rage {
 struct phCollider;
-struct phInst;
+struct phInst;  // ph_inst.hpp
 
 const uint16_t kNoLevelIndex = 0xFFFF;    // also ends the lists of nodes and instances
 const uint32_t kOutsideTree = 0x1FFF;     // node number of an instance outside the level
@@ -267,13 +268,13 @@ inline phLevelNew* phLevel_Current() {
 // ── Shared by the level's files ──────────────────────────────────────────────
 
 inline const phArchetype* phLevel_GetArchetype(const phInst* instance) {
-    return phInst_GetArchetype(instance);
+    return instance->Archetype();
 }
 inline phBoundLayout* phLevel_GetBound(const phInst* instance) {
-    return phGuestPtr<phBoundLayout>(phLevel_GetArchetype(instance)->m_pBound);
+    return instance->Bound();
 }
 inline const phMat44* phLevel_GetMatrix(const phInst* instance) {
-    return &FieldAt<phMat44>(instance, 0x10);
+    return &instance->m_matrix;
 }
 /** World position of the bound's centroid. */
 inline phVec4 phLevel_GetCentre(const phInst* instance) {

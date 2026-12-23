@@ -8,29 +8,20 @@
  */
 
 #include "environment_cloth.hpp"
+#include "ph_inst.hpp"
 #include "ph_level.hpp"
 #include "ph_verlet_cloth.hpp"
 
 extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
-extern "C" void pongCreatureInst_Cleanup(void* instance);    // @ 0x822C8FD0, destroys a phInst
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 
 using rage::phClothArray;
 using rage::phVerletCloth;
 
-/** The parts of a phInst read here. */
-struct clothInstLayout {
-    uint32_t m_pVtable;     // +0x00
-    uint32_t m_pArchetype;  // +0x04  its bound is at +0x0C
-    uint16_t m_levelIndex;  // +0x08
-    uint8_t  m_unk0A[6];
-    phMat44  m_matrix;      // +0x10
-};
-PH_CHECK_OFFSET(clothInstLayout, m_matrix, 0x10);
 
-static void* GetBound(const clothInstLayout* instance) {
-    return phGuestPtr(phGuestPtr<const uint32_t>(instance->m_pArchetype)[3]);
+static void* GetBound(const rage::phInst* instance) {
+    return instance->Bound();
 }
 
 static void ClearArray(phClothArray* array) {
@@ -97,7 +88,7 @@ void phClothVerletBehavior_Update(void* self, float timeStep) {
     cloth->UpdateSphere();
     phClothVerletBehavior_Reset(self);
 
-    clothInstLayout* instance = phGuestPtr<clothInstLayout>(behavior->m_pInstance);
+    rage::phInst* instance = phGuestPtr<rage::phInst>(behavior->m_pInstance);
     const float radius = cloth->m_radius.x;
     // w of the axes is not set in the original.
     instance->m_matrix = {
@@ -157,8 +148,8 @@ void phClothVerletBehavior_AddContact(void* self, const void* contactPtr) {
 
     uint8_t* colliderObject = phGuestPtr<uint8_t>(collider);
     const uint32_t* colliderInstance = reinterpret_cast<const uint32_t*>(colliderObject + 0x10);
-    phGuestVCall<1, void, int>(GetBound(phGuestPtr<const clothInstLayout>(*colliderInstance)), 1);
-    phGuestVCall<3, void, const void*>(GetBound(phGuestPtr<const clothInstLayout>(*colliderInstance)),
+    phGuestVCall<1, void, int>(GetBound(phGuestPtr<const rage::phInst>(*colliderInstance)), 1);
+    phGuestVCall<3, void, const void*>(GetBound(phGuestPtr<const rage::phInst>(*colliderInstance)),
                                        colliderObject + 0xA0);
 
     Append(&behavior->m_instances, other);
@@ -166,12 +157,6 @@ void phClothVerletBehavior_AddContact(void* self, const void* contactPtr) {
 }
 
 // ── Other classes ───────────────────────────────────────────────────────────
-
-/** Slot 0 of phClothVerletInst, which adds nothing to phInst. @ 0x823D7C90 | size: 0x50 */
-void* phClothVerletInst_ScalarDtor(void* self, uint32_t flags) {
-    pongCreatureInst_Cleanup(self);
-    return FreeIfRequested(self, flags);
-}
 
 /** Deletes the six objects at +0x04. @ 0x823D7D30 | size: 0x100 */
 void environmentCloth_Destructor(void* self) {
