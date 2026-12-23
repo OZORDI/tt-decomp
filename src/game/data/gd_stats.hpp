@@ -84,18 +84,25 @@ public:
     void Reset() override;                              // [0]  @ 0x821F2DD8
     const char* GetName() const override;               // [1]  @ 0x821F2D80
 
-    uint8_t m_unk2C[0x20];          // +0x2C
-    int32_t m_unk4C;                // +0x4C   zeroed by Reset
-    // The last hit of the player in this game. What follows up to +0x190 is
-    // probably older hits, which nothing decompiled so far reads.
-    float   m_hitSpeed;             // +0x50
-    int32_t m_hitSpin;              // +0x54   xmlNodeStructSpinType
-    int32_t m_hitType;              // +0x58   0 push, 1..8 forehands, 9..16 backhands
-    int32_t m_hitSwing;             // +0x5C
-    uint8_t m_unk60[4];             // +0x60
-    bool    m_bHitNet;              // +0x64
-    int32_t m_hitBounces;           // +0x68
-    uint8_t m_unk6C[0x124];         // +0x6C
+    /** 0x28 bytes */
+    struct Hit {
+        float   m_speed;            // +0x00
+        int32_t m_spin;             // +0x04   xmlNodeStructSpinType, -1 = none
+        int32_t m_type;             // +0x08   0 push, 1..8 forehands, 9..16 backhands, -1 = missed
+        int32_t m_swing;            // +0x0C
+        uint8_t m_unk10[4];         // +0x10
+        bool    m_bNet;             // +0x14   touched the net
+        int32_t m_bounces;          // +0x18
+        uint8_t m_unk1C;            // +0x1C
+        bool    m_unk1D;            // +0x1D
+        float   m_unk20;            // +0x20
+        float   m_unk24;            // +0x24
+    };
+
+    // The newest entry of both lists is the first one.
+    int32_t m_serveResults[8];      // +0x2C   1 = did not clear the net
+    int32_t m_serveCount;           // +0x4C   zeroed by Reset
+    Hit     m_hits[8];              // +0x50
     int32_t m_hitCount;             // +0x190  zeroed by Reset
 };
 

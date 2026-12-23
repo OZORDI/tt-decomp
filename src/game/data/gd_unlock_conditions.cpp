@@ -481,11 +481,11 @@ bool gdUnlockConditionFinalHitData::IsFulfilled(int, int player) {
     if (stats.m_hitCount <= 0) {
         return false;
     }
-    const bool isSpinRight = m_spinType < 0 || stats.m_hitSpin == m_spinType;
-    const bool isHitRight = m_hitType < 0 || MatchesHitType(stats.m_hitType);
-    const bool isSwingRight = m_swingType < 0 || MatchesSwingType(stats.m_hitSwing);
-    const bool isFastEnough = m_speedOver < 0.0f || stats.m_hitSpeed > m_speedOver;
-    const bool isSlowEnough = m_speedUnder < 0.0f || stats.m_hitSpeed < m_speedUnder;
+    const bool isSpinRight = m_spinType < 0 || stats.m_hits[0].m_spin == m_spinType;
+    const bool isHitRight = m_hitType < 0 || MatchesHitType(stats.m_hits[0].m_type);
+    const bool isSwingRight = m_swingType < 0 || MatchesSwingType(stats.m_hits[0].m_swing);
+    const bool isFastEnough = m_speedOver < 0.0f || stats.m_hits[0].m_speed > m_speedOver;
+    const bool isSlowEnough = m_speedUnder < 0.0f || stats.m_hits[0].m_speed < m_speedUnder;
     return isSpinRight && isHitRight && isSwingRight && isFastEnough && isSlowEnough;
 }
 
@@ -502,7 +502,7 @@ const char* gdUnlockConditionMultiBounce::GetTypeName() const {
 /** gdUnlockConditionMultiBounce::IsFulfilled @ 0x8221A1B8 | size: 0x38 */
 bool gdUnlockConditionMultiBounce::IsFulfilled(int, int player) {
     const gdStatsGame& stats = *g_pStatsMgr->m_players[player].m_pGame;
-    return stats.m_hitCount > 0 && stats.m_hitBounces > 1;
+    return stats.m_hitCount > 0 && stats.m_hits[0].m_bounces > 1;
 }
 
 /** gdUnlockConditionNetHit::IsType @ 0x8221A1F0 | size: 0x48 */
@@ -518,7 +518,7 @@ const char* gdUnlockConditionNetHit::GetTypeName() const {
 /** gdUnlockConditionNetHit::IsFulfilled @ 0x8221A238 | size: 0x30 */
 bool gdUnlockConditionNetHit::IsFulfilled(int, int player) {
     const gdStatsGame& stats = *g_pStatsMgr->m_players[1 - player].m_pGame;
-    return stats.m_hitCount > 0 && stats.m_bHitNet;
+    return stats.m_hitCount > 0 && stats.m_hits[0].m_bNet;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

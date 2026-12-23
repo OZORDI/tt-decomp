@@ -32,6 +32,7 @@ struct gdStatsMgr {
     ControllerStats m_controllers[4];   // +0x0C
     uint8_t m_unk6C[0x90];              // +0x6C
     PlayerStats m_players[2];           // +0xFC
+    int32_t m_unk10C;                   // +0x10C  a player, probably the server
 };
 
 extern gdStatsMgr* g_pStatsMgr;         // @ 0x8271A324

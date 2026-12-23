@@ -238,6 +238,7 @@ set(SOURCES
     src/game/drill/drill_spin.cpp
     src/game/drill/table_targets.cpp
     src/game/drill/training_hud_values.cpp
+    src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
     src/game/misc/cm_animation_factories.cpp

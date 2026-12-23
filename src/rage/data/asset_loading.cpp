@@ -11,7 +11,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);                        //
 extern "C" int _stricmp(const char* a, const char* b);                             // @ 0x82433A40
 extern char* game_0EA0(char* text, int character);                             // @ 0x82430EA0 — strrchr
 extern "C" int _snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
-extern int32_t pg_C4E8_g(int32_t value, int32_t minimum, int32_t maximum);     // clamp
 
 // Asset search paths: a stack of paths at 0x825D0080, depth at +0x600.
 extern void AssetPath_Push(void* pathStack, const char* path);                 // @ 0x822E2E60
@@ -135,28 +134,6 @@ void fragDrawable_LoadDamageShape(uint8_t* drawable, void* shapeDesc) {
         rage_free(GuestPointer(Field<uint32_t>(drawable, 0x120)));
         Field<uint32_t>(drawable, 0x120) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(copy));
     }
-}
-
-/**
- * pgArray_FindActiveEntry @ 0x82118128 | size: 0xA0
- *
- * Steps through the array at +0x18 (count at +0x1C), starting one step from
- * `startOffset`, and returns the index of the first entry whose byte at +0x10
- * is set, or -1. `clampStart` limits the first index to the array.
- */
-int32_t pgArray_FindActiveEntry(uint8_t* array, int32_t startOffset, int32_t stride, uint8_t clampStart) {
-    int32_t index = startOffset + stride;
-    if (clampStart != 0) {
-        index = pg_C4E8_g(index, 0, Field<uint16_t>(array, 0x1C) - 1);
-    }
-    while (index >= 0 && index < Field<uint16_t>(array, 0x1C)) {
-        const auto* entries = static_cast<uint32_t*>(GuestPointer(Field<uint32_t>(array, 0x18)));
-        if (Field<uint8_t>(GuestPointer(entries[index]), 0x10) != 0) {
-            return index;
-        }
-        index += stride;
-    }
-    return -1;
 }
 
 /**

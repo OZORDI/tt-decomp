@@ -107,7 +107,6 @@ void* g_pStatsMgr = NULL;   // @ 0x8271A324
 void* g_pPongNet = NULL;    // @ 0x8271A328
 void* g_pAIDataMgr = NULL;        // @ 0x8271A330
 void* g_pTournamentData = NULL;  // @ 0x8271A334
-void* g_pHelpTipsManager = NULL;       // @ 0x8271A338
 void* g_pDialogManager = NULL;  // @ 0x8271A33C
 void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager

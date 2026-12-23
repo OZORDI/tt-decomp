@@ -165,7 +165,7 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
 /** gdStatsGame::Reset @ 0x821F2DD8 | size: 0xF8. The original resets values 3 and 4 twice. */
 void gdStatsGame::Reset() {
     ResetValues();
-    m_unk4C = 0;
+    m_serveCount = 0;
     m_hitCount = 0;
 }
 
