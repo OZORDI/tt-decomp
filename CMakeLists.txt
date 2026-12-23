@@ -603,6 +603,7 @@ set(SOURCES
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp
+    src/ui/spectator_hud.cpp
     src/ui/hud_training.cpp
     src/ui/hud_training_popup.cpp
     src/ui/movie_players.cpp
