@@ -19,7 +19,7 @@ namespace pongnet {
 /** Copy of the last hit of a player. */
 struct netBallHitRecord {
     static constexpr int kCount = 100;
-    using Pool = NetMessagePool<netBallHitRecord, kCount>;
+    using Pool = NetMessagePool<netBallHitRecord, kCount>;   // constructor @ 0x823D0918
 
     void Free();                                 // @ 0x823D00C8
 

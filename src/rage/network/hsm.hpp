@@ -91,7 +91,7 @@ public:
     hsmStateBase(const hsmStateBase&) = delete;
     hsmStateBase& operator=(const hsmStateBase&) = delete;
 
-    virtual ~hsmStateBase() = default;                               // [0] @ 0x823ED650
+    virtual ~hsmStateBase() { hsmStateBase::Reset(); }               // [0] @ 0x823ED650
     virtual bool HasChildren() const { return false; }               // [1] @ 0x8210CAF8
     virtual const char* GetName() const { return "**NONAME**"; }   // [2] @ 0x823ED280
     /** Names of all parents and of this state, separated by dots. Returns the buffer. */
@@ -201,13 +201,22 @@ template <class Action> void hsmStateBase::GoTo(hsmStateBase& target, Action act
 
 /**
  * State of a machine that is part of a session. rage::hsmState<Session, Machine>; the machine is
- * itself such a state. vtables @ 0x82073BD4, 0x82073C1C, 0x82073C64, 0x82073CAC, 0x82073CF4,
- * 0x82073D54 for the machines of snSession.
+ * itself such a state. The copies (vtable, deleting destructor, destructor):
+ *
+ *   snSession, snCreateMachine     82073BD4, 823E5FC8, 823E8DA8
+ *   snSession, snJoinMachine       82073C1C, 823E6240, 823E8E10
+ *   snSession, snLeaveMachine      82073C64, 823E6368, 823E8E78
+ *   snSession, snArbMachine        82073CAC, 823E90F0, 823E8EE0
+ *   snSession, snMigrateMachine    82073CF4, 823E66B0, 823E8F48
+ *   snSession, snRoot              82073D54, 823E5190, 823E9010
+ *   snSessionFinder, slfRoot       8206E70C, 823B3D30, 823B34D8
+ *
+ * The states without members of their own share these destructors.
  */
 template <class Session, class Machine> class hsmState : public hsmStateBase {
 public:
-    /** Destructors @ 0x823E8DA8, 0x823E8E10, 0x823E8E78, 0x823E8EE0, 0x823E8F48, 0x823E9010 */
-    ~hsmState() override = default;
+    /** Reaches the empty ResetChildren() of this class, not that of the state. */
+    ~hsmState() override { hsmState::Reset(); }
 
     void Reset() override {   // [4] @ 0x823E8D58
         ResetChildren();
