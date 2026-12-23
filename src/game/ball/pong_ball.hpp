@@ -278,19 +278,33 @@ struct pongServeSearch {
     int32_t m_count;               // +0x110C
 };
 
-/** Entry of the shot table at 0x8261A3D0, one for each player slot. */
+/**
+ * Entry of the shot table at 0x8261A3D0, one for each player slot. The class is
+ * pongBallHit of the original. What the members without a name are for is not
+ * established; their values are those that the program sets at its start.
+ */
 struct pongShot {
-    uint8_t _pad00[4];             // +0x00
+    uint32_t m_pVtable = 0x820573A8;  // +0x00
     uint8_t m_isServeReady;        // +0x04  the contact point has been found
     uint8_t m_isServeWanted;       // +0x05  look for it in the next update
-    uint8_t _pad06[0x1F];          // +0x06
-    uint8_t m_unk25;               // +0x25
+    uint8_t _pad06[2];             // +0x06
+    float   m_unk08 = 0.75f;       // +0x08
+    uint8_t _pad0C[4];             // +0x0C
+    float   m_unk10 = 0.25f;       // +0x10
+    float   m_unk14 = 0.25f;       // +0x14
+    float   m_unk18 = 0.25f;       // +0x18
+    uint8_t _pad1C[4];             // +0x1C
+    float   m_unk20 = 1e-4f;       // +0x20
+    uint8_t m_unk24 = 1;           // +0x24
+    uint8_t m_unk25 = 1;           // +0x25
     uint8_t _pad26[2];             // +0x26
     int32_t m_slot;                // +0x28
     uint8_t _pad2C[4];             // +0x2C
     pongBallHitData m_hit;         // +0x30
 
     // pong_ball_flight.cpp
+    pongShot();
+    ~pongShot();
     void OnHit();                                                    // @ 0x82282758
     bool Launch(float time, bool unused, bool keepsQueue, bool isHit);      // @ 0x822827E8
     void PostSpinMessage() const;                                    // @ 0x82282C50
@@ -321,6 +335,7 @@ struct pongShot {
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
 static_assert(sizeof(pongShot) == 0x1A0, "pongShot size");
+static_assert(offsetof(pongShot, m_unk25) == 0x25 && offsetof(pongShot, m_hit) == 0x30, "pongShot layout");
 extern "C" pongShot g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
 float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
