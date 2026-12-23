@@ -38,6 +38,8 @@ static void Report(int signalNumber, siginfo_t* info, void* context)
 
 __attribute__((constructor)) static void InstallReport(void)
 {
+    setvbuf(stdout, NULL, _IOLBF, 0);   /* else the last lines before a crash are lost */
+
     static uint8_t stack[0x10000];      /* the normal one may be full */
     const stack_t alternate = { .ss_sp = stack, .ss_size = sizeof(stack) };
     sigaltstack(&alternate, NULL);

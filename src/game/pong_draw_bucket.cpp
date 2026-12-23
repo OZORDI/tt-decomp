@@ -25,7 +25,6 @@ extern uint32_t g_phFrameIndex;      // @ 0x826065DC  the frame that is being fi
 }
 extern void* g_pDrawBucketManager;    // @ 0x826064F4  pongDrawBucketManager
 extern float g_gameTime;              // @ 0x825CAECC  seconds
-extern void* g_phShadowState;         // @ 0x826063C8
 extern void* g_pHudOverlay;           // @ 0x825EBAA0  the current cameraViewport
 
 /** The order in which the buckets are drawn. @ 0x825C5888 */
@@ -53,7 +52,9 @@ struct DrawCallback {
     const char*  m_pName;
     netCallback* m_pCallback;
 };
-static DrawCallback s_callbacks[9] = {{"None", nullptr}};    // @ 0x825C58E8
+/** The first one stands for no callback and has an empty name; InitStatics sets the others. @ 0x825C58E8 */
+static DrawCallback s_callbacks[9] = {{"", nullptr}, {"", nullptr}, {"", nullptr},
+                                      {"", nullptr}, {"", nullptr}, {"", nullptr}};
 
 static void SetCallback(int index, const char* pName, void* pFunction) {
     s_callbacks[index].m_pName = pName;
@@ -525,7 +526,7 @@ void pongDrawBucketManager::Draw() {
     if (!m_bEnabled) {
         return;
     }
-    if (const FXLHANDLE timeVar = static_cast<const pongGraphicsManager*>(g_phShadowState)->m_shaderTimeVar) {
+    if (const FXLHANDLE timeVar = pongGetGraphicsManager()->m_shaderTimeVar) {
         grcEffect::SetGlobalVar(timeVar, g_gameTime);
     }
     for (int i = 0; i < m_buckets.GetCount(); ++i) {

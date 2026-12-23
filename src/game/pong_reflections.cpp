@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/pong_reflections.hpp"
 
 #include "game/creature/pong_creature.hpp"
@@ -11,6 +12,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
@@ -52,12 +54,8 @@ static constexpr int kLightGroup = 2;                   // of the level
 static constexpr int kCheatSilhouettes = 5;             // the players are only shapes, see pongCreature
 static constexpr int kPlayerCount = 2;
 
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
-static void* GetPlayer(int player) {
-    return plrPlayerMgr::GetPlayer(player);
+static pongPlayer* GetPlayer(int player) {
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player));
 }
 
 static bool IsBehind(const FXLConstant& plane, const rage::cmVec4& point) {
@@ -266,12 +264,12 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     pongShadowMap* const pShadowMap = static_cast<pongShadowMap*>(g_pShadowMap);
     if (!lbl_825C5EC8[kCheatSilhouettes].m_bEntered) {
         for (int i = 0; i < kPlayerCount; ++i) {
-            void* pPlayer = GetPlayer(i);
+            const pongPlayer* const pPlayer = GetPlayer(i);
             if (pPlayer == nullptr || !pShadowMap->m_bCastsShadow[i][g_phFrameCounter]) {
                 continue;
             }
             rage::cmMatrix34 matrix = *g_pGameData->m_pPlayerMatrices[i];
-            pongCreature* const pCreature = Field<pongCreature*>(pPlayer, 0x1C4);
+            pongCreature* const pCreature = pPlayer->m_creature;
             Matrix_PostMultiply(&matrix, &m_mirror);
             if (!isFloor) {
                 // A player behind the far end of the table is not in the reflection if the camera is there too.
@@ -286,7 +284,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
                 continue;
             }
             grcLightGroup playerLights;
-            playerLights = pongPlayer_GetLights(static_cast<pongPlayer*>(GetPlayer(i)));
+            playerLights = pongPlayer_GetLights(GetPlayer(i));
             Mirror(playerLights);
             grcState_SetLightingGroup(playerLights);
             phUpdateObject& creature = *pCreature;
@@ -294,7 +292,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             creature.Draw(4);
             creature.Draw(5);
             grcState_SetLightingGroup(lights);
-            Field<pongRenderable*>(GetPlayer(i), 0x30)->Draw(4);    // the paddle
+            static_cast<pongPaddle*>(GetPlayer(i)->m_pLocoState2)->Draw(4);
         }
     }
     grcState_SetLightingGroup(lights);

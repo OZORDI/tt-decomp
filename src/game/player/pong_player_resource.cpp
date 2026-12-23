@@ -28,8 +28,6 @@ namespace {
 constexpr uint32_t kDatBaseVtable       = 0x820276C4;
 constexpr uint32_t kMessageSinkVtable   = 0x82027B34;
 constexpr uint32_t kPlayerVtables[3]    = {0x8203A43C, 0x8203A46C, 0x8203A47C};
-constexpr uint32_t kSwingTrackerVtable  = 0x8203A824;
-constexpr uint32_t kShaderParamsVtable  = 0x8203A8F8;
 
 /** The members of pongRenderable. */
 struct RenderableView {
@@ -62,6 +60,13 @@ void PlaceMember(T*& member, const rage::ResourceMap& map, Place place) {
 
 template <typename T>
 void DeleteMember(T*& member) {
+    delete member;
+    member = nullptr;
+}
+
+/** For classes that have no virtual functions here yet. */
+template <typename T>
+void DeleteGuestMember(T*& member) {
     if (member != nullptr) {
         CallVirtual(member, 0, 1);
     }
@@ -93,11 +98,10 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     PlaceMember(player->m_creature, map, [&](pongCreature* creature) {
         new (creature) pongCreature(map);
     });
-    PlaceMember(player->m_pActionState, map, [&](void* ai) { static_cast<aiPlayer*>(ai)->PlaceResource(map); });
-    PlaceMember(player->m_pMessageHandler, map, [](void* remote) { new (remote) pongRemotePlayer; });
-    PlaceMember(player->m_pSwingTracker, map, [](void* object) {
-        pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(object);
-        FieldAt<uint32_t>(tracker, 0) = kSwingTrackerVtable;
+    PlaceMember(player->m_pActionState, map, [&](aiPlayer* ai) { ai->PlaceResource(map); });
+    PlaceMember(player->m_pMessageHandler, map, [](pongRemotePlayer* remote) { new (remote) pongRemotePlayer; });
+    PlaceMember(player->m_pSwingTracker, map, [](pongSwingTracker* tracker) {
+        new (tracker) pongSwingTracker;
         tracker->m_gridA.Construct();
         tracker->m_gridB.Construct();
     });
@@ -107,7 +111,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { new (boobs) fxBoobs(map); });
     PlaceMember(player->m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
     PlaceMember(player->m_pShaderParams, map, [&](pongPlayerShaderParams* params) {
-        FieldAt<uint32_t>(params, 0) = kShaderParamsVtable;
+        new (params) pongPlayerShaderParams;
         rage::Relocate(params->m_player, map);
     });
     for (int i = 0; i < player->m_accessoryCount; ++i) {
@@ -139,12 +143,12 @@ void pongPlayer_Destruct(pongPlayer* player) {
         }
         player->m_pAccessories[i] = 0;
     }
-    DeleteMember(player->m_pBoobs);
+    DeleteGuestMember(player->m_pBoobs);
     DeleteMember(player->m_pSwingTracker);
-    DeleteMember(player->m_pActionState);
+    DeleteGuestMember(player->m_pActionState);
     DeleteMember(player->m_pMessageHandler);
     FreeMember(player->m_pServeMeter);
-    DeleteMember(player->m_pStrings);
+    DeleteGuestMember(player->m_pStrings);
     DeleteMember(player->m_pHair);
     for (fxTrail*& trail : player->m_pTrails) {
         FreeMember(trail);
