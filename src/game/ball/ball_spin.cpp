@@ -261,7 +261,7 @@ void fxBallSpin::OnMessage(const pongMessage* message) {
 void fxBallSpin::OnAdded() {
     const uint32_t frame = g_phFrameIndex;
     m_isShown[frame] = true;
-    if (lbl_825C5EC8[2].m_bEntered)
+    if (lbl_825C5EC8[CHEAT_NO_BALL_SPIN].m_bEntered)
         m_isShown[frame] = false;
     if (const pongBallInstance* const ball = Ball()) {
         for (int row = 0; row < 4; ++row)

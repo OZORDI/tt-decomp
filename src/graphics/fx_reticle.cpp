@@ -276,12 +276,15 @@ void fxReticle::DrawGrids(int slot) {
     const pongSwingGrid& grid = m_usesGridA != 0 ? tracker->m_gridA : tracker->m_gridB;
     const pongGridCell* const selected = &grid.m_cells[grid.m_column * 3 + grid.m_row];
 
+    // As in the original: once a tile of the base has been drawn, its width is also used for the tiles in front.
+    float width = m_target.m_width;
     for (size_t i = 0; i < std::size(grid.m_cells); ++i) {
         const pongGridCell& cell = grid.m_cells[i];
-        DrawTile(cell, m_target.m_width, 0.0f,
+        DrawTile(cell, width, 0.0f,
                  &cell == selected ? *m_target.m_pSelectedTileColor : *m_target.m_pDefaultTileColor);
         if (!g_noBaseGridOption.IsSet()) {
-            DrawTile(grid.m_cellsFlat[i], m_base.m_width, kBaseGridDepth, *m_base.m_pDefaultTileColor);
+            width = m_base.m_width;
+            DrawTile(grid.m_cellsFlat[i], width, kBaseGridDepth, *m_base.m_pDefaultTileColor);
         }
     }
     for (int i = 0; i < 4; ++i) {

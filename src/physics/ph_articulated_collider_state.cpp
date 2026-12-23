@@ -22,7 +22,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void D3DDevice_SetScissorRect(void* device, void* scissorRect);  // @ 0x82355E08 (was grc_5E08)
+extern "C" void D3DDevice_SetScissorRect(void* device, void* scissorRect);  // @ 0x82355E08 (was grc_5E08)
 
 namespace {
 

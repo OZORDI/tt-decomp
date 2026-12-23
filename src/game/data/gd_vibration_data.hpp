@@ -99,7 +99,7 @@ public:
     enum { kControllerCount = 4 };
 
     gdVibMgr();                             //     @ 0x8220EEA8
-    virtual ~gdVibMgr();                    // [0] @ 0x8220EF98 (body 0x8220EFE8)
+    virtual ~gdVibMgr();                    // [0] @ 0x8220EF98 (body 0x8220EFE8); of atSingleton @ 0x821CA3F0
 
     void AddNodeTypes();                    // @ 0x8220F0A8
     /** Reads vibration.xml. Expanded inline in gdGameData::Load. */

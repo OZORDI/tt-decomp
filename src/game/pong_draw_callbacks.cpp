@@ -16,9 +16,9 @@
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/pong_light_glow.hpp"
+#include "rage/time_manager.hpp"
 
 extern "C" {
-extern float g_audRealFrameTime;                // @ 0x825CAF0C  seconds
 extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
@@ -77,7 +77,7 @@ void pongPostEffects_BeginCallback() {
     if (intensity > 0.0f) {
         levelIntensity = Clamp01(intensity / (0.4f / 3.0f));
     } else {
-        Float_Approach(&levelIntensity, 0.0f, 5.0f, g_audRealFrameTime);
+        Float_Approach(&levelIntensity, 0.0f, 5.0f, g_timeManager.m_realFrameTime);
     }
 
     pongReflections* const pReflections = static_cast<pongReflections*>(g_animState);

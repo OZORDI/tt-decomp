@@ -252,7 +252,7 @@ hudLeaderboard::~hudLeaderboard() {
 /** hudLeaderboard::CreateQueries @ 0x8232AAD0 | size: 0xFA8 */
 void hudLeaderboard::CreateQueries() {
     m_columnCount = 6;      // SetColumnCount replaces it
-    m_onStatsRead.Bind<hudLeaderboard, &hudLeaderboard::OnStatsRead>(this);
+    m_onStatsRead.Bind<hudLeaderboard, &hudLeaderboard::OnStatsRead>(this);    // @ 0x82336FF8
     m_onStatsRead.Register(m_reader.m_notifier);
 
     const auto setView = [](rlStatsView& view, int32_t leaderboard) {
@@ -325,7 +325,7 @@ void hudLeaderboard::CreateQueries() {
 
 /** hudLeaderboard::OnEnter @ 0x8232BA78 | size: 0x1D8 */
 void hudLeaderboard::OnEnter() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     ClearRows(false);
     {
         FlashLock lock(this);
@@ -354,7 +354,7 @@ void hudLeaderboard::OnEnter() {
 /** hudLeaderboard::Update @ 0x8232BC50 | size: 0x128 */
 void hudLeaderboard::Update() {
     m_reader.Update();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     swfCONTEXT* const movie = GetFlashContext();
@@ -897,7 +897,7 @@ template <class Values> void hudLeaderboard::ShowRowsOf(const Description& board
     }
 }
 
-/** hudLeaderboard::ShowRows @ 0x823300B0 | size: 0x5A54 */
+/** hudLeaderboard::ShowRows @ 0x823300B0 | size: 0x5A54. 0x82329E50 is the constructor of a swfVALUE. */
 void hudLeaderboard::ShowRows() {
     const Description* const board = FindBoard();
     if (board == nullptr) {

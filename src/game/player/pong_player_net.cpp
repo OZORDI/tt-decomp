@@ -187,13 +187,13 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
 /**
  * plrSwingLogic::CheckItzButtons @ 0x821998A0 | size: 0x1D0 (was pongPlayer_98A0_wrh)
  *
- * Notes whether any of the eight buttons of a controller has its flag 8 set.
+ * Notes whether any of the eight sequences for the zone was entered on a controller in this frame.
  */
 plrSwingLogic* plrSwingLogic::CheckItzButtons(const ControllerRecord* record) {
-    const ControllerUnk324* const buttons = record->m_pUnk324;
+    const ControllerSequences* const buttons = record->m_pSequences;
     bool isAny = false;
     for (int i = 0; buttons && i < 8 && !isAny; ++i)
-        isAny = (buttons->m_entries[i].m_flags & 8) != 0;
+        isAny = (buttons->m_entries[i].m_flags & ControllerSequences::Entry::ENTERED) != 0;
     m_isItzActivated = isAny ? 1 : 0;
     return this;
 }

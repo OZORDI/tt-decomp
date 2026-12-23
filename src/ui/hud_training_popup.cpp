@@ -226,7 +226,7 @@ void hudTrainingPopUp::LoadHelpTip(int drill) {
 void hudTrainingPopUp::OnEnter() {
     m_isFinished = false;
     m_pLogic = static_cast<TrainingLogic*>(g_pGameLogic);
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     EnableControllers();
 
     FlashLock lock(this);
@@ -274,7 +274,7 @@ void hudTrainingPopUp::Update() {
     }
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     const rage::swfVALUE* const current = movie->FindVariable("STATE_CURRENT");
     const int32_t state = current != nullptr ? current->ToInt() : -1;
 

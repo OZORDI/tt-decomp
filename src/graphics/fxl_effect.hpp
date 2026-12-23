@@ -83,7 +83,8 @@ struct FXLTechnique {
 
 /** Parameters shared by all effects. */
 struct FXLEffectPool {
-    uint8_t       m_dirtyBits[0x100];  // +0x000  one bit per numeric parameter, highest bit first
+    uint8_t       m_dirtyBits[0x80];   // +0x000  one bit per numeric parameter, highest bit first
+    uint8_t       m_usedBits[0x80];    // +0x080  parameters that are sent to the device
     FXLParameter* m_pParameters;       // +0x100
     uint32_t      m_unk104;            // +0x104
     FXLConstant*  m_pConstants;        // +0x108
@@ -250,6 +251,7 @@ void FXLEffect_Commit(FXLEffect* pEffect);                                      
 /** Sets whether FXLEffect_Commit sends a parameter with the active technique. The name is not the original one.
  *  @ 0x8243E980 */
 void FXLEffect_SetParameterUsed(FXLEffect* pEffect, FXLHANDLE handle, bool isUsed);
+void FXLEffectPool_SetParameterUsed(FXLEffectPool* pPool, FXLHANDLE handle, bool isUsed);    // @ 0x8243E9F8
 void FXLEffect_BeginPass(FXLEffect* pEffect, FXLPass* pPass);                               // @ 0x82158C48
 
 // Library functions, not rewritten.

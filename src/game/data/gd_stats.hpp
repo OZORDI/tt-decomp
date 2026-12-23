@@ -146,7 +146,7 @@ public:
     int32_t m_hitCount = 0;         // +0x190
 };
 
-/** [vtable @ 0x8204C678] */
+/** [vtable @ 0x8204C678]. GetValueCount is 0x822193E8. */
 class gdStatsMatch : public gdStatsArrayGroup<30> {
 public:
     enum Value {
@@ -233,7 +233,7 @@ public:
     int GetCircuit(int index) const;                    //      @ 0x82219040
 };
 
-/** [vtable @ 0x8204CD34] */
+/** [vtable @ 0x8204CD34]. GetValueCount is 0x8221CDF8. */
 class gdStatsOfflineGeneral : public gdStatsArrayGroup<34> {
 public:
     enum Value {

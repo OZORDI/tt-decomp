@@ -279,10 +279,10 @@ gdLogicalClipDataMgr::~gdLogicalClipDataMgr() = default;
  * The functions that create the nodes are 0x8220CA60, 0x8220C628, 0x8220C190 and 0x8220BC90, in this order.
  */
 void gdLogicalClipDataMgr::AddNodeTypes() {
-    m_tree.AddNodeType<gdEnvelope>("gdEnvelope");
-    m_tree.AddNodeType<gdCameraDef>("gdCameraDef");
-    m_tree.AddNodeType<gdCameraInst>("gdCameraInst");
-    m_tree.AddNodeType<gdCameraDest>("gdCameraDest");
+    m_tree.AddNodeType<gdEnvelope>("gdEnvelope");      // creator @ 0x8220CA60
+    m_tree.AddNodeType<gdCameraDef>("gdCameraDef");    // creator @ 0x8220C628
+    m_tree.AddNodeType<gdCameraInst>("gdCameraInst");  // creator @ 0x8220C190
+    m_tree.AddNodeType<gdCameraDest>("gdCameraDest");  // creator @ 0x8220BC90
 }
 
 /** gdLogicalClipDataMgr::FindDef @ 0x8220D0E0 | size: 0x74 */

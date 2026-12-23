@@ -246,7 +246,7 @@ pongFrontendContext::pongFrontendContext(pongFrontendState* state)
 /** pongFrontendContext::~pongFrontendContext @ 0x8230D110 | size: 0x84 */
 pongFrontendContext::~pongFrontendContext() = default;
 
-/** pongFrontendContext::Load @ 0x8230D278 | size: 0x4F8 */
+/** pongFrontendContext::Load @ 0x8230D278 | size: 0x4F8. Two arrays get their memory in 0x82329D68. */
 void pongFrontendContext::Load() {
     rage_debugLog("Loading front end...");
     m_pHud = new hudFrontEnd;

@@ -24,7 +24,6 @@
 #include "rage/sys_param.hpp"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchScore
-extern "C" float g_cm_frameTime;                // @ 0x825CAEC0
 extern "C" int32_t g_gameLogicType;             // @ 0x825C9A2C  2 while a match is watched
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
@@ -119,7 +118,7 @@ void hudPause::OnEnter() {
             g_pScreenTransitions->CancelNext();
         }
     }
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();
@@ -165,12 +164,12 @@ void hudPause::OnEnter() {
 
 /** hudPause::Update @ 0x823132F0 | size: 0x400 */
 void hudPause::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     {
         FlashLock lock(this);
         rage::swfCONTEXT* const movie = GetFlashContext();
         if (g_pGameData->m_bCanResume && g_timeUntilResume > 0.0f) {
-            g_timeUntilResume -= g_cm_frameTime;
+            g_timeUntilResume -= g_timeManager.m_frameTime;
         }
         if (CanResume()) {
             movie->SetInt("REQUEST_RESUME_GAME", 1);

@@ -60,7 +60,7 @@ void grmShaderGroup::BindNamedTextures() {
     }
 }
 
-/** grmShaderGroup::LookupVar @ 0x820F2340 | size: 0x150 */
+/** grmShaderGroup::LookupVar @ 0x820F2340 | size: 0x150 (growing the array of arrays: 0x820F35C8) */
 grmShaderGroupVar grmShaderGroup::LookupVar(const char* pName) {
     const int count = m_shaders.GetCount();
     FXLHANDLE* const pHandles = static_cast<FXLHANDLE*>(__builtin_alloca(count * sizeof(FXLHANDLE)));

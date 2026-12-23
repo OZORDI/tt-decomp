@@ -181,12 +181,12 @@ gdShotDataMgr::~gdShotDataMgr() = default;
  * 0x821DD508, in this order.
  */
 void gdShotDataMgr::AddNodeTypes() {
-    m_tree.AddNodeType<gdShotData>("gdShotData");
-    m_tree.AddNodeType<gdCamData>("gdCamData");
-    m_tree.AddNodeType<gdViewData>("gdViewData");
-    m_tree.AddNodeType<gdShotName>("gdShotName");
-    m_tree.AddNodeType<gdShotSet>("gdShotSet");
-    m_tree.AddNodeType<gdShotMultiSet>("gdShotMultiSet");
+    m_tree.AddNodeType<gdShotData>("gdShotData");          // creator @ 0x821DCB98
+    m_tree.AddNodeType<gdCamData>("gdCamData");            // creator @ 0x82217928
+    m_tree.AddNodeType<gdViewData>("gdViewData");          // creator @ 0x82217E20
+    m_tree.AddNodeType<gdShotName>("gdShotName");          // creator @ 0x821DCDE0
+    m_tree.AddNodeType<gdShotSet>("gdShotSet");            // creator @ 0x821DCF98
+    m_tree.AddNodeType<gdShotMultiSet>("gdShotMultiSet");  // creator @ 0x821DD508
 }
 
 /** gdShotDataMgr::FindCam @ 0x821DD9F0 | size: 0x80 */

@@ -64,7 +64,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     m_pFoleyGroup = pongControlGroup::Create(true, "FOLEY", kPongGroupFoley, kPongVolumeEffects);
     m_pRallyEffectsGroup = pongControlGroup::Create(true, "RALLY_FX", kPongGroupRallyEffects, kPongVolumeEffects);
     m_pCrowdEffectsGroup = pongControlGroup::Create(true, "CROWD_FX", kPongGroupCrowdEffects, kPongVolumeCrowd);
-    rage::g_audControlGroups->Load();
+    rage::g_audControlGroups->audControlGroup::Load();  // not a virtual call in the original
 
     g_pAudioTuning = new pongAudioTuning;
     g_pAudioTuning->Load();

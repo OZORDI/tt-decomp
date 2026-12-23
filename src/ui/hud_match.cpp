@@ -257,7 +257,12 @@ void hudHUD::LoadMovie() {
     GetFlashContext()->m_drawCallback = callback;
 }
 
-/** hudHUD::ConnectSpectatorElements @ 0x822EE0E0 | size: 0x188 (was rage_E0E0) */
+/**
+ * hudHUD::ConnectSpectatorElements @ 0x822EE0E0 | size: 0x188 (was rage_E0E0)
+ *
+ * The functions that call the members are 0x822F9900, 0x822F9910, 0x822F9920, 0x822F9930, 0x822F9940, 0x822F9950,
+ * 0x822F9960, 0x822F9970, 0x822F9980, 0x822F9990, 0x822F99A0 and 0x822F99B0.
+ */
 void hudHUD::ConnectSpectatorElements() {
     m_pages.Load();
     SpectatorHudElement* const elements = g_spectatorHudElements;

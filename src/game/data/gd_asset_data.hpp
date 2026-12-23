@@ -106,7 +106,7 @@ public:
         ConstString m_path;                         // +0x08
     };
 
-    ~gdAssetRootMgr() override;                     // [0] @ 0x822121C8 (body 0x82212218)
+    ~gdAssetRootMgr() override;                     // [0] @ 0x822121C8 (body 0x82212218); of atSingleton @ 0x821CA390
 
     /** Expanded inline in gdGameData::CreateManagers. */
     void Init() {

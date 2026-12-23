@@ -71,7 +71,8 @@ void grcInvert(cmMatrix34& matrix) {
     grcInvert(matrix, copy);
 }
 
-/** grcTransform @ 0x8223ECB0 | size: 0xD8 */
+/** grcTransform @ 0x8223ECB0 | size: 0xD8. 0x8214EA10 is the same with the matrix as the first argument and the
+ *  result as the last; planes and spheres go through that one. */
 void grcTransform(float* pResult, const float* pVector, const cameraMatrix44& matrix) {
     for (int column = 0; column < 4; ++column) {
         pResult[column] = pVector[0] * matrix.m[0][column] +

@@ -23,7 +23,6 @@
 #include "ui/hud_internal.hpp"
 #include "ui/hud_tournament.hpp"
 
-extern "C" uint8_t lbl_825E0B28[];                  // @ 0x825E0B28  type descriptor of PongNetExhibitionCoordinator
 extern "C" uint32_t XShowFriendsUI(uint32_t userIndex);        // @ 0x825670B8
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
@@ -78,14 +77,12 @@ inline int GetPlayerCount() {
 }
 /** The coordinator of exhibitions. */
 inline pongnet::PongNetExhibitionCoordinator* GetExhibition() {
-    return static_cast<pongnet::PongNetExhibitionCoordinator*>(
-        rage_DynamicCast(GetModes()->m_pModes[pongnet::kExhibition], 0, lbl_825E0AFC, lbl_825E0B28, 0));
+    return dynamic_cast<pongnet::PongNetExhibitionCoordinator*>(GetModes()->m_pModes[pongnet::kExhibition]);
 }
 
 /** The coordinator of tournaments. */
 inline pongnet::PongNetRoundRobinCoordinator* GetTournament() {
-    return static_cast<pongnet::PongNetRoundRobinCoordinator*>(
-        rage_DynamicCast(GetModes()->m_pModes[pongnet::kRoundRobin], 0, lbl_825E0AFC, lbl_825E0B54, 0));
+    return dynamic_cast<pongnet::PongNetRoundRobinCoordinator*>(GetModes()->m_pModes[pongnet::kRoundRobin]);
 }
 
 /** Line of the user in a list of players, by his id. */

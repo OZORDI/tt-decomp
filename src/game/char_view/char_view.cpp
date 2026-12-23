@@ -614,7 +614,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearPlayerFlags(GetSlotPlayer(slot));
 
-    g_pCharEmotionManager->m_players[slot].m_sweat = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
+    g_pCharEmotionManager->m_players[slot].m_sweat = lbl_825C5EC8[CHEAT_HOT_N_SWEATY].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);

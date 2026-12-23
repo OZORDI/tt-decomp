@@ -239,56 +239,6 @@ void grcTextureReference::SetReference(grcTexture* pTexture) {
     m_pTexture = pTexture;
 }
 
-// ── grcTextureDictionary ─────────────────────────────────────────────────────────────────────────
-
-/** grcTextureDictionary::grcTextureDictionary @ 0x820C32B8 | size: 0xF0 */
-grcTextureDictionary::grcTextureDictionary(uint32_t capacity)
-    : m_pParent(nullptr), m_refCount(1), m_pHashes(capacity != 0 ? new uint32_t[capacity] : nullptr), m_count(0),
-      m_capacity(static_cast<uint16_t>(capacity)),
-      m_ppTextures(capacity != 0 ? new grcTexture*[capacity]() : nullptr), m_textureCount(0),
-      m_textureCapacity(static_cast<uint16_t>(capacity)) {}
-
-/** grcTextureDictionary::Add @ 0x820C3540 | size: 0x118 */
-bool grcTextureDictionary::Add(const char* pName, grcTexture* pTexture) {
-    const uint32_t hash = rage::cmHashName(pName, 0);
-    int index = 0;
-    while (index < m_count && m_pHashes[index] <= hash) {
-        if (m_pHashes[index] == hash) {
-            return false;
-        }
-        ++index;
-    }
-
-    for (int i = m_count; i > index; --i) {
-        m_pHashes[i] = m_pHashes[i - 1];
-    }
-    ++m_count;
-    m_pHashes[index] = hash;
-    for (int i = m_textureCount; i > index; --i) {
-        m_ppTextures[i] = m_ppTextures[i - 1];
-    }
-    ++m_textureCount;
-    m_ppTextures[index] = pTexture;
-    return true;
-}
-
-int grcTextureDictionary::Find(uint32_t hash) const {
-    int low = 0;
-    int high = m_count - 1;
-    while (low <= high) {
-        const int middle = (low + high) >> 1;
-        if (m_pHashes[middle] == hash) {
-            return middle;
-        }
-        if (hash < m_pHashes[middle]) {
-            high = middle - 1;
-        } else {
-            low = middle + 1;
-        }
-    }
-    return -1;
-}
-
 // ── grcTextureDictionaryReference ────────────────────────────────────────────────────────────────
 
 grcTextureDictionaryReference::grcTextureDictionaryReference(const char* pName, grcTexture* pTexture,
@@ -428,7 +378,7 @@ void grcNameMap<T>::Clear() {
 }
 
 // Textures: Lookup @ 0x82151DA0 (0xB4), Insert @ 0x82151E58 (0x198), Rehash @ 0x82152318 (0x128),
-// Clear @ 0x82151C70 (0x130).
+// Clear @ 0x82151C70 (0x130). The program also clears g_textureRegistry when it ends, through 0x825838C8.
 template struct grcNameMap<grcTexture*>;
 // Settings: LookupOrInsert @ 0x82152120 (0x1F8), Rehash @ 0x82152440 (0x128), Clear @ 0x82151FF0 (0x12C).
 // Lookup is inlined in grcTextureFactory::FindTune.

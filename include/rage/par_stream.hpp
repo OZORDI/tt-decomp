@@ -101,6 +101,17 @@ public:
     void SkipElement() override;                                            // [7] @ 0x8241ADD0
     bool HasMoreData() const override { return m_hasMoreData; }             // [8] @ 0x82419568
     virtual void ReadEndTag(char* name);                                    // [9] @ 0x8241ACA8
+    /** Reads an end tag if one comes next, even after a leaf. Expanded inline in the original. */
+    bool ReadEndTagIfNext(char* name) {
+        if (!Match("</", false)) {
+            return false;
+        }
+        m_isLeaf = false;
+        parStreamInXml::ReadEndTag(name);
+        return true;
+    }
+    /** Whether the element that was read last is complete. */
+    bool IsLeaf() const { return m_isLeaf; }
 
 private:
     int ReadChar();

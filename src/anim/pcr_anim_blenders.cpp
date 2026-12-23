@@ -275,7 +275,7 @@ pcrPostPointBlender::~pcrPostPointBlender() {
  */
 void pcrPostPointBlender::Attach(pongCreature* creature, const void* source) {
     pcrEmoteBlender::Attach(creature, source);
-    m_tree.AddNodeType<xmlRoot>("root");
+    m_tree.AddNodeType<xmlRoot>("root");  // creator @ 0x82227AD0
     m_tree.AddNodeType("pcrEmoteData", pcrEmoteData_Create);
 }
 

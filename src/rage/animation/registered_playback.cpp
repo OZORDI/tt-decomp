@@ -222,7 +222,7 @@ void mfRegisteredPlayback::SetPosition(const float* mover, const std::vector<flo
     DebugPrint(weights, m_registeredRoot->UpdateFrames(m_u));
 }
 
-/** mfRegisteredPlayback::BlendPoses @ 0x8222C3F0 | size: 0x428 */
+/** mfRegisteredPlayback::BlendPoses @ 0x8222C3F0 | size: 0x428. Gets memory for pointers in 0x821CF178. */
 void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
     std::vector<AnimFrame*> frames(m_clips->size(), nullptr);
     for (size_t i = 0; i < m_clips->size(); ++i) {
