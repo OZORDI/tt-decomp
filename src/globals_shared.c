@@ -80,6 +80,7 @@ void* g_pAIDataMgr = NULL;        // @ 0x8271A330
 void* g_pTournamentData = NULL;  // @ 0x8271A334
 void* g_pDialogManager = NULL;  // @ 0x8271A33C
 void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
+void* g_pCutSceneManager = NULL;  // @ 0x8271A824
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
 void* g_pSaveFile = NULL;  // @ 0x8271A350  a pongSaveFile
 int32_t g_pausingPlayer = -1;  // @ 0x825C478C  who opened the pause menu
