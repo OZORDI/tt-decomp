@@ -37,6 +37,7 @@ TT_ALIGN16 float g_unk825CBCE0[4] = {0.0f, -9.8f, 0.0f, 0.0f};  // @ 0x825CBCE0 
 uint32_t g_replayStateData[5] = {0x8203CD10u, 0u, 0u, 0u, 0u};  // @ 0x825CB3C0  first word is a guest vtable
 float g_inputScoreByPlayer[2] = {0};  // @ 0x825EAB40
 TT_ALIGN16 uint8_t lbl_8261A3D0[2 * 0x1A0] = {0};  // @ 0x8261A3D0  hit record per player
+TT_SAME_OBJECT(g_playerShots, lbl_8261A3D0);
 TT_SAME_OBJECT(g_ballSplashArray, lbl_8261A3D0);
 TT_SAME_OBJECT(g_playerDataArray2, lbl_8261A3D0);
 void* g_phSimulatorPtr = NULL;  // @ 0x825F5BD0

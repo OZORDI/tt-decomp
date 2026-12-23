@@ -71,36 +71,6 @@ struct fontData {
     };
 };
 
-// ── listData  [vtable @ 0x8204C434] ──────────────────────────
-struct listData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~listData();                  // [0] @ 0x822184f0
-    virtual void PostLoadChildren();  // [3] @ 0x822185e0 (was vfn_3)
-    virtual void IsType();              // [20] @ 0x822184a8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x82218558 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821e0fc0 (was PostLoadChildren)
-};
-
-// ── listItemData  [vtable @ 0x8204C3A4] ──────────────────────────
-struct listItemData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~listItemData();                  // [0] @ 0x822182f0
-    virtual void PostLoadProperties();  // [2] @ 0x82218440 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x822182a8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x82218340 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821e0f00 (was PostLoadChildren)
-};
-
-// listItemData::xmlNodeStructColType is a nested class; declared separately to avoid name conflict
-struct listItemData_xmlNodeStructColType {
-    void**      vtable;           // +0x00
-    virtual void GetNames();  // [5] @ 0x82218298 (was vfn_5)
-};
-
 // ── pongBinkMovie  [vtable @ 0x82060B94] ──────────────────────────
 struct pongBinkMovie {
     void**      vtable;           // +0x00

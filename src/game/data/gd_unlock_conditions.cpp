@@ -58,41 +58,20 @@ extern "C" LevelDataView* xmlNodeStruct_GetChild(void* levels, uint32_t index); 
 
 namespace {
 
-// Positions in the groups of statistics.
-enum MatchStat {
-    MATCH_STAT_ACES = 0,
-    MATCH_STAT_LONGEST_RALLY = 0x11,
-    MATCH_STAT_POINT_DEFICIT = 0x13,
-    MATCH_STAT_SKUNKS = 0x1C,
-    MATCH_STAT_GAME_DEFICIT = 0x1D,
-};
-enum OfflineGeneralStat { OFFLINE_STAT_PLAY_TIME = 0 };
-enum OfflineHumanCPUStat { HUMAN_CPU_STAT_WINS = 0 };
-enum OfflineCharacterStat { CHARACTER_STAT_MATCHES = 1, CHARACTER_STAT_TOURNAMENT_DIFFICULTY = 3 };
-enum OnlineGeneralStat {
-    ONLINE_STAT_PLAY_TIME = 0,
-    ONLINE_STAT_SKUNKS = 1,
-    ONLINE_STAT_WINS = 2,
-    ONLINE_STAT_LOSSES = 3,
-    ONLINE_STAT_WIN_STREAK = 4,
-    ONLINE_STAT_TOURNAMENT_WINS = 6,
-};
-
 int GetController(int player) {
     return g_pInputDataMgr->m_playerControllers[player];
 }
 
-gdStatsMgr::ControllerStats& GetSavedStats(int player) {
-    return g_pStatsMgr->m_controllers[GetController(player)];
+gdStatsGroup& GetSavedStats(int player, gdStatsMgr::Group group) {
+    return *g_pStatsMgr->GetGroup(GetController(player), group);
 }
 
-int GetMatchStat(int player, MatchStat stat) {
+int GetMatchStat(int player, gdStatsMatch::Value stat) {
     return g_pStatsMgr->m_players[player].m_pMatch->GetValue(stat)->m_int;
 }
 
-int GetOnlineStat(int player, OnlineGeneralStat stat) {
-    const gdStatsOnlineGeneral& stats = *GetSavedStats(player).m_pOnlineGeneral;
-    return stats.GetValue(stat)->m_int;
+int GetOnlineStat(int player, gdStatsOnlineGeneral::Value stat) {
+    return GetSavedStats(player, gdStatsMgr::GROUP_ONLINE_GENERAL).GetValue(stat)->m_int;
 }
 
 bool HasWonMatch(int player) {
@@ -210,8 +189,8 @@ bool gdUnlockConditionCPUMatchWinsData::IsFulfilled(int, int player) {
     if (g_pGameData->IsOnlineMatch()) {
         return false;
     }
-    const gdStatsOfflineHumanCPU& stats = *GetSavedStats(player).m_pOfflineHumanCPU;
-    const int wins = stats.GetValue(HUMAN_CPU_STAT_WINS)->m_int;
+    const gdStatsGroup& stats = GetSavedStats(player, gdStatsMgr::GROUP_OFFLINE_CPU);
+    const int wins = stats.GetValue(gdStatsOfflineHumanCPU::VALUE_MATCHES_WON)->m_int;
     return m_count > -1 && wins >= m_count;
 }
 
@@ -243,8 +222,8 @@ bool gdUnlockConditionCharMatchCountData::IsFulfilled(int, int player) {
         return false;
     }
     const int character = GetCharacter(player);
-    const gdStatsOfflineCharacter& stats = *GetSavedStats(player).m_pOfflineCharacter;
-    return m_count > -1 && stats.m_pCharacters[character][CHARACTER_STAT_MATCHES].m_int >= m_count;
+    const gdStatsOfflineCharacter& stats = *g_pStatsMgr->GetCharacters(GetController(player));
+    return m_count > -1 && stats.m_pCharacters[character][gdStatsOfflineCharacter::VALUE_MATCHES_WON].m_int >= m_count;
 }
 
 /** gdUnlockConditionMatchTimeData::IsType @ 0x82219A90 | size: 0x48 */
@@ -542,7 +521,7 @@ const char* gdUnlockConditionSkunk::GetTypeName() const {
 
 /** gdUnlockConditionSkunk::IsFulfilled @ 0x8221A2B0 | size: 0x64 */
 bool gdUnlockConditionSkunk::IsFulfilled(int, int player) {
-    return GetMatchStat(player, MATCH_STAT_SKUNKS) >= m_times;
+    return GetMatchStat(player, gdStatsMatch::VALUE_SKUNKS) >= m_times;
 }
 
 /** gdUnlockConditionGameDeficit::PostLoadProperties @ 0x8221A3E8 | size: 0x50 */
@@ -571,7 +550,7 @@ const char* gdUnlockConditionGameDeficit::GetTypeName() const {
 
 /** gdUnlockConditionGameDeficit::IsFulfilled @ 0x8221A360 | size: 0x64 */
 bool gdUnlockConditionGameDeficit::IsFulfilled(int, int player) {
-    return GetMatchStat(player, MATCH_STAT_GAME_DEFICIT) >= m_games;
+    return GetMatchStat(player, gdStatsMatch::VALUE_GAME_DEFICIT) >= m_games;
 }
 
 /** gdUnlockConditionPointDeficit::PostLoadProperties @ 0x8221A508 | size: 0x50 */
@@ -600,7 +579,7 @@ const char* gdUnlockConditionPointDeficit::GetTypeName() const {
 
 /** gdUnlockConditionPointDeficit::IsFulfilled @ 0x8221A480 | size: 0x64 */
 bool gdUnlockConditionPointDeficit::IsFulfilled(int, int player) {
-    return GetMatchStat(player, MATCH_STAT_POINT_DEFICIT) >= m_points;
+    return GetMatchStat(player, gdStatsMatch::VALUE_POINT_DEFICIT_WON) >= m_points;
 }
 
 /** gdUnlockConditionAce::IsType @ 0x8221A9B0 | size: 0x48 */
@@ -621,7 +600,7 @@ const char* gdUnlockConditionAce::GetTypeName() const {
 
 /** gdUnlockConditionAce::IsFulfilled @ 0x8221A9F8 | size: 0x80 */
 bool gdUnlockConditionAce::IsFulfilled(int, int player) {
-    const int aces = GetMatchStat(player, MATCH_STAT_ACES);
+    const int aces = GetMatchStat(player, gdStatsMatch::VALUE_ACES);
     return g_pOptionsData->m_values.m_difficulty >= m_minDifficulty && aces >= m_count;
 }
 
@@ -641,8 +620,8 @@ const char* gdUnlockConditionRallyCount::GetTypeName() const {
 
 /** gdUnlockConditionRallyCount::IsFulfilled @ 0x8221AB28 | size: 0x90 */
 bool gdUnlockConditionRallyCount::IsFulfilled(int, int player) {
-    const int own = GetMatchStat(player, MATCH_STAT_LONGEST_RALLY);
-    const int opponents = GetMatchStat(1 - player, MATCH_STAT_LONGEST_RALLY);
+    const int own = GetMatchStat(player, gdStatsMatch::VALUE_LONGEST_RALLY);
+    const int opponents = GetMatchStat(1 - player, gdStatsMatch::VALUE_LONGEST_RALLY);
     return std::max(own, opponents) >= m_count;
 }
 
@@ -700,9 +679,9 @@ bool gdUnlockConditionBeatAllTourneys::IsFulfilled(int, int player) {
     if (g_pGameData->IsOnlineMatch()) {
         return false;
     }
-    const gdStatsOfflineCharacter& stats = *GetSavedStats(player).m_pOfflineCharacter;
+    const gdStatsOfflineCharacter& stats = *g_pStatsMgr->GetCharacters(GetController(player));
     for (int i = 0; i < g_pCharDataMgr->m_count; ++i) {
-        if (stats.m_pCharacters[i][CHARACTER_STAT_TOURNAMENT_DIFFICULTY].m_int < m_minDifficulty) {
+        if (stats.m_pCharacters[i][gdStatsOfflineCharacter::VALUE_BEST_CIRCUIT].m_int < m_minDifficulty) {
             return false;
         }
     }
@@ -727,18 +706,17 @@ const char* gdUnlockConditionPlayTime::GetTypeName() const {
 
 /** gdUnlockConditionPlayTime::IsFulfilled @ 0x8221AE68 | size: 0xEC */
 bool gdUnlockConditionPlayTime::IsFulfilled(int, int player) {
-    const gdStatsMgr::ControllerStats& stats = GetSavedStats(player);
     const gdStatValue* time;
     if (m_offline > 0) {
         if (g_pGameData->IsOnlineMatch()) {
             return false;
         }
-        time = static_cast<const gdStatsOfflineGeneral*>(stats.m_pOfflineGeneral)->GetValue(OFFLINE_STAT_PLAY_TIME);
+        time = GetSavedStats(player, gdStatsMgr::GROUP_OFFLINE_GENERAL).GetValue(gdStatsOfflineGeneral::VALUE_PLAY_TIME);
     } else {
         if (!g_pGameData->IsOnlineMatch()) {
             return false;
         }
-        time = static_cast<const gdStatsOnlineGeneral*>(stats.m_pOnlineGeneral)->GetValue(ONLINE_STAT_PLAY_TIME);
+        time = GetSavedStats(player, gdStatsMgr::GROUP_ONLINE_GENERAL).GetValue(gdStatsOnlineGeneral::VALUE_PLAY_TIME);
     }
     return time->m_float >= m_atLeast;
 }
@@ -790,7 +768,7 @@ const char* gdUnlockConditionRankedSkunks::GetTypeName() const {
 
 /** gdUnlockConditionRankedSkunks::IsFulfilled @ 0x8221B0E8 | size: 0xA0 */
 bool gdUnlockConditionRankedSkunks::IsFulfilled(int, int player) {
-    return g_pGameData->IsOnlineMatch() && GetOnlineStat(player, ONLINE_STAT_SKUNKS) >= m_times;
+    return g_pGameData->IsOnlineMatch() && GetOnlineStat(player, gdStatsOnlineGeneral::VALUE_SKUNKS) >= m_times;
 }
 
 /** gdUnlockConditionRankedTourneyWins::IsType @ 0x8221B1A8 | size: 0x48 */
@@ -810,7 +788,7 @@ const char* gdUnlockConditionRankedTourneyWins::GetTypeName() const {
 
 /** gdUnlockConditionRankedTourneyWins::IsFulfilled @ 0x8221B1F0 | size: 0xA0 */
 bool gdUnlockConditionRankedTourneyWins::IsFulfilled(int, int player) {
-    return g_pGameData->IsOnlineMatch() && GetOnlineStat(player, ONLINE_STAT_TOURNAMENT_WINS) >= m_atLeast;
+    return g_pGameData->IsOnlineMatch() && GetOnlineStat(player, gdStatsOnlineGeneral::VALUE_TOURNAMENTS_WON) >= m_atLeast;
 }
 
 /** gdUnlockConditionRankedWinStreak::IsType @ 0x8221B290 | size: 0x48 */
@@ -829,7 +807,7 @@ const char* gdUnlockConditionRankedWinStreak::GetTypeName() const {
 
 /** gdUnlockConditionRankedWinStreak::IsFulfilled @ 0x8221B2D8 | size: 0xA0 */
 bool gdUnlockConditionRankedWinStreak::IsFulfilled(int, int player) {
-    return g_pGameData->IsOnlineMatch() && GetOnlineStat(player, ONLINE_STAT_WIN_STREAK) >= m_atLeast;
+    return g_pGameData->IsOnlineMatch() && GetOnlineStat(player, gdStatsOnlineGeneral::VALUE_WIN_STREAK) >= m_atLeast;
 }
 
 /** gdUnlockConditionOnlineMatches::IsType @ 0x8221B4E0 | size: 0x48 */
@@ -854,8 +832,8 @@ bool gdUnlockConditionOnlineMatches::IsFulfilled(int, int player) {
     if (!g_pGameData->IsOnlineMatch()) {
         return false;
     }
-    const uint32_t wins = GetOnlineStat(player, ONLINE_STAT_WINS);
-    const uint32_t losses = GetOnlineStat(player, ONLINE_STAT_LOSSES);
+    const uint32_t wins = GetOnlineStat(player, gdStatsOnlineGeneral::VALUE_MATCHES_WON);
+    const uint32_t losses = GetOnlineStat(player, gdStatsOnlineGeneral::VALUE_MATCHES_LOST);
     return wins + losses >= m_total && wins >= m_wins && losses >= m_losses;
 }
 

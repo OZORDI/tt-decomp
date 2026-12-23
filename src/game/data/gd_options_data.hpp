@@ -29,6 +29,7 @@ struct gdOptionsValues {
     };
 
     virtual rage::parStructure* GetStructure() const;   // [0] @ 0x82211770
+    static void RegisterStructure();                    //     @ 0x82211780
 
     int32_t m_difficulty = 1;           // +0x04  "Difficulty": 0 easy .. 3 all-star
     int32_t m_pointsPerGame = 2;        // +0x08  "PointsPerGame", an index
@@ -47,6 +48,7 @@ struct gdOptionsValues {
 /** Options of one gamer.  [vtable @ 0x8204A57C], 0xC bytes */
 struct gdProfileOptionsValues {
     virtual rage::parStructure* GetStructure() const;   // [0] @ 0x82211760
+    static void RegisterStructure();                    //     @ 0x82211978
 
     int32_t m_controllerConfig = 0;     // +0x04  "ControllerConfig", use of the buttons
     bool m_bVibration = true;           // +0x08  not saved here: the console knows it
@@ -62,7 +64,7 @@ public:
     ~gdOptionsData() override {}                        // [0] @ 0x821CACD8, shared code
 
     /** `controller` 4 stands for the options of the console. */
-    int AddProfileTo(parMemberList* list, int controller) override;     // [3] @ 0x82211F58
+    int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x82211F58
     void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82211DE0
 
     gdOptionsValues m_values;                           // +0x08

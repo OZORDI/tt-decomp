@@ -15,6 +15,7 @@
 class gdUnlockProfileRule {
 public:
     virtual rage::parStructure* GetStructure() const;       // [0] @ 0x821EDCA8
+    static void RegisterStructure();                        //     @ 0x821EDE70
 
     char m_name[0x20] = "";         // +0x04
     int32_t m_useCount = 0;         // +0x24
@@ -24,6 +25,7 @@ public:
 class gdUnlockProfileItem {
 public:
     virtual rage::parStructure* GetStructure() const;       // [0] @ 0x821EDCB8
+    static void RegisterStructure();                        //     @ 0x821EDFE8
 
     int32_t m_group = 0;            // +0x04
     char m_name[0x20] = "";         // +0x08
@@ -39,6 +41,7 @@ class gdUnlockProfile {
 public:
     virtual ~gdUnlockProfile() {}                           // [0] @ 0x821C7798 (body 0x821C7728)
     virtual rage::parStructure* GetStructure() const;       // [1] @ 0x821C7788
+    static void RegisterStructure();                        //     @ 0x821EDCC8
 
     xmlArray<gdUnlockProfileRule*> m_rules;     // +0x04
     xmlArray<gdUnlockProfileItem*> m_items;     // +0x0C
@@ -56,7 +59,7 @@ public:
     ~gdUnlockMgr() override {}                              // [0] @ 0x821EE338 (body 0x821CAB08)
     void StoreProfile(int controller) override;             // [1] @ 0x821EF7B0
     void RestoreProfile(int controller) override;           // [2] @ 0x821EF958
-    int AddProfileTo(parMemberList* list, int controller) override;     // [3] @ 0x821EF718
+    int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x821EF718
     void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x821EF0D0
 
     /** Reads the rules and items and makes room for them in the profiles. @ 0x821EE388 */

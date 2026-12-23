@@ -56,14 +56,6 @@ const int kPlayerCount = 2;
 const int kBackspin = 1;            // gdStatsGame::Hit::m_spin
 
 // Values of the statistics that the tips read.
-enum GameValue { GAME_VALUE_FORCED_FROM_CENTER = 1, GAME_VALUE_TOO_FAR_FROM_TABLE = 2 };
-enum MatchValue {
-    MATCH_VALUE_FOCUS_SHOTS = 2,
-    MATCH_VALUE_SOFT_SHOTS = 13,
-    MATCH_VALUE_FOCUS_METER_FILLS = 20,
-    MATCH_VALUE_BAD_SOFT_SHOTS = 21,
-};
-enum GeneralValue { GENERAL_VALUE_FIRST_SERVE_TIPS = 33 };
 
 bool IsTip(const xmlNode& node) {
     static const uint32_t kTypes[] = {
@@ -311,7 +303,7 @@ void pongHelpTipMgr::OnMessage(const pongMessage* message) {
             break;
         case MESSAGE_SERVE_LET:
         case MESSAGE_SERVE_FAULT: {
-            const int player = g_pStatsMgr->m_unk10C;
+            const int player = g_pStatsMgr->m_server;
             if (!CanShow()) {
                 return;
             }
@@ -358,7 +350,7 @@ void pongHelpTipMgr::OnPointEnded(int player) {
             case TIP_FORCED_FROM_TABLE_CENTER: {
                 auto& forcedTip = static_cast<forcedFromTableCenterTipData&>(*tip);
                 if (tip->CanShowAgain() &&
-                    GetGameStats(opponent).GetValue(GAME_VALUE_FORCED_FROM_CENTER)->m_int >=
+                    GetGameStats(opponent).GetValue(gdStatsGame::VALUE_FORCED_WIDE)->m_int >=
                         forcedTip.m_atLeastPointLost &&
                     Show(opponent, tip->GetDialogId())) {
                     ++tip->m_timesShown;
@@ -368,7 +360,7 @@ void pongHelpTipMgr::OnPointEnded(int player) {
             case TIP_TOO_FAR_FROM_TABLE: {
                 auto& farTip = static_cast<tooFarFromTableTipData&>(*tip);
                 if (tip->CanShowAgain() &&
-                    GetGameStats(opponent).GetValue(GAME_VALUE_TOO_FAR_FROM_TABLE)->m_int >= farTip.m_timesPerGame &&
+                    GetGameStats(opponent).GetValue(gdStatsGame::VALUE_TOO_FAR)->m_int >= farTip.m_timesPerGame &&
                     Show(opponent, tip->GetDialogId())) {
                     ++tip->m_timesShown;
                 }
@@ -394,14 +386,14 @@ void pongHelpTipMgr::CheckFirstServeTip(int player, firstServeTipData& tip) {
     if (controller > 3) {
         return;
     }
-    gdStatsGroup* const stats = g_pStatsMgr->m_controllers[controller].m_pOfflineGeneral;
-    gdStatValue* const timesEver = stats->GetValue(GENERAL_VALUE_FIRST_SERVE_TIPS);
+    gdStatsGroup* const stats = g_pStatsMgr->GetGroup(controller, gdStatsMgr::GROUP_OFFLINE_GENERAL);
+    gdStatValue* const timesEver = stats->GetValue(gdStatsOfflineGeneral::VALUE_FIRST_SERVE_TIPS);
     if (timesEver->m_int > 0 || !Show(player, tip.GetDialogId()) || !IsAnyWaiting()) {
         return;
     }
     ++tip.m_timesShown;
     EnterDialogState();
-    timesEver->m_int = INT32_MAX - timesEver->m_int < 1 ? INT32_MAX : timesEver->m_int + 1;
+    timesEver->Increment();
 }
 
 /** pongHelpTipMgr::MatchesHitTip @ 0x82117A68 | size: 0x148 */
@@ -414,11 +406,11 @@ bool pongHelpTipMgr::MatchesHitTip(const hitTipData& tip, const gdStatsGame::Hit
         case hitTipData::BAD_POSITION:
             return hit.m_type == 2 || hit.m_type == 3 || hit.m_type == 10 || hit.m_type == 11;
         case hitTipData::SIDESPIN_BAD_POSITION:
-            return hit.m_unk1D;
+            return hit.m_bForcedBySpin;
         case hitTipData::CHARGES_BUT_MISSES:
-            return hit.m_type == -1 && hit.m_unk20 >= tip.m_param1;
+            return hit.m_type == -1 && hit.m_focus >= tip.m_param1;
         case hitTipData::NOT_MOVING_TABLE_TARGET:
-            return hit.m_type != -1 && hit.m_unk24 <= tip.m_param1;
+            return hit.m_type != -1 && hit.m_aimDistance <= tip.m_param1;
         default:
             return false;
     }
@@ -454,8 +446,8 @@ void pongHelpTipMgr::CheckServeTip(int player, serveTipData& tip) {
 /** pongHelpTipMgr::CheckFocusMeterTip @ 0x82117D28 | size: 0xE8 */
 void pongHelpTipMgr::CheckFocusMeterTip(int player, focusMeterTipData& tip) {
     if (tip.CanShowAgain() &&
-        GetMatchStats(player).GetValue(MATCH_VALUE_FOCUS_METER_FILLS)->m_int >= tip.m_focusMeterFills &&
-        GetMatchStats(player).GetValue(MATCH_VALUE_FOCUS_SHOTS)->m_int <= tip.m_focusShotsUsed &&
+        GetMatchStats(player).GetValue(gdStatsMatch::VALUE_FOCUS_METER_FILLS)->m_int >= tip.m_focusMeterFills &&
+        GetMatchStats(player).GetValue(gdStatsMatch::VALUE_FOCUS_SHOTS)->m_int <= tip.m_focusShotsUsed &&
         Show(player, tip.GetDialogId())) {
         ++tip.m_timesShown;
     }
@@ -469,7 +461,7 @@ void pongHelpTipMgr::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
     const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
     const int game = score->m_games[0] + score->m_games[1] + 1;
     if (game >= tip.m_atLeastGame &&
-        GetMatchStats(player).GetValue(MATCH_VALUE_SOFT_SHOTS)->m_int <= tip.m_softShotsUsed &&
+        GetMatchStats(player).GetValue(gdStatsMatch::VALUE_SOFT_SHOTS)->m_int <= tip.m_softShotsUsed &&
         Show(player, tip.GetDialogId())) {
         ++tip.m_timesShown;
     }
@@ -478,7 +470,7 @@ void pongHelpTipMgr::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
 /** pongHelpTipMgr::CheckBadSoftShotTip @ 0x82117EF0 | size: 0xB8 */
 void pongHelpTipMgr::CheckBadSoftShotTip(int player, badSoftShotTipData& tip) {
     if (tip.CanShowAgain() &&
-        GetMatchStats(player).GetValue(MATCH_VALUE_BAD_SOFT_SHOTS)->m_int >= tip.m_timesPerMatch &&
+        GetMatchStats(player).GetValue(gdStatsMatch::VALUE_BAD_SOFT_SHOTS)->m_int >= tip.m_timesPerMatch &&
         Show(player, tip.GetDialogId())) {
         ++tip.m_timesShown;
     }

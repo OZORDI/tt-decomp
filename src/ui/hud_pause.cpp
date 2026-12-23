@@ -10,6 +10,7 @@
 
 #include "hud_internal.hpp"
 
+#include "game/network/pong_match_properties.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
@@ -27,7 +28,6 @@ extern const char* g_optionForceSpectator[4];   // @ 0x825D1768  the option "for
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern bool pongLiveManager_2BA8(void* manager);                // @ 0x823B2BA8  the gamer only watches
-extern "C" uint32_t util_CF10(void* manager);                   // @ 0x823ACF10  the match counts for the ranking
 /** Changes the use of the buttons of a player during a match. @ 0x821C9C60 */
 extern void pongPlayer_9C60_g(void* gameData, int player, uint32_t controllerConfig);
 
@@ -64,7 +64,7 @@ const char* GetQuitMessage() {
     if (pongLiveManager_2BA8(g_pLiveManager)) {
         return "stxt_quitMessageSpectator";
     }
-    return static_cast<uint8_t>(util_CF10(g_pLiveManager)) != 0 ? "stxt_quitMessageOnlineRanked"
+    return pongLiveManager_IsRanked(g_pLiveManager) ? "stxt_quitMessageOnlineRanked"
                                                                : "stxt_quitMessageOnlineStandard";
 }
 

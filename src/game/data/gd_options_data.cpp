@@ -8,6 +8,9 @@
 
 #include "gd_options_data.hpp"
 
+#include <cstddef>
+
+#include "rage/par_register.hpp"
 #include <strings.h>
 
 #include "gd_unlock_internal.hpp"
@@ -23,13 +26,6 @@ sysParam PARAM_language("language");            // @ 0x825CB624
 
 rage::parStructure* g_pOptionsValuesStructure;          // @ 0x826064D4
 rage::parStructure* g_pProfileOptionsValuesStructure;   // @ 0x826064D8
-
-/** What rage::par should read or write. */
-struct parMemberReference {
-    void* m_pVtable;                    // +0x00
-    struct { void* m_unk00; void* m_pObject; }* m_pMember;  // +0x04
-};
-extern void* parMember_LoadByName(void* list, const char* name, void* type);    // @ 0x8234D6E8
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern "C" uint32_t XGetLanguage();                                             // @ 0x82585CFC
@@ -52,6 +48,46 @@ enum ConsoleLanguage {
     XC_LANGUAGE_SPANISH = 5,
     XC_LANGUAGE_ITALIAN = 6,
 };
+
+rage::parMemberSimpleData IntOption(const char* name, uintptr_t offset) {
+    return rage::parSimpleMember(name, offset, rage::PAR_MEMBER_INT);
+}
+
+rage::parMemberSimpleData VolumeOption(const char* name, int volume) {
+    return IntOption(name, offsetof(gdOptionsValues, m_volumes) + volume * sizeof(int32_t));
+}
+
+rage::parMemberSimpleData s_difficulty = IntOption("Difficulty", offsetof(gdOptionsValues, m_difficulty));
+rage::parMemberSimpleData s_pointsPerGame = IntOption("PointsPerGame", offsetof(gdOptionsValues, m_pointsPerGame));
+rage::parMemberSimpleData s_gamesPerMatch = IntOption("GamesPerMatch", offsetof(gdOptionsValues, m_gamesPerMatch));
+rage::parMemberSimpleData s_pointsPerServe =
+    IntOption("PointsPerServe", offsetof(gdOptionsValues, m_pointsPerServe));
+rage::parMemberSimpleData s_speakers = IntOption("Speakers", offsetof(gdOptionsValues, m_speakers));
+rage::parMemberSimpleData s_musicVolume = VolumeOption("MusicVol", gdOptionsValues::VOLUME_MUSIC);
+rage::parMemberSimpleData s_sfxVolume = VolumeOption("SfxVol", gdOptionsValues::VOLUME_SFX);
+rage::parMemberSimpleData s_speechVolume = VolumeOption("SpeechVol", gdOptionsValues::VOLUME_SPEECH);
+rage::parMemberSimpleData s_announcerVolume = VolumeOption("AnnouncerVol", gdOptionsValues::VOLUME_ANNOUNCER);
+rage::parMemberSimpleData s_crowdVolume = VolumeOption("CrowdVol", gdOptionsValues::VOLUME_CROWD);
+rage::parMemberSimpleData s_brightness = IntOption("Brightness", offsetof(gdOptionsValues, m_brightness));
+rage::parMemberSimpleData s_helpTips =
+    rage::parSimpleMember("ShowTips", offsetof(gdOptionsValues, m_bHelpTips), rage::PAR_MEMBER_BOOL);
+rage::parMemberSimpleData s_inlineCamera =
+    rage::parSimpleMember("EnableInlineCamera", offsetof(gdOptionsValues, m_bInlineCamera), rage::PAR_MEMBER_BOOL);
+rage::parMemberSimpleData s_singlePlayerCamera =
+    IntOption("SinglePlayerCamera", offsetof(gdOptionsValues, m_singlePlayerCamera));
+rage::parMemberSimpleData s_multiPlayerCamera =
+    IntOption("MultiPlayerCamera", offsetof(gdOptionsValues, m_multiPlayerCamera));
+rage::parMemberData* const s_optionsMembers[] = {
+    &s_difficulty, &s_pointsPerGame, &s_gamesPerMatch, &s_pointsPerServe, &s_speakers, &s_musicVolume,
+    &s_sfxVolume, &s_speechVolume, &s_announcerVolume, &s_crowdVolume, &s_brightness, &s_helpTips,
+    &s_inlineCamera, &s_singlePlayerCamera, &s_multiPlayerCamera, nullptr,
+};
+
+rage::parMemberSimpleData s_controllerConfig =
+    IntOption("ControllerConfig", offsetof(gdProfileOptionsValues, m_controllerConfig));
+rage::parMemberSimpleData s_autoFocus =
+    rage::parSimpleMember("AutoFocus", offsetof(gdProfileOptionsValues, m_bAutoFocus), rage::PAR_MEMBER_BOOL);
+rage::parMemberData* const s_profileOptionsMembers[] = {&s_controllerConfig, &s_autoFocus, nullptr};
 
 /** 10 without the parameter. */
 int32_t GetVolume(const sysParam& parameter) {
@@ -83,9 +119,9 @@ int32_t GetLanguage() {
 }
 
 template <typename Values>
-void AddValuesTo(parMemberList* list, Values& values) {
-    void* const reference = parMember_LoadByName(list, "OPTIONS", values.GetStructure());
-    static_cast<parMemberReference*>(reference)->m_pMember->m_pObject = &values;
+void AddValuesTo(rage::parRTStructure* list, Values& values) {
+    rage::parMember* const member = list->AddStructure("OPTIONS", values.GetStructure());
+    member->GetMemberData().m_offset = reinterpret_cast<uintptr_t>(&values);
 }
 
 }  // namespace
@@ -100,6 +136,17 @@ rage::parStructure* gdProfileOptionsValues::GetStructure() const {
     return g_pProfileOptionsValuesStructure;
 }
 
+/** gdOptionsValues::RegisterStructure @ 0x82211780 | size: 0x1F8 */
+void gdOptionsValues::RegisterStructure() {
+    rage::parRegisterStructure<gdOptionsValues>(g_pOptionsValuesStructure, "gdOptionsValues", s_optionsMembers);
+}
+
+/** gdProfileOptionsValues::RegisterStructure @ 0x82211978 | size: 0x178 */
+void gdProfileOptionsValues::RegisterStructure() {
+    rage::parRegisterStructure<gdProfileOptionsValues>(g_pProfileOptionsValuesStructure, "gdProfileOptionsValues",
+                                                       s_profileOptionsMembers);
+}
+
 /** gdOptionsData::gdOptionsData @ 0x82211AF0 | size: 0x2F0 */
 gdOptionsData::gdOptionsData() {
     RegisterMessageSink(this);
@@ -112,7 +159,7 @@ gdOptionsData::gdOptionsData() {
 }
 
 /** gdOptionsData::AddProfileTo @ 0x82211F58 | size: 0xC0 */
-int gdOptionsData::AddProfileTo(parMemberList* list, int controller) {
+int gdOptionsData::AddProfileTo(rage::parRTStructure* list, int controller) {
     if (controller == kProfileCount) {
         AddValuesTo(list, m_values);
     } else {

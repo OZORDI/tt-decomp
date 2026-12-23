@@ -10,6 +10,10 @@
 
 #include <cstdint>
 
+namespace rage {
+struct cmMatrix34;
+}
+
 /** rage::atSingleton<gdGameData>, object at *0x825EAB28  [vtable @ 0x8203CDF4] */
 class gdGameData {
 public:
@@ -57,12 +61,18 @@ public:
     int32_t m_controlModes[kMaxPlayers];        // +0x38
     bool m_unk40[2];                // +0x40  for each player; given to his ControllerRecords
     bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
-    int32_t m_unk44[2];             // +0x44
+    const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     uint8_t m_unk64[0x30];          // +0x64
     float m_matchTime;              // +0x94
     float m_tournamentTime;         // +0x98
-    uint8_t m_unk9C[0x12C - 0x9C];  // +0x9C
+    uint8_t m_unk9C[0x10];          // +0x9C
+    struct Unknown {
+        bool m_unk00;               // +0x00  the player's time and points are also counted separately
+        uint8_t m_unk01[0x0B];      // +0x01
+    };
+    Unknown m_unkAC[kMaxPlayers][3];            // +0xAC
+    uint8_t m_unkF4[0x12C - 0xF4];  // +0xF4
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
     uint8_t m_unk134[0x18];         // +0x134

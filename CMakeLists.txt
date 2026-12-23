@@ -239,6 +239,10 @@ set(SOURCES
     src/game/data/gd_clip_data.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
+    src/game/data/gd_stats_counting.cpp
+    src/game/data/gd_stats_data.cpp
+    src/game/data/gd_stats_mgr.cpp
+    src/game/data/gd_stats_profile.cpp
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp
     src/game/data/xml_enum_types.cpp
@@ -362,6 +366,7 @@ set(SOURCES
     src/game/network/pong_net_message_requester.cpp
     src/game/network/pong_net_spectator_client.cpp
     src/game/network/pong_net_spectator_messages.cpp
+    src/game/network/pong_match_properties.cpp
     src/game/network/pong_net_game_access.cpp
     src/game/network/pong_net_message.cpp
     src/game/network/pong_net_message_data.cpp

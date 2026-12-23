@@ -31,7 +31,6 @@ constexpr int kNewItemPages = 5;        // entries of the movie's NEXT_PAGE and 
 constexpr int kDialogUnlockedByCheat = 94;
 
 /** Statistics of a character with one medal each; what they are for is not known. */
-constexpr int kFirstMedalStat = 4;
 constexpr int kMedalCount = 4;
 
 /** Variable of the movie with the item states of a character, in the order of characters.xml. */
@@ -275,8 +274,8 @@ void hudUnlocks::UpdateList() {
         SetElement(list, SELECTION_CHARACTER, rage::swfVALUE(static_cast<int32_t>(characterState)));
 
         for (int k = 0; k < kMedalCount; ++k) {
-            const gdStatsOfflineCharacter* const stats = g_pStatsMgr->m_controllers[m_controller].m_pOfflineCharacter;
-            const bool hasMedal = stats->m_pCharacters[i][kFirstMedalStat + k].m_int > 0;
+            const gdStatsOfflineCharacter* const stats = g_pStatsMgr->GetCharacters(m_controller);
+            const bool hasMedal = stats->m_pCharacters[i][gdStatsOfflineCharacter::VALUE_CIRCUITS_WON + k].m_int > 0;
             characterMedals.ToObject()->SetMember(rage::swfVALUE(static_cast<int32_t>(k)),
                                                   rage::swfVALUE(static_cast<int32_t>(hasMedal)));
         }

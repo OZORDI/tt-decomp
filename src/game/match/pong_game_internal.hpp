@@ -43,7 +43,6 @@ extern "C" {
     uint32_t atSingleton_D070_g(void* ctx, uint32_t r4, uint32_t r5);  // @ 0x822ED070 — bit-query
     void     atSingleton_CBE0_g(void* r3, void* event, void* arg, int r6, int r7, int r8, void* payload);  // @ 0x822ECBE0 — UI modal enqueue (big argpack)
     void     atSingleton_CB90_g(void* r3);                        // @ 0x822ECB90 — finish UI enqueue
-    uint32_t util_CF10(void* coord);                              // @ 0x823ACF10 — tourney join probe
 }
 
 // External globals

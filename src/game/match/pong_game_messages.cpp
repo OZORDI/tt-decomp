@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/network/pong_match_properties.hpp"
 #include "pong_game_internal.hpp"
 
 #include "../audio/pong_audio_manager.hpp"
@@ -762,7 +763,7 @@ void pongGameContext::HandleMsg_NetHashGate(void* /*event*/) {
  * numbers refer to recomp.21.cpp):
  *   - net-exhibition coordinator nonzero   → id 156  (loc_823D6104 @40783)
  *   - ctx vtable[10] returns nonzero       → id 147  (loc_823D6140 @40810)
- *   - util_CF10 tourney probe nonzero      → id 159  (loc_823D6178 @40832)
+ *   - the match is ranked                  → id 159  (loc_823D6178 @40832)
  *   - default                              → id 148  (loc_823D6184 @40842)
  *
  * 72-byte modal argpack layout (sp+128..sp+204):
@@ -848,7 +849,7 @@ void pongGameContext::HandleMsg_JoinFromHudRequested(void* /*event*/) {
     //   (1) if input->m_bStateAllowReady == 0 → short-circuit to 147
     //   (2) else probe the net-exhibition coordinator — nonzero → 156
     //   (3) else probe ctx vtable[10]        — nonzero → 147
-    //   (4) else probe util_CF10 tourney     — nonzero → 159
+    //   (4) else a ranked match              → 159
     //   (5) default → 148
     uint32_t modalId;
     if (input->m_bStateAllowReady != 0) {
@@ -860,8 +861,8 @@ void pongGameContext::HandleMsg_JoinFromHudRequested(void* /*event*/) {
         // declared void, so we approximate by falling straight to the
         // secondary probe chain. When a proper return-value shim lands for
         // 2BA8 this branch will gain the 156 short-circuit.
-        if (util_CF10(g_pLiveManager) != 0) {
-            modalId = 159;  // tourney invite
+        if (pongLiveManager_IsRanked(g_pLiveManager)) {
+            modalId = 159;  // ranked match
         } else {
             modalId = 148;  // generic join (default)
         }

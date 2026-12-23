@@ -64,6 +64,11 @@ pongBallHitData* pongBallHitData::Construct() {
     return this;
 }
 
+/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 (was atSingleton_6318_w) */
+pongBallHitData::pongBallHitData(const pongBallHitData& other) {
+    memcpy(this, &other, sizeof(*this));
+}
+
 /** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 (was pongPlayer_5F70_g) */
 void pongBallHitData::Reset() {
     m_targetMaxError = 1.0f;

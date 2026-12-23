@@ -183,6 +183,8 @@ struct pongBallHitData {
     uint8_t  m_unk160;             // +0x160
     uint8_t  _pad161[15];          // +0x161
 
+    pongBallHitData() = default;
+    pongBallHitData(const pongBallHitData& other);  // @ 0x821E6318
     pongBallHitData* Construct();                // @ 0x821D5E70
 
     // Written out at every place in the original; the texts are its own.
@@ -236,6 +238,13 @@ struct pongBallHitData {
 static_assert(sizeof(pongBallHitData) == 0x170, "pongBallHitData size");
 static_assert(offsetof(pongBallHitData, m_flags) == 0xC6, "pongBallHitData layout");
 static_assert(offsetof(pongBallHitData, m_targetMaxError) == 0x144, "pongBallHitData layout");
+
+/** The last shot of a player. */
+struct pongPlayerShot {
+    uint8_t m_unk000[0x30];
+    pongBallHitData m_shot;         // +0x030
+};
+extern "C" pongPlayerShot g_playerShots[2];     // @ 0x8261A3D0, also seen as netPlayerHitRecord
 
 /** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);

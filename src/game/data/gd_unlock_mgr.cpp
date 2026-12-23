@@ -5,6 +5,9 @@
 
 #include "gd_unlock_mgr.hpp"
 
+#include <cstddef>
+
+#include "rage/par_register.hpp"
 #include "gd_game_data.hpp"
 #include "gd_unlock_conditions.hpp"
 #include "gd_unlock_internal.hpp"
@@ -19,13 +22,6 @@ extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folde
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
-// Adds something that rage::par should read or write. The result knows where the object is.
-struct parMemberReference {
-    void* m_pVtable;                    // +0x00
-    struct { void* m_unk00; void* m_pObject; }* m_pMember;  // +0x04
-};
-extern void* parMember_LoadByName(void* list, const char* name, void* type);    // @ 0x8234D6E8
-
 /** Tells the console that a gamer has an achievement. False when nobody is signed in there. */
 extern bool pongLiveManager_AwardAchievement(LiveManagerUnlocks* manager, int controller, int achievementId);   // @ 0x823ACB68
 extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
@@ -36,6 +32,41 @@ rage::parStructure* g_pUnlockProfileRuleStructure;          // @ 0x826064B0
 rage::parStructure* g_pUnlockProfileItemStructure;          // @ 0x826064B4
 
 namespace {
+
+const char kRuleName[] = "gdUnlockProfileRule";
+const char kItemName[] = "gdUnlockProfileItem";
+
+// gdUnlockProfileRule
+rage::parMemberStringData s_ruleNameMember = rage::parStringMember("Name", offsetof(gdUnlockProfileRule, m_name), 0x20);
+rage::parMemberSimpleData s_ruleCount =
+    rage::parSimpleMember("Count", offsetof(gdUnlockProfileRule, m_useCount), rage::PAR_MEMBER_INT);
+rage::parMemberData* const s_ruleMembers[] = {&s_ruleNameMember, &s_ruleCount, nullptr};
+
+// gdUnlockProfileItem
+rage::parMemberStringData s_itemNameMember = rage::parStringMember("Name", offsetof(gdUnlockProfileItem, m_name), 0x20);
+rage::parMemberSimpleData s_itemGroup =
+    rage::parSimpleMember("Group", offsetof(gdUnlockProfileItem, m_group), rage::PAR_MEMBER_INT);
+rage::parMemberSimpleData s_itemLocked =
+    rage::parSimpleMember("Locked", offsetof(gdUnlockProfileItem, m_bLocked), rage::PAR_MEMBER_BOOL);
+rage::parMemberSimpleData s_itemReminder =
+    rage::parSimpleMember("FrontendReminder", offsetof(gdUnlockProfileItem, m_bByRule), rage::PAR_MEMBER_BOOL);
+rage::parMemberSimpleData s_itemTourney =
+    rage::parSimpleMember("Tourney", offsetof(gdUnlockProfileItem, m_bInTournament), rage::PAR_MEMBER_BOOL);
+rage::parMemberSimpleData s_itemDialogId =
+    rage::parSimpleMember("DialogID", offsetof(gdUnlockProfileItem, m_dialogId), rage::PAR_MEMBER_INT);
+rage::parMemberData* const s_itemMembers[] = {
+    &s_itemNameMember, &s_itemGroup, &s_itemLocked, &s_itemReminder, &s_itemTourney, &s_itemDialogId, nullptr,
+};
+
+// gdUnlockProfile
+const int kElementFlags = rage::PAR_MEMBER_IS_POINTER | rage::PAR_MEMBER_CAN_CREATE;
+rage::parMemberStructData s_rule = rage::parStructMember("Item", 0, kRuleName, kElementFlags);
+rage::parMemberArrayData s_rules = rage::parArrayMember<gdUnlockProfileRule*>(
+    "Rules", offsetof(gdUnlockProfile, m_rules), &s_rule, rage::PAR_MEMBER_IS_POINTER);
+rage::parMemberStructData s_item = rage::parStructMember("Item", 0, kItemName, kElementFlags);
+rage::parMemberArrayData s_items = rage::parArrayMember<gdUnlockProfileItem*>(
+    "Items", offsetof(gdUnlockProfile, m_items), &s_item, rage::PAR_MEMBER_IS_POINTER);
+rage::parMemberData* const s_profileMembers[] = {&s_rules, &s_items, nullptr};
 
 enum Message {
     MESSAGE_ENTER_FRONTEND = 0x801,
@@ -95,12 +126,27 @@ rage::parStructure* gdUnlockProfile::GetStructure() const {
     return g_pUnlockProfileStructure;
 }
 
+/** gdUnlockProfileRule::RegisterStructure @ 0x821EDE70 | size: 0x178 */
+void gdUnlockProfileRule::RegisterStructure() {
+    rage::parRegisterStructure<gdUnlockProfileRule>(g_pUnlockProfileRuleStructure, kRuleName, s_ruleMembers);
+}
+
+/** gdUnlockProfileItem::RegisterStructure @ 0x821EDFE8 | size: 0x190 */
+void gdUnlockProfileItem::RegisterStructure() {
+    rage::parRegisterStructure<gdUnlockProfileItem>(g_pUnlockProfileItemStructure, kItemName, s_itemMembers);
+}
+
+/** gdUnlockProfile::RegisterStructure @ 0x821EDCC8 | size: 0x1A8 */
+void gdUnlockProfile::RegisterStructure() {
+    rage::parRegisterStructure<gdUnlockProfile>(g_pUnlockProfileStructure, "gdUnlockProfile", s_profileMembers);
+}
+
 /** gdUnlockMgr::AddProfileTo @ 0x821EF718 | size: 0x98 */
-int gdUnlockMgr::AddProfileTo(parMemberList* list, int controller) {
+int gdUnlockMgr::AddProfileTo(rage::parRTStructure* list, int controller) {
     if (static_cast<uint32_t>(controller) < kControllerCount) {
         gdUnlockProfile& profile = m_profiles[controller];
-        void* const reference = parMember_LoadByName(list, "UNLOCKS", profile.GetStructure());
-        static_cast<parMemberReference*>(reference)->m_pMember->m_pObject = &profile;
+        rage::parMember* const member = list->AddStructure("UNLOCKS", profile.GetStructure());
+        member->GetMemberData().m_offset = reinterpret_cast<uintptr_t>(&profile);
     }
     return 0;
 }
