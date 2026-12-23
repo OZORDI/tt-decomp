@@ -33,10 +33,6 @@ using pongnet::Pointer;
 using pongnet::SessionGamerNode;
 using rage::netBitBuffer;
 
-extern "C" {
-extern void* g_pPongNet;              // PONGNET @ 0x8271A328
-}
-
 bool net_6BA0_fw(void* query, void* address, void* sessionInfo);   // @ 0x82426BA0, starts a QoS query
 void snSession_Detach(void* query);                                // @ 0x82426C98, polls a QoS query
 

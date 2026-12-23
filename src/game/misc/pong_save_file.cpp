@@ -151,6 +151,19 @@ bool pongSaveFile::IsBusy() const {
     return g_pMemcardControl->m_currentState != mcMemcardControl::STATE_IDLE;
 }
 
+/** pongSaveFile::HasWork @ 0x821045D0 | size: 0x60 */
+bool pongSaveFile::HasWork() const {
+    if (m_operation != OPERATION_NONE) {
+        return true;
+    }
+    for (const Slot& slot : m_slots) {
+        if (slot.m_request != REQUEST_NONE) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** pongSaveFile::Update @ 0x821C52F0 | size: 0x538 */
 void pongSaveFile::Update() {
     if (m_operation >= OPERATION_FIND && m_operation <= OPERATION_SEARCH) {

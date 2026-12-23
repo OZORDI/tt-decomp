@@ -42,13 +42,6 @@ void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                    
 }
 
 
-/** Gives the second of two equal players another costume. @ 0x82189DD8 */
-extern void plrPlayerMgr_9DD8_p33(void* playerManager, int slot);
-/** Loads a character. @ 0x8218A698 */
-extern void pongPlayer_A698(void* playerManager, int slot, int character, int variation, int stream, bool unk1);
-extern void pongPlayer_9EC8_g(void* playerManager);             // @ 0x82189EC8  connects the players with their input
-extern void pongPlayer_AF40(void* playerManager);     // @ 0x8218AF40
-bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character, int costume, int stream);     // @ 0x821882F0
 extern void pg_0800_g(void* levelManager, int level, bool unk1);    // @ 0x82240800  loads a level and waits for it
 extern void ke_E630(void* ambientManager);      // @ 0x8237E630  loads the bystanders
 extern void pg_EAF8_g(void* ambientManager);    // @ 0x8237EAF8
@@ -207,7 +200,7 @@ void pongLoadingContext::BeginLoading() {
 
     const int playerCount = g_pGameData->m_playerCount;
     for (int i = 0; i < playerCount; ++i) {
-        plrPlayerMgr_9DD8_p33(g_pPlayerMgr, i);
+        GetPlayerManager()->AvoidSameVariation(i);
     }
     g_pPortraits->LoadForMatch();
     sysIpcSetEvent(m_pHud->m_hPortraitsLoaded);
@@ -228,7 +221,7 @@ void pongLoadingContext::PrepareLevel() {
     fxAmbientMgr_D450_p46(lbl_82606688, g_pGameData->m_level);
     lbl_825C9198[0] = -1;
     lbl_825C9260[0] = -1;
-    pongPlayer_AF40(g_pPlayerMgr);
+    GetPlayerManager()->SetUpPlayers();
     pg_EAF8_g(g_pAmbientMgr);
 }
 
@@ -267,10 +260,10 @@ void pongLoadingContext::LoadPlayers() {
         const int character = g_pGameData->m_players[i].m_character;
         if (!IsCharacterLoaded(static_cast<PlayerManagerView*>(g_pPlayerMgr), i, character, variation, 0)) {
             rage_debugLog("loading Player[%d] from game data: Character[%d], Variation[%d]", i, character, variation);
-            pongPlayer_A698(g_pPlayerMgr, i, character, variation, 0, true);
+            GetPlayerManager()->RequestPlayerLoad(i, character, variation, 0, true);
         }
     }
-    pongPlayer_9EC8_g(g_pPlayerMgr);
+    GetPlayerManager()->StartReplay();
 }
 
 /** pongLoadingContext::LoadLevel @ 0x82308008 | size: 0xC8 */
@@ -306,7 +299,7 @@ void pongTrainingLoadingContext::BeginLoading() {
 
     const int playerCount = g_pGameData->m_playerCount;
     for (int i = 0; i < playerCount; ++i) {
-        plrPlayerMgr_9DD8_p33(g_pPlayerMgr, i);
+        GetPlayerManager()->AvoidSameVariation(i);
     }
     g_pPortraits->LoadForMatch();
     sysIpcSetEvent(m_pHud->m_hPortraitsLoaded);

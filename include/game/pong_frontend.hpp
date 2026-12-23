@@ -6,7 +6,7 @@
 
 #include "game/match/pong_context.hpp"
 #include "game/match/pong_ui_data.hpp"
-#include "ui/hud.hpp"
+#include "ui/hud_front_end.hpp"
 #include "ui/hud_list.hpp"
 
 struct pongFrontendState;

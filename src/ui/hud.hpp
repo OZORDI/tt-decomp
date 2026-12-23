@@ -13,7 +13,7 @@
  *     hudController          — controller overlay / prompt display
  *     hudCredits             — credits roll screen
  *     hudDialog              — generic modal dialog box
- *     hudFrontEnd            — main front-end / menu shell
+ *     hudFrontEnd            — main menu, in hud_front_end.hpp
  *     hudHUD                 — in-game HUD (score, stamina, etc.)
  *     hudLeaderboard         — online leaderboard screen
  *     hudLegals              — legal / age-rating screen
@@ -284,24 +284,6 @@ private:
     void SetPromptTexts();          //     @ 0x82321C60
     void SetPrompts();              //     @ 0x82321E90
     void UpdateButtons();           //     @ 0x823222D0
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudFrontEnd — main front-end / menu shell  [2 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudFrontEnd : public hudFlashBase {
-public:
-    ~hudFrontEnd() override;        // [0] @ 0x823233C8
-    void Update() override;         // [2] @ 0x823240A0  menu state machine (1,604 bytes, not lifted)
-
-    uint8_t m_unk60[0x124 - 0x60];  // +0x60  not identified
-    void* m_pArray124;              // +0x124 freed when its capacity is non-zero
-    uint16_t m_array124Count;       // +0x128
-    uint16_t m_array124Capacity;    // +0x12A
-    void* m_pArray12C;              // +0x12C freed when its capacity is non-zero
-    uint16_t m_array12CCount;       // +0x130
-    uint16_t m_array12CCapacity;    // +0x132
 };
 
 

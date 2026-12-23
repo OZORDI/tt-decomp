@@ -15,6 +15,7 @@
 #include "char_view_internal.hpp"
 #include "char_view_types.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
@@ -26,7 +27,6 @@ extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
-extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
@@ -39,8 +39,6 @@ extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8
 extern "C" {
 extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 extern "C" void rage_free(void* block);                // @ 0x820C00C0
-void gdGameData_CalculateVariation(void* gdData, uint32_t playerIndex, uint32_t character, uint32_t variant,
-                                   int32_t costume);    // @ 0x821C95A8
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);     // @ 0x8225E408
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
@@ -68,12 +66,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-/** Only what the viewer reads of the picked characters. */
-struct PickedCharactersView {
-    uint8_t m_unk00[0x4C];
-    int32_t m_character;                    // +0x4C  of the first player
-};
 
 /** What the first word of g_charViewData_ptr's object is for is not known. 0x34 bytes are used here. */
 struct MatchFlowView {
@@ -169,19 +161,6 @@ void ClearPlayerFlags(PlayerView* player) {
     if (player->m_pUnk30 != nullptr) {
         (&player->m_pUnk30->m_unk120)[1] = 0;
     }
-}
-
-/**
- * SinglesNetworkClient_82F0_g @ 0x821882F0 | size: 0xBC
- *
- * Whether a character is loaded into a stream of a slot, in the given costume.
- */
-bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character, int costume, int stream) {
-    if (!IsPlayerStreamReady(manager, slot, stream)) {
-        return false;
-    }
-    const PlayerManagerView::CharacterStream& entry = manager->m_streams[manager->m_slotPlayers[slot]][stream];
-    return entry.m_character == character && entry.m_variation == costume;
 }
 
 xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
@@ -402,7 +381,7 @@ void pongCharViewContext::Enter() {
     m_slotStates[0] = SLOT_EMPTY;
     m_slotStates[1] = SLOT_EMPTY;
     m_musicCharacter = -1;
-    m_character = static_cast<const PickedCharactersView*>(g_pGameData)->m_character - 1;
+    m_character = g_pGameData->m_players[0].m_character - 1;
     ChangeSelection(1, false, true);
 
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
@@ -615,7 +594,7 @@ void pongCharViewContext::UpdateLoadTimers() {
         return;
     }
     m_pHud->SetPartShown("CMD_SHOW_LOADING", true);
-    gdGameData_CalculateVariation(g_pGameData, slot, m_character, stream, m_costume);
+    g_pGameData->CalculateVariation(slot, m_character, stream, m_costume);
     PostGameMessagef(kMessageCharacterRequested, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
                      m_character, m_costume, stream);
 }

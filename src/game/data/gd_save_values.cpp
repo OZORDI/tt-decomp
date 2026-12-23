@@ -17,7 +17,6 @@
 
 extern gameLoop* g_pShell;                          // @ 0x825EAB30
 extern gdGameData* g_pGameData;                     // @ 0x825EAB28
-extern PlayerManagerView* g_pPlayerMgr;             // @ 0x82606430
 extern void rage_debugLog(const void* format, ...); // @ 0x8240E6D0, no-op in the shipped game
 
 rage::parStructure* g_pTourneySaveValuesStructure = nullptr;    // @ 0x826064A8
@@ -158,7 +157,7 @@ void gdTourneySaveData::Store(int controller) {
     values.m_gamesPerMatch = options.m_gamesPerMatch;
     values.m_pointsPerServe = options.m_pointsPerServe;
     int character = 0;
-    if (g_pPlayerMgr != nullptr) {
+    if (GetPlayerManager() != nullptr) {
         character = GetSlotCharacter(0);
     } else {
         rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");

@@ -30,13 +30,27 @@ public:
     struct PlayerSetup {
         int32_t m_character;        // +0x00  -1 = none
         int32_t m_variation;        // +0x04  outfit of the character
-        int32_t m_unk08;            // +0x08
+        int32_t m_lod;              // +0x08  1 in the front end, see plrPlayerMgr
+    };
+    /** What to wear, instead of the number of a variation. */
+    enum VariationChoice : int32_t {
+        VARIATION_FIRST = -1,
+        VARIATION_KEEP = -2,
+        VARIATION_NEXT = -3,
+        VARIATION_PREVIOUS = -4,
+        VARIATION_RANDOM = -5,
     };
 
     virtual ~gdGameData() {}                    // [0] @ 0x821C7900
 
     /** A match against somebody on another console. @ 0x821C9D68 */
     bool IsOnlineMatch() const __asm__("_io_Input_poll_9D68");
+
+    /**
+     * Gives a player a character and an outfit: number `choice`, or one that is not locked and that the
+     * other player does not wear. Returns the outfit. @ 0x821C95A8
+     */
+    int32_t CalculateVariation(int player, int32_t character, int32_t lod, int32_t choice);
 
     bool IsTraining() const { return m_trainingType > 0; }
 
@@ -63,7 +77,8 @@ public:
     bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
     const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
-    uint8_t m_unk64[0x30];          // +0x64
+    PlayerSetup m_wishes[kMaxPlayers];          // +0x64  before the locks and the other player were looked at
+    uint8_t m_unk7C[0x18];          // +0x7C
     float m_matchTime;              // +0x94
     float m_tournamentTime;         // +0x98
     uint8_t m_unk9C[0x10];          // +0x9C
@@ -75,13 +90,19 @@ public:
     uint8_t m_unkF4[0x12C - 0xF4];  // +0xF4
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
-    uint8_t m_unk134[0x18];         // +0x134
+    int32_t m_serveSetting;         // +0x134
+    int32_t m_pointsToWin;          // +0x138  a game
+    int32_t m_gamesToWin;           // +0x13C  a match
+    int32_t m_pointsPerServe;       // +0x140
+    int32_t m_unk144;               // +0x144  2
+    int32_t m_unk148;               // +0x148
     bool m_unk14C;                  // +0x14C  the three members that IsOnlineMatch reads
     bool m_unk14D;                  // +0x14D
     bool m_unk14E;                  // +0x14E
     bool m_unk14F;                  // +0x14F
     bool m_unk150;                  // +0x150
     int32_t m_unk154;               // +0x154
+    bool m_unk158;                  // +0x158  set when the front end has kept the picture behind the menu
 };
 
 extern gdGameData* g_pGameData;             // @ 0x825EAB28

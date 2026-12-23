@@ -411,6 +411,7 @@ set(SOURCES
     src/game/network/pong_net_spectate_request.cpp
     src/game/network/pong_net_statistics.cpp
     src/rage/network/rl_stats_writer.cpp
+    src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
     src/game/network/pong_net_singles_client.cpp
     src/game/network/pong_net_singles_events.cpp
@@ -671,7 +672,9 @@ set(SOURCES
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
     src/rage/curve/cv_curve.cpp
-    src/ui/hud.cpp
+    src/ui/hud_front_end.cpp
+    src/ui/hud_front_end_lists.cpp
+    src/ui/hud_front_end_texts.cpp
     src/ui/hud_boot.cpp
     src/ui/hud_controller.cpp
     src/ui/hud_credits.cpp

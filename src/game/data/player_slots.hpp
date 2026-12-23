@@ -145,10 +145,17 @@ static_assert(sizeof(void*) != 4 || sizeof(plrPlayerMgr) == 0x12C, "plrPlayerMgr
 
 using PlayerManagerView = plrPlayerMgr;
 
-PlayerManagerView* GetPlayerManager();
+extern void* g_pPlayerMgr;                  // @ 0x82606430
+
+inline PlayerManagerView* GetPlayerManager() {
+    return static_cast<PlayerManagerView*>(g_pPlayerMgr);
+}
 
 // Whether the player of a slot uses the given stream and its character is loaded.
 bool IsPlayerStreamReady(const PlayerManagerView* manager, int slot, int stream);   // @ 0x82188280
+
+// Whether a character is loaded into a stream of a slot, in the given outfit.
+bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character, int costume, int stream);  // @ 0x821882F0
 
 // Character of the player in a slot; a fixed default when it has none yet.
 int GetSlotCharacter(int slot);                                                     // @ 0x821C9B70

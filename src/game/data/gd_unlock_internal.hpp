@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "../network/net_io_bit_buffer.hpp"
+#include "../network/pong_gamer_settings.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "../pong_controls.hpp"
 #include "rage/game_loop_types.h"
@@ -17,7 +18,8 @@ struct LiveManagerUnlocks {
         uint8_t m_unk000[0x4C];
         char m_name[0x10];              // +0x04C  the size is that of XUSER_NAME_SIZE
         uint8_t m_unk05C[0x1D4 - 0x5C];
-        uint8_t m_settings[0xA5C - 0x1D4];  // +0x1D4  the gamer's settings of the console
+        GamerSettings m_settings;           // +0x1D4
+        uint8_t m_unk1E0[0xA5C - 0x1E0];
         rage::netBitBuffer m_netData;   // +0xA5C
         uint8_t m_unkA84[0xAC4 - 0xA84];
         int32_t m_skills[2];            // +0xAC4  two leaderboards; which is which is not known
