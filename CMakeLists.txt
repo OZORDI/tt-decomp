@@ -139,6 +139,7 @@ set(SOURCES
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
     src/rage/memory/bit_reader.cpp
+    src/rage/memory/holder.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
     src/rage/io/rage_stream_manager.cpp
@@ -493,6 +494,7 @@ set(SOURCES
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
+    src/physics/frag_type_child.cpp
     src/physics/ph_archetype.cpp
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
@@ -504,6 +506,9 @@ set(SOURCES
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
+    src/physics/ph_material_mgr.cpp
+    src/physics/ph_bound_ribbon_impacts.cpp
+    src/physics/ph_bound_ribbon_tests.cpp
     src/physics/ph_bound_sphere.cpp
     src/physics/ph_impact_list.cpp
     src/physics/ph_quadtree.cpp
@@ -513,6 +518,7 @@ set(SOURCES
     src/physics/ph_bound_box_tests.cpp
     src/physics/ph_bound_box_impacts.cpp
     src/physics/ph_bound_tapered_capsule.cpp
+    src/physics/ph_cloth_topology.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp
     src/physics/ph_demo_object.cpp
@@ -547,6 +553,7 @@ set(SOURCES
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
     src/graphics/host_window.cpp
+    src/graphics/movie_image_warp.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp
