@@ -79,8 +79,8 @@ netMatchScore GetLocalMatchScore(bool isFinal) {
     const int away = 1 - home;
     score.m_gameCount = match.m_games[0] + match.m_games[1];
     for (int game = 0; game < 8; ++game) {
-        score.m_homePoints[game] = match.m_unk24[home][game];
-        score.m_awayPoints[game] = match.m_unk24[away][game];
+        score.m_homePoints[game] = match.m_gamePoints[home][game];
+        score.m_awayPoints[game] = match.m_gamePoints[away][game];
     }
     score.m_homeGames = match.m_games[home];
     score.m_awayGames = match.m_games[away];

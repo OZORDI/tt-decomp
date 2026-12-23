@@ -232,4 +232,6 @@ struct ActiveCamera {
 
     /** Changes to a shot of the set for this match. @ 0x821E7BD0 */
     void SelectShot(int32_t position) const;
+    /** Changes to the other set of shots for this match, if there are two of them. @ 0x821E7E50 */
+    void SwitchShotSet() const;
 };

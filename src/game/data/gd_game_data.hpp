@@ -21,8 +21,8 @@ public:
         GAME_EXHIBITION_ONE_PLAYER = 1,
         GAME_EXHIBITION_TWO_PLAYERS = 2,
         GAME_TOURNAMENT = 3,
+        GAME_ONLINE_EXHIBITION = 4,
         GAME_ONLINE_TOURNAMENT = 5,     // a round robin
-        // anything else is played online
     };
     enum { kMaxPlayers = 2 };
     enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1, CONTROL_REMOTE = 2 };
@@ -95,7 +95,9 @@ public:
         uint8_t m_unk01[0x0B];      // +0x01
     };
     Unknown m_unkAC[kMaxPlayers][3];            // +0xAC
-    uint8_t m_unkF4[0x12C - 0xF4];  // +0xF4
+    uint8_t m_unkF4[0x30];          // +0xF4
+    int32_t m_rallyThreshold;       // +0x124  "RALLY_COUNT_THRESHOLD" of the HUD movie
+    int32_t m_unk128;               // +0x128
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
     int32_t m_serveSetting;         // +0x134

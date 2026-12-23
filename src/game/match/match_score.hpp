@@ -17,7 +17,7 @@ struct MatchScore {
     int32_t m_servesThisGame;   // +0x14
     int32_t m_unk18;            // +0x18
     int32_t m_games[2];         // +0x1C  won so far
-    int32_t m_unk24[2][8];      // +0x24  one list per player
+    int32_t m_gamePoints[2][8]; // +0x24  points of each player in each game
     uint8_t m_unk64;            // +0x64  set: the game and the match count as over
     uint8_t m_unk65;            // +0x65
     uint8_t m_unk66;            // +0x66
@@ -35,6 +35,8 @@ struct MatchScore {
     /** @ 0x82100E50 | size: 0x104 — copies a score with the players exchanged. `source` has the layout from +0x04 on. */
     void SetExchanged(const void* source);
 
+    /** Games of the match in which there has been a point. @ 0x82100F58 | size: 0xEC */
+    int GetPlayedGameCount() const;
     /** @ 0x82101048 | size: 0x94 */
     bool IsGameOver() const;
     /** @ 0x821010E0 | size: 0x60 */

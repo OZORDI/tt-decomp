@@ -38,14 +38,26 @@ struct NetView {
 struct RoundRobinView {
     uint8_t m_unk00[0x54];
     netRoundRobinData* m_pTournament;       // +0x54
+    uint8_t m_unk58[8];
+    int32_t m_nextOpponent;                 // +0x60
 };
 
 }  // namespace detail
 
-/** The round robin that is being played. The coordinator must be one for round robins. */
-inline netRoundRobinData* GetRoundRobin() {
+/** The coordinator must be one for round robins. */
+inline const detail::RoundRobinView& GetCoordinator() {
     void* const coordinator = static_cast<const detail::NetView*>(g_pPongNet)->m_pSession->m_pCoordinator;
-    return static_cast<detail::RoundRobinView*>(rlEvent_Init(coordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0))->m_pTournament;
+    return *static_cast<detail::RoundRobinView*>(rlEvent_Init(coordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0));
+}
+
+/** The round robin that is being played. */
+inline netRoundRobinData* GetRoundRobin() {
+    return GetCoordinator().m_pTournament;
+}
+
+/** Number of the player for the next match, -1 while it is not known. */
+inline int32_t GetNextOpponent() {
+    return GetCoordinator().m_nextOpponent;
 }
 
 /** Null for a gamer who has left. */

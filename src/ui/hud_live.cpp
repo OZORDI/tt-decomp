@@ -25,18 +25,6 @@ enum { kSendNow = 0x40 };
 
 }  // namespace
 
-/** Which players of the round can be watched. The name is ours. */
-struct WatchList {
-    enum { MAX_PLAYERS = 16 };
-
-    void Update(rage::swfCONTEXT* movie);   // @ 0x82312320
-    int FindLocalMatch() const;             // @ 0x82312618
-
-    int32_t m_playerCount;                  // +0x00
-    int32_t m_players[MAX_PLAYERS];         // +0x04  two for each match
-    bool m_canBeWatched[MAX_PLAYERS];       // +0x44
-};
-
 WatchList g_watchList;                      // @ 0x8262F5F8
 
 /** WatchList::Update @ 0x82312320 | size: 0x2F8 (was PongNetExhibitionCoordinator_2320_g) */
@@ -100,8 +88,8 @@ void pongHUDLive::Update(hudHUD* hud) {
     FlashLock lock(hud);
     m_pMovie = hud->GetFlashContext();
     if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
-        if (hud->m_unkDB4 <= 0) {
-            SendResults(hud->m_unkDB0);
+        if (hud->m_roundDelay <= 0) {
+            SendResults(hud->m_round);
         }
         UpdateTournament();
     } else {

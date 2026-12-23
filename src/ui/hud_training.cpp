@@ -25,23 +25,12 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern uint8_t g_bServeMeterLeft;               // @ 0x8261A4D7  moves the serve meter from x 800 to 700
-extern void* g_pongMatchTiming;                 // @ 0x8271A2E8
-extern int32_t g_pausingPlayer;                 // @ 0x825C478C
 extern int g_trainingHudVersion;                // @ 0x8260653C
 
 namespace {
 
 const int kPauseButton = 0;                     // in ControllerRecord::m_pButtons
 const float kSortKey = 3.0f;                    // @ 0x825C2EA0, a writable global in the original
-
-/** Start of the match clock. */
-struct MatchClockView {
-    float m_speed;                  // +0x00
-    int32_t m_unk04;                // +0x04
-    uint8_t m_flags;                // +0x08
-
-    static const uint8_t kUnkFlag = 0x40;
-};
 
 struct TextEntry {
     const char* m_id;               // in the string table
@@ -141,12 +130,7 @@ void hudTrainingHUD::Update() {
     if (g_pShell->_unk00C == GAME_STATE_GAME) {
         const ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
         if (CheckButtonPressed(&controller.m_pButtons[kPauseButton])) {
-            MatchClockView* const clock = static_cast<MatchClockView*>(g_pongMatchTiming);
-            clock->m_speed = 1.0f;
-            clock->m_unk04 = 0;
-            clock->m_flags &= static_cast<uint8_t>(~MatchClockView::kUnkFlag);
-            fsmMachine_SetNextState(g_pShell, GAME_STATE_PAUSE);
-            g_pausingPlayer = 0;
+            PauseMatch(0);
         }
     }
 

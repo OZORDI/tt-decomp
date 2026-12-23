@@ -727,6 +727,11 @@ set(SOURCES
     src/ui/hud_legals.cpp
     src/ui/hud_list.cpp
     src/ui/hud_live.cpp
+    src/ui/hud_match.cpp
+    src/ui/hud_match_meters.cpp
+    src/ui/hud_match_results.cpp
+    src/ui/hud_match_spectator.cpp
+    src/ui/hud_match_update.cpp
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp

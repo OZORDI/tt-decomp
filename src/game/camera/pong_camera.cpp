@@ -36,6 +36,7 @@ void PostGameMessage(int messageId, int targets, int count, void* arguments);  /
 // These globals have names from other files. What they hold is given here.
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pCamShotMgr;                  // @ 0x8271A318  camShotMgr*
+extern void* gdShotMultiSet_Cast(void* shotSet);    // @ 0x82101700  null for a set of another type
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera*
 extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* that is being drawn
@@ -368,6 +369,27 @@ void ActiveCamera::SelectShot(int32_t position) const {
     camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
     pShotMgr->m_shotSetIndex = setIndex;
     pShotMgr->SetShot(pSet);
+}
+
+/** ActiveCamera::SwitchShotSet @ 0x821E7E50 | size: 0xF8 (was game_7E50) */
+void ActiveCamera::SwitchShotSet() const {
+    const MatchControllersView* const pMatch = static_cast<const MatchControllersView*>(g_pGameData);
+    const bool isTwoPlayer = pMatch->m_controllers[0] == 1 && pMatch->m_controllers[1] == 1;
+    const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
+    if (setIndex == -1) return;
+
+    gdShotSet* const pSet = GetShotData()->m_shotSets[setIndex];
+    if (pSet == nullptr) return;
+    gdShotMultiSet* const pSets = static_cast<gdShotMultiSet*>(gdShotMultiSet_Cast(pSet));
+    if (pSets == nullptr) return;
+    if (pSets->m_currentSet != 0 && pSets->m_currentSet != 1) return;
+    pSets->m_currentSet ^= 1;
+
+    g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
+
+    camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
+    pShotMgr->m_shotSetIndex = setIndex;
+    pShotMgr->SetShot(GetShotData()->m_shotSets[setIndex]);
 }
 
 // ── camViewCS ───────────────────────────────────────────────────────────────

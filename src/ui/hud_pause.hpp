@@ -58,6 +58,9 @@ public:
     int32_t m_audioSelection[AUDIO_OPTION_COUNT];   // +0x90  the same
     int32_t m_controllerConfig;     // +0xA8  the same
 
+    /** @ 0x82314F78 */
+    static bool CanResume();
+
 private:
     void LoadTexts();               // @ 0x82314170
     template <uint32_t kSize>
@@ -67,8 +70,6 @@ private:
     void UpdateSelection(rage::swfCONTEXT* movie);      // expanded inline
     /** Closes the menu. The current picture stays until the screen after it is ready. Expanded inline. */
     void CloseWithTransition();
-    /** @ 0x82314F78 */
-    static bool CanResume();
     void ShowHelpTip();             // @ 0x82313DD0
     /** Called when the dialog of a help tip closes. @ 0x82313F88 */
     void OnHelpTipClosed();

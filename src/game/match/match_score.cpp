@@ -45,7 +45,7 @@ void MatchScore::Reset() {
         m_unk0C[player] = 0;
         m_games[player] = 0;
         for (int i = 0; i < 8; ++i) {
-            m_unk24[player][i] = 0;
+            m_gamePoints[player][i] = 0;
         }
     }
     m_servesThisGame = -1;
@@ -91,7 +91,7 @@ void MatchScore::SetExchanged(const void* source) {
         m_unk0C[player] = values[2 + other];
         m_games[player] = values[6 + other];
         for (int i = 0; i < 8; ++i) {
-            m_unk24[player][i] = values[8 + 8 * other + i];
+            m_gamePoints[player][i] = values[8 + 8 * other + i];
         }
     }
     m_servesThisGame = values[4];
@@ -107,6 +107,17 @@ void MatchScore::SetExchanged(const void* source) {
     if (!m_bNoMessages) {
         SendMessages();
     }
+}
+
+/** MatchScore::GetPlayedGameCount @ 0x82100F58 | size: 0xEC (was game_0F58) */
+int MatchScore::GetPlayedGameCount() const {
+    int count = 0;
+    for (int i = 0; i < 8; ++i) {
+        if (m_gamePoints[0][i] != 0 || m_gamePoints[1][i] != 0) {
+            ++count;
+        }
+    }
+    return count;
 }
 
 bool MatchScore::IsGameOver() const {
