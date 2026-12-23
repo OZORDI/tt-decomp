@@ -597,24 +597,8 @@ struct phBoundOTGrid {
     virtual void TestSweepTriangles();                 // [39] @ 0x8229B7A0
 
     // Non-virtual methods
-    int SetupCollisionGrid(void* gridMinX, void* gridMinY, void* gridMinZ,
-                          float extentX, float extentY, float extentZ,
-                          void* gridMaxX, void* gridMaxY, void* gridMaxZ,
-                          float minX, float minY, float minZ,
-                          float maxX, float maxY, float maxZ);  // @ 0x82508098
-
     // Grid coordinate conversion
     int WorldPositionToGridIndex(const float* position);        // @ 0x8229B418
-
-    // Collision detection helpers (called by SetupCollisionGrid)
-    int CollideLineX(float minX, float maxX, float z);
-    int CollidePlaneXZ(float minX, float maxX, float minZ, float maxZ);
-    int CollidePlaneXY(float minX, float maxX, float y);
-    int Collide3D(float minX, float maxX, float y, float minZ, float maxZ);
-    int Collide3DYExtent(float minX, float maxX, float minY, float maxY);
-    int Collide3DFull(float minX, float maxX, float minY, float maxY, float minZ, float maxZ);
-    int CollideCapsule(float minX, float maxX, float minY, float maxY,
-                      float minZ, float maxZ, float extentY, float extentZ);
 };
 
 // ── rage::phBoundOctree  [vtable @ 0x8205872C] ───────────────────────────────

@@ -527,6 +527,7 @@ set(SOURCES
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
     src/graphics/host_window.cpp
+    src/graphics/movie_image_warp.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp
