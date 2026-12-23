@@ -349,7 +349,7 @@ void inlineCameraMgr::Reset() {
     m_height = 0.0f;
     m_lastTime = 0.0f;
     m_playerPositions.Clear();
-    m_creaturePositions.Clear();
+    m_paddlePositions.Clear();
     m_ballPositions.Clear();
     m_isStartSent = false;
     m_isAfterPoint = false;
@@ -383,7 +383,7 @@ bool inlineCameraMgr::Stop() {
 cmVec4 inlineCameraMgr::GetPosition() const {
     cmVec4 position;
     if (m_isAtPlayer) {
-        const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(m_player)->m_pUnk1C4);
+        const pongCreature* const pCreature = GetPlayer(m_player)->m_creature;
         position = reinterpret_cast<const cmVec4&>(pCreature->m_instance->m_matrix.row[3]);
         position.y = NotNegative(position.y);
     } else if (m_isAtPosition) {
@@ -396,10 +396,10 @@ cmVec4 inlineCameraMgr::GetPosition() const {
 /** inlineCameraMgr::SendLookAtPosition @ 0x821739A8 | size: 0x344 */
 void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
     m_playerPositions.Add(GetPlayerPosition(m_player));
-    m_creaturePositions.Add(GetCreaturePosition(m_player));
+    m_paddlePositions.Add(GetPaddlePosition(m_player));
     m_ballPositions.Add(reinterpret_cast<const cmVec4&>((*g_gameBallStatePtr)->Position()));
     const cmVec4 player = m_playerPositions.Get();
-    const cmVec4 creature = m_creaturePositions.Get();
+    const cmVec4 paddle = m_paddlePositions.Get();
     const cmVec4 ball = m_ballPositions.Get();
 
     CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
@@ -412,21 +412,21 @@ void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
         offset.x = -offset.x;
     }
 
-    const cmVec4 playerAndCreature = (player + creature) * 0.5f;
-    const cmVec4 creatureAndBall = (creature + ball) * 0.5f;
+    const cmVec4 playerAndPaddle = (player + paddle) * 0.5f;
+    const cmVec4 paddleAndBall = (paddle + ball) * 0.5f;
     const cmVec4 ballAndPlayer = (ball + player) * 0.5f;
     const cmVec4 targets[] = {
         offset + position,
         player,
-        playerAndCreature,
-        creature,
-        creatureAndBall,
+        playerAndPaddle,
+        paddle,
+        paddleAndBall,
         ball,
         ballAndPlayer,
-        (player + creature + ball) * (1.0f / 3.0f),
-        (ball + playerAndCreature) * 0.5f,
-        (player + creatureAndBall) * 0.5f,
-        (creature + ballAndPlayer) * 0.5f,
+        (player + paddle + ball) * (1.0f / 3.0f),
+        (ball + playerAndPaddle) * 0.5f,
+        (player + paddleAndBall) * 0.5f,
+        (paddle + ballAndPlayer) * 0.5f,
     };
     int32_t from, to;
     const float fraction = m_clock.GetLookAt(m_clock.m_time, &from, &to);
@@ -447,7 +447,7 @@ bool inlineCameraMgr::Update(float beginTime) {
         Post(msgInline::kEnvelopeStart);
         m_clock.m_hasBegun = true;
         m_playerPositions.Clear();
-        m_creaturePositions.Clear();
+        m_paddlePositions.Clear();
         m_ballPositions.Clear();
     } else {
         timeStep = rage::g_cm_unwarpedFrameTime;
@@ -599,12 +599,12 @@ bool IsHiddenByPlayer(const cmVec4& position) {
     const int player = GetPlayerByDistance(true);
     const float limit = GetTable().m_extentX * 0.5f * 1.1f;
     return std::fabs(position.x - GetPlayerPosition(player).x) < limit ||
-           std::fabs(position.x - GetCreaturePosition(player).x) < limit;
+           std::fabs(position.x - GetPaddlePosition(player).x) < limit;
 }
 
 /** IsPlayerAtTable @ 0x8216BA10 | size: 0xDC */
 bool IsPlayerAtTable(int player) {
-    const cmVec4 middle = (GetPlayerPosition(player) + GetCreaturePosition(player)) * 0.5f;
+    const cmVec4 middle = (GetPlayerPosition(player) + GetPaddlePosition(player)) * 0.5f;
     return std::fabs(middle.x) < GetTable().m_extentX * 0.5f * 1.1f &&
            std::fabs(middle.z) < GetTable().m_extentZ * 0.5f * 2.0f;
 }

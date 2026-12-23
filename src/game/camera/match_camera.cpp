@@ -107,9 +107,8 @@ int GetFirstPlayer() {
     return g_pGameData->m_unk40[1];
 }
 
-const PlayerView* GetPlayer(int side) {
-    const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
-    return pPlayers->m_pPlayers[pPlayers->m_slotPlayers[side]];
+const pongPlayer* GetPlayer(int side) {
+    return reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(side));
 }
 
 cmVec4 LoadVector(const float* pVector) {
@@ -119,7 +118,7 @@ cmVec4 LoadVector(const float* pVector) {
 }
 
 cmVec4 GetHeadPosition(int side) {
-    const pongCreature* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(side)->m_pUnk1C4);
+    const pongCreature* const pCreature = GetPlayer(side)->m_creature;
     const int bone = pCreature->m_headBone->m_index;
     return LoadVector(&pCreature->m_skeleton->m_boneMatrices[bone][12]);
 }
@@ -153,7 +152,7 @@ float GetHeight(int side) {
 
 /** Where the player of a side aims, or zero without a player. */
 cmVec4 GetSwingTarget(int side) {
-    const pongPlayer* const pPlayer = reinterpret_cast<const pongPlayer*>(GetPlayer(side));
+    const pongPlayer* const pPlayer = GetPlayer(side);
     if (pPlayer == nullptr || pPlayer->m_pSwingTracker == nullptr) {
         return cmVec4();
     }

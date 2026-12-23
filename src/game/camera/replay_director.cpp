@@ -295,8 +295,8 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 void pongCSReplayDirector::RecordSwing(int32_t playerId) {
     const int32_t player = GetSideOfPlayer(playerId);
     const pongBallHitData& hit = g_playerShots[playerId].m_hit;
-    void* const pSwing = ReadGuestPtr<void>(ReadGuestPtr<void>(GetPlayer(playerId)->m_pUnk1C4, 0xBC), 0x78);
-    if (!pSwing || !pongPlayer_IsLocoStateReady(static_cast<uint8_t*>(pSwing) + 0x20)) {
+    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_animBlock->m_pSwingSubState;
+    if (!pSwing || !pongPlayer_IsLocoStateReady(&pSwing->m_plan)) {
         AddEvent()->SetMiss(player);
     }
     if (hit.m_swingType == kPartialFocusSwing || hit.m_swingType == kSoftSwing) {
@@ -330,9 +330,9 @@ void pongCSReplayDirector::RecordBeyondTable() {
     const cmVec4 ball = reinterpret_cast<const cmVec4&>(GetBall()->Position());
     const pongTableDims& table = GetTable();
     const int32_t side = ball.z > 0.0f ? 0 : 1;
-    const PlayerView* const pPlayer = GetPlayer(ball.z > 0.0f ? GetSideOfPlayer(0) : !GetSideOfPlayer(0));
+    const pongPlayer* const pPlayer = GetPlayer(ball.z > 0.0f ? GetSideOfPlayer(0) : !GetSideOfPlayer(0));
     if (pPlayer) {
-        const pongCreature* const pCreature = reinterpret_cast<const pongCreature*>(pPlayer->m_pUnk1C4);
+        const pongCreature* const pCreature = pPlayer->m_creature;
         const float headX = pCreature->m_skeleton->m_boneMatrices[pCreature->m_headBone->m_index][12];
         if (std::fabs(headX - ball.x) > table.m_extentX * 0.5f) {
             AddEvent()->SetAlmostFarApart(side);

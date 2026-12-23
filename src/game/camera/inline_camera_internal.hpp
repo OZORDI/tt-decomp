@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "game/data/gd_game_data.hpp"
+#include "../ball/pong_paddle.hpp"
 #include "../data/player_slots.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
 #include "../player/pong_player_internal.hpp"
@@ -65,17 +66,15 @@ inline int GetPlayerByDistance(bool isNear) {
     return IsCameraPosZ() == isNear ? playerPosZ : playerPosZ == 0;
 }
 
-inline const PlayerView* GetPlayer(int slot) {
-    const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
-    return pPlayers->m_pPlayers[pPlayers->m_slotPlayers[slot]];
+inline const pongPlayer* GetPlayer(int slot) {
+    return reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
 
-/** The two places that the game keeps for a player. */
 inline const cmVec4& GetPlayerPosition(int slot) {
     return FieldAt<cmVec4>(GetPlayer(slot), 0x70);
 }
-inline const cmVec4& GetCreaturePosition(int slot) {
-    return FieldAt<cmVec4>(GetPlayer(slot)->m_pUnk30, 0x50);
+inline const cmVec4& GetPaddlePosition(int slot) {
+    return static_cast<const pongPaddle*>(GetPlayer(slot)->m_pLocoState2)->m_matrix.m_aRows[3];
 }
 
 inline const pongTableDims& GetTable() {
