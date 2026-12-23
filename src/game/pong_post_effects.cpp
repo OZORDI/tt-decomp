@@ -51,6 +51,7 @@ static float s_fixedMiddleGray = 1.0f;            // @ 0x825CA358
 static float s_fixedExposure = 2.0f;              // @ 0x825CA35C
 
 static constexpr uint32_t kBlack = 0xFF000000;
+static constexpr uint32_t kTransparentWhite = 0x00FFFFFF;
 static constexpr int kPixelRegisters = 96;
 static constexpr int kOverdrawBorder = 8;    // lines
 
@@ -584,11 +585,10 @@ void pongPostEffects::DrawOnTarget(grcRenderTarget* pTarget, float focus, float 
         if (border > 0) {
             // The first and the last lines become transparent.
             grcState_SetTexture(0, 0, g_pNoneTexture);
-            const grcColor32 transparent = {0x00FFFFFF};
-            grcBlit(0, 0, pTarget->GetWidth(), border, 1.0f, 0, 0, 1, 1, transparent);
+            grcBlit(0, 0, pTarget->GetWidth(), border, 1.0f, 0, 0, 1, 1, {kTransparentWhite});
             const int bottom = pTarget->GetHeight();
             const int right = pTarget->GetWidth();
-            grcBlit(0, pTarget->GetHeight() - border, right, bottom, 1.0f, 0, 0, 1, 1, transparent);
+            grcBlit(0, pTarget->GetHeight() - border, right, bottom, 1.0f, 0, 0, 1, 1, {kTransparentWhite});
         }
         grcState_SetTexture(0, 0, pPicture);
         grcSetState(grcsColorWrite, kColorChannels);

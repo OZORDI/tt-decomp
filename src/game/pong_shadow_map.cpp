@@ -682,13 +682,16 @@ void pongShadowMap::DrawSelfShadows(int set, int pass, bool clears) {
 static void GetProjectionOnPlane(cameraMatrix44& result, const cmVec4& plane, const cmVec4& light) {
     const float normal[4] = {plane.x, plane.y, plane.z, plane.w};
     const float point[4] = {light.x, light.y, light.z, 1.0f};
-    const float distance = (plane.y * light.y + light.z * plane.z) + plane.x * light.x + plane.w;
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
-            const float product = normal[row] * point[column];
-            result.m[row][column] = row == column ? distance - product : -product;
+            result.m[row][column] = -(normal[row] * point[column]);
         }
     }
+    const float distance = std::fma(plane.y, light.y, light.z * plane.z) + plane.w + plane.x * light.x;
+    result.m[0][0] = distance - plane.x * light.x;
+    result.m[1][1] = std::fma(-plane.y, light.y, distance);
+    result.m[2][2] = std::fma(-plane.z, light.z, distance);
+    result.m[3][3] = distance - plane.w;
 }
 
 /** Begins a rectangle with the shadow shader. */
