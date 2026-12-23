@@ -220,7 +220,9 @@ public:
 
 /** The solvers of a creature; the class is not known. */
 struct crIKSolverSet {
-    struct Element {
+    struct alignas(16) Element {
+        ~Element() { delete m_solver; }  // in the array delete, 0x820C8620
+
         uint8_t         m_pad00[0x40];  // +0x00
         crIKSolverBase* m_solver;       // +0x40
         uint8_t         m_pad44[0x0C];  // +0x44
@@ -234,6 +236,8 @@ struct crIKSolverSet {
             crIKSolverBase::Place(m_elements[i].m_solver);
         }
     }
+
+    ~crIKSolverSet() { m_elements.Reset(); }
 
     void*            m_unk00;     // +0x00
     void*            m_unk04;     // +0x04

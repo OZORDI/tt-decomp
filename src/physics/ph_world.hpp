@@ -17,16 +17,6 @@ struct phCollider;
 struct phContact;
 struct phInst;
 
-// ── rage::phMaterialMgr  [vtable @ 0x8204EA3C] ───────────────────────────────
-struct phMaterialMgr {
-    void**      vtable;           // +0x00
-
-    virtual ~phMaterialMgr();                     // [0] @ 0x82228BE8
-    virtual void GetMaterialName();               // [7] @ 0x82410900
-    virtual void LoadMaterial();                  // [14] @ 0x824109A0
-    virtual void SaveMaterial();                  // [15] @ 0x82410AF0
-};
-
 // ── Impacts between two objects ──────────────────────────────────────────────
 //
 // The same memory as pongImpactList in the ball code. Side 0 is object A.
@@ -107,6 +97,20 @@ struct phFunctor {
     uint32_t m_pObject;           // +0x08
     uint32_t m_pInvoke;           // +0x0C
 };
+
+/**
+ * What m_pInvoke is for a plain function: calls it with the arguments. The original has one copy for each number of
+ * arguments: 0x8217F120 for one, 0x8225EB38 for two, 0x822C4CF0 for three and 0x822C0370 for four.
+ */
+template <class R, class... Args> R phFunctor_InvokeFunction(const phFunctor* functor, Args... args) {
+    return reinterpret_cast<R (*)(Args...)>(phGuestPtr(functor->m_pFunction))(args...);
+}
+
+/** Functor of a plain function. The original leaves m_unk04 as it is. */
+template <class R, class... Args> phFunctor phMakeFunctor(R (*function)(Args...)) {
+    return {phGuestAddress(reinterpret_cast<const void*>(function)), 0, 0,
+            phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeFunction<R, Args...>))};
+}
 
 struct phContactGroups;
 

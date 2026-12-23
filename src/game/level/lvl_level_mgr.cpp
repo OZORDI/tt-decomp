@@ -41,7 +41,7 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty i
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
 /** In the image it holds its own address. */
-uint32_t g_lvlLevelMgr_typeId = 0;                      // @ 0x825C5844
+uint32_t g_lvlLevelMgr_typeId = 0x825C5844;             // @ 0x825C5844
 
 constexpr int kMaxEdgeModels = 50;
 grmEdgeModel* g_levelEdgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known

@@ -35,11 +35,20 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);            
 struct AnimBone;
 void  AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);             // @ 0x8214E718
 float ph_Atan2fSafe(float y, float x);                                            // @ 0x820D0550
-float phInst_SumWeights(uint8_t* type);                                           // @ 0x82118438  mass of all children
 
 sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 
 namespace rage {
+
+/** Sum of the masses of the children. @ 0x82118438 | size: 0xA8 (was phInst_SumWeights) */
+float fragType_GetPristineMass(const fragTypeLayout* type) {
+    const uint32_t* const children = phGuestPtr<const uint32_t>(type->m_pChildren);
+    float mass = 0.0f;
+    for (int i = 0; i < type->m_childCount; ++i) {
+        mass += phGuestPtr<const fragTypeChildLayout>(children[i])->m_pristineMass;
+    }
+    return mass;
+}
 
 namespace {
 
@@ -287,7 +296,7 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
     if (collider->m_pInstance != 0) {
         reinterpret_cast<pongPhysCollider*>(collider)->Reset();
     }
-    const float mass = phInst_SumWeights(reinterpret_cast<uint8_t*>(const_cast<fragTypeLayout*>(m_type)));
+    const float mass = fragType_GetPristineMass(m_type);
     collider->SetMass(mass, phGuestPtr<const phVec4>(phGuestVCall<9, uint32_t>(&m_entry->m_archetype)));
 
     if (m_from != nullptr) {

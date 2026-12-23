@@ -289,7 +289,7 @@ int rage_main_stub(void* argumentCountWord, void* argumentsPointer) {
         }
     }
 
-    // 0x82186780 puts an exception handler around the call that reports "ExceptMain: Abnormal exit."
+    // 0x82186780 puts an exception handler (filter 0x821867DC) around the call that reports "ExceptMain: Abnormal exit."
     const int result = GameMain();
 
     if (heap != nullptr) {

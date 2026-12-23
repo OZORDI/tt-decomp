@@ -22,7 +22,6 @@ extern void  *g_cfg_check_a;        /* 0x825CA074 */
 extern void  *g_option_list_head;   /* 0x825EBCB0 — cmdline option linked list */
 
 /* ─── Game loop state ────────────────────────────────────────── */
-extern void  *g_display_obj_ptr;    /* display singleton */
 extern void  *g_shaderPresetArray;  /* shader presets */
 extern void  *g_audio_config_ptr;   /* audio config */
 extern void  *g_threadpool_head;    /* thread pool list head */

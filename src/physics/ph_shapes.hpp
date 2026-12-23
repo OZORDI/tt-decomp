@@ -22,7 +22,7 @@ struct phBound {
     virtual uint8_t GetType();                              // [2] @ 0x8228CE20
     virtual void CalcAABB(const phMat44* matrix);                                // [3] @ 0x8228D0E8  — transform AABB by matrix
     virtual void SetCentroidOffset(const float* centroid);  // [6] @ 0x8228D178  — store centroid, set flag
-    virtual void DebugDraw();                               // [14] @ 0x8228D2F0 — draw via display object
+    virtual const phMaterial* GetPartMaterial();  // [14] @ 0x8228D2F0
     virtual int  CollideDispatch(void* other);              // [27] @ 0x8228D978 — dispatch by collision type
     virtual float GetMargin(void*, bool useOuter);          // [33] @ 0x8228D9F8
     virtual void CopyFrom(const phBound* src);              // [34] @ 0x8228DA18 — copy bound from source
@@ -75,7 +75,7 @@ struct phBoundBox {
     virtual void TranslateAndDispatch(); // [7] @ 0x822A7898
     virtual void GetVolume();            // [8] @ 0x822A6A10
     virtual void GetSupportPoint();      // [9] @ 0x822A7AA0
-    virtual void UpdateBound();          // [11] @ 0x822A69E0
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x822A69E0
     virtual void GetMaterialIndex();     // [12] @ 0x822A6A00
     virtual void SetMaterialIndex();     // [13] @ 0x822A6A08
     virtual void ContainsPoint();        // [18] @ 0x822AACF0
@@ -330,7 +330,7 @@ struct phBoundCapsule {
     virtual void TranslateAndDispatch(); // [7] @ 0x8233AB50
     virtual void GetVolume();            // [8] @ 0x822A2DB0
     virtual void GetSupportPoint();      // [9] @ 0x822A3258
-    virtual void UpdateBound();          // [11] @ 0x822A2DE0
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x822A2DE0
     virtual void GetMaterialIndex();     // [12] @ 0x8256FBD0
     virtual void SetMaterialIndex();     // [13] @ 0x822A2E00
     virtual void ContainsPoint();        // [18] @ 0x822A32B8
@@ -379,7 +379,6 @@ struct phBoundCapsule {
     uint32_t GetPolygonCount() const;
     void SetPolygonCount(uint32_t count);
     void GetExtents(float* outExtents, const void* params);
-    void RenderDebug();
     float CalculateVolume() const;
     void SetCentroidOffset(const float* offset);
     float GetBoundingDistance(const float* direction, uint8_t includeCenter) const;
@@ -417,11 +416,11 @@ struct phBoundComposite {
     virtual void GetVolume();               // [8] @ 0x8228EE00
     virtual void GetSupportPoint();         // [9] @ 0x8228EE78
     virtual void* GetFirstChildCentroid();  // [10] @ 0x82290808
-    virtual void UpdateChildBounds();       // [11] @ 0x822906F0
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x822906F0
     virtual void RebuildChildBounds();      // [12] @ 0x82290788
     virtual void SetAllMaterials();         // [13] @ 0x82290830
-    virtual void DebugDraw();               // [14] @ 0x82290898
-    virtual void SelectMaterialForRender(); // [15] @ 0x82290988
+    virtual const phMaterial* GetPartMaterial();  // [14] @ 0x82290898
+    virtual const phMaterial* GetCurrentMaterial();  // [15] @ 0x82290988
     virtual void GetMaterialCount();        // [16] @ 0x82290918
     virtual void ContainsPointComposite();  // [17] @ 0x8228F668
     virtual void ContainsPoint();           // [18] @ 0x8228F910
@@ -513,11 +512,11 @@ struct phBoundGeometry {
     virtual void GetVolume();                 // [8] @ 0x822B9468
     virtual void GetSupportPoint();           // [9] @ 0x822B9918
     virtual void GetMaterialCount();          // [10] @ 0x82290F60
-    virtual void UpdateBound();               // [11] @ 0x822912A8
-    virtual void GetMaterialAtIndex();        // [12] @ 0x82290F68
-    virtual void SetAllMaterials();           // [13] @ 0x82293D50
-    virtual void DebugDraw();                 // [14] @ 0x82293BE8 — RenderDebugGeometry
-    virtual void SelectMaterialForRender();   // [15] @ 0x82293CF8
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x822912A8
+    virtual uint32_t GetMaterialId(int index) const;  // [12] @ 0x82290F68
+    virtual void SetAllMaterials(uint32_t materialId);  // [13] @ 0x82293D50
+    virtual const phMaterial* GetPartMaterial();  // [14] @ 0x82293BE8
+    virtual const phMaterial* GetCurrentMaterial();  // [15] @ 0x82293CF8
     virtual void GetMaterialCountAlt();       // [16] @ 0x82293C48
     virtual void ContainsPoint();             // [18] @ 0x822B9AD8
     virtual void TestSegment();               // [19] @ 0x822B9D40
@@ -540,12 +539,8 @@ struct phBoundGeometry {
     void Load_v110();
 
     // Non-virtual methods
-    void* GetDisplayObject();
     uint8_t GetMaterialCount() const;
-    void* GetMaterialAtIndex(int index) const;
-    void SetAllMaterials(void* material);
     void RenderDebugGeometry();
-    void SelectMaterialForRendering();
     void CheckBoundsAndUpdate(const float* point);
     void UpdateBounds(const float* offset);
     void Destructor(int shouldFree);
@@ -580,10 +575,10 @@ struct phBoundOTGrid {
     void*       m_pGridMaxZ;      // +0x3BD0 (15312) - Max Z grid cell
 
     virtual ~phBoundOTGrid();                         // [0] @ 0x8229B550
-    virtual void GetCellAtIndex();                    // [11] @ 0x8229D448
-    virtual void* QueryCellState();                   // [12] @ 0x8229D488
-    virtual void RenderCell(int cellIndex);           // [14] @ 0x8229D4B8
-    virtual void UpdateCell(int cellIndex);           // [15] @ 0x8229D548
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x8229D448
+    virtual uint32_t GetMaterialId();  // [12] @ 0x8229D488
+    virtual const phMaterial* GetPolygonMaterial(int cellIndex);  // [14] @ 0x8229D4B8
+    virtual const phMaterial* GetCellMaterial(int cellIndex);  // [15] @ 0x8229D548
     virtual void* ProcessCell(int cellIndex);         // [16] @ 0x8229D508
     virtual bool IsCellValid(int cellIndex);          // [17] @ 0x8229D598
     virtual void TestSegment();                        // [19] @ 0x8229C888
@@ -643,8 +638,8 @@ struct phBoundRibbon {
     void**      vtable;           // +0x00
 
     virtual ~phBoundRibbon();     // [0] @ 0x8229D970
-    virtual void SelectMaterial(); // [11] @ 0x8229D6A0
-    virtual void GetMaterial();    // [12] @ 0x8229D6C0
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x8229D6A0
+    virtual uint32_t GetMaterialId();   // [12] @ 0x8229D6C0
     virtual void SetMaterial();    // [13] @ 0x8229D6C8
     virtual void TestSegment();    // [19] @ 0x822A2300
     virtual void TestSegmentBothWays(); // [20] @ 0x822A1E48
@@ -665,10 +660,10 @@ struct phBoundSphere {
     virtual void TranslateAndDispatch(); // [7] @ 0x82295548
     virtual void GetVolume();            // [8] @ 0x822954A8
     virtual void GetSupportPoint();      // [9] @ 0x82295678
-    virtual void UpdateBound();          // [11] @ 0x82295478
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x82295478
     virtual void GetMaterialIndex();     // [12] @ 0x82295498
     virtual void SetMaterialIndex();     // [13] @ 0x822954A0
-    virtual void DebugDraw();            // [14] @ 0x8233A8F8
+    virtual const phMaterial* GetPartMaterial();  // [14] @ 0x8233A8F8
     virtual void ContainsPoint();                           // [18] @ 0x82295C70
     virtual int  TestSegment(const float* point, uint8_t* hitOut); // [19] @ 0x82295DC8
     virtual void TestSegmentBothWays();  // [20] @ 0x82295FA0
@@ -682,11 +677,9 @@ struct phBoundSphere {
     virtual void RecalcBounds();         // [37] @ 0x82295598
 
     // Non-virtual methods
-    void DispatchMaterialAlloc();
     void SetMaterialIndex(uint32_t index);
     float ComputeVolume();
     float GetProjectedExtent(const float* direction, uint8_t flags);
-    void RenderDebug();
     void SetPositionAndUpdateFlags(const float* position);
 };
 
@@ -714,7 +707,7 @@ struct phBoundTaperedCapsule {
     virtual float  GetVolume();                               // [8]  @ 0x8233A898
     virtual void   GetSupportPoint(void* direction,
                                    void* outPoint);           // [9]  @ 0x8233AD38
-    virtual void   UpdateBound();                             // [11] @ 0x8233A8C8
+    virtual const phMaterial* GetMaterial();  // [11] @ 0x8233A8C8
     virtual uint32_t GetMaterialIndex();                      // [12] @ 0x8233A8E8
     virtual void   SetMaterialIndex(uint32_t idx);            // [13] @ 0x8233A8F0
     virtual void   ContainsPoint();                           // [18] @ 0x8233B020

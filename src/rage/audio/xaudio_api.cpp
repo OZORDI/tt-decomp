@@ -22,12 +22,11 @@ extern void* g_phGlobalState;                           // @ 0x825E788C  the XAu
 extern uint8_t g_audioCriticalSection[];                // @ 0x825B2320  vtable, then the critical section
 
 extern "C" int xam_D760_sp(const void* format, uint32_t* size);                   // @ 0x8256D760  0x181C bytes
-int phInst_9070_p42(const void* format, uint32_t* size);                          // @ 0x82469070
-int phInst_0800_2h(void* unused0, void* unused1, void* params, void* allocator);  // @ 0x82460800  creates the engine
 
 namespace rage {
 
 // Library functions that are not decompiled.
+int32_t xaudCreateEngine(const void* step, const void* last, const xaudInitParams* params, void* allocator);  // TODO @ 0x82460800 (was phInst_0800_2h)
 int32_t xaudCreateSourceVoiceObject(const xaudSourceDesc* desc, void* allocator, xaudVoice** voice);  // TODO @ 0x8246D138
 int32_t xaudCreateSubmixVoiceObject(const xaudSubmixDesc* desc, void* allocator, xaudVoice** voice);  // TODO @ 0x8246D720
 int32_t xaudSourceVoice_Start(xaudVoice* voice, uint32_t flags, uint32_t operationSet);               // TODO @ 0x8246D238
@@ -254,12 +253,7 @@ using xaudStartStep = int32_t (*)(const void* step, const void* last, const xaud
 
 static int32_t StartVoiceChat(const void* step, const void* last, const xaudInitParams* params, void* allocator);
 
-static int32_t CreateEngine(const void* step, const void* last, const xaudInitParams* params, void* allocator) {
-    return phInst_0800_2h(const_cast<void*>(step), const_cast<void*>(last), const_cast<xaudInitParams*>(params),
-                          allocator);
-}
-
-static const xaudStartStep s_aStartSteps[] = {StartVoiceChat, CreateEngine};  // @ 0x825B0A24
+static const xaudStartStep s_aStartSteps[] = {StartVoiceChat, xaudCreateEngine};  // @ 0x825B0A24
 static const xaudStartStep* const s_pLastStep = &s_aStartSteps[1];
 
 /** Runs the first step from `step` on that is not null. Inlined in the original. */
@@ -321,6 +315,12 @@ int32_t xaudInitialize(const xaudInitParams* params) {
 
 static constexpr int32_t kErrorNotImplemented = static_cast<int32_t>(0x80004001);  // E_NOTIMPL
 
+/** Kinds 0 to 2. @ 0x82469070 | size: 0x18 (was phInst_9070_p42) */
+static int32_t GetPcmSourceSize(const void* format, uint32_t* size) {
+    *size = FieldAt<uint8_t>(format, 0x44) * 100u + 268u;
+    return 0;
+}
+
 /** Codec 3. @ 0x82467250 | size: 0x28 */
 static int32_t GetXmaDecoderSize(const void* format, uint32_t* size) {
     *size = FieldAt<uint8_t>(format, 0x44) * 100u + FieldAt<uint8_t>(format, 0xC) * 88u + 280u;
@@ -331,7 +331,7 @@ static int32_t GetXmaDecoderSize(const void* format, uint32_t* size) {
 int32_t xaudEffect0_GetSize(const audEffectFormat* format, uint32_t* size) {
     const uint8_t kind = FieldAt<uint8_t>(format, 8);
     if (kind <= 2) {
-        return phInst_9070_p42(format, size);
+        return GetPcmSourceSize(format, size);
     }
     if (kind == 3) {
         return GetXmaDecoderSize(format, size);

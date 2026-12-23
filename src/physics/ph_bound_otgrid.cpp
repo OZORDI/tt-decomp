@@ -194,14 +194,10 @@ bool phBoundOTGrid_Load(void* self, void* tokenizer) {
 
 // ── Materials ───────────────────────────────────────────────────────────────
 
-/** Slot 14 @ 0x8229D4B8 | size: 0x4C. Selects the material of a polygon of one cell. */
-void phBoundOTGrid_SelectPolygonMaterial(void* self, int polygonIndex, int cellIndex) {
+/** Slot 14 @ 0x8229D4B8 | size: 0x4C. The material of a polygon of one cell. */
+const rage::phMaterial* phBoundOTGrid_GetPolygonMaterial(void* self, int polygonIndex, int cellIndex) {
     void* cell = GetCell(self, cellIndex);
-    if (cell != nullptr) {
-        phGuestVCall<14>(cell, polygonIndex);
-    } else {
-        phBound_SelectDefaultMaterial();
-    }
+    return cell != nullptr ? phGuestVCall<14, const rage::phMaterial*>(cell, polygonIndex) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 16 @ 0x8229D508 | size: 0x3C */
@@ -228,30 +224,22 @@ void phBoundOTGrid_CalculateExtents(void* self) {
 
 namespace rage {
 
-/** Slot 11 @ 0x8229D448 | size: 0x3C. Selects material 0 of the first cell. */
-void phBoundOTGrid::GetCellAtIndex() {
+/** Slot 11 @ 0x8229D448 | size: 0x3C. Material 0 of the first cell. */
+const phMaterial* phBoundOTGrid::GetMaterial() {
     void* cell = GetCell(this, 0);
-    if (cell != nullptr) {
-        phGuestVCall<11>(cell, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
-    }
+    return cell != nullptr ? phGuestVCall<11, const rage::phMaterial*>(cell, 0) : phBound_GetDefaultMaterial();
 }
 
-/** Slot 12 @ 0x8229D488 | size: 0x2C. Material 0 of the first cell. */
-void* phBoundOTGrid::QueryCellState() {
+/** Slot 12 @ 0x8229D488 | size: 0x2C. Number of material 0 of the first cell. */
+uint32_t phBoundOTGrid::GetMaterialId() {
     void* cell = GetCell(this, 0);
-    return cell != nullptr ? phGuestPtr(phGuestVCall<12, uint32_t>(cell, 0)) : nullptr;
+    return cell != nullptr ? phGuestVCall<12, uint32_t>(cell, 0) : 0;
 }
 
-/** Slot 15 @ 0x8229D548 | size: 0x50. Selects the material of one cell. */
-void phBoundOTGrid::UpdateCell(int cellIndex) {
+/** Slot 15 @ 0x8229D548 | size: 0x50. The material of one cell. */
+const phMaterial* phBoundOTGrid::GetCellMaterial(int cellIndex) {
     void* cell = GetCell(this, cellIndex);
-    if (cell != nullptr) {
-        phGuestVCall<15>(cell, 0);
-    } else {
-        phBound_SelectDefaultMaterial();
-    }
+    return cell != nullptr ? phGuestVCall<15, const rage::phMaterial*>(cell, 0) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 17 @ 0x8229D598 | size: 0x38. The index is not checked against the cell count. */

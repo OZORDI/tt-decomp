@@ -100,8 +100,9 @@ struct pongAudioTuning {
     float   m_matchPointChantPercent;    // +0x1B0  probability
     float   m_unk1B4[3];                 // +0x1B4
     int32_t m_unk1C0;                    // +0x1C0
-    float   m_unk1C4[3];                 // +0x1C4
-    bool    m_unk1D0;                    // +0x1D0
+    float   m_footSoundChances[2];       // +0x1C4  of a run and of a side step, the rest is a scuff
+    float   m_minFootSoundInterval;      // +0x1CC  seconds
+    bool    m_unk1D0;                    // +0x1D0  also looks at the feet of a player who does not move
     int32_t m_unk1D4[2];                 // +0x1D4
     int32_t m_heckleLeads[4];            // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points
     // Pairs, one for each value of pongAudioOptionsView::m_unk1C.

@@ -19,13 +19,6 @@ void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);             
 // =============================================================================
 
 /**
- * ph_Sqrt @ 0x824301D0 | size: 0x8
- */
-float ph_Sqrt(float x) {
-    return sqrtf(x);
-}
-
-/**
  * ph_Atan2fSafe @ 0x820D0550 | size: 0x50
  *
  * atan2f that returns zero when both arguments are zero.
@@ -80,24 +73,6 @@ void ph_SinCos(float* outCos, float* outSin, float angle) {
     *outSin = sinf(angle);
 }
 
-/**
- * ph_Log2Float @ 0x82576EF0 | size: 0x60
- *
- * Fast log2 approximation: the unbiased exponent plus the mantissa fraction.
- * The sign is ignored and zero gives -127.
- */
-float ph_Log2Float(float x) {
-    uint32_t bits;
-    memcpy(&bits, &x, sizeof(bits));
-
-    const int32_t exponent = static_cast<int32_t>((bits >> 23) & 0xFF) - 127;
-    const uint32_t mantissaBits = (bits & 0x007FFFFF) | 0x3F800000; // 1.0 <= mantissa < 2.0
-    float mantissa;
-    memcpy(&mantissa, &mantissaBits, sizeof(mantissa));
-
-    return (mantissa * 0.5f - 1.0f) * 2.0f + static_cast<float>(exponent + 1);
-}
-
 // =============================================================================
 // Vector helpers
 // =============================================================================
@@ -141,52 +116,6 @@ void ph_MoveTowardTarget2D(void* position, const float* target, float speed, flo
 // =============================================================================
 // Float array helpers
 // =============================================================================
-
-/**
- * ph_DotProduct @ 0x825769A0 | size: 0x30
- */
-float ph_DotProduct(const float* a, const float* b, int count) {
-    float sum = 0.0f;
-    for (int i = 0; i < count; i++) {
-        sum += a[i] * b[i];
-    }
-    return sum;
-}
-
-/**
- * ph_SumSquares @ 0x825769D0 | size: 0x34
- *
- * output[i] = a[i]^2 + b[i]^2
- */
-void ph_SumSquares(const float* a, const float* b, int count, float* output) {
-    for (int i = 0; i < count; i++) {
-        output[i] = a[i] * a[i] + b[i] * b[i];
-    }
-}
-
-/**
- * ph_ArrayScale @ 0x82576A08 | size: 0x28
- *
- * output[i] = input[i] * scale
- */
-void ph_ArrayScale(const float* input, int count, float scale, float* output) {
-    for (int i = 0; i < count; i++) {
-        output[i] = input[i] * scale;
-    }
-}
-
-/**
- * ph_GeometricScale @ 0x82577FA8 | size: 0x38
- *
- * output[i] = input[i] * factor^i for i = 0..lastIndex, inclusive.
- */
-void ph_GeometricScale(const float* input, float* output, int lastIndex, float factor) {
-    float weight = 1.0f;
-    for (int i = 0; i <= lastIndex; i++) {
-        output[i] = input[i] * weight;
-        weight *= factor;
-    }
-}
 
 // =============================================================================
 // Matrix helpers

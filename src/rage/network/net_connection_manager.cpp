@@ -188,7 +188,7 @@ int netConnectionManager::AcceptConnection(const netAddress& address) {
     const int connection = AddConnection(address);
     netChannel& channel = GetConnection(connection)->m_channel;
     channel.SetState(netChannel::kOpen);
-    netMessage message(g_netNotifyOpenMessageType);
+    netMessage message(g_netNotifyOpenMessageType);     // @ 0x824165A0
     Dispatch(channel.GetAddress(), connection, message);
     return connection;
 }
