@@ -19,17 +19,6 @@ namespace rage {
 int ph_vt5A78_63_GetFloat108(void* thisPtr, float* out);
 int ph_vt5A80_63_GetFloat112(void* thisPtr, float* out);
 
-// =============================================================================
-// phDemoWorld vtable thunks (vt3DB0) — this-adjustor + tail-call patterns
-// Vtable @ 0x82003DB0 (phDemoWorld)
-// =============================================================================
-
-// ph_vt3DB0_53_B380 @ 0x8244B380 | size: 0x8
-// Returns field at offset +132 (getter)
-uint32_t ph_vt3DB0_53_GetField132(void* thisPtr) {
-    return *(uint32_t*)((char*)thisPtr + 132);
-}
-
 // ph_vt3DB0_30_AA30 @ 0x8244AA30 | size: 0x28
 // Calls slot 1 of `target` with this subobject as the argument. The subobject is
 // at +12 of the complete object; null is passed when the complete object is null.
@@ -39,49 +28,6 @@ void ph_vt3DB0_30_Dispatch(void* thisPtr, void* target) {
     void** vtable = *(void***)target;
     typedef void (*VFn)(void*, void*);
     ((VFn)vtable[1])(target, argument);
-}
-
-// ph_vt3DB0_46_B5C0 @ 0x8244B5C0 | size: 0x30
-// Calls vtable slot 1 on self, then reads byte at +0 from result
-uint8_t ph_vt3DB0_46_GetBoundType(void* thisPtr) {
-    typedef void* (*VFn1)(void*);
-    void** vtable = *(void***)thisPtr;
-    void* bound = ((VFn1)vtable[1])(thisPtr);
-    return *(uint8_t*)bound;
-}
-
-// ph_vt3DB0_47_B5F0 @ 0x8244B5F0 | size: 0x34
-// Calls vtable slot 1, extracts bits 5-7 from byte at +5
-uint8_t ph_vt3DB0_47_GetBoundFlags3(void* thisPtr) {
-    typedef void* (*VFn1)(void*);
-    void** vtable = *(void***)thisPtr;
-    void* bound = ((VFn1)vtable[1])(thisPtr);
-    return (*(uint8_t*)((char*)bound + 5) >> 3) & 0x7;
-}
-
-// ph_vt3DB0_48_B628 @ 0x8244B628 | size: 0x30
-// Calls vtable slot 1, returns uint16 at +6
-uint16_t ph_vt3DB0_48_GetBoundMaterial(void* thisPtr) {
-    typedef void* (*VFn1)(void*);
-    void** vtable = *(void***)thisPtr;
-    void* bound = ((VFn1)vtable[1])(thisPtr);
-    return *(uint16_t*)((char*)bound + 6);
-}
-
-// ph_vt3DB0_49_B658 @ 0x8244B658 | size: 0x30
-// Calls vtable slot 1, returns byte at +8
-uint8_t ph_vt3DB0_49_GetBoundIndex(void* thisPtr) {
-    typedef void* (*VFn1)(void*);
-    void** vtable = *(void***)thisPtr;
-    void* bound = ((VFn1)vtable[1])(thisPtr);
-    return *(uint8_t*)((char*)bound + 8);
-}
-
-// ph_vt3DB0_45_B7A0 @ 0x8244B7A0 | size: 0x3C
-// Calls vtable slot 11 with the arguments it was given and adds the offset to the result
-void* ph_vt3DB0_45_GetOffsetPtr(void* thisPtr, uint32_t offset) {
-    typedef uint8_t* (*VFn11)(void*);
-    return VirtualSlot<VFn11>(thisPtr, 11)(thisPtr) + offset;
 }
 
 // =============================================================================
