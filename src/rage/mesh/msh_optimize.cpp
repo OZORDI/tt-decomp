@@ -12,7 +12,7 @@
  * Makes strips of triangles. Strips are joined with a repeated index. `pStrips` gets an array, which the caller frees.
  * Returns its length. @ 0x821358B8
  */
-int mshMakeStrips(const uint16_t* pIndices, int triangleCount, int unk, uint16_t** pStrips, bool unk2);
+int mshMakeStrips(int triangleCount, const uint16_t* pIndices, int unk, uint16_t** pStrips, bool unk2);
 
 namespace {
 
@@ -173,7 +173,8 @@ void Round(float& value, float scale) {
     if (value >= 0.0f) {
         value = static_cast<float>(floor(value + 0.5f));
     } else {
-        value = static_cast<float>(ceil(value - 0.5f));
+        // The ceil of the original has no negative zero, which would make equal vertices different.
+        value = static_cast<float>(ceil(value - 0.5f) + 0.0);
     }
     value /= scale;
 }
@@ -308,10 +309,10 @@ bool mshPrimitive::Triangulate(const mshMaterial& material, mshPrimitive& triang
     }
 
     case kQuads:
-        // A quad with 0 as its last index is a triangle.
+        // The corners are in the order of a strip. A quad with 0 as its last index is a triangle.
         for (int i = 0; i < m_indices.m_count; i += 4) {
             if (m_indices[i + 3] != 0) {
-                AppendQuad(material, triangles, m_indices[i], m_indices[i + 1], m_indices[i + 2], m_indices[i + 3],
+                AppendQuad(material, triangles, m_indices[i], m_indices[i + 1], m_indices[i + 3], m_indices[i + 2],
                            pMinimum);
             } else {
                 AppendTriangle(out, m_indices[i], m_indices[i + 1], m_indices[i + 2]);
@@ -464,7 +465,7 @@ bool mshPrimitive::MakeStrips(const mshMaterial& material, mshArray<mshPrimitive
     for (int i = 0; i < indexCount; ++i) {
         pIndices[i] = static_cast<uint16_t>(m_indices[i]);
     }
-    const uint32_t length = mshMakeStrips(pIndices, indexCount / 3, 0, &pStrips, true);
+    const uint32_t length = mshMakeStrips(indexCount / 3, pIndices, 0, &pStrips, true);
     delete[] pIndices;
 
     mshPrimitive* pStrip = nullptr;
