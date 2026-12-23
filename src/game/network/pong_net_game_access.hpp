@@ -15,6 +15,7 @@
 #include "game/network/pong_net_tuning.hpp"
 #include "game/player/pong_hit_timing.hpp"
 #include "game/player/pong_player.hpp"
+#include "platform/host_address.h"
 
 class PongNetMessage;
 extern "C" netPlayerHitRecord g_ballHitData[2];  // @ 0x8261A3D0, by player index
@@ -38,7 +39,7 @@ T& Field(void* object, int offset) {
 
 // Some objects of other parts of the game hold pointers as 32-bit guest addresses.
 inline void* FromGuest(uint32_t address) {
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(address));
+    return HostPointer(address);
 }
 
 inline uint32_t ToGuest(const void* pointer) {

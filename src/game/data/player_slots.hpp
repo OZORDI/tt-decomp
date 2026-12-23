@@ -99,6 +99,9 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     void* m_hLoadedLocks[SLOT_COUNT];           // +0x10C  guard m_loaded
     CharacterRequest m_loaded[SLOT_COUNT];      // +0x114  what it has loaded
 
+    /** The player of a slot of g_pPlayerMgr. Expanded inline everywhere. */
+    static inline PlayerView* GetPlayer(int slot);
+
     /** Also becomes g_pPlayerMgr. @ 0x82188BE8 */
     plrPlayerMgr();
     ~plrPlayerMgr() override;                               // [0]  @ 0x82188D40, from the sink 0x8218B2D8
@@ -122,9 +125,6 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     void StartReplay();                                     // @ 0x82189EC8
     /** Gives the players their sides and tells whether they are here or on another machine. @ 0x8218AF40 */
     void SetUpPlayers();
-
-    /** The player in a slot, null when there is none. Expanded inline in the original. */
-    pongPlayer* GetPlayer(int slot) const { return reinterpret_cast<pongPlayer*>(m_pPlayers[m_slotPlayers[slot]]); }
 
     void LoadAllCharacters();                               // @ 0x8218A060
     void LoadAllLowResCharacters();                         // @ 0x8218A108
@@ -157,6 +157,11 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 
 inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
+}
+
+inline PlayerView* plrPlayerMgr::GetPlayer(int slot) {
+    const plrPlayerMgr* const manager = GetPlayerManager();
+    return manager->m_pPlayers[manager->m_slotPlayers[slot]];
 }
 
 // Whether the player of a slot uses the given stream and its character is loaded.

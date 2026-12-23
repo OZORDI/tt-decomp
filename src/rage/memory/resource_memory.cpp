@@ -12,6 +12,7 @@
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "platform/host_heap.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
 extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);     // @ 0x820C01B8
@@ -154,7 +155,7 @@ bool rage_FreeResourceMemory(void* pointer) {
  */
 extern "C" void rage_free(void* memory) {
     if (memory != nullptr && !rage_FreeResourceMemory(memory)) {
-        free(memory);
+        hostHeap_Free(memory);
     }
 }
 

@@ -20,6 +20,7 @@
 #include "camera_viewport.hpp"
 #include "cm_cam_parameters.hpp"
 #include "inline_cinematics.hpp"
+#include "platform/host_address.h"
 #include "pong_camera_graph.hpp"
 #include "pong_cm_camera.hpp"
 #include "replay_data.hpp"
@@ -128,7 +129,7 @@ struct RootBoneView {
 };
 
 gdReplayMgr* GetReplay() {
-    return reinterpret_cast<gdReplayMgr*>(static_cast<uintptr_t>(g_pReplayMgr));
+    return static_cast<gdReplayMgr*>(HostPointer(g_pReplayMgr));
 }
 
 const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
@@ -165,8 +166,8 @@ cmVec4 GetGroundPosition(int side) {
 }
 
 cmVec4 GetBallPosition() {
-    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-    return LoadVector(reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40));
+    const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
+    return LoadVector(static_cast<const float*>(HostPointer(ball + 0x40)));
 }
 
 /** a * scale + b, computed as the original does. */

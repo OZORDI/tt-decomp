@@ -154,7 +154,7 @@ void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
     if (second != nullptr) {
         moveCloth(ReadGuestPtr<void>(second, 0x24));
     }
-    void* player = GetPlayerManager()->GetPlayer(static_cast<int>(slot));
+    void* player = plrPlayerMgr::GetPlayer(static_cast<int>(slot));
     if (void* third = ReadGuestPtr<void>(player, 0x1800)) {
         void* parts = ReadGuestPtr<void>(third, 0x24);
         moveCloth(ReadGuestPtr<void>(ReadGuestPtr<void>(parts, 0), 0x140));

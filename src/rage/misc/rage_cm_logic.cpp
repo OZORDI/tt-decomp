@@ -116,8 +116,8 @@ void cmIsValid::RegisterPorts() {
 
 /** cmSelectPointerFromArray::RegisterPorts @ 0x82262ED8 — has no effect */
 void cmSelectPointerFromArray::RegisterPorts() {
-    // The original looks for (pointer, int) with the matcher for one-port operators, which takes the second port's data
-    // pointer for the port count. The signature is therefore never accepted and the output type stays unset.
+    // The original looks for (pointer, int) as an operator with one port, and there the second port has overwritten the
+    // port count. The signature is therefore never accepted and the output type stays unset.
 }
 
 // ── Comparisons ───────────────────────────────────────────────────────────────────────────────────────────────────────

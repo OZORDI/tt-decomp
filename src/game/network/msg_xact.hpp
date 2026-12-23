@@ -22,6 +22,7 @@
 #include <cstdint>
 
 #include "xam/xapi.h"
+#include "platform/host_address.h"
 
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
@@ -42,7 +43,7 @@ namespace xact {
 
 template <typename T>
 T* FromGuest(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 
 inline uint32_t ToGuest(const void* pointer) {

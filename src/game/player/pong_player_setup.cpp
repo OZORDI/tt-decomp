@@ -45,7 +45,6 @@ extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int, unsigned int);          // @ 0x8214B8D8
 
-// Not decompiled.
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
 
 namespace {

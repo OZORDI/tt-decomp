@@ -7,6 +7,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -137,7 +138,7 @@ void pongPostEffects_EndCallback() {
         reinterpret_cast<pongRenderable*>(&Field<void*>(g_pLightShaftMgr, 4))->Draw(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
-            void* const pPlayer = GetPlayerManager()->GetPlayer(i);
+            void* const pPlayer = plrPlayerMgr::GetPlayer(i);
             if (pPlayer != nullptr) {
                 if (pongRenderable* const pRenderable = Field<pongRenderable*>(pPlayer, 0x1804)) {
                     pRenderable->Draw(0);

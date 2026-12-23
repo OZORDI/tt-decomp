@@ -414,7 +414,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
             SendVoiceParameter(effect, 6, isTimeWarp ? tuning.m_unk07C : tuning.m_voiceParameter6);
         }
         float focusMeter = 0.0f;
-        if (void* const object = GetPlayerManager()->GetPlayer(slot))
+        if (void* const object = plrPlayerMgr::GetPlayer(slot))
             focusMeter = FieldAt<float>(object, 0x1864) * 0.001f;
         focus->m_effectVolume = focusMeter;
         focus->m_changes |= rage::kAudChangeEffectVolume;

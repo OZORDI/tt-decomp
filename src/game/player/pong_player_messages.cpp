@@ -209,7 +209,7 @@ void HandleOpponentHit(pongPlayer* player) {
         aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
         if (!IsServe(player->m_inputSlotIdx))
             ai->m_unk4E0 = 1;
-        const pongPlayer* const opponent = GetPlayerManager()->GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0);
+        const pongPlayer* const opponent = reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0));
         const vec3& spin = ShotEntry(opponent->m_inputSlotIdx)->m_spinAxis;
         const float right = Above(spin.x), left = Below(spin.x);
         const float up = Above(spin.y), down = Below(spin.y);

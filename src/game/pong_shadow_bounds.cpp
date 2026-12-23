@@ -5,12 +5,13 @@
 #include <cfloat>
 #include <cmath>
 
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
-#include "game/data/player_slots.hpp"
-#include "game/level/lvl_level_mgr.hpp"
+#include "platform/host_address.h"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -70,7 +71,7 @@ static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
 }
 
 static bool HasPlayer(const pongShadowMap& map, int player) {
-    return GetPlayerManager()->GetPlayer(player) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
+    return plrPlayerMgr::GetPlayer(player) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
 }
 
 // ── Boxes ────────────────────────────────────────────────────────────────────────────────────────
@@ -383,12 +384,12 @@ void pongShadowMap::UpdateSceneBounds(int set) {
     m_sceneBounds.m_center = cmVec4();
     m_sceneBounds.m_size = cmVec4();
     if (set == 0) {
-        const bool showsOwnLevel = Field<bool>(g_pShell, 0x240);
+        const bool showsOwnLevel = pongShowsFrontEndLevel();
         if (!showsOwnLevel && static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable != nullptr) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;
-        if (void* const pBallState = *reinterpret_cast<void**>(static_cast<uintptr_t>(g_gameBallStatePtr))) {
+        if (void* const pBallState = *static_cast<void**>(HostPointer(g_gameBallStatePtr))) {
             radius = Field<float>(Field<void*>(Field<void*>(pBallState, 4), 0xC), 8);
         }
         pongShadowBounds& ball = m_pLevel->m_bounds[3];
@@ -433,7 +434,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range;
     bool isEmpty = true;
-    if (void* const pPlayer = GetPlayerManager()->GetPlayer(player)) {
+    if (void* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
         const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
         const int32_t* const bones = g_shadowBones[player];

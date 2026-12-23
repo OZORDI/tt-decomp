@@ -58,7 +58,7 @@ namespace rage { void ReleaseSingleton(void* object); } // @ 0x821A9420  rage::x
 extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
-/** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
+/** Constructs a player over its loaded image. @ 0x82198BA0 */
 extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
 
 namespace {

@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "../../game/data/xml_data_node.hpp"
+#include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
 
 extern "C" {
@@ -242,7 +243,7 @@ static_assert(sizeof(GuestXmlNode) == 0x10, "GuestXmlNode size mismatch");
 
 template <typename T>
 T* GuestPointer(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 
 void UnlinkGuestNode(GuestXmlNode* node) {

@@ -70,7 +70,7 @@ struct MatchPlayer {
 
 /** A player of the running match, null when there is none. */
 inline MatchPlayer* GetMatchPlayer(uint32_t playerIndex) {
-    return reinterpret_cast<MatchPlayer*>(GetPlayerManager()->GetPlayer(static_cast<int>(playerIndex)));
+    return reinterpret_cast<MatchPlayer*>(plrPlayerMgr::GetPlayer(static_cast<int>(playerIndex)));
 }
 
 /** Reference counting of rage::phArchetype: +0x1A holds the count. */

@@ -7,6 +7,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
@@ -55,7 +56,7 @@ template <class T> static T& Field(void* pObject, size_t offset) {
 }
 
 static void* GetPlayer(int player) {
-    return GetPlayerManager()->GetPlayer(player);
+    return plrPlayerMgr::GetPlayer(player);
 }
 
 static bool IsBehind(const FXLConstant& plane, const rage::cmVec4& point) {
@@ -151,13 +152,13 @@ void pongReflections::Draw() {
     if (pongGetCurrentLevelIndex() < 0) {
         return;
     }
-    if (const pongLevelView* const pLevel = pongGetCurrentLevel()) {
-        m_floorBlurCount = pLevel->m_floorBlurCount;
-        m_floorFogHeight = pLevel->m_floorFogHeight;
-        m_floorBrightness = pLevel->m_floorBrightness;
-        m_tableBlurCount = pLevel->m_tableBlurCount;
-        m_tableFogHeight = pLevel->m_tableFogHeight;
-        m_tableBrightness = pLevel->m_tableBrightness;
+    if (const gdLevelData* const pLevel = pongGetCurrentLevel()) {
+        m_floorBlurCount = pLevel->m_floorBlur;
+        m_floorFogHeight = pLevel->m_floorFadeDist;
+        m_floorBrightness = pLevel->m_floorReflectionBrightness;
+        m_tableBlurCount = pLevel->m_tableBlur;
+        m_tableFogHeight = pLevel->m_tableFadeDist;
+        m_tableBrightness = pLevel->m_tableReflectionBrightness;
     }
     pongDrawBucket_SetDefaultStates(-1);
     pongCameraMgr_UseViewport(g_pCameraMgr);
@@ -193,8 +194,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
 
     const int32_t levelIndex = pongGetCurrentLevelIndex();
     if (levelIndex > -1) {
-        if (const auto* const pLevel =
-                static_cast<const pongLevelView*>(xmlNodeStruct_GetChild(g_pLevelDataManager, levelIndex))) {
+        if (const gdLevelData* const pLevel = g_pLevelDataManager->GetLevel(levelIndex)) {
             lights = pLevel->GetLights(kLightGroup);
             Mirror(lights);
         }
@@ -215,7 +215,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
 
     if (isFloor) {
         const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
-        const lvlLevel* const pLevel = Field<bool>(g_pShell, 0x240) ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
+        const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
         if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_11) {
             if (lvlLevelPiece* const pPiece = pLevel->m_pPieces[lvlLevel::PIECE_11]) {
                 for (int bucket = 0; bucket < 4; ++bucket) {

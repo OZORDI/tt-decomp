@@ -319,7 +319,7 @@ inline const vec3& PlayerPosition(int32_t slot) {
 
 /** The player on the other side, null when there is none. */
 inline pongPlayer* GetOpponent(const pongPlayer* player) {
-    return GetPlayerManager()->GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0);
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0));
 }
 
 inline int32_t aiPlayer::GetLead() const {

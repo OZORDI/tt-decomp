@@ -119,7 +119,7 @@ inline int32_t GetRegionalBias(const gdLevelData& level, int32_t player) {
 }
 
 inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
-    return reinterpret_cast<const pongAudioPlayerView*>(GetPlayerManager()->GetPlayer(player));
+    return reinterpret_cast<const pongAudioPlayerView*>(plrPlayerMgr::GetPlayer(player));
 }
 
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */

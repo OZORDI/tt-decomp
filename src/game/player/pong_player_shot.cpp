@@ -229,7 +229,7 @@ serveCallback MakeCallback(pongPlayer* player, Function* function, uint32_t kind
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    return GetPlayerManager()->GetPlayer(slot);
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
 
 }  // namespace
