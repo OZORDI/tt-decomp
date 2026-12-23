@@ -350,9 +350,8 @@ void hudTrainingPopUp::Restart() {
         line = element.ToObject();
         line->GetMember(rage::swfVALUE("length"), length);
         const bool isLocked = g_pUnlockMgr->IsLockedForAll(kUnlockGroupDrills, drill.m_unlockName);
-        const drillRatingTable* const saved = static_cast<const drillRatingTable*>(g_pTrainingSaveData);
         SetLine(*line, length, isLocked ? STATUS_LOCKED : STATUS_OPEN,
-                saved->m_ratings[g_pInputDataMgr->m_activeIndex][drill.m_drill] + 1);
+                g_pTrainingSaveData->m_values[g_pInputDataMgr->m_activeIndex].m_highestRanks[drill.m_drill] + 1);
     }
 }
 

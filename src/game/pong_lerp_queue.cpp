@@ -209,8 +209,8 @@ bool pongLerpWords_FindNeighborIndices(pongLerpWordRing* ring, float time, int32
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
-/** pongLerpUnk_FindNeighborIndices @ 0x821CFE68 | size: 0x2FC (was pongLerpQueue_FindNeighborIndices_FE68) */
-bool pongLerpUnk_FindNeighborIndices(pongLerpUnkRing* ring, float time, int32_t* outFirst,
+/** replayCrowd_FindNeighborIndices @ 0x821CFE68 | size: 0x2FC (was pongLerpQueue_FindNeighborIndices_FE68) */
+bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t* outFirst,
                                      int32_t* outSecond, float* outT) {
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
@@ -362,6 +362,59 @@ void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongL
         result->m_unk04 = Mix(start->m_unk04, end->m_unk04, t);
     else
         result->m_unk04 = 0.0f;
+}
+
+/**
+ * pongLerpPoint_InterpolateWithBounce @ 0x821CB120 | size: 0x280 (was pongLerpQueue_B120_h)
+ *
+ * As pongLerpQueue_InterpolateSmooth, but the ball leaves the start with a speed. When it bounces there, off the
+ * table or a paddle, that is the speed after it. Otherwise it changes from the speed before it to that after it.
+ */
+void pongLerpPoint_InterpolateWithBounce(pongLerpPoint* result, float t, const pongLerpPoint* previous,
+                                         const pongLerpPoint* start, const pongLerpPoint* end) {
+    if (g_unk8260648C) {
+        pongLerpQueue_InterpolateLinear(result, t, start, end);
+        return;
+    }
+
+    // The value at +0x04 seems to be a better time, but not every point has it.
+    const auto getSeconds = [](const pongLerpPoint* from, const pongLerpPoint* to) {
+        return from->m_unk04 > 0.0f && to->m_unk04 > 0.0f ? to->m_unk04 - from->m_unk04 : to->m_time - from->m_time;
+    };
+    const auto combine = [](const vec3& a, const vec3& b, auto operation) {
+        return vec3{operation(a.x, b.x), operation(a.y, b.y), operation(a.z, b.z), operation(a._pad, b._pad)};
+    };
+
+    result->m_time = Mix(start->m_time, end->m_time, t);
+    result->m_unk04 = start->m_unk04 > 0.0f && end->m_unk04 > 0.0f ? Mix(start->m_unk04, end->m_unk04, t) : 0.0f;
+    const float secondsBefore = getSeconds(previous, start);
+    const float secondsAfter = getSeconds(start, end);
+    if (!(secondsBefore > 0.0f) || !(secondsAfter > 0.0f)) {
+        pongLerpQueue_InterpolateSmooth(result, t, start, end);
+        return;
+    }
+    const float elapsed = getSeconds(start, result);
+
+    const auto getSpeed = [&](const pongLerpPoint* from, const pongLerpPoint* to, float seconds) {
+        const float scale = 1.0f / seconds;
+        return combine(from->m_blended, to->m_blended, [=](float a, float b) { return (b - a) * scale; });
+    };
+    const auto mix = [=](float a, float b) { return std::fma(b - a, t, a); };
+    const vec3 before = getSpeed(previous, start, secondsBefore);
+    const vec3 after = getSpeed(start, end, secondsAfter);
+    vec3 speed;
+    if ((before.y < 0.0f && after.y >= 0.0f) || (before.z < 0.0f && after.z >= 0.0f) ||
+        (before.z >= 0.0f && after.z < 0.0f)) {
+        speed = after;
+        result->m_stepped = end->m_stepped;
+    } else {
+        speed = combine(before, after, mix);
+        result->m_stepped = combine(start->m_stepped, end->m_stepped, mix);
+    }
+    result->m_blended = combine(start->m_blended, speed, [=](float position, float v) {
+        const float step = v * elapsed;
+        return step + position;
+    });
 }
 
 /**

@@ -10,6 +10,8 @@
 #include "physics/ph_world.hpp"
 #include "pong_blender.hpp"
 
+#include "game/creature/fx_hair.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_context.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
@@ -41,13 +43,7 @@ extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
 
 // Not decompiled.
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
-extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
-extern void game_F188(void* hair);                              // @ 0x820FF188
-extern void LocomotionStateAnim_FDC0_g(void* hairList, const void* frame, void* skeleton);  // @ 0x820FFDC0
 extern int32_t game_F550(void* vibrationManager, const char* name);  // @ 0x8220F550  a gdVibEffect
-extern bool game_CFE0(void* replayMgr, int32_t slot);           // @ 0x821CCFE0
-extern void game_D460(void* replayMgr, int32_t slot, const void* matrix, const void* frame,
-                      float time);                              // @ 0x821CD460
 
 namespace {
 
@@ -155,9 +151,9 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
             for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
                 player->m_pStrings->String(i)->Init(static_cast<const AnimSkeleton*>(skeleton));
         }
-        if (const pongPartList* hair = static_cast<const pongPartList*>(player->m_pHair)) {
-            for (int32_t i = 0; i < hair->m_partCount; ++i)
-                fxHair_Init(ListEntry<void>(hair->m_pParts, i), creature);
+        if (player->m_pHair) {
+            for (fxHair* hair : player->m_pHair->m_hairs)
+                hair->Init(reinterpret_cast<const pongCreature*>(creature));
         }
     }
     for (int i = 0; i < kLimbBoneCount; ++i) {
@@ -402,9 +398,9 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
             player->m_pStrings->String(i)->Reset();
     }
-    if (const pongPartList* hair = static_cast<const pongPartList*>(player->m_pHair)) {
-        for (int32_t i = 0; i < hair->m_partCount; ++i)
-            game_F188(ListEntry<void>(hair->m_pParts, i));
+    if (player->m_pHair) {
+        for (fxHair* hair : player->m_pHair->m_hairs)
+            hair->Reset();
     }
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
         Accessory(player, i)->Reset();
@@ -497,8 +493,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19D8 = 0;
     player->m_unk19F8 = -1;
     FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) |= 1;
-    player->m_unk1E1 = 1;
-    player->m_unk1E2 = 1;
+    player->m_isPoseNew[0] = 1;
+    player->m_isPoseNew[1] = 1;
 }
 
 /** pongPlayer_PostUpdate @ 0x8218CE00 | size: 0x104. Drives the hair and stores the pose for a replay. */
@@ -509,16 +505,18 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     }
     const pongPlayer* const creature = player->m_pOpponent;
     if (updateHair && player->m_pHair && g_optionNoPonytail[1] == nullptr) {
-        LocomotionStateAnim_FDC0_g(player->m_pHair, &creature->m_pPlayerState->m_unk020,
-                                   ReadGuestPtr<void>(creature, 0xAC));
+        player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_pPlayerState->m_unk020),
+                                    ReadGuestPtr<AnimSkeleton>(creature, 0xAC));
     }
     if (isReplay)
         return;
-    void* const replayMgr = GuestPtr<void>(g_pReplayMgr);
+    gdReplayMgr* const replayMgr = GuestPtr<gdReplayMgr>(g_pReplayMgr);
     const int32_t slot = creature->m_swingInputSlot;
-    if (game_CFE0(replayMgr, slot)) {
-        game_D460(replayMgr, slot, static_cast<const uint8_t*>(creature->m_pPhysicsBody) + 0x40,
-                  &creature->m_pPlayerState->m_unk020,
-                  static_cast<const float*>(g_charViewData_ptr)[slot * 4 + 3]);
+    if (replayMgr->IsPlayerDue(slot)) {
+        replayMgr->RecordPlayer(slot,
+                                reinterpret_cast<const rage::cmVec4*>(
+                                    static_cast<const uint8_t*>(creature->m_pPhysicsBody) + 0x40),
+                                reinterpret_cast<const AnimFrame*>(&creature->m_pPlayerState->m_unk020),
+                                static_cast<const float*>(g_charViewData_ptr)[slot * 4 + 3]);
     }
 }

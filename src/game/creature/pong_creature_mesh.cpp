@@ -62,7 +62,7 @@ void pongCreature::DrawDepth() const {
     constexpr uint32_t kFirstTransparentBucket = 5;
     constexpr int kNoMatrix = -2;
     constexpr int kIdentity = -1;
-    if (!m_unkD4) {
+    if (!m_isVisible) {
         return;
     }
     const pongDrawable* const drawable = m_type->m_drawable;

@@ -138,7 +138,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         CallVirtual<void>(blender->m_pSwingData, 3, 1, 0, 0);
         mover->m_flags &= ~4;
     } else if (currentMode == PLAY_MODE_EMOTE) {
-        FieldAt<uint8_t>(creature, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;
+        creature->m_isVisible = g_optionNoPlayerDraw[1] == nullptr;
         isEmoteStarted = 0;
         CallVirtual<void>(blender->m_pCreatureState, 3);
         const PlayerManagerView* players = GetPlayerManager();

@@ -321,14 +321,14 @@ void pongNet_36E8(void* net, float timeUntilHit, const vec3* position, const vec
     unkA4 = 0.0f;
     const pongLerpWords firstSample = { before, strength, 0.0f };
     if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        static_cast<replayData*>(cameraData)->RecordNetSample(&firstSample);
+        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&firstSample);
 
     strength = settings.m_strength;
     const pongLerpWords secondSample = {
         __builtin_fmaf(timeUntilHit, 0.005f, before), strength, unkA4,  // @ 0x8202D17C
     };
     if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        static_cast<replayData*>(cameraData)->RecordNetSample(&secondSample);
+        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&secondSample);
 
     FieldAt<float>(net, 0xD4)   = 0.0f;
     FieldAt<uint8_t>(net, 0xD8) = 1;

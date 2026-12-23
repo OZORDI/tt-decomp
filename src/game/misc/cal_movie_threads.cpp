@@ -29,7 +29,6 @@ static const int32_t kResultPending = static_cast<int32_t>(0x8000000A);  // E_PE
 static const uint32_t kWaitTimeout = 258;                                // WAIT_TIMEOUT
 static const uint32_t kThreadStackSize = 0x10000;
 static const uint32_t kCreateSuspended = 4;
-static const uint32_t kSampleHeaderSize = 8;
 
 typedef void (*CCalVideoDrainCallback)(void* ctx);
 
@@ -276,10 +275,10 @@ void CCalMoviePlayer::FillAudioThread() {
                 }
 
                 CCalSample* sample = queue->PeekWriteSample();
-                sample->vfn_14(1);
+                sample->MoveTo(CCalSample::kSampleBegin);
                 input->SetSample(sample);
                 uint32_t bytesRead = 0;
-                if (input->Read(sample->GetCapacity() - kSampleHeaderSize, &bytesRead) < 0) {
+                if (input->Read(sample->GetCapacity() - CCalSample::kSampleHeaderSize, &bytesRead) < 0) {
                     Stop();
                 }
                 sample->Release();
@@ -326,10 +325,10 @@ void CCalMoviePlayer::FillVideoThread() {
                 }
 
                 CCalSample* sample = queue->PeekWriteSample();
-                sample->vfn_14(1);
+                sample->MoveTo(CCalSample::kSampleBegin);
                 input->SetSample(sample);
                 uint32_t bytesRead = 0;
-                if (input->Read(sample->GetCapacity() - kSampleHeaderSize, &bytesRead) < 0) {
+                if (input->Read(sample->GetCapacity() - CCalSample::kSampleHeaderSize, &bytesRead) < 0) {
                     Stop();
                 }
                 sample->Release();
@@ -372,8 +371,8 @@ void CCalMoviePlayer::OnAudioSampleDone() {
     const uint32_t capacity = queue->m_capacity;
 
     CCalSample* sample = queue->GetSample(m_audioDoneIndex);
-    sample->vfn_14(1);
-    const int64_t timestamp = *sample->GetTimestamp();
+    sample->MoveTo(CCalSample::kSampleBegin);
+    const int64_t timestamp = *static_cast<const int64_t*>(sample->GetData());
     sample->Release();
     if (queue != nullptr) {
         queue->Release();
@@ -424,16 +423,16 @@ static void RenderAudioSamples(CCalMoviePlayer* player, CCalStreamOutput* output
             return;
         }
 
-        const uint32_t payload = size - kSampleHeaderSize;
-        sample->vfn_14(1);
+        const uint32_t payload = size - CCalSample::kSampleHeaderSize;
+        sample->MoveTo(CCalSample::kSampleBegin);
         AtomicAdd(player->m_audioInFlight, 1);
         output->SetSample(sample);
-        sample->vfn_18(kSampleHeaderSize);
+        sample->Skip(CCalSample::kSampleHeaderSize);
         const int32_t result = output->Render(payload);
         if (result >= 0) {
             queue->AdvanceRead();
         } else if (result == kResultPending) {
-            sample->vfn_18(payload);
+            sample->Skip(payload);
             AtomicAdd(player->m_audioInFlight, -1);
             player->WaitForEvent2();
         }
@@ -534,18 +533,18 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
             return;
         }
 
-        const uint32_t payload = size - kSampleHeaderSize;
-        sample->vfn_14(1);
-        const int64_t timestamp = *sample->GetTimestamp();
+        const uint32_t payload = size - CCalSample::kSampleHeaderSize;
+        sample->MoveTo(CCalSample::kSampleBegin);
+        const int64_t timestamp = *static_cast<const int64_t*>(sample->GetData());
         AtomicAdd(player->m_videoInFlight, 1);
         output->SetSample(sample);
-        sample->vfn_18(kSampleHeaderSize);
+        sample->Skip(CCalSample::kSampleHeaderSize);
         grcDevice_Clear(player->m_pDevice, 0, nullptr, 0xF, 0, 0.0f, 0, 0);
         const int32_t result = output->Render(payload);
         if (result >= 0) {
             AtomicAdd(player->m_videoDrainPending, 1);
             if (player->GetVideoState() == kCalStreamPaused) {
-                sample->vfn_18(payload);
+                sample->Skip(payload);
                 Sleep(33);
             } else {
                 queue->AdvanceRead();
@@ -553,7 +552,7 @@ static void RenderVideoSamples(CCalMoviePlayer* player, CCalStreamOutput* output
             }
             grcDevice_Present(player->m_pDevice);
         } else if (result == kResultPending) {
-            sample->vfn_18(payload);
+            sample->Skip(payload);
             AtomicAdd(player->m_videoInFlight, -1);
             player->WaitForEvent3();
         }

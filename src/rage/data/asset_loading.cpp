@@ -63,24 +63,3 @@ float phInst_SumWeights(uint8_t* obj) {
     }
     return sum;
 }
-
-/**
- * fxHairGroup_Destroy @ 0x820FFCA8 | size: 0x118
- *
- * Destroys the objects in the pointer array at +0x24 and frees the array.
- */
-void fxHairGroup_Destroy(uint8_t* obj) {
-    Field<uint32_t>(obj, 0) = 0x82030040;
-    for (int32_t i = 0; i < Field<uint16_t>(obj, 0x28); ++i) {
-        void* element = GuestPointer(static_cast<uint32_t*>(GuestPointer(Field<uint32_t>(obj, 0x24)))[i]);
-        if (element != nullptr) {
-            using DestroyFn = void (*)(void* self, int32_t deleteFlag);
-            GuestVirtual<DestroyFn>(element, 0)(element, 1);
-        }
-    }
-    rage_free(GuestPointer(Field<uint32_t>(obj, 0x24)));
-    Field<uint32_t>(obj, 0x24) = 0;
-    Field<uint16_t>(obj, 0x28) = 0;
-    Field<uint16_t>(obj, 0x2A) = 0;
-    Field<uint32_t>(obj, 0) = 0x820276C4;
-}

@@ -14,7 +14,9 @@
 #include "pong_hit_timing.hpp"
 
 #include "game/creature/pong_creature.hpp"
+#include "game/creature/fx_hair.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/fx_body_springs.hpp"
 #include "graphics/fx_strings.hpp"
@@ -37,7 +39,6 @@ extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
 extern void*    lbl_8271A398;              // @ 0x8271A398  settings of the effects
 extern void*    g_charViewData_ptr;        // @ 0x8271A2F0
-extern void*    g_pLevelDataManager;       // @ 0x8271A310
 extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
 extern void*    lbl_8260639C;              // @ 0x8260639C  network coordinator
@@ -53,8 +54,6 @@ extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* col
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
 // Not decompiled.
-extern void phBoundCapsule_F260_g(void* hair);                     // @ 0x820FF260
-extern void game_BC38(void* levelData, bool isFarSide);            // @ 0x821DBC38
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE000
 
 namespace {
@@ -352,12 +351,11 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
 
     if (player->m_pStrings)
         player->m_pStrings->Update(g_cm_frameTime);
-    const pongPartList* const hair = static_cast<const pongPartList*>(player->m_pHair);
-    const bool hasHair = hair && g_optionNoPonytail[1] == nullptr;
+    const bool hasHair = player->m_pHair && g_optionNoPonytail[1] == nullptr;
     const bool hasAccessories = player->m_accessoryCount != 0;
     if (hasHair) {
-        for (int32_t i = 0; i < hair->m_partCount; ++i)
-            phBoundCapsule_F260_g(GuestPtr<void>(GuestPtr<uint32_t>(hair->m_pParts)[i]));
+        for (fxHair* hair : player->m_pHair->m_hairs)
+            hair->Update();
     }
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
         GuestPtr<fxBoneSpringAnim>(player->m_pAccessories[i])->Update();
@@ -482,10 +480,11 @@ void pongPlayer_E038(pongPlayer* player) {
     }
     player->m_unk1968 = ClampToRange(value, 0.0f, 1.0f);
 
-    const bool isFarSide = pongPlayer_IsOnFarSide(player);
-    const int32_t level = FieldAt<uint8_t>(g_pShell, 0x240) ? FieldAt<int32_t>(g_pLevelDataManager, 0x20)
-                                                            : FieldAt<int32_t>(g_pLevelMgr, 0x14);
-    game_BC38(xmlNodeStruct_GetChild(g_pLevelDataManager, level < 0 ? 0 : level), isFarSide);
+    const int lightGroup =
+        pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
+    const int32_t level =
+        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : FieldAt<int32_t>(g_pLevelMgr, 0x14);
+    g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_unk1968);
 }
 
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */

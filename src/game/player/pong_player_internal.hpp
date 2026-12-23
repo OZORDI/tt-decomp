@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "game/table_dims.hpp"
 #include "physics/ph_field_access.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
@@ -108,29 +109,7 @@ struct pongMatchSlots {
     pongSyncByte* TrackedColumns(int slot);
 };
 
-// Table dimensions: the object at *0x8271A304.
-struct pongTableDims {
-    uint8_t _pad00[16];            // +0x00
-    float   m_extentX;             // +0x10  scaled by the factors below to give corner X
-    float   m_surfaceY;            // +0x14  corner Y
-    float   m_extentZ;             // +0x18  Z ranges are fractions of half of this
-    uint8_t _pad1C[4];             // +0x1C
-    float   m_defaultZone[3];      // +0x20  {x scale, z scale, z scale}
-    float   m_zoneA[3];            // +0x2C
-    float   m_zoneB[3];            // +0x38
-
-    void GetZoneCorners(uint8_t side, vec3* outCornerA, vec3* outCornerB,
-                        uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
-};
-
 constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
-
-// Parts of a player such as hair (pongPlayer +0x1800).
-struct pongPartList {
-    uint8_t  _pad00[0x24];   // +0x00
-    uint32_t m_pParts;       // +0x24  guest array of guest pointers
-    uint16_t m_partCount;    // +0x28
-};
 
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.

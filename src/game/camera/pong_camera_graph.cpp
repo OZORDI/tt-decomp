@@ -35,7 +35,7 @@ extern uint32_t g_phFrameIndex;          // @ 0x826065DC
 extern int32_t lbl_825C9A2C;             // @ 0x825C9A2C  network mode, -1 without a network
 }
 
-extern void* g_pReplayMgr;               // @ 0x8271A2EC  replayData
+extern void* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
@@ -59,8 +59,8 @@ constexpr float kReplaySpeedFactor = 0.8f;
 constexpr float kDegreesToRadians = 0.017453292f;
 constexpr replaySpeedEnvelope kDefaultEnvelope = {0.5f, 0.0f, 20.0f, 1.0f, 1.0f, 2.0f, 1.0f};
 
-replayData* GetReplay() {
-    return static_cast<replayData*>(g_pReplayMgr);
+gdReplayMgr* GetReplay() {
+    return static_cast<gdReplayMgr*>(g_pReplayMgr);
 }
 
 pongCameraMgr* GetCameraManager() {
@@ -306,7 +306,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
         }
 
         CheckView(pPattern, dest, pGovernor);
-        void* const pTimeline = GetReplay()->m_pTimeline;
+        gdTimeline* const pTimeline = GetReplay()->m_pTimeline;
         bool isMet = pPattern->Test(&query, pTimeline);
         if (dest.m_pAndCondition != nullptr) {
             isMet = isMet && FindPattern(dest.m_pAndCondition, dest)->Test(&query, pTimeline);
@@ -328,7 +328,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
 void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     const pongCameraState* pState = this;
     const gdCameraInst* pNode = pState->GetCurrentNode();
-    replayData* const pReplay = GetReplay();
+    gdReplayMgr* const pReplay = GetReplay();
     while (!pNode->m_isShot) {
         const gdEnvelope* const pEnvelope = pNode->m_pDef->m_pEnvelope;
         if (g_optionNoReplayTimeWarp[1] == nullptr && pEnvelope != nullptr) {
@@ -435,7 +435,7 @@ void pongCamGovernor::Restart() {
 
 /** pongCamGovernor::StartCurrentShot @ 0x82168CB0 | size: 0x88 */
 void pongCamGovernor::StartCurrentShot() {
-    replayData* const pReplay = GetReplay();
+    gdReplayMgr* const pReplay = GetReplay();
     if (g_cameraResetFlag != 0) {
         pReplay->m_envelope = kDefaultEnvelope;
         pReplay->m_speed = 1.0f;
@@ -513,7 +513,7 @@ void pongCineCamMgr::UpdateState() {
             break;
 
         case kReplay: {
-            replayData* const pReplay = GetReplay();
+            gdReplayMgr* const pReplay = GetReplay();
             m_pGovernors[kReplayGovernor]->SetTime(GetReplayTime());
             if (m_request == kStop) {
                 m_request = kNoRequest;
@@ -565,18 +565,19 @@ void pongCineCamMgr::UpdateShot() {
     pongCamGovernor* pGovernor;
     if (m_state == kReplay) {
         pGovernor = m_pGovernors[kReplayGovernor];
-        replayData* const pReplay = GetReplay();
+        gdReplayMgr* const pReplay = GetReplay();
         std::memcpy(g_cameraBallPosPrev, g_cameraBallPos, sizeof(g_cameraBallPos));
-        std::memcpy(g_cameraBallPos, &pReplay->m_ballPosition, sizeof(g_cameraBallPos));
+        std::memcpy(g_cameraBallPos, &pReplay->m_ball.m_sample.m_blended, sizeof(g_cameraBallPos));
         g_cameraBallSpeedScale = pGovernor->m_query.window;
         UpdatePaddleHitCount(&pGovernor->m_query);
         UpdateShotMasks(&pGovernor->m_query);
 
         // An event can carry a speed for this part of the replay.
         EventQuery query = pGovernor->m_query;
-        EventFloatProperty speed = {kEventFloatProperty, 1.0f};
-        if (EventTimeline_FindSpeedEvent(pReplay->m_pTimeline, &query, &speed) && speed.value > 0.0f) {
-            pReplay->m_speedFactor = kReplaySpeedFactor / speed.value;
+        gdAttribute speed = {kAttributeSpeed, {}};
+        speed.m_speed = 1.0f;
+        if (pReplay->m_pTimeline->ReadEventInWindow(&query, kEventSwingSpeed, &speed, 1) && speed.m_speed > 0.0f) {
+            pReplay->m_speedFactor = kReplaySpeedFactor / speed.m_speed;
         }
     } else if (m_state == kInlineWaiting || m_state == kInline) {
         pGovernor = m_pGovernors[kInlineGovernor];

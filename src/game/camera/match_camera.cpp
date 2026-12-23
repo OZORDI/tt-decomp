@@ -124,17 +124,6 @@ struct MatchHallView {
     int32_t m_hall;                          // +0x28
 };
 
-/** The end of the recording: the time of the last of these is where the speed curves end. */
-struct ReplayCurvesView {
-    struct Curve {
-        uint8_t m_unk00[4];
-        float   m_time;                      // +0x04
-        uint8_t m_unk08[8];
-    };
-    const Curve* m_pCurves;                  // +0x00
-    uint16_t     m_count;                    // +0x04
-};
-
 constexpr int kHallCount = 20;
 
 /** Where the players change serve in each hall. Only x and y are set. @ 0x825CAD00 */
@@ -150,8 +139,8 @@ struct RootBoneView {
     uint16_t m_index;                        // +0x14
 };
 
-replayData* GetReplay() {
-    return reinterpret_cast<replayData*>(static_cast<uintptr_t>(g_pReplayMgr));
+gdReplayMgr* GetReplay() {
+    return reinterpret_cast<gdReplayMgr*>(static_cast<uintptr_t>(g_pReplayMgr));
 }
 
 const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
@@ -217,13 +206,12 @@ cmVec4 GetSwingTarget(int side) {
 }
 
 /** How long the recording goes on after the moment that is shown, or 0 without a replay. */
-float GetReplayTimeRemaining(const replayData* pReplay) {
-    if (pReplay->m_isPlaying != 1) {
+float GetReplayTimeRemaining(const gdReplayMgr* pReplay) {
+    if (pReplay->m_state != gdReplayMgr::kPlaying) {
         return 0.0f;
     }
-    const ReplayCurvesView* const pCurves = static_cast<const ReplayCurvesView*>(pReplay->m_pSpeedCurves);
-    const bool hasEnd = !pReplay->m_isSpeedCurveSkipped && pCurves != nullptr && pCurves->m_count != 0;
-    return (hasEnd ? pCurves->m_pCurves[pCurves->m_count - 1].m_time : 0.0f) - pReplay->m_time;
+    const float end = pReplay->HasSegments() ? pReplay->GetLastSegment().m_end : 0.0f;
+    return end - pReplay->m_time;
 }
 
 bool IsAnimated(int32_t camType) {
@@ -481,7 +469,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
 
         const int first = GetFirstPlayer();
         const int second = first == 0;
-        replayData* const pReplay = GetReplay();
+        gdReplayMgr* const pReplay = GetReplay();
         if (static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->m_state == pongCineCamMgr::kReplay &&
             pReplay->IsReady()) {
             pReplay->GetPlayerPosition(&m_endPositions[0], first, duration);
@@ -796,8 +784,8 @@ void CMtoCSAdapter::Update() {
     setBool(CAM_PARAM_CAMERA_RESET, m_isCameraReset);
     setBool(CAM_PARAM_CINE_CAM_ONESHOT, m_isOneshot);
 
-    const replayData* const pReplay = GetReplay();
-    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_isPlaying == 1 ? util_CBD0(pReplay) : lbl_825CAEB8[20]);
+    const gdReplayMgr* const pReplay = GetReplay();
+    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_state == gdReplayMgr::kPlaying ? util_CBD0(pReplay) : lbl_825CAEB8[20]);
     setFloat(CAM_PARAM_REPLAY_BUFFER_TIME_REMAINING, GetReplayTimeRemaining(pReplay));
     setVector(CAM_PARAM_ANIM_BASE_VECTOR, m_animBaseVector);
     setFloat(CAM_PARAM_ANIM_TIME_OFFSET, m_startTime);

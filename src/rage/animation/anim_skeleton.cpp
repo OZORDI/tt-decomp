@@ -16,6 +16,7 @@ void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           //
 void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 extern "C" void rage_free(void* memory);                  // @ 0x820C00C0
 extern void mfResource_Free(void* object, int mode);  // @ 0x82115B40
+extern void AnimSkeleton_CalcLocalMatrices(void* skeleton);  // for all bones @ 0x8214CAA0
 
 /**
  * AnimSkeletonData_FindBoneIndex @ 0x821D04F0 | size: 0xE4
@@ -246,12 +247,17 @@ void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
     }
 }
 
-/**
- * AnimSkeleton_CalcBoneMatricesFrom @ 0x8214C9C8 (was pongCreatureInst_C9C8_g) | size: 0xD8
- *
- * The bones below one bone follow it in the list, up to the next bone that is
- * not below it.
- */
+/** Index after the last bone below `bone`; the bones below one bone follow it in the list. */
+static int GetBranchEnd(const AnimSkeletonData* data, const AnimBone* bone) {
+    for (const AnimBone* last = &data->m_bones[bone->m_index]; last != nullptr; last = last->m_parent) {
+        if (last->m_nextSibling != nullptr) {
+            return last->m_nextSibling->m_index;
+        }
+    }
+    return data->m_boneCount;
+}
+
+/** AnimSkeleton_CalcBoneMatricesFrom @ 0x8214C9C8 (was pongCreatureInst_C9C8_g) | size: 0xD8 */
 void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
     if (bone->m_parent == nullptr) {
         AnimSkeleton_CalcBoneMatrices(skeleton);
@@ -259,16 +265,27 @@ void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* b
     }
 
     const AnimSkeletonData* const data = skeleton->m_data;
-    int end = data->m_boneCount;
-    for (const AnimBone* last = &data->m_bones[bone->m_index]; last != nullptr; last = last->m_parent) {
-        if (last->m_nextSibling != nullptr) {
-            end = last->m_nextSibling->m_index;
-            break;
-        }
-    }
+    const int end = GetBranchEnd(data, bone);
     for (int i = bone->m_index; i < end; i++) {
         Matrix_Multiply(skeleton->m_boneMatrices[i], skeleton->m_localBones[i].m_matrix,
                         skeleton->m_boneMatrices[data->m_parentIndices[i]]);
+    }
+}
+
+/** AnimSkeleton_CalcLocalMatricesFrom @ 0x8214CC28 (was LocomotionStateAnim_CC28_g) | size: 0x140 */
+void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
+    if (bone->m_parent == nullptr) {
+        AnimSkeleton_CalcLocalMatrices(skeleton);
+        return;
+    }
+
+    const AnimSkeletonData* const data = skeleton->m_data;
+    const int end = GetBranchEnd(data, bone);
+    for (int i = bone->m_index; i < end; i++) {
+        alignas(16) float inverse[16];
+        memcpy(inverse, skeleton->m_boneMatrices[data->m_parentIndices[i]], sizeof(inverse));
+        Matrix_InvertInPlace(inverse);
+        Matrix_Multiply(skeleton->m_localBones[i].m_matrix, skeleton->m_boneMatrices[i], inverse);
     }
 }
 
@@ -538,12 +555,16 @@ int AnimSkeletonData_Release(AnimSkeletonData* data) {
     if (--data->m_refCount != 0) {
         return data->m_refCount;
     }
+    AnimSkeletonData_Delete(data);
+    return 0;
+}
+
+void AnimSkeletonData_Delete(AnimSkeletonData* data) {
     FreeSkeletonData(data);
     if (data->m_boneIdCapacity) {
         rage_free((void*)data->m_boneIds);
     }
     rage_free(data);
-    return 0;
 }
 
 /**

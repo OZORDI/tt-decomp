@@ -49,7 +49,7 @@ struct MatchPlayerPartB {
     uint8_t m_wasTeleported;  // +0xA4
 };
 
-struct MatchPlayerProp;  // see pong_creature.cpp
+class fxHairGroup;
 
 struct MatchPlayer {
     uint8_t           m_pad0000[0x1C4];   // +0x0000
@@ -57,7 +57,7 @@ struct MatchPlayer {
     uint8_t           m_pad01C8[8];       // +0x01C8
     int32_t           m_index;            // +0x01D0
     uint8_t           m_pad01D4[0x162C];  // +0x01D4
-    MatchPlayerProp*  m_unk1800;          // +0x1800
+    fxHairGroup*      m_hair;             // +0x1800
     uint8_t           m_pad1804[0x10];    // +0x1804
     MatchPlayerPart** m_parts;            // +0x1814
     uint16_t          m_partCount;        // +0x1818

@@ -16,6 +16,7 @@
 #include "game/network/pong_net_messages_timing.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_singles_client.hpp"
+#include "rage/network/rl_gamer.hpp"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -28,7 +29,6 @@ extern const uint8_t lbl_825E0A04[];          // @ 0x825E0A04 — SinglesNetwork
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
                    int isReference);
-extern "C" bool xam_9608_g(const void* gamer);           // @ 0x82369608 — true if the gamer can use Live
 void pongLiveManager_StartSession(void* coordinator);   // @ 0x8239FEB0
 
 using rage::netBitBuffer;
@@ -335,13 +335,13 @@ void PongNetGameModeCoordinator::StartNextMatch(bool isHost) {
     LogicNetworkClient* client;
     if (GetGamerRole(GetLocalGamer()) == kRoleSpectator) {
         void* gamer = GetLocalGamer();
-        const int32_t unk21 = GetGamerUnk21(gamer);
+        const int32_t variation = GetGamerVariation(gamer);
         const int32_t character = GetGamerCharacter(gamer);
         void* settings = GetMatchSettings();
         Field<int32_t>(settings, 0x4C) = character;
         Field<int32_t>(settings, 0x64) = character;
-        Field<int32_t>(settings, 0x50) = unk21;
-        Field<int32_t>(settings, 0x68) = unk21;
+        Field<int32_t>(settings, 0x50) = variation;
+        Field<int32_t>(settings, 0x68) = variation;
         SetGamerRole(gamer, kRolePlayer);
         PostEvent(kLeaveSpectatorMode, kEvent40 | kEventPlayer0);
         PostEvent(kGameModeStarted, kEvent40, 0);
@@ -375,7 +375,7 @@ void PongNetGameModeCoordinator::OnNextMatch(NextMatchMessage& message) {
 bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
     switch (event.m_id) {
     case kForfeitMatch: {
-        if (!xam_9608_g(GetLocalGamer()) || IsLocalGamerWatching()) {
+        if (!static_cast<const rage::rlGamer*>(GetLocalGamer())->IsOnline() || IsLocalGamerWatching()) {
             break;
         }
         void* manager = GetSessionManager();
@@ -389,7 +389,7 @@ bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
         break;
     }
     case kStopWatching:
-        if (xam_9608_g(GetLocalGamer()) && IsLocalGamerWatching()) {
+        if (static_cast<const rage::rlGamer*>(GetLocalGamer())->IsOnline() && IsLocalGamerWatching()) {
             QuitSpectating();
         }
         break;

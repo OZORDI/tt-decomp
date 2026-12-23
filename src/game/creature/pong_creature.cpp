@@ -15,13 +15,19 @@
 #include "creature_slots.hpp"
 #include "frag_type.hpp"
 #include "fx_cloth.hpp"
+#include "fx_hair.hpp"
 #include "locomotion_state_internal.hpp"
 #include "look_at_driver.hpp"
 #include "pong_creature_inst.hpp"
+#include "pong_hair_data.hpp"
 #include "pong_mover.hpp"
 
+#include "game/player/pong_player_internal.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_level_view.hpp"
 #include "game/pong_motion_blur.hpp"
+#include "game/pong_reflections.hpp"
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -39,6 +45,7 @@ extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
+extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern uint32_t g_gameBallStatePtr;  // @ 0x8271A2F4  guest address of a pointer to the ball
@@ -59,22 +66,6 @@ extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
-/** What a player has besides the parts of its model; not identified. */
-struct MatchPlayerProp {
-    struct Source {
-        uint8_t m_pad00[0x140];               // +0x00
-        struct Simulation {
-            uint8_t             m_pad00[0x0C];    // +0x00
-            ClothPoints         m_points;         // +0x0C
-        }* m_simulation;                      // +0x140
-    };
-    struct State {
-        Source* m_source;                     // +0x00
-    };
-    uint8_t m_pad00[0x24];                    // +0x00
-    State*  m_state;                          // +0x24
-};
-
 namespace {
 
 constexpr uint32_t kDatBaseVtable = 0x820276C4;
@@ -84,6 +75,18 @@ constexpr uint32_t kCreatureUpdateVtable = 0x82027B08;
 
 constexpr uint32_t kShadowFlags = 0x3F;
 constexpr uint32_t kPrimaryShadowFlag = 0x10000;
+
+// Buckets of the shaders.
+constexpr int kFirstBucket = 4;     // of those that a creature uses
+constexpr int kSortedBucket = 5;
+constexpr int kFirstHairBucket = 6;
+constexpr int kLastHairBucket = 10;
+constexpr int kLastBucketWithoutHairVars = 7;
+
+constexpr int kReflectionLod = 2;
+
+/** The byte +0x240 of g_pShell selects one, as in pongGetCurrentLevelIndex. @ 0x825C9F80 */
+const FXLConstant kSilhouetteColors[2] = {{1.0f, 1.0f, 1.0f, 1.0f}, {0.1f, 0.1f, 0.1f, 1.0f}};
 
 struct RenderObject {
     uint8_t m_pad000[0x128];  // +0x000
@@ -222,6 +225,105 @@ void pongCreature::DrawShadow(bool useThirdLod) {
         *lod, *static_cast<grmShader*>(g_phShadowAtlasSlot),
         *drawable->m_pShaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
+}
+
+/**
+ * pongCreature::Draw @ 0x820C6378 | size: 0x448 [slot 6]
+ *
+ * Draws the parts of the model whose shaders are in a bucket. The first bucket
+ * also hands the creature to the motion blur, and at its end the pose becomes
+ * the one that was drawn last. The matrix is not used.
+ */
+void pongCreature::Draw(const float*, int bucket) {
+    const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
+    const bool isFirst = bucket == kFirstBucket && !reflections.m_bIsDrawing;
+    const auto* matrices = reinterpret_cast<const rage::cmMatrix34*>(m_skinMatrices[g_phFrameCounter]);
+    pongDrawable* const drawable = m_type->m_drawable;
+    if (!drawable) {
+        return;
+    }
+    drawable->SetBoneMatrices(matrices, -1);
+
+    auto* const player = reinterpret_cast<pongPlayer*>(
+        static_cast<const MatchPlayerTable*>(g_pPlayerMgr)->GetPlayer(m_playerIndex));
+    if (isFirst) {
+        uint8_t& isPoseNew = player->m_isPoseNew[g_phFrameCounter];
+        const float (*last)[16] = m_skinMatrices[isPoseNew ? g_phFrameCounter : kLastDrawnMatrices];
+        g_pMotionBlur->AddCharacter(drawable, matrices, reinterpret_cast<const rage::cmMatrix34*>(last),
+                                    m_skeleton->m_boneCount);
+        isPoseNew = 0;
+        m_unkE8 = 1;
+    }
+
+    pongLevel_SetAmbientCube(pongPlayer_IsOnFarSide(player));
+    g_grmMatrixCacheEnabled = true;
+    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+
+    const int32_t oldVariant = g_grmForcedVariant;
+    if (m_drawsSilhouette) {
+        grcLightGroup lights;
+        lights.m_ambient = kSilhouetteColors[static_cast<const uint8_t*>(g_pShell)[0x240] != 0];
+        grcState_SetLightingGroup(lights);
+        g_grmForcedVariant = g_silhouetteVariant;
+    }
+    // The original asks five times, always for the same level, and does not use the answers.
+    for (int i = 0; i < 5; ++i) {
+        drawable->GetBucketMask(0);
+    }
+
+    if (bucket >= kFirstHairBucket && bucket <= kLastHairBucket) {
+        if (!m_drawsSilhouette) {
+            if (bucket > kLastBucketWithoutHairVars) {
+                m_hairData->SetShaderVars(*drawable->m_pShaders);
+            }
+            m_hairData->Draw(*drawable, *matrices, bucket, 0);
+        }
+    } else {
+        if (bucket > kLastBucketWithoutHairVars) {
+            m_hairData->SetShaderVars(*drawable->m_pShaders);
+        }
+        DrawBody(*drawable, *matrices, bucket);
+    }
+
+    if (m_drawsSilhouette) {
+        g_grmForcedVariant = oldVariant;
+    }
+    if (isFirst && m_type->m_drawable) {
+        for (int i = 0; i < m_skeleton->m_boneCount; ++i) {
+            std::memcpy(m_skinMatrices[kLastDrawnMatrices][i], matrices + i, sizeof(m_skinMatrices[0][0]));
+        }
+    }
+    g_grmMatrixCacheEnabled = false;
+}
+
+/** Inlined in Draw. What is not hair, sorted by effect in one of the buckets. */
+void pongCreature::DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const {
+    const bool isReflection = static_cast<const pongReflections*>(g_animState)->m_bIsDrawing;
+    int lod = m_update.m_lodLevel;
+    if (isReflection) {
+        if (!drawable.m_lodGroup.m_pLods[kReflectionLod]) {
+            return;
+        }
+        lod = kReflectionLod;
+    } else if (lod < 0) {
+        return;
+    }
+
+    const bool isSorted = bucket == kSortedBucket && !isReflection;
+    grmShaderSorter* const oldSorter = grmShaderSorter::s_pActive;
+    if (isSorted) {
+        grmShaderSorter::s_pActive = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_pSorter;
+    }
+    drawable.Draw(matrix, bucket, lod, nullptr);
+    if (isSorted) {
+        cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
+        const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+        viewport.SetWorldMatrix(identity, identity);
+        static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_pSorter->Draw();
+        viewport.SetWorldMatrix(identity, identity);
+        grmShaderSorter::s_pActive = oldSorter;
+    }
 }
 
 /**
@@ -386,8 +488,8 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
 
     const MatchPlayer* const player =
         ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
-    if (player->m_unk1800) {
-        RotatePoints(player->m_unk1800->m_state->m_source->m_simulation->m_points, turn);
+    if (player->m_hair) {
+        RotatePoints(player->m_hair->m_hairs[0]->m_simulation->m_points, turn);
     }
 }
 

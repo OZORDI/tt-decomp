@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdio>
 
+#include "game/camera/replay_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
@@ -91,7 +92,6 @@ constexpr int      kFramesPerSecond = 58;   // least number of frames per second
 constexpr int      kResourceHeaderSize = 0x20;
 
 constexpr uint32_t kReplayMode = 0x68CF0;
-constexpr uint32_t kReplayUnk68CF4 = 0x68CF4;
 
 enum MessageId : uint16_t {
     kMsgLoadPlayer      = 0x814,
@@ -662,17 +662,17 @@ void plrPlayerMgr::StartReplay() {
         }
     }
 
-    void* const replay = GuestPtr<void>(g_pReplayMgr);
-    atSingleton_C100_g(replay);
+    gdReplayMgr* const replay = GuestPtr<gdReplayMgr>(g_pReplayMgr);
+    replay->Shutdown();
     if (lbl_825C9A2C == 1) {
-        FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), kReplayUnk68CF4) = 2;
+        replay->m_requestedState = gdReplayMgr::kStopped;
         return;
     }
-    const auto getAnims = [this](int slot) {
+    const auto getSkeleton = [this](int slot) {
         const void* const creature = PlayerOf(m_pPlayers[m_slotPlayers[slot]])->m_pOpponent;
-        return ReadGuestPtr<void>(ReadGuestPtr<void>(creature, 0xA0), 0x1C);
+        return ReadGuestPtr<const AnimSkeletonData>(ReadGuestPtr<void>(creature, 0xA0), 0x1C);
     };
-    xe_BB68(GuestPtr<void>(g_pReplayMgr), getAnims(0), getAnims(1));
+    replay->Init(getSkeleton(0), getSkeleton(1));
 }
 
 /** plrPlayerMgr::SetUpPlayers @ 0x8218AF40 | size: 0x394 (was pongPlayer_AF40) */

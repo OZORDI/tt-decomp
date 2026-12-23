@@ -46,11 +46,6 @@ pongDrawable* GetDrawable(const void* creature) {
     return ReadGuestPtr<pongDrawable>(ReadGuestPtr<void>(creature, 0xA0), 0x14);
 }
 
-/** For two buffered frames: set when the player was put somewhere else. */
-uint8_t* JumpFlags(pongPlayer* player) {
-    return &player->m_unk1E1;
-}
-
 uint8_t ToByte(float value) {
     const float limited = value < 0.0f ? 0.0f : value > 1.0f ? 1.0f : value;
     return static_cast<uint8_t>(static_cast<int32_t>(limited * 255.0f));    // @ 0x82079BE0
@@ -100,7 +95,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
 
     if (!PARAM_nopaddledraw.IsSet() && player->m_pLocoState2 != nullptr) {
         auto* const paddle = static_cast<pongPaddle*>(player->m_pLocoState2);
-        paddle->m_hasJumped[g_phFrameIndex] = JumpFlags(player)[g_phFrameIndex];
+        paddle->m_hasJumped[g_phFrameIndex] = player->m_isPoseNew[g_phFrameIndex];
         paddle->m_sortKey = distance;
         paddle->AddToBuckets(isFrontEnd);
     }
@@ -187,7 +182,7 @@ void pongPlayer_Render(void* renderable, int bucket) {
     }
     player->m_pShaderParams->Apply();
     CallVirtual(static_cast<uint8_t*>(static_cast<void*>(player->m_pOpponent)) + 0x10, 0, bucket);
-    JumpFlags(player)[g_phFrameCounter] = 0;
+    player->m_isPoseNew[g_phFrameCounter] = 0;
 }
 
 /**

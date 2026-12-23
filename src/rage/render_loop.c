@@ -569,8 +569,8 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
     pLoop->m_bUpdateEnabled = 0;
     pLoop->m_bWidescreen    = 0;
     pLoop->m_bPostRenderOn  = 0;
-    pLoop->_pad2[0]         = 0;  /* +493 */
-    pLoop->_pad2[1]         = 0;  /* +494 */
+    pLoop->m_bDialogOpen         = 0;  /* +493 */
+    pLoop->m_bSystemUIOpen         = 0;  /* +494 */
     pLoop->m_bSkipRender    = 0;
 
     /* Load float constants from rdata. */
