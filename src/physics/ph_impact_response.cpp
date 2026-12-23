@@ -106,7 +106,7 @@ bool phImpactList::TestPair(void* /*unused*/, bool /*unusedFlag*/) {
     }
 
     const int first = list.m_firstOfPair;
-    const bool isHit = (phGuestVCall<27, uint32_t>(phGuestPtr(list.m_pBound[0]), &list) & 0xFF) != 0;
+    const bool isHit = phGuestPtr<phBound>(list.m_pBound[0])->FindImpacts(reinterpret_cast<phImpactListLayout*>(&list));
     if (!isHit) {
         return false;
     }

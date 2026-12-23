@@ -126,7 +126,7 @@ private:
                                    const phVec4* margin, int hasFriction);                  // @ 0x823389E8
     void CollideWithRound(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
                           int hasFriction);
-    void CollideOnPathWithBound(void* bound, const phMat44* lastMatrix, const phMat44* matrix,
+    void CollideOnPathWithBound(phBound* bound, const phMat44* lastMatrix, const phMat44* matrix,
                                 const phVec4* keptVelocity, const phVec4* minLengthSq);     // @ 0x82337360
     void MoveToHit(const phMat44* matrix, const phVec4* position, const phVec4* fraction, const phSegment* path,
                    phVec4* positions, int vertex);                                          // @ 0x82337180

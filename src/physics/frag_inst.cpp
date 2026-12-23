@@ -31,10 +31,6 @@ void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
-void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);  // @ 0x8228E888 (was util_E888)  fits the box
-float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices,
-                                  const phVec4* centre);                                  // @ 0x8228ECB0  radius
-void  phBoundComposite_MakeSymmetric(phBoundCompositeLayout* composite);  // @ 0x8228F3E0 (was pongCreatureInst_F3E0_v12)  centres the box
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
 void  snListNode_Init(void* reference);                                 // @ 0x82121B00  relocates one pointer
 void  rage_free(void* block);                                           // @ 0x820C00C0
@@ -416,10 +412,10 @@ void fragInst::PoseWasChanged() {
         phBoundCompositeLayout* bound =
             static_cast<phBoundCompositeLayout*>(Bound());
         const float oldRadius = bound->m_radiusAboutCentroid;
-        phBoundComposite_CalculateExtents(bound);
+        bound->FitBox();
         bound->m_radiusAboutCentroid =
-            phBoundComposite_CalcRadius(bound, phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
-        phBoundComposite_MakeSymmetric(bound);
+            bound->CalculateRadius(phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
+        bound->MakeSymmetric();
         if (oldRadius != bound->m_radiusAboutCentroid) {
             Level()->UpdateRadius(m_levelIndex, oldRadius);
         }

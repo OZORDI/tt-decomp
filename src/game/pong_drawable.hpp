@@ -77,7 +77,7 @@ public:
     atArray<grmEdgeModel*> m_edgeModels;                         // +0xC0
     atListedStringMap*     m_pAnimationMap;                      // +0xC8  name to Animation
     atArray<Animation*>    m_animations;                         // +0xCC
-    void*                  m_pBound;                             // +0xD4  the phBound
+    rage::phBound*         m_pBound;                             // +0xD4
     fxCloth*               m_pShirt;                             // +0xD8
     fxCloth*               m_pShorts;                            // +0xDC
     int32_t                m_hairModel;                          // +0xE0  index in the first level of detail; from the section "haircomb"

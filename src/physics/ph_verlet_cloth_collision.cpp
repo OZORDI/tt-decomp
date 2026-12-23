@@ -39,7 +39,7 @@ phVec4 Max0(const phVec4& value) {
     return {Max0(value.x), Max0(value.y), Max0(value.z), Max0(value.w)};
 }
 
-void* BoundOf(const void* instance) {
+phBound* BoundOf(const void* instance) {
     return static_cast<const phInst*>(instance)->Bound();
 }
 
@@ -145,9 +145,8 @@ void phVerletCloth::MoveToHit(const phMat44* matrix, const phVec4* position, con
  * Tests the path of each vertex, as seen from the bound, from now to where it
  * would be after the next step.
  */
-void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatrix, const phMat44* matrix,
+void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMatrix, const phMat44* matrix,
                                            const phVec4* keptVelocity, const phVec4* minLengthSq) {
-    const phBoundLayout* shape = phLayout<phBoundLayout>(bound);
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVec4* lastPositions = phGuestPtr<const phVec4>(m_pLastPositions);
     const int end = RoundUp(m_simulatedCount, 8);
@@ -155,7 +154,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
     phSegment* paths = static_cast<phSegment*>(__builtin_alloca(end * sizeof(phSegment)));
 
     // Paths that are long enough and whose middle is in the sphere of the bound.
-    const float radiusSq = shape->m_radiusAboutCentroid * shape->m_radiusAboutCentroid;
+    const float radiusSq = bound->m_radiusAboutCentroid * bound->m_radiusAboutCentroid;
     int count = 0;
     for (int group = RoundUp(m_firstFree, 8); group < end; group += 8) {
         phSegment groupPaths[8];
@@ -167,7 +166,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
         }
         for (int i = 0; i < 8; i++) {
             const phVec4 path = groupPaths[i].end - groupPaths[i].start;
-            const phVec4 middle = groupPaths[i].start + path * 0.5f - shape->m_centroidOffset;
+            const phVec4 middle = groupPaths[i].start + path * 0.5f - bound->m_centroidOffset;
             vertices[count] = group + i;
             paths[count] = groupPaths[i];
             if (i == 0) {
@@ -184,7 +183,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
     for (int i = first; i < count; i++) {
         alignas(16) phSegmentHit hit;
         phSegmentHit_Reset(&hit);
-        if (vertices[i] < m_simulatedCount && phGuestVCall<19, bool>(bound, &paths[i], &hit, 2.0f)) {
+        if (vertices[i] < m_simulatedCount && bound->TestSegment(&paths[i], &hit, 2.0f)) {
             const phVec4 fraction = phSplat(hit.m_t);
             MoveToHit(matrix, &hit.m_position, &fraction, &paths[i], positions, vertices[i]);
         }
@@ -531,7 +530,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
 void phVerletCloth::CollideWithParts(int hasFriction) {
     const phVec4 margin = phSplat(m_margin);
     const phVec4 slack = phSplat(m_margin - m_thickness);
-    phBoundLayout* bound = static_cast<phBoundLayout*>(BoundOf(phGuestPtr(m_pInst)));
+    phBoundLayout* bound = BoundOf(phGuestPtr(m_pInst));
     m_currentPart = -1;
     if (bound->m_type == PH_BOUND_GEOMETRY || bound->m_type == PH_BOUND_UNK0C) {
         CollideWithGeometry(static_cast<phBoundGeometryLayout*>(bound), &slack, &margin, hasFriction);
@@ -585,7 +584,7 @@ void phVerletCloth::CollideWithInstances(const phClothArray* instances) {
     const int count = instances->m_count;
     for (int i = 0; i < count; i++) {
         const void* instance = phGuestPtr(phGuestPtr<const uint32_t>(instances->m_pElements)[i]);
-        CollideWithRound(static_cast<const phBoundLayout*>(BoundOf(instance)), 0, &slack, &margin, 0);
+        CollideWithRound(BoundOf(instance), 0, &slack, &margin, 0);
     }
 }
 

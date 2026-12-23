@@ -24,14 +24,6 @@ void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsign
                                 unsigned int unused3);
 void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0 (was pongCreatureInst_83B0)  one bone matrix
 
-void  phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices);  // @ 0x8228DF50
-void  phBoundComposite_CalculateCentreOfGravity(void* self);                     // @ 0x8228F098
-void  phBoundComposite_CalculateCentroid(void* self);                            // @ 0x8228F250
-void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
-                                  const phVec4* inertias);                       // @ 0x8228EF10
-void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);      // @ 0x8228E888 (was util_E888)  fits the box
-float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices,
-                                  const phVec4* centre);                                           // @ 0x8228ECB0  radius
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
 extern const float g_identityMatrix[16];                // @ 0x825CB800
@@ -394,17 +386,14 @@ void LoadCommonModel(fragTypeLayout* type, void* tokenizer) {
 
 /** A composite bound with room for the children, and an archetype. */
 void CreateBoundAndArchetype(fragTypeLayout* type) {
-    void* composite = phGuestPtr(phHeap_Allocate(sizeof(phBoundCompositeLayout)));
-    if (composite != nullptr) {
-        phBoundComposite_Constructor(composite);
-    }
+    phBoundComposite* composite = new phBoundComposite;
     type->m_pBound = AddressOf(composite);
 
     type->m_pChildMatrices = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phMat44)));
     for (int i = 0; i < type->m_childCount; i++) {
         phGuestPtr<phMat44>(type->m_pChildMatrices)[i] = DrawableOf(GetChild(type, i))->m_boundMatrix;
     }
-    phBoundComposite_Allocate(composite, type->m_childCount, phGuestPtr<phMat44>(type->m_pChildMatrices));
+    composite->Allocate(type->m_childCount, phGuestPtr<phMat44>(type->m_pChildMatrices));
 
     type->m_pArchetype = AddressOf(new phArchetypeDamp);
     if (g_phBoundRefCounting != 0) {
@@ -541,14 +530,6 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
     }
 }
 
-phVec4 InertiaOf(uint32_t bound, float mass) {
-    // Slot 9 returns a vector: the result pointer comes before `this`.
-    const uint32_t* vtable = phGuestPtr<const uint32_t>(phGuestPtr<const phBoundLayout>(bound)->m_pVtable);
-    typedef const phVec4* (*GetInertia)(phVec4*, void*, float);
-    alignas(16) phVec4 inertia;
-    return *reinterpret_cast<GetInertia>(static_cast<uintptr_t>(vtable[9]))(&inertia, phGuestPtr(bound), mass);
-}
-
 /** Puts the bound of a child into that of the object and gets its inertias. Returns the mass it adds. */
 float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
     const fragTypeChildLayout* child = GetChild(type, index);
@@ -579,9 +560,9 @@ float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
 
     const phVec4& unitInertia = *reinterpret_cast<const phVec4*>(g_phVectorOne);
     phGuestPtr<phVec4>(type->m_pPristineInertias)[index] =
-        bound != 0 ? InertiaOf(bound, child->m_pristineMass) : unitInertia;
+        bound != 0 ? phGuestPtr<const phBound>(bound)->GetInertia(child->m_pristineMass) : unitInertia;
     phGuestPtr<phVec4>(type->m_pDamagedInertias)[index] =
-        damagedBound != 0 ? InertiaOf(damagedBound, child->m_damagedMass) : unitInertia;
+        damagedBound != 0 ? phGuestPtr<const phBound>(damagedBound)->GetInertia(child->m_damagedMass) : unitInertia;
     return bound != 0 ? child->m_pristineMass : 0.0f;
 }
 
@@ -609,16 +590,16 @@ void FinishBound(fragTypeLayout* type, float mass) {
             centre = phTransformPoint(phGuestPtr<const phMat44>(type->m_pChildMatrices)[0], centre);
         }
         composite->m_cgOffset = centre;
-        composite->m_hasCGOffset = 1;
+        composite->m_hasCGOffset = true;
         type->m_rootCGOffset = centre;
         type->m_unk030 = centre;
     } else {
-        phBoundComposite_CalculateCentreOfGravity(composite);
+        composite->CalculateCentreOfGravity();
     }
-    phBoundComposite_CalculateCentroid(composite);
-    phBoundComposite_CalculateExtents(composite);
+    composite->CalculateCentroid();
+    composite->FitBox();
     composite->m_radiusAboutCentroid =
-        phBoundComposite_CalcRadius(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
+        composite->CalculateRadius(phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
 
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
     archetype->SetBound(composite);
@@ -627,8 +608,8 @@ void FinishBound(fragTypeLayout* type, float mass) {
         archetype->m_invMass = 1.0f / mass;
     }
     alignas(16) phVec4 inertia;
-    phBoundComposite_SumInertia(&inertia, phGuestPtr(archetype->m_pBound), 0.0f, nullptr,
-                                phGuestPtr<const phVec4>(type->m_pPristineInertias));
+    phGuestPtr<const phBoundComposite>(archetype->m_pBound)->SumInertia(
+        &inertia, 0.0f, nullptr, phGuestPtr<const phVec4>(type->m_pPristineInertias));
     archetype->SetAngInertia(&inertia.x);
 }
 

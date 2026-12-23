@@ -13,13 +13,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8228F098
-void  phBoundComposite_CalculateCentroid(void* self);                   // @ 0x8228F250
-void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);  // @ 0x8228E888 (was util_E888)  the box and what follows from it
-float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices, const phVec4* centre);  // @ 0x8228ECB0 (was util_ECB0)
-void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
-                                  const phVec4* inertias);              // @ 0x8228EF10
-
 namespace rage {
 
 /** Constructor of a counted pointer to an archetype. @ 0x823D8498 | size: 0x120 (was ke_8498) */
@@ -154,7 +147,7 @@ float CollectParts(fragTypeLayout* type) {
 void SetCentreOfGravity(fragTypeLayout* type) {
     phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
     if ((type->m_flags & fragTypeLayout::kHasTurningChildren) == 0) {
-        phBoundComposite_CalculateCentreOfGravity(composite);
+        composite->CalculateCentreOfGravity();
         return;
     }
     phVec4 centre = phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
@@ -162,7 +155,7 @@ void SetCentreOfGravity(fragTypeLayout* type) {
         centre = phTransformPoint(*phGuestPtr<const phMat44>(type->m_pChildMatrices), centre);
     }
     composite->m_cgOffset = centre;
-    composite->m_hasCGOffset = 1;
+    composite->m_hasCGOffset = true;
     type->m_rootCGOffset = centre;
     type->m_unk030 = centre;
 }
@@ -180,10 +173,10 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
     SetCentreOfGravity(type);
 
     phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
-    phBoundComposite_CalculateCentroid(composite);
-    phBoundComposite_CalculateExtents(composite);
+    composite->CalculateCentroid();
+    composite->FitBox();
     composite->m_radiusAboutCentroid =
-        phBoundComposite_CalcRadius(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
+        composite->CalculateRadius(phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
 
     phArchetypePhys* const archetype = phGuestPtr<phArchetypePhys>(type->m_pArchetype);
     archetype->m_mass = mass;
@@ -191,8 +184,8 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
         archetype->m_invMass = 1.0f / mass;
     }
     alignas(16) phVec4 inertia;
-    phBoundComposite_SumInertia(&inertia, phGuestPtr<void>(archetype->m_pBound), 0.0f, nullptr,
-                                phGuestPtr<const phVec4>(type->m_pPristineInertias));
+    phGuestPtr<const phBoundComposite>(archetype->m_pBound)->SumInertia(
+        &inertia, 0.0f, nullptr, phGuestPtr<const phVec4>(type->m_pPristineInertias));
     archetype->SetAngInertia(&inertia.x);
 }
 

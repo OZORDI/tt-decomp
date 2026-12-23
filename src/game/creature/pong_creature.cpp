@@ -53,7 +53,6 @@ extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 
-
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
@@ -633,9 +632,9 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
 
     instance->PlaceParts();
 
-    void* bound = rage::phInst_GetBound(instance);
-    if (phGuestVCall<2, bool>(bound)) {
-        phGuestVCall<3>(bound, static_cast<const float*>(instance->Matrix()));
+    phBound* bound = rage::phInst_GetBound(instance);
+    if (bound->UpdatesWorldSpace()) {
+        bound->UpdateWorldSpace(&instance->m_matrix);
     }
 }
 

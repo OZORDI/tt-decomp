@@ -15,12 +15,10 @@
 extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-
 using rage::phClothArray;
 using rage::phVerletCloth;
 
-
-static void* GetBound(const rage::phInst* instance) {
+static phBound* GetBound(const rage::phInst* instance) {
     return instance->Bound();
 }
 
@@ -94,12 +92,12 @@ void phClothVerletBehavior_Update(void* self, float timeStep) {
     instance->m_matrix = {
         {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, cloth->m_centre}};
 
-    void* bound = GetBound(instance);
-    *reinterpret_cast<float*>(static_cast<uint8_t*>(bound) + 0x08) = radius;
-    *reinterpret_cast<phVec4*>(static_cast<uint8_t*>(bound) + 0x70) = phSplat(radius);
-    phGuestVCall<37>(bound);  // recalculate extents
+    auto* bound = static_cast<phBoundSphere*>(GetBound(instance));
+    bound->m_radiusAboutCentroid = radius;
+    bound->m_radius = phSplat(radius);
+    bound->CalculateExtents();
     const phVec4 zero = phSplat(0.0f);  // @ 0x82606750
-    phGuestVCall<6, void, const phVec4*>(bound, &zero);  // set centroid offset
+    bound->SetCentroidOffset(&zero);
 
     static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateRadius(instance->m_levelIndex, previousRadius);
 }
@@ -148,9 +146,9 @@ void phClothVerletBehavior_AddContact(void* self, const void* contactPtr) {
 
     uint8_t* colliderObject = phGuestPtr<uint8_t>(collider);
     const uint32_t* colliderInstance = reinterpret_cast<const uint32_t*>(colliderObject + 0x10);
-    phGuestVCall<1, void, int>(GetBound(phGuestPtr<const rage::phInst>(*colliderInstance)), 1);
-    phGuestVCall<3, void, const void*>(GetBound(phGuestPtr<const rage::phInst>(*colliderInstance)),
-                                       colliderObject + 0xA0);
+    GetBound(phGuestPtr<const rage::phInst>(*colliderInstance))->SetUpdatesWorldSpace(true);
+    GetBound(phGuestPtr<const rage::phInst>(*colliderInstance))
+        ->UpdateWorldSpace(reinterpret_cast<const phMat44*>(colliderObject + 0xA0));
 
     Append(&behavior->m_instances, other);
     Append(&behavior->m_colliders, collider);

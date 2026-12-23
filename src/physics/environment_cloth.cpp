@@ -18,7 +18,6 @@ namespace rage {
 void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map);   // @ 0x8233EDD0
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
 }
-void phBoundRef_Construct(void* reference);                                  // @ 0x823D8108
 
 extern uint32_t g_grmWriteFrame;                                             // @ 0x82606348
 
@@ -95,7 +94,7 @@ void* environmentCloth_PlaceResource(void* self) {
     cloth->m_pVtable = kEnvironmentClothVtable;
     clothDrawablePointer_Place(&cloth->m_pDrawable);
     clothBehaviorPointer_Place(&cloth->m_pBehavior);
-    phBoundRef_Construct(&cloth->m_pBound);
+    new (&cloth->m_pBound) phBoundRef;
     clothControllerPointer_Place(&cloth->m_pController);
     clothInstancePointer_Place(&cloth->m_pInstance);
     rage::phArchetypePointer_ResourceConstruct(&cloth->m_pArchetype);

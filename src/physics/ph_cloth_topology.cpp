@@ -795,25 +795,24 @@ void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
     alignas(16) phMat44 matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};  // @ 0x825CB800
     const auto* const inst = phGuestPtr<const rage::phInst>(cloth->m_pInst);
     if (inst != nullptr && inst->m_pArchetype != 0) {
-        void* bound = inst->Bound();
+        phBound* bound = inst->Bound();
         if (bound != nullptr) {
-            if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE) {
-                const phBoundCompositeLayout* const composite = phLayout<phBoundCompositeLayout>(bound);
+            if (bound->m_type == PH_BOUND_COMPOSITE) {
+                const auto* const composite = static_cast<const phBoundComposite*>(bound);
                 matrix = inst->m_matrix;
                 Matrix_PreMultiply(&matrix.row[0].x,
                                    &phGuestPtr<phMat44>(composite->m_pChildMatrices)[cloth->m_part].row[0].x);
-                phGuestVCall<1>(bound, 1);
+                bound->SetUpdatesWorldSpace(true);
                 for (int i = 0; i < cloth->m_collisionParts.m_count; i++) {
                     const int part = Elements<int32_t>(cloth->m_collisionParts)[i];
-                    phGuestVCall<1>(phGuestPtr(phGuestPtr<uint32_t>(composite->m_pChildren)[part]), 1);
+                    composite->GetChild(part)->SetUpdatesWorldSpace(true);
                 }
             }
             bound = inst->Bound();
-            if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
-                bound = phGuestPtr(
-                    phGuestPtr<uint32_t>(phLayout<phBoundCompositeLayout>(bound)->m_pChildren)[cloth->m_part]);
+            if (bound->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
+                bound = static_cast<const phBoundComposite*>(bound)->GetChild(cloth->m_part);
             }
-            phClothMesh_FindPolygons(phVerletCloth_GetMesh(cloth), phLayout<phBoundGeometryLayout>(bound), &matrix);
+            phClothMesh_FindPolygons(phVerletCloth_GetMesh(cloth), static_cast<const phBoundGeometry*>(bound), &matrix);
         }
     }
     cloth->UpdateSphere();
