@@ -324,8 +324,9 @@ public:
     virtual ~grmShaderFactory();                                                                  // [0] @ 0x820F6E60
     virtual grmShader* Create(const char* pTemplateName, int argumentCount, char** ppArguments) = 0;  // [1]
     virtual grmShaderGroup* CreateGroup() = 0;                                                    // [2]
-    virtual grmShaderGroup* LoadGroup(const char* pFileName) = 0;                                 // [3]
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual grmShaderGroup* LoadGroup(rage::fiAsciiTokenizer& tokenizer) = 0;                     // [4]
+    virtual grmShaderGroup* LoadGroup(const char* pFileName) = 0;                                 // [3]
     virtual void PlaceShaders(const grcResourceMap& map, grmShader** ppShaders, int count) = 0;   // [5]
     virtual void PlaceShaderGroup(const grcResourceMap& map, grmShaderGroup*& pGroup) = 0;        // [6]
     virtual void PreloadShaders(const char* pFolder, bool startsAtSecondSlot) = 0;                 // [7]

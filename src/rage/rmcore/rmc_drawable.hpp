@@ -82,9 +82,10 @@ public:
     virtual ~rmcDrawableBase();                                                                 // [0]
     virtual void Delete() { delete this; }                                                      // [1] @ 0x8225B880
 
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
+    virtual bool Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [3]
     /** Loads a *.type file. A given parser is used with the loaders it has, unless registersLoaders. */
     virtual bool Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [2]
-    virtual bool Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [3]
     virtual bool LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser,
                               bool registersLoaders) = 0;                                       // [4]
     virtual void Draw(const rage::cmMatrix34& matrix, uint32_t bucket, int lod,
@@ -94,10 +95,11 @@ public:
     virtual void DrawMemExport(int pass, const AnimSkeleton& skeleton, uint32_t bucket, int lod) {}  // [7]
     /** Whether the sphere around the object may be visible, see cameraViewport::IsSphereVisible. lod gets the level
      *  for its distance, kLodCount - 1 if it is not visible. pDistance may be null. */
-    virtual int IsVisible(const cameraMatrix44& matrix, const cameraViewport& viewport, uint8_t& lod,
-                          float* pDistance) const = 0;                                          // [8]
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual int IsVisible(const rage::cmMatrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
                           float* pDistance) const = 0;                                          // [9]
+    virtual int IsVisible(const cameraMatrix44& matrix, const cameraViewport& viewport, uint8_t& lod,
+                          float* pDistance) const = 0;                                          // [8]
     /** Of a level, or of the next one that has a mask. */
     virtual uint32_t GetBucketMask(int lod) const = 0;                                          // [10]
 
