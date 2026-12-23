@@ -1,37 +1,73 @@
 /**
  * resource_map.hpp - pointers of objects that were loaded as a resource
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * A resource file is an image of finished objects. After loading, a constructor
+ * that takes a ResourceMap runs over each object; it sets the vtable, turns the
+ * saved pointers into real ones and keeps the other values.
  */
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 #include <new>
+#include <vector>
+
+extern "C" void* KeTlsGetValue(uint32_t dwTlsIndex);  // @ 0x8258621C
+extern "C" uint32_t KeTlsAlloc();                     // @ 0x8258623C
+extern "C" uint32_t g_currentResourceMapSlot;         // @ 0x825F5AA8  0 = not allocated yet
 
 namespace rage {
 
-/** Says where the segments of a resource were loaded. Only the part that is used here. */
+/** Says where the segments of a resource were loaded. The part of datResource that is used so far. */
 struct ResourceMap {
-    uint32_t m_unk00;
+    uint32_t m_begin;        // +0x00  where the resource is now
     uint32_t m_fileBase;     // +0x04  address the file was saved for
-    uint32_t m_offsets[17];  // +0x08  per segment: what to add to an address; the number of segments is not certain
+    uint32_t m_offsets[16];  // +0x08  per segment: what to add to an address
+    uint32_t m_size;         // +0x48
     uint32_t m_segmentSize;  // +0x4C
+
+    /** The resource that this thread is loading, or null. */
+    static const ResourceMap* GetCurrent() {
+        if (g_currentResourceMapSlot == 0) {
+            g_currentResourceMapSlot = KeTlsAlloc();
+        }
+        return static_cast<const ResourceMap*>(KeTlsGetValue(g_currentResourceMapSlot));
+    }
+
+    bool Contains(const void* pointer) const {
+        const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
+        return address >= m_begin && address <= m_begin + m_size;
+    }
+
+    /** Whether a pointer is a part of the resource that this thread is loading, and not null. */
+    template <class T>
+    static bool IsLoading(T* const& pointer) {
+        return GetCurrent() != nullptr && pointer != nullptr && GetCurrent()->Contains(&pointer);
+    }
+
+    uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
+
+    /** Turns the saved address in a pointer into the one where the object is now. */
+    template <class T>
+    void Fixup(T*& pointer) const {
+        if (pointer != nullptr) {
+            const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
+            pointer = reinterpret_cast<T*>(static_cast<uintptr_t>(address + GetOffset(address)));
+        }
+    }
 };
 static_assert(sizeof(ResourceMap) == 0x50, "ResourceMap");
 
-/** Turns the saved address in a pointer into the one where the object is now. */
 template <typename T>
 void Relocate(T*& pointer, const ResourceMap& map) {
-    if (pointer != nullptr) {
-        const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-        const uint32_t segment = (address - map.m_fileBase) / map.m_segmentSize;
-        pointer = reinterpret_cast<T*>(static_cast<uintptr_t>(address + map.m_offsets[segment]));
-    }
+    map.Fixup(pointer);
 }
 
 /** The same for a pointer that is declared as its 32-bit address. */
 inline void Relocate(uint32_t& address, const ResourceMap& map) {
     if (address != 0) {
-        address += map.m_offsets[(address - map.m_fileBase) / map.m_segmentSize];
+        address += map.GetOffset(address);
     }
 }
 
@@ -42,6 +78,41 @@ void RelocateObject(T*& pointer, const ResourceMap& map) {
     if (pointer != nullptr) {
         new (pointer) T(map);
     }
+}
+
+/**
+ * The vector that was saved at the place of `saved`; to be used as the
+ * initialiser of that same member. The original's vector, like that of the
+ * port, consists of the pointers to begin, end and end of the storage.
+ */
+template <typename T>
+std::vector<T> RestoreVector(const std::vector<T>& saved, const ResourceMap& map) {
+    static_assert(sizeof(std::vector<T>) == 3 * sizeof(T*), "std::vector");
+    T* pointers[3];
+    std::memcpy(static_cast<void*>(pointers), static_cast<const void*>(&saved), sizeof(pointers));
+    for (T*& pointer : pointers) {
+        Relocate(pointer, map);
+    }
+    std::vector<T> result;
+    std::memcpy(static_cast<void*>(&result), static_cast<const void*>(pointers), sizeof(pointers));
+    return result;
+}
+
+}  // namespace rage
+
+/**
+ * Constructor of a pointer that can be a part of a resource (rage's name for
+ * the class is not known). Such a pointer is relocated through the map of the
+ * current thread; one that is not in the resource being loaded becomes null.
+ * The name is wrong but used in many places. @ 0x82121B00
+ */
+void snListNode_Init(void* pointerField);
+
+namespace rage {
+
+template <typename T>
+void RelocateOrClear(T*& pointer) {
+    snListNode_Init(&pointer);
 }
 
 }  // namespace rage

@@ -107,6 +107,7 @@ set(SOURCES
     src/rage/data/par_xml_types.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
+    src/rage/data/resource_map.cpp
     src/rage/data/xml_node.cpp
     src/rage/memory/rage_memory.cpp
     src/rage/memory/array_alloc.cpp

@@ -98,15 +98,3 @@ int GetPlayerID(void* message, uint32_t /*reportError*/) {
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError) {
     return GetPlayerID(message, reportError);
 }
-
-/**
- * snListNode_Init @ 0x82121B00 | size: 0xF4
- *
- * Constructs a 32-bit pointer field: null, or relocated when the object is
- * being placed inside a resource that the current thread is loading. Resource
- * loading keeps that state in thread-local storage and does not exist in the
- * port, so only the first case is covered here.
- */
-void snListNode_Init(void* pointerField) {
-    *static_cast<uint32_t*>(pointerField) = 0;
-}

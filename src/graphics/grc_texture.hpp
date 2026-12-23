@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "graphics/d3d_device.hpp"
+#include "rage/data/resource_map.hpp"
 
 /** Settings of one texture in a .textune file. */
 struct grcTextureTune {
@@ -81,46 +82,8 @@ struct grcTextureLock {
     uint32_t  m_layer;          // +0x1C
 };
 
-extern "C" void* KeTlsGetValue(uint32_t dwTlsIndex);         // @ 0x8258621C
-extern "C" uint32_t KeTlsAlloc();                            // @ 0x8258623C
-extern "C" uint32_t g_currentResourceMapSlot;                // @ 0x825F5AA8  0 = not allocated yet
-
-/** Moves pointers when a resource is loaded. The part of datResource that the graphics code uses. */
-struct grcResourceMap {
-    uint32_t m_begin;        // +0x00
-    uint32_t m_fileBase;     // +0x04  address the file was saved for
-    uint32_t m_offsets[16];  // +0x08  per segment: what to add to a pointer
-    uint32_t m_size;         // +0x48
-    uint32_t m_segmentSize;  // +0x4C
-
-    /** The resource that this thread is loading, or null. */
-    static const grcResourceMap* GetCurrent() {
-        if (g_currentResourceMapSlot == 0) {
-            g_currentResourceMapSlot = KeTlsAlloc();
-        }
-        return static_cast<const grcResourceMap*>(KeTlsGetValue(g_currentResourceMapSlot));
-    }
-
-    bool Contains(const void* pointer) const {
-        const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-        return address >= m_begin && address <= m_begin + m_size;
-    }
-
-    /** Whether a pointer is a part of the resource that this thread is loading, and not null. */
-    template <class T>
-    static bool IsLoading(T* const& pointer) {
-        return GetCurrent() != nullptr && pointer != nullptr && GetCurrent()->Contains(&pointer);
-    }
-
-    uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
-    template <class T>
-    void Fixup(T*& pointer) const {
-        if (pointer != nullptr) {
-            const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-            pointer = reinterpret_cast<T*>(static_cast<uintptr_t>(address + GetOffset(address)));
-        }
-    }
-};
+/** Moves pointers when a resource is loaded. */
+using grcResourceMap = rage::ResourceMap;
 
 /** Follows the fields of a structure while a file for the other byte order is written. */
 struct grcStructDeclaration {
