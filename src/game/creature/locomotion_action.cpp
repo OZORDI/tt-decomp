@@ -499,7 +499,7 @@ void LocomotionController::UpdateMove(const ActionUpdate& update) {
         next = kLocomotionStopWrong;
         FindTransition(m_action, kLocomotionStopWrong, m_blender.m_state->GetProgress(), m_blender.m_phase, &place);
     }
-    if (!(place > 0.0f)) {
+    if (!(place >= 0.0f)) {
         return;
     }
     const float time = Settings().GetTransitionTime(m_action, next);

@@ -590,7 +590,6 @@ set(SOURCES
     src/anim/pcr_anim_blenders.cpp
     src/anim/locomotion.cpp
     src/anim/clip_player.cpp
-    src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
     src/anim/pcr_anim_events_resource.cpp
     src/anim/pong_blend_shape_controller.cpp

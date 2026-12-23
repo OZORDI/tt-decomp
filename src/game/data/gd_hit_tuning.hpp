@@ -33,9 +33,12 @@ public:
     void Load();                                    // @ 0x821D9D90
 };
 
-/** An area or an obstacle for the motion of a player.  [vtable @ 0x8203E9BC], see CourtRegion for the tests */
+/**
+ * A rounded rectangle on the ground for the motion of a player: an area to stay in or an obstacle to stay
+ * out of. All its children must agree as well.  [vtable @ 0x8203E9BC]
+ */
 struct gdMotionRange : public xmlDataNode {
-    bool m_passIfInside = true;                     // +0x10  "PassIfInside"
+    bool m_passIfInside = true;                     // +0x10  "PassIfInside", false for an obstacle
     float m_radius = 0.0f;                          // +0x14  "Radius"
     float m_posX = 0.0f;                            // +0x18  "PosX"
     float m_posZ = 0.0f;                            // +0x1C  "PosZ"
@@ -50,6 +53,11 @@ struct gdMotionRange : public xmlDataNode {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DA118
     void RegisterFields() override;                 // [21] @ 0x821DA160
     const char* GetTypeName() const override { return "gdMotionRange"; }      // [22] @ 0x821DA068
+
+    /** True if a point is allowed by this range and everything below it. @ 0x821DA2A0 */
+    bool IsPointAllowed(float x, float z) const;
+    /** True if a point is at least m_radius away from the rectangle. @ 0x821DA3C8 */
+    bool IsPointClear(float x, float z) const;
 };
 
 /** rage::atSingleton<gdMotionRangeMgr>, object at *0x8271A30C  [vtable @ 0x8203CF80], 0x18 bytes */
