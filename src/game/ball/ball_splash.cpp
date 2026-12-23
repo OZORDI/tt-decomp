@@ -33,7 +33,6 @@ extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is b
 extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
 extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
-extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);    // @ 0x8220E1B0
 extern "C" void grcState_SetTexture(int group, int stage, void* texture);               // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
 extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
@@ -72,8 +71,7 @@ gdBallPredictData* BallPrediction() {
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isServe = (FieldAt<uint16_t>(shot, 0xC6) & 0x1000) != 0;
-    return gdSpin_GetRevolutions(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), shot->GetSpinDirection(),
-                                 shot->m_swingType, isServe) * kFullTurn;
+    return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
 }
 
 /** Turn of a mark for a ball that turns with `speed` around the vertical axis. */

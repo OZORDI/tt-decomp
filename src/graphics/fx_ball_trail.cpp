@@ -35,7 +35,6 @@ extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint8_t  lbl_825C5EC8[];                    // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
-extern float   gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);    // @ 0x8220E1B0
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
 extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
@@ -414,7 +413,7 @@ void fxBallTrail::OnAdded() {
         return;
     }
     const uint32_t direction = ShotEntry(g_currentInputSlot)->GetSpinDirection();
-    if (gdSpin_GetRevolutions(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), direction, 0, false) * kFullTurn <= 0.0f)
+    if (g_pCharDataMgr->m_pLimits->GetRevolutions(direction, 0, false) * kFullTurn <= 0.0f)
         return;    // keeps the colors of an earlier frame
     const auto* const data = static_cast<const fxBallTrailData*>(m_pData);
     const float* const color = data->GetSpinColor(pongShot_GetSpinOctant(&firstSpin, &firstVelocity));

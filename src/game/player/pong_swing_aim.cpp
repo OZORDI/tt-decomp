@@ -78,13 +78,13 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
         return;
     }
 
-    const void* tuning = ReadGuestPtr<void>(g_pCharDataMgr, 0x14);
+    const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     float rate;
     switch (shot->m_swingType) {
-    case 10: rate = FieldAt<float>(tuning, 0x54); break;
+    case 10: rate = limits->m_tgtApproachRateMaxITZ; break;
     case 9:
-    case 8:  rate = FieldAt<float>(tuning, 0x50); break;
-    default: rate = FieldAt<float>(tuning, 0x4C); break;
+    case 8:  rate = limits->m_tgtApproachRateITZ; break;
+    default: rate = limits->m_tgtApproachRate; break;
     }
     rate *= speed;
 
@@ -185,9 +185,11 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
     pongPlayer* const owner = m_pOwner;
     const int32_t slot = owner->m_inputSlotIdx;
     const int32_t swingType = shot->m_swingType;
-    const void* stats = ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, slot), 0x28);
+    const gdPlyrAttr* const attributes =
+        static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pAttributes;
     const float resistance = owner->m_unk1848
-        * FieldAt<float>(stats, swingType == 10 ? 0x58 : swingType == 9 || swingType == 8 ? 0x3C : 0x20);
+        * (swingType == 10 ? attributes->m_accuracyMaxITZ
+           : swingType == 9 || swingType == 8 ? attributes->m_accuracyITZ : attributes->m_accuracy);
 
     if (!owner->m_unk196C || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
         const vec3 target = ShotEntry(slot)->m_worldTargetPos;

@@ -79,14 +79,6 @@ enum MessageId : uint16_t {
 
 const char* const kCharacterFolders[] = { "$/resource/characters", "$/resource/charlowres" };  // @ 0x8202D98C
 
-/** Of a character: its body, and the memory for each level of detail. */
-struct CharacterData {
-    uint8_t   m_unk00[0x2C];
-    gdCrData* m_pBody;          // +0x2C
-    uint8_t   m_unk30[0x30];
-    uint32_t  m_modelVersions[2];  // +0x60  by level of detail
-};
-
 /** Beginning of a loaded resource file. */
 struct ResourceHeader {
     uint8_t  m_unk00[8];
@@ -98,12 +90,8 @@ pongPlayer* PlayerOf(PlayerView* view) {
     return reinterpret_cast<pongPlayer*>(view);
 }
 
-CharacterData* GetCharacter(int character) {
-    return ReadGuestPtr<CharacterData>(ReadGuestPtr<void>(g_pCharDataMgr, 0x18), 4 * character);
-}
-
-int32_t GetCharacterCount() {
-    return FieldAt<int32_t>(g_pCharDataMgr, 0x1C);
+gdCharData* GetCharacter(int character) {
+    return g_pCharDataMgr->m_ppCharacters[character];
 }
 
 bool IsReplay() {
@@ -582,9 +570,9 @@ void plrPlayerMgr::SetUpPlayers() {
 // ── Loading ─────────────────────────────────────────────────────────────────
 
 static void LoadAll(plrPlayerMgr* manager, int lod) {
-    const int32_t characterCount = GetCharacterCount();
+    const int32_t characterCount = g_pCharDataMgr->m_count;
     for (int character = 0; character < characterCount; ++character) {
-        const int32_t variationCount = FieldAt<int32_t>(GetCharacter(character)->m_pBody, 0x38);
+        const int32_t variationCount = GetCharacter(character)->m_pCreature->m_variationCount;
         for (int variation = 0; variation < variationCount; ++variation) {
             manager->RequestPlayerLoad(0, character, variation, lod, true);
         }
@@ -691,17 +679,15 @@ void plrPlayerMgr::SetLoading(int slot, bool isLoading) {
 
 /** plrPlayerMgr::StartLoad @ 0x8218A948 | size: 0x204 (was pg_A948) */
 void plrPlayerMgr::StartLoad(int slot, int character, int variation, int lod) {
-    constexpr int kVariationsPerLod = 5;
-    CharacterData* const data = GetCharacter(character);
-    const char* const* const names = &FieldAt<const char*>(data->m_pBody, 0x10);
-    const char* const fileName = names[lod * kVariationsPerLod + variation];
+    gdCharData* const data = GetCharacter(character);
+    const char* const fileName = data->m_pCreature->m_modelNames[lod][variation];
     CharacterStream& stream = Stream(slot, lod);
     m_pPlayers[m_slotPlayers[slot]] = nullptr;
     stream.m_pPlayer = nullptr;
     stream.m_bReady  = 0;
 
     fiAssetManager_PushFolder(&g_assetManager, "$/characters");
-    const uint32_t version = assetVersions_GetCharacterVersion(names[0], lod);
+    const uint32_t version = assetVersions_GetCharacterVersion(data->m_pCreature->m_modelNames[0][0], lod);
     if (stream.m_character == character && stream.m_variation == variation) {
         nop_8240E6D0("already loaded character for player %d: %s", slot, fileName);
         PostLoaded(slot, stream.m_character);
@@ -789,9 +775,9 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
         return;
     }
     const AnimSkeleton* const skeleton = creature->m_skeleton;
-    const CharacterData* const character = GetCharacter(stream.m_character);
-    if (skeleton != nullptr && character != nullptr && character->m_pBody != nullptr) {
-        character->m_pBody->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
+    const gdCharData* const character = GetCharacter(stream.m_character);
+    if (skeleton != nullptr && character != nullptr && character->m_pCreature != nullptr) {
+        character->m_pCreature->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
                                            skeleton, stream.m_variation);
     }
 }

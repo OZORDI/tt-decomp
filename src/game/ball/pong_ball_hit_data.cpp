@@ -212,34 +212,11 @@ float pongBallHitData::Get5938() const {
     }
 }
 
-/**
- * gdSpin_GetRevolutions @ 0x8220E1B0 | size: 0x174 (was util_E1B0)
- *
- * Revolutions per second of a spin at full strength, from the settings at
- * +0x14 of the character data manager. Swings of type 8 and 9 share theirs,
- * and spin along either direction of Y is the same.
- */
-float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe) {
-    const float* const rates = reinterpret_cast<const float*>(static_cast<const uint8_t*>(settings) + 0x10);
-    // Index of the rate for each direction, one row per kind of shot.
-    static const uint8_t kRateIndex[4][4] = {
-        {9, 10, 11, 11},  // serves, +0x34 on
-        {6, 7, 8, 8},     // type 10, +0x28 on
-        {3, 4, 5, 5},     // types 8 and 9, +0x1C on
-        {0, 1, 2, 2},     // other swings, +0x10 on
-    };
-    if (direction > pongBallHitData::SPIN_NEGATIVE_Y)
-        return rates[0];
-    const int row = isServe ? 0 : swingType == 10 ? 1 : swingType == 9 || swingType == 8 ? 2 : 3;
-    return rates[kRateIndex[row][direction]];
-}
-
 /** pongBallHitData::GetAngularVelocity @ 0x821D5010 | size: 0x118 (was pongPlayer_5010_g) */
 void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                          bool alongShot) {
-    const void* settings = g_pCharDataMgr->m_pLimits;
-    const float speed = gdSpin_GetRevolutions(settings, shot->GetSpinDirection(), shot->m_swingType,
-                                               (shot->m_flags & kFlagServe) != 0) * kTwoPi;
+    const float speed = g_pCharDataMgr->m_pLimits->GetRevolutions(
+        shot->GetSpinDirection(), shot->m_swingType, (shot->m_flags & kFlagServe) != 0) * kTwoPi;
     outVelocity->x = spinAxis->x * speed;
     outVelocity->y = spinAxis->y * speed;
     outVelocity->z = spinAxis->z * speed;

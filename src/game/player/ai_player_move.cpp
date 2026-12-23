@@ -8,6 +8,7 @@
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -41,8 +42,7 @@ float SkeletonScale(int32_t slot) {
         character = GetSlotCharacter(slot);
     else
         nop_8240E6D0("PLAYERMANAGER does not exist yet, there is no loaded character!");
-    const uint32_t* characters = ReadGuestPtr<const uint32_t>(g_pCharDataMgr, 0x18);
-    return FieldAt<float>(ReadGuestPtr<void>(GuestPtr<void>(characters[character]), 0x2C), 0xF8);
+    return g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_skelScale;
 }
 
 bool IsReachableHeight(float y) {
