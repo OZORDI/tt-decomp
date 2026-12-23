@@ -62,7 +62,10 @@ void cmBufferedOperator<N>::AllocateState() {
     RenewValue(&m_pOutput, this->m_outputType);
 }
 
-// With several ports, a is the initial value. An operator of one port starts from zero.
+/**
+ * cmBufferedOperator::Start @ 0x82271188 (N = 1), 0x82271468 (N = 2), 0x82278AE0 (N = 3)
+ * With several ports, a is the initial value. An operator of one port starts from zero.
+ */
 template <int N>
 void cmBufferedOperator<N>::Start() {
     if constexpr (N == 1) {
