@@ -389,7 +389,7 @@ void CCalMoviePlayer::PresentNow(int64_t timestamp, int32_t* outMilliseconds) {
  */
 void CCalMoviePlayer::PresentAt(int64_t timestamp) {
     if ((GetPlayFlags() & kCalPlayNoFrameWait) == 0) {
-        int32_t milliseconds = 0;
+        int32_t milliseconds;
         m_pChannel->GetTimeUntil(timestamp, &milliseconds);
         if (milliseconds > 5) {
             Sleep(milliseconds - 5);
