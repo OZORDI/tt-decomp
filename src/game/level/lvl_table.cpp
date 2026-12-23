@@ -186,6 +186,25 @@ lvlTable::lvlTable(const rage::ResourceMap& map) : lvlTable(*this) {
     }
 }
 
+/** lvlTable::FindShaderVars @ 0x82243580 | size: 0x164 (was net_3580) */
+void lvlTable::FindShaderVars() {
+    auto* const archetype = phGuestPtr<rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(m_pInstance), 0x04));
+    archetype->m_typeFlags    = 16;
+    archetype->m_includeFlags = 2;
+
+    grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
+    m_penetrationVar   = shaders.LookupVar("netPenetration");
+    m_centerVar        = shaders.LookupVar("netCenterPoint");
+    m_impactVectorVar  = shaders.LookupVar("netImpactVec");
+    m_impactPointVar   = shaders.LookupVar("netImpactPoint");
+    m_upperLeftVar     = shaders.LookupVar("netUpperLeft");
+    m_lowerRightVar    = shaders.LookupVar("netLowerRight");
+    m_positiveRangeVar = shaders.LookupVar("posImpactRange");
+    m_negativeRangeVar = shaders.LookupVar("negImpactRange");
+    m_sizeVar          = shaders.LookupVar("netSize");
+    m_constraintsVar   = shaders.LookupVar("netConstraints");
+}
+
 /** lvlTable::DeletingDestructor @ 0x82242000 | size: 0x50 */
 lvlTable* lvlTable::DeletingDestructor(uint32_t flags) {
     Destruct();
@@ -373,8 +392,7 @@ void lvlTable::SetShaderVars(float timeStep) {
     const float swing = static_cast<float>(std::sin(static_cast<double>(net.m_swingFrequency * m_timeSinceHit * kPi)));
     m_penetration = m_strength * swing * 60.0f * 3.0f;
 
-    const phDemoObject* const object = phGuestPtr<phDemoObject>(m_pObject);
-    grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(object->m_pDrawable)->m_pShaders;
+    grmShaderGroup& shaders = *phGuestPtr<rmcDrawable>(phGuestPtr<phDemoObject>(m_pObject)->m_pDrawable)->m_pShaders;
     shaders.SetVar(m_penetrationVar, m_penetration);
     shaders.SetVar(m_centerVar, ToConstant(center));
     shaders.SetVar(m_impactVectorVar, ToConstant(m_hitVelocity * timeStep));

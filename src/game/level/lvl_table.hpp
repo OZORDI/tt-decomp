@@ -68,10 +68,7 @@ struct lvlTable : sgPhysicalObjectLayout {
     /** The ball hits the net in this time, or has hit it if the time is negative. @ 0x822436E8 */
     void HitNet(float timeUntilHit, const vec3& position, const vec3& velocity);
 
-    /**
-     * Looks up the parameters of the shader, and sets the collision flags of the archetype.
-     * TODO: not written yet. @ 0x82243580
-     */
+    /** Looks up the parameters of the shader, and sets the collision flags. @ 0x82243580 */
     void FindShaderVars();
 
 private:
