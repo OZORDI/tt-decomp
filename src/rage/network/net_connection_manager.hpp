@@ -90,6 +90,7 @@ public:
     /** vtable @ 0x8206E640 */
     class MessageHandler final : public netMessageFunctor<netAddress> {
     public:
+        MessageHandler() = default;                    // @ 0x823DA620
         ~MessageHandler() override { Unregister(); }   // @ 0x823A9B20
         void Unregister() {
             if (m_pManager != nullptr) {

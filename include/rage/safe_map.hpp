@@ -57,7 +57,8 @@ public:
     SafeMap() = default;
     SafeMap(const SafeMap&) = delete;
     SafeMap& operator=(const SafeMap&) = delete;
-    virtual ~SafeMap() {   // body @ 0x82415B38, deleting destructors @ 0x82415DF0 and 0x82415E50
+    /** vtables 0x820785EC and 0x82078604 (the base class), @ 0x82415DF0 and 0x82415E50, body @ 0x82415B38 */
+    virtual ~SafeMap() {
         while (m_iterators.First() != nullptr) {
             m_iterators.First()->Stop();
         }

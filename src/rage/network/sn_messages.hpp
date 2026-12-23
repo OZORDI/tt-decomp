@@ -52,7 +52,7 @@ struct snConfigReply {
     bool m_isInProgress = false;        // +0x128
 };
 
-/** A guest asks the host to let a gamer join, size 0xB8 */
+/** A guest asks the host to let a gamer join, size 0xB8. Constructor @ 0x823DD3C8 */
 struct snJoinRequest {
     bool Read(netBitBuffer& message);   // inlined in the original
 

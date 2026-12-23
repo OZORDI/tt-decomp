@@ -290,8 +290,6 @@ set(SOURCES
     src/game/data/gd_unlock_data.cpp
     src/game/data/gd_unlock_group.cpp
     src/game/data/gd_unlock_mgr.cpp
-    src/game/data/gd_data_strings.cpp
-    src/game/data/gd_logic_strings.cpp
     src/game/data/gd_asset_data.cpp
     src/game/data/gd_net_data.cpp
     src/game/data/gd_options_data.cpp
@@ -315,12 +313,8 @@ set(SOURCES
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp
     src/game/data/xml_enum_types.cpp
-    src/game/debug_strings.cpp
-    src/game/dialog_strings.cpp
     src/game/dialog/dialog_loader.cpp
     src/game/dialog/dialog_manager.cpp
-    src/game/pong_logos_strings.cpp
-    src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
     src/game/audio/pong_ambience_player.cpp
     src/game/audio/pong_announcer.cpp
@@ -545,9 +539,7 @@ set(SOURCES
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp
     src/game/pong_logos.cpp
-    src/game/match/hsm_log_strings.cpp
     src/game/match/pong_states.cpp
-    src/game/match/match_rtti_strings.cpp
     src/game/match/match_score.cpp
     src/game/match/pong_context.cpp
     src/game/match/pong_dialog.cpp
@@ -575,7 +567,6 @@ set(SOURCES
     src/game/match/singles_match_points.cpp
     src/game/match/singles_match_rally.cpp
     src/game/match/swing_practice.cpp
-    src/rage/rtti_class_strings.cpp
     src/rage/swf_button.cpp
     src/rage/swf_command.cpp
     src/rage/swf_file.cpp
@@ -709,7 +700,6 @@ set(SOURCES
     
     # Graphics
     src/graphics/color.cpp
-    src/graphics/grc_debug_strings.cpp
     src/graphics/fx_amb_anim_set.cpp
     src/graphics/fx_ambient.cpp
     src/graphics/fx_ambient_mgr.cpp
@@ -829,7 +819,6 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
-    src/xam/xe_factories.c
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
 if(NOT MSVC)

@@ -489,7 +489,7 @@ void rlVoice::Update(uint32_t time) {
 void rlVoice::AddHeard(TalkerList& heard, Talker* talker) {
     if (!talker->m_isTalking) {
         talker->m_isTalking = 1;
-        heard.PushBack(talker);
+        heard.PushBack(talker);     // @ 0x8236BED8
     }
 }
 
