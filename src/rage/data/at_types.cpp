@@ -86,8 +86,6 @@ struct HashMap {
     uint16_t   m_entryCount;   // +0x06
 };
 
-HashMap g_hashMap_82617E78;  // @ 0x82617E78 — emptied by atSingleton_Remove
-
 bool StringsEqual(const char* left, const char* right) {
     while (*left != '\0' && *left == *right) {
         ++left;
@@ -215,17 +213,6 @@ void* atHashMap_FindByStringObject(void* table, const char* const* key) {
         }
     }
     return nullptr;
-}
-
-/**
- * atSingleton_Remove @ 0x82151C70 | size: 0x130
- *
- * atHashMap_Clear applied to the global map at 0x82617E78. The argument is
- * not used.
- */
-extern "C" void atSingleton_Remove(void* unused) {
-    (void)unused;
-    ClearHashMap(&g_hashMap_82617E78);
 }
 
 // ── Object and array teardown ───────────────────────────────────────────────

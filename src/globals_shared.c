@@ -227,10 +227,7 @@ void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 // ============================================================================
 
 void* g_pD3DDevice = NULL;       // @ 0x825EB988  the graphics device
-void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
-void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
-void* g_grcTextureDevice = NULL;  // @ 0x825EBA18
 uint32_t g_grcFormatId = 0u;  // @ 0x825E9070
 void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory without a device
 void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary

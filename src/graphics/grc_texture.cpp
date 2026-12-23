@@ -378,7 +378,7 @@ void grcNameMap<T>::Clear() {
 }
 
 // Textures: Lookup @ 0x82151DA0 (0xB4), Insert @ 0x82151E58 (0x198), Rehash @ 0x82152318 (0x128),
-// Clear @ 0x82151C70 (0x130).
+// Clear @ 0x82151C70 (0x130). The program also clears g_textureRegistry when it ends, through 0x825838C8.
 template struct grcNameMap<grcTexture*>;
 // Settings: LookupOrInsert @ 0x82152120 (0x1F8), Rehash @ 0x82152440 (0x128), Clear @ 0x82151FF0 (0x12C).
 // Lookup is inlined in grcTextureFactory::FindTune.
