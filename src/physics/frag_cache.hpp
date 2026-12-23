@@ -24,6 +24,28 @@ struct fragTypeGroupLayout;
 struct fragTypeLayout;
 struct phImpact;
 struct phImpactList;
+struct phImpulseReport;
+
+/** A hit, as fragInst sees it. */
+struct fragCollision {
+    phVec4   m_position;      // +0x00
+    phVec4   m_normal;        // +0x10  towards this instance
+    phVec4   m_velocity;      // +0x20  along the normal, relative to the other instance
+    float    m_speed;         // +0x30
+    float    m_damage;        // +0x34
+    int32_t  m_part;          // +0x38
+    int32_t  m_element;       // +0x3C
+    uint32_t m_pOtherInst;    // +0x40  phInst; may be null
+    int32_t  m_otherPart;     // +0x44
+    int32_t  m_otherElement;  // +0x48
+};
+
+/** A group that would break off, 0xFF for the whole object, and scratch memory. */
+struct fragBreak {
+    uint8_t m_group;            // +0x00
+    uint8_t m_unk01[3];         // +0x01
+    float   m_groupForces[63];  // +0x04  the callers have 0x200 bytes, twice of this
+};
 
 /** rage::fragInst [vtable @ 0x82032D2C, base class phInst]: an instance of an object that can break. */
 struct fragInstLayout {
@@ -41,7 +63,8 @@ struct fragInstLayout {
     uint32_t m_flags;         // +0x50
     uint32_t m_pCacheEntry;   // +0x54
     fragListLinks m_links;    // +0x58  in the list of the type's holder
-    uint8_t  m_unk60[0x10];   // +0x60
+    float    m_damageHealth;  // +0x60  without a cache entry; not above 0 when damaged
+    uint8_t  m_unk64[0x0C];   // +0x64
     phVec4   m_viewCentre;    // +0x70  sphere that is compared with the view
     float    m_viewRadius;    // +0x80
     uint8_t  m_unk84[0x0C];   // +0x84
@@ -79,6 +102,12 @@ struct fragInstLayout {
     void AfterReset();                                                          // [52] @ 0x82121488
     fragSkeletonLayout* GetSkeleton() const;                                    // [53] @ 0x821214E0
     void NoCacheEntryWasFree() const;                                           // [57] @ 0x8211FA00
+
+    // frag_inst_damage.cpp
+    void OnImpulses(phImpulseReport* report);                                   // [26] @ 0x8211DDF8
+    /** Whether it breaks, and after what part of the impulses, one for each part of the bound. */
+    bool WouldBreak(const phVec4* impulses, float* outShare, fragBreak* outBreak);  // [34] @ 0x8211D760
+    void OnCollision(const fragCollision* collision);                           // [56] @ 0x8211E3F0
 
     // frag_inst_break.cpp; a group is given by its address, 0xFF is none
     void  SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,

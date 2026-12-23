@@ -13,6 +13,20 @@ int32_t g_childEventParameter = 0;      // @ 0x825EB2B0
 int32_t g_instEventParameter = 0;       // @ 0x825EB2DC
 int32_t g_otherInstEventParameter = 0;  // @ 0x825EB2E0
 
+int32_t g_hitVelocityEventParameter = 0;      // @ 0x825EB2A4
+int32_t g_hitDamageEventParameter = 0;        // @ 0x825EB2AC
+int32_t g_hitElementEventParameter = 0;       // @ 0x825EB2B4
+int32_t g_hitInstEventParameter = 0;          // @ 0x825EB2B8
+int32_t g_hitNormalEventParameter = 0;        // @ 0x825EB2BC
+int32_t g_hitPositionEventParameter = 0;      // @ 0x825EB2C0
+int32_t g_hitHealthEventParameter = 0;        // @ 0x825EB2C4
+int32_t g_hitPartEventParameter = 0;          // @ 0x825EB2C8
+int32_t g_hitOtherInstEventParameter = 0;     // @ 0x825EB2CC
+int32_t g_hitOtherElementEventParameter = 0;  // @ 0x825EB2D0
+int32_t g_hitSpeedEventParameter = 0;         // @ 0x825EB2D4
+int32_t g_hitOldHealthEventParameter = 0;     // @ 0x825EB2D8
+int32_t g_hitOtherPartEventParameter = 0;     // @ 0x825EB2E4
+
 namespace rage {
 
 namespace {

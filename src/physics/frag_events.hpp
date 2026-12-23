@@ -30,7 +30,22 @@ inline uint32_t* evtPlayer_GetParameter(evtPlayerLayout* player, int32_t number)
 
 // Numbers of the parameters. The names say what the objects here put in.
 extern "C" int32_t g_matrixEventParameter;     // @ 0x825F33C8
+// of a break
 extern "C" int32_t g_positionEventParameter;   // @ 0x825EB2A8
 extern "C" int32_t g_childEventParameter;      // @ 0x825EB2B0
 extern "C" int32_t g_instEventParameter;       // @ 0x825EB2DC  fragInst
 extern "C" int32_t g_otherInstEventParameter;  // @ 0x825EB2E0  phInst
+// of a collision
+extern "C" int32_t g_hitVelocityEventParameter;      // @ 0x825EB2A4
+extern "C" int32_t g_hitDamageEventParameter;        // @ 0x825EB2AC
+extern "C" int32_t g_hitElementEventParameter;       // @ 0x825EB2B4
+extern "C" int32_t g_hitInstEventParameter;          // @ 0x825EB2B8  fragInst
+extern "C" int32_t g_hitNormalEventParameter;        // @ 0x825EB2BC
+extern "C" int32_t g_hitPositionEventParameter;      // @ 0x825EB2C0
+extern "C" int32_t g_hitHealthEventParameter;        // @ 0x825EB2C4  after the hit
+extern "C" int32_t g_hitPartEventParameter;          // @ 0x825EB2C8
+extern "C" int32_t g_hitOtherInstEventParameter;     // @ 0x825EB2CC  phInst
+extern "C" int32_t g_hitOtherElementEventParameter;  // @ 0x825EB2D0
+extern "C" int32_t g_hitSpeedEventParameter;         // @ 0x825EB2D4
+extern "C" int32_t g_hitOldHealthEventParameter;     // @ 0x825EB2D8
+extern "C" int32_t g_hitOtherPartEventParameter;     // @ 0x825EB2E4

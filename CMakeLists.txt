@@ -584,6 +584,7 @@ set(SOURCES
     src/physics/frag_heap.cpp
     src/physics/frag_inst.cpp
     src/physics/frag_inst_break.cpp
+    src/physics/frag_inst_damage.cpp
     src/physics/frag_type_child.cpp
     src/rage/event/evt_player.cpp
     src/rage/spatialdata/spd_shaft.cpp

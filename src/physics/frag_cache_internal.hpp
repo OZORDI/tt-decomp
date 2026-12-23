@@ -12,6 +12,8 @@ int phBound_Release(void* bound, int destroyAtZero);      // @ 0x8228CEE0
 
 extern void* g_creatureManager;                           // @ 0x826063B8  the manager of breakable objects
 
+extern void* g_pFragTuning;                               // @ 0x8271A36C  rage::fragTuning; may be null
+
 /** Whether a bone can turn, and about which axes. Not decompiled yet. @ 0x821184E0 */
 bool util_84E0(const void* bone, bool* x, bool* y, bool* z);
 
@@ -27,6 +29,23 @@ inline bool ManagerUnkFlag() {
     return g_creatureManager != nullptr && FieldAt<uint8_t>(g_creatureManager, 0x309) != 0;
 }
 
+/** Scales for all breakable objects. The name is inferred. */
+struct fragTuning {
+    uint8_t m_unk00[0x10];         // +0x00
+    float   m_forceTransmission;   // +0x10  from a group to the one around it
+    float   m_objectForce;         // +0x14  from an outermost group to the object
+    float   m_breakForce;          // +0x18  on the group that is hit
+    float   m_damage;              // +0x1C
+    uint8_t m_unk20[0x08];         // +0x20
+    float   m_maxCollisionDamage;  // +0x28  1 without tuning, as the next two
+    float   m_minCollisionSpeed;   // +0x2C  a slower collision does no damage
+    float   m_maxCollisionSpeed;   // +0x30  the damage does not grow after it
+};
+
+inline const fragTuning* Tuning() {
+    return static_cast<const fragTuning*>(g_pFragTuning);
+}
+
 inline const fragTypeLayout* GetType(const fragInstLayout* inst) {
     const uint32_t type =
         inst->m_pTypeHolder != 0 ? phGuestPtr<const fragTypeHolderLayout>(inst->m_pTypeHolder)->m_pType : inst->m_pType;
@@ -35,6 +54,19 @@ inline const fragTypeLayout* GetType(const fragInstLayout* inst) {
 
 inline const fragTypeChildLayout* GetChild(const fragTypeLayout* type, int index) {
     return phGuestPtr<const fragTypeChildLayout>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
+}
+
+inline const fragTypeGroupLayout* GetGroup(const fragTypeLayout* type, int index) {
+    return phGuestPtr<const fragTypeGroupLayout>(phGuestPtr<const uint32_t>(type->m_pGroups)[index]);
+}
+
+inline bool IsGroupMissing(const fragState* state, int group) {
+    return phGuestPtr<const BitSetLayout>(state->m_pMissingGroups)->Test(group);
+}
+
+/** Bound of the archetype, a phBoundComposite. */
+inline phBoundCompositeLayout* GetBound(const fragInstLayout* inst) {
+    return phGuestPtr<phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(inst->m_pArchetype), 0xC));
 }
 
 inline void ReleaseBound(uint32_t* bound) {

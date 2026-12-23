@@ -102,20 +102,21 @@ struct fragTypeLayout {
     uint32_t m_pGroups;            // +0x0B0  fragTypeGroup**
     uint32_t m_pChildren;          // +0x0B4  fragTypeChild**
     uint32_t m_pArchetype;         // +0x0B8  of an instance in one piece
-    uint32_t m_unk0BC;             // +0x0BC
+    uint32_t m_pDamagedArchetype;  // +0x0BC  the same after a hit that damaged it
     uint32_t m_pBound;             // +0x0C0  phBoundComposite
     uint32_t m_pPristineInertias;  // +0x0C4  phVec4 per child
     uint32_t m_pDamagedInertias;   // +0x0C8  phVec4 per child
     uint32_t m_pChildMatrices;     // +0x0CC  phMat44 per child; may be null
     uint32_t m_pSelfCollisionA;    // +0x0D0  uint8_t[], groups that can hit each other
     uint32_t m_pSelfCollisionB;    // +0x0D4
-    uint8_t  m_unk0D8[0xD0];       // +0x0D8
+    uint32_t m_pCollisionEvents;   // +0x0D8  evtSetLayout
+    evtPlayerLayout m_collisionPlayer; // +0x0DC
     uint8_t  m_selfCollisionCount; // +0x1A8
     uint8_t  m_unk1A9;             // +0x1A9
     uint8_t  m_groupCount;         // +0x1AA
     uint8_t  m_childCount;         // +0x1AB
     uint8_t  m_rootGroupCount;     // +0x1AC
-    uint8_t  m_damageRegions;      // +0x1AD
+    uint8_t  m_damageRegions;      // +0x1AD  each has its own health; they come first, for the first child
     uint8_t  m_unk1AE;             // +0x1AE
     uint8_t  m_flags;              // +0x1AF
     uint8_t  m_unk1B0[0x0D];       // +0x1B0
@@ -146,6 +147,9 @@ float fragTypeChild_GetBoundMass(const void* unused, const fragDrawableLayout* d
 fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex,  // @ 0x82123760
                                         uint16_t boneIndex);
 void  fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void* shaders);  // @ 0x82123CC8
+
+/** Region of the first child that a point of the object is in, 0 to 15, for types with m_damageRegions. */
+int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point);     // @ 0x821187D8
 
 // ── Groups ──────────────────────────────────────────────────────────────────
 

@@ -17,10 +17,8 @@
 
 #include <float.h>
 
-extern void*   g_creatureManager;  // @ 0x826063B8  the manager of breakable objects
 extern void*   g_phSimulatorPtr;   // @ 0x825F5BD0
 extern void*   lbl_826065E4;       // @ 0x826065E4  the physics level
-extern void*   g_networkStatePtr;  // @ 0x8271A36C  here: scales of forces, may be null
 extern uint8_t lbl_825D4520[];     // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];     // @ 0x825D4544  rage::phRope
 
@@ -46,17 +44,6 @@ const int kGetSkeleton = 53;
 const int kPartsBrokeOff = 58;  // empty in fragInst; gets the instance of the parts
 const int kLevelUpdateInstance = 11;  // of phLevelNew
 
-/** The object at g_networkStatePtr; only what is used here. */
-struct ForceScales {
-    uint8_t m_unk00[0x10];  // +0x00
-    float   m_transmission;  // +0x10  from a group to the one around it
-    float   m_toObject;      // +0x14  from an outermost group to the object
-};
-
-const ForceScales* Scales() {
-    return static_cast<const ForceScales*>(g_networkStatePtr);
-}
-
 /** The function of the manager that is told when parts break off, with its data. */
 struct BreakCallback {
     uint32_t m_unk00[3];   // +0x00
@@ -74,18 +61,6 @@ phLevelNew* Level() {
 
 phSimulator* Simulator() {
     return static_cast<phSimulator*>(g_phSimulatorPtr);
-}
-
-const fragTypeGroupLayout* Group(const fragTypeLayout* type, int index) {
-    return phGuestPtr<const fragTypeGroupLayout>(phGuestPtr<const uint32_t>(type->m_pGroups)[index]);
-}
-
-bool IsGroupMissing(const fragState* state, int group) {
-    return phGuestPtr<const BitSetLayout>(state->m_pMissingGroups)->Test(group);
-}
-
-const phBoundLayout* Bound(const fragInstLayout* inst) {
-    return phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(inst->m_pArchetype), 0xC));
 }
 
 bool HasTwoParts(const fragCacheEntry* entry, const fragTypeLayout* type) {
@@ -114,7 +89,7 @@ void MoveFreely(fragInstLayout* inst) {
 void fragInstLayout::SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
                                  const fragTypeLayout* type) {
     while (true) {
-        const fragTypeGroupLayout* info = Group(type, group);
+        const fragTypeGroupLayout* info = GetGroup(type, group);
         if (levels < 0) {
             force *= info->m_forceTransmissionScaleDown;
         }
@@ -133,8 +108,8 @@ void fragInstLayout::SpreadForce(float force, float* groupForces, const fragStat
             }
         }
         force *= info->m_forceTransmissionScaleUp;
-        if (Scales() != nullptr) {
-            force *= Scales()->m_transmission;
+        if (Tuning() != nullptr) {
+            force *= Tuning()->m_forceTransmission;
         }
         if (info->m_parentGroup == kNoGroup || IsGroupMissing(state, info->m_parentGroup)) {
             return;
@@ -151,16 +126,16 @@ void fragInstLayout::SpreadForce(float force, float* groupForces, const fragStat
  */
 float fragInstLayout::GetForceOnObject(float force, uint8_t group, const fragState* state,
                                        const fragTypeLayout* type) const {
-    const bool hasScales = pongCreatureInst_C9C8_w();
+    const bool hasTuning = fragTuning_IsSet();
     while (true) {
-        const fragTypeGroupLayout* info = Group(type, group);
+        const fragTypeGroupLayout* info = GetGroup(type, group);
         force = info->m_forceTransmissionScaleUp * force;
-        if (hasScales) {
-            force = Scales()->m_transmission * force;
+        if (hasTuning) {
+            force = Tuning()->m_forceTransmission * force;
         }
         group = info->m_parentGroup;
         if (group == kNoGroup) {
-            return Scales() != nullptr ? Scales()->m_toObject * force : force;
+            return Tuning() != nullptr ? Tuning()->m_objectForce * force : force;
         }
         if (IsGroupMissing(state, group)) {
             return 0.0f;
@@ -212,14 +187,14 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     phGuestVCall<kLevelUpdateInstance>(Level(), static_cast<uint32_t>(newEntry->Inst()->m_levelIndex));
 
     const float mass = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->RemoveParts(childBits, groupBits);
-    const float oldRadius = Bound(this)->m_radiusAboutCentroid;
+    const float oldRadius = GetBound(this)->m_radiusAboutCentroid;
     phGuestPtr<fragCacheEntry>(m_pCacheEntry)->SetMass(mass);
-    if (Bound(this)->m_radiusAboutCentroid != oldRadius) {
+    if (GetBound(this)->m_radiusAboutCentroid != oldRadius) {
         Level()->UpdateRadius(m_levelIndex, oldRadius);
     }
     outEntries[1] = m_pCacheEntry;
 
-    PlayBreakEvents(type, Group(type, *group), newEntry->m_pInst);
+    PlayBreakEvents(type, GetGroup(type, *group), newEntry->m_pInst);
 
     entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     if (entry->m_state.m_pConstraints[1] != 0) {
@@ -259,7 +234,7 @@ void fragInstLayout::PlayBreakEvents(const fragTypeLayout* type, const fragTypeG
         }
         if (position.x == FLT_MAX) {
             const fragInstLayout* parts = phGuestPtr<const fragInstLayout>(partInst);
-            position = phTransformPoint(parts->m_matrix, Bound(parts)->m_boxMin);
+            position = phTransformPoint(parts->m_matrix, GetBound(parts)->m_boxMin);
         }
 
         evtPlayerLayout* player = &child->m_breakPlayer;
@@ -369,7 +344,7 @@ int fragInstLayout::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_
             continue;
         }
         const uint8_t part = static_cast<uint8_t>(impact->m_part[side]);
-        const uint8_t child = static_cast<uint8_t>(phBoundComposite_ChildOfPart(Bound(this), part));
+        const uint8_t child = static_cast<uint8_t>(phBoundComposite_ChildOfPart(GetBound(this), part));
         uint32_t owner = newEntry->m_pInst;
         if (!newEntry->m_state.IsMissing(child)) {
             hasImpacts[0] = true;
