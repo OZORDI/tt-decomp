@@ -204,8 +204,8 @@ bool pongHelpTipMgr::Show(int player, int dialogId) {
     dialogRequest request;
     request.m_type = DIALOG_TYPE_POINT_TIP;
     request.m_dialogId = dialogId;
-    request.m_unk10 = 4;
-    request.m_unk14 = 2;
+    request.m_promptText = 4;
+    request.m_buttonCount = 2;
     request.m_callback.m_object = this;
     request.m_callback.m_function = reinterpret_cast<void* const&>(onClosed);
     request.m_callback.m_kind = netCallback::kPlain;

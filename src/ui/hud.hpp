@@ -257,19 +257,24 @@ class hudDialog : public hudFlashBase {
 public:
     hudDialog();                    //     @ 0x82321620
     ~hudDialog() override;          // [0] @ 0x82321798 (body 0x823217E8)
-    void Update() override;         // [2] @ 0x82322090  input and buttons (572 bytes, not lifted)
+    void Update() override;         // [2] @ 0x82322090
     void OnEnter() override;        // [5] @ 0x82321858
 
     // Returns true once the movie reports "iDone" and no further dialog is
     // waiting. When another one is waiting it is entered instead.
     bool PollFinished();            //     @ 0x82322470
 
-    uint8_t m_unk60;                // +0x60
+    enum { kMaxButtons = 3 };
+    bool m_bHasPage;                // +0x60
     uint8_t m_bActive;              // +0x61  cleared by OnEnter; PollFinished asks the movie only when set
     dialogPage m_page;              // +0x64  what to show, filled in from the dialog manager
+    char m_prompts[kMaxButtons][0x40];  // +0x4E4  yes, no, cancel; the movie keeps them
 
 private:
-    void SendRequestToMovie();      //     @ 0x82321A20  not lifted
+    void SendRequestToMovie();      //     @ 0x82321A20
+    void SetPromptTexts();          //     @ 0x82321C60
+    void SetPrompts();              //     @ 0x82321E90
+    void UpdateButtons();           //     @ 0x823222D0
 };
 
 

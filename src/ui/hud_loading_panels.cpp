@@ -84,14 +84,14 @@ void hudLoadingScreen::interactiveTips::ShowTip() {
     // The buttons depend on whether there are tips before and after this one.
     request.m_type = DIALOG_TYPE_HELP_TIP;
     if (g_pHelpTipsManager->FindReviewable(m_tip, 1, false) < 0) {
-        request.m_unk10 = 12;
-        request.m_unk14 = 3;
+        request.m_promptText = 12;
+        request.m_buttonCount = 3;
     } else if (g_pHelpTipsManager->FindReviewable(m_tip, -1, false) < 0) {
-        request.m_unk10 = 11;
-        request.m_unk14 = 2;
+        request.m_promptText = 11;
+        request.m_buttonCount = 2;
     } else {
-        request.m_unk10 = 11;
-        request.m_unk14 = 3;
+        request.m_promptText = 11;
+        request.m_buttonCount = 3;
     }
     g_pDialogManager->Add(request, true, nullptr);
 }

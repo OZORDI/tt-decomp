@@ -401,16 +401,16 @@ void hudPause::ShowHelpTip() {
     request.m_callback.m_object = this;
     request.m_callback.m_function = reinterpret_cast<void* const&>(onClosed);
     request.m_callback.m_kind = netCallback::kPlain;
-    request.m_unk3C = 1;
+    request.m_inputMode = 1;
     if (g_pHelpTipsManager->FindReviewable(m_helpTip, 1, false) < 0) {
-        request.m_unk10 = 12;
-        request.m_unk14 = 3;
+        request.m_promptText = 12;
+        request.m_buttonCount = 3;
     } else if (g_pHelpTipsManager->FindReviewable(m_helpTip, -1, false) < 0) {
-        request.m_unk10 = 11;
-        request.m_unk14 = 2;
+        request.m_promptText = 11;
+        request.m_buttonCount = 2;
     } else {
-        request.m_unk10 = 11;
-        request.m_unk14 = 3;
+        request.m_promptText = 11;
+        request.m_buttonCount = 3;
     }
     g_pDialogManager->Add(request, true, nullptr);
     g_pDialogManager->EnterDialogState();

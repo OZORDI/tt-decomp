@@ -25,15 +25,15 @@ struct dialogRequest {
     int32_t m_priority = 0;         // +0x04  the highest one is shown first
     int32_t m_type = 0;             // +0x08  dialogType, also the number of the title
     int32_t m_dialogId = 0;         // +0x0C  number of the text, an id of a dialogData entry
-    int32_t m_unk10 = 0;            // +0x10
-    int32_t m_unk14 = 1;            // +0x14
+    int32_t m_promptText = 0;       // +0x10  number of the names of the buttons, see hudDialog::SetPromptTexts
+    int32_t m_buttonCount = 1;      // +0x14  1: yes, 2: and no, 3: and cancel
     netCallback m_callback;         // +0x18
-    int32_t m_unk28 = 0;            // +0x28
+    void* m_pCallbackEvent = nullptr;   // +0x28  passed to m_callback
     int32_t m_controller = DIALOG_CONTROLLER_ANY;   // +0x2C
-    int32_t m_unk30 = 0;            // +0x30
-    bool m_unk34 = false;           // +0x34
-    int32_t m_unk38 = 0;            // +0x38
-    int32_t m_unk3C = 0;            // +0x3C
+    int32_t m_extraLines = 0;       // +0x30  more lines than the text of the id has
+    bool m_unk34 = false;           // +0x34  counts in gameLoop::m_nPendingUpdates while the dialog is shown
+    int32_t m_icon = 0;             // +0x38
+    int32_t m_inputMode = 0;        // +0x3C  which buttons it listens to, see hudDialog::UpdateButtons
 };
 
 /** A request with its texts. 0x480 bytes in the original. */
