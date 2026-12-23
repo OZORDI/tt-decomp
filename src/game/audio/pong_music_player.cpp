@@ -14,7 +14,6 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern void* g_pShell;                                   // @ 0x825EAB30
-extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
 namespace {
 

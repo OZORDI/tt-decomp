@@ -24,7 +24,6 @@
 #include "../pong_controls.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <new>
 
 namespace {
 
@@ -112,6 +113,11 @@ const float* AnimDof::GetQuaternion() const {
 // AnimDofVector3
 // ---------------------------------------------------------------------------
 
+/** AnimDofVector3::RestoreInPlace @ 0x8224C7E0 | size: 0x18 [vtable slot 1] */
+void AnimDofVector3::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) AnimDofVector3(map);
+}
+
 /** AnimDofVector3::Clone @ 0x820C46F0 | size: 0xB0 */
 AnimDof* AnimDofVector3::Clone() const {
     return new AnimDofVector3(*this);
@@ -208,6 +214,11 @@ void AnimDofVector3::SetVector(const float* value) {
 // ---------------------------------------------------------------------------
 // AnimDofQuaternion
 // ---------------------------------------------------------------------------
+
+/** AnimDofQuaternion::RestoreInPlace @ 0x8224C7C8 | size: 0x18 [vtable slot 1] */
+void AnimDofQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) AnimDofQuaternion(map);
+}
 
 /** AnimDofQuaternion::Clone @ 0x820C4B20 | size: 0xC8 */
 AnimDof* AnimDofQuaternion::Clone() const {
@@ -332,6 +343,11 @@ void AnimDofQuaternion::SetQuaternion(const float* value) {
 // ---------------------------------------------------------------------------
 // AnimDofFloat
 // ---------------------------------------------------------------------------
+
+/** AnimDofFloat::RestoreInPlace @ 0x8224C7F8 | size: 0x18 [vtable slot 1] */
+void AnimDofFloat::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) AnimDofFloat(map);
+}
 
 /** AnimDofFloat::Clone @ 0x8216EA78 | size: 0xA8 */
 AnimDof* AnimDofFloat::Clone() const {

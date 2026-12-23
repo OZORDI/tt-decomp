@@ -6,15 +6,14 @@
  */
 
 #include "game/char_view.hpp"
+#include "game/data/gd_char_data.hpp"
 
 #include <algorithm>
 
-#include "char_view_types.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 extern "C" void rage_free(void* block);             // @ 0x820C00C0
 
-extern "C" int32_t FindCharacterByName(void* gameData, const char* name);   // @ 0x821D2458
 
 namespace {
 
@@ -87,7 +86,7 @@ void charViewData::PostLoadProperties() {
  * does not mention stay 0.
  */
 void charViewData::PostLoadChildren() {
-    const uint32_t characterCount = GetGameCharacters()->m_characterCount;
+    const uint32_t characterCount = g_pCharDataMgr->m_count;
     m_ppHeights = characterCount != 0 ? new CharacterHeight*[characterCount] : nullptr;
     m_heightCapacity = static_cast<uint16_t>(characterCount);
     for (uint32_t i = 0; i < characterCount; ++i) {
@@ -103,7 +102,7 @@ void charViewData::PostLoadChildren() {
         if (settings->m_name == nullptr) {
             continue;
         }
-        const int32_t character = FindCharacterByName(g_pCharDataMgr, settings->m_name);
+        const int32_t character = g_pCharDataMgr->FindCharacter(settings->m_name);
         if (character >= 0 && character < m_heightCount) {
             m_ppHeights[character]->m_maxHeightOffset = settings->m_maxHeightOffset;
             m_ppHeights[character]->m_farViewHeightOffset = settings->m_farViewHeightOffset;

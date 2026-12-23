@@ -115,7 +115,7 @@ void* crIKSolverIterativeLimb_Constructor(void* solver) {
  * turned about the y axis and 20 below it.
  */
 extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
-    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    const lvlLevelMgr& levels = *g_pLevelMgr;
     const lvlLevel& level = g_pShell[0x240] != 0 ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
     for (int32_t i = 0; i < level.m_pieceCount; i++) {
         alignas(16) phMat44 matrix = {};

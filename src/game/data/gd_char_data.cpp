@@ -10,6 +10,7 @@
 #include "gd_cr_data.hpp"
 #include "gd_level_data.hpp"
 #include "xml_node_types.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/misc/asset_versions.hpp"
 #include "rage/fiAssetManager.hpp"
 
@@ -138,6 +139,37 @@ void gdPlyrLimits::RegisterFields() {
     RegisterSerializedField(this, "MaxSpinChargeRate", &m_maxSpinChargeRate, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSpinChargeRateITZ", &m_maxSpinChargeRateITZ, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxSpinChargeRateMaxITZ", &m_maxSpinChargeRateMaxITZ, &g_floatFieldType, 0);
+}
+
+/**
+ * gdPlyrLimits::GetRevolutions @ 0x8220E1B0 | size: 0x174 (was gdSpin_GetRevolutions, util_E1B0)
+ *
+ * Swings of type 8 and 9 share their values, and so do the two directions of
+ * the spin along Y.
+ */
+float gdPlyrLimits::GetRevolutions(uint32_t direction, int32_t swingType, bool isServe) const {
+    const bool isITZ = swingType == 8 || swingType == 9;
+    const bool isMaxITZ = swingType == 10;
+    switch (direction) {
+    case pongBallHitData::SPIN_NEGATIVE_X:
+        return isServe    ? m_maxTopSpinRPSServe
+               : isMaxITZ ? m_maxTopSpinRPSMaxITZ
+               : isITZ    ? m_maxTopSpinRPSITZ
+                          : m_maxTopSpinRPS;
+    case pongBallHitData::SPIN_POSITIVE_X:
+        return isServe    ? m_maxBackSpinRPSServe
+               : isMaxITZ ? m_maxBackSpinRPSMaxITZ
+               : isITZ    ? m_maxBackSpinRPSITZ
+                          : m_maxBackSpinRPS;
+    case pongBallHitData::SPIN_POSITIVE_Y:
+    case pongBallHitData::SPIN_NEGATIVE_Y:
+        return isServe    ? m_maxSideSpinRPSServe
+               : isMaxITZ ? m_maxSideSpinRPSMaxITZ
+               : isITZ    ? m_maxSideSpinRPSITZ
+                          : m_maxSideSpinRPS;
+    default:
+        return m_maxTopSpinRPS;
+    }
 }
 
 /** gdPlyrLimits::GetTypeName @ 0x8220E328 | size: 0xC */

@@ -6,6 +6,7 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_shot_data.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
 
@@ -20,7 +21,7 @@ static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
 extern void* g_pOptionsData;            // @ 0x8271A364  from +0x50 on 12 bytes for every controller
-extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotListsView
+extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 
 /**
  * ControllerRecord_GetStickValue @ 0x821E0508 (was pongPlayer_0508_g) | size: 0xA0
@@ -122,31 +123,30 @@ extern "C" bool pongPlayer_CanSwing(pongPlayer* self) {
 
 /** gdShotMultiSet_Cast @ 0x82101700 | size: 0x58 (was game_1700). Null for a shot set of another type. */
 void* gdShotMultiSet_Cast(void* shotSet) {
-    constexpr uint32_t kType = 0x825C7520;      // the address of the type number is the number
-    return CallVirtual<uint8_t>(shotSet, 20, kType) ? shotSet : nullptr;
+    return static_cast<const gdShotSet*>(shotSet)->IsType(gdShotMultiSet::kTypeId) ? shotSet : nullptr;
 }
 
 /** The shot set in use, one for a single player and one for two. Null when there is none of the right type. */
-static void* CurrentShotMultiSet(const ActiveCamera* camera) {
+static const gdShotMultiSet* CurrentShotMultiSet(const ActiveCamera* camera) {
     const gdGameData* slots = MatchSlots();
     const bool hasTwoPlayers = slots->m_controlModes[0] == 1 && slots->m_controlModes[1] == 1;
     const int32_t index = hasTwoPlayers ? camera->m_twoPlayerShotSet : camera->m_onePlayerShotSet;
     if (index == -1)
         return nullptr;
-    void* shotSet = GuestPtr<void>(ReadGuestPtr<uint32_t>(g_pShotDataMgr, 0x2C)[index]);
-    return shotSet ? gdShotMultiSet_Cast(shotSet) : nullptr;
+    gdShotSet* const shotSet = static_cast<const gdShotDataMgr*>(g_pShotDataMgr)->m_shotSets[index];
+    return shotSet ? static_cast<const gdShotMultiSet*>(gdShotMultiSet_Cast(shotSet)) : nullptr;
 }
 
-/** pongPlayer_7CC0_g @ 0x821E7CC0 | size: 0xCC. Whether +0x30 of the shot set in use is 0, true without one. */
+/** pongPlayer_7CC0_g @ 0x821E7CC0 | size: 0xCC. Whether the first set is current; true without a shot set. */
 int32_t pongPlayer_7CC0_g(void* activeCamera) {
-    const void* shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
-    return !shotSet || FieldAt<int32_t>(shotSet, 0x30) == 0;
+    const gdShotMultiSet* const shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
+    return !shotSet || shotSet->m_currentSet == 0;
 }
 
-/** ActiveCamera_GetShot @ 0x821E7D90 | size: 0xC0 (was phBoundCapsule_7D90_g). +0x28 of the shot set in use, the number of its current shot. */
+/** ActiveCamera_GetShot @ 0x821E7D90 | size: 0xC0 (was phBoundCapsule_7D90_g). The current shot of the shot set in use, or -1. */
 int32_t ActiveCamera_GetShot(void* activeCamera) {
-    const void* shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
-    return shotSet ? FieldAt<int32_t>(shotSet, 0x28) : -1;
+    const gdShotMultiSet* const shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
+    return shotSet ? shotSet->m_current : -1;
 }
 
 /**

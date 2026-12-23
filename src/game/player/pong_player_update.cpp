@@ -30,6 +30,8 @@
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/singles_match.hpp"
 
 #include <cmath>
 
@@ -42,10 +44,7 @@ static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time li
 
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
-extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
-extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
-extern int32_t  g_gameLogicType;           // @ 0x825C9A2C
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
 extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
@@ -54,7 +53,6 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 
 extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
-extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
 
@@ -118,13 +116,14 @@ void pongPlayer_Update1(pongPlayer* player) {
             pongPlayer_ReleaseStick(player);
     }
 
-    const bool isLocalGame = g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) == 2;
+    const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
+                          && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_trainingType <= 0) {
         SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
     }
-    pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
+    pongPlayer_UpdateUnk1954(player, isPreMatch || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
         player->m_unk1988 = 1;
     phUpdateObject& creature = *player->m_creature;
@@ -267,7 +266,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
 
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
-        if (g_pGameData->m_unk14D && g_gameLogicType == 0) {
+        if (g_pGameData->m_unk14D && g_gameLogicType == GAME_LOGIC_MATCH) {
             const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }
@@ -484,7 +483,7 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
     const int32_t level =
-        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_unk1968);
 }
 

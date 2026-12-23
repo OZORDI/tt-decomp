@@ -16,6 +16,8 @@
  * field is registered under.
  */
 struct assetVersions : xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C5864;  // address of the static that identifies the class
+
     uint32_t m_level;                // +0x10  "Level"
     uint32_t m_levelAmbient;         // +0x14  "LvlAmbient"
     uint32_t m_charAmbient;          // +0x18  "CharAmbient"
@@ -78,6 +80,8 @@ extern int32_t g_unlocksHudVersion;         // @ 0x82606554
 
 /** assetVersionsChar [vtable @ 0x8204E764] — version shared by all characters. */
 struct assetVersionsChar : xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C5868;  // address of the static that identifies the class
+
     uint32_t m_character;            // +0x10  "Character"
 
     ~assetVersionsChar() override;  // [0]  @ 0x82228198
@@ -88,6 +92,8 @@ struct assetVersionsChar : xmlDataNode {
 
 /** assetVersionsCharSpecific [vtable @ 0x8204E7CC] — versions for one named character. */
 struct assetVersionsCharSpecific : xmlDataNode {
+    static constexpr uint32_t kTypeId = 0x825C586C;  // address of the static that identifies the class
+
     char* m_pName;                   // +0x10  "Name"; owned
     uint32_t m_version;              // +0x14  "Version"
     uint32_t m_lowResVersion;        // +0x18  "LowResVer"

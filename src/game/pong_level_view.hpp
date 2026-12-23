@@ -22,7 +22,7 @@ inline bool pongShowsFrontEndLevel() {
 /** Number of the level that is shown; negative = none. */
 inline int32_t pongGetCurrentLevelIndex() {
     return pongShowsFrontEndLevel() ? g_pLevelDataManager->m_frontEndLevel
-                                    : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+                                    : g_pLevelMgr->m_currentLevel;
 }
 
 /** The level that is shown, or null. */

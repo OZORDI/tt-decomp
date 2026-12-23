@@ -22,14 +22,15 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/match_camera.hpp"
+#include "game/data/gd_options_data.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/singles_match.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern int32_t     g_gameLogicType;          // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern void*       g_pGameLogic;             // @ 0x8260639C  network coordinator
 extern void*       g_pAudioManager;          // @ 0x82606410
 extern void*       g_pCameraMgr;             // @ 0x8260641C
 extern void*       g_pInlineCinematics;      // @ 0x82606424
@@ -39,7 +40,6 @@ extern void*       g_pMatchHud;              // @ 0x82606610
 extern void*       g_pTrainingHud;           // @ 0x82606614
 extern float       g_cm_frameTime;           // @ 0x825CAEC0
 extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each player, X and Z
-extern void*       g_pOptionsData;           // @ 0x8271A364
 extern void*       g_pPongNet;               // @ 0x8271A328
 
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
@@ -78,7 +78,7 @@ ControllerRecord* Controller(const pongPlayer* player) {
 }
 
 bool IsSpectating() {
-    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
 }
 
 /** The three shots from behind a player, or what else they have in common. */
@@ -155,7 +155,7 @@ bool pongPlayer_IsSwingPressed(pongPlayer* player) {
 
 /** NextCameraShot @ 0x821E7F48 | size: 0xB0 (was pg_7F48_g). The next of the six shots that can be used here. */
 int32_t NextCameraShot(int32_t shot) {
-    const int32_t use = g_gameLogicType == 1 ? 1 : IsSpectating() ? 2 : 0;
+    const int32_t use = g_gameLogicType == GAME_LOGIC_TRAINING ? 1 : IsSpectating() ? 2 : 0;
     do {
         if (++shot == 6)
             shot = 0;
@@ -201,8 +201,9 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
     const gdGameData* const slots = MatchSlots();
     const bool isOnePerson = (slots->m_controlModes[1] == 1) + (slots->m_controlModes[0] == 1) == 1;
     int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
-    const uint32_t settingOffset = isOnePerson ? 0x40 : 0x44;
-    const int32_t setting = FieldAt<int32_t>(g_pOptionsData, settingOffset);
+    gdOptionsValues& options = g_pOptionsData->m_values;
+    int32_t& option = isOnePerson ? options.m_singlePlayerCamera : options.m_multiPlayerCamera;
+    const int32_t setting = option;
 
     bool isPlayerShot = IsPlayerShot(shot);
     if (shot == 2) {
@@ -225,9 +226,9 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
         return;
     const int32_t current = ActiveCamera_GetShot(g_pMatchConfig);
     if (current == 0 && setting == 1)
-        FieldAt<int32_t>(g_pOptionsData, settingOffset) = 0;
+        option = 0;
     else if (current == 2 && setting == 0)
-        FieldAt<int32_t>(g_pOptionsData, settingOffset) = 1;
+        option = 1;
 }
 
 // ── Start of a serve or a swing ──────────────────────────────────────────
@@ -698,13 +699,13 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
         player->m_pServeMeter->Clear();
         player->m_unk196D = 0;
     } else if (player->m_playMode == 2) {
-        if (g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) != 8)
+        if (g_gameLogicType == GAME_LOGIC_MATCH && g_pGameLogic->m_currentState != gmLogicSinglesMatch::kPreServe)
             return;
         if (!startsMeter && !IsTossPressed(player))
             return;
         pongPlayer_SetPlayMode(player, 3);
         player->m_pServeMeter->Clear();
-        if (g_gameLogicType == 1)
+        if (g_gameLogicType == GAME_LOGIC_TRAINING)
             pongTrainingHud_SetServeMeter(g_pTrainingHud, 0.0f);
         else
             static_cast<hudHUD*>(g_pMatchHud)->SetServe(0.0f);
