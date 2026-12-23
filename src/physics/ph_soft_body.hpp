@@ -1,5 +1,5 @@
 /**
- * ph_soft_body.hpp — cloth, rope, morph and spring declarations.
+ * ph_soft_body.hpp — cloth, rope and spring declarations.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Include "ph_physics.hpp" for every physics class.
@@ -40,14 +40,6 @@ struct phClothVerletInst {
     void**      vtable;           // +0x00
 
     virtual ~phClothVerletInst(); // [0] @ 0x823D7C90
-};
-
-// ── rage::phMorphGeometry  [vtable @ 0x820650F4] ─────────────────────────────
-struct phMorphGeometry {
-    void**      vtable;           // +0x00
-
-    virtual ~phMorphGeometry();   // [0] @ 0x82345A48
-    virtual void vfn_36();        // [36] @ 0x82345D90
 };
 
 // ── rage::phRope  [vtable @ 0x820650B0] ──────────────────────────────────────

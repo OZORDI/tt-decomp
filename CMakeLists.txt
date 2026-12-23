@@ -506,6 +506,7 @@ set(SOURCES
     src/physics/ph_bound_composite_tests.cpp
     src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
+    src/physics/ph_bound_morph.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_material_mgr.cpp

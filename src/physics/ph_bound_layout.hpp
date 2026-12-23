@@ -128,6 +128,8 @@ enum phBoundType : uint8_t {
     PH_BOUND_RIBBON = 7,
     PH_BOUND_SURFACE = 8,
     PH_BOUND_COMPOSITE = 9,
+    PH_BOUND_MORPH_GEOMETRY = 12,
+    PH_BOUND_TAPERED_CAPSULE = 13,
     PH_BOUND_UNSET = 0xFF,
 };
 
@@ -397,7 +399,7 @@ void phBound_Constructor(void* bound);              // @ 0x8228CE50
 void phBoundSphere_Constructor(void* bound);        // @ 0x822954C8
 void phBoundCapsule_Constructor(void* bound);       // @ 0x822A2E08
 void phBoundBox_Constructor(void* bound, const float* size);  // @ 0x822A7450
-void phBoundGeometry_Constructor(void* bound);      // @ 0x82290F78
+void* phBoundGeometry_Constructor(void* bound);     // @ 0x82290F78
 void phBoundOctree_Constructor(void* bound);        // @ 0x822971A8
 void phBoundQuadtree_Constructor(void* bound);      // @ 0x822AD088
 void phBoundOTGrid_Constructor(void* bound);        // @ 0x8229B4E0
