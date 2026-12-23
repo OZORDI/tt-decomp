@@ -459,3 +459,18 @@ void Vector_GetPerpendicularPair(const phVec4* axis, phVec4* outFirst, phVec4* o
     Vector_GetPerpendicular(axis, outFirst);
     *outSecond = phNormalize3(phCross3(*axis, *outFirst));
 }
+
+/**
+ * phMat44_InvertOrthonormalInPlace (pongCreatureInst_ED10_wrh) @ 0x8233ED10 | size: 0xC0
+ *
+ * The w lanes of rows 0 and 1 receive x and y of the old translation, and that of
+ * row 2 keeps z.
+ */
+void phMat44_InvertOrthonormalInPlace(phMat44* matrix) {
+    const phMat44 m = *matrix;
+    matrix->row[0] = {m.row[0].x, m.row[1].x, m.row[2].x, m.row[3].x};
+    matrix->row[1] = {m.row[0].y, m.row[1].y, m.row[2].y, m.row[3].y};
+    matrix->row[2] = {m.row[0].z, m.row[1].z, m.row[2].z, m.row[3].z};
+    matrix->row[3] = {0.0f - phDot3(m.row[0], m.row[3]), 0.0f - phDot3(m.row[1], m.row[3]),
+                      0.0f - phDot3(m.row[2], m.row[3]), 0.0f - m.row[3].w};
+}

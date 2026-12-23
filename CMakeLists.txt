@@ -358,6 +358,8 @@ set(SOURCES
     src/physics/ph_simulator.cpp
     src/physics/ph_spatial_math.cpp
     src/physics/ph_vtable_thunks.cpp
+    src/physics/ph_verlet_cloth.cpp
+    src/physics/ph_verlet_cloth_collision.cpp
     src/physics/ph_xaudio_objects.cpp
     src/physics/ph_xaudio_voice.cpp
     
