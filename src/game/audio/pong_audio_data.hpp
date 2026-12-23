@@ -98,7 +98,9 @@ struct pongAudioLevelView {
     const char* m_pBallBankName;   // +0x28
     const char* m_pCrowdBankName;  // +0x2C
     const char* m_pIntroMusic;     // +0x30
-    uint8_t     m_unk34[0x38];
+    int32_t     m_unk34;
+    uint32_t    m_reverbParameters[12];  // +0x38  for the driver
+    uint8_t     m_unk68[4];
     float       m_speechMinimumDistance;  // +0x6C  for the sounds of a swing
     float       m_speechMaximumDistance;  // +0x70
     int32_t     m_numSpecialNoises;       // +0x74
@@ -154,6 +156,12 @@ struct pongAudioOptionsView {
     uint8_t m_unk00[0x1C];
     int32_t m_unk1C;               // +0x1C
     int32_t m_aVolumes[5];         // +0x20  0 to 10, see pongVolumeOption
+    uint8_t m_unk34[0x1C];
+    struct Pad {
+        uint8_t m_unk00;
+        bool    m_unk01;           // +0x51  turns HUD:METER_FULL off, but not during some matches
+        uint8_t m_unk02[0x0A];
+    }       m_pads[4];             // +0x50
 };
 
 /** Object at g_pPongNet. */
