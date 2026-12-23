@@ -87,6 +87,9 @@ uint32_t XamInputSetState(uint32_t dwUserIndex, uint32_t dwFlags,
 uint32_t XamGetSystemVersion(void);
 /** Not implemented: returns NULL, no listener. @ 0x8258611C */
 void* XamNotifyCreateListener(uint64_t qwAreas, uint32_t dwMaxVersion);
+void* XNotifyCreateListener(uint64_t qwAreas);                                     /* @ 0x825670A8 */
+/** Returns 0 if there is no notification, which is always so on the host. @ 0x82585F1C */
+int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, uint32_t* pParam);
 
 /* The console's own screens. The host has none: all of these fail. */
 uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags);                       /* @ 0x8258612C */
@@ -109,8 +112,8 @@ typedef enum _XUSER_SIGNIN_STATE {
 /** The game asks for the types 3 or 7. The host ignores that. @ 0x8258686C */
 uint32_t XamUserGetXUID(uint32_t dwUserIndex, uint32_t dwTypes, uint64_t* pXuid);
 uint32_t XamUserGetSigninState(uint32_t dwUserIndex);                              /* @ 0x825867CC */
-/** UTF-16, like all text of the console. @ 0x8258682C */
-uint32_t XamUserGetName(uint32_t dwUserIndex, uint16_t* pchName, uint32_t cchName);
+/** `cchName` counts the terminator. @ 0x8258682C, through 0x8257B198 */
+uint32_t XamUserGetName(uint32_t dwUserIndex, char* pchName, uint32_t cchName);
 /** Nobody has a privilege, since they all belong to Xbox Live. @ 0x825867AC */
 uint32_t XamUserCheckPrivilege(uint32_t dwUserIndex, uint32_t dwPrivilege, int32_t* pfResult);
 

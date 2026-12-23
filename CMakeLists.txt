@@ -53,6 +53,7 @@ set(SOURCES
     src/crt/xe_tls.c
     src/crt/xapi_thread.c
     src/crt/xapi_content.c
+    src/crt/xapi_session.c
     src/crt/xapi_file.c
     src/crt/version.c
     src/globals.c
@@ -67,6 +68,7 @@ set(SOURCES
     src/xam/network.c
     src/xam/winsock.c
     src/xam/video.c
+    src/xam/session.c
     src/xam/voice.c
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
@@ -101,6 +103,7 @@ set(SOURCES
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp
     src/rage/core/spin_lock.c
+    src/rage/core/thread_pool.cpp
     src/rage/core/sys_thread.cpp
     src/rage/core/time_manager.cpp
     src/rage/rage_grm.cpp
@@ -121,6 +124,7 @@ set(SOURCES
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/dat_parser.cpp
+    src/rage/data/bit_set.cpp
     src/rage/data/at_pool.cpp
     src/rage/data/at_types.cpp
     src/rage/data/resource_map.cpp
@@ -176,6 +180,12 @@ set(SOURCES
     src/rage/parser/par_tree.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
+    src/rage/network/hsm.cpp
+    src/rage/network/rl_gamer.cpp
+    src/rage/network/rl_qos_query.cpp
+    src/rage/network/rl_schema.cpp
+    src/rage/network/rl_session.cpp
+    src/rage/network/rl_session_members.cpp
     src/rage/network/netBBAllocator.cpp
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp
@@ -201,6 +211,7 @@ set(SOURCES
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/animation/anim_skeleton_load.cpp
     src/rage/animation/ik_resource.cpp
     src/rage/math/rage_math.cpp
     src/rage/animation/ik_bone_finder.cpp
@@ -266,6 +277,7 @@ set(SOURCES
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_shot_data.cpp
     src/game/data/gd_clip_data.cpp
+    src/game/message_names.cpp
     src/game/data/gd_cheats.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
@@ -298,11 +310,13 @@ set(SOURCES
     src/game/audio/pong_sound_tracker.cpp
     src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
+    src/game/ball/ball_splash.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_audio.cpp
     src/game/ball/pong_ball_flight.cpp
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
+    src/game/ball/pong_paddle.cpp
     src/game/ball/pong_ball_path.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
@@ -315,7 +329,7 @@ set(SOURCES
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_events.cpp
-    src/game/camera/pong_camera_helpers.cpp
+    src/game/camera/gd_timeline.cpp
     src/game/camera/camera_shake.cpp
     src/game/camera/camera_viewport.cpp
     src/game/camera/cm_cam_actions.cpp
@@ -324,16 +338,22 @@ set(SOURCES
     src/game/camera/cm_cam_parameters.cpp
     src/game/camera/pong_cm_camera.cpp
     src/game/camera/replay_data.cpp
+    src/game/camera/replay_director.cpp
+    src/game/camera/replay_manager.cpp
+    src/game/camera/replay_recording.cpp
     src/game/camera/dcam_polar_cam.cpp
     src/game/camera/gd_pattern_bank.cpp
     src/game/camera/gd_pattern_set.cpp
     src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp
+    src/game/creature/pong_creature_mesh.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
     src/game/creature/creature_resource.cpp
     src/game/creature/pong_drawable_resource.cpp
     src/game/creature/fx_cloth.cpp
+    src/game/creature/fx_cloth_build.cpp
+    src/game/creature/fx_hair.cpp
     src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_movement.cpp
@@ -370,6 +390,7 @@ set(SOURCES
     src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
+    src/game/misc/cal_movie_step.cpp
     src/game/misc/cal_movie_threads.cpp
     src/game/misc/cal_object.cpp
     src/game/misc/pong_config.cpp
@@ -394,8 +415,6 @@ set(SOURCES
     src/game/network/net_io_hsm_context.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
-    src/game/network/net_io_notifier.cpp
-    src/game/network/net_io_qos_query.cpp
     src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
     src/game/network/pongLiveManager.cpp
@@ -461,6 +480,8 @@ set(SOURCES
     src/game/player/pong_player_process.cpp
     src/game/player/pong_player_recovery.cpp
     src/game/player/pong_player_remote.cpp
+    src/game/player/pong_player_render.cpp
+    src/game/player/pong_player_resource.cpp
     src/game/player/pong_player_setup.cpp
     src/game/player/pong_hit_timing.cpp
     src/game/player/pong_player_update.cpp
@@ -547,9 +568,9 @@ set(SOURCES
     src/anim/pcr_serve_blender.cpp
     src/anim/pcr_swing_blender.cpp
     src/anim/pcr_swing_data.cpp
+    src/anim/pcr_swing_resource.cpp
     src/anim/pcr_swing_solver.cpp
     src/anim/player_anim_state.cpp
-    src/anim/resource_fixup.cpp
 
     # Physics
     src/physics/ph_octree.cpp
@@ -583,7 +604,18 @@ set(SOURCES
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/frag_cache.cpp
+    src/physics/frag_cache_body.cpp
+    src/physics/frag_cache_setup.cpp
+    src/physics/frag_events.cpp
+    src/physics/frag_heap.cpp
+    src/physics/frag_inst.cpp
+    src/physics/frag_inst_activate.cpp
+    src/physics/frag_inst_break.cpp
+    src/physics/frag_inst_damage.cpp
+    src/physics/frag_type.cpp
     src/physics/frag_type_child.cpp
+    src/physics/frag_type_load.cpp
+    src/physics/frag_type_resource.cpp
     src/rage/event/evt_player.cpp
     src/rage/spatialdata/spd_shaft.cpp
     src/physics/ph_archetype.cpp
@@ -645,7 +677,10 @@ set(SOURCES
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
     src/graphics/fx_ball_trail_shader.cpp
+    src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
+    src/graphics/fx_reticle.cpp
+    src/graphics/fx_strings.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_immediate.cpp

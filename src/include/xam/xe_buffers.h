@@ -54,7 +54,6 @@ void* xe_D6F8(void);                         /* @ 0x820FD6F8 */
 void* xe_3CA8(void);                         /* @ 0x82213CA8 gdUnlockConditionMultiBounce */
 void* xe_75F8(void);                         /* @ 0x823475F8 gdCSActionCharVisibleData */
 void* InitStructWith10WordsZero(void* object);                  /* @ 0x8214C320 */
-void  UpdateParamOffsetState(void* object, int32_t index);      /* @ 0x821CD5F8 */
 
 #ifdef __cplusplus
 }

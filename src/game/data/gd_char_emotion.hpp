@@ -24,7 +24,7 @@ public:
         int32_t m_emotion = 0;          // +0x00  -MAX_EMOTION = furious, MAX_EMOTION = happy
         int32_t m_pointsInARow = 0;     // +0x04
         float m_sweat = 0.0f;           // +0x08  0 to 1
-        float m_unk0C = 0.0f;           // +0x0C  0x82196B60 copies it to m_sweat
+        float m_sweatBeforeReplay = 0.0f;   // +0x0C  a replay shows the recorded sweat
     };
 
     Player m_players[PLAYER_COUNT];             // +0x04

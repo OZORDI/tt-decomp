@@ -7,6 +7,7 @@
 
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
+#include "game/camera/inline_cinematics.hpp"
 #include "game/player/ai_player.hpp"
 #include "rage/audio/aud_control.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -31,7 +32,6 @@ float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more sp
 
 extern bool  io_23E0();                                                                // @ 0x822823E0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);                 // @ 0x821DC2A0  a level
-extern bool  game_EA00(void* inlineCinematics);                                        // @ 0x8216EA00  one is running
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);              // @ 0x821C9C00
 extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
 extern void  audControl_SetVolume(rage::audControl* pControl, float volume);           // @ 0x82162218
@@ -278,7 +278,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
         else
             m_tableContacts = 0;
         m_netFrame = g_unk825CAEE0;
-        if (!game_EA00(g_pInlineCinematics) && !isPong)
+        if (!static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning() && !isPong)
             volume = 0.5f;
         break;
 

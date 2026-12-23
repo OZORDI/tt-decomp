@@ -19,10 +19,7 @@
 using rage::Relocate;
 using rage::RelocateObject;
 
-// TODO: the resource constructors of these three classes are not decompiled.
-extern void pcrSwingSolver_Restore(pcrSwingSolver* solver, const rage::ResourceMap& map);     // @ 0x820D9E70
-extern void pcrSwingBlender_Restore(pcrSwingBlender* blender, const rage::ResourceMap& map);  // @ 0x820DB458
-extern void pcrSwingSpace_Restore(pcrSwingSpace* space, const rage::ResourceMap& map);        // @ 0x820E9F98
+extern "C" void rage_free(void* memory);  // @ 0x820C00C0
 
 namespace {
 
@@ -73,10 +70,14 @@ void RestoreUnk98(const rage::ResourceMap& map, BlenderUnk98*& object) {
 /** pcrSwingSpaceMgr::pcrSwingSpaceMgr @ 0x820DE578 | size: 0xC8 */
 pcrSwingSpaceMgr::pcrSwingSpaceMgr(const rage::ResourceMap& map) : m_spaces(map) {
     for (int i = 0; i < m_spaces.m_count; ++i) {
-        Relocate(m_spaces.m_data[i], map);
-        if (m_spaces.m_data[i] != nullptr) {
-            pcrSwingSpace_Restore(m_spaces.m_data[i], map);
-        }
+        RelocateObject(m_spaces.m_data[i], map);
+    }
+}
+
+/** pcrSwingSpaceMgr::~pcrSwingSpaceMgr @ 0x820DE500 | size: 0x78 */
+pcrSwingSpaceMgr::~pcrSwingSpaceMgr() {
+    if (m_spaces.m_capacity != 0) {
+        rage_free(m_spaces.m_data);
     }
 }
 
@@ -90,15 +91,9 @@ void pongBlender_Restore(void* blender, const rage::ResourceMap& map) {
     }
     RelocateObject(self->m_swingSpaces, map);
     for (pcrSwingSolver*& solver : self->m_solvers) {
-        Relocate(solver, map);
-        if (solver != nullptr) {
-            pcrSwingSolver_Restore(solver, map);
-        }
+        RelocateObject(solver, map);
     }
-    Relocate(self->m_swingBlender, map);
-    if (self->m_swingBlender != nullptr) {
-        pcrSwingBlender_Restore(self->m_swingBlender, map);
-    }
+    RelocateObject(self->m_swingBlender, map);
     RelocateObject(self->m_serveBlender, map);
     RelocateObject(self->m_faceBlender, map);
     RelocateObject(self->m_junkSwingBlender, map);

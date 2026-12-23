@@ -61,10 +61,7 @@ struct LeaderboardValue {
     int64_t  m_value;           // +0x05
 };
 
-/**
- * `Count` values. xam_utils.c, whose functions search the list, calls this
- * structure PropertyList.
- */
+/** The beginning of a rage::rlSchema, with `Count` values. */
 template <int Count>
 struct LeaderboardRow {
     int32_t          m_count;             // +0x00
@@ -101,9 +98,6 @@ ExhibitionRow* InitRatingRow4(ExhibitionRow* row);      // rating, 1, 2, 3    @ 
 ExhibitionRow* InitSecondRatingRow4(ExhibitionRow* row);// 1, rating, 2, 3    @ 0x82336A18
 TournamentRow* InitSecondRatingRow5(TournamentRow* row);// 1, rating, 2, 3, 4 @ 0x82336BB8
 TournamentRow* InitRatingRow5(TournamentRow* row);      // rating, 1, 2, 3, 4 @ 0x82336C98
-
-/** Stores a value if `size` is that of its type. @ 0x823720E0 */
-bool SetRowValue(void* row, int index, const void* value, int size);
 
 // ── reader ──────────────────────────────────────────────────────────────────
 

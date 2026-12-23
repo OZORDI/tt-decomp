@@ -6,16 +6,18 @@
 
 #include <cstdint>
 
-#include "game/network/net_io_notifier.hpp"
+#include "rage/network/rl_notifier.hpp"
 #include "xam/content.h"
 
 struct netGamerId;
 
 namespace rage {
 
+class rlSession;
+
 /** A row for one leaderboard. */
 struct rlStatsRow {
-    void*    m_pValues;       // +0x00  live::LeaderboardRow of any size
+    void*    m_pValues;       // +0x00  rlSchema or a shorter live::LeaderboardRow
     uint32_t m_leaderboard;   // +0x04
 };
 
@@ -31,6 +33,8 @@ public:
         kSucceeded = 2,
         kFailed = 3,
     };
+    enum NotifyCode : int32_t { kStatusChanged = 0 };
+    using Notifier = rlNotifier<rlStatsWriter, NotifyCode, void>;
     static constexpr int kMaxRows = 12;
     static constexpr int kMaxProperties = 128;
 
@@ -65,12 +69,14 @@ private:
         const Property* m_pProperties;   // +0x08
     };
 
+    /** Tells the system the type and the mode of the game of the session. @ 0x82424418 */
+    void SetGameContexts(const rlSession& session);
     void PrepareOverlapped();        // inlined in the original
     /** Starts the write of the views. */
     Status StartWrite(void* session, const netGamerId& gamer, int viewCount);
     void SetStatus(Status status);
 
-    rlNotifier m_handlers = {};      // +0x000
+    Notifier   m_notifier;           // +0x000
     Status     m_status = kIdle;     // +0x01C
     void*      m_hEvent = nullptr;   // +0x020
     // The other members are only set when a write starts.

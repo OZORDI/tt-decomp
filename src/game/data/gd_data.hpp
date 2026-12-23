@@ -18,18 +18,9 @@
 #include "gd_unlock_data.hpp"
 #include "gd_vibration_data.hpp"
 #include "gd_ai_data.hpp"
-#include "gd_player_mgr.hpp"
 #include "gd_ladder.hpp"
 #include "gd_stats.hpp"
 #include "gd_unlock_group.hpp"
-
-// ── gdAttributeBuffer  [vtable @ 0x8204BB94] ──────────────────────────
-struct gdAttributeBuffer {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAttributeBuffer();                  // [0] @ 0x82215c80
-};
 
 // ── gdDrillServingData  [vtable @ 0x820410C4] ──────────────────────────
 // Confirmed methods: PostLoadProperties
@@ -95,13 +86,6 @@ struct xmlNodeStructMovieType {
 
 // gdPatternBank and gdPatternSet are in game/camera/gd_pattern_set.hpp.
 
-// ── gdReplayMgr  [vtable @ 0x8203D238] ──────────────────────────
-struct gdReplayMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdReplayMgr();                  // [0] @ 0x821cb928
-};
 
 // ── gdStatsMgr  [3 vtables — template/MI] ──────────────────────────
 struct gdStatsMgr {
@@ -135,13 +119,6 @@ struct gdStatsProfileNamedGroup {
     virtual ~gdStatsProfileNamedGroup();                  // [0] @ 0x821e77c8
 };
 
-// ── gdTimeline  [vtable @ 0x8204BB88] ──────────────────────────
-struct gdTimeline {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdTimeline();                  // [0] @ 0x82216c28
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 // RAGE Serialization System

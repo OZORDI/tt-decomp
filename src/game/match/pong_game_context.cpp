@@ -48,18 +48,13 @@ extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x3
 extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern uint32_t g_gameBallStatePtr;         // @ 0x8271A2F4  guest address of a pointer to the ball
 extern void* g_phSimulatorPtr;              // @ 0x825F5BD0
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  replayData
+extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 
-// Functions of the replay manager
-bool pongGameContext_CEE8_wrh(void* replay);    // @ 0x821CCEE8  time for another sample of the ball
-void pongLerpQueue_C838_g(void* replay);        // @ 0x821CC838  shows the next frame
-
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0
 extern "C" void rage_free(void* memory);                    // @ 0x820C00C0
-void phDemoWorld_Destruct(phDemoWorld* world) __asm__("_atSingleton_ECE0_h");   // @ 0x8227ECE0
 
 /** Draws the timeline of the replay and what is cut from it. The object has no members. */
 void DrawReplayBar(void* bar) __asm__("_pongShadowMap_2700_g");     // @ 0x82312700
@@ -111,8 +106,8 @@ ActiveCamera* GetActiveCamera() {
     return static_cast<ActiveCamera*>(g_pMatchConfig);
 }
 
-replayData* GetReplay() {
-    return static_cast<replayData*>(g_pReplayMgr);
+gdReplayMgr* GetReplay() {
+    return static_cast<gdReplayMgr*>(g_pReplayMgr);
 }
 
 /** The number of samples of the ball's path from now on. */
@@ -121,7 +116,7 @@ int32_t GetPredictionCount() {
 }
 
 /** Keeps the place of the ball for the replay. Expanded inline in the original. */
-void RecordBall(replayData* replay) {
+void RecordBall(gdReplayMgr* replay) {
     const pongBallInstance* const ball = phGuestPtr<pongBallInstance>(*phGuestPtr<uint32_t>(g_gameBallStatePtr));
     rage::phLevelNew* const level =
         phGuestPtr<rage::phLevelNew>(static_cast<rage::phSimulator*>(g_phSimulatorPtr)->m_pLevel);
@@ -226,7 +221,7 @@ bool pongGameContext::OnDeactivate() {
     m_pLiveHud = nullptr;
     delete m_pTrainingHud;
     m_pTrainingHud = nullptr;
-    phDemoWorld_Destruct(m_pWorld);
+    m_pWorld->Destruct();
     rage_free(m_pWorld);
     return true;
 }
@@ -257,7 +252,7 @@ void pongGameContext::OnUpdate() {
         sgSceneGraph_Visit(&sgSceneGraphLayout::m_pUpdate);
         phGuestVCall<3>(m_pWorld);      // Update
         phGuestVCall<4>(m_pWorld);
-        if (GetReplay()->m_isPlaying == 0) {
+        if (GetReplay()->m_state == gdReplayMgr::kRecording) {
             g_pCharEmotionManager->Update(g_timeManager.m_frameTime);
         }
         static_cast<plyrIntensityMgr*>(g_pIntensityMgr)->Update();
@@ -284,11 +279,11 @@ void pongGameContext::OnPostUpdate() {
         return;
     }
     sgSceneGraph_Visit(&sgSceneGraphLayout::m_pPostUpdate);
-    replayData* const replay = GetReplay();
-    if (replay->m_isPlaying == 0 && pongGameContext_CEE8_wrh(replay) && GetPredictionCount() == 0) {
+    gdReplayMgr* const replay = GetReplay();
+    if (replay->m_state == gdReplayMgr::kRecording && replay->IsBallDue() && GetPredictionCount() == 0) {
         RecordBall(replay);
     }
-    pongLerpQueue_C838_g(replay);
+    replay->Update();
 }
 
 /** pongGameContext::IsWorldVisible @ 0x823D6970 | size: 0x6C */
@@ -316,7 +311,7 @@ void pongGameContext::OnDraw() {
 void pongGameContext::vfn_22() {
     sgSceneGraph_Visit(&sgSceneGraphLayout::m_pDrawDebug);
     phGuestVCall<6>(m_pGame->m_pWorld);     // EndFrame
-    if (GetReplay()->m_isPlaying == 1 && GetReplay()->m_unk68CFA[0] != 0) {
+    if (GetReplay()->m_state == gdReplayMgr::kPlaying && GetReplay()->m_unk68CFA) {
         DrawReplayBar(m_pHud->m_pUnkD98);
     }
 }

@@ -12,8 +12,8 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/network/rl_session.hpp"
 
-bool xam_F238_g(void* members, const void* name);   // @ 0x8236F238, looks for a name in a list
 
 namespace pongnet {
 
@@ -331,12 +331,11 @@ void* GetOpponentGamer() {
 }
 
 bool IsMatchSessionMember(void* gamer) {
-    constexpr int kMembers = 0xE8;   // in a session
-    constexpr int kName = 0x60;      // in a gamer
+    constexpr int kSession = 0xE8;   // the rlSession in a session of the game
     // The original reads near address 0 without a session.
     void* session = GetSession(0);
     return session != nullptr &&
-           xam_F238_g(&Field<uint8_t>(session, kMembers), &Field<uint8_t>(gamer, kName));
+           Field<rage::rlSession>(session, kSession).IsMember(static_cast<rage::rlGamer*>(gamer)->GetId());
 }
 
 } // namespace pongnet

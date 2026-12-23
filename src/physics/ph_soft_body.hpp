@@ -43,13 +43,4 @@ struct phClothVerletInst {
 };
 
 
-// ── rage::phSpringAninmatedAttachment  [vtable @ 0x8206AD20] ─────────────────
-// Note: name preserved from RTTI (typo: "Aninmated" is original)
-struct phSpringAninmatedAttachment {
-    void**      vtable;           // +0x00
-
-    virtual void ScalarDtor(int flags);  // [1] @ 0x82382548
-    virtual void vfn_5();                // [5] @ 0x82421B98
-};
-
 } // namespace rage

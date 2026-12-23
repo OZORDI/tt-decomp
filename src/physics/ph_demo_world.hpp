@@ -64,10 +64,11 @@ struct phDemoWorld {
     float    m_unkDC;              // +0xDC  1
     uint8_t  m_unkE0;              // +0xE0
     uint8_t  _padE1[3];
-    int32_t  m_unkE4[3];           // +0xE4
+    uint32_t m_unkE4[3];           // +0xE4  the last one is a pointer
 
     static void InitPhysics();                                             // @ 0x8227E308
     phDemoWorld* Construct();                                              // @ 0x8227E360
+    void Destruct();                                                       // @ 0x8227ECE0
 
     void Init(int maxNodes, int maxActive, int maxInstances, const phVec4* min, const phVec4* max);  // [0] @ 0x8227E920
     void Reset();                                                          // [1] @ 0x8227E810

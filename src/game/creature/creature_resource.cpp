@@ -13,6 +13,7 @@
 #include "graphics/grc_texture.hpp"
 #include "look_at_driver.hpp"
 #include "game/pong_drawable.hpp"
+#include "physics/frag_type_child.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_hair_data.hpp"
@@ -23,9 +24,6 @@
 
 using rage::Relocate;
 using rage::RelocateObject;
-
-/** TODO: not decompiled. The resource constructor of rage::fragType. @ 0x8211BD60 */
-extern void fragType_Restore(void* type, const rage::ResourceMap& map);
 
 namespace {
 
@@ -75,7 +73,9 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
     RelocateObject(m_textures, map);
     RelocateObject(m_drawable, map);
     m_drawable->CreateBoneBuffers();
-    RelocateWith(m_unk18, map, [&map](void* type) { fragType_Restore(type, map); });
+    RelocateWith(m_unk18, map, [&map](void* type) {
+        rage::fragType_ResourceConstruct(static_cast<rage::fragTypeLayout*>(type), &map);
+    });
     Relocate(m_unk1C, map);
 }
 

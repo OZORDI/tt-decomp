@@ -638,7 +638,7 @@ const float   g_msgSinkInitFloat     = -1.0f;     // @ 0x825C5938
 // Network globals
 uint32_t  g_netMessageHolderCount = 0;     // @ 0x826066A4
 int32_t   g_networkMode           = 0;
-void*     g_networkStatePtr       = NULL;  // @ 0x8271A36C
+void*     g_pFragTuning           = NULL;  // @ 0x8271A36C  rage::fragTuning
 uint32_t  g_networkTimestamp      = 0;
 
 // Network pointer globals

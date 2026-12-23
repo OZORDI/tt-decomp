@@ -10,6 +10,7 @@
 
 #include "game/camera/replay_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "physics/ph_world.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -36,7 +37,6 @@ extern float g_blendCurveOffset;          // @ 0x825C8078  0.01 once initialised
 extern "C" void rage_free(void* memory);                                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
 extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
-extern void game_4B60(void* simulator, uint32_t levelIndex);             // @ 0x822C4B60  takes an instance out of the active ones
 
 namespace {
 
@@ -321,14 +321,14 @@ void pongNet_36E8(void* net, float timeUntilHit, const vec3* position, const vec
     unkA4 = 0.0f;
     const pongLerpWords firstSample = { before, strength, 0.0f };
     if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        static_cast<replayData*>(cameraData)->RecordNetSample(&firstSample);
+        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&firstSample);
 
     strength = settings.m_strength;
     const pongLerpWords secondSample = {
         __builtin_fmaf(timeUntilHit, 0.005f, before), strength, unkA4,  // @ 0x8202D17C
     };
     if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        static_cast<replayData*>(cameraData)->RecordNetSample(&secondSample);
+        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&secondSample);
 
     FieldAt<float>(net, 0xD4)   = 0.0f;
     FieldAt<uint8_t>(net, 0xD8) = 1;
@@ -381,7 +381,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
-            game_4B60(g_phSimulatorPtr, ball->m_levelIndex);
+            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(ball->m_levelIndex);
         hitFlags = flags;
     };
     switch (*message) {

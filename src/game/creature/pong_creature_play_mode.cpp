@@ -5,6 +5,7 @@
  */
 
 #include "anim/pcr_anim_events.hpp"
+#include "anim/pcr_face_anim_blender.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_blender.hpp"
@@ -27,7 +28,6 @@ extern const char* g_optionNoPlayerDraw[];       // @ 0x825C9F28
 extern const char* g_optionNoHeadIk[4];          // @ 0x825C9F3C  [1] is the value
 uint8_t g_unk82606325 = 0;                       // @ 0x82606325  if set, creatures look at nothing; only read
 
-extern void game_2678(void* faceBlender, const char* clipName, float startTime);  // @ 0x820C2678  the face for a body clip
 extern void pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix,
                                 bool resetSimulated, bool immediate, bool skipInstance);  // @ 0x820C7CE8  teleports
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690
@@ -138,7 +138,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         CallVirtual<void>(blender->m_pSwingData, 3, 1, 0, 0);
         mover->m_flags &= ~4;
     } else if (currentMode == PLAY_MODE_EMOTE) {
-        FieldAt<uint8_t>(creature, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;
+        creature->m_isVisible = g_optionNoPlayerDraw[1] == nullptr;
         isEmoteStarted = 0;
         CallVirtual<void>(blender->m_pCreatureState, 3);
         const PlayerManagerView* players = GetPlayerManager();
@@ -248,8 +248,8 @@ void pongCreature::StartEmote(bool resetSimulated) {
     pongPlayerState* const blender = static_cast<pongPlayerState*>(m_animBlock);
     float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original
     if (CallVirtual<bool>(blender->m_pCreatureState, 5, clip, motion, request.m_startTime)) {
-        if (void* const face = FieldAt<void*>(blender, 0x84)) {
-            game_2678(face, clip->m_name, request.m_startTime);
+        if (auto* const face = FieldAt<pcrFaceAnimBlender*>(blender, 0x84)) {
+            face->StartEmote(clip->m_name, request.m_startTime);
         }
     }
     m_unkE6 = 1;

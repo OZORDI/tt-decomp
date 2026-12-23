@@ -32,7 +32,7 @@ extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
 extern "C" int32_t lbl_825C9A2C;            // @ 0x825C9A2C  a gameLogicType
 extern void* lbl_8260639C;                  // @ 0x8260639C  the logic of the match, see GameLogic
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  replayData
+extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pLightShaftMgr;              // @ 0x82606684
 extern void* lbl_82606688;                  // @ 0x82606688  fxAmbientMgr
@@ -40,10 +40,6 @@ extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
 extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
 extern sysParam PARAM_nodof;                // @ 0x825CA360
-
-// Functions of the replay manager
-void pongLerpQueue_C838_g(void* replay);    // @ 0x821CC838  shows the next frame, or changes the state
-void gdReplayMgr_Reset(void* replay) __asm__("_game_C450");     // @ 0x821CC450
 
 sysParam g_forceSpectator("forcespectator");    // @ 0x825D1768
 
@@ -171,7 +167,7 @@ void pongGameState::Restart() {
     sgSceneGraph_Visit(&sgSceneGraphLayout::m_pReset);
     static_cast<pongAudioManager*>(g_pAudioManager)->Reset();
     g_pAIDataMgr->ForgetLearned();
-    gdReplayMgr_Reset(g_pReplayMgr);
+    static_cast<gdReplayMgr*>(g_pReplayMgr)->Reset();
 }
 
 /** pongGameState::GoToFrontEnd @ 0x823D7788 | size: 0xCC (was game_7788_1) */
@@ -333,8 +329,9 @@ void pongGameState::onExitState(int nextState) {
     }
     g_canSkipCutScenes = 1;
     SetMatchEffects(false);
-    static_cast<replayData*>(g_pReplayMgr)->m_unk68CF4 = 2;
-    pongLerpQueue_C838_g(g_pReplayMgr);
+    gdReplayMgr* const replay = static_cast<gdReplayMgr*>(g_pReplayMgr);
+    replay->m_requestedState = gdReplayMgr::kStopped;
+    replay->Update();
     SendMessage(msgGame::kExitGameState);
     SendMessage(msgGame::kExitLevel);
     if (lbl_825C9A2C == GAME_LOGIC_TRAINING) {

@@ -4,8 +4,11 @@
  */
 
 #include "ai_player.hpp"
+#include "anim/clip_player.hpp"
+#include "game/network/pong_remote_player.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
+#include "graphics/fx_reticle.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
 #include "game/camera/replay_data.hpp"
@@ -13,6 +16,7 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/data/gd_char_emotion.hpp"
 
 #include <cmath>
 
@@ -22,7 +26,6 @@ extern int32_t g_currentInputSlot;            // @ 0x82606578  slot of the playe
 extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
 extern uint8_t g_unk825C5F20;                 // @ 0x825C5F20
 extern void*   g_pCameraMgr;                  // @ 0x8260641C
-extern void*   g_charViewData_ptr;            // @ 0x8271A2F0
 extern float   g_gameTime;                    // @ 0x825CAECC  seconds
 extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
 const char* g_optionServeMeter[4] = {"servemeter"};  // @ 0x825CAF54
@@ -31,13 +34,10 @@ extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t rep
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
 extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // @ 0x820CC490
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
-extern void  game_CDB8(void* remotePlayer, int isActive);                    // @ 0x8239CDB8
-extern void  game_D3B8(void* remotePlayer);                                  // @ 0x8239D3B8
 extern void  pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                  bool immediate, bool skipInstance);         // @ 0x820C7CE8
 extern void  pongCreature_ReplayStarting_5780(void* creature, int isReady);  // @ 0x820C5780
 extern void  pongCreature_StartEmote(void* creature, int isWinner);          // @ 0x820C7530
-extern void* game_BAA0(void* clipStack);                                     // @ 0x820DBAA0  AnimClip with the most weight
 
 namespace {
 
@@ -90,7 +90,7 @@ void HandleNewPoint(pongPlayer* player, int32_t server) {
         player->InitMovementAndContact();
     if (IsRemote(player)) {
         FieldAt<uint8_t>(player->m_pMessageHandler, 0x16B) = 1;
-        game_D3B8(player->m_pMessageHandler);
+        static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->RemoveMarker();
     }
     PlaceAtInstance(player);
 }
@@ -167,7 +167,7 @@ void HandleReplayStart(pongPlayer* player) {
     const uint32_t entryCount = !FieldAt<uint8_t>(replay, 0x68CFE) && list ? FieldAt<uint16_t>(list, 0x04) : 0;
     if (FieldAt<int32_t>(replay, 0xE8E8) >= 2) {
         const float last = FieldAt<float>(ReadGuestPtr<uint8_t>(list, 0x00) + (entryCount << 4) - 0x10, 0x00);
-        const float first = static_cast<const replayData*>(replay)->GetStartTime();
+        const float first = static_cast<const gdReplayMgr*>(replay)->GetStartTime();
         const float time = last - first >= 0.0f ? last : first;
         FieldAt<float>(replay, 0x68CE4) = time;
         FieldAt<float>(replay, 0x68CE8) = time;
@@ -250,7 +250,7 @@ void HandleServeClip(pongPlayer* player) {
 
     if (blender->m_unk084) {
         const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
-        const void* const clip = game_BAA0(GuestPtr<void>(stacks[FieldAt<int32_t>(serve, 0x28)]));
+        const AnimClip* const clip = GuestPtr<ClipStack>(stacks[FieldAt<int32_t>(serve, 0x28)])->GetHeaviestClip();
         GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartServe(ReadGuestPtr<char>(clip, 0x20));
     }
 }
@@ -340,7 +340,7 @@ void HandlePlayerLeft(pongPlayer* player, const pongMessage* message) {
     if (IsAbout(message, player)) {
         MatchSlots()->m_controlMode[player->m_inputSlotIdx] = 1;
         player->m_unk1D4 = 0;
-        game_CDB8(player->m_pMessageHandler, 0);
+        static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(false);
     }
     SetVisible(player, false);
 }
@@ -398,15 +398,15 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x83A:
         pongPlayer_Reset(player, false);
-        game_CDB8(player->m_pMessageHandler, 1);
+        static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(true);
         break;
 
     // Replays.
     case 0x849: pongCreature_ReplayStarting_5780(creature, 0); break;
     case 0x84A: HandleReplayStart(player); break;
     case 0x84B: {
-        float* const values = &FieldAt<float>(g_charViewData_ptr, 0x0C + 16 * slot);
-        values[0] = values[1];
+        gdCharEmotionManager::Player& emotion = g_pCharEmotionManager->m_players[slot];
+        emotion.m_sweat = emotion.m_sweatBeforeReplay;
         break;
     }
 
@@ -505,8 +505,8 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x101D:
     case 0x101E:
-        if (IsAbout(message, player) && player->m_unk1840)
-            FieldAt<uint8_t>(player->m_unk1840, 0x18) = message->m_id == 0x101D;
+        if (IsAbout(message, player) && player->m_pReticle)
+            player->m_pReticle->m_isVisible = message->m_id == 0x101D;
         break;
 
     // Network.

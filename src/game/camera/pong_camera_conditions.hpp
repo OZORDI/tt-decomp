@@ -16,44 +16,11 @@
  */
 #pragma once
 
-#include <cstdint>
-
-// A search start time and window length in seconds. Conditions that find an event
-// usually move `time` to that event.
-struct EventQuery {
-    float time;    // +0x00
-    float window;  // +0x04
-};
-static_assert(sizeof(EventQuery) == 8, "EventQuery size");
-
-// One {property, required value} pair; the event must satisfy all pairs given.
-struct EventCondition {
-    int32_t property;  // +0x00
-    int32_t value;     // +0x04
-};
-static_assert(sizeof(EventCondition) == 8, "EventCondition size");
+#include "gd_timeline.hpp"
 
 // All conditions share this signature so they can be registered in one table.
 // `param` and `tolerance` are script arguments that most conditions ignore.
-// `timeline` is the guest EventTimeline (see pong_camera_helpers.cpp).
-using CameraConditionFn = bool(EventQuery* query, void* timeline, float param, float tolerance);
-
-// First event at or after query->time. @ 0x82216E08
-uint8_t EventTimeline_FindNextEvent(void* timeline, EventQuery* query, int eventType,
-                                    const EventCondition* conditions, int conditionCount);
-// First event inside the query window; moves the timeline's cursor. @ 0x82216F68
-extern "C" bool EventTimeline_FindEventInWindow(void* timeline, EventQuery* query, int eventType,
-                                                const EventCondition* conditions, int conditionCount);
-
-// A property with a float value, to be filled in from an event.
-struct EventFloatProperty {
-    int32_t property;  // +0x00
-    float   value;     // +0x04
-};
-constexpr int32_t kEventFloatProperty = 6;
-
-// First event inside the query window that sets the speed of the replay. @ 0x82217278
-bool EventTimeline_FindSpeedEvent(void* timeline, EventQuery* query, EventFloatProperty* speed);
+using CameraConditionFn = bool(EventQuery* query, gdTimeline* timeline, float param, float tolerance);
 
 // Serves, lets and paddle hits
 CameraConditionFn MatchService;                                  // @ 0x821F3780

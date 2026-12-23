@@ -172,17 +172,20 @@ inline const phAnyArrayLayout* evtPlayer_BreakParameters() {
     return reinterpret_cast<const phAnyArrayLayout*>(g_breakEventParameters);
 }
 
-/** Constructor, inlined in the original. */
+/** Constructor, inlined in the original. It leaves m_unk14 as it is. */
+inline void evtSet_Init(evtSetLayout* set) {
+    set->m_pVtable = kVtableEventSet;
+    set->m_pEvents = 0;
+    set->m_count = 0;
+    set->m_capacity = 0;
+    set->m_unk0C = 0;
+    set->m_unk10 = 0;
+}
+
 inline evtSetLayout* evtSet_Create() {
     evtSetLayout* set = static_cast<evtSetLayout*>(rage_Alloc(sizeof(evtSetLayout)));
     if (set != nullptr) {
-        // The original leaves m_unk14 as it is.
-        set->m_pVtable = kVtableEventSet;
-        set->m_pEvents = 0;
-        set->m_count = 0;
-        set->m_capacity = 0;
-        set->m_unk0C = 0;
-        set->m_unk10 = 0;
+        evtSet_Init(set);
     }
     return set;
 }

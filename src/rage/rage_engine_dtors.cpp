@@ -7,7 +7,6 @@
  *   grmShaderGroup (Graphics):
  *     - grmShaderGroup_ArrayDtor68    — array dtor for 68-byte shader elements
  *     - grmModelGeom_Destroy          — graphics model geometry destructor
- *     - grmDataBlock_CopyAssign       — copy assignment for managed resources
  *
  *   sysThread (Threading):
  *     - sysThread_UnlinkAndDestroy    — thread pool unlink + cleanup
@@ -30,10 +29,6 @@ extern "C" void grmShaderGroup_DestroyElement68(void* element);
 // Thread pool per-thread cleanup — tears down thread state (508 bytes).
 // @ 0x82176878 | size: 0x1FC
 extern "C" void sysThread_Cleanup(void* thread);
-
-// Managed resource copy assignment helper — deep-copies resource data.
-// @ 0x82126998 | size: 0x94
-extern "C" void grmDataBlock_CopyConstruct(void* dst, void* src);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Globals
@@ -80,33 +75,6 @@ extern "C" void grmShaderGroup_ArrayDtor68(void* self)
         rage_free(countPtr);
     }
 }
-
-/**
- * grmDataBlock_CopyAssign  @ 0x82126A30 | size: 0x5C
- *
- * Copy-assignment operator for a managed graphics data block.
- * If dst != src: frees old data at dst+0, nulls the pointer,
- * then deep-copies from src via grmDataBlock_CopyConstruct.
- */
-extern "C" void* grmDataBlock_CopyAssign(void* dst, void* src)
-{
-    if (dst != src) {
-        uint8_t* dstObj = static_cast<uint8_t*>(dst);
-
-        // Free old data
-        void* oldData = *reinterpret_cast<void**>(dstObj + 0);
-        rage_free(oldData);
-
-        // Clear pointer
-        *reinterpret_cast<void**>(dstObj + 0) = nullptr;
-
-        // Copy from source
-        grmDataBlock_CopyConstruct(dst, src);
-    }
-
-    return dst;
-}
-
 
 // ═══════════════════════════════════════════════════════════════════════════════
 //  sysThread — Thread Pool Management

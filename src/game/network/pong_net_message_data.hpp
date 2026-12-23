@@ -14,6 +14,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "rage/net_callback.hpp"
+#include "rage/network/rl_gamer_id.hpp"
 
 /**
  * State of the ball at the moment of a hit, 0xC0 bytes with padding.
@@ -118,15 +119,6 @@ struct netDataBlock {
     }
 };
 static_assert(sizeof(netDataBlock) == 0x1FE, "wrong netDataBlock layout");
-
-/** Gamer identity: 16-byte handle or name, then a 64-bit id. */
-struct netGamerId {
-    char     m_name[16];     // +0x00  only the first byte is cleared
-    uint64_t m_id = 0;       // +0x10
-
-    netGamerId() { m_name[0] = '\0'; }
-};
-static_assert(sizeof(netGamerId) == 0x18, "wrong netGamerId layout");
 
 /** Characters and level of a match, as sent to spectators. */
 struct netMatchSetup {

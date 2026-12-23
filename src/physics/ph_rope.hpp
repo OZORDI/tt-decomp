@@ -82,6 +82,7 @@ static_assert(sizeof(phRopeEdge) == 0x60, "phRopeEdge");
 
 /** Vtable 0x820650B0, an instance behaviour. Edge 0 and vertex 0 are the start of the rope. */
 struct phRopeLayout {
+    static constexpr uint32_t VTABLE = 0x820650B0;
     static constexpr int32_t MAX_IGNORED = 4;
     static constexpr int32_t MAX_IGNORED_PARTS = 6;
 
@@ -119,6 +120,7 @@ struct phRopeLayout {
     phRopeEdge*   Edges() const { return phGuestPtr<phRopeEdge>(m_pEdges); }
     phRopeVertex* Vertices() const { return phGuestPtr<phRopeVertex>(m_pVertices); }
 
+    static phRopeLayout* Construct(void* memory);  // inlined in the original
     void  Destruct();                                                                    // @ 0x82342A88
     void  Init(void* instance, uint32_t matrices, uint32_t lastMatrices, float density); // @ 0x82342AE8
     void  UpdateMatrices();                                                              // @ 0x82344EA8
@@ -146,5 +148,39 @@ PH_CHECK_OFFSET(phRopeLayout, m_ignoredCount, 0xA0);
 PH_CHECK_OFFSET(phRopeLayout, m_isAsleep, 0xD0);
 PH_CHECK_OFFSET(phRopeLayout, m_instanceOffset, 0xE0);
 static_assert(sizeof(phRopeLayout) == 0x100, "phRopeLayout");
+
+/** Inlined in fragCacheEntry::CreateRope, the only place that makes one. */
+inline phRopeLayout* phRopeLayout::Construct(void* memory) {
+    const int32_t kMaxVertices = 128;
+    phRopeLayout* rope = static_cast<phRopeLayout*>(memory);
+    rope->m_pVtable = VTABLE;
+    rope->m_pInstance = 0;
+    rope->m_pEdges = 0;
+    rope->m_pVertices = 0;
+    rope->m_pMatrices = 0;
+    rope->m_pLastMatrices = 0;
+    rope->m_pOwnMatrices = 0;
+    rope->m_pOwnLastMatrices = 0;
+    for (int32_t i = 0; i < MAX_IGNORED; i++) {
+        rope->m_pIgnored[i] = 0;
+        rope->m_ignoredPartCount[i] = -1;
+        for (int32_t& part : rope->m_ignoredParts[i]) {
+            part = 0;
+        }
+    }
+    rope->m_ignoredCount = 0;
+    rope->m_vertexCount = kMaxVertices;
+    rope->m_edgeCount = kMaxVertices;
+    rope->m_unkB0 = 0.0f;
+    rope->m_damping = 0.0f;
+    rope->m_unkB8 = 0.0f;
+    rope->m_stiffness = 0.0f;
+    rope->m_drag = 0.0f;
+    rope->m_density = 0.0f;
+    rope->m_sleepDistance = 0.008f;
+    rope->m_sleepSpeed = 0.04f;
+    rope->m_isAsleep = 0;
+    return rope;
+}
 
 }  // namespace rage

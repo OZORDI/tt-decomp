@@ -57,11 +57,11 @@ static_assert(sizeof(pongLerpEntry) == 0x50, "pongLerpEntry size");
 
 /** Smaller snapshot with two vectors, see pongLerpQueue_InterpolateSmooth. */
 struct pongLerpPoint {
-    float   m_time;            // +0x00
-    float   m_unk04;           // +0x04
+    float   m_time = 0.0f;     // +0x00
+    float   m_unk04 = 0.0f;    // +0x04
     uint8_t _pad08[8];         // +0x08
-    vec3    m_blended;         // +0x10
-    vec3    m_stepped;         // +0x20  taken from one end, never blended
+    vec3    m_blended = {};    // +0x10
+    vec3    m_stepped = {};    // +0x20  taken from one end, never blended
 
     /** Copies everything except padding. */
     void CopyFrom(const pongLerpPoint& source) {
@@ -75,15 +75,19 @@ static_assert(sizeof(pongLerpPoint) == 0x30, "pongLerpPoint size");
 
 /** A motion of the net, or of something that is not identified. */
 struct pongLerpWords {
-    float m_time;              // +0x00
-    float m_strength;          // +0x04
-    float m_unk08;             // +0x08
+    float m_time = 0.0f;       // +0x00
+    float m_strength = 0.0f;   // +0x04
+    float m_unk08 = 0.0f;      // +0x08
 };
 
-/** A sample of the replay whose meaning is not established. */
-struct pongLerpUnkSample {
-    float    m_time;           // +0x00
-    uint32_t m_unk04[5];       // +0x04
+/** What a spectator does: one clip that fades into another. */
+struct replayCrowdSample {
+    float       m_time = 0.0f;             // +0x00
+    const void* m_pClip = nullptr;         // +0x04
+    float       m_clipTime = 0.0f;         // +0x08
+    const void* m_pNextClip = nullptr;     // +0x0C
+    float       m_nextClipTime = 0.0f;     // +0x10
+    float       m_weight;                  // +0x14  of the next clip
 };
 
 /** Ring buffer. The oldest entry sits one place after m_readIndex. */
@@ -92,9 +96,9 @@ struct pongRing {
     static constexpr int kCapacity = Capacity;
 
     Entry   m_entries[Capacity];
-    int32_t m_writeIndex;      // place of the newest entry
-    int32_t m_readIndex;
-    int32_t m_count;
+    int32_t m_writeIndex = 0;  // place of the newest entry
+    int32_t m_readIndex = 0;
+    int32_t m_count = 0;
 
     Entry& At(int32_t index) {
         return m_entries[(m_readIndex + 1 + index) % Capacity];
@@ -110,6 +114,8 @@ struct pongRing {
             m_readIndex = 0;
     }
 
+    void Clear() { m_writeIndex = m_readIndex = m_count = 0; }
+
     /** Place for a new newest entry, null when the ring is full. */
     Entry* PushSlot() {
         if (m_count == Capacity)
@@ -122,7 +128,7 @@ struct pongRing {
 };
 using pongLerpPointRing = pongRing<pongLerpPoint, 900>;
 using pongLerpWordRing  = pongRing<pongLerpWords, 900>;
-using pongLerpUnkRing   = pongRing<pongLerpUnkSample, 900>;
+using replayCrowdRing   = pongRing<replayCrowdSample, 900>;
 static_assert(offsetof(pongLerpPointRing, m_writeIndex) == 0xA8C0, "point ring layout");
 static_assert(offsetof(pongLerpWordRing, m_writeIndex) == 0x2A30, "word ring layout");
 
@@ -239,10 +245,13 @@ bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample);
 
 /** The swing's contact, kept for the replay. */
 struct pongReplayFudge {
-    float   m_time;              // +0x00
-    uint8_t _pad04[0x2C];        // +0x04
-    vec3    m_matrix[4];         // +0x30  place of the creature
-    vec3    m_ballPosition;      // +0x70
+    float   m_time = 0.0f;       // +0x00
+    uint8_t _pad04[0xC];         // +0x04
+    vec3    m_unk10 = {};        // +0x10
+    vec3    m_unk20 = {};        // +0x20
+    /** Place of the creature. */
+    vec3    m_matrix[4] = {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}};  // +0x30
+    vec3    m_ballPosition = {}; // +0x70
 };
 static_assert(sizeof(pongReplayFudge) == 0x80, "pongReplayFudge size");
 
@@ -320,12 +329,15 @@ void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
 void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t,
                                      const pongLerpPoint* start,
                                      const pongLerpPoint* end);                // @ 0x821CB048
+/** As the last one, but with the bounce that may happen at `start`. @ 0x821CB120 */
+void pongLerpPoint_InterpolateWithBounce(pongLerpPoint* result, float t, const pongLerpPoint* previous,
+                                         const pongLerpPoint* start, const pongLerpPoint* end);
 int  pongLerpQueue_CalculateFrameOffset(const pcrSwingSet* clip);           // @ 0x820EAE60
 bool pongLerpWords_FindNeighborIndices(pongLerpWordRing* ring, float time, int32_t* outFirst,
                                        int32_t* outSecond, float* outT);       // @ 0x821CF698
 void pongLerpWords_InsertAt(pongLerpWordRing* ring, int32_t index, const pongLerpWords* entry);  // @ 0x821CFA10
 void pongLerpWords_InsertByTime(pongLerpWordRing* ring, const pongLerpWords* entry);   // @ 0x821CEBA0
-bool pongLerpUnk_FindNeighborIndices(pongLerpUnkRing* ring, float time, int32_t* outFirst,
+bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t* outFirst,
                                      int32_t* outSecond, float* outT);         // @ 0x821CFE68
 bool pongLerpQueue_PushEntry(pongLerpWordRing* ring, const pongLerpWords* entry);      // @ 0x821CF998
 bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* entry); // @ 0x821CF1F8

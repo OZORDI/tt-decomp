@@ -22,6 +22,7 @@
 #include "rage/save_game.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
+#include "rage/network/rl_gamer.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_pGameData;                   // @ 0x825EAB28
@@ -35,7 +36,6 @@ int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text,
                             int outLength);                                           // @ 0x82566FA8
 int io_Input_poll_9D68(void* gameData);                                               // @ 0x821C9D68
 }
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);                       // @ 0x823695A8
 
 /** The texts and buttons of a dialog. Those for the settings are different. */
 struct pongSaveFile::Question {
@@ -304,7 +304,7 @@ void pongSaveFile::CheckRequest(int index) {
     bool isGuest = false;
     if (index != SLOT_SETTINGS) {
         const uint8_t* const gamer = GetGamer(index);
-        isSignedIn = gamer != nullptr && pongLiveManager_IsGamerSignedIn(gamer);
+        isSignedIn = gamer != nullptr && reinterpret_cast<const rage::rlGamer*>(gamer)->IsSignedIn();
         isGuest = isSignedIn && IsGuest(gamer);
     }
 

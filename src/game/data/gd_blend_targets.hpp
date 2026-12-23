@@ -10,6 +10,9 @@
 
 #include "xml_data_node.hpp"
 
+struct AnimSkeleton;
+struct BlendShapeDrawable;
+
 enum BlendTargetTypeId : uint32_t {
     TYPE_BLEND_TARGETS     = 0x825C769C,
     TYPE_BLEND_TARGET_NAME = 0x825C76A0,
@@ -52,8 +55,7 @@ struct gdBlendTargetName : xmlDataNode {
     bool    m_isEnabled = true;    // +0x18  XML Enable
     int32_t m_boneCount = 0;       // +0x1C
     int32_t m_totalWeight = 0;     // +0x20  sum of the weights of the bones
-    // Place of the shape in the model. 0x821D4988, which looks it up together
-    // with the bones, is not decompiled.
+    // Place of the shape in the model.
     int32_t m_modelIndex = -1;     // +0x24
     int32_t m_geometryIndex = -1;  // +0x28
     int32_t m_targetIndex = -1;    // +0x2C
@@ -65,6 +67,9 @@ struct gdBlendTargetName : xmlDataNode {
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D4760
     void RegisterFields() override;               // [21] @ 0x821D4860
     const char* GetTypeName() const override;     // [22] @ 0x821D47A8
+
+    /** Finds the shape and the bones by their names. @ 0x821D4988 */
+    void ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton);
 };
 
 /** All blend shapes of a model (vtable @ 0x8203D784, 0x14 bytes). */

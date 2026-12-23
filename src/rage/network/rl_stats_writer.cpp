@@ -6,23 +6,10 @@
 
 #include <cstring>
 
-#include "game/network/live_leaderboard.hpp"
-#include "game/network/pong_net_game_access.hpp"
+#include "rage/network/rl_session.hpp"
+#include "rage/network/rl_session_internal.hpp"
+#include "xam/session.h"
 #include "xam/xapi.h"
-
-extern "C" {
-void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-bool xam_F4A0_g(const void* session);         // @ 0x8236F4A0 — true if the session has started
-int32_t xam_2030_g(const void* row, uint32_t id);        // @ 0x82372030  index of a value, or -1
-bool xam_1F78_g(const void* row, int32_t index);         // @ 0x82371F78  true if it is not set
-const void* xam_2560_g(const void* row, int32_t index);  // @ 0x82372560  a value, or null
-uint32_t XSessionWriteStats(uint32_t hSession, uint64_t xuid, uint32_t viewCount, const void* views,
-                            XOVERLAPPED* overlapped);                                      // @ 0x8256A5D8
-void XUserSetContext(uint32_t userIndex, uint32_t contextId, uint32_t value);        // @ 0x8257B0E0
-}
-
-using pongnet::Field;
-using pongnet::Pointer;
 
 namespace rage {
 
@@ -37,51 +24,30 @@ constexpr uint32_t kSessionTeam = 0x1000800B;     // X_PROPERTY_SESSION_TEAM
 constexpr uint32_t kContextGameType = 0x800A;     // X_CONTEXT_GAME_TYPE
 constexpr uint32_t kContextGameMode = 0x800B;     // X_CONTEXT_GAME_MODE
 constexpr uint32_t kSkillLeaderboard = 0xFFFF0000;   // X_STATS_VIEW_SKILL
-constexpr uint8_t  kTypeInt32 = 1;                // XUSER_DATA_TYPE_INT32
 
 bool IsPendingResult(uint32_t result) {
     return result == kErrorIoPending || result == kErrorIoIncomplete;
 }
 
-/** The function 0x823724B0, which is private to xam_utils.c. -1 for a type a row cannot hold. */
-int GetTypeSize(uint8_t type) {
-    switch (type) {
-    case 0: case 1: case 5:
-        return 4;
-    case 2: case 7:
-        return 8;
-    default:
-        return -1;
-    }
-}
+} // namespace
 
 /**
- * SetGameContexts @ 0x82424418 | size: 0xD4
+ * rlStatsWriter::SetGameContexts @ 0x82424418 | size: 0xD4
  * Tells the system the type and the mode of the game that the session was made for.
  */
-void SetGameContexts(void* session) {
-    constexpr int kAttributes = 0xB4;   // a LeaderboardRow with the contexts
-    constexpr int kOwner = 0x44, kUserIndex = 0x24;
-
-    const void* attributes = &Field<uint8_t>(session, kAttributes);
-    const auto read = [attributes](uint32_t contextId) {
-        const int32_t index = xam_2030_g(attributes, contextId);
-        const void* value = xam_1F78_g(attributes, index) ? nullptr : xam_2560_g(attributes, index);
-        const auto* attribute = static_cast<const live::LeaderboardValue*>(value);
-        uint32_t result = 0;   // the original reads address 0 if the context is not set
-        if (attribute != nullptr) {
-            std::memcpy(&result, &attribute->m_value, sizeof(result));
-        }
-        return result;
+void rlStatsWriter::SetGameContexts(const rlSession& session) {
+    const rlSchema& attributes = session.GetConfig().m_attributes;
+    const auto read = [&attributes](uint32_t contextId) {
+        uint32_t value = 0;   // the original reads address 0 if the context is not set
+        attributes.GetValue(contextId, &value);
+        return value;
     };
     const uint32_t gameType = read(kContextGameType);
     const uint32_t gameMode = read(kContextGameMode);
-    const uint32_t user = Field<uint32_t>(Pointer(session, kOwner), kUserIndex);
+    const uint32_t user = session.GetOwner()->GetLocalIndex();
     XUserSetContext(user, kContextGameType, gameType);
     XUserSetContext(user, kContextGameMode, gameMode);
 }
-
-} // namespace
 
 /** rlStatsWriter::~rlStatsWriter @ 0x82423D98 | size: 0x70. Gives a write five seconds to end. */
 rlStatsWriter::~rlStatsWriter() {
@@ -91,16 +57,12 @@ rlStatsWriter::~rlStatsWriter() {
         sysThread_WaitTimeout(m_hEvent, kTimeoutMs);
         sysIpcHandle_Close(m_hEvent);
     }
-    // The destructor of the list, 0x824244F0, takes the remaining iterators off it.
-    while (m_handlers.m_pFirstIterator != nullptr) {
-        m_handlers.m_pFirstIterator->Detach();
-    }
 }
 
 void rlStatsWriter::SetStatus(Status status) {
     if (status != m_status) {
         m_status = status;
-        rlNotifier_Notify(&m_handlers, this, 0, nullptr);   // the copy 0x82373368
+        m_notifier.Notify(this, kStatusChanged, nullptr);   // the copy 0x82373368
     }
 }
 
@@ -113,23 +75,17 @@ void rlStatsWriter::PrepareOverlapped() {
 }
 
 rlStatsWriter::Status rlStatsWriter::StartWrite(void* session, const netGamerId& gamer, int viewCount) {
-    constexpr int kHandle = 0x6E0, kArbitrationHandle = 0x6E4;   // the second one is used if it exists
-    constexpr int kXuid = 0x10;                                  // in a netGamerId
-    SetGameContexts(session);
-    uint32_t handle = Field<uint32_t>(session, kArbitrationHandle);
-    if (handle == 0) {
-        handle = Field<uint32_t>(session, kHandle);
-    }
-    const uint64_t xuid = Field<uint64_t>(const_cast<netGamerId*>(&gamer), kXuid);
-    const uint32_t result = XSessionWriteStats(handle, xuid, static_cast<uint32_t>(viewCount), m_views, &m_overlapped);
+    const auto& liveSession = *static_cast<const rlSession*>(session);
+    SetGameContexts(liveSession);
+    const uint32_t result = XSessionWriteStats(liveSession.GetStatsHandle(), gamer.m_id,
+                                               static_cast<uint32_t>(viewCount), m_views, &m_overlapped);
     if (result == kSuccess) {
         return kSucceeded;
     }
     if (IsPendingResult(result)) {
         return kPending;
     }
-    // The original also prints the extended error and its name.
-    nop_8240E6D0("%s:%d", "XSessionWriteStats()", result);
+    LogSessionError("XSessionWriteStats()", result, &m_overlapped);
     return kIdle;
 }
 
@@ -137,7 +93,7 @@ rlStatsWriter::Status rlStatsWriter::StartWrite(void* session, const netGamerId&
 bool rlStatsWriter::Write(void* session, const netGamerId& gamer, rlStatsRow* const* rows, int count) {
     constexpr int kPropertySize = 8;
     Status status = kIdle;
-    if (!xam_F4A0_g(session)) {
+    if (!static_cast<const rlSession*>(session)->IsInProgress()) {
         nop_8240E6D0("Cannot write stats - session is not in progress");
     } else if (IsPending()) {
         nop_8240E6D0("Attempt to write stats while another write is pending");
@@ -145,24 +101,24 @@ bool rlStatsWriter::Write(void* session, const netGamerId& gamer, rlStatsRow* co
         PrepareOverlapped();
         Property* property = m_properties;
         for (int i = 0; i < count; ++i) {
-            const void* values = rows[i]->m_pValues;
+            const rlSchema* values = static_cast<const rlSchema*>(rows[i]->m_pValues);
             nop_8240E6D0("Writing to leaderboard:0x%08x for gamer:\"%s\"...", rows[i]->m_leaderboard, &gamer);
             View& view = m_views[i];
             view.m_leaderboard = rows[i]->m_leaderboard;
             view.m_propertyCount = 0;
             view.m_pProperties = property;
 
-            const int32_t valueCount = values != nullptr ? *static_cast<const int32_t*>(values) : 0;
+            const int32_t valueCount = values != nullptr ? values->GetFieldCount() : 0;
             for (int32_t k = 0; k < valueCount; ++k) {
-                if (xam_1F78_g(values, k)) {
+                if (values->IsNil(k)) {
                     continue;
                 }
                 ++view.m_propertyCount;
-                const auto* value = static_cast<const live::LeaderboardValue*>(xam_2560_g(values, k));
-                property->m_id = value != nullptr ? value->m_columnId : 0xFFFFFFFF;
+                const rlSchema::Field* value = values->GetField(k);
+                property->m_id = value != nullptr ? value->m_id : 0xFFFFFFFF;
                 property->m_type = value != nullptr ? value->m_type : 0xFF;
-                if (value != nullptr && GetTypeSize(value->m_type) <= kPropertySize) {
-                    std::memcpy(property->m_value, &value->m_value, kPropertySize);
+                if (value != nullptr && rlSchema::GetTypeSize(value->m_type) <= kPropertySize) {
+                    std::memcpy(property->m_value, value->m_value, kPropertySize);
                 }
                 ++property;
             }
@@ -177,7 +133,7 @@ bool rlStatsWriter::Write(void* session, const netGamerId& gamer, rlStatsRow* co
 bool rlStatsWriter::WriteRelativeScore(void* session, const netGamerId& gamer, int32_t score, int32_t team) {
     nop_8240E6D0("Writing score - gamer:\"%s\", score:%d, teamId:%d...", &gamer, score, team);
     Status status = kIdle;
-    if (!xam_F4A0_g(session)) {
+    if (!static_cast<const rlSession*>(session)->IsInProgress()) {
         nop_8240E6D0("Cannot write stats - session is not in progress");
     } else if (IsPending()) {
         nop_8240E6D0("Attempt to write stats while another write is pending");
@@ -185,7 +141,7 @@ bool rlStatsWriter::WriteRelativeScore(void* session, const netGamerId& gamer, i
         PrepareOverlapped();
         const auto set = [](Property& property, uint32_t id, int32_t value) {
             property.m_id = id;
-            property.m_type = kTypeInt32;
+            property.m_type = rlSchema::kInt32;
             std::memcpy(property.m_value, &value, sizeof(value));
         };
         set(m_properties[0], kRelativeScore, score);
@@ -208,8 +164,7 @@ void rlStatsWriter::Update() {
         return;
     }
     if (result != kSuccess) {
-        // The original also prints the extended error and its name.
-        nop_8240E6D0("%s:%d", "XGetOverlappedResult()", result);
+        LogSessionError("XGetOverlappedResult()", result, &m_overlapped);
     }
     SetStatus(result == kSuccess ? kSucceeded : kFailed);
 }

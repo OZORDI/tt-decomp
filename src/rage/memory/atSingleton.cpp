@@ -18,63 +18,6 @@ extern int32_t atSingleton_8210_g(void* self, uint32_t a, uint32_t b, uint32_t c
 extern uint8_t* g_pGameData;       // @ 0x825EAB28
 
 /**
- * pongPlayer_Destruct @ 0x8218B410 | size: 0x2E0
- *
- * Body of pongPlayer's destructor (vtables 0x8203A43C, 0x8203A46C and
- * 0x8203A47C). Deletes the owned objects, then resets the vtables of the
- * members and base classes. The members at +0x1F8, +0x5DC, +0x9C0, +0xDA4,
- * +0xE70, +0xF3C, +0x1328 and +0x1714 are FloatAverager variants.
- */
-void pongPlayer_Destruct(void* self) {
-    const auto deleteObject = [](uint32_t& field) {
-        if (field != 0) {
-            void* object = GuestPointer(field);
-            using DestroyFn = void (*)(void* self, int32_t deleteFlag);
-            GuestVirtual<DestroyFn>(object, 0)(object, 1);
-        }
-        field = 0;
-    };
-
-    Field<uint32_t>(self, 0x00) = 0x8203A43C;
-    Field<uint32_t>(self, 0x04) = 0x8203A46C;
-    Field<uint32_t>(self, 0x08) = 0x8203A47C;
-    deleteObject(Field<uint32_t>(self, 0x1C4));
-    deleteObject(Field<uint32_t>(self, 0x17F4));
-    deleteObject(Field<uint32_t>(self, 0x1840));
-
-    // Array {elements, u16 count, u16 capacity} at +0x1814.
-    for (int32_t i = 0; i < Field<uint16_t>(self, 0x1818); ++i) {
-        deleteObject(static_cast<uint32_t*>(GuestPointer(Field<uint32_t>(self, 0x1814)))[i]);
-    }
-
-    deleteObject(Field<uint32_t>(self, 0x181C));
-    deleteObject(Field<uint32_t>(self, 0x1EC));
-    deleteObject(Field<uint32_t>(self, 0x1F0));
-    deleteObject(Field<uint32_t>(self, 0x1F4));
-    rage_free(GuestPointer(Field<uint32_t>(self, 0x17F0)));
-    Field<uint32_t>(self, 0x17F0) = 0;
-    deleteObject(Field<uint32_t>(self, 0x17FC));
-    deleteObject(Field<uint32_t>(self, 0x1800));
-    for (size_t offset = 0x1804; offset < 0x1814; offset += 4) {
-        rage_free(GuestPointer(Field<uint32_t>(self, offset)));
-        Field<uint32_t>(self, offset) = 0;
-    }
-
-    Field<uint32_t>(self, 0x185C) = 0x820276C4;
-    if (Field<uint16_t>(self, 0x181A) != 0) {
-        rage_free(GuestPointer(Field<uint32_t>(self, 0x1814)));
-    }
-    for (const size_t offset : {0x1714, 0xE70, 0xDA4}) {
-        Field<uint32_t>(self, offset) = 0x8203A91C;
-    }
-    for (const size_t offset : {0x1328, 0xF3C, 0x9C0, 0x5DC, 0x1F8}) {
-        Field<uint32_t>(self, offset) = 0x8203A910;
-    }
-    Field<uint32_t>(self, 0x04) = 0x82027B34;
-    Field<uint32_t>(self, 0x00) = 0x820276C4;
-}
-
-/**
  * atSingleton_vfn_0_A4C0_1 @ 0x821CA4C0 | size: 0x70 (vtable slot 0)
  *
  * gdMotionRangeMgr's deleting destructor. Returns `self`.

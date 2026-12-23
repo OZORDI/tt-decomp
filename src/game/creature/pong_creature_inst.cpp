@@ -11,10 +11,15 @@
 
 extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_creatureManager;   // @ 0x826063B8
-extern void* g_networkStatePtr;   // @ 0x8271A36C
+extern void* g_pFragTuning;       // @ 0x8271A36C
 
 extern void phBound_Place(void* resource, void* bound);  // @ 0x8228DBC0
-extern int fragInst_vfn_30(void* instance, void* a, void* b, void* c, void* d);  // @ 0x82120120
+namespace rage {
+struct fragInstLayout;
+extern fragInstLayout* fragInst_PrepareForActivation(fragInstLayout* inst, uint32_t* outCollider,
+                                                     const phImpactList* impacts, const phImpact* impact,
+                                                     const phContact* contacts);  // @ 0x82120120
+}  // namespace rage
 
 extern "C" void pongCreatureInst_Cleanup(void* object);
 
@@ -166,12 +171,14 @@ bool pongCreatureInst::RefreshCacheEntry() {
 }
 
 /**
- * pongCreatureInst::ForwardToFragInst30 @ 0x820C8F80 | size: 0x24 [vtable slot 30]
+ * pongCreatureInst::PrepareForActivation @ 0x820C8F80 | size: 0x24 [vtable slot 30]
  *
  * Runs the base class version but discards its result.
  */
-int pongCreatureInst::ForwardToFragInst30(void* a, void* b, void* c, void* d) {
-    fragInst_vfn_30(this, a, b, c, d);
+int pongCreatureInst::PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts,
+                                           const rage::phImpact* impact, const rage::phContact* contacts) {
+    rage::fragInst_PrepareForActivation(reinterpret_cast<rage::fragInstLayout*>(this), outCollider, impacts, impact,
+                                        contacts);
     return 0;
 }
 
@@ -261,47 +268,6 @@ int phArchetype_Release(phArchetypeRef* archetype, bool destroy) {
 // Helpers used by the instance methods that are not decompiled yet
 // ---------------------------------------------------------------------------
 
-/** ContactIterator::IsAtEnd @ 0x8211CF90 | size: 0x20 */
-bool ContactIterator::IsAtEnd() const {
-    return m_index >= m_count;
-}
-
-namespace {
-
-/** Reads a word at a guest address. */
-template <typename T>
-T ReadGuest(uint32_t address) {
-    return *(const T*)(uintptr_t)address;
-}
-
-constexpr uint32_t kContactRecordSize = 0xB0;
-
-}  // namespace
-
-/**
- * ContactIterator::GetOtherInstance @ 0x8211CFB0 | size: 0x60
- *
- * A record names two instances; returns the one the iterator is not for.
- */
-uint32_t ContactIterator::GetOtherInstance() const {
-    uint32_t pair;
-    if (m_entries) {
-        pair = ReadGuest<uint32_t>(m_entries + 4 * m_index) + 0x08;
-    } else {
-        pair = m_records + kContactRecordSize * m_index + 0xB0;
-    }
-    const uint32_t first = ReadGuest<uint32_t>(pair);
-    return m_instance == first ? ReadGuest<uint32_t>(pair + 4) : first;
-}
-
-/** ContactIterator::GetWeight @ 0x8211D010 | size: 0x38 */
-float ContactIterator::GetWeight() const {
-    if (m_entries) {
-        return ReadGuest<float>(ReadGuest<uint32_t>(m_entries + 4 * m_index) + 0x7C);
-    }
-    return ReadGuest<float>(m_records + kContactRecordSize * m_index + 0x60);
-}
-
 /** FragList::PushFront @ 0x821267E8 | size: 0x6C */
 void FragList::PushFront(FragNode* node) {
     FragNode* oldHead = m_head;
@@ -345,9 +311,10 @@ void pongCreatureInst_CC78_p33(void* object) {
 }
 
 /** pongCreatureInst_9420_h @ 0x822C9420 | size: 0x74 */
-void pongCreatureInst_9420_h(void** array, const void* element, int32_t* count) {
+void pongCreatureInst_9420_h(uint32_t* array, const void* element, int32_t* count) {
+    const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(element));
     for (int i = 0; i < *count; i++) {
-        if (array[i] == element) {
+        if (array[i] == address) {
             --*count;
             for (; i < *count; i++) {
                 array[i] = array[i + 1];
@@ -357,9 +324,9 @@ void pongCreatureInst_9420_h(void** array, const void* element, int32_t* count) 
     }
 }
 
-/** pongCreatureInst_C9C8_w @ 0x8211C9C8 | size: 0x20 */
-bool pongCreatureInst_C9C8_w() {
-    return g_networkStatePtr != nullptr;
+/** fragTuning_IsSet @ 0x8211C9C8 (was pongCreatureInst_C9C8_w) | size: 0x20 */
+bool fragTuning_IsSet() {
+    return g_pFragTuning != nullptr;
 }
 
 /** pongCreatureInst_83B0 @ 0x821183B0 | size: 0x88 */

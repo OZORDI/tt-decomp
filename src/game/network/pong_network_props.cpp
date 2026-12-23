@@ -4,29 +4,28 @@
  */
 #include "game/network/pong_network_props.hpp"
 
-#include <algorithm>
+#include <cstdio>
 
+#include "game/ball/pong_paddle.hpp"
+#include "game/data/gd_cr_data.hpp"
+#include "game/player/pong_player_internal.hpp"
 #include "rage/resource_memory.hpp"
 
-extern uint32_t g_phFrameIndex;                                    // @ 0x826065DC, frame being updated
 extern "C" void XMemFreeDefault(void* memory, unsigned int flags);   // @ 0x82566C20
+
+extern void rage_debugLog(const void* fmt, ...);                      // @ 0x8240E6D0, no-op in the shipped game
+extern void* g_pCharDataMgr;                                         // @ 0x8271A2E4
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
-// ── pongPaddle ──────────────────────────────────────────────────────────────
-
-/** @ 0x823D4190 | size: 0x78. The deleting destructor in slot 2 is 0x823D4140. */
-void pongPaddleFields::ReleaseOwned() {
-    delete m_pUnk10;
-    m_pUnk10 = nullptr;
-}
-
-/** @ 0x823D4488 | size: 0x54 */
-void pongPaddleFields::StoreFrameMatrix() {
-    std::copy_n(m_matrix, 16, m_frameMatrices[g_phFrameIndex]);
-}
+static int32_t s_unk82606530 = 0;    // @ 0x82606530  added to the version of the paddles; nothing sets it
 
 // ── plrPropMgr ──────────────────────────────────────────────────────────────
+
+/** plrPropMgr::Create @ 0x823D4678 | size: 0xB4 (was xe_4678) */
+xmlDataNode* plrPropMgr::Create() {
+    return new plrPropMgr;
+}
 
 /** plrPropMgr::~plrPropMgr @ 0x823D45C0 | size: 0x70 */
 plrPropMgr::~plrPropMgr() {
@@ -77,13 +76,48 @@ void plrPropMgr::Terminate() {
     }
 }
 
-/** plrPropMgr::Reset @ 0x823D4860 | size: 0x40. What the fields control is not known. */
+/** plrPropMgr::Reset @ 0x823D4860 | size: 0x40 */
 void plrPropMgr::Reset() {
-    for (pongPaddleFields* paddle : m_pPaddles) {
+    for (pongPaddle* paddle : m_pPaddles) {
         if (paddle != nullptr) {
-            paddle->m_unk120 = 1;
-            paddle->m_unk122[0] = 1;
-            paddle->m_unk122[1] = 1;
+            paddle->m_isVisible = 1;
+            paddle->m_hasJumped[0] = 1;
+            paddle->m_hasJumped[1] = 1;
         }
     }
+}
+
+// TODO: plrPropMgr::GetPaddleName @ 0x823D48A0 looks up gdCrData::m_paddleAssetName in the gdPropDataMgr.
+
+/** plrPropMgr::LoadPaddle @ 0x823D4930 | size: 0x158 (was ref_fi_4930) */
+void plrPropMgr::LoadPaddle(int slot, int character) {
+    constexpr int32_t kPaddleVersion = 0x76;
+    const char* name = nullptr;
+    GetPaddleName(character, &name);
+    char path[0x100];
+    snprintf(path, sizeof(path), "%s/%s", "$/resource/props", name);
+    const void* const characterData =
+        pongGuest::ReadGuestPtr<void>(pongGuest::ReadGuestPtr<void>(g_pCharDataMgr, 0x18), 4 * character);
+    rage_debugLog("\nloading paddle resource '%s' for character '%s'...", name,
+                  pongGuest::ReadGuestPtr<gdCrData>(characterData, 0x2C)->m_modelNames[0][0]);
+
+    if (m_paddleCharacters[slot] >= 0) {
+        if (m_paddleCharacters[slot] == character) {
+            rage_debugLog("[plrPropMgr] Player=%d: Correct paddle already loaded (charID=%d)", slot, character);
+            return;
+        }
+        rage_debugLog("[plrPropMgr] Player=%d: Unload paddle for charID=%d and load paddle for charID=%d", slot,
+                      m_paddleCharacters[slot], character);
+        if (m_pPaddles[slot] != nullptr) {
+            m_pPaddles[slot]->~pongPaddle();
+            m_pPaddles[slot]         = nullptr;
+            m_paddleCharacters[slot] = -1;
+        }
+    }
+    if (m_pPaddles[slot] == nullptr) {
+        m_pPaddles[slot] = pongPaddle::Load(m_pPaddleBuffers[slot], m_paddleBufferSize, path,
+                                            s_unk82606530 + kPaddleVersion);
+    }
+    m_paddleCharacters[slot] = character;
+    rage_debugLog("paddle resource load complete");
 }
