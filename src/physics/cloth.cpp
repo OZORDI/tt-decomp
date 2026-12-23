@@ -96,7 +96,7 @@ void phClothVerletBehavior_Update(void* self, float timeStep) {
 
     cloth->Update(timeStep, &behavior->m_instances, &behavior->m_colliders);
     cloth->UpdateSphere();
-    phGuestVCall<1>(self);  // Reset
+    phClothVerletBehavior_Reset(self);
 
     clothInstLayout* instance = phGuestPtr<clothInstLayout>(behavior->m_pInstance);
     const float radius = cloth->m_radius.x;
