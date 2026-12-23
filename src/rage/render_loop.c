@@ -759,7 +759,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
  *
  *   1. Set up TLS fiber, store handle at +508.
  *   2. Copy display states from config (+8, +12) to gameLoop (+532, +536).
- *   3. Initialise hsmContext with display modes via fiAsciiTokenizer_InitializeTokenizer.
+ *   3. Initialise hsmContext with display modes via grcSetup_Init.
  *   4. Validate target FPS from config (+16) against bounds, store at +500.
  *   5. Allocate net system singleton (24 bytes) → lbl_8271A374.
  *   6. Set default screen 1280×720, apply the options "width" and "height".
@@ -785,8 +785,9 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
 /* TLS fiber setup (CRT) @ 0x82566B78 */
 extern uint32_t _crt_tls_fiber_setup(void);
 
-/* hsmContext display-mode init @ 0x8215CE30 */
-extern void fiAsciiTokenizer_InitializeTokenizer(hsmContext* pHsm, uint32_t stateA, uint32_t stateB);
+/* grcSetup::Init @ 0x8215CE30. TODO: the object is a grcSetup and the two words are texts:
+ * the folder of the assets and a name. */
+extern void grcSetup_Init(hsmContext* pHsm, uint32_t stateA, uint32_t stateB);
 
 /* FPS bound constants in .rdata. */
 extern const float k_fpsLowerBound;     /* lbl_8202D110 (same as k_initSceneTime) */
@@ -902,7 +903,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     pLoop->m_nDisplayStateA = *(uint32_t*)(pCfg + 8);
 
     /* 3. Initialise hsmContext with display modes. */
-    fiAsciiTokenizer_InitializeTokenizer(pSm, *(uint32_t*)(pCfg + 8), *(uint32_t*)(pCfg + 12));
+    grcSetup_Init(pSm, *(uint32_t*)(pCfg + 8), *(uint32_t*)(pCfg + 12));
 
     /* 4. Validate target FPS from config. */
     float fTargetFPS = *(float*)(pCfg + 16);

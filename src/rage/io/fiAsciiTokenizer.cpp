@@ -18,49 +18,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-extern "C" {
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Names other files link against. The bodies below are NOT reconstructed.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// @ 0x8215CE30 | size: 0xC0. Really an asset-path setup: it passes its second argument to
-// 0x822E26E8 (search-path list at 0x825D0080), copies the third, a string of up to 63
-// characters, to 0x825EBC60, then writes 0xFF000000 to object +0x04 and 0 to byte +0x1CC.
-// TODO: render_loop.c passes two words here that the original treats as string pointers.
-void fiAsciiTokenizer_InitializeTokenizer(void* object) {
-    (void)object;
-}
-
-// @ 0x8222CFA8 | size: 0x1A8. string::assign(begin, end) for a string with a 16-byte inline
-// buffer, end pointer at +0x10 and start pointer at +0x14.
-// TODO: needs the append half at 0x8222D5E8.
-void fiAsciiTokenizer_SetString(void* string, const char* begin, const char* end) {
-    (void)string;
-    (void)begin;
-    (void)end;
-}
-
-// @ 0x82432628 | size: 0x250. The CRT tan().
-float fiAsciiTokenizer_2628_g(float angle) {
-    return static_cast<float>(std::tan(static_cast<double>(angle)));
-}
-
-int fiAsciiTokenizer_0030_g(char* out, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    // The original has no buffer size to pass on.
-    const int length = std::vsnprintf(out, INT32_MAX, format, args);
-    va_end(args);
-    return length;
-}
-
-double jumptable_2B80(const char* text) {
-    return std::atof(text);
-}
-
-} // extern "C"
-
 namespace rage {
 
 namespace {
@@ -190,7 +147,7 @@ float fiAsciiTokenizer::GetFloat() {
     token[0] = '\0';
     const int length = GetToken(token, sizeof(token));
     if ((length != 0 && token[0] == '-') || token[0] == '.' || IsDigit(token[0])) {
-        return static_cast<float>(jumptable_2B80(token));
+        return static_cast<float>(std::atof(token));
     }
     return 0.0f;
 }
@@ -404,7 +361,7 @@ bool fiAsciiTokenizer::WriteText(const char* text, int length) {
 bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
+    const int length = std::snprintf(text, sizeof(text), "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
     return WriteText(text, length);
 }
 
@@ -412,7 +369,7 @@ bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
 bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
+    const int length = std::snprintf(text, sizeof(text), "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
     return WriteText(text, length);
 }
 
@@ -420,7 +377,7 @@ bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
 bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%.8g\t%.8g ", value[0], value[1]);
+    const int length = std::snprintf(text, sizeof(text), "%.8g\t%.8g ", value[0], value[1]);
     return WriteText(text, length);
 }
 
@@ -428,7 +385,7 @@ bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
 bool fiAsciiTokenizer::WriteFloat(float value) {
     char text[64];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%.8g ", value);
+    const int length = std::snprintf(text, sizeof(text), "%.8g ", value);
     return WriteText(text, length);
 }
 
@@ -436,7 +393,7 @@ bool fiAsciiTokenizer::WriteFloat(float value) {
 bool fiAsciiTokenizer::WriteInt(int value) {
     char text[64];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%d ", value);
+    const int length = std::snprintf(text, sizeof(text), "%d ", value);
     return WriteText(text, length);
 }
 

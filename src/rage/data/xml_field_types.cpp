@@ -15,11 +15,21 @@ char* rage_strDuplicate(const char* text);                              // @ 0x8
 void* rage_Alloc(uint32_t byteCount);                                   // @ 0x820DEC88  operator new
 void rage_free(void* memory);                                           // @ 0x820C00C0  operator delete
 char* rage_snprintf(char* text, size_t size, const char* format, ...);        // @ 0x820C0B40
-int fiAsciiTokenizer_0030_g(char* text, const char* format, ...);       // @ 0x82430030  sprintf
-double jumptable_2B80(const char* text);                                // @ 0x82432B80  atof
 int atoi(const char* text);                                             // @ 0x82432120
 int sscanf(const char* text, const char* format, ...);                  // @ 0x82432C38
 }
+
+namespace {
+
+/** Size of the caller's buffer in xml_data_node.cpp. The original uses sprintf. */
+constexpr size_t TEXT_SIZE = 0x500;
+
+template <typename... Arguments>
+void FormatText(char* text, const char* format, Arguments... arguments) {
+    snprintf(text, TEXT_SIZE, format, arguments...);
+}
+
+}  // namespace
 
 // Constants in the original too: each is one vtable pointer.
 const xmlNodeStructBool      g_boolFieldType;       // @ 0x825CAF80
@@ -94,7 +104,7 @@ bool xmlNodeStructShort::Load(void* field, const char* text) const {
 
 /** @ 0x821A8B88 | size: 0x18 */
 void xmlNodeStructShort::Save(char* text, const void* field) const {
-    fiAsciiTokenizer_0030_g(text, "%d", *static_cast<const int16_t*>(field));
+    FormatText(text, "%d", *static_cast<const int16_t*>(field));
 }
 
 /** @ 0x821A8BA0 | size: 0x3C */
@@ -105,18 +115,18 @@ bool xmlNodeStructInt::Load(void* field, const char* text) const {
 
 /** @ 0x821A8BE0 | size: 0x14 */
 void xmlNodeStructInt::Save(char* text, const void* field) const {
-    fiAsciiTokenizer_0030_g(text, "%d", *static_cast<const int32_t*>(field));
+    FormatText(text, "%d", *static_cast<const int32_t*>(field));
 }
 
 /** @ 0x821A8BF8 | size: 0x3C */
 bool xmlNodeStructFloat::Load(void* field, const char* text) const {
-    *static_cast<float*>(field) = static_cast<float>(jumptable_2B80(text));
+    *static_cast<float*>(field) = static_cast<float>(atof(text));
     return true;
 }
 
 /** @ 0x821A8C38 | size: 0x38 */
 void xmlNodeStructFloat::Save(char* text, const void* field) const {
-    fiAsciiTokenizer_0030_g(text, "%f", *static_cast<const float*>(field));
+    FormatText(text, "%f", *static_cast<const float*>(field));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -133,7 +143,7 @@ bool xmlNodeStructVector2::Load(void* field, const char* text) const {
 /** @ 0x821A8CB0 | size: 0x44 */
 void xmlNodeStructVector2::Save(char* text, const void* field) const {
     const float* const v = static_cast<const float*>(field);
-    fiAsciiTokenizer_0030_g(text, "%f %f", v[0], v[1]);
+    FormatText(text, "%f %f", v[0], v[1]);
 }
 
 /** @ 0x821A8CF8 | size: 0x40 */
@@ -146,7 +156,7 @@ bool xmlNodeStructVector3::Load(void* field, const char* text) const {
 /** @ 0x821A8D38 | size: 0x50 */
 void xmlNodeStructVector3::Save(char* text, const void* field) const {
     const float* const v = static_cast<const float*>(field);
-    fiAsciiTokenizer_0030_g(text, "%f %f %f", v[0], v[1], v[2]);
+    FormatText(text, "%f %f %f", v[0], v[1], v[2]);
 }
 
 /** @ 0x821A8D88 | size: 0x44 */
@@ -159,7 +169,7 @@ bool xmlNodeStructVector4::Load(void* field, const char* text) const {
 /** @ 0x821A8DD0 | size: 0x5C */
 void xmlNodeStructVector4::Save(char* text, const void* field) const {
     const float* const v = static_cast<const float*>(field);
-    fiAsciiTokenizer_0030_g(text, "%f %f %f %f", v[0], v[1], v[2], v[3]);
+    FormatText(text, "%f %f %f %f", v[0], v[1], v[2], v[3]);
 }
 
 /** @ 0x821A8E30 | size: 0x7C */
@@ -173,7 +183,7 @@ bool xmlNodeStructMatrix34::Load(void* field, const char* text) const {
 /** @ 0x821A8EB0 | size: 0xA4 */
 void xmlNodeStructMatrix34::Save(char* text, const void* field) const {
     const float* const m = static_cast<const float*>(field);
-    fiAsciiTokenizer_0030_g(text, "%f %f %f %f %f %f %f %f %f %f %f %f",
+    FormatText(text, "%f %f %f %f %f %f %f %f %f %f %f %f",
                             m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11]);
 }
 

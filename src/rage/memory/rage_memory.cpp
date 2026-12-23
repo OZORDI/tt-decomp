@@ -1,10 +1,6 @@
 /**
- * rage_memory.cpp — RAGE Engine Memory Management (C++ namespace wrappers)
- * Rockstar Presents Table Tennis (Xbox 360)
- *
- * This file provides C++ namespace wrappers for the C-based memory functions
- * implemented in src/crt/heap.c. The linker expects rage:: namespaced symbols
- * when C++ code calls these functions.
+ * rage_memory.cpp — small functions on arrays and objects whose classes are not known yet
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include <cstddef>
@@ -18,88 +14,9 @@ extern "C" {
 
 extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 
-// Forward declarations for functions defined in stubs.cpp
-void SinglesNetworkClient_4FB0_g(void* a);
+// Not decompiled.
 void atSingleton_2038(void* a, uint32_t b);
 void atSingleton_22B0(void* arrayDesc, int32_t newCapacity);
-
-namespace rage {
-
-struct grcTexture;
-
-/**
- * rage_free @ 0x820C00C0 | size: 0x60
- * 
- * C++ namespace wrapper for the canonical RAGE heap free function.
- * Delegates to the C implementation in heap.c.
- */
-void rage_free(void* ptr) {
-    ::rage_free(ptr);
-}
-
-// ============================================================================
-// Singleton Management Functions
-// ============================================================================
-
-/**
-}
-
-/**
- * NotifyObservers @ 0x8225E998 | size: 0xD0
- *
- * Stand-in that does nothing. The original is a message argument reader,
- * Message_ReadArguments() in src/game/match/pong_context.cpp, and callers
- * should use that instead.
- */
-void NotifyObservers(void* obj, void* event, unsigned int* eventType) {
-    (void)obj;
-    (void)event;
-    (void)eventType;
-}
-
-/**
- * Release @ 0x8246BC00 | size: 0x58
- *
- * Drops one reference from the count at +0x04 and, when it reaches zero,
- * calls virtual slot 3 (+0x0C). The original also returns the remaining count
- * (0 after the slot 3 call); the callers' declaration discards it.
- */
-void Release(grcTexture* texture) {
-    struct RefCounted {
-        void**  vtable;      // +0x00
-        int32_t m_refCount;  // +0x04
-    };
-    auto* object = reinterpret_cast<RefCounted*>(texture);
-    if (--object->m_refCount == 0) {
-        using OnZeroFn = void (*)(void*);
-        reinterpret_cast<OnZeroFn>(object->vtable[3])(object);
-    }
-}
-
-} // namespace rage
-
-// ═══════════════════════════════════════════════════════════════════════════
-// atSingleton Template Functions
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * atSingleton_6F38_p33 @ 0x821C6F38 | size: 0x14
- * 
- * Clears a specific flag field and jumps to network client initialization.
- * Sets field at offset 0x127EC (75756) to zero.
- * 
- * @param obj    Pointer to singleton object
- */
-void atSingleton_6F38_p33(void* obj) {
-    // Calculate offset: (1 << 16) | 75756 = 0x127EC = 75756
-    const uint32_t offset = 0x127EC;
-    
-    // Clear the flag field
-    *(uint32_t*)((char*)obj + offset) = 0;
-    
-    // Continue to network client initialization
-    SinglesNetworkClient_4FB0_g(obj);
-}
 
 /**
  * atSingleton_4D18_w @ 0x82244D18 | size: 0x20
@@ -118,49 +35,6 @@ uint8_t atSingleton_4D18_w(void* obj) {
     bool isSet = (value & 0x1) != 0;
     
     return isSet ? 1 : 0;
-}
-
-/**
- * atSingleton_vfn_6 @ 0x82222BF0 | size: 0x24
- * 
- * Validates that an index is within valid range.
- * Checks if index is non-negative and less than count stored at offset +4.
- * 
- * @param obj      Pointer to singleton object
- * @param index    Index to validate
- * @return         1 if index is valid, 0 otherwise
- */
-uint8_t atSingleton_vfn_6(void* obj, int32_t index) {
-    // Check if index is negative
-    if (index < 0) {
-        return 0;
-    }
-    
-    // Load count from object
-    uint32_t count = *(uint32_t*)((char*)obj + 4);
-    
-    // Check if index is within bounds
-    if (index < (int32_t)count) {
-        return 1;
-    }
-    
-    return 0;
-}
-
-/**
- * atSingleton_E3F0_p44 @ 0x8225E3F0 | size: 0x18
- * 
- * Clears a 16-byte region starting at offset 128.
- * Initializes four consecutive 32-bit fields to zero.
- * 
- * @param obj    Pointer to object
- */
-void atSingleton_E3F0_p44(void* obj) {
-    // Clear 16 bytes (4 x uint32_t) starting at offset 128
-    *(uint32_t*)((char*)obj + 128) = 0;
-    *(uint32_t*)((char*)obj + 132) = 0;
-    *(uint32_t*)((char*)obj + 136) = 0;
-    *(uint32_t*)((char*)obj + 140) = 0;
 }
 
 /**
