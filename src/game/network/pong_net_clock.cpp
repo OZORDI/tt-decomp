@@ -19,6 +19,7 @@ extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
 extern uint32_t g_frameNumber;                // @ 0x825CAEE0 — number of the frame
+extern float    g_audRealFrameTime;           // @ 0x825CAF0C — not changed by slow motion
 
 }
 
@@ -213,7 +214,6 @@ void NetPeerTiming::Update(float frameLength) {
 
 /** NetPeerTiming::DropFrame @ 0x823CEDE0 | size: 0x150 */
 void NetPeerTiming::DropFrame() {
-    constexpr float kFrameTime = 1.0f / 60.0f;   // @ 0x825CAF0C
     constexpr int kShortestSleep = 2;
 
     sysThread_WaitTimeout(m_hEvent, kInfinite);
@@ -226,7 +226,7 @@ void NetPeerTiming::DropFrame() {
             --m_latencyFrames;
         }
 
-        const float sleep = kFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
+        const float sleep = g_audRealFrameTime * 1000.0f + m_sleepError + m_sleepMsFraction;
         m_sleepError = 0.0f;
         m_sleepMs = static_cast<int32_t>(sleep);
         m_sleepMsFraction = sleep - static_cast<float>(m_sleepMs);
