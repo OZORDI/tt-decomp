@@ -92,6 +92,7 @@ set(SOURCES
     src/rage/audio/xact2_system.cpp
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
+    src/rage/audio/xaudio_effects.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
@@ -239,7 +240,7 @@ set(SOURCES
     src/rage/animation/ik_solver_limb.cpp
     src/rage/animation/ik_solver_simple.cpp
     src/rage/misc/rage_globals.cpp
-    src/rage/misc/rage_misc.cpp
+    src/rage/memory/miniheap.cpp
     src/rage/misc/rage_cm_approach.cpp
     src/rage/misc/rage_cm_arithmetic.cpp
     src/rage/misc/rage_cm_branch.cpp
@@ -644,13 +645,11 @@ set(SOURCES
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_bound_quadtree.cpp
     src/physics/ph_inst_motion.cpp
-    src/physics/ph_instances.cpp
     src/physics/ph_joint.cpp
     src/physics/ph_joint_1dof.cpp
     src/physics/ph_joint_3dof.cpp
     src/physics/ph_joint_3dof_solver.cpp
     src/physics/ph_joint_misnamed.cpp
-    src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/environment_cloth.cpp
@@ -717,12 +716,8 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_spatial_math.cpp
-    src/physics/ph_vtable_thunks.cpp
     src/physics/ph_verlet_cloth.cpp
     src/physics/ph_verlet_cloth_collision.cpp
-    src/physics/ph_xaudio_effect_support.cpp
-    src/physics/ph_xaudio_objects.cpp
-    src/physics/ph_xaudio_voice.cpp
     
     # Graphics
     src/graphics/color.cpp
@@ -765,7 +760,6 @@ set(SOURCES
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
     src/graphics/host_window.cpp
-    src/graphics/movie_image_warp.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp

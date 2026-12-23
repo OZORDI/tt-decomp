@@ -79,8 +79,6 @@ int main(int argc, char** argv) {
 
 namespace rage {
 
-extern "C" uint32_t g_mmioStoredValue = 0;      // @ 0x825E7890
-extern "C" uint16_t g_phDefaultStatusId = 10;
 extern "C" void* g_phGlobalState = nullptr;     // @ 0x825E788C
 
 } // namespace rage

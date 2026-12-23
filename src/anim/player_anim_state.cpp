@@ -12,7 +12,6 @@
 #include <cstring>
 
 extern "C" void nop_8240E6D0(const char* format, ...);          // @ 0x8240E6D0
-extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
 
 extern sysParam g_optionNoFace;  // @ 0x825C9EB0
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324
@@ -47,13 +46,13 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
         return started;
     }
 
-    void* entry = atHashMap_Find(&faceBlender->m_postPointClips, bodyClipName);
+    ClipPlayer* const* const entry = faceBlender->m_postPointClips.Find(bodyClipName);
     if (entry != nullptr) {
         if (faceBlender->m_active != nullptr) {
             faceBlender->m_active->m_phase = 0.0f;
             g_faceAnimDirty = 0;
         }
-        faceBlender->m_active = *static_cast<ClipPlayer**>(entry);
+        faceBlender->m_active = *entry;
         nop_8240E6D0("pcrFaceAnimBlender::StartPostPoint - body=(%s) face=(%s)", bodyClipName,
                      faceBlender->m_active->m_name);
     }

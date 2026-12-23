@@ -1,5 +1,5 @@
 /**
- * at_types.cpp — RAGE string-keyed hash maps, array teardown and references
+ * at_types.cpp — RAGE hash of names, array teardown and references
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Objects here live in 32-bit guest layout, so fields are read through the
@@ -12,9 +12,7 @@
 extern "C" {
 extern "C" void rage_free(void* ptr);          // @ 0x820C00C0 — operator delete, null-safe
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
-extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 }
-void atSingleton_0148_p39(void* obj);                                     // @ 0x82460148
 
 namespace rage {
 
@@ -67,146 +65,7 @@ inline void DeleteThroughVtable(void* object) {
     (*reinterpret_cast<DestructorFn**>(object))[0](object, 1);
 }
 
-struct HashNode {
-    char*     m_pKey;   // +0x00  owned by the node
-    void*     m_value;  // +0x04
-    HashNode* m_pNext;  // +0x08
-};
-
-struct HashMap {
-    HashNode** m_pBuckets;     // +0x00
-    uint16_t   m_bucketCount;  // +0x04
-    uint16_t   m_entryCount;   // +0x06
-};
-
-bool StringsEqual(const char* left, const char* right) {
-    while (*left != '\0' && *left == *right) {
-        ++left;
-        ++right;
-    }
-    return *left == *right;
-}
-
-void ClearHashMap(HashMap* map) {
-    for (uint32_t bucket = 0; bucket < map->m_bucketCount; ++bucket) {
-        HashNode* node = map->m_pBuckets[bucket];
-        while (node != nullptr) {
-            HashNode* next = node->m_pNext;
-            rage_free(node->m_pKey);
-            rage_free(node);
-            node = next;
-        }
-    }
-    rage_free(map->m_pBuckets);
-    map->m_pBuckets = nullptr;
-    map->m_entryCount = 0;
-    map->m_bucketCount = 0;
-}
-
 }  // namespace
-
-// ── Hash maps ───────────────────────────────────────────────────────────────
-
-/** atHashMap_Clear @ 0x8234C0E0 | size: 0x128 — frees every node, key and the buckets. */
-extern "C" void atHashMap_Clear(void* container) {
-    ClearHashMap(static_cast<HashMap*>(container));
-}
-
-/** atHashMap_Init @ 0x8221CAB8 | size: 0x98 — the previous buckets are not freed. */
-extern "C" void atHashMap_Init(void* container, uint16_t bucketCount) {
-    HashMap* const map = static_cast<HashMap*>(container);
-    map->m_bucketCount = bucketCount;
-    map->m_pBuckets = new HashNode*[bucketCount];
-    for (uint32_t i = 0; i < map->m_bucketCount; ++i) {
-        map->m_pBuckets[i] = nullptr;
-    }
-}
-
-/** Moves all nodes to a new array of buckets. @ 0x8241D940 | size: 0x120 */
-static void RehashHashMap(HashMap* map, uint16_t bucketCount) {
-    HashNode** const buckets = new HashNode*[bucketCount];
-    for (uint32_t i = 0; i < bucketCount; ++i) {
-        buckets[i] = nullptr;
-    }
-    for (uint32_t i = 0; i < map->m_bucketCount; ++i) {
-        HashNode* node = map->m_pBuckets[i];
-        while (node != nullptr) {
-            HashNode* const next = node->m_pNext;
-            HashNode*& bucket = buckets[rage::ComputeHash(node->m_pKey) % bucketCount];
-            node->m_pNext = bucket;
-            bucket = node;
-            node = next;
-        }
-    }
-    HashNode** const oldBuckets = map->m_pBuckets;
-    map->m_bucketCount = bucketCount;
-    delete[] oldBuckets;
-    map->m_pBuckets = buckets;
-}
-
-/**
- * atHashMap_Insert @ 0x8221C980 | size: 0x138
- *
- * Adds an entry in front of its bucket, without looking for the key first.
- * The original copies the key twice and frees one copy (a string object
- * passed by value).
- */
-extern "C" void atHashMap_Insert(void* container, const char* key, void* const* value) {
-    HashMap* const map = static_cast<HashMap*>(container);
-    if (map->m_bucketCount == 0) {
-        atHashMap_Init(map, 11);
-    }
-    ++map->m_entryCount;
-    if (map->m_entryCount == map->m_bucketCount) {
-        RehashHashMap(map, atHashMap_ChooseBucketCount(map->m_bucketCount));
-    }
-    HashNode*& bucket = map->m_pBuckets[rage::ComputeHash(key) % map->m_bucketCount];
-    bucket = new HashNode{rage_strDuplicate(key), *value, bucket};
-}
-
-/**
- * atHashMap_Find @ 0x8234C208 | size: 0xB0
- *
- * Returns the address of the value stored under `key`, or null.
- */
-extern "C" void* atHashMap_Find(void* table, const void* key) {
-    const HashMap* map = static_cast<const HashMap*>(table);
-    if (map->m_bucketCount == 0) {
-        return nullptr;
-    }
-    const char* text = static_cast<const char*>(key);
-    HashNode* node = map->m_pBuckets[rage::ComputeHash(text) % map->m_bucketCount];
-    for (; node != nullptr; node = node->m_pNext) {
-        if (StringsEqual(text, node->m_pKey)) {
-            return &node->m_value;
-        }
-    }
-    return nullptr;
-}
-
-/**
- * atHashMap_FindByStringObject @ 0x820CF950 | size: 0xF0
- *
- * As atHashMap_Find, for a key held in a string object (whose first word is
- * the character pointer). Null strings only match each other.
- */
-void* atHashMap_FindByStringObject(void* table, const char* const* key) {
-    const HashMap* map = static_cast<const HashMap*>(table);
-    if (map->m_bucketCount == 0) {
-        return nullptr;
-    }
-    HashNode* node = map->m_pBuckets[rage::ComputeHash(*key) % map->m_bucketCount];
-    for (; node != nullptr; node = node->m_pNext) {
-        const char* text = *key;
-        const char* nodeKey = node->m_pKey;
-        const bool match = text == nodeKey ||
-                           (text != nullptr && nodeKey != nullptr && StringsEqual(text, nodeKey));
-        if (match) {
-            return &node->m_value;
-        }
-    }
-    return nullptr;
-}
 
 // ── Object and array teardown ───────────────────────────────────────────────
 
@@ -298,20 +157,4 @@ extern "C" void datRef_Release(void* ref) {
     if (--self->m_refCount == 0) {
         DeleteThroughVtable(self);
     }
-}
-
-// ── A class of the XAudio library ───────────────────────────────────────────
-
-/**
- * atSingleton_8A48_p42 @ 0x82468A48 | size: 0x58
- *
- * Sets the three vtable pointers of an object with bases at +0, +0x04 and
- * +0x10, then runs 0x82460148 on the base at +0x04.
- */
-void atSingleton_8A48_p42(void* self) {
-    uint8_t* object = static_cast<uint8_t*>(self);
-    *reinterpret_cast<void**>(object) = GuestPointer(0x82005C10);
-    *reinterpret_cast<void**>(object + 0x04) = GuestPointer(0x82005BE8);
-    *reinterpret_cast<void**>(object + 0x10) = GuestPointer(0x82005B98);
-    atSingleton_0148_p39(object + 0x04);
 }

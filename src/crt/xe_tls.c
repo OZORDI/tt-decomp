@@ -8,6 +8,7 @@
 void*    MmAllocatePhysicalMemoryEx(uint32_t type, uint32_t size, uint32_t protect,
                                     uint32_t minAddress, uint32_t maxAddress,
                                     uint32_t alignment);          /* @ 0x8258660C */
+void     MmFreePhysicalMemory(uint32_t type, void* address);       /* @ 0x8258635C */
 uint32_t RtlNtStatusToDosError(int32_t status);                   /* @ 0x82585E5C */
 
 /* ── Last error ──────────────────────────────────────────────────────────── */
@@ -38,13 +39,13 @@ void game_CrtFatalExit_thunk(int32_t status)
 }
 
 /**
- * XePhysicalAlloc_stub @ 0x82566AC8 | size: 0x84
+ * XPhysicalAlloc @ 0x82566AC8 | size: 0x84
  *
  * @param physicalAddress  Address wanted, or -1 for any.
  * @param alignment        Only used when physicalAddress is -1.
  * @return NULL on failure, with the last error set to 8 (out of memory).
  */
-void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress,
+void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress,
                            uint32_t alignment, uint32_t protect)
 {
     /* TODO 0x82566AE4: when the word at 0x825EA578 is nonzero, the original
@@ -63,4 +64,10 @@ void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress,
         Crt_SetLastError(8);
     }
     return memory;
+}
+
+/** XPhysicalFree @ 0x82566B58 | size: 0x10 (was rage_FreePhysicalMemory) */
+void XPhysicalFree(void* memory)
+{
+    MmFreePhysicalMemory(0, memory);
 }

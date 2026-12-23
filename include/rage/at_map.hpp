@@ -33,7 +33,15 @@ template <> struct atMapKey<const char*> {
     static void Free(const char* key) { rage_free(const_cast<char*>(key)); }
 };
 
-/** 8 bytes. The buckets are allocated with the first entry. */
+/**
+ * 8 bytes. The buckets are allocated with the first entry, unless their number
+ * is set before.
+ *
+ * Functions of the original for the maps with a name as the key and a pointer
+ * as the value: Clear @ 0x8234C0E0, Find @ 0x8234C208 (@ 0x820CF950 for a key
+ * in a string object), Insert @ 0x8221C980, AllocateBuckets @ 0x8221CAB8 and
+ * Rehash @ 0x8241D940.
+ */
 template <class Key, class Value> class atMap {
     using KeyTraits = atMapKey<Key>;
 
@@ -58,6 +66,7 @@ public:
 
         bool IsAtEnd() const { return m_entry == nullptr; }
         Entry* operator->() const { return m_entry; }
+        Entry* Get() const { return m_entry; }
 
         void Next() {
             if (m_entry == nullptr) {

@@ -2,8 +2,7 @@
  * ph_bound_misnamed.cpp — small functions that an early naming pass filed
  * under phBoundCapsule or phBoundOTGrid but that do not touch a bound.
  *
- * Each belongs to another subsystem (math, camera, character view, audio
- * sample packing, runtime heap). They stay together here, with names taken
+ * Each belongs to another subsystem (math, camera, character view). They stay together here, with names taken
  * from what the code does, until their owners are known. The old name is
  * given where it differs. Objects of unknown class are read by offset.
  */
@@ -221,93 +220,4 @@ void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
         ph_BuildRotationMatrixY(matrix, kPi);
     }
     matrix->row[3] = At<phVec4>(object, 0x180);
-}
-
-
-// ── Packed integers ─────────────────────────────────────────────────────────
-//
-// Accessors with one common signature: `index` is the fourth argument. The
-// packed values are big-endian whatever the host is.
-
-/** @ 0x824AFCB0 | size: 0x10 (was phBoundCapsule_ReadInt16Array) */
-int32_t Packed_Read16(const int16_t* base, void*, void*, uint32_t index) {
-    return base[index];
-}
-
-/** @ 0x824AFCC0 | size: 0x14 (was phBoundCapsule_ReadPacked24) */
-int32_t Packed_Read24(const uint8_t* base, void*, void*, uint32_t index) {
-    const uint8_t* b = base + index * 3;
-    return static_cast<int32_t>(static_cast<uint32_t>(b[0]) << 24 | b[1] << 16 | b[2] << 8) >> 8;
-}
-
-/**
- * @ 0x824AFCD8 | size: 0x28 (was phBoundCapsule_ReadPacked24Shifted)
- * A 20-bit value in the top of three bytes; the third byte is the most significant.
- */
-int32_t Packed_Read20(const uint8_t* base, void*, void*, uint32_t index) {
-    const uint8_t* b = base + index * 3;
-    return static_cast<int32_t>(static_cast<uint32_t>(b[2]) << 24 | b[0] << 16 | b[1] << 8) >> 12;
-}
-
-/** @ 0x824AFD60 | size: 0xC (was phBoundCapsule_WriteInt16Array) */
-void Packed_Write16(int32_t value, int16_t* base, void*, uint32_t index) {
-    base[index] = static_cast<int16_t>(value);
-}
-
-/** @ 0x824AFD70 | size: 0x24 (was phBoundCapsule_WritePacked24) */
-void Packed_Write24(int32_t value, uint8_t* base, void*, uint32_t index) {
-    uint8_t* b = base + index * 3;
-    b[0] = static_cast<uint8_t>(value >> 16);
-    b[1] = static_cast<uint8_t>(value >> 8);
-    b[2] = static_cast<uint8_t>(value);
-}
-
-/**
- * @ 0x824AFD98 | size: 0x28 (was phBoundCapsule_WritePacked24Shifted)
- * Writes the bytes most significant first, so Packed_Read20 does not read back
- * what this stores. Both match the original.
- */
-void Packed_Write20(int32_t value, uint8_t* base, void*, uint32_t index) {
-    const uint32_t shifted = static_cast<uint32_t>(value) << 4;
-    uint8_t* b = base + index * 3;
-    b[0] = static_cast<uint8_t>(shifted >> 24);
-    b[1] = static_cast<uint8_t>(shifted >> 16);
-    b[2] = static_cast<uint8_t>(shifted >> 8);
-}
-
-// ── Runtime library ─────────────────────────────────────────────────────────
-
-extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);           // @ 0x820C01B8 (was rage_01B8)
-extern "C" void XMemFree(void* memory, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register), releases a tagged block
-extern void  msgMsgSink_DispatchNested(void* sink);
-
-static const uint32_t kRuntimeHeapTag = 0x648A0018;
-
-/** @ 0x8256BAF0 | size: 0x14 (was phBoundCapsule_AllocArray) */
-void* Runtime_AllocArray(uint32_t count, uint32_t elementSize) {
-    return XMemAlloc(count * elementSize, kRuntimeHeapTag);
-}
-
-/** @ 0x8256BBB8 | size: 0xC (was phBoundCapsule_RegisterLocaleHook) */
-void Runtime_Free(void* memory) {
-    XMemFree(memory, kRuntimeHeapTag);
-}
-
-/** Six words set by Runtime_SetHook0 .. 5. @ 0x825EA900 .. 0x825EA914 */
-static uint32_t s_runtimeHooks[6];
-
-/** Each stores one word and returns 0. @ 0x8256FB70, FB80, FB90, FBA0, FBB0, FBC0 (were SetCallback0 .. 5) */
-int32_t Runtime_SetHook0(uint32_t hook) { s_runtimeHooks[0] = hook; return 0; }
-int32_t Runtime_SetHook1(uint32_t hook) { s_runtimeHooks[1] = hook; return 0; }
-int32_t Runtime_SetHook2(uint32_t hook) { s_runtimeHooks[2] = hook; return 0; }
-int32_t Runtime_SetHook3(uint32_t hook) { s_runtimeHooks[3] = hook; return 0; }
-int32_t Runtime_SetHook4(uint32_t hook) { s_runtimeHooks[4] = hook; return 0; }
-int32_t Runtime_SetHook5(uint32_t hook) { s_runtimeHooks[5] = hook; return 0; }
-
-/** @ 0x82459C78 | size: 0x14 (was phBoundCapsule_ForwardToSink) */
-void Object_ForwardToSink(void* object) {
-    const uint32_t sink = At<uint32_t>(object, 0x18);
-    if (sink != 0) {
-        msgMsgSink_DispatchNested(phGuestPtr(sink));
-    }
 }
