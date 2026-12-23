@@ -334,7 +334,7 @@ struct pcrSwingSolver {
     uint8_t   m_unk178;              // +0x178  accept every set whose activation category fits
     uint8_t   m_unk179;              // +0x179
     uint8_t   m_pad17A[6];           // +0x17A
-    vec3      m_targetPosition;      // +0x180  the creature, written by game_D468
+    vec3      m_targetPosition;      // +0x180  the creature, written by pongPlayerState_SetSwingTarget
     int32_t   m_playerIndex;         // +0x190
     uint8_t   m_unk194;              // +0x194
     uint8_t   m_pad195[15];          // +0x195

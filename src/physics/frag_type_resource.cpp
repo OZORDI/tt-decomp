@@ -13,8 +13,8 @@ extern "C" void nop_8240E6D0(const char* format, ...);
 
 void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8228F098
 void  phBoundComposite_CalculateCentroid(void* self);                   // @ 0x8228F250
-void  util_E888(phBoundCompositeLayout* composite);                     // @ 0x8228E888  the box and what follows from it
-float util_ECB0(const phBoundCompositeLayout* composite, const phMat44* matrices, const phVec4* centre);  // @ 0x8228ECB0
+void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);  // @ 0x8228E888 (was util_E888)  the box and what follows from it
+float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices, const phVec4* centre);  // @ 0x8228ECB0 (was util_ECB0)
 void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
                                   const phVec4* inertias);              // @ 0x8228EF10
 
@@ -182,9 +182,9 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
 
     phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
     phBoundComposite_CalculateCentroid(composite);
-    util_E888(composite);
+    phBoundComposite_CalculateExtents(composite);
     composite->m_radiusAboutCentroid =
-        util_ECB0(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
+        phBoundComposite_CalcRadius(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
 
     phArchetypePhys* const archetype = phGuestPtr<phArchetypePhys>(type->m_pArchetype);
     archetype->m_mass = mass;

@@ -14,7 +14,7 @@ void phNormalizePath(char* out, const char* path, int size);               // @ 
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
 
-void ph_ctor_FFD8(void* bound, void* resource);                             // @ 0x822AFFD8
+void phBoundPolyhedron_ResourceConstructor(void* bound, void* resource);    // @ 0x822AFFD8 (was ph_ctor_FFD8)
 void phCollisionPairArrayInit(void* polygon);                               // @ 0x8221FD78
 void* phBoundGeometryIntermediate_Constructor(void* bound, void* resource);  // @ 0x82291310
 void phBoundOctree_ResourceConstructor(void* bound, void* resource);        // @ 0x82298F50
@@ -301,7 +301,7 @@ void phBound_Place(void* resource, void* bound) {
             layout->m_pVtable = 0x82058AAC;
             break;
         case PH_BOUND_BOX:
-            ph_ctor_FFD8(bound, resource);
+            phBoundPolyhedron_ResourceConstructor(bound, resource);
             layout->m_pVtable = 0x82058B8C;
             for (phPolygonLayout& polygon : phLayout<phBoundBoxLayout>(bound)->m_polygons) {
                 phCollisionPairArrayInit(&polygon);

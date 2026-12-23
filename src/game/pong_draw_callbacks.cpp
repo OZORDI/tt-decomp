@@ -19,7 +19,7 @@
 
 extern "C" {
 extern float g_audRealFrameTime;                // @ 0x825CAF0C  seconds
-extern const float g_identityMatrixRef[16];     // @ 0x825CB800
+extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pGameData;                       // @ 0x825EAB28
@@ -27,8 +27,8 @@ extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pLevelDataManager;               // @ 0x8271A310
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* g_pPlayerMgr;                      // @ 0x82606430
-bool pongPlayer_99B0_g(float* pValue, float target, float rate, float timeStep);    // @ 0x820C99B0  approaches
-void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
+bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0 (was pongPlayer_99B0_g)  approaches
+void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 template <class T> static T& Field(void* pObject, size_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
@@ -46,7 +46,7 @@ static float Clamp01(float value) {
 /** Fills the surface of the court with the picture that was kept from before a change of the scene. */
 static void DrawKeptFrame(pongPostEffects& effects) {
     grcRenderTarget* const pPicture = effects.m_pKeptFrame;
-    hudFlashBase_76F8_g(0, 0, pPicture);
+    grcState_SetTexture(0, 0, pPicture);
     const int width = effects.m_width;
     const int height = effects.m_height;
     grcSetState(grcsAlphaTest, 0);
@@ -56,7 +56,7 @@ static void DrawKeptFrame(pongPostEffects& effects) {
     grcSetState(grcsDepthWrite, 1);
     const int pictureHeight = pPicture->GetHeight();
     grcBlit(0, 0, width, height, 1.0f, 0, 0, pPicture->GetWidth(), pictureHeight, {0x00FFFFFF});
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
 }
 
 /** pongPostEffects_BeginCallback @ 0x82226428 | size: 0x458 */
@@ -65,7 +65,7 @@ void pongPostEffects_BeginCallback() {
         HasPostEffect(pongDrawBucketManager::kPostEffect1) || HasPostEffect(pongDrawBucketManager::kPostEffect4);
     pongDrawBucket_SetDefaultStates(0);
     pongCameraMgr_UseViewport(g_pCameraMgr);
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     pongCameraMgr_GetViewport(g_pCameraMgr)->SetWorldMatrix(identity, identity);
     if (HasPostEffect(pongDrawBucketManager::kPostEffect2) || HasPostEffect(pongDrawBucketManager::kPostEffect1)) {
         pongGetGraphicsManager()->m_pShadowMap->GenerateShadowMaps();
@@ -77,7 +77,7 @@ void pongPostEffects_BeginCallback() {
     if (intensity > 0.0f) {
         levelIntensity = Clamp01(intensity / (0.4f / 3.0f));
     } else {
-        pongPlayer_99B0_g(&levelIntensity, 0.0f, 5.0f, g_audRealFrameTime);
+        Float_Approach(&levelIntensity, 0.0f, 5.0f, g_audRealFrameTime);
     }
 
     pongReflections* const pReflections = static_cast<pongReflections*>(g_animState);

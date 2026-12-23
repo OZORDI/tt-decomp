@@ -17,7 +17,7 @@ void ph_AdvanceSegmentedPtr(void* resource, void* pointer);  // @ 0x820C3870, re
 extern void phBoundRef_Construct(void* boundPointer);          // @ 0x823D8108, relocates a bound pointer
 extern void snListNode_Init(void* node);                                // @ 0x82121B00
 extern void Matrix_PostMultiply(void* matrix, void* parent);           // @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g), matrix = matrix * parent
-extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // @ 0x8228E828, recomputes the extents
+extern "C" void phBoundComposite_UpdateExtents(void* bound, unsigned int flags);  // @ 0x8228E828 (was pongCreatureInst_E828_v12), recomputes the extents
 void* phBound_LoadFile(const char* name);                               // @ 0x8228C3C0
 void* phBound_LoadFromTokenizer(void* tokenizer);                       // @ 0x8228CA78
 extern "C" void* rage_Alloc(uint32_t size);                             // @ 0x820DEC88
@@ -551,7 +551,7 @@ void* phBoundComposite::GetFirstChildCentroid() {
 
 /** Slot 37 @ 0x8228E820 | size: 0x8 */
 void phBoundComposite::SetDefaultFlags() {
-    pongCreatureInst_E828_v12(this, 0);
+    phBoundComposite_UpdateExtents(this, 0);
 }
 
 } // namespace rage

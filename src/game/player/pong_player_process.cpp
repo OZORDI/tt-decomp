@@ -24,9 +24,9 @@
 
 using namespace pongGuest;
 
-extern int32_t     lbl_825C9A2C;             // @ 0x825C9A2C  1 in training, 2 for a spectator
+extern int32_t     g_gameLogicType;          // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern const char* g_optionForceSpectator[]; // @ 0x825D1768
-extern void*       lbl_8260639C;             // @ 0x8260639C  network coordinator
+extern void*       g_pGameLogic;             // @ 0x8260639C  network coordinator
 extern void*       g_pAudioManager;          // @ 0x82606410
 extern void*       g_pCameraMgr;             // @ 0x8260641C
 extern void*       g_pInlineCinematics;      // @ 0x82606424
@@ -44,7 +44,7 @@ extern bool Vector2_ApplyDeadZone(const float* in, float* out);                 
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
 extern "C" bool pongPlayer_5800_h(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
-extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);                      // @ 0x820CE000  pongLerpEntry of the hit
+extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);         // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry of the hit
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
 extern const uint8_t g_cameraShotUses[6][3];
@@ -75,7 +75,7 @@ ControllerRecord* Controller(const pongPlayer* player) {
 }
 
 bool IsSpectating() {
-    return lbl_825C9A2C == 2 || g_optionForceSpectator[1] != nullptr;
+    return g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr;
 }
 
 /** The three shots from behind a player, or what else they have in common. */
@@ -152,7 +152,7 @@ bool pongPlayer_IsSwingPressed(pongPlayer* player) {
 
 /** NextCameraShot @ 0x821E7F48 | size: 0xB0 (was pg_7F48_g). The next of the six shots that can be used here. */
 int32_t NextCameraShot(int32_t shot) {
-    const int32_t use = lbl_825C9A2C == 1 ? 1 : IsSpectating() ? 2 : 0;
+    const int32_t use = g_gameLogicType == 1 ? 1 : IsSpectating() ? 2 : 0;
     do {
         if (++shot == 6)
             shot = 0;
@@ -512,7 +512,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
 
     if (!(shot->m_flags & 0x4000)) {
         const pongLerpEntry* const hit = static_cast<const pongLerpEntry*>(
-            pongPlayer_E000_g(player->m_pOpponent->m_pPlayerState));
+            pongPlayerState_GetActiveSwing(player->m_pOpponent->m_pPlayerState));
         if (hit) {
             const bool isValid = FieldAt<uint8_t>(hit, 0x0A) && !FieldAt<uint8_t>(hit, 0x08);
             if (isValid && player->IsLocomotionReady()) {
@@ -696,13 +696,13 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
         player->m_pServeMeter->Clear();
         player->m_unk196D = 0;
     } else if (player->m_playMode == 2) {
-        if (lbl_825C9A2C == 0 && FieldAt<int32_t>(lbl_8260639C, 0x0C) != 8)
+        if (g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) != 8)
             return;
         if (!startsMeter && !IsTossPressed(player))
             return;
         pongPlayer_SetPlayMode(player, 3);
         player->m_pServeMeter->Clear();
-        if (lbl_825C9A2C == 1)
+        if (g_gameLogicType == 1)
             pongTrainingHud_SetServeMeter(g_pTrainingHud, 0.0f);
         else
             static_cast<hudHUD*>(g_pMatchHud)->SetServe(0.0f);
@@ -740,7 +740,7 @@ void UpdateStick(pongPlayer* player) {
 
     if (IsPerson(player) && !opponent->m_pPlayerState->IsSwingTimerActive()) {
         float stick[2];
-        pongPlayer_06A0_g(stick, player);
+        pongPlayer_GetStickVector(stick, player);
         g_swingStick[player->m_inputSlotIdx][0] = stick[0];
         g_swingStick[player->m_inputSlotIdx][1] = stick[1];
     }

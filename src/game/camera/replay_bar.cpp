@@ -18,10 +18,10 @@ extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cam
 extern int32_t g_screenWidth;                   // @ 0x825C9014
 extern int32_t g_screenHeight;                  // @ 0x825C9018
 extern float g_blendCurveOffset;                // @ 0x825C8078  0.01
-extern "C" const float g_identityMatrixRef[16]; // @ 0x825CB800
+extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 extern void game_2E80(void* viewport);          // @ 0x82152E80  sends the matrices to the shader registers
-extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);   // @ 0x820F76F8  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);   // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 namespace {
 
@@ -54,8 +54,8 @@ void DrawReplayBar(void*) {
     grcSetState(grcsAlphaBlend, 1);
     grcSetState(grcsDepthTest, 0);
     grcSetState(grcsBlendSet, grcbsNormal);
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
-    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
+    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
 
     const float centerY = g_screenHeight * 0.75f;

@@ -51,10 +51,10 @@ void* phBoundGeometry_Constructor(void* self) {
 }
 
 /**
- * ph_ctor_FFD8 @ 0x822AFFD8 | size: 0xF8
+ * phBoundPolyhedron_ResourceConstructor @ 0x822AFFD8 (was ph_ctor_FFD8) | size: 0xF8
  * The part of the resource constructor below that belongs to the base class.
  */
-void ph_ctor_FFD8(void* self, void* resource) {
+void phBoundPolyhedron_ResourceConstructor(void* self, void* resource) {
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     bound->m_pVtable = 0x82058DD4;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
@@ -71,7 +71,7 @@ void ph_ctor_FFD8(void* self, void* resource) {
  * Used for an object already loaded in place; `resource` relocates its pointers.
  */
 void* phBoundGeometryIntermediate_Constructor(void* self, void* resource) {
-    ph_ctor_FFD8(self, resource);
+    phBoundPolyhedron_ResourceConstructor(self, resource);
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     bound->m_pVtable = 0x82058494;
     ph_GetSimulationContext(self);

@@ -25,7 +25,7 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty i
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern "C" float g_cm_frameTime;                            // @ 0x825CAEC0
-extern rage::cmMatrix34 g_identityMatrixRef;            // @ 0x825CB800
+extern rage::cmMatrix34 g_identityMatrix;               // @ 0x825CB800
 
 /** In the image it holds its own address. */
 uint32_t g_fxSpecialFx_typeId = 0;                      // @ 0x825C2AB8
@@ -257,7 +257,7 @@ void fxSpecialFx::Draw(void* renderable) {
     const auto& effects =
         *reinterpret_cast<fxSpecialFx*>(static_cast<uint8_t*>(renderable) - offsetof(fxSpecialFx, m_renderableVtable));
     grcSprite_SetCamera();
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrixRef, g_identityMatrixRef);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     const atArray<rmPtxEmitter*>& emitters = effects.m_levelEmitters[g_pGameData->m_level];
     for (int i = 0; i < emitters.GetCount(); ++i) {
         grcState_Reset();

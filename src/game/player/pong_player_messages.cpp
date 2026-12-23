@@ -31,12 +31,12 @@ extern float   g_gameTime;                    // @ 0x825CAECC  seconds
 extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
 const char* g_optionServeMeter[4] = {"servemeter"};  // @ 0x825CAF54
 
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
 extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // @ 0x820CC490
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
-extern void  pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
-                                 bool immediate, bool skipInstance);         // @ 0x820C7CE8
+extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
+                                          bool immediate, bool skipInstance);         // @ 0x820C7CE8
 extern void  pongCreature_ReplayStarting_5780(void* creature, int isReady);  // @ 0x820C5780
 extern void  pongCreature_StartEmote(void* creature, int isWinner);          // @ 0x820C7530
 
@@ -55,7 +55,7 @@ bool IsServe(int32_t slot) {
 }
 
 bool IsAbout(const pongMessage* message, const pongPlayer* player) {
-    return SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1) == player->m_inputSlotIdx;
+    return Message_GetPlayerID(const_cast<pongMessage*>(message), 1) == player->m_inputSlotIdx;
 }
 
 int32_t IntArgument(const pongMessage* message) {
@@ -76,8 +76,8 @@ void SetVisible(pongPlayer* player, bool isVisible) {
 /** Puts the body to where its physics instance is. */
 void PlaceAtInstance(pongPlayer* player) {
     pongCreature* const creature = reinterpret_cast<pongCreature*>(player->m_pOpponent);
-    pongCreature_7CE8_g(creature, "pongPlayer::Process", &FieldAt<float>(player->m_pOpponent->m_pPhysicsBody, 0x10), true,
-                        true, false);
+    pongCreature_RequestTeleport(creature, "pongPlayer::Process", &FieldAt<float>(player->m_pOpponent->m_pPhysicsBody, 0x10), true,
+                                 true, false);
 }
 
 // ── Start of a match, a game or a point ─────────────────────────────────────
@@ -323,8 +323,8 @@ void HandlePlace(pongPlayer* player, const pongMessage* message) {
         matrix[i] = start[i];
     matrix[12] = x;
     matrix[14] = z;
-    pongCreature_7CE8_g(reinterpret_cast<pongCreature*>(player->m_pOpponent), "pongPlayer::Process", matrix, true, true,
-                        false);
+    pongCreature_RequestTeleport(reinterpret_cast<pongCreature*>(player->m_pOpponent), "pongPlayer::Process", matrix, true, true,
+                                 false);
 }
 
 void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {

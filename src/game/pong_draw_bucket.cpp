@@ -19,7 +19,7 @@
 #include "rage/grmodel/grm_shader.hpp"
 
 extern "C" {
-extern const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_phFrameCounter;    // @ 0x825C4898  the frame that is being drawn
 extern uint32_t g_phFrameIndex;      // @ 0x826065DC  the frame that is being filled
 }
@@ -331,7 +331,7 @@ void pongDrawBucket_SetDefaultStates(int bucket) {
 
 /** pongDrawBucket_ResetDevice @ 0x82226368 | size: 0xC0 */
 void pongDrawBucket_ResetDevice() {
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     rage::cmMatrix34 farAway = identity;
     farAway.m_aRows[3].x = 100.0f;
     farAway.m_aRows[3].y = 100.0f;

@@ -284,7 +284,7 @@ bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
 }
 
 /**
- * pongLerpQueue_3410_g @ 0x821D3410 | size: 0x2E4
+ * pongLerpQueue_BlendToTarget @ 0x821D3410 (was pongLerpQueue_3410_g) | size: 0x2E4
  *
  * Blends the snapshots of the corrected queue, from the second on, with those
  * of the target queue. The weight of the target starts at 1 and falls with
@@ -292,7 +292,7 @@ bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
  * time matches; otherwise the target queue is sampled. Afterwards the
  * correction is cleared.
  */
-void pongLerpQueue_3410_g(void* object) {
+void pongLerpQueue_BlendToTarget(void* object) {
     pongLerpCorrection* correction = static_cast<pongLerpCorrection*>(object);
     if (!pongLerpQueue_CheckTimeWindow(correction))
         return;

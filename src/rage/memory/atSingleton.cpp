@@ -18,11 +18,11 @@ extern int32_t atSingleton_8210_g(void* self, uint32_t a, uint32_t b, uint32_t c
 extern uint8_t* g_pGameData;       // @ 0x825EAB28
 
 /**
- * atSingleton_vfn_0_A4C0_1 @ 0x821CA4C0 | size: 0x70 (vtable slot 0)
+ * gdMotionRangeMgr_Destructor @ 0x821CA4C0 (was atSingleton_vfn_0_A4C0_1) | size: 0x70 (vtable slot 0)
  *
  * gdMotionRangeMgr's deleting destructor. Returns `self`.
  */
-void* atSingleton_vfn_0_A4C0_1(void* self, uint32_t flags) {
+void* gdMotionRangeMgr_Destructor(void* self, uint32_t flags) {
     Field<uint32_t>(self, 0) = 0x8203EA20;
     atArray_Clear(static_cast<uint8_t*>(self) + 4);
     Field<uint32_t>(self, 0) = 0x820276C4;

@@ -14,7 +14,7 @@ extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty i
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
                                        unsigned int unused2);  // @ 0x8214B8D8
 
-extern "C" float lbl_825CAEB8[24];  // frame clock; [5] is the time
+extern "C" float g_frameTimer[24];  // frame clock; [5] is the time
 
 namespace rage {
 
@@ -121,7 +121,7 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
     if (!s_printsPlayback) {
         return;
     }
-    nop_8240E6D0("time: %f ", lbl_825CAEB8[5]);
+    nop_8240E6D0("time: %f ", g_frameTimer[5]);
     nop_8240E6D0("u %f ", m_u);
 
     AnimSkeletonData* bones = (*m_clips)[0]->m_hierarchy->m_skeleton->m_data;

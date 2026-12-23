@@ -39,15 +39,15 @@ extern void*    g_pCharDataMgr;                         // @ 0x8271A2E4
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern void* g_pOptionsData;                            // @ 0x8271A364  the options
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
-extern uint32_t g_unk825CAEE0;                          // @ 0x825CAEE0  frame number
-extern "C" int32_t lbl_825C9A2C;                        // @ 0x825C9A2C  network mode: 2 in a network match
+extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
+extern "C" int32_t g_gameLogicType;                     // @ 0x825C9A2C  network mode: 2 in a network match
 
 sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern "C" int32_t SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int32_t Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" int io_Input_poll_9D68(void* gameData);      // @ 0x821C9D68  whether it is a network match under way
 
 extern "C" void rage_free(void* memory);                // @ 0x820C00C0
@@ -150,7 +150,7 @@ private:
 void Place(pongPlayer* player, int32_t side, bool isRemote) {
     player->m_unk1D4 = isRemote ? 1 : 0;
     player->m_unk1D8 = side == 0 ? 1 : 0;
-    pongPlayer_3628_g(player, static_cast<uint8_t>(side));
+    pongPlayer_SetSide(player, static_cast<uint8_t>(side));
 }
 
 /** What Place does if there is no player of the second slot. */
@@ -450,7 +450,7 @@ void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
             CallVirtual(m_pPlayers[i], IsReplay() ? 8 : 3);
         }
     }
-    FieldAt<uint32_t>(g_pShell, 0x23C) = g_unk825CAEE0;
+    FieldAt<uint32_t>(g_pShell, 0x23C) = g_frameNumber;
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr && !IsReplay()) {
             CallVirtual(m_pPlayers[i], 5);
@@ -550,7 +550,7 @@ void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
         int32_t character = 0;
         int32_t variation = 0;
         int32_t lod = 0;
-        const int slot = SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1);
+        const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
         Message_ReadArguments(message, "iii", &character, &variation, &lod);
         const int row = manager->m_slotPlayers[slot];
         StopCharacterLoad(manager, slot);
@@ -571,8 +571,8 @@ void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
         pongPlayer* const first  = PlayerOf(manager->m_pPlayers[manager->m_slotPlayers[0]]);
         pongPlayer* const second = PlayerOf(manager->m_pPlayers[manager->m_slotPlayers[1]]);
         const bool side = MatchSlots()->m_unk14D != 0 ? isEvenGame : !isEvenGame;
-        pongPlayer_3628_g(first, side ? 1 : 0);
-        pongPlayer_3628_g(second, side ? 0 : 1);
+        pongPlayer_SetSide(first, side ? 1 : 0);
+        pongPlayer_SetSide(second, side ? 0 : 1);
         break;
     }
     case kMsgMakeRemote: {
@@ -646,7 +646,7 @@ void plrPlayerMgr::StartReplay() {
 
     gdReplayMgr* const replay = GuestPtr<gdReplayMgr>(g_pReplayMgr);
     replay->Shutdown();
-    if (lbl_825C9A2C == 1) {
+    if (g_gameLogicType == 1) {
         replay->m_requestedState = gdReplayMgr::kStopped;
         return;
     }
@@ -666,7 +666,7 @@ void plrPlayerMgr::SetUpPlayers() {
     const bool isNetworkMatch = (io_Input_poll_9D68(match) & 0xFF) != 0;
 
     if (humanCount == 0) {
-        const bool isSpectator = match->m_unk154 == 3 || lbl_825C9A2C == 2;
+        const bool isSpectator = match->m_unk154 == 3 || g_gameLogicType == 2;
         if (isNetworkMatch && !isSpectator) {
             return;
         }
@@ -767,7 +767,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
             CancelLoad(slot, lod);
         }
         if (stream.m_pPlayer != nullptr) {
-            pongPlayer_AE10_g(this, slot, lod);
+            plrPlayerMgr_AsyncUnloadCharacter(this, slot, lod);
         }
         g_pPlrPropMgr->LoadPaddle(slot, character);
         StartLoad(slot, character, variation, lod);
@@ -910,9 +910,9 @@ void plrPlayerMgr::StartLoader() {
         m_hLoadingEvents[slot]  = xam_CreateEvent(nullptr, 1, 0, nullptr);
         m_hStopLoadEvents[slot] = xam_CreateEvent(nullptr, 1, 0, nullptr);
         m_hLoadedEvents[slot]   = xam_CreateEvent(nullptr, 0, 0, nullptr);
-        m_hLoadLocks[slot]   = xam_6D28_g(nullptr, 1, 1, nullptr);
-        m_hToLoadLocks[slot] = xam_6D28_g(nullptr, 1, 1, nullptr);
-        m_hLoadedLocks[slot] = xam_6D28_g(nullptr, 1, 1, nullptr);
+        m_hLoadLocks[slot]   = CreateSemaphoreA(nullptr, 1, 1, nullptr);
+        m_hToLoadLocks[slot] = CreateSemaphoreA(nullptr, 1, 1, nullptr);
+        m_hLoadedLocks[slot] = CreateSemaphoreA(nullptr, 1, 1, nullptr);
     }
     m_hQuitEvent     = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_hQuitDoneEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
@@ -966,7 +966,7 @@ void plrPlayerMgr::RunLoader(void* parameter) {
             log("[CHAR LOAD THREAD] AsyncUnloadCharacter() player[%d] char[%d] var[%d] lod[%d]");
             const int lod = request.m_lod;
             if (manager->Stream(slot, lod).m_pPlayer != nullptr) {
-                pongPlayer_AE10_g(manager, slot, lod);
+                plrPlayerMgr_AsyncUnloadCharacter(manager, slot, lod);
             }
             log("[CHAR LOAD THREAD] AsyncUnloadCharacter() DONE player[%d] char[%d] var[%d] lod[%d]");
             if (manager->HasStopped(slot)) {

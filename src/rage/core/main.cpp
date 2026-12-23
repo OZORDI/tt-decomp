@@ -32,9 +32,9 @@ int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 void gameOptions_GetScreenSize(uint32_t* width, uint32_t* height);
 
 // The game shell. These are the methods of the class of 0x820274B4, in src/rage/render_loop.c.
-void gameLoop_init_C2D0(gameLoop* shell);                   // constructor @ 0x822BC2D0
-void gameLoop_Init_8F30(gameLoop* shell, void* params);     // [1]  @ 0x82228F30
-void gameLoop_Shutdown_94B8(gameLoop* shell);               // [2]  @ 0x822294B8
+void pongShell_Constructor(gameLoop* shell);                // constructor @ 0x822BC2D0 (was gameLoop_init_C2D0)
+void shShell_Start(gameLoop* shell, void* params);          // [1]  @ 0x82228F30 (was gameLoop_Init_8F30)
+void shShell_Stop(gameLoop* shell);                         // [2]  @ 0x822294B8 (was gameLoop_Shutdown_94B8)
 void gameLoop_Tick(gameLoop* shell);                        // [4]  @ 0x822297D8
 void gameLoop_Update(gameLoop* shell);                      // [18] @ 0x82229768
 void gameLoop_PreRender(gameLoop* shell);                   // [21] @ 0x82229938
@@ -252,7 +252,7 @@ static int GameMain() {
     params.m_unk28 = 0x40;
     params.m_unk2C = 4;
     g_pShell = gameShell_Create();
-    gameLoop_Init_8F30(g_pShell, &params);
+    shShell_Start(g_pShell, &params);
     g_pShell->m_bUpdateEnabled = 1;
 
     if (IsStartedFromDisc()) {
@@ -276,7 +276,7 @@ static int GameMain() {
     if (void* const thread = GetRunningRenderThread()) {
         rage_scene_cleanup(thread);
     }
-    gameLoop_Shutdown_94B8(g_pShell);
+    shShell_Stop(g_pShell);
     gameShell_Delete(g_pShell);
     g_pShell = nullptr;
     delete static_cast<MatchScore*>(g_pMatchData);

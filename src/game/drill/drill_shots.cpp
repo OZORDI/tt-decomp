@@ -76,23 +76,23 @@ void pongDrillServeBase::Update(float seconds) {
 /** pongDrillServeBase::Process @ 0x8210E658 | size: 0x2C0 */
 void pongDrillServeBase::Process(const uint16_t* pEvent) {
     switch (*pEvent) {
-    case EVENT_RESET_MATCH_CLOCK:
+    case msgPlyr_kServeChargeStart:
         pongGuest::FieldAt<float>(g_pongMatchTiming, 0x30) = 0.0f;
         pongGuest::FieldAt<float>(g_pongMatchTiming, 0x34) = 0.0f;
         break;
 
-    case EVENT_POINT_ENDED:
+    case msgBall_kBecomesPhysical:
         if (m_serveState == SERVE_SUCCEEDED) {
             break;
         }
         [[fallthrough]];
-    case EVENT_SERVE_ENDED:
+    case msgBall_kCollideNet:
         ReportMiss();
         m_isTryOver = true;
         m_serveState = SERVE_WAITING;
         break;
 
-    case EVENT_PLAYER_HIT:
+    case msgBall_kBouncePaddleA:
         ShowTriesLeft();
         m_tryTimer = m_pServeConfig->m_tryTime;
         if (m_serveState == SERVE_WAITING) {
@@ -100,13 +100,13 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
         }
         break;
 
-    case EVENT_SERVE_BOUNCE:
+    case msgBall_kBounceTableA:
         if (m_serveState == SERVE_HIT) {
             m_serveState = SERVE_BOUNCED;
         }
         break;
 
-    case EVENT_SHOT_LANDED:
+    case msgBall_kBounceTableB:
         if (m_serveState == SERVE_BOUNCED &&
             (!HasTableTargets() || g_pTableTargets->Contains(g_pTableTargets->m_radius, BallPosition()))) {
             m_serveState = SERVE_SUCCEEDED;
@@ -114,7 +114,7 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
         }
         break;
 
-    case EVENT_SHOW_SERVE_METER: {
+    case msgGame_kStartServeMeter: {
         const bool isEnabled = IsReticleEnabled();
         if (drillPlayerView::Reticle* reticle = ActivePlayer()->m_pReticle) {
             reticle->m_isEnabled = isEnabled;
@@ -127,8 +127,8 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
 /** pongDrillServeBase::IncreaseNumTries @ 0x8210E918 | size: 0xAC */
 void pongDrillServeBase::IncreaseNumTries(int count) {
     pongTrainingDrill::IncreaseNumTries(count);
-    SendDrillMessage(MESSAGE_TIMER_EXPIRED);
-    SendDrillMessage(MESSAGE_81E);
+    SendDrillMessage(msgBall_kEnableCollideAll);
+    SendDrillMessage(msgGame_kReadyServeA);
     HideReticle();
     g_pTableTargets->m_wasHit = false;
     g_pTableTargets->m_isOnTable = true;

@@ -24,12 +24,12 @@ using namespace pongGuest;
 
 extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
 extern float    g_phDefaultDensity;        // @ 0x825C4890  0.3
-extern uint32_t g_unk825CAEE0;             // @ 0x825CAEE0  frame counter
+extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
 extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
 extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
 extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
 extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
-extern void*    lbl_8260639C;              // @ 0x8260639C  network coordinator
+extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
 extern uint32_t g_ballTuning;              // @ 0x8271A300  guest address, see SearchRange
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
@@ -390,7 +390,7 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
             TransformPoint(&m_positions[i], toCreature);
         }
     }
-    m_frame = g_unk825CAEE0;
+    m_frame = g_frameNumber;
 }
 
 /**
@@ -894,7 +894,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
     alignas(16) vec3 toCreature[4];
     Matrix_FromObjectPosition(reinterpret_cast<phMat44*>(creature), this);
     Matrix_Invert(&toCreature[0].x, &creature[0].x);
-    if (g_swingBallPath.m_frame != g_unk825CAEE0)
+    if (g_swingBallPath.m_frame != g_frameNumber)
         g_swingBallPath.Refresh(toCreature, m_playerIndex);
 
     bool found = false;

@@ -11,7 +11,7 @@
 #include <cstring>
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0
-extern float lbl_825CAEB8[];  // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
+extern float g_frameTimer[];  // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
 
 namespace {
 
@@ -151,12 +151,12 @@ bool AnimPlayer_PlayClip(void* playerPtr, const void* clip, uint32_t loop) {
 
 /** AnimPlayer::GetRateRampStep @ 0x8224D048 | size: 0x18 */
 float AnimPlayer::GetRateRampStep() const {
-    return m_rampSpeed * lbl_825CAEB8[2];
+    return m_rampSpeed * g_frameTimer[2];
 }
 
 /** AnimPlayer::GetPhaseStep @ 0x8224D060 | size: 0x50 */
 float AnimPlayer::GetPhaseStep() const {
-    return m_rate / FrameSteps(ClipAt(m_clip)) * lbl_825CAEB8[2] * kFramesPerSecond;
+    return m_rate / FrameSteps(ClipAt(m_clip)) * g_frameTimer[2] * kFramesPerSecond;
 }
 
 /**

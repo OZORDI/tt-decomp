@@ -171,8 +171,8 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         if (sum > 0.0f) {
             const auto charge = [&](float* strength, float limit, float share, float pressed) {
                 limit = ClampToRange(limit, 0.0f, 0.99f);
-                pongPlayer_99B0_g(strength, timeStep / ((1.0f - limit) * chargeTime) * share * pressed * 1000.0f,
-                                  chargeRate * limit, timeStep);
+                Float_Approach(strength, timeStep / ((1.0f - limit) * chargeTime) * share * pressed * 1000.0f,
+                               chargeRate * limit, timeStep);
             };
             charge(&player->m_unk1908, sideLimit, leftShare, left);
             charge(&player->m_unk190C, sideLimit, rightShare, right);
@@ -258,7 +258,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
                                       -(player->m_focusMeter * kMeterScale));
     if (MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value)
         meterSpent = 1.0f;
-    pongShot_UpdateSpeed(g_ballSplashArray + player->m_inputSlotIdx * kShotEntrySize,
+    pongShot_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
                          ClampToRange(meterSpent, 0.0f, 1.0f), player->m_unk1888);
 }
 

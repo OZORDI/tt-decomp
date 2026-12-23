@@ -62,7 +62,7 @@ void pongDrillMovement::Update(float seconds) {
     m_timeLeft = previousTime - seconds;
     for (const float mark : kCountdown) {
         if (previousTime > mark && m_timeLeft <= mark) {
-            SendDrillMessage(MESSAGE_COUNTDOWN);
+            SendDrillMessage(msgAudio_kTimerBeep);
             break;
         }
     }
@@ -81,7 +81,7 @@ void pongDrillMovement::Update(float seconds) {
         }
     } else if (g_pTableTargets->Contains(m_pMovementConfig->m_detectRadius, PlayerPosition())) {
         m_numSuccesses++;
-        PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", 1);
+        PostGameMessagef(msgTraining_kTrySuccessful, kSendNow, "i", 1);
         m_targetHitTimer = m_pMovementConfig->m_targetHitTime;
         if (m_targetHitTimer <= 0.0f) {
             IncreaseNumTries(1);

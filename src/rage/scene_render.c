@@ -35,7 +35,7 @@
 extern void    pongMovieMgr_Update(void* pMovies) __asm__("__ZN12pongMovieMgr6UpdateEv");
 
 /* pongScrnTransitionMgr::ApplyNext @ 0x82379290 */
-extern void    grcDevice_clear(void* pDevice);
+extern void    pongScrnTransMgr_StartNext(void* pDevice);
 
 /* gdGameData::IsOnlineMatch @ 0x821C9D68 */
 extern uint8_t io_Input_poll_9D68(const void* pGameData);
@@ -261,7 +261,7 @@ void rage_render_default(void)
     }
 
     /* 6. Clear the GPU framebuffer (colour, depth, and/or stencil). */
-    grcDevice_clear(g_pScreenTransitions);
+    pongScrnTransMgr_StartNext(g_pScreenTransitions);
 
     /* 7. Store per-frame flags into the GPU command buffer. */
     pLoop = g_pShell;
@@ -428,16 +428,16 @@ void rage_scene_cleanup(void* sceneState) {
     sysThread_WaitTimeout(profBracket2, 0);
 
     // Copy 16-byte identity/reset matrix from global @ 0x8261A0C0 to +60
-    extern uint32_t g_sceneResetMatrix[4];  // @ 0x8261A0C0
+    extern uint32_t g_zeroVector[4];        // @ 0x8261A0C0
     uint32_t* destMatrix = (uint32_t*)((char*)sceneState + 60);
-    destMatrix[0] = g_sceneResetMatrix[0];
-    destMatrix[1] = g_sceneResetMatrix[1];
-    destMatrix[2] = g_sceneResetMatrix[2];
-    destMatrix[3] = g_sceneResetMatrix[3];
+    destMatrix[0] = g_zeroVector[0];
+    destMatrix[1] = g_zeroVector[1];
+    destMatrix[2] = g_zeroVector[2];
+    destMatrix[3] = g_zeroVector[3];
 
     // Manage Bink video fiber context
-    extern void* g_binkVideoPlayer;  // @ 0x825EB988
-    void* binkPlayer = g_binkVideoPlayer;
+    extern void* g_pD3DDevice;       // @ 0x825EB988
+    void* binkPlayer = g_pD3DDevice;
     void* existingFiber = *(void**)((char*)binkPlayer + 10376);
     if (existingFiber) {
         _crt_tls_fiber_setup();  // Release existing

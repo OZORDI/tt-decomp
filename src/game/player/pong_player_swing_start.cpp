@@ -23,7 +23,7 @@ extern void* g_pPongNet;        // @ 0x8271A328
 extern uint8_t g_unk8260642E;   // @ 0x8260642E  log the time from the button press to the end of the swing
 extern uint8_t g_unk8260642F;   // @ 0x8260642F
 
-extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE000  pongLerpEntry or null
+extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
 extern "C" float pongPlayer_8E88_g(void* slots);                   // @ 0x821C8E88
 extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x82391510  the network time as text
 
@@ -107,7 +107,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     PostGameMessage(0x3844, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
     const pongLerpEntry* hit = static_cast<pongLerpEntry*>(
-        pongPlayer_E000_g(reinterpret_cast<pongPlayer*>(player->m_pOpponent->m_pPlayerState)));
+        pongPlayerState_GetActiveSwing(reinterpret_cast<pongPlayer*>(player->m_pOpponent->m_pPlayerState)));
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->IsLocomotionReady()) {
@@ -240,7 +240,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
                                                       player->m_unk1888) + shot->m_unk130, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_unk14E || slots->m_unk154)
-        pongShot_LimitSpeed(g_ballSplashArray + player->m_inputSlotIdx * kShotEntrySize, &speed, &force);
+        pongShot_LimitSpeed(&g_playerShots[player->m_inputSlotIdx], &speed, &force);
 
     ShotEntry(player->m_inputSlotIdx)->m_unk158 = SpeedFactor(force) * speed;
     const float pace = pongPlayer_8E88_g(MatchSlots()) + force;
@@ -254,7 +254,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 
     bool hasHit = false;
     const pongLerpEntry* hit = static_cast<pongLerpEntry*>(
-        pongPlayer_E000_g(reinterpret_cast<pongPlayer*>(player->m_pOpponent->m_pPlayerState)));
+        pongPlayerState_GetActiveSwing(reinterpret_cast<pongPlayer*>(player->m_pOpponent->m_pPlayerState)));
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->IsLocomotionReady()) {

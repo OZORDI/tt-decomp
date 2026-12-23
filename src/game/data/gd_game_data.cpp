@@ -40,7 +40,7 @@ bool g_unk8260648E = false;                              // @ 0x8260648E  cleare
 extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
 extern MatchScore* g_pMatchData;                         // @ 0x825EAB2C
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
-extern "C" const float g_identityMatrixRef[16];          // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
@@ -162,7 +162,7 @@ void gdGameData::Reset() {
     }
     m_unk40[0] = m_unk42[0] = true;
     m_unk40[1] = m_unk42[1] = false;
-    m_pPlayerMatrices[0] = m_pPlayerMatrices[1] = reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    m_pPlayerMatrices[0] = m_pPlayerMatrices[1] = reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
 
     int characters[kMaxPlayers] = {-1, -1};
     m_bCharactersForced = g_characterOption.Get(characters) != 0 && g_noFrontEnd.IsSet();

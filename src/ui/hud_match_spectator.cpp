@@ -26,7 +26,7 @@ extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern "C" int32_t g_phFrameIndex;          // @ 0x826065DC
-extern void* lbl_8260639C;                  // @ 0x8260639C  logic of the match
+extern void* g_pGameLogic;                  // @ 0x8260639C  logic of the match
 extern int32_t phBoundCapsule_7D90_g(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
@@ -67,7 +67,7 @@ struct MatchLogicView {
 };
 
 const MatchLogicView* GetLogic() {
-    return static_cast<const MatchLogicView*>(lbl_8260639C);
+    return static_cast<const MatchLogicView*>(g_pGameLogic);
 }
 
 void PlaySelectSound() {
@@ -180,7 +180,7 @@ int hudHUD::FindSpectatorPage() {
     }
 
     const bool isExhibition = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION;
-    if (lbl_825C9A2C == GAME_LOGIC_SPECTATOR) {
+    if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         const Logic& logic = *GetLogic();
         if (logic.m_state == Logic::SPECTATOR_STATE_SYNCING && logic.m_nextState == Logic::STATE_NONE) {
             return SPECTATOR_PAGE_SYNCING;
@@ -211,7 +211,7 @@ int hudHUD::FindSpectatorPage() {
             }
             return GetPageForSelection(SPECTATOR_PAGE_POST_TOURNAMENT, SPECTATOR_PAGE_POST_TOURNAMENT_CAN_SPECTATE);
         }
-    } else if (lbl_825C9A2C == GAME_LOGIC_MATCH) {
+    } else if (g_gameLogicType == GAME_LOGIC_MATCH) {
         if (GetLogic()->m_state != Logic::MATCH_STATE_32) {
             return GetScore()->IsMatchOver() ? static_cast<int>(SPECTATOR_PAGE_POST_GAME) : kKeepPage;
         }
@@ -381,11 +381,11 @@ bool hudHUD::AllowsPause() {
     if (ReadVariable("showOnlineTourneyResults") != RESULTS_SHOWN) {
         return true;
     }
-    if (lbl_825C9A2C == GAME_LOGIC_SPECTATOR) {
+    if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         return g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT
                && GetLogic()->m_state < MatchLogicView::SPECTATOR_STATE_POST_GAME;
     }
-    return lbl_825C9A2C != GAME_LOGIC_MATCH;
+    return g_gameLogicType != GAME_LOGIC_MATCH;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

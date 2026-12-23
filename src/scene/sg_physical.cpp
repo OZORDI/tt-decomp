@@ -15,7 +15,7 @@ struct pongDrawBucketManager;
 
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
-extern void* lbl_826065E4;                      // @ 0x826065E4  the current level
+extern void* g_pPhLevel;                        // @ 0x826065E4  the current level
 extern void* g_phSimulatorPtr;                  // @ 0x825F5BD0
 extern void* g_pCameraMgr;                      // @ 0x8260641C  the camera machine
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
@@ -288,7 +288,7 @@ void sgPhysicalObject_Reset(void* self) {
 
 /** sgPhysicalObject_Restart @ 0x823D91E0 | size: 0x24 */
 void sgPhysicalObject_Restart(void* self) {
-    phGuestVCall<3, void, void*, void*>(ObjectOf(Layout(self)), lbl_826065E4, g_phSimulatorPtr);
+    phGuestVCall<3, void, void*, void*>(ObjectOf(Layout(self)), g_pPhLevel, g_phSimulatorPtr);
 }
 
 /** sgPhysicalObject_GetMatrix @ 0x823D9380 | size: 0x1C */
@@ -306,7 +306,7 @@ void sgPhysicalObject_SetMatrix(void* self, const phMat44* matrix) {
     }
     FieldAt<phMat44>(phGuestPtr(node->m_pInstance), 0x10) = *matrix;
     phGuestVCall<3>(phGuestPtr(node->m_pInstance));
-    phGuestVCall<11, void, uint32_t>(lbl_826065E4, FieldAt<uint16_t>(phGuestPtr(node->m_pInstance), 0x08));
+    phGuestVCall<11, void, uint32_t>(g_pPhLevel, FieldAt<uint16_t>(phGuestPtr(node->m_pInstance), 0x08));
 }
 
 // ── Drawing ─────────────────────────────────────────────────────────────────

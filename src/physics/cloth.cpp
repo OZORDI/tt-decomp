@@ -15,7 +15,7 @@ extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);    // @ 0x822C8FD0, destroys a phInst
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-extern void* lbl_826065E4;  // @ 0x826065E4, the physics level
+extern void* g_pPhLevel;    // @ 0x826065E4, the physics level
 
 using rage::phClothArray;
 using rage::phVerletCloth;
@@ -111,7 +111,7 @@ void phClothVerletBehavior_Update(void* self, float timeStep) {
     const phVec4 zero = phSplat(0.0f);  // @ 0x82606750
     phGuestVCall<6, void, const phVec4*>(bound, &zero);  // set centroid offset
 
-    static_cast<rage::phLevelNew*>(lbl_826065E4)->UpdateRadius(instance->m_levelIndex, previousRadius);
+    static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateRadius(instance->m_levelIndex, previousRadius);
 }
 
 /** A pair of touching instances; only what the next function reads. */

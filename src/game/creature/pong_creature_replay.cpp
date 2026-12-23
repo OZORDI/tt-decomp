@@ -18,17 +18,17 @@
 
 using namespace pongGuest;
 
-extern "C" const float g_identityMatrixRef[16];  // @ 0x825CB800
-extern void*   lbl_826065E4;           // @ 0x826065E4  the physics level
-extern uint8_t lbl_825D2C78[];         // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t lbl_825D2C94[];         // @ 0x825D2C94  type descriptor of rage::phBoundComposite
+extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
+extern void*   g_pPhLevel;             // @ 0x826065E4  the physics level
+extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
+extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  type descriptor of rage::phBoundComposite
 
-extern void  pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
-                                 bool immediate, bool skipInstance);             // @ 0x820C7CE8
+extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
+                                          bool immediate, bool skipInstance);             // @ 0x820C7CE8
 extern void  ph_BuildRotationMatrixY(void* outMatrix, float angle);              // @ 0x820C3F98
 extern void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      // @ 0x820C3BC8
-extern void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                          int isReference);                                      // @ 0x82430978  __RTDynamicCast
+extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType,
+                              int isReference);                                      // @ 0x82430978  __RTDynamicCast
 
 namespace {
 
@@ -65,9 +65,9 @@ void game_56B0(void* creaturePtr) {
 
     void* const bound = ReadGuestPtr<void>(archetype, 0x0C);
     const float previousRadius = FieldAt<float>(bound, 0x08);
-    void* const composite = rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0);
+    void* const composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     FieldAt<float>(composite, 0x08) = kRadiusForEmotes;
-    static_cast<rage::phLevelNew*>(lbl_826065E4)->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
+    static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
 }
 
 /**
@@ -79,7 +79,7 @@ void pongCreature_ReplayStarting_5780(void* creaturePtr, int skipInstance) {
     pongCreature* const creature = static_cast<pongCreature*>(creaturePtr);
     const ReplayPlace* const place = ReplayPlaceOf(creature->m_playerIndex);
 
-    alignas(16) phMat44 matrix = *reinterpret_cast<const phMat44*>(g_identityMatrixRef);
+    alignas(16) phMat44 matrix = *reinterpret_cast<const phMat44*>(g_identityMatrix);
     if (place->m_position[2] < 0.0f) {
         alignas(16) phMat44 turn;
         ph_BuildRotationMatrixY(&turn, kPi);
@@ -90,7 +90,7 @@ void pongCreature_ReplayStarting_5780(void* creaturePtr, int skipInstance) {
     gdCharEmotionManager::Player& player = g_pCharEmotionManager->m_players[creature->m_playerIndex];
     player.m_sweatBeforeReplay = player.m_sweat;
     player.m_sweat = ClampToRange(place->m_unk20, 0.0f, 1.0f);
-    pongCreature_7CE8_g(creature, "pongCreature::ReplayStarting", &matrix.row[0].x, true, false, skipInstance);
+    pongCreature_RequestTeleport(creature, "pongCreature::ReplayStarting", &matrix.row[0].x, true, false, skipInstance);
 }
 
 /**
@@ -107,14 +107,14 @@ void pongCreature_StartEmote(void* creaturePtr, int resetSimulated) {
         nop_8240E6D0("pongCreature::StartEmote() - specify an animation before starting to play");
         return;
     }
-    const pongAnimationInfo* const info = game_2F80(creature->m_type, clipName);
+    const pongAnimationInfo* const info = pongCreatureType_FindAnimation(creature->m_type, clipName);
     AnimClip* const clip = info ? info->m_clip : nullptr;
     if (!clip) {
         nop_8240E6D0("pongCreature::StartEmote() - trying to play nonexistent anim '%s'", clipName);
         return;
     }
 
-    const bool isIdentity = game_3C70(&request.m_matrix[0][0]) != 0;
+    const bool isIdentity = Matrix_IsIdentity(&request.m_matrix[0][0]) != 0;
     alignas(16) phMat44 matrix = *reinterpret_cast<const phMat44*>(request.m_matrix);
     if (isIdentity) {
         AnimDofQuaternion rotation(kAnimDofMoverRotation, 0);
@@ -146,5 +146,5 @@ void pongCreature_StartEmote(void* creaturePtr, int resetSimulated) {
         motion.z = matrix.row[0].z * local.x + (matrix.row[2].z * local.z + matrix.row[1].z * local.y);
         matrix.row[3] = matrix.row[3] + motion;
     }
-    pongCreature_7CE8_g(creature, "pongCreature::StartEmote", &matrix.row[0].x, resetSimulated, true, false);
+    pongCreature_RequestTeleport(creature, "pongCreature::StartEmote", &matrix.row[0].x, resetSimulated, true, false);
 }

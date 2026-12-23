@@ -39,7 +39,7 @@ void* EntryOf(uint32_t instance) {
 }
 
 phCollider* Activate(uint32_t instance, phImpact* impact) {
-    return reinterpret_cast<phCollider*>(pongBallInstance_4980_g(
+    return reinterpret_cast<phCollider*>(phSimulator_ActivateInst(
         g_phSimulatorPtr, FieldAt<uint16_t>(phGuestPtr(instance), 0x08), 0, 0, static_cast<int>(AddressOf(impact)), 0));
 }
 

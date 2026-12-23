@@ -24,7 +24,7 @@ extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern ControllerRecords* g_pInputDataMgr;                  // @ 0x8271A31C
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
 extern void* g_pMatchData;                                  // @ 0x825EAB2C  the MatchScore
-extern uint8_t lbl_825DEECC[];                              // @ 0x825DEECC  type descriptor of Gamer
+extern uint8_t g_gamerTypeDescriptor[];                     // @ 0x825DEECC  type descriptor of Gamer
 
 namespace {
 

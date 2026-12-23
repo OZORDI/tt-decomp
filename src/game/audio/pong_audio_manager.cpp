@@ -17,7 +17,7 @@
 extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
 extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
-extern "C" float lbl_825CAEB8[];                          // @ 0x825CAEB8  frame timer; [20] is the speed of the time
+extern "C" float g_frameTimer[];                          // @ 0x825CAEB8  frame timer; [20] is the speed of the time
 
 /** _strupr @ 0x82433A98 */
 static char* ConvertToUpper(char* pText) {
@@ -325,7 +325,7 @@ void pongAudioManager::Update() {
     m_pMessageSink->Update();
 
     if (m_isTimeWarp) {
-        if (lbl_825CAEB8[20] != 1.0f) {
+        if (g_frameTimer[20] != 1.0f) {
             g_audIsSlowMotion = true;
         } else {
             rage_DebugLog("[pongAudioManager] In slow mo, but GetTimeWarp() == 1.0f!");

@@ -38,8 +38,8 @@ extern void* g_threadpool_head;
 // Device state globals
 
 // Shader lookup table globals
-extern int32_t  g_shaderEntryCount;      // @ 0x8260635C (SDA +25436)
-extern void*    g_shaderEntryTable;      // @ 0x82606364 (SDA +25444, g_audio_obj_ptr alias)
+extern int32_t  g_shaderPresetCount;     // @ 0x8260635C (SDA +25436)
+extern void*    g_shaderPresetArray;     // @ 0x82606364 (SDA +25444)
 
 // SDA base global @ 0x82600000
 extern void*    g_sdaBasePtr;

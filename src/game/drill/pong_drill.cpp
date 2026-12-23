@@ -81,12 +81,12 @@ void pongTrainingDrill::Begin() {
     if (!g_pScreenTransitions->IsRunning()) {
         g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }
-    SendDrillMessage(MESSAGE_DRILL_BEGIN);
+    SendDrillMessage(msgTraining_kStartDrill);
 }
 
 /** pongTrainingDrill::End @ 0x8210CFF0 | size: 0xA4 */
 void pongTrainingDrill::End(pongBallHitData* /*pShot*/) {
-    SendDrillMessage(MESSAGE_DRILL_END);
+    SendDrillMessage(msgTraining_kEndDrill);
     HideReticle();
     UpdateRating(true);
     UnlockReward();
@@ -121,12 +121,12 @@ void pongTrainingDrill::IncreaseNumTries(int count) {
     g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries + 1);
 
     if (GetUnk32()) {
-        SendDrillMessage(MESSAGE_23);
+        SendDrillMessage(msgBall_kSetVisible);
     } else {
-        SendDrillMessage(MESSAGE_0F);
-        SendDrillMessage(MESSAGE_24);
+        SendDrillMessage(msgBall_kDisableCollideAll);
+        SendDrillMessage(msgBall_kSetInvisible);
     }
-    SendDrillMessage(MESSAGE_NEXT_TRY);
+    SendDrillMessage(msgTraining_kStartTry);
 }
 
 /** pongTrainingDrill::StartShortTimer @ 0x8210D310 | size: 0x10 */
@@ -151,7 +151,7 @@ void pongTrainingDrill::IncreaseNumSuccesses(int count) {
         m_numSuccesses = maximum;
     }
     g_pTrainingHud->SetSuccesses(m_numSuccesses);
-    PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", 1);
+    PostGameMessagef(msgTraining_kTrySuccessful, kSendNow, "i", 1);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ void pongTrainingDrill::SaveRatingIfBetter() {
     int32_t (&ranks)[gdTrainingSaveValues::kDrillCount] = g_pTrainingSaveData->m_values[controller].m_highestRanks;
     if (ranks[GetType()] < m_rating) {
         ranks[GetType()] = m_rating;
-        SendDrillMessage(MESSAGE_BEST_RATING);
+        SendDrillMessage(msgTraining_kHigherRank);
     }
 }
 
@@ -329,7 +329,7 @@ bool pongTrainingDrill::GetUnk32() { return true; }
 
 void pongTrainingDrill::ReportMiss() {
     if (!m_isMissReported) {
-        SendDrillMessage(MESSAGE_MISS);
+        SendDrillMessage(msgTraining_kTryFailed);
         m_isMissReported = true;
     }
 }
@@ -341,7 +341,7 @@ void pongTrainingDrill::SendTimerEventWhenDue(float seconds) {
     m_timer -= seconds;
     if (m_timer <= 0.0f) {
         m_timer = -1.0f;
-        SendDrillMessage(MESSAGE_TIMER_EXPIRED);
+        SendDrillMessage(msgBall_kEnableCollideAll);
     }
 }
 
@@ -359,34 +359,34 @@ void pongTrainingDrill::HideReticle() {
  * The part of Process that most drills have in common.
  *
  * @param hitCounts         Whether the shot just made is one the drill asks for;
- *                          only used for EVENT_PLAYER_HIT.
+ *                          only used for msgBall_kBouncePaddleA.
  * @param reportOtherShots  Report a miss when any other shot lands. The return
  *                          and placement drills do not.
  */
 void pongTrainingDrill::ProcessShotEvent(const uint16_t* pEvent, int32_t& tryState, bool hitCounts,
                                          bool reportOtherShots) {
     switch (*pEvent) {
-    case EVENT_SHOW_TRIES:
+    case msgGame_kRobotShotBall:
         ShowTriesLeft();
         break;
 
-    case EVENT_POINT_ENDED:
+    case msgBall_kBecomesPhysical:
         if (tryState != TRY_SUCCEEDED) {
             ReportMiss();
             tryState = TRY_WAITING;
         }
         break;
 
-    case EVENT_PLAYER_HIT:
+    case msgBall_kBouncePaddleA:
         if (tryState == TRY_WAITING && hitCounts) {
             tryState = TRY_HIT;
         }
         break;
 
-    case EVENT_SHOT_LANDED:
-    case EVENT_TABLE_TARGET_HIT:
+    case msgBall_kBounceTableB:
+    case msgBall_kHitTarget:
         // With targets on the table only a target hit counts, else any landing.
-        if (HasTableTargets() != (*pEvent == EVENT_TABLE_TARGET_HIT)) {
+        if (HasTableTargets() != (*pEvent == msgBall_kHitTarget)) {
             break;
         }
         if (tryState == TRY_HIT) {
@@ -397,7 +397,7 @@ void pongTrainingDrill::ProcessShotEvent(const uint16_t* pEvent, int32_t& trySta
         }
         break;
 
-    case EVENT_TABLE_TARGET_MISS:
+    case msgBall_kMissedTarget:
         if (HasTableTargets()) {
             ReportMiss();
         }

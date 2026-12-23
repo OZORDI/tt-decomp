@@ -39,12 +39,12 @@ Result CallTokenizer(const FieldStream* stream, uint32_t slot, Arguments... argu
 }  // namespace
 
 /**
- * atSingleton_2990_2h @ 0x82132990 | size: 0xB0
+ * FieldStream_FieldName @ 0x82132990 (was atSingleton_2990_2h) | size: 0xB0
  *
  * Field name: starts a line with it, or expects it next. A null name is
  * skipped.
  */
-void atSingleton_2990_2h(void* self, const char* name) {
+void FieldStream_FieldName(void* self, const char* name) {
     const auto* stream = static_cast<const FieldStream*>(self);
     if (stream->m_isWriting != 0) {
         CallTokenizer(stream, SLOT_WRITE_INDENT);
@@ -57,8 +57,8 @@ void atSingleton_2990_2h(void* self, const char* name) {
     }
 }
 
-/** atSingleton_2A40_2h @ 0x82132A40 | size: 0xA8 — start of a block. */
-void atSingleton_2A40_2h(void* self) {
+/** FieldStream_BeginBlock @ 0x82132A40 (was atSingleton_2A40_2h) | size: 0xA8 — start of a block. */
+void FieldStream_BeginBlock(void* self) {
     const auto* stream = static_cast<const FieldStream*>(self);
     if (stream->m_isWriting != 0) {
         CallTokenizer(stream, SLOT_WRITE_INDENT);
@@ -70,8 +70,8 @@ void atSingleton_2A40_2h(void* self) {
     }
 }
 
-/** atSingleton_2C18_2h @ 0x82132C18 | size: 0x78 — integer field. */
-void atSingleton_2C18_2h(void* self, int32_t* value) {
+/** FieldStream_Int @ 0x82132C18 (was atSingleton_2C18_2h) | size: 0x78 — integer field. */
+void FieldStream_Int(void* self, int32_t* value) {
     const auto* stream = static_cast<const FieldStream*>(self);
     if (stream->m_isWriting != 0) {
         CallTokenizer(stream, SLOT_WRITE_INT, *value);
@@ -80,8 +80,8 @@ void atSingleton_2C18_2h(void* self, int32_t* value) {
     }
 }
 
-/** atSingleton_2D80_2h @ 0x82132D80 | size: 0x88 — field of two floats. */
-void atSingleton_2D80_2h(void* self, float* value) {
+/** FieldStream_Vector2 @ 0x82132D80 (was atSingleton_2D80_2h) | size: 0x88 — field of two floats. */
+void FieldStream_Vector2(void* self, float* value) {
     const auto* stream = static_cast<const FieldStream*>(self);
     if (stream->m_isWriting != 0) {
         CallTokenizer(stream, SLOT_WRITE_FLOAT, value[0]);

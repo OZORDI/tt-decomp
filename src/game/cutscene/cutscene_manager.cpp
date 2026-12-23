@@ -13,7 +13,7 @@
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern float lbl_825CAEB8[];                // @ 0x825CAEB8  [2]: length of a frame in seconds
+extern float g_frameTimer[];                // @ 0x825CAEB8  [2]: length of a frame in seconds
 
 namespace {
 
@@ -43,7 +43,7 @@ void cutScenePlayer::Update() {
         return;
     }
     if (m_isPlaying) {
-        m_pScene->Update(lbl_825CAEB8[2]);
+        m_pScene->Update(g_frameTimer[2]);
         if (m_pScene->IsFinished()) {
             m_isPlaying = false;
             StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);

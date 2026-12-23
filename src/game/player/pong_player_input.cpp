@@ -148,12 +148,12 @@ int32_t phBoundCapsule_7D90_g(void* activeCamera) {
 }
 
 /**
- * pongPlayer_3628_g @ 0x82193628 | size: 0xAC
+ * pongPlayer_SetSide @ 0x82193628 (was pongPlayer_3628_g) | size: 0xAC
  *
  * Stores the court side of a player in the match slots and in its shot entry,
  * and passes it to the controller record of a player in control mode 1.
  */
-void pongPlayer_3628_g(pongPlayer* player, uint8_t flip) {
+void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
     pongMatchSlots* slots = MatchSlots();
     const int32_t slot = player->m_inputSlotIdx;
 
@@ -184,12 +184,12 @@ void pongPlayer_9C60_g(void* slots, int slot, uint32_t value) {
 }
 
 /**
- * pongPlayer_06A0_g @ 0x821906A0 | size: 0xDC
+ * pongPlayer_GetStickVector @ 0x821906A0 (was pongPlayer_06A0_g) | size: 0xDC
  *
  * Reads the stick of a player as {-direction 30, -direction 31}, and turns it
  * by 180 degrees when the player's court side equals the match setting.
  */
-void pongPlayer_06A0_g(float* outVec, pongPlayer* player) {
+void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
 

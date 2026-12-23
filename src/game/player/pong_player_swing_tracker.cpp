@@ -23,7 +23,7 @@ struct PadVibration {
     uint16_t m_leftMotor;          // +0x20
     uint16_t m_rightMotor;         // +0x22
 };
-extern PadVibration lbl_82619AF0[4];  // @ 0x82619AF0
+extern PadVibration g_controllerInputs[4];  // @ 0x82619AF0
 
 /**
  * pongSwingTracker::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
@@ -158,7 +158,7 @@ void pongSwingTracker::StopVibration() {
     FieldAt<uint8_t>(vibration, 0x04)  = 0;
     FieldAt<uint32_t>(vibration, 0x08) = 0;
     FieldAt<uint32_t>(vibration, 0x0C) = 0;
-    PadVibration& pad = lbl_82619AF0[FieldAt<int32_t>(vibration, 0x18)];
+    PadVibration& pad = g_controllerInputs[FieldAt<int32_t>(vibration, 0x18)];
     pad.m_leftMotor  = 0;
     pad.m_isChanged  = 1;
     pad.m_rightMotor = 0;

@@ -20,7 +20,7 @@ using namespace pongGuest;
 
 extern const float g_kFloatOneThirtieth;  // @ 0x82079BB8  1/30, seconds per frame
 extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
-extern int32_t     g_unk825C9A2C;         // @ 0x825C9A2C  -1 in the image; 1 skips a call in game_D060
+extern int32_t     g_gameLogicType;       // @ 0x825C9A2C  -1 in the image; 1 skips a call in pongRecoveryState_Start
 
 
 namespace {
@@ -107,16 +107,16 @@ void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
     pongRecoveryState* recovery = ps->m_pRecoveryState;
     recovery->m_vec0 = *pSlotA;   // +0x50
     recovery->m_vec1 = *pSlotB;   // +0x60
-    game_D060(recovery, &racketPos, startClip, useAlternate);
+    pongRecoveryState_Start(recovery, &racketPos, startClip, useAlternate);
 }
 
 /**
- * game_CD20 @ 0x820DCD20 | size: 0x98
+ * pongRecoveryState_Reset @ 0x820DCD20 (was game_CD20) | size: 0x98
  *
  * Returns the recovery state to idle: timers at 1 (finished), no clip, zero
  * positions, and the second target set to the zero vector.
  */
-void game_CD20(void* recoveryState) {
+void pongRecoveryState_Reset(void* recoveryState) {
     pongRecoveryState* recovery = static_cast<pongRecoveryState*>(recoveryState);
 
     recovery->m_unkA8         = g_kFloatOne;
@@ -132,11 +132,11 @@ void game_CD20(void* recoveryState) {
     recovery->m_unkC8 = -1;
     recovery->m_unkCC = 0;
     recovery->m_unkD0 = 0;
-    recovery->m_vec1  = *reinterpret_cast<const vec3*>(g_defaultViewportRect);
+    recovery->m_vec1  = *reinterpret_cast<const vec3*>(g_zeroVector);
 }
 
 /**
- * game_D060 @ 0x820DD060 | size: 0x160
+ * pongRecoveryState_Start @ 0x820DD060 (was game_D060) | size: 0x160
  *
  * Starts a recovery clip at `position`. Does nothing while a recovery is in
  * progress or blocked. If startClip is false, or the event callback at +0x60
@@ -145,8 +145,8 @@ void game_CD20(void* recoveryState) {
  * The clip is the last one of the main list, or of the alternate list when
  * useAlternate is set. Messages 0x1004 and 0x1002 announce the start.
  */
-void game_D060(void* recoveryState, const vec3* position,
-               bool startClip, bool useAlternate) {
+void pongRecoveryState_Start(void* recoveryState, const vec3* position,
+                             bool startClip, bool useAlternate) {
     pongRecoveryState* recovery = static_cast<pongRecoveryState*>(recoveryState);
 
     if (recovery->m_bForceBlock || !(recovery->m_recoveryTimer >= g_kFloatOne))
@@ -163,13 +163,13 @@ void game_D060(void* recoveryState, const vec3* position,
         ? LastClip(recovery->m_pAlternateClips, recovery->m_alternateClipCount)
         : LastClip(recovery->m_pClips, recovery->m_clipCount);
     recovery->m_startPosition = *position;
-    game_D3E8(recovery);
+    pongRecoveryState_RecordForReplay(recovery);
 
     recovery->m_unkA8         = g_kFloatZero;
     recovery->m_recoveryTimer = g_kFloatZero;
     PostGameMessage(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
 
-    if (g_unk825C9A2C != 1)
+    if (g_gameLogicType != 1)
         GuestPtr<gdReplayMgr>(g_pReplayMgr)->StartRecording();
 
     PostGameMessage(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,
@@ -177,12 +177,12 @@ void game_D060(void* recoveryState, const vec3* position,
 }
 
 /**
- * pongPlayer_D238_g @ 0x820DD238 | size: 0x60
+ * pongRecoveryState_GetEndFraction @ 0x820DD238 (was pongPlayer_D238_g) | size: 0x60
  *
  * End of the current recovery clip as a fraction of its length: 1 when there
  * is no clip, 0 when the clip has no length.
  */
-float pongPlayer_D238_g(void* recoveryState) {
+float pongRecoveryState_GetEndFraction(void* recoveryState) {
     const RecoveryClip* clip = CurrentClip(static_cast<pongRecoveryState*>(recoveryState));
     return clip ? clip->Fraction(clip->m_endFrame) : g_kFloatOne;
 }
@@ -232,7 +232,7 @@ void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool 
     const int32_t slot = static_cast<const pongCreature*>(recovery->m_pCreature)->m_playerIndex;
     if (recovery->m_bForceBlock && startClip && !game_D388(recovery)) {
         recovery->m_bForceBlock = 0;
-        game_D060(recovery, &FieldAt<vec3>(MatchSlots()->m_pTransform[slot], 0x30), startClip, useAlternate);
+        pongRecoveryState_Start(recovery, &FieldAt<vec3>(MatchSlots()->m_pTransform[slot], 0x30), startClip, useAlternate);
     }
     if (recovery->m_bForceBlock)
         return;
@@ -278,13 +278,13 @@ void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool 
 }
 
 /**
- * game_D3E8 @ 0x820DD3E8 | size: 0x180
+ * pongRecoveryState_RecordForReplay @ 0x820DD3E8 (was game_D3E8) | size: 0x180
  *
  * Fills the player's entry of the recovery playback table from the current
  * clip: when it ends, when its frame +0x1C is due, and where the player
  * stands at the start and at that frame.
  */
-void game_D3E8(const void* recoveryState) {
+void pongRecoveryState_RecordForReplay(const void* recoveryState) {
     const pongRecoveryState* recovery = static_cast<const pongRecoveryState*>(recoveryState);
     const RecoveryClip* clip = CurrentClip(recovery);
     const int32_t player = recovery->m_playerIndex;

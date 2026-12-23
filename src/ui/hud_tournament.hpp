@@ -15,7 +15,7 @@ extern "C" uint8_t lbl_825E0AFC[];                  // type descriptor of PongNe
 extern "C" uint8_t lbl_825E0B54[];                  // type descriptor of PongNetRoundRobinCoordinator
 
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
+void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 namespace hudTournament {
 
@@ -47,7 +47,7 @@ struct RoundRobinView {
 /** The coordinator must be one for round robins. */
 inline const detail::RoundRobinView& GetCoordinator() {
     void* const coordinator = static_cast<const detail::NetView*>(g_pPongNet)->m_pSession->m_pCoordinator;
-    return *static_cast<detail::RoundRobinView*>(rlEvent_Init(coordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0));
+    return *static_cast<detail::RoundRobinView*>(rage_DynamicCast(coordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0));
 }
 
 /** The round robin that is being played. */

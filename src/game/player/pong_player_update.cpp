@@ -42,8 +42,8 @@ extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
 extern void*    lbl_8271A398;              // @ 0x8271A398  settings of the effects
 extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
-extern void*    lbl_8260639C;              // @ 0x8260639C  network coordinator
-extern int32_t  g_unk825C9A2C;             // @ 0x825C9A2C
+extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
+extern int32_t  g_gameLogicType;           // @ 0x825C9A2C
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 extern const char* g_optionNoPonytail[];   // @ 0x825CAF68
 extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
@@ -55,7 +55,7 @@ extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* col
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
 // Not decompiled.
-extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE000
+extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
 
 namespace {
 
@@ -117,7 +117,7 @@ void pongPlayer_Update1(pongPlayer* player) {
             pongPlayer_ReleaseStick(player);
     }
 
-    const bool isLocalGame = g_unk825C9A2C == 0 && FieldAt<int32_t>(lbl_8260639C, 0x0C) == 2;
+    const bool isLocalGame = g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) == 2;
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_unk014 <= 0) {
@@ -220,7 +220,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
     if (player->m_playMode == 1) {
         if (isRemote)
             return;
-        if (const float* hitTime = static_cast<const float*>(pongPlayer_E000_g(creature->m_pPlayerState))) {
+        if (const float* hitTime = static_cast<const float*>(pongPlayerState_GetActiveSwing(creature->m_pPlayerState))) {
             const float previous = FieldAt<float>(g_pongMatchTiming, 0x34);
             if (*hitTime > 0.0f && now >= *hitTime && previous < *hitTime) {
                 if (player->IsLocomotionReady() && BallSampleCount() > 1) {
@@ -266,7 +266,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
 
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
-        if (FieldAt<uint8_t>(g_pGameData, 0x14D) && g_unk825C9A2C == 0) {
+        if (FieldAt<uint8_t>(g_pGameData, 0x14D) && g_gameLogicType == 0) {
             const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }

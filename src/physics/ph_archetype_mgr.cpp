@@ -17,9 +17,9 @@ char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0
 }
 
 // String hash map used by the manager. Not decompiled.
-extern void* ph_6FC8(void* map, const char* name);                     // Find @ 0x82176FC8
-extern bool atSingleton_6B60_g(void* map, const char* name, void* value);  // Insert @ 0x82176B60
-extern bool rage_6D50(void* map, const char* name);                    // Remove @ 0x82176D50
+extern void* atStringMap_Find(void* map, const char* name);            // Find @ 0x82176FC8 (was ph_6FC8)
+extern bool atStringMap_Insert(void* map, const char* name, void* value);  // Insert @ 0x82176B60 (was atSingleton_6B60_g)
+extern bool atStringMap_Remove(void* map, const char* name);           // Remove @ 0x82176D50 (was rage_6D50)
 extern void* game_64E0(int bucketCount, int unknown2, int unknown3, int unknown4, int unknown5);  // new map @ 0x821764E0
 extern void rage_6788(void* map, int bucketCount);                     // empties the map @ 0x82176788
 extern "C" void rage_88D8(void* map, int unknown);                     // deletes the map @ 0x820C88D8
@@ -61,7 +61,7 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
     out[kNameBufferSize - 1] = '\0';
     strncpy(out, name, kNameBufferSize - 1);
     for (int suffix = 1;; suffix++) {
-        const void* entry = ph_6FC8(phGuestPtr(manager->m_pNameMap), out);
+        const void* entry = atStringMap_Find(phGuestPtr(manager->m_pNameMap), out);
         if (entry == nullptr || static_cast<const phArchetypeMgr::Entry*>(entry)->m_pArchetype == 0) {
             return;
         }
@@ -167,7 +167,7 @@ void phArchetypeMgr::Clear() {
  * which this returns null. Bit 6 of the collision flags silences the message.
  */
 phArchetype* phArchetypeMgr::Get(const char* name) {
-    const Entry* entry = static_cast<const Entry*>(ph_6FC8(phGuestPtr(m_pNameMap), name));
+    const Entry* entry = static_cast<const Entry*>(atStringMap_Find(phGuestPtr(m_pNameMap), name));
     if (entry != nullptr && entry->m_pArchetype != 0) {
         phArchetype* archetype = ArchetypeOf(entry);
         return archetype == &m_default ? nullptr : archetype;
@@ -234,7 +234,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
             entry->m_pName = AddressOf(copy);
         }
         memcpy(copy, name, size);
-        atSingleton_6B60_g(phGuestPtr(m_pNameMap), name, entry);
+        atStringMap_Insert(phGuestPtr(m_pNameMap), name, entry);
         return entry;
     }
     return nullptr;
@@ -265,7 +265,7 @@ bool phArchetypeMgr::Remove(int index) {
     }
 
     Entry* entry = &entries[index];
-    const bool removed = rage_6D50(phGuestPtr(m_pNameMap), phGuestPtr<const char>(entry->m_pName));
+    const bool removed = atStringMap_Remove(phGuestPtr(m_pNameMap), phGuestPtr<const char>(entry->m_pName));
     if (removed) {
         {
             phBaseHeapScope heap;

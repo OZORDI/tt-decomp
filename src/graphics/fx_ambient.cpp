@@ -20,7 +20,7 @@ extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern void* g_pCameraMgr;                              // @ 0x8260641C  pongCameraMgr
 extern uint32_t g_phFrameIndex;                         // @ 0x826065DC  the frame that is being filled
 extern uint32_t g_phFrameCounter;                       // @ 0x825C4898  the frame that is being drawn
-extern rage::cmMatrix34 g_identityMatrixRef;            // @ 0x825CB800
+extern rage::cmMatrix34 g_identityMatrix;               // @ 0x825CB800
 
 namespace {
 
@@ -200,8 +200,8 @@ void fxAmbient::Draw(int bucket) {
         return;
     }
     grcSetLighting(kLighting);    // a function of its own, 0x82112B00 (was fxAmbient_2B00_h), in the original
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrixRef, g_identityMatrixRef);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     pongLevel_SetAmbientCube(kLightGroup);
-    m_pDrawable->Draw(m_pSkeleton != nullptr ? *m_pFrameMatrices[g_phFrameCounter] : g_identityMatrixRef, bucket,
+    m_pDrawable->Draw(m_pSkeleton != nullptr ? *m_pFrameMatrices[g_phFrameCounter] : g_identityMatrix, bucket,
                       m_unk08, nullptr);
 }

@@ -194,8 +194,8 @@ public:
 
 /** @ 0x823D1968 | size: 0x60 */
 void QueryStateRequestData::OnEnter(int /*previousState*/) {
-    constexpr int kEventRequestData = 0x3808;
-    pongnet::PostEvent(kEventRequestData, pongnet::kEvent40,
+    constexpr int msgNet_kRequestData = 0x3808;
+    pongnet::PostEvent(msgNet_kRequestData, pongnet::kEvent40,
                        static_cast<int32_t>(m_pOwner->m_block.m_tag));
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetDataQuery::kReceiveData);
@@ -278,10 +278,10 @@ namespace {
 using SyncState = OwnedState<NetStateSync>;
 
 enum SyncEvent : int {
-    kEventSyncRequest = 0x3804,    // read by LogicNetworkClient::OnEventBase
-    kEventSyncWaiting = 0x3805,
-    kEventSyncDone = 0x3806,
-    kEventSyncResponse = 0x3807,   // read by LogicNetworkClient::OnEventBase
+    msgNet_kRequestSyncState = 0x3804,  // read by LogicNetworkClient::OnEventBase
+    msgNet_kWaitForSyncState = 0x3805,
+    msgNet_kStateSynced = 0x3806,
+    msgNet_kSyncState = 0x3807,    // read by LogicNetworkClient::OnEventBase
 };
 
 /** Byte +0x14F of the match settings: a synchronization is running. */
@@ -387,7 +387,7 @@ void SendWhenStateReached(NetStateSync* sync) {
 
 /** @ 0x823D1F90 | size: 0x78 */
 void SyncStateWaitForSyncState::OnEnter(int /*previousState*/) {
-    pongnet::PostEvent(kEventSyncWaiting, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet_kWaitForSyncState, pongnet::kEvent40);
     IsSyncRunning() = true;
     SendWhenStateReached(m_pOwner);
 }
@@ -412,7 +412,7 @@ void SendSync(NetStateSync* sync, SyncEvent event) {
 
 /** @ 0x823D2090 | size: 0xA4 */
 void SyncStateRequestSyncronization::OnEnter(int /*previousState*/) {
-    SendSync(m_pOwner, kEventSyncRequest);
+    SendSync(m_pOwner, msgNet_kRequestSyncState);
     IsSyncRunning() = true;
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetStateSync::kReceiveSyncronization);
@@ -420,7 +420,7 @@ void SyncStateRequestSyncronization::OnEnter(int /*previousState*/) {
 
 /** @ 0x823D2148 | size: 0x98 */
 void SyncStateSendSyncronization::OnEnter(int /*previousState*/) {
-    SendSync(m_pOwner, kEventSyncResponse);
+    SendSync(m_pOwner, msgNet_kSyncState);
     m_pOwner->m_hasExtraTime = true;
     m_pOwner->SetNextState(NetStateSync::kWaitTime);
 }
@@ -444,7 +444,7 @@ void SyncStateWaitTime::OnUpdate() {
     const float elapsed = pongnet::GetClock()->GetTime() - m_startTime;
     if (elapsed >= m_pOwner->GetWaitTime()) {
         m_pOwner->Reset();
-        pongnet::PostEvent(kEventSyncDone, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet_kStateSynced, pongnet::kEvent80);
         IsSyncRunning() = false;
     }
 }

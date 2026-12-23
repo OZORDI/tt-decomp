@@ -24,7 +24,7 @@
 #include "../audio/pong_audio_manager.hpp"
 #include "rage/time_manager.hpp"
 
-extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
+extern float g_frameTimer[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
@@ -36,11 +36,11 @@ extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; 
 extern "C" {
 extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 extern "C" void rage_free(void* block);                // @ 0x820C00C0
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);     // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
-namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
+namespace rage { class phSimulator; void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
@@ -48,13 +48,13 @@ extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       
 
 namespace {
 
-constexpr int kMessageCharViewEntered = 0x811;
-constexpr int kMessageCharViewLeft = 0x812;
-constexpr int kMessageCharacterRequested = 0x814;
-constexpr uint16_t kMessageAnimationEnded = 0x1010;
-constexpr uint16_t kMessageUnlocksChanged = 0x2028;
-constexpr int kMessageStartIdle1 = 0x2805;
-constexpr int kMessageStartIdle2 = 0x2806;
+constexpr int msgGame_kEnterCharViewState = 0x811;
+constexpr int msgGame_kExitCharViewState = 0x812;
+constexpr int msgGame_kLoadPlayerReq = 0x814;
+constexpr uint16_t msgPlyr_kEmoteAnimDone = 0x1010;
+constexpr uint16_t msgUI_kUnlocksChanged = 0x2028;
+constexpr int msgCS_kPlyrStartAnim = 0x2805;
+constexpr int msgCS_kPlyrSetVisible = 0x2806;
 
 // Buttons, as indices into ControllerRecord::m_pButtons.
 constexpr int kButtonAccept = 2;
@@ -260,10 +260,10 @@ void pongCharViewContext::OnUpdate() {
 
     FinishViewChange();
 
-    const float timeStep = lbl_825CAEB8[2];
+    const float timeStep = g_frameTimer[2];
     using UpdateSimulator = void (*)(void*, float);
     reinterpret_cast<UpdateSimulator>((*static_cast<void***>(g_phSimulatorPtr))[1])(g_phSimulatorPtr, timeStep);
-    rage::phSimulator_1CB0_p45(static_cast<rage::phSimulator*>(g_phSimulatorPtr), timeStep);
+    rage::phSimulator_UpdateInstances(static_cast<rage::phSimulator*>(g_phSimulatorPtr), timeStep);
 }
 
 /** pongCharViewContext::OnPostUpdate @ 0x8230AF50 | size: 0xAC */
@@ -317,14 +317,14 @@ void pongCharViewContext::OnMessage(const pongMessage* message) {
     if (!IsVisible()) {
         return;
     }
-    if (message->m_id == kMessageAnimationEnded) {
-        const int slot = SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1);
+    if (message->m_id == msgPlyr_kEmoteAnimDone) {
+        const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
         if (m_slotStates[slot] == SLOT_READY) {
             StartIdleAnimation(slot, false);
         }
-    } else if (message->m_id == kMessageUnlocksChanged) {
+    } else if (message->m_id == msgUI_kUnlocksChanged) {
         m_isUnlockChanged = 1;
-    } else if (message->m_id == kMessageCloseMenus) {
+    } else if (message->m_id == msgUI_kJoinFromHudRequested) {
         Leave();
     }
 }
@@ -562,7 +562,7 @@ void pongCharViewContext::UpdateLoadTimers() {
     }
     m_pHud->SetPartShown("CMD_SHOW_LOADING", true);
     g_pGameData->CalculateVariation(slot, m_character, stream, m_costume);
-    PostGameMessagef(kMessageCharacterRequested, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
+    PostGameMessagef(msgGame_kLoadPlayerReq, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
                      m_character, m_costume, stream);
 }
 
@@ -657,9 +657,9 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     const int targets = static_cast<uint8_t>(1u << slot) | kMessageTargetsUi;
     int argument = isFirst ? 1 : 0;
-    PostGameMessage(kMessageStartIdle1, targets, 1, &argument);
+    PostGameMessage(msgCS_kPlyrStartAnim, targets, 1, &argument);
     argument = 1;
-    PostGameMessage(kMessageStartIdle2, targets, 1, &argument);
+    PostGameMessage(msgCS_kPlyrSetVisible, targets, 1, &argument);
 
     m_drawnRotations[slot] = GetCamera()->m_values[CHAR_VIEW_ROTATION];
 }
@@ -700,7 +700,7 @@ void pongCharViewState::onEnterState(int previousState) {
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 1;
-        SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame_kEnterCharViewState, kMessageTargetsUi, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;
@@ -721,7 +721,7 @@ void pongCharViewState::onExitState(int nextState) {
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;
-        SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame_kExitCharViewState, kMessageTargetsUi, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;

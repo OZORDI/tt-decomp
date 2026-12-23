@@ -20,12 +20,12 @@ extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage
 }
 
 // XMA decoder of a voice (the pointer at +0xB4). Not decompiled.
-extern int32_t ph_AEF8(void* decoder);                      // @ 0x8246AEF8
-extern void aud_AE80(void* decoder);                        // @ 0x8246AE80
-extern int32_t aud_B638(void* decoder);                     // @ 0x8246B638
-extern void ph_B708(void* decoder);                         // @ 0x8246B708
+extern int32_t XmaDecoder_IsRunning(void* decoder);         // @ 0x8246AEF8 (was ph_AEF8)
+extern void XmaDecoder_ReleaseContexts(void* decoder);      // @ 0x8246AE80 (was aud_AE80)
+extern int32_t XmaDecoder_CreateContexts(void* decoder);    // @ 0x8246B638 (was aud_B638)
+extern void XmaDecoder_DisableContexts(void* decoder);      // @ 0x8246B708 (was ph_B708)
 extern void ke_B7A0(void* decoder);                         // @ 0x8246B7A0
-extern void phInst_B408_p39(void* decoder, uint32_t index); // @ 0x8246B408
+extern void XmaDecoder_ResetContext(void* decoder, uint32_t index); // @ 0x8246B408 (was phInst_B408_p39)
 
 extern uint8_t g_audioAllocator[];           // @ 0x825E7888
 extern const uint32_t g_audioSampleSizes[];  // @ 0x82005C78
@@ -100,7 +100,7 @@ int32_t StopBase(void* base, uint32_t flags) {
 // =============================================================================
 
 /**
- * ph_vt57D8_2_6378 @ 0x82466378 | size: 0x26C
+ * XAudioVoice_SubmitPacket @ 0x82466378 (was ph_vt57D8_2_6378) | size: 0x26C
  *
  * SubmitPacket: takes a node from the free list, appends it to the active list
  * and copies the 22-word packet into it. The words at +0x04, +0x0C and +0x10 of
@@ -108,7 +108,7 @@ int32_t StopBase(void* base, uint32_t flags) {
  * of the packet. Bit 0 of `flags` is reported as event state 8. Returns
  * 0x8007000E when no node is free.
  */
-int32_t ph_vt57D8_2_6378(void* base, const uint32_t* packet, uint32_t flags) {
+int32_t XAudioVoice_SubmitPacket(void* base, const uint32_t* packet, uint32_t flags) {
     phAudioLockScope lock(g_audioLock);
 
     void* node = FreePackets(base).FirstNode();
@@ -139,12 +139,12 @@ int32_t ph_vt57D8_2_6378(void* base, const uint32_t* packet, uint32_t flags) {
 }
 
 /**
- * ph_vt57D8_3_61E0 @ 0x824661E0 | size: 0xA4
+ * XAudioVoice_Flush @ 0x824661E0 (was ph_vt57D8_3_61E0) | size: 0xA4
  *
  * Flush: aborts the submitted packets of a stopped voice, calling slot 19 until it
  * returns zero. Fails with 0x8000FFFF while the voice is running.
  */
-int32_t ph_vt57D8_3_61E0(void* base) {
+int32_t XAudioVoice_Flush(void* base) {
     typedef int32_t (*Method)(void*, uint32_t, int32_t);
     if (StateOf(base) & kStateRunning) {
         return kErrorUnexpected;
@@ -157,12 +157,12 @@ int32_t ph_vt57D8_3_61E0(void* base) {
 }
 
 /**
- * ph_vt57D8_12_62F8 @ 0x824662F8 | size: 0x7C
+ * XAudioVoice_SetFormat @ 0x824662F8 (was ph_vt57D8_12_62F8) | size: 0x7C
  *
  * SetFormat: stores the 14-word format of a stopped voice without packets and
  * resets the pitch (slot 16) to zero. Fails with 0x8000FFFF otherwise.
  */
-int32_t ph_vt57D8_12_62F8(void* base, const uint32_t* format, uint8_t value) {
+int32_t XAudioVoice_SetFormat(void* base, const uint32_t* format, uint8_t value) {
     if ((StateOf(base) & kStateRunning) || ActivePackets(base).FirstNode() != nullptr) {
         return kErrorUnexpected;
     }
@@ -178,12 +178,12 @@ int32_t ph_vt57D8_12_62F8(void* base, const uint32_t* format, uint8_t value) {
 }
 
 /**
- * ph_vt57D8_28_FD08 @ 0x8245FD08 | size: 0xC8
+ * XAudioVoice_GetParameter @ 0x8245FD08 (was ph_vt57D8_28_FD08) | size: 0xC8
  *
  * GetParameter: forwards to the getter for the parameter in the object at +0xC.
  * Parameter (2,3) is the format, optionally followed by one byte.
  */
-int32_t ph_vt57D8_28_FD08(void* base, uint8_t group, uint8_t parameter, void* data) {
+int32_t XAudioVoice_GetParameter(void* base, uint8_t group, uint8_t parameter, void* data) {
     typedef int32_t (*GetFormat)(void*, void*, void*);
     typedef int32_t (*GetValue)(void*, void*);
 
@@ -206,11 +206,11 @@ int32_t ph_vt57D8_28_FD08(void* base, uint8_t group, uint8_t parameter, void* da
 }
 
 /**
- * ph_vt57D8_29_FDD0 @ 0x8245FDD0 | size: 0xC8
+ * XAudioVoice_SetParameter @ 0x8245FDD0 (was ph_vt57D8_29_FDD0) | size: 0xC8
  *
  * SetParameter: counterpart of the function above.
  */
-int32_t ph_vt57D8_29_FDD0(void* base, uint8_t group, uint8_t parameter, void* data) {
+int32_t XAudioVoice_SetParameter(void* base, uint8_t group, uint8_t parameter, void* data) {
     typedef int32_t (*SetFormat)(void*, void*, uint32_t);
     typedef int32_t (*SetValue)(void*, float);
 
@@ -232,8 +232,8 @@ int32_t ph_vt57D8_29_FDD0(void* base, uint8_t group, uint8_t parameter, void* da
     return kErrorInvalidArgument;
 }
 
-/** phDemoWorld_67D0_g @ 0x824667D0 | size: 0xC — Free method of the allocator at 0x825E7888 */
-extern "C" void phDemoWorld_67D0_g(void* /*allocator*/, void* memory, uint32_t allocationTag) {
+/** XAudioAllocator_Free @ 0x824667D0 (was phDemoWorld_67D0_g) | size: 0xC — Free method of the allocator at 0x825E7888 */
+extern "C" void XAudioAllocator_Free(void* /*allocator*/, void* memory, uint32_t allocationTag) {
     XMemFree(memory, allocationTag);
 }
 
@@ -249,7 +249,7 @@ void* ph_vt57D8_20_0718(void* object, uint32_t flags) {
     phInst_6158_p39(SubObject(object, 0xC));
     FieldAt<uint32_t>(object, 0x0) = 0x82003DB0;
     if (flags & 1) {
-        phDemoWorld_67D0_g(g_audioAllocator, object, 0x61820000);
+        XAudioAllocator_Free(g_audioAllocator, object, 0x61820000);
     }
     return object;
 }
@@ -274,8 +274,8 @@ int32_t CurrentPacket(void* voice, uint32_t*& packet) {
 
 } // namespace
 
-/** ph_vt5A68_63_68D8 @ 0x824668D8 | size: 0x54 — reads the loop count of the current packet */
-int32_t ph_vt5A68_63_68D8(void* voice, uint32_t* loopCount) {
+/** XAudioXmaVoice_GetLoopCount @ 0x824668D8 (was ph_vt5A68_63_68D8) | size: 0x54 — reads the loop count of the current packet */
+int32_t XAudioXmaVoice_GetLoopCount(void* voice, uint32_t* loopCount) {
     uint32_t* packet;
     const int32_t result = CurrentPacket(voice, packet);
     if (result >= 0) {
@@ -284,8 +284,8 @@ int32_t ph_vt5A68_63_68D8(void* voice, uint32_t* loopCount) {
     return result;
 }
 
-/** ph_vt5A6C_63_6930 @ 0x82466930 | size: 0x50 — sets the loop count of the current packet */
-int32_t ph_vt5A6C_63_6930(void* voice, uint32_t loopCount) {
+/** XAudioXmaVoice_SetLoopCount @ 0x82466930 (was ph_vt5A6C_63_6930) | size: 0x50 — sets the loop count of the current packet */
+int32_t XAudioXmaVoice_SetLoopCount(void* voice, uint32_t loopCount) {
     uint32_t* packet;
     const int32_t result = CurrentPacket(voice, packet);
     if (result >= 0) {
@@ -304,8 +304,8 @@ int32_t ph_vt5A70_63_6980(void* voice, uint32_t* value) {
     return result;
 }
 
-/** ph_vt5A88_63_69D8 @ 0x824669D8 | size: 0x48 — GetFormat; both outputs are optional */
-int32_t ph_vt5A88_63_69D8(void* voice, uint32_t* format, uint8_t* value) {
+/** XAudioXmaVoice_GetFormat @ 0x824669D8 (was ph_vt5A88_63_69D8) | size: 0x48 — GetFormat; both outputs are optional */
+int32_t XAudioXmaVoice_GetFormat(void* voice, uint32_t* format, uint8_t* value) {
     void* base = SubObject(voice, 0x10);
     if (format != nullptr) {
         const uint32_t* storedFormat = &FieldAt<uint32_t>(base, 0x20);
@@ -330,11 +330,11 @@ int32_t CPeakMeterEffect_vfn_5(void* object, uint32_t* value) {
 // =============================================================================
 
 /**
- * ph_vt5A60_57_6858 @ 0x82466858 | size: 0x68
+ * XAudioXmaVoice_SubmitPacket @ 0x82466858 (was ph_vt5A60_57_6858) | size: 0x68
  *
  * SubmitPacket: loop counts above 255 become "forever".
  */
-int32_t ph_vt5A60_57_6858(void* voice, const uint32_t* packet, uint32_t flags) {
+int32_t XAudioXmaVoice_SubmitPacket(void* voice, const uint32_t* packet, uint32_t flags) {
     uint32_t copy[kPacketWords];
     if (packet[2] > 0xFF && packet[2] != kLoopForever) {
         for (uint32_t i = 0; i < kPacketWords; i++) {
@@ -343,34 +343,34 @@ int32_t ph_vt5A60_57_6858(void* voice, const uint32_t* packet, uint32_t flags) {
         copy[2] = kLoopForever;
         packet = copy;
     }
-    return ph_vt57D8_2_6378(SubObject(voice, 0x10), packet, flags);
+    return XAudioVoice_SubmitPacket(SubObject(voice, 0x10), packet, flags);
 }
 
 /**
- * ph_vt5A60_58_6EE8 @ 0x82466EE8 | size: 0xFC
+ * XAudioXmaVoice_Flush @ 0x82466EE8 (was ph_vt5A60_58_6EE8) | size: 0xFC
  *
  * Flush: resets the decoder contexts, then flushes the base object.
  */
-int32_t ph_vt5A60_58_6EE8(void* voice) {
+int32_t XAudioXmaVoice_Flush(void* voice) {
     {
         phAudioLockScope lock(FieldAt<phAudioLock>(voice, 0x108));
-        if (ph_AEF8(PointerAt(voice, 0xB4)) != 0) {
-            ph_B708(PointerAt(voice, 0xB4));
+        if (XmaDecoder_IsRunning(PointerAt(voice, 0xB4)) != 0) {
+            XmaDecoder_DisableContexts(PointerAt(voice, 0xB4));
             ke_B7A0(PointerAt(voice, 0xB4));
             for (uint8_t i = 0; i < FieldAt<uint8_t>(voice, 0x34); i++) {
-                phInst_B408_p39(PointerAt(voice, 0xB4), i);
+                XmaDecoder_ResetContext(PointerAt(voice, 0xB4), i);
             }
         }
     }
-    return ph_vt57D8_3_61E0(SubObject(voice, 0x10));
+    return XAudioVoice_Flush(SubObject(voice, 0x10));
 }
 
-/** ph_vt5A60_60_7870 @ 0x82467870 | size: 0x1C4 — Start */
-int32_t ph_vt5A60_60_7870(void* voice) {
+/** XAudioXmaVoice_Start @ 0x82467870 (was ph_vt5A60_60_7870) | size: 0x1C4 — Start */
+int32_t XAudioXmaVoice_Start(void* voice) {
     if (FieldAt<uint8_t>(voice, 0xF8) & kStateDecoder) {
         phAudioLock& decoderLock = FieldAt<phAudioLock>(voice, 0x108);
         decoderLock.Lock();
-        const int32_t result = aud_B638(PointerAt(voice, 0xB4));
+        const int32_t result = XmaDecoder_CreateContexts(PointerAt(voice, 0xB4));
         decoderLock.Unlock();
         if (result < 0) {
             return result;
@@ -380,25 +380,25 @@ int32_t ph_vt5A60_60_7870(void* voice) {
 }
 
 /**
- * ph_vt5A60_61_7A38 @ 0x82467A38 | size: 0x1DC
+ * XAudioXmaVoice_Stop @ 0x82467A38 (was ph_vt5A60_61_7A38) | size: 0x1DC
  *
  * Stop: at once when bit 0 of `flags` is set, otherwise after the delay at
  * +0x9A of the base object.
  */
-int32_t ph_vt5A60_61_7A38(void* voice, uint32_t flags) {
+int32_t XAudioXmaVoice_Stop(void* voice, uint32_t flags) {
     if ((flags & 1) && (FieldAt<uint8_t>(voice, 0xF8) & kStateDecoder)) {
         phAudioLockScope lock(FieldAt<phAudioLock>(voice, 0x108));
-        aud_AE80(PointerAt(voice, 0xB4));
+        XmaDecoder_ReleaseContexts(PointerAt(voice, 0xB4));
     }
     return StopBase(SubObject(voice, 0x10), flags);
 }
 
 /**
- * ph_vt5A60_62_8F80 @ 0x82468F80 | size: 0xEC
+ * XAudioXmaVoice_Discontinuity @ 0x82468F80 (was ph_vt5A60_62_8F80) | size: 0xEC
  *
  * Discontinuity: reports the end of the stream when packets are queued.
  */
-int32_t ph_vt5A60_62_8F80(void* voice) {
+int32_t XAudioXmaVoice_Discontinuity(void* voice) {
     void* base = SubObject(voice, 0x10);
     phAudioLockScope lock(g_audioLock);
     if (ActivePackets(base).FirstNode() != nullptr) {
@@ -408,11 +408,11 @@ int32_t ph_vt5A60_62_8F80(void* voice) {
 }
 
 /**
- * ph_vt5A7C_63_6A98 @ 0x82466A98 | size: 0xF4
+ * XAudioXmaVoice_SetVolume @ 0x82466A98 (was ph_vt5A7C_63_6A98) | size: 0xF4
  *
  * SetVolume: stores the value and copies it to every channel.
  */
-int32_t ph_vt5A7C_63_6A98(void* voice, float volume) {
+int32_t XAudioXmaVoice_SetVolume(void* voice, float volume) {
     phAudioLockScope lock(g_audioLock);
     FieldAt<float>(voice, 0x6C) = volume;
     for (uint8_t i = 0; i < FieldAt<uint8_t>(voice, 0x34); i++) {
@@ -422,12 +422,12 @@ int32_t ph_vt5A7C_63_6A98(void* voice, float volume) {
 }
 
 /**
- * ph_vt5A84_63_6B90 @ 0x82466B90 | size: 0x150
+ * XAudioXmaVoice_SetPitch @ 0x82466B90 (was ph_vt5A84_63_6B90) | size: 0x150
  *
  * SetPitch, in octaves: stores the value and recomputes the sample rate of every
  * channel as its base rate times 2^pitch.
  */
-int32_t ph_vt5A84_63_6B90(void* voice, float pitch) {
+int32_t XAudioXmaVoice_SetPitch(void* voice, float pitch) {
     phAudioLockScope lock(g_audioLock);
     FieldAt<float>(voice, 0x70) = pitch;
     for (uint8_t i = 0; i < FieldAt<uint8_t>(voice, 0x34); i++) {
@@ -443,13 +443,13 @@ int32_t ph_vt5A84_63_6B90(void* voice, float pitch) {
 }
 
 /**
- * ph_vt5A8C_63_6A50 @ 0x82466A50 | size: 0x44
+ * XAudioXmaVoice_SetFormat @ 0x82466A50 (was ph_vt5A8C_63_6A50) | size: 0x44
  *
  * SetFormat: on success sets the two halfwords at +0x68 (bytes per sample and
  * its neighbour) to one.
  */
-int32_t ph_vt5A8C_63_6A50(void* voice, const uint32_t* format, uint8_t value) {
-    const int32_t result = ph_vt57D8_12_62F8(SubObject(voice, 0x10), format, value);
+int32_t XAudioXmaVoice_SetFormat(void* voice, const uint32_t* format, uint8_t value) {
+    const int32_t result = XAudioVoice_SetFormat(SubObject(voice, 0x10), format, value);
     if (result >= 0) {
         FieldAt<uint16_t>(voice, 0x68) = 1;
         FieldAt<uint16_t>(voice, 0x6A) = 1;
@@ -461,22 +461,22 @@ int32_t ph_vt5A8C_63_6A50(void* voice, const uint32_t* format, uint8_t value) {
 // Voice without a decoder
 // =============================================================================
 
-/** ph_vt5B98_40_8D50 @ 0x82468D50 | size: 0x100 — Start */
-int32_t ph_vt5B98_40_8D50(void* voice) {
+/** XAudioPcmVoice_Start @ 0x82468D50 (was ph_vt5B98_40_8D50) | size: 0x100 — Start */
+int32_t XAudioPcmVoice_Start(void* voice) {
     return StartBase(SubObject(voice, 0x10));
 }
 
-/** ph_vt5B98_41_8E50 @ 0x82468E50 | size: 0x12C — Stop */
-int32_t ph_vt5B98_41_8E50(void* voice, uint32_t flags) {
+/** XAudioPcmVoice_Stop @ 0x82468E50 (was ph_vt5B98_41_8E50) | size: 0x12C — Stop */
+int32_t XAudioPcmVoice_Stop(void* voice, uint32_t flags) {
     return StopBase(SubObject(voice, 0x10), flags);
 }
 
 /**
- * ph_vt5B98_50_8B00 @ 0x82468B00 | size: 0xC0
+ * XAudioPcmVoice_SetVolume @ 0x82468B00 (was ph_vt5B98_50_8B00) | size: 0xC0
  *
  * SetVolume: stores the value here and in the single channel record at +0xB4.
  */
-int32_t ph_vt5B98_50_8B00(void* voice, float volume) {
+int32_t XAudioPcmVoice_SetVolume(void* voice, float volume) {
     phAudioLockScope lock(g_audioLock);
     FieldAt<float>(voice, 0x6C) = volume;
     FieldAt<float>(voice, 0xB4 + 0x28) = volume;
@@ -484,11 +484,11 @@ int32_t ph_vt5B98_50_8B00(void* voice, float volume) {
 }
 
 /**
- * ph_vt5B98_52_8BC0 @ 0x82468BC0 | size: 0x110
+ * XAudioPcmVoice_SetPitch @ 0x82468BC0 (was ph_vt5B98_52_8BC0) | size: 0x110
  *
  * SetPitch, in octaves, for the single channel record at +0xB4.
  */
-int32_t ph_vt5B98_52_8BC0(void* voice, float pitch) {
+int32_t XAudioPcmVoice_SetPitch(void* voice, float pitch) {
     phAudioLockScope lock(g_audioLock);
     void* channel = SubObject(voice, 0xB4);
     const uint32_t baseRate = FieldAt<uint32_t>(voice, 0x38);
@@ -501,13 +501,13 @@ int32_t ph_vt5B98_52_8BC0(void* voice, float pitch) {
 }
 
 /**
- * ph_vt5B98_54_8AA0 @ 0x82468AA0 | size: 0x60
+ * XAudioPcmVoice_SetFormat @ 0x82468AA0 (was ph_vt5B98_54_8AA0) | size: 0x60
  *
  * SetFormat: on success the size of one frame at +0x68 becomes the sample size
  * for the sample type at +0xC0 times the channel count at +0xC1.
  */
-int32_t ph_vt5B98_54_8AA0(void* voice, const uint32_t* format, uint8_t value) {
-    const int32_t result = ph_vt57D8_12_62F8(SubObject(voice, 0x10), format, value);
+int32_t XAudioPcmVoice_SetFormat(void* voice, const uint32_t* format, uint8_t value) {
+    const int32_t result = XAudioVoice_SetFormat(SubObject(voice, 0x10), format, value);
     if (result >= 0) {
         const uint32_t sampleSize = g_audioSampleSizes[FieldAt<uint8_t>(voice, 0xC0)];
         FieldAt<uint16_t>(voice, 0x6A) = 1;

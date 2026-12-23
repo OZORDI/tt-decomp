@@ -32,7 +32,7 @@ extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
 extern void*    g_activeBallNodePtr;               // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn
-extern "C" const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 
 extern uint32_t g_messageSinkCount;                // @ 0x825F3864
 extern void*    g_messageSinks[256];               // @ 0x825F3868
@@ -371,7 +371,7 @@ void fxBallSpinTex::Draw(int bucket) {
         ball != nullptr ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08) : 0.0f;
     m_orbitMatrices[frame][3] = m_frameMatrices[frame][3];
     cameraViewport* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
-    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrixRef);
+    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
     viewport->SetWorldMatrix(identity, identity);
 
     const float radius   = __builtin_fmaf(m_spinAmount, 0.6667f, 0.3333f) * (m_pData->m_radius + ballRadius);

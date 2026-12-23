@@ -17,8 +17,8 @@
 
 extern "C" void rage_free(void* block);                        // @ 0x820C00C0
 extern "C" void* rage_Alloc(uint32_t size);                    // @ 0x820DEC88
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);                            // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType,
+                       int isReference);                            // @ 0x82430978  __RTDynamicCast
 
 
 struct phImpactLayout;
@@ -31,8 +31,8 @@ bool phImpactList_SortByBoundType(phImpactListLayout* list);     // @ 0x82294600
 int   phBoundComposite_ChildOfPart(const void* composite, int component);    // @ 0x8228F5C8
 
 extern "C" {
-extern uint8_t lbl_825D2C78[];   // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t lbl_825D2C94[];   // @ 0x825D2C94  type descriptor of rage::phBoundComposite
+extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
+extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  type descriptor of rage::phBoundComposite
 extern float   g_phRangeFactor;  // @ 0x825C5834  1.2
 }
 
@@ -361,7 +361,7 @@ void phArticulatedCollider::MoveToRoot() {
 /** phArticulatedCollider::LinkOfComponent (E668) @ 0x8224E668 | size: 0x70 */
 int phArticulatedCollider::LinkOfComponent(int component) const {
     void* bound = PointerAt(PointerAt(phGuestPtr(m_pInstance), 4), 0xC);
-    void* composite = rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0);
+    void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     return m_componentLink[phBoundComposite_ChildOfPart(composite, component)];
 }
 

@@ -10,10 +10,10 @@
 #include "spectator_match.hpp"
 #include "swing_practice.hpp"
 
-extern int32_t lbl_825C9A2C;                    // @ 0x825C9A2C  a gameLogicType, that of the running logic
+extern int32_t g_gameLogicType;                 // @ 0x825C9A2C  a gameLogicType, that of the running logic
 
 static gmLogic* GetRunningLogic() {
-    return static_cast<gmLogic*>(lbl_8260639C);
+    return static_cast<gmLogic*>(g_pGameLogic);
 }
 
 /** gmLogicNode::CreateObject @ 0x82101E48 | size: 0xA0 */
@@ -28,8 +28,8 @@ bool gmLogicNode::IsType(uint32_t typeId) const {
 
 /** gmLogicNode::Initialize @ 0x821017D0 | size: 0x27C */
 void gmLogicNode::Initialize() {
-    if (lbl_825C9A2C == GAME_LOGIC_NONE) {
-        lbl_825C9A2C = GAME_LOGIC_MATCH;
+    if (g_gameLogicType == GAME_LOGIC_NONE) {
+        g_gameLogicType = GAME_LOGIC_MATCH;
     }
     RegisterMessageSink(this, 0x4B7);
 
@@ -39,7 +39,7 @@ void gmLogicNode::Initialize() {
     m_pLogics[GAME_LOGIC_TRAINING]->Start(nullptr);
     m_pLogics[GAME_LOGIC_SPECTATOR] = new gmLogicSpectator;
     m_pLogics[GAME_LOGIC_SPECTATOR]->Start(nullptr);
-    lbl_8260639C = m_pLogics[lbl_825C9A2C];
+    g_pGameLogic = m_pLogics[g_gameLogicType];
 }
 
 /** gmLogicNode::Terminate @ 0x82101A50 | size: 0x7C */
@@ -51,7 +51,7 @@ void gmLogicNode::Terminate() {
             pLogic = nullptr;
         }
     }
-    lbl_8260639C = nullptr;
+    g_pGameLogic = nullptr;
 }
 
 /** gmLogicNode::Reset @ 0x82101AD0 | size: 0x18 */
@@ -84,10 +84,10 @@ void gmLogicNode::OnMessage(const pongMessage* message) {
     if (message->m_id == msgGame::kSetGameLogicType) {
         int32_t type = GAME_LOGIC_NONE;
         Message_ReadArguments(message, "i", &type);
-        lbl_825C9A2C = type;
-        lbl_8260639C = m_pLogics[type];
+        g_gameLogicType = type;
+        g_pGameLogic = m_pLogics[type];
         GetRunningLogic()->Reset();
-    } else if (lbl_8260639C != nullptr) {
+    } else if (g_pGameLogic != nullptr) {
         GetRunningLogic()->OnMessage(message);
     }
 }

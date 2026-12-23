@@ -55,7 +55,7 @@ uint64_t XContentCalculateSize(uint64_t bytes, uint32_t folders);
 uint32_t XContentCreateEnumerator(uint32_t user, uint32_t device, uint32_t contentType, uint32_t flags,
                                   uint32_t count, uint32_t* bufferSize, void** enumerator);
 /** XEnumerate. @ 0x82567948 */
-uint32_t xam_7948_g(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount, void* overlapped);
+uint32_t XEnumerate(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount, void* overlapped);
 /** Mounts a package as the drive `root`. */
 uint32_t XContentCreate(uint32_t user, const char* root, const XCONTENT_DATA* content, uint32_t flags,
                         uint32_t* disposition, uint32_t* licenseMask, XOVERLAPPED* overlapped);

@@ -79,13 +79,13 @@ inline int GetPlayerCount() {
 /** The coordinator of exhibitions. */
 inline pongnet::PongNetExhibitionCoordinator* GetExhibition() {
     return static_cast<pongnet::PongNetExhibitionCoordinator*>(
-        rlEvent_Init(GetModes()->m_pModes[pongnet::kExhibition], 0, lbl_825E0AFC, lbl_825E0B28, 0));
+        rage_DynamicCast(GetModes()->m_pModes[pongnet::kExhibition], 0, lbl_825E0AFC, lbl_825E0B28, 0));
 }
 
 /** The coordinator of tournaments. */
 inline pongnet::PongNetRoundRobinCoordinator* GetTournament() {
     return static_cast<pongnet::PongNetRoundRobinCoordinator*>(
-        rlEvent_Init(GetModes()->m_pModes[pongnet::kRoundRobin], 0, lbl_825E0AFC, lbl_825E0B54, 0));
+        rage_DynamicCast(GetModes()->m_pModes[pongnet::kRoundRobin], 0, lbl_825E0AFC, lbl_825E0B54, 0));
 }
 
 /** Line of the user in a list of players, by his id. */

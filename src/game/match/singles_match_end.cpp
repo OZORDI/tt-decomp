@@ -239,7 +239,7 @@ void gmLogicSinglesMatch::statePostMatch::OnEnter(int /*previousState*/) {
     if (!g_pCutScenePlayer->m_isPlaying) {
         Send(msgCS::kPlayCSPostMatchUI, kSendNow);
     }
-    for (netPlayerHitRecord& record : lbl_8261A3D0) {
+    for (netPlayerHitRecord& record : g_ballHitData) {
         record.m_isLockingEnabled = false;
         record.m_isLocked = true;
     }

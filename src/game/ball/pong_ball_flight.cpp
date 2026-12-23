@@ -19,7 +19,7 @@ using namespace pongGuest;
 extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
 extern float    lbl_82606574;              // @ 0x82606574  time of the hit
 extern float    g_ballHitTime;             // @ 0x8260657C
-extern float    g_unk825CBCE0[];           // @ 0x825CBCE0  gravity
+extern float    g_gravity[];               // @ 0x825CBCE0  gravity
 extern uint8_t  lbl_825C5EC8[];            // @ 0x825C5EC8  options; [0x30] big ball
 
 extern "C" int32_t g_unk82606580;         // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
@@ -146,7 +146,7 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
         result = AddScaled(result, *velocity, -(sqrtf(speedSquared) * drag));
     }
     const float gravityFactor = CallVirtual<float>(archetype, 12);
-    return AddScaled(result, *reinterpret_cast<const vec3*>(g_unk825CBCE0), gravityFactor);
+    return AddScaled(result, *reinterpret_cast<const vec3*>(g_gravity), gravityFactor);
 }
 
 /**
@@ -557,7 +557,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
         velocity = m_hit.m_serveHitVelocity;
         spin     = m_hit.m_serveHitAngularVelocity;
     } else {
-        CallVirtual(GuestPtr<void>(Ball()->m_pArchetype), 15, m_hit.m_gravity / g_unk825CBCE0[1]);
+        CallVirtual(GuestPtr<void>(Ball()->m_pArchetype), 15, m_hit.m_gravity / g_gravity[1]);
         g_unk82606580 = 0;
         if (FieldAt<int32_t>(g_pGameData, 0x38 + m_slot * 4) == 2)
             spin = m_hit.m_spinVelocity;
@@ -568,7 +568,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     g_ballSpinPower = pongShot_GetSpinPower(&spin, &velocity);
 
     const uint16_t levelIndex = Ball()->m_levelIndex;
-    if (LevelState(GuestPtr<void>(g_playerManagerPtr), levelIndex) == PH_STATE_ACTIVE)
+    if (LevelState(GuestPtr<void>(g_pPhLevel), levelIndex) == PH_STATE_ACTIVE)
         static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(levelIndex);
     if (isHit) {
         FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;

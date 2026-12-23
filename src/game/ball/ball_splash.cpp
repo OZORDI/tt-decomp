@@ -24,7 +24,7 @@ struct fiAssetManager;
 
 extern void*    g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
 extern void*    g_pCharDataMgr;             // @ 0x8271A2E4
-extern "C" const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is being drawn
@@ -32,7 +32,7 @@ extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
 extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
 extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);    // @ 0x8220E1B0
-extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);               // @ 0x820F76F8  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);               // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
 extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
 
@@ -304,14 +304,14 @@ void fxBallSplash2D::Draw(int) {
         return;
     const bool isTopspin = (velocity.z > 0.0f && spin.x > 0.0f) || (velocity.z < 0.0f && spin.x < 0.0f);
 
-    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrixRef);
+    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
     for (int i = 0; i < kMarkCount; ++i) {
         const Mark& mark = m_frameMarks[frame][i];
         if (!mark.m_isActive)
             continue;
         const fxBallSplashLook& look = g_ballSplashLooks[i];
-        hudFlashBase_76F8_g(0, 0, s_textures[i] != nullptr ? s_textures[i] : g_pNoneTexture);
+        grcState_SetTexture(0, 0, s_textures[i] != nullptr ? s_textures[i] : g_pNoneTexture);
 
         const float (&spinColor)[4] = isTopspin ? look.m_topspinColor : look.m_backspinColor;
         const float amount = rage::cmSaturate(std::fabs(spin.x / fullSpin));

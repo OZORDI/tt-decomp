@@ -15,7 +15,7 @@
 
 using namespace pongGuest;
 
-extern int32_t g_unk825C9A2C;          // @ 0x825C9A2C
+extern int32_t g_gameLogicType;        // @ 0x825C9A2C
 extern void* g_pPongNet;               // @ 0x8271A328
 extern void* g_pOptionsData;           // @ 0x8271A364
 extern float g_gameTime;               // @ 0x825CAECC  seconds
@@ -462,7 +462,7 @@ void pongPlayer_SendMovement(pongPlayer* player) {
     const pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
     const bool isBusy = blender->IsRecovering() || blender->IsSwingTimerActive() || blender->IsSwingPhaseBlocked()
                      || blender->IsCreatureStateReady() || player->m_playMode == 3 || player->m_playMode == 4;
-    if (g_unk825C9A2C != 0 || isBusy)
+    if (g_gameLogicType != 0 || isBusy)
         return;
 
     const int32_t slot = player->m_inputSlotIdx;

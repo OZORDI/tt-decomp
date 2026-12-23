@@ -16,7 +16,7 @@
 
 extern int g_trainingPopUpVersion;              // @ 0x82606538  "TrainingPopUp" in versions.xml
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-extern void* lbl_8260639C;                      // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
+extern void* g_pGameLogic;                      // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongTrainingUIContext
@@ -135,7 +135,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
         m_pContext->m_isSaving = false;
         GetContextManager()->Push(m_pContext);
         SendContextMessage(msgGame::kEnterTrainingUIState, kMessageTargetsUi, 0, 0);
-        static_cast<TrainingLogic*>(lbl_8260639C)->Update();
+        static_cast<TrainingLogic*>(g_pGameLogic)->Update();
         break;
     case GAME_STATE_DIALOG:
         break;

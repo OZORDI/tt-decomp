@@ -41,7 +41,8 @@ struct grcImmediateState {
 
 extern grcImmediateState g_grcImmediate;                        // @ 0x825EBA6C
 extern uint32_t g_grcImmediateColor;                            // @ 0x825CA604
-extern "C" void* g_binkVideoPlayer;                             // @ 0x825EB988  in fact the graphics device
+struct D3DDevice;
+extern "C" D3DDevice* g_pD3DDevice;                             // @ 0x825EB988
 
 /** @ 0x82152A78 */
 void grcBegin(int mode, int vertexCount);
@@ -80,7 +81,7 @@ inline void grcEnd() {
             uint8_t m_unk0004[0x3550];
             uint32_t* m_pVerticesEnd;   // +0x3554
         };
-        auto* const buffer = static_cast<CommandBuffer*>(g_binkVideoPlayer);
+        auto* const buffer = reinterpret_cast<CommandBuffer*>(g_pD3DDevice);
         g_grcImmediate.m_pNextVertex = nullptr;
         buffer->m_pNext = buffer->m_pVerticesEnd;
     }

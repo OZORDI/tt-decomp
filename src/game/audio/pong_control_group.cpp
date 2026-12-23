@@ -14,7 +14,7 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 extern void* g_pInlineCinematics;    // @ 0x82606424
 
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */
-bool pongPlayer_99B0_g(float* value, float target, float rate, float timeStep);
+bool Float_Approach(float* value, float target, float rate, float timeStep);
 
 const char* g_optionNoDynMix[4] = {"nodynmix"};  // @ 0x825CB08C
 
@@ -74,7 +74,7 @@ void pongVolumeFade::Return() {
 bool pongVolumeFade::Update() {
     m_isRequested = false;
     if (std::fabs(m_value - m_target) > kFadeStep) {
-        pongPlayer_99B0_g(&m_value, m_target, m_rate, g_cm_frameTime);
+        Float_Approach(&m_value, m_target, m_rate, g_cm_frameTime);
         return true;
     }
     return false;

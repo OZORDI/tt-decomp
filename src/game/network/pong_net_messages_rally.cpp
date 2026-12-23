@@ -15,7 +15,7 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 extern float g_ballHitTime;                   // @ 0x8260657C
-extern uint8_t lbl_82619990[];                // @ 0x82619990 — 0x50 bytes per player
+extern uint8_t g_recoveryPlayback[];          // @ 0x82619990 — 0x50 bytes per player
 }
 
 
@@ -29,14 +29,14 @@ using pongnet::kEvent80;
 namespace {
 
 // Game events, named after the debug output or by what the messages do.
-constexpr int kEventBouncePaddleA = 3;   // msgBall::kBouncePaddleA
-constexpr int kEventBouncePaddleB = 4;   // msgBall::kBouncePaddleB
+constexpr int msgBall_kBouncePaddleA = 3;
+constexpr int msgBall_kBouncePaddleB = 4;
 
 // A hit that is off by more than this many tolerances is a bad prediction.
 constexpr float kToleranceFactor = 1.05f;   // @ 0x82079B74
 
 void PostBouncePaddle(int playerIndex) {
-    PostEvent(playerIndex == 0 ? kEventBouncePaddleA : kEventBouncePaddleB, kEvent40 | kEvent80);
+    PostEvent(playerIndex == 0 ? msgBall_kBouncePaddleA : msgBall_kBouncePaddleB, kEvent40 | kEvent80);
 }
 
 const char* PaddleName(int playerIndex) {
@@ -514,7 +514,7 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
     m_positionX = position[0];
     m_positionZ = position[2];
     const float* secondPosition =
-        &Field<float>(lbl_82619990, 0x10 + pongnet::PlayerIndex(player) * 0x50);
+        &Field<float>(g_recoveryPlayback, 0x10 + pongnet::PlayerIndex(player) * 0x50);
     m_unkD8 = secondPosition[0];
     m_unkDC = secondPosition[2];
 

@@ -348,7 +348,7 @@ void phSimulator::RemoveInstance(uint32_t levelIndex) {
     phGuestVCall<8>(Level(), levelIndex);
 }
 
-/** phSimulator::Deactivate (game_4B60) @ 0x822C4B60 | size: 0xB4 — takes the collider of an active instance away */
+/** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 (was game_4B60) | size: 0xB4 — takes the collider of an active instance away */
 void phSimulator::Deactivate(uint32_t levelIndex) {
     const phCollider* collider = phGuestVCall<4, const phCollider*>(Level(), levelIndex);
     void* instance = phGuestPtr(collider->m_pInstance);
@@ -424,8 +424,8 @@ uint32_t phSimulator::PreUpdate(float timeStep) {
     return 0;
 }
 
-/** phSimulator_1CB0_p45 @ 0x822C1CB0 | size: 0x68 — calls slot 5 of every entry */
-void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep) {
+/** phSimulator_UpdateInstances @ 0x822C1CB0 (was phSimulator_1CB0_p45) | size: 0x68 — calls slot 5 of every entry */
+void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep) {
     for (int i = 0; i < simulator->m_entryCount; i++) {
         phGuestVCall<5>(phGuestPtr(phGuestPtr<uint32_t>(simulator->m_pEntries)[i]), timeStep);
     }

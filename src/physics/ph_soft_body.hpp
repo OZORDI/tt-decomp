@@ -31,7 +31,7 @@ struct phClothVerletBehavior {
 
     virtual ~phClothVerletBehavior();             // [0] @ 0x82421F20
     virtual void ScalarDtor(int flags);           // [1] @ 0x823D7C50
-    virtual void vfn_5();                         // [5] @ 0x82421FD8
+    virtual void UpdateSimulation();              // [5] @ 0x82421FD8 (was vfn_5)
     virtual void vfn_6();                         // [6] @ 0x82422160
 };
 

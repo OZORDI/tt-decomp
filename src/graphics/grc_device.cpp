@@ -26,7 +26,7 @@ int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            
 /** Library function; what the last argument means is not known. */
 int32_t FXLEffectPool_E9F8(FXLEffectPool* pPool, FXLHANDLE parameter, int32_t unk);  // @ 0x8243E9F8
 extern void*    g_pGrcDeviceAlt;            // @ 0x825EBA9C  default viewport
-extern int32_t  lbl_825EB97C;               // @ 0x825EB97C  number of open grcBeginScreenSpace calls
+extern int32_t  g_num2DPasses;              // @ 0x825EB97C  number of open grcBeginScreenSpace calls
 extern const uint32_t g_renderStateOffsets[31];  // @ 0x825C8ED8  D3DRENDERSTATETYPE
 class grmShader;
 extern grmShader* g_pActiveShader;          // @ 0x825EBA68  its technique replaces the immediate one
@@ -511,7 +511,7 @@ void grcDevice_SetRenderState(int state, uint32_t value) {
 
 /** grcBeginScreenSpace @ 0x82150000 | size: 0x78 */
 void grcBeginScreenSpace() {
-    if (++lbl_825EB97C != 1) {
+    if (++g_num2DPasses != 1) {
         return;
     }
     g_pD3DDevice->SetRenderState(D3DRS_VIEWPORTENABLE, 0);
@@ -522,7 +522,7 @@ void grcBeginScreenSpace() {
 
 /** Inlined in the original. */
 void grcEndScreenSpace() {
-    if (--lbl_825EB97C == 0) {
+    if (--g_num2DPasses == 0) {
         g_pD3DDevice->SetRenderState(D3DRS_VIEWPORTENABLE, 1);
     }
 }

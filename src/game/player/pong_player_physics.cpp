@@ -9,7 +9,7 @@
 
 using namespace pongGuest;
 
-extern uint32_t g_playerManagerPtr;       // @ 0x826065E4  guest address of an object
+extern uint32_t g_pPhLevel;               // @ 0x826065E4  guest address of an object
 
 extern vec3 g_kCourtBoxOuterMin;    // @ 0x82607210
 extern vec3 g_kCourtBoxOuterMax;    // @ 0x82607220
@@ -52,12 +52,12 @@ float DistanceIntoRange(float value, float lower, float upper) {
 }  // namespace
 
 /**
- * pongPlayer_99B0_g @ 0x820C99B0 | size: 0x60
+ * Float_Approach @ 0x820C99B0 (was pongPlayer_99B0_g) | size: 0x60
  *
  * Moves a value towards a target by rate * timeStep without passing it.
  * Returns true once the target is reached.
  */
-bool pongPlayer_99B0_g(float* value, float target, float rate, float timeStep) {
+bool Float_Approach(float* value, float target, float rate, float timeStep) {
     if (*value < target) {
         *value = __builtin_fmaf(rate, timeStep, *value);
         if (*value > target)
@@ -71,14 +71,14 @@ bool pongPlayer_99B0_g(float* value, float target, float rate, float timeStep) {
 }
 
 /**
- * pongPlayer_B088_2hr @ 0x820CB088 | size: 0xA4
+ * pongMover_SetVelocity @ 0x820CB088 (was pongPlayer_B088_2hr) | size: 0xA4
  *
  * Sets the requested X/Z velocity of a player bound. The previous request,
  * where it is not zero, is kept at +0x28/+0x2C. The new one is only stored if
  * bit 0 of +0x40 is set. A non-zero request also clears the alternate-input
  * byte of the player's swing data. Nothing happens while +0x85 is set.
  */
-void pongPlayer_B088_2hr(void* physicsBound, float velocityX, float velocityZ) {
+void pongMover_SetVelocity(void* physicsBound, float velocityX, float velocityZ) {
     if (FieldAt<uint8_t>(physicsBound, 0x85))
         return;
 
@@ -129,7 +129,7 @@ void pongPlayer_B208_g(void* physicsBound, const vec3* movement, bool clampToCou
     const float height = FieldAt<float>(ReadGuestPtr<void>(record, 0x2C), 0xFC);
     position = { position.x + step.x, height, position.z + step.z, position._pad + step._pad };
 
-    CallVirtual(GuestPtr<void>(g_playerManagerPtr), 11,
+    CallVirtual(GuestPtr<void>(g_pPhLevel), 11,
                 static_cast<uint32_t>(FieldAt<uint16_t>(body, 0x08)));
 }
 

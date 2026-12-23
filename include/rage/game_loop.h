@@ -14,22 +14,22 @@ extern "C" {
 /* ── Lifecycle functions ────────────────────────────────────────────────── */
 
 /**
- * gameLoop_init_C2D0 @ 0x822BC2D0 | size: 0x108
+ * pongShell_Constructor @ 0x822BC2D0 (was gameLoop_init_C2D0) | size: 0x108
  * Constructor — initializes a gameLoop object to default state
  */
-void gameLoop_init_C2D0(gameLoop* pLoop);
+void pongShell_Constructor(gameLoop* pLoop);
 
 /**
- * gameLoop_Init_8F30 @ 0x82228F30 | size: 0x588
+ * shShell_Start @ 0x82228F30 (was gameLoop_Init_8F30) | size: 0x588
  * Post-construction initialization — performs extensive engine subsystem setup
  */
-void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig);
+void shShell_Start(gameLoop* pLoop, void* pConfig);
 
 /**
- * gameLoop_Shutdown_94B8 @ 0x822294B8 | size: 0x180
+ * shShell_Stop @ 0x822294B8 (was gameLoop_Shutdown_94B8) | size: 0x180
  * Teardown — destroys subsystems in reverse init order
  */
-void gameLoop_Shutdown_94B8(gameLoop* pLoop);
+void shShell_Stop(gameLoop* pLoop);
 
 /* ── Frame execution ────────────────────────────────────────────────────── */
 

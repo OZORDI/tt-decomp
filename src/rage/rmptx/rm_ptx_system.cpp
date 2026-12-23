@@ -14,7 +14,7 @@
 #include "rm_ptx_keys.hpp"
 
 extern void* g_pHudOverlay;                          // @ 0x825EBAA0  the current cameraViewport
-extern rage::cmMatrix34 g_identityMatrixRef;         // @ 0x825CB800
+extern rage::cmMatrix34 g_identityMatrix;            // @ 0x825CB800
 
 rmPtxPool* g_pRmPtxPool = nullptr;                   // @ 0x8260631C
 int32_t    g_rmPtxSystemCount = 0;                   // @ 0x82606320
@@ -275,7 +275,7 @@ void rmPtxSystem::Draw() {
     for (int i = 0; i < m_pBirth->m_pShader->GetPassCount(grmdtBlit); ++i) {
         DrawParticles();
     }
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrixRef, g_identityMatrixRef);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_Reset();
 }
 

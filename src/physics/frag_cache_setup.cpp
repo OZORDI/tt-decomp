@@ -18,7 +18,7 @@
 #include <string.h>
 
 extern void*   g_phSimulatorPtr;   // @ 0x825F5BD0
-extern void*   lbl_826065E4;       // @ 0x826065E4  the physics level
+extern void*   g_pPhLevel;         // @ 0x826065E4  the physics level
 extern "C" uint32_t g_savedHeaps[8];   // @ 0x825EBCC0  heaps of the thread that others replace for a while
 extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 extern uint8_t lbl_825D4740[];  // @ 0x825D4740  type descriptor of rage::phCollider
@@ -27,8 +27,8 @@ extern uint8_t lbl_825D4760[];  // @ 0x825D4760  rage::phArticulatedCollider
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                          // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                          // @ 0x82430978  __RTDynamicCast
 void  phInst_SetArchetype(void* instance, void* archetype);   // @ 0x822C9030
 void  phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices);  // @ 0x8228DF50
 struct AnimSkeleton;
@@ -219,7 +219,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     inst = Inst();
     if (inst->m_levelIndex != kNotInLevel &&
         phGuestPtr<const phBoundLayout>(m_pBound)->m_radiusAboutCentroid != oldRadius) {
-        static_cast<phLevelNew*>(lbl_826065E4)->UpdateRadius(inst->m_levelIndex, oldRadius);
+        static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
     }
 }
 
@@ -332,7 +332,7 @@ void fragCacheEntry::SetSelfCollision() {
         return;
     }
     phArticulatedCollider* collider = static_cast<phArticulatedCollider*>(
-        rlEvent_Init(phGuestPtr(m_state.m_pCollider), 0, lbl_825D4740, lbl_825D4760, 0));
+        rage_DynamicCast(phGuestPtr(m_state.m_pCollider), 0, lbl_825D4740, lbl_825D4760, 0));
     const uint32_t* groups = phGuestPtr<const uint32_t>(type->m_pGroups);
     for (int i = 0; i < type->m_selfCollisionCount; i++) {
         const uint32_t groupA = groups[phGuestPtr<const uint8_t>(type->m_pSelfCollisionA)[i]];

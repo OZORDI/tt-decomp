@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Implements GPU fence/resource management functions:
- *   grc_2CC8  @ 0x82352CC8 | size: 0xF0 — GPU memory tile/resolve management
- *   grc_EB10  @ 0x8214EB10 | size: 0x12C — Viewport scaling and setup
+ *   D3D_UnlockResource  @ 0x82352CC8 (was grc_2CC8) | size: 0xF0 — GPU memory tile/resolve management
+ *   grcViewport_SetDeviceViewport  @ 0x8214EB10 (was grc_EB10) | size: 0x12C — Viewport scaling and setup
  *   grc_SetupResource — synthetic link anchor (no binary address)
  *   grmShaderPreset_AllocArray_c — shader preset array allocation
  */
@@ -17,38 +17,38 @@ extern "C" {
 
 // ── External dependencies ───────────────────────────────────────────────────
 
-// rage_EEC0 — GPU memory resolve/invalidate helper
+// D3D_FlushDataCache — GPU memory resolve/invalidate helper
 // @ 0x8235EEC0 — takes two addresses (start, end) for a GPU memory region
-extern void rage_EEC0(void* start, void* end);
+extern void D3D_FlushDataCache(void* start, void* end);
 
-// grc_5ED0 — viewport apply function
+// D3DDevice_SetViewport — viewport apply function
 // @ 0x82355ED0 — applies a viewport rectangle to the GPU device
-extern void grc_5ED0(void* device, int32_t* viewportRect);
+extern void D3DDevice_SetViewport(void* device, int32_t* viewportRect);
 
 // Global GPU device pointer
 // @ 0x825EB988 (.data, 4 bytes)
-extern void* lbl_825EB988;  // g_pGrcGPUDevice
+extern void* g_pD3DDevice;
 
 // Screen dimensions (signed int32)
 // @ 0x825C9014 (.data, 4 bytes) — screen width
 // @ 0x825C9018 (.data, 4 bytes) — screen height
-extern int32_t lbl_825C9014;  // g_nScreenWidth
-extern int32_t lbl_825C9018;  // g_nScreenHeight
+extern int32_t g_screenWidth;
+extern int32_t g_screenHeight;
 
 // GPU hardware ID
 // @ 0x825C9030 (.data, 4 bytes) — GPU chip revision
 extern int32_t lbl_825C9030;  // g_nGPUChipId
 
-// GPU fence counter
+// Number of open 2D passes
 // @ 0x825EB97C (.data, 4 bytes) — decremented by vfn_8, triggers fence signal
-extern int32_t lbl_825EB97C;  // g_nGPUFenceCounter
+extern int32_t g_num2DPasses;
 
 // .rdata float constant (1.0f)
 // @ 0x8202D108 (.rdata, 4 bytes)
 extern const float lbl_8202D108;
 
 /**
- * grc_2CC8 @ 0x82352CC8 | size: 0xF0
+ * D3D_UnlockResource @ 0x82352CC8 | size: 0xF0
  *
  * GPU memory tile/resolve management. Manages a pair of GPU memory regions
  * (tiles) used for render target resolve operations on the Xenos GPU.
@@ -67,7 +67,7 @@ extern const float lbl_8202D108;
  * On Xbox 360, this manages Xenos EDRAM tile resolve regions. On the host
  * platform, this is a no-op since we use standard framebuffer objects.
  */
-void grc_2CC8(void* a, uint32_t b, uint32_t c) {
+void D3D_UnlockResource(void* a, uint32_t b, uint32_t c) {
     if (!a) return;
 
     uint32_t* ctrl = static_cast<uint32_t*>(a);
@@ -107,7 +107,7 @@ void grc_2CC8(void* a, uint32_t b, uint32_t c) {
 }
 
 /**
- * grc_EB10 @ 0x8214EB10 | size: 0x12C
+ * grcViewport_SetDeviceViewport @ 0x8214EB10 | size: 0x12C
  *
  * Computes a scaled viewport rectangle from normalized coordinates and
  * applies it to the GPU device. Used during render target setup to map
@@ -128,7 +128,7 @@ void grc_2CC8(void* a, uint32_t b, uint32_t c) {
  * If the chip ID matches 0x1A220197 (Xenos R500), depth values are
  * inverted (1.0 - depth).
  */
-void grc_EB10(void* a) {
+void grcViewport_SetDeviceViewport(void* a) {
     if (!a) return;
 
     const float* vp = static_cast<const float*>(a);
@@ -141,8 +141,8 @@ void grc_EB10(void* a) {
     float fMaxDepth = vp[5];   // +0x14
 
     // Read screen dimensions
-    float screenW = static_cast<float>(lbl_825C9014);
-    float screenH = static_cast<float>(lbl_825C9018);
+    float screenW = static_cast<float>(g_screenWidth);
+    float screenH = static_cast<float>(g_screenHeight);
 
     // Scale normalized coords to pixel coords
     int32_t pixLeft   = static_cast<int32_t>(screenW * fLeft);
@@ -178,9 +178,9 @@ void grc_EB10(void* a) {
     std::memcpy(&viewportRect[5], &depthB, sizeof(float));
 
     // Apply viewport to the GPU device
-    void* device = lbl_825EB988;
+    void* device = g_pD3DDevice;
     if (device) {
-        grc_5ED0(device, viewportRect);
+        D3DDevice_SetViewport(device, viewportRect);
     }
 }
 

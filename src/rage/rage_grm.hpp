@@ -49,7 +49,7 @@ struct fragHeapAllocator {
 
     // ── virtual methods ──
     virtual void ScalarDtor(int flags); // [1] @ 0x8212b0e0
-    virtual void vfn_2();  // [2] @ 0x8212b078
+    virtual void Free();   // [2] @ 0x8212b078 (was vfn_2)
     virtual void vfn_20();  // [20] @ 0x8212b240
 };
 
@@ -243,7 +243,7 @@ struct grmShaderFactoryStandard {
     virtual void ScalarDtor(int flags);         // [1] @ 0x820f6ec8
     // [2] Allocates a 40-byte shader slot via the first registered
     //     descriptor's vtable-slot-1 allocator.  On success, calls
-    //     ke_2160 on the fresh block and returns it via r3 in the
+    //     grmShaderGroup_Constructor on the fresh block and returns it via r3 in the
     //     PPC ABI.  C++ signature returns uint32_t (the raw VA).
     virtual uint32_t Allocate40();              // [2] @ 0x820f7490  size 0x64
     virtual void vfn_3();                       // [3] @ 0x820f7640
@@ -318,7 +318,7 @@ struct grmShaderFx {
     virtual uint32_t GetAuxData();                    // [16] @ 0x820f0730  size 0x8
     // [17] Releases every owned resource: destroys the effect object
     //      at +16 (rage_5BF8), frees the handle table at +20, releases
-    //      per-variable slots via rage_A1F8 using the registry entry,
+    //      per-variable slots via grmShaderPreset_Clone using the registry entry,
     //      frees the technique table at +64, zeroes the handle fields,
     //      then tail-calls rage_F340 to destroy the base grmShader.
     virtual void ReleaseResources();                  // [17] @ 0x820f0578  size 0x7c
@@ -329,7 +329,7 @@ struct grmShaderGroup {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    // [0] PPC scalar-deleting-dtor: calls net_2228_h (internal teardown) then
+    // [0] PPC scalar-deleting-dtor: calls grmShaderGroup_Destructor (internal teardown) then
     //     conditionally frees the object if (flag & 1).  See ScalarDtor below.
     virtual ~grmShaderGroup();                      // [0] @ 0x820f21d8  size 0x50
     virtual void ScalarDtor(int flags);             // [0] PPC scalar-deleting-dtor body

@@ -15,7 +15,7 @@
 
 extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
 
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 int RoundToInt(float value);                    // @ 0x8210CB88
 
 int32_t g_rallyCount = 0;                       // @ 0x82606490  hits of the rally so far
@@ -187,11 +187,11 @@ void gdCharEmotionManager::OnMessage(const pongMessage* message) {
 
     case msgPlyr::kSwingAnimSwing:
     case msgPlyr::kJunkSwingAnimSwing:
-        OnSwing(SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1));
+        OnSwing(Message_GetPlayerID(const_cast<pongMessage*>(message), 1));
         break;
 
     case msgGame::kServeToss: {
-        const int player = SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1);
+        const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
         m_fadeTime[player] = 0.0f;
         m_restTime[player] = 0.0f;
         break;

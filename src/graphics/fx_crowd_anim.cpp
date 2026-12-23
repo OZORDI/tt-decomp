@@ -149,7 +149,7 @@ void fxCrowdPlayer::Update() {
 /** fxCrowdPlayer::AdvancePhase @ 0x82386E50 | size: 0xE4 (was LocomotionStateAnim_6E50_w) */
 void fxCrowdPlayer::AdvancePhase(float& phase, const fxCrowdAnim* pAnim, bool isCurrent) {
     constexpr float kNormalSpeed = 0.75f;
-    const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? util_CBD0(g_pReplayMgr) : kNormalSpeed;
+    const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdGameData_GetPlaybackSpeed(g_pReplayMgr) : kNormalSpeed;
     const float duration = pAnim->m_pClips[m_part]->m_duration;
     const float step = duration > 0.0f ? rage::g_cm_frameTime / duration : 0.0f;
     phase = std::fmaf(m_speed * step, speed, phase);

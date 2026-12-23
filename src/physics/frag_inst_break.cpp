@@ -18,12 +18,12 @@
 #include <float.h>
 
 extern void*   g_phSimulatorPtr;   // @ 0x825F5BD0
-extern void*   lbl_826065E4;       // @ 0x826065E4  the physics level
+extern void*   g_pPhLevel;         // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D4520[];     // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];     // @ 0x825D4544  rage::phRope
 
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                                        // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                                        // @ 0x82430978  __RTDynamicCast
 int   phBoundComposite_ChildOfPart(const void* composite, int component);  // @ 0x8228F5C8
 
 namespace rage {
@@ -56,7 +56,7 @@ struct BreakCallback {
 };
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(lbl_826065E4);
+    return static_cast<phLevelNew*>(g_pPhLevel);
 }
 
 phSimulator* Simulator() {
@@ -200,7 +200,7 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
         newEntry->m_state.m_pConstraints[1] = entry->m_state.m_pConstraints[1];
         entry->m_state.m_pConstraints[1] = 0;
         phRopeLayout* rope = static_cast<phRopeLayout*>(
-            rlEvent_Init(phGuestPtr(newEntry->m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
+            rage_DynamicCast(phGuestPtr(newEntry->m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
         if (rope != nullptr) {
             rope->m_pIgnored[rope->m_ignoredCount] = newEntry->m_pInst;
             rope->m_ignoredCount++;
@@ -293,7 +293,7 @@ void fragInstLayout::BreakPart(const uint8_t* group) {
 int fragInstLayout::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
                                   phImpact* oneImpact, const uint8_t* group) {
     const fragTypeLayout* type = GetType(this);
-    pongCreatureInst_9420_h(insts, this, instCount);
+    Array_RemoveItem(insts, this, instCount);
     if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
         MoveFreely(this);
         m_flags |= kMovesFreely;

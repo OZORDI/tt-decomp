@@ -16,7 +16,7 @@
 #include <cstring>
 
 extern "C" void rage_free(void* memory);                                // @ 0x820C00C0
-extern void grc_2CC8(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8
+extern void D3D_UnlockResource(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8 (was grc_2CC8)
 
 extern uint32_t       g_msgSinkBitfield;     // @ 0x825B0C30
 
@@ -55,12 +55,12 @@ uint32_t msgMsgSink_32A0_h(uint32_t value, uint32_t mask) {
 }
 
 /**
- * msgMsgSink_EF60_wrh @ 0x8235EF60 | size: 0x28
+ * D3DDevice_GetDisplayMode @ 0x8235EF60 (was msgMsgSink_EF60_wrh) | size: 0x28
  * Reads the display mode of a Direct3D device: the caller treats the first two
  * values as width and height. The other two were not identified, and the
  * second parameter is not read.
  */
-void msgMsgSink_EF60_wrh(void* device, uint32_t /*unused*/, uint32_t* mode) {
+void D3DDevice_GetDisplayMode(void* device, uint32_t /*unused*/, uint32_t* mode) {
     mode[0] = FieldAt<uint32_t>(device, 0x35A8);
     mode[1] = FieldAt<uint32_t>(device, 0x35AC);
     mode[2] = FieldAt<uint32_t>(device, 0x35D8);
@@ -68,11 +68,11 @@ void msgMsgSink_EF60_wrh(void* device, uint32_t /*unused*/, uint32_t* mode) {
 }
 
 /**
- * msgMsgSink_3258_wrh @ 0x82353258 | size: 0x10
+ * D3DIndexBuffer_Unlock @ 0x82353258 (was msgMsgSink_3258_wrh) | size: 0x10
  * Called after an index buffer has been filled in.
  */
-void msgMsgSink_3258_wrh(void* resource) {
-    grc_2CC8(resource, FieldAt<uint32_t>(resource, 0x0C), 0);
+void D3DIndexBuffer_Unlock(void* resource) {
+    D3D_UnlockResource(resource, FieldAt<uint32_t>(resource, 0x0C), 0);
 }
 
 /** msgMsgSink_DA10_p46 @ 0x8256DA10 | size: 0x10 */

@@ -70,7 +70,7 @@ struct pongCreatureType {
 };
 
 /** Finds a clip of a creature type by name, or nullptr. @ 0x820C2F80 */
-pongAnimationInfo* game_2F80(const pongCreatureType* type, const char* name);
+pongAnimationInfo* pongCreatureType_FindAnimation(const pongCreatureType* type, const char* name);
 
 // ---------------------------------------------------------------------------
 // pongCreature
@@ -167,7 +167,7 @@ struct pongCreature {
 };
 
 /** Moves an instance and its creature's pose at once. @ 0x820C8FA8 */
-void pongCreature_8FA8_g(pongCreatureInst* instance, const float* matrix);
+void pongCreatureInst_SetMatrix(pongCreatureInst* instance, const float* matrix);
 
 /**
  * Turns a creature to a rotation about an axis, together with everything that
@@ -189,4 +189,4 @@ extern CreatureAnimationRequest g_creatureAnimationRequests[2];     // @ 0x82619
 void pongCreature_59C0_g(void* creature);
 
 /** Brings the collision shape in line with the pose. @ 0x820C6B68 */
-void pongCreature_6B68_g(pongCreature* creature);
+void pongCreature_UpdateCollisionPose(pongCreature* creature);

@@ -53,4 +53,4 @@ protected:
 };
 
 /** The logic of the running match. */
-extern void* lbl_8260639C;                      // @ 0x8260639C
+extern void* g_pGameLogic;                      // @ 0x8260639C

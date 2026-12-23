@@ -19,13 +19,13 @@
 
 extern void* g_pPlayerMgr;                                          // @ 0x82606430
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
-extern "C" const float g_identityMatrixRef[16];                     // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];                        // @ 0x825CB800
 
 extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
 extern "C" void  datRef_Release(void* object);                      // @ 0x820C2E18
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);          // @ 0x822E3B38
-extern "C" int   SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);     // @ 0x8225E408
+extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
 
 sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
@@ -36,7 +36,7 @@ namespace {
 constexpr float kBaseGridDepth = 0.001f;
 
 void SetIdentityWorldMatrix() {
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
 }
 
@@ -237,7 +237,7 @@ void fxReticle::LoadTuning() {
 void fxReticle::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
     case 0x1008:
-        if (SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1) != m_slot) {
+        if (Message_GetPlayerID(const_cast<pongMessage*>(message), 1) != m_slot) {
             break;
         }
         [[fallthrough]];

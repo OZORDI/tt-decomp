@@ -238,7 +238,7 @@ void gmLogicSpectator::CatchUp(int32_t player) {
 /** gmLogicSpectator::SyncRallyCount @ 0x8238D3B0 | size: 0x7C */
 void gmLogicSpectator::SyncRallyCount(int32_t player) {
     MatchScore* const pScore = GetScore();
-    const int32_t count = lbl_8261A3D0[player].m_hit.RallyCount() + 1;
+    const int32_t count = g_ballHitData[player].m_hit.RallyCount() + 1;
     if (pScore->m_rallyCount != count) {
         nop_8240E6D0("SyncRallyCount: setting rally count from %d to %d", pScore->m_rallyCount, count);
         pScore->m_rallyCount = count;

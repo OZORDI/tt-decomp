@@ -9,8 +9,8 @@
 extern uint8_t lbl_825D2CB8[];     // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t lbl_825D2D9C[];     // @ 0x825D2D9C  type descriptor of rage::fragInst
 
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);                             // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType,
+                       int isReference);                             // @ 0x82430978  __RTDynamicCast
 
 namespace rage {
 
@@ -21,7 +21,7 @@ constexpr int kRopeCanMove = 7;    // of the rope
 
 /** The entry of an object that is hit now must not be given to another one in this frame. */
 void KeepCacheEntry(uint32_t inst) {
-    if (rlEvent_Init(phGuestPtr<void>(inst), 0, lbl_825D2CB8, lbl_825D2D9C, 0) == nullptr) {
+    if (rage_DynamicCast(phGuestPtr<void>(inst), 0, lbl_825D2CB8, lbl_825D2D9C, 0) == nullptr) {
         return;
     }
     const uint32_t entry = phGuestPtr<const fragInstLayout>(inst)->m_pCacheEntry;

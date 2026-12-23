@@ -27,7 +27,7 @@
 
 
 extern "C" {
-extern const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
 extern void* g_pCutScenePlayer;                // @ 0x8271A340
 extern void* g_pDrawBucketManager;             // @ 0x826064F4
@@ -230,7 +230,7 @@ void pongGraphicsManager::DrawModels(const atArray<grmModel*>& models, grmShader
         shader.EndDraw();
     }
 
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     setWorldMatrix(identity, true);
     mustBegin = true;
     for (int i = 0; i < models.GetCount(); ++i) {

@@ -24,7 +24,7 @@ namespace {
 constexpr uint32_t kForever = 0xFFFFFFFFu;
 constexpr char kPoolName[] = "[rline] ThreadPool";
 
-void* CreateSemaphore(int initialCount) { return xam_6D28_g(nullptr, initialCount, 1, nullptr); }
+void* CreateSemaphore(int initialCount) { return CreateSemaphoreA(nullptr, initialCount, 1, nullptr); }
 void Signal(void* semaphore) { sysIpcReleaseSema(semaphore, 1, nullptr); }
 bool Wait(void* handle) { return sysThread_WaitTimeout(handle, kForever) == 0; }
 

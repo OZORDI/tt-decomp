@@ -103,11 +103,11 @@ void phArticulatedBody::ClearForces() {
     }
 }
 
-extern "C" float g_unk825CBCE0[];  // @ 0x825CBCE0  gravity vector
+extern "C" float g_gravity[];      // @ 0x825CBCE0  gravity vector
 
 /** phArticulatedBody::ApplyGravity (5C60) @ 0x82255C60 | size: 0xF4 */
 void phArticulatedBody::ApplyGravity() {
-    const phVec4 gravity = *reinterpret_cast<const phVec4*>(g_unk825CBCE0) * m_gravityFactor;
+    const phVec4 gravity = *reinterpret_cast<const phVec4*>(g_gravity) * m_gravityFactor;
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
         alignas(16) const phVec4 force = gravity * link->m_mass;

@@ -80,4 +80,4 @@ AnimInstanceRef* SetCurrentAnimInstance(AnimInstanceRef* instance);
 int ReleaseAnimInstance(AnimInstanceRef* instance);
 
 /** Speed at which clips play, from the game data block. @ 0x821CCBD0 */
-float util_CBD0(const void* gameData);
+float gdGameData_GetPlaybackSpeed(const void* gameData);

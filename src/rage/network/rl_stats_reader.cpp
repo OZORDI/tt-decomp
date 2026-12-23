@@ -233,7 +233,7 @@ rlStatsReader::Status rlStatsReader::StartEnumeration(uint32_t result, uint32_t 
 
     PrepareOverlapped();
     m_pResults = static_cast<const XUSER_STATS_READ_RESULTS*>(m_pBuffer);
-    xam_7948_g(m_hEnumerator, buffer, sizeNeeded, nullptr, &m_overlapped);
+    XEnumerate(m_hEnumerator, buffer, sizeNeeded, nullptr, &m_overlapped);
     return kPending;
 }
 

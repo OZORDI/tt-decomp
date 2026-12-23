@@ -14,9 +14,9 @@
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_bound_layout.hpp"
 
-extern uint32_t g_playerManagerPtr;       // @ 0x826065E4 — guest address of the physics level
+extern uint32_t g_pPhLevel;               // @ 0x826065E4 — guest address of the physics level
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
-extern "C" const float g_identityMatrixRef[16];   // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];      // @ 0x825CB800
 
 
 using pongGuest::CallVirtual;
@@ -369,7 +369,7 @@ void pongRemotePlayer::JumpToTarget() {
     if (std::fabs(distance) < pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr) {
         void* body = m_pPlayer->m_pOpponent->m_pPhysicsBody;
         Field<vec3>(body, 0x40) = m_move.m_target;
-        CallVirtual(pongnet::FromGuest(g_playerManagerPtr), kUpdateBody, Field<uint16_t>(body, 0x08));
+        CallVirtual(pongnet::FromGuest(g_pPhLevel), kUpdateBody, Field<uint16_t>(body, 0x08));
     } else {
         pongCreature_MoveTo(m_pPlayer->m_pOpponent, &m_move.m_target);
     }
@@ -388,7 +388,7 @@ void pongRemotePlayer::PlaceMarker(float x, float z) {
     m_pMarker->m_position[2] = z;
 
     float* matrix = GetMover(m_pPlayer).m_markerMatrix;
-    std::copy(std::begin(g_identityMatrixRef), std::end(g_identityMatrixRef), matrix);
+    std::copy(std::begin(g_identityMatrix), std::end(g_identityMatrix), matrix);
     matrix[12] = x;
     matrix[14] = z;
 }
@@ -400,7 +400,7 @@ void pongRemotePlayer::RemoveMarker() {
     }
     m_markers.Free(m_pMarker);
     m_pMarker = nullptr;
-    std::copy(std::begin(g_identityMatrixRef), std::end(g_identityMatrixRef),
+    std::copy(std::begin(g_identityMatrix), std::end(g_identityMatrix),
               GetMover(m_pPlayer).m_markerMatrix);
 }
 

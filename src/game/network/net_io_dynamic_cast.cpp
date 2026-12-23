@@ -161,9 +161,9 @@ const BaseClassDescriptor* FindVirtualInheritance(GuestAddress completeObject,
 } // namespace
 
 /**
- * rlEvent_Init @ 0x82430978 | size: 0x1CC
+ * rage_DynamicCast @ 0x82430978 (was rlEvent_Init) | size: 0x1CC
  *
- * Despite the name this is __RTDynamicCast. Returns null when `src` is null or
+ * This is __RTDynamicCast of the C++ runtime. Returns null when `src` is null or
  * the cast fails. The last argument asks for a bad_cast exception when a cast
  * to a reference type fails; that and the exception for an object without RTTI
  * are not implemented.
@@ -173,8 +173,8 @@ const BaseClassDescriptor* FindVirtualInheritance(GuestAddress completeObject,
  * @param sourceType    Type descriptor of the static type
  * @param targetType    Type descriptor of the type to cast to
  */
-void* rlEvent_Init(void* src, int sourceOffset, void* sourceType, void* targetType,
-                   int /*isReference*/) {
+void* rage_DynamicCast(void* src, int sourceOffset, void* sourceType, void* targetType,
+                       int /*isReference*/) {
     if (src == nullptr) {
         return nullptr;
     }

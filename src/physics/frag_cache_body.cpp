@@ -24,11 +24,11 @@
 
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 extern void* g_phSimulatorPtr;           // @ 0x825F5BD0
-extern uint8_t lbl_825D2C78[];           // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t lbl_825D2C94[];           // @ 0x825D2C94  rage::phBoundComposite
+extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
+extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                                // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                                // @ 0x82430978  __RTDynamicCast
 int   phBoundComposite_ChildOfPart(const void* composite, int component);              // @ 0x8228F5C8
 void  Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
@@ -236,7 +236,7 @@ void BodyBuilder::AddChild(int index) {
 
     phArticulatedCollider* collider = Collider();
     void* bound = PointerAt(PointerAt(phGuestPtr(collider->m_pInstance), 4), 0xC);
-    void* composite = rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0);
+    void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     collider->m_componentLink[phBoundComposite_ChildOfPart(composite, index)] = m_linkOfBone[bone];
 }
 

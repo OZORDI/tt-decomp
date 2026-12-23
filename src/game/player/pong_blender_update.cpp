@@ -16,7 +16,7 @@
 
 using namespace pongGuest;
 
-extern "C" const float g_identityMatrixRef[16];  // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
 extern float ph_ClampAndSin(float t);            // @ 0x820CB6A0  the sine of a quarter turn
 
 uint8_t g_blendsInByBodyPart = 0;  // @ 0x82606334
@@ -98,7 +98,7 @@ void UpdateServe(pongPlayerState* blender, ActionPhase* action) {
     const pongSwingData* const movement = blender->m_pSwingData;
     pongRecoveryState_Update(serve, movement->m_unk01C == 0 && movement->m_unk024 == 3, movement->m_unk020 == 1);
 
-    const float end = pongPlayer_D238_g(serve);
+    const float end = pongRecoveryState_GetEndFraction(serve);
     if (WasPassed(serve->m_recoveryTimer, serve->m_unkA8, end) && blender->m_pSwingData)
         StartMovementAfterClip(blender, FrameAt(serve, 0x80));
 
@@ -109,7 +109,7 @@ void UpdateServe(pongPlayerState* blender, ActionPhase* action) {
     CopyFrame(FrameAt(blender, 0x20), FrameAt(serve, 0x80));
     action->m_isBlended    = true;
     action->m_phase        = serve->m_recoveryTimer;
-    action->m_fadeOutStart = pongPlayer_D238_g(serve);
+    action->m_fadeOutStart = pongRecoveryState_GetEndFraction(serve);
 }
 
 void UpdateAnimState(pongPlayerState* blender, ActionPhase* action) {
@@ -153,7 +153,7 @@ bool UpdateSwing(pongPlayerState* blender, ActionPhase* action) {
 
     const float blendOut = Fraction(clip, plan->m_blendOutFrame);
     if (WasPassed(swing->m_phase, swing->m_previousPhase, blendOut) && blender->m_pSwingData) {
-        alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(g_identityMatrixRef);
+        alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(g_identityMatrix);
         place.row[3] = reinterpret_cast<const phVec4&>(PlaybackOf(blender->PlayerIndex())->m_endPosition);
         StartMovement(blender, &place, plan->m_entryPose);
     }

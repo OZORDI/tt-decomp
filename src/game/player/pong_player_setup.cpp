@@ -29,7 +29,7 @@ struct pongCreature;
 extern void*    g_pVibMgr;                 // @ 0x8271A3A8
 extern void*    g_pCameraMgr;              // @ 0x8260641C
 extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
-extern uint32_t g_playerManagerPtr;        // @ 0x826065E4  guest address of the physics level
+extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern uint32_t g_messageSinks[];          // @ 0x825F3868
@@ -354,7 +354,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     CallVirtual(player->m_pMessageHandler, 3);
     // Slot 3 of the creature's phUpdateObject.
     CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 3,
-                GuestPtr<void>(g_playerManagerPtr), g_phSimulatorPtr);
+                GuestPtr<void>(g_pPhLevel), g_phSimulatorPtr);
     player->UpdateServeSpeed();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
@@ -459,7 +459,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19C3 = 0;
     player->m_unk18FC = 0;
     if (!FieldAt<uint8_t>(g_pShell, 0x240))
-        pongPlayer_3628_g(player, MatchSlots()->m_side[player->m_inputSlotIdx]);
+        pongPlayer_SetSide(player, MatchSlots()->m_side[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_deferredCall.Flush();
 

@@ -293,8 +293,8 @@ int atSingleton::ReadBits8() {
     
     if (field_0x18 == 1) {
         // Call helper function to refill buffer
-        extern void atSingleton_23C0(void*);
-        atSingleton_23C0(this);
+        extern void BitReader_FetchBlock(void*);
+        BitReader_FetchBlock(this);
         return 1;  // Retry
     }
     

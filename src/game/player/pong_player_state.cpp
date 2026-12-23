@@ -246,7 +246,7 @@ bool pongPlayer::CanAcceptSwingInput() const
  *    global "swing in flight" flag, and clears the m_bComplete byte.
  *
  *  PATH B — In recovery (IsRecovering):
- *    Calls game_CD20 on the recovery state to flush queued recovery callbacks.
+ *    Calls pongRecoveryState_Reset on the recovery state to flush queued recovery callbacks.
  *
  *  PATH C — Swing phase blocked (IsSwingPhaseBlocked):
  *    Loads the anim state, calls crAnimBlenderState_Init at anim+16 (resets the anim
@@ -273,7 +273,7 @@ void pongPlayer::CancelSwing()
     // ── PATH B: flush recovery callbacks ────────────────────────────────
     if (IsRecovering())
     {
-        game_CD20(m_pRecoveryState);     // flush recovery state @ 0x820DCD20
+        pongRecoveryState_Reset(m_pRecoveryState);  // flush recovery state @ 0x820DCD20 (was game_CD20)
         nop_8240E6D0("Interrupting Player %d Serve Blender",
                          static_cast<const pongPlayerState*>(this)->PlayerIndex());
     }
@@ -343,7 +343,7 @@ bool pongPlayer::IsSwingApexReached() const
         return true;
     if (m_pRecoveryState->m_bForceBlock || !m_pRecoveryState->m_pFollowAction)
         return false;
-    return m_pRecoveryState->m_recoveryTimer >= pongPlayer_D238_g(m_pRecoveryState);
+    return m_pRecoveryState->m_recoveryTimer >= pongRecoveryState_GetEndFraction(m_pRecoveryState);
 }
 
 
@@ -492,13 +492,13 @@ bool pongPlayer_IsInReturnPosition(void* playerState) {
 }
 
 // ---------------------------------------------------------------------------
-// pongPlayer_E000_g  @ 0x820CE000 | size: 0x8C (140 bytes)
+// pongPlayerState_GetActiveSwing  @ 0x820CE000 (was pongPlayer_E000_g) | size: 0x8C (140 bytes)
 //
 // Returns the address of the swing sub-state's progress record (+0xA0) while
 // the swing timer is running and that progress is above zero, else null.
 // Callers read further fields through the returned pointer.
 // ---------------------------------------------------------------------------
-extern "C" void* pongPlayer_E000_g(pongPlayer* self) {
+extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* self) {
     if (!self->IsSwingTimerActive() || !self->m_pSwingSubState) {
         return nullptr;
     }
@@ -507,23 +507,23 @@ extern "C" void* pongPlayer_E000_g(pongPlayer* self) {
 }
 
 /**
- * pongPlayer_E3F0_p45 @ 0x820CE3F0 | size: 0x64
+ * pongPlayerState_GetSwing @ 0x820CE3F0 (was pongPlayer_E3F0_p45) | size: 0x64
  *
  * Returns swing slot `index` (0..4) of the player state, null when the index
  * is out of range.
  */
-extern "C" void* pongPlayer_E3F0_p45(pongPlayer* self, uint32_t index) {
+extern "C" void* pongPlayerState_GetSwing(pongPlayer* self, uint32_t index) {
     return index <= 4 ? self->m_pSwingSlots[index] : nullptr;
 }
 
 /**
- * game_D468 @ 0x820CD468 | size: 0x94
+ * pongPlayerState_SetSwingTarget @ 0x820CD468 (was game_D468) | size: 0x94
  *
  * Stores the target position in every filled swing slot. While the swing
  * timer is running with a swing selected nothing changes: there the original
  * loads the selected swing's own position and writes it back.
  */
-void game_D468(void* playerState, vec3* targetPosition) {
+void pongPlayerState_SetSwingTarget(void* playerState, vec3* targetPosition) {
     pongPlayer* state = static_cast<pongPlayer*>(playerState);
 
     if (state->IsSwingTimerActive() && state->m_pSwingSubState)

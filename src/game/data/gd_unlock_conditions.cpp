@@ -19,7 +19,7 @@
 
 extern MatchScore* g_pMatchData;            // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                  // @ 0x82606430
-extern int32_t lbl_825C9A2C;                // @ 0x825C9A2C  2 while the match of others is watched
+extern int32_t g_gameLogicType;             // @ 0x825C9A2C  2 while the match of others is watched
 
 // Enumerations of the attributes.
 extern void* g_difficultyFieldType;         // @ 0x825CB66C
@@ -848,7 +848,7 @@ const char* gdUnlockConditionSpectatedMatch::GetTypeName() const {
 
 /** gdUnlockConditionSpectatedMatch::IsFulfilled @ 0x8221B3C0 | size: 0x50 */
 bool gdUnlockConditionSpectatedMatch::IsFulfilled(int event, int) {
-    const bool isSpectating = lbl_825C9A2C == 2;
+    const bool isSpectating = g_gameLogicType == 2;
     return isSpectating && event == UNLOCK_EVENT_MATCH;
 }
 

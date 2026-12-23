@@ -51,8 +51,8 @@ void CopyU32Buffer(XeBuffer* dest, const XeBuffer* src);                   /* @ 
 void* AllocatePcrEmoteData(void);            /* @ 0x820EB958 */
 void* AllocateVtableTrackedStruct32(void);   /* @ 0x82101E48 */
 void* xe_D6F8(void);                         /* @ 0x820FD6F8 */
-void* xe_3CA8(void);                         /* @ 0x82213CA8 gdUnlockConditionMultiBounce */
-void* xe_75F8(void);                         /* @ 0x823475F8 gdCSActionCharVisibleData */
+void* gdUnlockConditionMultiBounce_Create(void);  /* @ 0x82213CA8 (was xe_3CA8) gdUnlockConditionMultiBounce */
+void* gdCSActionCharVisibleData_Create(void);  /* @ 0x823475F8 (was xe_75F8) gdCSActionCharVisibleData */
 void* InitStructWith10WordsZero(void* object);                  /* @ 0x8214C320 */
 
 #ifdef __cplusplus

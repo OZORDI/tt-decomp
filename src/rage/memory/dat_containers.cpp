@@ -13,7 +13,7 @@
 
 extern "C" void atSingleton_DCE8_gen(void* data);                   // @ 0x8212DCE8
 extern void mfResource_Free(void* data, int mode);                  // @ 0x82115B40
-extern void atSingleton_22B0(void* array, int32_t capacity);        // @ 0x821322B0
+extern void atArray_ResizeUint32(void* array, int32_t capacity);    // @ 0x821322B0 (was atSingleton_22B0)
 extern "C" void datRef_Release(void* ref);                          // @ 0x820C2E18
 
 namespace {
@@ -141,7 +141,7 @@ void datBase_DestroyArray192(uint8_t* container) {
 void datPairArray_Append(uint8_t* array, uint32_t* key, uint32_t* value) {
     auto& words = Field<LargeArray>(array, 0);
     if (words.m_count + 2 >= words.m_capacity) {
-        atSingleton_22B0(array, words.m_capacity + 256);
+        atArray_ResizeUint32(array, words.m_capacity + 256);
     }
     static_cast<uint32_t*>(GuestPointer(words.m_data))[words.m_count] = *key;
     static_cast<uint32_t*>(GuestPointer(words.m_data))[words.m_count + 1] = *value;

@@ -35,7 +35,7 @@ extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
 extern "C" void rage_free(void* memory);                          // @ 0x820C00C0
 extern void datBase_DestroyWithAnimFrames(atSingleton* object);   // @ 0x820CB960
 extern void crAnimBlenderState_Init(void* animSubState);          // @ 0x8224C810
-extern void game_CD20(void* recoveryState);                       // @ 0x820DCD20  stops a serve
+extern void pongRecoveryState_Reset(void* recoveryState);         // @ 0x820DCD20 (was game_CD20)  stops a serve
 extern void Vector_RotateY(float* vec, float angle);              // @ 0x8223AB70
 
 namespace {
@@ -146,7 +146,7 @@ void pongBlender_Reset(pongPlayerState* blender) {
     if (blender->m_pSwingBlender)
         blender->m_pSwingBlender->Stop();
     if (blender->m_pRecoveryState)
-        game_CD20(blender->m_pRecoveryState);
+        pongRecoveryState_Reset(blender->m_pRecoveryState);
     if (pongAnimState* swing = blender->m_pAnimState) {
         crAnimBlenderState_Init(&swing->m_pAnimSubState);
         swing->m_swingPhase = 0.0f;

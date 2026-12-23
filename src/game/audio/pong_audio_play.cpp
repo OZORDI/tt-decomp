@@ -11,10 +11,10 @@
 #include "pong_audio_manager.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" const float g_identityMatrixRef[16];          // @ 0x825CB800
-extern "C" uint32_t g_unk825CAEE0;                       // @ 0x825CAEE0  number of the frame
+extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
+extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" uint32_t g_phFrameCounter;                    // @ 0x825C4898  frame being drawn
-extern "C" int32_t lbl_825C9A2C;                         // @ 0x825C9A2C
+extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern void* g_pCameraMgr;                               // @ 0x8260641C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 
@@ -58,12 +58,12 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
     if (bits == kQuietNan || bits == kNegativeQuietNan) {
         rage_DebugLog("CAMERADATA.GetCameraMtx() returned an invalid matrix (%s).  Someone please fix this!",
                       bits == kQuietNan ? "a.x = QNaN" : "a.x = -QNaN");
-        pCamera = reinterpret_cast<const rage::audMatrix*>(g_identityMatrixRef);
+        pCamera = reinterpret_cast<const rage::audMatrix*>(g_identityMatrix);
     }
 
     rage::audMatrix listener = *pCamera;
     const rage::audVector cameraPosition = listener.m_position;
-    if (lbl_825C9A2C != 2 && !g_optionForceSpectator[1]) {
+    if (g_gameLogicType != 2 && !g_optionForceSpectator[1]) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
@@ -112,7 +112,7 @@ void pongAudioManager::PlayMenuSound(const char* pCue) {
     } else if (std::strstr(aSound, "MENU_SCROLL_SPEECH")) {
         driverValue = 1;
     }
-    rage_DebugLog("[FLASH TRIGGERING SOUND] \"%s\" (frame %d)", pCue, g_unk825CAEE0);
+    rage_DebugLog("[FLASH TRIGGERING SOUND] \"%s\" (frame %d)", pCue, g_frameNumber);
     static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, pGroup, driverValue, 1.0f, 0.0f);
 }
 

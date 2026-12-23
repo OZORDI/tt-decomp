@@ -27,7 +27,7 @@ using rage::cmVec4;
 
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
 extern float g_gameTime;                                            // @ 0x825CAECC  seconds
-extern "C" const float g_identityMatrixRef[16];                     // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];                        // @ 0x825CB800
 extern void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 
@@ -62,7 +62,7 @@ const cameraViewport& GetViewport() {
 }
 
 const cmMatrix34& GetIdentity() {
-    return *reinterpret_cast<const cmMatrix34*>(g_identityMatrixRef);
+    return *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
 }
 
 /** From -1 to 1. */

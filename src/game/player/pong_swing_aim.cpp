@@ -127,8 +127,8 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
         slowdown = 0.0f;
     }
 
-    pongPlayer_99B0_g(&m_unk0004, goalX, slowdown * slowdown * rate, timeStep);
-    pongPlayer_99B0_g(&m_unk0008, goalY, rate, timeStep);
+    Float_Approach(&m_unk0004, goalX, slowdown * slowdown * rate, timeStep);
+    Float_Approach(&m_unk0008, goalY, rate, timeStep);
 
     if (inPlayMode4) {
         void* const level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);
@@ -411,7 +411,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
         if (m_unk3C8 && isOutside && IsDirectionOutward(direction))
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
-            pongPlayer_99B0_g(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);
+            Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);
         const float step = g_swingSlotGridDefault * force;
         m_unk3C0 = m_mode ? -step : step;
         if (direction >= 1 && direction <= 8) {
@@ -489,7 +489,7 @@ int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
     const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
     if (controlMode == 1 && !pongPlayer_5B60_gen(player)) {
         float stick[2];
-        pongPlayer_06A0_g(stick, player);
+        pongPlayer_GetStickVector(stick, player);
         const float lengthSquared = __builtin_fmaf(stick[1], stick[1], stick[0] * stick[0]);
         if (!(std::sqrt(lengthSquared) >= kStickThreshold)) {
             player->m_unk17F8 = 1;
@@ -515,7 +515,7 @@ float pongPlayer_GetAimStrength(pongPlayer* player) {
     const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
     if (controlMode == 1 && !pongPlayer_5B60_gen(player)) {
         float stick[2];
-        pongPlayer_06A0_g(stick, player);
+        pongPlayer_GetStickVector(stick, player);
         return std::sqrt(__builtin_fmaf(stick[0], stick[0], stick[1] * stick[1]));
     }
     if (controlMode != 0 && !pongPlayer_5B60_gen(player))

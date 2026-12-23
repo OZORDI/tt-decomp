@@ -26,7 +26,7 @@ extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern int g_matchHudVersion;               // @ 0x82606518  from versions.xml
 extern sysParam PARAM_nomovies;             // @ 0x825D07CC
 sysParam PARAM_nohuddraw("nohuddraw");              // @ 0x825D0704
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 
 namespace {
 
@@ -287,7 +287,7 @@ void hudHUD::OnEnter() {
     movie->SetInt("flashingFocus", 0);
     movie->SetInt("spectating", 0);
 
-    if (lbl_825C9A2C == GAME_LOGIC_SPECTATOR) {
+    if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         SetUpSpectator();
         movie->SetArrayElement("GLOBAL_CONTROLLER", 0, swfVALUE(g_pInputDataMgr->m_activeIndex));
         movie->SetArrayElement("GLOBAL_CONTROLLER", 1, swfVALUE(-1));
@@ -518,7 +518,7 @@ void hudHUD::OnReplay() {
         }
     }
     GetFlashContext()->SetInt("hideReplayPrompt", isOtherChoosing ? 1 : 0);
-    if (isOtherChoosing && lbl_825C9A2C != GAME_LOGIC_SPECTATOR) {
+    if (isOtherChoosing && g_gameLogicType != GAME_LOGIC_SPECTATOR) {
         ShowWaitingForPlayer(true);
     }
 }
@@ -526,7 +526,7 @@ void hudHUD::OnReplay() {
 /** Offers a replay after a moment, unless one is coming anyway. Expanded inline in the original. */
 void hudHUD::OnPointOver() {
     const bool isWatching = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT
-                            || lbl_825C9A2C == GAME_LOGIC_SPECTATOR;
+                            || g_gameLogicType == GAME_LOGIC_SPECTATOR;
     const gdReplayMgr* const replay = static_cast<const gdReplayMgr*>(g_pReplayMgr);
     const bool isReplayWanted = replay->m_unk68CFC || replay->m_unk68CFD;
     if (!isReplayWanted && !isWatching && !GetScore()->m_isForfeited && !m_bLet) {
@@ -703,7 +703,7 @@ void hudHUD::OnMessage(const pongMessage* message) {
         ShowPostMatch();
         break;
     case msgUI::kPostTourneyUIBegin:
-        ShowPostTourney(SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1));
+        ShowPostTourney(Message_GetPlayerID(const_cast<pongMessage*>(message), 1));
         break;
     case msgUI::kItemUnlocked:
         SetFlag("iUnlock");

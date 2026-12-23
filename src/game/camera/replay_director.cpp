@@ -26,7 +26,7 @@ extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 extern uint8_t  lbl_825D2CB8[];              // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];              // @ 0x825D2CD4  type descriptor of the ball's own class
 
-void* rlEvent_Init(void* pObject, int offset, void* pFromType, void* pToType, int isReference);     // @ 0x82430978  dynamic_cast
+void* rage_DynamicCast(void* pObject, int offset, void* pFromType, void* pToType, int isReference);  // @ 0x82430978 (was rlEvent_Init)  dynamic_cast
 int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00
@@ -74,7 +74,7 @@ int32_t GetSideOfSender(const pongMessage& message) {
 
 /** From the matrix of the ball's physics instance. */
 const cmVec4& GetBallPosition() {
-    void* const pInstance = rlEvent_Init(GetBall(), 0, lbl_825D2CB8, lbl_825D2CD4, 0);
+    void* const pInstance = rage_DynamicCast(GetBall(), 0, lbl_825D2CB8, lbl_825D2CD4, 0);
     return FieldAt<cmVec4>(pongGuest::CallVirtual<const void*>(pInstance, 2), 0x30);
 }
 

@@ -25,10 +25,10 @@
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
-extern int32_t lbl_825C9014;          // 1 in the image, meaning unknown
+extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
 
 void sysMemAllocator_Free(void* block);                                                        // @ 0x82186228
-void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);   // @ 0x82566D28, CreateSemaphore
+void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28 (was xam_6D28_g), CreateSemaphore
 uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
                              const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0
 }
@@ -63,8 +63,8 @@ public:
 
 /** Part of PongNet::PongNet */
 NetLoadingThread::NetLoadingThread()
-    : m_hLock(xam_6D28_g(nullptr, 1, 1, nullptr)),
-      m_hStart(xam_6D28_g(nullptr, 0, 1, nullptr)) {
+    : m_hLock(CreateSemaphoreA(nullptr, 1, 1, nullptr)),
+      m_hStart(CreateSemaphoreA(nullptr, 0, 1, nullptr)) {
     constexpr int kPriority = 8;
     rage_RegisterThread(reinterpret_cast<void*>(&ThreadMain), this, static_cast<uint32_t>(m_stackSize),
                         kPriority, "NetLoadingThread__Thread", 1, 0);
@@ -147,7 +147,7 @@ PongNet::PongNet()
     : m_pTuning(new NetTuningData),
       m_pMainClock(new NetTimer),
       m_pBallHits(new NetBallHitManager),
-      m_unk44(static_cast<float>(lbl_825C9014) - 200.0f) {
+      m_unk44(static_cast<float>(g_screenWidth) - 200.0f) {
     for (NetTimedMessageSortedQueue*& clock : m_pClocks) {
         clock = new NetTimedMessageSortedQueue;
         clock->SetSource(m_pMainClock);

@@ -14,7 +14,7 @@
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern void* g_pOptionsData;                 // @ 0x8271A364
-extern int32_t lbl_825C9A2C;                 // @ 0x825C9A2C  network mode, -1 without a network
+extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern const char* g_optionForceSpectator[4];    // @ 0x825D1768  "forcespectator", then its value
 
 using namespace inlineCinematicParts;
@@ -33,7 +33,7 @@ struct CameraOptionsView {
 };
 
 const pongBallHitData& GetLastHit(int player) {
-    return *reinterpret_cast<const pongBallHitData*>(g_ballSplashArray + player * kShotEntrySize + 0x30);
+    return g_playerShots[player].m_hit;
 }
 
 const phVec4* ToPh(const cmVec4& v) {
@@ -189,7 +189,7 @@ void pongCameraMgr::ChangeShake(const pongMessage* pMessage) {
 void pongCameraMgr::StartSideShift(const pongMessage* pMessage) {
     int32_t isHit = 0;
     Message_ReadArguments(pMessage, "i", &isHit);
-    if (isHit != 1 || lbl_825C9A2C == 1) {
+    if (isHit != 1 || g_gameLogicType == 1) {
         return;
     }
     gdBallPredictData* const pPath = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
@@ -216,11 +216,11 @@ void pongCameraMgr::SelectFirstShot() const {
     const int playerCount = (pSlots->m_controlMode[0] == 1) + (pSlots->m_controlMode[1] == 1);
 
     int32_t shot = kUsualShot;
-    if (lbl_825C9A2C == 2 || g_optionForceSpectator[1] != nullptr) {
+    if (g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr) {
         shot = kSpectatorShot;
     } else if (pSlots->m_unk14E || pSlots->m_unk154 != 0) {
         shot = kOtherShot;
-    } else if (lbl_825C9A2C == 1) {
+    } else if (g_gameLogicType == 1) {
         shot = kUsualShot;
     } else if (playerCount == 1) {
         shot = pOptions->m_onePlayerCamera == 1 ? kOtherShot : kUsualShot;

@@ -25,8 +25,8 @@ struct atSingleton;
 extern void* crAnimation_LoadByName(atSingleton* loader, const char* name, uint8_t cachedOnly);  // @ 0x820C8958
 extern atSingleton* lbl_82606328;       // @ 0x82606328  loader and cache of animations
 extern void* g_pPlayerMgr;              // @ 0x82606430  MatchPlayerTable
-extern uint8_t lbl_8261A3D0[];          // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern "C" float lbl_825CAEB8[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
+extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
+extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
 /** Two corners of a player's half of the court. */
 extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
@@ -321,7 +321,7 @@ AnimClip* pongLocomotionController::FindClip(const char* name) {
 
 /** pongLocomotionController::GetFrameTime @ 0x820D4040 | size: 0xC */
 float pongLocomotionController::GetFrameTime() const {
-    return lbl_825CAEB8[2];
+    return g_frameTimer[2];
 }
 
 /** pongLocomotionController::GetMoverSpeeds @ 0x820D4050 | size: 0x1A8. The character's speeds replace those of the settings. */
@@ -364,7 +364,7 @@ int pongLocomotionController::GetSpeedIndex() {
     if (player == nullptr) {
         return 0;
     }
-    const netBallHitData& hit = ((const netPlayerHitRecord*)lbl_8261A3D0)[player->m_index].m_hit;
+    const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_index].m_hit;
     const bool isSpecialShot = hit.m_unk8C >= 6 && hit.m_unk8C <= 11;
     if (hit.IsFinalized() && isSpecialShot) {
         return 2;

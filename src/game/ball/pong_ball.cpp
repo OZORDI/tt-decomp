@@ -31,7 +31,7 @@ constexpr uint32_t kPongSurfaceMaterial = 2;
 
 extern void* g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection; its corrected queue predicts the ball
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
-extern uint32_t g_unk825CAEE0;            // @ 0x825CAEE0  compared as a frame number
+extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
 
 extern "C" void rage_free(void* memory);                                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
@@ -107,7 +107,7 @@ void pongBallInstance::OnEnter() {
  *
  * The simulator asks this before it activates the instance. Returns null, which
  * refuses, unless the last three arguments are all zero. They come from the
- * caller of pongBallInstance_4980_g; the first is the context of the hit.
+ * caller of phSimulator_ActivateInst; the first is the context of the hit.
  */
 pongBallInstance* pongBallInstance::PrepareForActivation(void* /*outCollider*/, uint32_t unk1,
                                                          uint32_t unk2, uint32_t unk3) {
@@ -214,9 +214,9 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
     case BALL_HIT_TABLE:
         if (Prediction().m_count == 0) {
             const int slot = IsOnSideOf(0, contactZ) ? 0 : 1;
-            if (g_unk825CAEE0 - m_tableHitFrame[slot] > 5)
+            if (g_frameNumber - m_tableHitFrame[slot] > 5)
                 PostGameMessage(slot == 0 ? 1 : 2, 0x80, 0, nullptr);
-            m_tableHitFrame[slot] = g_unk825CAEE0;
+            m_tableHitFrame[slot] = g_frameNumber;
         }
         break;
 
@@ -289,7 +289,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     auto* const ball = reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50);
     uint32_t& hitFlags = FieldAt<uint32_t>(GuestPtr<void>(ball->m_pArchetype), 0x14);
     const auto isInactive = [ball] {
-        return (ReadGuestPtr<uint8_t>(GuestPtr<void>(g_playerManagerPtr), 0x1C)[ball->m_levelIndex] & 7) == 0;
+        return (ReadGuestPtr<uint8_t>(GuestPtr<void>(g_pPhLevel), 0x1C)[ball->m_levelIndex] & 7) == 0;
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
@@ -299,13 +299,13 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     switch (*message) {
     case 7:
         ball->HandleNetCollision();
-        ball->m_netHitFrame = g_unk825CAEE0;
+        ball->m_netHitFrame = g_frameNumber;
         break;
     case 1:
-        ball->m_tableHitFrame[0] = g_unk825CAEE0;
+        ball->m_tableHitFrame[0] = g_frameNumber;
         break;
     case 2:
-        ball->m_tableHitFrame[1] = g_unk825CAEE0;
+        ball->m_tableHitFrame[1] = g_frameNumber;
         break;
     case 17:
         hitFlags &= ~4u;
@@ -337,7 +337,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     case 0x86B:
         if (FieldAt<uint8_t>(g_pShell, 0x242)) {
             if (!isInactive())
-                pongBallInstance_4980_g(g_phSimulatorPtr, ball->m_levelIndex, 0, 0, 0, 0);
+                phSimulator_ActivateInst(g_phSimulatorPtr, ball->m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;
         }
         break;
@@ -375,8 +375,8 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     if (Prediction().m_count <= 0)
         return;
 
-    if (LevelState(GuestPtr<void>(g_playerManagerPtr), m_levelIndex) != PH_STATE_ACTIVE)
-        pongBallInstance_4980_g(g_phSimulatorPtr, m_levelIndex, 0, 0, 0, 0);
+    if (LevelState(GuestPtr<void>(g_pPhLevel), m_levelIndex) != PH_STATE_ACTIVE)
+        phSimulator_ActivateInst(g_phSimulatorPtr, m_levelIndex, 0, 0, 0, 0);
 
     // The original does not expect a null collider here.
     void* level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);

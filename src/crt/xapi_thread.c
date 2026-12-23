@@ -75,8 +75,8 @@ void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const
     return ReportNewObject(status, handle);
 }
 
-/** xam_6D28_g @ 0x82566D28 | size: 0x98 */
-void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name)
+/** CreateSemaphoreA @ 0x82566D28 (was xam_6D28_g) | size: 0x98 */
+void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name)
 {
     (void)attributes;
 

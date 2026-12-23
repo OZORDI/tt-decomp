@@ -164,7 +164,7 @@ void gmBallRobot::Update() {
                 __builtin_fmaf(forward.w, kBallOffset, origin.w),
             };
         }
-        void* const pLevel = GuestPtr<void>(g_playerManagerPtr);
+        void* const pLevel = GuestPtr<void>(g_pPhLevel);
         pongBallInstance* const pBall = ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
         pBall->m_position = m_shot.m_ballPos;
         CallVirtual(pLevel, kUpdateInstance, static_cast<uint32_t>(pBall->m_levelIndex));

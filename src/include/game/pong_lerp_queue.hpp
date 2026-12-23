@@ -328,7 +328,7 @@ struct pcrSwingSet;
 
 void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime);     // @ 0x820D6EE0
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
-void pongLerpQueue_3410_g(void* correction);                                   // @ 0x821D3410
+void pongLerpQueue_BlendToTarget(void* correction);                            // @ 0x821D3410 (was pongLerpQueue_3410_g)
 void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
                                      const pongLerpPoint* start,
                                      const pongLerpPoint* end);                // @ 0x821CB3A0

@@ -15,7 +15,7 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
 
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */
-bool pongPlayer_99B0_g(float* value, float target, float rate, float timeStep);
+bool Float_Approach(float* value, float target, float rate, float timeStep);
 
 pongAudioEffectManager* g_pAudioEffectManager = nullptr;
 
@@ -140,7 +140,7 @@ void pongAudioEffectManager::Update() {
     m_openingTarget = m_isFocusActive ? 1.0f - focus : 1.0f;
     const float rate = m_isFocusActive ? tuning.m_focusFadeRate : tuning.m_focusReturnRate;
     if (std::fabs(m_opening - m_openingTarget) > kOpeningStep) {
-        pongPlayer_99B0_g(&m_opening, m_openingTarget, rate, g_audRealFrameTime);
+        Float_Approach(&m_opening, m_openingTarget, rate, g_audRealFrameTime);
         m_opening = LimitToUnit(m_opening);
 
         const float cutoff = (kOpenCutoff - tuning.m_focusCutoff) * m_opening + tuning.m_focusCutoff;

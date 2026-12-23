@@ -282,7 +282,7 @@ void pongLiveManager::EndSession() {
  */
 void pongLiveManager_StatsReaderNotifyHandler(pongLiveManager* manager, void* request, int error) {
     constexpr int kRequestDone = 2;
-    constexpr int kMessageStatsRead = 0x2018;
+    constexpr int msgUI_kStatsLoaded = 0x2018;
     constexpr int kEveryone = 0x80;
 
     if (error != 0 || pongnet::Field<int32_t>(request, 0x1C) != kRequestDone) {
@@ -296,6 +296,6 @@ void pongLiveManager_StatsReaderNotifyHandler(pongLiveManager* manager, void* re
         mode = kNoStatsRead;
         StoreTournamentStats(manager);
     }
-    PostGameMessage(kMessageStatsRead, kEveryone, 0, nullptr);
+    PostGameMessage(msgUI_kStatsLoaded, kEveryone, 0, nullptr);
     nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Stats read complete");
 }

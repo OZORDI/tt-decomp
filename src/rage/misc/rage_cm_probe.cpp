@@ -7,7 +7,7 @@
 #include <cstring>
 
 extern "C" {
-extern void** lbl_826065E4;       // @ 0x826065E4  physics level that the probes query
+extern void** g_pPhLevel;         // @ 0x826065E4  physics level that the probes query
 extern void*  g_display_obj_ptr;  // @ 0x826066E4  object that slot 5 is asked for materials here
 }
 
@@ -24,7 +24,7 @@ struct ProbeSegment {
 // Function of the level at a vtable slot.
 template <typename Fn>
 static Fn GetLevelFunction(int32_t slot) {
-    return reinterpret_cast<Fn>(static_cast<void**>(*lbl_826065E4)[slot]);
+    return reinterpret_cast<Fn>(static_cast<void**>(*g_pPhLevel)[slot]);
 }
 
 /**
@@ -34,7 +34,7 @@ static Fn GetLevelFunction(int32_t slot) {
  * and the constant arguments are passed as in the original (-1 and 7 look like type masks).
  */
 void cmProbe::Query() {
-    void* const pLevel = lbl_826065E4;
+    void* const pLevel = g_pPhLevel;
     switch (m_shape) {
     case kSegment: {
         using Fn = bool (*)(void*, const ProbeSegment*, cmProbe*, int32_t, uint32_t, int32_t, int32_t);

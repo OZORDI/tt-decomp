@@ -16,7 +16,7 @@
 #include "game/network/pong_net_tuning.hpp"
 
 class PongNetMessage;
-extern "C" netPlayerHitRecord lbl_8261A3D0[2];   // @ 0x8261A3D0, by player index
+extern "C" netPlayerHitRecord g_ballHitData[2];  // @ 0x8261A3D0, by player index
 struct pongPlayer;
 namespace rage { class snSession; }
 

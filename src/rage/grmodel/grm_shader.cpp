@@ -12,7 +12,7 @@
 #include "rage/grmodel/grm_model.hpp"
 
 
-void hudFlashBase_76F8_g(int group, int stage, void* texture);    // @ 0x820F76F8  selects a texture
+void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 grmShader* grmShader::s_pFirst = nullptr;
 uint32_t grmShader::s_defaultBucket = 0;
@@ -142,7 +142,7 @@ void grmShaderBasic::DrawSkinned(const grmModel& model, int geometry, const grmM
     if (s_drawsBasicShaders != 0) {
         model.SetMatrices(geometry, pMatrices, matrixCount);
         grcTexture* const pTexture = m_pTextureVar->m_pTexture;
-        hudFlashBase_76F8_g(0, 0, pTexture != nullptr ? pTexture : g_pNoneTexture);
+        grcState_SetTexture(0, 0, pTexture != nullptr ? pTexture : g_pNoneTexture);
         grcState_FlushIfNeeded();
         grcBindImmediateTechnique(g_grcState[grcsLighting] != 0, true);
         model.Draw(geometry);
@@ -152,7 +152,7 @@ void grmShaderBasic::DrawSkinned(const grmModel& model, int geometry, const grmM
 /** grmShaderBasic::Bind @ 0x820F7E50 | size: 0xAC */
 void grmShaderBasic::Bind(int /*pass*/) {
     grcTexture* const pTexture = m_pTextureVar->m_pTexture;
-    hudFlashBase_76F8_g(0, 0, pTexture != nullptr ? pTexture : g_pNoneTexture);
+    grcState_SetTexture(0, 0, pTexture != nullptr ? pTexture : g_pNoneTexture);
     grcState_FlushIfNeeded();
     grcBindImmediateTechnique(g_grcState[grcsLighting] != 0, false);
 }

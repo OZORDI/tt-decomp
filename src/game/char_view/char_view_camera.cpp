@@ -12,7 +12,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 
-extern float lbl_825CAEB8[];        // @ 0x825CAEB8  frame timer; [2] is the step in seconds, with time warp
+extern float g_frameTimer[];        // @ 0x825CAEB8  frame timer; [2] is the step in seconds, with time warp
 extern void* g_pShell;              // @ 0x825EAB30  also holds the display settings
 extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
@@ -77,7 +77,7 @@ charViewCS::charViewCS() {
 }
 
 float charViewCS::GetTimeStep() const {
-    return m_isTimeWarpIgnored ? g_timeManager.m_realFrameTime : lbl_825CAEB8[2];
+    return m_isTimeWarpIgnored ? g_timeManager.m_realFrameTime : g_frameTimer[2];
 }
 
 /** 0 at the smallest distance, 1 at the largest. */

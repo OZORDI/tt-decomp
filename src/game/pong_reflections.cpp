@@ -11,7 +11,7 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
-void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
+void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 static float s_floorFogHeight = 1.5f;     // @ 0x825C9C8C
 static float s_tableFogHeight = 10.0f;    // @ 0x825C8A50
@@ -96,7 +96,7 @@ void pongReflections::Draw() {
     DrawReflection(m_floorBlurCount > 0 ? m_pRefraction : m_pFloor, m_pFloor, m_floorBlurCount, m_floorBrightness,
                    true);
     DrawReflection(m_pTable, m_pTable, m_tableBlurCount, m_tableBrightness, false);
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
     g_groundFog.f[0] = 1000.0f;
     g_groundFog.f[1] = -1000.0f;
     pongGetGraphicsManager()->UpdateGroundFog();

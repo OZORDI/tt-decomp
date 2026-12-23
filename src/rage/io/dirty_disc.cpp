@@ -66,5 +66,5 @@ void ShowDirtyDiscError() {
     }
     sysIpcSetEvent(s_errorEvent);
     sysThread_WaitTimeout(lbl_82606600, 0xFFFFFFFF);
-    xam_70E0(0);                    // XShowDirtyDiscErrorUI: does not return
+    XShowDirtyDiscErrorUI(0);       // XShowDirtyDiscErrorUI: does not return
 }

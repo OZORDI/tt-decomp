@@ -18,7 +18,7 @@
 #include "ui/hud_internal.hpp"
 #include "xam/input.h"
 
-extern int32_t lbl_825C9A2C;                    // @ 0x825C9A2C  2 while somebody else's match is watched
+extern int32_t g_gameLogicType;                 // @ 0x825C9A2C  2 while somebody else's match is watched
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 
 namespace {
@@ -115,7 +115,7 @@ void pongFrontendContext::UpdateGamers() {
         g_pGameData->m_controlModes[1] = gdGameData::CONTROL_CPU;
         return;
     }
-    if (lbl_825C9A2C == kSpectating) {
+    if (g_gameLogicType == kSpectating) {
         return;
     }
     for (int player = 0; player < hudFrontEnd::kPlayerCount; ++player) {

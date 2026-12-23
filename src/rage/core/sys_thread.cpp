@@ -52,7 +52,7 @@ uint32_t rage_RegisterThread(void (*function)(void*), void* parameter, uint32_t 
     constexpr uint32_t kMinStackSize = 0x10000;
 
     if (s_start.m_isFree == nullptr) {
-        s_start.m_isFree = xam_6D28_g(nullptr, 1, 1, nullptr);
+        s_start.m_isFree = CreateSemaphoreA(nullptr, 1, 1, nullptr);
     }
     sysThread_WaitTimeout(s_start.m_isFree, 0xFFFFFFFF);
 

@@ -150,7 +150,7 @@ void pongScrnTransFadeIn::Update(float seconds) {
 
 /** pongScrnTransFadeIn::Draw @ 0x823787D8 | size: 0x128 */
 void pongScrnTransFadeIn::Draw() {
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
     grcState_FlushIfNeeded();
     const grcColor32 color = {ToColorByte(m_alpha) << 24 | ToColorByte(m_color[0]) << 16 | ToColorByte(m_color[1]) << 8 |
                               ToColorByte(m_color[2])};

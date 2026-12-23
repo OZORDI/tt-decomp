@@ -128,9 +128,9 @@ uint16_t LogicNetworkClient::GetPing(int connection) {
 /** LogicNetworkClient::OnEventBase @ 0x8239A718 | size: 0x14C */
 bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
     // Posted by NetStateSync, with the same three arguments.
-    constexpr int kSendSyncRequest = 0x3804;
-    constexpr int kSendSyncResponse = 0x3807;
-    if (event.m_id != kSendSyncRequest && event.m_id != kSendSyncResponse) {
+    constexpr int msgNet_kRequestSyncState = 0x3804;
+    constexpr int msgNet_kSyncState = 0x3807;
+    if (event.m_id != msgNet_kRequestSyncState && event.m_id != msgNet_kSyncState) {
         return false;
     }
 
@@ -143,7 +143,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
         return true;
     }
 
-    if (event.m_id == kSendSyncRequest) {
+    if (event.m_id == msgNet_kRequestSyncState) {
         StateSyncRequestMessage* message = StateSyncRequestMessage::Allocate();
         message->m_pingMs = GetPing(connection);
         message->m_waitTime = waitTime;

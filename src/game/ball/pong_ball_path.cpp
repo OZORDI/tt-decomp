@@ -23,7 +23,7 @@ extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of r
 extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of pongBallInstance
 
 extern "C" int io_Input_poll_9D68(void* pMatch);                                    // @ 0x821C9D68
-extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType, int isReference);  // @ 0x82430978
+extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType, int isReference);  // @ 0x82430978 (was rlEvent_Init)
 extern void  util_6470(void* to, const void* from);                                  // @ 0x821E6470
 extern void  game_3860(void* gameState, int unused, const char* caller);             // @ 0x821D3860  clears the prediction
 extern int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                   // @ 0x821D8990
@@ -78,13 +78,13 @@ float MatchTime() {
     return FieldAt<float>(g_pongMatchTiming, 0x30);
 }
 pongShot* CurrentShot() {
-    return reinterpret_cast<pongShot*>(g_ballSplashArray + g_currentInputSlot * kShotEntrySize);
+    return &g_playerShots[g_currentInputSlot];
 }
 pongBallInstance* Ball() {
     return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
 }
 pongBallInstance* CastBall() {
-    return static_cast<pongBallInstance*>(rlEvent_Init(Ball(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
+    return static_cast<pongBallInstance*>(rage_DynamicCast(Ball(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
 }
 
 float Dot(const vec3& a, const vec3& b) {
@@ -753,7 +753,7 @@ void BallPath_UpdateBall() {
         }
         ball->m_lastMatrix[3] = ball->m_position;
         ball->m_position      = matrix[3];
-        CallVirtual(GuestPtr<void>(g_playerManagerPtr), 11, static_cast<uint32_t>(ball->m_levelIndex), matrix);
+        CallVirtual(GuestPtr<void>(g_pPhLevel), 11, static_cast<uint32_t>(ball->m_levelIndex), matrix);
         if (ring.m_count > 1)
             static_cast<rage::phSimulator*>(g_phSimulatorPtr)->TestInactive(ball->m_levelIndex);
     }

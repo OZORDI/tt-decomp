@@ -19,8 +19,8 @@
 
 struct phArchetypeRef;  // an archetype
 
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                                    // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                                    // @ 0x82430978  __RTDynamicCast
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phNormalizePath(char* out, const char* path, int size);           // @ 0x820F0908  a bounded copy
@@ -207,7 +207,7 @@ void AnimClipPointer_ResourceConstruct(uint32_t* pointer) {
 /** @ 0x8211C508 (was fragType_vfn_1) | size: 0x94 */
 void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
     const fragTypeStubLayout* typeStub =
-        static_cast<const fragTypeStubLayout*>(rlEvent_Init(holder, 0, lbl_825D43D0, lbl_825D43F0, 0));
+        static_cast<const fragTypeStubLayout*>(rage_DynamicCast(holder, 0, lbl_825D43D0, lbl_825D43F0, 0));
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
     archetype->m_typeFlags = FieldAt<uint32_t>(g_creatureManager, 0x300);
     archetype->m_includeFlags = FieldAt<uint32_t>(g_creatureManager, 0x304);

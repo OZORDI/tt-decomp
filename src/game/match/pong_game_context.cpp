@@ -42,7 +42,7 @@
 #include "ui/hud_training.hpp"
 
 extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
-extern "C" int32_t lbl_825C9A2C;            // @ 0x825C9A2C  a gameLogicType
+extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pBallPredictManager;         // @ 0x8271A2F8
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
@@ -265,7 +265,7 @@ void pongGameContext::OnUpdate() {
     if (!IsWorldRunning() && (!m_bTournamentPageOpen || IsSystemOrDialogOpen())) {
         return;
     }
-    if (lbl_825C9A2C == GAME_LOGIC_TRAINING) {
+    if (g_gameLogicType == GAME_LOGIC_TRAINING) {
         m_pTrainingHud->Update();
     } else {
         m_pHud->Update();
@@ -297,7 +297,7 @@ void pongGameContext::OnDraw() {
         sgSceneGraph_Visit(&sgSceneGraphLayout::m_pDraw);
     }
     if (IsWorldVisible() || (m_bTournamentPageOpen && !IsSystemOrDialogOpen())) {
-        if (lbl_825C9A2C == GAME_LOGIC_TRAINING) {
+        if (g_gameLogicType == GAME_LOGIC_TRAINING) {
             m_pTrainingHud->Draw();
         } else {
             m_pHud->Draw();
@@ -445,7 +445,7 @@ void pongGameContext::OnMessage(const pongMessage* message) {
                 m_pState->m_bGoToFrontEnd = true;
             }
         } else if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT && g_pGameData->m_unk18[0] == 0
-                   && (lbl_825C9A2C != GAME_LOGIC_SPECTATOR || g_pLiveManager->IsLocalGamerWatching())) {
+                   && (g_gameLogicType != GAME_LOGIC_SPECTATOR || g_pLiveManager->IsLocalGamerWatching())) {
             m_pState->m_bGoToFrontEnd = true;
         }
         break;

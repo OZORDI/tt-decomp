@@ -19,9 +19,9 @@ void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, e
 extern void* g_pongMatchTiming;               // @ 0x8271A2E8
 extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 extern float lbl_82606574;                    // @ 0x82606574 — base of the times in a swing plan
-extern uint8_t lbl_82619990[];                // @ 0x82619990 — 0x50 bytes per player
+extern uint8_t g_recoveryPlayback[];          // @ 0x82619990 — 0x50 bytes per player
 
-void* pongPlayer_E3F0_p45(pongPlayer* playerState, uint32_t slot);        // @ 0x820CE3F0
+void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0x820CE3F0 (was pongPlayer_E3F0_p45)
 }
 
 // The swing plan. Its own code is in the player and animation areas.
@@ -159,12 +159,12 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_positionX = position[0];
     m_positionZ = position[2];
     const float* secondPosition =
-        &Field<float>(lbl_82619990, 0x10 + pongnet::PlayerIndex(player) * 0x50);
+        &Field<float>(g_recoveryPlayback, 0x10 + pongnet::PlayerIndex(player) * 0x50);
     m_unk16C = secondPosition[0];
     m_unk170 = secondPosition[2];
 
     void* state = GetPlayerState(player);
-    void* selected = pongPlayer_E3F0_p45(
+    void* selected = pongPlayerState_GetSwing(
         static_cast<pongPlayer*>(state), static_cast<uint32_t>(SinglesNetworkClient_E380_wrh(state)));
     m_swing.m_isSwinging = selected != nullptr && Field<int32_t>(state, 0xAC) == 0;
     if (!m_swing.m_isSwinging) {
@@ -277,7 +277,7 @@ void SwingStartedMessage::Use() {
     }
 
     void* state = GetPlayerState(player);
-    void* swing = pongPlayer_E3F0_p45(static_cast<pongPlayer*>(state), m_swingSlot);
+    void* swing = pongPlayerState_GetSwing(static_cast<pongPlayer*>(state), m_swingSlot);
     Field<uint32_t>(state, 0x78) = ToGuest(swing);
     PlanOfSlot(swing).CopyFrom(m_swing.Plan());
     Field<int32_t>(state, 0xAC) = m_unk185;

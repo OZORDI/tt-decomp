@@ -125,7 +125,8 @@ void pg_6708_g(void* resetContext) {
     }
 }
 
-extern "C" void* g_binkVideoPlayer;                                   // @ 0x825EB988 - in fact the graphics device
+struct D3DDevice;
+extern "C" D3DDevice* g_pD3DDevice;                                   // @ 0x825EB988
 extern void* g_pDrawBucketManager;
 extern void* lbl_82606600;                                            // event handle
 extern uint8_t lbl_825C40FF;
@@ -146,7 +147,7 @@ void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
 
     static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->Clear(true);
     sysIpcResetEvent(lbl_82606600);
-    grcDevice_ReleaseThreadOwnership(g_binkVideoPlayer);
+    grcDevice_ReleaseThreadOwnership(g_pD3DDevice);
 
     starter->m_job = *static_cast<const renderThreadJob*>(params);
     starter->m_unk07 = flag;

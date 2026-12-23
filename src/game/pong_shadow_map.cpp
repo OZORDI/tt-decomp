@@ -30,7 +30,7 @@ using rage::cmMatrix34;
 using rage::cmVec4;
 
 extern "C" {
-extern const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
 extern void* g_pGameData;     // @ 0x825EAB28
 extern void* g_pPlayerMgr;    // @ 0x82606430
@@ -86,7 +86,7 @@ static bool ShowsOwnLevel() {
 }
 
 static const cmMatrix34& Identity() {
-    return *reinterpret_cast<const cmMatrix34*>(g_identityMatrixRef);
+    return *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
 }
 
 static const FXLConstant* AsConstants(const void* pVectors) {

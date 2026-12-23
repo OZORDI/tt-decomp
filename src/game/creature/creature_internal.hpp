@@ -17,7 +17,7 @@ extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty i
 extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 
 extern uint8_t g_phBoundRefCounting;                   // @ 0x826064E1
-extern "C" const float g_identityMatrixRef[16];         // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];            // @ 0x825CB800
 
 /** Stores a vtable by its address in the original image. */
 inline void SetVtable(void* object, uint32_t vtable) {
@@ -94,8 +94,8 @@ struct phArchetypeRef {
 int phArchetype_Release(phArchetypeRef* archetype, bool destroy);
 
 /** Puts a creature somewhere, now or at its next update. @ 0x820C7CE8 */
-void pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix,
-                         bool resetSimulated, bool immediate, bool skipInstance);
+void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
+                                  bool resetSimulated, bool immediate, bool skipInstance);
 
 /** Puts a creature somewhere now. @ 0x820C7A28 */
 void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool resetSimulated,

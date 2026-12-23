@@ -109,7 +109,6 @@ struct pongMatchSlots {
     pongSyncByte* TrackedColumns(int slot);
 };
 
-constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
 
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.
@@ -318,8 +317,7 @@ extern void*    g_pPlayerDataTable;       // @ 0x8271A31C  record indices at +4,
 extern void*    g_pMatchConfig;           // @ 0x8271A32C
 extern int32_t  g_currentInputSlot;       // @ 0x82606578
 extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
-extern const uint8_t g_defaultViewportRect[16];  // @ 0x8261A0C0  used here as the zero vector
-extern uint8_t  g_ballSplashArray[];      // @ 0x8261A3D0  pongBallHitData table from +0x30
+extern const uint8_t g_zeroVector[16];           // @ 0x8261A0C0  used here as the zero vector
 extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image, rewritten at run time
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
@@ -343,11 +341,10 @@ inline pongTableDims* TableDims() {
     return static_cast<pongTableDims*>(g_pGlobalClock);
 }
 inline pongBallHitData* ShotEntry(int32_t slot) {
-    return reinterpret_cast<pongBallHitData*>(
-        g_ballSplashArray + 0x30 + slot * kShotEntrySize);
+    return &g_playerShots[slot].m_hit;
 }
 inline pongShot* ShotHeader(int32_t slot) {
-    return reinterpret_cast<pongShot*>(g_ballSplashArray + slot * kShotEntrySize);
+    return &g_playerShots[slot];
 }
 inline pongHitTiming* HitTiming(pongPlayer* player) {
     return reinterpret_cast<pongHitTiming*>(player->_pad1F8);
@@ -455,10 +452,10 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0
 int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
-int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
-                          float strength, bool reselect);                 // @ 0x820CBF18
+int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags,
+                                   float strength, bool reselect);                 // @ 0x820CBF18
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00 (was pongPlayer_5C00_g)
-void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column);  // @ 0x8218AE10
+void plrPlayerMgr_AsyncUnloadCharacter(void* slotsBase, int32_t slotId, int32_t column);  // @ 0x8218AE10 (was pongPlayer_AE10_g)
 
 // pong_player_helpers.cpp
 
@@ -491,18 +488,18 @@ void pongPlayer_UpdateServe(pongPlayer* player);                          // @ 0
 
 // pong_player_state.cpp
 bool pongPlayer_IsInReturnPosition(void* playerState);                    // @ 0x820CDE98 (was pongPlayer_DE98_g)
-void game_D468(void* playerState, vec3* targetPosition);                  // @ 0x820CD468
+void pongPlayerState_SetSwingTarget(void* playerState, vec3* targetPosition);  // @ 0x820CD468 (was game_D468)
 void pongPlayer_UpdateLocomotionState(pongPlayer* playerState);           // @ 0x820CC678
 
 // pong_player_recovery.cpp
-void  game_CD20(void* recoveryState);                                     // @ 0x820DCD20
-void  game_D060(void* recoveryState, const vec3* position,
-                bool startClip, bool useAlternate);                       // @ 0x820DD060
+void  pongRecoveryState_Reset(void* recoveryState);                       // @ 0x820DCD20 (was game_CD20)
+void  pongRecoveryState_Start(void* recoveryState, const vec3* position,
+                              bool startClip, bool useAlternate);                       // @ 0x820DD060
 bool  game_D388(const void* recoveryState);                               // @ 0x820DD388
-void  game_D3E8(const void* recoveryState);                               // @ 0x820DD3E8
-/** One step of the clip of a serve. The arguments are for game_D060, when a serve is waiting. @ 0x820DCDB8 */
+void  pongRecoveryState_RecordForReplay(const void* recoveryState);       // @ 0x820DD3E8 (was game_D3E8)
+/** One step of the clip of a serve. The arguments are for pongRecoveryState_Start, when a serve is waiting. @ 0x820DCDB8 */
 void  pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool useAlternate);
-float pongPlayer_D238_g(void* recoveryState);                             // @ 0x820DD238
+float pongRecoveryState_GetEndFraction(void* recoveryState);              // @ 0x820DD238 (was pongPlayer_D238_g)
 bool  pongPlayer_IsWithinTimingWindow(void* recoveryState);               // @ 0x820DD298
 
 // pong_player_swing_start.cpp
@@ -527,12 +524,12 @@ float ControllerRecord_GetStickValue(const ControllerRecord* record, int button)
 bool  pongPlayer_5B60_gen(const pongPlayer* player);                      // @ 0x82195B60
 void  VibrateController(void* controllers, int32_t slot, int unused, float strength);  // @ 0x8220F3A0
 void  pongPlayer_9C60_g(void* slots, int slot, uint32_t value);           // @ 0x821C9C60
-void  pongPlayer_3628_g(pongPlayer* player, uint8_t flip);                // @ 0x82193628
-void  pongPlayer_06A0_g(float* outVec, pongPlayer* player);               // @ 0x821906A0
+void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628 (was pongPlayer_3628_g)
+void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0 (was pongPlayer_06A0_g)
 
 // pong_player_physics.cpp
-bool pongPlayer_99B0_g(float* value, float target, float rate,
-                       float timeStep);                                   // @ 0x820C99B0
+bool Float_Approach(float* value, float target, float rate,
+                    float timeStep);                                   // @ 0x820C99B0
 void pongPlayer_B208_g(void* physicsBound, const vec3* movement,
                        bool clampToCourt);                                // @ 0x820CB208
 

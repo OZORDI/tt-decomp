@@ -17,7 +17,7 @@ extern "C" void nop_8240E6D0(const char* format, ...);
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
 
 extern void* g_phSimulatorPtr;  // @ 0x825F5BD0
-extern void* lbl_826065E4;      // @ 0x826065E4, the physics level
+extern void* g_pPhLevel;        // @ 0x826065E4, the physics level
 
 namespace rage {
 namespace {
@@ -399,7 +399,7 @@ void phRopeLayout::UpdateBound(int32_t vertexCount) {
     bound->m_radiusAboutCentroid = radius;
     phGuestVCall<6, void, const phVec4*>(bound, &localCentre);  // set centroid offset
 
-    phLevelNew* level = static_cast<phLevelNew*>(lbl_826065E4);
+    phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
     const uint32_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
     if (previousRadius == radius) {
         phGuestVCall<11, void, uint32_t>(level, levelIndex);  // UpdateLocation

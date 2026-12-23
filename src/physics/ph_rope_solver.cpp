@@ -15,7 +15,7 @@ struct vec3;
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);  // @ 0x821D4EA0
 
 
-extern "C" float g_unk825CBCE0[];  // @ 0x825CBCE0  gravity vector
+extern "C" float g_gravity[];      // @ 0x825CBCE0  gravity vector
 extern void* g_phSimulatorPtr;     // @ 0x825F5BD0
 
 namespace rage {
@@ -351,7 +351,7 @@ void phRopeLayout::Update(float timeStep) {
         return;
     }
 
-    const phVec4* gravity = reinterpret_cast<const phVec4*>(g_unk825CBCE0);
+    const phVec4* gravity = reinterpret_cast<const phVec4*>(g_gravity);
     int32_t index = 0;
     do {
         phRopeVertex& vertex = Vertices()[index];

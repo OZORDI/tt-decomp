@@ -30,7 +30,7 @@ extern "C" float g_audRealFrameTime;                // @ 0x825CAF0C  not changed
 
 bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was recorded that no replay has shown yet
 
-extern vec3 g_unk82619D00;                          // @ 0x82619D00  velocity of the last hit on the net; only written
+extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of the last hit on the net; only written
 extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
 
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0
@@ -252,7 +252,7 @@ void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velo
     if (m_strength > net.m_initialImpact * 0.25f) {     // @ 0x825C8080
         return;
     }
-    g_unk82619D00 = velocity;
+    g_lastNetHitVelocity = velocity;
     m_hitPosition = ToVector(position);
     m_hitVelocity = ToVector(velocity);
     m_hitVelocity.x *= net.m_initialDampVector.x;
@@ -296,7 +296,7 @@ void lvlTable::Update() {
     constexpr float kMaxBallSpeed = 8.0f;               // @ 0x8202C518
 
     const float timeStep =
-        IsReplayPlaying() ? util_CBD0(&Replay()) / Shell().m_fRefreshRate : g_cm_frameTime;
+        IsReplayPlaying() ? gdGameData_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate : g_cm_frameTime;
     m_timeSinceHit += timeStep;
     if (!Shell().m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         UpdateStrength(timeStep);
@@ -506,7 +506,7 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
     constexpr float kMinDistance = 0.014f;              // @ 0x8207A378  from the middle
 
     const phVec4 position = GetMatrix(ball).row[3];
-    if (rage::phLevel_GetState(phGuestPtr(g_playerManagerPtr), ball.m_levelIndex) != rage::PH_LEVEL_ACTIVE ||
+    if (rage::phLevel_GetState(phGuestPtr(g_pPhLevel), ball.m_levelIndex) != rage::PH_LEVEL_ACTIVE ||
         !(position.z < kFarEnd)) {
         return;
     }

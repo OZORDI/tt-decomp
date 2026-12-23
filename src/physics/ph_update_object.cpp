@@ -27,8 +27,8 @@ extern void* g_animState;      // @ 0x826063C4  if byte +0x18 is set, the matrix
 
 extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 
-extern void pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980
-extern void game_4B60(void* simulator, uint16_t levelIndex);                                    // @ 0x822C4B60
+extern void phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980 (was pongBallInstance_4980_g)
+extern void phSimulator_DeactivateInst(void* simulator, uint16_t levelIndex);                   // @ 0x822C4B60 (was game_4B60)
 extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g)
 
 struct pongDrawBucketManager;
@@ -101,7 +101,7 @@ extern "C" void phUpdateObject_Reset(void* self, void* level, void* simulator) {
 
     if (object->m_updateMode == PH_UPDATE_ADD) {
         if (!IsStateClear(level, levelIndex)) {
-            pongBallInstance_4980_g(simulator, levelIndex, 0, 0, 0, 0);
+            phSimulator_ActivateInst(simulator, levelIndex, 0, 0, 0, 0);
         }
         memcpy(InstanceMatrix(object), object->m_resetMatrix, sizeof(phMat44));
 

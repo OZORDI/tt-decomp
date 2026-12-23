@@ -86,7 +86,7 @@ void pongCreature::DrawDepth() const {
             auto* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
             if (model->m_bMemExport) {
                 if (current != kIdentity) {
-                    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+                    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
                     viewport->SetWorldMatrix(identity, identity);
                     current = kIdentity;
                 }

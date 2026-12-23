@@ -25,7 +25,7 @@ enum {
 /* ── Events and semaphores. BOOL functions return 1, or 0 with the last error set. */
 /** CreateEvent and CreateSemaphore. Both return null on failure. The name may be null. */
 void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name); /* @ 0x82566C88 */
-void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name); /* @ 0x82566D28 */
+void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name); /* @ 0x82566D28 (was xam_6D28_g) */
 int32_t sysIpcSetEvent(void* event);                                    /* SetEvent         @ 0x82566C40 */
 int32_t sysIpcResetEvent(void* event);                                  /* ResetEvent       @ 0x82566ED8 */
 int32_t sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* previousCount); /* ReleaseSemaphore @ 0x82566DC0 */

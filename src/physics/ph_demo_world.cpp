@@ -36,11 +36,11 @@ extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoW
 extern uint8_t      g_unk8260656C;          // @ 0x8260656C
 extern void*        g_phSimulatorPtr;       // @ 0x825F5BD0
 extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
-extern void*        lbl_826065E4;           // @ 0x826065E4  the current level
+extern void*        g_pPhLevel;             // @ 0x826065E4  the current level
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
 extern void*        g_pongMatchTiming;      // @ 0x8271A2E8
 extern const char*  g_optionRealTime[4];    // @ 0x825CBA20  option "realTime"; [1] is its value
-extern float        lbl_825CAEB8[];         // @ 0x825CAEB8  frame clock
+extern float        g_frameTimer[];         // @ 0x825CAEB8  frame clock
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
 extern int32_t      g_screenWidth;          // @ 0x825C9014
 extern int32_t      g_screenHeight;         // @ 0x825C9018
@@ -48,7 +48,7 @@ extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 
 namespace rage {
 void* phInst_Construct(void* object);                                  // @ 0x822C8F70
-void  phSimulator_1CB0_p45(phSimulator* simulator, float timeStep);    // @ 0x822C1CB0
+void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
 }
 
 /** A callback for bound types that the physics library does not know, see ph_bound_load.cpp. */
@@ -111,7 +111,7 @@ struct FrameClock {
 PH_CHECK_OFFSET(FrameClock, m_unk34, 0x34);
 
 FrameClock& Clock() {
-    return *reinterpret_cast<FrameClock*>(lbl_825CAEB8);
+    return *reinterpret_cast<FrameClock*>(g_frameTimer);
 }
 
 /** Every frame lasts equally long. */
@@ -322,7 +322,7 @@ void phDemoWorld::MakeCurrent() {
     }
     g_physicsSystem = this;
     m_isCurrent = 1;
-    lbl_826065E4 = Level();
+    g_pPhLevel = Level();
 }
 
 /** Deletes the objects that belong to the world, and the array. */
@@ -398,7 +398,7 @@ void phDemoObject_SetArchetype(phDemoObject* object, void* archetype, const phMa
     FieldAt<phMat44>(instance, 0x10) = resetMatrix;
     const uint16_t levelIndex = FieldAt<uint16_t>(instance, 8);
     if (levelIndex != rage::kInvalidLevelIndex) {
-        phGuestVCall<11>(lbl_826065E4, uint32_t(levelIndex));
+        phGuestVCall<11>(g_pPhLevel, uint32_t(levelIndex));
     }
 }
 
@@ -461,7 +461,7 @@ void phDemoWorld::Update() {
 /** phDemoWorld::Simulate (phDemoWorld_vfn_5) @ 0x8227F378 | size: 0x144 | slot 5 */
 void phDemoWorld::Simulate() {
     const bool isDone = (phGuestVCall<1, uint32_t>(Simulator(), Clock().m_frameTime) & 0xFF) != 0;
-    rage::phSimulator_1CB0_p45(Simulator(), Clock().m_frameTime);
+    rage::phSimulator_UpdateInstances(Simulator(), Clock().m_frameTime);
     if (!isDone) {
         ForEachObject(m_updateObjectCount, m_pUpdateObjects, [](void* object) {
             if (IsInLevel(object)) {

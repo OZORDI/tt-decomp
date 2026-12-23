@@ -69,7 +69,7 @@ extern void* g_cachedAssetPath;
 
 // Reference identity matrix for transform comparisons
 // @ 0x825CB800 (64 bytes)
-extern const float g_identityMatrixRef[16];
+extern const float g_identityMatrix[16];
 
 // SIMD comparison mask for matrix identity checks
 // @ 0x82619BE0 (16 bytes)

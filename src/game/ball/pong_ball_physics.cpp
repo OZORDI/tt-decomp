@@ -273,7 +273,7 @@ void* phSimulator_FindEntry(void* simulator, uint32_t levelIndex) {
 }
 
 /**
- * pongBallInstance_4980_g @ 0x822C4980 | size: 0x1DC
+ * phSimulator_ActivateInst @ 0x822C4980 (was pongBallInstance_4980_g) | size: 0x1DC
  *
  * Activates an instance: gives it a collider and tells the level. Returns the
  * collider, or null if the level has no room, the instance's entry refuses or
@@ -282,8 +282,8 @@ void* phSimulator_FindEntry(void* simulator, uint32_t levelIndex) {
  * the original; the name is the one ph_update_object.cpp calls. The integer
  * arguments are 32-bit guest addresses; the third is not read.
  */
-pongPhysCollider* pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int /*unused*/,
-                                          int hitContext, int unk1, int unk2) {
+pongPhysCollider* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int /*unused*/,
+                                           int hitContext, int unk1, int unk2) {
     void* level = ReadGuestPtr<void>(simulator, 0x04);
     if (!CallVirtual<bool>(level, 12, 1))
         return nullptr;
@@ -329,8 +329,8 @@ pongPhysCollider* phSimulator_HitInstance(void* simulator, void* hitContext, pon
         return ActiveCollider(level, instance->m_levelIndex);
     if (IsRefused(simulator, instance->m_levelIndex))
         return nullptr;
-    return pongBallInstance_4980_g(simulator, instance->m_levelIndex, 0,
-                                   static_cast<int>(AddressOf(hitContext)), 0, 0);
+    return phSimulator_ActivateInst(simulator, instance->m_levelIndex, 0,
+                                    static_cast<int>(AddressOf(hitContext)), 0, 0);
 }
 
 /**
@@ -340,10 +340,10 @@ pongPhysCollider* phSimulator_HitInstance(void* simulator, void* hitContext, pon
  * other instances. The context becomes the last argument of the activation.
  */
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance) {
-    if (LevelState(GuestPtr<void>(g_playerManagerPtr), instance->m_levelIndex) != PH_STATE_INACTIVE)
+    if (LevelState(GuestPtr<void>(g_pPhLevel), instance->m_levelIndex) != PH_STATE_INACTIVE)
         return true;
     if (IsRefused(g_phSimulatorPtr, instance->m_levelIndex))
         return false;
-    return pongBallInstance_4980_g(g_phSimulatorPtr, instance->m_levelIndex, 0, 0, 0,
-                                   static_cast<int>(AddressOf(context))) != nullptr;
+    return phSimulator_ActivateInst(g_phSimulatorPtr, instance->m_levelIndex, 0, 0, 0,
+                                    static_cast<int>(AddressOf(context))) != nullptr;
 }

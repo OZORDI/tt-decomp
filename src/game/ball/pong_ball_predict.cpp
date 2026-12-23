@@ -140,7 +140,7 @@ gdBallPredictData* gdBallPredictData::Construct() {
     reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
-    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_defaultViewportRect);
+    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_zeroVector);
     return this;
 }
 
@@ -156,7 +156,7 @@ void gdBallPredictData::Reset(const char* caller) {
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
     m_initialAngularVelocity = {};
-    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_defaultViewportRect);
+    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_zeroVector);
     m_bounceCount = 0;
     m_hasBounces = 0;
 }

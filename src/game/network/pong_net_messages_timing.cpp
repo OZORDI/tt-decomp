@@ -8,13 +8,13 @@
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-extern float lbl_825CAEB8[];                  // @ 0x825CAEB8 — [2] = 1/60, [3] = 60
+extern float g_frameTimer[];                  // @ 0x825CAEB8 — [2] = 1/60, [3] = 60
 }
 
 namespace {
 
 float FrameRate() {
-    return lbl_825CAEB8[3];
+    return g_frameTimer[3];
 }
 
 } // namespace

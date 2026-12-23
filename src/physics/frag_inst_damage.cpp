@@ -21,16 +21,16 @@
 #include <string.h>
 
 extern void*   g_phSimulatorPtr;  // @ 0x825F5BD0
-extern void*   lbl_826065E4;      // @ 0x826065E4  the physics level
-extern uint8_t lbl_825D2C78[];    // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t lbl_825D2C94[];    // @ 0x825D2C94  rage::phBoundComposite
+extern void*   g_pPhLevel;        // @ 0x826065E4  the physics level
+extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
+extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                                        // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                                        // @ 0x82430978  __RTDynamicCast
 int   phBoundComposite_CountParts(const void* bound);                      // @ 0x8228E750
 int   phBoundComposite_ChildOfPart(const void* composite, int component);  // @ 0x8228F5C8
-void  pongCreatureInst_E7B8_h(phBoundCompositeLayout* composite, int index,
-                              phBoundLayout* child);                 // @ 0x8228E7B8  sets a child
+void  phBoundComposite_SetBound(phBoundCompositeLayout* composite, int index,
+                                phBoundLayout* child);                 // @ 0x8228E7B8  sets a child
 
 sysParam PARAM_nofragbreak("nofragbreak");  // @ 0x825CA204
 
@@ -50,7 +50,7 @@ const int kLevelHasRoomFor = 12;           // of phLevelNew
 const int kColliderGetPointVelocity = 18;
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(lbl_826065E4);
+    return static_cast<phLevelNew*>(g_pPhLevel);
 }
 
 float Length(const phVec4& v) {
@@ -251,8 +251,8 @@ static float DamageChild(const fragInstLayout* inst, fragCacheEntry* entry, cons
     if (child->m_pDamagedDrawable != 0) {
         if (healths[index] > 0.0f && loss > healths[index]) {
             const uint32_t bound = phGuestPtr<const fragDrawableLayout>(child->m_pDamagedDrawable)->m_pBound;
-            pongCreatureInst_E7B8_h(phGuestPtr<phBoundCompositeLayout>(entry->m_pBound), index,
-                                    phGuestPtr<phBoundLayout>(bound));
+            phBoundComposite_SetBound(phGuestPtr<phBoundCompositeLayout>(entry->m_pBound), index,
+                                      phGuestPtr<phBoundLayout>(bound));
             UpdateMass(entry, type);
         }
         least = kBrokenHealth;
@@ -367,7 +367,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     const int groupCount = type->m_groupCount;
     if ((m_flags & kMovesFreely) == 0 && minMoveForce >= 0.0f) {
         memset(outBreak->m_groupForces, 0, groupCount * sizeof(float));
-        const void* composite = rlEvent_Init(GetBound(this), 0, lbl_825D2C78, lbl_825D2C94, 0);
+        const void* composite = rage_DynamicCast(GetBound(this), 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
         const int partCount = phBoundComposite_CountParts(composite);
         float total = 0.0f;
         float forceOnObject = 0.0f;
@@ -388,7 +388,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
 
     memset(outBreak->m_groupForces, 0, groupCount * 2 * sizeof(float));  // only the first half is used
     const bool canBreak = FieldAt<uint8_t>(g_creatureManager, 0x308) == 0;
-    const void* composite = rlEvent_Init(GetBound(this), 0, lbl_825D2C78, lbl_825D2C94, 0);
+    const void* composite = rage_DynamicCast(GetBound(this), 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     const int partCount = phBoundComposite_CountParts(composite);
     float total = 0.0f;
     for (int i = 0; i < partCount; i++) {

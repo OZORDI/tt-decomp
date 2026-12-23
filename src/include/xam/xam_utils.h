@@ -15,19 +15,19 @@
 extern "C" {
 #endif
 
-bool xam_5FF8_w(const void* object);                         /* @ 0x82425FF8 */
+bool rlGamerProfileReader_IsPending(const void* object);     /* @ 0x82425FF8 (was xam_5FF8_w) */
 
 /* ── XAM library ─────────────────────────────────────────────────────────── */
 
 /** XEnumerate. @ 0x82567948 */
-uint32_t xam_7948_g(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
+uint32_t XEnumerate(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
                     void* overlapped);
 /** XUserCheckPrivilege. @ 0x8257B1A8 */
-uint32_t xam_B1A8(uint32_t userIndex, uint32_t privilege, int32_t* pResult);
+uint32_t XUserCheckPrivilege(uint32_t userIndex, uint32_t privilege, int32_t* pResult);
 /** XLaunchNewImage. @ 0x82569010 */
-void xam_9010_h(const char* path, uint32_t flags);
+void XLaunchNewImage(const char* path, uint32_t flags);
 /** XShowDirtyDiscErrorUI. @ 0x825670E0 */
-void xam_70E0(uint32_t userIndex);
+void XShowDirtyDiscErrorUI(uint32_t userIndex);
 
 #ifdef __cplusplus
 }

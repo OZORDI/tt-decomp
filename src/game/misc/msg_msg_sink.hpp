@@ -47,7 +47,7 @@ struct MsgSlot {
     uint32_t     m_field0C;        // +0x0C  (ctor: 0)
     uint32_t     m_field10;        // +0x10  (ctor: 0)
     uint32_t     m_activeFlag;     // +0x14  (ctor: 1) — 1 = slot active
-    uint32_t     m_template[4];    // +0x18  16-byte template copied from g_msgSinkTemplate
+    uint32_t     m_template[4];    // +0x18  16-byte template copied from g_zeroVector
     uint32_t     m_field28;        // +0x28  (ctor: 0)
     int32_t      m_sentinel;       // +0x2C  (ctor: -1) — sentinel / linked-list terminator
     uint32_t     m_field30;        // +0x30  (ctor: 0)
@@ -163,7 +163,7 @@ struct msgMsgSink {
     // NOTE: Old field_0x0a20..field_0x3c40 entries were all within the
     // m_slots[32] array region (0x360-0x9360) and are now accessed via
     // m_slots[N].m_fieldXX instead. Some (0x35a8 = offset 13736) map to
-    // specific slot payload offsets used by msgMsgSink_EF60_wrh.
+    // specific slot payload offsets used by D3DDevice_GetDisplayMode.
 
     // ── constructor ──
     msgMsgSink();                               // @ 0x822ec7f8

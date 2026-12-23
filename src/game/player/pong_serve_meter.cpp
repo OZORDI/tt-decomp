@@ -17,7 +17,7 @@
 
 using namespace pongGuest;
 
-extern int32_t       g_unk825C9A2C;    // @ 0x825C9A2C  1 in training
+extern int32_t       g_gameLogicType;  // @ 0x825C9A2C  1 in training
 extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
@@ -107,7 +107,7 @@ void pongServeMeter::Update(bool isFull) {
         }
     }
 
-    const bool isTraining = g_unk825C9A2C == 1;
+    const bool isTraining = g_gameLogicType == 1;
     const float value = m_stoppedValue == 0.0f && !m_isStopped ? GetValue() : m_stoppedValue;
     if (isTraining)
         pongTrainingHud_SetServeMeter(g_pTrainingHud, value);
@@ -135,7 +135,7 @@ void pongServeMeter::Stop() {
     m_isStopped = 1;
     if (m_stoppedValue != 1.0f)
         return;
-    const bool isTraining = g_unk825C9A2C == 1;
+    const bool isTraining = g_gameLogicType == 1;
     hudFlashBase* const hud = isTraining ? static_cast<hudFlashBase*>(g_pTrainingHud) : g_pMatchHud;
     const bool isLocked = hud->LockFlash();
     hud->GetFlashContext()->SetInt("perfectServe", 1);
@@ -191,8 +191,8 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
             meter->m_fillTime = __builtin_fmaf(1.0f / speed, meter->m_riseTime, meter->m_fillTime);
         }
         const float step = g_cm_frameTime;
-        pongPlayer_99B0_g(&player->m_unk19C8, 100.0f, 100.0f / player->m_pServeMeter->m_fillTime, step);
-        pongPlayer_99B0_g(&player->m_unk19D0, 5.0f, 50.0f, step);
+        Float_Approach(&player->m_unk19C8, 100.0f, 100.0f / player->m_pServeMeter->m_fillTime, step);
+        Float_Approach(&player->m_unk19D0, 5.0f, 50.0f, step);
         ShotEntry(player->m_inputSlotIdx)->m_unk13C = player->m_unk19C8 * 0.01f;  // @ 0x825C8078
     }
     if (player->m_unk19C0 || player->m_unk19C1 || player->m_unk19C2 || player->m_unk19C3) {

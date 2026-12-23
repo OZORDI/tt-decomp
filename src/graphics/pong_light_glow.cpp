@@ -21,7 +21,7 @@
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern "C" const float g_identityMatrixRef[16];         // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];            // @ 0x825CB800
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
@@ -221,7 +221,7 @@ void pongLightGlowMgr::Draw(bool isBelowFloor) {
         }
     }
 
-    const cmMatrix34& identity = *reinterpret_cast<const cmMatrix34*>(g_identityMatrixRef);
+    const cmMatrix34& identity = *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(grcsDepthWrite, 0);

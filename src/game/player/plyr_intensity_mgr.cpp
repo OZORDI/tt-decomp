@@ -24,15 +24,15 @@ using namespace pongGuest;
 extern void* g_pCharDataMgr;                 // @ 0x8271A2E4  characters at +0x18
 extern void* g_pCutScenePlayer;              // @ 0x8271A340  +0x08 set while a cut scene plays
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
-extern "C" uint32_t g_unk825CAEE0;           // @ 0x825CAEE0  number of the frame
+extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 extern uint8_t lbl_825D2CB8[];               // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t lbl_825D2CD4[];               // @ 0x825D2CD4  type descriptor of pongBallInstance
 
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-extern void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
+extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 namespace rage {
 struct cmVec4;
@@ -123,7 +123,7 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 /** Matrix of the ball. */
 const vec3* GetBallMatrix() {
     void* const object = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
-    void* const ball = rlEvent_Init(object, 0, lbl_825D2CB8, lbl_825D2CD4, 0);
+    void* const ball = rage_DynamicCast(object, 0, lbl_825D2CB8, lbl_825D2CD4, 0);
     return CallVirtual<const vec3*>(ball, 2);
 }
 
@@ -136,7 +136,7 @@ bool IsFarLunge(int32_t hitZone) {
 
 /** Whether more than `seconds` have passed since a frame. */
 bool HasPassed(uint32_t sinceFrame, float seconds) {
-    const uint32_t frames = g_unk825CAEE0 - sinceFrame;
+    const uint32_t frames = g_frameNumber - sinceFrame;
     return static_cast<float>(static_cast<int64_t>(frames)) > seconds / g_audRealFrameTime;
 }
 
@@ -245,7 +245,7 @@ void plyrIntensityMgr::Update() {
         }
     }
     if (m_isDeepRallyFalling) {
-        pongPlayer_99B0_g(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_audRealFrameTime);
+        Float_Approach(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_audRealFrameTime);
         if (m_deepRally >= 1.0f && !m_hasDeepRallyFallen) {
             PostEvent(EVENT_DEEP_RALLY_END_DESCENT, kToAll);
             m_hasDeepRallyFallen = 1;
@@ -255,9 +255,9 @@ void plyrIntensityMgr::Update() {
     // Both players have reached the third step of their meters.
     pongMatchSlots* const slots = MatchSlots();
     if (slots->TrackedColumns(0)[2].m_value && slots->TrackedColumns(1)[2].m_value)
-        pongPlayer_99B0_g(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_audRealFrameTime);
+        Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_audRealFrameTime);
     else
-        pongPlayer_99B0_g(&m_deepFocus, 0.0f, 10.0f, g_audRealFrameTime);  // @ 0x825C8A50
+        Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_audRealFrameTime);     // @ 0x825C8A50
 }
 
 /** Intensity of the point for both players together, within the maximum. */
@@ -446,8 +446,8 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     else if (IsFarLunge(hitZone))
         PostEvent(EVENT_FAR_LUNGE_SHOT_HIT, target);
 
-    void* const ball = rlEvent_Init(ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0), 0,
-                                    lbl_825D2CB8, lbl_825D2CD4, 0);
+    void* const ball = rage_DynamicCast(ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0), 0,
+                                        lbl_825D2CB8, lbl_825D2CD4, 0);
     if (m_hasHitNet) {
         m_hasHitNet = 0;
         PostEvent(EVENT_HIT_NET_RET, target);
@@ -538,7 +538,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     const int id = message->m_id;
     switch (id) {
     case MESSAGE_SWING_STARTED:
-        m_lastSwingPlayer = SinglesNetworkClient_GetPlayerID_E408(sender, 1);
+        m_lastSwingPlayer = Message_GetPlayerID(sender, 1);
         break;
     case MESSAGE_POINT_START:
         HandlePointStart();
@@ -560,7 +560,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
         break;
 
     case MESSAGE_ACE:
-        PostEvent(EVENT_SERVICE_ACE, SlotMask(static_cast<uint32_t>(SinglesNetworkClient_GetPlayerID_E408(sender, 1))));
+        PostEvent(EVENT_SERVICE_ACE, SlotMask(static_cast<uint32_t>(Message_GetPlayerID(sender, 1))));
         break;
     case MESSAGE_NET_PLAYER_0:
     case MESSAGE_NET_PLAYER_1:
@@ -611,7 +611,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case MESSAGE_SERVE_LET: {
         m_isDecaying = 0;
         m_unk67 = 1;
-        const int server = SinglesNetworkClient_GetPlayerID_E408(sender, 1);
+        const int server = Message_GetPlayerID(sender, 1);
         PostEvent(EVENT_SERVE_LET, server == 0 ? 2 : 1);
         m_isPointRunning = 0;
         break;
@@ -646,14 +646,14 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     }
     case MESSAGE_SWING_MISSED:
         if (HasPassed(g_lastMissedSwingFrame, 2.0f))
-            HandleMissedSwing(SinglesNetworkClient_GetPlayerID_E408(sender, 1));
-        g_lastMissedSwingFrame = g_unk825CAEE0;
+            HandleMissedSwing(Message_GetPlayerID(sender, 1));
+        g_lastMissedSwingFrame = g_frameNumber;
         break;
     case MESSAGE_BALL_ON_BODY_A:
     case MESSAGE_BALL_ON_BODY_B:
         if (HasPassed(g_lastBallHitPlayerFrame, 3.0f))  // @ 0x825C2EA0
             PostEvent(EVENT_BALL_HIT_PLAYER, kToAll);
-        g_lastBallHitPlayerFrame = g_unk825CAEE0;
+        g_lastBallHitPlayerFrame = g_frameNumber;
         break;
     default:
         break;
@@ -720,7 +720,7 @@ void plyrIntensityMgr::UpdateGameIntensities() {
  */
 void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
     void* const sender = const_cast<pongMessage*>(event);
-    const auto player = [sender] { return SinglesNetworkClient_GetPlayerID_E408(sender, 1); };
+    const auto player = [sender] { return Message_GetPlayerID(sender, 1); };
     switch (event->m_id) {
     case EVENT_SERVICE_ACE:       Raise(player(), &plyrIntensityFactors::m_aceServe); break;
     case EVENT_RETURN_NET:        Raise(player(), &plyrIntensityFactors::m_hitNetNoPlay); break;

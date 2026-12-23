@@ -34,7 +34,7 @@ extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won 
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  whether the player serves
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                        // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
 
@@ -791,7 +791,7 @@ bool pongCSActionCharAnim::IsFinished() {
 /** pongCSActionCharAnim::OnMessage @ 0x8234AB28 | size: 0x88 */
 void pongCSActionCharAnim::OnMessage(const pongMessage* message) {
     if (message->m_id == msgPlyr::kEmoteAnimDone || message->m_id == msgFace::kFaceAlmostDone) {
-        if (SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1) == m_pData->m_playerId) {
+        if (Message_GetPlayerID(const_cast<pongMessage*>(message), 1) == m_pData->m_playerId) {
             m_isAnimationDone = true;
         }
     }

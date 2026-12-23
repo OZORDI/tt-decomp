@@ -23,7 +23,7 @@ struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
 extern void* g_locomotionAnimInstance;   // @ 0x8271A378  here: the current texture dictionary
-extern void* lbl_826065E4;               // @ 0x826065E4  the physics level
+extern void* g_pPhLevel;                 // @ 0x826065E4  the physics level
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
 extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
 
@@ -173,7 +173,7 @@ void phDemoObject_SetInstance(phDemoObject* object, void* instance, const phMat4
 
     const uint16_t levelIndex = FieldAt<uint16_t>(instance, 8);
     if (levelIndex != 0xFFFF) {
-        phGuestVCall<11>(lbl_826065E4, uint32_t(levelIndex));
+        phGuestVCall<11>(g_pPhLevel, uint32_t(levelIndex));
     }
 }
 

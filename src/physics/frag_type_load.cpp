@@ -22,7 +22,7 @@ void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);
 void  AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,       // @ 0x8214B8D8
                                 unsigned int unused3);
-void  pongCreatureInst_83B0(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0  one bone matrix
+void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0 (was pongCreatureInst_83B0)  one bone matrix
 
 void* fragDrawable_Constructor(void* object);  // @ 0x82124220
 // Loaders of the drawable. The last four call its virtual functions 11 to 14.
@@ -41,12 +41,12 @@ void  phBoundComposite_CalculateCentreOfGravity(void* self);                    
 void  phBoundComposite_CalculateCentroid(void* self);                            // @ 0x8228F250
 void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
                                   const phVec4* inertias);                       // @ 0x8228EF10
-void  util_E888(phBoundCompositeLayout* composite);                              // @ 0x8228E888  fits the box
-float util_ECB0(const phBoundCompositeLayout* composite, const phMat44* matrices,
-                const phVec4* centre);                                           // @ 0x8228ECB0  radius
+void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);      // @ 0x8228E888 (was util_E888)  fits the box
+float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices,
+                                  const phVec4* centre);                                           // @ 0x8228ECB0  radius
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
-extern const float g_identityMatrixRef[16];             // @ 0x825CB800
+extern const float g_identityMatrix[16];                // @ 0x825CB800
 extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
@@ -489,7 +489,7 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
     }
     int32_t axisCount = 0;
     alignas(16) phVec4 axis, low, high;
-    if (fragType_GetRootTurn(type, reinterpret_cast<const phMat44*>(g_identityMatrixRef), &axisCount, &axis, &low,
+    if (fragType_GetRootTurn(type, reinterpret_cast<const phMat44*>(g_identityMatrix), &axisCount, &axis, &low,
                              &high)) {
         type->m_flags |= fragTypeLayout::kNeedsCacheEntry;
     }
@@ -502,7 +502,7 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
     }
     if (ManagerUnkFlag() && (type->m_flags & fragTypeLayout::kUnkBit2) != 0) {
         for (int i = 0; i < data->m_boneCount; i++) {
-            pongCreatureInst_83B0(reinterpret_cast<const AnimSkeleton*>(rest), i, &boneMatrices[i].row[0].x);
+            AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(rest), i, &boneMatrices[i].row[0].x);
         }
     } else {
         for (int i = 0; i < data->m_boneCount; i++) {
@@ -658,9 +658,9 @@ void FinishBound(fragTypeLayout* type, float mass) {
         phBoundComposite_CalculateCentreOfGravity(composite);
     }
     phBoundComposite_CalculateCentroid(composite);
-    util_E888(composite);
+    phBoundComposite_CalculateExtents(composite);
     composite->m_radiusAboutCentroid =
-        util_ECB0(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
+        phBoundComposite_CalcRadius(composite, phGuestPtr<const phMat44>(composite->m_pChildMatrices), &composite->m_centroidOffset);
 
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
     archetype->SetBound(composite);

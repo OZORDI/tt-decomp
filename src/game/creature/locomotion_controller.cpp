@@ -25,7 +25,7 @@ struct LocomotionPad {
     uint8_t  m_isConnected;  // +0x1C
 };
 
-extern uint32_t lbl_82619AF0[4 * 0x24 / 4];     // @ 0x82619AF0  one LocomotionPad per controller, 0x24 bytes each
+extern uint32_t g_controllerInputs[4 * 0x24 / 4];  // @ 0x82619AF0  one LocomotionPad per controller, 0x24 bytes each
 extern void* crAnimation_Construct(const char* name, int flag1, int flag2);  // @ 0x82248F98
 extern float ph_Atan2fSafe(float y, float x);   // @ 0x820D0550
 
@@ -180,7 +180,7 @@ bool LocomotionController::ReadInput(LocomotionInput* input) {
     constexpr float kDeadZone = 0.3f;                        // @ 0x825C4890
     constexpr float kMagnitudeScale = 1.4285714626312256f;   // @ 0x82079F0C, 1 / (1 - kDeadZone)
 
-    const LocomotionPad* const pad = (const LocomotionPad*)lbl_82619AF0;
+    const LocomotionPad* const pad = (const LocomotionPad*)g_controllerInputs;
     if (!pad->m_isConnected) {
         return false;
     }

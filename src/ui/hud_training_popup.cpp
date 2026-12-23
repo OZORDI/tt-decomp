@@ -18,7 +18,7 @@
 #include "hud_internal.hpp"
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-extern void* lbl_8260639C;              // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
+extern void* g_pGameLogic;              // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
 
 namespace {
 
@@ -225,7 +225,7 @@ void hudTrainingPopUp::LoadHelpTip(int drill) {
 /** hudTrainingPopUp::OnEnter @ 0x823185B0 | size: 0x5D0 */
 void hudTrainingPopUp::OnEnter() {
     m_isFinished = false;
-    m_pLogic = static_cast<TrainingLogic*>(lbl_8260639C);
+    m_pLogic = static_cast<TrainingLogic*>(g_pGameLogic);
     Advance(kFrameSeconds);
     EnableControllers();
 

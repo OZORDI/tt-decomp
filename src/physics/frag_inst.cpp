@@ -22,23 +22,23 @@
 #include <string.h>
 
 extern void*   g_phSimulatorPtr;             // @ 0x825F5BD0
-extern void*   lbl_826065E4;                 // @ 0x826065E4  the physics level
+extern void*   g_pPhLevel;                   // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D4520[];               // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];               // @ 0x825D4544  rage::phRope
-extern const float g_identityMatrixRef[16];  // @ 0x825CB800
-extern "C" float lbl_825CAEB8[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
+extern const float g_identityMatrix[16];     // @ 0x825CB800
+extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                                    // @ 0x82430978  __RTDynamicCast
-void* pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                                    // @ 0x82430978  __RTDynamicCast
+void* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980 (was pongBallInstance_4980_g)
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
-void  util_E888(phBoundCompositeLayout* composite);                     // @ 0x8228E888  fits the box
-float util_ECB0(const phBoundCompositeLayout* composite, const phMat44* matrices,
-                const phVec4* centre);                                  // @ 0x8228ECB0  radius
-void  pongCreatureInst_F3E0_v12(phBoundCompositeLayout* composite);     // @ 0x8228F3E0  centres the box
+void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);  // @ 0x8228E888 (was util_E888)  fits the box
+float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices,
+                                  const phVec4* centre);                                  // @ 0x8228ECB0  radius
+void  phBoundComposite_MakeSymmetric(phBoundCompositeLayout* composite);  // @ 0x8228F3E0 (was pongCreatureInst_F3E0_v12)  centres the box
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
 void  rage_free(void* block);                                           // @ 0x820C00C0
 
@@ -94,7 +94,7 @@ ManagerCallbacks* Callbacks() {
 }
 
 phLevelNew* Level() {
-    return static_cast<phLevelNew*>(lbl_826065E4);
+    return static_cast<phLevelNew*>(g_pPhLevel);
 }
 
 /** The reverse of fragPackEulers. */
@@ -154,7 +154,7 @@ fragInstLayout* fragInstLayout::Construct() {
     m_viewRadius = 0.0f;
     m_cacheKey = 0;
 
-    const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrixRef);
+    const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
     m_startPosition = identity.row[3];
     m_unkC0 = Callbacks()->m_onConstruct.Call(AddressOf(this));
     m_matrix = identity;
@@ -163,7 +163,7 @@ fragInstLayout* fragInstLayout::Construct() {
     m_pTypeStub = 0;
     m_pType = 0;
     alignas(16) float eulers[4];
-    Matrix_GetEulersZYX(g_identityMatrixRef, eulers);
+    Matrix_GetEulersZYX(g_identityMatrix, eulers);
     m_packedEulers = fragPackEulers(eulers);
     return this;
 }
@@ -296,7 +296,7 @@ void fragInstLayout::AfterReset() {
 
 /** fragInst::Activate @ 0x82121088 (was fragInst_vfn_40) | size: 0x20 | slot 40 */
 void fragInstLayout::Activate(void* simulator) {
-    pongBallInstance_4980_g(simulator, m_levelIndex, 0, 0, 0, 0);
+    phSimulator_ActivateInst(simulator, m_levelIndex, 0, 0, 0, 0);
 }
 
 /** fragInst::CanBreak @ 0x8211EC48 (was fragInst_vfn_8) | size: 0x74 | slot 8 */
@@ -315,7 +315,7 @@ void fragInstLayout::ApplyForce(const phVec4* force, const phVec4* position, int
     phGuestVCall<kForceWasApplied>(this, AddressOf(force), AddressOf(position), part);
     if (m_pCacheEntry != 0) {
         void* rope = phGuestPtr(phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state.m_pRope);
-        rope = rlEvent_Init(rope, 0, lbl_825D4520, lbl_825D4544, 0);
+        rope = rage_DynamicCast(rope, 0, lbl_825D4520, lbl_825D4544, 0);
         if (rope != nullptr) {
             static_cast<phRopeLayout*>(rope)->AddForce(force, position, part);
         }
@@ -402,7 +402,7 @@ static void PlaceSkeleton(fragInstLayout* inst, const fragTypeLayout* type, frag
         } else {
             alignas(16) phMat44 inverse;
             parent = bones[parents[bone]];
-            pongCreatureInst_83B0(reinterpret_cast<const AnimSkeleton*>(skeleton), parents[bone], &inverse.row[0].x);
+            AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(skeleton), parents[bone], &inverse.row[0].x);
             Matrix_InvertOrthonormalInPlace(&inverse.row[0].x);
             Matrix_PostMultiply(&matrix, &inverse);
         }
@@ -448,10 +448,10 @@ void fragInstLayout::PoseWasChanged() {
         phBoundCompositeLayout* bound =
             phGuestPtr<phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
         const float oldRadius = bound->m_radiusAboutCentroid;
-        util_E888(bound);
+        phBoundComposite_CalculateExtents(bound);
         bound->m_radiusAboutCentroid =
-            util_ECB0(bound, phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
-        pongCreatureInst_F3E0_v12(bound);
+            phBoundComposite_CalcRadius(bound, phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
+        phBoundComposite_MakeSymmetric(bound);
         if (oldRadius != bound->m_radiusAboutCentroid) {
             Level()->UpdateRadius(m_levelIndex, oldRadius);
         }
@@ -471,7 +471,7 @@ void fragInstLayout::SetLinksFromPose() {
     if (m_pCacheEntry == 0) {
         return;
     }
-    const float framesPerSecond = lbl_825CAEB8[3];
+    const float framesPerSecond = g_frameTimer[3];
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
     bool isDone[32] = {};
     const fragTypeLayout* type = GetType(this);
@@ -546,7 +546,7 @@ void fragInstLayout::PlaceParts() {
         fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(state.m_pSkeleton);
         alignas(16) phMat44 boneMatrix;
         if (ManagerUnkFlag() && reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
-            pongCreatureInst_83B0(reinterpret_cast<const AnimSkeleton*>(skeleton), bone, &boneMatrix.row[0].x);
+            AnimSkeleton_GetBoneMatrixByIndex(reinterpret_cast<const AnimSkeleton*>(skeleton), bone, &boneMatrix.row[0].x);
         } else {
             boneMatrix = phGuestPtr<const phMat44>(skeleton->m_pBoneMatrices)[bone];
         }

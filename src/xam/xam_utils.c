@@ -23,8 +23,8 @@ uint32_t XamEnumerate(void* enumerator, uint32_t flags, void* buffer, uint32_t b
                       uint32_t* itemCount, void* overlapped);
 void XamLoaderLaunchTitle(const char* path, uint32_t flags);
 
-/** xam_5FF8_w @ 0x82425FF8 | size: 0x1C - another class. */
-bool xam_5FF8_w(const void* object)
+/** rlGamerProfileReader_IsPending @ 0x82425FF8 (was xam_5FF8_w) | size: 0x1C - another class. */
+bool rlGamerProfileReader_IsPending(const void* object)
 {
     return *(const int32_t*)((const uint8_t*)object + 0x24) == 1;
 }
@@ -32,7 +32,7 @@ bool xam_5FF8_w(const void* object)
 /* ── XAM library ─────────────────────────────────────────────────────────── */
 
 /** XEnumerate @ 0x82567948 | size: 0x18 */
-uint32_t xam_7948_g(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
+uint32_t XEnumerate(void* enumerator, void* buffer, uint32_t bufferSize, uint32_t* itemCount,
                     void* overlapped)
 {
     return XamEnumerate(enumerator, 0, buffer, bufferSize, itemCount, overlapped);
@@ -44,7 +44,7 @@ uint32_t xam_7948_g(void* enumerator, void* buffer, uint32_t bufferSize, uint32_
  * On a console with a system older than 2.0.2411 the original first refuses
  * users that are only signed in locally. A userIndex of 255 means any user.
  */
-uint32_t xam_B1A8(uint32_t userIndex, uint32_t privilege, int32_t* pResult)
+uint32_t XUserCheckPrivilege(uint32_t userIndex, uint32_t privilege, int32_t* pResult)
 {
     enum { kAnyUser = 255, kErrorNotLoggedOn = 1245 };
 
@@ -66,7 +66,7 @@ uint32_t xam_B1A8(uint32_t userIndex, uint32_t privilege, int32_t* pResult)
  *
  * Two names stand for places in the system. Does not return.
  */
-void xam_9010_h(const char* path, uint32_t flags)
+void XLaunchNewImage(const char* path, uint32_t flags)
 {
     if (path != NULL) {
         if (strcmp(path, "XLNI_DET_MEDIA") == 0) {
@@ -99,8 +99,8 @@ uint32_t XShowPlayerReviewUI(uint32_t userIndex, uint64_t xuid)
 }
 
 /** XShowDirtyDiscErrorUI @ 0x825670E0 | size: 0x1C - does not return. */
-void xam_70E0(uint32_t userIndex)
+void XShowDirtyDiscErrorUI(uint32_t userIndex)
 {
     XamShowDirtyDiscErrorUI(userIndex);
-    xam_9010_h(NULL, 0);
+    XLaunchNewImage(NULL, 0);
 }

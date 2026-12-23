@@ -10,7 +10,7 @@
 #include <cstring>
 
 extern "C" void rage_free(void* memory);                                      // @ 0x820C00C0
-extern "C" int  fiAsciiTokenizer_0030_g(char* text, const char* format, ...);  // sprintf @ 0x82430030
+extern "C" int  rage_sprintf(char* text, const char* format, ...);             // sprintf @ 0x82430030 (was fiAsciiTokenizer_0030_g)
 extern "C" int  _stricmp(const char* a, const char* b);                       // @ 0x82433A40
 
 namespace rage {
@@ -49,14 +49,14 @@ bool FormatName(char* out, const char* pattern, const char* name, int number, ch
         escaped = false;
         switch (c) {
             case 's':
-                out += fiAsciiTokenizer_0030_g(out, "%s", name);
+                out += rage_sprintf(out, "%s", name);
                 break;
             case 'd':
-                out += fiAsciiTokenizer_0030_g(out, "%d", number);
+                out += rage_sprintf(out, "%d", number);
                 usesNumber = true;
                 break;
             case 'D':
-                out += fiAsciiTokenizer_0030_g(out, "%02d", number);
+                out += rage_sprintf(out, "%02d", number);
                 usesNumber = true;
                 break;
             case 'l':
@@ -69,7 +69,7 @@ bool FormatName(char* out, const char* pattern, const char* name, int number, ch
                 if (side == 0) {
                     return false;
                 }
-                out += fiAsciiTokenizer_0030_g(out, "%s", tolower(side) == 'l' ? "left" : "right");
+                out += rage_sprintf(out, "%s", tolower(side) == 'l' ? "left" : "right");
                 break;
             default:
                 *out++ = c;

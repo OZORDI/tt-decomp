@@ -25,7 +25,7 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);            
 void  Matrix_RotateLocalX(phMat44* matrix, float angle);                           // @ 0x820D05A0
 void  Matrix_GetEulers(const phMat44* matrix, float* outAngles);                   // @ 0x820D0658
 void  ph_MoveTowardTarget2D(void* position, const float* target, float speed, float timeStep);  // @ 0x820C9CF8
-bool  pongPlayer_99B0_g(float* value, float target, float rate, float timeStep);   // @ 0x820C99B0  moves a value towards a target
+bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0 (was pongPlayer_99B0_g)  moves a value towards a target
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
 
@@ -228,7 +228,7 @@ void pongBlendLookAtDriver::UpdateWeight(float speed, float outWeight, float inW
 
     const float before = m_upright;
     if (before != m_uprightTarget) {
-        pongPlayer_99B0_g(&m_upright, m_uprightTarget, 1.0f, g_cm_frameTime);
+        Float_Approach(&m_upright, m_uprightTarget, 1.0f, g_cm_frameTime);
         if (before > kPosesExchanged && m_upright <= kPosesExchanged) {
             m_usesCrouchedPoses = true;
         } else if (before < kPosesExchanged && m_upright >= kPosesExchanged) {

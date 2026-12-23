@@ -60,7 +60,7 @@ extern sysParam g_winningScore;                     // @ 0x825CB208  "winningsco
 extern sysParam g_gamesPerMatch;                    // @ 0x825CB21C  "gamespermatch"
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 extern void pongPlayer_Reset(pongPlayer* player, bool isFullReset);     // @ 0x8218BEE0
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);     // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 
 // Command line option "noplayerdraw": { name, value, ... }.
 extern const char* g_optionNoPlayerDraw[4];         // @ 0x825C9F28
@@ -89,7 +89,7 @@ int PlayerTargets(int slot) {
 
 /** Player that a message is about. */
 int GetPlayer(const pongMessage* message) {
-    return SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1);
+    return Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
 }
 
 /** Nothing is drawn, or the last picture is shown again. */

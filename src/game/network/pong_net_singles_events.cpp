@@ -127,7 +127,7 @@ void SinglesNetworkClient::SendWithAcknowledgement(PongNetMessage& message, void
 
 /** Sends the hit of a serve for the last time. Part of OnEvent. */
 void SinglesNetworkClient::SendFinalHit(int playerIndex) {
-    if (lbl_8261A3D0[playerIndex].m_hit.IsServe()) {
+    if (g_ballHitData[playerIndex].m_hit.IsServe()) {
         return;
     }
     m_sentHit.Set(NetworkIndex(playerIndex));
@@ -211,7 +211,7 @@ void SinglesNetworkClient::UseReceivedHit(int playerIndex) {
     const pongnet::PongBallHitDataStack& received = hits->m_receivedHits;
     const netBallHitData* hit =
         received.m_count != 0 ? &received.m_records[received.m_count - 1]->m_hit : nullptr;
-    gdBallPredictData_2A50_g(&lbl_8261A3D0[playerIndex], pongnet::GetNetworkTuning()->m_mergeTime, hit,
+    gdBallPredictData_2A50_g(&g_ballHitData[playerIndex], pongnet::GetNetworkTuning()->m_mergeTime, hit,
                              false);
 }
 

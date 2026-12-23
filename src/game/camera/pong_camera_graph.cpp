@@ -33,7 +33,7 @@ extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
 extern uint32_t g_phFrameIndex;          // @ 0x826065DC
-extern int32_t lbl_825C9A2C;             // @ 0x825C9A2C  network mode, -1 without a network
+extern int32_t g_gameLogicType;          // @ 0x825C9A2C  network mode, -1 without a network
 }
 
 extern void* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
@@ -44,8 +44,8 @@ extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
 extern void* g_pLevelDataManager;        // @ 0x8271A310  gdLevelDataManager
 extern void* g_pGameData;                // @ 0x825EAB28
 extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
-extern void* lbl_8260639C;               // @ 0x8260639C  gmLogic of the match
-extern float lbl_825CAEB8[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
+extern void* g_pGameLogic;               // @ 0x8260639C  gmLogic of the match
+extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 extern const char* g_optionNoReplayTimeWarp[4];  // @ 0x825CA9B4  "noreplaytimewarp"
 extern uint8_t lbl_82606419;             // @ 0x82606419  set once the shot that is over has been left
 extern const char* lbl_82606420;         // @ 0x82606420  the condition that was just used, or null
@@ -493,7 +493,7 @@ void pongCineCamMgr::StartInline() {
 
 /** pongCineCamMgr::UpdateState @ 0x82167180 | size: 0x3D4 */
 void pongCineCamMgr::UpdateState() {
-    const float time = lbl_825CAEB8[5];
+    const float time = g_frameTimer[5];
     pongCamGovernor* const pInline = m_pGovernors[kInlineGovernor];
 
     switch (m_state) {
@@ -532,8 +532,8 @@ void pongCineCamMgr::UpdateState() {
             UpdatePaddleHitCount(&pInline->m_query);
             if (m_request == kStop) {
                 m_request = kNoRequest;
-                if (lbl_825C9A2C == 0) {
-                    static_cast<gmLogicSinglesMatch*>(static_cast<gmLogic*>(lbl_8260639C))->PrepareServe();
+                if (g_gameLogicType == 0) {
+                    static_cast<gmLogicSinglesMatch*>(static_cast<gmLogic*>(g_pGameLogic))->PrepareServe();
                 }
                 m_state = kIdle;
             } else if (pInline->m_pRootState->IsAtFinalShot(pInline)) {
@@ -594,7 +594,7 @@ void pongCineCamMgr::FindReplayStart(float* pTime) {
     pongCamGovernor* const pGovernor = m_pGovernors[kReplayGovernor];
     const gdCameraDef* const pRoot = GetClipData()->FindDef("ReplayTestRoot");
     const gdPatternSet* const pPattern = FindPattern(pRoot->m_pEntryCondition);
-    EventQuery query = {*pTime, lbl_825CAEB8[2]};
+    EventQuery query = {*pTime, g_frameTimer[2]};
     if (pPattern->Test(&query, GetReplay()->m_pTimeline)) {
         *pTime = query.time;
         pGovernor->m_pRootState = pGovernor->m_ppStates[pRoot->m_index];

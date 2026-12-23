@@ -18,9 +18,9 @@ extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
 
 enum ScreenMessage {
-    MESSAGE_DIALOG_ENTERED = 0x803,
-    MESSAGE_DIALOG_LEFT = 0x804,
-    MESSAGE_CREDITS_ENTERED = 0x805,
-    MESSAGE_CREDITS_LEFT = 0x806,
+    msgGame_kEnterDialog = 0x803,
+    msgGame_kExitDialog = 0x804,
+    msgGame_kEnterCredits = 0x805,
+    msgGame_kExitCredits = 0x806,
 };
 const int kMessageTargetsUi = 0x40;

@@ -102,11 +102,11 @@ int32_t atSingleton_0F80_w(void* self) {
 }
 
 /**
- * atSingleton_vfn_0_AC78_1 @ 0x821CAC78 | size: 0x60 (vtable slot 0)
+ * gdTrainingSaveData_Destructor @ 0x821CAC78 (was atSingleton_vfn_0_AC78_1) | size: 0x60 (vtable slot 0)
  *
  * Destructor of an object with a second base class at +4. Returns `self`.
  */
-void* atSingleton_vfn_0_AC78_1(uint8_t* self, uint32_t flag) {
+void* gdTrainingSaveData_Destructor(uint8_t* self, uint32_t flag) {
     Field<uint32_t>(self, 4) = 0x8203CFF4;
     Field<uint32_t>(self, 4) = 0x82027B34;
     Field<uint32_t>(self, 0) = 0x820276C4;

@@ -20,13 +20,13 @@
 struct pongPlayerState;
 int pongBlender_D738(pongPlayerState* blender);  // @ 0x820CD738  whether the creature walks
 
-extern "C" int   SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
 extern void*       g_pPlayerMgr;                 // @ 0x82606430  MatchPlayerTable
 extern uint32_t    g_gameBallStatePtr;           // @ 0x8271A2F4  guest address of a pointer to the ball
-extern uint8_t     lbl_8261A3D0[];               // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern uint32_t    g_unk825CAEE0;                // @ 0x825CAEE0  number of the update
+extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
+extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
 extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
 extern const char* g_optionDebugHeadIk[4];       // @ 0x825C9FBC  [1] is the value
 extern const char* g_optionDebugHeadXy[4];       // @ 0x825C9FD0
@@ -83,7 +83,7 @@ const phMat44& GetHeadMatrix(const MatchPlayer* player) {
 }
 
 bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
-    return playerIndex == SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 0);
+    return playerIndex == Message_GetPlayerID(const_cast<pongMessage*>(message), 0);
 }
 
 /**
@@ -234,7 +234,7 @@ void LookAtWanderer::ChoosePointAround(phVec4* out, const phMat44* center, float
 
 /** LookAtReactions::Update @ 0x820D2AA0 | size: 0x2CC (was game_2AA0) */
 void LookAtReactions::Update(pongLookAtController* controller) {
-    if ((g_unk825CAEE0 & 1) == 0) {
+    if ((g_frameNumber & 1) == 0) {
         g_lookAtPointPlayer = static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % 2;
     }
 
@@ -362,8 +362,8 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case MESSAGE_SWING_ANTICIPATION:
         if (IsForPlayer(message, m_playerIndex)) {
-            const int hitter = SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1);
-            switch (reinterpret_cast<const netPlayerHitRecord*>(lbl_8261A3D0)[hitter].m_hit.m_unk88) {
+            const int hitter = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
+            switch (reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[hitter].m_hit.m_unk88) {
             case 2:   // forehand lunge
             case 3:   // forehand far lunge
             case 4:   // forehand slam

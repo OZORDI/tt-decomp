@@ -24,6 +24,6 @@ int GetPlayerID(void* message, uint32_t /*reportError*/) {
     return -1;
 }
 
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError) {
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError) {
     return GetPlayerID(message, reportError);
 }

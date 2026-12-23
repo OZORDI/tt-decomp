@@ -20,12 +20,12 @@ extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cam
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern "C" uint32_t g_grcDevicePtr;             // @ 0x8260637C  guest address: shadows and motion blur of players
-extern "C" const float g_identityMatrixRef[16]; // @ 0x825CB800
+extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
 
 extern void game_2E80(void* viewport);          // @ 0x82152E80  sends the matrices to the shader registers
-extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);   // @ 0x820F76F8  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);   // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 namespace {
 
@@ -51,7 +51,7 @@ void SetFullScreenViewport() {
     camera->UpdateScreenMatrix();
     camera->SetWindow(0, 0, camera->m_width, camera->m_height);
 
-    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
 }
 
@@ -147,12 +147,12 @@ void hudFlashBase::Draw(int) {
     grcState_FlushIfNeeded();
 
     if (isAntialiased && background != nullptr) {
-        hudFlashBase_76F8_g(0, 0, const_cast<grcTexture*>(background));
+        grcState_SetTexture(0, 0, const_cast<grcTexture*>(background));
         const uint32_t level = static_cast<uint8_t>(static_cast<int32_t>(m_backgroundBrightness * 255.0f));
         const grcColor32 color = {0xFF000000 | level << 16 | level << 8 | level};
         const int height = background->GetHeight();
         grcBlit(0, 0, g_screenWidth, g_screenHeight, 1.0f, 0, 0, background->GetWidth(), height, color);
-        hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+        grcState_SetTexture(0, 0, g_pNoneTexture);
     }
 
     grcSetState(grcsDepthFunc, grccfLessEqual);

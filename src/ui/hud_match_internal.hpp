@@ -25,10 +25,10 @@
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
 
-extern "C" uint8_t lbl_825DEE1C[];          // type descriptor of LogicNetworkClient
-extern "C" uint8_t lbl_825DEE40[];          // type descriptor of SpectatorNetworkClient
+extern "C" uint8_t g_logicNetworkClientTypeDescriptor[];  // type descriptor of LogicNetworkClient
+extern "C" uint8_t g_spectatorNetworkClientTypeDescriptor[];  // type descriptor of SpectatorNetworkClient
 extern void* g_pMatchData;                  // @ 0x825EAB2C  the MatchScore
-extern "C" int32_t lbl_825C9A2C;            // @ 0x825C9A2C  a gameLogicType
+extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern "C" float g_cm_unwarpedFrameTime;    // @ 0x825CAF0C
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern bool CheckButtonPressed(void* record);       // @ 0x821DFFF8  only on the frame a button goes down
@@ -104,7 +104,7 @@ template <uint32_t kSize> void CopyCharacterName(int character, char (&name)[kSi
 /** The client of somebody who watches. Null when he plays. */
 inline SpectatorNetworkClient* GetSpectatorClient() {
     return static_cast<SpectatorNetworkClient*>(
-        rlEvent_Init(pongnet::PongNet::Get()->GetClient(), 0, lbl_825DEE1C, lbl_825DEE40, 0));
+        rage_DynamicCast(pongnet::PongNet::Get()->GetClient(), 0, g_logicNetworkClientTypeDescriptor, g_spectatorNetworkClientTypeDescriptor, 0));
 }
 
 /** Name of somebody in the list of players, also if he has left. Null for others. */

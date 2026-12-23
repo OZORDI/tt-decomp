@@ -11,7 +11,7 @@ extern "C" uint8_t lbl_8260660D;            // @ 0x8260660D
 extern "C" void* g_pNoneTexture;            // @ 0x825EBA20  used where a texture is missing
 
 // Sets a texture and marks it as changed when it differs from the one in use. @ 0x820F76F8
-extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);
 
 namespace {
 
@@ -33,7 +33,7 @@ void* textureFactory_CallSlot2(void* argument) {
 
 /** cmOperatorCtor_C298_2h @ 0x822EC298 | size: 0x20 */
 void SetFirstTexture(void* texture) {
-    hudFlashBase_76F8_g(0, 0, texture != nullptr ? texture : g_pNoneTexture);
+    grcState_SetTexture(0, 0, texture != nullptr ? texture : g_pNoneTexture);
 }
 
 /** cmOperatorCtor_C3F0_2h @ 0x822EC3F0 | size: 0x28 */

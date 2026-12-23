@@ -16,7 +16,7 @@
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
 extern uint32_t g_pReplayMgr;            // @ 0x8271A2EC  guest address of the game data block
 extern void*    g_locomotionAnimInstance;  // @ 0x8271A378
-extern float    lbl_825CAEB8[];          // @ 0x825CAEB8  frame timer; [2] is the step in seconds
+extern float    g_frameTimer[];          // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 
 namespace {
 
@@ -98,9 +98,9 @@ float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
 /** ClipPlayer::Advance @ 0x820C28B0 | size: 0xD0 */
 void ClipPlayer::Advance() {
     const PlaybackSpeed* settings = GuestPtr<PlaybackSpeed>(g_pReplayMgr + kPlaybackSpeedOffset);
-    const float scale = settings->m_isScaled == 1 ? util_CBD0(GuestPtr<void>(g_pReplayMgr)) : 1.0f;
+    const float scale = settings->m_isScaled == 1 ? gdGameData_GetPlaybackSpeed(GuestPtr<void>(g_pReplayMgr)) : 1.0f;
     const float duration = m_clip->m_duration;
-    const float step = duration > 0.0f ? lbl_825CAEB8[2] / duration : 0.0f;
+    const float step = duration > 0.0f ? g_frameTimer[2] / duration : 0.0f;
 
     m_phase += m_rate * step * scale;
     if (m_phase >= 1.0f) {
@@ -109,12 +109,12 @@ void ClipPlayer::Advance() {
 }
 
 /**
- * util_CBD0 @ 0x821CCBD0 | size: 0x1A4
+ * gdGameData_GetPlaybackSpeed @ 0x821CCBD0 (was util_CBD0) | size: 0x1A4
  *
  * While the curve runs, values up to one half blend from normal speed to
  * m_speed, and larger ones from m_speed down to zero.
  */
-float util_CBD0(const void* gameData) {
+float gdGameData_GetPlaybackSpeed(const void* gameData) {
     const PlaybackSpeed* settings = (const PlaybackSpeed*)((const uint8_t*)gameData + kPlaybackSpeedOffset);
 
     float speed = settings->m_speed;

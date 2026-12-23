@@ -21,15 +21,15 @@
 struct phArchetypeRef;  // an archetype
 
 extern void*       g_phSimulatorPtr;        // @ 0x825F5BD0
-extern void*       lbl_826065E4;            // @ 0x826065E4  the physics level
-extern uint8_t lbl_825D2C78[];  // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t lbl_825D2C94[];  // @ 0x825D2C94  rage::phBoundComposite
+extern void*       g_pPhLevel;              // @ 0x826065E4  the physics level
+extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
+extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 extern uint8_t lbl_825D4520[];  // @ 0x825D4520  rage::phInstBehavior
 extern uint8_t lbl_825D4544[];  // @ 0x825D4544  rage::phRope
-extern const float g_identityMatrixRef[16];  // @ 0x825CB800
+extern const float g_identityMatrix[16];     // @ 0x825CB800
 
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                                    // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                                    // @ 0x82430978  __RTDynamicCast
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 struct AnimSkeletonData;
 int   AnimSkeletonData_Release(AnimSkeletonData* data);                 // @ 0x82126A90
@@ -38,7 +38,7 @@ void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8
 void  phBoundComposite_CalculateCentroid(void* self);                   // @ 0x8228F250
 void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
                                   const phVec4* inertias);              // @ 0x8228EF10
-extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // recomputes the extents @ 0x8228E828
+extern "C" void phBoundComposite_UpdateExtents(void* bound, unsigned int flags);  // recomputes the extents @ 0x8228E828 (was pongCreatureInst_E828_v12)
 
 // Not decompiled yet; the names are those of the symbol list.
 float pongCreatureInst_1328_2hr(void* inst, float unk, int unk2, void* const* camera, int unk3);  // @ 0x82121328
@@ -111,7 +111,7 @@ void RemoveUnusedLinks(const fragState& state, int childCount) {
         }
         void* bound = PointerAt(PointerAt(phGuestPtr(collider->m_pInstance), 4), 0xC);
         const phBoundCompositeLayout* composite =
-            static_cast<const phBoundCompositeLayout*>(rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0));
+            static_cast<const phBoundCompositeLayout*>(rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0));
         const int partCount = composite->m_childCount;
         for (int i = 0; i < partCount; i++) {
             int32_t& linkOfPart = collider->m_componentLink[i];
@@ -380,7 +380,7 @@ void fragCacheEntry::Release() {
             }
             inst = phGuestPtr<fragInstLayout>(m_pInst);
             if (oldRadius != BoundRadius(inst)) {
-                static_cast<phLevelNew*>(lbl_826065E4)->UpdateRadius(inst->m_levelIndex, oldRadius);
+                static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
             }
             phGuestVCall<kAfterReset>(phGuestPtr(m_pInst));
         }
@@ -453,7 +453,7 @@ void fragCacheEntry::SetMass(float mass) {
         phBoundComposite_CalculateCentreOfGravity(phGuestPtr(m_pBound));
     }
     phBoundComposite_CalculateCentroid(phGuestPtr(m_pBound));
-    pongCreatureInst_E828_v12(phGuestPtr(m_pBound), 0);
+    phBoundComposite_UpdateExtents(phGuestPtr(m_pBound), 0);
 
     inst = phGuestPtr<const fragInstLayout>(m_pInst);
     if (inst->m_levelIndex != kNotInLevel) {
@@ -496,7 +496,7 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
     }
     if (m_state.m_pRope != 0) {
         phRopeLayout* rope =
-            static_cast<phRopeLayout*>(rlEvent_Init(phGuestPtr(m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
+            static_cast<phRopeLayout*>(rage_DynamicCast(phGuestPtr(m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
         for (int i = type->m_childCount - 1; i > 0; i--) {
             const int32_t edge = phGuestPtr<const int32_t>(rope->m_pEdgeOfPart)[i];
             if (m_state.IsMissing(i) && edge != -1) {

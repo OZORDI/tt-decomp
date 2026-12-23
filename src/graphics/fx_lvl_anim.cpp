@@ -62,7 +62,7 @@ fxLvlAnim::~fxLvlAnim() {
 
 /** fxLvlAnim::Update @ 0x8237F3E0 | size: 0x150 (was atSingleton_F3E0_h) */
 void fxLvlAnim::Update() {
-    const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? util_CBD0(g_pReplayMgr) : 1.0f;
+    const float speed = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdGameData_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
 
     if (m_state == kPausing) {
         m_timeToWait -= g_cm_frameTime * speed;

@@ -17,7 +17,7 @@ void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, e
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
-extern uint32_t g_unk825CAEE0;                // @ 0x825CAEE0 — number of the frame
+extern uint32_t g_frameNumber;                // @ 0x825CAEE0 — number of the frame
 
 }
 
@@ -202,7 +202,7 @@ void NetPeerTiming::Update(float frameLength) {
             m_lastDroppedFrame = kNoFrame;
             m_nextDroppedFrame = kNoFrame;
         } else if (m_nextDroppedFrame == kNoFrame) {
-            const auto frame = static_cast<int32_t>(g_unk825CAEE0);
+            const auto frame = static_cast<int32_t>(g_frameNumber);
             const bool wait = frames <= kManyFrames && frame == m_lastDroppedFrame + 1;
             m_nextDroppedFrame = wait ? frame + 1 : frame;
         }
@@ -216,7 +216,7 @@ void NetPeerTiming::DropFrame() {
     constexpr int kShortestSleep = 2;
 
     sysThread_WaitTimeout(m_hEvent, kInfinite);
-    if (m_isEnabled && m_nextDroppedFrame == static_cast<int32_t>(g_unk825CAEE0)) {
+    if (m_isEnabled && m_nextDroppedFrame == static_cast<int32_t>(g_frameNumber)) {
         m_lastDroppedFrame = m_nextDroppedFrame;
         m_nextDroppedFrame = kNoFrame;
         if (m_framesAhead > 0) {

@@ -168,7 +168,7 @@ void pongDialogState::Init() {
 
 /** pongDialogState::onEnterState @ 0x8230CDD0 | size: 0xFC */
 void pongDialogState::onEnterState(int previousState) {
-    SendContextMessage(MESSAGE_DIALOG_ENTERED, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame_kEnterDialog, kMessageTargetsUi, 0, 0);
 
     m_bWasDialogOpen = IsDialogOpen();
     if (!m_bWasDialogOpen) {
@@ -195,7 +195,7 @@ void pongDialogState::onEnterState(int previousState) {
 
 /** pongDialogState::onExitState @ 0x8230CED0 | size: 0xB4 */
 void pongDialogState::onExitState(int nextState) {
-    SendContextMessage(MESSAGE_DIALOG_LEFT, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame_kExitDialog, kMessageTargetsUi, 0, 0);
 
     if (!m_bWasDialogOpen) {
         IsDialogOpen() = 0;

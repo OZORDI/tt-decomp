@@ -24,7 +24,7 @@ extern float g_audRealFrameTime;    // @ 0x825CAF0C  seconds, not changed by slo
 }
 extern float g_gameTime;            // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
-void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
+void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 sysParam PARAM_nodof("nodof");          // @ 0x825CA360
 sysParam PARAM_fastdof("fastdof");      // @ 0x825CA374  not used
@@ -592,14 +592,14 @@ void pongPostEffects::DrawOnTarget(grcRenderTarget* pTarget, float focus, float 
         grcClear(true, kBlack, false, 1.0f, 0);
         if (border > 0) {
             // The first and the last lines become transparent.
-            hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+            grcState_SetTexture(0, 0, g_pNoneTexture);
             const grcColor32 transparent = {0x00FFFFFF};
             grcBlit(0, 0, pTarget->GetWidth(), border, 1.0f, 0, 0, 1, 1, transparent);
             const int bottom = pTarget->GetHeight();
             const int right = pTarget->GetWidth();
             grcBlit(0, pTarget->GetHeight() - border, right, bottom, 1.0f, 0, 0, 1, 1, transparent);
         }
-        hudFlashBase_76F8_g(0, 0, pPicture);
+        grcState_SetTexture(0, 0, pPicture);
         grcSetState(grcsColorWrite, kColorChannels);
         const int pictureHeight = pPicture->GetHeight();
         const int pictureWidth = pPicture->GetWidth();
@@ -609,7 +609,7 @@ void pongPostEffects::DrawOnTarget(grcRenderTarget* pTarget, float focus, float 
         grcSetState(grcsColorWrite, kAllChannels);
         grcSetState(grcsAlphaBlend, 1);
         grcSetState(grcsBlendSet, grcbsNormal);
-        hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+        grcState_SetTexture(0, 0, g_pNoneTexture);
     }
 
     grcSetState(grcsAlphaBlend, 1);
@@ -689,7 +689,7 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
         if (border > 0) {
             grcSetState(grcsDepthWrite, 1);
             grcSetState(grcsDepthFunc, grccfAlways);
-            hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+            grcState_SetTexture(0, 0, g_pNoneTexture);
             grcBlit(0, 0, pTarget->GetWidth(), border, 1.0f, 0, 0, 0, 0, {kBlack});
             const int bottom = pTarget->GetHeight();
             const int right = pTarget->GetWidth();

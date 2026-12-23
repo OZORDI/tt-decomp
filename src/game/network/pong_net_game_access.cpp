@@ -24,8 +24,8 @@ extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
 extern void* g_pBallPredictManager;           // @ 0x8271A2F8 — pongLerpCorrection
 
-extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
-extern void*   lbl_8260639C;                  // @ 0x8260639C
+extern int32_t g_gameLogicType;               // @ 0x825C9A2C
+extern void*   g_pGameLogic;                  // @ 0x8260639C
 }
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
@@ -140,11 +140,11 @@ NetBallHitManager* GetBallHitManager() {
 }
 
 int GetNetworkMode() {
-    return lbl_825C9A2C;
+    return g_gameLogicType;
 }
 
 void* GetNetworkCoordinator() {
-    return lbl_8260639C;
+    return g_pGameLogic;
 }
 
 /** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
@@ -184,7 +184,7 @@ pongPlayer* GetPlayer(int playerIndex) {
 }
 
 netPlayerHitRecord& PlayerHitRecord(void* player) {
-    return lbl_8261A3D0[PlayerIndex(player)];
+    return g_ballHitData[PlayerIndex(player)];
 }
 
 const float* PlayerPosition(void* player) {

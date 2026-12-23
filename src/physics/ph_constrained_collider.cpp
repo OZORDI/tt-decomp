@@ -25,7 +25,7 @@ void Matrix_RotateLocalZ(phMat44* matrix, float angle);     // @ 0x82175D88
 
 extern "C" void rage_free(void* block);                     // @ 0x820C00C0
 
-extern float g_unk825CBCE0[];                               // @ 0x825CBCE0  gravity vector
+extern float g_gravity[];                                   // @ 0x825CBCE0  gravity vector
 
 namespace rage {
 
@@ -638,7 +638,7 @@ void phConstrainedCollider::MoveInstance() {
 
 /** phConstrainedCollider::ApplyLevelGravity @ 0x822DCE68 | size: 0x124 | slot 22 — acts at m_gravityPoint */
 void phConstrainedCollider::ApplyLevelGravity() {
-    alignas(16) phVec4 force = {g_unk825CBCE0[0], g_unk825CBCE0[1], g_unk825CBCE0[2], g_unk825CBCE0[3]};
+    alignas(16) phVec4 force = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
     const float factor = phGuestVCall<12, float>(PointerAt(phGuestPtr(m_pInstance), 4));
     force = force * (m_mass * factor);
     alignas(16) phVec4 point = phTransformPoint(m_matrix, m_gravityPoint);

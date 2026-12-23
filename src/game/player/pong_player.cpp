@@ -35,12 +35,12 @@ extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 extern void pongPlayer_Destruct(pongPlayer* player);                        // @ 0x8218B410
 extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
 extern void phBoundCapsule_A080_g(void* physicsBound);                      // @ 0x820CA080
-extern void pongLerpQueue_3410_g(void* queue);                              // @ 0x821D3410
+extern void pongLerpQueue_BlendToTarget(void* queue);                       // @ 0x821D3410 (was pongLerpQueue_3410_g)
 extern void pongCreature_59C0_g(void* creature);                            // @ 0x820C59C0
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 extern void* g_pMatchData;                                                  // @ 0x825EAB2C
-extern void* lbl_8260639C;                                                  // @ 0x8260639C  network coordinator
-extern int32_t g_unk825C9A2C;                                               // @ 0x825C9A2C
+extern void* g_pGameLogic;                                                  // @ 0x8260639C  network coordinator
+extern int32_t g_gameLogicType;                                             // @ 0x825C9A2C
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
@@ -120,7 +120,7 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
 }
 
 /**
- * pongPlayer_BF18_g @ 0x820CBF18 | size: 0x3A4
+ * pongPlayerState_StartSwing @ 0x820CBF18 (was pongPlayer_BF18_g) | size: 0x3A4
  *
  * Picks the swing to play and stores the outcome at player state +0xAC, which
  * is also the return value:
@@ -134,8 +134,8 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
  * Bit 0x10 of the flags chooses the side, bits 0x2 and 0x4 the kind. When the
  * swing of that kind is not ready, the kind-0 swing of the same side is tried.
  */
-int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
-                          float strength, bool reselect) {
+int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags,
+                                   float strength, bool reselect) {
     if (reselect)
         state->m_swingSelectResult = 1;
 
@@ -192,8 +192,8 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
  *
  * Finds the swing target, selects a swing and acts on the result.
  *
- * @param swingFlags   passed to pongPlayer_BF18_g
- * @param reselect     passed to pongPlayer_BF18_g
+ * @param swingFlags   passed to pongPlayerState_StartSwing
+ * @param reselect     passed to pongPlayerState_StartSwing
  * @param cancelFirst  cancel the current swing before anything else
  * @param pTargetVec   explicit target; when null the target comes from the
  *                     swing data, or from the racket position while the input
@@ -201,7 +201,7 @@ int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
  */
 void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
                                       bool cancelFirst, const vec3* pTargetVec) {
-    pongLerpQueue_3410_g(g_pBallPredictManager);
+    pongLerpQueue_BlendToTarget(g_pBallPredictManager);
     if (cancelFirst)
         m_pPlayerState->CancelSwing();
 
@@ -216,9 +216,9 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
         pongPlayer_GetRacketPosition(&target, m_pPhysicsBound);
     }
 
-    game_D468(m_pPlayerState, &target);
+    pongPlayerState_SetSwingTarget(m_pPlayerState, &target);
 
-    switch (pongPlayer_BF18_g(m_pPlayerState, swingFlags, strength, reselect)) {
+    switch (pongPlayerState_StartSwing(m_pPlayerState, swingFlags, strength, reselect)) {
     case 0:
         if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
             pongSwingData* swingData = m_pPlayerState->m_pSwingData;
@@ -379,17 +379,17 @@ void pongPlayer::UpdateOpponentBoundTransform() {
 /**
  * pongPlayer_IsServing @ 0x8218C690 | size: 0x118 (was game_C690)
  *
- * In mode 1 of g_unk825C9A2C only slot 0 serves, and only while the word +0x54
+ * In mode 1 of g_gameLogicType only slot 0 serves, and only while the word +0x54
  * of the network coordinator is 1 or 2. Otherwise the match data tell. (In mode
  * 2 the original also casts the coordinator and does not use the result.)
  */
 bool pongPlayer_IsServing(const pongPlayer* player) {
-    switch (g_unk825C9A2C) {
+    switch (g_gameLogicType) {
     case 0:
     case 2:
         return FieldAt<int32_t>(g_pMatchData, 0x128) == player->m_inputSlotIdx;
     case 1: {
-        const int32_t unk54 = FieldAt<int32_t>(lbl_8260639C, 0x54);
+        const int32_t unk54 = FieldAt<int32_t>(g_pGameLogic, 0x54);
         return player->m_inputSlotIdx == 0 && (unk54 == 1 || unk54 == 2);
     }
     default:

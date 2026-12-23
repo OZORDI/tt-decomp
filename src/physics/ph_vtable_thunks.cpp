@@ -257,45 +257,45 @@ void ph_vt5A60_20_Thunk(void* thisPtr) {
 }
 
 // ph_vt5A60_22_68D0 @ 0x824668D0 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A60_57_6858
+// Adjusts this by -16, tail-calls XAudioXmaVoice_SubmitPacket
 int32_t ph_vt5A60_22_Thunk(void* thisPtr, const uint32_t* packet, uint32_t flags) {
-    return ph_vt5A60_57_6858(SubObject(thisPtr, -16), packet, flags);
+    return XAudioXmaVoice_SubmitPacket(SubObject(thisPtr, -16), packet, flags);
 }
 
 // ph_vt5A60_23_7230 @ 0x82467230 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A60_58_6EE8
+// Adjusts this by -16, tail-calls XAudioXmaVoice_Flush
 int32_t ph_vt5A60_23_Thunk(void* thisPtr) {
-    return ph_vt5A60_58_6EE8(SubObject(thisPtr, -16));
+    return XAudioXmaVoice_Flush(SubObject(thisPtr, -16));
 }
 
 // ph_vt5A60_32_7238 @ 0x82467238 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A8C_63_6A50
+// Adjusts this by -16, tail-calls XAudioXmaVoice_SetFormat
 int32_t ph_vt5A60_32_Thunk(void* thisPtr, const uint32_t* format, uint8_t value) {
-    return ph_vt5A8C_63_6A50(SubObject(thisPtr, -16), format, value);
+    return XAudioXmaVoice_SetFormat(SubObject(thisPtr, -16), format, value);
 }
 
 // ph_vt5A60_34_7240 @ 0x82467240 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A7C_63_6A98
+// Adjusts this by -16, tail-calls XAudioXmaVoice_SetVolume
 int32_t ph_vt5A60_34_Thunk(void* thisPtr, float volume) {
-    return ph_vt5A7C_63_6A98(SubObject(thisPtr, -16), volume);
+    return XAudioXmaVoice_SetVolume(SubObject(thisPtr, -16), volume);
 }
 
 // ph_vt5A60_36_7248 @ 0x82467248 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A84_63_6B90
+// Adjusts this by -16, tail-calls XAudioXmaVoice_SetPitch
 int32_t ph_vt5A60_36_Thunk(void* thisPtr, float pitch) {
-    return ph_vt5A84_63_6B90(SubObject(thisPtr, -16), pitch);
+    return XAudioXmaVoice_SetPitch(SubObject(thisPtr, -16), pitch);
 }
 
 // ph_vt5A60_28_7C18 @ 0x82467C18 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A60_60_7870
+// Adjusts this by -16, tail-calls XAudioXmaVoice_Start
 int32_t ph_vt5A60_28_Thunk(void* thisPtr) {
-    return ph_vt5A60_60_7870(SubObject(thisPtr, -16));
+    return XAudioXmaVoice_Start(SubObject(thisPtr, -16));
 }
 
 // ph_vt5A60_29_7C20 @ 0x82467C20 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A60_61_7A38
+// Adjusts this by -16, tail-calls XAudioXmaVoice_Stop
 int32_t ph_vt5A60_29_Thunk(void* thisPtr, uint32_t flags) {
-    return ph_vt5A60_61_7A38(SubObject(thisPtr, -16), flags);
+    return XAudioXmaVoice_Stop(SubObject(thisPtr, -16), flags);
 }
 
 // ph_vt5A60_59_89A0 @ 0x824689A0 | size: 0x10
@@ -306,15 +306,15 @@ int ph_vt5A60_59_GetByte168(void* thisPtr, uint8_t* out) {
 }
 
 // ph_vt5A60_53_8A38 @ 0x82468A38 | size: 0x8
-// Adjusts this by +4, tail-calls ph_vt57D8_28_FD08
+// Adjusts this by +4, tail-calls XAudioVoice_GetParameter
 int32_t ph_vt5A60_53_Thunk(void* thisPtr, uint8_t group, uint8_t parameter, void* data) {
-    return ph_vt57D8_28_FD08(SubObject(thisPtr, 4), group, parameter, data);
+    return XAudioVoice_GetParameter(SubObject(thisPtr, 4), group, parameter, data);
 }
 
 // ph_vt5A60_54_8A40 @ 0x82468A40 | size: 0x8
-// Adjusts this by +4, tail-calls ph_vt57D8_29_FDD0
+// Adjusts this by +4, tail-calls XAudioVoice_SetParameter
 int32_t ph_vt5A60_54_Thunk(void* thisPtr, uint8_t group, uint8_t parameter, void* data) {
-    return ph_vt57D8_29_FDD0(SubObject(thisPtr, 4), group, parameter, data);
+    return XAudioVoice_SetParameter(SubObject(thisPtr, 4), group, parameter, data);
 }
 
 // ph_vt5A60_47_8CD8 @ 0x82468CD8 | size: 0x8
@@ -336,15 +336,15 @@ int32_t ph_vt5A60_49_Thunk(void* thisPtr, uint8_t group, uint8_t parameter, void
 }
 
 // ph_vt5A60_24_8D00 @ 0x82468D00 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A68_63_68D8
+// Adjusts this by -16, tail-calls XAudioXmaVoice_GetLoopCount
 int32_t ph_vt5A60_24_Thunk(void* thisPtr, uint32_t* loopCount) {
-    return ph_vt5A68_63_68D8(SubObject(thisPtr, -16), loopCount);
+    return XAudioXmaVoice_GetLoopCount(SubObject(thisPtr, -16), loopCount);
 }
 
 // ph_vt5A60_25_8D08 @ 0x82468D08 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A6C_63_6930
+// Adjusts this by -16, tail-calls XAudioXmaVoice_SetLoopCount
 int32_t ph_vt5A60_25_Thunk(void* thisPtr, uint32_t loopCount) {
-    return ph_vt5A6C_63_6930(SubObject(thisPtr, -16), loopCount);
+    return XAudioXmaVoice_SetLoopCount(SubObject(thisPtr, -16), loopCount);
 }
 
 // ph_vt5A60_26_8D10 @ 0x82468D10 | size: 0x8
@@ -360,9 +360,9 @@ int32_t ph_vt5A60_27_Thunk(void* thisPtr, uint8_t* out) {
 }
 
 // ph_vt5A60_31_8D20 @ 0x82468D20 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A88_63_69D8
+// Adjusts this by -16, tail-calls XAudioXmaVoice_GetFormat
 int32_t ph_vt5A60_31_Thunk(void* thisPtr, uint32_t* format, uint8_t* value) {
-    return ph_vt5A88_63_69D8(SubObject(thisPtr, -16), format, value);
+    return XAudioXmaVoice_GetFormat(SubObject(thisPtr, -16), format, value);
 }
 
 // ph_vt5A60_33_8D30 @ 0x82468D30 | size: 0x8
@@ -378,9 +378,9 @@ int32_t ph_vt5A60_35_Thunk(void* thisPtr, float* out) {
 }
 
 // ph_vt5A60_30_9098 @ 0x82469098 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5A60_62_8F80
+// Adjusts this by -16, tail-calls XAudioXmaVoice_Discontinuity
 int32_t ph_vt5A60_30_Thunk(void* thisPtr) {
-    return ph_vt5A60_62_8F80(SubObject(thisPtr, -16));
+    return XAudioXmaVoice_Discontinuity(SubObject(thisPtr, -16));
 }
 
 // =============================================================================
@@ -426,45 +426,45 @@ void ph_vt5B98_0_Thunk(void* thisPtr) {
 }
 
 // ph_vt5B98_37_8990 @ 0x82468990 | size: 0x8
-// Adjusts this by +16, tail-calls ph_vt57D8_2_6378
+// Adjusts this by +16, tail-calls XAudioVoice_SubmitPacket
 int32_t ph_vt5B98_37_Thunk(void* thisPtr, const uint32_t* packet, uint32_t flags) {
-    return ph_vt57D8_2_6378(SubObject(thisPtr, 16), packet, flags);
+    return XAudioVoice_SubmitPacket(SubObject(thisPtr, 16), packet, flags);
 }
 
 // ph_vt5B98_38_8998 @ 0x82468998 | size: 0x8
-// Adjusts this by +16, tail-calls ph_vt57D8_3_61E0
+// Adjusts this by +16, tail-calls XAudioVoice_Flush
 int32_t ph_vt5B98_38_Thunk(void* thisPtr) {
-    return ph_vt57D8_3_61E0(SubObject(thisPtr, 16));
+    return XAudioVoice_Flush(SubObject(thisPtr, 16));
 }
 
 // ph_vt5B98_12_8D28 @ 0x82468D28 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5B98_54_8AA0
+// Adjusts this by -16, tail-calls XAudioPcmVoice_SetFormat
 int32_t ph_vt5B98_12_Thunk(void* thisPtr, const uint32_t* format, uint8_t value) {
-    return ph_vt5B98_54_8AA0(SubObject(thisPtr, -16), format, value);
+    return XAudioPcmVoice_SetFormat(SubObject(thisPtr, -16), format, value);
 }
 
 // ph_vt5B98_14_8D38 @ 0x82468D38 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5B98_50_8B00
+// Adjusts this by -16, tail-calls XAudioPcmVoice_SetVolume
 int32_t ph_vt5B98_14_Thunk(void* thisPtr, float volume) {
-    return ph_vt5B98_50_8B00(SubObject(thisPtr, -16), volume);
+    return XAudioPcmVoice_SetVolume(SubObject(thisPtr, -16), volume);
 }
 
 // ph_vt5B98_16_8D48 @ 0x82468D48 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5B98_52_8BC0
+// Adjusts this by -16, tail-calls XAudioPcmVoice_SetPitch
 int32_t ph_vt5B98_16_Thunk(void* thisPtr, float pitch) {
-    return ph_vt5B98_52_8BC0(SubObject(thisPtr, -16), pitch);
+    return XAudioPcmVoice_SetPitch(SubObject(thisPtr, -16), pitch);
 }
 
 // ph_vt5B98_8_9088 @ 0x82469088 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5B98_40_8D50
+// Adjusts this by -16, tail-calls XAudioPcmVoice_Start
 int32_t ph_vt5B98_8_Thunk(void* thisPtr) {
-    return ph_vt5B98_40_8D50(SubObject(thisPtr, -16));
+    return XAudioPcmVoice_Start(SubObject(thisPtr, -16));
 }
 
 // ph_vt5B98_9_9090 @ 0x82469090 | size: 0x8
-// Adjusts this by -16, tail-calls ph_vt5B98_41_8E50
+// Adjusts this by -16, tail-calls XAudioPcmVoice_Stop
 int32_t ph_vt5B98_9_Thunk(void* thisPtr, uint32_t flags) {
-    return ph_vt5B98_41_8E50(SubObject(thisPtr, -16), flags);
+    return XAudioPcmVoice_Stop(SubObject(thisPtr, -16), flags);
 }
 
 // ph_vt5B98_43_89D0 @ 0x824689D0 | size: 0x1C

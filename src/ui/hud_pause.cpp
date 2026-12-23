@@ -24,7 +24,7 @@
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchScore
 extern "C" float g_cm_frameTime;                // @ 0x825CAEC0
-extern "C" int32_t lbl_825C9A2C;                // @ 0x825C9A2C  2 while a match is watched
+extern "C" int32_t g_gameLogicType;             // @ 0x825C9A2C  2 while a match is watched
 extern const char* g_optionForceSpectator[4];   // @ 0x825D1768  the option "forcespectator"; +0x04 is its value
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -54,7 +54,7 @@ enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 }
 enum DialogAnswer { ANSWER_NEXT = 1, ANSWER_PREVIOUS = 3 };
 
 bool IsWatching() {
-    return lbl_825C9A2C == 2 || g_optionForceSpectator[1] != nullptr;
+    return g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr;
 }
 
 const char* GetQuitMessage() {

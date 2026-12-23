@@ -4,7 +4,7 @@
  */
 #include "game/drill/drill_internal.hpp"
 
-extern bool game_4648(const void* player);     // @ 0x82194648  true while the player charges a shot; not decompiled
+extern bool pongPlayer_IsChargingShot(const void* player);  // @ 0x82194648 (was game_4648)  true while the player charges a shot; not decompiled
 
 namespace {
 
@@ -52,7 +52,7 @@ void pongDrillCharging::Update(float seconds) {
     m_timeLeft = previousTime - seconds;
     for (const float mark : kCountdown) {
         if (previousTime > mark && m_timeLeft <= mark) {
-            SendDrillMessage(MESSAGE_COUNTDOWN);
+            SendDrillMessage(msgAudio_kTimerBeep);
             break;
         }
     }
@@ -63,7 +63,7 @@ void pongDrillCharging::Update(float seconds) {
     }
 
     const drillPlayerView* const player = ActivePlayer();
-    if (!IsFocusHit(LastHit(player->m_playerIndex)) && game_4648(player)) {
+    if (!IsFocusHit(LastHit(player->m_playerIndex)) && pongPlayer_IsChargingShot(player)) {
         m_pendingCharge = m_pChargingConfig->m_chargePerFrame + m_pendingCharge;
     }
 
@@ -95,7 +95,7 @@ bool pongDrillCharging::IsFinished(uint8_t* pPassed) {
  * A miss also takes back what was charged for the shot.
  */
 void pongDrillCharging::Process(const uint16_t* pEvent) {
-    if (*pEvent == EVENT_SHOW_TRIES) {
+    if (*pEvent == msgGame_kRobotShotBall) {
         return;
     }
     const bool wasMissReported = m_isMissReported;
@@ -139,9 +139,9 @@ void pongDrillCharging::IncreaseNumSuccesses(int count) {
 
     const bool reachedFullCharge = previousFullCharges < m_fullCharges;
     if (reachedFullCharge) {
-        PostGameMessagef(MESSAGE_FULL_CHARGE, kSendNow | 1, "i", 0);
+        PostGameMessagef(msgPlyr_kFocusMeterCharged, kSendNow | 1, "i", 0);
     }
-    PostGameMessagef(MESSAGE_SUCCESS, kSendNow, "i", reachedFullCharge ? 0 : 1);
+    PostGameMessagef(msgTraining_kTrySuccessful, kSendNow, "i", reachedFullCharge ? 0 : 1);
 }
 
 /** pongDrillCharging::UpdateRating @ 0x8210FED8 | size: 0x184 */

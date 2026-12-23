@@ -21,7 +21,7 @@ extern "C" char* rage_strDuplicate(const char* text);                       // @
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* pColor, const float* pRgba);   // @ 0x8223F840
 void Vector_RotateY(float* vector, float angle);                            // @ 0x8223AB70
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);   // @ 0x822E5908
-void hudFlashBase_76F8_g(int group, int stage, void* pTexture);             // @ 0x820F76F8  selects a texture
+void grcState_SetTexture(int group, int stage, void* pTexture);             // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 extern "C" void* g_pNoneTexture;            // @ 0x825EBA20
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
 
@@ -248,7 +248,7 @@ void gmPracticeTarget::Draw(int /*bucket*/) {
     Vector_RotateY(&axisX.x, m_angle);
     Vector_RotateY(&axisZ.x, m_angle);
     grcState_SetDefaults();
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
     g_grcImmediateColor = color;
     grcDrawCircle(radius, center, axisX, axisZ);
     axisX = axisX * radius;

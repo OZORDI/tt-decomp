@@ -19,7 +19,7 @@ extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallP
 extern void* g_pOptionsData;                 // @ 0x8271A364
 extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
-extern int32_t lbl_825C9A2C;                 // @ 0x825C9A2C  network mode, -1 without a network
+extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
 extern const char* g_optionForceSpectator[4];    // @ 0x825D1768  "forcespectator", then its value
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -81,7 +81,7 @@ bool IsNearPlayer(int player) {
 }
 
 bool IsSpectator() {
-    return lbl_825C9A2C == 2 || g_optionForceSpectator[1] != nullptr;
+    return g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr;
 }
 
 bool IsReplay() {
@@ -91,7 +91,7 @@ bool IsReplay() {
 void EndSideShift() {
     CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
     pMatchCamera->m_sideShift.m_isEnabled = false;
-    pMatchCamera->m_sideShift.m_state = lbl_825C9A2C == 1;
+    pMatchCamera->m_sideShift.m_state = g_gameLogicType == 1;
     pMatchCamera->m_sideShift.m_isServe = false;
 }
 
@@ -113,7 +113,7 @@ bool IsSwingHitting(int player) {
 }
 
 const pongBallHitData& GetLastHit(int player) {
-    return *reinterpret_cast<const pongBallHitData*>(g_ballSplashArray + player * kShotEntrySize + 0x30);
+    return g_playerShots[player].m_hit;
 }
 
 /** Low balls and those over or beside the table are played with special animations. */
@@ -208,7 +208,7 @@ void inlineMiniEmote::Decide() {
     const bool isAfterScene =
         pCinematics->m_camera.m_clock.m_isFinished && pCinematics->m_camera.m_isAfterPoint;
     const bool hasScene = pCinematics->IsRunning() || pCinematics->IsWaiting();
-    const bool isPrevented = lbl_825C9A2C == 1 || IsSpectator() || PARAM_nominiemote.IsSet() ||
+    const bool isPrevented = g_gameLogicType == 1 || IsSpectator() || PARAM_nominiemote.IsSet() ||
                              isAfterScene || hasScene || intensity.m_isBallInPlay || IsReplay();
 
     // The player who does not show a longer emotion later.
@@ -484,7 +484,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
     const bool isEnabledByPlayer = FieldAt<bool>(g_pOptionsData, 0x3D);
     const bool isWaiting = GetInlineCinematics()->IsWaiting();
-    if (lbl_825C9A2C == 1 || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
+    if (g_gameLogicType == 1 || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
         PARAM_noinline.IsSet() || isWaiting) {
         return true;
     }

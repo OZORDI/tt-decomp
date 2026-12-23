@@ -26,8 +26,8 @@ extern "C" void rage_free(void* memory);            // @ 0x820C00C0, through the
 extern "C" int32_t XAudioUnregisterRenderDriverClient(void* client);
 extern int32_t msgMsgSink_84C0_gen(void* object);   // compares the calling thread with +0x14 @ 0x824484C0
 extern int32_t ph_vt5CD8_15_D080(void* object, uint32_t flags, uint32_t operationSet);  // @ 0x8246D080
-extern "C" void phDemoWorld_67D0_g(void* allocator, void* memory, uint32_t allocationTag);  // @ 0x824667D0
-extern void  aud_AE80(void* decoder);               // @ 0x8246AE80
+extern "C" void XAudioAllocator_Free(void* allocator, void* memory, uint32_t allocationTag);  // @ 0x824667D0 (was phDemoWorld_67D0_g)
+extern void  XmaDecoder_ReleaseContexts(void* decoder);  // @ 0x8246AE80 (was aud_AE80)
 extern "C" void* g_phGlobalState;                       // @ 0x825E788C
 extern uint8_t g_audioCriticalSection[];            // @ 0x825B2320  vtable, then the critical section
 extern uint8_t g_audioAllocator[];                  // @ 0x825E7888
@@ -344,9 +344,9 @@ void ke_A428(void* object) {
             FieldAt<uint32_t>(object, offset) = 0;
         }
     }
-    phInst_A3A0_p33(SubObject(object, 0x34));
-    phInst_A3A0_p33(SubObject(object, 0x28));
-    phInst_A3A0_p33(SubObject(object, 0x1C));
+    IntrusiveList_Clear(SubObject(object, 0x34));
+    IntrusiveList_Clear(SubObject(object, 0x28));
+    IntrusiveList_Clear(SubObject(object, 0x1C));
 
     FieldAt<uint32_t>(object, 0) = kVtableOwnerBase;
     ReleaseField(object, 0x8);
@@ -437,22 +437,22 @@ void atSingleton_0148_p39(void* object) {
     FieldAt<uint32_t>(object, 0x0) = kVtableReleased;
 }
 
-/** aud_AE30 @ 0x8246AE30 | size: 0x50 — destroys an XMA decoder */
-int32_t aud_AE30(void* decoder) {
-    aud_AE80(decoder);
+/** XmaDecoder_Destroy @ 0x8246AE30 (was aud_AE30) | size: 0x50 — destroys an XMA decoder */
+int32_t XmaDecoder_Destroy(void* decoder) {
+    XmaDecoder_ReleaseContexts(decoder);
     if (decoder != nullptr) {
-        phDemoWorld_67D0_g(g_audioAllocator, decoder, 0xA7820007);
+        XAudioAllocator_Free(g_audioAllocator, decoder, 0xA7820007);
     }
     return 0;
 }
 
-/** aud_67E0 @ 0x824667E0 | size: 0x78 — destructor of the voice with a decoder */
-extern "C" void aud_67E0(void* voice) {
+/** XAudioXmaVoice_Destructor @ 0x824667E0 (was aud_67E0) | size: 0x78 — destructor of the voice with a decoder */
+extern "C" void XAudioXmaVoice_Destructor(void* voice) {
     FieldAt<uint32_t>(voice, 0x00) = 0x82005B28;
     FieldAt<uint32_t>(voice, 0x04) = 0x82005B00;
     FieldAt<uint32_t>(voice, 0x10) = 0x82005AB0;
     if (void* decoder = PointerAt(voice, 0xB4)) {
-        aud_AE30(decoder);
+        XmaDecoder_Destroy(decoder);
         FieldAt<uint32_t>(voice, 0xB4) = 0;
     }
     atSingleton_0148_p39(SubObject(voice, 4));
@@ -460,7 +460,7 @@ extern "C" void aud_67E0(void* voice) {
 
 /** aud_6A20_wrap_6A20 @ 0x82466A20 | size: 0x2C — the same as a deleting destructor that does not free the object */
 void aud_6A20_wrap_6A20(void* voice) {
-    aud_67E0(voice);
+    XAudioXmaVoice_Destructor(voice);
 }
 
 /** aud_1498 @ 0x82461498 | size: 0x6C — destructor of the object that registers with the audio hardware */

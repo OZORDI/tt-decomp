@@ -17,11 +17,11 @@
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_collider.hpp"
 
-extern float g_unk825CBCE0[];             // @ 0x825CBCE0 — element 1 is the gravity, -9.8
+extern float g_gravity[];                 // @ 0x825CBCE0 — element 1 is the gravity, -9.8
 extern void* g_pPlayerMgr;                // @ 0x82606430
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
-extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);              // @ 0x820CE000
+extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
 void game_3860(void* gameState, int unused, const char* caller);          // @ 0x821D3860
 
 using pongGuest::CallVirtual;
@@ -161,7 +161,7 @@ void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
 
     void* body = creature->m_pPhysicsBody;
     FieldAt<vec3>(body, 0x40) = *position;
-    CallVirtual(pongnet::FromGuest(g_playerManagerPtr), kUpdateBody,
+    CallVirtual(pongnet::FromGuest(g_pPhLevel), kUpdateBody,
                 static_cast<uint32_t>(FieldAt<uint16_t>(body, 0x08)));
 }
 
@@ -253,7 +253,7 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
 
 /** pongPlayer_GetSwingHitTime @ 0x82194CB0 | size: 0x80. Match time, -FLT_MAX without a swing. */
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time) {
-    const auto* hitTime = static_cast<const float*>(pongPlayer_E000_g(player->m_pOpponent->m_pPlayerState));
+    const auto* hitTime = static_cast<const float*>(pongPlayerState_GetActiveSwing(player->m_pOpponent->m_pPlayerState));
     if (hitTime != nullptr && *hitTime > 0.0f) {
         *time = *hitTime;
         return true;
@@ -335,7 +335,7 @@ pongPhysCollider* FindActiveBall(pongPlayer* player) {
 }
 
 pongPhysCollider* ActivateBall(pongPlayer* player) {
-    return pongBallInstance_4980_g(g_phSimulatorPtr, GetBall(player)->m_levelIndex, 0, 0, 0, 0);
+    return phSimulator_ActivateInst(g_phSimulatorPtr, GetBall(player)->m_levelIndex, 0, 0, 0, 0);
 }
 
 }  // namespace
@@ -362,7 +362,7 @@ void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider) 
     if (collider != nullptr) {
         CallVirtual(collider, 1);
     }
-    CallVirtual(pongnet::FromGuest(g_playerManagerPtr), 11,
+    CallVirtual(pongnet::FromGuest(g_pPhLevel), 11,
                 static_cast<uint32_t>(GetBall(player)->m_levelIndex));
 }
 
@@ -398,7 +398,7 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
  * `time` seconds.
  */
 void pongPlayer_ThrowBall(pongPlayer* player, pongPhysCollider* collider, float time) {
-    const float halfGravity = g_unk825CBCE0[1] * 0.5f;
+    const float halfGravity = g_gravity[1] * 0.5f;
     const auto* serves = ReadGuestPtr<pcrServeBlender>(player->m_pOpponent->m_pPlayerState, 0x80);
     alignas(16) const vec3 target = serves->GetBallContactPosition();
     const vec3& position = FieldAt<vec3>(collider, 0xD0);

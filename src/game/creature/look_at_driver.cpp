@@ -18,7 +18,7 @@ float AngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0
 void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
 void  phMatrix33_Multiply(float* out, const float* a, const float* b);             // @ 0x820D4F88
-bool  pongPlayer_99B0_g(float* value, float target, float rate, float timeStep);   // @ 0x820C99B0  moves a value towards a target
+bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0 (was pongPlayer_99B0_g)  moves a value towards a target
 extern "C" void nop_8240E6D0(const char* format, ...);                             // @ 0x8240E6D0, empty in the retail build
 
 extern "C" float g_cm_frameTime;   // @ 0x825CAEC0
@@ -75,7 +75,7 @@ void pongLookAtDriver::RestartFade() {
 
 /** pongLookAtDriver::UpdateWeight @ 0x820C9EC0 | size: 0x38 [vtable slot 20] */
 void pongLookAtDriver::UpdateWeight(float speed, float outWeight, float inWeight) {
-    pongPlayer_99B0_g(&m_weight, m_isFadingIn ? inWeight : outWeight, speed, g_cm_frameTime);
+    Float_Approach(&m_weight, m_isFadingIn ? inWeight : outWeight, speed, g_cm_frameTime);
 }
 
 /** pongLookAtDriver::VirtualConstructFromPtr @ 0x820C9D98 | size: 0xF0 */

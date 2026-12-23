@@ -22,36 +22,36 @@ extern void rage_debugLog(const char* fmt, ...);    // @ 0x8240E6D0, no-op in th
  * drills do with it; the names are not from the original.
  */
 enum pongDrillEvent : uint16_t {
-    EVENT_SERVE_BOUNCE       = 0x0001,
-    EVENT_SHOT_LANDED        = 0x0002,  // counts when the drill has no table targets
-    EVENT_PLAYER_HIT         = 0x0003,
-    EVENT_SERVE_ENDED        = 0x0007,
-    EVENT_POINT_ENDED        = 0x0025,
-    EVENT_TABLE_TARGET_HIT   = 0x0027,  // these two count when it has
-    EVENT_TABLE_TARGET_MISS  = 0x0028,
-    EVENT_SHOW_SERVE_METER   = 0x0862,
-    EVENT_SHOW_TRIES         = 0x0869,
-    EVENT_RESET_MATCH_CLOCK  = 0x1003,
+    msgBall_kBounceTableA       = 0x0001,
+    msgBall_kBounceTableB        = 0x0002,  // counts when the drill has no table targets
+    msgBall_kBouncePaddleA         = 0x0003,
+    msgBall_kCollideNet        = 0x0007,
+    msgBall_kBecomesPhysical        = 0x0025,
+    msgBall_kHitTarget   = 0x0027,      // these two count when it has
+    msgBall_kMissedTarget  = 0x0028,
+    msgGame_kStartServeMeter   = 0x0862,
+    msgGame_kRobotShotBall         = 0x0869,
+    msgPlyr_kServeChargeStart  = 0x1003,
 };
 
 /** Events the drills send. */
 enum pongDrillMessage : int {
-    MESSAGE_0F            = 0x000F,
-    MESSAGE_TIMER_EXPIRED = 0x0010,
-    MESSAGE_23            = 0x0023,
-    MESSAGE_24            = 0x0024,
-    MESSAGE_81E           = 0x081E,
-    MESSAGE_FULL_CHARGE   = 0x1020,
-    MESSAGE_COUNTDOWN     = 0x1806,     // at 5, 4, 3, 2 and 1 seconds
-    MESSAGE_DRILL_BEGIN   = 0x5003,
-    MESSAGE_DRILL_END     = 0x5004,
-    MESSAGE_NEXT_TRY      = 0x5005,
-    MESSAGE_SUCCESS       = 0x5008,     // argument 0 when a full charge was also reached
-    MESSAGE_MISS          = 0x5009,
-    MESSAGE_BEST_RATING   = 0x500B,
+    msgBall_kDisableCollideAll            = 0x000F,
+    msgBall_kEnableCollideAll = 0x0010,
+    msgBall_kSetVisible            = 0x0023,
+    msgBall_kSetInvisible            = 0x0024,
+    msgGame_kReadyServeA           = 0x081E,
+    msgPlyr_kFocusMeterCharged   = 0x1020,
+    msgAudio_kTimerBeep     = 0x1806,   // at 5, 4, 3, 2 and 1 seconds
+    msgTraining_kStartDrill   = 0x5003,
+    msgTraining_kEndDrill     = 0x5004,
+    msgTraining_kStartTry      = 0x5005,
+    msgTraining_kTrySuccessful       = 0x5008,  // argument 0 when a full charge was also reached
+    msgTraining_kTryFailed          = 0x5009,
+    msgTraining_kHigherRank   = 0x500B,
 };
 
-// Seconds left at which the drills with a clock send MESSAGE_COUNTDOWN.
+// Seconds left at which the drills with a clock send msgAudio_kTimerBeep.
 constexpr float kCountdown[] = {5.0f, 4.0f, 3.0f, 2.0f, 1.0f};
 
 // All drill messages are handled at once.
@@ -78,7 +78,7 @@ struct drillPlayerManagerView {
     int32_t m_activePlayer;             // +0x84
 };
 extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
-extern uint8_t lbl_8261A3D0[];          // @ 0x8261A3D0  netPlayerHitRecord of each player
+extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline drillPlayerView* ActivePlayer() {
@@ -86,7 +86,7 @@ inline drillPlayerView* ActivePlayer() {
     return manager->m_pPlayers[manager->m_activePlayer];
 }
 inline const netPlayerHitRecord& LastHit(int playerIndex) {
-    return reinterpret_cast<const netPlayerHitRecord*>(lbl_8261A3D0)[playerIndex];
+    return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];
 }
 /** Kind of the last shot of the player in training. */
 inline uint32_t LastShotKind() {

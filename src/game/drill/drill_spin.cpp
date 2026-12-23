@@ -70,7 +70,7 @@ void pongDrillSpin::Reset() {
 
 /** pongDrillSpin::Process @ 0x82110218 | size: 0x318 */
 void pongDrillSpin::Process(const uint16_t* pEvent) {
-    const bool hitCounts = *pEvent == EVENT_PLAYER_HIT && m_tryState == TRY_WAITING &&
+    const bool hitCounts = *pEvent == msgBall_kBouncePaddleA && m_tryState == TRY_WAITING &&
                            HasRequestedSpin(m_spinGoal, m_pSpinConfig->m_minSpin,
                                             "pongDrillSpin::Process() - unknown goal spin type [%d]");
     ProcessShotEvent(pEvent, m_tryState, hitCounts, true);
@@ -192,7 +192,7 @@ void pongDrillCounterSpin::End(pongBallHitData* pShot) {
 
 /** pongDrillCounterSpin::Process @ 0x82110D68 | size: 0x318 */
 void pongDrillCounterSpin::Process(const uint16_t* pEvent) {
-    const bool hitCounts = *pEvent == EVENT_PLAYER_HIT && m_tryState == TRY_WAITING &&
+    const bool hitCounts = *pEvent == msgBall_kBouncePaddleA && m_tryState == TRY_WAITING &&
                            HasRequestedSpin(m_spinGoal, m_pCounterSpinConfig->m_minSpin,
                                             "pongDrillCounterSpin::Process() - unknown spin type [%d]");
     ProcessShotEvent(pEvent, m_tryState, hitCounts, true);

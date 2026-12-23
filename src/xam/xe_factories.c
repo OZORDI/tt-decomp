@@ -69,7 +69,7 @@ typedef struct GdCSActionCharVisibleData {
 } GdCSActionCharVisibleData;
 
 /** gdCSActionCharVisibleData factory @ 0x823475F8 | size: 0x90 */
-void* xe_75F8(void)
+void* gdCSActionCharVisibleData_Create(void)
 {
     GdCSActionCharVisibleData* const data =
         (GdCSActionCharVisibleData*)rage_Alloc(sizeof(GdCSActionCharVisibleData));

@@ -20,7 +20,7 @@
 using namespace pongGuest;
 
 extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
-extern float g_unk825CBCE0[];         // @ 0x825CBCE0  element 1 is -9.8 once initialised
+extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
 extern void*   g_pPongNet;            // @ 0x8271A328
@@ -31,8 +31,8 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
 extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
-extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
-                                 float velocityZ);                           // @ 0x820CB088
+extern void  pongMover_SetVelocity(void* physicsBound, float velocityX,
+                                   float velocityZ);                           // @ 0x820CB088
 
 /**
  * pongBallHitData::GetTargetPosition @ 0x821D6470 | size: 0x13C
@@ -94,7 +94,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
  */
 void pongBallHitData::UpdateGravity(float inputPower) {
     const float clamped = ClampToRange(inputPower, -0.9f, -0.9f);  // @ 0x82079D50, 0x82079D48
-    const float first   = g_unk825CBCE0[1];
+    const float first   = g_gravity[1];
     m_gravity = __builtin_fmaf(g_floatConstant4 - first, std::fabs(clamped), first);
 }
 
@@ -161,7 +161,7 @@ void pongPlayer::UpdateServeSpeed() {
  * m_pOpponent to its rest position.
  */
 void pongPlayer::ResetServePosition() {
-    pongPlayer_3628_g(this, MatchSlots()->m_side[m_inputSlotIdx] == 0);
+    pongPlayer_SetSide(this, MatchSlots()->m_side[m_inputSlotIdx] == 0);
     static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(pongPlayer_IsServing(this));
 }
 
@@ -179,7 +179,7 @@ void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPowe
     void* bound = m_pOpponent->m_pPhysicsBound;
     FieldAt<float>(bound, 0x48) = value;
     FieldAt<float>(bound, 0x4C) = value * value;
-    pongPlayer_B088_2hr(bound, swingDirection, swingPower);
+    pongMover_SetVelocity(bound, swingDirection, swingPower);
 }
 
 /**

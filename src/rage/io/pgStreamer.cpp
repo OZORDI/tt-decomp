@@ -49,8 +49,8 @@ class RequestQueue {
 public:
     // @ 0x8257BF00 (static initializer)
     RequestQueue()
-        : m_lock(xam_6D28_g(nullptr, 1, 1, nullptr)),
-          m_filledSemaphore(xam_6D28_g(nullptr, 0, 1, nullptr)) {}
+        : m_lock(CreateSemaphoreA(nullptr, 1, 1, nullptr)),
+          m_filledSemaphore(CreateSemaphoreA(nullptr, 0, 1, nullptr)) {}
     /** Waits for the lock and closes it. @ 0x82583800 */
     ~RequestQueue() {
         sysThread_WaitTimeout(m_lock, kForever);
@@ -364,7 +364,7 @@ void* pgFileLoad_Start(const char* name, pgFileLoad* load, void* buffer) {
     if (!pgFileLoad_Open(name, load)) {
         return nullptr;
     }
-    load->m_doneSemaphore = xam_6D28_g(nullptr, 0, 1, nullptr);
+    load->m_doneSemaphore = CreateSemaphoreA(nullptr, 0, 1, nullptr);
     load->m_buffer = buffer != nullptr ? buffer : rage_AllocateResourceMemory(load->m_size);
     load->m_request = pgStreamer::Read(load->m_file, load->m_buffer, 0, load->m_size,
                                        SignalLoadDone, load->m_doneSemaphore);

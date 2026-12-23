@@ -165,7 +165,7 @@ void hudHUD::Update() {
 
 /** Expanded inline in the original. */
 void hudHUD::ReadControllers(bool (&isSkipping)[kPlayerCount], int& pausingPlayer, int& replayingPlayer) {
-    if (lbl_825C9A2C == GAME_LOGIC_MATCH) {
+    if (g_gameLogicType == GAME_LOGIC_MATCH) {
         for (int i = 0; i < kPlayerCount; ++i) {
             if (!IsHuman(i)) {
                 continue;
@@ -179,7 +179,7 @@ void hudHUD::ReadControllers(bool (&isSkipping)[kPlayerCount], int& pausingPlaye
                 replayingPlayer = i;
             }
         }
-    } else if (lbl_825C9A2C == GAME_LOGIC_SPECTATOR) {
+    } else if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         if (IsPressed(g_pInputDataMgr->m_activeIndex, BUTTON_PAUSE)) {
             pausingPlayer = 0;
         }

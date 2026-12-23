@@ -523,7 +523,7 @@ void gameLoop_Present(gameLoop* pLoop)
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * gameLoop_init_C2D0 @ 0x822BC2D0 | size: 0x108
+ * pongShell_Constructor @ 0x822BC2D0 (was gameLoop_init_C2D0) | size: 0x108
  *
  * Constructor — initialises a gameLoop object to default state.
  *   1. Set parent vtable (lbl_8204E9AC), zero base fields.
@@ -552,7 +552,7 @@ extern const float k_defaultFPS;       /* lbl_8202D108 */
 extern const float k_initSceneTime;    /* lbl_8202D110 */
 extern const float k_initRefreshRate;  /* lbl_825C4948 */
 
-void gameLoop_init_C2D0(gameLoop* pLoop)
+void pongShell_Constructor(gameLoop* pLoop)
 {
     /* Set parent vtable first (overwritten with derived at end). */
     pLoop->vtable = &gameLoop_vtable_parent;
@@ -641,14 +641,14 @@ void gameLoop_CallSlot20(gameLoop* pLoop)
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * gameLoop_Shutdown_94B8 @ 0x822294B8 | size: 0x17C
+ * shShell_Stop @ 0x822294B8 (was gameLoop_Shutdown_94B8) | size: 0x17C
  *
  * Teardown — destroys subsystems in reverse init order:
  *   1. Destroy display device via VCALL slot 2 on g_display_obj_ptr.
- *   2. Destroy audio object at g_audio_obj_ptr (SDA+25444):
+ *   2. Destroy the shader presets at g_shaderPresetArray (SDA+25444):
  *        if refcount non-zero → VCALL slot 0 with arg 3,
  *        else → rage_free.
- *   3. Null SDA audio globals (+25444, +25436), load +25448,
+ *   3. Null the shader preset globals (+25444, +25436), load +25448,
  *      null +25440, free loaded +25448 ptr, null +25448.
  *   5. fsmMachine_Stop — destroys the states of the loop.
  *   6. Destroy physics world at g_pCtxManager via VCALL slot 0.
@@ -661,10 +661,10 @@ void gameLoop_CallSlot20(gameLoop* pLoop)
 /* Display device singleton pointer @ 0x826066E4 */
 extern void* g_display_obj_ptr;
 
-/* Audio globals (SDA offsets). */
-extern void* g_audio_obj_ptr;       /* SDA+25444 @ 0x82606364 */
-extern void* g_audio_unknown_25436; /* SDA+25436 @ 0x8260635C */
-extern void* g_audio_unknown_25440; /* SDA+25440 @ 0x82606360 */
+/* Shader presets (SDA offsets). */
+extern void* g_shaderPresetArray;   /* SDA+25444 @ 0x82606364 */
+extern int32_t g_shaderPresetCount; /* SDA+25436 @ 0x8260635C */
+extern void* g_maxShaderPresets; /* SDA+25440 @ 0x82606360 */
 extern void* g_audio_config_ptr;    /* SDA+25448 @ 0x82606368 */
 
 /* Leaves the current state and destroys all of them, see fsm_machine.cpp. @ 0x822229C0 */
@@ -693,7 +693,7 @@ extern void rage_ThreadPool_Cleanup(void* pNode);
 /* Heap free @ 0x820C00C0 */
 extern void rage_free(void* ptr);
 
-void gameLoop_Shutdown_94B8(gameLoop* pLoop)
+void shShell_Stop(gameLoop* pLoop)
 {
     /* 1. Destroy display device (VCALL slot 2 — no null check in scaffold). */
     {
@@ -701,29 +701,27 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
         ((grcDisplay_DestroyFn)pDisp->vtable[2])(pDisp);
     }
 
-    /* 2. Destroy audio object. */
-    rageVObj* pAudio = (rageVObj*)g_audio_obj_ptr;
-    if (pAudio != NULL) {
-        /* The audio object pointer is at SDA+25444, but the actual object
-         * base is 4 bytes before it (the ptr points to +4 of the object).
-         * Check refcount at base-4. */
-        uint8_t* pAudioBase = (uint8_t*)pAudio - 4;
-        int32_t refCount = *(int32_t*)pAudioBase;
-        if (refCount != 0) {
+    /* 2. Destroy the shader presets. */
+    rageVObj* pPresets = (rageVObj*)g_shaderPresetArray;
+    if (pPresets != NULL) {
+        /* The word before an array made with new[] is its number of elements. */
+        uint8_t* pBlock = (uint8_t*)pPresets - 4;
+        int32_t count = *(int32_t*)pBlock;
+        if (count != 0) {
             /* Virtual destructor (slot 0) with flags=3. */
-            ((rageObj_DtorFn)pAudio->vtable[0])(pAudio, 3);
+            ((rageObj_DtorFn)pPresets->vtable[0])(pPresets, 3);
         } else {
-            rage_free(pAudioBase);
+            rage_free(pBlock);
         }
     }
 
-    /* 3. Null audio globals (order matches scaffold: 25444, 25436, load 25448,
+    /* 3. Null the shader preset globals (order matches scaffold: 25444, 25436, load 25448,
      *    null 25440, free loaded ptr, null 25448). */
-    g_audio_obj_ptr       = NULL;  /* SDA+25444 */
-    g_audio_unknown_25436 = NULL;  /* SDA+25436 */
+    g_shaderPresetArray       = NULL;  /* SDA+25444 */
+    g_shaderPresetCount = 0;    /* SDA+25436 */
     {
         void* pCfgToFree = g_audio_config_ptr;  /* load SDA+25448 before nulling 25440 */
-        g_audio_unknown_25440 = NULL;            /* SDA+25440 */
+        g_maxShaderPresets = NULL;               /* SDA+25440 */
         rage_free(pCfgToFree);
     }
     g_audio_config_ptr = NULL;  /* SDA+25448 */
@@ -778,7 +776,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * gameLoop_Init_8F30 @ 0x82228F30 | size: 0x588
+ * shShell_Start @ 0x82228F30 (was gameLoop_Init_8F30) | size: 0x588
  *
  * Post-construction initialisation — called once after the constructor with
  * a config struct pointer.  Performs extensive engine subsystem setup:
@@ -912,7 +910,7 @@ extern void fsmMachine_Start(gameLoop* pLoop, void* pConfig);
 /* Non-widescreen init config @ 0x825EB900. */
 extern uint8_t g_nonWsConfig[];
 
-void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
+void shShell_Start(gameLoop* pLoop, void* pConfig)
 {
     uint8_t* pCfg = (uint8_t*)pConfig;
     hsmContext* pSm = &pLoop->m_stateMachine;

@@ -310,8 +310,8 @@ void pongCreatureInst_CC78_p33(void* object) {
     CallSlot(object, 14);
 }
 
-/** pongCreatureInst_9420_h @ 0x822C9420 | size: 0x74 */
-void pongCreatureInst_9420_h(uint32_t* array, const void* element, int32_t* count) {
+/** Array_RemoveItem @ 0x822C9420 (was pongCreatureInst_9420_h) | size: 0x74 */
+void Array_RemoveItem(uint32_t* array, const void* element, int32_t* count) {
     const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(element));
     for (int i = 0; i < *count; i++) {
         if (array[i] == address) {
@@ -329,8 +329,8 @@ bool fragTuning_IsSet() {
     return g_pFragTuning != nullptr;
 }
 
-/** pongCreatureInst_83B0 @ 0x821183B0 | size: 0x88 */
-void pongCreatureInst_83B0(const AnimSkeleton* skeleton, int boneIndex, float* matrix) {
+/** AnimSkeleton_GetBoneMatrixByIndex @ 0x821183B0 (was pongCreatureInst_83B0) | size: 0x88 */
+void AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix) {
     if (skeleton->m_data->m_flags & 8) {
         std::memcpy(matrix, skeleton->m_boneMatrices[boneIndex], 16 * sizeof(float));
     } else {

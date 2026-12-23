@@ -461,13 +461,13 @@ void atSingleton_0128_wrh(void* self, void* item) {
 }
 
 /**
- * atSingleton_23C0 @ 0x824D23C0 | size: 0xD8
+ * BitReader_FetchBlock @ 0x824D23C0 (was atSingleton_23C0) | size: 0xD8
  *
- * Fetches the next block for the bit reader of atSingleton_2688. The reader's
+ * Fetches the next block for the bit reader of BitReader_RefillAtEnd. The reader's
  * owner (+0x28) can route the block through 0x824E59E8 when its state word at
  * +0x3C40 is 7 and the reader's +0x20 flag is set.
  */
-void atSingleton_23C0(void* pBitStream) {
+void BitReader_FetchBlock(void* pBitStream) {
     uint8_t* reader = static_cast<uint8_t*>(pBitStream);
     int32_t* mode = reinterpret_cast<int32_t*>(reader + 0x18);
     uint32_t start;

@@ -20,7 +20,7 @@ void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle); 
 extern "C" void rage_free(void* block);  // @ 0x820C00C0
 
 extern uint32_t g_locomotionRngState[2];  // @ 0x825CA2B8  random generator {state, carry}
-extern float g_unk825CBCE0[];            // @ 0x825CBCE0  gravity vector
+extern float g_gravity[];                // @ 0x825CBCE0  gravity vector
 float g_phNearlyStillDistance = 0.007f;  // @ 0x825C48E0
 
 /**
@@ -478,7 +478,7 @@ void phCollider::ApplyImpulses() {
 
 /** phCollider::ApplyLevelGravity @ 0x822CC080 | size: 0xA8 | slot 22 — times the archetype's factor */
 void phCollider::ApplyLevelGravity() {
-    const phVec4 gravity = {g_unk825CBCE0[0], g_unk825CBCE0[1], g_unk825CBCE0[2], g_unk825CBCE0[3]};
+    const phVec4 gravity = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
     const float factor = phGuestVCall<12, float>(PointerAt(phGuestPtr(m_pInstance), 4));
     alignas(16) const phVec4 force = gravity * factor * m_mass;
     phGuestVCall<32>(this, &force);

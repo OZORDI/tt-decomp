@@ -19,32 +19,32 @@ struct phAudioParameter {
 namespace rage {
 
 // Base object
-int32_t ph_vt57D8_2_6378(void* base, const uint32_t* packet, uint32_t flags);
-int32_t ph_vt57D8_3_61E0(void* base);
-int32_t ph_vt57D8_12_62F8(void* base, const uint32_t* format, uint8_t value);
-int32_t ph_vt57D8_28_FD08(void* base, uint8_t group, uint8_t parameter, void* data);
-int32_t ph_vt57D8_29_FDD0(void* base, uint8_t group, uint8_t parameter, void* data);
+int32_t XAudioVoice_SubmitPacket(void* base, const uint32_t* packet, uint32_t flags);
+int32_t XAudioVoice_Flush(void* base);
+int32_t XAudioVoice_SetFormat(void* base, const uint32_t* format, uint8_t value);
+int32_t XAudioVoice_GetParameter(void* base, uint8_t group, uint8_t parameter, void* data);
+int32_t XAudioVoice_SetParameter(void* base, uint8_t group, uint8_t parameter, void* data);
 void* ph_vt57D8_20_0718(void* object, uint32_t flags);
 
 // Whole voice
-int32_t ph_vt5A60_57_6858(void* voice, const uint32_t* packet, uint32_t flags);
-int32_t ph_vt5A60_58_6EE8(void* voice);
-int32_t ph_vt5A60_60_7870(void* voice);
-int32_t ph_vt5A60_61_7A38(void* voice, uint32_t flags);
-int32_t ph_vt5A60_62_8F80(void* voice);
-int32_t ph_vt5A7C_63_6A98(void* voice, float volume);
-int32_t ph_vt5A84_63_6B90(void* voice, float pitch);
-int32_t ph_vt5A8C_63_6A50(void* voice, const uint32_t* format, uint8_t value);
-int32_t ph_vt5B98_40_8D50(void* voice);
-int32_t ph_vt5B98_41_8E50(void* voice, uint32_t flags);
+int32_t XAudioXmaVoice_SubmitPacket(void* voice, const uint32_t* packet, uint32_t flags);
+int32_t XAudioXmaVoice_Flush(void* voice);
+int32_t XAudioXmaVoice_Start(void* voice);
+int32_t XAudioXmaVoice_Stop(void* voice, uint32_t flags);
+int32_t XAudioXmaVoice_Discontinuity(void* voice);
+int32_t XAudioXmaVoice_SetVolume(void* voice, float volume);
+int32_t XAudioXmaVoice_SetPitch(void* voice, float pitch);
+int32_t XAudioXmaVoice_SetFormat(void* voice, const uint32_t* format, uint8_t value);
+int32_t XAudioPcmVoice_Start(void* voice);
+int32_t XAudioPcmVoice_Stop(void* voice, uint32_t flags);
 
-int32_t ph_vt5A68_63_68D8(void* voice, uint32_t* loopCount);
-int32_t ph_vt5A6C_63_6930(void* voice, uint32_t loopCount);
+int32_t XAudioXmaVoice_GetLoopCount(void* voice, uint32_t* loopCount);
+int32_t XAudioXmaVoice_SetLoopCount(void* voice, uint32_t loopCount);
 int32_t ph_vt5A70_63_6980(void* voice, uint32_t* value);
-int32_t ph_vt5A88_63_69D8(void* voice, uint32_t* format, uint8_t* value);
-int32_t ph_vt5B98_50_8B00(void* voice, float volume);
-int32_t ph_vt5B98_52_8BC0(void* voice, float pitch);
-int32_t ph_vt5B98_54_8AA0(void* voice, const uint32_t* format, uint8_t value);
+int32_t XAudioXmaVoice_GetFormat(void* voice, uint32_t* format, uint8_t* value);
+int32_t XAudioPcmVoice_SetVolume(void* voice, float volume);
+int32_t XAudioPcmVoice_SetPitch(void* voice, float pitch);
+int32_t XAudioPcmVoice_SetFormat(void* voice, const uint32_t* format, uint8_t value);
 int32_t CPeakMeterEffect_vfn_5(void* object, uint32_t* value);
 
 // Reference count of the class with vtable 0x82003DB0

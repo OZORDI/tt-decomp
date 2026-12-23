@@ -30,7 +30,7 @@ extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
 extern void*    g_activeBallNodePtr;               // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn
-extern "C" const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint8_t  lbl_825C5EC8[];                    // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
@@ -38,7 +38,7 @@ extern float   gdSpin_GetRevolutions(const void* settings, uint32_t direction, i
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
 extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
-extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);               // @ 0x820F76F8  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);               // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
@@ -323,9 +323,9 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     const int frame = g_phFrameCounter;
     if (m_frameCounts[frame] < 2)
         return;
-    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrixRef);
+    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(7, 0);
 

@@ -14,11 +14,11 @@
 
 extern "C" {
 void* _crt_tls_fiber_setup(void);                      // @ 0x82566B78 - returns the current thread id
-void* rage_A980(void* device);                         // @ 0x8235A980 - makes room, returns the new write pointer
-void* grc_A088(void* device, uint32_t dwordCount, uint32_t alignment);         // @ 0x8235A088 - command memory
-void game_37B0(void* device, int32_t x, int32_t y, int32_t width, int32_t height);  // @ 0x823537B0
-void grc_CFD8(void* device, uint32_t flags, const void* rect, const float* color,
-              float depth, uint32_t stencil);          // @ 0x8235CFD8 - clears one rectangle
+void* D3D_MakeRingSpace(void* device);                 // @ 0x8235A980 (was rage_A980) - makes room, returns the new write pointer
+void* D3D_AllocCommandMemory(void* device, uint32_t dwordCount, uint32_t alignment);  // @ 0x8235A088 (was grc_A088) - command memory
+void D3D_SetSurfaceClip(void* device, int32_t x, int32_t y, int32_t width, int32_t height);  // @ 0x823537B0 (was game_37B0)
+void D3D_ClearF(void* device, uint32_t flags, const void* rect, const float* color,
+                float depth, uint32_t stencil);          // @ 0x8235CFD8 - clears one rectangle
 }
 
 namespace {
@@ -102,10 +102,10 @@ void grcDevice_ReleaseThreadOwnership(void* device) {
 void grcDevice_EmitCornerRect(void* device) {
     uint32_t write = DeviceField<uint32_t>(device, 0);
     if (write > DeviceField<uint32_t>(device, kDeviceWriteLimit)) {
-        write = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(rage_A980(device)));
+        write = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(D3D_MakeRingSpace(device)));
     }
 
-    float* vertices = static_cast<float*>(grc_A088(device, 21, 4));
+    float* vertices = static_cast<float*>(D3D_AllocCommandMemory(device, 21, 4));
     if (vertices == nullptr) {
         DeviceField<uint32_t>(device, 0) = write;
         return;
@@ -136,7 +136,7 @@ void grcDevice_EmitCornerRect(void* device) {
 
     const uint32_t position = DeviceField<uint32_t>(device, kDeviceViewportPos);
     const uint32_t size = DeviceField<uint32_t>(device, kDeviceViewportSize);
-    game_37B0(device, LowField(position), HighField(position), LowField(size), HighField(size));
+    D3D_SetSurfaceClip(device, LowField(position), HighField(position), LowField(size), HighField(size));
 }
 
 /**
@@ -156,12 +156,12 @@ void grcDevice_Clear(void* device, uint32_t rectCount, const void* rects, uint32
     };
 
     if (rects == nullptr) {
-        grc_CFD8(device, flags, nullptr, unpacked, depth, stencil);
+        D3D_ClearF(device, flags, nullptr, unpacked, depth, stencil);
         return;
     }
     const uint8_t* rect = static_cast<const uint8_t*>(rects);
     for (uint32_t i = 0; i < rectCount; ++i) {
-        grc_CFD8(device, flags, rect + i * 16, unpacked, depth, stencil);
+        D3D_ClearF(device, flags, rect + i * 16, unpacked, depth, stencil);
     }
 }
 

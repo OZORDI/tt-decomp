@@ -28,7 +28,7 @@ extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cam
 extern struct D3DVertexDeclaration* g_pVertexDeclaration;   // @ 0x825EB98C  the current one
 extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
-extern "C" const float g_identityMatrixRef[16]; // @ 0x825CB800
+extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);      // @ 0x822E3B38
 extern void grcViewport_Apply();                // @ 0x82152E30
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
@@ -359,7 +359,7 @@ void pongXMVMovie::DrawFrame() {
 pongBinkMovie::pongBinkMovie() {
     m_pViewport = new cameraViewport;
     m_pViewport->SetOrtho(0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1000.0f);
-    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
+    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
     m_pViewport->SetCameraMatrix(&identity);
     m_pViewport->SetWorldMatrix(identity, identity);
 }

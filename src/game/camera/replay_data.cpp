@@ -15,7 +15,7 @@ extern void* g_pReplayMgr;                   // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_unk8260648C;                // @ 0x8260648C  samples are not blended
 extern void* g_pGameData;                    // @ 0x825EAB28
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
-extern "C" float lbl_825CAEB8[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
+extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 
 extern "C" bool io_Input_poll_9D68(void* pGameData);    // @ 0x821C9D68
@@ -212,7 +212,7 @@ void gdReplayMgr::EnterState(State state) {
 /** gdReplayMgr::UpdateTime @ 0x821CC908 | size: 0x2C8 (was pongLerpQueue_C908_g) */
 void gdReplayMgr::UpdateTime() {
     m_previousTime = m_time;
-    m_time += util_CBD0(this) / lbl_825CAEB8[3];
+    m_time += gdGameData_GetPlaybackSpeed(this) / g_frameTimer[3];
 
     if (HasSegments()) {
         const replaySegment& segment = (*m_pSegments)[m_segment];

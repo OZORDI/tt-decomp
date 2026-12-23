@@ -29,7 +29,7 @@ extern uint32_t lbl_825C803C;     /* 8 bytes .data — aiTypeId / attrHash / xml
 extern uint32_t lbl_825C8038;     /* 4 bytes .data — aiTypeId / attrHash alias */
 extern uint32_t lbl_825CAF88;     /* 4 bytes .data — resource/string field type slot */
 extern uint32_t lbl_825C93D0;     /* 8 bytes .data — cameraProperty2 / sgNode_typeId alias */
-extern uint8_t  lbl_8261A0C0[16]; /* default viewport rect / scene reset matrix */
+extern uint8_t  g_zeroVector[16]; /* 16 zero bytes */
 extern uint8_t  lbl_82619BE0[16]; /* SIMD comparison mask */
 extern float    lbl_825C5938[4];  /* 16 bytes .data — input scale / msgSink init */
 extern uint8_t  lbl_825CB800[64]; /* identity matrix ref */
@@ -49,7 +49,7 @@ extern void* g_pVibMgr;     /* vibration manager slot */
 /* Misc — strings / inside-symbol offsets. Cannot be typed cleanly because
  * each points partway into a larger symbol; kept as opaque bytes. */
 extern const uint32_t lbl_825D07CC;        /* "@cmSampleCamActions@rage@@" RTTI string; +4 = flags */
-extern const char     lbl_825EB988[];       /* "leur des 3" localized string */
+extern const char     g_pD3DDevice[];       /* the graphics device */
 extern uint8_t        pongPlayer_BA20_g[]; /* 0x821EBAA0 = +0x80 into this symbol */
 extern uint8_t        lbl_820176C0[];       /* 0x82017888 = +0x1C8 into this symbol */
 
@@ -59,7 +59,7 @@ extern uint8_t        lbl_820176C0[];       /* 0x82017888 = +0x1C8 into this sym
 
 
 /* grcDevice instances — the two device pointers used by the rendering pipeline */
-// REMOVED: g_pGrcDevice_clear (in globals_extended.c)  /* compact clear-queue device */
+// REMOVED: g_pScrnTransMgr (in globals_extended.c)     /* screen transitions */
 
 void* g_grcDeviceVtable = NULL;
 void* g_grcFlagsObj = NULL;
@@ -143,10 +143,8 @@ float g_fPrngNormalize = 1.1920929e-07f;  // @ 0x82079E68 (2^-23)
 
 void* g_audioObject = NULL;
 void* g_audioConfig = NULL;
-void* g_audio_obj_ptr = NULL;
 void* g_audio_config_ptr = NULL;
-uint32_t g_audio_unknown_25436 = 0;
-uint32_t g_audio_unknown_25440 = 0;
+uint32_t g_maxShaderPresets = 0;
 void* g_audPathTable = NULL;
 
 // ============================================================================
@@ -215,7 +213,7 @@ void* g_matMgrGuard = NULL;
 // ============================================================================
 
 // Reference identity matrix @ 0x825CB800
-const float g_identityMatrixRef[16] = {
+const float g_identityMatrix[16] = {
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 1.0f, 0.0f, 0.0f,
     0.0f, 0.0f, 1.0f, 0.0f,

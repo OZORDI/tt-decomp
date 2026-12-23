@@ -88,7 +88,7 @@ void pongMover::Reset(bool isLocalPlayer) {
     if (!m_creature) {
         nop_8240E6D0("WTF");
     } else if (((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(m_playerIndex)) {
-        pongCreature_7CE8_g(m_creature, "pongMover::Reset", rest, false, true, false);
+        pongCreature_RequestTeleport(m_creature, "pongMover::Reset", rest, false, true, false);
     }
 
     m_posX = rest[12];
@@ -118,12 +118,12 @@ void pongMover::Reset(bool isLocalPlayer) {
  * little to one side.
  */
 void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer) {
-    std::memcpy(matrix, g_identityMatrixRef, 16 * sizeof(float));
+    std::memcpy(matrix, g_identityMatrix, 16 * sizeof(float));
 
     const CreatureSlots* slots = (const CreatureSlots*)g_pGameData;
     const uint32_t player = mover->m_playerIndex;
 
-    if ((mover->m_flags & kUseRemoteRestMatrix) && !game_3C70(mover->m_remoteRestMatrix)) {
+    if ((mover->m_flags & kUseRemoteRestMatrix) && !Matrix_IsIdentity(mover->m_remoteRestMatrix)) {
         const float* remote = mover->m_remoteRestMatrix;
         nop_8240E6D0("pongMover::CalcInitMatrix() - setting rest mtx to remote rest mtx [%f,%f,%f]",
                      (double)remote[12], (double)remote[13], (double)remote[14]);
@@ -154,11 +154,11 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     }
 }
 
-/** game_3C70 @ 0x820C3C70 | size: 0xD4 */
-uint8_t game_3C70(const float* matrix) {
+/** Matrix_IsIdentity @ 0x820C3C70 (was game_3C70) | size: 0xD4 */
+uint8_t Matrix_IsIdentity(const float* matrix) {
     for (int row = 0; row < 4; row++) {
         for (int lane = 0; lane < 3; lane++) {
-            if (!(matrix[4 * row + lane] == g_identityMatrixRef[4 * row + lane])) {
+            if (!(matrix[4 * row + lane] == g_identityMatrix[4 * row + lane])) {
                 return 0;
             }
         }

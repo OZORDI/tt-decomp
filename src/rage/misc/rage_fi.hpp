@@ -79,12 +79,12 @@ struct fiAsciiTokenizer {
     virtual void WriteIndent();                                                     // [28] @ 0x822e68a8
     virtual void WriteNewline();                                                    // [29] @ 0x822e6928
     virtual void AddOffset(int32_t offset);                                         // [30] @ 0x820c2e08
-    virtual void vfn_31();                                                          // [31] @ 0x822e6c58
-    virtual void vfn_32();                                                          // [32] @ 0x822e6bc0
-    virtual void vfn_33();                                                          // [33] @ 0x822e6b30
-    virtual void vfn_34();                                                          // [34] @ 0x822e6ab8
-    virtual void vfn_35();                                                          // [35] @ 0x822e6a40
-    virtual void vfn_36();                                                          // [36] @ 0x822e6998
+    virtual void WriteVector4();                                                    // [31] @ 0x822e6c58 (was vfn_31)
+    virtual void WriteVector3();                                                    // [32] @ 0x822e6bc0 (was vfn_32)
+    virtual void WriteVector2();                                                    // [33] @ 0x822e6b30 (was vfn_33)
+    virtual void WriteFloat();                                                      // [34] @ 0x822e6ab8 (was vfn_34)
+    virtual void WriteInt();                                                        // [35] @ 0x822e6a40 (was vfn_35)
+    virtual void WriteStringPadded();                                               // [36] @ 0x822e6998 (was vfn_36)
     virtual void ReadIntForward();                                                  // [37] @ 0x822e6d00
 
     // ── non-virtual helper fields ──
@@ -102,21 +102,21 @@ struct fiBinTokenizer {
     // ── virtual methods ──
     virtual void vfn_2();  // [2] @ 0x822e6d18
     virtual void vfn_3();  // [3] @ 0x822e6d58
-    virtual void vfn_4();  // [4] @ 0x822e6d98
-    virtual void vfn_5();  // [5] @ 0x822e6dd8
-    virtual void vfn_6();  // [6] @ 0x822e6e48
-    virtual void vfn_7();  // [7] @ 0x822e6e38
-    virtual void vfn_10();  // [10] @ 0x822e6e28
+    virtual void GetInt();  // [4] @ 0x822e6d98 (was vfn_4)
+    virtual void GetFloat();  // [5] @ 0x822e6dd8 (was vfn_5)
+    virtual void GetVector4();  // [6] @ 0x822e6e48 (was vfn_6)
+    virtual void GetVector3();  // [7] @ 0x822e6e38 (was vfn_7)
+    virtual void GetVector2();  // [10] @ 0x822e6e28 (was vfn_10)
     virtual void vfn_14();  // [14] @ 0x822e6eb8
     virtual void vfn_15();  // [15] @ 0x822e6ea0
     virtual void vfn_16();  // [16] @ 0x822e6e88
     virtual void vfn_17();  // [17] @ 0x822e6e70
     virtual void vfn_18();  // [18] @ 0x822e6e58
-    virtual void vfn_31();  // [31] @ 0x822e70d0
-    virtual void vfn_33();  // [33] @ 0x822e7090
-    virtual void vfn_34();  // [34] @ 0x822e7048
-    virtual void vfn_35();  // [35] @ 0x822e7000
-    virtual void vfn_36();  // [36] @ 0x822e6ed0
+    virtual void WriteVector4();  // [31] @ 0x822e70d0 (was vfn_31)
+    virtual void WriteVector2();  // [33] @ 0x822e7090 (was vfn_33)
+    virtual void WriteFloat();  // [34] @ 0x822e7048 (was vfn_34)
+    virtual void WriteInt();  // [35] @ 0x822e7000 (was vfn_35)
+    virtual void WriteStringPadded();  // [36] @ 0x822e6ed0 (was vfn_36)
     virtual void vfn_38();  // [38] @ 0x822e6f70
     virtual void vfn_39();  // [39] @ 0x822e6fb8
 };

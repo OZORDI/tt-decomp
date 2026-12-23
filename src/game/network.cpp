@@ -1091,8 +1091,8 @@ void* SinglesNetworkClient_GetOrCreateSession(void* client)
 void SinglesNetworkClient_CleanupGlobalArrays()
 {
     // First array: 4 elements of 36 bytes each
-    extern uint8_t g_network_array1[144];  // 0x82619AF0
-    uint8_t* arrayPtr = g_network_array1;
+    extern uint8_t g_controllerInputs[144];  // 0x82619AF0
+    uint8_t* arrayPtr = g_controllerInputs;
     
     for (int i = 0; i < 4; i++) {
         snSession_CleanupEntry((void*)arrayPtr, nullptr);
@@ -1233,13 +1233,13 @@ void SinglesNetworkClient_ProcessActiveDevices(void* client)
     }
     
     // Access global device array at 0x82619AF0
-    extern uint8_t g_network_array1[144];
+    extern uint8_t g_controllerInputs[144];
     
     // Pointer to device IDs at offset +1028
     uint32_t* deviceIds = &clientData[257];
     
     // Pointer to device flags (offset +28 from array base)
-    uint8_t* deviceFlags = g_network_array1 + 28;
+    uint8_t* deviceFlags = g_controllerInputs + 28;
     
     for (int i = 0; i < deviceCount; i++) {
         // Check if device is active

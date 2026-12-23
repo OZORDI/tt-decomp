@@ -26,7 +26,7 @@ using namespace pongGuest;
 extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
 extern void*    g_pDrawBucketManager;         // @ 0x826064F4
 extern uint32_t g_phFrameIndex;               // @ 0x826065DC  the frame that is being filled
-extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);    // @ 0x820F76F8  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 extern grcTexture* g_pNoneTexture;            // @ 0x825EBA20
 
 extern sysParam PARAM_nopaddledraw;
@@ -115,7 +115,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
 static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights) {
     constexpr int kLightCount = 3;
     grcSetLighting(0);
-    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcState_SetTexture(0, 0, g_pNoneTexture);
     grcState_FlushIfNeeded();
     for (int i = 0; i < kLightCount; ++i) {
         alignas(16) rage::cmMatrix34 matrix = {};

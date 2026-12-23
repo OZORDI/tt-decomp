@@ -104,12 +104,12 @@ bool pongPlayer_6050_p46(int32_t shotType) {
 }
 
 /**
- * pongPlayer_AE10_g @ 0x8218AE10 | size: 0xBC
+ * plrPlayerMgr_AsyncUnloadCharacter @ 0x8218AE10 (was pongPlayer_AE10_g) | size: 0xBC
  *
  * Destroys one level of detail of a player. The table has two cells of 24 bytes
  * per row; the row is the id stored at +0x84 for the slot.
  */
-void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column) {
+void plrPlayerMgr_AsyncUnloadCharacter(void* slotsBase, int32_t slotId, int32_t column) {
     uint8_t* base = static_cast<uint8_t*>(slotsBase);
     const uint32_t id   = FieldAt<uint32_t>(base, (slotId + 33) * 4);
     uint8_t*       cell = base + (id * 2 + column) * 24;

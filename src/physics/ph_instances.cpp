@@ -21,15 +21,15 @@ extern "C" void XMemFree(void* memory, uint32_t allocationTag); // rage free @ 0
 
 int32_t msgMsgSink_B538_w(void* owner, void* source, uint32_t kind, void** outObject);  // @ 0x8256B538
 extern void util_C788(void* object);                                                             // @ 0x8256C788
-extern void grc_2CC8(rage::phInst* inst, uint32_t alignedA, uint32_t alignedB);                   // @ 0x82352CC8
+extern void D3D_UnlockResource(rage::phInst* inst, uint32_t alignedA, uint32_t alignedB);         // @ 0x82352CC8 (was grc_2CC8)
 extern int phInst_AB00(void* object, void* param, void** outObject);                             // @ 0x8246AB00
-extern void phInst_8F10_p42(void* a, uint32_t zero, void* b, void* c, void* d, void* e);         // @ 0x82358F10
+extern void D3D_Lock2DSurface(void* a, uint32_t zero, void* b, void* c, void* d, void* e);       // @ 0x82358F10 (was phInst_8F10_p42)
 extern void ke_9F58(void* audioEngine);                                                          // @ 0x82469F58
 
 extern "C" void* g_phGlobalState;       // @ 0x825E788C, object created by phInst_AB00
 extern "C" uint32_t g_mmioStoredValue;  // @ 0x825E7890
 
-uint32_t atSingleton_0100_p39(void* list, uint32_t currentOffset, int useNextLink);
+uint32_t IntrusiveList_GetNext(void* list, uint32_t currentOffset, int useNextLink);
 
 namespace {
 
@@ -468,17 +468,17 @@ int32_t xaudEffect1_Create(const audEffectFormat* params, audEffectAllocator* al
  */
 void phInst_6158_p39(void* object) {
     FieldAt<uint32_t>(object, 0) = 0x82005A60;
-    ph_FC68_h(SubObject(object, 4));
+    IntrusiveList_ClearPair(SubObject(object, 4));
 }
 
 /**
- * ph_FC68_h @ 0x8246FC68 | size: 0x38
+ * IntrusiveList_ClearPair @ 0x8246FC68 (was ph_FC68_h) | size: 0x38
  *
  * Empties two adjacent intrusive lists, the second one first.
  */
-void ph_FC68_h(void* listPair) {
-    phInst_A3A0_p33(SubObject(listPair, 0xC));
-    phInst_A3A0_p33(listPair);
+void IntrusiveList_ClearPair(void* listPair) {
+    IntrusiveList_Clear(SubObject(listPair, 0xC));
+    IntrusiveList_Clear(listPair);
 }
 
 /**
@@ -493,23 +493,23 @@ int phInst_9070_p42(const void* object, uint32_t* outSize) {
 }
 
 /**
- * phInst_92F8_p42 @ 0x823592F8 | size: 0x18
+ * D3DTexture_LockRect @ 0x823592F8 (was phInst_92F8_p42) | size: 0x18
  *
- * Calls phInst_8F10_p42 with a zero inserted as the second argument.
+ * Calls D3D_Lock2DSurface with a zero inserted as the second argument.
  */
-void phInst_92F8_p42(void* a, void* b, void* c, void* d, void* e) {
-    phInst_8F10_p42(a, 0, b, c, d, e);
+void D3DTexture_LockRect(void* a, void* b, void* c, void* d, void* e) {
+    D3D_Lock2DSurface(a, 0, b, c, d, e);
 }
 
 /**
- * phInst_9310_p42 @ 0x82359310 | size: 0x14
+ * D3DTexture_UnlockRect @ 0x82359310 (was phInst_9310_p42) | size: 0x14
  *
- * Passes the page addresses held at +0x14 and +0x24 to grc_2CC8; their low 12
+ * Passes the page addresses held at +0x14 and +0x24 to D3D_UnlockResource; their low 12
  * bits are flags.
  */
-void phInst_9310_p42(rage::phInst* inst) {
+void D3DTexture_UnlockRect(rage::phInst* inst) {
     const uint32_t kPageMask = 0xFFFFF000;
-    grc_2CC8(inst, FieldAt<uint32_t>(inst, 0x14) & kPageMask, FieldAt<uint32_t>(inst, 0x24) & kPageMask);
+    D3D_UnlockResource(inst, FieldAt<uint32_t>(inst, 0x14) & kPageMask, FieldAt<uint32_t>(inst, 0x24) & kPageMask);
 }
 
 /**
@@ -535,14 +535,14 @@ int phInst_0800_2h(void* /*unused*/, void* /*unused*/, void* params, void* alloc
 }
 
 /**
- * phInst_A3A0_p33 @ 0x8246A3A0 | size: 0x84
+ * IntrusiveList_Clear @ 0x8246A3A0 (was phInst_A3A0_p33) | size: 0x84
  *
  * Unlinks every node of an intrusive list, leaving each one linked to itself.
  */
-void phInst_A3A0_p33(void* list) {
+void IntrusiveList_Clear(void* list) {
     const uint32_t storageBase = FieldAt<uint32_t>(list, 8);
 
-    uint32_t nodeOffset = atSingleton_0100_p39(list, 0, 1);
+    uint32_t nodeOffset = IntrusiveList_GetNext(list, 0, 1);
     while (nodeOffset != 0) {
         const uint32_t nodeAddress = storageBase + nodeOffset;
         auto* node = reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(nodeAddress));
@@ -558,7 +558,7 @@ void phInst_A3A0_p33(void* list) {
             node[0] = nodeAddress;
         }
 
-        nodeOffset = atSingleton_0100_p39(list, 0, 1);
+        nodeOffset = IntrusiveList_GetNext(list, 0, 1);
     }
 }
 

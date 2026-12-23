@@ -148,7 +148,7 @@ bool saveGameUser::BeginEnumeration(uint32_t contentType, XCONTENT_DATA* content
     }
 
     ClearOverlapped();
-    if (xam_7948_g(m_enumerator, contents, bufferSize, nullptr, &m_overlapped) != kErrorIoPending) {
+    if (XEnumerate(m_enumerator, contents, bufferSize, nullptr, &m_overlapped) != kErrorIoPending) {
         rage_DebugLog("XEnumerate failed.");
         m_state = STATE_FAILED;
         sysIpcHandle_Close(m_enumerator);

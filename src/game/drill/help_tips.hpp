@@ -28,7 +28,7 @@ public:
     void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82116EB0
 
     /** Opens the dialog of the tips. @ 0x82117208 */
-    void EnterDialogState() __asm__("_game_7208");
+    void EnterDialogState() __asm__("_dialogManager_ShowDialogs");
     /** Takes the waiting tips of a controller back. -1 stands for all of them. @ 0x82117290 */
     void Retract(int controller);
 

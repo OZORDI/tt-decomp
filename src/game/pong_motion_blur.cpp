@@ -32,7 +32,7 @@ static_assert(sizeof(pongMotionBlur) == 0x189E0, "size of pongMotionBlur");
 #endif
 
 extern "C" {
-extern const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
 }
 extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
@@ -71,7 +71,7 @@ static cameraViewport& Viewport() {
 }
 
 static void SetIdentity() {
-    const cmMatrix34& identity = *reinterpret_cast<const cmMatrix34*>(g_identityMatrixRef);
+    const cmMatrix34& identity = *reinterpret_cast<const cmMatrix34*>(g_identityMatrix);
     Viewport().SetWorldMatrix(identity, identity);
 }
 

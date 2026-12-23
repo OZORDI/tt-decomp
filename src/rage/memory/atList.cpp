@@ -376,7 +376,7 @@ namespace rage {
  * The vtable address identifies which template type this is:
  * - Different vtables for rlGamer, rlSession, sysThreadWorker, etc.
  */
-void atSafeDLListSimple_9D68(atSafeDLListSimple* list) {
+void rlGamerNotifyHandlerList_Destructor(atSafeDLListSimple* list) {
     // Set vtable for this specialization
     list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x820668F8u)));
     list->Clear();
@@ -388,7 +388,7 @@ void atSafeDLListSimple_9D68(atSafeDLListSimple* list) {
  * Specialized destructor with vtable 0x8206814C.
  * Identical logic to other variants, just different vtable address.
  */
-void atSafeDLListSimple_1D30(atSafeDLListSimple* list) {
+void rlSessionNotifyHandlerList_Destructor(atSafeDLListSimple* list) {
     list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x8206814Cu)));
     list->Clear();
 }
@@ -398,7 +398,7 @@ void atSafeDLListSimple_1D30(atSafeDLListSimple* list) {
  * 
  * Specialized destructor with vtable 0x8207922C.
  */
-void atSafeDLListSimple_44F0_g(atSafeDLListSimple* list) {
+void rlStatsWriterNotifyHandlerList_Destructor(atSafeDLListSimple* list) {
     list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x8207922Cu)));
     list->Clear();
 }
@@ -420,7 +420,7 @@ void atSafeDLListSimple_rtti_9220_0(atSafeDLListSimple* list, uint32_t shouldDel
     list->SetVTable(reinterpret_cast<void*>(static_cast<uintptr_t>(0x82079220u)));
     
     // Call the base destructor to clear the list
-    atSafeDLListSimple_44F0_g(list);
+    rlStatsWriterNotifyHandlerList_Destructor(list);
     
     // If delete flag is set, free the memory
     if (shouldDelete & 0x1) {

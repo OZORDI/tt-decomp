@@ -41,7 +41,7 @@ int32_t PlayerOfPaddle(uint16_t message) {
 
 /** Neither player can hit any more, and nobody waits for him to. */
 void UnlockHits() {
-    for (netPlayerHitRecord& record : lbl_8261A3D0) {
+    for (netPlayerHitRecord& record : g_ballHitData) {
         record.m_isLockingEnabled = false;
         record.m_isLocked = true;
     }
@@ -96,7 +96,7 @@ void gmLogicSpectator::statePreMatch::OnEnter(int previousState) {
     Send(msgGame::kEnterPreMatch, kSendNow);
     Send(msgNet::kResetMatchTimer, kSendNow, 0);
     GetScore()->m_isPointOver = false;
-    for (netPlayerHitRecord& record : lbl_8261A3D0) {
+    for (netPlayerHitRecord& record : g_ballHitData) {
         record.m_isLockingEnabled = true;
         record.m_isLocked = true;
     }

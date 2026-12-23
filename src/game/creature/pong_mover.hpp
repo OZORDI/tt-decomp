@@ -72,4 +72,4 @@ void pongMover_UpdateSpeedUp(pongMover* mover);
 void pongMover_LimitAtAreaEdge(const pongMover* mover, float* velocityX, float* velocityZ);
 
 /** Compares the xyz part of all four rows with the identity matrix. @ 0x820C3C70 */
-uint8_t game_3C70(const float* matrix);
+uint8_t Matrix_IsIdentity(const float* matrix);

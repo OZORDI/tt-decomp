@@ -23,7 +23,7 @@ bool IsScreenBlocked() {
     return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
-const uint16_t kMessageCloseMenus = 0x2019;         // also closes most dialogs
+const uint16_t msgUI_kJoinFromHudRequested = 0x2019;  // also closes most dialogs
 
 }  // namespace
 
@@ -90,7 +90,7 @@ void pongCreditsContext::LoadMovie() {
 
 /** pongCreditsContext::OnMessage @ 0x82309FD0 | size: 0x2C */
 void pongCreditsContext::OnMessage(const pongMessage* message) {
-    if (message->m_id == kMessageCloseMenus) {
+    if (message->m_id == msgUI_kJoinFromHudRequested) {
         m_bLeaveRequested = 1;
     }
 }
@@ -138,7 +138,7 @@ void pongCreditsState::Init() {
 
 /** pongCreditsState::onEnterState @ 0x8230A150 | size: 0x114 */
 void pongCreditsState::onEnterState(int previousState) {
-    SendContextMessage(MESSAGE_CREDITS_ENTERED, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame_kEnterCredits, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -166,7 +166,7 @@ void pongCreditsState::onEnterState(int previousState) {
 
 /** pongCreditsState::onExitState @ 0x8230A268 | size: 0xA4 */
 void pongCreditsState::onExitState(int nextState) {
-    SendContextMessage(MESSAGE_CREDITS_LEFT, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame_kExitCredits, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 0;
     }

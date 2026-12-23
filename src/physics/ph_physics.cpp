@@ -226,13 +226,13 @@ int phStateMachineUpdate(void* converter) {
 }
 
 /**
- * atSingleton_0100_p39 @ 0x82460100 | size: 0x48
+ * IntrusiveList_GetNext @ 0x82460100 (was atSingleton_0100_p39) | size: 0x48
  *
  * Steps through a circular list whose links are stored at an offset (+0x8) into
  * the objects. `object` is the current object or 0 to start at the head; returns
  * the object after it, or before it if `forward` is 0, and 0 at the end.
  */
-uint32_t atSingleton_0100_p39(void* list, uint32_t object, int forward) {
+uint32_t IntrusiveList_GetNext(void* list, uint32_t object, int forward) {
     const uint32_t linkOffset = FieldAt<uint32_t>(list, 0x8);
     const uint32_t* link = object != 0 ? phGuestPtr<const uint32_t>(object + linkOffset)
                                        : static_cast<const uint32_t*>(list);

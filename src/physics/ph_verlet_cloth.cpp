@@ -14,7 +14,7 @@
 #include "ph_field_access.hpp"
 #include "ph_spatial_math.hpp"
 
-extern float g_unk825CBCE0[];  // @ 0x825CBCE0  gravity
+extern float g_gravity[];      // @ 0x825CBCE0  gravity
 
 namespace rage {
 
@@ -114,7 +114,7 @@ float phVerletCloth::BeginStep(float timeStep) {
 
 /** Part of Update and UpdateAttached. */
 void phVerletCloth::Integrate(float timeStep) {
-    const phVec4 gravity = {g_unk825CBCE0[0], g_unk825CBCE0[1], g_unk825CBCE0[2], g_unk825CBCE0[3]};
+    const phVec4 gravity = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
     alignas(16) const phVec4 fall = gravity * timeStep * timeStep;
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     phVec4* lastPositions = phGuestPtr<phVec4>(m_pLastPositions);

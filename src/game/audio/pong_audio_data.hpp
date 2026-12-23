@@ -195,7 +195,7 @@ extern "C" uint8_t lbl_825E0AFC[];  // type descriptor of PongNetGameModeCoordin
 extern "C" uint8_t lbl_825E0B54[];  // type descriptor of PongNetRoundRobinCoordinator
 
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
+void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 inline const pongAudioMatchView* GetAudioMatch() {
     return static_cast<const pongAudioMatchView*>(g_pGameData);
@@ -246,6 +246,6 @@ inline netRoundRobinData* GetAudioRoundRobin() {
         netRoundRobinData* m_pTournament;  // +0x54
     };
     void* const pCoordinator = static_cast<const pongAudioNetView*>(g_pPongNet)->m_pSession->m_pCoordinator;
-    return static_cast<const CoordinatorView*>(rlEvent_Init(pCoordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0))
+    return static_cast<const CoordinatorView*>(rage_DynamicCast(pCoordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0))
         ->m_pTournament;
 }

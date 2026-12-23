@@ -253,7 +253,7 @@ bool rlGamer::HasPrivilege(uint32_t privilege) const {
         return false;
     }
     int32_t isGranted;
-    if (xam_B1A8(m_localIndex, privilege, &isGranted) != kSuccess) {
+    if (XUserCheckPrivilege(m_localIndex, privilege, &isGranted) != kSuccess) {
         nop_8240E6D0("Error retrieving privilege:%d", privilege);
         return false;
     }

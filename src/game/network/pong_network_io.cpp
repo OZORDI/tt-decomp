@@ -146,8 +146,3 @@ void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     state->m_unk8C = byte8C;
     state->m_unk20 = signedByte;
 }
-
-// Older name, still used by pong_network_classes.cpp.
-void SinglesNetworkClient_51C8_g(void* ballHitState) {
-    ResetBallHitState(ballHitState);
-}

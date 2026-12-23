@@ -334,7 +334,7 @@ void swfINSTANCE::Draw(const swfDRAWSTATE& parent) {
     }
 
     if (m_drawState.m_pTexture != nullptr) {
-        hudFlashBase_76F8_g(0, 0, m_drawState.m_pTexture);
+        grcState_SetTexture(0, 0, m_drawState.m_pTexture);
         grcState_FlushIfNeeded();
         m_drawState.m_bTextureSet = true;
     }

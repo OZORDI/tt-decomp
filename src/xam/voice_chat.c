@@ -86,13 +86,13 @@ int GetLinkedListCount(const void* list)
 }
 
 /**
- * xam_C608_2h @ 0x8256C608 | size: 0x80
+ * PacketQueue_FinishPacket @ 0x8256C608 (was xam_C608_2h) | size: 0x80
  *
  * Finishes the packet of a node and moves the node to the free list. A packet
  * that is still pending is marked as done. The node must be the first one in
  * use, or in no list. Returns the next node in use.
  */
-GuestAddress xam_C608_2h(void* queue, GuestAddress nodeAddress)
+GuestAddress PacketQueue_FinishPacket(void* queue, GuestAddress nodeAddress)
 {
     PacketQueue* const self = (PacketQueue*)queue;
     PacketNode* const node = (PacketNode*)GuestPtr(nodeAddress);
@@ -125,7 +125,7 @@ static GuestAddress CancelFirst(PacketQueue* queue)
     }
     const GuestAddress packetAddress = ((PacketNode*)GuestPtr(nodeAddress))->m_pPacket;
     ((VoicePacket*)GuestPtr(packetAddress))->m_status = PACKET_CANCELLED;
-    xam_C608_2h(queue, nodeAddress);
+    PacketQueue_FinishPacket(queue, nodeAddress);
     return packetAddress;
 }
 
@@ -136,13 +136,13 @@ static void CancelAll(PacketQueue* queue)
 }
 
 /**
- * xam_C328_fw @ 0x8256C328 | size: 0x130
+ * PacketStream_CancelPackets @ 0x8256C328 (was xam_C328_fw) | size: 0x130
  *
  * Cancels packets. With ppInput null, all packets of the input queue are
  * cancelled; otherwise the first one, which is returned there. ppOutput does
  * the same for the output queues, but then only outputIndex is looked at.
  */
-int xam_C328_fw(void* stream, GuestAddress* ppInput, GuestAddress* ppOutput, uint32_t outputIndex)
+int PacketStream_CancelPackets(void* stream, GuestAddress* ppInput, GuestAddress* ppOutput, uint32_t outputIndex)
 {
     PacketStream* const self = (PacketStream*)stream;
 
@@ -188,14 +188,14 @@ typedef struct VoiceMixer {
 _Static_assert(offsetof(VoiceMixer, m_streamCount) == 0x88, "stream count offset");
 
 /**
- * xam_4780 @ 0x82574780 | size: 0xBC - cancels everything and empties the lists.
+ * VoiceMixer_CancelAll @ 0x82574780 (was xam_4780) | size: 0xBC - cancels everything and empties the lists.
  */
-void xam_4780(void* mixer)
+void VoiceMixer_CancelAll(void* mixer)
 {
     VoiceMixer* const self = (VoiceMixer*)mixer;
 
     for (uint32_t i = 0; i < self->m_streamCount; ++i) {
-        xam_C328_fw(GuestPtr(self->m_pStreams[i]), NULL, NULL, 0);
+        PacketStream_CancelPackets(GuestPtr(self->m_pStreams[i]), NULL, NULL, 0);
         while (self->m_streamLists[i].m_pHead != 0) {
             PopFront(&self->m_streamLists[i]);
         }
@@ -286,8 +286,8 @@ typedef struct VoiceTalker {
 _Static_assert(offsetof(VoiceTalker, m_overlapped) == 0x94, "request offset");
 _Static_assert(offsetof(VoiceTalker, m_unkC4) == 0xC4, "talker layout");
 
-/** xam_0258 @ 0x82570258 | size: 0x118 - stops a talker and frees it. */
-void xam_0258(void* talker)
+/** VoiceTalker_Stop @ 0x82570258 (was xam_0258) | size: 0x118 - stops a talker and frees it. */
+void VoiceTalker_Stop(void* talker)
 {
     VoiceTalker* const self = (VoiceTalker*)talker;
     XMsgCancelIORequest(self->m_overlapped, 1);
@@ -308,7 +308,7 @@ void xam_0258(void* talker)
         XamVoiceClose((XVOICE_HANDLE)(uintptr_t)self->m_voice);
         self->m_voice = 0;
     }
-    xam_4780(GuestPtr(self->m_pMixer));
+    VoiceMixer_CancelAll(GuestPtr(self->m_pMixer));
     self->m_userIndex = kNoUser;
 
     for (uint32_t i = 0; i < self->m_effectCount; ++i) {
@@ -329,11 +329,11 @@ static const uint8_t kUnk82022BC4[0x36] = {
     [43] = 0x20, [45] = 0x20, [50] = 0x02, [51] = 0x20, [52] = 0x02, [53] = 0x20,
 };
 
-/** xam_0968 @ 0x82570968 | size: 0xB4 - gives a talker to a user. */
-int32_t xam_0968(void* talker, uint32_t userIndex)
+/** VoiceTalker_Start @ 0x82570968 (was xam_0968) | size: 0xB4 - gives a talker to a user. */
+int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
 {
     VoiceTalker* const self = (VoiceTalker*)talker;
-    xam_0258(self);
+    VoiceTalker_Stop(self);
 
     /* The original passes the address of m_voice. */
     XVOICE_HANDLE voice = NULL;
@@ -369,12 +369,12 @@ _Static_assert(offsetof(VoiceEngine, m_lock) == 0x4F8, "lock offset");
 _Static_assert(offsetof(VoiceEngine, m_unk524) == 0x524, "engine layout");
 
 /**
- * xam_DFF8_w @ 0x8256DFF8 | size: 0xB8
+ * VoiceEngine_AddTalker @ 0x8256DFF8 (was xam_DFF8_w) | size: 0xB8
  *
  * Takes the first free talker and gives it to a user. Returns E_FAIL if all
  * are taken. If it cannot be started the user keeps it all the same.
  */
-int32_t xam_DFF8_w(void* engine, uint32_t userIndex)
+int32_t VoiceEngine_AddTalker(void* engine, uint32_t userIndex)
 {
     VoiceEngine* const self = (VoiceEngine*)engine;
     int32_t result = (int32_t)0x80004005u;
@@ -387,7 +387,7 @@ int32_t xam_DFF8_w(void* engine, uint32_t userIndex)
     if (index != self->m_talkerCount) {
         self->m_pUserTalkers[userIndex] = self->m_pFreeTalkers[index];
         self->m_pFreeTalkers[index] = 0;
-        result = xam_0968(GuestPtr(self->m_pUserTalkers[userIndex]), userIndex);
+        result = VoiceTalker_Start(GuestPtr(self->m_pUserTalkers[userIndex]), userIndex);
         if (result >= 0) {
             self->m_unk524 = 1;
         }

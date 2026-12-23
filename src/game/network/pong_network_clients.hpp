@@ -15,10 +15,10 @@
 struct PongNetExhibitionCoordinator {
     // ── virtual methods ──
     virtual ~PongNetExhibitionCoordinator();                  // [0] @ 0x823a41c8
-    virtual void vfn_2();  // [2] @ 0x823a53b0
-    virtual void vfn_3();  // [3] @ 0x823a4490
-    virtual void vfn_5();  // [5] @ 0x823a4258
-    virtual void vfn_6();  // [6] @ 0x823a5598
+    virtual void Update();  // [2] @ 0x823a53b0 (was vfn_2)
+    virtual void Reset();  // [3] @ 0x823a4490 (was vfn_3)
+    virtual void OnEvent();  // [5] @ 0x823a4258 (was vfn_5)
+    virtual void OnMessage();  // [6] @ 0x823a5598 (was vfn_6)
     virtual void vfn_9();  // [9] @ 0x823a58c0
     virtual void vfn_10();  // [10] @ 0x823a5970
     virtual void OnEnter();  // [11] @ 0x823a5978
@@ -33,10 +33,10 @@ struct PongNetExhibitionCoordinator {
 struct PongNetRoundRobinCoordinator {
     // ── virtual methods ──
     virtual ~PongNetRoundRobinCoordinator();                  // [0] @ 0x823a03e8
-    virtual void vfn_2();  // [2] @ 0x823a1e98
-    virtual void vfn_3();  // [3] @ 0x823a09b0
-    virtual void vfn_5();  // [5] @ 0x823a04d8
-    virtual void vfn_6();  // [6] @ 0x823a2370
+    virtual void Update();  // [2] @ 0x823a1e98 (was vfn_2)
+    virtual void Reset();  // [3] @ 0x823a09b0 (was vfn_3)
+    virtual void OnEvent();  // [5] @ 0x823a04d8 (was vfn_5)
+    virtual void OnMessage();  // [6] @ 0x823a2370 (was vfn_6)
     virtual void vfn_9();  // [9] @ 0x823a2778
     virtual void vfn_10();  // [10] @ 0x823a2830
     virtual void OnEnter();  // [11] @ 0x823a2868

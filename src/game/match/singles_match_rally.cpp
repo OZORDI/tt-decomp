@@ -101,7 +101,7 @@ void gmLogicSinglesMatch::statePreGame::OnEnter(int /*previousState*/) {
     SetNextState(kAnticipationCam);
     PostGameMessagef(msgGame::kSetGames, kSendLater, "ii", GetScore()->m_games[0], GetScore()->m_games[1]);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
-    for (netPlayerHitRecord& record : lbl_8261A3D0) {
+    for (netPlayerHitRecord& record : g_ballHitData) {
         record.m_isLockingEnabled = true;
         record.m_isLocked = true;
     }

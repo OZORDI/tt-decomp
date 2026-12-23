@@ -28,7 +28,7 @@ extern void* g_pDrawBucketManager;              // @ 0x826064F4
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
 extern uint32_t g_phFrameCounter;               // @ 0x825C4898  the frame that is being drawn
-extern rage::cmMatrix34 g_identityMatrixRef;    // @ 0x825CB800
+extern rage::cmMatrix34 g_identityMatrix;       // @ 0x825CB800
 
 sysParam g_crowdMergeOption("crowdmerge");      // @ 0x825D0F2C  the first part of the model contains the second one
 
@@ -133,7 +133,7 @@ void fxCrowdGfx::OnAdded() {
 /** fxCrowdGfx::Draw @ 0x82385AB0 | size: 0x1D8 */
 void fxCrowdGfx::Draw(int /*bucket*/) {
     cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
-    viewport.SetWorldMatrix(g_identityMatrixRef, g_identityMatrixRef);
+    viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_FlushIfNeeded();
     SetVolumeFilter(false);
 

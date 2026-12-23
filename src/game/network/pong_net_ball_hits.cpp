@@ -196,7 +196,7 @@ netBallHitRecord* NetBallHitManager::CreateRecord(int playerIndex) {
     }
     record->m_time = Field<float>(g_pongMatchTiming, 0x30);
     record->m_playerIndex = playerIndex;
-    record->m_hit = lbl_8261A3D0[playerIndex].m_hit;
+    record->m_hit = g_ballHitData[playerIndex].m_hit;
     return record;
 }
 

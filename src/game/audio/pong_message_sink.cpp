@@ -19,13 +19,13 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
-extern "C" uint32_t g_unk825CAEE0;                       // @ 0x825CAEE0  number of the frame
-extern "C" int32_t lbl_825C9A2C;                         // @ 0x825C9A2C
+extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
+extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern "C" int io_Input_poll_9D68(void* pMatch);         // @ 0x821C9D68
 extern "C" float pongIntensityMgr_A448(const void* pIntensityMgr);    // @ 0x8219A448  progress of the match, 0 to 1
 extern "C" int32_t pongIntensityMgr_A3B0(const void* pIntensityMgr);  // @ 0x8219A3B0  0 to 4
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
-extern uint8_t lbl_8261A3D0[];                           // @ 0x8261A3D0  netPlayerHitRecord of each player
+extern uint8_t g_ballHitData[];                          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint8_t lbl_825D2CB8[];                           // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t lbl_825D2CD4[];                           // @ 0x825D2CD4  type descriptor of pongBallInstance
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
@@ -38,7 +38,7 @@ extern void* g_pPostPointMgr;                            // @ 0x8271A2FC
 extern void* g_pShell;                                   // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
-extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 float game_0BF0(uint32_t* pGenerator, float minimum, float maximum);                 // @ 0x820C0BF0  random number
 void pg_B6D0_g(void* pBallAudio, const rage::audVector* pVelocity, int32_t player);  // @ 0x8228B6D0  sound of a hit
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -168,7 +168,7 @@ int32_t GetOther(int32_t player) {
 
 /** The player a message is about. */
 int32_t GetPlayer(const pongMessage& message) {
-    return SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(&message), 1);
+    return Message_GetPlayerID(const_cast<pongMessage*>(&message), 1);
 }
 
 const char* ReadString(const pongMessage& message) {
@@ -214,7 +214,7 @@ bool HasPassed(float& time, float frameTime) {
 
 /** For events that can repeat in the next frame. */
 bool IsLongAgo(uint32_t lastFrame, float seconds) {
-    return static_cast<float>(g_unk825CAEE0 - lastFrame) > seconds / g_audRealFrameTime;
+    return static_cast<float>(g_frameNumber - lastFrame) > seconds / g_audRealFrameTime;
 }
 
 }  // namespace
@@ -277,7 +277,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kBouncePaddleA:
         case msgBall::kBouncePaddleB: {
             const int32_t player = message.m_id == msgBall::kBouncePaddleA ? 0 : 1;
-            const HitRecordView& hit = reinterpret_cast<const HitRecordView*>(lbl_8261A3D0)[player];
+            const HitRecordView& hit = reinterpret_cast<const HitRecordView*>(g_ballHitData)[player];
             if (hit.m_unk0CC >= 9 && hit.m_unk0CC <= 11) {
                 GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, hit.m_position, 1.0f, player);
             }
@@ -294,7 +294,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kCollideNet:
             if (IsLongAgo(s_lastNetFrame, 3.0f)) {
                 m_rally.m_hasHitNet = true;
-                s_lastNetFrame = g_unk825CAEE0;
+                s_lastNetFrame = g_frameNumber;
             }
             break;
 
@@ -302,7 +302,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
             constexpr float kTolerance = 1.1f;  // @ 0x825C8050
 
             const auto* const pInstance = static_cast<const PhysicsInstanceView*>(
-                rlEvent_Init(GetBall(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
+                rage_DynamicCast(GetBall(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
             const rage::audVector& position = pInstance->GetMatrix()->m_position;
             const TableView& table = *static_cast<const TableView*>(g_pGlobalClock);
             const BallView* const pBall = GetBall();
@@ -445,7 +445,7 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             manager.m_isBeforeGame = false;
             manager.m_isInGame = true;
             const int32_t game = GetIntensity().m_gameNumber;
-            if (lbl_825C9A2C != 2 && game >= 2) {
+            if (g_gameLogicType != 2 && game >= 2) {
                 const int32_t gamesSetting = GetAudioMatch()->m_gamesSetting;
                 const bool isFinalGame = (game == 3 && gamesSetting == 1) || (game == 5 && gamesSetting == 2);
                 char aCue[kCueNameSize];
@@ -929,7 +929,7 @@ void audMsgSink::OnIntensityMessage(const pongMessage& message) {
                 if (IsLongAgo(s_lastLobFrame, 1.0f)) {
                     ambience.OnLobApex();
                 }
-                s_lastLobFrame = g_unk825CAEE0;
+                s_lastLobFrame = g_frameNumber;
             }
             break;
         case msgIntensity::kBallHitPlayer:
@@ -1227,7 +1227,7 @@ void audMsgSink::UpdateTimers() {
         return;
     }
 
-    if (lbl_825C9A2C == 0 && !static_cast<bool>(io_Input_poll_9D68(g_pGameData)) &&
+    if (g_gameLogicType == 0 && !static_cast<bool>(io_Input_poll_9D68(g_pGameData)) &&
         m_quietTime >= tuning.m_boredomTime) {
         PostGameMessage(msgAudio::kBoredomCallout, kBoredomTargets, 0, nullptr);
         m_quietTime = 0.0f;

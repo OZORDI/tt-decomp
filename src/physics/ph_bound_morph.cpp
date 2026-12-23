@@ -11,8 +11,8 @@
 
 extern "C" void rage_free(void* block);                 // @ 0x820C00C0
 extern "C" int  _stricmp(const char* a, const char* b);  // @ 0x82433A40
-void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                   int isReference);                    // @ 0x82430978  __RTDynamicCast
+void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                       int isReference);                    // @ 0x82430978  __RTDynamicCast
 void* phBound_LoadFile(const char* name);               // @ 0x8228C3C0
 void* phBound_LoadFromTokenizer(void* tokenizer);       // @ 0x8228CA78
 void* phBoundGeometryIntermediate_Constructor(void* self, void* resource);  // @ 0x82291310
@@ -220,7 +220,7 @@ bool phMorphGeometry_Load(void* self, void* tokenizer) {
         } else {
             target = phBound_LoadFromTokenizer(tokenizer);
         }
-        target = rlEvent_Init(target, 0, g_type_phBound, g_type_phBoundGeometry, 0);
+        target = rage_DynamicCast(target, 0, g_type_phBound, g_type_phBoundGeometry, 0);
         if (target != nullptr && g_phBoundRefCounting != 0) {
             phLayout<phBoundLayout>(target)->m_refCount++;
         }

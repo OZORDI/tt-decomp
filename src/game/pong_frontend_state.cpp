@@ -29,8 +29,8 @@ void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");        // @ 0x8
 namespace {
 
 enum {
-    MESSAGE_FRONTEND_ENTERED = 0x801,
-    MESSAGE_FRONTEND_LEFT = 0x802,
+    msgGame_kEnterFrontend = 0x801,
+    msgGame_kExitFrontend = 0x802,
 };
 const int kPollMilliseconds = 15;
 
@@ -124,7 +124,7 @@ void pongFrontendState::onEnterState(int previousState) {
             GetContextManager()->Push(m_pContext);
         }
         StopRenderThreadForMenus();
-        SendFrontendMessage(MESSAGE_FRONTEND_ENTERED);
+        SendFrontendMessage(msgGame_kEnterFrontend);
         ResetMatchEffects();
         RequestDeactivationOfBothPlayers();
         m_pContext->Restart(!isStartup);
@@ -138,15 +138,15 @@ void pongFrontendState::onEnterState(int previousState) {
             RequestDeactivationOfBothPlayers();
             m_pContext->Restart(true);
         }
-        SendFrontendMessage(MESSAGE_FRONTEND_ENTERED);
+        SendFrontendMessage(msgGame_kEnterFrontend);
         break;
 
     case GAME_STATE_ATTRACT:
-        SendFrontendMessage(MESSAGE_FRONTEND_ENTERED);
+        SendFrontendMessage(msgGame_kEnterFrontend);
         break;
 
     case GAME_STATE_CHAR_VIEW:
-        SendFrontendMessage(MESSAGE_FRONTEND_ENTERED);
+        SendFrontendMessage(msgGame_kEnterFrontend);
         RequestDeactivationOfBothPlayers();
         g_pMovieMgr->SetEnabled(true);
         break;
@@ -168,23 +168,23 @@ void pongFrontendState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_END:
         g_pShell->m_bClearColor = 0;
-        SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
+        SendFrontendMessage(msgGame_kExitFrontend);
         GetContextManager()->RequestPop();
         break;
 
     case GAME_STATE_ATTRACT:
     case GAME_STATE_CREDITS:
-        SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
+        SendFrontendMessage(msgGame_kExitFrontend);
         break;
 
     case GAME_STATE_CHAR_VIEW:
-        SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
+        SendFrontendMessage(msgGame_kExitFrontend);
         g_pMovieMgr->SetEnabled(false);
         break;
 
     case GAME_STATE_LOADING:
         g_pShell->m_bClearColor = 0;
-        SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
+        SendFrontendMessage(msgGame_kExitFrontend);
         StopAllCharacterLoad(GetPlayerManager());
         RequestDeactivationOfBothPlayers();
         WaitForCharLoadToEnd();

@@ -35,8 +35,8 @@ extern void*    g_phShadowState;               // @ 0x826063C8
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
-extern int32_t  lbl_825C9A2C;                  // @ 0x825C9A2C  1 in training, 2 for a spectator
-extern uint8_t  lbl_825D2C78[];                // @ 0x825D2C78  type descriptor of rage::phBound
+extern int32_t  g_gameLogicType;               // @ 0x825C9A2C  1 in training, 2 for a spectator
+extern uint8_t  g_phBoundTypeDescriptor[];     // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t  lbl_825D2CB8[];                // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];                // @ 0x825D2CD4  type descriptor of pongBallInstance
 extern uint8_t  g_type_phBoundSphere[];        // @ 0x825DE100  type descriptor of rage::phBoundSphere
@@ -50,8 +50,8 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
-                          int isReference);                                           // @ 0x82430978  __RTDynamicCast
+extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
+                              int isReference);                                           // @ 0x82430978  __RTDynamicCast
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
@@ -76,7 +76,7 @@ phMat44* AsMatrix(vec3* rows) {
 }
 
 void* Level() {
-    return GuestPtr<void>(g_playerManagerPtr);
+    return GuestPtr<void>(g_pPhLevel);
 }
 
 pongBallInstance* BallInstance() {
@@ -121,7 +121,7 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 /** Neither watched nor in training; the first test is not established. io_23E0 @ 0x822823E0 | size: 0x50 */
 bool io_23E0() {
-    return static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0 && lbl_825C9A2C == 0;
+    return static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0 && g_gameLogicType == 0;
 }
 
 /** gmBallNode::DeletingDestructor @ 0x82280B18 | size: 0x80 */
@@ -351,7 +351,7 @@ void gmBallNode::Update() {
         ResetEffects();
 
     auto* const ball = static_cast<pongBallInstance*>(
-        rlEvent_Init(BallInstance(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
+        rage_DynamicCast(BallInstance(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
     if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) > 0) {
         const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->m_position;
         BallPath_UpdateBall();
@@ -593,8 +593,8 @@ void gmBallNode::SetScale(float scale) {
     FieldAt<vec3>(GuestPtr<void>(m_pDrawable), 0x70) = { scale, scale, scale, scale };
 
     void* const archetype = ReadGuestPtr<void>(GuestPtr<void>(m_pInstance), 0x04);
-    void* const sphere    = rlEvent_Init(ReadGuestPtr<void>(archetype, 0x0C), 0, lbl_825D2C78,
-                                         g_type_phBoundSphere, 0);
+    void* const sphere    = rage_DynamicCast(ReadGuestPtr<void>(archetype, 0x0C), 0, g_phBoundTypeDescriptor,
+                                             g_type_phBoundSphere, 0);
     if (sphere != nullptr) {
         const float radius = scale * kBallRadius;
         FieldAt<float>(sphere, 0x08) = radius;

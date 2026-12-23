@@ -4,13 +4,13 @@
  *
  * The next bits to read are the top bits of the accumulator. m_bitCount is 16
  * below the number of valid bits, so a negative count means that fewer than
- * 16 are left. The end-of-block cases are atSingleton_2688 in rage_memory.cpp
- * and atSingleton_23C0 in at_types.cpp.
+ * 16 are left. The end-of-block cases are BitReader_RefillAtEnd in rage_memory.cpp
+ * and BitReader_FetchBlock in at_types.cpp.
  */
 
 #include <cstdint>
 
-extern int atSingleton_2688(void* pBitStream);  // @ 0x824D2688
+extern int BitReader_RefillAtEnd(void* pBitStream);  // @ 0x824D2688 (was atSingleton_2688)
 
 namespace {
 
@@ -33,15 +33,15 @@ uint64_t ShiftLeft(uint64_t value, uint32_t amount) {
 }  // namespace
 
 /**
- * atSingleton_2748_gen @ 0x824D2748 | size: 0xD0
+ * BitReader_Refill @ 0x824D2748 (was atSingleton_2748_gen) | size: 0xD0
  *
  * Adds the next six bytes to the accumulator, or fewer near the end of the
  * block.
  */
-void atSingleton_2748_gen(void* pBitStream) {
+void BitReader_Refill(void* pBitStream) {
     auto* reader = static_cast<BitReader*>(pBitStream);
     while (reader->m_read >= reader->m_last - 4) {
-        if (atSingleton_2688(reader) != 1) {
+        if (BitReader_RefillAtEnd(reader) != 1) {
             return;
         }
     }
@@ -57,17 +57,17 @@ void atSingleton_2748_gen(void* pBitStream) {
 }
 
 /**
- * atSingleton_2818_2h @ 0x824D2818 | size: 0x170
+ * BitReader_SkipBits @ 0x824D2818 (was atSingleton_2818_2h) | size: 0x170
  *
  * Drops `count` bits and refills the accumulator if too few are left. The
  * original has the refill inlined.
  */
-void atSingleton_2818_2h(void* pBitStream, uint32_t count) {
+void BitReader_SkipBits(void* pBitStream, uint32_t count) {
     auto* reader = static_cast<BitReader*>(pBitStream);
     reader->m_accumulator = ShiftLeft(reader->m_accumulator, count);
     reader->m_bitCount -= static_cast<int32_t>(count);
     if (reader->m_bitCount < 0) {
-        atSingleton_2748_gen(reader);
+        BitReader_Refill(reader);
     }
 }
 
@@ -86,7 +86,7 @@ void atSingleton_4000_w(uint8_t* records, int32_t count, void* pBitStream) {
         const bool bit = (reader->m_accumulator >> 63) != 0;
         reader->m_accumulator <<= 1;
         if (--reader->m_bitCount < 0) {
-            atSingleton_2748_gen(reader);
+            BitReader_Refill(reader);
         }
         return bit;
     };

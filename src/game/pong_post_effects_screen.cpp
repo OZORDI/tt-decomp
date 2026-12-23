@@ -9,7 +9,7 @@
 #include "graphics/grc_state.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
-void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
+void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 static constexpr uint32_t kWhite = 0xFFFFFFFF;
 static constexpr int kColorChannels = 7;
@@ -56,7 +56,7 @@ void pongPostEffects::DrawBlurred(int /*unused*/, float blur, float secondAlpha,
         grcSetState(grcsColorWrite, kAllChannels);
         if (pFirst != nullptr) {
             grcSetState(grcsAlphaBlend, 0);
-            hudFlashBase_76F8_g(0, 0, pFirst);
+            grcState_SetTexture(0, 0, pFirst);
             const int pictureHeight = pFirst->GetHeight();
             const int pictureWidth = pFirst->GetWidth();
             const int height = m_pCourt->GetHeight();
@@ -66,14 +66,14 @@ void pongPostEffects::DrawBlurred(int /*unused*/, float blur, float secondAlpha,
         grcSetState(grcsBlendSet, grcbsNormal);
         grcSetState(grcsColorWrite, kColorChannels);
         if (pSecond != nullptr) {
-            hudFlashBase_76F8_g(0, 0, pSecond);
+            grcState_SetTexture(0, 0, pSecond);
             const uint32_t color = static_cast<uint32_t>(static_cast<int32_t>(secondAlpha * 255.0f)) << 24 | 0x00FFFFFF;
             const int pictureHeight = pSecond->GetHeight();
             const int pictureWidth = pSecond->GetWidth();
             const int height = m_pCourt->GetHeight();
             grcBlit(0, 0, m_pCourt->GetWidth(), height, 1.0f, 0, 0, pictureWidth, pictureHeight, {color});
         }
-        hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+        grcState_SetTexture(0, 0, g_pNoneTexture);
         grcSetState(grcsColorWrite, kAllChannels);
     }
     g_pGrcTextureFactory->UnlockRenderTarget(0, nullptr);

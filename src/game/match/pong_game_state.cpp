@@ -31,8 +31,8 @@
 
 extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
-extern "C" int32_t lbl_825C9A2C;            // @ 0x825C9A2C  a gameLogicType
-extern void* lbl_8260639C;                  // @ 0x8260639C  the logic of the match, see GameLogic
+extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
+extern void* g_pGameLogic;                  // @ 0x8260639C  the logic of the match, see GameLogic
 extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pLightShaftMgr;              // @ 0x82606684
@@ -69,7 +69,7 @@ T& FieldAt(void* object, int offset) {
 }
 
 GameLogic* GetLogic() {
-    return static_cast<GameLogic*>(lbl_8260639C);
+    return static_cast<GameLogic*>(g_pGameLogic);
 }
 
 /** The effects that only a match has. */
@@ -93,7 +93,7 @@ void SendMessage(int message) {
 
 /** The display in use only gets the buttons while the match runs. */
 void SetHudGetsButtons(pongGameContext* context, bool getsButtons) {
-    if (lbl_825C9A2C == GAME_LOGIC_TRAINING) {
+    if (g_gameLogicType == GAME_LOGIC_TRAINING) {
         context->m_pTrainingHud->m_bReportButtons = getsButtons;
     } else {
         context->m_pHud->m_bReportButtons = getsButtons;
@@ -218,8 +218,8 @@ void pongGameState::onEnterState(int previousState) {
         m_pContext->m_bFrozen = false;
         m_pContext->m_bOnlinePictureShown = false;
         if (m_pContext->m_pHud != nullptr) {
-            const bool isSpectator = lbl_825C9A2C == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
-            if (isSpectator || lbl_825C9A2C != GAME_LOGIC_NONE) {
+            const bool isSpectator = g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
+            if (isSpectator || g_gameLogicType != GAME_LOGIC_NONE) {
                 m_pContext->m_pHud->m_bIsShown = true;
                 m_pContext->m_pHud->SetSpectatorMode(isSpectator ? hudHUD::SPECTATOR_WATCHING
                                                                  : hudHUD::SPECTATOR_NONE);
@@ -235,7 +235,7 @@ void pongGameState::onEnterState(int previousState) {
         SetMatchEffects(true);
         GetContextManager()->Push(m_pContext);
         SendMessage(msgGame::kEnterGameState);
-        if (lbl_825C9A2C == GAME_LOGIC_TRAINING) {
+        if (g_gameLogicType == GAME_LOGIC_TRAINING) {
             SendMessage(msgTraining::kClearRestartDrill);
             SendMessage(msgTraining::kEnterTrainingMode);
         }
@@ -334,7 +334,7 @@ void pongGameState::onExitState(int nextState) {
     replay->Update();
     SendMessage(msgGame::kExitGameState);
     SendMessage(msgGame::kExitLevel);
-    if (lbl_825C9A2C == GAME_LOGIC_TRAINING) {
+    if (g_gameLogicType == GAME_LOGIC_TRAINING) {
         SendMessage(msgTraining::kExitTrainingMode);
     }
     if (mustPopNow) {

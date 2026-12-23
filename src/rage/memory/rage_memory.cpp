@@ -16,7 +16,7 @@ extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 
 // Not decompiled.
 void atSingleton_2038(void* a, uint32_t b);
-void atSingleton_22B0(void* arrayDesc, int32_t newCapacity);
+void atArray_ResizeUint32(void* arrayDesc, int32_t newCapacity);
 
 /**
  * atSingleton_4D18_w @ 0x82244D18 | size: 0x20
@@ -57,7 +57,7 @@ extern "C" void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
 }
 
 /**
- * atSingleton_D078_fw @ 0x8212D078 | size: 0x58
+ * atArray_AppendUint32 @ 0x8212D078 (was atSingleton_D078_fw) | size: 0x58
  * 
  * Dynamic array allocator with automatic growth.
  * Checks if array is full and expands capacity if needed.
@@ -66,7 +66,7 @@ extern "C" void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
  * @param array    Pointer to dynamic array structure
  * @return         Pointer to next available element
  */
-void* atSingleton_D078_fw(void* array) {
+void* atArray_AppendUint32(void* array) {
     // Load current capacity and count
     uint32_t capacity = *(uint32_t*)((char*)array + 8);
     uint32_t count = *(uint32_t*)((char*)array + 4);
@@ -75,7 +75,7 @@ void* atSingleton_D078_fw(void* array) {
     if (count == capacity) {
         // Expand capacity by 256 elements
         uint32_t newCapacity = capacity + 256;
-        atSingleton_22B0(array, newCapacity);
+        atArray_ResizeUint32(array, newCapacity);
     }
     
     // Get base pointer to array data
@@ -95,7 +95,7 @@ void* atSingleton_D078_fw(void* array) {
  * atSingleton_2150_fw @ 0x82132150 | size: 0x58
  * 
  * Dynamic array allocator for larger elements (224 bytes each).
- * Similar to atSingleton_D078_fw but with different element size.
+ * Similar to atArray_AppendUint32 but with different element size.
  * 
  * @param array    Pointer to dynamic array structure
  * @return         Pointer to next available element
@@ -129,9 +129,9 @@ void* atSingleton_2150_fw(void* array) {
 /* ── External dependencies for atSingleton bit stream ─────────────────────── */
 
 /* Bit stream refill function @ 0x824D23C0 */
-extern void atSingleton_23C0(void* pBitStream);
+extern void BitReader_FetchBlock(void* pBitStream);
 
-/** Bit reader state used by atSingleton_2688 / atSingleton_23C0. */
+/** Bit reader state used by BitReader_RefillAtEnd / BitReader_FetchBlock. */
 struct BitReader {
     uint64_t       m_accumulator;  // +0x00  bits, most significant first
     int32_t        m_bitCount;     // +0x08
@@ -142,14 +142,14 @@ struct BitReader {
 };
 
 /**
- * atSingleton_2688 @ 0x824D2688 | size: 0xC0
+ * BitReader_RefillAtEnd @ 0x824D2688 (was atSingleton_2688) | size: 0xC0
  *
  * Moves every remaining byte of the current block into the accumulator. If
  * that leaves m_bitCount non-negative it returns 0. Otherwise (or when no byte
  * was left) mode 1 fetches more data and returns 1; any other mode records an
  * underflow once m_bitCount is below -16 and returns 0.
  */
-int atSingleton_2688(void* pBitStream) {
+int BitReader_RefillAtEnd(void* pBitStream) {
     auto* reader = static_cast<BitReader*>(pBitStream);
 
     if (reader->m_pRead <= reader->m_pLast) {
@@ -168,7 +168,7 @@ int atSingleton_2688(void* pBitStream) {
     }
 
     if (reader->m_mode == 1) {
-        atSingleton_23C0(reader);
+        BitReader_FetchBlock(reader);
         return 1;
     }
     if (reader->m_bitCount < -16) {
@@ -296,7 +296,7 @@ void atSingleton_8620(void* data) {
 }
 
 /**
- * atSingleton_BF40_2h @ 0x8212BF40 | size: 0x74 (116 bytes)
+ * FieldStream_Uint16 @ 0x8212BF40 (was atSingleton_BF40_2h) | size: 0x74 (116 bytes)
  *
  * Reads or writes an animation property value based on a direction flag.
  * If the flag at offset +4 is non-zero (read mode), calls vtable slot 39
@@ -306,7 +306,7 @@ void atSingleton_8620(void* data) {
  * @param wrapper  Object with data pointer at +0 and direction flag at +4
  * @param value    Pointer to uint16 value (read source or write destination)
  */
-void atSingleton_BF40_2h(void* wrapper, void* value) {
+void FieldStream_Uint16(void* wrapper, void* value) {
     uint8_t direction = *(uint8_t*)((char*)wrapper + 4);
     void* obj = *(void**)wrapper;
 
@@ -375,7 +375,7 @@ void atSingleton_DB60(void* data) {
 }
 
 /**
- * atSingleton_DC18 @ 0x8212DC18 | size: 0xCC (204 bytes)
+ * atArray_AssignUint32 @ 0x8212DC18 (was atSingleton_DC18) | size: 0xCC (204 bytes)
  *
  * Assignment operator for a dynamic array of uint32 elements.
  * Copies count and data from source to destination, reallocating the
@@ -386,7 +386,7 @@ void atSingleton_DB60(void* data) {
  * @param src  Source array descriptor
  * @return     Pointer to destination
  */
-void* atSingleton_DC18(void* dst, void* src) {
+void* atArray_AssignUint32(void* dst, void* src) {
     if (dst == src) {
         return dst;
     }
@@ -440,7 +440,7 @@ struct GrowArray {
 };
 
 /**
- * Shared body of atSingleton_F5C0_h (two-byte elements) and atSingleton_22B0
+ * Shared body of atArray_ResizeUint16 (two-byte elements) and atArray_ResizeUint32
  * (four-byte elements): allocate, copy min(count, newCapacity) elements, free
  * the old buffer. A byte count that would overflow becomes 0xFFFFFFFF.
  */
@@ -464,12 +464,12 @@ static void ResizeGrowArray(GrowArray* array, int32_t newCapacity) {
     array->m_pData = newData;
 }
 
-/** atSingleton_F5C0_h @ 0x8212F5C0 | size: 0xD8 — resize an array of uint16_t. */
-void atSingleton_F5C0_h(void* arrayDesc, int32_t newCapacity) {
+/** atArray_ResizeUint16 @ 0x8212F5C0 (was atSingleton_F5C0_h) | size: 0xD8 — resize an array of uint16_t. */
+void atArray_ResizeUint16(void* arrayDesc, int32_t newCapacity) {
     ResizeGrowArray<uint16_t>((GrowArray*)arrayDesc, newCapacity);
 }
 
-/** atSingleton_22B0 @ 0x821322B0 | size: 0xD8 — resize an array of uint32_t. */
-void atSingleton_22B0(void* arrayDesc, int32_t newCapacity) {
+/** atArray_ResizeUint32 @ 0x821322B0 (was atSingleton_22B0) | size: 0xD8 — resize an array of uint32_t. */
+void atArray_ResizeUint32(void* arrayDesc, int32_t newCapacity) {
     ResizeGrowArray<uint32_t>((GrowArray*)arrayDesc, newCapacity);
 }
