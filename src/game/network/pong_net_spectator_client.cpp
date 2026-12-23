@@ -21,7 +21,6 @@ extern "C" float g_cm_frameTime;   // @ 0x825CAEC0  in seconds of the match
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 
-using pongnet::Field;
 using pongnet::kSendNow;
 using pongnet::kSendReliable;
 using pongnet::PooledMessage;
@@ -102,7 +101,7 @@ void SpectatorNetworkClient::SendToSpectators(PongNetMessage& message, int flags
 void SpectatorNetworkClient::ForgetMatchData() {
     m_matchDataKind = 0;
     m_matchData.Clear();
-    m_places = 0;
+    m_pPlaces = nullptr;
     m_matchState = -1;
 }
 
@@ -197,11 +196,10 @@ namespace {
 
 /** Moves a player and his creature to a place. */
 void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
-    constexpr int kCreature = 0x1C4, kRemotePlayer = 0x1F4;
     constexpr uint8_t kPlacedFlags = 1 << 1 | 1 << 4;
     constexpr float kFrames = 10.0f;             // @ 0x825C8A50, writable in the original
 
-    pongMover& mover = *static_cast<pongCreature*>(pongnet::Pointer(player, kCreature))->m_mover;
+    pongMover& mover = *pongnet::GetCreature(player)->m_mover;
     mover.m_posX = place.m_x;
     mover.m_posZ = place.m_z;
     mover.m_unk18[0] = g_cm_frameTime * kFrames;
@@ -210,25 +208,23 @@ void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
     mover.m_flags |= kPlacedFlags;
 
     alignas(16) const vec3 position{place.m_x, pongnet::PlayerPosition(player)[1], place.m_z, 0.0f};
-    static_cast<pongRemotePlayer*>(pongnet::Pointer(player, kRemotePlayer))->StopAt(position, true);
+    pongnet::GetRemotePlayer(player)->StopAt(position, true);
 }
 
 } // namespace
 
 /** SpectatorNetworkClient::PlacePlayers @ 0x823CC818 | size: 0x308 */
 void SpectatorNetworkClient::PlacePlayers() {
-    constexpr int kServingPlayer = 0x128;   // in the match, index in the player manager
     constexpr int kServing = 3;             // play mode
 
     pongPlayer* home = pongnet::FindPlayer(0);
     pongPlayer* away = pongnet::FindPlayer(1);
-    const auto* places = static_cast<const netPlayerPlace*>(pongnet::FromGuest(m_places));
-    PlacePlayer(home, places[0]);
-    PlacePlayer(away, places[1]);
+    PlacePlayer(home, m_pPlaces[0]);
+    PlacePlayer(away, m_pPlaces[1]);
 
     const bool isHomeServing =
-        pongnet::PlayerIndex(home) == Field<int32_t>(pongnet::GetMatch(), kServingPlayer);
-    if (places[isHomeServing ? 0 : 1].m_playMode == kServing) {
+        pongnet::PlayerIndex(home) == pongnet::GetMatch()->m_server;
+    if (m_pPlaces[isHomeServing ? 0 : 1].m_playMode == kServing) {
         pongPlayer_SetPlayMode(isHomeServing ? home : away, kServing);
     }
 }

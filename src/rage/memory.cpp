@@ -11,7 +11,7 @@
 #include "memory/memory_internal.hpp"
 
 extern "C" void XMemFree(void* memory, uint32_t attributes);                   // @ 0x820C02D0
-extern void netSocket_Configure(void* obj, uint32_t param1, uint32_t param2);  // @ 0x82568948
+extern "C" int32_t VirtualFree(void* address, uint32_t size, uint32_t type);  // @ 0x82568948
 extern void datBase_InitDefaults(atSingleton* obj);
 
 namespace {
@@ -109,9 +109,10 @@ int32_t math_ModPositive(int32_t value1, int32_t value2) {
     return value1 + value2;
 }
 
-/** nt_InitThread @ 0x824EAA30 | size: 0x10 */
-void nt_InitThread(void* obj) {
-    netSocket_Configure(obj, 0, 0x8000);
+/** nt_ReleaseVirtualMemory @ 0x824EAA30 | size: 0x10 | releases all of a reservation; 0 if that fails */
+int32_t nt_ReleaseVirtualMemory(void* address) {
+    constexpr uint32_t kRelease = 0x8000;
+    return VirtualFree(address, 0, kRelease);
 }
 
 /** rage_LookupByIndex @ 0x8225FE80 | size: 0x18 — the index is 16-bit, from 1. */

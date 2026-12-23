@@ -2,6 +2,7 @@
  * pong_motion_blur.cpp — Motion blur of the players, their paddles and the ball
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/data/gd_game_data.hpp"
 #include "game/pong_motion_blur.hpp"
 
 #include <cstddef>
@@ -41,7 +42,6 @@ extern const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
 }
 extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
-extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pPlayerMgr;      // @ 0x82606430
 void pongLevel_SetAmbientCube(int group);          // @ 0x820FFF78  ambient light of a light group
 

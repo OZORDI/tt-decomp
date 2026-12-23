@@ -58,7 +58,10 @@ private:
     int32_t m_sectionCount;              // +0x0BC88
 };
 
-/** Lets a parser call a method of an object. */
+/**
+ * Lets a parser call a method of an object. In the original the compiler made a function for each virtual method:
+ * rmcDrawable::LoadLodGroup @ 0x8211CC48, LoadSkeleton @ 0x8211CC58, LoadShaders @ 0x8211CC68, LoadEdges @ 0x8211CC78.
+ */
 template <class T, void (T::*kMethod)(const rmcTypeFileParser::Arguments&)> netCallback rmcMakeLoader(T* pObject) {
     netCallback loader;
     loader.m_object = pObject;

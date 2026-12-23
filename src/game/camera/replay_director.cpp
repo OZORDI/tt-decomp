@@ -47,7 +47,7 @@ gdReplayMgr* GetReplay() {
 }
 
 pongCineCamMgr* GetCineCamMgr() {
-    return ReadGuestPtr<pongCineCamMgr>(g_pCameraMgr, 0x2C);
+    return static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
 }
 
 /** Of the match, in seconds. */
@@ -61,7 +61,7 @@ pongBallInstance* GetBall() {
 }
 
 uint8_t GetCourtSide(int32_t playerId) {
-    return reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerId];
+    return g_pGameData->m_unk40[playerId];
 }
 
 /** The events know a player by the side of the table; 1 is positive Z. */

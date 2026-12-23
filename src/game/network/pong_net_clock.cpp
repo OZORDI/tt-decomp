@@ -10,13 +10,14 @@
 #endif
 
 #include "game/network/pong_net_game_access.hpp"
+#include "rage/game_loop_types.h"
 #include "xam/xapi.h"
 
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-extern void* g_pShell;                        // @ 0x825EAB30 — game loop
+extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
 extern uint32_t g_frameNumber;                // @ 0x825CAEE0 — number of the frame
@@ -96,7 +97,7 @@ NetTimer::~NetTimer() {
 }
 
 void NetTimer::ReadFrameRate() {
-    const float frameRate = Field<float>(g_pShell, 0x208);
+    const float frameRate = g_pShell->m_fRefreshRate;
     m_frameLength = 1.0f / frameRate;
     m_frameRate = frameRate;
     m_unsleptFrameLength = m_frameLength;

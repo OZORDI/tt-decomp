@@ -12,7 +12,6 @@
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);       // @ 0x8240E6D0 — debug print, empty in retail
-extern void* g_pongMatchTiming;                   // @ 0x8271A2E8 — match clock
 }
 
 int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
@@ -150,8 +149,8 @@ enum GameEvent : uint16_t {
 constexpr float kUnknownTime = -1.0f;             // @ 0x825C5938
 constexpr float kSecondsPerFrame = 1.0f / 30.0f;   // @ 0x82079BB8
 
-/** Part of the clip that an animation state plays. */
-struct animationClip {
+/** Part of the clip that a serve plays. */
+struct ServeClip {
     uint8_t m_unk00[0x1C];
     int32_t m_frame;              // +0x1C
 };
@@ -162,12 +161,12 @@ struct animationClip {
  * hit follows only from where the result is stored.
  */
 bool GetRecoveryHitTime(int playerIndex, float* time) {
-    void* recovery = GetPlayer(playerIndex)->m_pOpponent->m_pPlayerState->m_pRecoveryState;
-    auto* clip = static_cast<animationClip*>(Pointer(recovery, 0x24));
+    const pongRecoveryState* recovery = GetPlayer(playerIndex)->m_pOpponent->m_pPlayerState->m_pRecoveryState;
+    const auto* clip = static_cast<const ServeClip*>(recovery->m_pFollowAction);
     if (clip == nullptr) {
         return false;
     }
-    *time = static_cast<float>(clip->m_frame) * kSecondsPerFrame + Field<float>(recovery, 0x30);
+    *time = static_cast<float>(clip->m_frame) * kSecondsPerFrame + recovery->m_startTime;
     return true;
 }
 
@@ -194,7 +193,7 @@ netBallHitRecord* NetBallHitManager::CreateRecord(int playerIndex) {
     if (record == nullptr) {
         nop_8240E6D0("NetBallHitManagerFreeList::Get() failed");   // the original goes on, too
     }
-    record->m_time = Field<float>(g_pongMatchTiming, 0x30);
+    record->m_time = GetGameTime();
     record->m_playerIndex = playerIndex;
     record->m_hit = g_ballHitData[playerIndex].m_hit;
     return record;
@@ -250,7 +249,7 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
             float hitTime = 0.0f;
             player = GetPlayer(getPlayer());
             pongPlayer_GetHitTime(player, &hitTime);
-            m_hitTime = pongPlayer_EstimateHitTime(&Field<uint8_t>(player, 0x1F8), hitTime, 1);
+            m_hitTime = pongPlayer_EstimateHitTime(&HitTimingOf(player), hitTime, 1);
             AddSwing(getPlayer(), false);
         } else {
             m_hitTime = kUnknownTime;
@@ -286,11 +285,9 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
 
 /** NetBallHitManager::OnMessage @ 0x823CFCA0 | size: 0x424 */
 bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
-    constexpr int kExpectedHitTime = 0x17E0;    // of a player
-
     if (messageType == HitDataMessage::s_type.m_id) {
         if (m_hitTime == kUnknownTime) {
-            m_hitTime = Field<float>(GetPlayer(playerIndex), kExpectedHitTime);
+            m_hitTime = HitTimingOf(GetPlayer(playerIndex)).m_unk15E8;
         }
         m_receivedHits.Insert(CreateRecord(playerIndex));
         const bool hasSwing = m_swings.IsLastOf(playerIndex);

@@ -12,7 +12,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "creature_internal.hpp"
-#include "creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "frag_type.hpp"
 #include "fx_cloth.hpp"
 #include "fx_hair.hpp"
@@ -347,7 +347,8 @@ void pongCreature::Reset(void* world, void* scene) {
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
-    ((CreatureSlots*)g_pGameData)->m_creatureMatrix[m_playerIndex] = m_instance->m_matrix;
+    g_pGameData->m_pPlayerMatrices[m_playerIndex] =
+        reinterpret_cast<const rage::cmMatrix34*>(m_instance->m_matrix);
     m_unkC4 = 0;
     m_unkC5 = 0;
     m_unkE6 = 0;

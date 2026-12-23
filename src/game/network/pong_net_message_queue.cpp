@@ -9,8 +9,9 @@
 #include "game/network/pong_net_client.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_message.hpp"
+#include "rage/game_loop_types.h"
 
-extern "C" void* g_pShell;                        // @ 0x825EAB30 — game loop
+extern "C" gameLoop* g_pShell;                    // @ 0x825EAB30
 
 namespace pongnet {
 
@@ -178,7 +179,7 @@ void NetTimedMessageSortedQueue::Remove(NetTimedMessageNode* node) {
 void NetTimedMessageSortedQueue::UseDueMessages() {
     const float now = GetTime();
     const float frameTime = m_pSource != nullptr ? m_pSource->m_pFrameTime->m_frameTime
-                                                 : 1.0f / Field<float>(g_pShell, 0x208);
+                                                 : 1.0f / g_pShell->m_fRefreshRate;
     const float limit = frameTime * 0.5f + now;
     while (m_messages.m_pFirst != nullptr && limit > GetMessageTime(m_messages.m_pFirst)) {
         NetTimedMessageNode* node = m_messages.TakeFirst();

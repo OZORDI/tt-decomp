@@ -5,6 +5,7 @@
 #include "game/pong_reflections.hpp"
 
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
@@ -24,7 +25,6 @@
 #include "game/data/gd_level_data.hpp"
 
 extern "C" const float g_identityMatrix[16];                       // @ 0x825CB800
-extern class gdGameData* g_pGameData;                                          // @ 0x825EAB28
 extern void* g_pPlayerMgr;                                         // @ 0x82606430
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640

@@ -16,7 +16,7 @@
 #include "anim/anim_library.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "character_speeds.hpp"
-#include "creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
@@ -45,8 +45,8 @@ constexpr float kMinInput = 0.001f;                        // @ 0x8202D168
 constexpr int32_t kMovesToTarget = 2;
 constexpr int32_t kWaitsToServe = 3;
 
-const CreatureSlots& Slots() {
-    return *(const CreatureSlots*)g_pGameData;
+const gdGameData& Slots() {
+    return *g_pGameData;
 }
 
 /** Raised to at least low; low if the value is not a number. */
@@ -92,19 +92,19 @@ void pongLocomotionController::Start(int mode, const float* world, int stance) {
 
 /** Turns to the net unless the creature is far on its outer side. Expanded inline in Update. */
 void pongLocomotionController::ChooseIdleSide() {
-    const float border = Slots().m_unk8C * 0.5f;
-    const float x = Slots().m_creatureMatrix[m_creature->m_playerIndex][12];
+    const float border = Slots().m_middleWidth * 0.5f;
+    const float x = Slots().GetPlayerMatrix(m_creature->m_playerIndex)[12];
     if (std::fabs(x) < border) {
         return;
     }
-    const bool isRight = Slots().m_courtSide[m_creature->m_playerIndex] == 0 ? x < -border : x > border;
+    const bool isRight = Slots().m_unk40[m_creature->m_playerIndex] == 0 ? x < -border : x > border;
     m_idleSide = isRight ? kLocomotionRight : kLocomotionLeft;
 }
 
 /** Gives the mover a velocity in the world. Expanded inline in Update. */
 void pongLocomotionController::SetMoverVelocity(float x, float z) {
     pongMover* const mover = m_creature->m_mover;
-    if (Slots().m_courtSide[mover->m_creature->m_playerIndex] != 0) {
+    if (Slots().m_unk40[mover->m_creature->m_playerIndex] != 0) {
         mover->m_velocityX = x;
         mover->m_velocityZ = z;
     } else {
@@ -209,7 +209,7 @@ bool pongLocomotionController::ReadInput(LocomotionInput* input) {
     float z = 0.0f;
     if (!m_hasJustStarted) {
         const pongMover* const mover = m_creature->m_mover;
-        const bool isTurned = Slots().m_courtSide[mover->m_creature->m_playerIndex] == 0;
+        const bool isTurned = Slots().m_unk40[mover->m_creature->m_playerIndex] == 0;
         x = isTurned ? -mover->m_inputX : mover->m_inputX;
         z = isTurned ? -mover->m_inputZ : mover->m_inputZ;
     }
@@ -354,7 +354,7 @@ void pongLocomotionController::GetMoverSpeeds(float* minSpeed, float* accelerati
 /** pongLocomotionController::GetSpeedIndex @ 0x820D41F8 | size: 0xE4 */
 int pongLocomotionController::GetSpeedIndex() {
     const int playerIndex = m_creature->m_playerIndex;
-    if (Slots().m_players[playerIndex].m_unk00 != 0) {
+    if (Slots().m_unkAC[playerIndex][2].m_isSet) {
         return 3;
     }
     const MatchPlayer* const player = GetMatchPlayer(playerIndex);
@@ -385,7 +385,7 @@ bool pongLocomotionController::AreAlternativesBlocked() {
  * A creature on side 0 faces the other way, so its angle is turned round.
  */
 float pongLocomotionController::GetDistanceToEdge(float angle) {
-    if (Slots().m_courtSide[m_creature->m_playerIndex] == 0) {
+    if (Slots().m_unk40[m_creature->m_playerIndex] == 0) {
         angle += angle > 0.0f ? -kPi : kPi;
     }
     return LocomotionController::GetDistanceToEdge(angle);
@@ -405,6 +405,6 @@ rage::cmVec4 pongLocomotionController::GetPosition() const {
 
 /** pongLocomotionController::vfn_14 @ 0x820D3EF0 | size: 0x28 */
 bool pongLocomotionController::vfn_14() {
-    return Slots().m_courtSide[m_creature->m_playerIndex] == 0;
+    return Slots().m_unk40[m_creature->m_playerIndex] == 0;
 }
 

@@ -68,7 +68,7 @@ struct MatchPlayer {
     int32_t           m_unk1888;          // +0x1888  1 or 2 while the creature hurries
 };
 
-/** Players of the running match. @ *0x82606430 */
+/** A player of the running match, null when there is none. */
 inline MatchPlayer* GetMatchPlayer(uint32_t playerIndex) {
     return reinterpret_cast<MatchPlayer*>(GetPlayerManager()->GetPlayer(static_cast<int>(playerIndex)));
 }

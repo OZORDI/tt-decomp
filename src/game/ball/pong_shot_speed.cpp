@@ -119,8 +119,8 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
             const float scale = __builtin_fmaf(distance, 0.475000024f, 0.524999976f);
             slowest = scale * 5.5f;    // @ 0x825C758C
             fastest = scale * 7.5f;    // @ 0x825C75E8
-            MatchSlots()->m_unk09C[0] = 0.0f;
-            MatchSlots()->m_unk09C[1] = 0.0f;
+            MatchSlots()->m_gamePace[0] = 0.0f;
+            MatchSlots()->m_gamePace[1] = 0.0f;
         } else if (type == 6) {
             slowest = 16.0f;           // @ 0x825C75A0
             fastest = 19.0f;           // @ 0x825C75A4

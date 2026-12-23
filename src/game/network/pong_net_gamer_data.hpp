@@ -58,7 +58,7 @@ enum netGamerRole : int32_t {
 };
 
 
-int32_t GetGamerValue(Gamer* gamer, const netGamerValue& value);   // inlined in the original
+int32_t GetGamerValue(Gamer* gamer, const netGamerValue& value);   // @ 0x823B4508
 /** Also marks the data as changed. Inlined in the original. */
 void SetGamerValue(Gamer* gamer, const netGamerValue& value, int32_t newValue);
 

@@ -111,7 +111,7 @@ bool LeavesRectangle(const vec3& move, const vec3* lower, const vec3* upper) {
 /** Position of the solver's target along X, as seen from the +Z side. */
 float MirroredX(const pcrSwingSolver* solver) {
     const float x = solver->m_targetPosition.x;
-    return MatchSlots()->m_side[solver->m_playerIndex] == 0 ? -x : x;
+    return MatchSlots()->m_unk40[solver->m_playerIndex] == 0 ? -x : x;
 }
 
 void CopyBlend(SwingPlan* plan, const pcrSwingBlend* blend) {
@@ -170,7 +170,7 @@ bool IsStickForward(int32_t playerIndex) {
  * not. A sticky category passes once it was used for the current ball.
  */
 bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
-    if (MatchSlots()->m_controlMode[playerIndex] != 1)
+    if (MatchSlots()->m_controlModes[playerIndex] != 1)
         return true;
     if (!g_ignoreActivationHistory && g_isCategorySticky[category]
         && g_categoryUsed[playerIndex][category])
@@ -728,7 +728,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
     if (set->m_bShortAndLow) {
         if (atSingleton_9C18_2hr())
             return false;
-        const bool  isNearSide = MatchSlots()->m_side[m_playerIndex] == 0;
+        const bool  isNearSide = MatchSlots()->m_unk40[m_playerIndex] == 0;
         const float depth = isNearSide ? -m_targetPosition.z : m_targetPosition.z;
         const float x     = isNearSide ? -m_targetPosition.x : m_targetPosition.x;
         const bool  isBackhandLunge = set->m_hitZone == HIT_ZONE_BACKHAND_LUNGE;

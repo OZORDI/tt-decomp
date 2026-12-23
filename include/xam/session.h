@@ -230,7 +230,10 @@ uint32_t XUserReadProfileSettingsByXuid(uint32_t title, uint32_t requestor, uint
                                         XOVERLAPPED* overlapped);
 /** Only settings of the game itself can be written. @ 0x8257B878 */
 uint32_t XUserWriteProfileSettings(uint32_t user, uint32_t count, const void* settings, XOVERLAPPED* overlapped);
-/** XEnumerate then reads one XONLINE_FRIEND for each friend. @ 0x82569A60 */
+/**
+ * XEnumerate then reads one XONLINE_FRIEND for each friend. A function of the library that sends requests to
+ * Xbox Live, so it always fails on the host. @ 0x82569A60
+ */
 uint32_t XFriendsCreateEnumerator(uint32_t user, uint32_t first, uint32_t count, uint32_t* bufferSize,
                                   void** enumerator);
 /**
@@ -250,6 +253,33 @@ int32_t XMsgStartIORequest(uint32_t app, uint32_t message, XOVERLAPPED* overlapp
                            uint32_t argumentSize);
 uint32_t XamSessionCreateHandle(uint32_t* handle);                                /* @ 0x8258678C */
 uint32_t XamSessionRefObjByHandle(uint32_t handle, void** object);                /* @ 0x8258677C */
+
+/** What the header of the program says about it. */
+typedef struct XEX_EXECUTION_ID {
+    uint32_t dwMediaId;          /* +0x00 */
+    uint32_t dwVersion;          /* +0x04 */
+    uint32_t dwBaseVersion;      /* +0x08 */
+    uint32_t dwTitleId;          /* +0x0C */
+    uint8_t  bPlatform;          /* +0x10 */
+    uint8_t  bExecutableType;    /* +0x11 */
+    uint8_t  bDiscNum;           /* +0x12 */
+    uint8_t  bDiscsInSet;        /* +0x13 */
+    uint32_t dwSaveGameId;       /* +0x14 */
+} XEX_EXECUTION_ID;
+int32_t XamGetExecutionId(const XEX_EXECUTION_ID** id);                           /* @ 0x8258687C */
+/** `start` is a rank or an xuid. @ 0x8258683C */
+uint32_t XamUserCreateStatsEnumerator(uint32_t title, int32_t isByRank, uint64_t start, uint32_t rowCount,
+                                      uint32_t specCount, const XUSER_STATS_SPEC* specs, uint32_t* resultSize,
+                                      void** enumerator);
+uint32_t XamUserCreateAchievementEnumerator(uint32_t title, uint32_t user, uint64_t xuid, uint32_t detailFlags,
+                                            uint32_t first, uint32_t count, uint32_t* bufferSize,
+                                            void** enumerator);                   /* @ 0x8258685C */
+/** Without xuids the settings are those of the user. @ 0x825867BC */
+uint32_t XamUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t xuidCount, const uint64_t* xuids,
+                                    uint32_t idCount, const uint32_t* ids, uint32_t* resultSize, void* results,
+                                    XOVERLAPPED* overlapped);
+uint32_t XamUserWriteProfileSettings(uint32_t title, uint32_t user, uint32_t count, const void* settings,
+                                     XOVERLAPPED* overlapped);                    /* @ 0x825868EC */
 
 #ifdef __cplusplus
 }

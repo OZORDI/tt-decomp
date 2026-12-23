@@ -8,58 +8,47 @@
 #include <cmath>
 #include <iterator>
 
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_creature_inst.hpp"
+#include "game/creature/pong_mover.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "game/network/pong_net_game_access.hpp"
-#include "game/player/pong_player_internal.hpp"
-#include "physics/ph_bound_layout.hpp"
+#include "game/network/pong_net_singles_client.hpp"
+#include "physics/ph_level.hpp"
 
-extern uint32_t g_pPhLevel;               // @ 0x826065E4 — guest address of the physics level
+void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
+extern void* g_pPhLevel;                  // @ 0x826065E4  the physics level
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 extern "C" const float g_identityMatrix[16];      // @ 0x825CB800
 
-
-using pongGuest::CallVirtual;
-using pongnet::Field;
-using pongnet::Pointer;
 using pongnet::ToGuest;
 
 namespace {
 
-constexpr uint8_t kBoundUsesMoveCallback = 0x10;
-constexpr uint8_t kBoundPreparesServe = 0x20;
 constexpr float kMinMoveSquared = 1e-6f;
 
-/** Object of the physics bound that moves the character, bound +0x10. */
-struct boundMover {
-    float    m_position[2];         // +0x00  target X and Z
-    uint8_t  m_unk08[0x08];         // +0x08
-    float    m_velocity[2];         // +0x10  X and Z
-    uint8_t  m_unk18[0x18];         // +0x18
-    uint8_t  m_flags;               // +0x30
-    uint8_t  m_unk31[0x4F];         // +0x31
-    float    m_markerMatrix[16];    // +0x80
-    uint8_t  m_unkC0[0x10];         // +0xC0
-    uint32_t m_callbackArgument;    // +0xD0
-    uint32_t m_callback;            // +0xD4  see pongRemotePlayer::GetMoveCallback
-};
+pongMover& GetMover(pongPlayer* player) {
+    return *pongnet::GetCreature(player)->m_mover;
+}
 
-boundMover& GetMover(pongPlayer* player) {
-    return Field<boundMover>(player->m_pOpponent->m_pPhysicsBound, 0x10);
+vec3& InstancePosition(pongPlayer* player) {
+    return *reinterpret_cast<vec3*>(&pongnet::GetCreature(player)->m_instance->m_matrix[12]);
 }
 
 void SetMoverTarget(pongPlayer* player, const vec3& position) {
-    boundMover& mover = GetMover(player);
-    mover.m_position[0] = position.x;
-    mover.m_position[1] = position.z;
+    pongMover& mover = GetMover(player);
+    mover.m_posX = position.x;
+    mover.m_posZ = position.z;
 }
 
 bool IsIdleInput(pongPlayer* player) {
     return player->m_pOpponent->m_swingInputResult == 2;
 }
 
-int32_t* GetSwingState(pongPlayer* player) {
-    return reinterpret_cast<int32_t*>(player->m_pOpponent->m_pPlayerState->m_pSwingData);
+pongSwingData* GetSwingData(pongPlayer* player) {
+    return player->m_pOpponent->m_pPlayerState->m_pSwingData;
 }
 
 bool HasSameSign(float a, float b) {
@@ -86,7 +75,7 @@ float netMoveAverage::Add(float value) {
         sum += m_values[index];
     }
     const float average = m_scale * sum;
-    m_values[count - 1] = value;
+    m_values[count - 1] = average;   // not the value: the average follows slowly
     return average;
 }
 
@@ -228,7 +217,7 @@ void pongRemotePlayer::SetPlayer(pongPlayer* player) {
 
 bool pongRemotePlayer::IsPreparingServe() const {
     return m_pPlayer->m_playMode == 2 &&
-           (GetMover(m_pPlayer).m_flags & kBoundPreparesServe) != 0;
+           (GetMover(m_pPlayer).m_flags & pongMover::kHasTarget) != 0;
 }
 
 /** pongRemotePlayer::Update @ 0x8239CA30 | size: 0x194 */
@@ -243,13 +232,13 @@ void pongRemotePlayer::Update() {
     }
     const int32_t playMode = m_pPlayer->m_playMode;
     if (playMode != 7 && playMode != 3 && m_move.m_hasTarget) {
-        const auto& position = Field<vec3>(m_pPlayer->m_pOpponent->m_pPhysicsBody, 0x40);
+        const vec3& position = InstancePosition(m_pPlayer);
         const bool isReached = m_move.Update(position, !IsPreparingServe());
-        if (isReached && GetSwingState(m_pPlayer)[9] == 0) {
+        if (isReached && GetSwingData(m_pPlayer)->m_unk024 == 0) {
             EndMove();
         }
     }
-    if (m_unk169 && Field<float>(m_pPlayer, 0x1724) < pongnet::GetClock()->GetTime()) {
+    if (m_unk169 && pongnet::HitTimingOf(m_pPlayer).m_receivedEstimates.m_average.m_average < pongnet::GetClock()->GetTime()) {
         m_unk169 = false;
     }
 }
@@ -296,17 +285,17 @@ void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarge
 
 /** pongRemotePlayer::SetActive @ 0x8239CDB8 | size: 0xB0 */
 void pongRemotePlayer::SetActive(bool active) {
-    boundMover& mover = GetMover(m_pPlayer);
+    pongMover& mover = GetMover(m_pPlayer);
     if (active) {
-        MatchSlots()->m_controlMode[m_pPlayer->m_inputSlotIdx] = 2;
-        mover.m_flags |= kBoundUsesMoveCallback;
-        mover.m_callbackArgument = ToGuest(this);
-        mover.m_callback = ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::GetMoveCallback));
+        g_pGameData->m_controlModes[m_pPlayer->m_inputSlotIdx] = gdGameData::CONTROL_REMOTE;
+        mover.m_flags |= pongMover::kUseRemoteRestMatrix;
+        mover.m_unkE0 = ToGuest(this);
+        mover.m_unkE4 = ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::GetMoveCallback));
         m_isActive = 1;
     } else {
-        mover.m_flags &= static_cast<uint8_t>(~kBoundUsesMoveCallback);
-        mover.m_callbackArgument = 0;
-        mover.m_callback = 0;
+        mover.m_flags &= static_cast<uint8_t>(~pongMover::kUseRemoteRestMatrix);
+        mover.m_unkE0 = 0;
+        mover.m_unkE4 = 0;
         m_isActive = 0;
         RemoveMarker();
     }
@@ -324,8 +313,8 @@ void pongRemotePlayer::MoveTo(const vec3& position, const vec3& velocity) {
     }
     float delay = 0.0f;
     if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSingles) {
-        auto* client = pongnet::PongNet::Get()->GetClient();
-        const int32_t connection = Field<int32_t>(client, 0x3E0);
+        const auto* client = static_cast<SinglesNetworkClient*>(pongnet::PongNet::Get()->GetClient());
+        const int32_t connection = client->m_connection;
         const uint16_t ping = connection != NetworkClient::kNoConnection
                                   ? LogicNetworkClient::GetPing(connection) : 0;
         delay = static_cast<float>(ping) * 0.001f;
@@ -361,15 +350,14 @@ void pongRemotePlayer::SetTarget(const vec3& position, const vec3& direction) {
 
 /** pongRemotePlayer::JumpToTarget @ 0x8239D168 | size: 0xEC */
 void pongRemotePlayer::JumpToTarget() {
-    constexpr int kUpdateBody = 11;
     const float* position = pongnet::PlayerPosition(m_pPlayer);
     const float distanceX = m_move.m_target.x - position[0];
     const float distanceZ = m_move.m_target.z - position[2];
     const float distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
     if (std::fabs(distance) < pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr) {
-        void* body = m_pPlayer->m_pOpponent->m_pPhysicsBody;
-        Field<vec3>(body, 0x40) = m_move.m_target;
-        CallVirtual(pongnet::FromGuest(g_pPhLevel), kUpdateBody, Field<uint16_t>(body, 0x08));
+        InstancePosition(m_pPlayer) = m_move.m_target;
+        static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateLocation(
+            pongnet::GetCreature(m_pPlayer)->m_instance->m_levelIndex);
     } else {
         pongCreature_MoveTo(m_pPlayer->m_pOpponent, &m_move.m_target);
     }
@@ -387,7 +375,7 @@ void pongRemotePlayer::PlaceMarker(float x, float z) {
     m_pMarker->m_position[1] = 0.0f;
     m_pMarker->m_position[2] = z;
 
-    float* matrix = GetMover(m_pPlayer).m_markerMatrix;
+    float* matrix = GetMover(m_pPlayer).m_remoteRestMatrix;
     std::copy(std::begin(g_identityMatrix), std::end(g_identityMatrix), matrix);
     matrix[12] = x;
     matrix[14] = z;
@@ -401,13 +389,13 @@ void pongRemotePlayer::RemoveMarker() {
     m_markers.Free(m_pMarker);
     m_pMarker = nullptr;
     std::copy(std::begin(g_identityMatrix), std::end(g_identityMatrix),
-              GetMover(m_pPlayer).m_markerMatrix);
+              GetMover(m_pPlayer).m_remoteRestMatrix);
 }
 
 /** pongRemotePlayer::PrepareServe @ 0x8239D468 | size: 0x11C */
 void pongRemotePlayer::PrepareServe(const vec3& position) {
     m_serve.m_isPreparing = true;
-    GetMover(m_pPlayer).m_flags |= kBoundPreparesServe;
+    GetMover(m_pPlayer).m_flags |= pongMover::kHasTarget;
     m_move.Reset();
     alignas(16) const vec3 noDirection = {};
     SetTarget(position, noDirection);
@@ -415,7 +403,7 @@ void pongRemotePlayer::PrepareServe(const vec3& position) {
 
 /** pongRemotePlayer::AbortServe @ 0x8239D588 | size: 0x140 */
 void pongRemotePlayer::AbortServe(const vec3& position) {
-    GetMover(m_pPlayer).m_flags &= static_cast<uint8_t>(~kBoundPreparesServe);
+    GetMover(m_pPlayer).m_flags &= static_cast<uint8_t>(~pongMover::kHasTarget);
     pongPlayer_SetPlayMode(m_pPlayer, 2);
     m_move.Reset();
     m_serve.Reset();
@@ -428,7 +416,7 @@ void pongRemotePlayer::EndMove() {
     m_move.Reset();
     if (m_serve.m_isPreparing) {
         pongPlayer_SetPlayMode(m_pPlayer, 3);
-        GetMover(m_pPlayer).m_flags &= static_cast<uint8_t>(~kBoundPreparesServe);
+        GetMover(m_pPlayer).m_flags &= static_cast<uint8_t>(~pongMover::kHasTarget);
         m_serve.m_isPreparing = false;
     }
 }

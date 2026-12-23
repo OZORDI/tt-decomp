@@ -14,6 +14,8 @@
 #include <cstdio>
 #include <cstring>
 
+struct fiAssetManager;
+extern fiAssetManager g_assetManager;  // @ 0x825D0080
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
 uint32_t g_locomotionRngState[2] = {1, 65537};  // @ 0x825CA2B8
@@ -25,6 +27,11 @@ const char* const kSpeedNames[4]  = {"slow", "medium", "fast", "hyper"};   // @ 
 
 constexpr int   kMaxCandidates = 10;
 constexpr float kRandomScale   = 1.0f / 8388608.0f;  // @ 0x82079E68
+
+/** The asset manager starts with the path of its first root folder. */
+const char* RootFolder() {
+    return reinterpret_cast<const char*>(&g_assetManager);
+}
 
 /** Multiply-with-carry step; returns 23 random bits as a float. */
 float NextRandomBits() {
@@ -294,7 +301,7 @@ bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::f
     ReadName(tokenizer, name);
     AnimClip* clip = state->m_owner->m_controller->FindClip(name);
     if (!clip) {
-        nop_8240E6D0("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", "", name);
+        nop_8240E6D0("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", RootFolder(), name);
         return false;
     }
     m_clip = clip;
@@ -314,7 +321,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
             m_baseClips.Resize(1);
             AnimClip* clip = m_owner->m_controller->FindClip(name);
             if (!clip) {
-                nop_8240E6D0("LocomotionStateAnim::Load - failed to load anim file '%s%s", "", name);
+                nop_8240E6D0("LocomotionStateAnim::Load - failed to load anim file '%s%s", RootFolder(), name);
                 return false;
             }
             m_baseClips.m_choices[0].m_clip = clip;

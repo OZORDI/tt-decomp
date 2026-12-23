@@ -122,10 +122,10 @@ void HandleMatchStart(pongPlayer* player) {
     if (IsRemote(player))
         FieldAt<uint8_t>(player->m_pMessageHandler, 0x16B) = 0;
 
-    pongMatchSlots* const slots = MatchSlots();
-    if (!g_pGameData->IsOnlineMatch() && slots->m_unk014 <= 0
-        && FieldAt<int32_t>(slots, 0x08) == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
-        if (slots->m_controlMode[player->m_inputSlotIdx] == 1)
+    gdGameData* const slots = MatchSlots();
+    if (!g_pGameData->IsOnlineMatch() && slots->m_trainingType <= 0
+        && slots->m_gameType == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
+        if (slots->m_controlModes[player->m_inputSlotIdx] == 1)
             slots->m_unk159 = 1;
     } else {
         slots->m_unk159 = 0;
@@ -153,11 +153,11 @@ void HandleEntrance(pongPlayer* player) {
         player->InitMovementAndContact();
         SetVisible(player, true);
         PlaceAtInstance(player);
-        if (!MatchSlots()->m_side[player->m_inputSlotIdx])
+        if (!MatchSlots()->m_unk40[player->m_inputSlotIdx])
             player->ResetServePosition();
     } else {
         SetVisible(player, false);
-        if (MatchSlots()->m_side[player->m_inputSlotIdx])
+        if (MatchSlots()->m_unk40[player->m_inputSlotIdx])
             player->ResetServePosition();
     }
     player->m_unk1DE = 1;
@@ -218,7 +218,7 @@ void HandleOpponentHit(pongPlayer* player) {
         ai->m_incomingSpin[2] = 0.0f;
     }
     pongPlayer_SetPlayMode(player, 1);
-    if (MatchSlots()->m_controlMode[player->m_inputSlotIdx] == 1)
+    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 1)
         pongPlayer_SetOpponentUnk86(player, 0);
     player->m_unk196C = 0;
 }
@@ -301,8 +301,8 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
                     memory.LearnFromShot(entry);
             }
         }
-        const pongSyncByte* const columns = MatchSlots()->TrackedColumns(player->m_inputSlotIdx);
-        if (columns[0].m_value || columns[1].m_value || columns[2].m_value) {
+        const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_unkAC[player->m_inputSlotIdx];
+        if (columns[0].m_isSet || columns[1].m_isSet || columns[2].m_isSet) {
             logic->LowerValueA(kPriceOfLostPoint);
             logic->RequestCommit(true);
         }
@@ -321,7 +321,7 @@ void HandlePlace(pongPlayer* player, const pongMessage* message) {
     float x = 0.0f, y = 0.0f, z = 0.0f;
     Message_ReadArguments(message, "fff", &x, &y, &z);
     alignas(16) float matrix[16];
-    const float* const start = static_cast<const float*>(MatchSlots()->m_pTransform[player->m_inputSlotIdx]);
+    const float* const start = MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx);
     for (int i = 0; i < 16; ++i)
         matrix[i] = start[i];
     matrix[12] = x;
@@ -334,7 +334,7 @@ void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
     const int32_t slot = player->m_inputSlotIdx;
     ShotEntry(slot)->m_isServeMeterLeft = IntArgument(message) == 1;
     player->m_unk18FC = 1;
-    if ((MatchSlots()->m_controlMode[slot] == 1 || g_optionServeMeter.IsSet()) && IsAbout(message, player)
+    if ((MatchSlots()->m_controlModes[slot] == 1 || g_optionServeMeter.IsSet()) && IsAbout(message, player)
         && !IsRemote(player))
         PostGameMessage(0x862, 0x40, 0, nullptr);
 }
@@ -342,7 +342,7 @@ void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
 /** The player of another machine has left: a person here takes over. */
 void HandlePlayerLeft(pongPlayer* player, const pongMessage* message) {
     if (IsAbout(message, player)) {
-        MatchSlots()->m_controlMode[player->m_inputSlotIdx] = 1;
+        MatchSlots()->m_controlModes[player->m_inputSlotIdx] = 1;
         player->m_unk1D4 = 0;
         static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(false);
     }
@@ -468,7 +468,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     }
     case 0x821:  // the ball of a serve was hit
         player->m_unk18CA = 0;
-        MatchSlots()->m_bColumnNotified[slot] = 0;
+        MatchSlots()->m_unk120[slot] = 0;
         break;
     case 0x100B:
         if (IsAbout(message, player))

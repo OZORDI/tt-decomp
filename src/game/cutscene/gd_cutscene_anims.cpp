@@ -12,10 +12,10 @@
 #include <cstring>
 #include <strings.h>
 
+#include "game/data/gd_game_data.hpp"
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
 
-extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 

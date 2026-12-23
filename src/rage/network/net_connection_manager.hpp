@@ -90,7 +90,7 @@ public:
     /** vtable @ 0x8206E640 */
     class MessageHandler final : public netMessageFunctor<netAddress> {
     public:
-        ~MessageHandler() override { Unregister(); }
+        ~MessageHandler() override { Unregister(); }   // @ 0x823A9B20
         void Unregister() {
             if (m_pManager != nullptr) {
                 m_pManager->m_messageHandlers.Remove(this);

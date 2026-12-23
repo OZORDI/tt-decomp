@@ -15,7 +15,6 @@
 #include "ph_physics_internal.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
-#include "rage/rmcore/rmc_drawable.hpp"
 
 #include <new>
 #include <stdlib.h>
@@ -89,27 +88,6 @@ void* ph_GetSimulationContext(void* object) {
 // =============================================================================
 // Constructors
 // =============================================================================
-
-/**
- * ph_4220 @ 0x82124220 | size: 0xCC — rage::fragDrawable constructor. The class derives from rmcDrawable; its own
- * members are still addressed by the offsets of the original.
- */
-void* fragDrawable_Constructor(void* object) {
-    new (object) rmcDrawable;
-
-    FieldAt<uint32_t>(object, 0x000) = 0x82033094;
-    memset(SubObject(object, 0x100), 0, 0x30);
-    FieldAt<uint8_t>(object, 0x112) = 1;
-
-    // Identity matrix at +0xC0. The w lanes of the first three rows are not written.
-    for (uint32_t row = 0; row < 3; row++) {
-        for (uint32_t column = 0; column < 3; column++) {
-            FieldAt<float>(object, 0xC0 + row * 0x10 + column * 4) = row == column ? 1.0f : 0.0f;
-        }
-    }
-    memset(SubObject(object, 0xF0), 0, 0x10);
-    return object;
-}
 
 /** ph_ctor_C650 @ 0x8213C650 | size: 0xAC — rage::crIKSolverIterativeLimb constructor */
 void* crIKSolverIterativeLimb_Constructor(void* solver) {

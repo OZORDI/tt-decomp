@@ -237,15 +237,15 @@ void gmBallNode::Initialize() {
     FieldAt<uint32_t>(ReadGuestPtr<void>(g_phShadowState, 0x08), 0x460) = AddressOf(this);
     FieldAt<int32_t>(GuestPtr<void>(m_pObject), 0x0C) = 2;
 
-    g_pGameData->m_gamePace[0]    = m_gamePace;
-    g_pGameData->m_gamePace[1]    = m_gamePace;
-    g_pGameData->m_gamePaceFactor   = m_gamePaceFactor;
-    g_pGameData->m_gamePaceNormalBias   = m_gamePaceNormalBias;
-    g_pGameData->m_gamePaceNetworkBias   = m_gamePaceNetworkBias;
+    g_pGameData->m_gamePace[0] = m_gamePace;
+    g_pGameData->m_gamePace[1] = m_gamePace;
+    g_pGameData->m_gamePaceFactor = m_gamePaceFactor;
+    g_pGameData->m_gamePaceNormalBias = m_gamePaceNormalBias;
+    g_pGameData->m_gamePaceNetworkBias = m_gamePaceNetworkBias;
     g_pGameData->m_gamePaceStart = m_gamePaceStart;
-    g_pGameData->m_minGamePaceDelta   = m_minGamePaceDelta;
-    g_pGameData->m_maxGamePaceDelta   = m_maxGamePaceDelta;
-    g_pGameData->m_fastestBallTravelTime   = m_networkFastestBallTravelTime;
+    g_pGameData->m_minGamePaceDelta = m_minGamePaceDelta;
+    g_pGameData->m_maxGamePaceDelta = m_maxGamePaceDelta;
+    g_pGameData->m_fastestBallTravelTime = m_networkFastestBallTravelTime;
     m_ballColorVar = grcEffect::LookupGlobalVar("Ball_Color", true);
 }
 

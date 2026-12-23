@@ -46,10 +46,10 @@ float ControllerRecord_GetStickValue(const ControllerRecord* record, int button)
  * the input poll returns zero and the match counter at +0x14 is not positive.
  */
 bool pongPlayer_5B60_gen(const pongPlayer* player) {
-    const pongMatchSlots* slots = MatchSlots();
-    if (g_pGameData->IsOnlineMatch() || slots->m_unk014 > 0)
+    const gdGameData* slots = MatchSlots();
+    if (g_pGameData->IsOnlineMatch() || slots->m_trainingType > 0)
         return false;
-    return slots->m_controlMode[player->m_inputSlotIdx] == 1 && slots->m_unk159 != 0;
+    return slots->m_controlModes[player->m_inputSlotIdx] == 1 && slots->m_unk159 != 0;
 }
 
 /**
@@ -68,22 +68,22 @@ void pongPlayer::CheckButtonInput() {
         return;
 
     const int32_t slot = m_inputSlotIdx;
-    if (MatchSlots()->m_controlMode[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != 1)
         return;
 
     ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
     const bool hasRecord = CallVirtual<bool>(this, 1);
 
-    const pongMatchSlots* slots = MatchSlots();
+    const gdGameData* slots = MatchSlots();
     uint8_t* cameraData = GuestPtr<uint8_t>(g_pReplayMgr);
     if (hasRecord && CheckButtonPressed(record->m_pButtons + 2)
-        && (slots->m_controlMode[1 - slot] == 0
+        && (slots->m_controlModes[1 - slot] == 0
             || FieldAt<int32_t>(cameraData, 0x68D00) == slot)) {
         PostGameMessage(0x84D, SlotMask(static_cast<uint32_t>(slot)), 0, nullptr);
         return;
     }
 
-    if (!FieldAt<uint8_t>(cameraData, 0x68CFA) || slot != 0 || slots->m_controlMode[0] != 1)
+    if (!FieldAt<uint8_t>(cameraData, 0x68CFA) || slot != 0 || slots->m_controlModes[0] != 1)
         return;
 
     const float value = ControllerRecord_GetStickValue(record, 30);
@@ -99,7 +99,7 @@ void pongPlayer::CheckButtonInput() {
  * 0 or one that pongPlayer_5B60_gen accepts.
  */
 void pongPlayer::OnButtonReleased() {
-    if (MatchSlots()->m_controlMode[m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(this))
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(this))
         static_cast<aiPlayer*>(m_pActionState)->PrepareShot();
 }
 
@@ -128,8 +128,8 @@ void* gdShotMultiSet_Cast(void* shotSet) {
 
 /** The shot set in use, one for a single player and one for two. Null when there is none of the right type. */
 static void* CurrentShotMultiSet(const ActiveCamera* camera) {
-    const pongMatchSlots* slots = MatchSlots();
-    const bool hasTwoPlayers = slots->m_controlMode[0] == 1 && slots->m_controlMode[1] == 1;
+    const gdGameData* slots = MatchSlots();
+    const bool hasTwoPlayers = slots->m_controlModes[0] == 1 && slots->m_controlModes[1] == 1;
     const int32_t index = hasTwoPlayers ? camera->m_twoPlayerShotSet : camera->m_onePlayerShotSet;
     if (index == -1)
         return nullptr;
@@ -156,13 +156,13 @@ int32_t ActiveCamera_GetShot(void* activeCamera) {
  * and passes it to the controller record of a player in control mode 1.
  */
 void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
-    pongMatchSlots* slots = MatchSlots();
+    gdGameData* slots = MatchSlots();
     const int32_t slot = player->m_inputSlotIdx;
 
-    slots->m_side[slot]     = flip;
+    slots->m_unk40[slot]     = flip;
     ShotEntry(slot)->m_side = flip;
 
-    if (slots->m_controlMode[slot] == 1) {
+    if (slots->m_controlModes[slot] == 1) {
         ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
         record->ApplyLayout(flip, pongPlayer_7CC0_g(g_pMatchConfig));
     }
@@ -181,7 +181,7 @@ void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
     outVec[0] = -ControllerRecord_GetStickValue(record, 30);
 
     const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
-    if (MatchSlots()->m_side[player->m_inputSlotIdx] == setting) {
+    if (MatchSlots()->m_unk40[player->m_inputSlotIdx] == setting) {
         outVec[0] = -outVec[0];
         outVec[1] = -outVec[1];
     }
@@ -197,7 +197,7 @@ void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
 int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     constexpr float kSlope = 0.38268f;      // sine of 22.5 degrees
     const int32_t slot = player->m_inputSlotIdx;
-    if (MatchSlots()->m_controlMode[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != 1)
         return 0;
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
     const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
@@ -210,7 +210,7 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     Vector2_ApplyDeadZone(raw, stick);
 
     const bool keepsY = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides
-                     && (MatchSlots()->m_side[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05) == slot;
+                     && (MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05) == slot;
     const float y = keepsY ? stick[1] : stick[1] * -1.0f;
     const float x = stick[0];
     const float lengthSquared = __builtin_fmaf(x, x, y * y);
@@ -235,7 +235,7 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
  * off for that controller or a stronger one is going on.
  */
 void VibrateController(void* controllers, int32_t slot, int /*unused*/, float strength) {
-    if (MatchSlots()->m_controlMode[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != 1)
         return;
     void* const vibration = ReadGuestPtr<void>(controllers, 0x1C + 4 * PlayerRecordIndex(slot));
     const int32_t user = FieldAt<int32_t>(vibration, 0x18);

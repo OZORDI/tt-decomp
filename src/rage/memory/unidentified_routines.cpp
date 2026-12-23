@@ -7,7 +7,6 @@
 
 #include "memory_internal.hpp"
 
-#include "game/network/net_io_bit_buffer.hpp"
 
 extern int32_t atSingleton_BEF0_wrh(void* self, int32_t value);     // @ 0x824BBEF0
 extern void atSingleton_BA68_w(const void* target, int32_t value);  // @ 0x824BBA68

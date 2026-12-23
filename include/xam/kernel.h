@@ -203,6 +203,8 @@ void* MmAllocatePhysicalMemoryEx(uint32_t dwFlags, uint32_t dwSize, uint32_t dwP
                                  uint32_t dwMinAddress, uint32_t dwMaxAddress,
                                  uint32_t dwAlignment);
 void MmFreePhysicalMemory(uint32_t dwFlags, void* pAddress);           /* @ 0x8258635C */
+/** Fails on the host, where nothing comes from NtAllocateVirtualMemory. @ 0x82585EAC */
+NTSTATUS NtFreeVirtualMemory(void** ppAddress, uint32_t* pdwSize, uint32_t dwFreeType, int32_t bDebugMemory);
 /** Size of a block from MmAllocatePhysicalMemoryEx, else 0. @ 0x8258661C */
 uint32_t MmQueryAllocationSize(void* pAddress);
 /** The host has one address space: returns the address. @ 0x8258630C */

@@ -208,7 +208,7 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
             (isShotType3 ? m_gridA : m_gridB).m_unk3C8 = 1;
 
         float vibration = 0.0f;
-        if (!isInside && MatchSlots()->m_controlMode[m_pOwner->m_inputSlotIdx] == 1) {
+        if (!isInside && MatchSlots()->m_controlModes[m_pOwner->m_inputSlotIdx] == 1) {
             float extra = 0.0f;
             if (edgeX > edgeZ)
                 extra = edgeX / extentX * 0.5f * 0.5f;
@@ -281,7 +281,7 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
         m_unk004C = 0.0f;
     }
 
-    const uint8_t side = MatchSlots()->m_side[slot];
+    const uint8_t side = MatchSlots()->m_unk40[slot];
     float target[2];
     if (!side) {
         const float x = ClampToRange(m_offsetX + moveX, -m_limitX, m_limitX);
@@ -488,7 +488,7 @@ void pongSwingGrid::UpdatePitchOffset(const vec3* kick, const vec3* offset, uint
  * with the direction that it has chosen.
  */
 int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
-    const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
+    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if (controlMode == 1 && !pongPlayer_5B60_gen(player)) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);
@@ -514,7 +514,7 @@ int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
 
 /** pongPlayer_GetAimStrength @ 0x821920F8 | size: 0xD4 (was phBoundCapsule_20F8_g). How far the stick is pressed. */
 float pongPlayer_GetAimStrength(pongPlayer* player) {
-    const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
+    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if (controlMode == 1 && !pongPlayer_5B60_gen(player)) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);

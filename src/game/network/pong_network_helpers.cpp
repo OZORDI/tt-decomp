@@ -45,52 +45,6 @@ void TimedBitSet::SetFromByte(uint8_t bits) {
 SampleHistory::SampleHistory() = default;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Event sets
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** @ 0x82220838 | size: 0x13C. The old array of the target is not freed. */
-void Copy(EventSet& to, const EventSet& from, uint32_t (*hash)(const char*)) {
-    const uint16_t count = from.m_events.m_count;
-    to.m_events.m_pData = count != 0 ? new EventInstance*[count]() : nullptr;
-    to.m_events.m_capacity = count;
-    // The original does not reset m_count. It writes past the array if the
-    // target already has events.
-    for (int i = 0; i < count; ++i) {
-        const EventInstance& source = *from.m_events.m_pData[i];
-        EventType* const type = source.m_pType;
-        EventInstance* const copy = type->m_factory.m_pCreate(&type->m_factory);
-        copy->m_pType = type;
-        copy->m_typeNameHash = hash(type->m_name);
-        copy->CopyFrom(source);
-        to.m_events.m_pData[to.m_events.m_count++] = copy;
-    }
-    to.m_unk0C = from.m_unk0C;
-    to.m_unk10 = from.m_unk10;
-    to.m_unk14 = from.m_unk14;
-}
-
-/** @ 0x821232F0 | size: 0x184 — called by 0x8211B750 */
-void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const char*)) {
-    std::copy_n(from.m_unk04, 3, to.m_unk04);
-    if (from.m_unk90 > 0.0f) {
-        to.m_unk90 = from.m_unk90;
-    }
-    if (from.m_unk94 > 0.0f) {
-        to.m_unk94 = from.m_unk94;
-    }
-    to.m_unk99 = from.m_unk99;
-    for (int i = 0; i < 3; ++i) {
-        if (from.m_pEventSets[i] == nullptr) {
-            continue;
-        }
-        if (to.m_pEventSets[i] == nullptr) {
-            to.m_pEventSets[i] = new EventSet;
-        }
-        Copy(*to.m_pEventSets[i], *from.m_pEventSets[i], hash);
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Menu and Flash code
 // ─────────────────────────────────────────────────────────────────────────────
 

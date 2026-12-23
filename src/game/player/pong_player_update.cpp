@@ -106,7 +106,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     HitTiming(player)->m_delay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
     pongPlayer_UpdateServeAndHit(player);
 
-    const int32_t controlMode = MatchSlots()->m_controlMode[player->m_inputSlotIdx];
+    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
     if (controlMode == 0 || player->m_unk1988 || pongPlayer_5B60_gen(player)) {
         static_cast<aiPlayer*>(player->m_pActionState)->Update();
         player->m_pOpponent->UpdatePhysicsAndSwingInput();
@@ -122,7 +122,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     const bool isLocalGame = g_gameLogicType == 0 && FieldAt<int32_t>(g_pGameLogic, 0x0C) == 2;
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
-    if (MatchSlots()->m_unk014 <= 0) {
+    if (MatchSlots()->m_trainingType <= 0) {
         SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
     }
     pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
@@ -493,7 +493,7 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
     if (!FieldAt<uint8_t>(g_pShell, 0x240))
-        return MatchSlots()->m_side[player->m_inputSlotIdx] != 0;
+        return MatchSlots()->m_unk40[player->m_inputSlotIdx] != 0;
     return !FieldAt<uint8_t>(g_pShell, 0x241)
-        && FieldAt<float>(MatchSlots()->m_pTransform[player->m_inputSlotIdx], 0x30) < 0.0f;
+        && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
 }

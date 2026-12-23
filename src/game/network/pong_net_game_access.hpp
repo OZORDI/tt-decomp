@@ -2,26 +2,30 @@
  * pong_net_game_access.hpp — what the network messages use of the game
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The messages reach into the players, the match and the session. Those objects
- * are not described completely yet, so they are read by offset here, in one
- * place, and the message code uses the names below.
+ * The messages reach into the players, the match and the session.
  */
 #pragma once
 
 #include <cstdint>
 
+#include "game/match/match_score.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/network/pong_net_tuning.hpp"
+#include "game/player/pong_hit_timing.hpp"
+#include "game/player/pong_player.hpp"
 
 class PongNetMessage;
 extern "C" netPlayerHitRecord g_ballHitData[2];  // @ 0x8261A3D0, by player index
-struct pongPlayer;
+struct gdBallPredictData;
+struct pongCreature;
+class pongRemotePlayer;
 namespace rage { class snSession; }
 
 class Gamer;
 class gdGameData;
+class gmLogic;
 
 namespace pongnet {
 
@@ -32,17 +36,13 @@ T& Field(void* object, int offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
 }
 
-// Pointers inside these objects are 32-bit guest addresses.
+// Some objects of other parts of the game hold pointers as 32-bit guest addresses.
 inline void* FromGuest(uint32_t address) {
     return reinterpret_cast<void*>(static_cast<uintptr_t>(address));
 }
 
 inline uint32_t ToGuest(const void* pointer) {
     return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-}
-
-inline void* Pointer(void* object, int offset) {
-    return FromGuest(Field<uint32_t>(object, offset));
 }
 
 // ── game events ─────────────────────────────────────────────────────────────
@@ -76,8 +76,12 @@ NetTimedMessageSortedQueue* GetClock(ClockIndex index = kMatchClock);   // PONGN
 NetTimer* GetMainClock();                 // PONGNET +0x14
 NetBallHitManager* GetBallHitManager();   // PONGNET +0x18
 NetTuningData* GetNetworkTuning();        // PONGNET +0x04
-/** Object with the queue that predicts the ball (0x8271A2F8 +0x14). */
-void* GetBallPrediction();
+/** The path that the ball takes, see pongLerpCorrection. */
+gdBallPredictData* GetBallPrediction();
+/** Its hit; PongBallHitData there starts 0x10 bytes earlier. */
+netBallHitData& GetPredictedHit();
+/** Time on the clock that drives the ball and the swings, in seconds. */
+float GetGameTime();
 float GetFrameTime();                     // time of the match clock at the start of the frame
 /** Seconds. A predicted hit may be off by 1.05 times this value, the average frame time. */
 float GetHitTimeTolerance();
@@ -89,8 +93,10 @@ bool HasPendingHit(int playerIndex);
 
 /** 0x825C9A2C — 0 and 2 are the values the messages test. Meaning unknown. */
 int GetNetworkMode();
-/** 0x8260639C — may be null. +0x0C is a state, +0x10 another one. */
-void* GetNetworkCoordinator();
+/** The logic of the match, may be null. */
+gmLogic* GetGameLogic();
+/** State of the logic of a match between two players, -1 in the other modes and without a logic. */
+int GetMatchLogicState();
 
 /** True if the game loop is in state 8, or was before if the argument is set. @ 0x823919A0 */
 bool IsLoopInState8(bool includePrevious);
@@ -105,28 +111,39 @@ pongPlayer* FindPlayer(int networkIndex);
 /** Player with this player index. Inlined in the original. */
 pongPlayer* GetPlayer(int playerIndex);
 
-inline int  PlayerIndex(void* player) { return Field<int32_t>(player, 0x1D0); }
-inline int  PlayerRemoteFlag(void* player) { return Field<int32_t>(player, 0x1D4); }
-netPlayerHitRecord& PlayerHitRecord(void* player);   // 0x8261A3D0 + index * 0x1A0
+inline int PlayerIndex(const pongPlayer* player) { return player->m_inputSlotIdx; }
+/** 1 for the player of the other machine. */
+inline int PlayerRemoteFlag(const pongPlayer* player) { return player->m_unk1D4; }
+netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player);   // 0x8261A3D0 + index * 0x1A0
+pongRemotePlayer* GetRemotePlayer(pongPlayer* player);
+/** The creature of a player. The player's own class calls it its opponent. */
+pongCreature* GetCreature(pongPlayer* player);
+inline pongHitTiming& HitTimingOf(pongPlayer* player) {
+    return *reinterpret_cast<pongHitTiming*>(player->_pad1F8);
+}
 
-/** Position of the character (0x825EAB28, entry index + 17, +0x30). */
-const float* PlayerPosition(void* player);
+/** Position of the character, from the matrices of gdGameData. */
+const float* PlayerPosition(const pongPlayer* player);
 
 /**
  * Two fields that hold back the serve of a player until its remote player is
  * ready: +0x17E8, a time, and +0x17EC, 0 while there is no lock. 1 is set when
  * a serve starts here, 2 when a remote serve starts.
  */
-void LockServe(void* player, int reason = 1);
-void UnlockServe(void* player);
+void LockServe(pongPlayer* player, int reason = 1);
+void UnlockServe(pongPlayer* player);
 
 // ── match ───────────────────────────────────────────────────────────────────
 
-void* GetMatch();                         // 0x825EAB2C
+MatchScore* GetMatch();
+/** The part of the match that is sent as one block. */
+inline netMatchState& MatchStateOf(MatchScore* match) {
+    return reinterpret_cast<netMatchState&>(match->m_points);
+}
 gdGameData* GetMatchSettings();                 // 0x825EAB28
-inline int MatchServesThisGame() { return Field<int32_t>(GetMatch(), 0x14); }
+inline int MatchServesThisGame() { return GetMatch()->m_servesThisGame; }
 inline int MatchGameCount() {
-    return Field<int32_t>(GetMatch(), 0x1C) + Field<int32_t>(GetMatch(), 0x20);
+    return GetMatch()->m_games[0] + GetMatch()->m_games[1];
 }
 
 /** Stores the characters and the level of a match in the match settings. */

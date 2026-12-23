@@ -565,8 +565,7 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
         return;
     }
 
-    const bool isOtherSideNegative =
-        g_pGameData->m_unk40[g_currentInputSlot == 0 ? 1 : 0] == 0;
+    const bool isOtherSideNegative = !g_pGameData->m_unk40[g_currentInputSlot == 0 ? 1 : 0];
     if (!path->MayStillReachSide(isOtherSideNegative)) {
         Outcome(path) |= gdBallPredictData::kOutcomeKnown;
         Outcome(path) |= gdBallPredictData::kOutcomeFault;
@@ -724,8 +723,7 @@ void BallPath_UpdateBall() {
         leavesTableEnd  = std::fabs(from.z) < tableEnd && std::fabs(to.z) >= tableEnd;
         hitsFloor       = from.y > BallRadius() && to.y <= BallRadius();
         slot = (to.z > 0.0f ? 1 : 0) != g_pGameData->m_unk40[0] ? 1 : 0;
-        void* const player = ReadGuestPtr<void>(g_pGameData, 0x44 + slot * 4);
-        const float behindPlayer = std::fabs(FieldAt<float>(player, 0x38)) + 1.0f;
+        const float behindPlayer = std::fabs(g_pGameData->GetPlayerMatrix(slot)[14]) + 1.0f;
         passesPlayer = std::fabs(from.z) < behindPlayer && std::fabs(to.z) >= behindPlayer;
     }
 

@@ -58,6 +58,7 @@
 // Forward declarations
 class fxHairGroup;
 class fxTrail;
+class gdGameData;
 struct pcrCreature;
 struct pcrSwingBlender;
 struct vec3 {

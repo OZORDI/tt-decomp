@@ -4,29 +4,27 @@
 #pragma once
 
 #include "frag_cache.hpp"
+#include "frag_manager.hpp"
 #include "frag_type_child.hpp"
 #include "ph_field_access.hpp"
 
 extern uint8_t g_phBoundRefCounting;                      // @ 0x826064E1  references are only counted when this is set
 int phBound_Release(void* bound, int destroyAtZero);      // @ 0x8228CEE0
 
-extern void* g_creatureManager;                           // @ 0x826063B8  the manager of breakable objects
-
 extern void* g_pFragTuning;                               // @ 0x8271A36C  rage::fragTuning; may be null
-
-/** Whether a bone can turn, and about which axes. Not decompiled yet. @ 0x821184E0 */
-bool util_84E0(const void* bone, bool* x, bool* y, bool* z);
 
 namespace rage {
 
+/** Whether a bone can turn, and about which axes. @ 0x821184E0 */
+bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z);
+
 inline fragCache* Cache() {
-    const uint32_t kManagerCache = 0x2F0;
-    return static_cast<fragCache*>(PointerAt(g_creatureManager, kManagerCache));
+    return Manager()->m_pCache;
 }
 
 /** Unknown. A skeleton starts without rotations then, and joints can have the axes of their parent bone. */
 inline bool ManagerUnkFlag() {
-    return g_creatureManager != nullptr && FieldAt<uint8_t>(g_creatureManager, 0x309) != 0;
+    return Manager() != nullptr && Manager()->m_unk309;
 }
 
 /** Scales for all breakable objects. The name is inferred. */
