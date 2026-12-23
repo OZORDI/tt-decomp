@@ -5,6 +5,11 @@
 
 #include "replay_data.hpp"
 
+#include <algorithm>
+
+#include "replay_heap.hpp"
+#include "xam/xapi.h"
+
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float lbl_825CAEB8[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second,
                                              //               [20] the pace of the game
@@ -101,6 +106,84 @@ void gdReplayMgr::RecordNetSample(const pongLerpWords* pSample) {
         m_net.m_ring.PopFront();
     }
     pongLerpWords_InsertByTime(&m_net.m_ring, pSample);
+}
+
+/** gdReplayMgr::RecordPlayer @ 0x821CD460 | size: 0x198 (was game_D460) */
+void gdReplayMgr::RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const AnimFrame* pPose, float heading) {
+    replayPlayerTrack& track = m_players[side != 0 ? 1 : 0];
+    replayPlayerSample& sample = track.m_sample;
+    const int32_t frame = m_frame[side];
+    const int32_t clip = m_clip[side];
+    sample.m_position = *pPosition;
+    sample.m_side = side;
+    sample.m_clip = static_cast<uint16_t>(clip);
+    sample.m_frame = static_cast<uint16_t>(frame);
+    AnimFrame_Blend(&m_frames[m_writeBuffer][side][frame], pPose, nullptr, nullptr, nullptr, 0.0f,
+                    AnimDof_CopyCallback, 0);
+
+    m_frame[side] = frame + 1;
+    if (frame + 1 == kFramesPerClip) {
+        CompressClip(side, kFramesPerClip, clip, false);
+        m_clip[side] = clip + 1 == kClipCount ? 0 : clip + 1;
+        m_frame[side] = 0;
+    }
+
+    sample.m_heading = heading;
+    sample.m_time = GetNow();
+    if (track.m_ring.m_count == track.m_ring.kCapacity) {
+        track.m_ring.PopFront();
+    }
+    track.Push(sample);
+}
+
+/** gdReplayMgr::StopRecording @ 0x821CD5F8 | size: 0x80 (was xe_D5F8) */
+void gdReplayMgr::StopRecording(int32_t side) {
+    if (m_frame[side] > 0) {
+        CompressClip(side, m_frame[side], m_clip[side], true);
+    }
+    m_endTimes[side] = GetNow();
+}
+
+/**
+ * gdReplayMgr::CompressClip @ 0x821CD678 | size: 0x278 (was pg_D678_gen)
+ *
+ * The players are recorded in the same frames, side 0 first. So the thread starts when side 1 has its frames.
+ */
+void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, bool isWaiting) {
+    constexpr int32_t kNoThread = -1;
+    constexpr uint32_t kForever = 0xFFFFFFFF;
+    constexpr uint32_t kUnk0040 = 1 << 6;
+
+    ReplayHeapScope useReplayHeap;
+    if (m_thread != kNoThread) {
+        sysThread_WaitTimeout(m_pDoneEvent, kForever);
+    }
+
+    frameCount = std::min(frameCount, kFramesPerClip);
+    m_pFrameLists[side]->Resize(static_cast<uint16_t>(frameCount));
+    for (int32_t i = 0; i < frameCount; i++) {
+        (*m_pFrameLists[side])[i] = &m_frames[m_writeBuffer][side][i];
+    }
+
+    delete m_pClips[side][clip];
+    AnimClip* const pClip = new AnimClip;
+    m_pClips[side][clip] = pClip;
+    if (pClip->m_frameCount == 0) {
+        pClip->m_frameCount = static_cast<uint16_t>(frameCount);
+        pClip->m_duration = static_cast<float>(frameCount - 1) / lbl_825CAEB8[3];
+        pClip->m_displacement = {1.0f, 1.0f, 1.0f, 0.0f};
+        pClip->m_flags |= kUnk0040;
+    }
+
+    if (side == 1) {
+        sysIpcResetEvent(m_pDoneEvent);
+        m_clipToCompress = clip;
+        sysIpcSetEvent(m_pCompressEvent);
+        m_writeBuffer ^= 1;
+        if (isWaiting && m_thread != kNoThread) {
+            sysThread_WaitTimeout(m_pDoneEvent, kForever);
+        }
+    }
 }
 
 /** gdReplayMgr::ClearEvents @ 0x821CE0F0 | size: 0xBC (was game_E0F0) */

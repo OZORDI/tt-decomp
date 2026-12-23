@@ -16,13 +16,13 @@ class gdPatternBank;
 
 /** Attack, decay, hold, release curve. clip_player.cpp has the function that evaluates it (0x821CCBD0). */
 struct replaySpeedEnvelope {
-    float m_level;                  // +0x00
-    float m_time;                   // +0x04
-    float m_attackRate;             // +0x08
-    float m_decayRate;              // +0x0C
-    float m_holdTime;               // +0x10
-    float m_releaseRate;            // +0x14
-    float m_overshoot;              // +0x18
+    float m_level = -1.0f;          // +0x00  negative: not running
+    float m_time = 0.0f;            // +0x04
+    float m_attackRate = 2.0f;      // +0x08
+    float m_decayRate = 2.0f;       // +0x0C
+    float m_holdTime = 1.0f;        // +0x10
+    float m_releaseRate = 2.0f;     // +0x14
+    float m_overshoot = 1.5f;       // +0x18
 };
 
 /** Where a player was at one time, and in which frame of which animation. */
@@ -36,7 +36,7 @@ struct replayPlayerSample {
 };
 static_assert(sizeof(replayPlayerSample) == 0x30, "replayPlayerSample size");
 
-/** The recorded samples of a player and the one that is shown. */
+/** The recorded samples of a player and the one that is shown. The constructor is at 0x821CB978 in the original. */
 struct replayPlayerTrack {
     /** False if there is no room. @ 0x821CEE38 */
     bool Push(const replayPlayerSample& sample);
@@ -70,7 +70,7 @@ struct replayNetTrack {
 };
 static_assert(sizeof(replayNetTrack) == 0x2A48, "replayNetTrack size");
 
-/** The recorded animation of one of the spectators. */
+/** The recorded animation of one of the spectators. The constructor is at 0x821CBA10 in the original. */
 struct replayCrowdTrack {
     replayCrowdSample* Sample(float time);      // @ 0x821CEEE0  the nearest one
 
@@ -114,13 +114,27 @@ public:
     static constexpr int kFramesPerClip = 20;
     static constexpr int kMaxSegments = 32;
 
+    gdReplayMgr();
     virtual ~gdReplayMgr();                     // [0] @ 0x821CB928, body 0x821CA720
+    gdReplayMgr(const gdReplayMgr&) = delete;
+
+    // ── Set-up, replay_manager.cpp ──
+    /** Allocates everything for two creatures. @ 0x821CBB68 */
+    void Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* pSecond);
+    /** Undoes Init. @ 0x821CC100 */
+    void Shutdown();
+    /** Deletes the recording. @ 0x821CC450 */
+    void Reset();
+    /** Starts the thread that compresses the animations. @ 0x821CBA70 */
+    void CreateThread();
 
     // ── The recording, replay_recording.cpp ──
     /** Whether it is time for another sample of the ball. @ 0x821CCEE8 */
     bool IsBallDue() const;
     /** The same for a player. @ 0x821CCFE0 */
     bool IsPlayerDue(int32_t side) const;
+    /** Adds the pose and place of a player at this moment. @ 0x821CD460 */
+    void RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const AnimFrame* pPose, float heading);
     /** Adds the animation of a spectator. @ 0x821CD2B0 */
     void RecordCrowdSample(int32_t index, const replayCrowdSample* pSample);
     /** Adds the animation of the judge at this moment. @ 0x821CD380 */
@@ -131,8 +145,6 @@ public:
     void PurgeReplaySampleBallAfterTime(float time);
     /** Finishes the last clip of a player. @ 0x821CD5F8 */
     void StopRecording(int32_t side);
-    /** Deletes the recording. @ 0x821CC450 */
-    void Reset();
     /** Forgets the events and their attributes. @ 0x821CE0F0 */
     void ClearEvents();
 
@@ -164,47 +176,58 @@ public:
 
     // ── Fields ──
     alignas(16) pongReplayFudge m_fudges[kFudgeCount];  // +0x00010
-    int32_t             m_fudgeCount;       // +0x04010
+    int32_t             m_fudgeCount = 0;   // +0x04010
     alignas(16) replayBallTrack m_ball;     // +0x04020
     replayNetTrack      m_net;              // +0x0E920
     alignas(16) replayPlayerTrack m_players[2];     // +0x11370
     replayCrowdTrack    m_crowd[kCrowdSize];    // +0x26570
     replayJudgeTrack    m_judge;            // +0x65BA0
     AnimFrame           m_frames[2][2][kFramesPerClip];     // +0x685E8  by write buffer and side
-    int32_t             m_writeBuffer;      // +0x68AE8  the other one is being compressed
-    int32_t             m_frame[2];         // +0x68AEC  the next one of the clip that is recorded
-    int32_t             m_clip[2];          // +0x68AF4
-    AnimClip*           m_pClips[2][kClipCount];  // +0x68AFC  by side of the table
+    int32_t             m_writeBuffer = 0;  // +0x68AE8  the other one is being compressed
+    int32_t             m_frame[2] = {};    // +0x68AEC  the next one of the clip that is recorded
+    int32_t             m_clip[2] = {};     // +0x68AF4
+    AnimClip*           m_pClips[2][kClipCount] = {};  // +0x68AFC  by side of the table
     /** The pose that is shown and the two it is mixed from. */
     AnimFrame           m_poses[2][3];      // +0x68C6C
-    float               m_startTimes[2];    // +0x68CCC  of the recording
-    float               m_endTimes[2];      // +0x68CD4
-    atArray<AnimFrame*>* m_pFrameLists[2];  // +0x68CDC  frames that are being compressed
-    float               m_time;             // +0x68CE4  the moment that is shown
-    float               m_previousTime;     // +0x68CE8
-    float               m_speed;            // +0x68CEC
-    int32_t             m_state;            // +0x68CF0  State
-    int32_t             m_requestedState;   // +0x68CF4
-    bool                m_isTrimRequested;  // +0x68CF8  the rest is not worth showing
-    bool                m_isInitialized;    // +0x68CF9
-    bool                m_unk68CFA;         // +0x68CFA
-    bool                m_unk68CFB;         // +0x68CFB
-    bool                m_unk68CFC;         // +0x68CFC
-    bool                m_unk68CFD;         // +0x68CFD
-    bool                m_isSpeedCurveSkipped;  // +0x68CFE  the segments are not used
-    int32_t             m_unk68D00;         // +0x68D00
-    float               m_speedFactor;      // +0x68D04  not used if negative
-    float               m_targetSpeed;      // +0x68D08  where m_currentSpeed goes to
-    float               m_currentSpeed;     // +0x68D0C  another factor
-    atArray<replaySegment>* m_pSegments;    // +0x68D10
-    int32_t             m_segment;          // +0x68D14  the one that is shown, or -1
-    gdTimeline*         m_pTimeline;        // +0x68D18
-    gdAttributeBuffer*  m_pAttributes;      // +0x68D1C
-    gdPatternBank*      m_pPatterns;        // +0x68D20
+    float               m_startTimes[2] = {};   // +0x68CCC  of the recording
+    float               m_endTimes[2] = {};     // +0x68CD4
+    atArray<AnimFrame*>* m_pFrameLists[2] = {};  // +0x68CDC  frames that are being compressed
+    float               m_time = -1.0f;     // +0x68CE4  the moment that is shown
+    float               m_previousTime = -1.0f;     // +0x68CE8
+    float               m_speed = 1.0f;     // +0x68CEC
+    int32_t             m_state = kStopped; // +0x68CF0  State
+    int32_t             m_requestedState = kStopped;    // +0x68CF4
+    bool                m_isTrimRequested = false;  // +0x68CF8  the rest is not worth showing
+    bool                m_isInitialized = false;    // +0x68CF9
+    bool                m_unk68CFA = false; // +0x68CFA
+    bool                m_unk68CFB = false; // +0x68CFB
+    bool                m_unk68CFC = false; // +0x68CFC
+    bool                m_unk68CFD = false; // +0x68CFD
+    bool                m_isSpeedCurveSkipped = false;  // +0x68CFE  the segments are not used
+    int32_t             m_unk68D00 = -1;    // +0x68D00
+    float               m_speedFactor = -1.0f;  // +0x68D04  not used if negative
+    float               m_targetSpeed = 1.0f;   // +0x68D08  where m_currentSpeed goes to
+    float               m_currentSpeed = 1.0f;  // +0x68D0C  another factor
+    atArray<replaySegment>* m_pSegments = nullptr;  // +0x68D10
+    int32_t             m_segment = 0;      // +0x68D14  the one that is shown, or -1
+    gdTimeline*         m_pTimeline = nullptr;  // +0x68D18
+    gdAttributeBuffer*  m_pAttributes = nullptr;    // +0x68D1C
+    gdPatternBank*      m_pPatterns = nullptr;  // +0x68D20
     replaySpeedEnvelope m_envelope;         // +0x68D24
-    float               m_unk68D40;         // +0x68D40  a length in seconds, see pongCSReplayDirector
+    float               m_unk68D40 = 1.5f;  // +0x68D40  a length in seconds, see pongCSReplayDirector
+    int32_t             m_heapSize = 0;     // +0x68D44  free memory before Init
+    // The events of the thread.
+    void*               m_pQuitEvent;       // +0x68D48
+    void*               m_pHasQuitEvent;    // +0x68D4C
+    void*               m_pCompressEvent;   // +0x68D50
+    void*               m_pDoneEvent;       // +0x68D54  stays set while there is nothing to compress
+    int32_t             m_thread = -1;      // +0x68D58  its id
+    int32_t             m_clipToCompress;   // +0x68D5C
 
 private:
+    static void CompressionThreadFunc(void* pParameter);    // @ 0x821CADC0
+    /** Makes a clip of the last frames. The thread fills it, for both players. @ 0x821CD678 */
+    void CompressClip(int32_t side, int32_t frameCount, int32_t clip, bool isWaiting);
     void UpdateTime();                      // @ 0x821CC908
     void EnterState(State state);           // @ 0x821CE1B0
     float Clamp(float time) const;          // to the times of the recording

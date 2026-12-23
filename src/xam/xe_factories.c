@@ -94,29 +94,3 @@ void* InitStructWith10WordsZero(void* object)
     xe_C530(object, 1);
     return object;
 }
-
-/* TODO 0x821CD678: part of a large object's update. Not translated yet. */
-void pg_D678_gen(void* object, int32_t index, int32_t count, int32_t value, int32_t unk);
-
-extern void* g_pongMatchTiming;      /* @ 0x8271A2E8, clock at +0x30 */
-
-/**
- * UpdateParamOffsetState @ 0x821CD5F8 | size: 0x80
- *
- * Works on three arrays inside an object of more than 420 KB.
- */
-void UpdateParamOffsetState(void* object, int32_t index)
-{
-    enum {
-        kCounts = 0x20000 - 0x5D45,   /* word index, +0x68AEC */
-        kValues = 0x20000 - 0x5D43,   /* word index, +0x68AF4 */
-        kTimes  = 0x20000 - 0x5CCB    /* word index, +0x68CD4 */
-    };
-    int32_t* const words = (int32_t*)object;
-
-    const int32_t count = words[kCounts + index];
-    if (count > 0) {
-        pg_D678_gen(object, index, count, words[kValues + index], 1);
-    }
-    memcpy(&words[kTimes + index], (const uint8_t*)g_pongMatchTiming + 0x30, sizeof(float));
-}

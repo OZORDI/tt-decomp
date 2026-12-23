@@ -70,14 +70,6 @@ struct Root {
 
 } // namespace gdAssetRootMgrInner
 
-// ── gdAttributeBuffer  [vtable @ 0x8204BB94] ──────────────────────────
-struct gdAttributeBuffer {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAttributeBuffer();                  // [0] @ 0x82215c80
-};
-
 // ── gdDrillServingData  [vtable @ 0x820410C4] ──────────────────────────
 // Confirmed methods: PostLoadProperties
 struct gdDrillServingData {
@@ -220,14 +212,6 @@ struct gdPropDataMgr {
     void**      vtable;           // +0x00
 };
 
-// ── gdReplayMgr  [vtable @ 0x8203D238] ──────────────────────────
-struct gdReplayMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdReplayMgr();                  // [0] @ 0x821cb928
-};
-
 // ── gdStatsMgr  [3 vtables — template/MI] ──────────────────────────
 struct gdStatsMgr {
     void**      vtable;           // +0x00
@@ -258,14 +242,6 @@ struct gdStatsProfileNamedGroup {
 
     // ── virtual methods ──
     virtual ~gdStatsProfileNamedGroup();                  // [0] @ 0x821e77c8
-};
-
-// ── gdTimeline  [vtable @ 0x8204BB88] ──────────────────────────
-struct gdTimeline {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdTimeline();                  // [0] @ 0x82216c28
 };
 
 // ── gdTourneySaveData  [2 vtables — template/MI] ──────────────────────────

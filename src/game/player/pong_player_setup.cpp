@@ -7,6 +7,7 @@
 #include "ai_player.hpp"
 #include "pong_blender.hpp"
 
+#include "game/camera/replay_data.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_context.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
@@ -45,9 +46,6 @@ extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
 extern void game_F188(void* hair);                              // @ 0x820FF188
 extern void LocomotionStateAnim_FDC0_g(void* hairList, const void* frame, void* skeleton);  // @ 0x820FFDC0
 extern int32_t game_F550(void* vibrationManager, const char* name);  // @ 0x8220F550  a gdVibEffect
-extern bool game_CFE0(void* replayMgr, int32_t slot);           // @ 0x821CCFE0
-extern void game_D460(void* replayMgr, int32_t slot, const void* matrix, const void* frame,
-                      float time);                              // @ 0x821CD460
 extern void phSimulator_AddInstance(void* simulator, void* instance);           // @ 0x822C4800
 extern void phSimulator_RemoveInstance(void* simulator, uint32_t levelIndex);   // @ 0x822C48A8
 extern void phSimulator_RemoveUpdateObject(void* simulator, void* object);      // @ 0x822C1C00
@@ -540,11 +538,13 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     }
     if (isReplay)
         return;
-    void* const replayMgr = GuestPtr<void>(g_pReplayMgr);
+    gdReplayMgr* const replayMgr = GuestPtr<gdReplayMgr>(g_pReplayMgr);
     const int32_t slot = creature->m_swingInputSlot;
-    if (game_CFE0(replayMgr, slot)) {
-        game_D460(replayMgr, slot, static_cast<const uint8_t*>(creature->m_pPhysicsBody) + 0x40,
-                  &creature->m_pPlayerState->m_unk020,
-                  static_cast<const float*>(g_charViewData_ptr)[slot * 4 + 3]);
+    if (replayMgr->IsPlayerDue(slot)) {
+        replayMgr->RecordPlayer(slot,
+                                reinterpret_cast<const rage::cmVec4*>(
+                                    static_cast<const uint8_t*>(creature->m_pPhysicsBody) + 0x40),
+                                reinterpret_cast<const AnimFrame*>(&creature->m_pPlayerState->m_unk020),
+                                static_cast<const float*>(g_charViewData_ptr)[slot * 4 + 3]);
     }
 }

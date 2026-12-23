@@ -57,11 +57,11 @@ static_assert(sizeof(pongLerpEntry) == 0x50, "pongLerpEntry size");
 
 /** Smaller snapshot with two vectors, see pongLerpQueue_InterpolateSmooth. */
 struct pongLerpPoint {
-    float   m_time;            // +0x00
-    float   m_unk04;           // +0x04
+    float   m_time = 0.0f;     // +0x00
+    float   m_unk04 = 0.0f;    // +0x04
     uint8_t _pad08[8];         // +0x08
-    vec3    m_blended;         // +0x10
-    vec3    m_stepped;         // +0x20  taken from one end, never blended
+    vec3    m_blended = {};    // +0x10
+    vec3    m_stepped = {};    // +0x20  taken from one end, never blended
 
     /** Copies everything except padding. */
     void CopyFrom(const pongLerpPoint& source) {
@@ -75,9 +75,9 @@ static_assert(sizeof(pongLerpPoint) == 0x30, "pongLerpPoint size");
 
 /** A motion of the net, or of something that is not identified. */
 struct pongLerpWords {
-    float m_time;              // +0x00
-    float m_strength;          // +0x04
-    float m_unk08;             // +0x08
+    float m_time = 0.0f;       // +0x00
+    float m_strength = 0.0f;   // +0x04
+    float m_unk08 = 0.0f;      // +0x08
 };
 
 /** What a spectator does: one clip that fades into another. */
@@ -96,9 +96,9 @@ struct pongRing {
     static constexpr int kCapacity = Capacity;
 
     Entry   m_entries[Capacity];
-    int32_t m_writeIndex;      // place of the newest entry
-    int32_t m_readIndex;
-    int32_t m_count;
+    int32_t m_writeIndex = 0;  // place of the newest entry
+    int32_t m_readIndex = 0;
+    int32_t m_count = 0;
 
     Entry& At(int32_t index) {
         return m_entries[(m_readIndex + 1 + index) % Capacity];
@@ -113,6 +113,8 @@ struct pongRing {
         if (++m_readIndex == Capacity)
             m_readIndex = 0;
     }
+
+    void Clear() { m_writeIndex = m_readIndex = m_count = 0; }
 
     /** Place for a new newest entry, null when the ring is full. */
     Entry* PushSlot() {
@@ -243,10 +245,13 @@ bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample);
 
 /** The swing's contact, kept for the replay. */
 struct pongReplayFudge {
-    float   m_time;              // +0x00
-    uint8_t _pad04[0x2C];        // +0x04
-    vec3    m_matrix[4];         // +0x30  place of the creature
-    vec3    m_ballPosition;      // +0x70
+    float   m_time = 0.0f;       // +0x00
+    uint8_t _pad04[0xC];         // +0x04
+    vec3    m_unk10 = {};        // +0x10
+    vec3    m_unk20 = {};        // +0x20
+    /** Place of the creature. */
+    vec3    m_matrix[4] = {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}};  // +0x30
+    vec3    m_ballPosition = {}; // +0x70
 };
 static_assert(sizeof(pongReplayFudge) == 0x80, "pongReplayFudge size");
 
