@@ -67,7 +67,10 @@ public:
     void StopAnswering();
 
 private:
-    /** Root of the states. rage::snSessionFinder::slfRoot, vtable @ 0x82074134, size 0xA8 */
+    /**
+     * Root of the states. rage::snSessionFinder::slfRoot,
+     * vtable @ 0x82074134, destructor @ 0x823EEE88, constructor @ 0x823EED80, size 0xA8
+     */
     class slfRoot final : public hsmState<snSessionFinder, slfRoot> {
     public:
         using State = hsmState<snSessionFinder, slfRoot>;
@@ -78,7 +81,7 @@ private:
         void ResetChildren() override;                                      // [6] @ 0x823EEA80
         void OnEvent(const hsmEvent& event, bool& isHandled) override;      // [12] @ 0x823EE2C8
 
-        /** vtable @ 0x8207417C */
+        /** vtable @ 0x8207417C, destructor @ 0x823EEEF8 */
         class slfSearching final : public State {
         public:
             bool HasChildren() const override { return true; }                  // [1] @ 0x8210CBD0
@@ -88,7 +91,7 @@ private:
             void OnEnter() override;                                            // [14] @ 0x823EE460
             void OnExit() override { m_pSession->m_isSearching = 0; }           // [15] @ 0x823EE4A8
 
-            /** vtable @ 0x820741C4 */
+            /** vtable @ 0x820741C4, destructor @ 0x823EEF50 */
             class slfFindingSyslink final : public State {
             public:
                 bool HasChildren() const override { return true; }                    // [1] @ 0x8210CBD0
@@ -98,7 +101,10 @@ private:
                 void OnInitialEntry() override { GoTo(m_broadcasting); }              // [13] @ 0x823E2690
                 void OnEnter() override;                                              // [14] @ 0x823EE4D8
 
-                /** Sends a request and waits for answers. vtable @ 0x8207420C */
+                /**
+                 * Sends a request and waits for answers.
+                 * vtable @ 0x8207420C, destructor @ 0x823EEB00, body @ 0x823A9BF8
+                 */
                 class slfBroadcasting final : public State {
                 public:
                     slfBroadcasting() {

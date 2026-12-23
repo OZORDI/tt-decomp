@@ -68,7 +68,7 @@ void* phInst_Construct(void* object);                                           
 namespace {
 
 constexpr float    kBallRadius         = 0.02f;        // @ 0x825C8138
-constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x8207A31C  20 turns in a second
+constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x82079B28  20 turns in a second
 constexpr float    kSphereInertia      = 0.6666667f;   // @ 0x825D4164  of a hollow sphere: 2/3 m r^2
 
 const vec3* AsVector(const phVec4* vector) {
@@ -77,10 +77,6 @@ const vec3* AsVector(const phVec4* vector) {
 
 phMat44* AsMatrix(vec3* rows) {
     return reinterpret_cast<phMat44*>(rows);
-}
-
-void* Level() {
-    return GuestPtr<void>(g_pPhLevel);
 }
 
 pongBallInstance* BallInstance() {
@@ -223,7 +219,7 @@ void gmBallNode::Load() {
     CallVirtual<void, const float*>(archetype, 14, inertia);
 
     // The original does not test for null here.
-    ActiveCollider(ReadGuestPtr<void>(g_phSimulatorPtr, 0x04), GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex)
+    ActiveCollider(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex)
         ->m_maxAngularSpeed = kMaxAngularSpeed;
 
     *GuestPtr<uint32_t>(g_gameBallStatePtr) = m_pInstance;
@@ -305,8 +301,8 @@ void gmBallNode::Reset() {
     CallVirtual(this, 35, 0);
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
-    if (LevelState(Level(), instance->m_levelIndex) == PH_STATE_ACTIVE)
-        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(instance->m_levelIndex);
+    if (LevelState(instance->m_levelIndex) == rage::PH_LEVEL_ACTIVE)
+        rage::phSimulator_Current()->Deactivate(instance->m_levelIndex);
     FieldAt<uint32_t>(GuestPtr<void>(instance->m_pArchetype), 0x14) = 0;
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != 0)
@@ -350,7 +346,7 @@ void gmBallNode::Update() {
         m_lastMatrix[row] = instance->m_matrix[row];
     m_lastMatrix[3] = instance->m_position;
 
-    if (ActiveCollider(ReadGuestPtr<void>(g_phSimulatorPtr, 0x04), instance->m_levelIndex) != nullptr
+    if (ActiveCollider(instance->m_levelIndex) != nullptr
         && m_resetWhenActive)
         ResetEffects();
 
@@ -586,7 +582,7 @@ void gmBallNode::PlaceFromReplay() {
     vec3* const rows = GuestPtr<pongBallInstance>(m_pInstance)->m_matrix;
     for (int row = 0; row < 4; ++row)
         rows[row] = matrix[row];
-    CallVirtual<void, uint32_t>(Level(), 11, GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex);
+    rage::phLevel_Current()->UpdateLocation(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex);
 }
 
 /** gmBallNode::SpinMatrix @ 0x82282240 | size: 0xD4 */

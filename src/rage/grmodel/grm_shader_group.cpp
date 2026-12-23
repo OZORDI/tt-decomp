@@ -45,7 +45,10 @@ grmShaderGroup::grmShaderGroup() {
     PlaceTextures(m_pTextures);
 }
 
-/** grmShaderGroup::~grmShaderGroup @ 0x820F2228 | size: 0x118 */
+/**
+ * grmShaderGroup::~grmShaderGroup @ 0x820F2228 | size: 0x118
+ * The destructor of an array of names (atArray<ConstString>) is 0x820F3468 | size: 0xA0.
+ */
 grmShaderGroup::~grmShaderGroup() {
     for (int i = 0; i < m_shaders.GetCount(); ++i) {
         delete m_shaders[i];

@@ -109,7 +109,7 @@ void pongPaddle::Draw(int bucket) {
     const int32_t variant = g_grmForcedVariant;
     if (m_isSilhouette) {
         alignas(16) grcLightGroup lights;
-        lights.m_ambient = kSilhouetteAmbients[FieldAt<uint8_t>(g_pShell, 0x240) ? 1 : 0];
+        lights.m_ambient = kSilhouetteAmbients[pongShowsFrontEndLevel() ? 1 : 0];
         grcState_SetLightingGroup(lights);
         g_grmForcedVariant = g_silhouetteVariant;
     } else if (bucket == kOpaqueBucket && !reflections->m_bIsDrawing) {

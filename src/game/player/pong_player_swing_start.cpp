@@ -26,12 +26,12 @@ extern uint8_t g_unk8260642F;   // @ 0x8260642F
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
 extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x82391510  the network time as text
+extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
 
 namespace {
 
 constexpr float kStickHoldTime  = 0.65f;            // @ 0x825C8110
-constexpr float kFrameTime      = 1.0f / 60.0f;     // @ 0x825CAF0C
 constexpr float kMeterScale     = 0.001f;           // the meter goes up to 1000
 constexpr float kSecondsPerTick = 2.0050125e-08f;   // of the time base
 
@@ -417,7 +417,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
             right = spin->m_presses[2];
             up    = spin->m_presses[0];
             down  = spin->m_presses[1];
-            ai->m_strengthY = kFrameTime + pressed;
+            ai->m_strengthY = g_audRealFrameTime + pressed;
         }
     }
 

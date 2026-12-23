@@ -29,7 +29,7 @@ public:
     template <class Result = void, class... Arguments>
     static Result Call(const phFunctor& functor, Arguments... arguments) {
         typedef Result (*Invoke)(const phFunctor*, Arguments...);
-        return reinterpret_cast<Invoke>(static_cast<uintptr_t>(functor.m_pInvoke))(&functor, arguments...);
+        return reinterpret_cast<Invoke>(HostPointer(functor.m_pInvoke))(&functor, arguments...);
     }
 
     atArray<uint32_t> m_unk000;          // +0x000  empty; the type of the elements is not known

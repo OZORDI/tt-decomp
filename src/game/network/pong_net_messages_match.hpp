@@ -386,7 +386,7 @@ public:
     void Use() override;                    // @ 0x823BEFE0
 };
 
-/** RoundRobinDataMessage — vtable @ 0x8206FFDC */
+/** RoundRobinDataMessage — vtable @ 0x8206FFDC, destructor @ 0x823BF420 */
 class RoundRobinDataMessage final
     : public PooledNetMessage<RoundRobinDataMessage, PongNetMessage, 1> {
 public:

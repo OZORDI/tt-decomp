@@ -12,6 +12,8 @@
 #include <cstdint>
 
 #include "game/player/pong_player_internal.hpp"
+#include "physics/ph_material_mgr.hpp"
+#include "physics/ph_world.hpp"
 #include "pong_ball.hpp"
 
 /** rage::phInst */
@@ -92,7 +94,7 @@ struct pongImpactList {
 
     void Clear();                                                  // @ 0x82294330
     void ReplaceWithCollider(pongPhysCollider* collider, const void* instance);  // @ 0x822CD500
-    void* GetMaterial(int32_t impactIndex, bool first);            // @ 0x822CD730
+    const rage::phMaterial* GetMaterial(int32_t impactIndex, bool first);            // @ 0x822CD730
     void ComputeMaterialsAndVelocities();                          // @ 0x822CDA60
     void ComputeRelativeVelocity(pongImpact* impact);              // @ 0x822CDB30
 
@@ -111,30 +113,20 @@ void pongImpactList_SetFirstInstance(void* unused, pongPhysInst* instance);     
 void pongImpactList_SetSecondInstance(void* unused, pongPhysInst* instance);                    // @ 0x822CD690
 
 // ── rage::phSimulator and its level ──────────────────────────────────────
-extern void* g_phSimulatorPtr;            // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;               // @ 0x826065E4  guest address of the physics level
 
-enum : uint8_t {
-    PH_STATE_ACTIVE   = 0,  // the instance has a collider
-    PH_STATE_INACTIVE = 1,  // it gets one when hit
-};
-
-/** Low three bits of the level's state byte for an instance. */
-inline uint8_t LevelState(const void* level, uint16_t levelIndex) {
-    return pongGuest::ReadGuestPtr<uint8_t>(level, 0x1C)[levelIndex] & 7;
+/** phLevelState of an instance. */
+inline uint32_t LevelState(uint16_t levelIndex) {
+    return rage::phLevel_Current()->State(levelIndex);
 }
 /** Collider of an active instance, else null. */
-inline pongPhysCollider* ActiveCollider(void* level, uint16_t levelIndex) {
-    if (LevelState(level, levelIndex) != PH_STATE_ACTIVE)
-        return nullptr;
-    return pongGuest::CallVirtual<pongPhysCollider*>(level, 4, static_cast<uint32_t>(levelIndex));
+inline pongPhysCollider* ActiveCollider(const rage::phSimulator* simulator, uint16_t levelIndex) {
+    return reinterpret_cast<pongPhysCollider*>(simulator->GetCollider(levelIndex));
+}
+inline pongPhysCollider* ActiveCollider(uint16_t levelIndex) {
+    return ActiveCollider(rage::phSimulator_Current(), levelIndex);
 }
 
-void* phSimulator_FindEntry(void* simulator, uint32_t levelIndex);                              // @ 0x822C1C60
-pongPhysCollider* phSimulator_HitInstance(void* simulator, void* hitContext, pongPhysInst* instance);  // @ 0x822C3B80
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);                            // @ 0x822D5400
-pongPhysCollider* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int unused,
-                                           int hitContext, int unk1, int unk2);                  // @ 0x822C4980
 
 /** Radius of the ball's bound, 0 without a ball. */
 inline float BallRadius() {

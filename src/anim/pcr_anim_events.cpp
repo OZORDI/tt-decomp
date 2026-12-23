@@ -17,13 +17,11 @@
 
 struct atSingleton;
 
-extern "C" void* atHashMap_Find(void* table, const void* key);   // @ 0x8234C208
-extern "C" void atHashMap_Clear(void* table);                    // @ 0x8234C0E0
 extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88 (was xe_EC88)  operator new
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
-/** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
+/** Finds the id of a message by name, 0 if there is none. @ 0x8225EA68 */
 extern uint16_t GetMessageIdFromName(const char* messageName);
 
 
@@ -308,7 +306,7 @@ void pcrAnimObserved::PostLoadChildren() {
 
 /** pcrAnimObserverHash::~pcrAnimObserverHash @ 0x820CF038 | size: 0x7C */
 pcrAnimObserverHash::~pcrAnimObserverHash() {
-    atHashMap_Clear(&m_observedByClip);
+    m_observedByClip.Clear();
     rage_free(m_name);
 }
 
@@ -326,8 +324,7 @@ pcrAnimObserver::~pcrAnimObserver() {
  */
 void pcrAnimObserver::OnClipPlayed(const char* clipName, float previousPhase, float phase) {
     for (int fileIndex = 0; fileIndex < m_fileCount; ++fileIndex) {
-        pcrAnimObserved* const* entry = static_cast<pcrAnimObserved* const*>(
-            atHashMap_Find(&m_files[fileIndex]->m_observedByClip, clipName));
+        pcrAnimObserved* const* const entry = m_files[fileIndex]->m_observedByClip.Find(clipName);
         if (entry == nullptr) {
             continue;
         }

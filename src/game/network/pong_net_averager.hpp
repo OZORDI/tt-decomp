@@ -17,8 +17,9 @@
  * The sum is updated with every sample and made again from the samples after
  * `ResumInterval` of them, which removes the rounding errors.
  *
- * Instances in the original: 10 (vtable 0x82070D78), 20 (0x8203A91C),
- * 60 (0x8207166C) and 120 samples (0x8203A910), all with interval 1000.
+ * Instances in the original: 10 (vtable 0x82070D78, destructor 0x823CD538),
+ * 20 (0x8203A91C, destructor 0x821A7AE8), 60 (0x8207166C, destructor 0x823D3EE8) and 120 samples (0x8203A910,
+ * destructor 0x821A7AA0), all with interval 1000.
  */
 template <int Capacity, int ResumInterval = 1000>
 class FloatAverager {
@@ -60,7 +61,7 @@ static_assert(sizeof(FloatAverager<60>) == 0x204, "FloatAverager is overlaid on 
  */
 class TimeDifferenceHistory : public FloatAverager<20> {
 public:
-    TimeDifferenceHistory() { SetDefaultWeights(); }   // @ 0x823D2E88
+    TimeDifferenceHistory();                           // @ 0x823D2E88
 
     void  Reset();                                     // @ 0x823D2F28
     float GetWeightedAverage() const;                  // @ 0x823D3088
@@ -68,8 +69,8 @@ public:
 private:
     static constexpr int kCapacity = 20;
 
-    void SetDefaultWeights();                          // @ 0x823D2FC0
-    static void NormalizeWeights(float* weights, int count);   // @ 0x823D3320
+    void SetWeights(const float (&weights)[kCapacity]);        // @ 0x823D2FC0
+    static void NormalizeWeights(uint32_t count, float* weights);   // @ 0x823D3320
 };
 
 /** FrameTimeEstimate — vtable @ 0x82071660, 0x218 bytes */

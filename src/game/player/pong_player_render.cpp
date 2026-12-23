@@ -7,6 +7,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/pong_creature.hpp"
 
 #include "game/ball/pong_paddle.hpp"
 #include "game/camera/pong_camera.hpp"
@@ -135,8 +136,7 @@ const grcLightGroup& pongPlayer_GetLights(pongPlayer* player) {
     const int side = pongPlayer_IsOnFarSide(player) ? 1 : 0;
     static_cast<pongPaddle*>(player->m_pLocoState2)->m_lightGroup = side;
     const int32_t level = pongGetCurrentLevelIndex();
-    return static_cast<const pongLevelView*>(xmlNodeStruct_GetChild(g_pLevelDataManager, level < 0 ? 0 : level))
-        ->GetLights(side);
+    return g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->GetLights(side);
 }
 
 // Written out in pongPlayer_Render.
@@ -176,13 +176,11 @@ void pongPlayer_Render(void* renderable, int bucket) {
     const grcLightGroup& lights = pongPlayer_GetLights(player);
     grcState_SetLightingGroup(lights);
     static_cast<pongGraphicsManager*>(g_phShadowState)->m_pShadowMap->SetShaderVars(player->m_inputSlotIdx + 1);
-    const auto* const level = static_cast<const pongLevelView*>(
-        xmlNodeStruct_GetChild(g_pLevelDataManager, pongGetCurrentLevelIndex()));
-    if (level->m_unk0DD0[0]) {
+    if (g_pLevelDataManager->GetLevel(pongGetCurrentLevelIndex())->m_unkDD0) {
         pongPlayer_DrawLights(player, lights);
     }
     player->m_pShaderParams->Apply();
-    CallVirtual(static_cast<uint8_t*>(static_cast<void*>(player->m_pOpponent)) + 0x10, 0, bucket);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->Draw(bucket);
     player->m_isPoseNew[g_phFrameCounter] = 0;
 }
 

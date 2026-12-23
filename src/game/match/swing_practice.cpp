@@ -19,6 +19,7 @@
 #include "pong_message_ids.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_address.h"
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
@@ -26,7 +27,7 @@ extern uint32_t g_gameBallStatePtr;             // @ 0x8271A2F4  the ball instan
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
 extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
 extern float g_swingPracticeFadeTime;           // @ 0x825C9A28
-extern uint8_t lbl_8260637A;                    // @ 0x8260637A  the target was hit and moves before the next ball
+extern uint8_t g_isPracticeTargetHit;                    // @ 0x8260637A  the target was hit and moves before the next ball
 
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 /** Forgets the path of the ball. `caller` is only for the message. */
@@ -45,7 +46,7 @@ void RearmTarget(gmPracticeTarget* pTarget) {
 
 template <typename T>
 T* FromGuest(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 const pongBallInstance* GetBall() {
     return FromGuest<pongBallInstance>(*FromGuest<uint32_t>(g_gameBallStatePtr));
@@ -234,10 +235,10 @@ void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
 
     game_3860(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
     PostGameMessage(msgGame::kEnterSwPAim, kSendNow, 0, nullptr);
-    if (lbl_8260637A) {
+    if (g_isPracticeTargetHit) {
         RearmTarget(m_pLogic->m_pTarget);
         m_pLogic->m_pTarget->SetRandomPosition(1);
-        lbl_8260637A = 0;
+        g_isPracticeTargetHit = 0;
     }
     if (m_pLogic->m_isPlayerMoved) {
         const float* const pPosition = m_pLogic->m_playerPosition;
@@ -351,7 +352,7 @@ void gmLogicSwingPractice::stateReturnHit::OnMessage(const pongMessage* message)
             pTarget->Contains(pTarget->m_radius, &GetBall()->m_position.x)) {
             auto* const pScore = static_cast<MatchScore*>(g_pMatchData);
             pScore->SetFirstPlayerPoints(pScore->m_points[0] + 1);
-            lbl_8260637A = 1;
+            g_isPracticeTargetHit = 1;
             PostGameMessage(msgBall::kHitTarget, kSendNow, 0, nullptr);
         }
     }

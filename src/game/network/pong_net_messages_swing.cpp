@@ -18,6 +18,7 @@
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
+extern float g_audRealFrameTime;              // @ 0x825CAF0C — not changed by slow motion
 extern float lbl_82606574;                    // @ 0x82606574 — base of the times in a swing plan
 
 void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0x820CE3F0 (was pongPlayer_E3F0_p45)
@@ -31,8 +32,6 @@ void pongPlayer_6D90_p46(void* bits, const void* sourceBits);             // @ 0
 using pongnet::GetCreature;
 
 namespace {
-
-constexpr float kFrameSeconds = 1.0f / 60.0f;   // @ 0x825CAF0C
 
 pongPlayerState* GetPlayerState(pongPlayer* player) {
     return static_cast<pongPlayerState*>(GetCreature(player)->m_animBlock);
@@ -209,7 +208,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
  */
 void SwingStartedMessage::MergePrediction(pongPlayer* player) {
     const float timeLeft = m_hitTime - pongnet::GetFrameTime();
-    if (!(timeLeft > kFrameSeconds)) {
+    if (!(timeLeft > g_audRealFrameTime)) {
         return;
     }
     float mergeTime = pongnet::GetNetworkTuning()->m_mergeTime;

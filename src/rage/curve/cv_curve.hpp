@@ -154,7 +154,10 @@ private:
     static void Combine(T* result, const T* points, int last, const float* weights);
 };
 
-/** The class that is used. What it adds to its base is not known: every method is the same. */
+/**
+ * The class that is used for Vector2WM and Vector3WM; the frame curves use the base. What it adds is not known:
+ * every method is the same.
+ */
 template <class T>
 class cvCurveNurbsWM : public cvCurveNurbs<T> {
 public:

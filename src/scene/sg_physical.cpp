@@ -15,8 +15,6 @@ struct pongDrawBucketManager;
 
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
-extern void* g_pPhLevel;                        // @ 0x826065E4  the current level
-extern void* g_phSimulatorPtr;                  // @ 0x825F5BD0
 extern void* g_pCameraMgr;                      // @ 0x8260641C  the camera machine
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 extern uint32_t g_assetManager[];               // @ 0x825D0080  the depth of its folder stack is at +0x600
@@ -36,7 +34,7 @@ void* phInst_Construct(void* object);                                           
 }
 
 /** In the image it holds its own address. */
-uint32_t g_sgPhysicalObject_typeId = 0;         // @ 0x825C2D74
+uint32_t g_sgPhysicalObject_typeId = 0x825C2D74;// @ 0x825C2D74
 
 namespace {
 
@@ -119,7 +117,7 @@ void* sgPhysicalObject_PlaceResource(void* self, const rage::ResourceMap& map) {
     rage::phArchetype_PlacePointer(map, node->m_pArchetype);
     rage::Relocate(node->m_pObject, map);
     if (node->m_pObject != 0)
-        phDemoObject_Restore(ObjectOf(node), map);
+        new (ObjectOf(node)) phDemoObject(map);
     rage::Relocate(node->m_pInstance, map);
     return self;
 }
@@ -132,7 +130,7 @@ void sgPhysicalObject_Destruct(void* self) {
     if (g_physicsSystem != nullptr) {
         sgPhysicalObject_RemoveFromLevel(self);
         if (node->m_pObject != 0)
-            phGuestVCall<2, void, uint32_t>(ObjectOf(node), 1);
+            delete ObjectOf(node);
     }
     if (node->m_pArchetype != 0)
         phGuestVCall<0, void, uint32_t>(phGuestPtr(node->m_pArchetype), 1);
@@ -218,7 +216,7 @@ void sgPhysicalObject_CreateFixedObject(void* self) {
     } else {
         void* const object = CreateSimplePhysicsInstance(g_physicsSystem, instance);
         node->m_pObject = AddressOf(object);
-        phDemoObject_Load(static_cast<phDemoObject*>(object), static_cast<const char*>(name));
+        static_cast<phDemoObject*>(object)->Load(static_cast<const char*>(name));
     }
 }
 
@@ -246,8 +244,7 @@ void sgPhysicalObject_AddToLevel(void* self) {
             world->m_objectCount = index + 1;
         objects[index]  = AddressOf(object);
         object->m_unk84 = 0;
-        void* const level = PointerAt(world->Simulator(), 0x04);
-        phGuestVCall<6, void, uint32_t>(level, object->m_pInstance);
+        world->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
         object->m_updateMode = PH_UPDATE_ACTIVE;
     } else {
         objects[world->m_objectCount++] = AddressOf(object);
@@ -266,7 +263,7 @@ void sgPhysicalObject_RemoveFromLevel(void* self) {
             if (phGuestPtr<uint32_t>(world->m_pObjects)[i] != node->m_pObject)
                 continue;
             uint16_t& levelIndex = FieldAt<uint16_t>(phGuestPtr(object->m_pInstance), 0x08);
-            phGuestVCall<8, void, uint32_t>(world->Level(), levelIndex);
+            world->Level()->RemoveAt(levelIndex);
             phGuestPtr<uint32_t>(world->m_pObjects)[i] = 0;
             levelIndex = rage::kInvalidLevelIndex;
             break;
@@ -288,7 +285,7 @@ void sgPhysicalObject_Reset(void* self) {
 
 /** sgPhysicalObject_Restart @ 0x823D91E0 | size: 0x24 */
 void sgPhysicalObject_Restart(void* self) {
-    phGuestVCall<3, void, void*, void*>(ObjectOf(Layout(self)), g_pPhLevel, g_phSimulatorPtr);
+    ObjectOf(Layout(self))->Reset(rage::phLevel_Current(), rage::phSimulator_Current());
 }
 
 /** sgPhysicalObject_GetMatrix @ 0x823D9380 | size: 0x1C */
@@ -306,7 +303,7 @@ void sgPhysicalObject_SetMatrix(void* self, const phMat44* matrix) {
     }
     FieldAt<phMat44>(phGuestPtr(node->m_pInstance), 0x10) = *matrix;
     phGuestVCall<3>(phGuestPtr(node->m_pInstance));
-    phGuestVCall<11, void, uint32_t>(g_pPhLevel, FieldAt<uint16_t>(phGuestPtr(node->m_pInstance), 0x08));
+    rage::phLevel_Current()->UpdateLocation(FieldAt<uint16_t>(phGuestPtr(node->m_pInstance), 0x08));
 }
 
 // ── Drawing ─────────────────────────────────────────────────────────────────
@@ -345,19 +342,18 @@ void sgPhysicalObject_Draw(void* self) {
     }
 }
 
-/** sgPhysicalObject_DrawShadow @ 0x823D9368 | size: 0x14. Passes its further arguments on to the object. */
-void sgPhysicalObject_DrawShadow(void* self) {
-    phGuestVCall<5>(ObjectOf(Layout(self)));
+/** sgPhysicalObject_DrawShadow @ 0x823D9368 | size: 0x14. */
+void sgPhysicalObject_DrawShadow(void* self, bool useThirdLod, float scale) {
+    ObjectOf(Layout(self))->DrawShadow(useThirdLod, scale);
 }
 
 /** sgPhysicalObject_DrawBucket @ 0x823D9338 | size: 0x2C */
 void sgPhysicalObject_DrawBucket(void* renderable, int bucket) {
     phDemoObject* const object = ObjectOfRenderable(renderable);
-    phGuestVCall<6, void, const phMat44*, uint32_t>(
-        object, phGuestPtr<const phMat44>(object->m_pFrameMatrices) + g_phFrameCounter, bucket);
+    object->DrawMatrix(phGuestPtr<const phMat44>(object->m_pFrameMatrices) + g_phFrameCounter, bucket);
 }
 
 /** sgPhysicalObject_StoreFrameMatrix @ 0x823D9498 | size: 0x14 */
 void sgPhysicalObject_StoreFrameMatrix(void* renderable) {
-    phGuestVCall<1>(ObjectOfRenderable(renderable));
+    ObjectOfRenderable(renderable)->OnAdded();
 }

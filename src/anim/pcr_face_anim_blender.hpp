@@ -7,6 +7,7 @@
 #pragma once
 
 #include "anim/clip_player.hpp"
+#include "rage/at_map.hpp"
 
 #include <cstdint>
 
@@ -14,18 +15,8 @@ namespace rage {
 struct ResourceMap;
 }
 
-/** Hash map of face clips by the name of a body clip, see atHashMap_Find. */
-struct FaceClipMap {
-    struct Node {
-        const char* m_key;    // +0x00
-        ClipPlayer* m_clip;   // +0x04
-        Node*       m_next;   // +0x08
-    };
-
-    Node**   m_buckets;      // +0x00
-    uint16_t m_bucketCount;  // +0x04
-    uint16_t m_entryCount;   // +0x06
-};
+/** Face clips by the name of a body clip. */
+using FaceClipMap = rage::atMap<const char*, ClipPlayer*>;
 
 /** Face clips to choose from. */
 struct FaceClipList {
@@ -100,7 +91,7 @@ struct pcrFaceAnimBlender {
     AnimBoneWeightFilter* m_faceFilter;   // +0x54
     AnimBoneWeightFilter* m_blinkFilter;  // +0x58
     FaceClipList* m_lists[FACE_LIST_COUNT];  // +0x5C
-    FaceClipMap   m_serveClips;        // +0xA0  by the name of the body clip, as are the next two
+    FaceClipMap   m_serveClips;        // +0xA0
     FaceClipMap   m_emoteClips;        // +0xA8
     FaceClipMap   m_postPointClips;    // +0xB0
     void*         m_unkB8;             // +0xB8
@@ -128,7 +119,7 @@ struct pcrFaceAnimBlender {
 
 private:
     /** Stops the clip that plays now and takes the one of a body clip. No function of its own. */
-    bool Choose(FaceClipMap* clips, const char* bodyClipName);
+    bool Choose(const FaceClipMap& clips, const char* bodyClipName);
     /** Weight of a clip at its current phase, ramping at both ends. @ 0x820C1910 */
     float GetWeight(const ClipPlayer* clip) const;
     void UpdateBlink();                             // @ 0x820C1978

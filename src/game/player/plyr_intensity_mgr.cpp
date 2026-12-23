@@ -13,16 +13,19 @@
 #include "pong_player_internal.hpp"
 
 #include "rage/audio/aud_text_file.hpp"
+#include "../camera/replay_data.hpp"
+#include "../cutscene/cutscene_manager.hpp"
+#include "../data/gd_char_data.hpp"
+#include "../data/player_slots.hpp"
 #include "../match/match_score.hpp"
 #include "../match/pong_context.hpp"
+#include "../pong_shell.hpp"
 
 #include <cmath>
 #include <cstdio>
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;                 // @ 0x8271A2E4  characters at +0x18
-extern void* g_pCutScenePlayer;              // @ 0x8271A340  +0x08 set while a cut scene plays
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
 extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 extern uint8_t lbl_825D2CB8[];               // @ 0x825D2CB8  type descriptor of rage::phInst
@@ -112,13 +115,12 @@ void PostEvent(pongMatchEvent event, int targets) {
     PostGameMessage(event, targets, 0, nullptr);
 }
 
-const plyrIntensityFactors& Factors(const plyrIntensityMgr* manager, int32_t player) {
-    return *GuestPtr<plyrIntensityFactors>(manager->m_pFactors[player]);
+const gdCharIntensityFactors& Factors(const plyrIntensityMgr* manager, int32_t player) {
+    return *manager->m_pFactors[player];
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    const int32_t player = FieldAt<int32_t>(g_pPlayerMgr, 0x84 + 4 * slot);
-    return ReadGuestPtr<pongPlayer>(g_pPlayerMgr, 0x74 + 4 * player);
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
 
 /** Matrix of the ball. */
@@ -156,7 +158,6 @@ int32_t FindLevel(float share, const float (&ranges)[5]) {
 /** plyrIntensityMgr::Create @ 0x822BF8E8 | size: 0xC8 (was xe_F8E8) */
 void plyrIntensityMgr::Create() {
     plyrIntensityMgr* const mgr = new plyrIntensityMgr();       // the original leaves the other fields to Reset
-    mgr->m_vtable = 0x820592D4;
     mgr->m_rallyIntensityThreshold = 0.8f;
     mgr->m_emotePointFactor = 0.3f;
     mgr->m_emoteGameFactor = 0.5f;
@@ -170,7 +171,6 @@ void plyrIntensityMgr::Create() {
 /** plyrIntensityMgr::Reset @ 0x82199F28 | size: 0x148 (was util_9F28) */
 void plyrIntensityMgr::Reset() {
     void* const players = g_pPlayerMgr;
-    const uint32_t* const characters = ReadGuestPtr<uint32_t>(g_pCharDataMgr, 0x18);
     for (int32_t i = 0; i < 2; ++i) {
         m_pointIntensity[i] = 0.0f;
         m_lastPointIntensity[i] = 0.0f;
@@ -182,7 +182,7 @@ void plyrIntensityMgr::Reset() {
             character = GetSlotCharacter(i);
         else
             nop_8240E6D0("PLAYERMANAGER does not exist yet, there is no loaded character!");
-        m_pFactors[i] = FieldAt<uint32_t>(GuestPtr<void>(characters[character]), 0x40);
+        m_pFactors[i] = g_pCharDataMgr->m_ppCharacters[character]->m_pIntensity;
         m_pointDecayTime[i] = Factors(this, i).m_pointIntDecTime;
         m_gameDecayTime[i] = Factors(this, i).m_gameIntDecTime;
         m_emotion[i] = 0.0f;
@@ -230,10 +230,10 @@ void plyrIntensityMgr::Reset() {
  * or a cut scene.
  */
 void plyrIntensityMgr::Update() {
-    if (MatchSlots()->m_trainingType > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
+    if (MatchSlots()->m_trainingType > 0 || static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         return;
 
-    if (FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 0 && !FieldAt<uint8_t>(g_pCutScenePlayer, 0x08) &&
+    if (GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
         m_isDecaying) {
         const float step = g_cm_frameTime;
         for (int32_t i = 0; i < 2; ++i) {
@@ -311,9 +311,9 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 // ── From messages to events ──────────────────────────────────────────────
 
-/** plyrIntensityMgr::HandleMessage [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
-void plyrIntensityMgr::HandleMessage(const pongMessage* message) {
-    if (MatchSlots()->m_trainingType > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
+/** plyrIntensityMgr::OnMessage [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
+void plyrIntensityMgr::OnMessage(const pongMessage* message) {
+    if (MatchSlots()->m_trainingType > 0 || static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         return;
     DetectEvents(message);
     ApplyEvent(message);
@@ -380,7 +380,7 @@ void plyrIntensityMgr::HandleRallyCount(int32_t count) {
     if (count == g_rallyMusicStart)
         PostEvent(EVENT_RALLY_MUSIC_THRESHOLD_REACHED, kNow);
 
-    const plyrIntensityFactors& factors = Factors(this, m_lastBounceSide < 0 ? 0 : m_lastBounceSide);
+    const gdCharIntensityFactors& factors = Factors(this, m_lastBounceSide < 0 ? 0 : m_lastBounceSide);
     const float hits = static_cast<float>(static_cast<int64_t>(count));
     if (hits == factors.m_rallyThreshCount)
         PostEvent(EVENT_RALLY_THRESHOLD, kToAll);
@@ -476,7 +476,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
         PostEvent(EVENT_EXTREME_ANGLE_RET, target);
     }
 
-    const plyrIntensityFactors& factors = Factors(this, player);
+    const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = CallVirtual<const vec3*>(ball, 2)[3];
     if (farDistance <= position.x * position.x + position.y * position.y + position.z * position.z)
@@ -678,13 +678,13 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
 // ── From events to intensities ───────────────────────────────────────────
 
 /** Adds one of the factors to a player's intensity for the point. */
-void plyrIntensityMgr::Raise(int32_t player, float plyrIntensityFactors::*factor) {
+void plyrIntensityMgr::Raise(int32_t player, float gdCharIntensityFactors::*factor) {
     m_previousPointIntensity[player] = m_pointIntensity[player];
     m_pointIntensity[player] += Factors(this, player).*factor;
     pongPlayer_UpdateTiredness(PlayerOfSlot(player), false);
 }
 
-void plyrIntensityMgr::RaiseBoth(float plyrIntensityFactors::*factor) {
+void plyrIntensityMgr::RaiseBoth(float gdCharIntensityFactors::*factor) {
     m_previousPointIntensity[0] = m_pointIntensity[0];
     m_previousPointIntensity[1] = m_pointIntensity[1];
     m_pointIntensity[0] += Factors(this, 0).*factor;
@@ -698,7 +698,7 @@ void plyrIntensityMgr::UpdateGameIntensities() {
     const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
     const gdGameData* const slots = MatchSlots();
     for (int32_t i = 0; i < 2; ++i) {
-        const plyrIntensityFactors& factors = Factors(this, i);
+        const gdCharIntensityFactors& factors = Factors(this, i);
         const float share = 1.0f / g_maxPointIntensity * GetTotalPointIntensity();
         if (share >= factors.m_npiMinInc)
             m_gameIntensity[i] += factors.m_npiMinIncVal;
@@ -737,8 +737,8 @@ void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
     void* const sender = const_cast<pongMessage*>(event);
     const auto player = [sender] { return Message_GetPlayerID(sender, 1); };
     switch (event->m_id) {
-    case EVENT_SERVICE_ACE:       Raise(player(), &plyrIntensityFactors::m_aceServe); break;
-    case EVENT_RETURN_NET:        Raise(player(), &plyrIntensityFactors::m_hitNetNoPlay); break;
+    case EVENT_SERVICE_ACE:       Raise(player(), &gdCharIntensityFactors::m_aceServe); break;
+    case EVENT_RETURN_NET:        Raise(player(), &gdCharIntensityFactors::m_hitNetNoPlay); break;
     case EVENT_POINT_SCORED: {
         const int32_t winner = player();
         m_previousPointIntensity[winner] = m_pointIntensity[winner];
@@ -749,23 +749,23 @@ void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
         pongPlayer_UpdateTiredness(PlayerOfSlot(winner), false);
         break;
     }
-    case EVENT_GAME_POINT:        Raise(player(), &plyrIntensityFactors::m_gamePoint); break;
-    case EVENT_DEUCE:             RaiseBoth(&plyrIntensityFactors::m_deuce); break;
-    case EVENT_SERVE_LET:         Raise(player(), &plyrIntensityFactors::m_serviceNet); break;
-    case EVENT_FOCUS_SHOT:        Raise(player(), &plyrIntensityFactors::m_focusShotSucc); break;
-    case EVENT_FAR_LUNGE_SHOT_HIT: Raise(player(), &plyrIntensityFactors::m_lungeRet); break;
-    case EVENT_FAR_SHOT:          Raise(player(), &plyrIntensityFactors::m_farShot); break;
-    case EVENT_EXTREME_ANGLE:     Raise(player(), &plyrIntensityFactors::m_extremeAngleShot); break;
+    case EVENT_GAME_POINT:        Raise(player(), &gdCharIntensityFactors::m_gamePoint); break;
+    case EVENT_DEUCE:             RaiseBoth(&gdCharIntensityFactors::m_deuce); break;
+    case EVENT_SERVE_LET:         Raise(player(), &gdCharIntensityFactors::m_serviceNet); break;
+    case EVENT_FOCUS_SHOT:        Raise(player(), &gdCharIntensityFactors::m_focusShotSucc); break;
+    case EVENT_FAR_LUNGE_SHOT_HIT: Raise(player(), &gdCharIntensityFactors::m_lungeRet); break;
+    case EVENT_FAR_SHOT:          Raise(player(), &gdCharIntensityFactors::m_farShot); break;
+    case EVENT_EXTREME_ANGLE:     Raise(player(), &gdCharIntensityFactors::m_extremeAngleShot); break;
     case EVENT_END_OF_TABLE:
-    case EVENT_SIDE_OF_TABLE:     RaiseBoth(&plyrIntensityFactors::m_edgeOfTable); break;
-    case EVENT_DOUBLE_BOUNCE:     Raise(player(), &plyrIntensityFactors::m_doubleBounce); break;
-    case EVENT_RALLY_THRESHOLD:   RaiseBoth(&plyrIntensityFactors::m_rallyThresh); break;
-    case EVENT_RALLY_OFFSET:      RaiseBoth(&plyrIntensityFactors::m_rallyOffset); break;
-    case EVENT_EDGE_OF_TABLE_RET: Raise(player(), &plyrIntensityFactors::m_edgeOfTableRet); break;
-    case EVENT_EXTREME_ANGLE_RET: Raise(player(), &plyrIntensityFactors::m_extremeAngleRet); break;
-    case EVENT_HIT_NET_RET:       RaiseBoth(&plyrIntensityFactors::m_hitNetRet); break;
-    case EVENT_HIT_NET_NO_RET:    RaiseBoth(&plyrIntensityFactors::m_hitNetNoRet); break;
-    case EVENT_SLAM_SHOT:         Raise(player(), &plyrIntensityFactors::m_slamShot); break;
+    case EVENT_SIDE_OF_TABLE:     RaiseBoth(&gdCharIntensityFactors::m_edgeOfTable); break;
+    case EVENT_DOUBLE_BOUNCE:     Raise(player(), &gdCharIntensityFactors::m_doubleBounce); break;
+    case EVENT_RALLY_THRESHOLD:   RaiseBoth(&gdCharIntensityFactors::m_rallyThresh); break;
+    case EVENT_RALLY_OFFSET:      RaiseBoth(&gdCharIntensityFactors::m_rallyOffset); break;
+    case EVENT_EDGE_OF_TABLE_RET: Raise(player(), &gdCharIntensityFactors::m_edgeOfTableRet); break;
+    case EVENT_EXTREME_ANGLE_RET: Raise(player(), &gdCharIntensityFactors::m_extremeAngleRet); break;
+    case EVENT_HIT_NET_RET:       RaiseBoth(&gdCharIntensityFactors::m_hitNetRet); break;
+    case EVENT_HIT_NET_NO_RET:    RaiseBoth(&gdCharIntensityFactors::m_hitNetNoRet); break;
+    case EVENT_SLAM_SHOT:         Raise(player(), &gdCharIntensityFactors::m_slamShot); break;
     default: break;
     }
 

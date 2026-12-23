@@ -7,16 +7,11 @@
 #include <cmath>
 #include <cstring>
 
+#include "rage/data/dat_parser.hpp"
+
 extern "C" {
 extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
 extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
-
-/** Adds a named record to the parser and returns it @ 0x82177AD0. */
-void* datParser_AppendChildGroup(void* pParser, const char* pName) __asm__("pongHairData_7AD0_g");
-
-/** Binds a named value of the record to a variable @ 0x82177B60. Kind 1 is a byte and 6 a float. */
-void datParser_RegisterRecord(void* pRecord, int32_t kind, const char* pName, void* pValue, int32_t enableFlag,
-                              int32_t unused, int32_t zero) __asm__("RegisterTuningField");
 }
 
 namespace rage {
@@ -123,21 +118,20 @@ void audControlGroup::PostLoad() {
 /** audControlGroup::RegisterFields @ 0x82162AD0 | size: 0x74 */
 void audControlGroup::RegisterFields(void* pParser) {
     for (audControlGroup* pGroup = g_audControlGroups; pGroup; pGroup = pGroup->m_pNext) {
-        pGroup->RegisterParameters(datParser_AppendChildGroup(pParser, pGroup->m_pName));
+        pGroup->RegisterParameters(static_cast<datParser*>(pParser)->AddParser(pGroup->m_pName));
     }
 }
 
 /** audControlGroup::RegisterParameters @ 0x821629B8 | size: 0x114 */
 void audControlGroup::RegisterParameters(void* pParserRecord) {
-    constexpr int32_t kKindByte = 1;
-    constexpr int32_t kKindFloat = 6;
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "MasterVolume", &m_masterVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "Direct", &m_directVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "Reverb", &m_reverbVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "Effect", &m_effectVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindByte, "MuteOnPause", &m_muteOnPause, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindByte, "PauseOnSilence", &m_pauseOnSilence, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindByte, "UseGlobalEffects", &m_useGlobalEffects, 1, 0, 0);
+    datParser& parser = *static_cast<datParser*>(pParserRecord);
+    parser.AddValue(datParserRecord::kFloat, "MasterVolume", &m_masterVolume);
+    parser.AddValue(datParserRecord::kFloat, "Direct", &m_directVolume);
+    parser.AddValue(datParserRecord::kFloat, "Reverb", &m_reverbVolume);
+    parser.AddValue(datParserRecord::kFloat, "Effect", &m_effectVolume);
+    parser.AddValue(datParserRecord::kBool, "MuteOnPause", &m_muteOnPause);
+    parser.AddValue(datParserRecord::kBool, "PauseOnSilence", &m_pauseOnSilence);
+    parser.AddValue(datParserRecord::kBool, "UseGlobalEffects", &m_useGlobalEffects);
 }
 
 }  // namespace rage

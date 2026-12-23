@@ -175,6 +175,10 @@ struct gdLevelData : public xmlDataNode {
 
     /** 0 for characters the crowd has no opinion about. @ 0x821DBCC0 */
     int32_t GetRegionalBias(const char* characterName) const;
+    /** The lights of a group. Expanded inline everywhere. */
+    const grcLightGroup& GetLights(int group) const {
+        return m_onFireAmounts[group] > 0.0f ? m_onFireLights[group] : m_lights[group];
+    }
     /** Makes the lights of a group brighter, by how much a player is on fire. @ 0x821DBC38 */
     void SetOnFireAmount(int group, float amount);
 

@@ -7,7 +7,7 @@
 
 #include "sg_drawable.hpp"
 
-struct phDemoObject;
+class phDemoObject;
 namespace rage { struct ResourceMap; }
 
 /** [vtables @ 0x8204F35C, 0x8204F408 (+0x60)] */
@@ -42,7 +42,7 @@ void        sgPhysicalObject_Restart(void* self);                         // slo
 void        sgPhysicalObject_Draw(void* self);                            // slot 29
 phMat44*    sgPhysicalObject_GetMatrix(void* self);                       // slot 31
 void        sgPhysicalObject_SetMatrix(void* self, const phMat44* matrix);  // slot 32
-void        sgPhysicalObject_DrawShadow(void* self);                      // slot 33
+void        sgPhysicalObject_DrawShadow(void* self, bool useThirdLod, float scale);  // slot 33
 void        sgPhysicalObject_SetVisible(void* self, bool isVisible);      // slot 35
 void        sgPhysicalObject_CreateInstance(void* self);                  // slot 36
 void*       sgPhysicalObject_NewInstance(void* self);                     // slot 37

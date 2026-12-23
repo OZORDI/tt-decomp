@@ -343,27 +343,27 @@ void pongPostEffects::UpdateSettings() {
     dofParams.f[3] = notNegative >= 1.0f ? 1.0f : notNegative;
     SetVar(m_dofParamsVar, dofParams);
 
-    if (const pongLevelView* const pLevel = pongGetCurrentLevel()) {
-        m_contrast = pLevel->m_contrast;
-        m_saturation = pLevel->m_saturation;
-        m_exposure = pLevel->m_exposure;
-        m_brightPassThreshold = pLevel->m_brightPassThreshold;
-        m_brightPassOffset = pLevel->m_brightPassOffset;
-        m_middleGray = pLevel->m_middleGray;
-        m_adaptationTime = pLevel->m_adaptationTime;
-        m_bloomIntensity = pLevel->m_bloomIntensity;
-        m_colorCorrect = pLevel->m_colorCorrect;
-        m_constAdd = pLevel->m_constAdd;
-        m_radialBlurScale = pLevel->m_radialBlurScale;
-        m_mode = pLevel->m_toneMapMode;
-        m_gaussDeviation = pLevel->m_gaussDeviation;
-        g_bShowsTargets = pLevel->m_bShowsTargets;
-        m_bAdaptsLuminance = pLevel->m_bAdaptsLuminance;
-        const float fogStart = pLevel->m_fogStart;
+    if (const gdLevelData* const pLevel = pongGetCurrentLevel()) {
+        m_contrast = pLevel->m_postContrast;
+        m_saturation = pLevel->m_postdeSat;
+        m_exposure = pLevel->m_postExposure;
+        m_brightPassThreshold = pLevel->m_postBrightPassThreshold;
+        m_brightPassOffset = pLevel->m_postBrightPassOffset;
+        m_middleGray = pLevel->m_postMiddleGray;
+        m_adaptationTime = pLevel->m_postAdapt;
+        m_bloomIntensity = pLevel->m_postBloomIntensity;
+        m_colorCorrect = pLevel->m_postColorCorrect;
+        m_constAdd = pLevel->m_postConstAdd;
+        m_radialBlurScale = {{pLevel->m_postScale.x, pLevel->m_postScale.y, pLevel->m_postScale.z, pLevel->m_postScale._pad}};
+        m_mode = pLevel->m_postChooseTechnique;
+        m_gaussDeviation = pLevel->m_postRHO;
+        g_bShowsTargets = pLevel->m_bPostShowRenderTargets;
+        m_bAdaptsLuminance = pLevel->m_unk1705;
+        const float fogStart = pLevel->m_fogStartPos;
         SetVar(m_fogParamsVar,
-               FXLConstant{{fogStart, 1.0f / (pLevel->m_fogEnd - fogStart), 0.0f, pLevel->m_fogParamW}});
-        SetVar(m_fogColorVar, FXLConstant{{pLevel->m_fogColor[0], pLevel->m_fogColor[1], pLevel->m_fogColor[2],
-                                           pLevel->m_fogColorW}});
+               FXLConstant{{fogStart, 1.0f / (pLevel->m_fogEndPos - fogStart), 0.0f, pLevel->m_fogMaxDesatDensity}});
+        SetVar(m_fogColorVar, FXLConstant{{pLevel->m_fogColor.x, pLevel->m_fogColor.y, pLevel->m_fogColor.z,
+                                           pLevel->m_fogMaxColorDensity}});
     }
 
     if (m_colorCorrectVar != 0) {

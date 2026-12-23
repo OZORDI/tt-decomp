@@ -66,9 +66,14 @@ struct LocomotionPhaseWindow {
 
 /** How to go from one action to another. */
 struct LocomotionTransition {
-    LocomotionPhaseWindow m_target;  // +0x00  where the new animation starts, for a place in m_source
-    LocomotionPhaseWindow m_source;  // +0x0C  when the old animation may be left
-    float                 m_time;    // +0x18  length of the blend, negative when not set
+    enum Window {
+        kTarget,  // where the new animation starts, for a place in the other window
+        kSource,  // when the old animation may be left
+    };
+
+    atArray<LocomotionPhaseWindow> m_windows;  // +0x00  one for each Window
+    uint8_t m_pad08[0x10];                     // +0x08
+    float   m_time;                            // +0x18  length of the blend, negative when not set
 };
 
 /** Changes of heading and magnitude per second. A value of 0 or below means that of kLocomotionAnyAction. */
@@ -112,12 +117,13 @@ struct LocomotionSpeedSettings {
     /** Frees the arrays. @ 0x820E3A50 */
     void Clear();
 
+    // Destructors of arrays: of this class 0x820E7520, of the arrays in it 0x820E74B8, 0x820E7588 and 0x820E7628.
     ~LocomotionSpeedSettings() { Clear(); }     // @ 0x820E39C0
 
     /** Looks for (from, to), then (from, any), then (any, any). @ 0x820DF220 */
     float GetTransitionTime(int from, int to) const;
 
-    /** Phase window of a transition; which one if isTarget is false is m_source. @ 0x820DF380 */
+    /** Phase window of a transition. @ 0x820DF380 */
     void GetPhaseWindow(int from, int to, bool isTarget, float* begin, float* center, float* end) const;
 
     /** Where to start a movement of the given magnitude that turns to the other side. @ 0x820DF290 */

@@ -7,7 +7,8 @@
 
 #include <pthread.h>
 #include <stdlib.h>
-#include <string.h>
+
+#include "platform/host_heap.h"
 
 /* Blocks from MmAllocatePhysicalMemoryEx. There are few of them. */
 typedef struct PhysicalBlock {
@@ -34,14 +35,11 @@ void* MmAllocatePhysicalMemoryEx(uint32_t dwFlags, uint32_t dwSize, uint32_t dwP
     }
 
     PhysicalBlock* const block = (PhysicalBlock*)malloc(sizeof(PhysicalBlock));
-    void* address = NULL;
-    if (block == NULL ||
-        posix_memalign(&address, alignment < sizeof(void*) ? sizeof(void*) : alignment,
-                       dwSize) != 0) {
+    void* const address = block != NULL ? hostHeap_AllocateZeroed(dwSize, alignment) : NULL;
+    if (address == NULL) {
         free(block);
         return NULL;
     }
-    memset(address, 0, dwSize);
 
     block->m_pAddress = address;
     block->m_size = dwSize;
@@ -69,7 +67,7 @@ void MmFreePhysicalMemory(uint32_t dwFlags, void* pAddress)
 
     /* An address from elsewhere is left alone. */
     if (block != NULL) {
-        free(pAddress);
+        hostHeap_Free(pAddress);
         free(block);
     }
 }
@@ -108,10 +106,10 @@ uint64_t MmGetPhysicalAddress(void* BaseAddress)
 void* XamAlloc(uint32_t dwFlags, uint32_t dwSize)
 {
     (void)dwFlags;
-    return dwSize != 0 ? calloc(1, dwSize) : NULL;
+    return dwSize != 0 ? hostHeap_AllocateZeroed(dwSize, 0) : NULL;
 }
 
 void XamFree(void* pAddress)
 {
-    free(pAddress);
+    hostHeap_Free(pAddress);
 }

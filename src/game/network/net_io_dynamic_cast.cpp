@@ -9,13 +9,15 @@
 #include <cstdint>
 #include <cstring>
 
+#include "platform/host_address.h"
+
 namespace {
 
 using GuestAddress = uint32_t;
 
 template <typename T>
 const T* FromGuest(GuestAddress address) {
-    return reinterpret_cast<const T*>(static_cast<uintptr_t>(address));
+    return static_cast<const T*>(HostPointer(address));
 }
 
 struct TypeDescriptor {
@@ -207,6 +209,6 @@ void* rage_DynamicCast(void* src, int sourceOffset, void* sourceType, void* targ
     if (target == nullptr) {
         return nullptr;
     }
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(
-        completeObject + static_cast<uint32_t>(GetBaseOffset(completeObject, target))));
+    return HostPointer(
+        completeObject + static_cast<uint32_t>(GetBaseOffset(completeObject, target)));
 }

@@ -11,12 +11,14 @@
 
 namespace rage {
 
-/** rage::snCreateMachine, vtable @ 0x82072AB4, size 0x130 */
+/**
+ * rage::snCreateMachine,
+ * vtable @ 0x82072AB4, destructor @ 0x823E5CC0, body @ 0x823E53A8, constructor @ 0x823E5240, size 0x130
+ */
 class snCreateMachine final : public snOperationState<snCreateMachine> {
 public:
     using State = hsmState<snSession, snCreateMachine>;
 
-    ~snCreateMachine() override = default;                     // [0] @ 0x823E5550, body @ 0x823E55A0
     bool HasChildren() const override { return true; }         // [1] @ 0x8210CBD0
     const char* GetName() const override { return "CreateMachine"; }   // [2] @ 0x823DDA60
     void AddChildren() override;                               // [5] @ 0x823DEBC0
@@ -56,7 +58,10 @@ private:
         void OnNotify(rlSession* session, rlSession::NotifyCode code, void* argument);   // @ 0x823DE1A0
     };
 
-    /** Asks the host for the configuration of the session until it answers. vtable @ 0x82072BD4 */
+    /**
+     * Asks the host for the configuration of the session until it answers.
+     * vtable @ 0x82072BD4, destructor @ 0x823E6018, body @ 0x823E5D10
+     */
     class snHsmRequestingConfig final : public snMessageState<snCreateMachine> {
     public:
         const char* GetName() const override { return "RequestingConfig"; }   // [2] @ 0x823DE228
@@ -109,11 +114,11 @@ private:
     snHsmApplyingConfig m_applyingConfig;                      // +0x0CC
     snHsmStartingSession m_startingSession;                    // +0x0E4
     snHsmDestroyingSession m_destroyingSession;                // +0x0FC
-    snGamer* m_pGamer = nullptr;                         // +0x114
-    uint64_t m_nonce = 0;                                      // +0x118
-    uint64_t m_requestId = 0;                                  // +0x120
-    int32_t m_attempts = 0;                                    // +0x128
-    uint8_t m_isInProgress : 1 = 0;                            // +0x12C  bit 7
+    snGamer* m_pGamer;                                   // +0x114
+    uint64_t m_nonce;                                          // +0x118
+    uint64_t m_requestId;                                      // +0x120
+    int32_t m_attempts;                                        // +0x128
+    uint8_t m_isInProgress : 1;                                // +0x12C  bit 7
 };
 
 } // namespace rage

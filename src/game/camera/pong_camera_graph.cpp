@@ -48,8 +48,8 @@ extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings pa
 extern void* g_pGameLogic;               // @ 0x8260639C  gmLogic of the match
 extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
-extern uint8_t lbl_82606419;             // @ 0x82606419  set once the shot that is over has been left
-extern const char* lbl_82606420;         // @ 0x82606420  the condition that was just used, or null
+extern uint8_t g_isFinishedShotLeft;             // @ 0x82606419  set once the shot that is over has been left
+extern const char* g_lastCameraCondition;         // @ 0x82606420  the condition that was just used, or null
 
 namespace {
 
@@ -177,7 +177,7 @@ void CheckView(const gdPatternSet* pPattern, const gdCameraDest& dest, const pon
 /** Whether the shot has an end and is there, and has not been left in this frame. */
 bool CanLeaveFinishedShot() {
     const pongCMCamera* const pCamera = GetCameraManager()->m_pCMCamera;
-    return lbl_82606419 == 0 && pCamera != nullptr && pCamera->HasFinish() && pCamera->IsFinished();
+    return g_isFinishedShotLeft == 0 && pCamera != nullptr && pCamera->HasFinish() && pCamera->IsFinished();
 }
 
 void DoAction(const gdCameraDest& dest) {
@@ -276,9 +276,9 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
                                 (pNode->m_isShot || pGovernor->GetLinkedState(pNode)->IsAtFinalShot(pGovernor)) &&
                                 CanLeaveFinishedShot();
             if (isOver) {
-                lbl_82606419 = 1;
+                g_isFinishedShotLeft = 1;
                 DoAction(dest);
-                lbl_82606420 = nullptr;
+                g_lastCameraCondition = nullptr;
                 TakeTransition(dest.m_pTarget, pGovernor, isFirst);
                 return true;
             }
@@ -297,7 +297,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
         const bool isAllowed = IsAllowedNow(pTarget);
         const int32_t side = pTarget->m_isShot ? pTarget->m_pShot->m_pCam->m_isSideNegZ : pTarget->m_pDef->m_playerSide;
         const bool changesSide = pGovernor->m_side == -1 || side == -1 || pGovernor->m_side != side;
-        const bool isNew = lbl_82606420 == nullptr || isFirst || std::strcmp(lbl_82606420, conditions) != 0;
+        const bool isNew = g_lastCameraCondition == nullptr || isFirst || std::strcmp(g_lastCameraCondition, conditions) != 0;
         const bool isPossible = isAllowed && isNew &&
                                 (dest.m_dontCare || std::strcmp("Wildcard", pPattern->m_pName) == 0 || changesSide);
         if (!isPossible) {
@@ -314,7 +314,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
         }
         if (isMet) {
             DoAction(dest);
-            lbl_82606420 = conditions;  // read only by the search that TakeTransition makes
+            g_lastCameraCondition = conditions;  // read only by the search that TakeTransition makes
             TakeTransition(pTarget, pGovernor, isFirst);
             return true;
         }
@@ -540,7 +540,7 @@ void pongCineCamMgr::UpdateState() {
             } else if (pInline->m_pRootState->IsAtFinalShot(pInline)) {
                 const pongCMCamera* const pCamera = GetCameraManager()->m_pCMCamera;
                 if (pCamera != nullptr && pCamera->HasFinish() && pCamera->IsFinished()) {
-                    lbl_82606419 = 1;
+                    g_isFinishedShotLeft = 1;
                     StartInline();
                 }
             }

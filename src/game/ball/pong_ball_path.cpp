@@ -235,10 +235,10 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                         BendNormal(&hit.m_normal, reinterpret_cast<const pongBallHitData*>(CorrectedPath()->m_hit)
                                                       ->m_extraCornerBounceAngle);
                     void* const bound    = ReadGuestPtr<void>(GuestPtr<void>(Ball()->m_pArchetype), 0x0C);
-                    void* const material = CallVirtual<void*>(bound, 11, 0);
+                    const auto* const material = CallVirtual<const rage::phMaterial*>(bound, 11, 0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f
-                                                    : FieldAt<float>(material, 0x0C) * FieldAt<float>(TableDims(), 0x04);
+                                                    : material->m_friction * FieldAt<float>(TableDims(), 0x04);
                 } else if (hit.m_part == 1) {
                     isNet = true;
                     const void* const set = ReadGuestPtr<void>(TableDims(), 0);
@@ -752,9 +752,9 @@ void BallPath_UpdateBall() {
         }
         ball->m_lastMatrix[3] = ball->m_position;
         ball->m_position      = matrix[3];
-        CallVirtual(GuestPtr<void>(g_pPhLevel), 11, static_cast<uint32_t>(ball->m_levelIndex), matrix);
+        rage::phLevel_Current()->UpdateLocation(ball->m_levelIndex);
         if (ring.m_count > 1)
-            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->TestInactive(ball->m_levelIndex);
+            rage::phSimulator_Current()->TestInactive(ball->m_levelIndex);
     }
 
     alignas(16) vec3 velocity;

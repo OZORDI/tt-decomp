@@ -82,6 +82,20 @@ bool txtStringData::Load(fiStreamBuf* stream) {
     return true;
 }
 
+/** DuplicateWideText @ 0x82427E50 | size: 0x70 */
+uint16_t* DuplicateWideText(const uint16_t* text) {
+    if (text == nullptr) {
+        return nullptr;
+    }
+    size_t length = 0;
+    while (text[length] != 0) {     // a function of the C library, @ 0x82433748
+        ++length;
+    }
+    uint16_t* const copy = new uint16_t[length + 1];
+    memcpy(copy, text, (length + 1) * sizeof(uint16_t));
+    return copy;
+}
+
 // ── txtHashTable ────────────────────────────────────────────────────────────
 
 /** txtHashTable::txtHashTable @ 0x8240A2C8 | size: 0x108 */

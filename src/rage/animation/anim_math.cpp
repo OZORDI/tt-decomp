@@ -865,7 +865,7 @@ void Eulers_Clamp(float* eulers, const float* low, const float* high, const floa
 }
 
 /**
- * Quat_ClampEulers (Quat_ClampEulers) @ 0x82138110 (was LocomotionStateAnim_8110_g) | size: 0x8C
+ * Quat_ClampEulers @ 0x82138110 (was LocomotionStateAnim_8110_g) | size: 0x8C
  *
  * Goes through Euler angles: each is limited on its own, so the result can
  * be far from the input for rotations near the poles.

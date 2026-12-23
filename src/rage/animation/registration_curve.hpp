@@ -104,8 +104,8 @@ public:
     float GetStep(float u, float timeStep, const std::vector<float>& weights,
                   const std::vector<mfMotionClipRAGE*>& clips) const;                    // @ 0x8222E868
 
-    cvCurveNurbsWM<mfClipFrames>*  m_frames;                 // +0x04
-    cvCurveNurbsWM<mfRootOffsets>* m_rootOffsets;            // +0x08
+    cvCurveNurbs<mfClipFrames>*  m_frames;                 // +0x04
+    cvCurveNurbs<mfRootOffsets>* m_rootOffsets;            // +0x08
     uint32_t                       m_unk0C;                  // +0x0C  not set by the constructor
     std::vector<uint64_t>          m_unk10;                  // +0x10  8 bytes each; only freed here
     int32_t                        m_clipCount;              // +0x1C  set by Serialize

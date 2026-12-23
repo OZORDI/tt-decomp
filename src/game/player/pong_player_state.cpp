@@ -9,6 +9,7 @@
 #include "pong_player_internal.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "pong_blender.hpp"
+#include "platform/host_address.h"
 
 #include <initializer_list>
 
@@ -129,7 +130,7 @@ void pongPlayer::UpdateAnimationState() {
     const uint32_t* entries = ReadGuestPtr<uint32_t>(list, 0x08);
     const uint16_t  count   = FieldAt<uint16_t>(list, 0x0C);
     for (uint16_t i = 0; i < count; ++i) {
-        AnimDof* dof = reinterpret_cast<AnimDof*>(static_cast<uintptr_t>(entries[i]));
+        AnimDof* dof = static_cast<AnimDof*>(HostPointer(entries[i]));
         if (useTransition)
             AnimSkeleton_ApplyDofRootOnly(dof, g_kFloatZero, m_pParent);
         else
@@ -332,7 +333,7 @@ bool pongPlayer::IsSwingApexReached() const
         // Frame entry: +16 = clip record (float at +12 = speed), +56 = int32 frame count.
         void** frameArray = static_cast<void**>(m_pAnimState->m_pFrameArray);
         const uint32_t* frame = static_cast<const uint32_t*>(frameArray[m_pAnimState->m_frameIndex]);
-        const float speed = reinterpret_cast<const float*>(static_cast<uintptr_t>(frame[4]))[3];
+        const float speed = static_cast<const float*>(HostPointer(frame[4]))[3];
         float clipEnd = g_kZero;
         if (speed > g_kZero)
             clipEnd = (float)static_cast<int32_t>(frame[14]) * g_kSwingScaleFactor / speed;

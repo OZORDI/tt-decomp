@@ -29,10 +29,11 @@ void game_3860(void* gameState, int, const char* caller) {
         uint32_t m_adjustment;
         uint32_t m_size;
     };
-    const uint32_t kEmptyFunction = 0x8240E6D0;     // guest address
+    void (*const doNothing)() = [] {};              // @ 0x8240E6D0
 
     static_cast<gdBallPredictData*>(FieldAt<void*>(gameState, 0x14))->Reset(caller);
     FieldAt<Callback>(FieldAt<void*>(gameState, 0x14), 0x27E8) = {
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(gameState)), kEmptyFunction, 0, 4
+        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(gameState)),
+        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(doNothing)), 0, 4
     };
 }

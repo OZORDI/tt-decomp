@@ -10,6 +10,7 @@
 
 #include <cstdint>
 
+#include "rage/at_map.hpp"
 #include "xml_node_types.hpp"
 
 struct gdUnlockCondition;
@@ -110,10 +111,6 @@ public:
     XmlTree m_groupTree;        // +0x14
     int32_t m_limitedRuleCount = 0;             // +0x24  rules with a GlobalLimit
     xmlArray<gdUnlockRuleData*> m_rules;        // +0x28
-    struct {
-        void** m_ppBuckets = nullptr;
-        uint16_t m_bucketCount = 0;
-        uint16_t m_entryCount = 0;
-    } m_rulesByName;                            // +0x30  atHashMap from rule name to rule
+    rage::atMap<const char*, gdUnlockRuleData*> m_rulesByName;  // +0x30
     gdUnlockGroupData* m_groups[UNLOCK_GROUP_COUNT] = {};   // +0x38
 };

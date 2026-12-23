@@ -6,7 +6,7 @@
 
 #include "ph_contact_solver.hpp"
 
-#include "../rage/misc/rage_misc.hpp"
+#include "../rage/memory/miniheap.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_heap.hpp"
 
@@ -43,13 +43,13 @@ void UseMiniheap(uint32_t start, uint32_t size) {
     g_miniheap.current = start;
     g_miniheap.start = start;
     g_miniheap.end = start + size;
-    uint32_t& heap = phGuestPtr<uint32_t>(g_sda_base[0])[1];
+    uint32_t& heap = rage_GetThreadBlock()[kThreadCurrentHeap];
     g_savedHeaps[g_savedHeapCount++] = heap;
     heap = AddressOf(&g_miniheapAllocator);
 }
 
 void RestoreHeap() {
-    phGuestPtr<uint32_t>(g_sda_base[0])[1] = g_savedHeaps[--g_savedHeapCount];
+    rage_GetThreadBlock()[kThreadCurrentHeap] = g_savedHeaps[--g_savedHeapCount];
 }
 
 template <class T> uint32_t AllocateArray(uint32_t count) {
@@ -297,7 +297,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
 /** Tells each instance of one side its contacts, which follow each other in `sorted`. Part of ApplySolution. */
 void phContactGroups::ReportImpulses(const phFunctor& functor, const uint32_t* sorted, int32_t count, int side) {
     typedef void (*Invoke)(const phFunctor*, phImpulseReport*);
-    const Invoke invoke = reinterpret_cast<Invoke>(static_cast<uintptr_t>(functor.m_pInvoke));
+    const Invoke invoke = reinterpret_cast<Invoke>(HostPointer(functor.m_pInvoke));
 
     uint32_t instance = phGuestPtr<phContact>(sorted[0])->m_pInst[side];
     int32_t start = 0;

@@ -59,7 +59,7 @@ private:
     Function m_function = nullptr;   // +0x08
 };
 
-/** Size 0xF8. The name is ours. */
+/** netConnectionManager::CxnRecord in the original, size 0xF8. An array of these is deleted by 0x82415618. */
 struct netConnection {
     netConnection() = default;                          // @ 0x82413160
 
@@ -90,6 +90,7 @@ public:
     /** vtable @ 0x8206E640 */
     class MessageHandler final : public netMessageFunctor<netAddress> {
     public:
+        MessageHandler() = default;                    // @ 0x823DA620
         ~MessageHandler() override { Unregister(); }   // @ 0x823A9B20
         void Unregister() {
             if (m_pManager != nullptr) {

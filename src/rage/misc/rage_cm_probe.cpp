@@ -4,57 +4,44 @@
  */
 #include "rage_cm_state.hpp"
 
-#include <cstring>
+#include "physics/ph_level.hpp"
+#include "physics/ph_material_mgr.hpp"
 
-extern "C" {
-extern void** g_pPhLevel;         // @ 0x826065E4  physics level that the probes query
-extern void*  g_display_obj_ptr;  // @ 0x826066E4  object that slot 5 is asked for materials here
-}
+#include <cstring>
 
 namespace rage {
 
 // ── cmProbe ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Segment as the level takes it for a kSegment probe.
-struct ProbeSegment {
-    cmVec4 m_start;
-    cmVec4 m_end;
-};
-
-// Function of the level at a vtable slot.
-template <typename Fn>
-static Fn GetLevelFunction(int32_t slot) {
-    return reinterpret_cast<Fn>(static_cast<void**>(*g_pPhLevel)[slot]);
+static phVec4 ToPhysics(const cmVec4& vector) {
+    return reinterpret_cast<const phVec4&>(vector);
 }
 
-/**
- * cmProbe::Query @ 0x822796F0 | size: 0x188
- *
- * The level's functions have not been identified beyond their slots. They fill in the first 0x40 bytes of the probe,
- * and the constant arguments are passed as in the original (-1 and 7 look like type masks).
- */
+/** cmProbe::Query @ 0x822796F0 | size: 0x188 — asks the current physics level about every type and state */
 void cmProbe::Query() {
-    void* const pLevel = g_pPhLevel;
+    constexpr uint32_t kAllFlags = 0xFFFFFFFF;
+    constexpr uint8_t kAllStates = 7;
+    phLevelNew* const level = phLevel_Current();
+    auto* const hit = reinterpret_cast<phSegmentHit*>(this);
     switch (m_shape) {
     case kSegment: {
-        using Fn = bool (*)(void*, const ProbeSegment*, cmProbe*, int32_t, uint32_t, int32_t, int32_t);
-        const ProbeSegment segment = {m_start.GetVector(), m_end.GetVector()};
-        m_hit = GetLevelFunction<Fn>(22)(pLevel, &segment, this, 0, m_unk6C, -1, 7);
+        const phSegment segment = {ToPhysics(m_start.GetVector()), ToPhysics(m_end.GetVector())};
+        m_hit = level->TestSegment(&segment, hit, nullptr, m_unk6C, kAllFlags, kAllStates);
         break;
     }
     case kSweptSphere: {
-        using Fn = bool (*)(void*, cmVec4, cmVec4, float, cmProbe*, int32_t, uint32_t, int32_t, int32_t, int32_t);
         const float radius = m_radius.GetFloat();
         const cmVec4 end = m_end.GetVector();
         const cmVec4 start = m_start.GetVector();
-        m_hit = GetLevelFunction<Fn>(26)(pLevel, start, end, radius, this, 0, m_unk6C, -1, 7, 0);
+        m_hit = level->TestCapsule(ToPhysics(start), ToPhysics(end), radius, hit, nullptr, m_unk6C, kAllFlags,
+                                   kAllStates, 0);
         break;
     }
     case kSphere: {
-        using Fn = bool (*)(void*, const cmVec4*, float, cmProbe*, int32_t, uint32_t, int32_t, int32_t);
         const float radius = m_radius.GetFloat();
         const cmVec4 center = m_start.GetVector();
-        m_hit = GetLevelFunction<Fn>(25)(pLevel, &center, radius, this, 0, m_unk6C, -1, 7);
+        m_hit = level->TestSphere(&reinterpret_cast<const phVec4&>(center), radius, hit, nullptr, m_unk6C, kAllFlags,
+                                  kAllStates);
         break;
     }
     default:
@@ -119,20 +106,12 @@ void cmMaterialProbe::EvaluateBool(bool* pOut) {
         const void*         m_pVtable;     // +0x00
         const HitArchetype* m_pArchetype;  // +0x04
     };
-    struct Material {
-        uint32_t    m_unk00[2];
-        const char* m_pName;  // +0x08
-    };
 
     m_pProbe->Evaluate();
     *pOut = false;
     const HitInstance* const pInstance = static_cast<const HitInstance*>(m_pProbe->m_pHitInstance);
     if (m_pProbe->m_hit && pInstance && pInstance->m_pArchetype->m_pUnk0C) {
-        using GetMaterialFn = const Material* (*)(void*, int32_t);
-        void** const pVtable = *static_cast<void***>(g_display_obj_ptr);
-        const Material* const pMaterial =
-            reinterpret_cast<GetMaterialFn>(pVtable[5])(g_display_obj_ptr, m_pProbe->m_materialId);
-        *pOut = std::strcmp(pMaterial->m_pName, m_pMaterialName) == 0;
+        *pOut = std::strcmp(g_pMaterialMgr->GetMaterial(m_pProbe->m_materialId).m_pName, m_pMaterialName) == 0;
     }
 }
 

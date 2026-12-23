@@ -3,12 +3,14 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_motion_blur.hpp"
 
 #include <cstddef>
 #include <initializer_list>
 
 #include "game/creature/pong_creature.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -19,6 +21,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_address.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
@@ -243,8 +246,7 @@ void pongMotionBlur::Begin() {
     pongDrawBucket_SetDefaultStates(0);
     grcSetState(grcsColorWrite, 0);
     for (int i = 0; i < 2; ++i) {
-        const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * i);
-        void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+        void* const pPlayer = plrPlayerMgr::GetPlayer(i);
         if (pPlayer != nullptr) {
             void* const pCreature = Field<void*>(pPlayer, 0x1C4);
             if (Field<bool>(pCreature, 0xD4)) {
@@ -382,7 +384,7 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    void* const pNet = Field<bool>(g_pShell, 0x240) ? nullptr : Field<void*>(g_pLevelMgr, 0x44);
+    void* const pNet = pongShowsFrontEndLevel() ? nullptr : static_cast<lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
     CallSlot<41>(pNet);
     g_grmForcedVariant = -1;
 }
@@ -393,12 +395,11 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 0);
     } else {
-        const auto& level = *static_cast<const pongLevelView*>(
-            xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level));
+        const gdLevelData& level = *g_pLevelDataManager->GetLevel(g_pGameData->m_level);
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    uint8_t* const pBallNode = static_cast<uint8_t*>(HostPointer(g_activeBallNodePtr));
     CallSlot<0>(pBallNode + 0x60, 12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
@@ -407,7 +408,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    uint8_t* const pBallNode = static_cast<uint8_t*>(HostPointer(g_activeBallNodePtr));
     pongDrawBucket_SetDefaultStates(13);
     for (const size_t offset : {0xAC, 0xB8}) {
         if (void* const pEffect = Field<void*>(pBallNode, offset)) {

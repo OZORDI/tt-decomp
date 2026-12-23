@@ -242,8 +242,8 @@ void phBound_SetCentroidOffsetAndRecalc(void* thisPtr, const phVec4* offset) {
 }
 
 /** Slots 14 and 15 of several shapes @ 0x8233A8F8 | size: 0x14. Slot 11 with index 0. */
-void phBound_DrawFirstMaterial(void* thisPtr) {
-    phGuestVCall<11>(thisPtr, 0);
+const rage::phMaterial* phBound_GetFirstMaterial(void* thisPtr) {
+    return phGuestVCall<11, const rage::phMaterial*>(thisPtr, 0);
 }
 
 /**
@@ -321,9 +321,9 @@ void phBound::SetCentroidOffset(const float* centroid) {
     bound->m_hasCentroidOffset = phAnyNonZero3(bound->m_centroidOffset);
 }
 
-/** Slots 14 and 15 @ 0x8228D2F0 | size: 0x18. Selects the default material. */
-void phBound::DebugDraw() {
-    phGuestVCall<9>(g_display_obj_ptr);
+/** Slots 14 and 15 @ 0x8228D2F0 | size: 0x18. The default material. */
+const phMaterial* phBound::GetPartMaterial() {
+    return phBound_GetDefaultMaterial();
 }
 
 /**

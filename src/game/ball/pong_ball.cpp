@@ -25,7 +25,6 @@ constexpr uint32_t kBallVtable          = 0x8205700C;
 constexpr uint32_t kBallVtableB         = 0x82057094;
 constexpr uint32_t kBaseVtableB         = 0x82027B34;
 constexpr uint32_t kDatBaseVtable       = 0x820276C4;
-constexpr uint32_t kPongSurfaceMaterial = 2;
 
 }  // namespace
 
@@ -107,7 +106,7 @@ void pongBallInstance::OnEnter() {
  *
  * The simulator asks this before it activates the instance. Returns null, which
  * refuses, unless the last three arguments are all zero. They come from the
- * caller of phSimulator_ActivateInst; the first is the context of the hit.
+ * caller of phSimulator::Activate; the first is the context of the hit.
  */
 pongBallInstance* pongBallInstance::PrepareForActivation(void* /*outCollider*/, uint32_t unk1,
                                                          uint32_t unk2, uint32_t unk3) {
@@ -173,7 +172,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
     // The other object is the first one, unless that is the ball itself.
     uint32_t other = instanceOf(0);
     int32_t part   = impact.m_part[0];
-    void* material = impacts->GetMaterial(0, true);
+    const rage::phMaterial* material = impacts->GetMaterial(0, true);
     if (GuestPtr<void>(other) == this) {
         other    = instanceOf(1);
         part     = impact.m_part[1];
@@ -232,9 +231,9 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
 
     int soundIndex = 0;
     if (collision == BALL_HIT_UNKNOWN) {
-        const char* name = ReadGuestPtr<const char>(material, 0x08);
-        if (FieldAt<uint32_t>(material, 0x04) == kPongSurfaceMaterial) {
-            soundIndex = FieldAt<int16_t>(material, 0x36);
+        const char* name = material->m_pName;
+        if (material->m_type == pongSurface::PONG_MATERIAL) {
+            soundIndex = static_cast<const pongSurface*>(material)->m_soundEffect;
             if (soundIndex < 0) {
                 nop_8240E6D0("[pongBallInstance] got a material with a bad sound index: %s", name);
                 soundIndex = 0;
@@ -256,8 +255,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
 void pongBallInstance::HandleNetCollision() {
     vec3 velocity = { 0.0f, 0.0f, 0.0f, 0.0f };
     const float frameTime = g_cm_frameTime;
-    void* level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);
-    if (const pongPhysCollider* collider = ActiveCollider(level, m_levelIndex))
+    if (const pongPhysCollider* collider = ActiveCollider(m_levelIndex))
         velocity = collider->m_velocity;
     else
         CallVirtual(this, 4, &velocity);
@@ -289,11 +287,11 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     auto* const ball = reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50);
     uint32_t& hitFlags = FieldAt<uint32_t>(GuestPtr<void>(ball->m_pArchetype), 0x14);
     const auto isInactive = [ball] {
-        return (ReadGuestPtr<uint8_t>(GuestPtr<void>(g_pPhLevel), 0x1C)[ball->m_levelIndex] & 7) == 0;
+        return LevelState(ball->m_levelIndex) == rage::PH_LEVEL_ACTIVE;
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
-            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(ball->m_levelIndex);
+            rage::phSimulator_Current()->Deactivate(ball->m_levelIndex);
         hitFlags = flags;
     };
     switch (*message) {
@@ -337,7 +335,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     case 0x86B:
         if (FieldAt<uint8_t>(g_pShell, 0x242)) {
             if (!isInactive())
-                phSimulator_ActivateInst(g_phSimulatorPtr, ball->m_levelIndex, 0, 0, 0, 0);
+                rage::phSimulator_Current()->Activate(ball->m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;
         }
         break;
@@ -375,12 +373,11 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     if (Prediction().m_count <= 0)
         return;
 
-    if (LevelState(GuestPtr<void>(g_pPhLevel), m_levelIndex) != PH_STATE_ACTIVE)
-        phSimulator_ActivateInst(g_phSimulatorPtr, m_levelIndex, 0, 0, 0, 0);
+    if (LevelState(m_levelIndex) != rage::PH_LEVEL_ACTIVE)
+        rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
 
     // The original does not expect a null collider here.
-    void* level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);
-    pongPhysCollider* collider = ActiveCollider(level, m_levelIndex);
+    pongPhysCollider* collider = ActiveCollider(m_levelIndex);
     collider->SyncWithInstance();
 
     const vec3 position = m_position;

@@ -34,7 +34,7 @@ const float kMinResponse = 1.0e-5f;         // @ 0x8202D18C
 
 template <class... Args> uint32_t Invoke(const phFunctor& functor, Args... args) {
     typedef uint32_t (*Function)(const phFunctor*, Args...);
-    return reinterpret_cast<Function>(static_cast<uintptr_t>(functor.m_pInvoke))(&functor, args...);
+    return reinterpret_cast<Function>(HostPointer(functor.m_pInvoke))(&functor, args...);
 }
 
 pongImpactList* AsPong(phImpactList* impacts) {
@@ -100,17 +100,11 @@ void phInst_OnImpulses(const phImpulseReport* event) {
     }
 }
 
-/** phFunctor_InvokeOnImpacts (atSingleton_4CF0_w) @ 0x822C4CF0 | size: 0x1C */
-void phFunctor_InvokeOnImpacts(const phFunctor* functor, void* instance, phImpactList* impacts, void* other) {
-    typedef void (*Function)(void*, phImpactList*, void*);
-    reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(instance, impacts, other);
-}
-
 /** phFunctor_InvokeOnImpulses (atSingleton_4D10_2h) @ 0x822C4D10 | size: 0x58 */
 void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event) {
     typedef void (*Function)(phImpulseReport*);
     phImpulseReport copy = *event;
-    reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(&copy);
+    reinterpret_cast<Function>(HostPointer(functor->m_pFunction))(&copy);
 }
 
 /** BreakFunctor_Invoke @ 0x822C4C98 (was phSimulator_4C98) | size: 0x58 — calls the functor with its own copy of the event */
@@ -198,7 +192,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
     if (!isAcceptedA || !isAcceptedB) {
         return;
     }
-    phGuestVCall<7>(this, impacts);  // ReportImpacts
+    ReportImpacts(impacts);
 
     int32_t remaining = CountImpacts(impacts, false);
     if (remaining > 1) {
@@ -208,7 +202,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
 
     bool isHit[2];
     for (int side = 0; side < 2; side++) {
-        isHit[side] = phSimulator_HitInstance(this, impacts, phGuestPtr<pongPhysInst>(impacts->LastInst(side))) != nullptr;
+        isHit[side] = HitInstance(impacts, phGuestPtr<phInst>(impacts->LastInst(side))) != nullptr;
     }
     bool canBreak[2];
     for (int side = 0; side < 2; side++) {
@@ -252,7 +246,7 @@ void phSimulator::ProcessImpacts(phImpactList* impacts) {
         SolveBreaking(impacts, instances, count, nullptr);
     }
 
-    phGuestVCall<2>(this, impacts);  // ReportImpulses
+    ReportImpulses(impacts);
     for (uint32_t instance : breaking) {
         if (instance != 0) {
             const phImpulseReport event = {0, AddressOf(impacts), instance, 0, impacts->m_count};

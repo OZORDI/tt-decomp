@@ -4,6 +4,7 @@
  */
 
 #include "match_camera.hpp"
+#include "platform/host_address.h"
 #include "pong_camera.hpp"
 #include "rage/data/dat_parser.hpp"
 
@@ -49,8 +50,8 @@ extern sysParam PARAM_nodof;  // @ 0x825CA360
 sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
 extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
-extern uint8_t  lbl_82606419;                // @ 0x82606419  set when a transition follows a finished shot
-extern const char* lbl_82606420;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
+extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
+extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
 
 /** Part of the object at *0x826063D4. */
 struct RenderFocusView {
@@ -234,8 +235,8 @@ void pongCameraMgr::Update() {
     }
     m_pView->Update();
 
-    lbl_82606419 = 0;
-    lbl_82606420 = nullptr;
+    g_isFinishedShotLeft = 0;
+    g_lastCameraCondition = nullptr;
     m_pCinematics->UpdateState();
     m_pCinematics->UpdateShot();
 
@@ -296,8 +297,8 @@ static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;
     switch (target) {
         case DOF_TRACK_BALL: {
-            const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-            return reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40);
+            const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
+            return static_cast<const float*>(HostPointer(ball + 0x40));
         }
         case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_unk40[1]) + 12;
         case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_unk40[0]) + 12;

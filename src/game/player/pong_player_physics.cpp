@@ -4,13 +4,13 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "physics/ph_level.hpp"
 #include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern uint32_t g_pPhLevel;               // @ 0x826065E4  guest address of an object
 
 extern vec3 g_kCourtBoxOuterMin;    // @ 0x82607210
 extern vec3 g_kCourtBoxOuterMax;    // @ 0x82607220
@@ -130,8 +130,7 @@ void pongPlayer_B208_g(void* physicsBound, const vec3* movement, bool clampToCou
     const float height = FieldAt<float>(ReadGuestPtr<void>(record, 0x2C), 0xFC);
     position = { position.x + step.x, height, position.z + step.z, position._pad + step._pad };
 
-    CallVirtual(GuestPtr<void>(g_pPhLevel), 11,
-                static_cast<uint32_t>(FieldAt<uint16_t>(body, 0x08)));
+    rage::phLevel_Current()->UpdateLocation(FieldAt<uint16_t>(body, 0x08));
 }
 
 /**

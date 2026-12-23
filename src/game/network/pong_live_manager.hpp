@@ -185,7 +185,7 @@ public:
         int32_t m_controller;           // +0x60
         bool m_unk64;                   // +0x64
 
-        JoinRequest() { Clear(); }
+        JoinRequest() { Clear(); }      // @ 0x823AA098
         ~JoinRequest() { Clear(); }
         JoinRequest(const JoinRequest&) = default;
         JoinRequest& operator=(const JoinRequest&) = default;
@@ -391,7 +391,7 @@ public:
     bool m_hasSessionTime = false;              // +0x1F5E5  the lobby clock is that of the host
     SessionMessageRequester* m_pRequester;      // +0x1F5E8  asks for the state of the tournament
 
-    /** Null when there is no such session. Expanded inline in the original. */
+    /** Null when there is no such session. @ 0x823ACB38, usually expanded inline */
     rage::snSession* GetNetSession(int index) const {
         return m_sessionManager.FindSession(index);
     }

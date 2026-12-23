@@ -9,6 +9,9 @@
 #include <cstring>
 
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/level/lvl_level.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -57,8 +60,8 @@ grmShader* g_pShadowMapShader = nullptr;           // @ 0x826063E4
 static bool g_bShowsTargets = false;               // @ 0x826063D3
 static bool g_bUsesFewPixelRegisters = false;      // @ 0x826063D9  nothing sets it
 static FXLConstant s_misc;                         // @ 0x82617DF0
-static bool s_clearsDepth = false;                 // @ 0x825D4AF0
-static int32_t s_boneLevel = 0;                    // @ 0x825D4A88  the level g_shadowBones was filled in
+static bool s_clearsDepth = true;                  // @ 0x825D4AF0
+static int32_t s_boneLevel = -10;                  // @ 0x825D4A88  the level g_shadowBones was filled in
 static float s_tableBlur = 4.0f;                   // @ 0x825C90BC
 static float s_ballEdge = 1.5f;                    // @ 0x825C9C8C
 static float s_intensityMapScale = 0.3f;           // @ 0x825C4890
@@ -77,12 +80,7 @@ template <class T> static T& Field(void* pObject, size_t offset) {
 }
 
 static void* GetPlayer(int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
-}
-
-static bool ShowsOwnLevel() {
-    return Field<bool>(g_pShell, 0x240);
+    return plrPlayerMgr::GetPlayer(player);
 }
 
 static const cmMatrix34& Identity() {
@@ -199,8 +197,7 @@ void pongShadowMap::LoadLevel(int level) {
     static constexpr float kMinIntensity = 0.0001f;
 
     pongShadowLevel& settings = m_pLevels[level];
-    void* const pRecord = xmlNodeStruct_GetChild(g_pLevelDataManager, level);
-    std::sprintf(settings.m_name, Field<const char*>(pRecord, 0x14));
+    std::sprintf(settings.m_name, g_pLevelDataManager->GetLevel(level)->m_pName);
 
     fiAssetManager_PushFolder(&g_assetManager, "tune/shadows");
     if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, settings.m_name, "txt", 0, true)) {
@@ -478,11 +475,11 @@ void pongShadowMap::GenerateShadowMaps() {
         return;
     }
     m_pLevel = &m_pLevels[level];
-    const int ownLevel = Field<int32_t>(g_pLevelDataManager, 0x20);
+    const int ownLevel = g_pLevelDataManager->m_frontEndLevel;
     if (level == ownLevel || s_boneLevel != level || g_shadowBones[0][0] == -1) {
         UpdateBones();
         s_boneLevel = level;
-        if (level != Field<int32_t>(g_pLevelDataManager, 0x20)) {
+        if (level != g_pLevelDataManager->m_frontEndLevel) {
             level = -1;    // no shadows in the first frame of a level
         }
     }
@@ -574,7 +571,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
             !m_bCastsShadow[player][g_phFrameCounter]) {
             continue;
         }
-        if (ShowsOwnLevel() && set == 0 && m_colorVar != 0) {
+        if (pongShowsFrontEndLevel() && set == 0 && m_colorVar != 0) {
             const FXLConstant color = {{0.0f, 0.0f, 0.0f, m_playerAlpha[player]}};
             grcEffect::SetGlobalVar(m_colorVar, &color, 1);
         }
@@ -587,7 +584,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
                                                          false);
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&
-        pongGetCurrentLevelIndex() != Field<int32_t>(g_pLevelDataManager, 0x20)) {
+        pongGetCurrentLevelIndex() != g_pLevelDataManager->m_frontEndLevel) {
         m_pBall->DrawShadow(1, set == 0 ? 1.25f : 1.0f);
     }
 }
@@ -746,9 +743,10 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         grcDevice_SetClipPlaneEnable(0);    // so the planes have no effect
     } else {
         // The floor starts with the shadows that never change.
-        void* const pFloorShadow = Field<void*>(g_pLevelMgr, ShowsOwnLevel() ? 0x4C : 0x40);
-        if (m_textureVar != 0 && pFloorShadow != nullptr) {
-            grcEffect::SetGlobalVar(m_textureVar, Field<grcTexture*>(pFloorShadow, 0x24));
+        const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+        const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
+        if (m_textureVar != 0 && pLevel != nullptr) {
+            grcEffect::SetGlobalVar(m_textureVar, pLevel->m_pFloorShadows);
         }
         g_grmForcedVariant = g_preShadowVariant;
         g_pShadowMapShader->BeginDraw(0, true, 0);
@@ -797,8 +795,8 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
                 m_accumulated[kTable + 2].m_size = cmVec4();
                 isDrawn[2] = false;
             }
-            if (!ShowsOwnLevel()) {
-                if (void* const pNet = Field<void*>(g_pLevelMgr, 0x44)) {
+            if (!pongShowsFrontEndLevel()) {
+                if (void* const pNet = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable) {
                     g_pGrmOverrideShader = nullptr;
                     g_grmForcedVariant = g_netShadowVariant;
                     static_cast<pongShadowNet*>(pNet)->Draw();

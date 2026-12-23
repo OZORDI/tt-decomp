@@ -14,12 +14,37 @@
 
 class dcamPolarCam;
 
-/** rage::phDemoWorld  [vtable @ 0x82056E40]. Slots are called through m_pVtable; slot 4 is empty. */
-struct phDemoWorld {
-    uint32_t m_pVtable;            // +0x00
+/** phDemoWorld  [vtable @ 0x82056E40] */
+class phDemoWorld {
+public:
+    static void InitPhysics();                                             // @ 0x8227E308
+
+    phDemoWorld();                                                         // @ 0x8227E360
+    ~phDemoWorld();                                                        // @ 0x8227ECE0, not virtual
+
+    virtual void Init(int maxNodes, int maxActive, int maxInstances, const phVec4* min, const phVec4* max);  // [0] @ 0x8227E920
+    virtual void Reset();                                                  // [1] @ 0x8227E810
+    virtual void BeginUpdate();                                            // [2] @ 0x8227E548
+    virtual void Update();                                                 // [3] @ 0x8227E5C8
+    /** The game calls it after Update. */
+    virtual void Unknown4() {}                                             // [4] @ 0x8240E6D0, shared code
+    virtual void Simulate();                                               // [5] @ 0x8227F378
+    virtual void EndFrame();                                               // [6] @ 0x8227E468
+    virtual void DrawStats();                                              // [7] @ 0x8227EF30
+
+    void SetFrameRate(float framesPerSecond);                              // @ 0x8227E7B0
+    void MakeCurrent();                                                    // @ 0x8227E660
+    bool AddToSimulation(phDemoObject* object, uint32_t stays);            // @ 0x8227F580
+    phDemoObject* CreateObject(const char* name, const phMat44* matrix, uint32_t unused, uint32_t stays,
+                               void* instance);                            // @ 0x8227F5E8
+
+    rage::phLevelNew* Level() const { return phGuestPtr<rage::phLevelNew>(m_pLevel); }
+    rage::phSimulator* Simulator() const { return phGuestPtr<rage::phSimulator>(m_pSimulator); }
+    dcamPolarCam* Camera() const { return phGuestPtr<dcamPolarCam>(m_pCamera); }
+
     uint8_t  _pad04[0x0C];
-    uint32_t m_pLevel;             // +0x10  phLevelNew
-    uint32_t m_pSimulator;         // +0x14  phSimulator
+    uint32_t m_pLevel = 0;         // +0x10  phLevelNew
+    uint32_t m_pSimulator = 0;     // +0x14  phSimulator
     int32_t  m_collideTimeCount;   // +0x18  Update prints the average when this is 400
     float    m_collideTime;        // +0x1C
     int32_t  m_showsHelp;          // +0x20  DrawStats lists the keys if not 0
@@ -65,32 +90,9 @@ struct phDemoWorld {
     uint8_t  m_unkE0;              // +0xE0
     uint8_t  _padE1[3];
     uint32_t m_unkE4[3];           // +0xE4  the last one is a pointer
-
-    static void InitPhysics();                                             // @ 0x8227E308
-    phDemoWorld* Construct();                                              // @ 0x8227E360
-    void Destruct();                                                       // @ 0x8227ECE0
-
-    void Init(int maxNodes, int maxActive, int maxInstances, const phVec4* min, const phVec4* max);  // [0] @ 0x8227E920
-    void Reset();                                                          // [1] @ 0x8227E810
-    void BeginUpdate();                                                    // [2] @ 0x8227E548
-    void Update();                                                         // [3] @ 0x8227E5C8
-    void Simulate();                                                       // [5] @ 0x8227F378
-    void EndFrame();                                                       // [6] @ 0x8227E468
-    void DrawStats();                                                      // [7] @ 0x8227EF30
-
-    void SetFrameRate(float framesPerSecond);                              // @ 0x8227E7B0
-    void MakeCurrent();                                                    // @ 0x8227E660
-    bool AddToSimulation(phDemoObject* object, uint32_t stays);            // @ 0x8227F580
-    phDemoObject* CreateObject(const char* name, const phMat44* matrix, uint32_t unused, uint32_t stays,
-                               void* instance);                            // @ 0x8227F5E8
-
-    rage::phLevelNew* Level() const { return phGuestPtr<rage::phLevelNew>(m_pLevel); }
-    rage::phSimulator* Simulator() const { return phGuestPtr<rage::phSimulator>(m_pSimulator); }
-    dcamPolarCam* Camera() const { return phGuestPtr<dcamPolarCam>(m_pCamera); }
+    uint8_t  _padF0[0x40];         // the game allocates 0x130 bytes
 };
-PH_CHECK_OFFSET(phDemoWorld, m_unk74, 0x74);
-PH_CHECK_OFFSET(phDemoWorld, m_frameEndTicks, 0xA8);
-PH_CHECK_OFFSET(phDemoWorld, m_unkE4, 0xE4);
-
-/** Gives an object an archetype and a place. An object without an instance gets a new one. @ 0x8227D040 */
-void phDemoObject_SetArchetype(phDemoObject* object, void* archetype, const phMat44* matrix);
+PH_CHECK_OFFSET32(phDemoWorld, m_unk74, 0x74);
+PH_CHECK_OFFSET32(phDemoWorld, m_frameEndTicks, 0xA8);
+PH_CHECK_OFFSET32(phDemoWorld, m_unkE4, 0xE4);
+static_assert(sizeof(void*) != 4 || sizeof(phDemoWorld) == 0x130, "phDemoWorld");
