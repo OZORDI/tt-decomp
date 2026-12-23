@@ -77,6 +77,13 @@ static bool StepPower(cmVec4* pCurrent, const cmVec4& target, float rate, float 
 
 // ── Continuous approaches ────────────────────────────────────────────────────────────────────────────────────────────
 
+/** cmApproachOperator::AllocateState @ 0x82278A18 | size: 0xC4 — does not free the values it had. */
+void cmApproachOperator::AllocateState() {
+    const cmDimType type = static_cast<cmDimType>(m_outputType);
+    m_pState = new cmValue(type);
+    m_pOutput = new cmValue(type);
+}
+
 /** cmApproachOperator::Update @ 0x82278B90 | size: 0x104 */
 void cmApproachOperator::Update() {
     const float timeStep = cmGetTimeStep();
@@ -266,7 +273,7 @@ void cmApproach2::Start() {
 
 /** cmApproach2::TransformState @ 0x82279418 */
 void cmApproach2::TransformState(const cmMatrix34* pMatrix) {
-    TransformValue(m_pStartValue.get(), pMatrix);
+    TransformValue(m_pStartValue, pMatrix);
 }
 
 /** cmApproach2::Update @ 0x82279428 | size: 0x80 */
@@ -285,7 +292,7 @@ void cmApproach2::RegisterPorts() {
 
 /** cmApproach2::AllocateState @ 0x82279348 | size: 0x7C */
 void cmApproach2::AllocateState() {
-    m_pStartValue = std::make_unique<cmValue>(static_cast<cmDimType>(m_outputType));
+    m_pStartValue = new cmValue(static_cast<cmDimType>(m_outputType));  // does not free the last one
 }
 
 /** cmApproach2::GetEasedTime @ 0x822794A8 | size: 0xC0 — unknown ease types act as kLinear. */
