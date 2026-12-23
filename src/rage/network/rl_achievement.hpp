@@ -87,7 +87,7 @@ private:
 
     Notifier m_notifier;                                // +0x00
     const rlGamer* m_pGamer = nullptr;                  // +0x1C
-    uint32_t m_achievementId = 0;                       // +0x20
+    uint32_t m_achievementId = ~0u;                     // +0x20
     Status m_status = kIdle;                            // +0x24
     XOVERLAPPED m_overlapped;                           // +0x28  only set when a write starts
     void* m_hEvent = nullptr;                           // +0x44
