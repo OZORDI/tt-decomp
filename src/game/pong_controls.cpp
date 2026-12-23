@@ -43,6 +43,13 @@ int RemapDirection(int button, int first, bool mirrorA, bool mirrorB) {
 
 }  // namespace
 
+/** ControllerRecord::ControllerRecord @ 0x821E0138 | size: 0xBC */
+ControllerRecord::ControllerRecord() {
+    m_buttonCapacity = kButtonCount;
+    m_pButtons = new ButtonState[kButtonCount]();
+    m_buttonCount = kButtonCount;
+}
+
 /**
  * ControllerRecord::RemapButton @ 0x821E0270 | size: 0x240
  *

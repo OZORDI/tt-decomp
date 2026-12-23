@@ -71,7 +71,7 @@ public:
 /** All the hair of a character. */
 class fxHairGroup : public rage::datBase {  // vtable @ 0x82030040
 public:
-    /** For an object that was loaded as a resource. Not decompiled. @ 0x820FFBD8 */
+    /** For an object that was loaded as a resource. @ 0x820FFBD8 */
     explicit fxHairGroup(const rage::ResourceMap& map);
     ~fxHairGroup() override;  // [0] @ 0x820FEA98 (body 0x820FFCA8)
 

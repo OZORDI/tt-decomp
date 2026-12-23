@@ -56,8 +56,14 @@ public:
     float GetShortestRepeatDelay() override;                                // list [3] @ 0x821E7438
     float GetRepeatAcceleration() override;                                 // list [4] @ 0x821E7448
 
+    /** Makes the groups and reads the files. Expanded inline in gdGameData::Load. */
+    void Load();
     void LoadThresholds();                      // @ 0x821E1A18
     void LoadList();                            // @ 0x821E1BB0
+    // The groups of one controller, the session of one controller and the groups of one player.
+    static void CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]);     // @ 0x82217FC0  TODO: not decompiled
+    static void CreateSession(gdStatsOfflineSession*& session);         // @ 0x82218938
+    static void CreateMatchGroups(PlayerStats& stats);                  // @ 0x821F2AC0
     /** Gets the memory for the saved form. The groups must exist. */
     void AllocateProfile(int controller);       // @ 0x821E1E40
     /** Counts time that was played, in seconds. */

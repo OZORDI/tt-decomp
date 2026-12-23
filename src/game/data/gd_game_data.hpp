@@ -28,9 +28,9 @@ public:
 
     /** Settings of one player for the coming match. */
     struct PlayerSetup {
-        int32_t m_character;        // +0x00  -1 = none
-        int32_t m_variation;        // +0x04  outfit of the character
-        int32_t m_lod;              // +0x08  1 in the front end, see plrPlayerMgr
+        int32_t m_character = -1;   // +0x00  -1 = none
+        int32_t m_variation = -1;   // +0x04  outfit of the character
+        int32_t m_lod = 0;          // +0x08  1 in the front end, see plrPlayerMgr
     };
     /** What to wear, instead of the number of a variation. */
     enum VariationChoice : int32_t {
@@ -41,7 +41,45 @@ public:
         VARIATION_RANDOM = -5,
     };
 
+    /** A flag that tells another object before it changes. */
+    struct NotifiedFlag {
+        bool m_isSet = false;       // +0x00
+        void* m_pListener = nullptr;                // +0x04
+        void (*m_pOnChange)(void* listener) = nullptr;      // +0x08
+
+        void Clear() {
+            if (m_isSet) {
+                if (m_pOnChange != nullptr) {
+                    m_pOnChange(m_pListener);
+                }
+                m_isSet = false;
+            }
+        }
+    };
+    /** Options of the command line that load everything of a kind, to test the files. */
+    enum LoadOption : uint32_t {
+        LOAD_ALL_LEVELS = 0x001,
+        LOAD_ALL_CHARACTERS = 0x002,
+        LOAD_ALL_CHARACTERS_HIGH_RES = 0x004,
+        LOAD_ALL_CHARACTERS_LOW_RES = 0x008,
+        LOAD_ALL_AMBIENCES = 0x010,
+        LOAD_ALL_LEVEL_AMBIENCES = 0x020,
+        LOAD_ALL_CHARACTER_AMBIENCES = 0x040,
+        LOAD_ALL_PADDLES = 0x080,
+        LOAD_ALL_PORTRAITS = 0x100,
+        LOGGING_ENABLED = 0x400,
+    };
+
+    gdGameData() = default;                     //     @ 0x821C77E8
     virtual ~gdGameData() {}                    // [0] @ 0x821C7900
+    /** Makes the managers of all data, see the list of globals in the source. */
+    virtual void CreateManagers();              // [1] @ 0x821C7948
+    virtual void LoadLevels();                  // [2] @ 0x821C85D0
+    /** Reads the files of the other managers. */
+    virtual void Load();                        // [3] @ 0x821C85E0
+    virtual void DeleteManagers();              // [4] @ 0x821C8918
+    /** Settings of the command line, or their defaults. */
+    virtual void Reset();                       // [5] @ 0x821C8F00
 
     /** A match against somebody on another console. @ 0x821C9D68 */
     bool IsOnlineMatch() const __asm__("_io_Input_poll_9D68");
@@ -61,11 +99,11 @@ public:
     }
     bool IsTraining() const { return m_trainingType > 0; }
 
-    int32_t m_unk04;                // +0x04
+    uint32_t m_loadOptions = 0;     // +0x04  LoadOption
     int32_t m_gameType;             // +0x08
     bool m_bTimedPoints;            // +0x0C
     bool m_bCanResume;              // +0x0D  a match is running
-    int32_t m_unk10;                // +0x10
+    float m_unk10;                  // +0x10  a time; +0x90 is divided by it
     int32_t m_trainingType;         // +0x14  0 = no training
     uint8_t m_unk18[3];             // +0x18
     bool m_bQuitRequested;          // +0x1B
@@ -78,23 +116,36 @@ public:
     int32_t m_level;                // +0x28
     bool m_bLevelForced;            // +0x2C  m_level comes from the command line
     int32_t m_quitReason;           // +0x30  4 = online match left, 1 = other matches
-    int32_t m_unk34;                // +0x34
+    int8_t m_unk34;                 // +0x34
     int32_t m_controlModes[kMaxPlayers];        // +0x38
     bool m_unk40[2];                // +0x40  for each player; given to his ControllerRecords
     bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
     const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     PlayerSetup m_wishes[kMaxPlayers];          // +0x64  before the locks and the other player were looked at
-    uint8_t m_unk7C[0x18];          // +0x7C
+    bool m_bCharactersForced;       // +0x7C  they come from the command line, and there is no front end
+    float m_areaWidth;              // +0x80  of the area where a player may stand
+    float m_areaLength;             // +0x84
+    float m_areaDistance;           // +0x88  from the end of the table
+    float m_middleWidth;            // +0x8C  a player this near to the middle stands on its right side
+    float m_unk90;                  // +0x90
     float m_matchTime;              // +0x94
     float m_tournamentTime;         // +0x98
-    uint8_t m_unk9C[0x10];          // +0x9C
-    struct Unknown {
-        bool m_unk00;               // +0x00  the player's time and points are also counted separately
-        uint8_t m_unk01[0x0B];      // +0x01
-    };
-    Unknown m_unkAC[kMaxPlayers][3];            // +0xAC
-    uint8_t m_unkF4[0x12C - 0xF4];  // +0xF4
+    float m_gamePace[kMaxPlayers];              // +0x9C
+    float m_unkA4[kMaxPlayers];     // +0xA4
+    NotifiedFlag m_unkAC[kMaxPlayers][3];       // +0xAC  one set: time and points are also counted separately
+    float m_unkF4[kMaxPlayers];     // +0xF4
+    float m_unkFC[kMaxPlayers];     // +0xFC
+    float m_gamePaceFactor;         // +0x104  speed of a shot with full force
+    float m_gamePaceNormalBias;     // +0x108
+    float m_gamePaceNetworkBias;    // +0x10C
+    int32_t m_gamePaceStart;        // +0x110
+    float m_minGamePaceDelta;       // +0x114
+    float m_maxGamePaceDelta;       // +0x118
+    float m_fastestBallTravelTime;  // +0x11C  in a network match
+    bool m_unk120[kMaxPlayers];     // +0x120  set when message 0x1022 was sent for m_unkAC
+    int32_t m_unk124;               // +0x124
+    int32_t m_unk128;               // +0x128
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
     int32_t m_serveSetting;         // +0x134
@@ -102,14 +153,15 @@ public:
     int32_t m_gamesToWin;           // +0x13C  a match
     int32_t m_pointsPerServe;       // +0x140
     int32_t m_unk144;               // +0x144  2
-    int32_t m_unk148;               // +0x148
-    bool m_unk14C;                  // +0x14C  the three members that IsOnlineMatch reads
-    bool m_unk14D;                  // +0x14D
-    bool m_unk14E;                  // +0x14E
-    bool m_unk14F;                  // +0x14F
-    bool m_unk150;                  // +0x150
-    int32_t m_unk154;               // +0x154
+    int32_t m_unk148 = 1000;        // +0x148
+    bool m_unk14C = false;          // +0x14C  the three members that IsOnlineMatch reads
+    bool m_unk14D = false;          // +0x14D
+    bool m_unk14E = false;          // +0x14E
+    bool m_unk14F = false;          // +0x14F
+    bool m_unk150 = false;          // +0x150
+    int32_t m_unk154 = 0;           // +0x154
     bool m_unk158;                  // +0x158  set when the front end has kept the picture behind the menu
+    bool m_unk159;                  // +0x159
 };
 
 extern gdGameData* g_pGameData;             // @ 0x825EAB28

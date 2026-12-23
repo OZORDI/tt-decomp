@@ -117,3 +117,18 @@ void gdMotionRange::RegisterFields() {
     RegisterSerializedField(this, "SizeX", &m_sizeX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "SizeZ", &m_sizeZ, &g_floatFieldType, 0);
 }
+
+void gdMotionRangeMgr::Load() {
+    const char* const kFolder = "$/anim";
+    const char* const kFileName = "motionrange.xml";
+    rage_debugLog("Loading %s/%s...", kFolder, kFileName);
+    m_pFirst = nullptr;
+    fiAssetManager_PushFolder(&g_assetManager, kFolder);
+    const bool isLoaded = m_tree.Load(kFileName, 0, 1);
+    --g_assetManager.m_folderDepth;
+    if (!isLoaded) {
+        rage_debugLog("Could not load %s/%s!", kFolder, kFileName);
+    }
+    m_pFirst = static_cast<gdMotionRange*>(m_tree.m_pRoot->m_pFirstChild);
+    rage_debugLog("Done loading %s/%s", kFolder, kFileName);
+}

@@ -8,6 +8,7 @@
 #include "game/network/pong_remote_player.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
@@ -223,20 +224,20 @@ void HandleOpponentHit(pongPlayer* player) {
 void HandleSwingStart(pongPlayer* player) {
     const int32_t type = ShotEntry(player->m_inputSlotIdx)->m_swingType;
     player->m_unk18AC = static_cast<uint32_t>(type);
-    float unkB468 = 1.0f;
-    float unkB46C = 1.0f;
+    float lengthScale = 1.0f;
+    float alpha = 1.0f;
     if (type == 8) {
-        unkB468 = 0.8f;
-        unkB46C = 0.4f;  // @ 0x825C9A40
+        lengthScale = 0.8f;
+        alpha = 0.4f;  // @ 0x825C9A40
     } else if (type != 9 && type != 10) {
         return;
     }
-    for (void* trail : player->m_pCreatureSlots) {
+    for (fxTrail* trail : player->m_pTrails) {
         if (!trail)
             continue;
-        CallVirtual<void>(trail, 2);
-        FieldAt<float>(trail, 0xB468) = unkB468;
-        FieldAt<float>(trail, 0xB46C) = unkB46C;
+        trail->Reset();
+        trail->m_lengthScale = lengthScale;
+        trail->m_alpha       = alpha;
     }
 }
 

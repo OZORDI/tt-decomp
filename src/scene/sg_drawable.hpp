@@ -13,6 +13,9 @@ struct sgRMDrawableLayout {
 PH_CHECK_OFFSET(sgRMDrawableLayout, m_matrix, 0x10);
 PH_CHECK_OFFSET(sgRMDrawableLayout, m_pDrawable, 0x54);
 
+namespace rage { struct ResourceMap; }
+
+void*       sgRMDrawable_PlaceResource(void* self, const rage::ResourceMap& map);
 void*       sgRMDrawable_ScalarDtor(void* self, uint32_t flags);        // slot 0
 const char* sgRMDrawable_GetXmlName(const void* self);                  // slot 19
 bool        sgRMDrawable_IsType(const void* self, uint32_t typeId);     // slot 20

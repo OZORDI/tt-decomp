@@ -190,6 +190,12 @@ void fxHair::UpdateBones() {
 // fxHairGroup
 // ---------------------------------------------------------------------------
 
+/** fxHairGroup::fxHairGroup @ 0x820FFBD8 | size: 0xD0 (was game_FBD8) */
+fxHairGroup::fxHairGroup(const rage::ResourceMap& map) : m_hairs(map) {
+    for (int i = 0; i < m_hairs.GetCount(); ++i)
+        rage::RelocateObject(m_hairs[i], map);
+}
+
 /** fxHairGroup::~fxHairGroup @ 0x820FFCA8 | size: 0x118 (was atSingleton_FCA8_fw) */
 fxHairGroup::~fxHairGroup() {
     for (fxHair* hair : m_hairs) {

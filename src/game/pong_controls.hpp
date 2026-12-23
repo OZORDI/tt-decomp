@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+#include "rage/at_array.hpp"
+
 /** One button, 4 bytes. Values above 0x7F count as down, after the XOR with m_flip. */
 struct ButtonState {
     uint8_t m_current;      // +0x00
@@ -31,6 +33,26 @@ struct ControllerUnk324 {
     Entry   m_entries[kMaxEntries];     // +0x10
 };
 
+/** An input sequence, 0x1C bytes in the original [vtable @ 0x82049890]. */
+struct gdInputSeq {
+    void*       m_pVtable;
+    const char* m_pName;        // +0x04
+    uint8_t     m_unk08[4];     // +0x08
+    int32_t     m_minFrames;    // +0x0C  not usable if either is more than the frames per second allow
+    int32_t     m_maxFrames;    // +0x10
+    uint8_t     m_unk14[8];     // +0x14
+};
+static_assert(sizeof(void*) != 4 || sizeof(gdInputSeq) == 0x1C, "gdInputSeq size");
+
+/** The sequences that turn on "in the zone"; there are kSetCount sets at *0x8271A390. */
+struct ControllerSequenceSet {
+    enum { kSetCount = 8 };
+
+    const char* m_pName = nullptr;  // +0x00
+    int32_t     m_count = 0;        // +0x04
+    gdInputSeq* m_pSequences[32] = {};  // +0x08
+};
+
 /** The meaning of the source numbers is not established: 6 goes with one bit, 8 and 9 with a number. */
 struct ButtonBinding {
     int32_t  m_source;
@@ -40,23 +62,35 @@ struct ButtonBinding {
 enum { kButtonLayoutCount = 6 };
 extern const ButtonBinding g_buttonLayouts[kButtonLayoutCount][65];     // @ 0x825C6298, 0x310 bytes each
 
-/** Record of one controller, 0x328 bytes in the original. */
+/** gdInputData, the record of one controller  [vtable @ 0x82041468], 0x328 bytes in the original. */
 struct ControllerRecord {
-    uint8_t m_unk000[4];            // +0x000
-    uint8_t m_bMirrorStick1A;       // +0x004  remaps codes 0x22..0x29, see RemapButton
-    uint8_t m_bMirrorStick1B;       // +0x005
-    uint8_t m_bMirrorStick2A;       // +0x006  remaps codes 0x2A..0x31
-    uint8_t m_bMirrorStick2B;       // +0x007
-    uint32_t m_layout;              // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
-    uint8_t m_unk00C[8];            // +0x00C
-    int32_t m_bindingCount;         // +0x014
-    uint8_t m_unk018[4];            // +0x018
+    enum { kButtonCount = 58 };
+
+    ControllerRecord();                         //     @ 0x821E0138
+    virtual ~ControllerRecord() {               // [0] @ 0x821E01F8 (deleting)
+        if (m_buttonCapacity != 0) {
+            delete[] m_pButtons;
+        }
+    }
+    ControllerRecord(const ControllerRecord&) = delete;
+    ControllerRecord& operator=(const ControllerRecord&) = delete;
+
+    uint8_t m_bMirrorStick1A = 0;   // +0x004  remaps codes 0x22..0x29, see RemapButton
+    uint8_t m_bMirrorStick1B = 0;       // +0x005
+    uint8_t m_bMirrorStick2A = 0;       // +0x006  remaps codes 0x2A..0x31
+    uint8_t m_bMirrorStick2B = 0;       // +0x007
+    uint32_t m_layout = 0;          // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
+    bool m_unk00C = false;          // +0x00C
+    atArray<atArray<uint32_t>>* m_pUnk010 = nullptr;    // +0x010  always null; what the elements are is not known
+    int32_t m_bindingCount = 0;     // +0x014
+    int32_t m_index = 0;            // +0x018  number of the controller
     int32_t m_bindingSources[64];   // +0x01C
     uint32_t m_bindingCodes[64];    // +0x11C
     ButtonState* m_pBindingButtons[64];  // +0x21C
-    ButtonState* m_pButtons;        // +0x31C
-    uint8_t m_unk320[4];            // +0x320
-    ControllerUnk324* m_pUnk324;    // +0x324
+    ButtonState* m_pButtons = nullptr;  // +0x31C
+    uint16_t m_buttonCount = 0;     // +0x320
+    uint16_t m_buttonCapacity = 0;  // +0x322
+    ControllerUnk324* m_pUnk324 = nullptr;  // +0x324
 
     int RemapButton(int button) const;      // @ 0x821E0270
     bool IsButtonDown(int button) const;    // @ 0x821E04B0
@@ -76,8 +110,10 @@ inline void ControllerRecord::SetBindings(int layout) {
     }
 }
 
+/** rage::atSingleton<gdInputDataMgr>, object at *0x8271A31C  [vtable @ 0x8203CE94], 0xCAC bytes */
 struct ControllerRecords {
-    uint32_t m_unk00;               // +0x00
+    virtual ~ControllerRecords() {}         // [0] @ 0x821E0A90 (deleting; the records: 0x821E0BA8)
+
     union {
         int32_t m_activeIndex;          // +0x04  controller the menus listen to
         int32_t m_playerControllers[2]; // +0x04  controller of each player of a match

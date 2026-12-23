@@ -57,6 +57,7 @@
 
 // Forward declarations
 class fxHairGroup;
+class fxTrail;
 struct pcrCreature;
 struct pcrSwingBlender;
 struct vec3 {
@@ -366,7 +367,7 @@ struct pongPlayer {
     uint8_t             _pad17F9[3];         // +0x17F9
     fxStringGroup*      m_pStrings;          // +0x17FC
     fxHairGroup*        m_pHair;             // +0x1800
-    void*               m_pCreatureSlots[4]; // +0x1804
+    fxTrail*            m_pTrails[4];        // +0x1804  behind the arm; only the first one is used
     uint32_t*           m_pAccessories;      // +0x1814  array of fxBoneSpringAnim pointers
     uint16_t            m_accessoryCount;    // +0x1818
     uint8_t             _pad181A[2];         // +0x181A

@@ -25,6 +25,14 @@ struct ioPad {
 };
 extern "C" ioPad lbl_82619AF0[4];               // @ 0x82619AF0
 
+// Asset path stack: folder names of 0x80 bytes each, then the current depth.
+struct fiAssetManager {
+    char m_folders[12][0x80];
+    int32_t m_folderDepth;                      // +0x600
+};
+extern fiAssetManager g_assetManager;           // @ 0x825D0080
+extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
+
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */
 extern "C" void* atFreeList_Alloc(void* array, int growBy);
 /** 0 for an unknown name. @ 0x8225EA68 */
@@ -41,6 +49,7 @@ enum : uint32_t {
     TYPE_VIB_EFFECT = 0x825C5DF0,
     TYPE_VIB_EVENT = 0x825C5DF4,
     TYPE_MSG_EVENT = 0x825C5800,
+    TYPE_MSG_EVENT_HANDLER = 0x825C495C,
 };
 
 const int kArrayGrowth = 16;
@@ -340,6 +349,20 @@ void gdVibMgr::AddNodeTypes() {
     m_tree.AddNodeType<gdVibEffect>("gdVibEffect");             // creator @ 0x8220ED38
     m_tree.AddNodeType<msgEventHandler>("msgEventHandler");     // creator @ 0x8225EC68
     m_tree.AddNodeType<gdVibEvent>("gdVibEvent");               // creator @ 0x8220F9C0
+}
+
+void gdVibMgr::Load() {
+    Clear();
+    fiAssetManager_PushFolder(&g_assetManager, "$/tune/input");
+    m_tree.Load("vibration.xml", 0, 1);
+    --g_assetManager.m_folderDepth;
+    m_pEventHandler = nullptr;
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+        if (node->IsType(TYPE_MSG_EVENT_HANDLER)) {
+            m_pEventHandler = static_cast<msgEventHandler*>(node);
+            break;
+        }
+    }
 }
 
 /** gdVibMgr::StopAll @ 0x8220F208 | size: 0x88 */

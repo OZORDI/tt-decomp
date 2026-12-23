@@ -40,20 +40,20 @@ struct gdaiNodeArray {
 class gdaiDataMgr {
 public:
     XmlTree m_tree;                                 // +0x04
-    gdaiData* m_pData;                              // +0x14
+    gdaiData* m_pData = nullptr;                    // +0x14
     gdaiNodeArray<gdaiDifficulty> m_difficulties;   // +0x18
     gdaiNodeArray<gdaiSkillStats> m_skillStats;     // +0x20
     gdaiNodeArray<gdaiComeBackLogic> m_comeBackLogics;  // +0x28
     int32_t m_unk30;                                // +0x30
     // Added to the settings of one kind, as the computer player learns in a match.
-    float m_unk34;                                  // +0x34
-    float m_defPosLearned;                          // +0x38
-    float m_shotSelectionLearned;                   // +0x3C
-    float m_meterLogicLearned;                      // +0x40
-    float m_unk44;                                  // +0x44
-    float m_shotTimingLearned;                      // +0x48
-    float m_baseDifficulty;                         // +0x4C
-    float m_difficulty;                             // +0x50
+    float m_unk34 = 0.0f;                           // +0x34
+    float m_defPosLearned = 0.0f;                   // +0x38
+    float m_shotSelectionLearned = 0.0f;            // +0x3C
+    float m_meterLogicLearned = 0.0f;               // +0x40
+    float m_unk44 = 0.0f;                           // +0x44
+    float m_shotTimingLearned = 0.0f;               // +0x48
+    float m_baseDifficulty = 10.0f;                 // +0x4C
+    float m_difficulty = 10.0f;                     // +0x50
 
     virtual ~gdaiDataMgr();                         // [0] @ 0x821EAA80 (deleting: 0x821EAA30)
 

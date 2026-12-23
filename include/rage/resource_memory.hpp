@@ -10,6 +10,15 @@
 
 #include <cstdint>
 
+/** At the start of a resource file (0x20 bytes, big-endian). */
+struct pgResourceHeader {
+    uint32_t m_magic;       // +0x00  "csrr"
+    uint32_t m_version;     // +0x04
+    uint32_t m_base;        // +0x08  address of the file when it was made
+    uint32_t m_size;        // +0x0C  with the header
+    uint32_t m_unk10[4];    // +0x10
+};
+
 /** Returns the pointer. @ 0x820F8E10 */
 void* rage_TrackMemory(void* memory, uint32_t size);
 /** Takes the block that has the pointer in it off the list. @ 0x820F8EE8 */

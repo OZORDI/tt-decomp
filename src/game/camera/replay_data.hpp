@@ -127,6 +127,8 @@ public:
     void Reset();
     /** Starts the thread that compresses the animations. @ 0x821CBA70 */
     void CreateThread();
+    /** Expanded inline in gdGameData::DeleteManagers. */
+    void StopThread();
     /** Tells postPointMgr whether there is a replay to show after the point. @ 0x821CCE00 */
     void UpdateReplayDecision() const;
     /** A player wants to see the replay. Also tells the game, unless a replay is due already. @ 0x821CCD78 */

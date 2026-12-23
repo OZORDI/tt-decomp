@@ -102,6 +102,8 @@ public:
     virtual ~gdVibMgr();                    // [0] @ 0x8220EF98 (body 0x8220EFE8)
 
     void AddNodeTypes();                    // @ 0x8220F0A8
+    /** Reads vibration.xml. Expanded inline in gdGameData::Load. */
+    void Load();
     void Update();                          // expanded inline in the original
     void StopAll();                         // @ 0x8220F208
     /** Frees the arrays; the objects stay in the document. @ 0x8220F290 */
@@ -114,7 +116,7 @@ public:
     XmlTree m_tree;                         // +0x04
     xmlArray<gdVibEffect*> m_effects;       // +0x14
     gdVibrator* m_pVibrators[kControllerCount];     // +0x1C
-    int32_t m_unk2C = 0;                    // +0x2C
+    msgEventHandler* m_pEventHandler = nullptr;     // +0x2C  the first one of the document
 };
 
 extern gdVibMgr* g_pVibMgr;                 // @ 0x8271A3A8

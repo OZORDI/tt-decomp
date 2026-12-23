@@ -14,6 +14,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "graphics/grc_draw.hpp"
 #include "graphics/grc_state.hpp"
@@ -99,10 +100,10 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         paddle->m_sortKey = distance;
         paddle->AddToBuckets(isFrontEnd);
     }
-    for (void* const trail : player->m_pCreatureSlots) {
+    for (fxTrail* const trail : player->m_pTrails) {
         if (trail != nullptr) {
-            static_cast<pongRenderable*>(trail)->m_sortKey = 200.0f;
-            CallVirtual(trail, 1);
+            trail->m_sortKey = 200.0f;
+            trail->OnAdded();
         }
     }
     if (player->m_pReticle != nullptr) {

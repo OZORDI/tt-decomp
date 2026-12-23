@@ -1,10 +1,29 @@
 #include "sg_drawable.hpp"
+#include "../rage/data/resource_map.hpp"
 #include "../rage/data/xml_field_types.hpp"
+#include "../rage/rmcore/rmc_drawable.hpp"
+
+#include <new>
 
 extern "C" void rage_free(void* memory);  // @ 0x820C00C0
 
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
+
+extern void* sgNode_PlaceConstructor(void* node, void* resource);  // @ 0x8212B3B0
+
+/** Constructor for a node in a resource. @ 0x823D8F90 | size: 0xB4 (was lvlTableTop_8F90_p45) */
+void* sgRMDrawable_PlaceResource(void* self, const rage::ResourceMap& map) {
+    sgRMDrawableLayout* node = static_cast<sgRMDrawableLayout*>(self);
+    sgNode_PlaceConstructor(self, const_cast<rage::ResourceMap*>(&map));
+    node->m_node.m_pVtable = 0x82071C6C;
+    rage::Relocate(node->m_pName, map);
+    rage::Relocate(node->m_pDrawable, map);
+    if (node->m_pDrawable != 0) {
+        new (phGuestPtr(node->m_pDrawable)) rmcDrawable(map);
+    }
+    return self;
+}
 
 /** @ 0x823D8E30 | size: 0x74 */
 void* sgRMDrawable_ScalarDtor(void* self, uint32_t flags) {

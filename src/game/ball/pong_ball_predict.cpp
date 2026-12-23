@@ -15,6 +15,7 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_helpers.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "physics/ph_field_access.hpp"
 
 #include <cmath>
 #include <new>
@@ -700,6 +701,25 @@ void pcrSwingSolver::FudgeBall() {
 }
 
 // ── gdBallPredictManager ────────────────────────────────────────────────────
+
+static uint32_t CreatePath() {
+    return AddressOf(static_cast<gdBallPredictData*>(::operator new(sizeof(gdBallPredictData)))->Construct());
+}
+
+/** gdBallPredictManager::gdBallPredictManager @ 0x821D30A8 | size: 0x11C (was pongNetMessageHolder_30A8_h) */
+pongLerpCorrection* BallPath_Construct(pongLerpCorrection* state) {
+    FieldAt<uint32_t>(state, 0) = 0x8203DF30;
+    state->m_duration = state->m_rate = state->m_startTime = 0.0f;
+    state->m_serverSideBounces = 0;
+    state->m_sampleTime = 0.0f;
+    state->m_otherSideBounces = 0;
+    for (int i = 0; i < 2; ++i) {
+        (&state->m_pTarget)[i] = CreatePath();
+        (&state->m_pTargetCopies[0])[i * 2] = CreatePath();
+        (&state->m_pTargetCopies[0])[i * 2 + 1] = CreatePath();
+    }
+    return state;
+}
 
 static void DeletePath(uint32_t address) {
     if (address == 0)

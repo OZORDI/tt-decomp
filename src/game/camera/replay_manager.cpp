@@ -44,6 +44,21 @@ void gdReplayMgr::CreateThread() {
         rage_RegisterThread(CompressionThreadFunc, this, 0x20000, 8, "CompressionThreadFunc", 1, 4));
 }
 
+void gdReplayMgr::StopThread() {
+    if (m_thread == kNoThread) {
+        return;
+    }
+    sysIpcSetEvent(m_pQuitEvent);
+    sysIpcSetEvent(m_pCompressEvent);
+    sysThread_WaitTimeout(m_pHasQuitEvent, kForever);
+    sysIpcHandle_Close(m_pQuitEvent);
+    sysIpcHandle_Close(m_pHasQuitEvent);
+    sysIpcHandle_Close(m_pCompressEvent);
+    sysIpcHandle_Close(m_pDoneEvent);
+    m_thread = kNoThread;
+    nop_8240E6D0("[REPLAYMGR] Compression thread stopped");
+}
+
 /** gdReplayMgr::CompressionThreadFunc @ 0x821CADC0 | size: 0x110 (was pg_ADC0_g) */
 void gdReplayMgr::CompressionThreadFunc(void* pParameter) {
     gdReplayMgr* const pReplay = static_cast<gdReplayMgr*>(pParameter);
