@@ -15,7 +15,7 @@ struct pongPhysInst;
 extern "C" void nop_8240E6D0(const char* message, ...);                // @ 0x8240E6D0
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);  // @ 0x822D5400
 
-extern void*    lbl_825F5BD4;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
+extern void*    g_phContactGroupsPtr;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
 extern "C" uint32_t g_savedHeaps[8];     // @ 0x825EBCC0  heaps of the thread that others replace for a while
 extern "C" int32_t  g_savedHeapCount;    // @ 0x825EBCE0
 
@@ -184,7 +184,7 @@ void phContactGroups::Solve(float timeStep, phContactProblem* problems) {
     for (int32_t i = 0; i < m_groupCount; i++) {
         phContactProblem* problem = &problems[i];
         g_phOverRelax = 0;
-        SolveVelocities(static_cast<phContactGroups*>(lbl_825F5BD4), phGuestPtr<phContact>(problem->m_pContacts),
+        SolveVelocities(static_cast<phContactGroups*>(g_phContactGroupsPtr), phGuestPtr<phContact>(problem->m_pContacts),
                         problem->m_contactCount, problem->m_timeStep, problem->m_invTimeStep, problem, true);
     }
     for (int32_t i = 0; i < m_groupCount; i++) {

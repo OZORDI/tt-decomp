@@ -6,10 +6,11 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
+#include "ph_polytree.hpp"
 
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 extern "C" const char* rage_StringFindChar(const char* text, char character);          // @ 0x824321B0
-void rage_StringCopy(char* out, const char* text, int size);                // @ 0x820F0908
+void phNormalizePath(char* out, const char* text, int size);                // @ 0x820F0908
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 void fiPath_GetFolder(char* out, int size, const char* path);               // @ 0x822E31E0
 const char* fiPath_GetFileName(const char* path);                           // @ 0x822E3170
@@ -122,7 +123,7 @@ static void* FinishLoad(void* bound, void* tokenizer) {
 void* phBound_LoadFile(const char* name) {
     char path[256];
     char folder[256];
-    rage_StringCopy(path, name, static_cast<int>(sizeof path));
+    phNormalizePath(path, name, static_cast<int>(sizeof path));
     const char* fileName = path;
     bool inFolder = false;
     if (rage_StringFindChar(path, '/') != nullptr) {
@@ -330,4 +331,20 @@ void phBound_Place(void* resource, void* bound) {
         }
     }
     g_physicsDisabled = 0;
+}
+
+/**
+ * phBoundRef_Construct (SinglesNetworkClient_8108) @ 0x823D8108 | size: 0x120
+ *
+ * Constructor of a pointer to a bound. In a resource that is being loaded it is
+ * relocated, and the bound is made a live object; everywhere else it becomes null.
+ */
+void phBoundRef_Construct(void* reference) {
+    uint32_t* pointer = static_cast<uint32_t*>(reference);
+    if (!phResource_IsLoading(pointer)) {
+        *pointer = 0;
+        return;
+    }
+    phResource_Fixup(pointer, grcResourceMap::GetCurrent());
+    phBound_Place(const_cast<grcResourceMap*>(grcResourceMap::GetCurrent()), phGuestPtr(*pointer));
 }

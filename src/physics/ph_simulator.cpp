@@ -15,8 +15,8 @@
 
 #include "game/ball/pong_ball_internal.hpp"
 
-void rage_2C00(void* pool);     // frees the memory of a pool @ 0x82122C00
-extern void* lbl_825F5BD4;      // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
+void atArray_ClearOwned16(void* pool);     // frees the memory of a pool @ 0x82122C00
+extern void* g_phContactGroupsPtr;      // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
 
 struct phImpactListLayout;
 void phImpactList_Constructor(phImpactListLayout* list);  // @ 0x822943E8
@@ -229,7 +229,7 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
     }
     m_pContacts = AddressOf(contacts);
     if (g_phSimulatorPtr == this) {
-        lbl_825F5BD4 = contacts;
+        g_phContactGroupsPtr = contacts;
     }
 }
 
@@ -245,7 +245,7 @@ void phSimulator::Destruct() {
         rage_free(phGuestPtr(contacts->m_pConstraints));
         void* pool = phGuestPtr(contacts->m_pConstraintPool);
         if (pool != nullptr) {
-            rage_2C00(pool);
+            atArray_ClearOwned16(pool);
             rage_free(pool);
         }
         rage_free(phGuestPtr(contacts->m_pWorkMemory));

@@ -16,10 +16,10 @@
 #include "rage/animation/anim_math.hpp"
 
 extern "C" void rage_free(void* block);                        // @ 0x820C00C0
+extern "C" void* rage_Alloc(uint32_t size);                    // @ 0x820DEC88
 void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
                    int isReference);                            // @ 0x82430978  __RTDynamicCast
 
-void xe_A250(void* array, uint32_t count);                      // @ 0x8240A250  allocates words unless there is memory
 
 struct phImpactLayout;
 struct phImpactListLayout;
@@ -52,8 +52,13 @@ template <class T> void FreeArray(phGuestArray<T>* array) {
     }
 }
 
+/** @ 0x8240A250, inlined here: memory that the array already has is kept. */
 template <class T> void AllocateArray(phGuestArray<T>* array, int count) {
-    xe_A250(array, count);
+    if (array->m_capacity == 0) {
+        array->m_capacity = static_cast<uint16_t>(count);
+        array->m_pData = count != 0 ? AddressOf(rage_Alloc(count * sizeof(T))) : 0;
+    }
+    array->m_count = static_cast<uint16_t>(count);
 }
 
 /** Column `axis` of the root link's matrix. */

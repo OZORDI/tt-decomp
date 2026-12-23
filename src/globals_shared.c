@@ -436,6 +436,9 @@ const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
 const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
 const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
+// phContactGroups* of the simulator that is current; null without one.
+void* g_phContactGroupsPtr = NULL;  // @ 0x825F5BD4
+
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
 
