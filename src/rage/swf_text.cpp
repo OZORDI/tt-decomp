@@ -8,10 +8,17 @@
 
 #include "rage/swf_internal.hpp"
 
+#include <cstdlib>
 #include <cstring>
 #include <new>
 
 #include "graphics/grc_immediate.hpp"
+#include "rage/fiDevice.hpp"
+#include "rage/par_stream.hpp"
+#include "rage/par_tree.hpp"
+
+extern "C" int _stricmp(const char* a, const char* b);                      // @ 0x82433A40
+extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);   // @ 0x820C0B40
 
 /** Position on the screen of the text that is being drawn. */
 static rage::swfMATRIX s_textMatrix;                            // @ 0x82606120
@@ -377,9 +384,106 @@ void swfEDITTEXT::DrawText(const char* text, const swfFONT* font, int size, uint
     }
 }
 
-// TODO: swfEDITTEXT::DrawHtml @ 0x82405260 (0x7D8 bytes). It opens the text as a
-// "memory:" stream, reads it with the XML reader (vtable 0x82078E40) and draws
-// the pieces between the tags p, br, a, font, b, i, u, li, textformat and tab.
+namespace {
+
+/** Reads "#RRGGBB". */
+uint32_t ParseHtmlColor(const char* text) {
+    const auto parseByte = [](const char* digits) {
+        const char number[] = {digits[0], digits[1], '\0'};
+        return static_cast<uint32_t>(strtol(number, nullptr, 16));
+    };
+    const uint32_t red = parseByte(text + 1);
+    const uint32_t green = parseByte(text + 3);
+    const uint32_t blue = parseByte(text + 5);
+    return 0xFF000000 | blue << 16 | green << 8 | red;
+}
+
+/** Null if the movie does not have it. */
+const swfFONT* FindFont(const char* name) {
+    for (int i = 0; i < g_pSwfFile->m_objectCount; ++i) {
+        const swfOBJECT* const object = g_pSwfFile->m_ppObjects[i];
+        if (object != nullptr && object->m_type == swfOBJECT::kFont) {
+            const auto* const font = static_cast<const swfFONT*>(object);
+            if (_stricmp(font->m_name, name) == 0) {
+                return font;
+            }
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+/**
+ * swfEDITTEXT::DrawHtml @ 0x82405260 | size: 0x7D4
+ *
+ * Draws the text of each element on its own, from the top of the field. "p" has the alignment and "font" the name,
+ * the size and the colour. The original also compares the names with "a", "b", "i", "u", "li" and "textformat", and
+ * those of the end tags with all of these, but does nothing with them.
+ */
+void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
+    constexpr int kUnitsPerPixel = 20;
+
+    int alignment = kLeft;
+    uint32_t color = 0xFF000000;
+    int size = 0;
+    char fontName[0x40];                // not set before the first "font"
+
+    fiDeviceMemory device;
+    char streamName[0x100];
+    rage_snprintf(streamName, sizeof(streamName), "memory:$%p,%d,%d:%s", m_text, static_cast<int>(strlen(m_text)), 0,
+                  static_cast<const char*>(nullptr));
+    fiStreamBuf* const stream = fiStream_OpenOnDevice(streamName, &device);
+    parStreamInXml xml(stream);
+    while (static_cast<int32_t>(stream->m_basePosition) + stream->m_cursor <
+           stream->m_pDevice->Size(stream->m_handle)) {
+        parElement element;
+        xml.ReadBeginElement(element);
+
+        bool isBreak = false;
+        if (const char* const name = element.GetName()) {
+            if (_stricmp(name, "p") == 0) {
+                for (int i = 0; i < element.GetAttributeCount(); ++i) {
+                    const parAttribute& attribute = element.GetAttribute(i);
+                    if (_stricmp(attribute.GetName(), "align") != 0) {
+                        continue;
+                    }
+                    if (_stricmp(attribute.GetString(), "left") == 0) {
+                        alignment = kLeft;
+                    } else if (_stricmp(attribute.GetString(), "right") == 0) {
+                        alignment = kRight;
+                    } else if (_stricmp(attribute.GetString(), "center") == 0) {
+                        alignment = kCenter;
+                    }
+                }
+            } else if (_stricmp(name, "font") == 0) {
+                for (int i = 0; i < element.GetAttributeCount(); ++i) {
+                    const parAttribute& attribute = element.GetAttribute(i);
+                    if (_stricmp(attribute.GetName(), "face") == 0) {
+                        strncpy(fontName, attribute.GetString(), sizeof(fontName));
+                    } else if (_stricmp(attribute.GetName(), "size") == 0) {
+                        size = attribute.GetInt() * kUnitsPerPixel;
+                    } else if (_stricmp(attribute.GetName(), "color") == 0) {
+                        color = ParseHtmlColor(attribute.GetString());
+                    }
+                }
+            } else {
+                isBreak = _stricmp(name, "br") == 0 || _stricmp(name, "tab") == 0;
+            }
+        }
+        if (isBreak) {
+            continue;
+        }
+
+        char text[0x800];
+        if (!xml.IsLeaf() && xml.ReadData(text, sizeof(text), parStream::CONTENT_NONE) != 0) {
+            DrawText(text, FindFont(fontName), size, color, alignment, state);
+        }
+        char endTag[0x80];
+        xml.ReadEndTagIfNext(endTag);
+    }
+    fiStreamBuf_Close(stream);
+}
 
 /** swfEDITTEXT::GetMember @ 0x82405A38 | size: 0xD8 */
 bool swfEDITTEXT::GetMember(const char* name, swfVALUE& value) {
