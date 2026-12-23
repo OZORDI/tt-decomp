@@ -187,10 +187,10 @@ fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring() {
 void fxBoneSpringAnimSpring::Update(float timeStep) {
     constexpr int kLinearV = 1;     // damping in proportion to the speed
     float* const damping = m_pArchetype->m_damping[kLinearV];
-    if (damping[0] != m_unkD0) {
+    if (damping[0] != m_dampingLinearV) {
         m_pArchetype->m_dampingEnabled[kLinearV] = 1;
         for (int i = 0; i < 3; ++i) {
-            damping[i] = m_unkD0;
+            damping[i] = m_dampingLinearV;
         }
     }
     phSpringAninmatedAttachment::Update(timeStep);
