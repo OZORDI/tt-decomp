@@ -145,9 +145,13 @@ struct phClothPolygonMap {
     uint16_t m_currentCount;      // +0x04
     uint16_t m_currentCapacity;   // +0x06
     uint32_t m_pStart;      // +0x08 — uint32_t[]
-    uint32_t m_unk0C;       // +0x0C
-    uint32_t m_unk10;       // +0x10 — a pointer
+    uint16_t m_startCount;        // +0x0C
+    uint16_t m_startCapacity;     // +0x0E
+    uint32_t m_unk10;       // +0x10 — a pointer; it and the next two may be a third array
+    uint16_t m_unk14;       // +0x14
+    uint16_t m_unk16;       // +0x16
 };
+static_assert(sizeof(phClothPolygonMap) == 0x18, "phClothPolygonMap");
 
 /**
  * Moves the vertices of each edge towards its length, and lets the last
