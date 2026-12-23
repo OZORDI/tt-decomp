@@ -34,3 +34,25 @@ private:
     rage::swfCONTEXT* m_pMovie = nullptr;               // +0x564  only set during Update
     int32_t m_isSpectating = 0;                         // +0x568
 };
+
+/** Which players of the round can be watched. The name is ours. */
+struct WatchList {
+    enum { MAX_PLAYERS = 16 };
+
+    void Update(rage::swfCONTEXT* movie);   // @ 0x82312320
+    int FindLocalMatch() const;             // @ 0x82312618
+    /** Whether there is a match to watch. Expanded inline in the original. */
+    bool CanWatch() const {
+        for (bool canBeWatched : m_canBeWatched) {
+            if (canBeWatched) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int32_t m_playerCount;                  // +0x00
+    int32_t m_players[MAX_PLAYERS];         // +0x04  two for each match
+    bool m_canBeWatched[MAX_PLAYERS];       // +0x44
+};
+extern WatchList g_watchList;               // @ 0x8262F5F8

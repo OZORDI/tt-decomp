@@ -21,7 +21,8 @@ public:
         GAME_EXHIBITION_ONE_PLAYER = 1,
         GAME_EXHIBITION_TWO_PLAYERS = 2,
         GAME_TOURNAMENT = 3,
-        // anything else is played online
+        GAME_ONLINE_EXHIBITION = 4,
+        GAME_ONLINE_TOURNAMENT = 5,     // a round robin
     };
     enum { kMaxPlayers = 2 };
     enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1, CONTROL_REMOTE = 2 };
@@ -145,7 +146,7 @@ public:
     float m_fastestBallTravelTime;  // +0x11C  in a network match
     bool m_unk120[kMaxPlayers];     // +0x120  set when message 0x1022 was sent for m_unkAC; they also choose who
                                     //         is shown before the serve
-    int32_t m_unk124;               // +0x124
+    int32_t m_rallyThreshold;       // +0x124  "RALLY_COUNT_THRESHOLD" of the HUD movie
     int32_t m_unk128;               // +0x128
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
@@ -154,15 +155,21 @@ public:
     int32_t m_gamesToWin;           // +0x13C  a match
     int32_t m_pointsPerServe;       // +0x140
     int32_t m_unk144;               // +0x144  2
-    int32_t m_unk148 = 1000;        // +0x148
+    int32_t m_unk148 = 1000;        // +0x148  part of the version of the network code
     bool m_unk14C = false;          // +0x14C  the three members that IsOnlineMatch reads
-    bool m_unk14D = false;          // +0x14D
-    bool m_unk14E = false;          // +0x14E
+    bool m_unk14D = false;          // +0x14D  this console has made the session
+    bool m_unk14E = false;          // +0x14E  Xbox Live has been chosen
     bool m_unk14F = false;          // +0x14F
-    bool m_unk150 = false;          // +0x150
-    int32_t m_unk154 = 0;           // +0x154
+    bool m_unk150 = false;          // +0x150  others may watch
+    int32_t m_unk154 = 0;           // +0x154  system link: 1 for the host, 2 for the other, 0 without
     bool m_unk158;                  // +0x158  set when the front end has kept the picture behind the menu
     bool m_unk159;                  // +0x159
 };
+
+/** What the numbers of the settings stand for. */
+extern const int32_t g_pointsToWin[4];      // @ 0x8202D068
+extern const int32_t g_gamesToWin[3];       // @ 0x8202D078
+extern const int32_t g_maxGames[3];         // @ 0x8202D084
+extern const int32_t g_pointsPerServe[2];   // @ 0x8202D090
 
 extern gdGameData* g_pGameData;             // @ 0x825EAB28

@@ -10,19 +10,11 @@
 #include "pong_audio_manager.hpp"
 #include "../pong_controls.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/io_pad.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern void* g_pShell;                                   // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
-
-/** State of a game pad. char_view_camera.cpp has its own view of it. */
-struct PadView {
-    uint8_t  m_unk00[4];
-    uint32_t m_buttons;          // +0x04
-    uint32_t m_previousButtons;  // +0x08
-    uint8_t  m_unk0C[0x18];
-};
-extern PadView lbl_82619AF0[4];  // @ 0x82619AF0
 
 namespace {
 
@@ -36,16 +28,17 @@ struct ShellView {
 
 struct DirectionButton {
     int32_t  index;              // in ControllerRecord::m_pButtons
-    uint32_t mask;               // in PadView::m_buttons
+    uint32_t mask;               // see rage::ioPad::Button
 };
 
 constexpr int32_t kDirectionRight = 3;
-constexpr DirectionButton kDirectionButtons[4] = {{18, 0x1000}, {19, 0x4000}, {20, 0x8000}, {21, 0x2000}};
+constexpr DirectionButton kDirectionButtons[4] = {
+    {18, rage::ioPad::DPAD_UP}, {19, rage::ioPad::DPAD_DOWN}, {20, rage::ioPad::DPAD_LEFT}, {21, rage::ioPad::DPAD_RIGHT}};
 
 }  // namespace
 
 /** The first button of the directional pad that has just been pressed, or -1. Inlined in the original. */
-static int32_t GetPressedDirection(const ControllerRecord& record, const PadView& pad) {
+static int32_t GetPressedDirection(const ControllerRecord& record, const rage::ioPad& pad) {
     for (int32_t i = 0; i < 4; ++i) {
         const DirectionButton& button = kDirectionButtons[i];
         if (CheckButtonPressed(&record.m_pButtons[button.index]) &&
@@ -196,7 +189,7 @@ void pongMusicPlayer::Update() {
     }
 
     for (int32_t i = 0; i < kNumPads; ++i) {
-        if (GetPressedDirection(g_pInputDataMgr->m_records[i], lbl_82619AF0[i]) != kDirectionRight) {
+        if (GetPressedDirection(g_pInputDataMgr->m_records[i], g_ioPads[i]) != kDirectionRight) {
             continue;
         }
         const pongAudioManager* const pManager = static_cast<const pongAudioManager*>(g_pAudioManager);

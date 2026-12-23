@@ -18,6 +18,7 @@
 #include "../match/match_score.hpp"
 #include "../network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "ui/hud_match.hpp"
 
 #include <cmath>
 
@@ -44,7 +45,6 @@ extern bool CheckButtonReleased(void* record);                                  
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
 extern "C" bool pongPlayer_5800_h(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);                      // @ 0x820CE000  pongLerpEntry of the hit
-extern void SinglesNetworkClient_SetFloatContextProperty(void* hud, float value);  // @ 0x822F1408
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
 extern const uint8_t g_cameraShotUses[6][3];
@@ -705,7 +705,7 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
         if (lbl_825C9A2C == 1)
             pongTrainingHud_SetServeMeter(g_pTrainingHud, 0.0f);
         else
-            SinglesNetworkClient_SetFloatContextProperty(g_pMatchHud, 0.0f);
+            static_cast<hudHUD*>(g_pMatchHud)->SetServe(0.0f);
         pongPlayer_InitServe(player);
         player->UpdateSwingTrajectory();
     }

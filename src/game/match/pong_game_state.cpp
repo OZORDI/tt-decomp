@@ -220,7 +220,7 @@ void pongGameState::onEnterState(int previousState) {
         if (m_pContext->m_pHud != nullptr) {
             const bool isSpectator = lbl_825C9A2C == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
             if (isSpectator || lbl_825C9A2C != GAME_LOGIC_NONE) {
-                m_pContext->m_pHud->m_unkBC = true;
+                m_pContext->m_pHud->m_bIsShown = true;
                 m_pContext->m_pHud->SetSpectatorMode(isSpectator ? hudHUD::SPECTATOR_WATCHING
                                                                  : hudHUD::SPECTATOR_NONE);
             }

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "rage/io_pad.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 
@@ -17,18 +18,6 @@ extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 extern void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8 (was pg_21B8_g)  sets the group
-
-/** State of one controller, 0x24 bytes. Which stick each byte belongs to follows from their use only. */
-struct ControllerInput {
-    uint8_t m_unk00[0x0C];
-    uint8_t m_rotationStick;        // +0x0C  0 to 255, centre 127.5
-    uint8_t m_heightStick;          // +0x0D
-    uint8_t m_unk0E;                // +0x0E
-    uint8_t m_zoomStick;            // +0x0F
-    uint8_t m_unk10[0x14];          // +0x10
-};
-static_assert(sizeof(ControllerInput) == 0x24, "ControllerInput");
-extern ControllerInput lbl_82619AF0[4];     // @ 0x82619AF0
 
 namespace {
 
@@ -111,18 +100,18 @@ void charViewCS::ApplyToViewport() {
 
 /** charViewCS::ReadController @ 0x8216BF18 | size: 0x1E4 */
 void charViewCS::ReadController(int controller) {
-    const ControllerInput& input = lbl_82619AF0[controller];
+    const rage::ioPad& pad = g_ioPads[controller];
     const float deadZone = m_pSettings->m_deadZone;
 
-    const float rotation = -ReadStick(input.m_rotationStick, deadZone);
+    const float rotation = -ReadStick(pad.m_leftX, deadZone);
     if (rotation != 0.0f) {
         Accelerate(CHAR_VIEW_ROTATION, rotation);
     }
-    const float zoom = ReadStick(input.m_zoomStick, deadZone);
+    const float zoom = ReadStick(pad.m_rightY, deadZone);
     if (zoom != 0.0f) {
         Accelerate(CHAR_VIEW_ZOOM, zoom);
     }
-    const float height = -ReadStick(input.m_heightStick, deadZone);
+    const float height = -ReadStick(pad.m_leftY, deadZone);
     if (height != 0.0f) {
         Accelerate(CHAR_VIEW_HEIGHT, height);
     }

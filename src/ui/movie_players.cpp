@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "bink_player.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "game/match/render_thread.hpp"
 #include "game/pong_post_effects.hpp"
@@ -18,6 +19,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 
 extern sysParam PARAM_xmv;                      // @ 0x825D08CC
@@ -51,55 +53,14 @@ int32_t XMVPlayer_DrawNextFrame(XMVPlayer* player, uint32_t unk1, void* unk2) __
 /** Between these two calls the player cannot listen to his own music. */
 uint32_t XamOverrideUserMusic() __asm__("_xam_6710_g");                                     // @ 0x82566710
 uint32_t XamRestoreUserMusic() __asm__("_xam_67E8_g");                                      // @ 0x825667E8
-
-void BinkSetVolume(void* bink, uint32_t trackId, int32_t volume);                           // @ 0x8259DEF0
-void BinkClose(void* bink);                                                                 // @ 0x8259E930
 }
-
-/** Decodes and draws a Bink movie. The class has no RTTI. 0x130 bytes */
-struct binkPlayer {
-    /** The coordinates of the picture, in vectors of 16 bytes. */
-    struct alignas(16) Corner {
-        float m_x, m_y, m_z;
-        float m_unk0C;
-    };
-    enum { CORNER_COUNT = 4 };
-
-    void* m_pBink;                      // +0x000
-    uint8_t m_unk004[0x14];
-    int32_t m_unk018;                   // +0x018
-    uint8_t m_unk01C[0x74];
-    Corner m_corners[CORNER_COUNT];         // +0x090  on the screen
-    Corner m_textureCorners[CORNER_COUNT];  // +0x0D0
-    uint8_t m_unk110[5];
-    bool m_isPlaying;                   // +0x115
-    bool m_isLooping;                   // +0x116
-    int32_t m_trackCount;               // +0x118
-    uint8_t m_unk11C[0x14];
-};
-
-extern binkPlayer* binkPlayer_Construct(void* memory, fiStreamBuf* file, uint32_t flags) __asm__("_rage_03D8");     // @ 0x824203D8
-extern void binkPlayer_Open(binkPlayer* player, fiStreamBuf* file, uint32_t flags, int32_t bufferSize)
-    __asm__("_rage_06E0");                                                                  // @ 0x824206E0
-extern void binkPlayer_Destruct(binkPlayer* player) __asm__("_atSingleton_0590_fw");        // @ 0x82420590
-extern void binkPlayer_Draw(binkPlayer* player) __asm__("_pongBinkMovie_1150_h");           // @ 0x82421150
 
 /** There is one player for all movies. */
 binkPlayer* g_pBinkPlayer = nullptr;            // @ 0x82606624
 
 namespace {
 
-/** What a controller shows, one for each. */
-struct PadView {
-    uint8_t m_unk00[4];
-    uint32_t m_buttons;                 // +0x04
-    uint32_t m_previousButtons;         // +0x08
-    uint8_t m_unk0C[0x10];
-    bool m_bConnected;                  // +0x1C
-    uint8_t m_unk1D[7];
-};
-enum { PAD_COUNT = 4 };
-const uint32_t kSkipButtons[] = {0x40, 0x20, 0x800};
+const uint32_t kSkipButtons[] = {rage::ioPad::BUTTON_A, rage::ioPad::BUTTON_B, rage::ioPad::BUTTON_START};
 
 const float kMostPalFrames = 50.0f;     // pictures per second
 const int32_t kEndOfMovie = 0x16660026;     // a result of XMVPlayer_DrawNextFrame
@@ -137,10 +98,8 @@ bool PauseRenderThread() {
 
 }  // namespace
 
-extern "C" PadView lbl_82619AF0[PAD_COUNT];     // @ 0x82619AF0
-
 /** True if a player has just let go of one of the buttons that skip a movie. */
-static bool IsSkipRequested(const PadView& pad) {
+static bool IsSkipRequested(const rage::ioPad& pad) {
     if (!pad.m_bConnected) {
         return false;
     }
@@ -282,7 +241,7 @@ void pongXMVMovie::Update() {
     if (m_pPlayer == nullptr || !m_isPlaying || !m_isSkippable) {
         return;
     }
-    for (const PadView& pad : lbl_82619AF0) {
+    for (const rage::ioPad& pad : g_ioPads) {
         if (!m_isPlaying) {
             break;
         }
@@ -410,8 +369,7 @@ pongBinkMovie::~pongBinkMovie() {
     g_isMovieOpen = false;
     pongBinkMovie::Unload();
     if (g_pBinkPlayer != nullptr) {
-        binkPlayer_Destruct(g_pBinkPlayer);
-        ::operator delete(g_pBinkPlayer);
+        delete g_pBinkPlayer;
         g_pBinkPlayer = nullptr;
     }
     delete m_pViewport;
@@ -425,9 +383,9 @@ void pongBinkMovie::Load() {
         return;
     }
     if (g_pBinkPlayer != nullptr) {
-        binkPlayer_Open(g_pBinkPlayer, m_pFile, kBinkOpenFlags, kBinkBufferSize);
+        g_pBinkPlayer->Open(m_pFile, kBinkOpenFlags, kBinkBufferSize);
     } else {
-        g_pBinkPlayer = binkPlayer_Construct(::operator new(sizeof(binkPlayer)), m_pFile, kBinkOpenFlags);
+        g_pBinkPlayer = new binkPlayer(m_pFile, kBinkOpenFlags);
     }
 
     const int32_t volume = static_cast<int32_t>(m_volume * kBinkVolumeScale);
@@ -461,7 +419,7 @@ void pongBinkMovie::Unload() {
 void pongBinkMovie::Stop() {
     if (binkPlayer* const player = g_pBinkPlayer) {
         player->m_isPlaying = false;
-        player->m_unk018 = 0;
+        player->m_frameBuffers.FrameNum = 0;
         if (player->m_pBink != nullptr) {
             BinkClose(player->m_pBink);
             player->m_pBink = nullptr;
@@ -474,7 +432,7 @@ void pongBinkMovie::Update() {
     if (!m_isSkippable) {
         return;
     }
-    for (const PadView& pad : lbl_82619AF0) {
+    for (const rage::ioPad& pad : g_ioPads) {
         if (!IsPlaying()) {
             break;
         }
@@ -583,7 +541,7 @@ void pongBinkMovie::DrawFrame() {
     if (m_pViewport != nullptr) {
         grcViewport_Apply();
     }
-    binkPlayer_Draw(g_pBinkPlayer);
+    g_pBinkPlayer->Draw();
     g_pHudOverlay = previousViewport;
     if (previousViewport != nullptr) {
         grcViewport_Apply();

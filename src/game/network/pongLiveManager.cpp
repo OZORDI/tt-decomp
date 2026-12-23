@@ -113,8 +113,6 @@ LocalGamer* GetLocalGamers(void* manager) {
 
 // ── leaderboard reads ───────────────────────────────────────────────────────
 
-using live::LeaderboardReader;
-
 /** Leaderboard reads of the manager, an array at +0x1D9F0. */
 enum StatsRead {
     kReadSkillA,
@@ -138,6 +136,11 @@ enum StatsReadMode : int32_t {
     kTournamentStats = 2,
 };
 
+/** The original has a rage::rlConcreteStatsView here; its sizes are not known yet. */
+struct StatsReadView : rage::rlStatsView {
+    uint8_t m_unk1C[4];
+};
+
 /**
  * Reads row `rowIndex` of a leaderboard and returns the index of the local
  * gamer it belongs to, or -1. `isSet` tells whether the gamer has an entry.
@@ -145,20 +148,20 @@ enum StatsReadMode : int32_t {
 template <int Count>
 int ReadLocalGamerRow(void* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
                       bool* isSet) {
-    const LeaderboardReader& reader = (&FieldAt<LeaderboardReader>(manager, 0x1D9F0))[read];
-    if (rowIndex >= reader.GetRowCount()) {
+    const rage::rlStatsView& view = (&FieldAt<StatsReadView>(manager, 0x1D9F0))[read];
+    if (rowIndex >= view.GetRowCount()) {
         return -1;
     }
-    *isSet = reader.IsRowSet(rowIndex);
+    *isSet = view.IsRowSet(rowIndex);
     if (*isSet) {
-        reader.ReadRow(rowIndex, row);
+        view.ReadRow(rowIndex, live::AsSchema(row));
     }
-    live::RowGamer rowGamer;
-    reader.ReadRowGamer(rowIndex, &rowGamer);
+    netGamerId rowGamer;
+    view.ReadGamer(rowIndex, &rowGamer);
 
     const LocalGamer* gamers = GetLocalGamers(manager);
     for (int i = 0; i < kLocalGamerCount; ++i) {
-        if (gamers[i].m_xuid == rowGamer.m_xuid) {
+        if (gamers[i].m_xuid == rowGamer.m_id) {
             return i;
         }
     }

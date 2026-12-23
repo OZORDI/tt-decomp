@@ -49,3 +49,9 @@ void grcVertex(float x, float y, float z, float normalX, float normalY, float no
     }
     ++state.m_vertexCount;
 }
+
+/** grcVertex3 @ 0x82379748 | size: 0xA8 */
+void grcVertex3(const float* position) {
+    grcVertex(position[0], position[1], position[2], g_grcImmediate.m_normalX, g_grcImmediate.m_normalY,
+              g_grcImmediate.m_normalZ, g_grcImmediateColor, g_grcImmediate.m_u, g_grcImmediate.m_v);
+}

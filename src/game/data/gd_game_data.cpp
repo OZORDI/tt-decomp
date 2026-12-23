@@ -213,7 +213,7 @@ void gdGameData::Reset() {
     m_bCanResume = false;
     m_gamePaceStart = 5;
     m_maxGamePaceDelta = 0.1f;
-    m_unk124 = 5;
+    m_rallyThreshold = 5;
     m_trainingType = 0;
     m_unk159 = false;
     m_gamePaceNetworkBias = -0.6f;
