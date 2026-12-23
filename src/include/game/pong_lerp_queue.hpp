@@ -338,7 +338,3 @@ bool pongLerpPoint_FindNeighborIndices(pongLerpPointRing* ring, float time, int3
 void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point);  // @ 0x821CF298
 void pongLerpPoint_RemoveAt(pongLerpPointRing* ring, int32_t index);           // @ 0x821CE910
 void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point);  // @ 0x821CE780
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
-                                      const pcrSwingSet* clip,
-                                      const pongLerpEntry* snapshot, float delay,
-                                      float compareLeft, float compareRight);  // @ 0x820D8898

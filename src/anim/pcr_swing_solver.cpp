@@ -23,6 +23,7 @@
 
 #include <cmath>
 #include <initializer_list>
+#include <utility>
 
 using namespace pongGuest;
 
@@ -51,8 +52,6 @@ float    g_overTableMinX = -1.5f;          // @ 0x825C9C80
 float    g_overTableMaxXBackhand = 1.5f;   // @ 0x825C9C8C
 float    g_inputScoreLimit = 2.7f;         // @ 0x825C9CBC
 
-extern "C" void pongPlayer_8B90_fw(pongPlayer* self, void* srcTransform,
-                                   vec3* outLower, vec3* outUpper);         // @ 0x820D8B90
 extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix);      // @ 0x820DC070
 extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta);  // @ 0x820E8740
@@ -808,8 +807,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
 
     alignas(16) vec3 areaLower = {};
     alignas(16) vec3 areaUpper = {};
-    pongPlayer_8B90_fw(reinterpret_cast<pongPlayer*>(this), const_cast<vec3*>(toCreature),
-                       &areaLower, &areaUpper);
+    GetPlayerArea(toCreature, &areaLower, &areaUpper);
     if (set->LeavesArea(&areaLower, &areaUpper))
         return false;
 
@@ -844,8 +842,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
         candidate.Clear();
         if (set->m_space->FindForPoint(&position, &candidate, &distanceSquared,
                                        &areaLower, &areaUpper, set->IsNotOverTable())) {
-            pongLerpQueue_ProcessLargeUpdate(reinterpret_cast<pongPlayer*>(this), &candidate, set,
-                                             &samples[0], strength, distanceSquared, limit);
+            FinishPlan(&candidate, set, &samples[0], strength, distanceSquared, limit);
             if (isAcceptable()) {
                 plan->CopyFrom(candidate);
                 found = true;
@@ -869,8 +866,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
                                            &areaLower, &areaUpper, avoidTable))
                 continue;  // the original keeps the previous end of the step here
 
-            pongLerpQueue_ProcessLargeUpdate(reinterpret_cast<pongPlayer*>(this), &candidate, set,
-                                             &samples[i + 1], strength, distanceSquared, limit);
+            FinishPlan(&candidate, set, &samples[i + 1], strength, distanceSquared, limit);
             if ((!plan->HasSnapshot() || candidate.IsBetterThan(plan)) && isAcceptable()) {
                 plan->CopyFrom(candidate);
                 found = true;
@@ -880,6 +876,74 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
     }
 
     return found;
+}
+
+/**
+ * pcrSwingSolver::FinishPlan @ 0x820D8898 | size: 0x2F8
+ *
+ * The contact is laid on the time of the sample; `strength` seconds before the
+ * swing that this takes are left over. A plan whose locomotion is not ready is
+ * laid again so that the blend out starts ten frames before the end.
+ */
+void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const pongLerpEntry* sample,
+                                float strength, float distanceSquared, float limit) const {
+    const auto frameOf = [](float seconds) {
+        return static_cast<int32_t>(__builtin_fmaf(seconds, kFrameRate, 1.0f));
+    };
+    const auto clipFrames = [&] { return frameOf(set->m_swings.m_data[0]->m_clip->m_duration); };
+    const auto setTimes = [&](int32_t blendOutFrame) {
+        const int16_t contactFrame = static_cast<int16_t>(set->m_contactFrame);
+        const int32_t start = contactFrame - pongLerpQueue_CalculateFrameOffset(set);
+        plan->m_anticipationFrame = static_cast<int16_t>(set->m_anticipationFrame);
+        plan->m_contactFrame = contactFrame;
+        plan->m_blendOutFrame = static_cast<int16_t>(blendOutFrame);
+        plan->m_blendEndFrame = static_cast<int16_t>(clipFrames() + set->m_blendEndFrameDelta - 1);
+        plan->m_unk12C = strength;
+
+        const float timeLeft = plan->m_snapshot.m_time - MatchTime();
+        plan->m_timeUntilStart = -__builtin_fmaf(static_cast<float>(start), kFrameTime, -timeLeft) - strength;
+    };
+
+    plan->m_snapshot.CopyFrom(*sample);
+    plan->m_contactPosition = sample->m_position;
+    setTimes(static_cast<int32_t>(set->m_blendOutFrameDelta) + clipFrames() - 1);
+
+    pongLerpQueue_UpdateFlags(plan, IsInputScoreLow(m_playerIndex) ? set->m_maxStartToContactTime
+                                                                   : set->m_farMaxStartToContactTime);
+    plan->m_hitZone = static_cast<uint8_t>(set->m_hitZone);
+    if (distanceSquared < limit)
+        plan->m_flags |= SwingPlan::kUnk01;
+    else
+        plan->m_flags &= ~SwingPlan::kUnk01;
+    plan->m_score = distanceSquared;
+
+    if (pongPlayer_IsLocoStateReady(plan) || set->m_entryPose == 1) {
+        plan->m_entryPose = static_cast<uint8_t>(set->m_entryPose);
+        return;
+    }
+    setTimes(frameOf(plan->m_clips.m_clips[0]->m_duration) - 10);
+    plan->m_entryPose = 1;
+}
+
+/**
+ * pcrSwingSolver::GetPlayerArea @ 0x820D8B90 | size: 0x174
+ *
+ * The corners change places if the matrix turns the first beyond the second.
+ */
+void pcrSwingSolver::GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3* outUpper) const {
+    *outLower = {};
+    *outUpper = {};
+    g_pGameData->GetPlayerArea(m_playerIndex, &outLower->x, &outUpper->x);
+
+    for (vec3* point : { outLower, outUpper }) {
+        const float x = point->x, y = point->y, z = point->z;
+        const vec3* const m = toCreature;
+        point->x = __builtin_fmaf(m[0].x, x, __builtin_fmaf(z, m[2].x, y * m[1].x)) + m[3].x;
+        point->y = __builtin_fmaf(m[2].y, z, __builtin_fmaf(m[0].y, x, m[1].y * y)) + m[3].y;
+        point->z = __builtin_fmaf(z, m[2].z, __builtin_fmaf(x, m[0].z, y * m[1].z)) + m[3].z;
+    }
+    if (outLower->x > outUpper->x || outLower->z > outUpper->z)
+        std::swap(*outLower, *outUpper);
 }
 
 /** TransformPointInPlace @ 0x820D7DE0 | size: 0x84 (was util_7DE0) */

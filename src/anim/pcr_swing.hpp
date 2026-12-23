@@ -392,6 +392,11 @@ struct pcrSwingSolver : rage::datBase {
     /** The place of the creature is passed too but not read. */
     bool PlanWithSet(const pcrSwingSet* set, float strength, const vec3* toCreature,
                      const vec3* creature, SwingPlan* plan);                     // @ 0x820D83C8
+    /** Gives a blend its times, the ball sample it is for and its rating. @ 0x820D8898 */
+    void FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const pongLerpEntry* sample, float strength,
+                    float distanceSquared, float limit) const;
+    /** The part of the court where the player may stand, seen from the creature. @ 0x820D8B90 */
+    void GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3* outUpper) const;
     void FudgeBall();                                     // @ 0x820D95E0, pong_ball_predict.cpp
     int  CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSamples,
                         int capacity);                                     // @ 0x820D8D08
