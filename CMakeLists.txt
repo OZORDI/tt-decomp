@@ -237,6 +237,8 @@ set(SOURCES
     src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
+    src/game/data/gd_asset_data.cpp
+    src/game/data/gd_net_data.cpp
     src/game/data/gd_options_data.cpp
     src/game/data/gd_save_values.cpp
     src/game/data/gd_ladder.cpp

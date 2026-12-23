@@ -5,6 +5,7 @@
 
 #include "pong_loading.hpp"
 
+#include "game/data/gd_net_data.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/cutscene/pong_cutscene.hpp"
 #include "game/cutscene/cutscene_manager.hpp"
@@ -30,7 +31,6 @@ extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* lbl_82606688;                      // @ 0x82606688  fxAmbientMgr
 extern void* g_pAmbientMgr;                     // @ 0x8260668C
-extern void* lbl_8271A7D4;                      // @ 0x8271A7D4  the net data of the tables, "tune/tables/net.xml"
 extern pongCutSceneManager* g_pCutSceneManager; // @ 0x8271A824
 extern int32_t lbl_825C9198[];                  // @ 0x825C9198  bones of the shadow of the first player
 extern int32_t lbl_825C9260[];                  // @ 0x825C9260  the same for the second player
@@ -52,7 +52,6 @@ bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character
 extern void pg_0800_g(void* levelManager, int level, bool unk1);    // @ 0x82240800  loads a level and waits for it
 extern void ke_E630(void* ambientManager);      // @ 0x8237E630  loads the bystanders
 extern void pg_EAF8_g(void* ambientManager);    // @ 0x8237EAF8
-extern void game_0410(void* netDataManager);    // @ 0x821F0410  finds the net data of the level's table
 extern void phBoundCapsule_A1F8_p46(void* lightShaftManager, int level);    // @ 0x8237A1F8  collects the light shafts of a level
 extern void fxAmbientMgr_D450_p46(void* ambientEffects, int level);         // @ 0x8237D450
 
@@ -224,7 +223,7 @@ void pongLoadingContext::PrepareLevel() {
         pongCSAction* const scene = g_pCutSceneManager->m_ppScenes[i];
         scene->SelectAnimations();
     }
-    game_0410(lbl_8271A7D4);
+    g_pNetDataMgr->SelectNet();
     phBoundCapsule_A1F8_p46(g_pLightShaftMgr, g_pGameData->m_level);
     fxAmbientMgr_D450_p46(lbl_82606688, g_pGameData->m_level);
     lbl_825C9198[0] = -1;
