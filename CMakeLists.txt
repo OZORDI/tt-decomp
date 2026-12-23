@@ -255,6 +255,7 @@ set(SOURCES
     src/game/network/msg_xact_cue.cpp
     src/game/network/msg_xact_engine.cpp
     src/game/network/msg_xact_prepare.cpp
+    src/game/network/msg_xact_selector.cpp
     src/game/network/msg_xact_sound.cpp
     src/game/network/msg_xact_transition.cpp
     src/game/network/msg_xact_wave.cpp

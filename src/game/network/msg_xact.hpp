@@ -39,17 +39,7 @@ int32_t  RtlEnterCriticalSection_A158_h(void* engine, void* bank, uint16_t cueIn
 void     atSingleton_0128_wrh(void* soundBank, void* waveBank);   // @ 0x82450128  forget a wave bank
 extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
 void     thunk_rage_free(void* memory);                           // @ 0x820C0120  operator delete
-void     atSingleton_27C0(void* scheduledEvent);                  // @ 0x824527C0  cancel
-void     atSingleton_28A8_g_28A8_1(void* scheduledEvent);         // @ 0x824528A8  schedule again
 int32_t  game_A758_h(void* scheduledEvent);                       // @ 0x8245A758
-int32_t  RtlEnterCriticalSection_B540_2h(void* transitionTable, uint16_t fromEntry, uint16_t toEntry,
-                                         void* transitionData);   // @ 0x8245B540
-int32_t  msgMsgSink_B1F0_w(void* selector);                       // @ 0x8245B1F0  choose an entry
-int32_t  atSingleton_B0E8_sp(void* selector, void* soundBank,
-                             const void* waveBank);               // @ 0x8245B0E8
-uint32_t atSingleton_1FD0_p42(const void* waveEntry, void* reference);  // @ 0x82451FD0  samples in wave
-uint32_t msgMsgSink_20F0(const void* waveEntry, void* reference);  // @ 0x824520F0  samples in loop
-int32_t  msgMsgSink_1C40_wrh(const void* waveEntry, void* waveBuffer);  // @ 0x82451C40  set up loops
 int32_t  msgMsgSink_9110_w(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 void*    msgMsgSink_D3E8_v12(void* memory, void* engine, void* wave, void* eventData, int32_t argument,
                              int32_t unk38);                      // @ 0x8245D3E8  constructor of a play event
@@ -258,7 +248,8 @@ struct NameEntry {
 // 24 bits an offset whose meaning depends on it.
 struct EventData {
     uint32_t m_header;     // +0x00
-    uint8_t  m_unk04[3];
+    uint16_t m_randomDelay;  // +0x04  ms, at most this much is added to the time
+    uint8_t  m_unk06;      // +0x06
     uint32_t m_marker;     // +0x07
     uint16_t m_repeatCount;     // +0x0B
     uint16_t m_repeatInterval;  // +0x0D
@@ -350,7 +341,8 @@ struct Engine {
     ListNode                        m_cues;            // +0x1C  linked through Cue::m_link
     int32_t                         m_updateInterval;  // +0x28  ms
     ListNode                        m_soundBanks;      // +0x2C  linked through SoundBank::m_link
-    uint8_t                         m_unk38[0x14];
+    ListNode                        m_waveBanks;       // +0x38  linked through WaveBank::m_link
+    uint8_t                         m_unk44[8];
     ListNode                        m_releasedWaves;   // +0x4C  waves that a track no longer uses
     uint8_t                         m_unk58[0x24];
     GuestPtr<struct GlobalSettings> m_pSettings;       // +0x7C
@@ -375,6 +367,8 @@ struct Engine {
     void SetCueInstanceCount(struct SoundBank* bank, uint16_t cueIndex, int32_t count);  // @ 0x82448E88
     void DetachWaveBank(void* waveBank);                               // @ 0x824489F8
     int32_t Random(int32_t minimum, int32_t maximum);                  // @ 0x82447CE0
+    uint32_t RandomUnsigned(uint32_t minimum, uint32_t maximum);       // @ 0x82447C78
+    struct WaveBank* FindWaveBank(const char* name);                   // @ 0x82448950
     uint16_t* GetRpcData(uint32_t offset);                             // @ 0x82448D90
     void ReleaseWave(struct Wave* wave);                               // @ 0x82449B30
 };

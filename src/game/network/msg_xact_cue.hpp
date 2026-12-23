@@ -106,7 +106,7 @@ RpcInstance* CreateRpcArray(uint8_t count);
 // Sound::m_waiting while it waits for m_pReference.
 struct ScheduledEvent {
     ListNode                 m_link;         // +0x00  slot 0x04: Fire
-    uint32_t                 m_unk0C;        // +0x0C
+    GuestPtr<Engine>         m_pEngine;      // +0x0C
     GuestPtr<EventData>      m_pData;        // +0x10
     int32_t                  m_time;         // +0x14
     int32_t                  m_unk18;        // +0x18  a time as well
@@ -117,6 +117,8 @@ struct ScheduledEvent {
     GuestPtr<Wave>           m_pWave;        // +0x2C
 
     int32_t GetTimeOffset() const;           // @ 0x82452880
+    void Cancel();                           // @ 0x824527C0
+    void Schedule();                         // @ 0x824528A8
 };
 static_assert(sizeof(ScheduledEvent) == 0x30, "ScheduledEvent is overlaid on guest memory");
 constexpr uint8_t kEventScheduled = 0x20;  // in ScheduledEvent::m_flags
@@ -216,6 +218,7 @@ struct Sound {
     uint32_t GetRpcOffset(uint8_t index);                // @ 0x824540C8
     uint32_t GetTrackRpcOffset(uint8_t trackIndex, uint8_t index);  // @ 0x824548C8
     void AddWaiting(ScheduledEvent* event);              // @ 0x82454698
+    void AddScheduled(ScheduledEvent* event);            // @ 0x824545D8
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
     int32_t  GetLoopEndTime();                           // @ 0x82454228
@@ -361,17 +364,50 @@ struct VariationRange {
     int32_t  m_stayInRange;  // +0x0C
 };
 
+// How a VariationSelector chooses. The names follow what the code does.
+enum SelectionMode : uint32_t {
+    kSelectInOrder           = 0,
+    kSelectInOrderFromRandom = 1,  // the first one at random
+    kSelectRandom            = 2,
+    kSelectRandomNoRepeat    = 3,
+    kSelectShuffled          = 4,
+};
+
+struct VariationTableHeader {
+    uint32_t m_flags;      // +0x00  bits 0..15 number of entries, 16..18 SelectionMode, 19..21 layout of the entries
+    uint16_t m_lastEntry;  // +0x04  changes while the game runs
+    uint16_t m_variable;   // +0x06
+
+    uint32_t Mode() const { return (m_flags >> 16) & 7; }
+    uint32_t Layout() const { return (m_flags >> 19) & 7; }
+};
+
 // Reads the variation table of a cue, 0x10 bytes.
 struct VariationSelector {
     uint32_t         m_vtable;       // +0x00
     GuestPtr<Engine> m_pEngine;      // +0x04
     GuestPtr<void>   m_pTable;       // +0x08  VariationTableHeader, then the entries
-    int32_t          m_totalWeight;  // +0x0C
+    uint32_t         m_totalWeight;  // +0x0C
 
     VariationSelector* Construct(Engine* engine, void* table);  // @ 0x8245B110
     Result Select(uint32_t* soundOffset);                       // @ 0x8245B3E0
     bool   EntryMatches(uint16_t index, float value);           // @ 0x8245AC18
     Result SelectByValue(float value, uint16_t* index, uint32_t* soundOffset);  // @ 0x8245AAC8
+
+    uint16_t ChooseEntry();                                     // @ 0x8245B1F0
+    uint16_t ChooseByWeight();                                  // @ 0x8245AE48
+    void   Shuffle();                                           // @ 0x8245AF28
+
+    bool   UsesWaveBank(SoundBank* soundBank, const WaveBank* bank);       // @ 0x8245B0E8
+    bool   WavesUseWaveBank(SoundBank* soundBank, const WaveBank* bank);   // @ 0x8245AC70
+    bool   SoundsUseWaveBank(SoundBank* soundBank, const WaveBank* bank);  // @ 0x8245AD10
+    bool   RangesUseWaveBank(SoundBank* soundBank, const WaveBank* bank);  // @ 0x8245ADB0
+    bool   SoundUsesWaveBank(SoundBank* soundBank, const WaveBank* bank, uint32_t soundOffset);  // @ 0x8245A8D0
+    bool   ChoicesUseWaveBank(const void* choices, SoundBank* soundBank, const WaveBank* bank);  // @ 0x8245A838
+
+    const VariationTableHeader* GetHeader() const { return static_cast<const VariationTableHeader*>(m_pTable.Get()); }
+    uint8_t* GetEntries() const { return static_cast<uint8_t*>(m_pTable.Get()) + sizeof(VariationTableHeader); }
+    uint32_t GetCount() const { return GetHeader()->m_flags & 0xFFFF; }
 
     // Entries of the table used by transition cues.
     const VariationRange* Ranges() const {
@@ -386,10 +422,13 @@ struct TransitionTable {
     uint16_t       m_rowCount;  // +0x08
 
     TransitionTable* Construct(void* data, uint16_t rowCount);  // @ 0x8245B450
+    Result GetTransition(uint16_t from, uint16_t to, GuestPtr<struct TransitionData>* result);  // @ 0x8245B540
+    struct TransitionData* FindTransition(uint16_t from, uint16_t to);  // @ 0x8245B4B8
 };
 
 TransitionTable* DeleteTransitionTable(TransitionTable* table, uint32_t flags);  // @ 0x8245B468
 
+#pragma pack(push, 1)
 struct TransitionData {
     uint32_t m_soundOffset;    // +0x00  sound played in between, -1 for none
     uint32_t m_minMarker;      // +0x04
@@ -405,6 +444,8 @@ struct TransitionData {
     uint32_t LeaveMode() const { return (m_flags >> 5) & 7; }
     uint32_t EnterMode() const { return (m_flags >> 8) & 7; }
 };
+#pragma pack(pop)
+static_assert(sizeof(TransitionData) == 0x1A, "TransitionData is read from sound bank files");
 
 // When the current sound may be left, TransitionData::LeaveMode.
 enum LeaveMode : uint32_t {

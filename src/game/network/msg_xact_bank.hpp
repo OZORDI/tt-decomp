@@ -60,6 +60,8 @@ struct Wave {
     Result PrepareSingle(EventData* event, int32_t startTime);  // @ 0x82458AE0
     Result Stop(int32_t immediate);                       // @ 0x82459760
     int32_t CancelEvents();                               // @ 0x82458C28
+    void   RemoveEventLink(const ScheduledEvent* event);  // @ 0x82459850
+    void   StopWhenFinished();                            // @ 0x82458CE8
 
     Result Play();                                        // @ 0x82459048
     void   Update();                                      // @ 0x824598F8
@@ -103,6 +105,11 @@ struct WaveEntry {
     uint32_t GetLoopEnd() const;                          // @ 0x82451D80
     int32_t  SamplesToMs(uint32_t samples) const;         // @ 0x82451DE8
     uint32_t GetPlayLength() const { return m_playLength; }  // @ 0x8215D6A8
+    uint32_t GetBytesPerSample() const;                   // all channels together
+    uint32_t GetSampleCount() const;                      // @ 0x82451FD0
+    uint32_t GetLoopEndSample() const;                    // @ 0x82451ED8
+    uint32_t GetLoopSampleCount() const;           // @ 0x824520F0
+    Result   GetLoops(struct WaveBuffer* buffer) const;   // @ 0x82451C40
 };
 static_assert(sizeof(WaveEntry) == 0x28, "WaveEntry is read from wave bank files");
 
@@ -119,10 +126,18 @@ static_assert(sizeof(WaveReference) == 0x30, "WaveReference is overlaid on guest
 // Memory for one wave, or one piece of a streamed wave. 0x8C bytes. The first
 // 0x58 bytes are handed to the audio renderer.
 struct WaveBuffer {
+    struct Loop {
+        uint32_t m_start;   // +0x00  as in WaveEntry
+        uint32_t m_length;  // +0x04  XMA: the end
+        uint8_t  m_unk08;   // +0x08  XMA only
+        uint8_t  m_unk09;   // +0x09  XMA only, 1 to 4
+        uint8_t  m_unk0A[2];
+    };
+
     uint32_t        m_unk00;           // +0x00
     uint32_t        m_byteCount;       // +0x04
     uint32_t        m_unk08;           // +0x08  the flag passed to Allocate
-    uint8_t         m_unk0C[0x48];
+    Loop            m_loops[6];        // +0x0C  one for PCM; XMA has more
     uint32_t        m_pDataField;      // +0x54  address of m_unk80
     uint8_t         m_unk58[8];
     uint32_t        m_fileOffset;      // +0x60
@@ -159,6 +174,7 @@ LoopBuffer* DeleteLoopBufferFromRef(void* reference, uint32_t flags);      // @ 
 
 enum WaveBankSlot : uint32_t {
     kSlotGetWaveEntry  = 0x10,
+    kSlotGetWaveBankName = 0x14,
     kSlotGetWaveCount  = 0x18,
     kSlotReadWaveData  = 0x38,
     kSlotGetSectorSize = 0x40,
@@ -263,6 +279,7 @@ enum SoundBankSlot : uint32_t {
     kSlotGetCueHashTable   = 0x44,
     kSlotGetCueData        = 0x48,
     kSlotGetCueNameEntry   = 0x4C,
+    kSlotGetWaveBankNames  = 0x50,  // 64 characters each
 };
 
 struct SoundBank {
@@ -290,6 +307,7 @@ struct SoundBank {
     Result   GetState(uint32_t* isInUse);                                 // @ 0x8244FEE8
 
     // ── engine side ──
+    WaveBank* GetWaveBank(uint8_t index);                                 // @ 0x82450090
     void AddCueInstance(uint16_t cueIndex);                               // @ 0x82450388
     void RemoveCueInstance(uint16_t cueIndex);                            // @ 0x824503B8
     EventData* FindMarker(uint32_t soundOffset, bool takeFirst, uint16_t repeatIndex,

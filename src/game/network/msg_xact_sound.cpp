@@ -349,7 +349,7 @@ void Sound::Update() {
             continue;
         }
         if (game_A758_h(event) == 0) {
-            atSingleton_27C0(event);
+            event->Cancel();
             continue;
         }
         event->m_pWave->m_pTrack->m_pPendingEvent = static_cast<NextWaveEvent*>(event);
@@ -358,7 +358,7 @@ void Sound::Update() {
         ListNode* cancelled = link->m_pNext;
         while (cancelled != &m_scheduled) {
             ListNode* following = cancelled->m_pNext;
-            atSingleton_27C0(cancelled);
+            reinterpret_cast<ScheduledEvent*>(cancelled)->Cancel();
             cancelled = following;
         }
     }
@@ -379,7 +379,7 @@ void Sound::Update() {
         }
         if (m_pEngine->m_time - startTime >= event->GetTimeOffset()) {
             event->m_link.Unlink();
-            atSingleton_28A8_g_28A8_1(event);
+            event->Schedule();
         }
     }
 }
@@ -1032,7 +1032,7 @@ Result Wave::Play() {
     for (uint8_t i = 0; i < m_eventCount; ++i) {
         ScheduledEvent* event = m_pEvents[i];
         if ((event->m_pData->m_header & 0x20000000) != 0) {
-            atSingleton_28A8_g_28A8_1(event);
+            event->Schedule();
         } else {
             m_pTrack->m_pSound->AddWaiting(event);
         }

@@ -26,7 +26,21 @@ constexpr uint32_t kWaveEventSize      = 0x48;
 constexpr uint32_t kSlotRpcApply         = 0x00;
 constexpr uint32_t kSlotSoundGetRpcTable = 0x10;
 constexpr uint32_t kSlotSettingsGetRpc   = 0x0C;
-constexpr uint32_t kSlotEventPrepare     = 0x08;
+constexpr uint32_t kSlotEventFire         = 0x04;
+constexpr uint32_t kSlotEventPrepare      = 0x08;
+constexpr uint32_t kSlotEventGetDuration  = 0x0C;
+constexpr uint32_t kSlotEventSetScheduled = 0x10;
+
+constexpr int32_t kNoEndTime = 0x7FFFFFFF;
+
+// In ScheduledEvent::m_flags. What sets the last two was not established.
+constexpr uint8_t kEventInWaveList = 0x08;  // it has an entry in Wave::m_eventLinks
+constexpr uint8_t kEventEndedEarly = 0x40;  // m_unk18 is used instead of m_endTime
+constexpr uint8_t kEventCounted    = 0x80;  // it is counted in Wave::m_unk2D
+
+// In EventData::m_header: what the time is counted from. Without either, it is the end of the reference.
+constexpr uint32_t kEventFromWaveStart      = 0x20000000;
+constexpr uint32_t kEventFromReferenceStart = 0x40000000;
 
 // Variables with these numbers hold a time that is measured for each wave.
 constexpr uint16_t kVariableAttackTime  = 1;
@@ -229,6 +243,63 @@ void Sound::AddWaiting(ScheduledEvent* event) {
     event->m_link.InsertBefore(&m_waiting);
 }
 
+/** Sound::AddScheduled @ 0x824545D8 | size: 0xBC — or fires the event at once when its time has come. */
+void Sound::AddScheduled(ScheduledEvent* event) {
+    CallSlot(event, kSlotEventSetScheduled, 1);
+    if (event->m_time <= m_pEngine->m_time) {
+        CallSlot(event, kSlotEventFire);
+        return;
+    }
+    ListNode* position = m_scheduled.m_pNext;
+    while (position != &m_scheduled && reinterpret_cast<const ScheduledEvent*>(position)->m_time <= event->m_time) {
+        position = position->m_pNext;
+    }
+    event->m_link.InsertBefore(position);
+}
+
+/** ScheduledEvent::Cancel @ 0x824527C0 | size: 0xC0 */
+void ScheduledEvent::Cancel() {
+    m_link.Unlink();
+    CallSlot(this, kSlotEventSetScheduled, 0);
+    if ((m_flags & kEventInWaveList) != 0) {
+        m_pWave->RemoveEventLink(this);
+        return;
+    }
+    if ((m_flags & kEventCounted) != 0) {
+        m_pWave->m_unk2D--;
+    }
+    m_pWave->m_activeEvents--;
+    m_pWave->StopWhenFinished();
+}
+
+/**
+ * ScheduledEvent::Schedule @ 0x824528A8 | size: 0x184
+ * Works out when the event happens, from the start of its wave or from the event that it refers to.
+ */
+void ScheduledEvent::Schedule() {
+    const uint32_t header = m_pData->m_header;
+    if ((header & kEventFromWaveStart) != 0) {
+        const auto start = (m_flags & kEventInWaveList) != 0 ? static_cast<int32_t>(GetTickCountMs())
+                                                             : m_pWave->m_playTick;
+        m_time = GetTimeOffset() - m_unk20 + start;
+    } else {
+        int32_t start = m_pReference->m_endTime;
+        if ((header & kEventFromReferenceStart) != 0) {
+            start = m_pReference->m_time;
+        } else if ((m_pReference->m_flags & kEventEndedEarly) != 0) {
+            start = m_pReference->m_unk18;
+        }
+        m_time = start - m_unk20 + GetTimeOffset();
+    }
+    m_unk20 = 0;
+    if (m_pData->m_randomDelay != 0) {
+        m_time += static_cast<int32_t>(m_pEngine->RandomUnsigned(0, m_pData->m_randomDelay));
+    }
+    const int32_t duration = CallSlot<int32_t>(this, kSlotEventGetDuration);
+    m_endTime = duration == kNoEndTime ? kNoEndTime : m_time + duration;
+    m_pWave->m_pTrack->m_pSound->AddScheduled(this);
+}
+
 /** Wave::Construct @ 0x82458EB0 | size: 0x64. The original has a fourth parameter that it does not use. */
 Wave* Wave::Construct(Engine* engine, Track* track) {
     InitListNode(m_link, kVtableWave);
@@ -282,15 +353,33 @@ int32_t Wave::CancelEvents() {
     for (uint8_t i = 0; i < m_eventCount; ++i) {
         ScheduledEvent* event = m_pEvents[i];
         if ((event->m_flags & kEventScheduled) != 0) {
-            atSingleton_27C0(event);
+            event->Cancel();
             ++count;
         }
     }
     // Cancelling an event takes it off this list.
     while (m_eventLinks.IsLinked()) {
-        atSingleton_27C0(reinterpret_cast<WaveEventLink*>(m_eventLinks.m_pNext.Get())->m_pEvent);
+        reinterpret_cast<WaveEventLink*>(m_eventLinks.m_pNext.Get())->m_pEvent->Cancel();
     }
     return count;
+}
+
+/** Wave::RemoveEventLink @ 0x82459850 | size: 0x50 */
+void Wave::RemoveEventLink(const ScheduledEvent* event) {
+    for (ListNode* link = m_eventLinks.m_pNext; link != &m_eventLinks; link = link->m_pNext) {
+        if (reinterpret_cast<const WaveEventLink*>(link)->m_pEvent == event) {
+            link->Unlink();
+            return;
+        }
+    }
+}
+
+/** Wave::StopWhenFinished @ 0x82458CE8 | size: 0x40 */
+void Wave::StopWhenFinished() {
+    if (m_activeEvents == 0 && m_unk2D == 0 && m_eventLinks.m_pNext == &m_eventLinks &&
+        m_eventLinks.m_pPrev == &m_eventLinks) {
+        m_state = kPlaybackStopped;
+    }
 }
 
 /**
