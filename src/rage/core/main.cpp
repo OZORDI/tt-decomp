@@ -14,8 +14,8 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
 #include "globals.h"
+#include "graphics/grc_setup.hpp"
 #include "rage/archives.hpp"
-#include "rage/dirty_disc.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/fiPackfile.hpp"
@@ -90,18 +90,6 @@ void gameOptions_GetScreenSize(uint32_t* width, uint32_t* height) {
 
 static const char s_discAssetFolder[] = "D:\\assets";               // @ 0x82027408
 static const char s_devkitAssetFolder[] = "T:\\pong\\assets";       // @ 0x82027414
-
-/** Draws the message about a disc that cannot be read (0x1D8 bytes, vtable @ 0x82034A68). */
-struct grcDirtyDisc : fiDirtyDisc {
-    ~grcDirtyDisc() override;
-    void Draw() override;                   // TODO: @ 0x82150F70 and others, graphics code
-    void Begin() override;
-
-    const char* m_assetFolder;              // +0x04
-    alignas(8) uint8_t m_setup[0x1D0];      // +0x08  grcSetup, constructor 0x8215CB60
-};
-/** new grcDirtyDisc, which is inlined in the original. */
-grcDirtyDisc* grcDirtyDisc_Create();
 
 /** Settings of the shell (0x30 bytes). */
 struct GameShellParams {
@@ -187,9 +175,9 @@ static void* GetRunningRenderThread() {
 
 /** main @ 0x820C0378 | size: 0x7C8 */
 static int GameMain() {
-    grcDirtyDisc* const dirtyDisc = grcDirtyDisc_Create();
+    grcDirtyDisc* const dirtyDisc = new grcDirtyDisc;
     g_dirtyDisc = dirtyDisc;
-    dirtyDisc->m_assetFolder = IsStartedFromDisc() ? s_discAssetFolder : s_devkitAssetFolder;
+    dirtyDisc->m_pAssetPath = IsStartedFromDisc() ? s_discAssetFolder : s_devkitAssetFolder;
     SetupDirtyDisc();
     g_maxMounts = 20;
     g_packfileOpenFileCount = 100;
