@@ -20,7 +20,6 @@
 using namespace pongGuest;
 
 extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
-extern void* g_pPhLevel;               // @ 0x826065E4  the physics level
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  type descriptor of rage::phBoundComposite
 
@@ -58,5 +57,5 @@ void game_56B0(void* creaturePtr) {
     const float previousRadius = FieldAt<float>(bound, 0x08);
     void* const composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     FieldAt<float>(composite, 0x08) = kRadiusForEmotes;
-    static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
+    rage::phLevel_Current()->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
 }

@@ -285,10 +285,9 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             playerLights = pongPlayer_GetLights(static_cast<pongPlayer*>(GetPlayer(i)));
             Mirror(playerLights);
             grcState_SetLightingGroup(playerLights);
-            auto* const pRenderable = reinterpret_cast<pongRenderable*>(&pCreature->m_update);
-            pRenderable->Draw(0);
-            pRenderable->Draw(4);
-            pRenderable->Draw(5);
+            pCreature->Draw(0);
+            pCreature->Draw(4);
+            pCreature->Draw(5);
             grcState_SetLightingGroup(lights);
             Field<pongRenderable*>(GetPlayer(i), 0x30)->Draw(4);    // the paddle
         }

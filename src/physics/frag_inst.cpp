@@ -21,8 +21,6 @@
 
 #include <string.h>
 
-extern void* g_phSimulatorPtr;               // @ 0x825F5BD0
-extern void* g_pPhLevel;                     // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D4520[];               // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];               // @ 0x825D4544  rage::phRope
 extern const float g_identityMatrix[16];     // @ 0x825CB800
@@ -32,7 +30,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-void* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980 (was pongBallInstance_4980_g)
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);  // @ 0x8228E888 (was util_E888)  fits the box
@@ -67,8 +64,6 @@ const int kPlaceParts = 47;
 const int kAddToLevel = 48;
 const int kGetSkeleton = 53;
 const int kNoCacheEntryWasFree = 57;
-const int kLevelAddInstance = 7;      // of phLevelNew @ 0x822C5798
-const int kLevelUpdateInstance = 11;  // @ 0x822C5998
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -191,7 +186,7 @@ void fragInstLayout::AddToLevel() {
         fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
         entry->Create(entry->m_group, phGuestPtr<const fragSkeletonLayout>(entry->m_pPose), nullptr);
     }
-    phGuestVCall<kLevelAddInstance>(static_cast<phSimulator*>(g_phSimulatorPtr)->Level(), AddressOf(this));
+    phSimulator_Current()->Level()->AddInactive(reinterpret_cast<phInst*>(this));
     phGuestVCall<kPoseWasChanged>(this);
     if (m_pCacheEntry == 0 && phGuestVCall<kNeedsCacheEntry, bool>(this)) {
         phGuestVCall<kPutIntoCache>(this);
@@ -256,7 +251,7 @@ void fragInstLayout::Reset() {
     }
     m_matrix = start;
     if (m_levelIndex != kNotInLevel) {
-        phGuestVCall<kLevelUpdateInstance>(Level(), static_cast<uint32_t>(m_levelIndex));
+        Level()->UpdateLocation(m_levelIndex);
         phGuestVCall<kPoseWasChanged>(this);
     }
 }
@@ -273,7 +268,7 @@ void fragInstLayout::AfterReset() {
 
 /** fragInst::Activate @ 0x82121088 (was fragInst_vfn_40) | size: 0x20 | slot 40 */
 void fragInstLayout::Activate(void* simulator) {
-    phSimulator_ActivateInst(simulator, m_levelIndex, 0, 0, 0, 0);
+    static_cast<phSimulator*>(simulator)->Activate(m_levelIndex, 0, 0, 0, 0);
 }
 
 /** fragInst::CanBreak @ 0x8211EC48 (was fragInst_vfn_8) | size: 0x74 | slot 8 */

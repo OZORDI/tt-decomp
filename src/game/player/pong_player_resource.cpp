@@ -91,7 +91,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     player->m_deferredCall.m_function  = nullptr;
 
     PlaceMember(player->m_pOpponent, map, [&](pongPlayer* creature) {
-        reinterpret_cast<pongCreature*>(creature)->Restore(map);
+        new (creature) pongCreature(map);
     });
     PlaceMember(player->m_pActionState, map, [&](void* ai) { static_cast<aiPlayer*>(ai)->PlaceResource(map); });
     PlaceMember(player->m_pMessageHandler, map, [](void* remote) { new (remote) pongRemotePlayer; });

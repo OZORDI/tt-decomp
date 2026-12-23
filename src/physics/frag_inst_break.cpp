@@ -17,8 +17,6 @@
 
 #include <float.h>
 
-extern void* g_phSimulatorPtr;     // @ 0x825F5BD0
-extern void* g_pPhLevel;           // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D4520[];     // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];     // @ 0x825D4544  rage::phRope
 
@@ -42,7 +40,6 @@ const int kActivate = 40;
 const int kAdd = 41;
 const int kGetSkeleton = 53;
 const int kPartsBrokeOff = 58;  // empty in fragInst; gets the instance of the parts
-const int kLevelUpdateInstance = 11;  // of phLevelNew
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -168,7 +165,7 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
         phInst_GetMotion(this, &centre, &velocity, &angVelocity);
         phInst_SetMotion(newEntry->Inst(), &centre, &velocity, &angVelocity);
     }
-    phGuestVCall<kLevelUpdateInstance>(Level(), static_cast<uint32_t>(newEntry->Inst()->m_levelIndex));
+    Level()->UpdateLocation(newEntry->Inst()->m_levelIndex);
 
     const float mass = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->RemoveParts(childBits, groupBits);
     const float oldRadius = GetBound(this)->m_radiusAboutCentroid;

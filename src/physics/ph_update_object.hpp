@@ -7,13 +7,12 @@
  */
 #pragma once
 
-#include <stddef.h>
-#include <stdint.h>
-
-struct phMat44;
+#include "game/pong_draw_bucket.hpp"
+#include "ph_level.hpp"
 
 namespace rage {
 struct ResourceMap;
+struct phSimulator;
 }
 
 enum phObjectUpdateMode {
@@ -22,58 +21,62 @@ enum phObjectUpdateMode {
     PH_UPDATE_ACTIVE = 4,  // set when a demo object is created
 };
 
-/**
- * phDemoObject  [vtable @ 0x82056C3C], phUpdateObject  [vtable @ 0x82027AC0]
- *
- * The two classes have the same fields and differ only in the deleting
- * destructor in slot 2. The slots are called through m_pVtable, so the methods
- * are not virtual here. Pointers are 32-bit addresses.
- */
-struct phDemoObject {
-    uint32_t m_pVtable;           // +0x00
-    float    m_unk04;             // +0x04  written by the drawable's visibility test
-    uint32_t m_lodLevel;          // +0x08  as above, passed to the drawable when drawing
-    int32_t  m_unk0C;             // +0x0C  -1
+/** phDemoObject  [vtable @ 0x82056C3C], 0x90 bytes. Pointers in it are 32-bit addresses. */
+class phDemoObject : public pongRenderable {
+public:
+    phDemoObject();                                                          // @ 0x8227CDC8
+    /** For an object that was loaded as a resource. @ 0x8227DB78 */
+    explicit phDemoObject(const rage::ResourceMap& map);
+
+    void Draw(int bucket) override;                                          // [0] @ 0x8227DA08
+    void OnAdded() override;                                                 // [1] @ 0x8227D960
+    virtual ~phDemoObject();                                                 // [2] @ 0x8227CF50 (body 0x8227CFA0)
+    virtual void Reset(rage::phLevelNew* level, rage::phSimulator* simulator);  // [3] @ 0x8227D5B0
+    virtual void AddToDrawBucket(bool skipVisibilityTest);                   // [4] @ 0x8227D768
+    /** The first argument selects the coarse model. */
+    virtual void DrawShadow(bool useThirdLod, float scale);                  // [5] @ 0x8227D898
+    virtual void DrawMatrix(const phMat44* matrix, int bucket);              // [6] @ 0x8227DA40
+
+    void SetInstance(void* instance, const phMat44* matrix);                 // @ 0x8227D150
+    /** Gives the object an archetype and a place. An object without an instance gets a new one. @ 0x8227D040 */
+    void SetArchetype(void* archetype, const phMat44* matrix);
+    void Load(const char* assetFolder);                                      // @ 0x8227D220
+
+    // The visibility test of the drawable writes m_sortKey and m_unk08, which is
+    // the level of detail that is passed on for drawing.
     int32_t  m_updateMode;        // +0x10  phObjectUpdateMode
-    uint32_t m_pInstance;         // +0x14  phInst
+    uint32_t m_pInstance = 0;     // +0x14  phInst
     uint8_t  m_unk18[8];          // +0x18
-    float    m_resetMatrix[16];   // +0x20  given to the instance by Reset
-    uint32_t m_pDrawable;         // +0x60
-    uint32_t m_pTextureDictionary;  // +0x64
-    uint32_t m_pMatrixOverride;   // +0x68  used in place of the instance's matrix
-    uint32_t m_pCloth;            // +0x6C  if set, supplies the matrices; what it is is not verified
-    float    m_scale[4];          // +0x70  scales the first three matrix rows
+    phMat44  m_resetMatrix = {};  // +0x20  given to the instance by Reset
+    uint32_t m_pDrawable = 0;     // +0x60
+    uint32_t m_pTextureDictionary = 0;  // +0x64
+    uint32_t m_pMatrixOverride = 0;     // +0x68  used in place of the instance's matrix
+    uint32_t m_pCloth = 0;        // +0x6C  if set, supplies the matrices; what it is is not verified
+    float    m_scale[4] = {1.0f, 1.0f, 1.0f, 1.0f};  // +0x70  scales the first three matrix rows
     uint32_t m_pFrameMatrices;    // +0x80  one matrix per buffered frame
-    uint8_t  m_unk84;             // +0x84
-    uint8_t  m_isVisible;         // +0x85  DrawMatrix does nothing when 0
-    uint8_t  m_unk86;             // +0x86
+    uint8_t  m_unk84 = 1;         // +0x84
+    uint8_t  m_isVisible = 1;     // +0x85  DrawMatrix does nothing when 0
+    uint8_t  m_unk86 = 1;         // +0x86
     uint8_t  m_unk87[9];          // +0x87
-
-    void Draw(uint32_t pass);                               // [0] @ 0x8227DA08
-    void StoreFrameMatrix();                                // [1] @ 0x8227D960
-    phDemoObject* DeletingDestructor(uint32_t flags);       // [2] @ 0x8227CF50
-    void AddToDrawBucket(bool skipVisibilityTest);          // [4] @ 0x8227D768
-    void DrawShadow(void* pass, float scale);               // [5] @ 0x8227D898
-    void DrawMatrix(const phMat44* matrix, uint32_t pass);  // [6] @ 0x8227DA40
 };
-static_assert(sizeof(phDemoObject) == 0x90, "phDemoObject");
-static_assert(offsetof(phDemoObject, m_pFrameMatrices) == 0x80, "phDemoObject");
+PH_CHECK_OFFSET32(phDemoObject, m_updateMode, 0x10);
+PH_CHECK_OFFSET32(phDemoObject, m_pFrameMatrices, 0x80);
+static_assert(sizeof(void*) != 4 || sizeof(phDemoObject) == 0x90, "phDemoObject");
 
-struct phUpdateObject : phDemoObject {
-    phUpdateObject* DeletingDestructor(uint32_t flags);     // [2] @ 0x820C41E8
+/** phUpdateObject  [vtable @ 0x82027AC0]: a demo object that is told about the steps of the world. */
+class phUpdateObject : public phDemoObject {
+public:
+    phUpdateObject() = default;
+    explicit phUpdateObject(const rage::ResourceMap& map) : phDemoObject(map) {}
+    ~phUpdateObject() override = default;   // [2] @ 0x820C41E8
+
+    /** After a step of the simulation. */
+    virtual void FinishUpdate() {}          // [7] @ 0x8240E6D0, shared code
+    /** At the start of a frame. */
+    virtual void BeginUpdate() {}           // [8] @ 0x8240E6D0, shared code
 };
 
-/** Slot 3 of both classes @ 0x8227D5B0; the name is used by pong_creature.cpp. */
-extern "C" void phUpdateObject_Reset(void* object, void* level, void* simulator);
-
-// In ph_demo_object.cpp
-phDemoObject* phDemoObject_Construct(phDemoObject* object);                                 // @ 0x8227CDC8
-/** For an object that was loaded as a resource. @ 0x8227DB78 */
-void phDemoObject_Restore(phDemoObject* object, const rage::ResourceMap& map);
-void phDemoObject_Destruct(phDemoObject* object);                                           // @ 0x8227CFA0
-void phDemoObject_SetInstance(phDemoObject* object, void* instance, const phMat44* matrix); // @ 0x8227D150
-void phDemoObject_Load(phDemoObject* object, const char* assetFolder);                      // @ 0x8227D220
-phDemoObject* phDemoWorld_AddObject(void* world);                                           // @ 0x8227F4C0
+phDemoObject* phDemoWorld_AddObject(void* world);                           // @ 0x8227F4C0
 
 extern "C" {
 void* CreatePhysicsInstance(void* world, void* instance, void* assetName);  // @ 0x8227F6A8, ph_archetype_mgr.cpp

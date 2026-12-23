@@ -441,7 +441,7 @@ void phContactGroups_BuildRows(phContactGroups* contacts, phContact* first, int3
             const int32_t part = contact->m_part[side];
             alignas(16) const phVec4 point = contact->m_position[side];
             if (instance == nullptr ||
-                phLevel_GetState(g_pPhLevel, FieldAt<uint16_t>(instance, 0x08)) == PH_LEVEL_FIXED) {
+                phLevel_GetState(phLevel_Current(), FieldAt<uint16_t>(instance, 0x08)) == PH_LEVEL_FIXED) {
                 continue;
             }
             if (collider != nullptr && phCollider_IsArticulated(collider)) {

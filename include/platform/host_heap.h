@@ -8,6 +8,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,6 +21,10 @@ void* hostHeap_AllocateZeroed(size_t size, size_t alignment);
 void* hostHeap_Reallocate(void* memory, size_t size);
 /** Also accepts null, and memory that comes from malloc(). */
 void  hostHeap_Free(void* memory);
+/** The size that was asked for. Only for memory of this heap. */
+uint32_t hostHeap_GetSize(const void* memory);
+/** Free memory without what is left in the blocks for small sizes. */
+uint32_t hostHeap_GetAvailable(void);
 
 #ifdef __cplusplus
 }

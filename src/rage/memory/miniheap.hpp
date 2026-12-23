@@ -27,4 +27,4 @@ struct miniheapState {
 }  // namespace rage
 
 extern rage::miniheapState g_miniheap;   // @ 0x82602808
-extern uint32_t g_miniheapAllocator[1];  // @ 0x825D1C24  the miniheapAllocator; it is only a vtable
+extern struct rageAllocator g_miniheapAllocator[1];  // @ 0x825D1C24  the miniheapAllocator; it is only a vtable

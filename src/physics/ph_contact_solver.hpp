@@ -226,8 +226,6 @@ void phResponse_ToContactAxes(const phMat44* response, const phMat44* axesA, con
 
 } // namespace rage
 
-extern void* g_phSimulatorPtr;              // @ 0x825F5BD0
-extern void* g_pPhLevel;                    // @ 0x826065E4  the physics level
 extern uint8_t  g_phUseContactSweeps;       // @ 0x8260659B
 extern float    g_phNearlyStillDistance;    // @ 0x825C48E0  penetration that is left alone
 extern float    g_phLimitSlack;             // @ 0x825C48E4  the same for joint limits

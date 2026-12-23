@@ -23,7 +23,6 @@
 #include <float.h>
 
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern void* g_phSimulatorPtr;           // @ 0x825F5BD0
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
@@ -522,9 +521,7 @@ void BodyBuilder::Finish() {
     if (m_entry->m_state.m_pBody == 0) {
         return;
     }
-    void* memory = phGuestPtr(phHeap_Allocate(sizeof(phSleep)));
-    phSleep* sleep = memory != nullptr ? phSleep::Construct(memory, Collider()) : nullptr;
-    Collider()->Init(phGuestPtr(m_entry->m_pInst), sleep);
+    Collider()->Init(phGuestPtr(m_entry->m_pInst), new phSleep(Collider()));
     Body()->UpdateChainInertia();
 }
 
@@ -630,8 +627,7 @@ void fragCacheEntry::ConstrainRoot() {
     bound->m_hasCGOffset = 1;
     bound->m_cgOffset = kZero;
 
-    memory = rage_Alloc(sizeof(phSleep));
-    collider->Init(phGuestPtr(m_pInst), memory != nullptr ? phSleep::Construct(memory, collider) : nullptr);
+    collider->Init(phGuestPtr(m_pInst), new phSleep(collider));
     collider->m_pushAxis = kUnitY;
     collider->m_pushFreedom = phConstrainedCollider::FREEDOM_NONE;
     collider->m_gravityPoint = cgOffset;

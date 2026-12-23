@@ -482,20 +482,21 @@ void pongAmbiencePlayer::Cheer() {
 void pongAmbiencePlayer::OnPointScored() {
     constexpr float kLongestTime = 5.0f;  // seconds
 
-    if (m_hasCrowd) {
-        rage::audControlPool* const pPool = GetManager()->m_pControlPool;
-        if (auto* const pControl = pPool ? static_cast<rage::audControl3d*>(pPool->Get(true, true)) : nullptr) {
-            char aSound[0x80];
-            snprintf(aSound, sizeof(aSound), "%s:POINT", GetManager()->GetLevelBankName());
-            if (pControl->SetSound(aSound)) {
-                rage::audVector position;
-                float placeVolume, unk, distance;
-                pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
-                PlaceInCrowd(pControl, position);
-                pControl->Play();
-            } else {
-                rage_DebugLog("[amb player] Unable to find POINT sound: '%s'", aSound);
-            }
+    if (!m_hasCrowd) {
+        return;
+    }
+    rage::audControlPool* const pPool = GetManager()->m_pControlPool;
+    if (auto* const pControl = pPool ? static_cast<rage::audControl3d*>(pPool->Get(true, true)) : nullptr) {
+        char aSound[0x80];
+        snprintf(aSound, sizeof(aSound), "%s:POINT", GetManager()->GetLevelBankName());
+        if (pControl->SetSound(aSound)) {
+            rage::audVector position;
+            float placeVolume, unk, distance;
+            pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+            PlaceInCrowd(pControl, position);
+            pControl->Play();
+        } else {
+            rage_DebugLog("[amb player] Unable to find POINT sound: '%s'", aSound);
         }
     }
 

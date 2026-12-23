@@ -22,6 +22,8 @@
 #include <stdint.h>
 #include "cal_object.hpp"
 
+extern "C" void XMemFree(void* memory, uint32_t attributes);  // @ 0x820C02D0
+
 struct CCalMoviePlayer;
 
 // Callback invoked by a stream output; ctx is the player.
@@ -191,6 +193,9 @@ struct CCalMoviePlayer : CCalObject {
     CCalMoviePlayer();                                                        // @ 0x8248ED48
     ~CCalMoviePlayer() override;                                              // [0] @ 0x82491608 (base part @ 0x824915C8)
 
+    // Part of the deleting destructor.
+    static void operator delete(void* memory) { XMemFree(memory, 0x208C8032); }
+
     virtual int32_t Initialize(const CCalPlayerParams* params);               // [9]  @ 0x8248F758
     virtual int32_t InitializeWithChannel(void* device, CCalChannel* channel); // [10] @ 0x8248E278
     virtual int32_t InitializeWithDevice(void* device);                       // [11] @ 0x8248E228
@@ -294,6 +299,9 @@ struct CCalMoviePlayer : CCalObject {
 struct CCalMoviePlayerDerived : CCalMoviePlayer {
     CCalMoviePlayerDerived();                                                 // @ 0x82487200
     ~CCalMoviePlayerDerived() override;                                       // [0] @ 0x82487240
+
+    // Part of the deleting destructor.
+    static void operator delete(void* memory) { XMemFree(memory, 0x208C8033); }
 };
 
 // Graphics-device helpers (cal_movie_device.cpp).

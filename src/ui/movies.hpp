@@ -165,7 +165,7 @@ private:
     bool m_isLooping = false;               // +0x118
     bool m_isSkippable = true;              // +0x119
     bool m_isOverridingUserMusic = false;   // +0x11A
-    float m_volume = 0.0f;                  // +0x11C
+    float m_volume;                         // +0x11C  not set by the constructor
     float m_x = 0.0f;                       // +0x120  the screen is 1 wide and 1 high
     float m_y = 0.0f;                       // +0x124
     float m_width = 1.0f;                   // +0x128

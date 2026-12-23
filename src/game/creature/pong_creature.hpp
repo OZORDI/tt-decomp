@@ -8,6 +8,8 @@
 #pragma once
 
 #include "physics/ph_physics.hpp"
+#include "physics/ph_update_object.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/at_array.hpp"
 #include "rage/at_map.hpp"
@@ -76,15 +78,20 @@ struct PendingTeleport {
     uint8_t m_wait;            // +0x42  lets one update pass first
 };
 
-/**
- * Vtables @ 0x82027AFC and, for the phUpdateObject part, 0x82027B08. The
- * methods of that part are given the whole creature here; the original passes
- * the address of m_update.
- */
-struct pongCreature {
-    void**                m_vtable;          // +0x000
-    uint8_t               m_pad004[0x0C];    // +0x004
-    phUpdateObject        m_update;          // +0x010
+/** pongCreature  [vtables @ 0x82027AFC and, for the phUpdateObject at +0x10, 0x82027B08] */
+struct pongCreature : rage::datBase, phUpdateObject {
+    /** For a creature that was loaded as a resource. @ 0x820C8138 */
+    explicit pongCreature(const rage::ResourceMap& map);
+    ~pongCreature() override;                     // [0] @ 0x820C5398 (body 0x820C53E8), through the second base 0x820C8618
+
+    // The second base
+    void Draw(int bucket) override;               // [0] @ 0x820C6358
+    void OnAdded() override;                      // [1] @ 0x820C67C0
+    void Reset(rage::phLevelNew* level, rage::phSimulator* simulator) override;  // [3] @ 0x820C6840
+    void DrawShadow(bool useThirdLod, float scale) override;  // [5] @ 0x820C60C8
+    void DrawMatrix(const phMat44* matrix, int bucket) override;  // [6] @ 0x820C6378
+    void FinishUpdate() override;                 // [7] @ 0x820C5D18
+
     pongCreatureType* m_type;            // +0x0A0
     pongCreatureInst*     m_instance;        // +0x0A4
     pongMover*            m_mover;           // +0x0A8
@@ -124,19 +131,6 @@ struct pongCreature {
     void**                m_unk160;          // +0x160  the first one is the ball
     uint16_t              m_unk164;          // +0x164
     uint16_t              m_unk166;          // +0x166  capacity of m_unk160
-
-    /** Finishes a creature that was loaded as a resource. @ 0x820C8138 */
-    void Restore(const rage::ResourceMap& map);
-
-    void ScalarDeletingDtor(int flags);           // [0] @ 0x820C5398
-    void Destruct();                              // @ 0x820C53E8
-
-    void UpdateAtOrigin(int arg);                 // update slot 0 @ 0x820C6358
-    void StoreSkinMatrices();                     // update slot 1 @ 0x820C67C0
-    void Reset(void* world, void* scene);         // update slot 3 @ 0x820C6840
-    void DrawShadow(bool useThirdLod);            // update slot 5 @ 0x820C60C8
-    void Draw(const float* matrix, int bucket);   // update slot 6 @ 0x820C6378
-    void FinishUpdate();                          // update slot 7 @ 0x820C5D18
 
     void DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const;
     /** Index in m_skinMatrices. */

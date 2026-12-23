@@ -41,7 +41,6 @@ enum : uint16_t {
     kMessageRobotLaunch = 0x869,
 };
 
-constexpr int kUpdateInstance = 11;     // slot of the physics level
 
 float s_turnDuration = 0.5f;            // @ 0x825C9A04
 
@@ -165,10 +164,9 @@ void gmBallRobot::Update() {
                 __builtin_fmaf(forward.w, kBallOffset, origin.w),
             };
         }
-        void* const pLevel = g_pPhLevel;
         pongBallInstance* const pBall = *g_gameBallStatePtr;
         pBall->m_position = m_shot.m_ballPos;
-        CallVirtual(pLevel, kUpdateInstance, static_cast<uint32_t>(pBall->m_levelIndex));
+        rage::phLevel_Current()->UpdateLocation(pBall->m_levelIndex);
     }
     ApplyShot();
 }

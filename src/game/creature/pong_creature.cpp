@@ -50,8 +50,6 @@ extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void* g_phSimulatorPtr;       // @ 0x825F5BD0
-extern void* g_pPhLevel;             // @ 0x826065E4  physics object told about moved instances
 
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
@@ -62,11 +60,6 @@ extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFra
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 namespace {
-
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
-constexpr uint32_t kUpdateObjectVtable = 0x82027AC0;
-constexpr uint32_t kCreatureVtable = 0x82027AFC;
-constexpr uint32_t kCreatureUpdateVtable = 0x82027B08;
 
 constexpr uint32_t kShadowFlags = 0x3F;
 constexpr uint32_t kPrimaryShadowFlag = 0x10000;
@@ -113,11 +106,8 @@ void SnapCloth(fxCloth* cloth) {
 // Destruction
 // ---------------------------------------------------------------------------
 
-/** pongCreature::Destruct @ 0x820C53E8 | size: 0x270 (the destructor body) */
-void pongCreature::Destruct() {
-    SetVtable(this, kCreatureVtable);
-    SetVtable(&m_update, kCreatureUpdateVtable);
-
+/** pongCreature::~pongCreature @ 0x820C53E8 | size: 0x270 */
+pongCreature::~pongCreature() {
     DeleteAndClear(m_instance);
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
@@ -153,42 +143,24 @@ void pongCreature::Destruct() {
     if (m_unk166) {
         rage_free(m_unk160);
     }
-
-    SetVtable(&m_update, kUpdateObjectVtable);
-    phDemoObject_Destruct(&m_update);
-    SetVtable(this, kDatBaseVtable);
-}
-
-/**
- * pongCreature::ScalarDeletingDtor @ 0x820C5398 | size: 0x50 [vtable slot 0]
- *
- * The second vtable reaches it through a thunk at 0x820C8618, which only
- * steps back from m_update to the start of the creature.
- */
-void pongCreature::ScalarDeletingDtor(int flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
 }
 
 // ---------------------------------------------------------------------------
-// phUpdateObject methods. The original receives the address of m_update.
+// phUpdateObject methods
 // ---------------------------------------------------------------------------
 
-/** pongCreature::UpdateAtOrigin @ 0x820C6358 | size: 0x1C [slot 0]. Calls slot 6 with the identity matrix. */
-void pongCreature::UpdateAtOrigin(int arg) {
-    void** vtable = *(void***)&m_update;
-    ((void (*)(void*, const float*, int))vtable[6])(&m_update, g_identityMatrix, arg);
+/** pongCreature::Draw @ 0x820C6358 | size: 0x1C. With the identity matrix. */
+void pongCreature::Draw(int bucket) {
+    DrawMatrix(reinterpret_cast<const phMat44*>(g_identityMatrix), bucket);
 }
 
 /**
- * pongCreature::StoreSkinMatrices @ 0x820C67C0 | size: 0x80 [slot 1]
+ * pongCreature::OnAdded @ 0x820C67C0 | size: 0x80
  *
  * Stores the pose for the renderer, as skinning matrices when the model has
  * vertex weights and as plain bone matrices otherwise.
  */
-void pongCreature::StoreSkinMatrices() {
+void pongCreature::OnAdded() {
     float (*matrices)[16] = m_skinMatrices[g_phFrameIndex];
     if (!matrices) {
         return;
@@ -202,8 +174,8 @@ void pongCreature::StoreSkinMatrices() {
     }
 }
 
-/** pongCreature::DrawShadow @ 0x820C60C8 | size: 0xB4 [slot 5] */
-void pongCreature::DrawShadow(bool useThirdLod) {
+/** pongCreature::DrawShadow @ 0x820C60C8 | size: 0xB4 */
+void pongCreature::DrawShadow(bool useThirdLod, float /*scale*/) {
     float (*matrices)[16] = m_skinMatrices[g_phFrameCounter];
     pongDrawable* drawable = m_type->m_drawable;
     rmcLod* lod = drawable->m_lodGroup.m_pLods[useThirdLod ? 2 : 0];
@@ -218,13 +190,13 @@ void pongCreature::DrawShadow(bool useThirdLod) {
 }
 
 /**
- * pongCreature::Draw @ 0x820C6378 | size: 0x448 [slot 6]
+ * pongCreature::DrawMatrix @ 0x820C6378 | size: 0x448
  *
  * Draws the parts of the model whose shaders are in a bucket. The first bucket
  * also hands the creature to the motion blur, and at its end the pose becomes
  * the one that was drawn last. The matrix is not used.
  */
-void pongCreature::Draw(const float*, int bucket) {
+void pongCreature::DrawMatrix(const phMat44*, int bucket) {
     const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
     const bool isFirst = bucket == kFirstBucket && !reflections.m_bIsDrawing;
     const auto* matrices = reinterpret_cast<const rage::cmMatrix34*>(m_skinMatrices[g_phFrameCounter]);
@@ -287,10 +259,10 @@ void pongCreature::Draw(const float*, int bucket) {
     g_grmMatrixCacheEnabled = false;
 }
 
-/** Inlined in Draw. What is not hair, sorted by effect in one of the buckets. */
+/** Inlined in DrawMatrix. What is not hair, sorted by effect in one of the buckets. */
 void pongCreature::DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const {
     const bool isReflection = static_cast<const pongReflections*>(g_animState)->m_bIsDrawing;
-    int lod = m_update.m_lodLevel;
+    int lod = static_cast<int>(m_unk08);
     if (isReflection) {
         if (!drawable.m_lodGroup.m_pLods[kReflectionLod]) {
             return;
@@ -317,19 +289,19 @@ void pongCreature::DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matr
 }
 
 /**
- * pongCreature::Reset @ 0x820C6840 | size: 0x160 [slot 3]
+ * pongCreature::Reset @ 0x820C6840 | size: 0x160
  *
  * Clears what the creature looks at, the physics state and the blenders, then
  * puts the creature back at its rest position.
  */
-void pongCreature::Reset(void* world, void* scene) {
+void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) {
     if (m_hasLookAt) {
         m_lookAtDriver->Reset();
         m_lookAtDriver->Start(false);
         m_lookAtController->Reset();
     }
 
-    phUpdateObject_Reset(&m_update, world, scene);
+    phDemoObject::Reset(level, simulator);
 
     m_skeleton->m_rootTransform = m_instance->m_matrix;
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
@@ -424,8 +396,7 @@ void pongCreatureInst_SetMatrix(pongCreatureInst* instance, const float* matrix)
     CallSlot(instance, 47);
 
     if (instance->m_levelIndex != 0xFFFF) {
-        void** vtable = *(void***)g_pPhLevel;
-        ((void (*)(void*, uint32_t))vtable[11])(g_pPhLevel, instance->m_levelIndex);
+        rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
     }
 }
 
@@ -515,7 +486,7 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
 /** pongCreature::AddBallToCloth @ 0x820C58B8 | size: 0x108 (was pongCreature_58B8_g). The simulation is not used. */
 void pongCreature::AddBallToCloth(ClothSimulation*, int) {
     constexpr uint32_t kHoldsBall = 2;
-    const void* const archetype = PointerAt(phGuestPtr<void>(m_update.m_pInstance), 0x04);
+    const void* const archetype = PointerAt(phGuestPtr<void>(m_pInstance), 0x04);
     if ((FieldAt<uint32_t>(archetype, 0x14) & kHoldsBall) == 0) {
         return;
     }
@@ -525,7 +496,7 @@ void pongCreature::AddBallToCloth(ClothSimulation*, int) {
         return;
     }
     // The original does nothing with the collider that it looks up.
-    const auto* const simulator = static_cast<const rage::phSimulator*>(g_phSimulatorPtr);
+    const auto* const simulator = rage::phSimulator_Current();
     const uint16_t levelIndex = FieldAt<uint16_t>(ball, 0x08);
     if (simulator->GetCollider(levelIndex) != nullptr) {
         simulator->GetCollider(levelIndex);
@@ -566,8 +537,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
     pongCreatureInst* instance = creature->m_instance;
     instance->SetSubObjectTransform(instance->m_matrix);
     std::memcpy(&instance->m_matrix[12], &recorded->m_position, sizeof(recorded->m_position));
-    void** vtable = *(void***)g_pPhLevel;
-    ((void (*)(void*, uint32_t))vtable[11])(g_pPhLevel, instance->m_levelIndex);
+    rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 
     const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
     float blendTimer;
@@ -595,7 +565,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
     StartCloths(creature);
 }
 
-/** pongCreature::FinishUpdate @ 0x820C5D18 | size: 0x150 [update slot 7] */
+/** pongCreature::FinishUpdate @ 0x820C5D18 | size: 0x150 */
 void pongCreature::FinishUpdate() {
     if (!m_instance->m_unk120) {
         return;

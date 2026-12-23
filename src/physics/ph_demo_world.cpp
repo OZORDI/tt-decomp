@@ -35,9 +35,7 @@ void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
 extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
 extern uint8_t      g_unk8260656C;          // @ 0x8260656C
-extern void* g_phSimulatorPtr;              // @ 0x825F5BD0
 extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
-extern void* g_pPhLevel;                    // @ 0x826065E4  the current level
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
 extern void*        g_pongMatchTiming;      // @ 0x8271A2E8
 sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
@@ -61,7 +59,6 @@ extern rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
 namespace {
 
-const uint32_t kDemoWorldVtable = 0x82056E40;
 const uint32_t kInstanceSize = 0x50;
 const int kMaxConstraintRows = 93;
 const int kMaxPointConstraints = 12;
@@ -125,52 +122,19 @@ void SetFixedFrameRate(float framesPerSecond) {
 }
 
 /** Calls `function` with each object of an array that can have holes. */
-template <class Function> void ForEachObject(const int32_t& count, const uint32_t& array, Function function) {
+template <class Object, class Function>
+void ForEachObject(const int32_t& count, const uint32_t& array, Function function) {
     for (int i = 0; i < count; i++) {
-        void* object = phGuestPtr(phGuestPtr<uint32_t>(array)[i]);
+        Object* const object = phGuestPtr<Object>(phGuestPtr<uint32_t>(array)[i]);
         if (object != nullptr) {
             function(object);
         }
     }
 }
 
-bool IsInLevel(const void* object) {
-    const void* instance = PointerAt(object, 0x14);
+bool IsInLevel(const phDemoObject* object) {
+    const void* instance = phGuestPtr(object->m_pInstance);
     return FieldAt<uint16_t>(instance, 8) != rage::kInvalidLevelIndex;
-}
-
-/** An empty level. The original has this constructor inlined. */
-rage::phLevelNew* CreateLevel() {
-    rage::phLevelNew* level = phGuestPtr<rage::phLevelNew>(phHeap_Allocate(sizeof(rage::phLevelNew)));
-    if (level != nullptr) {
-        FieldAt<uint8_t>(level, 0x0C) = 0;
-        level->m_maxInstances = 0;
-        level->m_maxActive = 0;
-        level->m_instanceCount = 0;
-        level->m_activeCount = 0;
-        level->m_inactiveCount = 0;
-        level->m_fixedCount = 0;
-        level->m_pStates = 0;
-        level->m_isFrozen = 0;
-        FieldAt<uint32_t>(level, 0x04) = 0;
-        FieldAt<uint32_t>(level, 0x08) = 0;
-        level->m_pVtable = 0x82059894;
-        level->m_keepNodes = 0;
-        level->m_min = phSplat(0.0f);
-        level->m_max = phSplat(0.0f);
-        level->m_splitCount = 5;
-        level->m_halfWidth = 0.0f;
-        level->m_mergeCount = 4;
-        level->m_pEntries = 0;
-        level->m_pFreeIndices = 0;
-        level->m_pActiveColliders = 0;
-        level->m_pActiveIndices = 0;
-        level->m_maxNodes = 0;
-        level->m_nodeCount = 0;
-        level->m_pNodes = 0;
-        level->m_pFreeNodes = 0;
-    }
-    return level;
 }
 
 } // namespace
@@ -186,9 +150,8 @@ void phDemoWorld::InitPhysics() {
     phOctree_AllocateSearch();
 }
 
-/** phDemoWorld::Construct (game_E360) @ 0x8227E360 | size: 0x104 — runs at the refresh rate of the display */
-phDemoWorld* phDemoWorld::Construct() {
-    m_pVtable = kDemoWorldVtable;
+/** phDemoWorld::phDemoWorld (game_E360) @ 0x8227E360 | size: 0x104 — runs at the refresh rate of the display */
+phDemoWorld::phDemoWorld() {
     m_frameEndTicks = ReadTicks();
     m_showsHelp = 0;
     m_unk70 = 1;
@@ -205,14 +168,12 @@ phDemoWorld* phDemoWorld::Construct() {
     m_waitsForFrameTime = 1;
     m_pObjects = 0;
     m_pUpdateObjects = 0;
-    m_pLevel = 0;
     m_unkCC = 8.0f;
     m_maxObjects = -1;
     m_objectCount = -1;
     m_maxUpdateObjects = -1;
     m_updateObjectCount = -1;
     m_unkD0 = 30.0f;
-    m_pSimulator = 0;
     m_unkE0 = 0;
     m_unkE4[0] = 0;
     m_unkE4[1] = 0;
@@ -225,7 +186,6 @@ phDemoWorld* phDemoWorld::Construct() {
     m_collideTimeCount = 0;
     m_unkDC = 1.0f;
     m_collideTime = 0.0f;
-    return this;
 }
 
 /**
@@ -236,17 +196,16 @@ phDemoWorld* phDemoWorld::Construct() {
  * the physics library does not know.
  */
 void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVec4* min, const phVec4* max) {
-    rage::phLevelNew* level = CreateLevel();
+    auto* const level = new rage::phLevelNew;
     level->SetExtents(min, max);
     level->m_maxInstances = static_cast<uint16_t>(maxInstances);
     level->m_maxActive = static_cast<uint16_t>(maxActive);
     level->m_maxNodes = static_cast<uint16_t>(maxNodes);
-    phGuestVCall<2>(level);
+    level->Init();
     m_pLevel = AddressOf(level);
 
-    rage::phSimulator* simulator = phGuestPtr<rage::phSimulator>(phHeap_Allocate(sizeof(rage::phSimulator)));
-    m_pSimulator = simulator != nullptr ? AddressOf(simulator->Construct()) : 0;
-    FieldAt<uint16_t>(Simulator(), 0x2E) = 8;
+    m_pSimulator = AddressOf(new rage::phSimulator);
+    Simulator()->m_entryCapacity = 8;
     Simulator()->Init(level, maxActive);
     g_phNearlyStillDistance = 0.001f;
     g_phConstraintSolver.Construct(kMaxConstraintRows);
@@ -333,14 +292,14 @@ static void DeleteObjects(int32_t count, uint32_t objects) {
     for (int i = 0; i < count; i++) {
         auto* const object = phGuestPtr<phDemoObject>(phGuestPtr<uint32_t>(objects)[i]);
         if (object != nullptr && object->m_unk84) {
-            phGuestVCall<2>(object, 1);
+            delete object;
         }
     }
     phHeap_Free(objects);
 }
 
 /** phDemoWorld::~phDemoWorld (atSingleton_ECE0_h) @ 0x8227ECE0 | size: 0x24C — not virtual; the caller frees the memory */
-void phDemoWorld::Destruct() {
+phDemoWorld::~phDemoWorld() {
     if (m_isCurrent) {
         m_isCurrent = 0;
         g_physicsSystem = nullptr;
@@ -349,14 +308,10 @@ void phDemoWorld::Destruct() {
     m_unkE4[2] = 0;
     g_phConstraintSolver.Destruct();
 
-    phGuestVCall<3>(Level());
-    if (m_pLevel != 0) {
-        phGuestVCall<0>(Level(), 1);
-    }
+    Level()->Shutdown();
+    delete Level();
     m_pLevel = 0;
-    if (m_pSimulator != 0) {
-        phGuestVCall<0>(Simulator(), 1);
-    }
+    delete Simulator();
     m_pSimulator = 0;
     DeleteObjects(m_objectCount, m_pObjects);
     DeleteObjects(m_updateObjectCount, m_pUpdateObjects);
@@ -364,7 +319,7 @@ void phDemoWorld::Destruct() {
 
 /** phDemoWorld::Reset (phDemoWorld_vfn_1) @ 0x8227E810 | size: 0x10C | slot 1 — puts all objects back to where they were */
 void phDemoWorld::Reset() {
-    phGuestVCall<1>(Level());
+    Level()->Reset();
 
     rage::phSimulator* simulator = Simulator();
     simulator->m_skipsPreUpdate = 1;
@@ -374,9 +329,9 @@ void phDemoWorld::Reset() {
     simulator->m_inactiveTestCount = 0;
     simulator->m_firstTestCount = 0;
 
-    const auto reset = [this](void* object) { phGuestVCall<3>(object, Level(), Simulator()); };
-    ForEachObject(m_objectCount, m_pObjects, reset);
-    ForEachObject(m_updateObjectCount, m_pUpdateObjects, reset);
+    const auto reset = [this](phDemoObject* object) { object->Reset(Level(), Simulator()); };
+    ForEachObject<phDemoObject>(m_objectCount, m_pObjects, reset);
+    ForEachObject<phUpdateObject>(m_updateObjectCount, m_pUpdateObjects, reset);
     m_wasReset = 1;
     if (m_isPaused) {
         m_runsOneStep = 1;
@@ -385,20 +340,19 @@ void phDemoWorld::Reset() {
 
 // ── Objects ─────────────────────────────────────────────────────────────────
 
-/** phDemoObject_SetArchetype (pongNetMessageHolder_D040) @ 0x8227D040 | size: 0x10C */
-void phDemoObject_SetArchetype(phDemoObject* object, void* archetype, const phMat44* matrix) {
-    phMat44& resetMatrix = *reinterpret_cast<phMat44*>(object->m_resetMatrix);
-    resetMatrix = *matrix;
-    if (object->m_pInstance == 0) {
+/** phDemoObject::SetArchetype (pongNetMessageHolder_D040) @ 0x8227D040 | size: 0x10C */
+void phDemoObject::SetArchetype(void* archetype, const phMat44* matrix) {
+    m_resetMatrix = *matrix;
+    if (m_pInstance == 0) {
         void* instance = rage_Alloc(kInstanceSize);
-        object->m_pInstance = instance != nullptr ? AddressOf(rage::phInst_Construct(instance)) : 0;
+        m_pInstance = instance != nullptr ? AddressOf(rage::phInst_Construct(instance)) : 0;
     }
-    void* instance = phGuestPtr(object->m_pInstance);
+    void* instance = phGuestPtr(m_pInstance);
     phInst_SetArchetype(instance, archetype);
-    FieldAt<phMat44>(instance, 0x10) = resetMatrix;
+    FieldAt<phMat44>(instance, 0x10) = m_resetMatrix;
     const uint16_t levelIndex = FieldAt<uint16_t>(instance, 8);
     if (levelIndex != rage::kInvalidLevelIndex) {
-        phGuestVCall<11>(g_pPhLevel, uint32_t(levelIndex));
+        rage::phLevel_Current()->UpdateLocation(levelIndex);
     }
 }
 
@@ -423,16 +377,16 @@ phDemoObject* phDemoWorld::CreateObject(const char* name, const phMat44* matrix,
     phDemoObject* object = phDemoWorld_AddObject(this);
     rage::phArchetype* archetype = g_phArchetypeMgr->Get(name);
     if (instance == nullptr) {
-        phDemoObject_SetArchetype(object, archetype, matrix);
+        object->SetArchetype(archetype, matrix);
     } else {
         if (archetype == nullptr) {
             return nullptr;
         }
         phInst_SetArchetype(instance, archetype);
-        phDemoObject_SetInstance(object, instance, matrix);
+        object->SetInstance(instance, matrix);
     }
     AddToSimulation(object, stays);
-    phDemoObject_Load(object, name);
+    object->Load(name);
     return object;
 }
 
@@ -441,9 +395,9 @@ phDemoObject* phDemoWorld::CreateObject(const char* name, const phMat44* matrix,
 /** phDemoWorld::BeginUpdate (phDemoWorld_vfn_2) @ 0x8227E548 | size: 0x7C | slot 2 */
 void phDemoWorld::BeginUpdate() {
     m_wasReset = 0;
-    ForEachObject(m_updateObjectCount, m_pUpdateObjects, [](void* object) {
+    ForEachObject<phUpdateObject>(m_updateObjectCount, m_pUpdateObjects, [](phUpdateObject* object) {
         if (IsInLevel(object)) {
-            phGuestVCall<8>(object);
+            object->BeginUpdate();
         }
     });
 }
@@ -451,7 +405,7 @@ void phDemoWorld::BeginUpdate() {
 /** phDemoWorld::Update (phDemoWorld_vfn_3) @ 0x8227E5C8 | size: 0x94 | slot 3 — the camera also moves during a pause */
 void phDemoWorld::Update() {
     if (!m_isPaused || m_runsOneStep) {
-        phGuestVCall<5>(this);
+        Simulate();
     }
     if (m_usesCamera) {
         Camera()->Update(Clock().m_frameTime);
@@ -460,20 +414,20 @@ void phDemoWorld::Update() {
 
 /** phDemoWorld::Simulate (phDemoWorld_vfn_5) @ 0x8227F378 | size: 0x144 | slot 5 */
 void phDemoWorld::Simulate() {
-    const bool isDone = (phGuestVCall<1, uint32_t>(Simulator(), Clock().m_frameTime) & 0xFF) != 0;
+    const bool isDone = Simulator()->Update(Clock().m_frameTime);
     rage::phSimulator_UpdateInstances(Simulator(), Clock().m_frameTime);
     if (!isDone) {
-        ForEachObject(m_updateObjectCount, m_pUpdateObjects, [](void* object) {
+        ForEachObject<phUpdateObject>(m_updateObjectCount, m_pUpdateObjects, [](phUpdateObject* object) {
             if (IsInLevel(object)) {
-                phGuestVCall<7>(object);
+                object->FinishUpdate();
             }
         });
     }
 
     if (m_collideTimeCount == kCollideTimeSamples) {
         nop_8240E6D0("Average Collide Time (from phDemoWorld): %f", static_cast<double>(m_collideTime * 0.0025f));
-        const int32_t tests = FieldAt<int32_t>(Level(), 0x04);
-        const int32_t hits = FieldAt<int32_t>(Level(), 0x08);
+        const int32_t tests = Level()->m_sphereTests;
+        const int32_t hits = Level()->m_sphereHits;
         nop_8240E6D0("Sphere Tests : %d / %d (%f)", hits, tests,
                      static_cast<double>(static_cast<float>(hits) / static_cast<float>(tests)));
         m_collideTime = 0.0f;
@@ -486,7 +440,7 @@ void phDemoWorld::EndFrame() {
     if (m_usesCamera) {
         static_cast<cameraViewport*>(g_pHudOverlay)->SetCameraMatrix(Camera()->GetMatrix());
     }
-    phGuestVCall<7>(this);
+    DrawStats();
     if (m_waitsForFrameTime) {
         const int64_t ticks = static_cast<int64_t>(ReadTicks() - m_frameEndTicks);
         const float elapsed = static_cast<float>(ticks) * g_kTicksPerSec;

@@ -20,8 +20,6 @@
 #include <math.h>
 #include <string.h>
 
-extern void* g_phSimulatorPtr;    // @ 0x825F5BD0
-extern void* g_pPhLevel;          // @ 0x826065E4  the physics level
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
@@ -46,7 +44,6 @@ const int kInstGetPointVelocity = 6;
 const int kPutIntoCache = 43;
 const int kOnCollision = 56;
 const int kNoCacheEntryWasFree = 57;
-const int kLevelHasRoomFor = 12;           // of phLevelNew
 const int kColliderGetPointVelocity = 18;
 
 phLevelNew* Level() {
@@ -354,7 +351,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     const fragState* state = &entry->m_state;
     entry->m_lastFrame = Cache()->m_frame;
-    if (!phGuestVCall<kLevelHasRoomFor, bool>(Level(), 1)) {
+    if (!Level()->HasRoomForActive(1)) {
         return false;
     }
     if (Cache()->CountAvailable() < 1) {

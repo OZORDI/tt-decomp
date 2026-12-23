@@ -39,6 +39,12 @@ static bool IsEqual(const audVector& a, const audVector& b) {
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
 
+/** Compares two matrices; one equal row is enough for false. @ 0x82160698 | size: 0xC8 */
+static bool DoAllRowsDiffer(const audMatrix& a, const audMatrix& b) {
+    return !IsEqual(a.m_aAxes[0], b.m_aAxes[0]) && !IsEqual(a.m_aAxes[1], b.m_aAxes[1]) &&
+           !IsEqual(a.m_aAxes[2], b.m_aAxes[2]) && !IsEqual(a.m_position, b.m_position);
+}
+
 // ── audListener ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** audListener::Reset @ 0x821613C8 | size: 0xBC */
@@ -54,9 +60,8 @@ void audListener::Reset() {
  * audListener::Add @ 0x82160EE8 | size: 0x1CC
  *
  * Adds a listener for this frame; a fifth one starts again at the first. The position, which replaces that of the
- * matrix for distances, is optional. The original has a third parameter that it does not use, and compares the matrix
- * with the copy it has just stored. That comparison, the function at 0x82160698 of 0xC8 bytes, is true only when all
- * four rows differ, so it has no effect unless every row contains NaN, and is left out here.
+ * matrix for distances, is optional. The original has a third parameter that it does not use. It compares the matrix
+ * with the copy it has just stored, so that comparison has no effect unless every row contains NaN.
  */
 void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
     if (!audIsEnabled()) {
@@ -76,7 +81,8 @@ void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
     listener.m_matrix = matrix;
     listener.m_position = pPosition ? *pPosition : matrix.m_position;
     listener.m_unk00 = false;
-    g_audHasListenerMoved = pPosition && !IsEqual(listener.m_previousPosition, *pPosition);
+    g_audHasListenerMoved = DoAllRowsDiffer(listener.m_matrix, matrix) ||
+                            (pPosition && !IsEqual(listener.m_previousPosition, *pPosition));
     g_audNumListeners = index + 1;
 }
 

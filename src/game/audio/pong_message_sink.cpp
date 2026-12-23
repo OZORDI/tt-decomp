@@ -1246,7 +1246,7 @@ void audMsgSink::UpdateSceneCallouts() {
 
     if (manager.m_onlyVisiblePlayers && !m_hasPostPointCallout &&
         HasPassed(m_postPointCalloutDelay, g_audRealFrameTime)) {
-        int32_t player = manager.GetNearerVisiblePlayer();
+        int32_t player = pongAudioManager::GetNearerVisiblePlayer();
         if (player == -1) {
             rage_DebugLog("[audMsgSink::Update] Want fan callout in post point CS, but no player visible?!?");
             player = NextRandom() % 2;

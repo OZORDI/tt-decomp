@@ -44,12 +44,6 @@ void ClampLength(vec3& v, vec3& companion, float maximum) {
     Scale(companion, factor);
 }
 
-// An entry can refuse to be hit by its slot 7.
-bool IsRefused(void* simulator, uint32_t levelIndex) {
-    void* entry = phSimulator_FindEntry(simulator, levelIndex);
-    return entry && !CallVirtual<bool>(entry, 7);
-}
-
 }  // namespace
 
 // ── pongPhysCollider ─────────────────────────────────────────────────────
@@ -187,7 +181,7 @@ void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
         if (!instance) {
             const pongPhysInst* own = GuestPtr<pongPhysInst>(impact->m_pInstance[side]);
             instance = GuestPtr<void>(impact->m_pInstance[side]);
-            collider = ActiveCollider(ReadGuestPtr<void>(g_phSimulatorPtr, 0x04), own->m_levelIndex);
+            collider = ActiveCollider(own->m_levelIndex);
         }
         const vec3* point = &impact->m_contactPoint[side];
         if (collider)
@@ -257,93 +251,16 @@ void pongImpactList_SetColliderAndInstance(void* /*unused*/, pongPhysCollider* c
 // ── rage::phSimulator ────────────────────────────────────────────────────
 
 /**
- * phSimulator_FindEntry @ 0x822C1C60 | size: 0x50
- *
- * Entry of the list at +0x28 whose instance (at its +0x04) has the level index.
- */
-void* phSimulator_FindEntry(void* simulator, uint32_t levelIndex) {
-    const uint32_t* entries = GuestPtr<uint32_t>(FieldAt<uint32_t>(simulator, 0x28));
-    const uint16_t count    = FieldAt<uint16_t>(simulator, 0x2C);
-    for (uint16_t i = 0; i < count; ++i) {
-        void* entry = GuestPtr<void>(entries[i]);
-        if (ReadGuestPtr<pongPhysInst>(entry, 0x04)->m_levelIndex == levelIndex)
-            return entry;
-    }
-    return nullptr;
-}
-
-/**
- * phSimulator_ActivateInst @ 0x822C4980 (was pongBallInstance_4980_g) | size: 0x1DC
- *
- * Activates an instance: gives it a collider and tells the level. Returns the
- * collider, or null if the level has no room, the instance's entry refuses or
- * the instance does (slot 30). An instance may name its own collider there;
- * otherwise the next free one of the simulator is used. A simulator method in
- * the original; the name is the one ph_update_object.cpp calls. The integer
- * arguments are 32-bit guest addresses; the third is not read.
- */
-pongPhysCollider* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int /*unused*/,
-                                           int hitContext, int unk1, int unk2) {
-    void* level = ReadGuestPtr<void>(simulator, 0x04);
-    if (!CallVirtual<bool>(level, 12, 1))
-        return nullptr;
-
-    void* instance = CallVirtual<void*>(level, 14, static_cast<uint32_t>(levelIndex));
-    if (IsRefused(g_phSimulatorPtr, static_cast<pongPhysInst*>(instance)->m_levelIndex))
-        return nullptr;
-
-    uint32_t ownCollider = 0;
-    instance = CallVirtual<void*>(instance, 30, &ownCollider, hitContext, unk1, unk2);
-    if (!instance)
-        return nullptr;
-
-    pongPhysCollider* collider = GuestPtr<pongPhysCollider>(ownCollider);
-    if (!collider) {
-        uint32_t& usedCount = FieldAt<uint32_t>(simulator, 0x14);
-        const uint16_t next = ReadGuestPtr<uint16_t>(simulator, 0x24)[usedCount];
-        collider = ReadGuestPtr<pongPhysCollider>(simulator, 0x18) + next;
-        collider->m_pInstance = AddressOf(instance);
-        collider->Reset();
-        CopyMatrix(collider->m_matrix, CallVirtual<const vec3*>(instance, 2));
-        ++usedCount;
-
-        void* sleep = GuestPtr<void>(collider->m_pSleep);
-        FieldAt<uint32_t>(sleep, 0x0C) = 13;
-        FieldAt<uint32_t>(sleep, 0x10) = 18;
-        FieldAt<uint8_t>(sleep, 0x14)  = 0;
-        CallVirtual(sleep, 1);
-    }
-    CallVirtual(ReadGuestPtr<void>(simulator, 0x04), 19, static_cast<uint32_t>(levelIndex), collider, 0);
-    return collider;
-}
-
-/**
- * phSimulator_HitInstance @ 0x822C3B80 | size: 0xD8
- *
- * Collider of an instance that was hit; an inactive one is activated. Null for
- * other instances and for those that refuse.
- */
-pongPhysCollider* phSimulator_HitInstance(void* simulator, void* hitContext, pongPhysInst* instance) {
-    void* level = ReadGuestPtr<void>(simulator, 0x04);
-    if (LevelState(level, instance->m_levelIndex) != PH_STATE_INACTIVE)
-        return ActiveCollider(level, instance->m_levelIndex);
-    if (IsRefused(simulator, instance->m_levelIndex))
-        return nullptr;
-    return phSimulator_ActivateInst(simulator, instance->m_levelIndex, 0,
-                                    static_cast<int>(AddressOf(hitContext)), 0, 0);
-}
-
-/**
  * phSimulator_ActivateFor @ 0x822D5400 | size: 0xD0
  *
  * Activates an inactive instance and returns whether that worked; true for
  * other instances. The context becomes the last argument of the activation.
  */
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance) {
-    if (LevelState(g_pPhLevel, instance->m_levelIndex) != PH_STATE_INACTIVE)
+    if (LevelState(instance->m_levelIndex) != rage::PH_LEVEL_INACTIVE)
         return true;
-    if (IsRefused(g_phSimulatorPtr, instance->m_levelIndex))
+    rage::phSimulator* const simulator = rage::phSimulator_Current();
+    if (simulator->IsRefused(instance->m_levelIndex))
         return false;
-    return phSimulator_ActivateInst(g_phSimulatorPtr, instance->m_levelIndex, 0, 0, 0,
-                                    static_cast<int>(AddressOf(context))) != nullptr;
+    return simulator->Activate(instance->m_levelIndex, 0, 0, 0, AddressOf(context)) != nullptr;
 }

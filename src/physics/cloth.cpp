@@ -15,7 +15,6 @@ extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);    // @ 0x822C8FD0, destroys a phInst
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-extern void* g_pPhLevel;    // @ 0x826065E4, the physics level
 
 using rage::phClothArray;
 using rage::phVerletCloth;
