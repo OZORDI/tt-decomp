@@ -30,10 +30,11 @@ struct AnimPlayerCallback {
  * Unlike the structs in anim_frame.hpp this one has the original byte layout,
  * because the player code reads it by offset. Pointers are 32-bit addresses.
  */
-struct AnimPlayer {
+struct alignas(16) AnimPlayer {
     enum Mode : uint16_t {
         kModeNone  = 0,
         kModeClip  = 1,
+        kModeUnk2  = 2,    // m_clip is a pointer; to what is not known
         kModeGroup = 3,  // m_clip points at an AnimPlayerGroup
     };
 
@@ -51,6 +52,10 @@ struct AnimPlayer {
         kUnk2000       = 1 << 13,  // keep +0x7C and +0x80 when the next clip starts
     };
 
+    AnimPlayer() = default;
+    /** For an object that was loaded as a resource. @ 0x8224D0B0 */
+    explicit AnimPlayer(const rage::ResourceMap& map);
+
     uint32_t           m_vtable;           // +0x00
     uint8_t            m_pad04[0x0C];      // +0x04
     uint32_t           m_onStop[4];        // +0x10  a netCallback, run by Stop
@@ -60,10 +65,11 @@ struct AnimPlayer {
     uint32_t           m_clip;             // +0x44  AnimClip
     uint16_t           m_mode;             // +0x48
     uint16_t           m_flags;            // +0x4A
-    uint32_t           m_unk4C;            // +0x4C
+    uint32_t           m_unk4C;            // +0x4C  a pointer
     float              m_phase;            // +0x50
     float              m_previousPhase;    // +0x54
-    uint8_t            m_pad58[0x20];      // +0x58
+    uint8_t            m_pad58[0x1C];      // +0x58
+    uint32_t           m_unk74;            // +0x74  a pointer
     float              m_rate;             // +0x78  negative plays backwards
     float              m_unk7C;            // +0x7C
     float              m_unk80;            // +0x80
@@ -73,7 +79,7 @@ struct AnimPlayer {
     uint16_t           m_unk8E;            // +0x8E
     uint16_t           m_unk90;            // +0x90
     uint16_t           m_unk92;            // +0x92
-    uint8_t            m_pad94[4];         // +0x94
+    uint32_t           m_unk94;            // +0x94  a pointer
     float              m_targetRateScale;  // +0x98
     float              m_rampSpeed;        // +0x9C  change of m_rateScale per second
     uint8_t            m_unkA0;            // +0xA0  cleared by every update

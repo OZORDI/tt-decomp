@@ -6,7 +6,8 @@
 
 #include "ph_verlet_cloth.hpp"
 
-struct grcResourceMap;
+namespace rage { struct ResourceMap; }
+using grcResourceMap = rage::ResourceMap;
 
 namespace rage {
 

@@ -35,13 +35,6 @@ namespace {
 constexpr float kPi = 3.14159274f;           // @ 0x82079B30
 constexpr float kRadiusForEmotes = 2.0f;     // @ 0x8202D184
 
-struct RotationDof : AnimDofQuaternion {
-    RotationDof() : AnimDofQuaternion(1, kAnimDofMoverRotation, 0) {}
-};
-struct TranslationDof : AnimDofVector3 {
-    TranslationDof() : AnimDofVector3(0, kAnimDofMoverTranslation, 0) {}
-};
-
 /** Place of a player in the data of a replay. */
 struct ReplayPlace {
     uint8_t m_pad00[0x10];   // +0x00
@@ -109,7 +102,7 @@ void pongCreature_ReplayStarting_5780(void* creaturePtr, int skipInstance) {
 void pongCreature_StartEmote(void* creaturePtr, int resetSimulated) {
     pongCreature* const creature = static_cast<pongCreature*>(creaturePtr);
     const CreatureAnimationRequest& request = g_creatureAnimationRequests[creature->m_playerIndex];
-    const char* const clipName = static_cast<const char*>(request.m_clip);
+    const char* const clipName = request.m_clipName;
     if (!clipName) {
         nop_8240E6D0("pongCreature::StartEmote() - specify an animation before starting to play");
         return;
@@ -124,8 +117,8 @@ void pongCreature_StartEmote(void* creaturePtr, int resetSimulated) {
     const bool isIdentity = game_3C70(&request.m_matrix[0][0]) != 0;
     alignas(16) phMat44 matrix = *reinterpret_cast<const phMat44*>(request.m_matrix);
     if (isIdentity) {
-        RotationDof rotation;
-        TranslationDof translation;
+        AnimDofQuaternion rotation(kAnimDofMoverRotation, 0);
+        AnimDofVector3 translation(kAnimDofMoverTranslation, 0);
         AnimClip_SampleDof(clip, 0.0f, &rotation);
         AnimClip_SampleDof(clip, 0.0f, &translation);
         Quat_ToMatrix(&matrix.row[0].x, rotation.m_value);
@@ -139,14 +132,14 @@ void pongCreature_StartEmote(void* creaturePtr, int resetSimulated) {
                  matrix.row[3].y, matrix.row[3].z);
 
     pongPlayerState* const blender = static_cast<pongPlayerState*>(creature->m_animBlock);
-    const float startTime = request.m_unk44;
+    const float startTime = request.m_startTime;
     alignas(16) phVec4 motion;
     motion.x = motion.y = motion.z = 0.0f;
     if (CallVirtual<bool>(blender->m_pCreatureState, 5, clip, &motion, startTime) && blender->m_unk084)
         GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartEmote(clip->m_name, startTime);
 
     creature->m_unkE6 = 1;
-    if (request.m_unk44 > 0.0f) {
+    if (request.m_startTime > 0.0f) {
         const phVec4 local = motion;
         motion.x = matrix.row[0].x * local.x + (matrix.row[2].x * local.z + matrix.row[1].x * local.y);
         motion.y = matrix.row[0].y * local.x + (matrix.row[2].y * local.z + matrix.row[1].y * local.y);

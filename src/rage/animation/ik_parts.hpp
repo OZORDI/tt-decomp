@@ -7,12 +7,14 @@
  * are in ik_solver.hpp.
  *
  * Class names come from the type information of the image, those of Init from
- * its messages. The other names are inferred.
+ * its messages. The other names are inferred. The constructors for objects in a
+ * resource file are in ik_resource.cpp.
  */
 #pragma once
 
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cstdint>
 
@@ -23,6 +25,9 @@ struct crIKBoneList {
     AnimBone** m_bones = nullptr;  // +0x00
     uint16_t   m_count = 0;        // +0x04
     uint16_t   m_capacity = 0;     // +0x06
+
+    crIKBoneList() = default;
+    explicit crIKBoneList(const ResourceMap& map);
 
     /** Makes room. The count is left alone, and an old block is not freed. @ 0x821379C8 */
     void Allocate(uint16_t capacity);
@@ -108,6 +113,8 @@ public:
 /** The root, a series of spine bones, the pelvis. [vtable @ 0x820336B0] */
 class crIKSpine : public crIKPart {
 public:
+    crIKSpine() = default;
+    explicit crIKSpine(const ResourceMap& map);                                          // @ 0x82136668
     ~crIKSpine() override;                                                               // [0] @ 0x82135A28
     int GetType() const override { return kSpine; }                                      // [1]
     bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x821366D0
@@ -128,6 +135,8 @@ public:
 /** The spine below, a series of neck bones, the head. [vtable @ 0x820336D4] */
 class crIKHead : public crIKPart {
 public:
+    crIKHead() = default;
+    explicit crIKHead(const ResourceMap& map);                                           // @ 0x821368C8
     ~crIKHead() override;                                                                // [0] @ 0x82135AA0
     int GetType() const override { return kHead; }                                       // [1]
     bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x82136930
@@ -160,6 +169,8 @@ public:
         kBoneCount = 8,
     };
 
+    crIKLimb() = default;
+    explicit crIKLimb(const ResourceMap& map);                                           // @ 0x82136B20
     bool Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) override;     // [2] @ 0x82136B98
     int GetBoneCount() const override { return kBoneCount; }                             // [3]
     AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82137178
@@ -184,6 +195,7 @@ private:
 /** [vtable @ 0x82033724] */
 class crIKArm : public crIKLimb {
 public:
+    using crIKLimb::crIKLimb;
     int GetType() const override { return kArm; }
     bool IsArm() const override { return true; }
 };
@@ -191,6 +203,7 @@ public:
 /** [vtable @ 0x82033750] */
 class crIKLeg : public crIKLimb {
 public:
+    using crIKLimb::crIKLimb;
     int GetType() const override { return kLeg; }
     bool IsLeg() const override { return true; }
 };
@@ -215,6 +228,8 @@ struct crIKLegs {
 /** [vtable @ 0x8203377C] */
 class crIKBodyBase {
 public:
+    crIKBodyBase() = default;
+    explicit crIKBodyBase(const ResourceMap& map);    // inlined
     virtual ~crIKBodyBase() {}                                                           // [0] @ 0x82135B20
     virtual bool Init(const AnimSkeletonData* skeleton, const crIKFinderList& finders);  // [1] @ 0x82135B68
     virtual int GetPartCount() const = 0;                                                // [2]
@@ -226,6 +241,8 @@ public:
 /** [vtable @ 0x82033794] */
 class crIKBodyHumanoid : public crIKBodyBase {
 public:
+    crIKBodyHumanoid() = default;
+    explicit crIKBodyHumanoid(const ResourceMap& map);         // @ 0x82135DA0
     ~crIKBodyHumanoid() override;                              // [0] @ 0x82135D50
     int GetPartCount() const override { return 6; }            // [2]
     crIKPart* GetPart(int index) override;                     // [3] @ 0x82136248

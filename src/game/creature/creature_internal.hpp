@@ -19,7 +19,6 @@ extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 
 extern uint8_t g_phBoundRefCounting;                   // @ 0x826064E1
 extern "C" const float g_identityMatrixRef[16];         // @ 0x825CB800
-extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 
 /** Stores a vtable by its address in the original image. */
 inline void SetVtable(void* object, uint32_t vtable) {
@@ -54,13 +53,19 @@ struct MatchPlayerPartB {
 struct MatchPlayerProp;  // see pong_creature.cpp
 
 struct MatchPlayer {
-    uint8_t           m_pad0000[0x1800];  // +0x0000
+    uint8_t           m_pad0000[0x1C4];   // +0x0000
+    pongCreature*     m_creature;         // +0x01C4
+    uint8_t           m_pad01C8[8];       // +0x01C8
+    int32_t           m_index;            // +0x01D0
+    uint8_t           m_pad01D4[0x162C];  // +0x01D4
     MatchPlayerProp*  m_unk1800;          // +0x1800
     uint8_t           m_pad1804[0x10];    // +0x1804
     MatchPlayerPart** m_parts;            // +0x1814
     uint16_t          m_partCount;        // +0x1818
     uint8_t           m_pad181A[2];       // +0x181A
     MatchPlayerPartB* m_unk181C;          // +0x181C
+    uint8_t           m_pad1820[0x68];    // +0x1820
+    int32_t           m_unk1888;          // +0x1888  1 or 2 while the creature hurries
 };
 
 /** Players of the running match. @ *0x82606430 */

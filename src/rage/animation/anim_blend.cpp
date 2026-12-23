@@ -7,6 +7,9 @@
  */
 
 #include "rage/animation/anim_frame.hpp"
+#include "rage/data/resource_map.hpp"
+
+#include <new>
 
 static uint32_t DofKey(const AnimDof* dof) {
     return ((uint32_t)dof->m_type << 16) | dof->m_id;
@@ -24,10 +27,10 @@ static bool IsBoneDof(uint8_t type) {
 void AnimFrame_Blend(AnimFrame* frame, const AnimFrame* other, void* filterObject,
                      AnimDofFilterFn filter, const void* filterData, float weight,
                      AnimDofBlendFn blend, int /*unused*/) {
-    const int otherCount = other->m_dofCount;
+    const int otherCount = other->m_dofs.m_count;
     int otherIndex = 0;
 
-    for (int index = 0; index < (int)frame->m_dofCount; index++) {
+    for (int index = 0; index < (int)frame->m_dofs.m_count; index++) {
         AnimDof* dof = frame->m_dofs[index];
         const uint32_t key = DofKey(dof);
 
@@ -62,6 +65,38 @@ void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float /*weight*/, int /*
  */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unused*/) {
     dof->BlendTo(other, weight);
+}
+
+/** AnimWeightSet(map), expanded inline in 0x822480B0 */
+AnimWeightSet::AnimWeightSet(const rage::ResourceMap& map) {
+    rage::Relocate(m_name, map);
+    rage::Relocate(m_weights, map);
+    m_unk14 = 0;
+}
+
+/** AnimWeightSet::~AnimWeightSet @ 0x8224D3D8 | size: 0x80 */
+AnimWeightSet::~AnimWeightSet() {
+    delete[] m_weights;
+    m_weights = nullptr;
+    m_unk0C = 0;
+    delete[] m_name;
+}
+
+/** AnimBoneWeightFilter(map) @ 0x822480B0 | size: 0xF4 */
+AnimBoneWeightFilter::AnimBoneWeightFilter(const rage::ResourceMap& map) {
+    rage::Relocate(m_skeleton, map);
+    rage::Relocate(m_weightSet, map);
+    if (m_weightSet != nullptr) {
+        new (m_weightSet) AnimWeightSet(map);
+    }
+}
+
+/** FilteredAnimFrame(map) @ 0x820EB690 | size: 0x88 */
+FilteredAnimFrame::FilteredAnimFrame(const rage::ResourceMap& map) : AnimFrame(map), m_filter(m_filter) {
+    rage::Relocate(m_filter, map);
+    if (m_filter != nullptr) {
+        new (m_filter) AnimBoneWeightFilter(map);
+    }
 }
 
 /**
@@ -137,4 +172,43 @@ bool AnimFilter_BoneRange(void* /*filterObject*/, uint8_t type, uint16_t id,
         *outWeight = data->m_weightSet->m_weights[boneIndex];
     }
     return true;
+}
+
+/**
+ * AnimFrame_VisitDofs @ 0x8224B6F0 | size: 0x10C
+ */
+void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const void* filterData, float,
+                         AnimDofVisitFn visit, void* visitData) {
+    for (int i = 0; i < (int)frame->m_dofs.m_count; i++) {
+        AnimDof* dof = frame->m_dofs[i];
+        float weight = 1.0f;
+        if (!filter || filter(nullptr, dof->m_type, dof->m_id, filterData, &weight)) {
+            visit(dof, weight * 0.0f, visitData);
+        }
+    }
+}
+
+/**
+ * AnimFrame_BlendMany @ 0x8224BA28 | size: 0x170
+ */
+void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
+                         const void*, const AnimArray<float>& weights, AnimDofBlendFn, int) {
+    const int count = weights.m_count;
+    float sum = 0.0f;
+    for (int i = 0; i < count; i++) {
+        sum += weights.m_data[i];
+    }
+    sum = sum - 1.0f >= 0.0f ? 1.0f : sum;
+
+    // The weight of what the frame holds so far.
+    float blended = sum > 0.999f ? 0.0f : 1.0f - sum;
+    for (int i = 0; i < count; i++) {
+        const float weight = weights.m_data[i];
+        if (weight >= 0.001f) {
+            void* filterObject = (void*)(intptr_t)i;
+            AnimFrame_Blend(frame, others.m_data[i], filterObject, nullptr, nullptr,
+                            weight / (weight + blended), AnimDof_BlendCallback, 0);
+            blended += weight;
+        }
+    }
 }

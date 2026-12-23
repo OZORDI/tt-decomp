@@ -9,7 +9,8 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 
-struct grcResourceMap;
+namespace rage { struct ResourceMap; }
+using grcResourceMap = rage::ResourceMap;
 
 /** Edges and the triangles that they separate, in packets of limited size. [vtable @ 0x8206A070] 60 bytes. */
 class grmEdgeModel {

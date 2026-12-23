@@ -9,6 +9,7 @@
 
 #include "globals.h"
 
+extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
 
 /** Record of the character a player uses. */
@@ -52,25 +53,22 @@ void TurnRound(float* matrix) {
 }  // namespace
 
 /** pongMover::InitFromResource @ 0x820CB5F0 | size: 0x90 (the resource constructor) */
-void pongMover::InitFromResource(const uint32_t* relocation) {
+void pongMover::InitFromResource(const rage::ResourceMap& map) {
     SetVtable(this, kMoverVtable);
     m_posX = 0.0f;
     m_posZ = 0.0f;
     for (float& value : m_unk18) {
         value = 0.0f;
     }
-    m_unk30 = 0.0f;
-    m_unk34 = 0.0f;
-    m_unk38[0] = 0.0f;
-    m_unk38[1] = 0.0f;
+    m_inputX = 0.0f;
+    m_inputZ = 0.0f;
+    m_velocityX = 0.0f;
+    m_velocityZ = 0.0f;
     m_flags = 1;
     m_unkE0 = 0;
     m_unkE4 = 0;
 
-    if (m_creature) {
-        const uint32_t address = (uint32_t)(uintptr_t)m_creature;
-        m_creature = (pongCreature*)(uintptr_t)RelocateAddress(address, relocation);
-    }
+    rage::Relocate(m_creature, map);
 }
 
 /** pongMover::Destroy @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */
@@ -96,9 +94,10 @@ void pongMover::Reset(bool isLocalPlayer) {
     m_posX = rest[12];
     m_posZ = rest[14];
     std::memset(m_unk18, 0, sizeof(m_unk18));
-    m_unk30 = 0.0f;
-    m_unk34 = 0.0f;
-    std::memset(m_unk38, 0, sizeof(m_unk38));
+    m_inputX = 0.0f;
+    m_inputZ = 0.0f;
+    m_velocityX = 0.0f;
+    m_velocityZ = 0.0f;
     m_flags &= 0xF9;
     std::memset(m_unk48, 0, sizeof(m_unk48));
     std::memset(m_unk60, 0, sizeof(m_unk60));

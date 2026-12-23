@@ -4,6 +4,8 @@
  */
 #include "game/pong_drawable.hpp"
 
+#include "game/creature/fx_cloth.hpp"
+
 #include <cstddef>
 
 #include "rage/fiAssetManager.hpp"
@@ -50,8 +52,10 @@ pongDrawable::CrowdSlot* pongDrawable::CrowdSlotList::RemoveFirst() {
 
 /** pongDrawable::~pongDrawable @ 0x82222E70 | size: 0x3A0 */
 pongDrawable::~pongDrawable() {
-    DeleteObject(m_pShirt);
-    DeleteObject(m_pShorts);
+    delete m_pShirt;
+    m_pShirt = nullptr;
+    delete m_pShorts;
+    m_pShorts = nullptr;
     DeleteObject(m_pBound);
     for (grmEdgeModel*& pModel : m_edgeModels) {
         delete pModel;
