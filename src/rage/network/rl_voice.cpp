@@ -15,6 +15,9 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty 
 
 rage::rlVoice* g_pVoice = nullptr;
 
+/** CreateVoice @ 0x822BFBC8 | size: 0x100 */
+void CreateVoice() { g_pVoice = new rage::rlVoice; }
+
 namespace rage {
 
 namespace {
