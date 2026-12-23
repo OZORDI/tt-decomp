@@ -175,9 +175,9 @@ void pongCSAction::SetData(gdCSActionData* data) {
 /**
  * pongCSAction::Load @ 0x82348980 | size: 0x880
  *
- * Creates an action for each child of the script element and loads it. For an
- * Else outside of an If the original leaves an entry of the array unset, which
- * it then uses; here such an Else is ignored.
+ * Creates an action for each child of the script element and loads it. The number of
+ * children is that of the elements: for one without an action (an Else outside of an
+ * If) the last entry of the array stays unset, as in the original.
  */
 void pongCSAction::Load() {
     uint32_t count = 0;
@@ -193,11 +193,12 @@ void pongCSAction::Load() {
         m_childCapacity = static_cast<uint16_t>(count);
     }
 
-    m_childCount = 0;
+    m_childCount = static_cast<uint16_t>(count);
+    int index = 0;
     for (xmlNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         pongCSAction* const action = CreateActionFor(*child, *this);
         if (action != nullptr) {
-            m_ppChildren[m_childCount++] = action;
+            m_ppChildren[index++] = action;
             action->Init();
             action->SetData(static_cast<gdCSActionData*>(child));
             action->Load();
@@ -760,7 +761,7 @@ void pongCSActionCharAnim::Play() {
     request.m_clipName = anim->m_fileName;
 
     int32_t argument = 1;
-    PostGameMessage(msgCS::kPlyrStartAnim, (1 << playerId) | kMessageTargetsUi, 1, &argument);
+    PostGameMessage(msgCS::kPlyrStartAnim, static_cast<uint8_t>(1 << playerId) | kMessageTargetsUi, 1, &argument);
 }
 
 /** pongCSActionCharAnim::Update @ 0x8234A9A0 | size: 0x154 */
@@ -804,7 +805,7 @@ void pongCSActionCharAnim::ClearData() {
 /** pongCSActionCharVisible::Play @ 0x8234ABC8 | size: 0x60 */
 void pongCSActionCharVisible::Play() {
     int32_t isVisible = m_pData->m_isVisible ? 1 : 0;
-    PostGameMessage(msgCS::kPlyrSetVisible, (1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
+    PostGameMessage(msgCS::kPlyrSetVisible, static_cast<uint8_t>(1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
 }
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */

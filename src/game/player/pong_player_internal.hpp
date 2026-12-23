@@ -446,7 +446,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe);        // @ 0
 void pongPlayer_UpdateTiredness(pongPlayer* player, bool hasSwung);       // @ 0x82192AE0
 void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0x821937E0
 void pongPlayer_RememberStick(pongPlayer* player);                        // @ 0x82196180
-float pongMatchSlots_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
+float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
                                  int32_t level);                          // @ 0x821C9A10
 void pongShot_LimitSpeed(void* header, float* speed, float* force);       // @ 0x82283458
 

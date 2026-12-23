@@ -278,6 +278,7 @@ public:
     uint8_t m_bActive;              // +0x61  cleared by OnEnter; PollFinished asks the movie only when set
     dialogPage m_page;              // +0x64  what to show, filled in from the dialog manager
     char m_prompts[kMaxButtons][0x40];  // +0x4E4  yes, no, cancel; the movie keeps them
+    uint8_t m_unk5A4[0x40];         // +0x5A4  not used by the functions of the class; 0x5E4 bytes in all
 
 private:
     void SendRequestToMovie();      //     @ 0x82321A20

@@ -36,7 +36,7 @@ extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
 extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
-extern uint32_t g_messageSinks[];          // @ 0x825F3868
+extern void*    g_messageSinks[256];       // @ 0x825F3868
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
@@ -256,7 +256,7 @@ void pongPlayer_Activate(pongPlayer* player) {
         }
     }
 
-    const uint32_t sink = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)) + 4;
+    const void* const sink = SinkOf(player, 4);
     bool isRegistered = false;
     for (uint32_t i = 0; i < g_messageSinkCount && !isRegistered; ++i)
         isRegistered = g_messageSinks[i] == sink;

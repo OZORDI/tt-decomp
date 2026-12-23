@@ -272,6 +272,7 @@ void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, floa
     pPosition->x = static_cast<float>(std::sin(static_cast<double>(angle))) * kRadius;
     pPosition->y = 0.0f * kRadius;
     pPosition->z = -static_cast<float>(std::cos(static_cast<double>(angle))) * kRadius;
+    pPosition->w *= kRadius;  // the original multiplies the whole vector
 
     const float distance = static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + kNearest;  // up to 0.75
     const float raised = distance >= kLowestUnk ? distance : kLowestUnk;

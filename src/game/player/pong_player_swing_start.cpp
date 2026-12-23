@@ -28,6 +28,7 @@ extern uint8_t g_unk8260642F;   // @ 0x8260642F
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
 extern void* pongNet_GetTimeText(void* pongNet);                     // @ 0x82391510  the network time as text
+extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
 
 namespace {
@@ -237,7 +238,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     shot->m_unk140 = std::sqrt(__builtin_fmaf(wayY, wayY, wayX * wayX));
 
     gdGameData* const slots = MatchSlots();
-    float force = ClampToRange(pongMatchSlots_GetHitForce(slots, player->m_inputSlotIdx, 0.0f, player->m_unk1958,
+    float force = ClampToRange(gdGameData_GetHitForce(slots, player->m_inputSlotIdx, 0.0f, player->m_unk1958,
                                                       player->m_unk1888) + shot->m_unk130, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_unk14E || slots->m_unk154)
@@ -284,13 +285,13 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 }
 
 /**
- * pongMatchSlots_GetHitForce @ 0x821C9A10 | size: 0x15C (was game_9A10)
+ * gdGameData_GetHitForce @ 0x821C9A10 | size: 0x15C (was game_9A10)
  *
  * Stores the force that a swing gets on top of m_unk130 of its shot, and
  * returns it. It depends on the level at +0x1888 of the player and on whether
  * the marks of the slot are set.
  */
-float pongMatchSlots_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/, float /*unused2*/,
+float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/, float /*unused2*/,
                                  int32_t level) {
     slots->m_unkA4[slot] = __builtin_fmaf(slots->m_maxGamePaceDelta - slots->m_minGamePaceDelta, 0.0f, slots->m_minGamePaceDelta);
     float* const force = &slots->m_gamePace[slot];

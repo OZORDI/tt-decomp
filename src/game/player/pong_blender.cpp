@@ -30,7 +30,7 @@ extern void*    g_pPostPointMgr;               // @ 0x8271A2FC
 sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
 extern const QuatPose g_identityQuatPose;      // @ 0x825CB850
 extern uint32_t g_messageSinkCount;            // @ 0x825F3864
-extern uint32_t g_messageSinks[];              // @ 0x825F3868
+extern void*    g_messageSinks[256];           // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];         // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
 
@@ -103,7 +103,7 @@ void pongBlender_SetPlayerIndex(pongPlayerState* blender, int32_t playerIndex) {
     if (blender->m_pCreatureState2) {
         CallVirtual<void>(blender->m_pCreatureState2, 2, playerIndex);
 
-        const uint32_t sink = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(blender)) + 4;
+        void* const sink = reinterpret_cast<uint8_t*>(blender) + 4;  // the second base
         bool isRegistered = false;
         for (uint32_t i = 0; i < g_messageSinkCount; ++i) {
             if (g_messageSinks[i] == sink) {

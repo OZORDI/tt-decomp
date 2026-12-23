@@ -17,7 +17,7 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_remote_player.hpp"
 
-extern "C" float g_cm_frameTime;   // @ 0x825CAEC0  in seconds of the match
+extern "C" float g_cm_frameTime;             // @ 0x825CAEC0  the time manager's frame time
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 

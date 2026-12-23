@@ -112,7 +112,7 @@ struct LocomotionSpeedSettings {
     /** Frees the arrays. @ 0x820E3A50 */
     void Clear();
 
-    ~LocomotionSpeedSettings() { Clear(); }     // @ 0x820E39C0
+    ~LocomotionSpeedSettings() { Clear(); }     // @ 0x820E39C0; of an array of them 0x820E7520
 
     /** Looks for (from, to), then (from, any), then (any, any). @ 0x820DF220 */
     float GetTransitionTime(int from, int to) const;

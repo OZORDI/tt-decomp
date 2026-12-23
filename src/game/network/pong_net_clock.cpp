@@ -21,6 +21,7 @@ extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
 extern uint32_t g_frameNumber;                // @ 0x825CAEE0 — number of the frame
+extern float    g_audRealFrameTime;           // @ 0x825CAF0C — not changed by slow motion
 
 }
 
