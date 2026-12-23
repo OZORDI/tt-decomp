@@ -8,7 +8,8 @@
  */
 #pragma once
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cstdint>
 
@@ -99,7 +100,7 @@ struct AnimChannelRaw : AnimChannel {
         m_type = 0;
     }
 
-    rage::atArray<T> m_values;  // +0x08
+    atArray<T> m_values;  // +0x08
 };
 
 struct alignas(16) AnimChannelLanes {
@@ -117,7 +118,7 @@ struct AnimChannelRawFloat : AnimChannelRaw<float> {
     AnimChannel* Clone() const override;                               // [2]  @ 0x82244088
     void GetFloat(float time, float* out) const override;              // [5]  @ 0x82245520
     bool SetFloats(const float* values, int count, int skip, float tolerance) override;  // [8] @ 0x82245650
-    int GetSize() const override { return (m_values.m_count + 4) * 4; }  // [13] @ 0x822461F8
+    int GetSize() const override { return (m_values.GetCount() + 4) * 4; }  // [13] @ 0x822461F8
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x82245758
 };
 
@@ -133,7 +134,7 @@ struct AnimChannelRawVector : AnimChannelRaw<AnimChannelLanes> {
     /** The fourth lane is left alone between two key frames. */
     void GetVector(float time, float* out) const override;             // [3]  @ 0x82245878
     bool SetVectors(const float* values, int count, float tolerance) override;  // [9] @ 0x822459E0
-    int GetSize() const override { return (m_values.m_count + 1) * 16; }  // [13] @ 0x82246018
+    int GetSize() const override { return (m_values.GetCount() + 1) * 16; }  // [13] @ 0x82246018
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x82245A58
 };
 
@@ -148,7 +149,7 @@ struct AnimChannelRawQuaternion : AnimChannelRaw<AnimChannelLanes> {
     AnimChannel* Clone() const override;                               // [2]  @ 0x82244320
     void GetQuaternion(float time, float* out) const override;         // [4]  @ 0x82245B48
     bool SetQuaternions(const float* values, int count, float tolerance) override;  // [10] @ 0x82245CD8
-    int GetSize() const override { return (m_values.m_count + 1) * 16; }  // [13] @ 0x82246018
+    int GetSize() const override { return (m_values.GetCount() + 1) * 16; }  // [13] @ 0x82246018
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x82246028
 };
 
@@ -163,7 +164,7 @@ struct AnimChannelRawInt : AnimChannelRaw<int32_t> {
     AnimChannel* Clone() const override;                               // [2]  @ 0x822444F8
     void GetInt(float time, int32_t* out) const override;              // [6]  @ 0x82246118
     bool SetInts(const int32_t* values, int count) override;           // [11] @ 0x82246180
-    int GetSize() const override { return (m_values.m_count + 4) * 4; }  // [13] @ 0x822461F8
+    int GetSize() const override { return (m_values.GetCount() + 4) * 4; }  // [13] @ 0x822461F8
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x82245758
 };
 
@@ -178,7 +179,7 @@ struct AnimChannelRawBool : AnimChannelRaw<uint8_t> {
     AnimChannel* Clone() const override;                               // [2]  @ 0x82244620
     void GetBool(float time, bool* out) const override;                // [7]  @ 0x82246260
     bool SetBools(const bool* values, int count) override;             // [12] @ 0x822462C8
-    int GetSize() const override { return m_values.m_count + 16; }     // [13] @ 0x822464A0
+    int GetSize() const override { return m_values.GetCount() + 16; }     // [13] @ 0x822464A0
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x822464B0
 };
 
@@ -245,7 +246,7 @@ struct AnimChannelCurveFloat : AnimChannel {
     int GetSize() const override;                                      // [13] @ 0x82247560
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x822475A0
 
-    rage::atArray<AnimCurveSegment> m_segments;  // +0x08
+    atArray<AnimCurveSegment> m_segments;  // +0x08
     float                           m_scale;     // +0x10
     float                           m_offset;    // +0x14
 };
@@ -266,13 +267,13 @@ struct AnimChannelQuantizeFloat : AnimChannel {
     void GetFloat(float time, float* out) const override;              // [5]  @ 0x822478E0
     /** Refuses a tolerance that is smaller than one step of a range of 1; the range of the values does not matter. */
     bool SetFloats(const float* values, int count, int skip, float tolerance) override;  // [8] @ 0x822479B0
-    int GetSize() const override { return (m_values.m_count + 6) * 2; }  // [13] @ 0x82247B00
+    int GetSize() const override { return (m_values.GetCount() + 6) * 2; }  // [13] @ 0x82247B00
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x82247B10
 
     /** The value of a key frame; one outside gives the first or the last. @ 0x82244CB8 */
     float GetKey(int frame) const;
 
-    rage::atArray<uint16_t> m_values;  // +0x08
+    atArray<uint16_t> m_values;  // +0x08
     float                   m_scale;   // +0x10
     float                   m_offset;  // +0x14
 };

@@ -110,7 +110,7 @@ void LocomotionStateMf::ClearClips() {
     m_playback = nullptr;
     delete m_weights;
     m_weights = nullptr;
-    m_limits.Clear();
+    m_limits.Reset();
 }
 
 /** LocomotionStateMf::Load @ 0x820E16C0 | size: 0xA60 [vtable slot 3] */
@@ -129,7 +129,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
     }
     m_clips = new LocomotionClips;
     if (m_looping) {
-        m_clipSpeeds.Create(clipCount);
+        m_clipSpeeds.Resize(clipCount);
     }
     m_clips->Add(clipCount);
 
@@ -216,7 +216,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
                 nop_8240E6D0("LocomotionStateMf::Load - bad number of limits %d", limitCount);
                 return false;
             }
-            m_limits.Create(limitCount);
+            m_limits.Resize(limitCount);
             for (int i = 0; i < limitCount; i++) {
                 std::snprintf(name, sizeof(name), "limit%d", i);
                 if (!MatchToken(tokenizer, name)) {
@@ -367,7 +367,7 @@ float LocomotionStateMf::GetProgress() {
  * Lowers the magnitude step by step to the limit for the heading.
  */
 void LocomotionStateMf::OnHeadingChanged() {
-    for (int i = 1; i < m_limits.m_count; i++) {
+    for (int i = 1; i < m_limits.GetCount(); i++) {
         const Limit& next = m_limits[i];
         if (!(m_heading <= next.m_heading)) {
             continue;
@@ -543,9 +543,9 @@ float LocomotionStateMf::GetMovementLimit(bool atHeading, bool highest) {
     unsigned int end = (unsigned int)weights.size();
     if (m_pattern == kHeadingMagnitude || m_pattern == kHeadingApproachMagnitude) {
         if (highest) {
-            begin = m_clipSpeeds.m_count / 2u;
+            begin = m_clipSpeeds.GetCount() / 2u;
         } else {
-            end = m_clipSpeeds.m_count / 2u;
+            end = m_clipSpeeds.GetCount() / 2u;
         }
     }
     const float weight = 1.0f / (float)(end - begin);

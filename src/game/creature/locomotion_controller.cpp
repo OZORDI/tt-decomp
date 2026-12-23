@@ -69,10 +69,10 @@ LocomotionController::~LocomotionController() {
 /** LocomotionController::Unload @ 0x820E3D70 | size: 0xD4 */
 void LocomotionController::Unload() {
     m_blender.DestroyStates();
-    for (int i = 0; i < m_speedSettings.m_count; i++) {
+    for (int i = 0; i < m_speedSettings.GetCount(); i++) {
         m_speedSettings[i].Clear();
     }
-    m_speedSettings.Clear();
+    m_speedSettings.Reset();
     delete m_hierarchy;
     rage::mfMotionClipFactory_Get()->m_hierarchy = nullptr;
 }

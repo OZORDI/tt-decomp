@@ -33,7 +33,7 @@ namespace rage {
 /** crIKSpine::crIKSpine @ 0x82136668 | size: 0x68, crIKHead::crIKHead @ 0x821368C8 | size: 0x68 */
 crIKBoneChain::crIKBoneChain(const ResourceMap& map, uint32_t vtable) : m_vtable(vtable), m_unk08(map) {
     RelocateOrClear(m_unk04);
-    for (int i = 0; i < m_unk08.m_count; ++i) {  // @ 0x82137940
+    for (int i = 0; i < m_unk08.GetCount(); ++i) {  // @ 0x82137940
         RelocateOrClear(m_unk08[i]);
     }
     RelocateOrClear(m_unk10);

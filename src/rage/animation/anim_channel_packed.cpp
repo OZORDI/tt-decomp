@@ -230,7 +230,7 @@ AnimChannelCurveFloat::AnimChannelCurveFloat(const rage::ResourceMap& map)
     : AnimChannel(map), m_segments(map), m_scale(m_scale), m_offset(m_offset) {
     m_unk04 = 0;
     m_type = 0;
-    for (int i = 0; i < m_segments.m_count; ++i) {
+    for (int i = 0; i < m_segments.GetCount(); ++i) {
         rage::Relocate(m_segments[i].m_coefficients, map);
     }
 }
@@ -251,7 +251,7 @@ void AnimChannelCurveFloat::GetFloat(float time, float* out) const {
         time = 0.0f;
     }
     const int nextFrame = static_cast<int>(time) + 1;
-    const int lastSegment = static_cast<int>(m_segments.m_count) - 1;
+    const int lastSegment = static_cast<int>(m_segments.GetCount()) - 1;
     int startFrame = 0;
     for (int i = 0; i < lastSegment; ++i) {
         const AnimCurveSegment& segment = m_segments[i];
@@ -288,10 +288,10 @@ bool AnimChannelCurveFloat::SetFloats(const float* values, int count, int skip, 
     bool isExact = false;
     SegmentList segments;
     if (AnimCurve_FitSegments(scaled, 0, count - 1, tolerance, &segments)) {
-        m_segments.Reserve(segments.m_count);
+        m_segments.Create(segments.m_count);
         while (segments.m_first != nullptr) {
             SegmentList::Node* node = segments.Pop();
-            m_segments[m_segments.m_count++] = *node->m_segment;
+            m_segments.Append() = *node->m_segment;
             delete node->m_segment;
             delete node;
         }
@@ -304,7 +304,7 @@ bool AnimChannelCurveFloat::SetFloats(const float* values, int count, int skip, 
 /** AnimChannelCurveFloat::GetSize @ 0x82247560 | size: 0x40 [vtable slot 13] */
 int AnimChannelCurveFloat::GetSize() const {
     int size = 0x0C;
-    for (int i = 0; i < m_segments.m_count; ++i) {
+    for (int i = 0; i < m_segments.GetCount(); ++i) {
         size += (m_segments[i].m_degree + 3) * 4;
     }
     return size;
@@ -314,10 +314,10 @@ int AnimChannelCurveFloat::GetSize() const {
 void AnimChannelCurveFloat::Serialize(AnimArchive& archive) {
     archive.Float(m_scale);
     archive.Float(m_offset);
-    uint16_t count = m_segments.m_count;
+    uint16_t count = m_segments.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_segments.Create(count);
+        m_segments.Resize(count);
     }
     for (int i = 0; i < count; ++i) {
         m_segments[i].Serialize(archive);
@@ -338,7 +338,7 @@ AnimChannel* AnimChannelQuantizeFloat::Clone() const {
 
 /** AnimChannelQuantizeFloat::GetKey @ 0x82244CB8 | size: 0x60 */
 float AnimChannelQuantizeFloat::GetKey(int frame) const {
-    return m_scale * static_cast<float>(m_values[AnimKeyIndex(frame, m_values.m_count)]) * kStep + m_offset;
+    return m_scale * static_cast<float>(m_values[AnimKeyIndex(frame, m_values.GetCount())]) * kStep + m_offset;
 }
 
 /** AnimChannelQuantizeFloat::GetFloat @ 0x822478E0 | size: 0xCC [vtable slot 5] */
@@ -363,7 +363,7 @@ bool AnimChannelQuantizeFloat::SetFloats(const float* values, int count, int ski
     m_scale = range.m_highest - range.m_lowest;
 
     const float perScale = 1.0f / m_scale;
-    m_values.Reserve(count);
+    m_values.Create(count);
     for (int i = 0; i < count; ++i) {
         const float steps = (values[i * (skip + 1)] - m_offset) * perScale * kStepCount;
         m_values.Append(16) = static_cast<uint16_t>(static_cast<int32_t>(steps));
@@ -375,10 +375,10 @@ bool AnimChannelQuantizeFloat::SetFloats(const float* values, int count, int ski
 void AnimChannelQuantizeFloat::Serialize(AnimArchive& archive) {
     archive.Float(m_scale);
     archive.Float(m_offset);
-    uint16_t count = m_values.m_count;
+    uint16_t count = m_values.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Create(count);
+        m_values.Resize(count);
     }
     for (int i = 0; i < count; ++i) {
         archive.Short(m_values[i]);

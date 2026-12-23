@@ -16,12 +16,12 @@ AnimClip::~AnimClip() {
  * AnimClip::Clear @ 0x82248720 | size: 0x108
  */
 void AnimClip::Clear() {
-    const int count = m_tracks.m_count;
+    const int count = m_tracks.GetCount();
     for (int i = 0; i < count; ++i) {
         delete m_tracks[i];
         m_tracks[i] = nullptr;
     }
-    m_tracks.Clear();
+    m_tracks.Reset();
     delete[] m_name;
     m_name = nullptr;
 }
@@ -41,7 +41,7 @@ bool AnimClip_Sample(const AnimClip* clip, float time, const AnimFrame* frame,
     }
 
     const int dofCount = frame->m_dofs.m_count;
-    const int trackCount = clip->m_tracks.m_count;
+    const int trackCount = clip->m_tracks.GetCount();
     int trackIndex = 0;
     int matched = 0;
 
@@ -77,7 +77,7 @@ bool AnimClip_Sample(const AnimClip* clip, float time, const AnimFrame* frame,
 AnimTrack* AnimClip_FindTrack(const AnimClip* clip, uint8_t type, uint16_t id, int32_t* outIndex) {
     const uint32_t key = ((uint32_t)type << 16) | id;
     int low = 0;
-    int high = (int)clip->m_tracks.m_count - 1;
+    int high = (int)clip->m_tracks.GetCount() - 1;
 
     while (low <= high) {
         const int middle = (low + high) / 2;

@@ -263,7 +263,7 @@ void AnimFrame_InitPair(AnimFrame* frame, int /*unused*/, const uint8_t* types, 
  * AnimFrame_InitFromClip @ 0x8224B3F8 | size: 0x100
  */
 void AnimFrame_InitFromClip(AnimFrame* frame, const AnimClip* clip) {
-    const int count = clip->m_tracks.m_count;
+    const int count = clip->m_tracks.GetCount();
     ResetDofs(frame, count);
     for (int i = 0; i < count; ++i) {
         const AnimTrack* track = clip->m_tracks[i];

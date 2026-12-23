@@ -13,6 +13,7 @@
 
 #include "rage/animation/anim_channel.hpp"
 
+#include <algorithm>
 #include <cstdint>
 
 // Values of AnimDof::m_type and AnimTrack::m_type that this code tests for.
@@ -29,6 +30,15 @@ enum AnimDofKind : uint8_t {
     kAnimDofQuaternion = 1,
     kAnimDofFloat      = 2,
 };
+
+/**
+ * Gets memory for owned pointers. Unlike atArray::Create it clears them. The
+ * copy for tracks is @ 0x8224A510, the one for channels and dofs @ 0x8224DDE8.
+ */
+template <class T> void CreateOwned(atArray<T*>& array, int capacity) {
+    array.Create(static_cast<uint16_t>(capacity));
+    std::fill_n(array.begin(), capacity, nullptr);
+}
 
 /** The values of one dof in a clip. */
 struct AnimTrack {
@@ -50,11 +60,11 @@ struct AnimTrack {
     void Clear();  // @ 0x8224D5B8
 
     // These replace the track by one value for each key frame.
-    void SetFloats(uint8_t type, uint16_t id, const rage::atArray<float>& values, float tolerance);
-    void SetVectors(uint8_t type, uint16_t id, const rage::atArray<AnimChannelLanes>& values,
+    void SetFloats(uint8_t type, uint16_t id, const atArray<float>& values, float tolerance);
+    void SetVectors(uint8_t type, uint16_t id, const atArray<AnimChannelLanes>& values,
                     float tolerance);      // @ 0x8224DA80
     /** Changes the signs of the values. */
-    void SetQuaternions(uint8_t type, uint16_t id, rage::atArray<AnimChannelLanes>& values,
+    void SetQuaternions(uint8_t type, uint16_t id, atArray<AnimChannelLanes>& values,
                         float tolerance);  // @ 0x8224DB50
 
     void Serialize(AnimArchive& archive);  // @ 0x8224D670
@@ -65,7 +75,7 @@ struct AnimTrack {
     uint8_t                     m_type;      // +0x00
     uint8_t                     m_format;    // +0x01
     uint16_t                    m_id;        // +0x02
-    rage::atArray<AnimChannel*> m_channels;  // +0x04  owned
+    atArray<AnimChannel*> m_channels;  // +0x04  owned
 };
 
 /** rage::crAnimDof (vtable @ 0x82027B44). Slots 1 to 13 are pure virtual there. */

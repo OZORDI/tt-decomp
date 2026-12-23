@@ -128,8 +128,8 @@ void pongCreature::Destruct() {
     DeleteAndClear(m_animBlock);
 
     if (m_ikSolvers) {
-        if (m_ikSolvers->m_elements.m_elements) {
-            atSingleton_8620(m_ikSolvers->m_elements.m_elements);
+        if (m_ikSolvers->m_elements.begin()) {
+            atSingleton_8620(m_ikSolvers->m_elements.begin());
         }
         rage_free(m_ikSolvers);
     }

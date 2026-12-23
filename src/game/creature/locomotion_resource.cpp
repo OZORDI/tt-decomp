@@ -72,7 +72,7 @@ LocomotionStateMf::LocomotionStateMf(const rage::ResourceMap& map)
 LocomotionBlender::LocomotionBlender(const rage::ResourceMap& map) : m_states(map) {
     Relocate(m_controller, map);
     Relocate(m_state, map);
-    for (int i = 0; i < m_states.m_count; ++i) {
+    for (int i = 0; i < m_states.GetCount(); ++i) {
         Relocate(m_states[i], map);
         LocomotionState* state = m_states[i];
         if (state == nullptr) {
@@ -95,12 +95,12 @@ LocomotionBlender::LocomotionBlender(const rage::ResourceMap& map) : m_states(ma
  */
 LocomotionSpeedSettings::LocomotionSpeedSettings(const rage::ResourceMap& map)
     : m_transitions(map), m_actions(map), m_blockedAngles(map), m_leftStartPhases(map), m_rightStartPhases(map) {
-    for (int i = 0; i < m_actions.m_count; ++i) {
-        Relocate(m_actions[i].m_rates.m_elements, map);
+    for (int i = 0; i < m_actions.GetCount(); ++i) {
+        new (&m_actions[i].m_rates) atArray<LocomotionRates>(map);
     }
-    for (int from = 0; from < m_actions.m_count; ++from) {
-        Relocate(m_transitions[from].m_elements, map);
-        for (int to = 0; to < m_transitions[from].m_count; ++to) {
+    for (int from = 0; from < m_actions.GetCount(); ++from) {
+        new (&m_transitions[from]) atArray<LocomotionTransition>(map);
+        for (int to = 0; to < m_transitions[from].GetCount(); ++to) {
             uint32_t firstWord;
             std::memcpy(&firstWord, &m_transitions[from][to], sizeof(firstWord));
             Relocate(firstWord, map);

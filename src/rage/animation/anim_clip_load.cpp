@@ -55,7 +55,7 @@ void TransformPoint(float* out, const float* matrix, const float* point) {
  * directions only the turn about the y axis goes on from frame to frame.
  * Stops at a frame without a mover. Expanded inline.
  */
-void AccumulateMover(const rage::atArray<AnimFrame*>& frames, int frameCount) {
+void AccumulateMover(const atArray<AnimFrame*>& frames, int frameCount) {
     AnimDof* rotation = AnimFrame_FindDof(frames[0], kAnimDofMoverRotation, 0);
     AnimDof* translation = AnimFrame_FindDof(frames[0], kAnimDofMoverTranslation, 0);
     if (rotation == nullptr || translation == nullptr) {
@@ -100,8 +100,8 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
     switch (first->GetKind()) {
     case kAnimDofVector: {
         track = new AnimTrack;
-        rage::atArray<AnimChannelLanes> values;
-        values.Create(keyCount);
+        atArray<AnimChannelLanes> values;
+        values.Resize(keyCount);
         std::memcpy(values[0].m_lanes, first->GetVector(), sizeof(AnimChannelLanes));
         for (int i = 1; i < frameCount; ++i) {
             std::memcpy(values[i].m_lanes, getDof(i)->GetVector(), sizeof(AnimChannelLanes));
@@ -111,8 +111,8 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
     }
     case kAnimDofQuaternion: {
         track = new AnimTrack;
-        rage::atArray<AnimChannelLanes> values;
-        values.Create(keyCount);
+        atArray<AnimChannelLanes> values;
+        values.Resize(keyCount);
         std::memcpy(values[0].m_lanes, first->GetQuaternion(), sizeof(AnimChannelLanes));
         for (int i = 1; i < frameCount; ++i) {
             std::memcpy(values[i].m_lanes, getDof(i)->GetQuaternion(), sizeof(AnimChannelLanes));
@@ -122,8 +122,8 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
     }
     case kAnimDofFloat: {
         track = new AnimTrack;
-        rage::atArray<float> values;
-        values.Create(keyCount);
+        atArray<float> values;
+        values.Resize(keyCount);
         values[0] = first->GetFloat();
         for (int i = 1; i < frameCount; ++i) {
             values[i] = getDof(i)->GetFloat();
@@ -155,7 +155,7 @@ AnimClip::AnimClip(const rage::ResourceMap& map)
       m_name(m_name),
       m_tracks(map),
       m_unk2C(m_unk2C) {
-    for (int i = 0; i < m_tracks.m_count; ++i) {
+    for (int i = 0; i < m_tracks.GetCount(); ++i) {
         if (m_tracks[i] != nullptr) {
             rage::Relocate(m_tracks[i], map);
             new (m_tracks[i]) AnimTrack(map);
@@ -176,8 +176,8 @@ void AnimClip::CopyFrom(const AnimClip* other) {
     m_duration = other->m_duration;
     m_frameCount = other->m_frameCount;
     m_name = other->m_name != nullptr ? rage_strDuplicate(other->m_name) : nullptr;
-    m_tracks.Reserve(other->m_tracks.m_count);
-    for (int i = 0; i < other->m_tracks.m_count; ++i) {
+    CreateOwned(m_tracks, other->m_tracks.GetCount());
+    for (int i = 0; i < other->m_tracks.GetCount(); ++i) {
         AnimTrack* track = new AnimTrack(*other->m_tracks[i]);
         m_tracks.Append(16) = track;
     }
@@ -204,16 +204,16 @@ void AnimClip::Serialize(AnimArchive& archive) {
     archive.Short(m_frameCount);
     archive.Float(m_duration);
     archive.Vector(m_displacement.m_lanes);
-    uint16_t count = m_tracks.m_count;
+    uint16_t count = m_tracks.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_tracks.Reserve(count);
+        CreateOwned(m_tracks, count);
     }
     for (uint16_t i = 0; i < count; ++i) {
         AnimTrack* track;
         if (archive.IsLoading()) {
             track = new AnimTrack;
-            m_tracks[m_tracks.m_count++] = track;
+            m_tracks.Append() = track;
         } else {
             track = m_tracks[i];
         }
@@ -240,10 +240,8 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
         rage::fiStreamBuf_ReadInts(stream, &m_displacement.m_lanes[lane], 1);
     }
 
-    rage::atArray<AnimFrame*> frames;
-    frames.m_elements = frameCount != 0 ? new AnimFrame*[static_cast<uint32_t>(frameCount)] : nullptr;
-    frames.m_count = static_cast<uint16_t>(frameCount);
-    frames.m_capacity = static_cast<uint16_t>(frameCount);
+    atArray<AnimFrame*> frames;
+    frames.Resize(static_cast<uint16_t>(frameCount));
     valueCount += (fileFlags & kFileHasMover) != 0 ? 6 : 0;
     for (int i = 0; i < frameCount; ++i) {
         frames[i] = new AnimFrame;
@@ -333,13 +331,13 @@ bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
  *
  * The dofs of the first frame say which tracks there are.
  */
-bool AnimClip::SetFrames(const rage::atArray<AnimFrame*>& frames, float tolerance) {
+bool AnimClip::SetFrames(const atArray<AnimFrame*>& frames, float tolerance) {
     bool isComplete = true;
     const int dofCount = frames[0]->m_dofs.m_count;
-    m_tracks.Reserve(m_tracks.m_count + dofCount);
+    CreateOwned(m_tracks, m_tracks.GetCount() + dofCount);
     for (int i = 0; i < dofCount; ++i) {
         const AnimDof* first = frames[0]->m_dofs[i];
-        AnimTrack* track = CreateTrack(first, m_frameCount, frames.m_count, tolerance,
+        AnimTrack* track = CreateTrack(first, m_frameCount, frames.GetCount(), tolerance,
                                        [&](int frame) { return FindSameDof(frames[frame], first); });
         if (track == nullptr) {
             isComplete = false;
@@ -354,13 +352,13 @@ bool AnimClip::SetFrames(const rage::atArray<AnimFrame*>& frames, float toleranc
 /**
  * AnimClip::SetEqualFrames @ 0x82249EF8 | size: 0x498
  */
-bool AnimClip::SetEqualFrames(const rage::atArray<AnimFrame*>& frames, float tolerance) {
+bool AnimClip::SetEqualFrames(const atArray<AnimFrame*>& frames, float tolerance) {
     bool isComplete = true;
     const int dofCount = frames[0]->m_dofs.m_count;
-    m_tracks.Reserve(m_tracks.m_count + dofCount);
+    CreateOwned(m_tracks, m_tracks.GetCount() + dofCount);
     for (int i = 0; i < dofCount; ++i) {
         const AnimDof* first = frames[0]->m_dofs[i];
-        AnimTrack* track = CreateTrack(first, m_frameCount, frames.m_count, tolerance,
+        AnimTrack* track = CreateTrack(first, m_frameCount, frames.GetCount(), tolerance,
                                        [&](int frame) { return frames[frame]->m_dofs[i]; });
         if (track == nullptr) {
             isComplete = false;
@@ -379,7 +377,7 @@ bool AnimClip::AddTrack(AnimTrack* track) {
         return false;
     }
     m_tracks.Append(1);
-    for (int i = m_tracks.m_count - 1; i > index; --i) {
+    for (int i = m_tracks.GetCount() - 1; i > index; --i) {
         m_tracks[i] = m_tracks[i - 1];
     }
     m_tracks[index] = track;

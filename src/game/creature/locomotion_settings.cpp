@@ -10,11 +10,11 @@
 
 /** LocomotionSpeedSettings::Clear @ 0x820E3A50 | size: 0xD0 */
 void LocomotionSpeedSettings::Clear() {
-    m_actions.Clear();
-    m_transitions.Clear();
-    m_leftStartPhases.Clear();
-    m_rightStartPhases.Clear();
-    m_blockedAngles.Clear();
+    m_actions.Reset();
+    m_transitions.Reset();
+    m_leftStartPhases.Reset();
+    m_rightStartPhases.Reset();
+    m_blockedAngles.Reset();
 }
 
 /**
@@ -64,20 +64,20 @@ void LocomotionSpeedSettings::GetPhaseWindow(int from, int to, bool isTarget, fl
 
 /** LocomotionSpeedSettings::GetStartPhase @ 0x820DF290 | size: 0xEC */
 float LocomotionSpeedSettings::GetStartPhase(bool isLeft, float magnitude) const {
-    const rage::atArray<float>& samples = isLeft ? m_leftStartPhases : m_rightStartPhases;
-    if (samples.m_count > 1) {
-        const float intervals = (float)(samples.m_count - 1);
+    const atArray<float>& samples = isLeft ? m_leftStartPhases : m_rightStartPhases;
+    if (samples.GetCount() > 1) {
+        const float intervals = (float)(samples.GetCount() - 1);
         const float width = 1.0f / intervals;
         int index = (int)(magnitude * intervals);
-        if (index >= samples.m_count - 2) {
-            index = samples.m_count - 2;
+        if (index >= samples.GetCount() - 2) {
+            index = samples.GetCount() - 2;
         }
         const float t = (magnitude - (float)index * width) * intervals;
         const float raised = t >= 0.0f ? t : 0.0f;
         const float fraction = raised - 1.0f >= 0.0f ? 1.0f : raised;
         return (samples[index + 1] - samples[index]) * fraction + samples[index];
     }
-    return samples.m_count > 0 ? samples[0] : 0.5f;
+    return samples.GetCount() > 0 ? samples[0] : 0.5f;
 }
 
 /**

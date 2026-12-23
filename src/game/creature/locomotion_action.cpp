@@ -58,10 +58,10 @@ const int32_t g_locomotionStateTable[2][2][kLocomotionActionCount] = {
 
 /** LocomotionBlender::DestroyStates @ 0x820E3548 | size: 0xB8 */
 void LocomotionBlender::DestroyStates() {
-    for (int i = 0; i < m_states.m_count; i++) {
+    for (int i = 0; i < m_states.GetCount(); i++) {
         delete m_states[i];
     }
-    m_states.Clear();
+    m_states.Reset();
 }
 
 /** LocomotionBlender::StartState @ 0x820E3600 | size: 0x154 */
@@ -117,7 +117,7 @@ int LocomotionController::GetStateIndex(int action, int side, int mode) const {
 float LocomotionController::SteerHeading(float angle) {
     const float heading = SteerAlongEdge(angle);
     const LocomotionSpeedSettings& settings = Settings();
-    for (int i = 0; i < settings.m_blockedAngles.m_count; i++) {
+    for (int i = 0; i < settings.m_blockedAngles.GetCount(); i++) {
         const float begin = settings.m_blockedAngles[i].m_begin * kDegreesToRadians;
         const float end = settings.m_blockedAngles[i].m_end * kDegreesToRadians;
         if (heading > begin && heading < end) {

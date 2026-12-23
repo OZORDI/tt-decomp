@@ -9,7 +9,7 @@
  */
 #pragma once
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <cstdint>
@@ -84,7 +84,7 @@ struct crIKSolverSet {
     explicit crIKSolverSet(const ResourceMap& map) : m_elements(map) {
         RelocateOrClear(m_unk00);
         RelocateOrClear(m_unk04);
-        for (int i = 0; i < m_elements.m_count; ++i) {
+        for (int i = 0; i < m_elements.GetCount(); ++i) {
             crIKSolver_Place(m_elements[i].m_solver);
         }
     }

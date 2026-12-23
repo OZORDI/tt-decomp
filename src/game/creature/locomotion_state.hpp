@@ -14,7 +14,8 @@
 
 #include "rage/animation/anim_frame.hpp"
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -53,7 +54,7 @@ struct LocomotionBlender {
     float                             m_stateTime;   // +0x04
     float                             m_phase;       // +0x08  progress of m_state before the last step
     float                             m_scaledStep;  // +0x0C
-    rage::atArray<LocomotionState*> m_states;      // +0x10
+    atArray<LocomotionState*> m_states;      // +0x10
     uint8_t                           m_pad18[8];    // +0x18
     alignas(16) float                 m_matrix[16];  // +0x20
     LocomotionController*             m_controller;  // +0x60
@@ -255,12 +256,12 @@ struct LocomotionStateMf : LocomotionState {
     rage::mfRegistrationCurveData* m_curve;          // +0xA4
     rage::mfRegisteredPlayback*    m_playback;       // +0xA8
     std::vector<float>*            m_weights;        // +0xAC  one per clip
-    rage::atArray<float>         m_clipSpeeds;     // +0xB0  only filled for looping states
+    atArray<float>         m_clipSpeeds;     // +0xB0  only filled for looping states
     int32_t                        m_pattern;        // +0xB8  Pattern
     int32_t                        m_direction;      // +0xBC  Direction
     int32_t                        m_approachDirection;  // +0xC0  Direction
     float                          m_realignment;    // +0xC4  see rage::mfRegisteredRoot, per 60th of a second
-    rage::atArray<Limit>         m_limits;         // +0xC8  sorted by heading
+    atArray<Limit>         m_limits;         // +0xC8  sorted by heading
 };
 
 /** Random generator shared by the locomotion and look-at code: {state, carry}. @ 0x825CA2B8 */

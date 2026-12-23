@@ -81,9 +81,9 @@ struct AnimClip {
     // These add tracks for all dofs of some frames, whose number has to be
     // m_frameCount. They return false if not all dofs got one.
     /** The frames may have different dofs. @ 0x82249A18 */
-    bool SetFrames(const rage::atArray<AnimFrame*>& frames, float tolerance);
+    bool SetFrames(const atArray<AnimFrame*>& frames, float tolerance);
     /** For frames with the same list of dofs. @ 0x82249EF8 */
-    bool SetEqualFrames(const rage::atArray<AnimFrame*>& frames, float tolerance);
+    bool SetEqualFrames(const atArray<AnimFrame*>& frames, float tolerance);
 
     uint32_t                  m_flags = 0;          // +0x04
     uint16_t                  m_refCount = 1;       // +0x08
@@ -91,7 +91,7 @@ struct AnimClip {
     float                     m_duration = 0.0f;    // +0x0C
     AnimChannelLanes          m_displacement = {};  // +0x10  how far the mover gets
     char*                     m_name = nullptr;     // +0x20  owned
-    rage::atArray<AnimTrack*> m_tracks;             // +0x24  owned
+    atArray<AnimTrack*> m_tracks;             // +0x24  owned
     uint32_t                  m_unk2C = 0;          // +0x2C
 
 private:
@@ -371,7 +371,7 @@ void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int unuse
  */
 void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float weight, int unused);
 
-/** Array with 16-bit sizes, as rage::atArray stores it. */
+/** Array with 16-bit sizes, as atArray stores it. */
 template <class T> struct AnimArray {
     T*       m_data = nullptr;  // +0x00
     uint16_t m_count = 0;       // +0x04
