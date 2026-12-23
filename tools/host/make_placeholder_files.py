@@ -52,11 +52,11 @@ BUCKETS[13] = "Effects"
 LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_training"]
 
 # Path in assets: contents
-# lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
-# have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
+# The sizes of the buffers for resource files, in MB, only need to hold our stand-ins.
 SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "fxSpecialFx", "fxAmbientMgr",
                "pongInlineCinematics", "pongCSReplayDirector"]
 # The nodes with a physics object need a name, and a shape file of that name in the folder bound.
+LEVEL_NODE = '  <lvlLevelMgr LevelBufferSize="1.0" FELvlBufferSize="1.0" TableBufferSize="1.0" />\n'
 BALL_NODE = '  <gmBallNode name="placeholder_ball" />\n'
 CHARACTER = """  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
     <gdCrData%s PaddleAssetName="NAME" FEIdleAnim="NAME" FEReadyAnim="NAME" CVIdleAnim="NAME" />
@@ -86,9 +86,14 @@ TEXTS = {
     "tune/stats/list.xml": "<root>\n<List />\n</root>\n",
     "tune/stats/stats.xml": "<root>\n<Thresholds />\n</root>\n",
     # One node of each class that has a global pointer. Which nodes the real file has, and their order, is not known.
-    "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + BALL_NODE + "</sgNode>\n",
+    "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + LEVEL_NODE + BALL_NODE + "</sgNode>\n",
     # A sphere with the radius of a table tennis ball in metres. The code skips the word before the number. No material.
     "bound/placeholder_ball.bnd": "version: 1.10\ntype: SPHERE\nradius: 0.02\n",
+    # Board and net with the measures of the rules of the sport in metres, with the origin on the floor. The thickness of
+    # both is a guess. No material.
+    "bound/tabletop.bnd": "version: 1.10\ntype: COMPOSITE\nNumBounds: 2\n"
+                          "bound: 0\nversion: 1.10\ntype: BOX\nsize: 1.525 0.03 2.74\nposition: 0 0.745 0\n"
+                          "bound: 1\nversion: 1.10\ntype: BOX\nsize: 1.83 0.1525 0.01\nposition: 0 0.83625 0\n",
     # The sets that the code asks for. Their only shot does not exist, which the game reports and leaves the camera alone.
     "tune/camera/shots.xml": "<root>\n" + "".join(
         '  <gdShotSet Name="%s">\n    <gdShotName Name="placeholder" />\n  </gdShotSet>\n' % name
@@ -148,6 +153,8 @@ def get_files():
     files.update((name, "<root>\n</root>\n") for name in EMPTY)
     files.update(("resource/flash/%s.xeck" % name, "TT-HOST-PLACEHOLDER-MOVIE".ljust(31) + "\n" + "\n".join(MOVIE_ARRAYS) + "\n")
                  for name in MOVIES)
+    # Levels without parts, see src/platform/stand_in_objects.cpp
+    files.update(("resource/level/%s.xeck" % name, "TT-HOST-OBJECT level\n") for name in LEVELS)
     for name, text in EFFECTS.items():
         lines = ["TT-HOST-PLACEHOLDER-EFFECT"]
         lines += ["shared " + line for line in SHARED if line]

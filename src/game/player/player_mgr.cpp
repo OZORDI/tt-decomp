@@ -21,6 +21,7 @@
 #include "game/network/pong_remote_player.hpp"
 #include "graphics/grc_texture.hpp"
 #include "pong_player_internal.hpp"
+#include "rage/endian.hpp"
 #include "rage/pgStreamer.hpp"
 #include "rage/resource_map.hpp"
 #include "rage/resource_memory.hpp"
@@ -721,7 +722,8 @@ bool plrPlayerMgr::UpdateLoad(int slot, int lod, bool isWaiting) {
         uint8_t* const buffer = static_cast<uint8_t*>(load->m_buffer);
         const ResourceHeader* const header = reinterpret_cast<const ResourceHeader*>(buffer);
         stream.m_pPlayer = reinterpret_cast<PlayerView*>(buffer + kResourceHeaderSize);
-        const rage::datResourceMap map(stream.m_pPlayer, header->m_fileBase + kResourceHeaderSize, header->m_size);
+        const rage::datResourceMap map(stream.m_pPlayer, SwapBigEndian(header->m_fileBase) + kResourceHeaderSize,
+                                       SwapBigEndian(header->m_size));
         if (stream.m_pPlayer != nullptr) {
             pongPlayer_PlaceResource(PlayerOf(stream.m_pPlayer), &map);
         }

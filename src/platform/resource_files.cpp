@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. A resource file is a piece of the memory of the console: big-endian, with pointers of
- * 4 bytes. NONE OF THEM CAN BE USED YET, so there is no level, character, paddle or Flash movie. For a movie there may be
- * a stand-in that tools/host/make_placeholder_files.py has written: a movie with one frame that shows nothing. The
+ * 4 bytes. NONE OF THEM CAN BE USED YET, so there is no level, character, paddle or Flash movie; stand_in_objects.cpp has
+ * stand-ins for levels. For a movie there may be a stand-in that tools/host/make_placeholder_files.py has written: a movie with one frame that shows nothing. The
  * screens then run, but nothing answers what they ask their movie. Behind the header the file has names, one in each
  * line: of these variables the frame makes empty arrays, because the game fills them without a check.
  */
@@ -111,10 +111,6 @@ bool hostResource_IsStandIn(const pgResourceHeader& header) {
     constexpr uint32_t kText = 0x54542D48;      // "TT-H", see ReadHeader
     constexpr uint32_t kText2 = 0x4F53542D;     // "OST-"
     return header.m_magic == kText && header.m_version == kText2;
-}
-
-void hostResource_Refuse() {
-    HOST_NOT_IMPLEMENTED("resource files, they have the memory layout of the console");
 }
 
 void* hostResource_CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {

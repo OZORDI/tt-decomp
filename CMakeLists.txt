@@ -52,6 +52,7 @@ set(SOURCES
     src/platform/fxl.cpp
     src/platform/movies.cpp
     src/platform/resource_files.cpp
+    src/platform/stand_in_objects.cpp
     src/platform/audio.cpp
     src/platform/system.c
 
