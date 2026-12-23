@@ -164,9 +164,13 @@ bool SessionMessageRequester::onIsStateChangeOK(int state) {
     return current != nullptr ? current->CanTransitionTo(state) : state == kIdle;
 }
 
-/** SessionMessageRequester::StartRequest @ 0x823C99F8 | size: 0xAC */
-void SessionMessageRequester::StartRequest(int32_t messageType, int session, const Callback& callback) {
+/**
+ * SessionMessageRequester::StartRequest @ 0x823C99F8 | size: 0xAC
+ * Does not look at the session: the one with the spectators is asked in any case.
+ */
+void SessionMessageRequester::StartRequest(int32_t messageType, int /*session*/, const Callback& callback) {
     constexpr uint32_t kTimeoutMs = 5000;
+    constexpr int kSpectatorSession = 1;
 
     nop_8240E6D0("SessionMessageRequester: StartRequest called for msgId = %d", messageType);
     m_messageType = messageType;
@@ -176,7 +180,7 @@ void SessionMessageRequester::StartRequest(int32_t messageType, int session, con
     pongnet::GetConnections()->AddHandler(&m_messageHandler);
 
     auto* request = dynamic_cast<stateRequestingMessage*>(m_pStates[kRequestingMessage]);
-    request->m_session = session;
+    request->m_session = kSpectatorSession;
     request->m_messageType = messageType;
     SetNextState(kRequestingMessage);
 }
