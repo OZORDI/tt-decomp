@@ -183,8 +183,9 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
     ReadHeader(stream, &header);
 #if !defined(__powerpc__)
     if (hostResource_IsStandIn(header)) {
+        void* const movie = hostResource_CreateEmptyMovie(stream, base, size);
         fiStreamBuf_Close(stream);
-        return hostResource_CreateEmptyMovie(base, size);
+        return movie;
     }
     if (header.m_magic == kResourceMagic) {
         hostResource_Refuse();
