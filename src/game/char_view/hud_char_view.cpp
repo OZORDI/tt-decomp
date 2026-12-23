@@ -40,9 +40,9 @@ const Label kFactLabels[4] = {
 };
 
 template <size_t Size>
-void LoadFact(const char* prefix, const char* characterName, char (&text)[Size]) {
+void LoadFact(const char* format, const char* characterName, char (&text)[Size]) {
     char stringId[0x20];
-    snprintf(stringId, sizeof(stringId), "%s_%s", prefix, characterName);
+    snprintf(stringId, sizeof(stringId), format, characterName);
     CopyLocalizedText(stringId, text, Size);
 }
 
@@ -125,12 +125,12 @@ void hudCharViewScreen::GoToView(int view) {
 /** hudCharViewScreen::ShowCharacter @ 0x82320EC8 | size: 0x250 */
 void hudCharViewScreen::ShowCharacter(int character) {
     const char* const name = GetGameCharacters()->m_ppCharacters[character]->m_pInfo->m_costumeNames[0];
-    LoadFact("name", name, m_name);
-    LoadFact("strengths", name, m_strengths);
-    LoadFact("born", name, m_born);
-    LoadFact("age", name, m_age);
-    LoadFact("height", name, m_height);
-    LoadFact("weight", name, m_weight);
+    LoadFact("name_%s", name, m_name);
+    LoadFact("strengths_%s", name, m_strengths);
+    LoadFact("born_%s", name, m_born);
+    LoadFact("age_%s", name, m_age);
+    LoadFact("height_%s", name, m_height);
+    LoadFact("weight_%s", name, m_weight);
 
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();
