@@ -24,24 +24,6 @@ int ph_vt5A80_63_GetFloat112(void* thisPtr, float* out);
 // Vtable @ 0x82003DB0 (phDemoWorld)
 // =============================================================================
 
-// ph_vt3DB0_7_9140 @ 0x82449140 | size: 0x8
-// Adjusts this by -4, tail-calls ph_A330 (slot 7 thunk)
-void* ph_vt3DB0_7_Thunk(void* thisPtr, uint32_t flags) {
-    return ph_A330(SubObject(thisPtr, -4), flags);
-}
-
-// ph_vt3DB0_8_9148 @ 0x82449148 | size: 0x8
-// Adjusts this by -4, tail-calls ph_vt3DB0_12_8DB8 (slot 8 thunk)
-int32_t ph_vt3DB0_8_Thunk(void* thisPtr) {
-    return ph_vt3DB0_12_8DB8(SubObject(thisPtr, -4));
-}
-
-// ph_vt3DB0_9_9150 @ 0x82449150 | size: 0x8
-// Adjusts this by -4, tail-calls ph_vt3DB0_13_8E10 (slot 9 thunk)
-int32_t ph_vt3DB0_9_Thunk(void* thisPtr) {
-    return ph_vt3DB0_13_8E10(SubObject(thisPtr, -4));
-}
-
 // ph_vt3DB0_53_B380 @ 0x8244B380 | size: 0x8
 // Returns field at offset +132 (getter)
 uint32_t ph_vt3DB0_53_GetField132(void* thisPtr) {

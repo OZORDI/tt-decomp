@@ -348,7 +348,7 @@ void Sound::Update() {
         if (type != 10 && type != 11) {
             continue;
         }
-        if (game_A758_h(event) == 0) {
+        if (!static_cast<NextWaveEvent*>(event)->IsConditionMet()) {
             event->Cancel();
             continue;
         }

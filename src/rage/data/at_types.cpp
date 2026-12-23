@@ -437,30 +437,6 @@ void atSingleton_2038(void* arrayDesc, uint32_t requestedCapacity) {
 // ── Miscellaneous ───────────────────────────────────────────────────────────
 
 /**
- * atSingleton_0128_wrh @ 0x82450128 | size: 0xA8
- *
- * Clears the first slot of the pointer table at +0xF4 that holds `item`. The
- * table length is the byte at +0x11 of whatever virtual slot 16 returns.
- */
-void atSingleton_0128_wrh(void* self, void* item) {
-    uint8_t* object = static_cast<uint8_t*>(self);
-    void**& table = *reinterpret_cast<void***>(object + 0xF4);
-    if (table == nullptr) {
-        return;
-    }
-    using GetInfoFn = const uint8_t* (*)(void*);
-    const auto slotCount = [self]() -> uint32_t {
-        return (*static_cast<GetInfoFn**>(self))[16](self)[0x11];
-    };
-    for (uint16_t i = 0; i < slotCount(); ++i) {
-        if (table[i] == item) {
-            table[i] = nullptr;
-            return;
-        }
-    }
-}
-
-/**
  * BitReader_FetchBlock @ 0x824D23C0 (was atSingleton_23C0) | size: 0xD8
  *
  * Fetches the next block for the bit reader of BitReader_RefillAtEnd. The reader's

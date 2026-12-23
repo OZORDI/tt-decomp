@@ -431,6 +431,8 @@ set(SOURCES
     src/game/network/msg_xact_bank.cpp
     src/game/network/msg_xact_cue.cpp
     src/game/network/msg_xact_engine.cpp
+    src/game/network/msg_xact_engine_api.cpp
+    src/game/network/msg_xact_limits.cpp
     src/game/network/msg_xact_prepare.cpp
     src/game/network/msg_xact_selector.cpp
     src/game/network/msg_xact_sound.cpp
