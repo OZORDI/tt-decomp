@@ -5,6 +5,7 @@
 #include <cfloat>
 #include <cmath>
 
+#include "game/ball/pong_ball.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_graphics_manager.hpp"
@@ -395,7 +396,8 @@ void pongShadowMap::UpdateSceneBounds(int set) {
             radius = rage::phInst_GetBound(pBallState)->m_radiusAboutCentroid;
         }
         pongShadowBounds& ball = m_pLevel->m_bounds[3];
-        ball.m_center = m_pBall->GetMatrix().m_aRows[3];
+        const phVec4& position = m_pBall->GetMatrix().row[3];
+        ball.m_center = {position.x, position.y, position.z, position.w};
         const float size = radius * 2.0f + 0.1f;
         ball.m_size = {size, size, size, 0.0f};
         m_sceneBounds.Add(ball);
