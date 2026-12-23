@@ -39,8 +39,7 @@ void postPointMgr::FinishDecisions() {
     postPointMgr* pManager;
     bool isEmoteChosen;
     gmLogic* const pLogic = static_cast<gmLogic*>(g_pGameLogic);
-    if (pLogic->GetType() != GAME_LOGIC_TRAINING) {
-        // The original does not look whether it is a gmLogicSpectator, the third class.
+    if (pLogic->GetType() == GAME_LOGIC_MATCH) {
         static_cast<gmLogicSinglesMatch*>(pLogic)->DecideEmote();
         pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
         isEmoteChosen = pManager->m_emote.m_isChosen;
