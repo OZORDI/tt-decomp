@@ -13,6 +13,7 @@ class pongPauseContext : public pongContextBase, public pongMessageSink {
 public:
     ~pongPauseContext() override;                   // [0]  @ 0x82308A08; second base @ 0x82309350
     bool OnActivate() override;                     // [11] @ 0x82308A70 (shared with the dialog context)
+    bool OnDeactivate() override;                   // [12] @ 0x82309E00 (shared with the dialog context)
     void OnUpdate() override;                       // [16] @ 0x82308B68
     void OnDraw() override;                         // [18] @ 0x82308D20
     virtual void LoadMovie();                       // [23] @ 0x82308AD0
