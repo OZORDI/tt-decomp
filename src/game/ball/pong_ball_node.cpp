@@ -18,6 +18,7 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/audio/aud_control.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -112,7 +113,7 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 /** Neither watched nor in training; the first test is not established. io_23E0 @ 0x822823E0 | size: 0x50 */
 bool io_23E0() {
-    return static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0 && g_gameLogicType == 0;
+    return !g_pGameData->IsOnlineMatch() && g_gameLogicType == 0;
 }
 
 /**

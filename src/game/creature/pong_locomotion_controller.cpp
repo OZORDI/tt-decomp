@@ -21,14 +21,13 @@
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern void* g_pPlayerMgr;              // @ 0x82606430  MatchPlayerTable
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
 /** Two corners of a player's half of the court. */
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
-extern "C" int  io_Input_poll_9D68(void* inputObj);                             // @ 0x821C9D68
 extern float pongMover_GetMaxSpeed(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
 extern float ph_Atan2fSafe(float y, float x);                                   // @ 0x820D0550
 extern void Vector_RotateY(float* vector, float angle);                         // @ 0x8223AB70
@@ -287,7 +286,7 @@ void pongLocomotionController::PredictStop(float maxTime, float* time, float* po
 
     alignas(16) float lower[4];
     alignas(16) float upper[4];
-    gdGameData_GetPlayerArea(g_pGameData, m_creature->m_playerIndex, lower, upper);
+    g_pGameData->GetPlayerArea(m_creature->m_playerIndex, lower, upper);
     for (int axis = 0; axis < 3; axis += 2) {
         position[axis] = Min(Max(position[axis], lower[axis]), upper[axis]);
     }
@@ -377,7 +376,7 @@ void pongLocomotionController::OnClipAdvanced(const char* clipName, float from, 
 
 /** pongLocomotionController::AreAlternativesBlocked @ 0x820D44A0 | size: 0x10 */
 bool pongLocomotionController::AreAlternativesBlocked() {
-    return io_Input_poll_9D68(g_pGameData) != 0;
+    return g_pGameData->IsOnlineMatch();
 }
 
 /**
@@ -394,7 +393,7 @@ float pongLocomotionController::GetDistanceToEdge(float angle) {
 
 /** pongLocomotionController::GetBounds @ 0x820D3F68 | size: 0x3C */
 bool pongLocomotionController::GetBounds(float* lower, float* upper) {
-    gdGameData_GetPlayerArea(g_pGameData, m_creature->m_playerIndex, lower, upper);
+    g_pGameData->GetPlayerArea(m_creature->m_playerIndex, lower, upper);
     return true;
 }
 

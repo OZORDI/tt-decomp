@@ -107,7 +107,9 @@ public:
 
     void SetPort(int32_t index, const cmNodePort* pPort) override { m_aPorts[index] = *pPort; }  // @ 0x82270B70
 
-    // @ 0x82184B58, 0x82185E68, 0x82185EA8, 0x82270B90, 0x82270BD0 for N = 1, 2, 3, 6 and 9
+    // @ 0x82184B58, 0x82185E68, 0x82185EA8 for N = 1, 2 and 3
+    // @ 0x82270C10, 0x82270B90, 0x82270C50, 0x82270D10, 0x82270BD0 for N = 5, 6, 7, 8 and 9
+    // @ 0x82270D50, 0x82270C90, 0x82270D90, 0x82270CD0, 0x82270DD0 for N = 10, 11, 12, 13 and 14
     void VisitPorts(cmPortVisitor* pVisitor) override {
         for (const cmNodePort& port : m_aPorts) {
             cmVisitPort(port, pVisitor);

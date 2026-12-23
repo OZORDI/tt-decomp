@@ -64,7 +64,7 @@ extern void pongPlayer_Reset(pongPlayer* player, bool isFullReset);     // @ 0x8
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 
 // Command line option "noplayerdraw": { name, value, ... }.
-extern const char* g_optionNoPlayerDraw[4];         // @ 0x825C9F28
+extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 
 // Settings of a match, by the position in the options.
 const int32_t g_pointsToWin[4] = { 5, 7, 11, 21 };  // @ 0x8202D068
@@ -139,7 +139,7 @@ void DrawBackground() {
 }
 
 void SetPlayerDrawn(PlayerView* player, bool drawn) {
-    player->m_pUnk1C4->m_unkD4 = drawn && g_optionNoPlayerDraw[1] == nullptr ? 1 : 0;
+    player->m_pUnk1C4->m_unkD4 = drawn && !g_optionNoPlayerDraw.IsSet() ? 1 : 0;
     player->m_pUnk30->m_unk120 = drawn ? 1 : 0;
 }
 

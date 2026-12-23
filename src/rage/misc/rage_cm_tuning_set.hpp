@@ -47,7 +47,7 @@ struct cmTuningDescription {
  */
 class cmMetafileTuningSet : public datBase, public cmTuningSet {
 public:
-    ~cmMetafileTuningSet() override = default;          // [0] @ 0x82178898, body @ 0x82178818
+    ~cmMetafileTuningSet() override = default;          // [0] @ 0x82178898, body @ 0x82178818; through cmTuningSet 0x821792C8
 
     /** Loads both files. @ 0x82276090 */
     virtual void Init(const char* pDescriptionFile, const char* pValueFile);            // [1]
@@ -68,7 +68,7 @@ protected:
     /** Adds a value as a member of the given type. @ 0x82276958 */
     void AddMember(cmTuningType type, int32_t index, parRTStructure* pStructure);
 
-    atArray<cmTuningDescription> m_descriptions;        // +0x10  one for each value
+    atArray<cmTuningDescription> m_descriptions;        // +0x10  one for each value; its Append is 0x82276D30
     char                         m_valueFile[0x40];     // +0x18
 };
 
@@ -104,7 +104,7 @@ public:
         void Add(const T& item) { m_items[m_count++] = item; }
     };
 
-    ~cmDiffTuningSet() override = default;              // [0] @ 0x821788E8
+    ~cmDiffTuningSet() override = default;              // [0] @ 0x821788E8; through cmTuningSet 0x821792D0
 
     void Init(const char* pDescriptionFile, const char* pValueFile) override;           // [1] @ 0x82178990
     void LoadValues() override;                                                         // [2] @ 0x821792B0

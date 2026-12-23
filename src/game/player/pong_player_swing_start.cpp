@@ -13,6 +13,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/grc_setup_types.h"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -26,7 +27,6 @@ extern uint8_t g_unk8260642E;   // @ 0x8260642E  log the time from the button pr
 extern uint8_t g_unk8260642F;   // @ 0x8260642F
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
-extern "C" float pongPlayer_8E88_g(void* slots);                   // @ 0x821C8E88
 extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x82391510  the network time as text
 
 
@@ -181,7 +181,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     *force = ClampToRange(*force, -1.0f, 1.0f);
 
     const float finalForce = ClampToRange(*force, 0.0f, 1.0f);
-    const float pace = ClampToRange(pongPlayer_8E88_g(slots) + finalForce, -1.0f, 1.0f);
+    const float pace = ClampToRange(g_pGameData->GetGamePaceBias() + finalForce, -1.0f, 1.0f);
     shot->m_gamePace = pace;
 
     pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
@@ -244,7 +244,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
         pongShot_LimitSpeed(&g_playerShots[player->m_inputSlotIdx], &speed, &force);
 
     ShotEntry(player->m_inputSlotIdx)->m_unk158 = SpeedFactor(force) * speed;
-    const float pace = pongPlayer_8E88_g(MatchSlots()) + force;
+    const float pace = g_pGameData->GetGamePaceBias() + force;
     shot->m_postHitSpeed = speed;
     shot->m_flags |= kFlagFinal;
     shot->m_gamePace = ClampToRange(pace, -1.0f, 1.0f);
@@ -341,7 +341,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
     const pongMatchSlots* const slots = MatchSlots();
     const float shortestTime = slots->m_unk11C;
     float factor = __builtin_fmaf(slots->m_unk104 - 1.0f, std::fabs(*force), 1.0f);
-    if (pongPlayer_8E88_g(g_pGameData) + *force < 0.0f)
+    if (g_pGameData->GetGamePaceBias() + *force < 0.0f)
         factor = factor > 0.0f ? 1.0f / factor : 1.0f;
     shot->m_unk15C = factor * *speed;
 

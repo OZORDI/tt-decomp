@@ -81,12 +81,6 @@ void XMemFreeDefault(void* memory, uint32_t attributes)
     LocalFree(memory);
 }
 
-/** rage_free @ 0x820C00C0 | size: 0x60 - operator delete. */
-void rage_free(void* memory)
-{
-    free(memory);
-}
-
 /**
  * rage_alloc - zeroed memory. Not an original function: 0x820CEC88, which used
  * to be given as its address, is the end of a string assignment.

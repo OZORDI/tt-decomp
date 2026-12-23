@@ -13,6 +13,7 @@
 #include "graphics/fx_ambient_mgr.hpp"
 #include "pong_ball_internal.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using namespace pongGuest;
 
@@ -53,7 +54,6 @@ void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned
                                 unsigned int unused2);  // @ 0x8214B8D8
 void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
 void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
-extern "C" float pongPlayer_8E88_g(void* pMatchSlots);  // @ 0x821C8E88
 namespace rage {
 void ReleaseSingleton(void* pObject);                   // @ 0x821A9420  destructor of rage::xmlNode
 }
@@ -127,7 +127,7 @@ void gmBallRobot::Reset() {
     m_shot.m_tableTargetPos[1] = -0.309217f;            // @ 0x8207A064
     m_shot.m_targetMaxError = 0.0f;
     m_shot.m_flags = (m_shot.m_flags & 0xFF) | 0x8000;
-    m_shot.m_gamePace = ClampToRange(pongPlayer_8E88_g(g_pGameData), -1.0f, 1.0f);
+    m_shot.m_gamePace = ClampToRange(g_pGameData->GetGamePaceBias(), -1.0f, 1.0f);
     m_shot.m_elasticity = 1.0f;
     m_shot.m_hitElapsedTime = -1.0f;
 

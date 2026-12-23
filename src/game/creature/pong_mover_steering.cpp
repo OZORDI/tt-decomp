@@ -11,6 +11,7 @@
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -197,7 +198,7 @@ void pongMover_UpdateSpeedUp(pongMover* mover) {
 void pongMover_LimitAtAreaEdge(const pongMover* mover, float* velocityX, float* velocityZ) {
     vec3 lower;
     vec3 upper;
-    gdGameData_GetPlayerArea(g_pGameData, static_cast<int>(mover->m_playerIndex), &lower, &upper);
+    g_pGameData->GetPlayerArea(static_cast<int>(mover->m_playerIndex), &lower.x, &upper.x);
     const vec3 position = GetPosition(mover);
     const float acceleration = pongMover_GetMaxAcceleration(mover);
 

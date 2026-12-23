@@ -20,4 +20,4 @@ struct CreatureSlots {
     } m_players[2];                 // +0xC4
 };
 
-extern void* g_pGameData;      // @ 0x825EAB28  CreatureSlots
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28

@@ -66,7 +66,7 @@ inline bool IsCameraPosZ() {
 
 /** The player at the end of the table with the camera, or the other one. */
 inline int GetPlayerByDistance(bool isNear) {
-    const int playerPosZ = static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[0] == 0;
+    const int playerPosZ = reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[0] == 0;
     return IsCameraPosZ() == isNear ? playerPosZ : playerPosZ == 0;
 }
 
@@ -89,7 +89,7 @@ inline const pongTableDims& GetTable() {
 
 /** Both have the last of the three stages of "on fire". */
 inline bool AreBothPlayersOnFire() {
-    const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+    const pongMatchSlots* const pSlots = reinterpret_cast<const pongMatchSlots*>(g_pGameData);
     constexpr int kStageCount = 3;
     const pongSyncByte* const pStages = reinterpret_cast<const pongSyncByte*>(pSlots->m_trackedColumns);
     return pStages[kStageCount - 1].m_value && pStages[2 * kStageCount - 1].m_value;

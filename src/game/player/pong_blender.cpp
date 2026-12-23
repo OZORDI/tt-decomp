@@ -15,6 +15,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/sys_param.hpp"
 
 #include <initializer_list>
 
@@ -25,7 +26,7 @@ struct atSingleton;
 extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
 extern void*    g_pPostPointMgr;               // @ 0x8271A2FC
-extern const char* g_optionNoDeferredSwings[]; // @ 0x825C9FA8
+sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
 extern const QuatPose g_identityQuatPose;      // @ 0x825CB850
 extern uint32_t g_messageSinkCount;            // @ 0x825F3864
 extern uint32_t g_messageSinks[];              // @ 0x825F3868
@@ -184,7 +185,7 @@ void pongBlender_PrepareServe(pongPlayerState* blender) {
 
 /** pongBlender_MustQueueSwing @ 0x820CC2C0 | size: 0x108 (was game_C2C0). Only for players at a controller. */
 bool pongBlender_MustQueueSwing(const pongPlayerState* blender, const SwingPlan* plan) {
-    if (g_optionNoDeferredSwings[1] != nullptr)
+    if (g_optionNoDeferredSwings.IsSet())
         return false;
     if (MatchSlots()->m_controlMode[blender->PlayerIndex()] != 1 || (plan->m_flags & SwingPlan::kAbort))
         return false;
