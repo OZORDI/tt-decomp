@@ -94,7 +94,7 @@ void grcSprite_SetCamera() {
                             v.z * (yz - axis.x * sine);
             const float z = v.x * (xz - axis.y * sine) + v.y * (axis.x * sine + yz) +
                             v.z * __builtin_fmaf(axis.z * axis.z, rest, cosine);
-            return rage::cmVec4{x, y, z, z};    // the original leaves a copy of a component in w
+            return rage::cmVec4{x, y, z, x};    // the original leaves a copy of x in w
         };
         g_grcSpriteAxes[i].m_right = turn(g_grcSpriteRight);
         g_grcSpriteAxes[i].m_up    = turn(g_grcSpriteUp);

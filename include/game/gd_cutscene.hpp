@@ -41,6 +41,7 @@ struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
     // Destructor made by the compiler.              // [0]  @ 0x823469A8
     void PostLoadProperties() override;             // [2]  @ 0x8240C878 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240C8C0 (was OnChildrenLoaded)
+    // destructor                                   //      body @ 0x8240C800, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C6F0
     const char* GetTypeName() const override;       // [22] @ 0x8240C748 (was GetKey)
 
@@ -71,6 +72,7 @@ struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
     // Destructor made by the compiler.              // [0]  @ 0x82346958
     void PostLoadProperties() override;             // [2]  @ 0x8240E038 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240E080 (was OnChildrenLoaded)
+    // destructor                                   //      body @ 0x8240DFC8, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DEB8
     const char* GetTypeName() const override;       // [22] @ 0x8240DF10 (was GetKey)
 
@@ -87,6 +89,7 @@ struct gdCSCamAnimNames : public xmlDataNode {
 
     // Destructor made by the compiler.              // [0]  @ 0x82346908
     void PostLoadChildren() override;               // [3]  @ 0x8240E2D8 (was OnChildrenLoaded)
+    // destructor                                   //      body @ 0x8240E240, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E150
     void RegisterFields() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x8240E198 (was GetKey)

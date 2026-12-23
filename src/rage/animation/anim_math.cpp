@@ -7,6 +7,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
 
@@ -14,6 +15,7 @@ extern "C" float g_hitVectorFlip[4];  // @ 0x82606750 - all zero, the original's
 
 static const float kPi      = 3.1415927410125732f;  // @ 0x82079B30
 static const float kTwoPi   = 6.2831854820251465f;  // @ 0x8202C02C, and as a double @ 0x82079D30
+static const float kInverseTwoPi = 0.15915493667125702f;  // @ 0x82079AE4
 static const float kSqrtTwo = 1.4142135381698608f;  // @ 0x82079B3C
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -881,4 +883,32 @@ void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEule
     }
     Matrix_FromEulersXYZ(matrix, eulers);
     Quat_FromMatrix(quat, matrix);
+}
+
+/**
+ * Angle_SoftenChange @ 0x8213C420 (was phBoundCapsule_C420_fw) | size: 0x118
+ *
+ * Beyond the limit the speed is (1 + cos(x)) / 2, where x goes from 0 at the
+ * limit to pi at an angle of pi. This is its integral.
+ */
+float Angle_SoftenChange(float softLimit, float angle, float change) {
+    float low = angle;
+    float high = angle + change;
+    const bool isIncrease = !(change < 0.0f);
+    if (!isIncrease) {
+        std::swap(low, high);
+    }
+
+    float result = 0.0f;
+    if (high > softLimit) {
+        const float softLow = low < softLimit ? softLimit : low;
+        const float range = kPi - softLimit;
+        const float sineHigh = sinf((high - softLimit) * kPi / range);
+        const float sineLow = sinf((softLow - softLimit) * kPi / range);
+        result = (range * sineHigh * kInverseTwoPi + high * 0.5f) - (sineLow * range * kInverseTwoPi + softLow * 0.5f);
+    }
+    if (low < softLimit) {
+        result += (high > softLimit ? softLimit : high) - low;
+    }
+    return isIncrease ? result : -result;
 }

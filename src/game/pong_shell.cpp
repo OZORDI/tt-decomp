@@ -56,7 +56,6 @@ extern uint32_t g_phFrameCounter;                   // @ 0x825C4898  the frame t
 extern uint32_t g_grmWriteFrame;                    // @ 0x82606348
 extern uint32_t g_grmMemExportFrame;                // @ 0x8260634C
 extern void nop_8240E6D0(const void* format, ...) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, prints in a debug build
-extern void ControllerRecords_Update(ControllerRecords* records);   // @ 0x821E0B00
 void game_2E80(void* pViewport);                    // @ 0x82152E80  sends its matrices to the device
 
 static pongDrawBucketManager* GetDrawBuckets() {
@@ -189,7 +188,7 @@ void pongShell::OnAfterUpdate() {
     m_bClear6 = isPaused;
     g_pVibMgr->Update();
 
-    ControllerRecords_Update(g_pInputDataMgr);
+    g_pInputDataMgr->Update();
     g_pSwfInput->Update();
     static_cast<rage::audControlMgr*>(g_pAudioManager)->Update();
     g_pScreenTransitions->Update();

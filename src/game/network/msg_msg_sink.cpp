@@ -16,7 +16,7 @@
 #include <cstring>
 
 extern "C" void rage_free(void* memory);                                // @ 0x820C00C0
-extern void D3D_UnlockResource(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8 (was grc_2CC8)
+extern "C" void D3D_UnlockResource(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8 (was grc_2CC8)
 
 extern uint32_t       g_msgSinkBitfield;     // @ 0x825B0C30
 

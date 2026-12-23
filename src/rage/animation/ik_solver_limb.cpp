@@ -20,12 +20,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);  // debug print, empty in
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // 3x3 only @ 0x820C3BC8
 
-/**
- * Adds a change to an angle, but squeezes what lies beyond the limit into a
- * curve that ends half way to pi. The name is that of the symbol list. @ 0x8213C420
- */
-float phBoundCapsule_C420_fw(float limit, float angle, float change);
-
 namespace rage {
 
 using namespace ik;
@@ -385,7 +379,7 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
     const float oldAngle = kPi - cmAngleBetween(reinterpret_cast<const cmVec4&>(toLower),
                                                 reinterpret_cast<const cmVec4&>(toAppendage));
     if (angle > m_softAngle) {
-        angle = phBoundCapsule_C420_fw(m_softAngle, oldAngle, angle - oldAngle) + oldAngle;
+        angle = Angle_SoftenChange(m_softAngle, oldAngle, angle - oldAngle) + oldAngle;
     }
 
     alignas(16) phVec4 bend;

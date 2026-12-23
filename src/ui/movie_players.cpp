@@ -14,7 +14,6 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/match/render_thread.hpp"
 #include "game/pong_post_effects.hpp"
-#include "game/pong_render.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"

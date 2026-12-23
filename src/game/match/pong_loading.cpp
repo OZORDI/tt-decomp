@@ -27,6 +27,7 @@
 #include "ui/hud_loading.hpp"
 #include "ui/movies.hpp"
 #include "ui/portraits.hpp"
+#include "xam/xapi.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430
@@ -208,9 +209,8 @@ void pongLoadingContext::PrepareLevel() {
     g_pNetDataMgr->SelectNet();
     static_cast<fxLightShaftMgr*>(g_pLightShaftMgr)->SetLevel(g_pGameData->m_level);
     g_pLightGlowMgr->SetLevel(g_pGameData->m_level);
-    for (auto& bones : g_shadowBones) {
-        bones[0] = -1;    // look the bones up again for the new players
-    }
+    g_shadowBones[0][0] = -1;
+    g_shadowBones[1][0] = -1;
     GetPlayerManager()->SetUpPlayers();
     GetAmbientManager()->PrepareMatch();
 }

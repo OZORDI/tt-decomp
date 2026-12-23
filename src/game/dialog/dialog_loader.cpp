@@ -10,6 +10,7 @@
 #include "../data/xml_tree.hpp"
 #include "../match/pong_ui_data.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/string_table.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);            // @ 0x8240E6D0, no-op in the shipped game
 extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
@@ -32,10 +33,6 @@ struct DialogQueueView {
     int32_t m_lineCounts[kDialogIdLimit];   // +0x18  by dialog id; 0 is not a valid id
 };
 static_assert(offsetof(DialogQueueView, m_lineCounts) == 0x18, "dialog queue layout");
-
-// Pointer table at 0x825C2D04. More entries follow; whether they belong to it
-// has not been checked.
-const char* const kLanguageCodes[] = {"en", "es", "fr", "de", "it", "pt", "jp", "ch", "ko", "no"};
 
 }  // namespace
 
@@ -63,7 +60,7 @@ void LoadDialogData(void* dialogQueue) {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/dialogs");
     char fileName[64];
     snprintf(fileName, sizeof(fileName), "dialogs_%s",
-             kLanguageCodes[static_cast<OptionsView*>(g_pOptionsData)->m_language]);
+             rage::g_languageCodes[static_cast<OptionsView*>(g_pOptionsData)->m_language]);
     tree.Load(fileName, 0, 1);
     --g_assetManager.m_folderDepth;
 

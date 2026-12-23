@@ -7,6 +7,22 @@
  * root of every clip. u runs from 0 to 1.
  *
  * Offsets are those of the original 32-bit layout; pointers are native.
+ *
+ * Copies of the standard library that the motion files made in the original:
+ * - std::vector of 4 bytes: allocation 0x820E76D8; constructors 0x8222EA28
+ *   (count and value), 0x8222EAB0 (copy); assignment 0x8222D150; resize
+ *   0x820E7298, 0x822330F0; insert 0x820E7740, 0x820E7838, 0x8222D278,
+ *   0x8222D7E8; erase 0x822331A8; copy of a range 0x8222DD78.
+ * - std::vector of 12 bytes: resize 0x82236E40; insert 0x82237618, 0x822377E8.
+ * - std::vector of 32 bytes: insert 0x82234210.
+ * - std::vector of 64 bytes: resize 0x8222CD98; insert 0x8222D958, 0x8222DAF0;
+ *   copy of a range 0x8222DDD0.
+ * - std::vector of vectors: destructor 0x8222EB58; comparison of iterators
+ *   0x82234330.
+ * - std::string: storage 0x8222CEB8; constructors 0x8222CF40, 0x8222D480;
+ *   assignment 0x8222CFA8; append 0x8222D5E8.
+ * The three pointers of a vector in a resource are moved by 0x8222CCF8, which
+ * is part of the constructors that take a ResourceMap.
  */
 #pragma once
 

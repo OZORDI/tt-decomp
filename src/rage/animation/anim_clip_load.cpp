@@ -370,7 +370,7 @@ bool AnimClip::SetEqualFrames(const atArray<AnimFrame*>& frames, float tolerance
     return isComplete;
 }
 
-/** AnimClip::AddTrack @ 0x8224A438 | size: 0xD4 */
+/** AnimClip::AddTrack @ 0x8224A438 | size: 0xD4 (growing the array: 0x8224A5A8) */
 bool AnimClip::AddTrack(AnimTrack* track) {
     int32_t index;
     if (AnimClip_FindTrack(this, track->m_type, track->m_id, &index) != nullptr) {

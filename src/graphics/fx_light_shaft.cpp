@@ -74,7 +74,7 @@ void fxLightShaftMgr::LoadTunes() {
     m_ppTuneFiles = new XmlTree*[levelCount];
     for (int i = 0; i < levelCount; ++i) {
         m_ppTuneFiles[i] = new XmlTree;
-        m_ppTuneFiles[i]->AddNodeType<fxLightShaftTune>("fxLightShaftTune");
+        m_ppTuneFiles[i]->AddNodeType<fxLightShaftTune>("fxLightShaftTune");  // creator @ 0x82379978
         LoadTune(m_ppTuneFiles[i], g_pLevelDataManager->GetLevel(i)->m_pName);
     }
     CreateShafts();

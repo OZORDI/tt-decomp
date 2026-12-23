@@ -75,7 +75,7 @@ int grbTarget::GetVertexCount() const {
 
 // ── The shapes of a part ─────────────────────────────────────────────────────────────────────────
 
-/** grbMorphable::grbMorphable @ 0x8241ED40 | size: 0x17C */
+/** grbMorphable::grbMorphable @ 0x8241ED40 | size: 0x17C (growing the array of targets: 0x8241F320) */
 grbMorphable::grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokenizer)
     : m_pOwner(&owner), m_pBuffers(), m_pFormat(nullptr) {
     tokenizer.GetToken(m_name, sizeof(m_name));
@@ -134,7 +134,7 @@ void grbMorphable::CreateBuffers(const grcFvf& format) {
 
 // ── The shapes of a model ────────────────────────────────────────────────────────────────────────
 
-/** grbBlendShape::grbBlendShape @ 0x8241F578 | size: 0x134 */
+/** grbBlendShape::grbBlendShape @ 0x8241F578 | size: 0x134 (growing the array: 0x8241F6B0) */
 grbBlendShape::grbBlendShape(rage::fiAsciiTokenizer& tokenizer) {
     tokenizer.GetToken(m_name, sizeof(m_name));
     m_lod = tokenizer.GetInt();

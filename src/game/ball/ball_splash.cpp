@@ -273,10 +273,10 @@ void fxBallSplash2D::Update() {
             angle -= kFullTurn;
         for (float (&corner)[2] : mark.m_corners) {
             const float x = corner[0], y = corner[1];
-            const float cosine = static_cast<float>(cos(angle));
-            const float sine   = static_cast<float>(sin(angle));
-            corner[0] = cosine * x - sine * y + mark.m_position.x;
-            corner[1] = cosine * y + sine * x + (i == kPaddleMark ? mark.m_position.y : mark.m_position.z);
+            corner[0] = std::cos(angle) * x - std::sin(angle) * y;
+            corner[1] = std::cos(angle) * y + std::sin(angle) * x;
+            corner[0] += mark.m_position.x;
+            corner[1] += i == kPaddleMark ? mark.m_position.y : mark.m_position.z;
         }
     }
 }

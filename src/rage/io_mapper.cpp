@@ -10,6 +10,7 @@
 
 #include <cmath>
 
+#include "game/pong_controls.hpp"
 #include "rage/io_pad.hpp"
 
 extern "C" {

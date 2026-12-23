@@ -41,7 +41,7 @@ void hudShell::OnEnter() {
 
 /** hudShell::Update @ 0x82316A20 | size: 0xA8 */
 void hudShell::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     // The original tests an uninitialised stack word when the movie has no such

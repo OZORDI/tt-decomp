@@ -10,6 +10,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_stats_mgr.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/dialog/dialog_manager.hpp"
 #include "game/match/match_score.hpp"
 #include "game/pong_controls.hpp"
@@ -24,7 +25,6 @@ pongHelpTipMgr* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 
 extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchScore
-extern uint8_t g_unk825C5F20;                       // @ 0x825C5F20
 
 extern void rage_debugLog(const void* format, ...); // @ 0x8240E6D0, empty in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -190,7 +190,7 @@ bool pongHelpTipMgr::IsAnyWaiting() {
 
 /** pongHelpTipMgr::Show @ 0x82117068 | size: 0x1A0 */
 bool pongHelpTipMgr::Show(int player, int dialogId) {
-    if (!IsHuman(player) || IsAnyWaiting() || g_unk825C5F20) {
+    if (!IsHuman(player) || IsAnyWaiting() || lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
         return false;
     }
     void (pongHelpTipMgr::*const onClosed)() = &pongHelpTipMgr::OnClosed;

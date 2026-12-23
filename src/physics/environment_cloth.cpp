@@ -20,8 +20,6 @@ void* phInst_Construct(void* object);                                        // 
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
 }
 void phBoundRef_Construct(void* reference);                                  // @ 0x823D8108
-/** Makes the normals and tangents again after the vertices have moved. */
-void grmGeometry_ComputeNormals(grmGeometry* geometry);                      // @ 0x820EC9F0
 
 extern uint32_t g_grmWriteFrame;                                             // @ 0x82606348
 
@@ -198,7 +196,7 @@ void clothController_UpdateVertices(void* self) {
             vertices.SetPosition(i, &position.x);
         }
     }
-    grmGeometry_ComputeNormals(&geometry);
+    geometry.ComputeNormals();
     vertices.Unlock();
     geometry.m_pBuffers->m_pIndices[GetFrame(geometry)]->Unlock();
 }

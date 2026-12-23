@@ -351,3 +351,9 @@ void FXLEffect_SetParameterUsed(FXLEffect* pEffect, FXLHANDLE handle, bool isUse
     SetEntryUsed(pEffect->GetParameter(handle), FXLEffect::IsPooled(handle) ? pEffect->m_pPoolUsedBits : pEffect->m_usedBits,
                  index, isUsed);
 }
+
+/** FXLEffectPool_SetParameterUsed @ 0x8243E9F8 | size: 0x48 (was rage_E9F8) */
+void FXLEffectPool_SetParameterUsed(FXLEffectPool* pPool, FXLHANDLE handle, bool isUsed) {
+    uint32_t index = FXLEffect::GetIndex(handle);
+    SetEntryUsed(&pPool->m_pParameters[handle >> 18], pPool->m_usedBits, index, isUsed);
+}

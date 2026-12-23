@@ -38,7 +38,6 @@ private:
     /**
      * Draws the mirrored scene on pTarget and gives pResult the blurred picture.
      * @ 0x8213D050 | size: 0x1058
-     * TODO: not written yet.
      */
     void DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* pResult, int blurCount, float brightness,
                         bool isFloor);

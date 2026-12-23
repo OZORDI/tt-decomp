@@ -168,7 +168,7 @@ public:
         SLOT_READY = 2,
     };
 
-    ~pongCharViewContext() override;                // [0]  @ 0x8230A600
+    ~pongCharViewContext() override;                // [0]  @ 0x8230A600; second base @ 0x8230C788
     bool OnActivate() override;                     // [11] @ 0x8230A898
     bool OnDeactivate() override;                   // [12] @ 0x8230AB50
     void OnUpdate() override;                       // [16] @ 0x8230AC90

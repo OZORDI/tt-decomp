@@ -246,7 +246,8 @@ struct AnimChannelCurveFloat : AnimChannel {
     int GetSize() const override;                                      // [13] @ 0x82247560
     void Serialize(AnimArchive& archive) override;                     // [14] @ 0x822475A0
 
-    // Copies of the array's members: copy constructor 0x82247F28, destructor 0x82247D00, set size 0x82247DA8.
+    // Copies of the array's members: copy constructor 0x82247F28, allocation 0x82247DA8, resize 0x82247C98,
+    // destructor of the elements 0x82247D00.
     atArray<AnimCurveSegment> m_segments;  // +0x08
     float                           m_scale;     // +0x10
     float                           m_offset;    // +0x14

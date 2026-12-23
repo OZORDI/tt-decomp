@@ -29,7 +29,6 @@ extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
 /** Destroys a rage::phVerletCloth. @ 0x8233F1D0 */
 extern void phCloth_Destructor(void* simulation);
-extern void grmGeometry_ComputeNormals(grmGeometry* geometry);  // @ 0x820EC9F0
 
 sysParam PARAM_nocloth("nocloth");      // @ 0x825C9F50  cloth only follows the skeleton
 sysParam PARAM_fastcloth("fastcloth");  // @ 0x825CA09C
@@ -418,7 +417,7 @@ void fxCloth::UpdateVertices() {
             vertices.SetPosition(i, &position.x);
         }
     }
-    grmGeometry_ComputeNormals(&geometry);
+    geometry.ComputeNormals();
     vertices.Unlock();
     GetIndices().Unlock();
 }

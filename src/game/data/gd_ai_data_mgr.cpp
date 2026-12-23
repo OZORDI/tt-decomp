@@ -4,9 +4,8 @@
  */
 
 #include "gd_ai_data_mgr.hpp"
+#include "gd_unlock_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
-
-extern uint8_t g_unk825C5F20;                           // @ 0x825C5F20  always plays at the level AllStar
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 extern "C" char* rage_strDuplicate(const char* str);    // @ 0x820C29E0
@@ -160,7 +159,7 @@ void gdaiDataMgr::CreateMissingNodes() {
 
 /** gdaiDataMgr::SetDifficulty @ 0x821EADE8 | size: 0xE4 (was pongPlayer_ADE8_p42) */
 void gdaiDataMgr::SetDifficulty(int gameMode, int setting, int /*unused*/) {
-    if (gameMode == 1 && g_unk825C5F20) {
+    if (gameMode == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
         m_baseDifficulty = static_cast<float>(m_pData->m_exhibitionAllStar);
         m_difficulty = m_baseDifficulty;
         return;

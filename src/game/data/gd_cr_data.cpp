@@ -333,9 +333,9 @@ void gdCrData::LoadBlendTargets() {
         if (!m_blendShapes[i])
             continue;
         XmlTree& tree = m_blendTargets[i];
-        tree.AddNodeType<gdBlendTargets>("gdBlendTargets");
-        tree.AddNodeType<gdBlendTargetName>("gdBlendTargetName");
-        tree.AddNodeType<gdBTgtBoneName>("gdBTgtBoneName");
+        tree.AddNodeType<gdBlendTargets>("gdBlendTargets");        // creator @ 0x821D4650
+        tree.AddNodeType<gdBlendTargetName>("gdBlendTargetName");  // creator @ 0x821D47B8
+        tree.AddNodeType<gdBTgtBoneName>("gdBTgtBoneName");        // creator @ 0x821D4BB8
         tree.Load(m_blendShapes[i], 1, 1);
     }
     --g_assetManager.m_folderDepth;
