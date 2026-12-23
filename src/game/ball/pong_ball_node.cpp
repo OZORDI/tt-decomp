@@ -10,7 +10,9 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/misc/cm_factory_support.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/pong_shadow_map.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_effect.hpp"
@@ -28,7 +30,6 @@ using namespace pongGuest;
 
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
 extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
-extern void*    g_phShadowState;               // @ 0x826063C8
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
@@ -230,7 +231,7 @@ void gmBallNode::Initialize() {
     RegisterMessageSink(this, 35);
 
     g_activeBallNodePtr = this;
-    FieldAt<uint32_t>(ReadGuestPtr<void>(g_phShadowState, 0x08), 0x460) = AddressOf(this);
+    pongGetGraphicsManager()->m_pShadowMap->m_pBall = this;
     FieldAt<int32_t>(GuestPtr<void>(m_pObject), 0x0C) = 2;
 
     g_pGameData->m_gamePace[0] = m_gamePace;

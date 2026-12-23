@@ -89,7 +89,7 @@ mfRegisteredPlayback::~mfRegisteredPlayback() {
 void mfRegisteredPlayback::Reset() {
     m_u = 0.0f;
     m_nextU = 0.0f;
-    m_registeredRoot->Reset(0.0f);
+    m_registeredRoot->Reset(m_curve->GetRootOffsets(0.0f));
 }
 
 /** mfRegisteredPlayback::Update @ 0x8222B7E8 | size: 0x110 */
@@ -209,7 +209,7 @@ void mfRegisteredPlayback::SetPosition(const float* mover, const std::vector<flo
         Restart(weights);
     }
 
-    m_registeredRoot->Reset(u);
+    m_registeredRoot->Reset(m_curve->GetRootOffsets(u));
     const mfMatrix root = m_registeredRoot->GetRoot(u, weights);
     const mfMatrix target = Matrix_FlattenY(mover);
     m_registeredRoot->Align(Matrix_FlattenY(root), target);
@@ -276,7 +276,7 @@ void mfRegisteredPlayback::Restart(const std::vector<float>& weights) {
         m_registeredRoot->Align(m_registeredRoot->GetRoot(0.0f, weights), m_mover);
         m_registeredRoot->m_offsets = m_curve->GetRootOffsets(0.0f);
     } else {
-        m_registeredRoot->Reset(0.0f);
+        m_registeredRoot->Reset(m_curve->GetRootOffsets(0.0f));
     }
 }
 

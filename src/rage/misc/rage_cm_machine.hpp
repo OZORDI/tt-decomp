@@ -114,6 +114,7 @@ public:
 /** cmMachineBank — machines, and the actions of their own that they have. vtable @ 0x8205636C, 0x1C bytes */
 class cmMachineBank : public cmBlockBank {
 public:
+    cmMachineBank() : cmBlockBank(1) {}
     ~cmMachineBank() override;                              // [0] @ 0x82183B50, body @ 0x822735D8
     void Begin(cmMachineRunner* /*pRunner*/) override {}    // [1]
     void End() override;                                    // [3] @ 0x82273788

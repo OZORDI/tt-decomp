@@ -104,6 +104,7 @@ struct cmBlockEntry {
 /** cmBlockBank — vtable @ 0x820567C0, 0x14 bytes */
 class cmBlockBank {
 public:
+    explicit cmBlockBank(uint32_t unk04) : m_unk04(unk04) {}    // expanded inline in the original
     virtual ~cmBlockBank();                                 // [0] @ 0x82277548, body @ 0x82277598
     /** Before the first use. Only the banks of machines need the runner. */
     virtual void Begin(cmMachineRunner* pRunner);           // [1] @ 0x822776C8
@@ -118,7 +119,7 @@ public:
 protected:
     static cmBlock* FindBlock(const atArray<cmBlockEntry*>& entries, const char* pName);
 
-    uint32_t               m_unk04;                         // +0x04  not set by the constructors
+    uint32_t               m_unk04;                         // +0x04  1 for the banks of machines, 0 for the actions
     atArray<cmBlockEntry*> m_blocks;                        // +0x08  the blocks are not owned
     uint32_t               m_unk10 = 0;                     // +0x10
 };
