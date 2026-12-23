@@ -539,6 +539,10 @@ set(SOURCES
     src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
     src/game/match/spectator_states.cpp
+    src/game/match/singles_match.cpp
+    src/game/match/singles_match_end.cpp
+    src/game/match/singles_match_points.cpp
+    src/game/match/singles_match_rally.cpp
     src/game/match/swing_practice.cpp
     src/rage/rtti_class_strings.cpp
     src/rage/swf_button.cpp

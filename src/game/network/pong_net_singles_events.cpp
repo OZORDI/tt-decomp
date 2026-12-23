@@ -13,10 +13,10 @@
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-extern float   lbl_825C9A18;                  // @ 0x825C9A18, 1.0 in the image, meaning unknown
-extern float   lbl_825C9A1C;                  // @ 0x825C9A1C, -1.0 in the image, meaning unknown
-extern float   lbl_825C9A20;                  // @ 0x825C9A20, -1.0; time of the last replay request
-extern uint8_t lbl_826063A2;                  // @ 0x826063A2, meaning unknown
+extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
+extern float   g_pointEndTimeLeft;     // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
+extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last replay request
+extern uint8_t g_isLet;                // @ 0x826063A2  the serve is repeated, nobody gets a point
 }
 
 int  GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
@@ -67,8 +67,8 @@ enum GameEvent : uint16_t {
     kUnk3811 = 0x3811,
     kUnk3812 = 0x3812,
     kPlayerState = 0x3813,
-    kGetServeInfo = 0x3815,      // an id of requested data, see NetDataRequestQueue
-    kGetReplayInfo = 0x3816,     // the same
+    kGetScoreData = 0x3815,      // an id of requested data, see NetDataRequestQueue
+    kGetReplayData = 0x3816,     // the same
     kGetLogicState = 0x3817,     // the same
     kUnk3819 = 0x3819,
     kUnk381A = 0x381A,
@@ -381,7 +381,7 @@ bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
         return true;
 
     case kRequestReplay: {
-        lbl_825C9A20 = pongnet::GetFrameTime();
+        g_replayRequestTime = pongnet::GetFrameTime();
         // The original does not set the time of the message.
         const PooledMessage<UserRequestReplayMessage> message;
         SendToAll(*message, kSendReliable);
@@ -424,11 +424,11 @@ void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
     score.m_unk05 = static_cast<uint8_t>(Field<int32_t>(match, kUnk04));
     score.m_unk06 = static_cast<uint8_t>(Field<int32_t>(match, kUnk08));
     score.m_unk07 = Field<uint8_t>(match, kUnk66) != 0;
-    score.m_unk08 = lbl_826063A2 != 0;
+    score.m_unk08 = g_isLet != 0;
     score.m_unk09 = emote.m_unk0A;
     score.m_unk0A = emote.m_unk09;
     score.m_unk0B = emote.m_unk08;
-    score.m_unk0C = lbl_825C9A18;
+    score.m_unk0C = g_postPointDelay;
     message->m_time = pongnet::GetFrameTime();
     SendToSpectators(*message, kSendReliable);
 }
@@ -596,20 +596,15 @@ bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
     constexpr int kUnk12C = 0x12C;   // in the match, 0 or 1
 
     switch (event.m_id) {
-    case kGetServeInfo: {
-        struct ServeInfo {
-            int32_t m_unk00;
-            int32_t m_isOwner;
-            float   m_ownerSince;
-            float   m_unk0C;
-            uint8_t m_unk10;
-        } info{};
+    case kGetScoreData: {
+        // The players are the other way round on the other machine.
+        ScoreData info;
         const int32_t value = Field<int32_t>(pongnet::GetMatch(), kUnk12C);
-        info.m_unk00 = lbl_826063A2 != 0 ? value : static_cast<int32_t>(value == 0);
+        info.m_pointWinner = g_isLet != 0 ? value : static_cast<int32_t>(value == 0);
         info.m_isOwner = m_ballOwner.m_isOwner;
         info.m_ownerSince = m_ballOwner.m_ownerSince;
-        info.m_unk0C = lbl_825C9A1C;
-        info.m_unk10 = lbl_826063A2;
+        info.m_timeLeft = g_pointEndTimeLeft;
+        info.m_isLet = g_isLet;
         AnswerDataRequest(info);
         return true;
     }
@@ -617,15 +612,11 @@ bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
         AnswerDataRequest(m_pGameLogic->m_currentState);
         return true;
 
-    case kGetReplayInfo: {
-        struct ReplayInfo {
-            float   m_requestTime;
-            bool    m_hasRequest;
-            uint8_t m_logicState;
-        } info{};
-        info.m_requestTime = lbl_825C9A20;
-        info.m_hasRequest = lbl_825C9A20 != FLT_MAX;
-        info.m_logicState = static_cast<uint8_t>(m_pGameLogic->m_currentState);
+    case kGetReplayData: {
+        ReplayData info;
+        info.m_requestTime = g_replayRequestTime;
+        info.m_hasRequest = g_replayRequestTime != FLT_MAX;
+        info.m_logicState = static_cast<int8_t>(m_pGameLogic->m_currentState);
         AnswerDataRequest(info);
         return true;
     }

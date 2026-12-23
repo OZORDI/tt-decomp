@@ -48,5 +48,17 @@ public:
 
 extern pongScreenCaptureMgr* g_pScreenCaptureMgr;   // @ 0x8271A344
 
+/** The Xbox SDK's XVIDEO_MODE. */
+struct XVideoMode {
+    uint32_t m_width;           // +0x00
+    uint32_t m_height;          // +0x04
+    uint32_t m_isInterlaced;    // +0x08
+    uint32_t m_isWideScreen;    // +0x0C
+    uint32_t m_isHiDef;         // +0x10
+    float m_refreshRate;        // +0x14
+    uint32_t m_reserved[6];     // +0x18
+};
+extern "C" void XGetVideoMode(XVideoMode* mode);    // @ 0x82585F0C
+
 /** Keeps the picture of the frame that is being filled. Expanded inline in the original. */
 void RequestFrameCapture();

@@ -23,6 +23,21 @@ class ReplayEmoteMessage;
  */
 class SinglesNetworkClient : public LogicNetworkClient {
 public:
+    /** Answer to msgNet::kScoreDataQuery. The defaults are those of the states that ask for it. */
+    struct ScoreData {
+        int32_t m_pointWinner = -1;     // +0x00  for the machine that gets it
+        int32_t m_isOwner = -1;         // +0x04  of the ball
+        float   m_ownerSince = 0.0f;    // +0x08
+        float   m_timeLeft = 0.0f;      // +0x0C  see g_pointEndTimeLeft
+        uint8_t m_isLet = 0;            // +0x10
+    };
+    /** Answer to msgNet::kReplayStateQuery. */
+    struct ReplayData {
+        float  m_requestTime = -1.0f;   // +0x00  FLT_MAX without a request
+        bool   m_hasRequest = false;    // +0x04
+        int8_t m_logicState = -1;       // +0x05
+    };
+
     SinglesNetworkClient();                                    // @ 0x82391D80
     ~SinglesNetworkClient() override;                          // [0] @ 0x82391F98, body @ 0x82391FE8
 
