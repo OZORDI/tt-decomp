@@ -426,3 +426,13 @@ uint32_t g_pCurveManager = 0;  // @ 0x8260666C
 
 void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
 TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);
+
+// ============================================================================
+// Breakable objects.
+// ============================================================================
+
+// Parameters that the event players of a rage::fragTypeChild copy: an array of rage::atAny (items, count, capacity),
+// a word that is not known and an array of names. Filled when the game starts.
+uint32_t g_collisionEventParameters[5] = {0};  // @ 0x82617DC4
+uint32_t g_breakEventParameters[5] = {0};      // @ 0x82617DB0
+uint32_t g_unk8271A370 = 0;                    // @ 0x8271A370  0 = the event players get no parameters

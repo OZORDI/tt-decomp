@@ -136,6 +136,7 @@ set(SOURCES
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
     src/rage/memory/bit_reader.cpp
+    src/rage/memory/holder.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
     src/rage/io/rage_stream_manager.cpp
@@ -469,6 +470,7 @@ set(SOURCES
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
+    src/physics/frag_type_child.cpp
     src/physics/ph_archetype.cpp
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
