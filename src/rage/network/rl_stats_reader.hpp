@@ -18,7 +18,7 @@ class rlSchema;
 /** Makes the id of a friend. @ 0x82372958 */
 void GetFriendId(const XONLINE_FRIEND& person, netGamerId* gamer);
 
-/** A leaderboard to read: which columns, and after the read what was found. */
+/** A leaderboard to read: which columns, and after the read what was found. vtable @ 0x82064F50 */
 class rlStatsView {
 public:
     static constexpr int kInvalidLeaderboard = -1;
