@@ -252,7 +252,7 @@ bool crIKBodyBase::Init(const AnimSkeletonData* skeleton, const crIKFinderList& 
     m_skeleton = skeleton;
     const int partCount = GetPartCount();
     if (finders.m_count != partCount) {
-        nop_8240E6D0("crIKBodyBase::Init - mismatch between number of bone finders %d and body parts %", finders.m_count,
+        nop_8240E6D0("crIKBodyBase::Init - mismatch between number of bone finders %d and body parts %d", finders.m_count,
                      partCount);
         return true;
     }

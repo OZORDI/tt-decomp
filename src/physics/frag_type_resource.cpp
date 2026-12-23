@@ -9,6 +9,8 @@
 #include "ph_archetype.hpp"
 #include "ph_resource.hpp"
 
+#include <new>
+
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8228F098
@@ -19,9 +21,6 @@ void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float de
                                   const phVec4* inertias);              // @ 0x8228EF10
 
 namespace rage {
-
-/** The drawable with the shaders; the others have a constructor that takes those of this one. @ 0x82125358 */
-void* fragDrawable_ResourceConstruct(void* drawable, const grcResourceMap* map);
 
 /** Constructor of a counted pointer to an archetype. @ 0x823D8498 | size: 0x120 (was ke_8498) */
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
@@ -81,16 +80,16 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
 
     // The bound of the drawable is placed, but not constructed.
     phResource_Fixup(&type->m_pCommonDrawable, map);
-    fragDrawableLayout* const drawable = phGuestPtr<fragDrawableLayout>(type->m_pCommonDrawable);
-    uint32_t bound = drawable->m_pBound;
-    drawable->m_pBound = 0;
-    fragDrawable_ResourceConstruct(drawable, map);
-    if (bound != 0) {
-        phResource_Fixup(&bound, map);
+    fragDrawable* const drawable = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
+    phBoundLayout* bound = drawable->m_pBound;
+    drawable->m_pBound = nullptr;
+    new (drawable) fragDrawable(*map);
+    if (bound != nullptr) {
+        map->Fixup(bound);
         drawable->m_pBound = bound;
     }
     if (commonChild != nullptr) {
-        fragTypeChild_ResourceConstruct(commonChild, map, phGuestPtr<void>(drawable->m_pShaders));
+        fragTypeChild_ResourceConstruct(commonChild, map, drawable->m_pShaders);
     }
     if (isShared) {
         commonChild->m_pDrawable = type->m_pCommonDrawable;
@@ -118,7 +117,7 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
             child->m_pCollisionEvents = 0;
             child->m_pBreakEvents = 0;
         }
-        fragTypeChild_ResourceConstruct(child, map, phGuestPtr<void>(drawable->m_pShaders));
+        fragTypeChild_ResourceConstruct(child, map, drawable->m_pShaders);
         if (isShared) {
             child->m_pDrawable = type->m_pCommonDrawable;
             child->m_pContinuousEvents = commonChild->m_pContinuousEvents;
@@ -135,16 +134,16 @@ float CollectParts(fragTypeLayout* type) {
     bool isWarned = false;
     for (int i = 0; i < type->m_childCount; ++i) {
         const fragTypeChildLayout* const child = GetChild(type, i);
-        const uint32_t bound = phGuestPtr<const fragDrawableLayout>(child->m_pDrawable)->m_pBound;
-        if (bound != 0) {
-            if (!isWarned && phGuestPtr<const phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE) {
+        phBoundLayout* const bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
+        if (bound != nullptr) {
+            if (!isWarned && bound->m_type == PH_BOUND_COMPOSITE) {
                 isWarned = true;
                 nop_8240E6D0(
                     "Fragment type '%s' has nested composite bounds!  Objects of this type will not behave properly "
                     "when breaking!",
                     phGuestPtr<const char>(type->m_pName));
             }
-            SetChildBound(composite, i, bound);
+            SetChildBound(composite, i, phGuestAddress(bound));
         }
         mass += child->m_pristineMass;
     }
@@ -218,6 +217,13 @@ fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResour
     phResource_Fixup(&type->m_pSelfCollisionA, map);
     phResource_Fixup(&type->m_pSelfCollisionB, map);
     return type;
+}
+
+/** For the table of functions at 0x825CA268. fragType_Place @ 0x82126138 | size: 0x10 */
+void fragType_Place(fragTypeLayout* type, const grcResourceMap* map) {
+    if (type != nullptr) {
+        fragType_ResourceConstruct(type, map);
+    }
 }
 
 }  // namespace rage

@@ -888,7 +888,7 @@ bool pongAmbiencePlayer::IsTournamentFinal() {
     constexpr int32_t kModeTournament = 3;
     constexpr int32_t kModeNetTournament = 5;
 
-    const int32_t mode = GetAudioMatch()->m_mode;
+    const int32_t mode = GetAudioMatch()->m_gameType;
     if (mode == kModeNetTournament) {
         const netRoundRobinData* const pRoundRobin = GetAudioRoundRobin();
         return pRoundRobin->m_round == pRoundRobin->m_roundCount;

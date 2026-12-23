@@ -24,7 +24,7 @@ extern void* g_pPongNet;                    // @ 0x8271A328
  * not take a new target while its flag 2 is set.
  */
 void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed) {
-    if (MatchSlots()->m_controlMode[player->m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(player))
+    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(player))
         return;
     pongMover* mover = static_cast<pongMover*>(player->m_pOpponent->m_pPhysicsBound);
     mover->m_unk18[1] = 1.0f;
@@ -71,8 +71,8 @@ static vec3 FindBallNear(gdBallPredictData* path, float playerZ, bool isFarSide)
 float pongPlayer_GetTopSpeed(pongPlayer* player) {
     const float topSpeed = FieldAt<float>(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), 0x58);
     const int32_t slot = player->m_inputSlotIdx;
-    pongMatchSlots* const slots = MatchSlots();
-    const int32_t controlMode = slots->m_controlMode[slot];
+    gdGameData* const slots = MatchSlots();
+    const int32_t controlMode = slots->m_controlModes[slot];
 
     if (controlMode == 2) {
         if (!player->CheckOpponentSwingApex())
@@ -89,13 +89,13 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
 
         gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
         if (controlMode == 1 && path->m_queue.m_ring.m_count > 0 && player->m_playMode == 1) {
-            const bool isFarSide = slots->m_side[slot] != 0;
+            const bool isFarSide = slots->m_unk40[slot] != 0;
             const vec3 ball = FindBallNear(path, position.z, isFarSide);
             if (ball.z * position.z > 0.0f) {
                 const vec3 way = { ball.x - position.x, 0.0f, ball.z - position.z, 0.0f };
                 const float distanceSquared = __builtin_fmaf(way.z, way.z, way.x * way.x);
                 const pongMover* mover = static_cast<const pongMover*>(creature->m_pPhysicsBound);
-                const bool isMoverFar = slots->m_side[mover->m_creature->m_playerIndex] != 0;
+                const bool isMoverFar = slots->m_unk40[mover->m_creature->m_playerIndex] != 0;
                 vec3 stick;
                 stick.x = isMoverFar ? mover->m_inputX : -mover->m_inputX;
                 stick.y = 0.0f;

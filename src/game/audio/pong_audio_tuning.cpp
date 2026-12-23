@@ -163,6 +163,6 @@ bool pongAudioTuning::Load() {
         fiStreamBuf_Close(pStream);
     }
     --g_assetManager.m_folderDepth;
-    reinterpret_cast<pongAudioMatchView*>(g_pGameData)->m_unk128 = m_unk1C0;
+    g_pGameData->m_unk128 = m_unk1C0;
     return isFound;
 }

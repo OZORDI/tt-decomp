@@ -107,7 +107,6 @@ set(SOURCES
     src/rage/core/thread_pool.cpp
     src/rage/core/sys_thread.cpp
     src/rage/core/time_manager.cpp
-    src/rage/rage_grm.cpp
     src/rage/grmodel/grm_shader.cpp
     src/rage/grmodel/grm_shader_var.cpp
     src/rage/grmodel/grm_shader_fx.cpp
@@ -448,7 +447,6 @@ set(SOURCES
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
-    src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
@@ -605,6 +603,7 @@ set(SOURCES
     src/rage/swf_input.cpp
     src/rage/swf_instance.cpp
     src/rage/swf_interpreter.cpp
+    src/rage/swf_name_hash.cpp
     src/rage/swf_script.cpp
     src/rage/swf_shape.cpp
     src/rage/swf_text.cpp
@@ -664,12 +663,14 @@ set(SOURCES
     src/physics/frag_cache.cpp
     src/physics/frag_cache_body.cpp
     src/physics/frag_cache_setup.cpp
+    src/physics/frag_drawable.cpp
     src/physics/frag_events.cpp
     src/physics/frag_heap.cpp
     src/physics/frag_inst.cpp
     src/physics/frag_inst_activate.cpp
     src/physics/frag_inst_break.cpp
     src/physics/frag_inst_damage.cpp
+    src/physics/frag_manager.cpp
     src/physics/frag_type.cpp
     src/physics/frag_type_child.cpp
     src/physics/frag_type_load.cpp

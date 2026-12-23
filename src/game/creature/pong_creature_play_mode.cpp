@@ -56,7 +56,7 @@ const void* CharacterStats(uint32_t playerIndex) {
 
 /** The character's attributes do not count for this player. */
 bool IgnoresStats(uint32_t playerIndex) {
-    return FieldAt<uint8_t>(g_pGameData, 0xC4 + playerIndex * 0x24) != 0;
+    return g_pGameData->m_unkAC[playerIndex][2].m_isSet != 0;
 }
 
 float Clamp(float value, float lower, float upper) {
@@ -162,12 +162,12 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         isEmoteStarted = 1;
         CallVirtual<void>(blender->m_pCreatureState, 3);
     } else if (playMode == PLAY_MODE_RESTING) {
-        const float* place = static_cast<const float*>(MatchSlots()->m_pTransform[mover->m_playerIndex]);
+        const float* place = MatchSlots()->GetPlayerMatrix(mover->m_playerIndex);
         for (int i = 0; i < 16; ++i)
             g_debugRestMatrix[i] = place[i];
         const int32_t player = creature->m_playerIndex;
         if (g_pGameData->IsOnlineMatch()
-            && MatchSlots()->m_controlMode[player] == 1) {
+            && MatchSlots()->m_controlModes[player] == 1) {
             PostGameMessage(0x3809, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
         }
     } else if (playMode == PLAY_MODE_RALLY) {
@@ -238,7 +238,7 @@ void pongCreature::StartEmote(bool resetSimulated) {
         AnimClip_SampleDof(clip, 0.0f, &translation);
         Quat_ToMatrix(matrix[0], rotation.m_value);
         std::memcpy(matrix[3], translation.m_value, sizeof(matrix[3]));
-        if (MatchSlots()->m_side[m_playerIndex] == 0) {
+        if (MatchSlots()->m_unk40[m_playerIndex] == 0) {
             Matrix_RotateYHalfTurn(matrix[0]);
         }
     }

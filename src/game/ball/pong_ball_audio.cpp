@@ -80,7 +80,7 @@ void Play(rage::audControl* sound) {
 
 /** Bank with the sounds of the current level. */
 const char* LevelBank() {
-    return ReadGuestPtr<const char>(xmlNodeStruct_GetChild(g_pLevelDataManager, FieldAt<uint32_t>(g_pGameData, 0x28)),
+    return ReadGuestPtr<const char>(xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level),
                                     0x28);
 }
 bool UsesPongSounds() {
@@ -314,7 +314,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
             reverbVolume = tuning.m_unk090[isPong ? 5 : 4];
             volume       = 0.5f;
         } else if (!hasOtherSounds) {
-            if (material == kFloorMaterial && position->y <= BallRestHeight() && MatchSlots()->m_unk014 > 0)
+            if (material == kFloorMaterial && position->y <= BallRestHeight() && MatchSlots()->m_trainingType > 0)
                 volume = 0.25f;  // @ 0x825C8080
             rage_snprintf(name, sizeof(name), "%s:%s%s", Manager()->GetLevelBankName(),
                           GuestPtr<const char>(GuestPtr<uint32_t>(m_pItems)[material]), loudness);
@@ -402,7 +402,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         SetSound(paddle, name);
     }
 
-    if (isFocusShot && MatchSlots()->TrackedColumns(slot)[2].m_value) {
+    if (isFocusShot && MatchSlots()->m_unkAC[slot][2].m_isSet) {
         rage::audControl* const focus = reinterpret_cast<rage::audControl*>(m_focusSound);
         SetSound(focus, name);
         const pongAudioTuning& tuning = *g_pAudioTuning;

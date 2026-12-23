@@ -20,7 +20,7 @@ static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSou
             *pPosition = GetAudioPlayer(player)->m_unkB0;
             break;
         case kPongSoundCreature:
-            *pPosition = GetAudioMatch()->m_apCreatures[player]->m_position;
+            *pPosition = GetCreaturePosition(player);
             break;
         case kPongSoundFeet: {
             const pongAudioPlayerView* const pPlayer = GetAudioPlayer(player);

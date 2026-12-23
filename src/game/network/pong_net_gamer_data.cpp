@@ -27,6 +27,7 @@ void MarkChanged(Gamer* gamer, uint32_t change) {
 
 } // namespace
 
+/** GetGamerValue @ 0x823B4508 | size: 0x54, inlined in most of the functions below */
 int32_t GetGamerValue(Gamer* gamer, const netGamerValue& value) {
     rage::netBitBuffer& data = gamer->m_netData;
     const int32_t readBit = data.m_readBit;

@@ -6,7 +6,7 @@
 
 #include <cmath>
 
-#include "../creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "../data/player_slots.hpp"
 #include "../player/pong_player_internal.hpp"
 #include "inline_cinematics.hpp"
@@ -66,7 +66,7 @@ inline bool IsCameraPosZ() {
 
 /** The player at the end of the table with the camera, or the other one. */
 inline int GetPlayerByDistance(bool isNear) {
-    const int playerPosZ = reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[0] == 0;
+    const int playerPosZ = g_pGameData->m_unk40[0] == 0;
     return IsCameraPosZ() == isNear ? playerPosZ : playerPosZ == 0;
 }
 
@@ -89,10 +89,7 @@ inline const pongTableDims& GetTable() {
 
 /** Both have the last of the three stages of "on fire". */
 inline bool AreBothPlayersOnFire() {
-    const pongMatchSlots* const pSlots = reinterpret_cast<const pongMatchSlots*>(g_pGameData);
-    constexpr int kStageCount = 3;
-    const pongSyncByte* const pStages = reinterpret_cast<const pongSyncByte*>(pSlots->m_trackedColumns);
-    return pStages[kStageCount - 1].m_value && pStages[2 * kStageCount - 1].m_value;
+    return g_pGameData->m_unkAC[0][2].m_isSet && g_pGameData->m_unkAC[1][2].m_isSet;
 }
 
 /** 0 up to but not including 1, from one of the generators of the game: value and carry. */

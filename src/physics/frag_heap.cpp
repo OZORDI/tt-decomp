@@ -5,12 +5,11 @@
 
 #include "frag_heap.hpp"
 
+#include "frag_manager.hpp"
 #include "ph_heap.hpp"
 #include "rage/at_pool.hpp"
 
 #include <new>
-
-extern void* g_creatureManager;  // @ 0x826063B8  the manager of breakable objects
 
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
 void snListNode_Init(void* pointer);  // @ 0x82121B00  relocates a pointer of a resource, else sets it to null
@@ -22,8 +21,6 @@ extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {0x82033324};  // @ 0x8
 namespace rage {
 
 namespace {
-
-const uint32_t kManagerPageHeap = 0x2F4;  // fragPageHeap*, in the manager of breakable objects
 
 /** An entry starts with its pages. */
 fragList<fragPage>* Pages() {
@@ -86,8 +83,7 @@ uint32_t fragHeapAllocator::Allocate(uint32_t size, uint32_t alignment) {
         }
     }
     // The size of the page's own header is not taken into account.
-    fragPageHeap* heap = static_cast<fragPageHeap*>(PointerAt(g_creatureManager, kManagerPageHeap));
-    fragPage* page = heap->AllocatePage(size + alignment);
+    fragPage* page = Manager()->m_pPageHeap->AllocatePage(size + alignment);
     Pages()->InsertAfterLast(page);
     const uint32_t block = page->Align(size, alignment);
     page->m_pFree = block + size;

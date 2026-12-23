@@ -22,7 +22,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 
-using pongnet::Field;
 using pongnet::kSendNow;
 using pongnet::kSendReliable;
 using pongnet::NetBallOwner;
@@ -37,12 +36,6 @@ constexpr float kHalfMillisecond = 0.0005f;   // @ 0x8202D064, one way of a roun
 // Game events
 constexpr int kEmoteUsed = 0x3847;
 constexpr int kConnectionLost = 0x381C;
-
-// Offsets in the player
-constexpr int kPlayMode = 0x1CC;
-constexpr int kRemotePlayer = 0x1F4;
-constexpr int kEstimatedHitTime = 0x1724;
-constexpr int kBallHitTime = 0x17E0;
 
 /** Index in the player manager of a player that a message names, -1 without such a player. */
 int PlayerIndexOf(uint8_t networkIndex) {
@@ -107,7 +100,8 @@ int SinglesNetworkClient::OnHitData(netBitBuffer& buffer) {
         if (!WasLastHitBy(PlayerIndexOf(networkIndex))) {
             pongPlayer* player = pongnet::FindPlayer(networkIndex);
             AddHitMessage(networkIndex == 0,
-                          player != nullptr ? Field<float>(player, kEstimatedHitTime) : -1.0f);
+                          player != nullptr ? pongnet::HitTimingOf(player).m_receivedEstimates.m_average.m_average
+                                            : -1.0f);
         }
     }
     return playerIndex;
@@ -150,7 +144,7 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
     }
     nop_8240E6D0("%s %s", "SinglesNetworkClient::HandleBallHitMessage", pongnet::FormatCurrentTime());
 
-    Field<float>(pongnet::FindPlayer(message->m_playerIndex), kBallHitTime) = message->m_time;
+    pongnet::HitTimingOf(pongnet::FindPlayer(message->m_playerIndex)).m_unk15E8 = message->m_time;
     if (PongNet::Get()->FindPendingHitMessage() != nullptr) {
         PongNet::Get()->RemovePendingHitMessage();
     } else {
@@ -219,13 +213,13 @@ void SinglesNetworkClient::OnServeStarted(netBitBuffer& buffer) {
     message->Read(buffer);
 
     pongPlayer* player = pongnet::FindPlayer(message->m_playerIndex);
-    if (Field<int32_t>(player, kPlayMode) == kServing) {
+    if (player->m_playMode == kServing) {
         SendToSpectators(*message, kSendReliable);
         message->Use();
         message->ReturnToPool();
         return;
     }
-    auto* remotePlayer = static_cast<pongRemotePlayer*>(pongnet::Pointer(player, kRemotePlayer));
+    pongRemotePlayer* remotePlayer = pongnet::GetRemotePlayer(player);
     pongnet::netRemoteServe& serve = remotePlayer->m_serve;
     if (serve.m_pMessage != nullptr) {
         serve.m_pMessage->ReturnToPool();
