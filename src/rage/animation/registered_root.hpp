@@ -33,9 +33,9 @@ struct mfRegisteredRoot {
         Relocate(m_clips, map);
     }
 
-    /** Takes the root offsets at u and forgets the alignment. */
-    void Reset(float u) {
-        m_offsets = m_curve->GetRootOffsets(u);
+    /** Takes new root offsets and forgets the alignment. */
+    void Reset(const mfRootOffsets& offsets) {
+        m_offsets = offsets;
         m_alignment = {{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0}};
     }
 

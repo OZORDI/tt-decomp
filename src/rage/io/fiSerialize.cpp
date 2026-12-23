@@ -127,14 +127,7 @@ fiSerialize::fiSerialize(::fiStreamBuf* stream, int unk1, int unk2) {
     if (fiStreamBuf_Read(m_stream, first, 1) == 1 && first[0] == kBinaryMark) {
         m_flags |= kBinary;
     } else {
-        // The original also stores "unavailable" as the name of the file here.
-        m_tokenizer.m_pStream = stream;
-        m_tokenizer.m_lineNumber = 1;
-        m_tokenizer.m_currentChar = ' ';
-        m_tokenizer.m_lineState = fiAsciiTokenizer::kLineStart;
-        m_tokenizer.m_pushbackCount = 0;
-        m_tokenizer.m_aPushbackBuffer[0] = '\0';
-        m_tokenizer.m_pAdditionalTokenDelimiters = nullptr;
+        m_tokenizer.Start("unavailable", stream);
         m_tokenizer.GetToken(first, 1);
     }
 
