@@ -300,5 +300,3 @@ extern "C" void sysThread_UnlinkAndDestroy(void* self)
     sysThread_Cleanup(self);
     rage_free(self);
 }
-
-

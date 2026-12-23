@@ -77,6 +77,9 @@ public:
     AnimBone* FindByName(const AnimSkeletonData* skeleton, const char* name, int number, char side) const;
 
 private:
+    /** Splits the name of a query; does not use the finder. @ 0x82137640 */
+    void ParseName(const char* text, char* name, bool* isBoneIndex, bool* isLast) const;
+
     crIKNameList m_names;     // +0x04  for each query, can be null
     crIKNameList m_patterns;  // +0x0C
 };

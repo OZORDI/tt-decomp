@@ -26,17 +26,6 @@ struct NameQuery {
     bool m_isLast;       // "name+"
 };
 
-/** ParseName @ 0x82137640 | size: 0x108 */
-void ParseName(const char* text, char* name, bool* isBoneIndex, bool* isLast) {
-    const int length = static_cast<int>(strlen(text));
-    *isBoneIndex = length != 0 && text[0] == '#';
-    *isLast = length != 0 && !*isBoneIndex && text[length - 1] == '+';
-
-    const int marks = *isLast || *isBoneIndex ? 1 : 0;
-    strncpy(name, text + (*isBoneIndex ? 1 : 0), length - marks);
-    name[length - marks] = '\0';
-}
-
 /**
  * FormatName @ 0x82137310 | size: 0x25C
  *
@@ -125,6 +114,17 @@ crIKBodyBoneFinderByName::~crIKBodyBoneFinderByName() {
     if (m_names.m_capacity != 0) {
         rage_free(m_names.m_names);
     }
+}
+
+/** crIKBodyBoneFinderByName::ParseName @ 0x82137640 | size: 0x108 */
+void crIKBodyBoneFinderByName::ParseName(const char* text, char* name, bool* isBoneIndex, bool* isLast) const {
+    const int length = static_cast<int>(strlen(text));
+    *isBoneIndex = length != 0 && text[0] == '#';
+    *isLast = length != 0 && !*isBoneIndex && text[length - 1] == '+';
+
+    const int marks = *isLast || *isBoneIndex ? 1 : 0;
+    strncpy(name, text + (*isBoneIndex ? 1 : 0), length - marks);
+    name[length - marks] = '\0';
 }
 
 /** crIKBodyBoneFinderByName::FindByName @ 0x82137570 | size: 0xCC */
