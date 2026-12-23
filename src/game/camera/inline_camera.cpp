@@ -313,7 +313,11 @@ void positionAverager::Add(const cmVec4& position) {
 
 /** positionAverager::Get @ 0x82174918 | size: 0x70 */
 cmVec4 positionAverager::Get() const {
-    return m_count > 0 ? m_sum * (1.0f / static_cast<float>(m_count)) : cmVec4();
+    if (m_count <= 0) {
+        return {};
+    }
+    const float scale = 1.0f / static_cast<float>(m_count);
+    return {m_sum.x * scale, m_sum.y * scale, m_sum.z * scale, 0.0f};
 }
 
 void positionAverager::Clear() {

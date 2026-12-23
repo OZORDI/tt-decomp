@@ -837,7 +837,9 @@ void CMtoCSAdapter::Update() {
     const boxSides minSides = {isCutScene || isInlineX || isClipped, isInlineBottom, isCutScene || isClipped};
     const boxSides maxSides = {isCutScene || isInlineX || isClipped, isCutScene || isInlineTop || isClipped,
                                isCutScene || isClipped};
-    pState->m_camera = KeepCameraInHall(pState->m_camera, minSides, maxSides);
+    cmMatrix34 camera = pState->m_camera;
+    camera = KeepCameraInHall(camera, minSides, maxSides);
+    pState->m_camera = camera;
     setVector(CAM_PARAM_CAMERA_RIGHT, pState->m_camera.m_aRows[0]);
     setVector(CAM_PARAM_CAMERA_UP, pState->m_camera.m_aRows[1]);
     setVector(CAM_PARAM_CAMERA_FORWARD, pState->m_camera.m_aRows[2]);
