@@ -9,7 +9,7 @@
 #include <cstdint>
 
 #include "graphics/grc_vertex_buffer.hpp"
-#include "rage/at_string.hpp"
+#include "rage/const_string.hpp"
 
 /** Array with 32-bit counts. Owns the elements unless the capacity is 0. */
 template <class T>
@@ -57,7 +57,7 @@ struct mshChannel {
 
 /** The part of a mesh with one material. 64 bytes. [vector destructor @ 0x820EEA18] */
 struct mshMaterial {
-    atString                m_name;            // +0x00  number of the shader, with or without a '#' in front
+    ConstString             m_name;            // +0x00  number of the shader, with or without a '#' in front
     mshArray<mshPrimitive>  m_primitives;      // +0x04
     mshArray<mshUnk10>      m_unk10;           // +0x10
     mshArray<mshChannel>    m_channels;        // +0x1C

@@ -5,8 +5,9 @@
  * The symbol table gives the prefix "msgMsgSink" to about 200 functions,
  * because the vtable of that small base class shares a slot with many others.
  * Nearly all of them belong to the XACT audio engine and now live in the
- * msg_xact_*.cpp files. What remains here are msgMsgSink itself, the base part
- * of dialogManager, which derives from it, and helpers of other libraries.
+ * msg_xact_*.cpp files. What remains here are msgMsgSink itself and helpers of
+ * other libraries. dialogManager, which derives from it, is in
+ * game/dialog/dialog_manager.cpp.
  *
  * The objects live in guest memory, so vtables are written as guest addresses.
  */
@@ -17,47 +18,11 @@
 extern "C" void rage_free(void* memory);                                // @ 0x820C00C0
 extern void grc_2CC8(void* resource, uint32_t start, uint32_t end);  // @ 0x82352CC8
 
-extern const float    g_msgSinkInitFloat;    // @ 0x825C5938  -1.0f
-extern const uint32_t g_msgSinkTemplate[4];  // @ 0x8261A0C0  zero in the image
 extern uint32_t       g_msgSinkBitfield;     // @ 0x825B0C30
 
 namespace {
 
 constexpr uint32_t kVtableMsgMsgSink         = 0x82027B34;
-constexpr uint32_t kVtableDialogManager      = 0x8205B0D0;
-constexpr uint32_t kVtableDialogManagerSink  = 0x8205B0DC;
-
-// Meaning of the slot fields unknown; only the constructor was examined.
-struct DialogSlot {
-    float    m_unk00;        // +0x00  -1.0f
-    uint32_t m_unk04[4];     // +0x04
-    int32_t  m_unk14;        // +0x14  1
-    uint32_t m_unk18[4];     // +0x18
-    uint32_t m_unk28;        // +0x28
-    int32_t  m_unk2C;        // +0x2C  -1
-    uint32_t m_unk30;        // +0x30
-    uint8_t  m_unk34;        // +0x34
-    uint32_t m_unk38;        // +0x38
-    uint32_t m_unk3C;        // +0x3C
-    uint8_t  m_unk40[0x440];
-};
-static_assert(sizeof(DialogSlot) == 0x480, "DialogSlot is overlaid on guest memory");
-
-// The atSingleton that derives from it only replaces the two vtables.
-struct DialogManagerData {
-    uint32_t   m_vtable;        // +0x0000
-    uint32_t   m_sinkVtable;    // +0x0004  base class msgMsgSink
-    uint8_t    m_unk08;         // +0x0008
-    uint32_t   m_unk0C;         // +0x000C
-    uint32_t   m_unk10;         // +0x0010  not initialised
-    uint32_t   m_unk14;         // +0x0014
-    uint32_t   m_unk18[210];    // +0x0018
-    DialogSlot m_slots[32];     // +0x0360
-    uint32_t   m_unk9360;       // +0x9360
-    uint8_t    m_unk9364[0x34];
-    uint32_t   m_unk9398;       // +0x9398
-};
-static_assert(sizeof(DialogManagerData) == 0x939C, "DialogManagerData is overlaid on guest memory");
 
 template <typename T>
 T& FieldAt(void* object, uint32_t offset) {
@@ -65,35 +30,6 @@ T& FieldAt(void* object, uint32_t offset) {
 }
 
 }  // namespace
-
-/**
- * dialogManager::dialogManager @ 0x822EC7F8 | size: 0x104
- * The class is known from the RTTI behind both vtables.
- */
-void* msgMsgSink_ctor_C7F8(void* memory) {
-    auto* self = static_cast<DialogManagerData*>(memory);
-    self->m_vtable = kVtableDialogManager;
-    self->m_sinkVtable = kVtableDialogManagerSink;
-    self->m_unk08 = 0;
-    self->m_unk0C = 0;
-    self->m_unk14 = 0;
-    for (DialogSlot& slot : self->m_slots) {
-        slot.m_unk00 = g_msgSinkInitFloat;
-        std::memset(slot.m_unk04, 0, sizeof(slot.m_unk04));
-        slot.m_unk14 = 1;
-        std::memcpy(slot.m_unk18, g_msgSinkTemplate, sizeof(slot.m_unk18));
-        slot.m_unk28 = 0;
-        slot.m_unk2C = -1;
-        slot.m_unk30 = 0;
-        slot.m_unk34 = 0;
-        slot.m_unk38 = 0;
-        slot.m_unk3C = 0;
-    }
-    self->m_unk9360 = 0;
-    self->m_unk9398 = 0;
-    std::memset(self->m_unk18, 0, sizeof(self->m_unk18));
-    return self;
-}
 
 /** msgMsgSink deleting destructor @ 0x822808A0 | size: 0x48 */
 void* msgMsgSink_vfn_0(void* self, uint32_t flags) {

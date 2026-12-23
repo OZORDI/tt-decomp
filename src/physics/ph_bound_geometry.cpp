@@ -24,7 +24,7 @@ extern "C" void* rage_Alloc(uint32_t byteCount);                          // @ 0
 void* ph_GetSimulationContext(void* thisPtr);                    // @ 0x820F95A8
 
 /** @ 0x82290F78 | size: 0x8C */
-void phBoundGeometry_Constructor(void* self) {
+void* phBoundGeometry_Constructor(void* self) {
     phBound_Constructor(self);
 
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
@@ -47,6 +47,7 @@ void phBoundGeometry_Constructor(void* self) {
     for (uint8_t& unknown : bound->m_unkA9) {
         unknown = 0;
     }
+    return bound;
 }
 
 /**

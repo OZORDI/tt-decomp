@@ -1,9 +1,9 @@
 /**
- * hud.cpp — smaller HUD screens: training, pause, shell, front end, loading
+ * hud.cpp — smaller HUD screens: training, front end, loading
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The base class is in hud_flash_base.cpp; the boot, legals, credits and
- * dialog screens have files of their own.
+ * The base class is in hud_flash_base.cpp; the other screens have files of their
+ * own.
  */
 
 #include "hud_internal.hpp"
@@ -35,10 +35,8 @@ extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the s
 
 namespace {
 
-const float g_hudPauseUnk08 = 4.0f;                 // @ 0x825C90BC, a writable global in the original
-
 enum TrainingHudMessage : uint16_t {
-    MESSAGE_334 = 820,              // starts the serve meter's one second hide delay
+    MESSAGE_SERVE_TOSS = 0x820,     // hides the serve meter after one second
     MESSAGE_SHOW_SERVE_METER = 0x862,
     MESSAGE_HIDE_SERVE_METER = 0x863,
 };
@@ -66,7 +64,7 @@ void hudTrainingHUD::OnEvent(const uint16_t* message) {
     case MESSAGE_HIDE_SERVE_METER:
         ShowServeMeter(false, 0.0f);
         break;
-    case MESSAGE_334:
+    case MESSAGE_SERVE_TOSS:
         ShowServeMeter(false, 1.0f);
         break;
     }
@@ -75,65 +73,25 @@ void hudTrainingHUD::OnEvent(const uint16_t* message) {
 /** hudTrainingHUD::ShowServeMeter @ 0x822FA950 | size: 0x22C */
 void hudTrainingHUD::ShowServeMeter(bool show, float hideDelay) {
     FlashLock lock(this);
-    FlashContext* movie = GetFlashContext();
+    rage::swfCONTEXT* movie = GetFlashContext();
 
     if (show) {
         const float x = g_bServeMeterLeft ? 700.0f : 800.0f;
-        FlashContext_SetInt(movie, "ServeMeterX", static_cast<int>(x + 0.5f));
-        FlashContext_SetInt(movie, "ServeMeterY", 500);
-        FlashContext_SetInt(movie, "toggleServeMeter", 1);
-        FlashContext_SetInt(movie, "spinalpha", 1);
+        movie->SetInt("ServeMeterX", static_cast<int>(x + 0.5f));
+        movie->SetInt("ServeMeterY", 500);
+        movie->SetInt("toggleServeMeter", 1);
+        movie->SetInt("spinalpha", 1);
 
         const TrainingPlayerView* player = GetActivePlayer();
-        FlashContext_SetInt(movie, "ServeMeterscale", 90);
-        FlashContext_SetInt(movie, "playersSpin", static_cast<int>(player->m_spin));
-        FlashContext_SetInt(movie, "SpinWheelSpeed", static_cast<int>(player->m_spinWheelSpeed));
+        movie->SetInt("ServeMeterscale", 90);
+        movie->SetInt("playersSpin", static_cast<int>(player->m_spin));
+        movie->SetInt("SpinWheelSpeed", static_cast<int>(player->m_spinWheelSpeed));
     } else if (hideDelay > 0.0f) {
         m_serveMeterTimer = hideDelay;
     } else {
         m_serveMeterTimer = 0.0f;
-        FlashContext_SetInt(movie, "toggleServeMeter", 0);
+        movie->SetInt("toggleServeMeter", 0);
     }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudPause
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudPause::~hudPause @ 0x82312CB8 (scalar deleting wrapper at 0x82312C68) */
-hudPause::~hudPause() {
-    delete m_pMovieInfo;
-}
-
-/** hudPause::Draw @ 0x82314018 | size: 0x20 */
-void hudPause::Draw() {
-    if (m_bVisible) {
-        m_unk08 = g_hudPauseUnk08;
-        hudFlashBase::Draw();
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudShell
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudShell::~hudShell @ 0x823168D0 (scalar deleting wrapper at 0x82316880) */
-hudShell::~hudShell() {
-    delete m_pMovieInfo;
-}
-
-/** hudShell::Update @ 0x82316A20 | size: 0xA8 */
-void hudShell::Update() {
-    Advance(g_timeManager.m_realFrameTime);
-
-    FlashLock lock(this);
-    // The original tests an uninitialised stack word when the movie has no such
-    // variable; -1 ("no animation") is used here instead.
-    int currentAnimation = -1;
-    if (const FlashVariable* variable = FlashContext_FindVariable(GetFlashContext(), "ANIM_CURRENT")) {
-        currentAnimation = FlashVariable_ToInt(variable);
-    }
-    m_bAnimating = currentAnimation != -1;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -151,56 +109,7 @@ hudFrontEnd::~hudFrontEnd() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudLoadingScreen
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudLoadingScreen::~hudLoadingScreen @ 0x8231B438 (scalar deleting wrapper at 0x8231E6E0) */
-hudLoadingScreen::~hudLoadingScreen() {
-    delete m_pMovieInfo;
-    for (Panel*& panel : m_pPanels) {
-        delete panel;
-        panel = nullptr;
-    }
-    if (m_unk1006 != 0 && m_pUnk1000 != nullptr && !rage_FreeResourceMemory(m_pUnk1000)) {
-        ::operator delete(m_pUnk1000);
-    }
-}
-
-/** hudLoadingScreen::OnLoadComplete @ 0x8231CC58 | size: 0xC4 */
-void hudLoadingScreen::OnLoadComplete() {
-    {
-        FlashLock lock(this);
-        FlashContext* movie = GetFlashContext();
-        FlashContext_SetInt(movie, "loadDone", 1);
-
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
-            CopyLocalizedText("stxt_load_complete", m_loadingText, sizeof(m_loadingText));
-            FlashContext_SetString(movie, "t_loading", m_loadingText);
-        }
-    }
-    sysIpcHandle_Close(m_hHandle1);
-    sysIpcHandle_Close(m_hHandle2);
-}
-
-/** hudLoadingScreen::IsFinished @ 0x8231CD20 | size: 0x1C */
-bool hudLoadingScreen::IsFinished() {
-    return m_phase == 3;
-}
-
-/** hudLoadingScreen::vfn_13 @ 0x8231CD40 | size: 0x1C */
-void hudLoadingScreen::vfn_13() {
-    if (m_activePanel == 0) {
-        m_pPanels[0]->m_unk14 = 1;
-    }
-}
-
-/** hudLoadingScreen::vfn_14 @ 0x8231B2B8 | size: 0x8 */
-uint8_t hudLoadingScreen::vfn_14() {
-    return m_unk1009;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Not HUD code. It belongs with rage::mfAnimationController in src/anim.
+// Not HUD code: this belongs with rage::mfAnimationController in src/anim.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /* ── External dependencies for network cleanup ────────────────────────────── */

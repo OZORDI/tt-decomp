@@ -87,16 +87,16 @@ void hudCredits::OnEnter() {
         m_offset = m_pSettings->m_initialOffset;
         m_speed = m_pSettings->m_initialSpeed;
 
-        FlashContext* movie = GetFlashContext();
+        rage::swfCONTEXT* movie = GetFlashContext();
         if (m_bFirstEnter) {
             m_bFirstEnter = 0;
-            FlashContext_SetInt(movie, "aspect", GetMovieAspect());
-            FlashContext_ReadInt(movie, "NUM_CELLS", &m_cellCount);
+            movie->SetInt("aspect", GetMovieAspect());
+            movie->ReadInt("NUM_CELLS", &m_cellCount);
             CopyLocalizedText("stxt_back", m_backText, sizeof(m_backText));
-            FlashContext_SetString(GetFlashContext(), "t_back", m_backText);
+            GetFlashContext()->SetString("t_back", m_backText);
         }
-        FlashContext_SetInt(movie, "reset", 1);
-        FlashContext_SetInt(movie, "back_prompt_alpha", m_bShowBackPrompt ? 100 : 0);
+        movie->SetInt("reset", 1);
+        movie->SetInt("back_prompt_alpha", m_bShowBackPrompt ? 100 : 0);
     }
 
     AdvanceOneFrame();
@@ -104,7 +104,7 @@ void hudCredits::OnEnter() {
 
 /** hudCredits::Draw @ 0x82320880 | size: 0x10 */
 void hudCredits::Draw() {
-    m_unk08 = 1.0f;
+    m_sortKey = 1.0f;
     hudFlashBase::Draw();
 }
 

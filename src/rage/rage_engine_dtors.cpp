@@ -13,14 +13,11 @@
  *   grmShaderGroup (Graphics):
  *     - grmShaderGroup_ArrayDtor68    — array dtor for 68-byte shader elements
  *     - grmModelGeom_Destroy          — graphics model geometry destructor
- *     - grmShaderGroup_Cleanup        — resource cleanup (buffer + pointer array)
  *     - grmDataBlock_CopyAssign       — copy assignment for managed resources
  *
  *   crAnimFrame (Animation):
  *     - crAnimFrame_Destroy           — animation frame destructor
  *
- *   crIKBodyBoneFinderByName (Animation/IK):
- *     - crIKBodyBoneFinderByName_Dtor — IK bone finder destructor
  *
  *   sysThread (Threading):
  *     - sysThread_UnlinkAndDestroy    — thread pool unlink + cleanup
@@ -55,11 +52,6 @@ extern "C" void crAnimFrame_CleanupFields(void* self);
 // Thread pool per-thread cleanup — tears down thread state (508 bytes).
 // @ 0x82176878 | size: 0x1FC
 extern "C" void sysThread_Cleanup(void* thread);
-
-// grmShaderGroup pointer-array destructor — iterates pointer array and
-// destroys each entry, then frees.
-// @ 0x821240F8 | size: 0x6C
-extern "C" void grmShaderGroup_PtrArrayDtor(void* arrayBase, int mode);
 
 // Managed resource copy assignment helper — deep-copies resource data.
 // @ 0x82126998 | size: 0x94
@@ -169,33 +161,6 @@ extern "C" void grmShaderGroup_ArrayDtor68(void* self)
     }
 }
 
-
-/**
- * grmShaderGroup_Cleanup  @ 0x82124020 | size: 0x5C
- *
- * Cleanup for a resource with an owned buffer and a pointer array.
- * Frees the buffer at +12 if ownership flag at +18 is set,
- * then destroys the pointer array at +0 via grmShaderGroup_PtrArrayDtor.
- */
-extern "C" void grmShaderGroup_Cleanup(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    uint16_t ownsBuffer = *reinterpret_cast<uint16_t*>(obj + 18);
-    if (ownsBuffer != 0) {
-        void* buffer = *reinterpret_cast<void**>(obj + 12);
-        rage_free(buffer);
-    }
-
-    uint16_t hasArray = *reinterpret_cast<uint16_t*>(obj + 6);
-    if (hasArray != 0) {
-        void* arrayBase = *reinterpret_cast<void**>(obj + 0);
-        if (arrayBase == nullptr)
-            return;
-        grmShaderGroup_PtrArrayDtor(arrayBase, 3);
-    }
-}
-
 /**
  * grmDataBlock_CopyAssign  @ 0x82126A30 | size: 0x5C
  *
@@ -301,46 +266,4 @@ extern "C" void sysThread_UnlinkAndDestroy(void* self)
 
     sysThread_Cleanup(self);
     rage_free(self);
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  crIKBodyBoneFinderByName — IK Bone Finder Destructor
-//
-//  RTTI vtables:
-//    rage::crIKBodyBoneFinderByName  @ 0x82033C28
-//    rage::crIKBodyBoneFinder (base) @ 0x82033BF0
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * crIKBodyBoneFinderByName_Dtor  @ 0x821365B0 | size: 0x68
- *
- * Destructor for rage::crIKBodyBoneFinderByName.
- * Sets vtable to derived class, frees owned arrays (name array at +12,
- * bone index array at +4) based on ownership flags, then resets vtable
- * to the base class rage::crIKBodyBoneFinder.
- */
-extern "C" void crIKBodyBoneFinderByName_Dtor(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    // Set vtable to rage::crIKBodyBoneFinderByName
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x82033C28;
-
-    // Free name array at +12 if owned (flag at +18)
-    uint16_t ownsNames = *reinterpret_cast<uint16_t*>(obj + 18);
-    if (ownsNames != 0) {
-        void* nameArray = *reinterpret_cast<void**>(obj + 12);
-        rage_free(nameArray);
-    }
-
-    // Free bone index array at +4 if owned (flag at +10)
-    uint16_t ownsIndices = *reinterpret_cast<uint16_t*>(obj + 10);
-    if (ownsIndices != 0) {
-        void* indexArray = *reinterpret_cast<void**>(obj + 4);
-        rage_free(indexArray);
-    }
-
-    // Reset vtable to base class rage::crIKBodyBoneFinder
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x82033BF0;
 }

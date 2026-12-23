@@ -8,6 +8,7 @@
 #include "dcam_polar_cam.hpp"
 
 #include <cmath>
+#include <cstring>
 #include <string>
 
 #include "graphics/grc_device.hpp"
@@ -23,6 +24,16 @@ static float SafeAcos(float x) {
         return x < 1.0f ? std::acos(x) : 0.0f;
     }
     return 3.1415927f;
+}
+
+/** dcamPolarCam::dcamPolarCam @ 0x8227DFD8 | size: 0x16C — 10 units from the origin, slightly above */
+dcamPolarCam::dcamPolarCam() {
+    m_zUp = false;
+    m_unk20 = {0.0f, 1.0f, 0.0f, 0.0f};
+    m_unk114 = 0;
+    m_unk110 = 0;
+    std::memset(m_buttons, 0, sizeof m_buttons);
+    SetPolar({0.0f, 0.0f, 0.0f, 0.0f}, 10.0f, 0.0f, 0.1f);
 }
 
 /**

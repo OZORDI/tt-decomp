@@ -60,13 +60,13 @@ void gdUnlockGroupData::PostLoadChildren() {
         }
     }
 
-    m_ppItems = itemCount != 0 ? new gdUnlockItemNode*[itemCount] : nullptr;
+    m_ppItems = itemCount != 0 ? new gdUnlockItemData*[itemCount] : nullptr;
     m_itemCapacity = itemCount;
     atHashMap_Init(&m_itemsByName, atHashMap_ChooseBucketCount(itemCount));
 
     for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
-            gdUnlockItemNode* const item = static_cast<gdUnlockItemNode*>(child);
+            gdUnlockItemData* const item = static_cast<gdUnlockItemData*>(child);
             m_ppItems[m_itemCount++] = item;
             void* const value = item;
             atHashMap_Insert(&m_itemsByName, item->m_pName, &value);

@@ -4,8 +4,7 @@
  */
 #pragma once
 
-#include "dat_base.hpp"
-
+#include "rage/data/dat_base.hpp"
 #include <cstdint>
 
 class dcamPolarCam;

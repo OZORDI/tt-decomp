@@ -6,8 +6,10 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
+#include "ph_polytree.hpp"
 
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
+extern "C" const char* rage_strchr(const char* text, int character);          // @ 0x824321B0
 void phNormalizePath(char* out, const char* path, int size);               // @ 0x820F0908
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
@@ -327,4 +329,20 @@ void phBound_Place(void* resource, void* bound) {
         }
     }
     g_physicsDisabled = 0;
+}
+
+/**
+ * phBoundRef_Construct (SinglesNetworkClient_8108) @ 0x823D8108 | size: 0x120
+ *
+ * Constructor of a pointer to a bound. In a resource that is being loaded it is
+ * relocated, and the bound is made a live object; everywhere else it becomes null.
+ */
+void phBoundRef_Construct(void* reference) {
+    uint32_t* pointer = static_cast<uint32_t*>(reference);
+    if (!phResource_IsLoading(pointer)) {
+        *pointer = 0;
+        return;
+    }
+    phResource_Fixup(pointer, grcResourceMap::GetCurrent());
+    phBound_Place(const_cast<grcResourceMap*>(grcResourceMap::GetCurrent()), phGuestPtr(*pointer));
 }

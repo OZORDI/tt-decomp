@@ -10,7 +10,7 @@
 #include <climits>
 #include <cstdio>
 
-// Localized string lookup, see src/ui/flash_context.hpp. @ 0x82228990
+// Localized string lookup, see src/ui/localized_text.hpp. @ 0x82228990
 void CopyLocalizedText(const char* stringId, char* destination, uint32_t capacity);
 
 // Game data manager: the list of characters.
@@ -55,14 +55,6 @@ int FloorToInt(float value) {
 // ─────────────────────────────────────────────────────────────────────────────
 // gdStatValue
 // ─────────────────────────────────────────────────────────────────────────────
-
-void gdStatValue::Reset() {
-    if (m_type == TYPE_INT) {
-        m_int = 0;
-    } else if (m_type == TYPE_FLOAT) {
-        m_float = 0.0f;
-    }
-}
 
 /** gdStatValue::ApplyInt @ 0x821F2FC0 | size: 0xB8 */
 void gdStatValue::ApplyInt(int operand, int operation) {
@@ -196,8 +188,32 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
 /** gdStatsGame::Reset @ 0x821F2DD8 | size: 0xF8. The original resets values 3 and 4 twice. */
 void gdStatsGame::Reset() {
     ResetValues();
-    m_unk4C = 0;
-    m_unk190 = 0;
+    m_serveCount = 0;
+    m_hitCount = 0;
+}
+
+/** gdStatsGame::AddServeResult @ 0x821F2EE0 | size: 0x60 */
+void gdStatsGame::AddServeResult(ServeResult result) {
+    if (m_serveCount == kMaxServes - 1) {
+        --m_serveCount;
+    }
+    for (int i = m_serveCount; i > 0; --i) {
+        m_serveResults[i] = m_serveResults[i - 1];
+    }
+    ++m_serveCount;
+    m_serveResults[0] = result;
+}
+
+/** gdStatsGame::AddHit @ 0x821F2F40 | size: 0x80 */
+gdStatsGame::Hit& gdStatsGame::AddHit() {
+    if (m_hitCount == kMaxHits - 1) {
+        --m_hitCount;
+    }
+    for (int i = m_hitCount; i > 0; --i) {
+        m_hits[i] = m_hits[i - 1];
+    }
+    ++m_hitCount;
+    return m_hits[0];
 }
 
 const char* gdStatsGame::GetName() const {
@@ -243,13 +259,18 @@ const char* gdStatsOfflineCharacter::GetName() const {
     return "Offline Character";
 }
 
-/** gdStatsOfflineCharacter::GetValue @ 0x82218D80 | size: 0x5C. The character is worked out in 0x82218E60. */
+/** gdStatsOfflineCharacter::GetValue @ 0x82218D80 | size: 0x5C. */
 gdStatValue* gdStatsOfflineCharacter::GetValue(int index) {
-    return &m_pCharacters[index / VALUES_PER_CHARACTER][index % VALUES_PER_CHARACTER];
+    return &m_pCharacters[GetCharacter(index)][index % VALUES_PER_CHARACTER];
 }
 
 const gdStatValue* gdStatsOfflineCharacter::GetValue(int index) const {
-    return &m_pCharacters[index / VALUES_PER_CHARACTER][index % VALUES_PER_CHARACTER];
+    return &m_pCharacters[GetCharacter(index)][index % VALUES_PER_CHARACTER];
+}
+
+/** gdStatsOfflineCharacter::GetCharacter @ 0x82218E60 | size: 0x98 */
+int gdStatsOfflineCharacter::GetCharacter(int index) const {
+    return FloorToInt(static_cast<float>(index) * (1.0f / VALUES_PER_CHARACTER));
 }
 
 int gdStatsOfflineCharacter::GetValueCount() const {
@@ -278,15 +299,19 @@ const char* gdStatsOfflineCircuit::GetName() const {
 /**
  * gdStatsOfflineCircuit::GetValue @ 0x82218F70 | size: 0x5C
  *
- * The original splits the index into circuit (0x82219040) and value and puts
- * them together again, which gives the index back.
+ * It splits the index into circuit and value and puts them together again, which gives the index back.
  */
 gdStatValue* gdStatsOfflineCircuit::GetValue(int index) {
-    return &m_values[index];
+    return &m_values[GetCircuit(index) * VALUES_PER_CIRCUIT + index % VALUES_PER_CIRCUIT];
 }
 
 const gdStatValue* gdStatsOfflineCircuit::GetValue(int index) const {
-    return &m_values[index];
+    return &m_values[GetCircuit(index) * VALUES_PER_CIRCUIT + index % VALUES_PER_CIRCUIT];
+}
+
+/** gdStatsOfflineCircuit::GetCircuit @ 0x82219040 | size: 0x90 */
+int gdStatsOfflineCircuit::GetCircuit(int index) const {
+    return FloorToInt(static_cast<float>(index) * (1.0f / VALUES_PER_CIRCUIT));
 }
 
 /** gdStatsOfflineCircuit::GetText @ 0x82218FD0 | size: 0x70 */

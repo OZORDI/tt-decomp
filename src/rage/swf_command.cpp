@@ -1,161 +1,178 @@
 /**
- * swf_command.cpp — rage::swfCMD and the commands of a frame
+ * swf_command.cpp — tags of a Flash frame: they change the display list and run actions
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
-#include "swf_internal.hpp"
+
+#include "rage/swf_internal.hpp"
 
 namespace rage {
 
-/**
- * swfCMD::~swfCMD() @ 0x82407E90 | size: 0x48
- *
- * Base destructor for SWF command objects. Sets vtable and conditionally
- * frees the object if the flags parameter has bit 0 set.
- */
+// ─── DoAction, DoInitAction ──────────────────────────────────────────────────
 
-swfCMD::~swfCMD() {
-    // Vtable is set by derived destructors
-}
-
-void swfCMD_ScalarDestructor(swfCMD* obj, int flags) {
-    if (flags & 0x1) {
-        rage_free(obj);
-    }
-}
-
-/**
- * swfCMD_DoAction::~swfCMD_DoAction() @ 0x82407ED8 | size: 0x88
- *
- * Destructor for DoAction command. Decrements reference count on the
- * ActionScript bytecode buffer and frees it when count reaches zero.
- */
+/** swfCMD_DoAction::~swfCMD_DoAction @ 0x82407ED8 | size: 0x88 */
 swfCMD_DoAction::~swfCMD_DoAction() {
-    // Access the bytecode buffer at offset +16
-    void* bytecodeBuffer = *((void**)((char*)this + 16));
-
-    if (bytecodeBuffer) {
-        // Decrement reference count (uint16_t at offset +0 of buffer)
-        uint16_t* refCountPtr = (uint16_t*)bytecodeBuffer;
-        uint16_t refCount = *refCountPtr;
-
-        // Decrement: (refCount + 0x10000 - 1) & 0xFFFF
-        refCount = (refCount - 1) & 0xFFFF;
-        *refCountPtr = refCount;
-
-        // Free buffer if refcount reached zero
-        if (refCount == 0) {
-            rage_free(bytecodeBuffer);
-        }
-    }
+    m_pActions->Release();
 }
 
-void swfCMD_DoAction_ScalarDestructor(swfCMD_DoAction* obj, int flags) {
-    // Call destructor
-    obj->~swfCMD_DoAction();
-
-    if (flags & 0x1) {
-        rage_free(obj);
-    }
+/** swfCMD_DoAction::Execute @ 0x82408538 | size: 0x18 */
+void swfCMD_DoAction::Execute(swfINSTANCE* instance) {
+    m_pActions->Run(instance);
 }
 
-/**
- * swfCMD_DoInitAction::~swfCMD_DoInitAction() @ 0x82407F60 | size: 0x88
- *
- * Destructor for DoInitAction command. Same pattern as DoAction - decrements
- * reference count on the ActionScript initialization bytecode buffer.
- */
+/** swfCMD_DoInitAction::~swfCMD_DoInitAction @ 0x82407F60 | size: 0x88 */
 swfCMD_DoInitAction::~swfCMD_DoInitAction() {
-    // Access the bytecode buffer at offset +16
-    void* bytecodeBuffer = *((void**)((char*)this + 16));
+    m_pActions->Release();
+}
 
-    if (bytecodeBuffer) {
-        // Decrement reference count (uint16_t at offset +0 of buffer)
-        uint16_t* refCountPtr = (uint16_t*)bytecodeBuffer;
-        uint16_t refCount = *refCountPtr;
+/** swfCMD_DoInitAction::Execute @ 0x82408550 | size: 0x58 */
+void swfCMD_DoInitAction::Execute(swfINSTANCE* instance) {
+    if (!instance->m_bInitialized) {
+        m_pActions->Run(instance);
+        instance->m_bInitialized = true;
+    }
+}
 
-        // Decrement: (refCount + 0x10000 - 1) & 0xFFFF
-        refCount = (refCount - 1) & 0xFFFF;
-        *refCountPtr = refCount;
+/** swfCMD_DoInitAction::ExecuteSkipped @ 0x821EFC00 | size: 0x10 */
+void swfCMD_DoInitAction::ExecuteSkipped(swfINSTANCE* instance) {
+    Execute(instance);
+}
 
-        // Free buffer if refcount reached zero
-        if (refCount == 0) {
-            rage_free(bytecodeBuffer);
+// ─── PlaceObject2 ────────────────────────────────────────────────────────────
+
+/** swfCMD_PlaceObject2::swfCMD_PlaceObject2 @ 0x824086E0 | size: 0x78 */
+swfCMD_PlaceObject2::swfCMD_PlaceObject2(const datResourceMap& map) {
+    map.Fix(m_pMatrix);
+    map.Fix(m_pColor);
+}
+
+/** swfCMD_PlaceObject2::~swfCMD_PlaceObject2 @ 0x82407FF0 | size: 0x78 */
+swfCMD_PlaceObject2::~swfCMD_PlaceObject2() {
+    ::operator delete(m_pMatrix);
+    ::operator delete(m_pColor);
+}
+
+/** swfCMD_PlaceObject2::Execute @ 0x824081B0 | size: 0x228 */
+void swfCMD_PlaceObject2::Execute(swfINSTANCE* instance) {
+    swfINSTANCE* const child = m_objectId != kNoObject
+        ? instance->PlaceChild(m_depth, m_clipDepth, g_pSwfFile->m_ppObjects[m_objectId])
+        : instance->FindChild(m_depth);
+    if (child == nullptr) {
+        rage_debugLog("PlaceObject2 - Inst [%s] missing obj at depth %d?", instance->m_name, m_depth);
+        return;
+    }
+
+    child->m_bVisible = true;
+    if (m_pMatrix != nullptr) {
+        constexpr float kFactorUnit = 1.0f / 256.0f;
+        constexpr float kTwip = 0.05f;
+        swfMATRIX matrix;
+        int index = 0;
+        if ((m_flags & kHasScale) != 0) {
+            matrix.m_a = m_pMatrix[0] * kFactorUnit;
+            matrix.m_d = m_pMatrix[1] * kFactorUnit;
+            index = 2;
+        } else {
+            matrix.m_a = 1.0f;
+            matrix.m_d = 1.0f;
+        }
+        if ((m_flags & kHasShear) != 0) {
+            matrix.m_b = m_pMatrix[index] * kFactorUnit;
+            matrix.m_c = m_pMatrix[index + 1] * kFactorUnit;
+            index += 2;
+        } else {
+            matrix.m_b = 0.0f;
+            matrix.m_c = 0.0f;
+        }
+        matrix.m_x = m_pMatrix[index] * kTwip;
+        matrix.m_y = m_pMatrix[index + 1] * kTwip;
+        child->m_drawState.SetPlacement(matrix);
+    }
+    if (m_pColor != nullptr) {
+        child->m_drawState.m_localColor = *m_pColor;
+    }
+}
+
+/** swfCMD_PlaceObject2::GetDepth @ 0x82407FE8 | size: 0x8 */
+int swfCMD_PlaceObject2::GetDepth() {
+    return m_depth;
+}
+
+// ─── PlaceObject2 with a name or events ──────────────────────────────────────
+
+/** swfCMD_PlaceObject2ClipEvent::swfCMD_PlaceObject2ClipEvent @ 0x82408758 | size: 0x100 */
+swfCMD_PlaceObject2ClipEvent::swfCMD_PlaceObject2ClipEvent(const datResourceMap& map)
+    : swfCMD_PlaceObject2(map) {
+    if (m_pHandlers != nullptr) {
+        map.Fix(m_pHandlers);
+        for (int i = 0; i < m_handlerCount; ++i) {
+            map.Fix(m_pHandlers[i].m_pActions);
         }
     }
+    map.Fix(m_name);
 }
 
-void swfCMD_DoInitAction_ScalarDestructor(swfCMD_DoInitAction* obj, int flags) {
-    // Call destructor
-    obj->~swfCMD_DoInitAction();
-
-    if (flags & 0x1) {
-        rage_free(obj);
-    }
-}
-
-/**
- * swfCMD_PlaceObject2::~swfCMD_PlaceObject2() @ 0x82407FF0 | size: 0x74
- *
- * Destructor for PlaceObject2 command. Frees two allocated buffers
- * (likely color transform and matrix data).
- */
-swfCMD_PlaceObject2::~swfCMD_PlaceObject2() {
-    // Free color transform buffer at offset +24
-    void* colorTransform = *((void**)((char*)this + 24));
-    if (colorTransform) {
-        rage_free(colorTransform);
-    }
-
-    // Free matrix buffer at offset +28
-    void* matrix = *((void**)((char*)this + 28));
-    if (matrix) {
-        rage_free(matrix);
-    }
-}
-
-void swfCMD_PlaceObject2_ScalarDestructor(swfCMD_PlaceObject2* obj, int flags) {
-    // Call destructor
-    obj->~swfCMD_PlaceObject2();
-
-    if (flags & 0x1) {
-        rage_free(obj);
-    }
-}
-
-/**
- * swfCMD_PlaceObject2ClipEvent::~swfCMD_PlaceObject2ClipEvent() @ 0x82408160 | size: 0x50
- *
- * Destructor for PlaceObject2 clip event. Calls cleanup helper first.
- */
+/** swfCMD_PlaceObject2ClipEvent::~swfCMD_PlaceObject2ClipEvent @ 0x82408068 | size: 0xF8 */
 swfCMD_PlaceObject2ClipEvent::~swfCMD_PlaceObject2ClipEvent() {
-    // Call cleanup helper (frees event handler list)
-    extern void swfPlaceObject2ClipEvent_Cleanup(void* ptr);  // @ 0x82408068
-    swfPlaceObject2ClipEvent_Cleanup(this);
+    delete[] m_pHandlers;
+    ::operator delete(m_name);
 }
 
-void swfCMD_PlaceObject2ClipEvent_ScalarDestructor(swfCMD_PlaceObject2ClipEvent* obj, int flags) {
-    // Call destructor
-    obj->~swfCMD_PlaceObject2ClipEvent();
+/** swfCMD_PlaceObject2ClipEvent::Execute @ 0x824083D8 | size: 0xD8 */
+void swfCMD_PlaceObject2ClipEvent::Execute(swfINSTANCE* instance) {
+    swfCMD_PlaceObject2::Execute(instance);
+    swfINSTANCE* const child = instance->FindChild(m_depth);
+    if (child == nullptr) {
+        return;
+    }
+    if (m_objectId != kNoObject && m_name != nullptr) {
+        instance->SetMember(swfVALUE(static_cast<const char*>(m_name)), swfVALUE(child));
+        child->m_name = m_name;
+    }
+    child->SetEventHandlers(m_unk20, m_pHandlers, m_handlerCount);
+    child->FireEvent(swfINSTANCE::kEventLoad);
+}
 
-    if (flags & 0x1) {
-        rage_free(obj);
+/** swfCMD_PlaceObject2ClipEvent::ExecuteStopped @ 0x824084B0 | size: 0x88 */
+void swfCMD_PlaceObject2ClipEvent::ExecuteStopped(swfINSTANCE* instance) {
+    if (swfINSTANCE* const child = instance->FindChild(m_depth)) {
+        child->SetEventHandlers(m_unk20, m_pHandlers, m_handlerCount);
+        child->FireEvent(swfINSTANCE::kEventEnterFrame);
     }
 }
 
-/**
- * swfCMD_DoInitAction::Cleanup() @ 0x821EFC00 | size: 0x10
- *
- * Virtual function slot 2 - tail calls to scalar destructor (slot 1).
- * This is a common RAGE pattern for cleanup functions.
- */
-void swfCMD_DoInitAction::Cleanup() {
-    // Tail-calls the scalar destructor (vtable slot 1) with flags=0
-    // (destroy object contents but do not free the allocation).
-    // Slot 1 is the compiler-synthesised scalar dtor, not declared in
-    // the class header — retain explicit vtable indirection.
-    void** vtable = *((void***)this);
-    typedef void (*ScalarDtorFn)(swfCMD_DoInitAction*, int);
-    ((ScalarDtorFn)vtable[1])(this, 0);
+// ─── RemoveObject2 ───────────────────────────────────────────────────────────
+
+/** swfCMD_RemoveObject2::Execute @ 0x824085A8 | size: 0x138 */
+void swfCMD_RemoveObject2::Execute(swfINSTANCE* instance) {
+    constexpr uint16_t kAnyDepth = 0xFFFF;
+
+    const swfINSTANCE* const named = instance->FindChild(m_removeDepth);
+    if (named == nullptr) {
+        return;
+    }
+    if (named->m_name != nullptr) {
+        swfVALUE oldValue;
+        instance->DeleteMember(named->m_name, oldValue);
+    }
+
+    swfINSTANCE** link = &instance->m_pFirstChild;
+    if (m_removeDepth != kAnyDepth) {
+        while (*link != nullptr && (*link)->m_depth != m_removeDepth) {
+            link = &(*link)->m_pNextSibling;
+        }
+    }
+    swfINSTANCE* const child = *link;
+    if (child == nullptr) {
+        return;
+    }
+    if (g_pSwfFocus == child) {
+        child->m_pObject->ChangeButtonState(child, SWF_BUTTON_OVER, SWF_BUTTON_UP);
+        g_pSwfFocus = nullptr;
+    }
+    *link = child->m_pNextSibling;
+    child->m_pParent = nullptr;
+    child->m_pNextSibling = nullptr;
+    delete child;
 }
 
 }  // namespace rage

@@ -8,17 +8,10 @@
 #include "rage_misc.hpp"
 #include <cstdint>
 
+rage::miniheapState g_miniheap = {};           // @ 0x82602808
+uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  set by the static initialiser @ 0x82585B40
+
 void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
-
-namespace {
-    struct MiniheapState {
-        uint32_t start;    // +0x00  first address of the heap
-        uint32_t end;      // +0x04  address past the heap
-        uint32_t current;  // +0x08  address of the next allocation
-    };
-
-    MiniheapState g_miniheap = {};  // @ 0x82602808  the one miniheap; all zero in the image
-}
 
 namespace rage {
 

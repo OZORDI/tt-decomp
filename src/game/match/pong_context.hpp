@@ -74,35 +74,85 @@ public:
     contextTransition* m_pLeaveTransition = nullptr;    // +0x10
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Context stack, object at 0x8271A358  [vtable @ 0x8204EADC]
-//
-// Called g_creditsRoll in globals.c after one of its users.
-// ─────────────────────────────────────────────────────────────────────────────
-struct pongContextStack {
-    void* m_pVtable;                // +0x00
-    uint8_t m_unk04[0x28];          // +0x04
-    pongContextBase** m_ppContexts; // +0x2C
-    int32_t m_top;                  // +0x30  index of the top context, -1 when empty
-    int32_t m_pendingMode;          // +0x34  2: m_pPendingContext is to be shown; 3: leave. Reader not lifted
-    pongContextBase* m_pPendingContext; // +0x38
+/**
+ * rage::atSingleton<ctxManager>, object at *0x8271A358  [vtable @ 0x8204EADC]
+ *
+ * Owns a stack of screens, of which the top one is shown, and a few overlays
+ * that can appear on top of any screen. globals.c calls the pointer
+ * g_creditsRoll after one of its users.
+ */
+class ctxManager {
+public:
+    enum { kMaxOverlays = 4 };
+    enum Operation : int32_t {
+        OPERATION_NONE = 0,
+        OPERATION_REPLACE = 1,  // m_pPendingContext takes the place of the top one
+        OPERATION_PUSH = 2,
+        OPERATION_POP = 3,
+    };
+
+    virtual ~ctxManager();                  // [0] @ 0x82229FC0
+
+    struct Overlay {
+        bool m_bVisible;                    // +0x00
+        pongContextBase* m_pContext;        // +0x04
+    };
+
+    Overlay m_overlays[kMaxOverlays];       // +0x04
+    int32_t m_overlayCount;                 // +0x24
+    int32_t m_capacity;                     // +0x28  of m_ppContexts
+    pongContextBase** m_ppContexts;         // +0x2C
+    int32_t m_top;                          // +0x30  index of the top context, -1 when empty
+    int32_t m_pendingOperation;             // +0x34  carried out by the next update
+    pongContextBase* m_pPendingContext;     // +0x38
+    pongContextBase* m_pLeavingContext;     // +0x3C  its leave transition is running
+
+    // TODO: Update @ 0x8222AB48 and UpdateOverlays @ 0x8222AE20, still called by
+    // other names in render_loop.c
+    void DrawOverlays();                    // @ 0x8222AE80
 
     // Changes a context's state at once, skipping its transition.
-    void ShowContext(int index);    // @ 0x8222AD40
-    void HideContext(int index);    // @ 0x8222ADB0
+    void ShowContext(int index);            // @ 0x8222AD40
+    void HideContext(int index);            // @ 0x8222ADB0
 
     void Push(pongContextBase* context);    // expanded inline by the states
     void Pop();                             // @ 0x8222AAF8
 
-    // The mode/context pair the states write instead of Push and Pop.
-    void SetPending(pongContextBase* context) {
-        m_pendingMode = 2;
+    // What the states do instead of Push and Pop.
+    void RequestPush(pongContextBase* context) {
+        m_pendingOperation = OPERATION_PUSH;
         m_pPendingContext = context;
     }
-    void SetPendingLeave() { m_pendingMode = 3; }
+    void RequestPop() { m_pendingOperation = OPERATION_POP; }
+
+    void AddOverlay(pongContextBase* context);      // @ 0x8222AEE0  hidden at first
+
+    // Expanded inline. Unknown overlays are ignored.
+    int FindOverlay(const pongContextBase* context) const {
+        for (int i = 0; i < m_overlayCount; ++i) {
+            if (m_overlays[i].m_pContext == context) {
+                return i;
+            }
+        }
+        return -1;
+    }
+    bool IsOverlayVisible(const pongContextBase* context) const {
+        const int index = FindOverlay(context);
+        return index >= 0 && m_overlays[index].m_bVisible;
+    }
+    void SetOverlayVisible(const pongContextBase* context, bool visible) {
+        const int index = FindOverlay(context);
+        if (index >= 0) {
+            m_overlays[index].m_bVisible = visible;
+        }
+    }
 };
 
-pongContextStack* GetContextStack();
+extern void* g_creditsRoll;                 // @ 0x8271A358  the ctxManager, despite the name
+
+inline ctxManager* GetContextManager() {
+    return static_cast<ctxManager*>(g_creditsRoll);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Messages

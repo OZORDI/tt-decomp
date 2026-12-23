@@ -66,6 +66,13 @@ struct miniheapAllocator {
     virtual bool IsInRange(uint32_t address) const;  // [20] @ 0x823f8988
 };
 
+/** Memory of all miniheapAllocators. */
+struct miniheapState {
+    uint32_t start;    // +0x00
+    uint32_t end;      // +0x04
+    uint32_t current;  // +0x08 — the next allocation starts here
+};
+
 // ── rage::netConnectionManager  [vtable @ 0x820785BC] ──────────────────────────
 struct netConnectionManager {
     void**      vtable;           // +0x00
@@ -204,3 +211,6 @@ struct sysThreadPool {
     // ── virtual methods ──
     virtual ~sysThreadPool();                  // [0] @ 0x823752a8
 };
+
+extern rage::miniheapState g_miniheap;   // @ 0x82602808
+extern uint32_t g_miniheapAllocator[1];  // @ 0x825D1C24  the miniheapAllocator; it is only a vtable

@@ -15,6 +15,7 @@
 #include "char_view_internal.hpp"
 #include "char_view_types.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
@@ -28,10 +29,8 @@ extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
 extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
-extern void* g_pUnlockMgr;              // @ 0x8271A34C  what has been unlocked
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
-extern uint8_t lbl_825C5EC8[];          // @ 0x825C5EC8  options; meaning of [0x40] unknown
 
 extern uint32_t g_charViewSelectCounter;    // @ 0x82606490
 extern uint32_t g_charViewSelectFlag;       // @ 0x82606494
@@ -47,14 +46,10 @@ void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns t
 }
 
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
-extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00 (was pg_9C00_g)
-
-// Not decompiled.
-extern bool pg_E630_g(void* unlocks, int kind, const char* name, int unk);          // @ 0x821EE630  is it unlocked?
 
 namespace {
 
@@ -73,11 +68,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-enum UnlockKind {
-    UNLOCK_CHARACTER = 0,
-    UNLOCK_COSTUME = 2,
-};
 
 /** Only what the viewer reads of the picked characters. */
 struct PickedCharactersView {
@@ -419,7 +409,7 @@ void pongCharViewContext::Enter() {
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
     m_isUnlockChanged = 0;
 
-    CameraMachine_SetActive(g_pCameraMgr, 1);
+    static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kCharacterCamera);
     charViewCS* const camera = GetCamera();
     camera->m_controller = m_controller;
     if (camera->m_pSettings == nullptr) {
@@ -431,7 +421,7 @@ void pongCharViewContext::Enter() {
 /** pongCharViewContext::Leave @ 0x8230C400 | size: 0x8C */
 void pongCharViewContext::Leave() {
     fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
-    StartScreenFade(2, 1);
+    StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
 }
 
 /** The first slot is seen from afar, the second from close by. */
@@ -456,8 +446,8 @@ int pongCharViewContext::FindCharacter(int step) const {
     int character = m_character;
     do {
         character = StepIndex(character, step, game->m_characterCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_CHARACTER,
-                        game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0], 1) &&
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS,
+                                          game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0]) &&
              character != m_character);
     return character;
 }
@@ -468,7 +458,7 @@ int pongCharViewContext::FindCostume(int step) const {
     int costume = m_costume;
     do {
         costume = StepIndex(costume, step, info->m_costumeCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, info->m_costumeNames[costume]) &&
              costume != m_costume);
     return costume;
 }
@@ -678,7 +668,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearPlayerFlags(GetSlotPlayer(slot));
 
-    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[0x40] ? 1.0f : 0.0f;
+    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);
@@ -761,7 +751,7 @@ void pongCharViewState::Init() {
 void pongCharViewState::onEnterState(int previousState) {
     switch (previousState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPending(m_pContext);
+        GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
         ResetSelection();
         g_pShell->m_bClearDepth = 1;
@@ -780,9 +770,9 @@ void pongCharViewState::onEnterState(int previousState) {
 void pongCharViewState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPendingLeave();
+        GetContextManager()->RequestPop();
         StopAllCharacterLoad(GetPlayerManager());
-        CameraMachine_SetActive(g_pCameraMgr, 0);
+        static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
         ResetSelection();
         g_pShell->m_bClearDepth = 0;

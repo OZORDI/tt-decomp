@@ -114,13 +114,17 @@ struct phArchetypeMgr {
     int32_t     m_capacity;  // +0x0C
     phArchetype m_default;   // +0x10  stands for bounds that failed to load
 
+    static phArchetypeMgr* Create();                                                     // @ 0x822DD600
+    phArchetypeMgr* ScalarDestructor(uint32_t flags);                                    // [0] @ 0x822DD6E8
+    void         Init(int capacity);                                                     // @ 0x822DD750
+    void         Clear();                                                                // @ 0x822DD870
     phArchetype* Get(const char* name);                                                  // @ 0x822DDA88
     phArchetype* LoadOrCreate(void* bound, const char* name, float density, int type);   // @ 0x822DDB90
     phArchetype* AddWithUniqueName(phArchetype* archetype, const char* name);            // @ 0x822DDC90
     Entry*       AllocateEntry(const char* name);                                        // @ 0x822DDD28
     bool         Remove(int index);                                                      // @ 0x822DDE78
     phArchetype* Add(phArchetype* archetype, const char* name);                          // @ 0x822DE010
-    static void  SetMassFromBound(phArchetype* archetype, const void* bound, float density);  // @ 0x822DE088
+    void         SetMassFromBound(phArchetype* archetype, const void* bound, float density);  // @ 0x822DE088
 };
 static_assert(sizeof(phArchetypeMgr) == 0x2C, "phArchetypeMgr");
 

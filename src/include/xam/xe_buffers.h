@@ -50,16 +50,9 @@ void CopyU32Buffer(XeBuffer* dest, const XeBuffer* src);                   /* @ 
 
 void* AllocatePcrEmoteData(void);            /* @ 0x820EB958 */
 void* AllocateVtableTrackedStruct32(void);   /* @ 0x82101E48 */
+void* xe_D6F8(void);                         /* @ 0x820FD6F8 */
 void* xe_3CA8(void);                         /* @ 0x82213CA8 gdUnlockConditionMultiBounce */
 void* xe_75F8(void);                         /* @ 0x823475F8 gdCSActionCharVisibleData */
-/* The tips return their second base class, 20 bytes into the object. */
-void* xe_5BE8(void);                         /* @ 0x82115BE8 hitTipData */
-void* xe_5CC8(void);                         /* @ 0x82115CC8 serveTipData */
-void* xe_5DA0(void);                         /* @ 0x82115DA0 focusMeterTipData */
-void* xe_5E78(void);                         /* @ 0x82115E78 forcedFromTableCenterTipData */
-void* xe_5F48(void);                         /* @ 0x82115F48 noSoftShotsTipData */
-void* xe_6020(void);                         /* @ 0x82116020 tooFarFromTableTipData */
-void* xe_60F8(void);                         /* @ 0x821160F8 badSoftShotTipData */
 void* InitStructWith10WordsZero(void* object);                  /* @ 0x8214C320 */
 void  UpdateParamOffsetState(void* object, int32_t index);      /* @ 0x821CD5F8 */
 
