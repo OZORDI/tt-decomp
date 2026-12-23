@@ -105,6 +105,11 @@ void netSwingPlan::Write(PongNetMessage::Buffer& buffer) {
 
 // ── SwingStartedMessage ─────────────────────────────────────────────────────
 
+/** SwingStartedMessage::SwingStartedMessage @ 0x823B99E8 | size: 0xD0 */
+SwingStartedMessage::SwingStartedMessage() {
+    m_predictionBits.Reset();
+}
+
 /** SwingStartedMessage::Read @ 0x823B9EA8 | size: 0x16C */
 void SwingStartedMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
