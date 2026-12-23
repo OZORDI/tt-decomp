@@ -7,10 +7,10 @@
 #include "physics/ph_heap.hpp"
 #include "rage/par_tree.hpp"
 
-extern void     rage_free(void* ptr);            // @ 0x820C00C0
+extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-extern "C" uint32_t g_pEventTypes;                  // @ 0x8271A370
+extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 
 namespace rage {
 

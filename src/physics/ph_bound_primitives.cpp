@@ -310,6 +310,10 @@ uint8_t phBound::GetType() {
     return phLayout<phBoundLayout>(this)->m_unk07;
 }
 
+void phBound::CalcAABB(const phMat44* matrix) {
+    phBound_CalcAABB(this, matrix);
+}
+
 /** Slot 6 @ 0x8228D178 | size: 0x3C */
 void phBound::SetCentroidOffset(const float* centroid) {
     phBoundLayout* bound = phLayout<phBoundLayout>(this);

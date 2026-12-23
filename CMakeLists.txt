@@ -496,6 +496,7 @@ set(SOURCES
     src/physics/cloth.cpp
     src/physics/frag_type_child.cpp
     src/rage/event/evt_player.cpp
+    src/rage/spatialdata/spd_shaft.cpp
     src/physics/ph_archetype.cpp
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
