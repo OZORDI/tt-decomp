@@ -13,10 +13,10 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 /** @ 0x821BCB20 | size: 0x18 — a jump table; its cases follow in the image. */
 static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSoundPoint point) {
     switch (point) {
-        case kPongSoundUnk0:
+        case kPongSoundPaddle:
             *pPosition = GetAudioPlayer(player)->m_pUnk30->m_unk50;
             break;
-        case kPongSoundUnk1:
+        case kPongSoundUpperBody:
             *pPosition = GetAudioPlayer(player)->m_unkB0;
             break;
         case kPongSoundCreature:

@@ -9,6 +9,7 @@
 
 #include "../match/pong_message_ids.hpp"
 #include "pong_audio_data.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -50,13 +51,6 @@ struct TournamentView {
     int32_t m_numRounds;           // +0x2C
     uint8_t m_unk30[0x50];
     int32_t m_round;               // +0x80
-};
-
-struct RoundRobinView {
-    uint8_t m_unk000[0x39C];
-    int32_t m_unk39C;              // +0x39C
-    int32_t m_unk3A0;
-    int32_t m_unk3A4;              // +0x3A4
 };
 
 struct MatchTimingView {
@@ -919,7 +913,7 @@ bool pongAmbiencePlayer::IsTournamentFinal() const {
 
     const int32_t mode = GetAudioMatch()->m_mode;
     if (mode == kModeNetTournament) {
-        const auto* const pRoundRobin = static_cast<const RoundRobinView*>(GetAudioRoundRobin());
+        const netRoundRobinData* const pRoundRobin = GetAudioRoundRobin();
         return pRoundRobin->m_unk3A4 == pRoundRobin->m_unk39C;
     }
     if (mode == kModeTournament) {

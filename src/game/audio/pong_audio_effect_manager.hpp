@@ -34,7 +34,7 @@ public:
     rage::audControl m_heartbeat;                    // +0x18
     rage::audControl m_deepRallyTones[2];            // +0x60  one per player
     int32_t          m_focusEffects[kNumFocusEffects];  // +0xF0
-    bool             m_unk108 = false;               // +0x108
+    bool             m_isHeartbeatOn = false;        // +0x108
     bool             m_unk109 = false;               // +0x109
 };
 
