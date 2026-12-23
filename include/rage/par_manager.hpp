@@ -54,10 +54,11 @@ public:
     /** Loads a file into an instance of null. False if it does not exist. */
     bool LoadStructure(const char* name, const char* extension, parStructure* structure);   // @ 0x8221ED38
 
-    atMap<int32_t, Input> m_inputs;                     // +0x00
-    atMap<int32_t, Output> m_outputs;                   // +0x08
+    // The copies of the functions of atMap: Clear, Insert, Rehash
+    atMap<int32_t, Input> m_inputs;                     // +0x00  0x8234BC30, 0x8234BD18, 0x8234C320
+    atMap<int32_t, Output> m_outputs;                   // +0x08  0x8234BE88, 0x8234BF70, 0x8234C440
     /** The structures are found through the variables that they are in, which Shutdown sets to null. */
-    atMap<const char*, parStructure**> m_structures;    // +0x10
+    atMap<const char*, parStructure**> m_structures;    // +0x10  Iterator::Next is 0x8234C2B8
 
 private:
     void FindFileType(fiStreamBuf* stream, int32_t& type, uint32_t& magic);     // @ 0x8234BA90

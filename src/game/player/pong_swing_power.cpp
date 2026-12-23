@@ -15,6 +15,7 @@
 #include <cmath>
 
 #include "game/data/gd_itz_data.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using namespace pongGuest;
 
@@ -385,7 +386,7 @@ float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
     const float playerZ = FieldAt<float>(MatchSlots()->m_pTransform[slot], 0x38);
 
     alignas(16) vec3 lower, upper;
-    gdGameData_GetPlayerArea(MatchSlots(), slot, &lower, &upper);
+    g_pGameData->GetPlayerArea(slot, &lower.x, &upper.x);
     const float margin = std::fabs(lower.z - upper.z) * 0.2f;
     alignas(16) const vec3 target = shot->GetTargetPosition(0);
 

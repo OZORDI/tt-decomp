@@ -11,6 +11,7 @@
 #include "game/data/gd_stats.hpp"
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/match_score.hpp"
 #include "game/match/post_point_mgr.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/game_loop_types.h"

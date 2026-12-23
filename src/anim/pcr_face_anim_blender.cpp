@@ -15,6 +15,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cstring>
 
@@ -25,11 +26,11 @@ extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
 extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  MESSAGE_FACE_ENDING was sent for the active clip
 
 // Command line options: name, value. The value is null unless it was given.
-extern const char* g_optionNoFace[];            // @ 0x825C9EB0
-extern const char* g_optionNoFaceBlink[];       // @ 0x825C9EC4
-extern const char* g_optionNoFaceDelay[];       // @ 0x825C9ED8
-extern const char* g_optionDebugFace[];         // @ 0x825C9F00
-extern const char* g_optionNoFaceAnim[];        // @ 0x825C9F14
+sysParam g_optionNoFace("noface");  // @ 0x825C9EB0
+sysParam g_optionNoFaceBlink("nofaceblink");  // @ 0x825C9EC4
+sysParam g_optionNoFaceDelay("nofacedelay");  // @ 0x825C9ED8
+sysParam g_optionDebugFace("debugface");  // @ 0x825C9F00
+sysParam g_optionNoFaceAnim("nofaceanim");  // @ 0x825C9F14
 
 using namespace pongGuest;
 
@@ -258,7 +259,7 @@ void pcrFaceAnimBlender::UpdateBlink() {
         }
     }
 
-    if (m_blink && !g_optionNoFaceBlink[1] && !g_optionNoFaceAnim[1]) {
+    if (m_blink && !g_optionNoFaceBlink.IsSet() && !g_optionNoFaceAnim.IsSet()) {
         m_blink->SampleAndAdvance(m_clipFrame);
         BlendBones(m_frame, m_clipFrame, GetWeight(m_blink), m_blinkFilter);
         if (m_blink->m_phase == 0.0f) {
@@ -295,7 +296,7 @@ void pcrFaceAnimBlender::UpdateIdle() {
     AnimClip_Sample(clip, clip->m_duration * m_base->m_phase, m_clipFrame, false, true);
     m_base->Advance();
 
-    if (m_idle && !g_optionNoFaceAnim[1]) {
+    if (m_idle && !g_optionNoFaceAnim.IsSet()) {
         m_idle->SampleAndAdvance(m_idleFrame);
 
         float weight;
@@ -318,12 +319,12 @@ void pcrFaceAnimBlender::UpdateIdle() {
 
 /** pcrFaceAnimBlender::Update @ 0x820C1E68 | size: 0x184 */
 void pcrFaceAnimBlender::Update(AnimFrame* bodyFrame) {
-    if (!m_isEnabled || g_optionNoFace[1]) {
+    if (!m_isEnabled || g_optionNoFace.IsSet()) {
         return;
     }
 
     UpdateIdle();
-    if (!m_active || g_optionNoFaceAnim[1]) {
+    if (!m_active || g_optionNoFaceAnim.IsSet()) {
         UpdateBlink();
     } else if (MatchTime() >= m_eventTime) {
         if (m_eventTime != 0.0f) {
@@ -349,15 +350,15 @@ void pcrFaceAnimBlender::AnnounceActive() {
  * too late for that.
  */
 void pcrFaceAnimBlender::ScheduleActive() {
-    if (!m_isEnabled || !m_active || g_optionNoFace[1]) {
+    if (!m_isEnabled || !m_active || g_optionNoFace.IsSet()) {
         return;
     }
 
     const float now = MatchTime();
-    const float timeLeft = g_optionNoFaceDelay[1] ? 0.0f : m_contactTime - now;
+    const float timeLeft = g_optionNoFaceDelay.IsSet() ? 0.0f : m_contactTime - now;
     const float timeNeeded = m_active->m_clip->m_duration * m_active->m_eventPhase;
     m_eventTime = timeLeft < timeNeeded ? now : timeLeft - timeNeeded + now;
-    if (m_eventTime <= 0.0f || g_optionNoFaceDelay[1]) {
+    if (m_eventTime <= 0.0f || g_optionNoFaceDelay.IsSet()) {
         AnnounceActive();
     }
 }
@@ -372,7 +373,7 @@ void pcrFaceAnimBlender::ChooseIdle() {
     if (m_idle) {
         m_idle->m_phase = 0.0f;
     }
-    if (list->m_count > 1 && !g_optionDebugFace[1]) {
+    if (list->m_count > 1 && !g_optionDebugFace.IsSet()) {
         m_idle = list->m_clips[RandomIndex(list->m_count - 1) + 1];
     }
 }
@@ -391,7 +392,7 @@ bool pcrFaceAnimBlender::ChooseFrom(int32_t listIndex) {
 }
 
 bool pcrFaceAnimBlender::Choose(FaceClipMap* clips, const char* bodyClipName) {
-    if (!m_isEnabled || g_optionNoFace[1]) {
+    if (!m_isEnabled || g_optionNoFace.IsSet()) {
         return false;
     }
     ClipPlayer* const* const entry = static_cast<ClipPlayer* const*>(atHashMap_Find(clips, bodyClipName));
@@ -428,7 +429,7 @@ void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
 
 /** pcrFaceAnimBlender::StartSwing @ 0x820C2358 | size: 0x31C */
 void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
-    if (!m_isEnabled || m_active || g_optionNoFace[1]) {
+    if (!m_isEnabled || m_active || g_optionNoFace.IsSet()) {
         return;
     }
 

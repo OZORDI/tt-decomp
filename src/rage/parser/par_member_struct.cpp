@@ -48,8 +48,9 @@ parTreeNode* parMemberStruct::SaveToTree(void* instance) {
     parTreeNode* const node = new parTreeNode;
     node->SetName(GetName(), false);
 
+    const bool isPointer = HasFlag(PAR_MEMBER_IS_POINTER);
     void* object = GetField(instance);
-    if (HasFlag(PAR_MEMBER_IS_POINTER)) {
+    if (isPointer) {
         object = *static_cast<void**>(object);
         if (IsReference()) {
             if (object == nullptr && !HasFlag(PAR_MEMBER_NAMES_NULL)) {
@@ -67,7 +68,7 @@ parTreeNode* parMemberStruct::SaveToTree(void* instance) {
 
     parStructure* const structure = GetInstanceStructure(instance);
     node->m_version = structure->m_version;
-    if (HasFlag(PAR_MEMBER_IS_POINTER)) {
+    if (isPointer) {
         node->AddAttribute("type", structure->m_name, true, true);
     }
     structure->SaveMembers(object, node);
@@ -99,8 +100,9 @@ void parMemberStruct::Load(const parTreeNode* node, void* instance) {
 
 /** rage::parMemberStruct::Reset @ 0x8234F0F0 | size: 0x98 */
 void parMemberStruct::Reset(void* instance) {
+    const bool isPointer = HasFlag(PAR_MEMBER_IS_POINTER);
     void* const field = GetField(instance);
-    if (HasFlag(PAR_MEMBER_IS_POINTER)) {
+    if (isPointer) {
         *static_cast<void**>(field) = nullptr;
     } else {
         GetStructure()->ResetMembers(field);
@@ -115,9 +117,8 @@ void parMemberStruct::Reset(void* instance) {
  * original does not check it either.
  */
 void* parMemberStruct::CreateInstance(const parTreeNode* node, void* instance) {
-    void* const field = GetField(instance);
     if (!HasFlag(PAR_MEMBER_IS_POINTER)) {
-        return field;
+        return GetField(instance);
     }
     const parAttribute* const type = node->FindAttribute("type");
     if (IsNull(*type)) {
@@ -132,7 +133,7 @@ void* parMemberStruct::CreateInstance(const parTreeNode* node, void* instance) {
         object = structure->m_create();
         structure->ResetMembers(object);
     }
-    *static_cast<void**>(field) = object;
+    *static_cast<void**>(GetField(instance)) = object;
     return object;
 }
 

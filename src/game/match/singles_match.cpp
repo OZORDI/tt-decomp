@@ -20,6 +20,7 @@
 #include "rage/game_loop_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
+#include "game/data/gd_game_data.hpp"
 
 struct pongMatchSlots;
 
@@ -31,7 +32,6 @@ extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 
 /** The setting that ControllerRecord::ApplyLayout gets. */
 int32_t pongPlayer_7CC0_g(void* matchConfig);                               // @ 0x821E7CC0
-void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot);   // @ 0x821C9918
 
 using namespace matchLogic;
 
@@ -568,7 +568,7 @@ void gmLogicSinglesMatch::AwardPoint() {
             }
         }
         for (int player = 0; player < gdGameData::kMaxPlayers; ++player) {
-            pongMatchSlots_ResetTrackedColumns(reinterpret_cast<pongMatchSlots*>(g_pGameData), player);
+            g_pGameData->ResetOnFire(player);
         }
     } else {
         if (IsMidGame(this, pScore->m_pointWinner)) {

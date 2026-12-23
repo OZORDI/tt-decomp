@@ -59,7 +59,7 @@ void cmBufferedOperator<N>::AllocateState() {
 template <int N>
 void cmBufferedOperator<N>::StartFromPort(const cmNodePort& port) {
     m_pState->SetFromPort(port);
-    CommitState();
+    cmBufferedOperator::CommitState();  // not a virtual call
     this->m_flags |= cmOperator::kStarted;
 }
 

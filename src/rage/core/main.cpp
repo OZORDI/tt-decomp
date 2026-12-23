@@ -60,7 +60,7 @@ static sysParam s_noClothNetOption("noclothnet");                   // @ 0x825C9
 static sysParam s_noDoubleBufferOption("nodbcb");                   // @ 0x825C9E74
 static sysParam s_ringBufferSizeOption("cbsize");                   // @ 0x825C9E88  in megabytes
 static sysParam s_ringBufferSegmentsOption("cbsegs");               // @ 0x825C9E9C
-static sysParam s_noFaceBlinkOption("nofaceblink");                 // @ 0x825C9EC4
+extern sysParam g_optionNoFaceBlink;                               // @ 0x825C9EC4
 extern sysParam g_clothNetOption;                                   // @ 0x825CB958
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -163,7 +163,7 @@ static int GameMain() {
     if (!s_noClothNetOption.IsSet()) {
         g_clothNetOption.Set("");
     }
-    s_noFaceBlinkOption.Set("");
+    g_optionNoFaceBlink.Set("");
 
     pgStreamer::Init();
     g_archiveRoot = s_discAssetFolder;

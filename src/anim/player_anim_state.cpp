@@ -7,13 +7,14 @@
 #include "game/player/pong_player.hpp"
 #include "pcr_anim_blenders.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cstring>
 
 extern "C" void nop_8240E6D0(const char* format, ...);          // @ 0x8240E6D0
 extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
 
-extern const char* g_optionNoFace[];  // @ 0x825C9EB0  command line option "noface": name, value
+extern sysParam g_optionNoFace;  // @ 0x825C9EB0
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324
 
 /**
@@ -42,7 +43,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     if (bodyBlender->m_activeEmote >= 0) {
         bodyClipName = bodyBlender->m_emotes.m_data[bodyBlender->m_activeEmote]->m_clip->m_name;
     }
-    if (!faceBlender->m_isEnabled || g_optionNoFace[1]) {
+    if (!faceBlender->m_isEnabled || g_optionNoFace.IsSet()) {
         return started;
     }
 
@@ -85,7 +86,7 @@ void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* animState) {
     std::memcpy(&playerIndex, animState->_pad198, sizeof(playerIndex));
     float* out = reinterpret_cast<float*>(outMotion);
     const float* flip = reinterpret_cast<const float*>(&g_hitVectorFlip);
-    const bool mirror = static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerIndex] == 0;
+    const bool mirror = reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerIndex] == 0;
     for (int i = 0; i < 4; ++i) {
         out[i] = mirror ? flip[i] - motion.m_translation[i] : motion.m_translation[i];
     }

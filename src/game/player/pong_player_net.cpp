@@ -10,6 +10,7 @@
 
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -138,13 +139,13 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
             const int32_t record = PlayerRecordIndex(slot);
             const bool isAutomatic = record >= 0 && FieldAt<uint8_t>(g_pOptionsData, 0x51 + 12 * record) != 0;
             if ((m_unk45 || isAutomatic) && column < 3 && !MatchSlots()->TrackedColumns(slot)[column].m_value)
-                pongMatchSlots_SetTrackedColumn(MatchSlots(), slot, static_cast<int>(column));
+                g_pGameData->SetOnFire(slot, static_cast<int>(column));
             sendFull();
         }
     } else if (isEmpty()) {
         // The next column is one further, up to the last.
         if (column < 3 && MatchSlots()->TrackedColumns(slot)[column].m_value) {
-            pongMatchSlots_ResetTrackedColumns(MatchSlots(), slot);
+            g_pGameData->ResetOnFire(slot);
             ResetValues(g_kFloatZero, column == 0 ? 1 : 2);
         }
         MatchSlots()->m_bColumnNotified[slot] = 0;
@@ -233,8 +234,8 @@ void plrSwingLogic::ResetValues(float /*unused*/, uint32_t word) {
  */
 void plrSwingLogic::Reset() {
     ResetValues(g_kFloatZero, 0);
-    pongMatchSlots_ResetTrackedColumns(MatchSlots(), 0);
-    pongMatchSlots_ResetTrackedColumns(MatchSlots(), 1);
+    g_pGameData->ResetOnFire(0);
+    g_pGameData->ResetOnFire(1);
     m_unk48 = 0;
     m_unk45 = 0;
     m_wasFullSent = 0;
@@ -340,46 +341,6 @@ void plrSwingLogic::RequestCommit(bool restart) {
     }
 }
 
-/**
- * pongMatchSlots_SetTrackedColumn @ 0x821C9870 | size: 0xA4
- *
- * Marks one of the three tracked columns of a slot and stores the speed that
- * belongs to it. Posts message 0x1022 when the column was not marked yet.
- */
-void pongMatchSlots_SetTrackedColumn(pongMatchSlots* slots, int slot, int column) {
-    slots->m_trackedSpeed[slot] = g_columnSpeeds[column];
-
-    pongSyncByte* tracked = slots->TrackedColumns(slot) + column;
-    if (!tracked->m_value) {
-        PostGameMessage(0x1022, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
-        slots->m_bColumnNotified[slot] = 1;
-    }
-    const uint8_t marked = 1;
-    pongSync_SetByte(tracked, &marked);
-}
-
-/**
- * pongMatchSlots_ResetTrackedColumns @ 0x821C9918 | size: 0xF8
- *
- * Clears the tracked columns of a slot and its two floats. Posts message
- * 0x1023 with the first marked column when there was one.
- */
-void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot) {
-    pongSyncByte* tracked = slots->TrackedColumns(slot);
-    for (int column = 0; column < 3; ++column) {
-        if (tracked[column].m_value) {
-            PostGameMessage(0x1023, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 1, &column);
-            break;
-        }
-    }
-
-    slots->m_trackedSpeed[slot] = g_kFloatZero;
-    const uint8_t cleared = 0;
-    for (int column = 0; column < 3; ++column)
-        pongSync_SetByte(&tracked[column], &cleared);
-    slots->m_unk0FC[slot] = g_kFloatZero;
-}
-
 // ── Network dirty flags ─────────────────────────────────────────────────
 // Each sets one bit of m_netDirtyFlags while dirty tracking is enabled.
 
@@ -457,7 +418,7 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
  * when it stands, and 0x3813 when a synced value has changed.
  */
 void pongPlayer_SendMovement(pongPlayer* player) {
-    if (player->m_unk1D4 != 0 || !static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+    if (player->m_unk1D4 != 0 || !g_pGameData->IsOnlineMatch())
         return;
     const pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
     const bool isBusy = blender->IsRecovering() || blender->IsSwingTimerActive() || blender->IsSwingPhaseBlocked()

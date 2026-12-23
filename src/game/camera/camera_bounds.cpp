@@ -14,7 +14,7 @@
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern void* g_pGameData;                                     // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
 extern "C" void nop_8240E6D0(const char* format, ...);        // debug text, compiled out
 
@@ -157,7 +157,7 @@ cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, 
     const cmVec4* const pRows = camera.m_aRows;
     const cmVec4& position = pRows[3];
 
-    const uint32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
+    const uint32_t hall = reinterpret_cast<const MatchHallView*>(g_pGameData)->m_hall;
     if (hall >= kHallCount) {
         return result;
     }

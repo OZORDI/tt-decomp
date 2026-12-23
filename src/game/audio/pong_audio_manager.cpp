@@ -13,6 +13,7 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/sys_param.hpp"
 
 extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
 extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
@@ -27,7 +28,7 @@ static char* ConvertToUpper(char* pText) {
     return pText;
 }
 
-const char* g_optionNoDynFx[4] = {"nodynfx"};  // @ 0x825CB0A0
+static sysParam g_optionNoDynFx("nodynfx");  // @ 0x825CB0A0
 int32_t     g_audUnk825EDD30 = 0;              // @ 0x825EDD30  only written here
 
 /** pongAudioManager::pongAudioManager @ 0x821B3DC8 | size: 0xFC — m_pMenuSongs and m_pSoundTracker are not set. */
@@ -342,7 +343,7 @@ void pongAudioManager::Update() {
     pongControlGroup::UpdateAll(false);
 
     pongAudioEffectManager* const pEffectManager = g_pAudioEffectManager;
-    if (!g_optionNoDynFx[1]) {
+    if (!g_optionNoDynFx.IsSet()) {
         pEffectManager->Update();
     }
     const int32_t masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_unk1C;

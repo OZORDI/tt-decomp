@@ -5,7 +5,9 @@
 
 #include "rage/resource_memory.hpp"
 
+#include <cstdlib>
 #include <cstring>
+#include <new>
 
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -143,6 +145,25 @@ bool rage_FreeResourceMemory(void* pointer) {
         XMemFree(block, kPhysicalMemory);
     }
     return true;
+}
+
+/**
+ * rage_free @ 0x820C00C0 | size: 0x60 — operator delete
+ *
+ * The blocks inside a resource are not freed on their own.
+ */
+extern "C" void rage_free(void* memory) {
+    if (memory != nullptr && !rage_FreeResourceMemory(memory)) {
+        free(memory);
+    }
+}
+
+void operator delete(void* memory) noexcept {
+    rage_free(memory);
+}
+
+void operator delete(void* memory, std::size_t /*size*/) noexcept {
+    rage_free(memory);
 }
 
 /**

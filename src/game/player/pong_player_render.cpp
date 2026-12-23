@@ -23,7 +23,7 @@
 
 using namespace pongGuest;
 
-extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
+extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern void*    g_pDrawBucketManager;         // @ 0x826064F4
 extern uint32_t g_phFrameIndex;               // @ 0x826065DC  the frame that is being filled
 extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
@@ -69,7 +69,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         FieldAt<uint8_t>(player->m_pOpponent, 0xD4) != 0;
     pongRenderable* const renderable = RenderableOf(player);
     renderable->m_lightGroup = 0;
-    if (g_optionNoPlayerDraw[1] != nullptr) {
+    if (g_optionNoPlayerDraw.IsSet()) {
         return;
     }
 

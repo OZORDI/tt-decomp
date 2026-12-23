@@ -28,9 +28,10 @@
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
 #include "rage/network/rl_gamer.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
-extern void* g_pGameData;                   // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pLiveManager;                // @ 0x8271A7B0
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
@@ -39,7 +40,6 @@ void rage_DebugLog(const char* format, ...);                                    
 char* rage_snprintf(char* text, size_t size, const char* format, ...);                // @ 0x820C0B40
 int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
                             int outLength);                                           // @ 0x82566FA8
-int io_Input_poll_9D68(void* gameData);                                               // @ 0x821C9D68
 }
 
 /** The texts and buttons of a dialog. Those for the settings are different. */
@@ -487,7 +487,7 @@ void pongSaveFile::HideStatus() {
 void pongSaveFile::ShowDialog(dialogRequest& dialog, int slot) {
     dialog.m_type = slot == SLOT_SETTINGS ? 4 : 3;
     dialog.m_controller = slot;
-    dialog.m_unk34 = !(g_pShell->m_bClearStencil && io_Input_poll_9D68(g_pGameData));
+    dialog.m_unk34 = !(g_pShell->m_bClearStencil && g_pGameData->IsOnlineMatch());
     g_pDialogManager->Add(dialog, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
