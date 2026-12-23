@@ -20,7 +20,7 @@ void*    atHashMap_Find(void* map, const void* key);              // @ 0x8234C20
 void     atHashMap_Rehash(void* map, uint16_t bucketCount);       // @ 0x8241D940
 uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);        // @ 0x8223A710
 /** Returns the new entry, which begins with the address of its copy of the key. */
-void*    atHashMap_InsertPointer(void* map, const char* key, const uint32_t* value);  // @ 0x821E7550
+void*    atHashMap_InsertPointer(void* map, const char* key, void* const* value);  // @ 0x821E7550
 int      _stricmp(const char* left, const char* right);           // @ 0x82433A40
 }
 
@@ -498,9 +498,9 @@ phMaterialLayout* phMaterialMgrImpl_AddMaterial(void* self, const char* name) {
     phMaterialLayout* const material = Elements(mgr) + mgr->m_materials.m_count++;
     char key[kNameSize];
     phNormalizePath(key, name, sizeof key);
-    const uint32_t value = phGuestAddress(material);
-    const uint32_t* const entry = static_cast<const uint32_t*>(atHashMap_InsertPointer(&mgr->m_byName, key, &value));
-    material->m_pName = *entry;  // the entry begins with its copy of the key
+    void* const value = material;
+    void* const entry = atHashMap_InsertPointer(&mgr->m_byName, key, &value);
+    material->m_pName = phGuestAddress(*static_cast<char* const*>(entry));  // the entry begins with its copy of the key
     return material;
 }
 

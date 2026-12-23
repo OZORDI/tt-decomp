@@ -153,13 +153,14 @@ extern "C" void atHashMap_Rehash(void* container, uint16_t bucketCount) {
 }
 
 /**
- * atHashMap_Insert @ 0x8221C980 | size: 0x138
+ * atHashMap_InsertPointer @ 0x821E7550 | size: 0x198
  *
- * Adds an entry in front of its bucket, without looking for the key first.
+ * Adds an entry in front of its bucket, without looking for the key first,
+ * and returns it. The entry begins with the address of its copy of the key.
  * The original copies the key twice and frees one copy (a string object
  * passed by value).
  */
-extern "C" void atHashMap_Insert(void* container, const char* key, void* const* value) {
+extern "C" void* atHashMap_InsertPointer(void* container, const char* key, void* const* value) {
     HashMap* const map = static_cast<HashMap*>(container);
     if (map->m_bucketCount == 0) {
         atHashMap_Init(map, 11);
@@ -170,6 +171,12 @@ extern "C" void atHashMap_Insert(void* container, const char* key, void* const* 
     }
     HashNode*& bucket = map->m_pBuckets[rage::ComputeHash(key) % map->m_bucketCount];
     bucket = new HashNode{rage_strDuplicate(key), *value, bucket};
+    return bucket;
+}
+
+/** atHashMap_Insert @ 0x8221C980 | size: 0x138 — as above, without a result. */
+extern "C" void atHashMap_Insert(void* container, const char* key, void* const* value) {
+    atHashMap_InsertPointer(container, key, value);
 }
 
 /**
