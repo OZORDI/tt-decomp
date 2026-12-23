@@ -9,7 +9,11 @@
 
 #include <cstdint>
 
+#include "game/match/pong_context.hpp"
+#include "scene/sg_node.hpp"
+
 class grmShaderGroup;
+struct pongPlayer;
 
 /** The part of a pongPlayer the screens touch. */
 struct PlayerView {
@@ -42,17 +46,16 @@ struct PlayerView {
 };
 
 struct pgFileLoad;
-struct pongMessage;
 class grcTexture;
 class gdInputSeq;
 
 /**
- * plrPlayerMgr — a node of the scene graph [vtable @ 0x82039A24], 0x12C bytes; player_mgr.cpp
+ * plrPlayerMgr — a node of the scene graph [vtables @ 0x82039A24, 0x82039AB0 (+0x10)], 0x12C bytes; player_mgr.cpp
  *
  * Both levels of detail of both players have their own memory. A thread loads
- * the characters. Virtual functions are called through the original's tables.
+ * the characters.
  */
-struct plrPlayerMgr {
+struct plrPlayerMgr : sgNode, pongMessageSink {
     /** A character being loaded for a player, or already used by one. 0x18 bytes. */
     struct CharacterStream {
         void* m_pBuffer;            // +0x00  resource memory
@@ -63,7 +66,7 @@ struct plrPlayerMgr {
         pgFileLoad* m_pLoad;        // +0x10
         PlayerView* m_pPlayer;      // +0x14  inside the buffer
 
-        CharacterStream* Construct();                       // @ 0x821883B0
+        CharacterStream();                                  // @ 0x821883B0
     };
     /** Which character a player gets. */
     struct CharacterRequest {
@@ -73,19 +76,14 @@ struct plrPlayerMgr {
     };
     enum { SLOT_COUNT = 2, STREAMS_PER_PLAYER = 2 };
 
-    void** m_pVtable;               // +0x00
-    void* m_pParent;                // +0x04  links of rage::xmlNode
-    void* m_pNextSibling;           // +0x08
-    void* m_pFirstChild;            // +0x0C
-    uint32_t m_sinkVtable;          // +0x10  pongMessageSink [vtable @ 0x82039AB0]
     CharacterStream m_streams[SLOT_COUNT][STREAMS_PER_PLAYER];  // +0x14  by level of detail
-    PlayerView* m_pPlayers[SLOT_COUNT];         // +0x74
-    float m_bufferSizes[STREAMS_PER_PLAYER];    // +0x7C  "PlayerBufferSize", "PlayerBufferSizeFE", in MB
-    int32_t m_slotPlayers[SLOT_COUNT];          // +0x84  index into every array here but this one
-    grcTexture* m_pSkinCubeMap;     // +0x8C
-    int32_t m_sequenceCount;        // +0x90  of the stick movements for the zone
-    gdInputSeq* m_pSequences;       // +0x94
-    gdInputSeq** m_ppSequences;     // +0x98
+    PlayerView* m_pPlayers[SLOT_COUNT] = {};    // +0x74
+    float m_bufferSizes[STREAMS_PER_PLAYER] = {};   // +0x7C  "PlayerBufferSize", "PlayerBufferSizeFE", in MB
+    int32_t m_slotPlayers[SLOT_COUNT] = {0, 1}; // +0x84  index into every array here but this one
+    grcTexture* m_pSkinCubeMap = nullptr;       // +0x8C
+    int32_t m_sequenceCount = 0;    // +0x90  of the stick movements for the zone
+    gdInputSeq* m_pSequences = nullptr;         // +0x94
+    gdInputSeq** m_ppSequences = nullptr;       // +0x98
     CharacterRequest m_requests[SLOT_COUNT];    // +0x9C  the player is only drawn while there is none
     uint8_t m_bDeactivateRequested[SLOT_COUNT]; // +0xB4
     void* m_hRequestEvents[SLOT_COUNT];         // +0xB8  start the loader
@@ -95,27 +93,32 @@ struct plrPlayerMgr {
     void* m_hQuitEvent;             // +0xD8  ends the loader
     void* m_hQuitDoneEvent;         // +0xDC
     void* m_hLoadLocks[SLOT_COUNT]; // +0xE0  semaphores guarding m_bLoading
-    uint8_t m_bLoading[SLOT_COUNT]; // +0xE8
+    uint8_t m_bLoading[SLOT_COUNT] = {};    // +0xE8
     void* m_hToLoadLocks[SLOT_COUNT];           // +0xEC  guard m_toLoad
     CharacterRequest m_toLoad[SLOT_COUNT];      // +0xF4  for the loader
     void* m_hLoadedLocks[SLOT_COUNT];           // +0x10C  guard m_loaded
     CharacterRequest m_loaded[SLOT_COUNT];      // +0x114  what it has loaded
 
-    plrPlayerMgr* Construct();                              // @ 0x82188BE8
-    plrPlayerMgr* DeletingDestructor(uint32_t flags);       // [0]  @ 0x82188D40, from the sink 0x8218B2D8
-    bool IsType(uint32_t typeId) const;                     // [20] @ 0x82188B38
-    void RegisterFields();                                  // [21] @ 0x82189AD8
-    const char* GetTypeName() const;                        // [22] @ 0x82188B70
-    void Initialize();                                      // [23] @ 0x82188DD8
-    void Terminate();                                       // [24] @ 0x821893D8
-    void Reset();                                           // [25] @ 0x821894C8
-    void Update();                                          // [27] @ 0x82189548
-    void PostUpdate();                                      // [28] @ 0x821899E8
-    void Draw();                                            // [29] @ 0x82189A70
-    void DrawDebug();                                       // [30] @ 0x82189AD0
-    void UpdatePlayers(const bool* isEnabled, int count);   // [31] @ 0x82189600
-    void UpdateLoading();                                   // [32] @ 0x82189738
-    static void HandleMessage(void* sink, const pongMessage* message);  // sink [1] @ 0x82189B48
+    /** The player of a slot of g_pPlayerMgr. Expanded inline everywhere. */
+    static inline PlayerView* GetPlayer(int slot);
+
+    /** Also becomes g_pPlayerMgr. @ 0x82188BE8 */
+    plrPlayerMgr();
+    ~plrPlayerMgr() override;                               // [0]  @ 0x82188D40, from the sink 0x8218B2D8
+    bool IsType(uint32_t typeId) const override;            // [20] @ 0x82188B38
+    void RegisterFields() override;                         // [21] @ 0x82189AD8
+    const char* GetTypeName() const override;               // [22] @ 0x82188B70
+    void Initialize() override;                             // [23] @ 0x82188DD8
+    void Terminate() override;                              // [24] @ 0x821893D8
+    void Reset() override;                                  // [25] @ 0x821894C8
+    void Update() override;                                 // [27] @ 0x82189548
+    void PostUpdate() override;                             // [28] @ 0x821899E8
+    void Draw() override;                                   // [29] @ 0x82189A70
+    void DrawDebug() override;                              // [30] @ 0x82189AD0
+    virtual void UpdatePlayers(const bool* isEnabled, int count);   // [31] @ 0x82189600
+    virtual void UpdateLoading();                           // [32] @ 0x82189738
+
+    void OnMessage(const pongMessage* message) override;    // [1] of the second vtable  @ 0x82189B48
 
     /** Gives a player a variation the other one does not have, if both have the same. @ 0x82189DD8 */
     void AvoidSameVariation(int slot);
@@ -130,9 +133,12 @@ struct plrPlayerMgr {
     void SetLoading(int slot, bool isLoading);              // @ 0x8218A438
     void StartLoad(int slot, int character, int variation, int lod);    // @ 0x8218A948
     bool UpdateLoad(int slot, int lod, bool isWaiting);     // @ 0x8218AB50  true when it is done
+    void UnloadCharacter(int slot, int lod);                // @ 0x8218AE10
     void CancelLoad(int slot, int lod);                     // @ 0x8218A1B0
     void FinishLoad(int slot, int lod);                     // @ 0x8218ACE0
     void StartLoader();                                     // @ 0x8218A490
+    /** Called when a controller has begun one of the stick movements. @ 0x8218AED0 */
+    static void OnSequenceEntered(const plrPlayerMgr* manager, int controller, const gdInputSeq* sequence);
     static void RunLoader(void* manager);                   // @ 0x821883D8  a thread
 
 private:
@@ -151,6 +157,11 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 
 inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
+}
+
+inline PlayerView* plrPlayerMgr::GetPlayer(int slot) {
+    const plrPlayerMgr* const manager = GetPlayerManager();
+    return manager->m_pPlayers[manager->m_slotPlayers[slot]];
 }
 
 // Whether the player of a slot uses the given stream and its character is loaded.

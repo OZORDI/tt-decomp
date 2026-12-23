@@ -20,7 +20,6 @@ namespace rage {
 
 namespace {
 
-const uint32_t kLevelBaseVtable = 0x82059F24;
 const float    kSmallestNode = 6.10351562e-05f;  // half width relative to the root
 
 uint32_t OctantOf(const phLevelNode* node, const phVec4& point) {
@@ -95,17 +94,8 @@ uint32_t Add(phLevelNew* level, phInst* instance, uint32_t state) {
 // Set-up
 // =============================================================================
 
-/** phLevelNew::ScalarDestructor (phLevelNew_vfn_0) @ 0x822DE2E0 | size: 0x48 */
-void* phLevelNew::ScalarDestructor(uint32_t flags) {
-    m_pVtable = kLevelBaseVtable;
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-/** phLevelNew::InitStates (xe_E328) @ 0x822DE328 | size: 0x8C */
-void phLevelNew::InitStates() {
+/** phLevelBase::InitStates (xe_E328) @ 0x822DE328 | size: 0x8C */
+void phLevelBase::InitStates() {
     m_pStates = phHeap_Allocate(m_maxInstances);
     for (int i = 0; i < m_maxInstances; i++) {
         States()[i] = PH_LEVEL_UNUSED;
@@ -225,7 +215,7 @@ phInst* phLevelNew::GetInstance(uint32_t levelIndex) const {
 void phLevelNew::RemoveAll() {
     for (int i = 0; i < m_maxInstances; i++) {
         if (State(i) != PH_LEVEL_UNUSED) {
-            phGuestVCall<8>(this, i);
+            RemoveAt(i);
         }
     }
 }
@@ -236,7 +226,7 @@ bool phLevelNew::HasRoomForActive(uint32_t count) const {
 }
 
 /** phLevelNew::AddActive (phLevelNew_vfn_5) @ 0x822C5528 | size: 0x10C — returns the level index */
-uint32_t phLevelNew::AddActive(phInst* instance, phCollider* collider) {
+uint32_t phLevelNew::AddActive(phInst* instance, phCollider* collider, uint32_t /*unused*/) {
     const uint32_t levelIndex = Add(this, instance, PH_LEVEL_ACTIVE);
     AddToActive(levelIndex, collider);
     m_activeCount++;
@@ -279,7 +269,7 @@ uint32_t phLevelNew::AddInactive(phInst* instance) {
 
 /** phLevelNew::Remove (phLevelNew_vfn_9) @ 0x822C5898 | size: 0x14 */
 void phLevelNew::Remove(phInst* instance) {
-    phGuestVCall<8>(this, static_cast<uint32_t>(FieldAt<uint16_t>(instance, 0x08)));
+    RemoveAt(FieldAt<uint16_t>(instance, 0x08));
 }
 
 /** phLevelNew::RemoveAt (phLevelNew_vfn_8) @ 0x822C58B0 | size: 0xE4 */
@@ -408,7 +398,7 @@ void phLevelNew::UpdateRadius(uint32_t levelIndex, float previousRadius) {
             entry->SetOctant(octant);
         }
     }
-    phGuestVCall<11>(this, levelIndex);
+    UpdateLocation(levelIndex);
 }
 
 /** phLevelNew::SetKeepNodes (phLevelNew_vfn_13) @ 0x822C60B0 | size: 0x8 */
@@ -417,7 +407,7 @@ void phLevelNew::SetKeepNodes(bool keepNodes) {
 }
 
 /** phLevelNew::Activate (phLevelNew_vfn_19) @ 0x822C60B8 | size: 0x7C — an inactive instance */
-bool phLevelNew::Activate(uint32_t levelIndex, phCollider* collider) {
+bool phLevelNew::Activate(uint32_t levelIndex, phCollider* collider, uint32_t /*unused*/) {
     SetState(this, levelIndex, PH_LEVEL_ACTIVE);
     AddToActive(levelIndex, collider);
     ChangeState(Entry(levelIndex)->Node(), 1u << PH_LEVEL_INACTIVE, 1u << PH_LEVEL_ACTIVE);
@@ -439,7 +429,7 @@ bool phLevelNew::Deactivate(uint32_t levelIndex) {
 /** phLevelNew::FirstActive (phLevelNew_vfn_15) @ 0x822C61B8 | size: 0x18 */
 uint32_t phLevelNew::FirstActive() {
     m_nextActive = 0;
-    return phGuestVCall<16, uint32_t>(this);
+    return NextActive();
 }
 
 /** phLevelNew::NextActive (phLevelNew_vfn_16) @ 0x822C61D0 | size: 0x38 */
@@ -450,8 +440,8 @@ uint32_t phLevelNew::NextActive() {
     return phGuestPtr<const uint16_t>(m_pActiveIndices)[m_nextActive++];
 }
 
-/** phLevelNew::Freeze (phLevelNew_vfn_17) @ 0x822DE3B8 | size: 0x14 — also of the base class */
-void phLevelNew::Freeze() {
+/** phLevelBase::Freeze (phLevelNew_vfn_17) @ 0x822DE3B8 | size: 0x14 */
+void phLevelBase::Freeze() {
     m_frozenActiveCount = m_activeCount;
     m_isFrozen = 1;
 }

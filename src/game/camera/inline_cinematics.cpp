@@ -12,6 +12,7 @@
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "inline_camera_internal.hpp"
+#include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
 
@@ -20,7 +21,7 @@ extern void* g_pOptionsData;                 // @ 0x8271A364
 extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
-extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
@@ -85,7 +86,7 @@ bool IsSpectator() {
 }
 
 bool IsReplay() {
-    return reinterpret_cast<const gdReplayMgr*>(static_cast<uintptr_t>(g_pReplayMgr))->m_state == gdReplayMgr::kPlaying;
+    return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
 }
 
 void EndSideShift() {
@@ -230,7 +231,7 @@ pongInlineCinematics::pongInlineCinematics() {
     g_pInlineCinematics = this;
 }
 
-/** pongInlineCinematics::~pongInlineCinematics @ 0x82169658 | size: 0x80 */
+/** pongInlineCinematics::~pongInlineCinematics @ 0x82169658 | size: 0x80. The entry of the message sink is 0x8216BBE8. */
 pongInlineCinematics::~pongInlineCinematics() {
     g_pInlineCinematics = nullptr;
 }
@@ -245,13 +246,8 @@ const char* pongInlineCinematics::GetTypeName() const {
     return "pongInlineCinematics";
 }
 
-/** pongInlineCinematics::CreateObject @ 0x821694C0 | size: 0x64 */
-xmlNode* pongInlineCinematics::CreateObject() {
-    return new pongInlineCinematics;
-}
-
-/** pongInlineCinematics::Create @ 0x821696D8 | size: 0x140 */
-void pongInlineCinematics::Create() {
+/** pongInlineCinematics::Initialize @ 0x821696D8 | size: 0x140 */
+void pongInlineCinematics::Initialize() {
     RegisterMessageSink(this, 0x307);
     postPointMgr* const pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
     RegisterMessageSink(pManager, 0x82);
@@ -405,7 +401,7 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
 
 /** pongInlineCinematics::HandleServe @ 0x82169E00 | size: 0x508 */
 bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
-    const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     const bool hasServeScenes = shot == 0 || shot == 1 || shot == 2;
     if (!hasServeScenes || IsSpectator() || IsReplay()) {
         return true;
@@ -506,7 +502,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         const float netTime = sample.m_time;
         cmVec4 position = ToVector(sample.m_position);
         const auto isShotFromEnd = [] {
-            const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+            const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
             return shot == 2 || shot == 5;
         };
 
@@ -563,11 +559,9 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     const float z = std::fabs(position.z);
     const cmVec4 offset = {x - (x - halfWidth >= 0.0f ? halfWidth : x), position.y - GetTable().m_surfaceY,
                            z - (z - halfLength >= 0.0f ? halfLength : z), 0.0f};
-    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
     float radius = 0.0f;
-    if (ball != 0) {
-        const void* const pBall = reinterpret_cast<const void*>(static_cast<uintptr_t>(ball));
-        radius = FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(pBall, 0x04), 0x0C), 0x08);
+    if (const pongBallInstance* const pBall = *g_gameBallStatePtr) {
+        radius = rage::phInst_GetBound(pBall)->m_radiusAboutCentroid;
     }
     if (std::sqrt(cmDot3(offset, offset)) - radius > m_outDistance) {
         return true;

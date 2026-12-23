@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The queries (is a swing running, may one start) are in pong_player_state.cpp.
- * The update is in pong_blender_update.cpp. Not decompiled: the constructor 0x820CE658.
+ * The update is in pong_blender_update.cpp, the resource constructor in anim/pong_blender_resource.cpp.
  */
 
 #include "pong_blender.hpp"
@@ -12,10 +12,12 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "physics/ph_archetype.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/sys_param.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <initializer_list>
 
@@ -23,7 +25,7 @@ using namespace pongGuest;
 
 struct atSingleton;
 
-extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
+extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
 extern void*    g_pPostPointMgr;               // @ 0x8271A2FC
 sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
@@ -59,10 +61,10 @@ void ClearUsedCategories(int32_t playerIndex) {
 }
 
 float BallRadius() {
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
-    return FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08);
+    return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 }
 
 const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
@@ -80,7 +82,7 @@ static void DestroyFrames(pongPlayerState* blender) {
         FrameAt(blender, offset)->AnimFrame::~AnimFrame();
 }
 
-/** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0] */
+/** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0]. The entry of the base at +0x04 is 0x820CEB70. */
 pongPlayerState* pongBlender_Destroy(pongPlayerState* blender, int flags) {
     DestroyFrames(blender);
     if (flags & 1)
@@ -162,9 +164,8 @@ void pongBlender_Reset(pongPlayerState* blender) {
     if (pcrFaceAnimBlender* face = FaceBlender(blender))
         face->Reset();
     CallVirtual<void>(blender->m_pCreatureState, 3);
-    if (blender->m_pSwingData)
-        CallVirtual<void>(blender->m_pSwingData, 3, 1,
-                          MatchSlots()->GetPlayerMatrix(blender->PlayerIndex()), 0);
+    if (blender->m_pLocomotion)
+        blender->m_pLocomotion->Start(1, MatchSlots()->GetPlayerMatrix(blender->PlayerIndex()), 0);
 
     AnimSkeleton* const skeleton = static_cast<AnimSkeleton*>(blender->m_pParent);
     AnimFrame* const frame = FrameAt(blender, 0x40);
@@ -179,7 +180,7 @@ void pongBlender_Reset(pongPlayerState* blender) {
 /** pongBlender_PrepareServe @ 0x820CE2B8 | size: 0xC8 (was game_E2B8) */
 void pongBlender_PrepareServe(pongPlayerState* blender) {
     FieldAt<uint8_t>(blender, 0x13) = 1;
-    CallVirtual<void>(blender->m_pSwingData, 3, 0, 0, 0);
+    blender->m_pLocomotion->Start(0, nullptr, 0);
     pongAnimState* swing = blender->m_pAnimState;
     crAnimBlenderState_Init(&swing->m_pAnimSubState);
     swing->m_swingPhase = 0.0f;
@@ -280,13 +281,13 @@ AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* fra
     return result;
 }
 
-/** pongBlender_D738 @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
-int pongBlender_D738(pongPlayerState* blender) {
+/** pongBlender_IsPlayingAlternative @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
+int pongBlender_IsPlayingAlternative(pongPlayerState* blender) {
     if (FieldAt<float>(blender, 0xA8) > 0.0f || FieldAt<float>(blender, 0xA8) != FieldAt<float>(blender, 0xA8)) {
-        const pongSwingData* movement = blender->m_pSwingData;
-        if (FieldAt<uint8_t>(movement, 0x154)) {
-            if (void* state = ReadGuestPtr<void>(movement, 0xC0))
-                return CallVirtual<int>(state, 15);
+        const pongLocomotionController* const locomotion = blender->m_pLocomotion;
+        if (locomotion->m_isEnabled) {
+            if (LocomotionState* const state = locomotion->m_blender.m_state)
+                return state->IsPlayingAlternative();
         }
     }
     return 0;
@@ -304,7 +305,7 @@ void pongBlender_GetHeldBallMatrix(pongPlayerState* blender, phMat44* outMatrix)
     BallAttachment(blender)->GetBoneMatrix(&hand, skeleton);
     BallAttachment(blender)->GetPropMatrix(outMatrix, skeleton);
 
-    const float scale = FieldAt<float>(GuestPtr<void>(g_activeBallNodePtr), 0x8C);
+    const float scale = g_activeBallNodePtr->m_scale;
     const float distance = (1.0f - 1.0f / scale) * BallRadius();
     outMatrix->row[3].x += hand.row[0].x * distance;
     outMatrix->row[3].y += hand.row[0].y * distance;

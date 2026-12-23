@@ -19,7 +19,7 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_pReplayMgr;                    // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;             // @ 0x8271A2EC  gdReplayMgr
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 extern void* g_pPostPointMgr;                 // @ 0x8271A2FC  postPointMgr
 }
@@ -493,7 +493,7 @@ void SkipReplayMessage::Read(Buffer& buffer) {
 
 /** UserRequestReplayMessage::Use @ 0x823BC2C8 | size: 0x10 */
 void UserRequestReplayMessage::Use() {
-    static_cast<gdReplayMgr*>(g_pReplayMgr)->RequestReplay(1);
+    g_pReplayMgr->RequestReplay(1);
 }
 
 /** SkipReplayMessage::Use @ 0x823BC470 | size: 0x14 */
@@ -521,7 +521,7 @@ void ReplayEmoteMessage::Write(Buffer& buffer) {
 void ReplayEmoteMessage::Use() {
     static_cast<postPointMgr*>(g_pPostPointMgr)->m_emote.Set(m_isEmoteChosen, m_player);
 
-    auto* replays = static_cast<gdReplayMgr*>(g_pReplayMgr);
+    auto* replays = g_pReplayMgr;
     if (m_isReplayChosen) {
         replays->m_unk68CFC = true;
     } else {

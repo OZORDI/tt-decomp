@@ -11,6 +11,7 @@
 
 #include "graphics/grc_texture.hpp"
 #include "rage/fiDevice.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 
 extern "C" void  rage_free(void* memory);                                       // @ 0x820C00C0
@@ -18,11 +19,6 @@ extern "C" void  nop_8240E6D0(const char* format, ...);                         
 extern "C" void  rage_strReplace(char** destination, const char* text);         // @ 0x820CEC58
 extern "C" char* rage_strDuplicate(const char* text);                            // @ 0x820C29E0  copy of a string, null for null
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;                                           // @ 0x825D0080
-/** Writes the path of name.extension below one of the roots. */
-void fiAssetManager_BuildPath(fiAssetManager* manager, char* path, int pathSize, const char* name,
-                              const char* extension, int root);                 // @ 0x822E2B50
 
 FXLEffectPool* grcEffect::s_pPool = nullptr;
 FXLEffect*     grcEffect::s_pImmediate = nullptr;
@@ -210,7 +206,7 @@ void grcEffect::SetGlobalVar(FXLHANDLE var, grcTexture* pTexture) {
     GetPoolConstant(var)->texture = pResource;
 }
 
-/** grcEffect::SetGlobalVar (array of vectors) @ 0x8215A670 | size: 0xD0 */
+/** grcEffect::SetGlobalVar (array of vectors) @ 0x8215A670 | size: 0xD0, of which the loop is at 0x8215A6E8 */
 void grcEffect::SetGlobalVar(FXLHANDLE var, const FXLConstant* pVectors, uint32_t count) {
     const FXLParameter* const pArray = &s_pPool->m_pParameters[var >> 18];
     ++s_globalVarCount;

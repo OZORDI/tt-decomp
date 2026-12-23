@@ -17,11 +17,9 @@
 #include <new>
 #include <string.h>
 
-struct phArchetypeRef;  // an archetype
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phNormalizePath(char* out, const char* path, int size);           // @ 0x820F0908  a bounded copy
 
@@ -53,9 +51,9 @@ void FreeBlock(uint32_t block) {
 /** Without reference counting nobody else can have it. */
 void ReleaseArchetype(uint32_t archetype) {
     if (g_phBoundRefCounting == 0) {
-        DeleteObject(archetype);
+        delete phGuestPtr<phArchetype>(archetype);
     } else if (archetype != 0) {
-        phArchetype_Release(phGuestPtr<phArchetypeRef>(archetype), true);
+        phGuestPtr<phArchetype>(archetype)->Release(true);
     }
 }
 

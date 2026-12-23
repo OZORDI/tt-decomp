@@ -13,6 +13,8 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_physics_internal.hpp"
+#include "game/level/lvl_level.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 #include <new>
 #include <stdlib.h>
@@ -20,7 +22,6 @@
 void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
 extern uint8_t* g_pShell;        // @ 0x825EAB30
-extern void* g_pLevelMgr;        // @ 0x82606564
 
 // =============================================================================
 // Strings
@@ -88,31 +89,6 @@ void* ph_GetSimulationContext(void* object) {
 // Constructors
 // =============================================================================
 
-/**
- * ph_ctor_B3B0 @ 0x8212B3B0 | size: 0xB8
- * rage::sgNode constructor for a node loaded in place: relocates its three links.
- */
-void* sgNode_PlaceConstructor(void* node, void* resource) {
-    FieldAt<uint32_t>(node, 0x0) = 0x8203AB8C;  // rage::xmlNode
-    ph_AdvanceSegmentedPtr(resource, SubObject(node, 0x4));
-    ph_AdvanceSegmentedPtr(resource, SubObject(node, 0x8));
-    ph_AdvanceSegmentedPtr(resource, SubObject(node, 0xC));
-    FieldAt<uint32_t>(node, 0x0) = 0x8203338C;
-    return node;
-}
-
-/** sgNode_Create @ 0x8212B2B0 | size: 0x7C. The function that makes a node for its name in an XML file. */
-void* sgNode_Create() {
-    uint32_t* node = phGuestPtr<uint32_t>(phHeap_Allocate(0x10));
-    if (node != nullptr) {
-        node[0] = 0x8203338C;
-        node[1] = 0;
-        node[2] = 0;
-        node[3] = 0;
-    }
-    return node;
-}
-
 /** ph_ctor_C650 @ 0x8213C650 | size: 0xAC — rage::crIKSolverIterativeLimb constructor */
 void* crIKSolverIterativeLimb_Constructor(void* solver) {
     FieldAt<uint32_t>(solver, 0x04) = 3;
@@ -133,22 +109,15 @@ void* crIKSolverIterativeLimb_Constructor(void* solver) {
 // =============================================================================
 
 /**
- * ResetViewBound (phBoundCapsule_C2C8_fw) @ 0x8230C2C8 | size: 0x138
+ * ResetViewBound @ 0x8230C2C8 | size: 0x138 (was phBoundCapsule_C2C8_fw)
  *
- * Passes a matrix to slot 32 of every object in one of two lists; which list
- * depends on byte +0x240 of the game loop. The matrix is the identity or, with
- * `angle`, a rotation about the y axis with the translation (0, -20, 0).
+ * Places all pieces of the level that is shown at the origin or, with `angle`,
+ * turned about the y axis and 20 below it.
  */
 extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
-    const uint32_t listOffset = g_pShell[0x240] != 0 ? 0x4C : 0x40;
-    const void* list = PointerAt(g_pLevelMgr, listOffset);
-    const int32_t count = FieldAt<int32_t>(list, 0x10);
-    for (int32_t i = 0; i < count; i++) {
-        void* object = nullptr;
-        if (i < FieldAt<int32_t>(list, 0x10)) {
-            object = PointerAt(PointerAt(list, 0x14), i * 4u);
-        }
-
+    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    const lvlLevel& level = g_pShell[0x240] != 0 ? *levels.m_pFrontEndLevel : *levels.m_pLevel;
+    for (int32_t i = 0; i < level.m_pieceCount; i++) {
         alignas(16) phMat44 matrix = {};
         matrix.row[0].x = 1.0f;
         matrix.row[1].y = 1.0f;
@@ -160,6 +129,6 @@ extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
             matrix.row[3].y = -20.0f;
             matrix.row[3].z = 0.0f;
         }
-        phGuestVCall<32>(object, static_cast<const phMat44*>(&matrix));
+        level.m_pPieces[i]->SetMatrix(matrix);
     }
 }

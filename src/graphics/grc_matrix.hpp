@@ -7,9 +7,9 @@
 #include "game/camera/camera_viewport.hpp"
 
 /** Inverse of a matrix with a translation, whatever its axes are. The result stays as it was if there is none.
- *  @ 0x820D7B90 */
+ *  See Matrix_Invert. */
 void grcInvert(rage::cmMatrix34& result, const rage::cmMatrix34& matrix);
-/** The same in place. @ 0x820D7B30 */
+/** The same in place. See Matrix_InvertInPlace. */
 void grcInvert(rage::cmMatrix34& matrix);
 
 /** pResult = pVector * matrix, four components each. @ 0x8223ECB0 */

@@ -20,8 +20,6 @@
 #include "rage/time_manager.hpp"
 #include "xam/video.h"
 
-extern "C" {
-}
 extern float g_gameTime;            // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
 extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
@@ -52,10 +50,7 @@ static float s_fixedBrightPassOffset = 3.0f;      // @ 0x825CA354
 static float s_fixedMiddleGray = 1.0f;            // @ 0x825CA358
 static float s_fixedExposure = 2.0f;              // @ 0x825CA35C
 
-static constexpr uint32_t kWhite = 0xFFFFFFFF;
 static constexpr uint32_t kBlack = 0xFF000000;
-static constexpr int kColorChannels = 7;
-static constexpr int kAllChannels = 15;
 static constexpr int kPixelRegisters = 96;
 static constexpr int kOverdrawBorder = 8;    // lines
 
@@ -345,27 +340,27 @@ void pongPostEffects::UpdateSettings() {
     dofParams.f[3] = notNegative >= 1.0f ? 1.0f : notNegative;
     SetVar(m_dofParamsVar, dofParams);
 
-    if (const pongLevelView* const pLevel = pongGetCurrentLevel()) {
-        m_contrast = pLevel->m_contrast;
-        m_saturation = pLevel->m_saturation;
-        m_exposure = pLevel->m_exposure;
-        m_brightPassThreshold = pLevel->m_brightPassThreshold;
-        m_brightPassOffset = pLevel->m_brightPassOffset;
-        m_middleGray = pLevel->m_middleGray;
-        m_adaptationTime = pLevel->m_adaptationTime;
-        m_bloomIntensity = pLevel->m_bloomIntensity;
-        m_colorCorrect = pLevel->m_colorCorrect;
-        m_constAdd = pLevel->m_constAdd;
-        m_radialBlurScale = pLevel->m_radialBlurScale;
-        m_mode = pLevel->m_toneMapMode;
-        m_gaussDeviation = pLevel->m_gaussDeviation;
-        g_bShowsTargets = pLevel->m_bShowsTargets;
-        m_bAdaptsLuminance = pLevel->m_bAdaptsLuminance;
-        const float fogStart = pLevel->m_fogStart;
+    if (const gdLevelData* const pLevel = pongGetCurrentLevel()) {
+        m_contrast = pLevel->m_postContrast;
+        m_saturation = pLevel->m_postdeSat;
+        m_exposure = pLevel->m_postExposure;
+        m_brightPassThreshold = pLevel->m_postBrightPassThreshold;
+        m_brightPassOffset = pLevel->m_postBrightPassOffset;
+        m_middleGray = pLevel->m_postMiddleGray;
+        m_adaptationTime = pLevel->m_postAdapt;
+        m_bloomIntensity = pLevel->m_postBloomIntensity;
+        m_colorCorrect = pLevel->m_postColorCorrect;
+        m_constAdd = pLevel->m_postConstAdd;
+        m_radialBlurScale = {{pLevel->m_postScale.x, pLevel->m_postScale.y, pLevel->m_postScale.z, pLevel->m_postScale._pad}};
+        m_mode = pLevel->m_postChooseTechnique;
+        m_gaussDeviation = pLevel->m_postRHO;
+        g_bShowsTargets = pLevel->m_bPostShowRenderTargets;
+        m_bAdaptsLuminance = pLevel->m_unk1705;
+        const float fogStart = pLevel->m_fogStartPos;
         SetVar(m_fogParamsVar,
-               FXLConstant{{fogStart, 1.0f / (pLevel->m_fogEnd - fogStart), 0.0f, pLevel->m_fogParamW}});
-        SetVar(m_fogColorVar, FXLConstant{{pLevel->m_fogColor[0], pLevel->m_fogColor[1], pLevel->m_fogColor[2],
-                                           pLevel->m_fogColorW}});
+               FXLConstant{{fogStart, 1.0f / (pLevel->m_fogEndPos - fogStart), 0.0f, pLevel->m_fogMaxDesatDensity}});
+        SetVar(m_fogColorVar, FXLConstant{{pLevel->m_fogColor.x, pLevel->m_fogColor.y, pLevel->m_fogColor.z,
+                                           pLevel->m_fogMaxColorDensity}});
     }
 
     if (m_colorCorrectVar != 0) {
@@ -685,6 +680,7 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
 
     const int targetHeight = pTarget->GetHeight();
     const int border = (targetHeight - pSource->GetHeight()) / 2;    // above and below the picture
+    const float borderPart = static_cast<float>(border) / static_cast<float>(pSource->GetHeight());
     if (g_bDrawsOnTexture) {
         if (border > 0) {
             grcSetState(grcsDepthWrite, 1);
@@ -698,7 +694,6 @@ void pongPostEffects::DrawDepthOfField(grcRenderTarget* pSource, grcRenderTarget
         DrawTexture(pTarget, pSource, technique, m_fullResMapVar, false, nullptr, m_pCourtNoResolveDepth, m_focusDepth,
                     true, nullptr, true);
     } else {
-        const float borderPart = static_cast<float>(border) / static_cast<float>(pSource->GetHeight());
         grcSetState(grcsDepthWrite, 1);
         grcSetState(grcsDepthTest, 0);
         SetVar(m_fullResMapVar, pSource);

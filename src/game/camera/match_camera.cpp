@@ -39,7 +39,7 @@ extern "C" int32_t g_gameLogicType;          // @ 0x825C9A2C
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
 extern void* g_pScreenTransitions;                   // @ 0x8271A320  full-screen fade
-extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
@@ -53,8 +53,8 @@ extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-int32_t phBoundCapsule_7D90_g(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
-float gdGameData_GetPlaybackSpeed(const void* pReplay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
+int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
+float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
 void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
 
@@ -128,7 +128,7 @@ struct RootBoneView {
 };
 
 gdReplayMgr* GetReplay() {
-    return reinterpret_cast<gdReplayMgr*>(static_cast<uintptr_t>(g_pReplayMgr));
+    return g_pReplayMgr;
 }
 
 const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
@@ -165,8 +165,7 @@ cmVec4 GetGroundPosition(int side) {
 }
 
 cmVec4 GetBallPosition() {
-    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-    return LoadVector(reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40));
+    return LoadVector(&(*g_gameBallStatePtr)->m_position.x);
 }
 
 /** a * scale + b, computed as the original does. */
@@ -729,7 +728,7 @@ void CMtoCSAdapter::Update() {
     // The tunables.
     const int32_t inlineType = pInline->IsRunning() ? scene.m_type : -1;
     if (m_isMachineCamera) {
-        SelectTuning(phBoundCapsule_7D90_g(g_pMatchConfig), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
+        SelectTuning(ActiveCamera_GetShot(g_pMatchConfig), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
     } else {
         cmTuningDiff** const ppChosen = m_pCMCamera->m_pTuning->m_chosenDiffs.m_items;
         for (int i = 0; i < rage::cmDiffTuningSet::kMaxDiffs; i++) {

@@ -9,6 +9,7 @@
 #include <cstring>
 #include <new>
 
+#include "platform/host_address.h"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_effect.hpp"
@@ -514,7 +515,7 @@ static void WriteBoneTransforms(rmcDrawable::BoneTransform* pTransforms, const c
 
 /** The data of a vertex buffer. */
 static rmcDrawable::BoneTransform* GetBufferData(const D3DBuffer& buffer) {
-    return reinterpret_cast<rmcDrawable::BoneTransform*>(static_cast<uintptr_t>(buffer.m_address & ~3u));
+    return HostPointerTo<rmcDrawable::BoneTransform>(buffer.m_address & ~3u);
 }
 
 /** rmcDrawable::SetBoneMatrices @ 0x8225C668 | size: 0xB8 */

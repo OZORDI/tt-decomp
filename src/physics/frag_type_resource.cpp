@@ -29,7 +29,7 @@ void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
         return;
     }
     phResource_Fixup(pointer, grcResourceMap::GetCurrent());
-    phArchetype_ResourceConstruct(grcResourceMap::GetCurrent(), phGuestPtr<phArchetype>(*pointer));
+    phArchetype_ResourceConstruct(*reinterpret_cast<const ResourceMap*>(grcResourceMap::GetCurrent()), phGuestPtr<phArchetype>(*pointer));
 }
 
 namespace {
@@ -193,7 +193,7 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
     alignas(16) phVec4 inertia;
     phBoundComposite_SumInertia(&inertia, phGuestPtr<void>(archetype->m_pBound), 0.0f, nullptr,
                                 phGuestPtr<const phVec4>(type->m_pPristineInertias));
-    phGuestVCall<14>(archetype, &inertia);  // phArchetypePhys::SetAngInertia
+    archetype->SetAngInertia(&inertia.x);
 }
 
 }  // namespace

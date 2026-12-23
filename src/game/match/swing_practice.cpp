@@ -19,12 +19,13 @@
 #include "pong_message_ids.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_address.h"
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
-extern uint32_t g_gameBallStatePtr;             // @ 0x8271A2F4  the ball instance is at +0x00
+extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
-extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;         // @ 0x82606570
 extern float g_swingPracticeFadeTime;           // @ 0x825C9A28
 extern uint8_t g_isPracticeTargetHit;                    // @ 0x8260637A  the target was hit and moves before the next ball
 
@@ -45,10 +46,10 @@ void RearmTarget(gmPracticeTarget* pTarget) {
 
 template <typename T>
 T* FromGuest(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 const pongBallInstance* GetBall() {
-    return FromGuest<pongBallInstance>(*FromGuest<uint32_t>(g_gameBallStatePtr));
+    return *g_gameBallStatePtr;
 }
 
 /** The ball is out of play: what each of the states after the shot looks for. */
@@ -575,7 +576,7 @@ void gmLogicSwingPractice::OnMessage(const pongMessage* message) {
 /** gmLogicSwingPractice::BeginDrill @ 0x82102DF0 | size: 0x168 */
 void gmLogicSwingPractice::BeginDrill() {
     GetMatchTiming()->Reset();
-    FromGuest<gmBallNode>(g_activeBallNodePtr)->Reset();
+    g_activeBallNodePtr->Reset();
     pongTrainingDrill* const pDrill = GetDrill();
     if (pDrill == nullptr) {
         return;

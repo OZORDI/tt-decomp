@@ -7,6 +7,7 @@
 
 #include <cmath>
 
+#include "../ball/pong_ball.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
@@ -15,8 +16,8 @@
 using namespace inlineCinematicParts;
 
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
-extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
-extern uint32_t g_activeBallNodePtr;         // @ 0x82606570  guest address of a gmBallNode
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
+extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
 
 void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
@@ -180,7 +181,7 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
 
 /** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C (was pongCameraMgr_2F00) */
 bool inlineCinematicClock::Load(const inlineCinematicRequest* pRequest) {
-    const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     GetMatchCamera()->SelectTuning(
         shot, pRequest->m_type, pRequest->m_isNear, pRequest->m_isBack, pRequest->m_speed);
 
@@ -389,8 +390,7 @@ cmVec4 inlineCameraMgr::GetPosition() const {
 void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
     m_playerPositions.Add(GetPlayerPosition(m_player));
     m_creaturePositions.Add(GetCreaturePosition(m_player));
-    const uint32_t ballState = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-    m_ballPositions.Add(*reinterpret_cast<const cmVec4*>(static_cast<uintptr_t>(ballState) + 0x40));
+    m_ballPositions.Add(reinterpret_cast<const cmVec4&>((*g_gameBallStatePtr)->m_position));
     const cmVec4 player = m_playerPositions.Get();
     const cmVec4 creature = m_creaturePositions.Get();
     const cmVec4 ball = m_ballPositions.Get();
@@ -496,7 +496,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     }
 
     const bool isInRally = m_request.m_type != 10 && m_request.m_type != 11 && m_request.m_type != -1;
-    const cmVec4& velocity = *reinterpret_cast<const cmVec4*>(static_cast<uintptr_t>(g_activeBallNodePtr) + 0x130);
+    const cmVec4& velocity = reinterpret_cast<const cmVec4&>(FieldAt<vec3>(g_activeBallNodePtr, 0x130));
     const float ballSpeed = std::sqrt(cmDot3(velocity, velocity));
     const bool isNearPlayerMissing = m_request.m_needsNearPlayer && !IsPlayerAtTable(GetPlayerByDistance(true));
     const bool isFarPlayerMissing = m_request.m_needsFarPlayer && !IsPlayerAtTable(GetPlayerByDistance(false));

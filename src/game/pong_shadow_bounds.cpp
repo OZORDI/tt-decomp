@@ -5,15 +5,19 @@
 #include <cfloat>
 #include <cmath>
 
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
+#include "physics/ph_archetype.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern "C" uint32_t g_gameBallStatePtr;    // @ 0x8271A2F4  guest address
+struct pongBallInstance;
+extern "C" pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4
 extern void* g_pPlayerMgr;          // @ 0x82606430
 
 template <class T> static T& Field(void* pObject, size_t offset) {
@@ -68,8 +72,7 @@ static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
 }
 
 static bool HasPlayer(const pongShadowMap& map, int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
+    return plrPlayerMgr::GetPlayer(player) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
 }
 
 // ── Boxes ────────────────────────────────────────────────────────────────────────────────────────
@@ -382,13 +385,13 @@ void pongShadowMap::UpdateSceneBounds(int set) {
     m_sceneBounds.m_center = cmVec4();
     m_sceneBounds.m_size = cmVec4();
     if (set == 0) {
-        const bool showsOwnLevel = Field<bool>(g_pShell, 0x240);
-        if (!showsOwnLevel && Field<void*>(g_pLevelMgr, 0x44) != nullptr) {
+        const bool showsOwnLevel = pongShowsFrontEndLevel();
+        if (!showsOwnLevel && static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable != nullptr) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;
-        if (void* const pBallState = *reinterpret_cast<void**>(static_cast<uintptr_t>(g_gameBallStatePtr))) {
-            radius = Field<float>(Field<void*>(Field<void*>(pBallState, 4), 0xC), 8);
+        if (void* const pBallState = *g_gameBallStatePtr) {
+            radius = rage::phInst_GetBound(pBallState)->m_radiusAboutCentroid;
         }
         pongShadowBounds& ball = m_pLevel->m_bounds[3];
         ball.m_center = m_pBall->GetMatrix().m_aRows[3];
@@ -432,8 +435,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range;
     bool isEmpty = true;
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    if (void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot)) {
+    if (void* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
         const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
         const int32_t* const bones = g_shadowBones[player];

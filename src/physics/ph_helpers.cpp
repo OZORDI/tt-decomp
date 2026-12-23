@@ -86,4 +86,3 @@ void rage_ConstructArray(void* elements, int stride, int count, void* constructo
         element += stride;
     }
 }
-

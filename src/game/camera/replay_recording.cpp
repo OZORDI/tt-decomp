@@ -100,6 +100,14 @@ void gdReplayMgr::PurgeReplaySampleBallAfterTime(float time) {
     nop_8240E6D0("gdReplayMgr::PurgeReplaySampleBallAfterTime(%f) - dropped %d samples", time, dropCount);
 }
 
+/** gdReplayMgr::RecordBallPoint @ 0x821CD0F8 | size: 0x6C (was util_D0F8) */
+void gdReplayMgr::RecordBallPoint(const pongLerpPoint* pPoint) {
+    if (m_ball.m_ring.m_count == pongLerpPointRing::kCapacity) {
+        m_ball.m_ring.PopFront();
+    }
+    pongLerpPoint_InsertByTime(&m_ball.m_ring, pPoint);
+}
+
 /** gdReplayMgr::RecordNetSample @ 0x821CD248 | size: 0x64 (was game_D248) */
 void gdReplayMgr::RecordNetSample(const pongLerpWords* pSample) {
     if (m_net.m_ring.m_count == pongLerpWordRing::kCapacity) {

@@ -39,9 +39,9 @@ static bool HasDebugOutput(uint32_t flag) {
     return (g_phCollisionFlags & flag) != 0;
 }
 
-/** Leaves the folder entered by fiAssetManager_PushFolder; the depth is at +0x600 of the manager. */
+/** Leaves the folder entered by fiAssetManager_PushFolder. */
 static void PopFolder() {
-    reinterpret_cast<int32_t*>(&g_assetManager)[0x600 / 4]--;
+    --g_assetManager.m_folderDepth;
 }
 
 static void AppendName(char* out, const char* fileName, const char* suffix) {
@@ -251,7 +251,7 @@ void* phBound_LoadFromTokenizer(void* tokenizer) {
 uint32_t phBound_LoadMaterial(void* tokenizer) {
     char type[16];
     char name[0x800];
-    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "type:", 1) & 0xFF) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "type:", 1)) {
         // One byte is too few for a type name; the value is not used.
         phTokenizer_GetToken(tokenizer, type, 1);
     }

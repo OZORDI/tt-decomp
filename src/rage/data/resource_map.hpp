@@ -13,6 +13,8 @@
 #include <new>
 #include <vector>
 
+#include "platform/host_address.h"
+
 extern "C" void* KeTlsGetValue(uint32_t dwTlsIndex);  // @ 0x8258621C
 extern "C" uint32_t KeTlsAlloc();                     // @ 0x8258623C
 extern "C" uint32_t g_currentResourceMapSlot;         // @ 0x825F5AA8  0 = not allocated yet
@@ -79,7 +81,7 @@ struct ResourceMap {
     void Fixup(T*& pointer) const {
         if (pointer != nullptr) {
             const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-            pointer = reinterpret_cast<T*>(static_cast<uintptr_t>(address + GetOffset(address)));
+            pointer = static_cast<T*>(HostPointer(address + GetOffset(address)));
         }
     }
     /** The name that the Flash code uses. */

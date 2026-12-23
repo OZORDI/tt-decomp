@@ -45,8 +45,7 @@ float LocomotionSpeedSettings::GetTransitionTime(int from, int to) const {
 void LocomotionSpeedSettings::GetPhaseWindow(int from, int to, bool isTarget, float* begin, float* center,
                                              float* end) const {
     const auto window = [&]() -> const LocomotionPhaseWindow& {
-        const LocomotionTransition& transition = m_transitions[from][to];
-        return isTarget ? transition.m_target : transition.m_source;
+        return m_transitions[from][to].m_windows[isTarget ? LocomotionTransition::kTarget : LocomotionTransition::kSource];
     };
     while (window().m_begin < 0.0f) {
         if (to == kLocomotionAnyAction) {

@@ -12,8 +12,11 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "physics/ph_archetype.hpp"
 #include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/camera/pong_camera.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -52,8 +55,8 @@ vec3 pongBallHitData::GetTargetPosition(uint8_t ignoreFixedTarget) const {
     table->GetZoneCorners(m_side, &cornerA, &cornerB, 0, 0);
 
     float height = 0.0f;
-    if (void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0))
-        height = FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08);
+    if (void* ball = *g_gameBallStatePtr)
+        height = rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 
     const vec3& from = m_side ? cornerB : cornerA;
     const vec3& to   = m_side ? cornerA : cornerB;
@@ -145,11 +148,11 @@ void pongPlayer::UpdateServeSpeed() {
     const int32_t count   = FieldAt<int32_t>(g_pCamShotMgr, 0x08);
 
     float speed = g_kFloatOne;
-    if (current >= 0 && current < count - 1 && FieldAt<uint8_t>(g_pMatchConfig, 6)) {
+    if (current >= 0 && current < count - 1 && static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
         const uint32_t* entries = ReadGuestPtr<uint32_t>(g_pCamShotMgr, 0x0C);
         const void* values = ReadGuestPtr<void>(
             ReadGuestPtr<void>(GuestPtr<void>(entries[current + 1]), 0x08), 0x28);
-        const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ FieldAt<uint8_t>(g_pMatchConfig, 5);
+        const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
         speed = FieldAt<float>(values, firstPlayer == m_inputSlotIdx ? 0x18 : 0x1C);
     }
     m_pOpponent->m_serveSpeed = speed;
@@ -227,8 +230,7 @@ serveCallback MakeCallback(pongPlayer* player, Function* function, uint32_t kind
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    const int32_t index = FieldAt<int32_t>(g_pPlayerMgr, 0x84 + 4 * slot);
-    return ReadGuestPtr<pongPlayer>(g_pPlayerMgr, 0x74 + 4 * index);
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
 
 }  // namespace

@@ -88,8 +88,10 @@ static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath])
         const char* m_variable;
         const char* m_default;
     } kDrives[] = {
-        { "game:",  "TT_GAME_PATH",  "." },
-        { "cache:", "TT_CACHE_PATH", "cache" },
+        { "game:",    "TT_GAME_PATH",  "." },
+        { "D:",       "TT_GAME_PATH",  "." },       /* the disc */
+        { "T:\\pong", "TT_GAME_PATH",  "." },       /* the folder on the hard disk of a development kit */
+        { "cache:",   "TT_CACHE_PATH", "cache" },
     };
 
     char text[kMaxPath];
@@ -102,6 +104,9 @@ static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath])
         const char* root = getenv(kDrives[i].m_variable);
         if (root == NULL || root[0] == '\0') {
             root = kDrives[i].m_default;
+        }
+        if (strcmp(kDrives[i].m_prefix, "cache:") == 0) {
+            mkdir(root, 0777);      /* on the console this partition always exists */
         }
         size_t length = (size_t)snprintf(*path, sizeof(*path), "%s", root);
         char* state;
@@ -247,6 +252,10 @@ NTSTATUS NtCreateFile(HANDLE* FileHandle, uint32_t DesiredAccess,
     if (result >= 0) {
         result = OpenPath(file, DesiredAccess, CreateDisposition, CreateOptions,
                           &IoStatusBlock->Information);
+    }
+    if (getenv("TT_LOG_FILES") != NULL) {
+        fprintf(stderr, "[host] open %.*s: %s\n", (int)ObjectAttributes->ObjectName->Length,
+                ObjectAttributes->ObjectName->Buffer, result >= 0 ? "yes" : "no");
     }
     if (result >= 0) {
         result = KernelObject_OpenFile(file, DestroyFile, FileHandle);

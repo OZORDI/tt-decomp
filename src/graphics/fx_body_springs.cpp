@@ -14,16 +14,13 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "game/camera/replay_data.hpp"
 
-extern void* g_phSimulatorPtr;                                      // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;                                         // @ 0x826065E4  the physics level
-extern uint32_t g_pReplayMgr;                                       // @ 0x8271A2EC
+extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
-extern void* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980 (was pongBallInstance_4980_g)
 extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x821A99B0
-extern void phBound_RelocatePointers(void* collider, void* map);    // @ 0x822CD1B0
 extern void phBoundRef_Construct(void* pointer);                    // @ 0x823D8108
 extern void phMorphGeometry_Update(void* mesh);                     // @ 0x823461F0
 
@@ -32,7 +29,7 @@ namespace {
 constexpr uint16_t kNotInLevel = 0xFFFF;
 
 rage::phSimulator* Simulator() {
-    return static_cast<rage::phSimulator*>(g_phSimulatorPtr);
+    return rage::phSimulator_Current();
 }
 
 /** fsel twice: at least `lower`, then at most `upper`. */
@@ -47,17 +44,13 @@ void PlaceArchetype(const rage::ResourceMap& map, uint32_t* pointer) {
     if (*pointer == 0) {
         return;
     }
-    rage::phArchetypeDamp* const archetype = phGuestPtr<rage::phArchetypeDamp>(*pointer);
-    archetype->m_pVtable = 0x82059B4C;
-    snListNode_Init(&archetype->m_unk08);
-    phBoundRef_Construct(&archetype->m_pBound);
-    archetype->m_pVtable = 0x82059BEC;
+    new (phGuestPtr<void>(*pointer)) rage::phArchetypeDamp(map);
 }
 
 void PlaceCollider(const rage::ResourceMap& map, uint32_t* pointer) {
     rage::Relocate(*pointer, map);
     if (*pointer != 0) {
-        phBound_RelocatePointers(phGuestPtr<void>(*pointer), const_cast<rage::ResourceMap*>(&map));
+        new (phGuestPtr<void>(*pointer)) rage::phCollider(map);
     }
 }
 
@@ -114,8 +107,8 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
     }
 
     const uint16_t levelIndex = Inst()->m_levelIndex;
-    if (phLevel_GetState(phGuestPtr<void>(g_pPhLevel), levelIndex) != PH_LEVEL_ACTIVE) {
-        phSimulator_ActivateInst(g_phSimulatorPtr, levelIndex, 0, 0, 0, 0);
+    if (phLevel_GetState(phLevel_Current(), levelIndex) != PH_LEVEL_ACTIVE) {
+        Simulator()->Activate(levelIndex, 0, 0, 0, 0);
     }
     const phVec4 direction = way * (1.0f / distance);
     const float speed = phDot3(Simulator()->GetCollider(Inst()->m_levelIndex)->m_velocity - targetVelocity, direction);
@@ -126,7 +119,7 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
     const float newSpeed = -(acceleration * stretch * timeStep - speed)
         / ((acceleration * timeStep + m_damping / (mass * 2.0f)) * timeStep + 1.0f);
     const phVec4 impulse = direction * ((newSpeed - speed) * mass);
-    phGuestVCall<34>(Simulator()->GetCollider(Inst()->m_levelIndex), &impulse, &attachPoint, 0, 0, 0);
+    Simulator()->GetCollider(Inst()->m_levelIndex)->ApplyImpulse(&impulse, &attachPoint, 0, nullptr, nullptr);
 }
 
 // ── fxBoobSpring ────────────────────────────────────────────────────────────
@@ -137,12 +130,12 @@ void fxBoobSpring::Reset() {
     position.y -= m_restLength;
     Inst()->m_matrix.row[3] = position;
     if (Inst()->m_levelIndex != kNotInLevel) {
-        phGuestVCall<11>(phGuestPtr<void>(g_pPhLevel), static_cast<uint32_t>(Inst()->m_levelIndex));
+        rage::phLevel_Current()->UpdateLocation(Inst()->m_levelIndex);
     }
     m_lastTarget = m_target;
     if (Inst()->m_levelIndex != kNotInLevel) {
         // The original does not test for an instance without a collider either.
-        phGuestVCall<1>(Simulator()->GetCollider(Inst()->m_levelIndex));
+        Simulator()->GetCollider(Inst()->m_levelIndex)->Reset();
     }
 }
 
@@ -435,8 +428,7 @@ void fxBoneSpringAnim::Update() {
     if (!m_reached && !m_section && m_amount == 0.0f && !m_isConstant) {
         return;
     }
-    const bool isReplay = phGuestPtr<const uint32_t>(g_pReplayMgr)[0x68CF0 / 4] == 1;
-    if (isReplay) {
+    if (g_pReplayMgr->m_state == gdReplayMgr::kPlaying) {
         return;
     }
 

@@ -34,17 +34,10 @@ extern void* g_physicsSystem;                   // @ 0x82606568  the current phD
 
 extern "C" void rage_free(void* memory);        // @ 0x820C00C0
 extern "C" void* CreateSimplePhysicsInstance(void* physics, void* instance);   // @ 0x8227F810
-extern void* sgNode_PlaceConstructor(void* node, void* resource);              // @ 0x8212B3B0
 
 sysParam g_forceFloorDrawOption("forcefloordraw");       // @ 0x825CB96C
 
 namespace {
-
-constexpr uint32_t kPieceVtable              = 0x8204F43C;
-constexpr uint32_t kPieceRenderableVtable    = 0x8204F4E8;
-constexpr uint32_t kLevelVtable              = 0x8204F4FC;
-constexpr uint32_t kTableTopVtable           = 0x8204F204;
-constexpr uint32_t kTableTopRenderableVtable = 0x8204F2B0;
 
 constexpr float kSecondsPerFrame = 1.0f / 30.0f;        // @ 0x82079BB8  of an animation
 
@@ -62,26 +55,16 @@ void ReleaseTexture(grcTexture*& texture) {
 
 /** lvlLevelPiece::lvlLevelPiece @ 0x82241B30 | size: 0xCC (was game_1B30) */
 lvlLevelPiece::lvlLevelPiece(const rage::ResourceMap& map) :
-    sgPhysicalObjectLayout(*this), m_pSkeleton(m_pSkeleton), m_unk84(m_unk84) {
-    sgPhysicalObject_PlaceResource(this, map);
-    m_base.m_node.m_pVtable = kPieceVtable;
-    m_pRenderableVtable     = kPieceRenderableVtable;
+    sgPhysicalObject(map), m_pSkeleton(m_pSkeleton), m_unk84(m_unk84) {
     rage::RelocateObject(m_pSkeleton, map);
     rage::Relocate(m_unk84, map);
 }
 
-/** lvlLevelPiece::DeletingDestructor @ 0x82241288 | size: 0x80 */
-lvlLevelPiece* lvlLevelPiece::DeletingDestructor(uint32_t flags) {
-    m_base.m_node.m_pVtable = kPieceVtable;
-    m_pRenderableVtable     = kPieceRenderableVtable;
+/** lvlLevelPiece::~lvlLevelPiece @ 0x82241288 | size: 0x80 */
+lvlLevelPiece::~lvlLevelPiece() {
     if (m_pSkeleton != nullptr) {
         AnimSkeleton_Delete(m_pSkeleton);
     }
-    sgPhysicalObject_Destruct(this);
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
 }
 
 /** lvlLevelPiece::Update @ 0x82241308 | size: 0x170 */
@@ -116,11 +99,9 @@ void lvlLevelPiece::Update() {
 
 /** lvlLevel::lvlLevel @ 0x82241C00 | size: 0x288 (was game_1C00) */
 lvlLevel::lvlLevel(const rage::ResourceMap& map) :
-    sgNodeLayout(*this), m_pieceCount(m_pieceCount), m_pPieces(m_pPieces), m_pEnvironmentMap(m_pEnvironmentMap),
+    sgNode(map), m_pieceCount(m_pieceCount), m_pPieces(m_pPieces), m_pEnvironmentMap(m_pEnvironmentMap),
     m_pEnvironmentMap2(m_pEnvironmentMap2), m_pGroundMap(m_pGroundMap), m_pFloorShadows(m_pFloorShadows),
     m_pAnimations(m_pAnimations), m_isActive(m_isActive), m_edgeModels(map) {
-    sgNode_PlaceConstructor(this, const_cast<rage::ResourceMap*>(&map));
-    m_pVtable = kLevelVtable;
     g_pGrcTextureFactory->PlaceTexture(map, &m_pEnvironmentMap, 1);
     g_pGrcTextureFactory->PlaceTexture(map, &m_pEnvironmentMap2, 1);
     g_pGrcTextureFactory->PlaceTexture(map, &m_pGroundMap, 1);
@@ -137,27 +118,15 @@ lvlLevel::lvlLevel(const rage::ResourceMap& map) :
     }
 }
 
-/** lvlLevel::DeletingDestructor @ 0x82241478 | size: 0x50 */
-lvlLevel* lvlLevel::DeletingDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-/** lvlLevel::Destruct @ 0x822414C8 | size: 0x148 (was rage_14C8) */
-void lvlLevel::Destruct() {
-    m_pVtable = kLevelVtable;
+/** lvlLevel::~lvlLevel @ 0x822414C8 | size: 0x148 (was rage_14C8) */
+lvlLevel::~lvlLevel() {
     if (m_pPieces != nullptr) {
         for (int i = 0; i < m_pieceCount; ++i) {
             // The piece deletes the object again.
             if (void* const object = phGuestPtr(m_pPieces[i]->m_pObject)) {
                 phGuestVCall<2, void, uint32_t>(object, 1);
             }
-            if (m_pPieces[i] != nullptr) {
-                phGuestVCall<0, void, uint32_t>(m_pPieces[i], 1);
-            }
+            delete m_pPieces[i];
         }
     }
     ReleaseTexture(m_pEnvironmentMap);
@@ -166,45 +135,42 @@ void lvlLevel::Destruct() {
     ReleaseTexture(m_pFloorShadows);
     delete m_pAnimations;
     m_pAnimations = nullptr;
-    m_edgeModels.~atArray();
-    sgNode_ScalarDtor(this, 0);
 }
 
-template <int Slot>
-void lvlLevel::CallPieces() {
+void lvlLevel::CallPieces(void (sgNode::*function)()) {
     for (int i = 0; i < m_pieceCount; ++i) {
         if (m_pPieces[i] != nullptr) {
-            phGuestVCall<Slot>(m_pPieces[i]);
+            (m_pPieces[i]->*function)();
         }
     }
 }
 
 /** lvlLevel::Initialize @ 0x82241610 | size: 0x68 */
 void lvlLevel::Initialize() {
-    CallPieces<23>();
+    CallPieces(&sgNode::Initialize);
 }
 
 /** lvlLevel::Terminate @ 0x82241678 | size: 0x68 */
 void lvlLevel::Terminate() {
-    CallPieces<24>();
+    CallPieces(&sgNode::Terminate);
 }
 
 /** lvlLevel::Reset @ 0x822416E0 | size: 0x90 */
 void lvlLevel::Reset() {
     if (!g_noLevelDrawOption.IsSet()) {
-        CallPieces<25>();
+        CallPieces(&sgNode::Reset);
     }
 }
 
 /** lvlLevel::Restart @ 0x82241770 | size: 0x68 */
 void lvlLevel::Restart() {
-    CallPieces<26>();
+    CallPieces(&sgNode::Restart);
 }
 
 /** lvlLevel::Update @ 0x822417D8 | size: 0x78 */
 void lvlLevel::Update() {
     if (m_isActive) {
-        CallPieces<27>();
+        CallPieces(&sgNode::Update);
     }
 }
 
@@ -212,7 +178,7 @@ void lvlLevel::Update() {
 void lvlLevel::Draw() {
     const auto draw = [this](int piece) {
         if (m_pPieces[piece] != nullptr) {
-            phGuestVCall<29>(m_pPieces[piece]);
+            m_pPieces[piece]->Draw();
         }
     };
     if (!m_isActive) {
@@ -229,14 +195,14 @@ void lvlLevel::Draw() {
         draw(i);
     }
     if (m_pieceCount > PIECE_11 && m_pPieces[PIECE_11] != nullptr) {
-        phGuestVCall<1>(&m_pPieces[PIECE_11]->m_pRenderableVtable);
+        m_pPieces[PIECE_11]->OnAdded();
     }
 }
 
 void lvlLevel::AddPiecesToLevel() {
     for (int i = 0; i < m_pieceCount; ++i) {
         if (m_pPieces[i] != nullptr) {
-            sgPhysicalObject_AddToLevel(m_pPieces[i]);
+            m_pPieces[i]->AddToLevel();
         }
     }
 }
@@ -248,7 +214,7 @@ void lvlLevel::RemoveFromLevel() {
     }
     for (int i = 0; i < m_pieceCount; ++i) {
         if (m_pPieces[i] != nullptr) {
-            sgPhysicalObject_RemoveFromLevel(m_pPieces[i]);
+            m_pPieces[i]->RemoveFromLevel();
         }
     }
 }
@@ -263,9 +229,9 @@ void lvlLevel::SetActive(bool isActive) {
             continue;
         }
         if (m_isActive) {
-            sgPhysicalObject_AddToLevel(m_pPieces[i]);
+            m_pPieces[i]->AddToLevel();
         } else {
-            sgPhysicalObject_RemoveFromLevel(m_pPieces[i]);
+            m_pPieces[i]->RemoveFromLevel();
         }
     }
 }
@@ -282,7 +248,7 @@ void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic
             visiblePieces |= 1u << i;
         }
         if (m_pPieces[i] != nullptr) {
-            phGuestVCall<35, void, bool>(m_pPieces[i], piece->IsVisible(view, i, true, checksCinematic));
+            m_pPieces[i]->SetVisible(piece->IsVisible(view, i, true, checksCinematic));
         }
     }
     g_pLightGlowMgr->m_visiblePieces = visiblePieces;
@@ -290,30 +256,6 @@ void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic
 }
 
 // ── lvlTableTop ─────────────────────────────────────────────────────────────
-
-lvlTableTop* lvlTableTop::Create() {
-    auto* const top = static_cast<lvlTableTop*>(::operator new(sizeof(lvlTableTop)));
-    if (top != nullptr) {
-        sgPhysicalObject_Construct(top);
-        top->m_base.m_node.m_pVtable = kTableTopVtable;
-        top->m_pRenderableVtable     = kTableTopRenderableVtable;
-    }
-    return top;
-}
-
-/** lvlTableTop::DeletingDestructor @ 0x8223FB20 | size: 0x50 */
-lvlTableTop* lvlTableTop::DeletingDestructor(uint32_t flags) {
-    sgPhysicalObject_Destruct(this);
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-/** lvlTableTop::IsVisible @ 0x8223FB18 | size: 0x8 */
-bool lvlTableTop::IsVisible() const {
-    return m_isVisible;
-}
 
 /** lvlTableTop::CreateFixedObject @ 0x82241E88 | size: 0x40 */
 void lvlTableTop::CreateFixedObject() {
@@ -329,7 +271,7 @@ void lvlTableTop::CreateFixedObject() {
 void lvlTableTop::PublishTableSize() const {
     constexpr float kNetHeight = 0.15f;                 // @ 0x825C89EC
 
-    auto* const archetype = phGuestPtr<rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(m_pInstance), 0x04));
+    auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
     auto* const bound = phGuestPtr<phBoundLayout>(archetype->m_pBound);
     archetype->m_typeFlags    = 4;
     archetype->m_includeFlags = 2;

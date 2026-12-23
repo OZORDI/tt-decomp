@@ -7,6 +7,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -18,13 +19,15 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "rage/time_manager.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 
 extern "C" {
 extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
-extern void* g_pLevelDataManager;               // @ 0x8271A310
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0 (was pongPlayer_99B0_g)  approaches
@@ -73,7 +76,7 @@ void pongPostEffects_BeginCallback() {
 
     // The level follows the intensity of the match at once, and goes back slowly.
     const float intensity = Clamp01(Field<float>(g_pIntensityMgr, 0x90));
-    float& levelIntensity = Field<float>(g_pLevelDataManager, 0x24);
+    float& levelIntensity = g_pLevelDataManager->m_onFireAmount;
     if (intensity > 0.0f) {
         levelIntensity = Clamp01(intensity / (0.4f / 3.0f));
     } else {
@@ -135,8 +138,7 @@ void pongPostEffects_EndCallback() {
         reinterpret_cast<pongRenderable*>(&Field<void*>(g_pLightShaftMgr, 4))->Draw(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
-            const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * i);
-            void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+            void* const pPlayer = plrPlayerMgr::GetPlayer(i);
             if (pPlayer != nullptr) {
                 if (pongRenderable* const pRenderable = Field<pongRenderable*>(pPlayer, 0x1804)) {
                     pRenderable->Draw(0);

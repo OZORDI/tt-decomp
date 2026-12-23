@@ -3,17 +3,23 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_motion_blur.hpp"
 
 #include <cstddef>
 #include <initializer_list>
 
+#include "game/ball/ball_spin.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/level/lvl_table.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_matrix.hpp"
@@ -33,8 +39,9 @@ static_assert(sizeof(pongMotionBlur) == 0x189E0, "size of pongMotionBlur");
 #endif
 
 extern "C" {
+struct gmBallNode;
 extern const float g_identityMatrix[16];       // @ 0x825CB800
-extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
+extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 }
 extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pPlayerMgr;      // @ 0x82606430
@@ -57,13 +64,6 @@ static constexpr float kMaxBoneIndex = 255.0f;
 
 template <class T> static T& Field(void* pObject, size_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
-/** Calls virtual function kSlot of an object whose class is not known here. */
-template <int kSlot, class... Args> static void CallSlot(void* pObject, Args... args) {
-    typedef void (*Method)(void*, Args...);
-    const Method* const pMethods = *static_cast<const Method* const*>(pObject);
-    pMethods[kSlot](pObject, args...);
 }
 
 static cameraViewport& Viewport() {
@@ -201,8 +201,8 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
         const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
-        const float texelWidth = static_cast<float>(1.0 / effects.m_width);
-        const float texelHeight = static_cast<float>(1.0 / effects.m_height);
+        const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
+        const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
                                                               (texelHeight + 1.0f) * 0.5f}});
     }
@@ -243,8 +243,7 @@ void pongMotionBlur::Begin() {
     pongDrawBucket_SetDefaultStates(0);
     grcSetState(grcsColorWrite, 0);
     for (int i = 0; i < 2; ++i) {
-        const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * i);
-        void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+        void* const pPlayer = plrPlayerMgr::GetPlayer(i);
         if (pPlayer != nullptr) {
             void* const pCreature = Field<void*>(pPlayer, 0x1C4);
             if (Field<bool>(pCreature, 0xD4)) {
@@ -314,7 +313,7 @@ void pongMotionBlur::DrawCharacter(int index) {
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
-    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount * static_cast<double>(1.0f / kMaxBoneIndex));
+    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount) * (1.0f / kMaxBoneIndex);
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {
@@ -382,8 +381,8 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    void* const pNet = Field<bool>(g_pShell, 0x240) ? nullptr : Field<void*>(g_pLevelMgr, 0x44);
-    CallSlot<41>(pNet);
+    lvlTable* const pTable = pongShowsFrontEndLevel() ? nullptr : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    pTable->DrawNet();
     g_grmForcedVariant = -1;
 }
 
@@ -393,13 +392,11 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 0);
     } else {
-        const auto& level = *static_cast<const pongLevelView*>(
-            xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level));
+        const gdLevelData& level = *g_pLevelDataManager->GetLevel(g_pGameData->m_level);
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
-    CallSlot<0>(pBallNode + 0x60, 12);
+    g_activeBallNodePtr->Draw(12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
     }
@@ -407,12 +404,13 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    const gmBallNode* const pBallNode = g_activeBallNodePtr;
     pongDrawBucket_SetDefaultStates(13);
-    for (const size_t offset : {0xAC, 0xB8}) {
-        if (void* const pEffect = Field<void*>(pBallNode, offset)) {
-            CallSlot<0>(pEffect, 0);
-        }
+    if (auto* const pTrail = phGuestPtr<fxBallTrail>(pBallNode->m_pTrails[0])) {
+        pTrail->Draw(0);
+    }
+    if (auto* const pSpin = phGuestPtr<fxBallSpin>(pBallNode->m_pSpinEffect)) {
+        pSpin->Draw(0);
     }
     pongDrawBucket_SetDefaultStates(11);
 }

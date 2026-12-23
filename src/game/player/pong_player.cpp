@@ -23,6 +23,9 @@
 #include "game/data/gd_cr_data.hpp"
 #include "pong_blender.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/camera/match_camera.hpp"
+#include "game/creature/locomotion_controller.hpp"
 
 using namespace pongGuest;
 
@@ -105,8 +108,8 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
     CallVirtual(m_pPhysicsBody, 3, static_cast<void*>(static_cast<uint8_t*>(m_pPhysicsBody) + 0x10));
     phBoundCapsule_A080_g(m_pPhysicsBound);
 
-    if (void* swingData = m_pPlayerState->m_pSwingData)
-        CallVirtual(swingData, 1, g_cm_frameTime);
+    if (pongLocomotionController* const locomotion = m_pPlayerState->m_pLocomotion)
+        locomotion->Update(g_cm_frameTime);
 
     const bool clampToCourt = m_swingInputResult != 7;
     const vec3 movement = {
@@ -115,7 +118,7 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
         FieldAt<float>(m_pPhysicsBound, 0x3C) * g_cm_frameTime,
         0.0f,
     };
-    pongPlayer_B208_g(m_pPhysicsBound, &movement, clampToCourt);
+    pongMover_Move(m_pPhysicsBound, &movement, clampToCourt);
 
     g_inputScoreByPlayer[m_swingInputSlot] = FieldAt<float>(m_pPhysicsBody, 0x48);
 }
@@ -196,8 +199,8 @@ int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags
  * @param swingFlags   passed to pongPlayerState_StartSwing
  * @param reselect     passed to pongPlayerState_StartSwing
  * @param cancelFirst  cancel the current swing before anything else
- * @param pTargetVec   explicit target; when null the target comes from the
- *                     swing data, or from the racket position while the input
+ * @param pTargetVec   explicit target; when null it is the place where the
+ *                     creature will stop, or the racket position while the input
  *                     poll returns non-zero
  */
 void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
@@ -211,8 +214,7 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
     if (pTargetVec) {
         target = *pTargetVec;
     } else if (!g_pGameData->IsOnlineMatch()) {
-        pongPlayer_ComputeSwingStrength(m_pPlayerState->m_pSwingData, g_kOneMinusAlpha,
-                                        &strength, &target);
+        m_pPlayerState->m_pLocomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
     } else {
         pongPlayer_GetRacketPosition(&target, m_pPhysicsBound);
     }
@@ -222,16 +224,13 @@ void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
     switch (pongPlayerState_StartSwing(m_pPlayerState, swingFlags, strength, reselect)) {
     case 0:
         if (!g_pGameData->IsOnlineMatch()) {
-            pongSwingData* swingData = m_pPlayerState->m_pSwingData;
-            pongPlayer_ComputeSwingStrength(swingData, g_kOneMinusAlpha, &strength, &target);
-            swingData->m_swingStrength = strength;
-            swingData->m_bTriggered    = 1;
-            swingData->m_swingVec[0]   = target.x;
-            swingData->m_swingVec[1]   = target.y;
-            swingData->m_swingVec[2]   = target.z;
-            swingData->m_swingVec[3]   = target._pad;
-        } else if (pongSwingData* boundSwing = pongPlayer_GetBoundSwingData(m_pPhysicsBound)) {
-            boundSwing->m_bAlternateInput = 1;
+            pongLocomotionController* const locomotion = m_pPlayerState->m_pLocomotion;
+            locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
+            locomotion->m_stopTime = strength;
+            locomotion->m_hasStopTarget = true;
+            locomotion->m_stopTarget = {target.x, target.y, target.z, target._pad};
+        } else if (pongLocomotionController* const boundLocomotion = pongMover_GetLocomotion(m_pPhysicsBound)) {
+            boundLocomotion->m_isMoverIgnored = true;
         }
         m_unk0C4 = 0;
         SetSwingActiveState(false);
@@ -299,8 +298,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     player->m_playMode = playMode;
     pongCreature_SetPlayMode(reinterpret_cast<pongCreature*>(player->m_pOpponent), playMode);
 
-    int32_t* modeTable = ReadGuestPtr<int32_t>(g_pCameraMgr, 0x30);
-    modeTable[player->m_inputSlotIdx + 0x81] = player->m_playMode;
+    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
 
     const bool disable = playMode == 0 || playMode == 2 || playMode == 3
                       || playMode == 4 || playMode == 7;

@@ -16,7 +16,8 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_helpers.hpp"
 #include "game/player/pong_player_internal.hpp"
-#include "physics/ph_field_access.hpp"
+#include "physics/ph_world.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 #include <new>
@@ -27,8 +28,7 @@ using namespace pongGuest;
 extern void* g_pPongNet;                                      // @ 0x8271A328
 extern float lbl_82606574;                                    // @ 0x82606574  time of the hit
 extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
-extern uint32_t g_phSimulatorPtr;                             // @ 0x825F5BD0  guest address
-extern void* pongPlayer_1510_g(void* self);                   // @ 0x82391510  text of the network time
+extern void* pongNet_GetTimeText(void* self);                 // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
@@ -41,7 +41,6 @@ constexpr float kTableEdgeWidth  = 0.05f;    // @ 0x820290F0
 constexpr float kTableEdgeHeight = 0.02f;    // @ 0x825C8138
 constexpr float kRacketThickness = 0.006f;   // @ 0x825D30BC
 constexpr float kTableMargin     = 0.1f;     // @ 0x8202CFE8
-constexpr uint32_t kReplayIsPlaying = 0x68CF0;
 
 float MatchTime() {
     return FieldAt<float>(g_pongMatchTiming, 0x30);
@@ -49,11 +48,10 @@ float MatchTime() {
 
 /** Radius of the ball's bound, 0 when there is no ball. */
 float BallRadius() {
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
-    void* archetype = ReadGuestPtr<void>(ball, 0x04);
-    return FieldAt<float>(ReadGuestPtr<void>(archetype, 0x0C), 0x08);
+    return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 }
 
 /** Path 0 or 1 of the prediction manager. */
@@ -67,16 +65,12 @@ float Dot(const vec3& a, const vec3& b) {
 
 /** Velocities of the ball's collider. False if the ball is not active in the physics. */
 bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
-    void* level = ReadGuestPtr<void>(GuestPtr<void>(g_phSimulatorPtr), 0x04);
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
-    const uint16_t index = FieldAt<uint16_t>(ball, 0x08);
-    if ((ReadGuestPtr<uint8_t>(level, 0x1C)[index] & 7) != 0)
-        return false;
-    const uint32_t collider = CallVirtual<uint32_t>(level, 4, static_cast<uint32_t>(index));
+    void* ball = *g_gameBallStatePtr;
+    const rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(FieldAt<uint16_t>(ball, 0x08));
     if (!collider)
         return false;
-    *outVelocity = FieldAt<vec3>(GuestPtr<void>(collider), 0xE0);
-    *outAngularVelocity = FieldAt<vec3>(GuestPtr<void>(collider), 0xF0);
+    *outVelocity = reinterpret_cast<const vec3&>(collider->m_velocity);
+    *outAngularVelocity = reinterpret_cast<const vec3&>(collider->m_angVelocity);
     return true;
 }
 
@@ -150,7 +144,7 @@ gdBallPredictData* gdBallPredictData::Construct() {
 
 /** gdBallPredictData::Reset @ 0x821D7750 | size: 0xF0 (was game_7750). `caller` is only logged. */
 void gdBallPredictData::Reset(const char* caller) {
-    nop_8240E6D0("%s called BallPredictData::Reset() %s", caller, pongPlayer_1510_g(g_pPongNet));
+    nop_8240E6D0("%s called BallPredictData::Reset() %s", caller, pongNet_GetTimeText(g_pPongNet));
     m_queue.m_ring.m_count = 0;
     m_queue.m_ring.m_readIndex = 0;
     m_queue.m_ring.m_writeIndex = 0;
@@ -189,9 +183,8 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
             point.m_unk04   = ring.At(1).m_unk04;
             point.m_blended = ring.At(1).m_position;
             point.m_stepped = ring.At(0).m_angularVelocity;
-            void* replay = GuestPtr<void>(g_pReplayMgr);
-            if (FieldAt<uint32_t>(replay, kReplayIsPlaying) == 0)
-                pongReplay_RecordBallPoint(static_cast<pongReplayBuffers*>(replay), &point);
+            if (g_pReplayMgr->m_state == gdReplayMgr::kRecording)
+                g_pReplayMgr->RecordBallPoint(&point);
         }
         if (m_onSampleExpired.m_kind != 0)
             reinterpret_cast<netCallback*>(&m_onSampleExpired)->Invoke(&ring.At(0));
@@ -199,13 +192,6 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
         ++removed;
     }
     return removed;
-}
-
-/** pongReplay_RecordBallPoint @ 0x821CD0F8 | size: 0x6C (was util_D0F8) */
-void pongReplay_RecordBallPoint(pongReplayBuffers* replay, const pongLerpPoint* point) {
-    if (replay->m_ballPoints.m_count == pongLerpPointRing::kCapacity)
-        replay->m_ballPoints.PopFront();
-    pongLerpPoint_InsertByTime(&replay->m_ballPoints, point);
 }
 
 /** gdBallPredictData::TruncateAfter @ 0x821D7AB8 | size: 0x158 (was gdBallPredictData_7AB8_fw) */
@@ -680,7 +666,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
     }
 
     const float hitTime = lbl_82606574;
-    GuestPtr<gdReplayMgr>(g_pReplayMgr)->PurgeReplaySampleBallAfterTime(hitTime);
+    g_pReplayMgr->PurgeReplaySampleBallAfterTime(hitTime);
 
     // The path that was shown so far is what the new one is faded in from.
     std::swap(state->m_pTarget, state->m_pCorrected);
@@ -741,9 +727,8 @@ void pcrSwingSolver::FudgeBall() {
     m_plan.FudgeBall();
     if (!pongPlayer_IsLocoStateReady(&m_plan))
         return;
-    auto* replay = GuestPtr<pongReplayBuffers>(g_pReplayMgr);
-    if (FieldAt<uint32_t>(replay, kReplayIsPlaying) != 0
-        || replay->m_fudgeCount >= pongReplayBuffers::kMaxFudges)
+    gdReplayMgr* const replay = g_pReplayMgr;
+    if (replay->m_state != gdReplayMgr::kRecording || replay->m_fudgeCount >= gdReplayMgr::kFudgeCount)
         return;
     pongReplayFudge& record = replay->m_fudges[replay->m_fudgeCount++];
     // The original tests the snapshot's time again and would read a null snapshot.

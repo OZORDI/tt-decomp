@@ -3,8 +3,7 @@
  * move and turn in some directions only.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The slot number of each method is its index in the vtable at 0x82059DAC. Slots
- * that are not listed are those of phCollider.
+ * The slots that are not listed are those of phCollider.
  */
 #pragma once
 
@@ -12,6 +11,7 @@
 
 namespace rage {
 
+/** rage::phConstrainedCollider [vtable @ 0x82059DAC] */
 struct phConstrainedCollider : phCollider {
     /** Directions in which the object can move, or axes about which it can turn. */
     enum Freedom : int32_t {
@@ -49,21 +49,23 @@ struct phConstrainedCollider : phCollider {
     int32_t m_positionLimit;      // +0x274  PositionLimit or 0
     uint8_t _pad278[8];           // +0x278
 
-    phConstrainedCollider* Construct();                                        // @ 0x822DA7E8
-    void*  ScalarDestructor(uint32_t flags);                                   // [0]  @ 0x822DA918
-    void   Update(float timeStep);                                             // [5]  @ 0x822DCB08
-    void   Move(float timeStep);                                               // [6]  @ 0x822DCD78
-    void   ApplyForces(float timeStep);                                        // [8]  @ 0x822DCE28
-    void   MoveInstance();                                                     // [11] @ 0x822DCDB8
-    void   GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB, int unused7,
-                            int unused8, const phVec4* direction) const;       // [15] @ 0x822DC258
-    phVec4 GetPointForceVelocity(const phVec4* point, float timeStep) const;   // [19] @ 0x822DBBE8
-    phVec4 GetForceAngVelocity(float timeStep) const;                          // [20] @ 0x822DBDB8
-    void   GetPointAcceleration(const phVec4* point, phVec4* out) const;       // [21] @ 0x822DBED8
-    void   ApplyLevelGravity();                                                // [22] @ 0x822DCE68
-    void   ApplyPush(float scale, const phVec4* push, const phVec4* point);    // [36] @ 0x822DCF90
-    void   ConstrainVelocity();                                                // [67] @ 0x822DCB38
-    void   ConstrainAngVelocity();                                             // [68] @ 0x822DCC18
+    phConstrainedCollider();                                                   // @ 0x822DA7E8
+    ~phConstrainedCollider() override;                                              // [0]  @ 0x822DA918
+    void Update(float timeStep) override;                                         // [5]  @ 0x822DCB08
+    void Move(float timeStep) override;                                           // [6]  @ 0x822DCD78
+    void ApplyForces(float timeStep) override;                                    // [8]  @ 0x822DCE28
+    void MoveInstance() override;                                                 // [11] @ 0x822DCDB8
+    void GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB, int unused7,
+                            int unused8, const phVec4* direction) const override;   // [15] @ 0x822DC258
+    void GetInvInertiaCrossMatrix(phMat44* /*out*/, const phVec4* /*point*/) const override {}  // [16] shared
+    phVec4 GetPointForceVelocity(const phVec4* point, float timeStep, int component) const override;  // [19] @ 0x822DBBE8
+    phVec4 GetForceAngVelocity(float timeStep, int component) const override;       // [20] @ 0x822DBDB8
+    void GetPointAcceleration(const phVec4* point, phVec4* out) const override;   // [21] @ 0x822DBED8
+    void ApplyLevelGravity() override;                                            // [22] @ 0x822DCE68
+    void ApplyPush(float scale, const phVec4* push, const phVec4* point, int component) override;  // [36] @ 0x822DCF90
+    bool IsConstrained() const override { return true; }                          // [45] shared
+    void ConstrainVelocity() override;                                            // [67] @ 0x822DCB38
+    void ConstrainAngVelocity() override;                                         // [68] @ 0x822DCC18
 
     bool CanMove(const phVec4* direction) const;                               // @ 0x822DA960
     bool CanTurn(const phVec4* push, const phVec4* offset) const;              // @ 0x822DABF8
@@ -79,9 +81,9 @@ struct phConstrainedCollider : phCollider {
                          int unused8, const phVec4* direction) const;          // @ 0x822DC508
     float GetAngleAboutAxis(int axis) const;                                   // @ 0x822DD1C8
 };
-PH_CHECK_OFFSET(phConstrainedCollider, m_pushFreedom, 0x1F0);
-PH_CHECK_OFFSET(phConstrainedCollider, m_turnLimit, 0x234);
-PH_CHECK_OFFSET(phConstrainedCollider, m_positionLimit, 0x274);
-static_assert(sizeof(phConstrainedCollider) == 0x280, "phConstrainedCollider");
+PH_CHECK_OFFSET32(phConstrainedCollider, m_pushFreedom, 0x1F0);
+PH_CHECK_OFFSET32(phConstrainedCollider, m_turnLimit, 0x234);
+PH_CHECK_OFFSET32(phConstrainedCollider, m_positionLimit, 0x274);
+static_assert(sizeof(void*) != 4 || sizeof(phConstrainedCollider) == 0x280, "phConstrainedCollider");
 
 } // namespace rage

@@ -25,10 +25,10 @@
 #include "post_point_mgr.hpp"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
-extern void* g_pReplayMgr;                      // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pPostPointMgr;                   // @ 0x8271A2FC  postPointMgr
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
-extern uint32_t g_gameBallStatePtr;             // @ 0x8271A2F4  the ball instance is at +0x00
+extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern void* g_pLightShaftMgr;                  // @ 0x82606684  fxLightShaftMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670
@@ -68,11 +68,10 @@ inline postPointMgr* GetPostPointMgr() {
     return static_cast<postPointMgr*>(g_pPostPointMgr);
 }
 inline gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 inline const pongBallInstance* GetBall() {
-    return static_cast<const pongBallInstance*>(
-        pongnet::FromGuest(*static_cast<const uint32_t*>(pongnet::FromGuest(g_gameBallStatePtr))));
+    return *g_gameBallStatePtr;
 }
 /** Marks the sounds of the ball for the time from the serve to the end of statePostPoint. */
 inline void SetBallAudioUnk338(bool value) {

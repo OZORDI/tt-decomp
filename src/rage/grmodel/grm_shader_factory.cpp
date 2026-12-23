@@ -93,7 +93,7 @@ grmShaderGroup* grmShaderFactoryStandard::LoadGroup(const char* pFileName) {
 
 /** grmShaderFactoryStandard::LoadGroup @ 0x820F74F8 | size: 0x148 */
 grmShaderGroup* grmShaderFactoryStandard::LoadGroup(rage::fiAsciiTokenizer& tokenizer) {
-    const bool hasBraces = (fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, "shadinggroup", 1) & 0xFF) != 0;
+    const bool hasBraces = fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, "shadinggroup", 1);
     if (hasBraces) {
         tokenizer.SkipToken("{");
     }

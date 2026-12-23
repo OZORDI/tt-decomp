@@ -85,17 +85,32 @@ template class FloatAverager<120>;     // only its constructor @ 0x821A7090, Add
 // TimeDifferenceHistory
 // ─────────────────────────────────────────────────────────────────────────────
 
+namespace {
+
+/** The four newest samples count four times as much as the others. */
+constexpr float kDefaultWeights[] = {
+    0.125f,   0.125f,   0.125f,   0.125f,   0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f,
+    0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f, 0.03125f,
+};
+
+} // namespace
+
+/** TimeDifferenceHistory::TimeDifferenceHistory @ 0x823D2E88 | size: 0xA0 */
+TimeDifferenceHistory::TimeDifferenceHistory() {
+    SetWeights(kDefaultWeights);
+}
+
 /**
  * TimeDifferenceHistory::NormalizeWeights @ 0x823D3320 | size: 0x160
  *
  * Makes the sum of the first `count` weights 1. All 20 are scaled.
  */
-void TimeDifferenceHistory::NormalizeWeights(float* weights, int count) {
+void TimeDifferenceHistory::NormalizeWeights(uint32_t count, float* weights) {
     if (count <= 1) {
         return;
     }
     float sum = 0.0f;
-    for (int i = 0; i < count; ++i) {
+    for (uint32_t i = 0; i < count; ++i) {
         sum += weights[i];
     }
     const float scale = 1.0f / sum;
@@ -104,23 +119,18 @@ void TimeDifferenceHistory::NormalizeWeights(float* weights, int count) {
     }
 }
 
-/**
- * TimeDifferenceHistory::SetDefaultWeights @ 0x823D2FC0 | size: 0xC8
- *
- * The four newest samples count four times as much as the others. The two
- * callers pass the weights in the original.
- */
-void TimeDifferenceHistory::SetDefaultWeights() {
-    constexpr int kNewSamples = 4;
-    std::fill_n(m_weights, kNewSamples, 0.125f);
-    std::fill_n(m_weights + kNewSamples, kCapacity - kNewSamples, 0.03125f);
-    NormalizeWeights(m_weights, kCapacity);
+/** TimeDifferenceHistory::SetWeights @ 0x823D2FC0 | size: 0xC8 */
+void TimeDifferenceHistory::SetWeights(const float (&weights)[kCapacity]) {
+    float normalized[kCapacity];
+    std::copy_n(weights, kCapacity, normalized);
+    NormalizeWeights(kCapacity, normalized);
+    std::copy_n(normalized, kCapacity, m_weights);
 }
 
 /** TimeDifferenceHistory::Reset @ 0x823D2F28 | size: 0x98 */
 void TimeDifferenceHistory::Reset() {
     FloatAverager::Reset();
-    SetDefaultWeights();
+    SetWeights(kDefaultWeights);
 }
 
 /** TimeDifferenceHistory::GetWeightedAverage @ 0x823D3088 | size: 0x294 */
@@ -136,7 +146,7 @@ float TimeDifferenceHistory::GetWeightedAverage() const {
     float weights[kCapacity] = {};
     std::copy_n(m_weights, count, weights);
     if (count != kCapacity) {
-        NormalizeWeights(weights, count);
+        NormalizeWeights(static_cast<uint32_t>(count), weights);
     }
 
     // Newest sample first; the original uses fused multiply-add as well.

@@ -58,9 +58,8 @@ namespace rage { void ReleaseSingleton(void* object); } // @ 0x821A9420  rage::x
 extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
-/** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
+/** Constructs a player over its loaded image. @ 0x82198BA0 */
 extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
-extern void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex, const void* sequence);  // @ 0x8218AED0
 
 namespace {
 
@@ -68,8 +67,6 @@ constexpr uint32_t kForever = 0xFFFFFFFF;
 constexpr uint32_t kPhysicalMemory = 0xE0010000;
 constexpr float    kMegabyte = 1048576.0f;
 constexpr int      kResourceHeaderSize = 0x20;
-
-constexpr uint32_t kReplayMode = 0x68CF0;
 
 enum MessageId : uint16_t {
     kMsgLoadPlayer      = 0x814,
@@ -110,7 +107,7 @@ int32_t GetCharacterCount() {
 }
 
 bool IsReplay() {
-    return FieldAt<int32_t>(GuestPtr<void>(g_pReplayMgr), kReplayMode) == 1;
+    return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
 }
 
 bool HasPauseFlag() {
@@ -147,21 +144,10 @@ void PlaceMissing(int32_t side) {
 
 // ── Construction ────────────────────────────────────────────────────────────
 
-/** plrPlayerMgr::CharacterStream::Construct @ 0x821883B0 | size: 0x28 (was phJoint3Dof_83B0_2hr) */
-plrPlayerMgr::CharacterStream* plrPlayerMgr::CharacterStream::Construct() {
-    m_pBuffer   = nullptr;
-    m_character = -1;
-    m_variation = -1;
-    m_bReady    = 0;
-    m_bLoading  = 0;
-    m_pLoad     = nullptr;
-    m_pPlayer   = nullptr;
-    return this;
-}
-
-static void ConstructStream(plrPlayerMgr::CharacterStream* stream) {
-    stream->Construct();
-}
+/** plrPlayerMgr::CharacterStream::CharacterStream @ 0x821883B0 | size: 0x28 (was phJoint3Dof_83B0_2hr) */
+plrPlayerMgr::CharacterStream::CharacterStream() :
+    m_pBuffer(nullptr), m_character(-1), m_variation(-1), m_bReady(0), m_bLoading(0), m_pLoad(nullptr),
+    m_pPlayer(nullptr) {}
 
 void plrPlayerMgr::ClearRequests() {
     for (int slot = 0; slot < SLOT_COUNT; ++slot) {
@@ -172,32 +158,10 @@ void plrPlayerMgr::ClearRequests() {
     }
 }
 
-/** plrPlayerMgr::Construct @ 0x82188BE8 | size: 0x154 (was phJoint3Dof_8BE8_fw) */
-plrPlayerMgr* plrPlayerMgr::Construct() {
-    m_pParent      = nullptr;
-    m_pNextSibling = nullptr;
-    m_pFirstChild  = nullptr;
-    m_sinkVtable = 0x82039AB0;
-    m_pVtable    = GuestPtr<void*>(0x82039A24);
-    for (auto& streams : m_streams) {
-        for (CharacterStream& stream : streams) {
-            ConstructStream(&stream);
-        }
-    }
-    m_pSkinCubeMap  = nullptr;
-    m_sequenceCount = 0;
-    m_pSequences    = nullptr;
-    m_ppSequences   = nullptr;
+/** plrPlayerMgr::plrPlayerMgr @ 0x82188BE8 | size: 0x154 (was phJoint3Dof_8BE8_fw) */
+plrPlayerMgr::plrPlayerMgr() {
     g_pPlayerMgr = this;
     ClearRequests();
-    for (int slot = 0; slot < SLOT_COUNT; ++slot) {
-        m_pPlayers[slot]    = nullptr;
-        m_slotPlayers[slot] = slot;
-        m_bLoading[slot]    = 0;
-    }
-    m_bufferSizes[0] = 0.0f;
-    m_bufferSizes[1] = 0.0f;
-    return this;
 }
 
 /** plrPlayerMgr_ReleaseResourcePairs @ 0x8218B2E0 | size: 0x90. Destructor of the two streams of a player. */
@@ -211,28 +175,18 @@ void plrPlayerMgr_ReleaseResourcePairs(plrPlayerMgr::CharacterStream* streams) {
     }
 }
 
-/** plrPlayerMgr::DeletingDestructor @ 0x82188D40 | size: 0x98 (was plrPlayerMgr_vfn_0) */
-plrPlayerMgr* plrPlayerMgr::DeletingDestructor(uint32_t flags) {
-    m_pVtable    = GuestPtr<void*>(0x82039A24);
-    m_sinkVtable = 0x82039AB0;
+/** plrPlayerMgr::~plrPlayerMgr @ 0x82188D40 | size: 0x98. The entry of the message sink is 0x8218B2D8. */
+plrPlayerMgr::~plrPlayerMgr() {
     g_pPlayerMgr = nullptr;
     for (int player = SLOT_COUNT - 1; player >= 0; --player) {
         plrPlayerMgr_ReleaseResourcePairs(m_streams[player]);
     }
-    m_sinkVtable = 0x82027B34;
-    m_pVtable    = GuestPtr<void*>(0x8203338C);
-    rage::ReleaseSingleton(this);
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
 }
 
 /** plrPlayerMgr::IsType @ 0x82188B38 | size: 0x38 */
 bool plrPlayerMgr::IsType(uint32_t typeId) const {
     constexpr uint32_t kTypeId = 0x825C83CC;
-    constexpr uint32_t kSceneNodeTypeId = 0x825C93D0;
-    return typeId == kTypeId || typeId == kSceneNodeTypeId;
+    return typeId == kTypeId || typeId == TYPE_SG_NODE;
 }
 
 /** plrPlayerMgr::RegisterFields @ 0x82189AD8 | size: 0x70 */
@@ -249,7 +203,7 @@ const char* plrPlayerMgr::GetTypeName() const {
 /** plrPlayerMgr::Initialize @ 0x82188DD8 | size: 0x5FC (was plrPlayerMgr_vfn_23) */
 void plrPlayerMgr::Initialize() {
     constexpr uint32_t kSinkGroups = 0x82;
-    RegisterMessageSink(reinterpret_cast<pongMessageSink*>(&m_sinkVtable), kSinkGroups);
+    RegisterMessageSink(this, kSinkGroups);
 
     fiAssetManager_PushFolder(&g_assetManager, "$/fx/tex");
     grcTexture* const texture = g_pGrcTextureFactory->Create("skin_specular_cube_map.dds");
@@ -300,7 +254,7 @@ void plrPlayerMgr::Initialize() {
         ControllerRecord* const record = PlayerRecord(i);
         record->ApplyLayout(0, 0);
         ControllerSequences* const sequences = new ControllerSequences;
-        sequences->m_onEntered = {this, reinterpret_cast<void*>(&pongPlayer_AED0_p39),
+        sequences->m_onEntered = {this, reinterpret_cast<void*>(&plrPlayerMgr::OnSequenceEntered),
                                   reinterpret_cast<void*>(static_cast<intptr_t>(i)), netCallback::kWithArgumentAndEvent};
         record->m_pSequences   = sequences;
         sequences->m_pOwner    = record;
@@ -310,9 +264,24 @@ void plrPlayerMgr::Initialize() {
     StartLoader();
 }
 
+/**
+ * plrPlayerMgr::OnSequenceEntered @ 0x8218AED0 | size: 0x6C (was pongPlayer_AED0_p39)
+ *
+ * Only the log line depends on whether the sequence is one of the manager's.
+ */
+void plrPlayerMgr::OnSequenceEntered(const plrPlayerMgr* manager, int controller, const gdInputSeq* sequence) {
+    for (int i = 0; i < manager->m_sequenceCount; ++i) {
+        if (manager->m_ppSequences[i] == sequence) {
+            nop_8240E6D0("controller %d: sequence %s entered", controller, sequence->m_pName);
+            return;
+        }
+    }
+    nop_8240E6D0("controller %d: got callback for unknown sequence %s", controller, sequence->m_pName);
+}
+
 /** plrPlayerMgr::Terminate @ 0x821893D8 | size: 0xEC (was plrPlayerMgr_vfn_24) */
 void plrPlayerMgr::Terminate() {
-    UnregisterMessageSink(reinterpret_cast<pongMessageSink*>(&m_sinkVtable));
+    UnregisterMessageSink(this);
     m_pPlayers[0] = nullptr;
     m_pPlayers[1] = nullptr;
     if (grcTexture* const texture = m_pSkinCubeMap) {
@@ -357,7 +326,7 @@ void plrPlayerMgr::Update() {
         }
     }
     const bool isEnabled[SLOT_COUNT] = { true, true };
-    CallVirtual(this, 31, &isEnabled[0], static_cast<int>(SLOT_COUNT));
+    UpdatePlayers(isEnabled, SLOT_COUNT);
 }
 
 /** plrPlayerMgr::UpdatePlayers @ 0x82189600 | size: 0x138 (was plrPlayerMgr_vfn_31) */
@@ -454,14 +423,8 @@ void plrPlayerMgr::UpdateLoading() {
     }
 }
 
-/**
- * plrPlayerMgr::HandleMessage @ 0x82189B48 | size: 0x28C (was plrPlayerMgr_rtti_9AB0_1)
- *
- * `sink` is the part of the manager at +0x10.
- */
-void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
-    plrPlayerMgr* const manager =
-        reinterpret_cast<plrPlayerMgr*>(static_cast<uint8_t*>(sink) - offsetof(plrPlayerMgr, m_sinkVtable));
+/** plrPlayerMgr::OnMessage @ 0x82189B48 | size: 0x28C (was plrPlayerMgr_rtti_9AB0_1) */
+void plrPlayerMgr::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
     case kMsgLoadPlayer: {
         int32_t character = 0;
@@ -469,14 +432,14 @@ void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
         int32_t lod = 0;
         const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
         Message_ReadArguments(message, "iii", &character, &variation, &lod);
-        const int row = manager->m_slotPlayers[slot];
-        StopCharacterLoad(manager, slot);
-        manager->m_requests[row] = { character, variation, lod };
+        const int row = m_slotPlayers[slot];
+        StopCharacterLoad(this, slot);
+        m_requests[row] = { character, variation, lod };
         nop_8240E6D0("[PLAYERMGR] load player[%d] char[%d] var[%d] lod[%d] REQUESTED", slot, character, variation, lod);
         break;
     }
     case kMsgResetServe:
-        for (PlayerView* player : manager->m_pPlayers) {
+        for (PlayerView* player : m_pPlayers) {
             if (player != nullptr) {
                 PlayerOf(player)->ResetServePosition();
             }
@@ -485,16 +448,15 @@ void plrPlayerMgr::HandleMessage(void* sink, const pongMessage* message) {
     case kMsgSwapSides: {
         const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
-        pongPlayer* const first  = PlayerOf(manager->m_pPlayers[manager->m_slotPlayers[0]]);
-        pongPlayer* const second = PlayerOf(manager->m_pPlayers[manager->m_slotPlayers[1]]);
+        pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
+        pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
         const bool side = MatchSlots()->m_unk14D != 0 ? isEvenGame : !isEvenGame;
         pongPlayer_SetSide(first, side ? 1 : 0);
         pongPlayer_SetSide(second, side ? 0 : 1);
         break;
     }
     case kMsgMakeRemote: {
-        PlayerView* const views[] = { manager->m_pPlayers[manager->m_slotPlayers[0]],
-                                      manager->m_pPlayers[manager->m_slotPlayers[1]] };
+        PlayerView* const views[] = { m_pPlayers[m_slotPlayers[0]], m_pPlayers[m_slotPlayers[1]] };
         for (PlayerView* view : views) {
             if (view != nullptr) {
                 pongPlayer* const player = PlayerOf(view);
@@ -555,7 +517,7 @@ void plrPlayerMgr::StartReplay() {
         }
     }
 
-    gdReplayMgr* const replay = GuestPtr<gdReplayMgr>(g_pReplayMgr);
+    gdReplayMgr* const replay = g_pReplayMgr;
     replay->Shutdown();
     if (g_gameLogicType == 1) {
         replay->m_requestedState = gdReplayMgr::kStopped;
@@ -644,6 +606,29 @@ void plrPlayerMgr::LoadAllLowResCharacters() {
     nop_8240E6D0("----- Low-Res Character Load Complete -----\n");
 }
 
+/** plrPlayerMgr::UnloadCharacter @ 0x8218AE10 | size: 0xBC (was pongPlayer_AE10_g). Destroys the player of a stream, which must have one. */
+void plrPlayerMgr::UnloadCharacter(int slot, int lod) {
+    const int row = m_slotPlayers[slot];
+    CharacterStream& stream = m_streams[row][lod];
+    pongPlayer* const player = PlayerOf(stream.m_pPlayer);
+
+    nop_8240E6D0("unloading player[%d] lod[%d]", slot, lod);
+    if (player->m_bActivated) {
+        pongPlayer_Deactivate(player);
+    }
+    CallVirtual(player, 0, 0);  // the destructor, without freeing: the buffer stays
+    nop_8240E6D0("unload complete");
+
+    if (m_pPlayers[row] == stream.m_pPlayer) {
+        m_pPlayers[row] = nullptr;
+    }
+    stream.m_bReady = 0;
+    stream.m_bLoading = 0;
+    stream.m_character = -1;
+    stream.m_variation = -1;
+    stream.m_pPlayer = nullptr;
+}
+
 /** plrPlayerMgr::RequestPlayerLoad @ 0x8218A698 | size: 0x2B0 (was pongPlayer_A698) */
 void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int lod, bool isWaiting) {
     const int row = m_slotPlayers[slot];
@@ -678,7 +663,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
             CancelLoad(slot, lod);
         }
         if (stream.m_pPlayer != nullptr) {
-            plrPlayerMgr_AsyncUnloadCharacter(this, slot, lod);
+            UnloadCharacter(slot, lod);
         }
         g_pPlrPropMgr->LoadPaddle(slot, character);
         StartLoad(slot, character, variation, lod);
@@ -877,7 +862,7 @@ void plrPlayerMgr::RunLoader(void* parameter) {
             log("[CHAR LOAD THREAD] AsyncUnloadCharacter() player[%d] char[%d] var[%d] lod[%d]");
             const int lod = request.m_lod;
             if (manager->Stream(slot, lod).m_pPlayer != nullptr) {
-                plrPlayerMgr_AsyncUnloadCharacter(manager, slot, lod);
+                manager->UnloadCharacter(slot, lod);
             }
             log("[CHAR LOAD THREAD] AsyncUnloadCharacter() DONE player[%d] char[%d] var[%d] lod[%d]");
             if (manager->HasStopped(slot)) {

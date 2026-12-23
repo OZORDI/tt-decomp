@@ -25,7 +25,7 @@
 #include "rage/game_loop_types.h"
 #include "rage/rmcore/rmc_drawable.hpp"
 
-extern uint32_t g_activeBallNodePtr;                // @ 0x82606570  gmBallNode
+extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
 extern "C" float g_audRealFrameTime;                // @ 0x825CAF0C  not changed by slow motion
 
 bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was recorded that no replay has shown yet
@@ -34,23 +34,20 @@ extern vec3 g_lastNetHitVelocity;                   // @ 0x82619D00  velocity of
 extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
 
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0
-extern void phBound_RelocatePointers(void* collider, void* map);                // @ 0x822CD1B0
 extern void phInst_SetArchetype(void* instance, void* archetype);               // @ 0x822C9030
 extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
 extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
 
 namespace {
 
-constexpr uint32_t kVtable           = 0x8204F624;
-constexpr uint32_t kRenderableVtable = 0x8204F6D4;
 constexpr uint32_t kInstanceVtable   = 0x8205991C;      // rage::phInst
 constexpr uint32_t kSphereVtable     = 0x82058584;      // rage::phBoundSphere
 
-constexpr uint32_t kNetBucket = 6;                      // of the drawable
+constexpr int      kNetBucket = 6;                      // of the drawable
 constexpr float    kPi        = 3.14159274f;            // @ 0x82079B30
 
 gdReplayMgr& Replay() {
-    return *phGuestPtr<gdReplayMgr>(g_pReplayMgr);
+    return *g_pReplayMgr;
 }
 
 const gameLoop& Shell() {
@@ -67,7 +64,7 @@ const pongTableDims& Table() {
 
 /** The ball that is in play, or null. */
 pongBallInstance* GetBall() {
-    return phGuestPtr<pongBallInstance>(*phGuestPtr<uint32_t>(g_gameBallStatePtr));
+    return *g_gameBallStatePtr;
 }
 
 float GetRadius(const pongBallInstance& ball) {
@@ -100,7 +97,7 @@ phVec4 GetBallPosition(const pongBallInstance& ball) {
         return ToVector(Replay().m_ball.m_sample.m_blended);
     }
     const pongLerpEntry* const sample = GetPredictedSample();
-    return sample != nullptr ? ToVector(sample->m_position) : GetMatrix(ball).row[3];
+    return sample != nullptr ? ToVector(sample->m_position) : ::GetMatrix(ball).row[3];
 }
 
 /** In a replay the result has the opposite direction. */
@@ -149,10 +146,16 @@ void PlaceCloth(uint32_t& cloth, const rage::ResourceMap& map) {
 // ── Creation ────────────────────────────────────────────────────────────────
 
 /** lvlTable::lvlTable @ 0x82243A68 | size: 0x2E0 (was ke_3A68) */
-lvlTable::lvlTable(const rage::ResourceMap& map) : lvlTable(*this) {
-    sgPhysicalObject_PlaceResource(this, map);
-    m_base.m_node.m_pVtable = kVtable;
-    m_pRenderableVtable     = kRenderableVtable;
+lvlTable::lvlTable(const rage::ResourceMap& map)
+    : sgPhysicalObject(map), m_hitPosition(m_hitPosition), m_hitVelocity(m_hitVelocity), m_strength(m_strength),
+      m_timeSinceHit(m_timeSinceHit), m_unkA8(m_unkA8), m_penetrationVar(m_penetrationVar), m_centerVar(m_centerVar),
+      m_impactVectorVar(m_impactVectorVar), m_impactPointVar(m_impactPointVar), m_upperLeftVar(m_upperLeftVar),
+      m_lowerRightVar(m_lowerRightVar), m_positiveRangeVar(m_positiveRangeVar),
+      m_negativeRangeVar(m_negativeRangeVar), m_sizeVar(m_sizeVar), m_constraintsVar(m_constraintsVar),
+      m_penetration(m_penetration), m_unkD8(m_unkD8), m_pCloths{m_pCloths[0], m_pCloths[1], m_pCloths[2]},
+      m_usesClothNet(m_usesClothNet), m_instances(m_instances), m_colliders(m_colliders),
+      m_pSphereCollider(m_pSphereCollider), m_pSphereInstance(m_pSphereInstance), m_pSphereBound(m_pSphereBound),
+      m_pSphereArchetype(m_pSphereArchetype) {
     rage::Relocate(m_instances.m_pElements, map);
     rage::Relocate(m_colliders.m_pElements, map);
     for (uint32_t& cloth : m_pCloths) {
@@ -160,7 +163,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map) : lvlTable(*this) {
     }
     rage::Relocate(m_pSphereCollider, map);
     if (m_pSphereCollider != 0) {
-        phBound_RelocatePointers(phGuestPtr(m_pSphereCollider), const_cast<rage::ResourceMap*>(&map));
+        new (phGuestPtr(m_pSphereCollider)) rage::phCollider(map);
     }
     rage::Relocate(m_pSphereInstance, map);
     if (m_pSphereInstance != 0) {
@@ -180,15 +183,15 @@ lvlTable::lvlTable(const rage::ResourceMap& map) : lvlTable(*this) {
         rage::phArchetype* const archetype = phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
         archetype->SetBound(phGuestPtr(m_pSphereBound));
         phInst_SetArchetype(phGuestPtr(m_pSphereInstance), archetype);
-        auto* const collider = phGuestPtr<pongPhysCollider>(m_pSphereCollider);
+        auto* const collider = phGuestPtr<rage::phCollider>(m_pSphereCollider);
         collider->m_pInstance = m_pSphereInstance;
-        collider->Reset();
+        collider->ResetFromInstance();
     }
 }
 
 /** lvlTable::FindShaderVars @ 0x82243580 | size: 0x164 (was net_3580) */
 void lvlTable::FindShaderVars() {
-    auto* const archetype = phGuestPtr<rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(m_pInstance), 0x04));
+    auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
     archetype->m_typeFlags    = 16;
     archetype->m_includeFlags = 2;
 
@@ -205,22 +208,11 @@ void lvlTable::FindShaderVars() {
     m_constraintsVar   = shaders.LookupVar("netConstraints");
 }
 
-/** lvlTable::DeletingDestructor @ 0x82242000 | size: 0x50 */
-lvlTable* lvlTable::DeletingDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-/** lvlTable::Destruct @ 0x82242050 | size: 0x150 (was rage_2050) */
-void lvlTable::Destruct() {
-    m_base.m_node.m_pVtable = kVtable;
-    m_pRenderableVtable     = kRenderableVtable;
-    DeleteObject(m_pSphereArchetype);
+/** lvlTable::~lvlTable @ 0x82242050 | size: 0x150 (was rage_2050) */
+lvlTable::~lvlTable() {
+    delete phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
     DeleteObject(m_pSphereInstance);
-    DeleteObject(m_pSphereCollider);
+    delete phGuestPtr<rage::phCollider>(m_pSphereCollider);
     DeleteObject(m_pSphereBound);
     DeleteObject(m_pCloths[2]);
     DeleteObject(m_pCloths[1]);
@@ -231,7 +223,6 @@ void lvlTable::Destruct() {
     if (m_instances.m_capacity != 0) {
         rage_free(phGuestPtr(m_instances.m_pElements));
     }
-    sgPhysicalObject_Destruct(this);
 }
 
 // ── Movement ────────────────────────────────────────────────────────────────
@@ -407,7 +398,7 @@ void lvlTable::SetShaderVars(float timeStep) {
 
 void* lvlTable::SphereBound() const {
     const uint32_t instance = *phGuestPtr<const uint32_t>(m_instances.m_pElements);
-    return phGuestPtr(phGuestPtr<const rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(instance), 0x04))->m_pBound);
+    return rage::phInst_GetBound(phGuestPtr(instance));
 }
 
 void lvlTable::MoveSphere(const phMat44& matrix, const phMat44& lastMatrix) {
@@ -429,12 +420,12 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     constexpr float kPart   = 0.55f;                    // @ 0x8207A37C  of the width; a little more than half
 
     const float radius = GetRadius(ball);
-    phMat44 matrix = GetMatrix(ball);
+    phMat44 matrix = ::GetMatrix(ball);
     matrix.row[3] = GetBallPosition(ball);
     FieldAt<phMat44>(phGuestPtr(*phGuestPtr<uint32_t>(m_instances.m_pElements)), 0x10) = matrix;
 
     const float growth = ballSpeed * 0.125f * 2.5f;
-    const gmBallNode& node = *phGuestPtr<const gmBallNode>(g_activeBallNodePtr);
+    const gmBallNode& node = *g_activeBallNodePtr;
     if (!(node.m_scale > 1.0f)) {
         SetSphereRadius((growth + 2.0f) * radius);
     }
@@ -478,7 +469,7 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
 void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& ballVelocity, float ballSpeed,
                                float timeStep) {
     const float radius = GetRadius(ball);
-    const phMat44& matrix = GetMatrix(ball);
+    const phMat44& matrix = ::GetMatrix(ball);
     phMat44 lastMatrix = matrix;
     lastMatrix.row[3] = matrix.row[3] - ballVelocity * g_cm_frameTime;
     FieldAt<phMat44>(phGuestPtr(*phGuestPtr<uint32_t>(m_instances.m_pElements)), 0x10) = matrix;
@@ -505,13 +496,12 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
     constexpr float kFarEnd      = -1.5f;               // @ 0x825C9C80
     constexpr float kMinDistance = 0.014f;              // @ 0x8207A378  from the middle
 
-    const phVec4 position = GetMatrix(ball).row[3];
-    if (rage::phLevel_GetState(phGuestPtr(g_pPhLevel), ball.m_levelIndex) != rage::PH_LEVEL_ACTIVE ||
+    const phVec4 position = ::GetMatrix(ball).row[3];
+    if (rage::phLevel_GetState(rage::phLevel_Current(), ball.m_levelIndex) != rage::PH_LEVEL_ACTIVE ||
         !(position.z < kFarEnd)) {
         return;
     }
-    void* const level = PointerAt(g_phSimulatorPtr, 0x04);
-    rage::phCollider* const collider = rage::phLevel_GetCollider(level, ball.m_levelIndex);
+    rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(ball.m_levelIndex);
     phVec4 velocity = collider->m_velocity;
     if (!(velocity.z > 0.0f) || !(std::fabs(position.x) > kMinDistance) ||
         position.y <= Table().m_surfaceY + GetRadius(ball)) {
@@ -520,27 +510,25 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
     velocity.x *= 0.9f;
     velocity.z *= 0.8f;
     velocity.y *= velocity.y - 0.1f >= 0.0f ? 0.5f : 1.0f;
-    phGuestVCall<40, void, const phVec4*>(collider, &velocity);
+    collider->SetVelocity(&velocity);
 }
 
 // ── Drawing ─────────────────────────────────────────────────────────────────
 
-/** lvlTable::DrawBucket @ 0x822432A0 | size: 0x108. The net does not write to the depth buffer. */
-void lvlTable::DrawBucket(void* renderable, uint32_t bucket) {
-    lvlTable* const self = reinterpret_cast<lvlTable*>(static_cast<uint8_t*>(renderable) -
-                                                       offsetof(sgPhysicalObjectLayout, m_pRenderableVtable));
-    if (self->m_pObject == 0) {
+/** lvlTable::Draw @ 0x822432A0 | size: 0x108. The net does not write to the depth buffer. */
+void lvlTable::Draw(int bucket) {
+    if (m_pObject == 0) {
         return;
     }
     if (bucket != kNetBucket) {
-        phGuestVCall<6, void, const phMat44*, uint32_t>(phGuestPtr(self->m_pObject), &self->m_base.m_matrix, bucket);
+        phGuestPtr<phDemoObject>(m_pObject)->DrawMatrix(&m_matrix, bucket);
         return;
     }
     constexpr int32_t kColors = 7;
     constexpr int32_t kColorsAndAlpha = 15;
     grcSetState(grcsColorWrite, kColors);
     grcSetState(grcsDepthWrite, 0);
-    phGuestVCall<41>(self);
+    DrawNet();
     grcSetState(grcsDepthWrite, 1);
     grcSetState(grcsColorWrite, kColorsAndAlpha);
 }
@@ -548,13 +536,13 @@ void lvlTable::DrawBucket(void* renderable, uint32_t bucket) {
 /** lvlTable::DrawNet @ 0x822433A8 | size: 0xF8 */
 void lvlTable::DrawNet() {
     if (!m_usesClothNet) {
-        phGuestVCall<6, void, const phMat44*, uint32_t>(phGuestPtr(m_pObject), &m_base.m_matrix, kNetBucket);
+        phGuestPtr<phDemoObject>(m_pObject)->DrawMatrix(&m_matrix, kNetBucket);
         return;
     }
     for (const int i : {1, 2, 0}) {
         if (m_pCloths[i] != 0) {
             phGuestPtr<rmcDrawable>(Cloth(i)->m_pDrawable)
-                ->Draw(reinterpret_cast<const rage::cmMatrix34&>(m_base.m_matrix), kNetBucket, 0, nullptr);
+                ->Draw(reinterpret_cast<const rage::cmMatrix34&>(m_matrix), kNetBucket, 0, nullptr);
         }
     }
 }

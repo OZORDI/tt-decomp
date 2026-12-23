@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "../data/xml_data_node.hpp"
+#include "scene/sg_node.hpp"
 #include "../match/pong_context.hpp"
 #include "inline_camera.hpp"
 
@@ -30,19 +30,17 @@ struct inlineMiniEmote {
  * It asks for a scene when something happens that has one. The scene waits in the second camera until its time has
  * come, then it moves into the first.
  */
-class pongInlineCinematics : public xmlDataNode, public pongMessageSink {
+class pongInlineCinematics : public sgNode, public pongMessageSink {
 public:
     pongInlineCinematics();                               // @ 0x82169560
     ~pongInlineCinematics() override;                     // [0]  @ 0x82169658; through pongMessageSink 0x8216BBE8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82169528
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x821694B0
-    /** Creates the object for the reader of game data. @ 0x821694C0 */
-    static xmlNode* CreateObject();
 
-    virtual void Create();                                // [23] @ 0x821696D8
-    virtual void Reset();                                 // [25] @ 0x821699A0
-    virtual void Update();                                // [27] @ 0x82169818
+    void Initialize() override;                           // [23] @ 0x821696D8
+    void Reset() override;                                // [25] @ 0x821699A0
+    void Update() override;                               // [27] @ 0x82169818
 
     void OnMessage(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82169A98
 

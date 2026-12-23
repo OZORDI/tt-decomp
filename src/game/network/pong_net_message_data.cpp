@@ -12,7 +12,6 @@
 using rage::netBitBuffer;
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-void netStream_ReadU64(void* output, void* client);        // @ 0x823CEA98 — older name of netClockTime::Read
 extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
 
 namespace {
@@ -177,9 +176,17 @@ void netClockTime::Add(float seconds) {
     }
 }
 
-/** netClockTime::Read @ 0x823CEA98 | size: 0x5C — body in net_io_stream_names.cpp */
+/**
+ * netClockTime::Read @ 0x823CEA98 | size: 0x5C
+ *
+ * Both values are stored even when the buffer runs out; the original then
+ * stores an uninitialised float, zero is used here.
+ */
 void netClockTime::Read(netBitBuffer& buffer) {
-    netStream_ReadU64(this, &buffer);
+    float fraction = 0.0f;
+    buffer.ReadS32(&m_seconds, 32);
+    buffer.ReadFloat(&fraction);
+    m_fraction = fraction;
 }
 
 void netClockTime::Write(netBitBuffer& buffer) const {

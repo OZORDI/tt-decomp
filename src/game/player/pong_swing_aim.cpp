@@ -5,7 +5,9 @@
 
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
+#include "game/ball/pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/data/gd_vibration_data.hpp"
 
 #include <cmath>
@@ -13,11 +15,10 @@
 using namespace pongGuest;
 
 extern void* g_pCharDataMgr;        // @ 0x8271A2E4  tuning values at +0x14
-extern void* g_phSimulatorPtr;      // @ 0x825F5BD0
 extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
-struct pongPhysCollider;
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, pongPhysCollider* collider);  // @ 0x8219FBD8
+namespace rage { struct phCollider; }
+void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider);  // @ 0x8219FBD8
 
 namespace {
 
@@ -132,10 +133,9 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
     Float_Approach(&m_unk0008, goalY, rate, timeStep);
 
     if (inPlayMode4) {
-        void* const level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);
-        const uint8_t* const states = ReadGuestPtr<uint8_t>(level, 0x1C);
-        if ((states[FieldAt<uint16_t>(ball, 0x08)] & 7) == 0) {
-            pongPhysCollider* const collider = GuestPtr<pongPhysCollider>(CallVirtual<uint32_t>(ReadGuestPtr<void>(g_phSimulatorPtr, 0x04), 4));
+        const uint16_t levelIndex = FieldAt<uint16_t>(ball, 0x08);
+        if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE) {
+            rage::phCollider* const collider = ActiveCollider(levelIndex);
             if (collider)
                 pongSwingTracker_CorrectServeTarget(this, collider);
         }
@@ -363,7 +363,7 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
     }
 
     // Which way is left depends on the camera, for a person.
-    const bool isTurned = FieldAt<uint8_t>(g_pMatchConfig, 5) != 0;
+    const bool isTurned = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05 != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
         m_targetOffset.x = __builtin_fmaf(left, kStep, __builtin_fmaf(-right, kStep, m_targetOffset.x));
@@ -409,7 +409,7 @@ void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3*
     if (!m_unk3BC || isOutside || m_unk3C8) {
         const float force = ClampToRange(strength, 0.25f, 1.0f);
         const float slowed = 1.015f - resistance;
-        if (m_unk3C8 && isOutside && IsDirectionOutward(direction))
+        if (m_unk3C8 && (!isOutside || IsDirectionOutward(direction)))
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
             Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);

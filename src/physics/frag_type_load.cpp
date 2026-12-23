@@ -178,8 +178,6 @@ namespace {
 
 const int kMaxParts = 0x100;  // groups or children
 const int kMaxBones = 0x800;
-const int kSetMass = 13;        // virtual slots of phArchetypeDamp
-const int kSetAngInertia = 14;
 const uint8_t kComposite = 9;  // phBoundLayout::m_type
 const float kMinInertiaShare = 0.001f;
 
@@ -408,8 +406,7 @@ void CreateBoundAndArchetype(fragTypeLayout* type) {
     }
     phBoundComposite_Allocate(composite, type->m_childCount, phGuestPtr<phMat44>(type->m_pChildMatrices));
 
-    void* archetype = phGuestPtr(phHeap_Allocate(sizeof(phArchetypeDamp)));
-    type->m_pArchetype = AddressOf(archetype != nullptr ? phArchetypeDamp::Construct(archetype) : nullptr);
+    type->m_pArchetype = AddressOf(new phArchetypeDamp);
     if (g_phBoundRefCounting != 0) {
         phGuestPtr<phArchetype>(type->m_pArchetype)->m_refCount++;
     }
@@ -632,7 +629,7 @@ void FinishBound(fragTypeLayout* type, float mass) {
     alignas(16) phVec4 inertia;
     phBoundComposite_SumInertia(&inertia, phGuestPtr(archetype->m_pBound), 0.0f, nullptr,
                                 phGuestPtr<const phVec4>(type->m_pPristineInertias));
-    phGuestVCall<kSetAngInertia>(archetype, &inertia);
+    archetype->SetAngInertia(&inertia.x);
 }
 
 /** Bound, archetype and skeletons for an object with groups. */
@@ -668,8 +665,7 @@ void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* group
 }
 
 uint32_t CreateSimpleArchetype(const fragDrawable* drawable) {
-    void* memory = rage_Alloc(sizeof(phArchetypeDamp));
-    phArchetypeDamp* archetype = memory != nullptr ? phArchetypeDamp::Construct(memory) : nullptr;
+    phArchetypeDamp* archetype = new phArchetypeDamp;
     if (g_phBoundRefCounting != 0) {
         archetype->m_refCount++;
     }
@@ -685,11 +681,11 @@ bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
         return false;
     }
     type->m_pArchetype = CreateSimpleArchetype(DrawableOf(child));
-    phGuestVCall<kSetMass>(phGuestPtr(type->m_pArchetype), child->m_pristineMass);
+    phGuestPtr<phArchetype>(type->m_pArchetype)->SetMass(child->m_pristineMass);
     if (child->m_pDamagedDrawable != 0) {
         type->m_pDamagedArchetype =
             CreateSimpleArchetype(phGuestPtr<const fragDrawable>(child->m_pDamagedDrawable));
-        phGuestVCall<kSetMass>(phGuestPtr(type->m_pDamagedArchetype), child->m_damagedMass);
+        phGuestPtr<phArchetype>(type->m_pDamagedArchetype)->SetMass(child->m_damagedMass);
     }
     return true;
 }

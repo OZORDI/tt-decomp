@@ -29,7 +29,7 @@ using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
-extern void*    g_activeBallNodePtr;               // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn
 extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
@@ -64,7 +64,7 @@ const char* const kLookNames[fxBallSpinDataMgr::kLookCount][3] = {    // @ 0x825
     {"spin_lines_c", "spin_tex_c", "spin_wisp_c"}};
 
 pongBallInstance* Ball() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 const gdBallPredictData* BallPrediction() {
@@ -368,7 +368,7 @@ void fxBallSpinTex::Draw(int bucket) {
 
     const pongBallInstance* const ball = Ball();
     const float ballRadius =
-        ball != nullptr ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08) : 0.0f;
+        ball != nullptr ? rage::phInst_GetBound(ball)->m_radiusAboutCentroid : 0.0f;
     m_orbitMatrices[frame][3] = m_frameMatrices[frame][3];
     cameraViewport* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
     const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);
@@ -382,7 +382,7 @@ void fxBallSpinTex::Draw(int bucket) {
     for (int i = 0; i < 4; ++i)
         color[i] = m_pData->m_colors[direction][i];
     const float power = pongShot_GetSpinPower(&spin, &velocity);
-    color[3] = power * power * static_cast<const gmBallNode*>(g_activeBallNodePtr)->m_fadeValue * m_spinAmount *
+    color[3] = power * power * g_activeBallNodePtr->m_fadeValue * m_spinAmount *
                color[3] * m_frameFade[frame];
     viewport->SetWorldMatrix(identity, identity);
 

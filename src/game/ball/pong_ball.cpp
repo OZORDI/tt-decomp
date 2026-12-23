@@ -106,7 +106,7 @@ void pongBallInstance::OnEnter() {
  *
  * The simulator asks this before it activates the instance. Returns null, which
  * refuses, unless the last three arguments are all zero. They come from the
- * caller of phSimulator_ActivateInst; the first is the context of the hit.
+ * caller of phSimulator::Activate; the first is the context of the hit.
  */
 pongBallInstance* pongBallInstance::PrepareForActivation(void* /*outCollider*/, uint32_t unk1,
                                                          uint32_t unk2, uint32_t unk3) {
@@ -185,9 +185,9 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
         g_hitVectorFlip.z - impact.m_normal.z,
         g_hitVectorFlip._pad - impact.m_normal._pad,
     };
-    const void* archetype = GuestPtr<void>(GuestPtr<pongPhysInst>(other)->m_pArchetype);
+    const rage::phArchetype* archetype = rage::phInst_GetArchetype(GuestPtr<void>(other));
     const pongBallCollision collision =
-        ClassifyCollision(FieldAt<uint32_t>(archetype, 0x10) & 0xD, part, &direction);
+        ClassifyCollision(archetype->m_typeFlags & 0xD, part, &direction);
 
     if (collision > BALL_HIT_NET && m_bAllowActivation)
         ActivateBall(impacts);
@@ -255,9 +255,8 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
 void pongBallInstance::HandleNetCollision() {
     vec3 velocity = { 0.0f, 0.0f, 0.0f, 0.0f };
     const float frameTime = g_cm_frameTime;
-    void* level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);
-    if (const pongPhysCollider* collider = ActiveCollider(level, m_levelIndex))
-        velocity = collider->m_velocity;
+    if (const rage::phCollider* collider = ActiveCollider(m_levelIndex))
+        velocity = AsVec3(collider->m_velocity);
     else
         CallVirtual(this, 4, &velocity);
 
@@ -286,13 +285,13 @@ void pongBallInstance::HandleNetCollision() {
  */
 void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     auto* const ball = reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50);
-    uint32_t& hitFlags = FieldAt<uint32_t>(GuestPtr<void>(ball->m_pArchetype), 0x14);
+    uint32_t& hitFlags = rage::phInst_GetArchetype(ball)->m_includeFlags;
     const auto isInactive = [ball] {
-        return (ReadGuestPtr<uint8_t>(GuestPtr<void>(g_pPhLevel), 0x1C)[ball->m_levelIndex] & 7) == 0;
+        return LevelState(ball->m_levelIndex) == rage::PH_LEVEL_ACTIVE;
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
-            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(ball->m_levelIndex);
+            rage::phSimulator_Current()->Deactivate(ball->m_levelIndex);
         hitFlags = flags;
     };
     switch (*message) {
@@ -336,7 +335,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     case 0x86B:
         if (FieldAt<uint8_t>(g_pShell, 0x242)) {
             if (!isInactive())
-                phSimulator_ActivateInst(g_phSimulatorPtr, ball->m_levelIndex, 0, 0, 0, 0);
+                rage::phSimulator_Current()->Activate(ball->m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;
         }
         break;
@@ -374,13 +373,12 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     if (Prediction().m_count <= 0)
         return;
 
-    if (LevelState(GuestPtr<void>(g_pPhLevel), m_levelIndex) != PH_STATE_ACTIVE)
-        phSimulator_ActivateInst(g_phSimulatorPtr, m_levelIndex, 0, 0, 0, 0);
+    if (LevelState(m_levelIndex) != rage::PH_LEVEL_ACTIVE)
+        rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
 
     // The original does not expect a null collider here.
-    void* level = ReadGuestPtr<void>(g_phSimulatorPtr, 0x04);
-    pongPhysCollider* collider = ActiveCollider(level, m_levelIndex);
-    collider->SyncWithInstance();
+    rage::phCollider* collider = ActiveCollider(m_levelIndex);
+    collider->TakeInstanceMotion();
 
     const vec3 position = m_position;
     const vec3& last    = CallVirtual<vec3*>(this, 2)[3];
@@ -390,7 +388,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         (position.z - last.z) * g_cm_frameRate,
         (position._pad - last._pad) * g_cm_frameRate,
     };
-    CallVirtual(collider, 40, &velocity);
+    collider->SetVelocity(reinterpret_cast<const phVec4*>(&velocity));
 
     if (impacts) {
         impacts->ReplaceWithCollider(collider, this);

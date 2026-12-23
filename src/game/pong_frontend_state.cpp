@@ -195,8 +195,6 @@ void pongFrontendState::onExitState(int nextState) {
 
 /** pongFrontendState::WaitForCharLoadToEnd @ 0x82310D00 | size: 0x1A4 */
 void pongFrontendState::WaitForCharLoadToEnd() {
-    typedef void (*ManagerMethod)(PlayerManagerView* manager);
-
     bool loading;
     do {
         loading = false;
@@ -209,8 +207,7 @@ void pongFrontendState::WaitForCharLoadToEnd() {
             }
         }
         if (loading) {
-            PlayerManagerView* const manager = GetPlayerManager();
-            reinterpret_cast<ManagerMethod>(manager->m_pVtable[32])(manager);
+            GetPlayerManager()->UpdateLoading();
             Sleep(kPollMilliseconds);
         }
     } while (loading);

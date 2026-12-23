@@ -30,7 +30,7 @@ extern uint8_t lbl_825D2CB8[];                           // @ 0x825D2CB8  type d
 extern uint8_t lbl_825D2CD4[];                           // @ 0x825D2CD4  type descriptor of pongBallInstance
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
-extern void* g_gameBallStatePtr;                         // @ 0x8271A2F4  points to a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr;            // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCutScenePlayer;                          // @ 0x8271A340
 extern void* g_pGlobalClock;                             // @ 0x8271A304  measures of the table, despite the name
 extern void* g_pInlineCinematics;                        // @ 0x82606424
@@ -149,7 +149,7 @@ pongAnnouncer& GetAnnouncer() {
 }
 
 BallView* GetBall() {
-    return *static_cast<BallView**>(g_gameBallStatePtr);
+    return *reinterpret_cast<BallView**>(g_gameBallStatePtr);
 }
 
 int32_t GetInlineCinematic() {
@@ -1246,7 +1246,7 @@ void audMsgSink::UpdateSceneCallouts() {
 
     if (manager.m_onlyVisiblePlayers && !m_hasPostPointCallout &&
         HasPassed(m_postPointCalloutDelay, g_audRealFrameTime)) {
-        int32_t player = manager.GetNearerVisiblePlayer();
+        int32_t player = pongAudioManager::GetNearerVisiblePlayer();
         if (player == -1) {
             rage_DebugLog("[audMsgSink::Update] Want fan callout in post point CS, but no player visible?!?");
             player = NextRandom() % 2;

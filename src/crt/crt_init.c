@@ -13,6 +13,7 @@
 #include <limits.h>
 #include <pthread.h>
 #include <stdlib.h>
+#include "platform/host_heap.h"
 
 /* ── Lock table ────────────────────────────────────────────────────────────
  * The original has 36 critical sections in a table at 0x825B0F70 (8 bytes per
@@ -106,7 +107,7 @@ void _crt_tls_callback(int isStarting)
  */
 void _crt_fiber_destroy(void* threadData)
 {
-    free(threadData);
+    hostHeap_Free(threadData);
 }
 
 /* ── Memory ────────────────────────────────────────────────────────────── */
@@ -121,15 +122,15 @@ int _heap_init_impl(void)
 void* _calloc_crt(size_t count, size_t size)
 {
     if (count == 0 || size == 0) {
-        return calloc(1, 1);
+        return hostHeap_AllocateZeroed(1, 0);
     }
-    return calloc(count, size);
+    return hostHeap_AllocateZeroed(count * size, 0);
 }
 
 /** _realloc_crt @ 0x82433650 - the CRT's realloc. */
 void* _realloc_crt(void* block, size_t newSize)
 {
-    return realloc(block, newSize);
+    return hostHeap_Reallocate(block, newSize);
 }
 
 /* ── Strings ───────────────────────────────────────────────────────────── */

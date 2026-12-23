@@ -24,6 +24,7 @@
 
 using namespace pongGuest;
 
+class gdBallFudgeMgr;
 extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
 extern float    g_phDefaultDensity;        // @ 0x825C4890  0.3
 extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
@@ -32,7 +33,7 @@ extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
 extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
 extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
 extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
-extern uint32_t g_ballTuning;              // @ 0x8271A300  guest address, see SearchRange
+extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300  see SearchRange
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
@@ -51,11 +52,11 @@ float    g_inputScoreLimit = 2.7f;         // @ 0x825C9CBC
 
 extern "C" void pongPlayer_8B90_fw(pongPlayer* self, void* srcTransform,
                                    vec3* outLower, vec3* outUpper);         // @ 0x820D8B90
-extern "C" void pongPlayer_C070_wrh(vec3* dst, const void* srcMatrix);      // @ 0x820DC070
-extern "C" bool pongPlayer_8740_wrh(const vec3* pos, const vec3* boundMin,
+extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix);      // @ 0x820DC070
+extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta);  // @ 0x820E8740
-extern "C" bool pongPlayer_8E28_2h(const vec3* pos);                        // @ 0x820E8E28
-extern bool pongPlayer_9420_wrh(void* unused, void* outSnapshot);           // @ 0x820D9420
+extern "C" bool IsInsideCourtBox(const vec3* pos);                        // @ 0x820E8E28
+extern bool pongBall_GetSample(void* unused, void* outSnapshot);           // @ 0x820D9420
 extern void Matrix_FromObjectPosition(struct phMat44* matrix, const void* object);  // @ 0x820D9730
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);          // @ 0x820C3F98
 extern void Matrix_PostMultiply(void* matrix, void* transform);             // @ 0x820C3AD8
@@ -102,7 +103,7 @@ struct SearchRange {
 };
 const SearchRange& RangeOfZone(int32_t hitZone) {
     const int32_t zone = hitZone < 0 ? 0 : hitZone > HIT_ZONE_LAST ? HIT_ZONE_LAST : hitZone;
-    return *GuestPtr<SearchRange>(GuestPtr<uint32_t>(g_ballTuning)[zone + 5]);
+    return *GuestPtr<SearchRange>(reinterpret_cast<uint32_t*>(g_ballTuning)[zone + 5]);
 }
 
 bool LeavesRange(float value, float lower, float upper) {
@@ -453,7 +454,7 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
 
     for (int32_t i = last; i >= first; --i) {
         vec3 outside = {};
-        if (pongPlayer_8740_wrh(&m_positions[i], lower, upper, &outside)) {
+        if (GetWayIntoBox(&m_positions[i], lower, upper, &outside)) {
             if (*outLast < 0)
                 *outLast = i;
             *outFirst = i;
@@ -539,7 +540,7 @@ pongLerpEntry* BallPath_FindNearestDepth(gdBallPredictData* ball, float depth) {
 /**
  * TableBox_Update @ 0x820E8CD8 | size: 0x150 (was phBoundCapsule_8CD8_fw)
  *
- * Moves the boxes around the table that pongPlayer_8E28_2h tests into the
+ * Moves the boxes around the table that IsInsideCourtBox tests into the
  * space of a creature at `position`.
  */
 void TableBox_Update(const vec3* position) {
@@ -548,7 +549,7 @@ void TableBox_Update(const vec3* position) {
         Vector_RotateY(&origin.x, kPi);
 
     const float halfLength = TableDims()->m_extentZ * 0.5f;
-    const void* net = GuestPtr<void>(*GuestPtr<uint32_t>(g_gameBallStatePtr));
+    const void* net = *g_gameBallStatePtr;
     const float netHeight = net
         ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(net, 0x04), 0x0C), 0x08) : 0.0f;
 
@@ -590,7 +591,7 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
         const pcrSwingBlend* blend = m_blends.m_data[i];
         if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
             continue;
-        if (avoidTable && pongPlayer_8E28_2h(&blend->m_contactPoint))
+        if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
             continue;
         const float distance = DistanceSquared(*point, blend->m_contactPoint);
         if (nearest < 0 || distance < nearestDistance) {
@@ -616,7 +617,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
         const pcrSwingBlend* blend = m_blends.m_data[i];
         if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
             continue;
-        if (avoidTable && pongPlayer_8E28_2h(&blend->m_contactPoint))
+        if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
             continue;
 
         const vec3& contact = blend->m_contactPoint;
@@ -853,7 +854,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
     candidate.Construct();
     const int count = BallPath()->m_queue.m_ring.m_count > 1
         ? CollectSamples(set, samples, kMaxSamples)
-        : pongPlayer_9420_wrh(this, samples);
+        : pongBall_GetSample(this, samples);
     const float bounceTime = BallPath_TimeOfFirstBounced();
 
     const SearchRange* range = nullptr;
@@ -996,7 +997,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
 
     if (pongPlayer_IsLocoStateReady(&m_plan)) {
         alignas(16) vec3 contact[4];
-        pongPlayer_C070_wrh(contact, &m_plan);
+        SwingPlan_GetContactMatrix(contact, &m_plan);
         if (m_targetPosition.z < 0.0f) {
             ph_BuildRotationMatrixY(toCreature, kPi);
             toCreature[3] = {};

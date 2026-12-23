@@ -29,10 +29,11 @@
 #include "ui/portraits.hpp"
 #include "xam/xapi.h"
 
+struct gmBallNode;
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;         // @ 0x82606570
 extern pongCutSceneManager* g_pCutSceneManager; // @ 0x8271A824
 
 static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
@@ -266,7 +267,7 @@ void pongLoadingContext::LoadLevel() {
             BindTextures(player->m_pUnk30->m_pDrawable);
         }
     }
-    BindTextures(reinterpret_cast<BallView*>(static_cast<uintptr_t>(g_activeBallNodePtr))->m_pModel->m_pDrawable);
+    BindTextures(reinterpret_cast<BallView*>(g_activeBallNodePtr)->m_pModel->m_pDrawable);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

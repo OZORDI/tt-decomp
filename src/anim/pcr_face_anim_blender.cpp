@@ -80,12 +80,6 @@ int PlayerTargets(int32_t playerIndex) {
     return ((1u << (playerIndex & 0x3F)) & 0xFF) | 0x40;
 }
 
-void DeleteObject(void* object) {
-    if (object) {
-        CallVirtual<void*>(object, 0, 1);
-    }
-}
-
 void FreeClips(const FaceClipMap& map) {
     for (FaceClipMap::Iterator it(map); !it.IsAtEnd(); it.Next()) {
         if (ClipPlayer* clip = it->m_value) {
@@ -116,7 +110,7 @@ pcrFaceAnimBlender* pcrFaceAnimBlender::Destroy(int flags) {
     return this;
 }
 
-/** Restores the clip of a list or map after loading. @ 0x820C2BA0 */
+/** Restores the clip of a list or map after loading. @ 0x820C2BA0, and a jump to it @ 0x820C0C48 */
 static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     rage::Relocate(clip, map);
     if (clip) {

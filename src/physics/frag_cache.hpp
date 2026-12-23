@@ -270,7 +270,7 @@ struct fragCacheEntry {
     void SetSelfCollision();                                                    // @ 0x8212A558
     void StartContinuousEvents();                                               // @ 0x8212AAF0
 };
-static_assert(sizeof(fragCacheEntry) == 0x210, "fragCacheEntry");
+static_assert(sizeof(void*) != 4 || sizeof(fragCacheEntry) == 0x210, "fragCacheEntry");
 
 /** Counts per key; each slot has a list. */
 struct fragCacheMap {

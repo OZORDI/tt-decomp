@@ -134,22 +134,3 @@ int netStream_ReadStringRaw(void* client, void* output, int byteCount) {
 void netStream_ReadBlock(void* client, void* output, int16_t byteCount) {
     Buffer(client).ReadBytes(output, byteCount);
 }
-
-/**
- * netStream_ReadU64 @ 0x823CEA98 | size: 0x5C
- *
- * Despite the name, the eight bytes are a signed 32-bit value followed by a
- * float. They are stored even when the buffer runs out; the original then
- * stores an uninitialised float, zero is used here.
- */
-void netStream_ReadU64(void* output, void* client) {
-    struct IntFloatPair {
-        int32_t m_integer;  // +0x00
-        float m_float;      // +0x04
-    };
-    auto* pair = static_cast<IntFloatPair*>(output);
-    float value = 0.0f;
-    Buffer(client).ReadS32(&pair->m_integer, 32);
-    Buffer(client).ReadFloat(&value);
-    pair->m_float = value;
-}

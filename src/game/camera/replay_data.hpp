@@ -22,7 +22,10 @@ struct replaySpeedEnvelope {
     float m_decayRate = 2.0f;       // +0x0C
     float m_holdTime = 1.0f;        // +0x10
     float m_releaseRate = 2.0f;     // +0x14
-    float m_overshoot = 1.5f;       // +0x18
+    float m_overshoot = 1.5f;       // +0x18  the peak as a multiple of m_level
+
+    /** The value now, or 0 when it is off or over. Expanded inline in the original. */
+    float Evaluate() const;
 };
 
 /** Where a player was at one time, and in which frame of which animation. */
@@ -145,6 +148,8 @@ public:
     void RecordCrowdSample(int32_t index, const replayCrowdSample* pSample);
     /** Adds the animation of the judge at this moment. @ 0x821CD380 */
     void RecordJudgeSample(const void* pClip, float clipTime);
+    /** Adds a point of the path of the ball; the oldest is dropped if there is no room. @ 0x821CD0F8 */
+    void RecordBallPoint(const pongLerpPoint* pPoint);
     /** Adds a motion of the net; the oldest is dropped if there is no room. @ 0x821CD248 */
     void RecordNetSample(const pongLerpWords* pSample);
     /** Drops the samples of the ball after a time. @ 0x821CD168 */

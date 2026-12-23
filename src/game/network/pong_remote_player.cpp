@@ -8,6 +8,7 @@
 #include <cmath>
 #include <iterator>
 
+#include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
@@ -19,7 +20,6 @@
 #include "physics/ph_level.hpp"
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
-extern void* g_pPhLevel;                  // @ 0x826065E4  the physics level
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 extern "C" const float g_identityMatrix[16];      // @ 0x825CB800
 
@@ -47,8 +47,8 @@ bool IsIdleInput(pongPlayer* player) {
     return player->m_pOpponent->m_swingInputResult == 2;
 }
 
-pongSwingData* GetSwingData(pongPlayer* player) {
-    return player->m_pOpponent->m_pPlayerState->m_pSwingData;
+pongLocomotionController* GetLocomotion(pongPlayer* player) {
+    return player->m_pOpponent->m_pPlayerState->m_pLocomotion;
 }
 
 bool HasSameSign(float a, float b) {
@@ -234,7 +234,7 @@ void pongRemotePlayer::Update() {
     if (playMode != 7 && playMode != 3 && m_move.m_hasTarget) {
         const vec3& position = InstancePosition(m_pPlayer);
         const bool isReached = m_move.Update(position, !IsPreparingServe());
-        if (isReached && GetSwingData(m_pPlayer)->m_unk024 == 0) {
+        if (isReached && GetLocomotion(m_pPlayer)->m_action == 0) {
             EndMove();
         }
     }
@@ -356,7 +356,7 @@ void pongRemotePlayer::JumpToTarget() {
     const float distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
     if (std::fabs(distance) < pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr) {
         InstancePosition(m_pPlayer) = m_move.m_target;
-        static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateLocation(
+        rage::phLevel_Current()->UpdateLocation(
             pongnet::GetCreature(m_pPlayer)->m_instance->m_levelIndex);
     } else {
         pongCreature_MoveTo(m_pPlayer->m_pOpponent, &m_move.m_target);

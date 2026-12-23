@@ -259,21 +259,6 @@ struct pongReplayFudge {
 };
 static_assert(sizeof(pongReplayFudge) == 0x80, "pongReplayFudge size");
 
-/** Beginning of the replay manager (@ 0x8271A2EC). */
-struct pongReplayBuffers {
-    static constexpr int kMaxFudges = 128;
-
-    uint8_t           _pad00[0x10];
-    pongReplayFudge   m_fudges[kMaxFudges];  // +0x0010
-    int32_t           m_fudgeCount;          // +0x4010
-    uint8_t           _pad4014[0xC];         // +0x4014
-    pongLerpPointRing m_ballPoints;          // +0x4020
-};
-static_assert(offsetof(pongReplayBuffers, m_ballPoints) == 0x4020, "pongReplayBuffers layout");
-
-/** Records a point of the ball's path, dropping the oldest when full. @ 0x821CD0F8 */
-void pongReplay_RecordBallPoint(pongReplayBuffers* replay, const pongLerpPoint* point);
-
 /** Moves the path so that it meets `position` at the sample `index`. @ 0x82288C68 */
 void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32_t index, int32_t queue);
 /** Stretches the times so that the sample `index` comes when `contact` does. @ 0x82289110 */
