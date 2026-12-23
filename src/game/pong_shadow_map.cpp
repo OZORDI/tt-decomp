@@ -143,6 +143,12 @@ pongShadowLevel::pongShadowLevel() : m_casterCount(0), m_boundsCount(0), m_blur(
     std::memcpy(m_name, "uninitilized", sizeof("uninitilized"));
     for (pongShadowCaster& caster : m_casters) {
         caster.m_bEnabled = true;
+        cmVec4* const pAxes = caster.m_camera.m_aRows;
+        for (int i = 0; i < 3; ++i) {
+            pAxes[i].x = i == 0 ? 1.0f : 0.0f;
+            pAxes[i].y = i == 1 ? 1.0f : 0.0f;
+            pAxes[i].z = i == 2 ? 1.0f : 0.0f;
+        }
         caster.m_camera.m_aRows[3] = {3.15f, 2.7f, -1.287f, 0.0f};
         caster.m_color = {1.0f, 0.803f, 0.739f, 0.9788f};
         caster.m_nearClip = 8.5f;
