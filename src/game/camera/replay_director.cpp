@@ -25,7 +25,6 @@ extern void*    g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 
-void* rage_DynamicCast(void* pObject, int offset, void* pFromType, void* pToType, int isReference);  // @ 0x82430978 (was rlEvent_Init)  dynamic_cast
 int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00

@@ -37,7 +37,6 @@ extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 extern void* g_pIntensityMgr;    // @ 0x8271A308
-extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 namespace rage {
 struct cmVec4;

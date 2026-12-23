@@ -10,6 +10,7 @@
 #include "ph_field_access.hpp"
 #include "ph_demo_world.hpp"
 #include "ph_update_object.hpp"
+#include "game/pong_drawable.hpp"
 #include "rage/data/at_string_map.hpp"
 
 #include <string.h>
@@ -346,7 +347,7 @@ extern "C" void* CreatePhysicsInstance(void* world, rage::phInst* instance, void
     object->m_pDrawable = 0;
     object->Load(asset);
 
-    void* bound = PointerAt(phGuestPtr<void>(object->m_pDrawable), 0xD4);
+    void* bound = phGuestPtr<pongDrawable>(object->m_pDrawable)->m_pBound;
     rage::phArchetypeMgr* manager = g_phArchetypeMgr;
     char name[rage::kNameBufferSize];
     rage::MakeUniqueName(manager, asset, name);

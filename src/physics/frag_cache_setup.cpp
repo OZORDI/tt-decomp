@@ -23,8 +23,6 @@ extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
-void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                       int isReference);                          // @ 0x82430978  __RTDynamicCast
 void  phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices);  // @ 0x8228DF50
 struct AnimSkeleton;
 struct AnimSkeletonData;

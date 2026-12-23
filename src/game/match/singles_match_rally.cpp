@@ -466,7 +466,7 @@ void gmLogicSinglesMatch::stateRallyBase::TryDeclarePoint(const pongMessage* mes
     if (NeedsBallOnOwnSide(message, isFirstPlayer)) {
         // Player 0 is the one of this machine; the other one declares what happens on his side.
         const float playerZ = g_pGameData->m_pPlayerMatrices[0]->m_aRows[3].z;
-        const float ballZ = GetBall()->m_position.z;
+        const float ballZ = GetBall()->Position().z;
         if (!((playerZ < 0.0f && ballZ < 0.0f) || (playerZ > 0.0f && ballZ > 0.0f))) {
             return;
         }

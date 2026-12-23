@@ -123,9 +123,7 @@ lvlLevel::~lvlLevel() {
     if (m_pPieces != nullptr) {
         for (int i = 0; i < m_pieceCount; ++i) {
             // The piece deletes the object again.
-            if (void* const object = phGuestPtr(m_pPieces[i]->m_pObject)) {
-                phGuestVCall<2, void, uint32_t>(object, 1);
-            }
+            delete phGuestPtr<phDemoObject>(m_pPieces[i]->m_pObject);
             delete m_pPieces[i];
         }
     }

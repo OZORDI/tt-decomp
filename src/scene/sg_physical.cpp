@@ -15,6 +15,7 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
@@ -259,12 +260,12 @@ void sgPhysicalObject::Draw() {
 
     uint8_t byteResult = 0;
     float floatResult  = 0.0f;
-    const uint32_t viewport = AddressOf(static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport);
-    if (phGuestVCall<9, int, uint32_t, uint32_t, uint8_t*, float*>(
-            phGuestPtr(object->m_pDrawable), GetDrawMatrix(object), viewport, &byteResult, &floatResult) != 0) {
+    const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
+    const auto& matrix = *phGuestPtr<const rage::cmMatrix34>(GetDrawMatrix(object));
+    if (phGuestPtr<rmcDrawable>(object->m_pDrawable)->IsVisible(matrix, *viewport, byteResult, &floatResult) != 0) {
         m_sortKey = floatResult;
         m_unk08   = byteResult;
-        const uint32_t bucketMask = phGuestVCall<10, uint32_t>(phGuestPtr(ObjectOf(*this)->m_pDrawable));
+        const uint32_t bucketMask = phGuestPtr<rmcDrawable>(ObjectOf(*this)->m_pDrawable)->GetBucketMask(byteResult);
         pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this), bucketMask);
     } else if (!m_isFixed) {
         OnAdded();

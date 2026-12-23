@@ -28,14 +28,8 @@ extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
 
 namespace {
 
-const uint32_t kDrawableSize = 0x120;
+static_assert(sizeof(void*) != 4 || sizeof(pongDrawable) == 0x120);
 const int kTokenSize = 0x100;
-
-void DeleteObject(uint32_t object) {
-    if (object != 0) {
-        phGuestVCall<0>(phGuestPtr<void>(object), 1);
-    }
-}
 
 /** Writes the rotation of an identity matrix (not its w lanes) and a zero translation. */
 void SetIdentity(phMat44& matrix) {
@@ -124,8 +118,8 @@ phDemoObject::phDemoObject() {
 
 /** phDemoObject::~phDemoObject (rage_CFA0) @ 0x8227CFA0 | size: 0x9C */
 phDemoObject::~phDemoObject() {
-    DeleteObject(m_pDrawable);
-    DeleteObject(m_pTextureDictionary);
+    delete phGuestPtr<pongDrawable>(m_pDrawable);
+    delete phGuestPtr<grcTextureDictionary>(m_pTextureDictionary);
     delete phGuestPtr<rage::phInst>(m_pInstance);
     rage_free(phGuestPtr<void>(m_pFrameMatrices));
 }
@@ -155,7 +149,7 @@ void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
  * current while the drawable loads. A drawable that fails to load is deleted.
  */
 void phDemoObject::Load(const char* assetFolder) {
-    void* drawable = phGuestPtr(phHeap_Allocate(kDrawableSize));
+    void* drawable = phGuestPtr(phHeap_Allocate(sizeof(pongDrawable)));
     m_pDrawable = drawable != nullptr ? AddressOf(new (drawable) pongDrawable) : 0;
     nop_8240E6D0("\nloading phDemoObject: %s", assetFolder);
 
@@ -173,8 +167,8 @@ void phDemoObject::Load(const char* assetFolder) {
         previousDictionary = SwapCurrentDictionary(dictionary);
     }
 
-    if (!phGuestVCall<3, bool>(phGuestPtr<void>(m_pDrawable), "entity", 0, 1)) {
-        DeleteObject(m_pDrawable);
+    if (!phGuestPtr<pongDrawable>(m_pDrawable)->Load("entity", nullptr, true)) {
+        delete phGuestPtr<pongDrawable>(m_pDrawable);
         m_pDrawable = 0;
     }
 
