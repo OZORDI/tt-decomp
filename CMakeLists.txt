@@ -426,6 +426,7 @@ set(SOURCES
     src/physics/ph_bound_otgrid.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_bound_quadtree.cpp
+    src/physics/ph_inst_motion.cpp
     src/physics/ph_instances.cpp
     src/physics/ph_joint.cpp
     src/physics/ph_joint_1dof.cpp
