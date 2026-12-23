@@ -124,34 +124,34 @@ void cmRemap<N>::EvaluateFloat(float* pOut) {
 
 // ── Instantiations ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-template class cmCond<2>;
-template class cmCond<3>;
-template class cmCond<4>;
-template class cmCond<5>;
-template class cmCond<6>;
+template class cmCond<2>;               // 0x8226CCD8 to 0x8226CF1F
+template class cmCond<3>;               // 0x8226CF20 to 0x8226D167
+template class cmCond<4>;               // 0x8226D168 to 0x8226D3AF
+template class cmCond<5>;               // 0x8226D3B0 to 0x8226D5F7
+template class cmCond<6>;               // 0x8226D5F8 to 0x8226D83F
 
-template class cmLookup<2>;
-template class cmLookup<3>;
-template class cmLookup<4>;
-template class cmLookup<5>;
-template class cmLookup<6>;
+template class cmLookup<2>;             // 0x8226D880 to 0x8226DBB7
+template class cmLookup<3>;             // 0x8226DBB8 to 0x8226DEEF
+template class cmLookup<4>;             // 0x8226DEF0 to 0x8226E227
+template class cmLookup<5>;             // 0x8226E228 to 0x8226E55F
+template class cmLookup<6>;             // 0x8226E560 to 0x8226E897
 
-template class cmSwitch<2>;
-template class cmSwitch<3>;
-template class cmSwitch<4>;
-template class cmSwitch<5>;
-template class cmSwitch<6>;
+template class cmSwitch<2>;             // 0x8226E898 to 0x8226EB07
+template class cmSwitch<3>;             // 0x8226EB08 to 0x8226ED77
+template class cmSwitch<4>;             // 0x8226ED78 to 0x8226EFE7
+template class cmSwitch<5>;             // 0x8226EFE8 to 0x8226F257
+template class cmSwitch<6>;             // 0x8226F258 to 0x8226F4C7
 
-template class cmLinearRemap<2>;
-template class cmLinearRemap<3>;
-template class cmLinearRemap<4>;
-template class cmLinearRemap<5>;
-template class cmLinearRemap<6>;
+template class cmLinearRemap<2>;        // 0x8226F4C8 to 0x8226F6FF
+template class cmLinearRemap<3>;        // 0x8226F700 to 0x8226F937
+template class cmLinearRemap<4>;        // 0x8226F938 to 0x8226FB6F
+template class cmLinearRemap<5>;        // 0x8226FB70 to 0x8226FDA7
+template class cmLinearRemap<6>;        // 0x8226FDA8 to 0x8226FFDF
 
-template class cmSmoothRemap<2>;
-template class cmSmoothRemap<3>;
-template class cmSmoothRemap<4>;
-template class cmSmoothRemap<5>;
-template class cmSmoothRemap<6>;
+template class cmSmoothRemap<2>;        // 0x8226FFE0 to 0x8227022F
+template class cmSmoothRemap<3>;        // 0x82270230 to 0x8227047F
+template class cmSmoothRemap<4>;        // 0x82270480 to 0x822706CF
+template class cmSmoothRemap<5>;        // 0x822706D0 to 0x8227091F
+template class cmSmoothRemap<6>;        // 0x82270920 to 0x82270B6F
 
 }  // namespace rage
