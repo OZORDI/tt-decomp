@@ -18,7 +18,7 @@ const char* g_grmBucketNames[kGrmBucketNameCount] = {};
 /** grmFindOrLoadTemplate @ 0x820F0468 | size: 0x110 */
 int32_t grmFindOrLoadTemplate(const char* pName) {
     for (int32_t slot = 0; slot < kGrmTemplateCount; ++slot) {
-        if (g_grmTemplates[slot] != nullptr && _stricmp(g_grmTemplates[slot]->m_pName, pName) == 0) {
+        if (g_grmTemplates[slot] != nullptr && _stricmp(g_grmTemplates[slot]->m_name.m_pText, pName) == 0) {
             return slot;
         }
     }

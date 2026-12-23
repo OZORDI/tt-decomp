@@ -8,6 +8,8 @@
 
 #include "graphics/grc_device.hpp"
 
+struct grcResourceMap;
+
 /** Flexible vertex format: which channels a vertex has, and how each is stored. 20 bytes. */
 struct grcFvf {
     enum Channel {
@@ -26,18 +28,25 @@ struct grcFvf {
     /** Instead of a grcDataFormat: the usual one of a channel. */
     enum { kDefaultFormat = 8 };
 
-    uint32_t m_channels = 0;    // +0x00  bit n = channel n
-    uint16_t m_formats[6] = {}; // +0x04  3 bits for each channel, a grcDataFormat
-    uint8_t  m_stride = 0;      // +0x10  bytes of a vertex
-    uint8_t  m_flags = 0;       // +0x11  1 = the position is already transformed
-    bool     m_bAligned = false;  // +0x12  round vertices up to 16 bytes
-    uint8_t  m_unk13 = 0;       // +0x13
+    uint32_t m_channels;        // +0x00  bit n = channel n
+    uint16_t m_formats[6];      // +0x04  3 bits for each channel, a grcDataFormat
+    uint8_t  m_stride;          // +0x10  bytes of a vertex
+    uint8_t  m_flags;           // +0x11  1 = the position is already transformed
+    bool     m_bAligned;        // +0x12  round vertices up to 16 bytes
+    uint8_t  m_unk13;           // +0x13
+
+    grcFvf() : m_channels(0), m_formats(), m_stride(0), m_flags(0), m_bAligned(false), m_unk13(0) {}
+    /** For an object that a resource file already filled in. */
+    explicit grcFvf(const grcResourceMap&) {}
 
     bool Has(int channel) const { return (m_channels & (1u << channel)) == (1u << channel); }
     /** @ 0x820F39E0 */
     int GetFormat(int channel) const;
     /** Bytes of a channel; 0 if the vertices do not have it. @ 0x820F3A40 */
     int GetSize(int channel) const;
+
+    /** Writes what differs between formats, without zeros, as text. Returns the length. @ 0x82158240 */
+    int WriteName(char* pName) const;
 
     /** @ 0x82158150 */
     grcFvf* SetFormat(int channel, uint32_t format);

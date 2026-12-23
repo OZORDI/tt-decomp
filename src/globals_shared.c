@@ -145,7 +145,9 @@ void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
-int32_t g_pongMenuPendingState = 3;  // @ 0x825C9A6C
+int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
+TT_SAME_OBJECT(g_pongMenuPendingState, g_grmMemExportFrameCount);  // no menu code of the game reads this address
+TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
@@ -418,3 +420,10 @@ const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
+
+// ============================================================================
+// Models.
+// ============================================================================
+
+void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
+TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);

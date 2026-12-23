@@ -61,3 +61,13 @@ void grcFvf::SetPosition(bool isUsed, uint32_t format) {
 void grcFvf::SetTangent(int index, bool isUsed, uint32_t format) {
     SetChannel(kTangent0 + index, isUsed, format == kDefaultFormat ? grcdsFloat3 : format);
 }
+
+/** grcFvf::WriteName @ 0x82158240 | size: 0xF4 - the channels and their formats; the stride follows from them */
+int grcFvf::WriteName(char* pName) const {
+    static const int kLength = sizeof(m_channels) + sizeof(m_formats);
+    const char* const pBytes = reinterpret_cast<const char*>(this);
+    for (int i = 0; i < kLength; ++i) {
+        pName[i] = pBytes[i] != 0 ? pBytes[i] : '\xFF';
+    }
+    return kLength;
+}

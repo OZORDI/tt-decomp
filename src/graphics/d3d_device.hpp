@@ -70,10 +70,13 @@ struct D3DDevice {
     uint32_t           m_commandWrite;           // +0x000  address of the next command
     uint32_t           m_unk04[2];
     uint32_t           m_refCount;               // +0x00C
-    uint32_t           m_unk10[(0x60 - 0x10) / 4];
+    uint64_t           m_dirtyVertexConstants;   // +0x010  one bit for 4 registers, the first ones in the highest
+    uint32_t           m_unk18[(0x60 - 0x18) / 4];
     RenderStateSetter  m_aSetRenderState[97];    // +0x060
     SamplerStateSetter m_aSetSamplerState[20];   // +0x1E4
-    uint32_t           m_unk234[(0x2888 - 0x234) / 4];
+    uint32_t           m_unk234[(0x780 - 0x234) / 4];
+    float              m_vertexConstants[256][4];  // +0x780
+    uint32_t           m_unk1780[(0x2888 - 0x1780) / 4];
     uint32_t           m_ownerThreadId;          // +0x2888
     uint32_t           m_unk288C[4];
     uint32_t           m_currentFence;           // +0x289C
@@ -305,6 +308,14 @@ void     D3DDevice_SetTexture(D3DDevice* pDevice, uint32_t sampler, D3DResource*
 void     D3DDevice_Resolve(D3DDevice* pDevice, uint32_t flags, const void* pSourceRect, D3DResource* pTexture,
                            const void* pDestPoint, uint32_t level, uint32_t face, const float* pClearColor,
                            float clearZ, uint32_t clearStencil, const void* pParameters);  // @ 0x8235DD08
+void     D3DDevice_SetIndices(D3DDevice* pDevice, D3DBuffer* pIndices);                    // @ 0x82356210
+void     D3DDevice_SetStreamSource(D3DDevice* pDevice, uint32_t stream, D3DBuffer* pVertices, uint32_t offset,
+                                   uint32_t stride);                                       // @ 0x82356118
+void     D3DDevice_DrawIndexedVertices(D3DDevice* pDevice, uint32_t primitiveType, int32_t baseVertex,
+                                       uint32_t firstIndex, uint32_t indexCount);          // @ 0x82357B30
+/** Until EndExport, vertex shaders may write to the buffer. */
+void     D3DDevice_BeginExport(D3DDevice* pDevice, uint32_t flags, D3DBuffer* pBuffer);    // @ 0x82353268
+void     D3DDevice_EndExport(D3DDevice* pDevice, uint32_t flags, D3DBuffer* pBuffer);      // @ 0x823533C8
 /** Reserves room in the command buffer for vertices; null if there is none. */
 void*    D3DDevice_BeginVertices(D3DDevice* pDevice, uint32_t primitiveType, uint32_t count, uint32_t stride);  // @ 0x82357630
 void     D3DDevice_SetVertexDeclaration(D3DDevice* pDevice, D3DVertexDeclaration* pDeclaration);  // @ 0x82357400

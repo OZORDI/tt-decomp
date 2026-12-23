@@ -101,6 +101,10 @@ set(SOURCES
     src/rage/grmodel/grm_shader_preset.cpp
     src/rage/grmodel/grm_shader_factory.cpp
     src/rage/grmodel/grm_shader_group.cpp
+    src/rage/grmodel/grm_geometry.cpp
+    src/rage/grmodel/grm_model.cpp
+    src/rage/grmodel/grm_setup.cpp
+    src/rage/mesh/msh_mesh.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/rage_xml.cpp
     src/rage/data/at_types.cpp
