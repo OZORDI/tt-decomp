@@ -56,7 +56,6 @@
 #include "game/debug_strings.hpp"            // debug / console-var cvars
 #include "game/pong_strings.hpp"             // misc gameplay (pongMover, drills, …)
 #include "game/gd_data_strings.hpp"          // gdRivalryData / gdTier / gdLadder*
-#include "game/gd_cutscene_strings.hpp"      // gdCS* cutscene PostLoadProperties msgs
 #include "game/match/match_rtti_strings.hpp" // gmLogicSinglesMatch RTTI + logs
 
 // ────────────────────────────────────────────────────────────────────────────

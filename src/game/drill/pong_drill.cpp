@@ -24,7 +24,7 @@ const int kMaxRating = 5;
 
 }  // namespace
 
-/** game_CB88 @ 0x8210CB88 | size: 0x48 */
+/** RoundToInt @ 0x8210CB88 | size: 0x48 */
 int RoundToInt(float value) {
     return static_cast<int>(value < 0.0f ? value - 0.5f : value + 0.5f);
 }

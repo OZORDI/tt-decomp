@@ -247,7 +247,6 @@ set(SOURCES
     src/game/char_view/char_view_camera.cpp
     src/game/char_view/char_view_data.cpp
     src/game/char_view/hud_char_view.cpp
-    src/game/cutscene/gd_cutscene_strings.cpp
     src/game/cutscene/pong_cutscene.cpp
     src/game/cutscene/gd_cutscene.cpp
     src/game/cutscene/gd_cutscene_anims.cpp
