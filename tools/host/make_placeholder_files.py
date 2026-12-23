@@ -78,8 +78,8 @@ TEXTS = {
     # Some effects are only found because they are in this list.
     "tune/shaders/lib/preload.list": "".join(name + ".fx\n" for name in EFFECTS if name != "rage_im"),
     "level/levels.xml": "<gdLevelDataRoot>\n" + "".join(
-        '  <gdLevelData LevelName="%s" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />\n' %
-        name for name in LEVELS) + "</gdLevelDataRoot>\n",
+        '  <gdLevelData LevelName="%s" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder"%s />\n' %
+        (name, ' IsSelectable="true"' if name.startswith("placeholder") else "") for name in LEVELS) + "</gdLevelDataRoot>\n",
     # No tiers. The code takes the first element for this class without a check.
     "tune/tourney/ladder_common_data.xml": "<gdLadderCommonData>\n</gdLadderCommonData>\n",
     # The code needs one element of these classes. They have no attributes, so their values are those of the code.
@@ -148,13 +148,19 @@ LIST_MARK LIST_CASSIDY
 """.split()
 
 
-def get_files():
+# What the movie of the menu says when a player has chosen a match. The stand-in says it at once, with --start-match.
+START_MATCH = ["GLOBAL_START_GAME=1"]
+
+
+def get_files(starts_match=False):
     files = dict(TEXTS)
     files.update((name, "<root>\n</root>\n") for name in EMPTY)
     files.update(("resource/flash/%s.xeck" % name, "TT-HOST-PLACEHOLDER-MOVIE".ljust(31) + "\n" + "\n".join(MOVIE_ARRAYS) + "\n")
                  for name in MOVIES)
     # Levels without parts, see src/platform/stand_in_objects.cpp
     files.update(("resource/level/%s.xeck" % name, "TT-HOST-OBJECT level\n") for name in LEVELS)
+    if starts_match:
+        files["resource/flash/pongUI_001.xeck"] += "\n".join(START_MATCH) + "\n"
     for name, text in EFFECTS.items():
         lines = ["TT-HOST-PLACEHOLDER-EFFECT"]
         lines += ["shared " + line for line in SHARED if line]
@@ -164,10 +170,11 @@ def get_files():
 
 
 def main():
-    if len(sys.argv) != 2:
+    arguments = [argument for argument in sys.argv[1:] if argument != "--start-match"]
+    if len(arguments) != 1:
         sys.exit(__doc__)
-    for name, text in sorted(get_files().items()):
-        path = os.path.join(sys.argv[1], "assets", *name.split("/"))
+    for name, text in sorted(get_files("--start-match" in sys.argv).items()):
+        path = os.path.join(arguments[0], "assets", *name.split("/"))
         if os.path.exists(path):
             print("kept", path)
             continue
