@@ -6,6 +6,7 @@
 #include "ai_player.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
+#include "graphics/fx_reticle.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
 #include "game/camera/replay_data.hpp"
@@ -505,8 +506,8 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x101D:
     case 0x101E:
-        if (IsAbout(message, player) && player->m_unk1840)
-            FieldAt<uint8_t>(player->m_unk1840, 0x18) = message->m_id == 0x101D;
+        if (IsAbout(message, player) && player->m_pReticle)
+            player->m_pReticle->m_isVisible = message->m_id == 0x101D;
         break;
 
     // Network.

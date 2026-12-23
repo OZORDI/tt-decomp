@@ -455,6 +455,7 @@ set(SOURCES
     src/game/player/pong_player_process.cpp
     src/game/player/pong_player_recovery.cpp
     src/game/player/pong_player_remote.cpp
+    src/game/player/pong_player_resource.cpp
     src/game/player/pong_player_setup.cpp
     src/game/player/pong_hit_timing.cpp
     src/game/player/pong_player_update.cpp
@@ -543,7 +544,6 @@ set(SOURCES
     src/anim/pcr_swing_data.cpp
     src/anim/pcr_swing_solver.cpp
     src/anim/player_anim_state.cpp
-    src/anim/resource_fixup.cpp
 
     # Physics
     src/physics/ph_octree.cpp
@@ -641,6 +641,7 @@ set(SOURCES
     src/graphics/fx_ball_trail_shader.cpp
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
+    src/graphics/fx_reticle.cpp
     src/graphics/fx_strings.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp

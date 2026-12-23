@@ -7,7 +7,6 @@
  */
 #pragma once
 
-#include "anim/resource_fixup.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstring>

@@ -261,16 +261,6 @@ struct fxLvlAnimSet {
     virtual ~fxLvlAnimSet();                  // [0] @ 0x82387418
 };
 
-// ── fxReticle  [3 vtables — template/MI] ──────────────────────────
-struct fxReticle {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxReticle();                  // [0] @ 0x82384588
-    virtual void ScalarDtor(int flags); // [1] @ 0x82384930
-    virtual void RegisterReticleTypes();   // [2] @ 0x82384780 — bind 3 datType factories: ideal_reticle/actual_reticle/reticle
-};
-
 // ── fxSpecialFx  [2 vtables — template/MI] ──────────────────────────
 // Vfn aliasing observed in binary (pass5_final):
 //   vfn_22 == vfn_20, vfn_26 == vfn_23, vfn_29 == vfn_27.

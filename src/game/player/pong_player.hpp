@@ -63,6 +63,7 @@ struct vec3 {
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
 struct fxBoobs;         // graphics/fx_body_springs.hpp
+class fxReticle;        // graphics/fx_reticle.hpp
 struct fxStringGroup;   // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
 struct pongRecoveryState;
@@ -366,7 +367,7 @@ struct pongPlayer {
     uint8_t             _pad181A[2];         // +0x181A
     fxBoobs*            m_pBoobs;            // +0x181C
     int32_t             m_limbBones[8];      // +0x1820  bone indices of elbow_r, wrist_r, elbow_l, wrist_l, knee_r, ankle_r, knee_l, ankle_l
-    void*               m_unk1840;           // +0x1840  +4 of this object is registered for debug drawing
+    fxReticle*          m_pReticle;          // +0x1840
     float               m_unk1844;           // +0x1844
     float               m_unk1848;           // +0x1848
     float               m_unk184C;           // +0x184C

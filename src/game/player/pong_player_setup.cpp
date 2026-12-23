@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "graphics/fx_reticle.hpp"
 #include "ai_player.hpp"
 #include "pong_blender.hpp"
 
@@ -129,7 +130,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
         if (int32_t* unk30 = ReadGuestPtr<int32_t>(driver, 0x30))
             *unk30 = index;
     }
-    FieldAt<int32_t>(player->m_unk1840, 0x24) = player->m_inputSlotIdx;
+    player->m_pReticle->m_slot = player->m_inputSlotIdx;
     FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
 
     aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
@@ -288,7 +289,7 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     }
     if (creature->m_pDebugDrawObject)
         UnregisterMessageSink(SinkOf(creature->m_pDebugDrawObject, 0));
-    UnregisterMessageSink(player->m_unk1840 ? SinkOf(player->m_unk1840, 4) : nullptr);
+    UnregisterMessageSink(player->m_pReticle);
 
     if (const pongPlayer* owner = player->m_pOpponent) {
         nop_8240E6D0("pongPlayer::Deactivate() - StopClothThreads()");
@@ -465,7 +466,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk18FC = 0;
     if (!FieldAt<uint8_t>(g_pShell, 0x240))
         pongPlayer_3628_g(player, MatchSlots()->m_side[player->m_inputSlotIdx]);
-    FieldAt<uint8_t>(player->m_unk1840, 0x18) = 1;
+    player->m_pReticle->m_isVisible = 1;
     player->m_deferredCall.Flush();
 
     const uint8_t side = MatchSlots()->m_side[player->m_inputSlotIdx];

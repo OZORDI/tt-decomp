@@ -10,6 +10,7 @@
 #include "ai_player.hpp"
 #include "../camera/match_camera.hpp"
 #include "pong_player_internal.hpp"
+#include "graphics/fx_reticle.hpp"
 
 #include "../audio/pong_audio_manager.hpp"
 #include "../match/match_score.hpp"
@@ -523,8 +524,8 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     }
 
     const bool isSoft = shot->m_swingType == 3;
-    if (player->m_unk1840)
-        FieldAt<uint32_t>(player->m_unk1840, 0x20) = isSoft ? 1 : 0;
+    if (player->m_pReticle)
+        player->m_pReticle->m_usesGridA = isSoft ? 1 : 0;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);

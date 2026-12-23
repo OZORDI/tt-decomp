@@ -80,7 +80,7 @@ extern void pongPlayer_Draw(void* player, int isFrontEnd);                      
 /** Finds the shapes and bones of the blend targets in a model. @ 0x821D0F48, not decompiled */
 extern void gdCrData_FindBlendTargets(gdCrData* data, void* drawable, void* skeleton, int32_t variation);
 /** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
-extern void pongPlayer_PlaceResource(pongPlayer* image, const rage::datResourceMap* map);
+extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
 extern void atSingleton_C100_g(void* replay);                                   // @ 0x821CC100, not decompiled
 extern void xe_BB68(void* replay, void* firstAnims, void* secondAnims);         // @ 0x821CBB68, not decompiled
 extern void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex, const void* sequence);  // @ 0x8218AED0
