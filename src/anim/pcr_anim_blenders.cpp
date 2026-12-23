@@ -17,6 +17,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/player/plyr_intensity_mgr.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 
@@ -27,12 +28,6 @@ extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
 extern int WrapInclusive(int value, int low, int high);         // @ 0x820DC4E8
 extern bool pongPlayer_IsInReturnPosition(void* playerState);   // @ 0x820CDE98 (was pongPlayer_DE98_g)  standing where a point starts
 extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
-
-/** Match data; only the emotion of each player is read here. */
-struct MatchEmotionView {
-    uint8_t m_pad00[0x40];  // +0x00
-    float   m_emotion[4];   // +0x40  the real number of entries is not known
-};
 
 extern void* g_pIntensityMgr;            // @ 0x8271A308
 extern uint32_t g_emotePathBytes;        // @ 0x82606344
@@ -46,7 +41,7 @@ constexpr uint32_t kTypeEmoteData = 0x825C9A88;
 
 // ── pcrEmoteBlender ─────────────────────────────────────────────────────────
 
-/** pcrEmoteBlender(map) @ 0x820DB7E0 | size: 0x80 */
+/** pcrEmoteBlender::pcrEmoteBlender @ 0x820DB7E0 | size: 0x80 */
 pcrEmoteBlender::pcrEmoteBlender(const rage::ResourceMap& map)
     : m_creature(m_creature), m_player(map), m_playerIndex(m_playerIndex) {
     rage::Relocate(m_creature, map);
@@ -216,7 +211,7 @@ bool EmotePath::IsInside(const float* creatureMatrix, const gdMotionRange* regio
 }
 
 /**
- * EmotePath(map) @ 0x820EBB50 | size: 0x88
+ * EmotePath::EmotePath @ 0x820EBB50 | size: 0x88
  *
  * The total size of the paths is counted; nothing here reads it.
  */
@@ -228,7 +223,7 @@ EmotePath::EmotePath(const rage::ResourceMap& map) {
 
 // ── pcrPostPointBlender ─────────────────────────────────────────────────────
 
-/** pcrPostPointBlender(map) @ 0x820DE1E0 | size: 0x320 */
+/** pcrPostPointBlender::pcrPostPointBlender @ 0x820DE1E0 | size: 0x320 */
 pcrPostPointBlender::pcrPostPointBlender(const rage::ResourceMap& map)
     : pcrEmoteBlender(map),
       m_emotes(map),
@@ -331,7 +326,7 @@ bool pcrPostPointBlender::HasClip() const {
  * the player's emotion wins.
  */
 int32_t pcrPostPointBlender::SelectEmote() const {
-    const float emotion = static_cast<const MatchEmotionView*>(g_pIntensityMgr)->m_emotion[m_playerIndex];
+    const float emotion = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_emotion[m_playerIndex];
     const float* creatureMatrix =
         g_pGameData->GetPlayerMatrix(m_playerIndex);
 
@@ -369,7 +364,7 @@ int32_t pcrPostPointBlender::SelectEmote() const {
 
 // ── pcrJunkSwingBlender ─────────────────────────────────────────────────────
 
-/** pcrJunkSwingBlender(map) @ 0x820DCA40 | size: 0x220 */
+/** pcrJunkSwingBlender::pcrJunkSwingBlender @ 0x820DCA40 | size: 0x220 */
 pcrJunkSwingBlender::pcrJunkSwingBlender(const rage::ResourceMap& map)
     : m_player(map), m_frame(map) {
     rage::Relocate(m_unk1A0, map);
