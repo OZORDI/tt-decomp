@@ -328,10 +328,6 @@ static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100,
 /** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);
 
-// XML nodes for the enum types of HitZone and SwingType, declared only:
-// xmlNodeStructHitZone slots 5 @ 0x821D6930 and 6 @ 0x821D6940,
-// xmlNodeStructSwingType slot 5 @ 0x821D6948.
-
 /** What the ball hit, as named by the log strings of ClassifyCollision. */
 enum pongBallCollision {
     BALL_HIT_PADDLE_A = 0,  // paddle on the side of player 0
