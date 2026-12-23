@@ -184,10 +184,10 @@ void pongDrillCounterSpin::Reset() {
 }
 
 /** pongDrillCounterSpin::End @ 0x82110D18 | size: 0x50 */
-void pongDrillCounterSpin::End(pongDrillShot* pShot) {
+void pongDrillCounterSpin::End(pongBallHitData* pShot) {
     pongTrainingDrill::End(pShot);
     // The original leaves the fourth value uninitialised.
-    std::memset(pShot->m_spin, 0, sizeof(pShot->m_spin));
+    std::memset(&pShot->m_spinAxis, 0, sizeof(pShot->m_spinAxis));
 }
 
 /** pongDrillCounterSpin::Process @ 0x82110D68 | size: 0x318 */
@@ -257,8 +257,8 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
 }
 
 /** pongDrillCounterSpin::SetUpBallSpin @ 0x82111738 | size: 0x14 */
-void pongDrillCounterSpin::SetUpBallSpin(pongDrillShot* pShot) {
-    std::memcpy(pShot->m_spin, m_robotSpin, sizeof(m_robotSpin));
+void pongDrillCounterSpin::SetUpBallSpin(pongBallHitData* pShot) {
+    std::memcpy(&pShot->m_spinAxis, m_robotSpin, sizeof(m_robotSpin));
 }
 
 /** pongDrillCounterSpin::GetType @ 0x8210CD30 | size: 0x8 */

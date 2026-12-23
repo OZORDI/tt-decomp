@@ -558,7 +558,7 @@ void hudHUD::OnPointOver() {
                             || lbl_825C9A2C == GAME_LOGIC_SPECTATOR;
     const gdReplayMgr* const replay = static_cast<const gdReplayMgr*>(g_pReplayMgr);
     const bool isReplayWanted = replay->m_unk68CFC || replay->m_unk68CFD;
-    if (!isReplayWanted && !isWatching && !GetScore()->m_unk64 && !m_bLet) {
+    if (!isReplayWanted && !isWatching && !GetScore()->m_isForfeited && !m_bLet) {
         m_replayButtonTimer = 0.0f;
     }
 }

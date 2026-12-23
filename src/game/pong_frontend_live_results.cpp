@@ -172,9 +172,6 @@ void pongFrontendLive::ShowScreen(int screen) {
 
 /** pongFrontendLive::ShowExhibitionResult @ 0x82303660 | size: 0x408 — the winner is in the first line */
 void pongFrontendLive::ShowExhibitionResult(RowList& rows) {
-    constexpr int kNoWinner = -1;
-    constexpr int kTie = 2;
-
     m_pMovie->SetInt("GLOBAL_SHOW_SCORECARDS", 0);
     const int playerCount = GetPlayerCount();
     rows.m_count = playerCount;
@@ -184,8 +181,8 @@ void pongFrontendLive::ShowExhibitionResult(RowList& rows) {
 
     Row& first = rows.m_rows[0];
     Row& second = rows.m_rows[1];
-    if (score.m_unk68 != kNoWinner && score.m_unk68 != kTie) {
-        const int winner = score.m_unk68 == 0 ? 0 : 1;
+    if (score.m_matchWinner != MatchScore::kNoWinner && score.m_matchWinner != MatchScore::kTie) {
+        const int winner = score.m_matchWinner == 0 ? 0 : 1;
         const int loser = 1 - winner;
         first.m_pPlayer = FindGamer(GetExhibition()->GetWinner());
         first.m_rank = 1;

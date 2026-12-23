@@ -18,18 +18,6 @@ extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is b
 extern float ph_ClampAndSin(float t);       // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 extern void game_2E80(void* viewport);      // @ 0x82152E80  sends the matrices to the shader registers
 
-/** The Xbox SDK's XVIDEO_MODE. */
-struct XVideoMode {
-    uint32_t m_width;           // +0x00
-    uint32_t m_height;          // +0x04
-    uint32_t m_isInterlaced;    // +0x08
-    uint32_t m_isWideScreen;    // +0x0C
-    uint32_t m_isHiDef;         // +0x10
-    float m_refreshRate;        // +0x14
-    uint32_t m_reserved[6];     // +0x18
-};
-extern "C" void XGetVideoMode(XVideoMode* mode);    // @ 0x82585F0C
-
 namespace {
 
 float GetFrameSeconds(float direction) {

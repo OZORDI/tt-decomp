@@ -11,6 +11,7 @@
 
 #include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
+#include "game/match/singles_match.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
@@ -43,14 +44,11 @@ extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
 extern void* g_pLevelDataManager;        // @ 0x8271A310  gdLevelDataManager
 extern void* g_pGameData;                // @ 0x825EAB28
 extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
-extern void* lbl_8260639C;               // @ 0x8260639C  network coordinator
+extern void* lbl_8260639C;               // @ 0x8260639C  gmLogic of the match
 extern float lbl_825CAEB8[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 extern const char* g_optionNoReplayTimeWarp[4];  // @ 0x825CA9B4  "noreplaytimewarp"
 extern uint8_t lbl_82606419;             // @ 0x82606419  set once the shot that is over has been left
 extern const char* lbl_82606420;         // @ 0x82606420  the condition that was just used, or null
-
-// Not decompiled.
-void pongPlayer_5DF0_g(void* pNetworkCoordinator);  // @ 0x82105DF0
 
 namespace {
 
@@ -535,7 +533,7 @@ void pongCineCamMgr::UpdateState() {
             if (m_request == kStop) {
                 m_request = kNoRequest;
                 if (lbl_825C9A2C == 0) {
-                    pongPlayer_5DF0_g(lbl_8260639C);
+                    static_cast<gmLogicSinglesMatch*>(static_cast<gmLogic*>(lbl_8260639C))->PrepareServe();
                 }
                 m_state = kIdle;
             } else if (pInline->m_pRootState->IsAtFinalShot(pInline)) {

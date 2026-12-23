@@ -13,6 +13,7 @@
 
 // Type ids, see xml_data_node.hpp.
 enum : uint32_t {
+    TYPE_TRAINING_DRILLS         = 0x825C6294,
     TYPE_TRAINING_DRILL_DATA     = 0x825C65A4,
     TYPE_DRILL_MOVEMENT_DATA     = 0x825C6BC4,
     TYPE_DRILL_SERVE_METER_DATA  = 0x825C6ED4,
@@ -25,6 +26,13 @@ enum : uint32_t {
     TYPE_DRILL_FOCUS_SHOT_DATA   = 0x825C7508,
     TYPE_DRILL_COUNTER_SPIN_DATA = 0x825C750C,
     TYPE_DRILL_SMASH_DATA        = 0x825C7510,
+};
+
+/** The root element of training_drills.xml; its children are the settings of the drills. [vtable 0x82040F24] */
+struct gdTrainingDrills : public xmlDataNode {
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE200
+    void RegisterFields() override {}               // [21]
+    const char* GetTypeName() const override;       // [22] @ 0x821DE248
 };
 
 struct drillTarget {

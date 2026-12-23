@@ -26,6 +26,9 @@ enum MessageGroup {
 /** Id of the first message of a group; 0 is no message. */
 constexpr int FirstMessageId(int group) { return group * 0x800 + 1; }
 
+/** The name of a message without its group, for the log. "UNKNOWN_MESSAGE" if there is no such group. */
+const char* GetMessageName(uint16_t id);
+
 /** Id of the message that a data file calls "msgGroup::Name", or 0. */
 uint16_t GetMessageIdFromName(const char* messageName);
 
@@ -33,6 +36,7 @@ uint16_t GetMessageIdFromName(const char* messageName);
 // to the group (which also complains about a wrong format), and the id for a
 // name without the group, or 0.
 
+const char* GetMsgBallName(uint16_t id);
 const char* GetMsgBallFormat(uint16_t id);
 bool CheckMsgBallFormat(uint16_t id, const char* format);
 uint16_t FindMsgBall(const char* name);

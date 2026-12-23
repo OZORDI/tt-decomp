@@ -242,7 +242,7 @@ void hudHUD::ShowPostGame() {
     const int shownCount = GetGameColumnCount(playedCount);
     const bool isMatchOver = GetScore()->IsMatchOver();
     const bool isTourneyWon = isMatchOver && g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT
-                              && GetScore()->m_unk68 == 0 && g_pTournamentData->IsTourneyFinal();
+                              && GetScore()->m_matchWinner == 0 && g_pTournamentData->IsTourneyFinal();
     rage_debugLog("numGamesPlayed = %d, numVisibleGameScores = %d, matchOver = %s", playedCount, shownCount,
                   isMatchOver ? "true" : "false");
 

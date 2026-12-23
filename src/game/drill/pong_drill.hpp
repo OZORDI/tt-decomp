@@ -17,17 +17,7 @@
 
 #include "game/drill/drill_config.hpp"
 
-/** What the drill decides about the robot's next shot. Partial layout. */
-struct pongDrillShot {
-    uint8_t     m_pad000[0x30];     // +0x000
-    int32_t     m_kickPitchOffset;  // +0x030
-    uint8_t     m_pad034[0x0C];     // +0x034
-    float       m_spin[4];          // +0x040  x top/back spin, y left/right spin
-    uint8_t     m_pad050[0x30];     // +0x050
-    float       m_speed;            // +0x080
-    uint8_t     m_pad084[0x7C];     // +0x084
-    drillTarget m_target;           // +0x100
-};
+struct pongBallHitData;
 
 /** Values of pongTrainingDrill::GetType. Also the index of the saved ratings. */
 enum pongDrillType : int32_t {
@@ -69,12 +59,12 @@ public:
     virtual void CallInit();                                // [2]  @ 0x8210CDA8
     virtual void Reset();                                   // [3]  @ 0x8210CDB8  clears the counters (was Init)
     virtual void Begin();                                   // [4]  @ 0x8210CDE8
-    virtual void End(pongDrillShot* pShot);                 // [5]  @ 0x8210CFF0
+    virtual void End(pongBallHitData* pShot);                 // [5]  @ 0x8210CFF0
     virtual void Update(float seconds);                     // [6]  @ 0x8210D098
     virtual bool IsFinished(uint8_t* pPassed);              // [7]  @ 0x8210D0E8  sets *pPassed when true
     virtual void Process(const uint16_t* pEvent) = 0;       // [8]  events of the game, see pongDrillEvent
     virtual void IncreaseNumTries(int count);               // [9]  @ 0x8210D128  starts the next try
-    virtual void SetUpBallHitData(pongDrillShot* pShot);    // [10] @ 0x8210D290 (was SetUpShot)
+    virtual void SetUpBallHitData(pongBallHitData* pShot);    // [10] @ 0x8210D290 (was SetUpShot)
     virtual void StartShortTimer();                         // [11] @ 0x8210D310
     virtual bool HasTableTargets();                         // [12] @ 0x8210D320
     virtual float GetAimDelay();                            // [13] @ 0x8210D340
@@ -83,7 +73,7 @@ public:
     virtual const char* GetUnlockDrillName();               // [16] @ 0x8210D360
     virtual int GetType() = 0;                              // [17] a pongDrillType
     virtual const char* GetName() = 0;                      // [18]
-    virtual bool GetUnk19();                                // [19] @ 0x8210CBD0  goes to a flag of *0x826063A4
+    virtual bool UsesRobot();                               // [19] @ 0x8210CBD0  whether the robot holds the ball
     virtual bool GetUnk20();                                // [20] @ 0x8210CBD0
     virtual bool IsTryCounting();                           // [21] @ 0x8210CBD0  true from TRY_HIT on
     virtual bool IsTryOver();                               // [22] @ 0x8210CAF8
@@ -93,9 +83,9 @@ public:
     virtual void IncreaseNumSuccesses(int count);           // [26] @ 0x8210D400
     virtual void UpdateRating(bool save);                   // [27] @ 0x8210D488
     virtual void UnlockReward();                            // [28] @ 0x8210D5D0
-    virtual void SetUpBallSpeed(pongDrillShot* pShot);      // [29] @ 0x8210D660
-    virtual void SetUpBallSpin(pongDrillShot* pShot);       // [30] @ 0x8210D738
-    virtual void ChooseRobotTarget(pongDrillShot* pShot);   // [31] @ 0x8210D8B0
+    virtual void SetUpBallSpeed(pongBallHitData* pShot);      // [29] @ 0x8210D660
+    virtual void SetUpBallSpin(pongBallHitData* pShot);       // [30] @ 0x8210D738
+    virtual void ChooseRobotTarget(pongBallHitData* pShot);   // [31] @ 0x8210D8B0
     virtual bool GetUnk32();                                // [32] @ 0x8210CBD0  picks the events of a new try
 
 protected:
@@ -104,7 +94,7 @@ protected:
     void SendTimerEventWhenDue(float seconds);
     void ShowTriesLeft();
     void SaveRatingIfBetter();
-    void UseRobotTarget(pongDrillShot* pShot, int index);
+    void UseRobotTarget(pongBallHitData* pShot, int index);
     void ProcessShotEvent(const uint16_t* pEvent, int32_t& tryState, bool hitCounts, bool reportOtherShots);
     void HideReticle();
 
@@ -124,7 +114,7 @@ public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x8210DAE0
     void Reset() override;                                  // [3]  @ 0x8210DB48 (was Init)
     void Begin() override;                                  // [4]  @ 0x8210DBA0
-    void End(pongDrillShot* pShot) override;                // [5]  @ 0x8210DC48
+    void End(pongBallHitData* pShot) override;                // [5]  @ 0x8210DC48
     void Update(float seconds) override;                    // [6]  @ 0x8210DC78
     bool IsFinished(uint8_t* pPassed) override;             // [7]  @ 0x8210DE88
     void Process(const uint16_t* pEvent) override;          // [8]  empty in the original
@@ -165,7 +155,7 @@ public:
     void Update(float seconds) override;                    // [6]  @ 0x8210E538
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210E658
     void IncreaseNumTries(int count) override;              // [9]  @ 0x8210E918
-    bool GetUnk19() override;                               // [19] @ 0x8210CAF8
+    bool UsesRobot() override;                              // [19] @ 0x8210CAF8
     bool GetUnk20() override;                               // [20] @ 0x8210CAF8
     bool IsTryCounting() override;                          // [21] @ 0x8210CC20
     bool IsTryOver() override;                              // [22] @ 0x8210CBF0
@@ -247,7 +237,7 @@ public:
     const char* GetName() override;                         // [18] @ 0x8210CC78
     bool IsTryCounting() override;                          // [21] @ 0x8210CC88
     void UpdateRating(bool save) override;                  // [27] @ 0x8210F148
-    void SetUpBallSpin(pongDrillShot* pShot) override;      // [30] @ 0x8210F240
+    void SetUpBallSpin(pongBallHitData* pShot) override;      // [30] @ 0x8210F240
 
 private:
     int32_t m_spinGoal = SPIN_NONE;                 // +0x24  spin of the robot's shot
@@ -326,13 +316,13 @@ class pongDrillCounterSpin : public pongTrainingDrill {
 public:
     void SetConfig(gdTrainingDrillData* pConfig) override;  // [1]  @ 0x82110C60
     void Reset() override;                                  // [3]  @ 0x82110CC8 (was Init)
-    void End(pongDrillShot* pShot) override;                // [5]  @ 0x82110D18
+    void End(pongBallHitData* pShot) override;                // [5]  @ 0x82110D18
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x82110D68
     void IncreaseNumTries(int count) override;              // [9]  @ 0x82111080
     int GetType() override;                                 // [17] @ 0x8210CD30
     const char* GetName() override;                         // [18] @ 0x8210CD38
     bool IsTryCounting() override;                          // [21] @ 0x8210CD48
-    void SetUpBallSpin(pongDrillShot* pShot) override;      // [30] @ 0x82111738
+    void SetUpBallSpin(pongBallHitData* pShot) override;      // [30] @ 0x82111738
 
 private:
     alignas(16) float m_robotSpin[4] = {};        // +0x30
@@ -352,7 +342,7 @@ public:
     int GetType() override;                                 // [17] @ 0x8210CD68
     const char* GetName() override;                         // [18] @ 0x8210CD70
     bool IsTryCounting() override;                          // [21] @ 0x8210CD80
-    void ChooseRobotTarget(pongDrillShot* pShot) override;  // [31] @ 0x82111A98
+    void ChooseRobotTarget(pongBallHitData* pShot) override;  // [31] @ 0x82111A98
 
 private:
     int32_t m_tryState = TRY_WAITING;               // +0x24

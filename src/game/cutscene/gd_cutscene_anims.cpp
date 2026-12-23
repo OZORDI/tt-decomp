@@ -13,12 +13,11 @@
 #include <strings.h>
 
 #include "cutscene_internal.hpp"
-#include "game/gd_cutscene_strings.hpp"
 #include "rage/audio/aud_string_map.hpp"
 
 extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 
 int32_t g_cutSceneShotSetIndex = -1;    // @ 0x825C46C4
 float g_emotionRangeTolerance = 0.0f;   // @ 0x82715FAC  widens every emotion range; nothing that sets it was found
@@ -64,28 +63,29 @@ bool IsCutSceneDebugEnabled() {
     return g_noCutSceneDebugOption.m_pValue == nullptr;
 }
 
-/** Stores the children that are of type Node. Expanded inline in the original. */
-template <typename Node>
-void CollectChildren(xmlNode* parent, xmlArray<Node*>& children) {
-    uint32_t count = 0;
-    for (const xmlNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
-        if (child->IsType(Node::kTypeId)) {
-            ++count;
-        }
-    }
-    children.Allocate(count);
+/** Calls `use` for the children that are of type Node. Expanded inline in the original. */
+template <typename Node, typename Use>
+void ForEachChild(xmlNode* parent, Use use) {
     for (xmlNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(Node::kTypeId)) {
-            children.Append(static_cast<Node*>(child));
+            use(static_cast<Node*>(child));
         }
     }
 }
 
-/** Makes one flag for each entry of another array. */
-void InitFlags(xmlArray<bool>& flags, int count, bool value) {
-    flags.Allocate(count);
-    for (int i = 0; i < count; ++i) {
-        flags.Append(value);
+template <typename Node>
+uint32_t CountChildren(xmlNode* parent) {
+    uint32_t count = 0;
+    ForEachChild<Node>(parent, [&count](Node*) { ++count; });
+    return count;
+}
+
+/** Stores the shots of a sequence. */
+template <typename Shot>
+void CollectShots(xmlNode* parent, xmlArray<Shot*>& shots) {
+    if (const uint32_t count = CountChildren<Shot>(parent)) {
+        shots.Allocate(count);
+        ForEachChild<Shot>(parent, [&shots](Shot* shot) { shots.Append(shot); });
     }
 }
 
@@ -93,15 +93,19 @@ void InitFlags(xmlArray<bool>& flags, int count, bool value) {
  * Picks an enabled shot at random, by weight. If noRepeat is set, only shots
  * that have not been used yet qualify. The body of 0x8240CF30 and 0x8240E3D8.
  *
+ * `recycleMessage` is reported when all of them have been used, unless it is null.
  * A total weight of 0 is a division by zero, as in the original.
  */
 template <typename Shot>
-Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepeat) {
+Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepeat, const char* recycleMessage) {
     bool areAllUsed = true;
     for (int i = 0; i < isUsed.m_count && areAllUsed; ++i) {
         areAllUsed = isUsed[i] || !shots[i]->m_isEnabled;
     }
     if (areAllUsed) {
+        if (recycleMessage != nullptr) {
+            rage_debugLog(recycleMessage);
+        }
         for (int i = 0; i < isUsed.m_count; ++i) {
             isUsed[i] = false;
         }
@@ -195,7 +199,7 @@ void gdCSCharCamShotNameSeq::PostLoadProperties() {
 
 /** gdCSCharCamShotNameSeq::PostLoadChildren @ 0x8240C8C0 | size: 0xCC */
 void gdCSCharCamShotNameSeq::PostLoadChildren() {
-    CollectChildren(this, m_shots);
+    CollectShots(this, m_shots);
 }
 
 /** gdCSCharCamShotNameSeq::IsType @ 0x8240C6F0 | size: 0x58 */
@@ -221,17 +225,18 @@ gdCSCamAnimShotName::~gdCSCamAnimShotName() {
 void gdCSCamAnimShotName::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
-        rage_debugLog(g_str_gdCSCamAnimShotName_negWeight);
+        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - cannot have negative weight");
     }
     if (IsEmpty(m_shotName)) {
-        rage_debugLog(g_str_gdCSCamAnimShotName_missingShotName);
+        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - missing property 'ShotName'");
     }
     if (m_timeOffset < 0.0f) {
-        rage_debugLog(g_str_gdCSCamAnimShotName_negTimeOffset);
+        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - 'TimeOffset' cannot be negative");
     }
     m_shot = GetCutSceneShotSet()->FindPosition(m_shotName);
     if (m_shot == -1) {
-        rage_debugLog(g_str_gdCSCamAnimShotName_shotNotFound, m_shotName, "CutScene");
+        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - shot name '%s' does not exist in set '%s'",
+                      m_shotName, "CutScene");
     }
 }
 
@@ -263,7 +268,7 @@ void gdCSCamAnimShotNameSeq::PostLoadProperties() {
 
 /** gdCSCamAnimShotNameSeq::PostLoadChildren @ 0x8240E080 | size: 0xCC */
 void gdCSCamAnimShotNameSeq::PostLoadChildren() {
-    CollectChildren(this, m_shots);
+    CollectShots(this, m_shots);
 }
 
 /** gdCSCamAnimShotNameSeq::IsType @ 0x8240DEB8 | size: 0x58 */
@@ -282,8 +287,13 @@ const char* gdCSCamAnimShotNameSeq::GetTypeName() const {
 
 /** gdCSCamAnimNames::PostLoadChildren @ 0x8240E2D8 | size: 0x100 */
 void gdCSCamAnimNames::PostLoadChildren() {
-    CollectChildren(this, m_shots);
-    InitFlags(m_isShotUsed, m_shots.m_count, false);
+    const uint32_t count = CountChildren<gdCSCamAnimShotName>(this);
+    m_shots.Allocate(count);
+    m_isShotUsed.Allocate(count);
+    ForEachChild<gdCSCamAnimShotName>(this, [this](gdCSCamAnimShotName* shot) {
+        m_shots.Append(shot);
+        m_isShotUsed.Append(false);
+    });
 }
 
 /** gdCSCamAnimNames::IsType @ 0x8240E150 | size: 0x48 */
@@ -296,9 +306,9 @@ const char* gdCSCamAnimNames::GetTypeName() const {
     return "gdCSCamAnimNames";
 }
 
-/** game_E3D8 @ 0x8240E3D8 | size: 0x21C */
+/** gdCSCamAnimNames::FindRandShot @ 0x8240E3D8 | size: 0x21C */
 gdCSCamAnimShotName* gdCSCamAnimNames::FindRandShot(bool noRepeat) {
-    return PickRandomShot(m_shots, m_isShotUsed, noRepeat);
+    return PickRandomShot(m_shots, m_isShotUsed, noRepeat, "all available cameras used once, NEED TO RECYCLE!!!");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -314,28 +324,36 @@ gdCSCharAnimData::~gdCSCharAnimData() {
 void gdCSCharAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
-        rage_debugLog(g_str_gdCSCharAnimData_missingFileName);
+        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - missing property 'FileName'");
     }
     if (m_timeOffset < 0.0f) {
-        rage_debugLog(g_str_gdCSCharAnimData_negTimeOffset);
+        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - 'TimeOffset' cannot be negative");
     }
     if (m_weight < 0) {
-        rage_debugLog(g_str_gdCSCharAnimData_negWeight);
+        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - cannot have negative weight");
     }
     if (m_emoteMin < -1.0f || m_emoteMax > 1.0f || m_emoteMin > m_emoteMax) {
-        rage_debugLog(g_str_gdCSCharAnimData_invalidEmote);
+        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - invalid emote range");
     }
 }
 
 /** gdCSCharAnimData::PostLoadChildren @ 0x8240CDE8 | size: 0x148 */
 void gdCSCharAnimData::PostLoadChildren() {
+    uint32_t count = 0;
     for (const xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
-        if (!child->IsType(gdCSCharCamShotName::kTypeId)) {
-            rage_debugLog(g_str_gdCSCharAnimData_unknownNode, GetName(), child->GetName());
+        if (child->IsType(gdCSCharCamShotName::kTypeId)) {
+            ++count;
+        } else {
+            const char* const childName = child->GetName();
+            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
-    CollectChildren(this, m_shots);
-    InitFlags(m_isShotUsed, m_shots.m_count, false);
+    m_shots.Allocate(count);
+    m_isShotUsed.Allocate(count);
+    ForEachChild<gdCSCharCamShotName>(this, [this](gdCSCharCamShotName* shot) {
+        m_shots.Append(shot);
+        m_isShotUsed.Append(false);
+    });
 }
 
 /** gdCSCharAnimData::IsType @ 0x8240C990 | size: 0x48 */
@@ -362,9 +380,9 @@ const char* gdCSCharAnimData::GetTypeName() const {
     return "gdCSCharAnimData";
 }
 
-/** pongCSActionCharAnim_CF30_wrh @ 0x8240CF30 | size: 0x1FC */
+/** gdCSCharAnimData::FindRandShot @ 0x8240CF30 | size: 0x1FC */
 gdCSCharCamShotName* gdCSCharAnimData::FindRandShot(bool noRepeat) {
-    return PickRandomShot(m_shots, m_isShotUsed, noRepeat);
+    return PickRandomShot(m_shots, m_isShotUsed, noRepeat, nullptr);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -373,9 +391,15 @@ gdCSCharCamShotName* gdCSCharAnimData::FindRandShot(bool noRepeat) {
 
 /** gdCSCharAnimNames::PostLoadChildren @ 0x8240D340 | size: 0x168 */
 void gdCSCharAnimNames::PostLoadChildren() {
-    CollectChildren(this, m_anims);
-    InitFlags(m_isInEmotionRange, m_anims.m_count, true);
-    InitFlags(m_isAnimUsed, m_anims.m_count, false);
+    const uint32_t count = CountChildren<gdCSCharAnimData>(this);
+    m_anims.Allocate(count);
+    m_isInEmotionRange.Allocate(count);
+    m_isAnimUsed.Allocate(count);
+    ForEachChild<gdCSCharAnimData>(this, [this](gdCSCharAnimData* anim) {
+        m_anims.Append(anim);
+        m_isInEmotionRange.Append(true);
+        m_isAnimUsed.Append(false);
+    });
 }
 
 /** gdCSCharAnimNames::IsType @ 0x8240D130 | size: 0x48 */
@@ -392,7 +416,8 @@ const char* gdCSCharAnimNames::GetTypeName() const {
 gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepeat) {
     const float emotion = static_cast<const MatchEmotionView*>(g_pIntensityMgr)->m_emotion[playerId];
     if (IsCutSceneDebugEnabled()) {
-        const CharacterView* const character = static_cast<const CharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));
+        const CharacterView* const character =
+            static_cast<const CharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));
         rage_debugLog("\nchoose a CS char anim for player[%d] (%s) with intensity %f", playerId,
                       character->m_pInfo->m_pName, static_cast<double>(emotion));
     }
@@ -405,9 +430,13 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
     }
 
     // Do not give this character the animation the other one has just got.
-    const auto markLastAnimationUsed = [this] {
+    const auto markLastAnimationUsed = [this](bool isReported) {
         for (int i = 0; i < m_anims.m_count; ++i) {
             if (strcasecmp(g_lastCharacterAnimation, m_anims[i]->m_fileName) == 0) {
+                if (isReported) {
+                    rage_debugLog("other character selected '%s', remove it from possible choices",
+                                  g_lastCharacterAnimation);
+                }
                 m_isAnimUsed[i] = true;
             }
         }
@@ -416,7 +445,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         return m_anims[i]->m_isEnabled && m_isInEmotionRange[i] && !m_isAnimUsed[i];
     };
     if (g_lastCharacterAnimation[0] != '\0') {
-        markLastAnimationUsed();
+        markLastAnimationUsed(IsCutSceneDebugEnabled());
     }
 
     bool areAllUsed = true;
@@ -458,7 +487,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
             }
         }
         if (unusedCount > 1) {
-            markLastAnimationUsed();
+            markLastAnimationUsed(false);
         }
     }
 
@@ -484,7 +513,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
     if (totalWeight == 0) {
         if (m_anims.m_count == 0) {
             // The original goes on and divides by zero.
-            rage_debugLog(g_str_gdCSCharAnimNames_noAnimData);
+            rage_debugLog("gdCSCharAnimNames::FindRandAnimData() - no animation data at all");
             return nullptr;
         }
         std::strncpy(g_lastCharacterAnimation, m_anims[0]->m_fileName, sizeof(g_lastCharacterAnimation));
@@ -521,7 +550,7 @@ void ResetLastCharacterAnimation() {
 // Animation files
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** xe_64D0 @ 0x823464D0 | size: 0x434 */
+/** LoadCutSceneAnimation @ 0x823464D0 | size: 0x434 */
 bool LoadCutSceneAnimation(const char* fileName) {
     XmlTree* const tree = new XmlTree;
     tree->AddNodeType<gdCSCamAnimNames>("gdCSCamAnimNames");                // creates at 0x8240E1A8
@@ -540,12 +569,12 @@ bool LoadCutSceneAnimation(const char* fileName) {
     return true;
 }
 
-/** pongCSActionCamAnim_8878 @ 0x82348878 | size: 0xB4 */
-XmlTree* FindCutSceneAnimation(const char* fileName) {
-    return g_cutSceneAnimations.Find(fileName);
+/** FindCutSceneAnimation @ 0x82348878 | size: 0xB4 */
+XmlTree* const* FindCutSceneAnimation(const char* fileName) {
+    return g_cutSceneAnimations.FindValue(fileName);
 }
 
-/** atSingleton_69F8_fw @ 0x823469F8 | size: 0x12C */
+/** ForgetCutSceneAnimations @ 0x823469F8 | size: 0x12C */
 void ForgetCutSceneAnimations() {
     g_cutSceneAnimations.Clear();
 }

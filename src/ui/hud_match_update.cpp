@@ -10,6 +10,7 @@
 #include "game/camera/pong_camera_graph.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
+#include "game/network/pong_net_singles_client.hpp"
 #include "game/screen_transition.hpp"
 #include "hud_match_internal.hpp"
 #include "hud_pause.hpp"
@@ -24,7 +25,6 @@ extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern "C" float g_cm_frameTime;            // @ 0x825CAEC0  in seconds of the match
 extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
-extern uint8_t game_6530();                 // @ 0x82396530  whether it is a ranked match of a network tournament
 void game_CD78(void* replayManager, int player);    // @ 0x821CCD78  starts the replay a player has asked for
 
 namespace {
@@ -175,8 +175,8 @@ void hudHUD::ReadControllers(bool (&isSkipping)[kPlayerCount], int& pausingPlaye
             isSkipping[i] = IsPressed(controller, BUTTON_ACCEPT);
             if (pausingPlayer == -1 && IsPressed(controller, BUTTON_PAUSE)) {
                 pausingPlayer = i;
-            } else if (replayingPlayer == -1 && IsPressed(controller, BUTTON_REPLAY) && !game_6530()
-                       && !GetScore()->m_unk64) {
+            } else if (replayingPlayer == -1 && IsPressed(controller, BUTTON_REPLAY)
+                       && !SinglesNetworkClient::IsRankedSession() && !GetScore()->m_isForfeited) {
                 replayingPlayer = i;
             }
         }
@@ -404,7 +404,7 @@ void hudHUD::ShowReplayButton(bool isShown) {
 
 /** hudHUD::UpdateTimeUp @ 0x822F73B8 | size: 0xE8 (was SinglesNetworkClient_73B8_g) */
 void hudHUD::UpdateTimeUp() {
-    const bool isTimeUp = g_pGameData->m_bTimedPoints && GetScore()->m_unk66;
+    const bool isTimeUp = g_pGameData->m_bTimedPoints && GetScore()->m_isTimeExpired;
     if (isTimeUp && !m_bTimeIsUp) {
         MatchFlashLock lock(this);
         GetFlashContext()->SetInt("iTimeUpMsg", 1);
