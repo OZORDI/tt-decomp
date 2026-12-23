@@ -54,8 +54,8 @@ extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
 extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchScore
 extern void*    g_pCharDataMgr;                         // @ 0x8271A2E4
-extern ControllerSequenceSet* g_pZoneSequences;         // @ 0x8271A390
-extern uint8_t* g_vibrationStateArray;                  // @ 0x8271A364  the options
+ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
+extern void* g_pOptionsData;                            // @ 0x8271A364  the options
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
 extern uint32_t g_unk825CAEE0;                          // @ 0x825CAEE0  frame number
 extern "C" int32_t lbl_825C9A2C;                        // @ 0x825C9A2C  network mode: 2 in a network match
@@ -75,13 +75,12 @@ extern void RegisterSerializedField(void* object, const char* name, void* field,
 
 extern gdInputSeq* gdInputSeq_CreateArray(int32_t count);                       // @ 0x8220D158, not decompiled
 extern uint32_t game_88C8(const char* characterName, int lod);                  // @ 0x822288C8, not decompiled
-extern void plrPropMgr_LoadPaddle(plrPropMgr* manager, int slot, int character);  // @ 0x823D4930, not decompiled
 extern void pcrPostPointBlender_4DA0_2hr();                                     // @ 0x820D4DA0, not decompiled
-extern void pongPlayer_Draw(void* player, int isFrontEnd);                      // @ 0x8218E1E0, not decompiled
-/** Finds the shapes and bones of the blend targets in a model. @ 0x821D0F48, not decompiled */
-extern void gdCrData_FindBlendTargets(gdCrData* data, void* drawable, void* skeleton, int32_t variation);
+extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
 /** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
-extern void pongPlayer_PlaceResource(pongPlayer* image, const rage::datResourceMap* map);
+extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
+extern void atSingleton_C100_g(void* replay);                                   // @ 0x821CC100, not decompiled
+extern void xe_BB68(void* replay, void* firstAnims, void* secondAnims);         // @ 0x821CBB68, not decompiled
 extern void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex, const void* sequence);  // @ 0x8218AED0
 
 namespace {
@@ -491,7 +490,7 @@ void plrPlayerMgr::PostUpdate() {
 void plrPlayerMgr::Draw() {
     for (PlayerView* player : m_pPlayers) {
         if (player != nullptr) {
-            pongPlayer_Draw(player, 0);
+            pongPlayer_Draw(PlayerOf(player), false);
         }
     }
 }
@@ -652,7 +651,7 @@ void plrPlayerMgr::StartReplay() {
             }
         }
         if (MatchSlots()->m_controlMode[i] == 1) {
-            const uint32_t options = FieldAt<uint32_t>(g_vibrationStateArray, 0x4C + 12 * PlayerRecordIndex(i));
+            const uint32_t options = FieldAt<uint32_t>(g_pOptionsData, 0x4C + 12 * PlayerRecordIndex(i));
             const uint8_t side = MatchSlots()->m_side[i];
             const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
             const int32_t index = PlayerRecordIndex(i);
@@ -788,7 +787,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         if (stream.m_pPlayer != nullptr) {
             pongPlayer_AE10_g(this, slot, lod);
         }
-        plrPropMgr_LoadPaddle(g_pPlrPropMgr, slot, character);
+        g_pPlrPropMgr->LoadPaddle(slot, character);
         StartLoad(slot, character, variation, lod);
         if (m_pPlayers[row] == nullptr || !stream.m_bReady) {
             UpdateLoad(slot, lod, isWaiting);
@@ -915,7 +914,8 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
     void* const skeleton = ReadGuestPtr<void>(creature, 0xAC);
     const CharacterData* const character = GetCharacter(stream.m_character);
     if (skeleton != nullptr && character != nullptr && character->m_pBody != nullptr) {
-        gdCrData_FindBlendTargets(character->m_pBody, drawable, skeleton, stream.m_variation);
+        character->m_pBody->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
+                                           static_cast<const AnimSkeleton*>(skeleton), stream.m_variation);
     }
 }
 
@@ -993,7 +993,7 @@ void plrPlayerMgr::RunLoader(void* parameter) {
             }
 
             log("[CHAR LOAD THREAD] StartLoadPaddle() player[%d] char[%d] var[%d] lod[%d]");
-            plrPropMgr_LoadPaddle(g_pPlrPropMgr, slot, request.m_character);
+            g_pPlrPropMgr->LoadPaddle(slot, request.m_character);
             if (manager->HasStopped(slot)) {
                 cancel("[CHAR LOAD THREAD] CANCEL AFTER StartLoadPaddle() player[%d] char[%d] var[%d] lod[%d]");
                 continue;

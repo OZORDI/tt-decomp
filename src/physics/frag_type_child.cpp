@@ -240,24 +240,13 @@ float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawableLayou
     return phSelect(-mass, 0.0f, mass);
 }
 
-/** Registers a function for all entities of a section, as "section value" has them. */
-template <class Object>
-static void Register(rmcTypeFileParser& parser, const char* section, Object* object,
-                     void (*load)(Object*, const fragLoaderArguments*)) {
-    netCallback loader;
-    loader.m_object = object;
-    loader.m_function = reinterpret_cast<void*>(load);
-    loader.m_kind = netCallback::kWithEvent;
-    parser.RegisterLoader(section, "all", loader);
-}
-
 /** The functions that load sections of a drawable. */
 static void RegisterDrawable(rmcTypeFileParser& parser, uint32_t drawable) {
     typedef void (*LoadFunction)(void*, const fragLoaderArguments*);
     void* object = phGuestPtr<void>(drawable);
-    Register(parser, "bound", object, &fragDrawable_LoadBound);
-    Register(parser, "lodgroup", object, reinterpret_cast<LoadFunction>(&pongCreatureInst_CC48_p42));
-    Register(parser, "edge", object, reinterpret_cast<LoadFunction>(&pongCreatureInst_CC78_p33));
+    fragRegister(parser, "bound", object, &fragDrawable_LoadBound);
+    fragRegister(parser, "lodgroup", object, reinterpret_cast<LoadFunction>(&pongCreatureInst_CC48_p42));
+    fragRegister(parser, "edge", object, reinterpret_cast<LoadFunction>(&pongCreatureInst_CC78_p33));
 }
 
 /** Reads a child, up to its closing brace. @ 0x82123760 | size: 0x568 */
@@ -278,16 +267,16 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
     static_cast<fragDrawableLayout*>(drawable)->m_pShaders = phGuestAddress(shaders);
 
     rmcTypeFileParser parser;
-    Register(parser, "DisappearsWhenDead", child, &fragTypeChild_LoadDisappearsWhenDead);
-    Register(parser, "MinDamageForce", child, &fragTypeChild_LoadMinDamageForce);
-    Register(parser, "DamageHealth", child, &fragTypeChild_LoadDamageHealth);
-    Register(parser, "LatchBreak", child, &fragTypeChild_LoadLatchBreak);
-    Register(parser, "PristineMass", child, &fragTypeChild_LoadPristineMass);
-    Register(parser, "DamagedMass", child, &fragTypeChild_LoadDamagedMass);
-    Register(parser, "ParentBoneIndex", child, &fragTypeChild_LoadParentBoneIndex);
-    Register(parser, "continuousEvents", child, &fragTypeChild_LoadContinuousEvents);
-    Register(parser, "collisionEvents", child, &fragTypeChild_LoadCollisionEvents);
-    Register(parser, "breakEvents", child, &fragTypeChild_LoadBreakEvents);
+    fragRegister(parser, "DisappearsWhenDead", child, &fragTypeChild_LoadDisappearsWhenDead);
+    fragRegister(parser, "MinDamageForce", child, &fragTypeChild_LoadMinDamageForce);
+    fragRegister(parser, "DamageHealth", child, &fragTypeChild_LoadDamageHealth);
+    fragRegister(parser, "LatchBreak", child, &fragTypeChild_LoadLatchBreak);
+    fragRegister(parser, "PristineMass", child, &fragTypeChild_LoadPristineMass);
+    fragRegister(parser, "DamagedMass", child, &fragTypeChild_LoadDamagedMass);
+    fragRegister(parser, "ParentBoneIndex", child, &fragTypeChild_LoadParentBoneIndex);
+    fragRegister(parser, "continuousEvents", child, &fragTypeChild_LoadContinuousEvents);
+    fragRegister(parser, "collisionEvents", child, &fragTypeChild_LoadCollisionEvents);
+    fragRegister(parser, "breakEvents", child, &fragTypeChild_LoadBreakEvents);
     RegisterDrawable(parser, child->m_pDrawable);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 

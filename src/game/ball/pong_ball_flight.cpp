@@ -8,6 +8,7 @@
  * unknowns (Newton's method with derivatives from small changes).
  */
 
+#include "physics/ph_world.hpp"
 #include "pong_ball_internal.hpp"
 
 #include <cfloat>
@@ -26,7 +27,6 @@ float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPo
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
 extern bool  io_23E0();                    // @ 0x822823E0
-extern void  game_4B60(void* simulator, uint32_t levelIndex);                        // @ 0x822C4B60  deactivates an instance
 extern void  ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time,
                                     bool unk, bool keepsQueue);                      // @ 0x82287B50
 extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
@@ -569,7 +569,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
 
     const uint16_t levelIndex = Ball()->m_levelIndex;
     if (LevelState(GuestPtr<void>(g_playerManagerPtr), levelIndex) == PH_STATE_ACTIVE)
-        game_4B60(g_phSimulatorPtr, levelIndex);
+        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(levelIndex);
     if (isHit) {
         FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;
         FieldAt<float>(g_pBallPredictManager, 0x08) = 0.0f;

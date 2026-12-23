@@ -17,7 +17,6 @@ extern void rage_debugLog(const void* format, ...);                         // @
 /** Version of a model file from versions.xml. */
 extern int32_t assetVersions_GetCharacterVersion(const char* modelName, int32_t levelOfDetail);     // @ 0x822288C8
 /** Reads the shapes of the faces. */
-extern void gdCrData_LoadBlendTargets(gdCrData* creature);                  // @ 0x821D0BA0
 
 namespace {
 
@@ -519,7 +518,7 @@ void gdCharDataMgr::Load() {
 
     for (int i = 0; i < m_count; ++i) {
         if (gdCrData* const creature = m_ppCharacters[i]->m_pCreature) {
-            gdCrData_LoadBlendTargets(creature);
+            creature->LoadBlendTargets();
         }
     }
 }

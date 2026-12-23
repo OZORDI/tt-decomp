@@ -31,6 +31,14 @@ void sysRecursiveLock_Enter(sysRecursiveLock* lock);     /* @ 0x82187E48 */
 /** Returns false if another thread holds the lock. @ 0x82187EA8 */
 bool sysRecursiveLock_TryEnter(sysRecursiveLock* lock);
 
+/** Inlined in the original. */
+static inline void sysRecursiveLock_Leave(sysRecursiveLock* lock) {
+    if (--lock->m_depth == 0) {
+        lock->m_owner = 0xFFFFFFFFu;
+        sysSpinLock_Leave(&lock->m_isTaken);
+    }
+}
+
 #ifdef __cplusplus
 }
 #endif

@@ -11,24 +11,7 @@
 
 #include "game/data/xml_data_node.hpp"
 
-/** The fields of pongPaddle (vtable @ 0x82071678) that are used here. */
-struct pongPaddleFields {
-    struct Owned {
-        virtual ~Owned() = default;          // [0]
-    };
-
-    uint8_t m_unk00[0x10];                   // +0x00  the vtable is in front
-    Owned*  m_pUnk10 = nullptr;              // +0x10
-    alignas(16) float m_matrix[16];          // +0x20
-    uint8_t m_unk60[0x40];                   // +0x60
-    float   m_frameMatrices[2][16];          // +0xA0  one for each buffered frame
-    uint8_t m_unk120;                        // +0x120
-    uint8_t m_unk121;                        // +0x121
-    uint8_t m_unk122[2];                     // +0x122  one for each buffered frame
-
-    void ReleaseOwned();                     // @ 0x823D4190, destructor without the memory
-    void StoreFrameMatrix();                 // [1] @ 0x823D4488
-};
+class pongPaddle;
 
 /**
  * plrPropMgr — vtable @ 0x820717C4
@@ -43,7 +26,10 @@ struct plrPropMgr : xmlDataNode {
     int32_t           m_paddleBufferSize = 0;             // +0x14
     void*             m_pBallBuffer = nullptr;            // +0x18
     void*             m_pPaddleBuffers[kPaddleCount] = {};   // +0x1C
-    pongPaddleFields* m_pPaddles[kPaddleCount] = {};      // +0x24
+    pongPaddle*       m_pPaddles[kPaddleCount] = {};      // +0x24  inside the buffers
+    int32_t           m_paddleCharacters[kPaddleCount] = {-1, -1};   // +0x2C  whose paddles they are, -1 for none
+
+    static xmlDataNode* Create();                   // @ 0x823D4678
 
     ~plrPropMgr() override;                         // [0]  @ 0x823D45C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x823D4630
@@ -52,6 +38,11 @@ struct plrPropMgr : xmlDataNode {
     virtual void Initialize();                      // [23] @ 0x823D47A0 (was AllocateBuffers)
     virtual void Terminate();                       // [24] @ 0x823D47F8 (was FreeBuffers)
     virtual void Reset();                           // [25] @ 0x823D4860 (was ResetPaddles)
+
+    /** Loads the paddle of a character for a player, unless he has it already. @ 0x823D4930 */
+    void LoadPaddle(int slot, int character);
+    /** File of the paddle of a character. @ 0x823D48A0 */
+    void GetPaddleName(int character, const char** outName) const;
 };
 
 extern plrPropMgr* g_pPlrPropMgr;   // @ 0x826066C0

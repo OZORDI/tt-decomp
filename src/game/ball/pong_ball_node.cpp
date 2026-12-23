@@ -3,16 +3,19 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ball_splash.hpp"
 #include "pong_ball_internal.hpp"
 
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/misc/cm_factory_support.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "graphics/fx_ball_trail_shader.hpp"
 #include "graphics/fx_effects.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_field_access.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/audio/aud_control.hpp"
 
 #include <algorithm>
@@ -30,8 +33,6 @@ extern void*    g_phShadowState;               // @ 0x826063C8
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
-extern float    lbl_82606740[];                // @ 0x82606740  origin
-extern uint8_t  g_unk82630710[];               // @ 0x82630710  argument for the trails
 extern int32_t  lbl_825C9A2C;                  // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern uint8_t  lbl_825D2C78[];                // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t  lbl_825D2CB8[];                // @ 0x825D2CB8  type descriptor of rage::phInst
@@ -48,12 +49,12 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern void gmBallNode_DestructBase(void* node);  // @ 0x823D90A0  destructor of the base class
 extern void sgRMDrawable_RegisterFields(void* self);                                  // @ 0x823D8F18
 extern void lvlTableTop_vfn_23(void* node);        // @ 0x823D9160  slot 23 of the base class
-extern "C" void atFactory_GetFactory(void* pathStack, const char* folder);           // @ 0x822E2E60  pushes a folder
+extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
+struct fiAssetManager;
+extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
 extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
                           int isReference);                                           // @ 0x82430978  __RTDynamicCast
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
-extern void* pg_C2A0_g(void* levelDataManager, int level);                           // @ 0x821DC2A0  data of the level
-extern void game_4B60(void* simulator, uint32_t levelIndex);                         // @ 0x822C4B60  deactivates an instance
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern pongBallInstance* cmOperatorCtor_F870_w(void* memory);                        // @ 0x8227F870  constructor
@@ -84,52 +85,6 @@ struct Renderable {
     }
 };
 
-/** Sizes and times of a mark of the ball. Width and height. */
-struct BallSplashLook {
-    uint8_t _pad00[0x40];          // +0x00
-    float   m_start[2];            // +0x40
-    float   m_end[2];              // +0x48
-    float   m_topspinEnd[2];       // +0x50
-    float   m_topspinTime;         // +0x58  seconds
-    float   m_time;                // +0x5C
-    uint8_t _pad60[0x10];          // +0x60
-};
-static_assert(sizeof(BallSplashLook) == 0x70, "BallSplashLook size");
-extern BallSplashLook g_ballSplashLooks[2];    // @ 0x82630730
-
-/** fxBallSplash2D  [vtables @ 0x82057198, 0x820571A8 (+0x04)] */
-struct BallSplash {
-    /** A picture on the table (0) or before the net (1) that turns around. Empty at first. */
-    struct Mark {
-        uint8_t  m_isActive;       // +0x00
-        uint8_t  _pad01[3];        // +0x01
-        float    m_corners[4][2];  // +0x04  0, -1000 at first
-        uint8_t  _pad24[0x0C];     // +0x24
-        float    m_position[3];    // +0x30  0, -1000, 1000 at first
-        uint8_t  _pad3C[4];        // +0x3C
-        float    m_age;            // +0x40  seconds
-        float    m_startAngle;     // +0x44
-        float    m_turn;           // +0x48  angle that is added until the end
-        uint8_t  _pad4C[4];        // +0x4C
-    };
-    struct Drop {
-        uint8_t  m_unk00;          // +0x00
-        uint8_t  _pad01[0x4F];     // +0x01
-    };
-
-    uint32_t   m_pVtable;          // +0x000
-    Renderable m_renderable;       // +0x004
-    uint8_t    _pad014[0x0C];      // +0x014
-    Mark       m_marks[2];         // +0x020
-    Drop       m_drops[4];         // +0x0C0
-    uint8_t    _pad200[0x40];      // +0x200
-
-    BallSplash* Reset();           // @ 0x82389BD8
-    void Update();                 // @ 0x82389FD8
-};
-static_assert(sizeof(BallSplash::Mark) == 0x50, "BallSplash::Mark size");
-static_assert(sizeof(BallSplash) == 0x240, "BallSplash size");
-
 phMat44* AsMatrix(vec3* rows) {
     return reinterpret_cast<phMat44*>(rows);
 }
@@ -154,7 +109,7 @@ void SetSoundPosition(uint8_t* control, const vec3& position) {
     reinterpret_cast<rage::audControl3d*>(control)->SetPosition(reinterpret_cast<const rage::audVector&>(position));
 }
 
-void AddToDrawBucket(Renderable* renderable) {
+void AddToDrawBucket(pongRenderable* renderable) {
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable,
                             FieldAt<uint32_t>(g_pDrawBucketManager, 0x5C));
 }
@@ -181,82 +136,6 @@ void SetIdentity(vec3 (&matrix)[4]) {
 /** Neither watched nor in training; the first test is not established. io_23E0 @ 0x822823E0 | size: 0x50 */
 bool io_23E0() {
     return static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0 && lbl_825C9A2C == 0;
-}
-
-/** fxBallSplash2D::Reset @ 0x82389BD8 | size: 0x74 */
-BallSplash* BallSplash::Reset() {
-    for (Mark& mark : m_marks) {
-        mark.m_isActive = 0;
-        for (float (&corner)[2] : mark.m_corners) {
-            corner[0] = 0.0f;
-            corner[1] = -1000.0f;
-        }
-        mark.m_position[0] = 0.0f;
-        mark.m_position[1] = -1000.0f;
-        mark.m_position[2] = 1000.0f;
-        mark.m_age        = 0.0f;
-        mark.m_startAngle = 0.0f;
-        mark.m_turn       = 0.0f;
-    }
-    return this;
-}
-
-/**
- * fxBallSplash2D::Update @ 0x82389FD8 | size: 0x350 (was phBoundCapsule_9FD8_g)
- *
- * Turns and resizes the two marks. The first one plays its size and angle
- * backwards. A ball with topspin has other sizes and times.
- */
-void BallSplash::Update() {
-    if (ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0) == nullptr)
-        return;
-    alignas(16) vec3 velocity = *reinterpret_cast<const vec3*>(lbl_82606740);
-    alignas(16) vec3 spin     = *reinterpret_cast<const vec3*>(lbl_82606740);
-    if (!ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->GetNextVelocity(&velocity, &spin))
-        return;
-
-    const bool isTopspin = (velocity.z > 0.0f && spin.x > 0.0f) || (velocity.z < 0.0f && spin.x < 0.0f);
-    for (int i = 0; i < 2; ++i) {
-        Mark& mark = m_marks[i];
-        const BallSplashLook& look = g_ballSplashLooks[i];
-        if (!mark.m_isActive)
-            continue;
-        if (FieldAt<int32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 1)
-            mark.m_isActive = 0;
-        mark.m_age += g_cm_frameTime;
-        const float duration = isTopspin ? look.m_topspinTime : look.m_time;
-        if (mark.m_age >= duration)
-            mark.m_isActive = 0;
-        if (!mark.m_isActive)
-            continue;
-
-        float part = duration > 0.0f ? mark.m_age / duration : 1.0f;
-        if (i == 0)
-            part = 1.0f - part;
-        const float (&end)[2] = isTopspin ? look.m_topspinEnd : look.m_end;
-        const float height = ((end[1] - look.m_start[1]) * part + look.m_start[1]) * 0.5f;
-        const float width  = ((end[0] - look.m_start[0]) * part + look.m_start[0]) * 0.5f;
-        mark.m_corners[0][0] = -width;
-        mark.m_corners[0][1] = -height;
-        mark.m_corners[1][0] = -width;
-        mark.m_corners[1][1] = height;
-        mark.m_corners[2][0] = width;
-        mark.m_corners[2][1] = -height;
-        mark.m_corners[3][0] = width;
-        mark.m_corners[3][1] = height;
-
-        constexpr float kFullTurn = 6.2831855f;
-        float angle = mark.m_turn * part + mark.m_startAngle;
-        if (angle > kFullTurn)
-            angle -= kFullTurn;
-        for (float (&corner)[2] : mark.m_corners) {
-            const float x = corner[0], y = corner[1];
-            const float cosine = static_cast<float>(cos(angle));
-            const float sine   = static_cast<float>(sin(angle));
-            corner[0] = cosine * x - sine * y + mark.m_position[0];
-            corner[1] = cosine * y + sine * x + (i == 0 ? mark.m_position[1] : mark.m_position[2]);
-        }
-    }
 }
 
 /**
@@ -364,7 +243,7 @@ void gmBallNode::RegisterFields() {
  * publishes the pace of the game in the match settings.
  */
 void gmBallNode::Load() {
-    atFactory_GetFactory(g_assetManager, "$/props");
+    fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "$/props");
     m_matrix[3].x = 0.0f;
     m_matrix[3].y = 4.0f;  // @ 0x825C90BC
     m_matrix[3].z = 0.0f;
@@ -394,13 +273,10 @@ void gmBallNode::Load() {
     for (uint32_t& trail : m_pTrails) {
         void* memory = cmOperatorCtor_Allocate(kTrailSize);
         trail = AddressOf(memory != nullptr ? fxBallTrail_Construct(memory) : nullptr);
-        CallVirtual(GuestPtr<void>(trail), 3, 0, 0, g_unk82630710);
+        CallVirtual(GuestPtr<void>(trail), 3, 0, 0, &g_ballTrailShader);
     }
 
-    auto* shadow = static_cast<Renderable*>(cmOperatorCtor_Allocate(sizeof(Renderable)));
-    if (shadow != nullptr)
-        shadow->Construct(0x82057188);
-    m_pShadow = AddressOf(shadow);
+    m_pShadow = AddressOf(new fxBallShadow);
 
     void* spin = cmOperatorCtor_Allocate(0x1A0);
     if (spin != nullptr) {  // constructor of fxBallSpin, then of fxBallSpinTex
@@ -422,17 +298,14 @@ void gmBallNode::Load() {
     CallVirtual(GuestPtr<void>(m_pSpinEffect), 4,
                 FieldAt<uint32_t>(static_cast<uint8_t*>(g_ballSpinLooks) + look * 12, 0x08));
 
-    auto* splash = static_cast<BallSplash*>(cmOperatorCtor_Allocate(sizeof(BallSplash)));
-    if (splash != nullptr) {
-        splash->m_pVtable = 0x82057198;
-        splash->m_renderable.Construct(0x820571A8);
-        splash = splash->Reset();
-    }
+    fxBallSplash2D* const splash = new fxBallSplash2D;
     m_pSplash = AddressOf(splash);
-    splash    = splash->Reset();
+    splash->Reset();
     AddMessageSink(splash, 1);
-    for (BallSplash::Drop& drop : splash->m_drops)
-        drop.m_unk00 = 0;
+    for (auto& marks : splash->m_frameMarks) {
+        for (fxBallSplash2D::Mark& mark : marks)
+            mark.m_isActive = 0;
+    }
     AddMessageSink(&m_pVtableC, 35);
 
     g_activeBallNodePtr = AddressOf(this);
@@ -478,7 +351,7 @@ void gmBallNode::ResetEffects() {
     if (m_pSpinEffect != 0)
         CallVirtual(GuestPtr<void>(m_pSpinEffect), 3);
     if (m_pSplash != 0)
-        GuestPtr<BallSplash>(m_pSplash)->Reset();
+        GuestPtr<fxBallSplash2D>(m_pSplash)->Reset();
 }
 
 /** gmBallNode::Reset @ 0x82281408 | size: 0x228 */
@@ -489,7 +362,7 @@ void gmBallNode::Reset() {
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
     if (LevelState(Level(), instance->m_levelIndex) == PH_STATE_ACTIVE)
-        game_4B60(g_phSimulatorPtr, instance->m_levelIndex);
+        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(instance->m_levelIndex);
     FieldAt<uint32_t>(GuestPtr<void>(instance->m_pArchetype), 0x14) = 0;
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != 0)
@@ -502,7 +375,7 @@ void gmBallNode::Reset() {
     m_fadeDuration = 0.0f;
     m_fadeTime     = -1.0f;  // @ 0x825C5938
 
-    void* const level = pg_C2A0_g(g_pLevelDataManager, FieldAt<int32_t>(g_pGameData, 0x28));
+    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, FieldAt<int32_t>(g_pGameData, 0x28));
     grcEffect::SetGlobalVar(m_ballColorVar, FieldAt<FXLConstant>(level, 0x1710));
 
     const bool isBigBall = io_23E0() && lbl_825C5EC8[0x30];
@@ -581,7 +454,7 @@ void gmBallNode::Update() {
     if (m_pSpinEffect != 0)
         CallVirtual(GuestPtr<void>(m_pSpinEffect), 5);
     if (m_pSplash != 0)
-        GuestPtr<BallSplash>(m_pSplash)->Update();
+        GuestPtr<fxBallSplash2D>(m_pSplash)->Update();
 
     const pongBallInstance* const sounding = BallInstance();
     if (sounding->m_pAudio != 0) {
@@ -617,14 +490,14 @@ void gmBallNode::Draw() {
     if (m_pTrails[0] != 0)
         CallVirtual(GuestPtr<void>(m_pTrails[0]), 1);
     if (m_pShadow != 0) {
-        auto* const shadow = GuestPtr<Renderable>(m_pShadow);
+        auto* const shadow = GuestPtr<fxBallShadow>(m_pShadow);
         shadow->m_sortKey = 100.0f;
         AddToDrawBucket(shadow);
     }
     if (m_pSpinEffect != 0)
         CallVirtual(GuestPtr<void>(m_pSpinEffect), 1);
     if (m_pSplash != 0) {
-        Renderable* const splash = &GuestPtr<BallSplash>(m_pSplash)->m_renderable;
+        pongRenderable* const splash = GuestPtr<fxBallSplash2D>(m_pSplash);
         splash->m_sortKey = 300.0f;
         AddToDrawBucket(splash);
     }
@@ -755,7 +628,7 @@ void gmBallNode::SetTrails(int32_t color) {
     for (const uint32_t& trail : m_pTrails) {
         if (trail == 0)
             continue;
-        CallVirtual(GuestPtr<void>(trail), 3, look, color, g_unk82630710);
+        CallVirtual(GuestPtr<void>(trail), 3, look, color, &g_ballTrailShader);
         CallVirtual(GuestPtr<void>(trail), 2);
     }
 }

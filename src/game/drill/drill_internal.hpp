@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "game/data/gd_save_values.hpp"
 #include "game/drill/pong_drill.hpp"
 #include "game/drill/practice_target.hpp"
 #include "ui/hud_training.hpp"
@@ -76,14 +77,7 @@ struct drillPlayerManagerView {
     drillPlayerView* m_pPlayers[4];     // +0x74
     int32_t m_activePlayer;             // +0x84
 };
-/** Best rating of every drill for each controller, part of the saved game. */
-struct drillRatingTable {
-    int32_t m_unk00[3];                 // +0x00
-    int32_t m_ratings[4][12];           // +0x0C  by controller and pongDrillType
-};
-
 extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
-extern void* g_pTrainingSaveData;       // @ 0x8271A35C
 extern uint8_t lbl_8261A3D0[];          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 

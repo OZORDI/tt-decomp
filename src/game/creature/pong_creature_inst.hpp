@@ -14,6 +14,11 @@
 
 struct AnimSkeleton;
 struct fragType;
+namespace rage {
+struct phContact;
+struct phImpact;
+struct phImpactList;
+}  // namespace rage
 
 /** The object at +0x54 of rage::fragInst; its purpose is not confirmed. */
 struct FragCacheEntry {
@@ -73,7 +78,9 @@ struct pongCreatureInst {
     void ForwardToSlot10(void* arg1, void* arg2, void* arg3);  // [14] @ 0x822C90E0
     int GetDefaultIndex() const { return -1; }         // [19] @ 0x824FF7C8
     bool RefreshCacheEntry();                          // [22] @ 0x8211DDB8
-    int ForwardToFragInst30(void* a, void* b, void* c, void* d);  // [30] @ 0x820C8F80
+    /** A creature never gets a collider, see fragInst_PrepareForActivation. [30] @ 0x820C8F80 */
+    int PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts, const rage::phImpact* impact,
+                             const rage::phContact* contacts);
     void ClearMatrix(float* outMatrix) const;          // [31] @ 0x822C9200
     int CountChildBounds() const;                      // [37] @ 0x822C92D8
     float* GetChildMatrix(int index) const;            // [38] @ 0x822C9318
@@ -82,23 +89,6 @@ struct pongCreatureInst {
     const fragType* GetFragType() const { return m_extra ? m_extra->m_type : m_type; }
 
     void Detach();                                     // @ 0x8211D470
-};
-
-/**
- * Cursor used by slot 26, over records that each name two instances. They are
- * held either as pointers or as an array of 0xB0-byte records. The names here
- * describe what the code does; the original ones are not known.
- */
-struct ContactIterator {
-    uint32_t m_entries;    // +0x00  guest address of a pointer array, or 0
-    uint32_t m_records;    // +0x04  guest address of the records, used when m_entries is 0
-    uint32_t m_instance;   // +0x08  guest address of the instance being looked at
-    int32_t  m_index;      // +0x0C
-    int32_t  m_count;      // +0x10
-
-    bool IsAtEnd() const;                              // @ 0x8211CF90
-    uint32_t GetOtherInstance() const;                 // @ 0x8211CFB0
-    float GetWeight() const;                           // @ 0x8211D010
 };
 
 /** Doubly linked list whose links are inside the nodes. */
@@ -126,10 +116,10 @@ void pongCreatureInst_CC68_p42(void* object);
 void pongCreatureInst_CC78_p33(void* object);
 
 /** Removes the first match from a pointer array and closes the gap. @ 0x822C9420 */
-void pongCreatureInst_9420_h(void** array, const void* element, int32_t* count);
+void pongCreatureInst_9420_h(uint32_t* array, const void* element, int32_t* count);
 
 /** True while a network session object exists. @ 0x8211C9C8 */
-bool pongCreatureInst_C9C8_w();
+bool fragTuning_IsSet();
 
 /** Reads one bone matrix, calculating it if the skeleton keeps none. @ 0x821183B0 */
 void pongCreatureInst_83B0(const AnimSkeleton* skeleton, int boneIndex, float* matrix);

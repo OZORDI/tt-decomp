@@ -649,10 +649,9 @@ bool gdUnlockConditionBeatTraining::IsFulfilled(int, int player) {
     if (g_pGameData->IsOnlineMatch()) {
         return false;
     }
-    const drillRatingTable* const table = static_cast<const drillRatingTable*>(g_pTrainingSaveData);
-    const int (&ratings)[12] = table->m_ratings[GetController(player)];
-    for (int drill = 0; drill < 11; ++drill) {
-        if (drill != 0 && ratings[drill] < m_minStars) {
+    const gdTrainingSaveValues& values = g_pTrainingSaveData->m_values[GetController(player)];
+    for (int drill = 0; drill < gdTrainingSaveValues::kDrillCount; ++drill) {
+        if (drill != 0 && values.m_highestRanks[drill] < m_minStars) {
             return false;
         }
     }

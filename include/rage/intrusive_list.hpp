@@ -1,0 +1,65 @@
+/**
+ * intrusive_list.hpp — doubly linked list whose links are part of its elements
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include <cstdint>
+
+namespace rage {
+
+template <class Element> struct ListLinks {
+    Element* m_pPrevious = nullptr;   // +0x00
+    Element* m_pNext = nullptr;       // +0x04
+};
+
+/** List of Elements, which are linked through their member `Link`. It does not own them. */
+template <class Element, ListLinks<Element> Element::*Link> class IntrusiveList {
+public:
+    Element* First() const { return m_pFirst; }
+    static Element* Next(const Element* element) { return (element->*Link).m_pNext; }
+    int GetCount() const { return m_count; }
+
+    void PushBack(Element* element) {   // @ 0x823EC068 for events
+        ListLinks<Element>& links = element->*Link;
+        if (m_pFirst == nullptr) {
+            m_pFirst = element;
+            m_pLast = element;
+            links = {};
+        } else {
+            Element* last = m_pLast;
+            links.m_pNext = (last->*Link).m_pNext;
+            if (links.m_pNext != nullptr) {
+                (links.m_pNext->*Link).m_pPrevious = element;
+            } else {
+                m_pLast = element;
+            }
+            (last->*Link).m_pNext = element;
+            links.m_pPrevious = last;
+        }
+        ++m_count;
+    }
+
+    void Remove(Element* element) {
+        ListLinks<Element>& links = element->*Link;
+        if (links.m_pPrevious != nullptr) {
+            (links.m_pPrevious->*Link).m_pNext = links.m_pNext;
+        } else {
+            m_pFirst = links.m_pNext;
+        }
+        if (links.m_pNext != nullptr) {
+            (links.m_pNext->*Link).m_pPrevious = links.m_pPrevious;
+        } else {
+            m_pLast = links.m_pPrevious;
+        }
+        links = {};
+        --m_count;
+    }
+
+private:
+    Element* m_pFirst = nullptr;   // +0x00
+    Element* m_pLast = nullptr;    // +0x04
+    int32_t m_count = 0;           // +0x08
+};
+
+} // namespace rage

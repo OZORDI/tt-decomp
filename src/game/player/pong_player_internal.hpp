@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "game/table_dims.hpp"
 #include "physics/ph_field_access.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
@@ -108,45 +109,7 @@ struct pongMatchSlots {
     pongSyncByte* TrackedColumns(int slot);
 };
 
-// Table dimensions: the object at *0x8271A304.
-struct pongTableDims {
-    uint8_t _pad00[16];            // +0x00
-    float   m_extentX;             // +0x10  scaled by the factors below to give corner X
-    float   m_surfaceY;            // +0x14  corner Y
-    float   m_extentZ;             // +0x18  Z ranges are fractions of half of this
-    uint8_t _pad1C[4];             // +0x1C
-    float   m_defaultZone[3];      // +0x20  {x scale, z scale, z scale}
-    float   m_zoneA[3];            // +0x2C
-    float   m_zoneB[3];            // +0x38
-
-    void GetZoneCorners(uint8_t side, vec3* outCornerA, vec3* outCornerB,
-                        uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
-};
-
 constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
-
-// Objects that follow a player and fade in and out together (pongPlayer +0x1814);
-// see 0x82384438 and 0x82384510.
-struct TransitionBlend {
-    uint8_t  _pad00[4];      // +0x00
-    uint32_t m_pObjects;     // +0x04  guest array of guest pointers
-    uint16_t m_objectCount;  // +0x08
-    uint8_t  _pad0A[38];     // +0x0A
-    float    m_value;        // +0x30  0 to 1
-    uint8_t  m_section;      // +0x34  non-zero moves the value to 1, zero to 0
-    uint8_t  _pad35[3];      // +0x35
-    float    m_duration;     // +0x38  seconds
-    uint8_t  m_reached;      // +0x3C  section whose goal has been reached
-    uint8_t  m_disabled;     // +0x3D
-    uint8_t  m_unk3E;        // +0x3E
-};
-
-// Parts of a player such as hair (pongPlayer +0x17FC and +0x1800).
-struct pongPartList {
-    uint8_t  _pad00[0x24];   // +0x00
-    uint32_t m_pParts;       // +0x24  guest array of guest pointers
-    uint16_t m_partCount;    // +0x28
-};
 
 // ── Net-synced values ────────────────────────────────────────────────────
 // A value with a callback that runs before the value changes.
@@ -498,7 +461,6 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0
 void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column);  // @ 0x8218AE10
 
 // pong_player_helpers.cpp
-extern "C" void pongPlayer_4510_wrh(void* accessory);                      // @ 0x82384510
 
 // pong_player_setup.cpp
 void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot);               // @ 0x8218B6F0

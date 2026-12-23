@@ -168,6 +168,21 @@ void* XamNotifyCreateListener(uint64_t qwAreas, uint32_t dwMaxVersion)
     return NULL;
 }
 
+/** XNotifyCreateListener @ 0x825670A8 | size: 0x8 */
+void* XNotifyCreateListener(uint64_t qwAreas)
+{
+    return XamNotifyCreateListener(qwAreas, 0);
+}
+
+int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, uint32_t* pParam)
+{
+    (void)hListener;
+    (void)dwMsgFilter;
+    (void)pdwId;
+    (void)pParam;
+    return 0;
+}
+
 static uint32_t FailScreen(const char* function)
 {
     fprintf(stderr, "[XAM] %s is not implemented\n", function);
@@ -237,7 +252,7 @@ uint32_t XamUserGetSigninState(uint32_t dwUserIndex)
                                    : eXUserSigninState_NotSignedIn;
 }
 
-uint32_t XamUserGetName(uint32_t dwUserIndex, uint16_t* pchName, uint32_t cchName)
+uint32_t XamUserGetName(uint32_t dwUserIndex, char* pchName, uint32_t cchName)
 {
     if (dwUserIndex >= kUserCount || pchName == NULL || cchName == 0) {
         return ERROR_INVALID_PARAMETER;
@@ -245,9 +260,9 @@ uint32_t XamUserGetName(uint32_t dwUserIndex, uint16_t* pchName, uint32_t cchNam
     const char* const name = IsSignedIn(dwUserIndex) ? "Player1" : "";
     uint32_t length = 0;
     for (; name[length] != '\0' && length + 1 < cchName; ++length) {
-        pchName[length] = (uint8_t)name[length];
+        pchName[length] = name[length];
     }
-    pchName[length] = 0;
+    pchName[length] = '\0';
     return IsSignedIn(dwUserIndex) ? ERROR_SUCCESS : ERROR_NO_SUCH_USER;
 }
 

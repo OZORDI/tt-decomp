@@ -7,7 +7,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "game/pong_controls.hpp"
-#include "game/save/save_file_requests.hpp"
+#include "game/misc/pong_save_file.hpp"
 #include "pong_message_ids.hpp"
 #include "pong_overlays.hpp"
 #include "pong_states_internal.hpp"
@@ -44,10 +44,10 @@ bool pongTrainingUIContext::OnDeactivate() {
 void pongTrainingUIContext::OnUpdate() {
     if (m_isSaveRequested) {
         m_isSaveRequested = false;
-        g_pSaveFile->m_slots[g_pInputDataMgr->m_activeIndex].m_request = SaveFileRequests::REQUEST_SAVE_IF_LOADED;
+        g_pSaveFile->SetRequest(g_pInputDataMgr->m_activeIndex, pongSaveFile::REQUEST_SAVE_IF_LOADED);
         m_isSaving = true;
     }
-    if (m_isSaving && !IsSaveFileBusy(*g_pSaveFile)) {
+    if (m_isSaving && !g_pSaveFile->HasWork()) {
         {
             FlashLock lock(m_pHud);
             m_pHud->GetFlashContext()->SetInt("SAVING", 0);

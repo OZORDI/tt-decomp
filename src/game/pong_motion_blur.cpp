@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <initializer_list>
 
+#include "game/creature/pong_creature.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -38,7 +39,6 @@ extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pGameData;       // @ 0x825EAB28
 extern void* g_pPlayerMgr;      // @ 0x82606430
 void pongLevel_SetAmbientCube(int group);          // @ 0x820FFF78  ambient light of a light group
-void pongShadowMap_6180(void* pCreature);          // @ 0x820C6180  draws a creature with the shader variant for depth
 
 sysParam PARAM_nomotionblur("nomotionblur");    // @ 0x825CA0F0
 
@@ -248,7 +248,7 @@ void pongMotionBlur::Begin() {
         if (pPlayer != nullptr) {
             void* const pCreature = Field<void*>(pPlayer, 0x1C4);
             if (Field<bool>(pCreature, 0xD4)) {
-                pongShadowMap_6180(pCreature);
+                static_cast<const pongCreature*>(pCreature)->DrawDepth();
             }
         }
     }

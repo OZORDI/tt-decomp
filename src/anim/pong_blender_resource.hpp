@@ -13,7 +13,7 @@ struct pcrSwingSpace;
 struct pcrSwingSpaceMgr {
     /** For an object that was loaded as a resource. @ 0x820DE578 */
     explicit pcrSwingSpaceMgr(const rage::ResourceMap& map);
-    virtual ~pcrSwingSpaceMgr();  // [0] @ 0x820DE500  TODO: not decompiled
+    virtual ~pcrSwingSpaceMgr();  // [0] @ 0x820DE500
 
     AnimArray<pcrSwingSpace*> m_spaces;  // +0x04
 };

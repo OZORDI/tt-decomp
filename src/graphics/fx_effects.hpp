@@ -63,11 +63,6 @@ struct fxAmbientMgr {
     virtual void Draw();    // [29] @ 0x8237e3a0 (was vfn_29)
 };
 
-// ── fxBallShadow  [vtable @ 0x82057188] ──────────────────────────
-struct fxBallShadow {
-    void**      vtable;           // +0x00
-};
-
 // ── fxBallSpin  [2 vtables — template/MI] ──────────────────────────
 struct fxBallSpin {
     void**      vtable;           // +0x00
@@ -120,11 +115,6 @@ struct fxBallSpinWispData {
     virtual void ScalarDtor(int flags); // [1] @ 0x823880b8 — stamp vtable then optional rage_free
 };
 
-// ── fxBallSplash2D  [2 vtables — template/MI] ──────────────────────────
-struct fxBallSplash2D {
-    void**      vtable;           // +0x00
-};
-
 // ── fxBallTrail  [vtable @ 0x820571B8] ──────────────────────────
 // Forward declarations for parameter types (opaque — defined in math/physics)
 struct fxVector4;              // 16-byte SIMD vector (x,y,z,w)
@@ -156,39 +146,6 @@ struct fxBallTrailData {
     // ── virtual methods ──
     virtual void vfn_3();  // [3] @ 0x82380bb8
     virtual void vfn_4();  // [4] @ 0x82380928
-};
-
-// ── fxBoneSpringAnim  [vtable @ 0x8206ADC8] ──────────────────────────
-struct fxBoneSpringAnim {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBoneSpringAnim();                  // [0] @ 0x823839e0
-};
-
-// ── fxBoneSpringAnimSpring  [vtable @ 0x8206ADD4] ──────────────────────────
-struct fxBoneSpringAnimSpring {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBoneSpringAnimSpring();                  // [0] @ 0x823836c8
-    virtual void vfn_5();  // [5] @ 0x82383bf8
-};
-
-// ── fxBoobSpring  [vtable @ 0x8206AD50] ──────────────────────────
-struct fxBoobSpring {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823838b0
-};
-
-// ── fxBoobs  [vtable @ 0x8206AD80] ──────────────────────────
-struct fxBoobs {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBoobs();                  // [0] @ 0x823825a8
 };
 
 // fxCloth is in game/creature/fx_cloth.hpp.
@@ -235,22 +192,6 @@ struct fxCrowdManager {
     virtual ~fxCrowdManager();                  // [0] @ 0x8238aad8
 };
 
-// ── fxHair  [vtable @ 0x82030034] ──────────────────────────
-struct fxHair {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxHair();                  // [0] @ 0x820feae8
-};
-
-// ── fxHairGroup  [vtable @ 0x82030040] ──────────────────────────
-struct fxHairGroup {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxHairGroup();                  // [0] @ 0x820fea98
-};
-
 // ── fxLightShaft  [vtable @ 0x8206A60C] ──────────────────────────
 struct fxLightShaft {
     void**      vtable;           // +0x00
@@ -292,16 +233,6 @@ struct fxLvlAnimSet {
 
     // ── virtual methods ──
     virtual ~fxLvlAnimSet();                  // [0] @ 0x82387418
-};
-
-// ── fxReticle  [3 vtables — template/MI] ──────────────────────────
-struct fxReticle {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxReticle();                  // [0] @ 0x82384588
-    virtual void ScalarDtor(int flags); // [1] @ 0x82384930
-    virtual void RegisterReticleTypes();   // [2] @ 0x82384780 — bind 3 datType factories: ideal_reticle/actual_reticle/reticle
 };
 
 // ── fxSpecialFx  [2 vtables — template/MI] ──────────────────────────
@@ -361,14 +292,6 @@ struct fxSpecialFx {
     // Per-frame dispatch: ticks every live effect in the palette by
     // virtual-dispatching slot 5 on each entry's child list.
     void  Tick();                                    // @ 0x82427B28 (fxSpecialFx_rtti_9840_0)
-};
-
-// ── fxStringGroup  [vtable @ 0x8203A430] ──────────────────────────
-struct fxStringGroup {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxStringGroup();                  // [0] @ 0x8218b370
 };
 
 // ── fxTrail  [vtable @ 0x8206ACDC] ──────────────────────────

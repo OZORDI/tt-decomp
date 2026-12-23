@@ -1,0 +1,40 @@
+/**
+ * gd_cheats.cpp — the cheats that are entered in the main menu
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#include "gd_cheats.hpp"
+
+#include "game/audio/pong_audio_manager.hpp"
+#include "game/match/pong_message_ids.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "gd_unlock_internal.hpp"
+#include "gd_vibration_data.hpp"
+
+extern void* g_pAudioManager;                   // @ 0x82606410
+
+gdCheatMgr* g_pCheatMgr = nullptr;              // @ 0x8271A368
+
+/** gdCheatMgr::CheckCheats @ 0x821F2C10 | size: 0x170 */
+void gdCheatMgr::CheckCheats(int controller) {
+    constexpr int kTargetData = 0x80;
+
+    const ControllerUnk324* const sequences = g_pInputDataMgr->m_records[controller].m_pUnk324;
+    for (int cheat = 0; cheat < CHEAT_COUNT; ++cheat) {
+        CheatState& state = lbl_825C5EC8[cheat];
+        if (sequences == nullptr || !(sequences->m_entries[state.m_sequence].m_flags & ControllerUnk324::ENTERED)) {
+            continue;
+        }
+        rage_debugLog("Cheat[ %d ] %s by User[ %d ]!", cheat, state.m_bEntered ? "Deactivated" : "Activated", controller);
+        state.m_bEntered = !state.m_bEntered;
+
+        pongAudioManager* const sounds = static_cast<pongAudioManager*>(g_pAudioManager);
+        sounds->Play2dSound("HUD:CHEAT_ACCEPTED", sounds->m_pUiGroup, 0, 1.0f, 0.0f);
+        const gdVibEffect* const effect = g_pVibMgr->FindEffect("ConfirmCheat");
+        if (effect != nullptr) {
+            g_pVibMgr->Start(controller, effect);
+        }
+        int32_t argument = cheat;
+        PostGameMessage(msgUI::kCheatEntered, kTargetData, 1, &argument);
+    }
+}

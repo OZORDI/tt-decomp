@@ -31,7 +31,6 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
 extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
-extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
                                  float velocityZ);                           // @ 0x820CB088
 
@@ -176,7 +175,7 @@ void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPowe
     if (MatchSlots()->m_controlMode[m_inputSlotIdx] != 1)
         return;
 
-    const float value = pongPlayer_C7A8_g(this);
+    const float value = pongPlayer_GetTopSpeed(this);
     void* bound = m_pOpponent->m_pPhysicsBound;
     FieldAt<float>(bound, 0x48) = value;
     FieldAt<float>(bound, 0x4C) = value * value;

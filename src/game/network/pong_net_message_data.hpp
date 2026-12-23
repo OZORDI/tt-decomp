@@ -14,6 +14,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "rage/net_callback.hpp"
+#include "rage/network/rl_gamer_id.hpp"
 
 /**
  * State of the ball at the moment of a hit, 0xC0 bytes with padding.
@@ -119,15 +120,6 @@ struct netDataBlock {
 };
 static_assert(sizeof(netDataBlock) == 0x1FE, "wrong netDataBlock layout");
 
-/** Gamer identity: 16-byte handle or name, then a 64-bit id. */
-struct netGamerId {
-    char     m_name[16];     // +0x00  only the first byte is cleared
-    uint64_t m_id = 0;       // +0x10
-
-    netGamerId() { m_name[0] = '\0'; }
-};
-static_assert(sizeof(netGamerId) == 0x18, "wrong netGamerId layout");
-
 /** Characters and level of a match, as sent to spectators. */
 struct netMatchSetup {
     // The debug output prints both values of a player as "characters <%d,%d>".
@@ -192,13 +184,13 @@ struct netCachedPlayer {
     netGamerId m_gamer;          // +0x00
     char       m_name[16];       // +0x18  only the first byte is cleared
     int32_t    m_unk28 = -1;     // +0x28  number in a session, compared in 0x823B2810
-    int32_t    m_unk2C = -1;     // +0x2C
-    int32_t    m_unk30 = -1;     // +0x30
+    int32_t    m_character = -1; // +0x2C
+    int32_t    m_variation = -1; // +0x30  outfit of the character
 
     netCachedPlayer() { m_name[0] = '\0'; }
 
     // Copies at most 15 characters of the name.  @ 0x823B3F08
-    void Set(const netGamerId& gamer, const char* name, int32_t unk28, int32_t unk2C, int32_t unk30);
+    void Set(const netGamerId& gamer, const char* name, int32_t unk28, int32_t character, int32_t variation);
 };
 static_assert(sizeof(netCachedPlayer) == 0x38, "wrong netCachedPlayer layout");
 

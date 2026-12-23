@@ -22,7 +22,6 @@ extern "C" {
     void atSingleton_E998_g(void* r3, const char* key, void* outSlot);
 
     // ── helpers used by the 7 true vtable slots (lifted in this pass) ──
-    void  atSingleton_ECE0_h(void* ctx);                          // @ 0x8227ECE0
     extern "C" int   io_Input_poll_9D68(void* inputObj);                     // @ 0x821C9D68
     void  atSingleton_A600_h(void* arg, float f);                 // @ 0x8240A600
     void  sgIter_SkipNonSgNodes(void* guardRec);                  // @ 0x823DA070 (was pongGameContext_A070)
@@ -55,7 +54,6 @@ extern void* g_SinglesMatchLogic;      // @ 0x8271A2F0 — match-logic singleton
 extern void* g_pCameraMgr;             // @ 0x8260641C — camera manager
 extern int32_t g_pongGlobalMode;       // @ 0x826064C0 — shadow-map gate (==1 ⇒ netclient branch)
 extern void* g_pAudioManager;          // @ 0x82606410
-extern void* g_pongShadowCfg;          // @ 0x82606524 — shadow config block
 
 // hsmState — opaque child-state type used by m_pLocalPlayerState /
 // m_pNetworkClientState / m_pSpectatorState; we only ever index its vtable.

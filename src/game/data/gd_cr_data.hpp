@@ -14,6 +14,7 @@
 #include "xml_tree.hpp"
 
 struct AnimSkeleton;
+struct BlendShapeDrawable;
 struct phMat44;
 
 /** A prop that is fixed to a bone (vtable @ 0x8203D6B4, 0x50 bytes). */
@@ -95,6 +96,9 @@ struct gdCrData : xmlDataNode {
     void RegisterFields() override;               // [21] @ 0x821D1038
     const char* GetTypeName() const override;     // [22] @ 0x821D0AE0
 
+    void LoadBlendTargets();                      // @ 0x821D0BA0
+    /** Finds the shapes of the blend targets and all bones by their names. @ 0x821D0F48 */
+    void ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton, int variation);
     /** Looks up the bones of the attachments. @ 0x821D0E78 */
     void PostLoadAttachments(const AnimSkeleton* skeleton);
 };

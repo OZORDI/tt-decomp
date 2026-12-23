@@ -76,6 +76,22 @@ void phInst_OnImpacts(void* instance, phImpactList* impacts, void* other) {
     phGuestVCall<24>(instance, impacts, other);
 }
 
+/** phImpulseReport::IsAtEnd @ 0x8211CF90 | size: 0x20 */
+bool phImpulseReport::IsAtEnd() const {
+    return m_index >= m_count;
+}
+
+/** phImpulseReport::GetOtherInst @ 0x8211CFB0 | size: 0x60 */
+uint32_t phImpulseReport::GetOtherInst() const {
+    const uint32_t* insts = m_ppContacts != 0 ? Contact()->m_pInst : Impact()->m_pInst;
+    return m_pInst == insts[0] ? insts[1] : insts[0];
+}
+
+/** phImpulseReport::GetDepth @ 0x8211D010 | size: 0x38 */
+float phImpulseReport::GetDepth() const {
+    return m_ppContacts != 0 ? Contact()->m_depth : Impact()->m_depth;
+}
+
 /** phInst_OnImpulses (atSingleton_1B30_2h) @ 0x822C1B30 | size: 0x68 — calls slot 26 of the instance with a copy */
 void phInst_OnImpulses(const phImpulseReport* event) {
     if (event->m_pInst != 0) {

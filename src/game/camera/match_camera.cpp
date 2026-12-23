@@ -13,6 +13,7 @@
 #include "../creature/pong_creature.hpp"
 #include "../data/gd_shot_data.hpp"
 #include "../data/player_slots.hpp"
+#include "../ball/pong_paddle.hpp"
 #include "../network/pong_network_props.hpp"
 #include "../player/pong_player_internal.hpp"
 #include "camera_bounds.hpp"
@@ -167,7 +168,7 @@ cmVec4 GetHeadPosition(int side) {
 }
 
 cmVec4 GetPaddlePosition(int side) {
-    return LoadVector(&g_pPlrPropMgr->m_pPaddles[side]->m_matrix[12]);
+    return LoadVector(&g_pPlrPropMgr->m_pPaddles[side]->m_matrix.m_aRows[3].x);
 }
 
 /** Where the creature stands. */

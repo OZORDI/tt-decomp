@@ -21,7 +21,6 @@
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
-extern void* g_pPongNet;              // @ 0x8271A328
 extern void* g_pLiveManager;          // @ 0x8271A7B0 — session manager
 extern int32_t lbl_825C9014;          // 1 in the image, meaning unknown
 extern uint8_t lbl_825D3758[];        // type descriptor of gmLogic
@@ -227,10 +226,6 @@ void NetLoadingThread::Run() {
 }
 
 // ── PongNet: life ───────────────────────────────────────────────────────────
-
-PongNet* PongNet::Get() {
-    return static_cast<PongNet*>(g_pPongNet);
-}
 
 /** PongNet::PongNet @ 0x823908C0 | size: 0x23C */
 PongNet::PongNet()

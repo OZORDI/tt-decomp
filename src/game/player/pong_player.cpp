@@ -17,6 +17,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "graphics/fx_reticle.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "pong_blender.hpp"
@@ -30,7 +31,7 @@ extern uint32_t g_messageSinks[];       // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
-extern void pongPlayer_Destruct(void* self);                                // @ 0x8218B410
+extern void pongPlayer_Destruct(pongPlayer* player);                        // @ 0x8218B410
 extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
 extern void phBoundCapsule_A080_g(void* physicsBound);                      // @ 0x820CA080
 extern void pongLerpQueue_3410_g(void* queue);                              // @ 0x821D3410
@@ -328,19 +329,6 @@ void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
 }
 
 /**
- * pongPlayer::SaveDrawData @ 0x8218E860 | size: 0x30
- *
- * Runs virtual function 1 of the draw object embedded at +0x10 of the draw data.
- */
-void pongPlayer::SaveDrawData() {
-    if (!m_unk024) {
-        nop_8240E6D0("pongPlayer::SaveDrawData() - player is not active");
-        return;
-    }
-    CallVirtual(static_cast<uint8_t*>(m_pDrawData) + 0x10, 1);
-}
-
-/**
  * pongPlayer::RegisterDebugDrawEntries @ 0x8218BB38 | size: 0xA4
  *
  * Appends up to three objects to the debug draw table: the one at +0x1840,
@@ -356,8 +344,7 @@ void pongPlayer::RegisterDebugDrawEntries() {
         ++count;
     };
 
-    const uint8_t* object = static_cast<const uint8_t*>(m_unk1840);
-    append(object ? object + 4 : nullptr, 0x407);
+    append(static_cast<const pongMessageSink*>(m_pReticle), 0x407);
     if (m_pOpponent->m_pDebugDrawObject)
         append(m_pOpponent->m_pDebugDrawObject, 15);
     append(&m_flags, 0x6A7);

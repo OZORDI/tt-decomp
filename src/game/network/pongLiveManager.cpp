@@ -13,10 +13,11 @@
 #include "game/network/live_leaderboard.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/network/rl_gamer.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug print, empty in retail
-bool xam_9608_g(const void* gamer);           // @ 0x82369608  true if the gamer can use Live
 
 extern void* g_pLiveManager;                  // @ 0x8271A7B0  the pongLiveManager
 extern void* g_pInputDataMgr;                 // @ 0x8271A31C  +4: index of the local gamer
@@ -27,7 +28,6 @@ void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamerId);  // @ 
 
 // Not decompiled.
 void ref_WriteStats_AF98(void* manager);                          // @ 0x823AAF98
-bool pongLiveManager_2BA8(void* manager);                         // @ 0x823B2BA8
 void EvtChangePresence_Init(void* event);                         // @ 0x823DD770
 bool snSession_PostChangePresence(void* eventQueue, const void* event);   // @ 0x823EB950
 bool snSession_PostStart(void* session);                          // @ 0x823E6C08
@@ -309,13 +309,6 @@ void StoreTournamentStats(void* manager) {
 
 }  // namespace
 
-/** pongLiveManager_IsGamerSignedIn @ 0x823695A8 | size: 0x60 */
-bool pongLiveManager_IsGamerSignedIn(const void* gamer) {
-    constexpr uint8_t kUnk1B4 = 0x80;       // also enough; meaning not known
-    const LocalGamer* const localGamer = static_cast<const LocalGamer*>(gamer);
-    return (localGamer->m_unk24 < 0 && localGamer->m_name[0] != '\0') || (localGamer->m_unk1B4 & kUnk1B4) != 0;
-}
-
 /**
  * pongLiveManager::~pongLiveManager @ 0x823AAE40 | size: 0x50
  * The members are destroyed by 0x823AAF98, which is not decompiled. Its name
@@ -372,7 +365,7 @@ void pongLiveManager_StartSession(void* coordinator) {
     constexpr uint32_t kUnkPresence = 0x74;
 
     void* manager = g_pLiveManager;
-    if (pongLiveManager_2BA8(manager)) {
+    if (pongnet::IsLocalGamerWatching()) {
         FieldAt<int32_t>(coordinator, 0x4C) = kUnkState;
         return;
     }
@@ -403,7 +396,7 @@ void pongLiveManager::EndSession() {
     // As in the original, an index above 3 leads to a null pointer that is used.
     const auto gamerIndex = FieldAt<uint32_t>(g_pInputDataMgr, 4);
     const LocalGamer* gamer = gamerIndex < kLocalGamerCount ? &GetLocalGamers(this)[gamerIndex] : nullptr;
-    if (!xam_9608_g(gamer)) {
+    if (!reinterpret_cast<const rage::rlGamer*>(gamer)->IsOnline()) {
         nop_8240E6D0("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
         return;
     }
