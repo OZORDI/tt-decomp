@@ -27,7 +27,6 @@
  *     hudShell               — outer shell / system popup layer
  *     hudTrainingHUD         — in-game training HUD
  *     hudTrainingLoadScreen  — training-mode loading screen
- *     hudTrainingPopUp       — training tip pop-up panel
  *     hudUnlocks             — unlockable content screen
  *
  *   SpectatorHudItem         — single spectator-mode HUD element
@@ -386,20 +385,6 @@ public:
 
     uint8_t m_unk60[0xCC - 0x60];   // +0x60  not identified
     float m_serveMeterTimer;        // +0xCC
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudTrainingPopUp — training tip pop-up panel  [2 vtables]
-// Confirmed method: Restart (from debug string)
-// ─────────────────────────────────────────────────────────────────────────────
-class hudTrainingPopUp : public hudFlashBase {
-public:
-    virtual ~hudTrainingPopUp();   // [0] @ 0x82318540
-    virtual void Update();        // [2] @ 0x82318B80  size 0x2A8 — training-tip tick: walks 140-byte tip table, toggles flags on pages (680 bytes)
-    virtual void OnEnter();        // [5] @ 0x823185B0
-
-    void Restart();                // non-virtual; confirmed from debug string
 };
 
 

@@ -217,31 +217,6 @@ public:
     pongLogosContext* m_pContext = nullptr;         // +0x08
 };
 
-// ── pongTrainingUIContext  [2 vtables — template/MI] ──────────────────────────
-struct pongTrainingUIContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongTrainingUIContext();                  // [0] @ 0x82307080
-    virtual void OnEnter();  // [11] @ 0x82307120
-    virtual void OnExit();  // [12] @ 0x82307180
-    virtual void OnEnterCredits();  // [16] @ 0x823071b8
-    virtual void OnExitCredits();  // [18] @ 0x823072e0
-    virtual void vfn_23();  // [23] @ 0x82307420
-};
-
-// ── pongTrainingUIState  [vtable @ 0x8205E68C] ──────────────────────────
-struct pongTrainingUIState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongTrainingUIState();                  // [0] @ 0x82307520
-    virtual void onDestroy();  // [8] @ 0x823075a8 (was Shutdown)
-    virtual void onExitState();  // [12] @ 0x82307728 (was OnExit)
-    virtual void GetName();  // [13] @ 0x82307070
-    virtual void ProcessInput();  // [14] @ 0x823077e0
-};
-
 // ── rlConcreteStatsView  [2 vtables — template/MI] ──────────────────────────
 struct rlConcreteStatsView {
     void**      vtable;           // +0x00

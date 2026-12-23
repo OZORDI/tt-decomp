@@ -394,6 +394,7 @@ set(SOURCES
     src/game/match/pong_overlays.cpp
     src/game/match/pong_ladder.cpp
     src/game/match/pong_loading.cpp
+    src/game/match/pong_training_ui.cpp
     src/game/match/pong_pause.cpp
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
@@ -525,6 +526,7 @@ set(SOURCES
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp
+    src/ui/hud_training_popup.cpp
     src/ui/movie_players.cpp
     src/ui/movies.cpp
     src/ui/hud_pause.cpp
