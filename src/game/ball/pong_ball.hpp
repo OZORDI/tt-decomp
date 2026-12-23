@@ -90,31 +90,6 @@ struct gmBallNode {
 };
 static_assert(sizeof(gmBallNode) == 0x150, "gmBallNode size");
 
-/** gmBallRobot  [vtables @ 0x82032338, 0x82032344 (+0x04)] */
-struct gmBallRobot {
-    uint32_t m_pVtable;            // +0x000
-    uint32_t m_pVtableB;           // +0x004
-    uint8_t  _pad008[8];           // +0x008
-    uint8_t  m_node[0x170];        // +0x010  embedded rage::xmlNode
-    uint8_t  m_sound[0x9C];        // +0x180  embedded audControl
-    uint8_t  m_isActive;           // +0x21C  cleared by event 0x25
-    uint8_t  _pad21D[3];           // +0x21D
-    uint32_t m_pCharacter;         // +0x220  scene entry named "robot"
-    uint32_t m_pAnimationData;     // +0x224
-    uint32_t m_pReloadClip;        // +0x228  clip named "robot_reload"
-    uint32_t m_pAnimFrame;         // +0x22C
-    uint32_t m_pOwnedObject;       // +0x230
-    uint8_t  _pad234[4];           // +0x234
-    uint32_t m_pLauncherA;         // +0x238  80-byte record of the bone "launcher00"
-    uint32_t m_pLauncherB;         // +0x23C  its 64-byte record in a second table
-
-    gmBallRobot* DeletingDestructor(int flags);                 // [0] @ 0x821120A8
-    void HandleEvent(const uint16_t* event);                    // [1] @ 0x82112160
-    static gmBallRobot* DestructorThunk(void* baseB, int flags);  // @ 0x821129C8
-};
-static_assert(offsetof(gmBallRobot, m_pOwnedObject) == 0x230, "gmBallRobot layout");
-static_assert(offsetof(gmBallRobot, m_pLauncherB) == 0x23C, "gmBallRobot layout");
-
 /** pongBallAudio  [vtable @ 0x82057CDC] */
 struct pongBallAudio {
     uint32_t m_pVtable;            // +0x000

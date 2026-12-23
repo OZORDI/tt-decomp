@@ -9,22 +9,18 @@
 
 #include <cstring>
 
+#include "game/ball/gm_ball_robot.hpp"
 #include "game/data/gd_unlock_conditions.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 
-extern void* lbl_826063A4;                      // @ 0x826063A4  not identified; flag at +0x220
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 
 namespace {
 
 const float kShortTimer = 0.1f;                 // @ 0x8202CFE8
 const int kMaxRating = 5;
-
-void SetUnkFlag220(bool value) {
-    static_cast<uint8_t*>(lbl_826063A4)[0x220] = value;
-}
 
 }  // namespace
 
@@ -76,7 +72,7 @@ void pongTrainingDrill::Begin() {
         }
     }
 
-    SetUnkFlag220(GetUnk19());
+    g_pBallRobot->m_isActive = UsesRobot();
     g_pTableTargets->m_wasHit = false;
     g_pTableTargets->m_isOnTable = true;
     g_pTableTargets->m_showsAreas = true;
@@ -120,7 +116,7 @@ void pongTrainingDrill::IncreaseNumTries(int count) {
     m_isMissReported = false;
     m_numTries += count;
 
-    SetUnkFlag220(GetUnk19());
+    g_pBallRobot->m_isActive = UsesRobot();
     SetUpTableTargets();
     g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries + 1);
 
@@ -320,7 +316,7 @@ bool pongTrainingDrill::IsReticleEnabled() {
 
 // Shared with every other function that returns a constant: true is 0x8210CBD0,
 // false is 0x8210CAF8.
-bool pongTrainingDrill::GetUnk19() { return true; }
+bool pongTrainingDrill::UsesRobot() { return true; }
 bool pongTrainingDrill::GetUnk20() { return true; }
 bool pongTrainingDrill::IsTryCounting() { return true; }
 bool pongTrainingDrill::IsTryOver() { return false; }

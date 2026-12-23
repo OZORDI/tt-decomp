@@ -13,7 +13,6 @@
 extern "C" void atSingleton_Destructor(void* object, uint32_t deleteFlags);
 extern "C" void rage_free(void* object);
 extern "C" void nop_8240E6D0(const char* format, ...);
-extern void LocomotionStateAnim_Tick(void* locomotion);
 
 // The page-group layer exposes separate fixed-register overloads for these
 // payload shapes in rage/swf.cpp.

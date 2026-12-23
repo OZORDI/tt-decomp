@@ -83,7 +83,7 @@ public:
     virtual const char* GetUnlockDrillName();               // [16] @ 0x8210D360
     virtual int GetType() = 0;                              // [17] a pongDrillType
     virtual const char* GetName() = 0;                      // [18]
-    virtual bool GetUnk19();                                // [19] @ 0x8210CBD0  goes to a flag of *0x826063A4
+    virtual bool UsesRobot();                               // [19] @ 0x8210CBD0  whether the robot holds the ball
     virtual bool GetUnk20();                                // [20] @ 0x8210CBD0
     virtual bool IsTryCounting();                           // [21] @ 0x8210CBD0  true from TRY_HIT on
     virtual bool IsTryOver();                               // [22] @ 0x8210CAF8
@@ -165,7 +165,7 @@ public:
     void Update(float seconds) override;                    // [6]  @ 0x8210E538
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210E658
     void IncreaseNumTries(int count) override;              // [9]  @ 0x8210E918
-    bool GetUnk19() override;                               // [19] @ 0x8210CAF8
+    bool UsesRobot() override;                              // [19] @ 0x8210CAF8
     bool GetUnk20() override;                               // [20] @ 0x8210CAF8
     bool IsTryCounting() override;                          // [21] @ 0x8210CC20
     bool IsTryOver() override;                              // [22] @ 0x8210CBF0

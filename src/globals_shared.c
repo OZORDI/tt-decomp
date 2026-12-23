@@ -106,7 +106,7 @@ TT_SAME_OBJECT(g_playerManagerPtr, lbl_826065E4);
 TT_SAME_OBJECT(g_player_manager_ptr, lbl_826065E4);
 void* g_pCameraMgr = NULL;  // @ 0x8260641C  camera manager
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
-void* lbl_826063A4 = NULL;  // @ 0x826063A4
+void* g_pBallRobot = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
 const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4

@@ -4,6 +4,7 @@
  */
 
 #include "pong_match_internal.hpp"
+#include "game/ball/gm_ball_robot.hpp"
 #include "game/drill/practice_target.hpp"
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -125,7 +126,7 @@ struct SwingPracticeView {
     uint8_t m_unk5A[0x16];
     float m_unk70[3];                   // +0x70
     uint8_t m_unk7C[0x18];
-    void* m_pUnk94;                     // +0x94
+    gmBallRobot* m_pRobot;              // +0x94
     gmPracticeTarget* m_pTarget;          // +0x98
     uint8_t m_bKeepMode;                // +0x9C  between messages 0x500C and 0x500D
 
@@ -185,8 +186,8 @@ void gmLogicSwingPractice_Tick(void* self) {
     if (logic->m_bShowTarget && target != nullptr && !target->m_wasHit) {
         target->m_angle = WrapValueInRange(target->m_angle + frameTime * (2.0f * kPi), -kPi, kPi);
     }
-    if (logic->m_pUnk94 != nullptr) {
-        LocomotionStateAnim_Tick(logic->m_pUnk94);
+    if (logic->m_pRobot != nullptr) {
+        logic->m_pRobot->Update();
     }
     if (void* const mode = logic->GetCurrentMode()) {
         typedef void (*UpdateMethod)(void* self, float seconds);
