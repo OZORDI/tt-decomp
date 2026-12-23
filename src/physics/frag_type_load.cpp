@@ -286,15 +286,11 @@ void RegisterCommonLoaders(rmcTypeFileParser& parser, fragTypeLayout* type) {
     fragRegister(parser, "skeletontype", drawable, reinterpret_cast<LoadFunction>(&fragDrawable_LoadSkeletonType));
 }
 
-/** Goes back to the start of the file, as InitializeAsciiTokenizerState does with its own layout. */
-void Rewind(phTokenizerStorage* tokenizer) {
-    fiStreamBuf_Reset(phGuestPtr<fiStreamBuf>(tokenizer->m_pStream), 0);
-    tokenizer->m_pushbackCount = 0;
-    tokenizer->m_lineNumber = 1;
-    tokenizer->m_currentChar = ' ';
-    tokenizer->m_pushback[0] = '\0';
-    tokenizer->m_pDelimiters = 0;
-    tokenizer->m_lineState = 2;
+/** Goes back to the start of the file. */
+void Rewind(void* pTokenizer) {
+    fiAsciiTokenizer& tokenizer = phTokenizer(pTokenizer);
+    fiStreamBuf_Reset(tokenizer.m_pStream, 0);
+    tokenizer.Start(tokenizer.m_pFileName, tokenizer.m_pStream);
 }
 
 evtSetLayout* CreateEventSet() {
@@ -315,7 +311,7 @@ void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) 
     fragRegister<void>(parser, "bound", drawable, &fragDrawable_LoadBound);
     fragRegister<void>(parser, "lodgroup", CommonDrawable(type), kLoadLodGroup);
     fragRegister<void>(parser, "edge", CommonDrawable(type), kLoadEdges);
-    Rewind(static_cast<phTokenizerStorage*>(tokenizer));
+    Rewind(tokenizer);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 
     type->m_pUnkChild = 0;
@@ -429,7 +425,7 @@ bool HasModel(const fragTypeLayout* type) {
 void LoadCommonModel(fragTypeLayout* type, void* tokenizer) {
     rmcTypeFileParser parser;
     fragRegister<void>(parser, "lodgroup", CommonDrawable(type), kLoadLodGroup);
-    Rewind(static_cast<phTokenizerStorage*>(tokenizer));
+    Rewind(tokenizer);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 }
 

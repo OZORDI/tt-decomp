@@ -8,6 +8,14 @@
 
 namespace rage {
 
+/** BitSet::Resize @ 0x821268E0 | size: 0xB4 */
+void BitSet::Resize(int bitCount) {
+    delete[] m_pWords;
+    m_bitCount = static_cast<uint16_t>(bitCount);
+    m_wordCount = static_cast<uint16_t>((bitCount + 31) / 32);
+    m_pWords = new uint32_t[m_wordCount]();
+}
+
 /** BitSet_Copy @ 0x82126998 (was grmDataBlock_CopyConstruct) | size: 0x94 */
 void BitSet_Copy(BitSetLayout* set, const BitSetLayout* from) {
     set->m_wordCount = from->m_wordCount;

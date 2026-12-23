@@ -380,14 +380,14 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
         // Bones without weight become the first one, so that the shader needs fewer matrices. The first weight is
         // what the others leave.
         uint8_t* const pWeights = pVertex + m_offsets[grcFvf::kBlendWeights];
-        const uint32_t bone0 = pBoneRemap[vertex.m_blendIndices[0]];
-        uint32_t bone1 = pBoneRemap[vertex.m_blendIndices[1]];
-        uint32_t bone2 = pBoneRemap[vertex.m_blendIndices[2]];
-        uint32_t bone3 = pBoneRemap[vertex.m_blendIndices[3]];
+        const uint32_t bone0 = pBoneRemap[vertex.m_binding.m_indices[0]];
+        uint32_t bone1 = pBoneRemap[vertex.m_binding.m_indices[1]];
+        uint32_t bone2 = pBoneRemap[vertex.m_binding.m_indices[2]];
+        uint32_t bone3 = pBoneRemap[vertex.m_binding.m_indices[3]];
         if (m_bMemExport) {
-            const float weight1 = vertex.m_blendWeights[1];
-            const float weight2 = vertex.m_blendWeights[2];
-            const float weight3 = vertex.m_blendWeights[3];
+            const float weight1 = vertex.m_binding.m_weights[1];
+            const float weight2 = vertex.m_binding.m_weights[2];
+            const float weight3 = vertex.m_binding.m_weights[3];
             float* const pOut = reinterpret_cast<float*>(pWeights);
             pOut[1] = weight1;
             pOut[2] = weight2;
@@ -405,9 +405,9 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
             *reinterpret_cast<uint32_t*>(pVertex + m_offsets[grcFvf::kBlendIndices]) =
                 bone3 << 24 | bone0 << 16 | bone1 << 8 | bone2;
         } else {
-            const int weight1 = static_cast<int>(vertex.m_blendWeights[1] * 255.0f);
-            const int weight2 = static_cast<int>(vertex.m_blendWeights[2] * 255.0f);
-            const int weight3 = static_cast<int>(vertex.m_blendWeights[3] * 255.0f);
+            const int weight1 = static_cast<int>(vertex.m_binding.m_weights[1] * 255.0f);
+            const int weight2 = static_cast<int>(vertex.m_binding.m_weights[2] * 255.0f);
+            const int weight3 = static_cast<int>(vertex.m_binding.m_weights[3] * 255.0f);
             uint32_t* const pOut = reinterpret_cast<uint32_t*>(pWeights);
             const int weight0 = 255 - weight3 - weight2 - weight1;
             pOut[0] = static_cast<uint32_t>(weight3 & 0xFF) << 24 | static_cast<uint32_t>(weight0 & 0xFF) << 16 |
@@ -458,12 +458,13 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
         }
     }
 
+    const grcMeshTangents* const pTangents = vertex.m_tangents;    // the formats of the game have one
     for (int i = 0; i < 8; ++i) {
         const int channel = grcFvf::kTangent0 + i;
         if (!m_pFormat->Has(channel)) {
             continue;
         }
-        const float* const pTangent = vertex.m_tangents[i].m_tangent;
+        const float* const pTangent = pTangents[i].m_tangent;
         if (m_pFormat->Has(grcFvf::kBinormal0 + i)) {
             if (m_pFormat->GetFormat(channel) == grcdsUbyte4) {
                 *reinterpret_cast<uint32_t*>(pVertex + m_offsets[channel]) = PackVector(pTangent);
@@ -475,7 +476,7 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
             float cross[3];
             Cross(cross, pTangent, vertex.m_normal);
             const float tangent[4] = {pTangent[0], pTangent[1], pTangent[2],
-                                      Dot3(cross, vertex.m_tangents[i].m_binormal) >= 0.0f ? -1.0f : 1.0f};
+                                      Dot3(cross, pTangents[i].m_binormal) >= 0.0f ? -1.0f : 1.0f};
             if (m_pFormat->GetFormat(channel) == grcdsUbyte4) {
                 *reinterpret_cast<uint32_t*>(pVertex + m_offsets[channel]) = grcPackTangent(tangent);
             } else {
@@ -487,7 +488,7 @@ void grcVertexBuffer::SetVertex(int index, const grcMeshVertex& vertex, const ui
     for (int i = 0; i < 8; ++i) {
         const int channel = grcFvf::kBinormal0 + i;
         if (m_pFormat->Has(channel)) {
-            const float* const pBinormal = vertex.m_tangents[i].m_binormal;
+            const float* const pBinormal = pTangents[i].m_binormal;
             if (m_pFormat->GetFormat(channel) == grcdsUbyte4) {
                 *reinterpret_cast<uint32_t*>(pVertex + m_offsets[channel]) = PackVector(pBinormal);
             } else {

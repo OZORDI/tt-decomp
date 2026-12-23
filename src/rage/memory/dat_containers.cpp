@@ -11,9 +11,7 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/animation/anim_frame.hpp"
 
-extern "C" void atSingleton_DCE8_gen(void* data);                   // @ 0x8212DCE8
 extern void mfResource_Free(void* data, int mode);                  // @ 0x82115B40
-extern void atArray_ResizeUint32(void* array, int32_t capacity);    // @ 0x821322B0 (was atSingleton_22B0)
 extern "C" void datRef_Release(void* ref);                          // @ 0x820C2E18
 
 namespace {
@@ -23,13 +21,6 @@ struct SmallArray {
     uint32_t m_data;      // +0x00
     uint16_t m_count;     // +0x04
     uint16_t m_capacity;  // +0x06
-};
-
-/** {data, s32 count, s32 capacity} */
-struct LargeArray {
-    uint32_t m_data;      // +0x00
-    int32_t m_count;      // +0x04
-    int32_t m_capacity;   // +0x08
 };
 
 /** Animation frame buffer embedded four times in the object below. */
@@ -87,28 +78,6 @@ void datBase_DestroyPointerArray(atSingleton* obj) {
 }
 
 /**
- * datBase_DestroyTreeNode @ 0x82131238 | size: 0xA0
- *
- * Frees an eight-way tree node and everything below it. The node's data at
- * +0x10 is freed only when the word at +0x18 is set. The second argument is
- * not read; the node itself is always freed. Returns the freed node.
- */
-void* datBase_DestroyTreeNode(void* node, int deleteFlag) {
-    (void)deleteFlag;
-    for (int i = 0; i < 8; ++i) {
-        void* child = GuestPointer(Field<uint32_t>(node, 0x1C + i * 4));
-        if (child != nullptr) {
-            datBase_DestroyTreeNode(child, 1);
-        }
-    }
-    if (Field<uint32_t>(node, 0x18) != 0) {
-        rage_free(GuestPointer(Field<uint32_t>(node, 0x10)));
-    }
-    rage_free(node);
-    return node;
-}
-
-/**
  * datBase_DestroyArray192 @ 0x8214BE18 | size: 0xD0
  *
  * Frees a new[] array of 192-byte entries, whose first word owns a block, and
@@ -133,22 +102,6 @@ void datBase_DestroyArray192(uint8_t* container) {
 }
 
 /**
- * datPairArray_Append @ 0x82133F30 | size: 0x78
- *
- * Appends two words to an array, growing it by 256 when fewer than three
- * places are left.
- */
-void datPairArray_Append(uint8_t* array, uint32_t* key, uint32_t* value) {
-    auto& words = Field<LargeArray>(array, 0);
-    if (words.m_count + 2 >= words.m_capacity) {
-        atArray_ResizeUint32(array, words.m_capacity + 256);
-    }
-    static_cast<uint32_t*>(GuestPointer(words.m_data))[words.m_count] = *key;
-    static_cast<uint32_t*>(GuestPointer(words.m_data))[words.m_count + 1] = *value;
-    words.m_count += 2;
-}
-
-/**
  * datPtrArray_DestroyAll @ 0x821350B8 | size: 0x80
  *
  * Frees an array object, its entries and the blocks each entry owns at +0x08
@@ -166,43 +119,6 @@ void* datPtrArray_DestroyAll(uint8_t* array) {
     rage_free(GuestPointer(Field<uint32_t>(array, 0)));
     rage_free(array);
     return array;
-}
-
-/**
- * datArray_MoveAssign @ 0x82131E18 | size: 0x88
- *
- * Moves the contents of one array to another, destroying the old elements
- * (20-byte entries, see atSingleton_DCE8_gen).
- */
-void datArray_MoveAssign(uint8_t* dest, uint8_t* src) {
-    if (dest != src) {
-        auto& to = Field<LargeArray>(dest, 0);
-        auto& from = Field<LargeArray>(src, 0);
-        if (to.m_capacity != 0 && to.m_data != 0) {
-            atSingleton_DCE8_gen(GuestPointer(to.m_data));
-        }
-        to = from;
-        from.m_data = 0;
-        from.m_capacity = 0;
-        from.m_count = 0;
-    }
-}
-
-/**
- * atSingleton_A680_g @ 0x821AA680 | size: 0xD0
- *
- * Array delete for 8-byte elements that own two buffers; the element count is
- * in the word before the first one. Returns the freed allocation.
- */
-void* atSingleton_A680_g(void* elements) {
-    auto* pointers = static_cast<uint32_t*>(elements);
-    uint32_t* header = pointers - 1;
-    for (int32_t i = static_cast<int32_t>(*header) - 1; i >= 0; --i) {
-        rage_free(GuestPointer(pointers[i * 2 + 1]));
-        rage_free(GuestPointer(pointers[i * 2]));
-    }
-    rage_free(header);
-    return header;
 }
 
 /**
