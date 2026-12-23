@@ -506,6 +506,7 @@ set(SOURCES
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
+    src/physics/frag_cache.cpp
     src/physics/frag_type_child.cpp
     src/physics/ph_archetype.cpp
     src/physics/ph_archetype_mgr.cpp

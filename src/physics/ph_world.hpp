@@ -206,6 +206,9 @@ struct phSleep {
     uint8_t  m_neverDeactivates;  // +0x14
     uint8_t  _pad15[3];
 
+    /** Leaves all but the collider unset if that is null. */
+    static phSleep* Construct(void* memory, phCollider* collider);  // @ 0x82126EF8
+
     void* ArrayDestructor(uint32_t flags);  // [0] @ 0x822C1A50
     void  Activate();                       // [1] @ 0x822DD238
     bool  IsStill(float timeStep);          // [2] @ 0x822DD248

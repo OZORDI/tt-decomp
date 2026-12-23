@@ -24,6 +24,20 @@ const int kHeldStepsToSleep = 20;
 
 } // namespace
 
+/** phSleep::Construct @ 0x82126EF8 (was phPolytree_6EF8_w) | size: 0x68 */
+phSleep* phSleep::Construct(void* memory, phCollider* collider) {
+    phSleep* sleep = static_cast<phSleep*>(memory);
+    sleep->m_pVtable = kSleepVtable;
+    sleep->m_pCollider = AddressOf(collider);
+    if (collider != nullptr) {
+        sleep->m_stillSteps = 13;
+        sleep->m_heldSteps = 18;
+        sleep->m_neverDeactivates = 0;
+        phGuestVCall<1>(sleep);  // Activate
+    }
+    return sleep;
+}
+
 /**
  * phSleep::ArrayDestructor @ 0x822C1A50 | size: 0xC0 | slot 0
  *
