@@ -69,36 +69,6 @@ vec3 AddVec(const vec3& a, const vec3& b) {
 }  // namespace
 
 /**
- * pongPlayer::SetupRecoverySlots @ 0x820C7248 | size: 0x19C
- *
- * Gives the recovery state its two target positions and starts its clip. Does
- * nothing during a swing, which is only cancelled in control mode 2.
- */
-void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB) {
-    pongPlayerState* ps = m_pPlayerState;
-
-    if (ps->IsSwingTimerActive()
-        && MatchSlots()->m_controlModes[m_swingInputSlot] == 2) {
-        ps->CancelSwing();
-    }
-
-    if (ps->IsSwingTimerActive())
-        return;
-
-    vec3 racketPos = {};
-    pongPlayer_GetRacketPosition(&racketPos, m_pPhysicsBound);
-
-    const pongLocomotionController* const locomotion = ps->m_pLocomotion;
-    const bool startClip    = locomotion->m_mode == 0 && locomotion->m_action == 3;
-    const bool useAlternate = locomotion->m_side == 1;
-
-    pongRecoveryState* recovery = ps->m_pRecoveryState;
-    recovery->m_vec0 = *pSlotA;   // +0x50
-    recovery->m_vec1 = *pSlotB;   // +0x60
-    pongRecoveryState_Start(recovery, &racketPos, startClip, useAlternate);
-}
-
-/**
  * pongRecoveryState_Reset @ 0x820DCD20 (was game_CD20) | size: 0x98
  *
  * Returns the recovery state to idle: timers at 1 (finished), no clip, zero
@@ -296,18 +266,18 @@ void pongRecoveryState_RecordForReplay(const void* recoveryState) {
 }
 
 /**
- * pongPlayer::IsActionComplete @ 0x820C7890 | size: 0x100
+ * pongCreature::IsActionComplete @ 0x820C7890 | size: 0x100
  *
- * True for state codes 2 and 3. Otherwise true while the player recovers and
+ * True in play modes 2 and 3. Otherwise true while the player recovers and
  * the recovery timer has not reached the clip's window start (+0x14).
  */
-bool pongPlayer::IsActionComplete() const {
-    if (m_swingInputResult == 3 || m_swingInputResult == 2)
+bool pongCreature::IsActionComplete() const {
+    if (m_playMode == 3 || m_playMode == 2)
         return true;
-    if (!m_pPlayerState->IsRecovering())
+    if (!m_animBlock->IsRecovering())
         return false;
 
-    const pongRecoveryState* recovery = m_pPlayerState->m_pRecoveryState;
+    const pongRecoveryState* recovery = m_animBlock->m_pRecoveryState;
     const RecoveryClip* clip = CurrentClip(recovery);
     return clip && recovery->m_recoveryTimer < clip->Fraction(clip->m_windowStart);
 }

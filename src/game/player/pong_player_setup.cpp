@@ -14,7 +14,10 @@
 
 #include "game/creature/fx_hair.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/creature/look_at_driver.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/pong_drawable.hpp"
 #include "game/match/pong_context.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_body_springs.hpp"
@@ -68,9 +71,9 @@ fxBoneSpringAnim* Accessory(const pongPlayer* player, int32_t index) {
 }
 
 /** One of the two simulated parts of the creature's model, null when absent. */
-fxCloth* SimulatedPart(const pongPlayer* creature, int which) {
-    const void* drawable = ReadGuestPtr<void>(ReadGuestPtr<void>(creature, 0xA0), 0x14);
-    return ReadGuestPtr<fxCloth>(drawable, which == 0 ? 0xD8 : 0xDC);
+fxCloth* SimulatedPart(const pongCreature* creature, int which) {
+    const pongDrawable* const drawable = creature->m_type->m_drawable;
+    return which == 0 ? drawable->m_pShirt : drawable->m_pShorts;
 }
 
 /** Level index of a physics instance's archetype object, 0xFFFF without one. */
@@ -104,19 +107,18 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     if (slot <= 1)
         player->m_inputSlotIdx = static_cast<int32_t>(slot);
 
-    pongPlayer* const creature = player->m_pOpponent;
-    creature->m_swingInputSlot = player->m_inputSlotIdx;
-    pongBlender_SetPlayerIndex(creature->m_pPlayerState, player->m_inputSlotIdx);
-    const int32_t index = creature->m_swingInputSlot;
-    FieldAt<uint32_t>(creature->m_pPhysicsBound, 0x70) =
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(creature));
-    FieldAt<int32_t>(creature->m_pPhysicsBound, 0x44) = index;
-    FieldAt<int32_t>(ReadGuestPtr<void>(creature, 0xC0), 0x04) = index;
-    if (void* driver = creature->m_pDebugDrawObject) {
-        FieldAt<int32_t>(driver, 0x38) = index;
-        FieldAt<int32_t>(ReadGuestPtr<void>(driver, 0x34), 0x08) = index;
-        if (int32_t* unk30 = ReadGuestPtr<int32_t>(driver, 0x30))
-            *unk30 = index;
+    pongCreature* const creature = player->m_creature;
+    creature->m_playerIndex = player->m_inputSlotIdx;
+    pongBlender_SetPlayerIndex(creature->m_animBlock, player->m_inputSlotIdx);
+    const int32_t index = creature->m_playerIndex;
+    creature->m_mover->m_creature = creature;
+    creature->m_mover->m_playerIndex = index;
+    FieldAt<int32_t>(creature->m_animObserver, 0x04) = index;
+    if (pongLookAtController* const lookAt = creature->m_lookAtController) {
+        lookAt->m_reactions.m_playerIndex = index;
+        lookAt->m_driver->m_unk08 = index;
+        if (LookAtWanderer* const wanderer = lookAt->m_wanderer)
+            wanderer->m_playerIndex = index;
     }
     player->m_pReticle->m_slot = player->m_inputSlotIdx;
     FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
@@ -140,25 +142,24 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
     tracker->m_pOwner = player;
 
-    // The creature's +0xAC is its skeleton here, not a swing result.
-    void* const skeleton = creature ? ReadGuestPtr<void>(creature, 0xAC) : nullptr;
+    const AnimSkeleton* const skeleton = creature ? creature->m_skeleton : nullptr;
     if (skeleton) {
         if (player->m_pStrings) {
             for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
-                player->m_pStrings->String(i)->Init(static_cast<const AnimSkeleton*>(skeleton));
+                player->m_pStrings->String(i)->Init(skeleton);
         }
         if (player->m_pHair) {
             for (fxHair* hair : player->m_pHair->m_hairs)
-                hair->Init(reinterpret_cast<const pongCreature*>(creature));
+                hair->Init(creature);
         }
     }
     for (int i = 0; i < kLimbBoneCount; ++i) {
-        if (!player->m_pOpponent)
+        if (!player->m_creature)
             continue;
-        const void* data = ReadGuestPtr<void>(player->m_pOpponent, 0xAC);
-        if (!data)
+        const AnimSkeleton* const skeleton = player->m_creature->m_skeleton;
+        if (!skeleton)
             continue;
-        if (const void* bone = AnimSkeletonData_FindBone(ReadGuestPtr<void>(data, 0x04), kLimbBoneNames[i], 0, 0))
+        if (const void* bone = AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0))
             player->m_limbBones[i] = FieldAt<uint16_t>(bone, 0x14);
     }
     for (fxTrail* trail : player->m_pTrails) {
@@ -203,12 +204,11 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
 
 /** pongPlayer_StartCloth @ 0x8218BAD0 | size: 0x64 (was game_BAD0) */
 void pongPlayer_StartCloth(pongPlayer* player) {
-    pongPlayer* const creature = player->m_pOpponent;
+    pongCreature* const creature = player->m_creature;
     const int32_t slot = player->m_inputSlotIdx;
     for (int which = 0; which < 2; ++which) {
         if (fxCloth* part = SimulatedPart(creature, which))
-            part->Start(static_cast<rage::phInst*>(creature->m_pPhysicsBody),
-                        ReadGuestPtr<AnimSkeleton>(creature, 0xAC), slot, which != 0);
+            part->Start(creature->m_instance, creature->m_skeleton, slot, which != 0);
     }
 }
 
@@ -242,10 +242,10 @@ void pongPlayer_Activate(pongPlayer* player) {
         return;
     }
     pongPlayer_AddToLevel(player);
-    if (const pongPlayer* creature = player->m_pOpponent) {
+    if (const pongCreature* creature = player->m_creature) {
         for (int which = 0; which < 2; ++which) {
             if (fxCloth* part = SimulatedPart(creature, which))
-                part->StartThread(creature->m_swingInputSlot, which != 0);
+                part->StartThread(creature->m_playerIndex, which != 0);
         }
     }
 
@@ -271,17 +271,17 @@ void pongPlayer_Deactivate(pongPlayer* player) {
 
     nop_8240E6D0("pongPlayer::Deactivate() - UnRegisterMessages()");
     UnregisterMessageSink(SinkOf(player, 4));
-    pongPlayer* const creature = player->m_pOpponent;
-    pongPlayerState* const blender = creature->m_pPlayerState;
+    pongCreature* const creature = player->m_creature;
+    pongPlayerState* const blender = creature->m_animBlock;
     if (blender->m_pSwingBlender) {
         UnregisterMessageSink(SinkOf(blender->m_pSwingBlender, 4));
         UnregisterMessageSink(SinkOf(blender, 4));
     }
-    if (creature->m_pDebugDrawObject)
-        UnregisterMessageSink(SinkOf(creature->m_pDebugDrawObject, 0));
+    if (creature->m_lookAtController)
+        UnregisterMessageSink(SinkOf(creature->m_lookAtController, 0));
     UnregisterMessageSink(player->m_pReticle);
 
-    if (const pongPlayer* owner = player->m_pOpponent) {
+    if (const pongCreature* owner = player->m_creature) {
         nop_8240E6D0("pongPlayer::Deactivate() - StopClothThreads()");
         for (int which = 0; which < 2; ++which) {
             if (fxCloth* part = SimulatedPart(owner, which))
@@ -295,7 +295,7 @@ void pongPlayer_Deactivate(pongPlayer* player) {
 
 /** pongPlayer_AddToLevel @ 0x8218E890 | size: 0x90 (was game_E890) */
 void pongPlayer_AddToLevel(pongPlayer* player) {
-    game_56B0(player->m_pOpponent);
+    game_56B0(player->m_creature);
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
         Accessory(player, i)->AddToSimulator();
 
@@ -310,10 +310,10 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
 /** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 (was game_E920) */
 void pongPlayer_RemoveFromLevel(pongPlayer* player) {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
-    pongPlayer* const creature = player->m_pOpponent;
-    if (FieldAt<uint32_t>(ReadGuestPtr<void>(creature, 0xA0), 0x18) != 0)
-        static_cast<pongCreatureInst*>(creature->m_pPhysicsBody)->Remove();
-    FieldAt<uint32_t>(ReadGuestPtr<void>(creature, 0xAC), 0x08) = 0;
+    pongCreature* const creature = player->m_creature;
+    if (creature->m_type->m_unk18 != nullptr)
+        creature->m_instance->Remove();
+    creature->m_skeleton->m_rootTransform = nullptr;
 
     for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
         const fxBoneSpringAnim* const accessory = Accessory(player, i);
@@ -340,7 +340,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         player->m_unk1D8 = -1;
     }
     CallVirtual(player->m_pMessageHandler, 3);
-    reinterpret_cast<pongCreature*>(player->m_pOpponent)->Reset(rage::phLevel_Current(), rage::phSimulator_Current());
+    player->m_creature->Reset(rage::phLevel_Current(), rage::phSimulator_Current());
     player->UpdateServeSpeed();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
@@ -352,12 +352,12 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->Clear();
     meter->m_unk22 = 0;
 
-    FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = !g_optionNoPlayerDraw.IsSet();
+    player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = 1;
 
-    if (player->m_unk18B8 || player->m_pOpponent->m_bSwingActive) {
+    if (player->m_unk18B8 || player->m_creature->m_isSwingQueued) {
         player->m_unk18B8 = 0;
-        player->m_pOpponent->SetSwingActiveState(false);
+        player->m_creature->SetSwingActiveState(false);
     }
     if (player->m_playMode != 7) {
         if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
@@ -370,7 +370,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         }
     }
     player->m_playMode = 7;
-    pongCreature_SetPlayMode(reinterpret_cast<pongCreature*>(player->m_pOpponent), 7);
+    pongCreature_SetPlayMode(player->m_creature, 7);
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->UpdateCreatureSlotAnims(1);
@@ -397,7 +397,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
             trail->Reset();
     }
 
-    pongPlayer* const creature = player->m_pOpponent;
+    pongCreature* const creature = player->m_creature;
     player->m_unk1844        = 1.0f;
     player->m_unk18AC        = 0;
     player->m_unk1848        = 1.0f;
@@ -406,9 +406,9 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk18BA        = 0;
     player->m_swingStrengthY = 0.0f;
     player->m_unk18B8        = 0;
-    if (creature->m_bSwingActive) {
-        nop_8240E6D0("Player %d is dequeueing a swing", creature->m_swingInputSlot);
-        creature->m_bSwingActive = 0;
+    if (creature->m_isSwingQueued) {
+        nop_8240E6D0("Player %d is dequeueing a swing", creature->m_playerIndex);
+        creature->m_isSwingQueued = 0;
     }
     player->m_unk18CB = 1;
     static_cast<aiPlayer*>(player->m_pActionState)->Reset();
@@ -478,7 +478,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19D7 = 0;
     player->m_unk19D8 = 0;
     player->m_unk19F8 = -1;
-    FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) |= 1;
+    player->m_creature->m_mover->m_flags |= 1;
     player->m_isPoseNew[0] = 1;
     player->m_isPoseNew[1] = 1;
 }
@@ -489,20 +489,19 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
         nop_8240E6D0("pongPlayer::PostUpdate() - player is not active");
         return;
     }
-    const pongPlayer* const creature = player->m_pOpponent;
+    const pongCreature* const creature = player->m_creature;
     if (updateHair && player->m_pHair && !g_optionNoPonytail.IsSet()) {
-        player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_pPlayerState->m_unk020),
-                                    ReadGuestPtr<AnimSkeleton>(creature, 0xAC));
+        player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_animBlock->m_unk020),
+                                    creature->m_skeleton);
     }
     if (isReplay)
         return;
     gdReplayMgr* const replayMgr = g_pReplayMgr;
-    const int32_t slot = creature->m_swingInputSlot;
+    const int32_t slot = creature->m_playerIndex;
     if (replayMgr->IsPlayerDue(slot)) {
         replayMgr->RecordPlayer(slot,
-                                reinterpret_cast<const rage::cmVec4*>(
-                                    &static_cast<const rage::phInst*>(creature->m_pPhysicsBody)->m_matrix.row[3]),
-                                reinterpret_cast<const AnimFrame*>(&creature->m_pPlayerState->m_unk020),
+                                reinterpret_cast<const rage::cmVec4*>(&creature->m_instance->m_matrix.row[3]),
+                                reinterpret_cast<const AnimFrame*>(&creature->m_animBlock->m_unk020),
                                 g_pCharEmotionManager->m_players[slot].m_sweat);
     }
 }

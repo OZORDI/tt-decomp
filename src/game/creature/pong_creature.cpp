@@ -54,8 +54,6 @@ extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 
 
-struct pongPlayerState;  // the pongBlender in m_animBlock
-
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
@@ -308,14 +306,14 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
 
     m_skeleton->m_rootTransform = m_instance->Matrix();
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
-    pongBlender_Reset(static_cast<pongPlayerState*>(m_animBlock));
+    pongBlender_Reset(m_animBlock);
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
     m_unkC4 = 0;
-    m_unkC5 = 0;
+    m_isSwingQueued = 0;
     m_unkE6 = 0;
     m_unkE7 = 0;
 }
@@ -541,10 +539,9 @@ void pongCreature_59C0_g(void* creaturePtr) {
     rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 
     const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
-    float blendTimer;
-    std::memcpy(&blendTimer, static_cast<const uint8_t*>(creature->m_animBlock) + 0xB0, sizeof(blendTimer));
+    const float blendTimer = creature->m_animBlock->m_animTimer;
     if (blendTimer >= 0.0f && blendTimer <= 1.0f) {
-        frame = pongBlender_BlendFrame(static_cast<pongPlayerState*>(creature->m_animBlock), frame);
+        frame = pongBlender_BlendFrame(creature->m_animBlock, frame);
     }
     ApplyRecordedFrame(creature->m_skeleton, frame);
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
