@@ -29,15 +29,6 @@ void LookupVars() {
 
 }  // namespace
 
-bool pongShowsFrontEndLevel() {
-    return static_cast<const pongShell*>(g_pShell)->m_bClearColor;
-}
-
-int32_t pongGetCurrentLevelIndex() {
-    return pongShowsFrontEndLevel() ? g_pLevelDataManager->m_frontEndLevel
-                                    : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
-}
-
 /** pongLevel_SetAmbientCube @ 0x820FFF78 | size: 0x6C4 (was game_FF78) */
 void pongLevel_SetAmbientCube(int group) {
     const gdLevelData* level = nullptr;

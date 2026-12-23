@@ -220,7 +220,7 @@ pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
 }
 
 pongCreature* GetCreature(pongPlayer* player) {
-    return reinterpret_cast<pongCreature*>(player->m_pOpponent);
+    return player->m_creature;
 }
 
 const float* PlayerPosition(const pongPlayer* player) {

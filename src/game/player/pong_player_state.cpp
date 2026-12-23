@@ -343,25 +343,25 @@ bool pongPlayer::IsInReturnPosition() const {
 /**
  * pongPlayer::CheckOpponentSwingApex @ 0x82195890 | size: 0x80
  *
- * True when the opponent's bound has bit 0 of +0x40 set, the opponent's swing
- * is past its apex, and neither of its two swing commit bytes is set.
+ * True when bit 0 of the flags of the mover is set, the swing of the creature
+ * is past its apex, and neither m_unkE6 nor m_unkE7 is set.
  */
 bool pongPlayer::CheckOpponentSwingApex() const {
-    const pongPlayer* opponent = m_pOpponent;
-    return (FieldAt<uint8_t>(opponent->m_pPhysicsBound, 0x40) & 1) != 0
-        && opponent->m_pPlayerState->IsSwingApexReached()
-        && opponent->m_bSwingCommit1 == 0
-        && opponent->m_bSwingCommit2 == 0;
+    const pongCreature* const creature = m_creature;
+    return (creature->m_mover->m_flags & 1) != 0
+        && creature->m_animBlock->IsSwingApexReached()
+        && creature->m_unkE6 == 0
+        && creature->m_unkE7 == 0;
 }
 
 /**
  * pongPlayer::IsLocomotionReady @ 0x82192578 | size: 0x54
  *
- * Tests the locomotion state of the opponent's selected swing with
- * pongPlayer_IsLocoStateReady. False when the opponent has none selected.
+ * Tests the plan of the selected swing with pongPlayer_IsLocoStateReady. False
+ * when none is selected.
  */
 bool pongPlayer::IsLocomotionReady() const {
-    pcrSwingSolver* swing = m_pOpponent->m_pPlayerState->m_pSwingSubState;
+    pcrSwingSolver* swing = m_creature->m_animBlock->m_pSwingSubState;
     return swing && pongPlayer_IsLocoStateReady(&swing->m_plan);
 }
 

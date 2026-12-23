@@ -18,6 +18,7 @@
 
 struct pongCreatureInst;
 struct pongMover;
+struct vec3;
 struct pongHairData;
 struct grcTextureDictionary;
 class fxCloth;
@@ -26,6 +27,7 @@ struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
 struct ClothSimulation;
+struct pongPlayerState;
 
 namespace rage {
 struct cmMatrix34;
@@ -78,7 +80,12 @@ struct PendingTeleport {
     uint8_t m_wait;            // +0x42  lets one update pass first
 };
 
-/** pongCreature  [vtables @ 0x82027AFC and, for the phUpdateObject at +0x10, 0x82027B08] */
+/**
+ * pongCreature  [vtables @ 0x82027AFC and, for the phUpdateObject at +0x10, 0x82027B08]
+ *
+ * Call the functions of phUpdateObject through a phUpdateObject&: the original uses the second vtable. A call through
+ * pongCreature* does the same work, but our compiler then takes the first one, so the tester sees a difference.
+ */
 struct pongCreature : rage::datBase, phUpdateObject {
     /** For a creature that was loaded as a resource. @ 0x820C8138 */
     explicit pongCreature(const rage::ResourceMap& map);
@@ -99,14 +106,14 @@ struct pongCreature : rage::datBase, phUpdateObject {
     AnimBone*             m_headBone;        // +0x0B0  a copy; where others look at
     rage::crIKBodyHumanoid* m_ikBody;        // +0x0B4
     rage::crIKSolverSet*  m_ikSolvers;       // +0x0B8
-    void*                 m_animBlock;       // +0x0BC  blenders, see 0x820CBBC8
+    pongPlayerState*      m_animBlock;       // +0x0BC  the pongBlender
     pcrAnimObserver*      m_animObserver;    // +0x0C0
     uint8_t               m_unkC4;           // +0x0C4
-    uint8_t               m_unkC5;           // +0x0C5
+    uint8_t               m_isSwingQueued;   // +0x0C5  "Player %d is queueing a swing"
     uint8_t               m_padC6[2];        // +0x0C6
-    int32_t               m_unkC8;           // +0x0C8  2 or 3 while the mover may be bound to a place
+    int32_t               m_playMode;        // +0x0C8  see pongCreature_SetPlayMode
     int32_t               m_playerIndex;     // +0x0CC
-    uint8_t               m_padD0[4];        // +0x0D0
+    float                 m_serveSpeed;      // +0x0D0  see pongPlayer::UpdateServeSpeed
     uint8_t               m_isVisible;       // +0x0D4
     bool                  m_drawsSilhouette;  // +0x0D5  only its shape, in one color
     uint8_t               m_padD6[2];        // +0x0D6
@@ -147,6 +154,17 @@ struct pongCreature : rage::datBase, phUpdateObject {
     void ReplayStarting(bool skipInstance);
     /** Plays the clip of g_creatureAnimationRequests. @ 0x820C7530 */
     void StartEmote(bool resetSimulated);
+
+    // pong_creature_swing.cpp
+    void UpdatePhysicsAndSwingInput();            // @ 0x820C5FB8
+    /** Finds the target of the next swing, selects one and starts it if it can. @ 0x820C7038 */
+    void ProcessSwingDecision(const uint32_t* swingFlags, bool reselect, bool cancelFirst, const vec3* pTargetVec);
+    void SetSwingActiveState(bool active);        // @ 0x820C7C78
+    /** Starts a swing that does not aim at the ball. @ 0x820C73E8 */
+    bool ProcessSwingInput(float startTime);
+    // pong_player_recovery.cpp
+    void SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB);    // @ 0x820C7248
+    bool IsActionComplete() const;                // @ 0x820C7890
 
     void LookupHashValue(AnimClip** outClip, const int32_t* index) const;    // @ 0x820C79F0
     void FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const;      // @ 0x820C7990

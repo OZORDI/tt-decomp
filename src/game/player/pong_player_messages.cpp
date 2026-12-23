@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "anim/clip_player.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "pong_hit_timing.hpp"
@@ -71,18 +72,17 @@ int32_t IntArgument(const pongMessage* message) {
 
 /** Shows or hides the body and its shadow. */
 void SetVisible(pongPlayer* player, bool isVisible) {
-    void* const creature = player->m_pOpponent;
-    FieldAt<uint8_t>(creature, 0xD4) = isVisible;
+    pongCreature* const creature = player->m_creature;
+    creature->m_isVisible = isVisible;
     if (g_optionNoPlayerDraw.IsSet())
-        FieldAt<uint8_t>(creature, 0xD4) = 0;
+        creature->m_isVisible = 0;
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = isVisible;
 }
 
 /** Puts the body to where its physics instance is. */
 void PlaceAtInstance(pongPlayer* player) {
-    pongCreature* const creature = reinterpret_cast<pongCreature*>(player->m_pOpponent);
-    pongCreature_RequestTeleport(creature, "pongPlayer::Process",
-                                     &static_cast<const rage::phInst*>(player->m_pOpponent->m_pPhysicsBody)->m_matrix.row[0].x, true,
+    pongCreature* const creature = player->m_creature;
+    pongCreature_RequestTeleport(creature, "pongPlayer::Process", creature->m_instance->Matrix(), true,
                                  true, false);
 }
 
@@ -179,7 +179,7 @@ void HandleReplayStart(pongPlayer* player) {
         replay->m_time = time;
         replay->m_previousTime = time;
     }
-    reinterpret_cast<pongCreature*>(player->m_pOpponent)->ReplayStarting(true);
+    player->m_creature->ReplayStarting(true);
 }
 
 // ── A rally ─────────────────────────────────────────────────────────────────
@@ -248,7 +248,7 @@ void HandleSwingStart(pongPlayer* player) {
 
 /** The clip of the serve started: tells when it meets the ball. */
 void HandleServeClip(pongPlayer* player) {
-    const pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
+    const pongPlayerState* const blender = player->m_creature->m_animBlock;
     const pongRecoveryState* const serve = blender->m_pRecoveryState;
     const void* const action = serve->m_pFollowAction;
     const float contactTime = static_cast<float>(static_cast<double>(FieldAt<int32_t>(action, 0x1C))) * 0.033333335f;
@@ -284,8 +284,8 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
         ai->m_unk750 = isMessage823 ? ai->m_unk750 + 1 : 0;
     }
 
-    pcrFaceAnimBlender_StartPostPoint(player->m_pOpponent->m_pPlayerState);
-    player->m_pOpponent->m_bSwingCommit2 = 1;
+    pcrFaceAnimBlender_StartPostPoint(player->m_creature->m_animBlock);
+    player->m_creature->m_unkE7 = 1;
     player->UpdateCreatureSlotAnims(1);
     static_cast<pongSwingTracker*>(player->m_pSwingTracker)->StopVibration();
     pongPlayer_SetPlayMode(player, 0);
@@ -328,7 +328,7 @@ void HandlePlace(pongPlayer* player, const pongMessage* message) {
         matrix[i] = start[i];
     matrix[12] = x;
     matrix[14] = z;
-    pongCreature_RequestTeleport(reinterpret_cast<pongCreature*>(player->m_pOpponent), "pongPlayer::Process", matrix, true, true,
+    pongCreature_RequestTeleport(player->m_creature, "pongPlayer::Process", matrix, true, true,
                                  false);
 }
 
@@ -367,7 +367,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         return;
     }
     const int32_t slot = player->m_inputSlotIdx;
-    void* const creature = player->m_pOpponent;
+    pongCreature* const creature = player->m_creature;
     const bool isHere = player->m_unk1D4 == 0;
 
     switch (message->m_id) {
@@ -408,7 +408,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
 
     // Replays.
-    case 0x849: static_cast<pongCreature*>(creature)->ReplayStarting(false); break;
+    case 0x849: creature->ReplayStarting(false); break;
     case 0x84A: HandleReplayStart(player); break;
     case 0x84B: {
         gdCharEmotionManager::Player& emotion = g_pCharEmotionManager->m_players[slot];
@@ -477,7 +477,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
             HandleSwingAnimDone(player);
         break;
     case 0x1014:
-        static_cast<pongMover*>(player->m_pOpponent->m_pPhysicsBound)->m_flags |= 1;
+        player->m_creature->m_mover->m_flags |= 1;
         break;
     case 0x100A:
         if (IsAbout(message, player))
@@ -499,7 +499,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x2801: pongPlayer_SetPlayMode(player, 7); break;
     case 0x2805:
         if (player->m_playMode == 7 && IsAbout(message, player))
-            static_cast<pongCreature*>(creature)->StartEmote(IntArgument(message) != 0);
+            creature->StartEmote(IntArgument(message) != 0);
         break;
     case 0x2806:
         if (player->m_playMode == 7 && IsAbout(message, player))
