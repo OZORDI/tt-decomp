@@ -12,6 +12,7 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "pong_ball_internal.hpp"
+#include "pong_ball_audio.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_game_data.hpp"
 
@@ -215,7 +216,7 @@ void gmBallRobot::Launch() {
     m_reloadTime = 0.0f;
     m_isReloading = true;
     const pongBallInstance* const pBall = *g_gameBallStatePtr;
-    GuestPtr<pongBallAudio>(pBall->m_pAudio)->PlayRobotLaunch(&shot.m_hit.m_ballPos);
+    pBall->m_pAudio->PlayRobotLaunch(&shot.m_hit.m_ballPos);
     PostGameMessage(kMessageRobotLaunch, 0x40, 0, nullptr);
 
     m_turnTime = 0.0f;

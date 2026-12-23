@@ -8,6 +8,7 @@
  */
 
 #include "pong_ball_internal.hpp"
+#include "pong_ball_audio.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net_message_data.hpp"
@@ -761,7 +762,7 @@ void BallPath_UpdateBall() {
     const auto playImpact = [&](pongBallCollision collision) {
         const float speed   = std::fabs(velocity.y);
         const float impulse = ball->Archetype()->GetMass() * speed * 2.0f;
-        GuestPtr<pongBallAudio>(ball->m_pAudio)->PreImpact(impulse * impulse, collision, &ball->Position(), 0);
+        ball->m_pAudio->PreImpact(impulse * impulse, collision, &ball->Position(), 0);
     };
     if (isHighest)
         PostGameMessage(11, 0x40, 0, nullptr);

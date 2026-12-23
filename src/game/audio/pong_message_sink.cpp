@@ -12,6 +12,7 @@
 #include "../match/pong_message_ids.hpp"
 #include "../pong_controls.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_ball_audio.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/random_order.hpp"
 #include "pong_audio_data.hpp"
@@ -235,7 +236,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
             }
             pongBallInstance* const pBall = GetBall();
             if (pBall->m_pAudio) {
-                phGuestPtr<pongBallAudio>(pBall->m_pAudio)->PlayPaddle(&pBall->Position(), player);
+                pBall->m_pAudio->PlayPaddle(&pBall->Position(), player);
             }
             m_unk2C = 0.0f;
             m_quietTime = 0.0f;
@@ -515,10 +516,10 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             break;
         case msgGame::kEnterReplay:
             manager.m_isInReplay = true;
-            if (auto* const pBallAudio = phGuestPtr<pongBallAudio>(GetBall()->m_pAudio)) {
-                reinterpret_cast<rage::audControl*>(pBallAudio->m_impactSound)->Stop();
-                reinterpret_cast<rage::audControl*>(pBallAudio->m_rollSound)->Stop();
-                reinterpret_cast<rage::audControl*>(pBallAudio->m_spinSound)->Stop();
+            if (auto* const pBallAudio = GetBall()->m_pAudio) {
+                static_cast<rage::audControl&>(pBallAudio->m_impactSound).Stop();
+                static_cast<rage::audControl&>(pBallAudio->m_rollSound).Stop();
+                static_cast<rage::audControl&>(pBallAudio->m_spinSound).Stop();
             }
             if (!GetMusic().IsPlaying(kPongMusicGameEnd) && !GetMusic().IsPlaying(kPongMusicMatchEnd)) {
                 GetMusic().Play(kPongMusicReplay, -1);

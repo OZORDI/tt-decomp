@@ -6,6 +6,7 @@
  * pong_ball_hit_data.cpp, pong_ball_node.cpp and gm_ball_robot.cpp.
  */
 
+#include "pong_ball_audio.hpp"
 #include "pong_ball_internal.hpp"
 
 #include "game/camera/replay_data.hpp"
@@ -42,8 +43,7 @@ bool IsOnSideOf(int slot, float z) {
 
 /** pongBallInstance::~pongBallInstance @ 0x8227F990 | size: 0x98. The entry of the message sink is 0x82280890. */
 pongBallInstance::~pongBallInstance() {
-    if (m_pAudio != 0)
-        CallVirtual(GuestPtr<void>(m_pAudio), 0, 1);
+    delete m_pAudio;
 }
 
 /**
@@ -166,7 +166,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
         break;
 
     case BALL_HIT_PLAYER: {
-        const float threshold = GuestPtr<pongBallAudio>(m_pAudio)->m_playerImpact * 0.0001f;  // @ 0x82079B18
+        const float threshold = m_pAudio->m_playerImpact * 0.0001f;  // @ 0x82079B18
         const int target      = IsOnSideOf(1, contactZ) ? 1 : 0;
         PostGameMessage(impactSquared > threshold ? 9 : 8, 1 << target, 0, nullptr);
         break;
@@ -204,7 +204,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
             nop_8240E6D0("got a material that isn't a pongSurface::PONG_MATERIAL material: %s", name);
         }
     }
-    GuestPtr<pongBallAudio>(m_pAudio)->PreImpact(impactSquared, collision, &Position(), soundIndex);
+    m_pAudio->PreImpact(impactSquared, collision, &Position(), soundIndex);
 }
 
 /**
@@ -360,48 +360,10 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     PostGameMessage(0x25, 0x40, 0, nullptr);
 }
 
-// ── pongBallAudio, pongBallHit ───────────────────────────────────────────
+// ── pongBallHit ───────────────────────────────────────────
 
-extern void audControl_Destructor(void* control);  // @ 0x82161568
 namespace rage {
 void ReleaseSingleton(void* object);               // @ 0x821A9420  rage::xmlNode destructor body
-}
-
-/**
- * pongBallAudio::Destruct @ 0x8228AC30 | size: 0x124
- *
- * Frees the items and their array and destroys the five sounds, last first.
- */
-void pongBallAudio::Destruct() {
-    constexpr uint32_t kBallAudioVtable = 0x82057CDC;
-    constexpr uint32_t kSoundVtable     = 0x82035594;
-
-    m_pVtable = kBallAudioVtable;
-    if (m_pItems != 0) {
-        const uint32_t* items = GuestPtr<uint32_t>(m_pItems);
-        for (int32_t i = 0; i < m_itemCount; ++i)
-            rage_free(GuestPtr<void>(items[i]));
-        rage_free(GuestPtr<void>(m_pItems));
-    }
-
-    FieldAt<uint32_t>(m_spinSound, 0) = kSoundVtable;
-    audControl_Destructor(m_spinSound);
-    FieldAt<uint32_t>(m_rollSound, 0) = kSoundVtable;
-    audControl_Destructor(m_rollSound);
-    audControl_Destructor(m_focusSound);  // the original leaves this vtable alone
-    FieldAt<uint32_t>(m_paddleSound, 0) = kSoundVtable;
-    audControl_Destructor(m_paddleSound);
-    FieldAt<uint32_t>(m_impactSound, 0) = kSoundVtable;
-    audControl_Destructor(m_impactSound);
-    m_pVtable = kDatBaseVtable;
-}
-
-/** pongBallAudio::ScalarDtor @ 0x8228ABE0 | size: 0x50 */
-pongBallAudio* pongBallAudio::ScalarDtor(int flags) {
-    Destruct();
-    if (flags & 1)
-        rage_free(this);
-    return this;
 }
 
 /** pongBallHit::DeletingDestructor @ 0x822824A8 | size: 0x60 */
