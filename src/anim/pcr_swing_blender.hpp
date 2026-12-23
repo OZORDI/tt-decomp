@@ -41,7 +41,7 @@ struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
     vec3              m_targetPosition;     // +0x40  where the creature is to be at the contact
     vec3              m_motion;             // +0x50  movement of the creature in this step
     FilteredAnimFrame m_frame;              // +0x60
-    FilteredAnimFrame m_blendFrame;         // +0x74  scratch space of ClipStack::Sample
+    FilteredAnimFrame m_blendFrame;         // +0x74  scratch space of pcrSwingBlend::Sample
     int32_t           m_playerIndex;        // +0x88
     uint8_t           m_hasAnticipation;    // +0x8C  there is time to wait at the anticipation frame
     uint8_t           m_unk8D;              // +0x8D

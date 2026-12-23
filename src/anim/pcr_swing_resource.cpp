@@ -98,26 +98,17 @@ pcrSwingAbortSet::pcrSwingAbortSet(const rage::ResourceMap& map) : m_aborts(map)
 /** pcrSwingSolver::pcrSwingSolver @ 0x820D9E70 | size: 0x2FC (was ph_9E70) */
 pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
     m_unk004(map), m_unk008(map), m_sets(map), m_missSets(map), m_abortSets(map) {
-    m_plan.Construct();
-    for (SwingPlan& plan : m_unk1C0) {
-        plan.Construct();
-    }
     xmlRoot::Restore(map, m_root);
     RestoreEntries(m_sets, map);
     RestoreEntries(m_missSets, map);
     RestoreEntries(m_abortSets, map);
     for (SwingPlan& plan : m_unk1C0) {
-        plan.Construct();
+        new (&plan) SwingPlan;  // the original constructs these two again
     }
     LinkSets();
 }
 
-/**
- * pcrSwingSolver::~pcrSwingSolver @ 0x820D7E68 | size: 0xD8
- *
- * The original also destroys the three plans; they are XML nodes without links,
- * so nothing happens.
- */
+/** pcrSwingSolver::~pcrSwingSolver @ 0x820D7E68 | size: 0xD8 */
 pcrSwingSolver::~pcrSwingSolver() {
     for (void* const array : {static_cast<void*>(m_abortSets.m_capacity != 0 ? m_abortSets.m_data : nullptr),
                               static_cast<void*>(m_missSets.m_capacity != 0 ? m_missSets.m_data : nullptr),
