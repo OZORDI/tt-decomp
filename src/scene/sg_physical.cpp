@@ -7,23 +7,20 @@
 #include "rage/data/at_string_map.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/fiAssetManager.hpp"
 
 #include <new>
 
-struct fiAssetManager;
 struct pongDrawBucketManager;
 
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern void* g_pCameraMgr;                      // @ 0x8260641C  the camera machine
-extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern uint32_t g_assetManager[];               // @ 0x825D0080  the depth of its folder stack is at +0x600
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
+extern void* g_pDrawBucketManager;              extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 
 extern "C" void rage_free(void* memory);        // @ 0x820C00C0
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
 /** @ 0x822278D8, in pong_render.cpp */
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
 extern void phInst_SetArchetype(void* instance, void* archetype);                      // @ 0x822C9030
@@ -181,7 +178,7 @@ void sgPhysicalObject_CreateInstance(void* self) {
     if (node->m_hasOwnArchetype)
         return;
 
-    fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "$/bound");
+    fiAssetManager_PushFolder(&g_assetManager, "$/bound");
     const auto* const entry = static_cast<const rage::phArchetypeMgr::Entry*>(
         phGuestPtr<atStringMap>(g_phArchetypeMgr->m_pNameMap)->Find(NameOf(node)));
     rage::phArchetype* archetype;
@@ -194,7 +191,7 @@ void sgPhysicalObject_CreateInstance(void* self) {
     } else {
         archetype = g_phArchetypeMgr->Get(NameOf(node));
     }
-    --g_assetManager[0x600 / 4];
+    --g_assetManager.m_folderDepth;
     node->m_pArchetype = AddressOf(archetype);
     phInst_SetArchetype(phGuestPtr(node->m_pInstance), archetype);
 }

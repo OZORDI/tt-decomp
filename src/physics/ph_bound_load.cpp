@@ -39,9 +39,9 @@ static bool HasDebugOutput(uint32_t flag) {
     return (g_phCollisionFlags & flag) != 0;
 }
 
-/** Leaves the folder entered by fiAssetManager_PushFolder; the depth is at +0x600 of the manager. */
+/** Leaves the folder entered by fiAssetManager_PushFolder. */
 static void PopFolder() {
-    reinterpret_cast<int32_t*>(&g_assetManager)[0x600 / 4]--;
+    --g_assetManager.m_folderDepth;
 }
 
 static void AppendName(char* out, const char* fileName, const char* suffix) {

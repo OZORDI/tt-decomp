@@ -16,15 +16,12 @@
 #include "graphics/grc_texture_xenon.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_base.h"
+#include "rage/fiAssetManager.hpp"
 
 extern "C" void     nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void*    _crt_tls_fiber_setup(void);               // @ 0x82566B78  in fact GetCurrentThreadId
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;                         // @ 0x825D0080
-/** Takes a list of folders, separated by ';'. */
-void fiAssetManager_SetRoots(fiAssetManager* manager, const char* roots);    // @ 0x822E26E8
 
 sysParam PARAM_frametime("frametime");          // @ 0x825CA8A4
 sysParam PARAM_nographics("nographics");        // @ 0x825CA8B8
