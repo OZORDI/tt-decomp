@@ -291,6 +291,101 @@ static_assert(sizeof(pongBallHitData) == 0x170, "pongBallHitData size");
 static_assert(offsetof(pongBallHitData, m_flags) == 0xC6, "pongBallHitData layout");
 static_assert(offsetof(pongBallHitData, m_targetMaxError) == 0x144, "pongBallHitData layout");
 
+/** What a simulated flight met on its way. Filled by pongShot::Simulate, which sets only what happens. */
+struct pongShotFlight {
+    vec3    m_bounce;              // +0x00  where a serve meets the table for the first time
+    vec3    m_edgeEntry;           // +0x10  where the ball came in under the table from beside it
+    float   m_peakHeight;          // +0x20  greatest Y
+    float   m_netHeight;           // +0x24  Y where it met the net
+    uint8_t m_isBounceGood;        // +0x28  the first bounce is on the half of the server
+    uint8_t m_isUnderTable;        // +0x29  m_edgeEntry is set and the ball did not come up again
+    uint8_t m_hitsNet;             // +0x2A
+    uint8_t _pad2B[5];             // +0x2B
+};
+static_assert(sizeof(pongShotFlight) == 0x30, "pongShotFlight size");
+
+/** One way to play a shot. */
+struct pongShotCandidate {
+    vec3    m_velocity;            // +0x00  after the hit
+    vec3    m_target;              // +0x10  where to aim to get closer to what was wanted
+    float   m_peakHeight;          // +0x20
+    float   m_netHeight;           // +0x24
+    uint8_t m_isGood;              // +0x28
+    uint8_t m_hitsNet;             // +0x29
+    uint8_t _pad2A[2];             // +0x2A
+    float   m_score;               // +0x2C
+    float   m_pitch;               // +0x30  angle that the search began with
+    uint8_t _pad34[12];            // +0x34
+
+    bool IsNearMiss() const;       // @ 0x82285170
+};
+static_assert(sizeof(pongShotCandidate) == 0x40, "pongShotCandidate size");
+
+/** Angles to try and what comes out of them. */
+struct pongPitchSweep {
+    pongShotCandidate m_candidates[32];  // +0x000
+    float   m_from;                // +0x800
+    float   m_to;                  // +0x804
+    float   m_step;                // +0x808
+    int32_t m_count;               // +0x80C
+};
+
+struct pongServeSearch {
+    enum { kNumWanted = 0, kNumFaults = 1 };
+    pongShotCandidate  m_candidates[2][32];  // +0x0000
+    pongShotCandidate* m_sorted[2][32];      // +0x1000  by falling score
+    float   m_from;                // +0x1100
+    float   m_to;                  // +0x1104
+    float   m_step;                // +0x1108
+    int32_t m_count;               // +0x110C
+};
+
+/** Entry of the shot table at 0x8261A3D0, one for each player slot. */
+struct pongShot {
+    uint8_t _pad00[4];             // +0x00
+    uint8_t m_isServeReady;        // +0x04  the contact point has been found
+    uint8_t m_isServeWanted;       // +0x05  look for it in the next update
+    uint8_t _pad06[0x1F];          // +0x06
+    uint8_t m_unk25;               // +0x25
+    uint8_t _pad26[2];             // +0x26
+    int32_t m_slot;                // +0x28
+    uint8_t _pad2C[4];             // +0x2C
+    pongBallHitData m_hit;         // +0x30
+
+    // pong_ball_flight.cpp
+    void OnHit();                                                    // @ 0x82282758
+    bool Launch(float time, bool unused, bool keepsQueue, bool isHit);      // @ 0x822827E8
+    void PostSpinMessage() const;                                    // @ 0x82282C50
+    vec3 GetAcceleration(const vec3* velocity, const vec3* spin) const;   // @ 0x822832D0
+    void Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* spin, float radius,
+                float friction, float restitution) const;            // @ 0x822830E0
+    /** Flies the ball to the table; a serve goes on to the second bounce. @ 0x82284078 */
+    void Simulate(const vec3* ball, const vec3* velocity, const vec3* spin, const vec3* target, bool isServe,
+                  vec3* outEnd, bool checksTarget, pongShotFlight* flight) const;
+    bool ComputePostHitVelocity(const vec3* ball, const vec3* target, float speed, const vec3* spin, bool isServe,
+                                vec3* outVelocity, bool isDirect, bool checksTarget, float pitch,
+                                pongShotCandidate* candidate) const;  // @ 0x822860D8
+
+    // pong_shot_search.cpp
+    bool FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
+                   float unk);                                       // @ 0x822847B8
+    bool FindVelocity(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity,
+                      float speed);                                  // @ 0x822851D0
+    int32_t SweepServes(const vec3* ball, const vec3* target, const vec3* spin, pongServeSearch* search,
+                        bool isForFault, bool followsTarget) const;  // @ 0x822856F0
+    int32_t SweepFaults(const vec3* ball, vec3* target, const vec3* spin, pongServeSearch* search,
+                        bool unused) const;                          // @ 0x822858D0
+    void SweepPitch(const vec3* ball, const vec3* target, float speed, const vec3* spin, pongPitchSweep* sweep,
+                    bool goesUp) const;                              // @ 0x82285A70
+    bool RateServe(pongShotCandidate* candidate) const;              // @ 0x82285C88
+    bool RateFault(pongShotCandidate* candidate) const;              // @ 0x82285D58
+    void InsertServe(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285E98
+    void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
+};
+static_assert(sizeof(pongShot) == 0x1A0, "pongShot size");
+float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
+static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
+
 /** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);
 

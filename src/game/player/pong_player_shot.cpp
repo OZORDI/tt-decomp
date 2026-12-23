@@ -28,7 +28,6 @@ extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_unk8260642E;         // @ 0x8260642E  log the times of a swing
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);              // @ 0x8225E480
-extern void  pg_2758_w(void* entryHeader);                                                    // @ 0x82282758
 extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
 extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
@@ -304,7 +303,7 @@ void pongPlayer_HitBall(pongPlayer* player) {
     player->m_unk1855 = 1;
     player->m_unk026 = 1;
     player->m_unk1858 = 0;
-    pg_2758_w(ShotHeader(player->m_inputSlotIdx));
+    ShotHeader(player->m_inputSlotIdx)->OnHit();
     pongPlayer_SendApex(player, hitTimeError);
     if (IsComputerControlled(player))
         static_cast<aiPlayer*>(player->m_pActionState)->m_pSpin->Clear();

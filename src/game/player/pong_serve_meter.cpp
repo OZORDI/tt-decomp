@@ -24,8 +24,6 @@ extern int32_t       g_unk8271A834;    // @ 0x8271A834
 extern void SinglesNetworkClient_SetFloatContextProperty(void* matchHud, float value);  // @ 0x822F1408
 
 // Not decompiled.
-extern bool pongPlayer_47B8_g(void* shotEntry, const vec3* ballPos, const vec3* targetPos, const vec3* angularVelocity,
-                              vec3* outVelocity, float meterValue, float unk);      // @ 0x822847B8
 extern vec3* game_D978(vec3* out, const void* serveSet, int32_t contact);          // @ 0x820DD978
 
 extern int32_t g_unk82606580;          // @ 0x82606580
@@ -232,7 +230,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (player->m_unk19CC < kPrepareTime) {
         player->m_unk19CC += g_cm_frameTime;
     } else {
-        ShotEntryHeader* const header = ShotHeader(player->m_inputSlotIdx);
+        pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
             const uint8_t isPending = 0;
@@ -276,7 +274,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             vec3 spin, velocity;
             pongBallHitData::GetAngularVelocity(&entry->m_spinAxis, &spin, entry, true);
             g_unk82606580 = 0;
-            isFound = pongPlayer_47B8_g(ShotHeader(player->m_inputSlotIdx), &entry->m_ballPos,
+            isFound = ShotHeader(player->m_inputSlotIdx)->FindServe(&entry->m_ballPos,
                                         &entry->m_worldTargetPos, &spin, &velocity,
                                         entry->m_serveMeterValue, entry->m_unk13C);
             entry->m_serveHitVelocity = velocity;

@@ -389,17 +389,8 @@ inline pongBallHitData* ShotEntry(int32_t slot) {
     return reinterpret_cast<pongBallHitData*>(
         g_ballSplashArray + 0x30 + slot * kShotEntrySize);
 }
-/** Each entry of the shot table follows 0x30 bytes of its own. */
-struct ShotEntryHeader {
-    int32_t m_playerIndex;    // +0x00
-    uint8_t m_isServeReady;   // +0x04  the contact point has been found
-    uint8_t m_isServeWanted;  // +0x05  look for it in the next update
-    uint8_t _pad06[0x1F];     // +0x06
-    uint8_t m_unk25;          // +0x25
-};
-
-inline ShotEntryHeader* ShotHeader(int32_t slot) {
-    return reinterpret_cast<ShotEntryHeader*>(g_ballSplashArray + slot * kShotEntrySize);
+inline pongShot* ShotHeader(int32_t slot) {
+    return reinterpret_cast<pongShot*>(g_ballSplashArray + slot * kShotEntrySize);
 }
 inline pongHitTiming* HitTiming(pongPlayer* player) {
     return reinterpret_cast<pongHitTiming*>(player->_pad1F8);
@@ -505,7 +496,6 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player);                       // @ 0
 void pongShot_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
 void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
 int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
-float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);      // @ 0x82282508
 
 // pong_player.cpp
 int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
