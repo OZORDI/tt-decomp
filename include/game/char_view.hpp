@@ -33,7 +33,7 @@ struct PlayerView;
 class pongAttractContext : public pongContextBase, public pongMessageSink {
 public:
     explicit pongAttractContext(pongStateBase* state) : m_pOwner(state) {}
-    ~pongAttractContext() override = default;       // [0]  @ 0x823055A0
+    ~pongAttractContext() override = default;       // [0]  @ 0x823055A0; second base @ 0x82305A70
     void OnUpdate() override;                       // [16] @ 0x82305600
     void OnDraw() override;                         // [18] @ 0x82305790
 
