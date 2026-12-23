@@ -316,7 +316,7 @@ void LogicNetworkClient::SetDelayedMatchTime(bool force, const netClockTime& tim
 /** LogicNetworkClient::SetMatchTime @ 0x8239B000 | size: 0x30 */
 void LogicNetworkClient::SetMatchTime(bool force, const netClockTime& time) {
     if (m_state == kClient || m_state == kState3) {
-        pongnet::SyncMatchTimer(time, force);
+        pongnet::PongNet::Get()->SyncMatchTimer(pongnet::kMatchClock, force, time);
     }
 }
 

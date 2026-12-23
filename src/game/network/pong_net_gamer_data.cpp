@@ -57,6 +57,11 @@ int32_t GetGamerVariation(Gamer* gamer) {
     return GetGamerValue(gamer, kGamerVariation);
 }
 
+/** GetJoinRole @ 0x823B4868 | size: 0x58 */
+int32_t GetJoinRole(Gamer* gamer) {
+    return GetGamerValue(gamer, kJoinRole);
+}
+
 /** GetGamerRole @ 0x823B4B48 | size: 0x54 */
 int32_t GetGamerRole(Gamer* gamer) {
     return GetGamerValue(gamer, kGamerRole);
