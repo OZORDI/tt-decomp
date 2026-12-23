@@ -16,6 +16,9 @@ inline int32_t NextRandom() {
     return static_cast<int32_t>(g_prngState[0] & 0x7FFFFFFF);
 }
 
+/** A number from minimum to maximum, from a generator like g_prngState. @ 0x820C0BF0 */
+float NextRandomRanged(uint32_t* pState, float minimum, float maximum);
+
 /** Gives every number once before one comes again. The original class name is not known. */
 class randomOrder {
 public:

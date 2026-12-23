@@ -72,7 +72,6 @@ public:
     PongNetMessage* m_pInvitation = nullptr;   // +0x1CC  to watch; used when he has a number in the match
     int32_t m_watchedPlayer;            // +0x1D0  number of the one he watches, -1 without one
     GamerSettings m_settings = {};      // +0x1D4
-    uint8_t m_unk1E0[0xC8] = {};        // +0x1E0  the values of m_settings are here
     XONLINE_FRIEND m_friends[10] = {};  // +0x2A8
     int32_t m_friendCount;              // +0xA50
     ChangeHandler m_onChange;           // +0xA54

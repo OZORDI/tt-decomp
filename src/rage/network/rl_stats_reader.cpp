@@ -15,10 +15,6 @@ namespace {
 constexpr uint32_t kSuccess = 0;            // ERROR_SUCCESS
 constexpr uint32_t kThisTitle = 0;
 
-bool IsPendingResult(uint32_t result) {
-    return result == kErrorIoPending || result == kErrorIoIncomplete;
-}
-
 /** Copies a gamertag, which ends at its first zero, or after the 15th character. */
 void CopyGamertag(char* target, const char* source) {
     constexpr int kMaxLength = 15;

@@ -17,11 +17,21 @@ bool GamerSettings::Find(uint32_t id, const Value** value) const {
     while (index < kCount && g_gamerSettingIds[index] != id) {
         ++index;
     }
-    const Value* const found = &m_pValues[index < kCount ? index : -1];
+    const Value* const found = &m_result.m_pValues[index < kCount ? index : -1];
     if (found->m_source != Value::SOURCE_NO_VALUE && found->m_source != Value::SOURCE_PERMISSION_DENIED) {
         *value = found;
     }
     return true;
+}
+
+void GamerSettings::SetWantsVibration(bool isWanted) {
+    constexpr int kVibrationIndex = 0;   // the original looks for the id in g_gamerSettingIds
+    const Value* value;
+    // The original does not check that the console has given a value.
+    if (Find(CONTROLLER_VIBRATION, &value) && value != nullptr) {
+        const_cast<Value*>(value)->m_int = isWanted ? 3 : 0;
+        m_changed |= 1u << kVibrationIndex;
+    }
 }
 
 /** GamerSettings::GetDifficulty @ 0x82369E78 | size: 0xA0 */

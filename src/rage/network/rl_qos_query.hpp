@@ -12,7 +12,10 @@
 
 namespace rage {
 
-/** One measurement, 0x68 bytes. The class has no RTTI; its name is not known. */
+/**
+ * One measurement, 0x68 bytes. The class has no RTTI; its name is not known. The destructor of its list of handlers
+ * is 0x82426DC8 with the body 0x82426D68, that of the base class of the list 0x82426E28.
+ */
 class rlQosQuery {
 public:
     enum NotifyCode : int32_t {

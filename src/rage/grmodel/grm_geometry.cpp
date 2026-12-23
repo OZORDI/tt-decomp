@@ -129,8 +129,8 @@ void grmGeometryBuffers::Build(const mshMaterial& material, int boneCount, const
             for (int influence = 0; influence < 4; ++influence) {
                 for (int i = 0; i < material.m_vertices.m_count; ++i) {
                     const grcMeshVertex& vertex = material.m_vertices[i];
-                    const int bone = vertex.m_blendIndices[influence];
-                    if (vertex.m_blendWeights[influence] != 0.0f && pMatrixOfBone[bone] == kUnused &&
+                    const int bone = vertex.m_binding.m_indices[influence];
+                    if (vertex.m_binding.m_weights[influence] != 0.0f && pMatrixOfBone[bone] == kUnused &&
                         usedCount != kMaxUsedBones) {
                         pUsedBones[usedCount] = static_cast<uint16_t>(bone);
                         pMatrixOfBone[bone] = static_cast<uint8_t>(usedCount++);

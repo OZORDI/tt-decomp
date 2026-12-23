@@ -39,7 +39,10 @@ struct rlSessionDetail {
     rlSchema m_attributes = {};     // +0x80  the original only clears the first 12 bytes
 };
 
-/** rage::rlSessionFinder, size 0x10370. Has no vtable of its own. */
+/**
+ * rage::rlSessionFinder, size 0x10370. Has no vtable of its own. The destructor of its list of handlers is 0x82425AF8
+ * with the body 0x82425A98, that of the base class of the list 0x82425B58.
+ */
 class rlSessionFinder {
 public:
     using Notifier = rlNotifier<rlSessionFinder, int, void>;   // the code is always 0, there is no argument

@@ -17,10 +17,6 @@
 #include "rage/audio/aud_control_pool.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" int32_t gdLevelData_BCC0(const void* pLevel, const char* pName);  // @ 0x821DBCC0
-extern "C" float pongIntensityMgr_A448(const void* pIntensityMgr);  // @ 0x8219A448  progress of the match, 0 to 1
-extern "C" int32_t pongIntensityMgr_A328(const void* pIntensityMgr);  // @ 0x8219A328  0 to 4, for how close a match is
-extern "C" int32_t pongIntensityMgr_A3B0(const void* pIntensityMgr);  // @ 0x8219A3B0  0 to 4, another such level
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern void* g_pTournamentData;                          // @ 0x8271A334
@@ -28,7 +24,7 @@ extern void* g_pongMatchTiming;                          // @ 0x8271A2E8
 extern void* g_pShell;                                   // @ 0x825EAB30
 
 int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
-void* _crt_tls_fiber_setup(void);                                                            // @ 0x82566B78  thread id
+extern "C" void* _crt_tls_fiber_setup(void);                                                            // @ 0x82566B78  thread id
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
@@ -247,11 +243,7 @@ pongAmbiencePlayer::pongAmbiencePlayer()
         pCue->m_movements = info.movements;
     }
 
-    struct LevelListView {
-        uint8_t m_unk00[0x14];
-        int32_t m_count;  // +0x14
-    };
-    const int32_t numLevels = static_cast<const LevelListView*>(g_pLevelDataManager)->m_count;
+    const int32_t numLevels = g_pLevelDataManager->m_levelCount;
     m_pLastSpecialNoises = new int32_t[numLevels];
     m_pLastSuperSpecialNoises = new int32_t[numLevels];
     for (int32_t i = 0; i < numLevels; ++i) {
@@ -440,7 +432,7 @@ void pongAmbiencePlayer::OnGameWon(bool isMatch) {
 
 /** pongAmbiencePlayer::OnClosePoint @ 0x821B97F0 | size: 0x1E8 — the ball has hardly missed the table. */
 void pongAmbiencePlayer::OnClosePoint(int32_t winner) {
-    const int32_t level = pongIntensityMgr_A3B0(g_pIntensityMgr);
+    const int32_t level = GetIntensityMgr()->GetGameLevel();
     const bool isAtHome = IsHomeLevel(winner);
     const bool isOpponentAtHome = IsHomeLevel(GetOther(winner));
     if (isAtHome || NextRandomFraction() > (isOpponentAtHome ? 0.4f : 0.2f)) {
@@ -489,7 +481,7 @@ void pongAmbiencePlayer::EndCheering() {
 void pongAmbiencePlayer::Cheer() {
     constexpr int32_t kReactions[] = {kApplauseSmall, kApplauseMedium, kApplauseLarge, kCheerSmall, kCheerMedium};
 
-    const int32_t level = pongIntensityMgr_A328(g_pIntensityMgr);
+    const int32_t level = GetIntensityMgr()->GetPointLevel();
     if (m_isDeepRally) {
         React(kCheerLarge, 4, kDefaultDelay);
     } else if (level >= 0 && level <= 4) {
@@ -569,7 +561,7 @@ void pongAmbiencePlayer::OnLungeMissed(int32_t loser, bool isFar) {
             Cheer();
             return;
         }
-        const int32_t level = pongIntensityMgr_A328(g_pIntensityMgr);
+        const int32_t level = GetIntensityMgr()->GetPointLevel();
         reaction = level < 2 ? kMixedSmall : level < 4 ? kMixedMedium : kMixedLarge;
     }
     React(reaction, 4, kDefaultDelay);
@@ -580,7 +572,7 @@ void pongAmbiencePlayer::OnLungeHit(int32_t player, bool isFar) {
     if (isFar) {
         React(NextRandomFraction() > 0.5f ? kApplauseMedium : kCheerMedium, 2, kDefaultDelay);
     } else {
-        React(pongIntensityMgr_A3B0(g_pIntensityMgr) < 2 ? kCheerSmall : kCheerMedium, 2, kDefaultDelay);
+        React(GetIntensityMgr()->GetGameLevel() < 2 ? kCheerSmall : kCheerMedium, 2, kDefaultDelay);
     }
 }
 
@@ -591,7 +583,7 @@ void pongAmbiencePlayer::OnWinningShot(int32_t loser) {
     } else if (NextRandomFraction() > 0.5f) {
         Cheer();
     } else {
-        const int32_t level = pongIntensityMgr_A328(g_pIntensityMgr);
+        const int32_t level = GetIntensityMgr()->GetPointLevel();
         React(level < 2 ? kMixedSmall : level < 4 ? kMixedMedium : kMixedLarge, 4, kDefaultDelay);
     }
 }
@@ -615,7 +607,7 @@ void pongAmbiencePlayer::OnTableEdge() {
 
 /** pongAmbiencePlayer::OnTableEdgeMissed @ 0x821BA6C0 | size: 0x148 */
 void pongAmbiencePlayer::OnTableEdgeMissed(int32_t loser) {
-    const int32_t level = pongIntensityMgr_A3B0(g_pIntensityMgr);
+    const int32_t level = GetIntensityMgr()->GetGameLevel();
     if (NextRandomFraction() <= 0.5f && m_hasTouchedTableEdge) {
         React(level < 2 ? kSubdued : level < 4 ? kSympathy : kShocked, 4, kDefaultDelay);
     } else {
@@ -696,7 +688,7 @@ void pongAmbiencePlayer::Applaud() {
 
 /** The probability of a chant, which rises towards the end of the match. */
 static float GetEmoteChantProbability() {
-    const float progress = pongIntensityMgr_A448(g_pIntensityMgr);
+    const float progress = GetIntensityMgr()->GetMatchProgress();
     if (progress <= 0.2f) {
         return 0.05f;
     }
@@ -888,9 +880,9 @@ bool pongAmbiencePlayer::IsFavourite(int32_t player) const {
     if (!pCrowd || !pCrowd->m_isRowdy) {
         return false;
     }
-    const pongAudioLevelView* const pLevel = GetAudioLevel();
-    const int32_t support0 = gdLevelData_BCC0(pLevel, GetAudioCharacter(0)->m_pUnk2C->m_pName);
-    const int32_t support1 = gdLevelData_BCC0(pLevel, GetAudioCharacter(1)->m_pUnk2C->m_pName);
+    const auto* const pLevel = reinterpret_cast<const gdLevelData*>(GetAudioLevel());
+    const int32_t support0 = pLevel->GetRegionalBias(GetAudioCharacter(0)->m_pUnk2C->m_pName);
+    const int32_t support1 = pLevel->GetRegionalBias(GetAudioCharacter(1)->m_pUnk2C->m_pName);
     return (support0 < support1 ? 0 : 1) == player;
 }
 

@@ -136,6 +136,8 @@ struct pongBallAudio {
 static_assert(offsetof(pongBallAudio, m_playerImpact) == 0x310, "pongBallAudio layout");
 static_assert(offsetof(pongBallAudio, m_unk338) == 0x338, "pongBallAudio layout");
 
+struct netBallHitData;
+
 /** pongBallHit  [vtable @ 0x820573A8] */
 struct pongBallHit {
     uint32_t m_pVtable;            // +0x00
@@ -215,6 +217,9 @@ struct pongBallHitData {
     uint8_t  _pad161[15];          // +0x161
 
     pongBallHitData() = default;
+    /** The members from +0x10 to +0xC8, which are sent over the network. */
+    netBallHitData& SentData() { return *reinterpret_cast<netBallHitData*>(&m_quality); }
+    const netBallHitData& SentData() const { return *reinterpret_cast<const netBallHitData*>(&m_quality); }
     pongBallHitData(const pongBallHitData& other);  // @ 0x821E6318
     pongBallHitData* Construct();                // @ 0x821D5E70
     pongBallHitData* CopyFrom(const pongBallHitData& other);  // @ 0x821D3FC8

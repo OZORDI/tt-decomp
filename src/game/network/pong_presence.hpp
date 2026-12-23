@@ -19,9 +19,12 @@ class rlSchema;
  */
 class pongPresence final : public pongMessageSink {
 public:
-    ~pongPresence() override {}                             // [0] @ 0x823C82A8
+    pongPresence() { RegisterMessageSink(this, 2); }        // inlined in the original
+    ~pongPresence() override { UnregisterMessageSink(this); }   // [0] @ 0x823C82A8
     void OnMessage(const pongMessage* message) override;    // [1] @ 0x823C9560
 
+    /** Tells the console what it could not be told before. @ 0x823C9740 */
+    void Update();
     void SetDefault(rage::rlGamer* gamer);                  // @ 0x823C8310
     void SetPreparingExhibition(rage::rlGamer* gamer);      // @ 0x823C9008
     void SetPreparingTournament(rage::rlGamer* gamer);      // @ 0x823C90F0
@@ -60,8 +63,8 @@ private:
     bool Begin(rage::rlGamer* gamer, Activity activity);
     void ShowScore(rage::rlGamer* gamer, int presence, const char* format);
 
-    int32_t m_shown[kUserCount];        // +0x04  an Activity, the last one that the console was told
-    int32_t m_wanted[kUserCount];       // +0x14
+    int32_t m_shown[kUserCount] = {};   // +0x04  an Activity, the last one that the console was told
+    int32_t m_wanted[kUserCount] = {};  // +0x14
 };
 #if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
 static_assert(sizeof(pongPresence) == 0x24, "pongPresence layout");

@@ -26,7 +26,7 @@ extern void* g_pPlayerMgr;                                         // @ 0x826064
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 
-void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 static float s_floorFogHeight = 1.5f;     // @ 0x825C9C8C
 static float s_tableFogHeight = 10.0f;    // @ 0x825C8A50
