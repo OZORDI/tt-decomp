@@ -188,17 +188,12 @@ void pongCSAction::Load() {
             rage_debugLog("unknown node type found: %s", child->GetName());
         }
     }
-    if (m_childCapacity == 0) {
-        m_ppChildren = count != 0 ? new pongCSAction*[count] : nullptr;
-        m_childCapacity = static_cast<uint16_t>(count);
-    }
-
-    m_childCount = static_cast<uint16_t>(count);
+    m_children.SetCount(count);
     int index = 0;
     for (xmlNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         pongCSAction* const action = CreateActionFor(*child, *this);
         if (action != nullptr) {
-            m_ppChildren[index++] = action;
+            m_children[index++] = action;
             action->Init();
             action->SetData(static_cast<gdCSActionData*>(child));
             action->Load();
@@ -208,37 +203,37 @@ void pongCSAction::Load() {
 
 /** pongCSAction::SelectAnimations @ 0x82349200 | size: 0x58 */
 void pongCSAction::SelectAnimations() {
-    for (int i = 0; i < m_childCount; ++i) {
-        m_ppChildren[i]->SelectAnimations();
+    for (int i = 0; i < m_children.m_count; ++i) {
+        m_children[i]->SelectAnimations();
     }
 }
 
 /** pongCSAction::Reset @ 0x82349258 | size: 0x58 */
 void pongCSAction::Reset() {
-    for (int i = 0; i < m_childCount; ++i) {
-        m_ppChildren[i]->Reset();
+    for (int i = 0; i < m_children.m_count; ++i) {
+        m_children[i]->Reset();
     }
 }
 
 /** pongCSAction::Play @ 0x82349318 | size: 0x58 */
 void pongCSAction::Play() {
-    for (int i = 0; i < m_childCount; ++i) {
-        m_ppChildren[i]->Play();
+    for (int i = 0; i < m_children.m_count; ++i) {
+        m_children[i]->Play();
     }
 }
 
 /** pongCSAction::Update @ 0x823492B0 | size: 0x68 */
 void pongCSAction::Update(float elapsed) {
-    for (int i = 0; i < m_childCount; ++i) {
-        m_ppChildren[i]->Update(elapsed);
+    for (int i = 0; i < m_children.m_count; ++i) {
+        m_children[i]->Update(elapsed);
     }
 }
 
 /** pongCSAction::IsFinished @ 0x82349370 | size: 0x84. An action that is not "EndDependent" always says yes. */
 bool pongCSAction::IsFinished() {
     if (m_pActionData->m_isEndDependent) {
-        for (int i = 0; i < m_childCount; ++i) {
-            if (!m_ppChildren[i]->IsFinished()) {
+        for (int i = 0; i < m_children.m_count; ++i) {
+            if (!m_children[i]->IsFinished()) {
                 return false;
             }
         }
@@ -248,20 +243,17 @@ bool pongCSAction::IsFinished() {
 
 /** pongCSAction::OnMessage @ 0x823493F8 | size: 0x60 */
 void pongCSAction::OnMessage(const pongMessage* message) {
-    for (int i = 0; i < m_childCount; ++i) {
-        m_ppChildren[i]->OnMessage(message);
+    for (int i = 0; i < m_children.m_count; ++i) {
+        m_children[i]->OnMessage(message);
     }
 }
 
 /** pongCSAction::DeleteChildren @ 0x82349458 | size: 0xB4 */
 void pongCSAction::DeleteChildren() {
-    for (int i = 0; i < m_childCount; ++i) {
-        delete m_ppChildren[i];
+    for (int i = 0; i < m_children.m_count; ++i) {
+        delete m_children[i];
     }
-    delete[] m_ppChildren;
-    m_ppChildren = nullptr;
-    m_childCount = 0;
-    m_childCapacity = 0;
+    m_children.Clear();
 }
 
 /** pongCSAction::ClearData @ 0x82349510 | size: 0xC */
@@ -323,18 +315,18 @@ void pongCSActionDoInOrder::Reset() {
 
 /** pongCSActionDoInOrder::Play @ 0x823496B8 | size: 0x30 */
 void pongCSActionDoInOrder::Play() {
-    if (m_currentChild < m_childCount) {
-        m_ppChildren[m_currentChild]->Play();
+    if (m_currentChild < m_children.m_count) {
+        m_children[m_currentChild]->Play();
     }
 }
 
 /** pongCSActionDoInOrder::Update @ 0x823496E8 | size: 0xAC */
 void pongCSActionDoInOrder::Update(float elapsed) {
-    if (m_currentChild < m_childCount) {
-        m_ppChildren[m_currentChild]->Update(elapsed);
-        if (m_ppChildren[m_currentChild]->IsFinished()) {
+    if (m_currentChild < m_children.m_count) {
+        m_children[m_currentChild]->Update(elapsed);
+        if (m_children[m_currentChild]->IsFinished()) {
             ++m_currentChild;
-            if (m_currentChild < m_childCount) {
+            if (m_currentChild < m_children.m_count) {
                 Play();
             }
         }
@@ -343,13 +335,13 @@ void pongCSActionDoInOrder::Update(float elapsed) {
 
 /** pongCSActionDoInOrder::IsFinished @ 0x82349798 | size: 0x30 */
 bool pongCSActionDoInOrder::IsFinished() {
-    return !m_pActionData->m_isEndDependent || m_currentChild >= m_childCount;
+    return !m_pActionData->m_isEndDependent || m_currentChild >= m_children.m_count;
 }
 
 /** pongCSActionDoInOrder::OnMessage @ 0x823497C8 | size: 0x30 */
 void pongCSActionDoInOrder::OnMessage(const pongMessage* message) {
-    if (m_currentChild < m_childCount) {
-        m_ppChildren[m_currentChild]->OnMessage(message);
+    if (m_currentChild < m_children.m_count) {
+        m_children[m_currentChild]->OnMessage(message);
     }
 }
 
@@ -382,8 +374,8 @@ void pongCSActionLoop::Update(float elapsed) {
         return;
     }
     pongCSAction::Update(elapsed);
-    for (int i = 0; i < m_childCount; ++i) {
-        if (!m_ppChildren[i]->IsFinished()) {
+    for (int i = 0; i < m_children.m_count; ++i) {
+        if (!m_children[i]->IsFinished()) {
             return;
         }
     }
@@ -392,8 +384,8 @@ void pongCSActionLoop::Update(float elapsed) {
         ++m_timesPlayed;
     }
     if (IsPlaying()) {
-        for (int i = 0; i < m_childCount; ++i) {
-            m_ppChildren[i]->Reset();
+        for (int i = 0; i < m_children.m_count; ++i) {
+            m_children[i]->Reset();
         }
         Play();
     }
@@ -417,10 +409,10 @@ void pongCSActionLoop::ClearData() {
 /** pongCSActionIf::Load @ 0x823499F0 | size: 0x88 */
 void pongCSActionIf::Load() {
     pongCSAction::Load();
-    for (int i = 0; i < m_childCount; ++i) {
-        const gdCSActionData* const data = m_ppChildren[i]->m_pActionData;
+    for (int i = 0; i < m_children.m_count; ++i) {
+        const gdCSActionData* const data = m_children[i]->m_pActionData;
         if (data != nullptr && data->IsType(gdCSActionElseData::kTypeId)) {
-            m_pElse = m_ppChildren[i];
+            m_pElse = m_children[i];
         }
     }
 }
@@ -498,9 +490,9 @@ void pongCSActionIf::PlayBranch(bool condition) {
         }
         return;
     }
-    for (int i = 0; i < m_childCount; ++i) {
-        if (m_ppChildren[i] != m_pElse) {
-            m_ppChildren[i]->Play();
+    for (int i = 0; i < m_children.m_count; ++i) {
+        if (m_children[i] != m_pElse) {
+            m_children[i]->Play();
         }
     }
 }
@@ -513,9 +505,9 @@ void pongCSActionIf::Update(float elapsed) {
         }
         return;
     }
-    for (int i = 0; i < m_childCount; ++i) {
-        if (m_ppChildren[i] != m_pElse) {
-            m_ppChildren[i]->Update(elapsed);
+    for (int i = 0; i < m_children.m_count; ++i) {
+        if (m_children[i] != m_pElse) {
+            m_children[i]->Update(elapsed);
         }
     }
 }
@@ -528,8 +520,8 @@ bool pongCSActionIf::IsFinished() {
     if (m_isElseChosen) {
         return m_pElse == nullptr || m_pElse->IsFinished();
     }
-    for (int i = 0; i < m_childCount; ++i) {
-        if (m_ppChildren[i] != m_pElse && !m_ppChildren[i]->IsFinished()) {
+    for (int i = 0; i < m_children.m_count; ++i) {
+        if (m_children[i] != m_pElse && !m_children[i]->IsFinished()) {
             return false;
         }
     }
@@ -544,9 +536,9 @@ void pongCSActionIf::OnMessage(const pongMessage* message) {
         }
         return;
     }
-    for (int i = 0; i < m_childCount; ++i) {
-        if (m_ppChildren[i] != m_pElse) {
-            m_ppChildren[i]->OnMessage(message);
+    for (int i = 0; i < m_children.m_count; ++i) {
+        if (m_children[i] != m_pElse) {
+            m_children[i]->OnMessage(message);
         }
     }
 }
