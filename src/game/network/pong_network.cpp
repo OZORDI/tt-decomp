@@ -19,7 +19,6 @@
 #include <cfloat>
 #include <cstring>
 
-#include "game/drill/training_hud_values.hpp"
 #include "game/network/msg_xact.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net.hpp"
@@ -188,12 +187,4 @@ extern "C" void SinglesNetworkClient_TickAll(void) {
 void SinglesNetworkClient_4FB0_g(void* /*self*/) {
     // TODO: the screen is at +0x14 of the object at 0x8271A7C8, which is not known
     // yet. LockFlash, GetFlashContext and UnlockFlash of hudFlashBase do the rest.
-}
-
-/**
- * Name pong_drill.cpp uses for TrainingHud_SetSuccesses @ 0x822FA818. Can go when
- * the drill calls that function itself.
- */
-void ComputeNetworkHash(void* trainingHud, int successCount) {
-    TrainingHud_SetSuccesses(*static_cast<hudTrainingHUD*>(trainingHud), successCount);
 }

@@ -128,6 +128,7 @@ int32_t g_loadingScreenVersion = 0;  // @ 0x8260651C
 int32_t g_pauseMenuVersion = 0;  // @ 0x82606510
 int32_t g_dialogMenuVersion = 0;  // @ 0x82606514
 int32_t g_trainingPopUpVersion = 0;  // @ 0x82606538
+int32_t g_trainingHudVersion = 0;  // @ 0x8260653C
 int32_t g_shellHudVersion = 0;  // @ 0x8260654C
 int32_t g_controllerHudVersion = 0;  // @ 0x82606550
 int32_t g_unlocksHudVersion = 0;  // @ 0x82606554

@@ -378,28 +378,6 @@ public:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudTrainingHUD — in-game training overlay  [3 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudTrainingHUD : public hudFlashBase {
-public:
-    ~hudTrainingHUD() override;     // [0] @ 0x822FA110
-    void Update() override;         // [2] @ 0x822FA340  not lifted
-    void OnEnter() override;        // [5] @ 0x822FA1B0  not lifted
-
-    // Message sink of the class (secondary base at +0x60). The original
-    // receives a pointer to that base and subtracts 0x60 itself.
-    void OnEvent(const uint16_t* message);          // @ 0x822FA518
-
-    // Shows the serve meter with the active player's current spin, or takes it
-    // away after hideDelay seconds (at once when hideDelay is not positive).
-    void ShowServeMeter(bool show, float hideDelay); // @ 0x822FA950
-
-    uint8_t m_unk60[0xCC - 0x60];   // +0x60  not identified
-    float m_serveMeterTimer;        // +0xCC
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
 // hudUnlocks — what has been unlocked for each character
 //   [vtables 0x82060924 / 0x8206094C], 0x578 bytes. See hud_unlocks.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
