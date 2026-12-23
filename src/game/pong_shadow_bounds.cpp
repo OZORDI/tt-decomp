@@ -280,7 +280,8 @@ bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmMatrix34& camer
         corner = TransformPoint(corner, view);
     }
     cmVec4 planes[kPlaneCount];
-    GetViewPlanes(nearClip >= kMaxNearClip ? kMaxNearClip : nearClip, farClip, fieldOfView, aspectRatio, planes, 0.0f);
+    GetViewPlanes(Select(kMaxNearClip - nearClip, nearClip, kMaxNearClip), farClip, fieldOfView, aspectRatio, planes,
+                  0.0f);
 
     PointRange range;
     int pointCount = 0;
