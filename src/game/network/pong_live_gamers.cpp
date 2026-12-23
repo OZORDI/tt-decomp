@@ -35,6 +35,22 @@ const netCachedPlayer* FindCachedPlayer(const netPlayerCache& cache, int index) 
 
 }  // namespace
 
+/** pongLiveManager::GetMemberCount @ 0x823ACBE0 | size: 0x38. The original reads address 0xEB0 without the session. */
+int pongLiveManager::GetMemberCount(int session) const {
+    return GetNetSession(session)->GetMembers().GetCount();
+}
+
+/** pongLiveManager::GetMember @ 0x823ACC18 | size: 0xE0 */
+Gamer* pongLiveManager::GetMember(int session, int index) const {
+    int i = 0;
+    for (Gamer* const gamer : SessionGamers(GetNetSession(session))) {
+        if (i++ == index) {
+            return gamer;
+        }
+    }
+    return nullptr;
+}
+
 /** pongLiveManager::FindGamer @ 0x823ACCF8 | size: 0x84 */
 Gamer* pongLiveManager::FindGamer(int session, const netGamerId& id) const {
     return ToGamer(GetNetSession(session)->FindMember(id));
@@ -132,4 +148,12 @@ const netGamerId* pongLiveManager::GetOpponentId() const {
     }
     const netCachedPlayer* const player = FindCachedPlayer(m_gamerCache, index);
     return player != nullptr ? &player->m_gamer : nullptr;
+}
+
+/** pongLiveManager::AwardAchievement @ 0x823ACB68 | size: 0x78 */
+void pongLiveManager::AwardAchievement(int controller, int achievementId) {
+    if (m_gamers[controller].IsSignedIn()) {
+        PendingAchievements& achievements = m_pendingAchievements[controller];
+        achievements.m_ids[achievements.m_count++] = achievementId;
+    }
 }

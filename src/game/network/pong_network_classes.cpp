@@ -17,7 +17,6 @@
 #include "game/match/pong_context.hpp"
 #include "rage/time_manager.hpp"
 
-using pongnet::Field;
 using pongnet::GetConnections;
 using pongnet::SendMessage;
 using rage::netBitBuffer;
@@ -113,34 +112,13 @@ void LogicNetworkClient::ResetBase() {
 }
 
 /**
- * LogicNetworkClient::GetPing @ 0x8239A868 | size: 0x50, with 0x82413E00
+ * LogicNetworkClient::GetPing @ 0x8239A868 | size: 0x50
  *
- * Average of the round trip times of a connection. Without an open connection
- * or any measurement the result is 0xFFFF, or 0 if only the number is missing.
+ * Average travel time to the other console in milliseconds; 0xFFFF if it is
+ * not measured.
  */
 uint16_t LogicNetworkClient::GetPing(int connection) {
-    constexpr int kConnectionSize = 0xF8;
-    constexpr uint16_t kUnknown = 0xFFFF;
-
-    void* connections = GetConnections();
-    if (connections == nullptr || connection < 0 ||
-        connection >= Field<uint16_t>(connections, 0x1F0)) {
-        return kUnknown;
-    }
-    uint8_t* entries = static_cast<uint8_t*>(pongnet::Pointer(connections, 0x1EC));
-    if (entries == nullptr) {
-        return kUnknown;
-    }
-    uint8_t* entry = entries + connection * kConnectionSize;
-    const bool isOpen = Field<int32_t>(entry, 0xE8) != 0;
-    if (!isOpen || Field<uint32_t>(entry, 0x70) == 0) {
-        return kUnknown;
-    }
-    const auto sampleCount = Field<int32_t>(entry, 0x90);
-    if (sampleCount <= 0) {
-        return 0;
-    }
-    return static_cast<uint16_t>(Field<uint32_t>(entry, 0x98) / static_cast<uint32_t>(sampleCount));
+    return static_cast<uint16_t>(GetConnections()->GetPing(connection));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

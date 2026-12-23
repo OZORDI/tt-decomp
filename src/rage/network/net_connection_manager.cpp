@@ -141,6 +141,15 @@ bool netConnectionManager::IsOpen(int connection) const {
     return element != nullptr && element->m_channel.IsOpen();
 }
 
+int32_t netConnectionManager::GetPing(int connection) const {
+    constexpr int32_t kNotMeasured = -1;
+    const netConnection* const element = GetUsedConnection(connection);
+    if (element == nullptr || element->m_channel.GetPolicies().m_qosInterval == 0) {
+        return kNotMeasured;
+    }
+    return static_cast<int32_t>(element->m_channel.GetStatistics().GetAverage());
+}
+
 int netConnectionManager::FindConnection(const netAddress& address) {
     // The original does this with an iterator as well.
     const AddressMap::Iterator iterator(m_connectionsByAddress, m_connectionsByAddress.Find(address));

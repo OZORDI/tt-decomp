@@ -29,6 +29,9 @@ enum netGamerChange : uint32_t {
     kGamerStatisticsChanged = 0x2000,
 };
 
+/** What a gamer wants in a match over system link. The shipped game never sets the second. */
+enum netGamerJoinRole : int32_t { kJoinAsPlayer = 0, kJoinAsSpectator = 1 };
+
 /** Position and size of a value in the data, and its bit in the changes. */
 struct netGamerValue {
     int m_bit;
@@ -40,6 +43,7 @@ constexpr netGamerValue kMatchIndex{0, 7, kMatchIndexChanged};           // numb
 constexpr netGamerValue kSpectatorIndex{7, 7, kSpectatorIndexChanged};   // number in the second session
 constexpr netGamerValue kGamerCharacter{14, 7, kGamerCharacterChanged};          // goes to +0x4C and +0x64 of the match settings
 constexpr netGamerValue kGamerVariation{21, 7, kGamerVariationChanged};      // outfit of the character
+constexpr netGamerValue kJoinRole{28, 3};   // see netGamerJoinRole; no change is noted for it. Read @ 0x823B4868
 constexpr netGamerValue kSpectatorCount{31, 7, kSpectatorCountChanged};
 constexpr netGamerValue kGamerRole{38, 3, kGamerRoleChanged};            // see netGamerRole
 constexpr netGamerValue kGamerUnk41{41, 5, kGamerUnk41Changed};          // grows on the way from the lobby to the match

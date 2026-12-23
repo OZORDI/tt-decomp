@@ -18,7 +18,6 @@ namespace pongnet {
 
 namespace {
 
-constexpr int kMaxSessionGamers = 32;
 
 /** Marks the data as changed if the gamer takes part in a session. */
 void MarkChanged(Gamer* gamer, uint32_t change) {

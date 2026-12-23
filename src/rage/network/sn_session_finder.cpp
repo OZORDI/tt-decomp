@@ -68,6 +68,14 @@ void snSessionFinder::Cancel() {
     DispatchNow(EvtFindSessionCancel());
 }
 
+void snSessionFinder::StartAnswering(snSession* session) {
+    if (!m_isAnswering) {
+        m_pHostedSession = session;
+        m_isAnswering = 1;
+        m_pConnections->AddHandler(&m_messageHandler);
+    }
+}
+
 /** snSessionFinder::StopAnswering @ 0x823EEFB0 | size: 0x60 */
 void snSessionFinder::StopAnswering() {
     if (m_isAnswering) {

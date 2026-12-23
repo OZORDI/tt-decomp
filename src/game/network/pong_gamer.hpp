@@ -51,6 +51,9 @@ public:
     void Update() override;                         // [4] @ 0x823B4150
     const rage::netBitBuffer* GetData() const override { return &m_netData; }   // [5] @ 0x823B48C0
 
+    /** Takes over what another console says about him; null for nothing. @ 0x823B48C8 */
+    void SetData(const rage::netBitBuffer* data) { m_netData.Set(data); }
+
     /** Forgets everything about him; ends with Shutdown(). @ 0x823B4280 */
     void Reset();
     /** The others get the new value. Inlined in the original. */

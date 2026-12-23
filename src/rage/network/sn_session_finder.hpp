@@ -61,6 +61,8 @@ public:
     bool FindOnline(const rlGamer* gamer, int userCount, int maxResults, const rlSchema& schema,
                     uint32_t procedure);
     void Cancel();                                   // @ 0x823EF1E0
+    /** Tells other consoles that search about a session. Inlined in the original. */
+    void StartAnswering(snSession* session);
     /** No longer answers to the searches of others. @ 0x823EEFB0 */
     void StopAnswering();
 

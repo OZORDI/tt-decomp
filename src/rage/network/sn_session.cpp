@@ -157,6 +157,10 @@ void snSession::Kick(const snGamer* gamer) {
     m_commands.Post(EvtLeaveRequest(info));
 }
 
+bool snSession::Migrate(const rlPeerAddress& newHost) {
+    return m_commands.Post(EvtMigrateSession(newHost));
+}
+
 void snSession::KickAll(const rlPeerAddress& address) {
     snGamer* gamers[snPeer::kMaxGamers];   // allocated for `count` gamers in the original
     const int count = GetGamerCount(address);

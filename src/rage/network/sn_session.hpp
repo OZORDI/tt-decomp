@@ -74,6 +74,8 @@ public:
 
     /** The same for all gamers of a console. Inlined in the original. */
     void KickAll(const rlPeerAddress& address);
+    /** Moves the session to a new host after the present one has gone. Inlined in the original. */
+    bool Migrate(const rlPeerAddress& newHost);
 
     // ── state ──
     bool Exists() const { return m_session.Exists(); }

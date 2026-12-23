@@ -49,7 +49,6 @@ void Gamer::Update() {
 /** Gamer::Reset @ 0x823B4280 | size: 0x284 */
 void Gamer::Reset() {
     constexpr int kDataBytes = 7;
-    constexpr pongnet::netGamerValue kUnk28{28, 3};   // no change is noted for this one
 
     for (int i = 0; i < kDataBytes; ++i) {
         m_netData.WriteUnsigned(0, 8);
@@ -57,7 +56,7 @@ void Gamer::Reset() {
     SetSessionNumber(this, 0, -1);
     SetSessionNumber(this, 1, -1);
     pongnet::SetGamerCharacter(this, -1, 0);
-    pongnet::SetGamerValue(this, kUnk28, 0);
+    pongnet::SetGamerValue(this, pongnet::kJoinRole, pongnet::kJoinAsPlayer);
     pongnet::ClearSpectatorCount(this);
     pongnet::SetGamerRole(this, pongnet::kRolePlayer);
     pongnet::SetGamerUnk41(this, 0);

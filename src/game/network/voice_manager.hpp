@@ -34,6 +34,10 @@ class VoiceManager {
 public:
     /** @ 0x8236B550, TODO: not decompiled */
     void RemoveAllTalkers();
+    /** @ 0x8236AD30, TODO: not decompiled */
+    bool AddTalker(const pongLiveManager::Gamer* gamer, uint32_t ip);
+    /** @ 0x8236B278, TODO: not decompiled */
+    bool RemoveTalker(const netGamerId& gamer);
     /** The gamer is in the list of the local or of the other talkers. @ 0x8236B660 */
     bool IsTalker(const pongLiveManager::Gamer* gamer);
     /** @ 0x8236B6F0 */
