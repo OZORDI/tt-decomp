@@ -63,39 +63,6 @@ struct fxAmbientMgr {
     virtual void Draw();    // [29] @ 0x8237e3a0 (was vfn_29)
 };
 
-// ── fxBallTrail  [vtable @ 0x820571B8] ──────────────────────────
-// Forward declarations for parameter types (opaque — defined in math/physics)
-struct fxVector4;              // 16-byte SIMD vector (x,y,z,w)
-struct fxBallTrailData;        // trail capacity/config descriptor
-
-struct fxBallTrail {
-    void**      vtable;           // +0x00
-    char        _pad04[0x3C24];   // +0x04  padding
-    uint32_t    m_effectParam;    // +0x3C28 (15400) — looked-up parameter value
-    uint32_t    m_effectDuration; // +0x3C2C (15404) — effect duration
-    char        _padB430[0x7840]; // +0x3C30  padding
-    uint32_t    m_effectIntensity;// +0xB470 (46192) — effect intensity
-
-    // ── virtual methods ──
-    virtual ~fxBallTrail();                  // [0] @ 0x82382450
-    virtual void ScalarDtor(int flags); // [1] @ 0x82382230
-    virtual void Reset();  // [2] @ 0x82381150 — clear ring buffer, reseed defaults
-    virtual void SetEffectParameters(int effectIndex, uint32_t intensity, uint32_t duration);  // [3] @ 0x82381208
-    virtual void AddSample(const fxVector4& worldPos);  // [4] @ 0x82381238 — append trail sample with normalization
-    virtual void BuildQuadStrip(const fxVector4& p0, const fxVector4& p1,
-                                const fxVector4& p2, const fxVector4& p3);  // [5] @ 0x823814f8 — build geometry from 3-point window
-    virtual void Tick();  // [6] @ 0x82381780 — advance lifetime timer, trigger Reset when expired
-};
-
-// ── fxBallTrailData  [vtable @ 0x8206ACB4] ──────────────────────────
-struct fxBallTrailData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void vfn_3();  // [3] @ 0x82380bb8
-    virtual void vfn_4();  // [4] @ 0x82380928
-};
-
 // fxCloth is in game/creature/fx_cloth.hpp.
 
 // ── fxCrowdAnim  [vtable @ 0x8206AFBC] ──────────────────────────
@@ -240,31 +207,4 @@ struct fxSpecialFx {
     // Per-frame dispatch: ticks every live effect in the palette by
     // virtual-dispatching slot 5 on each entry's child list.
     void  Tick();                                    // @ 0x82427B28 (fxSpecialFx_rtti_9840_0)
-};
-
-// ── fxTrail  [vtable @ 0x8206ACDC] ──────────────────────────
-struct fxTrail {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxTrail();                  // [0] @ 0x823817e8
-    virtual void ScalarDtor(int flags); // [1] @ 0x82382150
-};
-
-// ── fxTrailData  [vtable @ 0x8206AC9C] ──────────────────────────
-struct fxTrailData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxTrailData();                  // [0] @ 0x82380b70
-    virtual void ScalarDtor(int flags); // [1] @ 0x82380918
-    virtual void RegisterFields(void* parser);  // [3] @ 0x82380938 — parSchema field bindings for 5 floats + 2 bytes
-};
-
-// ── fxTrailDataMgr  [vtable @ 0x8206ACD0] ──────────────────────────
-struct fxTrailDataMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxTrailDataMgr();                  // [0] @ 0x82380e80
 };

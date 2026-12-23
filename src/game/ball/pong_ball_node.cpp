@@ -12,7 +12,7 @@
 #include "game/misc/cm_factory_support.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
-#include "graphics/fx_effects.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_field_access.hpp"
@@ -63,25 +63,13 @@ extern void Matrix_Orthonormalize(float* matrix);  // @ 0x820C9220
 
 namespace {
 
-constexpr uint32_t kTrailSize          = 0xB4D0;
 constexpr float    kBallRadius         = 0.02f;        // @ 0x825C8138
 constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x8207A31C  20 turns in a second
 constexpr float    kSphereInertia      = 0.6666667f;   // @ 0x825D4164  of a hollow sphere: 2/3 m r^2
 
-/** What pongRenderable's constructor stores. */
-struct Renderable {
-    uint32_t m_pVtable;            // +0x00
-    float    m_sortKey;            // +0x04
-    uint32_t m_unk08;              // +0x08
-    int32_t  m_unk0C;              // +0x0C
-
-    void Construct(uint32_t vtable) {
-        m_pVtable = vtable;
-        m_sortKey = 0.0f;
-        m_unk08   = 0;
-        m_unk0C   = -1;
-    }
-};
+const vec3* AsVector(const phVec4* vector) {
+    return reinterpret_cast<const vec3*>(vector);
+}
 
 phMat44* AsMatrix(vec3* rows) {
     return reinterpret_cast<phMat44*>(rows);
@@ -134,20 +122,6 @@ void SetIdentity(vec3 (&matrix)[4]) {
 /** Neither watched nor in training; the first test is not established. io_23E0 @ 0x822823E0 | size: 0x50 */
 bool io_23E0() {
     return static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0 && lbl_825C9A2C == 0;
-}
-
-/**
- * fxBallTrail_Construct @ 0x822812A8 | size: 0x5C
- *
- * The first half is the constructor of fxTrail, inlined.
- */
-void* fxBallTrail_Construct(void* memory) {
-    static_cast<Renderable*>(memory)->Construct(0x8206ACDC);
-    FieldAt<uint32_t>(memory, 0x3C28) = 0;
-    FieldAt<uint32_t>(memory, 0x3C2C) = 0;
-    static_cast<fxBallTrail*>(memory)->fxBallTrail::Reset();
-    FieldAt<uint32_t>(memory, 0) = 0x820571B8;
-    return memory;
 }
 
 /** gmBallNode::DeletingDestructor @ 0x82280B18 | size: 0x80 */
@@ -255,9 +229,8 @@ void gmBallNode::Load() {
     m_popFlyMinHeight = ClampToRange(m_popFlyMinHeight, 0.0f, 10.0f);
 
     for (uint32_t& trail : m_pTrails) {
-        void* memory = cmOperatorCtor_Allocate(kTrailSize);
-        trail = AddressOf(memory != nullptr ? fxBallTrail_Construct(memory) : nullptr);
-        CallVirtual(GuestPtr<void>(trail), 3, 0, 0, &g_ballTrailShader);
+        trail = AddressOf(new fxBallTrail);
+        GuestPtr<fxTrail>(trail)->SetLook(fxTrailDataMgr::kBallNormal, 0, &g_ballTrailShader);
     }
 
     m_pShadow = AddressOf(new fxBallShadow);
@@ -314,7 +287,7 @@ void gmBallNode::Unload() {
 void gmBallNode::ResetEffects() {
     for (uint32_t trail : m_pTrails)
         if (trail != 0)
-            CallVirtual(GuestPtr<void>(trail), 2);
+            GuestPtr<fxTrail>(trail)->Reset();
     if (m_pSpinEffect != 0)
         GuestPtr<fxBallSpin>(m_pSpinEffect)->Reset();
     if (m_pSplash != 0)
@@ -402,20 +375,20 @@ void gmBallNode::Update() {
             phMat44_TransformPoint(&way, &left);
             phMat44_TransformPoint(&way, &right);
             alignas(16) const phVec4 zero = {};
-            CallVirtual<void, const phVec4*, const phVec4*>(GuestPtr<void>(m_pTrails[0]), 4, &left, &zero);
+            GuestPtr<fxTrail>(m_pTrails[0])->AddPosition(AsVector(&left), AsVector(&zero));
         }
         if (m_pTrails[1] != 0) {
             alignas(16) phVec4 left  = { kBallRadius, 0.0f, 0.0f, 0.0f };
             alignas(16) phVec4 right = { -0.02f, 0.0f, 0.0f, 0.0f };  // @ 0x8207A320
             phMat44_TransformPoint(&way, &left);
             phMat44_TransformPoint(&way, &right);
-            CallVirtual<void, const phVec4*, const phVec4*>(GuestPtr<void>(m_pTrails[1]), 4, &left, &right);
+            GuestPtr<fxTrail>(m_pTrails[1])->AddPosition(AsVector(&left), AsVector(&right));
         }
     } else {
         CallVirtual<void, const vec3*>(ball, 3, ball->m_matrix);
         for (uint32_t trail : m_pTrails)
             if (trail != 0)
-                CallVirtual(GuestPtr<void>(trail), 2);
+                GuestPtr<fxTrail>(trail)->Reset();
     }
 
     if (m_pSpinEffect != 0)
@@ -455,7 +428,7 @@ void gmBallNode::Draw() {
     if (FieldAt<uint32_t>(drawable, 0x60) != 0)
         CallVirtual(drawable, 1);
     if (m_pTrails[0] != 0)
-        CallVirtual(GuestPtr<void>(m_pTrails[0]), 1);
+        GuestPtr<fxTrail>(m_pTrails[0])->OnAdded();
     if (m_pShadow != 0) {
         auto* const shadow = GuestPtr<fxBallShadow>(m_pShadow);
         shadow->m_sortKey = 100.0f;
@@ -569,13 +542,13 @@ pongBallInstance* gmBallNode::CreateInstance() {
 }
 
 /** gmBallNode::SetTrails @ 0x82282010 | size: 0x100 */
-void gmBallNode::SetTrails(int32_t color) {
-    const int32_t look = io_23E0() && lbl_825C5EC8[0x48] ? 2 : 0;
+void gmBallNode::SetTrails(int32_t power) {
+    const int32_t look = io_23E0() && lbl_825C5EC8[0x48] ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
     for (const uint32_t& trail : m_pTrails) {
         if (trail == 0)
             continue;
-        CallVirtual(GuestPtr<void>(trail), 3, look, color, &g_ballTrailShader);
-        CallVirtual(GuestPtr<void>(trail), 2);
+        GuestPtr<fxTrail>(trail)->SetLook(look, power, &g_ballTrailShader);
+        GuestPtr<fxTrail>(trail)->Reset();
     }
 }
 
