@@ -193,6 +193,7 @@ set(SOURCES
     src/game/data/xml_data_node.cpp
     src/game/debug_strings.cpp
     src/game/dialog_strings.cpp
+    src/game/message_names.cpp
     src/game/dialog/dialog_validation.cpp
     src/game/dialog/dialog_loader.cpp
     src/game/pong_logos_strings.cpp

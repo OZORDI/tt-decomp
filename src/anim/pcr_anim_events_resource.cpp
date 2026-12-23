@@ -9,6 +9,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 
+#include "game/message_names.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
@@ -18,7 +19,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);                           // debug output, empty in this build
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
-extern uint16_t GetMessageIdFromName(const char* messageName);                   // @ 0x8225EA68  0 for an unknown name
 extern void* atHashMap_FindByStringObject(void* table, const char* const* key);  // @ 0x820CF950
 
 using rage::Relocate;

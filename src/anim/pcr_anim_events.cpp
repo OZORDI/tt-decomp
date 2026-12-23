@@ -9,6 +9,7 @@
 #include "game/creature/creature_slots.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/message_names.hpp"
 #include "rage/animation/anim_frame.hpp"
 
 #include <cstring>
@@ -22,9 +23,6 @@ extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820D
 extern void* crAnimation_LoadByName(atSingleton* loader, const char* name, uint8_t cachedOnly);
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
-
-/** Finds the id of a message by name, 0 if there is none. Not decompiled. @ 0x8225EA68 */
-extern uint16_t GetMessageIdFromName(const char* messageName);
 
 extern atSingleton* lbl_82606328;  // @ 0x82606328  loader and cache of animations
 

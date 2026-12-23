@@ -19,7 +19,6 @@ extern int32_t atSingleton_8210_g(void* self, uint32_t a, uint32_t b, uint32_t c
 
 extern uint8_t* g_pGameData;       // @ 0x825EAB28
 extern uint8_t* g_pShell;          // @ 0x825EAB30
-extern const uint32_t g_unk825C4B78[47][2];  // @ 0x825C4B78 — {event name, word} for each match event
 
 /**
  * pongPlayer_Destruct @ 0x8218B410 | size: 0x2E0
@@ -128,27 +127,6 @@ void atSingleton_rtti_92D4_1(void* self, void* argument) {
     }
     SinglesNetworkClient_A508_h(self, argument);
     atSingleton_B848(self, argument);
-}
-
-/**
- * atSingleton_FC98_p39 @ 0x8225FC98 | size: 0x70
- *
- * Event id (0x4001 and up) for the name of a match event such as
- * "ServiceAce", or 0 for an unknown name.
- */
-uint16_t atSingleton_FC98_p39(const char* name) {
-    for (int i = 0; i < 47; ++i) {
-        const auto* entry = static_cast<const uint8_t*>(GuestPointer(g_unk825C4B78[i][0]));
-        const auto* text = reinterpret_cast<const uint8_t*>(name);
-        while (*entry != 0 && *entry == *text) {
-            ++entry;
-            ++text;
-        }
-        if (*entry == *text) {
-            return static_cast<uint16_t>(0x4001 + i);
-        }
-    }
-    return 0;
 }
 
 /**
