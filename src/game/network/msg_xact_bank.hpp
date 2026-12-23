@@ -71,7 +71,7 @@ struct Wave {
     void   UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82458E00
     void   SetChannelMap(ChannelVolumes* map);            // @ 0x82458E20
     void   SetChannelVolumes(ChannelVolumes* volumes);    // @ 0x82458E40
-    bool   IsBusy();                                 // @ 0x82458E60
+    int32_t IsBusy();                                // @ 0x82458E60, not 0 while the event is busy
     Result Pause(bool pause);                             // @ 0x82458E88
     bool   UsesWaveBank(const WaveBank* bank);            // @ 0x82458D28
 };
@@ -244,7 +244,7 @@ struct WaveBank {
                                  GuestPtr<WaveBuffer>* second, bool allowSingle);                   // @ 0x82458218
     Result GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result);        // @ 0x82458708
     Result GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs);  // @ 0x82455F40
-    Result GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
+    void   GetWaveFormat(uint16_t index, uint32_t* format);            // @ 0x82455C10
     void   DestroyBase();                                              // @ 0x82456138
 
 private:

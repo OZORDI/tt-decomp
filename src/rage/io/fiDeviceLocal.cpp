@@ -16,8 +16,8 @@ namespace {
 
 const int kNameSize = 0x100;
 
-/** Copies a name of up to 0xFF characters with '\' in place of '/'. @ 0x822EA378 | size: 0x50 */
-const char* CopySystemName(char (&out)[kNameSize], const char* name) {
+/** Copies a name of up to 0xFF characters with '\' in place of '/', whatever the size is. @ 0x822EA378 | size: 0x50 */
+const char* CopySystemName(char* out, int /*size*/, const char* name) {
     int i = 0;
     for (; i < kNameSize - 1 && name[i] != '\0'; ++i) {
         out[i] = name[i] == '/' ? '\\' : name[i];
@@ -36,7 +36,7 @@ void* ToSystemHandle(int32_t handle) {
 }
 
 void CopyFindData(const WIN32_FIND_DATA& from, fiFindData* to) {
-    CopySystemName(to->m_name, from.cFileName);
+    CopySystemName(to->m_name, kNameSize, from.cFileName);
     to->m_size = static_cast<int64_t>(static_cast<uint64_t>(from.nFileSizeHigh) << 32
                                       | from.nFileSizeLow);
     to->m_writeTime = static_cast<uint64_t>(from.ftLastWriteTime[0]) << 32 | from.ftLastWriteTime[1];
@@ -48,7 +48,7 @@ void CopyFindData(const WIN32_FIND_DATA& from, fiFindData* to) {
 /** fiDeviceLocal::Open @ 0x822EA3C8 | size: 0x68 */
 int32_t fiDeviceLocal::Open(const char* name, bool isReadOnly) {
     char systemName[kNameSize];
-    CopySystemName(systemName, name);
+    CopySystemName(systemName, kNameSize, name);
     return ToDeviceHandle(CreateFile(
         systemName, static_cast<uint32_t>(isReadOnly ? kGenericRead : kGenericRead | kGenericWrite),
         isReadOnly ? kFileShareRead : kFileShareRead | kFileShareWrite, nullptr, kOpenExisting,
@@ -58,7 +58,7 @@ int32_t fiDeviceLocal::Open(const char* name, bool isReadOnly) {
 /** fiDeviceLocal::Create @ 0x822EA430 | size: 0x48 */
 int32_t fiDeviceLocal::Create(const char* name) {
     char systemName[kNameSize];
-    CopySystemName(systemName, name);
+    CopySystemName(systemName, kNameSize, name);
     return ToDeviceHandle(CreateFile(
         systemName, static_cast<uint32_t>(kGenericRead | kGenericWrite), kFileShareRead, nullptr,
         kCreateAlways, kFileAttributeNormal, nullptr));
@@ -105,7 +105,7 @@ bool fiDeviceLocal::SetEndOfFile(int32_t handle) {
 /** fiDeviceLocal::GetFileSize @ 0x822EA588 | size: 0x90 */
 int64_t fiDeviceLocal::GetFileSize(const char* name) {
     char systemName[kNameSize];
-    CopySystemName(systemName, name);
+    CopySystemName(systemName, kNameSize, name);
     void* const file = CreateFile(systemName, static_cast<uint32_t>(kGenericRead),
                                   kFileShareRead | kFileShareWrite, nullptr, kOpenExisting,
                                   kFileAttributeNormal, nullptr);
@@ -121,7 +121,7 @@ int64_t fiDeviceLocal::GetFileSize(const char* name) {
 /** fiDeviceLocal::GetFileTime @ 0x822EA618 | size: 0x98 — when the file was last written. */
 uint64_t fiDeviceLocal::GetFileTime(const char* name) {
     char systemName[kNameSize];
-    CopySystemName(systemName, name);
+    CopySystemName(systemName, kNameSize, name);
     void* const file = CreateFile(systemName, static_cast<uint32_t>(kGenericRead),
                                   kFileShareRead | kFileShareWrite, nullptr, kOpenExisting,
                                   kFileAttributeNormal, nullptr);
@@ -137,7 +137,7 @@ uint64_t fiDeviceLocal::GetFileTime(const char* name) {
 /** fiDeviceLocal::SetFileTime @ 0x822EA6B0 | size: 0xA8 */
 bool fiDeviceLocal::SetFileTime(const char* name, uint64_t time) {
     char systemName[kNameSize];
-    CopySystemName(systemName, name);
+    CopySystemName(systemName, kNameSize, name);
     void* const file = CreateFile(systemName, static_cast<uint32_t>(kGenericRead | kGenericWrite),
                                   kFileShareRead | kFileShareWrite, nullptr, kOpenExisting,
                                   kFileAttributeNormal, nullptr);
@@ -153,25 +153,25 @@ bool fiDeviceLocal::SetFileTime(const char* name, uint64_t time) {
 /** fiDeviceLocal::GetAttributes @ 0x822EA758 | size: 0x30 */
 uint32_t fiDeviceLocal::GetAttributes(const char* name) {
     char systemName[kNameSize];
-    return GetFileAttributes(CopySystemName(systemName, name));
+    return GetFileAttributes(CopySystemName(systemName, kNameSize, name));
 }
 
 /** fiDeviceLocal::SetAttributes @ 0x822EA788 | size: 0x50 */
 bool fiDeviceLocal::SetAttributes(const char* name, uint32_t attributes) {
     char systemName[kNameSize];
-    return SetFileAttributes(CopySystemName(systemName, name), attributes) != 0;
+    return SetFileAttributes(CopySystemName(systemName, kNameSize, name), attributes) != 0;
 }
 
 /** fiDeviceLocal::Delete @ 0x822EA968 | size: 0x48 */
 bool fiDeviceLocal::Delete(const char* name) {
     char systemName[kNameSize];
-    return DeleteFile(CopySystemName(systemName, name)) != 0;
+    return DeleteFile(CopySystemName(systemName, kNameSize, name)) != 0;
 }
 
 /** fiDeviceLocal::MakeDirectory @ 0x822EA9B0 | size: 0x48 */
 bool fiDeviceLocal::MakeDirectory(const char* name) {
     char systemName[kNameSize];
-    return CreateDirectory(CopySystemName(systemName, name), nullptr) != 0;
+    return CreateDirectory(CopySystemName(systemName, kNameSize, name), nullptr) != 0;
 }
 
 /** fiDeviceLocal::FindFileBegin @ 0x822EA7D8 | size: 0xC0 — lists a folder. */
@@ -179,7 +179,7 @@ int32_t fiDeviceLocal::FindFileBegin(const char* name, fiFindData* data) {
     char systemName[kNameSize];
     char pattern[kNameSize];
     WIN32_FIND_DATA found;
-    snprintf(pattern, sizeof(pattern), "%s\\*", CopySystemName(systemName, name));
+    snprintf(pattern, sizeof(pattern), "%s\\*", CopySystemName(systemName, kNameSize, name));
     void* const search = FindFirstFile(pattern, &found);
     if (search == INVALID_HANDLE_VALUE) {
         return kInvalidHandle;

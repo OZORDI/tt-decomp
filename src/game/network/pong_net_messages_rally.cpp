@@ -13,6 +13,8 @@
 #include <cmath>
 #include <cstring>
 
+#include "game/match/pong_message_ids.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 
@@ -119,7 +121,7 @@ void HitDataMessage::Set(uint8_t playerIndex) {
     pongPlayer_GetHitTime(player, &unk);
     m_estimatedHitTime = pongPlayer_EstimateHitTime(&pongnet::HitTimingOf(player), unk, 1);
     if (m_hit.IsFinalized() && !m_hit.IsServe()) {
-        PostEvent(0x3811, kEvent40);
+        PostEvent(msgNet::kSentSwingFinalized, kEvent40);
     }
 }
 
@@ -175,11 +177,11 @@ void HitDataMessage::Use() {
 
     if (m_hit.IsFinalized()) {
         if (!m_hit.IsServe()) {
-            PostEvent(0x3812, EventPlayer(playerIndex) | kEvent40);
+            PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEvent40);
         }
         record.m_unk100 = 2;
     } else if (m_hit.UpdateCount() > 0 && !m_hit.IsServe()) {
-        PostEvent(0x3819, EventPlayer(playerIndex) | kEvent40);
+        PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEvent40);
     }
 
     if (pongnet::HasPendingHit(playerIndex) || !(m_estimatedHitTime >= 0.0f)) {
@@ -341,8 +343,8 @@ void SpectatorBallHitMessage::Use() {
     netPlayerHitRecord& record = pongnet::PlayerHitRecord(player);
     record.SetHit(m_hit);
     if (!m_hit.IsServe()) {
-        PostEvent(0x3819, EventPlayer(playerIndex) | kEvent40);
-        PostEvent(0x3812, EventPlayer(playerIndex) | kEvent40);
+        PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEvent40);
+        PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEvent40);
         record.m_unk100 = 2;
     }
 
@@ -364,7 +366,7 @@ void SpectatorBallHitMessage::Use() {
 
 /** ServeUnlockMessage::Print @ 0x823B6C90 | size: 0x3C */
 void ServeUnlockMessage::Print() {
-    nop_8240E6D0("unlocking serve %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("unlocking serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 }
 
 /** ServeUnlockMessage::Use @ 0x823B6CD0 | size: 0x54 */
@@ -389,7 +391,7 @@ void RemoteServeReadyMessage::Write(Buffer& buffer) {
 
 /** RemoteServeReadyMessage::Print @ 0x823B6E98 | size: 0x3C */
 void RemoteServeReadyMessage::Print() {
-    nop_8240E6D0("Remote Player Is Ready To Serve %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("Remote Player Is Ready To Serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 }
 
 /** RemoteServeReadyMessage::Set @ 0x823B6E50 | size: 0x48 */
@@ -411,9 +413,9 @@ void SignalReadyToServeMessage::Use() {
     case 0: {
         const int state = pongnet::GetGameLogic()->m_currentState;
         if (state == 0x1A) {
-            PostEvent(0x2804, kEvent40, int32_t{-1});
+            PostEvent(msgCS::kCutSceneSkip, kEvent40, int32_t{-1});
         } else if (state >= 0x17 && state <= 0x19) {
-            PostEvent(0x3823, kEvent40, static_cast<int32_t>(m_playerIndex));
+            PostGameMessagef(msgNet::kPostSignalReadyToServeMessage, kEvent40, "i", m_playerIndex);
             return;
         } else if (state <= 8) {
             return;
@@ -538,9 +540,9 @@ void ServeStartedMessage::Use() {
 
     const int target = EventPlayer(pongnet::PlayerIndex(player)) | kEvent40;
     if (IsCreatureState3Active(player) && m_unkE1 != 0) {
-        PostEvent(0x380C, target);
+        PostEvent(msgNet::kServeStartedResponse, target);
     }
-    PostEvent(0x3829, target);
+    PostEvent(msgNet::kServeStartReceived, target);
 }
 
 // ── ServeFaultMessage ───────────────────────────────────────────────────────
@@ -574,7 +576,7 @@ void ServeFaultMessage::Use() {
                      servesThisGame, m_servesThisGame);
         return;
     }
-    PostEvent(0x824, pongnet::EventTargetUnlessState8(), static_cast<int32_t>(m_eventArgument));
+    PostEvent(msgGame::kServeFault, pongnet::EventTargetUnlessState8(), static_cast<int32_t>(m_eventArgument));
 }
 
 // ── ServeLetMessage ─────────────────────────────────────────────────────────
@@ -608,7 +610,7 @@ void ServeLetMessage::Use() {
                      servesThisGame, m_servesThisGame);
         return;
     }
-    PostEvent(0x823, EventPlayer(m_playerIndex));
+    PostEvent(msgGame::kServeLet, EventPlayer(m_playerIndex));
 }
 
 // ── PlayerUpdateMessage ─────────────────────────────────────────────────────
