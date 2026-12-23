@@ -48,7 +48,7 @@ public:
     void onReset() override {}                    // [10] @ 0x8234A1C0
     bool onIsStateChangeOK(int state) override;   // [13] @ 0x823C9D80
 
-    /** Asks the members of a session. @ 0x823C99F8 */
+    /** Asks the members of a session, always the one with the spectators. @ 0x823C99F8 */
     void StartRequest(int32_t messageType, int session, const Callback& callback);
 
     /** Does not wait for the answer any more. Inlined in the original. */
@@ -66,9 +66,14 @@ public:
     rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x28
 
 private:
+    class stateBase;
+    class stateIdle;
+    class stateRequestingMessage;
+    class stateAwaitingMessage;
+
     void Complete(Status status, int connection, rage::netBitBuffer* buffer);   // inlined in the original
     void Finish();                                // @ 0x823C9AA8
-    pongnet::State* GetState(int state) const;    // @ 0x823C9E18
+    stateBase* GetState(int state) const;         // @ 0x823C9E18
 
     /** Takes the messages of the network. @ 0x823CA1B0, body @ 0x823C9B18 */
     static uint32_t DispatchMessage(void* requester, const rage::rlPeerAddress* from, int connection,

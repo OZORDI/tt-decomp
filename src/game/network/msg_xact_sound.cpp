@@ -244,6 +244,11 @@ void Sound::SetUnk74(float value) {
     }
 }
 
+/** Sound::CancelEvent @ 0x82453C80 | size: 0x8 */
+void Sound::CancelEvent(ScheduledEvent* event) {
+    event->Cancel();
+}
+
 /**
  * Sound::Pause @ 0x82453C88 | size: 0xE8
  * Resuming moves the scheduled events by the time spent paused.

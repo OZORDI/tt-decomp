@@ -4,6 +4,7 @@
  */
 #include <cstdio>
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -32,10 +33,6 @@ using rage::netBitBuffer;
 namespace {
 
 constexpr float kHalfMillisecond = 0.0005f;   // @ 0x8202D064, one way of a round trip in milliseconds
-
-// Game events
-constexpr int kEmoteUsed = 0x3847;
-constexpr int kConnectionLost = 0x381C;
 
 /** Index in the player manager of a player that a message names, -1 without such a player. */
 int PlayerIndexOf(uint8_t networkIndex) {
@@ -446,7 +443,7 @@ void SinglesNetworkClient::UsePendingEmote() {
     if (m_spectators.m_count != 0) {
         SendReplayScore(*m_pPendingEmote);
     }
-    pongnet::PostEvent(kEmoteUsed, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEvent40);
     m_pPendingEmote->ReturnToPool();
     m_pPendingEmote = nullptr;
 }
@@ -506,7 +503,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
             pongnet::RemoveOneSpectator();
         }
     } else if (m_pGameLogic != nullptr) {
-        pongnet::PostEvent(kConnectionLost, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, pongnet::kEvent80);
         ResetPeerConnection(false, true, true);
     }
 }

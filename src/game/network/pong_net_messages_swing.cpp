@@ -10,6 +10,7 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -264,7 +265,7 @@ void SwingStartedMessage::Use() {
             contactTime = pongnet::GetGameTime() + 1.0f;
         }
     }
-    pongnet::PostEvent(0x3844, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kStartCharging, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEvent40);
     if (m_hasPredictionBits) {
         TimedBitSet_Copy(PredictedFlags(), &m_predictionBits);
     }
@@ -283,5 +284,5 @@ void SwingStartedMessage::Use() {
     if (remotePlayer->IsActive()) {
         remotePlayer->StartSwing(position, secondPosition);
     }
-    pongnet::PostEvent(0x381A, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kRemoteStartSwing, pongnet::kEvent40);
 }

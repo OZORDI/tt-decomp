@@ -239,6 +239,7 @@ struct Sound {
     uint32_t GetTrackRpcOffset(uint8_t trackIndex, uint8_t index);  // @ 0x824548C8
     void AddWaiting(ScheduledEvent* event);              // @ 0x82454698
     void AddScheduled(ScheduledEvent* event);            // @ 0x824545D8
+    void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
     int32_t  GetLoopEndTime();                           // @ 0x82454228
