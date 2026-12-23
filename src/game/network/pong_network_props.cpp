@@ -18,7 +18,7 @@ extern void* g_pCharDataMgr;                                         // @ 0x8271
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
-static int32_t s_unk82606530 = 0;    // @ 0x82606530  added to the version of the paddles; nothing sets it
+extern "C" int32_t g_paddleVersion;     // @ 0x82606530  "PropPaddle" in versions.xml
 
 // ── plrPropMgr ──────────────────────────────────────────────────────────────
 
@@ -116,7 +116,7 @@ void plrPropMgr::LoadPaddle(int slot, int character) {
     }
     if (m_pPaddles[slot] == nullptr) {
         m_pPaddles[slot] = pongPaddle::Load(m_pPaddleBuffers[slot], m_paddleBufferSize, path,
-                                            s_unk82606530 + kPaddleVersion);
+                                            g_paddleVersion + kPaddleVersion);
     }
     m_paddleCharacters[slot] = character;
     rage_debugLog("paddle resource load complete");
