@@ -70,6 +70,7 @@ set(SOURCES
     src/xam/video.c
     src/xam/session.c
     src/xam/voice.c
+    src/xam/xhv.cpp
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
     src/xam/xam_utils.c
@@ -462,6 +463,7 @@ set(SOURCES
     src/game/network/pong_net_statistics.cpp
     src/rage/network/rl_stats_reader.cpp
     src/rage/network/rl_stats_writer.cpp
+    src/rage/network/rl_voice.cpp
     src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
     src/game/network/pong_presence.cpp

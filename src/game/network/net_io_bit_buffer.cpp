@@ -21,37 +21,29 @@ constexpr int kBitsPerByte = 8;
 constexpr int kMaxStringBytes = 16;   // terminator included
 constexpr int kMessageMaxBits = 8128;
 
-template <typename T>
-T* FromGuest(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
-}
-
-uint32_t ToGuest(const void* pointer) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-}
-
 int RoundUpToByte(int bitCount) {
     return (bitCount + 7) & ~7;
 }
 
 // Drops one reference, freeing the block when it was the last.
 void ReleaseBlock(netBitBuffer& buffer) {
-    netBitBufferBlock* block = FromGuest<netBitBufferBlock>(buffer.m_pBlock);
+    netBitBufferBlock* block = buffer.m_pBlock;
     if (--block->m_refCount == 0) {
-        FromGuest<datBitBuffer::Allocator>(buffer.m_pAllocator)->Free(block);
+        buffer.m_pAllocator->Free(block);
     }
 }
 
 // Byte and bit offset of a cursor; null when the cursor is past the limit.
 // The original goes on with uninitialised registers in that case, which is
 // only reachable with a bit count of zero.
-uint8_t* Locate(const netBitBuffer& buffer, uint32_t data, int cursor, int limit, int* bitOffset) {
-    if (data == 0 || cursor >= limit) {
+template <typename Byte>
+Byte* Locate(const netBitBuffer& buffer, Byte* data, int cursor, int limit, int* bitOffset) {
+    if (data == nullptr || cursor >= limit) {
         return nullptr;
     }
     const int bit = buffer.m_baseBit + cursor;
     *bitOffset = bit & 7;
-    return FromGuest<uint8_t>(data) + (bit >> 3);
+    return data + (bit >> 3);
 }
 
 // Shared body of ReadU32, ReadU16 and ReadU8. The original has one copy of
@@ -100,7 +92,7 @@ bool ReadUnsignedAs(netBitBuffer& buffer, T* output, int bitCount) {
  */
 netBitBuffer* netBitBuffer::InitForMessage() {
     *this = {};
-    m_pAllocator = ToGuest(g_pNetMessageBufferAllocator);
+    m_pAllocator = g_pNetMessageBufferAllocator;
     m_maxBits = kMessageMaxBits;
     return this;
 }
@@ -130,17 +122,17 @@ netBitBuffer* netBitBuffer::Assign(const netBitBuffer* other) {
         return this;
     }
 
-    if (other->m_pBlock != 0 && m_pAllocator == other->m_pAllocator) {
+    if (other->m_pBlock != nullptr && m_pAllocator == other->m_pAllocator) {
         m_pReadData = other->m_pReadData;
         m_pWriteData = other->m_pWriteData;
         m_pBlock = other->m_pBlock;
         m_capacityBits = other->m_capacityBits;
         m_numBits = other->m_numBits;
         m_maxBits = other->m_maxBits;
-        ++FromGuest<netBitBufferBlock>(m_pBlock)->m_refCount;
+        ++m_pBlock->m_refCount;
     } else {
         m_maxBits = other->m_maxBits != 0 ? other->m_maxBits : other->m_numBits;
-        WriteBitRange(FromGuest<uint8_t>(other->m_pReadData), other->m_baseBit, other->m_numBits);
+        WriteBitRange(other->m_pReadData, other->m_baseBit, other->m_numBits);
     }
     m_writeBit = 0;
     m_readBit = 0;
@@ -153,10 +145,10 @@ netBitBuffer* netBitBuffer::Assign(const netBitBuffer* other) {
  * Releases the block and resets everything except the allocator.
  */
 void netBitBuffer::Clear() {
-    if (m_pBlock != 0) {
+    if (m_pBlock != nullptr) {
         ReleaseBlock(*this);
     }
-    const uint32_t allocator = m_pAllocator;
+    datBitBuffer::Allocator* const allocator = m_pAllocator;
     *this = {};
     m_pAllocator = allocator;
 }
@@ -183,12 +175,12 @@ bool netBitBuffer::Truncate(int numBits) {
         return false;
     }
 
-    if (m_pBlock != 0 && FromGuest<netBitBufferBlock>(m_pBlock)->m_refCount > 1) {
+    if (m_pBlock != nullptr && m_pBlock->m_refCount > 1) {
         netBitBuffer original;
         original.InitCopy(this);
         Clear();
         m_maxBits = numBits;
-        WriteBitRange(FromGuest<uint8_t>(original.m_pReadData), original.m_baseBit, numBits);
+        WriteBitRange(original.m_pReadData, original.m_baseBit, numBits);
         original.Clear();
     } else {
         m_numBits = numBits;
@@ -227,7 +219,7 @@ bool netBitBuffer::EnsureWritable(int numBits) {
         return false;
     }
 
-    netBitBufferBlock* oldBlock = FromGuest<netBitBufferBlock>(m_pBlock);
+    netBitBufferBlock* oldBlock = m_pBlock;
     int neededBits = numBits;
     if (oldBlock != nullptr && oldBlock->m_refCount > 1) {
         neededBits = std::max(numBits, m_numBits);
@@ -240,7 +232,7 @@ bool netBitBuffer::EnsureWritable(int numBits) {
 
     const uint32_t neededBytes = static_cast<uint32_t>(neededBits + 7) >> 3;
     const uint32_t blockBytes = (neededBytes + sizeof(int32_t) + 63) & ~63u;
-    auto* allocator = FromGuest<datBitBuffer::Allocator>(m_pAllocator);
+    auto* allocator = m_pAllocator;
     auto* newBlock = static_cast<netBitBufferBlock*>(allocator->Allocate(blockBytes));
     if (newBlock == nullptr) {
         return false;
@@ -251,9 +243,9 @@ bool netBitBuffer::EnsureWritable(int numBits) {
         ReleaseBlock(*this);
     }
 
-    m_pBlock = ToGuest(newBlock);
-    m_pReadData = ToGuest(newBlock->m_data);
-    m_pWriteData = m_pReadData;
+    m_pBlock = newBlock;
+    m_pReadData = newBlock->m_data;
+    m_pWriteData = newBlock->m_data;
     m_capacityBits =
         std::min(static_cast<int>((blockBytes - sizeof(int32_t)) * kBitsPerByte), m_maxBits);
     return true;
@@ -571,7 +563,7 @@ int netBitBuffer::ReadBitRange(netBitBuffer* output, int bitCount) {
         return 0;
     }
     const int copied =
-        output->WriteBitRange(FromGuest<uint8_t>(m_pReadData), m_baseBit + m_readBit, bitCount);
+        output->WriteBitRange(m_pReadData, m_baseBit + m_readBit, bitCount);
     const int cursor = m_readBit + copied;
     if (cursor >= 0 && cursor <= m_numBits) {
         m_readBit = cursor;

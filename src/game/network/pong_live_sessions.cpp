@@ -14,7 +14,7 @@
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/network/pong_net_message_requester.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
-#include "game/network/voice_manager.hpp"
+#include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_gamer.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
@@ -153,7 +153,7 @@ void pongLiveManager::LeaveSessions() {
         return;
     }
     m_opponentPlayer = -1;
-    g_pVoiceManager->RemoveAllTalkers();
+    g_pVoice->RemoveAllTalkers();
 
     // The user keeps his character, but not what he was in the match.
     Gamer* const gamer = GetGamer(g_pInputDataMgr->m_activeIndex);

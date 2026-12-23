@@ -191,8 +191,13 @@ uint32_t XUserCreateStatsEnumeratorByRank(uint32_t title, uint32_t firstRank, ui
 uint32_t XUserCreateStatsEnumeratorByXuid(uint32_t title, uint64_t xuid, uint32_t rowCount, uint32_t specCount,
                                           const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator);
 uint32_t XUserGetXUID(uint32_t user, uint64_t* xuid);                             /* @ 0x8257B480 */
-/** TODO: not decompiled. @ 0x82569BC0 */
+/**
+ * What another gamer has asked the user for. A function of the library that sends requests to Xbox Live,
+ * so it always fails on the host. @ 0x82569BC0
+ */
 uint32_t XInviteGetAcceptedInfo(uint32_t user, XINVITE_INFO* info);
+/** Whether the user has muted somebody. Fails on the host as well. @ 0x82569CF0 */
+uint32_t XUserMuteListQuery(uint32_t user, uint64_t xuid, int32_t* isMuted);
 /** Waits for a cancelled operation to end. @ 0x8257B4D0 */
 uint32_t XCancelOverlapped(XOVERLAPPED* overlapped);
 

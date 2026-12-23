@@ -10,7 +10,8 @@
 
 enum {
     kFailed           = -2147467259,   /* E_FAIL */
-    kErrorNotSupported = 50
+    kErrorNotSupported = 50,
+    kErrorFunctionFailed = 1627        /* what the library returns when a request fails */
 };
 
 int32_t XMsgStartIORequest(uint32_t app, uint32_t message, XOVERLAPPED* overlapped, void* arguments,
@@ -35,4 +36,19 @@ uint32_t XamSessionRefObjByHandle(uint32_t handle, void** object)
     (void)handle;
     (void)object;
     return kErrorNotSupported;
+}
+
+uint32_t XInviteGetAcceptedInfo(uint32_t user, XINVITE_INFO* info)
+{
+    (void)user;
+    (void)info;
+    return kErrorFunctionFailed;
+}
+
+uint32_t XUserMuteListQuery(uint32_t user, uint64_t xuid, int32_t* isMuted)
+{
+    (void)user;
+    (void)xuid;
+    (void)isMuted;
+    return kErrorFunctionFailed;
 }
