@@ -37,7 +37,28 @@ static constexpr float kMaxNearClip = 0.1f;
 
 /** The smallest box around the points that were added. */
 struct PointRange {
-    float m_min[3] = {FLT_MAX, FLT_MAX, FLT_MAX};
+    cmVec4 m_min = {FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX};
+    cmVec4 m_max = {-FLT_MAX, -FLT_MAX, -FLT_MAX, -FLT_MAX};
+
+    /** The w of the range stays as it is. */
+    void Add(const cmVec4& point) {
+        AddAxis(m_min.x, m_max.x, point.x);
+        AddAxis(m_min.y, m_max.y, point.y);
+        AddAxis(m_min.z, m_max.z, point.z);
+    }
+    cmVec4 GetSize() const { return m_max - m_min; }
+    cmVec4 GetCenter() const { return (m_min + m_max) * 0.5f; }
+
+private:
+    static void AddAxis(float& min, float& max, float value) {
+        if (!(min < value)) {
+            min = value;
+        }
+        if (!(max > value)) {
+            max = value;
+        }
+    }
+};
     float m_max[3] = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
 
     void Add(const cmVec4& point) {
@@ -376,9 +397,9 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
     for (const cmVec4& corner : corners) {
         depth.Add(TransformPoint(corner, view));
     }
-    const float nearClip = -depth.m_max[2] - s_nearMargin;
+    const float nearClip = -depth.m_max.z - s_nearMargin;
     caster.m_nearClip = kMinNearClip - nearClip >= 0.0f ? kMinNearClip : nearClip;
-    caster.m_farClip = -depth.m_min[2] + s_farMargin;
+    caster.m_farClip = -depth.m_min.z + s_farMargin;
     return true;
 }
 
@@ -546,17 +567,16 @@ void pongShadowMap::ProjectBounds(const pongShadowBounds& bounds, const pongShad
         point.y = limits.y;
         range.Add(point);
     }
-    const float maxX = Select(range.m_max[0] - limits.x, limits.x, range.m_max[0]);
-    const float maxZ = Select(range.m_max[2] - limits.z, limits.z, range.m_max[2]);
-    const float minX = Select(range.m_min[0] - -limits.x, range.m_min[0], -limits.x);
-    const float minZ = Select(range.m_min[2] - -limits.z, range.m_min[2], -limits.z);
-    if (maxX <= minX || maxZ <= minZ) {
+    range.m_max.x = Select(range.m_max.x - limits.x, limits.x, range.m_max.x);
+    range.m_max.z = Select(range.m_max.z - limits.z, limits.z, range.m_max.z);
+    range.m_min.x = Select(range.m_min.x - -limits.x, range.m_min.x, -limits.x);
+    range.m_min.z = Select(range.m_min.z - -limits.z, range.m_min.z, -limits.z);
+    if (range.m_max.x <= range.m_min.x || range.m_max.z <= range.m_min.z) {
         result.SetEmpty();
         return;
     }
-    result.m_size = cmVec4{maxX - minX, range.m_max[1] - range.m_min[1], maxZ - minZ, 0.0f} +
-                    (limits.y < kMaxFloorHeight ? s_floorMargin : cmVec4());
-    result.m_center = {(maxX + minX) * 0.5f, (range.m_max[1] + range.m_min[1]) * 0.5f, (maxZ + minZ) * 0.5f, 0.0f};
+    result.m_size = range.GetSize() + (limits.y < kMaxFloorHeight ? s_floorMargin : cmVec4());
+    result.m_center = range.GetCenter();
     ClipBounds(result, nullptr);
 }
 
