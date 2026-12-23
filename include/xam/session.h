@@ -99,12 +99,55 @@ typedef struct XSESSION_SEARCHRESULT_HEADER {
     const XSESSION_SEARCHRESULT* pResults; /* +0x04 */
 } XSESSION_SEARCHRESULT_HEADER;
 
+#pragma pack(push, 4)
+/** A friend of a user, as far as it is known here. */
+typedef struct XONLINE_FRIEND {
+    uint64_t xuid;               /* +0x00 */
+    char szGamertag[16];         /* +0x08 */
+    uint8_t unk18[0xAC];         /* +0x18 */
+} XONLINE_FRIEND;
+#pragma pack(pop)
+
 /** The columns to read from a leaderboard. */
 typedef struct XUSER_STATS_SPEC {
     uint32_t dwViewId;           /* +0x00 */
     uint32_t dwNumColumnIds;     /* +0x04 */
     uint16_t rgwColumnIds[64];   /* +0x08 */
 } XUSER_STATS_SPEC;
+
+typedef struct XUSER_STATS_COLUMN {
+    uint16_t wColumnId;          /* +0x00 */
+    struct {
+        uint8_t type;            /* +0x08 */
+        union {
+            int32_t nData;
+            int64_t i64Data;
+            float fData;
+        } data;                  /* +0x10 */
+    } value;
+} XUSER_STATS_COLUMN;
+
+typedef struct XUSER_STATS_ROW {
+    uint64_t xuid;               /* +0x00 */
+    uint32_t dwRank;             /* +0x08  0: the user has no entry */
+    int64_t i64Rating;           /* +0x10 */
+    char szGamertag[16];         /* +0x18 */
+    int32_t dwNumColumns;        /* +0x28  unsigned in the SDK */
+    XUSER_STATS_COLUMN* pColumns;    /* +0x2C */
+} XUSER_STATS_ROW;
+
+/** What was read of a leaderboard. */
+typedef struct XUSER_STATS_VIEW {
+    uint32_t dwViewId;           /* +0x00 */
+    int32_t dwTotalViewRows;     /* +0x04  unsigned in the SDK, as the next one */
+    int32_t dwNumRows;           /* +0x08 */
+    XUSER_STATS_ROW* pRows;      /* +0x0C */
+} XUSER_STATS_VIEW;
+
+typedef struct XUSER_STATS_READ_RESULTS {
+    uint32_t dwNumViews;         /* +0x00 */
+    XUSER_STATS_VIEW* pViews;    /* +0x04 */
+} XUSER_STATS_READ_RESULTS;
 
 uint32_t XSessionCreate(uint32_t flags, uint32_t user, uint32_t publicSlots, uint32_t privateSlots,
                         uint64_t* nonce, XSESSION_INFO* info, XOVERLAPPED* overlapped,
@@ -141,6 +184,12 @@ void XUserSetProperty(uint32_t user, uint32_t property, uint32_t size, const voi
 uint32_t XUserReadStats(uint32_t title, uint32_t xuidCount, const uint64_t* xuids, uint32_t specCount,
                         const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void* results,
                         XOVERLAPPED* overlapped);                                 /* @ 0x8257B238 */
+/** XEnumerate then reads the rows. The first rank is 1. @ 0x8257B320 */
+uint32_t XUserCreateStatsEnumeratorByRank(uint32_t title, uint32_t firstRank, uint32_t rowCount, uint32_t specCount,
+                                          const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator);
+/** The user is in the middle of the rows. @ 0x8257B380 */
+uint32_t XUserCreateStatsEnumeratorByXuid(uint32_t title, uint64_t xuid, uint32_t rowCount, uint32_t specCount,
+                                          const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator);
 uint32_t XUserGetXUID(uint32_t user, uint64_t* xuid);                             /* @ 0x8257B480 */
 /** TODO: not decompiled. @ 0x82569BC0 */
 uint32_t XInviteGetAcceptedInfo(uint32_t user, XINVITE_INFO* info);

@@ -266,7 +266,7 @@ void fxTrail::Draw(int) {
 inline void fxTrail::DrawVolume(int frame, const float* startColor, const float* endColor) const {
     constexpr int kBatchSize = 32;
     const int count = m_frameCounts[frame];
-    g_grcSpriteFrames = g_grcDefaultSpriteFrames;
+    g_grcSpriteFrames = g_grcGridFrames[0];
     grcBindTexture(m_pShader->m_pTrailTexture);
     const int first = WrapInclusive(m_frameEnds[frame] - count, 0, kMaxSections - 1);
     int batchSize = std::min(count, kBatchSize);

@@ -80,6 +80,24 @@ void xam_9010_h(const char* path, uint32_t flags)
     XamLoaderLaunchTitle(path, flags);
 }
 
+/** XShowGamerCardUI @ 0x825670C0 | size: 0x8 */
+uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid)
+{
+    return XamShowGamerCardUIForXUID(userIndex, xuid);
+}
+
+/** XShowFriendsUI @ 0x825670B8 | size: 0x8 */
+uint32_t XShowFriendsUI(uint32_t userIndex)
+{
+    return XamShowFriendsUI(userIndex);
+}
+
+/** XShowPlayerReviewUI @ 0x825670D0 | size: 0x8 */
+uint32_t XShowPlayerReviewUI(uint32_t userIndex, uint64_t xuid)
+{
+    return XamShowPlayerReviewUI(userIndex, xuid);
+}
+
 /** XShowDirtyDiscErrorUI @ 0x825670E0 | size: 0x1C - does not return. */
 void xam_70E0(uint32_t userIndex)
 {

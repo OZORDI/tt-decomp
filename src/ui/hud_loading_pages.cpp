@@ -12,71 +12,17 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
-#include "game/data/gd_unlock_internal.hpp"
 #include "game/match/pong_ladder.hpp"
-#include "game/network/pong_net_round_robin_data.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "hud_internal.hpp"
+#include "hud_tournament.hpp"
 
-extern void* g_pPongNet;                            // @ 0x8271A328
-extern "C" uint8_t lbl_825E0AFC[];                  // type descriptor of PongNetGameModeCoordinator
-extern "C" uint8_t lbl_825E0B54[];                  // type descriptor of PongNetRoundRobinCoordinator
-
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
+using namespace hudTournament;
 
 namespace {
 
-const int kGamesPerMatch = 7;               // that the movie can show
-const int kRowSize = kGamesPerMatch + 1;    // of the scores; the last column is for the games won
-const char* const kQuitter = "Quitter";     // for a gamer who has left
 const int kSessionMatch = 0;
 const int kSessionWatchers = 1;
-
-struct NetView {
-    struct Session {
-        uint8_t m_unk00[0x2C];
-        void* m_pCoordinator;               // +0x2C  a PongNetGameModeCoordinator
-    };
-
-    uint8_t m_unk00[8];
-    Session* m_pSession;                    // +0x08
-};
-
-struct RoundRobinView {
-    uint8_t m_unk00[0x54];
-    netRoundRobinData* m_pTournament;       // +0x54
-};
-
-netRoundRobinData* GetRoundRobin() {
-    void* const coordinator = static_cast<const NetView*>(g_pPongNet)->m_pSession->m_pCoordinator;
-    return static_cast<RoundRobinView*>(rlEvent_Init(coordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0))->m_pTournament;
-}
-
-const netCachedPlayer* FindGamer(int player) {
-    const netPlayerCache& gamers = g_pLiveManager->m_gamerCache;
-    for (int i = 0; i < gamers.m_playerCount; ++i) {
-        if (gamers.m_players[i].m_unk28 == player) {
-            return &gamers.m_players[i];
-        }
-    }
-    return nullptr;
-}
-
-/** Copies a text that may be too long. */
-void CopyText(char* target, const char* source, int size) {
-    for (int left = size - 1; left > 0 && *source != '\0'; --left) {
-        *target++ = *source++;
-    }
-    *target = '\0';
-}
-
-rage::swfVALUE MakeString(const char* text) {
-    rage::swfVALUE value;
-    value.m_string = text;
-    value.m_type = rage::SWF_VALUE_STRING;
-    return value;
-}
 
 }  // namespace
 

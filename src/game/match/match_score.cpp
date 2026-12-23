@@ -112,6 +112,17 @@ void MatchScore::SetExchanged(const void* source) {
     }
 }
 
+/** MatchScore::GetPlayedGameCount @ 0x82100F58 | size: 0xEC (was game_0F58) */
+int MatchScore::GetPlayedGameCount() const {
+    int count = 0;
+    for (int i = 0; i < kGameSlots; ++i) {
+        if (m_gamePoints[0][i] != 0 || m_gamePoints[1][i] != 0) {
+            ++count;
+        }
+    }
+    return count;
+}
+
 /** MatchScore::IsGameOver @ 0x82101048 | size: 0x94 */
 bool MatchScore::IsGameOver() const {
     if (!m_isPointOver) {

@@ -98,7 +98,7 @@ bool IsSessionGamer(void* gamer) {
 }
 
 /** IsWatching @ 0x823B5828 | size: 0x68 */
-static bool IsWatching(void* gamer) {
+bool IsWatching(void* gamer) {
     return GetGamerValue(gamer, kGamerRole) == kRoleSpectatorOnly;
 }
 
@@ -114,6 +114,23 @@ void SetGamerRole(void* gamer, int32_t role) {
         }
     } else {
         PongNet::Get()->SetConnectionPolicies(FindGamerConnection(gamer), role != kRolePlayer);
+    }
+}
+
+/** SetGamerCharacter @ 0x823B4690 | size: 0x128 */
+void SetGamerCharacter(void* gamer, int32_t character, int32_t variation) {
+    if (GetGamerValue(gamer, kGamerCharacter) != character) {
+        SetGamerValue(gamer, kGamerCharacter, character);
+    }
+    if (GetGamerValue(gamer, kGamerVariation) != variation) {
+        SetGamerValue(gamer, kGamerVariation, variation);
+    }
+}
+
+/** SetGamerUnk41 @ 0x823B4C88 | size: 0xA0 */
+void SetGamerUnk41(void* gamer, int32_t value) {
+    if (GetGamerValue(gamer, kGamerUnk41) != value) {
+        SetGamerValue(gamer, kGamerUnk41, value);
     }
 }
 

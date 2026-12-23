@@ -153,17 +153,8 @@ void SetMemberPolicies(void* manager) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Names other files need. The first two are not decompiled.
+// Names other files need. The first one is not decompiled.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * 0x8221EFB8 | size: 0x80. Not network code: it updates four objects of 0x24
- * bytes at 0x82619AF0 with 0x8221FA50, then calls up to four functions from the
- * table at 0x825F2E18.
- */
-extern "C" void SinglesNetworkClient_TickAll(void) {
-    // TODO: needs 0x8221FA50
-}
 
 /**
  * 0x821C4FB0 | size: 0xDC. Not network code: unless the flag at +0x27F0 is set,

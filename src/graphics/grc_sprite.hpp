@@ -16,22 +16,23 @@ struct grcSpriteFrame {
 /** State of a particle from a point in time on. All values change at a constant rate. */
 struct grcSpriteKey {
     float m_time;                  // +0x00
-    uint8_t _pad04[0xC];
+    float m_unk04[3];
     float m_color[4];              // +0x10
     float m_colorRate[4];          // +0x20
     float m_halfWidth;             // +0x30
     float m_halfHeight;            // +0x34
     float m_angle;                 // +0x38
-    uint8_t _pad3C[4];
+    float m_unk3C;
     float m_halfWidthRate;         // +0x40
     float m_halfHeightRate;        // +0x44
     float m_angleRate;             // +0x48
-    uint8_t _pad4C[4];
+    float m_unk4C;                 // +0x4C  1 in the keys of rmPtxBirth
 };
 static_assert(sizeof(grcSpriteKey) == 0x50, "grcSpriteKey");
 
 extern grcSpriteFrame        g_grcWholeTexture[1];      // @ 0x825C2ADC
-extern const grcSpriteFrame* g_grcDefaultSpriteFrames;  // @ 0x825C2AF0
+/** The frames of textures with n * n of them, for n from 1 to 8. */
+extern const grcSpriteFrame* const g_grcGridFrames[8];  // @ 0x825C2AF0
 /** The frames of the current texture. */
 extern const grcSpriteFrame* g_grcSpriteFrames;         // @ 0x825C2B10
 /** The keys of the particles that are being drawn. How many there can be is not known; the next object leaves room for nine. */

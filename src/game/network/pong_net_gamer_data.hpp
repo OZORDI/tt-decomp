@@ -68,13 +68,15 @@ bool    IsPlaying(void* gamer);           // @ 0x823B4E18
 int  GetSpectatorCount(void* gamer);        // @ 0x823B4C30
 /** Also chooses the connection settings that fit the role. @ 0x823B4A18 */
 void SetGamerRole(void* gamer, int32_t role);
-void SetGamerCharacter(void* gamer, int32_t character, int32_t variation);   // @ 0x823B4690, TODO: not decompiled
-void SetGamerUnk41(void* gamer, int32_t value);   // @ 0x823B4C88, TODO: not decompiled
+void SetGamerCharacter(void* gamer, int32_t character, int32_t variation);   // @ 0x823B4690
+void SetGamerUnk41(void* gamer, int32_t value);   // @ 0x823B4C88
 void SetPlaying(void* gamer, bool isPlaying);   // @ 0x823B4D80
 void SetTournamentMatch(void* gamer, int32_t match);   // @ 0x823B4E80
 int32_t GetTournamentMatch(void* gamer);    // @ 0x823B4F20
 /** Role 0 or 1. @ 0x823B5748 */
 bool IsSessionGamer(void* gamer);
+/** Role kRoleSpectatorOnly. @ 0x823B5828 */
+bool IsWatching(void* gamer);
 /** Role 1 or 2. @ 0x823B57B8 */
 bool IsSpectator(void* gamer);
 /** Whether there is an open connection to the gamer. @ 0x823B49A0 */

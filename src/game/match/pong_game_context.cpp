@@ -13,6 +13,7 @@
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/camera/replay_bar.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_ai_data_mgr.hpp"
 #include "game/data/gd_char_data.hpp"
@@ -56,8 +57,6 @@ extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0
 extern "C" void rage_free(void* memory);                    // @ 0x820C00C0
 
-/** Draws the timeline of the replay and what is cut from it. The object has no members. */
-void DrawReplayBar(void* bar) __asm__("_pongShadowMap_2700_g");     // @ 0x82312700
 
 sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
 
@@ -444,7 +443,7 @@ void pongGameContext::OnMessage(const pongMessage* message) {
             } else if (g_pGameData->m_unk18[0] == 0) {
                 m_pState->m_bGoToFrontEnd = true;
             }
-        } else if (g_pGameData->m_gameType != 5 && g_pGameData->m_unk18[0] == 0
+        } else if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT && g_pGameData->m_unk18[0] == 0
                    && (lbl_825C9A2C != GAME_LOGIC_SPECTATOR || pongnet::IsLocalGamerWatching())) {
             m_pState->m_bGoToFrontEnd = true;
         }

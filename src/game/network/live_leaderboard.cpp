@@ -5,18 +5,7 @@
 
 #include "game/network/live_leaderboard.hpp"
 
-#include "rage/network/rl_schema.hpp"
-
 namespace live {
-
-namespace {
-
-template <typename T>
-const T* FromGuest(uint32_t address) {
-    return reinterpret_cast<const T*>(static_cast<uintptr_t>(address));
-}
-
-}  // namespace
 
 /** InitSkillRow @ 0x823368C0 | size: 0x88 */
 void InitSkillRow(SkillRow* row) {
@@ -47,78 +36,22 @@ TournamentRow* InitRatingRow5(TournamentRow* row) {
     return row;
 }
 
-int LeaderboardReader::GetRowCount() const {
-    return m_pView != 0 ? FromGuest<StatsView>(m_pView)->m_rowCount : 0;
+/** InitFourthRatingRow4 @ 0x82336AE8 | size: 0xD0 */
+ExhibitionRow* InitFourthRatingRow4(ExhibitionRow* row) {
+    InitRow(row, {1, 2, 3, kColumnRating});
+    return row;
 }
 
-const StatsRow* LeaderboardReader::FindRow(int rowIndex) const {
-    if (rowIndex < 0 || rowIndex >= GetRowCount()) {
-        return nullptr;
-    }
-    return FromGuest<StatsRow>(FromGuest<StatsView>(m_pView)->m_pRows) + rowIndex;
+/** InitThirdRatingRow5 @ 0x82336D78 | size: 0xDC */
+TournamentRow* InitThirdRatingRow5(TournamentRow* row) {
+    InitRow(row, {1, 2, kColumnRating, 3, 4});
+    return row;
 }
 
-/** LeaderboardReader::IsRowSet @ 0x82372658 | size: 0x68 */
-bool LeaderboardReader::IsRowSet(int rowIndex) const {
-    const StatsRow* source = FindRow(rowIndex);
-    return source == nullptr || source->m_rank != 0 || source->m_rating != 0;
-}
-
-/**
- * LeaderboardReader::ReadRow @ 0x823726C0 | size: 0x128
- *
- * Values the row has no column for keep what they held.
- */
-bool LeaderboardReader::ReadRow(int rowIndex, void* row) const {
-    auto* schema = static_cast<rage::rlSchema*>(row);
-    if (schema != nullptr) {
-        schema->SetAllNil();
-    }
-    const StatsRow* source = FindRow(rowIndex);
-    if (source == nullptr) {
-        return false;
-    }
-
-    const StatsColumn* columns = FromGuest<StatsColumn>(source->m_pColumns);
-    const uint32_t* wantedIds = FromGuest<uint32_t>(m_pColumnIds);
-    for (int i = 0; i < source->m_columnCount; ++i) {
-        const StatsColumn& column = columns[i];
-        bool isWanted = false;
-        for (int k = 0; k < m_columnCount && !isWanted; ++k) {
-            isWanted = wantedIds[k] == column.m_columnId;
-        }
-        if (!isWanted) {
-            continue;
-        }
-        const int index = schema->FindField(column.m_columnId);
-        if (index < 0) {
-            continue;
-        }
-        if (column.m_columnId == kColumnRating) {
-            schema->SetValue(index, &source->m_rating, sizeof(source->m_rating));
-        } else {
-            schema->SetValue(index, column.m_value, rage::rlSchema::GetTypeSize(column.m_type));
-        }
-    }
-    return true;
-}
-
-/** LeaderboardReader::ReadRowGamer @ 0x82372840 | size: 0x118 */
-bool LeaderboardReader::ReadRowGamer(int rowIndex, RowGamer* gamer) const {
-    gamer->m_gamertag[0] = '\0';
-    gamer->m_xuid = 0;
-    const StatsRow* source = FindRow(rowIndex);
-    if (source == nullptr) {
-        return false;
-    }
-    size_t length = 0;
-    while (length < sizeof(gamer->m_gamertag) - 1 && source->m_gamertag[length] != '\0') {
-        gamer->m_gamertag[length] = source->m_gamertag[length];
-        ++length;
-    }
-    gamer->m_gamertag[length] = '\0';
-    gamer->m_xuid = source->m_xuid;
-    return true;
+/** InitFifthRatingRow5 @ 0x82336E58 | size: 0xDC */
+TournamentRow* InitFifthRatingRow5(TournamentRow* row) {
+    InitRow(row, {1, 2, 3, 4, kColumnRating});
+    return row;
 }
 
 }  // namespace live

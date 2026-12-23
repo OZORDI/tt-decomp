@@ -120,6 +120,9 @@ set(SOURCES
     src/rage/grmodel/grm_setup.cpp
     src/rage/rmcore/rmc_drawable.cpp
     src/rage/rmcore/rmc_type_file_parser.cpp
+    src/rage/rmptx/rm_ptx_birth.cpp
+    src/rage/rmptx/rm_ptx_emitter.cpp
+    src/rage/rmptx/rm_ptx_system.cpp
     src/rage/mesh/msh_mesh.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
@@ -357,6 +360,7 @@ set(SOURCES
     src/game/camera/cm_cam_motor_plant.cpp
     src/game/camera/cm_cam_parameters.cpp
     src/game/camera/pong_cm_camera.cpp
+    src/game/camera/replay_bar.cpp
     src/game/camera/replay_data.cpp
     src/game/camera/replay_director.cpp
     src/game/camera/replay_manager.cpp
@@ -453,9 +457,11 @@ set(SOURCES
     src/game/network/pong_net_round_robin_data.cpp
     src/game/network/pong_net_spectate_request.cpp
     src/game/network/pong_net_statistics.cpp
+    src/rage/network/rl_stats_reader.cpp
     src/rage/network/rl_stats_writer.cpp
     src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
+    src/game/network/pong_presence.cpp
     src/game/network/pong_net_singles_client.cpp
     src/game/network/pong_net_singles_events.cpp
     src/game/network/pong_net_singles_messages.cpp
@@ -534,6 +540,11 @@ set(SOURCES
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
     src/game/pong_frontend_dialogs.cpp
+    src/game/pong_frontend_live.cpp
+    src/game/pong_frontend_live_lobby.cpp
+    src/game/pong_frontend_live_results.cpp
+    src/game/pong_frontend_live_search.cpp
+    src/game/pong_frontend_live_start.cpp
     src/game/pong_stats_context.cpp
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp
@@ -571,6 +582,8 @@ set(SOURCES
     src/rage/swf_command.cpp
     src/rage/swf_file.cpp
     src/rage/swf_function.cpp
+    src/rage/io_mapper.cpp
+    src/rage/io_pad.cpp
     src/rage/swf_input.cpp
     src/rage/swf_instance.cpp
     src/rage/swf_interpreter.cpp
@@ -711,6 +724,7 @@ set(SOURCES
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
     src/graphics/fx_reticle.cpp
+    src/graphics/fx_special_fx.cpp
     src/graphics/fx_strings.cpp
     src/graphics/grc_sprite.cpp
     src/graphics/fxl_effect.cpp
@@ -741,6 +755,7 @@ set(SOURCES
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
     src/rage/curve/cv_curve.cpp
+    src/ui/bink_player.cpp
     src/ui/hud_front_end.cpp
     src/ui/hud_front_end_lists.cpp
     src/ui/hud_front_end_texts.cpp
@@ -750,8 +765,15 @@ set(SOURCES
     src/ui/hud_dialog.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_flash_draw.cpp
+    src/ui/hud_leaderboard.cpp
     src/ui/hud_legals.cpp
     src/ui/hud_list.cpp
+    src/ui/hud_live.cpp
+    src/ui/hud_match.cpp
+    src/ui/hud_match_meters.cpp
+    src/ui/hud_match_results.cpp
+    src/ui/hud_match_spectator.cpp
+    src/ui/hud_match_update.cpp
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp

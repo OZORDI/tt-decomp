@@ -45,6 +45,8 @@ struct MatchScore {
     /** @ 0x82100E50 | size: 0x104 — copies a score with the players exchanged. `source` has the layout from +0x04 on. */
     void SetExchanged(const void* source);
 
+    /** Games of the match in which there has been a point. @ 0x82100F58 | size: 0xEC */
+    int GetPlayedGameCount() const;
     /** @ 0x82101048 | size: 0x94 */
     bool IsGameOver() const;
     /** @ 0x821010E0 | size: 0x60 */

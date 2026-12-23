@@ -40,7 +40,7 @@ static sysParam s_noReplayOption("noreplay");                   // @ 0x825CA130
 static sysParam s_alwaysEmoteOption("alwaysemote");             // @ 0x825CA144
 static sysParam s_noEmoteOption("noemote");                     // @ 0x825CA158
 static sysParam s_alwaysAnticipateOption("alwaysanticipate");   // @ 0x825CA16C
-static sysParam s_timedMatchOption("timedmatch");               // @ 0x825CA180
+sysParam g_timedMatch("timedmatch");                            // @ 0x825CA180
 
 uint8_t g_isEmoteForced = 0;                    // @ 0x8260637B
 uint8_t g_isEmoteDisabled = 0;                  // @ 0x826063A0
@@ -160,10 +160,10 @@ void gmLogicSinglesMatch::OnTwoMinuteWarning(void* /*logic*/) {
 
 /** gmLogicSinglesMatch::InitTimer @ 0x821058E0 | size: 0x100 */
 void gmLogicSinglesMatch::InitTimer() {
-    if (s_timedMatchOption.IsSet()) {
+    if (g_timedMatch.IsSet()) {
         g_pGameData->m_bTimedPoints = true;
         float seconds;
-        if (!s_timedMatchOption.Get(seconds)) {
+        if (!g_timedMatch.Get(seconds)) {
             seconds = 180.0f;                   // a writable global @ 0x825C8130
         }
         g_pGameData->m_timeLimit = seconds;

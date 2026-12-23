@@ -10,7 +10,7 @@
 
 #include "anim/pcr_serve_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
-#include "ui/hud.hpp"
+#include "ui/hud_match.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -22,7 +22,6 @@ extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
 
-extern void SinglesNetworkClient_SetFloatContextProperty(void* matchHud, float value);  // @ 0x822F1408
 
 // Not decompiled.
 
@@ -113,7 +112,7 @@ void pongServeMeter::Update(bool isFull) {
     if (isTraining)
         pongTrainingHud_SetServeMeter(g_pTrainingHud, value);
     else
-        SinglesNetworkClient_SetFloatContextProperty(g_pMatchHud, value);
+        static_cast<hudHUD*>(g_pMatchHud)->SetServe(value);
 }
 
 /**
