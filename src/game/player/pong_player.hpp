@@ -241,7 +241,9 @@ struct pongPlayer {
     void*               m_pParent;           // +0x01C  (player state) owner passed to the animation nodes
     uint32_t            m_unk020;            // +0x020  (player state) start of an embedded animation list
     uint8_t             m_unk024;            // +0x024  0: SaveDrawData logs "player is not active"
-    uint8_t             _pad025[7];          // +0x025
+    uint8_t             m_unk025;            // +0x025
+    uint8_t             m_unk026;            // +0x026  cleared by every swing
+    uint8_t             _pad027[5];          // +0x027
     uint8_t             m_bActivated;        // +0x02C  0: Update logs "player is not active"
     uint8_t             _pad02D[3];          // +0x02D
     void*               m_pLocoState2;       // +0x030  matrix at +0x20
@@ -390,7 +392,9 @@ struct pongPlayer {
     float               m_unk19A4;           // +0x19A4
     float               m_unk19A8;           // +0x19A8
     float               m_unk19AC;           // +0x19AC
-    uint8_t             _pad19B0[16];        // +0x19B0
+    float               m_unk19B0;           // +0x19B0  push of the ball's spin to the side, see pongPlayer_AimAgainstSpin
+    float               m_unk19B4;           // +0x19B4  the same up and down
+    uint8_t             _pad19B8[8];         // +0x19B8
     uint8_t             m_unk19C0;           // +0x19C0
     uint8_t             m_unk19C1;           // +0x19C1
     uint8_t             m_unk19C2;           // +0x19C2

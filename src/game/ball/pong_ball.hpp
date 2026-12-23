@@ -221,7 +221,8 @@ struct pongBallHitData {
     void TurnAlongShot(vec3* spin) const;
     /** Takes the spin from how far four buttons are pressed: +Y, -Y, -X, +X. @ 0x821D6360 */
     void SetSpin(const float presses[4]);
-    void AddSpin(const float presses[4]);        // @ 0x821D63E8
+    /** Adds to the spin, up to a length of `most`. The least length is always 0. @ 0x821D63E8 */
+    void AddSpin(const float presses[4], float least, float most);
     void OnFieldsLoaded();                       // [2]  @ 0x821D6900
     bool IsType(uint32_t typeId);                // [20] @ 0x821D65C0
     void RegisterFields();                       // [21] @ 0x821D6608

@@ -1,0 +1,410 @@
+/**
+ * pong_swing_power.cpp — What the four spin buttons add to a swing
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * While a swing runs the buttons build up spin and force, use up the meter,
+ * and work against the spin that the ball already has.
+ */
+
+#include "pong_blender.hpp"
+#include "pong_player_internal.hpp"
+
+#include "game/pong_lerp_queue.hpp"
+#include "../anim/pcr_swing_blender.hpp"
+
+#include <cmath>
+
+using namespace pongGuest;
+
+extern void* g_pCharDataMgr;   // @ 0x8271A2E4  tuning values at +0x14
+extern void* g_pITZDataMgr;    // @ 0x8271A39C
+extern "C" float g_audRealFrameTime;  // @ 0x825CAF0C  1/60
+
+extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);  // @ 0x8220E1B0
+
+namespace {
+
+constexpr float kTwoPi      = 6.28318548f;  // @ 0x8202C02C
+constexpr float kMeterScale = 0.001f;       // the meter goes up to 1000
+
+/** Values of a character for one kind of swing, seven floats each from +0x10 of its statistics. */
+struct SwingStats {
+    float m_up;        // +0x00
+    float m_down;      // +0x04
+    float m_force;     // +0x08
+    float m_side;      // +0x0C
+    float m_hitForce;  // +0x10
+    float m_unk14[2];  // +0x14
+};
+
+/** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */
+int SwingKind(int32_t swingType) {
+    return swingType == 10 ? 2 : swingType == 9 || swingType == 8 ? 1 : 0;
+}
+
+const void* CharacterData(int32_t slot, uint32_t offset) {
+    return ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, slot), offset);
+}
+
+float WholePart(float value) {
+    return static_cast<float>(static_cast<int64_t>(static_cast<int32_t>(value)));
+}
+
+/** 1, 0 or -1. */
+float Sign(float value) {
+    return value > 0.0f ? 1.0f : value < 0.0f ? -1.0f : 0.0f;
+}
+
+void CapStrength(float* strength, float limit) {
+    if (*strength > 0.0f)
+        *strength = limit;
+}
+
+void CapStrengths(pongPlayer* player, float limit) {
+    CapStrength(&player->m_unk1908, limit);
+    CapStrength(&player->m_unk190C, limit);
+    CapStrength(&player->m_unk1910, limit);
+    CapStrength(&player->m_unk1914, limit);
+}
+
+bool IsAnySpinButtonDown(const pongPlayer* player) {
+    return player->m_unk19C0 || player->m_unk19C1 || player->m_unk19C2 || player->m_unk19C3;
+}
+
+}  // namespace
+
+/**
+ * pongPlayer_ChargeSwing @ 0x82193A68 | size: 0xBE0 (was pongPlayer_3A68_g)
+ *
+ * Turns the strength of the four spin directions, each 0 to 1, into spin and
+ * force of the shot and takes what they cost from the meter. A serve gets its
+ * spin at once; in other swings it builds up, faster for better characters.
+ */
+void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float up, float down) {
+    const int32_t slot = player->m_inputSlotIdx;
+    pongBallHitData* const shot = ShotEntry(slot);
+    const int32_t zone = shot->m_hitZone;
+    player->m_unk19E2 = zone == 14 || zone == 6;
+
+    const pongMatchSlots* const slots = MatchSlots();
+    const void* const stats = CharacterData(slot, 0x28);
+    const void* const zoneTable = CharacterData(slot, 0x30);
+    const void* const tuning = ReadGuestPtr<void>(g_pCharDataMgr, 0x14);
+    const int32_t swingType = shot->m_swingType;
+    if (player->m_unk19D6) {
+        left = 0.0f;
+        right = 0.0f;
+        up = 0.0f;
+        down = 0.0f;
+    }
+
+    const bool isSmashZone = shot->m_hitZone == 4 || shot->m_hitZone == 12;
+    if (isSmashZone) {
+        if (swingType == 5)
+            shot->m_swingType = 6;
+        else if (swingType == 9 || swingType == 10)
+            shot->m_swingType = 11;
+    }
+    const float scale = swingType == 8 ? FieldAt<float>(ReadGuestPtr<void>(g_pITZDataMgr, 0x14), 0x1C) : 1.0f;
+    const int kind = SwingKind(swingType);
+    const float endurance = FieldAt<float>(stats, 0x70);
+    const float chargeTime = FieldAt<float>(tuning, 0x40 + 4 * kind);
+    if (player->m_unk025 && player->m_unk026)
+        nop_8240E6D0("Player#%d\tHitZone\t=FH", player->m_inputSlotIdx);
+
+    const float sum = left + right + up + down;
+    float leftShare = 0.0f, rightShare = 0.0f, upShare = 0.0f, downShare = 0.0f;
+    if (sum > 0.0f) {
+        const float reciprocal = 1.0f / sum;
+        leftShare = reciprocal * left;
+        rightShare = reciprocal * right;
+        upShare = reciprocal * up;
+        downShare = reciprocal * down;
+    }
+
+    float force = 0.0f;
+    if (IsInServeMode(player)) {
+        player->m_unk1848 = 1.0f;
+        player->m_unk184C = 1.0f;
+        player->m_unk1844 = 1.0f;
+        player->m_unk1848 = FieldAt<float>(stats, 0x98);
+        const float prepared = WholePart(player->m_unk19C8) * 0.01f;
+        left = prepared * leftShare * scale;
+        right = prepared * rightShare * scale;
+        up = prepared * upShare * scale;
+        down = prepared * downShare * scale;
+    } else {
+        float sideLimit, upLimit, downLimit, hitForce;
+        if ((MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value && !player->m_unk19E2)
+            || shot->m_unk150[2]) {
+            player->m_unk1848 = 1.0f;
+            player->m_unk1844 = 1.0f;
+            hitForce = 1.0f;
+            sideLimit = 1.0f;
+            upLimit = 1.0f;
+            downLimit = 1.0f;
+            if (!player->m_unk19E2)
+                force = 1.0f;
+        } else {
+            const SwingStats& values = reinterpret_cast<const SwingStats*>(&FieldAt<float>(stats, 0x10))[kind];
+            const void* const zoneValues = ReadGuestPtr<void>(zoneTable, (zone + 4) * 4);
+            const float sideScale = values.m_side * scale;
+            const float upScale = values.m_up * scale;
+            const float downScale = values.m_down * scale;
+            force = values.m_force * scale;
+            hitForce = values.m_hitForce * scale;
+            player->m_unk1844 = FieldAt<float>(zoneValues, 0x14);
+            const float zoneSpin = FieldAt<float>(zoneValues, 0x18);
+            const float zoneSide = FieldAt<float>(zoneValues, 0x1C);
+            player->m_unk1848 = FieldAt<float>(zoneValues, 0x20);
+            player->m_unk184C = FieldAt<float>(zoneValues, 0x24);
+            player->m_unk1850 = FieldAt<float>(zoneValues, 0x28);
+            sideLimit = zoneSide * sideScale;
+            upLimit = zoneSpin * upScale;
+            downLimit = zoneSpin * downScale;
+        }
+
+        const float timeStep = g_cm_frameTime;
+        shot->m_force = force;
+        const float chargeRate = FieldAt<float>(tuning, 0x88 + 4 * kind);
+        if (sum > 0.0f) {
+            const auto charge = [&](float* strength, float limit, float share, float pressed) {
+                limit = ClampToRange(limit, 0.0f, 0.99f);
+                pongPlayer_99B0_g(strength, timeStep / ((1.0f - limit) * chargeTime) * share * pressed * 1000.0f,
+                                  chargeRate * limit, timeStep);
+            };
+            charge(&player->m_unk1908, sideLimit, leftShare, left);
+            charge(&player->m_unk190C, sideLimit, rightShare, right);
+            charge(&player->m_unk1910, upLimit, upShare, up);
+            charge(&player->m_unk1914, downLimit, downShare, down);
+            if (player->m_unk1908 < left)
+                player->m_unk1908 = left;
+            if (player->m_unk190C < right)
+                player->m_unk190C = right;
+            if (player->m_unk1910 < up)
+                player->m_unk1910 = up;
+            if (player->m_unk1914 < down)
+                player->m_unk1914 = down;
+        } else {
+            player->m_unk1908 = 0.0f;
+            player->m_unk190C = 0.0f;
+            player->m_unk1910 = 0.0f;
+            player->m_unk1914 = 0.0f;
+        }
+        player->m_unk1848 *= hitForce;
+        player->m_unk1844 *= force;
+        shot->m_hitForce = player->m_unk1844;
+    }
+
+    player->m_unk026 = 0;
+    if ((isSmashZone || upShare >= 0.5f || MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value)
+        && shot->m_kickPitchOffset < 1 && !player->m_unk19E2)
+        shot->m_unk130 = ClampToRange(__builtin_fmaf(force * force, 0.003f, shot->m_unk130), 0.0f, 1.0f);
+
+    if (IsInServeMode(player)) {
+        const float presses[4] = { left, right, up, down };
+        shot->SetSpin(presses);
+    } else {
+        const int32_t currentType = shot->m_swingType;
+        float mostSpin = currentType >= 8 && player->m_unk1958 != 1.0f ? 0.8f : 1.0f;
+        float weakness = 1.0f;
+        if (!pongPlayer_IsSpinTooEarly(player) || isSmashZone || player->m_unk19E2 || currentType == 3)
+            CapStrengths(player, 0.1f);
+        if (player->m_focusMeter * kMeterScale <= 0.0f && shot->m_swingType >= 8) {
+            weakness = 0.1f;
+            CapStrengths(player, 0.1f);
+        }
+        if (player->m_unk1908 > 0.0f || player->m_unk190C > 0.0f)
+            mostSpin = __builtin_fmaf(ClampToRange(1.0f - shot->m_unk154, 0.0f, 1.0f), 0.75f, 0.25f);
+        const float presses[4] = {
+            player->m_unk1908 * weakness * kMeterScale,
+            player->m_unk190C * weakness * kMeterScale,
+            player->m_unk1910 * weakness * kMeterScale,
+            player->m_unk1914 * weakness * kMeterScale,
+        };
+        shot->AddSpin(presses, 0.0f, mostSpin);
+
+        player->m_unk1900 = FieldAt<float>(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), 0x84);
+        const float frames = ClampToRange(g_cm_frameTime / g_audRealFrameTime, 0.0f, 1.0f);
+        if (pongPlayer_IsSpinTooEarly(player) && !player->m_unk196C) {
+            const int32_t ownSlot = player->m_inputSlotIdx;
+            pongSyncRecord* const record = SyncRecord(player);
+            if (!ShotEntry(ownSlot)->m_unk150[2] && pongPlayer_IsSpinTooEarly(player)) {
+                const float cost = __builtin_fmaf(endurance, 0.75f, 0.25f);
+                const float tiredness = (player->m_unk1958 + 1.0f) * 0.5f;
+                const float levelCost = player->m_unk1888 == 0 ? 0.8f : player->m_unk1888 == 1 ? 0.7f : 0.6f;
+                if (!HasTrackedColumn(ownSlot)) {
+                    record->RaiseValueB(player->m_unk1900 * levelCost * cost * tiredness * frames, ownSlot);
+                    if (!record->m_bCommitA && !record->m_bCommitB)
+                        record->m_bCommitA = 1;
+                }
+            } else {
+                const int32_t spent = static_cast<int32_t>(record->m_valueB.m_value)
+                                    - static_cast<int32_t>(record->m_valueA.m_value);
+                if (spent >= 0 && static_cast<float>(static_cast<int64_t>(spent)) < 280.0f
+                    && !HasTrackedColumn(ownSlot) && !ShotEntry(g_currentInputSlot)->m_unk160) {
+                    record->LowerValueA(10.0f);
+                    record->RequestCommit(false);
+                }
+            }
+        }
+    }
+
+    if (player->m_unk1854 && player->m_playMode != 4)
+        pongPlayer_AimAgainstSpin(player);
+
+    float meterSpent = __builtin_fmaf(SyncRecord(player)->m_valueB.m_value, kMeterScale,
+                                      -(player->m_focusMeter * kMeterScale));
+    if (MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value)
+        meterSpent = 1.0f;
+    pongShot_UpdateSpeed(g_ballSplashArray + player->m_inputSlotIdx * kShotEntrySize,
+                         ClampToRange(meterSpent, 0.0f, 1.0f), player->m_unk1888);
+}
+
+/**
+ * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4 (was game_4648)
+ *
+ * Whether a spin button is held while the swing is still running and the ball
+ * is in none of the zones of IsZoneOfGroup.
+ */
+bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
+    const int32_t zone = ShotEntry(player->m_inputSlotIdx)->m_hitZone;
+    if (!IsAnySpinButtonDown(player))
+        return false;
+    const pcrSwingBlender* const swing = player->m_pOpponent->m_pPlayerState->m_pSwingBlender;
+    return swing && swing->IsRunning() && !IsZoneOfGroup(zone);
+}
+
+/**
+ * pongPlayer_AimAgainstSpin @ 0x82194720 | size: 0x4E4 (was pongPlayer_4720_g)
+ *
+ * The spin of the ball that comes in pushes the return to the side and up or
+ * down. A spin of the own shot that works against it reduces that. The push
+ * adds up in +0x19B0 and +0x19B4.
+ */
+void pongPlayer_AimAgainstSpin(pongPlayer* player) {
+    gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    if (path->m_queue.m_ring.m_count <= 1) {
+        tracker->GetPressure(0.0f, 0.0f);
+        tracker->ProcessInputVector(player->m_unk19D6, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        return;
+    }
+
+    alignas(16) const vec3 ballSpin = path->m_unk00;
+    alignas(16) vec3 spin = ballSpin;
+    alignas(16) vec3 velocity = {};
+    alignas(16) vec3 nextSpin;
+    path->GetNextVelocity(&velocity, &nextSpin);
+    const float power = pongShot_GetSpinPower(&spin, &velocity);
+
+    const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
+    const float fullSpin = gdSpin_GetRevolutions(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), incoming->GetSpinDirection(), 9,
+                                                 (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
+    const float squared = ballSpin.x * ballSpin.x + ballSpin.y * ballSpin.y + ballSpin.z * ballSpin.z;
+    const float strength = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+
+    pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
+    alignas(16) vec3 ownSpin;
+    pongBallHitData::GetAngularVelocity(&shot->m_spinAxis, &ownSpin, shot, true);
+
+    const float relative = strength / fullSpin;
+    const float relativeSquared = relative * relative;
+    const float signX = Sign(spin.x);
+    const float signY = Sign(spin.y);
+    const float total = std::fabs(spin.y) + std::fabs(spin.x);
+    const float shareX = 1.0f / total * std::fabs(spin.x);
+    const float shareY = 1.0f / total * std::fabs(spin.y);
+    const float ownX = ownSpin.x * -1.0f;
+    ownSpin.x = ownX;
+
+    float push = power * 2.0f;
+    float remains = 1.0f;
+    if ((shot->m_unk150[2] && WholePart(player->m_focusMeter * 0.1f) > 0.0f)
+        || MatchSlots()->TrackedColumns(player->m_inputSlotIdx)[2].m_value) {
+        push = 0.05f;
+        remains = 0.1f;
+    }
+    const float spinScale = remains * power;
+    spin.x = ballSpin.x * spinScale;
+    spin.y = ballSpin.y * spinScale;
+
+    if (IsAnySpinButtonDown(player) && total > 5.0f) {
+        const float ownY = ownSpin.y;
+        float leftX = spin.x;
+        if (std::fabs(ownX) > 0.0f) {
+            const float against = ownX * signX;
+            if (against > 0.0f) {
+                leftX = spin.x - ownX;
+                player->m_unk19B0 = __builtin_fmaf(shareX * relativeSquared * push, 0.0f, player->m_unk19B0);
+            } else if (against < 0.0f) {
+                leftX = __builtin_fmaf(ownX, 0.5f, spin.x);
+                player->m_unk19B0 = __builtin_fmaf(shareX * relativeSquared * push, 0.1f, player->m_unk19B0);
+            }
+            if (ownY == 0.0f && std::fabs(spin.y) > 0.0f) {
+                player->m_unk19B4 = __builtin_fmaf(shareY * relativeSquared * push, 0.275f, player->m_unk19B4);
+                shot->m_unk150[0] = 1;
+            }
+        }
+        if (std::fabs(ownY) > 0.0f) {
+            const float against = ownY * signY;
+            if (against > 0.0f)
+                player->m_unk19B4 = __builtin_fmaf(shareY * relativeSquared * push, 0.0f, player->m_unk19B4);
+            else if (against < 0.0f)
+                player->m_unk19B4 = __builtin_fmaf(shareY * relativeSquared * push, 0.1f, player->m_unk19B4);
+            if (ownX == 0.0f && std::fabs(leftX) > 0.0f) {
+                player->m_unk19B0 = __builtin_fmaf(shareX * relativeSquared * push, 0.5f, player->m_unk19B0);
+                shot->m_unk150[0] = 1;
+            }
+        }
+    }
+
+    const float pressure = tracker->GetPressure(incoming->m_postHitSpeed, player->m_unk1850);
+    float pushX = __builtin_fmaf(pressure, push, player->m_unk19B0);
+    player->m_unk19B0 = pushX;
+    float pushY = signY >= 0.0f ? player->m_unk19B4 : player->m_unk19B4 * -1.0f;
+    if (!(signX >= 0.0f))
+        pushX = pushX * -1.0f;
+    if (MatchSlots()->m_side[player->m_inputSlotIdx])
+        pushY = pushY * -1.0f;
+    tracker->ProcessInputVector(player->m_unk19D6, 0.0f, pushX, pushY, ownSpin.x, player->m_unk184C);
+}
+
+/**
+ * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280 (was pongPlayer_FDD0_g)
+ *
+ * How much a fast ball troubles the player: 0 below a speed of 18, more the
+ * faster it is and the further the player is from the end of the area to stand
+ * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
+ */
+float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
+    const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
+    const int32_t slot = m_pOwner->m_inputSlotIdx;
+    const pongBallHitData* const shot = ShotEntry(slot);
+    const float playerZ = FieldAt<float>(MatchSlots()->m_pTransform[slot], 0x38);
+
+    alignas(16) vec3 lower, upper;
+    gdGameData_GetPlayerArea(MatchSlots(), slot, &lower, &upper);
+    const float margin = std::fabs(lower.z - upper.z) * 0.2f;
+    alignas(16) const vec3 target = shot->GetTargetPosition(0);
+
+    const float edge = MatchSlots()->m_side[m_pOwner->m_inputSlotIdx] ? lower.z + margin : upper.z - margin;
+    const float depth = (playerZ - edge) / margin;
+    float fromBall = 0.0f;
+    if (ballSpeed >= 18.0f) {
+        const float speed = ClampToRange((ballSpeed - 10.0f) * (1.0f / 12.0f), 0.0f, 1.0f);
+        const float sum = __builtin_fmaf(incoming->m_unk130 * 0.5f, 0.5f, speed);
+        fromBall = sum * sum;
+    }
+    const float ownSpeed = ClampToRange((shot->m_postHitSpeed - 10.0f) * (1.0f / 12.0f), 0.0f, 1.0f);
+    const float amount = ClampToRange((ownSpeed * ownSpeed + shot->m_unk130 * 0.5f + 1.0f) * fromBall, 0.0f, 1.0f);
+
+    float pressure = 0.0f;
+    if (target.z < 0.0f ? depth <= 0.0f : depth >= 0.0f)
+        pressure = amount * 5.0f * depth;
+    pressure = std::fabs(pressure);
+
+    if (!m_pOwner->m_unk19D6 && !IsZoneOfGroup(shot->m_hitZone))
+        return ClampToRange(pressure, 0.0f, 5.0f);
+    return ClampToRange(pressure, 0.0f, 0.005f);
+}

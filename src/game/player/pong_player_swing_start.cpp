@@ -28,9 +28,6 @@ extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x823915
 
 extern "C" float fiAsciiTokenizer_2628_g(float angle);             // @ 0x82432628  tan()
 
-// Not decompiled.
-extern void pongPlayer_3A68_g(pongPlayer* player, float left, float right, float up, float down);   // @ 0x82193A68
-
 namespace {
 
 constexpr float kStickHoldTime  = 0.65f;            // @ 0x825C8110
@@ -53,11 +50,6 @@ const void* CharacterStats(const pongPlayer* player) {
 
 float WholePart(float value) {
     return static_cast<float>(static_cast<int64_t>(static_cast<int32_t>(value)));
-}
-
-/** Hit zones that are treated alike; what they have in common is not established. */
-bool IsZoneOfGroup(int32_t zone) {
-    return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
 }
 
 /** Speed of a shot with that force: 1 without force and for negative force, m_unk104 with all of it. */
@@ -447,9 +439,9 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
         player->m_unk19C3 = 1;
 
     if (!isServe) {
-        pongPlayer_3A68_g(player, left, right, up, down);
+        pongPlayer_ChargeSwing(player, left, right, up, down);
     } else if (player->m_unk19C0 || player->m_unk19C1 || player->m_unk19C2 || player->m_unk19C3) {
-        pongPlayer_3A68_g(player, player->m_unk18D0, player->m_unk18D4, player->m_unk18D8, player->m_unk18DC);
+        pongPlayer_ChargeSwing(player, player->m_unk18D0, player->m_unk18D4, player->m_unk18D8, player->m_unk18DC);
     } else {
         player->m_unk19C5 = 1;
         return;

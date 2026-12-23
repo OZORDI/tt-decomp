@@ -203,6 +203,7 @@ set(SOURCES
     src/game/ball/pong_ball_node.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
+    src/game/ball/pong_shot_speed.cpp
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp
@@ -302,6 +303,7 @@ set(SOURCES
     src/game/player/pong_player_swing_start.cpp
     src/game/player/pong_serve_meter.cpp
     src/game/player/pong_swing_aim.cpp
+    src/game/player/pong_swing_power.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp

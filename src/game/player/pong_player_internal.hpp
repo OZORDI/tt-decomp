@@ -307,8 +307,9 @@ struct pongSwingTracker {
 
     void UpdateTimingAdjustment();                                // @ 0x8219FAB8
     void UpdateGridAim(uint8_t isShotType3);                      // @ 0x8219E830
-    void ProcessInputVector(float x, float y, float z,
-                            uint8_t flags);                       // @ 0x821A0050
+    void ProcessInputVector(uint8_t flags, float x, float y, float z, float unused1,
+                            float unused2);                       // @ 0x821A0050
+    float GetPressure(float ballSpeed, float unused);             // @ 0x8219FDD0
     void ResetTrackingState();                                    // @ 0x8219FA40
     void FinalizeServeSetup();                                    // @ 0x8219F9C0
 
@@ -393,6 +394,10 @@ inline bool HasTrackedColumn(int32_t slot) {
     }
     return false;
 }
+/** Hit zones that are treated alike; what they have in common is not established. */
+inline bool IsZoneOfGroup(int32_t zone) {
+    return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
+}
 /** Receivers of a message about one player. */
 inline int PlayerMessageFlags(int32_t slot) {
     return (slot ? 2 : 1) | 0x40;
@@ -416,10 +421,22 @@ extern void PostGameMessage(int messageId, int flags, int count, void* data); //
 extern "C" int  io_Input_poll_9D68(void* inputObj);                           // @ 0x821C9D68
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
+extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
 
 // ── Functions defined in the pong_player*.cpp files ──────────────────────
+
+// pong_swing_power.cpp
+void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float up, float down);  // @ 0x82193A68
+bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);                 // @ 0x82194648
+void pongPlayer_AimAgainstSpin(pongPlayer* player);                       // @ 0x82194720
+
+// ball/pong_shot_speed.cpp
+void pongShot_UpdateSpeed(void* header, float meter, int32_t level);      // @ 0x822836C8
+void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0x82283F10
+int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
+float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);      // @ 0x82282508
 
 // pong_player.cpp
 int32_t pongPlayer_BF18_g(pongPlayer* state, const uint32_t* swingFlags,
