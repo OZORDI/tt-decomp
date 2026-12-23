@@ -25,7 +25,8 @@ extern const float g_identityMatrixRef[16];  // @ 0x825CB800
 
 int   phBound_Release(void* bound, int destroyAtZero);                  // @ 0x8228CEE0
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
-extern "C" uint16_t datRef_Release(void* object);                                  // @ 0x82126A90
+struct AnimSkeletonData;
+int   AnimSkeletonData_Release(AnimSkeletonData* data);                 // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
 void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8228F098
 void  phBoundComposite_CalculateCentroid(void* self);                   // @ 0x8228F250
@@ -379,7 +380,7 @@ void fragCacheEntry::Release() {
         }
     }
     if (m_pSkeleton != 0) {
-        datRef_Release(PointerAt(phGuestPtr(m_pSkeleton), 4));  // its data
+        AnimSkeletonData_Release(static_cast<AnimSkeletonData*>(PointerAt(phGuestPtr(m_pSkeleton), 4)));
     }
     for (int i = 0; i < phGuestPtr<const phBoundCompositeLayout>(m_pBound)->m_childCount; i++) {
         ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
