@@ -9,6 +9,7 @@
 #include <cmath>
 #include <initializer_list>
 
+#include "anim/pcr_serve_blender.hpp"
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -21,7 +22,6 @@ extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);              // @ 0x820CE000
 void game_3860(void* gameState, int unused, const char* caller);          // @ 0x821D3860
 void game_E090(void* playerState, vec3* matrix);                          // @ 0x820CE090 — matrix of the ball in the hand
-vec3 game_D1C0(void* recoveryState, float time);                          // @ 0x820DD1C0 — position of the ball in a serve
 void phSimulator_CBB8_g(pongPhysCollider* collider, const vec3* impulse,
                         const vec3* position, int unk);                   // @ 0x822CCBB8
 
@@ -400,8 +400,8 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
  */
 void pongPlayer_ThrowBall(pongPlayer* player, pongPhysCollider* collider, float time) {
     const float halfGravity = g_unk825CBCE0[1] * 0.5f;
-    void* recoveryState = ReadGuestPtr<void>(player->m_pOpponent->m_pPlayerState, 0x80);
-    alignas(16) const vec3 target = game_D1C0(recoveryState, time);
+    const auto* serves = ReadGuestPtr<pcrServeBlender>(player->m_pOpponent->m_pPlayerState, 0x80);
+    alignas(16) const vec3 target = serves->GetBallContactPosition();
     const vec3& position = FieldAt<vec3>(collider, 0xD0);
     const float mass = collider->m_unk064;
 

@@ -17,6 +17,7 @@
 using namespace pongGuest;
 
 extern "C" void rage_free(void* pointer);  // @ 0x820C00C0
+void Vector_RotateY(float* vec, float angle);  // @ 0x8223AB70
 
 namespace {
 
@@ -48,6 +49,17 @@ pcrServeData::pcrServeData(const rage::ResourceMap& map) : m_blends(map) {
     }
 }
 
+/** pcrServeData::~pcrServeData @ 0x820DD900 | size: 0x78 */
+pcrServeData::~pcrServeData() {
+    if (m_blends.m_capacity != 0)
+        rage_free(m_blends.m_data);
+}
+
+/** pcrServeData::GetTypeName @ 0x820DD9F0 | size: 0xC */
+const char* pcrServeData::GetTypeName() const {
+    return "pcrServeData";
+}
+
 /** pcrServeData::IsType @ 0x820DDA00 | size: 0x20 — the base classes are not accepted. */
 bool pcrServeData::IsType(uint32_t typeId) const {
     return typeId == TYPE_SERVE_DATA;
@@ -76,6 +88,15 @@ vec3 pcrServeData::GetBallContactPosition(int32_t blend) const {
 }
 
 // ── pcrServeBlender ─────────────────────────────────────────────────────────
+
+/** pcrServeBlender::GetBallContactPosition @ 0x820DD1C0 | size: 0x78 (was game_D1C0) */
+vec3 pcrServeBlender::GetBallContactPosition() const {
+    alignas(16) vec3 position = m_serve->GetBallContactPosition(m_blend);
+    if (m_position.z < 0.0f)
+        Vector_RotateY(&position.x, 3.1415927f);    // the creature faces the other way there
+    return {position.x + m_position.x, position.y + m_position.y, position.z + m_position.z,
+            position._pad + m_position._pad};
+}
 
 template <class T> ServeList<T>::~ServeList() {
     if (this->m_capacity != 0)

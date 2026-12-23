@@ -19,6 +19,8 @@
 using rage::Relocate;
 using rage::RelocateObject;
 
+extern "C" void rage_free(void* memory);  // @ 0x820C00C0
+
 namespace {
 
 constexpr uint32_t kBlenderVtable = 0x82028254;
@@ -69,6 +71,13 @@ void RestoreUnk98(const rage::ResourceMap& map, BlenderUnk98*& object) {
 pcrSwingSpaceMgr::pcrSwingSpaceMgr(const rage::ResourceMap& map) : m_spaces(map) {
     for (int i = 0; i < m_spaces.m_count; ++i) {
         RelocateObject(m_spaces.m_data[i], map);
+    }
+}
+
+/** pcrSwingSpaceMgr::~pcrSwingSpaceMgr @ 0x820DE500 | size: 0x78 */
+pcrSwingSpaceMgr::~pcrSwingSpaceMgr() {
+    if (m_spaces.m_capacity != 0) {
+        rage_free(m_spaces.m_data);
     }
 }
 

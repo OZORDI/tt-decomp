@@ -310,6 +310,10 @@ struct SwingPlan {
     SwingPlan* Construct();                       // @ 0x820D69F8
     void Clear();                                 // @ 0x820D6D48
     void CopyFrom(const SwingPlan& source);       // @ 0x820D7358 (was pongPlayer_7358_g)
+    /** Reads everything but the clips. @ 0x820D74F8 */
+    void ReadFrom(rage::netBitBuffer* buffer);
+    /** Appends everything but the clips. @ 0x820D7688 */
+    void WriteTo(rage::netBitBuffer* buffer) const;
     bool HasSnapshot() const;                     // @ 0x820D6D20
     void FudgeBall();                             // @ 0x820D6B90, pong_ball_predict.cpp
     /** True if this plan is to replace another. @ 0x820D6F48 */
