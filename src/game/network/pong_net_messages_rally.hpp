@@ -124,7 +124,7 @@ public:
     float m_positionZ = 0.0f;               // +0x10
 };
 
-/** ServeAbortMessage — vtable @ 0x8206F714 */
+/** ServeAbortMessage — vtable @ 0x8206F714; its Read is a jump @ 0x823B8D20 to that of the base */
 class ServeAbortMessage final
     : public PooledNetMessage<ServeAbortMessage, PlayerActionMessage, 4> {
 public:
@@ -257,7 +257,10 @@ struct alignas(16) netSwingPlan {
 };
 static_assert(sizeof(void*) != 4 || sizeof(netSwingPlan) == 0x150, "wrong netSwingPlan layout");
 
-/** SwingStartedMessage — vtable @ 0x8206F4D8. Start of a swing of the sending player. */
+/**
+ * SwingStartedMessage — vtable @ 0x8206F4D8. Start of a swing of the sending player.
+ * Constructor @ 0x823B99E8, destructor @ 0x823B9AB8, body @ 0x823B9B08.
+ */
 class SwingStartedMessage final
     : public PooledNetMessage<SwingStartedMessage, PongNetMessage, 20> {
 public:

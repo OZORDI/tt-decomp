@@ -657,7 +657,7 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
     m_notifier.Notify(this, code, argument);
 }
 
-/** rlSession::OnGamerNotify @ 0x823712B8 | size: 0xE4 */
+/** rlSession::OnGamerNotify @ 0x823712B8 | size: 0xE4 — called through the jump @ 0x82371EB8 */
 void rlSession::OnGamerNotify(rlGamer* gamer, rlGamer::NotifyCode code, void*) {
     if (!Exists()) {
         return;

@@ -19,6 +19,7 @@
  *
  * Instances in the original: 10 (vtable 0x82070D78), 20 (0x8203A91C),
  * 60 (0x8207166C) and 120 samples (0x8203A910), all with interval 1000.
+ * Destructors: 10 samples 0x823CD538, 60 samples 0x823D3EE8.
  */
 template <int Capacity, int ResumInterval = 1000>
 class FloatAverager {

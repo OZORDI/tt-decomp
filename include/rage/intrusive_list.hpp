@@ -40,7 +40,7 @@ public:
         ++m_count;
     }
 
-    void PushBack(Element* element) {   // @ 0x823EC068 for events
+    void PushBack(Element* element) {   // @ 0x823EC068 for events, 0x824187F8 for messages, 0x8236BED8 for talkers
         ListLinks<Element>& links = element->*Link;
         if (m_pFirst == nullptr) {
             m_pFirst = element;

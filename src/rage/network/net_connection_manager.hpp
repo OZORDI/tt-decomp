@@ -90,6 +90,7 @@ public:
     /** vtable @ 0x8206E640 */
     class MessageHandler final : public netMessageFunctor<netAddress> {
     public:
+        MessageHandler() = default;                    // @ 0x823DA620
         ~MessageHandler() override { Unregister(); }   // @ 0x823A9B20
         void Unregister() {
             if (m_pManager != nullptr) {
@@ -194,7 +195,7 @@ protected:
     netChannelListener* m_pListener = nullptr;     // +0x1B4  for all new channels; nothing sets it
     netChannelPolicies m_policies;                 // +0x1B8  of new channels
     SafeList<MessageHandler> m_messageHandlers;    // +0x1D0
-    netConnection* m_pConnections = nullptr;       // +0x1EC
+    netConnection* m_pConnections = nullptr;       // +0x1EC; destroyed @ 0x82415618
     uint16_t m_connectionCount = 0;                // +0x1F0
     uint16_t m_connectionCapacity = 0;             // +0x1F2
     SafeList<netConnection> m_freeConnections;     // +0x1F4

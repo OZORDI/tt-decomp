@@ -12,7 +12,10 @@
 
 namespace rage {
 
-/** rage::snJoinMachine, vtable @ 0x82072E34, size 0x278 */
+/**
+ * rage::snJoinMachine,
+ * vtable @ 0x82072E34, destructor @ 0x823E5E88, body @ 0x823E56C0, constructor @ 0x823E54F8, size 0x278
+ */
 class snJoinMachine final : public snOperationState<snJoinMachine> {
 public:
     using State = hsmState<snSession, snJoinMachine>;
@@ -35,7 +38,7 @@ private:
         void OnEnter() override;                                         // [14] @ 0x823DF638
     };
 
-    /** A guest adds a gamer of its own. vtable @ 0x82072EC4 */
+    /** A guest adds a gamer of its own. vtable @ 0x82072EC4, destructor @ 0x823E6290 */
     class snHsmRequestingJoin final : public State {
     public:
         bool HasChildren() const override { return true; }                    // [1] @ 0x8210CBD0
@@ -44,7 +47,7 @@ private:
         void ResetChildren() override;                                        // [6] @ 0x823DFDC0
         void OnInitialEntry() override { GoTo(m_waitingForReply); }           // [13] @ 0x823DF810
 
-        /** vtable @ 0x82072F0C */
+        /** vtable @ 0x82072F0C, destructor @ 0x823E6610, body @ 0x823E6300 */
         class snHsmWaitingForReply final : public snMessageState<snJoinMachine> {
         public:
             const char* GetName() const override { return "WaitingForReply"; }   // [2] @ 0x823DF860
@@ -133,13 +136,13 @@ private:
     snHsmRemoteJoinPending m_remoteJoinPending;                          // +0x0C0
     snHsmAcceptingJoinRequest m_acceptingJoinRequest;                    // +0x0D8
     snSendingGamerData m_sendingGamerData;                               // +0x0F0
-    snGamer* m_pGamer = nullptr;                                         // +0x124
+    snGamer* m_pGamer;                                                   // +0x124
     netGamerId m_gamerId;                                                // +0x128
-    int32_t m_slotType = rlSession::kInvalidSlot;                        // +0x140
+    int32_t m_slotType;                                                  // +0x140
     rlPeerAddress m_address;                                             // +0x144
     snGamerData m_data;                                                  // +0x168  for the reply
     EvtJoinReply m_reply;                                                // +0x1D0  of the host
-    uint8_t m_hasOpenedConnection : 1 = 0;                               // +0x270  bit 7
+    uint8_t m_hasOpenedConnection : 1;                                   // +0x270  bit 7
 };
 
 } // namespace rage
