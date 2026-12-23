@@ -8,6 +8,7 @@
 
 #include "pong_blender.hpp"
 
+#include "anim/pcr_anim_blenders.hpp"
 #include "anim/pcr_face_anim_blender.hpp"
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
@@ -37,7 +38,6 @@ extern uint32_t g_messageSinkGroups[];         // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
 
 extern "C" void rage_free(void* memory);                          // @ 0x820C00C0
-extern void crAnimBlenderState_Init(void* animSubState);          // @ 0x8224C810
 extern void pongRecoveryState_Reset(void* recoveryState);         // @ 0x820DCD20 (was game_CD20)  stops a serve
 extern void Vector_RotateY(float* vec, float angle);              // @ 0x8223AB70
 
@@ -104,10 +104,10 @@ void pongBlender_SetPlayerIndex(pongPlayerState* blender, int32_t playerIndex) {
             solver->m_playerIndex = playerIndex;
     }
     if (blender->m_pAnimState)
-        FieldAt<int32_t>(blender->m_pAnimState, 0x198) = playerIndex;
+        blender->m_pAnimState->m_playerIndex = playerIndex;
 
     if (blender->m_pCreatureState2) {
-        CallVirtual<void>(blender->m_pCreatureState2, 2, playerIndex);
+        blender->m_pCreatureState2->SetPlayerIndex(playerIndex);
 
         void* const sink = reinterpret_cast<uint8_t*>(blender) + 4;  // the second base
         bool isRegistered = false;
@@ -124,7 +124,7 @@ void pongBlender_SetPlayerIndex(pongPlayerState* blender, int32_t playerIndex) {
             ++g_messageSinkCount;
         }
     }
-    CallVirtual<void>(blender->m_pCreatureState, 2, playerIndex);
+    blender->m_pCreatureState->SetPlayerIndex(playerIndex);
 }
 
 /** pongBlender_OnMessage @ 0x820CD3B8 | size: 0xB0 */
@@ -132,13 +132,13 @@ void pongBlender_OnMessage(void* sink, const uint16_t* message) {
     pongPlayerState* blender = reinterpret_cast<pongPlayerState*>(static_cast<uint8_t*>(sink) - 4);
     if (!blender->m_pCreatureState2 || *message != kMessagePointOver)
         return;
-    if (blender->m_pCreatureState2->IsActive())
+    if (blender->m_pCreatureState2->IsStopped())
         return;
     if (blender->PlayerIndex() != FieldAt<int32_t>(g_pPostPointMgr, 0x08))
         return;
-    const int32_t index = FieldAt<int32_t>(blender->m_pCreatureState2, 0x1AC);
+    const int32_t index = blender->m_pCreatureState2->m_activeEmote;
     if (index >= 0)
-        ++ReadGuestPtr<int32_t>(blender->m_pCreatureState2, 0x1A0)[index];
+        ++blender->m_pCreatureState2->m_playCounts[index];
 }
 
 /** pongBlender_Reset @ 0x820CBBC8 | size: 0x350 (was LocomotionStateAnim_BBC8_g) */
@@ -155,15 +155,13 @@ void pongBlender_Reset(pongPlayerState* blender) {
         blender->m_pSwingBlender->Stop();
     if (blender->m_pRecoveryState)
         pongRecoveryState_Reset(blender->m_pRecoveryState);
-    if (pongAnimState* swing = blender->m_pAnimState) {
-        crAnimBlenderState_Init(&swing->m_pAnimSubState);
-        swing->m_swingPhase = 0.0f;
-    }
+    if (blender->m_pAnimState)
+        blender->m_pAnimState->Reset();
     if (blender->m_pCreatureState2)
-        CallVirtual<void>(blender->m_pCreatureState2, 3);
+        blender->m_pCreatureState2->Reset();
     if (pcrFaceAnimBlender* face = FaceBlender(blender))
         face->Reset();
-    CallVirtual<void>(blender->m_pCreatureState, 3);
+    blender->m_pCreatureState->Reset();
     if (blender->m_pLocomotion)
         blender->m_pLocomotion->Start(1, MatchSlots()->GetPlayerMatrix(blender->PlayerIndex()), 0);
 
@@ -181,9 +179,7 @@ void pongBlender_Reset(pongPlayerState* blender) {
 void pongBlender_PrepareServe(pongPlayerState* blender) {
     FieldAt<uint8_t>(blender, 0x13) = 1;
     blender->m_pLocomotion->Start(0, nullptr, 0);
-    pongAnimState* swing = blender->m_pAnimState;
-    crAnimBlenderState_Init(&swing->m_pAnimSubState);
-    swing->m_swingPhase = 0.0f;
+    blender->m_pAnimState->Reset();
     blender->m_pSwingBlender->Stop();
 }
 
@@ -210,9 +206,9 @@ void pongBlender_StartSwing(pongPlayerState* blender) {
     if (pcrFaceAnimBlender* face = FaceBlender(blender)) {
         uint8_t flags = 0;
         if (solver->m_unk178)
-            flags |= pcrFaceAnimBlender::kFlag0;
+            flags |= pcrFaceAnimBlender::kItz;
         if (solver->m_unk179)
-            flags |= pcrFaceAnimBlender::kFlag1;
+            flags |= pcrFaceAnimBlender::kSoftshot;
         if (solver->m_plan.m_flags & SwingPlan::kAbort)
             flags |= pcrFaceAnimBlender::kAbort;
         if (solver->m_plan.m_flags & SwingPlan::kMiss)

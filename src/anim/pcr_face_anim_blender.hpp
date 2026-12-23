@@ -55,7 +55,7 @@ struct pcrFaceAnimBlender : rage::datBase {
         FACE_LIST_HIT             = 13,
         FACE_LIST_BLINK           = 14,
         FACE_LIST_IDLE            = 15,
-        FACE_LIST_IDLE_ALTERNATE  = 16,  // while the shell's byte +0x240 is set
+        FACE_LIST_IDLE_ALTERNATE  = 16,  // while pongShell::m_bClearColor is set
         FACE_LIST_COUNT           = 17,
     };
 

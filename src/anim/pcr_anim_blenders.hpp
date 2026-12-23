@@ -122,6 +122,11 @@ struct pcrJunkSwingBlender {
     /** How far the clip moved the creature in the last update. @ 0x820DC938 */
     vec3 GetMotion() const;
 
+    /** Stops the clip or the waiting for it. */
+    void Reset() {
+        m_player.Init();
+        m_waitTime = 0.0f;
+    }
     bool HasWaited() const { return m_waitTime <= 0.0f; }
     bool IsStopped() const { return HasWaited() && !m_player.IsPlaying(); }
     float GetPhase() const { return HasWaited() ? m_player.m_phase : 0.0f; }

@@ -84,10 +84,10 @@ void StartMovementAfterClip(pongPlayerState* blender, const AnimFrame* frame) {
     StartMovement(blender, &place, 0);
 }
 
-/** Runs an emote blender (slot 4) and takes its pose (slot 8). */
-void UpdateEmote(void* emoteBlender, AnimFrame* frame) {
-    CallVirtual<void>(emoteBlender, 4);
-    CallVirtual<void>(emoteBlender, 8, frame);
+/** Runs an emote blender and takes its pose. */
+void UpdateEmote(pcrEmoteBlender* emoteBlender, AnimFrame* frame) {
+    emoteBlender->Update();
+    emoteBlender->SamplePose(frame);
 }
 
 void UpdateServe(pongPlayerState* blender, ActionPhase* action) {
@@ -112,22 +112,22 @@ void UpdateServe(pongPlayerState* blender, ActionPhase* action) {
     action->m_fadeOutStart = pongRecoveryState_GetEndFraction(serve);
 }
 
-void UpdateAnimState(pongPlayerState* blender, ActionPhase* action) {
-    pongAnimState* const state = blender->m_pAnimState;
-    if (blender->m_pLocomotion && WasPassed(state->GetPhase(), state->GetPreviousPhase(), action->m_fadeInEnd))
+void UpdateJunkSwing(pongPlayerState* blender, ActionPhase* action) {
+    pcrJunkSwingBlender* const swing = blender->m_pAnimState;
+    if (blender->m_pLocomotion && WasPassed(swing->GetPhase(), swing->GetPreviousPhase(), action->m_fadeInEnd))
         StopMovement(blender);
 
-    pongAnimState_Update(state);
+    swing->Update();
     if (blender->m_pLocomotion) {
-        const float end = pongAnimState_GetEndPhase(state);
-        if (WasPassed(state->GetPhase(), state->GetPreviousPhase(), end))
-            StartMovementAfterClip(blender, FrameAt(state, 0x180));
+        const float end = swing->GetBlendOutPhase();
+        if (WasPassed(swing->GetPhase(), swing->GetPreviousPhase(), end))
+            StartMovementAfterClip(blender, &swing->m_frame);
     }
 
-    CopyFrame(FrameAt(blender, 0x20), FrameAt(state, 0x180));
+    CopyFrame(FrameAt(blender, 0x20), &swing->m_frame);
     action->m_isBlended    = !FieldAt<uint8_t>(blender, 0x13);
-    action->m_phase        = state->GetPhase();
-    action->m_fadeOutStart = pongAnimState_GetEndPhase(state);
+    action->m_phase        = swing->GetPhase();
+    action->m_fadeOutStart = swing->GetBlendOutPhase();
 }
 
 /** Returns whether an emote after the point is to be blended in. */
@@ -178,7 +178,7 @@ void UpdatePostPoint(pongPlayerState* blender, ActionPhase* action) {
     if (blender->IsSwingTimerActive())
         return;
 
-    const rage::crAnimPlayer& player = reinterpret_cast<pcrPostPointBlender*>(blender->m_pCreatureState2)->m_player;
+    const rage::crAnimPlayer& player = blender->m_pCreatureState2->m_player;
     const float duration = player.GetClip()->m_duration;
     action->m_phase        = player.m_phase;
     action->m_fadeInEnd    = duration > 0.0f ? kPostPointFade / duration : 0.0f;
@@ -241,7 +241,7 @@ void BlendMovement(pongPlayerState* blender, const ActionPhase& action) {
 /**
  * pongPlayer_UpdateLocomotionState @ 0x820CC678 | size: 0xBB0
  *
- * Runs what plays now: an emote, a serve, the clip of pongAnimState, a swing,
+ * Runs what plays now: an emote, a serve, a swing made while waiting, a swing,
  * the emote after a point or, without any of them, the movement. The movement
  * is mixed into the start and the end of the clips. The face comes last. The
  * pose is left in the frame at +0x20.
@@ -260,7 +260,7 @@ void pongPlayer_UpdateLocomotionState(pongPlayer* playerState) {
     } else if (blender->IsRecovering()) {
         UpdateServe(blender, &action);
     } else if (blender->IsSwingPhaseBlocked()) {
-        UpdateAnimState(blender, &action);
+        UpdateJunkSwing(blender, &action);
     } else if (blender->IsSwingTimerActive()) {
         showsEmote = UpdateSwing(blender, &action);
     } else if (blender->IsCreatureState2Active()) {

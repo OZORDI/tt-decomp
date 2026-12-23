@@ -25,8 +25,7 @@ extern uint8_t g_faceAnimDirty;  // @ 0x82606324
  */
 bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     pongPlayer* playerState = static_cast<pongPlayer*>(playerStatePtr);
-    // pong_player.hpp declares this member with a different, partial type.
-    pcrPostPointBlender* bodyBlender = reinterpret_cast<pcrPostPointBlender*>(playerState->m_pCreatureState2);
+    pcrPostPointBlender* const bodyBlender = playerState->m_pCreatureState2;
 
     float motion[4];
     const bool started = bodyBlender->Start(nullptr, motion, 0.0f);
@@ -58,21 +57,4 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
                      faceBlender->m_active->m_name);
     }
     return started;
-}
-
-// TODO: these go, with pongAnimState and pongCreatureState, when pong_player.hpp declares the classes of the blenders.
-void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* state) {
-    *outMotion = reinterpret_cast<pcrJunkSwingBlender*>(state)->GetMotion();
-}
-bool pongAnimState_StartClip(void* state, float startTime) {
-    return static_cast<pcrJunkSwingBlender*>(state)->Start(startTime);
-}
-void pongAnimState_Update(pongAnimState* state) {
-    reinterpret_cast<pcrJunkSwingBlender*>(state)->Update();
-}
-float pongAnimState_GetEndPhase(const pongAnimState* state) {
-    return reinterpret_cast<const pcrJunkSwingBlender*>(state)->GetBlendOutPhase();
-}
-void crAnimBlenderState_Init(void* player) {
-    static_cast<rage::crAnimPlayer*>(player)->Init();
 }
