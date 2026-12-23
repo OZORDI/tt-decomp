@@ -169,8 +169,9 @@ public:
     bool IsReady() const {
         return m_endTimes[0] != 0.0f && m_endTimes[1] != 0.0f && m_state != kRecording && HasSamples();
     }
-    /** Whether only the segments are shown. Expanded inline in the original. */
-    bool HasSegments() const { return !m_isSpeedCurveSkipped && m_pSegments != nullptr && m_pSegments->GetCount() != 0; }
+    /** The number of segments if only they are shown, or 0. Expanded inline in the original. */
+    int GetSegmentCount() const { return !m_isSpeedCurveSkipped && m_pSegments != nullptr ? m_pSegments->GetCount() : 0; }
+    bool HasSegments() const { return GetSegmentCount() != 0; }
 
     const replaySegment& GetLastSegment() const { return (*m_pSegments)[m_pSegments->GetCount() - 1]; }
 

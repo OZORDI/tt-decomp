@@ -21,6 +21,7 @@ public:
         GAME_EXHIBITION_ONE_PLAYER = 1,
         GAME_EXHIBITION_TWO_PLAYERS = 2,
         GAME_TOURNAMENT = 3,
+        GAME_ONLINE_TOURNAMENT = 5,     // a round robin
         // anything else is played online
     };
     enum { kMaxPlayers = 2 };

@@ -337,6 +337,7 @@ set(SOURCES
     src/game/camera/cm_cam_motor_plant.cpp
     src/game/camera/cm_cam_parameters.cpp
     src/game/camera/pong_cm_camera.cpp
+    src/game/camera/replay_bar.cpp
     src/game/camera/replay_data.cpp
     src/game/camera/replay_director.cpp
     src/game/camera/replay_manager.cpp
@@ -720,6 +721,7 @@ set(SOURCES
     src/ui/hud_flash_draw.cpp
     src/ui/hud_legals.cpp
     src/ui/hud_list.cpp
+    src/ui/hud_live.cpp
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp
