@@ -16,7 +16,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
 extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
-extern void*    g_locomotionAnimInstance;  // @ 0x8271A378
 extern float    g_frameTimer[];          // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 
 // ---------------------------------------------------------------------------
@@ -145,16 +144,6 @@ void WarnNoMover(const AnimClip* clip) {
     nop_8240E6D0("anim %s has no mover channels!", clip->m_name);
 }
 
-/** First clip with a weight above zero; the number of clips if there is none. */
-int FirstWeightedClip(const ClipStack* clips) {
-    const int count = clips->CountClips();
-    int index = 0;
-    while (index < count && !(clips->GetRelativeWeight(index) > 0.0f)) {
-        index++;
-    }
-    return index;
-}
-
 }  // namespace
 
 /** AnimFrame_SetToBlend @ 0x820DB860 | size: 0x12C */
@@ -184,7 +173,11 @@ vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float fromPha
     }
 
     const float step = toPhase - fromPhase;
-    int index = FirstWeightedClip(clips);
+    const int count = clips->CountClips();
+    int index = 0;
+    while (index < count && !(clips->GetRelativeWeight(index) > 0.0f)) {
+        index++;
+    }
     const AnimClip* clip = clips->m_clips[index];
     alignas(16) QuatPose motion = {};
     if (!AnimClip_GetMoverMotion(clip, clip->m_duration * toPhase, step * clip->m_duration, &motion)) {
@@ -213,7 +206,10 @@ vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float fromPha
 
 /** ClipStack::Sample @ 0x820DBDF0 | size: 0x27C */
 bool ClipStack::Sample(float fromPhase, float toPhase, AnimFrame* frame, AnimFrame* scratch) const {
-    int index = FirstWeightedClip(this);
+    int index = 0;
+    while (index < CountClips() && !(GetRelativeWeight(index) > 0.0f)) {
+        index++;
+    }
     const AnimClip* clip = m_clips[index];
 
     // The clips are sampled forwards; the movement is turned round at the end.
@@ -265,30 +261,4 @@ void ClipStack::WriteTo(rage::netBitBuffer* buffer) const {
             buffer->AppendFloat(vector[i]);
         }
     }
-}
-
-// ---------------------------------------------------------------------------
-// Current animation instance
-// ---------------------------------------------------------------------------
-
-/** SetCurrentAnimInstance @ 0x820C34E8 | size: 0x58 */
-AnimInstanceRef* SetCurrentAnimInstance(AnimInstanceRef* instance) {
-    AnimInstanceRef* previous = (AnimInstanceRef*)g_locomotionAnimInstance;
-    g_locomotionAnimInstance = instance;
-    if (instance) {
-        instance->m_refCount++;
-    }
-    if (previous) {
-        ReleaseAnimInstance(previous);
-    }
-    return previous;
-}
-
-/** ReleaseAnimInstance @ 0x820C36A8 | size: 0x58 */
-int ReleaseAnimInstance(AnimInstanceRef* instance) {
-    if (--instance->m_refCount == 0) {
-        ((void (*)(void*, int))instance->m_vtable[0])(instance, 1);
-        return 0;
-    }
-    return instance->m_refCount;
 }

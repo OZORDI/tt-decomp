@@ -66,19 +66,6 @@ vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float fromPha
 /** target = a moved towards b. Any two of the three may be the same frame. @ 0x820DB860 */
 AnimFrame* AnimFrame_SetToBlend(AnimFrame* target, float weight, const AnimFrame* a, const AnimFrame* b);
 
-/** Reference-counted object behind g_locomotionAnimInstance. */
-struct AnimInstanceRef {
-    void**   m_vtable;    // +0x00
-    uint32_t m_unk04;     // +0x04
-    int32_t  m_refCount;  // +0x08
-};
-
-/** Makes an object current, releasing the previous one, which is returned. @ 0x820C34E8 */
-AnimInstanceRef* SetCurrentAnimInstance(AnimInstanceRef* instance);
-
-/** Drops one reference and deletes the object at zero; returns what is left. @ 0x820C36A8 */
-int ReleaseAnimInstance(AnimInstanceRef* instance);
-
 class gdReplayMgr;
 /** Speed at which the replay plays. @ 0x821CCBD0 */
 float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);
