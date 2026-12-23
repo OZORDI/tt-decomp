@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <initializer_list>
 
+#include "game/ball/ball_spin.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/level/lvl_level_mgr.hpp"
@@ -18,12 +19,12 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
-#include "platform/host_address.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
@@ -62,13 +63,6 @@ static constexpr float kMaxBoneIndex = 255.0f;
 
 template <class T> static T& Field(void* pObject, size_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
-/** Calls virtual function kSlot of an object whose class is not known here. */
-template <int kSlot, class... Args> static void CallSlot(void* pObject, Args... args) {
-    typedef void (*Method)(void*, Args...);
-    const Method* const pMethods = *static_cast<const Method* const*>(pObject);
-    pMethods[kSlot](pObject, args...);
 }
 
 static cameraViewport& Viewport() {
@@ -409,12 +403,13 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    uint8_t* const pBallNode = static_cast<uint8_t*>(HostPointer(g_activeBallNodePtr));
+    const gmBallNode* const pBallNode = phGuestPtr<gmBallNode>(g_activeBallNodePtr);
     pongDrawBucket_SetDefaultStates(13);
-    for (const size_t offset : {0xAC, 0xB8}) {
-        if (void* const pEffect = Field<void*>(pBallNode, offset)) {
-            CallSlot<0>(pEffect, 0);
-        }
+    if (auto* const pTrail = phGuestPtr<fxBallTrail>(pBallNode->m_pTrails[0])) {
+        pTrail->Draw(0);
+    }
+    if (auto* const pSpin = phGuestPtr<fxBallSpin>(pBallNode->m_pSpinEffect)) {
+        pSpin->Draw(0);
     }
     pongDrawBucket_SetDefaultStates(11);
 }
