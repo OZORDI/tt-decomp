@@ -101,7 +101,8 @@ float grcDevice_GetDeviceDepth(float depth);
 
 /**
  * Sets a state of the device at once, and makes the value the default. `state` is an index into
- * g_renderStateOffsets, not a grcStateId. @ 0x8215B060
+ * g_renderStateOffsets, not a grcStateId: 0 depth test, 1 fill mode, 2 depth write, 3 alpha test, 4 and 5 blend
+ * factors, 6 cull mode, 7 depth function, 19 color write ... @ 0x8215B060
  */
 void grcDevice_SetRenderState(int state, uint32_t value);
 

@@ -407,12 +407,12 @@ void GlobalSettings::RemoveCategoryInstance(uint16_t category) {
 /** GlobalSettings::FindVariable @ 0x8244CBD0 | size: 0x170 */
 uint16_t GlobalSettings::FindVariable(const char* name) {
     EngineLock lock(m_pEngine);
-    const auto* header = CallSlot<const GlobalSettingsHeader*>(this, kSlotGetHeader);
-    if ((header->m_flags & 2) == 0 || header->m_variableCount == 0) {
+    const auto getHeader = [this] { return CallSlot<const GlobalSettingsHeader*>(this, kSlotGetHeader); };
+    if ((getHeader()->m_flags & 2) == 0 || getHeader()->m_variableCount == 0) {
         return kInvalidIndex;
     }
     const auto* hashTable = CallSlot<const uint16_t*>(this, kSlotGetHashTable);
-    uint16_t entryIndex = hashTable[m_pEngine->HashName(name, header->m_nameHashSize)];
+    uint16_t entryIndex = hashTable[m_pEngine->HashName(name, getHeader()->m_nameHashSize)];
     while (entryIndex != kInvalidIndex) {
         auto* entry = CallSlot<NameEntry*>(this, kSlotGetNameEntry, entryIndex);
         if (NamesEqual(name, CallSlot<const char*>(this, kSlotGetName, entry->m_nameOffset))) {

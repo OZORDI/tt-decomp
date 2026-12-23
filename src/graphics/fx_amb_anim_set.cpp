@@ -121,7 +121,7 @@ void fxAmbAnimSet::Load(rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClip
     }
 }
 
-/** fxAmbAnimSet::AddAnimation @ 0x8237FF90 | size: 0x2D8 */
+/** fxAmbAnimSet::AddAnimation @ 0x8237FF90 | size: 0x2D8 (inserting into the map: 0x82380610, its table: 0x82380710) */
 void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClips) {
     AnimClip* pClip;
     AnimClip* const* const ppLoaded = pClips->Find(pName);

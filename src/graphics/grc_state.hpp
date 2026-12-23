@@ -127,13 +127,6 @@ void grcState_Reset();
 /** Changes a default and the state itself. @ 0x8213CC50 */
 void grcState_SetDefault(int state, int32_t value);
 
-/**
- * Sets a state of the device now. The number is not a grcStateId but an index into a table of
- * D3DRENDERSTATETYPE: 0 depth test, 1 fill mode, 2 depth write, 3 alpha test, 4 and 5 blend factors, 6 cull
- * mode, 7 depth function ... @ 0x8215B060
- */
-void SetRenderState(int state, uint32_t value);
-
 // ── Lights ───────────────────────────────────────────────────────────────────────────────────────
 
 struct grcLight {

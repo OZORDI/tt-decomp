@@ -122,7 +122,7 @@ static void ReleaseTarget(grcRenderTarget*& pTarget) {
     }
 }
 
-/** pongPostEffects::~pongPostEffects @ 0x82143C68 | size: 0x230 */
+/** pongPostEffects::~pongPostEffects @ 0x82143C68 | size: 0x230 (deleting: 0x8213F4B0) */
 pongPostEffects::~pongPostEffects() {
     ReleaseTarget(m_pCourt);
     ReleaseTarget(m_pCourtNoResolve);

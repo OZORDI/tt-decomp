@@ -538,6 +538,7 @@ set(SOURCES
     src/game/player/pong_player_swing_tracker.cpp
     src/game/pong_draw_bucket.cpp
     src/game/pong_drawable.cpp
+    src/game/pong_drawable_sections.cpp
     src/game/pong_draw_callbacks.cpp
     src/game/pong_graphics_manager.cpp
     src/game/pong_level_ambient.cpp

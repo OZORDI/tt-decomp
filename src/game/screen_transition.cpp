@@ -18,7 +18,6 @@
 #include "graphics/grc_texture.hpp"
 #include "graphics/host_window.hpp"
 #include "game/pong_post_effects.hpp"
-#include "pong_render.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "random_order.hpp"

@@ -119,6 +119,8 @@ struct grmGeometry {
 
     /** Copies the buffers of the first frame for the others. @ 0x820EC880 */
     void CreateFrames();
+    /** Makes normals and tangents that fit the positions. The vertices stay locked. @ 0x820EC9F0 */
+    void ComputeNormals();
 };
 
 extern "C" int32_t g_grmMemExportFrameCount;    // @ 0x825C9A6C
