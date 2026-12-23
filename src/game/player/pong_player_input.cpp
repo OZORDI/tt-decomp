@@ -190,14 +190,13 @@ void pongPlayer_9C60_g(void* slots, int slot, uint32_t value) {
  * by 180 degrees when the player's court side equals the match setting.
  */
 void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
-    const int32_t slot = player->m_inputSlotIdx;
-    const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
+    const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
 
     outVec[1] = -ControllerRecord_GetStickValue(record, 31);
     outVec[0] = -ControllerRecord_GetStickValue(record, 30);
 
     const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
-    if (MatchSlots()->m_side[slot] == setting) {
+    if (MatchSlots()->m_side[player->m_inputSlotIdx] == setting) {
         outVec[0] = -outVec[0];
         outVec[1] = -outVec[1];
     }

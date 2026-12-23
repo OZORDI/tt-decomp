@@ -13,6 +13,7 @@
 
 #include <cmath>
 
+#include "anim/anim_library.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "character_speeds.hpp"
 #include "creature_slots.hpp"
@@ -21,9 +22,6 @@
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 
-struct atSingleton;
-extern void* crAnimation_LoadByName(atSingleton* loader, const char* name, uint8_t cachedOnly);  // @ 0x820C8958
-extern atSingleton* lbl_82606328;       // @ 0x82606328  loader and cache of animations
 extern void* g_pPlayerMgr;              // @ 0x82606430  MatchPlayerTable
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
@@ -312,7 +310,7 @@ void pongLocomotionController::vfn_17() {
 
 /** pongLocomotionController::FindClip @ 0x820D3FC0 | size: 0x7C */
 AnimClip* pongLocomotionController::FindClip(const char* name) {
-    AnimClip* const clip = (AnimClip*)crAnimation_LoadByName(lbl_82606328, name, 0);
+    AnimClip* const clip = g_pAnimLibrary->Find(name, false);
     if (clip != nullptr && (clip->m_flags & AnimClip::kHasMover)) {
         nop_8240E6D0("locomotion anim '%s' has mover", clip->m_name);
     }

@@ -24,6 +24,16 @@ bool GamerSettings::Find(uint32_t id, const Value** value) const {
     return true;
 }
 
+void GamerSettings::SetWantsVibration(bool isWanted) {
+    constexpr int kVibrationIndex = 0;   // the original looks for the id in g_gamerSettingIds
+    const Value* value;
+    // The original does not check that the console has given a value.
+    if (Find(CONTROLLER_VIBRATION, &value) && value != nullptr) {
+        const_cast<Value*>(value)->m_int = isWanted ? 3 : 0;
+        m_changed |= 1u << kVibrationIndex;
+    }
+}
+
 /** GamerSettings::GetDifficulty @ 0x82369E78 | size: 0xA0 */
 GamerSettings::Difficulty GamerSettings::GetDifficulty() const {
     const Value* value;

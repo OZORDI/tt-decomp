@@ -223,7 +223,7 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
         if (m_id == kPongGroupAmbience && g_audUnk82606486 && !g_audIsLevelUnlockable) {
             m_masterFade.Request(tuning.m_unk16C, tuning.m_unk170, tuning.m_unk174);
         }
-        if (m_id == kPongGroupFootwork && !GetIntensityMgr().m_isPointRunning) {
+        if (m_id == kPongGroupFootwork && !GetIntensityMgr()->m_isPointRunning) {
             m_masterFade.Request(tuning.m_unk190, tuning.m_unk188, 4.0f);
         }
         m_masterFade.Return();
@@ -248,7 +248,7 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
 
 /** pongControlGroup::UpdateAll @ 0x821B7480 | size: 0xF8 */
 void pongControlGroup::UpdateAll(bool onlyContinue) {
-    s_focus = LimitToUnit(GetIntensityMgr().m_deepFocus);
+    s_focus = LimitToUnit(GetIntensityMgr()->m_deepFocus);
     if (s_focus > 0.0f) {
         s_isFocusActive = true;
     }

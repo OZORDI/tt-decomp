@@ -44,9 +44,9 @@ void pongFrontendLive::UpdateAfterMatch() {
         }
     } else {
         m_pMovie->ReadInt("currentSpectatorSelection", &selection);
-        const int count = std::min<int>(g_pLiveManager->m_spectatorCount, kSpectatorLines);
+        const int count = std::min<int>(g_pLiveManager->m_spectatorCache.m_count, kSpectatorLines);
         if (selection >= 0 && selection < count) {
-            selected = &g_pLiveManager->m_spectators[selection];
+            selected = &g_pLiveManager->m_spectatorCache.m_players[selection];
         }
     }
 
@@ -96,14 +96,14 @@ void pongFrontendLive::UpdateAfterMatch() {
 
 /** pongFrontendLive::ShowSpectators @ 0x823006E0 | size: 0x168 */
 void pongFrontendLive::ShowSpectators() {
-    const int count = std::min<int>(g_pLiveManager->m_spectatorCount, kSpectatorLines);
+    const int count = std::min<int>(g_pLiveManager->m_spectatorCache.m_count, kSpectatorLines);
     m_pMovie->SetInt("numberSpectatorsOnline", count);
     int ownLine = -1;
     if (count > 0) {
         for (int i = 0; i < kSpectatorLines; ++i) {
             const char* name = "";
             if (i < count) {
-                const netCachedPlayer& spectator = g_pLiveManager->m_spectators[i];
+                const netCachedPlayer& spectator = g_pLiveManager->m_spectatorCache.m_players[i];
                 name = spectator.m_name;
                 if (IsMenuGamer(spectator.m_gamer)) {
                     ownLine = i;

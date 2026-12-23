@@ -207,6 +207,14 @@ uint32_t XUserCreateStatsEnumeratorByRank(uint32_t title, uint32_t firstRank, ui
 /** The user is in the middle of the rows. @ 0x8257B380 */
 uint32_t XUserCreateStatsEnumeratorByXuid(uint32_t title, uint64_t xuid, uint32_t rowCount, uint32_t specCount,
                                           const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator);
+/** Starts Winsock and the services of Xbox Live; the host only has the first. Returns an error. @ 0x8256A6A8 */
+uint32_t XOnlineStartup(void);
+uint32_t XOnlineCleanup(void);                                                    /* @ 0x8256A708 */
+/** Gives a user a picture of the game for his profile. @ 0x8257B3E0 */
+uint32_t XUserAwardGamerPicture(uint32_t user, uint32_t picture, uint32_t reserved, XOVERLAPPED* overlapped);
+/** The two pictures are the small and the large one. @ 0x8258684C */
+uint32_t XamWriteGamerTile(uint32_t user, uint32_t title, uint32_t smallPicture, uint32_t largePicture,
+                           int32_t isAward, XOVERLAPPED* overlapped);
 uint32_t XUserGetXUID(uint32_t user, uint64_t* xuid);                             /* @ 0x8257B480 */
 /** With an XOVERLAPPED the achievements are written in the background. @ 0x8257B060 */
 uint32_t XUserWriteAchievements(uint32_t count, const XUSER_ACHIEVEMENT* achievements, XOVERLAPPED* overlapped);
@@ -225,8 +233,13 @@ uint32_t XUserWriteProfileSettings(uint32_t user, uint32_t count, const void* se
 /** XEnumerate then reads one XONLINE_FRIEND for each friend. @ 0x82569A60 */
 uint32_t XFriendsCreateEnumerator(uint32_t user, uint32_t first, uint32_t count, uint32_t* bufferSize,
                                   void** enumerator);
-/** TODO: not decompiled. @ 0x82569BC0 */
+/**
+ * What another gamer has asked the user for. A function of the library that sends requests to Xbox Live,
+ * so it always fails on the host. @ 0x82569BC0
+ */
 uint32_t XInviteGetAcceptedInfo(uint32_t user, XINVITE_INFO* info);
+/** Whether the user has muted somebody. Fails on the host as well. @ 0x82569CF0 */
+uint32_t XUserMuteListQuery(uint32_t user, uint64_t xuid, int32_t* isMuted);
 /** Waits for a cancelled operation to end. @ 0x8257B4D0 */
 uint32_t XCancelOverlapped(XOVERLAPPED* overlapped);
 

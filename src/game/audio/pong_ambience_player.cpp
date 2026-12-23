@@ -24,7 +24,7 @@ extern void* g_pongMatchTiming;                          // @ 0x8271A2E8
 extern void* g_pShell;                                   // @ 0x825EAB30
 
 int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
-extern "C" void* _crt_tls_fiber_setup();                                                            // @ 0x82566B78  thread id
+extern "C" void* _crt_tls_fiber_setup(void);                                                            // @ 0x82566B78  thread id
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
@@ -346,10 +346,10 @@ void pongAmbiencePlayer::PlayNoise() {
 
     char aSound[0x20];
     float volume = 1.0f;
-    if (GetIntensityMgr().m_isPointRunning && GetIntensityMgr().m_isGameOver) {
+    if (GetIntensityMgr()->m_isPointRunning && GetIntensityMgr()->m_isGameOver) {
         snprintf(aSound, sizeof(aSound), "%s:NOIZ_GAME", GetManager()->GetLevelBankName());
     } else {
-        volume = GetIntensityMgr().m_isPointRunning ? 0.5f : 1.0f;
+        volume = GetIntensityMgr()->m_isPointRunning ? 0.5f : 1.0f;
         snprintf(aSound, sizeof(aSound), "%s:NOIZ_IDLE", GetManager()->GetLevelBankName());
     }
     if (!pControl->SetSound(aSound)) {
@@ -428,7 +428,7 @@ void pongAmbiencePlayer::OnGameWon(bool isMatch) {
 
 /** pongAmbiencePlayer::OnClosePoint @ 0x821B97F0 | size: 0x1E8 — the ball has hardly missed the table. */
 void pongAmbiencePlayer::OnClosePoint(int32_t winner) {
-    const int32_t level = GetIntensityMgr().GetGameLevel();
+    const int32_t level = GetIntensityMgr()->GetGameLevel();
     const bool isAtHome = IsHomeLevel(winner);
     const bool isOpponentAtHome = IsHomeLevel(GetOther(winner));
     if (isAtHome || NextRandomFraction() > (isOpponentAtHome ? 0.4f : 0.2f)) {
@@ -477,7 +477,7 @@ void pongAmbiencePlayer::EndCheering() {
 void pongAmbiencePlayer::Cheer() {
     constexpr int32_t kReactions[] = {kApplauseSmall, kApplauseMedium, kApplauseLarge, kCheerSmall, kCheerMedium};
 
-    const int32_t level = GetIntensityMgr().GetPointLevel();
+    const int32_t level = GetIntensityMgr()->GetPointLevel();
     if (m_isDeepRally) {
         React(kCheerLarge, 4, kDefaultDelay);
     } else if (level >= 0 && level <= 4) {
@@ -512,7 +512,7 @@ void pongAmbiencePlayer::OnPointScored() {
     if (timeSinceBigCheer >= 0.0f && timeSinceBigCheer <= kLongestTime) {
         m_isPointAfterBigCheer = true;
     }
-    m_unk08 = GetIntensityMgr().m_lastDeepRally;
+    m_unk08 = GetIntensityMgr()->m_lastDeepRally;
 }
 
 /** pongAmbiencePlayer::OnServeFault @ 0x821B9D00 | size: 0x110 */
@@ -531,7 +531,7 @@ void pongAmbiencePlayer::OnServiceAce(int32_t winner) {
     } else if (IsFavourite(GetOther(winner))) {
         React(kCheerBeerDrunk, 2, kDefaultDelay);
     } else {
-        React(GetIntensityMgr().m_isGameOver ? kCheerSmall : kMildAweClap, 2, kDefaultDelay);
+        React(GetIntensityMgr()->m_isGameOver ? kCheerSmall : kMildAweClap, 2, kDefaultDelay);
     }
 }
 
@@ -557,7 +557,7 @@ void pongAmbiencePlayer::OnLungeMissed(int32_t loser, bool isFar) {
             Cheer();
             return;
         }
-        const int32_t level = GetIntensityMgr().GetPointLevel();
+        const int32_t level = GetIntensityMgr()->GetPointLevel();
         reaction = level < 2 ? kMixedSmall : level < 4 ? kMixedMedium : kMixedLarge;
     }
     React(reaction, 4, kDefaultDelay);
@@ -568,7 +568,7 @@ void pongAmbiencePlayer::OnLungeHit(int32_t player, bool isFar) {
     if (isFar) {
         React(NextRandomFraction() > 0.5f ? kApplauseMedium : kCheerMedium, 2, kDefaultDelay);
     } else {
-        React(GetIntensityMgr().GetGameLevel() < 2 ? kCheerSmall : kCheerMedium, 2, kDefaultDelay);
+        React(GetIntensityMgr()->GetGameLevel() < 2 ? kCheerSmall : kCheerMedium, 2, kDefaultDelay);
     }
 }
 
@@ -579,7 +579,7 @@ void pongAmbiencePlayer::OnWinningShot(int32_t loser) {
     } else if (NextRandomFraction() > 0.5f) {
         Cheer();
     } else {
-        const int32_t level = GetIntensityMgr().GetPointLevel();
+        const int32_t level = GetIntensityMgr()->GetPointLevel();
         React(level < 2 ? kMixedSmall : level < 4 ? kMixedMedium : kMixedLarge, 4, kDefaultDelay);
     }
 }
@@ -603,7 +603,7 @@ void pongAmbiencePlayer::OnTableEdge() {
 
 /** pongAmbiencePlayer::OnTableEdgeMissed @ 0x821BA6C0 | size: 0x148 */
 void pongAmbiencePlayer::OnTableEdgeMissed(int32_t loser) {
-    const int32_t level = GetIntensityMgr().GetGameLevel();
+    const int32_t level = GetIntensityMgr()->GetGameLevel();
     if (NextRandomFraction() <= 0.5f && m_hasTouchedTableEdge) {
         React(level < 2 ? kSubdued : level < 4 ? kSympathy : kShocked, 4, kDefaultDelay);
     } else {
@@ -617,7 +617,7 @@ void pongAmbiencePlayer::OnTableEdgeReturned(int32_t player) {
     constexpr float kAlways = 50.0f;  // @ 0x8202D340  meant as a percentage?
 
     if (!m_hasTouchedTableEdge) {
-        if (NextRandomFraction() <= (GetIntensityMgr().m_isGameOver ? kAlways : 0.25f)) {
+        if (NextRandomFraction() <= (GetIntensityMgr()->m_isGameOver ? kAlways : 0.25f)) {
             React(kMildAweClap, 1, kDefaultDelay);
         } else if (NextRandomFraction() <= 0.5f) {
             React(kSlug, 1, kDefaultDelay);
@@ -628,7 +628,7 @@ void pongAmbiencePlayer::OnTableEdgeReturned(int32_t player) {
 
 /** pongAmbiencePlayer::OnFocusShot @ 0x821BA980 | size: 0x198 */
 void pongAmbiencePlayer::OnFocusShot(int32_t player, bool isLanded) {
-    if (NextRandomFraction() > (GetIntensityMgr().m_isGameOver ? 0.75f : 0.25f)) {
+    if (NextRandomFraction() > (GetIntensityMgr()->m_isGameOver ? 0.75f : 0.25f)) {
         React(kSlug, 1, kDefaultDelay);
     } else if (isLanded) {
         React(NextRandomFraction() > 0.5f ? kCheerMedium : kMildAwe, 3, kDefaultDelay);
@@ -639,7 +639,7 @@ void pongAmbiencePlayer::OnFocusShot(int32_t player, bool isLanded) {
 
 /** pongAmbiencePlayer::OnSoftShot @ 0x821BAB18 | size: 0x220 */
 void pongAmbiencePlayer::OnSoftShot(int32_t player, bool isLanded) {
-    if (NextRandomFraction() > (GetIntensityMgr().m_isGameOver ? 0.75f : 0.5f)) {
+    if (NextRandomFraction() > (GetIntensityMgr()->m_isGameOver ? 0.75f : 0.5f)) {
         React(kSlug, 1, kDefaultDelay);
     } else if (isLanded) {
         React(NextRandomFraction() > 0.5f ? kMildAweClap : kMildAwe, 3, kDefaultDelay);
@@ -684,11 +684,11 @@ void pongAmbiencePlayer::Applaud() {
 
 /** The probability of a chant, which rises towards the end of the match. */
 static float GetEmoteChantProbability() {
-    const float progress = GetIntensityMgr().GetMatchProgress();
+    const float progress = GetIntensityMgr()->GetMatchProgress();
     if (progress <= 0.2f) {
         return 0.05f;
     }
-    const bool unk = GetIntensityMgr().m_isGameOver;
+    const bool unk = GetIntensityMgr()->m_isGameOver;
     if (progress <= 0.4f) {
         return unk ? 0.2f : 0.1f;
     }
@@ -818,7 +818,7 @@ void pongAmbiencePlayer::Update() {
             }
         } else {
             m_idleTime = tuning.m_idleNoiseDelay *
-                         (LimitToUnit(GetIntensityMgr().m_deepFocus) > 0.0f ? kFocusIdleFactor : 1.0f);
+                         (LimitToUnit(GetIntensityMgr()->m_deepFocus) > 0.0f ? kFocusIdleFactor : 1.0f);
             m_priority = 0;
             StopMovements();
         }
@@ -833,7 +833,7 @@ void pongAmbiencePlayer::Update() {
             m_reaction == kCheerLarge || m_reaction == kCheerMedium) {
             m_bigCheerTime = GetMatchTime();
         }
-    } else if (GetIntensityMgr().m_isPointRunning && !pShell->m_unk1ED && !pShell->m_unk1EE) {
+    } else if (GetIntensityMgr()->m_isPointRunning && !pShell->m_unk1ED && !pShell->m_unk1EE) {
         m_idleTime -= g_audRealFrameTime;
         if (m_idleTime < 0.0f) {
             React(kSlug, 1, 0.0f);

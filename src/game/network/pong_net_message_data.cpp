@@ -60,6 +60,34 @@ netBallHitData::netBallHitData() {
     m_flags = 0;
 }
 
+/** netBallHitData::operator= @ 0x821E6470 | size: 0xFC (was util_6470) */
+netBallHitData& netBallHitData::operator=(const netBallHitData& other) {
+    m_vec00[0] = other.m_vec00[0];
+    m_vec00[1] = other.m_vec00[1];
+    m_vec00[2] = other.m_vec00[2];
+    std::memcpy(m_vec10, other.m_vec10, sizeof(m_vec10));
+    m_unk20 = other.m_unk20;
+    std::memcpy(m_vec30, other.m_vec30, sizeof(m_vec30));
+    std::memcpy(m_vec40, other.m_vec40, sizeof(m_vec40));
+    std::memcpy(m_vec50, other.m_vec50, sizeof(m_vec50));
+    std::memcpy(m_vec60, other.m_vec60, sizeof(m_vec60));
+    m_unk70 = other.m_unk70;
+    m_unk74 = other.m_unk74;
+    m_unk78 = other.m_unk78;
+    m_unk7C = other.m_unk7C;
+    m_unk80 = other.m_unk80;
+    m_unk84 = other.m_unk84;
+    m_unk88 = other.m_unk88;
+    m_unk8C = other.m_unk8C;
+    std::memcpy(m_vec90, other.m_vec90, sizeof(m_vec90));
+    std::memcpy(m_vecA0, other.m_vecA0, sizeof(m_vecA0));
+    m_unkB0 = other.m_unkB0;
+    m_unkB2 = other.m_unkB2;
+    m_unkB4 = other.m_unkB4;
+    m_flags = other.m_flags;
+    return *this;
+}
+
 const char* const kHitZoneNames[19] = {                  // @ 0x825C7620
     "Push", "FH", "FH_Lunge", "FH_LungeFar", "FH_Slam", "FH_Scoop", "FH_OTT", "FH_SOT",
     "FH_JIT", "BH", "BH_Lunge", "BH_LungeFar", "BH_Slam", "BH_Scoop", "BH_OTT", "BH_SOT",
@@ -112,9 +140,6 @@ void netBallHitData::Print() const {
 
 /**
  * netPlayerHitRecord::SetHit @ 0x82287040 | size: 0x88
- *
- * The assignment is a separate function in the original (0x821E6470). It copies
- * every field but not the padding, and only three components of m_vec00.
  */
 void netPlayerHitRecord::SetHit(const netBallHitData& hit) {
     if (m_isLockingEnabled) {

@@ -10,6 +10,7 @@
 #include "pong_ball_internal.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 
@@ -24,7 +25,6 @@ extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of p
 
 extern "C" int io_Input_poll_9D68(void* pMatch);                                    // @ 0x821C9D68
 extern void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType, int isReference);  // @ 0x82430978 (was rlEvent_Init)
-extern void  util_6470(void* to, const void* from);                                  // @ 0x821E6470
 extern void  game_3860(void* gameState, int unused, const char* caller);             // @ 0x821D3860  clears the prediction
 extern int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                   // @ 0x821D8990
 extern int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first);    // @ 0x821D8A30
@@ -337,7 +337,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     const bool usesGivenTime = (io_Input_poll_9D68(g_pGameData) & 0xFF) != 0
                             || FieldAt<uint32_t>(g_replayStateData, 4) != 0;
     const float pace = hit->m_gamePace;
-    util_6470(CorrectedPath()->m_hit + 0x10, &hit->m_quality);
+    *reinterpret_cast<netBallHitData*>(CorrectedPath()->m_hit + 0x10) = hit->SentData();
     pongBallInstance* const ball = CastBall();
     if (!(Dot(*spin, *spin) < 1e6f))
         nop_8240E6D0("ballPredict::ProcessHit() - postHitAngVel is bad");

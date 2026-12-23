@@ -350,6 +350,15 @@ uint32_t XUserReadStats(uint32_t title, uint32_t xuidCount, const uint64_t* xuid
     return SendRequest(kReadStats, overlapped, &arguments, sizeof(arguments));
 }
 
+/** XUserAwardGamerPicture @ 0x8257B3E0 | size: 0x18 */
+uint32_t XUserAwardGamerPicture(uint32_t user, uint32_t picture, uint32_t reserved, XOVERLAPPED* overlapped)
+{
+    enum { kSmallPicture = 0x20000, kLargePicture = 0x10000 };
+
+    (void)reserved;
+    return XamWriteGamerTile(user, 0, picture | kSmallPicture, picture | kLargePicture, 1, overlapped);
+}
+
 /** XUserGetXUID @ 0x8257B480 | size: 0x50 */
 uint32_t XUserGetXUID(uint32_t user, uint64_t* xuid)
 {

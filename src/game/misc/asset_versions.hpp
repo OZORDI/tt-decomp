@@ -67,3 +67,12 @@ struct assetVersionsCharSpecific : xmlDataNode {
     void RegisterFields() override;  // [21] @ 0x822282D0
     const char* GetTypeName() const override;  // [22] @ 0x82228410
 };
+
+/** The versions of the characters, filled when the versions are loaded at 0x822284A8. */
+enum { kMaxCharacterVersions = 15, kCharacterVersionNameSize = 0x20 };
+extern char    g_characterVersionNames[kMaxCharacterVersions][kCharacterVersionNameSize];   // @ 0x825F35D0
+extern int32_t g_characterVersions[kMaxCharacterVersions][2];                               // @ 0x825F37B0  by level of detail
+extern int32_t g_characterVersionCount;                                                     // @ 0x82606558
+
+/** The version of the resource of a character's model. @ 0x822288C8 */
+int32_t assetVersions_GetCharacterVersion(const char* modelName, int32_t levelOfDetail);

@@ -24,9 +24,6 @@ extern "C" {
     uint8_t datBase_FindInPool(void* ptr);                           // @ 0x820F90D0
     void datBase_DestroyArrayEntries(void* array);                   // @ 0x820E3548
     void LocomotionController_DestroyAnimData(void* obj);            // @ 0x820E3D70
-    void rage_ReleaseTextureRef(void* ptr, int flags);               // @ 0x820EE988
-    void rage_ReleaseShaderGroup(void* ptr, int flags);              // @ 0x821AA680
-    void rage_ReleaseMaterial(void* ptr, int flags);                 // @ 0x8212DCE8
     void ph_CopyStringToBuffer(char* dest, const char* src,
                                 int maxLen);                         // @ 0x820F0908
     extern "C" int _stricmp(const char* s1, const char* s2);

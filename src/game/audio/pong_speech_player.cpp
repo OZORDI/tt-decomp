@@ -8,7 +8,6 @@
 #include <cstdio>
 
 #include "../match/pong_context.hpp"
-#include "../player/plyr_intensity_mgr.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -38,7 +37,7 @@ const char* GetFansName(int32_t player) {
 /** Probability of a callout in this part of the match. */
 float GetFanProbability() {
     constexpr float kSteps[4] = {0.2f, 0.4f, 0.6f, 0.8f};
-    const float progress = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->GetMatchProgress();
+    const float progress = GetIntensityMgr()->GetMatchProgress();
     int32_t step = 0;
     while (step < 4 && !(progress <= kSteps[step])) {
         ++step;

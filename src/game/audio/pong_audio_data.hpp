@@ -139,13 +139,13 @@ inline const MatchScore* GetAudioScore() {
     return static_cast<const MatchScore*>(g_pMatchData);
 }
 
+inline const plyrIntensityMgr* GetIntensityMgr() {
+    return static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+}
+
 /** The level of the current match. */
 inline const gdLevelData* GetAudioLevel() {
     return g_pLevelDataManager->GetLevel(GetAudioMatch()->m_level);
-}
-
-inline const plyrIntensityMgr& GetIntensityMgr() {
-    return *static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
 }
 
 /** The character of a player. */

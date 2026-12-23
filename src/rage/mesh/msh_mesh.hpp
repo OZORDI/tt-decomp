@@ -10,37 +10,55 @@
 
 #include "graphics/grc_vertex_buffer.hpp"
 #include "rage/const_string.hpp"
+#include "rage/mesh/msh_array.hpp"
 
-/** Array with 32-bit counts. Owns the elements unless the capacity is 0. */
-template <class T>
-struct mshArray {
-    T*      m_pElements = nullptr;    // +0x00
-    int32_t m_count = 0;              // +0x04
-    int32_t m_capacity = 0;           // +0x08
+struct mshMaterial;
+class mshSerializer;
 
-    ~mshArray() {
-        if (m_capacity != 0) {
-            delete[] m_pElements;
-        }
-    }
-    T& operator[](int index) const { return m_pElements[index]; }
+/** Three coordinates that take the place of four. */
+struct alignas(16) mshVector3 {
+    float x, y, z, unused;
 };
 
-/** Triangles, or a strip. 20 bytes. [vector destructor @ 0x8212DCE8] */
+/** 20 bytes. [vector destructor @ 0x8212DCE8] */
 struct mshPrimitive {
-    enum Type { kTriangles = 2 };    // everything else is a strip
+    /** The names of the types in a text file are the same without the 'k'. */
+    enum Type {
+        kPoints,
+        kLines,
+        kTriangles,
+        kTriStrip,
+        kTriStrip2,    // the first triangle of the strip is turned over
+        kQuads,
+        kPolygon,
+    };
 
     int32_t           m_type;        // +0x00
-    int32_t           m_unk04;       // +0x04
+    int32_t           m_priority;    // +0x04
     mshArray<int32_t> m_indices;     // +0x08
+
+    void Serialize(mshSerializer& s);    // @ 0x82133DC0
+
+    /**
+     * Adds the triangles of this primitive to `triangles`, whose type and priority it sets. Quads are divided at the
+     * corner next to `minimum`. Points and lines have no triangles: the result is false.
+     */
+    bool Triangulate(const mshMaterial& material, mshPrimitive& triangles, const float* pMinimum) const;    // @ 0x82133778
+    /** Makes a copy without the triangles that have no area. The copy is empty if nothing is left. */
+    void RemoveDegenerates(const mshMaterial& material, mshPrimitive& result) const;    // @ 0x82133188
+    /** Adds strips made of these triangles to `strips`. Does nothing with other types. */
+    bool MakeStrips(const mshMaterial& material, mshArray<mshPrimitive>& strips) const;    // @ 0x82133A28
 };
 
-/** 8 bytes. [vector destructor @ 0x821AA680] */
+/** Two texts. The loader does not fill any. 8 bytes. [vector destructor @ 0x821AA680] */
 struct mshUnk10 {
-    void* m_pUnk00;    // +0x00
-    void* m_pUnk04;    // +0x04
+    char* m_pUnk00 = nullptr;    // +0x00
+    char* m_pUnk04 = nullptr;    // +0x04
 
+    mshUnk10() = default;
+    mshUnk10(const mshUnk10&) = delete;
     ~mshUnk10();
+    mshUnk10& operator=(const mshUnk10& other);
 };
 
 /** More data for each vertex. 16 bytes. [vector destructor @ 0x820EE988] */
@@ -48,26 +66,50 @@ struct mshChannel {
     /** The channel for which the vertices must be stored as a shader writes them. */
     enum { kMemExport = 9 };
 
-    int32_t  m_id;       // +0x00
-    void*    m_pData;    // +0x04
-    int32_t  m_count;    // +0x08
-    int32_t  m_stride;   // +0x0C  words from one vertex to the next
+    int32_t   m_id = 0;             // +0x00
+    uint32_t* m_pData = nullptr;    // +0x04  numbers of either kind
+    int32_t   m_count = 0;          // +0x08  of vertices
+    int32_t   m_fieldCount = 0;     // +0x0C  words for each vertex
 
+    mshChannel() = default;
+    mshChannel(const mshChannel&) = delete;
     ~mshChannel();
+    mshChannel& operator=(const mshChannel& other);    // @ 0x8212B690
+
+    void SetVertexCount(int count);      // @ 0x82130048
+    void Serialize(mshSerializer& s);    // @ 0x82130DF0
+
+    uint32_t& At(int vertex, int field) const { return m_pData[m_fieldCount * vertex + field]; }
 };
 
 /** The part of a mesh with one material. 64 bytes. [vector destructor @ 0x820EEA18] */
 struct mshMaterial {
-    ConstString             m_name;            // +0x00  number of the shader, with or without a '#' in front
-    mshArray<mshPrimitive>  m_primitives;      // +0x04
-    mshArray<mshUnk10>      m_unk10;           // +0x10
-    mshArray<mshChannel>    m_channels;        // +0x1C
-    mshArray<grcMeshVertex> m_vertices;        // +0x28
-    uint32_t                m_unk34;           // +0x34
-    int32_t                 m_texCoordCount;   // +0x38
-    int32_t                 m_tangentCount;    // +0x3C
+    ConstString             m_name;                 // +0x00  number of the shader, with or without a '#' in front
+    mshArray<mshPrimitive>  m_primitives;           // +0x04
+    mshArray<mshUnk10>      m_unk10;                // +0x10
+    mshArray<mshChannel>    m_channels;             // +0x1C
+    mshArray<grcMeshVertex> m_vertices;             // +0x28
+    int32_t                 m_priority = 32;        // +0x34
+    int32_t                 m_texCoordCount = 0;    // +0x38
+    int32_t                 m_tangentCount = 0;     // +0x3C
 
+    mshMaterial() = default;
     ~mshMaterial();    // @ 0x820EEA70  the arrays, then the name
+    mshMaterial& operator=(const mshMaterial& other);    // @ 0x8212B830
+
+    void Serialize(mshSerializer& s);    // @ 0x82130EF8
+
+    /** Returns the index of the new vertex. The last two parameters are not used. @ 0x821310C8 */
+    int AddVertex(const float* pPosition, const grcMeshBinding& binding, const float* pNormal, const float* pColor,
+                  int texCoordCount, const float (*pTexCoords)[2], int tangentCount, const void* pTangents);
+
+    /** Adds the vertices and primitives of another material. False if that is not possible. @ 0x82130518 */
+    bool Merge(const mshMaterial& other);
+    /** Rounds the vertices, keeps one of those that are equal and returns how many it removed. @ 0x82131838 */
+    int  MergeSameVertices();
+    bool Triangulate();          // @ 0x82130130  False if there are primitives without triangles
+    void RemoveDegenerates();    // @ 0x821303C0  Removes the triangles without area
+    bool MakeStrips();           // @ 0x821302F0  Makes strips of triangles
 
     /** Index of a channel, -1 if there is none. */
     int FindChannel(int id) const {
@@ -90,21 +132,27 @@ struct mshBounds {
 /** 160 bytes. */
 struct alignas(16) mshMesh {
     mshArray<mshMaterial> m_materials;    // +0x00
-    mshArray<grcVector4>  m_offsets;      // +0x0C  one for each bone
+    mshArray<mshVector3>  m_offsets;      // +0x0C  one for each bone
     grcVector4            m_sphere;       // +0x20
     grcVector4            m_boxMatrix[4]; // +0x30
     grcVector4            m_boxSize;      // +0x70
     bool                  m_bSkinned;     // +0x80
-    uint32_t              m_unk84[4];     // +0x84
+    int32_t               m_unk84[4];     // +0x84
 
     mshMesh();     // @ 0x8212B968
     ~mshMesh();    // @ 0x820F12E0, together with operator delete
 
-    /** Puts materials that are the same together. TODO: not written @ 0x8212BA08 */
+    /** Reads the mesh from a file, or writes it. @ 0x8212C558 */
+    void Serialize(mshSerializer& s);
+
+    /** Turns the primitives into triangles without copies of vertices and without empty triangles. @ 0x8212BE20 */
+    void CleanUp();
+
+    /** Puts materials with the same name together. @ 0x8212BA08 */
     void MergeSameMaterials();
 };
 
-/** Reads name.mesh. TODO: not written @ 0x820F2028 */
+/** Reads name.mesh. False if there is no such file. @ 0x820F2028 */
 bool mshLoadMesh(const char* pName, mshMesh& mesh);
 
 #if defined(__powerpc__)

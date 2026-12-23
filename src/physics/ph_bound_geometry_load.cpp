@@ -343,24 +343,6 @@ bool phBoundGeometry_LoadVersion(void* self, void* tokenizer, int version) {
     return true;
 }
 
-/** The tokenizer constructor @ 0x820C2DF0 | size: 0x18 */
-void phTokenizer_Construct(phTokenizerStorage* tokenizer) {
-    tokenizer->m_indentDepth = 0;
-    tokenizer->m_pVtable = 0x8202777C;
-}
-
-/** phTokenizer_Init @ 0x822E5278 | size: 0x34. Starts at line 1 of `stream`. */
-void phTokenizer_Init(phTokenizerStorage* tokenizer, const char* fileName, void* stream) {
-    tokenizer->m_pFileName = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(fileName));
-    tokenizer->m_lineNumber = 1;
-    tokenizer->m_pStream = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(stream));
-    tokenizer->m_currentChar = ' ';
-    tokenizer->m_lineState = 2;
-    tokenizer->m_pushbackCount = 0;
-    tokenizer->m_pushback[0] = '\0';
-    tokenizer->m_pDelimiters = 0;
-}
-
 /**
  * phBoundGeometry_LoadAscii @ 0x82292110 | size: 0xD98
  *
@@ -369,13 +351,12 @@ void phTokenizer_Init(phTokenizerStorage* tokenizer, const char* fileName, void*
  */
 bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale) {
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
-    phTokenizerStorage tokenizer;
-    phTokenizer_Construct(&tokenizer);
+    rage::fiAsciiTokenizer tokenizer;
     fiStreamBuf* stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "bnd", 0, 1));
     if (stream == nullptr) {
         return false;
     }
-    phTokenizer_Init(&tokenizer, name, stream);
+    tokenizer.Start(name, stream);
     char version[32];
     phTokenizer_SkipToken(&tokenizer, "version:");
     phTokenizer_GetToken(&tokenizer, version, 30);

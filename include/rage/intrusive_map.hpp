@@ -16,9 +16,10 @@
  *   peers by address         823EA408, 823EB138, 823EA768, 823EA7C8, 823EA980, 823EA9B8,
  *                            823EB610, 823EB678, 823EB700
  *   members by gamer id      823EC5D8, 823EC930, 823ECE28, 823EA250, 823ECE88, 8236C838,
- *                            823ECEC0, 823ECF28, 823ECFB0; other copies of Remove and Clear
- *                            @ 8236C340 and 824160B8
- *   gamers of an rlSession   8236C900, 8236CBE0, 8236C8A0, 8236D0B8, 8236D1B8, 8236D1F0,
+ *                            823ECEC0, 823ECF28, 823ECFB0
+ *   local talkers by id      8236BFF8, 8236C340, 824160B8, 823EA250, -, 8236C838, 823ECEC0,
+ *                            823ECF28, 823ECFB0 (the ones they share are those of the members)
+ *   other talkers by XUID    8236C900, 8236CBE0, 8236C8A0, 8236D0B8, 8236D1B8, 8236D1F0,
  *                            8236D258, 8236D2C0, 8236D348
  */
 #pragma once

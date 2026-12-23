@@ -116,7 +116,7 @@ void pongAudioEffectManager::SetVoiceEffect() {
 /** pongAudioEffectManager::Update @ 0x821B7A28 | size: 0x42C — closes the filters while there is focus. */
 void pongAudioEffectManager::Update() {
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    const float focus = LimitToUnit(GetIntensityMgr().m_deepFocus);
+    const float focus = LimitToUnit(GetIntensityMgr()->m_deepFocus);
     const bool isEnabled = IsEnabled();
 
     if (focus == 0.0f) {
