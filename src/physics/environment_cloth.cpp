@@ -16,7 +16,6 @@
 
 namespace rage {
 void phVerletCloth_Place(phVerletCloth* cloth, const grcResourceMap* map);   // @ 0x8233EDD0
-void* phInst_Construct(void* object);                                        // @ 0x822C8F70
 void phArchetypePointer_ResourceConstruct(uint32_t* pointer);                // @ 0x823D8498
 }
 void phBoundRef_Construct(void* reference);                                  // @ 0x823D8108
@@ -29,7 +28,6 @@ namespace {
 
 constexpr uint32_t kEnvironmentClothVtable = 0x82071C34;
 constexpr uint32_t kControllerVtable       = 0x82071C40;
-constexpr uint32_t kInstanceVtable         = 0x82071BAC;
 constexpr uint32_t kBehaviorVtable         = 0x82079010;
 
 /** Moves a pointer in the resource that is being loaded. Anywhere else it becomes null. */
@@ -80,13 +78,14 @@ void clothControllerPointer_Place(uint32_t* pointer) {
     }
 }
 
+phClothVerletInst::phClothVerletInst(const rage::ResourceMap& /*map*/) {
+    snListNode_Init(&m_pUnk50);
+}
+
 /** @ 0x823D8358 | size: 0x140 (was ke_8358) */
 void clothInstancePointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
-        uint32_t* const instance = phGuestPtr<uint32_t>(*pointer);
-        rage::phInst_Construct(instance);
-        instance[0] = kInstanceVtable;
-        snListNode_Init(&instance[0x50 / 4]);
+        new (phGuestPtr(*pointer)) phClothVerletInst(*grcResourceMap::GetCurrent());
     }
 }
 

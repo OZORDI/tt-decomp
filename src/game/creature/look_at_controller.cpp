@@ -75,7 +75,7 @@ const MatchPlayer* GetPlayer(uint32_t playerIndex) {
 }
 
 const phMat44& GetBallMatrix() {
-    return *reinterpret_cast<const phMat44*>((*g_gameBallStatePtr)->m_matrix);
+    return (*g_gameBallStatePtr)->m_matrix;
 }
 
 const phMat44& GetHeadMatrix(const MatchPlayer* player) {

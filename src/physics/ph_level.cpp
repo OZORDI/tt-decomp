@@ -79,7 +79,7 @@ void SetState(phLevelNew* level, uint32_t levelIndex, uint32_t state) {
 uint32_t Add(phLevelNew* level, phInst* instance, uint32_t state) {
     const uint16_t levelIndex = phGuestPtr<const uint16_t>(level->m_pFreeIndices)[level->m_instanceCount];
     level->m_instanceCount++;
-    FieldAt<uint16_t>(instance, 0x08) = levelIndex;
+    instance->m_levelIndex = levelIndex;
     level->Entry(levelIndex)->m_pInstance = AddressOf(instance);
     SetState(level, levelIndex, state);
 
@@ -269,7 +269,7 @@ uint32_t phLevelNew::AddInactive(phInst* instance) {
 
 /** phLevelNew::Remove (phLevelNew_vfn_9) @ 0x822C5898 | size: 0x14 */
 void phLevelNew::Remove(phInst* instance) {
-    RemoveAt(FieldAt<uint16_t>(instance, 0x08));
+    RemoveAt(instance->m_levelIndex);
 }
 
 /** phLevelNew::RemoveAt (phLevelNew_vfn_8) @ 0x822C58B0 | size: 0xE4 */
@@ -289,7 +289,7 @@ void phLevelNew::RemoveAt(uint32_t levelIndex) {
     phInst* instance = phGuestPtr<phInst>(Entry(levelIndex)->m_pInstance);
     RemoveFromTree(static_cast<uint16_t>(levelIndex), phLevel_GetBound(instance)->m_radiusAboutCentroid);
     SetState(this, levelIndex, PH_LEVEL_UNUSED);
-    FieldAt<uint16_t>(instance, 0x08) = kNoLevelIndex;
+    instance->m_levelIndex = kNoLevelIndex;
     m_instanceCount--;
     phGuestPtr<uint16_t>(m_pFreeIndices)[m_instanceCount] = static_cast<uint16_t>(levelIndex);
 }
@@ -311,7 +311,7 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
             nop_8240E6D0("Object %d is out of the bounds of the physics level!", levelIndex);
             RemoveFromTree(static_cast<uint16_t>(levelIndex), radius);
             entry->m_location |= kOutsideTree;
-            phGuestVCall<17>(instance);
+            instance->OnLeftLevel();
         }
         return;
     }

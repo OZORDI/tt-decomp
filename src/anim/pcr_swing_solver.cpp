@@ -550,8 +550,7 @@ void TableBox_Update(const vec3* position) {
 
     const float halfLength = TableDims()->m_extentZ * 0.5f;
     const void* net = *g_gameBallStatePtr;
-    const float netHeight = net
-        ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(net, 0x04), 0x0C), 0x08) : 0.0f;
+    const float netHeight = net ? rage::phInst_GetBound(net)->m_radiusAboutCentroid : 0.0f;
 
     constexpr float kHalfWidth = 1.15f;     // @ 0x82079E5C
     const float height = netHeight + 0.8f;  // @ 0x8202D13C

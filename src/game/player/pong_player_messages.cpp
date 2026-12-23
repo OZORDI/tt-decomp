@@ -81,7 +81,8 @@ void SetVisible(pongPlayer* player, bool isVisible) {
 /** Puts the body to where its physics instance is. */
 void PlaceAtInstance(pongPlayer* player) {
     pongCreature* const creature = reinterpret_cast<pongCreature*>(player->m_pOpponent);
-    pongCreature_RequestTeleport(creature, "pongPlayer::Process", &FieldAt<float>(player->m_pOpponent->m_pPhysicsBody, 0x10), true,
+    pongCreature_RequestTeleport(creature, "pongPlayer::Process",
+                                     &static_cast<const rage::phInst*>(player->m_pOpponent->m_pPhysicsBody)->m_matrix.row[0].x, true,
                                  true, false);
 }
 

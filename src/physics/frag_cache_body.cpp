@@ -59,7 +59,6 @@ const phVec4 kUnitX = {1.0f, 0.0f, 0.0f, 0.0f};
 const phVec4 kUnitY = {0.0f, 1.0f, 0.0f, 0.0f};
 const phVec4 kUnitZ = {0.0f, 0.0f, 1.0f, 0.0f};
 
-const int kInstUnkSlot45 = 45;  // unknown; there is only a body if it returns -1
 
 struct TurnAxes {
     bool x, y, z;
@@ -282,7 +281,7 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
     state.m_pBody = AddressOf(body);
     body->m_pLinks[0] = AddressOf(root);
     body->m_linkCount = 1;
-    body->m_gravityFactor = phGuestVCall<12, float>(phGuestPtr(m_entry->Inst()->m_pArchetype));
+    body->m_gravityFactor = m_entry->Inst()->Archetype()->GetGravityFactor();
 
     void* memory = rage_Alloc(sizeof(phArticulatedCollider));
     phArticulatedCollider* collider = memory != nullptr ? new (memory) phArticulatedCollider : nullptr;
@@ -293,7 +292,7 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
         collider->ResetFromInstance();
     }
     const float mass = fragType_GetPristineMass(m_type);
-    collider->SetMass(mass, phGuestPtr<const phVec4>(phGuestVCall<9, uint32_t>(&m_entry->m_archetype)));
+    collider->SetMass(mass, reinterpret_cast<const phVec4*>(m_entry->m_archetype.GetAngInertia()));
 
     if (m_from != nullptr) {
         // The origin goes to the root child, which can have moved.
@@ -535,7 +534,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
         return;
     }
     const fragTypeLayout* type = GetType(Inst());
-    if (phGuestVCall<kInstUnkSlot45, int32_t>(phGuestPtr(m_pInst)) != -1) {
+    if (Inst()->vfn_45() != -1) {
         return;
     }
     BodyBuilder builder(this, type, from);

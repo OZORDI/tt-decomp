@@ -4,6 +4,7 @@
  */
 
 #include "pong_creature.hpp"
+#include "pong_creature_inst.hpp"
 
 #include "anim/pcr_face_anim_blender.hpp"
 #include "game/data/player_slots.hpp"
@@ -45,7 +46,7 @@ void game_56B0(void* creaturePtr) {
     if (!creature->m_type->m_unk18)
         return;
     pongCreatureInst* const instance = creature->m_instance;
-    CallVirtual<void>(instance, 41, 1);
+    instance->Add(true);
     rage::phArchetype* const archetype = rage::phInst_GetArchetype(instance);
     archetype->m_typeFlags    = 8;
     archetype->m_includeFlags = 0xFFFFFFFF;
@@ -54,5 +55,5 @@ void game_56B0(void* creaturePtr) {
     const float previousRadius = bound->m_radiusAboutCentroid;
     void* const composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     static_cast<phBoundLayout*>(composite)->m_radiusAboutCentroid = kRadiusForEmotes;
-    rage::phLevel_Current()->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
+    rage::phLevel_Current()->UpdateRadius(instance->m_levelIndex, previousRadius);
 }

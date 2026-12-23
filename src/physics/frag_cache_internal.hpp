@@ -45,7 +45,7 @@ inline const fragTuning* Tuning() {
     return static_cast<const fragTuning*>(g_pFragTuning);
 }
 
-inline const fragTypeLayout* GetType(const fragInstLayout* inst) {
+inline const fragTypeLayout* GetType(const fragInst* inst) {
     const uint32_t type =
         inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStubLayout>(inst->m_pTypeStub)->m_pType : inst->m_pType;
     return phGuestPtr<const fragTypeLayout>(type);
@@ -64,8 +64,8 @@ inline bool IsGroupMissing(const fragState* state, int group) {
 }
 
 /** Bound of the archetype, a phBoundComposite. */
-inline phBoundCompositeLayout* GetBound(const fragInstLayout* inst) {
-    return static_cast<phBoundCompositeLayout*>(phInst_GetBound(inst));
+inline phBoundCompositeLayout* GetBound(const fragInst* inst) {
+    return static_cast<phBoundCompositeLayout*>(static_cast<const phInst*>(inst)->Bound());
 }
 
 inline void ReleaseBound(uint32_t* bound) {

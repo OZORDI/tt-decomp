@@ -23,9 +23,6 @@ extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
-void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                       int isReference);                          // @ 0x82430978  __RTDynamicCast
-void  phInst_SetArchetype(void* instance, void* archetype);   // @ 0x822C9030
 void  phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices);  // @ 0x8228DF50
 struct AnimSkeleton;
 struct AnimSkeletonData;
@@ -43,8 +40,6 @@ const uint8_t  kCapsule = 1;  // phBoundLayout::m_type
 
 // Virtual functions
 const int kBoundClone = 35;         // of phBound
-const int kInstPoseWasSet = 47;     // of fragInst @ 0x8211FAC8
-const int kInstGetSkeleton = 53;    // of fragInst @ 0x821214E0
 
 BitSetLayout* CreateBitSet() {
     BitSetLayout* set = phGuestPtr<BitSetLayout>(phHeap_Allocate(sizeof(BitSetLayout)));
@@ -147,7 +142,7 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
         AnimSkeleton_CalcLocalMatrices(skeleton);
     } else if (pose != nullptr) {
         memcpy(phGuestPtr(skeleton->m_pBoneMatrices), phGuestPtr(pose->m_pBoneMatrices), matricesSize);
-        phGuestVCall<kInstPoseWasSet>(phGuestPtr(m_pInst));
+        Inst()->PlaceParts();
     } else {
         if (ManagerUnkFlag()) {
             for (int i = 0; i < skeleton->BoneCount(); i++) {
@@ -161,15 +156,15 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
 
 /** fragCacheEntry::InitArchetype @ 0x82128350 (was ph_8350) | size: 0x390 */
 void fragCacheEntry::InitArchetype(uint16_t group) {
-    fragInstLayout* inst = Inst();
+    fragInst* inst = Inst();
     const fragTypeLayout* type = GetType(inst);
     float oldRadius = 0.0f;
     if (inst->m_levelIndex != kNotInLevel) {
-        oldRadius = phInst_GetBound(inst)
+        oldRadius = static_cast<const phInst*>(inst)->Bound()
                         ->m_radiusAboutCentroid;
     }
 
-    phInst_SetArchetype(inst, &m_archetype);
+    inst->SetArchetype(&m_archetype);
     m_archetype.SetBound(phGuestPtr(m_pBound));
     const phArchetype* typeArchetype = phGuestPtr<const phArchetype>(type->m_pArchetype);
     m_archetype.m_typeFlags = typeArchetype->m_typeFlags;
@@ -246,7 +241,7 @@ void fragCacheEntry::CreateRope() {
     void* memory = phGuestPtr(phHeap_Allocate(sizeof(phRopeLayout)));
     phRopeLayout* rope = memory != nullptr ? phRopeLayout::Construct(memory) : nullptr;
     m_state.m_pRope = AddressOf(rope);
-    rope->Init(phGuestPtr(m_pInst), m_state.m_pMatrices, m_state.m_pLastMatrices, 0.4f);
+    rope->Init(phGuestPtr<phInst>(m_pInst), m_state.m_pMatrices, m_state.m_pLastMatrices, 0.4f);
 }
 
 // ── Events ──────────────────────────────────────────────────────────────────
@@ -275,10 +270,10 @@ void fragCacheEntry::CreateEventPlayers() {
         phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i] = AddressOf(player);
 
         uint32_t matrix = AddressOf(&Inst()->m_matrix);
-        const uint32_t skeleton = phGuestVCall<kInstGetSkeleton, uint32_t>(phGuestPtr(m_pInst));
-        if (skeleton != 0) {
+        const fragSkeletonLayout* skeleton = Inst()->GetSkeleton();
+        if (skeleton != nullptr) {
             const int16_t bone = static_cast<int16_t>(GetChild(type, i)->m_boneIndex);
-            matrix = phGuestPtr<const fragSkeletonLayout>(skeleton)->m_pBoneMatrices + bone * sizeof(phMat44);
+            matrix = skeleton->m_pBoneMatrices + bone * sizeof(phMat44);
         }
         evtPlayer_CopyParameters(player, reinterpret_cast<const phAnyArrayLayout*>(g_continuousEventParameters));
         phAny_SetMatrix(evtPlayer_GetParameter(player, g_matrixEventParameter), &matrix);
@@ -363,7 +358,7 @@ uint32_t fragPackEulers(const float* eulers) {
 }
 
 /** fragCacheEntry::SetUser @ 0x8212A700 (was ph_A700) | size: 0x108 */
-void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInstLayout* inst,
+void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInst* inst,
                              uint16_t group, const fragSkeletonLayout* pose, const fragState* from) {
     m_flags |= kIsRequested;
     if (inst != nullptr) {

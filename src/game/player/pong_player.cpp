@@ -101,11 +101,12 @@ void pongPlayer::UpdateReplay() {
  * pongPlayer::UpdatePhysicsAndSwingInput @ 0x820C5FB8 | size: 0x10C
  *
  * Steps the physics body and bound and the swing data, moves the bound by its
- * X/Z velocity (+0x38, +0x3C) for one frame, and publishes the body value at
- * +0x48 in the per-player score table. State code 7 lifts the court limits.
+ * X/Z velocity (+0x38, +0x3C) for one frame, and publishes the Z position of the
+ * body in the per-player score table. State code 7 lifts the court limits.
  */
 void pongPlayer::UpdatePhysicsAndSwingInput() {
-    CallVirtual(m_pPhysicsBody, 3, static_cast<void*>(static_cast<uint8_t*>(m_pPhysicsBody) + 0x10));
+    auto* const body = static_cast<rage::phInst*>(m_pPhysicsBody);
+    body->SetLastMatrix(&body->m_matrix);
     phBoundCapsule_A080_g(m_pPhysicsBound);
 
     if (pongLocomotionController* const locomotion = m_pPlayerState->m_pLocomotion)
@@ -120,7 +121,7 @@ void pongPlayer::UpdatePhysicsAndSwingInput() {
     };
     pongMover_Move(m_pPhysicsBound, &movement, clampToCourt);
 
-    g_inputScoreByPlayer[m_swingInputSlot] = FieldAt<float>(m_pPhysicsBody, 0x48);
+    g_inputScoreByPlayer[m_swingInputSlot] = body->m_matrix.row[3].z;
 }
 
 /**
