@@ -16,28 +16,34 @@ namespace rage {
 
 // ── Steps ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 //
-// The originals return whether the target was reached; no operator uses it.
+// Each returns whether the target was reached; no operator uses it.
+
+static bool IsSamePlace(const cmVec4& a, const cmVec4& b) {
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
 
 /** StepLinear @ 0x82277CD8 | size: 0x60 */
-static void StepLinear(float* pCurrent, float target, float rate, float timeStep) {
+static bool StepLinear(float* pCurrent, float target, float rate, float timeStep) {
     const float step = rate * timeStep;
     const float distance = std::fabs(*pCurrent - target);
     if (step >= distance) {
         *pCurrent = target;
-    } else {
-        *pCurrent += (target - *pCurrent) * (step / distance);
+        return true;
     }
+    *pCurrent += (target - *pCurrent) * (step / distance);
+    return *pCurrent == target;
 }
 
 /** StepLinear @ 0x82277D38 | size: 0xF0 */
-static void StepLinear(cmVec4* pCurrent, const cmVec4& target, float rate, float timeStep) {
+static bool StepLinear(cmVec4* pCurrent, const cmVec4& target, float rate, float timeStep) {
     const float step = rate * timeStep;
     const float distance = cmLength(*pCurrent - target);
     if (step >= distance) {
         *pCurrent = target;
-    } else {
-        *pCurrent = *pCurrent + (target - *pCurrent) * (step / distance);
+        return true;
     }
+    *pCurrent = *pCurrent + (target - *pCurrent) * (step / distance);
+    return IsSamePlace(*pCurrent, target);
 }
 
 // Step length that grows with distance^0.75.
@@ -46,27 +52,27 @@ static float GetPowerStep(float distance, float rate, float timeStep) {
 }
 
 /** StepPower @ 0x82277AC8 | size: 0xB0 */
-static void StepPower(float* pCurrent, float target, float rate, float timeStep) {
+static bool StepPower(float* pCurrent, float target, float rate, float timeStep) {
     const float distance = std::fabs(*pCurrent - target);
     const float step = GetPowerStep(distance, rate, timeStep);
     if (step > distance) {
         *pCurrent = target;
-    } else if (target > *pCurrent) {
-        *pCurrent += step;
-    } else {
-        *pCurrent -= step;
+        return true;
     }
+    *pCurrent += target > *pCurrent ? step : -step;
+    return *pCurrent == target;
 }
 
 /** StepPower @ 0x82277B78 | size: 0x160 */
-static void StepPower(cmVec4* pCurrent, const cmVec4& target, float rate, float timeStep) {
+static bool StepPower(cmVec4* pCurrent, const cmVec4& target, float rate, float timeStep) {
     const float distance = cmLength(*pCurrent - target);
     const float step = GetPowerStep(distance, rate, timeStep);
     if (step >= distance) {
         *pCurrent = target;
-    } else {
-        *pCurrent = *pCurrent + (target - *pCurrent) * (step / distance);
+        return true;
     }
+    *pCurrent = *pCurrent + (target - *pCurrent) * (step / distance);
+    return IsSamePlace(*pCurrent, target);
 }
 
 // ── Continuous approaches ────────────────────────────────────────────────────────────────────────────────────────────
@@ -167,7 +173,7 @@ void cmAnglePowerApproach::RegisterPorts() {
 /** cmPauseApproach::Start @ 0x822791B8 | size: 0x10 */
 void cmPauseApproach::Start() {
     m_pauseLeft = 0.0f;
-    StartFromPort(m_aPorts[0]);
+    cmBufferedOperator::Start();
 }
 
 template <class Condition>

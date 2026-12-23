@@ -125,37 +125,31 @@ public:
     void EvaluateBool(bool* pOut) override;                    // @ 0x822712F0, 0x822715F0 (was GetBool)
     void EvaluateFloat(float* pOut) override;                  // @ 0x82271250, 0x82271550, 0x82278CD0 (was GetFloat)
     void EvaluateInteger(int32_t* pOut) override;              // @ 0x82271340, 0x82271640 (was GetInt)
+    void Start() override;                                     // @ 0x82271188, 0x82271468, 0x82278AE0
     void TransformState(const cmMatrix34* pMatrix) override;   // @ 0x822711C8, 0x822714C8, 0x82278B40
     void CommitState() override;                               // @ 0x82271218, 0x82271518, 0x82278C98
     void AllocateState() override;                             // @ 0x822710B0, 0x82271390, 0x82278A18
-
-protected:
-    void StartFromPort(const cmNodePort& port);  // @ 0x82271468, 0x82278AE0  state and output = port
-    void StartFromZero();                        // @ 0x82271188
 };
 
 /** cmMemory — b as it was on the previous update; a before the first one. vtable @ 0x820548DC */
 class cmMemory : public cmBufferedOperator<2> {
 public:
-    void Start() override { StartFromPort(m_aPorts[0]); }                // @ 0x82271468
-    void Update() override { m_pState->SetFromPort(m_aPorts[1]); }       // @ 0x82278158
-    void RegisterPorts() override;                                       // @ 0x82262960
+    void Update() override { m_pState->SetFromPort(m_aPorts[1]); }  // @ 0x82278158
+    void RegisterPorts() override;                                  // @ 0x82262960
 };
 
 /** cmIntegrate — a plus the integral of b over time. vtable @ 0x82054934 */
 class cmIntegrate : public cmBufferedOperator<2> {
 public:
-    void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82271468
-    void Update() override;                                // @ 0x82278420
-    void RegisterPorts() override;                         // @ 0x82262A60
+    void Update() override;         // @ 0x82278420
+    void RegisterPorts() override;  // @ 0x82262A60
 };
 
 /** cmIntegrate0 — integral of a over time, from zero. vtable @ 0x8205498C */
 class cmIntegrate0 : public cmBufferedOperator<1> {
 public:
-    void Start() override { StartFromZero(); }  // @ 0x82271188
-    void Update() override;                     // @ 0x82278510
-    void RegisterPorts() override;              // @ 0x822628E0
+    void Update() override;         // @ 0x82278510
+    void RegisterPorts() override;  // @ 0x822628E0
 };
 
 /** cmTimerOperator — common part of the timers of duration a: elapsed / a as a float, elapsed >= a as a bool. */
@@ -272,9 +266,8 @@ public:
  */
 class cmApproachOperator : public cmBufferedOperator<3> {
 public:
-    void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82278AE0
-    void Update() override;                                // @ 0x82278B90
-    void RegisterPorts() override;                         // @ 0x82262B20
+    void Update() override;         // @ 0x82278B90
+    void RegisterPorts() override;  // @ 0x82262B20
 };
 
 /** cmPowerApproach — moves at c * distance^0.75 per second. vtable @ 0x820549E4 */

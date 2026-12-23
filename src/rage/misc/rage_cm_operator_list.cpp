@@ -116,22 +116,15 @@ void cmCachedOperator::EvaluateInteger(int32_t* pOut) {
     *pOut = m_pValue->m_int;
 }
 
-/** AddFlagsVisitor::Visit @ 0x823999E0 | size: 0x18, which calls 0x82270E10 */
-namespace {
-struct AddFlagsVisitor : cmPortVisitor {
-    explicit AddFlagsVisitor(uint32_t flags) : cmPortVisitor{{nullptr, nullptr, nullptr}, Visit}, m_flags(flags) {}
-
-    static bool Visit(cmPortVisitor* pVisitor, cmOperator* pOperator) {
-        return pOperator->VisitAddFlags(&static_cast<AddFlagsVisitor*>(pVisitor)->m_flags);
-    }
-
-    uint32_t m_flags;
-};
-}  // namespace
+/** VisitAddFlags of an operator. @ 0x82270E10 | size: 0x1C */
+static bool AddFlagsTo(uint32_t* pFlags, cmOperator* pOperator) {
+    return pOperator->VisitAddFlags(pFlags);
+}
 
 /** cmCachedOperator::PassFlagsOn @ 0x822717F0 | size: 0xA0 */
 void cmCachedOperator::PassFlagsOn() {
-    AddFlagsVisitor visitor(m_flags & (kLatched | kCommitsAtOnce));
+    uint32_t flags = m_flags & (kLatched | kCommitsAtOnce);
+    cmPortVisitor visitor(&flags, AddFlagsTo);
     cmVisitPort(m_aPorts[0], &visitor);
 }
 

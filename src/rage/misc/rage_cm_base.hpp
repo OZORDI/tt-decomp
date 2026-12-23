@@ -10,7 +10,58 @@
 #include "rage_cm_types.hpp"
 namespace rage {
 
-struct cmPortVisitor;
+class cmOperator;
+
+// ── cmFunctor ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * cmFunctor — a function to call later, with or without an object that it gets as its first argument. 16 bytes.
+ * The physics use the same type (phFunctor in ph_world.hpp); its name is not in the image.
+ */
+template <class Signature>
+class cmFunctor;
+
+template <class Result, class... Args>
+class cmFunctor<Result(Args...)> {
+public:
+    typedef Result (*Function)(Args...);
+
+    cmFunctor(Function pFunction)
+        : m_pFunction(reinterpret_cast<AnyFunction>(pFunction)), m_pObject(nullptr), m_pInvoke(Invoke) {}
+
+    template <class Object>
+    cmFunctor(Object* pObject, Result (*pFunction)(Object*, Args...))
+        : m_pFunction(reinterpret_cast<AnyFunction>(pFunction)), m_unk04(0), m_pObject(pObject),
+          m_pInvoke(InvokeWithObject<Object>) {}
+
+    Result operator()(Args... args) const { return m_pInvoke(*this, args...); }
+
+private:
+    typedef void (*AnyFunction)();
+
+    /** One copy for each number of arguments: 0x8217F120 for one, 0x8225EB38 for two. */
+    static Result Invoke(const cmFunctor& functor, Args... args) {
+        return reinterpret_cast<Function>(functor.m_pFunction)(args...);
+    }
+
+    /** @ 0x823999E0 for one argument */
+    template <class Object>
+    static Result InvokeWithObject(const cmFunctor& functor, Args... args) {
+        typedef Result (*ObjectFunction)(Object*, Args...);
+        return reinterpret_cast<ObjectFunction>(functor.m_pFunction)(static_cast<Object*>(functor.m_pObject), args...);
+    }
+
+    AnyFunction m_pFunction;                                // +0x00
+    uint32_t    m_unk04;                                    // +0x04  not set without an object
+    void*       m_pObject;                                  // +0x08
+    Result    (*m_pInvoke)(const cmFunctor& functor, Args... args);  // +0x0C
+};
+
+/**
+ * cmPortVisitor — callback for walking a graph. It receives each upstream operator and returns whether to continue into
+ * that operator's own ports.
+ */
+typedef cmFunctor<bool(cmOperator* pOperator)> cmPortVisitor;
 
 // ── cmOperator ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -58,15 +109,6 @@ public:
 
 protected:
     void TransformValue(cmValue* pValue, const cmMatrix34* pMatrix) const;
-};
-
-/**
- * cmPortVisitor — callback for walking a graph. m_pfnVisit receives each upstream operator and returns whether to
- * continue into that operator's own ports.
- */
-struct cmPortVisitor {
-    void* m_aContext[3];                                                 // +0x00  owned by the callback
-    bool (*m_pfnVisit)(cmPortVisitor* pVisitor, cmOperator* pOperator);  // +0x0C
 };
 
 void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor);  // @ 0x82271038

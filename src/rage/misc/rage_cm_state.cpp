@@ -57,17 +57,16 @@ void cmBufferedOperator<N>::AllocateState() {
     m_pOutput = std::make_unique<cmValue>(type);
 }
 
+// With several ports, a is the initial value. An operator of one port starts from zero.
 template <int N>
-void cmBufferedOperator<N>::StartFromPort(const cmNodePort& port) {
-    m_pState->SetFromPort(port);
-    cmBufferedOperator::CommitState();  // not a virtual call
-    this->m_flags |= cmOperator::kStarted;
-}
-
-template <int N>
-void cmBufferedOperator<N>::StartFromZero() {
-    m_pState->Reset();
-    m_pOutput->Reset();
+void cmBufferedOperator<N>::Start() {
+    if constexpr (N == 1) {
+        m_pState->Reset();
+        m_pOutput->Reset();
+    } else {
+        m_pState->SetFromPort(this->m_aPorts[0]);
+        cmBufferedOperator::CommitState();  // not a virtual call
+    }
     this->m_flags |= cmOperator::kStarted;
 }
 
@@ -158,7 +157,7 @@ static void SetTimerResult(cmValue* pValue, int32_t type, float elapsed, float d
 
 /** cmTimerOperator::Start @ 0x822785E0 | size: 0x4C */
 void cmTimerOperator::Start() {
-    StartFromZero();
+    cmBufferedOperator::Start();
     m_elapsed = 0.0f;
 }
 
@@ -190,7 +189,7 @@ void cmAlarmTimer::RegisterPorts() {
 
 /** cmResettableTimer::Start @ 0x822786F8 | size: 0x38 — the output starts as the duration, not as zero. */
 void cmResettableTimer::Start() {
-    StartFromPort(m_aPorts[0]);
+    cmBufferedOperator::Start();
     m_elapsed = 0.0f;
 }
 
@@ -218,7 +217,7 @@ void cmResettableTimer::RegisterPorts() {
 void cmPreviousValueOperator::Start() {
     m_pPrevious->Reset();
     m_isFirstUpdate = true;
-    StartFromZero();
+    cmBufferedOperator::Start();
 }
 
 /** cmPreviousValueOperator::AllocateState @ 0x82278168 | size: 0xB8 */
