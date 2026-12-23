@@ -417,3 +417,6 @@ const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
+
+// Object that loads and owns the curves of the ribbon bounds. Nothing in this game sets it.
+uint32_t g_pCurveManager = 0;  // @ 0x8260666C

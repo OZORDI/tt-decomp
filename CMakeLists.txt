@@ -385,6 +385,8 @@ set(SOURCES
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
+    src/physics/ph_bound_ribbon_impacts.cpp
+    src/physics/ph_bound_ribbon_tests.cpp
     src/physics/ph_bound_sphere.cpp
     src/physics/ph_impact_list.cpp
     src/physics/ph_quadtree.cpp
