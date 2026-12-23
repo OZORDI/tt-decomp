@@ -101,9 +101,13 @@ set(SOURCES
     src/rage/grmodel/grm_shader_preset.cpp
     src/rage/grmodel/grm_shader_factory.cpp
     src/rage/grmodel/grm_shader_group.cpp
+    src/rage/grblendshapes/grb_blend_shape.cpp
+    src/rage/grmodel/grm_edge_model.cpp
     src/rage/grmodel/grm_geometry.cpp
     src/rage/grmodel/grm_model.cpp
     src/rage/grmodel/grm_setup.cpp
+    src/rage/rmcore/rmc_drawable.cpp
+    src/rage/rmcore/rmc_type_file_parser.cpp
     src/rage/mesh/msh_mesh.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/rage_xml.cpp
@@ -224,7 +228,6 @@ set(SOURCES
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_mover.cpp
-    src/game/creature/rmc_drawable.cpp
     src/game/drill/pong_drill.cpp
     src/game/drill/drill_charging.cpp
     src/game/drill/drill_config.cpp

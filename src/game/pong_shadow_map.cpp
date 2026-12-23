@@ -22,6 +22,7 @@
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 
 using rage::cmMatrix34;
@@ -97,22 +98,11 @@ static void SetMatrices(FXLHANDLE var, const cameraMatrix44* pMatrices, int coun
 
 // ── The net ──────────────────────────────────────────────────────────────────────────────────────
 
-/** What the shadow map needs from the parts of the net, which are drawables. */
-class pongShadowDrawable {
-public:
-    virtual ~pongShadowDrawable() = default;                                                      // [0]
-    virtual void vfn_1() = 0;
-    virtual void vfn_2() = 0;
-    virtual void vfn_3() = 0;
-    virtual void vfn_4() = 0;
-    virtual void Draw(const cmMatrix34& matrix, uint32_t bucketMask, int lod, int unk) = 0;        // [5]
-};
-
 /** The net of the table in g_pLevelMgr; only what its shadow needs. */
 struct pongShadowNet {
     struct Part {
-        uint32_t            m_unk00;     // +0x00
-        pongShadowDrawable* m_pDrawable; // +0x04
+        uint32_t     m_unk00;            // +0x00
+        rmcDrawable* m_pDrawable;        // +0x04
     };
 
     void Draw() const;
@@ -126,10 +116,10 @@ struct pongShadowNet {
 
 /** pongShadowNet::Draw @ 0x822434A0 | size: 0xDC */
 void pongShadowNet::Draw() const {
-    static constexpr uint32_t kBucketMask = 6;
+    static constexpr uint32_t kBucket = 6;
     for (const Part* const pPart : m_pParts) {
         if (pPart != nullptr && m_bVisible) {
-            pPart->m_pDrawable->Draw(m_matrix, kBucketMask, 0, 0);
+            pPart->m_pDrawable->Draw(m_matrix, kBucket, 0, nullptr);
         }
     }
 }
@@ -591,7 +581,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
         pCreature->DrawShadow(set == 0, 1.0f);
         void* const pRacket = Field<void*>(GetPlayer(player), 0x30);
         const auto* const pMatrices = &Field<cmMatrix34>(pRacket, 0xA0);
-        pongGetGraphicsManager()->DrawWithOverrideShader(Field<void*>(pRacket, 0x10), pMatrices[g_phFrameCounter],
+        pongGetGraphicsManager()->DrawWithOverrideShader(*Field<rmcDrawable*>(pRacket, 0x10), pMatrices[g_phFrameCounter],
                                                          false);
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&

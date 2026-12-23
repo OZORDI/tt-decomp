@@ -16,6 +16,7 @@ class grmShaderGroup;
 struct pongDrawBucketManager;
 class pongGammaControl;
 class pongShadowMap;
+class rmcDrawable;
 
 struct pongGraphicsManager {
     /** Shares the registers of the shader processor: count for pixels, the others for vertices. 0 or 64 = the
@@ -24,7 +25,7 @@ struct pongGraphicsManager {
     /** Gives g_groundFog to the shaders, with a strength that depends on the level. @ 0x8213EBC8 */
     void UpdateGroundFog() const;
     /** Draws all parts of a drawable with g_pGrmOverrideShader. @ 0x8213F010 */
-    void DrawWithOverrideShader(void* pDrawable, const rage::cmMatrix34& matrix, bool usesThirdLod);
+    void DrawWithOverrideShader(rmcDrawable& drawable, const rage::cmMatrix34& matrix, bool usesThirdLod);
     /** Draws the parts of a skinned object whose own shaders are in one of the buckets, but with another shader: first
      *  the models that one bone moves, then the skinned ones. @ 0x8213EC70 */
     static void DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,

@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstdint>
+#include <new>
 
 #include "graphics/d3d_device.hpp"
 
@@ -119,6 +120,18 @@ struct grcResourceMap {
             GetCurrent()->Fixup(pointer);
         } else {
             pointer = nullptr;
+        }
+    }
+    /** The same for a pointer to an object, whose constructor for objects in a file is called. */
+    template <class T>
+    static void PlaceObject(T*& pointer) {
+        if (!IsLoading(pointer)) {
+            pointer = nullptr;
+            return;
+        }
+        GetCurrent()->Fixup(pointer);
+        if (pointer != nullptr) {
+            new (pointer) T(*GetCurrent());
         }
     }
 

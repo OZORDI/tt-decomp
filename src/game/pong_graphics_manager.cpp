@@ -9,6 +9,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 
 extern void* g_pLevelDataManager;          // @ 0x8271A310
 float game_C418_1(void* pLevelManager);    // @ 0x821DC418
@@ -18,7 +19,6 @@ extern const float g_identityMatrixRef[16];    // @ 0x825CB800
 extern uint32_t g_grcDevicePtr;                // @ 0x8260637C  guest address: shadows and motion blur of players
 }
 extern void* g_pCutScenePlayer;                // @ 0x8271A340
-void rage_C668(void* pDrawable, void* pMatrices, int count);    // @ 0x8225C668  -1 takes the bone count
 void pongShadowMap_D3B8_g(void* pPlayerGfx, const rage::cmMatrix34& matrix, bool unk);    // @ 0x820FD3B8
 
 int32_t g_defaultPixelRegisters = 80;    // @ 0x825C9340
@@ -49,17 +49,14 @@ void pongGraphicsManager::UpdateGroundFog() const {
 }
 
 /** pongGraphicsManager::DrawWithOverrideShader @ 0x8213F010 | size: 0x150 */
-void pongGraphicsManager::DrawWithOverrideShader(void* pDrawable, const rage::cmMatrix34& matrix, bool usesThirdLod) {
-    using Models = atArray<grmModel*>;
+void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const rage::cmMatrix34& matrix,
+                                                 bool usesThirdLod) {
     grmShader* const pShader = g_pGrmOverrideShader;
-    const auto getLod = [pDrawable](int lod) {
-        return reinterpret_cast<const Models* const*>(static_cast<uint8_t*>(pDrawable) + 0x40)[lod];
-    };
-    const Models* const pModels = getLod(usesThirdLod ? 2 : 0);
+    const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[usesThirdLod ? 2 : 0];
     if (pModels == nullptr) {
         return;
     }
-    rage_C668(pDrawable, const_cast<rage::cmMatrix34*>(&matrix), -1);
+    drawable.SetBoneMatrices(&matrix, -1);
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
     pShader->BeginDraw(0, true, 0);
     pShader->Bind(0);

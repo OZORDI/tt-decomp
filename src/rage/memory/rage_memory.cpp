@@ -185,22 +185,6 @@ uint8_t atSingleton_vfn_6(void* obj, int32_t index) {
 }
 
 /**
- * atSingleton_E3F0_p44 @ 0x8225E3F0 | size: 0x18
- * 
- * Clears a 16-byte region starting at offset 128.
- * Initializes four consecutive 32-bit fields to zero.
- * 
- * @param obj    Pointer to object
- */
-void atSingleton_E3F0_p44(void* obj) {
-    // Clear 16 bytes (4 x uint32_t) starting at offset 128
-    *(uint32_t*)((char*)obj + 128) = 0;
-    *(uint32_t*)((char*)obj + 132) = 0;
-    *(uint32_t*)((char*)obj + 136) = 0;
-    *(uint32_t*)((char*)obj + 140) = 0;
-}
-
-/**
  * atSingleton_EB38_p @ 0x8225EB38 | size: 0x18
  * 
  * Indirect function call wrapper.

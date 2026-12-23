@@ -358,6 +358,8 @@ void     XGSetCubeTextureHeader(uint32_t edgeLength, uint32_t levels, uint32_t u
 void     XGSetVolumeTextureHeader(uint32_t width, uint32_t height, uint32_t depth, uint32_t levels, uint32_t usage,
                                   D3DFORMAT format, uint32_t pool, uint32_t baseOffset, uint32_t mipOffset,
                                   D3DResource* pTexture, uint32_t* pBaseSize, uint32_t* pMipSize);  // @ 0x8243F620
+void     XGSetVertexBufferHeader(uint32_t length, uint32_t usage, uint32_t pool, uint32_t baseOffset,
+                                 D3DBuffer* pBuffer);                                      // @ 0x8243F2D0
 void     XGOffsetResourceAddress(D3DResource* pResource, void* pBase);                     // @ 0x8243F700
 }
 

@@ -22,6 +22,7 @@
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -48,7 +49,6 @@ extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes a
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
 // Not decompiled.
-extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C668  -1 takes the bone count
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 extern void pongPlayer_69A0_g(pongCreature* creature);           // @ 0x820C69A0
 extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  // @ 0x820FAB78
@@ -215,7 +215,7 @@ void pongCreature::DrawShadow(bool useThirdLod) {
     if (!lod) {
         return;
     }
-    rage_C668(drawable, matrices, -1);
+    reinterpret_cast<rmcDrawable*>(drawable)->SetBoneMatrices(reinterpret_cast<const rage::cmMatrix34*>(matrices), -1);
     pongGraphicsManager::DrawModels(
         *reinterpret_cast<const atArray<grmModel*>*>(lod), *static_cast<grmShader*>(g_phShadowAtlasSlot),
         *phGuestPtr<const grmShaderGroup>(drawable->m_unk04), reinterpret_cast<const rage::cmMatrix34*>(matrices),
