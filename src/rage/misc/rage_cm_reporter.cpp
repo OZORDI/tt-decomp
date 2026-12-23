@@ -142,7 +142,8 @@ class cmMaxReporter : public cmReporter {
 /**
  * cmNearestToReporter — the report nearest to a target. vtable @ 0x820565EC, 0x80 bytes
  *
- * The target is meant to be the default value. Nothing gives m_target a type, though, so it stays 0.
+ * The target is meant to be the default value. Nothing gives m_target a type, though, so it keeps what it had at first:
+ * 0 here. The original clears only the first word, y and z of a vector are what the memory held before.
  */
 class cmNearestToReporter : public cmReporter {
     void Reset() override;                              // @ 0x82274110

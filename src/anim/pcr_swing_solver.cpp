@@ -11,7 +11,9 @@
 
 #include "anim/pcr_swing.hpp"
 
+#include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -32,8 +34,7 @@ extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
 extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
 extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
 extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
-extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
-extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300  see SearchRange
+extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
@@ -61,13 +62,9 @@ extern void Matrix_FromObjectPosition(struct phMat44* matrix, const void* object
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);          // @ 0x820C3F98
 extern void Matrix_PostMultiply(void* matrix, void* transform);             // @ 0x820C3AD8
 extern void Vector_RotateY(float* vec, float angle);                        // @ 0x8223AB70
-namespace rage {
-void ReleaseSingleton(void* object);        // @ 0x821A9420  rage::xmlNode destructor body
-}
 
 namespace {
 
-constexpr uint32_t kSwingBlendVtable = 0x82028A84;
 constexpr float kPi        = 3.14159274f;    // @ 0x82079B30
 constexpr float kFrameTime = 1.0f / 30.0f;   // @ 0x82079BB8
 constexpr float kFrameRate = 30.0f;          // @ 0x82079BBC
@@ -86,7 +83,7 @@ bool HasBallFlags1And4() {
     return (ballFlags & 0x1) && (ballFlags & 0x4);
 }
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 float DistanceSquared(const vec3& a, const vec3& b) {
@@ -94,16 +91,9 @@ float DistanceSquared(const vec3& a, const vec3& b) {
     return d.x * d.x + d.y * d.y + d.z * d.z;
 }
 
-/** How far around the ball's path a zone may look: a rate, and its bounds. */
-struct SearchRange {
-    uint8_t _pad00[0x10];  // +0x00
-    float   m_min;         // +0x10
-    float   m_max;         // +0x14
-    float   m_perSecond;   // +0x18
-};
-const SearchRange& RangeOfZone(int32_t hitZone) {
-    const int32_t zone = hitZone < 0 ? 0 : hitZone > HIT_ZONE_LAST ? HIT_ZONE_LAST : hitZone;
-    return *GuestPtr<SearchRange>(reinterpret_cast<uint32_t*>(g_ballTuning)[zone + 5]);
+/** How far around the ball's path a zone may look. */
+const gdBallFudgeData& RangeOfZone(int32_t hitZone) {
+    return *g_ballTuning->m_pByHitZone[hitZone < 0 ? 0 : hitZone > HIT_ZONE_LAST ? HIT_ZONE_LAST : hitZone];
 }
 
 bool LeavesRange(float value, float lower, float upper) {
@@ -117,18 +107,6 @@ bool LeavesRectangle(const vec3& move, const vec3* lower, const vec3* upper) {
 float MirroredX(const pcrSwingSolver* solver) {
     const float x = solver->m_targetPosition.x;
     return MatchSlots()->m_unk40[solver->m_playerIndex] == 0 ? -x : x;
-}
-
-void CopyBlend(SwingPlan* plan, const pcrSwingBlend* blend) {
-    for (int i = 0; i < 3; ++i) {
-        plan->m_clips.m_clips[i]   = blend->m_clips[i];
-        plan->m_clips.m_weights[i] = blend->m_weights[i];
-    }
-    vec3* vectors = reinterpret_cast<vec3*>(plan->m_clips.m_unk30);
-    vectors[0] = blend->m_contactPoint;
-    vectors[1] = blend->m_contactNormal;
-    vectors[2] = blend->m_postHitPaddleVelocity;
-    vectors[3] = blend->m_totalMoverTranslation;
 }
 
 /** Row vector times matrix. */
@@ -243,14 +221,10 @@ void pcrActivationCategory_DrawDebug() {
 
 // ── SwingPlan ───────────────────────────────────────────────────────────────
 
-/** SwingPlan::Construct @ 0x820D69F8 | size: 0xA8 (was ph_ctor_69F8) */
-SwingPlan* SwingPlan::Construct() {
-    FieldAt<uint32_t>(this, 0x04) = 0;
-    FieldAt<uint32_t>(this, 0x08) = 0;
-    FieldAt<uint32_t>(this, 0x0C) = 0;
-    FieldAt<uint32_t>(this, 0x00) = kSwingBlendVtable;
+/** SwingPlan::SwingPlan @ 0x820D69F8 | size: 0xA8 (was ph_ctor_69F8) */
+SwingPlan::SwingPlan() {
+    m_snapshot.Clear();
     Clear();
-    return this;
 }
 
 /** SwingPlan::Clear @ 0x820D6D48 | size: 0x110 */
@@ -280,14 +254,7 @@ void SwingPlan::Clear() {
 
 /** SwingPlan::CopyFrom @ 0x820D7358 | size: 0x19C. Copies all but the xmlNode part and padding. */
 void SwingPlan::CopyFrom(const SwingPlan& source) {
-    for (int i = 0; i < 3; ++i) {
-        m_clips.m_clips[i]   = source.m_clips.m_clips[i];
-        m_clips.m_weights[i] = source.m_clips.m_weights[i];
-    }
-    for (int row = 0; row < 4; ++row) {
-        for (int lane = 0; lane < 4; ++lane)
-            m_clips.m_unk30[row][lane] = source.m_clips.m_unk30[row][lane];
-    }
+    m_clips = source.m_clips;
     m_snapshot.CopyFrom(source.m_snapshot);
     m_contactPosition = source.m_contactPosition;
     for (int row = 0; row < 4; ++row)
@@ -308,7 +275,8 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
 /** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 (was SinglesNetworkClient_74F8_h) */
 void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
     buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
-    for (float* vector : m_clips.m_unk30)
+    for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVelocity,
+                         &m_clips.m_totalMoverTranslation})
         ReadVector3FromNetwork(buffer, vector);
     m_snapshot.ReadFrom(buffer);
     ReadVector3FromNetwork(buffer, &m_contactPosition);
@@ -601,7 +569,7 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
     if (nearest < 0)
         return false;
 
-    CopyBlend(plan, m_blends.m_data[nearest]);
+    plan->m_clips = *m_blends.m_data[nearest];
     *outDistanceSquared = nearestDistance;
     return true;
 }
@@ -639,7 +607,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
     if (nearest < 0)
         return false;
 
-    CopyBlend(plan, m_blends.m_data[nearest]);
+    plan->m_clips = *m_blends.m_data[nearest];
     *outDistanceSquared = nearestDistance;
     return true;
 }
@@ -792,7 +760,7 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSam
     const vec3& first  = ring.At(path.m_first).m_position;
     const vec3& second = ring.At(path.m_first + 1).m_position;
     const float halfStep = std::sqrt(DistanceSquared(first, second)) * 0.5f;
-    const float margin   = RangeOfZone(set->m_hitZone).m_max + halfStep;
+    const float margin   = RangeOfZone(set->m_hitZone).m_maxFudgeDist + halfStep;
 
     alignas(16) vec3 lower = set->m_space->m_lower;
     alignas(16) vec3 upper = set->m_space->m_upper;
@@ -850,17 +818,16 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
         sample.Clear();
 
     alignas(16) SwingPlan candidate;
-    candidate.Construct();
     const int count = BallPath()->m_queue.m_ring.m_count > 1
         ? CollectSamples(set, samples, kMaxSamples)
         : pongBall_GetSample(this, samples);
     const float bounceTime = BallPath_TimeOfFirstBounced();
 
-    const SearchRange* range = nullptr;
+    const gdBallFudgeData* range = nullptr;
     const auto rangeAt = [&](float time) {
         range = &RangeOfZone(set->m_hitZone);
-        const float distance = ClampToRange((time - bounceTime) * range->m_perSecond,
-                                            range->m_min, range->m_max);
+        const float distance = ClampToRange((time - bounceTime) * range->m_distPerSecond,
+                                            range->m_minFudgeDist, range->m_maxFudgeDist);
         return distance * distance;
     };
     const auto isAcceptable = [&] {
@@ -912,8 +879,6 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
         }
     }
 
-    FieldAt<uint32_t>(&candidate, 0) = kSwingBlendVtable;
-    rage::ReleaseSingleton(&candidate);
     return found;
 }
 
@@ -948,7 +913,6 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
                 continue;
 
             alignas(16) SwingPlan candidate;
-            candidate.Construct();
             const bool planned = PlanWithSet(m_sets.m_data[i], strength, toCreature,
                                              creature, &candidate);
             const pcrSwingSet* set = m_sets.m_data[i];
@@ -965,8 +929,6 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
                     found = true;
                 }
             }
-            FieldAt<uint32_t>(&candidate, 0) = kSwingBlendVtable;
-            rage::ReleaseSingleton(&candidate);
         }
 
         const bool canReach = found

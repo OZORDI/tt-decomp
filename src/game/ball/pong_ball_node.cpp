@@ -24,6 +24,7 @@
 #include "rage/audio/aud_control.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/match/gm_logic.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -35,7 +36,6 @@ extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
-extern int32_t  g_gameLogicType;               // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
 extern uint8_t  lbl_825C5EC8[];                // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
@@ -103,7 +103,7 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 /** IsOfflineMatch @ 0x822823E0 | size: 0x50 (was io_23E0). Not in training either. */
 bool IsOfflineMatch() {
-    return !g_pGameData->IsOnlineMatch() && g_gameLogicType == 0;
+    return !g_pGameData->IsOnlineMatch() && g_gameLogicType == GAME_LOGIC_MATCH;
 }
 
 /**

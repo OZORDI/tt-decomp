@@ -238,7 +238,7 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
 
     if (isSwinging) {
         const SwingPlan& plan = blender->m_pSwingSubState->m_plan;
-        vec3 velocity = reinterpret_cast<const vec3&>(plan.m_clips.m_unk30[2]);
+        vec3 velocity = plan.m_clips.m_postHitPaddleVelocity;
         if (plan.m_timeUntilStart >= 0.0f && !swing->m_hasAnticipation) {
             const float speed = static_cast<float>(plan.m_contactFrame) * kFrameTime
                               / (swing->m_contactTime - swing->m_startTime);

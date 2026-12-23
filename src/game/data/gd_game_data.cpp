@@ -46,7 +46,6 @@ extern pongTableDims* g_pGlobalClock;                    // @ 0x8271A304
 extern void* g_pMatchConfig;                             // @ 0x8271A32C
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);     // @ 0x821E7CC0
 extern MatchScore* g_pMatchData;                         // @ 0x825EAB2C
-extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game

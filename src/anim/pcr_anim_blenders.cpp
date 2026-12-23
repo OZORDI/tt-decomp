@@ -11,7 +11,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing.hpp"
-#include "court_region.hpp"
+#include "game/data/gd_hit_tuning.hpp"
 #include "game/creature/creature_internal.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -33,14 +33,9 @@ struct MatchEmotionView {
     float   m_emotion[4];   // +0x40  the real number of entries is not known
 };
 
-struct CourtRegionOwner {
-    uint8_t            m_pad00[0x14];  // +0x00
-    const CourtRegion* m_region;       // +0x14
-};
-
 extern void* g_pIntensityMgr;            // @ 0x8271A308
 extern uint32_t g_emotePathBytes;        // @ 0x82606344
-extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
+extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
 namespace {
 
@@ -204,7 +199,7 @@ const char* pcrEmoteData::GetTypeName() const {
  * For a creature on the -Z side its position is turned to the other side, as
  * the region is only defined for +Z.
  */
-bool EmotePath::IsInside(const float* creatureMatrix, const CourtRegion* region) const {
+bool EmotePath::IsInside(const float* creatureMatrix, const gdMotionRange* region) const {
     float startX = creatureMatrix[12];
     float startZ = creatureMatrix[14];
     if (startZ < 0.0f) {
@@ -354,7 +349,7 @@ int32_t pcrPostPointBlender::SelectEmote() const {
     int32_t best = -1;
     float bestEmotion = 0.0f;
     for (int i = 0; i < m_emotes.m_count; ++i) {
-        if (!m_paths.m_data[i]->IsInside(creatureMatrix, g_pMotionRangeMgr->m_region)) {
+        if (!m_paths.m_data[i]->IsInside(creatureMatrix, g_pMotionRangeMgr->m_pFirst)) {
             continue;
         }
 

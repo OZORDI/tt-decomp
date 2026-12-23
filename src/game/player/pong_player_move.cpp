@@ -8,13 +8,13 @@
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;                // @ 0x8271A2E4
 extern void* g_pPongNet;                    // @ 0x8271A328
 
 /**
@@ -69,7 +69,7 @@ static vec3 FindBallNear(gdBallPredictData* path, float playerZ, bool isFarSide)
  * settings say.
  */
 float pongPlayer_GetTopSpeed(pongPlayer* player) {
-    const float topSpeed = FieldAt<float>(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), 0x58);
+    const float topSpeed = g_pCharDataMgr->m_pLimits->m_maxMoveSpeed;
     const int32_t slot = player->m_inputSlotIdx;
     gdGameData* const slots = MatchSlots();
     const int32_t controlMode = slots->m_controlModes[slot];
