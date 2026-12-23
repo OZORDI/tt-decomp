@@ -319,6 +319,7 @@ set(SOURCES
     src/game/camera/cm_cam_parameters.cpp
     src/game/camera/pong_cm_camera.cpp
     src/game/camera/replay_data.cpp
+    src/game/camera/replay_director.cpp
     src/game/camera/replay_manager.cpp
     src/game/camera/replay_recording.cpp
     src/game/camera/dcam_polar_cam.cpp

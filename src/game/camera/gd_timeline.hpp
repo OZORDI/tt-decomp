@@ -100,7 +100,7 @@ struct gdEvent {
     void SetReturnOut(int32_t tableEnd, int32_t tableSide);         // @ 0x82216A30
 
     // Expanded inline in the original.
-    void SetService() { m_type = kEventService; m_attributes = {}; }
+    void SetService() { m_type = kEventService; m_attributes = {0, 0}; }
     void SetServeHit(int32_t player) { SetForPlayer(kEventServeHit, player); }
     void SetLet(int32_t player) { SetForPlayer(kEventLet, player); }
     void SetFocusShot(int32_t player) { SetForPlayer(kEventFocusShot, player); }
