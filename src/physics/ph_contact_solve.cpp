@@ -10,10 +10,9 @@
 #include "ph_collider_math.hpp"
 #include "ph_heap.hpp"
 
-struct pongPhysInst;
 
 extern "C" void nop_8240E6D0(const char* message, ...);                // @ 0x8240E6D0
-bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);  // @ 0x822D5400
+bool phSimulator_ActivateFor(void* context, rage::phInst* instance);  // @ 0x822D5400
 
 extern void*    g_phContactGroupsPtr;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
 extern "C" uint32_t g_savedHeaps[8];     // @ 0x825EBCC0  heaps of the thread that others replace for a while
@@ -338,7 +337,9 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
         float bestPart = 1.0f;
         for (int32_t i = 0; i < instanceCount; i++) {
             float part;
-            if (phGuestVCall<34, bool>(phGuestPtr(instances[i]), &partImpulses[i][0], &part, info) && part < bestPart) {
+            if (phGuestPtr<phInstBreakable>(instances[i])
+                    ->WouldBreak(&partImpulses[i][0], &part, reinterpret_cast<fragBreak*>(info)) &&
+                part < bestPart) {
                 uint8_t* freeInfo = bestInfo;
                 bestInfo = info;
                 info = freeInfo;
@@ -350,9 +351,9 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
             return didBreak;
         }
 
-        void* instance = phGuestPtr(best);
+        auto* const instance = phGuestPtr<phInstBreakable>(best);
         phCollider* collider =
-            static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(instance, 0x08));
+            static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
         const phVec4* impulse = impulses;
         for (phContact* contact = first; contact != nullptr; contact = contact->Next(), impulse++) {
             const bool isFirst = best == contact->m_pInst[0];
@@ -367,7 +368,7 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
                 ApplyImpulseTo(*contact, contact->m_pInst[other], otherCollider, kZero - breaking);
             }
         }
-        phGuestVCall<35>(instance, bestInfo);
+        instance->BreakPart(bestInfo);
         if (++breakCount > MAX_BREAKS) {
             nop_8240E6D0("Too many recurses breaking objects in phSimulator::DoCollision()");
             return didBreak;
@@ -383,7 +384,8 @@ void phContactGroups::ApplyImpulseTo(const phContact& contact, uint32_t instance
     if (collider != nullptr) {
         collider->ApplyImpulseNow(&impulse, &position);
     } else {
-        phGuestVCall<14>(phGuestPtr(instance), &impulse, &position, contact.m_part[instance == contact.m_pInst[0] ? 0 : 1]);
+        phGuestPtr<phInst>(instance)->ApplyImpulseWithoutPush(&impulse, &position,
+                                                              contact.m_part[instance == contact.m_pInst[0] ? 0 : 1]);
     }
 }
 
@@ -401,13 +403,12 @@ int32_t phContactGroups::CollectImpulses(phContact* first, const phVec4* impulse
     int32_t instanceCount = 0;
     for (phContact* contact = first; contact != nullptr; contact = contact->Next(), impulses++) {
         for (int side = 0; side < 2; side++) {
-            void* instance = phGuestPtr(contact->m_pInst[side]);
-            const bool isActive =
-                instance != nullptr && phSimulator_ActivateFor(first, static_cast<pongPhysInst*>(instance));
+            phInst* instance = phGuestPtr<phInst>(contact->m_pInst[side]);
+            const bool isActive = instance != nullptr && phSimulator_ActivateFor(first, instance);
             if (side == 1 && instance == nullptr) {
                 continue;
             }
-            if (!phGuestVCall<8, bool>(instance, isActive)) {
+            if (!instance->CanBreak(isActive)) {
                 continue;
             }
             int32_t index = 0;

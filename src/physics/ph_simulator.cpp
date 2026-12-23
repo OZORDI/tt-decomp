@@ -26,7 +26,7 @@ void phImpactList_Reverse(phImpactListLayout* list, int firstImpact);  // @ 0x82
 namespace rage {
 
 // ph_simulator_impacts.cpp
-void phInst_OnImpacts(void* instance, phImpactList* impacts, void* other);                  // @ 0x822C1B20
+void phInst_OnImpacts(phInst* instance, phImpactList* impacts, phInst* other);              // @ 0x822C1B20
 void phInst_OnImpulses(const phImpulseReport* event);                                       // @ 0x822C1B30
 void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event);    // @ 0x822C4D10
 
@@ -44,9 +44,9 @@ bool IsAtRest(const phCollider* collider) {
     return sleep != nullptr && (sleep->m_state == phSleep::HELD || sleep->m_state == phSleep::ASLEEP);
 }
 
-void GetBoundSphere(const void* instance, phVec4* centre, float* radius) {
-    const phBoundLayout* bound = phInst_GetBound(instance);
-    *centre = phTransformPoint(FieldAt<phMat44>(instance, 0x10), bound->m_centroidOffset);
+void GetBoundSphere(const phInst* instance, phVec4* centre, float* radius) {
+    const phBoundLayout* bound = instance->Bound();
+    *centre = phTransformPoint(instance->m_matrix, bound->m_centroidOffset);
     centre->w = bound->m_centroidOffset.x;  // not used
     *radius = bound->m_radiusAboutCentroid;
 }
@@ -85,12 +85,12 @@ template <class... Args> uint32_t Invoke(const phFunctor& functor, Args... args)
 
 /** Calls slot 20 of the instance. @ 0x822C1B10 | size: 0x10 */
 bool phInst_AcceptCollision(phInst* instance, phImpactList* impacts) {
-    return phGuestVCall<20, bool>(instance, impacts);
+    return instance->AcceptsCollision(impacts);
 }
 
 /** Calls slot 22 of the instance. @ 0x82412D90 | size: 0x10 */
 bool phInst_AcceptImpacts(phInst* instance, phImpactList* impacts) {
-    return phGuestVCall<22, bool>(instance, impacts);
+    return instance->AcceptsImpacts(impacts);
 }
 
 bool AcceptsTest(const phSimulator* simulator, phInst* instance, phImpactList* impacts) {
@@ -104,7 +104,7 @@ bool EntryAcceptsTest(void* entry, phImpactList* impacts, void* otherEntry) {
 
 /** Whether slot 2, the matrix of the last step, is another one than the current. */
 bool HasLastMatrix(phInst* instance) {
-    return phGuestVCall<2, uint32_t>(instance) != AddressOf(instance) + 0x10;
+    return instance->GetLastMatrix() != &instance->m_matrix;
 }
 
 phImpactListLayout* AsLayout(phImpactList* impacts) {
@@ -112,9 +112,6 @@ phImpactListLayout* AsLayout(phImpactList* impacts) {
 }
 pongImpactList* AsPong(phImpactList* impacts) {
     return reinterpret_cast<pongImpactList*>(impacts);
-}
-pongPhysInst* AsPong(phInst* instance) {
-    return reinterpret_cast<pongPhysInst*>(instance);
 }
 
 } // namespace
@@ -259,7 +256,7 @@ phSimulator::~phSimulator() {
  */
 void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
     uint32_t ownCollider = 0;
-    phInst* added = phGuestVCall<30, phInst*>(instance, &ownCollider, 0, 0, 0);
+    phInst* added = instance->PrepareForActivation(&ownCollider, nullptr, nullptr, nullptr);
     if (added == nullptr) {
         Level()->AddInactive(instance);
         return;
@@ -279,7 +276,7 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
         collider->m_pInstance = AddressOf(added);
         collider->ResetFromInstance();
     }
-    collider->m_lastMatrix = *phGuestVCall<2, const phMat44*>(added);
+    collider->m_lastMatrix = *added->GetLastMatrix();
 
     const uint32_t levelIndex = Level()->AddActive(added, collider, 1);
     if (levelIndex != kInvalidLevelIndex && isFromArray) {
@@ -290,8 +287,7 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
 /** phSimulator::AddCollider (4800) @ 0x822C4800 | size: 0xA8 — an instance that comes with its collider */
 void phSimulator::AddCollider(phCollider* collider) {
     uint32_t unused = 0;
-    void* instance = phGuestPtr(collider->m_pInstance);
-    phInst* added = phGuestVCall<30, phInst*>(instance, &unused, 0, 0, 0);
+    phInst* added = phGuestPtr<phInst>(collider->m_pInstance)->PrepareForActivation(&unused, nullptr, nullptr, nullptr);
     if (added != nullptr) {
         Level()->AddActive(added, collider, 1);
     } else {
@@ -318,7 +314,7 @@ void* phSimulator::FindEntry(uint32_t levelIndex) const {
     const uint16_t count = m_entryCount;
     for (uint16_t i = 0; i < count; ++i) {
         void* entry = phGuestPtr(entries[i]);
-        if (FieldAt<uint16_t>(PointerAt(entry, 0x04), 0x08) == levelIndex) {
+        if (static_cast<const phInst*>(PointerAt(entry, 0x04))->m_levelIndex == levelIndex) {
             return entry;
         }
     }
@@ -346,12 +342,13 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
         return nullptr;
     }
     phInst* instance = level->GetInstance(levelIndex);
-    if (phSimulator_Current()->IsRefused(FieldAt<uint16_t>(instance, 0x08))) {
+    if (phSimulator_Current()->IsRefused(instance->m_levelIndex)) {
         return nullptr;
     }
 
     uint32_t ownCollider = 0;
-    instance = phGuestVCall<30, phInst*>(instance, &ownCollider, hitContext, unk1, unk2);
+    instance = instance->PrepareForActivation(&ownCollider, phGuestPtr<const phImpactList>(hitContext),
+                                              phGuestPtr<const phImpact>(unk1), phGuestPtr<const phContact>(unk2));
     if (instance == nullptr) {
         return nullptr;
     }
@@ -362,7 +359,7 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
         collider = phGuestPtr<phCollider>(m_pColliders) + next;
         collider->m_pInstance = AddressOf(instance);
         collider->ResetFromInstance();
-        collider->m_lastMatrix = *phGuestVCall<2, const phMat44*>(instance);
+        collider->m_lastMatrix = *instance->GetLastMatrix();
         m_colliderCount++;
 
         phSleep* sleep = phGuestPtr<phSleep>(collider->m_pSleep);
@@ -382,7 +379,7 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
  * other instances and for those that refuse.
  */
 phCollider* phSimulator::HitInstance(void* hitContext, phInst* instance) {
-    const uint16_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
+    const uint16_t levelIndex = instance->m_levelIndex;
     if (Level()->State(levelIndex) != PH_LEVEL_INACTIVE) {
         return GetCollider(levelIndex);
     }
@@ -395,10 +392,10 @@ phCollider* phSimulator::HitInstance(void* hitContext, phInst* instance) {
 /** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 (was game_4B60) | size: 0xB4 — takes the collider of an active instance away */
 void phSimulator::Deactivate(uint32_t levelIndex) {
     const phCollider* collider = Level()->GetCollider(levelIndex);
-    void* instance = phGuestPtr(collider->m_pInstance);
+    phInst* instance = phGuestPtr<phInst>(collider->m_pInstance);
     ReturnCollider(this, collider);
     Level()->Deactivate(levelIndex);
-    phGuestVCall<18>(instance);
+    instance->OnDeactivated();
 }
 
 /** phSimulator::TestInactive (game_1B98_h) @ 0x822C1B98 | size: 0x64 — in the next step; false if that is not possible */
@@ -555,9 +552,9 @@ void phSimulator::PostUpdate(float timeStep) {
  * Makes the sphere of a moving object contain that of the last step too. The
  * first argument is not used.
  */
-void phSimulator::GrowSphere(void* /*unused*/, const void* instance, const phCollider* collider, float* radius,
+void phSimulator::GrowSphere(void* /*unused*/, const phInst* instance, const phCollider* collider, float* radius,
                              phVec4* centre) {
-    alignas(16) const phVec4 move = FieldAt<phVec4>(instance, 0x40) - collider->m_lastMatrix.row[3];
+    alignas(16) const phVec4 move = instance->m_matrix.row[3] - collider->m_lastMatrix.row[3];
     *radius += sqrtf(phDot3(move, move)) * 0.5f;
     *centre = *centre - move * 0.5f;
 }
@@ -582,7 +579,7 @@ void phSimulator::TestActive() {
             continue;
         }
         phInst* instance = phGuestPtr<phInst>(collider->m_pInstance);
-        const uint32_t instanceIndex = FieldAt<uint16_t>(instance, 0x08);
+        const uint32_t instanceIndex = instance->m_levelIndex;
         alignas(16) phVec4 centre;
         float radius;
         GetBoundSphere(instance, &centre, &radius);
@@ -602,7 +599,7 @@ void phSimulator::TestActive() {
                 }
             }
             phInst* otherInstance = Level()->GetInstance(other);
-            if (!CanCollide(phInst_GetArchetype(otherInstance), phInst_GetArchetype(instance))) {
+            if (!CanCollide(phInst_GetArchetype(otherInstance), static_cast<const phInst*>(instance)->Archetype())) {
                 continue;
             }
             alignas(16) phVec4 otherCentre;
@@ -639,7 +636,7 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
         if (instance == nullptr) {
             continue;
         }
-        const phArchetype* archetype = phInst_GetArchetype(instance);
+        const phArchetype* archetype = static_cast<const phInst*>(instance)->Archetype();
         const uint32_t includeFlags = archetype->m_includeFlags;
         const uint32_t typeFlags = archetype->m_typeFlags;
         GetBoundSphere(instance, &query.m_start, &query.m_radius);
@@ -685,12 +682,12 @@ void phSimulator::TestInactiveTests(phImpactList* /*impacts*/) {
  */
 void phSimulator::DoCollision(phInst* a, phInst* b) {
     const phLevelNew* level = Level();
-    void* entryA = FindEntry(FieldAt<uint16_t>(a, 0x08));
-    void* entryB = FindEntry(FieldAt<uint16_t>(b, 0x08));
+    void* entryA = FindEntry(a->m_levelIndex);
+    void* entryB = FindEntry(b->m_levelIndex);
 
     // The first is the one that is more active. The entries are not exchanged.
-    uint32_t stateA = phLevel_GetState(level, FieldAt<uint16_t>(a, 0x08));
-    uint32_t stateB = phLevel_GetState(level, FieldAt<uint16_t>(b, 0x08));
+    uint32_t stateA = phLevel_GetState(level, a->m_levelIndex);
+    uint32_t stateB = phLevel_GetState(level, b->m_levelIndex);
     if (stateA > stateB) {
         phInst* const first = b;
         b = a;
@@ -704,35 +701,35 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
     if (stateB >= PH_LEVEL_FIXED) {
         AsPong(&list)->Clear();
     }
-    phCollider* colliderA = stateA == PH_LEVEL_ACTIVE ? GetCollider(FieldAt<uint16_t>(a, 0x08)) : nullptr;
+    phCollider* colliderA = stateA == PH_LEVEL_ACTIVE ? GetCollider(a->m_levelIndex) : nullptr;
     bool isSwapped = false;
     if (stateB == PH_LEVEL_ACTIVE) {
-        phCollider* colliderB = GetCollider(FieldAt<uint16_t>(b, 0x08));
+        phCollider* colliderB = GetCollider(b->m_levelIndex);
         pongImpactList_SetTwoColliders(&list, colliderA, colliderB);
         list.m_isMoving = !(colliderA->m_isNearlyStill && colliderB->m_isNearlyStill);
     } else if (stateB == PH_LEVEL_INACTIVE) {
         if (colliderA != nullptr) {
-            pongImpactList_SetColliderAndInstance(&list, colliderA, AsPong(b));
+            pongImpactList_SetColliderAndInstance(&list, colliderA, b);
         } else {
             AsPong(&list)->Clear();
             const uint8_t typeA = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(a)->m_pBound)->m_type;
             const uint8_t typeB = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(b)->m_pBound)->m_type;
-            pongImpactList_SetFirstInstance(&list, AsPong(typeA < typeB ? b : a));
-            pongImpactList_SetSecondInstance(&list, AsPong(typeA < typeB ? a : b));
+            pongImpactList_SetFirstInstance(&list, typeA < typeB ? b : a);
+            pongImpactList_SetSecondInstance(&list, typeA < typeB ? a : b);
         }
     } else {
         if (colliderA != nullptr) {
             const phInst* instance = phGuestPtr<phInst>(colliderA->m_pInstance);
             list.m_pCollider[1] = AddressOf(colliderA);
             list.m_pInst[1] = colliderA->m_pInstance;
-            list.m_pBound[1] = phInst_GetArchetype(instance)->m_pBound;
-            list.m_pMatrix[1] = colliderA->m_pInstance + 0x10;
+            list.m_pBound[1] = static_cast<const phInst*>(instance)->Archetype()->m_pBound;
+            list.m_pMatrix[1] = AddressOf(&instance->m_matrix);
             list.m_lastMatrix[1] = colliderA->m_lastMatrix;
         } else {
-            pongImpactList_SetSecondInstance(&list, AsPong(a));
+            pongImpactList_SetSecondInstance(&list, a);
         }
         list.m_isMoving = HasLastMatrix(a) || (colliderA != nullptr && !colliderA->m_isNearlyStill);
-        pongImpactList_SetFirstInstance(&list, AsPong(b));
+        pongImpactList_SetFirstInstance(&list, b);
         isSwapped = phImpactList_SortByBoundType(AsLayout(&list));
     }
 

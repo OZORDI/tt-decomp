@@ -126,14 +126,15 @@ void phCollider::ResetFromInstance() {
 
 /** phCollider::TakeInstanceMotion (pongPhysCollider::SyncWithInstance) @ 0x822CAA88 | size: 0xE8 */
 void phCollider::TakeInstanceMotion() {
+    phInst* const instance = phGuestPtr<phInst>(m_pInstance);
     alignas(16) phVec4 velocity;
-    phGuestVCall<4>(phGuestPtr(m_pInstance), &velocity);
+    instance->GetVelocity(&velocity);
     SetVelocity(&velocity);
     ClampVelocity();
-    phGuestVCall<5>(phGuestPtr(m_pInstance), &velocity);
+    instance->GetAngVelocity(&velocity);
     SetAngVelocity(&velocity);
     ClampAngVelocity();
-    m_lastMatrix = *phGuestVCall<2, const phMat44*>(phGuestPtr(m_pInstance));
+    m_lastMatrix = *instance->GetLastMatrix();
 }
 
 /** phCollider::SetMass @ 0x822CAB70 | size: 0x6C */
@@ -199,11 +200,11 @@ void phCollider::ClearAccumulators() {
  * position moves from the origin of the bound to its centre of gravity.
  */
 void phCollider::SyncWithInstance() {
-    void* instance = phGuestPtr(m_pInstance);
-    m_matrix = FieldAt<phMat44>(instance, 0x10);
-    m_lastMatrix = *phGuestVCall<2, const phMat44*>(instance);
+    phInst* instance = phGuestPtr<phInst>(m_pInstance);
+    m_matrix = instance->m_matrix;
+    m_lastMatrix = *instance->GetLastMatrix();
 
-    const phBoundLayout* bound = phInst_GetBound(instance);
+    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
     if (bound->m_hasCGOffset != 0) {
         phVec4 center = phTransformPoint(m_matrix, bound->m_cgOffset);
         center.w = bound->m_cgOffset.x;  // leftover, as in the original
@@ -219,7 +220,7 @@ void phCollider::SyncWithInstance() {
  */
 void phCollider::Update(float timeStep) {
     ApplyPushAndTurn();
-    m_lastMatrix = FieldAt<phMat44>(phGuestPtr(m_pInstance), 0x10);
+    m_lastMatrix = phGuestPtr<phInst>(m_pInstance)->m_matrix;
     m_maxPushSq = 0.0f;
     m_pLastMaxPushInstance = m_pMaxPushInstance;
     m_pMaxPushInstance = 0;
@@ -267,7 +268,7 @@ void phCollider::Rotate(const phVec4* turn) {
  * Whether no point of the bound can have moved more than 7 mm in this step.
  */
 void phCollider::UpdateNearlyStill(float timeStep) {
-    const phBoundLayout* bound = phInst_GetBound(phGuestPtr(m_pInstance));
+    const phBoundLayout* bound = phGuestPtr<const phInst>(m_pInstance)->Bound();
     // Farthest corner along each axis, with the ties of the original
     const float reachX = bound->m_boxMax.x >= -bound->m_boxMin.x ? bound->m_boxMax.x : -bound->m_boxMin.x;
     const float reachY = bound->m_boxMax.y >= -bound->m_boxMin.y ? bound->m_boxMax.y : -bound->m_boxMin.y;
@@ -334,7 +335,7 @@ void phCollider::ApplyPushAndTurn() {
 void phCollider::MoveInstance() {
     ApplyPushAndTurn();
     CopyMatrixToInstance();
-    phGuestVCall<28>(phGuestPtr(m_pInstance));
+    phGuestPtr<phInst>(m_pInstance)->PoseWasChanged();
 }
 
 /**
@@ -344,14 +345,14 @@ void phCollider::MoveInstance() {
  * gravity.
  */
 void phCollider::CopyMatrixToInstance() const {
-    void* instance = phGuestPtr(m_pInstance);
-    const phBoundLayout* bound = phInst_GetBound(instance);
+    phInst* instance = phGuestPtr<phInst>(m_pInstance);
+    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
 
     phMat44 matrix = m_matrix;
     if (bound->m_hasCGOffset != 0) {
         matrix.row[3] = matrix.row[3] + (kZero - phToWorld(m_matrix, bound->m_cgOffset));
     }
-    FieldAt<phMat44>(instance, 0x10) = matrix;
+    instance->m_matrix = matrix;
 }
 
 // ── Mass ────────────────────────────────────────────────────────────────────
@@ -499,14 +500,14 @@ void phCollider::ApplyImpulses() {
 /** phCollider::ApplyLevelGravity @ 0x822CC080 | size: 0xA8 | slot 22 — times the archetype's factor */
 void phCollider::ApplyLevelGravity() {
     const phVec4 gravity = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
-    const float factor = phInst_GetArchetype(phGuestPtr(m_pInstance))->GetGravityFactor();
+    const float factor = phGuestPtr<const phInst>(m_pInstance)->Archetype()->GetGravityFactor();
     alignas(16) const phVec4 force = gravity * factor * m_mass;
     ApplyForceAtCenter(&force);
 }
 
 /** phCollider::ApplyDamping @ 0x822CC128 | size: 0x5D8 | slot 23 — if the archetype has damping */
 void phCollider::ApplyDamping(float timeStep) {
-    const phArchetype* archetype = phInst_GetArchetype(phGuestPtr(m_pInstance));
+    const phArchetype* archetype = phGuestPtr<const phInst>(m_pInstance)->Archetype();
     if (!archetype->HasDamping()) {
         return;
     }
@@ -557,7 +558,7 @@ void phCollider::ApplyAngAccelerationY(float acceleration) {
 void phCollider::ApplyForce(const phVec4* force, const phVec4* point, int component) {
     m_force = m_force + *force;
     m_torque = m_torque + phCross3(*point - m_matrix.row[3], *force);
-    phGuestVCall<16>(phGuestPtr(m_pInstance), force, point, component);
+    phGuestPtr<phInst>(m_pInstance)->OnForce(force, point, component);
 }
 
 /** phCollider::ApplyForceAtCenter @ 0x822CCCB0 | size: 0x18 | slot 32 */
@@ -588,7 +589,7 @@ void phCollider::ApplyImpulse(const phVec4* impulse, const phVec4* point, int co
             m_pMaxPushInstance = other != nullptr ? other->m_pInstance : 0xFFFFFFFF;
         }
     }
-    phGuestVCall<15>(phGuestPtr(m_pInstance), impulse, point, component);
+    phGuestPtr<phInst>(m_pInstance)->OnImpulse(impulse, point, component);
 }
 
 /** phCollider::ApplyImpulseAtCenter @ 0x822CCB88 | size: 0x18 | slot 35 */

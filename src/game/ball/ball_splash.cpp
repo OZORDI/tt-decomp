@@ -61,7 +61,7 @@ pongBallInstance* Ball() {
 }
 
 const vec3* BallMatrix(const pongBallInstance* ball) {
-    return &FieldAt<vec3>(ball, 0x10);
+    return ball->Rows();
 }
 
 gdBallPredictData* BallPrediction() {

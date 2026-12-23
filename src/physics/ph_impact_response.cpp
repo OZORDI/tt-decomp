@@ -28,7 +28,7 @@ const uint32_t kReportManyImpacts = 0x200;  // of g_phCollisionFlags
 const int kManyImpacts = 0x48;
 
 uint32_t LevelIndex(uint32_t instance) {
-    return FieldAt<uint16_t>(phGuestPtr(instance), 0x08);
+    return phGuestPtr<phInst>(instance)->m_levelIndex;
 }
 
 phCollider* ActiveCollider(uint32_t levelIndex) {
@@ -47,7 +47,7 @@ bool HasLimitedPush(uint32_t collider) {
         return false;
     }
     const void* instance = phGuestPtr(phGuestPtr<phCollider>(collider)->m_pInstance);
-    return (phInst_GetArchetype(instance)->m_propertyFlags & 1) != 0;
+    return (static_cast<const phInst*>(instance)->Archetype()->m_propertyFlags & 1) != 0;
 }
 
 /** Where the impulses on one side of a list go. */
@@ -86,7 +86,7 @@ void phImpactList::GetInvMassMatrix(const phImpact* impact, phMat44* out, bool f
     if (collider != nullptr) {
         collider->GetInvMassMatrix(out, point, nullptr, 0, 0, &g_phUnitAxes[0]);
     } else {
-        phGuestVCall<31>(phGuestPtr(instance), out, point, 0, 0, 0, &g_phUnitAxes[0]);
+        phGuestPtr<phInst>(instance)->GetInvMassMatrix(out, point, nullptr, 0, 0, &g_phUnitAxes[0]);
     }
 }
 
@@ -182,7 +182,7 @@ void phImpactList::ComputePushes() {
  * instance is that of the impact, used with TARGET_OF_IMPACT only.
  */
 void phImpactList_ApplyImpulse(void* /*unused*/, const phVec4* impulse, const phVec4* position, int32_t part,
-                               const phVec4* push, uint32_t /*unused*/, void* listInstance, void* instance,
+                               const phVec4* push, uint32_t /*unused*/, phInst* listInstance, phInst* instance,
                                phCollider* collider, const phCollider* other, int target, bool /*unused*/) {
     if (target == TARGET_OF_IMPACT) {
         if (instance == nullptr) {
@@ -190,11 +190,11 @@ void phImpactList_ApplyImpulse(void* /*unused*/, const phVec4* impulse, const ph
         }
         collider = ColliderInLevel(AddressOf(instance));
         if (collider == nullptr) {
-            phGuestVCall<10>(instance, impulse, position, part, push);
+            instance->ApplyImpulse(impulse, position, part, push);
             return;
         }
     } else if (target == TARGET_INSTANCE) {
-        phGuestVCall<10>(listInstance, impulse, position, part, push);
+        listInstance->ApplyImpulse(impulse, position, part, push);
         return;
     } else if (target != TARGET_COLLIDER) {
         return;
@@ -204,7 +204,7 @@ void phImpactList_ApplyImpulse(void* /*unused*/, const phVec4* impulse, const ph
 
 /** phImpactList_ApplyForce (phSimulator_E450_2h) @ 0x822CE450 | size: 0x124 — as above for a resting contact */
 void phImpactList_ApplyForce(void* /*unused*/, const phVec4* force, const phVec4* position, int32_t part,
-                             const phVec4* push, uint32_t /*unused*/, void* listInstance, void* instance,
+                             const phVec4* push, uint32_t /*unused*/, phInst* listInstance, phInst* instance,
                              phCollider* collider, int target, bool /*unused*/) {
     if (target != TARGET_COLLIDER) {
         if (target == TARGET_INSTANCE) {
@@ -214,7 +214,7 @@ void phImpactList_ApplyForce(void* /*unused*/, const phVec4* force, const phVec4
         }
         collider = target == TARGET_INSTANCE ? nullptr : ColliderInLevel(AddressOf(instance));
         if (collider == nullptr) {
-            phGuestVCall<11>(instance, force, position, part);
+            instance->ApplyForce(force, position, part);
             return;
         }
     }
@@ -231,13 +231,13 @@ void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
         for (int side = 0; side < 2; side++) {
             if (impact.m_isContact) {
                 phImpactList_ApplyForce(this, &impulses[side], &impact.m_position[side], impact.m_part[side],
-                                        &impact.m_push[side], 0, phGuestPtr(m_pInst[side]),
-                                        phGuestPtr(impact.m_pInst[side]), phGuestPtr<phCollider>(m_pCollider[side]),
+                                        &impact.m_push[side], 0, phGuestPtr<phInst>(m_pInst[side]),
+                                        phGuestPtr<phInst>(impact.m_pInst[side]), phGuestPtr<phCollider>(m_pCollider[side]),
                                         targets[side], false);
             } else {
                 phImpactList_ApplyImpulse(this, &impulses[side], &impact.m_position[side], impact.m_part[side],
-                                          &impact.m_push[side], 0, phGuestPtr(m_pInst[side]),
-                                          phGuestPtr(impact.m_pInst[side]), phGuestPtr<phCollider>(m_pCollider[side]),
+                                          &impact.m_push[side], 0, phGuestPtr<phInst>(m_pInst[side]),
+                                          phGuestPtr<phInst>(impact.m_pInst[side]), phGuestPtr<phCollider>(m_pCollider[side]),
                                           phGuestPtr<phCollider>(m_pCollider[1 - side]), targets[side], false);
             }
         }
@@ -250,12 +250,12 @@ void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
  * Changes the velocity of a collider at once; an instance takes it in slot 14.
  */
 void phImpactList_ApplyImpulseNow(void* /*unused*/, const phVec4* impulse, const phVec4* position, int32_t part,
-                                  void* instance, bool usesCollider) {
-    const uint32_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
+                                  phInst* instance, bool usesCollider) {
+    const uint32_t levelIndex = instance->m_levelIndex;
     if (usesCollider && phLevel_GetState(phLevel_Current(), levelIndex) == PH_LEVEL_ACTIVE) {
         ActiveCollider(levelIndex)->ApplyImpulseNow(impulse, position);
     } else {
-        phGuestVCall<14>(instance, impulse, position, part);
+        instance->ApplyImpulseWithoutPush(impulse, position, part);
     }
 }
 
@@ -279,7 +279,7 @@ void phImpactList::ApplyScaledImpulses(const phInst* instance, float scale) {
             const bool usesCollider = impact.m_pInst[side] != m_pInst[side] || m_pCollider[side] != 0;
             alignas(16) const phVec4 signedImpulse = side == 0 ? impulse : kZero - impulse;
             phImpactList_ApplyImpulseNow(this, &signedImpulse, &impact.m_position[side], impact.m_part[side],
-                                         phGuestPtr(impact.m_pInst[side]), usesCollider);
+                                         phGuestPtr<phInst>(impact.m_pInst[side]), usesCollider);
         }
     }
 }

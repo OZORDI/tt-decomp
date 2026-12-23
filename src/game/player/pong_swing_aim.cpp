@@ -133,7 +133,7 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
     Float_Approach(&m_unk0008, goalY, rate, timeStep);
 
     if (inPlayMode4) {
-        const uint16_t levelIndex = FieldAt<uint16_t>(ball, 0x08);
+        const uint16_t levelIndex = static_cast<const rage::phInst*>(ball)->m_levelIndex;
         if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE) {
             rage::phCollider* const collider = ActiveCollider(levelIndex);
             if (collider)
