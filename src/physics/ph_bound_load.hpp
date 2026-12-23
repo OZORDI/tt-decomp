@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "ph_bound_layout.hpp"
+#include "ph_bound.hpp"
 #include "ph_tokenizer.hpp"
 
 uint32_t phBound_LoadMaterial(void* tokenizer);  // @ 0x8228D308
@@ -42,10 +42,10 @@ inline void phBoundLoad_Centroids(phBound* bound, void* tokenizer) {
         phVec4 centreOfGravity;
         phTokenizer_GetVector3(tokenizer, &centreOfGravity.x);
         bound->m_cgOffset = centreOfGravity;
-        bound->m_hasCGOffset = 1;
+        bound->m_hasCGOffset = true;
     } else if (bound->m_hasCentroidOffset) {
         bound->m_cgOffset = bound->m_centroidOffset;
-        bound->m_hasCGOffset = 1;
+        bound->m_hasCGOffset = true;
     }
 }
 

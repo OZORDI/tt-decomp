@@ -27,6 +27,8 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
+struct Vector3WM;
+template <class T> class cvCurve;
 struct phImpactListLayout;
 struct phMeshCut;
 struct phOctree;
@@ -721,8 +723,49 @@ struct phBoundRibbon : phBound {
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x822A06D0
     void CalculateExtents() override;                                                               // [37] @ 0x8229DDF8
 
+    cvCurve<Vector3WM>* GetCurve(int index) const {
+        return phGuestPtr<cvCurve<Vector3WM>>(phGuestPtr<const uint32_t>(m_pCurves)[index]);
+    }
+    void EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent = nullptr) const;
+    /** Points of both borders, and the tangent of the first one. */
+    void EvaluateCurves(phVec4* outEdges, float t, phVec4* outTangent) const;
+
+    // The functions below are described where they are written.
+    void AllocateCurves(int count);
+    void CalculateSphere(phVec4* outCentre, float* outRadius, float startT, float endT, phVec4* outMin,
+                         phVec4* outMax) const;
+    void CalculateSlab(const phVec4* centre, phVec4* outNormal, float* outHalfHeight, float* outOffset,
+                       float startT, float endT) const;
+    void BalanceSections(float* sectionT, int segmentCount, const float* weights) const;
+    void MeasureSegments(const float* sectionT, int segmentCount, float* outHalfHeights, float* outOffsets,
+                         phVec4* outNormals) const;
+    void BuildSegments();
+    int FindSegment(const phVec4* point) const;
+    float FindCurveT(const phVec4* point, int segment) const;
+    float DepthBelow(const phVec4* point, const phVec4* left, const phVec4* right, const phVec4* tangent,
+                     phVec4* outNormal) const;
+    float DepthAt(float t, const phVec4* point, phVec4* outTangent, phVec4* outNormal, float* outDepth,
+                  phVec4* outEdges) const;
+    bool FindVertexSegment(int vertex, const phVec4* points, uint32_t* states, int32_t* outSegment) const;
+    bool MayTouchSlabs(const phVec4* start, const phVec4* end, int startSegment, int endSegment,
+                       bool withInside) const;
+    bool FindSphereContact(const phVec4* lastCentre, const phVec4* centre, float radius, phVec4* outZero,
+                           phVec4* outOnSphere, float* outDepth, phVec4* outNormal, int32_t* outSegment) const;
+    bool NodeTouchesSphere(const phVec4* centre, float radius, int index, int level,
+                           const phVec4* boxCorners) const;
+    bool CutBorder(const phVec4* start, const phVec4* end, const phVec4* borderStart,
+                   const phVec4* borderEnd, float maxDepth, phMeshCut* cut, float startDepth) const;
+    int CutEdge(int startVertex, int endVertex, const phVec4* points, phVec4* normals, float* depths,
+                phVec4* tangents, uint32_t* states, phMeshCut* cut, bool withBorders) const;
+    int CutInnerEdge(int startVertex, int endVertex, const phVec4* points, phVec4* normals, float* depths,
+                     phVec4* tangents, uint32_t* states, phMeshCut* cut) const;
+    bool TouchesMesh(const phBound* bound, const phMat44* matrix) const;
+    bool FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix, const phMat44* lastMatrix,
+                      float unused, phMeshCut* cuts, int32_t* outCount, bool isMoving);
+    bool AddImpactsFromCuts(phMeshCut* cuts, phImpactListLayout* impacts, int count);
+
     uint32_t m_materialId;        // +0x70
-    uint32_t m_pCurves;           // +0x74  phCurveLayout*[]; the surface lies between the first two
+    uint32_t m_pCurves;           // +0x74  cvCurve<Vector3WM>*[]; the surface lies between the first two
     int32_t  m_curveCount;        // +0x78
     int32_t  m_pointsPerCurve;    // +0x7C
     float    m_pointStep;         // +0x80  1 / (m_pointsPerCurve - 1)
@@ -870,6 +913,18 @@ using rage::phBoundRibbon;
 using rage::phBoundSphere;
 using rage::phBoundSurface;
 using rage::phBoundTaperedCapsule;
+
+// The names before the classes had their own.
+using phBoundLayout = rage::phBound;
+using phBoundBoxLayout = rage::phBoundBox;
+using phBoundCapsuleLayout = rage::phBoundCapsule;
+using phBoundCompositeLayout = rage::phBoundComposite;
+using phBoundGeometryLayout = rage::phBoundGeometry;
+using phBoundOTGridLayout = rage::phBoundOTGrid;
+using phBoundRibbonLayout = rage::phBoundRibbon;
+using phBoundSphereLayout = rage::phBoundSphere;
+using phBoundTaperedCapsuleLayout = rage::phBoundTaperedCapsule;
+using phBoundTreeLayout = rage::phBoundGeomCullable;
 
 /**
  * A pointer to a bound in an array or an object that can be part of a resource. The constructor makes it null, or,
