@@ -25,6 +25,7 @@
 #include "game/data/gd_game_data.hpp"
 
 extern void* g_pPlayerMgr;              // @ 0x82606430
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
