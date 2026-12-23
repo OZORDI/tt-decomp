@@ -38,25 +38,6 @@ static_assert(sizeof(EdgeCuts) == 0x18, "EdgeCuts");
 
 const float kMinPathStart = 0.015f;  // a path has to start this far in front of a polygon   @ 0x825C807C
 
-/** The sign bit, so also true for -0. */
-static inline bool IsNegative(float value) {
-    uint32_t bits;
-    memcpy(&bits, &value, sizeof bits);
-    return (bits >> 31) != 0;
-}
-
-static inline int NextSide(const phPolygonLayout& polygon, int side) {
-    return side >= phPolygonLayout_VertexCount(polygon) - 1 ? 0 : side + 1;
-}
-
-static inline phVec4 NormalAt(const phPolygonLayout* polygons, int index) {
-    return phPolygonLayout_Normal(polygons[index]);
-}
-
-static inline const phVec4* CornersOf(const phBoundGeometryLayout* bound) {
-    return phGuestPtr<const phVec4>(bound->m_pVertices);
-}
-
 // ── Candidates ──────────────────────────────────────────────────────────────
 
 /** @ 0x822B0690 | size: 0xC0. Moves `point` further away from `from`: by 0.015, or to twice the distance. */
@@ -83,7 +64,7 @@ float phBoundGeometry_MaxExtent(const void* self, const phVec4* direction, const
     const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     const phVec4 local = phUnrotate(*matrix, *direction);
     *outLocalDirection = local;
-    const phVec4* vertices = CornersOf(bound);
+    const phVec4* vertices = phMesh_Corners(bound);
     float extent = -FLT_MAX;
     for (int i = static_cast<int>(bound->m_vertexCount) - 1; i >= 0; i--) {
         const float along = phDot3(vertices[i], local);
@@ -105,7 +86,7 @@ static void ListCandidates(void* self, float radiusSq, VertexPath* paths, EdgeCu
                            float limit, const phVec4* direction, const phVec4* lastDirection, uint8_t* isSkipped,
                            const phVec4* points, int32_t* outPathCount, int32_t* outEdgeCount) {
     const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
-    const phVec4* vertices = CornersOf(bound);
+    const phVec4* vertices = phMesh_Corners(bound);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     for (int i = static_cast<int>(bound->m_vertexCount) - 1; i >= 0; i--) {
         isSkipped[i] = phDot3(*direction, vertices[i]) < limit && phDot3(*lastDirection, vertices[i]) < limit;
@@ -136,7 +117,7 @@ static void ListCandidates(void* self, float radiusSq, VertexPath* paths, EdgeCu
                 continue;  // the neighbour lists this edge
             }
             const int vertexA = polygon.m_vertex[side];
-            const int vertexB = polygon.m_vertex[NextSide(polygon, side)];
+            const int vertexB = polygon.m_vertex[phMesh_NextSide(polygon, side)];
             if (isSkipped[vertexA] != 0 && isSkipped[vertexB] != 0) {
                 continue;
             }
@@ -206,7 +187,7 @@ static inline void SetEdgeCut(phMeshCut* cut, void* self, void* other, int edge,
         cut->m_endIsInside = 1;
     }
     const int startVertex = polygon.m_vertex[side];
-    const int endVertex = polygon.m_vertex[NextSide(polygon, side)];
+    const int endVertex = polygon.m_vertex[phMesh_NextSide(polygon, side)];
     cut->m_start = points[startVertex];
     cut->m_end = points[endVertex];
     cut->m_pOther = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(other));
@@ -218,7 +199,7 @@ static inline void SetEdgeCut(phMeshCut* cut, void* self, void* other, int edge,
     cut->m_startVertex = startVertex;
     cut->m_endVertex = endVertex;
     const int neighbour = polygon.m_neighbour[side];
-    cut->m_edgeNormal = neighbour != 0xFFFF ? NormalAt(polygons, neighbour) + phPolygonLayout_Normal(polygon)
+    cut->m_edgeNormal = neighbour != 0xFFFF ? phMesh_NormalAt(polygons, neighbour) + phPolygonLayout_Normal(polygon)
                                             : phPolygonLayout_Normal(polygon);
     cut->m_matrix = *matrix;
 }
@@ -255,14 +236,14 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
         Matrix_InvertOrthonormal(&toOther.row[0].x, &otherLastMatrix->row[0].x);
         Matrix_Multiply(&lastRelative, const_cast<phMat44*>(lastMatrix), &toOther);
     }
-    phMat44_TransformPoints(&relative, CornersOf(bound), points, static_cast<int>(roundedCount));
+    phMat44_TransformPoints(&relative, phMesh_Corners(bound), points, static_cast<int>(roundedCount));
     int32_t pathCount;
     int32_t edgeCount;
     ListCandidates(self, otherBound->m_radiusAboutOrigin * otherBound->m_radiusAboutOrigin, paths, edges,
                    &lastRelative, limit, direction, lastDirection, isSkipped, points, &pathCount, &edgeCount);
 
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
-    const phVec4* otherVertices = CornersOf(otherBound);
+    const phVec4* otherVertices = phMesh_Corners(otherBound);
     for (int face = static_cast<int>(otherBound->m_polygonCount) - 1; face >= 0; face--) {
         const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(otherBound->m_pPolygons) + face;
         const phVec4 normal = phPolygonLayout_Normal(*polygon);
@@ -304,10 +285,10 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
             const phPolygonLayout& edgePolygon = polygons[edge.m_edge >> 2];
             const int side = edge.m_edge & 3;
             const int startVertex = edgePolygon.m_vertex[side];
-            const int endVertex = edgePolygon.m_vertex[NextSide(edgePolygon, side)];
+            const int endVertex = edgePolygon.m_vertex[phMesh_NextSide(edgePolygon, side)];
             const float startHeight = heights[startVertex];
             const float endHeight = heights[endVertex];
-            if (IsNegative(startHeight) == IsNegative(endHeight)) {
+            if (phMesh_IsNegative(startHeight) == phMesh_IsNegative(endHeight)) {
                 continue;
             }
             const float drop = startHeight - endHeight;
@@ -456,7 +437,7 @@ static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int
     int found = 0;
     for (; found < count; found++) {
         const phMeshCut& cut = cuts[found];
-        if (found != index && (cut.m_flags & (PH_CUT_VERTEX_PATH | PH_CUT_FLAG_04)) == 0 &&
+        if (found != index && (cut.m_flags & (PH_CUT_VERTEX_PATH | PH_CUT_GOES_THROUGH)) == 0 &&
             (cut.m_endIsInside ? cut.m_endVertex : cut.m_startVertex) == otherVertex) {
             break;
         }
@@ -484,12 +465,12 @@ static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int
     cut->m_startVertex = otherVertex;
     cut->m_edge = polygonIndex * 4 + corner;
     cut->m_t = 0.0f;
-    cut->m_start = CornersOf(bound)[otherVertex];
-    cut->m_end = CornersOf(bound)[vertex];
+    cut->m_start = phMesh_Corners(bound)[otherVertex];
+    cut->m_end = phMesh_Corners(bound)[vertex];
     cut->m_edgeNormal = phPolygonLayout_Normal(*polygon);
     const int neighbour = polygon->m_neighbour[side];
     if (neighbour != 0xFFFF) {
-        cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + NormalAt(polygons, neighbour));
+        cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + phMesh_NormalAt(polygons, neighbour));
     }
     cut->m_matrix = *matrix;
     cut->m_pBound = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(self));
@@ -499,10 +480,10 @@ static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int
     cut->m_depth = source.m_depth;
     cut->m_faceNormal = *phGuestPtr<const phVec4>(cuts[found].m_pFace);
     cut->m_flags &= 0xE0;
-    cut->m_unkDC = FLT_MAX;
+    cut->m_contactTime = FLT_MAX;
     cut->m_flags2 &= 0x7F;
     cut->m_position = {0.0f, 0.0f, 0.0f, 0.0f};
-    cut->m_unkE0 = -1;
+    cut->m_crossing = -1;
     return true;
 }
 
@@ -533,21 +514,6 @@ int phMeshCuts_AddInnerEdges(void* self, phMeshCut* cuts, int count, const phMat
 
 // ── World space ─────────────────────────────────────────────────────────────
 
-/** As phTransformPoint and phRotate, but w is left alone. */
-static inline void TransformInPlace(const phMat44& m, phVec4* v) {
-    const phVec4 p = phTransformPoint(m, *v);
-    v->x = p.x;
-    v->y = p.y;
-    v->z = p.z;
-}
-
-static inline void RotateInPlace(const phMat44& m, phVec4* v) {
-    const phVec4 p = phRotate(m, *v);
-    v->x = p.x;
-    v->y = p.y;
-    v->z = p.z;
-}
-
 /**
  * @ 0x822B66A8 | size: 0x348
  *
@@ -557,15 +523,15 @@ static inline void RotateInPlace(const phMat44& m, phVec4* v) {
 void phMeshCuts_ToWorld(const phMat44* matrix, const phMat44* otherMatrix, phMeshCut* cuts, int count) {
     for (int i = 0; i < count; i++) {
         phMeshCut* cut = &cuts[i];
-        TransformInPlace(*matrix, &cut->m_start);
-        TransformInPlace(*matrix, &cut->m_end);
+        phMesh_TransformInPlace(*matrix, &cut->m_start);
+        phMesh_TransformInPlace(*matrix, &cut->m_end);
         if ((cut->m_flags & PH_CUT_INNER_EDGE) != 0) {
-            RotateInPlace(*matrix, &cut->m_edgeNormal);
-            RotateInPlace(*otherMatrix, &cut->m_faceNormal);
+            phMesh_RotateInPlace(*matrix, &cut->m_edgeNormal);
+            phMesh_RotateInPlace(*otherMatrix, &cut->m_faceNormal);
             cut->m_position = cut->m_faceNormal * cut->m_depth + cut->m_end;
         } else {
-            RotateInPlace(*matrix, &cut->m_faceNormal);
-            TransformInPlace(*matrix, &cut->m_position);
+            phMesh_RotateInPlace(*matrix, &cut->m_faceNormal);
+            phMesh_TransformInPlace(*matrix, &cut->m_position);
         }
     }
 }

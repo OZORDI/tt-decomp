@@ -171,7 +171,7 @@ struct pongBallHitData {
     float    m_hitElapsedTime;     // +0x134  XML HitElapsedTime
     uint32_t m_unk138;             // +0x138
     float    m_unk13C;             // +0x13C
-    uint8_t  _pad140[4];           // +0x140
+    float    m_unk140;             // +0x140  distance between the aim and +0x1E4 of the player
     float    m_targetMaxError;     // +0x144  XML TgtMaxError
     float    m_unk148;             // +0x148  1.134464 (65 degrees) at first
     float    m_unk14C;             // +0x14C

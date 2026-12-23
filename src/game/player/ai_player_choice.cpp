@@ -22,19 +22,6 @@ bool IsZoneOfGroup(int32_t zone) {
     return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
 }
 
-bool HasTrackedColumn(int32_t slot) {
-    const pongSyncByte* columns = MatchSlots()->TrackedColumns(slot);
-    for (int i = 0; i < 3; ++i) {
-        if (columns[i].m_value)
-            return true;
-    }
-    return false;
-}
-
-bool IsServing(const pongPlayer* player) {
-    return player->m_playMode == 4 || player->m_playMode == 2 || player->m_playMode == 3;
-}
-
 }  // namespace
 
 /** aiPlayer::HasOpponentSpinPositiveX @ 0x821A0C58 | size: 0x50 (was pongPlayer_0C58_g) */
@@ -60,7 +47,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     const float farDepth = __builtin_fmaf(TableDims()->m_extentZ, 0.5f, 0.5f);
 
     float ballX = 0.0f;
-    if (!IsServing(m_pPlayer)) {
+    if (!IsInServeMode(m_pPlayer)) {
         gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
         ballX = path->m_queue.m_ring.m_count > 0
               ? BallPath_FindNearestDepth(path, m_catchPosition.z)->m_position.x
@@ -170,7 +157,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         return;
     }
 
-    if (m_unk768 && (isBallAside || std::fabs(position.z) >= farDepth || IsServing(m_pPlayer)) && !isKicked) {
+    if (m_unk768 && (isBallAside || std::fabs(position.z) >= farDepth || IsInServeMode(m_pPlayer)) && !isKicked) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         m_pSpin->Clear();
@@ -187,7 +174,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         const bool hasPositiveX = HasOpponentSpinPositiveX();
         const int32_t zone = ownShot->m_hitZone;
         const bool isSafeZone = zone == 14 || zone == 6 || IsZoneOfGroup(zone);
-        if ((!hasPositiveX && !isSafeZone) || IsServing(m_pPlayer)) {
+        if ((!hasPositiveX && !isSafeZone) || IsInServeMode(m_pPlayer)) {
             *aimY = -1.0f;
             m_unk767 = 1;
             if (IsBehindOrLevel()) {
@@ -320,7 +307,7 @@ void aiPlayer::PrepareShot() {
     // The focus meter and the strength.
     const float meter = m_pPlayer->m_focusMeter * 0.001f;
     const bool isAwareOfMeter = Happens(data->GetMeterLogicAwareness());
-    if (!IsServing(m_pPlayer))
+    if (!IsInServeMode(m_pPlayer))
         m_unk750 = 0;
     m_strengthY = 0.0f;
     m_strengthX = 0.083333336f;
@@ -395,7 +382,7 @@ void aiPlayer::PrepareShot() {
             const float ownZ = std::fabs(PlayerPosition(m_pPlayer->m_inputSlotIdx).z);
             const float opponentZ = std::fabs(PlayerPosition(m_pPlayer->m_inputSlotIdx == 0 ? 1 : 0).z);
             if (isShort) {
-                if (IsServing(m_pPlayer) && isSurelyShort)
+                if (IsInServeMode(m_pPlayer) && isSurelyShort)
                     m_unk4F9 = 1;
                 if (Happens(m_shortFactor)) {
                     // Only with the opponent far behind the table and the player close to it.
@@ -430,7 +417,7 @@ void aiPlayer::PrepareShot() {
             y = ClampToRange(y, 0.0f, 1.0f);
     }
 
-    if (IsServing(m_pPlayer))
+    if (IsInServeMode(m_pPlayer))
         SetMeterUse(false);
     if (isCharging) {
         m_strengthY = 0.0f;
@@ -467,7 +454,7 @@ void aiPlayer::PrepareShot() {
     else
         m_unk714 = m_unk767 ? 0.275f : 0.2f;
 
-    if (!IsServing(m_pPlayer))
+    if (!IsInServeMode(m_pPlayer))
         return;
     m_serveMeterTarget = 90.0f;
     if (m_unk750 > 0) {

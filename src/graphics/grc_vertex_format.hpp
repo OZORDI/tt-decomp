@@ -1,0 +1,64 @@
+/**
+ * grc_vertex_format.hpp — What a vertex consists of
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include <cstdint>
+
+#include "graphics/grc_device.hpp"
+
+/** Flexible vertex format: which channels a vertex has, and how each is stored. 20 bytes. */
+struct grcFvf {
+    enum Channel {
+        kPosition = 0,
+        kBlendWeights = 1,
+        kBlendIndices = 2,
+        kNormal = 3,
+        kDiffuse = 4,
+        kSpecular = 5,
+        kTexture0 = 6,    // 8 of them
+        kTangent0 = 14,   // 8
+        kBinormal0 = 22,  // 8
+        kChannelCount = 30,
+        kTextureCount = 8,
+    };
+    /** Instead of a grcDataFormat: the usual one of a channel. */
+    enum { kDefaultFormat = 8 };
+
+    uint32_t m_channels = 0;    // +0x00  bit n = channel n
+    uint16_t m_formats[6] = {}; // +0x04  3 bits for each channel, a grcDataFormat
+    uint8_t  m_stride = 0;      // +0x10  bytes of a vertex
+    uint8_t  m_flags = 0;       // +0x11  1 = the position is already transformed
+    bool     m_bAligned = false;  // +0x12  round vertices up to 16 bytes
+    uint8_t  m_unk13 = 0;       // +0x13
+
+    bool Has(int channel) const { return (m_channels & (1u << channel)) == (1u << channel); }
+    /** @ 0x820F39E0 */
+    int GetFormat(int channel) const;
+    /** Bytes of a channel; 0 if the vertices do not have it. @ 0x820F3A40 */
+    int GetSize(int channel) const;
+
+    /** @ 0x82158150 */
+    grcFvf* SetFormat(int channel, uint32_t format);
+    /** @ 0x821581D0 */
+    void UpdateStride();
+    void SetChannel(int channel, bool isUsed, uint32_t format) {
+        SetFormat(channel, format);
+        if (isUsed) {
+            m_channels |= 1u << channel;
+        } else {
+            m_channels &= ~(1u << channel);
+        }
+        UpdateStride();
+    }
+    /** @ 0x82158040 */
+    void SetPosition(bool isUsed, uint32_t format = kDefaultFormat);
+    /** @ 0x821580C8 */
+    void SetTangent(int index, bool isUsed, uint32_t format = kDefaultFormat);
+};
+#if defined(__powerpc__)
+static_assert(sizeof(grcFvf) == 20, "size of grcFvf");
+#endif
+
+extern const int32_t g_grcDataFormatSizes[8];  // @ 0x8202D9A8

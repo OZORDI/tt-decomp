@@ -81,23 +81,24 @@ public:
     pongControlGroup*    m_pCrowdEffectsGroup;        // +0x44
     rage::audControlPool* m_pControlPool = nullptr;   // +0x48
     bool                 m_isPaused = false;          // +0x4C
-    bool                 m_unk4D = false;             // +0x4D  no sounds of the players
-    bool                 m_unk4E = false;             // +0x4E  the same
-    bool                 m_unk4F = false;             // +0x4F  see g_audUnk82606473
-    bool                 m_onlyVisiblePlayers = false;  // +0x50  only they make sounds; see also g_audUnk82606484
-    bool                 m_unk51 = false;             // +0x51
-    bool                 m_unk52 = false;             // +0x52
-    bool                 m_unk53 = false;             // +0x53
-    bool                 m_unk54 = false;             // +0x54  see g_audUnk82606486
-    bool                 m_unk55 = false;             // +0x55  no sounds of the players
-    bool                 m_unk56 = false;             // +0x56
-    bool                 m_unk57 = false;             // +0x57
-    bool                 m_isSlowMotion = false;      // +0x58
+    bool                 m_isInFrontend = false;      // +0x4D  no sounds of the players
+    bool                 m_isInCharacterView = false;  // +0x4E  the same
+    bool                 m_isInReplay = false;        // +0x4F  see g_audUnk82606473
+    bool                 m_onlyVisiblePlayers = false;  // +0x50  after a point: only they make sounds; see also
+                                                      //        g_audUnk82606484
+    bool                 m_isAnticipationCamera = false;  // +0x51
+    bool                 m_isInCredits = false;       // +0x52
+    bool                 m_isLoading = false;         // +0x53
+    bool                 m_isInGame = false;          // +0x54  see g_audUnk82606486
+    bool                 m_isPostGameUi = false;      // +0x55  no sounds of the players
+    bool                 m_isBeforeGame = false;      // +0x56
+    bool                 m_isPostMatchUi = false;     // +0x57
+    bool                 m_isTimeWarp = false;        // +0x58  slow motion
     bool                 m_unk59 = false;             // +0x59
     int32_t              m_unk5C = 0;                 // +0x5C
     float                m_unk60 = 0.0f;              // +0x60
     uint32_t             m_unk64 = 0x21;              // +0x64  sent to the driver with command 0x1014
-    audMsgSink* m_pMessageSink = nullptr;   // +0x68
+    audMsgSink*          m_pMessageSink = nullptr;    // +0x68
     int32_t              m_numStaticBanks = 0;        // +0x6C
     int32_t              m_numDynamicBanks = 0;       // +0x70
     char**               m_ppStaticBankNames = nullptr;   // +0x74
@@ -126,7 +127,7 @@ public:
     char                 m_announcerBankName[kBankNameSize];  // +0x2C0
     char                 m_menuMusicBankName[kBankNameSize];  // +0x300
     float                m_listenerShift = 0.5f;      // +0x340  from the camera towards the player in front of it
-    int32_t              m_unk344 = -1;               // +0x344
+    int32_t              m_anticipatedPlayer = -1;   // +0x344  the one in front of the anticipation camera
 
 private:
     using audControlMgr::Init;

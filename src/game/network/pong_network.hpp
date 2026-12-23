@@ -19,43 +19,14 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "game/network/pong_network_clients.hpp"
 
-/**
- * SinglesNetworkClient — vtable @ 0x8206C32C
- *
- * The client of a match between two players. Only slot 9 is decompiled. Its own
- * functions are slots 0 (0x82391F98), 1 (0x823CA528), 2 (0x823920E8),
- * 3 (0x82392270), 4 (0x82392310), 5 (0x82392318), 6 (0x82394268), 9, and
- * 22 (0x82392070) and 23 (0x82393B58), which the base class does not have.
- */
-class SinglesNetworkClient : public LogicNetworkClient {
-public:
-    void vfn_9() override;            // [9] @ 0x823941D0
-
-protected:
-    bool  m_unk100E = false;          // +0x100E  set by vfn_9
-    bool  m_unk100F = false;          // +0x100F  cleared by vfn_9
-    float m_unk1010 = 0.0f;           // +0x1010  a value of the tuning data
-};
-
-/** Time since a start. Both times are FLT_MAX while it is stopped. */
-struct netStopwatch {
-    enum State : int32_t { kStopped = 0, kRunning = 1 };
-
-    State m_state;                    // +0x00
-    float m_startTime;                // +0x04
-    float m_currentTime;              // +0x08
-
-    void Update();                    // @ 0x823CCEF8
-};
-
 /** Name and number that identify a gamer in the session data. */
 struct netGamerName {
     char     m_name[16];              // +0x00
     uint64_t m_unk10;                 // +0x10
 };
 
-void ApplyConnectionPolicies(void* self);                                     // @ 0x82391C30
 bool UpdateSessionPings(void* self);                                          // @ 0x822FDDC0
+void SetMemberPolicies(void* manager);                                         // @ 0x823B2FD8
 void SendToOtherSessionMembers(PongNetMessage& message);                      // @ 0x823A87E8
 bool IsGamerValueSet(void* gamer);                                            // @ 0x823B4E18
 bool ReadGamerName(rage::netBitBuffer& buffer, netGamerName& gamer);          // @ 0x823F3EE8

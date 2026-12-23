@@ -93,6 +93,11 @@ void phBound_CentreOnBox(void* thisPtr) {
     bound->m_radiusAboutOrigin = sqrtf(phDot3(farCorner, farCorner));
 }
 
+/** phBound_HasCentroidOffset @ 0x8228DD88 | size: 0x18 */
+bool phBound_HasCentroidOffset(const void* bound) {
+    return phLayout<phBoundLayout>(bound)->m_hasCentroidOffset != 0;
+}
+
 /** phBound slot 3 @ 0x8228D0E8 | size: 0x90. Updates the world-space centroid. */
 void phBound_CalcAABB(void* thisPtr, const phMat44* matrix) {
     phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);

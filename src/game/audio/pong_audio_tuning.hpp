@@ -67,7 +67,11 @@ struct pongAudioTuning {
     float   m_unk12C[2];                 // +0x12C  limits of random intervals of audMsgSink, seconds
     float   m_unk134[2];                 // +0x134  the same, minutes
     float   m_unk13C[2];                 // +0x13C  the same, minutes
-    float   m_unk144[5];                 // +0x144
+    float   m_priorityDropDelay;         // +0x144  seconds until any reaction of the crowd may replace the last one
+    float   m_cueEndingTime;             // +0x148  seconds before the end of a cue at which the crowd stops moving
+    float   m_shortCueMoveTime;          // +0x14C  the same from the start of a cue that is not longer than that
+    float   m_idleNoiseDelay;            // +0x150  seconds until a silent crowd makes a noise
+    float   m_reactionDelay;             // +0x154  seconds
     float   m_slowMotionFadeRate;        // +0x158  all rates are volume per second
     float   m_slowMotionReturnRate;      // +0x15C
     float   m_unk160;                    // +0x160  music and crowd, see pongControlGroup::UpdateFades
@@ -87,8 +91,10 @@ struct pongAudioTuning {
     float   m_focusCutoff;               // +0x198  Hz with full focus
     float   m_focusFadeRate;             // +0x19C
     float   m_focusReturnRate;           // +0x1A0
-    int32_t m_unk1A4[3];                 // +0x1A4
-    float   m_unk1B0;                    // +0x1B0
+    int32_t m_maxEmoteChants;            // +0x1A4  per match
+    int32_t m_maxAnticipationChants;     // +0x1A8  per game
+    int32_t m_unk1AC;                    // +0x1AC
+    float   m_matchPointChantPercent;    // +0x1B0  probability
     float   m_unk1B4[3];                 // +0x1B4
     int32_t m_unk1C0;                    // +0x1C0
     float   m_unk1C4[3];                 // +0x1C4

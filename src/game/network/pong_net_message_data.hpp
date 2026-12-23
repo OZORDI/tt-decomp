@@ -87,6 +87,12 @@ struct netDataBlock {
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // @ 0x82390598
 
+    void Clear() {
+        m_tag = 0;
+        m_byteCount = 0;
+        m_readPosition = -1;
+    }
+
     // Access to the bytes, also inlined in the original. The bytes keep the order
     // of the machine; the original has no other kind of machine to talk to.
     void AppendBytes(const void* bytes, int16_t count) {

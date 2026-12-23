@@ -83,6 +83,7 @@ void grmShaderTemplate::InitVarDescs() {
             ++shownCount;
         }
     }
+    // atArray<grmShaderVarDesc>::Create @ 0x820F0780 | size: 0x108
     m_varDescs.Create(static_cast<uint16_t>(shownCount));
 
     for (int i = 0; i < count; ++i) {
