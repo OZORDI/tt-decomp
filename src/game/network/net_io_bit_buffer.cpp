@@ -12,7 +12,7 @@
 
 namespace rage {
 
-datBitBuffer::Allocator* g_pNetMessageBufferAllocator = nullptr;
+datBitBuffer::Allocator* g_pNetMessageBufferAllocator = nullptr; // @ 0x825F33CC
 datBitBufferDefaultAllocator g_netDefaultBufferAllocator;
 
 namespace {
