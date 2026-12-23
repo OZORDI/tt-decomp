@@ -14,16 +14,21 @@
 #include "hud_internal.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/resource_map.hpp"
+#include "rage/resource_memory.hpp"
 
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0, no-op in the shipped game
 
 void* pgFileLoad_Start(const char* name, pgFileLoad* load, void* buffer);   // @ 0x820F8C38
 bool pgFileLoad_Finish(pgFileLoad* load, bool isWaiting);                   // @ 0x820F9178
+extern "C" void XMemFree(void* memory, uint32_t attributes);                // @ 0x820C02D0
 extern "C" void pgStreamer_Drain();                                         // @ 0x820F8B00
 
 PortraitManager* g_pPortraits = nullptr;    // @ 0x8271A7D8
 
 namespace {
+
+const uint32_t kPortraitBufferSize = 0xB71B0;
+const uint32_t kPhysicalMemory = 0xE0010000;
 
 /** Start of every resource file. */
 struct ResourceHeader {
@@ -76,6 +81,27 @@ void PortraitResource::Release() {
         m_pPortraits[0]->Release();
         delete m_pPortraits[0];
         m_pPortraits[0] = nullptr;
+    }
+}
+
+void PortraitManager::CreateBuffers() {
+    for (Slot& slot : m_slots) {
+        slot.m_pBuffer = rage_AllocateResourceMemory(kPortraitBufferSize);
+    }
+}
+
+void PortraitManager::Free() {
+    for (Slot& slot : m_slots) {
+        if (slot.m_pBuffer != nullptr) {
+            rage_UntrackMemory(slot.m_pBuffer);
+            XMemFree(slot.m_pBuffer, kPhysicalMemory);
+            slot.m_pBuffer = nullptr;
+        }
+        if (slot.m_pResource != nullptr) {
+            slot.m_pResource->Release();
+            delete slot.m_pResource;
+            slot.m_pResource = nullptr;
+        }
     }
 }
 

@@ -343,7 +343,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         }
         if (!g_untimedRoundRobin.IsSet()) {
             g_pGameData->m_bTimedPoints = true;
-            g_pGameData->m_pointTime = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
+            g_pGameData->m_timeLimit = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
         }
         m_pMovie->SetInt("iCurrChooseModeSel", 1);
         break;
@@ -360,7 +360,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         m_pMovie->SetInt("iCurrChooseModeSel", 0);
         if (properties.m_roundTime.m_value != 0) {
             g_pGameData->m_bTimedPoints = true;
-            g_pGameData->m_pointTime = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
+            g_pGameData->m_timeLimit = static_cast<float>(static_cast<uint32_t>(properties.m_roundTime.m_value));
         }
         break;
     default:

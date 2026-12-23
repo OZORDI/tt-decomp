@@ -184,13 +184,6 @@ void TimedBitSet::SetFromByte(uint8_t bits) {
 /** SampleHistory::SampleHistory @ 0x821D7668 | size: 0xE4 — every value is in the declaration */
 SampleHistory::SampleHistory() = default;
 
-/** gdInputData::gdInputData @ 0x821E0138 | size: 0xBC */
-InputData::InputData() {
-    m_entries.m_pData = new Entry[kEntryCount]();
-    m_entries.m_capacity = kEntryCount;
-    m_entries.m_count = kEntryCount;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Event sets
 // ─────────────────────────────────────────────────────────────────────────────

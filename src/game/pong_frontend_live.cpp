@@ -284,7 +284,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
         rage_debugLog(isHost ? "hosting system link..." : "joining system link...");
         g_pGameData->m_unk154 = isHost ? 1 : 2;
         g_pGameData->m_unk14D = isHost;
-        if (!g_pGameData->m_unk7C) {
+        if (!g_pGameData->m_bCharactersForced) {
             PublishCharacter();
         }
         if (!g_pGameData->m_bLevelForced) {

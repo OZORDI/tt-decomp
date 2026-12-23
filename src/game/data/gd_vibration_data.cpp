@@ -11,6 +11,7 @@
 #include "gd_game_data.hpp"
 #include "gd_options_data.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/io_pad.hpp"
 
@@ -33,6 +34,7 @@ enum : uint32_t {
     TYPE_VIB_EFFECT = 0x825C5DF0,
     TYPE_VIB_EVENT = 0x825C5DF4,
     TYPE_MSG_EVENT = 0x825C5800,
+    TYPE_MSG_EVENT_HANDLER = 0x825C495C,
 };
 
 const int kArrayGrowth = 16;
@@ -332,6 +334,20 @@ void gdVibMgr::AddNodeTypes() {
     m_tree.AddNodeType<gdVibEffect>("gdVibEffect");             // creator @ 0x8220ED38
     m_tree.AddNodeType<msgEventHandler>("msgEventHandler");     // creator @ 0x8225EC68
     m_tree.AddNodeType<gdVibEvent>("gdVibEvent");               // creator @ 0x8220F9C0
+}
+
+void gdVibMgr::Load() {
+    Clear();
+    fiAssetManager_PushFolder(&g_assetManager, "$/tune/input");
+    m_tree.Load("vibration.xml", 0, 1);
+    --g_assetManager.m_folderDepth;
+    m_pEventHandler = nullptr;
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+        if (node->IsType(TYPE_MSG_EVENT_HANDLER)) {
+            m_pEventHandler = static_cast<msgEventHandler*>(node);
+            break;
+        }
+    }
 }
 
 /** gdVibMgr::StopAll @ 0x8220F208 | size: 0x88 */

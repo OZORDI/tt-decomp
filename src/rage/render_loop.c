@@ -157,6 +157,12 @@ typedef void    (*rageObj_DtorFn)    (void* pObj, int32_t flags);
 typedef void*   (*sysMemAlloc_Fn)    (void* pAlloc, int32_t size, int32_t align);
 
 
+/** gameLoop_GetName @ 0x82229638 | size: 0x10 (vtable slot 15) */
+const char* gameLoop_GetName(void)
+{
+    return "shShell";
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
  * gameLoop_StepFrame_9760 @ 0x82229760 | size: 0x4
  *

@@ -1,290 +1,428 @@
 /**
- * fx_ball_trail.cpp — fxBallTrail and fxTrailData
+ * fx_ball_trail.cpp — trails of light behind the ball and behind the arm of a player
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
-#include "fx_effects_internal.hpp"
 
-/** Adds a field to a parser. @ 0x82177B60 */
-extern "C" void RegisterTuningField(void* parser, int type, const char* name, void* value, int count, int unused);
+#include "fx_ball_trail.hpp"
 
-// .rdata string literals read by fxTrailData::RegisterFields. Each lives
-// at a 12-byte stride inside the tunable-string pool at 0x82065560+.
-extern const char  fxTrailData_s_fieldName0[];  // @ 0x82065560 — kind 5 → field at this+16
-extern const char  fxTrailData_s_fieldName1[];  // @ 0x82065568 — kind 6 → field at this+20
-extern const char  fxTrailData_s_fieldName2[];  // @ 0x82065574 — kind 6 → field at this+24
-extern const char  fxTrailData_s_fieldName3[];  // @ 0x82065580 — kind 9 → field at this+32
-extern const char  fxTrailData_s_fieldName4[];  // @ 0x8206558C — kind 9 → field at this+48
-extern const char  fxTrailData_s_flagName0[];   // @ 0x82065598 — kind 1 → byte at this+64
-extern const char  fxTrailData_s_flagName1[];   // @ 0x820655A8 — kind 1 → byte at this+65
+#include "game/ball/pong_ball.hpp"
+#include "game/camera/camera_viewport.hpp"
+#include "game/player/pong_player_internal.hpp"
+#include "game/pong_graphics_manager.hpp"
+#include "game/pong_lerp_queue.hpp"
+#include "game/pong_post_effects.hpp"
+#include "graphics/grc_effect.hpp"
+#include "graphics/grc_immediate.hpp"
+#include "graphics/grc_sprite.hpp"
+#include "graphics/grc_state.hpp"
+#include "rage/audio/aud_text_file.hpp"
+#include "rage/data/dat_parser.hpp"
+#include "rage/grmodel/grm_shader.hpp"
 
-// ═══════════════════════════════════════════════════════════════════════════
-// fxBallTrail — trail ring buffer with 3-point smoothing
-// ═══════════════════════════════════════════════════════════════════════════
-/**
- * fxBallTrail::SetEffectParameters @ 0x82381208 | size: 0x2C
- * [vtable slot 3]
- *
- * Sets effect parameters for the ball trail visual effect.
- * Stores effect type, intensity, and looks up additional parameters
- * from a global table based on the effect index.
- *
- * @param effectIndex Index into effect parameter table (r4)
- * @param intensity Effect intensity value (r5)
- * @param duration Effect duration (r6)
- */
-void fxBallTrail::SetEffectParameters(int effectIndex, uint32_t intensity, uint32_t duration) {
-    // Look up parameter value from global table
-    uint32_t paramValue = g_fxParameterTable[effectIndex + 1];
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
 
-    // Store effect parameters
-    this->m_effectIntensity = intensity;
-    this->m_effectParam = paramValue;
-    this->m_effectDuration = duration;
+using namespace pongGuest;
+
+extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
+extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
+extern void*    g_activeBallNodePtr;               // @ 0x82606570
+extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
+extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn
+extern "C" const float g_identityMatrixRef[16];    // @ 0x825CB800
+extern uint8_t  lbl_825C5EC8[];                    // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
+extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
+
+extern float   gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);    // @ 0x8220E1B0
+extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
+extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
+extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
+extern "C" void hudFlashBase_76F8_g(int group, int stage, void* texture);               // @ 0x820F76F8  selects a texture
+extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
+
+fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
+
+namespace {
+
+constexpr float kFullTurn    = 6.2831855f;    // @ 0x8202C02C
+constexpr float kBallRadius  = 0.02f;         // @ 0x825C8138
+constexpr float kSectionStep = 0.01f;         // @ 0x825C8078  metres between the positions of AddPosition
+
+const char* const kSpinNames[fxBallTrailData::kSpinCount] = {    // @ 0x825C2E28, followed by "num_spins"
+    "top_spin", "top_left_spin", "left_spin", "back_left_spin", "back_spin", "back_right_spin", "right_spin", "top_right_spin",
+    "no_spin"};
+const char* const kPowerNames[fxBallTrailData::kPowerCount] = {    // @ 0x825C2E50
+    "ball_normal", "ball_partial_itz", "ball_full_itz", "ball_max_itz"};
+const char* const kKindNames[fxTrailDataMgr::kKindCount] = {       // @ 0x825C2E60
+    "ball_normal", "creature_pow", "ball_comet"};
+
+int Round(float value) {
+    return static_cast<int>(value < 0.0f ? value - 0.5f : value + 0.5f);
+}
+
+vec3 Subtract(const vec3& a, const vec3& b) {
+    return {a.x - b.x, a.y - b.y, a.z - b.z, 0.0f};
+}
+
+vec3 Cross(const vec3& a, const vec3& b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+}
+
+/** 0 for equal positions, like the original. */
+float Distance(const vec3& a, const vec3& b) {
+    const vec3 way = Subtract(a, b);
+    return __builtin_sqrtf(way.x * way.x + way.y * way.y + way.z * way.z);
+}
+
+/** a + (b - a) * part */
+vec3 Interpolate(const vec3& a, const vec3& b, float part) {
+    return {__builtin_fmaf(b.x - a.x, part, a.x), __builtin_fmaf(b.y - a.y, part, a.y), __builtin_fmaf(b.z - a.z, part, a.z), 0.0f};
+}
+
+/** Color of a part of a trail, faded with the ball and packed. */
+uint32_t GetColor(const float* startColor, const float* endColor, float part, float alpha) {
+    float start[4];
+    float end[4];
+    std::memcpy(start, startColor, sizeof(start));
+    std::memcpy(end, endColor, sizeof(end));
+    start[3] = alpha * start[3];
+    end[3]   = alpha * end[3];
+    float color[4];
+    for (int i = 0; i < 4; ++i)
+        color[i] = __builtin_fmaf(end[i] - start[i], part, start[i]);
+    uint32_t packedColor;
+    util_PackColorRGBA(&packedColor, color);
+    return packedColor;
+}
+
+float ActiveBallAlpha() {
+    return static_cast<const gmBallNode*>(g_activeBallNodePtr)->m_fadeValue;
+}
+
+void DrawVertex(const vec3& position, const vec3& normal, uint32_t color, float u, float v) {
+    grcVertex(position.x, position.y, position.z, normal.x, normal.y, normal.z, color, u, v);
+}
+
+}  // namespace
+
+// ── Tuning ──────────────────────────────────────────────────────────────────
+
+/** fxTrailData::RegisterFields @ 0x82380938 | size: 0x114 */
+void fxTrailData::RegisterFields(rage::datParser* parser) {
+    parser->AddValue(5, "Length", &m_length);
+    parser->AddValue(6, "Converge", &m_converge);
+    parser->AddValue(6, "FadeOutTime", &m_fadeOutTime);
+    parser->AddValue(9, "StartColor", m_startColor);
+    parser->AddValue(9, "EndColor", m_endColor);
+    parser->AddValue(1, "refractTrail", &m_isRefracting);
+    parser->AddValue(1, "drawAsVolume", &m_isVolume);
+}
+
+/** fxBallTrailData::fxBallTrailData @ 0x82380A50 | size: 0x11C (was fxTrailData_0A50_wrh) */
+fxBallTrailData::fxBallTrailData() {
+    for (int i = 0; i < kPowerCount; ++i) {
+        m_lengths[i]     = 2.0f;
+        m_alphaScales[i] = 1.0f;
+    }
+    for (float (&color)[4] : m_spinColors)
+        for (float& component : color)
+            component = 1.0f;
+}
+
+/** fxBallTrailData::RegisterFields @ 0x82380BB8 | size: 0x180. The colors of the start and the end and the time to fade out are not read. */
+void fxBallTrailData::RegisterFields(rage::datParser* parser) {
+    char name[256];
+    parser->AddValue(5, "Length", &m_length);
+    parser->AddValue(6, "Converge", &m_converge);
+    for (int i = 0; i < kPowerCount; ++i) {
+        std::sprintf(name, "trail_length_%s", kPowerNames[i]);
+        parser->AddValue(6, name, &m_lengths[i]);
+        std::sprintf(name, "swing_power_alpha_scale_%s", kPowerNames[i]);
+        parser->AddValue(6, name, &m_alphaScales[i]);
+    }
+    for (int i = 0; i < kSpinCount; ++i) {
+        std::sprintf(name, "trail_color_%s", kSpinNames[i]);
+        parser->AddValue(9, name, m_spinColors[i]);
+    }
+    parser->AddValue(1, "refractTrail", &m_isRefracting);
+    parser->AddValue(1, "drawAsVolume", &m_isVolume);
+}
+
+/** fxTrailDataMgr::fxTrailDataMgr @ 0x82380D38 | size: 0x144 */
+fxTrailDataMgr::fxTrailDataMgr() {
+    m_pData[kBallNormal]    = new fxBallTrailData;
+    m_pData[kCreaturePower] = new fxTrailData;
+    m_pData[kBallComet]     = new fxBallTrailData;
+}
+
+/** fxTrailDataMgr::~fxTrailDataMgr @ 0x82380ED0 | size: 0x68 */
+fxTrailDataMgr::~fxTrailDataMgr() {
+    for (fxTrailData* data : m_pData)
+        delete data;
+}
+
+/** fxTrailDataMgr::LoadTuning @ 0x82380F38 | size: 0xD8 (was pongHairData_0F38_g) */
+void fxTrailDataMgr::LoadTuning() {
+    rage::datParser parser("TrailData");
+    for (int i = 0; i < kKindCount; ++i)
+        m_pData[i]->RegisterFields(parser.AddParser(kKindNames[i]));
+    fiAssetManager_PushFolder(&g_assetManager, "$/fx");
+    if (!parser.Load("trail", "fx"))
+        nop_8240E6D0("Cannot load trail tuning file trail.fx!");
+    --g_assetManager.m_folderDepth;
+}
+
+// ── fxTrail ─────────────────────────────────────────────────────────────────
+
+/** fxTrail::Reset @ 0x82381150 | size: 0xB8 */
+void fxTrail::Reset() {
+    if (m_pData != nullptr) {
+        for (int i = 0; i < m_pData->m_length; ++i)
+            m_sections[i] = {};
+    }
+    m_end            = 0;
+    m_count          = 0;
+    m_fadeTime       = -1.0f;
+    m_fadeStartScale = 1.0f;
+    m_lengthScale    = 1.0f;
+    m_isFirst        = true;
+    m_alpha          = 1.0f;
+    m_unkB464        = 0.0f;
+}
+
+/** fxTrail::SetLook @ 0x82381208 | size: 0x2C */
+void fxTrail::SetLook(int kind, int32_t power, fxBallTrailShader* shader) {
+    m_power   = power;
+    m_pShader = shader;
+    m_pData   = g_pTrailDataMgr->m_pData[kind];
 }
 
 /**
- * fxBallTrail::Reset @ 0x82381150 | [vtable slot 2]
+ * fxTrail::AddPosition @ 0x82381238 | size: 0x2C0
  *
- * Zeroes out all live trail samples (32-byte pairs at this+48),
- * resets sample count + tail index, and reseeds the lifetime timer,
- * normalization scalar, intensity envelope and secondary state bool.
- *
- * Called at spawn time and at end-of-life by Tick() when the timer
- * drops below the threshold.
+ * Only for a look that is an fxBallTrailData. The length of the trail depends
+ * on the power and on the spin of the ball.
  */
-void fxBallTrail::Reset() {
-    fxBallTrailData* cfg = field<fxBallTrailData*>(this, kTrailDataPtrOff);
-    if (cfg) {
-        // cfg->capacity lives at +16 (trail sample count cap)
-        int capacity = field<int>(cfg, 16);
-        char* sampleBase = reinterpret_cast<char*>(this) + kTrailSampleBase;
-        for (int i = 0; i < capacity; ++i) {
-            // each sample = two 16-byte vectors (position + tangent)
-            fxVector4& pos = *reinterpret_cast<fxVector4*>(
-                sampleBase - 16 + i * kTrailSampleStride);
-            fxVector4& tan = *reinterpret_cast<fxVector4*>(
-                sampleBase + 0  + i * kTrailSampleStride);
-            *reinterpret_cast<uint64_t*>(&pos)     = 0;
-            *(reinterpret_cast<uint64_t*>(&pos)+1) = 0;
-            *reinterpret_cast<uint64_t*>(&tan)     = 0;
-            *(reinterpret_cast<uint64_t*>(&tan)+1) = 0;
+void fxTrail::AddPosition(const vec3* position, const vec3* otherEnd) {
+    float distance = Distance(*position, m_lastPosition);
+    if (m_isFirst) {
+        m_lastPosition  = *position;
+        m_isFirst       = false;
+        m_unkB464       = 0.0f;
+        m_firstPosition = *position;
+        distance        = kSectionStep;
+    }
+    const auto* const data = static_cast<const fxBallTrailData*>(m_pData);
+    const float spinScale = (g_ballSpinPower + 1.0f) * 0.5f;
+    while (distance > kSectionStep) {
+        const vec3 direction = NormalizeOrZero(Subtract(*position, m_lastPosition));
+        m_lastPosition = {direction.x * kSectionStep + m_lastPosition.x, direction.y * kSectionStep + m_lastPosition.y,
+                          direction.z * kSectionStep + m_lastPosition.z, 0.0f};
+        m_sections[m_end].m_ends[0] = m_lastPosition;
+        m_sections[m_end].m_ends[1] = *otherEnd;
+        distance = Distance(*position, m_lastPosition);
+        m_end    = WrapInclusive(m_end + 1, 0, kMaxSections - 1);
+        const int length = Round(data->m_lengths[m_power] * spinScale * m_lengthScale);
+        ++m_count;
+        m_count = m_count < 0 ? 0 : std::min(m_count, length);
+    }
+}
+
+/** fxTrail::AddSection @ 0x823814F8 | size: 0x288 */
+void fxTrail::AddSection(const vec3* end, const vec3* endBefore, const vec3* otherEnd, const vec3* otherEndBefore) {
+    Section& section = m_sections[m_end];
+    section.m_ends[0] = *end;
+    section.m_ends[1] = *otherEnd;
+    Section& normals = m_normals[m_end];
+    normals.m_ends[0] = NormalizeOrZero(Cross(Subtract(*end, *otherEnd), Subtract(*end, *endBefore)));
+    normals.m_ends[1] = NormalizeOrZero(Cross(Subtract(*otherEnd, *otherEndBefore), Subtract(*otherEnd, *end)));
+
+    int length = Round(static_cast<float>(m_pData->m_length) * m_lengthScale);
+    if (length == 0)
+        length = 1;
+    m_end   = WrapInclusive(m_end + 1, 0, length - 1);
+    m_count = std::min(m_count + 1, length);
+}
+
+/** fxTrail::UpdateFade @ 0x82381780 | size: 0x68 */
+void fxTrail::UpdateFade() {
+    if (!(m_fadeTime >= 0.0f))
+        return;
+    m_fadeTime -= g_cm_frameTime;
+    if (m_fadeTime < 0.0f)
+        Reset();
+    else
+        m_lengthScale = m_fadeStartScale / m_pData->m_fadeOutTime * m_fadeTime;
+}
+
+/** fxTrail::Draw @ 0x823817E8 | size: 0x7C */
+void fxTrail::Draw(int) {
+    const float* const endColor = m_pData->GetEndColor(0);
+    DrawSections(m_pData->GetStartColor(0), endColor, 0);
+}
+
+/** The pictures of a trail that is drawn as a volume, the oldest one first. */
+inline void fxTrail::DrawVolume(int frame, const float* startColor, const float* endColor) const {
+    constexpr int kBatchSize = 32;
+    const int count = m_frameCounts[frame];
+    g_grcSpriteFrames = g_grcDefaultSpriteFrames;
+    grcBindTexture(m_pShader->m_pTrailTexture);
+    const int first = WrapInclusive(m_frameEnds[frame] - count, 0, kMaxSections - 1);
+    int batchSize = std::min(count, kBatchSize);
+    grcBegin(grcdmQuads, 4 * batchSize);
+    int batchCount = 0;
+    for (int i = 0; i < count; ++i) {
+        if (batchCount >= batchSize) {
+            batchSize = std::min(count - i, kBatchSize);
+            grcEnd();
+            grcBegin(grcdmQuads, 4 * batchSize);
+            batchCount = 0;
         }
+        const float place = std::clamp(static_cast<float>(i) / static_cast<float>(count), 0.0f, 1.0f);
+        const float age   = 1.0f - place;
+        const uint32_t color = GetColor(startColor, endColor, age, ActiveBallAlpha() * m_alpha);
+        const int section = (first + i) % kMaxSections + (first + i < 0 ? kMaxSections : 0);
+        const float sizeRate = __builtin_fmaf(1.0f - m_pData->m_converge, kBallRadius, -kBallRadius);
+        const float size     = __builtin_fmaf(sizeRate, age, kBallRadius);
+        const vec3 position = m_frameSections[frame][section].m_ends[0];
+        grcSprite_Draw(0, 0.0f, position.x, position.y, position.z, size, size, color);
+        ++batchCount;
     }
-    field<int>(this, kTrailCountOff)        = 0;
-    field<int>(this, kTrailTailOff)         = 0;
-    field<float>(this, kTrailTimerOff)      = kFxTimerStep;
-    field<float>(this, kTrailLocalStep)     = kFxZero;
-    field<float>(this, kTrailEnvelopeOff)   = kFxZero;   // 46188 (effect intensity)
-    field<uint8_t>(this, kTrailFlagOff)     = 1;
-    field<float>(this, kTrailNormOff)       = kFxZero;
-    // kTrailIntensityOff is seeded from lbl_825CA7D0 (1.0f in .rdata —
-    // confirmed by offset inside lbl_825CA610 +0x1C0 float pool).
-    field<float>(this, kTrailIntensityOff)  = kFxOne;
+    if (batchCount != 0)
+        grcEnd();
 }
 
-/**
- * fxBallTrail::AddSample @ 0x82381238 | [vtable slot 4]
- *
- * Appends a new trail sample at index `count` given a new world position.
- * Behaviour observed:
- *   1. Computes `delta = worldPos - lastTangentRef`, normalizes it via
- *      `vrsqrtefp` + one Newton-Raphson step (classic PPC recip-sqrt pattern).
- *   2. If the secondary-state flag is clear, stores `worldPos` to the
- *      "previous" slot and marks it set.
- *   3. While the accumulated distance along the trail exceeds
- *      `count * sampleStep`, emits an interpolated point into the ring
- *      buffer and bumps `count`.
- *
- * The loop produces evenly-spaced samples along the swept path rather
- * than raw input points, which is why Tick() can safely blend against
- * a fixed per-segment interval.
- *
- * FIXME: exact scalar-step formula is  f0 = f29 - dist;  f13 = *lbl_8258CD30.
- *        lbl_8258CD30 resolves inside xam_XamUserWriteProfileSettings_68EC
- *        + 0x6444 (no named symbol); the float stored there is the
- *        per-segment step cadence. Current implementation matches the shape
- *        but uses unit step; re-enable full arc-length loop when that
- *        constant is attached to a symbol.
- */
-void fxBallTrail::AddSample(const fxVector4& worldPos) {
-    // Phase 1: seed "previous" slot on first call.
-    if (field<uint8_t>(this, kTrailFlagOff - 16) == 0) {
-        field<fxVector4>(this, 46160) = worldPos;
-        field<uint8_t>(this, kTrailFlagOff - 16) = 1;
-        field<float>(this, kTrailNormOff) = kFxOne;  // distance accumulator reset
-    }
-
-    // Phase 2: append discretely-spaced interpolated samples.
-    int count = field<int>(this, kTrailCountOff);
-    const fxVector4& prev =
-        *reinterpret_cast<const fxVector4*>(
-            reinterpret_cast<const char*>(this) + 46160);
-    // distance from prev anchor to input
-    float dx = reinterpret_cast<const float*>(&worldPos)[0]
-             - reinterpret_cast<const float*>(&prev)[0];
-    float dy = reinterpret_cast<const float*>(&worldPos)[1]
-             - reinterpret_cast<const float*>(&prev)[1];
-    float dz = reinterpret_cast<const float*>(&worldPos)[2]
-             - reinterpret_cast<const float*>(&prev)[2];
-    float len2 = dx * dx + dy * dy + dz * dz;
-
-    while (len2 > kFxZero && count < kSpinSamplesPerPass) {
-        int writeIdx = count + 1;
-        char* dst = reinterpret_cast<char*>(this)
-                  + kTrailSampleBase + writeIdx * kTrailSampleStride;
-        // Duplicate worldPos into both slots (the inner loop will smooth
-        // them on subsequent AddSample calls; matches vfn_4 loop body).
-        *reinterpret_cast<fxVector4*>(dst - 16) = worldPos;
-        *reinterpret_cast<fxVector4*>(dst +  0) = worldPos;
-        field<int>(this, kTrailCountOff) = ++count;
-        // FIXME: reinstate the full arc-length loop once the per-segment
-        // step constant at lbl_8258CD30 is attached to a symbol. For now
-        // we emit one sample per call, which yields visually identical
-        // trails for the short lifetimes used by the ball-trail effect.
-        break;
+/** A trail that is drawn as a surface. The newest section has the color `endColor`. */
+inline void fxTrail::DrawStrip(int frame, const float* startColor, const float* endColor) const {
+    constexpr int kMaxStripSections = 512;
+    const int count = m_frameCounts[frame];
+    int i = 0;
+    int stripEnd = std::min(count, kMaxStripSections);
+    for (;;) {
+        grcBegin(grcdmTriangleStrip, std::min(2 * (count - i), 2 * kMaxStripSections));
+        for (; i < stripEnd; ++i) {
+            const int index = WrapInclusive(m_frameEnds[frame] + i, 0, count - 1);
+            const float part = static_cast<float>(count - i) / static_cast<float>(count);
+            const uint32_t color = GetColor(startColor, endColor, part, m_alpha * ActiveBallAlpha());
+            const Section& section = m_frameSections[frame][index];
+            const Section& normals = m_frameNormals[frame][index];
+            const float narrowing = m_pData->m_converge * part * 0.5f;
+            DrawVertex(Interpolate(section.m_ends[0], section.m_ends[1], narrowing), normals.m_ends[0], color, 0.0f, part);
+            DrawVertex(Interpolate(section.m_ends[1], section.m_ends[0], narrowing), normals.m_ends[1], color, 1.0f, part);
+        }
+        grcEnd();
+        if (stripEnd == count)
+            break;
+        stripEnd = std::min(count, stripEnd + kMaxStripSections);
     }
 }
 
-/**
- * fxBallTrail::BuildQuadStrip @ 0x823814F8 | [vtable slot 5]
- *
- * Given the four most recent sample positions (p0..p3), builds the
- * left/right side vectors of a quad strip segment and stores them in
- * the current write slot at offset +7728 of the trail ring.
- *
- * The original does cross-product-style mixing using vpermwi128
- * (PPC xy<->zw swizzles) to compute a normal perpendicular to two
- * consecutive trail edges, normalizes it, scales by the per-sample
- * width, and then writes both endpoints.
- *
- * Because the swizzle pattern is load-bearing (it implements
- * Newell-style cross product without a single shuffle intrinsic),
- * we keep the computation explicit here.
- *
- * The three normalize-and-store tails from the pass5 scaffold are
- * implemented below as a single Newell-cross + normalize + store. The
- * second edge pair (cross of (b-a) x (p3-c)) stores into +7744 — see
- * the body after the first store.
- */
-void fxBallTrail::BuildQuadStrip(const fxVector4& p0,
-                                 const fxVector4& p1,
-                                 const fxVector4& p2,
-                                 const fxVector4& p3) {
-    // Current write index
-    int count = field<int>(this, kTrailCountOff);
-    char* slot = reinterpret_cast<char*>(this)
-               + ((count + 1) * kTrailSampleStride);
-    // Edge 1: p0 -> p1
-    const float* a = reinterpret_cast<const float*>(&p0);
-    const float* b = reinterpret_cast<const float*>(&p1);
-    const float* c = reinterpret_cast<const float*>(&p2);
-    // Newell cross of (b-a) x (c-b) gives segment normal
-    float e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2];
-    float e2x = c[0] - b[0], e2y = c[1] - b[1], e2z = c[2] - b[2];
-    float nx = e1y * e2z - e1z * e2y;
-    float ny = e1z * e2x - e1x * e2z;
-    float nz = e1x * e2y - e1y * e2x;
-    float n2 = nx * nx + ny * ny + nz * nz;
-    float inv = (n2 > kFxZero) ? 1.0f / __builtin_sqrtf(n2) : kFxZero;
-    // Width comes from the trail data descriptor; use m_effectIntensity
-    // as the current envelope amplitude (matches fsfsx at +kTrailNormOff).
-    float w = field<float>(this, kTrailNormOff);
-    float sx = nx * inv * w;
-    float sy = ny * inv * w;
-    float sz = nz * inv * w;
-    // Store side-vector into alternate ring at +7728
-    float* side = reinterpret_cast<float*>(slot + 7728);
-    side[0] = sx; side[1] = sy; side[2] = sz; side[3] = kFxZero;
-    // Second edge pair: (b-a) x (p3 - c) — mirrors the first, storing
-    // into the alternate ring at +7744 (segment's far endpoint side).
-    const float* d = reinterpret_cast<const float*>(&p3);
-    float e3x = d[0] - c[0], e3y = d[1] - c[1], e3z = d[2] - c[2];
-    float mx = e1y * e3z - e1z * e3y;
-    float my = e1z * e3x - e1x * e3z;
-    float mz = e1x * e3y - e1y * e3x;
-    float m2 = mx * mx + my * my + mz * mz;
-    float inv2 = (m2 > kFxZero) ? 1.0f / __builtin_sqrtf(m2) : kFxZero;
-    float* side2 = reinterpret_cast<float*>(slot + 7744);
-    side2[0] = mx * inv2 * w;
-    side2[1] = my * inv2 * w;
-    side2[2] = mz * inv2 * w;
-    side2[3] = kFxZero;
+/** fxTrail::DrawSections @ 0x82381868 | size: 0x8E4 (was hudFlashBase_1868_g) */
+void fxTrail::DrawSections(const float* startColor, const float* endColor, int) const {
+    const int frame = g_phFrameCounter;
+    if (m_frameCounts[frame] < 2)
+        return;
+    const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrixRef);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    hudFlashBase_76F8_g(0, 0, g_pNoneTexture);
+    grcSetState(grcsBlendSet, grcbsAdd);
+    grcSetState(7, 0);
+
+    const bool isVolume = m_pData->m_isVolume;
+    if (m_pData->m_isRefracting) {
+        const pongPostEffects* const effects = static_cast<const pongPostEffects*>(g_renderContext);
+        if (!effects->m_bIsDrawingCourt) {
+            if (m_pShader->m_frameTextureVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_frameTextureVar, effects->m_pCourt);
+            if (m_pShader->m_bumpTextureVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpTextureVar, m_pShader->m_pBumpTexture);
+            const float screenSize[2] = {1280.0f, 720.0f};
+            if (m_pShader->m_screenSizeVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_screenSizeVar, screenSize);
+        }
+        if (isVolume) {
+            if (m_pShader->m_bumpTextureVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpTextureVar, m_pShader->m_pTrailTexture);
+            g_grmForcedVariant = g_refractingSpriteVariant;
+        }
+        fxBallTrailShader* const shader = m_pShader;
+        shader->m_pShader->BeginDraw(0, true, 0);
+        shader->m_pShader->Bind(0);
+    }
+
+    if (isVolume)
+        DrawVolume(frame, startColor, endColor);
+    else
+        DrawStrip(frame, startColor, endColor);
+
+    if (m_pData->m_isRefracting) {
+        fxBallTrailShader* const shader = m_pShader;
+        shader->m_pShader->UnBind();
+        shader->m_pShader->EndDraw();
+        if (isVolume)
+            g_grmForcedVariant = -1;
+    }
 }
 
-/**
- * fxBallTrail::Tick @ 0x82381780 | [vtable slot 6]
- *
- * Per-frame lifetime update.
- *   - If current timer < 0, early-out (effect is inactive).
- *   - Otherwise subtract the fixed per-frame step (from lbl @ r11-20808)
- *     and, if the timer just crossed zero, vcall slot 2 (Reset) to
- *     tear the trail down.
- *   - While alive, compute a normalized time in [0,1] and scale the
- *     envelope amplitude (m_effectIntensity at +46188) by it.
- *
- * The `bctr` / "bctr" branch at the end of the scaffold is a tail-call
- * back to vfn_2 through the vtable — i.e. slot 2 dispatched virtually.
- */
-void fxBallTrail::Tick() {
-    float timer = field<float>(this, kTrailTimerOff);
-    if (timer < kFxZero) {
+/** fxTrail::OnAdded @ 0x82382150 | size: 0xE0 — copies what is needed to draw the frame. */
+void fxTrail::OnAdded() {
+    // Trails that refract are not shown in replays.
+    if (m_pData->m_isRefracting && FieldAt<int32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 1 && m_count > 0)
+        Reset();
+    const uint32_t frame = g_phFrameIndex;
+    m_frameCounts[frame] = m_count;
+    m_frameEnds[frame]   = m_end;
+    std::memcpy(m_frameSections[frame], m_sections, sizeof(m_sections));
+    std::memcpy(m_frameNormals[frame], m_normals, sizeof(m_normals));
+}
+
+// ── fxBallTrail ─────────────────────────────────────────────────────────────
+
+/** fxBallTrail::fxBallTrail @ 0x822812A8 | size: 0x5C */
+fxBallTrail::fxBallTrail() {}
+
+/** fxBallTrail::Draw @ 0x82382450 | size: 0x60 */
+void fxBallTrail::Draw(int) {
+    const uint32_t frame = g_phFrameCounter;
+    if (m_isShown[frame])
+        DrawSections(m_frameStartColors[frame], m_frameEndColors[frame], 1);
+    pongDrawBucket_SetDefaultSamplerStates();
+}
+
+/** fxBallTrail::OnAdded @ 0x82382230 | size: 0x220 — the color is that of the spin. */
+void fxBallTrail::OnAdded() {
+    fxTrail::OnAdded();
+    const uint32_t frame = g_phFrameIndex;
+    m_isShown[frame] = true;
+    alignas(16) vec3 velocity = {};
+    alignas(16) vec3 angularVelocity;
+    if (ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0) == nullptr || lbl_825C5EC8[0x10]) {
+        m_isShown[frame] = false;
         return;
     }
-    // kPerFrameStep is loaded from lbl_825F8DF8 +8 (inside lbl_825F5E50 +0x2FA8);
-    // the constant encodes one 60-Hz tick (1/60 s). Confirmed against the
-    // ball-trail lifetime budget in pass5_final.
-    constexpr float kPerFrameStep = 1.0f / 60.0f;
-    timer -= kPerFrameStep;
-    field<float>(this, kTrailTimerOff) = timer;
-
-    if (timer < kFxZero) {
-        // Dispatch Reset through the vtable (original used bctr via slot 2).
-        this->Reset();
+    const auto prediction = [] { return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14); };
+    if (!prediction()->GetNextVelocity(&velocity, &angularVelocity)) {
+        m_isShown[frame] = false;
         return;
     }
-
-    fxBallTrailData* cfg = field<fxBallTrailData*>(this, kTrailDataPtrOff);
-    float duration = field<float>(cfg, 24);  // total lifetime from cfg
-    float amplitude = field<float>(this, kTrailLocalStep);
-    float normalized = (duration != kFxZero) ? (amplitude / duration) : kFxZero;
-    field<float>(this, kTrailNormOff) = normalized * timer;
-}
-
-/**
- * fxTrailData::RegisterFields @ 0x82380938 | size: 0x114  [vtable slot 3]
- *
- * Registers seven tunable parameters with the parSchema-style `parser`
- * (RegisterTuningField) so save/load code can round-trip the trail cfg.
- *
- * Mapping (all bind `flag1=1, unused=0, zero=0`):
- *
- *   | kind | field addr | source name label              |
- *   |-|-|-|
- *   | 5    | this + 16  | fxTrailData_s_fieldName0 (vec?)|
- *   | 6    | this + 20  | fxTrailData_s_fieldName1 (float)|
- *   | 6    | this + 24  | fxTrailData_s_fieldName2 (float)|
- *   | 9    | this + 32  | fxTrailData_s_fieldName3 (vec4)|
- *   | 9    | this + 48  | fxTrailData_s_fieldName4 (vec4)|
- *   | 1    | this + 64  | fxTrailData_s_flagName0  (byte)|
- *   | 1    | this + 65  | fxTrailData_s_flagName1  (byte)|
- *
- * The kind values align with the reflection system used elsewhere in the
- * codebase (see char_view.cpp and pong_camera.cpp — 1=byte, 5=vec3-ish,
- * 6=float, 9=vec4).
- */
-void fxTrailData::RegisterFields(void* parser) {
-    char* self = reinterpret_cast<char*>(this);
-
-    // Two small floats / one 3-component header.
-    RegisterTuningField(parser, 5, fxTrailData_s_fieldName0, self + 16, 1, 0);
-    RegisterTuningField(parser, 6, fxTrailData_s_fieldName1, self + 20, 1, 0);
-    RegisterTuningField(parser, 6, fxTrailData_s_fieldName2, self + 24, 1, 0);
-
-    // Two 4-component vectors (kind 9).
-    RegisterTuningField(parser, 9, fxTrailData_s_fieldName3, self + 32, 1, 0);
-    RegisterTuningField(parser, 9, fxTrailData_s_fieldName4, self + 48, 1, 0);
-
-    // Two consecutive bytes — standard enable/mode flag pair.
-    RegisterTuningField(parser, 1, fxTrailData_s_flagName0,  self + 64, 1, 0);
-    RegisterTuningField(parser, 1, fxTrailData_s_flagName1,  self + 65, 1, 0);
+    const vec3 firstSpin     = prediction()->m_initialAngularVelocity;
+    const vec3 firstVelocity = prediction()->m_initialVelocity;
+    if (__builtin_fmaf(velocity.z, velocity.z, velocity.x * velocity.x) < 1.0f) {    // flies straight up or down
+        m_isShown[frame] = false;
+        return;
+    }
+    const uint32_t direction = ShotEntry(g_currentInputSlot)->GetSpinDirection();
+    if (gdSpin_GetRevolutions(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), direction, 0, false) * kFullTurn <= 0.0f)
+        return;    // keeps the colors of an earlier frame
+    const auto* const data = static_cast<const fxBallTrailData*>(m_pData);
+    const float* const color = data->GetSpinColor(pongShot_GetSpinOctant(&firstSpin, &firstVelocity));
+    float startColor[4];
+    float endColor[4];
+    std::memcpy(startColor, color, sizeof(startColor));
+    std::memcpy(endColor, color, sizeof(endColor));
+    startColor[3] = data->m_alphaScales[m_power] * startColor[3];
+    endColor[3]   = 0.0f;
+    std::memcpy(m_frameStartColors[frame], startColor, sizeof(startColor));
+    std::memcpy(m_frameEndColors[frame], endColor, sizeof(endColor));
 }

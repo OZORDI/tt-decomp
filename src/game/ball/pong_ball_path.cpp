@@ -8,6 +8,8 @@
  */
 
 #include "pong_ball_internal.hpp"
+#include "game/level/lvl_level.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 
@@ -15,7 +17,6 @@
 
 using namespace pongGuest;
 
-extern uint32_t g_pLevelMgr;               // @ 0x82606564
 extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
 extern uint8_t  g_replayStateData[];       // @ 0x825CB3C0
 extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of rage::phInst
@@ -178,8 +179,8 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
     alignas(16) vec3 end = AddScaled(sample->m_position, velocity, stepTime);
     alignas(16) vec3 way = AddScaled(end, sample->m_position, -1.0f);
 
-    void* const scene      = ReadGuestPtr<void>(GuestPtr<void>(g_pLevelMgr), 0x48);
-    void* const tableInst  = ReadGuestPtr<void>(ReadGuestPtr<void>(scene, 0x7C), 0x14);
+    const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
+    void* const tableInst  = ReadGuestPtr<void>(GuestPtr<void>(top.m_pObject), 0x14);
     void* const tableBound = ReadGuestPtr<void>(ReadGuestPtr<void>(tableInst, 0x04), 0x0C);
 
     alignas(16) SweepHit hit;

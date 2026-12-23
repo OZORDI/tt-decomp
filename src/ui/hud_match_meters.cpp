@@ -94,7 +94,7 @@ void hudHUD::UpdateMeters() {
         movie->SetInt(name, static_cast<int32_t>(player->m_unk1958 * 100.0f));
 
         int32_t color;
-        if (g_pGameData->m_unkAC[i][2].m_unk00) {
+        if (g_pGameData->m_unkAC[i][2].m_isSet) {
             color = m_specialFocusColor;
         } else if (player->m_unk1888 == 0) {
             color = m_focusColors[0];
@@ -111,8 +111,8 @@ void hudHUD::UpdateMeters() {
         movie->SetInt(name, isFlashing ? 1 : 0);
 
         const int side = player->m_inputSlotIdx;
-        const gdGameData::Unknown (&states)[3] = g_pGameData->m_unkAC[side];
-        if (states[0].m_unk00 || states[1].m_unk00 || states[2].m_unk00) {
+        const gdGameData::NotifiedFlag (&states)[3] = g_pGameData->m_unkAC[side];
+        if (states[0].m_isSet || states[1].m_isSet || states[2].m_isSet) {
             rage_snprintf(name, sizeof(name), "focus_alpha_p%d", side + 1);
             GetFlashContext()->SetInt(name, kFullAlpha);
             PulseAlpha(side, 1.0f);

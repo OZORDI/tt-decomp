@@ -28,6 +28,10 @@ struct gdStatValue {
     };                          // +0x00
     int32_t m_type;             // +0x04
 
+    gdStatValue() : m_type(0) {}        // no value yet
+    explicit gdStatValue(int32_t value) : m_int(value), m_type(TYPE_INT) {}
+    explicit gdStatValue(float value) : m_float(value), m_type(TYPE_FLOAT) {}
+
     void Reset() {
         if (m_type == TYPE_INT) {
             m_int = 0;
@@ -79,6 +83,12 @@ public:
     gdStatValue m_values[Count];    // +0x04
 
 protected:
+    /** All values are numbers until the class says otherwise. */
+    gdStatsArrayGroup() {
+        for (gdStatValue& value : m_values) {
+            value = gdStatValue(0);
+        }
+    }
     void ResetValues() {
         for (gdStatValue& value : m_values) {
             value.Reset();
@@ -89,6 +99,7 @@ protected:
 /** [vtable @ 0x8204382C] */
 class gdStatsGame : public gdStatsArrayGroup<5> {
 public:
+    gdStatsGame();                                      //      inlined in 0x821F2AC0
     virtual ~gdStatsGame() {}                           // [6]  @ 0x821F2D90
     void Reset() override;                              // [0]  @ 0x821F2DD8
     const char* GetName() const override;               // [1]  @ 0x821F2D80
@@ -130,9 +141,9 @@ public:
 
     // The newest entry of both lists is the first one.
     int32_t m_serveResults[kMaxServes];     // +0x2C
-    int32_t m_serveCount;           // +0x4C   zeroed by Reset
+    int32_t m_serveCount = 0;       // +0x4C
     Hit     m_hits[kMaxHits];       // +0x50   without the serve
-    int32_t m_hitCount;             // +0x190  zeroed by Reset
+    int32_t m_hitCount = 0;         // +0x190
 };
 
 /** [vtable @ 0x8204C678] */
@@ -168,6 +179,7 @@ public:
         VALUE_GAME_DEFICIT = 29,        // most games behind
     };
 
+    gdStatsMatch();                                     //      @ 0x822190E0
     void Reset() override;                              // [0]  @ 0x82219280
     const char* GetName() const override;               // [1]  @ 0x822190D0
 };
@@ -184,6 +196,7 @@ public:
         VALUE_CIRCUITS_WON = 4,         // four
     };
 
+    gdStatsOfflineCharacter();                          //      @ 0x82218A28
     virtual ~gdStatsOfflineCharacter();                 // [6]  @ 0x82218B68
     void Reset() override;                              // [0]  @ 0x82218BD8
     const char* GetName() const override;               // [1]  @ 0x82218A18
@@ -210,6 +223,7 @@ public:
         VALUE_BEST_TIME = 1,            // seconds, 0 = none
     };
 
+    gdStatsOfflineCircuit();                            //      inlined in 0x82217FC0
     void Reset() override;                              // [0]  @ 0x82218F08
     const char* GetName() const override;               // [1]  @ 0x82218EF8
     const gdStatValue* GetValue(int index) const override;  // [2]  @ 0x82218F70
@@ -261,6 +275,7 @@ public:
         VALUE_FIRST_SERVE_TIPS = 33,
     };
 
+    gdStatsOfflineGeneral();                            //      @ 0x8221CB60
     void Reset() override;                              // [0]  @ 0x8221CD40
     const char* GetName() const override;               // [1]  @ 0x8221CB50
     void GetText(char* text, int textSize, int index) override;     // [5]  @ 0x8221CE00
@@ -283,6 +298,7 @@ public:
         VALUE_AVERAGE_MARGIN = 10,
     };
 
+    gdStatsOfflineHumanCPU();                           //      @ 0x8221CF20
     void Reset() override;                              // [0]  @ 0x8221CFC0
     const char* GetName() const override;               // [1]  @ 0x8221CF10
     void GetText(char* text, int textSize, int index) override;     // [5]  @ 0x8221D108
@@ -298,6 +314,7 @@ public:
         VALUE_GAMES_LOST = 3,
     };
 
+    gdStatsOfflineSession();                            //      inlined in 0x82218938
     void Reset() override;                              // [0]  @ 0x8221D2D0
     const char* GetName() const override;               // [1]  @ 0x8221D2C0
 };
@@ -315,6 +332,7 @@ public:
         VALUE_TOURNAMENTS_WON = 6,      // ranked ones
     };
 
+    gdStatsOnlineGeneral();                             //      inlined in 0x82217FC0
     void Reset() override;                              // [0]  @ 0x8221D178
     const char* GetName() const override;               // [1]  @ 0x8221D168
     void GetText(char* text, int textSize, int index) override;     // [5]  @ 0x8221D268

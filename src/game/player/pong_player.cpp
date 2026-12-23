@@ -17,6 +17,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -315,15 +316,15 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
 void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
     m_unk18AC = 0;
 
-    for (void* slot : m_pCreatureSlots) {
-        if (!slot || FieldAt<int32_t>(slot, 0x14) <= 0)
+    for (fxTrail* trail : m_pTrails) {
+        if (!trail || trail->m_count <= 0)
             continue;
 
         if (resetFlag) {
-            CallVirtual(slot, 2);
+            trail->Reset();
         } else {
-            FieldAt<float>(slot, 0x3C20) = FieldAt<float>(ReadGuestPtr<void>(slot, 0x3C28), 0x18);
-            FieldAt<float>(slot, 0x3C24) = FieldAt<float>(slot, 0xB468);
+            trail->m_fadeTime       = trail->m_pData->m_fadeOutTime;
+            trail->m_fadeStartScale = trail->m_lengthScale;
         }
     }
 }
