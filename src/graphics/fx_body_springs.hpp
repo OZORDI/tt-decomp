@@ -30,7 +30,7 @@ public:
     bool vfn_2() override { return true; }            // [2] shared
     void Update(float timeStep) override;             // [5] @ 0x82421B98
     bool AcceptsImpacts(phImpactList*, phInstBehavior*) override { return false; }    // [6] shared
-    bool CanBeHit() const override { return false; }  // [7] shared
+    bool CanActivate() const override { return false; }  // [7] shared
 
     uint8_t  m_unk08[8];         // +0x08
     alignas(16) phVec4 m_lastTarget;    // +0x10
@@ -39,6 +39,7 @@ public:
     float    m_stiffness;        // +0x40
     float    m_restLength;       // +0x44
     float    m_damping;          // +0x48
+    uint8_t  m_unk4C[4];         // +0x4C
 };
 static_assert(sizeof(void*) != 4 || sizeof(phSpringAninmatedAttachment) == 0x50, "phSpringAninmatedAttachment");
 
@@ -114,6 +115,8 @@ public:
     uint8_t  m_unkDF;            // +0xDF
     void*    m_unkE0;            // +0xE0
 };
+PH_CHECK_OFFSET32(fxBoneSpringAnimSpring, m_pArchetype, 0x50);
+PH_CHECK_OFFSET32(fxBoneSpringAnimSpring, m_pose, 0x80);
 
 /** fxBoneSpringAnim [vtable @ 0x8206ADC8]. Springs that come and go together. pongPlayer +0x1814. */
 class fxBoneSpringAnim : public rage::datBase {

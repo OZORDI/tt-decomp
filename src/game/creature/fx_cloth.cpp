@@ -6,8 +6,10 @@
 #include "fx_cloth.hpp"
 
 #include "creature_internal.hpp"
+#include "game/char_view.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_drawable.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
 #include "physics/ph_cloth_topology.hpp"
 #include "pong_creature.hpp"
@@ -23,7 +25,7 @@
 
 using rage::Relocate;
 
-extern void*    g_pShell;         // @ 0x825EAB30
+extern pongShell* g_pShell;       // @ 0x825EAB30
 extern void*    g_pPlayerMgr;     // @ 0x82606430
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
@@ -40,25 +42,12 @@ namespace {
 
 constexpr uint32_t kWaitForever = 0xFFFFFFFF;
 
-/** The part of the game loop object that is read here. */
-struct ShellView {
-    struct StateMachine {
-        uint8_t m_pad00[0x18];  // +0x00
-        int32_t m_state;        // +0x18
-    };
-    struct Owner {
-        uint32_t      m_unk00[2];      // +0x00
-        StateMachine* m_stateMachine;  // +0x08
-    };
-    struct Game {
-        uint8_t m_pad00[0x1C];  // +0x00
-        Owner*  m_owner;        // +0x1C
-    };
-    uint8_t m_pad000[8];      // +0x000
-    Game*   m_game;           // +0x008
-    uint8_t m_pad00C[0x235];  // +0x00C
-    uint8_t m_unk241;         // +0x241
-};
+/** Whether a character is shown from near by in the character viewer. */
+bool IsCharacterViewedClosely() {
+    return g_pShell->m_bClearDepth &&
+           reinterpret_cast<const pongCharViewState*>(g_pShell->m_pStates[GAME_STATE_CHAR_VIEW])->m_pContext->m_view ==
+               pongCharViewContext::VIEW_NEAR;
+}
 
 /** The character of the first player, or 0 if there are no players yet. */
 int GetFirstCharacter() {
@@ -307,13 +296,12 @@ void fxCloth::Reset(const AnimSkeleton* skeleton) {
 /**
  * fxCloth::PushOutward @ 0x820FA628 | size: 0x550 (was pg_A628_g)
  *
- * For some characters only, and only in one state of the game. Points whose
+ * For some characters only, and only in the near view of the character viewer. Points whose
  * surface faces a vertical axis near the centre of the instance are pushed
  * away from that axis, the more directly it faces it the further.
  */
 void fxCloth::PushOutward(const atArray<int32_t>& points) {
-    const ShellView* const shell = static_cast<const ShellView*>(g_pShell);
-    if (!shell->m_unk241 || shell->m_game->m_owner->m_stateMachine->m_state != 1) {
+    if (!IsCharacterViewedClosely()) {
         return;
     }
     if (GetFirstCharacter() == 7) {

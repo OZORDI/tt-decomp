@@ -71,7 +71,7 @@ phInst* fragInst::PrepareForActivation(uint32_t* outCollider, const phImpactList
     }
     const fragState& state = phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state;
     const phRope* const rope = phGuestPtr<const phRope>(state.m_pRope);
-    if (rope != nullptr && !rope->CanBeHit()) {
+    if (rope != nullptr && !rope->CanActivate()) {
         return nullptr;
     }
     if (state.m_pBody != 0) {

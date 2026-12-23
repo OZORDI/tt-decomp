@@ -24,7 +24,7 @@ public:
     bool vfn_2() override { return true; }                                         // [2] shared
     void Update(float timeStep) override;                                          // [5] @ 0x82421FD8
     bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) override;    // [6] @ 0x82422160
-    bool CanBeHit() const override { return false; }                               // [7] shared
+    bool CanActivate() const override { return false; }                            // [7] shared
 
     phVerletCloth* m_pCloth;    // +0x08
     bool           m_collides;  // +0x0C  false: nothing touches the cloth

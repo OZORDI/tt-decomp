@@ -93,7 +93,7 @@ public:
     bool IsAtRest() const override { return m_isAsleep; }                                // [3] @ 0x82342060
     void Update(float timeStep) override;                                                // [5] @ 0x823435D8
     bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) override;          // [6] @ 0x823454A0
-    bool CanBeHit() const override { return false; }                                     // [7] shared
+    bool CanActivate() const override { return false; }                                  // [7] shared
     bool AcceptsConstraint(phPointConstraint* constraint, float invTimeStep, phImpact* impact) override;  // [8] @ 0x82344AF8
 
     void Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, float density);  // @ 0x82342AE8

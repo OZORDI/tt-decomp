@@ -318,10 +318,10 @@ phInstBehavior* phSimulator::FindEntry(uint32_t levelIndex) const {
     return nullptr;
 }
 
-/** Whether the behavior of an instance refuses that it is hit. */
+/** Whether the behavior of an instance refuses that it gets a collider. */
 bool phSimulator::IsRefused(uint32_t levelIndex) const {
     const phInstBehavior* const entry = FindEntry(levelIndex);
-    return entry != nullptr && !entry->CanBeHit();
+    return entry != nullptr && !entry->CanActivate();
 }
 
 /**

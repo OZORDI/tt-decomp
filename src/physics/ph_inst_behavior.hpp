@@ -33,8 +33,8 @@ public:
     virtual void Update(float timeStep) = 0;                                               // [5]
     /** Whether the simulator shall handle the impacts of the instance. The other instance can have a behavior too. */
     virtual bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) = 0;         // [6]
-    /** Whether the instance can be hit. */
-    virtual bool CanBeHit() const = 0;                                                     // [7]
+    /** Whether the simulator can give the instance a collider. */
+    virtual bool CanActivate() const = 0;                                                  // [7]
     /** Whether a constraint of the instance is handled as usual. `impact` is the one that would keep it. */
     virtual bool AcceptsConstraint(phPointConstraint* /*constraint*/, float /*invTimeStep*/, phImpact* /*impact*/) {
         return true;
