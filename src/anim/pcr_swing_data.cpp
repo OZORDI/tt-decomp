@@ -71,7 +71,7 @@ template <typename Entry>
 void CollectChildren(const xmlDataNode* node, uint32_t typeId, atArray<Entry*>* entries) {
     for (xmlNode* child = node->m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(typeId))
-            entries->Append(16) = static_cast<Entry*>(child);
+            entries->Append(16) = dynamic_cast<Entry*>(child);
     }
 }
 
@@ -326,7 +326,9 @@ void pcrSwingSpace::PostLoadChildren() {
     for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (!child->IsType(TYPE_SWING_BLEND))
             continue;
-        const pcrSwingBlend* const blend = static_cast<pcrSwingBlend*>(child);
+        const pcrSwingBlend* const blend = dynamic_cast<pcrSwingBlend*>(child);
+        if (!blend)
+            continue;
         int clipCount = 0;
         for (const AnimClip* clip : blend->m_clips)
             clipCount += clip != nullptr;
@@ -338,9 +340,9 @@ void pcrSwingSpace::PostLoadChildren() {
 
     int index = 0;
     for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
-        if (!child->IsType(TYPE_SWING_BLEND))
+        if (!child->IsType(TYPE_SWING_BLEND) || !dynamic_cast<pcrSwingBlend*>(child))
             continue;
-        pcrSwingBlend* const blend = static_cast<pcrSwingBlend*>(child);
+        pcrSwingBlend* const blend = dynamic_cast<pcrSwingBlend*>(child);
         m_blends[index++] = blend;
 
         const vec3 point = blend->m_contactPoint;
@@ -398,7 +400,7 @@ void pcrSwingSet::PostLoadChildren() {
     int index = 0;
     for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SWING_DATA))
-            m_swings[index++] = static_cast<pcrSwingData*>(child);
+            m_swings[index++] = dynamic_cast<pcrSwingData*>(child);
     }
 
     if (m_hitZone == HIT_ZONE_NONE)
