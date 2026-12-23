@@ -9,6 +9,7 @@
 #include "creature_internal.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "look_at_driver.hpp"
+#include "platform/host_address.h"
 #include "pong_creature.hpp"
 
 #include "game/network/pong_net_message_data.hpp"
@@ -74,8 +75,8 @@ const MatchPlayer* GetPlayer(uint32_t playerIndex) {
 }
 
 const phMat44& GetBallMatrix() {
-    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-    return *reinterpret_cast<const phMat44*>(static_cast<uintptr_t>(ball + 0x10));
+    const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
+    return *static_cast<const phMat44*>(HostPointer(ball + 0x10));
 }
 
 const phMat44& GetHeadMatrix(const MatchPlayer* player) {

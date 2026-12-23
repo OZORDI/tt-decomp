@@ -6,6 +6,7 @@
 #pragma once
 
 #include "../memory.hpp"
+#include "platform/host_address.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -25,7 +26,7 @@ T& Field(void* object, size_t offset) {
 
 /** Pointer held in a 32-bit field of a guest-layout object. */
 inline void* GuestPointer(uint32_t address) {
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(address));
+    return HostPointer(address);
 }
 
 /** Virtual function `slot` of a guest-layout object (vtable at +0x00). */

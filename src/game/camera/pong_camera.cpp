@@ -4,6 +4,7 @@
  */
 
 #include "match_camera.hpp"
+#include "platform/host_address.h"
 #include "pong_camera.hpp"
 #include "rage/data/dat_parser.hpp"
 
@@ -296,8 +297,8 @@ static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;
     switch (target) {
         case DOF_TRACK_BALL: {
-            const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-            return reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40);
+            const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
+            return static_cast<const float*>(HostPointer(ball + 0x40));
         }
         case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_unk40[1]) + 12;
         case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_unk40[0]) + 12;

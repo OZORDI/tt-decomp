@@ -6,6 +6,7 @@
 #include "rage/animation/anim_player.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "platform/host_address.h"
 
 #include <cmath>
 #include <cstring>
@@ -25,7 +26,7 @@ constexpr uint32_t kInvokeTarget = 0x821E7BC0;  // calls AnimPlayerCallback::m_t
 constexpr uint32_t kNoOperation  = 0x8240E6D0;
 
 template <class T> T* FromAddress(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return reinterpret_cast<T*>(HostPointer(address));
 }
 
 const AnimClip* ClipAt(uint32_t address) {

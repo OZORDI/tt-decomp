@@ -10,6 +10,7 @@
 #include <mutex>
 
 #include "game/match/pong_context.hpp"
+#include "platform/host_address.h"
 
 extern "C" {
 extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of listeners
@@ -138,5 +139,5 @@ void DispatchQueuedGameEvents() {
 /** Name used by the screens for the same function. The last argument was a guest address. */
 void SendContextMessage(int message, int targets, int argumentCount, int arguments) {
     PostGameMessage(message, targets, argumentCount,
-                    reinterpret_cast<void*>(static_cast<uintptr_t>(static_cast<uint32_t>(arguments))));
+                    HostPointer(static_cast<uint32_t>(arguments)));
 }

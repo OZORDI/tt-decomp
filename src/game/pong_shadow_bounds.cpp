@@ -9,6 +9,7 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
+#include "platform/host_address.h"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -387,7 +388,7 @@ void pongShadowMap::UpdateSceneBounds(int set) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;
-        if (void* const pBallState = *reinterpret_cast<void**>(static_cast<uintptr_t>(g_gameBallStatePtr))) {
+        if (void* const pBallState = *static_cast<void**>(HostPointer(g_gameBallStatePtr))) {
             radius = Field<float>(Field<void*>(Field<void*>(pBallState, 4), 0xC), 8);
         }
         pongShadowBounds& ball = m_pLevel->m_bounds[3];

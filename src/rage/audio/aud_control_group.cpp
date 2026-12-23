@@ -12,11 +12,11 @@ extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
 extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 
 /** Adds a named record to the parser and returns it @ 0x82177AD0. */
-void* datParser_AppendChildGroup(void* pParser, const char* pName) __asm__("pongHairData_7AD0_g");
+void* datParser_AppendChildGroup(void* pParser, const char* pName) __asm__("_pongHairData_7AD0_g");
 
 /** Binds a named value of the record to a variable @ 0x82177B60. Kind 1 is a byte and 6 a float. */
 void datParser_RegisterRecord(void* pRecord, int32_t kind, const char* pName, void* pValue, int32_t enableFlag,
-                              int32_t unused, int32_t zero) __asm__("RegisterTuningField");
+                              int32_t unused, int32_t zero) __asm__("_RegisterTuningField");
 }
 
 namespace rage {

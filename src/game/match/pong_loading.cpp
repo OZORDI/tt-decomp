@@ -28,6 +28,7 @@
 #include "ui/movies.hpp"
 #include "ui/portraits.hpp"
 #include "xam/xapi.h"
+#include "platform/host_address.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern void* g_pPlayerMgr;                      // @ 0x82606430
@@ -266,7 +267,7 @@ void pongLoadingContext::LoadLevel() {
             BindTextures(player->m_pUnk30->m_pDrawable);
         }
     }
-    BindTextures(reinterpret_cast<BallView*>(static_cast<uintptr_t>(g_activeBallNodePtr))->m_pModel->m_pDrawable);
+    BindTextures(static_cast<BallView*>(HostPointer(g_activeBallNodePtr))->m_pModel->m_pDrawable);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/player/pong_player.hpp"
 #include "pcr_anim_blenders.hpp"
+#include "platform/host_address.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/sys_param.hpp"
 
@@ -35,7 +36,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     }
 
     pcrFaceAnimBlender* faceBlender =
-        reinterpret_cast<pcrFaceAnimBlender*>(static_cast<uintptr_t>(playerState->m_unk084));
+        static_cast<pcrFaceAnimBlender*>(HostPointer(playerState->m_unk084));
     if (faceBlender == nullptr) {
         return started;
     }

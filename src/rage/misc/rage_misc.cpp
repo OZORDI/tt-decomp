@@ -6,6 +6,7 @@
  */
 
 #include "rage_misc.hpp"
+#include "platform/host_address.h"
 #include <cstdint>
 
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
@@ -32,7 +33,7 @@ void* miniheapAllocator::Allocate(uint32_t size, uint32_t alignment) {
     if (g_miniheap.current > g_miniheap.end) {
         rage_debugLog("Miniheap overflow");
     }
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(block));
+    return HostPointer(block);
 }
 
 /** miniheapAllocator::GetUsedSize @ 0x823F8958 | size: 0x18 [vtable slot 4] */

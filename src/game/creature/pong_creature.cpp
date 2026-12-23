@@ -37,6 +37,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_address.h"
 
 #include <cmath>
 #include <cstring>
@@ -532,9 +533,9 @@ static void ClearPendingTeleport(pongCreature* creature) {
 /** Applies the dofs of a recorded frame to the local pose. */
 static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* frame) {
     const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
-    const uint32_t* dofs = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(frame->m_dofs));
+    const uint32_t* dofs = static_cast<const uint32_t*>(HostPointer(frame->m_dofs));
     for (int i = 0; i < frame->m_dofCount; ++i) {
-        AnimDof* dof = reinterpret_cast<AnimDof*>(static_cast<uintptr_t>(dofs[i]));
+        AnimDof* dof = static_cast<AnimDof*>(HostPointer(dofs[i]));
         if (rootOnly) {
             AnimSkeleton_ApplyDofRootOnly(dof, 0.0f, skeleton);
         } else {
@@ -592,7 +593,7 @@ static void StartCloths(pongCreature* creature) {
  */
 void pongCreature_59C0_g(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
-    const uint8_t* gameData = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(g_pReplayMgr));
+    const uint8_t* gameData = static_cast<const uint8_t*>(HostPointer(g_pReplayMgr));
     const RecordedCreature* recorded = GetRecordedCreature(creature->m_playerIndex);
 
     pongCreatureInst* instance = creature->m_instance;

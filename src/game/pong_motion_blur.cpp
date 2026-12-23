@@ -19,6 +19,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_address.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
@@ -398,7 +399,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    uint8_t* const pBallNode = static_cast<uint8_t*>(HostPointer(g_activeBallNodePtr));
     CallSlot<0>(pBallNode + 0x60, 12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
@@ -407,7 +408,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    uint8_t* const pBallNode = static_cast<uint8_t*>(HostPointer(g_activeBallNodePtr));
     pongDrawBucket_SetDefaultStates(13);
     for (const size_t offset : {0xAC, 0xB8}) {
         if (void* const pEffect = Field<void*>(pBallNode, offset)) {

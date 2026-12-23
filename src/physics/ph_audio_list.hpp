@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ph_field_access.hpp"
+#include "platform/host_address.h"
 
 #include <stdint.h>
 
@@ -16,7 +17,7 @@ struct phAudioList {
 
     void* FirstNode() const {
         const uint32_t node = m_next - m_linkOffset;
-        return m_next == AddressOf(this) ? nullptr : reinterpret_cast<void*>(static_cast<uintptr_t>(node));
+        return m_next == AddressOf(this) ? nullptr : HostPointer(node);
     }
 
     void Append(void* node) {
@@ -24,15 +25,15 @@ struct phAudioList {
         link[0] = AddressOf(this);
         link[1] = m_previous;
         m_previous = AddressOf(link);
-        *reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(link[1])) = AddressOf(link);
+        *static_cast<uint32_t*>(HostPointer(link[1])) = AddressOf(link);
     }
 
     void Remove(void* node) {
         uint32_t* link = LinkOf(node);
         const uint32_t self = AddressOf(link);
         if (link[0] != self) {
-            uint32_t* next = reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(link[0]));
-            uint32_t* previous = reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(link[1]));
+            uint32_t* next = static_cast<uint32_t*>(HostPointer(link[0]));
+            uint32_t* previous = static_cast<uint32_t*>(HostPointer(link[1]));
             next[1] = link[1];
             previous[0] = link[0];
             link[1] = self;
