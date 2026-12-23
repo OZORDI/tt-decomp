@@ -5,8 +5,17 @@
 #pragma once
 
 #include <cstdint>
+#include <new>
 
-/** The original is 8 bytes: data +0x00, count +0x04, capacity +0x06. */
+/** Calls the default constructor over an element that was loaded, for types like those in rage/resource_pointer.hpp. */
+template <class T> void PlaceElement(T& element) {
+    new (&element) T;
+}
+
+/**
+ * The original is 8 bytes: data +0x00, count +0x04, capacity +0x06. The constructor for resources that also places the
+ * elements is at 0x8225CB68 for grbBlendShape and at 0x8225DA88 for the models of a level of detail.
+ */
 template <class T> class atArray {
 public:
     atArray() : m_data(nullptr), m_count(0), m_capacity(0) {}
@@ -15,6 +24,12 @@ public:
     /** For an array in a loaded resource: only moves the pointer. */
     template <class ResourceMap> explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
+    }
+    /** Also places the elements. The original passes true and does not use it. */
+    template <class ResourceMap> atArray(const ResourceMap& map, bool /*placesElements*/) : atArray(map) {
+        for (int i = 0; i < m_count; ++i) {
+            PlaceElement(m_data[i]);
+        }
     }
     /** The copy has no spare capacity. */
     atArray(const atArray& other) : atArray(other.m_count) {

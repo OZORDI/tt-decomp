@@ -6,12 +6,12 @@
 
 #include <cstdint>
 #include <cstring>
+#include <new>
 
+#include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
 
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
-extern "C" char* rage_strDuplicate(const char* text);                   // @ 0x820C29E0
-extern "C" void rage_free(void* memory);                                // @ 0x820C00C0
 
 namespace rage {
 
@@ -19,18 +19,20 @@ uint32_t ComputeHash(const char* text);     // @ 0x8223A818
 
 /** What atMap does with its keys. */
 template <class Key> struct atMapKey {
+    using Stored = Key;   // in the entries
     static uint32_t Hash(Key key) { return static_cast<uint32_t>(key); }
     static bool AreEqual(Key a, Key b) { return a == b; }
-    static Key Copy(Key key) { return key; }
-    static void Free(Key) {}
+    static Key& GetSaved(Key& key) { return key; }
 };
 
-/** Names are copied. */
+/** The map keeps copies of names. */
 template <> struct atMapKey<const char*> {
+    using Stored = ConstString;
     static uint32_t Hash(const char* key) { return ComputeHash(key); }
-    static bool AreEqual(const char* a, const char* b) { return strcmp(a, b) == 0; }
-    static const char* Copy(const char* key) { return rage_strDuplicate(key); }
-    static void Free(const char* key) { rage_free(const_cast<char*>(key)); }
+    static uint32_t Hash(const ConstString& key) { return ComputeHash(key.m_pText); }   // @ 0x82165338
+    static bool AreEqual(const char* a, const ConstString& b) { return strcmp(a, b.m_pText) == 0; }
+    static bool AreEqual(const ConstString& a, const ConstString& b) { return a == b; }
+    static const char*& GetSaved(ConstString& key) { return const_cast<const char*&>(key.m_pText); }
 };
 
 /**
@@ -38,16 +40,20 @@ template <> struct atMapKey<const char*> {
  * is set before.
  *
  * Functions of the original for the maps with a name as the key and a pointer
- * as the value: Clear @ 0x8234C0E0, Find @ 0x8234C208 (@ 0x820CF950 for a key
- * in a string object), Insert @ 0x8221C980, AllocateBuckets @ 0x8221CAB8 and
- * Rehash @ 0x8241D940.
+ * as the value: Clear @ 0x8234C0E0, AllocateBuckets @ 0x8221CAB8 and Rehash
+ * @ 0x8241D940. With a name in a ConstString: Find @ 0x820CF950 and Insert
+ * @ 0x82380610. With a plain text: Find @ 0x8234C208 and Insert @ 0x8221C980
+ * (@ 0x821E7550 together with AllocateBuckets).
  */
 template <class Key, class Value> class atMap {
     using KeyTraits = atMapKey<Key>;
 
 public:
     struct Entry {
-        Key m_key;
+        Entry(const typename KeyTraits::Stored& key, const Value& value, Entry* next)
+            : m_key(key), m_value(value), m_next(next) {}
+
+        typename KeyTraits::Stored m_key;
         Value m_value;
         Entry* m_next;
     };
@@ -90,7 +96,7 @@ public:
           void (*restoreValue)(const ResourceMap&, Value&))
         : m_buckets(m_buckets), m_bucketCount(m_bucketCount), m_count(m_count) {
         RelocateHashMap(m_buckets, m_bucketCount, map, [&](Entry* entry) {
-            restoreKey(map, entry->m_key);
+            restoreKey(map, KeyTraits::GetSaved(entry->m_key));
             restoreValue(map, entry->m_value);
         });
     }
@@ -103,7 +109,6 @@ public:
         for (uint32_t i = 0; i < m_bucketCount; ++i) {
             for (Entry* entry = m_buckets[i]; entry != nullptr;) {
                 Entry* const next = entry->m_next;
-                KeyTraits::Free(entry->m_key);
                 delete entry;
                 entry = next;
             }
@@ -114,8 +119,8 @@ public:
         m_bucketCount = 0;
     }
 
-    /** Null if there is none. */
-    Value* Find(Key key) const {
+    /** Null if there is none. A name can be a plain text or a ConstString. */
+    template <class Name> Value* Find(const Name& key) const {
         if (m_bucketCount == 0) {
             return nullptr;
         }
@@ -128,7 +133,7 @@ public:
     }
 
     /** Does not look for an entry with the same key. The new one is found first. */
-    Entry* Insert(Key key, const Value& value) {
+    template <class Name> Entry* Insert(const Name& key, const Value& value) {
         if (m_bucketCount == 0) {
             AllocateBuckets();
         }
@@ -137,7 +142,7 @@ public:
             Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
         }
         Entry*& bucket = m_buckets[KeyTraits::Hash(key) % m_bucketCount];
-        bucket = new Entry{KeyTraits::Copy(key), value, bucket};
+        bucket = new Entry(key, value, bucket);
         return bucket;
     }
 

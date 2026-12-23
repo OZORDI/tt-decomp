@@ -185,7 +185,7 @@ const char* gdTierMember::GetTypeName() const {
 // gdTier
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdTier::~gdTier @ 0x821150D8 (body 0x821F0E10) */
+/** gdTier::~gdTier @ 0x821F0E10 | size: 0x70 (scalar deleting wrapper at 0x821150D8) */
 gdTier::~gdTier() {
     m_members.Clear();
     rage_free(m_pName);
