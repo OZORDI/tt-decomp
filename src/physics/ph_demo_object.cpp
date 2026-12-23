@@ -126,7 +126,7 @@ phDemoObject::phDemoObject() {
 phDemoObject::~phDemoObject() {
     DeleteObject(m_pDrawable);
     DeleteObject(m_pTextureDictionary);
-    DeleteObject(m_pInstance);
+    delete phGuestPtr<rage::phInst>(m_pInstance);
     rage_free(phGuestPtr<void>(m_pFrameMatrices));
 }
 
@@ -136,12 +136,12 @@ phDemoObject::~phDemoObject() {
  * Gives the object its instance and reset matrix, moves the instance there and,
  * if it is in the level, updates the level through its slot 11.
  */
-void phDemoObject::SetInstance(void* instance, const phMat44* matrix) {
+void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
     m_resetMatrix = *matrix;
     m_pInstance = AddressOf(instance);
-    FieldAt<phMat44>(instance, 0x10) = m_resetMatrix;
+    instance->m_matrix = m_resetMatrix;
 
-    const uint16_t levelIndex = FieldAt<uint16_t>(instance, 8);
+    const uint16_t levelIndex = instance->m_levelIndex;
     if (levelIndex != 0xFFFF) {
         rage::phLevel_Current()->UpdateLocation(levelIndex);
     }
@@ -208,9 +208,9 @@ phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
 }
 
 /** CreateSimplePhysicsInstance @ 0x8227F810 | size: 0x60 — adds an object without a drawable */
-extern "C" void* CreateSimplePhysicsInstance(void* world, void* instance) {
+extern "C" void* CreateSimplePhysicsInstance(void* world, rage::phInst* instance) {
     phDemoObject* object = phDemoWorld_AddObject(world);
-    object->SetInstance(instance, &FieldAt<phMat44>(instance, 0x10));
+    object->SetInstance(instance, &instance->m_matrix);
     static_cast<phDemoWorld*>(world)->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
     object->m_updateMode = PH_UPDATE_ACTIVE;
     object->m_pDrawable = 0;
@@ -221,9 +221,7 @@ extern "C" void* CreateSimplePhysicsInstance(void* world, void* instance) {
 static void RestorePlainInstance(const rage::ResourceMap& map, uint32_t& instance) {
     rage::Relocate(instance, map);
     if (instance != 0) {
-        uint32_t* const fields = phGuestPtr<uint32_t>(instance);
-        fields[0] = 0x8205991C;      // rage::phInst
-        snListNode_Init(&fields[1]);  // its archetype
+        new (phGuestPtr<void>(instance)) rage::phInst(map);
     }
 }
 

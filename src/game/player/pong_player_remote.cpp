@@ -159,9 +159,9 @@ void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
         moveCloth(ReadGuestPtr<void>(ReadGuestPtr<void>(parts, 0), 0x140));
     }
 
-    void* body = creature->m_pPhysicsBody;
-    FieldAt<vec3>(body, 0x40) = *position;
-    rage::phLevel_Current()->UpdateLocation(FieldAt<uint16_t>(body, 0x08));
+    auto* const body = static_cast<rage::phInst*>(creature->m_pPhysicsBody);
+    reinterpret_cast<vec3&>(body->m_matrix.row[3]) = *position;
+    rage::phLevel_Current()->UpdateLocation(body->m_levelIndex);
 }
 
 // ── State that both machines keep equal ─────────────────────────────────────
@@ -331,8 +331,8 @@ float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unus
 
 namespace {
 
-pongPhysInst* GetBall(pongPlayer* player) {
-    return pongGuest::GuestPtr<pongPhysInst>(player->m_unk1C0);
+pongBallInstance* GetBall(pongPlayer* player) {
+    return pongGuest::GuestPtr<pongBallInstance>(player->m_unk1C0);
 }
 
 rage::phCollider* FindActiveBall(pongPlayer* player) {
@@ -353,17 +353,13 @@ rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player) {
 
 /** pongPlayer_PlaceBallInHand @ 0x8218EAA8 | size: 0xF8 */
 void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider) {
-    alignas(16) vec3 matrix[4];
-    pongBlender_GetHeldBallMatrix(player->m_pOpponent->m_pPlayerState, reinterpret_cast<phMat44*>(matrix));
-    pongPhysInst* ball = GetBall(player);
-    CallVirtual(ball, 3, &ball->m_matrix[0]);
-
-    for (int row = 0; row < 4; ++row) {
-        GetBall(player)->m_matrix[row] = matrix[row];
-    }
-    ball = GetBall(player);
-    FieldAt<vec3>(ball, 0xB0) = FieldAt<vec3>(ball, 0xA0);
-    FieldAt<vec3>(ball, 0xA0) = {};
+    phMat44 matrix;
+    pongBlender_GetHeldBallMatrix(player->m_pOpponent->m_pPlayerState, &matrix);
+    pongBallInstance* const ball = GetBall(player);
+    ball->SetLastMatrix(&ball->m_matrix);
+    ball->m_matrix = matrix;
+    ball->m_lastAngularVelocity = ball->m_angularVelocity;
+    ball->m_angularVelocity = {};
     if (collider != nullptr) {
         collider->Reset();
     }
@@ -475,8 +471,7 @@ void pongPlayer_Serve(pongPlayer* player) {
     }
     FieldAt<float>(player, 0x1C8) = targetZ;
 
-    pongPhysInst* instance = pongGuest::GuestPtr<pongPhysInst>(ball->m_pInstance);
-    CallVirtual(pongGuest::GuestPtr<void>(instance->m_pArchetype), 15, 1.0f);
+    pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
     pongnet::PostEvent(0x820, pongnet::EventPlayer(player->m_inputSlotIdx));
     pongSwingTracker_CorrectServeTarget(static_cast<pongSwingTracker*>(player->m_pSwingTracker), ball);

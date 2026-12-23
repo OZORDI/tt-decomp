@@ -8,6 +8,8 @@
 #include <cmath>
 
 #include "../ball/pong_ball.hpp"
+#include "../creature/pong_creature.hpp"
+#include "../creature/pong_creature_inst.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
@@ -376,8 +378,8 @@ bool inlineCameraMgr::Stop() {
 cmVec4 inlineCameraMgr::GetPosition() const {
     cmVec4 position;
     if (m_isAtPlayer) {
-        const void* const pCreature = GetPlayer(m_player)->m_pUnk1C4;
-        position = FieldAt<cmVec4>(ReadGuestPtr<void>(pCreature, 0xA4), 0x40);
+        const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(m_player)->m_pUnk1C4);
+        position = reinterpret_cast<const cmVec4&>(pCreature->m_instance->m_matrix.row[3]);
         position.y = NotNegative(position.y);
     } else if (m_isAtPosition) {
         position = m_position;
@@ -390,7 +392,7 @@ cmVec4 inlineCameraMgr::GetPosition() const {
 void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
     m_playerPositions.Add(GetPlayerPosition(m_player));
     m_creaturePositions.Add(GetCreaturePosition(m_player));
-    m_ballPositions.Add(reinterpret_cast<const cmVec4&>((*g_gameBallStatePtr)->m_position));
+    m_ballPositions.Add(reinterpret_cast<const cmVec4&>((*g_gameBallStatePtr)->Position()));
     const cmVec4 player = m_playerPositions.Get();
     const cmVec4 creature = m_creaturePositions.Get();
     const cmVec4 ball = m_ballPositions.Get();

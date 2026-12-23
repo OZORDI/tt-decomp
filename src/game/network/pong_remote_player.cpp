@@ -34,7 +34,7 @@ pongMover& GetMover(pongPlayer* player) {
 }
 
 vec3& InstancePosition(pongPlayer* player) {
-    return *reinterpret_cast<vec3*>(&pongnet::GetCreature(player)->m_instance->m_matrix[12]);
+    return *reinterpret_cast<vec3*>(&pongnet::GetCreature(player)->m_instance->m_matrix.row[3]);
 }
 
 void SetMoverTarget(pongPlayer* player, const vec3& position) {

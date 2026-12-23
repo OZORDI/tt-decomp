@@ -29,8 +29,7 @@ float BallRadius() {
     void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
-    void* archetype = ReadGuestPtr<void>(ball, 0x04);
-    return FieldAt<float>(ReadGuestPtr<void>(archetype, 0x0C), 0x08);
+    return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 }
 
 }  // namespace

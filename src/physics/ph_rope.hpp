@@ -9,6 +9,7 @@
 
 namespace rage {
 
+struct phInst;
 struct phPointConstraint;
 
 /** A mass point. The rows of m_constraint are 3x3; their fourth lanes are not meaningful. */
@@ -122,7 +123,7 @@ struct phRopeLayout {
 
     static phRopeLayout* Construct(void* memory);  // inlined in the original
     void  Destruct();                                                                    // @ 0x82342A88
-    void  Init(void* instance, uint32_t matrices, uint32_t lastMatrices, float density); // @ 0x82342AE8
+    void  Init(phInst* instance, uint32_t matrices, uint32_t lastMatrices, float density); // @ 0x82342AE8
     void  UpdateMatrices();                                                              // @ 0x82344EA8
     void  UpdateBound(int32_t vertexCount);                                              // @ 0x82345170
     void  RemoveEdge(int32_t edge);                                                      // @ 0x823453C0

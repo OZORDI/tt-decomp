@@ -20,7 +20,6 @@ char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0
 
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
-extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
 
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
@@ -341,7 +340,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
  * (+0xD4 of the drawable) an archetype under a unique name, assigns that to the
  * physics instance and passes the instance to slot 6 of the level.
  */
-extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetName) {
+extern "C" void* CreatePhysicsInstance(void* world, rage::phInst* instance, void* assetName) {
     const char* asset = static_cast<const char*>(assetName);
     phDemoObject* object = phDemoWorld_AddObject(world);
     object->m_pDrawable = 0;
@@ -359,9 +358,9 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     }
     archetype->SetBound(bound);
     phBound_Release(bound, 1);
-    phInst_SetArchetype(instance, manager->Add(archetype, name));
+    instance->SetArchetype(manager->Add(archetype, name));
 
-    object->SetInstance(instance, &FieldAt<phMat44>(instance, 0x10));
+    object->SetInstance(instance, &instance->m_matrix);
     static_cast<phDemoWorld*>(world)->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
     object->m_updateMode = PH_UPDATE_ACTIVE;
     return object;

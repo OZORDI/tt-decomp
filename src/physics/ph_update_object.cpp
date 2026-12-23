@@ -40,7 +40,7 @@ phMat44* FrameMatrix(const phDemoObject* object, uint32_t frame) {
 }
 
 phMat44* InstanceMatrix(const phDemoObject* object) {
-    return &FieldAt<phMat44>(phGuestPtr<void>(object->m_pInstance), 0x10);
+    return &phGuestPtr<rage::phInst>(object->m_pInstance)->m_matrix;
 }
 
 } // namespace
@@ -74,7 +74,7 @@ void phDemoObject::OnAdded() {
  * state is clear. An instance that is not in the level is left alone.
  */
 void phDemoObject::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) {
-    const uint16_t levelIndex = FieldAt<uint16_t>(phGuestPtr<void>(m_pInstance), 8);
+    const uint16_t levelIndex = phGuestPtr<rage::phInst>(m_pInstance)->m_levelIndex;
     if (levelIndex == rage::kNoLevelIndex) {
         return;
     }

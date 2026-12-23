@@ -186,7 +186,7 @@ struct phSimulator {
     void  TestFirstTests(phImpactList* impacts);                       // @ 0x822C2B08
     void  TestInactiveTests(phImpactList* impacts);                    // @ 0x822C2E18
     void  DoCollision(phInst* a, phInst* b);                           // @ 0x822C1FA0
-    static void GrowSphere(void* unused, const void* instance, const phCollider* collider, float* radius,
+    static void GrowSphere(void* unused, const phInst* instance, const phCollider* collider, float* radius,
                            phVec4* centre);                            // @ 0x822C1288
 
     void  SolveBreaking(phImpactList* impacts, const uint32_t* instances, int32_t instanceCount, phImpact* unused);  // @ 0x822C3688

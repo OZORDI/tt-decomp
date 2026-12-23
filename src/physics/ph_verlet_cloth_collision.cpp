@@ -10,6 +10,7 @@
 
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
+#include "ph_inst.hpp"
 
 namespace rage {
 
@@ -39,7 +40,7 @@ phVec4 Max0(const phVec4& value) {
 }
 
 void* BoundOf(const void* instance) {
-    return rage::phInst_GetBound(instance);
+    return static_cast<const phInst*>(instance)->Bound();
 }
 
 /**
@@ -569,11 +570,10 @@ void phVerletCloth::CollideOnPath(const phClothArray* instances, const phClothAr
     for (int i = 0; i < count; i++) {
         const phCollider* collider =
             phGuestPtr<const phCollider>(phGuestPtr<const uint32_t>(colliders->m_pElements)[i]);
-        void* instance = phGuestPtr(phGuestPtr<const uint32_t>(instances->m_pElements)[i]);
-        const phMat44* lastMatrix =
-            collider != nullptr ? &collider->m_lastMatrix : phGuestVCall<2, const phMat44*>(instance);
+        phInst* instance = phGuestPtr<phInst>(phGuestPtr<const uint32_t>(instances->m_pElements)[i]);
+        const phMat44* lastMatrix = collider != nullptr ? &collider->m_lastMatrix : instance->GetLastMatrix();
         alignas(16) const phMat44 last = *lastMatrix;
-        alignas(16) const phMat44 now = FieldAt<phMat44>(instance, 0x10);
+        alignas(16) const phMat44 now = instance->m_matrix;
         CollideOnPathWithBound(BoundOf(instance), &last, &now, &keptVelocity, &minLengthSq);
     }
 }

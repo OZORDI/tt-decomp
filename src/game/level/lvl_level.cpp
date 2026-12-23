@@ -33,7 +33,7 @@ extern float g_extraNetHeight;                  // @ 0x826064B8
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 
 extern "C" void rage_free(void* memory);        // @ 0x820C00C0
-extern "C" void* CreateSimplePhysicsInstance(void* physics, void* instance);   // @ 0x8227F810
+extern "C" void* CreateSimplePhysicsInstance(void* physics, rage::phInst* instance);   // @ 0x8227F810
 
 sysParam g_forceFloorDrawOption("forcefloordraw");       // @ 0x825CB96C
 
@@ -259,7 +259,7 @@ void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic
 
 /** lvlTableTop::CreateFixedObject @ 0x82241E88 | size: 0x40 */
 void lvlTableTop::CreateFixedObject() {
-    m_pObject = AddressOf(CreateSimplePhysicsInstance(g_physicsSystem, phGuestPtr(m_pInstance)));
+    m_pObject = AddressOf(CreateSimplePhysicsInstance(g_physicsSystem, phGuestPtr<rage::phInst>(m_pInstance)));
 }
 
 /**

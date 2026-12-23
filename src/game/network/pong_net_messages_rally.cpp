@@ -676,7 +676,7 @@ void PlayerMovementMessage::Write(Buffer& buffer) {
 void PlayerMovementMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     const pongCreature* creature = pongnet::GetCreature(pongnet::FindPlayer(playerIndex));
-    const float* position = &creature->m_instance->m_matrix[12];
+    const float* position = creature->m_instance->Position();
     m_position = {position[0], position[1], position[2]};
     m_unk20 = {creature->m_mover->m_inputX, 0.0f, creature->m_mover->m_inputZ};
     m_unk31 = pongnet::GetMatchLogicState() == 5;
