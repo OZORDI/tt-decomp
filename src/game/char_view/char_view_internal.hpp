@@ -13,7 +13,6 @@
 #include "rage/game_loop_types.h"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
-extern ControllerRecords* g_pInputDataMgr; // @ 0x8271A31C
 
 extern void rage_debugLog(const void* fmt, ...);                    // @ 0x8240E6D0, no-op in the shipped game
 extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800 (was hsmContext_SetNextState)

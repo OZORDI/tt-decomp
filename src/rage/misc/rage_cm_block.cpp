@@ -14,13 +14,13 @@ namespace rage {
 /** cmBlockUpdateData::CopyOutputToInput @ 0x82276EB8 | size: 0x1CC */
 void cmBlockUpdateData::CopyOutputToInput() {
     for (int i = 0; i < m_pInput->m_pValues->GetCount(); ++i) {
-        cmValue* const pInput = m_pInput->m_pValues->GetValue(i);
-        const cmValue* const pOutput = static_cast<const cmValueSet*>(m_pOutput->m_pValues)->GetValue(i);
-        switch (pInput->m_dim) {
-            case CM_DIM_INT:    pInput->m_int = pOutput->m_int; break;
-            case CM_DIM_FLOAT:  pInput->m_float = pOutput->m_float; break;
-            case CM_DIM_BOOL:   pInput->m_bool = pOutput->m_bool; break;
-            case CM_DIM_VECTOR: pInput->m_vector = pOutput->m_vector; break;
+        cmValueSet* const pInput = m_pInput->m_pValues;
+        const cmValueSet* const pOutput = m_pOutput->m_pValues;
+        switch (pInput->GetValue(i)->m_dim) {
+            case CM_DIM_INT:    pInput->GetValue(i)->m_int = pOutput->GetValue(i)->m_int; break;
+            case CM_DIM_FLOAT:  pInput->GetValue(i)->m_float = pOutput->GetValue(i)->m_float; break;
+            case CM_DIM_BOOL:   pInput->GetValue(i)->m_bool = pOutput->GetValue(i)->m_bool; break;
+            case CM_DIM_VECTOR: pInput->GetValue(i)->m_vector = pOutput->GetValue(i)->m_vector; break;
             default: break;
         }
     }
@@ -141,7 +141,7 @@ cmBlock* cmBlockBank::FindBlock(const char* pName) const {
 cmBlock* cmBlockBank::FindBlock(const atArray<cmBlockEntry*>& entries, const char* pName) {
     for (const cmBlockEntry* pEntry : entries) {
         char name[0x80];
-        std::snprintf(name, sizeof(name), "%s%s", pEntry->m_pBlock->m_pName, pEntry->m_pSuffix);
+        std::sprintf(name, "%s%s", pEntry->m_pBlock->m_pName, pEntry->m_pSuffix);
         if (std::strcmp(name, pName) == 0) {
             return pEntry->m_pBlock;
         }

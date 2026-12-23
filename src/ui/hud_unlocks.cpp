@@ -21,7 +21,6 @@
 #include "game/pong_controls.hpp"
 #include "game/random_order.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;              // @ 0x8271A31C
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 

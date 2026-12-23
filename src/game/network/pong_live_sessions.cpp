@@ -20,7 +20,6 @@
 #include "xam/input.h"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
-extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
 sysParam g_forceSyslink("forcesyslink");                 // @ 0x825D0FDC
 

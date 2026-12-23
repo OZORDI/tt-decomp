@@ -13,8 +13,12 @@
 #include "game/data/xml_tree.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pcr_anim_blenders.hpp"
+#include "rage/const_string.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
+
+struct EmotePath;
 
 /** Where the ball is hit, XML "HitZone". The names are those of the swing sets. */
 enum HitZone : int32_t {
@@ -46,18 +50,45 @@ struct pcrSwingBlend : xmlDataNode {
     AnimClip* m_clips[3];           // +0x10  XML Anim0..Anim2
     float     m_weights[3];         // +0x1C  XML W0..W2
     uint8_t   m_pad28[8];           // +0x28
-    vec3      m_contactPoint;       // +0x30  XML ContactPoint, relative to the creature
-    vec3      m_contactNormal;      // +0x40  XML ContactNormal
+    vec3      m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
+    vec3      m_contactNormal;          // +0x40  XML ContactNormal
     vec3      m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
     vec3      m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
 
-    pcrSwingBlend() = default;
+    pcrSwingBlend() { Clear(); }
     explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428
-    ~pcrSwingBlend() override;                    // [0]  @ 0x820DB990
+    ~pcrSwingBlend() override = default;          // [0]  @ 0x820DB990
+    /** Copies the clips and the vectors, not the place among the nodes. */
+    pcrSwingBlend& operator=(const pcrSwingBlend& other);
+
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820DC280
     void RegisterFields() override;               // [21] @ 0x820DC2C8
     const char* GetTypeName() const override;     // [22] @ 0x820DC270
+
+    void Clear();                                 // @ 0x820DB9F0
+    int CountClips() const;                       // @ 0x820DBA60
+    /** Weight of one clip relative to all clips up to and including it. @ 0x820DBB48 */
+    float GetRelativeWeight(int index) const;
+    /** The clip with the largest weight, nullptr if there is none. @ 0x820DBAA0 */
+    AnimClip* GetHeaviestClip() const;
+    /** Blended movement between two phases, which may be in either order. @ 0x820DBBF8 */
+    vec3 GetMotion(float fromPhase, float toPhase) const;
+    /**
+     * Blends the poses of all clips into frame, with the movement between two
+     * phases in its mover dofs. scratch holds one clip at a time. False if a
+     * clip has no mover. @ 0x820DBDF0
+     */
+    bool Sample(float fromPhase, float toPhase, AnimFrame* frame, AnimFrame* scratch) const;
+    /** Appends the weights and the four vectors, not the clips. @ 0x820DC198 */
+    void WriteTo(rage::netBitBuffer* buffer) const;
 };
+
+// TODO: the old names go when pong_player_recovery.cpp uses the class.
+using ClipStack = pcrSwingBlend;
+inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float fromPhase, float toPhase) {
+    *outMotion = clips->GetMotion(fromPhase, toPhase);
+    return outMotion;
+}
 
 /** One clip of a swing set (vtable @ 0x8202E9AC). */
 struct pcrSwingData : xmlDataNode {
@@ -289,7 +320,7 @@ struct SwingPlan {
         kSpecialty = 1 << 4,  // the set matches the specialty asked for
     };
 
-    ClipStack     m_clips;           // +0x000  a pcrSwingBlend: its last four vectors are m_unk30
+    pcrSwingBlend m_clips;           // +0x000
     uint8_t       m_pad070[0x10];    // +0x070
     pongLerpEntry m_snapshot;        // +0x080  the ball at contact; time 0 when there is none
     vec3          m_contactPosition;  // +0x0D0
@@ -307,7 +338,7 @@ struct SwingPlan {
     uint8_t       m_entryPose;       // +0x13A
     uint8_t       m_pad13B[5];       // +0x13B
 
-    SwingPlan* Construct();                       // @ 0x820D69F8
+    SwingPlan();                                  // @ 0x820D69F8
     void Clear();                                 // @ 0x820D6D48
     void CopyFrom(const SwingPlan& source);       // @ 0x820D7358 (was pongPlayer_7358_g)
     /** Reads everything but the clips. @ 0x820D74F8 */
@@ -321,10 +352,9 @@ struct SwingPlan {
 };
 
 /** Chooses among the swings of one kind (vtable @ 0x82028964). */
-struct pcrSwingSolver {
-    void**    vtable;                // +0x000
-    char*     m_unk004;              // +0x004  owned
-    char*     m_unk008;              // +0x008  owned
+struct pcrSwingSolver : rage::datBase {
+    ConstString m_unk004;            // +0x004
+    ConstString m_unk008;            // +0x008
     XmlTree   m_tree;                // +0x00C  empty after loading from a resource
     xmlNode*  m_root;                // +0x01C  the parent of all sets
     SwingPlan m_plan;                // +0x020
@@ -345,7 +375,7 @@ struct pcrSwingSolver {
     SwingPlan m_unk1C0[2];           // +0x1C0
 
     explicit pcrSwingSolver(const rage::ResourceMap& map);  // @ 0x820D9E70
-    pcrSwingSolver* DeletingDestructor(int flags);           // [0] @ 0x820D7E68
+    ~pcrSwingSolver() override;                              // [0] @ 0x820D7E68
     /** Makes the sets the children of m_root. @ 0x820D9C70 */
     void LinkSets();
 

@@ -9,11 +9,15 @@
 #include <cstring>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_paddle.hpp"
+#include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "game/pong_drawable.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_post_effects.hpp"
@@ -24,6 +28,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -77,12 +82,8 @@ static constexpr float kPlaneDistance = 0.001f;    // between a plane and what i
 static constexpr float kFloorX = 1.75f;            // @ 0x825CA4A0  of the texture that the floor already has
 static constexpr float kFloorZ = 2.0f;             // @ 0x825CA4A4
 
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
-static void* GetPlayer(int player) {
-    return plrPlayerMgr::GetPlayer(player);
+static pongPlayer* GetPlayer(int player) {
+    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player));
 }
 
 static const cmMatrix34& Identity() {
@@ -393,16 +394,16 @@ void pongShadowMap::UpdateBones() {
     };    // @ 0x825C90D0
     for (int player = 0; player < kPlayerCount; ++player) {
         for (int i = 0; i < kShadowBoneCount; ++i) {
-            void* const pPlayer = GetPlayer(player);
+            const pongPlayer* const pPlayer = GetPlayer(player);
             if (pPlayer == nullptr) {
                 continue;
             }
-            void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
+            const AnimSkeleton* const pSkeleton = pPlayer->m_creature->m_skeleton;
             if (pSkeleton == nullptr) {
                 continue;
             }
-            if (void* const pBone = AnimSkeletonData_FindBone(Field<void*>(pSkeleton, 4), s_boneNames[i], 0, 0)) {
-                g_shadowBones[player][i] = Field<uint16_t>(pBone, 0x14);
+            if (const void* const pBone = AnimSkeletonData_FindBone(pSkeleton->m_data, s_boneNames[i], 0, 0)) {
+                g_shadowBones[player][i] = static_cast<const AnimBone*>(pBone)->m_index;
             } else {
                 nop_8240E6D0("pongShadowMap::GenerateShadowMaps() - Missing bone data for %s", s_boneNames[i]);
             }
@@ -581,12 +582,10 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
             const FXLConstant color = {{0.0f, 0.0f, 0.0f, m_playerAlpha[player]}};
             grcEffect::SetGlobalVar(m_colorVar, &color, 1);
         }
-        auto* const pCreature =
-            reinterpret_cast<pongShadowCreature*>(&Field<uint8_t>(Field<void*>(GetPlayer(player), 0x1C4), 0x10));
-        pCreature->DrawShadow(set == 0, 1.0f);
-        void* const pRacket = Field<void*>(GetPlayer(player), 0x30);
-        const auto* const pMatrices = &Field<cmMatrix34>(pRacket, 0xA0);
-        pongGetGraphicsManager()->DrawWithOverrideShader(*Field<rmcDrawable*>(pRacket, 0x10), pMatrices[g_phFrameCounter],
+        phUpdateObject& creature = *GetPlayer(player)->m_creature;
+        creature.DrawShadow(set == 0, 1.0f);
+        const pongPaddle* const pPaddle = static_cast<const pongPaddle*>(GetPlayer(player)->m_pLocoState2);
+        pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable, pPaddle->m_frameMatrices[g_phFrameCounter],
                                                          false);
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&
@@ -681,13 +680,16 @@ void pongShadowMap::DrawSelfShadows(int set, int pass, bool clears) {
 static void GetProjectionOnPlane(cameraMatrix44& result, const cmVec4& plane, const cmVec4& light) {
     const float normal[4] = {plane.x, plane.y, plane.z, plane.w};
     const float point[4] = {light.x, light.y, light.z, 1.0f};
-    const float distance = (plane.y * light.y + light.z * plane.z) + plane.x * light.x + plane.w;
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
-            const float product = normal[row] * point[column];
-            result.m[row][column] = row == column ? distance - product : -product;
+            result.m[row][column] = -(normal[row] * point[column]);
         }
     }
+    const float distance = std::fma(plane.y, light.y, light.z * plane.z) + plane.w + plane.x * light.x;
+    result.m[0][0] = distance - plane.x * light.x;
+    result.m[1][1] = std::fma(-plane.y, light.y, distance);
+    result.m[2][2] = std::fma(-plane.z, light.z, distance);
+    result.m[3][3] = distance - plane.w;
 }
 
 /** Begins a rectangle with the shadow shader. */

@@ -6,14 +6,17 @@
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/creature/pong_creature.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_inst.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -21,10 +24,6 @@ using rage::cmVec4;
 struct pongBallInstance;
 extern "C" pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4
 extern void* g_pPlayerMgr;          // @ 0x82606430
-
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
 
 int32_t g_shadowBones[pongShadowMap::kPlayerCount][kShadowBoneCount] = {{-1}};          // @ 0x825C9198
 const cmVec4 g_shadowTableLimits = {0.7612055f, 0.763f, 1.3719535f, 0.0f};              // @ 0x825CA480
@@ -450,9 +449,9 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range(FLT_MAX);
     bool isEmpty = true;
-    if (void* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
-        void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
-        const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
+    if (const auto* const pPlayer = reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(player))) {
+        const AnimSkeleton* const pSkeleton = pPlayer->m_creature->m_skeleton;
+        const cmMatrix34* const pMatrices = reinterpret_cast<const cmMatrix34*>(pSkeleton->m_boneMatrices);
         const int32_t* const bones = g_shadowBones[player];
 
         // The player consists of the lines between bones, and four more around head, hips and chest.

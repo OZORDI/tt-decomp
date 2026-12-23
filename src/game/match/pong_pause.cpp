@@ -18,7 +18,6 @@
 #include "game/misc/pong_save_file.hpp"
 
 extern int g_pauseMenuVersion;                  // @ 0x82606510  "PauseMenu" in versions.xml
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern int32_t g_pausingPlayer;                 // @ 0x825C478C
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0

@@ -15,7 +15,7 @@ extern gameLoop* g_pShell;    // @ 0x825EAB30
 /** Calls function(pongDrawable&) for each piece of the current level that is visible. Expanded inline in the original. */
 template <class Function>
 void ForEachVisiblePiece(Function function) {
-    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    const lvlLevelMgr& levels = *g_pLevelMgr;
     const lvlLevel* const pLevel = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
     if (pLevel == nullptr) {
         return;

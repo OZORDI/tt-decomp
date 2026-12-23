@@ -9,7 +9,6 @@
 
 #include "rage_cm_base.hpp"
 
-#include <memory>
 
 namespace rage {
 
@@ -111,51 +110,46 @@ public:
  * cmBufferedOperator — operator that computes into m_pState and publishes it to m_pOutput, which the getters read.
  * The machine calls Update on every operator and then CommitState, so all of them see the previous frame's outputs.
  *
- * Function addresses are for N = 1, 2 and 3. The one- and two-port classes never freed their values in the original;
- * here the smart pointers do. The three-port classes (the approaches) only override the vector and float getters.
+ * Function addresses are for N = 1, 2 and 3. Nothing frees the values of the one- and two-port classes: their
+ * destructor (0x8227CBA0) is that of a class without members. The three-port classes (the approaches) free theirs, and
+ * only override the vector and float getters.
  */
 template <int N>
 class cmBufferedOperator : public cmNaryOperator<N> {
 public:
-    std::unique_ptr<cmValue> m_pState;   // +0x10 + N * 8
-    std::unique_ptr<cmValue> m_pOutput;  // +0x14 + N * 8
+    cmValue* m_pState = nullptr;   // +0x10 + N * 8
+    cmValue* m_pOutput = nullptr;  // +0x14 + N * 8
 
     void EvaluatePointer(void** ppOut) override;               // @ 0x82271340, 0x82271640 (was GetPointer)
     void EvaluateVector(cmVec4* pOut) override;                // @ 0x822712A0, 0x822715A0, 0x82278D20 (was GetVector)
     void EvaluateBool(bool* pOut) override;                    // @ 0x822712F0, 0x822715F0 (was GetBool)
     void EvaluateFloat(float* pOut) override;                  // @ 0x82271250, 0x82271550, 0x82278CD0 (was GetFloat)
     void EvaluateInteger(int32_t* pOut) override;              // @ 0x82271340, 0x82271640 (was GetInt)
+    void Start() override;                                     // @ 0x82271188, 0x82271468, 0x82278AE0
     void TransformState(const cmMatrix34* pMatrix) override;   // @ 0x822711C8, 0x822714C8, 0x82278B40
     void CommitState() override;                               // @ 0x82271218, 0x82271518, 0x82278C98
-    void AllocateState() override;                             // @ 0x822710B0, 0x82271390, 0x82278A18
-
-protected:
-    void StartFromPort(const cmNodePort& port);  // @ 0x82271468, 0x82278AE0  state and output = port
-    void StartFromZero();                        // @ 0x82271188
+    void AllocateState() override;                             // @ 0x822710B0, 0x82271390
 };
 
 /** cmMemory — b as it was on the previous update; a before the first one. vtable @ 0x820548DC */
 class cmMemory : public cmBufferedOperator<2> {
 public:
-    void Start() override { StartFromPort(m_aPorts[0]); }                // @ 0x82271468
-    void Update() override { m_pState->SetFromPort(m_aPorts[1]); }       // @ 0x82278158
-    void RegisterPorts() override;                                       // @ 0x82262960
+    void Update() override { m_pState->SetFromPort(m_aPorts[1]); }  // @ 0x82278158
+    void RegisterPorts() override;                                  // @ 0x82262960
 };
 
 /** cmIntegrate — a plus the integral of b over time. vtable @ 0x82054934 */
 class cmIntegrate : public cmBufferedOperator<2> {
 public:
-    void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82271468
-    void Update() override;                                // @ 0x82278420
-    void RegisterPorts() override;                         // @ 0x82262A60
+    void Update() override;         // @ 0x82278420
+    void RegisterPorts() override;  // @ 0x82262A60
 };
 
 /** cmIntegrate0 — integral of a over time, from zero. vtable @ 0x8205498C */
 class cmIntegrate0 : public cmBufferedOperator<1> {
 public:
-    void Start() override { StartFromZero(); }  // @ 0x82271188
-    void Update() override;                     // @ 0x82278510
-    void RegisterPorts() override;              // @ 0x822628E0
+    void Update() override;         // @ 0x82278510
+    void RegisterPorts() override;  // @ 0x822628E0
 };
 
 /** cmTimerOperator — common part of the timers of duration a: elapsed / a as a float, elapsed >= a as a bool. */
@@ -210,10 +204,10 @@ public:
 /** cmPreviousValueOperator — operator that also remembers its input from the last update. */
 class cmPreviousValueOperator : public cmBufferedOperator<1> {
 public:
-    std::unique_ptr<cmValue> m_pPrevious;           // +0x20  has the input's type
-    bool                     m_isFirstUpdate = true;  // +0x24
+    cmValue* m_pPrevious = nullptr;   // +0x20  has the input's type; not freed either
+    bool     m_isFirstUpdate = true;  // +0x24
 
-    void Start() override;          // @ 0x82278018, 0x82278220
+    void Start() override;          // @ 0x82278018
     void AllocateState() override;  // @ 0x82278168
 };
 
@@ -241,6 +235,7 @@ public:
 /** cmDifferentiate — rate of change of a; zero on the first update. vtable @ 0x820568FC */
 class cmDifferentiate : public cmPreviousValueOperator {
 public:
+    void Start() override;                                    // @ 0x82278220
     void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x82278270
     void Update() override;                                   // @ 0x822782D0
     void RegisterPorts() override;                            // @ 0x822628E0
@@ -249,7 +244,7 @@ public:
 /** cmCapture — value that a had when the operator started. vtable @ 0x820569AC */
 class cmCapture : public cmNaryOperator<1> {
 public:
-    std::unique_ptr<cmValue> m_pCaptured;  // +0x18
+    cmValue* m_pCaptured = nullptr;  // +0x18  not freed either
 
     void EvaluatePointer(void** ppOut) override;              // @ 0x822789C8 (was GetPointer)
     void EvaluateVector(cmVec4* pOut) override;               // @ 0x82278928 (was GetVector)
@@ -268,13 +263,18 @@ public:
 
 /**
  * cmApproachOperator — moves at a constant rate; floats and vectors. vtable @ 0x82056A04
- * Its deleting destructor (0x8226CC20) is also that of the power, angle and pause approaches.
+ * Its deleting destructor (0x8226CC20) is also that of the power, angle and pause approaches: it sets this vtable.
  */
 class cmApproachOperator : public cmBufferedOperator<3> {
 public:
-    void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82278AE0
-    void Update() override;                                // @ 0x82278B90
-    void RegisterPorts() override;                         // @ 0x82262B20
+    ~cmApproachOperator() override {
+        delete m_pState;
+        delete m_pOutput;
+    }
+
+    void AllocateState() override;  // @ 0x82278A18
+    void Update() override;         // @ 0x82278B90
+    void RegisterPorts() override;  // @ 0x82262B20
 };
 
 /** cmPowerApproach — moves at c * distance^0.75 per second. vtable @ 0x820549E4 */
@@ -301,7 +301,7 @@ public:
  * cmPauseApproach — follows a at once while the condition of the class holds. Afterwards it waits for b seconds and then
  * approaches a at rate c. The update works on floats only, although RegisterPorts also accepts a vector.
  */
-class cmPauseApproach : public cmBufferedOperator<3> {
+class cmPauseApproach : public cmApproachOperator {
 public:
     float m_pauseLeft = 0.0f;  // +0x30
 
@@ -334,17 +334,17 @@ public:
 
 /**
  * cmApproach2 — eases from the value a had at the start to b over c seconds. vtable @ 0x82056A5C
- * Deleting destructor @ 0x822792D8.
  */
 class cmApproach2 : public cmNaryOperator<3> {
 public:
     enum EaseType : int32_t { kLinear = 0, kEaseIn = 1, kEaseOut = 2, kEaseInOut = 3 };
 
-    std::unique_ptr<cmValue> m_pStartValue;       // +0x28
-    float                    m_time = 0.0f;       // +0x2C  0 to 1
-    EaseType                 m_ease = kLinear;    // +0x30
-    bool                     m_isAngle = false;   // +0x34
+    cmValue* m_pStartValue = nullptr;  // +0x28
+    float    m_time = 0.0f;            // +0x2C  0 to 1
+    EaseType m_ease = kLinear;         // +0x30
+    bool     m_isAngle = false;        // +0x34
 
+    ~cmApproach2() override { delete m_pStartValue; }         // deleting destructor @ 0x822792D8
     void EvaluateVector(cmVec4* pOut) override;               // @ 0x82279568 (was GetVector)
     void EvaluateFloat(float* pOut) override;                 // @ 0x82279608 (was GetFloat)
     void Start() override;                                    // @ 0x822793C8

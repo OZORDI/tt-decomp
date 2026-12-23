@@ -2,7 +2,7 @@
  * rage_cm.cpp — values, ports and base classes of the rage::cm* operator graph.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * rage_cm.hpp lists the files that hold the individual operators.
+ * rage_cm_base.hpp lists the files that hold the individual operators.
  */
 #include "rage_cm_base.hpp"
 
@@ -178,18 +178,18 @@ template bool cmNaryOperator<3>::MatchSignature(const cmPortSignature& signature
 
 /** cmVisitPort @ 0x82271038 | size: 0x78 — visits the operator behind a port, then that operator's own ports. */
 void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor) {
-    if (port.m_type == CM_PORT_OPERATOR && pVisitor->m_pfnVisit(pVisitor, port.m_pOperator)) {
+    if (port.m_type == CM_PORT_OPERATOR && (*pVisitor)(port.m_pOperator)) {
         port.m_pOperator->VisitPorts(pVisitor);
     }
 }
 
 void cmVisitPortToStart(const cmNodePort& port) {
-    cmPortVisitor visitor = {{}, [](cmPortVisitor*, cmOperator* pOperator) { return pOperator->VisitStart(); }};
+    cmPortVisitor visitor(+[](cmOperator* pOperator) { return pOperator->VisitStart(); });      // @ 0x8224BB98
     cmVisitPort(port, &visitor);
 }
 
 void cmVisitPortToUpdate(const cmNodePort& port) {
-    cmPortVisitor visitor = {{}, [](cmPortVisitor*, cmOperator* pOperator) { return pOperator->VisitUpdate(); }};
+    cmPortVisitor visitor(+[](cmOperator* pOperator) { return pOperator->VisitUpdate(); });     // @ 0x82228BD8
     cmVisitPort(port, &visitor);
 }
 

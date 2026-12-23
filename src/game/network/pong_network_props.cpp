@@ -7,6 +7,7 @@
 #include <cstdio>
 
 #include "game/ball/pong_paddle.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -15,7 +16,6 @@
 extern "C" void XMemFreeDefault(void* memory, unsigned int flags);   // @ 0x82566C20
 
 extern void rage_debugLog(const void* fmt, ...);                      // @ 0x8240E6D0, no-op in the shipped game
-extern void* g_pCharDataMgr;                                         // @ 0x8271A2E4
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
@@ -85,9 +85,7 @@ void plrPropMgr::Reset() {
 
 /** plrPropMgr::GetPaddleName @ 0x823D48A0 | size: 0x90 (was game_48A0) */
 void plrPropMgr::GetPaddleName(int character, const char** outName) const {
-    const void* const characterData =
-        pongGuest::ReadGuestPtr<void>(pongGuest::ReadGuestPtr<void>(g_pCharDataMgr, 0x18), 4 * character);
-    const gdCrData* const creature = pongGuest::ReadGuestPtr<gdCrData>(characterData, 0x2C);
+    const gdCrData* const creature = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature;
     const gdAssetData* const asset = g_pPropDataMgr->GetAsset(g_pPropDataMgr->FindAsset(creature->m_paddleAssetName));
     *outName = dynamic_cast<const gdPropData*>(asset)->m_pEntityName;
 }
@@ -99,10 +97,8 @@ void plrPropMgr::LoadPaddle(int slot, int character) {
     GetPaddleName(character, &name);
     char path[0x100];
     snprintf(path, sizeof(path), "%s/%s", "$/resource/props", name);
-    const void* const characterData =
-        pongGuest::ReadGuestPtr<void>(pongGuest::ReadGuestPtr<void>(g_pCharDataMgr, 0x18), 4 * character);
     rage_debugLog("\nloading paddle resource '%s' for character '%s'...", name,
-                  pongGuest::ReadGuestPtr<gdCrData>(characterData, 0x2C)->m_modelNames[0][0]);
+                  g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0]);
 
     if (m_paddleCharacters[slot] >= 0) {
         if (m_paddleCharacters[slot] == character) {
