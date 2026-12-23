@@ -305,8 +305,6 @@ void fxLightShaft::UpdateCorners() {
 
     for (int i = 0; i < kCornerCount; ++i) {
         m_center = m_center + m_pNearCorners[i];
-    }
-    for (int i = 0; i < kCornerCount; ++i) {
         m_center = m_center + m_pFarCorners[i];
     }
     m_center = m_center * (1.0f / 8.0f);
