@@ -4,6 +4,7 @@
  */
 
 #include "frag_cache_internal.hpp"
+#include "frag_events.hpp"
 
 #include "ph_articulated_collider.hpp"
 #include "ph_heap.hpp"
@@ -24,7 +25,6 @@ extern uint8_t lbl_825D4740[];  // @ 0x825D4740  type descriptor of rage::phColl
 extern uint8_t lbl_825D4760[];  // @ 0x825D4760  rage::phArticulatedCollider
 
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
-extern "C" int32_t  g_matrixEventParameter;          // @ 0x825F33C8  number of the matrix among all parameters
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
@@ -44,7 +44,6 @@ namespace {
 
 const uint16_t kNotInLevel = 0xFFFF;
 const uint8_t  kCapsule = 1;  // phBoundLayout::m_type
-const uint32_t kHolderOfMatrixVtable = 0x82033290;  // rage::atAny::Holder<const Matrix34*>
 
 // Virtual functions
 const int kBoundClone = 35;         // of phBound
@@ -281,28 +280,6 @@ void fragCacheEntry::CreateRope() {
 
 // ── Events ──────────────────────────────────────────────────────────────────
 
-/** phAny_SetMatrix @ 0x8212ABC8 (was xe_ABC8) | size: 0xC8 */
-void phAny_SetMatrix(uint32_t* any, const uint32_t* matrix) {
-    struct Holder {
-        uint32_t m_pVtable;
-        uint32_t m_pMatrix;
-    };
-    if (*any != 0) {
-        phGuestPtr<Holder>(*any)->m_pMatrix = *matrix;  // taken to be a matrix before too
-        return;
-    }
-    Holder* holder = phGuestPtr<Holder>(phHeap_Allocate(sizeof(Holder)));
-    if (holder != nullptr) {
-        holder->m_pMatrix = *matrix;
-        holder->m_pVtable = kHolderOfMatrixVtable;
-    }
-    const uint32_t old = *any;
-    *any = AddressOf(holder);
-    if (old != 0) {
-        phGuestVCall<0>(phGuestPtr(old), 1);
-    }
-}
-
 /**
  * fragCacheEntry::CreateEventPlayers @ 0x8212A3B0 (was xe_A3B0) | size: 0x1A8
  *
@@ -333,10 +310,7 @@ void fragCacheEntry::CreateEventPlayers() {
             matrix = phGuestPtr<const fragSkeletonLayout>(skeleton)->m_pBoneMatrices + bone * sizeof(phMat44);
         }
         evtPlayer_CopyParameters(player, reinterpret_cast<const phAnyArrayLayout*>(g_continuousEventParameters));
-        // The list says where each of all parameters is among its own.
-        const evtParameterListLayout* list = phGuestPtr<const evtParameterListLayout>(player->m_pParameterSource);
-        const int32_t index = phGuestPtr<const int32_t>(list->m_pItems2)[g_matrixEventParameter];
-        phAny_SetMatrix(phGuestPtr<uint32_t>(player->m_parameters.m_pItems) + index, &matrix);
+        phAny_SetMatrix(evtPlayer_GetParameter(player, g_matrixEventParameter), &matrix);
         evtPlayer_SetEventSet(player, events);
     }
 }

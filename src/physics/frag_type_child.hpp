@@ -81,7 +81,10 @@ static_assert(sizeof(fragTypeGroupLayout) == 0x44, "fragTypeGroupLayout");
 
 /** The part of rage::fragType [vtable @ 0x82032CA4] that is used here; see also game/creature/frag_type.hpp. */
 struct fragTypeLayout {
-    enum Flags : uint8_t { kCloneBoundPartsInCache = 1 << 3 };
+    enum Flags : uint8_t {
+        kUnkBit0 = 1 << 0,  // an instance without a cache entry still goes through its impacts when it breaks
+        kCloneBoundPartsInCache = 1 << 3,
+    };
     static constexpr uint8_t kNoArtAsset = 0xFF;
 
     uint32_t m_pVtable;            // +0x000

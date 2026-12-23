@@ -9,9 +9,13 @@
 
 #include "game/creature/frag_type.hpp"
 #include "game/creature/pong_creature_inst.hpp"
+#include "ph_articulated_body.hpp"
+#include "ph_articulated_collider.hpp"
+#include "ph_collider_math.hpp"
 #include "ph_level.hpp"
 #include "ph_rope.hpp"
 #include "ph_world.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/sys_param.hpp"
 
@@ -22,6 +26,7 @@ extern void*   lbl_826065E4;                 // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D4520[];               // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];               // @ 0x825D4544  rage::phRope
 extern const float g_identityMatrixRef[16];  // @ 0x825CB800
+extern "C" float lbl_825CAEB8[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
@@ -29,6 +34,11 @@ void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
                    int isReference);                                    // @ 0x82430978  __RTDynamicCast
 void* pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
+void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
+void  util_E888(phBoundCompositeLayout* composite);                     // @ 0x8228E888  fits the box
+float util_ECB0(const phBoundCompositeLayout* composite, const phMat44* matrices,
+                const phVec4* centre);                                  // @ 0x8228ECB0  radius
+void  pongCreatureInst_F3E0_v12(phBoundCompositeLayout* composite);     // @ 0x8228F3E0  centres the box
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
 void  rage_free(void* block);                                           // @ 0x820C00C0
 
@@ -47,6 +57,8 @@ const float kPi = 3.14159274f;
 const float kTwoPi = 6.28318548f;
 
 // Virtual slots
+const int kGetVelocity = 4;        // @ 0x822C90F8  zero in phInst
+const int kGetAngVelocity = 5;     // @ 0x822C90F8  the same
 const int kForceWasApplied = 16;   // empty in fragInst
 const int kPoseWasChanged = 28;    // @ 0x8211F2A0
 const int kPutIntoCache = 43;
@@ -83,12 +95,6 @@ ManagerCallbacks* Callbacks() {
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(lbl_826065E4);
-}
-
-phVec4 TransformPoint(const phMat44& m, const phVec4& p) {
-    return {p.x * m.row[0].x + p.y * m.row[1].x + p.z * m.row[2].x + m.row[3].x,
-            p.x * m.row[0].y + p.y * m.row[1].y + p.z * m.row[2].y + m.row[3].y,
-            p.x * m.row[0].z + p.y * m.row[1].z + p.z * m.row[2].z + m.row[3].z, p.x};
 }
 
 /** The reverse of fragPackEulers. */
@@ -234,7 +240,7 @@ void fragInstLayout::Remove() {
         alignas(16) phMat44 start;
         Matrix_FromEulersZYX(&start, &eulers);
         start.row[3] = m_startPosition;
-        m_viewCentre = TransformPoint(start, GetType(this)->m_centre);
+        m_viewCentre = phTransformPoint(start, GetType(this)->m_centre);
     }
     Callbacks()->m_onRemove.Call(m_unkC0);
     if (m_levelIndex != kNotInLevel) {
@@ -326,9 +332,201 @@ void fragInstLayout::HasMoved() {
     const phBoundLayout* bound =
         phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
     m_viewRadius = bound->m_radiusAboutCentroid;
-    m_viewCentre = TransformPoint(m_matrix, bound->m_centroidOffset);
+    m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
     Callbacks()->m_onMove.Call(m_unkC0);
     phGuestVCall<kPlaceParts>(this);
+}
+
+/** The bone in the world, from its parent. */
+static void CalcBoneMatrix(fragSkeletonLayout* skeleton, int bone, phMat44& parent) {
+    Matrix_Multiply(&skeleton->Bones()[bone].row[0].x, &skeleton->LocalMatrix(bone)->row[0].x, &parent.row[0].x);
+}
+
+/** Places the skeleton by the links of the body: the reverse of PlaceParts, for all bones. */
+static void PlaceSkeleton(fragInstLayout* inst, const fragTypeLayout* type, fragState& state,
+                          fragSkeletonLayout* skeleton) {
+    phMat44* matrices = phGuestPtr<phMat44>(state.m_pMatrices);
+    const phArticulatedBody* body = phGuestPtr<const phArticulatedBody>(state.m_pBody);
+    phMat44* bones = skeleton->Bones();
+    const int32_t* parents = skeleton->Parents();
+    const int childCount = type->m_childCount;
+
+    int bone = static_cast<int16_t>(GetChild(type, 0)->m_boneIndex);
+    for (int i = 0; i < childCount; i++, bone++) {
+        const fragTypeChildLayout* child = GetChild(type, i);
+        const int childBone = static_cast<int16_t>(child->m_boneIndex);
+        if (bone > childBone) {
+            bone--;  // another child on the same bone
+        }
+        for (; bone < childBone; bone++) {
+            CalcBoneMatrix(skeleton, bone, bones[parents[bone]]);
+        }
+        if (state.IsMissing(i)) {
+            continue;
+        }
+        if (state.m_pRope == 0) {
+            phGuestPtr<phMat44>(state.m_pLastMatrices)[i] = matrices[i];
+        }
+        const phArticulatedCollider* collider = phGuestPtr<const phArticulatedCollider>(state.m_pCollider);
+        const int linkIndex = collider->LinkOfComponent(i);
+        if (linkIndex < 0) {
+            continue;
+        }
+
+        const phMat44& linkMatrix = body->Link(linkIndex)->m_matrix;
+        alignas(16) phMat44 link;
+        phTransposeRotation(&link, linkMatrix);
+        link.row[3] = linkMatrix.row[3] + collider->m_matrix.row[3];
+        phMatrix34TransposeMultiply(&link.row[0].x, &inst->m_matrix.row[0].x);
+        alignas(16) phMat44 childInLink = child->m_unkMatrix;
+        Matrix_InvertOrthonormalInPlace(&childInLink.row[0].x);
+        phMatrix34TransposeMultiply(&childInLink.row[0].x, &child->m_matrix.row[0].x);
+        Matrix_Multiply(&matrices[i].row[0].x, &childInLink.row[0].x, &link.row[0].x);
+        if (linkIndex == 0) {
+            matrices[i].row[3] = matrices[i].row[3] - (type->m_rootCGOffset - type->m_unk030);
+        }
+
+        alignas(16) phMat44 matrix;
+        Matrix_InvertOrthonormal(&matrix.row[0].x,
+                                 &phGuestPtr<const fragDrawableLayout>(child->m_pDrawable)->m_boundMatrix.row[0].x);
+        Matrix_PostMultiply(&matrix, &matrices[i]);
+        Matrix_PostMultiply(&matrix, &inst->m_matrix);
+        if (!ManagerUnkFlag() || !reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
+            bones[bone] = matrix;
+            continue;
+        }
+
+        // Through the local matrix, so that the extra rotations of the bone stay.
+        alignas(16) phMat44 parent;
+        if (bone == 0) {
+            parent = inst->m_matrix;
+            phMatrix34TransposeMultiply(&matrix.row[0].x, &inst->m_matrix.row[0].x);
+        } else {
+            alignas(16) phMat44 inverse;
+            parent = bones[parents[bone]];
+            pongCreatureInst_83B0(reinterpret_cast<const AnimSkeleton*>(skeleton), parents[bone], &inverse.row[0].x);
+            Matrix_InvertOrthonormalInPlace(&inverse.row[0].x);
+            Matrix_PostMultiply(&matrix, &inverse);
+        }
+        if (skeleton->HasExtraRotations()) {
+            AnimSkeleton_SetJointMatrix(reinterpret_cast<AnimSkeleton*>(skeleton),
+                                        reinterpret_cast<const AnimBone*>(skeleton->BoneData() + bone),
+                                        &matrix.row[0].x);
+        } else {
+            *skeleton->LocalMatrix(bone) = matrix;
+        }
+        CalcBoneMatrix(skeleton, bone, parent);
+    }
+
+    for (; bone < skeleton->BoneCount(); bone++) {
+        CalcBoneMatrix(skeleton, bone, bones[parents[bone]]);
+    }
+    if (GetChild(type, 0)->m_boneIndex != 0) {
+        // The first bone has no child: place it by the second one.
+        Matrix_InvertOrthonormal(&bones[0].row[0].x, &skeleton->LocalMatrix(1)->row[0].x);
+        Matrix_PostMultiply(&bones[0], &bones[1]);
+    }
+}
+
+/** fragInst::PoseWasChanged @ 0x8211F2A0 (was pongCreatureInst_vfn_28) | size: 0x75C | slot 28 */
+void fragInstLayout::PoseWasChanged() {
+    if (m_pArchetype != 0) {
+        const phBoundLayout* bound = phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+        if (bound != nullptr) {
+            m_viewRadius = bound->m_radiusAboutCentroid;
+            m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
+        }
+    }
+    Callbacks()->m_onMove.Call(m_unkC0);
+    if (m_levelIndex == kNotInLevel) {
+        return;
+    }
+
+    fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
+    fragSkeletonLayout* skeleton = phGuestPtr<fragSkeletonLayout>(phGuestVCall<kGetSkeleton, uint32_t>(this));
+    if (entry != nullptr && entry->m_state.m_pBody != 0) {
+        PlaceSkeleton(this, GetType(this), entry->m_state, skeleton);
+
+        phBoundCompositeLayout* bound =
+            phGuestPtr<phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+        const float oldRadius = bound->m_radiusAboutCentroid;
+        util_E888(bound);
+        bound->m_radiusAboutCentroid =
+            util_ECB0(bound, phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
+        pongCreatureInst_F3E0_v12(bound);
+        if (oldRadius != bound->m_radiusAboutCentroid) {
+            Level()->UpdateRadius(m_levelIndex, oldRadius);
+        }
+    } else if (skeleton != nullptr) {
+        skeleton->m_pRootTransform = AddressOf(&m_matrix);
+        AnimSkeleton_CalcBoneMatrices(skeleton);
+    }
+}
+
+/**
+ * fragInst::SetLinksFromPose @ 0x8211FCD0 (was LocomotionStateAnim_FCD0_g) | size: 0x450
+ *
+ * Gives the links of the body the place of their first child, and the velocity
+ * at which it went there from its last place.
+ */
+void fragInstLayout::SetLinksFromPose() {
+    if (m_pCacheEntry == 0) {
+        return;
+    }
+    const float framesPerSecond = lbl_825CAEB8[3];
+    fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
+    bool isDone[32] = {};
+    const fragTypeLayout* type = GetType(this);
+    alignas(16) phVec4 velocity, angVelocity;
+    phGuestVCall<kGetVelocity>(this, AddressOf(&velocity));
+    phGuestVCall<kGetAngVelocity>(this, AddressOf(&angVelocity));
+    const phBoundCompositeLayout* bound =
+        phGuestPtr<const phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
+
+    for (int i = 0; i < type->m_childCount; i++) {
+        const int index = phGuestPtr<const phArticulatedCollider>(state.m_pCollider)->LinkOfComponent(i);
+        if (isDone[index]) {
+            continue;
+        }
+        isDone[index] = true;
+        phMat44& matrix = phGuestPtr<phMat44>(state.m_pMatrices)[i];
+        const phMat44& lastMatrix = phGuestPtr<const phMat44>(state.m_pLastMatrices)[i];
+
+        const fragTypeChildLayout* child = GetChild(type, i);
+        alignas(16) phMat44 linkInChild = child->m_matrix;
+        alignas(16) phMat44 world;
+        Matrix_PostMultiply(&linkInChild, const_cast<phMat44*>(&child->m_unkMatrix));
+        Matrix_Multiply(&world.row[0].x, &linkInChild.row[0].x, &matrix.row[0].x);
+        Matrix_PostMultiply(&world, &m_matrix);
+        if (index == 0) {
+            world.row[3] = world.row[3] + phToWorld(world, type->m_rootCGOffset - type->m_unk030);
+        }
+        const phArticulatedCollider* collider = phGuestPtr<const phArticulatedCollider>(state.m_pCollider);
+        phArticulatedLink* link = phGuestPtr<phArticulatedBody>(state.m_pBody)->Link(index);
+        world.row[3] = world.row[3] - collider->m_matrix.row[3];
+        link->m_matrix.row[3] = world.row[3];
+        phTransposeRotation(&link->m_matrix, world);
+
+        const uint32_t childBound = phGuestPtr<const uint32_t>(bound->m_pChildren)[i];
+        if (childBound == 0) {
+            continue;
+        }
+        phMat44 change;
+        for (int row = 0; row < 4; row++) {
+            change.row[row] = matrix.row[row] - lastMatrix.row[row];
+        }
+        const phVec4 step = phTransformPoint(change, phGuestPtr<const phBoundLayout>(childBound)->m_cgOffset);
+        alignas(16) phMat44 turn;
+        alignas(16) float quat[4];
+        alignas(16) phVec4 axis;
+        float angle;
+        phMatrix34_MultiplyTranspose(&turn.row[0].x, &matrix.row[0].x, &lastMatrix.row[0].x);
+        Quat_FromMatrix(quat, &turn.row[0].x);
+        Quat_ToAxisAngle(quat, &axis.x, &angle);
+        link->m_velocity = step * framesPerSecond + velocity;
+        link->m_angVelocity = axis * angle * framesPerSecond + angVelocity;
+        link->UpdateMotion();
+    }
 }
 
 /** fragInst::PlaceParts @ 0x8211FAC8 (was pongCreatureInst_vfn_47) | size: 0x208 | slot 47 */

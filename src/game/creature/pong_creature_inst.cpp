@@ -345,9 +345,10 @@ void pongCreatureInst_CC78_p33(void* object) {
 }
 
 /** pongCreatureInst_9420_h @ 0x822C9420 | size: 0x74 */
-void pongCreatureInst_9420_h(void** array, const void* element, int32_t* count) {
+void pongCreatureInst_9420_h(uint32_t* array, const void* element, int32_t* count) {
+    const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(element));
     for (int i = 0; i < *count; i++) {
-        if (array[i] == element) {
+        if (array[i] == address) {
             --*count;
             for (; i < *count; i++) {
                 array[i] = array[i + 1];

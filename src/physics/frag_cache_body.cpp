@@ -64,14 +64,6 @@ bool GetTurnAxes(const fragBoneLayout* bone, TurnAxes* axes) {
     return util_84E0(bone, &axes->x, &axes->y, &axes->z);
 }
 
-phVec4 Add(const phVec4& a, const phVec4& b) {
-    return {a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w};
-}
-
-phVec4 Subtract(const phVec4& a, const phVec4& b) {
-    return {a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w};
-}
-
 /** Angular inertia of a point mass at `offset`. */
 phVec4 PointInertia(const phVec4& offset, float mass) {
     const float x = offset.x * offset.x, y = offset.y * offset.y, z = offset.z * offset.z;
@@ -105,8 +97,8 @@ private:
                                 phArticulatedLink* parent, phArticulatedLink* link) const;
 
     phVec4 ChildInertia(const fragTypeChildLayout* child, int index) const {
-        return Add(PointInertia(child->m_matrix.row[3], child->m_pristineMass),
-                   phGuestPtr<const phVec4>(m_type->m_pPristineInertias)[index]);
+        return PointInertia(child->m_matrix.row[3], child->m_pristineMass) +
+               phGuestPtr<const phVec4>(m_type->m_pPristineInertias)[index];
     }
     phArticulatedBody* Body() const { return phGuestPtr<phArticulatedBody>(m_entry->m_state.m_pBody); }
     phArticulatedCollider* Collider() const {
@@ -140,7 +132,7 @@ BodyBuilder::BodyBuilder(fragCacheEntry* entry, const fragTypeLayout* type, cons
     m_objectAxes = entry->Inst()->m_matrix;
     m_position = m_objectAxes.row[3];
     m_objectAxes.row[3] = kZero;
-    m_cgShift = Subtract(type->m_rootCGOffset, type->m_unk030);
+    m_cgShift = type->m_rootCGOffset - type->m_unk030;
     m_rootMass = GetChild(type, 0)->m_pristineMass;
     m_rootInertia = phGuestPtr<const phVec4>(type->m_pPristineInertias)[0];
     if (entry->m_state.IsMissing(0)) {
@@ -205,7 +197,7 @@ void BodyBuilder::AddChild(int index) {
         // One with the root.
         if (group == 0) {
             m_rootMass += child->m_pristineMass;
-            m_rootInertia = Add(m_rootInertia, ChildInertia(child, index));
+            m_rootInertia = m_rootInertia + ChildInertia(child, index);
         }
         return;
     }
@@ -239,7 +231,7 @@ void BodyBuilder::AddChild(int index) {
         }
         phArticulatedLink* link = body->Link(m_linkOfBone[bone]);
         link->m_mass += child->m_pristineMass;
-        link->m_angInertia = Add(link->m_angInertia, ChildInertia(child, index));
+        link->m_angInertia = link->m_angInertia + ChildInertia(child, index);
     }
 
     phArticulatedCollider* collider = Collider();
@@ -266,7 +258,7 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
     m_rootInertia.x = phSelect(minInertia - m_rootInertia.x, minInertia, m_rootInertia.x);
     m_rootInertia.y = phSelect(minInertia - m_rootInertia.y, minInertia, m_rootInertia.y);
     m_rootInertia.z = phSelect(minInertia - m_rootInertia.z, minInertia, m_rootInertia.z);
-    m_rootInertia = Add(m_rootInertia, ChildInertia(child, index));
+    m_rootInertia = m_rootInertia + ChildInertia(child, index);
 
     phArticulatedLink* root = static_cast<phArticulatedLink*>(rage_Alloc(sizeof(phArticulatedLink)));
     if (root != nullptr) {
@@ -309,11 +301,11 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
             phGuestPtr<const uint32_t>(phGuestPtr<const phBoundCompositeLayout>(m_entry->m_pBound)->m_pChildren);
         const phVec4 centroid =
             phToWorld(rootMatrix, phGuestPtr<const phBoundLayout>(bounds[m_rootChild])->m_centroidOffset);
-        collider->m_matrix.row[3] = Add(Add(collider->m_matrix.row[3], origin), centroid);
+        collider->m_matrix.row[3] = collider->m_matrix.row[3] + origin + centroid;
         collider->CopyMatrixToInstance();
         for (int i = 0; i < m_type->m_childCount; i++) {
-            matrices[i].row[3] = Subtract(matrices[i].row[3], origin);
-            lastMatrices[i].row[3] = Subtract(lastMatrices[i].row[3], origin);
+            matrices[i].row[3] = matrices[i].row[3] - origin;
+            lastMatrices[i].row[3] = lastMatrices[i].row[3] - origin;
         }
     }
 }
@@ -339,7 +331,7 @@ phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChildLayout* child, int
         }
         if (scale > 1.0f) {
             mass = scale * mass;
-            inertia = {inertia.x * scale, inertia.y * scale, inertia.z * scale, inertia.w * scale};
+            inertia = inertia * scale;
         }
     }
     link->m_mass = mass;
@@ -348,12 +340,12 @@ phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChildLayout* child, int
     alignas(16) phMat44 matrix;
     if (m_from != nullptr) {
         matrix = phGuestPtr<const phArticulatedBody>(m_from->m_pBody)->Link(sourceLink)->m_matrix;
-        matrix.row[3] = Subtract(Add(matrix.row[3], m_position), m_entry->Inst()->m_matrix.row[3]);
+        matrix.row[3] = matrix.row[3] + m_position - m_entry->Inst()->m_matrix.row[3];
     } else {
         matrix = child->m_matrix;
-        matrix.row[3] = Subtract(matrix.row[3], RootChild()->m_matrix.row[3]);
+        matrix.row[3] = matrix.row[3] - RootChild()->m_matrix.row[3];
     }
-    matrix.row[3] = Subtract(matrix.row[3], m_cgShift);
+    matrix.row[3] = matrix.row[3] - m_cgShift;
     Matrix_PostMultiply(&matrix, const_cast<phMat44*>(&m_objectAxes));
     phTransposeRotation(&link->m_startMatrix, matrix);
     link->m_startMatrix.row[3] = matrix.row[3];
@@ -372,17 +364,17 @@ phVec4 BodyBuilder::JointPosition(const fragBoneLayout* bone, int sourceLink) co
         phTransposeRotation(&matrix, parent);
         matrix.row[3] = parent.row[3];
         phMat44_TransformPoint(&matrix, &position);
-        position = Subtract(Add(position, m_position), m_entry->Inst()->m_matrix.row[3]);
+        position = position + m_position - m_entry->Inst()->m_matrix.row[3];
     } else {
-        position = Subtract(bone->m_restPosition, RootChild()->m_matrix.row[3]);
+        position = bone->m_restPosition - RootChild()->m_matrix.row[3];
     }
-    return phToWorld(m_objectAxes, Subtract(position, m_cgShift));
+    return phToWorld(m_objectAxes, position - m_cgShift);
 }
 
 void BodyBuilder::GetJointAxes(const fragTypeChildLayout* child, int bone, phMat44* out) const {
     if (UsesJointRotations()) {
         const fragSkeletonLayout* skeleton = phGuestPtr<const fragSkeletonLayout>(m_entry->m_state.m_pSkeleton);
-        const int parent = phGuestPtr<const int32_t>(FieldAt<uint32_t>(phGuestPtr(skeleton->m_pData), 4))[bone];
+        const int parent = skeleton->Parents()[bone];
         AnimBone_GetJointRotation(reinterpret_cast<const AnimBone*>(Bone(parent)), &out->row[0].x);
     } else {
         phTransposeRotation(out, child->m_unkMatrix);
@@ -584,8 +576,8 @@ bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outA
     const float y = -ph_Atan2fSafe(matrix->row[0].z, matrix->row[0].x);
     const float x = ph_Atan2fSafe(matrix->row[1].z, matrix->row[1].y);
     const phVec4 eulers = {x, y, z, 0.0f};
-    *outLow = Add(bone->m_lowEulers, eulers);
-    *outHigh = Add(bone->m_highEulers, eulers);
+    *outLow = bone->m_lowEulers + eulers;
+    *outHigh = bone->m_highEulers + eulers;
     for (int i = 0; i < 3; i++) {
         float& low = (&outLow->x)[i];
         float& high = (&outHigh->x)[i];
@@ -635,7 +627,7 @@ void fragCacheEntry::ConstrainRoot() {
     collider->m_pushFreedom = phConstrainedCollider::FREEDOM_NONE;
     collider->m_gravityPoint = cgOffset;
     const float mass = collider->m_mass;
-    alignas(16) phVec4 inertia = Add(PointInertia(cgOffset, mass), collider->m_angInertia);
+    alignas(16) phVec4 inertia = PointInertia(cgOffset, mass) + collider->m_angInertia;
     collider->SetMass(mass, &inertia);
     if (axisCount == 1 || axisCount == 2) {
         collider->m_turnFreedom =

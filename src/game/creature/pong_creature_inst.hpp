@@ -126,7 +126,7 @@ void pongCreatureInst_CC68_p42(void* object);
 void pongCreatureInst_CC78_p33(void* object);
 
 /** Removes the first match from a pointer array and closes the gap. @ 0x822C9420 */
-void pongCreatureInst_9420_h(void** array, const void* element, int32_t* count);
+void pongCreatureInst_9420_h(uint32_t* array, const void* element, int32_t* count);
 
 /** True while a network session object exists. @ 0x8211C9C8 */
 bool pongCreatureInst_C9C8_w();

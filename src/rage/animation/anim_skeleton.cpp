@@ -356,7 +356,7 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
 }
 
 /**
- * SetJointMatrix @ 0x8214D170 (was pongCreatureInst_D170_g) | size: 0x310
+ * AnimSkeleton_SetJointMatrix @ 0x8214D170 (was pongCreatureInst_D170_g) | size: 0x310
  *
  * Finds the animated matrix L for a given local matrix M. J, pre and post are as
  * in CalcJointMatrix.
@@ -367,7 +367,7 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
  * This is not the exact inverse of CalcJointMatrix: post comes off last, and
  * J's translation is added a second time. Both agree if J and post are identity.
  */
-static void SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix) {
+void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix) {
     const float* jointFrame = g_identityMatrixRef;
     if (bone->m_parent && skeleton->m_data->m_jointFrames) {
         jointFrame = skeleton->m_data->m_jointFrames[bone->m_parent->m_index];
@@ -409,7 +409,7 @@ void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const AnimBone* bone, c
     if (skeleton->m_data->m_flags & AnimSkeletonData::kPlainLocalMatrices) {
         memcpy(skeleton->m_localBones[bone->m_index].m_matrix, matrix, 16 * sizeof(float));
     } else {
-        SetJointMatrix(skeleton, bone, matrix);
+        AnimSkeleton_SetJointMatrix(skeleton, bone, matrix);
     }
 }
 

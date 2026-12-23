@@ -19,6 +19,11 @@ namespace rage {
 
 struct fragCacheEntry;
 struct fragSkeletonLayout;
+struct fragState;
+struct fragTypeGroupLayout;
+struct fragTypeLayout;
+struct phImpact;
+struct phImpactList;
 
 /** rage::fragInst [vtable @ 0x82032D2C, base class phInst]: an instance of an object that can break. */
 struct fragInstLayout {
@@ -59,6 +64,8 @@ struct fragInstLayout {
     /** Whether a hit can change more than its motion. */
     bool CanBreak() const;                                                      // [8]  @ 0x8211EC48
     void ApplyForce(const phVec4* force, const phVec4* position, int32_t part);  // [11] @ 0x821210A8
+    void PoseWasChanged();                                                      // [28] @ 0x8211F2A0
+    void SetLinksFromPose();                                                    // @ 0x8211FCD0
     void Activate(void* simulator);                                             // [40] @ 0x82121088
     /** Puts the instance into the world. */
     bool Add(bool checkMap);                                                    // [41] @ 0x8211D0E0
@@ -72,6 +79,19 @@ struct fragInstLayout {
     void AfterReset();                                                          // [52] @ 0x82121488
     fragSkeletonLayout* GetSkeleton() const;                                    // [53] @ 0x821214E0
     void NoCacheEntryWasFree() const;                                           // [57] @ 0x8211FA00
+
+    // frag_inst_break.cpp; a group is given by its address, 0xFF is none
+    void  SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
+                      const fragTypeLayout* type);                              // @ 0x8211D4C8
+    float GetForceOnObject(float force, uint8_t group, const fragState* state,
+                           const fragTypeLayout* type) const;                   // @ 0x8211D678
+    void  BreakOff(uint32_t* outEntries, const uint8_t* group);                 // @ 0x82120A98
+    void  BreakPart(const uint8_t* group);                                      // [35] @ 0x82120880
+    int   BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
+                        phImpact* oneImpact, const uint8_t* group);             // [36] @ 0x82120408
+
+private:
+    void PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst);
 };
 static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
 
@@ -107,6 +127,16 @@ struct fragState {
 };
 static_assert(sizeof(fragState) == 0x3C, "fragState");
 
+/** AnimBone (rage/animation/anim_frame.hpp) with 32-bit pointers; the part that is used here. */
+struct fragBoneLayout {
+    uint8_t m_unk00[0x50];   // +0x00
+    phVec4  m_restPosition;  // +0x50
+    uint8_t m_unk60[0x40];   // +0x60
+    phVec4  m_lowEulers;     // +0xA0
+    phVec4  m_highEulers;    // +0xB0
+};
+static_assert(sizeof(fragBoneLayout) == 0xC0, "fragBoneLayout");
+
 /** The part of AnimSkeleton (rage/animation/anim_frame.hpp) that is used here, with 32-bit pointers. */
 struct fragSkeletonLayout {
     static constexpr uint32_t kSize = 0x28;
@@ -119,7 +149,15 @@ struct fragSkeletonLayout {
     uint32_t m_unk10;           // +0x10
     uint32_t m_pBoneMatrices;   // +0x14  phMat44[]
 
+    // Of the data
     int BoneCount() const { return FieldAt<uint16_t>(phGuestPtr(m_pData), 0xC); }
+    const fragBoneLayout* BoneData() const { return phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(phGuestPtr(m_pData), 0)); }
+    const int32_t* Parents() const { return phGuestPtr<const int32_t>(FieldAt<uint32_t>(phGuestPtr(m_pData), 4)); }
+    /** Whether the bones have rotations before and after the animated one. */
+    bool HasExtraRotations() const { return (FieldAt<uint32_t>(phGuestPtr(m_pData), 0x14) & 8) == 0; }
+
+    phMat44* Bones() const { return phGuestPtr<phMat44>(m_pBoneMatrices); }
+    phMat44* LocalMatrix(int bone) const { return phGuestPtr<phMat44>(m_pLocalBones + bone * kLocalBoneSize); }
 };
 
 struct fragCacheEntry {

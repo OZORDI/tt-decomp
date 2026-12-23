@@ -1,0 +1,36 @@
+/**
+ * frag_events.hpp — parameters for the events of breakable objects
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include "ph_bound_layout.hpp"
+#include "rage/event/evt_player.hpp"
+
+namespace rage {
+
+struct fragInstLayout;
+
+// Assignments of a value to a rage::atAny (see rage/memory/holder.h), given as the
+// address of its holder. A holder that is there is taken to be of the same type.
+void phAny_SetVector(uint32_t* any, const phVec4* value);       // @ 0x82121710
+void phAny_SetFloat(uint32_t* any, const float* value);         // @ 0x821217E0
+void phAny_SetFragInst(uint32_t* any, const uint32_t* value);   // @ 0x821218A8
+void phAny_SetInt(uint32_t* any, const int32_t* value);         // @ 0x82121970
+void phAny_SetInst(uint32_t* any, const uint32_t* value);       // @ 0x82121A38
+void phAny_SetMatrix(uint32_t* any, const uint32_t* value);     // @ 0x8212ABC8
+
+/** Place of a parameter in a player. The list says where each of all parameters is among its own. */
+inline uint32_t* evtPlayer_GetParameter(evtPlayerLayout* player, int32_t number) {
+    const evtParameterListLayout* list = phGuestPtr<const evtParameterListLayout>(player->m_pParameterSource);
+    return phGuestPtr<uint32_t>(player->m_parameters.m_pItems) + phGuestPtr<const int32_t>(list->m_pItems2)[number];
+}
+
+}  // namespace rage
+
+// Numbers of the parameters. The names say what the objects here put in.
+extern "C" int32_t g_matrixEventParameter;     // @ 0x825F33C8
+extern "C" int32_t g_positionEventParameter;   // @ 0x825EB2A8
+extern "C" int32_t g_childEventParameter;      // @ 0x825EB2B0
+extern "C" int32_t g_instEventParameter;       // @ 0x825EB2DC  fragInst
+extern "C" int32_t g_otherInstEventParameter;  // @ 0x825EB2E0  phInst

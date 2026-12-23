@@ -521,6 +521,9 @@ void AnimSkeleton_CalcLocalMatrices(void* skeleton);
 /** Same for a bone and everything below it; the matrix of its parent has to be right. @ 0x8214C9C8 */
 void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone);
 
+/** Local matrix of a bone that gives this matrix with its extra rotations. @ 0x8214D170 */
+void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix);
+
 /** Puts every local matrix back to the rest pose. @ 0x8214C880 */
 void AnimSkeleton_ResetLocalMatrices(void* skeleton);
 
