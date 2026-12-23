@@ -23,6 +23,7 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_post_effects.hpp"
+#include "graphics/fx_light_shaft.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
@@ -33,7 +34,6 @@
 extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern void* g_pLightShaftMgr;              // @ 0x82606684
 extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
 extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
@@ -45,17 +45,12 @@ namespace {
 
 enum { kSendNow = 0x40 };
 
-template <typename T>
-T& FieldAt(void* object, int offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-
 /** The effects that only a match has. */
 void SetMatchEffects(bool enabled) {
     if (!PARAM_nodof.IsSet()) {
         static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = enabled;
     }
-    FieldAt<bool>(g_pLightShaftMgr, 0x64) = enabled;
+    g_pLightShaftMgr->m_bEnabled = enabled;
     g_pLightGlowMgr->m_bEnabled = false;
 }
 

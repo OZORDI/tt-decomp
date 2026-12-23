@@ -19,6 +19,7 @@
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/screen_transition.hpp"
+#include "graphics/fx_light_shaft.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "match_score.hpp"
 #include "pong_message_ids.hpp"
@@ -29,7 +30,6 @@ extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
-extern void* g_pLightShaftMgr;                  // @ 0x82606684  fxLightShaftMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670
 extern uint8_t g_canSkipCutScenes;              // @ 0x825C2CDB
 extern int32_t g_cutSceneFocusPlayer;           // @ 0x825C76B4  whom the next cut scene is about
@@ -80,8 +80,7 @@ inline void SetBallAudioUnk338(bool value) {
 }
 /** The effects that are switched off outside a match. */
 inline void EnableLightEffects() {
-    constexpr int kLightShaftsEnabled = 0x64;
-    pongnet::Field<bool>(g_pLightShaftMgr, kLightShaftsEnabled) = true;
+    g_pLightShaftMgr->m_bEnabled = true;
     g_pLightGlowMgr->m_bEnabled = true;
 }
 

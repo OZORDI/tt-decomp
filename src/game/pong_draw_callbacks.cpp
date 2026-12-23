@@ -22,13 +22,13 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "graphics/fx_light_shaft.hpp"
 
 extern "C" {
 extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
-extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 bool Float_Approach(float* pValue, float target, float rate, float timeStep);       // @ 0x820C99B0 (was pongPlayer_99B0_g)  approaches
 extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
@@ -135,7 +135,7 @@ void pongPostEffects_EndCallback() {
         g_pHudOverlay = &viewport;
         grcViewport_Apply();
         grcState_Reset();
-        reinterpret_cast<pongRenderable*>(&Field<void*>(g_pLightShaftMgr, 4))->Draw(0);
+        g_pLightShaftMgr->Draw(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
             void* const pPlayer = plrPlayerMgr::GetPlayer(i);
