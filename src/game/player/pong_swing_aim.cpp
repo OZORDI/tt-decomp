@@ -18,8 +18,6 @@ extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, s
 struct pongPhysCollider;
 void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, pongPhysCollider* collider);  // @ 0x8219FBD8
 
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
-
 namespace {
 
 constexpr float kStickThreshold = 0.9f;             // @ 0x825C4930
@@ -38,11 +36,6 @@ const vec3 s_directions[9] = {
     { 1.0f, 0.0f, 0.0f, 0.0f },
     { kDiagonal, 0.0f, kDiagonal, 0.0f },
 };
-
-/** Hit zones that are treated alike; what they have in common is not established. */
-bool IsZoneOfGroup(int32_t zone) {
-    return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
-}
 
 float Length(const vec3& v) {
     const float squared = v.x * v.x + v.y * v.y + v.z * v.z;

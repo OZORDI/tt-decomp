@@ -335,106 +335,16 @@ void netPlayerCache::Write(netBitBuffer& buffer) const {
     }
 }
 
-// ── netRoundRobinData ───────────────────────────────────────────────────────
-
-/**
- * netRoundRobinData::Match::Match @ 0x822110F8 | size: 0x64
- *
- * The label and the index are left alone.
- */
-netRoundRobinData::Match::Match() {
-    for (int side = 0; side < 2; ++side) {
-        m_players[side] = -1;
-        std::memset(m_scores[side], 0, sizeof(m_scores[side]));
-        m_gamesWon[side] = 0;
-        m_unk19[side] = 0;
-        m_unk1B[side] = 1;
-    }
-    m_flags &= 0x3F;
-}
-
-/** netRoundRobinData::Match::GetScores @ 0x82211200 | size: 0x98 */
-void netRoundRobinData::Match::GetScores(int player, int32_t (&scores)[kGamesPerMatch]) const {
-    const int8_t* const own = m_scores[FindSide(player)];
-    for (int game = 0; game < kGamesPerMatch; ++game) {
-        scores[game] = own[game];
-    }
-}
-
-/** netRoundRobinData::Match::GetGameCount @ 0x82211298 | size: 0x68 */
-int netRoundRobinData::Match::GetGameCount() const {
-    int count = 0;
-    for (int game = 0; game < kGamesPerMatch; ++game) {
-        if (m_scores[0][game] <= 0 && m_scores[1][game] <= 0) {
-            break;
-        }
-        ++count;
-    }
-    return count;
-}
-
-void netRoundRobinData::Player::Reset(int8_t index) {
-    m_index = index;
-    m_unk01 = -1;
-    m_rank = -1;
-    m_wins = 0;
-    m_losses = 0;
-    m_ties = 0;
-    std::memset(m_unk06, 0, sizeof(m_unk06));
-    m_flags &= 0x7F;
-}
-
-/** netRoundRobinData::netRoundRobinData @ 0x8220FC20 | size: 0x4BC */
-netRoundRobinData::netRoundRobinData() {
-    int index = 0;
-    for (int round = 0; round < kRoundCount; ++round) {
-        for (int match = 0; match < kMatchesPerRound; ++match) {
-            Match& entry = m_matches[index];
-            char label[8];
-            std::snprintf(label, sizeof(label), "%d-%d", round, match);
-            int length = 0;
-            while (length < 3 && label[length] != '\0') {
-                entry.m_label[length] = label[length];
-                ++length;
-            }
-            entry.m_label[length] = '\0';
-            entry.m_index = static_cast<int8_t>(index);
-            ++index;
+/** netPlayerCache::CopyFrom @ 0x823B3540 | size: 0xA0 */
+void netPlayerCache::CopyFrom(const netPlayerCache& other) {
+    m_playerCount = 0;
+    for (int i = 0; i < other.m_playerCount; ++i) {
+        if (m_playerCount < kMaxPlayers) {
+            m_players[m_playerCount++] = other.m_players[i];
+        } else {
+            nop_8240E6D0("Gamer cache is full! Could not add '%s'.", other.m_players[i].m_name);
         }
     }
-    for (int player = 0; player < kPlayerCount; ++player) {
-        m_players[player].Reset(static_cast<int8_t>(player));
-    }
-}
-
-/** netRoundRobinData::~netRoundRobinData @ 0x822100E0 | size: 0x88 */
-netRoundRobinData::~netRoundRobinData() {
-    for (Player& player : m_players) {
-        player.Reset(-1);
-    }
-    for (Match& match : m_matches) {
-        new (&match) Match;
-        match.m_label[0] = '\0';
-        match.m_index = -1;
-    }
-}
-
-/** netRoundRobinData::GetWinner @ 0x82210E48 | size: 0xB8 */
-int32_t netRoundRobinData::GetWinner() const {
-    if (m_currentRound != m_roundCount - 1 || !m_isOver) {
-        return -1;
-    }
-    int32_t candidateCount = 0;
-    const Player* winner = nullptr;
-    for (int32_t i = 0; i < m_playerCount; i++) {
-        if (m_players[i].m_rank == 0) {
-            candidateCount++;
-            if (winner == nullptr) {
-                winner = &m_players[i];
-            }
-        }
-    }
-    return candidateCount == 1 ? winner->m_index : -1;
 }
 
 // ── netCallback ─────────────────────────────────────────────────────────────

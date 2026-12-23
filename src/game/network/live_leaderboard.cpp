@@ -16,8 +16,6 @@ namespace live {
 
 namespace {
 
-constexpr uint8_t kTypeInt64 = 2;
-
 template <typename T>
 const T* FromGuest(uint32_t address) {
     return reinterpret_cast<const T*>(static_cast<uintptr_t>(address));
@@ -32,17 +30,6 @@ int GetTypeSize(uint8_t type) {
         return 8;
     default:
         return -1;
-    }
-}
-
-template <int Count>
-void InitRow(LeaderboardRow<Count>* row, const uint32_t (&columnIds)[Count]) {
-    row->m_count = Count;
-    row->m_readMaskHigh = 0;
-    row->m_readMaskLow = 0;
-    for (int i = 0; i < Count; ++i) {
-        // The original copies whatever the stack held into m_value.
-        row->m_values[i] = {columnIds[i], kTypeInt64, 0};
     }
 }
 

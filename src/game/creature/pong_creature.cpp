@@ -19,9 +19,11 @@
 #include "pong_mover.hpp"
 
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -32,7 +34,6 @@ extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
-extern uint32_t g_grcDevicePtr;      // @ 0x8260637C  guest address
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
@@ -49,7 +50,6 @@ extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes a
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
 // Not decompiled.
-extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C668  -1 takes the bone count
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 extern void pongPlayer_69A0_g(pongCreature* creature);           // @ 0x820C69A0
 extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  // @ 0x820FAB78
@@ -216,7 +216,7 @@ void pongCreature::DrawShadow(bool useThirdLod) {
     if (!lod) {
         return;
     }
-    rage_C668(drawable, matrices, -1);
+    reinterpret_cast<rmcDrawable*>(drawable)->SetBoneMatrices(reinterpret_cast<const rage::cmMatrix34*>(matrices), -1);
     pongGraphicsManager::DrawModels(
         *reinterpret_cast<const atArray<grmModel*>*>(lod), *static_cast<grmShader*>(g_phShadowAtlasSlot),
         *phGuestPtr<const grmShaderGroup>(drawable->m_unk04), reinterpret_cast<const rage::cmMatrix34*>(matrices),
@@ -333,9 +333,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         player->m_unk181C->m_wasTeleported = 1;
     }
 
-    // One flag per frame in flight, in the block at 0x8260637C.
-    uint8_t* frameFlags = (uint8_t*)(uintptr_t)g_grcDevicePtr + 0x91;
-    frameFlags[g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
 /** pongCreature_8FA8_g @ 0x820C8FA8 | size: 0xE8 */

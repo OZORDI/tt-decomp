@@ -224,16 +224,11 @@ void pongBallHitData::SetSpin(const float presses[4]) {
     GetAngularVelocity(&m_spinAxis, &m_spinVelocity, this, true);
 }
 
-/**
- * pongBallHitData::AddSpin @ 0x821D63E8 | size: 0x88 (was pongPlayer_63E8_g)
- *
- * TODO 0x821D63E8: the original leaves the upper limit for the length unset
- * here. The value 1 is what SetSpin passes.
- */
-void pongBallHitData::AddSpin(const float presses[4]) {
+/** pongBallHitData::AddSpin @ 0x821D63E8 | size: 0x88 (was pongPlayer_63E8_g) */
+void pongBallHitData::AddSpin(const float presses[4], float /*least*/, float most) {
     m_spinAxis.y += presses[0] - presses[1];
     m_spinAxis.x += presses[3] - presses[2];
-    Vector_ClampLength(&m_spinAxis, 0.0f, 1.0f);
+    Vector_ClampLength(&m_spinAxis, 0.0f, most);
     GetAngularVelocity(&m_spinAxis, &m_spinVelocity, this, true);
 }
 

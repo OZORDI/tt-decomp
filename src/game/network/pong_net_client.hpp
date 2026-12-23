@@ -30,11 +30,32 @@ public:
     snMessageHandler() = default;          // @ 0x822EDA08
     virtual ~snMessageHandler();           // [0] @ 0x822EDA60
 
-    void*             m_unk04 = nullptr;      // +0x04
-    void*             m_unk08 = nullptr;      // +0x08
-    snMessageHandler* m_pNext = nullptr;      // +0x0C
-    snMessageHandler* m_pPrevious = nullptr;  // +0x10
+    void*             m_pObject = nullptr;    // +0x04  first argument of the function
+    void*             m_pFunction = nullptr;  // +0x08
+    snMessageHandler* m_pPrevious = nullptr;  // +0x0C
+    snMessageHandler* m_pNext = nullptr;      // +0x10
     void*             m_pManager = nullptr;   // +0x14  null while not registered
+};
+
+/**
+ * Node of the list of a session's event handlers — vtable @ 0x8205C7A4
+ * NotifyHandler of rage::rlNotifier<rage::snSession, rage::snNotifyBase> in the RTTI.
+ */
+class snSessionEventHandler {
+public:
+    using Function = void (*)(void* object, void* session, int notifyCode, void* notification);
+
+    snSessionEventHandler() = default;        // @ 0x822F9760
+    virtual ~snSessionEventHandler();         // [0] @ 0x822F9888
+    /** A function of the session in the original. @ 0x822EDAD8 */
+    static void Register(void* session, snSessionEventHandler* handler);
+    void Unregister(void* session);           // inlined in the original
+
+    void*                  m_pObject = nullptr;    // +0x04  first argument of the function
+    Function               m_pFunction = nullptr;  // +0x08
+    snSessionEventHandler* m_pPrevious = nullptr;  // +0x0C
+    snSessionEventHandler* m_pNext = nullptr;      // +0x10
+    void*                  m_pList = nullptr;      // +0x14  null while not registered
 };
 
 /** NetworkClient — vtable @ 0x8206C3F4 */
@@ -116,8 +137,6 @@ public:
     virtual void OnMatchTimeSyncRequestEx(rage::netBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
     virtual void vfn_21() {}                                   // [21]
 
-    int GetUnk34Value() const;                                 // @ 0x8239DF58
-
     /**
      * Connects the client with the running match and gives it a state. NetStateSync
      * and NetDataQuery start again. The original declares this in both derived
@@ -130,6 +149,8 @@ public:
         m_onActive = onActive;
         m_onReset = onReset;
     }
+
+    bool HasGameLogic() const { return m_pGameLogic != nullptr; }
 
     /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
     static uint16_t GetPing(int connection);

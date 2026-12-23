@@ -1,0 +1,225 @@
+/**
+ * pong_shot_speed.cpp — Speed, elasticity and spin power of a shot
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * `header` is the entry of the shot table, 0x30 bytes before the shot.
+ */
+
+#include "game/player/pong_player_internal.hpp"
+
+#include <cmath>
+
+using namespace pongGuest;
+
+namespace {
+
+pongBallHitData* ShotOf(void* header) {
+    return reinterpret_cast<pongBallHitData*>(static_cast<uint8_t*>(header) + 0x30);
+}
+
+/** Speeds of serves by the kind of swing. */
+float ServeSpeed(int32_t swingType) {
+    switch (swingType) {
+    case 8:
+    case 9:  return 3.5f;   // @ 0x825C75B0
+    case 10: return 3.2f;   // @ 0x825C75D0
+    default: return 3.3f;   // @ 0x825C7560
+    }
+}
+float FastServeSpeed(int32_t swingType) {
+    return swingType == 8 || swingType == 9 || swingType == 10 ? 8.0f : 8.3f;  // @ 0x825C7564
+}
+
+/** Speeds of other shots: types 7 to 9, type 10, the rest. */
+float ByKind(int32_t swingType, float types7To9, float type10, float other) {
+    switch (swingType) {
+    case 7:
+    case 8:
+    case 9:  return types7To9;
+    case 10: return type10;
+    default: return other;
+    }
+}
+
+float Mix(float from, float to, float amount) {
+    return __builtin_fmaf(to - from, amount, from);
+}
+
+const float* CharacterStats(int32_t slot) {
+    return ReadGuestPtr<float>(plrPlayerMgr_GetCharData(g_pGameData, slot), 0x28);
+}
+
+}  // namespace
+
+/**
+ * pongShot_UpdateSpeed @ 0x822836C8 | size: 0x848 (was pongPlayer_36C8_g)
+ *
+ * Works out the speed after the hit from the kind of swing, the spin about X
+ * and the way to the target: a slowest and a fastest speed, between which the
+ * force of the hit chooses. For a serve the distance chooses.
+ * `meter` and `level` are for UpdateElasticity.
+ */
+void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
+    pongBallHitData* const shot = ShotOf(header);
+    alignas(16) const vec3 target = shot->GetTargetPosition(0);
+    const vec3& ball = shot->m_ballPos;
+    const float spin = shot->m_spinAxis.x;
+    float slowest, fastest, amount;
+
+    if (shot->m_flags & pongBallHitData::kFlagServe) {
+        const vec3 way = { ball.x - target.x, ball.y - target.y, ball.z - target.z, 0.0f };
+        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const float distance = ClampToRange(squared * 0.05f * (squared * 0.05f), 0.0f, 1.0f);
+        const float height = __builtin_fmaf(ClampToRange(ball.y - 1.0f, 0.0f, 1.0f), 0.100000024f, 0.9f);
+
+        const int32_t type = shot->m_swingType;
+        const bool isFixed = shot->m_isServeMeterLeft != 0;
+        float slow, fast;
+        if (isFixed) {
+            slow = 7.7f;    // @ 0x825C757C
+            fast = 9.0f;    // @ 0x825C7578
+        } else {
+            slow = __builtin_fmaf(ServeSpeed(type), 0.1f, ServeSpeed(type));
+            fast = __builtin_fmaf(ServeSpeed(type), -0.5f, FastServeSpeed(type));
+        }
+        const float scale = __builtin_fmaf(shot->m_hitForce, 0.200000048f, 1.0f) * height;
+        slow = scale * slow;
+        fast = scale * fast;
+
+        if (spin > 0.0f) {
+            const float spinAmount = std::fabs(spin > 0.0f ? spin : 0.0f);
+            if (isFixed) {
+                slowest = Mix(7.0f, slow, spinAmount);
+                fastest = Mix(7.5f, fast, spinAmount);
+            } else {
+                const float limit = FastServeSpeed(type);
+                slowest = Mix(ServeSpeed(type), slow, spinAmount);
+                fastest = Mix(__builtin_fmaf(limit, -0.25f, limit), fast, spinAmount);
+            }
+        } else {
+            const float spinAmount = std::fabs(spin < 0.0f ? -spin : 0.0f);
+            if (isFixed) {
+                slowest = Mix(slow, 6.0f, spinAmount);
+                fastest = Mix(fast, 10.0f, spinAmount);
+            } else {
+                const float limit = FastServeSpeed(type);
+                slowest = Mix(slow, __builtin_fmaf(limit, -0.4f, limit), spinAmount);
+                fastest = Mix(fast, limit, spinAmount);
+            }
+        }
+        amount = __builtin_fmaf(distance, 0.9f, 0.1f);
+    } else {
+        const vec3& aim = shot->m_worldTargetPos;
+        const vec3 way = { ball.x - aim.x, ball.y - aim.y, ball.z - aim.z, 0.0f };
+        const float squared = way.x * way.x + way.y * way.y + way.z * way.z;
+        const int32_t type = shot->m_swingType;
+        if (type == 3) {
+            const float distance = ClampToRange(squared * 0.1f * (squared * 0.1f), 0.0f, 1.0f);
+            const float scale = __builtin_fmaf(distance, 0.475000024f, 0.524999976f);
+            slowest = scale * 5.5f;    // @ 0x825C758C
+            fastest = scale * 7.5f;    // @ 0x825C75E8
+            MatchSlots()->m_unk09C[0] = 0.0f;
+            MatchSlots()->m_unk09C[1] = 0.0f;
+        } else if (type == 6) {
+            slowest = 16.0f;           // @ 0x825C75A0
+            fastest = 19.0f;           // @ 0x825C75A4
+        } else if (type == 11) {
+            slowest = 19.0f;
+            fastest = 22.0f;           // @ 0x825C75AC
+        } else if (spin > 0.0f) {
+            const float scale = ClampToRange(squared * 0.0625f * (squared * 0.0625f), 0.6f, 1.0f);
+            const float slow = ByKind(type, 7.8f, 5.7f, 7.7f) * scale;
+            fastest = ByKind(type, 8.5f, 8.7f, 9.0f) * scale;
+            const float withSpin = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
+            slowest = Mix(slow, withSpin,
+                          std::fabs(ClampToRange(std::fabs(shot->m_spinAxis.y) + spin, 0.0f, 1.0f)));
+        } else {
+            const float farness = squared * 0.0666666701f * (squared * 0.0666666701f);
+            const float backspin = std::fabs(spin < 0.0f ? -spin : 0.0f);
+            const float surface = TableDims()->m_surfaceY;
+            float below = surface - ball.y;
+            if (below < 0.0f)
+                below = 0.0f;
+            const float lowness = ClampToRange(surface * below * 2.0f, 0.0f, 1.0f);
+            const float scale = __builtin_fmaf(std::fabs(shot->m_spinAxis.y), -0.120000005f, 1.0f)
+                              * __builtin_fmaf(lowness, -0.25f, 1.0f) * __builtin_fmaf(farness, 0.25f, 0.75f);
+            const float slowWithSpin = ByKind(type, 13.0f, 9.5f, 10.0f) * scale;
+            const float fastWithSpin = ByKind(type, 15.0f, 15.0f, 11.0f) * scale;
+            const float slow = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
+            const float fast = shot->Get5938() * scale;
+            slowest = Mix(slow, slowWithSpin, backspin);
+            fastest = Mix(fast, fastWithSpin, backspin);
+        }
+        amount = shot->m_hitForce * shot->m_hitForce;
+    }
+
+    shot->m_postHitSpeed = Mix(slowest, fastest, amount);
+    pongShot_UpdateElasticity(header, meter, level);
+}
+
+/** pongShot_UpdateElasticity @ 0x82283F10 | size: 0xFC (was pg_3F10_v12) */
+void pongShot_UpdateElasticity(void* header, float meter, int32_t level) {
+    pongBallHitData* const shot = ShotOf(header);
+    if (shot->m_kickPitchOffset > 5) {
+        shot->m_elasticity = 0.95f;
+    } else if (shot->m_swingType == 3) {
+        const float amount = ClampToRange(__builtin_fmaf(static_cast<float>(level), 0.3333f, meter), 0.0f, 1.0f);
+        shot->m_elasticity = __builtin_fmaf(amount, -0.100000024f, 0.875f);
+    } else if (shot->m_swingType == 6 || shot->m_swingType == 11) {
+        shot->m_elasticity = 0.85f;
+    } else {
+        shot->m_elasticity = shot->m_flags & pongBallHitData::kFlagServe ? 1.0f : 0.9f;
+    }
+}
+
+/**
+ * pongShot_GetSpinOctant @ 0x821D61A8 | size: 0x100 (was pongPlayer_61A8_p46)
+ *
+ * Direction of a spin as seen along the way of the ball: 0 for +X, 1 to 7
+ * going round over -Y, 8 for no spin.
+ */
+int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity) {
+    const float way = velocity->z > 0.0f ? 1.0f : -1.0f;
+    const float x = spin->x * way;
+    const float y = static_cast<int32_t>(FieldAt<uint8_t>(g_pMatchConfig, 0x05)) == (way < 0.0f) ? spin->y * -1.0f : spin->y;
+    if (x > 0.0f)
+        return y < 0.0f ? 1 : y > 0.0f ? 7 : 0;
+    if (x < 0.0f)
+        return y < 0.0f ? 3 : y > 0.0f ? 5 : 4;
+    return y < 0.0f ? 2 : y > 0.0f ? 6 : 8;
+}
+
+/**
+ * pongShot_GetSpinPower @ 0x82282508 | size: 0x250 (was game_2508)
+ *
+ * What the player of the current input slot can do with a spin of that
+ * direction; between two directions it is the mean of both. 0 without spin.
+ */
+float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity) {
+    // Statistics of a character by the way of the spin.
+    constexpr int kUp = 4, kDown = 5, kSide = 7;   // +0x10, +0x14, +0x1C
+    const int32_t slot = g_currentInputSlot;
+    switch (pongShot_GetSpinOctant(spin, velocity)) {
+    case 0: return CharacterStats(slot)[kUp];
+    case 1: {
+        const float up = CharacterStats(slot)[kUp];
+        return (CharacterStats(slot)[kSide] + up) * 0.5f;
+    }
+    case 2: return CharacterStats(slot)[kSide];
+    case 3: {
+        const float down = CharacterStats(slot)[kDown];
+        return (CharacterStats(slot)[kSide] + down) * 0.5f;
+    }
+    case 4: return CharacterStats(slot)[kDown];
+    case 5: {
+        const float down = CharacterStats(slot)[kDown];
+        return (CharacterStats(slot)[kSide] + down) * 0.5f;
+    }
+    case 6: return CharacterStats(slot)[kSide];
+    case 7: {
+        const float up = CharacterStats(slot)[kUp];
+        return (CharacterStats(slot)[kSide] + up) * 0.5f;
+    }
+    default: return 0.0f;
+    }
+}

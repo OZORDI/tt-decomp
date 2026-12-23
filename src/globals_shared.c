@@ -117,7 +117,6 @@ uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
 int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
-TT_SAME_OBJECT(g_pongMenuPendingState, g_grmMemExportFrameCount);  // no menu code of the game reads this address
 TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
 TT_SAME_OBJECT(g_dynamicBufferCount, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
@@ -220,7 +219,6 @@ void* g_phShadowState = NULL;  // @ 0x826063C8
 void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
 const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
-uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
 
 // ============================================================================
 // Graphics.
@@ -230,7 +228,6 @@ void* g_binkVideoPlayer = NULL;  // @ 0x825EB988  the graphics device
 TT_SAME_OBJECT(g_renderStateDevice, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pGrcDeviceObj, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pD3DDevice, g_binkVideoPlayer);
-uint32_t g_grcDevicePtr = 0u;  // @ 0x8260637C  guest address
 void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
 void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
@@ -323,6 +320,11 @@ const uint8_t lbl_825D2C94[0x24] = {
     0x70, 0x68, 0x42, 0x6F, 0x75, 0x6E, 0x64, 0x43, 0x6F, 0x6D, 0x70, 0x6F,
     0x73, 0x69, 0x74, 0x65, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0,
 };  // @ 0x825D2C94  .?AVphBoundComposite@rage@@
+const uint8_t lbl_825E0A04[0x24] = {
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
+    0x53, 0x69, 0x6E, 0x67, 0x6C, 0x65, 0x73, 0x4E, 0x65, 0x74, 0x77, 0x6F, 0x72,
+    0x6B, 0x43, 0x6C, 0x69, 0x65, 0x6E, 0x74, 0x40, 0x40, 0, 0,
+};  // @ 0x825E0A04  .?AVSinglesNetworkClient@@
 const uint8_t lbl_825E0AFC[0x2C] = {
     0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
     0x50, 0x6F, 0x6E, 0x67, 0x4E, 0x65, 0x74, 0x47, 0x61, 0x6D, 0x65, 0x4D,
@@ -412,6 +414,7 @@ const char* g_optionNoDeferredSwings[4] = {"nodeferredswings"};  // @ 0x825C9FA8
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
 const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
+const char* g_optionAlwaysWriteStats[4] = {"alwayswritestats"};  // @ 0x825D0FC8
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
 const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
@@ -427,9 +430,22 @@ int32_t g_mouseY = 0;                                       // @ 0x825F3138
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
 
+// Object that loads and owns the curves of the ribbon bounds. Nothing in this game sets it.
+uint32_t g_pCurveManager = 0;  // @ 0x8260666C
+
 // ============================================================================
 // Models.
 // ============================================================================
 
 void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
 TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);
+
+// ============================================================================
+// Breakable objects.
+// ============================================================================
+
+// Parameters that the event players of a rage::fragTypeChild copy: an array of rage::atAny (items, count, capacity),
+// a word that is not known and an array of names. Filled when the game starts.
+uint32_t g_collisionEventParameters[5] = {0};  // @ 0x82617DC4
+uint32_t g_breakEventParameters[5] = {0};      // @ 0x82617DB0
+uint32_t g_unk8271A370 = 0;                    // @ 0x8271A370  0 = the event players get no parameters

@@ -51,6 +51,8 @@ public:
      *  second and the third value are given to the effect as they are). pPicture is what pTarget starts with; null =
      *  what is there. @ 0x82141470 */
     void DrawOnTarget(grcRenderTarget* pTarget, float focus, float dof1, float dof2, float dof3, grcTexture* pPicture);
+    /** Copies the surface of the court to its texture. @ 0x82142118 */
+    void EndCourt();
     /** Draws these on the current surface: colours, depth values or both. @ 0x82141C80 */
     void Restore(grcTexture* pColor, grcTexture* pDepth);
 
@@ -201,8 +203,6 @@ public:
     FXLHANDLE m_kawaseScreenBlit;                 // +0x1F4
 
 private:
-    /** Copies the surface of the court to its texture. @ 0x82142118 */
-    void EndCourt();
     /** Fills a texture with a colour. @ 0x8213F500 */
     void Fill(grcRenderTarget* pTarget, const uint32_t& color);
     /** The picture may be smaller than the screen; tells the cameras. @ 0x82142198 */

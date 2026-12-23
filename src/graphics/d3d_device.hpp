@@ -23,11 +23,21 @@ enum D3DRENDERSTATETYPE {
     D3DRS_ALPHATESTENABLE = 0x60,
     D3DRS_ALPHAREF = 0x64,
     D3DRS_ALPHAFUNC = 0x68,
+    D3DRS_STENCILENABLE = 0x6C,
+    D3DRS_STENCILPASS = 0x7C,
+    D3DRS_STENCILFUNC = 0x80,
+    D3DRS_STENCILREF = 0x84,
     D3DRS_CLIPPLANEENABLE = 0xAC,
     D3DRS_COLORWRITEENABLE = 0xD4,
     D3DRS_VIEWPORTENABLE = 0x134,
     D3DRS_HIGHPRECISIONBLENDENABLE = 0x138,
     D3DRS_HALFPIXELOFFSET = 0x148,
+    D3DRS_ALPHATOMASKENABLE = 0x154,
+    D3DRS_ALPHATOMASKOFFSETS = 0x158,
+    D3DRS_HISTENCILENABLE = 0x16C,
+    D3DRS_HISTENCILWRITEENABLE = 0x170,
+    D3DRS_HISTENCILFUNC = 0x174,
+    D3DRS_HISTENCILREF = 0x178,
     D3DRS_PRESENTIMMEDIATETHRESHOLD = 0x180,
 };
 
@@ -359,6 +369,8 @@ void     XGSetCubeTextureHeader(uint32_t edgeLength, uint32_t levels, uint32_t u
 void     XGSetVolumeTextureHeader(uint32_t width, uint32_t height, uint32_t depth, uint32_t levels, uint32_t usage,
                                   D3DFORMAT format, uint32_t pool, uint32_t baseOffset, uint32_t mipOffset,
                                   D3DResource* pTexture, uint32_t* pBaseSize, uint32_t* pMipSize);  // @ 0x8243F620
+void     XGSetVertexBufferHeader(uint32_t length, uint32_t usage, uint32_t pool, uint32_t baseOffset,
+                                 D3DBuffer* pBuffer);                                      // @ 0x8243F2D0
 void     XGOffsetResourceAddress(D3DResource* pResource, void* pBase);                     // @ 0x8243F700
 }
 

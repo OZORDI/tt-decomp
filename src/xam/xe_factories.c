@@ -59,48 +59,6 @@ void* AllocateVtableTrackedStruct32(void)
     return object;
 }
 
-/* ── Object behind g_grcDevicePtr ────────────────────────────────────────── */
-
-/* Second word of the object at 0x825CA0F0; 0 in the image. */
-extern uint32_t g_unk825CA0F4;
-extern uint32_t g_grcDevicePtr;      /* @ 0x8260637C */
-
-typedef struct Object820FD6F8 {
-    uint32_t m_unk00[3];        /* +0x00000 */
-    uint8_t  m_unk0C[0x84];     /* +0x0000C  not initialised here */
-    uint8_t  m_unk90;           /* +0x00090  set if g_unk825CA0F4 is 0 */
-    uint8_t  m_unk91[4];        /* +0x00091 */
-    uint8_t  m_unk95[3];        /* +0x00095 */
-    uint32_t m_unk98;           /* +0x00098 */
-    uint32_t m_unk9C[16];       /* +0x0009C */
-    uint8_t  m_unkDC[0x188E4];  /* +0x000DC  not initialised here */
-    uint8_t  m_unk189C0;        /* +0x189C0 */
-    uint8_t  m_unk189C1;        /* +0x189C1 */
-    uint8_t  m_unk189C2[0x1E];  /* +0x189C2 */
-} Object820FD6F8;
-_Static_assert(offsetof(Object820FD6F8, m_unk189C0) == 0x189C0, "flag offset");
-_Static_assert(sizeof(Object820FD6F8) == 0x189E0, "size of the object at 0x820FD6F8");
-
-/** xe_D6F8 @ 0x820FD6F8 | size: 0xFC */
-void* xe_D6F8(void)
-{
-    Object820FD6F8* const object = (Object820FD6F8*)rage_Alloc(sizeof(Object820FD6F8));
-    /* The global has 32 bits, so a host address is cut short here. */
-    g_grcDevicePtr = (uint32_t)(uintptr_t)object;
-    if (object == NULL) {
-        return NULL;
-    }
-
-    memset(object->m_unk00, 0, sizeof(object->m_unk00));
-    object->m_unk98 = 0;
-    memset(object->m_unk9C, 0, sizeof(object->m_unk9C));
-    object->m_unk189C0 = 0;
-    object->m_unk189C1 = 0;
-    object->m_unk90 = g_unk825CA0F4 == 0;
-    memset(object->m_unk91, 1, sizeof(object->m_unk91));
-    return object;
-}
-
 /* ── Game data nodes ─────────────────────────────────────────────────────── */
 
 typedef struct GdCSActionCharVisibleData {

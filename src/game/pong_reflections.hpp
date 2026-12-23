@@ -11,13 +11,15 @@
 class grcRenderTarget;
 
 struct pongReflections {
+    /** Creates g_animState. @ 0x8213E420 */
+    static void Create();
     /** Creates the surfaces, which have a quarter of the size of the screen. @ 0x8213CCA8 */
     void Init();
     /** Draws both reflections with the settings of the level. @ 0x8213CEE8 */
     void Draw();
 
-    int32_t          m_tableBlurCount;     // +0x00  negative = not drawn, 0 = not blurred
-    int32_t          m_floorBlurCount;     // +0x04
+    int32_t          m_tableBlurCount = 2; // +0x00  negative = not drawn, 0 = not blurred
+    int32_t          m_floorBlurCount = 2; // +0x04
     float            m_floorFogHeight;     // +0x08  first value of the ground fog
     float            m_tableFogHeight;     // +0x0C
     float            m_floorBrightness;    // +0x10  of the blurred picture

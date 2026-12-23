@@ -14,7 +14,7 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/data/gd_unlock_internal.hpp"
 #include "game/match/pong_ladder.hpp"
-#include "game/network/pong_net_message_data.hpp"
+#include "game/network/pong_net_round_robin_data.hpp"
 #include "hud_internal.hpp"
 
 extern void* g_pPongNet;                            // @ 0x8271A328
@@ -164,7 +164,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
     rage::swfCONTEXT* const movie = GetFlashContext();
     const netRoundRobinData* const tournament = GetRoundRobin();
     const int session = pongLiveManager_2BA8(g_pLiveManager) ? kSessionWatchers : kSessionMatch;
-    const int round = tournament->m_currentRound;
+    const int round = tournament->m_round;
     const int playerCount = tournament->m_playerCount;
     movie->SetInt("LOADING_TYPE", round != 0 ? 4 : 3);
     movie->SetInt("numTourneyGames", playerCount);
@@ -191,17 +191,17 @@ void hudLoadingScreen::SetUpRoundRobin() {
         int mostGames = 1;
         for (int i = 0; i < tournament->m_matchesPerRound; ++i) {
             const netRoundRobinData::Match& match =
-                tournament->m_matches[(round - 1) * netRoundRobinData::kMatchesPerRound + i];
-            int32_t scores[2][netRoundRobinData::kGamesPerMatch];
+                tournament->m_matches[(round - 1) * netRoundRobinData::kMaxMatchesPerRound + i];
+            int32_t scores[2][netRoundRobinData::kMaxGames];
             int32_t gamesWon[2];
             for (int side = 0; side < 2; ++side) {
                 const int player = match.m_players[side];
-                match.GetScores(player, scores[side]);
+                match.GetPoints(player, scores[side]);
                 gamesWon[side] = match.m_gamesWon[match.FindSide(player)];
             }
             const int gameCount = match.GetGameCount();
             mostGames = std::max(mostGames, gameCount);
-            movie->SetArrayElement("finalGames", i, rage::swfVALUE((match.m_flags & 0x80) != 0 ? 1 : 0));
+            movie->SetArrayElement("finalGames", i, rage::swfVALUE(match.IsFinished() ? 1 : 0));
 
             char variable[0x40];
             snprintf(variable, sizeof(variable), "tourneyGame_scores%d", i);
@@ -230,9 +230,9 @@ void hudLoadingScreen::SetUpRoundRobin() {
                 movie->SetArrayElement("tourneyGame_standings", line, MakeString(m_gamerNames[player]));
                 movie->SetArrayElement("standings_portraits", line, MakeString(m_gamerCharacters[player]));
                 movie->SetArrayElement("standings_rank", line, rage::swfVALUE(entry->m_rank + 1));
-                movie->SetArrayElement("standings_wins", line, rage::swfVALUE(int32_t(entry->m_wins)));
-                movie->SetArrayElement("standings_losses", line, rage::swfVALUE(int32_t(entry->m_losses)));
-                movie->SetArrayElement("standings_ties", line, rage::swfVALUE(int32_t(entry->m_ties)));
+                movie->SetArrayElement("standings_wins", line, rage::swfVALUE(int32_t(entry->m_winCount)));
+                movie->SetArrayElement("standings_losses", line, rage::swfVALUE(int32_t(entry->m_lossCount)));
+                movie->SetArrayElement("standings_ties", line, rage::swfVALUE(int32_t(entry->m_tieCount)));
                 if (player == g_pLiveManager->m_sessions[session].m_ownPlayer) {
                     movie->SetInt("playerRank", line + 1);
                 }
@@ -251,7 +251,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
 
     int line = 0;
     for (int i = 0; i < tournament->m_matchesPerRound; ++i) {
-        const netRoundRobinData::Match& match = tournament->m_matches[round * netRoundRobinData::kMatchesPerRound + i];
+        const netRoundRobinData::Match& match = tournament->m_matches[round * netRoundRobinData::kMaxMatchesPerRound + i];
         for (int side = 0; side < 2; ++side) {
             const int player = match.m_players[side];
             const bool isPresent = PongNetRoundRobinCoordinator_2810_g(g_pLiveManager, session, player);

@@ -13,6 +13,31 @@
 
 void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
 
+static float s_floorFogHeight = 1.5f;     // @ 0x825C9C8C
+static float s_tableFogHeight = 10.0f;    // @ 0x825C8A50
+
+/** pongReflections::Create @ 0x8213E420 | size: 0x100. The brightness of both pictures is not set. */
+void pongReflections::Create() {
+    pongReflections* const pReflections = new pongReflections;
+    pReflections->m_floorFogHeight = s_floorFogHeight;
+    pReflections->m_tableFogHeight = s_tableFogHeight;
+    pReflections->m_bIsDrawing = false;
+    for (int row = 0; row < 4; ++row) {
+        rage::cmVec4& vector = pReflections->m_mirror.m_aRows[row];
+        vector.x = row == 0 ? 1.0f : 0.0f;
+        vector.y = row == 1 ? 1.0f : 0.0f;
+        vector.z = row == 2 ? 1.0f : 0.0f;
+    }
+    pReflections->m_mirror.m_aRows[3].w = 0.0f;
+    pReflections->m_pFloor = nullptr;
+    pReflections->m_pTable = nullptr;
+    pReflections->m_pDepth = nullptr;
+    pReflections->m_pQuarter = nullptr;
+    pReflections->m_pSixteenth = nullptr;
+    pReflections->m_variant = -1;
+    g_animState = pReflections;
+}
+
 /** pongReflections::Init @ 0x8213CCA8 | size: 0x240 */
 void pongReflections::Init() {
     grcRenderTargetParams params;

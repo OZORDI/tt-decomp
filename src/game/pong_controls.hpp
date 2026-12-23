@@ -20,6 +20,16 @@ struct ButtonState {
     float GetAxis() const;
 };
 
+/** Eight entries of a controller, see plrSwingLogic::CheckItzButtons. */
+struct ControllerUnk324 {
+    struct Entry {
+        uint8_t  m_unk00[12];
+        uint32_t m_flags;       // +0x0C
+    };
+    uint8_t m_unk00[0x10];      // +0x00
+    Entry   m_entries[8];       // +0x10
+};
+
 /** Record of one controller, 0x328 bytes in the original. */
 struct ControllerRecord {
     uint8_t m_unk000[4];            // +0x000
@@ -35,7 +45,8 @@ struct ControllerRecord {
     uint32_t m_bindingCodes[64];    // +0x11C
     ButtonState* m_pBindingButtons[64];  // +0x21C
     ButtonState* m_pButtons;        // +0x31C
-    uint8_t m_unk320[8];            // +0x320
+    uint8_t m_unk320[4];            // +0x320
+    ControllerUnk324* m_pUnk324;    // +0x324
 
     int RemapButton(int button) const;      // @ 0x821E0270
     bool IsButtonDown(int button) const;    // @ 0x821E04B0

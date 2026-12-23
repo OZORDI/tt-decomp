@@ -96,9 +96,9 @@ struct pcrFaceAnimBlender {
     AnimBoneWeightFilter* m_faceFilter;   // +0x54
     AnimBoneWeightFilter* m_blinkFilter;  // +0x58
     FaceClipList* m_lists[FACE_LIST_COUNT];  // +0x5C
-    FaceClipMap   m_unkA0;             // +0xA0
-    FaceClipMap   m_unkA8;             // +0xA8
-    FaceClipMap   m_postPointClips;    // +0xB0  by the name of the body clip
+    FaceClipMap   m_serveClips;        // +0xA0  by the name of the body clip, as are the next two
+    FaceClipMap   m_emoteClips;        // +0xA8
+    FaceClipMap   m_postPointClips;    // +0xB0
     uint8_t       m_padB8[4];          // +0xB8
     FaceUnkTable* m_unkBC;             // +0xBC
     FaceUnkTable* m_unkC0;             // +0xC0
@@ -113,10 +113,16 @@ struct pcrFaceAnimBlender {
 
     /** Plays everything and blends the face into the body's frame. @ 0x820C1E68 */
     void Update(AnimFrame* bodyFrame);
+    /** The face for the clip of a serve. @ 0x820C2770 */
+    void StartServe(const char* bodyClipName);
+    /** The face for the clip of an emote. @ 0x820C2678 */
+    void StartEmote(const char* bodyClipName, float startTime);
     /** Chooses the face for a swing, whose times come from pcrPlayback. @ 0x820C2358 */
     void StartSwing(uint8_t swingFlags, uint32_t hitZone);
 
 private:
+    /** Stops the clip that plays now and takes the one of a body clip. No function of its own. */
+    bool Choose(FaceClipMap* clips, const char* bodyClipName);
     /** Weight of a clip at its current phase, ramping at both ends. @ 0x820C1910 */
     float GetWeight(const ClipPlayer* clip) const;
     void UpdateBlink();                             // @ 0x820C1978

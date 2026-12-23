@@ -182,10 +182,6 @@ void SetCallback(Synced& value, pongPlayer* player, bool isEnabled) {
     value.m_pOnChange = isEnabled ? reinterpret_cast<void*>(&MarkDirty<Mark>) : nullptr;
 }
 
-pongSyncRecord& GetSyncRecord(pongPlayer* player) {
-    return FieldAt<pongSyncRecord>(player, 0x185C);
-}
-
 pongSyncByte& GetSyncByte(pongPlayer* player) {
     return FieldAt<pongSyncByte>(player, 0x1978);
 }
@@ -201,9 +197,9 @@ pongSyncByte& GetSyncByte(pongPlayer* player) {
 void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
     pongSyncByte* columns = MatchSlots()->TrackedColumns(player->m_inputSlotIdx);
     player->m_bNetDirtyEnabled = isEnabled;
-    SetCallback<&pongPlayer::MarkNetDirtyPosition>(GetSyncRecord(player).m_valueA, player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyRotation>(GetSyncRecord(player).m_valueB, player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyVelocity>(GetSyncRecord(player).m_word, player, isEnabled);
+    SetCallback<&pongPlayer::MarkNetDirtyPosition>(SwingLogic(player)->m_valueA, player, isEnabled);
+    SetCallback<&pongPlayer::MarkNetDirtyRotation>(SwingLogic(player)->m_valueB, player, isEnabled);
+    SetCallback<&pongPlayer::MarkNetDirtyVelocity>(SwingLogic(player)->m_word, player, isEnabled);
     SetCallback<&pongPlayer::MarkNetDirtyAnimation>(columns[0], player, isEnabled);
     SetCallback<&pongPlayer::MarkNetDirtyShotState>(columns[1], player, isEnabled);
     SetCallback<&pongPlayer::MarkNetDirtyStamina>(columns[2], player, isEnabled);
@@ -220,7 +216,7 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
 void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
     const int present = block.m_tag;
     const bool wasTracking = player->m_bNetDirtyEnabled != 0;
-    pongSyncRecord& record = GetSyncRecord(player);
+    plrSwingLogic& record = *SwingLogic(player);
     block.m_readPosition = 0;
     pongPlayer_SetNetDirtyTracking(player, false);
 

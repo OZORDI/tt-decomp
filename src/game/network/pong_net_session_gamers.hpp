@@ -37,6 +37,9 @@ void SendToSpectatorMembers(PongNetMessage& message);
 /** Sends to the members of the second session that are not in the first one, too. */
 void SendToOtherSessionMembers(PongNetMessage& message);
 /** Sends to all members of both sessions, to everybody once. */
-void SendToAllMembers(PongNetMessage& message);
+inline void SendToAllMembers(PongNetMessage& message) {
+    SendToMatchMembers(message);
+    SendToOtherSessionMembers(message);
+}
 
 } // namespace pongnet

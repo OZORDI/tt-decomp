@@ -467,7 +467,7 @@ void gdStatsMgr::OnHit(int player) {
     const pongPlayer& hitter = GetPlayer(player);
     gdStatsGame::Hit& hit = AddEmptyHit(*m_players[player].m_pGame);
 
-    const pongBallHitData shot = g_playerShots[player].m_shot;
+    const pongBallHitData shot = g_playerShots[player].m_hit;
     const int swing = shot.m_swingType;
     const int hitZone = shot.m_hitZone;
     const rage::cmVec4 position = g_pGameData->m_pPlayerMatrices[player]->m_aRows[3];
@@ -548,7 +548,7 @@ void gdStatsMgr::OnMissedBall(int player) {
     const pongPlayer& misser = GetPlayer(player);
     gdStatsGame::Hit& hit = AddEmptyHit(*m_players[player].m_pGame);
 
-    const pongBallHitData shot = g_playerShots[player].m_shot;
+    const pongBallHitData shot = g_playerShots[player].m_hit;
     const rage::cmVec4 position = g_pGameData->m_pPlayerMatrices[player]->m_aRows[3];
     const int side = GetSide(position);
 

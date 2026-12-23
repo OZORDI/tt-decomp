@@ -74,6 +74,19 @@ struct LeaderboardRow {
 };
 #pragma pack(pop)
 
+constexpr uint8_t kTypeInt64 = 2;   // XUSER_DATA_TYPE_INT64
+
+template <int Count>
+void InitRow(LeaderboardRow<Count>* row, const uint32_t (&columnIds)[Count]) {
+    row->m_count = Count;
+    row->m_readMaskHigh = 0;
+    row->m_readMaskLow = 0;
+    for (int i = 0; i < Count; ++i) {
+        // The original copies whatever the stack held into m_value.
+        row->m_values[i] = {columnIds[i], kTypeInt64, 0};
+    }
+}
+
 using SkillRow = LeaderboardRow<2>;       // skill, games played
 using ExhibitionRow = LeaderboardRow<4>;
 using TournamentRow = LeaderboardRow<5>;

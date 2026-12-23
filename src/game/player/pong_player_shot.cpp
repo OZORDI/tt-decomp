@@ -7,8 +7,14 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 
-#include "game/creature/pong_mover.hpp"
+#include "pong_hit_timing.hpp"
 
+#include "game/creature/pong_mover.hpp"
+#include "game/network/pong_net_game_access.hpp"
+#include "game/pong_lerp_queue.hpp"
+#include "rage/grc_setup_types.h"
+
+#include <cfloat>
 #include <cmath>
 
 using namespace pongGuest;
@@ -17,6 +23,13 @@ extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
 extern float g_unk825CBCE0[];         // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
+extern void*   g_pPongNet;            // @ 0x8271A328
+extern void*   g_pPlayerMgr;          // @ 0x82606430
+extern uint8_t g_unk8260642E;         // @ 0x8260642E  log the times of a swing
+
+extern void PostGameMessagef(int messageId, int flags, const char* format, ...);              // @ 0x8225E480
+extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
+extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern float pongPlayer_C7A8_g(pongPlayer* player);                          // @ 0x8218C7A8
 extern void  pongPlayer_B088_2hr(void* physicsBound, float velocityX,
@@ -193,4 +206,116 @@ void pongPlayer::SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMo
     FieldAt<float>(bound, 0x24) = 0.0f;
     FieldAt<uint8_t>(bound, 0x40) |= 0x10;
     remotePlayer->StopAt(*targetVec, false);
+}
+
+// ── Serve and hit ────────────────────────────────────────────────────────────
+
+namespace {
+
+/** Function to call later, in guest words. */
+struct serveCallback {
+    uint32_t m_pObject;    // +0x00
+    uint32_t m_pFunction;  // +0x04
+    uint32_t m_argument;   // +0x08
+    uint32_t m_kind;       // +0x0C  1: function(object), 4: function(object, &result)
+};
+
+template <class Function>
+serveCallback MakeCallback(pongPlayer* player, Function* function, uint32_t kind) {
+    return {static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)),
+            static_cast<uint32_t>(reinterpret_cast<uintptr_t>(function)), 0, kind};
+}
+
+pongPlayer* PlayerOfSlot(int32_t slot) {
+    const int32_t index = FieldAt<int32_t>(g_pPlayerMgr, 0x84 + 4 * slot);
+    return ReadGuestPtr<pongPlayer>(g_pPlayerMgr, 0x74 + 4 * index);
+}
+
+}  // namespace
+
+/** pongPlayer_StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
+void pongPlayer_StartServe(pongPlayer* player) {
+    nop_8240E6D0("pongPlayer::StartServe() %s", pongnet::FormatCurrentTime());
+    if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData))) {
+        player->m_unk17E8 = FLT_MAX;
+        player->m_unk17EC = 2;
+    }
+    alignas(16) const serveCallback onServe  = MakeCallback(player, &pongPlayer_Serve, 1);
+    alignas(16) const serveCallback isLocked = MakeCallback(player, &pongPlayer_IsServeLocked, 4);
+    player->m_pOpponent->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
+                                            reinterpret_cast<const vec3*>(&isLocked));
+
+    player->m_unk18C8 = 1;
+    PostGameMessage(0x380B, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
+    ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
+    ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
+}
+
+/**
+ * pongPlayer_SendApex @ 0x821984B8 | size: 0x2F4 (was pongPlayer_84B8_g)
+ *
+ * Announces where the ball stops to rise after the hit, unless it falls from
+ * the beginning. The second argument is not used.
+ */
+void pongPlayer_SendApex(pongPlayer* player, float) {
+    const bool isServe = (ShotEntry(player->m_inputSlotIdx)->m_flags & pongBallHitData::kFlagServe) != 0;
+    if (FieldAt<int32_t>(player->m_pMessageHandler, 0x60) == 1)
+        HitTiming(player)->ResetReceived();
+    if (isServe)
+        return;
+
+    const auto& path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring;
+    if (path.m_count <= 1 || !(path.At(1).m_velocity.y > 0.0f))
+        return;
+    int32_t apex = 1;
+    while (apex < path.m_count && path.At(apex).m_velocity.y > 0.0f)
+        ++apex;
+    const vec3& position = path.At(apex).m_position;
+    PostGameMessagef(0x26, 0xC0, "fff", static_cast<double>(position.x), static_cast<double>(position.y),
+                     static_cast<double>(position.z));
+}
+
+/** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
+void pongPlayer_HitBall(pongPlayer* player) {
+    const float now = CallVirtual<float>(ReadGuestPtr<void>(g_pPongNet, 0x0C), 2);
+    nop_8240E6D0("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
+                 pongnet::FormatTime(now));
+
+    const int64_t ticks = static_cast<int64_t>(
+        __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
+    HitTiming(player)->m_unk3E4.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
+
+    float hitTimeError = 0.0f;
+    const int32_t slot = player->m_inputSlotIdx;
+    if (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe) {
+        PostGameMessage(0x821, LocalPlayerMessageFlags(slot), 0, nullptr);
+    } else {
+        uint32_t isLocal = player->m_unk1D4 == 0;
+        PostGameMessage(0x21, PlayerMessageFlags(slot), 1, &isLocal);
+        ShotEntry(player->m_inputSlotIdx)->m_unk0D0 = 3;
+        const float expected = HitTiming(player)->m_estimates.m_average.m_average;
+        HitTiming(player)->OnHit(now);
+        hitTimeError = now - expected;
+    }
+
+    if (FieldAt<int32_t>(player->m_pMessageHandler, 0x60) == 1)
+        FieldAt<uint8_t>(player->m_pMessageHandler, 0x16A) = 0;
+    player->m_unk1855 = 1;
+    player->m_unk026 = 1;
+    player->m_unk1858 = 0;
+    ShotHeader(player->m_inputSlotIdx)->OnHit();
+    pongPlayer_SendApex(player, hitTimeError);
+    if (IsComputerControlled(player))
+        static_cast<aiPlayer*>(player->m_pActionState)->m_pSpin->Clear();
+
+    if (!g_unk8260642E)
+        return;
+    player->m_hitLogTime = FieldAt<float>(g_pongMatchTiming, 0x30);
+    nop_8240E6D0("Player ID %d just hit the ball at time %f sec", player->m_inputSlotIdx,
+                 static_cast<double>(player->m_hitLogTime));
+    nop_8240E6D0("The elapsed time between anticipation and hit for player%d is %f ms", player->m_inputSlotIdx,
+                 static_cast<double>(std::fabs(player->m_anticipationTime - player->m_hitLogTime) * 1000.0f));
+    nop_8240E6D0("The ellapsed time between player0 and player1 anticipations is %f ms",
+                 static_cast<double>(std::fabs(PlayerOfSlot(0)->m_anticipationTime - PlayerOfSlot(1)->m_anticipationTime)
+                                     * 1000.0f));
 }

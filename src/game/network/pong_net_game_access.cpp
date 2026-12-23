@@ -27,7 +27,7 @@ extern void*   g_pInputDataMgr;               // @ 0x8271A31C
 }
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
-void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamer);           // @ 0x823EA250
+void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, const void* gamer);           // @ 0x823EA250
 
 namespace pongnet {
 
@@ -236,14 +236,17 @@ int GetLocalGamerIndex() {
     return Field<int32_t>(g_pInputDataMgr, 0x04);
 }
 
-void* GetLocalGamer() {
+void* GetLocalGamer(int index) {
     constexpr int kFirstGamer = 0x18DA0;
     constexpr int kGamerSize = 0xAE0;
-    const auto index = static_cast<uint32_t>(GetLocalGamerIndex());
-    if (index > 3) {
+    if (static_cast<uint32_t>(index) >= static_cast<uint32_t>(kMaxLocalGamers)) {
         return nullptr;
     }
-    return &Field<uint8_t>(GetSessionManager(), kFirstGamer + static_cast<int>(index) * kGamerSize);
+    return &Field<uint8_t>(GetSessionManager(), kFirstGamer + index * kGamerSize);
+}
+
+void* GetLocalGamer() {
+    return GetLocalGamer(GetLocalGamerIndex());
 }
 
 void* GetSession(int index) {
@@ -256,15 +259,15 @@ void* GetSession(int index) {
 }
 
 // The map of gamers is at +0xEAC. The original does not check for a null session.
-static void* FindGamerNode(void* session, netGamerId& gamer) {
+static void* FindGamerNode(void* session, const netGamerId& gamer) {
     return SinglesNetworkClient_PeerLookupA250(&Field<uint8_t>(session, 0xEAC), &gamer);
 }
 
-bool IsGamerInSession(void* session, netGamerId& gamer) {
+bool IsGamerInSession(void* session, const netGamerId& gamer) {
     return FindGamerNode(session, gamer) != nullptr;
 }
 
-void* FindGamerInSession(void* session, netGamerId& gamer) {
+void* FindGamerInSession(void* session, const netGamerId& gamer) {
     void* node = FindGamerNode(session, gamer);
     return node != nullptr ? Pointer(node, 0) : nullptr;
 }
@@ -286,7 +289,7 @@ void FormatTime(char* text, float seconds) {
                   minutes, wholeSeconds, milliseconds);
 }
 
-char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
+static char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
 
 const char* FormatTime(float seconds) {
     FormatTime(g_timeText, seconds);
