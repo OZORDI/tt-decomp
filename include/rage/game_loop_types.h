@@ -52,9 +52,9 @@ typedef struct gameLoop {
     uint32_t    m_nUnknown548;      /* +0x224 (548) */
     uint32_t    m_nUnknown552;      /* +0x228 (552) */
     uint32_t    m_nUnknown556;      /* +0x22C (556) */
-    uint32_t    m_nUnknown560;      /* +0x230 (560) */
-    uint32_t    m_nUnknown564;      /* +0x234 (564) */
-    uint8_t     m_bUnknown568;      /* +0x238 (568) */
+    void*       m_pBootScreen;      /* +0x230 (560) hudBoot, see hud_boot.cpp */
+    void*       m_pLegalsScreen;    /* +0x234 (564) hudLegals */
+    uint8_t     m_bThreadStopped;   /* +0x238 (568) the boot screen has stopped the render thread */
     uint8_t     _pad6[7];           /* +0x239..0x23F — alignment */
     uint8_t     m_bClearColor;      /* +0x240 (576) */
     uint8_t     m_bClearDepth;      /* +0x241 (577) */

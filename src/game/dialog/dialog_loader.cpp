@@ -12,8 +12,6 @@
 #include "rage/fiAssetManager.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);            // @ 0x8240E6D0, no-op in the shipped game
-extern "C" void* rage_strDuplicate(const char* str);        // @ 0x820C29E0
-extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
 
 extern void* g_pOptionsData;        // @ 0x8271A364  options object

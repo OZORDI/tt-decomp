@@ -596,9 +596,9 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
     pLoop->m_nUnknown548    = 0;
     pLoop->m_nUnknown552    = 0;
     pLoop->m_nUnknown556    = 0;
-    pLoop->m_nUnknown560    = 0;
-    pLoop->m_nUnknown564    = 0;
-    pLoop->m_bUnknown568    = 0;
+    pLoop->m_pBootScreen    = NULL;
+    pLoop->m_pLegalsScreen  = NULL;
+    pLoop->m_bThreadStopped = 0;
     pLoop->m_bClearColor    = 0;
     pLoop->m_bClearDepth    = 0;
     pLoop->m_bClearStencil  = 0;

@@ -5,8 +5,12 @@
  * Plays the "boot" movie. pongLegalsContext in pong_legals.cpp drives it.
  */
 
+#include "hud_boot_movie.hpp"
 #include "hud_internal.hpp"
+#include "rage/sys_param.hpp"
 
+extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern sysParam g_noBootMovies;             // @ 0x825CBCAC
 extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in versions.xml
 
 /** hudLegals::hudLegals @ 0x82309358 */
@@ -31,11 +35,11 @@ void hudLegals::LoadMovie() {
 
 /** hudLegals::OnEnter @ 0x82309580 */
 void hudLegals::OnEnter() {
-    m_hEvent1 = CreateManualResetEvent();
-    m_hEvent2 = CreateManualResetEvent();
+    m_hStopMovieEvent = CreateManualResetEvent();
+    m_hStoppedMovieEvent = CreateManualResetEvent();
 
     AdvanceOneFrame();
-    m_unkE0 = 0;
+    m_bIsStopping = false;
 
     FlashLock lock(this);
     rage::swfCONTEXT* movie = GetFlashContext();
@@ -48,4 +52,31 @@ void hudLegals::OnEnter() {
     movie->SetString("t_rockstar_presents", m_presentsText);
     CopyLocalizedText("stxt_san_diego_production", m_productionText, sizeof(m_productionText));
     movie->SetString("t_san_diego_production", m_productionText);
+}
+
+/** hudLegals::RunFrame @ 0x82309740 | size: 0x180 */
+void hudLegals::RunFrame(void* argument) {
+    hudLegals* const screen = static_cast<hudLegals*>(argument);
+    RunBootMovieFrame(screen, {screen->m_pContextCopy, &screen->m_bIsStopping, screen->m_hStopMovieEvent,
+                               screen->m_hStoppedMovieEvent,
+                               "[Rockstar Presents Movie] Movie stopped, setting StoppedMovieEvent...",
+                               "[Rockstar Presents Movie] StopMovieEvent received, stopping movie..."});
+}
+
+/** StartLegalsScreen @ 0x822BE180 | size: 0xE8 — method of the game loop, unless -nobootmovie is given. */
+void StartLegalsScreen(gameLoop* loop) {
+    if (g_noBootMovies.IsSet()) {
+        return;
+    }
+    if (loop->m_pLegalsScreen == nullptr) {
+        rage_debugLog("Loading Rockstar Presents screen...");
+        hudLegals* const screen = new hudLegals;
+        loop->m_pLegalsScreen = screen;
+        screen->LoadMovie();
+        screen->OnEnter();
+        rage_debugLog("Rockstar Presents screen loaded");
+    }
+    if (HasRenderThread()) {
+        StartRenderThread(hudLegals::RunFrame, loop->m_pLegalsScreen);
+    }
 }

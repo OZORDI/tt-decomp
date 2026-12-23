@@ -49,6 +49,7 @@
 
 #include "../game/data/xml_tree.hpp"
 #include "../game/dialog/dialog_manager.hpp"
+#include "../game/match/pong_ui_data.hpp"
 #include "../rage/data/at_string.hpp"
 #include <stdint.h>
 
@@ -62,8 +63,7 @@
 class grcRenderTarget;
 class grcTexture;
 
-struct creditsData;       // game/match/pong_ui_data.hpp
-struct creditsSettings;   // game/match/pong_ui_data.hpp
+class atStringMap;        // rage/data/at_string_map.hpp
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -116,6 +116,7 @@ public:
     bool LockFlash();                       // @ 0x822EB2A8
     void UnlockFlash();                     // @ 0x822EB320
     rage::swfCONTEXT* GetFlashContext();    // @ 0x822EB1E8
+    rage::swfFILE* GetMovieFile();          // @ 0x822EB248
 
     // Writes the state of 14 buttons of each controller to the "controllers"
     // array of the movie. @ 0x822EBF88
@@ -166,13 +167,17 @@ private:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudBoot : public hudFlashBase {
 public:
+    hudBoot();                      //     @ 0x82306898
     ~hudBoot() override;            // [0] @ 0x82306988 (body 0x823069D8)
     void OnEnter() override;        // [5] @ 0x82306A50
 
-    uint8_t m_unk60;                // +0x60  cleared by OnEnter
-    void* m_hEvent1;                // +0x64  manual-reset event, created unset
-    void* m_hEvent2;                // +0x68  same
-    void* m_pUnk6C;                 // +0x6C  cleared by the destructor, not freed
+    /** One frame, on the render thread. @ 0x82306BB8 */
+    static void RunFrame(void* screen);
+
+    bool m_bIsStopping;             // +0x60  the movie has been told to end
+    void* m_hStopMovieEvent;        // +0x64  asks for the end
+    void* m_hStoppedMovieEvent;     // +0x68  set when the movie has ended
+    rage::swfCONTEXT* m_pContextCopy;   // +0x6C  same pointer as m_pFlashContext
     char m_legalText[1024];         // +0x70  localized "stxt_legals"
 };
 
@@ -219,33 +224,37 @@ class hudCredits : public hudFlashBase {
 public:
     hudCredits();                   //     @ 0x8231F4C0
     ~hudCredits() override;         // [0] @ 0x8231F630 (body 0x8231F680)
-    void Update() override;         // [2] @ 0x823202D0  scroll and fill the cells (1,452 bytes, not lifted)
+    void Update() override;         // [2] @ 0x823202D0  scrolls and fills the cells
     void OnEnter() override;        // [5] @ 0x82320138
     void Draw() override;           // [6] @ 0x82320880
 
     void HandleInput();             //     @ 0x82320890  back buttons and scroll speed
-    void LoadCreditsData();         //     @ 0x8231F728  reads the credits XML (604 bytes, not lifted)
+    void LoadCreditsData();         //     @ 0x8231F728
 
-    XmlTree m_tree60;               // +0x60
-    XmlTree m_tree70;               // +0x70
-    creditsData** m_ppEntries;      // +0x80
-    uint16_t m_entryCount;          // +0x84
-    uint16_t m_entryCapacity;       // +0x86
-    uint32_t m_unk88;               // +0x88
-    void* m_pUnk8C;                 // +0x8C  freed when m_unk92 is non-zero
-    uint16_t m_unk90;               // +0x90
-    uint16_t m_unk92;               // +0x92
+private:
+    enum { kFontCount = 3 };        // of xmlNodeStructFaceType
+
+    void LoadFonts();               //     @ 0x8231F988
+    void LoadCredits();             //     @ 0x8231FB58
+    void LayOut();                  //     @ 0x8231FE70  sizes and positions of all texts
+
+public:
+    XmlTree m_creditsTree;          // +0x60  credits.xml
+    XmlTree m_fontTree;             // +0x70  fonts.xml
+    xmlArray<creditsData*> m_credits;   // +0x80
+    atStringMap* m_pFontMap;        // +0x88  name to fontData, never freed
+    xmlArray<fontData*> m_fonts;    // +0x8C
     creditsSettings* m_pSettings;   // +0x94
-    uint8_t m_bLeaveRequested;      // +0x98  a button asked to leave the credits
-    uint8_t m_unk99;                // +0x99
+    uint8_t m_bLeaveRequested;      // +0x98  a button asked to leave the credits, or all have been shown
+    uint8_t m_bHasCheered;          // +0x99  for the one name in the credits that gets a cheer
     uint8_t m_bFirstEnter;          // +0x9A  set up the fixed variables once
     uint8_t m_bShowBackPrompt;      // +0x9B
     uint8_t m_unk9C;                // +0x9C
-    int32_t m_cellCount;            // +0xA0  the movie's NUM_CELLS
+    int32_t m_cellCount;            // +0xA0  the movie's NUM_CELLS, for each font
     float m_offset;                 // +0xA4  starts at creditsSettings::m_initialOffset
-    float m_speed;                  // +0xA8  starts at creditsSettings::m_initialSpeed
-    float m_unkAC;                  // +0xAC
-    uint32_t m_unkB0[3];            // +0xB0
+    float m_speed;                  // +0xA8  pixels per second, starts at creditsSettings::m_initialSpeed
+    float m_height;                 // +0xAC  of all credits
+    int32_t m_usedCells[kFontCount];    // +0xB0  in this frame
     char m_backText[32];            // +0xBC  localized "stxt_back"
 };
 
@@ -329,11 +338,14 @@ public:
 
     void LoadMovie();               //     @ 0x82309510
 
+    /** One frame, on the render thread. @ 0x82309740 */
+    static void RunFrame(void* screen);
+
     char m_presentsText[0x40];      // +0x60  localized "stxt_rockstar_presents"
     char m_productionText[0x40];    // +0xA0  localized "stxt_san_diego_production"
-    uint8_t m_unkE0;                // +0xE0  cleared by OnEnter
-    void* m_hEvent1;                // +0xE4  manual-reset event, created unset
-    void* m_hEvent2;                // +0xE8  same
+    bool m_bIsStopping;             // +0xE0  the movie has been told to end
+    void* m_hStopMovieEvent;        // +0xE4  asks for the end
+    void* m_hStoppedMovieEvent;     // +0xE8  set when the movie has ended
     rage::swfCONTEXT* m_pContextCopy;   // +0xEC  same pointer as m_pFlashContext
 };
 
@@ -369,28 +381,6 @@ public:
     bool m_bAnimating;              // +0x60  the movie's ANIM_CURRENT is not -1
     bool m_unk61;                   // +0x61  true; without it OnEnter does nothing
     char m_statusText[kStatusSize]; // +0x62
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudTrainingHUD — in-game training overlay  [3 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudTrainingHUD : public hudFlashBase {
-public:
-    ~hudTrainingHUD() override;     // [0] @ 0x822FA110
-    void Update() override;         // [2] @ 0x822FA340  not lifted
-    void OnEnter() override;        // [5] @ 0x822FA1B0  not lifted
-
-    // Message sink of the class (secondary base at +0x60). The original
-    // receives a pointer to that base and subtracts 0x60 itself.
-    void OnEvent(const uint16_t* message);          // @ 0x822FA518
-
-    // Shows the serve meter with the active player's current spin, or takes it
-    // away after hideDelay seconds (at once when hideDelay is not positive).
-    void ShowServeMeter(bool show, float hideDelay); // @ 0x822FA950
-
-    uint8_t m_unk60[0xCC - 0x60];   // +0x60  not identified
-    float m_serveMeterTimer;        // +0xCC
 };
 
 

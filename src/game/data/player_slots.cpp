@@ -7,6 +7,7 @@
 #include "player_slots.hpp"
 
 #include "game/char_view/char_view_types.hpp"
+#include "xam/xapi.h"
 
 extern void* g_pPlayerMgr;                              // @ 0x82606430  the player manager
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
@@ -15,12 +16,6 @@ extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op i
 extern void pongPlayer_Draw(void* player, int flags);   // @ 0x8218E1E0
 struct pongPlayer;
 extern void pongPlayer_Deactivate(pongPlayer* player);  // @ 0x8218BDC0
-
-extern "C" {
-uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");    // @ 0x8242C3B8  0 when signalled
-void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                    // @ 0x82566C40
-}
 
 PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
@@ -57,9 +52,9 @@ void RequestPlayerDeactivation(PlayerManagerView* manager, int slot) {
 
 bool IsCharacterLoading(PlayerManagerView* manager, int slot) {
     const int player = manager->m_slotPlayers[slot];
-    sysThread_WaitTimeout(manager->m_hLoadLocks[player], -1);
+    sysThread_WaitTimeout(manager->m_hLoadLocks[player], 0xFFFFFFFF);
     const bool loading = manager->m_bLoading[player] != 0;
-    sysIpcReleaseSema(manager->m_hLoadLocks[player], 1, 0);
+    sysIpcReleaseSema(manager->m_hLoadLocks[player], 1, nullptr);
     return loading;
 }
 
@@ -101,11 +96,10 @@ void StopAllCharacterLoad(PlayerManagerView* manager) {
 
 /** plrPlayerMgr_DrawPlayerConditional @ 0x8218A288 | size: 0x60 */
 void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
-    const PlayerManagerView* const view = reinterpret_cast<const PlayerManagerView*>(manager);
-    const int player = view->m_slotPlayers[slot];
-    if (view->m_pPlayers[player] != nullptr && view->m_unk9C[player].m_unk00 < 0 &&
-        !view->m_bDeactivateRequested[player]) {
-        pongPlayer_Draw(view->m_pPlayers[player], 1);
+    const int player = manager->m_slotPlayers[slot];
+    if (manager->m_pPlayers[player] != nullptr && manager->m_requests[player].m_character < 0 &&
+        !manager->m_bDeactivateRequested[player]) {
+        pongPlayer_Draw(manager->m_pPlayers[player], 1);
     }
 }
 

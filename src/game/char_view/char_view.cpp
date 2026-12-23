@@ -181,7 +181,7 @@ bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character
         return false;
     }
     const PlayerManagerView::CharacterStream& entry = manager->m_streams[manager->m_slotPlayers[slot]][stream];
-    return entry.m_character == character && static_cast<int32_t>(entry.m_unk08) == costume;
+    return entry.m_character == character && entry.m_variation == costume;
 }
 
 xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
