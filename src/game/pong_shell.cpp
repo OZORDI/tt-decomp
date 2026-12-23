@@ -38,8 +38,8 @@
 #include "ui/movies.hpp"
 #include "xam/input.h"
 #include "xam/xapi.h"
-#include "platform/host_address.h"
 
+struct gmBallNode;
 extern pongShell* g_pShell;                         // @ 0x825EAB30
 extern void* g_pongMatchTiming;                     // @ 0x8271A2E8  a pongMatchTiming
 extern void* g_pDrawBucketManager;                  // @ 0x826064F4  a pongDrawBucketManager
@@ -48,7 +48,7 @@ extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudio
 extern void* g_pCameraMgr;                          // @ 0x8260641C  a pongCameraMgr
 extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
-extern uint32_t g_activeBallNodePtr;                // @ 0x82606570  gmBallNode
+extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
 extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport
 extern "C" {
 extern uint32_t g_phFrameIndex;                     // @ 0x826065DC  the frame that is being filled
@@ -361,7 +361,7 @@ void pongShell::NextFrame() {
     g_pMotionBlur->m_bActive = shell.m_bClearStencil;
     g_pMotionBlur->m_bDrawsBall = false;
     if (shell.m_bClearStencil) {
-        void* const ball = HostPointer(g_activeBallNodePtr);
+        void* const ball = g_activeBallNodePtr;
         using IsVisibleFunction = bool (*)(void*);
         g_pMotionBlur->m_bDrawsBall = reinterpret_cast<IsVisibleFunction>((*static_cast<void***>(ball))[34])(ball);
     }

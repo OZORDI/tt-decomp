@@ -56,7 +56,7 @@ grcTexture* s_pShadowTexture = nullptr;                     // @ 0x8260669C
 alignas(16) vec3 s_shadowMatrices[2][4];                    // @ 0x82630810
 
 pongBallInstance* Ball() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 const vec3* BallMatrix(const pongBallInstance* ball) {
@@ -245,7 +245,7 @@ void fxBallSplash2D::Update() {
         const fxBallSplashLook& look = g_ballSplashLooks[i];
         if (!mark.m_isActive)
             continue;
-        if (GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kPlaying)
+        if (g_pReplayMgr->m_state == gdReplayMgr::kPlaying)
             mark.m_isActive = 0;
         mark.m_age += g_cm_frameTime;
         const float duration = isTopspin ? look.m_scaleTimeFast : look.m_scaleTimeSlow;

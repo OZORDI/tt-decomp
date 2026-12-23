@@ -137,7 +137,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
 
     if (currentMode == PLAY_MODE_RESTING && playMode == PLAY_MODE_WAITING) {
         FieldAt<uint8_t>(blender, 0x13) = 0;
-        CallVirtual<void>(blender->m_pSwingData, 3, 1, 0, 0);
+        blender->m_pLocomotion->Start(1, nullptr, 0);
         mover->m_flags &= ~4;
     } else if (currentMode == PLAY_MODE_EMOTE) {
         creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();

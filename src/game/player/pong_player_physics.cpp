@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "physics/ph_level.hpp"
 #include "game/data/gd_game_data.hpp"
 
@@ -76,27 +77,28 @@ bool Float_Approach(float* value, float target, float rate, float timeStep) {
  *
  * Sets the requested X/Z velocity of a player bound. The previous request,
  * where it is not zero, is kept at +0x28/+0x2C. The new one is only stored if
- * bit 0 of +0x40 is set. A non-zero request also clears the alternate-input
- * byte of the player's swing data. Nothing happens while +0x85 is set.
+ * bit 0 of +0x40 is set. With a request that is not zero the creature follows
+ * the mover again. Nothing happens while +0x85 is set.
  */
 void pongMover_SetVelocity(void* physicsBound, float velocityX, float velocityZ) {
-    if (FieldAt<uint8_t>(physicsBound, 0x85))
+    pongMover* const mover = static_cast<pongMover*>(physicsBound);
+    if (mover->m_unk85)
         return;
 
-    float& requestedX = FieldAt<float>(physicsBound, 0x20);
-    float& requestedZ = FieldAt<float>(physicsBound, 0x24);
+    float& requestedX = mover->m_unk18[2];
+    float& requestedZ = mover->m_unk18[3];
     if (requestedX != 0.0f)
-        FieldAt<float>(physicsBound, 0x28) = requestedX;
+        mover->m_unk18[4] = requestedX;
     if (requestedZ != 0.0f)
-        FieldAt<float>(physicsBound, 0x2C) = requestedZ;
-    if (FieldAt<uint8_t>(physicsBound, 0x40) & 1) {
+        mover->m_unk18[5] = requestedZ;
+    if (mover->m_flags & 1) {
         requestedX = velocityX;
         requestedZ = velocityZ;
     }
 
     if (std::fabs(velocityX) > 0.0f || std::fabs(velocityZ) > 0.0f) {
-        if (pongSwingData* swingData = pongPlayer_GetBoundSwingData(physicsBound))
-            swingData->m_bAlternateInput = 0;
+        if (pongLocomotionController* const locomotion = pongMover_GetLocomotion(mover))
+            locomotion->m_isMoverIgnored = false;
     }
 }
 
@@ -110,8 +112,8 @@ void pongMover_SetVelocity(void* physicsBound, float velocityX, float velocityZ)
  */
 void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt) {
     const int32_t playerIndex = FieldAt<int32_t>(physicsBound, 0x44);
-    void* body = ReadGuestPtr<void>(ReadGuestPtr<void>(physicsBound, 0x70), 0xA4);
-    vec3& position = FieldAt<vec3>(body, 0x40);
+    pongCreatureInst* const body = static_cast<pongMover*>(physicsBound)->m_creature->m_instance;
+    vec3& position = reinterpret_cast<vec3&>(body->m_matrix[12]);
 
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);

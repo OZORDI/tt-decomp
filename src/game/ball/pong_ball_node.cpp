@@ -26,7 +26,7 @@
 
 using namespace pongGuest;
 
-extern uint32_t g_activeBallNodePtr;           // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
 extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern void*    g_phShadowState;               // @ 0x826063C8
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
@@ -76,11 +76,11 @@ phMat44* AsMatrix(vec3* rows) {
 }
 
 pongBallInstance* BallInstance() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 bool IsReplayPlaying() {
-    return GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kPlaying;
+    return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
 }
 
 vec3 Cross(const vec3& a, const vec3& b) {
@@ -201,7 +201,7 @@ void gmBallNode::Initialize() {
     ActiveCollider(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex)
         ->m_maxAngularSpeed = kMaxAngularSpeed;
 
-    *GuestPtr<uint32_t>(g_gameBallStatePtr) = m_pInstance;
+    *g_gameBallStatePtr = GuestPtr<pongBallInstance>(m_pInstance);
     m_isLoaded = 1;
     m_scale    = ClampToRange(m_scale, 0.1f, 10.0f);
     SetScale(m_scale);
@@ -229,7 +229,7 @@ void gmBallNode::Initialize() {
     }
     RegisterMessageSink(this, 35);
 
-    g_activeBallNodePtr = AddressOf(this);
+    g_activeBallNodePtr = this;
     FieldAt<uint32_t>(ReadGuestPtr<void>(g_phShadowState, 0x08), 0x460) = AddressOf(this);
     FieldAt<int32_t>(GuestPtr<void>(m_pObject), 0x0C) = 2;
 
@@ -252,14 +252,14 @@ void gmBallNode::Initialize() {
  * the pointer to the active node. The fields keep their old values.
  */
 void gmBallNode::Terminate() {
-    *GuestPtr<uint32_t>(g_gameBallStatePtr) = 0;
+    *g_gameBallStatePtr = nullptr;
     for (uint32_t trail : m_pTrails)
         rage_free(GuestPtr<void>(trail));
     rage_free(GuestPtr<void>(m_pShadow));
 
     delete static_cast<pongMessageSink*>(GuestPtr<fxBallSpin>(m_pSpinEffect));
     delete static_cast<pongMessageSink*>(GuestPtr<fxBallSplash2D>(m_pSplash));
-    g_activeBallNodePtr = 0;
+    g_activeBallNodePtr = nullptr;
 }
 
 /** Written out at both places in the original. */
@@ -298,7 +298,7 @@ void gmBallNode::Reset() {
     grcEffect::SetGlobalVar(m_ballColorVar, FieldAt<FXLConstant>(level, 0x1710));
 
     const bool isBigBall = IsOfflineMatch() && lbl_825C5EC8[0x30];
-    GuestPtr<gmBallNode>(g_activeBallNodePtr)->SetScale(isBigBall ? 5.0f : 1.0f);  // @ 0x8202C504
+    g_activeBallNodePtr->SetScale(isBigBall ? 5.0f : 1.0f);  // @ 0x8202C504
 }
 
 /**
@@ -508,14 +508,13 @@ void gmBallNode::SetTrails(int32_t power) {
 
 /** gmBallNode::PlaceFromReplay @ 0x82282110 | size: 0x130 */
 void gmBallNode::PlaceFromReplay() {
-    void* const replay = GuestPtr<void>(g_pReplayMgr);
+    const gdReplayMgr* const replay = g_pReplayMgr;
     alignas(16) vec3 matrix[4];
     const vec3* const old = GuestPtr<pongBallInstance>(m_pInstance)->m_matrix;
     for (int row = 0; row < 3; ++row)
         matrix[row] = old[row];
-    matrix[3] = FieldAt<vec3>(replay, 0xE900);
-    SpinMatrix(FieldAt<float>(replay, 0x68CE4) - FieldAt<float>(replay, 0x68CE8),
-               &FieldAt<vec3>(replay, 0xE910), matrix);
+    matrix[3] = replay->m_ball.m_sample.m_blended;
+    SpinMatrix(replay->m_time - replay->m_previousTime, &replay->m_ball.m_sample.m_stepped, matrix);
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
     CallVirtual<void, const vec3*>(instance, 3, instance->m_matrix);

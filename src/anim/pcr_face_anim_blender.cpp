@@ -80,12 +80,6 @@ int PlayerTargets(int32_t playerIndex) {
     return ((1u << (playerIndex & 0x3F)) & 0xFF) | 0x40;
 }
 
-void DeleteObject(void* object) {
-    if (object) {
-        CallVirtual<void*>(object, 0, 1);
-    }
-}
-
 void FreeClips(const FaceClipMap& map) {
     for (FaceClipMap::Iterator it(map); !it.IsAtEnd(); it.Next()) {
         if (ClipPlayer* clip = it->m_value) {

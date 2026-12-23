@@ -28,7 +28,7 @@ using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
-extern void*    g_activeBallNodePtr;               // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn
 extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
@@ -98,7 +98,7 @@ uint32_t GetColor(const float* startColor, const float* endColor, float part, fl
 }
 
 float ActiveBallAlpha() {
-    return static_cast<const gmBallNode*>(g_activeBallNodePtr)->m_fadeValue;
+    return g_activeBallNodePtr->m_fadeValue;
 }
 
 void DrawVertex(const vec3& position, const vec3& normal, uint32_t color, float u, float v) {
@@ -369,7 +369,7 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
 /** fxTrail::OnAdded @ 0x82382150 | size: 0xE0 — copies what is needed to draw the frame. */
 void fxTrail::OnAdded() {
     // Trails that refract are not shown in replays.
-    if (m_pData->m_isRefracting && GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kPlaying && m_count > 0)
+    if (m_pData->m_isRefracting && g_pReplayMgr->m_state == gdReplayMgr::kPlaying && m_count > 0)
         Reset();
     const uint32_t frame = g_phFrameIndex;
     m_frameCounts[frame] = m_count;
@@ -398,7 +398,7 @@ void fxBallTrail::OnAdded() {
     m_isShown[frame] = true;
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 angularVelocity;
-    if (ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0) == nullptr || lbl_825C5EC8[0x10]) {
+    if (*g_gameBallStatePtr == nullptr || lbl_825C5EC8[0x10]) {
         m_isShown[frame] = false;
         return;
     }

@@ -26,7 +26,7 @@ constexpr float    kRacketThickness = 0.006f;  // @ 0x825D30BC
 
 /** Radius of the ball's bound, 0 when there is no ball. */
 float BallRadius() {
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
     void* archetype = ReadGuestPtr<void>(ball, 0x04);

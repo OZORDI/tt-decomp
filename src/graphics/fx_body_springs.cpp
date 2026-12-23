@@ -14,8 +14,9 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "game/camera/replay_data.hpp"
 
-extern uint32_t g_pReplayMgr;                                       // @ 0x8271A2EC
+extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
@@ -432,8 +433,7 @@ void fxBoneSpringAnim::Update() {
     if (!m_reached && !m_section && m_amount == 0.0f && !m_isConstant) {
         return;
     }
-    const bool isReplay = phGuestPtr<const uint32_t>(g_pReplayMgr)[0x68CF0 / 4] == 1;
-    if (isReplay) {
+    if (g_pReplayMgr->m_state == gdReplayMgr::kPlaying) {
         return;
     }
 

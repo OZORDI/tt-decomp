@@ -21,7 +21,7 @@
 
 using namespace pongGuest;
 
-extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of pongBallInstance
@@ -82,7 +82,7 @@ pongShot* CurrentShot() {
     return &g_playerShots[g_currentInputSlot];
 }
 pongBallInstance* Ball() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 pongBallInstance* CastBall() {
     return static_cast<pongBallInstance*>(rage_DynamicCast(Ball(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
@@ -374,17 +374,17 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     State()->m_sampleTime = 1.0f / FieldAt<float>(g_pShell, 0x208) * timeFactor;
     CorrectedPath()->PushSample(first);
 
-    if (time < 0.0f && GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
-        pongReplayBuffers* const replay = GuestPtr<pongReplayBuffers>(g_pReplayMgr);
+    if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
+        gdReplayMgr* const replay = g_pReplayMgr;
         if (hit->m_flags & pongBallHitData::kFlagServe)
-            pongLerpPoint_RemoveAt(&replay->m_ballPoints, replay->m_ballPoints.m_count - 1);
+            pongLerpPoint_RemoveAt(&replay->m_ball.m_ring, replay->m_ball.m_ring.m_count - 1);
         alignas(16) pongLerpPoint point;
         point.m_time    = first.m_time;
         point.m_unk04   = first.m_unk04;
         point.m_blended = first.m_position;
         point.m_stepped = first.m_angularVelocity;
-        if (GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording)
-            pongReplay_RecordBallPoint(replay, &point);
+        if (replay->m_state == gdReplayMgr::kRecording)
+            replay->RecordBallPoint(&point);
     }
 
     alignas(16) pongLerpEntry sample;
@@ -745,7 +745,7 @@ void BallPath_UpdateBall() {
         ball->m_angularVelocity     = sample.m_angularVelocity;
         alignas(16) const vec3 spin = sample.m_angularVelocity;
         alignas(16) vec3 matrix[4] = { ball->m_matrix[0], ball->m_matrix[1], ball->m_matrix[2], sample.m_position };
-        GuestPtr<gmBallNode>(g_activeBallNodePtr)->SpinMatrix(g_cm_frameTime, &spin, matrix);
+        g_activeBallNodePtr->SpinMatrix(g_cm_frameTime, &spin, matrix);
         for (int i = 0; i < 3; ++i) {
             ball->m_lastMatrix[i] = ball->m_matrix[i];
             ball->m_matrix[i]     = matrix[i];

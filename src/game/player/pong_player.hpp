@@ -74,25 +74,7 @@ struct pongAnimState;
 struct pongCreatureState;
 struct pongPlayerState;
 
-struct pongSwingData {
-    uint32_t vtable_ptr;       // +0x000 guest vtable address
-    uint8_t  _pad004[24];      // +0x004
-    int32_t  m_unk01C;         // +0x01C
-    int32_t  m_unk020;         // +0x020
-    int32_t  m_unk024;         // +0x024
-    uint8_t  _pad028[300];     // +0x028
-    uint8_t  m_isActive;       // +0x154  0 while a clip covers the movement
-    uint8_t  m_bAlternateInput; // +0x155
-    uint8_t  m_bTriggered;     // +0x156
-    uint8_t  _pad157;          // +0x157
-    float    m_swingStrength;  // +0x158
-    uint8_t  _pad15C[4];       // +0x15C..+0x15F
-    float    m_swingVec[4];    // +0x160 16-byte vector
-};
-
-static_assert(sizeof(pongSwingData) == 0x170,
-              "pongSwingData PPC32 overlay size mismatch");
-
+struct pongLocomotionController;
 
 // ── Sub-struct: pongRecoveryState ────────────────────────────────────────
 struct pongRecoveryState {
@@ -316,7 +298,7 @@ struct pongPlayer {
     pongAnimState*      m_pAnimState;        // +0x088
     pongCreatureState*  m_pCreatureState;    // +0x08C  (IsCreatureStateReady, D660)
     pongCreatureState*  m_pCreatureState2;   // +0x090  (IsCreatureState2Active, D6B8)
-    pongSwingData*      m_pSwingData;        // +0x094  byte@+341, float@+344, vec3@+352
+    pongLocomotionController* m_pLocomotion;  // +0x094  moves the creature when no clip does
     uint32_t            m_bodyPartFilter;    // +0x098  (player state) AnimBoneSlotWeightFilter
     uint32_t            m_extraFrame;        // +0x09C  (player state) frame that is laid over everything, or null
     float               m_fadeInEnd;         // +0x0A0  (player state) phase at which a clip hides the movement

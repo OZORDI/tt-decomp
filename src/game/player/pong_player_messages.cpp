@@ -14,6 +14,7 @@
 
 #include "anim/pcr_face_anim_blender.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
@@ -165,17 +166,17 @@ void HandleEntrance(pongPlayer* player) {
 
 /** The replay goes to the time of its last entry. */
 void HandleReplayStart(pongPlayer* player) {
-    void* const replay = GuestPtr<void>(g_pReplayMgr);
-    if (FieldAt<int32_t>(replay, 0x68CF0) != 1)
+    gdReplayMgr* const replay = g_pReplayMgr;
+    if (replay->m_state != gdReplayMgr::kPlaying)
         return;
-    const void* const list = ReadGuestPtr<void>(replay, 0x68D10);
-    const uint32_t entryCount = !FieldAt<uint8_t>(replay, 0x68CFE) && list ? FieldAt<uint16_t>(list, 0x04) : 0;
-    if (FieldAt<int32_t>(replay, 0xE8E8) >= 2) {
-        const float last = FieldAt<float>(ReadGuestPtr<uint8_t>(list, 0x00) + (entryCount << 4) - 0x10, 0x00);
-        const float first = static_cast<const gdReplayMgr*>(replay)->GetStartTime();
+    const int segmentCount = replay->GetSegmentCount();
+    if (replay->m_ball.m_ring.m_count >= 2) {
+        // As in the original, there has to be a segment.
+        const float last = (*replay->m_pSegments)[segmentCount - 1].m_start;
+        const float first = replay->GetStartTime();
         const float time = last - first >= 0.0f ? last : first;
-        FieldAt<float>(replay, 0x68CE4) = time;
-        FieldAt<float>(replay, 0x68CE8) = time;
+        replay->m_time = time;
+        replay->m_previousTime = time;
     }
     reinterpret_cast<pongCreature*>(player->m_pOpponent)->ReplayStarting(true);
 }
@@ -406,7 +407,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
 
     // Replays.
-    case 0x849: reinterpret_cast<pongCreature*>(creature)->ReplayStarting(false); break;
+    case 0x849: static_cast<pongCreature*>(creature)->ReplayStarting(false); break;
     case 0x84A: HandleReplayStart(player); break;
     case 0x84B: {
         gdCharEmotionManager::Player& emotion = g_pCharEmotionManager->m_players[slot];
@@ -497,7 +498,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x2801: pongPlayer_SetPlayMode(player, 7); break;
     case 0x2805:
         if (player->m_playMode == 7 && IsAbout(message, player))
-            reinterpret_cast<pongCreature*>(creature)->StartEmote(IntArgument(message) != 0);
+            static_cast<pongCreature*>(creature)->StartEmote(IntArgument(message) != 0);
         break;
     case 0x2806:
         if (player->m_playMode == 7 && IsAbout(message, player))

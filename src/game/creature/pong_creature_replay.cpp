@@ -15,6 +15,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/camera/replay_data.hpp"
 
 using namespace pongGuest;
 

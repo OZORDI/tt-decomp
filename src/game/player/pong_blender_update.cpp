@@ -58,13 +58,13 @@ float Fraction(const AnimClip* clip, int32_t frame) {
 }
 
 void StopMovement(pongPlayerState* blender) {
-    blender->m_pSwingData->m_isActive = 0;
+    blender->m_pLocomotion->m_isEnabled = false;
 }
 
 /** The movement goes on from a place, in one of the poses that it can be entered with. */
 void StartMovement(pongPlayerState* blender, const phMat44* place, int entryPose) {
-    CallVirtual<void>(blender->m_pSwingData, 3, 1, place, entryPose);
-    blender->m_pSwingData->m_isActive = 1;
+    blender->m_pLocomotion->Start(1, &place->row[0].x, entryPose);
+    blender->m_pLocomotion->m_isEnabled = true;
 }
 
 /** Starts the movement where a clip has brought the player, facing as at the start of a point. */
@@ -92,18 +92,18 @@ void UpdateEmote(void* emoteBlender, AnimFrame* frame) {
 
 void UpdateServe(pongPlayerState* blender, ActionPhase* action) {
     pongRecoveryState* const serve = blender->m_pRecoveryState;
-    if (blender->m_pSwingData && WasPassed(serve->m_recoveryTimer, serve->m_unkA8, action->m_fadeInEnd))
+    if (blender->m_pLocomotion && WasPassed(serve->m_recoveryTimer, serve->m_unkA8, action->m_fadeInEnd))
         StopMovement(blender);
 
-    const pongSwingData* const movement = blender->m_pSwingData;
-    pongRecoveryState_Update(serve, movement->m_unk01C == 0 && movement->m_unk024 == 3, movement->m_unk020 == 1);
+    const pongLocomotionController* const movement = blender->m_pLocomotion;
+    pongRecoveryState_Update(serve, movement->m_mode == 0 && movement->m_action == 3, movement->m_side == 1);
 
     const float end = pongRecoveryState_GetEndFraction(serve);
-    if (WasPassed(serve->m_recoveryTimer, serve->m_unkA8, end) && blender->m_pSwingData)
+    if (WasPassed(serve->m_recoveryTimer, serve->m_unkA8, end) && blender->m_pLocomotion)
         StartMovementAfterClip(blender, FrameAt(serve, 0x80));
 
     if (serve->m_bForceBlock) {
-        CopyFrame(FrameAt(blender, 0x20), FrameAt(blender->m_pSwingData, 0x08));
+        CopyFrame(FrameAt(blender, 0x20), &blender->m_pLocomotion->m_frame);
         return;
     }
     CopyFrame(FrameAt(blender, 0x20), FrameAt(serve, 0x80));
@@ -114,11 +114,11 @@ void UpdateServe(pongPlayerState* blender, ActionPhase* action) {
 
 void UpdateAnimState(pongPlayerState* blender, ActionPhase* action) {
     pongAnimState* const state = blender->m_pAnimState;
-    if (blender->m_pSwingData && WasPassed(state->GetPhase(), state->GetPreviousPhase(), action->m_fadeInEnd))
+    if (blender->m_pLocomotion && WasPassed(state->GetPhase(), state->GetPreviousPhase(), action->m_fadeInEnd))
         StopMovement(blender);
 
     pongAnimState_Update(state);
-    if (blender->m_pSwingData) {
+    if (blender->m_pLocomotion) {
         const float end = pongAnimState_GetEndPhase(state);
         if (WasPassed(state->GetPhase(), state->GetPreviousPhase(), end))
             StartMovementAfterClip(blender, FrameAt(state, 0x180));
@@ -133,7 +133,7 @@ void UpdateAnimState(pongPlayerState* blender, ActionPhase* action) {
 /** Returns whether an emote after the point is to be blended in. */
 bool UpdateSwing(pongPlayerState* blender, ActionPhase* action) {
     pcrSwingBlender* const swing = blender->m_pSwingBlender;
-    if (blender->m_pSwingData && WasPassed(swing->m_phase, swing->m_previousPhase, action->m_fadeInEnd))
+    if (blender->m_pLocomotion && WasPassed(swing->m_phase, swing->m_previousPhase, action->m_fadeInEnd))
         StopMovement(blender);
 
     if (g_swingInFlightFlag)
@@ -152,7 +152,7 @@ bool UpdateSwing(pongPlayerState* blender, ActionPhase* action) {
     }
 
     const float blendOut = Fraction(clip, plan->m_blendOutFrame);
-    if (WasPassed(swing->m_phase, swing->m_previousPhase, blendOut) && blender->m_pSwingData) {
+    if (WasPassed(swing->m_phase, swing->m_previousPhase, blendOut) && blender->m_pLocomotion) {
         alignas(16) phMat44 place = *reinterpret_cast<const phMat44*>(g_identityMatrix);
         place.row[3] = reinterpret_cast<const phVec4&>(PlaybackOf(blender->PlayerIndex())->m_endPosition);
         StartMovement(blender, &place, plan->m_entryPose);
@@ -172,7 +172,7 @@ bool UpdateSwing(pongPlayerState* blender, ActionPhase* action) {
 }
 
 void UpdatePostPoint(pongPlayerState* blender, ActionPhase* action) {
-    if (blender->m_pSwingData)
+    if (blender->m_pLocomotion)
         StopMovement(blender);
     UpdateEmote(blender->m_pCreatureState2, FrameAt(blender, 0x20));
     if (blender->IsSwingTimerActive())
@@ -233,7 +233,7 @@ void BlendMovement(pongPlayerState* blender, const ActionPhase& action) {
             weight = ClampToRange(movementWeight, 0.0f, 1.0f);
         }
     }
-    AnimFrame_Blend(FrameAt(blender, 0x20), FrameAt(blender->m_pSwingData, 0x08), nullptr, filter,
+    AnimFrame_Blend(FrameAt(blender, 0x20), &blender->m_pLocomotion->m_frame, nullptr, filter,
                     filter ? bodyParts : nullptr, weight, AnimDof_BlendCallback, 0);
 }
 
@@ -255,7 +255,7 @@ void pongPlayer_UpdateLocomotionState(pongPlayer* playerState) {
     MovementWeight(blender) = 0.0f;
 
     if (blender->IsCreatureStateReady()) {
-        if (blender->m_pSwingData)
+        if (blender->m_pLocomotion)
             StopMovement(blender);
         UpdateEmote(blender->m_pCreatureState, frame);
     } else if (blender->IsRecovering()) {
@@ -267,9 +267,9 @@ void pongPlayer_UpdateLocomotionState(pongPlayer* playerState) {
     } else if (blender->IsCreatureState2Active()) {
         UpdatePostPoint(blender, &action);
     } else {
-        if (blender->m_pSwingData)
-            blender->m_pSwingData->m_isActive = 1;
-        CopyFrame(frame, FrameAt(blender->m_pSwingData, 0x08));
+        if (blender->m_pLocomotion)
+            blender->m_pLocomotion->m_isEnabled = true;
+        CopyFrame(frame, &blender->m_pLocomotion->m_frame);
         MovementWeight(blender) = 1.0f;
     }
 

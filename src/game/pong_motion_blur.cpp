@@ -39,8 +39,9 @@ static_assert(sizeof(pongMotionBlur) == 0x189E0, "size of pongMotionBlur");
 #endif
 
 extern "C" {
+struct gmBallNode;
 extern const float g_identityMatrix[16];       // @ 0x825CB800
-extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
+extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 }
 extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pPlayerMgr;      // @ 0x82606430
@@ -200,8 +201,8 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
         const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
-        const float texelWidth = static_cast<float>(1.0 / effects.m_width);
-        const float texelHeight = static_cast<float>(1.0 / effects.m_height);
+        const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
+        const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
                                                               (texelHeight + 1.0f) * 0.5f}});
     }
@@ -312,7 +313,7 @@ void pongMotionBlur::DrawCharacter(int index) {
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
-    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount * static_cast<double>(1.0f / kMaxBoneIndex));
+    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount) * (1.0f / kMaxBoneIndex);
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {
@@ -395,7 +396,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    phGuestPtr<gmBallNode>(g_activeBallNodePtr)->Draw(12);
+    g_activeBallNodePtr->Draw(12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
     }
@@ -403,7 +404,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    const gmBallNode* const pBallNode = phGuestPtr<gmBallNode>(g_activeBallNodePtr);
+    const gmBallNode* const pBallNode = g_activeBallNodePtr;
     pongDrawBucket_SetDefaultStates(13);
     if (auto* const pTrail = phGuestPtr<fxBallTrail>(pBallNode->m_pTrails[0])) {
         pTrail->Draw(0);

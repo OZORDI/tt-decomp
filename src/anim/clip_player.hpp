@@ -79,5 +79,6 @@ AnimInstanceRef* SetCurrentAnimInstance(AnimInstanceRef* instance);
 /** Drops one reference and deletes the object at zero; returns what is left. @ 0x820C36A8 */
 int ReleaseAnimInstance(AnimInstanceRef* instance);
 
-/** Speed at which clips play, from the game data block. @ 0x821CCBD0 */
-float gdGameData_GetPlaybackSpeed(const void* gameData);
+class gdReplayMgr;
+/** Speed at which the replay plays. @ 0x821CCBD0 */
+float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);

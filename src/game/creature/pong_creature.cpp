@@ -37,7 +37,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
-#include "platform/host_address.h"
+#include "game/camera/replay_data.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -48,8 +48,8 @@ extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
-extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
-extern uint32_t g_gameBallStatePtr;  // @ 0x8271A2F4  guest address of a pointer to the ball
+extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
@@ -455,26 +455,6 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
     }
 }
 
-/** The words of an AnimFrame as they are laid out in the game data block. */
-struct RecordedFrame {
-    uint32_t m_unk00[2];   // +0x00
-    uint32_t m_dofs;       // +0x08  address of an array of AnimDof addresses
-    uint16_t m_dofCount;   // +0x0C
-};
-
-/** What a replay records of a creature besides its pose. */
-struct RecordedCreature {
-    float m_unk00[4];      // +0x00
-    float m_position[4];   // +0x10
-    float m_unk20;         // +0x20
-};
-
-static const RecordedCreature* GetRecordedCreature(int32_t playerIndex) {
-    const uint32_t recordings = g_pReplayMgr + 0x1BC40;
-    return reinterpret_cast<const RecordedCreature*>(
-        static_cast<uintptr_t>(recordings + (playerIndex != 0 ? 0xA900 : 0)));
-}
-
 /** The teleport has been carried out. */
 static void ClearPendingTeleport(pongCreature* creature) {
     creature->m_hasPendingTeleport = 0;
@@ -491,11 +471,10 @@ static void ClearPendingTeleport(pongCreature* creature) {
 }
 
 /** Applies the dofs of a recorded frame to the local pose. */
-static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* frame) {
+static void ApplyRecordedFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
     const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
-    const uint32_t* dofs = static_cast<const uint32_t*>(HostPointer(frame->m_dofs));
-    for (int i = 0; i < frame->m_dofCount; ++i) {
-        AnimDof* dof = static_cast<AnimDof*>(HostPointer(dofs[i]));
+    for (int i = 0; i < frame->m_dofs.m_count; ++i) {
+        AnimDof* dof = frame->m_dofs[i];
         if (rootOnly) {
             AnimSkeleton_ApplyDofRootOnly(dof, 0.0f, skeleton);
         } else {
@@ -511,7 +490,7 @@ void pongCreature::AddBallToCloth(ClothSimulation*, int) {
     if ((FieldAt<uint32_t>(archetype, 0x14) & kHoldsBall) == 0) {
         return;
     }
-    void* const ball = phGuestPtr<void*>(g_gameBallStatePtr)[0];
+    void* const ball = *g_gameBallStatePtr;
     m_unk160[0] = ball;
     if (ball == nullptr) {
         return;
@@ -553,27 +532,24 @@ static void StartCloths(pongCreature* creature) {
  */
 void pongCreature_59C0_g(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
-    const uint8_t* gameData = static_cast<const uint8_t*>(HostPointer(g_pReplayMgr));
-    const RecordedCreature* recorded = GetRecordedCreature(creature->m_playerIndex);
+    const replayPlayerSample* recorded = &g_pReplayMgr->m_players[creature->m_playerIndex == 0 ? 0 : 1].m_sample;
 
     pongCreatureInst* instance = creature->m_instance;
     instance->SetSubObjectTransform(instance->m_matrix);
-    std::memcpy(&instance->m_matrix[12], recorded->m_position, sizeof(recorded->m_position));
+    std::memcpy(&instance->m_matrix[12], &recorded->m_position, sizeof(recorded->m_position));
     rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 
-    const RecordedFrame* frame =
-        reinterpret_cast<const RecordedFrame*>(gameData + 0x68C6C + creature->m_playerIndex * 48);
+    const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
     float blendTimer;
     std::memcpy(&blendTimer, static_cast<const uint8_t*>(creature->m_animBlock) + 0xB0, sizeof(blendTimer));
     if (blendTimer >= 0.0f && blendTimer <= 1.0f) {
-        frame = reinterpret_cast<const RecordedFrame*>(pongBlender_BlendFrame(
-            static_cast<pongPlayerState*>(creature->m_animBlock), reinterpret_cast<const AnimFrame*>(frame)));
+        frame = pongBlender_BlendFrame(static_cast<pongPlayerState*>(creature->m_animBlock), frame);
     }
     ApplyRecordedFrame(creature->m_skeleton, frame);
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
     pongCreature_UpdateCollisionPose(creature);
 
-    g_pCharEmotionManager->m_players[creature->m_playerIndex].m_sweat = ClampUnit(recorded->m_unk20);
+    g_pCharEmotionManager->m_players[creature->m_playerIndex].m_sweat = ClampUnit(recorded->m_heading);
 
     if (creature->m_hasPendingTeleport) {
         PendingTeleport& pending = creature->m_pendingTeleport;
@@ -611,18 +587,18 @@ void pongCreature::FinishUpdate() {
  * passed to 0x820C7CE8.
  */
 void pongCreature::ReplayStarting(bool skipInstance) {
-    const RecordedCreature* const recorded = GetRecordedCreature(m_playerIndex);
+    const replayPlayerSample* const recorded = &g_pReplayMgr->m_players[m_playerIndex == 0 ? 0 : 1].m_sample;
 
     alignas(16) float matrix[16];
     std::memcpy(matrix, g_identityMatrix, sizeof(matrix));
-    if (recorded->m_position[2] < 0.0f) {
+    if (recorded->m_position.z < 0.0f) {
         Matrix_RotateYHalfTurn(matrix);
     }
-    std::memcpy(&matrix[12], recorded->m_position, sizeof(recorded->m_position));
+    std::memcpy(&matrix[12], &recorded->m_position, sizeof(recorded->m_position));
 
     gdCharEmotionManager::Player& player = g_pCharEmotionManager->m_players[m_playerIndex];
     player.m_sweatBeforeReplay = player.m_sweat;
-    player.m_sweat = ClampUnit(recorded->m_unk20);
+    player.m_sweat = ClampUnit(recorded->m_heading);
 
     pongCreature_RequestTeleport(this, "pongCreature::ReplayStarting", matrix, true, false, skipInstance);
 }

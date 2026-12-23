@@ -12,6 +12,7 @@
 #include "locomotion_controller.hpp"
 
 #include <cmath>
+#include <cstring>
 
 #include "anim/anim_library.hpp"
 #include "anim/pcr_anim_events.hpp"
@@ -280,9 +281,11 @@ void pongLocomotionController::PredictStop(float maxTime, float* time, float* po
 
     const float* const start = PositionOf(m_creature);
     const float* const velocity = &m_moverVelocity.x;
+    float rest[4];
     for (int i = 0; i < 4; i++) {
-        position[i] = start[i] + velocity[i] * 0.5f * *time;
+        rest[i] = start[i] + velocity[i] * 0.5f * *time;
     }
+    std::memcpy(position, rest, sizeof(rest));
 
     alignas(16) float lower[4];
     alignas(16) float upper[4];

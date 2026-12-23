@@ -7,61 +7,42 @@
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/player/pong_player.hpp"
-#include "platform/host_address.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <cstddef>
 #include <cstring>
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
-extern uint32_t g_pReplayMgr;            // @ 0x8271A2EC  guest address of the game data block
+extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
 extern void*    g_locomotionAnimInstance;  // @ 0x8271A378
 extern float    g_frameTimer[];          // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 
-namespace {
+// ---------------------------------------------------------------------------
+// ClipPlayer
+// ---------------------------------------------------------------------------
 
-/** Attack, decay, hold, release curve. */
-struct SpeedEnvelope {
-    float m_level;        // +0x00  value while holding; negative turns the curve off
-    float m_time;         // +0x04
-    float m_attackRate;   // +0x08
-    float m_decayRate;    // +0x0C
-    float m_holdTime;     // +0x10
-    float m_releaseRate;  // +0x14
-    float m_overshoot;    // +0x18  peak as a multiple of m_level
-
-    float Evaluate() const;
-};
-
-/** Playback speed settings at +0x68CEC of the game data block, in guest layout. */
-struct PlaybackSpeed {
-    float         m_speed;        // +0x00 (0x68CEC)
-    int32_t       m_isScaled;     // +0x04 (0x68CF0)  the settings apply only when this is 1
-    uint8_t       m_pad08[0x0A];  // +0x08
-    uint8_t       m_skipCurve;    // +0x12 (0x68CFE)
-    uint8_t       m_pad13[5];     // +0x13
-    float         m_unk18;        // +0x18 (0x68D04)  extra factor, ignored when negative
-    uint32_t      m_unk1C;        // +0x1C
-    float         m_unk20;        // +0x20 (0x68D0C)  extra factor
-    uint32_t      m_curves;       // +0x24 (0x68D10)  guest address; the count is at +4 there
-    int32_t       m_curveIndex;   // +0x28 (0x68D14)
-    uint8_t       m_pad2C[0x0C];  // +0x2C
-    SpeedEnvelope m_envelope;     // +0x38 (0x68D24)
-};
-static_assert(offsetof(PlaybackSpeed, m_skipCurve) == 0x12, "PlaybackSpeed::m_skipCurve");
-static_assert(offsetof(PlaybackSpeed, m_unk18) == 0x18, "PlaybackSpeed::m_unk18");
-static_assert(offsetof(PlaybackSpeed, m_envelope) == 0x38, "PlaybackSpeed::m_envelope");
-
-constexpr uint32_t kPlaybackSpeedOffset = 0x68CEC;
-
-template <typename T>
-const T* GuestPtr(uint32_t address) {
-    return static_cast<const T*>(HostPointer(address));
+/** ClipPlayer::SampleAndAdvance @ 0x820C2858 | size: 0x54 */
+float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
+    AnimClip_Sample(m_clip, m_clip->m_duration * m_phase, frame, false, true);
+    Advance();
+    return m_phase;
 }
 
-/** Value of the curve now, or 0 when it is off or over. */
-float SpeedEnvelope::Evaluate() const {
+/** ClipPlayer::Advance @ 0x820C28B0 | size: 0xD0 */
+void ClipPlayer::Advance() {
+    const float scale = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdGameData_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
+    const float duration = m_clip->m_duration;
+    const float step = duration > 0.0f ? g_frameTimer[2] / duration : 0.0f;
+
+    m_phase += m_rate * step * scale;
+    if (m_phase >= 1.0f) {
+        m_phase = 0.0f;
+    }
+}
+
+float replaySpeedEnvelope::Evaluate() const {
     if (m_level < 0.0f) {
         return 0.0f;
     }
@@ -83,46 +64,16 @@ float SpeedEnvelope::Evaluate() const {
     return 0.0f;
 }
 
-}  // namespace
-
-// ---------------------------------------------------------------------------
-// ClipPlayer
-// ---------------------------------------------------------------------------
-
-/** ClipPlayer::SampleAndAdvance @ 0x820C2858 | size: 0x54 */
-float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
-    AnimClip_Sample(m_clip, m_clip->m_duration * m_phase, frame, false, true);
-    Advance();
-    return m_phase;
-}
-
-/** ClipPlayer::Advance @ 0x820C28B0 | size: 0xD0 */
-void ClipPlayer::Advance() {
-    const PlaybackSpeed* settings = GuestPtr<PlaybackSpeed>(g_pReplayMgr + kPlaybackSpeedOffset);
-    const float scale = settings->m_isScaled == 1 ? gdGameData_GetPlaybackSpeed(GuestPtr<void>(g_pReplayMgr)) : 1.0f;
-    const float duration = m_clip->m_duration;
-    const float step = duration > 0.0f ? g_frameTimer[2] / duration : 0.0f;
-
-    m_phase += m_rate * step * scale;
-    if (m_phase >= 1.0f) {
-        m_phase = 0.0f;
-    }
-}
-
 /**
  * gdGameData_GetPlaybackSpeed @ 0x821CCBD0 (was util_CBD0) | size: 0x1A4
  *
  * While the curve runs, values up to one half blend from normal speed to
  * m_speed, and larger ones from m_speed down to zero.
  */
-float gdGameData_GetPlaybackSpeed(const void* gameData) {
-    const PlaybackSpeed* settings = (const PlaybackSpeed*)((const uint8_t*)gameData + kPlaybackSpeedOffset);
-
-    float speed = settings->m_speed;
-    const bool hasCurve = !settings->m_skipCurve && settings->m_curves
-        && *GuestPtr<uint16_t>(settings->m_curves + 4) > 0 && settings->m_curveIndex >= 0;
-    if (hasCurve) {
-        const float value = settings->m_envelope.Evaluate();
+float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay) {
+    float speed = replay->m_speed;
+    if (replay->HasSegments() && replay->m_segment >= 0) {
+        const float value = replay->m_envelope.Evaluate();
         if (value == 0.0f) {
             speed = 1.0f;
         } else if (value <= 0.5f) {
@@ -132,10 +83,10 @@ float gdGameData_GetPlaybackSpeed(const void* gameData) {
         }
     }
 
-    if (settings->m_unk18 >= 0.0f) {
-        speed *= settings->m_unk18;
+    if (replay->m_speedFactor >= 0.0f) {
+        speed *= replay->m_speedFactor;
     }
-    return settings->m_unk20 * speed;
+    return replay->m_currentSpeed * speed;
 }
 
 // ---------------------------------------------------------------------------

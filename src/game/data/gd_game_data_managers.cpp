@@ -35,12 +35,13 @@
 
 sysParam g_levelOption("level");                    // @ 0x825CB140
 
+struct pongBallInstance;
 extern ControllerSequenceSet* g_pZoneSequences;     // @ 0x8271A390
 extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
-extern uint32_t g_ballTuning;                       // @ 0x8271A300  guest address of the gdBallFudgeMgr
+extern gdBallFudgeMgr* g_ballTuning;                // @ 0x8271A300
 extern gdMotionRangeMgr* g_pMotionRangeMgr;         // @ 0x8271A30C
 extern pongTableDims* g_pGlobalClock;               // @ 0x8271A304
-extern uint32_t g_gameBallStatePtr;                 // @ 0x8271A2F4  guest address of a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr;       // @ 0x8271A2F4  points to a pointer to the ball
 extern pongLerpCorrection* g_pBallPredictManager;   // @ 0x8271A2F8
 extern ActiveCamera* g_pMatchConfig;                // @ 0x8271A32C
 extern postPointMgr* g_pPostPointMgr;               // @ 0x8271A2FC
@@ -59,13 +60,6 @@ template <typename T>
 void Delete(T*& object) {
     delete object;
     object = nullptr;
-}
-
-/** For the globals that hold a guest address. */
-template <typename T>
-void Delete(uint32_t& address) {
-    delete phGuestPtr<T>(address);
-    address = 0;
 }
 
 }  // namespace
@@ -106,11 +100,11 @@ void gdGameData::CreateManagers() {
     g_pZoneSequences = new ControllerSequenceSet[ControllerSequenceSet::kSetCount];
     g_pInputDataMgr = new ControllerRecords;
     g_pVibMgr = new gdVibMgr;
-    g_ballTuning = AddressOf(new gdBallFudgeMgr);
+    g_ballTuning = new gdBallFudgeMgr;
     Reset();
     g_pMotionRangeMgr = new gdMotionRangeMgr;
     CreateTableDims();
-    g_gameBallStatePtr = AddressOf(new uint32_t(0));
+    g_gameBallStatePtr = new pongBallInstance*(nullptr);
     g_pBallPredictManager = BallPath_Construct(new pongLerpCorrection);
     g_pCharDataMgr = new gdCharDataMgr;
     g_pLevelDataManager = new gdLevelDataManager;
@@ -138,7 +132,7 @@ void gdGameData::CreateManagers() {
         g_pInputDataMgr->m_records[i].m_mapper.m_padIndex = i;
     }
     g_pVibMgr->AddNodeTypes();
-    phGuestPtr<gdBallFudgeMgr>(g_ballTuning)->m_tree.AddNodeType<gdBallFudgeData>("gdBallFudgeData");  // creator @ 0x821D9C20
+    g_ballTuning->m_tree.AddNodeType<gdBallFudgeData>("gdBallFudgeData");  // creator @ 0x821D9C20
     g_pMotionRangeMgr->m_pFirst = nullptr;
     g_pMotionRangeMgr->m_tree.AddNodeType<gdMotionRange>("gdMotionRange");      // creator @ 0x821DA078
     g_pCharDataMgr->AddNodeTypes();
@@ -168,7 +162,7 @@ void gdGameData::LoadLevels() {
 /** gdGameData::Load @ 0x821C85E0 | size: 0x334 (was atSingleton_vfn_3_85E0_1) */
 void gdGameData::Load() {
     g_pVibMgr->Load();
-    phGuestPtr<gdBallFudgeMgr>(g_ballTuning)->Load();
+    g_ballTuning->Load();
     g_pMotionRangeMgr->Load();
     g_pCharDataMgr->Load();
     g_pAssetRootMgr->LoadRoots();
@@ -221,10 +215,10 @@ void gdGameData::DeleteManagers() {
         BallPath_DeletingDestructor(g_pBallPredictManager, 1);
     }
     g_pBallPredictManager = nullptr;
-    Delete<uint32_t>(g_gameBallStatePtr);
+    Delete(g_gameBallStatePtr);
     Delete(g_pGlobalClock);
     Delete(g_pMotionRangeMgr);
-    Delete<gdBallFudgeMgr>(g_ballTuning);
+    Delete(g_ballTuning);
     Delete(g_pVibMgr);
     Delete(g_pInputDataMgr);
     Delete(g_pZoneSequences);           // an array, but it was made without a count

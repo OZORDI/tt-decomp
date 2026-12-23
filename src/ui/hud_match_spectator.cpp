@@ -23,7 +23,7 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern "C" int32_t g_phFrameIndex;          // @ 0x826065DC
 extern void* g_pGameLogic;                  // @ 0x8260639C  logic of the match
@@ -77,7 +77,7 @@ void PlaySelectSound() {
 
 /** Neither a replay nor a scene is shown and nothing is loaded. Expanded inline in the original. */
 bool IsQuiet() {
-    return static_cast<const gdReplayMgr*>(g_pReplayMgr)->m_state != gdReplayMgr::kPlaying
+    return g_pReplayMgr->m_state != gdReplayMgr::kPlaying
            && !g_pCutScenePlayer->m_isPlaying && !pongnet::PongNet::Get()->m_loadingThread.IsActive();
 }
 

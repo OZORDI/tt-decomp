@@ -49,8 +49,8 @@ extern void* g_pBallPredictManager;         // @ 0x8271A2F8
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
 extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
-extern uint32_t g_gameBallStatePtr;         // @ 0x8271A2F4  guest address of a pointer to the ball
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
+extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
@@ -107,7 +107,7 @@ ActiveCamera* GetActiveCamera() {
 }
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 
 /** The number of samples of the ball's path from now on. */
@@ -117,7 +117,7 @@ int32_t GetPredictionCount() {
 
 /** Keeps the place of the ball for the replay. Expanded inline in the original. */
 void RecordBall(gdReplayMgr* replay) {
-    const pongBallInstance* const ball = phGuestPtr<pongBallInstance>(*phGuestPtr<uint32_t>(g_gameBallStatePtr));
+    const pongBallInstance* const ball = *g_gameBallStatePtr;
     rage::phLevelNew* const level =
         rage::phSimulator_Current()->Level();
 
@@ -136,7 +136,7 @@ void RecordBall(gdReplayMgr* replay) {
         point.m_blended = ball->m_position;
         point.m_stepped = {};
     }
-    pongReplay_RecordBallPoint(reinterpret_cast<pongReplayBuffers*>(replay), &point);
+    replay->RecordBallPoint(&point);
 }
 
 /** Expanded inline in the original. */

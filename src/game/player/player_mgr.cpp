@@ -107,7 +107,7 @@ int32_t GetCharacterCount() {
 }
 
 bool IsReplay() {
-    return GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kPlaying;
+    return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
 }
 
 bool HasPauseFlag() {
@@ -517,7 +517,7 @@ void plrPlayerMgr::StartReplay() {
         }
     }
 
-    gdReplayMgr* const replay = GuestPtr<gdReplayMgr>(g_pReplayMgr);
+    gdReplayMgr* const replay = g_pReplayMgr;
     replay->Shutdown();
     if (g_gameLogicType == 1) {
         replay->m_requestedState = gdReplayMgr::kStopped;

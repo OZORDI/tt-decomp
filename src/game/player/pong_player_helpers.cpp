@@ -19,7 +19,7 @@ namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x
 namespace {
 
 void* BallObject() {
-    return ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 }  // namespace

@@ -67,18 +67,3 @@ void* EntryBlocks_Constructor(void* self) {
     }
     return self;
 }
-
-/**
- * @ 0x822CE7C8 | size: 0x8C (was phJoint3Dof_E7C8_2h)
- * Resets matrix `index` of the array at +0x70 (w of the axis rows is left
- * alone) and the four vectors at +0xF0. The class of the object is not known.
- */
-void Object_ResetMatrix70(void* self, uint32_t index) {
-    uint8_t* object = static_cast<uint8_t*>(self);
-    phMat44* matrix = reinterpret_cast<phMat44*>(object + 0x70) + index;
-    matrix->row[0] = {1.0f, 0.0f, 0.0f, matrix->row[0].w};
-    matrix->row[1] = {0.0f, 1.0f, 0.0f, matrix->row[1].w};
-    matrix->row[2] = {0.0f, 0.0f, 1.0f, matrix->row[2].w};
-    matrix->row[3] = phSplat(0.0f);
-    memset(object + 0xF0, 0, 0x40);
-}
