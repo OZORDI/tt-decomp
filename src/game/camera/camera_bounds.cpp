@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/data/gd_game_data.hpp"
 #include "camera_bounds.hpp"
 
 #include <cmath>
@@ -14,17 +15,10 @@
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
 extern "C" void nop_8240E6D0(const char* format, ...);        // debug text, compiled out
 
 namespace {
-
-/** Part of the object at *0x825EAB28. */
-struct MatchHallView {
-    uint8_t  m_unk00[0x28];
-    uint32_t m_hall;                                          // +0x28
-};
 
 struct HallBox {
     cmVec4 m_min;
@@ -157,7 +151,7 @@ cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, 
     const cmVec4* const pRows = camera.m_aRows;
     const cmVec4& position = pRows[3];
 
-    const uint32_t hall = reinterpret_cast<const MatchHallView*>(g_pGameData)->m_hall;
+    const uint32_t hall = static_cast<uint32_t>(g_pGameData->m_level);
     if (hall >= kHallCount) {
         return result;
     }

@@ -101,9 +101,9 @@ void pongAnnouncer::SayMatchIntroduction() {
     snprintf(aCue, sizeof(aCue), "%s:%s_VS_%s", GetBankName(), pName0, pName1);
     Play(aCue);
 
-    const pongAudioMatchView* const pMatch = GetAudioMatch();
+    const gdGameData* const pMatch = GetAudioMatch();
     const int32_t points = GetPointsPerGame(pMatch->m_pointsSetting);
-    if (pMatch->m_isTimed) {
+    if (pMatch->m_bTimedPoints) {
         const int32_t minutes = static_cast<int32_t>(pMatch->m_timeLimit * (1.0f / 60.0f));
         snprintf(aCue, sizeof(aCue), "%s:%dPOINTS_%dMINUTES", GetBankName(), points, minutes);
     } else if (pMatch->m_gamesSetting == 0) {
@@ -174,13 +174,13 @@ void pongAnnouncer::SayBeforeServe(int32_t player, bool sayServer) {
     const MatchScore* pScore = GetAudioScore();
     const ScorePair points(pScore->m_points, player);
     const int32_t otherPlayer = GetOther(player);
-    const int32_t pointsPerGame = GetAudioMatch()->m_pointsPerGame;
+    const int32_t pointsPerGame = GetAudioMatch()->m_pointsToWin;
     bool hasAdvantage = false;
     char aCue[kCueNameSize];
 
     if (pScore->IsGamePoint()) {
         if (!m_hasSaidDeuce) {
-            const bool isMatchPoint = !GetAudioMatch()->m_isTimed && pScore->IsMatchPoint();
+            const bool isMatchPoint = !GetAudioMatch()->m_bTimedPoints && pScore->IsMatchPoint();
             snprintf(aCue, sizeof(aCue), isMatchPoint ? "%s:MATCHPOINT" : "%s:GAMEPOINT", GetBankName());
         } else {
             const int32_t leader = pScore->m_points[0] > pScore->m_points[1] ? 0 : 1;
@@ -304,8 +304,8 @@ bool pongAnnouncer::Play(const char* pCue) {
  */
 bool pongAnnouncer::PlayEntry(rage::audBankEntry* pEntry) {
     if (!m_pControl->IsActive() && !(m_delay > 0.0f)) {
-        const pongAudioMatchView* const pMatch = GetAudioMatch();
-        if (m_pControl->SetEntry(pEntry) && !(pMatch->m_players[0].m_unk00 && pMatch->m_players[1].m_unk00)) {
+        const gdGameData* const pMatch = GetAudioMatch();
+        if (m_pControl->SetEntry(pEntry) && !(pMatch->m_unkAC[0][2].m_isSet && pMatch->m_unkAC[1][2].m_isSet)) {
             m_pControl->Play();
         }
         return true;

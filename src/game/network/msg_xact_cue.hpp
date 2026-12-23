@@ -67,6 +67,7 @@ struct Track {
     void ReleasePendingEvent();                                  // @ 0x8245A650
     bool UsesWaveBank(const WaveBank* bank);                     // @ 0x82459B98
     bool IsBusy();                                          // @ 0x82459D58
+    void ForwardPlayEventSlot44(float value);                    // @ 0x82459C78
     void SetChannelMatrix(ChannelMatrix* matrix);                // @ 0x82459CF8
     void UpdateChannelMatrix(ChannelMatrix* matrix);             // @ 0x82459D10
     void SetChannelMap(ChannelVolumes* map);                     // @ 0x82459D28
@@ -214,6 +215,7 @@ struct Sound {
 
     float GetVolume();                                   // @ 0x82454AC0
     void UpdateVolume();                                 // @ 0x82453DC8
+    void SetUnk74(float value);                          // @ 0x82454048
     void SetChannelMatrix(ChannelMatrix* matrix);        // @ 0x82453E68
     void UpdateChannelMatrix(ChannelMatrix* matrix);     // @ 0x82453EA8
     void SetChannelMap(ChannelVolumes* map);             // @ 0x82453EE8

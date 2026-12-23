@@ -72,7 +72,7 @@ void phBoundCapsule_A080_g(void* moverPtr) {
     if (mover->m_unk74 && mover->m_inputX * mover->m_inputX + mover->m_inputZ * mover->m_inputZ <= kLowSpeedSquared)
         mover->m_unk84 = !(std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f);
 
-    const bool isMirrored = !MatchSlots()->m_side[mover->m_creature->m_playerIndex];
+    const bool isMirrored = !MatchSlots()->m_unk40[mover->m_creature->m_playerIndex];
     mover->m_velocityX = isMirrored ? -mover->m_inputX : mover->m_inputX;
     mover->m_velocityZ = isMirrored ? -mover->m_inputZ : mover->m_inputZ;
 

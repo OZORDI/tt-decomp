@@ -309,7 +309,7 @@ void aiPlayer::PrepareShot() {
     const bool isServe = (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe) != 0;
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isKicked = shot->m_kickPitchOffset > 5;
-    const bool hasColumn = MatchSlots()->TrackedColumns(slot)[2].m_value != 0;
+    const bool hasColumn = MatchSlots()->m_unkAC[slot][2].m_isSet != 0;
     const bool avoidsShortShot = Happens(m_unk4B8 * (hasColumn ? 1.25f : 1.0f));
     const bool countersNegativeX = Happens(m_unk4B4 * (hasColumn ? 0.75f : 1.0f));
     const bool wantsCharge = NextRandomFraction() < data->GetCharging();

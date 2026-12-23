@@ -170,8 +170,7 @@ int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point) {
     const fragTypeChildLayout* child = type->m_pUnkChild != 0
                                            ? phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild)
                                            : GetChild(type, GetGroup(type, 0)->m_firstChild);
-    const phBoundLayout* bound =
-        phGuestPtr<const phBoundLayout>(phGuestPtr<const fragDrawableLayout>(child->m_pDrawable)->m_pBound);
+    const phBoundLayout* bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
     const phVec4 offset = *point - bound->m_boxMin;
     const phVec4 size = bound->m_boxMax - bound->m_boxMin;
     const float x = offset.x / size.x;
@@ -250,9 +249,8 @@ static float DamageChild(const fragInstLayout* inst, fragCacheEntry* entry, cons
     float least = 0.0f;
     if (child->m_pDamagedDrawable != 0) {
         if (healths[index] > 0.0f && loss > healths[index]) {
-            const uint32_t bound = phGuestPtr<const fragDrawableLayout>(child->m_pDamagedDrawable)->m_pBound;
             phBoundComposite_SetBound(phGuestPtr<phBoundCompositeLayout>(entry->m_pBound), index,
-                                      phGuestPtr<phBoundLayout>(bound));
+                                      phGuestPtr<const fragDrawable>(child->m_pDamagedDrawable)->m_pBound);
             UpdateMass(entry, type);
         }
         least = kBrokenHealth;
@@ -387,7 +385,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     }
 
     memset(outBreak->m_groupForces, 0, groupCount * 2 * sizeof(float));  // only the first half is used
-    const bool canBreak = FieldAt<uint8_t>(g_creatureManager, 0x308) == 0;
+    const bool canBreak = !Manager()->m_bNothingBreaks;
     const void* composite = rage_DynamicCast(GetBound(this), 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     const int partCount = phBoundComposite_CountParts(composite);
     float total = 0.0f;

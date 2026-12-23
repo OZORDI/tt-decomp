@@ -78,6 +78,7 @@ private:
 class rmcDrawableBase {
 public:
     rmcDrawableBase() : m_pShaders(nullptr) {}
+    explicit rmcDrawableBase(grmShaderGroup* pShaders) : m_pShaders(pShaders) {}
     explicit rmcDrawableBase(const grcResourceMap& map);
     virtual ~rmcDrawableBase();                                                                 // [0]
     virtual void Delete() { delete this; }                                                      // [1] @ 0x8225B880
@@ -110,6 +111,8 @@ public:
     rmcDrawable();                                     // @ 0x8225B8A0
     /** For an object in a resource file. @ 0x8225CAC0 */
     explicit rmcDrawable(const grcResourceMap& map);
+    /** The same with the shaders of another object. Only in 0x82125490. */
+    rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders);
     ~rmcDrawable() override;                                                                    // [0] @ 0x8225B9B8
 
     bool Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) override;  // [2] @ 0x8225BD28
@@ -164,4 +167,7 @@ public:
     const rage::cmMatrix34* m_pPreviousBoneMatrices;           // +0xB8
     bool                    m_bMemExport;                      // +0xBC
     bool                    m_unkBD[3];                        // +0xBD
+
+private:
+    void PlaceParts();
 };

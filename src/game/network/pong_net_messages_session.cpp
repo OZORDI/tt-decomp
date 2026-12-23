@@ -17,7 +17,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 }
 
-using pongnet::Field;
 using pongnet::PongNet;
 
 namespace {
@@ -131,7 +130,7 @@ void AcceptSpectatorMessage::SetFromMatch() {
     Gamer* localGamer = pongnet::GetLocalGamer();
     m_tournamentMatch = pongnet::GetGamerValue(localGamer, pongnet::kTournamentMatch);
 
-    if (pongnet::GetNetworkCoordinator() == nullptr) {
+    if (pongnet::GetGameLogic() == nullptr) {
         return;
     }
     if (pongnet::GetNetworkMode() == kSinglesMatch) {

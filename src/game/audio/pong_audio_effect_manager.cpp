@@ -178,7 +178,7 @@ void pongAudioEffectManager::StopDeepRally(int32_t player, int32_t reason) {
     if (reason != 2) {
         return;
     }
-    if (GetAudioMatch()->m_players[player == 0 ? 1 : 0].m_unk00) {
+    if (GetAudioMatch()->m_unkAC[player == 0 ? 1 : 0][2].m_isSet) {
         pongAudioManager* const pManager = static_cast<pongAudioManager*>(g_pAudioManager);
         pManager->Play2dSound("HUD:DEEPRALLY_EXIT", pManager->m_pRallyEffectsGroup, 4, 1.0f, 0.0f);
         m_deepRallyTones[player == 0 ? 0 : 1].Stop();

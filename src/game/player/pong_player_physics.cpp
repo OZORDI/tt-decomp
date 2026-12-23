@@ -142,8 +142,7 @@ void pongPlayer_B208_g(void* physicsBound, const vec3* movement, bool clampToCou
  */
 void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement) {
     const int32_t playerIndex = FieldAt<int32_t>(physicsBound, 0x44);
-    const vec3* rows = static_cast<const vec3*>(
-        static_cast<const void*>(MatchSlots()->m_pTransform[playerIndex]));
+    const vec3* rows = reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(playerIndex));
 
     const auto rotate = [movement](float x, float y, float z) {
         return FusedAdd(y, movement->y, FusedAdd(z, movement->z, x * movement->x));
@@ -168,12 +167,12 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
 
-    const pongMatchSlots* slots = MatchSlots();
-    const bool  mirrored = slots->m_side[playerIndex] != 0;
+    const gdGameData* slots = MatchSlots();
+    const bool  mirrored = slots->m_unk40[playerIndex] != 0;
     const vec3& nearEdge = mirrored ? lower : upper;
     const vec3& farEdge  = mirrored ? upper : lower;
 
-    const vec3& position = FieldAt<vec3>(slots->m_pTransform[playerIndex], 0x30);
+    const vec3& position = FieldAt<vec3>(slots->GetPlayerMatrix(playerIndex), 0x30);
     const float depth = (position.z - nearEdge.z) / (farEdge.z - nearEdge.z);
     const float width = position.x / farEdge.x;
     *outB = ClampToRange(depth, 0.0f, 1.0f);

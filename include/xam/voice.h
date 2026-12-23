@@ -19,6 +19,8 @@ typedef void* XVOICE_HANDLE;
 /** Fails with "device not connected". @ 0x8258681C */
 int32_t XamVoiceCreate(uint32_t dwUserIndex, uint32_t dwFlags, XVOICE_HANDLE* pVoiceHandle);
 void XamVoiceClose(XVOICE_HANDLE hVoice);                         /* @ 0x825867EC */
+/** Fails with "device not connected". @ 0x8258680C */
+int32_t XamVoiceSubmitPacket(XVOICE_HANDLE hVoice, uint32_t dwCount, void* pPackets);
 
 /** Waits for a request, or cancels it. None can be pending here. @ 0x825867FC */
 uint32_t XMsgCancelIORequest(void* overlapped, uint32_t bWait);

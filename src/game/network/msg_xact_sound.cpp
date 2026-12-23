@@ -231,6 +231,20 @@ Result Sound::Play() {
 }
 
 /**
+ * Sound::SetUnk74 @ 0x82454048 (was phBoundCapsule_4048_fw) | size: 0x74
+ * Only sounds with bit 4 of the data set take the value. It is at least 0.
+ */
+void Sound::SetUnk74(float value) {
+    if ((m_pData->m_flags & 0x10) == 0) {
+        return;
+    }
+    m_unk74 = value >= 0.0f ? value : 0.0f;
+    for (ListNode* link = m_tracks.m_pNext; link != &m_tracks; link = link->m_pNext) {
+        TrackFromLink(link)->ForwardPlayEventSlot44(m_unk74);
+    }
+}
+
+/**
  * Sound::Pause @ 0x82453C88 | size: 0xE8
  * Resuming moves the scheduled events by the time spent paused.
  */
@@ -990,6 +1004,13 @@ bool Track::IsBusy() {
     return m_pWave != nullptr && m_pWave->IsBusy();
 }
 
+/** Track::ForwardPlayEventSlot44 @ 0x82459C78 (was phBoundCapsule_9C78_2hr) | size: 0x14 */
+void Track::ForwardPlayEventSlot44(float value) {
+    if (m_pWave != nullptr) {
+        m_pWave->ForwardPlayEventSlot44(value);
+    }
+}
+
 /** Track::SetChannelMatrix @ 0x82459CF8 | size: 0x18 */
 void Track::SetChannelMatrix(ChannelMatrix* matrix) {
     if (m_pWave != nullptr) {
@@ -1068,11 +1089,11 @@ void Wave::SetVolume(float volume) {
 
 /**
  * Wave::ForwardPlayEventSlot44 @ 0x82458DA0 | size: 0x20
- * The argument is passed on untouched. What it means was not established.
+ * What the value means was not established; see Sound::SetUnk74.
  */
-void Wave::ForwardPlayEventSlot44(uint32_t argument) {
+void Wave::ForwardPlayEventSlot44(float value) {
     if (m_pPlayEvent != nullptr) {
-        CallSlot(m_pPlayEvent, kPlayEventSlot44, argument);
+        CallSlot(m_pPlayEvent, kPlayEventSlot44, value);
     }
 }
 

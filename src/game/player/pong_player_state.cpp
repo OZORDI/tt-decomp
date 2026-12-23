@@ -155,7 +155,7 @@ vec3 pongPlayer::GetSwingTargetVector() const {
 
         const void* character = plrPlayerMgr_GetCharData(g_pGameData, playerIndex);
         const uint8_t handedness = FieldAt<uint8_t>(ReadGuestPtr<void>(character, 0x2C), 0x104);
-        if (handedness != MatchSlots()->m_side[playerIndex]) {
+        if (handedness != MatchSlots()->m_unk40[playerIndex]) {
             target.x    = g_hitVectorFlip.x - target.x;
             target.y    = g_hitVectorFlip.y - target.y;
             target.z    = g_hitVectorFlip.z - target.z;
