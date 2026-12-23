@@ -8,6 +8,7 @@
 #include "hud_front_end.hpp"
 
 #include <cstdio>
+#include <cstring>
 
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
@@ -83,6 +84,7 @@ hudFrontEnd::hudFrontEnd() {
         m_controllers[player] = player;
         m_positions[player][0] = m_positions[player][1] = m_positions[player][2] = m_positions[player][3] = 0.0f;
     }
+    memset(m_fades, 0, sizeof(m_fades));
 }
 
 /** hudFrontEnd::~hudFrontEnd @ 0x823233C8 | size: 0x7C. The movie info is not freed. */
