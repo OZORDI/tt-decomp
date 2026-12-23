@@ -459,4 +459,3 @@ struct pongBallInstance {
 static_assert(offsetof(pongBallInstance, m_lastMatrix) == 0x60, "pongBallInstance layout");
 static_assert(sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");
 static_assert(offsetof(pongBallInstance, m_tableHitFrame) == 0xC0, "pongBallInstance layout");
-

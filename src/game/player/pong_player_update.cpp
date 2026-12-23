@@ -11,6 +11,7 @@
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
+#include "game/creature/pong_creature.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/fx_body_springs.hpp"
@@ -45,7 +46,6 @@ extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 // Not decompiled.
-extern void game_5E68(void* creature);                             // @ 0x820C5E68
 extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
 extern void* pongPlayer_25C8_g(pongPlayer* player);                // @ 0x821925C8
 extern bool game_4CB0(pongPlayer* player, float* outTime);         // @ 0x82194CB0  match time of the hit
@@ -154,7 +154,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     }
     if (player->m_unk18B9)
         pongPlayer_StartSwing(player);
-    game_5E68(player->m_pOpponent);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->UpdateMesh();
     pongPlayer_SendMovement(player);
     pongPlayer_UpdateAttachments(player);
     pongPlayer_UpdateFootSounds(player);

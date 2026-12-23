@@ -22,6 +22,7 @@ class pongDrawable;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
+struct ClothSimulation;
 
 namespace rage {
 class crIKBodyHumanoid;
@@ -106,7 +107,9 @@ struct pongCreature {
     uint8_t               m_padC6[2];        // +0x0C6
     int32_t               m_unkC8;           // +0x0C8  2 or 3 while the mover may be bound to a place
     int32_t               m_playerIndex;     // +0x0CC
-    uint8_t               m_padD0[8];        // +0x0D0
+    uint8_t               m_padD0[4];        // +0x0D0
+    uint8_t               m_unkD4;           // +0x0D4  the creature is drawn
+    uint8_t               m_padD5[3];        // +0x0D5
     float               (*m_skinMatrices[3])[16];  // +0x0D8  one buffer per frame in flight
     uint8_t               m_unkE4;           // +0x0E4
     uint8_t               m_hasPendingTeleport;  // +0x0E5
@@ -123,7 +126,7 @@ struct pongCreature {
     uint8_t               m_pad104[0x0C];    // +0x104
     PendingTeleport       m_pendingTeleport;  // +0x110
     uint8_t               m_pad154[0x0C];    // +0x154
-    void*                 m_unk160;          // +0x160
+    void**                m_unk160;          // +0x160  the first one is the ball
     uint16_t              m_unk164;          // +0x164
     uint16_t              m_unk166;          // +0x166  capacity of m_unk160
 
@@ -140,6 +143,12 @@ struct pongCreature {
     void FinishUpdate();                          // update slot 7 @ 0x820C5D18
 
     void UpdatePose();                            // @ 0x820C69A0
+    /** Skins the models if the option "cpuskin" asks for it, and sets the blend shapes. @ 0x820C5E68 */
+    void UpdateMesh();
+    /** Fills the depth buffer before the creature is drawn. @ 0x820C6180 */
+    void DrawDepth() const;
+    /** Lets the cloths collide with the ball. @ 0x820C58B8 */
+    void AddBallToCloth(ClothSimulation* simulation, int unused);
     /** Puts the creature where a replay begins. @ 0x820C5780 */
     void ReplayStarting(bool skipInstance);
     /** Plays the clip of g_creatureAnimationRequests. @ 0x820C7530 */

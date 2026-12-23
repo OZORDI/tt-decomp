@@ -325,6 +325,7 @@ set(SOURCES
     src/game/camera/gd_pattern_set.cpp
     src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp
+    src/game/creature/pong_creature_mesh.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
     src/game/creature/creature_resource.cpp
