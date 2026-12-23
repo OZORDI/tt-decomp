@@ -16,13 +16,6 @@ extern "C" void XMemFree(void* memory, uint32_t attributes);  // @ 0x820C02D0
 
 // ── The object with the vtable 0x82008A48 and its parts ─────────────────────
 
-/** [vtable @ 0x82008DF0] */
-struct CCalPart38 : CCalObject {
-    ~CCalPart38() override;  // [0] base part @ 0x824887F8
-
-    uint32_t m_unk2C[6];     // +0x2C
-};
-
 /** [vtable @ 0x82008348] */
 struct CCalPart7C : CCalPart38 {
     ~CCalPart7C() override;  // [0] base part @ 0x82483430

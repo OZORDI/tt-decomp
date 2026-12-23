@@ -10,6 +10,7 @@
 
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
+#include "game/misc/cal_object.hpp"
 
 #include <string.h>
 
@@ -52,10 +53,15 @@ void ReleaseReference(void* object) {
     VirtualSlot<ObjectMethod>(object, 2)(object);
 }
 
-/** @ 0x824832E8 (was ph_ctor_32E8) | size: 0x10. Destructor of the part at +0x7C; its base is a CCalObject. */
+/** The part at +0x38 and the base of the part at +0x7C. */
+void DestroyPart38(void* part) {
+    static_cast<CCalPart38*>(part)->CCalPart38::~CCalPart38();
+}
+
+/** @ 0x824832E8 (was ph_ctor_32E8) | size: 0x10. Destructor of the part at +0x7C. */
 void DestroyPart7C(void* part) {
     FieldAt<uint32_t>(part, 0) = 0x82008308;
-    static_cast<rage::phInst*>(part)->InitVtableAndCleanup();
+    DestroyPart38(part);
 }
 
 /** @ 0x82483348 (was set_3348) | size: 0x8 */
@@ -96,7 +102,7 @@ phObject* phObject::ScalarDestructor(uint32_t flags) {
     Shutdown();
     phObject_DestructorThunk(SubObject(this, 0xC8));
     DestroyPart7C(SubObject(this, 0x7C));
-    static_cast<rage::phInst*>(SubObject(this, 0x38))->InitVtableAndCleanup();
+    DestroyPart38(SubObject(this, 0x38));
     FieldAt<uint32_t>(this, 0x0C) = 0;    // ~CCalObject @ 0x824885C8
     if (flags & 1) {
         XMemFree(this, kReaderAllocationTag);

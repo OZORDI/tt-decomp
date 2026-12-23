@@ -291,15 +291,6 @@ void phInst::ClearSubStatePtr() {
 }
 
 /**
- * phInst::InitVtableAndCleanup @ 0x824887F8 | size: 0x10
- * Destructor body: restores the class vtable and clears the reference count.
- */
-void phInst::InitVtableAndCleanup() {
-    FieldAt<uint32_t>(this, 0x00) = 0x82008DF0;
-    FieldAt<uint32_t>(this, 0x0C) = 0;
-}
-
-/**
  * phInst::InitWithParam @ 0x82461508 | size: 0x38
  * Constructor: one reference, the word at +4 of `param`, and two vtables.
  */

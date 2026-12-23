@@ -234,7 +234,6 @@ struct phInst {
     int SetIndexedFlag();
     int ClearIndexedFlag();
     void ClearSubStatePtr();
-    void InitVtableAndCleanup();
     void InitWithParam(void* param);
 
     void Release();
