@@ -25,8 +25,6 @@
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
 
-extern "C" uint8_t g_logicNetworkClientTypeDescriptor[];  // type descriptor of LogicNetworkClient
-extern "C" uint8_t g_spectatorNetworkClientTypeDescriptor[];  // type descriptor of SpectatorNetworkClient
 extern void* g_pMatchData;                  // @ 0x825EAB2C  the MatchScore
 extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern "C" float g_cm_unwarpedFrameTime;    // @ 0x825CAF0C
@@ -103,8 +101,7 @@ template <uint32_t kSize> void CopyCharacterName(int character, char (&name)[kSi
 
 /** The client of somebody who watches. Null when he plays. */
 inline SpectatorNetworkClient* GetSpectatorClient() {
-    return static_cast<SpectatorNetworkClient*>(
-        rage_DynamicCast(pongnet::PongNet::Get()->GetClient(), 0, g_logicNetworkClientTypeDescriptor, g_spectatorNetworkClientTypeDescriptor, 0));
+    return dynamic_cast<SpectatorNetworkClient*>(pongnet::PongNet::Get()->GetClient());
 }
 
 /** Name of somebody in the list of players, also if he has left. Null for others. */
