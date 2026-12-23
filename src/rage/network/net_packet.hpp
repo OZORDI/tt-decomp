@@ -38,6 +38,19 @@ struct netPacket {
         kCompressed   = 0x04,
     };
 
+    netPacket() { Clear(); }
+    netPacket(uint16_t protocolId, bool isCompressible) : netPacket() {
+        m_protocolId = protocolId;
+        m_flags = isCompressible ? kCompressible : 0;
+    }
+
+    /** Drops the messages. Inlined in the original, like the constructors. */
+    void Clear() {
+        m_acknowledged = 0;
+        m_dataSize = 0;
+        m_messageCount = 0;
+        m_flags &= kCompressible;
+    }
     int GetSize() const { return kHeaderSize + m_dataSize; }
     bool IsCompressed() const { return (m_flags & kCompressed) != 0; }
 
@@ -63,9 +76,9 @@ struct netPacket {
 
     netLittleEndian16 m_acknowledged;   // +0x00  last reliable message that the sender has got
     netLittleEndian16 m_dataSize;       // +0x02
-    netLittleEndian16 m_protocolId;     // +0x04
+    netLittleEndian16 m_protocolId = {};   // +0x04
     uint8_t m_messageCount;             // +0x06
-    uint8_t m_flags;                    // +0x07
+    uint8_t m_flags = 0;                // +0x07
     uint8_t m_data[kMaxDataSize];       // +0x08
 };
 static_assert(sizeof(netPacket) == netPacket::kMaxSize);

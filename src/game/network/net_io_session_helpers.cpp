@@ -30,20 +30,6 @@ int32_t PeekSigned(netBitBuffer& buffer, int32_t position, int32_t bitCount) {
     return value;
 }
 
-// List head that hands out network packets.
-struct PacketPool {
-    uint8_t  m_unk00[6];
-    uint16_t m_freeCount;   // +0x06
-    uint8_t  m_unk08[4];
-    uint32_t m_pFirstFree;  // +0x0C
-};
-
-struct Packet {
-    uint32_t     m_pNextFree;   // +0x00
-    uint8_t      m_unk04[0x18];
-    netBitBuffer m_buffer;      // +0x1C
-};
-
 }  // namespace
 
 /**
@@ -62,31 +48,6 @@ uint32_t HashStringUppercase(const char* text) {
         }
     }
     return hash;
-}
-
-/**
- * PacketPool_Release @ 0x82416F20 | size: 0x60
- * Drops the packet's data and puts it back at the front of the free list.
- * `poolPointer` holds the guest address of the pool. The original compares the
- * packet with null as well, but only after it has used it.
- */
-void PacketPool_Release(const uint32_t* poolPointer, void* packetMemory) {
-    auto* packet = static_cast<Packet*>(packetMemory);
-    packet->m_buffer.Clear();
-    auto* pool = reinterpret_cast<PacketPool*>(static_cast<uintptr_t>(*poolPointer));
-    packet->m_pNextFree = pool->m_pFirstFree;
-    pool->m_pFirstFree = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(packet));
-    ++pool->m_freeCount;
-}
-
-/**
- * IsStateOneOrTwo @ 0x824172D8 | size: 0x50
- * Tests the state at +0xC0 of a session object. What the two values stand for
- * was not established.
- */
-bool IsStateOneOrTwo(const void* session) {
-    const auto state = *reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(session) + 0xC0);
-    return state == 1 || state == 2;
 }
 
 /**

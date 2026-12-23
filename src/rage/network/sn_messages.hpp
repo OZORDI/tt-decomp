@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/network/net_io_bit_buffer.hpp"
+#include "rage/network/net_message.hpp"
 #include "rage/network/net_message_type.hpp"
 #include "rage/network/rl_session.hpp"
 #include "rage/network/rl_session_finder.hpp"
@@ -33,24 +34,13 @@ extern netMessageType g_snNetMsgSyslinkReplyType;          // @ 0x825D1C00
 extern netMessageType g_snNetMsgArbRegisterRequestType;    // @ 0x825D1C0C
 extern netMessageType g_snNetMsgArbRegisterReplyType;      // @ 0x825D1C18
 
-/** A buffer with the header of a message. The name is ours. */
-class snMessage : public netBitBuffer {
+/** A message of the sessions. The name is ours. */
+class snMessage : public netMessage {
 public:
-    explicit snMessage(const netMessageType& type) {
-        InitForMessage();
-        SetHeaderValue14(static_cast<uint16_t>(type.m_id));
-    }
+    using netMessage::netMessage;
     /** For the many messages that say something about a session. */
-    snMessage(const netMessageType& type, uint64_t nonce) : snMessage(type) { AppendU64(nonce); }
-    snMessage(const snMessage&) = delete;
-    snMessage& operator=(const snMessage&) = delete;
-    ~snMessage() { Clear(); }
+    snMessage(const netMessageType& type, uint64_t nonce) : netMessage(type) { AppendU64(nonce); }
 };
-
-inline bool IsMessage(uint32_t id, const netMessageType& type) { return id == static_cast<uint32_t>(type.m_id); }
-inline bool IsMessage(netBitBuffer& message, const netMessageType& type) {
-    return IsMessage(message.GetHeaderValue14(), type);
-}
 
 /** What the host tells a guest about the session, size 0x130 */
 struct snConfigReply {

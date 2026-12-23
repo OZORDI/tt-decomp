@@ -60,8 +60,10 @@ public:
         ++m_count;
     }
 
-    void Remove(Element* element) {
+    /** Returns the element that came after it. */
+    Element* Remove(Element* element) {   // @ 0x82418868 for messages
         ListLinks<Element>& links = element->*Link;
+        Element* const next = links.m_pNext;
         if (links.m_pPrevious != nullptr) {
             (links.m_pPrevious->*Link).m_pNext = links.m_pNext;
         } else {
@@ -74,6 +76,7 @@ public:
         }
         links = {};
         --m_count;
+        return next;
     }
 
 private:

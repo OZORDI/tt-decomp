@@ -201,6 +201,7 @@ set(SOURCES
     src/rage/network/sn_session.cpp
     src/rage/network/sn_session_finder.cpp
     src/rage/network/net_compression.cpp
+    src/rage/network/net_channel.cpp
     src/rage/network/net_connection_manager.cpp
     src/rage/network/net_hardware.cpp
     src/rage/network/net_packet.cpp

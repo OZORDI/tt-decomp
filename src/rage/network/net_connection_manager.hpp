@@ -12,6 +12,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "rage/intrusive_map.hpp"
 #include "rage/network/net_address.hpp"
+#include "rage/network/net_channel.hpp"
 #include "rage/network/net_hardware.hpp"
 #include "rage/safe_list.hpp"
 
@@ -53,27 +54,6 @@ public:
 private:
     void* m_object = nullptr;        // +0x04
     Function m_function = nullptr;   // +0x08
-};
-
-/** State and queues of a connection. The name is ours. Size 0xD0 */
-class netChannel {
-public:
-    enum State : int32_t { kClosed = 0, kOpening = 1, kOpen = 2, kClosing = 3 };
-    /** The queues that ChangeAddress() changes. */
-    enum Queues : uint32_t { kReliableQueue = 0x01, kUnreliableQueue = 0x02, kAllQueues = 0x03 };
-
-    bool IsClosed() const { return m_state == kClosed; }
-    /** Is open or is being opened. @ 0x824172D8 */
-    bool CanSend() const;
-    /** Also changes the messages that are waiting in queues. True. @ 0x824171C0 */
-    bool ChangeAddress(const netAddress& address, uint32_t queues);
-
-    uint8_t    m_unk00[0x50];
-    int32_t    m_id;           // +0x50
-    netAddress m_address;      // +0x54
-    uint8_t    m_unk5C[0x64];
-    int32_t    m_state;        // +0xC0  State
-    uint8_t    m_unkC4[0x0C];
 };
 
 /** Element of the array of connections, size 0xF8 */

@@ -259,7 +259,7 @@ void snConnectionManager::UpdateAddress(const rlPeerAddress& address, uint32_t q
     netConnection* element = GetUsedConnection(connection->GetId());
     if (element != nullptr && element->m_channel.ChangeAddress(target, queues)) {
         m_connectionsByAddress.Remove(element);
-        m_connectionsByAddress.m_map.Insert(element->m_channel.m_address, element);
+        m_connectionsByAddress.m_map.Insert(element->m_channel.GetAddress(), element);
     }
 }
 
