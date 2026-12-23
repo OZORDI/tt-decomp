@@ -34,7 +34,6 @@ extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
 extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
 extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
 extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
-extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
 extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970

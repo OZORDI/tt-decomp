@@ -186,9 +186,9 @@ pcrFaceAnimBlender::~pcrFaceAnimBlender() {
     rage_free(m_unkBC);
     rage_free(m_unkC0);
     rage_free(m_unkC4);
-    DeleteObject(m_frame);
-    DeleteObject(m_clipFrame);
-    DeleteObject(m_idleFrame);
+    delete m_frame;
+    delete m_clipFrame;
+    delete m_idleFrame;
     delete m_faceFilter;
     delete m_blinkFilter;
 }

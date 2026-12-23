@@ -8,6 +8,7 @@
 #include "anim_library.hpp"
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -19,7 +20,6 @@
 using namespace pongGuest;
 
 extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
-extern void*  g_pGameLogic;                  // @ 0x8260639C  network coordinator
 
 extern "C" void* atFreeList_Alloc(void* array, int growBy);  // @ 0x822665C0  new entry of an AnimArray
 extern "C" void rage_free(void* pointer);                    // @ 0x820C00C0
@@ -646,7 +646,7 @@ const char* pcrSwingMissData::GetTypeName() const {
  */
 bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int32_t playerIndex) {
     bool allowed = pcrActivationCategory_IsActive(playerIndex, m_activationCategory);
-    if (!CallVirtual<bool>(g_pGameLogic, 21))
+    if (!static_cast<const gmLogic*>(g_pGameLogic)->vfn_21())
         allowed = false;
     if (!allowed || IsStartBlocked(creatureMatrix))
         return false;
@@ -793,7 +793,7 @@ const char* pcrSwingAbortSet::GetTypeName() const {
 
 /** pcrSwingAbortSet::TryPlan @ 0x820E8FE8 | size: 0xE0 (was pongLerpQueue_8FE8) */
 bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) const {
-    if (!CallVirtual<bool>(g_pGameLogic, 22))
+    if (!static_cast<const gmLogic*>(g_pGameLogic)->vfn_22())
         return false;
 
     int32_t zone = 6;
