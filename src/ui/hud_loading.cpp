@@ -23,6 +23,7 @@
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/screen_transition.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
@@ -41,14 +42,8 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 
-/** Members of the render state object at 0x826063C8. */
-struct RenderStateView {
-    void* m_unk00[3];                   // +0x00
-    pongGammaControl* m_pGammaControl;  // +0x0C
-};
 extern void* g_phShadowState;                   // @ 0x826063C8
 
-/** The member of pongPostEffects with the picture that is drawn so far. */
 namespace {
 
 const int kMessageLocalPlayerReady = 0x817;
@@ -432,7 +427,7 @@ void hudLoadingScreen::UpdateThread() {
 void hudLoadingScreen::DrawThread() {
     pongShell::NextFrame();
     grcDevice_BeginFrame();
-    static_cast<RenderStateView*>(g_phShadowState)->m_pGammaControl->Update();
+    static_cast<pongGraphicsManager*>(g_phShadowState)->m_pGammaControl->Update();
     grcClear(true, kBlack, true, 1.0f, 0);
     if (m_bDrawPortraits) {
         DrawPortraits();
