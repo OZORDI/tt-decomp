@@ -83,6 +83,8 @@ public:
 
     /** Returns when the other machine has loaded, too. @ 0x82391888 */
     void WaitForLoading();
+    /** Gives all connections the policies that hold until a match starts. The name is ours. @ 0x82391C30 */
+    void ApplyInitialPolicies();
     /** Settings that a connection needs in the present part of the game. @ 0x82391AE8 */
     void SetConnectionPolicies(int connection, bool isSpectator);
 
