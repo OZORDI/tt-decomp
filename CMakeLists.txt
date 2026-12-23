@@ -514,6 +514,8 @@ set(SOURCES
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
     src/game/pong_frontend_dialogs.cpp
+    src/game/pong_frontend_live.cpp
+    src/game/pong_frontend_live_search.cpp
     src/game/pong_stats_context.cpp
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp

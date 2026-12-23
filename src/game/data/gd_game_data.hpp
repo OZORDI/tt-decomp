@@ -66,7 +66,7 @@ public:
     int32_t m_gameType;             // +0x08
     bool m_bTimedPoints;            // +0x0C
     bool m_bCanResume;              // +0x0D  a match is running
-    int32_t m_unk10;                // +0x10
+    float m_pointTime;              // +0x10  seconds, with m_bTimedPoints
     int32_t m_trainingType;         // +0x14  0 = no training
     uint8_t m_unk18[3];             // +0x18
     bool m_bQuitRequested;          // +0x1B
@@ -86,7 +86,8 @@ public:
     const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     PlayerSetup m_wishes[kMaxPlayers];          // +0x64  before the locks and the other player were looked at
-    uint8_t m_unk7C[0x18];          // +0x7C
+    bool m_unk7C;                   // +0x7C  set: online the characters stay as they are
+    uint8_t m_unk7D[0x17];          // +0x7D
     float m_matchTime;              // +0x94
     float m_tournamentTime;         // +0x98
     uint8_t m_unk9C[0x10];          // +0x9C
@@ -105,14 +106,20 @@ public:
     int32_t m_gamesToWin;           // +0x13C  a match
     int32_t m_pointsPerServe;       // +0x140
     int32_t m_unk144;               // +0x144  2
-    int32_t m_unk148;               // +0x148
+    int32_t m_unk148;               // +0x148  part of the version of the network code
     bool m_unk14C;                  // +0x14C  the three members that IsOnlineMatch reads
-    bool m_unk14D;                  // +0x14D
-    bool m_unk14E;                  // +0x14E
+    bool m_unk14D;                  // +0x14D  this console has made the session
+    bool m_unk14E;                  // +0x14E  Xbox Live has been chosen
     bool m_unk14F;                  // +0x14F
-    bool m_unk150;                  // +0x150
-    int32_t m_unk154;               // +0x154
+    bool m_unk150;                  // +0x150  others may watch
+    int32_t m_unk154;               // +0x154  system link: 1 for the host, 2 for the other, 0 without
     bool m_unk158;                  // +0x158  set when the front end has kept the picture behind the menu
 };
+
+/** What the numbers of the settings stand for. */
+extern const int32_t g_pointsToWin[4];      // @ 0x8202D068
+extern const int32_t g_gamesToWin[3];       // @ 0x8202D078
+extern const int32_t g_maxGames[3];         // @ 0x8202D084
+extern const int32_t g_pointsPerServe[2];   // @ 0x8202D090
 
 extern gdGameData* g_pGameData;             // @ 0x825EAB28

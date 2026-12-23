@@ -7,6 +7,7 @@
  */
 
 #include "game/pong_frontend.hpp"
+#include "game/pong_frontend_live.hpp"
 
 #include <cstring>
 
@@ -64,6 +65,12 @@ extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t rep
 // Command line option "noplayerdraw": { name, value, ... }.
 extern const char* g_optionNoPlayerDraw[4];         // @ 0x825C9F28
 
+// Settings of a match, by the position in the options.
+const int32_t g_pointsToWin[4] = { 5, 7, 11, 21 };  // @ 0x8202D068
+const int32_t g_gamesToWin[3] = { 1, 2, 3 };        // @ 0x8202D078
+const int32_t g_maxGames[3] = { 1, 3, 5 };          // @ 0x8202D084
+const int32_t g_pointsPerServe[2] = { 2, 5 };       // @ 0x8202D090
+
 namespace {
 
 constexpr uint32_t TYPE_FRONTEND = 0x825C2BBC;      // see xmlDataNode::IsType
@@ -74,11 +81,6 @@ const int kSkippedFrames = 2;
 constexpr int kPageComplete = 4;                    // STATE_ACTION of the movie, a conclusion from the use
 constexpr int kTargetData = 0x80;
 constexpr int kTargetGame = 0x40;
-
-// Settings of a match, by the position in the options.
-const int32_t g_pointsToWin[4] = { 5, 7, 11, 21 };  // @ 0x8202D068
-const int32_t g_gamesToWin[3] = { 1, 2, 3 };        // @ 0x8202D078
-const int32_t g_pointsPerServe[2] = { 2, 5 };       // @ 0x8202D090
 
 /** Message targets for one player and the game. */
 int PlayerTargets(int slot) {
