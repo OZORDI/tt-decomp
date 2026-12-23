@@ -56,7 +56,6 @@ namespace rage {
 uint32_t ComputeHash(const char* text);  // @ 0x8223A818
 }
 
-extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes an array from new[]
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
@@ -129,12 +128,7 @@ void pongCreature::Destruct() {
     DeleteAndClear(m_hairData);
     DeleteAndClear(m_animBlock);
 
-    if (m_ikSolvers) {
-        if (m_ikSolvers->m_elements.begin()) {
-            atSingleton_8620(m_ikSolvers->m_elements.begin());
-        }
-        rage_free(m_ikSolvers);
-    }
+    delete m_ikSolvers;
     m_ikSolvers = nullptr;
 
     DeleteAndClear(m_ikBody);

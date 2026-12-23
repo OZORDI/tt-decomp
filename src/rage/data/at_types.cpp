@@ -15,12 +15,6 @@ extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) 
 extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 }
 void atSingleton_0148_p39(void* obj);                                     // @ 0x82460148
-void atSingleton_6108(void* source, uint32_t zero, uint32_t* pStart,
-                      uint32_t unk6, uint32_t* pSize, int32_t* pMode);    // @ 0x824E6108
-int32_t atSingleton_59E8_w(void* owner, uint32_t start, uint32_t size,
-                           uint32_t* pStart, uint32_t* pSize, int32_t mode);  // @ 0x824E59E8
-void atSingleton_22F0_2h(void* reader, uint32_t start, uint32_t* pSize,
-                         int32_t mode);                                   // @ 0x824D22F0
 
 namespace rage {
 
@@ -61,7 +55,6 @@ namespace {
 
 // Guest vtable addresses written by the destructors below.
 constexpr uint32_t VTABLE_DAT_BASE = 0x820276C4;
-constexpr uint32_t VTABLE_ARRAY_OWNER = 0x82037450;
 constexpr uint32_t VTABLE_GAME_OBJECT = 0x8203A928;
 
 inline void* GuestPointer(uint32_t address) {
@@ -259,21 +252,6 @@ extern "C" void* rage_2980(void* array) {
     return header;
 }
 
-/** atArray_Destructor @ 0x82177630 | size: 0x58 — frees the buffer at +0x04. */
-extern "C" void atArray_Destructor(void* obj) {
-    struct ArrayOwner {
-        void* m_pVtable;  // +0x00
-        void* m_pBuffer;  // +0x04
-    };
-    ArrayOwner* self = static_cast<ArrayOwner*>(obj);
-    self->m_pVtable = GuestPointer(VTABLE_ARRAY_OWNER);
-    if (self->m_pBuffer != nullptr) {
-        rage_free(self->m_pBuffer);
-        self->m_pBuffer = nullptr;
-    }
-    self->m_pVtable = GuestPointer(VTABLE_DAT_BASE);
-}
-
 /**
  * atArray_Clear @ 0x821A8070 | size: 0xA8
  *
@@ -322,37 +300,7 @@ extern "C" void datRef_Release(void* ref) {
     }
 }
 
-// ── Miscellaneous ───────────────────────────────────────────────────────────
-
-/**
- * BitReader_FetchBlock @ 0x824D23C0 (was atSingleton_23C0) | size: 0xD8
- *
- * Fetches the next block for the bit reader of BitReader_RefillAtEnd. The reader's
- * owner (+0x28) can route the block through 0x824E59E8 when its state word at
- * +0x3C40 is 7 and the reader's +0x20 flag is set.
- */
-void BitReader_FetchBlock(void* pBitStream) {
-    uint8_t* reader = static_cast<uint8_t*>(pBitStream);
-    int32_t* mode = reinterpret_cast<int32_t*>(reader + 0x18);
-    uint32_t start;
-    uint32_t size;
-    atSingleton_6108(*reinterpret_cast<void**>(reader + 0x2C), 0, &start, 4, &size, mode);
-
-    uint8_t* owner = *reinterpret_cast<uint8_t**>(reader + 0x28);
-    if (*reinterpret_cast<int32_t*>(owner + 0x3C40) == 7 &&
-        *reinterpret_cast<int32_t*>(reader + 0x20) != 0) {
-        uint32_t outStart = start;
-        if (atSingleton_59E8_w(owner, start, size, &outStart, &size, *mode) != 0) {
-            *reinterpret_cast<int32_t*>(reader + 0x14) = 1;
-        }
-        if (*reinterpret_cast<int32_t*>(reader + 0x1C) != 0) {
-            atSingleton_22F0_2h(reader, outStart, &size, *mode);
-        }
-        return;
-    }
-    *reinterpret_cast<uint32_t*>(reader + 0x0C) = start;
-    *reinterpret_cast<uint32_t*>(reader + 0x10) = start + size - 1;
-}
+// ── A class of the XAudio library ───────────────────────────────────────────
 
 /**
  * atSingleton_8A48_p42 @ 0x82468A48 | size: 0x58
@@ -367,5 +315,3 @@ void atSingleton_8A48_p42(void* self) {
     *reinterpret_cast<void**>(object + 0x10) = GuestPointer(0x82005B98);
     atSingleton_0148_p39(object + 0x04);
 }
-
-// ── Not reconstructed ───────────────────────────────────────────────────────

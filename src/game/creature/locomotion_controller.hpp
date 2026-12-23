@@ -112,6 +112,7 @@ struct LocomotionSpeedSettings {
     /** Frees the arrays. @ 0x820E3A50 */
     void Clear();
 
+    /** Destructors of the arrays: 0x820E7520 (of this class), 0x820E74B8, 0x820E7588 and 0x820E7628. */
     ~LocomotionSpeedSettings() { Clear(); }     // @ 0x820E39C0
 
     /** Looks for (from, to), then (from, any), then (any, any). @ 0x820DF220 */

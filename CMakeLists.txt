@@ -145,15 +145,10 @@ set(SOURCES
     src/rage/data/at_array.cpp
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
-    src/rage/memory.cpp
-    src/rage/memory/dat_containers.cpp
-    src/rage/memory/unidentified_routines.cpp
-    src/rage/memory/rage_memory.cpp
     src/rage/memory/resource_memory.cpp
     src/rage/memory/aligned_alloc.cpp
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
-    src/rage/memory/bit_reader.cpp
     src/rage/memory/holder.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
@@ -264,7 +259,6 @@ set(SOURCES
     src/rage/misc/rage_cm_value_set.cpp
     src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
-    src/rage/rage_engine_dtors.cpp
 
     # Game logic
     src/game/char_view/char_view.cpp

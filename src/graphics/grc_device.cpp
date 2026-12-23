@@ -51,15 +51,15 @@ D3DVertexDeclaration* g_pQuadDeclaration = nullptr;
 D3DVertexDeclaration* g_pImmediateDeclaration = nullptr;
 
 int32_t  g_presentInterval = 1;                     // @ 0x825C901C
-bool     g_bPresentsLateFrames = true;              // @ 0x826063DB
+bool     g_bPresentsLateFrames = false;             // @ 0x826063DB
 bool     g_bIsDeviceReady = true;                   // @ 0x825C9020
 bool     g_bIsWidescreen = true;                    // @ 0x825C9021
 bool     g_bIsFullscreen = false;                   // @ 0x825EBCA2
 bool     g_unk_825EB9EC = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
 bool     g_unk_825C89E7 = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
 int32_t  g_unk_825EBA1C = 0;                        // @ 0x825EBA1C  written only
-uint32_t g_ringBufferPrimarySize = 0;               // @ 0x825C9060
-uint32_t g_ringBufferSecondarySize = 0;             // @ 0x825C9064
+uint32_t g_ringBufferPrimarySize = 0x8000;          // @ 0x825C9060
+uint32_t g_ringBufferSecondarySize = 0x800000;      // @ 0x825C9064
 uint32_t g_ringBufferSegmentCount = 0;              // @ 0x825EB9E4
 
 float   g_inverseScreenWidth = 0.0f;                // @ 0x825EBD14

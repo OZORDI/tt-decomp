@@ -28,7 +28,7 @@ extern "C" float g_cm_frameTime;                            // @ 0x825CAEC0
 extern rage::cmMatrix34 g_identityMatrix;               // @ 0x825CB800
 
 /** In the image it holds its own address. */
-uint32_t g_fxSpecialFx_typeId = 0;                      // @ 0x825C2AB8
+uint32_t g_fxSpecialFx_typeId = 0x825C2AB8;             // @ 0x825C2AB8
 
 fxSpecialFx* g_pSpecialFx = nullptr;                    // @ 0x826066F8
 
