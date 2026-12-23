@@ -67,6 +67,9 @@ void Quat_MultiplyConjugate(float* out, const float* a, const float* b);
 /** out = vec rotated by quat. @ 0x8223BBB0 */
 void Quat_RotateVector(const float* quat, const float* vec, float* out);
 
+/** out = vec rotated by the inverse of quat. @ 0x8223BCB0 */
+void Quat_RotateVectorInverse(const float* quat, const float* vec, float* out);
+
 /** Scales a quaternion to unit length; a zero one is left alone. @ 0x820C42D8 */
 void Quat_Normalize(float* quat);
 

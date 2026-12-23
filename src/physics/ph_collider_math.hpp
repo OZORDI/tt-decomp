@@ -9,9 +9,12 @@
 
 #include "ph_archetype.hpp"
 #include "ph_bound_layout.hpp"
+#include "ph_collider.hpp"
 
 #include <float.h>
 #include <math.h>
+
+void phMatrix33_Multiply(float* out, const float* a, const float* b);  // @ 0x820D4F88  out = a * b
 
 namespace rage {
 
@@ -52,6 +55,24 @@ inline void phTransposeRotation(phMat44* out, const phMat44& m) {
     out->row[0] = x;
     out->row[1] = y;
     out->row[2] = z;
+}
+
+/**
+ * Velocity change that turning gives the point at `offsetA` from the centre for a
+ * unit impulse at `offsetB`. Part of phCollider::GetInvMassMatrix and
+ * phConstrainedCollider::GetTurnResponse. Row 3 is not written.
+ */
+inline void phGetInvInertiaAt(phMat44* out, const phCollider& collider, const phVec4& offsetA, const phVec4& offsetB) {
+    alignas(16) phMat44 arms;
+    alignas(16) phMat44 response;  // row 3 is not used
+    for (int axis = 0; axis < 3; axis++) {
+        arms.row[axis] = phCross3(collider.m_matrix.row[axis], offsetA);
+        response.row[axis] = phCross3(collider.m_matrix.row[axis], offsetB) * (&collider.m_invAngInertia.x)[axis];
+    }
+    arms.row[3] = collider.m_matrix.row[3];
+    alignas(16) phMat44 armColumns;
+    phTransposeRotation(&armColumns, arms);
+    phMatrix33_Multiply(&out->row[0].x, &armColumns.row[0].x, &response.row[0].x);
 }
 
 /** Keeps the direction of row 1. A row of zeros makes the rotation the identity. */

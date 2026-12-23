@@ -342,6 +342,7 @@ set(SOURCES
     src/physics/ph_bound_sphere.cpp
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_collider.cpp
+    src/physics/ph_constrained_collider.cpp
     src/physics/ph_collision.cpp
     src/physics/ph_constraint_solver.cpp
     src/physics/ph_impact_response.cpp

@@ -366,24 +366,7 @@ void phCollider::GetInvInertiaMatrix(phMat44* out) const {
  */
 void phCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB) const {
     const phVec4 center = m_matrix.row[3];
-    phVec4 offset = *(pointB != nullptr ? pointB : pointA) - center;
-    phVec4 arm[3];
-    phMat44 response;  // row 3 is not used
-    for (int axis = 0; axis < 3; axis++) {
-        arm[axis] = phCross3(m_matrix.row[axis], offset);
-        response.row[axis] = arm[axis] * (&m_invAngInertia.x)[axis];
-    }
-    if (pointB != nullptr) {
-        offset = *pointA - center;
-        for (int axis = 0; axis < 3; axis++) {
-            arm[axis] = phCross3(m_matrix.row[axis], offset);
-        }
-    }
-
-    const phMat44 arms = {{arm[0], arm[1], arm[2], center}};
-    phMat44 armColumns;
-    phTransposeRotation(&armColumns, arms);
-    phMatrix33_Multiply(&out->row[0].x, &armColumns.row[0].x, &response.row[0].x);
+    phGetInvInertiaAt(out, *this, *pointA - center, *(pointB != nullptr ? pointB : pointA) - center);
     out->row[0].x += m_invMass;
     out->row[1].y += m_invMass;
     out->row[2].z += m_invMass;

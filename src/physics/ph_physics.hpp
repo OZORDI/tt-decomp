@@ -23,6 +23,7 @@
 #include "ph_archetype.hpp"
 #include "ph_articulated_collider.hpp"
 #include "ph_collider.hpp"
+#include "ph_constrained_collider.hpp"
 #include "ph_inst.hpp"
 #include "ph_joint.hpp"
 #include "ph_object.hpp"

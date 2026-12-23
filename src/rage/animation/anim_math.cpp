@@ -375,6 +375,16 @@ void Quat_RotateVector(const float* quat, const float* vec, float* out) {
 }
 
 /**
+ * Quat_RotateVectorInverse @ 0x8223BCB0 | size: 0xFC
+ *
+ * v' = 2 (q.v) q + (2w^2 - 1) v - 2w (q x v)
+ */
+void Quat_RotateVectorInverse(const float* quat, const float* vec, float* out) {
+    const float inverse[4] = { -quat[0], -quat[1], -quat[2], quat[3] };
+    Quat_RotateVector(inverse, vec, out);
+}
+
+/**
  * QuatPose_Combine @ 0x8223BDB0 | size: 0x6C
  */
 void QuatPose_Combine(QuatPose* out, const QuatPose* a, const QuatPose* b) {
