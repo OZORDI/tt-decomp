@@ -17,6 +17,7 @@
 #include "../pong_motion_blur.hpp"
 #include "cutscene_internal.hpp"
 #include "cutscene_manager.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "rage/animation/anim_math.hpp"
 
 class pongPlayer;
@@ -28,12 +29,12 @@ extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
 extern void* g_pAmbientMgr;                 // @ 0x8260668C  AmbientManagerView
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
-extern int32_t g_lastPointWinner;    // @ 0x825C76B8  the player who won the last point
+extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won the last point
 
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
-extern bool pongPlayer_IsServing(const pongPlayer* player);                      // @ 0x8218C690  whether the player serves
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
+extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  whether the player serves
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0 (was pg_E6E0_msg)
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
 extern bool fxAmbientMgr_E810_2hr(void* ambientManager, const char* animName);              // @ 0x8237E810
 extern "C" void util_E8E8(void* ambientManager, const char* ambientName, const char* animName,
@@ -41,18 +42,13 @@ extern "C" void util_E8E8(void* ambientManager, const char* ambientName, const c
 extern void fxAmbientMgr_E958_p39(void* ambientManager, bool isShown, bool unk);            // @ 0x8237E958
 
 int32_t g_cutSceneFocusPlayer = -1;         // @ 0x825C76B4
-uint8_t g_canSkipCutScenes = 1;             // @ 0x825C2CDB  nothing that changes it has been found
+uint8_t g_canSkipCutScenes = 1;             // @ 0x825C2CDB  0 while a spectator watches the scene after a point
 
 namespace {
 
 constexpr float kPi = 3.14159274f;
 constexpr float kDegreesToRadians = 0.01745329238474369f;
 constexpr float kLowestPosition = -1000.0f;     // an animation without a position has -1001
-
-constexpr uint16_t kMessageCharAnimStarted = 0x2805;    // "PlyrStartAnim"
-constexpr uint16_t kMessageCharVisible = 0x2806;        // "PlyrSetVisible"
-constexpr uint16_t kMessageAnimationEnded = 0x1010;     // both end the animation of a character here;
-constexpr uint16_t kMessageUnk580F = 0x580F;            // the second one has not been worked out
 
 /** The part of the match settings that cut scenes read. */
 struct CutSceneMatchView {
@@ -185,10 +181,10 @@ const ActionType kActionTypes[] = {
 };
 
 /** The action for an element of a script. An Else is only accepted in an If. */
-pongCSAction* CreateActionFor(const xmlNode& data, pongCSAction::Type parentType) {
+pongCSAction* CreateActionFor(const xmlNode& data, const pongCSAction& parent) {
     for (const ActionType& type : kActionTypes) {
         if (data.IsType(type.m_dataTypeId)) {
-            if (type.m_dataTypeId == gdCSActionElseData::kTypeId && parentType != pongCSAction::kIf) {
+            if (type.m_dataTypeId == gdCSActionElseData::kTypeId && parent.GetType() != pongCSAction::kIf) {
                 return nullptr;
             }
             return type.m_pCreate();
@@ -236,13 +232,13 @@ void pongCSAction::Load() {
         }
     }
     if (m_childCapacity == 0) {
-        m_ppChildren = count != 0 ? new pongCSAction*[count]() : nullptr;
+        m_ppChildren = count != 0 ? new pongCSAction*[count] : nullptr;
         m_childCapacity = static_cast<uint16_t>(count);
     }
 
     m_childCount = 0;
     for (xmlNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
-        pongCSAction* const action = CreateActionFor(*child, GetType());
+        pongCSAction* const action = CreateActionFor(*child, *this);
         if (action != nullptr) {
             m_ppChildren[m_childCount++] = action;
             action->Init();
@@ -536,7 +532,7 @@ void pongCSActionIf::Play() {
     }
 }
 
-/** pongCSAction_9F18_p46 @ 0x82349F18 | size: 0xA4 */
+/** pongCSActionIf::PlayBranch @ 0x82349F18 | size: 0xA4 */
 void pongCSActionIf::PlayBranch(bool condition) {
     m_isElseChosen = !condition;
     if (m_isElseChosen) {
@@ -657,13 +653,13 @@ void pongCSActionCamAnim::Load() {
 void pongCSActionCamAnim::SelectAnimations() {
     char name[kAnimNameSize];
     snprintf(name, sizeof(name), "lvl_%s_%s", GetLevel(GetMatch()->m_level)->m_pName, m_pData->m_fileName);
-    const XmlTree* animation = FindCutSceneAnimation(name);
+    XmlTree* const* animation = FindCutSceneAnimation(name);
     if (animation == nullptr) {
         snprintf(name, sizeof(name), "%s_%s", "lvl_default", m_pData->m_fileName);
         animation = FindCutSceneAnimation(name);
     }
     if (animation != nullptr) {
-        m_pShots = static_cast<gdCSCamAnimNames*>(animation->m_pRoot);
+        m_pShots = static_cast<gdCSCamAnimNames*>((*animation)->m_pRoot);
     }
 }
 
@@ -701,15 +697,15 @@ void pongCSActionCamAnim::Update(float) {
 
 /** pongCSActionCamAnim::IsFinished @ 0x8234A420 | size: 0x98 */
 bool pongCSActionCamAnim::IsFinished() {
-    if (!m_pActionData->m_isEndDependent) {
-        return true;
-    }
+    const bool isIndependent = !m_pActionData->m_isEndDependent;
     const pongCMCamera* const camera = GetCameraManager()->m_pCMCamera;
     if (camera == nullptr || !camera->HasFinish()) {
         return true;    // even in the middle of a sequence
     }
-    return camera->IsFinished() &&
-           (m_pSequence == nullptr || m_sequenceShot >= m_pSequence->m_shots.m_count);
+    if (camera->IsFinished() && (m_pSequence == nullptr || m_sequenceShot >= m_pSequence->m_shots.m_count)) {
+        return true;
+    }
+    return isIndependent;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -735,13 +731,13 @@ void pongCSActionCharAnim::Load() {
 void pongCSActionCharAnim::SelectAnimations() {
     char name[kAnimNameSize];
     snprintf(name, sizeof(name), "%s_%s", GetCharacterName(m_pData->m_playerId), m_pData->m_fileName);
-    const XmlTree* animation = FindCutSceneAnimation(name);
+    XmlTree* const* animation = FindCutSceneAnimation(name);
     if (animation == nullptr) {
         snprintf(name, sizeof(name), "%s_%s", "char_default", m_pData->m_fileName);
         animation = FindCutSceneAnimation(name);
     }
     if (animation != nullptr) {
-        m_pAnims = static_cast<gdCSCharAnimNames*>(animation->m_pRoot);
+        m_pAnims = static_cast<gdCSCharAnimNames*>((*animation)->m_pRoot);
     }
 }
 
@@ -799,14 +795,16 @@ void pongCSActionCharAnim::Play() {
             Vector_RotateY(position, kPi);
             angles[1] += kPi;
         }
-        Matrix_FromEulersXYZ(request.m_matrix, angles);
+        float rotation[3][4];
+        Matrix_FromEulersXYZ(rotation, angles);
+        std::memcpy(request.m_matrix, rotation, sizeof(rotation));
         std::memcpy(request.m_matrix[3], position, sizeof(position));
     }
     request.m_startTime = anim->m_timeOffset;
     request.m_clipName = anim->m_fileName;
 
     int32_t argument = 1;
-    PostGameMessage(kMessageCharAnimStarted, (1 << playerId) | kMessageTargetsUi, 1, &argument);
+    PostGameMessage(msgCS::kPlyrStartAnim, (1 << playerId) | kMessageTargetsUi, 1, &argument);
 }
 
 /** pongCSActionCharAnim::Update @ 0x8234A9A0 | size: 0x154 */
@@ -829,7 +827,7 @@ bool pongCSActionCharAnim::IsFinished() {
 
 /** pongCSActionCharAnim::OnMessage @ 0x8234AB28 | size: 0x88 */
 void pongCSActionCharAnim::OnMessage(const pongMessage* message) {
-    if (message->m_id == kMessageAnimationEnded || message->m_id == kMessageUnk580F) {
+    if (message->m_id == msgPlyr::kEmoteAnimDone || message->m_id == msgFace::kFaceAlmostDone) {
         if (SinglesNetworkClient_GetPlayerID_E408(const_cast<pongMessage*>(message), 1) == m_pData->m_playerId) {
             m_isAnimationDone = true;
         }
@@ -850,7 +848,7 @@ void pongCSActionCharAnim::ClearData() {
 /** pongCSActionCharVisible::Play @ 0x8234ABC8 | size: 0x60 */
 void pongCSActionCharVisible::Play() {
     int32_t isVisible = m_pData->m_isVisible ? 1 : 0;
-    PostGameMessage(kMessageCharVisible, (1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
+    PostGameMessage(msgCS::kPlyrSetVisible, (1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
 }
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */

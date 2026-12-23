@@ -621,14 +621,14 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
 
 extern void* g_pScreenCaptureMgr;   /* @ 0x8271A344 */
 extern void* g_pongMatchTiming;     /* @ 0x8271A2E8 */
-extern void  pg_FDF0_fw(void* pTiming);    /* @ 0x821DFDF0 */
+extern void  pongMatchTiming_Update(void* pTiming);    /* @ 0x821DFDF0 */
 
 /** gameLoop_UpdateTiming @ 0x822BDC38 | size: 0x44 (vtable slot 16) */
 void gameLoop_UpdateTiming(gameLoop* pLoop)
 {
     const uint8_t isCapturing = ((const uint8_t*)g_pScreenCaptureMgr)[0x18];
     if (pLoop->m_bSkipRender == 0 && isCapturing == 0) {
-        pg_FDF0_fw(g_pongMatchTiming);
+        pongMatchTiming_Update(g_pongMatchTiming);
     }
 }
 

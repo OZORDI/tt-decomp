@@ -7,6 +7,7 @@
  * the client knows how long the round trip took. An answer that took longer
  * than usual is ignored, otherwise half of the ping is added to the match time.
  */
+#include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_client.hpp"
 
 #include "game/network/pong_net_connections.hpp"

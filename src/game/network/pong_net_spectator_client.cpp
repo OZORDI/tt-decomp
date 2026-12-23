@@ -50,7 +50,7 @@ SpectatorNetworkClient::SpectatorNetworkClient() {
 SpectatorNetworkClient::~SpectatorNetworkClient() = default;
 
 /** SpectatorNetworkClient::Start @ 0x823CA4C8 | size: 0x60 */
-bool SpectatorNetworkClient::Start(netGameLogic* logic, int state) {
+bool SpectatorNetworkClient::Start(gmLogic* logic, int state) {
     const bool isSet = SetState(state);
     if (isSet) {
         m_pGameLogic = logic;
@@ -252,6 +252,11 @@ void SpectatorNetworkClient::RemovePendingPostPointExit() {
 /** SpectatorNetworkClient::RemovePendingEnteringReplay @ 0x823CCBF0 | size: 0x68 */
 void SpectatorNetworkClient::RemovePendingEnteringReplay() {
     pongnet::RemovePending<EnteringReplayMessage>(&m_queue);
+}
+
+/** SpectatorNetworkClient::UsePendingExitPostGame @ 0x823CCC58 | size: 0x7C */
+void SpectatorNetworkClient::UsePendingExitPostGame() {
+    pongnet::RemovePending<ExitPostGameMessage>(&m_queue, true);
 }
 
 // ── Events ──────────────────────────────────────────────────────────────────

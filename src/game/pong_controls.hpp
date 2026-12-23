@@ -81,7 +81,12 @@ struct ControllerRecord {
     uint8_t m_bMirrorStick2B = 0;       // +0x007
     uint32_t m_layout = 0;          // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
     bool m_unk00C = false;          // +0x00C
-    atArray<atArray<uint32_t>>* m_pUnk010 = nullptr;    // +0x010  always null; what the elements are is not known
+    /** What this is for is not known: nothing that creates one has been found. */
+    struct Unknown010 {
+        atArray<atArray<uint32_t>> m_unk00;     // +0x00  freed @ 0x821E0C38
+        float m_time;                           // +0x08  set to that of the match when the training serves a ball
+    };
+    Unknown010* m_pUnk010 = nullptr;    // +0x010  always null
     int32_t m_bindingCount = 0;     // +0x014
     int32_t m_index = 0;            // +0x018  number of the controller
     int32_t m_bindingSources[64];   // +0x01C

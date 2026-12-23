@@ -82,8 +82,10 @@ public:
     bool m_bSkipDraw = false;               // +0x23
     bool m_bFirstUpdate = false;            // +0x24
 
+    /** Leaves the screen. @ 0x822F9B88 */
+    void Finish();
+
 private:
-    void Finish();                          // @ 0x822F9B88
     static bool PausesGame();               // @ 0x822F9E30
 };
 

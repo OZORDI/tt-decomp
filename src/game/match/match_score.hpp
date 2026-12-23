@@ -3,28 +3,38 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "rage/timer.hpp"
+
 /**
- * Points and games of the match being played, object at *0x825EAB2C.
+ * Points and games of the match being played, object at *0x825EAB2C. MatchData in the original.
+ * [vtable @ 0x8203008C], 0x130 bytes, constructor 0x82100B78
  *
  * m_points and m_games hold one count per player. MatchDataSyncResponseMessage
  * copies the part from +0x04 to +0x6F, which the network code calls
- * netMatchState. All members are plain numbers, so the layout is the original.
+ * netMatchState.
  */
 struct MatchScore {
-    uint32_t m_unk00;
-    int32_t m_points[2];        // +0x04  in the current game
-    int32_t m_unk0C[2];         // +0x0C  one per player
-    int32_t m_servesThisGame;   // +0x14
-    int32_t m_unk18;            // +0x18
-    int32_t m_games[2];         // +0x1C  won so far
-    int32_t m_unk24[2][8];      // +0x24  one list per player
-    uint8_t m_unk64;            // +0x64  set: the game and the match count as over
-    uint8_t m_unk65;            // +0x65
-    uint8_t m_unk66;            // +0x66
-    int32_t m_unk68;            // +0x68  a player index, or -1
-    uint8_t m_unk6C;            // +0x6C  set once a point has been given
-    uint8_t m_unk6D[0xB3];
-    uint8_t m_bNoMessages;      // +0x120
+    enum { kMaxGames = 7, kGameSlots = 8 };
+    enum Winner : int32_t { kNoWinner = -1, kTie = 2 };     // otherwise the index of a player
+
+    virtual ~MatchScore() {}    // [0] @ 0x823083F8, shared code
+
+    int32_t m_points[2] = {};       // +0x04  in the current game
+    int32_t m_totalPoints[2] = {};  // +0x0C  in all games, see SumPoints
+    int32_t m_servesThisGame = -1;  // +0x14
+    int32_t m_rallyCount = 0;       // +0x18  hits of this rally
+    int32_t m_games[2] = {};        // +0x1C  won so far
+    int32_t m_gamePoints[2][kGameSlots] = {};   // +0x24  of each player, by game
+    uint8_t m_isForfeited = 0;      // +0x64  set: the game and the match count as over
+    uint8_t m_isConnectionLost = 0; // +0x65  why it is forfeited
+    uint8_t m_isTimeExpired = 0;    // +0x66
+    int32_t m_matchWinner = kNoWinner;  // +0x68
+    uint8_t m_isPointOver = 0;      // +0x6C  set once a point has been given
+    Timer   m_timer;                // +0x70  of a match with a time limit
+    uint8_t m_bNoMessages = 0;      // +0x120
+    int32_t m_hitter = 0;           // +0x124  the player who hits next, or has just hit
+    int32_t m_server = 0;           // +0x128
+    int32_t m_pointWinner = kNoWinner;  // +0x12C  of the point that has not been given yet
 
     /** @ 0x82100CB8 | size: 0xAC — clears everything but m_points. */
     void Reset();
@@ -47,12 +57,18 @@ struct MatchScore {
     bool IsMatchPoint() const;
     /** @ 0x82101480 | size: 0x6C — the other player serves next: after each point when both could win soon. */
     bool IsServeChange() const;
-    /** @ 0x821015F0 | size: 0x78 — the end of the match for the rules with m_unk0C set. */
+    /** @ 0x821012A0 | size: 0x1E0 — the end of a game: counts it and names the winner of the game or the match. */
+    void EndGame();
+    /** @ 0x821014F0 | size: 0x100 — computes m_totalPoints. */
+    void SumPoints();
+    /** @ 0x821015F0 | size: 0x78 — the end of the match for the rules with a time limit. */
     bool IsLastGameOver() const;
 };
-static_assert(offsetof(MatchScore, m_games) == 0x1C, "MatchScore layout");
-static_assert(offsetof(MatchScore, m_unk68) == 0x68, "MatchScore layout");
-static_assert(offsetof(MatchScore, m_bNoMessages) == 0x120, "MatchScore layout");
+
+static_assert(offsetof(MatchScore, m_games) == 0x1C || sizeof(void*) != 4, "MatchScore layout");
+static_assert(offsetof(MatchScore, m_matchWinner) == 0x68 || sizeof(void*) != 4, "MatchScore layout");
+static_assert(offsetof(MatchScore, m_bNoMessages) == 0x120 || sizeof(void*) != 4, "MatchScore layout");
+static_assert(sizeof(MatchScore) == 0x130 || sizeof(void*) != 4, "MatchScore layout");
 
 /**
  * gmLogicSinglesMatch::MidGame @ 0x8238C9F0 | size: 0xFC

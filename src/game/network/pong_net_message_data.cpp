@@ -259,29 +259,29 @@ void netMatchState::Write(netBitBuffer& buffer) const {
 
 /** netScoreEvent::Read @ 0x82390608 | size: 0x13C */
 void netScoreEvent::Read(netBitBuffer& buffer) {
-    buffer.ReadU8(&m_unk04, 8);
-    buffer.ReadU8(&m_unk05, 8);
-    buffer.ReadU8(&m_unk06, 8);
+    buffer.ReadU8(&m_pointWinner, 8);
+    buffer.ReadU8(&m_points[0], 8);
+    buffer.ReadU8(&m_points[1], 8);
     buffer.ReadS32(&m_unk00, 32);
-    ReadBool(buffer, m_unk07);
-    ReadBool(buffer, m_unk08);
-    ReadBool(buffer, m_unk09);
-    ReadBool(buffer, m_unk0A);
-    buffer.ReadS8(&m_unk0B);
-    buffer.ReadFloat(&m_unk0C);
+    ReadBool(buffer, m_isTimeExpired);
+    ReadBool(buffer, m_isLet);
+    ReadBool(buffer, m_isReplayChosen);
+    ReadBool(buffer, m_isEmoteChosen);
+    buffer.ReadS8(&m_emotePlayer);
+    buffer.ReadFloat(&m_postPointDelay);
 }
 
 void netScoreEvent::Write(netBitBuffer& buffer) const {
-    buffer.AppendUnsigned(m_unk04, 8);
-    buffer.AppendUnsigned(m_unk05, 8);
-    buffer.AppendUnsigned(m_unk06, 8);
+    buffer.AppendUnsigned(m_pointWinner, 8);
+    buffer.AppendUnsigned(m_points[0], 8);
+    buffer.AppendUnsigned(m_points[1], 8);
     buffer.AppendSigned(m_unk00, 32);
-    buffer.AppendBool(m_unk07);
-    buffer.AppendBool(m_unk08);
-    buffer.AppendBool(m_unk09);
-    buffer.AppendBool(m_unk0A);
-    buffer.AppendSigned(m_unk0B, 8);
-    buffer.AppendFloat(m_unk0C);
+    buffer.AppendBool(m_isTimeExpired);
+    buffer.AppendBool(m_isLet);
+    buffer.AppendBool(m_isReplayChosen);
+    buffer.AppendBool(m_isEmoteChosen);
+    buffer.AppendSigned(m_emotePlayer, 8);
+    buffer.AppendFloat(m_postPointDelay);
 }
 
 // ── gamer cache ─────────────────────────────────────────────────────────────

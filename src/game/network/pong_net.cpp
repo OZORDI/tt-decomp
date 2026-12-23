@@ -4,6 +4,8 @@
  */
 #include "game/network/pong_net.hpp"
 
+#include "game/match/singles_match.hpp"
+#include "game/match/spectator_match.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_net_connections.hpp"
@@ -23,20 +25,11 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 extern "C" {
 extern void* g_pLiveManager;          // @ 0x8271A7B0 — session manager
 extern int32_t lbl_825C9014;          // 1 in the image, meaning unknown
-extern uint8_t lbl_825D3758[];        // type descriptor of gmLogic
-extern uint8_t lbl_825D4124[];        // type descriptor of gmLogicSinglesMatch
-extern uint8_t lbl_825D6FAC[];        // type descriptor of gmLogicSpectator
 
 void sysMemAllocator_Free(void* block);                                                        // @ 0x82186228
 void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);   // @ 0x82566D28, CreateSemaphore
 uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
                              const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0
-}
-
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);                                // @ 0x82430978, __RTDynamicCast
-
-namespace rage {
 }
 
 // The session manager, not decompiled yet.
@@ -52,7 +45,6 @@ namespace {
 
 constexpr int kWaitForever = -1;
 constexpr int kNetworkIsReady = 0x14C;   // in the match settings, bool
-constexpr int kIsHost = 0x14D;           // in the match settings, bool
 
 bool& IsNetworkReady() {
     return Field<bool>(GetMatchSettings(), kNetworkIsReady);
@@ -83,61 +75,6 @@ public:
         rage_free(manager);
     }
 };
-
-} // namespace
-
-/** The client of the match between two players, gmLogicSinglesMatch::m_pClient @ 0x82105CA0 | size: 0x94 */
-LogicNetworkClient* AttachSinglesMatch(void* logic) {
-    auto*& logicClient = Field<LogicNetworkClient*>(logic, 0x30);
-    PongNet* net = PongNet::Get();
-    if (net->m_clientIndex == PongNet::kSingles && logicClient != nullptr) {
-        logicClient = net->GetClient();
-        return logicClient;
-    }
-    logicClient = net->SetClient(PongNet::kSingles);
-    const bool isHost = Field<bool>(GetMatchSettings(), kIsHost);
-    logicClient->Start(static_cast<netGameLogic*>(logic),
-                       isHost ? NetworkClient::kHost : NetworkClient::kClient);
-    return logicClient;
-}
-
-/** SendMatchDataIfPossible @ 0x82105D38 | size: 0xB8 */
-void SendMatchDataIfPossible(netGameLogic* logic) {
-    constexpr int kUnkState5 = 5, kServeState = 6;
-    constexpr int kClient = 0x30;        // in gmLogicSinglesMatch
-    constexpr int kEnterTime = 0x0C;     // in its states, match time
-
-    auto* client = Field<SinglesNetworkClient*>(logic, kClient);
-    if (logic->m_currentState == kServeState) {
-        const float enterTime = Field<float>(logic->m_pStates[kServeState], kEnterTime);
-        const float timeInState = client != nullptr ? GetFrameTime() - enterTime : 0.0f;   // 0x82106CB0
-        if (timeInState >= GetNetworkTuning()->m_maxSpectatorJoinWindow) {
-            return;
-        }
-    } else if (logic->m_currentState != kUnkState5) {
-        return;
-    }
-    client->m_playerPositions.Clear();
-    client->SendMatchData();
-}
-
-namespace {
-
-/** The same for gmLogicSpectator @ 0x8238CAF0 | size: 0x90 */
-LogicNetworkClient* AttachSpectator(void* logic) {
-    auto*& logicClient = Field<LogicNetworkClient*>(logic, 0x2C);
-    PongNet* net = PongNet::Get();
-    if (net->m_clientIndex != PongNet::kSpectator) {
-        logicClient = net->SetClient(PongNet::kSpectator);
-        logicClient->Start(static_cast<netGameLogic*>(logic), NetworkClient::kState3);
-        return logicClient;
-    }
-    logicClient = net->GetClient();
-    if (!logicClient->m_isActive) {
-        logicClient->Start(static_cast<netGameLogic*>(logic), NetworkClient::kState3);
-    }
-    return logicClient;
-}
 
 } // namespace
 
@@ -402,15 +339,13 @@ LogicNetworkClient* PongNet::SetClient(int index) {
 
 /** PongNet::AttachGameLogic @ 0x823917F0 | size: 0x98 */
 void PongNet::AttachGameLogic() {
-    constexpr int kSinglesMatch = 0;
-    constexpr int kSpectatorMatch = 2;
-
-    void* logic = GetNetworkCoordinator();
+    gmLogic* const logic = static_cast<gmLogic*>(GetNetworkCoordinator());
     const int mode = GetNetworkMode();
-    if (mode == kSinglesMatch) {
-        AttachSinglesMatch(rlEvent_Init(logic, 0, lbl_825D3758, lbl_825D4124, 0));
-    } else if (mode == kSpectatorMatch) {
-        AttachSpectator(rlEvent_Init(logic, 0, lbl_825D3758, lbl_825D6FAC, 0));
+    // The original does not look at the results of the casts.
+    if (mode == GAME_LOGIC_MATCH) {
+        dynamic_cast<gmLogicSinglesMatch*>(logic)->AttachClient();
+    } else if (mode == GAME_LOGIC_SPECTATOR) {
+        dynamic_cast<gmLogicSpectator*>(logic)->AttachClient();
     }
 }
 

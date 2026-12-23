@@ -46,7 +46,7 @@ void pongDrillMovement::Begin() {
 }
 
 /** pongDrillMovement::End @ 0x8210DC48 | size: 0x30 */
-void pongDrillMovement::End(pongDrillShot* pShot) {
+void pongDrillMovement::End(pongBallHitData* pShot) {
     pongTrainingDrill::End(pShot);
     g_pTrainingHud->ShowArrow(0);
 }

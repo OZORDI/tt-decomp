@@ -93,11 +93,11 @@ void* g_pTourneySaveData = NULL;  // @ 0x8271A348  a gdTourneySaveData
 void* g_pInlineCinematics = NULL;  // @ 0x82606424  pongInlineCinematics
 void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
 void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
-float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
-float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
-float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
-uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
-void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
+float   g_postPointDelay = 1.0f;       // @ 0x825C9A18  seconds that the state after a point takes
+float   g_pointEndTimeLeft = -1.0f;    // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
+float   g_replayRequestTime = -1.0f;   // @ 0x825C9A20  match time of the last replay request
+uint8_t g_isLet = 0;                   // @ 0x826063A2  the serve is repeated, nobody gets a point
+void* lbl_8260639C = NULL;  // @ 0x8260639C  gmLogic of the running match, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30
 void* g_pLevelMgr = NULL;   // @ 0x82606564
@@ -106,7 +106,7 @@ TT_SAME_OBJECT(g_playerManagerPtr, lbl_826065E4);
 TT_SAME_OBJECT(g_player_manager_ptr, lbl_826065E4);
 void* g_pCameraMgr = NULL;  // @ 0x8260641C  camera manager
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
-void* lbl_826063A4 = NULL;  // @ 0x826063A4
+void* g_pBallRobot = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
 const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4

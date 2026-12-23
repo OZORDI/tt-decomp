@@ -103,7 +103,7 @@ public:
     int32_t m_gameType;             // +0x08
     bool m_bTimedPoints;            // +0x0C
     bool m_bCanResume;              // +0x0D  a match is running
-    float m_unk10;                  // +0x10  a time; +0x90 is divided by it
+    float m_timeLimit;              // +0x10  seconds, of a match with m_bTimedPoints
     int32_t m_trainingType;         // +0x14  0 = no training
     uint8_t m_unk18[3];             // +0x18
     bool m_bQuitRequested;          // +0x1B
@@ -128,10 +128,10 @@ public:
     float m_areaLength;             // +0x84
     float m_areaDistance;           // +0x88  from the end of the table
     float m_middleWidth;            // +0x8C  a player this near to the middle stands on its right side
-    float m_unk90;                  // +0x90
-    float m_matchTime;              // +0x94
+    float m_logicTime;              // +0x90  seconds since the match began, with the time between the rallies
+    float m_matchTime;              // +0x94  of the rallies only, as the next one
     float m_tournamentTime;         // +0x98
-    float m_gamePace[kMaxPlayers];              // +0x9C
+    float m_gamePace[kMaxPlayers];  // +0x9C  0 after each point
     float m_unkA4[kMaxPlayers];     // +0xA4
     NotifiedFlag m_unkAC[kMaxPlayers][3];       // +0xAC  one set: time and points are also counted separately
     float m_unkF4[kMaxPlayers];     // +0xF4
@@ -143,7 +143,8 @@ public:
     float m_minGamePaceDelta;       // +0x114
     float m_maxGamePaceDelta;       // +0x118
     float m_fastestBallTravelTime;  // +0x11C  in a network match
-    bool m_unk120[kMaxPlayers];     // +0x120  set when message 0x1022 was sent for m_unkAC
+    bool m_unk120[kMaxPlayers];     // +0x120  set when message 0x1022 was sent for m_unkAC; they also choose who
+                                    //         is shown before the serve
     int32_t m_unk124;               // +0x124
     int32_t m_unk128;               // +0x128
     int32_t m_pointsSetting;        // +0x12C

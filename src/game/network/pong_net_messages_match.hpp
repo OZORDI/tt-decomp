@@ -436,7 +436,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BD490
     void Use() override;                    // @ 0x823BD500
 
-    int8_t m_unk08 = -1;                    // +0x08
-    bool   m_unk09 = false;                 // +0x09
-    bool   m_unk0A = false;                 // +0x0A
+    int8_t m_player = -1;                   // +0x08  whose emotion is shown
+    bool   m_isEmoteChosen = false;         // +0x09
+    bool   m_isReplayChosen = false;        // +0x0A
 };
