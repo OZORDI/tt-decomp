@@ -3,37 +3,24 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include <cstdint>
-
 #include "game/pong_lerp_queue.hpp"
-
-namespace {
-
-template <typename T>
-T& FieldAt(void* object, int offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-
-}  // namespace
+#include "physics/ph_bound_layout.hpp"
 
 /**
  * game_3860 @ 0x821D3860 | size: 0x84
  *
- * Clears the ball prediction kept at +0x14 of the object at 0x8271A2F8. It then
- * stores a member function pointer in it: this object and the empty function.
+ * Clears the corrected path of the ball. Its callback for samples that are due becomes the empty function, with this
+ * object as the argument.
  */
 void game_3860(void* gameState, int, const char* caller) {
-    struct Callback {
-        uint32_t m_object;
-        uint32_t m_function;
-        uint32_t m_adjustment;
-        uint32_t m_size;
-    };
-    void (*const doNothing)() = [] {};              // @ 0x8240E6D0
+    void (*const doNothing)(void*, void*) = [](void*, void*) {};  // @ 0x8240E6D0
 
-    static_cast<gdBallPredictData*>(FieldAt<void*>(gameState, 0x14))->Reset(caller);
-    FieldAt<Callback>(FieldAt<void*>(gameState, 0x14), 0x27E8) = {
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(gameState)),
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(doNothing)), 0, 4
-    };
+    gdBallPredictData* const path = phGuestPtr<gdBallPredictData>(static_cast<pongLerpCorrection*>(gameState)->m_pCorrected);
+    path->Reset(caller);
+
+    netCallback onSampleExpired;
+    onSampleExpired.m_object = gameState;
+    onSampleExpired.m_function = reinterpret_cast<void*>(doNothing);
+    onSampleExpired.m_kind = netCallback::kWithEvent;
+    path->m_onSampleExpired = onSampleExpired;
 }

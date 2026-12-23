@@ -4,8 +4,9 @@
  */
 
 #include "creature_internal.hpp"
+#include "game/pong_drawable.hpp"
+#include "graphics/grc_texture.hpp"
 #include "pong_creature.hpp"
-
 
 /**
  * pongCreatureType::~pongCreatureType @ 0x820C2DA0 | size: 0x50
@@ -20,11 +21,11 @@ pongCreatureType::~pongCreatureType() {
         m_unk18 = nullptr;
     }
     if (m_drawable) {
-        DeleteObject(m_drawable);
+        delete m_drawable;
         m_drawable = nullptr;
     }
     if (m_textures) {
-        DeleteObject(m_textures);
+        delete m_textures;
         m_textures = nullptr;
     }
 }

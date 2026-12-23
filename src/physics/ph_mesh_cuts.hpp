@@ -27,20 +27,11 @@ enum phMeshCutFlag : uint8_t {
 
 const uint8_t PH_CUT_HAS_IMPACT = 0x80;  // in phMeshCut::m_flags2
 
-struct phMeshCut {
-    phVec4   m_unk00;            // +0x00
-    phVec4   m_position;         // +0x10
-    phVec4   m_faceNormal;       // +0x20
-    float    m_t;                // +0x30  along the edge, 0..1
-    float    m_depth;            // +0x34  of the end that is inside
-    uint32_t m_materialId;       // +0x38  the cuts of two meshes leave this and the next three alone
-    int32_t  m_unk3C;            // +0x3C
-    uint16_t m_face;             // +0x40  polygon of the other mesh
-    uint16_t m_feature;          // +0x42  phPolygonFeature
-    uint8_t  m_endIsInside;      // +0x44  1 for m_end, 0 for m_start
-    uint8_t  m_unk45;            // +0x45
-    int16_t  m_unk46;            // +0x46
-    uint8_t  m_unk48[8];         // +0x48
+/**
+ * A place where an edge of one mesh goes through a polygon of another. It starts with the hit of that edge, so
+ * m_part is a polygon of the other mesh, m_normal its normal, and m_startsOutside tells that m_end is the end inside.
+ */
+struct phMeshCut : phSegmentHit {
     int32_t  m_edge;             // +0x50  polygon * 4 + side; the vertex for a vertex path
     int32_t  m_startVertex;      // +0x54  -1 for a vertex path
     int32_t  m_endVertex;        // +0x58
@@ -63,26 +54,26 @@ struct phMeshCut {
     uint8_t  m_flags2;           // +0x115
     uint8_t  m_unk116[10];       // +0x116
 };
-PH_CHECK_OFFSET(phMeshCut, m_edge, 0x50);
-PH_CHECK_OFFSET(phMeshCut, m_matrix, 0x90);
-PH_CHECK_OFFSET(phMeshCut, m_pBound, 0xD4);
-PH_CHECK_OFFSET(phMeshCut, m_crossingMiddle, 0xF0);
-PH_CHECK_OFFSET(phMeshCut, m_flags, 0x114);
+PH_CHECK_OFFSET32(phMeshCut, m_edge, 0x50);
+PH_CHECK_OFFSET32(phMeshCut, m_matrix, 0x90);
+PH_CHECK_OFFSET32(phMeshCut, m_pBound, 0xD4);
+PH_CHECK_OFFSET32(phMeshCut, m_crossingMiddle, 0xF0);
+PH_CHECK_OFFSET32(phMeshCut, m_flags, 0x114);
 static_assert(sizeof(phMeshCut) == 0x120, "phMeshCut");
 
 /** Work space for the pair that is being tested: the cuts of the edges of A and of B. */
 extern phMeshCut g_phMeshCutsA[kMaxMeshCuts];  // @ 0x82624D40
 extern phMeshCut g_phMeshCutsB[kMaxMeshCuts];  // @ 0x8261AB40
 
-float phBoundGeometry_MaxExtent(const void* self, const phVec4* direction, const phMat44* matrix,
+float phBoundGeometry_MaxExtent(const phBoundPolyhedron* bound, const phVec4* direction, const phMat44* matrix,
                                 const phVec4* lastPosition, phVec4* outLocalDirection);  // @ 0x822B0750
-bool phMeshes_FindCuts(void* self, phImpactListLayout* impacts, const phVec4* separation, int32_t* outCountA,
+bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, const phVec4* separation, int32_t* outCountA,
                        int32_t* outCountB);                                              // @ 0x822B2A50
-int  phMeshCuts_AddInnerEdges(void* self, phMeshCut* cuts, int count, const phMat44* matrix);  // @ 0x822B3658
+int  phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int count, const phMat44* matrix);  // @ 0x822B3658
 void phMeshCuts_ToWorld(const phMat44* matrix, const phMat44* otherMatrix, phMeshCut* cuts, int count);  // @ 0x822B66A8
-bool phMeshes_AddImpactsFromCuts(void* self, phImpactListLayout* impacts, const phVec4* separation, int32_t* countA,
+bool phMeshes_AddImpactsFromCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, const phVec4* separation, int32_t* countA,
                                  int32_t* countB);                                       // @ 0x822B69F0
-bool phMeshes_MakeImpacts(void* self, const phVec4* separation, const phMat44* matrixA, const phMat44* lastMatrixA,
+bool phMeshes_MakeImpacts(phBoundPolyhedron* bound, const phVec4* separation, const phMat44* matrixA, const phMat44* lastMatrixA,
                           const phMat44* matrixB, const phMat44* lastMatrixB, int countA, int countB,
                           phImpactListLayout* impacts);                                  // @ 0x822B7448
 void phMeshCuts_Pair(phMeshCut* cuts, int count);                                        // @ 0x8228D840
@@ -97,7 +88,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
                             float* outDepth, int* outEdge, uint8_t* outIsMoving, uint8_t edgeIsOfA);  // @ 0x822B2E20
 void phMeshCuts_ClearPending(phMeshCut* cut, phMeshCut* other, uint8_t withNext, uint8_t otherWithNext,
                              float depth);                                               // @ 0x822B8ED0
-int  phMeshes_RemoveVertexImpacts(const void* self, phImpactListLayout* list, int end, int edgeA, int edgeB);  // @ 0x822B8F68
+int  phMeshes_RemoveVertexImpacts(const phBoundPolyhedron* bound, phImpactListLayout* list, int end, int edgeA, int edgeB);  // @ 0x822B8F68
 
 // ── Small helpers ───────────────────────────────────────────────────────────
 
@@ -116,7 +107,7 @@ inline phVec4 phMesh_NormalAt(const phPolygonLayout* polygons, int index) {
     return phPolygonLayout_Normal(polygons[index]);
 }
 
-inline const phVec4* phMesh_Corners(const phBoundGeometryLayout* bound) {
+inline const phVec4* phMesh_Corners(const phBoundPolyhedron* bound) {
     return phGuestPtr<const phVec4>(bound->m_pVertices);
 }
 
@@ -216,26 +207,25 @@ inline void phMeshEdge_TestPolygon(phMeshEdgeCuts* edge, const phVec4& start, co
     }
 }
 
-inline void phMeshCut_SetFace(phMeshCut* cut, const phBoundGeometryLayout* other, int face) {
+inline void phMeshCut_SetFace(phMeshCut* cut, const phBoundPolyhedron* other, int face) {
     const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(other->m_pPolygons) + face;
-    cut->m_face = static_cast<uint16_t>(face);
+    cut->m_part = static_cast<uint16_t>(face);
     cut->m_pFace = phGuestAddress(polygon);
-    cut->m_faceNormal = phPolygonLayout_Normal(*polygon);
+    cut->m_normal = phPolygonLayout_Normal(*polygon);
 }
 
-inline void phMeshCut_SetEdge(phMeshCut* cut, void* self, void* other, int edge, int face, float t, float depth,
-                              const phVec4* points, const phMat44* matrix) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other, int edge, int face,
+                              float t, float depth, const phVec4* points, const phMat44* matrix) {
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const phPolygonLayout& polygon = polygons[edge >> 2];
     const int side = edge & 3;
     cut->m_t = t;
     if (depth <= 0.0f) {
         cut->m_depth = -depth;
-        cut->m_endIsInside = 0;
+        cut->m_startsOutside = 0;
     } else {
         cut->m_depth = depth;
-        cut->m_endIsInside = 1;
+        cut->m_startsOutside = 1;
     }
     const int startVertex = polygon.m_vertex[side];
     const int endVertex = polygon.m_vertex[phMesh_NextSide(polygon, side)];
@@ -243,30 +233,31 @@ inline void phMeshCut_SetEdge(phMeshCut* cut, void* self, void* other, int edge,
     cut->m_end = points[endVertex];
     cut->m_pOther = phGuestAddress(other);
     cut->m_position = (cut->m_end - cut->m_start) * cut->m_t + cut->m_start;
-    phMeshCut_SetFace(cut, phLayout<phBoundGeometryLayout>(other), face);
+    phMeshCut_SetFace(cut, other, face);
     cut->m_edge = edge;
-    cut->m_pBound = phGuestAddress(self);
+    cut->m_pBound = phGuestAddress(bound);
     cut->m_flags &= 0x3F;
     cut->m_startVertex = startVertex;
     cut->m_endVertex = endVertex;
-    const int neighbour = polygon.m_neighbour[side];
-    cut->m_edgeNormal = neighbour != 0xFFFF ? phMesh_NormalAt(polygons, neighbour) + phPolygonLayout_Normal(polygon)
+    const int neighbor = polygon.m_neighbor[side];
+    cut->m_edgeNormal = neighbor != 0xFFFF ? phMesh_NormalAt(polygons, neighbor) + phPolygonLayout_Normal(polygon)
                                             : phPolygonLayout_Normal(polygon);
     cut->m_matrix = *matrix;
 }
 
-/** The path of a vertex of `self` through a polygon of `other`. m_matrix and m_edgeNormal are not set. */
-inline void phMeshCut_SetPath(phMeshCut* cut, void* self, void* other, const phMeshPath& path, const phVec4& end) {
+/** The path of a vertex of `bound` through a polygon of `other`. m_matrix and m_edgeNormal are not set. */
+inline void phMeshCut_SetPath(phMeshCut* cut, phBoundPolyhedron* bound, phBoundPolyhedron* other,
+                              const phMeshPath& path, const phVec4& end) {
     cut->m_t = path.m_t;
     cut->m_depth = path.m_depth;
-    cut->m_endIsInside = 1;
+    cut->m_startsOutside = 1;
     cut->m_start = path.m_start;
     cut->m_end = end;
     cut->m_pOther = phGuestAddress(other);
     cut->m_position = (cut->m_end - cut->m_start) * path.m_t + cut->m_start;
-    phMeshCut_SetFace(cut, phLayout<phBoundGeometryLayout>(other), path.m_polygon);
+    phMeshCut_SetFace(cut, other, path.m_polygon);
     cut->m_edge = path.m_vertex;
-    cut->m_pBound = phGuestAddress(self);
+    cut->m_pBound = phGuestAddress(bound);
     cut->m_startVertex = -1;
     cut->m_endVertex = path.m_vertex;
     cut->m_flags = static_cast<uint8_t>((cut->m_flags & 0x3F) | PH_CUT_VERTEX_PATH);

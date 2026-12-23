@@ -5,6 +5,8 @@
 
 #include "pong_player_internal.hpp"
 #include "game/creature/pong_creature_inst.hpp"
+#include "game/data/gd_cr_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "physics/ph_level.hpp"
 #include "game/data/gd_game_data.hpp"
 
@@ -128,8 +130,7 @@ void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt)
             step.z = 0.0f;
     }
 
-    const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(playerIndex));
-    const float height = FieldAt<float>(ReadGuestPtr<void>(record, 0x2C), 0xFC);
+    const float height = GetPlayerCharData(playerIndex).m_pCreature->m_rootPosY;
     position = { position.x + step.x, height, position.z + step.z, position._pad + step._pad };
 
     rage::phLevel_Current()->UpdateLocation(body->m_levelIndex);

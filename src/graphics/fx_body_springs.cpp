@@ -12,6 +12,7 @@
 #include "physics/ph_physics.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "physics/ph_bound_morph.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "game/camera/replay_data.hpp"
@@ -21,8 +22,6 @@ extern "C" float g_cm_frameTime;                                    // @ 0x825CA
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
 extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x821A99B0
-extern void phBoundRef_Construct(void* pointer);                    // @ 0x823D8108
-extern void phMorphGeometry_Update(void* mesh);                     // @ 0x823461F0
 
 namespace {
 
@@ -170,8 +169,7 @@ fxBoobs* fxBoobs::DeletingDestructor(uint32_t flags) {
 }
 
 float* fxBoobs::Weights() const {
-    constexpr int kWeightsWord = 0xB4 / 4;  // m_pWeights of the mesh
-    return phGuestPtr<float>(phGuestPtr<const uint32_t>(m_pMesh)[kWeightsWord]);
+    return phGuestPtr<float>(phGuestPtr<const phMorphGeometry>(m_pMesh)->m_pWeights);
 }
 
 /** fxBoobs::Reset @ 0x82382AE8 | size: 0x90 (was game_2AE8) */
@@ -208,7 +206,7 @@ void fxBoobs::Update() {
     Weights()[2] = (0.25f - m_shift.y * 0.25f) * rest;
     Weights()[3] = (0.25f - m_shift.x * 0.25f) * rest;
     Weights()[4] = backWeight;
-    phMorphGeometry_Update(phGuestPtr<void>(m_pMesh));
+    phGuestPtr<phMorphGeometry>(m_pMesh)->Update();
 }
 
 // ── fxBoneSpringAnimSpring ──────────────────────────────────────────────────

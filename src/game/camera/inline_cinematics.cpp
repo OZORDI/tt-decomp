@@ -203,15 +203,15 @@ void inlineMiniEmote::RecordPointEnd() {
 
 /** inlineMiniEmote::Decide @ 0x82174AA0 | size: 0x2A8 */
 void inlineMiniEmote::Decide() {
-    const IntensityView& intensity = GetIntensity();
+    const plyrIntensityMgr& intensity = GetIntensity();
     const bool isWanted = PARAM_alwaysminiemote.IsSet() ||
-                          (intensity.m_isMiniEmoteWanted && !intensity.m_unk67 && !AreBothPlayersOnFire());
+                          (intensity.m_isMiniEmoteDue && !intensity.m_unk67 && !AreBothPlayersOnFire());
     const pongInlineCinematics* const pCinematics = GetInlineCinematics();
     const bool isAfterScene =
         pCinematics->m_camera.m_clock.m_isFinished && pCinematics->m_camera.m_isAfterPoint;
     const bool hasScene = pCinematics->IsRunning() || pCinematics->IsWaiting();
     const bool isPrevented = g_gameLogicType == GAME_LOGIC_TRAINING || IsSpectator() || PARAM_nominiemote.IsSet() ||
-                             isAfterScene || hasScene || intensity.m_isBallInPlay || IsReplay();
+                             isAfterScene || hasScene || intensity.m_isPointRunning || IsReplay();
 
     // The player who does not show a longer emotion later.
     postPointMgr* const pManager = g_pPostPointMgr;
@@ -589,7 +589,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     constexpr float kReach = 0.5f;                           // from the player towards the table
     constexpr float kMaxDepthError = 0.3f;                   // @ 0x825C4890
     constexpr float kMaxDistance = 1.2f;                     // @ 0x825C5834
-    if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isBallInPlay) {
+    if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isPointRunning) {
         return true;
     }
     const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(player)->m_pUnk1C4);
