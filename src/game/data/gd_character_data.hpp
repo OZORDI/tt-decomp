@@ -28,4 +28,3 @@ struct gdMotionRange {
     virtual void RegisterFields();  // [21] @ 0x821da160 (was Validate)
     virtual void GetTypeName();       // [22] @ 0x821da068 (was PostLoadChildren)
 };
-

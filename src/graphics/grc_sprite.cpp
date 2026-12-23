@@ -14,10 +14,46 @@
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);    // @ 0x8223F840
 
-grcSpriteFrame        g_grcWholeTexture[1]     = {{0.0f, 1.0f, 1.0f, 0.0f}};    // @ 0x825C2ADC
-const grcSpriteFrame* g_grcDefaultSpriteFrames = g_grcWholeTexture;            // @ 0x825C2AF0
-const grcSpriteFrame* g_grcSpriteFrames        = g_grcWholeTexture;            // @ 0x825C2B10
+grcSpriteFrame        g_grcWholeTexture[1] = {{0.0f, 1.0f, 1.0f, 0.0f}};    // @ 0x825C2ADC
+const grcSpriteFrame* g_grcSpriteFrames = g_grcWholeTexture;            // @ 0x825C2B10
 grcSpriteKey          g_grcSpriteKeys[9];      // @ 0x82719FE0
+
+namespace {
+
+template <int N> struct Grid {
+    grcSpriteFrame m_frames[N * N];
+};
+
+/**
+ * The frames of a texture with n * n of them, each a little smaller than its part of the texture. With 7 or 8
+ * columns two frames of the seventh row are, by mistake, those of the row above, as in the original.
+ */
+template <int N> constexpr Grid<N> MakeGrid() {
+    constexpr double kBorder = 1.0 / 128.0;
+    Grid<N> grid{};
+    for (int i = 0; i < N * N; ++i) {
+        const int column = i % N;
+        const int row    = N >= 7 && i / N == 6 && (column == 5 || column == 6) ? 5 : i / N;
+        grid.m_frames[i] = {static_cast<float>((column + kBorder) / N), static_cast<float>((row + 1 - kBorder) / N),
+                            static_cast<float>((column + 1 - kBorder) / N), static_cast<float>((row + kBorder) / N)};
+    }
+    return grid;
+}
+
+constexpr Grid<2> kGrid2 = MakeGrid<2>();    // @ 0x825D2510
+constexpr Grid<3> kGrid3 = MakeGrid<3>();    // @ 0x825D1DA0
+constexpr Grid<4> kGrid4 = MakeGrid<4>();    // @ 0x825D2550
+constexpr Grid<5> kGrid5 = MakeGrid<5>();    // @ 0x825D2380
+constexpr Grid<6> kGrid6 = MakeGrid<6>();    // @ 0x825D2140
+constexpr Grid<7> kGrid7 = MakeGrid<7>();    // @ 0x825D1E30
+constexpr Grid<8> kGrid8 = MakeGrid<8>();    // @ 0x825D2650
+
+}  // namespace
+
+const grcSpriteFrame* const g_grcGridFrames[8] = {
+    g_grcWholeTexture, kGrid2.m_frames, kGrid3.m_frames, kGrid4.m_frames,
+    kGrid5.m_frames,   kGrid6.m_frames, kGrid7.m_frames, kGrid8.m_frames,
+};    // @ 0x825C2AF0
 
 namespace {
 
