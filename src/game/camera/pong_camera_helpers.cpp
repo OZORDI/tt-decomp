@@ -20,6 +20,14 @@
 
 extern uint32_t g_pReplayMgr;       // @ 0x8271A2EC — guest address of the game data block
 
+// pg_C4E8_g @ 0x820DC4E8 | size: 0x58 — wraps value into the inclusive range [low, high].
+int WrapInclusive(int value, int low, int high) {
+    if (high == low) return low;
+    if (high < low) return value;
+    const int base = (value < low) ? high + 1 : low;
+    return (value - low) % (high - low + 1) + base;
+}
+
 namespace {
 
 // One entry in the shared property ring. Query conditions use the same layout.
@@ -109,14 +117,6 @@ bool EventMatchesConditions(const TimelineEvent& event, const EventCondition* co
         if (!found) return false;
     }
     return true;
-}
-
-// pg_C4E8_g @ 0x820DC4E8 | size: 0x58 — wraps value into the inclusive range [low, high].
-int WrapInclusive(int value, int low, int high) {
-    if (high == low) return low;
-    if (high < low) return value;
-    const int base = (value < low) ? high + 1 : low;
-    return (value - low) % (high - low + 1) + base;
 }
 
 // pg_5B10_fw @ 0x82215B10 | size: 0xB8

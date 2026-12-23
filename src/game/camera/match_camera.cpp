@@ -362,9 +362,9 @@ void CMtoCSAdapter::Reset() {
     m_shake1030.Reset();
     m_shakes[0].Reset();
     m_shakes[1].Reset();
-    m_isSideShiftEnabled = false;
-    m_sideShiftState = lbl_825C9A2C == 1;
-    m_isSideShiftServe = false;
+    m_sideShift.m_isEnabled = false;
+    m_sideShift.m_state = lbl_825C9A2C == 1;
+    m_sideShift.m_isServe = false;
     m_swingTilt = {};
     m_rallyCount = 0;
 }
@@ -853,9 +853,9 @@ void CMtoCSAdapter::Update() {
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
     setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_isSideShiftEnabled);
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShiftState);
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_isSideShiftServe);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_sideShift.m_isServe);
     int32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
     if (hall < 0 || hall >= kHallCount) {
         hall = 0;

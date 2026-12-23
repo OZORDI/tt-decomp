@@ -37,6 +37,9 @@ public:
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82169528
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x821694B0
+    /** Creates the object for the reader of game data. @ 0x821694C0 */
+    static xmlNode* CreateObject();
+
     virtual void Create();                                // [23] @ 0x821696D8
     virtual void Reset();                                 // [25] @ 0x821699A0
     virtual void Update();                                // [27] @ 0x82169818

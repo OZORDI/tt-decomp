@@ -74,6 +74,11 @@ int phEdge_TestCapsule(const phVec4* capsuleStart, const phVec4* capsuleEnd, con
                        const phVec4* edgeEnd, float radius, int* outVertex, phVec4* outNormal, float* outDepth,
                        phVec4* outOnAxis, float* outAlong);                                  // @ 0x8223E190
 
+// ── Planes ──────────────────────────────────────────────────────────────────
+
+bool phPlane_IntersectRay(const phVec4* start, const phVec4* direction, const phVec4* plane, float* outDistance,
+                          bool unused);                                                      // @ 0x8223E120
+
 // ── Boxes ───────────────────────────────────────────────────────────────────
 
 bool phRectangle_ClipLine(const phVec4* point, const phVec4* delta, const phVec4* faceNormal,

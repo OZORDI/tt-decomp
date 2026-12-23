@@ -215,8 +215,6 @@ int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
 void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
-float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
-const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
 uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
 
 // ============================================================================

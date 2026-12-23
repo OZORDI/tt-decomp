@@ -10,8 +10,11 @@
 #include <cmath>
 #include <cstdint>
 
+#include "game/char_view/char_view_camera.hpp"
 #include "game/creature/creature_slots.hpp"
+#include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
+#include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/fiAssetManager.hpp"
 
@@ -21,9 +24,13 @@ using pongnet::StateMachine;
 extern "C" {
 extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
+extern uint32_t g_phFrameCounter;            // @ 0x825C4898  the frame that is being drawn
+char* rage_strDuplicate(const char* pText);  // @ 0x820C29E0
+void rage_free(void* pMemory);               // @ 0x820C00C0
 extern uint32_t g_grcDevicePtr;              // @ 0x8260637C  guest address
 }
 
+void game_2E80(void* pViewport);             // @ 0x82152E80  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 // These globals have names from other files. What they hold is given here.
@@ -33,6 +40,7 @@ extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera*
 extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* that is being drawn
 extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
+extern void* g_pLogicalClipDataMgr;          // @ 0x8271A380  gdLogicalClipDataMgr*
 extern void* g_renderContext;                // @ 0x826063D4
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
 extern const char* g_optionNoDof[4];         // @ 0x825CA360  "nodof"
@@ -57,6 +65,9 @@ struct RenderFocusView {
     float   m_focusFalloff;                  // +0x108
     float   m_focusBlurMax;                  // +0x10C
 };
+
+static const rage::cmMatrix34 kIdentity = {
+    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};    // @ 0x825CB800
 
 static pongCameraMgr* GetCameraManager() {
     return static_cast<pongCameraMgr*>(g_pCameraMgr);
@@ -99,6 +110,16 @@ rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
 
 // ── pongCameraMgr ───────────────────────────────────────────────────────────
 
+/** Names in the messages of SetCamera. @ 0x825C8A38 */
+static const char* const kCameraNames[pongCameraMgr::kCameraCount] = {"CamMach", "CharView"};
+
+/** pongCameraMgr::CreateObject @ 0x82165840 | size: 0xA0, with the constructor */
+xmlNode* pongCameraMgr::CreateObject() {
+    pongCameraMgr* const pManager = new pongCameraMgr;
+    g_pCameraMgr = pManager;
+    return pManager;
+}
+
 /** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80 */
 pongCameraMgr::~pongCameraMgr() {
     g_pCameraMgr = nullptr;
@@ -112,6 +133,67 @@ bool pongCameraMgr::IsType(uint32_t typeId) const {
 /** pongCameraMgr::GetTypeName @ 0x82165830 | size: 0xC */
 const char* pongCameraMgr::GetTypeName() const {
     return "pongCameraMgr";
+}
+
+/** pongCameraMgr::Create @ 0x82165960 | size: 0x5D0 */
+void pongCameraMgr::Create() {
+    constexpr uint32_t kMessageGroups = 0x207;
+
+    m_pViewport = new cameraViewport;
+    m_pFrameViewports = new cameraViewport[kFrameCount];
+    if (const cameraViewport* const pScreen = static_cast<const cameraViewport*>(g_pHudOverlay)) {
+        constexpr float kNearClip = 0.01f;           // @ 0x825C8078
+        const float farClip = pScreen->m_farClip;
+        const float aspectRatio = pScreen->GetAspectRatio();
+        const float fieldOfView = pScreen->m_fieldOfView;
+        m_pViewport->SetPerspective(fieldOfView, aspectRatio, kNearClip, farClip);
+        m_pFrameViewports[0].SetPerspective(fieldOfView, aspectRatio, kNearClip, farClip);
+        m_pFrameViewports[1].SetPerspective(fieldOfView, aspectRatio, kNearClip, farClip);
+    }
+
+    m_pView = new camViewCS;
+    rage_free(m_pView->m_pFileName);
+    m_pView->m_pFileName = rage_strDuplicate("pongcam");
+    m_pView->m_useGlobalClip = true;
+    m_pView->m_nearClip = 0.25f;
+    m_pView->m_farClip = 150.0f;
+    m_pView->m_pViewport = m_pViewport;
+
+    pongCineCamMgr* const pCinematics = new pongCineCamMgr;
+    m_pCinematics = pCinematics;
+    const gdLogicalClipDataMgr* const pClips = static_cast<const gdLogicalClipDataMgr*>(g_pLogicalClipDataMgr);
+    if (pClips->FindDef("ReplayTestRoot") == nullptr) {
+        nop_8240E6D0("replay system failed to load a description.  please check 'assets/tune/camera/clips.xml' "
+                     "for errors");
+    }
+    if (pClips->FindDef("InlineTestRoot") == nullptr) {
+        pCinematics->m_isInlineMissing = true;
+    }
+    pCinematics->m_pGovernors[pongCineCamMgr::kReplayGovernor]->CreateStates();
+    pCinematics->m_pGovernors[pongCineCamMgr::kReplayGovernor]->m_keepsShotInfo = true;
+    pCinematics->m_pGovernors[pongCineCamMgr::kInlineGovernor]->CreateStates();
+
+    m_pCMCamera = new pongCMCamera;
+    m_pCMCamera->Init();
+    m_pMatchCamera = new CMtoCSAdapter(m_pCMCamera);
+    m_pCameras[kMatchCamera] = m_pMatchCamera;
+    m_pMatchCamera->SetView(m_pView);
+    m_pMatchCamera->Reset();
+    m_pCameras[kCharacterCamera] = new charViewCS;
+
+    m_currentCamera = kMatchCamera;
+    m_pView->SetCamera(m_pCameras[kMatchCamera], camViewCS::Callback{});
+    m_pCameras[kMatchCamera]->m_matrix = kIdentity;
+    m_pCameras[kCharacterCamera]->m_matrix = kIdentity;
+    GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
+    RegisterMessageSink(this, kMessageGroups);
+
+    nop_8240E6D0("loading shot tuning files...");
+    camShotMgr* const pShots = new camShotMgr;
+    g_pCamShotMgr = pShots;
+    pShots->Start(nullptr);
+    pShots->LoadTuning();
+    nop_8240E6D0("shot tuning files loaded");
 }
 
 /**
@@ -186,6 +268,26 @@ void pongCameraMgr::CaptureFrameViewport() {
     cameraViewport* const pFrame = &m_pFrameViewports[g_phFrameIndex];
     pFrame->SetPerspective(pSource->m_fieldOfView, pSource->GetAspectRatio(), pSource->m_nearClip, pSource->m_farClip);
     pFrame->SetCameraMatrix(&pSource->m_camera);
+}
+
+/** pongCameraMgr::UseFrameViewport @ 0x82166310 | size: 0x60 */
+void pongCameraMgr::UseFrameViewport() const {
+    cameraViewport* const pFrame = &m_pFrameViewports[g_phFrameCounter];
+    g_pHudOverlay = pFrame;
+    if (pFrame != nullptr) {
+        pFrame->UpdateScreenMatrix();
+        game_2E80(pFrame);
+        grcDevice_SetViewport(pFrame->m_window);
+    }
+}
+
+/** pongCameraMgr::SetCamera @ 0x821665B8 | size: 0xC0 (was CameraMachine_SetActive) */
+void pongCameraMgr::SetCamera(Camera camera) {
+    m_currentCamera = camera;
+    m_pView->CutTo(m_pCameras[camera]);
+    m_pCameras[m_currentCamera]->UpdateViewport();
+    GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
+    nop_8240E6D0("camera change: %s", kCameraNames[m_currentCamera]);
 }
 
 /** Entry point for the callers that do not have the class. */

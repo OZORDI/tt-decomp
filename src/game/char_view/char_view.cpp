@@ -47,7 +47,6 @@ void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns t
 }
 
 namespace rage { class phSimulator; void phSimulator_1CB0_p45(phSimulator* simulator, float timeStep); }    // @ 0x822C1CB0
-extern void CameraMachine_SetActive(void* manager, int camera);                     // @ 0x821665B8
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
@@ -419,7 +418,7 @@ void pongCharViewContext::Enter() {
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
     m_isUnlockChanged = 0;
 
-    CameraMachine_SetActive(g_pCameraMgr, 1);
+    static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kCharacterCamera);
     charViewCS* const camera = GetCamera();
     camera->m_controller = m_controller;
     if (camera->m_pSettings == nullptr) {
@@ -782,7 +781,7 @@ void pongCharViewState::onExitState(int nextState) {
     case GAME_STATE_FRONTEND:
         GetContextStack()->SetPendingLeave();
         StopAllCharacterLoad(GetPlayerManager());
-        CameraMachine_SetActive(g_pCameraMgr, 0);
+        static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
         ResetSelection();
         g_pShell->m_bClearDepth = 0;

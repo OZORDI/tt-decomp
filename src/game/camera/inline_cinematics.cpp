@@ -90,9 +90,9 @@ bool IsReplay() {
 
 void EndSideShift() {
     CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
-    pMatchCamera->m_isSideShiftEnabled = false;
-    pMatchCamera->m_sideShiftState = lbl_825C9A2C == 1;
-    pMatchCamera->m_isSideShiftServe = false;
+    pMatchCamera->m_sideShift.m_isEnabled = false;
+    pMatchCamera->m_sideShift.m_state = lbl_825C9A2C == 1;
+    pMatchCamera->m_sideShift.m_isServe = false;
 }
 
 /** The animation state of the player's character. */
@@ -243,6 +243,11 @@ bool pongInlineCinematics::IsType(uint32_t typeId) const {
 /** pongInlineCinematics::GetTypeName @ 0x821694B0 | size: 0x10 */
 const char* pongInlineCinematics::GetTypeName() const {
     return "pongInlineCinematics";
+}
+
+/** pongInlineCinematics::CreateObject @ 0x821694C0 | size: 0x64 */
+xmlNode* pongInlineCinematics::CreateObject() {
+    return new pongInlineCinematics;
 }
 
 /** pongInlineCinematics::Create @ 0x821696D8 | size: 0x140 */
@@ -415,9 +420,9 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
             const int player = GetPlayerOf(pMessage);
             const bool isNear = IsNearPlayer(player);
             const bool isBack = IsBackhandServe(player);
-            pMatchCamera->m_isSideShiftEnabled = isNear;
-            pMatchCamera->m_isSideShiftServe = true;
-            pMatchCamera->m_sideShiftState = isBack;
+            pMatchCamera->m_sideShift.m_isEnabled = isNear;
+            pMatchCamera->m_sideShift.m_isServe = true;
+            pMatchCamera->m_sideShift.m_state = isBack;
             m_isPlayerNear[player] = isNear;
             m_lastPlayer = player;
 
