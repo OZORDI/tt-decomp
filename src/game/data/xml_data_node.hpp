@@ -10,9 +10,7 @@
 
 #include <cstdint>
 
-namespace rage {
-struct ResourceMap;
-}
+#include "rage/data/resource_map.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // xmlDataNode — the parts of rage::xmlNodeStruct these classes use
@@ -60,7 +58,11 @@ struct xmlRoot : xmlDataNode {
     const char* GetTypeName() const override;     // [12] @ 0x82227AC0  "root"  TODO: not written yet
 
     /** Finds a root node again in a loaded resource; its children are lost. @ 0x820CFB88 */
-    static void Restore(const rage::ResourceMap& map, xmlDataNode*& root);
+    static void Restore(const rage::ResourceMap& map, xmlDataNode*& root) {
+        rage::Relocate(root, map);
+        if (root != nullptr)
+            new (root) xmlRoot;
+    }
 };
 
 // Field type descriptors for RegisterSerializedField, passed by address.

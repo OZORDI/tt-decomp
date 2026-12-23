@@ -9,6 +9,7 @@
 
 #include "globals.h"
 
+extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
 
 /** Record of the character a player uses. */

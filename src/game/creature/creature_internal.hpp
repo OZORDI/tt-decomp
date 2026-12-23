@@ -19,7 +19,6 @@ extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 
 extern uint8_t g_phBoundRefCounting;                   // @ 0x826064E1
 extern "C" const float g_identityMatrixRef[16];         // @ 0x825CB800
-extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 
 /** Stores a vtable by its address in the original image. */
 inline void SetVtable(void* object, uint32_t vtable) {

@@ -12,7 +12,6 @@ extern uint16_t GetMessageIdFromName(const char* messageName);  // @ 0x8225EA68 
 
 namespace {
 
-constexpr uint32_t kJunkSwingDataVtable = 0x8202EAF4;
 constexpr uint32_t kAnimObservedVtable = 0x82028354;
 constexpr uint32_t kAnimEventVtable = 0x82028CE4;
 
@@ -47,21 +46,6 @@ void RelocateIfSet(uint32_t& address, const uint32_t* relocation) {
 }
 
 }  // namespace
-
-/**
- * pcrSwingData_ctor_B888 @ 0x820EB888 | size: 0x60
- *
- * The base class pcrSwingData (vtable @ 0x8202E9AC) is constructed first; only
- * the final vtable is stored here.
- */
-void pcrSwingData_ctor_B888(void* swingData, void* relocation) {
-    SwingDataImage* image = static_cast<SwingDataImage*>(swingData);
-    for (uint32_t& word : image->m_unk04) {
-        word = 0;
-    }
-    RelocateIfSet(image->m_unk10, static_cast<const uint32_t*>(relocation));
-    image->m_vtable = kJunkSwingDataVtable;
-}
 
 /** LocomotionStateAnim_51A8_p46 @ 0x823851A8 | size: 0x6C */
 void LocomotionStateAnim_51A8_p46(uint32_t* words, const uint32_t* relocation) {

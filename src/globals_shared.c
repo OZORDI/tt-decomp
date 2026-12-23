@@ -421,3 +421,5 @@ const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
+
+uint32_t g_emotePathBytes = 0;  // @ 0x82606344  total size of the paths of all emotes

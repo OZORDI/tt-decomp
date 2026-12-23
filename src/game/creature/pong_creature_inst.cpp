@@ -8,6 +8,7 @@
 #include "globals.h"
 #include "rage/animation/anim_frame.hpp"
 
+extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_creatureManager;   // @ 0x826063B8
 extern void* g_networkStatePtr;   // @ 0x8271A36C
 

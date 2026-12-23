@@ -64,6 +64,8 @@ struct pcrSwingData : xmlDataNode {
     uint8_t   m_pad14[0x0C];        // +0x14
     float     m_unk20;              // +0x20  X that the clip reaches, see pcrSwingSolver::IsSetUsable
 
+    pcrSwingData() = default;
+    explicit pcrSwingData(const rage::ResourceMap& map) { rage::Relocate(m_clip, map); }
     ~pcrSwingData() override;                     // [0]  @ 0x820EB718
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB448
     void RegisterFields() override;               // [21] @ 0x820EB490
@@ -77,6 +79,8 @@ struct pcrJunkSwingData : pcrSwingData {
     int32_t m_contactFrame;         // +0x34  XML ContactFrame
     int32_t m_blendOutFrame;        // +0x38  XML BlendOutFrame
 
+    pcrJunkSwingData() = default;
+    explicit pcrJunkSwingData(const rage::ResourceMap& map);  // @ 0x820EB888
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB788
     void RegisterFields() override;               // [21] @ 0x820EB7E0
     const char* GetTypeName() const override;     // [22] @ 0x820EB778

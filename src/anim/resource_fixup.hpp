@@ -10,16 +10,6 @@
 
 #include <cstdint>
 
-struct SwingDataImage {
-    uint32_t m_vtable;       // +0x00
-    uint32_t m_unk04[3];     // +0x04
-    uint32_t m_unk10;        // +0x10  address
-};
-static_assert(sizeof(SwingDataImage) == 0x14, "SwingDataImage");
-
-/** Constructs a pcrJunkSwingData over its loaded image. @ 0x820EB888 */
-void pcrSwingData_ctor_B888(void* swingData, void* relocation);
-
 /**
  * Moves an address inside a loaded resource to where its block ended up.
  *

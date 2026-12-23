@@ -5,10 +5,6 @@
 
 #include "xml_data_node.hpp"
 
-#include "rage/data/resource_map.hpp"
-
-#include <new>
-
 extern "C" void xmlNodeStruct_BaseInitialize(void* node);   // @ 0x821A8988
 namespace rage {
 void ReleaseSingleton(void* object);                        // @ 0x821A9420  rage::xmlNode destructor body
@@ -29,11 +25,4 @@ void xmlDataNode::PostLoadProperties() {
  */
 const char* xmlDataNode::GetName() const {
     return GetTypeName();
-}
-
-/** xmlRoot::Restore @ 0x820CFB88 | size: 0x60 */
-void xmlRoot::Restore(const rage::ResourceMap& map, xmlDataNode*& root) {
-    rage::Relocate(root, map);
-    if (root)
-        new (root) xmlRoot;
 }
