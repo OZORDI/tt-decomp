@@ -50,15 +50,10 @@ struct pcrSwingBlend : xmlDataNode {
     AnimClip* m_clips[3];           // +0x10  XML Anim0..Anim2
     float     m_weights[3];         // +0x1C  XML W0..W2
     uint8_t   m_pad28[8];           // +0x28
-    union {
-        struct {
-            vec3 m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
-            vec3 m_contactNormal;          // +0x40  XML ContactNormal
-            vec3 m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
-            vec3 m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
-        };
-        float m_unk30[4][4];  // TODO: goes when pong_blender.cpp uses the names above
-    };
+    vec3      m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
+    vec3      m_contactNormal;          // +0x40  XML ContactNormal
+    vec3      m_postHitPaddleVelocity;  // +0x50  XML PostHitPaddleVel
+    vec3      m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
 
     pcrSwingBlend() { Clear(); }
     explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428
@@ -88,7 +83,7 @@ struct pcrSwingBlend : xmlDataNode {
     void WriteTo(rage::netBitBuffer* buffer) const;
 };
 
-// TODO: the old names go when pong_player_messages.cpp and pong_player_recovery.cpp use the class.
+// TODO: the old names go when pong_player_recovery.cpp uses the class.
 using ClipStack = pcrSwingBlend;
 inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float fromPhase, float toPhase) {
     return clips->GetMotion(outMotion, fromPhase, toPhase);
