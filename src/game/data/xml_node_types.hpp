@@ -21,7 +21,11 @@ struct xmlArray {
     xmlArray() = default;
     xmlArray(const xmlArray&) = delete;
     xmlArray& operator=(const xmlArray&) = delete;
-    ~xmlArray() { delete[] m_pData; }
+    ~xmlArray() {
+        if (m_capacity != 0) {
+            delete[] m_pData;
+        }
+    }
 
     /** For pointers this is @ 0x820C8E30, which is often expanded inline. The count stays as it is. */
     void Allocate(uint32_t capacity) {
