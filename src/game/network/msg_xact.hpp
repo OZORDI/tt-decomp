@@ -231,13 +231,28 @@ constexpr uint8_t kVariablePublic   = 0x01;
 constexpr uint8_t kVariableReadOnly = 0x02;
 constexpr uint8_t kVariablePerCue   = 0x04;
 
+struct CategoryData {
+    InstanceLimit m_limit;           // +0x00
+    uint16_t      m_parentCategory;  // +0x06  kInvalidIndex for none
+    uint8_t       m_volume;          // +0x08
+    uint8_t       m_flags;           // +0x09
+};
+
+// Start of the settings file. The offsets count from here.
 struct GlobalSettingsHeader {
     uint8_t  m_unk00[8];
-    uint8_t  m_flags;              // +0x08  bit 1: has variable names
+    uint8_t  m_flags;                  // +0x08  bit 1: has variable names
     uint8_t  m_unk09[2];
-    uint16_t m_variableCount;      // +0x0B
-    uint8_t  m_unk0D[2];
-    uint16_t m_nameHashSize;       // +0x0F
+    uint16_t m_variableCount;          // +0x0B
+    uint16_t m_categoryHashSize;       // +0x0D
+    uint16_t m_nameHashSize;           // +0x0F  for the names of the variables
+    uint8_t  m_unk11[6];
+    uint32_t m_categoriesOffset;       // +0x17  CategoryData
+    uint32_t m_variablesOffset;        // +0x1B  VariableData
+    uint32_t m_categoryHashOffset;     // +0x1F  uint16_t, then the NameEntry of the categories
+    uint32_t m_categoryNamesOffset;    // +0x23  NameEntry
+    uint32_t m_variableHashOffset;     // +0x27  uint16_t, then the NameEntry of the variables
+    uint32_t m_variableNamesOffset;    // +0x2B  NameEntry
 };
 
 struct SoundBankHeader {
@@ -480,6 +495,25 @@ struct GlobalSettings {
     int32_t                 m_hasSoloCategory;   // +0x74
     GuestPtr<float>         m_pCategoryVolumes;  // +0x78
     GuestPtr<struct Variable> m_pVariables;      // +0x7C  global variables
+    uint32_t                m_unk80;             // +0x80
+    GuestPtr<GlobalSettingsHeader> m_pHeader;    // +0x84
+
+    // Virtual functions that read the settings file, with their places in the table at 0x82003E58.
+    const CategoryData* GetCategory(uint16_t category);              // [1]  @ 0x8244B508
+    const VariableData* GetVariableData(uint16_t index);             // [2]  @ 0x8244B568
+    const void*         GetAt(uint32_t offset);                      // [3], [14], [17] @ 0x8244B7A0
+    uint8_t             GetCategoryLimit(uint16_t category);         // [4]  @ 0x8244B5C0
+    uint8_t             GetLimitBehavior(uint16_t category);         // [5]  @ 0x8244B5F0
+    uint16_t            GetParentCategory(uint16_t category);        // [6]  @ 0x8244B628
+    uint8_t             GetCategoryFileVolume(uint16_t category);    // [7]  @ 0x8244B658
+    bool                HasCategoryFlag0(uint16_t category);         // [8]  @ 0x8244B758
+    uint16_t            GetCategoryIndex(const NameEntry* entry);    // [9]  @ 0x8244B688
+    uint16_t            GetVariableIndex(const NameEntry* entry);    // [10] @ 0x8244B6F0
+    const GlobalSettingsHeader* GetHeader();                         // [11] @ 0x8244B380
+    const uint16_t*     GetCategoryHashTable();                      // [12] @ 0x8244B388
+    const NameEntry*    GetCategoryNameEntry(uint16_t index);        // [13] @ 0x8244B3E8
+    const uint16_t*     GetVariableHashTable();                      // [15] @ 0x8244B448
+    const NameEntry*    GetVariableNameEntry(uint16_t index);        // [16] @ 0x8244B4A8
 
     void AddCategoryInstance(uint16_t category);     // @ 0x8244D168
     void RemoveCategoryInstance(uint16_t category);  // @ 0x8244D1D8
@@ -528,7 +562,9 @@ struct Variable {
               uint32_t unkF0);                                      // @ 0x8244B008
     void Set(float value, bool force);                              // @ 0x8244B158
     void NotifyChanged();                                           // @ 0x8244B030
+    void Destroy();                                                 // @ 0x8244B2A8
 };
+void* DeleteVariable(Variable* variable, uint32_t flags);           // @ 0x8244D0B8
 static_assert(offsetof(Variable, m_index) == 0xF4 && sizeof(Variable) == 0xFC,
               "Variable is overlaid on guest memory");
 

@@ -245,3 +245,21 @@ void MatchScore::SumPoints() {
     }
 }
 
+/** IsMidGame @ 0x8238C9F0 | size: 0xFC */
+bool IsMidGame(void*, int player) {
+    static const int32_t kMiddlePoints[4] = {3, 4, 7, 16};
+
+    int32_t middle = 7;
+    const int32_t setting = GetSettings()->m_pointsSetting;
+    if (setting >= 0 && setting < 4) {
+        middle = kMiddlePoints[setting];
+    } else {
+        rage_debugLog("gmLogicSinglesMatch::MidGame(): Unknown PointsPerGame enum value = %d", setting);
+    }
+
+    if (player != 0 && player != 1) {
+        return false;
+    }
+    const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+    return score->m_points[player] == middle && score->m_points[1 - player] < middle;
+}

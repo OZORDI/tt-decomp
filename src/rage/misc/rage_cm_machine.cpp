@@ -223,9 +223,9 @@ cmBlock* cmMachineBank::FindMachine(const char* pName) const {
 }
 
 /** cmMachineBank::CreateMachine @ 0x822738A0 | size: 0xF0 */
-cmGang* cmMachineBank::CreateMachine(const char* pName, cmBlockEnd end, const uint32_t& slotMask) {
+cmGang* cmMachineBank::CreateMachine(const char* pName, const char* pSuffix, cmBlockEnd end, const uint32_t& slotMask) {
     cmGang* const pMachine = new cmGang(pName, end, slotMask);
-    m_machines.Append(16) = new cmBlockEntry{"", pMachine};
+    m_machines.Append(16) = new cmBlockEntry{pSuffix, pMachine};
     return pMachine;
 }
 

@@ -88,10 +88,10 @@ public:
     cmValue*                   m_pIsNew;                    // +0x20  owned; bool, true in the first frame
     cmCachedOperatorList       m_cachedOperators;           // +0x24
     cmOperatorArray            m_operators;                 // +0x34  not owned
-    atArray<cmBlockReport>     m_reports;                   // +0x3C
+    atArray<cmBlockReport>     m_reports;                   // +0x3C  its Append is 0x82274900
     uint32_t                   m_unk44 = 0;                 // +0x44
     uint32_t                   m_unk48 = 0;                 // +0x48
-    atArray<cmProbe>           m_probes;                    // +0x4C
+    atArray<cmProbe>           m_probes;                    // +0x4C  its Append is 0x82279AD0
     const atArray<cmNodePort>* m_pPorts = nullptr;          // +0x54  null while the block is not running
 };
 
@@ -110,7 +110,8 @@ public:
     virtual void vfn_2() {}                                 // [2]
     virtual void End();                                     // [3] @ 0x82277728
 
-    void AddBlock(cmBlock* pBlock);                         // @ 0x82277788
+    /** All callers give an empty suffix. @ 0x82277788 */
+    void AddBlock(const char* pSuffix, cmBlock* pBlock);
     /** Null for an unknown name. @ 0x82277800 */
     cmBlock* FindBlock(const char* pName) const;
 

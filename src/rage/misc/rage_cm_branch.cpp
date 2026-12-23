@@ -123,35 +123,38 @@ void cmRemap<N>::EvaluateFloat(float* pOut) {
 }
 
 // ── Instantiations ───────────────────────────────────────────────────────────────────────────────────────────────────
+//
+// The addresses are those of EvaluatePointer, EvaluateVector, EvaluateBool, EvaluateFloat and EvaluateInteger. The
+// two remap classes have only EvaluateVector and EvaluateFloat; their other getters are the empty function 0x8240E6D0.
 
-template class cmCond<2>;               // 0x8226CCD8 to 0x8226CF1F
-template class cmCond<3>;               // 0x8226CF20 to 0x8226D167
-template class cmCond<4>;               // 0x8226D168 to 0x8226D3AF
-template class cmCond<5>;               // 0x8226D3B0 to 0x8226D5F7
-template class cmCond<6>;               // 0x8226D5F8 to 0x8226D83F
+template class cmCond<2>;  // 0x8226CEB0, 0x8226CE28, 0x8226CDB8, 0x8226CD48, 0x8226CCD8
+template class cmCond<3>;  // 0x8226D0F8, 0x8226D070, 0x8226D000, 0x8226CF90, 0x8226CF20
+template class cmCond<4>;  // 0x8226D340, 0x8226D2B8, 0x8226D248, 0x8226D1D8, 0x8226D168
+template class cmCond<5>;  // 0x8226D588, 0x8226D500, 0x8226D490, 0x8226D420, 0x8226D3B0
+template class cmCond<6>;  // 0x8226D7D0, 0x8226D748, 0x8226D6D8, 0x8226D668, 0x8226D5F8
 
-template class cmLookup<2>;             // 0x8226D880 to 0x8226DBB7
-template class cmLookup<3>;             // 0x8226DBB8 to 0x8226DEEF
-template class cmLookup<4>;             // 0x8226DEF0 to 0x8226E227
-template class cmLookup<5>;             // 0x8226E228 to 0x8226E55F
-template class cmLookup<6>;             // 0x8226E560 to 0x8226E897
+template class cmLookup<2>;  // 0x8226DB18, 0x8226D9C0, 0x8226DA78, 0x8226D920, 0x8226D880
+template class cmLookup<3>;  // 0x8226DE50, 0x8226DCF8, 0x8226DDB0, 0x8226DC58, 0x8226DBB8
+template class cmLookup<4>;  // 0x8226E188, 0x8226E030, 0x8226E0E8, 0x8226DF90, 0x8226DEF0
+template class cmLookup<5>;  // 0x8226E4C0, 0x8226E368, 0x8226E420, 0x8226E2C8, 0x8226E228
+template class cmLookup<6>;  // 0x8226E7F8, 0x8226E6A0, 0x8226E758, 0x8226E600, 0x8226E560
 
-template class cmSwitch<2>;             // 0x8226E898 to 0x8226EB07
-template class cmSwitch<3>;             // 0x8226EB08 to 0x8226ED77
-template class cmSwitch<4>;             // 0x8226ED78 to 0x8226EFE7
-template class cmSwitch<5>;             // 0x8226EFE8 to 0x8226F257
-template class cmSwitch<6>;             // 0x8226F258 to 0x8226F4C7
+template class cmSwitch<2>;  // 0x8226EA90, 0x8226E988, 0x8226EA18, 0x8226E910, 0x8226E898
+template class cmSwitch<3>;  // 0x8226ED00, 0x8226EBF8, 0x8226EC88, 0x8226EB80, 0x8226EB08
+template class cmSwitch<4>;  // 0x8226EF70, 0x8226EE68, 0x8226EEF8, 0x8226EDF0, 0x8226ED78
+template class cmSwitch<5>;  // 0x8226F1E0, 0x8226F0D8, 0x8226F168, 0x8226F060, 0x8226EFE8
+template class cmSwitch<6>;  // 0x8226F450, 0x8226F348, 0x8226F3D8, 0x8226F2D0, 0x8226F258
 
-template class cmLinearRemap<2>;        // 0x8226F4C8 to 0x8226F6FF
-template class cmLinearRemap<3>;        // 0x8226F700 to 0x8226F937
-template class cmLinearRemap<4>;        // 0x8226F938 to 0x8226FB6F
-template class cmLinearRemap<5>;        // 0x8226FB70 to 0x8226FDA7
-template class cmLinearRemap<6>;        // 0x8226FDA8 to 0x8226FFDF
+template class cmLinearRemap<2>;  // 0x8226F5C8, 0x8226F4C8
+template class cmLinearRemap<3>;  // 0x8226F800, 0x8226F700
+template class cmLinearRemap<4>;  // 0x8226FA38, 0x8226F938
+template class cmLinearRemap<5>;  // 0x8226FC70, 0x8226FB70
+template class cmLinearRemap<6>;  // 0x8226FEA8, 0x8226FDA8
 
-template class cmSmoothRemap<2>;        // 0x8226FFE0 to 0x8227022F
-template class cmSmoothRemap<3>;        // 0x82270230 to 0x8227047F
-template class cmSmoothRemap<4>;        // 0x82270480 to 0x822706CF
-template class cmSmoothRemap<5>;        // 0x822706D0 to 0x8227091F
-template class cmSmoothRemap<6>;        // 0x82270920 to 0x82270B6F
+template class cmSmoothRemap<2>;  // 0x822700F0, 0x8226FFE0
+template class cmSmoothRemap<3>;  // 0x82270340, 0x82270230
+template class cmSmoothRemap<4>;  // 0x82270590, 0x82270480
+template class cmSmoothRemap<5>;  // 0x822707E0, 0x822706D0
+template class cmSmoothRemap<6>;  // 0x82270A30, 0x82270920
 
 }  // namespace rage

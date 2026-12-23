@@ -28,7 +28,8 @@ public:
     /** An empty table is sorted, but only Insert keeps it so. */
     explicit cmNameTable(bool isSorted = false) : m_isSorted(isSorted) {}
 
-    void Add(const char* pName, const T& value) {
+    /** @ 0x82275FC8 for int32_t, 0x82274768 for const cmReporterCtorBase* (that one takes both arguments by value) */
+    void Add(const char* const& pName, const T& value) {
         const uint32_t hash = cmHashName(pName, 0);
         m_isSorted = false;
         m_entries.Append(16) = {hash, value};
