@@ -84,7 +84,7 @@ void cmStateMachine::Stop() {
 
 /** cmStateMachine::AddState @ 0x82272E80 | size: 0xB8 */
 int32_t cmStateMachine::AddState(cmBlock* pBlock) {
-    if (m_unk18 != 1) {
+    if (m_buildState != CM_BUILDING) {
         return -1;
     }
     m_states.Append() = new cmState(pBlock);

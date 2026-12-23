@@ -32,7 +32,10 @@ void cmTransformOperators(atArray<T*>& operators, const cmMatrix34* pMatrix) {
 void cmUpdateOperators(cmOperatorArray& operators);
 
 /** Connects the first port of an operator that needs no other. @ 0x8217F138 */
-void cmConnectOperator(cmOperator* pOperator, const cmNodePort& port);
+cmOperator* cmConnectOperator(cmOperator* pOperator, const cmNodePort& port);
+/** The same for an operator with three ports. @ 0x82183B50 */
+cmOperator* cmConnectOperator(cmOperator* pOperator, const cmNodePort& port0, const cmNodePort& port1,
+                              const cmNodePort& port2);
 /** For an operator whose ports have all been set. @ 0x82270FE8 */
 void cmFinishOperator(cmOperator* pOperator);
 

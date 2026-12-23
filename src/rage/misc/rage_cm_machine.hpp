@@ -30,6 +30,13 @@ public:
     cmTransition*          m_pNext = nullptr;               // +0x14  for the end of the block; has no condition
 };
 
+/** Whether states can still be added. Machines from a file stay at the initial value. */
+enum cmBuildState : int32_t {
+    CM_NOT_BUILT = 0,
+    CM_BUILDING  = 1,
+    CM_BUILT     = 2,
+};
+
 /** cmStateMachine — states of which one is current. 0x20 bytes */
 class cmStateMachine {
 public:
@@ -59,7 +66,7 @@ public:
     int32_t           m_current = -1;                       // +0x08
     atArray<cmState*> m_states;                             // +0x0C  owned
     uint32_t          m_slotMask;                           // +0x14
-    int32_t           m_unk18 = 1;                          // +0x18  AddState does nothing for another value
+    cmBuildState      m_buildState = CM_BUILDING;           // +0x18  AddState does nothing for another value
     int32_t           m_resumeMode = kResumeState;          // +0x1C
 };
 
@@ -80,9 +87,16 @@ public:
 
     /** For the values in slotMask. @ 0x822734C0 */
     cmStateMachine* AddStateMachine(const uint32_t& slotMask);
+    /** After the last state. Expanded inline in the original. */
+    void FinishBuilding() {
+        m_buildState = CM_BUILT;
+        for (cmStateMachine* pStateMachine : m_stateMachines) {
+            pStateMachine->m_buildState = CM_BUILT;
+        }
+    }
 
     atArray<cmStateMachine*> m_stateMachines;               // +0x58  owned
-    int32_t                  m_unk60 = 0;                   // +0x60
+    cmBuildState             m_buildState = CM_NOT_BUILT;   // +0x60
 };
 
 /** cmSimple — vtable @ 0x820562D0, 0x64 bytes. Its destructor (0x82273578) is that of cmMachine. */

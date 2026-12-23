@@ -17,7 +17,7 @@ extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled
 /** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 /** Reads up to the end of the line and returns the length. @ 0x822E5A70 */
-int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
+extern "C" int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
 
 namespace rage {
 
