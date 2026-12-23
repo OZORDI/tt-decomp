@@ -131,7 +131,7 @@ void* phBound_LoadFile(const char* name) {
         fileName = fiAssetManager_GetFileName(path);
     }
 
-    void* stream = fiStreamBuf_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);
+    fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);
     if (stream == nullptr) {
         char nested[256];
         AppendName(nested, fileName, "/bound");
@@ -148,8 +148,8 @@ void* phBound_LoadFile(const char* name) {
 
     void* bound = nullptr;
     if (stream != nullptr) {
-        phTokenizerStorage tokenizer;
-        tokenizer.Init(fileName, stream);
+        rage::fiAsciiTokenizer tokenizer;
+        tokenizer.Start(fileName, stream);
         char skipped[64];
         char token[32];
         skipped[0] = '\0';
@@ -157,7 +157,7 @@ void* phBound_LoadFile(const char* name) {
         phTokenizer_GetToken(&tokenizer, token, 30);
 
         if (_stricmp(token, "1.01") == 0) {
-            fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
+            fiStreamBuf_Close(stream);
             if (inFolder) {
                 PopFolder();
                 inFolder = false;
@@ -192,7 +192,7 @@ void* phBound_LoadFile(const char* name) {
                 }
             }
             bound = FinishLoad(bound, &tokenizer);
-            fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
+            fiStreamBuf_Close(stream);
         } else {
             if (HasDebugOutput(0x200)) {
                 nop_8240E6D0("phBound:Load - unknown version");

@@ -125,6 +125,9 @@ set(SOURCES
     src/rage/rmptx/rm_ptx_emitter.cpp
     src/rage/rmptx/rm_ptx_system.cpp
     src/rage/mesh/msh_mesh.cpp
+    src/rage/mesh/msh_mesh_serialize.cpp
+    src/rage/mesh/msh_optimize.cpp
+    src/rage/mesh/msh_serializer.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/dat_parser.cpp
@@ -170,7 +173,6 @@ set(SOURCES
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/pgStreamer.cpp
     src/rage/io/save_game.cpp
-    src/rage/io/token_stream_fields.cpp
     src/rage/parser/par_element.cpp
     src/rage/parser/par_manager.cpp
     src/rage/parser/par_member.cpp
