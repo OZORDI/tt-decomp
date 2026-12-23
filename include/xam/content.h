@@ -43,6 +43,8 @@ typedef struct XCONTENT_DATA {
 
 /** Waits for the end if `wait` is set. */
 uint32_t XGetOverlappedResult(XOVERLAPPED* overlapped, uint32_t* result, int32_t wait);
+/** The error that the service has given. That of the calling thread if `overlapped` is null. @ 0x82568A40 */
+uint32_t XGetOverlappedExtendedError(const XOVERLAPPED* overlapped);
 
 /** Lets the user choose a device with room for `size` bytes. */
 uint32_t XShowDeviceSelectorUI(uint32_t user, uint32_t contentType, uint32_t flags, uint64_t size,

@@ -104,6 +104,7 @@ set(SOURCES
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp
     src/rage/core/spin_lock.c
+    src/rage/core/thread_pool.cpp
     src/rage/core/sys_thread.cpp
     src/rage/core/time_manager.cpp
     src/rage/rage_grm.cpp
@@ -171,6 +172,11 @@ set(SOURCES
     src/rage/render_loop.c
     src/rage/scene_render.c
     src/rage/network/hsm.cpp
+    src/rage/network/rl_gamer.cpp
+    src/rage/network/rl_qos_query.cpp
+    src/rage/network/rl_schema.cpp
+    src/rage/network/rl_session.cpp
+    src/rage/network/rl_session_members.cpp
     src/rage/network/netBBAllocator.cpp
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp
@@ -330,8 +336,6 @@ set(SOURCES
     src/game/network/net_io_hsm_context.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
-    src/game/network/net_io_notifier.cpp
-    src/game/network/net_io_qos_query.cpp
     src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
     src/game/network/pongLiveManager.cpp

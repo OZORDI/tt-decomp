@@ -37,6 +37,15 @@ typedef struct XSESSION_INFO {
     XNKEY  keyExchangeKey;       /* +0x2C */
 } XSESSION_INFO;
 
+/** An invitation to a session that a user has accepted. */
+typedef struct XINVITE_INFO {
+    uint64_t xuidInvitee;        /* +0x00 */
+    uint64_t xuidInviter;        /* +0x08 */
+    uint32_t dwTitleID;          /* +0x10 */
+    XSESSION_INFO hostInfo;      /* +0x14 */
+    int32_t fFromGameInvite;     /* +0x50  0: joined through the list of friends */
+} XINVITE_INFO;
+
 /** A gamer that takes part in an arbitrated match. */
 typedef struct XSESSION_REGISTRANT {
     uint64_t qwMachineID;        /* +0x00 */
@@ -49,6 +58,19 @@ typedef struct XSESSION_REGISTRATION_RESULTS {
     uint32_t wNumRegistrants;               /* +0x00 */
     XSESSION_REGISTRANT* rgRegistrants;     /* +0x04 */
 } XSESSION_REGISTRATION_RESULTS;
+
+/** A value of a user. `type` is one of rage::rlSchema::Type. */
+typedef struct XUSER_PROPERTY {
+    uint32_t dwPropertyId;       /* +0x00 */
+    struct {
+        uint8_t type;            /* +0x08 */
+        union {
+            int32_t nData;
+            int64_t i64Data;
+            float fData;
+        } data;                  /* +0x10 */
+    } value;
+} XUSER_PROPERTY;
 
 /** The columns to read from a leaderboard. */
 typedef struct XUSER_STATS_SPEC {
@@ -92,6 +114,8 @@ uint32_t XUserReadStats(uint32_t title, uint32_t xuidCount, const uint64_t* xuid
                         const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void* results,
                         XOVERLAPPED* overlapped);                                 /* @ 0x8257B238 */
 uint32_t XUserGetXUID(uint32_t user, uint64_t* xuid);                             /* @ 0x8257B480 */
+/** TODO: not decompiled. @ 0x82569BC0 */
+uint32_t XInviteGetAcceptedInfo(uint32_t user, XINVITE_INFO* info);
 /** Waits for a cancelled operation to end. @ 0x8257B4D0 */
 uint32_t XCancelOverlapped(XOVERLAPPED* overlapped);
 

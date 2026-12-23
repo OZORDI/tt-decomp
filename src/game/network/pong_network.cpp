@@ -26,6 +26,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
+#include "rage/network/rl_qos_query.hpp"
 
 using pongnet::Field;
 using pongnet::FindGamerConnection;
@@ -37,9 +38,6 @@ using rage::netBitBuffer;
 extern "C" {
 extern void* g_pPongNet;              // PONGNET @ 0x8271A328
 }
-
-bool net_6BA0_fw(void* query, void* address, void* sessionInfo);   // @ 0x82426BA0, starts a QoS query
-void snSession_Detach(void* query);                                // @ 0x82426C98, polls a QoS query
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sessions
@@ -56,7 +54,7 @@ bool UpdateSessionPings(void* self) {
     // In the session manager
     constexpr int kSessionInfos = 0x12570, kSessionInfoSize = 0x180, kSessionAddress = 0x3C;
     constexpr int kSessionCount = 0x17050;
-    constexpr int kQueries = 0x17058, kQuerySize = 0x68, kQueryResults = 0x1C;
+    constexpr int kQueries = 0x17058, kQuerySize = 0x68;
     constexpr int kReports = 0x184A8, kReportSize = 0x14;
     // In self
     constexpr int kEntries = 0x15C4, kEntrySize = 8;
@@ -65,12 +63,12 @@ bool UpdateSessionPings(void* self) {
 
     void* manager = pongnet::GetSessionManager();
     for (int i = 0; i < Field<int32_t>(manager, kSessionCount); ++i) {
-        void* query = &Field<uint8_t>(manager, kQueries + i * kQuerySize);
-        if (Field<uint32_t>(query, kQueryResults) == 0) {
+        auto& query = Field<rage::rlQosQuery>(manager, kQueries + i * kQuerySize);
+        if (!query.IsPending()) {
             void* info = &Field<uint8_t>(manager, kSessionInfos + i * kSessionInfoSize);
-            net_6BA0_fw(query, &Field<uint8_t>(info, kSessionAddress), info);
+            query.Start(Field<XNADDR>(info, kSessionAddress), *static_cast<const XSESSION_INFO*>(info));
         }
-        snSession_Detach(query);
+        query.Update();
     }
 
     for (int i = 0; i < Field<int32_t>(manager, kSessionCount); ++i) {

@@ -1,0 +1,41 @@
+/**
+ * rl_gamer_id.hpp — what identifies a gamer, a console and a session
+ * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include <cstdint>
+#include <cstring>
+
+#include "xam/session.h"
+
+/** Gamer identity: 16-byte handle or name, then a 64-bit id. */
+struct netGamerId {
+    char     m_name[16];     // +0x00  only the first byte is cleared
+    uint64_t m_id = 0;       // +0x10
+
+    netGamerId() { m_name[0] = '\0'; }
+
+    /** Only the names count. Inlined in the original. */
+    bool operator==(const netGamerId& other) const { return std::strcmp(m_name, other.m_name) == 0; }
+};
+static_assert(sizeof(netGamerId) == 0x18, "wrong netGamerId layout");
+
+namespace rage {
+
+/** Address of a console, 0x24 bytes. */
+struct rlPeerAddress {
+    XNADDR m_address = {};
+
+    /** Reads the address of this console. False if there is none. @ 0x82373650 */
+    bool InitLocal();
+};
+
+/** What a console needs to join a session, 0x60 bytes. */
+struct rlSessionInfo {
+    XSESSION_INFO m_session = {};   // +0x00
+    rlPeerAddress m_hostAddress;    // +0x3C
+};
+static_assert(sizeof(rlSessionInfo) == 0x60, "wrong rlSessionInfo layout");
+
+} // namespace rage
