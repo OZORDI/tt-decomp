@@ -12,6 +12,13 @@ struct cameraShakeLayer {
     void LoadTuning();                                    // @ 0x8216D0C0
     /** Advances by the time step and returns how the camera is displaced. @ 0x8216D4B8 */
     rage::cmMatrix34 Update(float weight, float timeStep);
+    /** Expanded inline in the original. */
+    void Restart() {
+        m_time = 0.0f;
+        m_unk70 = false;
+        m_rotationPhase = {};
+        m_translationPhase = {};
+    }
 
     rage::cmVec4 m_rotationAmplitude = {};                // +0x00
     rage::cmVec4 m_rotationFrequency = {};                // +0x10
@@ -36,6 +43,15 @@ public:
 
     /** Displaces the matrix of the camera. @ 0x8216D1E8 */
     void Update(rage::cmMatrix34* pMatrix, float timeStep);
+
+    /** Expanded inline in the original. */
+    void Reset() {
+        m_current.Restart();
+        m_next.Restart();
+        m_isSmooth = false;
+        m_blendDuration = 0.0f;
+        m_blendTime = 0.0f;
+    }
 
     cameraShakeLayer m_current;                           // +0x10
     cameraShakeLayer m_next;                              // +0xB0

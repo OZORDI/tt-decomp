@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../camera/inline_cinematics.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 
@@ -17,8 +18,6 @@ extern "C" int32_t lbl_825C9A2C;                         // @ 0x825C9A2C
 extern void* g_pCameraMgr;                               // @ 0x8260641C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 
-/** Whether an inline cinematic is running @ 0x8216EA00. */
-bool pongInlineCinematics_IsRunning(const void* pInlineCinematics);
 
 /** Part of the class in game/camera/camera_viewport.hpp. */
 class cameraViewport {
@@ -67,7 +66,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
     if (lbl_825C9A2C != 2 && !g_optionForceSpectator[1]) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
-        if (pongInlineCinematics_IsRunning(g_pInlineCinematics)) {
+        if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
             listener.m_position = AddScaled(cameraPosition, backwards, 1.0f);
         } else if (pActiveCamera->m_isBehindPlayer) {
             const rage::audVector& mouth = GetAudioPlayer(GetAudioMatch()->m_unk40 ^ pActiveCamera->m_unk05)->m_mouth;
