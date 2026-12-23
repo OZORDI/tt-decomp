@@ -31,6 +31,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "game/pong_controls.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "game/screen_capture.hpp"
 #include "physics/ph_collider.hpp"
 #include "physics/ph_world.hpp"
@@ -109,7 +110,7 @@ gdReplayMgr* GetReplay() {
 
 /** The number of samples of the ball's path from now on. */
 int32_t GetPredictionCount() {
-    return FieldAt<int32_t>(FieldAt<void*>(g_pBallPredictManager, 0x14), 0x25A8);
+    return phGuestPtr<gdBallPredictData>(static_cast<pongLerpCorrection*>(g_pBallPredictManager)->m_pCorrected)->m_queue.m_ring.m_count;
 }
 
 /** Keeps the place of the ball for the replay. Expanded inline in the original. */

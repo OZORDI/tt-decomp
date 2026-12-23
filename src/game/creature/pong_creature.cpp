@@ -627,9 +627,9 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
 
     instance->PlaceParts();
 
-    void* bound = rage::phInst_GetBound(instance);
-    if (phGuestVCall<2, bool>(bound)) {
-        phGuestVCall<3>(bound, static_cast<const float*>(instance->Matrix()));
+    phBound* bound = rage::phInst_GetBound(instance);
+    if (bound->UpdatesWorldSpace()) {
+        bound->UpdateWorldSpace(&instance->m_matrix);
     }
 }
 

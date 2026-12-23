@@ -40,8 +40,6 @@ extern void clothController_UpdateVertices(void* controller);                   
 
 namespace {
 
-constexpr uint32_t kSphereVtable     = 0x82058584;      // rage::phBoundSphere
-
 constexpr int      kNetBucket = 6;                      // of the drawable
 constexpr float    kPi        = 3.14159274f;            // @ 0x82079B30
 
@@ -169,7 +167,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
     }
     rage::Relocate(m_pSphereBound, map);
     if (m_pSphereBound != 0) {
-        phGuestPtr<phBoundLayout>(m_pSphereBound)->m_pVtable = kSphereVtable;
+        new (phGuestPtr(m_pSphereBound)) phBoundSphere(map);
     }
     rage::phArchetype_PlacePointer(map, m_pSphereArchetype);
 
@@ -177,7 +175,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map)
     *phGuestPtr<uint32_t>(m_instances.m_pElements) = m_pSphereInstance;
     if (m_pSphereArchetype != 0 && m_pSphereInstance != 0 && m_pSphereCollider != 0) {
         rage::phArchetype* const archetype = phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
-        archetype->SetBound(phGuestPtr(m_pSphereBound));
+        archetype->SetBound(phGuestPtr<phBound>(m_pSphereBound));
         phGuestPtr<rage::phInst>(m_pSphereInstance)->SetArchetype(archetype);
         auto* const collider = phGuestPtr<rage::phCollider>(m_pSphereCollider);
         collider->m_pInstance = m_pSphereInstance;
@@ -209,7 +207,7 @@ lvlTable::~lvlTable() {
     delete phGuestPtr<rage::phArchetype>(m_pSphereArchetype);
     delete phGuestPtr<rage::phInst>(m_pSphereInstance);
     delete phGuestPtr<rage::phCollider>(m_pSphereCollider);
-    DeleteObject(m_pSphereBound);
+    delete phGuestPtr<phBound>(m_pSphereBound);
     DeleteObject(m_pCloths[2]);
     DeleteObject(m_pCloths[1]);
     DeleteObject(m_pCloths[0]);
@@ -392,9 +390,9 @@ void lvlTable::SetShaderVars(float timeStep) {
     shaders.SetVar(m_constraintsVar, reinterpret_cast<const FXLConstant&>(net.m_constraints));
 }
 
-void* lvlTable::SphereBound() const {
+phBoundSphere* lvlTable::SphereBound() const {
     const uint32_t instance = *phGuestPtr<const uint32_t>(m_instances.m_pElements);
-    return rage::phInst_GetBound(phGuestPtr(instance));
+    return static_cast<phBoundSphere*>(rage::phInst_GetBound(phGuestPtr(instance)));
 }
 
 void lvlTable::MoveSphere(const phMat44& matrix, const phMat44& lastMatrix) {
@@ -404,10 +402,10 @@ void lvlTable::MoveSphere(const phMat44& matrix, const phMat44& lastMatrix) {
 }
 
 void lvlTable::SetSphereRadius(float radius) {
-    auto* const sphere = static_cast<phBoundSphereLayout*>(SphereBound());
+    phBoundSphere* const sphere = SphereBound();
     sphere->m_radiusAboutCentroid = radius;
     sphere->m_radius              = phSplat(radius);
-    phGuestVCall<37>(sphere);
+    sphere->CalculateExtents();
 }
 
 /** The cloth that swings like the net of the shader, and is also pushed by the ball. */
@@ -425,10 +423,10 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     if (!(node.m_scale > 1.0f)) {
         SetSphereRadius((growth + 2.0f) * radius);
     }
-    phGuestVCall<1, void, uint32_t>(SphereBound(), 1);
+    SphereBound()->SetUpdatesWorldSpace(true);
     matrix.row[3].y += (growth + 1.0f) * radius;
     MoveSphere(matrix, matrix);
-    phGuestVCall<3, void, const phMat44*>(SphereBound(), &matrix);
+    SphereBound()->UpdateWorldSpace(&matrix);
 
     environmentClothLayout& part = *Cloth(0);
     void* const controller = phGuestPtr(part.m_pController);
@@ -471,8 +469,8 @@ void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& 
     phGuestPtr<rage::phInst>(*phGuestPtr<uint32_t>(m_instances.m_pElements))->m_matrix = matrix;
     MoveSphere(matrix, lastMatrix);
     SetSphereRadius((ballSpeed * 0.375f + 2.0f) * radius);
-    phGuestVCall<1, void, uint32_t>(SphereBound(), 1);
-    phGuestVCall<3, void, const phMat44*>(SphereBound(), &matrix);
+    SphereBound()->SetUpdatesWorldSpace(true);
+    SphereBound()->UpdateWorldSpace(&matrix);
 
     environmentClothLayout& part = *Cloth(index);
     void* const controller = phGuestPtr(part.m_pController);

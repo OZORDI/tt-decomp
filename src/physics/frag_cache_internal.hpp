@@ -9,7 +9,6 @@
 #include "ph_field_access.hpp"
 
 extern uint8_t g_phBoundRefCounting;                      // @ 0x826064E1  references are only counted when this is set
-int phBound_Release(void* bound, int destroyAtZero);      // @ 0x8228CEE0
 
 extern void* g_pFragTuning;                               // @ 0x8271A36C  rage::fragTuning; may be null
 
@@ -64,31 +63,31 @@ inline bool IsGroupMissing(const fragState* state, int group) {
 }
 
 /** Bound of the archetype, a phBoundComposite. */
-inline phBoundCompositeLayout* GetBound(const fragInst* inst) {
-    return static_cast<phBoundCompositeLayout*>(static_cast<const phInst*>(inst)->Bound());
+inline phBoundComposite* GetBound(const fragInst* inst) {
+    return static_cast<phBoundComposite*>(static_cast<const phInst*>(inst)->Bound());
 }
 
 inline void ReleaseBound(uint32_t* bound) {
     if (*bound != 0) {
-        phBound_Release(phGuestPtr(*bound), 1);
+        phGuestPtr<phBound>(*bound)->Release(true);
     }
     *bound = 0;
 }
 
 inline void AddBoundReference(uint32_t bound) {
     if (g_phBoundRefCounting != 0) {
-        phGuestPtr<phBoundLayout>(bound)->m_refCount++;
+        phGuestPtr<phBound>(bound)->m_refCount++;
     }
 }
 
 /** Puts a bound, which may be null, in the place of a child. */
-inline void SetChildBound(phBoundCompositeLayout* composite, int index, uint32_t bound) {
+inline void SetChildBound(phBoundComposite* composite, int index, uint32_t bound) {
     if (bound != 0) {
         AddBoundReference(bound);
     }
     const uint32_t old = phGuestPtr<const uint32_t>(composite->m_pChildren)[index];
     if (old != 0) {
-        phBound_Release(phGuestPtr(old), 1);
+        phGuestPtr<phBound>(old)->Release(true);
     }
     phGuestPtr<uint32_t>(composite->m_pChildren)[index] = bound;
 }

@@ -55,7 +55,7 @@ void phClothMesh_SwapVertices(phClothMesh* mesh, int a, int b, phClothTopology* 
 int  phClothMesh_GetThirdVertex(const phClothMesh* mesh, int triangle, int edge,  // @ 0x8233A5F0
                                 const phClothTopology* topology);
 void phClothMesh_ConstructPolygonMap(uint32_t* pointer);                                             // @ 0x8233A6D8
-void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometryLayout* bound, const phMat44* matrix);  // @ 0x82339F50
+void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometry* bound, const phMat44* matrix);  // @ 0x82339F50
 
 void phIntPairArray_SetCount(phClothArray* array, int count);                                        // @ 0x8233A660
 void phIntTripleArray_SetCount(phClothArray* array, int count);                                      // @ 0x8233EC88

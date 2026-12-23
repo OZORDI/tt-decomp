@@ -39,21 +39,21 @@ phVec4 Max0(const phVec4& value) {
     return {Max0(value.x), Max0(value.y), Max0(value.z), Max0(value.w)};
 }
 
-void* BoundOf(const void* instance) {
+phBound* BoundOf(const void* instance) {
     return static_cast<const phInst*>(instance)->Bound();
 }
 
 /**
  * lvlTable_7D28_2h @ 0x82337D28 | size: 0x860
  *
- * Copies the indices of the vertices nearer to the centre than the radius, and
+ * Copies the indices of the vertices nearer to the center than the radius, and
  * returns how many. `count` is a multiple of 32, and `out` needs room for all.
  */
 int CollectInSphere(int count, const phVec4* positions, const int32_t* indices, int32_t* out, float radiusSq,
-                    const phVec4& centre) {
+                    const phVec4& center) {
     int found = 0;
     for (int i = 0; i < count; i++) {
-        const phVec4 difference = positions[indices[i]] - centre;
+        const phVec4 difference = positions[indices[i]] - center;
         out[found] = indices[i];
         found += radiusSq > phDot3(difference, difference);
     }
@@ -145,9 +145,8 @@ void phVerletCloth::MoveToHit(const phMat44* matrix, const phVec4* position, con
  * Tests the path of each vertex, as seen from the bound, from now to where it
  * would be after the next step.
  */
-void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatrix, const phMat44* matrix,
+void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMatrix, const phMat44* matrix,
                                            const phVec4* keptVelocity, const phVec4* minLengthSq) {
-    const phBoundLayout* shape = phLayout<phBoundLayout>(bound);
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVec4* lastPositions = phGuestPtr<const phVec4>(m_pLastPositions);
     const int end = RoundUp(m_simulatedCount, 8);
@@ -155,7 +154,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
     phSegment* paths = static_cast<phSegment*>(__builtin_alloca(end * sizeof(phSegment)));
 
     // Paths that are long enough and whose middle is in the sphere of the bound.
-    const float radiusSq = shape->m_radiusAboutCentroid * shape->m_radiusAboutCentroid;
+    const float radiusSq = bound->m_radiusAboutCentroid * bound->m_radiusAboutCentroid;
     int count = 0;
     for (int group = RoundUp(m_firstFree, 8); group < end; group += 8) {
         phSegment groupPaths[8];
@@ -167,7 +166,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
         }
         for (int i = 0; i < 8; i++) {
             const phVec4 path = groupPaths[i].end - groupPaths[i].start;
-            const phVec4 middle = groupPaths[i].start + path * 0.5f - shape->m_centroidOffset;
+            const phVec4 middle = groupPaths[i].start + path * 0.5f - bound->m_centroidOffset;
             vertices[count] = group + i;
             paths[count] = groupPaths[i];
             if (i == 0) {
@@ -184,7 +183,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
     for (int i = first; i < count; i++) {
         alignas(16) phSegmentHit hit;
         phSegmentHit_Reset(&hit);
-        if (vertices[i] < m_simulatedCount && phGuestVCall<19, bool>(bound, &paths[i], &hit, 2.0f)) {
+        if (vertices[i] < m_simulatedCount && bound->TestSegment(&paths[i], &hit, 2.0f)) {
             const phVec4 fraction = phSplat(hit.m_t);
             MoveToHit(matrix, &hit.m_position, &fraction, &paths[i], positions, vertices[i]);
         }
@@ -198,7 +197,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
  * vertex is pushed until only `slack` of it is left. `part` selects the
  * vertices.
  */
-void phVerletCloth::CollideWithSphere(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+void phVerletCloth::CollideWithSphere(const phBound* bound, int part, const phVec4* slack, const phVec4* margin,
                                       int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
     if (list.m_count == 0) {
@@ -224,7 +223,7 @@ void phVerletCloth::CollideWithSphere(const phBoundLayout* bound, int part, cons
 }
 
 /** phVerletCloth::CollideWithCapsule (lvlTable_8730) @ 0x82338730 | size: 0x2B8 */
-void phVerletCloth::CollideWithCapsule(const phBoundCapsuleLayout* bound, int part, const phVec4* slack,
+void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, const phVec4* slack,
                                        const phVec4* margin, int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
     if (list.m_count == 0) {
@@ -280,7 +279,7 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsuleLayout* bound, int pa
  * The margin is only added on the cone, not at the round ends, and behind end B
  * the slope of the cone is still used for the direction.
  */
-void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout* bound, int part, const phVec4* slack,
+void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound, int part, const phVec4* slack,
                                               const phVec4* margin, int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
     if (list.m_count == 0) {
@@ -321,20 +320,20 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout*
         contact.m_vertex = near[i];
         contact.m_cosine = cosine;
         contact.m_sine = sine;
-        float centre;
+        float center;
         if (0.0f > along - coneStart) {
-            centre = 0.0f;
+            center = 0.0f;
             contact.m_radius = bound->m_radiusA.x;
             contact.m_cosine = 1.0f;
             contact.m_sine = 0.0f;
         } else if (0.0f > along - coneEnd) {
-            centre = along;
+            center = along;
             contact.m_radius = (coneStart - along) * sine + cosine * radiusA;
         } else {
-            centre = bound->m_length.x;
+            center = bound->m_length.x;
             contact.m_radius = bound->m_radiusB.x;
         }
-        contact.m_difference = position - (bound->m_worldAxis * centre + bound->m_worldEndA);
+        contact.m_difference = position - (bound->m_worldAxis * center + bound->m_worldEndA);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += contact.m_radius * contact.m_radius > contact.m_distanceSq;
     }
@@ -352,14 +351,14 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout*
 }
 
 /** Part of CollideWithInstances and CollideWithParts. The other types do not collide. */
-void phVerletCloth::CollideWithRound(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+void phVerletCloth::CollideWithRound(const phBound* bound, int part, const phVec4* slack, const phVec4* margin,
                                      int hasFriction) {
     if (bound->m_type == PH_BOUND_SPHERE) {
         CollideWithSphere(bound, part, slack, margin, hasFriction);
     } else if (bound->m_type == PH_BOUND_CAPSULE) {
-        CollideWithCapsule(static_cast<const phBoundCapsuleLayout*>(bound), part, slack, margin, hasFriction);
+        CollideWithCapsule(static_cast<const phBoundCapsule*>(bound), part, slack, margin, hasFriction);
     } else if (bound->m_type == PH_BOUND_TAPERED_CAPSULE) {
-        CollideWithTaperedCapsule(static_cast<const phBoundTaperedCapsuleLayout*>(bound), part, slack, margin,
+        CollideWithTaperedCapsule(static_cast<const phBoundTaperedCapsule*>(bound), part, slack, margin,
                                   hasFriction);
     }
 }
@@ -374,7 +373,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
     if (m_pInst == 0) {
         return;
     }
-    const phBoundCompositeLayout* composite = static_cast<const phBoundCompositeLayout*>(BoundOf(phGuestPtr(m_pInst)));
+    const phBoundComposite* composite = static_cast<const phBoundComposite*>(BoundOf(phGuestPtr(m_pInst)));
     if (composite->m_type != PH_BOUND_COMPOSITE) {
         return;
     }
@@ -388,16 +387,16 @@ void phVerletCloth::PushEdgesOutOfParts() {
     phVec4 axis = kZero;
     float  radius = 0.0f;
     for (int i = 0; i * 3 < m_edgeRanges.m_count; i++) {
-        const phBoundLayout* child =
-            phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(composite->m_pChildren)[ranges[i].m_part]);
-        const phBoundTaperedCapsuleLayout* tapered = nullptr;
+        const phBound* child =
+            phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[ranges[i].m_part]);
+        const phBoundTaperedCapsule* tapered = nullptr;
         if (child->m_type == PH_BOUND_CAPSULE) {
-            const phBoundCapsuleLayout* capsule = static_cast<const phBoundCapsuleLayout*>(child);
+            const phBoundCapsule* capsule = static_cast<const phBoundCapsule*>(child);
             end = capsule->m_worldEndA;
             axis = capsule->m_worldAxis;
             radius = capsule->m_radius.x + m_thickness;
         } else if (child->m_type == PH_BOUND_TAPERED_CAPSULE) {
-            tapered = static_cast<const phBoundTaperedCapsuleLayout*>(child);
+            tapered = static_cast<const phBoundTaperedCapsule*>(child);
             end = tapered->m_worldEndA;
             axis = tapered->m_worldAxis;
         }
@@ -449,9 +448,9 @@ void phVerletCloth::PushEdgesOutOfParts() {
  *
  * Follows each vertex from the polygon that it was over last to the one that it
  * is over now, at most eight polygons on. Vertices deeper than 5 cm are taken
- * to be on the other side of the body; they start again from a neighbour.
+ * to be on the other side of the body; they start again from a neighbor.
  */
-void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVec4* slack, const phVec4* margin,
+void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* slack, const phVec4* margin,
                                         int hasFriction) {
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pWorldPolygons);
     const phVec4* corners = phGuestPtr<const phVec4>(bound->m_pWorldVertices);
@@ -478,7 +477,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
             if (edge < 0) {
                 if (!isAbove) {
                     if (isTooDeep) {
-                        polygonOfVertex[i] = polygon.m_neighbour[0];
+                        polygonOfVertex[i] = polygon.m_neighbor[0];
                     } else {
                         PushVertex(&positions[i], hasFriction, normal, depth, lastPositions[i]);
                     }
@@ -486,7 +485,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
                 break;
             }
 
-            const uint16_t next = polygon.m_neighbour[edge];
+            const uint16_t next = polygon.m_neighbor[edge];
             if (next == kNoPolygon) {
                 break;
             }
@@ -505,7 +504,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
             const int nextEdge = FindCrossedEdge(nextPolygon, corners, nextOffset - nextNormal * nextHeight);
             if (nextEdge < 0) {
                 if (!isAbove && isTooDeep) {
-                    polygonOfVertex[i] = polygon.m_neighbour[0];
+                    polygonOfVertex[i] = polygon.m_neighbor[0];
                 } else {
                     // The depth is still that of the polygon before.
                     polygonOfVertex[i] = next;
@@ -513,8 +512,8 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
                 }
                 break;
             }
-            // Looks at the neighbours of the polygon before, not of the next one.
-            if (isAbove && polygon.m_neighbour[nextEdge] == current) {
+            // Looks at the neighbors of the polygon before, not of the next one.
+            if (isAbove && polygon.m_neighbor[nextEdge] == current) {
                 break;
             }
             polygonOfVertex[i] = next;
@@ -531,27 +530,27 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
 void phVerletCloth::CollideWithParts(int hasFriction) {
     const phVec4 margin = phSplat(m_margin);
     const phVec4 slack = phSplat(m_margin - m_thickness);
-    phBoundLayout* bound = static_cast<phBoundLayout*>(BoundOf(phGuestPtr(m_pInst)));
+    phBound* bound = BoundOf(phGuestPtr(m_pInst));
     m_currentPart = -1;
     if (bound->m_type == PH_BOUND_GEOMETRY || bound->m_type == PH_BOUND_UNK0C) {
-        CollideWithGeometry(static_cast<phBoundGeometryLayout*>(bound), &slack, &margin, hasFriction);
+        CollideWithGeometry(static_cast<phBoundGeometry*>(bound), &slack, &margin, hasFriction);
         return;
     }
     if (bound->m_type != PH_BOUND_COMPOSITE) {
         return;
     }
-    const uint32_t* children = phGuestPtr<const uint32_t>(static_cast<phBoundCompositeLayout*>(bound)->m_pChildren);
+    const uint32_t* children = phGuestPtr<const uint32_t>(static_cast<phBoundComposite*>(bound)->m_pChildren);
     const int count = m_collisionParts.m_count;
     for (int i = 0; i < count; i++) {
         const int part = phGuestPtr<const int32_t>(m_collisionParts.m_pElements)[i];
         if (children[part] == 0) {
             continue;
         }
-        phBoundLayout* child = phGuestPtr<phBoundLayout>(children[part]);
+        phBound* child = phGuestPtr<phBound>(children[part]);
         m_currentPart = part;
         const bool isGeometry = child->m_type == PH_BOUND_GEOMETRY || child->m_type == PH_BOUND_UNK0C;
         if (isGeometry && (m_pInst == 0 || m_part == part)) {
-            CollideWithGeometry(static_cast<phBoundGeometryLayout*>(child), &slack, &margin, hasFriction);
+            CollideWithGeometry(static_cast<phBoundGeometry*>(child), &slack, &margin, hasFriction);
         } else {
             CollideWithRound(child, part, &slack, &margin, hasFriction);
         }
@@ -585,7 +584,7 @@ void phVerletCloth::CollideWithInstances(const phClothArray* instances) {
     const int count = instances->m_count;
     for (int i = 0; i < count; i++) {
         const void* instance = phGuestPtr(phGuestPtr<const uint32_t>(instances->m_pElements)[i]);
-        CollideWithRound(static_cast<const phBoundLayout*>(BoundOf(instance)), 0, &slack, &margin, 0);
+        CollideWithRound(BoundOf(instance), 0, &slack, &margin, 0);
     }
 }
 
