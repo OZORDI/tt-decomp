@@ -252,7 +252,7 @@ extern uint32_t g_gameBallStatePtr;       // @ 0x8271A2F4  guest address of a po
 extern void*    g_pBallPredictManager;    // @ 0x8271A2F8
 extern void*    g_pGlobalClock;           // @ 0x8271A304  pongTableDims*
 extern void*    g_pCamShotMgr;            // @ 0x8271A318
-extern void*    g_pPlayerDataTable;       // @ 0x8271A31C  record indices at +4, 808-byte records from +0
+extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 extern void*    g_pMatchConfig;           // @ 0x8271A32C
 extern int32_t  g_currentInputSlot;       // @ 0x82606578
 extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
@@ -288,14 +288,12 @@ inline pongShot* ShotHeader(int32_t slot) {
 inline pongHitTiming* HitTiming(pongPlayer* player) {
     return reinterpret_cast<pongHitTiming*>(player->_pad1F8);
 }
-// Record index assigned to a player slot, -1 when there is none.
+// The controller of a player, -1 when there is none.
 inline int32_t PlayerRecordIndex(int32_t slot) {
-    return pongGuest::FieldAt<int32_t>(g_pPlayerDataTable, 4 + slot * 4);
+    return g_pInputDataMgr->m_playerControllers[slot];
 }
-// Controller records are 808 bytes apart and start at +0x0C.
 inline ControllerRecord* PlayerRecord(int32_t recordIndex) {
-    return reinterpret_cast<ControllerRecord*>(
-        static_cast<uint8_t*>(g_pPlayerDataTable) + 12 + recordIndex * 808);
+    return &g_pInputDataMgr->m_records[recordIndex];
 }
 
 /** Whether the computer plays for the player: always, or for the moment. */
@@ -458,7 +456,6 @@ float pongPlayer_GetAimStrength(pongPlayer* player);                      // @ 0
 int  pongPlayer_GetSpinStickDirection(pongPlayer* player);                // @ 0x821921D0
 float ControllerRecord_GetStickValue(const ControllerRecord* record, int button);  // @ 0x821E0508 (was pongPlayer_0508_g)
 bool  pongPlayer_5B60_gen(const pongPlayer* player);                      // @ 0x82195B60
-void  VibrateController(void* controllers, int32_t slot, int unused, float strength);  // @ 0x8220F3A0
 void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628 (was pongPlayer_3628_g)
 void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0 (was pongPlayer_06A0_g)
 

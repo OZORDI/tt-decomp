@@ -50,7 +50,7 @@ extern void game_56B0(void* creature);                          // @ 0x820C56B0
 
 namespace {
 
-constexpr float    kAccessoryFadeTime = 0.75f;    // @ 0x82079B8C
+constexpr float    kAccessoryFadeTime = 0.75f;    // @ 0x8202D124
 constexpr uint16_t kNoLevelIndex      = 0xFFFF;
 constexpr int      kLimbBoneCount     = 8;
 

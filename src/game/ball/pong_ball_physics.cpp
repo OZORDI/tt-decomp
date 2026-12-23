@@ -155,7 +155,7 @@ void pongImpactList::ReplaceWithCollider(pongPhysCollider* collider, const void*
  * bounds of the list itself; the part is then read from in front of the list,
  * as in the original.
  */
-void* pongImpactList::GetMaterial(int32_t impactIndex, bool first) {
+const rage::phMaterial* pongImpactList::GetMaterial(int32_t impactIndex, bool first) {
     const int side = first ? 0 : 1;
     const pongImpact* impact = reinterpret_cast<const pongImpact*>(
         reinterpret_cast<const uint8_t*>(m_impacts) + impactIndex * static_cast<int32_t>(sizeof(pongImpact)));
@@ -165,12 +165,12 @@ void* pongImpactList::GetMaterial(int32_t impactIndex, bool first) {
 
     const int32_t part = impact->m_part[side];
     if (CallVirtual<bool>(bound, 17, part) && impact->m_materialSource == side + 1)
-        return CallVirtual<void*>(bound, 15, part);
+        return CallVirtual<const rage::phMaterial*>(bound, 15, part);
 
     int32_t element = impact->m_element[side];
     if (impact->m_materialSource == 0)
         element >>= 2;
-    return CallVirtual<void*>(bound, 14, element, part);
+    return CallVirtual<const rage::phMaterial*>(bound, 14, element, part);
 }
 
 /**

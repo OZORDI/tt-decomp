@@ -25,6 +25,11 @@ void phImpactList_Reverse(phImpactListLayout* list, int firstImpact);  // @ 0x82
 
 namespace rage {
 
+// ph_simulator_impacts.cpp
+void phInst_OnImpacts(void* instance, phImpactList* impacts, void* other);                  // @ 0x822C1B20
+void phInst_OnImpulses(const phImpulseReport* event);                                       // @ 0x822C1B30
+void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event);    // @ 0x822C4D10
+
 namespace {
 
 const uint32_t kSimulatorVtable = 0x8205976C;
@@ -93,6 +98,16 @@ template <class... Args> uint32_t Invoke(const phFunctor& functor, Args... args)
     return reinterpret_cast<Function>(static_cast<uintptr_t>(functor.m_pInvoke))(&functor, args...);
 }
 
+/** Calls slot 20 of the instance. @ 0x822C1B10 | size: 0x10 */
+bool phInst_AcceptCollision(phInst* instance, phImpactList* impacts) {
+    return phGuestVCall<20, bool>(instance, impacts);
+}
+
+/** Calls slot 22 of the instance. @ 0x82412D90 | size: 0x10 */
+bool phInst_AcceptImpacts(phInst* instance, phImpactList* impacts) {
+    return phGuestVCall<22, bool>(instance, impacts);
+}
+
 bool AcceptsTest(const phSimulator* simulator, phInst* instance, phImpactList* impacts) {
     return (Invoke(simulator->m_acceptCollision, instance, impacts) & 0xFF) != 0;
 }
@@ -151,16 +166,11 @@ phSimulator* phSimulator::Construct() {
     m_inactiveTestCount = 0;
     m_pInactiveTests = 0;
 
-    // The second word is not initialised in the original. The functions call
-    // instance slots 20, 21, 24 and 26.
-    const phFunctor acceptCollision = {0x822C1B10, 0, 0, 0x8225EB38};
-    const phFunctor acceptImpacts = {0x82412D90, 0, 0, 0x8225EB38};
-    const phFunctor onImpacts = {0x822C1B20, 0, 0, 0x822C4CF0};
-    const phFunctor onBreak = {0x822C1B30, 0, 0, 0x822C4D10};
-    m_acceptCollision = acceptCollision;
-    m_acceptImpacts = acceptImpacts;
-    m_onImpacts = onImpacts;
-    m_onImpulses = onBreak;
+    m_acceptCollision = phMakeFunctor(&phInst_AcceptCollision);
+    m_acceptImpacts = phMakeFunctor(&phInst_AcceptImpacts);
+    m_onImpacts = phMakeFunctor(&phInst_OnImpacts);
+    m_onImpulses = phMakeFunctor(&phInst_OnImpulses);
+    m_onImpulses.m_pInvoke = phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeOnImpulses));
     return this;
 }
 

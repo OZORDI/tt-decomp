@@ -49,8 +49,8 @@ extern sysParam PARAM_nodof;  // @ 0x825CA360
 sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
 extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
-extern uint8_t  lbl_82606419;                // @ 0x82606419  set when a transition follows a finished shot
-extern const char* lbl_82606420;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
+extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
+extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
 
 /** Part of the object at *0x826063D4. */
 struct RenderFocusView {
@@ -231,8 +231,8 @@ void pongCameraMgr::Update() {
     }
     m_pView->Update();
 
-    lbl_82606419 = 0;
-    lbl_82606420 = nullptr;
+    g_isFinishedShotLeft = 0;
+    g_lastCameraCondition = nullptr;
     m_pCinematics->UpdateState();
     m_pCinematics->UpdateShot();
 

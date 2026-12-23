@@ -61,8 +61,8 @@ grmShader* g_pShadowMapShader = nullptr;           // @ 0x826063E4
 static bool g_bShowsTargets = false;               // @ 0x826063D3
 static bool g_bUsesFewPixelRegisters = false;      // @ 0x826063D9  nothing sets it
 static FXLConstant s_misc;                         // @ 0x82617DF0
-static bool s_clearsDepth = false;                 // @ 0x825D4AF0
-static int32_t s_boneLevel = 0;                    // @ 0x825D4A88  the level g_shadowBones was filled in
+static bool s_clearsDepth = true;                  // @ 0x825D4AF0
+static int32_t s_boneLevel = -10;                  // @ 0x825D4A88  the level g_shadowBones was filled in
 static float s_tableBlur = 4.0f;                   // @ 0x825C90BC
 static float s_ballEdge = 1.5f;                    // @ 0x825C9C8C
 static float s_intensityMapScale = 0.3f;           // @ 0x825C4890

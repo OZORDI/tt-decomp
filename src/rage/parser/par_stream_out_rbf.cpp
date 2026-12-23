@@ -132,7 +132,7 @@ void parStreamOutRbf::WriteData(const void* data, int size, bool isComplete, Con
 }
 
 /**
- * rage::parStreamOutRbf::WriteRecord @ 0x8241D128 | size: 0x19C
+ * rage::parStreamOutRbf::WriteRecord @ 0x8241D128 | size: 0x19C (a new name goes into the map with 0x8241D760)
  *
  * Writes the start of a record, with the text of the name if it is new. The original uses the short
  * form for indices below 0x2000, but only the ones below 0x1000 fit into 12 bits.

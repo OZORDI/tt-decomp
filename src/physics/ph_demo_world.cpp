@@ -52,15 +52,13 @@ void* phInst_Construct(void* object);                                  // @ 0x82
 void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
 }
 
-/** A callback for bound types that the physics library does not know, see ph_bound_load.cpp. */
-struct phBoundCallback {
-    uint32_t m_function;  // +0x00
-    uint32_t m_unk04;     // +0x04
-    uint32_t m_object;    // +0x08
-    uint32_t m_invoker;   // +0x0C
-};
-extern phBoundCallback g_phBoundCreateByName;      // @ 0x8261A710
-extern phBoundCallback g_phBoundPlaceUnknownType;  // @ 0x8261A720
+// For bound types that the physics library does not know, see ph_bound_load.cpp.
+namespace rage { struct ResourceMap; }
+using grcResourceMap = rage::ResourceMap;
+void* phMorphGeometry_CreateByName(const char* typeName);                               // @ 0x82345D08
+bool  phOptionalBound_ResourceConstruct(void* self, const grcResourceMap* map);         // @ 0x82345C88
+extern rage::phFunctor g_phBoundCreateByName;      // @ 0x8261A710
+extern rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
 namespace {
 
@@ -276,9 +274,8 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
     contacts->m_pConstraints = phHeap_Allocate(kMaxPointConstraints * sizeof(uint32_t));
     contacts->m_constraintCount = 0;
 
-    // The second words are not set in the original.
-    g_phBoundCreateByName = {0x82345D08, 0, 0, 0x8217F120};
-    g_phBoundPlaceUnknownType = {0x82345C88, 0, 0, 0x8225EB38};
+    g_phBoundCreateByName = rage::phMakeFunctor(&phMorphGeometry_CreateByName);
+    g_phBoundPlaceUnknownType = rage::phMakeFunctor(&phOptionalBound_ResourceConstruct);
 }
 
 /** phDemoWorld::SetFrameRate (game_E7B0) @ 0x8227E7B0 | size: 0x60 */

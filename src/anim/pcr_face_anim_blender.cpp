@@ -19,8 +19,6 @@
 
 #include <cstring>
 
-extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
-extern "C" void atHashMap_Clear(void* map);     // @ 0x8234C0E0
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
 extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  MESSAGE_FACE_ENDING was sent for the active clip
@@ -89,12 +87,10 @@ void DeleteObject(void* object) {
 }
 
 void FreeClips(const FaceClipMap& map) {
-    for (int i = 0; i < map.m_bucketCount; i++) {
-        for (FaceClipMap::Node* node = map.m_buckets[i]; node; node = node->m_next) {
-            if (ClipPlayer* clip = node->m_clip) {
-                rage_free(clip->m_name);
-                rage_free(clip);
-            }
+    for (FaceClipMap::Iterator it(map); !it.IsAtEnd(); it.Next()) {
+        if (ClipPlayer* clip = it->m_value) {
+            rage_free(clip->m_name);
+            rage_free(clip);
         }
     }
 }
@@ -129,12 +125,9 @@ static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     }
 }
 
-/** Restores a map after loading. @ 0x820C2A58 */
-static void RestoreMap(FaceClipMap& clips, const rage::ResourceMap& map) {
-    rage::RelocateHashMap(clips.m_buckets, clips.m_bucketCount, map, [&map](FaceClipMap::Node* node) {
-        rage::Relocate(node->m_key, map);
-        RestoreClip(map, node->m_clip);
-    });
+/** Restores the key of a map; the map itself is restored by 0x820C2A58. */
+static void RestoreClipName(const rage::ResourceMap& map, const char*& name) {
+    rage::Relocate(name, map);
 }
 
 /** Restores one block of a table after loading. @ 0x820C2CF0 */
@@ -153,15 +146,15 @@ static void RestoreEntries(FaceUnkTable* table, const rage::ResourceMap& map) {
 }
 
 /** pcrFaceAnimBlender(map) @ 0x820C0CA0 | size: 0x4E8 */
-pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map) {
+pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
+    : m_serveClips(map, RestoreClipName, RestoreClip),
+      m_emoteClips(map, RestoreClipName, RestoreClip),
+      m_postPointClips(map, RestoreClipName, RestoreClip) {
     m_vtable = reinterpret_cast<void**>(static_cast<uintptr_t>(0x820276D0));
     m_anticipationTime = 0.0f;
     m_contactTime = 0.0f;
     m_endTime = 0.0f;
 
-    RestoreMap(m_serveClips, map);
-    RestoreMap(m_emoteClips, map);
-    RestoreMap(m_postPointClips, map);
     rage::Relocate(m_unkB8, map);
     for (FaceClipList*& list : m_lists) {
         rage::Relocate(list, map);
@@ -213,9 +206,9 @@ void pcrFaceAnimBlender::Destruct() {
     DeleteObject(m_idleFrame);
     delete m_faceFilter;
     delete m_blinkFilter;
-    atHashMap_Clear(&m_postPointClips);
-    atHashMap_Clear(&m_emoteClips);
-    atHashMap_Clear(&m_serveClips);
+    m_postPointClips.Clear();
+    m_emoteClips.Clear();
+    m_serveClips.Clear();
 }
 
 /** pcrFaceAnimBlender::GetWeight @ 0x820C1910 | size: 0x68 */
@@ -391,11 +384,11 @@ bool pcrFaceAnimBlender::ChooseFrom(int32_t listIndex) {
     return true;
 }
 
-bool pcrFaceAnimBlender::Choose(FaceClipMap* clips, const char* bodyClipName) {
+bool pcrFaceAnimBlender::Choose(const FaceClipMap& clips, const char* bodyClipName) {
     if (!m_isEnabled || g_optionNoFace.IsSet()) {
         return false;
     }
-    ClipPlayer* const* const entry = static_cast<ClipPlayer* const*>(atHashMap_Find(clips, bodyClipName));
+    ClipPlayer* const* const entry = clips.Find(bodyClipName);
     if (!entry) {
         return false;
     }
@@ -409,7 +402,7 @@ bool pcrFaceAnimBlender::Choose(FaceClipMap* clips, const char* bodyClipName) {
 
 /** pcrFaceAnimBlender::StartServe @ 0x820C2770 | size: 0xE8 */
 void pcrFaceAnimBlender::StartServe(const char* bodyClipName) {
-    if (!Choose(&m_serveClips, bodyClipName)) {
+    if (!Choose(m_serveClips, bodyClipName)) {
         return;
     }
     const int target = m_playerIndex != 0 ? 2 : 1;
@@ -419,7 +412,7 @@ void pcrFaceAnimBlender::StartServe(const char* bodyClipName) {
 
 /** pcrFaceAnimBlender::StartEmote @ 0x820C2678 | size: 0xF4 (was game_2678) */
 void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
-    if (!Choose(&m_emoteClips, bodyClipName)) {
+    if (!Choose(m_emoteClips, bodyClipName)) {
         return;
     }
     const float duration = m_active->m_clip->m_duration;

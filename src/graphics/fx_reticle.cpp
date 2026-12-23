@@ -23,7 +23,6 @@ extern "C" const float g_identityMatrix[16];                        // @ 0x825CB
 
 extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
-extern "C" void  datRef_Release(void* object);                      // @ 0x820C2E18
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);          // @ 0x822E3B38
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
@@ -185,9 +184,9 @@ fxReticle::fxReticle(const rage::ResourceMap& map)
 
 /** fxReticle::~fxReticle @ 0x823846B0 | size: 0xCC (was rage_46B0_1). The deleting destructor is 0x82384588. The entry of the second base is 0x823856D8. */
 fxReticle::~fxReticle() {
-    datRef_Release(m_pIdealTexture);
+    m_pIdealTexture->Release();
     m_pIdealTexture = nullptr;
-    datRef_Release(m_pActualTexture);
+    m_pActualTexture->Release();
     m_pActualTexture = nullptr;
     UnregisterMessageSink(this);
 }

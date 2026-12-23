@@ -295,8 +295,9 @@ public:
             g_pGrcTextureFactory = nullptr;
         }
     }
-    virtual grcTexture* Create(const grcImage* pImage) = 0;                           // [1]
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual grcTexture* Create(const char* pName) = 0;                                // [2]
+    virtual grcTexture* Create(const grcImage* pImage) = 0;                           // [1]
     virtual const grcTexture* GetBackBuffer(bool resolve) = 0;                        // [3]
     virtual const grcTexture* GetFrontBuffer() = 0;                                   // [4]
     virtual const grcTexture* GetBackBufferDepth(bool resolve) = 0;                   // [5]

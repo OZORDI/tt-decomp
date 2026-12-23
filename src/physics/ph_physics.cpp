@@ -1,11 +1,11 @@
 /**
  * ph_physics.cpp — small functions whose symbol-map names start with "ph_" and
- * that belong to no physics class: constructors of drawable, scene and audio
- * objects, relocation of loaded pointers, and path and string helpers.
+ * that belong to no physics class: constructors of drawable and scene objects,
+ * relocation of loaded pointers, and path and string helpers.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The physics code itself is in ph_math, ph_collision, ph_simulator,
- * ph_archetype, ph_instances, ph_articulated_collider and the ph_bound and
+ * ph_archetype, ph_articulated_collider and the ph_bound and
  * ph_joint files.
  */
 
@@ -102,96 +102,6 @@ void* crIKSolverIterativeLimb_Constructor(void* solver) {
     FieldAt<float>(solver, 0x3C) = 0.75f;
     FieldAt<float>(solver, 0x40) = 0.25f;
     return solver;
-}
-
-/**
- * phNamedNode_Init @ 0x82451B58 | size: 0x3C
- * Constructs a list node linked to itself and copies 20 bytes to +0x10.
- */
-void* phNamedNode_Init(void* node, const void* data) {
-    FieldAt<uint32_t>(node, 0x0) = 0x8200460C;
-    FieldAt<uint32_t>(node, 0x4) = AddressOf(node);
-    FieldAt<uint32_t>(node, 0x8) = AddressOf(node);
-    memcpy(SubObject(node, 0x10), data, 20);
-    return node;
-}
-
-/** ph_ctor_0460 @ 0x82430460 | size: 0x24 — std::exception destructor; +0x8 tells if the text is owned */
-void ph_ctor_0460_Destructor(void* exception) {
-    FieldAt<uint32_t>(exception, 0x0) = 0x82059FA8;
-    if (FieldAt<uint32_t>(exception, 0x8) != 0) {
-        free(PointerAt(exception, 0x4));  // of the C library @ 0x82433310
-    }
-}
-
-// =============================================================================
-// Audio
-// =============================================================================
-
-/**
- * phStateMachineUpdate (ph_0CC0) @ 0x82470CC0 | size: 0x1C0
- *
- * Runs one step of an audio converter and returns by how much its output position
- * (+0x8) advanced; 0 if the output is full or the input used up. When a parameter
- * changed (+0x50), the routine is chosen again from the table at 0x82006AF8 by
- * rate ratio, mode (+0xC) and format (+0xD). The names of these fields are
- * inferred from their use here.
- */
-int phStateMachineUpdate(void* converter) {
-    const uint32_t outputPosition = FieldAt<uint32_t>(converter, 0x8);
-    if (outputPosition >= FieldAt<uint32_t>(converter, 0x4) ||
-        FieldAt<uint32_t>(converter, 0x1C) >= FieldAt<uint32_t>(converter, 0x18)) {
-        return 0;
-    }
-
-    uint32_t& changes = FieldAt<uint32_t>(converter, 0x50);
-    uint32_t& routine = FieldAt<uint32_t>(converter, 0x4C);
-    if (changes != 0) {
-        if ((changes & 3) != 0) {
-            const uint32_t inputRate = FieldAt<uint32_t>(converter, 0x10);
-            const uint32_t outputRate = FieldAt<uint32_t>(converter, 0x20);
-            const uint32_t flags = FieldAt<uint32_t>(converter, 0x54);
-            FieldAt<float>(converter, 0x2C) = static_cast<float>(inputRate) / static_cast<float>(outputRate);
-
-            uint32_t rateClass = 0;
-            if ((flags & 1) != 0) {
-                if (inputRate == outputRate) {
-                    rateClass = 1;
-                } else if (inputRate * 2 == outputRate) {
-                    rateClass = 2;
-                }
-            }
-            if ((flags & 0x80) == 0) {
-                rateClass += 3;
-            }
-
-            const uint32_t format = FieldAt<uint8_t>(converter, 0xD);
-            const bool hasColumn = format == 1 || format == 2 || format == 4 || format == 6;
-            const uint32_t column = hasColumn ? format / 2 + 1 : 0;
-            const uint32_t row = rateClass * 4 + FieldAt<uint8_t>(converter, 0xC);
-            routine = g_phStateTransitionTable[row * 5 + column];
-        }
-        changes = 0;
-    }
-
-    typedef void (*Routine)(void*);
-    reinterpret_cast<Routine>(static_cast<uintptr_t>(routine))(converter);
-    return static_cast<int>(FieldAt<uint32_t>(converter, 0x8) - outputPosition);
-}
-
-/**
- * IntrusiveList_GetNext @ 0x82460100 (was atSingleton_0100_p39) | size: 0x48
- *
- * Steps through a circular list whose links are stored at an offset (+0x8) into
- * the objects. `object` is the current object or 0 to start at the head; returns
- * the object after it, or before it if `forward` is 0, and 0 at the end.
- */
-uint32_t IntrusiveList_GetNext(void* list, uint32_t object, int forward) {
-    const uint32_t linkOffset = FieldAt<uint32_t>(list, 0x8);
-    const uint32_t* link = object != 0 ? phGuestPtr<const uint32_t>(object + linkOffset)
-                                       : static_cast<const uint32_t*>(list);
-    const uint32_t next = link[forward != 0 ? 0 : 1];
-    return next == AddressOf(list) ? 0 : next - linkOffset;
 }
 
 // =============================================================================

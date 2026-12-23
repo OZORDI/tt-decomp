@@ -49,7 +49,7 @@
 #include "misc/pong_save_file.hpp"
 #include "network/pong_net.hpp"
 #include "network/pong_network_props.hpp"
-#include "physics/frag_heap.hpp"
+#include "physics/frag_manager.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "player/plyr_intensity_mgr.hpp"
 #include "pong_graphics_manager.hpp"
@@ -76,7 +76,6 @@ extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayer
 extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;                       // @ 0x8271A308  a plyrIntensityMgr
 extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport
-extern void* g_display_obj_ptr;                     // @ 0x826066E4  the material manager
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  a gdShotDataMgr
 extern int32_t g_cutSceneShotSetIndex;              // @ 0x825C46C4
 extern uint8_t g_canSkipCutScenes;                  // @ 0x825C2CDB
@@ -90,9 +89,6 @@ extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
 extern const rage::cmMatrix34 g_identityMatrix;     // @ 0x825CB800
 extern void nop_8240E6D0(const void* format, ...) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, prints in a debug build
 extern void LoadDialogData(void* dialogs);                  // @ 0x822EC960
-// TODO: makes the object at 0x826063B8 (0x3A0 bytes, constructor 0x82122910, unfinished) with callbacks that do
-// nothing, and gives its page heap (+0x2F4) a pool of 64 pages of 0x1C000 bytes with fragPageHeap::AddPool.
-extern void CreateFragmentManager();
 void game_2E80(void* pViewport);                    // @ 0x82152E80  sends its matrices to the device
 
 static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84
@@ -269,7 +265,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     g_pConfig->Init();
     {
         AssetFolder folder("$/tune/materials");
-        phMaterialMgrImpl_LoadAll(g_display_obj_ptr, 0);
+        g_pMaterialMgr->Load(0);
     }
 
     plyrIntensityMgr::Create();
@@ -320,7 +316,24 @@ static void LoadEffects(bool isNarrow) {
     nop_8240E6D0("finish fx load");
 }
 
-/** pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0) */
+/** Part of CreateManagers. The game does not use entities, so the functions for them do nothing. */
+static void CreateFragmentManager() {
+    const rage::phFunctor nothing = rage::phMakeFunctor(+[](void*) {});                          // @ 0x8240E6D0
+    const rage::phFunctor none = rage::phMakeFunctor(+[](void*) -> void* { return nullptr; });   // @ 0x8210CAF8
+    const rage::phFunctor none4 =
+        rage::phMakeFunctor(+[](void*, void*, void*, void*) -> void* { return nullptr; });       // @ 0x8210CAF8
+    new rage::fragManager(nothing, nothing, nothing, nothing, none, nothing, none4, none);     // sets g_creatureManager
+    rage::Manager()->m_pPageHeap->AddPool(0x1C000, 64);
+}
+
+/**
+ * pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0)
+ *
+ * The managers are objects of classes atSingleton<Manager> in the original. The compiler has made these destructors
+ * for them: pongSaveFile 0x822BFF90 (from its sink 0x822C0368), mcMemcardControl 0x822BFFF8, gmSceneGraph 0x822C0060,
+ * pongCutSceneManager 0x822C00C0, fxBallSpinDataMgr 0x822C0120, fxTrailDataMgr 0x822C0180, PongNet 0x822C01E0; and for
+ * the sinks of helpTipsManager 0x822C0358 and pongUnlockContext 0x822C0360. 0x822DEF88 is that of std::exception.
+ */
 void pongShell::CreateManagers(const shShellParams& /*params*/) {
     CreateVoice();
     g_pVoice->Init(0x20, 0x3E9, true);

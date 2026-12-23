@@ -281,7 +281,7 @@ void lvlTableTop::PublishTableSize() const {
         const auto* const composite = static_cast<const phBoundCompositeLayout*>(bound);
         board = phGuestPtr<phBoundLayout>(*phGuestPtr<uint32_t>(composite->m_pChildren));
     }
-    const auto* const material = phGuestVCall<11, const phMaterialLayout*>(board);
+    const auto* const material = phGuestVCall<11, const rage::phMaterial*>(board);
     const phVec4 size = board->m_boxMax - board->m_boxMin;
     const float netHeight = board != bound ? bound->m_boxMax.y - bound->m_boxMin.y - size.y : kNetHeight;
 

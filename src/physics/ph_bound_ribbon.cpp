@@ -150,12 +150,12 @@ void phBoundRibbon_ResourceConstructor(void* self, void* resource) {
 }
 
 /** Slot 11 @ 0x8229D6A0 | size: 0x20 */
-void phBoundRibbon_SelectMaterial(const void* self) {
-    phBound_SelectMaterial(phLayout<phBoundRibbonLayout>(self)->m_materialId);
+const rage::phMaterial* phBoundRibbon_GetMaterial(const void* self) {
+    return phBound_GetMaterial(phLayout<phBoundRibbonLayout>(self)->m_materialId);
 }
 
 /** Slot 12 @ 0x8229D6C0 | size: 0x8 */
-uint32_t phBoundRibbon_GetMaterial(const void* self) {
+uint32_t phBoundRibbon_GetMaterialId(const void* self) {
     return phLayout<phBoundRibbonLayout>(self)->m_materialId;
 }
 
