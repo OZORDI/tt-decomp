@@ -7,8 +7,6 @@
 #include "rage/data/dat_base.hpp"
 #include <cstdint>
 
-class dcamPolarCam;
-
 /**
  * DrawDebugText @ 0x8227DEC0 | size: 0x114
  * Draws debug text with a drop shadow at (x, y), returns next Y position.
@@ -36,11 +34,5 @@ public:
     void* Allocate(std::uint32_t sizeBytes) override;
     void Free(void* memory) override;
 };
-
-/**
- * dcamPolarCam_ProcessInput @ 0x823F7128 | size: 0x5D8
- * Moves the camera by its buttons. Returns true if anything changed.
- */
-bool dcamPolarCam_ProcessInput(::dcamPolarCam* camera, float deltaTime);
 
 } // namespace rage
