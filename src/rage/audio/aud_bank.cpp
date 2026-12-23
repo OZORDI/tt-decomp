@@ -1,8 +1,6 @@
 /**
  * aud_bank.cpp — audBank and audBankMgr
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * std::string replaces the string class of the original (constructor from text @ 0x82162C68, size: 0x70).
  */
 #include "aud_bank.hpp"
 
@@ -133,17 +131,24 @@ bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuff
     g_pAudBankMgr->m_usedBanks |= uint64_t{1} << bank;
     m_bank = bank;
 
-    std::string path = g_audBankPath;
-    for (const char c : m_name) {
-        path += c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+    char aPath[256];
+    std::strcpy(aPath, g_audBankPath);
+    char* pChar = aPath + std::strlen(aPath);
+    std::strcpy(pChar, m_name.GetText());
+    for (; *pChar != '\0'; ++pChar) {
+        if (*pChar >= 'a' && *pChar <= 'z') {
+            *pChar += 'A' - 'a';
+        }
     }
     SetEntryBank(m_bank);
 
     // The original leaves the bytes after the terminator undefined.
-    uint32_t aParams[5 + 64] = {static_cast<uint32_t>(m_bank), m_type != 1, static_cast<uint32_t>(m_packetSize), 0,
-                                static_cast<uint32_t>(streamBuffer)};
-    std::memcpy(&aParams[5], path.c_str(), path.size() + 1);
-    audDriver_Send(kAudCommandSystem, kAudSystemLoadBank, aParams, static_cast<uint8_t>(path.size() / 4 + 6));
+    uint32_t aParams[5 + sizeof(aPath) / 4] = {static_cast<uint32_t>(m_bank), m_type != 1,
+                                               static_cast<uint32_t>(m_packetSize), 0,
+                                               static_cast<uint32_t>(streamBuffer)};
+    std::strcpy(reinterpret_cast<char*>(&aParams[5]), aPath);
+    audDriver_Send(kAudCommandSystem, kAudSystemLoadBank, aParams,
+                   static_cast<uint8_t>(std::strlen(aPath) / 4 + 6));
     FlushDriver();
 
     int32_t elapsed = 0;
@@ -216,7 +221,8 @@ audBankMgr::~audBankMgr() {
 }
 
 /**
- * audBankMgr::AddBank @ 0x82162EA8 | size: 0xD8, with the inlined constructor of audBank @ 0x82162DF0 | size: 0xB4
+ * audBankMgr::AddBank @ 0x82162EA8 | size: 0xD8
+ * The function at 0x82162DF0 (0xB4 bytes) creates the bank and adds its first owner; it is part of this one here.
  *
  * Returns the bank that is registered under the key, or reads a new one. Null when that fails.
  */
