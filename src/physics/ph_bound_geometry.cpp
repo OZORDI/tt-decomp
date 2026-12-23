@@ -13,7 +13,7 @@
 
 static const int32_t kNoCurrentMaterial = -1;
 
-extern uint32_t g_phDebugFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
+extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 namespace rage { void rage_1058(void*); }                                  // @ 0x82291058, frees the mesh arrays
@@ -188,7 +188,7 @@ int phBoundGeometry_GetMaterialIndexFromPartIndex(const void* self, int partInde
         return phPolygon_GetMaterialIndex(&phGuestPtr<const phPolygonLayout>(bound->m_pPolygons)[partIndex]);
     }
 
-    if (g_phDebugFlags & 0x200) {
+    if (g_phCollisionFlags & 0x200) {
         nop_8240E6D0("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
         nop_8240E6D0("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
@@ -242,6 +242,16 @@ void phBoundGeometry::Destructor(int shouldFree) {
     if (shouldFree & 1) {
         rage_free(this);
     }
+}
+
+/** Slot 0 of rage::phBoundGeomCullable @ 0x822BB2D8 | size: 0x5C. Bit 0 of `flags` frees the memory. */
+void* phBoundGeomCullable_Delete(void* self, uint32_t flags) {
+    phLayout<phBoundLayout>(self)->m_pVtable = 0x82058E7C;
+    rage::rage_1058(self);
+    if ((flags & 1) != 0) {
+        rage_free(self);
+    }
+    return self;
 }
 
 /** @ 0x82228C58 | size: 0xC. Does not read `this`; returns the object the material selectors call. */

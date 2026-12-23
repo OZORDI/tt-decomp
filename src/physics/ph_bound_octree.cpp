@@ -80,13 +80,6 @@ void phBoundOctree_LoadTree(void* self, void* tokenizer, int cellCount, int inde
                                    boxMin, boxMax);
 }
 
-static int NamedInt(void* tokenizer) {
-    char name[64];
-    name[0] = '\0';
-    phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
-    return phTokenizer_GetInt(tokenizer);
-}
-
 static void NamedVector(void* tokenizer, phVec4* out) {
     char name[64];
     name[0] = '\0';
@@ -103,14 +96,14 @@ bool phBoundOctree_Load(void* self, void* tokenizer) {
     if (phGuestVCall<41, bool>(self)) {
         phHeap_Selection()->LeaveBase();
     }
-    const int cellCount = NamedInt(tokenizer);
-    const int indexCount = NamedInt(tokenizer);
+    const int cellCount = phBoundLoad_NamedInt(tokenizer);
+    const int indexCount = phBoundLoad_NamedInt(tokenizer);
     phVec4 boxMin;
     phVec4 boxMax;
     NamedVector(tokenizer, &boxMin);
     NamedVector(tokenizer, &boxMax);
-    const int maxHeight = NamedInt(tokenizer);
-    const int maxPerCell = NamedInt(tokenizer);
+    const int maxHeight = phBoundLoad_NamedInt(tokenizer);
+    const int maxPerCell = phBoundLoad_NamedInt(tokenizer);
     const float maxDuplication = phBoundLoad_NamedFloat(tokenizer);
     phBoundOctree_LoadTree(self, tokenizer, cellCount, indexCount, maxHeight, maxPerCell, maxDuplication, &boxMin,
                            &boxMax);

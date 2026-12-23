@@ -29,6 +29,12 @@ void phQuadtree::FindWithVertices(const phPolytree* tree, const phVec4* centre, 
                            withBox);
 }
 
+/** @ 0x822BB338 | size: 0x74 */
+void phQuadtree::ChildBox(const phPolytreeCell* /*cell*/, int index, float* outMin, float* outMax, const float* boxMin,
+                          const float* boxMax, const float* middle) {
+    Code::ChildBox(index, outMin, outMax, boxMin, boxMax, middle);
+}
+
 /** @ 0x822BBB30 | size: 0x498 */
 void phQuadtree::ListPolygons(const phPolytreeCell* cell, uint8_t withBox) {
     Code::ListPolygons(cell, withBox);

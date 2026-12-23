@@ -56,6 +56,12 @@ void phOctree::FindWithVertices(const phPolytree* tree, const phVec4* centre, fl
                            withBox);
 }
 
+/** @ 0x82299FF0 | size: 0x94 */
+void phOctree::ChildBox(const phPolytreeCell* /*cell*/, int index, float* outMin, float* outMax, const float* boxMin,
+                        const float* boxMax, const float* middle) {
+    Code::ChildBox(index, outMin, outMax, boxMin, boxMax, middle);
+}
+
 /** @ 0x8229AA70 | size: 0x794 */
 void phOctree::ListPolygons(const phPolytreeCell* cell, uint8_t withBox) {
     Code::ListPolygons(cell, withBox);

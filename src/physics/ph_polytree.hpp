@@ -243,8 +243,8 @@ template <class Tree> struct phPolytreeCode {
                 continue;
             }
             const int depth = Work::depth;
-            ChildBox(index, &Work::cellMin[depth + 1].x, &Work::cellMax[depth + 1].x, &Work::cellMin[depth].x,
-                     &Work::cellMax[depth].x, &middle.x);
+            Tree::ChildBox(cell, index, &Work::cellMin[depth + 1].x, &Work::cellMax[depth + 1].x,
+                           &Work::cellMin[depth].x, &Work::cellMax[depth].x, &middle.x);
             Tree::ListPolygons(child, withBox);
         }
         Work::depth--;
@@ -339,7 +339,8 @@ template <class Tree> struct phPolytreeCode {
                 index |= (&middle.x)[axis] < (&point->x)[axis] ? Tree::kAxisBit[i] : 0;
             }
             const int next = 1 - Work::walkBox;
-            ChildBox(index, &Work::walkMin[next].x, &Work::walkMax[next].x, &boxMin.x, &boxMax.x, &middle.x);
+            Tree::ChildBox(cell, index, &Work::walkMin[next].x, &Work::walkMax[next].x, &boxMin.x, &boxMax.x,
+                           &middle.x);
             Work::walkBox = next;
             cell = cell->Child(index);
         }
@@ -739,6 +740,8 @@ struct phOctree {
                                     const phVec4* inverse, float stepSize, const phVec4* boxMin,
                                     const phVec4* boxMax);                                   // @ 0x8229A5C0
     static phPolytreeCell* FindLeaf(phPolytreeCell* cell, const phVec4* point);              // @ 0x8229A930
+    static void ChildBox(const phPolytreeCell* cell, int index, float* outMin, float* outMax, const float* boxMin,
+                         const float* boxMax, const float* middle);                          // @ 0x82299FF0
     static void ListPolygons(const phPolytreeCell* cell, uint8_t withBox);                   // @ 0x8229AA70
     static void ListVertices(const phPolytree* tree, int vertexCount);                       // @ 0x8229B208
     static void PlaceCell(phPolytreeCell* cell, const grcResourceMap* map);                  // @ 0x8229B330
@@ -773,6 +776,8 @@ struct phQuadtree {
                                     const phVec4* inverse, float stepSize, const phVec4* boxMin,
                                     const phVec4* boxMax);                                   // @ 0x822BB788
     static phPolytreeCell* FindLeaf(phPolytreeCell* cell, const phVec4* point);              // @ 0x822BB9F0
+    static void ChildBox(const phPolytreeCell* cell, int index, float* outMin, float* outMax, const float* boxMin,
+                         const float* boxMax, const float* middle);                          // @ 0x822BB338
     static void ListPolygons(const phPolytreeCell* cell, uint8_t withBox);                   // @ 0x822BBB30
     static void ListVertices(const phPolytree* tree, int vertexCount);                       // @ 0x822BBFC8
     static void PlaceCell(phPolytreeCell* cell, const grcResourceMap* map);                  // @ 0x822BC0F0

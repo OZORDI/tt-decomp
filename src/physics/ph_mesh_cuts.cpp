@@ -57,8 +57,8 @@ float phBoundGeometry_MaxExtent(const void* self, const phVec4* direction, const
  * `points` are the vertices in the space of that mesh. A vertex is skipped if
  * it lies below `limit` in both directions, and an edge if both ends do.
  */
-static void ListCandidates(void* self, float radiusSq, phMeshPath* paths, phMeshEdgeCuts* edges, const phMat44* lastMatrix,
-                           float limit, const phVec4* direction, const phVec4* lastDirection, uint8_t* isSkipped,
+static void ListCandidates(void* self, float radiusSq, phMeshPath* paths, phMeshEdgeCuts* edges,
+                           const phMat44* lastMatrix, float limit, const phVec4* direction, const phVec4* lastDirection, uint8_t* isSkipped,
                            const phVec4* points, int32_t* outPathCount, int32_t* outEdgeCount) {
     const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     const phVec4* vertices = phMesh_Corners(bound);
@@ -159,7 +159,8 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
     uint8_t* isSkipped = static_cast<uint8_t*>(__builtin_alloca(bound->m_vertexCount));
     phVec4* points = static_cast<phVec4*>(__builtin_alloca(roundedCount * sizeof(phVec4)));
     float* heights = static_cast<float*>(__builtin_alloca(roundedCount * sizeof(float)));
-    phMeshEdgeCuts* edges = static_cast<phMeshEdgeCuts*>(__builtin_alloca(bound->m_polygonCount * 4 * sizeof(phMeshEdgeCuts)));
+    phMeshEdgeCuts* edges =
+        static_cast<phMeshEdgeCuts*>(__builtin_alloca(bound->m_polygonCount * 4 * sizeof(phMeshEdgeCuts)));
 
     phMat44 toOther;
     phMat44 relative;
@@ -221,15 +222,15 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
             if (count >= kMaxMeshCuts) {
                 break;
             }
-            phMeshCut_SetEdge(&cuts[count++], self, other, edge.m_edge, edge.m_firstPolygon, edge.m_firstT, edge.m_firstDepth,
-                       points, matrix);
+            phMeshCut_SetEdge(&cuts[count++], self, other, edge.m_edge, edge.m_firstPolygon, edge.m_firstT,
+                              edge.m_firstDepth, points, matrix);
         }
         if (edge.m_lastPolygon != 0xFFFF && edge.m_lastPolygon != edge.m_firstPolygon) {
             if (count >= kMaxMeshCuts) {
                 break;
             }
-            phMeshCut_SetEdge(&cuts[count++], self, other, edge.m_edge, edge.m_lastPolygon, edge.m_lastT, edge.m_lastDepth,
-                       points, matrix);
+            phMeshCut_SetEdge(&cuts[count++], self, other, edge.m_edge, edge.m_lastPolygon, edge.m_lastT,
+                              edge.m_lastDepth, points, matrix);
         }
     }
     *outCount = count;

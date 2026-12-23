@@ -255,13 +255,13 @@ static_assert(sizeof(phBoundTreeLayout) == 0xC0, "phBoundTreeLayout");
 
 /** Grid of octrees or quadtrees laid out in the xz plane. Vtable 0x82058854. */
 struct phBoundOTGridLayout : phBoundLayout {
-    float    m_unk70;            // +0x70
-    float    m_cellsPerUnit;     // +0x74
+    float    m_cellSize;         // +0x70
+    float    m_cellsPerUnit;     // +0x74  1 / m_cellSize
     int32_t  m_minCellX;         // +0x78
-    uint32_t m_unk7C;            // +0x7C
+    int32_t  m_maxCellX;         // +0x7C
     int32_t  m_cellCountX;       // +0x80
     int32_t  m_minCellZ;         // +0x84
-    uint32_t m_unk88;            // +0x88
+    int32_t  m_maxCellZ;         // +0x88
     int32_t  m_cellCountZ;       // +0x8C
     uint32_t m_pCells;           // +0x90  phBoundTreeLayout[], index = z * m_cellCountX + x
     int32_t  m_unk94;            // +0x94
