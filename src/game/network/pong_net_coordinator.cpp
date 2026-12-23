@@ -526,7 +526,7 @@ void PongNetGameModeCoordinator::OnForceSessionTimeSync(int connection, netBitBu
     message->Read(buffer);
     message->Print();
     netClockTime time = message->m_senderTime;
-    time.Add(OneWaySeconds(LogicNetworkClient::GetPing(connection), message->m_pingMs));
+    time.Add(OneWaySeconds(GetPing(connection), message->m_pingMs));
     PongNet::Get()->SyncMatchTimer(kSessionClock, true, time);
     g_pLiveManager->m_hasSessionTime = true;
 }
@@ -535,7 +535,7 @@ void PongNetGameModeCoordinator::OnSessionTimeSyncRequest(int connection, netBit
     const PooledMessage<SessionTimeSyncRequestMessage> request;
     request->Read(buffer);
     const PooledMessage<SessionTimeSyncMessage> message;
-    const uint16_t ping = LogicNetworkClient::GetPing(connection);
+    const uint16_t ping = GetPing(connection);
     const netClockTime now = GetClock(kSessionClock)->GetClockTime();
     message->m_requestTime = request->m_requestTime;
     message->m_senderTime = now;
@@ -561,7 +561,7 @@ void PongNetGameModeCoordinator::OnSessionTimeSync(int connection, netBitBuffer&
     const bool hasTime = g_pLiveManager->m_hasSessionTime;
     roundTrips.AddSample(roundTrip);
 
-    const float pings = static_cast<float>(static_cast<uint32_t>(LogicNetworkClient::GetPing(connection)) +
+    const float pings = static_cast<float>(static_cast<uint32_t>(GetPing(connection)) +
                                            message->m_pingMs) * kMillisecond;
     if (hasTime) {
         const float longest = (roundTrips.GetWeightedAverage() + pings) * kHalf +

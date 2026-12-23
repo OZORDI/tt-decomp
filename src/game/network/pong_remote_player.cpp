@@ -316,7 +316,7 @@ void pongRemotePlayer::MoveTo(const vec3& position, const vec3& velocity) {
         const auto* client = static_cast<SinglesNetworkClient*>(pongnet::PongNet::Get()->GetClient());
         const int32_t connection = client->m_connection;
         const uint16_t ping = connection != NetworkClient::kNoConnection
-                                  ? LogicNetworkClient::GetPing(connection) : 0;
+                                  ? client->GetPing(connection) : 0;
         delay = static_cast<float>(ping) * 0.001f;
     }
     alignas(16) const vec3 advanced = {

@@ -68,6 +68,16 @@ NetworkClient::~NetworkClient() {
     }
 }
 
+/**
+ * NetworkClient::GetPing @ 0x8239A868 | size: 0x50
+ *
+ * Average travel time to the other console in milliseconds; 0xFFFF if it is
+ * not measured.
+ */
+uint16_t NetworkClient::GetPing(int connection) const {
+    return static_cast<uint16_t>(GetConnections()->GetPing(connection));
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // LogicNetworkClient — life
 // ─────────────────────────────────────────────────────────────────────────────
@@ -109,16 +119,6 @@ void LogicNetworkClient::ResetBase() {
     }
     m_onReset.Invoke(this);
     m_acks.ReleaseAll();
-}
-
-/**
- * LogicNetworkClient::GetPing @ 0x8239A868 | size: 0x50
- *
- * Average travel time to the other console in milliseconds; 0xFFFF if it is
- * not measured.
- */
-uint16_t LogicNetworkClient::GetPing(int connection) {
-    return static_cast<uint16_t>(GetConnections()->GetPing(connection));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

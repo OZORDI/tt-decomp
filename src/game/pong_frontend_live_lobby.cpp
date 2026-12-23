@@ -179,7 +179,7 @@ void pongFrontendLive::ShowTournamentPlayers() {
 void pongFrontendLive::ShowConnection(int line, pongLiveManager::Gamer* gamer) {
     int icon = CONNECTION_NONE;
     if (gamer != nullptr && pongnet::IsGamerConnected(gamer)) {
-        icon = GetConnectionIcon(LogicNetworkClient::GetPing(pongnet::FindGamerConnection(gamer)));
+        icon = GetConnectionIcon(pongnet::GetConnections()->GetPing(pongnet::FindGamerConnection(gamer)));
     }
     SetLine("onlineConnections", line, icon);
 }

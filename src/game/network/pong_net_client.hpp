@@ -54,6 +54,8 @@ public:
                                     rage::netBitBuffer* buffer);
 
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
+    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
+    uint16_t GetPing(int connection) const;
 
     rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x04
     int32_t m_state = kNone;       // +0x1C
@@ -103,9 +105,6 @@ public:
 
     pongnet::NetBallOwner& GetBallOwner() { return m_ballOwner; }
     bool HasGameLogic() const { return m_pGameLogic != nullptr; }
-
-    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
-    static uint16_t GetPing(int connection);
 
 protected:
     // The derived classes call these from the functions of the same slot.
