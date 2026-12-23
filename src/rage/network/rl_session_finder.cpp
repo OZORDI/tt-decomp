@@ -217,7 +217,10 @@ bool rlSessionFinder::GetAttributes(int index, rlSchema* attributes) const {
     return true;
 }
 
-/** rlSessionFinder::FindProperty @ 0x824259B8 | size: 0xE0 */
+/**
+ * rlSessionFinder::FindProperty @ 0x824259B8 | size: 0xE0
+ * The original compares with the id of the host name in any case, the only one that is asked for.
+ */
 bool rlSessionFinder::FindProperty(int index, uint32_t id, XUSER_PROPERTY* property) const {
     if (!HasResult(index)) {
         return false;
