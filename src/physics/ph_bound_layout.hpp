@@ -386,6 +386,7 @@ void phBoundComposite_Constructor(void* bound);     // @ 0x8228DE80
 
 // ── Shared base helpers ─────────────────────────────────────────────────────
 
+bool  phBound_HasCentroidOffset(const void* bound);             // @ 0x8228DD88
 void  phBound_CalcAABB(void* bound, const phMat44* matrix);     // slot 3 @ 0x8228D0E8
 void  phBound_CentreOnBox(void* bound);                         // @ 0x8228CF78
 void  phBound_CopyBase(void* bound, const void* source);        // @ 0x8228DA50
