@@ -24,10 +24,7 @@ extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a point
 extern void*    g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern uint8_t  g_swapNearFar;               // @ 0x826064CC
-extern uint8_t  lbl_825D2CB8[];              // @ 0x825D2CB8  type descriptor of rage::phInst
-extern uint8_t  lbl_825D2CD4[];              // @ 0x825D2CD4  type descriptor of the ball's own class
 
-void* rage_DynamicCast(void* pObject, int offset, void* pFromType, void* pToType, int isReference);  // @ 0x82430978 (was rlEvent_Init)  dynamic_cast
 int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00
@@ -72,10 +69,10 @@ int32_t GetSideOfSender(const pongMessage& message) {
     return GetSideOfPlayer(GetPlayerID(const_cast<pongMessage*>(&message), 1));
 }
 
-/** From the matrix of the ball's physics instance. */
+/** Before the last step. */
 const cmVec4& GetBallPosition() {
-    void* const pInstance = rage_DynamicCast(GetBall(), 0, lbl_825D2CB8, lbl_825D2CD4, 0);
-    return FieldAt<cmVec4>(pongGuest::CallVirtual<const void*>(pInstance, 2), 0x30);
+    auto* const pInstance = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(GetBall()));
+    return reinterpret_cast<const cmVec4&>(pInstance->GetLastMatrix()->row[3]);
 }
 
 /** As kAttributeStroke has it. */
@@ -329,7 +326,7 @@ void pongCSReplayDirector::RecordSwing(int32_t playerId) {
 
 /** The ball passes a player without having been hit. */
 void pongCSReplayDirector::RecordBeyondTable() {
-    const cmVec4 ball = reinterpret_cast<const cmVec4&>(GetBall()->m_position);
+    const cmVec4 ball = reinterpret_cast<const cmVec4&>(GetBall()->Position());
     const pongTableDims& table = GetTable();
     const int32_t side = ball.z > 0.0f ? 0 : 1;
     const PlayerView* const pPlayer = GetPlayer(ball.z > 0.0f ? GetSideOfPlayer(0) : !GetSideOfPlayer(0));

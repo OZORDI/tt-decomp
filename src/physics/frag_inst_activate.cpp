@@ -6,25 +6,16 @@
 #include "game/ball/pong_ball_internal.hpp"
 #include "ph_contact_groups.hpp"
 
-extern uint8_t lbl_825D2CB8[];     // @ 0x825D2CB8  type descriptor of rage::phInst
-extern uint8_t lbl_825D2D9C[];     // @ 0x825D2D9C  type descriptor of rage::fragInst
-
-void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType,
-                       int isReference);                             // @ 0x82430978  __RTDynamicCast
-
 namespace rage {
 
 namespace {
 
-constexpr int kPutIntoCache = 43;  // virtual function of fragInst
 constexpr int kRopeCanMove = 7;    // of the rope
 
 /** The entry of an object that is hit now must not be given to another one in this frame. */
 void KeepCacheEntry(uint32_t inst) {
-    if (rage_DynamicCast(phGuestPtr<void>(inst), 0, lbl_825D2CB8, lbl_825D2D9C, 0) == nullptr) {
-        return;
-    }
-    const uint32_t entry = phGuestPtr<const fragInstLayout>(inst)->m_pCacheEntry;
+    const auto* const breakable = dynamic_cast<const fragInst*>(phGuestPtr<phInst>(inst));
+    const uint32_t entry = breakable != nullptr ? breakable->m_pCacheEntry : 0;
     if (entry != 0) {
         phGuestPtr<fragCacheEntry>(entry)->m_lastFrame = Cache()->m_frame;
     }
@@ -64,37 +55,45 @@ void KeepCacheEntriesOfOthers(uint32_t inst, const phImpactList* impacts, const 
  * Called before the instance starts to move, with what has hit it: at most one of the last three arguments is used.
  * Returns the instance, or null if it cannot move. An articulated object brings its own collider.
  */
-fragInstLayout* fragInst_PrepareForActivation(fragInstLayout* inst, uint32_t* outCollider, const phImpactList* impacts,
-                                              const phImpact* impact, const phContact* contacts) {
-    if ((inst->m_flags & fragInstLayout::kMovesFreely) == 0) {
+phInst* fragInst::PrepareForActivation(uint32_t* outCollider, const phImpactList* impacts, const phImpact* impact,
+                                       const phContact* contacts) {
+    if ((m_flags & kMovesFreely) == 0) {
         return nullptr;
     }
-    if ((GetType(inst)->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
-        return inst;
+    if ((rage::GetType(this)->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
+        return this;
     }
 
-    if (inst->m_pCacheEntry == 0) {
-        KeepCacheEntriesOfOthers(phGuestAddress(inst), impacts, impact, contacts);
-        if (phGuestVCall<kPutIntoCache, uint32_t>(inst) == 0) {
+    if (m_pCacheEntry == 0) {
+        KeepCacheEntriesOfOthers(phGuestAddress(this), impacts, impact, contacts);
+        if (PutIntoCache() == nullptr) {
             return nullptr;
         }
     }
-    const fragState& state = phGuestPtr<const fragCacheEntry>(inst->m_pCacheEntry)->m_state;
+    const fragState& state = phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state;
     void* const rope = phGuestPtr<void>(state.m_pRope);
     if (rope != nullptr && !phGuestVCall<kRopeCanMove, bool>(rope)) {
         return nullptr;
     }
     if (state.m_pBody != 0) {
         phArticulatedCollider* const collider = phGuestPtr<phArticulatedCollider>(state.m_pCollider);
-        collider->m_pInstance = phGuestAddress(inst);
+        collider->m_pInstance = phGuestAddress(this);
         collider->ResetFromInstance();
-        inst->SetLinksFromPose();
+        SetLinksFromPose();
     }
     if (outCollider != nullptr) {
         *outCollider = state.m_pCollider;
     }
-    inst->m_flags |= fragInstLayout::kMovesFreely;
-    return inst;
+    m_flags |= kMovesFreely;
+    return this;
+}
+
+/** fragInst::AcceptsImpacts (fragInst_vfn_22) @ 0x8211DDB8 | size: 0x3C | slot 22 */
+bool fragInst::AcceptsImpacts(const phImpactList* /*impacts*/) {
+    if (m_pCacheEntry != 0) {
+        phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_lastFrame = Cache()->m_frame;
+    }
+    return true;
 }
 
 }  // namespace rage

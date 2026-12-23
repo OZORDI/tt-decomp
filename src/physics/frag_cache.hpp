@@ -12,6 +12,7 @@
 
 #include "frag_heap.hpp"
 #include "ph_archetype.hpp"
+#include "ph_inst.hpp"
 #include "ph_bound_layout.hpp"
 #include "rage/data/bit_set.hpp"
 
@@ -25,6 +26,7 @@ struct fragTypeLayout;
 struct phImpact;
 struct phImpactList;
 struct phImpulseReport;
+struct phSimulator;
 
 /** A hit, as fragInst sees it. */
 struct fragCollision {
@@ -47,19 +49,14 @@ struct fragBreak {
     float   m_groupForces[63];  // +0x04  the callers have 0x200 bytes, twice of this
 };
 
-/** rage::fragInst [vtable @ 0x82032D2C, base class phInst]: an instance of an object that can break. */
-struct fragInstLayout {
+/** rage::fragInst [vtable @ 0x82032D2C]: an instance of an object that can break. */
+struct fragInst : phInstBreakable {
     enum Flags : uint32_t {
         kIsAdded               = 1 << 0,  // see Add
         kMovesFreely           = 1 << 1,  // else it stays in place until a hit is hard enough
         kRemovedWithCacheEntry = 1 << 2,
     };
 
-    uint32_t m_pVtable;       // +0x00
-    uint32_t m_pArchetype;    // +0x04  counted reference
-    uint16_t m_levelIndex;    // +0x08  0xFFFF while not in the level
-    uint8_t  m_unk0A[6];      // +0x0A
-    phMat44  m_matrix;        // +0x10
     uint32_t m_flags;         // +0x50
     uint32_t m_pCacheEntry;   // +0x54
     fragListLinks m_links;    // +0x58  in the list of the type's holder
@@ -69,7 +66,7 @@ struct fragInstLayout {
     float    m_viewRadius;    // +0x80
     uint8_t  m_unk84[0x0C];   // +0x84
     uint32_t m_pType;         // +0x90  fragType
-    uint32_t m_pTypeStub;   // +0x94  if set, the type at its +0x18 counts instead
+    uint32_t m_pTypeStub;     // +0x94  if set, the type at its +0x18 counts instead
     uint32_t m_cacheKey;      // +0x98  of the instance in fragCache::m_pMap
     uint8_t  m_unk9C[4];      // +0x9C
     uint32_t m_packedEulers;  // +0xA0  at the start, see fragPackEulers
@@ -81,57 +78,77 @@ struct fragInstLayout {
     fragListLinks* GetLinks() { return &m_links; }
 
     // frag_inst.cpp
-    fragInstLayout* Construct();                                                // @ 0x8211D220
-    void Reset();                                                               // @ 0x8211F060
-    fragInstLayout* ScalarDestructor(uint32_t flags);                           // [0]  @ 0x8211D368
-    /** Whether a hit can change more than its motion. */
-    bool CanBreak() const;                                                      // [8]  @ 0x8211EC48
-    void ApplyForce(const phVec4* force, const phVec4* position, int32_t part);  // [11] @ 0x821210A8
-    void PoseWasChanged();                                                      // [28] @ 0x8211F2A0
-    void SetLinksFromPose();                                                    // @ 0x8211FCD0
-    void Activate(void* simulator);                                             // [40] @ 0x82121088
+    fragInst();                                                                      // @ 0x8211D220
+    /** For an instance in a resource. @ 0x8211D3B8 */
+    explicit fragInst(const ResourceMap& map);
+    ~fragInst() override;                                                            // [0]  @ 0x8211D368
+    void Reset();                                                                    // @ 0x8211F060
+    void SetLinksFromPose();                                                         // @ 0x8211FCD0
+    int32_t GetType() const override { return 3; }                                   // [1]  shared
+    bool vfn_7() const override { return true; }                                     // [7]  shared
+    bool CanBreak(bool isHit) const override;                                        // [8]  @ 0x8211EC48
+    void ApplyForce(const phVec4* force, const phVec4* position, int32_t part) override;  // [11] @ 0x821210A8
+    /** Marks the cache entry as used in this frame. */
+    bool AcceptsImpacts(const phImpactList* impacts) override;                       // [22] @ 0x8211DDB8
+    void PoseWasChanged() override;                                                  // [28] @ 0x8211F2A0
+    // frag_inst_activate.cpp
+    phInst* PrepareForActivation(uint32_t* outCollider, const phImpactList* impacts, const phImpact* impact,
+                                 const phContact* contacts) override;                // [30] @ 0x82120120
+    virtual bool vfn_39() const { return false; }                                    // [39] shared
+    virtual void Activate(phSimulator* simulator);                                   // [40] @ 0x82121088
     /** Puts the instance into the world. */
-    bool Add(bool checkMap);                                                    // [41] @ 0x8211D0E0
-    void Remove();                                                              // [42] @ 0x8211ECC0
-    fragCacheEntry* PutIntoCache();                                             // [43] @ 0x8211EFC0
-    bool NeedsCacheEntry() const;                                               // [44] @ 0x821212B0
-    void HasMoved();                                                            // [46] @ 0x82121530
+    virtual bool Add(bool checkMap);                                                 // [41] @ 0x8211D0E0
+    virtual void Remove();                                                           // [42] @ 0x8211ECC0
+    virtual fragCacheEntry* PutIntoCache();                                          // [43] @ 0x8211EFC0
+    /** The cache does not take the entry away from such an instance. */
+    virtual bool NeedsCacheEntry() const;                                            // [44] @ 0x821212B0
+    /** Unknown; there is only an articulated body if it returns -1. */
+    virtual int32_t vfn_45() const { return -1; }                                    // [45] shared
+    virtual void HasMoved();                                                         // [46] @ 0x82121530
     /** Sets the matrices of the parts in the cache from the skeleton. */
-    void PlaceParts();                                                          // [47] @ 0x8211FAC8
-    void AddToLevel();                                                          // [48] @ 0x82121138
-    void AfterReset();                                                          // [52] @ 0x82121488
-    fragSkeletonLayout* GetSkeleton() const;                                    // [53] @ 0x821214E0
-    void NoCacheEntryWasFree() const;                                           // [57] @ 0x8211FA00
+    virtual void PlaceParts();                                                       // [47] @ 0x8211FAC8
+    virtual void AddToLevel();                                                       // [48] @ 0x82121138
+    virtual void vfn_49() {}                                                         // [49] shared
+    virtual void vfn_50() {}                                                         // [50] shared
+    /** When it loses its cache entry, before it gets the archetype of its type back. */
+    virtual void BeforeReset() {}                                                    // [51] shared
+    virtual void AfterReset();                                                       // [52] @ 0x82121488
+    virtual fragSkeletonLayout* GetSkeleton() const;                                 // [53] @ 0x821214E0
+    virtual void vfn_54() {}                                                         // [54] shared
+    /** Parts broke off; they belong to the other instance now. */
+    virtual void OnBreak(const uint32_t* /*childBits*/, fragInst* /*parts*/) {}      // [55] shared
+    virtual void OnCollision(const fragCollision* collision);                        // [56] @ 0x8211E3F0
+    virtual void NoCacheEntryWasFree() const;                                        // [57] @ 0x8211FA00
+    /** Before the new instance is added. */
+    virtual void PartsBrokeOff(fragInst* /*parts*/) {}                               // [58] shared
 
     // frag_inst_damage.cpp
-    void OnImpulses(phImpulseReport* report);                                   // [26] @ 0x8211DDF8
-    /** Whether it breaks, and after what part of the impulses, one for each part of the bound. */
-    bool WouldBreak(const phVec4* impulses, float* outShare, fragBreak* outBreak);  // [34] @ 0x8211D760
-    void OnCollision(const fragCollision* collision);                           // [56] @ 0x8211E3F0
+    void OnImpulses(phImpulseReport* report) override;                               // [26] @ 0x8211DDF8
+    bool WouldBreak(const phVec4* impulses, float* outShare, fragBreak* outBreak) override;  // [34] @ 0x8211D760
 
     // frag_inst_break.cpp; a group is given by its address, 0xFF is none
     void  SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
-                      const fragTypeLayout* type);                              // @ 0x8211D4C8
+                      const fragTypeLayout* type);                                   // @ 0x8211D4C8
     float GetForceOnObject(float force, uint8_t group, const fragState* state,
-                           const fragTypeLayout* type) const;                   // @ 0x8211D678
-    void  BreakOff(uint32_t* outEntries, const uint8_t* group);                 // @ 0x82120A98
-    void  BreakPart(const uint8_t* group);                                      // [35] @ 0x82120880
-    int   BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
-                        phImpact* oneImpact, const uint8_t* group);             // [36] @ 0x82120408
+                           const fragTypeLayout* type) const;                        // @ 0x8211D678
+    void  BreakOff(uint32_t* outEntries, const uint8_t* group);                      // @ 0x82120A98
+    void  BreakPart(const uint8_t* group) override;                                  // [35] @ 0x82120880
+    int32_t BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
+                          phImpact* oneImpact, const uint8_t* group) override;       // [36] @ 0x82120408
 
 private:
     void PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst);
 };
-static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
+PH_CHECK_OFFSET32(fragInst, m_viewCentre, 0x70);
+static_assert(sizeof(void*) != 4 || sizeof(fragInst) == 0xD0, "fragInst");
 
 /** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
 struct fragTypeStubLayout {
     uint8_t  m_unk00[0x18];              // +0x00
     uint32_t m_pType;                    // +0x18  fragType
     uint8_t  m_unk1C[0x20];              // +0x1C
-    fragList<fragInstLayout> m_instances;  // +0x3C
+    fragList<fragInst> m_instances;  // +0x3C
 };
-static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
 
 /** What is left of an object, and in what shape it is. */
 struct fragState {
@@ -213,7 +230,7 @@ struct fragCacheEntry {
     uint32_t        m_flags;               // +0x010
     uint8_t         m_unk014[0x0C];        // +0x014
     phArchetypeDamp m_archetype;           // +0x020
-    fragInstLayout  m_ownInst;             // +0x0E0  for parts that have broken off
+    fragInst  m_ownInst;             // +0x0E0  for parts that have broken off
     uint32_t        m_pBound;              // +0x1B0  phBoundComposite
     uint32_t        m_pInst;               // +0x1B4  the user, fragInst; can be m_ownInst
     uint32_t        m_pPose;               // +0x1B8  arguments of Create, kept if there is no type yet
@@ -226,7 +243,7 @@ struct fragCacheEntry {
     static fragCacheEntry* Construct(void* memory);  // @ 0x82126F60
 
     fragListLinks* GetLinks() { return &m_links; }
-    fragInstLayout* Inst() const { return phGuestPtr<fragInstLayout>(m_pInst); }
+    fragInst* Inst() const { return phGuestPtr<fragInst>(m_pInst); }
 
     /** Takes everything away from the instance that uses the entry. @ 0x82127808 */
     void Release();
@@ -249,7 +266,7 @@ struct fragCacheEntry {
      * Gives the entry to an instance, or without one to its own instance, which
      * gets the type and the matrix. The rest are the arguments of Create. @ 0x8212A700
      */
-    void SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInstLayout* inst, uint16_t group,
+    void SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInst* inst, uint16_t group,
                  const fragSkeletonLayout* pose, const fragState* from);
 
     /**

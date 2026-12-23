@@ -430,7 +430,7 @@ void pongPlayer_SendMovement(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
     if (player->m_unk19F2) {
         const pongMover* const mover = player->m_creature->m_mover;
-        const float* const position = &mover->m_creature->m_instance->m_matrix[12];
+        const float* const position = mover->m_creature->m_instance->Position();
         const float x = mover->m_unk60[0] - position[0];
         const float z = mover->m_unk60[2] - position[2];
         if (z * z + x * x > 1e-06f) {

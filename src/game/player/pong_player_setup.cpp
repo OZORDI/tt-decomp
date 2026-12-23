@@ -5,6 +5,7 @@
 
 #include "pong_player_internal.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/fx_cloth.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "ai_player.hpp"
@@ -207,8 +208,7 @@ void pongPlayer_StartCloth(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;
     for (int which = 0; which < 2; ++which) {
         if (fxCloth* part = SimulatedPart(creature, which))
-            part->Start(reinterpret_cast<ClothInstance*>(creature->m_instance),
-                        creature->m_skeleton, slot, which != 0);
+            part->Start(creature->m_instance, creature->m_skeleton, slot, which != 0);
     }
 }
 
@@ -312,7 +312,7 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
     pongCreature* const creature = player->m_creature;
     if (creature->m_type->m_unk18 != nullptr)
-        CallVirtual(creature->m_instance, 42);
+        creature->m_instance->Remove();
     creature->m_skeleton->m_rootTransform = nullptr;
 
     for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
@@ -500,7 +500,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     const int32_t slot = creature->m_playerIndex;
     if (replayMgr->IsPlayerDue(slot)) {
         replayMgr->RecordPlayer(slot,
-                                reinterpret_cast<const rage::cmVec4*>(&creature->m_instance->m_matrix[12]),
+                                reinterpret_cast<const rage::cmVec4*>(&creature->m_instance->m_matrix.row[3]),
                                 reinterpret_cast<const AnimFrame*>(&creature->m_animBlock->m_unk020),
                                 g_pCharEmotionManager->m_players[slot].m_sweat);
     }

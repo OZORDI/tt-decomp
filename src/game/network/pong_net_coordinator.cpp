@@ -81,6 +81,7 @@ bool IsPresent(Gamer* gamer, int index) {
 /** PongNetGameModeCoordinator::PongNetGameModeCoordinator @ 0x8239E328 | size: 0x100 */
 PongNetGameModeCoordinator::PongNetGameModeCoordinator() : m_pRequester(new SessionMessageRequester) {
     m_pRequester->Start(nullptr);
+    m_messageHandler.Bind(this, &DispatchMessage);
 }
 
 /**

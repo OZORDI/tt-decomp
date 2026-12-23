@@ -171,7 +171,7 @@ void SinglesNetworkClient::SendPlayerStop(int playerIndex) {
     const PooledMessage<PlayerStopMessage> message;
     message->m_playerIndex = NetworkIndex(playerIndex);
     const pongCreature* creature = pongnet::GetCreature(pongnet::FindPlayer(message->m_playerIndex));
-    const float* position = &creature->m_instance->m_matrix[12];
+    const float* position = creature->m_instance->Position();
     message->m_position = {position[0], position[1], position[2]};
     message->m_unk21 = pongnet::GetMatchLogicState() == kPostPoint;
     SendToAll(*message, 0);

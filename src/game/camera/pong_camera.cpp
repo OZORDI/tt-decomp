@@ -293,7 +293,7 @@ extern "C" void pongCameraMgr_6280_g(void* pManager) {
 static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;
     switch (target) {
-        case DOF_TRACK_BALL:     return &(*g_gameBallStatePtr)->m_position.x;
+        case DOF_TRACK_BALL:     return &(*g_gameBallStatePtr)->Position().x;
         case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_unk40[1]) + 12;
         case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_unk40[0]) + 12;
         default:                 return nullptr;

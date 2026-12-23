@@ -40,7 +40,7 @@ phMat44* FrameMatrix(const phDemoObject* object, uint32_t frame) {
 }
 
 phMat44* InstanceMatrix(const phDemoObject* object) {
-    return &FieldAt<phMat44>(phGuestPtr<void>(object->m_pInstance), 0x10);
+    return &phGuestPtr<rage::phInst>(object->m_pInstance)->m_matrix;
 }
 
 } // namespace
@@ -74,7 +74,7 @@ void phDemoObject::OnAdded() {
  * state is clear. An instance that is not in the level is left alone.
  */
 void phDemoObject::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) {
-    const uint16_t levelIndex = FieldAt<uint16_t>(phGuestPtr<void>(m_pInstance), 8);
+    const uint16_t levelIndex = phGuestPtr<rage::phInst>(m_pInstance)->m_levelIndex;
     if (levelIndex == rage::kNoLevelIndex) {
         return;
     }
@@ -110,7 +110,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     if (m_pDrawable == 0) {
         return;
     }
-    void* drawable = phGuestPtr<void>(m_pDrawable);
+    const rmcDrawable* const drawable = phGuestPtr<rmcDrawable>(m_pDrawable);
 
     const phMat44* matrix;
     if (m_pCloth != 0) {
@@ -126,8 +126,8 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     uint8_t lodLevel = 0;
     float sortKey = 0.0f;
     if (!skipVisibilityTest) {
-        void* viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
-        if (phGuestVCall<9, int>(drawable, matrix, viewport, &lodLevel, &sortKey) == 0) {
+        const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
+        if (drawable->IsVisible(reinterpret_cast<const rage::cmMatrix34&>(*matrix), *viewport, lodLevel, &sortKey) == 0) {
             OnAdded();
             return;
         }
@@ -135,7 +135,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
 
     m_sortKey = sortKey;
     m_unk08 = lodLevel;
-    const uint32_t bucketMask = phGuestVCall<10, uint32_t>(drawable, uint32_t(lodLevel));
+    const uint32_t bucketMask = drawable->GetBucketMask(lodLevel);
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this, bucketMask);
 }
 
@@ -163,7 +163,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     if (m_isVisible == 0 || m_pDrawable == 0) {
         return;
     }
-    void* drawable = phGuestPtr<void>(m_pDrawable);
+    rmcDrawable* const drawable = phGuestPtr<rmcDrawable>(m_pDrawable);
 
     if (m_pCloth != 0) {
         const void* cloth = phGuestPtr<void>(m_pCloth);
@@ -172,7 +172,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
         const void* matrices = PointerAt(PointerAt(cloth, 0x18), FieldAt<uint16_t>(cloth, 0x22) * 8u);
         void* copy = __builtin_alloca_with_align(size, 128);
         memcpy(copy, matrices, size);
-        phGuestVCall<5>(drawable, copy, bucket, m_unk08, 0);
+        drawable->Draw(*static_cast<const rage::cmMatrix34*>(copy), bucket, m_unk08, nullptr);
         return;
     }
 
@@ -180,5 +180,5 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     if (FieldAt<uint8_t>(g_animState, 0x18) != 0) {
         Matrix_PostMultiply(&drawMatrix, SubObject(g_animState, 0x20));
     }
-    phGuestVCall<5>(drawable, &drawMatrix, bucket, m_unk08, 0);
+    drawable->Draw(reinterpret_cast<const rage::cmMatrix34&>(drawMatrix), bucket, m_unk08, nullptr);
 }

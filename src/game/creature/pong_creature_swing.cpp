@@ -24,7 +24,7 @@ extern void pongLerpQueue_BlendToTarget(void* queue);  // @ 0x821D3410
  * Play mode 7 lifts the court limits.
  */
 void pongCreature::UpdatePhysicsAndSwingInput() {
-    CallVirtual(m_instance, 3, static_cast<void*>(m_instance->m_matrix));
+    m_instance->SetLastMatrix(&m_instance->m_matrix);
     phBoundCapsule_A080_g(m_mover);
 
     if (pongLocomotionController* const locomotion = m_animBlock->m_pLocomotion)
@@ -39,7 +39,7 @@ void pongCreature::UpdatePhysicsAndSwingInput() {
     };
     pongMover_Move(m_mover, &movement, clampToCourt);
 
-    g_inputScoreByPlayer[m_playerIndex] = m_instance->m_matrix[14];
+    g_inputScoreByPlayer[m_playerIndex] = m_instance->m_matrix.row[3].z;
 }
 
 /**

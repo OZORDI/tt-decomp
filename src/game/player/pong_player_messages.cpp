@@ -82,7 +82,7 @@ void SetVisible(pongPlayer* player, bool isVisible) {
 /** Puts the body to where its physics instance is. */
 void PlaceAtInstance(pongPlayer* player) {
     pongCreature* const creature = player->m_creature;
-    pongCreature_RequestTeleport(creature, "pongPlayer::Process", creature->m_instance->m_matrix, true,
+    pongCreature_RequestTeleport(creature, "pongPlayer::Process", creature->m_instance->Matrix(), true,
                                  true, false);
 }
 

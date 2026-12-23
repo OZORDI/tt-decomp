@@ -113,7 +113,7 @@ void pongMover_SetVelocity(void* physicsBound, float velocityX, float velocityZ)
 void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt) {
     const int32_t playerIndex = FieldAt<int32_t>(physicsBound, 0x44);
     pongCreatureInst* const body = static_cast<pongMover*>(physicsBound)->m_creature->m_instance;
-    vec3& position = reinterpret_cast<vec3&>(body->m_matrix[12]);
+    vec3& position = reinterpret_cast<vec3&>(body->m_matrix.row[3]);
 
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
@@ -132,7 +132,7 @@ void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt)
     const float height = FieldAt<float>(ReadGuestPtr<void>(record, 0x2C), 0xFC);
     position = { position.x + step.x, height, position.z + step.z, position._pad + step._pad };
 
-    rage::phLevel_Current()->UpdateLocation(FieldAt<uint16_t>(body, 0x08));
+    rage::phLevel_Current()->UpdateLocation(body->m_levelIndex);
 }
 
 /**

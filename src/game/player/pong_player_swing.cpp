@@ -56,7 +56,7 @@ bool pongPlayer_IsLocoStateReady(void* locoState) {
 }
 
 static const vec3& PositionOf(const pongCreature* creature) {
-    return reinterpret_cast<const vec3&>(creature->m_instance->m_matrix[12]);
+    return reinterpret_cast<const vec3&>(creature->m_instance->m_matrix.row[3]);
 }
 
 /**

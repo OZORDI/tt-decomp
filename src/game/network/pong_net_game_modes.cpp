@@ -37,6 +37,7 @@ PongNetGameModeManager::PongNetGameModeManager()
                new PongNetProxyCoordinator} {
     RegisterMessageSink(reinterpret_cast<pongMessageSink*>(static_cast<netEventSink*>(this)), kEventGroups);
     SetUpdateCallbacks({this, &SendGamerUpdate});
+    m_messageHandler.Bind(this, &DispatchMessage);
 }
 
 /** PongNetGameModeManager::~PongNetGameModeManager @ 0x8239DDD0 | size: 0x11C */
