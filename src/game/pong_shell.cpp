@@ -47,7 +47,6 @@ extern void* g_pDrawBucketManager;                  // @ 0x826064F4  a pongDrawB
 extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
 extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
 extern void* g_pCameraMgr;                          // @ 0x8260641C  a pongCameraMgr
-extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
 extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport

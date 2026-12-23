@@ -11,6 +11,7 @@
 
 #include "game/pong_lerp_queue.hpp"
 #include "../anim/pcr_swing_blender.hpp"
+#include "game/data/gd_char_data.hpp"
 
 #include <cmath>
 
@@ -19,10 +20,7 @@
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;   // @ 0x8271A2E4  tuning values at +0x14
 extern "C" float g_audRealFrameTime;  // @ 0x825CAF0C  1/60
-
-extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);  // @ 0x8220E1B0
 
 namespace {
 
@@ -44,8 +42,8 @@ int SwingKind(int32_t swingType) {
     return swingType == 10 ? 2 : swingType == 9 || swingType == 8 ? 1 : 0;
 }
 
-const void* CharacterData(int32_t slot, uint32_t offset) {
-    return ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, slot), offset);
+const gdCharData& CharacterOf(int32_t slot) {
+    return *static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot));
 }
 
 float WholePart(float value) {
@@ -89,9 +87,9 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     player->m_unk19E2 = zone == 14 || zone == 6;
 
     const gdGameData* const slots = MatchSlots();
-    const void* const stats = CharacterData(slot, 0x28);
-    const void* const zoneTable = CharacterData(slot, 0x30);
-    const void* const tuning = ReadGuestPtr<void>(g_pCharDataMgr, 0x14);
+    const gdPlyrAttr* const attributes = CharacterOf(slot).m_pAttributes;
+    const powerZoneAttr* const powerZones = CharacterOf(slot).m_pPowerZones;
+    const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     const int32_t swingType = shot->m_swingType;
     if (player->m_unk19D6) {
         left = 0.0f;
@@ -109,8 +107,8 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     }
     const float scale = swingType == 8 ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
     const int kind = SwingKind(swingType);
-    const float endurance = FieldAt<float>(stats, 0x70);
-    const float chargeTime = FieldAt<float>(tuning, 0x40 + 4 * kind);
+    const float endurance = attributes->m_momentum;
+    const float chargeTime = (&limits->m_maxSpinChargeTime)[kind];
     if (player->m_unk025 && player->m_unk026)
         nop_8240E6D0("Player#%d\tHitZone\t=FH", player->m_inputSlotIdx);
 
@@ -129,7 +127,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         player->m_unk1848 = 1.0f;
         player->m_unk184C = 1.0f;
         player->m_unk1844 = 1.0f;
-        player->m_unk1848 = FieldAt<float>(stats, 0x98);
+        player->m_unk1848 = attributes->m_serveAccuracy;
         const float prepared = WholePart(player->m_unk19C8) * 0.01f;
         left = prepared * leftShare * scale;
         right = prepared * rightShare * scale;
@@ -148,19 +146,19 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
             if (!player->m_unk19E2)
                 force = 1.0f;
         } else {
-            const SwingStats& values = reinterpret_cast<const SwingStats*>(&FieldAt<float>(stats, 0x10))[kind];
-            const void* const zoneValues = ReadGuestPtr<void>(zoneTable, (zone + 4) * 4);
+            const SwingStats& values = reinterpret_cast<const SwingStats*>(&attributes->m_topSpin)[kind];
+            const powerZoneData* const zoneValues = powerZones->m_pZones[zone];
             const float sideScale = values.m_side * scale;
             const float upScale = values.m_up * scale;
             const float downScale = values.m_down * scale;
             force = values.m_force * scale;
             hitForce = values.m_hitForce * scale;
-            player->m_unk1844 = FieldAt<float>(zoneValues, 0x14);
-            const float zoneSpin = FieldAt<float>(zoneValues, 0x18);
-            const float zoneSide = FieldAt<float>(zoneValues, 0x1C);
-            player->m_unk1848 = FieldAt<float>(zoneValues, 0x20);
-            player->m_unk184C = FieldAt<float>(zoneValues, 0x24);
-            player->m_unk1850 = FieldAt<float>(zoneValues, 0x28);
+            player->m_unk1844 = zoneValues->m_strength;
+            const float zoneSpin = zoneValues->m_vertSpin;
+            const float zoneSide = zoneValues->m_sideSpin;
+            player->m_unk1848 = zoneValues->m_accuracy;
+            player->m_unk184C = zoneValues->m_spinDef;
+            player->m_unk1850 = zoneValues->m_speedDef;
             sideLimit = zoneSide * sideScale;
             upLimit = zoneSpin * upScale;
             downLimit = zoneSpin * downScale;
@@ -168,7 +166,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 
         const float timeStep = g_cm_frameTime;
         shot->m_force = force;
-        const float chargeRate = FieldAt<float>(tuning, 0x88 + 4 * kind);
+        const float chargeRate = (&limits->m_maxSpinChargeRate)[kind];
         if (sum > 0.0f) {
             const auto charge = [&](float* strength, float limit, float share, float pressed) {
                 limit = ClampToRange(limit, 0.0f, 0.99f);
@@ -226,7 +224,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         };
         shot->AddSpin(presses, 0.0f, mostSpin);
 
-        player->m_unk1900 = FieldAt<float>(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), 0x84);
+        player->m_unk1900 = g_pCharDataMgr->m_pLimits->m_meterChargeDelta;
         const float frames = ClampToRange(g_cm_frameTime / g_audRealFrameTime, 0.0f, 1.0f);
         if (pongPlayer_IsSpinTooEarly(player) && !player->m_unk196C) {
             const int32_t ownSlot = player->m_inputSlotIdx;
@@ -301,8 +299,8 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     const float power = pongShot_GetSpinPower(&spin, &velocity);
 
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
-    const float fullSpin = gdSpin_GetRevolutions(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), incoming->GetSpinDirection(), 9,
-                                                 (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
+    const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
+        incoming->GetSpinDirection(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
     const float squared = ballSpin.x * ballSpin.x + ballSpin.y * ballSpin.y + ballSpin.z * ballSpin.z;
     const float strength = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
 

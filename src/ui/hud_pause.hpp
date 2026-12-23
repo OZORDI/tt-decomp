@@ -7,8 +7,6 @@
 #include "game/pong_controls.hpp"
 #include "hud.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
-
 /** Plays the "pongPause_001" movie.  [vtables @ 0x8206063C, 0x82060664], 0x11B4 bytes */
 class hudPause : public hudFlashBase {
 public:

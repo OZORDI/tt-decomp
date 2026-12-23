@@ -9,6 +9,7 @@
 #include "pong_message_ids.hpp"
 #include "pong_states_internal.hpp"
 #include "render_thread.hpp"
+#include "swing_practice.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/cutscene/cutscene_manager.hpp"
@@ -22,6 +23,7 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_post_effects.hpp"
+#include "graphics/fx_light_shaft.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
@@ -29,13 +31,8 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 
-extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
-extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
-extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
-extern void* g_pGameLogic;                  // @ 0x8260639C  the logic of the match, see GameLogic
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern void* g_pLightShaftMgr;              // @ 0x82606684
 extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
 extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
@@ -47,37 +44,12 @@ namespace {
 
 enum { kSendNow = 0x40 };
 
-/** What the state uses of gmLogic. */
-class GameLogic : public pongnet::StateMachine {
-public:
-    enum { DRILL_COUNT = 11 };
-
-    virtual void vfn_15() = 0;          // [15]
-    virtual void vfn_16() = 0;          // [16]
-    /** Resets the state it is in. [17] @ 0x82101EE8 */
-    virtual void ResetState() = 0;
-
-    uint8_t m_unk14[0x40];              // +0x14
-    int32_t m_drill;                    // +0x54  gmLogicSwingPractice: a pongDrillType, -1 = none
-    uint8_t m_unk58[0x44];              // +0x58
-    bool m_bRestartsDrill;              // +0x9C  gmLogicSwingPractice: goes on with m_drill after Reset
-};
-
-template <typename T>
-T& FieldAt(void* object, int offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-
-GameLogic* GetLogic() {
-    return static_cast<GameLogic*>(g_pGameLogic);
-}
-
 /** The effects that only a match has. */
 void SetMatchEffects(bool enabled) {
     if (!PARAM_nodof.IsSet()) {
         static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = enabled;
     }
-    FieldAt<bool>(g_pLightShaftMgr, 0x64) = enabled;
+    g_pLightShaftMgr->m_bEnabled = enabled;
     g_pLightGlowMgr->m_bEnabled = false;
 }
 
@@ -160,7 +132,7 @@ void pongGameState::vfn_10() {
 
 /** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 (was game_76A8) — plays the match again from the start. */
 void pongGameState::Restart() {
-    GetLogic()->ResetState();
+    g_pGameLogic->Abort();
     g_pGameData->m_unk40[0] = g_pGameData->m_unk42[0];
     g_pGameData->m_unk40[1] = g_pGameData->m_unk42[1];
     m_pContext->OnReset();
@@ -195,6 +167,24 @@ void pongGameState::SaveAndLeave() {
         g_pSaveFile->SetRequest(controller, g_pUnlockMgr->GetUpdateCount(controller) > 0
                                                 ? pongSaveFile::REQUEST_SAVE
                                                 : pongSaveFile::REQUEST_SAVE_IF_LOADED);
+    }
+}
+
+/** The gamer may have asked for the drill once more, or for another one. Part of onEnterState in the original. */
+void pongGameState::LeaveTrainingPause() {
+    gmLogicSwingPractice* const training = static_cast<gmLogicSwingPractice*>(g_pGameLogic);
+    if (g_pGameData->m_bRestartDrill) {
+        g_pGameData->m_bRestartDrill = false;
+        if (training->HasDrill()) {
+            training->m_keepsDrill = true;
+            training->Reset();
+        }
+    } else if (g_pGameData->m_bShowTrainingMenu) {
+        training->m_keepsDrill = false;
+        g_swingPracticeFadeTime = 0.0f;
+        training->Reset();
+        training->Update();
+        fsmMachine_SetNextState(m_pMachine, GAME_STATE_TRAINING_UI);
     }
 }
 
@@ -242,21 +232,8 @@ void pongGameState::onEnterState(int previousState) {
         break;
 
     case GAME_STATE_PAUSE:
-        if (!g_pGameData->IsTraining()) {
-            break;
-        }
-        if (g_pGameData->m_bRestartDrill) {
-            g_pGameData->m_bRestartDrill = false;
-            if (GetLogic()->m_drill > -1 && GetLogic()->m_drill < GameLogic::DRILL_COUNT) {
-                GetLogic()->m_bRestartsDrill = true;
-                GetLogic()->Reset();
-            }
-        } else if (g_pGameData->m_bShowTrainingMenu) {
-            GetLogic()->m_bRestartsDrill = false;
-            g_swingPracticeFadeTime = 0.0f;
-            GetLogic()->Reset();
-            GetLogic()->Update();
-            fsmMachine_SetNextState(m_pMachine, GAME_STATE_TRAINING_UI);
+        if (g_pGameData->IsTraining()) {
+            LeaveTrainingPause();
         }
         break;
 
@@ -268,7 +245,7 @@ void pongGameState::onEnterState(int previousState) {
 
     if (g_pGameData->m_bQuitRequested) {
         g_pGameData->m_bQuitRequested = false;
-        GetLogic()->ResetState();
+        g_pGameLogic->Abort();
         GoToFrontEnd();
     }
 }

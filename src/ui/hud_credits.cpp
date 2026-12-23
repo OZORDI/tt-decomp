@@ -17,8 +17,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/swf_definitions.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
-
 // Sound manager. Only the field passed back to it below is known here.
 extern void* g_pAudioManager;                       // @ 0x82606410  the sound manager
 

@@ -14,6 +14,7 @@
 #include "xam/kernel.h"
 
 // Reference-counted, lockable object that can sit in a circular list.
+// The library declared it novtable: its constructor and destructor leave the vtable pointer alone.
 struct CCalObject {
     CCalObject();                                         // @ 0x82488580
 
