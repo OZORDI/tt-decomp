@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/network/net_io_bit_buffer.hpp"
+#include "rage/at_array.hpp"
 #include "rage/intrusive_map.hpp"
 #include "rage/network/net_address.hpp"
 #include "rage/network/net_channel.hpp"
@@ -59,7 +60,7 @@ private:
     Function m_function = nullptr;   // +0x08
 };
 
-/** netConnectionManager::CxnRecord in the original, size 0xF8. An array of these is deleted by 0x82415618. */
+/** netConnectionManager::CxnRecord in the original, size 0xF8. */
 struct netConnection {
     netConnection() = default;                          // @ 0x82413160
 
@@ -165,10 +166,10 @@ protected:
 
     /** Null for a wrong number or a connection that is not used. Inlined in the original. */
     netConnection* GetUsedConnection(int connection) const {
-        if (connection < 0 || connection >= m_connectionCount) {
+        if (connection < 0 || connection >= m_connections.GetCount()) {
             return nullptr;
         }
-        netConnection* element = &m_pConnections[connection];
+        auto* const element = const_cast<netConnection*>(&m_connections[connection]);
         return element != nullptr && !element->m_channel.IsClosed() ? element : nullptr;
     }
 
@@ -195,9 +196,7 @@ protected:
     netChannelListener* m_pListener = nullptr;     // +0x1B4  for all new channels; nothing sets it
     netChannelPolicies m_policies;                 // +0x1B8  of new channels
     SafeList<MessageHandler> m_messageHandlers;    // +0x1D0
-    netConnection* m_pConnections = nullptr;       // +0x1EC
-    uint16_t m_connectionCount = 0;                // +0x1F0
-    uint16_t m_connectionCapacity = 0;             // +0x1F2
+    atArray<netConnection> m_connections;          // +0x1EC  destructor @ 0x82415618
     SafeList<netConnection> m_freeConnections;     // +0x1F4
     SafeList<netConnection> m_usedConnections;     // +0x210
     AddressMap m_connectionsByAddress;             // +0x22C
