@@ -7,21 +7,12 @@
 
 #include <stdint.h>
 
+#include "game/save/mc_file_segment.hpp"
 #include "rage/at_array.hpp"
 #include "rage/par_structure.hpp"
 
 static const uint16_t EVENT_SAVE_LOAD = 0x200E;
 static const uint16_t EVENT_SAVE_WRITE = 0x200F;
-
-/** mcFileSegment: a part of a save file. */
-class mcFileSegment {
-public:
-    virtual ~mcFileSegment() = default;                     // [0]
-    /** Called before the data of a slot is written. */
-    virtual void OnSave(int /*slot*/) {}                    // [1] @ 0x8240E6D0
-    virtual void VirtualSlot2() {}                          // [2] @ 0x8240E6D0
-    virtual int VirtualSlot3() { return 0; }                // [3] @ 0x8210CAF8
-};
 
 /** mcSegmentContainer  [vtable @ 0x8204D9B0] */
 class mcSegmentContainer : public mcFileSegment {

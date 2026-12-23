@@ -12,7 +12,7 @@
 #include "rage/par_manager.hpp"
 
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
-extern "C" int MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
+extern "C" int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
                                    int outLength);                                    // @ 0x82566FA8
 extern "C" void rage_atStringCopy(const char* stringId, char* out, int outSize);      // @ 0x82228990  a text by its name
 namespace rage {
@@ -48,7 +48,7 @@ void GetWideText(const char* stringId, char16_t (&out)[pongSaveFile::NAME_LENGTH
  */
 int mcSegmentContainer::Save(rage::parStructure& structure, int slot, void* buffer, int bufferSize) {
     for (int i = 0; i < m_segments.GetCount(); ++i) {
-        m_segments[i]->OnSave(slot);
+        m_segments[i]->StoreProfile(slot);
     }
 
     char fileName[0x80];
