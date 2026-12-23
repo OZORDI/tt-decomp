@@ -652,19 +652,21 @@ void PlayerMovementMessage::Read(Buffer& buffer) {
 
 /** PlayerMovementMessage::Write @ 0x823B8240 | size: 0x118 */
 void PlayerMovementMessage::Write(Buffer& buffer) {
-    const float values[] = {m_position.x, m_position.z, m_unk20.x, m_unk20.z};
-    uint32_t present = 0;
-    for (int index = 0; index < 4; ++index) {
-        if (values[index] != 0.0f) {
-            present |= 1u << index;
-        }
-    }
+    const uint32_t present = (m_position.x != 0.0f ? 1 : 0) | (m_position.z != 0.0f ? 2 : 0) |
+                             (m_unk20.x != 0.0f ? 4 : 0) | (m_unk20.z != 0.0f ? 8 : 0);
     buffer.AppendUnsigned(present, 4);
     buffer.AppendUnsigned(m_playerIndex, 1);
-    for (float value : values) {
-        if (value != 0.0f) {
-            buffer.AppendFloat(value);
-        }
+    if (present & 1) {
+        buffer.AppendFloat(m_position.x);
+    }
+    if (present & 2) {
+        buffer.AppendFloat(m_position.z);
+    }
+    if (present & 4) {
+        buffer.AppendFloat(m_unk20.x);
+    }
+    if (present & 8) {
+        buffer.AppendFloat(m_unk20.z);
     }
     buffer.AppendBool(m_unk31);
 }
