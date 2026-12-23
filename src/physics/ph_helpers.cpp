@@ -43,7 +43,7 @@ bool MatchToken(void* tokenizer, const char* name, bool consume, Compare equal) 
 } // namespace
 
 /** fiAsciiTokenizer_CheckTokenNoCase @ 0x822E59C8 (was ph_59C8) | size: 0xB8 — fiAsciiTokenizer: is the next token `name`, ignoring case */
-int fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume) {
+bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume) {
     return MatchToken(tokenizer, name, (consume & 0xFF) != 0, EqualIgnoringCase);
 }
 

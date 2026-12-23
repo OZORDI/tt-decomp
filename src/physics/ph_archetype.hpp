@@ -120,7 +120,7 @@ struct phArchetypeMgr {
     Entry*       AllocateEntry(const char* name);                                        // @ 0x822DDD28
     bool         Remove(int index);                                                      // @ 0x822DDE78
     phArchetype* Add(phArchetype* archetype, const char* name);                          // @ 0x822DE010
-    static void  SetMassFromBound(phArchetype* archetype, const void* bound, float density);  // @ 0x822DE088
+    void         SetMassFromBound(phArchetype* archetype, const void* bound, float density);  // @ 0x822DE088
 };
 static_assert(sizeof(phArchetypeMgr) == 0x2C, "phArchetypeMgr");
 

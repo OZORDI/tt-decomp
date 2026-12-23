@@ -317,7 +317,7 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     rage::phArchetype* archetype = rage::phArchetype::Load(name, bound);
     if (archetype == nullptr) {
         archetype = phArchetype_CreateByType(rage::PH_ARCHETYPE_PHYS);
-        rage::phArchetypeMgr::SetMassFromBound(archetype, bound, g_phDefaultDensity);
+        manager->SetMassFromBound(archetype, bound, g_phDefaultDensity);
     }
     archetype->SetBound(bound);
     phBound_Release(bound, 1);

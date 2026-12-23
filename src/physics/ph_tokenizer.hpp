@@ -11,7 +11,7 @@
 
 /** Reads one token and returns whether it is `name`; a token that does not match goes back. */
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // case-sensitive @ 0x822E5908 (was ph_5908)
-int  fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // ignores case   @ 0x822E59C8 (was ph_59C8)
+bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // ignores case   @ 0x822E59C8 (was ph_59C8)
 
 inline int phTokenizer_GetToken(void* tokenizer, char* out, int size) {
     return phGuestVCall<1, int>(tokenizer, out, size);
