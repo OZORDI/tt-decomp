@@ -60,6 +60,8 @@ inline float ClampToRange(float value, float lower, float upper) {
 
 }  // namespace pongGuest
 
+struct netDataBlock;
+
 struct pongSyncByte;
 
 // ── Tables reached through globals ───────────────────────────────────────
@@ -392,6 +394,8 @@ struct ShotEntryHeader {
     int32_t m_playerIndex;    // +0x00
     uint8_t m_isServeReady;   // +0x04  the contact point has been found
     uint8_t m_isServeWanted;  // +0x05  look for it in the next update
+    uint8_t _pad06[0x1F];     // +0x06
+    uint8_t m_unk25;          // +0x25
 };
 
 inline ShotEntryHeader* ShotHeader(int32_t slot) {
@@ -435,6 +439,10 @@ inline bool IsZoneOfGroup(int32_t zone) {
 inline int PlayerMessageFlags(int32_t slot) {
     return (slot ? 2 : 1) | 0x40;
 }
+/** The same for the messages that go to this machine only. */
+inline int LocalPlayerMessageFlags(int32_t slot) {
+    return slot ? 2 : 1;
+}
 inline plrSwingLogic* SwingLogic(pongPlayer* player) {
     return reinterpret_cast<plrSwingLogic*>(reinterpret_cast<uint8_t*>(player) + 0x185C);
 }
@@ -466,11 +474,24 @@ bool pongPlayer_IsSwingPressed(pongPlayer* player);                       // @ 0
 bool pongPlayer_IsSwingButtonPressed(pongPlayer* player);                 // @ 0x8218ECA0
 void pongPlayer_AimSwing(pongPlayer* player);                             // @ 0x8218EFD0
 void pongPlayer_InitSwing(pongPlayer* player);                            // @ 0x82190780
+void pongPlayer_ChooseSwingType(pongPlayer* player);                      // @ 0x82190988
+void pongPlayer_SetupSwing(pongPlayer* player);                           // @ 0x82190D38
+float pongPlayer_GetSpinStickStrength(const pongPlayer* player);          // @ 0x82192490
+void pongPlayer_ReleaseStick(pongPlayer* player);                         // @ 0x82195ED8
 void pongPlayer_InitServe(pongPlayer* player);                            // @ 0x82192D88
 void pongPlayer_SetupServe(pongPlayer* player);                           // @ 0x82192F00
 void pongPlayer_UpdateCameraShot(pongPlayer* player);                     // @ 0x82198840
 bool pongPlayer_IsCameraChangePressed(const pongPlayer* player);          // @ 0x82195918
 bool pongPlayer_CanChangeCamera(const pongPlayer* player);                // @ 0x82195A70
+
+// pong_player_shot.cpp
+void pongPlayer_StartServe(pongPlayer* player);                           // @ 0x82193190
+void pongPlayer_HitBall(pongPlayer* player);                              // @ 0x821981D0
+void pongPlayer_SendApex(pongPlayer* player, float hitTimeError);         // @ 0x821984B8
+
+// pong_player_net.cpp
+void pongPlayer_SendMovement(pongPlayer* player);                         // @ 0x82194DC0
+void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block);  // @ 0x82195010
 
 // pong_serve_meter.cpp
 void pongTrainingHud_SetServeMeter(void* trainingHud, float value);       // @ 0x822FAB80

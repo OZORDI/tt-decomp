@@ -356,7 +356,10 @@ struct pongPlayer {
     float               m_unk184C;           // +0x184C
     float               m_unk1850;           // +0x1850
     uint8_t             m_unk1854;           // +0x1854
-    uint8_t             _pad1855[11];        // +0x1855
+    uint8_t             m_unk1855;           // +0x1855  set by every hit
+    uint8_t             _pad1856[2];         // +0x1856
+    uint32_t            m_unk1858;           // +0x1858  cleared by every hit
+    uint8_t             _pad185C[4];         // +0x185C  plrSwingLogic starts here
     uint8_t             m_unk1860;           // +0x1860
     uint8_t             _pad1861[1];         // +0x1861
     uint8_t             m_unk1862;           // +0x1862
@@ -373,7 +376,8 @@ struct pongPlayer {
     uint8_t             m_unk18B8;           // +0x18B8
     uint8_t             m_unk18B9;           // +0x18B9
     uint8_t             m_unk18BA;           // +0x18BA
-    uint8_t             _pad18BB[5];         // +0x18BB
+    uint8_t             _pad18BB[1];         // +0x18BB
+    float               m_hitLogTime;        // +0x18BC  match time of the last hit, only for the log
     float               m_anticipationTime;  // +0x18C0  match time at which the last swing was final
     float               m_buttonPressTime;   // +0x18C4  match time, by the log text of FinalizeSwing
     uint8_t             m_unk18C8;           // +0x18C8
@@ -456,7 +460,8 @@ struct pongPlayer {
     float               m_unk19E8;           // +0x19E8
     uint8_t             m_unk19EC;           // +0x19EC
     uint8_t             m_unk19ED;           // +0x19ED
-    uint8_t             _pad19EE[5];         // +0x19EE
+    uint8_t             _pad19EE[4];         // +0x19EE
+    uint8_t             m_unk19F2;           // +0x19F2  report walking and standing, see pongPlayer_SendMovement
     uint8_t             m_bNetDirtyEnabled;  // +0x19F3  network dirty tracking enabled
     uint32_t            m_netDirtyFlags;     // +0x19F4  network dirty bitfield
     int32_t             m_unk19F8;           // +0x19F8

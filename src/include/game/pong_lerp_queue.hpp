@@ -85,6 +85,9 @@ struct pongRing {
     Entry& At(int32_t index) {
         return m_entries[(m_readIndex + 1 + index) % Capacity];
     }
+    const Entry& At(int32_t index) const {
+        return m_entries[(m_readIndex + 1 + index) % Capacity];
+    }
 
     /** Drops the oldest entry. */
     void PopFront() {

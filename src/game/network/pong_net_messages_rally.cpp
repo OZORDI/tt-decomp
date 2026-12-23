@@ -105,9 +105,8 @@ void HitDataMessage::Write(Buffer& buffer) {
 
 /** HitDataMessage::Print @ 0x823B5C40 | size: 0x60 */
 void HitDataMessage::Print() {
-    static char s_text[pongnet::kTimeTextSize];   // @ 0x8271B1DC
-    pongnet::FormatTime(s_text, m_estimatedHitTime);
-    nop_8240E6D0("Estimated Hit Time = %s", s_text);
+    pongnet::FormatTime(pongnet::g_timeText, m_estimatedHitTime);
+    nop_8240E6D0("Estimated Hit Time = %s", pongnet::g_timeText);
     m_hit.Print();
 }
 

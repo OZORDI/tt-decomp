@@ -24,7 +24,6 @@ extern int32_t       g_unk8271A834;    // @ 0x8271A834
 extern void SinglesNetworkClient_SetFloatContextProperty(void* matchHud, float value);  // @ 0x822F1408
 
 // Not decompiled.
-extern void pongPlayer_StartServe(pongPlayer* player);                              // @ 0x82193190
 extern bool pongPlayer_47B8_g(void* shotEntry, const vec3* ballPos, const vec3* targetPos, const vec3* angularVelocity,
                               vec3* outVelocity, float meterValue, float unk);      // @ 0x822847B8
 extern vec3* game_D978(vec3* out, const void* serveSet, int32_t contact);          // @ 0x820DD978

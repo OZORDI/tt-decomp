@@ -169,6 +169,7 @@ void* FindGamerInSession(void* session, netGamerId& gamer);
 // ── time formatting ─────────────────────────────────────────────────────────
 
 void FormatTime(char* text, float seconds);              // @ 0x8239BE30
+extern char g_timeText[kTimeTextSize];                   // @ 0x8271B1DC  a time for the log, used at several places
 const char* FormatClockTime(const netClockTime& time);   // @ 0x8239BF30, static buffer
 /** Current time as text. @ 0x82391480 with argument 0 */
 const char* FormatCurrentTime();

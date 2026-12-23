@@ -269,6 +269,8 @@ void* FindGamerInSession(void* session, netGamerId& gamer) {
 
 // ── time formatting ─────────────────────────────────────────────────────────
 
+char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
+
 /** FormatTime @ 0x8239BE30 | size: 0xFC */
 void FormatTime(char* text, float seconds) {
     const bool isNegative = seconds < 0.0f;

@@ -40,10 +40,7 @@ extern float    g_gameTime;                // @ 0x825CAECC  seconds
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 // Not decompiled.
-extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
-extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
 extern void game_5E68(void* creature);                             // @ 0x820C5E68
-extern void phBoundOTGrid_4DC0_g(pongPlayer* player);              // @ 0x82194DC0
 extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
 extern void* pongPlayer_25C8_g(pongPlayer* player);                // @ 0x821925C8
 extern bool game_4CB0(pongPlayer* player, float* outTime);         // @ 0x82194CB0  match time of the hit
@@ -115,7 +112,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     } else {
         player->m_pOpponent->UpdatePhysicsAndSwingInput();
         if (player->m_unk198C > 0)
-            pongPlayer_5ED8_g(player);
+            pongPlayer_ReleaseStick(player);
     }
 
     const bool isLocalGame = g_unk825C9A2C == 0 && FieldAt<int32_t>(lbl_8260639C, 0x0C) == 2;
@@ -157,7 +154,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     if (player->m_unk18B9)
         pongPlayer_StartSwing(player);
     game_5E68(player->m_pOpponent);
-    phBoundOTGrid_4DC0_g(player);
+    pongPlayer_SendMovement(player);
     pongPlayer_UpdateAttachments(player);
     pongPlayer_UpdateFootSounds(player);
     pongPlayer_E038(player);
@@ -235,7 +232,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
             }
         }
         if (player->m_unk19D7)
-            pongPlayer_0988_g(player);
+            pongPlayer_ChooseSwingType(player);
         return;
     }
 

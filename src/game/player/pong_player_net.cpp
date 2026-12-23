@@ -8,8 +8,15 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/creature/pong_mover.hpp"
+#include "game/network/pong_net_message_data.hpp"
+
+#include <cmath>
+
 using namespace pongGuest;
 
+extern int32_t g_unk825C9A2C;          // @ 0x825C9A2C
+extern void* g_pPongNet;               // @ 0x8271A328
 extern void* g_pOptionsData;           // @ 0x8271A364
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
@@ -413,3 +420,78 @@ void pongPlayer::VtMarkNetDirtyAnimation() { MarkNetDirtyAnimation(); }  // @ 0x
 void pongPlayer::VtMarkNetDirtyShotState() { MarkNetDirtyShotState(); }  // @ 0x821991C8
 void pongPlayer::VtMarkNetDirtyStamina() { MarkNetDirtyStamina(); }  // @ 0x821991D8
 void pongPlayer::VtMarkNetDirtyScore() { MarkNetDirtyScore(); }  // @ 0x821991E8
+
+// ── State that is sent ──────────────────────────────────────────────────────
+
+/**
+ * pongPlayer_WriteSyncedValues @ 0x82195010 | size: 0x2AC (was SinglesNetworkClient_5010_wrh)
+ *
+ * The changed values for a PlayerUpdateMessage. The tag has one bit for each
+ * value that follows; 0x821952C0 reads them.
+ */
+void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block) {
+    const plrSwingLogic* const logic = SwingLogic(const_cast<pongPlayer*>(player));
+    const uint32_t changed = player->m_netDirtyFlags;
+    block->m_tag = static_cast<int16_t>(changed);
+    block->m_byteCount = 0;
+    if (changed & 0x01)
+        block->Append(logic->m_valueA.m_value);
+    if (changed & 0x02)
+        block->Append(logic->m_valueB.m_value);
+    if (changed & 0x04)
+        block->Append(static_cast<int8_t>(player->m_unk1888));
+    const pongSyncByte* const columns = MatchSlots()->TrackedColumns(player->m_inputSlotIdx);
+    for (int column = 0; column < 3; ++column) {
+        if (changed & (0x08u << column))
+            block->Append(columns[column].m_value);
+    }
+    if (changed & 0x40)
+        block->Append(reinterpret_cast<const pongSyncByte*>(&player->m_deferredCall)->m_value);
+}
+
+/**
+ * pongPlayer_SendMovement @ 0x82194DC0 | size: 0x24C (was phBoundOTGrid_4DC0_g)
+ *
+ * Only for the player of this machine in a network match and outside of
+ * swings: posts 0x384A again and again while the player walks, 0x384B once
+ * when it stands, and 0x3813 when a synced value has changed.
+ */
+void pongPlayer_SendMovement(pongPlayer* player) {
+    if (player->m_unk1D4 != 0 || !static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+        return;
+    const pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
+    const bool isBusy = blender->IsRecovering() || blender->IsSwingTimerActive() || blender->IsSwingPhaseBlocked()
+                     || blender->IsCreatureStateReady() || player->m_playMode == 3 || player->m_playMode == 4;
+    if (g_unk825C9A2C != 0 || isBusy)
+        return;
+
+    const int32_t slot = player->m_inputSlotIdx;
+    if (player->m_unk19F2) {
+        const pongMover* const mover = static_cast<const pongMover*>(player->m_pOpponent->m_pPhysicsBound);
+        const void* const instance = ReadGuestPtr<void>(mover->m_creature, 0xA4);
+        const float x = mover->m_unk60[0] - FieldAt<float>(instance, 0x40);
+        const float z = mover->m_unk60[2] - FieldAt<float>(instance, 0x48);
+        if (z * z + x * x > 1e-06f) {
+            if (player->m_unk19F8 != -1) {
+                player->m_unk19F8 = -1;
+                player->m_unk19FC = 0.0f;
+                PostGameMessage(0x384A, LocalPlayerMessageFlags(slot), 0, nullptr);
+            } else {
+                // +0x150 of the settings is a rate for each second.
+                const float rate = FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x04), 0x150);
+                player->m_unk19FC = __builtin_fmaf(rate, FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x54),
+                                                   player->m_unk19FC);
+                if (player->m_unk19FC >= 1.0f) {
+                    player->m_unk19FC -= static_cast<float>(std::floor(static_cast<double>(player->m_unk19FC)));
+                    PostGameMessage(0x384A, LocalPlayerMessageFlags(slot), 0, nullptr);
+                }
+            }
+        } else if (++player->m_unk19F8 == 1) {
+            PostGameMessage(0x384B, LocalPlayerMessageFlags(slot), 0, nullptr);
+        }
+    }
+    if (player->m_netDirtyFlags) {
+        PostGameMessage(0x3813, PlayerMessageFlags(slot), 0, nullptr);
+        player->m_netDirtyFlags = 0;
+    }
+}
