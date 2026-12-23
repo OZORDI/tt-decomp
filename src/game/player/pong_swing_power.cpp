@@ -42,6 +42,10 @@ int SwingKind(int32_t swingType) {
     return swingType == 10 ? 2 : swingType == 9 || swingType == 8 ? 1 : 0;
 }
 
+const gdCharData& CharacterOf(int32_t slot) {
+    return *static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot));
+}
+
 float WholePart(float value) {
     return static_cast<float>(static_cast<int64_t>(static_cast<int32_t>(value)));
 }
@@ -83,8 +87,8 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     player->m_unk19E2 = zone == 14 || zone == 6;
 
     const gdGameData* const slots = MatchSlots();
-    const gdCharData* const character = static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot));
-    const gdPlyrAttr* const attributes = character->m_pAttributes;
+    const gdPlyrAttr* const attributes = CharacterOf(slot).m_pAttributes;
+    const powerZoneAttr* const powerZones = CharacterOf(slot).m_pPowerZones;
     const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     const int32_t swingType = shot->m_swingType;
     if (player->m_unk19D6) {
@@ -143,7 +147,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
                 force = 1.0f;
         } else {
             const SwingStats& values = reinterpret_cast<const SwingStats*>(&attributes->m_topSpin)[kind];
-            const powerZoneData* const zoneValues = character->m_pPowerZones->m_pZones[zone];
+            const powerZoneData* const zoneValues = powerZones->m_pZones[zone];
             const float sideScale = values.m_side * scale;
             const float upScale = values.m_up * scale;
             const float downScale = values.m_down * scale;
