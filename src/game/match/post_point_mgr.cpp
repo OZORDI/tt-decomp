@@ -25,7 +25,7 @@ void postPointMgr::ResetAll() {
 }
 
 bool postPointMgr::IsEmoteWanted() {
-    return GetIntensity().m_isEmoteWanted && !GetIntensity().m_unk67 && !AreBothPlayersOnFire();
+    return GetIntensity().m_isCutsceneDue && !GetIntensity().m_unk67 && !AreBothPlayersOnFire();
 }
 
 bool postPointMgr::IsWinnerShown() {
