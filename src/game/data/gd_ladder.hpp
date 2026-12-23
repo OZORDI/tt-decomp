@@ -115,7 +115,7 @@ private:
 
 /** The matches at one difficulty.  [vtable @ 0x82042F94], 0x1C bytes */
 struct gdDifficultyLadder : public xmlDataNode {
-    int32_t m_level = -1;                   // +0x10  "Level", see gdOptionsValues
+    int32_t m_level = 0;                    // +0x10  "Level", see gdOptionsValues
     xmlArray<gdLadderMatch*> m_matches;     // +0x14  not freed
 
     ~gdDifficultyLadder() override {}               // [0]  @ 0x821F1C58

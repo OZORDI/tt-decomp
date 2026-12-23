@@ -98,10 +98,10 @@ hudCredits::~hudCredits() {
 
 /** hudCredits::LoadCreditsData @ 0x8231F728 | size: 0x25C */
 void hudCredits::LoadCreditsData() {
-    m_fontTree.AddNodeType<fontData>("Font");
-    m_creditsTree.AddNodeType<cellData>("Cell");
-    m_creditsTree.AddNodeType<creditsData>("Credit");
-    m_creditsTree.AddNodeType<creditsSettings>("Settings");
+    m_fontTree.AddNodeType<fontData>("Font");                // creator @ 0x8231F208
+    m_creditsTree.AddNodeType<cellData>("Cell");             // creator @ 0x8231F2B8
+    m_creditsTree.AddNodeType<creditsData>("Credit");        // creator @ 0x8231F368
+    m_creditsTree.AddNodeType<creditsSettings>("Settings");  // creator @ 0x8231F418
     LoadFonts();
     LoadCredits();
     LayOut();

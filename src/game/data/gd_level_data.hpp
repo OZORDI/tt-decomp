@@ -40,6 +40,7 @@ struct gdLevelPieceData : public xmlDataNode {
     bool m_unk15 = false;               // +0x15
     xmlArray<bool> m_visibleFromViews;  // +0x18  "VisibleFromViews", one for each view
 
+    gdLevelPieceData();                             //      expanded inline in the creator, 0x821DA7F8
     ~gdLevelPieceData() override;                   // [0]  @ 0x821DA720
     void PostLoadProperties() override;             // [2]  @ 0x821DA978
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DA7A0

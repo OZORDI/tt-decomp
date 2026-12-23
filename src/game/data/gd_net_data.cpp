@@ -81,7 +81,7 @@ void gdNetData::RegisterFields() {
 /** gdNetDataFile::AddNodeTypes @ 0x821F0260 | size: 0x78 */
 void gdNetDataFile::AddNodeTypes() {
     gdAssetDataFile::AddNodeTypes();
-    m_tree.AddNodeType<gdNetData>("gdNetData");
+    m_tree.AddNodeType<gdNetData>("gdNetData");    // creator @ 0x821F0030
 }
 
 /** gdNetDataFile::OnLoaded @ 0x821F02D8 | size: 0x98 */
@@ -143,7 +143,7 @@ void gdPropData::RegisterFields() {
 /** gdPropDataFile::AddNodeTypes @ 0x82211528 | size: 0x78 */
 void gdPropDataFile::AddNodeTypes() {
     gdAssetDataFile::AddNodeTypes();
-    m_tree.AddNodeType<gdPropData>("gdPropData");
+    m_tree.AddNodeType<gdPropData>("gdPropData");  // creator @ 0x822113E8
 }
 
 /** gdPropDataFile::OnLoaded @ 0x822115A0 | size: 0x98 */
