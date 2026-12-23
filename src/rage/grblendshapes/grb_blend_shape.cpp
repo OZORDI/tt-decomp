@@ -89,17 +89,6 @@ grbMorphable::grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokeniz
     }
 }
 
-grbMorphable::grbMorphable(const grcResourceMap& map) : m_targets(map) {
-    for (int i = 0; i < m_targets.GetCount(); ++i) {
-        grcResourceMap::PlaceObject(m_targets[i]);    // the constructor of the pointer is at 0x8241F448
-    }
-    grcResourceMap::PlacePointer(m_pOwner);
-    for (grcVertexBuffer*& pBuffer : m_pBuffers) {
-        grcResourceMap::PlaceObject(pBuffer);
-    }
-    grcResourceMap::PlaceObject(m_pFormat);
-}
-
 /** grbMorphable::~grbMorphable @ 0x8241EEC0 | size: 0x174 */
 grbMorphable::~grbMorphable() {
     for (int i = 0; i < m_targets.GetCount(); ++i) {
@@ -124,7 +113,7 @@ void grbMorphable::CreateBuffers(const grcFvf& format) {
     m_pFormat->SetChannel(grcFvf::kNormal, format.Has(grcFvf::kNormal), 2);
     m_pFormat->SetChannel(grcFvf::kDiffuse, format.Has(grcFvf::kDiffuse), 4);
     m_pFormat->SetChannel(grcFvf::kTangent0, format.Has(grcFvf::kTangent0), 3);
-    for (grcVertexBuffer*& pBuffer : m_pBuffers) {
+    for (auto& pBuffer : m_pBuffers) {
         if (pBuffer == nullptr) {
             const int count = GetVertexCount();
             pBuffer = new grcVertexBuffer(count, 0, *m_pFormat, false);
@@ -143,12 +132,6 @@ grbBlendShape::grbBlendShape(rage::fiAsciiTokenizer& tokenizer) {
     for (int i = 0; i < count; ++i) {
         grbMorphable* const pMorphable = new grbMorphable(*this, tokenizer);
         m_morphables.Append(kGrowBy) = pMorphable;
-    }
-}
-
-grbBlendShape::grbBlendShape(const grcResourceMap& map) : m_morphables(map) {
-    for (int i = 0; i < m_morphables.GetCount(); ++i) {
-        grcResourceMap::PlaceObject(m_morphables[i]);    // the constructor of the pointer is at 0x8241F7D8
     }
 }
 

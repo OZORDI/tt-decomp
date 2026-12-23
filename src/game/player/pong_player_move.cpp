@@ -26,7 +26,7 @@ extern void* g_pPongNet;                    // @ 0x8271A328
 void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed) {
     if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(player))
         return;
-    pongMover* mover = static_cast<pongMover*>(player->m_pOpponent->m_pPhysicsBound);
+    pongMover* mover = player->m_creature->m_mover;
     mover->m_unk18[1] = 1.0f;
     mover->m_unk48[0] = topSpeed;
     mover->m_unk48[1] = topSpeed * topSpeed;
@@ -82,8 +82,8 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
 
     if (controlMode != 0 && !pongPlayer_5B60_gen(player)) {
         const vec3 position = PlayerPosition(slot);
-        const pongPlayer* creature = player->m_pOpponent;
-        const float phase = FieldAt<float>(creature->m_pPlayerState, 0xA8);     // of pongBlender
+        const pongCreature* creature = player->m_creature;
+        const float phase = creature->m_animBlock->m_movementWeight;
         const bool isBusy = phase > 0.0f && phase < 1.0f;
         float factor = 1.0f;
 
@@ -94,7 +94,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
             if (ball.z * position.z > 0.0f) {
                 const vec3 way = { ball.x - position.x, 0.0f, ball.z - position.z, 0.0f };
                 const float distanceSquared = __builtin_fmaf(way.z, way.z, way.x * way.x);
-                const pongMover* mover = static_cast<const pongMover*>(creature->m_pPhysicsBound);
+                const pongMover* mover = static_cast<const pongMover*>(creature->m_mover);
                 const bool isMoverFar = slots->m_unk40[mover->m_creature->m_playerIndex] != 0;
                 vec3 stick;
                 stick.x = isMoverFar ? mover->m_inputX : -mover->m_inputX;

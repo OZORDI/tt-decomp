@@ -14,21 +14,23 @@
 /** Saved use count of a rule with a limit.  [vtable @ 0x82042340], 0x28 bytes */
 class gdUnlockProfileRule {
 public:
+    gdUnlockProfileRule() { m_name[0] = '\0'; }
     virtual rage::parStructure* GetStructure() const;       // [0] @ 0x821EDCA8
     static void RegisterStructure();                        //     @ 0x821EDE70
 
-    char m_name[0x20] = "";         // +0x04
+    char m_name[0x20];              // +0x04
     int32_t m_useCount = 0;         // +0x24
 };
 
 /** Saved state of an item.  [vtable @ 0x8204234C], 0x30 bytes */
 class gdUnlockProfileItem {
 public:
+    gdUnlockProfileItem() { m_name[0] = '\0'; }
     virtual rage::parStructure* GetStructure() const;       // [0] @ 0x821EDCB8
     static void RegisterStructure();                        //     @ 0x821EDFE8
 
     int32_t m_group = 0;            // +0x04
-    char m_name[0x20] = "";         // +0x08
+    char m_name[0x20];              // +0x08
     bool m_bLocked = false;         // +0x28
     bool m_bByRule = false;         // +0x29
     bool m_unk2A = false;           // +0x2A

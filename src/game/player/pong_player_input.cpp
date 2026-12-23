@@ -117,7 +117,7 @@ extern "C" bool pongPlayer_CanSwing(pongPlayer* self) {
 
     const int32_t mode = self->m_playMode;
     return mode == 4 || mode == 2 || mode == 3
-        || self->m_pOpponent->m_pPlayerState->IsBeforeSwingPeak();
+        || self->m_creature->m_animBlock->IsBeforeSwingPeak();
 }
 
 /** gdShotMultiSet_Cast @ 0x82101700 | size: 0x58 (was game_1700). Null for a shot set of another type. */

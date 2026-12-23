@@ -30,7 +30,7 @@ namespace {
 constexpr uint8_t kFlagArrived = 1 << 3;  // of pongMover
 constexpr float kStandingTime = 0.05f;    // @ 0x820290F0  seconds without a stick after which the mover counts as standing
 constexpr float kMinDistanceSquared = 1e-6f;
-constexpr int32_t kBoundToPlace = 2;      // pongCreature::m_unkC8
+constexpr int32_t kBoundToPlace = 2;      // pongCreature::m_playMode
 
 // Distances below which the creature slows down.
 constexpr float kInverseSideDistance = 1.44927537f;  // @ 0x8207A1BC  1 / 0.69
@@ -129,7 +129,7 @@ vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
     const vec3 position = GetPosition(mover);
     const vec3 way = { mover->m_posX - position.x, 0.0f, mover->m_posZ - position.z };
     const float distanceSquared = way.x * way.x + way.z * way.z;
-    const bool isBound = mover->m_creature->m_unkC8 == kBoundToPlace && (mover->m_flags & pongMover::kHasTarget) != 0;
+    const bool isBound = mover->m_creature->m_playMode == kBoundToPlace && (mover->m_flags & pongMover::kHasTarget) != 0;
     if (!(distanceSquared > (isBound ? mover->m_unk48[3] : kMinDistanceSquared))) {
         mover->m_flags |= kFlagArrived;
         return out;

@@ -387,6 +387,7 @@ set(SOURCES
     src/game/creature/locomotion_state.cpp
     src/game/creature/locomotion_state_mf.cpp
     src/game/creature/pong_creature_play_mode.cpp
+    src/game/creature/pong_creature_swing.cpp
     src/game/creature/pong_creature_replay.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
