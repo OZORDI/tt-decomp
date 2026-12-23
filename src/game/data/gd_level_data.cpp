@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include "game/camera/inline_cinematics.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
 
@@ -17,7 +18,6 @@ extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
 extern gameLoop* g_pShell;                              // @ 0x825EAB30
-extern void* g_pLevelMgr;                                // @ 0x82606564
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 
 namespace {
@@ -33,13 +33,9 @@ bool IsSameName(const char* a, const char* b) {
     return _stricmp(a, b) == 0;
 }
 
-/** Number of the level that the match is played in. The class of the object is not decompiled yet. */
+/** Number of the level that the match is played in. */
 int32_t GetLevelOfMatch() {
-    struct LevelMgrView {
-        uint8_t m_unk00[0x14];
-        int32_t m_level;                        // +0x14
-    };
-    return static_cast<const LevelMgrView*>(g_pLevelMgr)->m_level;
+    return static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
 }
 
 /** Registers fields whose names begin with that of a light group. */

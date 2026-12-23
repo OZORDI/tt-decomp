@@ -13,6 +13,7 @@
 #include "../../scene/sg_physical.hpp"
 
 struct pongBallInstance;
+struct vec3;
 namespace rage { struct ResourceMap; }
 
 /**
@@ -20,8 +21,8 @@ namespace rage { struct ResourceMap; }
  *
  * There are two nets. The shader of the table can bend the net of the drawable
  * after a hit; that is the one the game uses. With the option -clothnet the net
- * is made of three simulated cloths instead. In both cases pongNet_36E8 in
- * pong_ball.cpp starts the movement.
+ * is made of three simulated cloths instead. In both cases HitNet starts the
+ * movement.
  */
 struct lvlTable : sgPhysicalObjectLayout {
     enum { CLOTH_COUNT = 3 };
@@ -43,7 +44,7 @@ struct lvlTable : sgPhysicalObjectLayout {
     grmShaderGroupVar m_sizeVar;            // +0xCC  "netSize"
     grmShaderGroupVar m_constraintsVar;     // +0xD0  "netConstraints"
     float    m_penetration;             // +0xD4  how far the net is pushed out now
-    uint8_t  m_unkD8[4];
+    uint8_t  m_unkD8;                   // +0xD8  1 after a hit; nothing that reads it is known
     uint32_t m_pCloths[CLOTH_COUNT];    // +0xDC  environmentCloth, owned; the first one is moved by m_penetration
     bool     m_usesClothNet;            // +0xE8
     // What the cloths can touch: one sphere that follows the ball. Its radius changes.
@@ -63,6 +64,9 @@ struct lvlTable : sgPhysicalObjectLayout {
     void DrawNet();                                         // [41] @ 0x822433A8
     /** Slot 0 of the renderable at +0x60. @ 0x822432A0 */
     static void DrawBucket(void* renderable, uint32_t bucket);
+
+    /** The ball hits the net in this time, or has hit it if the time is negative. @ 0x822436E8 */
+    void HitNet(float timeUntilHit, const vec3& position, const vec3& velocity);
 
     /**
      * Looks up the parameters of the shader, and sets the collision flags of the archetype.

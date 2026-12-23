@@ -9,6 +9,8 @@
 #include "pong_ball_internal.hpp"
 
 #include "game/camera/replay_data.hpp"
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/level/lvl_table.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 
@@ -28,11 +30,8 @@ constexpr uint32_t kPongSurfaceMaterial = 2;
 }  // namespace
 
 extern void* g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection; its corrected queue predicts the ball
-extern void* g_pLevelMgr;                 // @ 0x82606564  holds the net object at +0x44
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_unk825CAEE0;            // @ 0x825CAEE0  compared as a frame number
-extern vec3 g_unk82619D00;                // @ 0x82619D00  velocity of the last hit on the net
-extern float g_blendCurveOffset;          // @ 0x825C8078  0.01 once initialised
 
 extern "C" void rage_free(void* memory);                                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
@@ -47,13 +46,6 @@ pongRing<pongLerpEntry, 120>& Prediction() {
 
 bool IsOnSideOf(int slot, float z) {
     return MatchSlots()->m_side[slot] == (z > 0.0f ? 1 : 0);
-}
-
-// 0 for NaN.
-float Clamp01(float value) {
-    if (!(value >= 0.0f))
-        return 0.0f;
-    return value <= 1.0f ? value : 1.0f;
 }
 
 }  // namespace
@@ -255,86 +247,6 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
 }
 
 /**
- * pongNet_36E8 @ 0x822436E8 | size: 0x37C
- *
- * Starts the net's reaction to a hit at `position`. The velocity is scaled per
- * axis and by how close the position is to the middle of the net; it fades to
- * zero at the edges. Two samples (time, strength, fraction) are appended to the
- * ring at +0xE920 of the camera data, if the word at +0x68CF0 there is zero.
- * Does nothing while an earlier reaction is stronger than a quarter of the
- * full strength. The object type is only known from its use.
- */
-void pongNet_36E8(void* net, float timeUntilHit, const vec3* position, const vec3* velocity) {
-    struct Settings {
-        uint8_t _pad00[0x20];      // +0x00
-        float   m_margin[4];       // +0x20  low X, low Y, high X, high Y
-        vec3    m_corner;          // +0x30
-        vec3    m_oppositeCorner;  // +0x40
-        float   m_velocityScale[3];  // +0x50
-        uint8_t _pad5C[4];         // +0x5C
-        float   m_edgeFade[2];     // +0x60  X, Y
-        uint8_t _pad68[4];         // +0x68
-        float   m_strength;        // +0x6C
-    };
-    static_assert(offsetof(Settings, m_strength) == 0x6C, "layout");
-
-    constexpr float kShortestTime = 0.0002f;  // @ 0x82079B70, negated @ 0x82079F98
-    if (timeUntilHit < kShortestTime && timeUntilHit > -kShortestTime)
-        timeUntilHit = timeUntilHit < 0.0f ? -kShortestTime : kShortestTime;
-
-    const Settings& settings = *ReadGuestPtr<Settings>(g_pGlobalClock, 0);
-    float& strength = FieldAt<float>(net, 0xA0);
-    if (strength > settings.m_strength * 0.25f)  // @ 0x825C8080
-        return;
-
-    vec3& hitPosition = FieldAt<vec3>(net, 0x80);
-    vec3& hitVelocity = FieldAt<vec3>(net, 0x90);
-    g_unk82619D00 = *velocity;
-    hitPosition   = *position;
-    hitVelocity   = *velocity;
-    hitVelocity.x *= settings.m_velocityScale[0];
-    hitVelocity.y *= settings.m_velocityScale[1];
-    hitVelocity.z *= settings.m_velocityScale[2];
-
-    // Everything below is relative to the middle of the net.
-    const vec3& high = settings.m_corner;
-    const vec3& low  = settings.m_oppositeCorner;
-    const float middleX = (low.x + high.x) * 0.5f;
-    const float middleY = (high.y + low.y) * 0.5f;
-    const float highX = high.x - middleX, highY = high.y - middleY;
-    const float lowX  = low.x - middleX,  lowY  = low.y - middleY;
-    const float x = position->x - middleX, y = position->y - middleY;
-
-    const float slopeX = std::fabs(settings.m_edgeFade[0] / ((highX - lowX) * 0.5f));
-    const float slopeY = std::fabs(settings.m_edgeFade[1] / ((highY - lowY) * 0.5f));
-    float fade = Clamp01((settings.m_margin[0] + highX - x) * slopeX);
-    fade *= Clamp01(-((lowX - settings.m_margin[2] - x) * slopeX));
-    fade *= Clamp01((settings.m_margin[1] + highY - y) * slopeY);
-    fade *= Clamp01(-((lowY - settings.m_margin[3] - y) * slopeY));
-    hitVelocity = { hitVelocity.x * fade, hitVelocity.y * fade, hitVelocity.z * fade,
-                    hitVelocity._pad * fade };
-
-    void* cameraData  = GuestPtr<void>(g_pReplayMgr);
-    const float hitTime = FieldAt<float>(g_pongMatchTiming, 0x34) + timeUntilHit;
-    const float before  = -__builtin_fmaf(timeUntilHit, g_blendCurveOffset, -hitTime);
-    float& unkA4 = FieldAt<float>(net, 0xA4);
-    unkA4 = 0.0f;
-    const pongLerpWords firstSample = { before, strength, 0.0f };
-    if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&firstSample);
-
-    strength = settings.m_strength;
-    const pongLerpWords secondSample = {
-        __builtin_fmaf(timeUntilHit, 0.005f, before), strength, unkA4,  // @ 0x8202D17C
-    };
-    if (FieldAt<uint32_t>(cameraData, 0x68CF0) == 0)
-        static_cast<gdReplayMgr*>(cameraData)->RecordNetSample(&secondSample);
-
-    FieldAt<float>(net, 0xD4)   = 0.0f;
-    FieldAt<uint8_t>(net, 0xD8) = 1;
-}
-
-/**
  * pongBallInstance::HandleNetCollision @ 0x8227FDB0 | size: 0x184
  *
  * Lets the net react to the ball with 1.5 times its velocity, unless byte
@@ -357,14 +269,14 @@ void pongBallInstance::HandleNetCollision() {
     const float time = std::fabs(CallVirtual<vec3*>(this, 2)[3].z / sum) * frameTime;
     if (FieldAt<uint8_t>(g_pShell, 0x240))
         return;
-    void* net = ReadGuestPtr<void>(g_pLevelMgr, 0x44);
-    if (!net)
+    lvlTable* const table = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    if (!table)
         return;
 
     constexpr float kVelocityScale = 1.5f;  // @ 0x825C9C8C
     velocity = { velocity.x * kVelocityScale, velocity.y * kVelocityScale,
                  velocity.z * kVelocityScale, velocity._pad * kVelocityScale };
-    pongNet_36E8(net, time, &m_position, &velocity);
+    table->HitNet(time, m_position, velocity);
 }
 
 /**

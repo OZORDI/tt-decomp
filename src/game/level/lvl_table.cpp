@@ -30,6 +30,9 @@ extern "C" float g_audRealFrameTime;                // @ 0x825CAF0C  not changed
 
 bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was recorded that no replay has shown yet
 
+extern vec3 g_unk82619D00;                          // @ 0x82619D00  velocity of the last hit on the net; only written
+extern float g_blendCurveOffset;                    // @ 0x825C8078  0.01
+
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0
 extern void phBound_RelocatePointers(void* collider, void* map);                // @ 0x822CD1B0
 extern void phInst_SetArchetype(void* instance, void* archetype);               // @ 0x822C9030
@@ -120,6 +123,14 @@ float Reciprocal(float value) {
     return std::fabs(1.0f / value);
 }
 
+/** 0 for NaN. */
+float Clamp01(float value) {
+    if (!(value >= 0.0f)) {
+        return 0.0f;
+    }
+    return value <= 1.0f ? value : 1.0f;
+}
+
 void DeleteObject(uint32_t object) {
     if (object != 0) {
         phGuestVCall<0, void, uint32_t>(phGuestPtr(object), 1);
@@ -205,6 +216,61 @@ void lvlTable::Destruct() {
 }
 
 // ── Movement ────────────────────────────────────────────────────────────────
+
+/**
+ * lvlTable::HitNet @ 0x822436E8 | size: 0x37C (was pongNet_36E8)
+ *
+ * The movement is weaker near the edges of the net, and it does not start while
+ * there is still more than a quarter of an earlier one. The replay gets two
+ * samples, so that it does not blend the start with what was before.
+ */
+void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velocity) {
+    constexpr float kShortestTime = 0.0002f;            // @ 0x82079B70, negated @ 0x82079F98
+    if (timeUntilHit < kShortestTime && timeUntilHit > -kShortestTime) {
+        timeUntilHit = timeUntilHit < 0.0f ? -kShortestTime : kShortestTime;
+    }
+    const gdNetData& net = *Table().m_pNet;
+    if (m_strength > net.m_initialImpact * 0.25f) {     // @ 0x825C8080
+        return;
+    }
+    g_unk82619D00 = velocity;
+    m_hitPosition = ToVector(position);
+    m_hitVelocity = ToVector(velocity);
+    m_hitVelocity.x *= net.m_initialDampVector.x;
+    m_hitVelocity.y *= net.m_initialDampVector.y;
+    m_hitVelocity.z *= net.m_initialDampVector.z;
+
+    // Everything below is relative to the middle of the net.
+    const float middleX = (net.m_lowerRight.x + net.m_upperLeft.x) * 0.5f;
+    const float middleY = (net.m_upperLeft.y + net.m_lowerRight.y) * 0.5f;
+    const float highX = net.m_upperLeft.x - middleX, highY = net.m_upperLeft.y - middleY;
+    const float lowX  = net.m_lowerRight.x - middleX, lowY = net.m_lowerRight.y - middleY;
+    const float x = position.x - middleX, y = position.y - middleY;
+
+    const float slopeX = std::fabs(net.m_looseSize[0] / ((highX - lowX) * 0.5f));
+    const float slopeY = std::fabs(net.m_looseSize[1] / ((highY - lowY) * 0.5f));
+    float fade = Clamp01((net.m_constraints[0] + highX - x) * slopeX);
+    fade *= Clamp01(-((lowX - net.m_constraints[2] - x) * slopeX));
+    fade *= Clamp01((net.m_constraints[1] + highY - y) * slopeY);
+    fade *= Clamp01(-((lowY - net.m_constraints[3] - y) * slopeY));
+    m_hitVelocity = m_hitVelocity * fade;
+
+    const float hitTime = FieldAt<float>(g_pongMatchTiming, 0x34) + timeUntilHit;
+    const float before  = -std::fma(timeUntilHit, g_blendCurveOffset, -hitTime);
+    m_timeSinceHit = 0.0f;
+    const pongLerpWords firstSample = {before, m_strength, 0.0f};
+    if (Replay().m_state == gdReplayMgr::kRecording) {
+        Replay().RecordNetSample(&firstSample);
+    }
+    m_strength = net.m_initialImpact;
+    const float after = std::fma(timeUntilHit, 0.005f, before);     // @ 0x8202D17C
+    const pongLerpWords secondSample = {after, m_strength, m_timeSinceHit};
+    if (Replay().m_state == gdReplayMgr::kRecording) {
+        Replay().RecordNetSample(&secondSample);
+    }
+    m_penetration = 0.0f;
+    m_unkD8       = 1;
+}
 
 /** lvlTable::Update @ 0x822421A0 | size: 0x1100 */
 void lvlTable::Update() {
