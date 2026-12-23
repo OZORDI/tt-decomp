@@ -291,7 +291,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
         return;
     }
 
-    alignas(16) const vec3 ballSpin = path->m_unk00;
+    alignas(16) const vec3 ballSpin = path->m_initialAngularVelocity;
     alignas(16) vec3 spin = ballSpin;
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 nextSpin;

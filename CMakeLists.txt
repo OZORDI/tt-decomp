@@ -224,6 +224,7 @@ set(SOURCES
     src/game/ball/pong_ball_flight.cpp
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
+    src/game/ball/pong_ball_path.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
     src/game/ball/pong_shot_search.cpp

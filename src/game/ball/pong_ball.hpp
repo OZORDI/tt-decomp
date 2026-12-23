@@ -422,7 +422,8 @@ struct pongBallInstance {
     uint32_t m_pAudio;             // +0x58  pongBallAudio, owned
     uint8_t  _pad5C[4];            // +0x5C
     vec3     m_lastMatrix[4];      // +0x60  ActivateBall takes the velocity from its distance to m_position
-    uint8_t  _padA0[0x20];         // +0xA0
+    vec3     m_angularVelocity;    // +0xA0  of the predicted path
+    vec3     m_lastAngularVelocity;  // +0xB0
     uint32_t m_tableHitFrame[2];   // +0xC0  frame of the last table hit on the side of each player
     uint8_t  _padC8[8];            // +0xC8
 

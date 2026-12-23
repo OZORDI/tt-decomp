@@ -156,16 +156,22 @@ struct pongSampleCallback {
 struct gdBallPredictData {
     static constexpr int kMaxBounces = 10;
 
-    vec3          m_unk00;       // +0x0000
-    vec3          m_unk10;       // +0x0010
+    static constexpr uint32_t kOutcomeKnown      = 0x01;
+    static constexpr uint32_t kOutcomeFault      = 0x02;  // the player who hit the ball loses the point
+    static constexpr uint32_t kOutcomeTwoBounces = 0x04;  // on the other side
+    static constexpr uint32_t kOutcomeNet        = 0x08;  // the ball stays on the hitter's side of the net
+    static constexpr uint32_t kOutcomeShort      = 0x10;  // falls below the table's height close to it
+
+    vec3          m_initialAngularVelocity;  // +0x0000  after the hit; named by a log string
+    vec3          m_initialVelocity;         // +0x0010
     pongLerpQueue m_queue;       // +0x0020
     uint8_t       m_unk2600;     // +0x2600  the last sample repeats the one before it, see AppendRest
     uint8_t       _pad2601[3];   // +0x2601
     float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
-    uint32_t      m_pFlags;      // +0x2608  TimedBitSet: words of flags, tested by the swing selection
+    uint32_t      m_pFlags;      // +0x2608  TimedBitSet with the kOutcome flags of the shot, see BallPath_FindOutcome
     uint16_t      m_flagWordCount;   // +0x260C
     uint16_t      m_flagCount;   // +0x260E
-    float         m_unk2610;     // +0x2610  a time
+    float         m_outcomeTime; // +0x2610  when the outcome is decided
     uint8_t       _pad2614[0xC]; // +0x2614
     uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
     pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
@@ -259,7 +265,30 @@ struct pongLerpCorrection {
     float    m_startTime;      // +0x0C
     uint32_t m_pTarget;        // +0x10  gdBallPredictData that is faded to
     uint32_t m_pCorrected;     // +0x14  gdBallPredictData that is changed
+    uint8_t  _pad18[0x10];     // +0x18
+    float    m_sampleTime;     // +0x28  time between two samples, changed by the pace of the game
+    int32_t  m_serverSideBounces;  // +0x2C  bounces that were seen, see CountExpiredBounces
+    int32_t  m_otherSideBounces;   // +0x30
 };
+
+// The path of the ball after a hit, pong_ball_path.cpp. `queue` is 0 for the target, 1 for the corrected path.
+/** Moves a sample one step on, with bounces on the table and the net. @ 0x82288368 */
+void BallPath_Step(pongLerpEntry* sample, int32_t queue);
+/** Marks the samples from `first` on until the ball comes down. @ 0x821D38E8 */
+void BallPath_MarkHittable(pongLerpCorrection* state, int32_t unused, int32_t first, int32_t end, int32_t unused2);
+void BallPath_SlowStart(const vec3* paddleVelocity, int32_t unused);     // @ 0x82289738
+void BallPath_FindOutcome(int32_t unused);                               // @ 0x82289A08
+void BallPath_FindFault(int32_t unused);                                 // @ 0x82289B10
+void BallPath_FindSecondBounce(int32_t unused);                          // @ 0x82289E90
+void BallPath_FindShortBall(int32_t unused, uint32_t* outcome, int32_t first);  // @ 0x8228A4E8
+/** What comes next: 0 nothing, 1 and 2 a bounce on the positive or negative side, 3 a fall. @ 0x8228A688 */
+void BallPath_Extrapolate(pongLerpEntry* sample, int32_t* outEvent);
+/** Drops the samples that are due and adds as many at the end. @ 0x82287930 */
+void BallPath_Advance(int32_t queue, bool record);
+/** The sample for a time, faded over during a correction. @ 0x821D3C60 */
+void BallPath_Sample(pongLerpCorrection* state, float time, pongLerpEntry* outSample);
+void BallPath_UpdateBall();                                              // @ 0x822870C8
+bool IsFiniteVector(const vec3* vector);                                 // @ 0x82280358
 
 struct SwingPlan;    // anim/pcr_swing.hpp
 struct pcrSwingSet;
@@ -280,6 +309,7 @@ bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* e
 bool pongLerpPoint_FindNeighborIndices(pongLerpPointRing* ring, float time, int32_t* outFirst,
                                        int32_t* outSecond, float* outT);
 void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point);  // @ 0x821CF298
+void pongLerpPoint_RemoveAt(pongLerpPointRing* ring, int32_t index);           // @ 0x821CE910
 void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point);  // @ 0x821CE780
 void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
                                       const pcrSwingSet* clip,

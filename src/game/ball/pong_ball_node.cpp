@@ -8,6 +8,7 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/misc/cm_factory_support.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "graphics/fx_effects.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
@@ -51,7 +52,6 @@ extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
 extern void* pg_C2A0_g(void* levelDataManager, int level);                           // @ 0x821DC2A0  data of the level
 extern void game_4B60(void* simulator, uint32_t levelIndex);                         // @ 0x822C4B60  deactivates an instance
-extern void pg_70C8_g();                           // @ 0x822870C8  predicts the ball for this frame
 extern void phBoundCapsule_9FD8_g(void* splash);   // @ 0x82389FD8  update of fxBallSplash2D
 extern void rage_3E10(void* ballPredictManager);   // @ 0x821D3E10  keeps the predictions for the frame
 struct pongDrawBucketManager;
@@ -460,7 +460,7 @@ void gmBallNode::Update() {
         rlEvent_Init(BallInstance(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
     if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) > 0) {
         const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->m_position;
-        pg_70C8_g();
+        BallPath_UpdateBall();
         const vec3 after = GuestPtr<pongBallInstance>(m_pInstance)->m_position;
 
         // A matrix that looks along the way of this frame.
