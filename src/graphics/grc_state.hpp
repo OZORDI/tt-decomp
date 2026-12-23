@@ -135,10 +135,10 @@ void SetRenderState(int state, uint32_t value);
 // ── Lights ───────────────────────────────────────────────────────────────────────────────────────
 
 struct grcLight {
-    enum Type : uint8_t { kDirectional = 0, kPoint = 1 };
+    enum Type : uint8_t { kPoint = 0, kDirectional = 1 };
 
-    FXLConstant m_position;    // +0x00
-    FXLConstant m_direction;   // +0x10
+    FXLConstant m_direction;   // +0x00
+    FXLConstant m_position;    // +0x10
     FXLConstant m_color;       // +0x20
     float       m_intensity;   // +0x30
     float       m_falloff;     // +0x34

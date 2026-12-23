@@ -263,7 +263,10 @@ set(SOURCES
     src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
+    src/game/data/gd_asset_data.cpp
+    src/game/data/gd_net_data.cpp
     src/game/data/gd_options_data.cpp
+    src/game/data/gd_save_values.cpp
     src/game/data/gd_ladder.cpp
     src/game/data/gd_vibration_data.cpp
     src/game/data/gd_ai_data.cpp
@@ -272,6 +275,7 @@ set(SOURCES
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_shot_data.cpp
     src/game/data/gd_clip_data.cpp
+    src/game/data/gd_cheats.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
     src/game/data/gd_stats_counting.cpp
@@ -422,6 +426,7 @@ set(SOURCES
     src/game/network/pong_net_spectate_request.cpp
     src/game/network/pong_net_statistics.cpp
     src/rage/network/rl_stats_writer.cpp
+    src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
     src/game/network/pong_net_singles_client.cpp
     src/game/network/pong_net_singles_events.cpp
@@ -498,6 +503,7 @@ set(SOURCES
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
+    src/game/pong_frontend_dialogs.cpp
     src/game/pong_stats_context.cpp
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp
@@ -684,7 +690,9 @@ set(SOURCES
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
     src/rage/curve/cv_curve.cpp
-    src/ui/hud.cpp
+    src/ui/hud_front_end.cpp
+    src/ui/hud_front_end_lists.cpp
+    src/ui/hud_front_end_texts.cpp
     src/ui/hud_boot.cpp
     src/ui/hud_controller.cpp
     src/ui/hud_credits.cpp
@@ -696,6 +704,7 @@ set(SOURCES
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp
+    src/ui/spectator_hud.cpp
     src/ui/hud_training.cpp
     src/ui/hud_training_popup.cpp
     src/ui/movie_players.cpp

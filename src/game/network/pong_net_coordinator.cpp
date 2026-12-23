@@ -335,13 +335,13 @@ void PongNetGameModeCoordinator::StartNextMatch(bool isHost) {
     LogicNetworkClient* client;
     if (GetGamerRole(GetLocalGamer()) == kRoleSpectator) {
         void* gamer = GetLocalGamer();
-        const int32_t unk21 = GetGamerUnk21(gamer);
+        const int32_t variation = GetGamerVariation(gamer);
         const int32_t character = GetGamerCharacter(gamer);
         void* settings = GetMatchSettings();
         Field<int32_t>(settings, 0x4C) = character;
         Field<int32_t>(settings, 0x64) = character;
-        Field<int32_t>(settings, 0x50) = unk21;
-        Field<int32_t>(settings, 0x68) = unk21;
+        Field<int32_t>(settings, 0x50) = variation;
+        Field<int32_t>(settings, 0x68) = variation;
         SetGamerRole(gamer, kRolePlayer);
         PostEvent(kLeaveSpectatorMode, kEvent40 | kEventPlayer0);
         PostEvent(kGameModeStarted, kEvent40, 0);

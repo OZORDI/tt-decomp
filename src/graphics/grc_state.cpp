@@ -193,9 +193,9 @@ static FXLHANDLE s_ambientVar = 0;           // @ 0x825EBC34
 /**
  * grcState_SetLightingGroup @ 0x82154320 | size: 0x308
  *
- * Every light becomes a colour with the intensity in w, a position or direction with the falloff in
- * w, and a type: 1 = position, 0 = direction. Directions are only used for grclmPoint; the other
- * modes give the shaders the position of a directional light too.
+ * Every light becomes a colour with the intensity in w, a direction or position with the falloff in
+ * w, and a type: 1 = direction, 0 = position. Positions are only used for grclmPoint; the other
+ * modes give the shaders the direction of a point light too.
  */
 void grcState_SetLightingGroup(const grcLightGroup& group) {
     g_grcLightingGroup = group;
@@ -206,12 +206,12 @@ void grcState_SetLightingGroup(const grcLightGroup& group) {
     const int count = group.m_count;
     for (int i = 0; i < count; ++i) {
         const grcLight& light = group.m_lights[i];
-        const bool useDirection = g_grcState[grcsLighting] == grclmPoint && light.m_type == grcLight::kDirectional;
+        const bool usePosition = g_grcState[grcsLighting] == grclmPoint && light.m_type == grcLight::kPoint;
         colors[i] = light.m_color;
         colors[i].f[3] = light.m_intensity;
-        positions[i] = useDirection ? light.m_direction : light.m_position;
+        positions[i] = usePosition ? light.m_position : light.m_direction;
         positions[i].f[3] = light.m_falloff;
-        types[i] = useDirection ? 0.0f : 1.0f;
+        types[i] = usePosition ? 0.0f : 1.0f;
         if (light.m_bIsNegative) {
             colors[i].f[0] *= -1.0f;
             colors[i].f[1] *= -1.0f;

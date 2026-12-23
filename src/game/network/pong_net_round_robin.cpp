@@ -320,10 +320,10 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
         void* settings = GetMatchSettings();
         void* opponent = GetSessionGamer(kMatchSession, m_nextOpponent);
         Field<int32_t>(settings, 0x58) = Field<int32_t>(settings, 0x70) = GetGamerCharacter(opponent);
-        Field<int32_t>(settings, 0x5C) = Field<int32_t>(settings, 0x74) = GetGamerUnk21(opponent);
+        Field<int32_t>(settings, 0x5C) = Field<int32_t>(settings, 0x74) = GetGamerVariation(opponent);
         void* local = GetLocalGamer();
         Field<int32_t>(settings, 0x4C) = Field<int32_t>(settings, 0x64) = GetGamerCharacter(local);
-        Field<int32_t>(settings, 0x50) = Field<int32_t>(settings, 0x68) = GetGamerUnk21(local);
+        Field<int32_t>(settings, 0x50) = Field<int32_t>(settings, 0x68) = GetGamerVariation(local);
 
         StartNextMatch(!m_isNextSenderHost);
         nop_8240E6D0("Sending kTourneyNextMatchReady");

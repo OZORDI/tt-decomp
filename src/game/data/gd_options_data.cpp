@@ -31,7 +31,6 @@ extern void PostGameMessage(int messageId, int targets, int count, void* argumen
 extern "C" uint32_t XGetLanguage();                                             // @ 0x82585CFC
 extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 /** The gamer's choice in the settings of the console. @ 0x82369F18 */
-extern bool pongLiveManager_IsVibrationWanted(const void* profileSettings);
 
 namespace {
 
@@ -182,7 +181,7 @@ void gdOptionsData::OnMessage(const pongMessage* message) {
     if (gamer == nullptr || !pongLiveManager_IsGamerSignedIn(gamer)) {
         return;
     }
-    const bool vibration = pongLiveManager_IsVibrationWanted(gamer->m_settings);
+    const bool vibration = gamer->m_settings.IsVibrationWanted();
     if (vibration == m_profiles[controller].m_bVibration) {
         return;
     }

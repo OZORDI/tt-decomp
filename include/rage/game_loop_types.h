@@ -33,7 +33,8 @@ typedef struct gameLoop {
     uint8_t     m_bWidescreen;      /* +0x1EA (490) */
     uint8_t     m_bPostRenderOn;    /* +0x1EB (491) */
     uint8_t     m_bFullscreenMode;  /* +0x1EC (492) */
-    uint8_t     _pad2[2];           /* +0x1ED..0x1EE (493-494) — zeroed */
+    uint8_t     m_bDialogOpen;      /* +0x1ED (493) */
+    uint8_t     m_bSystemUIOpen;    /* +0x1EE (494) — the console shows its own window, see XN_SYS_UI */
     uint8_t     m_bSkipRender;      /* +0x1EF (495) */
     int32_t     m_nPendingUpdates;  /* +0x1F0 (496) */
     float       m_fTargetFPS;       /* +0x1F4 (500) */

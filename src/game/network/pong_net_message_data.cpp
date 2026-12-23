@@ -288,7 +288,7 @@ void netScoreEvent::Write(netBitBuffer& buffer) const {
 
 /** netCachedPlayer::Set @ 0x823B3F08 | size: 0xD0 */
 void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
-                          int32_t unk28, int32_t unk2C, int32_t unk30) {
+                          int32_t unk28, int32_t character, int32_t variation) {
     m_gamer = gamer;
     int length = 0;
     while (length < static_cast<int>(sizeof(m_name)) - 1 && name[length] != '\0') {
@@ -297,8 +297,8 @@ void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
     }
     m_name[length] = '\0';
     m_unk28 = unk28;
-    m_unk2C = unk2C;
-    m_unk30 = unk30;
+    m_character = character;
+    m_variation = variation;
 }
 
 void netPlayerCache::Read(netBitBuffer& buffer) {
@@ -309,15 +309,15 @@ void netPlayerCache::Read(netBitBuffer& buffer) {
         netGamerId gamer;
         char name[16] = {};
         int32_t unk28 = 0;
-        int32_t unk2C = 0;
-        int32_t unk30 = 0;
+        int32_t character = 0;
+        int32_t variation = 0;
         buffer.ReadBytes(&gamer, sizeof(gamer));
         buffer.ReadString(name);
         buffer.ReadS32(&unk28, 8);
-        buffer.ReadS32(&unk2C, 8);
-        buffer.ReadS32(&unk30, 8);
+        buffer.ReadS32(&character, 8);
+        buffer.ReadS32(&variation, 8);
         if (m_playerCount < kMaxPlayers) {
-            m_players[m_playerCount++].Set(gamer, name, unk28, unk2C, unk30);
+            m_players[m_playerCount++].Set(gamer, name, unk28, character, variation);
         } else {
             nop_8240E6D0("Gamer cache is full! Could not add '%s'.", name);
         }
@@ -331,8 +331,8 @@ void netPlayerCache::Write(netBitBuffer& buffer) const {
         buffer.AppendBytes(&player.m_gamer, sizeof(player.m_gamer));
         buffer.AppendString(player.m_name);
         buffer.AppendSigned(player.m_unk28, 8);
-        buffer.AppendSigned(player.m_unk2C, 8);
-        buffer.AppendSigned(player.m_unk30, 8);
+        buffer.AppendSigned(player.m_character, 8);
+        buffer.AppendSigned(player.m_variation, 8);
     }
 }
 

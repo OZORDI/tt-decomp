@@ -19,6 +19,7 @@
 #include "game/match/pong_overlays.hpp"
 #include "game/screen_capture.hpp"
 #include "game/screen_transition.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchScore
 extern void* g_pLiveManager;                    // @ 0x8271A7B0
@@ -27,7 +28,6 @@ extern "C" int32_t lbl_825C9A2C;                // @ 0x825C9A2C  2 while a match
 extern const char* g_optionForceSpectator[4];   // @ 0x825D1768  the option "forcespectator"; +0x04 is its value
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-extern bool pongLiveManager_2BA8(void* manager);                // @ 0x823B2BA8  the gamer only watches
 /** Changes the use of the buttons of a player during a match. @ 0x821C9C60 */
 extern void pongPlayer_9C60_g(void* gameData, int player, uint32_t controllerConfig);
 
@@ -61,7 +61,7 @@ const char* GetQuitMessage() {
     if (!g_pGameData->IsOnlineMatch()) {
         return "stxt_quitMessage";
     }
-    if (pongLiveManager_2BA8(g_pLiveManager)) {
+    if (pongnet::IsLocalGamerWatching()) {
         return "stxt_quitMessageSpectator";
     }
     return pongLiveManager_IsRanked(g_pLiveManager) ? "stxt_quitMessageOnlineRanked"
@@ -207,7 +207,7 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
     if (selection == SELECTION_RESUME || selection == SELECTION_QUIT) {
         if (selection == SELECTION_QUIT) {
             g_pGameData->m_quitReason = g_pGameData->IsOnlineMatch() ? 4 : 1;
-            PostGameMessage(pongLiveManager_2BA8(g_pLiveManager) ? MESSAGE_QUIT_SPECTATOR : MESSAGE_QUIT_MATCH,
+            PostGameMessage(pongnet::IsLocalGamerWatching() ? MESSAGE_QUIT_SPECTATOR : MESSAGE_QUIT_MATCH,
                             kMessageTargets, 0, nullptr);
             g_pGameData->m_bQuitRequested = true;
         }

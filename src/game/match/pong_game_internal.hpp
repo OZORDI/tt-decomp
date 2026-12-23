@@ -55,7 +55,6 @@ extern void* g_SinglesMatchLogic;      // @ 0x8271A2F0 — match-logic singleton
 extern void* g_pCameraMgr;             // @ 0x8260641C — camera manager
 extern int32_t g_pongGlobalMode;       // @ 0x826064C0 — shadow-map gate (==1 ⇒ netclient branch)
 extern void* g_pAudioManager;          // @ 0x82606410
-extern void* g_pongShadowCfg;          // @ 0x82606524 — shadow config block
 
 // hsmState — opaque child-state type used by m_pLocalPlayerState /
 // m_pNetworkClientState / m_pSpectatorState; we only ever index its vtable.

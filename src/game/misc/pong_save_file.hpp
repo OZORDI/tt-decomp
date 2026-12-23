@@ -53,6 +53,14 @@ public:
     /** Goes on with the current operation, or starts one that was asked for. @ 0x821C52F0 */
     void Update();
 
+    /** Asks for something to be done with a profile, or with the settings. Expanded inline in the original. */
+    void SetRequest(int slot, Request request) { m_slots[slot].m_request = request; }
+    /** The profile or the settings have been loaded or saved. */
+    bool IsKnown(int slot) const { return m_slots[slot].m_isKnown; }
+    void SetSilent(bool isSilent) { m_isSilent = isSilent; }
+    /** Something is loaded or saved, or will be. @ 0x821045D0 */
+    bool HasWork() const;
+
 private:
     /** One of the parts that are loaded and saved on their own, 0x3AC4 bytes. */
     struct Slot {
@@ -138,3 +146,5 @@ private:
     Operation m_operation = OPERATION_NONE; // +0x127EC
     bool m_isSilent = false;                // +0x127F0  no messages, and most problems are ignored
 };
+
+extern pongSaveFile* g_pSaveFile;               // @ 0x8271A350

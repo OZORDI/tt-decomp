@@ -368,15 +368,14 @@ void pongDrawBucket::InitStatics() {
 
 // ── pongDrawBucketManager ────────────────────────────────────────────────────────────────────────
 
-/** Inlined in the original. The first two members of the light have other names in grc_state.hpp: its position is
- *  what is a direction here, and the other way round. */
-static void SetDirectionalLight(grcLight& light, const FXLConstant& source, const FXLConstant& color, float intensity,
+/** Inlined in the original. */
+static void SetPointLight(grcLight& light, const FXLConstant& source, const FXLConstant& color, float intensity,
                                 float falloff) {
-    light.m_type = grcLight::kDirectional;
+    light.m_type = grcLight::kPoint;
     light.m_unk39 = false;
     light.m_bIsNegative = false;
-    light.m_position = {{0.0f, -1.0f, 0.0f}};
-    light.m_direction = source;
+    light.m_direction = {{0.0f, -1.0f, 0.0f}};
+    light.m_position = source;
     light.m_color.f[0] = color.f[0];
     light.m_color.f[1] = color.f[1];
     light.m_color.f[2] = color.f[2];
@@ -393,9 +392,9 @@ pongDrawBucketManager::pongDrawBucketManager() : m_uiBucketMask(0), m_effectsBuc
     m_pLights->m_count = 3;
     m_pLights->m_ambient = {{0.039215688f, 0.039215688f, 0.039215688f, 1.0f}};
 
-    SetDirectionalLight(m_pLights->m_lights[0], {{0.0f, 2.9f, -1.5f}}, {{1.0f, 0.9607843f, 0.92156863f}}, 1.3f, 4.8f);
-    SetDirectionalLight(m_pLights->m_lights[1], {{7.0f, 0.0f, 5.0f}}, {{1.0f, 1.0f, 1.0f}}, 0.5f, 25.0f);
-    SetDirectionalLight(m_pLights->m_lights[2], {{-6.0f, 0.0f, 5.0f}}, {{1.0f, 1.0f, 1.0f}}, 0.3f, 25.0f);
+    SetPointLight(m_pLights->m_lights[0], {{0.0f, 2.9f, -1.5f}}, {{1.0f, 0.9607843f, 0.92156863f}}, 1.3f, 4.8f);
+    SetPointLight(m_pLights->m_lights[1], {{7.0f, 0.0f, 5.0f}}, {{1.0f, 1.0f, 1.0f}}, 0.5f, 25.0f);
+    SetPointLight(m_pLights->m_lights[2], {{-6.0f, 0.0f, 5.0f}}, {{1.0f, 1.0f, 1.0f}}, 0.3f, 25.0f);
 
     m_pSorter = new grmShaderSorter(512, 4095);
     m_postEffects[1] = 0;

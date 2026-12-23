@@ -247,7 +247,7 @@ void gdVibEvent::Fire(const pongMessage* message) {
 
 /** Off by the gamer's choice, or while the game says so. */
 bool gdVibrator::IsEnabled() const {
-    return g_pOptionsData->m_profiles[m_controller].m_bVibration && g_pShell->_pad2[1] == 0;
+    return g_pOptionsData->m_profiles[m_controller].m_bVibration && g_pShell->m_bSystemUIOpen == 0;
 }
 
 void gdVibrator::SetMotor(int motor, float magnitude) {

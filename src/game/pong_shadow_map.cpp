@@ -416,9 +416,9 @@ void pongShadowMap::UpdatePlayerLights() {
         }
         const grcLightGroup& lights = pongPlayer_GetLights(pPlayer);
         for (int light = 0; light < kLightCount; ++light) {
-            const FXLConstant& direction = lights.m_lights[light].m_direction;
+            const FXLConstant& position = lights.m_lights[light].m_position;
             m_pLevel->m_casters[pongShadowLevel::GetPlayerCaster(player, light)].m_camera.m_aRows[3] = {
-                direction.f[0], direction.f[1], direction.f[2], direction.f[3]};
+                position.f[0], position.f[1], position.f[2], position.f[3]};
         }
         for (int light = 0; light < kLightCount; ++light) {
             if (lights.m_lights[light].m_intensity < kMinIntensity) {
