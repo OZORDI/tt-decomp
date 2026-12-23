@@ -14,11 +14,11 @@
 #include "data/gd_save_values.hpp"
 #include "data/gd_unlock_internal.hpp"
 #include "dialog/dialog_manager.hpp"
+#include "match/gm_logic.hpp"
 #include "misc/pong_save_file.hpp"
 #include "ui/hud_internal.hpp"
 #include "xam/input.h"
 
-extern int32_t g_gameLogicType;                 // @ 0x825C9A2C  2 while somebody else's match is watched
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 
 namespace {
@@ -40,7 +40,6 @@ enum DialogId : int32_t {
 
 constexpr int kSignInDialogType = 5;
 constexpr int kTournamentDialogType = 8;
-constexpr int kSpectating = 2;
 constexpr int kNoController = -1;
 
 bool IsSignedIn(int controller) {
@@ -115,7 +114,7 @@ void pongFrontendContext::UpdateGamers() {
         g_pGameData->m_controlModes[1] = gdGameData::CONTROL_CPU;
         return;
     }
-    if (g_gameLogicType == kSpectating) {
+    if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         return;
     }
     for (int player = 0; player < hudFrontEnd::kPlayerCount; ++player) {

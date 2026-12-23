@@ -71,7 +71,6 @@
 #include "xam/input.h"
 #include "xam/xapi.h"
 
-extern void* g_pLevelMgr;                           // @ 0x82606564  a lvlLevelMgr
 extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
 extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;                       // @ 0x8271A308  a plyrIntensityMgr
@@ -132,7 +131,7 @@ void pongBootState::LoadForTest() {
 
     if (isAskedFor(gdGameData::LOAD_ALL_LEVELS)) {
         nop_8240E6D0("----- Loading All Levels ------");
-        lvlLevelMgr* const levels = static_cast<lvlLevelMgr*>(g_pLevelMgr);
+        lvlLevelMgr* const levels = g_pLevelMgr;
         const int32_t count = g_pLevelDataManager->m_levelCount;
         for (int32_t i = 0; i < count; ++i) {
             if (i != 0) {

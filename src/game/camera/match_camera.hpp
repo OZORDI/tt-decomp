@@ -51,8 +51,8 @@ public:
     };
 
     struct ShakeTuning {
-        rage::cmTuningDiff* m_pContinuous = nullptr;
-        rage::cmTuningDiff* m_pStomp = nullptr;
+        rage::cmTuningDiff* m_pContinuous;
+        rage::cmTuningDiff* m_pStomp;
     };
 
     /** The tilt of the "swing camera", which rises, holds and falls after a hard hit. */
@@ -155,11 +155,11 @@ public:
     rage::cmVec4        m_ballPosition;                   // +0x1A0  in the last frame of the replay
     rage::cmVec4        m_ballPathOrigin;                 // +0x1B0  where it crosses the line z = 0
     float               m_ballPathBearing = 0.0f;         // +0x1C0
-    rage::cmVec4        m_inlinePosition;                 // +0x1D0
-    rage::cmVec4        m_inlineLookAt;                   // +0x1E0
+    rage::cmVec4        m_inlinePosition = {};            // +0x1D0
+    rage::cmVec4        m_inlineLookAt = {};              // +0x1E0
     SideShift           m_sideShift;                      // +0x1F0
     int32_t             m_rallyCount = 0;                 // +0x1F4
-    uint32_t            m_unk1F8[2] = {};                 // +0x1F8
+    uint32_t            m_unk1F8[2];                      // +0x1F8
     bool                m_isTossing[2] = {};              // +0x200
     int32_t             m_moveModes[2] = {};              // +0x204  by side of the table
     bool                m_isMachineCamera;                // +0x20C  the machine moves the camera, not an animation

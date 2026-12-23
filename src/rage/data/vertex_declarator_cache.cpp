@@ -35,6 +35,12 @@ struct grmDeclarationMap {
     uint32_t m_buckets;      // +0x00
     uint16_t m_bucketCount;  // +0x04
     uint16_t m_count;        // +0x06
+
+    grmDeclarationNode* Insert(const char* name, D3DVertexDeclaration* const& pDeclaration);   // @ 0x820F4E68
+    bool Remove(const char* name);                                                             // @ 0x820F5000
+    void Resize(uint16_t bucketCount);                                                         // @ 0x820F5138
+    uint32_t FirstNodeFrom(int32_t& bucket) const;
+    uint32_t* Buckets() const;
 };
 static_assert(sizeof(grmDeclarationMap) == 0x08, "grmDeclarationMap size mismatch");
 
@@ -51,23 +57,24 @@ uint32_t GuestAddress(const void* pointer) {
     return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
 }
 
-uint32_t* Buckets() {
-    return GuestPointer<uint32_t>(g_grmDeclarations.m_buckets);
+}  // namespace
+
+inline uint32_t* grmDeclarationMap::Buckets() const {
+    return GuestPointer<uint32_t>(m_buckets);
 }
 
 /**
- * atSingleton_5138_g @ 0x820F5138 | size: 0x128
+ * grmDeclarationMap::Resize @ 0x820F5138 | size: 0x128 (was atSingleton_5138_g)
  *
- * Moves every node to a new bucket array. The original also receives the map
- * and does not read it.
+ * Moves every node to a new bucket array.
  */
-void Resize(uint16_t bucketCount) {
+void grmDeclarationMap::Resize(uint16_t bucketCount) {
     auto* buckets = new uint32_t[bucketCount];
     for (uint32_t i = 0; i < bucketCount; ++i) {
         buckets[i] = 0;
     }
 
-    for (uint32_t i = 0; i < g_grmDeclarations.m_bucketCount; ++i) {
+    for (uint32_t i = 0; i < m_bucketCount; ++i) {
         uint32_t address = Buckets()[i];
         while (address != 0) {
             auto* node = GuestPointer<grmDeclarationNode>(address);
@@ -79,22 +86,21 @@ void Resize(uint16_t bucketCount) {
         }
     }
 
-    g_grmDeclarations.m_bucketCount = bucketCount;
+    m_bucketCount = bucketCount;
     rage_free(Buckets());
-    g_grmDeclarations.m_buckets = GuestAddress(buckets);
+    m_buckets = GuestAddress(buckets);
 }
 
 /**
- * atSingleton_5000 @ 0x820F5000 | size: 0x138
+ * grmDeclarationMap::Remove @ 0x820F5000 | size: 0x138 (was atSingleton_5000)
  *
  * Removes and deletes the node called `name`. Returns whether it was found.
- * The original also receives the map and does not read it.
  */
-bool Remove(const char* name) {
-    if (g_grmDeclarations.m_bucketCount == 0) {
+bool grmDeclarationMap::Remove(const char* name) {
+    if (m_bucketCount == 0) {
         return false;
     }
-    uint32_t* link = &Buckets()[rage::ComputeHash(name) % g_grmDeclarations.m_bucketCount];
+    uint32_t* link = &Buckets()[rage::ComputeHash(name) % m_bucketCount];
     for (; *link != 0; link = &GuestPointer<grmDeclarationNode>(*link)->m_next) {
         auto* node = GuestPointer<grmDeclarationNode>(*link);
         const char* nodeName = GuestPointer<const char>(node->m_name);
@@ -104,15 +110,15 @@ bool Remove(const char* name) {
         *link = node->m_next;
         rage_free(GuestPointer<char>(node->m_name));
         rage_free(node);
-        --g_grmDeclarations.m_count;
+        --m_count;
         return true;
     }
     return false;
 }
 
 /** First node in bucket `bucket` or a later one, which `bucket` is moved to. */
-uint32_t FirstNodeFrom(int32_t& bucket) {
-    for (; bucket < g_grmDeclarations.m_bucketCount; ++bucket) {
+inline uint32_t grmDeclarationMap::FirstNodeFrom(int32_t& bucket) const {
+    for (; bucket < m_bucketCount; ++bucket) {
         if (Buckets()[bucket] != 0) {
             return Buckets()[bucket];
         }
@@ -121,25 +127,24 @@ uint32_t FirstNodeFrom(int32_t& bucket) {
 }
 
 /**
- * atSingleton_4E68_g @ 0x820F4E68 | size: 0x198
+ * grmDeclarationMap::Insert @ 0x820F4E68 | size: 0x198 (was atSingleton_4E68_g)
  *
- * Adds a declaration. The original also receives the map and does not read it. The map starts with 11 buckets and grows when it holds
- * as many nodes as buckets. Returns the new node; if it cannot be allocated,
- * the bucket is emptied and null returned.
+ * Adds a declaration. The map starts with 11 buckets and grows when it holds as many nodes as buckets. Returns the
+ * new node; if it cannot be allocated, the bucket is emptied and null returned.
  */
-grmDeclarationNode* Insert(const char* name, D3DVertexDeclaration* const& pDeclaration) {
-    if (g_grmDeclarations.m_bucketCount == 0) {
-        g_grmDeclarations.m_bucketCount = 11;
-        g_grmDeclarations.m_buckets = GuestAddress(new uint32_t[11]);
-        for (uint32_t i = 0; i < g_grmDeclarations.m_bucketCount; ++i) {
+grmDeclarationNode* grmDeclarationMap::Insert(const char* name, D3DVertexDeclaration* const& pDeclaration) {
+    if (m_bucketCount == 0) {
+        m_bucketCount = 11;
+        m_buckets = GuestAddress(new uint32_t[11]);
+        for (uint32_t i = 0; i < m_bucketCount; ++i) {
             Buckets()[i] = 0;
         }
     }
-    if (++g_grmDeclarations.m_count == g_grmDeclarations.m_bucketCount) {
-        Resize(atHashMap_ChooseBucketCount(g_grmDeclarations.m_bucketCount));
+    if (++m_count == m_bucketCount) {
+        Resize(atHashMap_ChooseBucketCount(m_bucketCount));
     }
 
-    const uint32_t bucket = rage::ComputeHash(name) % g_grmDeclarations.m_bucketCount;
+    const uint32_t bucket = rage::ComputeHash(name) % m_bucketCount;
     auto* node = new grmDeclarationNode;
     if (node != nullptr) {
         char* key = rage_strDuplicate(name);
@@ -154,8 +159,6 @@ grmDeclarationNode* Insert(const char* name, D3DVertexDeclaration* const& pDecla
     }
     return GuestPointer<grmDeclarationNode>(Buckets()[bucket]);
 }
-
-}  // namespace
 
 /**
  * grmReleaseDeclaration @ 0x820F4B68 | size: 0x188
@@ -174,18 +177,18 @@ void grmReleaseDeclaration(D3DVertexDeclaration* declaration) {
     XMemFree(declaration, 0x24800000);
 
     int32_t bucket = 0;
-    uint32_t address = FirstNodeFrom(bucket);
+    uint32_t address = g_grmDeclarations.FirstNodeFrom(bucket);
     while (address != 0) {
         const auto* node = GuestPointer<grmDeclarationNode>(address);
         if (node->m_declaration == GuestAddress(declaration)) {
             AlternateAllocatorScope alternateAllocator;
-            Remove(GuestPointer<const char>(node->m_name));
+            g_grmDeclarations.Remove(GuestPointer<const char>(node->m_name));
             return;
         }
         address = node->m_next;
         if (address == 0) {
             ++bucket;
-            address = FirstNodeFrom(bucket);
+            address = g_grmDeclarations.FirstNodeFrom(bucket);
         }
     }
     nop_8240E6D0("Attempting to delete a declaration not in the cache?");
@@ -202,99 +205,92 @@ static void AddElement(grcVertexElement*& pElement, int stream, grcVertexElement
     ++pElement;
 }
 
-/** How many channels of each type the elements have so far. */
-struct ChannelCounts {
-    int m_position = 0;
-    int m_binormal = 0;
-    int m_normal = 0;
-    int m_blendWeights = 0;
-    int m_blendIndices = 0;
-    int m_tangent = 0;
-    int m_texture = 0;
-    int m_color = 0;
-};
-
 /** Every skinned vertex has two more in stream 3, although the buffers of the game do not contain them. */
-static void AddSkinningPositions(grcVertexElement*& pElement, ChannelCounts& counts) {
-    const int positionCount = counts.m_position;
-    counts.m_position = 2;
+static void AddSkinningPositions(grcVertexElement*& pElement, int& position) {
+    const int positionCount = position;
+    position = 2;
     for (int i = 0; i < 2; ++i) {
         const bool isSecond = (i & 1) != 0;
-        AddElement(pElement, 3, grcvetTransformedPosition, counts.m_position, isSecond ? 12 : 16,
+        AddElement(pElement, 3, grcvetTransformedPosition, position, isSecond ? 12 : 16,
                    isSecond ? grcdsFloat3 : grcdsFloat4);
     }
-    counts.m_position = positionCount;
+    position = positionCount;
 }
 
 /** The elements of vertices that a shader writes: every channel but the colours is a vector. Returns their number.
- *  @ 0x820F3D28 */
-static int AddExportElements(grcVertexElement* pElements, const grcFvf& format, int stream, ChannelCounts& counts) {
+ *  @ 0x820F3D28 | size: 0x468 */
+static int AddExportElements(grcVertexElement* pElements, const grcFvf& format, int stream, int& position,
+                             int& normal, int& binormal, int& tangent, int& texture, int& blendWeights,
+                             int& blendIndices, int& color) {
     static const int kColor = 4;    // 4 bytes
     grcVertexElement* pElement = pElements;
     if (format.Has(grcFvf::kPosition)) {
-        AddElement(pElement, stream, grcvetTransformedPosition, counts.m_position, 16, grcdsFloat4);
+        AddElement(pElement, stream, grcvetTransformedPosition, position, 16, grcdsFloat4);
     }
     if (format.Has(grcFvf::kNormal)) {
-        AddElement(pElement, stream, grcvetNormal, counts.m_normal, 16, grcdsFloat4);
+        AddElement(pElement, stream, grcvetNormal, normal, 16, grcdsFloat4);
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
         if (format.Has(grcFvf::kBinormal0 + i)) {
-            AddElement(pElement, stream, grcvetBinormal, counts.m_binormal, 16, grcdsFloat4);
+            AddElement(pElement, stream, grcvetBinormal, binormal, 16, grcdsFloat4);
         }
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
         if (format.Has(grcFvf::kTangent0 + i)) {
-            AddElement(pElement, stream, grcvetTangent, counts.m_tangent, 16, grcdsFloat4);
+            AddElement(pElement, stream, grcvetTangent, tangent, 16, grcdsFloat4);
         }
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
         if (format.Has(grcFvf::kTexture0 + i)) {
-            AddElement(pElement, stream, grcvetTexture, counts.m_texture, 16, grcdsFloat4);
+            AddElement(pElement, stream, grcvetTexture, texture, 16, grcdsFloat4);
         }
     }
     if (format.Has(grcFvf::kBlendWeights)) {
-        AddElement(pElement, stream, grcvetBlendWeights, counts.m_blendWeights, 16, grcdsFloat4);
+        AddElement(pElement, stream, grcvetBlendWeights, blendWeights, 16, grcdsFloat4);
     }
     if (format.Has(grcFvf::kBlendIndices)) {
-        AddElement(pElement, stream, grcvetBlendIndices, counts.m_blendIndices, 16, kColor);
+        AddElement(pElement, stream, grcvetBlendIndices, blendIndices, 16, kColor);
     }
     if (format.Has(grcFvf::kDiffuse)) {
-        AddElement(pElement, stream, grcvetColor, counts.m_color, 4, kColor);
+        AddElement(pElement, stream, grcvetColor, color, 4, kColor);
     }
     if (format.Has(grcFvf::kSpecular)) {
-        AddElement(pElement, stream, grcvetColor, counts.m_color, 4, kColor);
+        AddElement(pElement, stream, grcvetColor, color, 4, kColor);
     }
     if (format.Has(grcFvf::kBlendIndices)) {
-        AddSkinningPositions(pElement, counts);
+        AddSkinningPositions(pElement, position);
     }
     return static_cast<int>(pElement - pElements);
 }
 
-/** The elements of vertices in the format of a mesh. Returns their number. @ 0x820F4190 */
-static int AddElements(grcVertexElement* pElements, const grcFvf& format, int stream, ChannelCounts& counts) {
+/** The elements of vertices in the format of a mesh. Returns their number.
+ *  @ 0x820F4190 | size: 0x720 */
+static int AddElements(grcVertexElement* pElements, const grcFvf& format, int stream, int& position,
+                       int& normal, int& binormal, int& tangent, int& texture, int& blendWeights,
+                       int& blendIndices, int& color) {
     grcVertexElement* pElement = pElements;
     const auto add = [&](int channel, grcVertexElementType type, int& count) {
         if (format.Has(channel)) {
             AddElement(pElement, stream, type, count, format.GetSize(channel), format.GetFormat(channel));
         }
     };
-    add(grcFvf::kPosition, grcvetTransformedPosition, counts.m_position);
-    add(grcFvf::kBlendWeights, grcvetBlendWeights, counts.m_blendWeights);
-    add(grcFvf::kBlendIndices, grcvetBlendIndices, counts.m_blendIndices);
-    add(grcFvf::kNormal, grcvetNormal, counts.m_normal);
-    add(grcFvf::kDiffuse, grcvetColor, counts.m_color);
-    add(grcFvf::kSpecular, grcvetColor, counts.m_color);
+    add(grcFvf::kPosition, grcvetTransformedPosition, position);
+    add(grcFvf::kBlendWeights, grcvetBlendWeights, blendWeights);
+    add(grcFvf::kBlendIndices, grcvetBlendIndices, blendIndices);
+    add(grcFvf::kNormal, grcvetNormal, normal);
+    add(grcFvf::kDiffuse, grcvetColor, color);
+    add(grcFvf::kSpecular, grcvetColor, color);
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
-        add(grcFvf::kTexture0 + i, grcvetTexture, counts.m_texture);
+        add(grcFvf::kTexture0 + i, grcvetTexture, texture);
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
-        add(grcFvf::kTangent0 + i, grcvetTangent, counts.m_tangent);
+        add(grcFvf::kTangent0 + i, grcvetTangent, tangent);
     }
     for (int i = 0; i < grcFvf::kTextureCount; ++i) {
-        add(grcFvf::kBinormal0 + i, grcvetBinormal, counts.m_binormal);
+        add(grcFvf::kBinormal0 + i, grcvetBinormal, binormal);
     }
     if (format.Has(grcFvf::kBlendIndices)) {
-        AddSkinningPositions(pElement, counts);
+        AddSkinningPositions(pElement, position);
     }
     return static_cast<int>(pElement - pElements);
 }
@@ -317,7 +313,7 @@ D3DVertexDeclaration* grmGetDeclaration(const grcFvf* pFormat0, const grcFvf* pF
     *pEnd = '\0';
 
     if (g_grmDeclarations.m_bucketCount != 0) {
-        uint32_t address = Buckets()[rage::ComputeHash(name) % g_grmDeclarations.m_bucketCount];
+        uint32_t address = g_grmDeclarations.Buckets()[rage::ComputeHash(name) % g_grmDeclarations.m_bucketCount];
         while (address != 0) {
             const grmDeclarationNode* pNode = GuestPointer<grmDeclarationNode>(address);
             if (strcmp(name, GuestPointer<const char>(pNode->m_name)) == 0) {
@@ -330,25 +326,27 @@ D3DVertexDeclaration* grmGetDeclaration(const grcFvf* pFormat0, const grcFvf* pF
     }
 
     AlternateAllocatorScope alternateAllocator;
-    ChannelCounts counts;
+    int position = 0, normal = 0, binormal = 0, tangent = 0, texture = 0, blendWeights = 0, blendIndices = 0, color = 0;
     grcVertexElement elements[kMaxElements];
     int count = 0;
     for (int stream = 0; stream < 4; ++stream) {
         if (formats[stream] != nullptr) {
             count += formats[stream]->m_bAligned
-                         ? AddExportElements(&elements[count], *formats[stream], stream, counts)
-                         : AddElements(&elements[count], *formats[stream], stream, counts);
+                         ? AddExportElements(&elements[count], *formats[stream], stream, position, normal, binormal,
+                                             tangent, texture, blendWeights, blendIndices, color)
+                         : AddElements(&elements[count], *formats[stream], stream, position, normal, binormal,
+                                       tangent, texture, blendWeights, blendIndices, color);
         }
     }
     D3DVertexDeclaration* const pDeclaration = grcDevice_CreateVertexDeclaration(elements, count);
-    Insert(name, pDeclaration);
+    g_grmDeclarations.Insert(name, pDeclaration);
     return pDeclaration;
 }
 
 /** grmClearDeclarations @ 0x820F4D38 | size: 0x12C */
 void grmClearDeclarations() {
     for (int i = 0; i < g_grmDeclarations.m_bucketCount; ++i) {
-        uint32_t address = Buckets()[i];
+        uint32_t address = g_grmDeclarations.Buckets()[i];
         while (address != 0) {
             auto* pNode = GuestPointer<grmDeclarationNode>(address);
             address = pNode->m_next;
@@ -356,7 +354,7 @@ void grmClearDeclarations() {
             rage_free(pNode);
         }
     }
-    rage_free(Buckets());
+    rage_free(g_grmDeclarations.Buckets());
     g_grmDeclarations.m_buckets = 0;
     g_grmDeclarations.m_count = 0;
     g_grmDeclarations.m_bucketCount = 0;

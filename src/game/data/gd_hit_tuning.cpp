@@ -6,6 +6,7 @@
 #include "gd_hit_tuning.hpp"
 #include "rage/fiAssetManager.hpp"
 
+#include <cmath>
 #include <cstring>
 
 
@@ -109,6 +110,65 @@ void gdMotionRange::RegisterFields() {
     RegisterSerializedField(this, "PosZ", &m_posZ, &g_floatFieldType, 0);
     RegisterSerializedField(this, "SizeX", &m_sizeX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "SizeZ", &m_sizeZ, &g_floatFieldType, 0);
+}
+
+/**
+ * gdMotionRange::IsPointAllowed @ 0x821DA2A0 | size: 0x128
+ *
+ * The radius shrinks an area on all sides and grows an obstacle.
+ */
+bool gdMotionRange::IsPointAllowed(float x, float z) const {
+    if (m_passIfInside) {
+        const float reachX = fmaf(m_sizeX, 0.5f, -m_radius);
+        const float reachZ = fmaf(m_sizeZ, 0.5f, -m_radius);
+        const bool isInside = x <= m_posX + reachX && x >= m_posX - reachX &&
+                              z <= m_posZ + reachZ && z >= m_posZ - reachZ;
+        if (!isInside) {
+            return false;
+        }
+    } else if (!IsPointClear(x, z)) {
+        return false;
+    }
+
+    for (const xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+        if (!static_cast<const gdMotionRange*>(child)->IsPointAllowed(x, z)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** gdMotionRange::IsPointClear @ 0x821DA3C8 | size: 0x1A4 */
+bool gdMotionRange::IsPointClear(float x, float z) const {
+    const float halfX = m_sizeX * 0.5f;
+    const float halfZ = m_sizeZ * 0.5f;
+    const float reachX = m_radius + halfX;
+    const float reachZ = m_radius + halfZ;
+    if (x >= m_posX + reachX || x <= m_posX - reachX ||
+        z >= m_posZ + reachZ || z <= m_posZ - reachZ) {
+        return true;
+    }
+
+    // Past a corner the distance to that corner decides.
+    float cornerX;
+    if (x > m_posX + halfX) {
+        cornerX = m_posX + halfX;
+    } else if (x < m_posX - halfX) {
+        cornerX = m_posX - halfX;
+    } else {
+        return false;
+    }
+    float cornerZ;
+    if (z > m_posZ + halfZ) {
+        cornerZ = m_posZ + halfZ;
+    } else if (z < m_posZ - halfZ) {
+        cornerZ = m_posZ - halfZ;
+    } else {
+        return false;
+    }
+    const float offsetX = cornerX - x;
+    const float offsetZ = cornerZ - z;
+    return fmaf(offsetZ, offsetZ, offsetX * offsetX) >= m_radius * m_radius;
 }
 
 void gdMotionRangeMgr::Load() {

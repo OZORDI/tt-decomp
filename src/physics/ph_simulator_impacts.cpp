@@ -16,8 +16,6 @@
 #include <math.h>
 #include <string.h>
 
-extern int phBoundComposite_CountParts(const void* bound);  // number of parts @ 0x8228E750
-
 namespace rage {
 
 namespace {
@@ -407,9 +405,9 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
 
         // The original logs when a composite has more parts than fit.
         int partCount = 1;
-        void* bound = inst->Bound();
-        if (FieldAt<uint8_t>(bound, 4) == PH_BOUND_COMPOSITE) {
-            partCount = phBoundComposite_CountParts(bound);
+        const phBound* bound = inst->Bound();
+        if (bound->m_type == PH_BOUND_COMPOSITE) {
+            partCount = static_cast<const phBoundComposite*>(bound)->CountComponents();
             if (partCount > kMaxBreakableParts) {
                 partCount = kMaxBreakableParts;
             }

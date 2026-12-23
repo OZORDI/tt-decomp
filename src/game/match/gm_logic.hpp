@@ -37,8 +37,9 @@ public:
     virtual void OnMessage(const pongMessage* message) = 0;     // [18]
     virtual gameLogicType GetType() const = 0;  // [19]
     virtual void Release() {}                   // [20] goes on without the client of the network
-    virtual bool vfn_21() const { return false; }   // [21] @ 0x8210CAF8
-    virtual bool vfn_22() const { return false; }   // [22] @ 0x8210CAF8
+    // Asked by pcrSwingMissData::TryPlan and pcrSwingAbortSet::TryPlan before they plan a swing.
+    virtual bool AllowsMissSwings() const { return false; }     // [21] @ 0x8210CAF8
+    virtual bool AllowsAbortSwings() const { return false; }    // [22] @ 0x8210CAF8
 
     gmLogicState* GetState() const { return static_cast<gmLogicState*>(GetCurrentState()); }
 
@@ -53,4 +54,6 @@ protected:
 };
 
 /** The logic of the running match. */
-extern void* g_pGameLogic;                      // @ 0x8260639C
+extern gmLogic* g_pGameLogic;                   // @ 0x8260639C
+/** Which of the logics it is, a gameLogicType. */
+extern "C" int32_t g_gameLogicType;             // @ 0x825C9A2C

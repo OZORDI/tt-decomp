@@ -12,6 +12,7 @@
 #include "anim/pcr_swing_blender.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -20,7 +21,6 @@ using namespace pongGuest;
 
 extern const float g_kFloatOneThirtieth;  // @ 0x82079BB8  1/30, seconds per frame
 extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
-extern int32_t     g_gameLogicType;       // @ 0x825C9A2C  -1 in the image; 1 skips a call in pongRecoveryState_Start
 
 
 namespace {
@@ -127,7 +127,7 @@ void pongRecoveryState_Start(void* recoveryState, const vec3* position,
     recovery->m_recoveryTimer = g_kFloatZero;
     PostGameMessage(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
 
-    if (g_gameLogicType != 1)
+    if (g_gameLogicType != GAME_LOGIC_TRAINING)
         g_pReplayMgr->StartRecording();
 
     PostGameMessage(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,

@@ -23,7 +23,6 @@
 #include "rage/resource_memory.hpp"
 #include "rage/time_manager.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;   // @ 0x8271A31C
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
 

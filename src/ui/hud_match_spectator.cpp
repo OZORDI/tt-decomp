@@ -9,6 +9,8 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/cutscene/cutscene_manager.hpp"
+#include "game/match/singles_match.hpp"
+#include "game/match/spectator_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_session.hpp"
@@ -26,7 +28,6 @@ extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern "C" int32_t g_phFrameIndex;          // @ 0x826065DC
-extern void* g_pGameLogic;                  // @ 0x8260639C  logic of the match
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
@@ -44,30 +45,8 @@ enum SpectatorButton : int {
     BUTTON_SELECT = 17,
 };
 
-/** States of gmLogicSpectator. What each of them is has not been worked out. */
-struct MatchLogicView {
-    enum State : int32_t {
-        STATE_NONE = -1,
-        SPECTATOR_STATE_SYNCING = 4,
-        SPECTATOR_STATE_FIRST_OF_GAME = 5,
-        SPECTATOR_STATE_LAST_OF_GAME = 11,
-        SPECTATOR_STATE_FIRST_OF_REPLAY = 12,
-        SPECTATOR_STATE_LAST_OF_REPLAY = 14,
-        SPECTATOR_STATE_POST_GAME = 15,
-        SPECTATOR_STATE_16 = 16,
-        SPECTATOR_STATE_17 = 17,
-        MATCH_STATE_32 = 32,
-    };
-
-    uint8_t m_unk00[0x0C];
-    int32_t m_state;                // +0x0C
-    int32_t m_nextState;            // +0x10
-
-    bool IsInOrGoesTo(int state) const { return m_state == state || m_nextState == state; }
-};
-
-const MatchLogicView* GetLogic() {
-    return static_cast<const MatchLogicView*>(g_pGameLogic);
+bool IsInOrGoesTo(const gmLogic& logic, int state) {
+    return logic.m_currentState == state || logic.m_requestedState == state;
 }
 
 void PlaySelectSound() {
@@ -170,7 +149,6 @@ int hudHUD::GetPageForSelection(int page, int canSpectatePage) {
 /** hudHUD::FindSpectatorPage @ 0x822F7998 | size: 0x3D8 (was SinglesNetworkClient_7998_g). -1 for no change. */
 int hudHUD::FindSpectatorPage() {
     constexpr int kKeepPage = -1;
-    using Logic = MatchLogicView;
 
     if (IsSystemUIOpen()) {
         return SPECTATOR_PAGE_XBOX_360_HUD_SHOWN;
@@ -181,19 +159,19 @@ int hudHUD::FindSpectatorPage() {
 
     const bool isExhibition = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION;
     if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
-        const Logic& logic = *GetLogic();
-        if (logic.m_state == Logic::SPECTATOR_STATE_SYNCING && logic.m_nextState == Logic::STATE_NONE) {
+        const gmLogic& logic = *g_pGameLogic;
+        const int state = logic.m_currentState;
+        const bool isStaying = logic.m_requestedState == gmLogic::kNoState;
+        if (state == gmLogicSpectator::kPreGameSync && isStaying) {
             return SPECTATOR_PAGE_SYNCING;
         }
-        if (logic.m_state == Logic::SPECTATOR_STATE_POST_GAME && logic.m_nextState == Logic::STATE_NONE) {
+        if (state == gmLogicSpectator::kPostGame && isStaying) {
             return SPECTATOR_PAGE_POST_GAME;
         }
-        if (logic.m_state >= Logic::SPECTATOR_STATE_FIRST_OF_REPLAY
-            && logic.m_state <= Logic::SPECTATOR_STATE_LAST_OF_REPLAY) {
+        if (state >= gmLogicSpectator::kPostPoint && state <= gmLogicSpectator::kPostPointCS) {
             return SPECTATOR_PAGE_REPLAY_EMOTE;
         }
-        if (logic.m_state >= Logic::SPECTATOR_STATE_FIRST_OF_GAME
-            && logic.m_state <= Logic::SPECTATOR_STATE_LAST_OF_GAME) {
+        if (state >= gmLogicSpectator::kPreServe && state <= gmLogicSpectator::kScoring) {
             if (isExhibition) {
                 return SPECTATOR_PAGE_DEFAULT_EXHIBITION;
             }
@@ -202,7 +180,7 @@ int hudHUD::FindSpectatorPage() {
             }
             return GetPageForSelection(SPECTATOR_PAGE_SCORE_CARDS_SHOWN, SPECTATOR_PAGE_SCORE_CARDS_SHOWN_CAN_SPECTATE);
         }
-        if (logic.IsInOrGoesTo(Logic::SPECTATOR_STATE_16) || logic.IsInOrGoesTo(Logic::SPECTATOR_STATE_17)) {
+        if (IsInOrGoesTo(logic, gmLogicSpectator::kMatchEnded) || IsInOrGoesTo(logic, gmLogicSpectator::kQuit)) {
             if (m_mode != MODE_POST_NET_TOURNEY) {
                 return SPECTATOR_PAGE_POST_GAME;
             }
@@ -212,7 +190,7 @@ int hudHUD::FindSpectatorPage() {
             return GetPageForSelection(SPECTATOR_PAGE_POST_TOURNAMENT, SPECTATOR_PAGE_POST_TOURNAMENT_CAN_SPECTATE);
         }
     } else if (g_gameLogicType == GAME_LOGIC_MATCH) {
-        if (GetLogic()->m_state != Logic::MATCH_STATE_32) {
+        if (g_pGameLogic->m_currentState != gmLogicSinglesMatch::kPostMatch) {
             return GetScore()->IsMatchOver() ? static_cast<int>(SPECTATOR_PAGE_POST_GAME) : kKeepPage;
         }
         if (m_mode != MODE_POST_NET_TOURNEY) {
@@ -383,7 +361,7 @@ bool hudHUD::AllowsPause() {
     }
     if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         return g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT
-               && GetLogic()->m_state < MatchLogicView::SPECTATOR_STATE_POST_GAME;
+               && g_pGameLogic->m_currentState < gmLogicSpectator::kPostGame;
     }
     return g_gameLogicType != GAME_LOGIC_MATCH;
 }

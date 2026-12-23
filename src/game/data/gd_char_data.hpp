@@ -95,6 +95,9 @@ struct gdPlyrLimits : public xmlDataNode {
     float m_maxSpinChargeRateITZ = 50.0f;   // +0x8C  "MaxSpinChargeRateITZ"
     float m_maxSpinChargeRateMaxITZ = 100.0f;  // +0x90  "MaxSpinChargeRateMaxITZ"
 
+    /** Revolutions per second of a spin at full strength; `direction` is a pongBallHitData::SPIN_*. @ 0x8220E1B0 */
+    float GetRevolutions(uint32_t direction, int32_t swingType, bool isServe) const;
+
     ~gdPlyrLimits() override;                       // [0]  @ 0x8220E150
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220E3A0
     void RegisterFields() override;                 // [21] @ 0x8220E3E8

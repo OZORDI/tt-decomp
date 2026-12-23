@@ -4,11 +4,15 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_anim_events.hpp"
+#include "game/pong_shell.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/fx_cloth.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "ai_player.hpp"
+#include "game/network/pong_remote_player.hpp"
 #include "physics/ph_world.hpp"
 #include "pong_blender.hpp"
 
@@ -113,7 +117,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     const int32_t index = creature->m_playerIndex;
     creature->m_mover->m_creature = creature;
     creature->m_mover->m_playerIndex = index;
-    FieldAt<int32_t>(creature->m_animObserver, 0x04) = index;
+    creature->m_animObserver->m_playerIndex = index;
     if (pongLookAtController* const lookAt = creature->m_lookAtController) {
         lookAt->m_reactions.m_playerIndex = index;
         lookAt->m_driver->m_unk08 = index;
@@ -121,9 +125,9 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
             wanderer->m_playerIndex = index;
     }
     player->m_pReticle->m_slot = player->m_inputSlotIdx;
-    FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
+    ShotHeader(player->m_inputSlotIdx)->m_slot = player->m_inputSlotIdx;
 
-    aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
+    aiPlayer* const ai = player->m_pActionState;
     player->m_unk1C0 = FieldAt<uint32_t>(g_gameBallStatePtr, 0);
     ai->m_pPlayer = player;
     ai->m_memory.m_ai = ai;
@@ -138,8 +142,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ai->m_unk750 = 0;
     ai->Reset();
 
-    CallVirtual(player->m_pMessageHandler, 1, player);
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    player->m_pMessageHandler->SetPlayer(player);
+    pongSwingTracker* const tracker = player->m_pSwingTracker;
     tracker->m_pOwner = player;
 
     const AnimSkeleton* const skeleton = creature ? creature->m_skeleton : nullptr;
@@ -159,8 +163,10 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
         const AnimSkeleton* const skeleton = player->m_creature->m_skeleton;
         if (!skeleton)
             continue;
-        if (const void* bone = AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0))
-            player->m_limbBones[i] = FieldAt<uint16_t>(bone, 0x14);
+        const auto* const bone =
+            static_cast<const AnimBone*>(AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0));
+        if (bone != nullptr)
+            player->m_limbBones[i] = bone->m_index;
     }
     for (fxTrail* trail : player->m_pTrails) {
         if (trail)
@@ -193,7 +199,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_gridB.m_mode = side;
     tracker->m_gridB.m_zone = 0;
     tracker->m_gridB.Initialize(side, 0);
-    FieldAt<int32_t>(tracker, 0x1584) = static_cast<int32_t>(
+    tracker->m_stompEffect = static_cast<int32_t>(
         reinterpret_cast<uintptr_t>(g_pVibMgr->FindEffect("FootStompVibe")));
 
     player->m_deferredCall.Flush();
@@ -337,10 +343,10 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         player->m_unk1D4 = -1;
         player->m_unk1D8 = -1;
     }
-    CallVirtual(player->m_pMessageHandler, 3);
+    player->m_pMessageHandler->Reset();
     phUpdateObject& object = *player->m_creature;
     object.Reset(rage::phLevel_Current(), rage::phSimulator_Current());
-    player->UpdateServeSpeed();
+    player->UpdateAlpha();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     shot->Unlock();
@@ -352,7 +358,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->m_unk22 = 0;
 
     player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
-    FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = 1;
+    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = 1;
 
     if (player->m_unk18B8 || player->m_creature->m_isSwingQueued) {
         player->m_unk18B8 = 0;
@@ -360,12 +366,12 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     }
     if (player->m_playMode != 7) {
         if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
-            void* const ai = player->m_pActionState;
-            FieldAt<float>(ai, 0x4E4)   = 0.0f;
-            FieldAt<uint8_t>(ai, 0x4E3) = 0;
-            FieldAt<float>(ai, 0x4E8)   = 0.0f;
-            FieldAt<uint8_t>(ai, 0x3D)  = 0;
-            FieldAt<uint8_t>(ai, 0x4E2) = 0;
+            aiPlayer* const ai = player->m_pActionState;
+            ai->m_reactionStart    = 0.0f;
+            ai->m_unk4E3           = 0;
+            ai->m_reactionTime     = 0.0f;
+            ai->m_hasReadyPosition = 0;
+            ai->m_unk4E2           = 0;
         }
     }
     player->m_playMode = 7;
@@ -373,7 +379,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->UpdateCreatureSlotAnims(1);
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    pongSwingTracker* const tracker = player->m_pSwingTracker;
     tracker->m_gridA.Clear();
     tracker->m_gridB.Clear();
 
@@ -410,7 +416,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         creature->m_isSwingQueued = 0;
     }
     player->m_unk18CB = 1;
-    static_cast<aiPlayer*>(player->m_pActionState)->Reset();
+    player->m_pActionState->Reset();
     player->m_unk17E8 = 0.0f;
     player->m_unk17EC = 0;
     player->m_unk18D0 = 0.0f;
@@ -443,14 +449,14 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19C2 = 0;
     player->m_unk19C3 = 0;
     player->m_unk18FC = 0;
-    if (!FieldAt<uint8_t>(g_pShell, 0x240))
+    if (!static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         pongPlayer_SetSide(player, MatchSlots()->m_unk40[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_deferredCall.Flush();
 
     const uint8_t side = MatchSlots()->m_unk40[player->m_inputSlotIdx];
     player->m_unk1DE = 0;
-    pongSwingTracker* const grids = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    pongSwingTracker* const grids = player->m_pSwingTracker;
     grids->m_gridA.Initialize(side, 1);
     grids->m_gridB.Initialize(side, 0);
     player->m_unk1970 = 0.0f;

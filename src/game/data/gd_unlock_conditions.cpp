@@ -9,8 +9,12 @@
 #include <cstring>
 
 #include "../drill/drill_internal.hpp"
+#include "../level/lvl_level_mgr.hpp"
+#include "../match/gm_logic.hpp"
 #include "../match/match_score.hpp"
+#include "gd_char_data.hpp"
 #include "gd_game_data.hpp"
+#include "gd_level_data.hpp"
 #include "gd_options_data.hpp"
 #include "gd_stats_mgr.hpp"
 #include "gd_unlock_internal.hpp"
@@ -19,7 +23,6 @@
 
 extern MatchScore* g_pMatchData;            // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                  // @ 0x82606430
-extern int32_t g_gameLogicType;             // @ 0x825C9A2C  2 while the match of others is watched
 
 // Enumerations of the attributes.
 extern void* g_difficultyFieldType;         // @ 0x825CB66C
@@ -30,31 +33,6 @@ extern void* g_spinTypeFieldType;           // @ 0x825CB67C
 extern void* g_hitTypeFieldType;            // @ 0x825CB680
 extern void* g_unlockSwingTypeFieldType;    // @ 0x825CB684
 extern void* g_unlockGroupFieldType;        // @ 0x825CB688
-
-/** The parts of gdCharDataMgr, gdLevelDataManager and the arena used here. */
-struct CharacterList {
-    uint8_t m_unk00[0x1C];
-    int32_t m_count;            // +0x1C
-};
-struct LevelList {
-    uint8_t m_unk00[0x20];
-    int32_t m_selectedLevel;    // +0x20
-};
-struct LevelManagerView {
-    uint8_t m_unk00[0x14];
-    int32_t m_currentLevel;     // +0x14
-};
-struct LevelDataView {
-    uint8_t m_unk00[0x14];
-    const char* m_pName;        // +0x14
-};
-
-extern CharacterList* g_pCharDataMgr;       // @ 0x8271A2E4
-extern LevelList* g_pLevelDataManager;      // @ 0x8271A310
-extern LevelManagerView* g_pLevelMgr;       // @ 0x82606564
-
-extern "C" int32_t FindCharacterByName(void* characters, const char* name);     // @ 0x821D2458, -1 if there is none
-extern "C" LevelDataView* xmlNodeStruct_GetChild(void* levels, uint32_t index); // @ 0x821DC2A0
 
 namespace {
 
@@ -297,11 +275,11 @@ const char* gdUnlockConditionLevel::GetTypeName() const {
 /** gdUnlockConditionLevel::IsFulfilled @ 0x8221A5A0 | size: 0xB0 */
 bool gdUnlockConditionLevel::IsFulfilled(int, int) {
     // The flag has the name of the renderer's use of it; it is set in the front end.
-    const int level = g_pShell->m_bClearColor ? g_pLevelDataManager->m_selectedLevel : g_pLevelMgr->m_currentLevel;
+    const int level = g_pShell->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     if (level < 0) {
         return false;
     }
-    const LevelDataView* const data = xmlNodeStruct_GetChild(g_pLevelDataManager, level);
+    const gdLevelData* const data = g_pLevelDataManager->GetLevel(level);
     return data != nullptr && strcmp(m_pName, data->m_pName) == 0;
 }
 
@@ -314,7 +292,7 @@ gdUnlockConditionChar::~gdUnlockConditionChar() {
 void gdUnlockConditionChar::PostLoadProperties() {
     if (m_pName == nullptr) {
         rage_debugLog("no character name specified");
-    } else if (FindCharacterByName(g_pCharDataMgr, m_pName) < 0) {
+    } else if (g_pCharDataMgr->FindCharacter(m_pName) < 0) {
         rage_debugLog("character[%s] not found!", m_pName);
     }
     xmlDataNode::PostLoadProperties();
@@ -337,7 +315,7 @@ const char* gdUnlockConditionChar::GetTypeName() const {
 /** gdUnlockConditionChar::IsFulfilled @ 0x8221A6E0 | size: 0x80 */
 bool gdUnlockConditionChar::IsFulfilled(int, int player) {
     const int character = GetCharacter(player);
-    return FindCharacterByName(g_pCharDataMgr, m_pName) == character;
+    return g_pCharDataMgr->FindCharacter(m_pName) == character;
 }
 
 /** gdUnlockConditionVersus::~gdUnlockConditionVersus, code shared with other nodes @ 0x8240E948 */
@@ -347,7 +325,7 @@ gdUnlockConditionVersus::~gdUnlockConditionVersus() {
 
 /** gdUnlockConditionVersus::PostLoadProperties @ 0x8221A950 | size: 0x60 */
 void gdUnlockConditionVersus::PostLoadProperties() {
-    if (m_pName != nullptr && FindCharacterByName(g_pCharDataMgr, m_pName) < 0) {
+    if (m_pName != nullptr && g_pCharDataMgr->FindCharacter(m_pName) < 0) {
         rage_debugLog("character[%s] not found!", m_pName);
     }
     xmlDataNode::PostLoadProperties();
@@ -375,7 +353,7 @@ bool gdUnlockConditionVersus::IsFulfilled(int, int player) {
     bool isCharacterRight = true;
     if (m_pName != nullptr) {
         const int character = GetCharacter(opponent);
-        isCharacterRight = character == FindCharacterByName(g_pCharDataMgr, m_pName);
+        isCharacterRight = character == g_pCharDataMgr->FindCharacter(m_pName);
     }
     const bool isControlRight = m_cpu <= 0 || g_pGameData->m_controlModes[opponent] == gdGameData::CONTROL_CPU;
     return isControlRight && isCharacterRight;
@@ -848,7 +826,7 @@ const char* gdUnlockConditionSpectatedMatch::GetTypeName() const {
 
 /** gdUnlockConditionSpectatedMatch::IsFulfilled @ 0x8221B3C0 | size: 0x50 */
 bool gdUnlockConditionSpectatedMatch::IsFulfilled(int event, int) {
-    const bool isSpectating = g_gameLogicType == 2;
+    const bool isSpectating = g_gameLogicType == GAME_LOGIC_SPECTATOR;
     return isSpectating && event == UNLOCK_EVENT_MATCH;
 }
 

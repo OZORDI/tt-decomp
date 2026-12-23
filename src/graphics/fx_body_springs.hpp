@@ -15,6 +15,8 @@
 
 namespace rage {
 
+struct phMorphGeometry;
+
 /**
  * rage::phSpringAninmatedAttachment [vtable @ 0x8206AD20]; the name is the
  * original's. Pulls an instance to a point that the animation moves.
@@ -69,7 +71,7 @@ public:
     rage::phArchetypeDamp* m_pArchetype;    // +0x34
     rage::phCollider* m_pCollider;          // +0x38
     void*    m_unk3C;            // +0x3C
-    void*    m_pMesh;            // +0x40  rage::phMorphGeometry, five shapes
+    rage::phMorphGeometry* m_pMesh;    // +0x40  five shapes
     phMat44* m_pBoneMatrix;      // +0x44
     void*    m_unk48;            // +0x48
     float    m_shiftScale;       // +0x4C

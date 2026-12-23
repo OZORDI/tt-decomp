@@ -6,6 +6,7 @@
 #include "pong_blend_shape_controller.hpp"
 
 #include "game/data/gd_blend_targets.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "rage/animation/anim_frame.hpp"
@@ -17,7 +18,6 @@
 
 extern void rage_debugLog(const void* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
 extern void* g_pPlayerMgr;                        // @ 0x82606430
-extern void* g_pCharDataMgr;                      // @ 0x8271A2E4
 
 namespace {
 
@@ -25,16 +25,6 @@ namespace {
 const char* const kBlendFunctionNames[] = { "AVERAGE" };    // @ 0x825C76A4
 const char* const kInterpFunctionNames[] = { "LINEAR" };    // @ 0x825C76AC
 const char* const kAverageFunctionNames[] = { "AVERAGE" };  // @ 0x825C76B0
-
-/** The part of the list of characters that is used here. */
-struct CharacterListView {
-    struct Character {
-        uint8_t         m_pad00[0x2C];  // +0x00
-        const gdCrData* m_crData;       // +0x2C
-    };
-    uint8_t           m_pad00[0x18];  // +0x00
-    const Character** m_characters;   // +0x18
-};
 
 /** Position of an angle between two limits given in any order; `limits.m_a` counts as 0. */
 float GetFraction(const gdAngleRange& limits, float angle) {
@@ -76,13 +66,12 @@ void pongBlendShapeController::UpdateBlendShape(int playerIndex, AnimSkeleton* s
     } else {
         character = GetSlotCharacter(playerIndex);
     }
-    const CharacterListView::Character* const characterData =
-        static_cast<const CharacterListView*>(g_pCharDataMgr)->m_characters[character];
+    const gdCharData* const characterData = g_pCharDataMgr->m_ppCharacters[character];
     if (characterData == nullptr) {
         return;
     }
     const int variation = players->m_streams[players->m_slotPlayers[playerIndex]][0].m_variation;
-    const xmlNode* const targets = characterData->m_crData->m_blendTargets[variation].m_pRoot;
+    const xmlNode* const targets = characterData->m_pCreature->m_blendTargets[variation].m_pRoot;
     if (targets == nullptr || !targets->IsType(TYPE_BLEND_TARGETS)) {
         return;
     }

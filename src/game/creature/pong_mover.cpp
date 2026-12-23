@@ -5,56 +5,33 @@
 
 #include "pong_mover.hpp"
 #include "creature_internal.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
-
+#include "game/player/player_char_data.hpp"
 #include "globals.h"
-#include "game/data/gd_game_data.hpp"
 
-extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
 extern void* g_pPlayerMgr;      // @ 0x82606430
-
-/** Record of the character a player uses. */
-struct CharacterRecord;
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
-/** Two corners of a player's half of the court. */
 
 extern uint8_t g_useDebugRestMatrix;    // @ 0x82606327, 0; the original name is not known
 extern float g_debugRestMatrix[16];     // @ 0x82606910
 
-struct CharacterRestInfo {
-    uint8_t m_pad00[0xFC];    // +0x00
-    float   m_rootHeight;     // +0xFC
-    uint8_t m_pad100[4];      // +0x100
-    uint8_t m_facesFarSide;   // +0x104  turned round when this differs from the court side
-};
-
-struct CharacterRecord {
-    uint8_t                  m_pad00[0x2C];  // +0x00
-    const CharacterRestInfo* m_restInfo;     // +0x2C
-};
-
 namespace {
 
-constexpr uint32_t kMoverVtable = 0x820280DC;
-constexpr float    kServeOffset = 0.25f;  // @ 0x825C8080, negated @ 0x8207A080
-
-const CharacterRestInfo& RestInfo(uint32_t playerIndex) {
-    return *((const CharacterRecord*)plrPlayerMgr_GetCharData(g_pGameData, playerIndex))->m_restInfo;
-}
+constexpr float kServeOffset = 0.25f;  // @ 0x825C8080, negated @ 0x8207A080
 
 /** Half turn about the up axis: negates the x and z rows. */
 void TurnRound(float* matrix) {
+    const float* const flip = &g_hitVectorFlip.x;  // a vector is flipped as g_hitVectorFlip - v
     for (int lane = 0; lane < 4; lane++) {
-        matrix[lane] = g_hitVectorFlip[lane] - matrix[lane];
-        matrix[8 + lane] = g_hitVectorFlip[lane] - matrix[8 + lane];
+        matrix[lane] = flip[lane] - matrix[lane];
+        matrix[8 + lane] = flip[lane] - matrix[8 + lane];
     }
 }
 
 }  // namespace
 
-/** pongMover::InitFromResource @ 0x820CB5F0 | size: 0x90 (the resource constructor) */
-void pongMover::InitFromResource(const rage::ResourceMap& map) {
-    SetVtable(this, kMoverVtable);
+/** pongMover::pongMover @ 0x820CB5F0 | size: 0x90 */
+pongMover::pongMover(const rage::ResourceMap& map) {
     m_posX = 0.0f;
     m_posZ = 0.0f;
     for (float& value : m_unk18) {
@@ -71,14 +48,8 @@ void pongMover::InitFromResource(const rage::ResourceMap& map) {
     rage::Relocate(m_creature, map);
 }
 
-/** pongMover::Destroy @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */
-pongMover* pongMover::Destroy(int flags) {
-    SetVtable(this, kMoverVtable);
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
+/** pongMover::~pongMover @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */
+pongMover::~pongMover() = default;
 
 /** pongMover::Reset @ 0x820C9F40 | size: 0x13C */
 void pongMover::Reset(bool isLocalPlayer) {
@@ -128,7 +99,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
         nop_8240E6D0("pongMover::CalcInitMatrix() - setting rest mtx to remote rest mtx [%f,%f,%f]",
                      (double)remote[12], (double)remote[13], (double)remote[14]);
         std::memcpy(matrix, remote, 16 * sizeof(float));
-        if (RestInfo(player).m_facesFarSide != slots->m_unk40[player]) {
+        if (GetPlayerCharData(player).m_pCreature->m_bFacingDownNegZ != slots->m_unk40[player]) {
             TurnRound(matrix);
         }
         return;
@@ -143,13 +114,13 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     alignas(16) float upper[4];
     g_pGameData->GetPlayerArea((int)player, lower, upper);
 
-    matrix[13] = RestInfo(player).m_rootHeight;
+    matrix[13] = GetPlayerCharData(player).m_pCreature->m_rootPosY;
     const uint8_t courtSide = slots->m_unk40[player];
     matrix[14] = courtSide ? lower[2] : upper[2];
     if (isLocalPlayer) {
         matrix[12] = courtSide ? -kServeOffset : kServeOffset;
     }
-    if (RestInfo(player).m_facesFarSide != courtSide) {
+    if (GetPlayerCharData(player).m_pCreature->m_bFacingDownNegZ != courtSide) {
         TurnRound(matrix);
     }
 }

@@ -138,10 +138,7 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
 /**
  * AnimClip::AnimClip(map) @ 0x822484B8 | size: 0xCC
  *
- * The other members keep the values that were loaded. The original restores
- * the tracks in 0x8224A6D0 (size 0x1B0), the constructor of the pointers in
- * the list. That one takes the map from a thread-local variable, and sets
- * the pointer to 0 when no resource is being loaded.
+ * The other members keep the values that were loaded.
  */
 AnimClip::AnimClip(const rage::ResourceMap& map)
     : m_flags(m_flags),
@@ -152,11 +149,8 @@ AnimClip::AnimClip(const rage::ResourceMap& map)
       m_name(m_name),
       m_tracks(map),
       m_unk2C(m_unk2C) {
-    for (int i = 0; i < m_tracks.GetCount(); ++i) {
-        if (m_tracks[i] != nullptr) {
-            rage::Relocate(m_tracks[i], map);
-            new (m_tracks[i]) AnimTrack(map);
-        }
+    for (AnimTrack*& track : m_tracks) {
+        rage::ResourceMap::PlaceObject(track);  // @ 0x8224A6D0
     }
     rage::Relocate(m_name, map);
 }

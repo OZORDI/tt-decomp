@@ -98,7 +98,7 @@ void fxAmbient::Reset() {
     if (m_pSkeleton != nullptr) {
         AnimSkeleton_ResetLocalMatrices(m_pSkeleton);
     }
-    grcSetIdentity(m_matrix);
+    m_matrix.Identity();
     m_isShown = true;
     m_animations.Reset(m_matrix);
     if (m_pNext != nullptr) {
@@ -154,7 +154,7 @@ void fxAmbient::AddToBuckets() {
             matrix.m_aRows[3] = matrix.m_aRows[3] + offset;
         }
     } else {
-        grcSetIdentity(matrix);
+        matrix.Identity();
     }
 
     if (isPieceVisible) {

@@ -32,10 +32,10 @@ static void SetScreenMatrix(cameraMatrix44& matrix, int x, int y, int width, int
 
 /** cameraViewport::cameraViewport @ 0x82152BC0 | size: 0x270 */
 cameraViewport::cameraViewport() {
-    grcSetIdentity(m_world34);
+    m_world34.Identity();
     grcSetIdentity(m_world);
     grcSetIdentity(m_unk0C0);
-    grcSetIdentity(m_camera);
+    m_camera.Identity();
     grcSetIdentity(m_cameraToWorld);
     grcSetIdentity(m_view);
     grcSetIdentity(m_screen);
