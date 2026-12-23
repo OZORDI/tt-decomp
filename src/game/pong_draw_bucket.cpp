@@ -37,10 +37,6 @@ static const char* const s_sortNames[] = {"None", "BackToFront", "FrontToBack", 
 static constexpr float kMipmapBias = -1.0f;    // @ 0x825C5938
 bool g_unk_826064E2 = false;                   // @ 0x826064E2  adds kMipmapBias; nothing sets it
 
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
 static float GetDefaultMipmapBias() {
     return g_unk_826064E2 ? kMipmapBias : 0.0f;
 }
@@ -529,7 +525,7 @@ void pongDrawBucketManager::Draw() {
     if (!m_bEnabled) {
         return;
     }
-    if (const FXLHANDLE timeVar = Field<FXLHANDLE>(g_phShadowState, 0x14)) {
+    if (const FXLHANDLE timeVar = static_cast<const pongGraphicsManager*>(g_phShadowState)->m_shaderTimeVar) {
         grcEffect::SetGlobalVar(timeVar, g_gameTime);
     }
     for (int i = 0; i < m_buckets.GetCount(); ++i) {

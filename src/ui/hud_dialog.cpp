@@ -15,8 +15,6 @@
 #include "../game/pong_controls.hpp"
 #include "localized_text.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;   // @ 0x8271A31C
-
 namespace {
 
 enum Result { RESULT_NONE = 0 };

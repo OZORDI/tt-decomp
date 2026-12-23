@@ -542,7 +542,7 @@ void aiShotMemory::LearnFromPosition(const Entry* entry) {
         const float random = NextRandomFraction();
         if (std::fabs(entry->m_position.x) > 0.5f) {
             if (random >= 0.5f) {
-                gdaiDataMgr* data = static_cast<gdaiDataMgr*>(g_pAIDataMgr);
+                gdaiDataMgr* data = g_pAIDataMgr;
                 data->m_defPosLearned += data->GetDefPosLearningModifier();
                 data->m_shotSelectionLearned += data->GetShotSelectionLearningModifier();
                 data->m_meterLogicLearned += data->GetMeterLogicLearningModifier();
@@ -562,7 +562,7 @@ void aiShotMemory::LearnFromPosition(const Entry* entry) {
  * of type 6 and 11, and worse when it changes the shot.
  */
 void aiShotMemory::LearnFromShot(const Entry* entry) {
-    gdaiDataMgr* const data = static_cast<gdaiDataMgr*>(g_pAIDataMgr);
+    gdaiDataMgr* const data = g_pAIDataMgr;
     const float level = data->m_difficulty / static_cast<float>(data->m_difficulties.m_count);
     bool isRepeated;
     if (m_shotCount > 0) {
