@@ -8,7 +8,7 @@
 
 /** The settings that the game reads of each gamer, with XUserReadProfileSettings. */
 struct GamerSettings {
-    /** Ids of the Xbox libraries, in the order of m_pValues. */
+    /** Ids of the Xbox libraries, in the order of the values. */
     enum Id : uint32_t {
         CONTROLLER_VIBRATION = 0x10040003,      // XPROFILE_OPTION_CONTROLLER_VIBRATION: 0 off, 3 on
         GAMERCARD_REGION = 0x1004000C,
@@ -32,6 +32,14 @@ struct GamerSettings {
         uint32_t m_unk1C;           // +0x1C
         int32_t m_int;              // +0x20
         uint32_t m_unk24;           // +0x24
+
+        /** Takes over the type and the value. Inlined in the original. */
+        void SetData(const Value& other) {
+            m_type = other.m_type;
+            m_unk1C = other.m_unk1C;
+            m_int = other.m_int;
+            m_unk24 = other.m_unk24;
+        }
     };
 
     /**
@@ -42,6 +50,16 @@ struct GamerSettings {
     Difficulty GetDifficulty() const;           // @ 0x82369E78
     bool IsVibrationWanted() const;             // @ 0x82369F18
 
-    uint32_t m_unk00[2];            // +0x00
-    const Value* m_pValues;         // +0x08
+    /** Settings that the game has changed and that are to be written: a bit for each index. */
+    bool IsChanged(int index) const { return (m_changed & 1u << index) != 0; }   // inlined in the original
+
+    uint32_t m_changed;             // +0x00
+    /** XUSER_READ_PROFILE_SETTING_RESULT with its values behind it. */
+    struct Result {
+        uint32_t m_count;           // +0x04
+        const Value* m_pValues;     // +0x08
+        Value m_values[kCount];     // +0x0C
+    } m_result;
 };
+
+extern const uint32_t g_gamerSettingIds[GamerSettings::kCount];   // @ 0x8202C030

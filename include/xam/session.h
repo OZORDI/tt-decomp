@@ -108,6 +108,23 @@ typedef struct XONLINE_FRIEND {
 } XONLINE_FRIEND;
 #pragma pack(pop)
 
+typedef struct XUSER_ACHIEVEMENT {
+    uint32_t dwUserIndex;        /* +0x00 */
+    uint32_t dwAchievementId;    /* +0x04 */
+} XUSER_ACHIEVEMENT;
+
+/** An achievement as XEnumerate reads it. */
+typedef struct XACHIEVEMENT_DETAILS {
+    uint32_t dwId;                      /* +0x00 */
+    const uint16_t* pwszLabel;          /* +0x04  UTF-16, as the next two */
+    const uint16_t* pwszDescription;    /* +0x08 */
+    const uint16_t* pwszUnachieved;     /* +0x0C */
+    uint32_t dwImageId;                 /* +0x10 */
+    uint32_t dwCred;                    /* +0x14 */
+    uint32_t ftAchieved[2];             /* +0x18 */
+    uint32_t dwFlags;                   /* +0x20  0x20000: the user has it */
+} XACHIEVEMENT_DETAILS;
+
 /** The columns to read from a leaderboard. */
 typedef struct XUSER_STATS_SPEC {
     uint32_t dwViewId;           /* +0x00 */
@@ -191,6 +208,23 @@ uint32_t XUserCreateStatsEnumeratorByRank(uint32_t title, uint32_t firstRank, ui
 uint32_t XUserCreateStatsEnumeratorByXuid(uint32_t title, uint64_t xuid, uint32_t rowCount, uint32_t specCount,
                                           const XUSER_STATS_SPEC* specs, uint32_t* resultSize, void** enumerator);
 uint32_t XUserGetXUID(uint32_t user, uint64_t* xuid);                             /* @ 0x8257B480 */
+/** With an XOVERLAPPED the achievements are written in the background. @ 0x8257B060 */
+uint32_t XUserWriteAchievements(uint32_t count, const XUSER_ACHIEVEMENT* achievements, XOVERLAPPED* overlapped);
+/** XEnumerate then reads `count` achievements. An xuid of 0 stands for the user. @ 0x8257B3F8 */
+uint32_t XUserCreateAchievementEnumerator(uint32_t title, uint32_t user, uint64_t xuid, uint32_t detailFlags,
+                                          uint32_t first, uint32_t count, uint32_t* bufferSize, void** enumerator);
+/** Gives the size of the results if they are null. @ 0x8257B7A0 */
+uint32_t XUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t idCount, const uint32_t* ids,
+                                  uint32_t* resultSize, void* results, XOVERLAPPED* overlapped);
+/** The same for users of other consoles. @ 0x8257B808 */
+uint32_t XUserReadProfileSettingsByXuid(uint32_t title, uint32_t requestor, uint32_t xuidCount, const uint64_t* xuids,
+                                        uint32_t idCount, const uint32_t* ids, uint32_t* resultSize, void* results,
+                                        XOVERLAPPED* overlapped);
+/** Only settings of the game itself can be written. @ 0x8257B878 */
+uint32_t XUserWriteProfileSettings(uint32_t user, uint32_t count, const void* settings, XOVERLAPPED* overlapped);
+/** XEnumerate then reads one XONLINE_FRIEND for each friend. @ 0x82569A60 */
+uint32_t XFriendsCreateEnumerator(uint32_t user, uint32_t first, uint32_t count, uint32_t* bufferSize,
+                                  void** enumerator);
 /** TODO: not decompiled. @ 0x82569BC0 */
 uint32_t XInviteGetAcceptedInfo(uint32_t user, XINVITE_INFO* info);
 /** Waits for a cancelled operation to end. @ 0x8257B4D0 */

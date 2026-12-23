@@ -17,7 +17,7 @@ bool GamerSettings::Find(uint32_t id, const Value** value) const {
     while (index < kCount && g_gamerSettingIds[index] != id) {
         ++index;
     }
-    const Value* const found = &m_pValues[index < kCount ? index : -1];
+    const Value* const found = &m_result.m_pValues[index < kCount ? index : -1];
     if (found->m_source != Value::SOURCE_NO_VALUE && found->m_source != Value::SOURCE_PERMISSION_DENIED) {
         *value = found;
     }
