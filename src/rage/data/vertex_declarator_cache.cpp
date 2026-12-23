@@ -7,6 +7,7 @@
  */
 
 #include "graphics/grc_device.hpp"
+#include "platform/host_address.h"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
@@ -43,7 +44,7 @@ namespace {
 
 template <typename T>
 T* GuestPointer(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 
 uint32_t GuestAddress(const void* pointer) {

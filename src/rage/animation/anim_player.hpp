@@ -5,6 +5,7 @@
 #pragma once
 
 #include "rage/animation/anim_frame.hpp"
+#include "platform/host_address.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -102,7 +103,7 @@ struct alignas(16) AnimPlayer {
     bool Sample(const AnimFrame* frame) const;
 
     const AnimClip* GetClip() const {
-        return reinterpret_cast<const AnimClip*>(static_cast<uintptr_t>(m_clip));
+        return static_cast<const AnimClip*>(HostPointer(m_clip));
     }
     bool HasClip() const { return m_mode == kModeClip && m_clip != 0; }
     bool IsPlaying() const { return (m_flags & kPlaying) != 0; }

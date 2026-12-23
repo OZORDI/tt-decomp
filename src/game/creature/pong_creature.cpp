@@ -56,7 +56,6 @@ extern void* g_pPhLevel;             // @ 0x826065E4  physics object told about 
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
-// Not decompiled.
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
@@ -254,7 +253,7 @@ void pongCreature::Draw(const float*, int bucket) {
     const int32_t oldVariant = g_grmForcedVariant;
     if (m_drawsSilhouette) {
         grcLightGroup lights;
-        lights.m_ambient = kSilhouetteColors[static_cast<const uint8_t*>(g_pShell)[0x240] != 0];
+        lights.m_ambient = kSilhouetteColors[pongShowsFrontEndLevel()];
         grcState_SetLightingGroup(lights);
         g_grmForcedVariant = g_silhouetteVariant;
     }

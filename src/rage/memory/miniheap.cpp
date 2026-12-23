@@ -5,6 +5,8 @@
 
 #include "miniheap.hpp"
 
+#include "platform/host_address.h"
+
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
 uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
 
@@ -29,7 +31,7 @@ void* miniheapAllocator::Allocate(uint32_t size, uint32_t alignment) {
     if (g_miniheap.current > g_miniheap.end) {
         rage_debugLog("Miniheap overflow");
     }
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(block));
+    return HostPointer(block);
 }
 
 /** miniheapAllocator::GetUsedSize @ 0x823F8958 | size: 0x18 [vtable slot 4] */

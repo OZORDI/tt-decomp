@@ -12,6 +12,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/table_dims.hpp"
 #include "physics/ph_field_access.hpp"
+#include "platform/host_address.h"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/creature/locomotion_controller.hpp"
@@ -26,7 +27,7 @@ namespace pongGuest {
 
 template <typename T>
 inline T* GuestPtr(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 
 using ::FieldAt;

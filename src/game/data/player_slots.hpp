@@ -101,6 +101,9 @@ struct plrPlayerMgr {
     void* m_hLoadedLocks[SLOT_COUNT];           // +0x10C  guard m_loaded
     CharacterRequest m_loaded[SLOT_COUNT];      // +0x114  what it has loaded
 
+    /** The player of a slot of g_pPlayerMgr. Expanded inline everywhere. */
+    static inline PlayerView* GetPlayer(int slot);
+
     plrPlayerMgr* Construct();                              // @ 0x82188BE8
     plrPlayerMgr* DeletingDestructor(uint32_t flags);       // [0]  @ 0x82188D40, from the sink 0x8218B2D8
     bool IsType(uint32_t typeId) const;                     // [20] @ 0x82188B38
@@ -151,6 +154,11 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 
 inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
+}
+
+inline PlayerView* plrPlayerMgr::GetPlayer(int slot) {
+    const plrPlayerMgr* const manager = GetPlayerManager();
+    return manager->m_pPlayers[manager->m_slotPlayers[slot]];
 }
 
 // Whether the player of a slot uses the given stream and its character is loaded.

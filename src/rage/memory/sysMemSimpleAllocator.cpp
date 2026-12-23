@@ -5,7 +5,7 @@
  * The heap is a row of nodes, each a 16-byte header and its memory, up to the
  * end of the block. Neighbouring free nodes are always merged. The original
  * also checks the nodes on every call and reports damage to the debug print,
- * which is empty in this build; those checks are left out here.
+ * which is empty in this build; only SanityCheck has those checks here.
  *
  * Every free list but the last holds one size, so the best fit is nearly always
  * the first node of the first list that is not empty.
@@ -16,6 +16,7 @@
 #include "crt/crt_internal.h"
 #include "rage/fiStreamBuf.h"
 #include "rage/spin_lock.h"
+#include "platform/host_address.h"
 
 #include <cstring>
 
@@ -44,7 +45,7 @@ struct Node {
     uint32_t m_self;      // +0x00  own address, a guard against overruns
     uint32_t m_size;      // +0x04  bytes after the header
     uint32_t m_previous;  // +0x08  node before this one in memory
-    uint32_t m_flags;     // +0x0C  bits 0-3 bucket, 4 allocated, 6-31 allocation number
+    uint32_t m_flags;     // +0x0C  bits 0-3 bucket, 4 allocated, 5 visited, 6-31 allocation number
 
     // Only in free nodes; the first bytes of the memory otherwise
     uint32_t m_previousFree;  // +0x10
@@ -53,6 +54,7 @@ struct Node {
     static constexpr uint32_t kHeaderSize = 0x10;
     static constexpr uint32_t kBucketMask = 0x0F;
     static constexpr uint32_t kAllocated = 0x10;
+    static constexpr uint32_t kVisited = 0x20;      // only during SanityCheck
     static constexpr uint32_t kAllocIdShift = 6;
 };
 
@@ -65,7 +67,7 @@ constexpr uint32_t kGranularity = 16;
 constexpr uint32_t kAllocIdLimit = 0x04000000;  // does not fit in the flags any more
 
 Node* ToNode(uint32_t address) {
-    return reinterpret_cast<Node*>(static_cast<uintptr_t>(address));
+    return static_cast<Node*>(HostPointer(address));
 }
 
 uint32_t ToAddress(const void* pointer) {
@@ -229,7 +231,7 @@ void sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void*
 void sysMemSimpleAllocator_Destroy(sysMemSimpleAllocator* heap) {
     heap->m_vtable = kVtable;
     if ((heap->m_flags & kOwnsMemory) != 0) {
-        MmFreePhysicalMemory(0, reinterpret_cast<void*>(static_cast<uintptr_t>(heap->m_allocation)));
+        MmFreePhysicalMemory(0, HostPointer(heap->m_allocation));
     }
     heap->m_vtable = kBaseVtable;
 }
@@ -369,10 +371,10 @@ uint32_t sysMemSimpleAllocator_GetMemoryAvailable(const sysMemSimpleAllocator* h
     return heap->m_bytesAvailable;
 }
 
-/** GetLargestAvailableBlock @ 0x82186DF0 | size: 0x50 — it is in the last list that is not empty */
+/** GetLargestAvailableBlock @ 0x82186DF0 | size: 0x50 — it is in the last list that is not empty. The first list is not looked at. */
 uint32_t sysMemSimpleAllocator_GetLargestAvailableBlock(const sysMemSimpleAllocator* heap) {
     uint32_t largest = 0;
-    for (int list = kNumFreeLists - 1; list >= 0; --list) {
+    for (int list = kNumFreeLists - 1; list > 0; --list) {
         if (heap->m_freeLists[list] == 0) {
             continue;
         }
@@ -478,7 +480,7 @@ void sysMemSimpleAllocator_BeginLogging(sysMemSimpleAllocator* heap, const char*
 /** EndLogging @ 0x82187958 | size: 0x60 */
 void sysMemSimpleAllocator_EndLogging(sysMemSimpleAllocator* heap) {
     if (heap->m_logStream != 0) {
-        fiStreamBuf_Close(reinterpret_cast<fiStreamBuf*>(static_cast<uintptr_t>(heap->m_logStream)));
+        fiStreamBuf_Close(static_cast<fiStreamBuf*>(HostPointer(heap->m_logStream)));
         heap->m_logStream = 0;
     }
     if (heap->m_isLogCounted != 0) {
@@ -487,14 +489,84 @@ void sysMemSimpleAllocator_EndLogging(sysMemSimpleAllocator* heap) {
 }
 
 /**
- * SanityCheck @ 0x82187588 | size: 0x58, body @ 0x821875E0 | size: 0x258
+ * CheckNodes @ 0x821875E0 | size: 0x258
  *
- * The original walks all nodes and free lists and only reports what is wrong
- * ("Prev node invalid", "Loop in free list", ...). As that goes to the empty
- * debug print the walk is left out.
+ * Walks all nodes and all free lists and reports what is wrong. Nodes on a free
+ * list are marked, so that a loop is seen and free nodes on no list are found.
  */
-void sysMemSimpleAllocator_SanityCheck(sysMemSimpleAllocator* /*heap*/) {
+static void CheckNodes(sysMemSimpleAllocator* heap) {
+    const uint32_t end = HeapEnd(heap);
+    uint32_t overhead = 0;
+    uint32_t free = 0;
+    uint32_t used = 0;
+    uint32_t address = heap->m_heapStart;
+    for (uint32_t previous = 0; address < end; ) {
+        const Node* const node = ToNode(address);
+        if (node->m_size == 0) {
+            rage_DebugLog("Node with size of zero found, this should never happen");
+        }
+        if (node->m_self != address) {
+            rage_DebugLog("Trashed guard word found (maybe previous size was bad?)");
+        }
+        if (node->m_previous != previous) {
+            rage_DebugLog("Prev node invalid %p->Prev=%p, expected %p", node, ToNode(node->m_previous), ToNode(previous));
+        }
+        overhead += Node::kHeaderSize;
+        ((node->m_flags & Node::kAllocated) != 0 ? used : free) += node->m_size;
+        previous = address;
+        address = NodeEnd(node);
+    }
+    if (address != end) {
+        rage_DebugLog("Last node had bad size, went off end of heap");
+    }
+    if (overhead + free + used != heap->m_heapSize) {
+        rage_DebugLog("Counted up %u used, %u free, %u overhead, total was %u, expected %u", used, free, overhead,
+                      overhead + free + used, heap->m_heapSize);
+    }
+    if (heap->m_bytesUsed + heap->m_bytesAvailable != heap->m_heapSize) {
+        rage_DebugLog("Accumulated free counters don't match up");
+    }
+    if (free != heap->m_bytesAvailable) {
+        rage_DebugLog("Accumulated free count doesn't match actual free");
+    }
+
+    for (const uint32_t head : heap->m_freeLists) {
+        uint32_t previousFree = 0;
+        for (uint32_t item = head; item != 0; item = ToNode(item)->m_nextFree) {
+            Node* const node = ToNode(item);
+            if (node->m_self != item) {
+                rage_DebugLog("Trashed guard word found (free list is bad?)");
+            }
+            if ((node->m_flags & Node::kVisited) != 0) {
+                rage_DebugLog("Loop in free list");
+            }
+            if ((node->m_flags & Node::kAllocated) != 0) {
+                rage_DebugLog("Used item on free list");
+            }
+            if (node->m_previousFree != previousFree) {
+                rage_DebugLog("Prev free isn't what we expected");
+            }
+            node->m_flags |= Node::kVisited;
+            previousFree = item;
+        }
+    }
+
+    for (address = heap->m_heapStart; address != end; ) {
+        Node* const node = ToNode(address);
+        const bool isAllocated = (node->m_flags & Node::kAllocated) != 0;
+        const bool isVisited = (node->m_flags & Node::kVisited) != 0;
+        if (isAllocated == isVisited) {
+            rage_DebugLog("Used node not visited or vice versa");
+        }
+        address = NodeEnd(node);
+        node->m_flags &= ~Node::kVisited;
+    }
+}
+
+/** SanityCheck @ 0x82187588 | size: 0x58 */
+void sysMemSimpleAllocator_SanityCheck(sysMemSimpleAllocator* heap) {
     sysSpinLock_Enter(&g_allocatorLock);
+    CheckNodes(heap);
     sysSpinLock_Leave(&g_allocatorLock);
 }
 

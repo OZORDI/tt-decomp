@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""make_placeholder_files.py GAME_FOLDER
+
+Writes placeholder files for the host build into GAME_FOLDER/assets, so that the program can be started without the files
+of the game. They are NOT files of the game and hold nothing of it: the lists in them are empty and the numbers 0, only
+what the code needs to get past the loading of a file. The effects have no shaders, see src/platform/fxl.cpp; with them
+nothing is ever drawn. Existing files are kept.
+"""
+
+import os
+import sys
+
+# The names that the game looks up, see grcEffect::LookupVar, LookupGlobalVar and LookupTechnique.
+SHARED = """
+matrix World
+matrix WorldInverseTranspose
+matrix WorldView
+matrix WorldViewProjection
+matrix ViewInverse
+""".split("\n")
+
+# Name in tune/shaders/lib: parameters and techniques
+EFFECTS = {
+    "rage_im": """
+texture DiffuseTex
+technique draw
+technique unlit_draw
+technique drawskinned
+technique unlit_drawskinned
+technique drawblit
+""",
+    "pong_postfx": "\n".join("technique " + name for name in """
+CrossFade GaussianBlur OnlyColorFilters CopyRT ScaledCopyRT Exposure DownSampleRT SampleAverageLuminance
+ReSampleAverageLuminance ReSampleAverageLuminanceExp CalculateAdaptedLuminance GaussX GaussY BrightPass ToneMap
+ToneMapSepia ToneMapAntiAlias ToneMapRadialBlur DownSampleDepth4RT DownSampleDepth2RT DownSampleDepthAndBloom2RT
+DOFGaussianBlur DepthCopy DepthMask CrossBlend FBRestore ToneMapDOF DOFAlone DOFAndBloom DebugDOFAndBloom StencilSet
+KawaseScaleBuffer KawaseBloom KawaseBloomFinal KawaseScreenblit
+""".split()),
+}
+# Without parameters of its own: the code does not set what it did not find.
+for name in ["pong_motionblur", "pong_shadowdepth", "pong_shadowmap", "pong_itztrail", "pong_lightshaft", "rage_bink",
+             "rmptx"]:
+    EFFECTS[name] = "technique draw"
+
+# The drawing order in pong_draw_bucket.cpp has this many buckets. Which of them the game calls "UI" and "Effects" is not
+# known here: the two positions are arbitrary.
+BUCKETS = ["PLACEHOLDER%d" % i for i in range(23)]
+BUCKETS[19] = "UI"
+BUCKETS[13] = "Effects"
+
+# Path in assets: contents
+TEXTS = {
+    "versions.xml": "<assetVersions>\n</assetVersions>\n",
+    "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
+    # Some effects are only found because they are in this list.
+    "tune/shaders/lib/preload.list": "".join(name + ".fx\n" for name in EFFECTS if name != "rage_im"),
+    # The two levels that the code asks for by name
+    "level/levels.xml": '''<gdLevelDataRoot>
+  <gdLevelData LevelName="frontend" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
+  <gdLevelData LevelName="lvl_training" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
+</gdLevelDataRoot>
+''',
+    "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
+        "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
+    # One character with the values that the code gives it when the file says nothing. It has no model.
+    "characters/characters.xml": """<root>
+  <gdPlyrLimits />
+  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
+    <gdCrData%s PaddleAssetName="placeholder" FEIdleAnim="placeholder" FEReadyAnim="placeholder" CVIdleAnim="placeholder" />
+    <gdPlyrAttr />
+    <powerZoneAttr>
+%s    </powerZoneAttr>
+    <gdAudData />
+    <gdCharEmoFactors />
+    <gdCharSweatFactors />
+    <gdCharIntensityFactors />
+  </gdCharData>
+</root>
+""" % ("".join(' ModelNameLod%d%s="placeholder"' % (lod, "Var%d" % (i + 1)) for lod in range(2) for i in range(5)),
+       "      <powerZoneData />\n" * 4),
+    # One empty group of each type, see kGroupTypeNames
+    "tune/unlockables/unlockables.xml": "<root>\n" + "".join('  <UnlockGroup Type="%s" />\n' % name for name in
+        ['GROUP_CHARACTERS', 'GROUP_LEVELS', 'GROUP_OUTFITS', 'GROUP_VIEWER', 'GROUP_GAME_MODES', 'GROUP_TRAINING_DRILLS', 'GROUP_ACHIEVEMENTS']) + "</root>\n",
+}
+
+# Files of data without any entry
+EMPTY = [
+    "tune/unlockables/rules.xml",
+    "tune/stats/list.xml",
+    "tune/stats/stats.xml",
+    "tune/camera/clips.xml",
+    "tune/camera/shots.xml",
+    "anim/motionrange.xml",
+    "anim/ballfudge.xml",
+    "tune/input/vibration.xml",
+    "tune/level/frontend_light_shafts.xml",
+    "tune/level/lvl_training_light_shafts.xml",
+]
+
+
+def get_files():
+    files = dict(TEXTS)
+    files.update((name, "<root>\n</root>\n") for name in EMPTY)
+    for name, text in EFFECTS.items():
+        lines = ["TT-HOST-PLACEHOLDER-EFFECT"]
+        lines += ["shared " + line for line in SHARED if line]
+        lines += [line for line in text.split("\n") if line]
+        files["tune/shaders/lib/fxl_final/%s.fxc" % name] = "\n".join(lines) + "\nend\n\0"
+    return files
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    for name, text in sorted(get_files().items()):
+        path = os.path.join(sys.argv[1], "assets", *name.split("/"))
+        if os.path.exists(path):
+            print("kept", path)
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", newline="\n") as file:
+            file.write(text)
+        print("wrote", path)
+
+
+if __name__ == "__main__":
+    main()

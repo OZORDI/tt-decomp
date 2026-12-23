@@ -41,6 +41,18 @@ add_definitions(-DTT_PLATFORM_PC=1)
 
 # Source files
 set(SOURCES
+    # The host in place of the libraries of the console; nothing here is decompiled
+    src/platform/host_crash.c
+    src/platform/host_heap.c
+    src/platform/host_new.cpp
+    src/platform/d3d_device.cpp
+    src/platform/d3d_resource.cpp
+    src/platform/xgraphics.cpp
+    src/platform/fxl.cpp
+    src/platform/movies.cpp
+    src/platform/audio.cpp
+    src/platform/system.c
+
     # CRT layer
     src/crt/crt_init.c
     src/crt/entry.c
@@ -71,14 +83,13 @@ set(SOURCES
     src/xam/session.c
     src/xam/voice.c
     src/xam/xhv.cpp
+    src/xam/xe_buffers.c
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
     src/xam/xam_utils.c
-    src/xam/xe_buffers.c
     src/xam/kernel_memory.c
     src/xam/kernel_sync.c
     src/xam/kernel_file.c
-    src/xam/voice_chat.c
     
     # RAGE engine
     src/rage/animation/rage_anim.cpp
@@ -89,8 +100,6 @@ set(SOURCES
     src/rage/audio/xact2_effects.cpp
     src/rage/audio/xact2_sound.cpp
     src/rage/audio/xact2_system.cpp
-    src/rage/audio/xact_api.cpp
-    src/rage/audio/xaudio_api.cpp
     src/rage/audio/xaudio_effects.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
@@ -133,14 +142,13 @@ set(SOURCES
     src/rage/data/dat_parser.cpp
     src/rage/data/bit_set.cpp
     src/rage/data/at_pool.cpp
-    src/rage/data/at_types.cpp
     src/rage/data/resource_map.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
-    src/rage/data/resource_map.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
     src/rage/data/at_array.cpp
+    src/rage/data/at_types.cpp
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
     src/rage/memory/resource_memory.cpp
@@ -404,31 +412,13 @@ set(SOURCES
     src/game/misc/cm_object_factories.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/asset_versions_load.cpp
-    src/game/misc/cal_library_misc.cpp
-    src/game/misc/cal_movie_device.cpp
-    src/game/misc/cal_movie_player.cpp
-    src/game/misc/cal_movie_step.cpp
-    src/game/misc/cal_movie_threads.cpp
-    src/game/misc/cal_object.cpp
     src/game/misc/pong_config.cpp
     src/game/misc/pong_save_file.cpp
     src/game/network/pong_network_classes.cpp
     src/game/network/pong_network_io.cpp
-    src/game/network/msg_msg_sink.cpp
     src/game/network/xonline_strings.cpp
     src/game/network/live_leaderboard.cpp
     src/game/network/msg_event_handler.cpp
-    src/game/network/msg_xact_bank.cpp
-    src/game/network/msg_xact_cue.cpp
-    src/game/network/msg_xact_engine.cpp
-    src/game/network/msg_xact_engine_api.cpp
-    src/game/network/msg_xact_limits.cpp
-    src/game/network/msg_xact_prepare.cpp
-    src/game/network/msg_xact_selector.cpp
-    src/game/network/msg_xact_settings.cpp
-    src/game/network/msg_xact_sound.cpp
-    src/game/network/msg_xact_transition.cpp
-    src/game/network/msg_xact_wave.cpp
     src/game/network/net_io_bit_buffer.cpp
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
@@ -661,14 +651,12 @@ set(SOURCES
     src/physics/ph_archetype.cpp
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
-    src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_articulated_link.cpp
     src/physics/ph_articulated_response.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
     src/physics/ph_bound_composite_tests.cpp
     src/physics/ph_bound_load.cpp
-    src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_morph.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
@@ -706,6 +694,7 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_spatial_math.cpp
+    src/physics/ph_bound_misnamed.cpp
     src/physics/ph_verlet_cloth.cpp
     src/physics/ph_verlet_cloth_collision.cpp
     
@@ -804,8 +793,41 @@ else()
             APPEND_STRING PROPERTY COMPILE_FLAGS " -ffp-contract=off")
 endif()
 
+# Library code of the console, see docs/LIBRARY_CODE.md. What was decompiled of it is compiled like the rest, but only
+# the files that the game needs get into the program: most of them work with structures in the layout of the console, and
+# src/platform has a version of its own for the host. Hidden, so that the two do not count as duplicates.
+set(LIBRARY_SOURCES
+    src/game/misc/cal_library_misc.cpp
+    src/game/misc/cal_movie_device.cpp
+    src/game/misc/cal_movie_player.cpp
+    src/game/misc/cal_movie_step.cpp
+    src/game/misc/cal_movie_threads.cpp
+    src/game/misc/cal_object.cpp
+    src/game/network/msg_msg_sink.cpp
+    src/game/network/msg_xact_bank.cpp
+    src/game/network/msg_xact_cue.cpp
+    src/game/network/msg_xact_engine.cpp
+    src/game/network/msg_xact_engine_api.cpp
+    src/game/network/msg_xact_limits.cpp
+    src/game/network/msg_xact_prepare.cpp
+    src/game/network/msg_xact_selector.cpp
+    src/game/network/msg_xact_settings.cpp
+    src/game/network/msg_xact_sound.cpp
+    src/game/network/msg_xact_transition.cpp
+    src/game/network/msg_xact_wave.cpp
+    src/physics/ph_articulated_collider_state.cpp
+    src/rage/audio/xact_api.cpp
+    src/rage/audio/xaudio_api.cpp
+    src/xam/voice_chat.c
+)
+add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
+if(NOT MSVC)
+    target_compile_options(tt_library_code PRIVATE -fvisibility=hidden)
+endif()
+
 # Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
+target_link_libraries(${PROJECT_NAME} tt_library_code)
 
 # Link libraries
 target_link_libraries(${PROJECT_NAME}

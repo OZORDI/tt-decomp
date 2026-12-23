@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+#include "platform/host_address.h"
+
 extern "C" {
 extern "C" void rage_free(void* ptr);          // @ 0x820C00C0 — operator delete, null-safe
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 (was xe_EC88) — operator new
@@ -56,7 +58,7 @@ constexpr uint32_t VTABLE_DAT_BASE = 0x820276C4;
 constexpr uint32_t VTABLE_GAME_OBJECT = 0x8203A928;
 
 inline void* GuestPointer(uint32_t address) {
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(address));
+    return HostPointer(address);
 }
 
 /** Calls virtual slot 0 (the destructor) with the "also free" flag. */
