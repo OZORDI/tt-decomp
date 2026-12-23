@@ -28,7 +28,7 @@ extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
 extern void* g_pAmbientMgr;                 // @ 0x8260668C  AmbientManagerView
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
-extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8  here the player who won the point, despite the name
+extern int32_t g_lastPointWinner;    // @ 0x825C76B8  the player who won the last point
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
 extern bool pongPlayer_IsServing(const pongPlayer* player);                      // @ 0x8218C690  whether the player serves
@@ -500,11 +500,11 @@ void pongCSActionIf::Play() {
         }
 
         case gdCSActionIfData::kWinPoint:
-            PlayBranch(g_selectedCharacterIndex == m_pData->m_playerId);
+            PlayBranch(g_lastPointWinner == m_pData->m_playerId);
             break;
 
         case gdCSActionIfData::kLosePoint:
-            PlayBranch(g_selectedCharacterIndex != m_pData->m_playerId);
+            PlayBranch(g_lastPointWinner != m_pData->m_playerId);
             break;
 
         case gdCSActionIfData::kRandom:

@@ -248,6 +248,7 @@ set(SOURCES
     src/game/data/gd_game_data.cpp
     src/game/data/gd_unlock_conditions.cpp
     src/game/data/gd_char_data.cpp
+    src/game/data/gd_char_emotion.cpp
     src/game/data/gd_level_data.cpp
     src/game/data/gd_unlock_data.cpp
     src/game/data/gd_unlock_mgr.cpp
@@ -501,8 +502,8 @@ set(SOURCES
     src/game/match/match_score.cpp
     src/game/match/pong_context.cpp
     src/game/match/pong_dialog.cpp
-    src/game/match/pong_game.cpp
-    src/game/match/pong_game_messages.cpp
+    src/game/match/pong_game_context.cpp
+    src/game/match/pong_game_state.cpp
     src/game/match/pong_legals.cpp
     src/game/match/pong_overlays.cpp
     src/game/match/pong_ladder.cpp
@@ -514,7 +515,6 @@ set(SOURCES
     src/game/match/post_game_states.cpp
     src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
-    src/game/match/scene_iterator.cpp
     src/game/match/spectator_states.cpp
     src/game/match/swing_practice.cpp
     src/rage/rtti_class_strings.cpp
