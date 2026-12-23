@@ -201,8 +201,8 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
         const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
-        const float texelWidth = static_cast<float>(1.0 / effects.m_width);
-        const float texelHeight = static_cast<float>(1.0 / effects.m_height);
+        const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
+        const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
                                                               (texelHeight + 1.0f) * 0.5f}});
     }
