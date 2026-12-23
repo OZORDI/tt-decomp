@@ -20,7 +20,6 @@ extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not ch
 void PostGameMessagef(int messageId, int targets, const char* format, ...);          // @ 0x8225E480
 void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0
 /** A value of the level for a character, from a list of names; 0 if the name is missing or there is no crowd. */
-extern "C" int32_t gdLevelData_BCC0(const void* pLevel, const char* pName);          // @ 0x821DBCC0
 
 namespace {
 
@@ -117,7 +116,7 @@ void pongSpeechPlayer::SayShutUp() {
     constexpr int32_t kFirstPosition = 2;
     constexpr int32_t kLastPosition = 6;
 
-    if (!GetAudioLevel()->m_hasCrowd) {
+    if (!GetAudioLevel()->m_bHasCrowd) {
         return;
     }
     int32_t position = (m_lastBoredomPosition + 3) % kNumFans;
@@ -161,7 +160,7 @@ bool pongSpeechPlayer::CalloutForPlayer(int32_t player, FanCallout kind, int32_t
         return false;
     }
 
-    const char* const pName = GetAudioCharacter(player)->m_pAudio->m_pName;
+    const char* const pName = GetAudioCharacter(player)->m_pAudio->m_pAudioSuffix;
     const int32_t position = m_calloutPositions.Next();
     if (kind == kFanCalloutForScore) {
         kind = ownPoints < otherPoints ? kFanEncouragement : kFanAdmiration;
@@ -231,8 +230,7 @@ bool pongSpeechPlayer::CanHeckle(int32_t player) const {
     const int32_t lead = points0 >= points1 ? points0 - points1 : points1 - points0;
     const bool isBehind = player == 0 ? points0 < points1 : points1 < points0;
 
-    const auto* const pCharacter = GetAudioCharacter(player);
-    const int32_t support = gdLevelData_BCC0(GetAudioLevel(), pCharacter->m_pUnk2C->m_pName);
+    const int32_t support = GetRegionalBias(*GetAudioLevel(), player);
     const float probability =
         LimitToUnit(tuning.m_heckleProbability - static_cast<float>(support) * 0.2f * tuning.m_heckleSupportFactor);
     const bool isChosen = NextRandomFraction() <= probability;
@@ -264,8 +262,8 @@ void pongSpeechPlayer::Heckle(int32_t position, int32_t cue) {
  * One callout at a time, and none while the announcer speaks or in unlockable levels.
  */
 bool pongSpeechPlayer::Callout(int32_t position, const char* pSound) {
-    const pongAudioLevelView* const pLevel = GetAudioLevel();
-    if (m_pCalloutControl || GetManager()->m_pAnnouncer->IsBusy() || pLevel->m_isUnlockable) {
+    const gdLevelData* const pLevel = GetAudioLevel();
+    if (m_pCalloutControl || GetManager()->m_pAnnouncer->IsBusy() || pLevel->m_bIsUnlockable) {
         return false;
     }
 
@@ -305,8 +303,8 @@ void pongSpeechPlayer::DoSwingSpeech(int32_t player, const char* pCue) {
         return;
     }
 
-    const pongAudioLevelView* const pLevel = GetAudioLevel();
-    pControl->SetDistances(pLevel->m_speechMinimumDistance, pLevel->m_speechMaximumDistance);
+    const gdLevelData* const pLevel = GetAudioLevel();
+    pControl->SetDistances(pLevel->m_speechInnerRadius, pLevel->m_speechOuterRadius);
     pControl->SetPosition(GetAudioPlayer(player)->m_mouth);
     char aSound[0x40];
     snprintf(aSound, sizeof(aSound), "%s:%s", GetManager()->GetVoiceBankName(player), pCue);

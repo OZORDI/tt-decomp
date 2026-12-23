@@ -177,32 +177,3 @@ namespace rage {
  * @return Transition request object, or error string if blocked
  */
 void* PostStateTransitionRequest(rage::hsmContext* hsmContext, int stateIndex);
-
-/**
- * InitializePageGroup @ 0x8231F4C0
- * Original symbol: game_F4C0
- *
- * Initializes a UI page group object for the frontend menu system.
- *
- * A page group is a container for multiple UI pages (screens) that can be
- * shown/hidden together. This function constructs the page group with:
- * - Dual vtable pointers (multiple inheritance)
- * - Two embedded rage::xmlTree objects for UI hierarchy
- * - Zero-initialized state fields
- * - Allocated sub-object for page management (32 bytes, 16-byte aligned)
- *
- * Structure layout:
- *   +0x00: Primary vtable pointer
- *   +0x04: Secondary vtable pointer (MI base)
- *   +0x60: Embedded xmlTree object 1
- *   +0x70: Embedded xmlTree object 2
- *   +0x40: Allocated page manager sub-object
- *   +0x80+: State fields (counters, flags, timers)
- *
- * Called by:
- * - pongCreditsContext::RegisterWithCreditsRoll
- * - Other frontend context initialization
- *
- * @param pageGroup Pointer to uninitialized page group memory (220 bytes)
- */
-void InitializePageGroup(void* pageGroup);

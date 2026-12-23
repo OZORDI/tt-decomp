@@ -7,6 +7,11 @@
 
 #include <utility>
 
+/** randomOrder::randomOrder @ 0x821B2998 | size: 0x5C (was game_2998) */
+randomOrder::randomOrder(int32_t count, bool isOneBased) : m_isShuffledAgain(0), m_isOneBased(isOneBased) {
+    Init(count, isOneBased, false);
+}
+
 /** randomOrder::Init @ 0x821B2A58 | size: 0xD0 */
 void randomOrder::Init(int32_t count, bool isOneBased, bool isShuffledAgain) {
     m_count = count;

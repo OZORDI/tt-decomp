@@ -205,7 +205,7 @@ void pongControlGroup::RequestFocusFades() {
 
 /** pongControlGroup::UpdateFades @ 0x821B7038 | size: 0x448 — onlyContinue: nothing new is requested. */
 void pongControlGroup::UpdateFades(bool onlyContinue) {
-    g_audIsLevelUnlockable = GetAudioLevel()->m_isUnlockable;
+    g_audIsLevelUnlockable = GetAudioLevel()->m_bIsUnlockable;
 
     if (!onlyContinue && !IsMixFixed()) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
@@ -223,7 +223,7 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
         if (m_id == kPongGroupAmbience && g_audUnk82606486 && !g_audIsLevelUnlockable) {
             m_masterFade.Request(tuning.m_unk16C, tuning.m_unk170, tuning.m_unk174);
         }
-        if (m_id == kPongGroupFootwork && !static_cast<const pongAudioIntensityView*>(g_pIntensityMgr)->m_unk9D) {
+        if (m_id == kPongGroupFootwork && !GetIntensityMgr().m_isPointRunning) {
             m_masterFade.Request(tuning.m_unk190, tuning.m_unk188, 4.0f);
         }
         m_masterFade.Return();
@@ -248,7 +248,7 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
 
 /** pongControlGroup::UpdateAll @ 0x821B7480 | size: 0xF8 */
 void pongControlGroup::UpdateAll(bool onlyContinue) {
-    s_focus = LimitToUnit(static_cast<const pongAudioIntensityView*>(g_pIntensityMgr)->m_focus);
+    s_focus = LimitToUnit(GetIntensityMgr().m_deepFocus);
     if (s_focus > 0.0f) {
         s_isFocusActive = true;
     }
