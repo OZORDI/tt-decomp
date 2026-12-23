@@ -401,7 +401,7 @@ void fxBallTrail::OnAdded() {
         m_isShown[frame] = false;
         return;
     }
-    const auto prediction = [] { return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14); };
+    const auto prediction = [] { return g_pBallPredictManager->GetCorrectedPath(); };
     if (!prediction()->GetNextVelocity(&velocity, &angularVelocity)) {
         m_isShown[frame] = false;
         return;

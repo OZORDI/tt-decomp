@@ -27,7 +27,7 @@ float FloorDistance(const vec3& a, const vec3& b) {
 }
 
 gdBallPredictData* BallPath() {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 
 float MatchTime() {

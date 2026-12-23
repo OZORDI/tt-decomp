@@ -57,7 +57,7 @@ float BallRadius() {
 
 /** Path 0 or 1 of the prediction manager. */
 gdBallPredictData* Path(int32_t queue) {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x10 + 4 * queue);
+    return g_pBallPredictManager->m_pPaths[queue];
 }
 
 float Dot(const vec3& a, const vec3& b) {
@@ -117,9 +117,7 @@ gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
     m_queue.m_sample.CopyFrom(other.m_queue.m_sample);
     m_unk2600   = other.m_unk2600;
     m_fudgeTime = other.m_fudgeTime;
-    rage::BitSet_Assign(reinterpret_cast<rage::BitSetLayout*>(&m_pFlags),
-                        reinterpret_cast<const rage::BitSetLayout*>(&other.m_pFlags));
-    m_outcomeTime = other.m_outcomeTime;
+    m_outcome   = other.m_outcome;
     reinterpret_cast<pongBallHitData*>(m_hit)->CopyFrom(*reinterpret_cast<const pongBallHitData*>(other.m_hit));
     for (int i = 0; i < kMaxBounces; ++i)
         m_bounces[i] = other.m_bounces[i];
@@ -129,19 +127,20 @@ gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
     return this;
 }
 
-/** gdBallPredictData::Construct @ 0x821D75B0 | size: 0xB8 (was pongNetMessageHolder_75B0) */
-gdBallPredictData* gdBallPredictData::Construct() {
+/** gdBallPredictData::gdBallPredictData @ 0x821D75B0 | size: 0xB8 (was pongNetMessageHolder_75B0) */
+gdBallPredictData::gdBallPredictData() {
     m_initialAngularVelocity.x = m_initialAngularVelocity.y = m_initialAngularVelocity.z = 0.0f;
     m_initialVelocity.x = m_initialVelocity.y = m_initialVelocity.z = 0.0f;
-    m_queue.Construct();
     m_fudgeTime = -1.0f;
     m_unk2600 = 0;
-    new (&m_pFlags) pongnet_misc::TimedBitSet();
     reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
     m_onSampleExpired = netCallback();
-    return this;
+}
+
+gdBallPredictData::~gdBallPredictData() {
+    rage::ReleaseSingleton(m_hit);
 }
 
 /** gdBallPredictData::Reset @ 0x821D7750 | size: 0xF0 (was game_7750). `caller` is only logged. */
@@ -150,9 +149,7 @@ void gdBallPredictData::Reset(const char* caller) {
     m_queue.m_ring.m_count = 0;
     m_queue.m_ring.m_readIndex = 0;
     m_queue.m_ring.m_writeIndex = 0;
-    for (int i = 0; i < m_flagWordCount; ++i)
-        GuestPtr<uint32_t>(m_pFlags)[i] = 0;
-    m_outcomeTime = -1.0f;
+    m_outcome.Clear();
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
     m_initialAngularVelocity = {};
@@ -645,7 +642,7 @@ void BallFudge_Copy(int32_t from, int32_t to) {
 
 /** netPlayerHitRecord::MergeHit @ 0x82282A50 | size: 0x200 (was gdBallPredictData_2A50_g) */
 bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
-    auto* const state = static_cast<pongLerpCorrection*>(g_pBallPredictManager);
+    gdBallPredictManager* const state = g_pBallPredictManager;
     // The hit that the corrected path was made from.
     const auto& known = *reinterpret_cast<const netBallHitData*>(Path(1)->m_hit + 0x10);
     if (known.UpdateCount() == hit.UpdateCount() || netBallHitData_IsEqual(&hit, &known)) {
@@ -671,7 +668,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
     g_pReplayMgr->PurgeReplaySampleBallAfterTime(hitTime);
 
     // The path that was shown so far is what the new one is faded in from.
-    std::swap(state->m_pTarget, state->m_pCorrected);
+    std::swap(state->m_pPaths[0], state->m_pPaths[1]);
     auto& ring = Path(0)->m_queue.m_ring;
     if (ring.m_count > 1) {
         state->m_duration  = mergeTime;
@@ -742,71 +739,38 @@ void pcrSwingSolver::FudgeBall() {
 
 // ── gdBallPredictManager ────────────────────────────────────────────────────
 
-static uint32_t CreatePath() {
-    return AddressOf(static_cast<gdBallPredictData*>(::operator new(sizeof(gdBallPredictData)))->Construct());
-}
-
 /** gdBallPredictManager::gdBallPredictManager @ 0x821D30A8 | size: 0x11C (was pongNetMessageHolder_30A8_h) */
-pongLerpCorrection* BallPath_Construct(pongLerpCorrection* state) {
-    FieldAt<uint32_t>(state, 0) = 0x8203DF30;
-    state->m_duration = state->m_rate = state->m_startTime = 0.0f;
-    state->m_serverSideBounces = 0;
-    state->m_sampleTime = 0.0f;
-    state->m_otherSideBounces = 0;
-    for (int i = 0; i < 2; ++i) {
-        (&state->m_pTarget)[i] = CreatePath();
-        (&state->m_pTargetCopies[0])[i * 2] = CreatePath();
-        (&state->m_pTargetCopies[0])[i * 2 + 1] = CreatePath();
+gdBallPredictManager::gdBallPredictManager() {
+    for (int i = 0; i < kPathCount; ++i) {
+        m_pPaths[i] = new gdBallPredictData;
+        m_pFrameCopies[i][0] = new gdBallPredictData;
+        m_pFrameCopies[i][1] = new gdBallPredictData;
     }
-    return state;
 }
 
-static void DeletePath(uint32_t address) {
-    if (address == 0)
-        return;
-    gdBallPredictData* const path = GuestPtr<gdBallPredictData>(address);
-    rage::ReleaseSingleton(path->m_hit);
-    if (path->m_pFlags != 0)
-        delete[] GuestPtr<uint32_t>(path->m_pFlags);
-    path->m_pFlags = 0;
-    rage_free(path);
-}
-
-/** gdBallPredictManager::~gdBallPredictManager @ 0x821D3218 | size: 0x174 (was atSingleton_3218_g) */
-void BallPath_Destruct(pongLerpCorrection* state) {
-    FieldAt<uint32_t>(state, 0) = 0x8203DF30;
-    for (int i = 0; i < 2; ++i) {
-        DeletePath((&state->m_pTarget)[i]);
-        DeletePath((&state->m_pTargetCopies[0])[i * 2]);
-        DeletePath((&state->m_pTargetCopies[0])[i * 2 + 1]);
+/** gdBallPredictManager::~gdBallPredictManager @ 0x821D31C8 | size: 0x50 (body 0x821D3218, size 0x174) (was atSingleton_3218_g) */
+gdBallPredictManager::~gdBallPredictManager() {
+    for (int i = 0; i < kPathCount; ++i) {
+        delete m_pPaths[i];
+        delete m_pFrameCopies[i][0];
+        delete m_pFrameCopies[i][1];
     }
-    FieldAt<uint32_t>(state, 0) = 0x820276C4;
-}
-
-/** The deleting destructor. @ 0x821D31C8 | size: 0x50 (was gdBallPredictManager_vfn_0) */
-pongLerpCorrection* BallPath_DeletingDestructor(pongLerpCorrection* state, int32_t flags) {
-    BallPath_Destruct(state);
-    if (flags & 1)
-        rage_free(state);
-    return state;
 }
 
 /** BallPath_GetNext @ 0x821D36F8 | size: 0x168 (was pongLerpQueue_36F8_g) */
-void BallPath_GetNext(pongLerpCorrection* state, pongLerpEntry* outSample) {
+void BallPath_GetNext(gdBallPredictManager* state, pongLerpEntry* outSample) {
     const bool isFading = pongLerpQueue_CheckTimeWindow(state);
-    const pongLerpEntry& corrected = GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.m_ring.At(1);
+    const pongLerpEntry& corrected = state->GetCorrectedPath()->m_queue.m_ring.At(1);
     if (!isFading) {
         outSample->CopyFrom(corrected);
         return;
     }
-    const pongLerpEntry& target = GuestPtr<gdBallPredictData>(state->m_pTarget)->m_queue.m_ring.At(1);
+    const pongLerpEntry& target = state->GetTargetPath()->m_queue.m_ring.At(1);
     outSample->Blend((corrected.m_time - state->m_startTime) * state->m_rate, target, corrected);
 }
 
 /** BallPath_CopyForFrame @ 0x821D3E10 | size: 0x64 (was rage_3E10) */
-void BallPath_CopyForFrame(pongLerpCorrection* state) {
-    GuestPtr<gdBallPredictData>(state->m_pCorrectedCopies[g_phFrameIndex])
-        ->CopyFrom(*GuestPtr<gdBallPredictData>(state->m_pCorrected));
-    GuestPtr<gdBallPredictData>(state->m_pTargetCopies[g_phFrameIndex])
-        ->CopyFrom(*GuestPtr<gdBallPredictData>(state->m_pTarget));
+void BallPath_CopyForFrame(gdBallPredictManager* state) {
+    state->m_pFrameCopies[gdBallPredictManager::kCorrectedPath][g_phFrameIndex]->CopyFrom(*state->GetCorrectedPath());
+    state->m_pFrameCopies[gdBallPredictManager::kTargetPath][g_phFrameIndex]->CopyFrom(*state->GetTargetPath());
 }

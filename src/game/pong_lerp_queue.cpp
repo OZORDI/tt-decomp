@@ -216,15 +216,14 @@ bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t*
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
-/** pongLerpQueue::Construct @ 0x821D7668 | size: 0xE8 (was pongNetMessageHolder_7668_2hr) */
-pongLerpQueue* pongLerpQueue::Construct() {
+/** pongLerpQueue::pongLerpQueue @ 0x821D7668 | size: 0xE8 (was pongNetMessageHolder_7668_2hr) */
+pongLerpQueue::pongLerpQueue() {
     for (pongLerpEntry& entry : m_ring.m_entries)
         entry.Clear();
     m_ring.m_count = 0;
     m_ring.m_readIndex = 0;
     m_ring.m_writeIndex = 0;
     m_sample.Clear();
-    return this;
 }
 
 /** pongLerpQueue::SampleTo @ 0x821D95A8 | size: 0xF8 (was pongLerpQueue_95A8) */
@@ -277,8 +276,8 @@ void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
  *
  * Whether the second oldest snapshot to correct is still within the duration.
  */
-bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
-    auto& ring = GuestPtr<gdBallPredictData>(correction->m_pCorrected)->m_queue.m_ring;
+bool pongLerpQueue_CheckTimeWindow(const gdBallPredictManager* correction) {
+    auto& ring = correction->GetCorrectedPath()->m_queue.m_ring;
     if (ring.m_count <= 1)
         return false;
     return ring.At(1).m_time - correction->m_startTime < correction->m_duration;
@@ -293,13 +292,12 @@ bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
  * time matches; otherwise the target queue is sampled. Afterwards the
  * correction is cleared.
  */
-void pongLerpQueue_BlendToTarget(void* object) {
-    pongLerpCorrection* correction = static_cast<pongLerpCorrection*>(object);
+void pongLerpQueue_BlendToTarget(gdBallPredictManager* correction) {
     if (!pongLerpQueue_CheckTimeWindow(correction))
         return;
 
-    auto& corrected = GuestPtr<gdBallPredictData>(correction->m_pCorrected)->m_queue;
-    auto& target    = GuestPtr<gdBallPredictData>(correction->m_pTarget)->m_queue;
+    auto& corrected = correction->GetCorrectedPath()->m_queue;
+    auto& target    = correction->GetTargetPath()->m_queue;
 
     const int32_t count = corrected.m_ring.m_count;
     for (int32_t i = 1; i < count; ++i) {

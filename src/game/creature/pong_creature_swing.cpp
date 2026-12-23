@@ -8,6 +8,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/pong_lerp_queue.hpp"
 
 using namespace pongGuest;
 

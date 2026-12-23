@@ -11,6 +11,7 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_net_tuning.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "game/screen_capture.hpp"
 #include "graphics/fx_light_shaft.hpp"
 #include "pong_overlays.hpp"

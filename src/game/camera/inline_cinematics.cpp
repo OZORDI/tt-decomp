@@ -16,12 +16,12 @@
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "../screen_capture.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
 
-extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -132,7 +132,7 @@ bool IsBackhand(int32_t hitZone) {
 }
 
 gdBallPredictData* GetBallPath() {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 
 cmVec4 ToVector(const vec3& v) {
@@ -490,7 +490,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         return false;
     }
     gdBallPredictData* const pPath = GetBallPath();
-    const uint32_t flags = *ReadGuestPtr<uint32_t>(pPath, 0x2608);
+    const uint32_t flags = pPath->Outcome();
     if (!(flags & kIsComplete)) {
         return false;
     }

@@ -9,6 +9,7 @@
  */
 
 #include "physics/ph_world.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "pong_ball_internal.hpp"
 #include "game/pong_shell.hpp"
 #include "game/match/match_timing.hpp"
@@ -604,11 +605,11 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE)
         rage::phSimulator_Current()->Deactivate(levelIndex);
     if (isHit) {
-        FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;
-        FieldAt<float>(g_pBallPredictManager, 0x08) = 0.0f;
-        FieldAt<float>(g_pBallPredictManager, 0x0C) = 0.0f;
-        FieldAt<int32_t>(g_pBallPredictManager, 0x30) = 0;
-        FieldAt<int32_t>(g_pBallPredictManager, 0x2C) = 0;
+        g_pBallPredictManager->m_duration  = 0.0f;
+        g_pBallPredictManager->m_rate      = 0.0f;
+        g_pBallPredictManager->m_startTime = 0.0f;
+        g_pBallPredictManager->m_otherSideBounces  = 0;
+        g_pBallPredictManager->m_serverSideBounces = 0;
     }
     ballPredict_ProcessHit(&m_hit, &velocity, &spin, time, true, keepsQueue);
     Ball()->Archetype()->SetGravityFactor(1.0f);

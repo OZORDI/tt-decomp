@@ -82,8 +82,7 @@ FXLConstant ToConstant(const phVec4& v) {
 
 /** The next sample of the predicted path, or null if there is no path. */
 const pongLerpEntry* GetPredictedSample() {
-    const auto& manager = *static_cast<const pongLerpCorrection*>(g_pBallPredictManager);
-    const auto& path = phGuestPtr<const gdBallPredictData>(manager.m_pCorrected)->m_queue.m_ring;
+    const auto& path = g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
     return path.m_count > 0 ? &path.At(1) : nullptr;
 }
 

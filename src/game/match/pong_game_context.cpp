@@ -44,7 +44,6 @@
 #include "ui/hud_training.hpp"
 
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
-extern void* g_pBallPredictManager;         // @ 0x8271A2F8
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
@@ -110,7 +109,7 @@ gdReplayMgr* GetReplay() {
 
 /** The number of samples of the ball's path from now on. */
 int32_t GetPredictionCount() {
-    return phGuestPtr<gdBallPredictData>(static_cast<pongLerpCorrection*>(g_pBallPredictManager)->m_pCorrected)->m_queue.m_ring.m_count;
+    return g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count;
 }
 
 /** Keeps the place of the ball for the replay. Expanded inline in the original. */

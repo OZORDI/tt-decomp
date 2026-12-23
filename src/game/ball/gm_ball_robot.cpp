@@ -11,6 +11,7 @@
 #include "game/match/match_timing.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "pong_ball_internal.hpp"
 #include "pong_ball_audio.hpp"
@@ -151,7 +152,7 @@ void gmBallRobot::Update() {
         UpdateAnimation();
     }
     // The path of the ball has no points yet, see BallPath_UpdateBall.
-    if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) != 0) {
+    if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count != 0) {
         return;
     }
     if (m_isActive) {

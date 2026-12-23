@@ -41,7 +41,6 @@ extern gdBallFudgeMgr* g_ballTuning;                // @ 0x8271A300
 extern gdMotionRangeMgr* g_pMotionRangeMgr;         // @ 0x8271A30C
 extern pongTableDims* g_pGlobalClock;               // @ 0x8271A304
 extern pongBallInstance** g_gameBallStatePtr;       // @ 0x8271A2F4  points to a pointer to the ball
-extern pongLerpCorrection* g_pBallPredictManager;   // @ 0x8271A2F8
 extern ActiveCamera* g_pMatchConfig;                // @ 0x8271A32C
 extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
 extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
@@ -101,7 +100,7 @@ void gdGameData::CreateManagers() {
     g_pMotionRangeMgr = new gdMotionRangeMgr;
     CreateTableDims();
     g_gameBallStatePtr = new pongBallInstance*(nullptr);
-    g_pBallPredictManager = BallPath_Construct(new pongLerpCorrection);
+    g_pBallPredictManager = new gdBallPredictManager;
     g_pCharDataMgr = new gdCharDataMgr;
     g_pLevelDataManager = new gdLevelDataManager;
     g_pPropDataMgr = new gdPropDataMgr;
@@ -207,10 +206,7 @@ void gdGameData::DeleteManagers() {
     Delete(g_pPropDataMgr);
     Delete(g_pLevelDataManager);
     Delete(g_pCharDataMgr);
-    if (g_pBallPredictManager != nullptr) {
-        BallPath_DeletingDestructor(g_pBallPredictManager, 1);
-    }
-    g_pBallPredictManager = nullptr;
+    Delete(g_pBallPredictManager);
     Delete(g_gameBallStatePtr);
     Delete(g_pGlobalClock);
     Delete(g_pMotionRangeMgr);

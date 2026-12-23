@@ -14,6 +14,7 @@
 #include "../match/match_timing.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/sys_param.hpp"
@@ -22,7 +23,6 @@
 
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  the gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void*    g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 
@@ -220,10 +220,10 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgGame::kReturnOutA:
         case msgGame::kReturnOutB:
-            if (ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring.m_count > 1) {
+            if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 1) {
                 pongLerpEntry sample;
                 sample.Clear();
-                BallPath_GetNext(static_cast<pongLerpCorrection*>(g_pBallPredictManager), &sample);
+                BallPath_GetNext(g_pBallPredictManager, &sample);
                 AddEvent()->SetReturnOut(sample.m_position.z < 0.0f, sample.m_position.x < 0.0f);
             }
             break;
@@ -256,7 +256,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgBall::kCollideNet: {
             // The original looks at a copy of all flags.
-            const uint32_t outcome = *ReadGuestPtr<uint32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x2608);
+            const uint32_t outcome = g_pBallPredictManager->GetCorrectedPath()->Outcome();
             const bool isOver =
                 (outcome & gdBallPredictData::kOutcomeKnown) && !(outcome & gdBallPredictData::kOutcomeNet);
             AddEvent()->SetNetCollide(m_lastHitter, isOver);

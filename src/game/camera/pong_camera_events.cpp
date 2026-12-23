@@ -14,7 +14,6 @@
 #include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/sys_param.hpp"
 
-extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
@@ -186,7 +185,7 @@ void pongCameraMgr::StartSideShift(const pongMessage* pMessage) {
     if (isHit != 1 || g_gameLogicType == 1) {
         return;
     }
-    gdBallPredictData* const pPath = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    gdBallPredictData* const pPath = g_pBallPredictManager->GetCorrectedPath();
     float position[2] = {0.0f, 0.0f};
     if (pPath->m_queue.m_ring.m_count > 0) {
         const pongLerpEntry& sample = pPath->m_queue.m_ring.At(0);

@@ -16,8 +16,11 @@ public:
     BitSet() = default;
     explicit BitSet(int bitCount) { Resize(bitCount); }
     BitSet(const BitSet&) = delete;
-    ~BitSet() { delete[] m_pWords; }
-    BitSet& operator=(const BitSet&) = delete;
+    ~BitSet() {
+        delete[] m_pWords;
+        m_pWords = nullptr;
+    }
+    BitSet& operator=(const BitSet& other);    // @ 0x82126A30
 
     /** All bits are cleared. @ 0x821268E0 */
     void Resize(int bitCount);

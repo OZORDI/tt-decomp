@@ -17,6 +17,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "graphics/grc_font.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
@@ -72,10 +73,10 @@ constexpr int   kMaxSamples = 10;
 
 /** The predicted path of the ball. */
 gdBallPredictData* BallPath() {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 uint32_t BallFlags() {
-    return *GuestPtr<uint32_t>(BallPath()->m_pFlags);
+    return BallPath()->Outcome();
 }
 /** Whether both of these flags of the ball are set. @ 0x820D9C18 | size: 0x58 (was atSingleton_9C18_2hr) */
 bool HasBallFlags1And4() {
@@ -382,7 +383,7 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
         if (end < 0)
             end = sampleCount;
 
-        if (*GuestPtr<uint32_t>(ball->m_pFlags) & (0x4 | 0x10)) {
+        if (ball->Outcome() & (gdBallPredictData::kOutcomeTwoBounces | gdBallPredictData::kOutcomeShort)) {
             for (int32_t i = first; i < end; ++i) {
                 if (ball->m_queue.m_ring.At(i).m_velocity.y <= 0.0f) {
                     m_first = i;

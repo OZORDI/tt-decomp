@@ -265,7 +265,7 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
     if (isServe)
         return;
 
-    const auto& path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring;
+    const auto& path = g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
     if (path.m_count <= 1 || !(path.At(1).m_velocity.y > 0.0f))
         return;
     int32_t apex = 1;
