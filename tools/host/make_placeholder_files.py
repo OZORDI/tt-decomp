@@ -62,6 +62,22 @@ TEXTS = {
 ''',
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
+    # One character with the values that the code gives it when the file says nothing. It has no model.
+    "characters/characters.xml": """<root>
+  <gdPlyrLimits />
+  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
+    <gdCrData%s PaddleAssetName="placeholder" FEIdleAnim="placeholder" FEReadyAnim="placeholder" CVIdleAnim="placeholder" />
+    <gdPlyrAttr />
+    <powerZoneAttr>
+%s    </powerZoneAttr>
+    <gdAudData />
+    <gdCharEmoFactors />
+    <gdCharSweatFactors />
+    <gdCharIntensityFactors />
+  </gdCharData>
+</root>
+""" % ("".join(' ModelNameLod%d%s="placeholder"' % (lod, "Var%d" % (i + 1)) for lod in range(2) for i in range(5)),
+       "      <powerZoneData />\n" * 4),
     # One empty group of each type, see kGroupTypeNames
     "tune/unlockables/unlockables.xml": "<root>\n" + "".join('  <UnlockGroup Type="%s" />\n' % name for name in
         ['GROUP_CHARACTERS', 'GROUP_LEVELS', 'GROUP_OUTFITS', 'GROUP_VIEWER', 'GROUP_GAME_MODES', 'GROUP_TRAINING_DRILLS', 'GROUP_ACHIEVEMENTS']) + "</root>\n",
@@ -74,7 +90,6 @@ EMPTY = [
     "tune/stats/stats.xml",
     "tune/camera/clips.xml",
     "tune/camera/shots.xml",
-    "characters/characters.xml",
     "anim/motionrange.xml",
     "anim/ballfudge.xml",
     "tune/input/vibration.xml",

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_motion_blur.hpp"
 
 #include <cstddef>
@@ -245,8 +246,7 @@ void pongMotionBlur::Begin() {
     pongDrawBucket_SetDefaultStates(0);
     grcSetState(grcsColorWrite, 0);
     for (int i = 0; i < 2; ++i) {
-        const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * i);
-        void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+        void* const pPlayer = plrPlayerMgr::GetPlayer(i);
         if (pPlayer != nullptr) {
             void* const pCreature = Field<void*>(pPlayer, 0x1C4);
             if (Field<bool>(pCreature, 0xD4)) {

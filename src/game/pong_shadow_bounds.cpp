@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
@@ -70,8 +71,7 @@ static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
 }
 
 static bool HasPlayer(const pongShadowMap& map, int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
+    return plrPlayerMgr::GetPlayer(player) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
 }
 
 // ── Boxes ────────────────────────────────────────────────────────────────────────────────────────
@@ -434,8 +434,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range;
     bool isEmpty = true;
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    if (void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot)) {
+    if (void* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
         const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
         const int32_t* const bones = g_shadowBones[player];

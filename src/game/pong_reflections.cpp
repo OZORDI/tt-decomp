@@ -7,6 +7,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
@@ -52,8 +53,7 @@ template <class T> static T& Field(void* pObject, size_t offset) {
 }
 
 static void* GetPlayer(int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+    return plrPlayerMgr::GetPlayer(player);
 }
 
 static bool IsBehind(const FXLConstant& plane, const rage::cmVec4& point) {
