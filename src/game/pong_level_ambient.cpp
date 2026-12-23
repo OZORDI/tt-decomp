@@ -3,10 +3,14 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_effect.hpp"
 #include "pong_level_view.hpp"
 
-FXLHANDLE g_ambientSideVars[pongAmbientCube::kSideCount];    // @ 0x82606380
+static constexpr int kSideCount = 6;    // of the cube of ambient light: +x, -x, +y, -y, +z, -z
+
+FXLHANDLE g_ambientSideVars[kSideCount];    // @ 0x82606380
 FXLHANDLE g_ambientFalloffVar;                               // @ 0x82606398
 
 namespace {
@@ -14,10 +18,10 @@ namespace {
 constexpr int32_t kLoopStateWithoutLevel = 8;    // of g_pShell
 
 void LookupVars() {
-    static const char* const kSideNames[pongAmbientCube::kSideCount] = {
+    static const char* const kSideNames[kSideCount] = {
         "ambXPos", "ambXNeg", "ambYPos", "ambYNeg", "ambZPos", "ambZNeg",
     };
-    for (int side = 0; side < pongAmbientCube::kSideCount; ++side) {
+    for (int side = 0; side < kSideCount; ++side) {
         g_ambientSideVars[side] = grcEffect::LookupGlobalVar(kSideNames[side], true);
     }
     g_ambientFalloffVar = grcEffect::LookupGlobalVar("ambYFalloff", true);
@@ -25,10 +29,19 @@ void LookupVars() {
 
 }  // namespace
 
+bool pongShowsFrontEndLevel() {
+    return static_cast<const pongShell*>(g_pShell)->m_bClearColor;
+}
+
+int32_t pongGetCurrentLevelIndex() {
+    return pongShowsFrontEndLevel() ? g_pLevelDataManager->m_frontEndLevel
+                                    : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+}
+
 /** pongLevel_SetAmbientCube @ 0x820FFF78 | size: 0x6C4 (was game_FF78) */
 void pongLevel_SetAmbientCube(int group) {
-    const pongLevelView* level = nullptr;
-    if (*reinterpret_cast<const int32_t*>(static_cast<const uint8_t*>(g_pShell) + 0xC) != kLoopStateWithoutLevel) {
+    const gdLevelData* level = nullptr;
+    if (static_cast<const pongShell*>(g_pShell)->m_currentState != kLoopStateWithoutLevel) {
         level = pongGetCurrentLevel();
     }
     if (g_ambientSideVars[0] == 0) {
@@ -38,12 +51,17 @@ void pongLevel_SetAmbientCube(int group) {
         return;
     }
 
-    for (int side = 0; side < pongAmbientCube::kSideCount; ++side) {
+    const gdLevelData::LightSettings& settings = level->m_lightSettings[group];
+    const FXLConstant* const colors[kSideCount] = {
+        &settings.m_ambientPosX, &settings.m_ambientNegX, &settings.m_ambientPosY,
+        &settings.m_ambientNegY, &settings.m_ambientPosZ, &settings.m_ambientNegZ,
+    };
+    for (int side = 0; side < kSideCount; ++side) {
         if (g_ambientSideVars[side] == 0) {
             continue;
         }
-        const float scale = level->m_unk1660[group] * level->m_ambientScale + 1.0f;
-        FXLConstant color = level->m_ambient[group].m_colors[side];
+        const float scale = level->m_onFireAmounts[group] * level->m_onFireAmbIncrease + 1.0f;
+        FXLConstant color = *colors[side];
         color.f[0] *= scale;
         color.f[1] *= scale;
         color.f[2] *= scale;

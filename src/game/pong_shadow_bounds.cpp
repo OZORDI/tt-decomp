@@ -5,6 +5,7 @@
 #include <cfloat>
 #include <cmath>
 
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
@@ -383,8 +384,8 @@ void pongShadowMap::UpdateSceneBounds(int set) {
     m_sceneBounds.m_center = cmVec4();
     m_sceneBounds.m_size = cmVec4();
     if (set == 0) {
-        const bool showsOwnLevel = Field<bool>(g_pShell, 0x240);
-        if (!showsOwnLevel && Field<void*>(g_pLevelMgr, 0x44) != nullptr) {
+        const bool showsOwnLevel = pongShowsFrontEndLevel();
+        if (!showsOwnLevel && static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable != nullptr) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;

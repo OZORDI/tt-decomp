@@ -9,6 +9,7 @@
 #include <initializer_list>
 
 #include "game/creature/pong_creature.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -383,7 +384,7 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    void* const pNet = Field<bool>(g_pShell, 0x240) ? nullptr : Field<void*>(g_pLevelMgr, 0x44);
+    void* const pNet = pongShowsFrontEndLevel() ? nullptr : static_cast<lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
     CallSlot<41>(pNet);
     g_grmForcedVariant = -1;
 }
@@ -394,8 +395,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 0);
     } else {
-        const auto& level = *static_cast<const pongLevelView*>(
-            xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level));
+        const gdLevelData& level = *g_pLevelDataManager->GetLevel(g_pGameData->m_level);
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
