@@ -119,9 +119,13 @@ set(SOURCES
     src/rage/data/vertex_declarator_cache.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
+    src/rage/data/asset_loading.cpp
     src/rage/data/at_array.cpp
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
+    src/rage/memory.cpp
+    src/rage/memory/dat_containers.cpp
+    src/rage/memory/unidentified_routines.cpp
     src/rage/memory/rage_memory.cpp
     src/rage/memory/resource_memory.cpp
     src/rage/memory/aligned_alloc.cpp
@@ -161,7 +165,6 @@ set(SOURCES
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp
     src/rage/network/snSessionHelpers.cpp
-    src/rage/core/subsystem_init.c
     src/rage/swf.cpp
     src/rage/core/timer.cpp
     src/rage/core/rage_core_utils.cpp

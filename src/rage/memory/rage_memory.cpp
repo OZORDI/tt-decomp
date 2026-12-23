@@ -296,53 +296,6 @@ void atSingleton_8620(void* data) {
 }
 
 /**
- * atSingleton_5F48_2h @ 0x82125F48 | size: 0x74 (116 bytes)
- *
- * Finds the last (rightmost) node in a binary tree by following the right
- * child pointer chain. If the initial right child is null, walks up the
- * parent chain to find the nearest ancestor where we came from the left.
- *
- * @param unused  Unused first parameter
- * @param node    Starting tree node with parent at +52, right child at +56, left child at +60
- * @return        Pointer to the found node, or nullptr if tree is empty
- */
-void* atSingleton_5F48_2h(void* unused, void* node) {
-    (void)unused;
-    uint8_t* current = (uint8_t*)node;
-
-    // Check right child first (offset +60)
-    void* rightChild = *(void**)((char*)current + 60);
-    if (rightChild != nullptr) {
-        // Follow right child's left-child chain to find in-order successor
-        uint8_t* cursor = (uint8_t*)rightChild;
-        void* next = *(void**)(cursor + 56);
-        while (next != nullptr) {
-            cursor = (uint8_t*)next;
-            next = *(void**)(cursor + 56);
-        }
-        return cursor;
-    }
-
-    // No right child - walk up parent chain
-    while (true) {
-        void* parent = *(void**)((char*)current + 52);
-        if (parent == nullptr) {
-            break;
-        }
-
-        // Check if current is the right child of parent
-        void* parentRight = *(void**)((char*)parent + 56);
-        if (parentRight == current) {
-            return (void*)parent;
-        }
-
-        current = (uint8_t*)parent;
-    }
-
-    return nullptr;
-}
-
-/**
  * atSingleton_BF40_2h @ 0x8212BF40 | size: 0x74 (116 bytes)
  *
  * Reads or writes an animation property value based on a direction flag.

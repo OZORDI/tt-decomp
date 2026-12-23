@@ -8,15 +8,12 @@
 
 #include "memory_internal.hpp"
 
-void atSingleton_AC28_g(void* self);                                // @ 0x8224AC28
+#include "graphics/grc_texture.hpp"
+#include "rage/animation/anim_frame.hpp"
+
 extern "C" void atSingleton_DCE8_gen(void* data);                   // @ 0x8212DCE8
-extern void rage_FreeRefCounted(void* object);                      // @ 0x820C36A8
 extern void mfResource_Free(void* data, int mode);                  // @ 0x82115B40
-namespace rage { void* InitializeSingleton(void* array); }          // @ 0x821A8588 — appends an element
 extern void atSingleton_22B0(void* array, int32_t capacity);        // @ 0x821322B0
-extern void* atSingleton_5F48_2h(void* unused, void* node);         // @ 0x82125F48 — next node in order
-extern void atSingleton_5DC0_2hr(void* tree, void* node);           // @ 0x82125DC0 — detaches a node
-extern void grc_12B8(void* object, int32_t deleteFlag);             // @ 0x821512B8
 extern "C" void datRef_Release(void* ref);                          // @ 0x820C2E18
 
 namespace {
@@ -52,34 +49,6 @@ void FreeArrayData(const SmallArray& array) {
 }  // namespace
 
 /**
- * pgDictionary_Destroy @ 0x820C33A8 | size: 0x140
- *
- * Releases the linked object at +0x04, drops one reference on every entry of
- * the array at +0x14 (destroying those that reach zero), then frees that
- * array and the one at +0x0C.
- */
-void pgDictionary_Destroy(atSingleton* obj) {
-    Field<uint32_t>(obj, 0) = 0x82027824;
-    if (Field<uint32_t>(obj, 4) != 0) {
-        rage_FreeRefCounted(GuestPointer(Field<uint32_t>(obj, 4)));
-    }
-    Field<uint32_t>(obj, 4) = 0;
-
-    auto& entries = Field<SmallArray>(obj, 0x14);
-    for (int32_t i = 0; i < entries.m_count; ++i) {
-        void* entry = GuestPointer(static_cast<uint32_t*>(GuestPointer(entries.m_data))[i]);
-        uint16_t& references = Field<uint16_t>(entry, 6);
-        if (--references == 0) {
-            using DestroyFn = void (*)(void* self, int32_t deleteFlag);
-            GuestVirtual<DestroyFn>(entry, 0)(entry, 1);
-        }
-    }
-    FreeArrayData(entries);
-    FreeArrayData(Field<SmallArray>(obj, 0x0C));
-    Field<uint32_t>(obj, 0) = 0x820276C4;
-}
-
-/**
  * datBase_DestroyWithAnimFrames @ 0x820CB960 | size: 0xE0
  *
  * Destructor of an object with two vtables and four embedded frame buffers,
@@ -92,7 +61,7 @@ void datBase_DestroyWithAnimFrames(atSingleton* obj) {
     auto* frames = &Field<EmbeddedFrame>(obj, 0x20);
     for (int i = 3; i >= 0; --i) {
         frames[i].m_vtable = 0x8204FCBC;
-        atSingleton_AC28_g(&frames[i]);
+        AnimFrame_Clear(reinterpret_cast<AnimFrame*>(&frames[i]));
         FreeArrayData(frames[i].m_data);
     }
 
@@ -161,46 +130,6 @@ void datBase_DestroyArray192(uint8_t* container) {
             Field<uint32_t>(container, offset) = 0;
         }
     }
-}
-
-/**
- * datBase_DestroyHashMap @ 0x82156160 | size: 0xC8
- *
- * Frees an array of {data, count, capacity} arrays with their data, and the
- * outer array object. Returns the freed object.
- */
-void* datBase_DestroyHashMap(uint8_t* hashMap) {
-    auto& outer = Field<SmallArray>(hashMap, 0);
-    for (int32_t i = 0; i < outer.m_count; ++i) {
-        SmallArray& inner = static_cast<SmallArray*>(GuestPointer(outer.m_data))[i];
-        rage_free(GuestPointer(inner.m_data));
-        inner.m_data = 0;
-        inner.m_count = 0;
-        inner.m_capacity = 0;
-    }
-    if (outer.m_data != 0) {
-        mfResource_Free(GuestPointer(outer.m_data), 3);
-    }
-    outer.m_data = 0;
-    outer.m_count = 0;
-    outer.m_capacity = 0;
-    rage_free(hashMap);
-    return hashMap;
-}
-
-/**
- * xmlTree_SetAttribute @ 0x821A8218 | size: 0x50
- *
- * Appends {copy of the name, value, 0} to the array of 12-byte entries at
- * +0x08 of a node.
- */
-void xmlTree_SetAttribute(void* node, const char* keyStr, uint32_t value) {
-    void* entry = rage::InitializeSingleton(static_cast<uint8_t*>(node) + 8);
-    void* name = rage_strDuplicate(keyStr);
-    rage_free(GuestPointer(Field<uint32_t>(entry, 0)));
-    Field<uint32_t>(entry, 0) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(name));
-    Field<uint32_t>(entry, 4) = value;
-    Field<uint32_t>(entry, 8) = 0;
 }
 
 /**
@@ -304,6 +233,87 @@ void atSingleton_9850(void* self, uint32_t key) {
     }
 }
 
+/** Links of a node of a binary tree, at +0x34 of the node. */
+struct TreeLinks {
+    uint32_t m_parent;  // +0x34
+    uint32_t m_left;    // +0x38
+    uint32_t m_right;   // +0x3C
+};
+
+static TreeLinks& LinksOf(uint32_t node) {
+    return Field<TreeLinks>(GuestPointer(node), 0x34);
+}
+
+/** atSingleton_5F48_2h @ 0x82125F48 | size: 0x78. The next node in order, or null. */
+void* atSingleton_5F48_2h(void* /*tree*/, void* start) {
+    uint32_t node = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(start));
+    if (uint32_t next = LinksOf(node).m_right; next != 0) {
+        while (LinksOf(next).m_left != 0) {
+            next = LinksOf(next).m_left;
+        }
+        return GuestPointer(next);
+    }
+    uint32_t parent = LinksOf(node).m_parent;
+    while (parent != 0 && LinksOf(parent).m_left != node) {
+        node = parent;
+        parent = LinksOf(node).m_parent;
+    }
+    return GuestPointer(parent);
+}
+
+/** Puts `replacement`, which may be null, where the parent of `node` refers to it. */
+static void ReplaceInParent(uint32_t node, uint32_t replacement) {
+    const uint32_t parent = LinksOf(node).m_parent;
+    if (parent == 0) {
+        return;
+    }
+    if (LinksOf(parent).m_left == node) {
+        LinksOf(parent).m_left = replacement;
+    } else if (LinksOf(parent).m_right == node) {
+        LinksOf(parent).m_right = replacement;
+    }
+}
+
+/**
+ * atSingleton_5DC0_2hr @ 0x82125DC0 | size: 0x188
+ *
+ * Takes a node out of the binary tree {root, node count}. A node with two
+ * children is replaced by the next one in order.
+ */
+void atSingleton_5DC0_2hr(void* tree, void* removed) {
+    const auto node = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(removed));
+    TreeLinks& links = LinksOf(node);
+
+    uint32_t replacement = links.m_left != 0 ? links.m_left : links.m_right;
+    if (links.m_left != 0 && links.m_right != 0) {
+        replacement = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(atSingleton_5F48_2h(tree, removed)));
+        TreeLinks& next = LinksOf(replacement);
+        const uint32_t child = next.m_left != 0 ? next.m_left : next.m_right;
+        if (child != 0) {
+            LinksOf(child).m_parent = next.m_parent;
+        }
+        ReplaceInParent(replacement, child);
+
+        next.m_left = links.m_left;
+        if (next.m_left != 0) {
+            LinksOf(next.m_left).m_parent = replacement;
+        }
+        next.m_right = links.m_right;
+        if (next.m_right != 0) {
+            LinksOf(next.m_right).m_parent = replacement;
+        }
+    }
+    if (replacement != 0) {
+        LinksOf(replacement).m_parent = links.m_parent;
+    }
+    ReplaceInParent(node, replacement);
+    if (Field<uint32_t>(tree, 0) == node) {
+        Field<uint32_t>(tree, 0) = replacement;
+    }
+    links = {};
+    --Field<int32_t>(tree, 4);
+}
+
 /**
  * atSingleton_5878 @ 0x82125878 | size: 0x130
  *
@@ -341,7 +351,7 @@ void atSingleton_5878(void* tree) {
  *
  * Releases what an object with two parallel pairs of arrays refers to: the
  * reference-counted objects in the arrays at +0x00 and +0x10, and the
- * objects with a count at +0x20 (destroyed by 0x821512B8) in those at
+ * objects with a count at +0x20 (images) in those at
  * +0x08 and +0x18. Then frees the arrays and the buffers at +0x20, +0x170 and
  * +0x64.
  */
@@ -361,7 +371,7 @@ void atSingleton_9F08_w(void* self) {
         for (const size_t arrayOffset : {size_t{0x08}, size_t{0x18}}) {
             void* object = element(arrayOffset, i);
             if (object != nullptr && --Field<int32_t>(object, 0x20) == 0) {
-                grc_12B8(object, 1);
+                delete static_cast<grcImage*>(object);
             }
         }
     }

@@ -5,22 +5,17 @@
 
 #include "../memory/memory_internal.hpp"
 
+#include "rage/par_manager.hpp"
+
 #include <cstdio>
 
 extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0 — debug print, empty in retail
 extern "C" int _stricmp(const char* a, const char* b);                             // @ 0x82433A40
-extern int32_t pg_C4E8_g(int32_t value, int32_t minimum, int32_t maximum);     // clamp
 
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* text, bool consume);  // @ 0x822E5908 (was ph_5908) — expects a token
-extern int parMember_DeserializeField(void* parser, void* stream, void* result);  // @ 0x82123F18
 extern void ke_0E08(void* target, void* source);                               // @ 0x82220E08
 
-extern void* atSingleton_1E58_fw(void* effect, uint32_t typeId);               // @ 0x821B1E58
-
-extern void* g_phCollisionSolver;            // @ 0x8271A374
-
 namespace {
-
 
 /**
  * Reads "{ object }" from a tokenizer: loads the object into the pointer at
@@ -29,9 +24,11 @@ namespace {
 void LoadBracedObject(uint32_t* result, void* target, void* descriptor) {
     fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "{", true);
     void* tokenizer = GuestPointer(Field<uint32_t>(descriptor, 4));
-    parMember_DeserializeField(g_phCollisionSolver, GuestPointer(Field<uint32_t>(tokenizer, 0x0C)), result);
+    void* object = GuestPointer(*result);
+    g_parManager->LoadObject(static_cast<fiStreamBuf*>(GuestPointer(Field<uint32_t>(tokenizer, 0x0C))), &object);
+    *result = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
     fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "}", true);
-    ke_0E08(target, GuestPointer(*result));
+    ke_0E08(target, object);
 }
 
 }  // namespace
@@ -82,28 +79,6 @@ void fragDrawable_LoadDamageShape(uint8_t* drawable, void* shapeDesc) {
 }
 
 /**
- * pgArray_FindActiveEntry @ 0x82118128 | size: 0xA0
- *
- * Steps through the array at +0x18 (count at +0x1C), starting one step from
- * `startOffset`, and returns the index of the first entry whose byte at +0x10
- * is set, or -1. `clampStart` limits the first index to the array.
- */
-int32_t pgArray_FindActiveEntry(uint8_t* array, int32_t startOffset, int32_t stride, uint8_t clampStart) {
-    int32_t index = startOffset + stride;
-    if (clampStart != 0) {
-        index = pg_C4E8_g(index, 0, Field<uint16_t>(array, 0x1C) - 1);
-    }
-    while (index >= 0 && index < Field<uint16_t>(array, 0x1C)) {
-        const auto* entries = static_cast<uint32_t*>(GuestPointer(Field<uint32_t>(array, 0x18)));
-        if (Field<uint8_t>(GuestPointer(entries[index]), 0x10) != 0) {
-            return index;
-        }
-        index += stride;
-    }
-    return -1;
-}
-
-/**
  * phInst_SumWeights @ 0x82118438 | size: 0xA8
  *
  * Sums the float at +0x90 of every entry of the pointer array at +0xB4
@@ -140,23 +115,4 @@ void fxHairGroup_Destroy(uint8_t* obj) {
     Field<uint16_t>(obj, 0x28) = 0;
     Field<uint16_t>(obj, 0x2A) = 0;
     Field<uint32_t>(obj, 0) = 0x820276C4;
-}
-
-/**
- * audEffect_AllocAndInit @ 0x821B2630 | size: 0x78
- *
- * Creates a 0x94-byte object from `allocator` (virtual slot 5), attaches it
- * to the context through its own slot 7, stores it in `outPtr` and returns 0.
- * The original calls slot 7 even when the allocation failed.
- */
-int32_t audEffect_AllocAndInit(uint8_t* context, void* allocator, uint32_t* outPtr) {
-    using AllocateFn = void* (*)(void* self, uint32_t size);
-    void* effect = GuestVirtual<AllocateFn>(allocator, 5)(allocator, 0x94);
-    if (effect != nullptr) {
-        effect = atSingleton_1E58_fw(effect, Field<uint32_t>(context, 4));
-    }
-    using AttachFn = void (*)(void* self, uint8_t* context, void* allocator);
-    GuestVirtual<AttachFn>(effect, 7)(effect, context, allocator);
-    *outPtr = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(effect));
-    return 0;
 }
