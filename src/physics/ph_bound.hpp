@@ -914,18 +914,6 @@ using rage::phBoundSphere;
 using rage::phBoundSurface;
 using rage::phBoundTaperedCapsule;
 
-// The names before the classes had their own.
-using phBoundLayout = rage::phBound;
-using phBoundBoxLayout = rage::phBoundBox;
-using phBoundCapsuleLayout = rage::phBoundCapsule;
-using phBoundCompositeLayout = rage::phBoundComposite;
-using phBoundGeometryLayout = rage::phBoundGeometry;
-using phBoundOTGridLayout = rage::phBoundOTGrid;
-using phBoundRibbonLayout = rage::phBoundRibbon;
-using phBoundSphereLayout = rage::phBoundSphere;
-using phBoundTaperedCapsuleLayout = rage::phBoundTaperedCapsule;
-using phBoundTreeLayout = rage::phBoundGeomCullable;
-
 /**
  * A pointer to a bound in an array or an object that can be part of a resource. The constructor makes it null, or,
  * while the resource is loading, relocates it and makes the bound a live object. @ 0x823D8108

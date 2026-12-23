@@ -125,7 +125,7 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
     if (m_shape < PH_LEVEL_SPHERE || m_shape > PH_LEVEL_POINT) {
         return true;
     }
-    const phBoundLayout* bound = phLevel_GetBound(instance);
+    const phBound* bound = phLevel_GetBound(instance);
     const float boundRadius = bound->m_radiusAboutCentroid;
     alignas(16) phVec4 centre;
     bound->GetWorldCentroid(phLevel_GetMatrix(instance), &centre);

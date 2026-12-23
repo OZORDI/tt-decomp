@@ -291,7 +291,7 @@ void fragInst::HasMoved() {
     if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return;
     }
-    const phBoundLayout* bound =
+    const phBound* bound =
         Bound();
     m_viewRadius = bound->m_radiusAboutCentroid;
     m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
@@ -393,7 +393,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
 /** fragInst::PoseWasChanged @ 0x8211F2A0 (was pongCreatureInst_vfn_28) | size: 0x75C | slot 28 */
 void fragInst::PoseWasChanged() {
     if (m_pArchetype != 0) {
-        const phBoundLayout* bound = Bound();
+        const phBound* bound = Bound();
         if (bound != nullptr) {
             m_viewRadius = bound->m_radiusAboutCentroid;
             m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
@@ -409,8 +409,8 @@ void fragInst::PoseWasChanged() {
     if (entry != nullptr && entry->m_state.m_pBody != 0) {
         PlaceSkeleton(this, rage::GetType(this), entry->m_state, skeleton);
 
-        phBoundCompositeLayout* bound =
-            static_cast<phBoundCompositeLayout*>(Bound());
+        phBoundComposite* bound =
+            static_cast<phBoundComposite*>(Bound());
         const float oldRadius = bound->m_radiusAboutCentroid;
         bound->FitBox();
         bound->m_radiusAboutCentroid =
@@ -442,8 +442,8 @@ void fragInst::SetLinksFromPose() {
     alignas(16) phVec4 velocity, angVelocity;
     GetVelocity(&velocity);
     GetAngVelocity(&angVelocity);
-    const phBoundCompositeLayout* bound =
-        static_cast<const phBoundCompositeLayout*>(Bound());
+    const phBoundComposite* bound =
+        static_cast<const phBoundComposite*>(Bound());
 
     for (int i = 0; i < type->m_childCount; i++) {
         const int index = phGuestPtr<const phArticulatedCollider>(state.m_pCollider)->LinkOfComponent(i);
@@ -477,7 +477,7 @@ void fragInst::SetLinksFromPose() {
         for (int row = 0; row < 4; row++) {
             change.row[row] = matrix.row[row] - lastMatrix.row[row];
         }
-        const phVec4 step = phTransformPoint(change, phGuestPtr<const phBoundLayout>(childBound)->m_cgOffset);
+        const phVec4 step = phTransformPoint(change, phGuestPtr<const phBound>(childBound)->m_cgOffset);
         alignas(16) phMat44 turn;
         alignas(16) float quat[4];
         alignas(16) phVec4 axis;
