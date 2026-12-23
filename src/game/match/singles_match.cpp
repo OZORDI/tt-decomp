@@ -57,7 +57,7 @@ gmLogicSinglesMatch::gmLogicSinglesMatch() {
 }
 
 /** gmLogicSinglesMatch::CreateStates @ 0x82104778 | size: 0xC68 */
-void gmLogicSinglesMatch::CreateStates() {
+void gmLogicSinglesMatch::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
     m_pStates[kInit] = new stateInit(this);
@@ -300,7 +300,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
 /** The peer can only be missed while a match is played or loaded. */
 static bool IsMatchRunning() {
     constexpr int32_t kLoopStateMatch = 8;
-    return g_pShell->m_bClearStencil || g_pShell->_unk00C == kLoopStateMatch;
+    return g_pShell->m_bClearStencil || g_pShell->m_currentState == kLoopStateMatch;
 }
 
 /** gmLogicSinglesMatch::OnMessage @ 0x82106458 | size: 0x330 */

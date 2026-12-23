@@ -34,7 +34,7 @@ void pongLogosContext::OnDraw() {
 // pongLogosState
 // ─────────────────────────────────────────────────────────────────────────────
 
-void pongLogosState::onCreate(int) {
+void pongLogosState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

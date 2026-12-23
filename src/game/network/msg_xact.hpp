@@ -24,6 +24,7 @@
 #include "xam/xapi.h"
 
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
+extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
 extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8 (was rage_01B8)
@@ -31,19 +32,9 @@ extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
 extern "C" void* _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
-void     atSingleton_9980(void* engine, uint64_t word0, uint64_t word1, uint64_t word2,
-                          uint64_t word3);                       // @ 0x82449980  post notification
-int32_t  RtlEnterCriticalSection_D310_fw(void* settings, void* sound);  // @ 0x8244D310
-int32_t  RtlEnterCriticalSection_D6F0_fw(void* settings, void* cue);    // @ 0x8244D6F0
-int32_t  RtlEnterCriticalSection_A158_h(void* engine, void* bank, uint16_t cueIndex,
-                                        int32_t immediate, int32_t wait);  // @ 0x8244A158
-void     atSingleton_0128_wrh(void* soundBank, void* waveBank);   // @ 0x82450128  forget a wave bank
 extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
 extern "C" void rage_free(void* memory);                      // @ 0x820C00C0, through the jump at 0x820C0120
-int32_t  game_A758_h(void* scheduledEvent);                       // @ 0x8245A758
 int32_t  msgMsgSink_9110_w(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
-void*    msgMsgSink_D3E8_v12(void* memory, void* engine, void* wave, void* eventData, int32_t argument,
-                             int32_t unk38);                      // @ 0x8245D3E8  constructor of a play event
 
 namespace xact {
 
@@ -180,14 +171,33 @@ static_assert(sizeof(ObserverList) == 0xD8, "ObserverList is overlaid on guest m
 
 #pragma pack(push, 1)
 
+// What to do with one instance too many. The names are those of the XACT tool.
+enum LimitBehavior : uint32_t {
+    kLimitFail                  = 0,
+    kLimitQueue                 = 1,
+    kLimitReplaceOldest         = 2,
+    kLimitReplaceQuietest       = 3,
+    kLimitReplaceLowestPriority = 4,
+};
+
+constexpr uint8_t kUnlimited = 0xFF;
+
+// Limit for the instances of a cue or of a category.
+struct InstanceLimit {
+    uint8_t  m_limit;        // +0x00  kUnlimited for none
+    uint16_t m_fadeInTime;   // +0x01  ms, for the new instance
+    uint16_t m_fadeOutTime;  // +0x03  ms, for the one that it replaces
+    uint8_t  m_flags;        // +0x05  bits 0..1 fade curve, bits 3..5 LimitBehavior
+
+    int32_t  Curve() const { return m_flags & 3; }
+    uint32_t Behavior() const { return m_flags >> 3 & 7; }
+};
+
 struct CueData {
     uint8_t  m_flags;             // +0x00  see kCue*
     uint32_t m_soundOffset;       // +0x01  sound, or variation table
     uint32_t m_transitionOffset;  // +0x05
-    uint8_t  m_instanceLimit;     // +0x09  0xFF when unlimited
-    uint16_t m_fadeInTime;        // +0x0A
-    uint16_t m_unk0C;             // +0x0C
-    uint8_t  m_limitFlags;        // +0x0E  bits 0..1 fade curve, bits 3..5 limit behaviour
+    InstanceLimit m_limit;        // +0x09
 };
 constexpr uint8_t kCueLimitActive  = 0x01;
 constexpr uint8_t kCueNotPlayable  = 0x02;  // rejected by SoundBank::PlayOrPrepare(play)
@@ -274,11 +284,53 @@ struct Notification {
             float    m_value;          // +0x15
             uint32_t m_isLocal;        // +0x19
         } m_cue;
+        struct {
+            uint32_t m_pWaveBank;  // +0x09
+            uint16_t m_waveIndex;  // +0x0D
+            uint16_t m_cueIndex;   // +0x0F
+            uint32_t m_pSoundBank; // +0x11
+            uint32_t m_pCue;       // +0x15
+        } m_wave;
         uint32_t m_pBank;          // +0x09  bank notifications
     };
     uint8_t m_padding[3];
 };
 static_assert(sizeof(Notification) == 0x20, "Notification is passed in four registers");
+
+// Which notifications the game wants, as in the public interface. 0 stands for every object.
+struct NotificationDescription {
+    uint8_t  m_type;        // +0x00
+    uint8_t  m_flags;       // +0x01  see kNotificationPersists
+    uint32_t m_pSoundBank;  // +0x02
+    uint32_t m_pWaveBank;   // +0x06
+    uint32_t m_pCue;        // +0x0A
+    uint16_t m_cueIndex;    // +0x0E  kInvalidIndex for every cue
+    uint32_t m_context;     // +0x10  given back in the notification
+};
+constexpr uint8_t kNotificationPersists = 0x01;  // the request stays after its first notification
+
+struct NotificationRequest {
+    ListNode                m_link;         // +0x00
+    uint32_t                m_unk0C;        // +0x0C
+    NotificationDescription m_description;  // +0x10
+};
+
+// One or two comparisons that decide whether an event happens.
+struct Condition {
+    enum OperandType : uint32_t { kVariable = 0, kConstant = 1 };  // otherwise a random number between the two values
+    enum Comparison : uint32_t { kLess = 0, kLessOrEqual, kGreater, kGreaterOrEqual, kEqual };  // otherwise not equal
+    enum Junction : uint32_t { kFirstOnly = 0, kAnd = 1, kOr = 2 };  // 3: exactly one of them
+
+    union Operand {
+        uint16_t m_variable;
+        float    m_values[2];
+    };
+
+    uint8_t m_operandTypes;   // +0x00  two bits for each operand
+    Operand m_operands[4];    // +0x01  left and right of the first, then of the second comparison
+    uint8_t m_operators;      // +0x21  bits 0..1 Junction, 2..4 first and 5..7 second Comparison
+};
+static_assert(sizeof(Condition) == 0x22, "Condition is read from sound bank files");
 #pragma pack(pop)
 
 enum NotificationType : uint8_t {
@@ -286,10 +338,13 @@ enum NotificationType : uint8_t {
     kNotifyCuePlay            = 2,
     kNotifyCueStop            = 3,
     kNotifyCueDestroyed       = 4,
+    kNotifyMarker             = 5,
     kNotifySoundBankDestroyed = 6,
     kNotifyWaveBankDestroyed  = 7,
     kNotifyLocalVariableChanged  = 8,
     kNotifyGlobalVariableChanged = 9,
+    kNotifyWavePlay           = 12,
+    kNotifyWaveStop           = 13,
     kNotifyWaveBankPrepared   = 14,
 };
 
@@ -335,7 +390,10 @@ enum LimitResult : int32_t {
 // ── shared parts ────────────────────────────────────────────────────────────
 
 struct Engine {
-    uint8_t                         m_unk00[0x10];
+    uint32_t                        m_vtable;          // +0x00
+    uint32_t                        m_refCountVtable;  // +0x04
+    int32_t                         m_refCount;        // +0x08
+    GuestPtr<void>                  m_unk0C;           // +0x0C  deleted at the end of ShutDown
     uint32_t                        m_pNotificationCallback;  // +0x10
     volatile int32_t                m_callbackThread;  // +0x14  -1 outside the callback
     int32_t                         m_time;            // +0x18  ms, set once per update
@@ -343,18 +401,38 @@ struct Engine {
     int32_t                         m_updateInterval;  // +0x28  ms
     ListNode                        m_soundBanks;      // +0x2C  linked through SoundBank::m_link
     ListNode                        m_waveBanks;       // +0x38  linked through WaveBank::m_link
-    uint8_t                         m_unk44[8];
+    int32_t                         m_isInitialized;   // +0x44
+    uint32_t                        m_unk48;           // +0x48
     ListNode                        m_releasedWaves;   // +0x4C  waves that a track no longer uses
-    uint8_t                         m_unk58[0x24];
+    ListNode                        m_unk58;           // +0x58
+    ListNode                        m_notifications;   // +0x64  NotificationRequest
+    ListNode                        m_endedNotifications;  // +0x70  to be deleted in the next update
     GuestPtr<struct GlobalSettings> m_pSettings;       // +0x7C
-    ListNode                        m_cueList80;       // +0x80  cues as well; why they are kept
-                                                       //        apart from m_cues is unknown
-    uint8_t                         m_unk8C[4];
+    ListNode                        m_queuedCues;      // +0x80  they wait until a limit lets them play
+    uint32_t                        m_lockVtable;      // +0x8C
     uint8_t                         m_lock[0x1C];      // +0x90  critical section
     uint32_t                        m_random;          // +0xAC  state of the random generator
-    uint8_t                         m_unkB0[0xC];
+    uint32_t                        m_randomRange;     // +0xB0
+    int32_t                         m_isShutDown;      // +0xB4
+    uint32_t                        m_pReadFile;       // +0xB8  file callback
     uint32_t                        m_pGetOverlappedResult;  // +0xBC  file callback
 
+    // ── public interface ──
+    int32_t AddRef();                                                  // @ 0x82448DB8
+    int32_t Release();                                                 // @ 0x82448E10
+    Result  ShutDown();                                                // @ 0x82449C98
+    Result  DoWork();                                                  // @ 0x82449E28
+
+    // ── for the other objects ──
+    Engine* Construct();                                               // @ 0x82449000
+    void Destroy();                                                    // @ 0x8244A2A0
+    void DestroyReleasedWaves();                                       // @ 0x82449B50
+    void QueueCue(struct Cue* cue);                                    // @ 0x82449BD0
+    Result StopCues(struct SoundBank* bank, uint16_t cueIndex, int32_t immediate, int32_t wait);  // @ 0x8244A158
+    float RandomFloat(float minimum, float maximum);                   // @ 0x82447D48
+    bool EvaluateCondition(const Condition* condition);                // @ 0x82447DD0
+    bool Matches(const Notification& notification, const NotificationDescription& description);  // @ 0x82448308
+    uint16_t HashName(const char* name, uint16_t tableSize) const;     // @ 0x82448290
     Result CheckNotCallback();                                         // @ 0x824484C0
     void AddCategoryInstance(uint16_t category);                       // @ 0x82448B78
     void RemoveCategoryInstance(uint16_t category);                    // @ 0x82448B90
@@ -372,6 +450,9 @@ struct Engine {
     struct WaveBank* FindWaveBank(const char* name);                   // @ 0x82448950
     uint16_t* GetRpcData(uint32_t offset);                             // @ 0x82448D90
     void ReleaseWave(struct Wave* wave);                               // @ 0x82449B30
+
+private:
+    void GetOperand(uint32_t type, const Condition::Operand& operand, float* value);
 };
 
 class EngineLock {
@@ -403,6 +484,10 @@ struct GlobalSettings {
     void AddCategoryInstance(uint16_t category);     // @ 0x8244D168
     void RemoveCategoryInstance(uint16_t category);  // @ 0x8244D1D8
     uint16_t FindVariable(const char* name);         // @ 0x8244CBD0
+    bool IsCategoryWithin(uint16_t category, uint16_t ancestor);  // @ 0x8244C718
+    LimitResult LimitCategoryInstances(struct Sound* sound);      // @ 0x8244D310
+    LimitResult LimitCueInstances(struct Cue* cue);               // @ 0x8244D6F0
+    bool CanStart(struct Cue* cue);                               // @ 0x8244DA40
 };
 
 // Volume ramp used for fade-in and fade-out.
@@ -447,8 +532,12 @@ struct Variable {
 static_assert(offsetof(Variable, m_index) == 0xF4 && sizeof(Variable) == 0xFC,
               "Variable is overlaid on guest memory");
 
-uint16_t HashName(const char* name, uint16_t tableSize);             // @ 0x82448290
-void PostNotification(Engine* engine, Notification notification);    // forwards to 0x82449980
+void PostNotification(Engine* engine, Notification notification);    // @ 0x82449980
+Engine* DeleteEngine(Engine* engine, uint32_t flags);                // @ 0x8244A330
+Engine* DeleteEngineFromRefCount(void* refCount, uint32_t flags);    // @ 0x82449140
+int32_t AddRefFromRefCount(void* refCount);                          // @ 0x82449148
+int32_t ReleaseFromRefCount(void* refCount);                         // @ 0x82449150
+uint32_t NextShuffledRandom(uint32_t* seed);                         // @ 0x82568858
 
 bool NamesEqual(const char* left, const char* right);
 

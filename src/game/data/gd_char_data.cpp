@@ -10,13 +10,10 @@
 #include "gd_cr_data.hpp"
 #include "gd_level_data.hpp"
 #include "xml_node_types.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "rage/fiAssetManager.hpp"
 
 extern void rage_debugLog(const void* format, ...);                         // @ 0x8240E6D0, empty in the shipped game
-
-/** Version of a model file from versions.xml. */
-extern int32_t assetVersions_GetCharacterVersion(const char* modelName, int32_t levelOfDetail);     // @ 0x822288C8
-/** Reads the shapes of the faces. */
 
 namespace {
 

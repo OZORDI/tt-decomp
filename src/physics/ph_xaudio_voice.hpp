@@ -47,8 +47,4 @@ int32_t XAudioPcmVoice_SetPitch(void* voice, float pitch);
 int32_t XAudioPcmVoice_SetFormat(void* voice, const uint32_t* format, uint8_t value);
 int32_t CPeakMeterEffect_vfn_5(void* object, uint32_t* value);
 
-// Reference count of the class with vtable 0x82003DB0
-int32_t ph_vt3DB0_12_8DB8(void* object);
-int32_t ph_vt3DB0_13_8E10(void* object);
-
 } // namespace rage

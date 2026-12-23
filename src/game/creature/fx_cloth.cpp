@@ -29,8 +29,7 @@ extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
 /** Destroys a rage::phVerletCloth. @ 0x8233F1D0 */
 extern void phCloth_Destructor(void* simulation);
-/** Copies the simulated points to the vertices that are drawn. @ 0x820FCD20 */
-extern void fxCloth_UpdateVertices(fxCloth* cloth);
+extern void grmGeometry_ComputeNormals(grmGeometry* geometry);  // @ 0x820EC9F0
 
 sysParam PARAM_nocloth("nocloth");      // @ 0x825C9F50  cloth only follows the skeleton
 sysParam PARAM_fastcloth("fastcloth");  // @ 0x825CA09C
@@ -225,7 +224,7 @@ void fxCloth::RunThread(void* parameter) {
         } else {
             cloth->m_simulation->AsVerletCloth()->UpdateAttached(cloth->m_timeStep, nullptr);
         }
-        fxCloth_UpdateVertices(cloth);
+        cloth->UpdateVertices();
         sysIpcSetEvent(cloth->m_doneEvent);
     }
     sysIpcSetEvent(cloth->m_stoppedEvent);
@@ -396,4 +395,30 @@ void fxCloth::MoveFixedPoints(fxCloth* cloth) {
     }
     cloth->m_restVertices->Unlock();
     vertices.Unlock();
+}
+
+/**
+ * fxCloth::UpdateVertices @ 0x820FCD20 | size: 0x188 (was grc_CD20)
+ *
+ * Copies the points to the vertices that are drawn, relative to the first bone.
+ */
+void fxCloth::UpdateVertices() {
+    float (*const matrices)[16] =
+        static_cast<float (*)[16]>(__builtin_alloca(m_drawable->m_pSkeleton->m_boneCount * sizeof(float[16])));
+    AnimSkeleton_GetSkinMatrices(m_skeleton, matrices);
+    const phMat44& root = *reinterpret_cast<const phMat44*>(matrices[0]);
+
+    grmGeometry& geometry = GetGeometry();
+    grcVertexBuffer& vertices = GetVertices();
+    for (int i = 0; i < vertices.m_count; ++i) {
+        const int point = m_pointOfVertex[i];
+        if (point != -1) {
+            alignas(16) const phVec4 position =
+                phUnrotate(root, AsVector(m_simulation->m_points.m_positions[point]) - root.row[3]);
+            vertices.SetPosition(i, &position.x);
+        }
+    }
+    grmGeometry_ComputeNormals(&geometry);
+    vertices.Unlock();
+    GetIndices().Unlock();
 }

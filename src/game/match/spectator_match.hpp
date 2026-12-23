@@ -44,7 +44,7 @@ public:
     ~gmLogicSpectator() override = default;                 // [0]  @ 0x82104718, shared code
     void Reset() override;                                  // [3]  @ 0x8238C860
     void Update() override;                                 // [4]  @ 0x8238C1E0
-    void CreateStates() override;                           // [8]  @ 0x8238C230
+    void CreateStates(void* argument) override;                           // [8]  @ 0x8238C230
     void OnBeforeUpdate() override;                         // [11] @ 0x8238C0E8
     void OnAfterUpdate() override;                          // [12] @ 0x8238C1A0
     bool onIsStateChangeOK(int state) override;             // [13] @ 0x8238C958

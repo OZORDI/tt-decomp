@@ -78,8 +78,7 @@ public:
  * rage::atSingleton<ctxManager>, object at *0x8271A358  [vtable @ 0x8204EADC]
  *
  * Owns a stack of screens, of which the top one is shown, and a few overlays
- * that can appear on top of any screen. globals.c calls the pointer
- * g_creditsRoll after one of its users.
+ * that can appear on top of any screen.
  */
 class ctxManager {
 public:
@@ -91,25 +90,30 @@ public:
         OPERATION_POP = 3,
     };
 
+    explicit ctxManager(int32_t capacity);  // inlined in shShell::Start
     virtual ~ctxManager();                  // [0] @ 0x82229FC0
 
     struct Overlay {
-        bool m_bVisible;                    // +0x00
-        pongContextBase* m_pContext;        // +0x04
+        bool m_bVisible = false;            // +0x00
+        pongContextBase* m_pContext = nullptr;  // +0x04
     };
 
     Overlay m_overlays[kMaxOverlays];       // +0x04
-    int32_t m_overlayCount;                 // +0x24
+    int32_t m_overlayCount = 0;             // +0x24
     int32_t m_capacity;                     // +0x28  of m_ppContexts
     pongContextBase** m_ppContexts;         // +0x2C
-    int32_t m_top;                          // +0x30  index of the top context, -1 when empty
-    int32_t m_pendingOperation;             // +0x34  carried out by the next update
-    pongContextBase* m_pPendingContext;     // +0x38
-    pongContextBase* m_pLeavingContext;     // +0x3C  its leave transition is running
+    int32_t m_top = -1;                     // +0x30  index of the top context, -1 when empty
+    int32_t m_pendingOperation = OPERATION_NONE;    // +0x34  carried out by the next update
+    pongContextBase* m_pPendingContext = nullptr;   // +0x38
+    pongContextBase* m_pLeavingContext = nullptr;   // +0x3C  its leave transition is running
 
-    // TODO: Update @ 0x8222AB48 and UpdateOverlays @ 0x8222AE20, still called by
-    // other names in render_loop.c
+    /** Carries out the pending operation and changes the states of the contexts. @ 0x8222AB48 */
+    void Update();
+    void UpdateOverlays();                  // @ 0x8222AE20
     void DrawOverlays();                    // @ 0x8222AE80
+    // What the shell does with all contexts; expanded inline there.
+    void UpdateAll();
+    void DrawContexts();
 
     // Changes a context's state at once, skipping its transition.
     void ShowContext(int index);            // @ 0x8222AD40
@@ -152,10 +156,10 @@ public:
     }
 };
 
-extern void* g_creditsRoll;                 // @ 0x8271A358  the ctxManager, despite the name
+extern "C" void* g_pCtxManager;             // @ 0x8271A358  the ctxManager
 
 inline ctxManager* GetContextManager() {
-    return static_cast<ctxManager*>(g_creditsRoll);
+    return static_cast<ctxManager*>(g_pCtxManager);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -191,13 +195,13 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...);
 class pongStateBase {
 public:
     virtual ~pongStateBase() {}                     // [0]
-    virtual void Create(void* machine, int argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
+    virtual void Create(void* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
     virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
     virtual void vfn_3() { vfn_9(); }               // [3]  @ 0x82222D78
     virtual void vfn_4() { vfn_10(); }              // [4]  @ 0x82222D88
     virtual void Enter(int previousState) { onEnterState(previousState); }  // [5]  @ 0x82228BD8
     virtual void Exit(int nextState) { onExitState(nextState); }        // [6]  @ 0x82494130
-    virtual void onCreate(int argument) = 0;        // [7] (was OnCreate)
+    virtual void onCreate(void* argument) = 0;        // [7] (was OnCreate)
     virtual void onDestroy() = 0;                   // [8] (was OnDestroy)
     virtual void vfn_9() {}                         // [9]
     virtual void vfn_10() {}                        // [10]
@@ -242,4 +246,5 @@ enum pongGameStateIndex {
     GAME_STATE_CREDITS = 11,
     GAME_STATE_DIALOG = 12,
     GAME_STATE_TRAINING_UI = 13,
+    GAME_STATE_COUNT = 14,
 };

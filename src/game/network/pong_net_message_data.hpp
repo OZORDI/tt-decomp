@@ -28,6 +28,9 @@ struct alignas(16) netBallHitData : netBallHitState {
 
     // Leaves m_vec10, m_unk20, m_vec40 and m_unk78 uninitialised.
     netBallHitData();                                // @ 0x821D5128
+    netBallHitData(const netBallHitData&) = default;
+    /** Copies the fields without the padding, and three components of m_vec00. */
+    netBallHitData& operator=(const netBallHitData& other);     // @ 0x821E6470
 
     uint16_t RallyCount() const { return m_unkB0; }
     int16_t  ServesThisGame() const { return m_unkB2; }

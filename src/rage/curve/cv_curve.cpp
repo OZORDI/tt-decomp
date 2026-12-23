@@ -454,10 +454,11 @@ T cvCurveNurbs<T>::GetPoint(float u) {
 // Instances
 //
 //                        VectorN<30>  VectorN<90>  Vector2WM    Vector3WM
-//   ~cvCurve             0x82230460   0x822304D0   -            -
+//   ~cvCurve             0x82230460   0x822304D0   0x82236DD0   0x82236D60   (each with the delete)
 //   Serialize            0x8222ECE8   0x8222F8A8   0x82235D98   0x822A2AE0
 //   cvCurveNurbs(map)    0x82230AE0   0x822323A0   0x822371B8   0x82236F60
 //   ~cvCurveNurbs        0x8222EDA0   0x8222F960   0x82235E50   0x82234F88
+//     with the delete    0x8222EC48   0x8222EC98   0x82234F38   0x82234EE8   (vtable slot 0)
 //   Serialize            0x8222EE48   0x8222FA08   0x82235EF8   0x82235030
 //   Evaluate             0x8222F058   0x8222FC18   0x82236108   0x82235240
 //   EvaluateDerivative   0x8222F390   0x8222FF50   0x822364F8   0x822356A8

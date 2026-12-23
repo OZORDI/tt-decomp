@@ -28,7 +28,7 @@ const char* GetBankName() {
 }
 
 const char* GetName(int32_t player) {
-    return GetAudioCharacter(player)->m_pAudio->m_pName;
+    return GetAudioCharacter(player)->m_pAudio->m_pAudioSuffix;
 }
 
 int32_t GetOther(int32_t player) {
@@ -91,11 +91,11 @@ pongAnnouncer::pongAnnouncer() : m_pControl(new rage::audControl) {
  * random; when both players are the same character it is always the second one.
  */
 void pongAnnouncer::SayMatchIntroduction() {
-    const pongAudioCharacterView* const pCharacter0 = GetAudioCharacter(0);
-    const pongAudioCharacterView* const pCharacter1 = GetAudioCharacter(1);
+    const gdCharData* const pCharacter0 = GetAudioCharacter(0);
+    const gdCharData* const pCharacter1 = GetAudioCharacter(1);
     const bool useSecondForm = pCharacter0 == pCharacter1 || NextRandomFraction() >= 0.5f;
-    const char* const pName0 = useSecondForm ? pCharacter0->m_pAudio->m_pName : pCharacter0->m_pAudio->m_pShortName;
-    const char* const pName1 = useSecondForm ? pCharacter1->m_pAudio->m_pName : pCharacter1->m_pAudio->m_pShortName;
+    const char* const pName0 = useSecondForm ? pCharacter0->m_pAudio->m_pAudioSuffix : pCharacter0->m_pAudio->m_pAudioName;
+    const char* const pName1 = useSecondForm ? pCharacter1->m_pAudio->m_pAudioSuffix : pCharacter1->m_pAudio->m_pAudioName;
 
     char aCue[kCueNameSize];
     snprintf(aCue, sizeof(aCue), "%s:%s_VS_%s", GetBankName(), pName0, pName1);
@@ -156,9 +156,9 @@ void pongAnnouncer::SayTournamentResult() {
                 break;
             }
         }
-        const pongAudioCharacterView* const pCharacter =
-            static_cast<const pongAudioCharacterListView*>(g_pCharDataMgr)->m_ppCharacters[pWinner->m_character];
-        snprintf(aCue, sizeof(aCue), "%s:TOURNAMENT_WIN_%s", GetBankName(), pCharacter->m_pAudio->m_pName);
+        const gdCharData* const pCharacter =
+            g_pCharDataMgr->m_ppCharacters[pWinner->m_character];
+        snprintf(aCue, sizeof(aCue), "%s:TOURNAMENT_WIN_%s", GetBankName(), pCharacter->m_pAudio->m_pAudioSuffix);
     }
     Play(aCue);
 }
@@ -290,7 +290,7 @@ bool pongAnnouncer::IsBusy() const {
 
 /** pongAnnouncer::Play @ 0x821B3AE0 | size: 0x84 — levels without a crowd have no announcer. */
 bool pongAnnouncer::Play(const char* pCue) {
-    if (!GetAudioLevel()->m_hasCrowd) {
+    if (!GetAudioLevel()->m_bHasCrowd) {
         return false;
     }
     return PlayEntry(rage::g_pAudBankMgr->FindEntry(pCue));

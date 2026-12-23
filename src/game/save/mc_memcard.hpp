@@ -66,7 +66,7 @@ public:
         STATE_COUNT,
     };
 
-    void CreateStates() override;                   // [8]  @ 0x8221E628
+    void CreateStates(void* argument) override;                   // [8]  @ 0x8221E628
     void DestroyStates() override;                  // [9]  @ 0x8221EAB0
     void onReset() override;                        // [10] @ 0x8221EC80
     bool onIsStateChangeOK(int state) override;     // [13] @ 0x8221ECC8

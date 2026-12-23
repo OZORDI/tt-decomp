@@ -59,7 +59,7 @@ protected:
 /** [vtable @ 0x8205E874] 0x10 bytes */
 class pongLoadingState : public pongStateBase {
 public:
-    void onCreate(int argument) override;           // [7]  @ 0x82308440
+    void onCreate(void* argument) override;           // [7]  @ 0x82308440
     void onDestroy() override;                      // [8]  @ 0x823085A8
     void onEnterState(int previousState) override;  // [11] @ 0x82308660
     void onExitState(int nextState) override;       // [12] @ 0x823087D8

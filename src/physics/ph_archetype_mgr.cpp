@@ -9,20 +9,13 @@
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_update_object.hpp"
+#include "rage/data/at_string_map.hpp"
 
 #include <string.h>
 
 extern "C" {
 char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
 }
-
-// String hash map used by the manager. Not decompiled.
-extern void* atStringMap_Find(void* map, const char* name);            // Find @ 0x82176FC8 (was ph_6FC8)
-extern bool atStringMap_Insert(void* map, const char* name, void* value);  // Insert @ 0x82176B60 (was atSingleton_6B60_g)
-extern bool atStringMap_Remove(void* map, const char* name);           // Remove @ 0x82176D50 (was rage_6D50)
-extern void* game_64E0(int bucketCount, int unknown2, int unknown3, int unknown4, int unknown5);  // new map @ 0x821764E0
-extern void rage_6788(void* map, int bucketCount);                     // empties the map @ 0x82176788
-extern "C" void rage_88D8(void* map, int unknown);                     // deletes the map @ 0x820C88D8
 
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
@@ -51,6 +44,10 @@ phArchetype* ArchetypeOf(const phArchetypeMgr::Entry* entry) {
     return phGuestPtr<phArchetype>(entry->m_pArchetype);
 }
 
+atListedStringMap* NameMap(const phArchetypeMgr* manager) {
+    return phGuestPtr<atListedStringMap>(manager->m_pNameMap);
+}
+
 /** Drops one reference; `destroy` deletes the archetype with the last one. */
 void Release(phArchetype* archetype, bool destroy) {
     phArchetype_Release(reinterpret_cast<phArchetypeRef*>(archetype), destroy);
@@ -61,7 +58,7 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
     out[kNameBufferSize - 1] = '\0';
     strncpy(out, name, kNameBufferSize - 1);
     for (int suffix = 1;; suffix++) {
-        const void* entry = atStringMap_Find(phGuestPtr(manager->m_pNameMap), out);
+        const void* entry = NameMap(manager)->Find(out);
         if (entry == nullptr || static_cast<const phArchetypeMgr::Entry*>(entry)->m_pArchetype == 0) {
             return;
         }
@@ -79,7 +76,7 @@ phArchetypeMgr* phArchetypeMgr::Create() {
         phArchetype::Construct(&manager->m_default);
         manager->m_pEntries = 0;
         manager->m_capacity = kDefaultCapacity;
-        manager->m_pNameMap = AddressOf(game_64E0(kDefaultCapacity, 0, 0x20, 0, 0));
+        manager->m_pNameMap = AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
         if (g_phBoundRefCounting != 0) {
             manager->m_default.m_refCount++;
         }
@@ -107,9 +104,9 @@ void phArchetypeMgr::Init(int capacity) {
     (void)capacity;
     Clear();
     m_capacity = kDefaultCapacity;
-    void* map = phGuestPtr(m_pNameMap);
-    FieldAt<uint8_t>(map, 2) = 0;
-    rage_6788(map, kDefaultCapacity);
+    atListedStringMap* const map = NameMap(this);
+    map->m_usesPool = false;
+    map->Init(kDefaultCapacity);
 
     {
         phBaseHeapScope heap;
@@ -136,7 +133,7 @@ void phArchetypeMgr::Clear() {
             }
         }
         if (m_pNameMap != 0) {
-            rage_88D8(phGuestPtr(m_pNameMap), 1);
+            atListedStringMap::Destroy(NameMap(this));
         }
         for (int i = 0; i < m_capacity; i++) {
             {
@@ -167,7 +164,7 @@ void phArchetypeMgr::Clear() {
  * which this returns null. Bit 6 of the collision flags silences the message.
  */
 phArchetype* phArchetypeMgr::Get(const char* name) {
-    const Entry* entry = static_cast<const Entry*>(atStringMap_Find(phGuestPtr(m_pNameMap), name));
+    const Entry* entry = static_cast<const Entry*>(NameMap(this)->Find(name));
     if (entry != nullptr && entry->m_pArchetype != 0) {
         phArchetype* archetype = ArchetypeOf(entry);
         return archetype == &m_default ? nullptr : archetype;
@@ -234,7 +231,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
             entry->m_pName = AddressOf(copy);
         }
         memcpy(copy, name, size);
-        atStringMap_Insert(phGuestPtr(m_pNameMap), name, entry);
+        NameMap(this)->Insert(name, entry);
         return entry;
     }
     return nullptr;
@@ -265,7 +262,7 @@ bool phArchetypeMgr::Remove(int index) {
     }
 
     Entry* entry = &entries[index];
-    const bool removed = atStringMap_Remove(phGuestPtr(m_pNameMap), phGuestPtr<const char>(entry->m_pName));
+    const bool removed = NameMap(this)->Remove(phGuestPtr<const char>(entry->m_pName));
     if (removed) {
         {
             phBaseHeapScope heap;

@@ -117,6 +117,13 @@ void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "MaxRotAngle", &m_maxRotAngle);
 }
 
+void fxBallSplash2D::ResetLooks() {
+    for (int i = 0; i < kMarkCount; ++i) {
+        s_textures[i] = nullptr;
+        g_ballSplashLooks[i] = fxBallSplashLook();
+    }
+}
+
 /** fxBallSplash2D::LoadTuning @ 0x82389AC8 | size: 0x10C (was pongHairData_9AC8_g) */
 void fxBallSplash2D::LoadTuning() {
     rage::datParser parser("BallSplashData");

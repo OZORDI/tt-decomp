@@ -9,7 +9,11 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../data/gd_char_data.hpp"
+#include "../data/gd_cr_data.hpp"
+#include "../data/gd_level_data.hpp"
 #include "../match/match_score.hpp"
+#include "../player/plyr_intensity_mgr.hpp"
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 
@@ -52,73 +56,6 @@ struct pongAudioMatchView {
     bool    m_unk14D;             // +0x14D
 };
 static_assert(offsetof(pongAudioMatchView, m_pointsSetting) == 0x12C || sizeof(void*) != 4, "layout");
-
-/** A character. */
-struct pongAudioCharacterView {
-    struct AudioData {
-        uint8_t     m_unk00[0x10];
-        const char* m_pShortName;    // +0x10  one of two names of the banks and cues of the character
-        const char* m_pName;         // +0x14  the other
-        uint8_t     m_unk18[0x0C];
-        bool        m_hasShortVoiceBank;  // +0x24  the voice bank is named after m_pShortName
-        bool        m_hasUpperFoley;      // +0x25
-        bool        m_hasLowerFoley;      // +0x26
-        bool        m_hasChant1;          // +0x27  the first of the two variations of the chants
-        bool        m_hasChant2;          // +0x28
-        bool        m_hasShortFansBank;   // +0x29  the bank of the fans is named after m_pShortName
-    };
-
-    struct Unk2C {
-        uint8_t     m_unk00[0x10];
-        const char* m_pName;         // +0x10
-    };
-
-    uint8_t    m_unk00[0x10];
-    int32_t    m_homeLevel;          // +0x10
-    uint8_t    m_unk14[0x18];
-    Unk2C*     m_pUnk2C;             // +0x2C
-    uint8_t    m_unk30[4];
-    AudioData* m_pAudio;             // +0x34
-};
-
-/** Object at g_pCharDataMgr. */
-struct pongAudioCharacterListView {
-    uint8_t                  m_unk00[0x18];
-    pongAudioCharacterView** m_ppCharacters;  // +0x18
-};
-
-/** gdLevelData. The names of the fields are those of its file. */
-struct pongAudioLevelView {
-    uint8_t     m_unk00[0x14];
-    const char* m_pLevelName;      // +0x14
-    uint8_t     m_unk18[8];
-    bool        m_isUnlockable;    // +0x20
-    bool        m_isSelectable;    // +0x21
-    bool        m_isInterior;      // +0x22
-    bool        m_hasCrowd;        // +0x23
-    bool        m_hasAmbientTuning;  // +0x24
-    const char* m_pBallBankName;   // +0x28
-    const char* m_pCrowdBankName;  // +0x2C
-    const char* m_pIntroMusic;     // +0x30
-    int32_t     m_unk34;
-    uint32_t    m_reverbParameters[12];  // +0x38  for the driver
-    uint8_t     m_unk68[4];
-    float       m_speechMinimumDistance;  // +0x6C  for the sounds of a swing
-    float       m_speechMaximumDistance;  // +0x70
-    int32_t     m_numSpecialNoises;       // +0x74
-    int32_t     m_numSuperSpecialNoises;  // +0x78
-};
-
-/** Object at g_pIntensityMgr. */
-struct pongAudioIntensityView {
-    uint8_t m_unk00[0x8C];
-    float   m_unk8C;               // +0x8C
-    float   m_focus;               // +0x90  0 to 1
-    uint8_t m_unk94[4];
-    int32_t m_gameNumber;          // +0x98  from 1
-    bool    m_unk9C;               // +0x9C
-    bool    m_unk9D;               // +0x9D
-};
 
 /** Object at g_pMatchConfig, the active camera. */
 struct pongAudioCameraView {
@@ -180,8 +117,6 @@ struct pongAudioNetView {
 extern void* g_pPongNet;           // @ 0x8271A328
 extern void* g_pGameData;          // @ 0x825EAB28
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
-extern void* g_pLevelDataManager;  // @ 0x8271A310
-extern void* g_pCharDataMgr;       // @ 0x8271A2E4
 extern void* g_pOptionsData;       // @ 0x8271A364
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;      // @ 0x8271A308
@@ -189,7 +124,6 @@ extern void* g_pMatchConfig;       // @ 0x8271A32C
 extern void* g_pPlayerMgr;         // @ 0x82606430
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
-extern "C" void* xmlNodeStruct_GetChild(void* levels, uint32_t index);     // @ 0x821DC2A0
 
 extern "C" uint8_t lbl_825E0AFC[];  // type descriptor of PongNetGameModeCoordinator
 extern "C" uint8_t lbl_825E0B54[];  // type descriptor of PongNetRoundRobinCoordinator
@@ -205,15 +139,23 @@ inline const MatchScore* GetAudioScore() {
     return static_cast<const MatchScore*>(g_pMatchData);
 }
 
+inline const plyrIntensityMgr* GetIntensityMgr() {
+    return static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+}
+
 /** The level of the current match. */
-inline const pongAudioLevelView* GetAudioLevel() {
-    return static_cast<const pongAudioLevelView*>(
-        xmlNodeStruct_GetChild(g_pLevelDataManager, GetAudioMatch()->m_level));
+inline const gdLevelData* GetAudioLevel() {
+    return g_pLevelDataManager->GetLevel(GetAudioMatch()->m_level);
 }
 
 /** The character of a player. */
-inline const pongAudioCharacterView* GetAudioCharacter(int32_t player) {
-    return static_cast<const pongAudioCharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, player));
+inline const gdCharData* GetAudioCharacter(int32_t player) {
+    return static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, player));
+}
+
+/** How much the crowd of a level likes the character of a player, 0 without an opinion. */
+inline int32_t GetRegionalBias(const gdLevelData& level, int32_t player) {
+    return level.GetRegionalBias(GetAudioCharacter(player)->m_pCreature->m_modelNames[0][0]);
 }
 
 inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {

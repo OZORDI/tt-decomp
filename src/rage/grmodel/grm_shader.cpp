@@ -12,7 +12,7 @@
 #include "rage/grmodel/grm_model.hpp"
 
 
-void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
+extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 grmShader* grmShader::s_pFirst = nullptr;
 uint32_t grmShader::s_defaultBucket = 0;

@@ -204,7 +204,7 @@ void* g_singles_network_client = NULL;
 // ============================================================================
 
 void* g_pPhysicsWorld = NULL;
-uint32_t g_phFrameCounter = 0;      /* @ 0x825C4898 — per-tick ring cursor */
+uint32_t g_phFrameCounter = 1;      /* @ 0x825C4898 — per-tick ring cursor */
 uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC — rollback frame cursor */
 void* g_matMgrGuard = NULL;
 
@@ -250,7 +250,6 @@ uint32_t g_doexit_type = 0;
 // Credits/Dialog System Globals
 // ============================================================================
 
-void* g_creditsRoll = NULL;
 uint8_t g_creditsRollVisible = 0;
 void* g_pCreditsRollObj = NULL;
 uint32_t g_creditsAssetId_A = 0;
