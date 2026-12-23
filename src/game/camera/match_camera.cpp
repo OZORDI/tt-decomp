@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "game/data/gd_game_data.hpp"
+#include "game/pong_shell.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../data/gd_shot_data.hpp"
 #include "../data/player_slots.hpp"
@@ -43,7 +44,6 @@ extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a point
 extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
-extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern float g_cameraBallPos[4];             // @ 0x82619AE0
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
@@ -126,6 +126,10 @@ struct RootBoneView {
     uint8_t  m_unk00[0x14];
     uint16_t m_index;                        // +0x14
 };
+
+const pongShell& GetShell() {
+    return *static_cast<const pongShell*>(g_pShell);
+}
 
 gdReplayMgr* GetReplay() {
     return g_pReplayMgr;
@@ -378,7 +382,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
         ppChosen[i] = nullptr;
     }
 
-    const bool isNarrow = static_cast<const displaySettings*>(g_pShell)->m_aspectMode == 1;
+    const bool isNarrow = GetShell().m_aspectMode == 1;
     const int32_t* const pControllers = g_pGameData->m_controlModes;
     const bool isTwoPlayers = pControllers[0] == 1 && pControllers[1] == 1;
 
@@ -599,7 +603,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     if (pClip == nullptr) {
         return;
     }
-    const float aspectRatio = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
+    const float aspectRatio = GetShell().GetDisplayAspectRatio();
     const float inverseRatio = 1.0f / aspectRatio;
     rage::cmMatrix34 matrix = {};
     matrix.m_aRows[0].x = matrix.m_aRows[1].y = matrix.m_aRows[2].z = 1.0f;

@@ -9,6 +9,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "../data/player_slots.hpp"
 #include "../player/pong_player_internal.hpp"
+#include "../pong_shell.hpp"
 #include "inline_cinematics.hpp"
 #include "match_camera.hpp"
 #include "pong_camera.hpp"
@@ -55,9 +56,13 @@ inline CMtoCSAdapter* GetMatchCamera() {
     return static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera;
 }
 
+inline const pongShell& GetShell() {
+    return *static_cast<const pongShell*>(g_pShell);
+}
+
 /** Of the picture, in frames per second. */
 inline float GetFrameRate() {
-    return static_cast<const displaySettings*>(g_pShell)->m_refreshRate;
+    return GetShell().m_fRefreshRate;
 }
 
 inline bool IsCameraPosZ() {

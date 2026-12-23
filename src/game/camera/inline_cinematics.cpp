@@ -274,7 +274,7 @@ void pongInlineCinematics::Reset() {
 
 /** pongInlineCinematics::Update @ 0x82169818 | size: 0xB8 */
 void pongInlineCinematics::Update() {
-    const bool isPaused = FieldAt<bool>(g_pShell, 0x1EF) || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    const bool isPaused = GetShell().m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (!isPaused) {
         m_time += g_cm_frameTime;
     }
@@ -350,7 +350,7 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
         Reset();
         return;
     }
-    if (!FieldAt<bool>(g_pShell, 0x242)) {
+    if (!GetShell().m_bClearStencil) {
         return;
     }
 
