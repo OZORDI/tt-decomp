@@ -635,7 +635,7 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
  *        else → rage_free.
  *   3. Null SDA audio globals (+25444, +25436), load +25448,
  *      null +25440, free loaded +25448 ptr, null +25448.
- *   5. fsmMachine_Stop — full audio system teardown.
+ *   5. fsmMachine_Stop — destroys the states of the loop.
  *   6. Destroy physics world at g_pCtxManager via VCALL slot 0.
  *   7. Shutdown hsmContext at +24 via VCALL slot 6.
  *   8. Conditional grcDevice shutdown (FA58 or alt 40D0).
@@ -652,8 +652,7 @@ extern void* g_audio_unknown_25436; /* SDA+25436 @ 0x8260635C */
 extern void* g_audio_unknown_25440; /* SDA+25440 @ 0x82606360 */
 extern void* g_audio_config_ptr;    /* SDA+25448 @ 0x82606368 */
 
-/* Audio system shutdown — destroys active device, iterates channel array
- * calling vtable[2] (Close), then calls vtable[9] (Reset). @ 0x822229C0 */
+/* Leaves the current state and destroys all of them, see rage/fsmMachine.h. @ 0x822229C0 */
 extern void fsmMachine_Stop(gameLoop* pLoop);
 
 /* GRC device shutdown variants. */
@@ -714,7 +713,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
     }
     g_audio_config_ptr = NULL;  /* SDA+25448 */
 
-    /* 5. Full audio system shutdown. */
+    /* 5. Destroy the states. */
     fsmMachine_Stop(pLoop);
 
     /* 6. Destroy physics world if present (VCALL slot 0 with arg 1). */
@@ -900,8 +899,7 @@ extern void rage_RenderDebugOverlay(void);  /* @ 0x82228C68 */
 /* Callback store location @ 0x825C2AD8 */
 extern void* g_configCallback;
 
-/* Audio system configure — resets state index, calls vtable[8] (Reset),
- * iterates channels calling vtable[1] (Configure), then vtable[3]. @ 0x82222930 */
+/* Creates the states and enters the first one, see rage/fsmMachine.h. @ 0x82222930 */
 extern void fsmMachine_Start(gameLoop* pLoop, void* pConfig);
 
 /* Non-widescreen init config @ 0x825EB900. */
@@ -1176,7 +1174,7 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
         }
     }
 
-    /* 15. Configure audio system. */
+    /* 15. Create the states. */
     fsmMachine_Start(pLoop, pConfig);
 
     /* 16. Store config+20 to m_nUnknown504 on vtable slot 6 success. */

@@ -74,7 +74,6 @@ set(SOURCES
     # RAGE engine
     src/rage/animation/rage_anim.cpp
     src/rage/audio/aud_control_pool.cpp
-    src/rage/audio/rage_audio.cpp
     src/rage/audio/aud_driver.cpp
     src/rage/audio/xact2_bank.cpp
     src/rage/audio/xact2_effect_buses.cpp
