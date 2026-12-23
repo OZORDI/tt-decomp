@@ -91,6 +91,8 @@ struct grcVertexBuffer {
     static grcVertexBuffer* Create(int count, uint32_t usage, const grcFvf& format, bool isMemExport);
     /** @ 0x82156008 */
     void CopyFrom(grcVertexBuffer& other);
+    /** Stores the vertices the way a shader writes them to memory: every vector takes 16 bytes. @ 0x821576E0 */
+    void ConvertToMemExport();
 
     /** Packs a vertex. The remap turns a bone of the skeleton into one of the matrices of the shader. @ 0x82156228 */
     void SetVertex(int index, const grcMeshVertex& vertex, const uint8_t* pBoneRemap);
@@ -119,6 +121,16 @@ struct grcVertexBuffer {
     uint8_t* GetChannel(int index, int channel) { return m_pLocked + m_stride * index + m_offsets[channel]; }
 
 private:
+    /** A channel of 32 bits; all bits are set if the vertices do not have it. */
+    uint32_t GetPacked(int index, int channel) {
+        if (!m_pFormat->Has(channel)) {
+            return 0xFFFFFFFF;
+        }
+        if (!m_bLocked) {
+            Lock();
+        }
+        return *reinterpret_cast<const uint32_t*>(GetChannel(index, channel));
+    }
     /** A new format with the same channels, stored as a shader writes them to memory. @ 0x82154BE0 */
     grcFvf* CreateMemExportFormat(const grcFvf& source) const;
     void ComputeOffsets();    // @ 0x82154F90

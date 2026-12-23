@@ -21,7 +21,7 @@ extern "C" void XMemFree(void* memory, uint32_t allocationTag); // rage free @ 0
 
 int32_t msgMsgSink_B538_w(void* owner, void* source, uint32_t kind, void** outObject);  // @ 0x8256B538
 extern void util_C788(void* object);                                                             // @ 0x8256C788
-extern void D3D_UnlockResource(rage::phInst* inst, uint32_t alignedA, uint32_t alignedB);         // @ 0x82352CC8 (was grc_2CC8)
+extern "C" void D3D_UnlockResource(rage::phInst* inst, uint32_t alignedA, uint32_t alignedB);         // @ 0x82352CC8 (was grc_2CC8)
 extern int phInst_AB00(void* object, void* param, void** outObject);                             // @ 0x8246AB00
 extern void D3D_Lock2DSurface(void* a, uint32_t zero, void* b, void* c, void* d, void* e);       // @ 0x82358F10 (was phInst_8F10_p42)
 extern void ke_9F58(void* audioEngine);                                                          // @ 0x82469F58

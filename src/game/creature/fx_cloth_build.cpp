@@ -24,8 +24,6 @@ extern "C" void nop_8240E6D0(const char* message, ...);
 
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
-/** Stores the vertices the way a shader writes them to memory. @ 0x821576E0 */
-extern void grcVertexBuffer_ConvertToMemExport(grcVertexBuffer* vertices);
 /** After two points have changed places. The original passes a jump to it @ 0x820FD1A0. @ 0x820FBB58 */
 extern void fxCloth_SwapPoints(fxCloth* cloth, int a, int b);
 /** Makes the edges between points that are two edges apart. The mesh is not used. @ 0x820FCA88 */
@@ -160,7 +158,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
     geometry.CreateFrames();
     for (int i = 0; i < g_grmMemExportFrameCount; ++i) {
         if (geometry.m_pBuffers->m_pVertices[i] != nullptr) {
-            grcVertexBuffer_ConvertToMemExport(geometry.m_pBuffers->m_pVertices[i]);
+            geometry.m_pBuffers->m_pVertices[i]->ConvertToMemExport();
         }
     }
     geometry.m_format = *geometry.m_pBuffers->m_pVertices[0]->m_pFormat;

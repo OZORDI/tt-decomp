@@ -320,7 +320,7 @@ bool grcVertexBuffer::Unlock() {
     if (m_bLocked) {
         if (m_pBuffer != nullptr) {
             if (!rage::g_bTextureEndianDirty && g_bLocksVertexBuffers) {
-                D3DResource_InvalidateGpuCache(m_pBuffer->AsResource(), m_pBuffer->m_address & ~3u, 0);
+                D3D_UnlockResource(m_pBuffer->AsResource(), m_pBuffer->m_address & ~3u, 0);
             }
 #if defined(__powerpc__)
             // The GPU reads the memory, not the cache of the processor.
@@ -335,6 +335,99 @@ bool grcVertexBuffer::Unlock() {
         m_bLocked = false;
     }
     return !m_bLocked;
+}
+
+/** Copies a value to the end of a vertex and moves the end on. */
+template <class T>
+static inline void Append(uint8_t*& pEnd, const T& value, int size = sizeof(T)) {
+    memcpy(pEnd, &value, sizeof(T));
+    pEnd += size;
+}
+
+/** grcVertexBuffer::ConvertToMemExport @ 0x821576E0 | size: 0x710 */
+void grcVertexBuffer::ConvertToMemExport() {
+    grcFvf* const pFormat = CreateMemExportFormat(*m_pFormat);
+    int stride = pFormat->m_stride;
+    if ((stride & 15) != 0) {
+        stride += 16 - (stride & 15);
+    }
+
+    D3DBuffer* pBuffer;
+    const uint32_t usage = m_usage | 4;
+    if (IsBuildingResource()) {
+        pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
+        const uint32_t size = m_count * stride;
+        void* const pMemory = sysMemAllocator_Allocate(PointerTo(size), 16);
+        XGSetVertexBufferHeader(size, 4, 1, 0, pBuffer);
+        pBuffer->m_common |= D3DResource::kD3DCreated;
+        XGOffsetResourceAddress(pBuffer->AsResource(), pMemory);
+    } else {
+        pBuffer = D3DDevice_CreateVertexBuffer(m_count * stride, usage);
+    }
+    const uint32_t address = pBuffer->m_address & ~3u;
+    uint8_t* pVertex = static_cast<uint8_t*>(
+        D3DBuffer_Lock(pBuffer, pBuffer->m_fence, 46, 0, address, 0, address, pBuffer->m_size & 0x3FFFFFC, 0, 0x3000000));
+
+    Lock();
+    for (int i = 0; i < m_count; ++i) {
+        uint8_t* pEnd = pVertex;
+        if (m_pFormat->Has(grcFvf::kPosition)) {
+            const grcVector3 position = GetPosition(i);
+            Append(pEnd, position, 16);
+        }
+        if (m_pFormat->Has(grcFvf::kNormal)) {
+            Append(pEnd, GetNormal(i));
+        }
+        for (int j = 0; j < 8; ++j) {
+            if (m_pFormat->Has(grcFvf::kTangent0 + j)) {
+                Append(pEnd, GetTangent(i, j));
+            }
+        }
+        for (int j = 0; j < grcFvf::kTextureCount; ++j) {
+            if (m_pFormat->Has(grcFvf::kTexture0 + j)) {
+                grcVector2 texCoord = GetTexCoord(i, j);
+                texCoord.y = 1.0f - texCoord.y;
+                Append(pEnd, texCoord, 16);
+            }
+        }
+        if (m_pFormat->Has(grcFvf::kBlendWeights)) {
+            Append(pEnd, GetBlendWeights(i));
+        }
+        if (m_pFormat->Has(grcFvf::kBlendIndices)) {
+            Append(pEnd, GetPacked(i, grcFvf::kBlendIndices));
+        }
+        if (m_pFormat->Has(grcFvf::kDiffuse)) {
+            Append(pEnd, GetPacked(i, grcFvf::kDiffuse));
+        }
+        if (m_pFormat->Has(grcFvf::kSpecular)) {
+            Append(pEnd, GetPacked(i, grcFvf::kSpecular));
+        }
+        pVertex += stride;
+    }
+    Unlock();
+    D3D_UnlockResource(pBuffer->AsResource(), pBuffer->m_address & ~3u, 0);
+
+    m_stride = stride;
+    delete m_pFormat;
+    m_pFormat = pFormat;
+
+    D3DBuffer* const pOldBuffer = m_pBuffer;
+    m_pBuffer = pBuffer;
+    if (IsBuildingResource()) {
+        operator delete(pOldBuffer);
+    } else if (pOldBuffer != nullptr) {
+        D3DResource_Release(pOldBuffer->AsResource());
+    }
+
+    for (int channel = 0; channel < grcFvf::kChannelCount; ++channel) {
+        m_bHas[channel] = m_pFormat->Has(channel);
+        m_sizes[channel] = m_pFormat->Has(channel) ? g_grcDataFormatSizes[m_pFormat->GetFormat(channel)] : 0;
+    }
+    m_bPackedNormal = false;
+    m_bPackedTangent = false;
+    m_bPackedBinormal = false;
+    m_bMemExport = true;
+    ComputeOffsets();
 }
 
 /** grcVertexBuffer::CopyFrom @ 0x82156008 | size: 0x158 */
@@ -807,7 +900,7 @@ bool grcIndexBuffer::Lock() {
 bool grcIndexBuffer::Unlock() {
     if (m_bLocked) {
         if (m_pBuffer != nullptr && !rage::g_bTextureEndianDirty) {
-            D3DResource_InvalidateGpuCache(m_pBuffer->AsResource(), m_pBuffer->m_address, 0);
+            D3D_UnlockResource(m_pBuffer->AsResource(), m_pBuffer->m_address, 0);
         }
         m_bLocked = false;
     }
