@@ -156,7 +156,6 @@ int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
 TT_ALIGN16 float g_debugRestMatrix[16] = {0};  // @ 0x82606910
 TT_ALIGN16 uint32_t g_ioPads[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  rage::ioPad per controller
-TT_SAME_OBJECT(g_controllerInputs, g_ioPads);
 void* g_animState = NULL;  // @ 0x826063C4
 
 void* g_parManager = NULL;  // @ 0x8271A374  rage::parManager
@@ -423,7 +422,6 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 
 uint32_t g_ballTuning = 0u;       // @ 0x8271A300  guest address
 void* g_pMatchHud = NULL;         // @ 0x82606610
-void* lbl_8271A398 = NULL;        // @ 0x8271A398  settings of the effects
 float g_spinTilt = 0.0f;          // @ 0x82606498
 float g_unk825C8104 = -3.40282347e+38f;  // @ 0x825C8104
 uint8_t g_unk8260642F = 0;        // @ 0x8260642F

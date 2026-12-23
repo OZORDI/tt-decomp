@@ -9,6 +9,7 @@
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "game/audio/pong_audio_tuning.hpp"
 #include "game/random_order.hpp"
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
@@ -40,7 +41,6 @@ static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time li
 
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
-extern void*    lbl_8271A398;              // @ 0x8271A398  settings of the effects
 extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
 extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
@@ -422,7 +422,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
     const bool isMoving = blender->m_pSwingData && FieldAt<uint8_t>(blender->m_pSwingData, 0x154);
     if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_D738(blender)))
-        && !FieldAt<uint8_t>(lbl_8271A398, 0x1D0)) {
+        && !g_pAudioTuning->m_unk1D0) {
         return;
     }
 
@@ -445,17 +445,17 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     }
 
     if (hasLanded) {
-        const void* const settings = lbl_8271A398;
+        const pongAudioTuning& tuning = *g_pAudioTuning;
         int sound = 0x1812;
         if (!isServing) {
             const float random = NextRandomFraction();
-            const float chanceA = FieldAt<float>(settings, 0x1C4);
+            const float chanceA = tuning.m_footSoundChances[0];
             if (random < chanceA)
                 sound = 0x180E;
-            else if (!(random < FieldAt<float>(settings, 0x1C8) + chanceA))
+            else if (!(random < tuning.m_footSoundChances[1] + chanceA))
                 sound = 0x1811;
         }
-        if (g_gameTime - feet.m_lastSoundTime > FieldAt<float>(settings, 0x1CC)) {
+        if (g_gameTime - feet.m_lastSoundTime > tuning.m_minFootSoundInterval) {
             PostGameMessagef(sound, SlotMask(player->m_inputSlotIdx), "ffff", 1.0f, 1.0f, 1.0f, 1.0f);
             feet.m_lastSoundTime = g_gameTime;
         }

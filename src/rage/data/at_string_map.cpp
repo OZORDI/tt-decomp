@@ -239,11 +239,6 @@ void atStringMap::Rehash(int bucketCount) {
     delete[] oldBuckets;
 }
 
-/** atStringMap::Clear under the name the start-up code uses. */
-extern "C" void rage_ThreadPool_Cleanup(void* map) {
-    static_cast<atStringMap*>(map)->Clear();
-}
-
 /** atListedStringMap::Create @ 0x821764E0 | size: 0xF8 (was game_64E0) */
 atListedStringMap* atListedStringMap::Create(int bucketCount, int /*poolSize*/, int /*maxKeyLength*/,
                                              bool usesCurrentHeap) {

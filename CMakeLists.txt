@@ -410,7 +410,6 @@ set(SOURCES
     src/game/level/lvl_level_mgr.cpp
     src/game/level/lvl_table.cpp
     src/game/misc/cm_object_factories.cpp
-    src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/asset_versions_load.cpp
     src/game/misc/cal_library_misc.cpp

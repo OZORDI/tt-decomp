@@ -5,6 +5,7 @@
 #include "game/pong_reflections.hpp"
 
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
@@ -21,7 +22,6 @@
 #include "rage/grmodel/grm_shader.hpp"
 
 extern "C" const float g_identityMatrix[16];                       // @ 0x825CB800
-extern void* g_pGameData;                                          // @ 0x825EAB28
 extern void* g_pPlayerMgr;                                         // @ 0x82606430
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
@@ -267,7 +267,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             if (pPlayer == nullptr || !pShadowMap->m_bCastsShadow[i][g_phFrameCounter]) {
                 continue;
             }
-            rage::cmMatrix34 matrix = *Field<const rage::cmMatrix34*>(g_pGameData, 0x44 + 4 * i);
+            rage::cmMatrix34 matrix = *g_pGameData->m_pPlayerMatrices[i];
             pongCreature* const pCreature = Field<pongCreature*>(pPlayer, 0x1C4);
             Matrix_PostMultiply(&matrix, &m_mirror);
             if (!isFloor) {

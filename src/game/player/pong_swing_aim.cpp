@@ -6,6 +6,7 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_vibration_data.hpp"
 
 #include <cmath>
 
@@ -13,7 +14,6 @@ using namespace pongGuest;
 
 extern void* g_pCharDataMgr;        // @ 0x8271A2E4  tuning values at +0x14
 extern void* g_phSimulatorPtr;      // @ 0x825F5BD0
-extern void* g_pVibMgr;     // @ 0x8271A3A8
 extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
 struct pongPhysCollider;
@@ -216,7 +216,7 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
             vibration = ClampToRange(extra + (m_unk1589 ? 0.8f : 0.2f), 0.0f, 1.0f);
         }
         if (!pongPlayer_5B60_gen(m_pOwner))
-            VibrateController(g_pVibMgr, slot, 1, vibration);
+            g_pVibMgr->PulseForPlayer(slot, 1, vibration);
     }
 
     pongSwingGrid& grid = isShotType3 ? m_gridA : m_gridB;

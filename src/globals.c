@@ -47,12 +47,6 @@ uint8_t g_bInitComplete = 0;
 void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
 
 // ============================================================================
-// Player System Globals
-// ============================================================================
-
-void* g_pPlayerDataTable = NULL;
-
-// ============================================================================
 // Physics System Globals
 // ============================================================================
 
@@ -180,7 +174,6 @@ uint32_t  g_netMessageHolderCount = 0;     // @ 0x826066A4
 void*     g_pFragTuning           = NULL;  // @ 0x8271A36C  rage::fragTuning
 
 // Network pointer globals
-void*     g_pNetworkBase              = NULL;   // @ 0x8271A7B0
 void*     g_pLiveManager             = NULL;    // @ 0x8271A7B0
 
 // Pause flag
