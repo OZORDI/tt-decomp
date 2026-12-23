@@ -48,6 +48,9 @@ BUCKETS = ["PLACEHOLDER%d" % i for i in range(23)]
 BUCKETS[19] = "UI"
 BUCKETS[13] = "Effects"
 
+# The code asks for the first and the last by name, and starts with number 4.
+LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_training"]
+
 # Path in assets: contents
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
@@ -56,12 +59,9 @@ TEXTS = {
     "tune/intensity/intensity.tune": "\n",
     # Some effects are only found because they are in this list.
     "tune/shaders/lib/preload.list": "".join(name + ".fx\n" for name in EFFECTS if name != "rage_im"),
-    # The two levels that the code asks for by name
-    "level/levels.xml": '''<gdLevelDataRoot>
-  <gdLevelData LevelName="frontend" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
-  <gdLevelData LevelName="lvl_training" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
-</gdLevelDataRoot>
-''',
+    "level/levels.xml": "<gdLevelDataRoot>\n" + "".join(
+        '  <gdLevelData LevelName="%s" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />\n' %
+        name for name in LEVELS) + "</gdLevelDataRoot>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     # One character with the values that the code gives it when the file says nothing. It has no model.
@@ -95,9 +95,8 @@ EMPTY = [
     "anim/motionrange.xml",
     "anim/ballfudge.xml",
     "tune/input/vibration.xml",
-    "tune/level/frontend_light_shafts.xml",
-    "tune/level/lvl_training_light_shafts.xml",
 ]
+EMPTY += ["tune/level/%s_light_shafts.xml" % name for name in LEVELS]
 
 
 def get_files():
