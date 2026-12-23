@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "../data/gd_options_data.hpp"
 #include "../data/xml_tree.hpp"
 #include "../match/pong_ui_data.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -15,17 +16,10 @@
 extern void rage_debugLog(const void* fmt, ...);            // @ 0x8240E6D0, no-op in the shipped game
 extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
 
-extern void* g_pOptionsData;        // @ 0x8271A364  options object
-
 namespace {
 
 const int kDialogIdLimit = 210;
 const uint32_t kDialogDataTypeId = 0x825C2BCC;
-
-struct OptionsView {
-    uint8_t m_unk00[0x34];
-    int32_t m_language;             // +0x34
-};
 
 // The dialog queue, object at *0x8271A33C. Only the table filled in here.
 struct DialogQueueView {
@@ -60,7 +54,7 @@ void LoadDialogData(void* dialogQueue) {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/dialogs");
     char fileName[64];
     snprintf(fileName, sizeof(fileName), "dialogs_%s",
-             rage::g_languageCodes[static_cast<OptionsView*>(g_pOptionsData)->m_language]);
+             rage::g_languageCodes[g_pOptionsData->m_values.m_language]);
     tree.Load(fileName, 0, 1);
     --g_assetManager.m_folderDepth;
 
