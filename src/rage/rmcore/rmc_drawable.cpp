@@ -42,45 +42,20 @@ static FXLHANDLE s_previousWorldViewProjectionVar = 0;     // @ 0x825F3858
 
 // ── Levels of detail ─────────────────────────────────────────────────────────────────────────────
 
-/** Constructor of a pointer to a skeleton in a file @ 0x8225CE48 | size: 0x130 */
-static void PlaceSkeleton(AnimSkeletonData*& pSkeleton) {
-    if (!grcResourceMap::IsLoading(pSkeleton)) {
-        pSkeleton = nullptr;
-        return;
-    }
-    grcResourceMap::GetCurrent()->Fixup(pSkeleton);
-    const grcResourceMap& map = *grcResourceMap::GetCurrent();
-    if (pSkeleton != nullptr) {
-        new (pSkeleton) AnimSkeletonData(map);
-    }
+void ConstructInResource(grmModel* pModel, const grcResourceMap& map) {
+    new (static_cast<grmModelGeom*>(pModel)) grmModelGeom(map);
 }
 
-/** Constructor of a pointer to a level @ 0x8225DB10 | size: 0x130 */
-static void PlaceLod(rmcLod*& pLod) {
-    if (!grcResourceMap::IsLoading(pLod)) {
-        pLod = nullptr;
-        return;
-    }
-    grcResourceMap::GetCurrent()->Fixup(pLod);
-    const grcResourceMap& map = *grcResourceMap::GetCurrent();
-    if (pLod != nullptr) {
-        // The constructor of the array is at 0x8225DA88 and that of its elements at 0x8225DC40. It makes every model
-        // a grmModelGeom, without the factory.
-        new (pLod) rmcLod(map);
-        for (int i = 0; i < pLod->GetCount(); ++i) {
-            grmModel*& pModel = (*pLod)[i];
-            grmModelGeom* pGeometryModel = static_cast<grmModelGeom*>(pModel);
-            if (grcResourceMap::IsLoading(pModel)) {
-                grcResourceMap::GetCurrent()->Fixup(pGeometryModel);
-                pModel = pGeometryModel;
-                if (pModel != nullptr) {
-                    new (pGeometryModel) grmModelGeom(*grcResourceMap::GetCurrent());
-                }
-            } else {
-                pModel = nullptr;
-            }
-        }
-    }
+void ConstructInResource(rmcLod* pLod, const grcResourceMap& map) {
+    new (pLod) rmcLod(map, true);
+}
+
+void PlaceElement(grmModel*& pModel) {
+    new (&pModel) rage::ResourceOwner<grmModel>;
+}
+
+static void PlaceSkeleton(AnimSkeletonData*& pSkeleton) {
+    new (&pSkeleton) rage::ResourceOwner<AnimSkeletonData>;
 }
 
 rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_unk64() {
@@ -90,12 +65,6 @@ rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_unk64() {
         m_pLods[lod] = nullptr;
         m_distances[lod] = 0.0f;
         m_bucketMasks[lod] = 0xFFFFFFFF;
-    }
-}
-
-rmcLodGroup::rmcLodGroup(const grcResourceMap&) {
-    for (rmcLod*& pLod : m_pLods) {
-        PlaceLod(pLod);
     }
 }
 
@@ -250,9 +219,7 @@ void rmcLodGroup::Draw(const grmShaderGroup& shaders, const cmMatrix34* pMatrice
 
 // ── Base class ───────────────────────────────────────────────────────────────────────────────────
 
-/** Constructor of a pointer to a shader group in a file @ 0x8225CD18 | size: 0x130 */
 rmcDrawableBase::rmcDrawableBase(const grcResourceMap&) {
-    grcResourceMap::PlaceObject(m_pShaders);
 }
 
 rmcDrawableBase::~rmcDrawableBase() {
@@ -269,23 +236,13 @@ rmcDrawable::rmcDrawable()
 
 /** rmcDrawable::rmcDrawable @ 0x8225CAC0 | size: 0xA4 */
 rmcDrawable::rmcDrawable(const grcResourceMap& map)
-    : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
-    PlaceParts();
+    : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map, true), m_pBoneBuffers(), m_pBoneMemory() {
+    PlaceSkeleton(m_pSkeleton);
 }
 
 rmcDrawable::rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
-    : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
-    PlaceParts();
-}
-
-/** The part of the constructors for resources that they have in common. */
-void rmcDrawable::PlaceParts() {
+    : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map, true), m_pBoneBuffers(), m_pBoneMemory() {
     PlaceSkeleton(m_pSkeleton);
-    grcResourceMap::PlaceObject(m_pEdges);    // the constructor of the pointer is at 0x8225CF78
-    // The constructor of the array is at 0x8225CB68 and that of its elements at 0x8225D0B8.
-    for (int i = 0; i < m_blendShapes.GetCount(); ++i) {
-        grcResourceMap::PlaceObject(m_blendShapes[i]);
-    }
 }
 
 /** rmcDrawable::~rmcDrawable @ 0x8225B9B8 | size: 0x50, body @ 0x8225BA08 | size: 0x254 */
