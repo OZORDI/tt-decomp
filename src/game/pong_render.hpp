@@ -65,14 +65,6 @@ struct pongLightGlowSquare {
     virtual void GetTypeName();       // [22] @ 0x8237c8e8 (was PostLoadChildren)
 };
 
-// ── pongPostEffects  [vtable @ 0x820342F0] ──────────────────────────
-struct pongPostEffects {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPostEffects();                  // [0] @ 0x8213f4b0
-};
-
 // ── pongRenderThread  [vtable @ 0x820581D8] ──────────────────────────
 // No virtual methods; real work lives in non-virtual pongRenderThread__Thread state machine. Dtor 0x822C05D8 is non-virtual.
 struct pongRenderThread {

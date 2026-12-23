@@ -378,7 +378,6 @@ void* g_swfScriptObjectPool = NULL;
 
 void* g_pClockObj = NULL;
 void* g_pGmLogic = NULL;
-void* g_pPostEffects = NULL;
 void* g_objFactory = NULL;
 void* g_movieRecord = NULL;
 void* g_pgStreamerPool = NULL;

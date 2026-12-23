@@ -9,6 +9,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/pong_level_view.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -19,13 +20,9 @@ extern "C" {
 extern const float g_identityMatrixRef[16];    // @ 0x825CB800
 extern uint32_t g_phFrameCounter;    // @ 0x825C4898  the frame that is being drawn
 extern uint32_t g_phFrameIndex;      // @ 0x826065DC  the frame that is being filled
-void* xmlNodeStruct_GetChild(void* registry, uint32_t key);    // @ 0x821DC2A0  a level of g_pLevelDataManager
 }
 extern void* g_pDrawBucketManager;    // @ 0x826064F4  pongDrawBucketManager
-extern void* g_pLevelDataManager;     // @ 0x8271A310
 extern float g_gameTime;              // @ 0x825CAECC  seconds
-extern void* g_pLevelMgr;             // @ 0x82606564
-extern void* g_pShell;                // @ 0x825EAB30
 extern void* g_phShadowState;         // @ 0x826063C8
 extern void* g_pHudOverlay;           // @ 0x825EBAA0  the current cameraViewport
 
@@ -187,14 +184,6 @@ void pongDrawBucket::Sort() {
     s_pSortedBucket = nullptr;
 }
 
-/** The part of a level that is read here. */
-struct LevelLights {
-    static const grcLightGroup& Get(void* pLevel, int group) {
-        const bool isChanged = Field<float>(pLevel, 0x1660 + group * sizeof(float)) > 0.0f;
-        return Field<grcLightGroup>(pLevel, (isChanged ? 0xDE0 : 0xD0) + group * sizeof(grcLightGroup));
-    }
-};
-
 /** pongDrawBucket::Draw @ 0x82225D90 | size: 0x328 */
 void pongDrawBucket::Draw(int bucket) {
     InvokeCallback(m_preDrawCallback);
@@ -212,9 +201,7 @@ void pongDrawBucket::Draw(int bucket) {
         auto* pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
         const int passCount = pManager->m_pSorter != nullptr && m_sort == kByState ? 2 : 1;
 
-        const int level = Field<bool>(g_pShell, 0x240) ? Field<int32_t>(g_pLevelDataManager, 0x20)
-                                                       : Field<int32_t>(g_pLevelMgr, 0x14);
-        void* const pLevel = level >= 0 ? xmlNodeStruct_GetChild(g_pLevelDataManager, level) : nullptr;
+        const pongLevelView* const pLevel = pongGetCurrentLevel();
 
         grmShaderSorter* pPreviousSorter = nullptr;
         for (int pass = passCount - 1; pass >= 0; --pass) {
@@ -232,7 +219,7 @@ void pongDrawBucket::Draw(int bucket) {
                     }
                 } else if (group >= 0) {
                     if (pLevel != nullptr) {
-                        grcState_SetLightingGroup(LevelLights::Get(pLevel, group));
+                        grcState_SetLightingGroup(pLevel->GetLights(group));
                     }
                     pEntry->Draw(bucket);
                     if (passCount == 1) {

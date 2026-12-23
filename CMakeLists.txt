@@ -309,6 +309,10 @@ set(SOURCES
     src/game/player/pong_player_swing_tracker.cpp
     src/game/pong_render.cpp
     src/game/pong_draw_bucket.cpp
+    src/game/pong_draw_callbacks.cpp
+    src/game/pong_graphics_manager.cpp
+    src/game/pong_post_effects.cpp
+    src/game/pong_reflections.cpp
     src/game/pong_scrn_trans_swipe.cpp
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/pong_scrn_trans_crossfade.cpp

@@ -275,19 +275,6 @@ void pongScrnTransFreezeAndCrossFade::End() {
     pongScrnTransFadeIn_EndTransition(this);
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongPostEffects_Create — construct the post-effects object into the memory
-// block supplied by the caller.  Reconstruction is pending; the factory is
-// called from render_loop.c at init time and stored in g_pPostEffects.  Until
-// the full ctor is lifted, we return the incoming pointer so the caller gets
-// a non-null handle and subsequent effect calls can be short-circuited by the
-// individual vtable entries.
-// ─────────────────────────────────────────────────────────────────────────────
-extern "C" void* pongPostEffects_Create(void* pMem) {
-    return pMem;
-}
-
-
 /**
  * util_03C0 @ 0x821403C0 | size: 0x5C
  *

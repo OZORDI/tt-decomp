@@ -111,6 +111,10 @@ struct D3DDevice {
 
 extern "C" D3DDevice* g_pD3DDevice;  // @ 0x825EB988
 
+/** Shares the 128 registers of the shader processor. 0 and 0 = as usual. @ 0x82357580 */
+extern "C" void D3DDevice_SetShaderGPRAllocation(D3DDevice* pDevice, uint32_t flags, uint32_t vertexRegisters,
+                                                 uint32_t pixelRegisters);
+
 // The values the library restores after an effect that saved the state. The game changes them so
 // that they describe the current defaults. Bit n (highest first) of a pass's masks is entry n.
 struct RenderStateDefault {
