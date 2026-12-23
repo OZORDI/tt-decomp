@@ -135,7 +135,7 @@ void gdGameData::CreateManagers() {
     g_pAssetRootMgr->Init();
     for (int i = 0; i < 4; ++i) {
         g_pInputDataMgr->m_records[i].m_pUnk010 = nullptr;
-        g_pInputDataMgr->m_records[i].m_index = i;
+        g_pInputDataMgr->m_records[i].m_mapper.m_padIndex = i;
     }
     g_pVibMgr->AddNodeTypes();
     phGuestPtr<gdBallFudgeMgr>(g_ballTuning)->m_tree.AddNodeType<gdBallFudgeData>("gdBallFudgeData");  // creator @ 0x821D9C20

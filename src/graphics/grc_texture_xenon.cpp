@@ -273,7 +273,7 @@ static D3DFORMAT GetTileFormat(D3DFORMAT format) {
 }
 
 static inline void InvalidateGpuCache(D3DResource* pTexture) {
-    D3DResource_InvalidateGpuCache(pTexture, pTexture->GetAddress(), pTexture->GetMipAddress());
+    D3D_UnlockResource(pTexture, pTexture->GetAddress(), pTexture->GetMipAddress());
 }
 
 /** grcTextureXenon::Init @ 0x8215F6D8 | size: 0x3D8 — makes the texture and copies the image */

@@ -13,10 +13,6 @@
 
 #include "locomotion_controller.hpp"
 
-namespace rage {
-extern float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0
-}
-
 namespace {
 
 constexpr float kPi = 3.1415927410125732f;             // @ 0x82079B30

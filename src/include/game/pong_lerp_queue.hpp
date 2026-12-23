@@ -315,7 +315,7 @@ void BallPath_GetNext(pongLerpCorrection* state, pongLerpEntry* outSample);
 void BallPath_CopyForFrame(pongLerpCorrection* state);                   // @ 0x821D3E10
 /** Constructor of gdBallPredictManager. @ 0x821D30A8 */
 pongLerpCorrection* BallPath_Construct(pongLerpCorrection* state);
-/** Destructor of gdBallPredictManager and its deleting form. @ 0x821D3218, 0x821D31C8 */
+/** Destructor of gdBallPredictManager and its deleting form. @ 0x821D3218, 0x821D31C8 (of atSingleton 0x821CA530) */
 void BallPath_Destruct(pongLerpCorrection* state);
 pongLerpCorrection* BallPath_DeletingDestructor(pongLerpCorrection* state, int32_t flags);
 /** The sample for a time, faded over during a correction. @ 0x821D3C60 */

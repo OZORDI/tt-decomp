@@ -8,7 +8,8 @@
 
 /** One button of a series. */
 struct gdInputSeqStep {
-    float   m_timeouts[2];      // +0x00  usable from 0 to 1; what each of them limits is not known
+    float   m_minSeconds;       // +0x00  since the step before; any button of the range earlier than this starts again
+    float   m_maxSeconds;       // +0x04  after this it starts again; both have to be from 0 to 1
     int32_t m_button;           // +0x08  index into ControllerRecord::m_pButtons
 };
 
@@ -16,8 +17,8 @@ struct gdInputSeqStep {
 struct gdInputSeqDef {
     const char* m_pName;        // +0x00
     bool        m_isEnabled;    // +0x04
-    int32_t     m_minFrames;    // +0x08
-    int32_t     m_maxFrames;    // +0x0C
+    int32_t     m_firstButton;  // +0x08
+    int32_t     m_lastButton;   // +0x0C
     int32_t     m_stepCount;    // +0x10
     const gdInputSeqStep* m_pSteps;     // +0x14
 };
@@ -37,8 +38,8 @@ public:
     const char* m_pName = nullptr;      // +0x04
     bool        m_isEnabled = false;    // +0x08
     bool        m_isValid = false;      // +0x09  all timeouts are within their limits
-    int32_t     m_minFrames = 0;        // +0x0C  not usable if either is more than the frames per second allow
-    int32_t     m_maxFrames = 0;        // +0x10
+    int32_t     m_firstButton = 0;      // +0x0C  the range of ControllerRecord::m_pButtons that is looked at
+    int32_t     m_lastButton = 0;       // +0x10
     int32_t     m_stepCount = 0;        // +0x14
     const gdInputSeqStep* m_pSteps = nullptr;   // +0x18
 };

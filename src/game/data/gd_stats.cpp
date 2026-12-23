@@ -84,8 +84,8 @@ void gdStatValue::ApplyInt(int operand, int operation) {
  * gdStatValue::ApplyFloat @ 0x821F3078 | size: 0xB8
  *
  * In the original the callers check the operation and pass it less 1.
- * Its jump table (0x821F3090) has the cases OP_MAX at 0x821F3100 and OP_MIN at 0x821F3114, which are not functions
- * of their own.
+ * Its jump table (0x821F3090) has the cases OP_MAX at 0x821F3100, OP_MIN at 0x821F3114 and OP_SET at 0x821F3128,
+ * which are not functions of their own.
  */
 void gdStatValue::ApplyFloat(float operand, int operation) {
     switch (operation) {

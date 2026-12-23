@@ -158,12 +158,12 @@ void pongStatsContext::HandleInput() {
         PlayHudSound("HUD:SELECT");
     }
 
-    m_repeatTimer = std::min(std::max(m_repeatTimer - kFrameSeconds, 0.0f), m_repeatDelay);
+    m_repeatTimer = std::min(std::max(m_repeatTimer - g_timeManager.m_realFrameTime, 0.0f), m_repeatDelay);
 
     // The longer a button is held, the faster it scrolls.
     const float longest = GetStatistics()->GetFirstRepeatDelay();
     const float shortest = GetStatistics()->GetShortestRepeatDelay();
-    const float delay = m_repeatDelay - GetStatistics()->GetRepeatAcceleration() * kFrameSeconds;
+    const float delay = m_repeatDelay - GetStatistics()->GetRepeatAcceleration() * g_timeManager.m_realFrameTime;
     m_repeatDelay = std::min(std::max(delay, shortest), longest);
 }
 

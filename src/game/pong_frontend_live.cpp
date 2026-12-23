@@ -11,9 +11,9 @@
 #include "misc/pong_save_file.hpp"
 #include "ui/hud_front_end.hpp"
 #include "ui/localized_text.hpp"
+#include "xam/xapi.h"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
-extern "C" void Sleep(uint32_t milliseconds);          // @ 0x82566C80
 
 frontendLiveTexts g_liveTexts;                              // @ 0x82601E60
 

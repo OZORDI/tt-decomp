@@ -125,7 +125,7 @@ void hudTrainingHUD::OnEnter() {
 void hudTrainingHUD::Update() {
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();
-    movie->Advance(kFrameSeconds, true, false);
+    movie->Advance(g_timeManager.m_realFrameTime, true, false);
 
     if (g_pShell->m_currentState == GAME_STATE_GAME) {
         const ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
@@ -170,7 +170,7 @@ void hudTrainingHUD::OnMessage(const pongMessage* message) {
 /** hudTrainingHUD::LoadMovie @ 0x822FA5F8 | size: 0x11C */
 void hudTrainingHUD::LoadMovie() {
     Load(g_trainingHudVersion + 50);
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     {
         FlashLock lock(this);
         rage::swfCONTEXT* const movie = GetFlashContext();

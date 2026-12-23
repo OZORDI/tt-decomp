@@ -56,6 +56,7 @@ void grcSetImmediateColor(const float* rgba);
 
 /** Vertices with the current normal, colour and texture coordinates. */
 void grcVertex3(const float* position);     // @ 0x82379748
+/** The original also has a copy that is not inlined. @ 0x82406010 */
 inline void grcVertex2(float x, float y) {
     grcImmediateState& state = g_grcImmediate;
     if (state.m_wantedCount == 0 || state.m_pNextVertex != nullptr) {

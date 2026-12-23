@@ -83,7 +83,7 @@ Result RpcInstance::ObserveVariable(Cue* cue) {
     Result result = kOk;
     const uint16_t index = *m_pData;
     if ((m_pEngine->GetVariableData(index)->m_flags & kVariablePerCue) != 0) {
-        Variable* variable = nullptr;
+        Variable* variable = m_pVariable;
         result = cue->GetOrCreateVariable(index, &variable);
         m_pVariable = variable;
         if (result < 0) {
@@ -376,6 +376,7 @@ void Wave::Destroy() {
 /**
  * Wave::CancelEvents @ 0x82458C28 | size: 0xBC
  * Returns how many of the wave's own events were still to come.
+ * The original cancels through 0x82453C80 (8 bytes), a function of the sound that only passes the event on.
  */
 int32_t Wave::CancelEvents() {
     EngineLock lock(m_pEngine);

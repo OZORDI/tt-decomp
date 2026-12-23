@@ -115,7 +115,7 @@ public:
     static constexpr int kMaxSegments = 32;
 
     gdReplayMgr();
-    virtual ~gdReplayMgr();                     // [0] @ 0x821CB928, body 0x821CA720
+    virtual ~gdReplayMgr();                     // [0] @ 0x821CB928, body 0x821CA720; of atSingleton @ 0x821CA6C0
     gdReplayMgr(const gdReplayMgr&) = delete;
 
     // ── Set-up, replay_manager.cpp ──

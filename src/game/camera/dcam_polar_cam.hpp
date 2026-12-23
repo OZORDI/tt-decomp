@@ -7,6 +7,7 @@
 
 #include <cstdint>
 
+#include "game/pong_controls.hpp"
 #include "rage/io_mapper.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 

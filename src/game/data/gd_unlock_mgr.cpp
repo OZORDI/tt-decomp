@@ -117,17 +117,17 @@ rage::parStructure* gdUnlockProfile::GetStructure() const {
     return g_pUnlockProfileStructure;
 }
 
-/** gdUnlockProfileRule::RegisterStructure @ 0x821EDE70 | size: 0x178 */
+/** gdUnlockProfileRule::RegisterStructure @ 0x821EDE70 | size: 0x178. The parser makes objects with 0x821EFC10. */
 void gdUnlockProfileRule::RegisterStructure() {
     rage::parRegisterStructure<gdUnlockProfileRule>(g_pUnlockProfileRuleStructure, kRuleName, s_ruleMembers);
 }
 
-/** gdUnlockProfileItem::RegisterStructure @ 0x821EDFE8 | size: 0x190 */
+/** gdUnlockProfileItem::RegisterStructure @ 0x821EDFE8 | size: 0x190. The parser makes objects with 0x821EFC88. */
 void gdUnlockProfileItem::RegisterStructure() {
     rage::parRegisterStructure<gdUnlockProfileItem>(g_pUnlockProfileItemStructure, kItemName, s_itemMembers);
 }
 
-/** gdUnlockProfile::RegisterStructure @ 0x821EDCC8 | size: 0x1A8 */
+/** gdUnlockProfile::RegisterStructure @ 0x821EDCC8 | size: 0x1A8. The parser makes objects with 0x821EFB70. */
 void gdUnlockProfile::RegisterStructure() {
     rage::parRegisterStructure<gdUnlockProfile>(g_pUnlockProfileStructure, "gdUnlockProfile", s_profileMembers);
 }

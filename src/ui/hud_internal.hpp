@@ -6,6 +6,7 @@
 
 #include "game/match/pong_context.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/time_manager.hpp"
 #include "hud.hpp"
 #include "xam/xapi.h"
 
@@ -35,7 +36,6 @@ private:
     bool m_bLocked;
 };
 
-const float kFrameSeconds = 1.0f / 60.0f;   // @ 0x825CAF0C, a writable global in the original
 
 /** Gives a variable of the movie a text of the current language. The movie keeps `buffer`. */
 template <uint32_t kSize>

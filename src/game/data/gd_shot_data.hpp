@@ -168,7 +168,7 @@ struct gdShotMultiSet final : public gdShotSet {
 
 /** gdShotDataMgr — all of shots.xml. The object is at *0x8271A314.  [vtable @ 0x8203F63C] */
 struct gdShotDataMgr {
-    virtual ~gdShotDataMgr();                       // [0] @ 0x821DD908, body 0x821DD958
+    virtual ~gdShotDataMgr();                       // [0] @ 0x821DD908, body 0x821DD958; of atSingleton @ 0x821CA838
 
     void AddNodeTypes();                            // @ 0x821DDBF0
     void Load();                                    // @ 0x821DDD90

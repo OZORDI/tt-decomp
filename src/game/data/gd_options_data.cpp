@@ -134,12 +134,12 @@ rage::parStructure* gdProfileOptionsValues::GetStructure() const {
     return g_pProfileOptionsValuesStructure;
 }
 
-/** gdOptionsValues::RegisterStructure @ 0x82211780 | size: 0x1F8 */
+/** gdOptionsValues::RegisterStructure @ 0x82211780 | size: 0x1F8. The parser makes objects with 0x82212018. */
 void gdOptionsValues::RegisterStructure() {
     rage::parRegisterStructure<gdOptionsValues>(g_pOptionsValuesStructure, "gdOptionsValues", s_optionsMembers);
 }
 
-/** gdProfileOptionsValues::RegisterStructure @ 0x82211978 | size: 0x178 */
+/** gdProfileOptionsValues::RegisterStructure @ 0x82211978 | size: 0x178. The parser makes objects with 0x822120D8. */
 void gdProfileOptionsValues::RegisterStructure() {
     rage::parRegisterStructure<gdProfileOptionsValues>(g_pProfileOptionsValuesStructure, "gdProfileOptionsValues",
                                                        s_profileOptionsMembers);
