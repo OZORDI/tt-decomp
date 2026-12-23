@@ -138,7 +138,7 @@ void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiAsciiTokenizer& token
             pKey = new ConstString;
             pKey->m_pText = rage_strDuplicate(pName);
         }
-        pClips->Insert(pKey->m_pText, pClip);
+        pClips->Insert(*pKey, pClip);
         {
             AlternateAllocatorScope alternate;
             delete pKey;
