@@ -132,8 +132,8 @@ static_assert(sizeof(void*) != 4 || sizeof(rmPtxBirth) == 0xB0, "rmPtxBirth");
 /** The particles of one kind of an emitter. 80 bytes. [vtable @ 0x82079AA4] */
 class rmPtxSystem {
 public:
-    rmPtxSystem() : m_pOldest(nullptr), m_pPool(nullptr), m_pBirth(nullptr), m_remainder(0.0f), m_count(0),
-                    m_maxCount(0xFFFF), m_unk48(0) {}
+    rmPtxSystem() : m_pOldest(nullptr), m_pPool(nullptr), m_pBirth(nullptr), m_position(), m_velocity(),
+                    m_remainder(0.0f), m_count(0), m_maxCount(0xFFFF), m_unk48(0) {}
     virtual ~rmPtxSystem();                                                     // [0] @ 0x8242A1C8, body @ 0x8242A218
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     /** The same with the birth's vectors turned by a matrix. @ 0x8242A610 */
