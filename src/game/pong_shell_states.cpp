@@ -316,27 +316,12 @@ static void LoadEffects(bool isNarrow) {
     nop_8240E6D0("finish fx load");
 }
 
-/** The function of a functor, called with what comes after the functor. @ 0x8217F120 */
-static uint32_t InvokeFunctor(const rage::phFunctor* functor, void* argument) {
-    return reinterpret_cast<uint32_t (*)(void*)>(static_cast<uintptr_t>(functor->m_pFunction))(argument);
-}
-
-/** The same for four arguments. @ 0x822C0370 */
-static uint32_t InvokeFunctor4(const rage::phFunctor* functor, void* a, void* b, void* c, void* d) {
-    typedef uint32_t (*Function)(void*, void*, void*, void*);
-    return reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(a, b, c, d);
-}
-
 /** Part of CreateManagers. The game does not use entities, so the functions for them do nothing. */
 static void CreateFragmentManager() {
-    static const auto DoNothing = +[](void*) -> uint32_t { return 0; };                        // @ 0x8240E6D0
-    static const auto ReturnNone = +[](void*) -> uint32_t { return 0; };                       // @ 0x8210CAF8
-    static const auto ReturnNone4 = +[](void*, void*, void*, void*) -> uint32_t { return 0; }; // @ 0x8210CAF8
-    const auto address = [](auto* function) { return phGuestAddress(reinterpret_cast<const void*>(function)); };
-
-    const rage::phFunctor nothing = {address(DoNothing), 0, 0, address(&InvokeFunctor)};
-    const rage::phFunctor none = {address(ReturnNone), 0, 0, address(&InvokeFunctor)};
-    const rage::phFunctor none4 = {address(ReturnNone4), 0, 0, address(&InvokeFunctor4)};
+    const rage::phFunctor nothing = rage::phMakeFunctor(+[](void*) {});                          // @ 0x8240E6D0
+    const rage::phFunctor none = rage::phMakeFunctor(+[](void*) -> void* { return nullptr; });   // @ 0x8210CAF8
+    const rage::phFunctor none4 =
+        rage::phMakeFunctor(+[](void*, void*, void*, void*) -> void* { return nullptr; });       // @ 0x8210CAF8
     new rage::fragManager(nothing, nothing, nothing, nothing, none, nothing, none4, none);     // sets g_creatureManager
     rage::Manager()->m_pPageHeap->AddPool(0x1C000, 64);
 }

@@ -98,6 +98,20 @@ struct phFunctor {
     uint32_t m_pInvoke;           // +0x0C
 };
 
+/**
+ * What m_pInvoke is for a plain function: calls it with the arguments. The original has one copy for each number of
+ * arguments: 0x8217F120 for one, 0x8225EB38 for two, 0x822C4CF0 for three and 0x822C0370 for four.
+ */
+template <class R, class... Args> R phFunctor_InvokeFunction(const phFunctor* functor, Args... args) {
+    return reinterpret_cast<R (*)(Args...)>(phGuestPtr(functor->m_pFunction))(args...);
+}
+
+/** Functor of a plain function. The original leaves m_unk04 as it is. */
+template <class R, class... Args> phFunctor phMakeFunctor(R (*function)(Args...)) {
+    return {phGuestAddress(reinterpret_cast<const void*>(function)), 0, 0,
+            phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeFunction<R, Args...>))};
+}
+
 struct phContactGroups;
 
 /** Tells an instance the impulses that it got, and goes through them; argument of phSimulator::m_onImpulses. */
