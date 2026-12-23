@@ -202,7 +202,6 @@ uint32_t g_hsmMgr_flags = 0;
 void* g_pInputObj = NULL;
 void* g_pInputScoreTable = NULL;
 void* g_pButtonStateTable = NULL;
-void* g_controllerArrayBase = NULL;
 
 // ============================================================================
 // Player System Globals
@@ -812,7 +811,6 @@ void* g_uiListManager = NULL;             // @ 0x825D16AC
 
 // Vibration system
 void*    g_pVibMgr        = NULL;          // @ 0x8271A3A8
-uint8_t* g_vibrationStateArray = NULL;     // @ 0x8271A364
 
 // Vtable pointers
 void* g_vtable_char_view_cs              = NULL;

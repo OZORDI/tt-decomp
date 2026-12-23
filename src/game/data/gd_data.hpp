@@ -229,16 +229,6 @@ struct gdNetDataMgr {
     void**      vtable;           // +0x00
 };
 
-// ── gdOptionsData  [2 vtables — template/MI] ──────────────────────────
-struct gdOptionsData {
-    void**      vtable;           // +0x00
-};
-
-// ── gdOptionsValues  [vtable @ 0x8204A588] ──────────────────────────
-struct gdOptionsValues {
-    void**      vtable;           // +0x00
-};
-
 // ── gdPatternBank  [vtable @ 0x8203D22C] ──────────────────────────
 struct gdPatternBank {
     void**      vtable;           // +0x00
