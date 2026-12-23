@@ -1,0 +1,87 @@
+/**
+ * gd_game_data.hpp — settings of the match and of the players' profiles
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * Only the members whose use is known are named. Other files still have
+ * partial views of gdGameData of their own (pongMatchSlots, MatchSettingsView,
+ * CreatureSlots).
+ */
+#pragma once
+
+#include <cstdint>
+
+namespace rage {
+struct cmMatrix34;
+}
+
+/** rage::atSingleton<gdGameData>, object at *0x825EAB28  [vtable @ 0x8203CDF4] */
+class gdGameData {
+public:
+    enum GameType : int32_t {
+        GAME_EXHIBITION_ONE_PLAYER = 1,
+        GAME_EXHIBITION_TWO_PLAYERS = 2,
+        GAME_TOURNAMENT = 3,
+        // anything else is played online
+    };
+    enum { kMaxPlayers = 2 };
+    enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1 };
+
+    /** Settings of one player for the coming match. */
+    struct PlayerSetup {
+        int32_t m_character;        // +0x00  -1 = none
+        int32_t m_variation;        // +0x04  outfit of the character
+        int32_t m_unk08;            // +0x08
+    };
+
+    virtual ~gdGameData() {}                    // [0] @ 0x821C7900
+
+    /** A match against somebody on another console. @ 0x821C9D68 */
+    bool IsOnlineMatch() const __asm__("_io_Input_poll_9D68");
+
+    bool IsTraining() const { return m_trainingType > 0; }
+
+    int32_t m_unk04;                // +0x04
+    int32_t m_gameType;             // +0x08
+    bool m_bTimedPoints;            // +0x0C
+    bool m_bCanResume;              // +0x0D  a match is running
+    int32_t m_unk10;                // +0x10
+    int32_t m_trainingType;         // +0x14  0 = no training
+    uint8_t m_unk18[3];             // +0x18
+    bool m_bQuitRequested;          // +0x1B
+    bool m_bRestartMatch;           // +0x1C
+    bool m_bRestartDrill;           // +0x1D
+    bool m_unk1E;                   // +0x1E
+    bool m_bShowTrainingMenu;       // +0x1F
+    uint8_t m_playerCount;          // +0x20
+    int32_t m_unk24;                // +0x24
+    int32_t m_level;                // +0x28
+    bool m_bLevelForced;            // +0x2C  m_level comes from the command line
+    int32_t m_quitReason;           // +0x30  4 = online match left, 1 = other matches
+    int32_t m_unk34;                // +0x34
+    int32_t m_controlModes[kMaxPlayers];        // +0x38
+    bool m_unk40[2];                // +0x40  for each player; given to his ControllerRecords
+    bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
+    const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
+    PlayerSetup m_players[kMaxPlayers];         // +0x4C
+    uint8_t m_unk64[0x30];          // +0x64
+    float m_matchTime;              // +0x94
+    float m_tournamentTime;         // +0x98
+    uint8_t m_unk9C[0x10];          // +0x9C
+    struct Unknown {
+        bool m_unk00;               // +0x00  the player's time and points are also counted separately
+        uint8_t m_unk01[0x0B];      // +0x01
+    };
+    Unknown m_unkAC[kMaxPlayers][3];            // +0xAC
+    uint8_t m_unkF4[0x12C - 0xF4];  // +0xF4
+    int32_t m_pointsSetting;        // +0x12C
+    int32_t m_gamesSetting;         // +0x130
+    uint8_t m_unk134[0x18];         // +0x134
+    bool m_unk14C;                  // +0x14C  the three members that IsOnlineMatch reads
+    bool m_unk14D;                  // +0x14D
+    bool m_unk14E;                  // +0x14E
+    bool m_unk14F;                  // +0x14F
+    bool m_unk150;                  // +0x150
+    int32_t m_unk154;               // +0x154
+};
+
+extern gdGameData* g_pGameData;             // @ 0x825EAB28

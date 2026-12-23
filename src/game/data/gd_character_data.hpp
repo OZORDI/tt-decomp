@@ -75,65 +75,7 @@ struct gdBlendTargets {
     virtual void GetTypeName();       // [22] @ 0x821d4640 (was PostLoadChildren)
 };
 
-// ── gdCharData  [vtable @ 0x8203DA54] ──────────────────────────
-struct gdCharData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdCharData();                  // [0] @ 0x821d1988
-    virtual void PostLoadProperties();  // [2] @ 0x821d1b18 (was vfn_2)
-    virtual void PostLoadChildren();  // [3] @ 0x821d1b58 (was vfn_3)
-    virtual void IsType();              // [20] @ 0x821d1940 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d19f8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d1858 (was PostLoadChildren)
-};
-
-// ── gdCharDataMgr  [vtable @ 0x8203DAB8] ──────────────────────────
-struct gdCharDataMgr {
-    void**      vtable;           // +0x00
-};
-
-// ── gdCharEmoFactors  [vtable @ 0x8203DE64] ──────────────────────────
-struct gdCharEmoFactors {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();              // [20] @ 0x821d2d08 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d2df8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d2d50 (was PostLoadChildren)
-};
-
-// ── gdCharIntensityFactors  [vtable @ 0x8203DDFC] ──────────────────────────
-struct gdCharIntensityFactors {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdCharIntensityFactors();                  // [0] @ 0x821d2500
-    virtual void IsType();              // [20] @ 0x821d2820 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d28e0 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d2868 (was PostLoadChildren)
-};
-
-// ── gdCharPlayerBias  [vtable @ 0x8203DD94] ──────────────────────────
-struct gdCharPlayerBias {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdCharPlayerBias();                  // [0] @ 0x821d2750
-    virtual void IsType();              // [20] @ 0x821d2670 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d27b8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d26b8 (was PostLoadChildren)
-};
-
-// ── gdCharSweatFactors  [vtable @ 0x8203DECC] ──────────────────────────
-struct gdCharSweatFactors {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();              // [20] @ 0x821d2eb8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d2fb0 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d2f00 (was PostLoadChildren)
-};
+// gdCharData, gdCharDataMgr and the gdChar*Factors are in gd_char_data.hpp.
 
 // gdCrAttachmentData and gdCrData are in gd_cr_data.hpp.
 

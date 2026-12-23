@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "rage/at_array.hpp"
-#include "rage/at_string.hpp"
+#include "rage/const_string.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
 /** Index of a parameter that shaders of a group have; 0 = none. */
@@ -38,7 +38,7 @@ public:
     grcTextureDictionary* m_pTextures;         // +0x04  null = the models share one
     atArray<grmShader*>   m_shaders;           // +0x08
     // For a resource file: instead of shaders the names and values that they are made from when it is loaded.
-    atArray<atString>     m_sources;           // +0x10
-    atArray<atString>     m_varTexts;          // +0x18
+    atArray<ConstString>  m_sources;           // +0x10
+    atArray<ConstString>  m_varTexts;          // +0x18
     atArray<atArray<FXLHANDLE>> m_vars;        // +0x20  for each grmShaderGroupVar and shader; 0 = not there
 };

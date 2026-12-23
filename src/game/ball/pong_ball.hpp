@@ -239,6 +239,8 @@ struct pongBallHitData {
     uint8_t  m_unk160;             // +0x160
     uint8_t  _pad161[15];          // +0x161
 
+    pongBallHitData() = default;
+    pongBallHitData(const pongBallHitData& other);  // @ 0x821E6318
     pongBallHitData* Construct();                // @ 0x821D5E70
     pongBallHitData* CopyFrom(const pongBallHitData& other);  // @ 0x821D3FC8
 
@@ -390,6 +392,7 @@ struct pongShot {
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
 static_assert(sizeof(pongShot) == 0x1A0, "pongShot size");
+extern "C" pongShot g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
 float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 

@@ -20,7 +20,7 @@ static int            s_bSDLInited = 0;
 
 /**
  * hostWindow_Init — one-shot SDL2 + OpenGL 3.3 context creation.
- * Called on the first invocation of grcDevice_beginScene.
+ * Called on the first invocation of pongMovieMgr::Update.
  */
 void hostWindow_Init()
 {

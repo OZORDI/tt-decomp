@@ -5,6 +5,7 @@
 
 #include "graphics/grc_state.hpp"
 
+#include "graphics/d3d_device.hpp"
 #include "graphics/grc_texture.hpp"
 
 int32_t g_grcState[grcsCount] = {};
@@ -236,4 +237,15 @@ void grcState_SetLightingGroup(const grcLightGroup& group) {
     grcEffect::SetGlobalVar(s_lightCountVar, count);
     grcEffect::SetGlobalVar(s_lightTypeVar, types, static_cast<uint32_t>(count));
     grcEffect::SetGlobalVar(s_ambientVar, group.m_ambient);
+}
+
+// ── States by number ─────────────────────────────────────────────────────────────────────────────
+
+extern "C" const uint32_t g_renderStateOffsets[31];     // @ 0x825C8ED8  the D3DRENDERSTATETYPE of each number
+
+/** Sets a state of the device now, and makes it the value the library restores. @ 0x8215B060 | size: 0x84 */
+void SetRenderState(int state, uint32_t value) {
+    const uint32_t type = g_renderStateOffsets[state];
+    g_pD3DDevice->SetRenderState(type, value);
+    SetRenderStateDefault(type, value);
 }

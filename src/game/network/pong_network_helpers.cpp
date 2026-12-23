@@ -278,17 +278,6 @@ void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const 
 // Menu and Flash code
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** @ 0x823FA420 | size: 0xA8 — called by the Flash player (0x823FA964, 0x823FFE70) and the menus */
-bool IsTrue(const ScriptValue& value) {
-    switch (value.m_type) {
-    case ScriptValue::kBool:    return value.m_bool != 0;
-    case ScriptValue::kInt:     return value.m_int != 0;
-    case ScriptValue::kFloat:   return value.m_float != 0.0f;
-    case ScriptValue::kPointer: return value.m_pointer != 0;
-    default:                    return false;
-    }
-}
-
 /** NamedEntryTable::Find @ 0x822F97B8 | size: 0x80 — called by 0x822F65D0 and 0x822F8750 */
 NamedEntryTable::Entry* NamedEntryTable::Find(const char* name) {
     for (int i = 0; i < m_count; ++i) {

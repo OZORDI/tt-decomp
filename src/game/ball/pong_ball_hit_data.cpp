@@ -129,6 +129,11 @@ bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* s
         && second->m_unkB4 == first->m_unkB4 && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
 }
 
+/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 (was atSingleton_6318_w) */
+pongBallHitData::pongBallHitData(const pongBallHitData& other) {
+    memcpy(this, &other, sizeof(*this));
+}
+
 /** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 (was pongPlayer_5F70_g) */
 void pongBallHitData::Reset() {
     m_targetMaxError = 1.0f;

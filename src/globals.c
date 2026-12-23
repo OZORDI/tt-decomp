@@ -38,7 +38,6 @@ extern uint8_t  lbl_826064CC;     /* SDA+25804 — UI input enable flag */
 extern uint8_t  lbl_826063B8[8];  /* SDA+25528 — creature manager slot */
 
 /* .data — UI/system singleton pointer slots */
-extern void* lbl_8271A81C;  /* grcDevice / ui_context pointer slot */
 extern void* g_pPongNet;
 extern void* g_pLiveManager;
 extern void* g_pCtxManager;
@@ -59,10 +58,8 @@ extern uint8_t        lbl_820176C0[];       /* 0x82017888 = +0x1C8 into this sym
 // Graphics System
 // ============================================================================
 
-void* g_grcDevice = (void*)&lbl_8271A81C;  /* was 0x8271A81C */
 
 /* grcDevice instances — the two device pointers used by the rendering pipeline */
-// REMOVED: g_pGrcDevice_beginScene (in globals_extended.c)  /* full device for beginScene */
 // REMOVED: g_pGrcDevice_clear (in globals_extended.c)  /* compact clear-queue device */
 
 void* g_grcDeviceVtable = NULL;
@@ -109,8 +106,6 @@ uint32_t g_renderCmdRingCounterSaved = 0;
 float g_renderDeltaTime = 0.0f;
 float g_renderFrameTime = 0.0f;
 uint32_t g_renderStateFlags = 0;
-uint64_t g_renderTimingA = 0;
-uint64_t g_renderTimingB = 0;
 void* g_postRenderConfig = NULL;
 void* g_pRenderSetupObj = NULL;
 uint32_t g_frameRenderCounter = 0;
@@ -167,11 +162,9 @@ void* g_cachedAssetPath = NULL;
 // Camera System
 // ============================================================================
 
-/* rage::cmSampleCamActions global pointer (gate in beginScene) */
 void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
 
 /* Camera actions flags gate word (inside lbl_825D07CC + 4) */
-uint32_t g_pCamActionsFlags = 0;        /* @ 0x825D07D0 */
 
 void* g_pCamera = NULL;
 
@@ -191,7 +184,6 @@ uint32_t g_hsmMgr_flags = 0;
 void* g_pInputObj = NULL;
 void* g_pInputScoreTable = NULL;
 void* g_pButtonStateTable = NULL;
-void* g_controllerArrayBase = NULL;
 
 // ============================================================================
 // Player System Globals
@@ -348,9 +340,6 @@ void* g_semUpdate = NULL;
 // SWF (Scaleform) Globals
 // ============================================================================
 
-void* g_swfInstancePool = NULL;
-void* g_swfScriptArrayPool = NULL;
-void* g_swfScriptObjectPool = NULL;
 
 // ============================================================================
 // Misc Game Globals
@@ -598,10 +587,6 @@ void* g_game_data_manager  = NULL;         // @ 0x825CA174
 
 // Game data type IDs
 uint32_t g_gdEventBase_typeId    = 0;      // @ 0x825C5800
-uint32_t g_gdRivalryData_typeId  = 0;      // @ 0x825C5F68
-uint32_t g_gdRivalry_typeId      = 0;      // @ 0x825C5F6C
-uint32_t g_gdTierMember_typeId   = 0;      // @ 0x825C5F70
-uint32_t g_gdTier_typeId         = 0;      // @ 0x825C5F80
 uint32_t g_gdVibEvent_typeId     = 0;      // @ 0x825C5DF4
 
 // Global streamer
@@ -768,7 +753,6 @@ void* g_uiListManager = NULL;             // @ 0x825D16AC
 
 // Vibration system
 void*    g_pVibMgr        = NULL;          // @ 0x8271A3A8
-uint8_t* g_vibrationStateArray = NULL;     // @ 0x8271A364
 
 // Vtable pointers
 void* g_vtable_char_view_cs              = NULL;

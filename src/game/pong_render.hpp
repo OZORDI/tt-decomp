@@ -12,8 +12,6 @@
 #pragma once
 #include <stdint.h>
 #include "game/pong_draw_bucket.hpp"
-#include "game/pong_scrn_trans_swipe.hpp"
-#include "game/pong_scrn_trans_crossfade.hpp"
 
 // ── pongDrawable  [vtable @ 0x8204DB10] ──────────────────────────
 // KNOWN LIMITATION: 14 vtable slots remain unlifted. Tracked addresses:
@@ -70,49 +68,6 @@ struct pongLightGlowSquare {
 struct pongRenderThread {
     void**      vtable;           // +0x00
 };
-
-// ── pongScreenCapture  [vtable @ 0x8205B0EC] ──────────────────────────
-struct pongScreenCapture {
-    void**      vtable;           // +0x00
-};
-
-// ── pongScreenCaptureMgr  [vtable @ 0x820591E4] ──────────────────────────
-// RTTI-only ship-stub (atSingleton never instantiated at runtime). Same pattern as gdUnlockProfile — planned online/gamertag-card feature cut before ship. Dtor 0x822BC288 is MSVC scalar-deleting-dtor template.
-struct pongScreenCaptureMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongScreenCaptureMgr();                  // [0] @ 0x822bc288
-};
-
-// ── pongScrnTransFadeIn  [vtable @ 0x8206A19C] ──────────────────────────
-struct pongScrnTransFadeIn {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x82378718
-    virtual void vfn_3();  // [3] @ 0x82378778
-    virtual void vfn_4();  // [4] @ 0x823787d8
-    virtual void vfn_5();  // [5] @ 0x82378460
-    virtual void vfn_6();  // [6] @ 0x82378900
-};
-
-// ── pongScrnTransFreezeAndFadeOut  [vtable @ 0x8206A178] ──────────────────────────
-struct pongScrnTransFreezeAndFadeOut {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    // [0] PPC32 scalar-deleting-dtor — takes hidden `flags` arg.
-    // Split out as Dtor(int flags) per pongGameContext convention.
-    virtual void Dtor(int flags);                              // [0] @ 0x82378450
-    virtual void vfn_2();  // [2] @ 0x823784f0
-    virtual void vfn_3();  // [3] @ 0x82378578
-    virtual void vfn_4();  // [4] @ 0x82378610
-    virtual void vfn_5();  // [5] @ 0x823786a8
-    virtual void vfn_6();  // [6] @ 0x823786c8
-};
-
-
 
 
 // ── pongSurface  [vtable @ 0x8204F70C] ──────────────────────────

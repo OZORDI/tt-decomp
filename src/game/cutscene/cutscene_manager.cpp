@@ -67,7 +67,7 @@ void cutScenePlayer::Update() {
         m_pScene->Update(lbl_825CAEB8[2]);
         if (m_pScene->IsFinished()) {
             m_isPlaying = false;
-            StartScreenFade(2, 1);
+            StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
         }
     } else if (m_pScene != nullptr) {
         m_pScene->Reset();
@@ -86,7 +86,7 @@ void cutScenePlayer::OnMessage(const pongMessage* message) {
         int32_t isFadeWanted = 0;
         Message_ReadArguments(message, "i", &isFadeWanted);
         if (isFadeWanted > 0) {
-            StartScreenFade(2, 1);
+            StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
         }
     } else if (IsScreenBlocked()) {
         return;

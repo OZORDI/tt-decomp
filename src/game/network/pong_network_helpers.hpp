@@ -210,23 +210,6 @@ void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const 
 
 // ── menu and Flash code ─────────────────────────────────────────────────────
 
-/** Value of a script variable. */
-struct ScriptValue {
-    enum Type : int32_t {
-        kNothing0 = 0, kNothing1 = 1,    // both count as false
-        kBool = 2, kInt = 3, kFloat = 4, kPointer = 5,
-    };
-
-    union {
-        uint8_t  m_bool;
-        int32_t  m_int;
-        float    m_float;
-        uint32_t m_pointer;
-    };                                                   // +0x00
-    Type m_type;                                         // +0x04
-};
-bool IsTrue(const ScriptValue& value);                   // @ 0x823FA420
-
 /** Table of up to 8 named entries. What an entry describes is not known. */
 struct NamedEntryTable {
     struct Entry {

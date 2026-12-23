@@ -20,11 +20,11 @@ void hudBoot::OnEnter() {
     m_unk60 = 0;
 
     FlashLock lock(this);
-    FlashContext* movie = GetFlashContext();
-    FlashContext_SetInt(movie, "aspect", GetMovieAspect());
-    FlashContext_SetInt(movie, "ready", 0);
-    FlashContext_SetInt(movie, "done", 0);
+    rage::swfCONTEXT* movie = GetFlashContext();
+    movie->SetInt("aspect", GetMovieAspect());
+    movie->SetInt("ready", 0);
+    movie->SetInt("done", 0);
 
     CopyLocalizedText("stxt_legals", m_legalText, sizeof(m_legalText));
-    FlashContext_SetString(movie, "t_legals", m_legalText);
+    movie->SetString("t_legals", m_legalText);
 }

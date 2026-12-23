@@ -13,7 +13,7 @@
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_texture.hpp"
 #include "rage/at_array.hpp"
-#include "rage/at_string.hpp"
+#include "rage/const_string.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 
 extern "C" void  rage_free(void* pointer);                 // @ 0x820C00C0
@@ -91,7 +91,7 @@ struct grmShaderVar {
 
 /** An effect file and the parameters that an editor shows. */
 struct grmShaderTemplate {
-    atString  m_name;                         // +0x00
+    ConstString  m_name;                      // +0x00
     grcEffect m_effect;                       // +0x08
     atArray<grmShaderVarDesc> m_varDescs;     // +0x20
 

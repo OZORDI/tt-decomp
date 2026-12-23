@@ -614,7 +614,7 @@ void audMsgSink::OnPlayerMessage(const pongMessage& message) {
         case msgPlyr::kFocusMeterCharged: {
             ReadInteger(message);  // not used
             const int32_t player = GetPlayer(message);
-            const int32_t pad = player == 0 ? g_pInputDataMgr->m_activeIndex : g_pInputDataMgr->m_unk08;
+            const int32_t pad = g_pInputDataMgr->m_playerControllers[player == 0 ? 0 : 1];
             if (pad == -1 || !static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_pads[pad].m_unk01 ||
                 GetAudioMatch()->m_unk14 > 0) {
                 PlayHudSound(player == 0 ? "HUD:METER_FULL_L" : "HUD:METER_FULL_R", 8);

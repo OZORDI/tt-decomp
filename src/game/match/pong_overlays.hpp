@@ -26,6 +26,7 @@ public:
 
     /** See hudShell::SetStatus. The overlay appears unless `animation` is -1. @ 0x822FB3D8 */
     void ShowStatus(int player, int animation, const char* stringId);
+    bool IsOverlayVisible() const;          // @ 0x82309BC8, shared code
 
     hudShell* m_pHud = nullptr;             // +0x14
 };

@@ -37,6 +37,7 @@ TT_ALIGN16 float g_unk825CBCE0[4] = {0.0f, -9.8f, 0.0f, 0.0f};  // @ 0x825CBCE0 
 uint32_t g_replayStateData[5] = {0x8203CD10u, 0u, 0u, 0u, 0u};  // @ 0x825CB3C0  first word is a guest vtable
 float g_inputScoreByPlayer[2] = {0};  // @ 0x825EAB40
 TT_ALIGN16 uint8_t lbl_8261A3D0[2 * 0x1A0] = {0};  // @ 0x8261A3D0  hit record per player
+TT_SAME_OBJECT(g_playerShots, lbl_8261A3D0);
 TT_SAME_OBJECT(g_ballSplashArray, lbl_8261A3D0);
 TT_SAME_OBJECT(g_playerDataArray2, lbl_8261A3D0);
 void* g_phSimulatorPtr = NULL;  // @ 0x825F5BD0
@@ -71,25 +72,22 @@ void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
 void* g_pShotDataMgr = NULL;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets
 void* g_pLogicalClipDataMgr = NULL;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
-void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
-TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
-TT_SAME_OBJECT(g_pMatchResultData, lbl_8271A320);
+void* g_pScreenTransitions = NULL;  // @ 0x8271A320  pongScrnTransitionMgr
 void* g_pStatsMgr = NULL;   // @ 0x8271A324
 void* g_pPongNet = NULL;    // @ 0x8271A328
 void* g_pAIDataMgr = NULL;        // @ 0x8271A330
 void* g_pTournamentData = NULL;  // @ 0x8271A334
-void* g_pHelpTipsManager = NULL;       // @ 0x8271A338
 void* g_pDialogManager = NULL;  // @ 0x8271A33C
 void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
+void* g_pSaveFile = NULL;  // @ 0x8271A350  a pongSaveFile
+int32_t g_pausingPlayer = -1;  // @ 0x825C478C  who opened the pause menu
+uint8_t g_unk825C5F20 = 0;  // @ 0x825C5F20
 void* g_pCtxManager = NULL;  // @ 0x8271A358
 void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C
 void* g_pInlineCinematics = NULL;  // @ 0x82606424  pongInlineCinematics
 void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
 void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
-void* lbl_8271A81C = NULL;  // @ 0x8271A81C
-TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
-TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
 float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
 float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
 float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
@@ -126,7 +124,13 @@ uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
 int32_t g_legalScreenVersion = 0;  // @ 0x8260652C
 int32_t g_creditsScreenVersion = 0;  // @ 0x82606520
+int32_t g_loadingScreenVersion = 0;  // @ 0x8260651C
+int32_t g_pauseMenuVersion = 0;  // @ 0x82606510
 int32_t g_dialogMenuVersion = 0;  // @ 0x82606514
+int32_t g_trainingPopUpVersion = 0;  // @ 0x82606538
+int32_t g_shellHudVersion = 0;  // @ 0x8260654C
+int32_t g_controllerHudVersion = 0;  // @ 0x82606550
+int32_t g_unlocksHudVersion = 0;  // @ 0x82606554
 void* g_flashCommandHandler = NULL;  // @ 0x826066D4
 void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
@@ -137,7 +141,6 @@ TT_ALIGN16 uint32_t lbl_8261A0C0[4] = {0};  // @ 0x8261A0C0
 TT_SAME_OBJECT(g_msgSinkTemplate, lbl_8261A0C0);
 TT_SAME_OBJECT(g_sceneResetMatrix, lbl_8261A0C0);
 TT_SAME_OBJECT(g_defaultViewportRect, lbl_8261A0C0);
-TT_SAME_OBJECT(g_unlockDialogParams, lbl_8261A0C0);
 
 // ============================================================================
 // Drills.
@@ -414,6 +417,13 @@ const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
 const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
 const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
+
+// ============================================================================
+// Position of the mouse, which the console does not have.
+// ============================================================================
+
+int32_t g_mouseX = 0;                                       // @ 0x825F312C
+int32_t g_mouseY = 0;                                       // @ 0x825F3138
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8

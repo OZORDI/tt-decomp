@@ -66,6 +66,21 @@ public:
                      grcRenderTarget* pDepthTarget = nullptr, float depth = 1.0f, bool isCentered = false,
                      grcRenderTarget* pSecondTarget = nullptr, bool inStrips = false);
 
+    /** Draws the kept picture on the whole screen, with this colour. @ 0x821403C0 */
+    void DrawKeptFrame(const uint32_t& color);
+    /**
+     * Draws the kept picture as a rectangle. offset is the distance of the centres, the unit of both is the
+     * screen. With isLive the kept picture fills the screen and the rectangle shows what was there. The game
+     * wants to turn the rectangle, but the rotation is not used. @ 0x82140420
+     */
+    void DrawMovingFrame(const float (&offset)[2], const float (&size)[2], float rotation, bool isLive,
+                         const uint32_t& color);
+    /**
+     * Draws the kept picture on the whole screen, or these textures, the second one over the first. blur 0 =
+     * sharp, 1 = blurred. @ 0x82140F08
+     */
+    void DrawBlurred(int unused, float blur, float secondAlpha, grcTexture* pFirst, grcTexture* pSecond);
+
     int32_t          m_width;                     // +0x004  of the surface of the court
     int32_t          m_height;                    // +0x008
     grcRenderTarget* m_pCourt;                    // +0x00C  "FullScreenCopy"
@@ -211,3 +226,6 @@ private:
 };
 
 extern "C" void* g_renderContext;    // @ 0x826063D4  the pongPostEffects
+inline pongPostEffects* GetPostEffects() {
+    return static_cast<pongPostEffects*>(g_renderContext);
+}

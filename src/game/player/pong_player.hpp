@@ -379,7 +379,9 @@ struct pongPlayer {
     uint8_t             m_unk1862;           // +0x1862
     uint8_t             _pad1863[1];         // +0x1863
     float               m_focusMeter;        // +0x1864  0 to 1000; the computer uses it by gdaiMeterLogic
-    uint8_t             _pad1868[32];        // +0x1868
+    uint8_t             _pad1868[8];         // +0x1868
+    float               m_unk1870;           // +0x1870  the statistics take it from m_focusMeter
+    uint8_t             _pad1874[20];        // +0x1874
     int32_t             m_unk1888;           // +0x1888
     uint8_t             _pad188C[12];        // +0x188C
     float               m_unk1898;           // +0x1898  how much more was spent than the meter had
@@ -576,7 +578,6 @@ extern const float g_swingPhaseThreshold;    // @ 0x8202D110
 extern const float g_kZero;                  // @ 0x8202D110
 extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
 extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
-extern void*       g_pGameData;             // @ 0x825EAB28
 extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
