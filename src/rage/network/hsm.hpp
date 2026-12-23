@@ -108,8 +108,9 @@ public:
     /** Null if the state has no Update function. */
     virtual hsmActiveLink* GetActiveLink() { return nullptr; }       // [8] @ 0x8210CAF8
     virtual void Update(int /*time*/) {}                             // [9]
-    virtual hsmContext* GetContext() { return m_pContext; }          // [10] @ 0x823ED410
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual const hsmContext* GetContext() const { return m_pContext; }   // [11] @ 0x823ED410
+    virtual hsmContext* GetContext() { return m_pContext; }          // [10] @ 0x823ED410
     virtual void OnEvent(const hsmEvent& event, bool& isHandled);    // [12] @ 0x823ED3A0
     /** Called for the last state of a transition, after OnEnter; may start another transition. */
     virtual void OnInitialEntry() {}                                 // [13]
