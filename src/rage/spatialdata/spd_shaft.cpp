@@ -6,6 +6,8 @@
 
 #include "graphics/grc_matrix.hpp"
 
+extern "C" const float g_identityMatrix[16];  // @ 0x825CB800
+
 namespace rage {
 
 /** Transforms a plane by a rotation and a translation. @ 0x821225A8 | size: 0x100 */
@@ -24,10 +26,10 @@ spdApical::spdApical()
       m_right(0.0f),
       m_top(0.0f),
       m_bottom(0.0f),
-      m_camera{{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}} {
+      m_camera(reinterpret_cast<const phMat44&>(g_identityMatrix)) {
 }
 
-/** Takes the matrices for m_camera. The object has to be a spdShaft. @ 0x823D5160 | size: 0x1B4 */
+/** Takes the matrices and the near plane for m_camera. @ 0x823D5160 | size: 0x1B4 */
 void spdApical::UpdateMatrices(const cameraViewport& viewport) {
     // m_viewProjection holds the camera with its fourth column for a moment.
     phMat44& camera = m_viewProjection;
@@ -46,9 +48,8 @@ void spdApical::UpdateMatrices(const cameraViewport& viewport) {
     grcMultiply(reinterpret_cast<cameraMatrix44&>(m_viewProjection), viewport.m_projection,
                 reinterpret_cast<const cameraMatrix44&>(view));
 
-    phVec4* nearPlane = &static_cast<spdShaft*>(this)->m_nearPlane;
-    *nearPlane = {0.0f, 0.0f, 1.0f, -viewport.m_nearClip};
-    spdPlane_Transform(nearPlane, &m_camera);
+    m_nearPlane = {0.0f, 0.0f, 1.0f, -viewport.m_nearClip};
+    spdPlane_Transform(&m_nearPlane, &m_camera);
 }
 
 /** @ 0x821226A8 | size: 0x88 */

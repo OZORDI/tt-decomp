@@ -29,11 +29,12 @@ public:
     phMat44 m_viewProjection;    // +0x60
     phMat44 m_worldToCamera;     // +0xA0  inverse of m_camera, without the fourth column
     phMat44 m_camera;            // +0xE0
+    phVec4  m_nearPlane;         // +0x120  in the world
 
 private:
     void UpdateMatrices(const cameraViewport& viewport);    // @ 0x823D5160
 };
-static_assert(sizeof(spdApical) == 0x120, "spdApical");
+static_assert(sizeof(spdApical) == 0x130, "spdApical");
 
 /** With its planes. A plane is a normal and its distance from the origin along the normal. [vtable @ 0x82032F68] */
 class spdShaft : public spdApical {
@@ -47,7 +48,6 @@ public:
     void SetTop(float top) override;                                                 // [4] @ 0x823D4E68
     void SetBottom(float bottom) override;                                           // [5] @ 0x823D4FE8
 
-    phVec4 m_nearPlane;                 // +0x120  in the world
     float  m_distance;                  // +0x130  of the rectangle that the planes are made from
     float  m_unk134;                    // +0x134
     float  m_tanHalfHorizontal;         // +0x138
