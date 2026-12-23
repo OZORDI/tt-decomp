@@ -134,21 +134,7 @@ struct fxLightShaftTune {
     virtual void GetTypeName();  // [22] @ 0x82379968 (was vfn_22)
 };
 
-// ── fxLvlAnimData  [vtable @ 0x8206AA64] ──────────────────────────
-struct fxLvlAnimData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxLvlAnimData();                  // [0] @ 0x8237eef8
-};
-
-// ── fxLvlAnimSet  [vtable @ 0x8206B088] ──────────────────────────
-struct fxLvlAnimSet {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxLvlAnimSet();                  // [0] @ 0x82387418
-};
+// fxLvlAnimData and fxLvlAnimSet are in fx_lvl_anim.hpp.
 
 // ── fxSpecialFx  [2 vtables — template/MI] ──────────────────────────
 // Vfn aliasing observed in binary (pass5_final):

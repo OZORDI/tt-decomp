@@ -680,6 +680,7 @@ set(SOURCES
     src/graphics/grc_debug_strings.cpp
     src/graphics/fx_ball_trail.cpp
     src/graphics/fx_ball_trail_shader.cpp
+    src/graphics/fx_lvl_anim.cpp
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
     src/graphics/fx_reticle.cpp
