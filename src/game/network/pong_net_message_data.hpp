@@ -84,11 +84,16 @@ struct netClockTime {
     netClockTime() = default;
     netClockTime(int32_t seconds, float fraction) : m_seconds(seconds), m_fraction(fraction) {}
 
+    /** Adds seconds; the whole ones move from the fraction to m_seconds. */
     void  Add(float seconds);                       // @ 0x823CEA38
     float ToSeconds() const { return static_cast<float>(m_seconds) + m_fraction; }
 
     void Read(rage::netBitBuffer& buffer);          // @ 0x823CEA98
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
+
+private:
+    /** Gives both parts the same sign. */
+    void Normalize();                               // @ 0x823CEAF8
 };
 
 /** Tagged block of bytes with a read position. */

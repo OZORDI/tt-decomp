@@ -156,17 +156,17 @@ void netPlayerHitRecord::SetHit(const netBallHitData& hit) {
 
 // ── netClockTime ────────────────────────────────────────────────────────────
 
-/**
- * netClockTime::Add @ 0x823CEA38 | size: 0x60, with 0x823CEAF8
- *
- * Moves whole seconds out of the fraction and gives both parts the same sign.
- */
+/** netClockTime::Add @ 0x823CEA38 | size: 0x60 */
 void netClockTime::Add(float seconds) {
     const float sum = seconds + m_fraction;
     const auto wholeSeconds = static_cast<int32_t>(sum);
     m_seconds += wholeSeconds;
     m_fraction = sum - static_cast<float>(wholeSeconds);
+    Normalize();
+}
 
+/** netClockTime::Normalize @ 0x823CEAF8 | size: 0x68 */
+void netClockTime::Normalize() {
     if (m_seconds > 0 && m_fraction < 0.0f) {
         m_fraction += 1.0f;
         --m_seconds;
