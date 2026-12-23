@@ -104,7 +104,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     rage::Relocate(player->m_pServeMeter, map);
     PlaceMember(player->m_pStrings, map, [&](fxStringGroup* strings) { new (strings) fxStringGroup(map); });
     PlaceMember(player->m_pHair, map, [&](fxHairGroup* hair) { new (hair) fxHairGroup(map); });
-    PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { boobs->PlaceResource(map); });
+    PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { new (boobs) fxBoobs(map); });
     PlaceMember(player->m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
     PlaceMember(player->m_pShaderParams, map, [&](pongPlayerShaderParams* params) {
         FieldAt<uint32_t>(params, 0) = kShaderParamsVtable;
@@ -114,7 +114,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
         uint32_t& accessory = player->m_pAccessories[i];
         rage::Relocate(accessory, map);
         if (accessory != 0) {
-            GuestPtr<fxBoneSpringAnim>(accessory)->PlaceResource(map);
+            new (GuestPtr<void>(accessory)) fxBoneSpringAnim(map);
         }
     }
     for (fxTrail*& trail : player->m_pTrails) {
