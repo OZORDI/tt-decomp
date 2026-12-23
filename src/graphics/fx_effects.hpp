@@ -63,58 +63,6 @@ struct fxAmbientMgr {
     virtual void Draw();    // [29] @ 0x8237e3a0 (was vfn_29)
 };
 
-// ── fxBallSpin  [2 vtables — template/MI] ──────────────────────────
-struct fxBallSpin {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void Reset();  // [3] @ 0x82388a00 — zero 6 vec-slots, seed scale floats + live flags
-};
-
-// ── fxBallSpinDataMgr  [vtable @ 0x8206B3A4] ──────────────────────────
-struct fxBallSpinDataMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBallSpinDataMgr();                  // [0] @ 0x82388788
-};
-
-// ── fxBallSpinLineData  [vtable @ 0x8206B37C] ──────────────────────────
-struct fxBallSpinLineData {
-    void**      vtable;           // +0x00
-};
-
-// ── fxBallSpinTex  [2 vtables — template/MI] ──────────────────────────
-struct fxMatrix44;   // 64-byte transform
-struct grcMaterial;  // opaque rage material
-struct fxVector4;    // 16-byte SIMD vector (forward decl, defined in fx_effects.cpp)
-
-struct fxBallSpinTex {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBallSpinTex();                  // [0] @ 0x82389248
-    virtual void ScalarDtor(int flags); // [1] @ 0x82388b70
-    virtual void RegisterAndInit();  // [2] @ 0x82388978 — reset state then register into draw registry slot
-    virtual void Reset();  // [3] @ 0x82388c58 — zero segment vectors, seed default floats
-    virtual void vfn_4();  // [4] @ 0x82280898 — (thunk; inherited)
-    virtual void DrawSpinTrail(float lifetime, const fxMatrix44& xform,
-                               grcMaterial* mat, const fxVector4& spinAxis);  // [6] @ 0x82389740 — emit 30-capsule trail
-};
-
-// ── fxBallSpinTexData  [vtable @ 0x8206B388] ──────────────────────────
-struct fxBallSpinTexData {
-    void**      vtable;           // +0x00
-};
-
-// ── fxBallSpinWispData  [vtable @ 0x8206B394] ──────────────────────────
-struct fxBallSpinWispData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823880b8 — stamp vtable then optional rage_free
-};
-
 // ── fxBallTrail  [vtable @ 0x820571B8] ──────────────────────────
 // Forward declarations for parameter types (opaque — defined in math/physics)
 struct fxVector4;              // 16-byte SIMD vector (x,y,z,w)

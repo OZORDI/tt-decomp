@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ball_spin.hpp"
 #include "ball_splash.hpp"
 #include "pong_ball_internal.hpp"
 
@@ -44,7 +45,6 @@ extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibi
 extern uint8_t  lbl_825C5EC8[];                // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
-void*   g_ballSpinLooks = nullptr;             // @ 0x8271A7F8  index at +0x2C, entries of 12 bytes from +0x00
 
 extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
@@ -148,19 +148,6 @@ void* fxBallTrail_Construct(void* memory) {
     static_cast<fxBallTrail*>(memory)->fxBallTrail::Reset();
     FieldAt<uint32_t>(memory, 0) = 0x820571B8;
     return memory;
-}
-
-/** Deleting destructor of the base of fxBallSpin and fxBallSpinTex. rage_1308 @ 0x82281308 | size: 0x5C */
-void* fxBallSpin_ScalarDtor(void* spin, uint32_t flags) {
-    FieldAt<uint32_t>(spin, 0x10) = 0x82027B34;
-    if (flags & 1)
-        rage_free(spin);
-    return spin;
-}
-
-/** Destructor entry for the base at +0x10. fxBallSpinTex_rtti_72CC_0 @ 0x822824A0 | size: 0x8 */
-void* fxBallSpin_DtorThunk(void* base, uint32_t flags) {
-    return fxBallSpin_ScalarDtor(static_cast<uint8_t*>(base) - 0x10, flags);
 }
 
 /** gmBallNode::DeletingDestructor @ 0x82280B18 | size: 0x80 */
@@ -275,25 +262,10 @@ void gmBallNode::Load() {
 
     m_pShadow = AddressOf(new fxBallShadow);
 
-    void* spin = cmOperatorCtor_Allocate(0x1A0);
-    if (spin != nullptr) {  // constructor of fxBallSpin, then of fxBallSpinTex
-        static_cast<Renderable*>(spin)->Construct(0x8206B3B0);
-        FieldAt<uint32_t>(spin, 0x10) = 0x8206B3D0;
-        FieldAt<uint8_t>(spin, 0x18)  = 1;
-        FieldAt<uint8_t>(spin, 0x19)  = 1;
-        FieldAt<float>(spin, 0x1C)    = 1.0f;
-        FieldAt<float>(spin, 0x20)    = 1.0f;
-        FieldAt<float>(spin, 0x24)    = 1.0f;
-        for (uint32_t offset = 0xB0; offset <= 0x100; offset += 0x10)
-            FieldAt<vec3>(spin, offset) = {};
-        FieldAt<uint32_t>(spin, 0x00) = 0x820572A8;
-        FieldAt<uint32_t>(spin, 0x10) = 0x820572CC;
-    }
+    fxBallSpin* const spin = new fxBallSpinTex;
     m_pSpinEffect = AddressOf(spin);
-    CallVirtual(spin, 2);
-    const int32_t look = FieldAt<int32_t>(g_ballSpinLooks, 0x2C);
-    CallVirtual(GuestPtr<void>(m_pSpinEffect), 4,
-                FieldAt<uint32_t>(static_cast<uint8_t*>(g_ballSpinLooks) + look * 12, 0x08));
+    spin->Init();
+    GuestPtr<fxBallSpin>(m_pSpinEffect)->SetData(g_ballSpinLooks->m_looks[g_ballSpinLooks->m_currentLook].m_pTexture);
 
     fxBallSplash2D* const splash = new fxBallSplash2D;
     m_pSplash = AddressOf(splash);
@@ -333,10 +305,8 @@ void gmBallNode::Unload() {
         rage_free(GuestPtr<void>(trail));
     rage_free(GuestPtr<void>(m_pShadow));
 
-    if (m_pSpinEffect != 0)
-        CallVirtual(GuestPtr<void>(m_pSpinEffect + 0x10), 0, 1);
-    if (m_pSplash != 0)
-        CallVirtual(GuestPtr<void>(m_pSplash), 0, 1);
+    delete static_cast<pongMessageSink*>(GuestPtr<fxBallSpin>(m_pSpinEffect));
+    delete static_cast<pongMessageSink*>(GuestPtr<fxBallSplash2D>(m_pSplash));
     g_activeBallNodePtr = 0;
 }
 
@@ -346,7 +316,7 @@ void gmBallNode::ResetEffects() {
         if (trail != 0)
             CallVirtual(GuestPtr<void>(trail), 2);
     if (m_pSpinEffect != 0)
-        CallVirtual(GuestPtr<void>(m_pSpinEffect), 3);
+        GuestPtr<fxBallSpin>(m_pSpinEffect)->Reset();
     if (m_pSplash != 0)
         GuestPtr<fxBallSplash2D>(m_pSplash)->Reset();
 }
@@ -449,7 +419,7 @@ void gmBallNode::Update() {
     }
 
     if (m_pSpinEffect != 0)
-        CallVirtual(GuestPtr<void>(m_pSpinEffect), 5);
+        GuestPtr<fxBallSpin>(m_pSpinEffect)->Update();
     if (m_pSplash != 0)
         GuestPtr<fxBallSplash2D>(m_pSplash)->Update();
 
@@ -492,7 +462,7 @@ void gmBallNode::Draw() {
         AddToDrawBucket(shadow);
     }
     if (m_pSpinEffect != 0)
-        CallVirtual(GuestPtr<void>(m_pSpinEffect), 1);
+        GuestPtr<fxBallSpin>(m_pSpinEffect)->OnAdded();
     if (m_pSplash != 0) {
         pongRenderable* const splash = GuestPtr<fxBallSplash2D>(m_pSplash);
         splash->m_sortKey = 300.0f;

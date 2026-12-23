@@ -308,6 +308,7 @@ set(SOURCES
     src/game/audio/pong_sound_tracker.cpp
     src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
+    src/game/ball/ball_spin.cpp
     src/game/ball/ball_splash.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_audio.cpp
@@ -671,6 +672,7 @@ set(SOURCES
     src/graphics/fx_light_shaft.cpp
     src/graphics/fx_reticle.cpp
     src/graphics/fx_strings.cpp
+    src/graphics/grc_sprite.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_immediate.cpp
