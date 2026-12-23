@@ -207,7 +207,7 @@ static uint32_t s_shuffledRandom[128] = {
  * A linear generator modulo 2^31 - 1, stepped twice. The second value picks the
  * entry of the table that is given out; the first one replaces it.
  */
-static uint32_t NextRandom(uint32_t* seed) {
+static uint32_t NextShuffledRandom(uint32_t* seed) {
     constexpr uint32_t kModulus = 0x7FFFFFFF;
     constexpr uint32_t kMultiplier = 0x7FFFFFED;
     constexpr uint32_t kIncrement = 0x7FFFFFC3;
@@ -229,7 +229,7 @@ int32_t Engine::Random(int32_t minimum, int32_t maximum) {
     if (minimum == maximum) {
         return minimum;
     }
-    const uint32_t value = NextRandom(&m_random);
+    const uint32_t value = NextShuffledRandom(&m_random);
     const uint32_t range = static_cast<uint32_t>(maximum - minimum + 1);
     return static_cast<int32_t>(value % range) + minimum;
 }
@@ -239,7 +239,7 @@ int32_t Engine::Random(int32_t minimum, int32_t maximum) {
  * Uniform integer in [minimum, maximum].
  */
 uint32_t Engine::RandomUnsigned(uint32_t minimum, uint32_t maximum) {
-    return minimum == maximum ? minimum : NextRandom(&m_random) % (maximum - minimum + 1) + minimum;
+    return minimum == maximum ? minimum : NextShuffledRandom(&m_random) % (maximum - minimum + 1) + minimum;
 }
 
 // ── engine ──────────────────────────────────────────────────────────────────

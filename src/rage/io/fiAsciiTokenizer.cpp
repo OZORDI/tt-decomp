@@ -361,7 +361,7 @@ bool fiAsciiTokenizer::WriteText(const char* text, int length) {
 bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = std::snprintf(text, sizeof(text), "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
+    const int length = std::sprintf(text, "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
     return WriteText(text, length);
 }
 
@@ -369,7 +369,7 @@ bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
 bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = std::snprintf(text, sizeof(text), "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
+    const int length = std::sprintf(text, "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
     return WriteText(text, length);
 }
 
@@ -377,7 +377,7 @@ bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
 bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = std::snprintf(text, sizeof(text), "%.8g\t%.8g ", value[0], value[1]);
+    const int length = std::sprintf(text, "%.8g\t%.8g ", value[0], value[1]);
     return WriteText(text, length);
 }
 
@@ -385,7 +385,7 @@ bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
 bool fiAsciiTokenizer::WriteFloat(float value) {
     char text[64];
     m_lineState = kMidLine;
-    const int length = std::snprintf(text, sizeof(text), "%.8g ", value);
+    const int length = std::sprintf(text, "%.8g ", value);
     return WriteText(text, length);
 }
 
@@ -393,7 +393,7 @@ bool fiAsciiTokenizer::WriteFloat(float value) {
 bool fiAsciiTokenizer::WriteInt(int value) {
     char text[64];
     m_lineState = kMidLine;
-    const int length = std::snprintf(text, sizeof(text), "%d ", value);
+    const int length = std::sprintf(text, "%d ", value);
     return WriteText(text, length);
 }
 

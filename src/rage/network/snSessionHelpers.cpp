@@ -66,10 +66,12 @@ void hsmState_Reset(hsmStateBase* state) {
     reinterpret_cast<void (*)(hsmStateBase*)>(state->m_pVtable[6])(state);
     state->m_pSession = nullptr;
     state->m_pSelf = nullptr;
-    hsmStateBase_Reset(state);
+    state->m_pSessionCtx = nullptr;
+    state->m_pParent = nullptr;
+    state->m_field_0x0C = nullptr;
 }
 
-/** hsmStateBase_Reset @ 0x823ED388 | size: 0x14 — slot 4 of the base class, inlined above. */
+/** hsmStateBase_Reset @ 0x823ED388 | size: 0x14 — slot 4 of the base class. */
 void hsmStateBase_Reset(hsmStateBase* state) {
     state->m_pSessionCtx = nullptr;
     state->m_pParent = nullptr;
