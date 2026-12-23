@@ -47,10 +47,9 @@ public:
     /** Starts the drill that has been chosen in the menu. */
     void BeginDrill();                                      // @ 0x82102DF0
 
+    bool HasDrill() const { return m_drill > -1 && m_drill < kDrillCount; }
     /** Null when none has been chosen. */
-    pongTrainingDrill* GetDrill() const {
-        return m_drill > -1 && m_drill < kDrillCount ? m_pDrills[m_drill] : nullptr;
-    }
+    pongTrainingDrill* GetDrill() const { return HasDrill() ? m_pDrills[m_drill] : nullptr; }
     float GetAimDelay() const;
     float GetPostPointDelay() const;
     /** Whether the drill is over. Without a drill it always is, and counts as passed. */
