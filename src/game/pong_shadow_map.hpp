@@ -24,6 +24,8 @@ struct pongShadowBounds {
     rage::cmVec4 m_size;      // +0x10  whole edge lengths; all zero = empty
     rage::cmVec4 m_offset;    // +0x20  added to m_center
 
+    pongShadowBounds() { SetEmpty(); }
+
     bool IsEmpty() const { return m_size.x == 0.0f && m_size.y == 0.0f && m_size.z == 0.0f; }
     void SetEmpty() { m_center = m_size = m_offset = rage::cmVec4(); }
 
