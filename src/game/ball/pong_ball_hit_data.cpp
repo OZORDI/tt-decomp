@@ -28,6 +28,8 @@ extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
 extern int32_t pongPlayer_7CC0_g(void* matchConfig);       // @ 0x821E7CC0
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
 
+extern void util_6470(void* to, const void* from);         // @ 0x821E6470  assignment of netBallHitData
+
 namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C
 }
@@ -62,6 +64,69 @@ pongBallHitData* pongBallHitData::Construct() {
     m_unk15C = 0.0f;
     m_unk160 = 0;
     return this;
+}
+
+/** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 (was gdCharIntensityFactors_3FC8_p46) */
+pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
+    std::memcpy(_pad004, other._pad004, sizeof(_pad004));
+    util_6470(&m_quality, &other.m_quality);
+    m_unk0D0           = other.m_unk0D0;
+    m_isLocked         = other.m_isLocked;
+    m_isLockingEnabled = other.m_isLockingEnabled;
+    m_side             = other.m_side;
+    m_isServeMeterLeft = other.m_isServeMeterLeft;
+    m_bUseFixedTarget  = other.m_bUseFixedTarget;
+    m_tableTargetError = other.m_tableTargetError;
+    m_tableTargetKick  = other.m_tableTargetKick;
+    m_tableTargetPos[0] = other.m_tableTargetPos[0];
+    m_tableTargetPos[1] = other.m_tableTargetPos[1];
+    for (int i = 0; i < 4; ++i)
+        m_unk110[i] = other.m_unk110[i];
+    m_fixedTarget    = other.m_fixedTarget;
+    m_unk130         = other.m_unk130;
+    m_hitElapsedTime = other.m_hitElapsedTime;
+    m_unk138         = other.m_unk138;
+    m_unk13C         = other.m_unk13C;
+    m_unk140         = other.m_unk140;
+    m_targetMaxError = other.m_targetMaxError;
+    m_unk148         = other.m_unk148;
+    m_unk14C         = other.m_unk14C;
+    for (int i = 0; i < 3; ++i)
+        m_unk150[i] = other.m_unk150[i];
+    m_unk154 = other.m_unk154;
+    m_unk158 = other.m_unk158;
+    m_unk15C = other.m_unk15C;
+    m_unk160 = other.m_unk160;
+    return this;
+}
+
+/** Equality of two pairs of vectors. @ 0x821D4F80 | size: 0x90 (was gdBallPredictData_4F80_2hr) */
+bool VectorPair_IsEqual(const vec3* first, const vec3* second) {
+    const auto isEqual = [](const vec3& a, const vec3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; };
+    return isEqual(second[0], first[0]) && isEqual(second[1], first[1]);
+}
+
+/**
+ * netBallHitData_IsEqual @ 0x821D5290 | size: 0x2A4 (was gdBallPredictData_5290_fw)
+ *
+ * Of the flags only the upper four count.
+ */
+bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second) {
+    const auto isEqual = [](const float (&a)[4], const float (&b)[4]) {
+        return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+    };
+    return isEqual(second->m_vec00, first->m_vec00) && isEqual(second->m_vec10, first->m_vec10)
+        && second->m_unk20 == first->m_unk20
+        && VectorPair_IsEqual(reinterpret_cast<const vec3*>(second->m_vec30),
+                              reinterpret_cast<const vec3*>(first->m_vec30))
+        && isEqual(second->m_vec50, first->m_vec50) && isEqual(second->m_vec60, first->m_vec60)
+        && second->m_unk70 == first->m_unk70 && second->m_unk74 == first->m_unk74
+        && second->m_unk78 == first->m_unk78 && second->m_unk7C == first->m_unk7C
+        && second->m_unk80 == first->m_unk80 && second->m_unk84 == first->m_unk84
+        && second->m_unk88 == first->m_unk88 && second->m_unk8C == first->m_unk8C
+        && isEqual(second->m_vec90, first->m_vec90) && isEqual(second->m_vecA0, first->m_vecA0)
+        && second->m_unkB0 == first->m_unkB0 && second->m_unkB2 == first->m_unkB2
+        && second->m_unkB4 == first->m_unkB4 && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
 }
 
 /** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 (was pongPlayer_5F70_g) */

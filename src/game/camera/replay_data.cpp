@@ -122,3 +122,83 @@ void replayData::GetPlayerPosition(rage::cmVec4* pPosition, int32_t side, float 
 bool replayData::HasSamples() const {
     return m_ballPoints.m_count != 0 && m_players[0].m_ring.m_count != 0 && m_players[1].m_ring.m_count != 0;
 }
+
+/** replayData::GetStartTime @ 0x821CDCE8 | size: 0x1EC (was pongLerpQueue_DCE8_g) */
+float replayData::GetStartTime() const {
+    const auto later = [](float a, float b) { return a - b >= 0.0f ? a : b; };
+    float start = later(m_ballPoints.At(0).m_time, m_players[0].m_ring.At(0).m_time);
+    start = later(start, m_players[1].m_ring.At(0).m_time);
+    start = later(start, m_net.m_ring.At(0).m_time);
+    for (const replayUnkTrack& track : m_unk26570) {
+        if (track.m_ring.m_count != 0) {
+            start = later(start, track.m_ring.At(0).m_time);
+        }
+    }
+    if (m_unk65BA0.m_ring.m_count != 0) {
+        start = later(start, m_unk65BA0.m_ring.At(0).m_time);
+    }
+    return start;
+}
+
+/** replayData::RecordNetSample @ 0x821CD248 | size: 0x64 (was game_D248) */
+void replayData::RecordNetSample(const pongLerpWords* pSample) {
+    if (m_net.m_ring.m_count == pongLerpWordRing::kCapacity) {
+        m_net.m_ring.PopFront();
+    }
+    pongLerpWords_InsertByTime(&m_net.m_ring, pSample);
+}
+
+namespace {
+
+// See pong_camera_helpers.cpp, which looks for events in these.
+struct TimelineEvent {
+    uint8_t m_unk00[8];
+    int32_t m_mode;                 // +0x08
+    int32_t m_firstProperty;        // +0x0C
+    int32_t m_propertyCount;        // +0x10
+};
+
+struct EventTimeline {
+    uint8_t  m_unk00[8];
+    int32_t  m_eventCount;          // +0x08
+    TimelineEvent* m_pEvents;       // +0x0C
+    int32_t  m_end;                 // +0x10
+    uint8_t  m_unk14[4];
+    int32_t  m_begin;               // +0x18
+    uint8_t  m_unk1C[4];
+    int32_t  m_cursor;              // +0x20
+};
+
+struct EventProperties {
+    struct Property {
+        uint32_t m_unk00;
+        uint32_t m_unk04;
+    };
+    uint8_t  m_unk00[4];
+    int32_t  m_count;               // +0x04
+    Property* m_pProperties;        // +0x08
+};
+
+}  // namespace
+
+/** replayData::ClearEvents @ 0x821CE0F0 | size: 0xBC (was game_E0F0) */
+void replayData::ClearEvents() {
+    if (!m_unk68CF9) {
+        return;
+    }
+    EventTimeline* const pTimeline = static_cast<EventTimeline*>(m_pTimeline);
+    m_unk68CF4 = 0;
+    for (int i = 0; i < pTimeline->m_eventCount; i++) {
+        TimelineEvent& event = pTimeline->m_pEvents[i];
+        event.m_mode = 0;
+        event.m_firstProperty = -1;
+        event.m_propertyCount = 0;
+    }
+    pTimeline->m_begin = pTimeline->m_end;
+    pTimeline->m_cursor = pTimeline->m_end;
+
+    const EventProperties* const pProperties = static_cast<const EventProperties*>(m_pEventProperties);
+    for (int i = 0; i < pProperties->m_count; i++) {
+        pProperties->m_pProperties[i].m_unk00 = 0;
+    }
+}
