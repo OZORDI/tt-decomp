@@ -40,7 +40,7 @@ struct mcOperation {
     int32_t m_user;                             // +0x0010  index in g_saveGameUsers
     uint32_t m_contentType;                     // +0x0014
     XCONTENT_DATA m_contents[MAX_CONTENTS];     // +0x0018  filled by STATE_FIND, STATE_LOAD and STATE_SEARCH
-    char m_fileName[43];                        // +0x1358
+    char m_fileName[43] = {};                   // +0x1358
     uint16_t m_displayName[130];                // +0x1384
     void* m_data;                               // +0x1488  what is saved, or where the file is loaded to
     uint32_t m_size;                            // +0x148C  bytes at m_data; after loading, bytes in the file

@@ -11,6 +11,7 @@
 #include "../../anim/pcr_swing_blender.hpp"
 #include "../ball/pong_ball.hpp"
 #include "../creature/pong_creature.hpp"
+#include "../match/match_timing.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
 #include "inline_camera_internal.hpp"
@@ -49,7 +50,7 @@ pongCineCamMgr* GetCineCamMgr() {
 
 /** Of the match, in seconds. */
 float GetTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
 }
 
 pongBallInstance* GetBall() {

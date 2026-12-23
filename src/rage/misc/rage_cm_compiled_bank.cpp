@@ -726,7 +726,7 @@ bool cmCompiledMachineBank::Load(fiAsciiTokenizer& tokenizer, const char* /*pVer
     SkipToken(tokenizer);
     const int32_t probeCount = tokenizer.GetInt();
     for (int32_t i = 0; i < probeCount; i++) {
-        m_pRunner->m_data.m_pProbes->Append();
+        m_pRunner->m_data.m_pProbes->Append(16);
     }
 
     SkipToken(tokenizer);

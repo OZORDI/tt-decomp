@@ -6,6 +6,7 @@
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -264,7 +265,7 @@ pongLerpEntry* pongLerpQueue::Sample(float time) {
  * match clock and more than one frame is left until the start; else clears it.
  */
 void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
-    const float timeLeft = state->m_snapshot.m_time - FieldAt<float>(g_pongMatchTiming, 0x30);
+    const float timeLeft = state->m_snapshot.m_time - static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
     if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
         state->m_flags |= 0x02;
     else
