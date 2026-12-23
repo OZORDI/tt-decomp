@@ -59,24 +59,6 @@ private:
         }
     }
 };
-    float m_max[3] = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
-
-    void Add(const cmVec4& point) {
-        const float values[3] = {point.x, point.y, point.z};
-        for (int i = 0; i < 3; ++i) {
-            if (!(m_min[i] < values[i])) {
-                m_min[i] = values[i];
-            }
-            if (!(m_max[i] > values[i])) {
-                m_max[i] = values[i];
-            }
-        }
-    }
-    cmVec4 GetSize() const { return {m_max[0] - m_min[0], m_max[1] - m_min[1], m_max[2] - m_min[2], 0.0f}; }
-    cmVec4 GetCenter() const {
-        return {(m_min[0] + m_max[0]) * 0.5f, (m_min[1] + m_max[1]) * 0.5f, (m_min[2] + m_max[2]) * 0.5f, 0.0f};
-    }
-};
 
 static cmVec4 Normalize(const cmVec4& v) {
     const float length = std::sqrt(cmDot3(v, v));
