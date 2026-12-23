@@ -713,6 +713,7 @@ set(SOURCES
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
     src/rage/curve/cv_curve.cpp
+    src/ui/bink_player.cpp
     src/ui/hud_front_end.cpp
     src/ui/hud_front_end_lists.cpp
     src/ui/hud_front_end_texts.cpp
