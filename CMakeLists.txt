@@ -397,6 +397,7 @@ set(SOURCES
     src/physics/ph_bound_box_tests.cpp
     src/physics/ph_bound_box_impacts.cpp
     src/physics/ph_bound_tapered_capsule.cpp
+    src/physics/ph_cloth_topology.cpp
     src/physics/ph_collider.cpp
     src/physics/ph_collision.cpp
     src/physics/ph_demo_object.cpp
