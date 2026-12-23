@@ -418,7 +418,8 @@ void rmcDrawable::LoadEdges(const rmcTypeFileParser::Arguments& arguments) {
     }
 }
 
-/** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 */
+/** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 (growing the array: 0x8225CBF0). 0x8225D230 calls it as a
+ *  virtual function for the loader. */
 void rmcDrawable::LoadBlendShapes(const rmcTypeFileParser::Arguments& arguments) {
     rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
     char brace[64];

@@ -16,7 +16,6 @@
 #include "../game/match/pong_overlays.hpp"
 #include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
-#include "../game/pong_render.hpp"
 #include "../graphics/grc_texture.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
