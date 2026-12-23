@@ -325,7 +325,7 @@ void hudLeaderboard::CreateQueries() {
 
 /** hudLeaderboard::OnEnter @ 0x8232BA78 | size: 0x1D8 */
 void hudLeaderboard::OnEnter() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     ClearRows(false);
     {
         FlashLock lock(this);
@@ -354,7 +354,7 @@ void hudLeaderboard::OnEnter() {
 /** hudLeaderboard::Update @ 0x8232BC50 | size: 0x128 */
 void hudLeaderboard::Update() {
     m_reader.Update();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     swfCONTEXT* const movie = GetFlashContext();

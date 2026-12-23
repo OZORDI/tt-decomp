@@ -42,7 +42,7 @@ hudList::~hudList() {
 
 /** hudList::OnEnter @ 0x82305050 | size: 0x208 */
 void hudList::OnEnter() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();
@@ -70,7 +70,7 @@ void hudList::OnEnter() {
 
 /** hudList::Update @ 0x82305258 | size: 0x138 */
 void hudList::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();

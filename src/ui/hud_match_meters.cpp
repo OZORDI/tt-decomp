@@ -52,7 +52,7 @@ const float (&GetHeadPosition(const pongCreature& creature))[3] {
 
 /** One step of a fade. */
 float Fade(float alpha, bool isShown) {
-    const float step = g_cm_unwarpedFrameTime * kFadeSpeed;
+    const float step = g_timeManager.m_realFrameTime * kFadeSpeed;
     return ClampPercent(isShown ? step + alpha : alpha - step);
 }
 

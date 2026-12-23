@@ -5,7 +5,8 @@
 
 #include "pong_controls.hpp"
 
-extern float g_audRealFrameTime;                         // @ 0x825CAF0C  not changed by slow motion
+#include "rage/time_manager.hpp"
+
 extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
@@ -106,7 +107,7 @@ void ControllerRecords::Update() {
             continue;
         }
         for (ControllerSequences::Entry& entry : sequences->m_entries) {
-            entry.Update(g_audRealFrameTime, *sequences->m_pOwner, sequences->m_onEntered);
+            entry.Update(g_timeManager.m_realFrameTime, *sequences->m_pOwner, sequences->m_onEntered);
         }
     }
 }

@@ -555,7 +555,7 @@ void hudHUD::UpdateDroppedPlayers() {
         return;
     }
     if (m_droppedTimer >= 0.0f) {
-        m_droppedTimer -= g_cm_unwarpedFrameTime;
+        m_droppedTimer -= g_timeManager.m_realFrameTime;
         if (!(m_droppedTimer < 0.0f)) {
             return;
         }

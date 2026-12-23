@@ -20,6 +20,7 @@
 #include "game/pong_post_effects.hpp"
 #include "pong_render.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/time_manager.hpp"
 #include "random_order.hpp"
 #include "screen_capture.hpp"
 
@@ -33,7 +34,6 @@ extern int32_t g_screenHeight;              // @ 0x825C9018
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;   // @ 0x825CAF0C, a writable global in the original
 const float kFreezeSeconds = 0.25f;         // @ 0x825C8080, a writable global in the original
 const float kCrossFadeSeconds = 0.7f;       // @ 0x825C755C, a writable global in the original
 const float kTwoPi = 6.28318548f;
@@ -320,7 +320,7 @@ void pongScrnTransitionMgr::Update() {
     if (m_pTransitions[m_current]->m_bFinished) {
         SetNext(TRANSITION_NONE, netCallback(), netCallback());
     } else {
-        m_pTransitions[m_current]->Update(kFrameSeconds);
+        m_pTransitions[m_current]->Update(g_timeManager.m_realFrameTime);
     }
 }
 

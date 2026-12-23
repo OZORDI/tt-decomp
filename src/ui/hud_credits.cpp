@@ -269,8 +269,8 @@ void hudCredits::OnEnter() {
 
 /** hudCredits::Update @ 0x823202D0 | size: 0x5B0 */
 void hudCredits::Update() {
-    Advance(kFrameSeconds);
-    m_offset += m_speed * kFrameSeconds;
+    Advance(g_timeManager.m_realFrameTime);
+    m_offset += m_speed * g_timeManager.m_realFrameTime;
     if (!m_bLeaveRequested) {
         m_bLeaveRequested = m_offset < -m_height;
     }

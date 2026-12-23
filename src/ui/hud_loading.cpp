@@ -326,7 +326,7 @@ void hudLoadingScreen::DrawPortraits() {
 /** hudLoadingScreen::Update @ 0x8231C748 | size: 0x270 */
 void hudLoadingScreen::Update() {
     UpdatePortraits();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     UpdateControllerScreen();
 
     FlashLock lock(this);
@@ -587,7 +587,7 @@ void hudTrainingLoadScreen::OnEnter() {
 /** hudTrainingLoadScreen::Update @ 0x8231E990 | size: 0x50 */
 void hudTrainingLoadScreen::Update() {
     UpdatePortraits();
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 }
 
 /** hudTrainingLoadScreen::RunFrame @ 0x8231EA20 | size: 0x98 */

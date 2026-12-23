@@ -101,7 +101,7 @@ void pongTrainingUIContext::LoadMovie() {
     rage_debugLog("Loading Traing Mode UI...");
     m_pHud = new hudTrainingPopUp;
     m_pHud->Load(g_trainingPopUpVersion + 50);
-    m_pHud->Advance(kFrameSeconds);
+    m_pHud->Advance(g_timeManager.m_realFrameTime);
     {
         FlashLock lock(m_pHud);
         m_pHud->ReadStates();

@@ -24,7 +24,7 @@ hudController::~hudController() {
 
 /** hudController::OnEnter @ 0x8231EF28 | size: 0xA8 */
 void hudController::OnEnter() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     GetFlashContext()->SetInt("aspect", GetMovieAspect());
