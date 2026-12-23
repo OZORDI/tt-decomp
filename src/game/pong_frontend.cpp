@@ -592,7 +592,7 @@ void pongFrontendContext::RunCommands() {
         fsmMachine_SetNextState(g_pShell, GAME_STATE_ATTRACT);
         StartTransition();
     } else if (m_pHud->TakeCommand("GLOBAL_SHOW_LEADERBOARD")) {
-        g_pLiveManager->m_unk1C6C8 = 1;
+        g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
         if (m_pLeaderboards->m_pHud != nullptr) {
             m_pLeaderboards->m_pHud->OnEnter();
         }

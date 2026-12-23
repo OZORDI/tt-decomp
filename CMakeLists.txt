@@ -70,6 +70,7 @@ set(SOURCES
     src/xam/video.c
     src/xam/session.c
     src/xam/voice.c
+    src/xam/xhv.cpp
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
     src/xam/xam_utils.c
@@ -443,10 +444,11 @@ set(SOURCES
     src/game/network/net_io_misc.cpp
     src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
-    src/game/network/pongLiveManager.cpp
     src/game/network/pong_live_gamers.cpp
+    src/game/network/pong_live_manager.cpp
     src/game/network/pong_live_session_events.cpp
     src/game/network/pong_live_sessions.cpp
+    src/game/network/pong_live_stats.cpp
     src/game/network/pong_gamer.cpp
     src/game/network/pong_net_ack.cpp
     src/game/network/pong_net_averager.cpp
@@ -461,8 +463,12 @@ set(SOURCES
     src/game/network/pong_net_round_robin_data.cpp
     src/game/network/pong_net_spectate_request.cpp
     src/game/network/pong_net_statistics.cpp
+    src/rage/network/rl_achievement.cpp
+    src/rage/network/rl_friends_reader.cpp
+    src/rage/network/rl_gamer_profile.cpp
     src/rage/network/rl_stats_reader.cpp
     src/rage/network/rl_stats_writer.cpp
+    src/rage/network/rl_voice.cpp
     src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp
     src/game/network/pong_presence.cpp

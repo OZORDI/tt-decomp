@@ -17,14 +17,10 @@ namespace {
 // The size of the original is not known; its stack frame has room for about this much.
 constexpr int kCompressionBufferSize = 0x4C8;
 
-const uint8_t* GetData(const netBitBuffer& message) {
-    return reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(message.m_pReadData));
-}
-
 /** Makes a buffer a view of `bitCount` bits that it cannot change. Inlined in the original. */
 void SetView(netBitBuffer& buffer, const uint8_t* data, int bitCount) {
     buffer.Clear();
-    buffer.m_pReadData = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(data));
+    buffer.m_pReadData = data;
     buffer.m_baseBit = 0;
     buffer.m_numBits = bitCount;
     buffer.m_capacityBits = bitCount;
@@ -52,7 +48,7 @@ bool netPacket::Add(netBitBuffer& message) {
         return false;
     }
     const uint32_t length = message.GetHeaderByteLength();
-    std::memcpy(m_data + m_dataSize, GetData(message), length);
+    std::memcpy(m_data + m_dataSize, message.m_pReadData, length);
     ++m_messageCount;
     m_dataSize = static_cast<uint16_t>(m_dataSize + length);
     return true;
@@ -70,7 +66,7 @@ bool netPacket::GetNext(netBitBuffer& message) const {
     if (!Contains(message)) {
         return false;
     }
-    const uint8_t* const current = GetData(message);
+    const uint8_t* const current = message.m_pReadData;
     const uint8_t* const next = current + message.GetHeaderByteLength();
     if (next <= current || next + kMinMessageSize > m_data + m_dataSize) {
         return false;
@@ -80,7 +76,7 @@ bool netPacket::GetNext(netBitBuffer& message) const {
 }
 
 bool netPacket::Contains(netBitBuffer& message) const {
-    const uint8_t* const start = GetData(message);
+    const uint8_t* const start = message.m_pReadData;
     const uint32_t length = message.GetHeaderByteLength();
     return start >= m_data && start + length <= m_data + m_dataSize;
 }

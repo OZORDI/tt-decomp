@@ -285,3 +285,30 @@ void pongPresence::OnMessage(const pongMessage* message) {
         }
     }
 }
+
+/** pongPresence::Update @ 0x823C9740 | size: 0x1C0 */
+void pongPresence::Update() {
+    for (int i = 0; i < kUserCount; ++i) {
+        if (m_shown[i] == m_wanted[i]) {
+            continue;
+        }
+        rage::rlGamer* const gamer = g_pLiveManager->GetGamer(i);
+        if (!gamer->IsSignedIn() || gamer->IsSettingPresence()) {
+            continue;
+        }
+        switch (m_wanted[i]) {
+        case ONLINE_EXHIBITION: SetOnlineExhibition(gamer); break;
+        case SPECTATING_EXHIBITION: SetSpectatingExhibition(gamer); break;
+        case EXHIBITION_ONE_PLAYER: SetExhibitionOnePlayer(gamer); break;
+        case EXHIBITION_TWO_PLAYERS: SetExhibitionTwoPlayers(gamer); break;
+        case ONLINE_TOURNAMENT: SetOnlineTournament(gamer); break;
+        case SPECTATING_TOURNAMENT: SetSpectatingTournament(gamer); break;
+        case TOURNAMENT: SetTournament(gamer); break;
+        case PREPARING_EXHIBITION: SetPreparingExhibition(gamer); break;
+        case PREPARING_TOURNAMENT: SetPreparingTournament(gamer); break;
+        case PREPARING_ONLINE_MATCH: SetPreparingOnlineMatch(gamer); break;
+        case TRAINING: SetTraining(gamer); break;
+        default: SetDefault(gamer); break;
+        }
+    }
+}
