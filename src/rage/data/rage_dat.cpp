@@ -5,6 +5,9 @@
 
 #include "rage_dat.hpp"
 
+#include "platform/host_thread.h"
+#include "rage/rage_allocator.h"
+
 #include "graphics/grc_font.hpp"
 #include <math.h>
 #include <cstddef>
@@ -12,32 +15,7 @@
 
 extern "C" void sysMemAllocator_InitMainThread(void);
 extern "C" void rage_free(void* ptr);
-extern "C" std::uint32_t* g_sda_base;
-
 namespace {
-
-class MainThreadHeapAllocator {
-public:
-    virtual ~MainThreadHeapAllocator() = default;
-    virtual void* Allocate(std::uint32_t sizeBytes, std::uint32_t alignment) = 0;
-};
-
-MainThreadHeapAllocator* GetMainThreadHeapAllocator() {
-    if (g_sda_base == nullptr || g_sda_base[0] == 0u) {
-        return nullptr;
-    }
-
-    auto* allocatorState = reinterpret_cast<std::uint32_t*>(
-        static_cast<std::uintptr_t>(g_sda_base[0])
-    );
-    if (allocatorState[1] == 0u) {
-        return nullptr;
-    }
-
-    return reinterpret_cast<MainThreadHeapAllocator*>(
-        static_cast<std::uintptr_t>(allocatorState[1])
-    );
-}
 
 constexpr std::uint32_t kBitBufferAlignment = 16u;
 
@@ -53,12 +31,8 @@ bool datBitBufferDefaultAllocator::CanAllocate(std::uint32_t sizeBytes) const {
 void* datBitBufferDefaultAllocator::Allocate(std::uint32_t sizeBytes) {
     sysMemAllocator_InitMainThread();
 
-    MainThreadHeapAllocator* allocator = GetMainThreadHeapAllocator();
-    if (allocator == nullptr) {
-        return nullptr;
-    }
-
-    return allocator->Allocate(sizeBytes, kBitBufferAlignment);
+    rageAllocator* const heap = static_cast<rageAllocator*>(HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]));
+    return heap->vtable->Allocate(heap, sizeBytes, kBitBufferAlignment);
 }
 
 void datBitBufferDefaultAllocator::Free(void* memory) {

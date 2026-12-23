@@ -4,9 +4,10 @@
 #pragma once
 
 #include "ph_bound_layout.hpp"
+#include "platform/host_thread.h"
+#include "rage/rage_allocator.h"
 
 extern "C" void sysMemAllocator_InitMainThread();  // makes sure the thread has a heap @ 0x820C0038
-extern "C" uint32_t* g_sda_base;                   // thread-local storage block (r13)
 
 /** Start of the thread-local block. */
 struct phHeapSelection {
@@ -37,16 +38,20 @@ struct phHeapSelection {
 };
 
 inline phHeapSelection* phHeap_Selection() {
-    return phGuestPtr<phHeapSelection>(g_sda_base[0]);
+    return reinterpret_cast<phHeapSelection*>(rage_GetThreadBlock());
+}
+
+inline rageAllocator* phHeap_Current() {
+    return phGuestPtr<rageAllocator>(phHeap_Selection()->m_pCurrent);
 }
 
 /** Allocates from the thread's current heap, 16-byte aligned. Returns a guest address. */
 inline uint32_t phHeap_Allocate(uint32_t size) {
     sysMemAllocator_InitMainThread();
-    return phGuestVCall<1, uint32_t>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), size, 0x10u);
+    rageAllocator* const heap = phHeap_Current();
+    return phGuestAddress(heap->vtable->Allocate(heap, size, 16));
 }
 
-extern "C" void rage_free(void* memory);     // @ 0x820C00C0
 bool rage_FreeResourceMemory(void* block);  // @ 0x820F90D0, frees a block of a resource; false for other blocks
 
 /** Size of an array; the largest number if that does not fit. */
@@ -57,7 +62,8 @@ inline uint32_t phHeap_ArraySize(uint32_t count, uint32_t elementSize) {
 /** Gives a block back to the thread's current heap unless it belongs to a resource. */
 inline void phHeap_Free(uint32_t block) {
     if (!rage_FreeResourceMemory(phGuestPtr(block))) {
-        phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
+        rageAllocator* const heap = phHeap_Current();
+        heap->vtable->Free(heap, phGuestPtr(block));
     }
 }
 

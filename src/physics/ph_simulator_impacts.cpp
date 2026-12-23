@@ -34,7 +34,7 @@ const float kMinResponse = 1.0e-5f;         // @ 0x8202D18C
 
 template <class... Args> uint32_t Invoke(const phFunctor& functor, Args... args) {
     typedef uint32_t (*Function)(const phFunctor*, Args...);
-    return reinterpret_cast<Function>(static_cast<uintptr_t>(functor.m_pInvoke))(&functor, args...);
+    return reinterpret_cast<Function>(HostPointer(functor.m_pInvoke))(&functor, args...);
 }
 
 pongImpactList* AsPong(phImpactList* impacts) {
@@ -104,7 +104,7 @@ void phInst_OnImpulses(const phImpulseReport* event) {
 void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event) {
     typedef void (*Function)(phImpulseReport*);
     phImpulseReport copy = *event;
-    reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(&copy);
+    reinterpret_cast<Function>(HostPointer(functor->m_pFunction))(&copy);
 }
 
 /** BreakFunctor_Invoke @ 0x822C4C98 (was phSimulator_4C98) | size: 0x58 — calls the functor with its own copy of the event */
