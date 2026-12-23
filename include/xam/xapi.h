@@ -112,6 +112,8 @@ int32_t ReadFile(void* file, void* buffer, uint32_t size, uint32_t* bytesRead,
                  OVERLAPPED* overlapped);
 int32_t WriteFile(void* file, const void* buffer, uint32_t size, uint32_t* bytesWritten,
                   OVERLAPPED* overlapped);
+/** For transfers with kFileFlagOverlapped. Fails with error 996 while the transfer runs, unless `wait` is set. */
+int32_t GetOverlappedResult(void* file, OVERLAPPED* overlapped, uint32_t* bytes, int32_t wait);
 int32_t FlushFileBuffers(void* file);
 /** Returns the low word of the new position, or -1. */
 uint32_t SetFilePointer(void* file, int32_t distance, int32_t* distanceHigh, uint32_t method);

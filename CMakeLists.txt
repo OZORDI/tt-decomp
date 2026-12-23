@@ -51,6 +51,7 @@ set(SOURCES
     src/crt/string.c
     src/crt/xe_tls.c
     src/crt/xapi_thread.c
+    src/crt/xapi_content.c
     src/crt/xapi_file.c
     src/crt/version.c
     src/globals.c
@@ -58,6 +59,7 @@ set(SOURCES
 
     # XAM (Xbox Application Model)
     src/xam/audio.c
+    src/xam/content.c
     src/xam/input.c
     src/xam/kernel.c
     src/xam/kernel_shims.c
@@ -138,6 +140,7 @@ set(SOURCES
     src/rage/io/fiPackfile.cpp
     src/rage/io/fiStreamBuf.cpp
     src/rage/io/pgStreamer.cpp
+    src/rage/io/save_game.cpp
     src/rage/io/token_stream_fields.cpp
     src/rage/parser/par_element.cpp
     src/rage/parser/par_manager.cpp
