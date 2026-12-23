@@ -580,7 +580,9 @@ set(SOURCES
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/frag_cache.cpp
+    src/physics/frag_inst_activate.cpp
     src/physics/frag_type_child.cpp
+    src/physics/frag_type_resource.cpp
     src/rage/event/evt_player.cpp
     src/rage/spatialdata/spd_shaft.cpp
     src/physics/ph_archetype.cpp
