@@ -26,7 +26,6 @@ void pongCreature::UpdateMesh() {
     }
     pongDrawable* const drawable = m_type->m_drawable;
     if (PARAM_cpuskin.IsSet()) {
-        constexpr int kSkinnedLodCount = 2;
         struct Matrix {
             alignas(16) float m_rows[16];
         };
@@ -34,7 +33,7 @@ void pongCreature::UpdateMesh() {
         std::vector<Matrix> storage(boneCount);    // was on the stack
         auto* const matrices = reinterpret_cast<float(*)[16]>(storage.data());
         AnimSkeleton_GetSkinMatrices(m_skeleton, matrices);
-        for (int lod = 0; lod < kSkinnedLodCount; ++lod) {
+        for (int lod = 0; lod < rmcLodGroup::kLodCount; lod += 2) {    // not "med" and "vlow"
             const rmcLod* const models = drawable->m_lodGroup.m_pLods[lod];
             if (models == nullptr) {
                 continue;
