@@ -48,7 +48,7 @@
 #include "misc/pong_save_file.hpp"
 #include "network/pong_net.hpp"
 #include "network/pong_network_props.hpp"
-#include "physics/frag_heap.hpp"
+#include "physics/frag_manager.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "player/plyr_intensity_mgr.hpp"
 #include "pong_graphics_manager.hpp"
@@ -89,9 +89,6 @@ extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
 extern const rage::cmMatrix34 g_identityMatrix;     // @ 0x825CB800
 extern void nop_8240E6D0(const void* format, ...) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, prints in a debug build
 extern void LoadDialogData(void* dialogs);                  // @ 0x822EC960
-// TODO: makes the object at 0x826063B8 (0x3A0 bytes, constructor 0x82122910, unfinished) with callbacks that do
-// nothing, and gives its page heap (+0x2F4) a pool of 64 pages of 0x1C000 bytes with fragPageHeap::AddPool.
-extern void CreateFragmentManager();
 void game_2E80(void* pViewport);                    // @ 0x82152E80  sends its matrices to the device
 
 static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84
@@ -317,6 +314,31 @@ static void LoadEffects(bool isNarrow) {
     }
     g_ballSpinLooks->m_currentLook = isNarrow ? 0 : 1;
     nop_8240E6D0("finish fx load");
+}
+
+/** The function of a functor, called with what comes after the functor. @ 0x8217F120 */
+static uint32_t InvokeFunctor(const rage::phFunctor* functor, void* argument) {
+    return reinterpret_cast<uint32_t (*)(void*)>(static_cast<uintptr_t>(functor->m_pFunction))(argument);
+}
+
+/** The same for four arguments. @ 0x822C0370 */
+static uint32_t InvokeFunctor4(const rage::phFunctor* functor, void* a, void* b, void* c, void* d) {
+    typedef uint32_t (*Function)(void*, void*, void*, void*);
+    return reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(a, b, c, d);
+}
+
+/** Part of CreateManagers. The game does not use entities, so the functions for them do nothing. */
+static void CreateFragmentManager() {
+    static const auto DoNothing = +[](void*) -> uint32_t { return 0; };                        // @ 0x8240E6D0
+    static const auto ReturnNone = +[](void*) -> uint32_t { return 0; };                       // @ 0x8210CAF8
+    static const auto ReturnNone4 = +[](void*, void*, void*, void*) -> uint32_t { return 0; }; // @ 0x8210CAF8
+    const auto address = [](auto* function) { return phGuestAddress(reinterpret_cast<const void*>(function)); };
+
+    const rage::phFunctor nothing = {address(DoNothing), 0, 0, address(&InvokeFunctor)};
+    const rage::phFunctor none = {address(ReturnNone), 0, 0, address(&InvokeFunctor)};
+    const rage::phFunctor none4 = {address(ReturnNone4), 0, 0, address(&InvokeFunctor4)};
+    new rage::fragManager(nothing, nothing, nothing, nothing, none, nothing, none4, none);     // sets g_creatureManager
+    rage::Manager()->m_pPageHeap->AddPool(0x1C000, 64);
 }
 
 /** pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0) */
