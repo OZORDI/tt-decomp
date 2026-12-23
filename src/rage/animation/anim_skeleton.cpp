@@ -244,6 +244,32 @@ void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
 }
 
 /**
+ * AnimSkeleton_CalcBoneMatricesFrom @ 0x8214C9C8 (was pongCreatureInst_C9C8_g) | size: 0xD8
+ *
+ * The bones below one bone follow it in the list, up to the next bone that is
+ * not below it.
+ */
+void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
+    if (bone->m_parent == nullptr) {
+        AnimSkeleton_CalcBoneMatrices(skeleton);
+        return;
+    }
+
+    const AnimSkeletonData* const data = skeleton->m_data;
+    int end = data->m_boneCount;
+    for (const AnimBone* last = &data->m_bones[bone->m_index]; last != nullptr; last = last->m_parent) {
+        if (last->m_nextSibling != nullptr) {
+            end = last->m_nextSibling->m_index;
+            break;
+        }
+    }
+    for (int i = bone->m_index; i < end; i++) {
+        Matrix_Multiply(skeleton->m_boneMatrices[i], skeleton->m_localBones[i].m_matrix,
+                        skeleton->m_boneMatrices[data->m_parentIndices[i]]);
+    }
+}
+
+/**
  * AnimSkeleton_ResetLocalMatrices @ 0x8214C880 (was util_C880) | size: 0x74
  */
 void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {

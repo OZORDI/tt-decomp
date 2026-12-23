@@ -11,10 +11,10 @@
 #include "pong_creature.hpp"
 
 #include "anim/pcr_anim_events.hpp"
-#include "anim/undecompiled_classes.hpp"
 #include "creature_internal.hpp"
 #include "creature_slots.hpp"
 #include "frag_type.hpp"
+#include "look_at_driver.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 
@@ -34,9 +34,6 @@ extern uint32_t g_grcDevicePtr;      // @ 0x8260637C  guest address
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
-
-extern const float g_lookAtRefAngle;    // @ 0x8202D10C, 0.5
-extern const float g_lookAtMultiplier;  // @ 0x8202D184, 2.0
 
 namespace rage {
 uint32_t ComputeHash(const char* text);  // @ 0x8223A818
@@ -141,18 +138,20 @@ void pongCreature::Destruct() {
     }
     m_skeleton = nullptr;
 
-    if (m_unkB0) {
-        rage_free(*m_unkB0);
-        rage_free(m_unkB0);
+    if (m_headBone) {
+        rage_free(const_cast<char*>(m_headBone->m_name));
+        rage_free(m_headBone);
     }
-    m_unkB0 = nullptr;
+    m_headBone = nullptr;
 
     for (float (*matrices)[16] : m_skinMatrices) {
         rage_free(matrices);
     }
     FreeAndClear(m_unkFC);
-    DeleteAndClear(m_unkF8);
-    DeleteAndClear(m_unkF4);
+    delete m_lookAtController;
+    m_lookAtController = nullptr;
+    delete m_lookAtDriver;
+    m_lookAtDriver = nullptr;
     FreeAndClear(m_unk100);
     DeleteAndClear(m_type);
 
@@ -224,29 +223,14 @@ void pongCreature::DrawShadow(bool useThirdLod) {
 /**
  * pongCreature::Reset @ 0x820C6840 | size: 0x160 [slot 3]
  *
- * Clears the objects at +0xF4 and +0xF8 when they are in use, the physics
- * state and the blenders, then puts the creature back at its rest position.
+ * Clears what the creature looks at, the physics state and the blenders, then
+ * puts the creature back at its rest position.
  */
 void pongCreature::Reset(void* world, void* scene) {
-    if (m_hasUnkF4) {
-        CallSlot(m_unkF4, 1);
-        void** vtable = *(void***)m_unkF4;
-        ((void (*)(void*, int))vtable[5])(m_unkF4, 0);
-
-        CreatureUnkF8* state = m_unkF8;
-        CallSlot(state->m_unk34, 1);
-        state->m_unk3C = 0;
-        state->m_unk40 = 0;
-        state->m_unk41 = 0;
-        std::memset(state->m_unk10, 0, sizeof(state->m_unk10));
-        state->m_unk20 = 1;
-        if (state->m_unk30) {
-            CreatureUnkF8::Part* part = state->m_unk30;
-            std::memset(part->m_unk04, 0, sizeof(part->m_unk04));
-            std::memset(part->m_unk10, 0, sizeof(part->m_unk10));
-            part->m_unk08 = 0;
-            part->m_unk20 = 0.0f;
-        }
+    if (m_hasLookAt) {
+        m_lookAtDriver->Reset();
+        m_lookAtDriver->Start(false);
+        m_lookAtController->Reset();
     }
 
     phUpdateObject_Reset(&m_update, world, scene);
@@ -574,11 +558,3 @@ pongAnimationInfo* game_2F80(const pongCreatureType* type, const char* name) {
     return nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// pongBlendLookAtDriver
-// ---------------------------------------------------------------------------
-
-/** pongBlendLookAtDriver::CalculateBlendFactor @ 0x820D0CA0 | size: 0x2C [vtable slot 18] */
-float pongBlendLookAtDriver::CalculateBlendFactor() {
-    return std::fabs(m_unkE0 - g_lookAtRefAngle) * g_lookAtMultiplier * m_unk10;
-}

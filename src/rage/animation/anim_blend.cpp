@@ -7,6 +7,9 @@
  */
 
 #include "rage/animation/anim_frame.hpp"
+#include "rage/data/resource_map.hpp"
+
+#include <new>
 
 static uint32_t DofKey(const AnimDof* dof) {
     return ((uint32_t)dof->m_type << 16) | dof->m_id;
@@ -62,6 +65,30 @@ void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float /*weight*/, int /*
  */
 void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unused*/) {
     dof->BlendTo(other, weight);
+}
+
+/** AnimWeightSet(map), expanded inline in 0x822480B0 */
+AnimWeightSet::AnimWeightSet(const rage::ResourceMap& map) {
+    rage::Relocate(m_name, map);
+    rage::Relocate(m_weights, map);
+    m_unk14 = 0;
+}
+
+/** AnimWeightSet::~AnimWeightSet @ 0x8224D3D8 | size: 0x80 */
+AnimWeightSet::~AnimWeightSet() {
+    delete[] m_weights;
+    m_weights = nullptr;
+    m_unk0C = 0;
+    delete[] m_name;
+}
+
+/** AnimBoneWeightFilter(map) @ 0x822480B0 | size: 0xF4 */
+AnimBoneWeightFilter::AnimBoneWeightFilter(const rage::ResourceMap& map) {
+    rage::Relocate(m_skeleton, map);
+    rage::Relocate(m_weightSet, map);
+    if (m_weightSet != nullptr) {
+        new (m_weightSet) AnimWeightSet(map);
+    }
 }
 
 /**

@@ -104,13 +104,6 @@ void FreeEntries(FaceUnkTable* table) {
     }
 }
 
-void FreeFilter(AnimBoneWeightFilter* filter) {
-    if (filter) {
-        DeleteObject(const_cast<AnimWeightSet*>(filter->m_weightSet));
-        rage_free(filter);
-    }
-}
-
 }  // namespace
 
 /** pcrFaceAnimBlender::Destroy @ 0x820C0C50 | size: 0x50 */
@@ -143,8 +136,8 @@ void pcrFaceAnimBlender::Destruct() {
     DeleteObject(m_frame);
     DeleteObject(m_clipFrame);
     DeleteObject(m_idleFrame);
-    FreeFilter(m_faceFilter);
-    FreeFilter(m_blinkFilter);
+    delete m_faceFilter;
+    delete m_blinkFilter;
     atHashMap_Clear(&m_postPointClips);
     atHashMap_Clear(&m_unkA8);
     atHashMap_Clear(&m_unkA0);

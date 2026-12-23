@@ -250,25 +250,6 @@ void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     matrix->row[3] = At<phVec4>(object, 0x180);
 }
 
-/**
- * @ 0x820D59A8 | size: 0xCC (was TransformPointToLocal)
- *
- * Takes `point` into the frame of one matrix of an array (index at +0x14 of
- * the object at +0x60, array at +0x14 of the object at +0x50) and returns
- * the length of (cos a, sin a / 2), a being the point's angle in the local xy
- * plane. The float argument is stored but never used.
- */
-float Object_GetLocalAngleScale(const void* object, const phVec4* point, float unused) {
-    (void)unused;
-    const phMat44* matrices = phGuestPtr<const phMat44>(At<uint32_t>(phGuestPtr(At<uint32_t>(object, 0x50)), 0x14));
-    const phMat44& frame = matrices[At<uint16_t>(phGuestPtr(At<uint32_t>(object, 0x60)), 0x14)];
-    const phVec4 offset = *point - frame.row[3];
-    const float angle = atan2f(phDot3(frame.row[1], offset), phDot3(frame.row[0], offset));
-    const float s = sinf(angle);
-    const float c = cosf(angle);
-    return sqrtf(c * c + s * s * 0.25f);
-}
-
 extern void phBoundCapsule_ComputeAngleXZ(void* object, const phVec4* vec);  // @ 0x82258FC0
 
 /**

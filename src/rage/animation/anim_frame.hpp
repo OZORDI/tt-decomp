@@ -293,14 +293,36 @@ using AnimDofFilterFn = bool (*)(void* filterObject, uint8_t type, uint16_t id,
 
 /** rage::crAnimWeightSet (vtable @ 0x8204FD14): one blend weight per bone. */
 struct AnimWeightSet {
-    uint8_t      m_pad00[0x10];  // +0x00
-    const float* m_weights;      // +0x10
+    /** For an object that was loaded as a resource; part of 0x822480B0. */
+    explicit AnimWeightSet(const rage::ResourceMap& map);
+    AnimWeightSet(const AnimWeightSet&) = delete;
+    AnimWeightSet& operator=(const AnimWeightSet&) = delete;
+    virtual ~AnimWeightSet();  // [0] @ 0x8224D3D8
+
+    char*    m_name;     // +0x04  owned; that it is the name is a guess
+    uint32_t m_unk08;    // +0x08
+    uint32_t m_unk0C;    // +0x0C  cleared with the weights, perhaps their number
+    float*   m_weights;  // +0x10  owned
+    uint32_t m_unk14;    // +0x14
 };
 
-/** Data for AnimFilter_BoneWeight. */
+/** Data for AnimFilter_BoneWeight. Owns the weights. */
 struct AnimBoneWeightFilter {
+    /** For an object that was loaded as a resource. @ 0x822480B0 */
+    explicit AnimBoneWeightFilter(const rage::ResourceMap& map);
+    AnimBoneWeightFilter(const AnimBoneWeightFilter&) = delete;
+    AnimBoneWeightFilter& operator=(const AnimBoneWeightFilter&) = delete;
+    ~AnimBoneWeightFilter() { delete m_weightSet; }  // @ 0x820C18B8, which frees the filter too
+
     const AnimSkeletonData* m_skeleton;   // +0x00
-    const AnimWeightSet*    m_weightSet;  // +0x04
+    AnimWeightSet*          m_weightSet;  // +0x04
+};
+
+/** A frame with the filter it is blended with; owns the filter. The original name is not known. */
+struct FilteredAnimFrame : AnimFrame {
+    ~FilteredAnimFrame() override { delete m_filter; }  // body @ 0x820EB628
+
+    AnimBoneWeightFilter* m_filter = nullptr;  // +0x10
 };
 
 /** Data for AnimFilter_BoneSlotWeight. */
@@ -468,6 +490,9 @@ void AnimSkeleton_Delete(AnimSkeleton* skeleton);
 
 /** Works out all bone matrices from the local pose. @ 0x8214C8F8 */
 void AnimSkeleton_CalcBoneMatrices(void* skeleton);
+
+/** Same for a bone and everything below it; the matrix of its parent has to be right. @ 0x8214C9C8 */
+void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone);
 
 /** Puts every local matrix back to the rest pose. @ 0x8214C880 */
 void AnimSkeleton_ResetLocalMatrices(void* skeleton);

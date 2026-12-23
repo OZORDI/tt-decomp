@@ -15,6 +15,8 @@
 struct pongCreatureInst;
 struct pongMover;
 struct pcrAnimObserver;
+struct pongLookAtController;
+struct pongLookAtDriver;
 
 // ---------------------------------------------------------------------------
 // Data shared by all creatures of one type
@@ -120,29 +122,6 @@ struct PendingTeleport {
     uint8_t m_wait;            // +0x42  lets one update pass first
 };
 
-struct CreatureUnkF8 {
-    struct Part {
-        void**   m_vtable;        // +0x00
-        uint8_t  m_unk04[4];      // +0x04
-        uint32_t m_unk08;         // +0x08
-        uint32_t m_unk0C;         // +0x0C
-        float    m_unk10[4];      // +0x10
-        float    m_unk20;         // +0x20
-    };
-
-    void**  m_vtable;             // +0x00
-    uint8_t m_pad04[0x0C];        // +0x04
-    float   m_unk10[4];           // +0x10
-    uint8_t m_unk20;              // +0x20
-    uint8_t m_pad21[0x0F];        // +0x21
-    Part*   m_unk30;              // +0x30
-    void*   m_unk34;              // +0x34
-    uint8_t m_pad38[4];           // +0x38
-    uint32_t m_unk3C;             // +0x3C
-    uint8_t m_unk40;              // +0x40
-    uint8_t m_unk41;              // +0x41
-};
-
 struct CreatureUnkB8 {
     uint8_t  m_pad00[8];    // +0x00
     void*    m_elements;    // +0x08
@@ -164,7 +143,7 @@ struct pongCreature {
     pongCreatureInst*     m_instance;        // +0x0A4
     pongMover*            m_mover;           // +0x0A8
     AnimSkeleton*         m_skeleton;        // +0x0AC
-    void**                m_unkB0;           // +0x0B0
+    AnimBone*             m_headBone;        // +0x0B0  a copy; where others look at
     void*                 m_unkB4;           // +0x0B4
     CreatureUnkB8*        m_unkB8;           // +0x0B8
     void*                 m_animBlock;       // +0x0BC  blenders, see 0x820CBBC8
@@ -182,10 +161,10 @@ struct pongCreature {
     uint8_t               m_unkE7;           // +0x0E7
     uint8_t               m_padE8[4];        // +0x0E8
     void*                 m_unkEC;           // +0x0EC
-    uint8_t               m_hasUnkF4;        // +0x0F0
+    uint8_t               m_hasLookAt;       // +0x0F0
     uint8_t               m_padF1[3];        // +0x0F1
-    void*                 m_unkF4;           // +0x0F4
-    CreatureUnkF8*        m_unkF8;           // +0x0F8
+    pongLookAtDriver*     m_lookAtDriver;    // +0x0F4
+    pongLookAtController* m_lookAtController;  // +0x0F8
     void*                 m_unkFC;           // +0x0FC
     void*                 m_unk100;          // +0x100
     uint8_t               m_pad104[0x0C];    // +0x104

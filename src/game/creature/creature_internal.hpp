@@ -54,7 +54,9 @@ struct MatchPlayerPartB {
 struct MatchPlayerProp;  // see pong_creature.cpp
 
 struct MatchPlayer {
-    uint8_t           m_pad0000[0x1D0];   // +0x0000
+    uint8_t           m_pad0000[0x1C4];   // +0x0000
+    pongCreature*     m_creature;         // +0x01C4
+    uint8_t           m_pad01C8[8];       // +0x01C8
     int32_t           m_index;            // +0x01D0
     uint8_t           m_pad01D4[0x162C];  // +0x01D4
     MatchPlayerProp*  m_unk1800;          // +0x1800

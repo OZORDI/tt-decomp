@@ -237,6 +237,9 @@ set(SOURCES
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_locomotion_controller.cpp
+    src/game/creature/look_at_blend_driver.cpp
+    src/game/creature/look_at_controller.cpp
+    src/game/creature/look_at_driver.cpp
     src/game/creature/pong_mover.cpp
     src/game/creature/rmc_drawable.cpp
     src/game/drill/pong_drill.cpp

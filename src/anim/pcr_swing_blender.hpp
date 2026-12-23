@@ -13,10 +13,6 @@
 struct pongCreature;
 
 /** An animation frame followed by one more pointer, which it owns. */
-struct AnimFrameWithData : AnimFrame {
-    void* m_unk10;  // +0x10
-};
-
 /** First base of the blenders (vtable @ 0x820276C4). */
 struct pcrBlenderBase {
     virtual ~pcrBlenderBase() = default;  // [0]
@@ -50,8 +46,8 @@ struct pcrSwingBlender : pcrBlenderBase, pcrBlenderBase2 {
     uint8_t           m_pad34[12];          // +0x34
     vec3              m_targetPosition;     // +0x40  where the creature is to be at the contact
     vec3              m_motion;             // +0x50  movement of the creature in this step
-    AnimFrameWithData m_frame;              // +0x60
-    AnimFrameWithData m_blendFrame;         // +0x74  scratch space of ClipStack::Sample
+    FilteredAnimFrame m_frame;              // +0x60
+    FilteredAnimFrame m_blendFrame;         // +0x74  scratch space of ClipStack::Sample
     int32_t           m_playerIndex;        // +0x88
     uint8_t           m_hasAnticipation;    // +0x8C  there is time to wait at the anticipation frame
     uint8_t           m_unk8D;              // +0x8D
