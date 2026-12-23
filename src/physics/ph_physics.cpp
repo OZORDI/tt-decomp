@@ -16,8 +16,8 @@
 #include "rage/rmcore/rmc_drawable.hpp"
 
 #include <new>
+#include <stdlib.h>
 
-extern "C" void fiAsciiTokenizer_3310_g(void* memory);  // called by the exception destructor @ 0x82433310
 void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
 extern uint8_t* g_pShell;        // @ 0x825EAB30
@@ -166,7 +166,7 @@ void* phNamedNode_Init(void* node, const void* data) {
 void ph_ctor_0460_Destructor(void* exception) {
     FieldAt<uint32_t>(exception, 0x0) = 0x82059FA8;
     if (FieldAt<uint32_t>(exception, 0x8) != 0) {
-        fiAsciiTokenizer_3310_g(PointerAt(exception, 0x4));
+        free(PointerAt(exception, 0x4));  // of the C library @ 0x82433310
     }
 }
 

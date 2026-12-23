@@ -125,6 +125,7 @@ set(SOURCES
     src/rage/rmptx/rm_ptx_emitter.cpp
     src/rage/rmptx/rm_ptx_system.cpp
     src/rage/mesh/msh_mesh.cpp
+    src/rage/mesh/msh_strips.cpp
     src/rage/mesh/msh_mesh_serialize.cpp
     src/rage/mesh/msh_optimize.cpp
     src/rage/mesh/msh_serializer.cpp
