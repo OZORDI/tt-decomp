@@ -116,7 +116,7 @@ phVec4 PointToWorld(const phMat44& matrix, const phVec4& point) {
 }
 
 const phMat44* PartMatrix(const void* instance, int32_t part) {
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(instance, 0x04), 0x0C));
+    const phBoundLayout* bound = phInst_GetBound(instance);
     if (bound->m_type != PH_BOUND_COMPOSITE) {
         return nullptr;
     }

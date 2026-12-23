@@ -13,6 +13,7 @@
 #include "../network/pong_net_message_data.hpp"
 #include "inline_camera_internal.hpp"
 #include "platform/host_address.h"
+#include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
 
@@ -568,7 +569,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     float radius = 0.0f;
     if (ball != 0) {
         const void* const pBall = static_cast<const void*>(HostPointer(ball));
-        radius = FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(pBall, 0x04), 0x0C), 0x08);
+        radius = rage::phInst_GetBound(pBall)->m_radiusAboutCentroid;
     }
     if (std::sqrt(cmDot3(offset, offset)) - radius > m_outDistance) {
         return true;

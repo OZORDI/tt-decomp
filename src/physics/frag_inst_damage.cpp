@@ -118,9 +118,8 @@ void fragInstLayout::OnImpulses(phImpulseReport* report) {
     const phBoundLayout* bound = GetBound(this);
     const phBoundLayout* otherBound = nullptr;
     if (collision.m_pOtherInst != 0) {
-        const uint32_t archetype = FieldAt<uint32_t>(phGuestPtr(collision.m_pOtherInst), 0x04);
-        otherBound = archetype != 0 ? phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(archetype), 0x0C))
-                                    : nullptr;
+        const void* const other = phGuestPtr(collision.m_pOtherInst);
+        otherBound = phInst_GetArchetype(other) != nullptr ? phInst_GetBound(other) : nullptr;
     }
     if (bound->m_type == PH_BOUND_COMPOSITE) {
         collision.m_part = phBoundComposite_ChildOfPart(bound, collision.m_part);

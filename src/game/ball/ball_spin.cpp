@@ -368,7 +368,7 @@ void fxBallSpinTex::Draw(int bucket) {
 
     const pongBallInstance* const ball = Ball();
     const float ballRadius =
-        ball != nullptr ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08) : 0.0f;
+        ball != nullptr ? rage::phInst_GetBound(ball)->m_radiusAboutCentroid : 0.0f;
     m_orbitMatrices[frame][3] = m_frameMatrices[frame][3];
     cameraViewport* const viewport = static_cast<cameraViewport*>(g_pHudOverlay);
     const auto& identity = reinterpret_cast<const rage::cmMatrix34&>(g_identityMatrix);

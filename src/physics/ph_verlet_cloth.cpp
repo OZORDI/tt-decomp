@@ -154,9 +154,7 @@ void phVerletCloth::FollowInstance() {
 void phVerletCloth::UpdatePartMotions() {
     alignas(16) phMat44 instMatrix = *InstMatrix(m_pInst);
     alignas(16) phMat44 lastInstMatrix = m_lastInstMatrix;
-    const void* archetype = phGuestPtr(FieldAt<uint32_t>(phGuestPtr(m_pInst), 0x04));
-    const phBoundCompositeLayout* bound =
-        phGuestPtr<const phBoundCompositeLayout>(FieldAt<uint32_t>(archetype, 0x0C));
+    const phBoundCompositeLayout* bound = static_cast<const phBoundCompositeLayout*>(rage::phInst_GetBound(phGuestPtr(m_pInst)));
     phMat44* motions = phGuestPtr<phMat44>(m_pPartMotions);
     const int count = m_collisionParts.m_count;
     for (int i = 0; i < count; i++) {

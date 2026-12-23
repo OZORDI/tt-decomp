@@ -44,12 +44,8 @@ bool IsAtRest(const phCollider* collider) {
     return sleep != nullptr && (sleep->m_state == phSleep::HELD || sleep->m_state == phSleep::ASLEEP);
 }
 
-const phArchetype* Archetype(const void* instance) {
-    return phGuestPtr<const phArchetype>(FieldAt<uint32_t>(instance, 0x04));
-}
-
 void GetBoundSphere(const void* instance, phVec4* centre, float* radius) {
-    const phBoundLayout* bound = phGuestPtr<const phBoundLayout>(Archetype(instance)->m_pBound);
+    const phBoundLayout* bound = phInst_GetBound(instance);
     *centre = phTransformPoint(FieldAt<phMat44>(instance, 0x10), bound->m_centroidOffset);
     centre->w = bound->m_centroidOffset.x;  // not used
     *radius = bound->m_radiusAboutCentroid;
@@ -610,7 +606,7 @@ void phSimulator::TestActive() {
                 }
             }
             phInst* otherInstance = Level()->GetInstance(other);
-            if (!CanCollide(Archetype(otherInstance), Archetype(instance))) {
+            if (!CanCollide(phInst_GetArchetype(otherInstance), phInst_GetArchetype(instance))) {
                 continue;
             }
             alignas(16) phVec4 otherCentre;
@@ -647,7 +643,7 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
         if (instance == nullptr) {
             continue;
         }
-        const phArchetype* archetype = Archetype(instance);
+        const phArchetype* archetype = phInst_GetArchetype(instance);
         const uint32_t includeFlags = archetype->m_includeFlags;
         const uint32_t typeFlags = archetype->m_typeFlags;
         GetBoundSphere(instance, &query.m_start, &query.m_radius);
@@ -664,7 +660,7 @@ static void TestListed(phSimulator* simulator, const uint32_t* listAddress, cons
                 continue;
             }
             phInst* otherInstance = simulator->Level()->GetInstance(other);
-            const phArchetype* otherArchetype = Archetype(otherInstance);
+            const phArchetype* otherArchetype = phInst_GetArchetype(otherInstance);
             if ((otherArchetype->m_typeFlags & includeFlags) != 0 && (otherArchetype->m_includeFlags & typeFlags) != 0) {
                 simulator->DoCollision(instance, otherInstance);
             }
@@ -723,8 +719,8 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
             pongImpactList_SetColliderAndInstance(&list, AsPong(colliderA), AsPong(b));
         } else {
             AsPong(&list)->Clear();
-            const uint8_t typeA = phGuestPtr<const phBoundLayout>(Archetype(a)->m_pBound)->m_type;
-            const uint8_t typeB = phGuestPtr<const phBoundLayout>(Archetype(b)->m_pBound)->m_type;
+            const uint8_t typeA = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(a)->m_pBound)->m_type;
+            const uint8_t typeB = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(b)->m_pBound)->m_type;
             pongImpactList_SetFirstInstance(&list, AsPong(typeA < typeB ? b : a));
             pongImpactList_SetSecondInstance(&list, AsPong(typeA < typeB ? a : b));
         }
@@ -733,7 +729,7 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
             const phInst* instance = phGuestPtr<phInst>(colliderA->m_pInstance);
             list.m_pCollider[1] = AddressOf(colliderA);
             list.m_pInst[1] = colliderA->m_pInstance;
-            list.m_pBound[1] = Archetype(instance)->m_pBound;
+            list.m_pBound[1] = phInst_GetArchetype(instance)->m_pBound;
             list.m_pMatrix[1] = colliderA->m_pInstance + 0x10;
             list.m_lastMatrix[1] = colliderA->m_lastMatrix;
         } else {

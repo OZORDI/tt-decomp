@@ -133,7 +133,7 @@ void sgPhysicalObject_Destruct(void* self) {
             delete ObjectOf(node);
     }
     if (node->m_pArchetype != 0)
-        phGuestVCall<0, void, uint32_t>(phGuestPtr(node->m_pArchetype), 1);
+        delete phGuestPtr<rage::phArchetype>(node->m_pArchetype);
     sgRMDrawable_ScalarDtor(self, 0);  // inlined in the original
 }
 
@@ -186,10 +186,8 @@ void sgPhysicalObject_CreateInstance(void* self) {
         phGuestPtr<atStringMap>(g_phArchetypeMgr->m_pNameMap)->Find(NameOf(node)));
     rage::phArchetype* archetype;
     if (entry != nullptr && entry->m_pArchetype != 0) {
-        void* const source = phGuestPtr(entry->m_pArchetype);
-        void* const memory = ::operator new(sizeof(rage::phArchetypePhys));
-        archetype = memory != nullptr ? rage::phArchetypePhys::Construct(memory) : nullptr;
-        phGuestVCall<5, void, void*>(archetype, source);
+        archetype = new rage::phArchetypePhys;
+        archetype->CopyFrom(phGuestPtr<rage::phArchetype>(entry->m_pArchetype));
         g_phArchetypeMgr->AddWithUniqueName(archetype, NameOf(node));
     } else {
         archetype = g_phArchetypeMgr->Get(NameOf(node));

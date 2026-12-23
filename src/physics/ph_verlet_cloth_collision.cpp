@@ -39,7 +39,7 @@ phVec4 Max0(const phVec4& value) {
 }
 
 void* BoundOf(const void* instance) {
-    return phGuestPtr(FieldAt<uint32_t>(phGuestPtr(FieldAt<uint32_t>(instance, 0x04)), 0x0C));
+    return rage::phInst_GetBound(instance);
 }
 
 /**

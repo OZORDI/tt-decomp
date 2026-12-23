@@ -47,7 +47,7 @@ bool HasLimitedPush(uint32_t collider) {
         return false;
     }
     const void* instance = phGuestPtr(phGuestPtr<phCollider>(collider)->m_pInstance);
-    return (FieldAt<uint16_t>(PointerAt(instance, 0x04), 0x18) & 1) != 0;
+    return (phInst_GetArchetype(instance)->m_propertyFlags & 1) != 0;
 }
 
 /** Where the impulses on one side of a list go. */
@@ -115,8 +115,8 @@ bool phImpactList::TestPair(void* /*unused*/, bool /*unusedFlag*/) {
         list.m_impacts[i].m_pInst[1] = list.m_pInst[1];
     }
     if ((g_phCollisionFlags & kReportManyImpacts) && list.m_count > kManyImpacts) {
-        const void* nameA = PointerAt(PointerAt(phGuestPtr(list.m_pInst[0]), 0x04), 0x08);
-        const void* nameB = PointerAt(PointerAt(phGuestPtr(list.m_pInst[1]), 0x04), 0x08);
+        const void* nameA = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[0]))->m_pName);
+        const void* nameB = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[1]))->m_pName);
         nop_8240E6D0("There are %i impacts in a collision between %s and %s", list.m_count, nameA, nameB);
     }
     return true;

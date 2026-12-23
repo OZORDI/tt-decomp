@@ -15,18 +15,12 @@
 struct AnimSkeleton;
 struct fragType;
 namespace rage {
+struct fragCacheEntry;
+struct phArchetype;
 struct phContact;
 struct phImpact;
 struct phImpactList;
 }  // namespace rage
-
-/** The object at +0x54 of rage::fragInst; its purpose is not confirmed. */
-struct FragCacheEntry {
-    uint8_t m_pad00[0x0C];  // +0x00
-    uint32_t m_lastFrame;   // +0x0C
-    uint8_t m_pad10[0x1D4];  // +0x10
-    AnimSkeleton* m_skeleton;  // +0x1E4  receives the creature's pose
-};
 
 /** The object at +0x94 of rage::fragInst; only its type is read here. */
 struct FragInstExtra {
@@ -36,12 +30,12 @@ struct FragInstExtra {
 
 struct pongCreatureInst {
     void**          m_vtable;         // +0x00
-    phArchetypeRef* m_archetype;      // +0x04
+    rage::phArchetype* m_archetype;   // +0x04
     uint16_t        m_levelIndex;     // +0x08  0xFFFF while not in the physics level
     uint8_t         m_pad0A[6];       // +0x0A
     float           m_matrix[16];     // +0x10  row 3 (+0x40) is the position
     uint32_t        m_flags;          // +0x50
-    FragCacheEntry* m_cacheEntry;     // +0x54
+    rage::fragCacheEntry* m_cacheEntry;  // +0x54
     void*           m_unk58;          // +0x58
     void*           m_unk5C;          // +0x5C
     uint8_t         m_pad60[0x10];    // +0x60

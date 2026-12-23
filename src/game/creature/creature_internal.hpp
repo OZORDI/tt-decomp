@@ -76,23 +76,6 @@ struct MatchPlayerTable {
     MatchPlayer* GetPlayer(uint32_t playerIndex) const { return m_players[m_slots[playerIndex]]; }
 };
 
-/** Reference counting of rage::phArchetype: +0x1A holds the count. */
-struct phArchetypeRef {
-    void**   m_vtable;     // +0x00
-    uint8_t  m_pad04[8];   // +0x04
-    void*    m_bound;      // +0x0C
-    uint8_t  m_pad10[4];   // +0x10
-    uint32_t m_flags;      // +0x14
-    uint8_t  m_pad18[2];   // +0x18
-    uint16_t m_refCount;   // +0x1A
-};
-
-/**
- * Drops one reference. At zero the object is deleted, or only told through
- * slot 3 when destroy is false. Returns the references left. @ 0x822C9D98
- */
-int phArchetype_Release(phArchetypeRef* archetype, bool destroy);
-
 /** Puts a creature somewhere, now or at its next update. @ 0x820C7CE8 */
 void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                   bool resetSimulated, bool immediate, bool skipInstance);

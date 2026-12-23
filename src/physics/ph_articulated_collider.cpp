@@ -181,7 +181,7 @@ void phArticulatedCollider::Update(float timeStep) {
 void phArticulatedCollider::CollideWithItself() {
     const void* instance = phGuestPtr(m_pInstance);
     const phBoundCompositeLayout* composite =
-        static_cast<const phBoundCompositeLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
+        static_cast<const phBoundCompositeLayout*>(phInst_GetBound(instance));
     const phMat44* lastMatrices = phGuestPtr<const phMat44>(composite->m_pLastChildMatrices);
     const phMat44* matrices = phGuestPtr<const phMat44>(composite->m_pChildMatrices);
 
@@ -360,7 +360,7 @@ void phArticulatedCollider::MoveToRoot() {
 
 /** phArticulatedCollider::LinkOfComponent (E668) @ 0x8224E668 | size: 0x70 */
 int phArticulatedCollider::LinkOfComponent(int component) const {
-    void* bound = PointerAt(PointerAt(phGuestPtr(m_pInstance), 4), 0xC);
+    void* bound = phInst_GetBound(phGuestPtr(m_pInstance));
     void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     return m_componentLink[phBoundComposite_ChildOfPart(composite, component)];
 }
@@ -477,8 +477,8 @@ void phArticulatedCollider::ApplyLinkGravity() {
 
 /** phArticulatedCollider::ApplyDamping @ 0x8224F228 | size: 0x648 | slot 23 — on each link */
 void phArticulatedCollider::ApplyDamping(float timeStep) {
-    void* archetype = PointerAt(phGuestPtr(m_pInstance), 4);
-    if ((phGuestVCall<16, uint32_t>(archetype) & 0xFF) == 0) {
+    const phArchetype* archetype = phInst_GetArchetype(phGuestPtr(m_pInstance));
+    if (!archetype->HasDamping()) {
         return;
     }
     const phArchetypeDamp* damping = static_cast<const phArchetypeDamp*>(archetype);

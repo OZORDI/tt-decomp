@@ -184,7 +184,7 @@ void phCollider::SyncWithInstance() {
     m_matrix = FieldAt<phMat44>(instance, 0x10);
     m_lastMatrix = *phGuestVCall<2, const phMat44*>(instance);
 
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
+    const phBoundLayout* bound = phInst_GetBound(instance);
     if (bound->m_hasCGOffset != 0) {
         phVec4 center = phTransformPoint(m_matrix, bound->m_cgOffset);
         center.w = bound->m_cgOffset.x;  // leftover, as in the original
@@ -248,7 +248,7 @@ void phCollider::Rotate(const phVec4* turn) {
  * Whether no point of the bound can have moved more than 7 mm in this step.
  */
 void phCollider::UpdateNearlyStill(float timeStep) {
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(phGuestPtr(m_pInstance), 4), 0xC));
+    const phBoundLayout* bound = phInst_GetBound(phGuestPtr(m_pInstance));
     // Farthest corner along each axis, with the ties of the original
     const float reachX = bound->m_boxMax.x >= -bound->m_boxMin.x ? bound->m_boxMax.x : -bound->m_boxMin.x;
     const float reachY = bound->m_boxMax.y >= -bound->m_boxMin.y ? bound->m_boxMax.y : -bound->m_boxMin.y;
@@ -326,7 +326,7 @@ void phCollider::MoveInstance() {
  */
 void phCollider::CopyMatrixToInstance() const {
     void* instance = phGuestPtr(m_pInstance);
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
+    const phBoundLayout* bound = phInst_GetBound(instance);
 
     phMat44 matrix = m_matrix;
     if (bound->m_hasCGOffset != 0) {
@@ -479,15 +479,15 @@ void phCollider::ApplyImpulses() {
 /** phCollider::ApplyLevelGravity @ 0x822CC080 | size: 0xA8 | slot 22 — times the archetype's factor */
 void phCollider::ApplyLevelGravity() {
     const phVec4 gravity = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
-    const float factor = phGuestVCall<12, float>(PointerAt(phGuestPtr(m_pInstance), 4));
+    const float factor = phInst_GetArchetype(phGuestPtr(m_pInstance))->GetGravityFactor();
     alignas(16) const phVec4 force = gravity * factor * m_mass;
     phGuestVCall<32>(this, &force);
 }
 
 /** phCollider::ApplyDamping @ 0x822CC128 | size: 0x5D8 | slot 23 — if the archetype has damping */
 void phCollider::ApplyDamping(float timeStep) {
-    void* archetype = PointerAt(phGuestPtr(m_pInstance), 4);
-    if ((phGuestVCall<16, uint32_t>(archetype) & 0xFF) == 0) {
+    const phArchetype* archetype = phInst_GetArchetype(phGuestPtr(m_pInstance));
+    if (!archetype->HasDamping()) {
         return;
     }
     const phArchetypeDamp* damping = static_cast<const phArchetypeDamp*>(archetype);

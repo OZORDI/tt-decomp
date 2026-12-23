@@ -549,7 +549,7 @@ int32_t phContactProblem_FindBody(phCollider* collider, void* instance, phContac
 
     alignas(16) phMat44 invInertia;
     phGuestVCall<14>(collider, &invInertia, 0);                                           // GetInvInertiaMatrix
-    const float invMass = phGuestVCall<8, float>(phGuestPtr(FieldAt<uint32_t>(instance, 0x04)));  // of the archetype
+    const float invMass = phInst_GetArchetype(instance)->GetInvMass();
     phSolverBody* body = &sweeps->m_bodies[sweeps->m_bodies.m_count++];
     body->m_velocity = collider->m_velocity;
     body->m_angVelocity = collider->m_angVelocity;

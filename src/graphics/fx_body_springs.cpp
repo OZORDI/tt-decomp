@@ -44,11 +44,7 @@ void PlaceArchetype(const rage::ResourceMap& map, uint32_t* pointer) {
     if (*pointer == 0) {
         return;
     }
-    rage::phArchetypeDamp* const archetype = phGuestPtr<rage::phArchetypeDamp>(*pointer);
-    archetype->m_pVtable = 0x82059B4C;
-    snListNode_Init(&archetype->m_unk08);
-    phBoundRef_Construct(&archetype->m_pBound);
-    archetype->m_pVtable = 0x82059BEC;
+    new (phGuestPtr<void>(*pointer)) rage::phArchetypeDamp(map);
 }
 
 void PlaceCollider(const rage::ResourceMap& map, uint32_t* pointer) {

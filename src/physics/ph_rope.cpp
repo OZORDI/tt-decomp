@@ -34,7 +34,7 @@ const phMat44& InstanceMatrix(const void* instance) {
 }
 
 void* InstanceBound(const void* instance) {
-    return PointerAt(PointerAt(instance, 0x04), 0x0C);
+    return phInst_GetBound(instance);
 }
 
 /** Velocity of an instance at a point; its collider, if it has one, knows better. */

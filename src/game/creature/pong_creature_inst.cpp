@@ -6,7 +6,9 @@
 #include "pong_creature_inst.hpp"
 
 #include "globals.h"
+#include "physics/frag_cache.hpp"
 #include "physics/frag_manager.hpp"
+#include "physics/ph_archetype.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
 
@@ -165,7 +167,7 @@ void pongCreatureInst::ClearMatrix(float* outMatrix) const {
 
 /** pongCreatureInst::CountChildBounds @ 0x822C92D8 | size: 0x40 [vtable slot 37] */
 int pongCreatureInst::CountChildBounds() const {
-    const CompositeChildren* bound = (const CompositeChildren*)m_archetype->m_bound;
+    const CompositeChildren* bound = static_cast<const CompositeChildren*>(static_cast<const void*>(rage::phInst_GetBound(this)));
     int count = 0;
     for (int i = 0; i < bound->m_childCount; i++) {
         if (bound->m_children[i]) {
@@ -177,7 +179,7 @@ int pongCreatureInst::CountChildBounds() const {
 
 /** pongCreatureInst::GetChildMatrix @ 0x822C9318 | size: 0x18 [vtable slot 38] */
 float* pongCreatureInst::GetChildMatrix(int index) const {
-    return ((const CompositeChildren*)m_archetype->m_bound)->m_matrices + 16 * index;
+    return static_cast<const CompositeChildren*>(static_cast<const void*>(rage::phInst_GetBound(this)))->m_matrices + 16 * index;
 }
 
 // ---------------------------------------------------------------------------
@@ -201,7 +203,7 @@ extern "C" void pongCreatureInst_Cleanup(void* object) {
     pongCreatureInst* instance = (pongCreatureInst*)object;
     SetVtable(instance, kPhInstVtable);
     if (instance->m_archetype) {
-        phArchetype_Release(instance->m_archetype, true);
+        instance->m_archetype->Release(true);
     }
     instance->m_archetype = nullptr;
     SetVtable(instance, kDatBaseVtable);
@@ -210,31 +212,14 @@ extern "C" void pongCreatureInst_Cleanup(void* object) {
 /** phInst_SetArchetype @ 0x822C9030 (was pongCreatureInst_9030_g) | size: 0x70 */
 void phInst_SetArchetype(void* instance, void* archetype) {
     pongCreatureInst* inst = (pongCreatureInst*)instance;
-    phArchetypeRef* next = (phArchetypeRef*)archetype;
+    auto* const next = static_cast<rage::phArchetype*>(archetype);
     if (next && g_phBoundRefCounting) {
         next->m_refCount++;
     }
     if (inst->m_archetype) {
-        phArchetype_Release(inst->m_archetype, true);
+        inst->m_archetype->Release(true);
     }
     inst->m_archetype = next;
-}
-
-/** phArchetype_Release @ 0x822C9D98 (was util_9D98) | size: 0xB8 */
-int phArchetype_Release(phArchetypeRef* archetype, bool destroy) {
-    if (!g_phBoundRefCounting) {
-        return 1;
-    }
-    archetype->m_refCount--;
-    if (archetype->m_refCount) {
-        return archetype->m_refCount;
-    }
-    if (destroy) {
-        DeleteObject(archetype);
-    } else {
-        CallSlot(archetype, 3);
-    }
-    return 0;
 }
 
 // ---------------------------------------------------------------------------

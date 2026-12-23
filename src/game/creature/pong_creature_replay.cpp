@@ -58,14 +58,14 @@ void game_56B0(void* creaturePtr) {
         return;
     pongCreatureInst* const instance = creature->m_instance;
     CallVirtual<void>(instance, 41, 1);
-    void* const archetype = ReadGuestPtr<void>(instance, 0x04);
-    FieldAt<int32_t>(archetype, 0x10) = 8;
-    FieldAt<int32_t>(archetype, 0x14) = -1;
+    rage::phArchetype* const archetype = rage::phInst_GetArchetype(instance);
+    archetype->m_typeFlags    = 8;
+    archetype->m_includeFlags = 0xFFFFFFFF;
 
-    void* const bound = ReadGuestPtr<void>(archetype, 0x0C);
-    const float previousRadius = FieldAt<float>(bound, 0x08);
+    phBoundLayout* const bound = rage::phInst_GetBound(instance);
+    const float previousRadius = bound->m_radiusAboutCentroid;
     void* const composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
-    FieldAt<float>(composite, 0x08) = kRadiusForEmotes;
+    static_cast<phBoundLayout*>(composite)->m_radiusAboutCentroid = kRadiusForEmotes;
     rage::phLevel_Current()->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
 }
 

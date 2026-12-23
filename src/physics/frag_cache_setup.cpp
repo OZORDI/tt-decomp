@@ -167,7 +167,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     const fragTypeLayout* type = GetType(inst);
     float oldRadius = 0.0f;
     if (inst->m_levelIndex != kNotInLevel) {
-        oldRadius = phGuestPtr<const phBoundLayout>(phGuestPtr<const phArchetype>(inst->m_pArchetype)->m_pBound)
+        oldRadius = phInst_GetBound(inst)
                         ->m_radiusAboutCentroid;
     }
 

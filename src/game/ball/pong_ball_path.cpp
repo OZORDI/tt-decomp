@@ -182,7 +182,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
 
     const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
     void* const tableInst  = ReadGuestPtr<void>(GuestPtr<void>(top.m_pObject), 0x14);
-    void* const tableBound = ReadGuestPtr<void>(ReadGuestPtr<void>(tableInst, 0x04), 0x0C);
+    void* const tableBound = rage::phInst_GetBound(tableInst);
 
     alignas(16) SweepHit hit;
     hit.m_unk00    = 0;
@@ -234,7 +234,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                     if (isTable && hit.m_normal.y < 1.0f)
                         BendNormal(&hit.m_normal, reinterpret_cast<const pongBallHitData*>(CorrectedPath()->m_hit)
                                                       ->m_extraCornerBounceAngle);
-                    void* const bound    = ReadGuestPtr<void>(GuestPtr<void>(Ball()->m_pArchetype), 0x0C);
+                    void* const bound    = rage::phInst_GetBound(Ball());
                     const auto* const material = CallVirtual<const rage::phMaterial*>(bound, 11, 0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f

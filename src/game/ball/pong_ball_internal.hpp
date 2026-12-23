@@ -25,7 +25,7 @@ struct pongPhysInst {
     vec3     m_matrix[4];          // +0x10
 
     uint32_t Bound() const {
-        return pongGuest::FieldAt<uint32_t>(pongGuest::GuestPtr<void>(m_pArchetype), 0x0C);
+        return rage::phInst_GetArchetype(this)->m_pBound;
     }
 };
 

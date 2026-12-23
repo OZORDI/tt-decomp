@@ -209,14 +209,14 @@ void gmBallNode::Load() {
     --g_assetManager[0x600 / 4];
 
     void* const instance  = GuestPtr<void>(m_pInstance);
-    void* const archetype = ReadGuestPtr<void>(instance, 0x04);
-    FieldAt<int32_t>(archetype, 0x10) = 2;
-    FieldAt<int32_t>(archetype, 0x14) = -1;
-    const float mass   = CallVirtual<float>(archetype, 7);
-    const float radius = FieldAt<float>(ReadGuestPtr<void>(archetype, 0x0C), 0x08);
+    rage::phArchetype* const archetype = rage::phInst_GetArchetype(instance);
+    archetype->m_typeFlags    = 2;
+    archetype->m_includeFlags = 0xFFFFFFFF;
+    const float mass   = archetype->GetMass();
+    const float radius = rage::phInst_GetBound(instance)->m_radiusAboutCentroid;
     const float moment = mass * radius * radius * kSphereInertia;
     alignas(16) const float inertia[3] = { moment, moment, moment };
-    CallVirtual<void, const float*>(archetype, 14, inertia);
+    archetype->SetAngInertia(inertia);
 
     // The original does not test for null here.
     ActiveCollider(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex)
@@ -303,7 +303,7 @@ void gmBallNode::Reset() {
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
     if (LevelState(instance->m_levelIndex) == rage::PH_LEVEL_ACTIVE)
         rage::phSimulator_Current()->Deactivate(instance->m_levelIndex);
-    FieldAt<uint32_t>(GuestPtr<void>(instance->m_pArchetype), 0x14) = 0;
+    rage::phInst_GetArchetype(instance)->m_includeFlags = 0;
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != 0)
         GuestPtr<pongBallAudio>(instance->m_pAudio)->m_contactFrame = 0;
@@ -606,9 +606,8 @@ void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matri
 void gmBallNode::SetScale(float scale) {
     FieldAt<vec3>(GuestPtr<void>(m_pDrawable), 0x70) = { scale, scale, scale, scale };
 
-    void* const archetype = ReadGuestPtr<void>(GuestPtr<void>(m_pInstance), 0x04);
-    void* const sphere    = rage_DynamicCast(ReadGuestPtr<void>(archetype, 0x0C), 0, g_phBoundTypeDescriptor,
-                                             g_type_phBoundSphere, 0);
+    void* const sphere = rage_DynamicCast(rage::phInst_GetBound(GuestPtr<void>(m_pInstance)), 0,
+                                          g_phBoundTypeDescriptor, g_type_phBoundSphere, 0);
     if (sphere != nullptr) {
         const float radius = scale * kBallRadius;
         FieldAt<float>(sphere, 0x08) = radius;

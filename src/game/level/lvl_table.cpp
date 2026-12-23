@@ -188,7 +188,7 @@ lvlTable::lvlTable(const rage::ResourceMap& map) : lvlTable(*this) {
 
 /** lvlTable::FindShaderVars @ 0x82243580 | size: 0x164 (was net_3580) */
 void lvlTable::FindShaderVars() {
-    auto* const archetype = phGuestPtr<rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(m_pInstance), 0x04));
+    auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
     archetype->m_typeFlags    = 16;
     archetype->m_includeFlags = 2;
 
@@ -407,7 +407,7 @@ void lvlTable::SetShaderVars(float timeStep) {
 
 void* lvlTable::SphereBound() const {
     const uint32_t instance = *phGuestPtr<const uint32_t>(m_instances.m_pElements);
-    return phGuestPtr(phGuestPtr<const rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(instance), 0x04))->m_pBound);
+    return rage::phInst_GetBound(phGuestPtr(instance));
 }
 
 void lvlTable::MoveSphere(const phMat44& matrix, const phMat44& lastMatrix) {

@@ -17,7 +17,7 @@ extern pongImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
 namespace {
 
 uint8_t BoundType(const pongPhysInst* instance) {
-    return FieldAt<uint8_t>(GuestPtr<void>(instance->Bound()), 0x04);
+    return rage::phInst_GetBound(instance)->m_type;
 }
 
 uint8_t BoundType(const pongPhysCollider* collider) {

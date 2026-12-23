@@ -14,6 +14,7 @@
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "physics/ph_archetype.hpp"
 #include "rage/data/dat_parser.hpp"
 
 #include <cmath>
@@ -187,8 +188,7 @@ __attribute__((always_inline)) inline void fxBallSplash2D::StartMark(int mark) {
     m_marks[mark].m_isActive = 1;
     m_marks[mark].m_position = BallMatrix(ball)[3];
     if (mark == kTableMark) {
-        const void* const bound = ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C);
-        m_marks[kTableMark].m_position.y -= FieldAt<float>(bound, 0x08) - kTableGap;
+        m_marks[kTableMark].m_position.y -= rage::phInst_GetBound(ball)->m_radiusAboutCentroid - kTableGap;
     }
 }
 

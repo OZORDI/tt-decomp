@@ -242,7 +242,7 @@ void BodyBuilder::AddChild(int index) {
     }
 
     phArticulatedCollider* collider = Collider();
-    void* bound = PointerAt(PointerAt(phGuestPtr(collider->m_pInstance), 4), 0xC);
+    void* bound = phInst_GetBound(phGuestPtr(collider->m_pInstance));
     void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     collider->m_componentLink[phBoundComposite_ChildOfPart(composite, index)] = m_linkOfBone[bone];
 }

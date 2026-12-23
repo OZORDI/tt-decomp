@@ -329,7 +329,7 @@ void lvlTableTop::CreateFixedObject() {
 void lvlTableTop::PublishTableSize() const {
     constexpr float kNetHeight = 0.15f;                 // @ 0x825C89EC
 
-    auto* const archetype = phGuestPtr<rage::phArchetype>(FieldAt<uint32_t>(phGuestPtr(m_pInstance), 0x04));
+    auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
     auto* const bound = phGuestPtr<phBoundLayout>(archetype->m_pBound);
     archetype->m_typeFlags    = 4;
     archetype->m_includeFlags = 2;

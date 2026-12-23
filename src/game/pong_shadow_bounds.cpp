@@ -11,6 +11,7 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
+#include "physics/ph_archetype.hpp"
 #include "platform/host_address.h"
 
 using rage::cmMatrix34;
@@ -390,7 +391,7 @@ void pongShadowMap::UpdateSceneBounds(int set) {
         }
         float radius = 0.0f;
         if (void* const pBallState = *static_cast<void**>(HostPointer(g_gameBallStatePtr))) {
-            radius = Field<float>(Field<void*>(Field<void*>(pBallState, 4), 0xC), 8);
+            radius = rage::phInst_GetBound(pBallState)->m_radiusAboutCentroid;
         }
         pongShadowBounds& ball = m_pLevel->m_bounds[3];
         ball.m_center = m_pBall->GetMatrix().m_aRows[3];
