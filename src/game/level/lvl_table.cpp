@@ -25,7 +25,7 @@
 #include "rage/game_loop_types.h"
 #include "rage/rmcore/rmc_drawable.hpp"
 
-extern uint32_t g_activeBallNodePtr;                // @ 0x82606570  gmBallNode
+extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570  gmBallNode
 extern "C" float g_audRealFrameTime;                // @ 0x825CAF0C  not changed by slow motion
 
 bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was recorded that no replay has shown yet
@@ -50,7 +50,7 @@ constexpr uint32_t kNetBucket = 6;                      // of the drawable
 constexpr float    kPi        = 3.14159274f;            // @ 0x82079B30
 
 gdReplayMgr& Replay() {
-    return *phGuestPtr<gdReplayMgr>(g_pReplayMgr);
+    return *g_pReplayMgr;
 }
 
 const gameLoop& Shell() {
@@ -67,7 +67,7 @@ const pongTableDims& Table() {
 
 /** The ball that is in play, or null. */
 pongBallInstance* GetBall() {
-    return phGuestPtr<pongBallInstance>(*phGuestPtr<uint32_t>(g_gameBallStatePtr));
+    return *g_gameBallStatePtr;
 }
 
 float GetRadius(const pongBallInstance& ball) {
@@ -434,7 +434,7 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     FieldAt<phMat44>(phGuestPtr(*phGuestPtr<uint32_t>(m_instances.m_pElements)), 0x10) = matrix;
 
     const float growth = ballSpeed * 0.125f * 2.5f;
-    const gmBallNode& node = *phGuestPtr<const gmBallNode>(g_activeBallNodePtr);
+    const gmBallNode& node = *g_activeBallNodePtr;
     if (!(node.m_scale > 1.0f)) {
         SetSphereRadius((growth + 2.0f) * radius);
     }

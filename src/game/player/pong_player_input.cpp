@@ -6,6 +6,7 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <cmath>
 
@@ -57,9 +58,9 @@ bool pongPlayer_5B60_gen(const pongPlayer* player) {
  * mode 1; skipped while the game loop is in state 10.
  *
  * A fresh press of button 2 posts message 0x84D for this slot, provided that
- * the other slot is not player controlled or this slot owns the camera data.
- * Otherwise, for slot 0 with the camera byte at +0x68CFA set, stick direction
- * 30 sets the camera factor at +0x68CEC: 1 + v, or 1 + 3v when v is negative.
+ * the other slot is not player controlled or the replay is that of this slot.
+ * Otherwise, for slot 0 with m_unk68CFA of the replay set, stick direction
+ * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
 void pongPlayer::CheckButtonInput() {
     if (FieldAt<int32_t>(g_pShell, 0x0C) == 10)
@@ -73,19 +74,19 @@ void pongPlayer::CheckButtonInput() {
     const bool hasRecord = CallVirtual<bool>(this, 1);
 
     const gdGameData* slots = MatchSlots();
-    uint8_t* cameraData = GuestPtr<uint8_t>(g_pReplayMgr);
+    gdReplayMgr* const replay = g_pReplayMgr;
     if (hasRecord && CheckButtonPressed(record->m_pButtons + 2)
         && (slots->m_controlModes[1 - slot] == 0
-            || FieldAt<int32_t>(cameraData, 0x68D00) == slot)) {
+            || replay->m_unk68D00 == slot)) {
         PostGameMessage(0x84D, SlotMask(static_cast<uint32_t>(slot)), 0, nullptr);
         return;
     }
 
-    if (!FieldAt<uint8_t>(cameraData, 0x68CFA) || slot != 0 || slots->m_controlModes[0] != 1)
+    if (!replay->m_unk68CFA || slot != 0 || slots->m_controlModes[0] != 1)
         return;
 
     const float value = ControllerRecord_GetStickValue(record, 30);
-    FieldAt<float>(cameraData, 0x68CEC) = value < g_kFloatZero
+    replay->m_speed = value < g_kFloatZero
         ? __builtin_fmaf(value, kNegativeScale, g_kFloatOne)
         : value + g_kFloatOne;
 }

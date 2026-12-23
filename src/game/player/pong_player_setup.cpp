@@ -119,7 +119,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
 
     aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
-    player->m_unk1C0 = FieldAt<uint32_t>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    player->m_unk1C0 = FieldAt<uint32_t>(g_gameBallStatePtr, 0);
     ai->m_pPlayer = player;
     ai->m_memory.m_ai = ai;
     for (aiShotMemory::Entry& entry : ai->m_memory.m_shots) {
@@ -493,7 +493,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     }
     if (isReplay)
         return;
-    gdReplayMgr* const replayMgr = GuestPtr<gdReplayMgr>(g_pReplayMgr);
+    gdReplayMgr* const replayMgr = g_pReplayMgr;
     const int32_t slot = creature->m_swingInputSlot;
     if (replayMgr->IsPlayerDue(slot)) {
         replayMgr->RecordPlayer(slot,

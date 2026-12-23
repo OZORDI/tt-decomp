@@ -12,12 +12,12 @@
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "physics/ph_archetype.hpp"
-#include "platform/host_address.h"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern "C" uint32_t g_gameBallStatePtr;    // @ 0x8271A2F4  guest address
+struct pongBallInstance;
+extern "C" pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4
 extern void* g_pPlayerMgr;          // @ 0x82606430
 
 template <class T> static T& Field(void* pObject, size_t offset) {
@@ -390,7 +390,7 @@ void pongShadowMap::UpdateSceneBounds(int set) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;
-        if (void* const pBallState = *static_cast<void**>(HostPointer(g_gameBallStatePtr))) {
+        if (void* const pBallState = *g_gameBallStatePtr) {
             radius = rage::phInst_GetBound(pBallState)->m_radiusAboutCentroid;
         }
         pongShadowBounds& ball = m_pLevel->m_bounds[3];

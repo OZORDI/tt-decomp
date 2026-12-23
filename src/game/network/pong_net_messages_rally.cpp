@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "anim/pcr_swing_blender.hpp"
+#include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
@@ -74,8 +75,8 @@ pongPlayerState* GetPlayerState(pongPlayer* player) {
 }
 
 bool IsCreatureState3Active(pongPlayer* player) {
-    const pongSwingData* data = GetPlayerState(player)->m_pSwingData;
-    return data->m_unk01C == 0 && data->m_unk024 == 3;
+    const pongLocomotionController* const locomotion = GetPlayerState(player)->m_pLocomotion;
+    return locomotion->m_mode == 0 && locomotion->m_action == 3;
 }
 
 } // namespace

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <iterator>
 
+#include "game/creature/locomotion_controller.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
@@ -46,8 +47,8 @@ bool IsIdleInput(pongPlayer* player) {
     return player->m_pOpponent->m_swingInputResult == 2;
 }
 
-pongSwingData* GetSwingData(pongPlayer* player) {
-    return player->m_pOpponent->m_pPlayerState->m_pSwingData;
+pongLocomotionController* GetLocomotion(pongPlayer* player) {
+    return player->m_pOpponent->m_pPlayerState->m_pLocomotion;
 }
 
 bool HasSameSign(float a, float b) {
@@ -233,7 +234,7 @@ void pongRemotePlayer::Update() {
     if (playMode != 7 && playMode != 3 && m_move.m_hasTarget) {
         const vec3& position = InstancePosition(m_pPlayer);
         const bool isReached = m_move.Update(position, !IsPreparingServe());
-        if (isReached && GetSwingData(m_pPlayer)->m_unk024 == 0) {
+        if (isReached && GetLocomotion(m_pPlayer)->m_action == 0) {
             EndMove();
         }
     }

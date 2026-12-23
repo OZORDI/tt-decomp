@@ -12,7 +12,6 @@
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "inline_camera_internal.hpp"
-#include "platform/host_address.h"
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
@@ -22,7 +21,7 @@ extern void* g_pOptionsData;                 // @ 0x8271A364
 extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
-extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
@@ -87,7 +86,7 @@ bool IsSpectator() {
 }
 
 bool IsReplay() {
-    return static_cast<const gdReplayMgr*>(HostPointer(g_pReplayMgr))->m_state == gdReplayMgr::kPlaying;
+    return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
 }
 
 void EndSideShift() {
@@ -565,10 +564,8 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     const float z = std::fabs(position.z);
     const cmVec4 offset = {x - (x - halfWidth >= 0.0f ? halfWidth : x), position.y - GetTable().m_surfaceY,
                            z - (z - halfLength >= 0.0f ? halfLength : z), 0.0f};
-    const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
     float radius = 0.0f;
-    if (ball != 0) {
-        const void* const pBall = static_cast<const void*>(HostPointer(ball));
+    if (const pongBallInstance* const pBall = *g_gameBallStatePtr) {
         radius = rage::phInst_GetBound(pBall)->m_radiusAboutCentroid;
     }
     if (std::sqrt(cmDot3(offset, offset)) - radius > m_outDistance) {

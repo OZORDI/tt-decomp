@@ -53,7 +53,7 @@ vec3 pongBallHitData::GetTargetPosition(uint8_t ignoreFixedTarget) const {
     table->GetZoneCorners(m_side, &cornerA, &cornerB, 0, 0);
 
     float height = 0.0f;
-    if (void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0))
+    if (void* ball = *g_gameBallStatePtr)
         height = rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 
     const vec3& from = m_side ? cornerB : cornerA;

@@ -107,6 +107,14 @@ void Matrix_InvertOrthonormalInPlace(float* matrix) {
     Matrix_InvertOrthonormal(matrix, source);
 }
 
+static float GetLargestOf3(const float* v) {
+    const float x = fabsf(v[0]);
+    const float y = fabsf(v[1]);
+    const float z = fabsf(v[2]);
+    const float xy = x - y >= 0.0f ? x : y;
+    return xy - z >= 0.0f ? xy : z;
+}
+
 /**
  * Matrix_Invert @ 0x820D7B90 | size: 0x24C
  *
@@ -116,34 +124,38 @@ void Matrix_InvertOrthonormalInPlace(float* matrix) {
 bool Matrix_Invert(float* out, const float* m) {
     const float kSingularScale = 3.6000000136482413e-07f;  // @ 0x82079D3C
 
-    const float cofactorX = m[5] * m[10] - m[6] * m[9];
-    const float cofactorY = m[4] * m[10] - m[8] * m[6];
-    const float cofactorZ = m[4] * m[9] - m[8] * m[5];
-    const float determinant = m[0] * cofactorX - m[1] * cofactorY + m[2] * cofactorZ;
+    const float yz = m[5] * m[10] - m[6] * m[9];
+    const float xz = m[4] * m[10] - m[8] * m[6];
+    const float xy = m[4] * m[9] - m[8] * m[5];
+    const float determinant = m[2] * xy + (m[0] * yz - m[1] * xz);
 
-    float largest = 0.0f;
-    for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-            largest = fmaxf(largest, fabsf(m[row * 4 + col]));
-        }
-    }
+    const float largestX = GetLargestOf3(m);
+    const float largestY = GetLargestOf3(m + 4);
+    const float largestZ = GetLargestOf3(m + 8);
+    const float largestXY = largestX - largestY >= 0.0f ? largestX : largestY;
+    const float largest = largestXY - largestZ >= 0.0f ? largestXY : largestZ;
     if (!(fabsf(determinant) > largest * kSingularScale)) {
         return false;
     }
 
+    const float position[3] = {m[12], m[13], m[14]};
     const float scale = 1.0f / determinant;
-    out[0]  = scale * cofactorX;
-    out[4]  = -(scale * cofactorY);
-    out[8]  = scale * cofactorZ;
-    out[1]  = -(scale * (m[1] * m[10] - m[9] * m[2]));
-    out[5]  = scale * (m[10] * m[0] - m[2] * m[8]);
-    out[9]  = -(scale * (m[9] * m[0] - m[1] * m[8]));
-    out[2]  = scale * (m[6] * m[1] - m[5] * m[2]);
-    out[6]  = -(scale * (m[6] * m[0] - m[4] * m[2]));
-    out[10] = scale * (m[5] * m[0] - m[4] * m[1]);
-
-    for (int col = 0; col < 3; col++) {
-        out[col + 12] = -(m[12] * out[col] + m[13] * out[col + 4] + m[14] * out[col + 8]);
+    float inverse[3][3];
+    inverse[0][0] = scale * yz;
+    inverse[1][0] = -(scale * xz);
+    inverse[2][0] = scale * xy;
+    inverse[0][1] = -((m[1] * m[10] - m[9] * m[2]) * scale);
+    inverse[1][1] = scale * (m[10] * m[0] - m[2] * m[8]);
+    inverse[2][1] = -(scale * (m[9] * m[0] - m[1] * m[8]));
+    inverse[0][2] = (m[6] * m[1] - m[5] * m[2]) * scale;
+    inverse[1][2] = -(scale * (m[6] * m[0] - m[4] * m[2]));
+    inverse[2][2] = scale * (m[5] * m[0] - m[4] * m[1]);
+    for (int column = 0; column < 3; column++) {
+        for (int row = 0; row < 3; row++) {
+            out[row * 4 + column] = inverse[row][column];
+        }
+        out[12 + column] = -(position[2] * inverse[2][column] +
+                             (inverse[1][column] * position[1] + position[0] * inverse[0][column]));
     }
     return true;
 }

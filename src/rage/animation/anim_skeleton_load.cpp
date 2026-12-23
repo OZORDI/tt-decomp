@@ -25,7 +25,7 @@ extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const
                                      int unknown2);                    // @ 0x822E3040
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);             // @ 0x822E3B38
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);       // @ 0x822E5908
-extern int  fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
+extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
 extern "C" char* rage_strDuplicate(const char* text);                  // @ 0x820C29E0
 extern "C" void rage_free(void* memory);                               // @ 0x820C00C0
 extern "C" int  _stricmp(const char* a, const char* b);                // @ 0x82433A40

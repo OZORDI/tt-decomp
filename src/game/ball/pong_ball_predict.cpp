@@ -40,7 +40,6 @@ constexpr float kTableEdgeWidth  = 0.05f;    // @ 0x820290F0
 constexpr float kTableEdgeHeight = 0.02f;    // @ 0x825C8138
 constexpr float kRacketThickness = 0.006f;   // @ 0x825D30BC
 constexpr float kTableMargin     = 0.1f;     // @ 0x8202CFE8
-constexpr uint32_t kReplayIsPlaying = 0x68CF0;
 
 float MatchTime() {
     return FieldAt<float>(g_pongMatchTiming, 0x30);
@@ -48,7 +47,7 @@ float MatchTime() {
 
 /** Radius of the ball's bound, 0 when there is no ball. */
 float BallRadius() {
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
     return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
@@ -65,7 +64,7 @@ float Dot(const vec3& a, const vec3& b) {
 
 /** Velocities of the ball's collider. False if the ball is not active in the physics. */
 bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* ball = *g_gameBallStatePtr;
     const rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(FieldAt<uint16_t>(ball, 0x08));
     if (!collider)
         return false;
@@ -183,9 +182,8 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
             point.m_unk04   = ring.At(1).m_unk04;
             point.m_blended = ring.At(1).m_position;
             point.m_stepped = ring.At(0).m_angularVelocity;
-            void* replay = GuestPtr<void>(g_pReplayMgr);
-            if (FieldAt<uint32_t>(replay, kReplayIsPlaying) == 0)
-                pongReplay_RecordBallPoint(static_cast<pongReplayBuffers*>(replay), &point);
+            if (g_pReplayMgr->m_state == gdReplayMgr::kRecording)
+                g_pReplayMgr->RecordBallPoint(&point);
         }
         if (m_onSampleExpired.m_kind != 0)
             reinterpret_cast<netCallback*>(&m_onSampleExpired)->Invoke(&ring.At(0));
@@ -193,13 +191,6 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
         ++removed;
     }
     return removed;
-}
-
-/** pongReplay_RecordBallPoint @ 0x821CD0F8 | size: 0x6C (was util_D0F8) */
-void pongReplay_RecordBallPoint(pongReplayBuffers* replay, const pongLerpPoint* point) {
-    if (replay->m_ballPoints.m_count == pongLerpPointRing::kCapacity)
-        replay->m_ballPoints.PopFront();
-    pongLerpPoint_InsertByTime(&replay->m_ballPoints, point);
 }
 
 /** gdBallPredictData::TruncateAfter @ 0x821D7AB8 | size: 0x158 (was gdBallPredictData_7AB8_fw) */
@@ -674,7 +665,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
     }
 
     const float hitTime = lbl_82606574;
-    GuestPtr<gdReplayMgr>(g_pReplayMgr)->PurgeReplaySampleBallAfterTime(hitTime);
+    g_pReplayMgr->PurgeReplaySampleBallAfterTime(hitTime);
 
     // The path that was shown so far is what the new one is faded in from.
     std::swap(state->m_pTarget, state->m_pCorrected);
@@ -735,9 +726,8 @@ void pcrSwingSolver::FudgeBall() {
     m_plan.FudgeBall();
     if (!pongPlayer_IsLocoStateReady(&m_plan))
         return;
-    auto* replay = GuestPtr<pongReplayBuffers>(g_pReplayMgr);
-    if (FieldAt<uint32_t>(replay, kReplayIsPlaying) != 0
-        || replay->m_fudgeCount >= pongReplayBuffers::kMaxFudges)
+    gdReplayMgr* const replay = g_pReplayMgr;
+    if (replay->m_state != gdReplayMgr::kRecording || replay->m_fudgeCount >= gdReplayMgr::kFudgeCount)
         return;
     pongReplayFudge& record = replay->m_fudges[replay->m_fudgeCount++];
     // The original tests the snapshot's time again and would read a null snapshot.

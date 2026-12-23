@@ -100,9 +100,9 @@ void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
     vec3 racketPos = {};
     pongPlayer_GetRacketPosition(&racketPos, m_pPhysicsBound);
 
-    const int32_t* swingWords = reinterpret_cast<const int32_t*>(ps->m_pSwingData);
-    const bool startClip    = swingWords[7] == 0 && swingWords[9] == 3;  // +0x1C, +0x24
-    const bool useAlternate = swingWords[8] == 1;                        // +0x20
+    const pongLocomotionController* const locomotion = ps->m_pLocomotion;
+    const bool startClip    = locomotion->m_mode == 0 && locomotion->m_action == 3;
+    const bool useAlternate = locomotion->m_side == 1;
 
     pongRecoveryState* recovery = ps->m_pRecoveryState;
     recovery->m_vec0 = *pSlotA;   // +0x50
@@ -170,7 +170,7 @@ void pongRecoveryState_Start(void* recoveryState, const vec3* position,
     PostGameMessage(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
 
     if (g_gameLogicType != 1)
-        GuestPtr<gdReplayMgr>(g_pReplayMgr)->StartRecording();
+        g_pReplayMgr->StartRecording();
 
     PostGameMessage(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,
                     0, nullptr);

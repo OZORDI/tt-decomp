@@ -131,7 +131,7 @@ bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);            
 /** Radius of the ball's bound, 0 without a ball. */
 inline float BallRadius() {
     const pongBallInstance* const ball =
-        pongGuest::ReadGuestPtr<pongBallInstance>(pongGuest::GuestPtr<void>(g_gameBallStatePtr), 0);
+        *g_gameBallStatePtr;
     return ball != nullptr ? pongGuest::FieldAt<float>(pongGuest::ReadGuestPtr<void>(
                                  pongGuest::GuestPtr<void>(ball->m_pArchetype), 0x0C), 0x08) : 0.0f;
 }

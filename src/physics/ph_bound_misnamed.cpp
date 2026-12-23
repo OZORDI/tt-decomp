@@ -21,7 +21,6 @@ template <class T> static inline const T& At(const void* object, uint32_t offset
 }
 
 static const float kPi = 3.14159265f;     // @ 0x82079B30
-static const float kTwoPi = 6.28318531f;  // @ 0x8202C02C
 
 // ── Rotations ───────────────────────────────────────────────────────────────
 
@@ -137,18 +136,6 @@ void Matrix_GetEulers(const phMat44* matrix, float* outAngles) {
     outAngles[0] = asinf(-basis.row[2].y);
     outAngles[1] = aboutY;
     outAngles[2] = aboutZ;
-}
-
-/** Heading of a vector in the xz plane, in [0, 2 pi). @ 0x822238A8 | size: 0x6C (was ComputeNormalizedAngle) */
-float Vector_GetHeading(const float* vec) {
-    float angle = atan2f(vec[0], vec[2]);
-    while (angle < 0.0f) {
-        angle += kTwoPi;
-    }
-    while (angle >= kTwoPi) {
-        angle -= kTwoPi;
-    }
-    return angle;
 }
 
 /**

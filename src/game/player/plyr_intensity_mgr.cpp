@@ -125,7 +125,7 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 
 /** Matrix of the ball. */
 const vec3* GetBallMatrix() {
-    void* const object = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* const object = *g_gameBallStatePtr;
     void* const ball = rage_DynamicCast(object, 0, lbl_825D2CB8, lbl_825D2CD4, 0);
     return CallVirtual<const vec3*>(ball, 2);
 }
@@ -233,7 +233,7 @@ void plyrIntensityMgr::Update() {
     if (MatchSlots()->m_trainingType > 0 || static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         return;
 
-    if (GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
+    if (g_pReplayMgr->m_state == gdReplayMgr::kRecording && !g_pCutScenePlayer->m_isPlaying &&
         m_isDecaying) {
         const float step = g_cm_frameTime;
         for (int32_t i = 0; i < 2; ++i) {
@@ -461,7 +461,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     else if (IsFarLunge(hitZone))
         PostEvent(EVENT_FAR_LUNGE_SHOT_HIT, target);
 
-    void* const ball = rage_DynamicCast(ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0), 0,
+    void* const ball = rage_DynamicCast(*g_gameBallStatePtr, 0,
                                         lbl_825D2CB8, lbl_825D2CD4, 0);
     if (m_hasHitNet) {
         m_hasHitNet = 0;
