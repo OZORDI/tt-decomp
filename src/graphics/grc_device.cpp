@@ -241,7 +241,7 @@ static bool CreateDevice(uint32_t flags) {
     }
     pDevice->m_creationFlags = flags;
     if (D3DDevice_Construct(pDevice, &s_presentParameters) == 0) {
-        D3DDevice_Destroy(pDevice);
+        D3DDevice_Release(pDevice);
         return false;
     }
     g_pD3DDevice = pDevice;
