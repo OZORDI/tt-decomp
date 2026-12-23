@@ -62,13 +62,30 @@ TEXTS = {
 ''',
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
-    "tune/level/frontend_light_shafts.xml": "<root>\n</root>\n",
-    "tune/level/lvl_training_light_shafts.xml": "<root>\n</root>\n",
+    # One empty group of each type, see kGroupTypeNames
+    "tune/unlockables/unlockables.xml": "<root>\n" + "".join('  <UnlockGroup Type="%s" />\n' % name for name in
+        ['GROUP_CHARACTERS', 'GROUP_LEVELS', 'GROUP_OUTFITS', 'GROUP_VIEWER', 'GROUP_GAME_MODES', 'GROUP_TRAINING_DRILLS', 'GROUP_ACHIEVEMENTS']) + "</root>\n",
 }
+
+# Files of data without any entry
+EMPTY = [
+    "tune/unlockables/rules.xml",
+    "tune/stats/list.xml",
+    "tune/stats/stats.xml",
+    "tune/camera/clips.xml",
+    "tune/camera/shots.xml",
+    "characters/characters.xml",
+    "anim/motionrange.xml",
+    "anim/ballfudge.xml",
+    "tune/input/vibration.xml",
+    "tune/level/frontend_light_shafts.xml",
+    "tune/level/lvl_training_light_shafts.xml",
+]
 
 
 def get_files():
     files = dict(TEXTS)
+    files.update((name, "<root>\n</root>\n") for name in EMPTY)
     for name, text in EFFECTS.items():
         lines = ["TT-HOST-PLACEHOLDER-EFFECT"]
         lines += ["shared " + line for line in SHARED if line]
