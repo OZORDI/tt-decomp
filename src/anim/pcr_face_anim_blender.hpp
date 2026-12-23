@@ -8,6 +8,7 @@
 
 #include "anim/clip_player.hpp"
 #include "rage/at_map.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
 
@@ -36,7 +37,7 @@ struct FaceUnkTable {
 };
 
 /** Plays face animations (vtable @ 0x820276D0). */
-struct pcrFaceAnimBlender {
+struct pcrFaceAnimBlender : rage::datBase {
     /** Index into m_lists. The first 14 belong to swings. */
     enum ListIndex {
         FACE_LIST_NORMAL          = 0,
@@ -66,7 +67,6 @@ struct pcrFaceAnimBlender {
         kMiss  = 1 << 3,
     };
 
-    void**        m_vtable;            // +0x00
     uint8_t       m_isEnabled;         // +0x04
     uint8_t       m_pad05[3];          // +0x05
     int32_t       m_playerIndex;       // +0x08
@@ -101,9 +101,7 @@ struct pcrFaceAnimBlender {
 
     pcrFaceAnimBlender() = default;
     explicit pcrFaceAnimBlender(const rage::ResourceMap& map);  // @ 0x820C0CA0
-    /** Deleting destructor; slot 0. @ 0x820C0C50 */
-    pcrFaceAnimBlender* Destroy(int flags);
-    void Destruct();                                // @ 0x820C1188
+    ~pcrFaceAnimBlender() override;                 // [0] @ 0x820C0C50, the body @ 0x820C1188
 
     /** Back to the idle face. Only used in 0x820CBBC8, where it is written out. */
     void Reset();

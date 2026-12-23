@@ -16,7 +16,6 @@
 #include "rage/network/sn_session.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
-extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
 namespace {
 
