@@ -13,6 +13,8 @@
 #include "game/network/pong_net_spectators.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 
+class Gamer;
+
 class ReplayEmoteMessage;
 
 /**
@@ -54,7 +56,7 @@ public:
 
     /** Starts to use a connection. @ 0x82393E48 */
     void Connect(int connection, bool isHost);
-    void AddSpectatorConnection(void* gamer);                  // @ 0x82393F10
+    void AddSpectatorConnection(Gamer* gamer);                  // @ 0x82393F10
     void ResetPeerConnection(bool sendDisconnect, bool resetOwner, bool viaForfeit);   // @ 0x82394060
     void ResetSpectatorConnections(bool viaForfeit);           // @ 0x82396308
 
@@ -135,7 +137,7 @@ private:
     void HandleBallHitMessage(rage::netBitBuffer& buffer);     // @ 0x82395750
     int  OnSwingStarted(rage::netBitBuffer& buffer);           // @ 0x82395918
     void OnSpectatorConnectRequest(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);   // @ 0x82395B40
-    bool CanAddSpectator(void* gamer, int connection) const;
+    bool CanAddSpectator(Gamer* gamer, int connection) const;
     bool OnPlayerMessage(int32_t type, rage::netBitBuffer& buffer, int* hitPlayer);
     bool OnSyncMessage(int32_t type, int connection, rage::netBitBuffer& buffer, int* result);
     bool OnMatchMessage(int32_t type, const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);

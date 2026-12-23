@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_game_modes.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_connections.hpp"
@@ -19,14 +20,12 @@ namespace pongnet {
 
 namespace {
 
-constexpr int kUpdateCallback = 0xA54;   // in a gamer
-constexpr int kUnk1F4B4 = 0x1F4B4;       // in the session manager: number of the opponent, -1 without one
 constexpr int32_t kNoNumber = -1;
 
-void SetUpdateCallbacks(const netGamerUpdateCallback& callback) {
+void SetUpdateCallbacks(const Gamer::ChangeHandler& callback) {
     // As in the original, the address of the fourth gamer is not checked.
     for (int i = 0; i < kMaxLocalGamers; ++i) {
-        Field<netGamerUpdateCallback>(GetLocalGamer(i), kUpdateCallback) = callback;
+        GetLocalGamer(i)->m_onChange = callback;
     }
 }
 
@@ -97,7 +96,7 @@ void PongNetGameModeManager::Start(GameMode mode, int state) {
     Reset();
     m_mode = mode;
     PostEvent(kModeStarted, kEvent40, static_cast<int32_t>(state == kState3 ? 2 : 0));
-    Field<int32_t>(GetSessionManager(), kUnk1F4B4) = kNoNumber;
+    g_pLiveManager->m_opponentPlayer = kNoNumber;
     SetTournamentMatch(GetLocalGamer(), kNoNumber);
 
     m_pCoordinator = m_pModes[mode];

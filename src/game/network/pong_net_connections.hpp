@@ -13,6 +13,8 @@
 #include "game/network/pong_net_tuning.hpp"
 #include "rage/network/sn_connection_manager.hpp"
 
+class Gamer;
+
 namespace pongnet {
 
 constexpr int kNoConnection = -1;
@@ -30,7 +32,7 @@ enum SendFlags : int {
 rage::snConnectionManager* GetConnections();
 
 /** Number of the connection to a gamer, kNoConnection without one. @ 0x823B4928 */
-int FindGamerConnection(void* gamer);
+int FindGamerConnection(Gamer* gamer);
 
 /** Fills a buffer with a message. Inlined in the original, except for 0x823A9720. */
 void WriteMessage(rage::netBitBuffer& buffer, PongNetMessage& message);

@@ -27,7 +27,6 @@ extern int RoundToInt(float value);         // @ 0x8210CB88
 /** 2 when the point is in front of the camera and inside of the picture. @ 0x821528D8 */
 int grcViewport_ProjectPoint(const float (&point)[3], float& x, float& y, const cameraMatrix44& pointToView,
                              const cameraViewport& viewport);
-extern netGamerId* PongNetRoundRobinCoordinator_CF68_g(void* sessionManager);   // @ 0x823ACF68  id of the opponent
 
 namespace {
 
@@ -307,7 +306,7 @@ const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
             }
             // The original uses a bad pointer without a controller.
             gamer = player == 0 ? &g_pLiveManager->m_gamers[g_pInputDataMgr->m_activeIndex].GetId()
-                                : PongNetRoundRobinCoordinator_CF68_g(g_pLiveManager);
+                                : pongnet::GetOpponentId();
         }
         return gamer != nullptr ? FindGamerName(gamer->m_name) : nullptr;
     }

@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_ball_hits.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
@@ -286,7 +287,6 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
 /** NetBallHitManager::OnMessage @ 0x823CFCA0 | size: 0x424 */
 bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
     constexpr int kExpectedHitTime = 0x17E0;    // of a player
-    constexpr int kSwingDelay = 0x11C;          // of the match settings
 
     if (messageType == HitDataMessage::s_type.m_id) {
         if (m_hitTime == kUnknownTime) {
@@ -321,7 +321,7 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
             if (m_hitTime != kUnknownTime) {
                 const float lastHitTime =
                     m_hits.m_pLast != nullptr ? m_hits.m_pLast->m_event.m_time : kUnknownTime;
-                m_hitTime = Field<float>(GetMatchSettings(), kSwingDelay) * 2.0f + lastHitTime;
+                m_hitTime = GetMatchSettings()->m_fastestBallTravelTime * 2.0f + lastHitTime;
             }
             PostEvent(0x2A, kEvent40);
             AddSwing(playerIndex, false);

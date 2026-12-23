@@ -208,31 +208,21 @@ void* GetMatch() {
     return g_pMatchData;
 }
 
-void* GetMatchSettings() {
+gdGameData* GetMatchSettings() {
     return g_pGameData;
 }
 
 /** Code shared by 0x823BE4A8 and 0x823BB888. Every value is stored twice. */
 void ApplyMatchSetup(const netMatchSetup& setup) {
-    void* settings = GetMatchSettings();
-    for (int player = 0; player < 2; ++player) {
-        const int offset = player * 0x0C;
-        const int32_t character = setup.m_players[player].m_character;
-        const int32_t unk01 = setup.m_players[player].m_unk01;
-        Field<int32_t>(settings, 0x4C + offset) = character;
-        Field<int32_t>(settings, 0x64 + offset) = character;
-        Field<int32_t>(settings, 0x50 + offset) = unk01;
-        Field<int32_t>(settings, 0x68 + offset) = unk01;
+    gdGameData* const settings = GetMatchSettings();
+    for (int player = 0; player < gdGameData::kMaxPlayers; ++player) {
+        settings->SetCharacter(player, setup.m_players[player].m_character, setup.m_players[player].m_unk01);
     }
-    Field<int32_t>(settings, 0x28) = setup.m_level;
-    Field<bool>(settings, 0x14D) = setup.m_isHost;
+    settings->m_level = setup.m_level;
+    settings->m_unk14D = setup.m_isHost;
 }
 
 // ── session ─────────────────────────────────────────────────────────────────
-
-void* GetSessionManager() {
-    return g_pLiveManager;
-}
 
 int GetLocalGamerIndex() {
     return g_pInputDataMgr->m_activeIndex;
@@ -248,14 +238,6 @@ Gamer* GetLocalGamer() {
 
 rage::snSession* GetSession(int index) {
     return g_pLiveManager->GetNetSession(index);
-}
-
-bool IsGamerInSession(void* session, const netGamerId& gamer) {
-    return static_cast<const rage::snSession*>(session)->HasMember(gamer);
-}
-
-void* FindGamerInSession(void* session, const netGamerId& gamer) {
-    return static_cast<const rage::snSession*>(session)->FindMember(gamer);
 }
 
 // ── time formatting ─────────────────────────────────────────────────────────

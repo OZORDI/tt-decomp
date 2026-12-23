@@ -5,6 +5,7 @@
 
 #include "pong_loading.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/cutscene/pong_cutscene.hpp"
@@ -24,7 +25,6 @@
 #include "ui/portraits.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
-extern void* g_pLiveManager;                    // @ 0x8271A7B0
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
@@ -192,7 +192,7 @@ void pongLoadingContext::BeginLoading() {
         net->m_isSpectatorLoading = true;
         net->m_loadingState = pongnet::PongNet::kLoadingStarted;
         if (g_pLiveManager != nullptr) {
-            SetMemberPolicies(g_pLiveManager);
+            g_pLiveManager->SetMemberPolicies();
         }
         net->m_loadingThread.Start();
     }
@@ -233,7 +233,7 @@ void pongLoadingContext::EndLoading() {
         net->m_loadingThread.Stop();
         net->m_isSpectatorLoading = false;
         if (g_pLiveManager != nullptr) {
-            SetMemberPolicies(g_pLiveManager);
+            g_pLiveManager->SetMemberPolicies();
         }
         pongnet::PongNet::Get()->WaitForLoading();
     }

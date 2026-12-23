@@ -4,6 +4,7 @@
  */
 #include "hud_match.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
@@ -29,7 +30,6 @@ extern void* lbl_8260639C;                  // @ 0x8260639C  logic of the match
 extern int32_t phBoundCapsule_7D90_g(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
-extern netGamerId* PongNetRoundRobinCoordinator_CF68_g(void* sessionManager);   // @ 0x823ACF68  id of the opponent
 
 /** The camera button has switched the set of shots, and goes to the next shot now. The name is ours. */
 bool g_hasSwitchedShotSet = false;          // @ 0x8271A838
@@ -125,10 +125,9 @@ void hudHUD::SetUpSpectator() {
         const netGamerId* const gamers = GetSpectatorClient()->m_gamers;
         const int session = pongnet::IsLocalGamerWatching() ? 1 : 0;
         for (int i = 0; i < kPlayerCount; ++i) {
-            constexpr int kName = 0x4C;     // in a gamer
             const char* name;
-            if (void* const gamer = pongnet::FindSessionGamer(session, gamers[i])) {
-                name = &Field<char>(gamer, kName);
+            if (Gamer* const gamer = pongnet::FindSessionGamer(session, gamers[i])) {
+                name = gamer->GetName();
             } else {
                 name = FindGamerName(gamers[i].m_name);
                 if (name == nullptr) {
@@ -341,7 +340,6 @@ void hudHUD::UpdateSpectator() {
 /** hudHUD::ShowGamerCard @ 0x822F8248 | size: 0x218 (was SinglesNetworkClient_8248_g). Of the chosen player. */
 bool hudHUD::ShowGamerCard() {
     constexpr int kNotInAMatch = 3;         // value of gdGameData::m_unk154
-    constexpr int kGamerId = 0x60;          // in a gamer
 
     MatchFlashLock lock(this);
     const int selection = ReadVariable("curPlayerSelection");
@@ -356,8 +354,8 @@ bool hudHUD::ShowGamerCard() {
             || g_pGameData->m_unk154 == kNotInAMatch) {
             return false;
         }
-        void* const gamer = pongnet::FindSessionGamer(session, client->m_gamers[selection == 0 ? 0 : 1]);
-        return gamer != nullptr && OpenGamerCard(Field<netGamerId>(gamer, kGamerId));
+        Gamer* const gamer = pongnet::FindSessionGamer(session, client->m_gamers[selection == 0 ? 0 : 1]);
+        return gamer != nullptr && OpenGamerCard(gamer->GetId());
     }
     return false;
 }
@@ -482,7 +480,6 @@ void hudHUD::ToggleDisplay() {
 
 /** hudHUD::ShowWaitingForPlayer @ 0x822F4F70 | size: 0x228 (was SinglesNetworkClient_4F70_g) */
 void hudHUD::ShowWaitingForPlayer(bool isShown) {
-    constexpr int kName = 0x4C;             // in a gamer
 
     MatchFlashLock lock(this);
     GetFlashContext()->SetInt("waiting", isShown ? 1 : 0);
@@ -497,8 +494,8 @@ void hudHUD::ShowWaitingForPlayer(bool isShown) {
     if (g_pGameData->IsInOnlineSession() && g_pGameData->m_unk154 == 0
         && pongnet::GetGamerRole(pongnet::GetLocalGamer()) == 0) {
         const int32_t opponent = g_pLiveManager->m_opponentPlayer;
-        if (void* const gamer = pongnet::GetSessionGamer(0, opponent)) {
-            name = &Field<char>(gamer, kName);
+        if (Gamer* const gamer = pongnet::GetSessionGamer(0, opponent)) {
+            name = gamer->GetName();
         } else if (const netCachedPlayer* const player = hudTournament::FindGamer(opponent)) {
             // The original takes a bad pointer when the opponent is not in this list either.
             name = player->m_name;
@@ -582,8 +579,6 @@ void hudHUD::UpdateDroppedPlayers() {
 
 /** hudHUD::UpdateSpectatorCount @ 0x822F71A0 | size: 0x218 (was SinglesNetworkClient_71A0_g) */
 void hudHUD::UpdateSpectatorCount() {
-    constexpr int kFirstGamer = 0xEC8;      // in a session
-
     if (!m_bSpectatorsChanged || !IsQuiet()) {
         return;
     }
@@ -591,13 +586,11 @@ void hudHUD::UpdateSpectatorCount() {
     m_bSpectatorsChanged = false;
 
     int count = 0;
-    void* const session = pongnet::GetSession(1);
-    if (void* const member = pongnet::Pointer(session, kFirstGamer)) {
-        pongnet::SessionGamerNode* node = pongnet::SessionGamerNode::First(session);
-        void* const firstGamer = pongnet::ToGamer(member);
-        for (; node != nullptr; node = node->Next()) {
-            void* const gamer = node->GetGamer();
-            if (pongnet::GetGamerRole(gamer) != 0
+    const rage::snSession* const session = pongnet::GetSession(1);
+    if (session->GetFirstGamer() != nullptr) {
+        Gamer* const firstGamer = pongnet::ToGamer(session->GetFirstGamer());
+        for (Gamer* const gamer : pongnet::SessionGamers(session)) {
+            if (pongnet::GetGamerRole(gamer) != pongnet::kRolePlayer
                 && pongnet::GetTournamentMatch(firstGamer) == pongnet::GetTournamentMatch(gamer)) {
                 ++count;
             }
@@ -611,8 +604,6 @@ void hudHUD::UpdateSpectatorCount() {
 
 /** hudHUD::OnSessionEvent @ 0x822F5198 | size: 0x258 (was PongNetRoundRobinCoordinator_5198_g) */
 void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification) {
-    constexpr int kController = 0x24, kName = 0x4C, kGamerId = 0x60, kIsMember = 0x1C1;     // in a gamer
-
     if (code != rage::kSnGamerAdded && code != rage::kSnGamerRemoved) {
         return;
     }
@@ -626,14 +617,14 @@ void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, r
 
     // Tells who of the others has left. For the opponent there is a dialog.
     const auto* const event = dynamic_cast<rage::snNotifyGamerRemoved*>(notification);
-    void* const gamer = pongnet::ToGamer(event->m_pGamer);
-    const char* const name = &Field<char>(gamer, kName);
-    if (Field<int32_t>(gamer, kController) >= 0 || name[0] == '\0') {
+    Gamer* const gamer = pongnet::ToGamer(event->m_pGamer);
+    const char* const name = gamer->GetName();
+    if (gamer->IsLocal() || name[0] == '\0') {
         return;
     }
-    void* const opponent = pongnet::GetSessionGamer(0, g_pLiveManager->m_opponentPlayer);
-    if (opponent == nullptr || !Field<bool>(opponent, kIsMember)
-        || Field<netGamerId>(gamer, kGamerId) == *PongNetRoundRobinCoordinator_CF68_g(g_pLiveManager)
+    Gamer* const opponent = pongnet::GetSessionGamer(0, g_pLiveManager->m_opponentPlayer);
+    if (opponent == nullptr || !opponent->m_sessions[0].m_isMember
+        || gamer->GetId() == *pongnet::GetOpponentId()
         || m_droppedCount >= kMaxDropped) {
         return;
     }

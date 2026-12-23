@@ -164,6 +164,7 @@ public:
     int GetFreePublicSlots() const { return m_config.m_publicSlots - m_publicCount; }
     int GetFreePrivateSlots() const { return m_config.m_privateSlots - m_privateCount; }
     bool IsHost() const { return m_isHost; }
+    bool IsRanked() const { return m_isRanked; }
     bool IsArbitrated() const { return m_isArbitrated; }
     /** All members, those with private slots after the others. @ 0x82370240 */
     const Member* GetMember(int index) const;

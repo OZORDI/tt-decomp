@@ -12,6 +12,8 @@
 #include "game/network/pong_net_client.hpp"
 #include "rage/network/sn_session.hpp"
 
+class Gamer;
+
 class ForfeitMatchMessage;
 class NextMatchMessage;
 class SessionMessageRequester;
@@ -92,7 +94,7 @@ public:
     /** A player left his match. */
     virtual void OnForfeit(ForfeitMatchMessage& message, bool isMessage);   // [22] @ 0x8239FB40
     /** A spectator left. */
-    virtual void OnSpectatorForfeit(void* gamer);              // [23] @ 0x8239FC30
+    virtual void OnSpectatorForfeit(Gamer* gamer);              // [23] @ 0x8239FC30
     /** The local gamer stops watching. */
     virtual void QuitSpectating();                             // [24] @ 0x8239FCA0
 
@@ -109,7 +111,7 @@ public:
     /** Tells everybody that a gamer is ready. @ 0x8239FE00 */
     void SendGamerReady(const netGamerId& gamer);
     /** A member of a session has gone: his match is over. @ 0x8239FFC0 */
-    void OnGamerLeft(void* session, void* gamer);
+    void OnGamerLeft(void* session, Gamer* gamer);
 
     SessionMessageRequester* m_pRequester;                     // +0x24
     bool                     m_hasWrittenStats = false;        // +0x28
@@ -173,12 +175,6 @@ private:
 
     /** Callback of the local gamers for their changes. @ 0x823A83E8, body @ 0x8239DF58 */
     static bool SendGamerUpdate(PongNetGameModeManager* manager, const netGamerId& gamer);
-};
-
-/** Function of a local gamer that sends his changes, at +0xA54 of the gamer. */
-struct netGamerUpdateCallback {
-    PongNetGameModeManager* m_pManager = nullptr;                                 // +0x00
-    bool (*m_pFunction)(PongNetGameModeManager* manager, const netGamerId& gamer) = nullptr;   // +0x04
 };
 
 } // namespace pongnet

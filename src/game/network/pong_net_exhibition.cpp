@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_exhibition.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include <cstring>
 
@@ -32,9 +33,6 @@ namespace {
 constexpr int kMatchSession = 0;
 constexpr int kSpectatorSession = 1;
 
-constexpr int kOwnIndex = 0x1DBBC;       // in the session manager: of this machine in the first session
-constexpr int kOpponentIndex = 0x1F4B4;  // in the first session, -1 without one
-constexpr int kSessionState = 0x110;     // in a session, 3 once it has started
 
 constexpr int kFirstPlayer = 0, kSecondPlayer = 1;   // numbers in the first session, the host is the first one
 
@@ -47,7 +45,7 @@ constexpr int kOpponentForfeited = 0x3820;
 constexpr int kWatchedPlayerLeft = 0x3821;
 
 bool IsMatchHost() {
-    return Field<bool>(GetMatchSettings(), 0x14D);
+    return GetMatchSettings()->m_unk14D;
 }
 
 bool IsMatchOver() {
@@ -59,11 +57,11 @@ const netMatchState& GetMatchState() {
 }
 
 int32_t GetOwnIndex() {
-    return Field<int32_t>(GetSessionManager(), kOwnIndex);
+    return g_pLiveManager->m_sessions[0].m_ownPlayer;
 }
 
 int32_t GetOpponentIndex() {
-    return Field<int32_t>(GetSessionManager(), kOpponentIndex);
+    return g_pLiveManager->m_opponentPlayer;
 }
 
 /** Index of the winner in the first session. Spectators have no number there. */
@@ -109,18 +107,15 @@ void PongNetExhibitionCoordinator::Update() {
         UpdateSpectateRequest(GetTickCount());
         return;
     }
-    constexpr int kIsMember = 0x1C1;   // in a gamer: of the first session
-    auto& opponent = Field<int32_t>(GetSessionManager(), kOpponentIndex);
+    auto& opponent = g_pLiveManager->m_opponentPlayer;
     if (opponent != -1) {
-        void* gamer = GetSessionGamer(kMatchSession, opponent);
-        if (gamer == nullptr || !Field<bool>(gamer, kIsMember)) {
+        Gamer* gamer = GetSessionGamer(kMatchSession, opponent);
+        if (gamer == nullptr || !gamer->m_sessions[0].m_isMember) {
             opponent = -1;
         }
         return;
     }
-    for (SessionGamerNode* node = SessionGamerNode::First(GetSession(kMatchSession)); node != nullptr;
-         node = node->Next()) {
-        void* gamer = node->GetGamer();
+    for (Gamer* gamer : SessionGamers(GetSession(kMatchSession))) {
         if (gamer != nullptr && gamer != GetLocalGamer()) {
             opponent = GetGamerValue(gamer, kMatchIndex);
             return;
@@ -137,14 +132,13 @@ void PongNetExhibitionCoordinator::UpdateSpectateRequest(uint32_t now) {
 
 /** PongNetExhibitionCoordinator::CanContinue @ 0x823A5978 | size: 0x144. Nobody has quit. */
 bool PongNetExhibitionCoordinator::CanContinue() const {
-    constexpr int kHasQuit = 0x1C2, kSessionFlagStride = 3;   // in a gamer
     if (IsFinished()) {
         return false;
     }
     const int session = IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
     for (int i = 0; i < GetPlayerCount(); ++i) {
-        void* gamer = GetSessionGamer(session, i);
-        if (gamer == nullptr || Field<bool>(gamer, kHasQuit + session * kSessionFlagStride)) {
+        Gamer* gamer = GetSessionGamer(session, i);
+        if (gamer == nullptr || gamer->m_sessions[session].m_hasQuit) {
             return false;
         }
     }
@@ -226,11 +220,10 @@ int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerAddress* from, int
             m_pSpectateRequest->Answer(SpectateRequest::kAccepted, "External spectate request:%d accepted");
         }
     } else if (type == SpectatorQuitMessage::s_type.m_id) {
-        constexpr int kHasQuitWatching = 0x1C5;   // in a gamer
         const PooledMessage<SpectatorQuitMessage> message;
         message->Read(buffer);
-        if (void* gamer = GetSessionGamer(kSpectatorSession, message->m_unk08)) {
-            Field<bool>(gamer, kHasQuitWatching) = true;
+        if (Gamer* gamer = GetSessionGamer(kSpectatorSession, message->m_unk08)) {
+            gamer->m_sessions[kSpectatorSession].m_hasQuit = true;
         }
     } else if (type == RequestDataMessage::s_type.m_id) {
         const PooledMessage<RequestDataMessage> request;
@@ -271,7 +264,7 @@ void PongNetExhibitionCoordinator::OnMatchData(void* coordinator, bool isReceive
 void PongNetExhibitionCoordinator::OnForfeit(ForfeitMatchMessage& message, bool isMessage) {
     m_isFinished = true;
     if (IsLocalGamerWatching()) {
-        if (void* gamer = GetSessionGamer(kSpectatorSession, message.m_spectatorIndex)) {
+        if (Gamer* gamer = GetSessionGamer(kSpectatorSession, message.m_spectatorIndex)) {
             OnSpectatorForfeit(gamer);
         }
         return;
@@ -289,7 +282,7 @@ void PongNetExhibitionCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
 }
 
 /** PongNetExhibitionCoordinator::OnSpectatorForfeit @ 0x823A6030 | size: 0x88 */
-void PongNetExhibitionCoordinator::OnSpectatorForfeit(void* gamer) {
+void PongNetExhibitionCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     PongNetGameModeCoordinator::OnSpectatorForfeit(gamer);
     if (!IsMatchOver()) {
         PostEvent(kWatchedPlayerLeft, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
@@ -322,14 +315,13 @@ void PongNetExhibitionCoordinator::SetScore(bool isHost, const netMatchState& sc
 
 /** PongNetExhibitionCoordinator::SendScore @ 0x823A61A8 | size: 0x15C */
 void PongNetExhibitionCoordinator::SendScore(bool /*unused*/) {
-    constexpr int kFirstIndex = 0x198, kIndexCount = 0x194;   // in a session
     const bool isHost = IsMatchHost();
     if (!IsLocalGamerWatching() && isHost) {
-        void* session = GetSession(kSpectatorSession);
-        const int first = Field<int32_t>(session, kFirstIndex);
-        const int end = first + Field<int32_t>(session, kIndexCount);
+        const rage::rlSession::Config& slots = GetSession(kSpectatorSession)->GetOnlineSession().GetConfig();
+        const int first = slots.m_privateSlots;
+        const int end = first + slots.m_publicSlots;
         for (int i = first; i < end; ++i) {
-            void* gamer = GetSessionGamer(kSpectatorSession, i);
+            Gamer* gamer = GetSessionGamer(kSpectatorSession, i);
             // The original also asks for kGamerUnk41 >= 1 || kGamerUnk41 <= 5, which is always true.
             if (gamer == nullptr) {
                 continue;
@@ -345,7 +337,6 @@ void PongNetExhibitionCoordinator::SendScore(bool /*unused*/) {
 
 /** PongNetExhibitionCoordinator::FinalizeMatch @ 0x823A60B8 | size: 0xEC */
 void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
-    constexpr int kStarted = 3;
     nop_8240E6D0("FinalizeMatch() -- begin, winnerPeerIndex=%d", winner);
     if (m_isFinalized) {
         nop_8240E6D0("FinalizeMatch() -- done, match was already finalized");
@@ -357,7 +348,7 @@ void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
         WriteStats();
         WriteRelativeScores();
     }
-    if (Field<int32_t>(GetSession(kMatchSession), kSessionState) == kStarted) {
+    if (GetSession(kMatchSession)->GetOnlineSession().IsInProgress()) {
         g_pLiveManager->EndSession();
     }
     m_isFinished = true;
@@ -367,7 +358,6 @@ void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
 
 /** PongNetExhibitionCoordinator::WriteStats @ 0x823A46C8 | size: 0xCE8 */
 void PongNetExhibitionCoordinator::WriteStats() {
-    constexpr int kHasQuit = 0x1C2;   // in a gamer
     nop_8240E6D0("WriteStats - begin leaderboard stats update");
     if (m_hasWrittenStats) {
         nop_8240E6D0("WriteStats - done, stats not written because they were already written");
@@ -382,10 +372,10 @@ void PongNetExhibitionCoordinator::WriteStats() {
         return;
     }
     const auto write = [](int index, bool isWinner) {
-        void* gamer = IsKnownPlayer(kMatchSession, index) ? GetSessionGamer(kMatchSession, index) : nullptr;
+        Gamer* gamer = IsKnownPlayer(kMatchSession, index) ? GetSessionGamer(kMatchSession, index) : nullptr;
         if (gamer != nullptr) {
-            nop_8240E6D0("WriteStats - writing %s stats for (%s)", isWinner ? "winner" : "loser", GamerName(gamer));
-            WriteExhibitionResult(gamer, isWinner, Field<bool>(gamer, kHasQuit));
+            nop_8240E6D0("WriteStats - writing %s stats for (%s)", isWinner ? "winner" : "loser", gamer->GetName());
+            WriteExhibitionResult(gamer, isWinner, gamer->m_sessions[0].m_hasQuit);
         }
     };
     write(m_loser, false);
@@ -398,7 +388,7 @@ void PongNetExhibitionCoordinator::WriteStats() {
 void PongNetExhibitionCoordinator::WriteRelativeScores() {
     rage::rlStatsWriter writers[2];
     const auto write = [](rage::rlStatsWriter& writer, int index, int32_t score) {
-        if (void* gamer = GetSessionGamer(kMatchSession, index)) {
+        if (Gamer* gamer = GetSessionGamer(kMatchSession, index)) {
             WriteRelativeScore(writer, gamer, score, score);
         }
     };

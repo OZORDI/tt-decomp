@@ -78,7 +78,7 @@ int ReadLocalGamerRow(pongLiveManager* manager, StatsRead read, int rowIndex, li
 /** Copies one value of a row into the gamer it belongs to, 0 if there is no entry. */
 template <int Count>
 void StoreRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
-                   int valueIndex, Gamer::Total total, const char* setText = nullptr,
+                   int valueIndex, int32_t Gamer::Totals::* total, const char* setText = nullptr,
                    const char* notSetText = nullptr) {
     bool isSet = false;
     const int gamerIndex = ReadLocalGamerRow(manager, read, rowIndex, row, &isSet);
@@ -106,12 +106,6 @@ void AddRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live::L
     nop_8240E6D0(text, manager->m_gamers[gamerIndex].GetName(), gamerIndex, value);
 }
 
-void ClearTotals(Gamer& gamer) {
-    for (int32_t& total : gamer.m_totals) {
-        total = 0;
-    }
-}
-
 /**
  * The statistics of exhibition matches. A row belongs to the gamer with its id,
  * but it is only looked at while there is a gamer of the same number.
@@ -130,24 +124,24 @@ void StoreExhibitionStats(pongLiveManager* manager) {
 
     Gamer* const gamers = manager->m_gamers;
     for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
-        ClearTotals(gamers[i]);
+        gamers[i].m_totals = {};
         if (gamers[i].GetId().m_id == 0) {
             continue;
         }
         nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on gamer: %s row: %d",
                      gamers[i].GetName(), i);
-        StoreRowValue(manager, kReadWeeklyLosses, i, &weeklyLosses, 1, Gamer::WEEKLY_LOSSES,
+        StoreRowValue(manager, kReadWeeklyLosses, i, &weeklyLosses, 1, &Gamer::Totals::m_weeklyLosses,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly losses=0");
-        StoreRowValue(manager, kReadYearlyLosses, i, &yearlyLosses, 1, Gamer::YEARLY_LOSSES,
+        StoreRowValue(manager, kReadYearlyLosses, i, &yearlyLosses, 1, &Gamer::Totals::m_yearlyLosses,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - yearly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - yearly losses=0");
-        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, Gamer::SKILL_A);
-        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, Gamer::SKILL_B);
-        StoreRowValue(manager, kReadYearlyWins, i, &yearlyWins, 0, Gamer::YEARLY_WINS,
+        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, &Gamer::Totals::m_skillA);
+        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, &Gamer::Totals::m_skillB);
+        StoreRowValue(manager, kReadYearlyWins, i, &yearlyWins, 0, &Gamer::Totals::m_yearlyWins,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - yearly wins=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - yearly wins=0");
-        StoreRowValue(manager, kReadWeeklyWins, i, &weeklyWins, 0, Gamer::WEEKLY_WINS,
+        StoreRowValue(manager, kReadWeeklyWins, i, &weeklyWins, 0, &Gamer::Totals::m_weeklyWins,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly wins=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly wins=0");
     }
@@ -179,7 +173,7 @@ void StoreTournamentStats(pongLiveManager* manager) {
 
     Gamer* const gamers = manager->m_gamers;
     for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
-        ClearTotals(gamers[i]);
+        gamers[i].m_totals = {};
         weeklyWinTotals[i] = 0;
         yearlyWinTotals[i] = 0;
         weeklyLossTotals[i] = 0;
@@ -200,15 +194,15 @@ void StoreTournamentStats(pongLiveManager* manager) {
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d WeekLosses=%d");
         AddRowValue(manager, kReadTournamentYearlyLosses, i, &yearlyLosses, 1, yearlyLossTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d YearLosses=%d");
-        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, Gamer::SKILL_B);
-        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, Gamer::SKILL_A);
+        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, &Gamer::Totals::m_skillB);
+        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, &Gamer::Totals::m_skillA);
     }
 
     for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
-        gamers[i].SetTotal(Gamer::WEEKLY_LOSSES, weeklyLossTotals[i]);
-        gamers[i].SetTotal(Gamer::YEARLY_LOSSES, yearlyLossTotals[i]);
-        gamers[i].SetTotal(Gamer::WEEKLY_WINS, weeklyWinTotals[i]);
-        gamers[i].SetTotal(Gamer::YEARLY_WINS, yearlyWinTotals[i]);
+        gamers[i].SetTotal(&Gamer::Totals::m_weeklyLosses, weeklyLossTotals[i]);
+        gamers[i].SetTotal(&Gamer::Totals::m_yearlyLosses, yearlyLossTotals[i]);
+        gamers[i].SetTotal(&Gamer::Totals::m_weeklyWins, weeklyWinTotals[i]);
+        gamers[i].SetTotal(&Gamer::Totals::m_yearlyWins, yearlyWinTotals[i]);
         // The original passes the name only.
         nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Saving Totals for Gamer:%s wk_win=%d "
                      "yr_win=%d wk_loss=%d yr_loss=%d",

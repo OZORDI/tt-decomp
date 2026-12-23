@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "game/data/gd_game_data.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_stats.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -411,7 +412,7 @@ void TournamentCompleteMessage::Write(Buffer& buffer) {
 void TournamentCompleteMessage::Use() {
     nop_8240E6D0("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
     if (Field<bool>(g_pShell, 0x242) || pongnet::IsLoopInState8(false)) {
-        Field<int32_t>(pongnet::GetMatchSettings(), 0x30) = 4;
+        pongnet::GetMatchSettings()->m_quitReason = 4;
     }
     PostEvent(0x3832, kEvent80, static_cast<int32_t>(m_unk08));
 }

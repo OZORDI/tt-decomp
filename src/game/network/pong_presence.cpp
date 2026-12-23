@@ -7,6 +7,7 @@
 
 #include <cstring>
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -18,13 +19,11 @@
 #include "rage/network/rl_schema.hpp"
 
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0
-extern void* rlEvent_Init(void* object, int offset, void* sourceType, void* targetType, int isReference);     // @ 0x82430978  __RTDynamicCast
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
 extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern ControllerRecords* g_pInputDataMgr;                  // @ 0x8271A31C
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
 extern void* g_pMatchData;                                  // @ 0x825EAB2C  the MatchScore
-extern uint8_t lbl_825DFCD0[];                              // @ 0x825DFCD0  type descriptor of rage::rlGamer
 extern uint8_t lbl_825DEECC[];                              // @ 0x825DEECC  type descriptor of Gamer
 
 namespace {
@@ -209,7 +208,7 @@ void pongPresence::SetTraining(rage::rlGamer* gamer) {
 
 /** pongPresence::SetInGamePresence @ 0x823C9408 | size: 0x154 */
 void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
-    void* const pongGamer = rlEvent_Init(gamer, 0, lbl_825DFCD0, lbl_825DEECC, 0);
+    Gamer* const pongGamer = dynamic_cast<Gamer*>(gamer);
     if (g_pGameData->IsTraining()) {
         SetTraining(gamer);
         return;

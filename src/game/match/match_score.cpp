@@ -4,37 +4,23 @@
 
 #include "game/match/match_score.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
-extern void* g_pGameData;           // @ 0x825EAB28  the match settings
 extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
 
 namespace {
-
-struct MatchSettingsView {
-    uint8_t m_unk000[0x0C];
-    uint8_t m_bTimedPoints;           // +0x0C  set: games do not count for the end of the match
-    uint8_t m_unk00D[0x11F];
-    int32_t m_pointsSetting;    // +0x12C  0: 5, 1: 7, 2: 11, 3: 21 points
-    int32_t m_gamesSetting;     // +0x130
-    uint8_t m_unk134[4];
-    int32_t m_pointsToWin;      // +0x138
-    int32_t m_gamesToWin;       // +0x13C
-    int32_t m_servesPerTurn;    // +0x140
-    int32_t m_leadToWin;        // +0x144
-};
-static_assert(offsetof(MatchSettingsView, m_leadToWin) == 0x144, "match settings layout");
 
 const int kMaxPoints = 99;
 
 constexpr int kSendNow = 0x40;
 constexpr int kSendLater = 0x80;
 
-const MatchSettingsView* GetSettings() {
-    return static_cast<const MatchSettingsView*>(g_pGameData);
+const gdGameData* GetSettings() {
+    return g_pGameData;
 }
 
 }  // namespace
@@ -132,10 +118,10 @@ bool MatchScore::IsGameOver() const {
         return true;
     }
 
-    const MatchSettingsView* const settings = GetSettings();
+    const gdGameData* const settings = GetSettings();
     for (int player = 0; player < 2; ++player) {
         const int32_t points = m_points[player];
-        if (points >= settings->m_pointsToWin && points >= m_points[1 - player] + settings->m_leadToWin) {
+        if (points >= settings->m_pointsToWin && points >= m_points[1 - player] + settings->m_unk144) {
             return true;
         }
     }
@@ -153,7 +139,7 @@ bool MatchScore::IsMatchOver() const {
     if (m_isForfeited) {
         return true;
     }
-    const MatchSettingsView* const settings = GetSettings();
+    const gdGameData* const settings = GetSettings();
     if (settings->m_bTimedPoints) {
         return IsLastGameOver();
     }
@@ -162,17 +148,17 @@ bool MatchScore::IsMatchOver() const {
 
 /** MatchScore::IsDeuce @ 0x82101140 | size: 0x58 */
 bool MatchScore::IsDeuce() const {
-    const MatchSettingsView* const settings = GetSettings();
-    return m_points[0] == m_points[1] && settings->m_leadToWin > 1 && m_points[0] >= settings->m_pointsToWin - 1;
+    const gdGameData* const settings = GetSettings();
+    return m_points[0] == m_points[1] && settings->m_unk144 > 1 && m_points[0] >= settings->m_pointsToWin - 1;
 }
 
 /** MatchScore::IsGamePoint @ 0x82101198 | size: 0x68 */
 bool MatchScore::IsGamePoint() const {
-    const MatchSettingsView* const settings = GetSettings();
+    const gdGameData* const settings = GetSettings();
     for (int player = 0; player < 2; ++player) {
         const int32_t points = m_points[player];
         if (points >= settings->m_pointsToWin - 1 &&
-            points >= m_points[1 - player] + settings->m_leadToWin - 1) {
+            points >= m_points[1 - player] + settings->m_unk144 - 1) {
             return true;
         }
     }
@@ -181,7 +167,7 @@ bool MatchScore::IsGamePoint() const {
 
 /** MatchScore::IsMatchPoint @ 0x82101200 | size: 0xA0 */
 bool MatchScore::IsMatchPoint() const {
-    const MatchSettingsView* const settings = GetSettings();
+    const gdGameData* const settings = GetSettings();
     if (settings->m_bTimedPoints || !IsGamePoint()) {
         return false;
     }
@@ -193,9 +179,9 @@ bool MatchScore::IsMatchPoint() const {
 
 /** MatchScore::IsServeChange @ 0x82101480 | size: 0x6C */
 bool MatchScore::IsServeChange() const {
-    const MatchSettingsView* const settings = GetSettings();
+    const gdGameData* const settings = GetSettings();
     const int32_t lastPoints = settings->m_pointsToWin - 1;
-    return (m_points[0] + m_points[1]) % settings->m_servesPerTurn == 0 ||
+    return (m_points[0] + m_points[1]) % settings->m_pointsPerServe == 0 ||
            (m_points[0] >= lastPoints && m_points[1] >= lastPoints);
 }
 

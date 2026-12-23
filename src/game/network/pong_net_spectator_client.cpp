@@ -6,6 +6,7 @@
  */
 #include "game/network/pong_net_spectator_client.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net.hpp"
@@ -105,7 +106,6 @@ void SpectatorNetworkClient::ForgetMatchData() {
 
 /** SpectatorNetworkClient::Connect @ 0x823CC2C8 | size: 0x100 */
 void SpectatorNetworkClient::Connect(int connection) {
-    constexpr int kIsHost = 0x14D;   // in the match settings, bool
 
     m_matchDataSync.m_state = netMatchDataSync::kResetting;
     m_unk11B1 = false;
@@ -128,7 +128,7 @@ void SpectatorNetworkClient::Connect(int connection) {
     m_unk3E4 = false;
     m_spectators.m_count = 0;
     m_connection = connection;
-    Field<bool>(pongnet::GetMatchSettings(), kIsHost) = false;
+    pongnet::GetMatchSettings()->m_unk14D = false;
     m_state = kState3;
     m_hasMatchTime = false;
 }

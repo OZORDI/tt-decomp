@@ -422,7 +422,6 @@ set(SOURCES
     src/game/misc/cal_object.cpp
     src/game/misc/pong_config.cpp
     src/game/misc/pong_save_file.cpp
-    src/game/network/pong_network.cpp
     src/game/network/pong_network_classes.cpp
     src/game/network/pong_network_io.cpp
     src/game/network/msg_msg_sink.cpp

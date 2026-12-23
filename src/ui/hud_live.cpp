@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
@@ -29,12 +30,11 @@ WatchList g_watchList;                      // @ 0x8262F5F8
 
 /** WatchList::Update @ 0x82312320 | size: 0x2F8 (was PongNetExhibitionCoordinator_2320_g) */
 void WatchList::Update(rage::swfCONTEXT* movie) {
-    constexpr int kHasQuit = 0x1C2, kSessionFlagStride = 3;     // in a gamer
     constexpr uint32_t kMaxSessionGamers = 32;
 
     const netRoundRobinData* const tournament = GetRoundRobin();
     const int round = tournament->m_round;
-    void* const localGamer = pongnet::GetLocalGamer();
+    Gamer* const localGamer = pongnet::GetLocalGamer();
     m_playerCount = tournament->m_playerCount;
     const int session = pongnet::IsLocalGamerWatching() ? 1 : 0;
 
@@ -47,14 +47,14 @@ void WatchList::Update(rage::swfCONTEXT* movie) {
         for (int side = 0; side < 2; ++side) {
             const int player = match.m_players[side];
             m_players[i * 2 + side] = player;
-            void* const gamer = static_cast<uint32_t>(player) < kMaxSessionGamers
+            Gamer* const gamer = static_cast<uint32_t>(player) < kMaxSessionGamers
                                     ? pongnet::GetSessionGamer(session, player)
                                     : nullptr;
             if (gamer == nullptr) {
                 isIncomplete = true;
             } else if (!isWaiting && pongnet::GetGamerValue(gamer, pongnet::kIsPlaying) == 0) {
                 isWaiting = true;
-            } else if (pongnet::Field<uint8_t>(gamer, kHasQuit + session * kSessionFlagStride) != 0) {
+            } else if (gamer->m_sessions[session].m_hasQuit) {
                 isIncomplete = true;
             }
         }

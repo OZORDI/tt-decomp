@@ -10,10 +10,12 @@
 
 #include "game/network/pong_net_connections.hpp"
 
+class Gamer;
+
 namespace pongnet {
 
 /** Connection to a gamer, kNoConnection if there is no gamer. Inlined in the original. */
-inline int GetGamerConnection(void* gamer) {
+inline int GetGamerConnection(Gamer* gamer) {
     return gamer != nullptr ? FindGamerConnection(gamer) : kNoConnection;
 }
 
@@ -25,7 +27,7 @@ public:
     static constexpr int kNotFound = -1;
 
     struct Entry {
-        void* m_pGamer = nullptr;        // +0x00
+        Gamer* m_pGamer = nullptr;       // +0x00
         bool  m_hasMatchData = false;    // +0x04  gets the messages of the match
     };
 
@@ -35,7 +37,7 @@ public:
     /** The last entry takes the place of the removed one. False if there is none. 4: @ 0x823970A8, 2: @ 0x823CCFF8 */
     bool Remove(int connection);
     /** Does nothing without a connection to the gamer. Inlined in the original. */
-    void Add(void* gamer);
+    void Add(Gamer* gamer);
     /** Sends to the spectators that have the match data. The original has a copy for every message class. */
     void SendToReady(PongNetMessage& message, int flags) const;
 
@@ -76,7 +78,7 @@ bool NetSpectators<MaxSpectators>::Remove(int connection) {
 }
 
 template <int MaxSpectators>
-void NetSpectators<MaxSpectators>::Add(void* gamer) {
+void NetSpectators<MaxSpectators>::Add(Gamer* gamer) {
     const int connection = FindGamerConnection(gamer);
     if (connection != kNoConnection && Find(connection) < 0) {
         m_entries[m_count++] = Entry{gamer, false};

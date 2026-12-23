@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_messages_session.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -14,25 +15,12 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-// Type descriptors for rlEvent_Init
-extern uint8_t lbl_825DEEB0[];                // @ 0x825DEEB0 — rage::snGamer
-extern uint8_t lbl_825DEECC[];                // @ 0x825DEECC — Gamer
-extern uint8_t lbl_825DEE1C[];                // @ 0x825DEE1C — LogicNetworkClient
-extern uint8_t lbl_825DEE40[];                // @ 0x825DEE40 — SpectatorNetworkClient
 }
-
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);
-
 
 using pongnet::Field;
 using pongnet::PongNet;
 
 namespace {
-
-constexpr int kGamerName = 0x4C;      // char[], shown in the debug output
-constexpr int kGamerIsReady = 0x1C6;  // bool
 
 template <class T>
 void ReadRaw(PongNetMessage::Buffer& buffer, T& value) {
@@ -44,15 +32,9 @@ void WriteRaw(PongNetMessage::Buffer& buffer, const T& value) {
     buffer.AppendBytes(&value, sizeof(value));
 }
 
-// The member of a session with this id, or null. @ 0x823ACCF8
-void* FindGamer(int session, netGamerId& id) {
-    void* gamer = pongnet::FindGamerInSession(pongnet::GetSession(session), id);
-    return rlEvent_Init(gamer, 0, lbl_825DEEB0, lbl_825DEECC, 0);
-}
-
-void* FindGamerInAnySession(netGamerId& id) {
-    void* gamer = FindGamer(0, id);
-    return gamer != nullptr ? gamer : FindGamer(1, id);
+Gamer* FindGamerInAnySession(netGamerId& id) {
+    Gamer* const gamer = pongnet::FindSessionGamer(0, id);
+    return gamer != nullptr ? gamer : pongnet::FindSessionGamer(1, id);
 }
 
 } // namespace
@@ -119,8 +101,7 @@ void AcceptSpectatorMessage::Use() {
 
 /** Client in use, null if it is not the one of a spectator. */
 static SpectatorNetworkClient* GetSpectatorClient() {
-    return static_cast<SpectatorNetworkClient*>(
-        rlEvent_Init(PongNet::Get()->GetClient(), 0, lbl_825DEE1C, lbl_825DEE40, 0));
+    return dynamic_cast<SpectatorNetworkClient*>(PongNet::Get()->GetClient());
 }
 
 void AcceptSpectatorMessage::Apply() {
@@ -128,7 +109,7 @@ void AcceptSpectatorMessage::Apply() {
     if (PongNet::Get()->m_clientIndex != PongNet::kSpectator) {
         return;
     }
-    void* localGamer = pongnet::GetLocalGamer();
+    Gamer* localGamer = pongnet::GetLocalGamer();
     SpectatorNetworkClient* client = GetSpectatorClient();
     client->m_gamers[0] = m_gamers[0];
     client->m_gamers[1] = m_gamers[1];
@@ -137,30 +118,25 @@ void AcceptSpectatorMessage::Apply() {
 
 /** AcceptSpectatorMessage::SetFromMatch @ 0x823BB528 | size: 0x1EC */
 void AcceptSpectatorMessage::SetFromMatch() {
-    constexpr int kLevel = 0x28, kUnk4C = 0x4C, kUnk50 = 0x50, kUnk58 = 0x58, kUnk5C = 0x5C;
-    constexpr int kIsHost = 0x14D;       // the offsets before are in the match settings, too
-    constexpr int kGamerId = 0x60;       // in a gamer
-    constexpr int kOpponentIndex = 0x1F4B4;   // in the session manager
     constexpr int kSinglesMatch = 0, kSpectatorMatch = 2;
 
-    void* settings = pongnet::GetMatchSettings();
-    m_setup.m_players[0].m_character = static_cast<int8_t>(Field<int32_t>(settings, kUnk4C));
-    m_setup.m_players[0].m_unk01 = static_cast<int8_t>(Field<int32_t>(settings, kUnk50));
-    m_setup.m_players[1].m_character = static_cast<int8_t>(Field<int32_t>(settings, kUnk58));
-    m_setup.m_players[1].m_unk01 = static_cast<int8_t>(Field<int32_t>(settings, kUnk5C));
-    m_setup.m_level = static_cast<int8_t>(Field<int32_t>(settings, kLevel));
+    gdGameData* const settings = pongnet::GetMatchSettings();
+    m_setup.m_players[0].m_character = static_cast<int8_t>(settings->m_players[0].m_character);
+    m_setup.m_players[0].m_unk01 = static_cast<int8_t>(settings->m_players[0].m_variation);
+    m_setup.m_players[1].m_character = static_cast<int8_t>(settings->m_players[1].m_character);
+    m_setup.m_players[1].m_unk01 = static_cast<int8_t>(settings->m_players[1].m_variation);
+    m_setup.m_level = static_cast<int8_t>(settings->m_level);
     m_setup.m_unk05 = static_cast<int8_t>(PongNet::Get()->m_loadingState);
-    m_setup.m_isHost = Field<bool>(settings, kIsHost);
-    void* localGamer = pongnet::GetLocalGamer();
+    m_setup.m_isHost = settings->m_unk14D;
+    Gamer* localGamer = pongnet::GetLocalGamer();
     m_tournamentMatch = pongnet::GetGamerValue(localGamer, pongnet::kTournamentMatch);
 
     if (pongnet::GetNetworkCoordinator() == nullptr) {
         return;
     }
     if (pongnet::GetNetworkMode() == kSinglesMatch) {
-        m_gamers[0] = Field<netGamerId>(localGamer, kGamerId);
-        void* manager = pongnet::GetSessionManager();
-        if (Field<int32_t>(manager, kOpponentIndex) != -1) {
+        m_gamers[0] = localGamer->GetId();
+        if (g_pLiveManager->m_opponentPlayer != -1) {
             m_gamers[1] = *pongnet::GetOpponentId();
         } else {
             m_gamers[1] = netGamerId();
@@ -223,10 +199,10 @@ void JoinSpectatorSessionMessage::Use() {
 
 /** LeaveSpectatorSessionMessage::Use @ 0x823BBEF8 | size: 0xC8 */
 void LeaveSpectatorSessionMessage::Use() {
-    void* localGamer = pongnet::GetLocalGamer();
+    Gamer* localGamer = pongnet::GetLocalGamer();
     rage::snSession* session = pongnet::GetSession(1);
     // Only the presence in the map is tested, not the entry.
-    if (pongnet::IsGamerInSession(session, Field<netGamerId>(localGamer, 0x60))) {
+    if (session->HasMember(localGamer->GetId())) {
         session->Leave(static_cast<rage::snGamer*>(localGamer));
     }
 }
@@ -253,16 +229,16 @@ void GamerReadyMessage::Write(Buffer& buffer) {
  * GamerUpdateMessage. The id is printed here.
  */
 void GamerReadyMessage::Print() {
-    void* gamer = FindGamer(0, m_gamer);
-    const char* name = gamer != nullptr ? &Field<char>(gamer, kGamerName) : "<Unknown>";
+    Gamer* gamer = pongnet::FindSessionGamer(0, m_gamer);
+    const char* name = gamer != nullptr ? gamer->GetName() : "<Unknown>";
     nop_8240E6D0("GamerReadyMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
 }
 
 /** GamerReadyMessage::Use @ 0x823BE6E0 | size: 0x88 */
 void GamerReadyMessage::Use() {
-    void* gamer = FindGamer(0, m_gamer);
+    Gamer* gamer = pongnet::FindSessionGamer(0, m_gamer);
     if (gamer != nullptr) {
-        Field<bool>(gamer, kGamerIsReady) = true;
+        gamer->m_isReady = true;
     }
 }
 
@@ -284,14 +260,14 @@ void GamerUpdateMessage::Write(Buffer& buffer) {
 
 /** GamerUpdateMessage::Print @ 0x823BEA68 | size: 0x78 */
 void GamerUpdateMessage::Print() {
-    void* gamer = FindGamerInAnySession(m_gamer);
-    const char* name = gamer != nullptr ? &Field<char>(gamer, kGamerName) : "<Unknown>";
+    Gamer* gamer = FindGamerInAnySession(m_gamer);
+    const char* name = gamer != nullptr ? gamer->GetName() : "<Unknown>";
     nop_8240E6D0("GamerUpdateMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
 }
 
 /** GamerUpdateMessage::Use @ 0x823BEA08 | size: 0x5C */
 void GamerUpdateMessage::Use() {
-    void* gamer = FindGamerInAnySession(m_gamer);
+    Gamer* gamer = FindGamerInAnySession(m_gamer);
     if (gamer != nullptr) {
         pongnet::ReadGamerChanges(gamer, m_data);
     }

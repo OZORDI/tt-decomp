@@ -31,6 +31,10 @@ public:
     void Shutdown();                                // @ 0x823EC378
 
     snSession& GetSession(int index) { return m_pSessions[index]; }
+    /** Null when there is no such session. Inlined in the original. */
+    snSession* FindSession(int index) const {
+        return index >= 0 && index < m_sessionCount ? &m_pSessions[index] : nullptr;
+    }
     snConnectionManager& GetConnections() { return m_connections; }
 
     /** Null if there is no such gamer. @ 0x823EC438 */
