@@ -225,6 +225,7 @@ set(SOURCES
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp
+    src/game/camera/camera_shake.cpp
     src/game/camera/camera_viewport.cpp
     src/game/camera/cm_cam_actions.cpp
     src/game/camera/cm_cam_machine_bank.cpp

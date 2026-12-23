@@ -233,19 +233,3 @@ struct ActiveCamera {
     /** Changes to a shot of the set for this match. @ 0x821E7BD0 */
     void SelectShot(int32_t position) const;
 };
-
-/** Settings of the camera shake. */
-struct cameraShake {
-    rage::cmVec4 m_rotationAmplitude;                     // +0x00
-    rage::cmVec4 m_rotationFrequency;                     // +0x10
-    rage::cmVec4 m_rotationRandom;                        // +0x20
-    rage::cmVec4 m_translationAmplitude;                  // +0x30
-    rage::cmVec4 m_translationFrequency;                  // +0x40
-    rage::cmVec4 m_translationRandom;                     // +0x50
-    float        m_stompTime;                             // +0x60
-    float        m_magnitude;                             // +0x64
-    bool         m_isEnabled;                             // +0x68
-    bool         m_isContinuous;                          // +0x69
-
-    void LoadTuning();                                    // @ 0x8216D0C0
-};
