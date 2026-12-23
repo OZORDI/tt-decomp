@@ -43,17 +43,24 @@ class netMessageTypeRegistry {
 public:
     static constexpr int kNotFound = -1;
 
+    netMessageTypeRegistry() = default;
+    ~netMessageTypeRegistry() {             // @ 0x82583E68, at the end of the program
+        if (m_capacity != 0) {
+            delete[] m_ppSorted;
+        }
+    }
+
     static netMessageTypeRegistry& Get();   // @ 0x82238D60
 
     void Register(netMessageType* type);    // inlined in the original
-    void AssignIds();                       // @ 0x82238B80
+    static void AssignIds();                // @ 0x82238B80
     /** Forgets all types. Inlined in pongLiveManager::Shutdown. */
     void Clear() {
         delete[] m_ppSorted;
         *this = netMessageTypeRegistry();
     }
     /** Position of a type in m_ppSorted, kNotFound if there is no such id. @ 0x82238CC0 */
-    int  FindIndex(uint32_t id) const;
+    static int FindIndex(uint32_t id);
 
     netMessageType** m_ppSorted = nullptr;  // +0x00  records without a fixed id come first
     uint16_t         m_count = 0;           // +0x04  size of m_ppSorted

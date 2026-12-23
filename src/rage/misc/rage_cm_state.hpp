@@ -367,8 +367,8 @@ struct cmProbe {
 
     // The first 0x50 bytes are what the level writes (phSegmentHit).
     const void* m_pHitInstance = nullptr;  // +0x00  null when nothing was hit
-    cmVec4      m_position;                // +0x10
-    cmVec4      m_normal;                  // +0x20
+    cmVec4      m_position = {};           // +0x10
+    cmVec4      m_normal = {};             // +0x20
     float       m_t = 0.0f;                // +0x30  0 at the start of a segment, 1 at its end
     float       m_depth = 0.0f;            // +0x34
     int32_t     m_materialId = 0;          // +0x38

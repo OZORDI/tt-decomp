@@ -54,13 +54,11 @@ void PlaceElement(grmModel*& pModel) {
     new (&pModel) rage::ResourceOwner<grmModel>;
 }
 
-static void PlaceSkeleton(AnimSkeletonData*& pSkeleton) {
-    new (&pSkeleton) rage::ResourceOwner<AnimSkeletonData>;
-}
-
 rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_unk64() {
     // The original does not initialise the last component of the vectors.
-    m_center = m_boxMin = m_boxMax = {0.0f, 0.0f, 0.0f, 0.0f};
+    m_center.x = m_center.y = m_center.z = 0.0f;
+    m_boxMin.x = m_boxMin.y = m_boxMin.z = 0.0f;
+    m_boxMax.x = m_boxMax.y = m_boxMax.z = 0.0f;
     for (int lod = 0; lod < kLodCount; ++lod) {
         m_pLods[lod] = nullptr;
         m_distances[lod] = 0.0f;
@@ -237,12 +235,10 @@ rmcDrawable::rmcDrawable()
 /** rmcDrawable::rmcDrawable @ 0x8225CAC0 | size: 0xA4 */
 rmcDrawable::rmcDrawable(const grcResourceMap& map)
     : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map, true), m_pBoneBuffers(), m_pBoneMemory() {
-    PlaceSkeleton(m_pSkeleton);
 }
 
 rmcDrawable::rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
     : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map, true), m_pBoneBuffers(), m_pBoneMemory() {
-    PlaceSkeleton(m_pSkeleton);
 }
 
 /** rmcDrawable::~rmcDrawable @ 0x8225B9B8 | size: 0x50, body @ 0x8225BA08 | size: 0x254 */

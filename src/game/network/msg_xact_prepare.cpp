@@ -376,7 +376,6 @@ void Wave::Destroy() {
 /**
  * Wave::CancelEvents @ 0x82458C28 | size: 0xBC
  * Returns how many of the wave's own events were still to come.
- * The original cancels through 0x82453C80 (8 bytes), a function of the sound that only passes the event on.
  */
 int32_t Wave::CancelEvents() {
     EngineLock lock(m_pEngine);
@@ -384,13 +383,14 @@ int32_t Wave::CancelEvents() {
     for (uint8_t i = 0; i < m_eventCount; ++i) {
         ScheduledEvent* event = m_pEvents[i];
         if ((event->m_flags & kEventScheduled) != 0) {
-            event->Cancel();
+            m_pTrack->m_pSound->CancelEvent(event);
             ++count;
         }
     }
     // Cancelling an event takes it off this list.
     while (m_eventLinks.IsLinked()) {
-        reinterpret_cast<WaveEventLink*>(m_eventLinks.m_pNext.Get())->m_pEvent->Cancel();
+        m_pTrack->m_pSound->CancelEvent(
+            reinterpret_cast<WaveEventLink*>(m_eventLinks.m_pNext.Get())->m_pEvent);
     }
     return count;
 }

@@ -9,6 +9,7 @@
 #include <new>
 
 #include "rage/const_string.hpp"
+#include "rage/data/at_string.hpp"
 #include "rage/data/resource_map.hpp"
 
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
@@ -35,6 +36,14 @@ template <> struct atMapKey<const char*> {
     static const char*& GetSaved(ConstString& key) { return const_cast<const char*&>(key.m_pText); }
 };
 
+template <> struct atMapKey<atString> {
+    using Stored = atString;
+    static uint32_t Hash(const char* key) { return ComputeHash(key); }
+    static uint32_t Hash(const atString& key) { return ComputeHash(key.c_str()); }
+    static bool AreEqual(const char* a, const atString& b) { return strcmp(a, b.c_str()) == 0; }
+    static atString& GetSaved(atString& key) { return key; }
+};
+
 /**
  * 8 bytes. The buckets are allocated with the first entry, unless their number
  * is set before.
@@ -44,6 +53,9 @@ template <> struct atMapKey<const char*> {
  * @ 0x8241D940. With a name in a ConstString: Find @ 0x820CF950 and Insert
  * @ 0x82380610. With a plain text: Find @ 0x8234C208 and Insert @ 0x8221C980
  * (@ 0x821E7550 together with AllocateBuckets).
+ *
+ * With an atString as the key and a pointer as the value: Insert @ 0x823065B8, Rehash @ 0x82306758, Find @ 0x82165268,
+ * Remove @ 0x82163080 and Clear @ 0x82165140.
  */
 template <class Key, class Value> class atMap {
     using KeyTraits = atMapKey<Key>;
@@ -144,6 +156,24 @@ public:
         Entry*& bucket = m_buckets[KeyTraits::Hash(key) % m_bucketCount];
         bucket = new Entry(key, value, bucket);
         return bucket;
+    }
+
+    /** Does nothing to the value. False if there is no such key. */
+    template <class Name> bool Remove(const Name& key) {
+        if (m_bucketCount == 0) {
+            return false;
+        }
+        for (Entry** link = &m_buckets[KeyTraits::Hash(key) % m_bucketCount]; *link != nullptr;
+             link = &(*link)->m_next) {
+            if (KeyTraits::AreEqual(key, (*link)->m_key)) {
+                Entry* const entry = *link;
+                *link = entry->m_next;
+                delete entry;
+                --m_count;
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The value of a key; a new entry has the value 0. */

@@ -373,7 +373,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
         ppChosen[5] = m_pInlineTuning[group][inlineType][variant];
     }
 
-    static const cmVec4 kOrigin;             // the shared zero vector @ 0x82606740
+    static const cmVec4 kOrigin = {};         // the shared zero vector @ 0x82606740
     pTuning->Update(kOrigin);
 }
 

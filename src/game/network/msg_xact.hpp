@@ -125,6 +125,17 @@ enum StopMode : int32_t {
     kStopModeImmediate  = 3,
 };
 
+// ── reference counts ────────────────────────────────────────────────────────
+
+// Base class of the engine and of other objects of the runtime.
+struct RefCount {
+    uint32_t m_vtable;  // +0x00  slots: deleting destructor, AddRef, Release, called at zero
+    int32_t  m_count;   // +0x04
+
+    int32_t Release();  // @ 0x8246BC00
+};
+constexpr uint32_t kSlotRefCountOnZero = 0x0C;
+
 // ── intrusive lists ─────────────────────────────────────────────────────────
 
 struct ListNode {

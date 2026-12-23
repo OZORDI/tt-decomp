@@ -12,7 +12,9 @@
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/match_score.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/post_point_mgr.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/game_loop_types.h"
 
@@ -122,7 +124,7 @@ void MatchDataSyncResponseMessage::Use() {
         match->SendMessages();
     }
     if (pongnet::GetNetworkMode() == 2 && pongnet::GetGameLogic() != nullptr) {
-        PostEvent(0x86A, pongnet::EventTargetUnlessState8());
+        PostEvent(msgGame::kUpdateScoreCard, pongnet::EventTargetUnlessState8());
     }
 }
 
@@ -307,7 +309,7 @@ void PointDeclaredMessage::Write(Buffer& buffer) {
 
 /** PointDeclaredMessage::Use @ 0x823BD2C0 | size: 0x34 */
 void PointDeclaredMessage::Use() {
-    PostEvent(0x381F, kEvent40, static_cast<int32_t>(m_unk08));
+    PostGameMessagef(msgNet::kPointDeclaredReceived, kEvent40, "i", m_unk08);
 }
 
 /** ScoreMessage::Read @ 0x823BD7C8 | size: 0x58 */
@@ -398,7 +400,7 @@ void TournamentCompleteMessage::Use() {
     if (g_pShell->m_bClearStencil || pongnet::IsLoopInState8(false)) {
         pongnet::GetMatchSettings()->m_quitReason = 4;
     }
-    PostEvent(0x3832, kEvent80, static_cast<int32_t>(m_unk08));
+    PostEvent(msgNet::kTourneyFinished, kEvent80, static_cast<int32_t>(m_unk08));
 }
 
 /** ForfeitMatchMessage::Read @ 0x823BDC30 | size: 0x6C */
@@ -423,7 +425,7 @@ void TerminateRallyMessage::Use() {
     }
     if (logic->m_currentState < 0x11 && logic->m_requestedState < 0x11) {
         Print();
-        PostEvent(0x3849, kEvent40);
+        PostEvent(msgNet::kTerminateRally, kEvent40);
     }
 }
 
@@ -441,19 +443,19 @@ void PostPointExitMessage::Write(Buffer& buffer) {
 
 /** PostPointExitMessage::Use @ 0x823BD0D8 | size: 0x50 */
 void PostPointExitMessage::Use() {
-    PostEvent(0x3830, kEvent40, static_cast<int32_t>(m_unk08));
+    PostEvent(msgNet::kExitingPostPoint, kEvent40, static_cast<int32_t>(m_unk08));
 }
 
 /** ExitPostGameMessage::Use @ 0x823B98D0 | size: 0x14 */
 void ExitPostGameMessage::Use() {
-    PostEvent(0x382B, kEvent80);
+    PostEvent(msgNet::kSpectatorPostGameUIEnd, kEvent80);
 }
 
 /** TwoMinuteWarningMessage::Use @ 0x823BEFE0 | size: 0x74 */
 void TwoMinuteWarningMessage::Use() {
-    PostEvent(0x867, pongnet::EventTargetUnlessState8());
+    PostEvent(msgGame::kTwoMinuteWarning, pongnet::EventTargetUnlessState8());
     if (!pongnet::IsLoopInState8(false)) {
-        PostEvent(0x1807, kEvent40);
+        PostEvent(msgAudio::kTimerWarning, kEvent40);
     }
 }
 
@@ -473,7 +475,7 @@ void RoundRobinDataMessage::Write(Buffer& buffer) {
 
 /** EnteringReplayMessage::Use @ 0x823BD6B0 | size: 0x14 */
 void EnteringReplayMessage::Use() {
-    PostEvent(0x3848, kEvent40);
+    PostEvent(msgNet::kSpecHostExitingPostPointCS, kEvent40);
 }
 
 /** UserRequestReplayMessage::Read @ 0x823BC400 | size: 0x70 */
@@ -497,7 +499,7 @@ void UserRequestReplayMessage::Use() {
 
 /** SkipReplayMessage::Use @ 0x823BC470 | size: 0x14 */
 void SkipReplayMessage::Use() {
-    PostEvent(0x381D, kEvent40);
+    PostEvent(msgNet::kSkipReplay, kEvent40);
 }
 
 /** ReplayEmoteMessage::Read @ 0x823BD3E0 | size: 0xAC */
