@@ -357,7 +357,7 @@ set(SOURCES
     src/game/drill/drill_movement.cpp
     src/game/drill/drill_shots.cpp
     src/game/drill/drill_spin.cpp
-    src/game/drill/table_targets.cpp
+    src/game/drill/practice_target.cpp
     src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp

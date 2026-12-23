@@ -912,16 +912,6 @@ struct stateShoot {
 
 } // namespace gmLogicSwingPracticeStates
 
-// ── gmPracticeTarget  [2 vtables — template/MI] ──────────────────────────
-struct gmPracticeTarget {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gmPracticeTarget();                  // [0] @ 0x82112c70
-    virtual void ScalarDtor(int flags); // [1] @ 0x82112df8
-    virtual void vfn_2();  // [2] @ 0x82113448
-};
-
 // ── powerZoneAttr  [vtable @ 0x82049A44] ──────────────────────────
 struct powerZoneAttr {
     void**      vtable;           // +0x00
