@@ -43,7 +43,6 @@ extern pongTableDims* g_pGlobalClock;               // @ 0x8271A304
 extern pongBallInstance** g_gameBallStatePtr;       // @ 0x8271A2F4  points to a pointer to the ball
 extern pongLerpCorrection* g_pBallPredictManager;   // @ 0x8271A2F8
 extern ActiveCamera* g_pMatchConfig;                // @ 0x8271A32C
-extern postPointMgr* g_pPostPointMgr;               // @ 0x8271A2FC
 extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
 extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
 extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr; // @ 0x8271A380

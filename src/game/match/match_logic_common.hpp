@@ -26,7 +26,6 @@
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
 extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
-extern void* g_pPostPointMgr;                   // @ 0x8271A2FC  postPointMgr
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
@@ -65,7 +64,7 @@ inline MatchScore* GetScore() {
     return static_cast<MatchScore*>(g_pMatchData);
 }
 inline postPointMgr* GetPostPointMgr() {
-    return static_cast<postPointMgr*>(g_pPostPointMgr);
+    return g_pPostPointMgr;
 }
 inline gdReplayMgr* GetReplay() {
     return g_pReplayMgr;

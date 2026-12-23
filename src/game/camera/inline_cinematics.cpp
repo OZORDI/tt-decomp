@@ -20,7 +20,6 @@
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern void* g_pOptionsData;                 // @ 0x8271A364
-extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
 extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
@@ -150,7 +149,7 @@ void inlineMiniEmote::Reset() {
     m_beginTimes[1] = 0.0f;
     m_beginTimes[0] = 0.0f;
     m_player = -1;
-    postPointDecision& decision = static_cast<postPointMgr*>(g_pPostPointMgr)->m_miniEmote;
+    postPointDecision& decision = g_pPostPointMgr->m_miniEmote;
     if (decision.IsPending()) {
         decision.m_isTooLate = true;
     }
@@ -158,7 +157,7 @@ void inlineMiniEmote::Reset() {
 
 /** inlineMiniEmote::Update @ 0x82174988 | size: 0x118 */
 void inlineMiniEmote::Update() {
-    postPointDecision& decision = static_cast<postPointMgr*>(g_pPostPointMgr)->m_miniEmote;
+    postPointDecision& decision = g_pPostPointMgr->m_miniEmote;
     if (!decision.IsPending()) {
         return;
     }
@@ -215,7 +214,7 @@ void inlineMiniEmote::Decide() {
                              isAfterScene || hasScene || intensity.m_isBallInPlay || IsReplay();
 
     // The player who does not show a longer emotion later.
-    postPointMgr* const pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
+    postPointMgr* const pManager = g_pPostPointMgr;
     const postPointDecision& emote = pManager->m_emote;
     int32_t player;
     if (emote.m_isChosen && emote.m_player != -1) {
@@ -251,7 +250,7 @@ const char* pongInlineCinematics::GetTypeName() const {
 /** pongInlineCinematics::Initialize @ 0x821696D8 | size: 0x140 */
 void pongInlineCinematics::Initialize() {
     RegisterMessageSink(this, 0x307);
-    postPointMgr* const pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
+    postPointMgr* const pManager = g_pPostPointMgr;
     RegisterMessageSink(pManager, 0x82);
     pManager->ResetAll();
     std::fill(std::begin(m_lastTimes), std::end(m_lastTimes), 0.0f);

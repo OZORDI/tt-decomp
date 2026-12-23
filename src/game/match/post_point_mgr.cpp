@@ -9,7 +9,6 @@
 #include "pong_message_ids.hpp"
 #include "singles_match.hpp"
 
-extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern uint32_t g_prngState[2];              // @ 0x825CA2C8  value, carry
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -41,10 +40,10 @@ void postPointMgr::FinishDecisions() {
     gmLogic* const pLogic = static_cast<gmLogic*>(g_pGameLogic);
     if (pLogic->GetType() == GAME_LOGIC_MATCH) {
         static_cast<gmLogicSinglesMatch*>(pLogic)->DecideEmote();
-        pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
+        pManager = g_pPostPointMgr;
         isEmoteChosen = pManager->m_emote.m_isChosen;
     } else {
-        pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
+        pManager = g_pPostPointMgr;
         if (pManager->m_emote.m_isMade) {
             isEmoteChosen = pManager->m_emote.m_isChosen;
         } else {
