@@ -78,12 +78,12 @@ void InitVertex(phRopeVertex* vertex, int32_t next) {
 
 }  // namespace
 
-const phBoundCompositeLayout* phRopeLayout::Bound() const {
+const phBoundComposite* phRopeLayout::Bound() const {
     return static_cast<const phBoundComposite*>(InstanceBound(phGuestPtr<phInst>(m_pInstance)));
 }
 
-phBoundCapsuleLayout* phRopeLayout::Capsule(int32_t part) const {
-    return phGuestPtr<phBoundCapsuleLayout>(phGuestPtr<const uint32_t>(Bound()->m_pChildren)[part]);
+phBoundCapsule* phRopeLayout::Capsule(int32_t part) const {
+    return phGuestPtr<phBoundCapsule>(phGuestPtr<const uint32_t>(Bound()->m_pChildren)[part]);
 }
 
 // ── Construction ────────────────────────────────────────────────────────────
@@ -346,7 +346,7 @@ void phRopeLayout::UpdateMatrices() {
         phGuestPtr<phMat44>(m_pLastMatrices)[edge.m_part] = partMatrix;
         partMatrix = matrix;
 
-        phBoundCapsuleLayout* capsule = Capsule(edge.m_part);
+        phBoundCapsule* capsule = Capsule(edge.m_part);
         capsule->SetDimensions(capsule->m_radius.x, length);
         start = end;
         index = edge.m_next;
@@ -458,7 +458,7 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
         }
     }
 
-    const phBoundCompositeLayout* bound = Bound();
+    const phBoundComposite* bound = Bound();
     phBound* firstBound = own == 0 ? InstanceBound(phGuestPtr<phInst>(m_pInstance)) : InstanceBound(otherInstance);
     firstBound->FindImpacts(impacts);
 
@@ -475,7 +475,7 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
         GetVelocityAt(otherInstance, phGuestPtr<phCollider>(phImpactList_GetCollider(impacts, otherAddress)),
                       &impact.m_position[other], impact.m_part[other], &velocity);
 
-        const float capsuleRadius = phGuestPtr<const phBoundCapsuleLayout>(
+        const float capsuleRadius = phGuestPtr<const phBoundCapsule>(
             phGuestPtr<const uint32_t>(bound->m_pChildren)[part])->m_radius.x;
         const phVec4 onAxis = normal * capsuleRadius + impact.m_position[own];
         float distanceSq;

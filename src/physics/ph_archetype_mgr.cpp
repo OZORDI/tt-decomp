@@ -224,9 +224,9 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
  */
 bool phArchetypeMgr::Remove(int index) {
     Entry* entries = phGuestPtr<Entry>(m_pEntries);
-    const phBoundLayout* bound = phGuestPtr<const phBoundLayout>(ArchetypeOf(&entries[index])->m_pBound);
+    const phBound* bound = phGuestPtr<const phBound>(ArchetypeOf(&entries[index])->m_pBound);
     if (bound->m_type == PH_BOUND_COMPOSITE) {
-        const int partCount = static_cast<const phBoundCompositeLayout*>(bound)->m_childCount;
+        const int partCount = static_cast<const phBoundComposite*>(bound)->m_childCount;
         for (int part = partCount - 1; part >= 0; part--) {
             char partName[0x40];
             rage_snprintf(partName, sizeof partName, "%s%i", phGuestPtr<const char>(entries[index].m_pName), part);
@@ -287,7 +287,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const phBound* bou
         break;
     }
     case PH_BOUND_CAPSULE: {
-        const phBoundCapsuleLayout* capsule = static_cast<const phBoundCapsuleLayout*>(bound);
+        const phBoundCapsule* capsule = static_cast<const phBoundCapsule*>(bound);
         const float radius = capsule->m_radius.x;
         const float length = capsule->m_length.x;
         mass = (radius * 1.3333333f + length) * radius * radius * density * kCylinderMassFactor;
@@ -308,7 +308,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const phBound* bou
     case PH_BOUND_GEOMETRY:
     case PH_BOUND_OCTREE:
     case PH_BOUND_QUADTREE: {
-        const phBoundGeometryLayout* mesh = static_cast<const phBoundGeometryLayout*>(bound);
+        const phBoundGeometry* mesh = static_cast<const phBoundGeometry*>(bound);
         phMesh_MassAndInertia(density, phGuestPtr<const phVec4>(mesh->m_pVertices),
                               phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
                               static_cast<int>(mesh->m_polygonCount), &mesh->m_cgOffset, &mass, &inertia.x);

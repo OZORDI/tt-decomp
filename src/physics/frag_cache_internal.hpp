@@ -63,8 +63,8 @@ inline bool IsGroupMissing(const fragState* state, int group) {
 }
 
 /** Bound of the archetype, a phBoundComposite. */
-inline phBoundCompositeLayout* GetBound(const fragInst* inst) {
-    return static_cast<phBoundCompositeLayout*>(static_cast<const phInst*>(inst)->Bound());
+inline phBoundComposite* GetBound(const fragInst* inst) {
+    return static_cast<phBoundComposite*>(static_cast<const phInst*>(inst)->Bound());
 }
 
 inline void ReleaseBound(uint32_t* bound) {
@@ -81,7 +81,7 @@ inline void AddBoundReference(uint32_t bound) {
 }
 
 /** Puts a bound, which may be null, in the place of a child. */
-inline void SetChildBound(phBoundCompositeLayout* composite, int index, uint32_t bound) {
+inline void SetChildBound(phBoundComposite* composite, int index, uint32_t bound) {
     if (bound != 0) {
         AddBoundReference(bound);
     }

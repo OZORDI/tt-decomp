@@ -270,14 +270,14 @@ void lvlTableTop::PublishTableSize() const {
     constexpr float kNetHeight = 0.15f;                 // @ 0x825C89EC
 
     auto* const archetype = rage::phInst_GetArchetype(phGuestPtr(m_pInstance));
-    auto* const bound = phGuestPtr<phBoundLayout>(archetype->m_pBound);
+    auto* const bound = phGuestPtr<phBound>(archetype->m_pBound);
     archetype->m_typeFlags    = 4;
     archetype->m_includeFlags = 2;
 
     auto* board = bound;
     if (bound->m_type == PH_BOUND_COMPOSITE) {
-        const auto* const composite = static_cast<const phBoundCompositeLayout*>(bound);
-        board = phGuestPtr<phBoundLayout>(*phGuestPtr<uint32_t>(composite->m_pChildren));
+        const auto* const composite = static_cast<const phBoundComposite*>(bound);
+        board = phGuestPtr<phBound>(*phGuestPtr<uint32_t>(composite->m_pChildren));
     }
     const auto* const material = board->GetMaterial(0);
     const phVec4 size = board->m_boxMax - board->m_boxMin;

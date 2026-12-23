@@ -136,7 +136,7 @@ void phInst::SetMotion(const phVec4* centre, const phVec4* velocity, const phVec
 
 /** phInstBreakable::CountChildBounds (pongCreatureInst_vfn_37) @ 0x822C92D8 | size: 0x40 | slot 37 */
 int32_t phInstBreakable::CountChildBounds() const {
-    const auto* const bound = static_cast<const phBoundCompositeLayout*>(Bound());
+    const auto* const bound = static_cast<const phBoundComposite*>(Bound());
     int32_t count = 0;
     for (int32_t i = 0; i < bound->m_childCount; i++) {
         if (phGuestPtr<const uint32_t>(bound->m_pChildren)[i] != 0) {
@@ -148,7 +148,7 @@ int32_t phInstBreakable::CountChildBounds() const {
 
 /** phInstBreakable::GetChildMatrix (pongCreatureInst_vfn_38) @ 0x822C9318 | size: 0x18 | slot 38 */
 phMat44* phInstBreakable::GetChildMatrix(int32_t index) const {
-    return phGuestPtr<phMat44>(static_cast<const phBoundCompositeLayout*>(Bound())->m_pChildMatrices) + index;
+    return phGuestPtr<phMat44>(static_cast<const phBoundComposite*>(Bound())->m_pChildMatrices) + index;
 }
 
 } // namespace rage

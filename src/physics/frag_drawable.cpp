@@ -263,7 +263,7 @@ fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
 }
 
 /** Drops the reference to a bound, or deletes it if references are not counted. */
-static void ReleaseBound(phBoundLayout* pBound) {
+static void ReleaseBound(phBound* pBound) {
     if (pBound == nullptr) {
         return;
     }
@@ -333,12 +333,12 @@ rmcTypeFileParser* fragDrawable::RegisterLoaders(int /*unused*/, rmcTypeFilePars
  * The first bound is that of the drawable. More than kMaxExtraBounds others overrun the arrays.
  */
 void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
-    phBoundLayout** ppBound = &m_pBound;
+    phBound** ppBound = &m_pBound;
     phMat44* pMatrix = &m_boundMatrix;
     if (m_pBound != nullptr) {
         if (m_extraBounds.GetCapacity() == 0) {
             m_extraBounds.Resize(kMaxExtraBounds);
-            for (phBoundLayout*& pExtraBound : m_extraBounds) {
+            for (phBound*& pExtraBound : m_extraBounds) {
                 pExtraBound = nullptr;
             }
             m_pExtraBoundMatrices = new phMat44[kMaxExtraBounds];

@@ -197,7 +197,7 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
  * vertex is pushed until only `slack` of it is left. `part` selects the
  * vertices.
  */
-void phVerletCloth::CollideWithSphere(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+void phVerletCloth::CollideWithSphere(const phBound* bound, int part, const phVec4* slack, const phVec4* margin,
                                       int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
     if (list.m_count == 0) {
@@ -223,7 +223,7 @@ void phVerletCloth::CollideWithSphere(const phBoundLayout* bound, int part, cons
 }
 
 /** phVerletCloth::CollideWithCapsule (lvlTable_8730) @ 0x82338730 | size: 0x2B8 */
-void phVerletCloth::CollideWithCapsule(const phBoundCapsuleLayout* bound, int part, const phVec4* slack,
+void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, const phVec4* slack,
                                        const phVec4* margin, int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
     if (list.m_count == 0) {
@@ -279,7 +279,7 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsuleLayout* bound, int pa
  * The margin is only added on the cone, not at the round ends, and behind end B
  * the slope of the cone is still used for the direction.
  */
-void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout* bound, int part, const phVec4* slack,
+void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound, int part, const phVec4* slack,
                                               const phVec4* margin, int hasFriction) {
     const phClothArray& list = phGuestPtr<const phClothArray>(m_verticesOfPart.m_pElements)[part];
     if (list.m_count == 0) {
@@ -351,14 +351,14 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout*
 }
 
 /** Part of CollideWithInstances and CollideWithParts. The other types do not collide. */
-void phVerletCloth::CollideWithRound(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+void phVerletCloth::CollideWithRound(const phBound* bound, int part, const phVec4* slack, const phVec4* margin,
                                      int hasFriction) {
     if (bound->m_type == PH_BOUND_SPHERE) {
         CollideWithSphere(bound, part, slack, margin, hasFriction);
     } else if (bound->m_type == PH_BOUND_CAPSULE) {
-        CollideWithCapsule(static_cast<const phBoundCapsuleLayout*>(bound), part, slack, margin, hasFriction);
+        CollideWithCapsule(static_cast<const phBoundCapsule*>(bound), part, slack, margin, hasFriction);
     } else if (bound->m_type == PH_BOUND_TAPERED_CAPSULE) {
-        CollideWithTaperedCapsule(static_cast<const phBoundTaperedCapsuleLayout*>(bound), part, slack, margin,
+        CollideWithTaperedCapsule(static_cast<const phBoundTaperedCapsule*>(bound), part, slack, margin,
                                   hasFriction);
     }
 }
@@ -373,7 +373,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
     if (m_pInst == 0) {
         return;
     }
-    const phBoundCompositeLayout* composite = static_cast<const phBoundCompositeLayout*>(BoundOf(phGuestPtr(m_pInst)));
+    const phBoundComposite* composite = static_cast<const phBoundComposite*>(BoundOf(phGuestPtr(m_pInst)));
     if (composite->m_type != PH_BOUND_COMPOSITE) {
         return;
     }
@@ -387,16 +387,16 @@ void phVerletCloth::PushEdgesOutOfParts() {
     phVec4 axis = kZero;
     float  radius = 0.0f;
     for (int i = 0; i * 3 < m_edgeRanges.m_count; i++) {
-        const phBoundLayout* child =
-            phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(composite->m_pChildren)[ranges[i].m_part]);
-        const phBoundTaperedCapsuleLayout* tapered = nullptr;
+        const phBound* child =
+            phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[ranges[i].m_part]);
+        const phBoundTaperedCapsule* tapered = nullptr;
         if (child->m_type == PH_BOUND_CAPSULE) {
-            const phBoundCapsuleLayout* capsule = static_cast<const phBoundCapsuleLayout*>(child);
+            const phBoundCapsule* capsule = static_cast<const phBoundCapsule*>(child);
             end = capsule->m_worldEndA;
             axis = capsule->m_worldAxis;
             radius = capsule->m_radius.x + m_thickness;
         } else if (child->m_type == PH_BOUND_TAPERED_CAPSULE) {
-            tapered = static_cast<const phBoundTaperedCapsuleLayout*>(child);
+            tapered = static_cast<const phBoundTaperedCapsule*>(child);
             end = tapered->m_worldEndA;
             axis = tapered->m_worldAxis;
         }
@@ -450,7 +450,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
  * is over now, at most eight polygons on. Vertices deeper than 5 cm are taken
  * to be on the other side of the body; they start again from a neighbor.
  */
-void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVec4* slack, const phVec4* margin,
+void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* slack, const phVec4* margin,
                                         int hasFriction) {
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pWorldPolygons);
     const phVec4* corners = phGuestPtr<const phVec4>(bound->m_pWorldVertices);
@@ -530,27 +530,27 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
 void phVerletCloth::CollideWithParts(int hasFriction) {
     const phVec4 margin = phSplat(m_margin);
     const phVec4 slack = phSplat(m_margin - m_thickness);
-    phBoundLayout* bound = BoundOf(phGuestPtr(m_pInst));
+    phBound* bound = BoundOf(phGuestPtr(m_pInst));
     m_currentPart = -1;
     if (bound->m_type == PH_BOUND_GEOMETRY || bound->m_type == PH_BOUND_UNK0C) {
-        CollideWithGeometry(static_cast<phBoundGeometryLayout*>(bound), &slack, &margin, hasFriction);
+        CollideWithGeometry(static_cast<phBoundGeometry*>(bound), &slack, &margin, hasFriction);
         return;
     }
     if (bound->m_type != PH_BOUND_COMPOSITE) {
         return;
     }
-    const uint32_t* children = phGuestPtr<const uint32_t>(static_cast<phBoundCompositeLayout*>(bound)->m_pChildren);
+    const uint32_t* children = phGuestPtr<const uint32_t>(static_cast<phBoundComposite*>(bound)->m_pChildren);
     const int count = m_collisionParts.m_count;
     for (int i = 0; i < count; i++) {
         const int part = phGuestPtr<const int32_t>(m_collisionParts.m_pElements)[i];
         if (children[part] == 0) {
             continue;
         }
-        phBoundLayout* child = phGuestPtr<phBoundLayout>(children[part]);
+        phBound* child = phGuestPtr<phBound>(children[part]);
         m_currentPart = part;
         const bool isGeometry = child->m_type == PH_BOUND_GEOMETRY || child->m_type == PH_BOUND_UNK0C;
         if (isGeometry && (m_pInst == 0 || m_part == part)) {
-            CollideWithGeometry(static_cast<phBoundGeometryLayout*>(child), &slack, &margin, hasFriction);
+            CollideWithGeometry(static_cast<phBoundGeometry*>(child), &slack, &margin, hasFriction);
         } else {
             CollideWithRound(child, part, &slack, &margin, hasFriction);
         }
