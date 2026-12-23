@@ -145,7 +145,7 @@ bool IsSpectator(void* gamer) {
 /** IsGamerConnected @ 0x823B49A0 | size: 0x78 */
 bool IsGamerConnected(void* gamer) {
     const int connection = FindGamerConnection(gamer);
-    return connection != kNoConnection && IsConnectionOpen(GetConnections(), connection);
+    return connection != kNoConnection && GetConnections()->IsOpen(connection);
 }
 
 /** WriteGamerChanges @ 0x823B4F78 | size: 0x3BC. The block gets the changes as its tag. */

@@ -53,6 +53,14 @@ public:
     void PushFront(Handler* handler) { m_handlers.PushFront(handler); }
     void PushBack(Handler* handler) { m_handlers.PushBack(handler); }
     void Remove(Handler* handler);         // @ 0x823B3D80
+    void Clear() {                         // @ 0x82415898
+        Iterator iterator(*this);
+        while (iterator.Get() != nullptr) {
+            Remove(iterator.Get());
+        }
+    }
+    Handler* First() const { return m_handlers.First(); }
+    int GetCount() const { return m_handlers.GetCount(); }
 
 private:
     IntrusiveList<Handler, &Handler::m_links> m_handlers;      // +0x04

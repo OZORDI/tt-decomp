@@ -49,9 +49,9 @@ netQueuedMessage& netQueuedMessage::operator=(const netQueuedMessage& other) {
 
 // ── netMessagePool ──────────────────────────────────────────────────────────
 
-void netMessagePool::Create() {
+void netMessagePool::Create(int count) {
     if (m_pPool == nullptr) {
-        m_pPool = new atPoolBase(sizeof(netQueuedMessage), kMaxMessages);
+        m_pPool = new atPoolBase(sizeof(netQueuedMessage), static_cast<uint16_t>(count));
     }
 }
 
@@ -273,7 +273,7 @@ bool netChannel::AddOrSend(netPacket& packet, netSocket& socket, netAddress& add
 bool netChannel::Send(netSocket& socket, uint32_t kinds) {
     m_maxSendCount = 0;
     if (!CanSend() && !IsClosing()) {
-        return true;
+        return false;
     }
     const uint32_t now = GetTickCount();
     if (CanSend()) {

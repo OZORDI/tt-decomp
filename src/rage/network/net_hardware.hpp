@@ -51,8 +51,9 @@ public:
 
     /** Of the last operation. */
     int32_t GetError() const { return m_error; }
+    const netAddress& GetBroadcastAddress() const { return m_broadcastAddress; }
     uint16_t GetPort() const { return m_address.m_port; }
-    bool CanBroadcast() const { return m_canBroadcast; }
+    bool CanBroadcast() const { return IsOpen() && m_canBroadcast; }
 
 private:
     enum Type : int32_t { kNoType = -1, kUdp = 0 };
@@ -63,7 +64,7 @@ private:
     bool OpenHandle();                           // inlined in the original
     static int32_t GetLastError();               // @ 0x82416940
 
-    netAddress m_localAddress;                   // +0x00  -1 instead of the address when it is open
+    netAddress m_broadcastAddress;               // +0x00  of this port, for all consoles; set by Open()
     netAddress m_address;                        // +0x08  that of this console
     int32_t m_type = kNoType;                    // +0x10
     int32_t m_port = 0;                          // +0x14
@@ -78,7 +79,7 @@ private:
     uint8_t m_canBroadcast : 1 = 0;
 };
 
-/** The sockets of the game, size 0x1A8 */
+/** The sockets of the game, size 0x1AC */
 class netHardware {
 public:
     netHardware() = default;
@@ -102,6 +103,7 @@ private:
     atInlinePool<netSocket, kMaxSockets> m_pool;               // +0x000
     IntrusiveList<netSocket, &netSocket::m_links> m_sockets;   // +0x198
     int32_t m_state = kStopped;                                // +0x1A4
+    [[maybe_unused]] int32_t m_unk1A8 = 0;                                     // +0x1A8  only the constructor writes it
 };
 
 } // namespace rage

@@ -456,8 +456,8 @@ void SpectatorNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connectio
         m_delays.AddSample(m_delay);
         return;
     }
-    const void* statistics = pongnet::GetConnectionStatistics(pongnet::GetConnections(), connection);
-    const uint32_t retransmissionTime = *static_cast<const uint32_t*>(statistics);
+    const auto retransmissionTime = static_cast<uint32_t>(
+        pongnet::GetConnections()->GetConnectionPolicies(connection)->m_retransTimeout);
     const float shortest =
         (static_cast<float>(GetPing(connection) + senderPing) + kExtraMilliseconds) * kMillisecond;
     float delay = static_cast<float>(retransmissionTime) * kRetransmissionFactor;

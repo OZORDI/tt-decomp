@@ -32,22 +32,6 @@ rage::snConnectionManager* GetConnections();
 /** Number of the connection to a gamer, kNoConnection without one. @ 0x823B4928 */
 int FindGamerConnection(void* gamer);
 
-/**
- * What is known about an open connection, null if it is not open. The first word is the
- * time after which a message is sent again, in milliseconds. @ 0x824137D0
- */
-void* GetConnectionStatistics(void* connections, int connection);
-
-/** Whether both machines have agreed on the connection. @ 0x82413D88 */
-bool IsConnectionOpen(void* connections, int connection);
-
-/** Nothing happens if the connection is not open. @ 0x82413758 */
-void SetConnectionPolicies(void* connections, int connection,
-                           const snConnectionPolicies::Values& policies);
-
-/** Gives settings to all open connections and to those made later. @ 0x82391C30 */
-void SetInitialPolicies(const snConnectionPolicies::Values& policies);
-
 /** Fills a buffer with a message. Inlined in the original, except for 0x823A9720. */
 void WriteMessage(rage::netBitBuffer& buffer, PongNetMessage& message);
 bool QueueMessage(int connection, rage::netBitBuffer& buffer, int flags, uint16_t* sequence);

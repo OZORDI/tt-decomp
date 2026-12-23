@@ -70,7 +70,7 @@ void netSocket::Reset() {
     m_isInitialized = false;
     m_shouldOpen = false;
     m_canBroadcast = false;
-    m_localAddress = {};
+    m_broadcastAddress = {};
     m_address = {};
 }
 
@@ -119,7 +119,7 @@ bool netSocket::OpenHandle() {
         return false;
     }
     m_canBroadcast = true;
-    m_localAddress = {0xFFFFFFFF, port};
+    m_broadcastAddress = {netAddress::kBroadcast, port};
     uint32_t isNonBlocking = 1;
     if (xioctlsocket(m_handle, kSetNonBlocking, &isNonBlocking) != 0) {
         return false;

@@ -52,15 +52,18 @@ struct netQueuedMessage {
 /** The messages of all channels. */
 class netMessagePool {
 public:
-    void Create();                               // @ 0x82416E58
+    netMessagePool() = default;
+    netMessagePool(const netMessagePool&) = delete;
+    netMessagePool& operator=(const netMessagePool&) = delete;
+    ~netMessagePool() { Destroy(); }
+
+    void Create(int count);                      // @ 0x82416E58
     void Destroy();                              // @ 0x82416EC0
     /** Null if there is no room. Inlined in the original. */
     netQueuedMessage* Allocate(const netBitBuffer& message);
     void Free(netQueuedMessage* message);        // @ 0x82416F20
 
 private:
-    static constexpr int kMaxMessages = 0x100;
-
     atPoolBase* m_pPool = nullptr;
 };
 
@@ -138,6 +141,7 @@ public:
     void SetPolicies(const netChannelPolicies& policies);
     const netChannelPolicies& GetPolicies() const { return m_policies; }
     void SetListener(netChannelListener* listener);              // @ 0x82417158
+    netChannelListener* GetListener() const { return m_pListener; }
     /** Also changes the messages that are waiting in queues. True. @ 0x824171C0 */
     bool ChangeAddress(const netAddress& address, uint32_t queues);
 
@@ -161,7 +165,7 @@ public:
 
     /** Writes the number of the message to `sequence` unless that is null. @ 0x82417328 */
     bool Queue(netBitBuffer& message, uint32_t flags, uint16_t* sequence);
-    /** Sends the queues of these kinds. False after an error of the socket. @ 0x82417628 */
+    /** Sends the queues of these kinds. False if the channel is closed and after an error. @ 0x82417628 */
     bool Send(netSocket& socket, uint32_t kinds);
 
     /** What to do with a message that was received; false if it has to be dropped. */

@@ -53,12 +53,13 @@ void snConnection::RemoveOwner(const snSession* session) {
 // ── life ────────────────────────────────────────────────────────────────────
 
 void snConnectionManager::Init(void* owner, uint16_t port) {
-    constexpr int kUnk5 = 0x20, kUnk6 = 0x100, kUnk7 = 0x4AD1;   // the base class does not read them
     constexpr int kMaxConnections = 0x20;
+    constexpr int kMaxMessages = 0x100;
+    constexpr uint16_t kProtocolId = 0x4AD1;
     if (m_isInitialized) {
         return;
     }
-    netConnectionManager::Init(port, kUnk5, kUnk6, kUnk7);
+    netConnectionManager::Init(port, kMaxConnections, kMaxMessages, kProtocolId);
     netConnectionManager::AddHandler(&m_messageHandler);
     m_pOwner = owner;
     m_pPool = new atPoolBase(sizeof(snConnection), kMaxConnections);
@@ -259,7 +260,7 @@ void snConnectionManager::UpdateAddress(const rlPeerAddress& address, uint32_t q
     netConnection* element = GetUsedConnection(connection->GetId());
     if (element != nullptr && element->m_channel.ChangeAddress(target, queues)) {
         m_connectionsByAddress.Remove(element);
-        m_connectionsByAddress.m_map.Insert(element->m_channel.GetAddress(), element);
+        m_connectionsByAddress.Insert(element->m_channel.GetAddress(), element);
     }
 }
 

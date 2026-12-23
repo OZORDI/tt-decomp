@@ -4,8 +4,6 @@
  */
 #include "game/network/pong_net_connections.hpp"
 
-#include <cstring>
-
 #include "game/network/msg_xact.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
@@ -20,44 +18,6 @@ namespace {
 // In the session manager
 constexpr int kConnections = 0x40;
 
-// In the connection manager
-constexpr int kInitialPolicies = 0x1B8;
-constexpr int kEntries = 0x1EC;
-constexpr int kEntryCount = 0x1F0;       // 16 bits
-constexpr int kFirstUsedEntry = 0x214;
-
-// In an entry
-constexpr int kEntrySize = 0xF8;
-constexpr int kNextUsedEntry = 0x04;
-constexpr int kQueue = 0x28;             // the part that sends and receives
-constexpr int kStatistics = 0x60;
-constexpr int kState = 0xE8;             // 0 while the entry is not used
-
-/** Entry of an open connection, null if there is no such connection. */
-void* GetEntry(void* connections, int connection) {
-    if (connection < 0 || connection >= Field<uint16_t>(connections, kEntryCount)) {
-        return nullptr;
-    }
-    auto* entries = static_cast<uint8_t*>(Pointer(connections, kEntries));
-    if (entries + connection * kEntrySize == nullptr) {
-        return nullptr;
-    }
-    uint8_t* entry = entries + connection * kEntrySize;
-    return Field<int32_t>(entry, kState) != 0 ? entry : nullptr;
-}
-
-/** SetQueuePolicies @ 0x824170A0 | size: 0xB4 — also restarts the timers and the statistics */
-void SetQueuePolicies(void* queue, const snConnectionPolicies::Values& policies) {
-    Field<snConnectionPolicies::Values>(queue, 0x38) = policies;
-
-    const uint32_t now = GetTickCount();
-    Field<uint32_t>(queue, 0x5C) = now + static_cast<uint32_t>(policies.m_keepAliveInterval);
-    Field<uint32_t>(queue, 0x60) = now + static_cast<uint32_t>(policies.m_qosInterval);
-    std::memset(&Field<uint8_t>(queue, 0x68), 0, 0x4C);
-    std::memset(&Field<uint8_t>(queue, 0xB8), 0, 8);
-    Field<uint8_t>(queue, 0xCE) &= 0xBF;
-}
-
 } // namespace
 
 rage::snConnectionManager* GetConnections() {
@@ -71,43 +31,6 @@ int FindGamerConnection(void* gamer) {
     const rage::snConnection* connection =
         GetConnections()->Find(Field<rage::rlPeerAddress>(gamer, kGamerAddress));
     return connection != nullptr ? connection->GetId() : kNoConnection;
-}
-
-/** GetConnectionStatistics @ 0x824137D0 | size: 0x70 */
-void* GetConnectionStatistics(void* connections, int connection) {
-    void* entry = GetEntry(connections, connection);
-    return entry != nullptr ? &Field<uint8_t>(entry, kStatistics) : nullptr;
-}
-
-/** IsConnectionOpen @ 0x82413D88 | size: 0x74 */
-bool IsConnectionOpen(void* connections, int connection) {
-    constexpr int32_t kOpen = 2;
-    void* entry = GetEntry(connections, connection);
-    return entry != nullptr && Field<int32_t>(entry, kState) == kOpen;
-}
-
-/** SetConnectionPolicies @ 0x82413758 | size: 0x78 */
-void SetConnectionPolicies(void* connections, int connection,
-                           const snConnectionPolicies::Values& policies) {
-    if (void* entry = GetEntry(connections, connection)) {
-        SetQueuePolicies(&Field<uint8_t>(entry, kQueue), policies);
-    }
-}
-
-/**
- * SetInitialPolicies @ 0x82391C30 | size: 0xEC
- *
- * A method of PongNet in the original, which takes the settings from there. The
- * original also registers its iterator with the list so that connections can be
- * removed meanwhile; nothing removes one here.
- */
-void SetInitialPolicies(const snConnectionPolicies::Values& policies) {
-    void* connections = GetConnections();
-    Field<snConnectionPolicies::Values>(connections, kInitialPolicies) = policies;
-    for (void* entry = Pointer(connections, kFirstUsedEntry); entry != nullptr;
-         entry = Pointer(entry, kNextUsedEntry)) {
-        SetQueuePolicies(&Field<uint8_t>(entry, kQueue), policies);
-    }
 }
 
 /**

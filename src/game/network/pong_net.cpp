@@ -296,7 +296,7 @@ void PongNet::Init() {
     for (LogicNetworkClient* client : m_pClients) {
         client->SetCallbacks(onActive, onReset);
     }
-    SetInitialPolicies(m_pTuning->m_initialPolicies.m_values);
+    GetConnections()->SetPolicies(m_pTuning->m_initialPolicies.m_values);
     m_pUnk50 = rage_Alloc(1);
     IsNetworkReady() = true;
 }
@@ -460,7 +460,7 @@ void PongNet::OnPoliciesChanged(PongNet* /*net*/) {
 
 /** PongNet::SetConnectionPolicies @ 0x82391AE8 | size: 0x148 */
 void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
-    if (GetConnectionStatistics(GetConnections(), connection) == nullptr) {
+    if (GetConnections()->GetConnectionPolicies(connection) == nullptr) {
         return;
     }
     const netPoliciesDerived* policies;
@@ -471,7 +471,7 @@ void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
         policies = m_loadingThread.IsActive() ? &m_pTuning->m_loadingPolicies
                                               : &m_pTuning->m_inGamePolicies;
     }
-    pongnet::SetConnectionPolicies(GetConnections(), connection, policies->m_values);
+    GetConnections()->SetConnectionPolicies(connection, policies->m_values);
 }
 
 } // namespace pongnet
