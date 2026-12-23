@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -121,9 +122,7 @@ void hudLoadingScreen::LoadMovie(const char* name) {
 }
 
 void hudLoadingScreen::ResetPortraits() {
-    for (PortraitState& portrait : m_portraits) {
-        portrait = {};
-    }
+    memset(m_portraits, 0, sizeof(m_portraits));
 }
 
 void hudLoadingScreen::SetLoadingType(int type) {
