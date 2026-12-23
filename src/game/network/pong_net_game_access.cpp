@@ -181,24 +181,30 @@ static pongPlayer* PlayerOfSlot(int slot) {
     return reinterpret_cast<pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
 }
 
-/**
- * FindPlayer @ 0x823B58E8 | size: 0x88, with 0x8218A3E8 inlined for index 0
- *
- * Index 0 is the player whose field +0x1D8 is 0, index 1 the one where it is 1.
- * The debug message calls it the home player.
- */
-pongPlayer* FindPlayer(int networkIndex) {
-    if (networkIndex != 0 && networkIndex != 1) {
-        return nullptr;
-    }
-    for (int index = 0; index < 2; ++index) {
-        pongPlayer* player = PlayerOfSlot(index);
-        if (player->m_unk1D8 == networkIndex) {
+/** The two players have the numbers 0 and 1 in m_unk1D8; 0 is the home player. */
+static pongPlayer* FindPlayerWithNumber(int number) {
+    for (int slot = 0; slot < 2; ++slot) {
+        pongPlayer* const player = PlayerOfSlot(slot);
+        if (player->m_unk1D8 == number) {
             return player;
         }
     }
     nop_8240E6D0("No home player set");
     return nullptr;
+}
+
+/** GetHomePlayer @ 0x8218A3E8 | size: 0x50 — in the original a method of the player manager */
+static pongPlayer* GetHomePlayer() {
+    return FindPlayerWithNumber(0);
+}
+
+/** FindPlayer @ 0x823B58E8 | size: 0x88 */
+pongPlayer* FindPlayer(int networkIndex) {
+    switch (networkIndex) {
+        case 0:  return GetHomePlayer();
+        case 1:  return FindPlayerWithNumber(1);    // the debug text is the same
+        default: return nullptr;
+    }
 }
 
 pongPlayer* GetPlayer(int playerIndex) {
