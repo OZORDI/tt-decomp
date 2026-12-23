@@ -4,8 +4,10 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/fx_cloth.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "ai_player.hpp"
+#include "physics/ph_world.hpp"
 #include "pong_blender.hpp"
 
 #include "game/creature/pong_mover.hpp"
@@ -38,9 +40,6 @@ extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int, unsigned int);          // @ 0x8214B8D8
 
 // Not decompiled.
-extern void game_A560(void* part, void* instance, void* skeleton, int32_t slot, int which);  // @ 0x820FA560
-extern void game_AF28(void* part, int32_t slot, int which);     // @ 0x820FAF28  starts the thread of a simulated part
-extern void pg_B320_g(void* part);                              // @ 0x820FB320  stops it
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
 extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
 extern void game_F188(void* hair);                              // @ 0x820FF188
@@ -49,9 +48,6 @@ extern int32_t game_F550(void* vibrationManager, const char* name);  // @ 0x8220
 extern bool game_CFE0(void* replayMgr, int32_t slot);           // @ 0x821CCFE0
 extern void game_D460(void* replayMgr, int32_t slot, const void* matrix, const void* frame,
                       float time);                              // @ 0x821CD460
-extern void phSimulator_AddInstance(void* simulator, void* instance);           // @ 0x822C4800
-extern void phSimulator_RemoveInstance(void* simulator, uint32_t levelIndex);   // @ 0x822C48A8
-extern void phSimulator_RemoveUpdateObject(void* simulator, void* object);      // @ 0x822C1C00
 
 namespace {
 
@@ -80,9 +76,9 @@ fxBoneSpringAnim* Accessory(const pongPlayer* player, int32_t index) {
 }
 
 /** One of the two simulated parts of the creature's model, null when absent. */
-void* SimulatedPart(const pongPlayer* creature, int which) {
+fxCloth* SimulatedPart(const pongPlayer* creature, int which) {
     const void* drawable = ReadGuestPtr<void>(ReadGuestPtr<void>(creature, 0xA0), 0x14);
-    return ReadGuestPtr<void>(drawable, which == 0 ? 0xD8 : 0xDC);
+    return ReadGuestPtr<fxCloth>(drawable, which == 0 ? 0xD8 : 0xDC);
 }
 
 /** Level index of a physics instance's archetype object, 0xFFFF without one. */
@@ -217,8 +213,9 @@ void pongPlayer_StartCloth(pongPlayer* player) {
     pongPlayer* const creature = player->m_pOpponent;
     const int32_t slot = player->m_inputSlotIdx;
     for (int which = 0; which < 2; ++which) {
-        if (void* part = SimulatedPart(creature, which))
-            game_A560(part, creature->m_pPhysicsBody, ReadGuestPtr<void>(creature, 0xAC), slot, which);
+        if (fxCloth* part = SimulatedPart(creature, which))
+            part->Start(static_cast<ClothInstance*>(creature->m_pPhysicsBody),
+                        ReadGuestPtr<AnimSkeleton>(creature, 0xAC), slot, which != 0);
     }
 }
 
@@ -254,8 +251,8 @@ void pongPlayer_Activate(pongPlayer* player) {
     pongPlayer_AddToLevel(player);
     if (const pongPlayer* creature = player->m_pOpponent) {
         for (int which = 0; which < 2; ++which) {
-            if (void* part = SimulatedPart(creature, which))
-                game_AF28(part, creature->m_swingInputSlot, which);
+            if (fxCloth* part = SimulatedPart(creature, which))
+                part->StartThread(creature->m_swingInputSlot, which != 0);
         }
     }
 
@@ -294,8 +291,8 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     if (const pongPlayer* owner = player->m_pOpponent) {
         nop_8240E6D0("pongPlayer::Deactivate() - StopClothThreads()");
         for (int which = 0; which < 2; ++which) {
-            if (void* part = SimulatedPart(owner, which))
-                pg_B320_g(part);
+            if (fxCloth* part = SimulatedPart(owner, which))
+                part->StopThread();
         }
     }
     nop_8240E6D0("pongPlayer::Deactivate() - RemoveCreatureFromLevel()");
@@ -313,12 +310,13 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
         UpdateList* const updates = static_cast<UpdateList*>(g_phSimulatorPtr);
         GuestPtr<uint32_t>(updates->m_pObjects)[updates->m_count] = boobs->m_pSpring;
         ++updates->m_count;
-        phSimulator_AddInstance(updates, GuestPtr<void>(boobs->m_pCollider));
+        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->AddCollider(GuestPtr<rage::phCollider>(boobs->m_pCollider));
     }
 }
 
 /** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 (was game_E920) */
 void pongPlayer_RemoveFromLevel(pongPlayer* player) {
+    rage::phSimulator* const simulator = static_cast<rage::phSimulator*>(g_phSimulatorPtr);
     pongPlayer* const creature = player->m_pOpponent;
     if (FieldAt<uint32_t>(ReadGuestPtr<void>(creature, 0xA0), 0x18) != 0)
         CallVirtual(creature->m_pPhysicsBody, 42);
@@ -338,13 +336,13 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
                 }
             }
             const void* const collider = GuestPtr<void>(accessory->Spring(j)->m_pCollider);
-            phSimulator_RemoveInstance(updates, LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
+            simulator->RemoveInstance(LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
         }
     }
     if (const fxBoobs* const boobs = player->m_pBoobs) {
-        phSimulator_RemoveUpdateObject(g_phSimulatorPtr, GuestPtr<void>(boobs->m_pSpring));
+        simulator->RemoveEntry(GuestPtr<void>(boobs->m_pSpring));
         const void* const collider = GuestPtr<void>(boobs->m_pCollider);
-        phSimulator_RemoveInstance(g_phSimulatorPtr, LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
+        simulator->RemoveInstance(LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
     }
 }
 

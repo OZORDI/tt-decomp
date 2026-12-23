@@ -9,10 +9,12 @@
 #include "game/match/pong_context.hpp"
 #include "game/misc/cm_factory_support.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "graphics/fx_ball_trail_shader.hpp"
 #include "graphics/fx_effects.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_field_access.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/audio/aud_control.hpp"
 
 #include <algorithm>
@@ -30,8 +32,6 @@ extern void*    g_phShadowState;               // @ 0x826063C8
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
-extern float    lbl_82606740[];                // @ 0x82606740  origin
-extern uint8_t  g_unk82630710[];               // @ 0x82630710  argument for the trails
 extern int32_t  lbl_825C9A2C;                  // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern uint8_t  lbl_825D2C78[];                // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t  lbl_825D2CB8[];                // @ 0x825D2CB8  type descriptor of rage::phInst
@@ -48,12 +48,12 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern void gmBallNode_DestructBase(void* node);  // @ 0x823D90A0  destructor of the base class
 extern void sgRMDrawable_RegisterFields(void* self);                                  // @ 0x823D8F18
 extern void lvlTableTop_vfn_23(void* node);        // @ 0x823D9160  slot 23 of the base class
-extern "C" void atFactory_GetFactory(void* pathStack, const char* folder);           // @ 0x822E2E60  pushes a folder
+extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
+struct fiAssetManager;
+extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
 extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
                           int isReference);                                           // @ 0x82430978  __RTDynamicCast
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
-extern void* pg_C2A0_g(void* levelDataManager, int level);                           // @ 0x821DC2A0  data of the level
-extern void game_4B60(void* simulator, uint32_t levelIndex);                         // @ 0x822C4B60  deactivates an instance
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern pongBallInstance* cmOperatorCtor_F870_w(void* memory);                        // @ 0x8227F870  constructor
@@ -210,8 +210,8 @@ BallSplash* BallSplash::Reset() {
 void BallSplash::Update() {
     if (ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0) == nullptr)
         return;
-    alignas(16) vec3 velocity = *reinterpret_cast<const vec3*>(lbl_82606740);
-    alignas(16) vec3 spin     = *reinterpret_cast<const vec3*>(lbl_82606740);
+    alignas(16) vec3 velocity = {};
+    alignas(16) vec3 spin     = {};
     if (!ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->GetNextVelocity(&velocity, &spin))
         return;
 
@@ -364,7 +364,7 @@ void gmBallNode::RegisterFields() {
  * publishes the pace of the game in the match settings.
  */
 void gmBallNode::Load() {
-    atFactory_GetFactory(g_assetManager, "$/props");
+    fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "$/props");
     m_matrix[3].x = 0.0f;
     m_matrix[3].y = 4.0f;  // @ 0x825C90BC
     m_matrix[3].z = 0.0f;
@@ -394,7 +394,7 @@ void gmBallNode::Load() {
     for (uint32_t& trail : m_pTrails) {
         void* memory = cmOperatorCtor_Allocate(kTrailSize);
         trail = AddressOf(memory != nullptr ? fxBallTrail_Construct(memory) : nullptr);
-        CallVirtual(GuestPtr<void>(trail), 3, 0, 0, g_unk82630710);
+        CallVirtual(GuestPtr<void>(trail), 3, 0, 0, &g_ballTrailShader);
     }
 
     auto* shadow = static_cast<Renderable*>(cmOperatorCtor_Allocate(sizeof(Renderable)));
@@ -489,7 +489,7 @@ void gmBallNode::Reset() {
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
     if (LevelState(Level(), instance->m_levelIndex) == PH_STATE_ACTIVE)
-        game_4B60(g_phSimulatorPtr, instance->m_levelIndex);
+        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(instance->m_levelIndex);
     FieldAt<uint32_t>(GuestPtr<void>(instance->m_pArchetype), 0x14) = 0;
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != 0)
@@ -502,7 +502,7 @@ void gmBallNode::Reset() {
     m_fadeDuration = 0.0f;
     m_fadeTime     = -1.0f;  // @ 0x825C5938
 
-    void* const level = pg_C2A0_g(g_pLevelDataManager, FieldAt<int32_t>(g_pGameData, 0x28));
+    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, FieldAt<int32_t>(g_pGameData, 0x28));
     grcEffect::SetGlobalVar(m_ballColorVar, FieldAt<FXLConstant>(level, 0x1710));
 
     const bool isBigBall = io_23E0() && lbl_825C5EC8[0x30];
@@ -755,7 +755,7 @@ void gmBallNode::SetTrails(int32_t color) {
     for (const uint32_t& trail : m_pTrails) {
         if (trail == 0)
             continue;
-        CallVirtual(GuestPtr<void>(trail), 3, look, color, g_unk82630710);
+        CallVirtual(GuestPtr<void>(trail), 3, look, color, &g_ballTrailShader);
         CallVirtual(GuestPtr<void>(trail), 2);
     }
 }

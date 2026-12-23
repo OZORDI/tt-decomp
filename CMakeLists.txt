@@ -262,6 +262,7 @@ set(SOURCES
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_shot_data.cpp
     src/game/data/gd_clip_data.cpp
+    src/game/message_names.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
     src/game/data/gd_stats_counting.cpp

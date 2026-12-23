@@ -76,9 +76,10 @@ public:
     /** Moves all points to where the skeleton alone would put them. @ 0x820FAB78 */
     void Reset(const AnimSkeleton* skeleton);
 
-private:
     void StartThread(int player, bool isSecond);  // @ 0x820FAF28
     void StopThread();                            // @ 0x820FB320
+
+private:
     static void RunThread(void* cloth);           // @ 0x820FAE38
     static void MoveFixedPoints(fxCloth* cloth);  // @ 0x820FB028
     void PushOutward(const atArray<int32_t>& points);  // @ 0x820FA628

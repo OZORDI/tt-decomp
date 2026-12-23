@@ -8,6 +8,8 @@
 
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
+#include "game/network/pong_remote_player.hpp"
+#include "game/random_order.hpp"
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
@@ -27,6 +29,7 @@
 using namespace pongGuest;
 
 struct pongCreature;
+struct pongPhysCollider;
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
@@ -45,15 +48,13 @@ extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
+extern pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
+extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider);     // @ 0x8218EAA8
+extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
+
 // Not decompiled.
-extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
-extern void* pongPlayer_25C8_g(pongPlayer* player);                // @ 0x821925C8
-extern bool game_4CB0(pongPlayer* player, float* outTime);         // @ 0x82194CB0  match time of the hit
 extern void phBoundCapsule_F260_g(void* hair);                     // @ 0x820FF260
-extern void LocomotionStateAnim_BBA8_g(void* dof, float unused, void* skeleton);  // @ 0x8224BBA8
-extern void* pg_C2A0_g(void* levelDataManager, int32_t level);     // @ 0x821DC2A0
 extern void game_BC38(void* levelData, bool isFarSide);            // @ 0x821DBC38
-extern int32_t pg_2C08_g(const void* audio);                       // @ 0x821B2C08
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE000
 
 namespace {
@@ -129,8 +130,9 @@ void pongPlayer_Update1(pongPlayer* player) {
     CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 7);
 }
 
-// pongPlayerShaderParams::UpdateParams, written out in 0x8218D200. The name is from its debug string.
+// The name is from its debug string.
 __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams() {
+    // Written out in pongPlayer_Update2 (0x8218D200) in the original.
     if (!m_isEnabled)
         return;
     m_unk2C = 0.0f;
@@ -164,7 +166,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     float hitTime = 0.0f;
     const int32_t mode = player->m_playMode;
     const bool isAfterHit = mode == 1
-                         && !(player->IsLocomotionReady() && game_4CB0(player, &hitTime)
+                         && !(player->IsLocomotionReady() && pongPlayer_GetSwingHitTime(player, &hitTime)
                               && hitTime >= FieldAt<float>(g_pongMatchTiming, 0x30));
     const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !player->m_pOpponent->IsActionComplete();
     const bool isFlagSet = isAfterHit || isBeforeServe;
@@ -265,7 +267,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (FieldAt<uint8_t>(g_pGameData, 0x14D) && g_unk825C9A2C == 0) {
-            const int32_t voice = pg_2C08_g(ReadGuestPtr<void>(g_pAudioManager, 0x90));
+            const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }
         player->m_unk18BA = 1;
@@ -336,7 +338,7 @@ void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive) {
 void pongPlayer_UpdateAttachments(pongPlayer* player) {
     player->UpdateOpponentBoundTransform();
     if (player->m_pOpponent->IsActionComplete() && BallSampleCount() == 0)
-        pongPlayer_EAA8_g(player, pongPlayer_25C8_g(player));
+        pongPlayer_PlaceBallInHand(player, pongPlayer_GetBallCollider(player));
 
     // Head, neck, ankles and toes, from +0x40 on.
     phMat44* matrix = &FieldAt<phMat44>(player, 0x40);
@@ -367,7 +369,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         void* const skeleton = ReadGuestPtr<void>(player->m_pOpponent, 0xAC);
         const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_pOpponent->m_pPlayerState->m_unk020);
         for (int i = 0; i < frame->m_dofs.m_count; ++i)
-            LocomotionStateAnim_BBA8_g(frame->m_dofs[i], 0.0f, skeleton);
+            AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }
 
     void* const trail = player->m_pCreatureSlots[0];
@@ -483,7 +485,7 @@ void pongPlayer_E038(pongPlayer* player) {
     const bool isFarSide = pongPlayer_IsOnFarSide(player);
     const int32_t level = FieldAt<uint8_t>(g_pShell, 0x240) ? FieldAt<int32_t>(g_pLevelDataManager, 0x20)
                                                             : FieldAt<int32_t>(g_pLevelMgr, 0x14);
-    game_BC38(pg_C2A0_g(g_pLevelDataManager, level < 0 ? 0 : level), isFarSide);
+    game_BC38(xmlNodeStruct_GetChild(g_pLevelDataManager, level < 0 ? 0 : level), isFarSide);
 }
 
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */

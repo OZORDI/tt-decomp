@@ -4,6 +4,8 @@
  */
 
 #include "ai_player.hpp"
+#include "anim/clip_player.hpp"
+#include "game/network/pong_remote_player.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
 #include "graphics/fx_reticle.hpp"
@@ -32,13 +34,10 @@ extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t rep
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
 extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // @ 0x820CC490
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
-extern void  game_CDB8(void* remotePlayer, int isActive);                    // @ 0x8239CDB8
-extern void  game_D3B8(void* remotePlayer);                                  // @ 0x8239D3B8
 extern void  pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                  bool immediate, bool skipInstance);         // @ 0x820C7CE8
 extern void  pongCreature_ReplayStarting_5780(void* creature, int isReady);  // @ 0x820C5780
 extern void  pongCreature_StartEmote(void* creature, int isWinner);          // @ 0x820C7530
-extern void* game_BAA0(void* clipStack);                                     // @ 0x820DBAA0  AnimClip with the most weight
 
 namespace {
 
@@ -91,7 +90,7 @@ void HandleNewPoint(pongPlayer* player, int32_t server) {
         player->InitMovementAndContact();
     if (IsRemote(player)) {
         FieldAt<uint8_t>(player->m_pMessageHandler, 0x16B) = 1;
-        game_D3B8(player->m_pMessageHandler);
+        static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->RemoveMarker();
     }
     PlaceAtInstance(player);
 }
@@ -251,7 +250,7 @@ void HandleServeClip(pongPlayer* player) {
 
     if (blender->m_unk084) {
         const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
-        const void* const clip = game_BAA0(GuestPtr<void>(stacks[FieldAt<int32_t>(serve, 0x28)]));
+        const AnimClip* const clip = GuestPtr<ClipStack>(stacks[FieldAt<int32_t>(serve, 0x28)])->GetHeaviestClip();
         GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartServe(ReadGuestPtr<char>(clip, 0x20));
     }
 }
@@ -341,7 +340,7 @@ void HandlePlayerLeft(pongPlayer* player, const pongMessage* message) {
     if (IsAbout(message, player)) {
         MatchSlots()->m_controlMode[player->m_inputSlotIdx] = 1;
         player->m_unk1D4 = 0;
-        game_CDB8(player->m_pMessageHandler, 0);
+        static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(false);
     }
     SetVisible(player, false);
 }
@@ -399,7 +398,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x83A:
         pongPlayer_Reset(player, false);
-        game_CDB8(player->m_pMessageHandler, 1);
+        static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(true);
         break;
 
     // Replays.

@@ -8,6 +8,7 @@
  */
 
 #include "game/match/render_thread.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "pong_misc.hpp"
 
 #include <cstring>
@@ -21,7 +22,6 @@ extern "C" {
 // sysThread_WaitTimeout and sysIpcReleaseSema: see render_thread.hpp
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                         // @ 0x8242B850
 void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
-void ExitThread(int32_t exitCode);                                        // @ 0x82566EB0 - ends this thread
 void* OpenThread(uint32_t access, int32_t inherit, int32_t threadId);         // @ 0x8242B760 - opens a thread
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                   // @ 0x82566C40 (was pg_6C40_g) - sets an event
 void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                               // @ 0x82566ED8 (was pg_6ED8_g) - clears an event
@@ -84,14 +84,6 @@ void StartFromSyncState(void* ctx, uint32_t param, float time, const char* name)
 // ─────────────────────────────────────────────────────────────────────────────
 // Worker threads
 // ─────────────────────────────────────────────────────────────────────────────
-
-extern "C" void pg_1448_g(void* self) __asm__("_pg_1448_g");          // @ 0x823D1448
-
-/** pg_1320_g @ 0x823D1320 | size: 0x18 — entry point of the network loading thread. */
-void pg_1320_g(void* netLoadingThread) {
-    pg_1448_g(netLoadingThread);
-    ExitThread(0);
-}
 
 namespace {
 
@@ -186,7 +178,6 @@ void pg_6708_g(void* resetContext) {
     }
 }
 
-extern "C" void game_7868(void* object, int32_t enable) __asm__("_game_7868");    // @ 0x82227868
 extern "C" void* g_binkVideoPlayer;                                   // @ 0x825EB988 - in fact the graphics device
 extern void* g_pDrawBucketManager;
 extern void* lbl_82606600;                                            // event handle
@@ -206,7 +197,7 @@ void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
         return;
     }
 
-    game_7868(g_pDrawBucketManager, 1);
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->Clear(true);
     sysIpcResetEvent(lbl_82606600);
     grcDevice_ReleaseThreadOwnership(g_binkVideoPlayer);
 
