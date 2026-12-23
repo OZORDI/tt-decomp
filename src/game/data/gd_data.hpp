@@ -268,16 +268,6 @@ struct gdTimeline {
     virtual ~gdTimeline();                  // [0] @ 0x82216c28
 };
 
-// ── gdTourneySaveData  [2 vtables — template/MI] ──────────────────────────
-struct gdTourneySaveData {
-    void**      vtable;           // +0x00
-};
-
-// ── gdTourneySaveValues  [vtable @ 0x82041754] ──────────────────────────
-struct gdTourneySaveValues {
-    void**      vtable;           // +0x00
-};
-
 ////////////////////////////////////////////////////////////////////////////////
 // RAGE Serialization System
 ////////////////////////////////////////////////////////////////////////////////

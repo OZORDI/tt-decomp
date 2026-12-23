@@ -238,6 +238,7 @@ set(SOURCES
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
     src/game/data/gd_options_data.cpp
+    src/game/data/gd_save_values.cpp
     src/game/data/gd_ladder.cpp
     src/game/data/gd_vibration_data.cpp
     src/game/data/gd_ai_data.cpp

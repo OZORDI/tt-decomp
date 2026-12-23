@@ -453,51 +453,6 @@ private:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItem — single element in the spectator-mode overlay
-//   Vtable: 0x8205FCB8
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItem {
-public:
-    virtual void ScalarDtor();     // [1] @ 0x82311448
-    virtual void vfn_2();          // [2] @ 0x82311460  size 0x94  — Update (148 bytes)
-    virtual void vfn_3();          // [3] @ 0x823114F8  size 0x114 — Draw / Render (276 bytes)
-    virtual void vfn_4();          // [4] @ 0x82311610  size 0x94  — Resize / Layout (148 bytes)
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItemPage — a page (group) of SpectatorHudItem elements
-//   Vtable: 0x8205FCF8
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItemPage {
-    // No virtual overrides identified beyond the base destructor.
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItemPageMgr — manages all SpectatorHudItemPage instances
-//   Vtable: 0x8205FCAC
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItemPageMgr {
-public:
-    virtual ~SpectatorHudItemPageMgr();  // [0] @ 0x82311DB0
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItemWithText — SpectatorHudItem variant that owns a text label
-//   Vtable: 0x8205FCD8
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItemWithText : public SpectatorHudItem {
-public:
-    virtual void ScalarDtor();     // [1] @ 0x823117E8
-    virtual void vfn_2();          // [2] @ 0x82311800  size 0x94 — SetVisible/flag toggle: writes (bool)flag to +24.[+85] (148 bytes)
-    virtual void vfn_3();          // [3] @ 0x82311898  size 0x9C — Draw / text render (156 bytes)
-    virtual void vfn_4();          // [4] @ 0x82311938  size 0x4C — page-refresh: rebuilds loading thread + tip walker (76 bytes)
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
 // uiList — generic UI list control (standalone, does not inherit hudFlashBase)
 //   Vtable: 0x82041614
 // ─────────────────────────────────────────────────────────────────────────────
