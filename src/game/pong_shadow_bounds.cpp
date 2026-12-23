@@ -37,8 +37,16 @@ static constexpr float kMaxNearClip = 0.1f;
 
 /** The smallest box around the points that were added. */
 struct PointRange {
-    cmVec4 m_min = {FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX};
-    cmVec4 m_max = {-FLT_MAX, -FLT_MAX, -FLT_MAX, -FLT_MAX};
+    cmVec4 m_min;
+    cmVec4 m_max;
+
+    /** Empty. The w of both corners is not set. */
+    PointRange() {
+        m_min.x = m_min.y = m_min.z = FLT_MAX;
+        m_max.x = m_max.y = m_max.z = -FLT_MAX;
+    }
+    /** Empty, with `limit` in all four parts. */
+    explicit PointRange(float limit) : m_min{limit, limit, limit, limit}, m_max{-limit, -limit, -limit, -limit} {}
 
     /** The w of the range stays as it is. */
     void Add(const cmVec4& point) {
@@ -328,7 +336,7 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
     cmVec4 corners[kCornerCount];
     pongGetBoxCorners(corners, target.m_center, target.m_size);
     cmVec4 direction = {};
-    PointRange range;
+    PointRange range(FLT_MAX);
     for (const cmVec4& corner : corners) {
         direction = direction + Normalize(corner - caster.m_camera.m_aRows[3]);
         range.Add(corner);
@@ -375,7 +383,7 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
         ClipBounds(bounds, caster.m_camera, kMaxNearClip, 1000.0f, caster.m_fieldOfView, caster.m_aspectRatio, nullptr);
     }
     pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
-    PointRange depth;
+    PointRange depth(FLT_MAX);
     for (const cmVec4& corner : corners) {
         depth.Add(TransformPoint(corner, view));
     }
@@ -439,7 +447,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
     }
     const cmVec4* const pDirection = isSelfShadow ? &lightDirection : nullptr;
 
-    PointRange range;
+    PointRange range(FLT_MAX);
     bool isEmpty = true;
     if (void* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
