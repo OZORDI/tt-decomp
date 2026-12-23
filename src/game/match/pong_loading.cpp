@@ -98,6 +98,12 @@ bool pongLoadingContext::OnActivate() {
     return true;
 }
 
+/** pongLoadingContext::OnDeactivate @ 0x82309E00. The same function as pongDialogContext's. */
+bool pongLoadingContext::OnDeactivate() {
+    m_pHud = nullptr;
+    return true;
+}
+
 /** pongLoadingContext::LoadMovie @ 0x823078E0 | size: 0xA0 */
 void pongLoadingContext::LoadMovie(const char* name) {
     rage_debugLog("Loading loading screen...");
