@@ -98,10 +98,15 @@ EMPTY = [
 ]
 EMPTY += ["tune/level/%s_light_shafts.xml" % name for name in LEVELS]
 
+# Flash movies, see src/platform/resource_files.cpp
+MOVIES = ["boot", "legals", "leaderboard", "list", "TrainingMode", "pongUI_001", "controller", "unlockable",
+          "Pong_HUD_001", "charviewer", "shell", "credits", "TrainingHUD", "Pong_Popups_001", "pongPause_001"]
+
 
 def get_files():
     files = dict(TEXTS)
     files.update((name, "<root>\n</root>\n") for name in EMPTY)
+    files.update(("resource/flash/%s.xeck" % name, "TT-HOST-PLACEHOLDER-MOVIE\n") for name in MOVIES)
     for name, text in EFFECTS.items():
         lines = ["TT-HOST-PLACEHOLDER-EFFECT"]
         lines += ["shared " + line for line in SHARED if line]

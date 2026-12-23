@@ -13,6 +13,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "platform/host_heap.h"
+#include "platform/resource_files.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
 extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);     // @ 0x820C01B8
@@ -180,6 +181,17 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
     }
     pgResourceHeader header;
     ReadHeader(stream, &header);
+#if !defined(__powerpc__)
+    if (hostResource_IsStandIn(header)) {
+        fiStreamBuf_Close(stream);
+        return hostResource_CreateEmptyMovie(base, size);
+    }
+    if (header.m_magic == kResourceMagic) {
+        hostResource_Refuse();
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+#endif
     if (header.m_magic != kResourceMagic) {
         rage_DebugLog("LoadBuild(%s): Old format", name);
         fiStreamBuf_Close(stream);

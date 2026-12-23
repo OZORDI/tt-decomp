@@ -51,6 +51,7 @@ set(SOURCES
     src/platform/xgraphics.cpp
     src/platform/fxl.cpp
     src/platform/movies.cpp
+    src/platform/resource_files.cpp
     src/platform/audio.cpp
     src/platform/system.c
 
