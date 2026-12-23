@@ -191,17 +191,7 @@ struct fxBoobs {
     virtual ~fxBoobs();                  // [0] @ 0x823825a8
 };
 
-// ── fxCloth  [vtable @ 0x8202FF28] ──────────────────────────
-// Confirmed methods: CreateClothSim
-struct fxCloth {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxCloth();                  // [0] @ 0x820f9d70
-
-    // ── non-virtual methods (from debug strings) ──
-    void CreateClothSim();
-};
+// fxCloth is in game/creature/fx_cloth.hpp.
 
 // ── fxCrowdAnim  [vtable @ 0x8206AFBC] ──────────────────────────
 struct fxCrowdAnim {

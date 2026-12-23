@@ -16,6 +16,7 @@ namespace rage {
 extern bool g_bTextureEndianDirty;           // @ 0x82606562
 }
 extern uint32_t g_grmMemExportFrame;         // @ 0x8260634C
+extern uint32_t g_grmWriteFrame;             // @ 0x82606348
 
 // Of all models. Nothing in the game reads them.
 int32_t g_grmPrimitiveTotal = 0;      // @ 0x825EAB6C
@@ -355,6 +356,17 @@ void grmGeometry::CreateFrames() {
         copy.Unlock();
         m_pBuffers->m_pIndices[0]->Unlock();
         m_pBuffers->m_pIndices[i]->Unlock();
+    }
+}
+
+/** grmGeometry::SkinOnCpu @ 0x820EC7D8 | size: 0xA8 */
+void grmGeometry::SkinOnCpu(const float (*pMatrices)[16], int matrixCount) {
+    if (m_bMemExport) {
+        grcVertexBuffer* const pTarget = m_pBuffers->m_pVertices[m_bUsesFrames ? g_grmWriteFrame : 0];
+        m_pBuffers->m_pSource->Skin(pMatrices, matrixCount, m_pBuffers->m_pBones, 0, m_pBuffers->m_vertexCount,
+                                    pTarget);
+        m_pBuffers->m_pSource->Unlock();
+        pTarget->Unlock();
     }
 }
 

@@ -299,6 +299,7 @@ set(SOURCES
     src/game/creature/frag_type.cpp
     src/game/creature/creature_resource.cpp
     src/game/creature/pong_drawable_resource.cpp
+    src/game/creature/fx_cloth.cpp
     src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_movement.cpp
@@ -544,6 +545,7 @@ set(SOURCES
     src/graphics/grc_draw.cpp
     src/graphics/grc_vertex_format.cpp
     src/graphics/grc_vertex_buffer.cpp
+    src/graphics/grc_vertex_skinning.cpp
     src/graphics/grc_effect.cpp
     src/graphics/grc_font.cpp
     src/graphics/grc_image.cpp

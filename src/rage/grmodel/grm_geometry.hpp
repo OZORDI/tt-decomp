@@ -111,6 +111,8 @@ struct grmGeometry {
     void Build(const mshMaterial& material, int boneCount, int index, int unused, bool isMemExport,
                const grcFvf* pExportFormat);
     void Draw() const;    // @ 0x820EE910
+    /** Does without a shader what grmGeometryBuffers::Export does with one. @ 0x820EC7D8 */
+    void SkinOnCpu(const float (*pMatrices)[16], int matrixCount);
 
     /** The channels that a mesh has, in the usual formats. @ 0x820ED838 */
     static void GetFormat(const mshMaterial& material, int boneCount, grcFvf& format);

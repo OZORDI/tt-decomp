@@ -17,6 +17,7 @@ struct pongCreatureInst;
 struct pongMover;
 struct pongHairData;
 struct grcTextureDictionary;
+class fxCloth;
 class grmModel;
 class grmShaderGroup;
 struct pcrAnimObserver;
@@ -49,42 +50,6 @@ struct CreatureClipNode {
 };
 
 typedef atArray<grmModel*> CreatureLod;
-
-/** What an attachment follows. */
-struct AttachmentSource {
-    uint8_t m_pad00[0x10];  // +0x00
-    float   m_matrix[16];   // +0x10
-};
-
-/** The points a simulated part consists of. */
-struct AttachmentParticles {
-    uint8_t  m_pad00[0x10];              // +0x00
-    float  (*m_positions)[4];            // +0x10
-    uint16_t m_count;                    // +0x14
-    float  (*m_previousPositions)[4];    // +0x18
-};
-
-struct AttachmentState {
-    AttachmentSource*   m_source;           // +0x00
-    uint8_t             m_pad04[8];         // +0x04
-    AttachmentParticles m_particles;        // +0x0C
-    uint8_t             m_pad28[0x88];      // +0x28
-    float             m_rootMatrix[4][4];  // +0xB0
-    float             m_unkF0[4];         // +0xF0  receives the position from m_rootMatrix
-};
-
-/** A simulated part of the model, such as hair or cloth; which one is not confirmed. */
-struct CreatureAttachment {
-    uint8_t          m_pad00[0x24];  // +0x00
-    AttachmentState* m_state;        // +0x24
-    uint8_t          m_pad28[0x2C];  // +0x28
-    void*            m_startEvent;   // +0x54  set to wake the thread that simulates it
-    uint8_t          m_pad58[4];     // +0x58
-    float            m_timeStep;     // +0x5C
-    uint8_t          m_isRunning;    // +0x60
-    uint8_t          m_pad61[0x1B];  // +0x61
-    AnimSkeleton*    m_skeleton;     // +0x7C
-};
 
 /** An animation with a name of its own, in CreatureDrawable::m_clips. */
 struct DrawableClip {
@@ -142,8 +107,8 @@ struct CreatureDrawable {
     uint16_t            m_unkD0;         // +0xD0  number of elements of m_unkCC
     uint16_t            m_unkD2;         // +0xD2
     void*               m_unkD4;         // +0xD4
-    CreatureAttachment* m_attachmentA;   // +0xD8
-    CreatureAttachment* m_attachmentB;   // +0xDC
+    fxCloth*            m_clothA;        // +0xD8
+    fxCloth*            m_clothB;        // +0xDC
     int32_t             m_hairModel;     // +0xE0  index in the first level of detail
     void*               m_unkE4;         // +0xE4
     int32_t             m_hairVertexCount;  // +0xE8

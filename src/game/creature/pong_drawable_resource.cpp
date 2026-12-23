@@ -4,6 +4,7 @@
  */
 
 #include "creature_internal.hpp"
+#include "fx_cloth.hpp"
 #include "game/random_order.hpp"
 #include "pong_creature.hpp"
 #include "rage/data/resource_map.hpp"
@@ -14,8 +15,6 @@ using rage::Relocate;
 extern void rmcDrawable_Restore(void* drawable, const rage::ResourceMap& map);
 /** Restores the packets of a rage::grmEdgeModel. @ 0x82378118 */
 extern void grmEdgeModel_RestorePackets(const rage::ResourceMap& map, void*& packets, int count);
-/** TODO: not decompiled. The resource constructor of a cloth. @ 0x820F9DC0 */
-extern void fxCloth_Restore(CreatureAttachment* cloth, const rage::ResourceMap& map);
 
 namespace {
 
@@ -62,13 +61,6 @@ void RestoreList(const rage::ResourceMap& map, DrawableList*& list) {
     }
 }
 
-void RestoreCloth(CreatureAttachment*& cloth, const rage::ResourceMap& map) {
-    Relocate(cloth, map);
-    if (cloth != nullptr) {
-        fxCloth_Restore(cloth, map);
-    }
-}
-
 }  // namespace
 
 /** pongDrawable(map) @ 0x82224AD8 | size: 0x36C (was crAnimDofFloat_4AD8) */
@@ -95,8 +87,8 @@ void pongDrawable_Restore(void* object, const rage::ResourceMap& map) {
         Relocate(drawable->m_unkCC[i], map);
     }
     Relocate(drawable->m_unkD4, map);
-    RestoreCloth(drawable->m_attachmentA, map);
-    RestoreCloth(drawable->m_attachmentB, map);
+    rage::RelocateObject(drawable->m_clothA, map);
+    rage::RelocateObject(drawable->m_clothB, map);
     Relocate(drawable->m_unkE4, map);
 
     for (DrawableList*& list : drawable->m_lists) {

@@ -394,6 +394,9 @@ uint8_t g_unk8260642F = 0;        // @ 0x8260642F
 int32_t g_unk82606580 = 0;        // @ 0x82606580
 int32_t g_unk8271A834 = 0;        // @ 0x8271A834
 uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
+TT_SAME_OBJECT(g_renderClearRingSaved, g_grmMemExportFrame);
+uint32_t g_grmWriteFrame = 0u;  // @ 0x82606348  the frame whose vertices the CPU writes; the next g_grmMemExportFrame
+TT_SAME_OBJECT(g_renderClearRingIdx, g_grmWriteFrame);
 uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
 
 // ============================================================================

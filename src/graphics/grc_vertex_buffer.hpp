@@ -109,6 +109,13 @@ struct grcVertexBuffer {
     grcVector2 GetTexCoord(int index, int channel);    // @ 0x82155CA0
     grcVector4 GetBlendWeights(int index);             // @ 0x82155ED8
 
+    /**
+     * Transforms the first `count` vertices by the matrices of their bones and stores them in pTarget, or in this
+     * buffer if that is null. pBones has the matrix for each bone index of a vertex. @ 0x82155510
+     */
+    void Skin(const float (*pMatrices)[16], int matrixCount, const uint16_t* pBones, int unused, int count,
+              grcVertexBuffer* pTarget);
+
     uint8_t* GetChannel(int index, int channel) { return m_pLocked + m_stride * index + m_offsets[channel]; }
 
 private:
