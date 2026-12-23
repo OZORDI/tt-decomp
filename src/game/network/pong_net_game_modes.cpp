@@ -15,12 +15,6 @@
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_tuning.hpp"
 
-namespace rage {
-struct snNotifier;
-void SinglesNetworkClient_RegisterNotify(void* connectionManager, snNotifier* node);   // @ 0x823DA940
-}
-void snNotifyHandler_Unregister(void* notifyList, void* handler);   // @ 0x823B3D80
-
 namespace pongnet {
 
 namespace {
@@ -80,7 +74,6 @@ bool PongNetGameModeManager::SendGamerUpdate(PongNetGameModeManager* manager, co
 
 /** PongNetGameModeManager::Reset @ 0x8239DF80 | size: 0x84 */
 void PongNetGameModeManager::Reset() {
-    constexpr int kMessageHandlers = 0x2E0;   // in the session manager
     if (m_isActive) {
         m_state = NetworkClient::kNone;
         m_isActive = false;
@@ -91,8 +84,7 @@ void PongNetGameModeManager::Reset() {
         m_pCoordinator = nullptr;
     }
     if (m_unk20) {
-        snNotifyHandler_Unregister(&Field<uint8_t>(GetSessionManager(), kMessageHandlers), &m_messageHandler);
-        m_messageHandler.m_pManager = nullptr;
+        GetConnections()->RemoveHandler(&m_messageHandler);
         m_unk20 = false;
     }
 }
@@ -111,8 +103,7 @@ void PongNetGameModeManager::Start(GameMode mode, int state) {
     m_pCoordinator = m_pModes[mode];
     SetState(state);
     if (!m_unk20) {
-        rage::SinglesNetworkClient_RegisterNotify(GetConnections(),
-                                                  reinterpret_cast<rage::snNotifier*>(&m_messageHandler));
+        GetConnections()->AddHandler(&m_messageHandler);
         m_unk20 = true;
     }
 }
@@ -137,8 +128,8 @@ void PongNetGameModeManager::Stop() {
 }
 
 /** PongNetGameModeManager::OnMessage @ 0x8239E260 | size: 0x28 */
-int PongNetGameModeManager::OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) {
-    return m_pCoordinator != nullptr ? m_pCoordinator->OnMessage(unk, connection, buffer) : kNotHandled;
+int PongNetGameModeManager::OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) {
+    return m_pCoordinator != nullptr ? m_pCoordinator->OnMessage(from, connection, buffer) : kNotHandled;
 }
 
 /** PongNetGameModeManager::OnEvent @ 0x8239E2A0 | size: 0x28 */

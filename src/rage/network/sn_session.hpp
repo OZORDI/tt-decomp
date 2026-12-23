@@ -64,6 +64,8 @@ public:
     bool Start();                                                     // @ 0x823E6C08
     bool End();                                                       // @ 0x823E6CB8
     bool Destroy();                                                   // @ 0x823E6D68
+    /** Flags of the host's session, rlSession::kChangeableFlags. Inlined in the original. */
+    bool ChangePresence(uint32_t flags);
     /** `data` can be null. @ 0x823E6E18 */
     bool Join(snGamer* gamer, int32_t slotType, bool unk, const netBitBuffer* data);
     bool Leave(snGamer* gamer);                                       // @ 0x823E6F48

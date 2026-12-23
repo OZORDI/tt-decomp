@@ -68,8 +68,7 @@ uint8_t NetworkIndex(int playerIndex) {
 /** SinglesNetworkClient::SinglesNetworkClient @ 0x82391D80 | size: 0x218 */
 SinglesNetworkClient::SinglesNetworkClient() {
     ResetHits();
-    m_messageHandler.m_pObject = this;
-    m_messageHandler.m_pFunction = reinterpret_cast<void*>(&DispatchMessage);
+    m_messageHandler.Bind(this, &DispatchMessage);
 }
 
 /** SinglesNetworkClient::~SinglesNetworkClient @ 0x82391FE8 | size: 0x88 */

@@ -127,6 +127,10 @@ public:
     void Reset();
     /** Starts the thread that compresses the animations. @ 0x821CBA70 */
     void CreateThread();
+    /** Tells postPointMgr whether there is a replay to show after the point. @ 0x821CCE00 */
+    void UpdateReplayDecision() const;
+    /** A player wants to see the replay. Also tells the game, unless a replay is due already. @ 0x821CCD78 */
+    void RequestReplay(int32_t player);
 
     // ── The recording, replay_recording.cpp ──
     /** Whether it is time for another sample of the ball. @ 0x821CCEE8 */
@@ -204,7 +208,7 @@ public:
     bool                m_unk68CFC = false; // +0x68CFC
     bool                m_unk68CFD = false; // +0x68CFD
     bool                m_isSpeedCurveSkipped = false;  // +0x68CFE  the segments are not used
-    int32_t             m_unk68D00 = -1;    // +0x68D00
+    int32_t             m_unk68D00 = -1;    // +0x68D00  postPointDecision::m_player of the replay
     float               m_speedFactor = -1.0f;  // +0x68D04  not used if negative
     float               m_targetSpeed = 1.0f;   // +0x68D08  where m_currentSpeed goes to
     float               m_currentSpeed = 1.0f;  // +0x68D0C  another factor

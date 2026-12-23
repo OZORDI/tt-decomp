@@ -18,45 +18,9 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/network/sn_connection_manager.hpp"
 
 class PongNetMessage;
-
-/**
- * Registration with the connection manager that delivers the messages.
- * rage::snConnectionManager::MessageHandler — vtable @ 0x8205C750
- */
-class snMessageHandler {
-public:
-    snMessageHandler() = default;          // @ 0x822EDA08
-    virtual ~snMessageHandler();           // [0] @ 0x822EDA60
-
-    void*             m_pObject = nullptr;    // +0x04  first argument of the function
-    void*             m_pFunction = nullptr;  // +0x08
-    snMessageHandler* m_pPrevious = nullptr;  // +0x0C
-    snMessageHandler* m_pNext = nullptr;      // +0x10
-    void*             m_pManager = nullptr;   // +0x14  null while not registered
-};
-
-/**
- * Node of the list of a session's event handlers — vtable @ 0x8205C7A4
- * NotifyHandler of rage::rlNotifier<rage::snSession, rage::snNotifyBase> in the RTTI.
- */
-class snSessionEventHandler {
-public:
-    using Function = void (*)(void* object, void* session, int notifyCode, void* notification);
-
-    snSessionEventHandler() = default;        // @ 0x822F9760
-    virtual ~snSessionEventHandler();         // [0] @ 0x822F9888
-    /** A function of the session in the original. @ 0x822EDAD8 */
-    static void Register(void* session, snSessionEventHandler* handler);
-    void Unregister(void* session);           // inlined in the original
-
-    void*                  m_pObject = nullptr;    // +0x04  first argument of the function
-    Function               m_pFunction = nullptr;  // +0x08
-    snSessionEventHandler* m_pPrevious = nullptr;  // +0x0C
-    snSessionEventHandler* m_pNext = nullptr;      // +0x10
-    void*                  m_pList = nullptr;      // +0x14  null while not registered
-};
 
 /** NetworkClient — vtable @ 0x8206C3F4 */
 class NetworkClient {
@@ -80,19 +44,20 @@ public:
     virtual void Reset() = 0;                                  // [3]
     virtual uint32_t GetEventGroups() const = 0;               // [4] bits as in g_messageSinkGroups
     virtual bool OnEvent(const pongGameEvent& event) = 0;      // [5]
-    virtual int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) = 0;   // [6]
+    virtual int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) = 0;   // [6]
     virtual void OnMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
     virtual void OnForceMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
 
     /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408, body @ 0x823A9B10 */
-    static int DispatchMessage(NetworkClient* client, void* unk, int connection, rage::netBitBuffer* buffer);
+    static uint32_t DispatchMessage(void* client, const rage::rlPeerAddress* from, int connection,
+                                    rage::netBitBuffer* buffer);
 
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
 
-    snMessageHandler m_messageHandler;      // +0x04
-    int32_t          m_state = kNone;       // +0x1C
-    bool             m_unk20 = false;       // +0x20
-    bool             m_isActive = false;    // +0x21  a state was set
+    rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x04
+    int32_t m_state = kNone;       // +0x1C
+    bool    m_unk20 = false;       // +0x20  m_messageHandler is registered
+    bool    m_isActive = false;    // +0x21  a state was set
 };
 
 /**
@@ -160,7 +125,7 @@ protected:
     bool SetStateBase(int state);                              // @ 0x8239AAB0
     void ResetBase();                                          // @ 0x8239AB18
     bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
-    int  OnMessageBase(void* unk, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
+    int  OnMessageBase(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
 
     pongnet::NetBallOwner m_ballOwner;                // +0x24
     netGameLogic*         m_pGameLogic = nullptr;     // +0x34

@@ -135,6 +135,12 @@ bool snSession::End() { return m_commands.Post(EvtEnd()); }
 /** snSession::Destroy @ 0x823E6D68 | size: 0xB0 */
 bool snSession::Destroy() { return m_commands.Post(EvtDestroy()); }
 
+bool snSession::ChangePresence(uint32_t flags) {
+    EvtChangePresence event;
+    event.m_flags = flags;
+    return m_commands.Post(event);   // @ 0x823EB950
+}
+
 /** snSession::Join @ 0x823E6E18 | size: 0x130 */
 bool snSession::Join(snGamer* gamer, int32_t slotType, bool unk, const netBitBuffer* data) {
     return m_commands.Post(EvtJoin(gamer, slotType, unk, data));

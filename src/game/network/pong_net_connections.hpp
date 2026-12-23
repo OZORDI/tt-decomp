@@ -11,6 +11,7 @@
 
 #include "game/network/pong_net_message.hpp"
 #include "game/network/pong_net_tuning.hpp"
+#include "rage/network/sn_connection_manager.hpp"
 
 namespace pongnet {
 
@@ -26,7 +27,7 @@ enum SendFlags : int {
 };
 
 /** Connection manager, null without a session manager. Inlined in the original. */
-void* GetConnections();
+rage::snConnectionManager* GetConnections();
 
 /** Number of the connection to a gamer, kNoConnection without one. @ 0x823B4928 */
 int FindGamerConnection(void* gamer);

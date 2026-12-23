@@ -259,9 +259,9 @@ static bool IsListed(int list, int playerCount, int index) {
 }
 
 /** The player with a number in the list of PlayerCacheMessage. */
-static const netCachedPlayer* FindCachedPlayer(int index) {
+static netCachedPlayer* FindCachedPlayer(int index) {
     constexpr int kCache = 0x1DCE0;
-    const auto& cache = Field<netPlayerCache>(GetSessionManager(), kCache);
+    auto& cache = Field<netPlayerCache>(GetSessionManager(), kCache);
     for (int i = 0; i < cache.m_playerCount; ++i) {
         if (cache.m_players[i].m_unk28 == index) {
             return &cache.m_players[i];
@@ -328,6 +328,17 @@ void* FindGamerWithConnection(int connection) {
 void* GetOpponentGamer() {
     constexpr int kOpponentIndex = 0x1F4B4;
     return GetSessionGamer(0, Field<int32_t>(GetSessionManager(), kOpponentIndex));
+}
+
+/** GetOpponentId @ 0x823ACF68 | size: 0xB8 */
+netGamerId* GetOpponentId() {
+    constexpr int kOpponentIndex = 0x1F4B4;
+    const int index = Field<int32_t>(GetSessionManager(), kOpponentIndex);
+    if (void* gamer = GetSessionGamer(0, index)) {
+        return &GamerId(gamer);
+    }
+    netCachedPlayer* const player = FindCachedPlayer(index);
+    return player != nullptr ? &player->m_gamer : nullptr;
 }
 
 bool IsMatchSessionMember(void* gamer) {

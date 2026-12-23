@@ -99,6 +99,8 @@ void* FindSessionGamer(int session, int connection);
 void* FindGamerWithConnection(int connection);
 /** The other player of the match, null without one. Inlined in the original. */
 void* GetOpponentGamer();
+/** Id of the other player, also if he has left. Null without one. @ 0x823ACF68 */
+netGamerId* GetOpponentId();
 /** Gamer with this id in a session, null without one. @ 0x823ACCF8 */
 void* FindSessionGamer(int session, const netGamerId& id);
 /** The gamer that a session belongs to, null without one. @ 0x823AD020 */

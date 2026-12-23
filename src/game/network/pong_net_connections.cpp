@@ -13,10 +13,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 using rage::netBitBuffer;
 
-void* snSession_RetrieveConfig(void* tree, void* key);   // @ 0x823DC2B0, finds a connection by address
-bool SinglesNetworkClient_4128_g(void* connections, int connection, netBitBuffer* buffer, int flags,
-                                 uint16_t* sequence);    // @ 0x82414128, queues a message
-
 namespace pongnet {
 
 namespace {
@@ -29,13 +25,11 @@ constexpr int kInitialPolicies = 0x1B8;
 constexpr int kEntries = 0x1EC;
 constexpr int kEntryCount = 0x1F0;       // 16 bits
 constexpr int kFirstUsedEntry = 0x214;
-constexpr int kByAddress = 0x27C;
 
 // In an entry
 constexpr int kEntrySize = 0xF8;
 constexpr int kNextUsedEntry = 0x04;
 constexpr int kQueue = 0x28;             // the part that sends and receives
-constexpr int kNumber = 0x54;
 constexpr int kStatistics = 0x60;
 constexpr int kState = 0xE8;             // 0 while the entry is not used
 
@@ -66,17 +60,17 @@ void SetQueuePolicies(void* queue, const snConnectionPolicies::Values& policies)
 
 } // namespace
 
-void* GetConnections() {
+rage::snConnectionManager* GetConnections() {
     void* manager = GetSessionManager();
-    return manager != nullptr ? &Field<uint8_t>(manager, kConnections) : nullptr;
+    return manager != nullptr ? &Field<rage::snConnectionManager>(manager, kConnections) : nullptr;
 }
 
 /** FindGamerConnection @ 0x823B4928 | size: 0x74 */
 int FindGamerConnection(void* gamer) {
     constexpr int kGamerAddress = 0x28;
-    void* entry = snSession_RetrieveConfig(&Field<uint8_t>(GetConnections(), kByAddress),
-                                           &Field<uint8_t>(gamer, kGamerAddress));
-    return entry != nullptr ? Field<int32_t>(entry, kNumber) : kNoConnection;
+    const rage::snConnection* connection =
+        GetConnections()->Find(Field<rage::rlPeerAddress>(gamer, kGamerAddress));
+    return connection != nullptr ? connection->GetId() : kNoConnection;
 }
 
 /** GetConnectionStatistics @ 0x824137D0 | size: 0x70 */
@@ -132,9 +126,9 @@ void WriteMessage(netBitBuffer& buffer, PongNetMessage& message) {
 }
 
 bool QueueMessage(int connection, netBitBuffer& buffer, int flags, uint16_t* sequence) {
-    void* connections = GetConnections();
+    rage::snConnectionManager* connections = GetConnections();
     return connections != nullptr &&
-           SinglesNetworkClient_4128_g(connections, connection, &buffer, flags, sequence);
+           connections->Send(connection, buffer, static_cast<uint32_t>(flags), sequence);
 }
 
 /*

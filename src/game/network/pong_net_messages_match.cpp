@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "game/camera/replay_data.hpp"
 #include "game/data/gd_stats.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
@@ -19,8 +20,6 @@ extern void* g_pStatsMgr;                     // @ 0x8271A324
 }
 
 void pg_0DD0(void* match);                                 // @ 0x82100DD0
-void game_CD78(void* gameData, int unk);                   // @ 0x821CCD78
-void util_CE00(void* gameData);                            // @ 0x821CCE00
 
 using pongnet::Field;
 using pongnet::PostEvent;
@@ -508,7 +507,7 @@ void SkipReplayMessage::Read(Buffer& buffer) {
 
 /** UserRequestReplayMessage::Use @ 0x823BC2C8 | size: 0x10 */
 void UserRequestReplayMessage::Use() {
-    game_CD78(GameData(), 1);
+    static_cast<gdReplayMgr*>(GameData())->RequestReplay(1);
 }
 
 /** SkipReplayMessage::Use @ 0x823BC470 | size: 0x14 */
@@ -550,5 +549,5 @@ void ReplayEmoteMessage::Use() {
         Field<bool>(gameData, 0x68CFC) = false;
         Field<bool>(gameData, 0x68CFB) = false;
     }
-    util_CE00(gameData);
+    static_cast<gdReplayMgr*>(gameData)->UpdateReplayDecision();
 }

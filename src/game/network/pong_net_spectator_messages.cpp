@@ -406,8 +406,8 @@ bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, n
 }
 
 /** SpectatorNetworkClient::OnMessage @ 0x823CAA48 | size: 0x1880 */
-int SpectatorNetworkClient::OnMessage(void* unk, int connection, netBitBuffer& buffer) {
-    if (OnMessageBase(unk, connection, buffer) == kHandled) {
+int SpectatorNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+    if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;
     }
     const int32_t type = buffer.GetHeaderValue14();

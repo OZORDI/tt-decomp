@@ -15,6 +15,7 @@
 #include "game/network/pong_network.hpp"
 #include "rage/network/rl_gamer.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
+#include "rage/network/sn_session.hpp"
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug print, empty in retail
@@ -24,14 +25,9 @@ extern void* g_pInputDataMgr;                 // @ 0x8271A31C  +4: index of the 
 }
 
 int32_t PeekGamerField(void* gamer, uint32_t field);                       // @ 0x823B4508
-void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, void* gamerId);  // @ 0x823EA250
 
 // Not decompiled.
 void ref_WriteStats_AF98(void* manager);                          // @ 0x823AAF98
-void EvtChangePresence_Init(void* event);                         // @ 0x823DD770
-bool snSession_PostChangePresence(void* eventQueue, const void* event);   // @ 0x823EB950
-bool snSession_PostStart(void* session);                          // @ 0x823E6C08
-bool snSession_PostEnd(void* session);                            // @ 0x823E6CB8
 
 namespace {
 
@@ -46,19 +42,13 @@ uint8_t* PointerAt(void* object, uint32_t offset) {
 
 // ── sessions ────────────────────────────────────────────────────────────────
 
-constexpr uint32_t kSessionSize = 0x25D0;
 constexpr uint32_t kSlotsPerSession = 37;   // of which 32 are used
 constexpr int      kUsableSlots = 32;
 
 /** Session 0 or 1, null if there are not that many. Inlined everywhere in the original. */
-uint8_t* GetSession(void* manager, int index) {
+rage::snSession* GetSession(void* manager, int index) {
     const auto count = FieldAt<int32_t>(manager, 0x3C);
-    return count > index ? PointerAt(manager, 0x38) + index * kSessionSize : nullptr;
-}
-
-/** A bit whose meaning is not known; Start and End do nothing without it. */
-bool HasSessionFlag80(void* session) {
-    return (FieldAt<uint8_t>(session, 0xEA0) & 0x80) != 0;
+    return count > index ? reinterpret_cast<rage::snSession*>(PointerAt(manager, 0x38)) + index : nullptr;
 }
 
 /** A slot is free if it has no gamer or the gamer's flag for this session is clear. */
@@ -340,8 +330,7 @@ int pongLiveManager::GetAvailablePeerIndex(int session) {
 int pongLiveManager::GetAvailableSpectatorIndex(void* gamer) {
     constexpr uint32_t kMatchPeerIndex = 7;   // seven bits at bit 0
 
-    uint8_t* match = GetSession(this, 0);
-    if (SinglesNetworkClient_PeerLookupA250(match + 0xEAC, static_cast<uint8_t*>(gamer) + 0x60) != nullptr) {
+    if (GetSession(this, 0)->HasMember(FieldAt<netGamerId>(gamer, 0x60))) {
         return PeekGamerField(gamer, kMatchPeerIndex);
     }
     // The original does not check that there is a second session.
@@ -362,7 +351,6 @@ int pongLiveManager::GetAvailableSpectatorIndex(void* gamer) {
  */
 void pongLiveManager_StartSession(void* coordinator) {
     constexpr int32_t kUnkState = 4;
-    constexpr uint32_t kUnkPresence = 0x74;
 
     void* manager = g_pLiveManager;
     if (pongnet::IsLocalGamerWatching()) {
@@ -370,16 +358,16 @@ void pongLiveManager_StartSession(void* coordinator) {
         return;
     }
     FieldAt<int32_t>(coordinator, 0x44) = kUnkState;
-    if (!HasSessionFlag80(GetSession(manager, 0))) {
+    rage::snSession* const match = GetSession(manager, 0);
+    if (!match->IsHost()) {
         return;
     }
     nop_8240E6D0("pongLiveManager::StartSession called..");
 
-    alignas(8) uint8_t event[0x78];   // rage::EvtChangePresence
-    EvtChangePresence_Init(event);
-    FieldAt<uint32_t>(event, 0x0C) = kUnkPresence;
-    snSession_PostChangePresence(GetSession(manager, 0) + 0xD4, event);
-    snSession_PostStart(GetSession(manager, 0));
+    // Nobody can join a match that has begun.
+    match->ChangePresence(rage::rlSession::kNoMatchmaking | rage::rlSession::kNoInvites |
+                          rage::rlSession::kNoJoinViaPresence | rage::rlSession::kNoJoinInProgress);
+    match->Start();
     FieldAt<int32_t>(manager, 0x1DC44) = 1;
     FieldAt<int32_t>(manager, 0x1DC48) = 1;
 }
@@ -387,8 +375,8 @@ void pongLiveManager_StartSession(void* coordinator) {
 /**
  * pongLiveManager::EndSession @ 0x823ADD68 | size: 0x178
  *
- * Ends the match session. The other session gets a start event, not an end
- * event, if +0x7C8 is set or +0x25C8 is above zero.
+ * Ends the match session. The session of the spectators is started, not ended, if
+ * this console is its host.
  */
 void pongLiveManager::EndSession() {
     nop_8240E6D0("pongLiveManager::EndSession() called..");
@@ -401,11 +389,10 @@ void pongLiveManager::EndSession() {
         return;
     }
 
-    snSession_PostEnd(GetSession(this, 0));
-    uint8_t* other = GetSession(this, 1);
-    if (HasSessionFlag80(other) &&
-        (FieldAt<uint32_t>(other, 0x7C8) != 0 || FieldAt<int32_t>(other, 0x25C8) > 0)) {
-        snSession_PostStart(other);
+    GetSession(this, 0)->End();
+    rage::snSession* const spectators = GetSession(this, 1);
+    if (spectators->IsHost() && (spectators->Exists() || spectators->IsBusy())) {
+        spectators->Start();
     }
 }
 

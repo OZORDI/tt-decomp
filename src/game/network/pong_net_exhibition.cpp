@@ -15,12 +15,12 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_statistics.hpp"
+#include "game/network/pong_network.hpp"
 #include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-void pongLiveManager_EndSession(void* manager);   // @ 0x823ADD68
 
 using rage::netBitBuffer;
 
@@ -206,10 +206,10 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
 }
 
 /** PongNetExhibitionCoordinator::OnMessage @ 0x823A5598 | size: 0x328 */
-int PongNetExhibitionCoordinator::OnMessage(void* unk, int connection, netBitBuffer& buffer) {
+int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetHeaderValue14();
-    if (PongNetGameModeCoordinator::OnMessage(unk, connection, buffer) == kHandled) {
+    if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
         return kHandled;
     }
     if (buffer.m_numBits >= kHeaderBits) {
@@ -257,7 +257,7 @@ int PongNetExhibitionCoordinator::OnMessage(void* unk, int connection, netBitBuf
 
 /** PongNetExhibitionCoordinator::RequestGameModeData @ 0x823A58C0 | size: 0x48 */
 void PongNetExhibitionCoordinator::RequestGameModeData() {
-    m_pRequester->StartRequest(MatchDataMessage::s_type.m_id, {this, &OnMatchData});
+    m_pRequester->StartRequest(MatchDataMessage::s_type.m_id, kSpectatorSession, {this, &OnMatchData});
 }
 
 /** PongNetExhibitionCoordinator::OnMatchData @ 0x823A5908 | size: 0x68 */
@@ -361,7 +361,7 @@ void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
         WriteRelativeScores();
     }
     if (Field<int32_t>(GetSession(kMatchSession), kSessionState) == kStarted) {
-        pongLiveManager_EndSession(GetSessionManager());
+        static_cast<pongLiveManager*>(GetSessionManager())->EndSession();
     }
     m_isFinished = true;
     m_isFinalized = true;

@@ -6,6 +6,7 @@
 #include "pong_match_internal.hpp"
 
 #include "game/network/pong_net_events.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -246,7 +247,6 @@ extern uint8_t g_pauseFlag;             // @ 0x82606670
 
 extern "C" void stateReplay_B320_fallback(void* self);      // @ 0x8210B320  leaves the state again
 extern void game_76A8(void* unk, void* entry);              // @ 0x821676A8
-extern void util_CE00(void* gameData);                      // @ 0x821CCE00
 
 namespace {
 
@@ -324,7 +324,7 @@ void gmLogicSinglesMatch_stateReplay_OnEnter(void* self) {
     if (data->m_unk68CFC) {
         data->m_unk68D00 = FieldAt<uint32_t>(g_pStatsMgr, 0x110);
     }
-    util_CE00(data);
+    reinterpret_cast<const gdReplayMgr*>(data)->UpdateReplayDecision();
     if (data->m_unk68CF9) {
         data->m_unk68CF4 = 1;
     }
