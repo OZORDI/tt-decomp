@@ -688,6 +688,7 @@ set(SOURCES
     # Graphics
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
+    src/graphics/fx_ambient_mgr.cpp
     src/graphics/fx_ball_trail.cpp
     src/graphics/fx_ball_trail_shader.cpp
     src/graphics/fx_lvl_anim.cpp

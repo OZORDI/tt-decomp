@@ -7,6 +7,7 @@
 
 #include <algorithm>
 
+#include "graphics/fx_ambient_mgr.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/data/gd_shot_data.hpp"
@@ -27,7 +28,6 @@
 
 extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
 extern void* lbl_82606688;                      // @ 0x82606688  an effect; the visible pieces are at +0x10
-extern void* g_pAmbientMgr;                     // @ 0x8260668C  the bystanders; the same is at +0x5C
 extern void* g_pGlobalClock;                    // @ 0x8271A304  pongTableDims
 extern float g_extraNetHeight;                  // @ 0x826064B8
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
@@ -285,8 +285,8 @@ void lvlLevel::UpdateVisiblePieces(const gdLevelData& data, bool checksCinematic
             phGuestVCall<35, void, bool>(m_pPieces[i], piece->IsVisible(view, i, true, checksCinematic));
         }
     }
-    FieldAt<uint32_t>(lbl_82606688, 0x10)  = visiblePieces;
-    FieldAt<uint32_t>(g_pAmbientMgr, 0x5C) = visiblePieces;
+    FieldAt<uint32_t>(lbl_82606688, 0x10) = visiblePieces;
+    GetAmbientManager()->m_visiblePieces = visiblePieces;
 }
 
 // ── lvlTableTop ─────────────────────────────────────────────────────────────
