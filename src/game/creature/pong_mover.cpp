@@ -35,8 +35,7 @@ struct CharacterRecord {
 
 namespace {
 
-constexpr uint32_t kMoverVtable = 0x820280DC;
-constexpr float    kServeOffset = 0.25f;  // @ 0x825C8080, negated @ 0x8207A080
+constexpr float kServeOffset = 0.25f;  // @ 0x825C8080, negated @ 0x8207A080
 
 const CharacterRestInfo& RestInfo(uint32_t playerIndex) {
     return *((const CharacterRecord*)plrPlayerMgr_GetCharData(g_pGameData, playerIndex))->m_restInfo;
@@ -52,9 +51,8 @@ void TurnRound(float* matrix) {
 
 }  // namespace
 
-/** pongMover::InitFromResource @ 0x820CB5F0 | size: 0x90 (the resource constructor) */
-void pongMover::InitFromResource(const rage::ResourceMap& map) {
-    SetVtable(this, kMoverVtable);
+/** pongMover::pongMover @ 0x820CB5F0 | size: 0x90 */
+pongMover::pongMover(const rage::ResourceMap& map) {
     m_posX = 0.0f;
     m_posZ = 0.0f;
     for (float& value : m_unk18) {
@@ -71,14 +69,8 @@ void pongMover::InitFromResource(const rage::ResourceMap& map) {
     rage::Relocate(m_creature, map);
 }
 
-/** pongMover::Destroy @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */
-pongMover* pongMover::Destroy(int flags) {
-    SetVtable(this, kMoverVtable);
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
+/** pongMover::~pongMover @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */
+pongMover::~pongMover() = default;
 
 /** pongMover::Reset @ 0x820C9F40 | size: 0x13C */
 void pongMover::Reset(bool isLocalPlayer) {

@@ -81,10 +81,9 @@ struct RenderObject {
     int32_t m_playerIndex;    // +0x128
 };
 
-/** Deletes an object through its virtual destructor and clears the pointer. */
 template <typename T>
 void DeleteAndClear(T*& object) {
-    DeleteObject(object);
+    delete object;
     object = nullptr;
 }
 
@@ -108,15 +107,14 @@ void SnapCloth(fxCloth* cloth) {
 
 /** pongCreature::~pongCreature @ 0x820C53E8 | size: 0x270 */
 pongCreature::~pongCreature() {
-    delete m_instance;
-    m_instance = nullptr;
+    DeleteAndClear(m_instance);
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
     DeleteAndClear(m_hairData);
-    DeleteAndClear(m_animBlock);
+    DeleteObject(m_animBlock);  // has no virtual functions here yet
+    m_animBlock = nullptr;
 
-    delete m_ikSolvers;
-    m_ikSolvers = nullptr;
+    DeleteAndClear(m_ikSolvers);
 
     DeleteAndClear(m_ikBody);
     if (m_skeleton) {
@@ -134,10 +132,8 @@ pongCreature::~pongCreature() {
         rage_free(matrices);
     }
     FreeAndClear(m_unkFC);
-    delete m_lookAtController;
-    m_lookAtController = nullptr;
-    delete m_lookAtDriver;
-    m_lookAtDriver = nullptr;
+    DeleteAndClear(m_lookAtController);
+    DeleteAndClear(m_lookAtDriver);
     FreeAndClear(m_unk100);
     DeleteAndClear(m_type);
 
