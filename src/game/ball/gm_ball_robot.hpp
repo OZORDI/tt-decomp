@@ -17,7 +17,7 @@ class fxAmbient;
 class gmBallRobot : public rage::datBase, public pongMessageSink {
 public:
     gmBallRobot();                                          // @ 0x82111F50
-    ~gmBallRobot() override;                                // [0] @ 0x821120A8
+    ~gmBallRobot() override;                                // [0] @ 0x821120A8, from the sink 0x821129C8
     /** Finds the model of the robot once the level is there. */
     void OnMessage(const pongMessage* pMessage) override;   // pongMessageSink [1] @ 0x82112160
 

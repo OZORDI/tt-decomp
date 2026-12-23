@@ -21,7 +21,7 @@
 class pongAudioManager : public rage::audControlMgr {
 public:
     explicit pongAudioManager(bool isEnabled);                          // @ 0x821B3DC8
-    ~pongAudioManager() override;                                       // [0] @ 0x821B4648
+    ~pongAudioManager() override;                                       // [0] @ 0x821B4648 (deleting: 0x821B3EC8)
 
     void Init(rage::audHeap* pSampleHeap);                              // @ 0x821B3F18
     void Update() override;                                             // [2] @ 0x821B58A0

@@ -53,9 +53,9 @@ void  phSimulator_UpdateInstances(phSimulator* simulator, float timeStep);  // @
 }
 
 // For bound types that the physics library does not know, see ph_bound_load.cpp.
-struct grcResourceMap;
+namespace rage { struct ResourceMap; }
 void* phMorphGeometry_CreateByName(const char* typeName);                               // @ 0x82345D08
-bool  phOptionalBound_ResourceConstruct(void* self, const grcResourceMap* map);         // @ 0x82345C88
+bool  phOptionalBound_ResourceConstruct(void* self, const rage::ResourceMap* map);      // @ 0x82345C88
 extern rage::phFunctor g_phBoundCreateByName;      // @ 0x8261A710
 extern rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
