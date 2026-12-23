@@ -16,7 +16,6 @@
 
 using namespace pongGuest;
 
-extern "C" void rage_free(void* pointer);  // @ 0x820C00C0
 void Vector_RotateY(float* vec, float angle);  // @ 0x8223AB70
 
 namespace {
@@ -40,8 +39,8 @@ float BallRadius() {
 pcrServeData::pcrServeData(const rage::ResourceMap& map) : m_blends(map) {
     rage::Relocate(m_lowClip, map);
     rage::Relocate(m_highClip, map);
-    for (int32_t i = 0; i < m_blends.m_count; ++i) {
-        pcrSwingBlend*& blend = m_blends.m_data[i];
+    for (int32_t i = 0; i < m_blends.GetCount(); ++i) {
+        pcrSwingBlend*& blend = m_blends[i];
         rage::Relocate(blend, map);
         if (blend)
             new (blend) pcrSwingBlend(map);
@@ -49,10 +48,7 @@ pcrServeData::pcrServeData(const rage::ResourceMap& map) : m_blends(map) {
 }
 
 /** pcrServeData::~pcrServeData @ 0x820DD900 | size: 0x78 */
-pcrServeData::~pcrServeData() {
-    if (m_blends.m_capacity != 0)
-        rage_free(m_blends.m_data);
-}
+pcrServeData::~pcrServeData() {}
 
 /** pcrServeData::GetTypeName @ 0x820DD9F0 | size: 0xC */
 const char* pcrServeData::GetTypeName() const {
@@ -78,7 +74,7 @@ void pcrServeData::RegisterFields() {
 
 /** pcrServeData::GetBallContactPosition @ 0x820DD978 | size: 0x78 (was game_D978) */
 vec3 pcrServeData::GetBallContactPosition(int32_t blend) const {
-    const pcrSwingBlend* mixture = m_blends.m_data[blend];
+    const pcrSwingBlend* mixture = m_blends[blend];
     const float distance = BallRadius() + kRacketThickness;
     const vec3& point  = mixture->m_contactPoint;
     const vec3& normal = mixture->m_contactNormal;
@@ -97,40 +93,31 @@ vec3 pcrServeBlender::GetBallContactPosition() const {
             position._pad + m_position._pad};
 }
 
-template <class T> ServeList<T>::~ServeList() {
-    if (this->m_capacity != 0)
-        rage_free(this->m_data);
-}
-
-ServeMemory::~ServeMemory() {
-    rage_free(m_data);
-}
-
 /** pcrServeBlender(map) @ 0x820DD568 | size: 0x388 */
 pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
-    : m_serves(map), m_alternateServes(map), m_allServes(map), m_unk50{}, m_unk60{}, m_frame(map), m_blendFrame(map) {
-    rage::Relocate(m_unkB0.m_data, map);
+    : m_serves(map), m_alternateServes(map), m_allServes(map), m_unk50{}, m_unk60{}, m_frame(map), m_blendFrame(map),
+      m_unkB0(map) {
     rage::Relocate(m_creature, map);
     xmlRoot::Restore(map, m_root);
 
-    for (int32_t i = 0; i < m_allServes.m_count; ++i) {
-        pcrServeData*& serve = m_allServes.m_data[i];
+    for (int32_t i = 0; i < m_allServes.GetCount(); ++i) {
+        pcrServeData*& serve = m_allServes[i];
         rage::Relocate(serve, map);
         if (serve)
             new (serve) pcrServeData(map);
     }
     // These two lists hold only references to the same objects.
-    for (int32_t i = 0; i < m_serves.m_count; ++i)
-        rage::Relocate(m_serves.m_data[i], map);
-    for (int32_t i = 0; i < m_alternateServes.m_count; ++i)
-        rage::Relocate(m_alternateServes.m_data[i], map);
+    for (int32_t i = 0; i < m_serves.GetCount(); ++i)
+        rage::Relocate(m_serves[i], map);
+    for (int32_t i = 0; i < m_alternateServes.GetCount(); ++i)
+        rage::Relocate(m_alternateServes[i], map);
 
     m_serve = nullptr;
     m_unkD0 = 0;
     m_unkC8 = -1;
     m_tree.m_pRoot = m_root;
-    for (int32_t i = 0; i < m_allServes.m_count; ++i)
-        m_allServes.m_data[i]->AppendTo(m_root);
+    for (int32_t i = 0; i < m_allServes.GetCount(); ++i)
+        m_allServes[i]->AppendTo(m_root);
 }
 
 /** pcrServeBlender::~pcrServeBlender @ 0x820DCC60 | size: 0xC0 */

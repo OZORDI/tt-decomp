@@ -236,33 +236,21 @@ pcrPostPointBlender::pcrPostPointBlender(const rage::ResourceMap& map)
       m_playCounts(map),
       m_startFailed(m_startFailed),
       m_activeEmote(m_activeEmote),
-      m_unk1B0(m_unk1B0),
+      m_unk1B0(map),
       m_root(m_root) {
-    rage::Relocate(m_unk1B0, map);
-    for (int32_t i = 0; i < m_emotes.m_count; ++i) {
-        rage::RelocateObject(m_emotes.m_data[i], map);
-        rage::RelocateObject(m_paths.m_data[i], map);
+    for (int32_t i = 0; i < m_emotes.GetCount(); ++i) {
+        rage::RelocateObject(m_emotes[i], map);
+        rage::RelocateObject(m_paths[i], map);
     }
     xmlRoot::Restore(map, m_root);
     m_tree.m_pRoot = m_root;
-    for (int32_t i = 0; i < m_emotes.m_count; ++i) {
-        m_emotes.m_data[i]->AppendTo(m_root);
+    for (int32_t i = 0; i < m_emotes.GetCount(); ++i) {
+        m_emotes[i]->AppendTo(m_root);
     }
 }
 
 /** pcrPostPointBlender::~pcrPostPointBlender @ 0x820DDCB8 | size: 0xBC */
-pcrPostPointBlender::~pcrPostPointBlender() {
-    rage_free(m_unk1B0);
-    if (m_playCounts.m_capacity != 0) {
-        rage_free(m_playCounts.m_data);
-    }
-    if (m_paths.m_capacity != 0) {
-        rage_free(m_paths.m_data);
-    }
-    if (m_emotes.m_capacity != 0) {
-        rage_free(m_emotes.m_data);
-    }
-}
+pcrPostPointBlender::~pcrPostPointBlender() {}
 
 /**
  * pcrPostPointBlender::Attach @ 0x820DDD78 | size: 0xAC
@@ -308,13 +296,13 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_animBlock)) {
         m_activeEmote = SelectEmote();
         if (m_activeEmote >= 0) {
-            const AnimClip* clip = m_emotes.m_data[m_activeEmote]->m_clip;
+            const AnimClip* clip = m_emotes[m_activeEmote]->m_clip;
             started = m_player.Play(clip, false);
             if (started) {
                 nop_8240E6D0("Player %d: starting post-point anim '%s'", m_playerIndex, clip->m_name);
                 PostGameMessage(msgPlyr::kStartingPostPoint, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
                 if (m_activeEmote >= 0) {
-                    ++m_playCounts.m_data[m_activeEmote];
+                    ++m_playCounts[m_activeEmote];
                 }
             } else {
                 m_activeEmote = -1;
@@ -349,12 +337,12 @@ int32_t pcrPostPointBlender::SelectEmote() const {
 
     int32_t best = -1;
     float bestEmotion = 0.0f;
-    for (int i = 0; i < m_emotes.m_count; ++i) {
-        if (!m_paths.m_data[i]->IsInside(creatureMatrix, g_pMotionRangeMgr->m_pFirst)) {
+    for (int i = 0; i < m_emotes.GetCount(); ++i) {
+        if (!m_paths[i]->IsInside(creatureMatrix, g_pMotionRangeMgr->m_pFirst)) {
             continue;
         }
 
-        const float clipEmotion = m_emotes.m_data[i]->m_emotion;
+        const float clipEmotion = m_emotes[i]->m_emotion;
         bool isSuitable;
         if (emotion > 0.0f) {
             isSuitable = clipEmotion > 0.0f;
@@ -368,8 +356,8 @@ int32_t pcrPostPointBlender::SelectEmote() const {
         }
 
         const bool isBetter =
-            best < 0 || m_playCounts.m_data[i] < m_playCounts.m_data[best] ||
-            (m_playCounts.m_data[i] == m_playCounts.m_data[best] &&
+            best < 0 || m_playCounts[i] < m_playCounts[best] ||
+            (m_playCounts[i] == m_playCounts[best] &&
              fabsf(clipEmotion - emotion) < fabsf(bestEmotion - emotion));
         if (isBetter) {
             best = i;

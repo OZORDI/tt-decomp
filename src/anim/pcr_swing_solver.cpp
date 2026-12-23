@@ -553,8 +553,8 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
                                  bool avoidTable) const {
     int   nearest = -1;
     float nearestDistance = 0.0f;
-    for (int i = 0; i < m_blends.m_count; ++i) {
-        const pcrSwingBlend* blend = m_blends.m_data[i];
+    for (int i = 0; i < m_blends.GetCount(); ++i) {
+        const pcrSwingBlend* blend = m_blends[i];
         if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
             continue;
         if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
@@ -568,7 +568,7 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
     if (nearest < 0)
         return false;
 
-    plan->m_clips = *m_blends.m_data[nearest];
+    plan->m_clips = *m_blends[nearest];
     *outDistanceSquared = nearestDistance;
     return true;
 }
@@ -579,8 +579,8 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
                                 const vec3* areaUpper, bool avoidTable) const {
     int   nearest = -1;
     float nearestDistance = 0.0f;
-    for (int i = 0; i < m_blends.m_count; ++i) {
-        const pcrSwingBlend* blend = m_blends.m_data[i];
+    for (int i = 0; i < m_blends.GetCount(); ++i) {
+        const pcrSwingBlend* blend = m_blends[i];
         if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
             continue;
         if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
@@ -606,7 +606,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
     if (nearest < 0)
         return false;
 
-    plan->m_clips = *m_blends.m_data[nearest];
+    plan->m_clips = *m_blends[nearest];
     *outDistanceSquared = nearestDistance;
     return true;
 }
@@ -638,8 +638,8 @@ int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint)
 
 /** pcrSwingSet::LeavesArea @ 0x820EAED8 | size: 0x118 */
 bool pcrSwingSet::LeavesArea(const vec3* lower, const vec3* upper) const {
-    for (int i = 0; i < m_swings.m_count; ++i) {
-        const AnimClip* clip = m_swings.m_data[i]->m_clip;
+    for (int i = 0; i < m_swings.GetCount(); ++i) {
+        const AnimClip* clip = m_swings[i]->m_clip;
         alignas(16) QuatPose motion;
         for (float& component : motion.m_translation)
             component = 0.0f;
@@ -712,22 +712,22 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
     if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND || zone == HIT_ZONE_SIDE_OF_TABLE_BACKHAND) {
         if (HasBallFlags1And4())
             return false;
-        const AnimArray<pcrSwingData*>& swings = set->m_swings;
+        const atArray<pcrSwingData*>& swings = set->m_swings;
         if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND) {
             const float x = MirroredX(this);
-            float least = swings.m_data[0]->m_unk20;
-            for (int i = 1; i < swings.m_count; ++i) {
-                if (swings.m_data[i]->m_unk20 < least)
-                    least = swings.m_data[i]->m_unk20;
+            float least = swings[0]->m_unk20;
+            for (int i = 1; i < swings.GetCount(); ++i) {
+                if (swings[i]->m_unk20 < least)
+                    least = swings[i]->m_unk20;
             }
             return least + x > TableDims()->m_extentX * 0.5f;
         }
         if (zone == HIT_ZONE_SIDE_OF_TABLE_BACKHAND) {
             const float x = MirroredX(this);
-            float greatest = swings.m_data[0]->m_unk20;
-            for (int i = 1; i < swings.m_count; ++i) {
-                if (swings.m_data[i]->m_unk20 > greatest)
-                    greatest = swings.m_data[i]->m_unk20;
+            float greatest = swings[0]->m_unk20;
+            for (int i = 1; i < swings.GetCount(); ++i) {
+                if (swings[i]->m_unk20 > greatest)
+                    greatest = swings[i]->m_unk20;
             }
             return greatest + x < -(TableDims()->m_extentX * 0.5f);
         }
@@ -890,7 +890,7 @@ void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const p
     const auto frameOf = [](float seconds) {
         return static_cast<int32_t>(__builtin_fmaf(seconds, kFrameRate, 1.0f));
     };
-    const auto clipFrames = [&] { return frameOf(set->m_swings.m_data[0]->m_clip->m_duration); };
+    const auto clipFrames = [&] { return frameOf(set->m_swings[0]->m_clip->m_duration); };
     const auto setTimes = [&](int32_t blendOutFrame) {
         const int16_t contactFrame = static_cast<int16_t>(set->m_contactFrame);
         const int32_t start = contactFrame - pongLerpQueue_CalculateFrameOffset(set);
@@ -967,19 +967,19 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
     bool found = false;
     const uint32_t ballFlags = BallFlags();
     if ((ballFlags & 0x1) && (ballFlags & 0x2)) {
-        for (int i = 0; i < m_abortSets.m_count && !found; ++i)
-            found = m_abortSets.m_data[i]->TryPlan(creature, &m_plan);
+        for (int i = 0; i < m_abortSets.GetCount() && !found; ++i)
+            found = m_abortSets[i]->TryPlan(creature, &m_plan);
     } else {
         TableBox_Update(&creature[3]);
 
-        for (int i = 0; i < m_sets.m_count; ++i) {
-            if (!IsSetUsable(swingFlags, m_sets.m_data[i], fromITZ, fromSoft))
+        for (int i = 0; i < m_sets.GetCount(); ++i) {
+            if (!IsSetUsable(swingFlags, m_sets[i], fromITZ, fromSoft))
                 continue;
 
             alignas(16) SwingPlan candidate;
-            const bool planned = PlanWithSet(m_sets.m_data[i], strength, toCreature,
+            const bool planned = PlanWithSet(m_sets[i], strength, toCreature,
                                              creature, &candidate);
-            const pcrSwingSet* set = m_sets.m_data[i];
+            const pcrSwingSet* set = m_sets[i];
             if (set->MatchesSpecialty(swingFlags))
                 candidate.m_flags |= SwingPlan::kSpecialty;
             else
@@ -998,12 +998,12 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
         const bool canReach = found
             && ((m_plan.m_flags & SwingPlan::kUnk01) || m_plan.m_timeUntilStart >= 0.0f);
         if (!canReach) {
-            for (int i = 0; i < m_missSets.m_count; ++i) {
-                const pcrSwingMissSet* misses = m_missSets.m_data[i];
+            for (int i = 0; i < m_missSets.GetCount(); ++i) {
+                const pcrSwingMissSet* misses = m_missSets[i];
                 const int32_t player = m_playerIndex;
                 bool planned = false;
-                for (int k = 0; k < misses->m_misses.m_count && !planned; ++k)
-                    planned = misses->m_misses.m_data[k]->TryPlan(creature, &m_plan, player);
+                for (int k = 0; k < misses->m_misses.GetCount() && !planned; ++k)
+                    planned = misses->m_misses[k]->TryPlan(creature, &m_plan, player);
                 if (planned) {
                     found = true;
                     break;

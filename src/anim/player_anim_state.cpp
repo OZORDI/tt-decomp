@@ -41,7 +41,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     }
     const char* bodyClipName = nullptr;
     if (bodyBlender->m_activeEmote >= 0) {
-        bodyClipName = bodyBlender->m_emotes.m_data[bodyBlender->m_activeEmote]->m_clip->m_name;
+        bodyClipName = bodyBlender->m_emotes[bodyBlender->m_activeEmote]->m_clip->m_name;
     }
     if (!faceBlender->m_isEnabled || g_optionNoFace.IsSet()) {
         return started;

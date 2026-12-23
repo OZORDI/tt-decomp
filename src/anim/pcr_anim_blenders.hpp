@@ -10,6 +10,8 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/data/xml_tree.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/at_array.hpp"
+#include "rage/const_string.hpp"
 #include "rage/data/dat_base.hpp"
 
 #include <cstdint>
@@ -70,12 +72,12 @@ struct EmotePath {
 
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */
 struct pcrPostPointBlender : pcrEmoteBlender {
-    AnimArray<pcrEmoteData*> m_emotes;       // +0x190
-    AnimArray<EmotePath*>    m_paths;        // +0x198  one per emote
-    AnimArray<int32_t>       m_playCounts;   // +0x1A0  one per emote
+    atArray<pcrEmoteData*>   m_emotes;       // +0x190
+    atArray<EmotePath*>      m_paths;        // +0x198  one per emote
+    atArray<int32_t>         m_playCounts;   // +0x1A0  one per emote
     bool                     m_startFailed;  // +0x1A8  the last Start did not start a clip
     int32_t                  m_activeEmote;  // +0x1AC
-    void*                    m_unk1B0;       // +0x1B0
+    ConstString              m_unk1B0;       // +0x1B0
     XmlTree                  m_tree;         // +0x1B4
     xmlNode*                 m_root;         // +0x1C4  parent of the emotes
 

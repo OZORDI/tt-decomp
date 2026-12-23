@@ -21,8 +21,6 @@ using namespace pongGuest;
 
 extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
-extern "C" void* atFreeList_Alloc(void* array, int growBy);  // @ 0x822665C0  new entry of an AnimArray
-extern "C" void rage_free(void* pointer);                    // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);       // @ 0x8240E6D0  debug output, empty in this build
 namespace rage {
 struct cmVec4;
@@ -70,10 +68,10 @@ void UseSingleClip(SwingPlan* plan, AnimClip* clip) {
 
 /** Appends the children of a type to an array. */
 template <typename Entry>
-void CollectChildren(const xmlDataNode* node, uint32_t typeId, AnimArray<Entry*>* entries) {
+void CollectChildren(const xmlDataNode* node, uint32_t typeId, atArray<Entry*>* entries) {
     for (xmlNode* child = node->m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(typeId))
-            *static_cast<Entry**>(atFreeList_Alloc(entries, 16)) = static_cast<Entry*>(child);
+            entries->Append(16) = static_cast<Entry*>(child);
     }
 }
 
@@ -314,12 +312,7 @@ const char* pcrJunkSwingData::GetTypeName() const {
 // ── pcrSwingSpace ───────────────────────────────────────────────────────────
 
 /** pcrSwingSpace::~pcrSwingSpace @ 0x820E9808 | size: 0x88 (body only: 0x820DE690) */
-pcrSwingSpace::~pcrSwingSpace() {
-    if (m_blends.m_capacity != 0)
-        rage_free(m_blends.m_data);
-    if (m_clips.m_capacity != 0)
-        rage_free(m_clips.m_data);
-}
+pcrSwingSpace::~pcrSwingSpace() {}
 
 /**
  * pcrSwingSpace::PostLoadChildren @ 0x820E9D78 | size: 0x220
@@ -341,14 +334,14 @@ void pcrSwingSpace::PostLoadChildren() {
             ++m_mixedCount;
         ++count;
     }
-    m_blends.SetCount(count);
+    m_blends.Resize(count);
 
     int index = 0;
     for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (!child->IsType(TYPE_SWING_BLEND))
             continue;
         pcrSwingBlend* const blend = static_cast<pcrSwingBlend*>(child);
-        m_blends.m_data[index++] = blend;
+        m_blends[index++] = blend;
 
         const vec3 point = blend->m_contactPoint;
         if (index == 1) {
@@ -385,11 +378,7 @@ const char* pcrSwingSpace::GetTypeName() const {
 // ── pcrSwingSet ─────────────────────────────────────────────────────────────
 
 /** pcrSwingSet::~pcrSwingSet @ 0x820EA1B8 | size: 0x80 */
-pcrSwingSet::~pcrSwingSet() {
-    if (m_swings.m_capacity != 0)
-        rage_free(m_swings.m_data);
-    rage_free(m_name);
-}
+pcrSwingSet::~pcrSwingSet() {}
 
 /**
  * pcrSwingSet::PostLoadChildren @ 0x820EA4D0 | size: 0x2E0
@@ -404,12 +393,12 @@ void pcrSwingSet::PostLoadChildren() {
         if (child->IsType(TYPE_SWING_DATA))
             ++count;
     }
-    m_swings.SetCount(count);
+    m_swings.Resize(count);
 
     int index = 0;
     for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SWING_DATA))
-            m_swings.m_data[index++] = static_cast<pcrSwingData*>(child);
+            m_swings[index++] = static_cast<pcrSwingData*>(child);
     }
 
     if (m_hitZone == HIT_ZONE_NONE)
@@ -421,7 +410,7 @@ void pcrSwingSet::PostLoadChildren() {
     m_contactFrameTolPct  = tolerance - 0.99f >= 0.0f ? 0.99f : tolerance;
 
     // At most back to the contact frame, counted from the last frame.
-    int lowest = m_contactFrame - FrameCount(m_swings.m_data[0]->m_clip) + 1;
+    int lowest = m_contactFrame - FrameCount(m_swings[0]->m_clip) + 1;
     if (lowest >= 0)
         lowest = 0;
     if (m_blendOutFrameDelta >= lowest)
@@ -437,12 +426,12 @@ void pcrSwingSet::PostLoadChildren() {
     const float contactTime = static_cast<float>(m_contactFrame + 1) * kFrameTime;
     if (m_maxStartToContactTime < contactTime) {
         nop_8240E6D0("pcrSwingSet '%s' MaxStartToContactTime is too low (%f).  Setting to %f",
-                     m_name, m_maxStartToContactTime, contactTime);
+                     m_name.m_pText, m_maxStartToContactTime, contactTime);
         m_maxStartToContactTime = contactTime;
     }
     if (m_farMaxStartToContactTime < contactTime) {
         nop_8240E6D0("pcrSwingSet '%s' FarMaxStartToContactTime is too low (%f).  Setting to %f",
-                     m_name, m_farMaxStartToContactTime, contactTime);
+                     m_name.m_pText, m_farMaxStartToContactTime, contactTime);
         m_farMaxStartToContactTime = contactTime;
     }
 }
@@ -482,7 +471,7 @@ void pcrSwingSet::SetHitZoneFromName() {
             return;
         }
     }
-    nop_8240E6D0("Can't figure out hit zone for string '%s'", m_name);
+    nop_8240E6D0("Can't figure out hit zone for string '%s'", m_name.m_pText);
 }
 
 /** pcrSwingSet::IsType @ 0x820EA248 | size: 0x48 */
@@ -605,10 +594,7 @@ bool pcrSwingMissRangeSphere::Contains(const pongLerpEntry* ball, float* outScor
 // ── pcrSwingMissData, pcrSwingMissSet ───────────────────────────────────────
 
 /** pcrSwingMissData::~pcrSwingMissData @ 0x820E7CB8 | size: 0x74 */
-pcrSwingMissData::~pcrSwingMissData() {
-    if (m_ranges.m_capacity != 0)
-        rage_free(m_ranges.m_data);
-}
+pcrSwingMissData::~pcrSwingMissData() {}
 
 /** pcrSwingMissData::PostLoadChildren @ 0x820E83F8 | size: 0x98. Every child is a range. */
 void pcrSwingMissData::PostLoadChildren() {
@@ -653,8 +639,8 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
 
     const float latest   = static_cast<float>(m_maxFramesAfter + m_contactFrame) * kFrameTime;
     const float earliest = static_cast<float>(m_contactFrame - m_maxFramesBefore) * kFrameTime;
-    for (int i = 0; i < m_ranges.m_count; ++i)
-        m_ranges.m_data[i]->Prepare(creatureMatrix);
+    for (int i = 0; i < m_ranges.GetCount(); ++i)
+        m_ranges[i]->Prepare(creatureMatrix);
 
     auto& ring = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring;
     int samples = 0;
@@ -670,8 +656,8 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
 
         float score = 0.0f;
         bool contained = false;
-        for (int k = 0; k < m_ranges.m_count && !contained; ++k)
-            contained = m_ranges.m_data[k]->Contains(&ball, &score);
+        for (int k = 0; k < m_ranges.GetCount() && !contained; ++k)
+            contained = m_ranges[k]->Contains(&ball, &score);
         if (contained) {
             FillPlan(plan, &ball, score);
             return true;
@@ -721,10 +707,7 @@ void pcrSwingMissData::FillPlan(SwingPlan* plan, const pongLerpEntry* ball, floa
 }
 
 /** pcrSwingMissSet::~pcrSwingMissSet @ 0x820E79A8 | size: 0x74 */
-pcrSwingMissSet::~pcrSwingMissSet() {
-    if (m_misses.m_capacity != 0)
-        rage_free(m_misses.m_data);
-}
+pcrSwingMissSet::~pcrSwingMissSet() {}
 
 /** pcrSwingMissSet::PostLoadChildren @ 0x820E7A78 | size: 0x98 */
 void pcrSwingMissSet::PostLoadChildren() {
@@ -765,10 +748,7 @@ const char* pcrSwingAbortData::GetTypeName() const {
 }
 
 /** pcrSwingAbortSet::~pcrSwingAbortSet @ 0x820E8F70 | size: 0x74 */
-pcrSwingAbortSet::~pcrSwingAbortSet() {
-    if (m_aborts.m_capacity != 0)
-        rage_free(m_aborts.m_data);
-}
+pcrSwingAbortSet::~pcrSwingAbortSet() {}
 
 /** pcrSwingAbortSet::PostLoadChildren @ 0x820E95B0 | size: 0x98 */
 void pcrSwingAbortSet::PostLoadChildren() {
@@ -800,9 +780,9 @@ bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) cons
     float time = 0.0f;
     if (!FindZone(creatureMatrix, &zone, &time))
         return false;
-    for (int i = 0; i < m_aborts.m_count; ++i) {
-        if (m_aborts.m_data[i]->m_approxHitZone == zone) {
-            FillPlan(plan, m_aborts.m_data[i], time);
+    for (int i = 0; i < m_aborts.GetCount(); ++i) {
+        if (m_aborts[i]->m_approxHitZone == zone) {
+            FillPlan(plan, m_aborts[i], time);
             return true;
         }
     }
@@ -845,8 +825,8 @@ int32_t pcrSwingAbortSet::ClassifyBall(const vec3* creatureMatrix, const vec3* b
         return middleZone;
 
     const int32_t farZone = middleZone + 2;
-    for (int i = 0; i < m_aborts.m_count; ++i) {
-        if (m_aborts.m_data[i]->m_approxHitZone == farZone)
+    for (int i = 0; i < m_aborts.GetCount(); ++i) {
+        if (m_aborts[i]->m_approxHitZone == farZone)
             return farZone;
     }
     return middleZone;
