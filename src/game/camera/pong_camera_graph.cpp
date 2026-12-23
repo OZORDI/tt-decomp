@@ -11,6 +11,7 @@
 
 #include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
 #include "replay_data.hpp"
@@ -31,7 +32,6 @@ extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
 extern uint32_t g_phFrameIndex;          // @ 0x826065DC
-extern uint32_t g_grcDevicePtr;          // @ 0x8260637C  guest address
 extern int32_t lbl_825C9A2C;             // @ 0x825C9A2C  network mode, -1 without a network
 }
 
@@ -58,9 +58,6 @@ constexpr float kMinTimeStep = 0.001f;
 constexpr float kReplaySpeedFactor = 0.8f;
 constexpr float kDegreesToRadians = 0.017453292f;
 constexpr replaySpeedEnvelope kDefaultEnvelope = {0.5f, 0.0f, 20.0f, 1.0f, 1.0f, 2.0f, 1.0f};
-
-/** One flag for each frame in flight, at +0x93 of the graphics device: the picture does not follow on the last. */
-constexpr int kIsCutOffset = 0x93;
 
 replayData* GetReplay() {
     return static_cast<replayData*>(g_pReplayMgr);
@@ -375,7 +372,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     const int32_t setIndex = pShots->FindShotSet("Replay");
     gdShotSet* const pSet = pShots->m_shotSets[setIndex];
     pSet->SetCurrent(pSet->FindPosition(pNode->m_pDefinitionName));
-    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[kIsCutOffset + g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
     camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
     pShotMgr->m_shotSetIndex = setIndex;

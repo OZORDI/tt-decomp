@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "pong_blender.hpp"
+#include "plyr_intensity_mgr.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
 
@@ -27,14 +28,10 @@ extern "C" float pongPlayer_8E88_g(void* slots);                   // @ 0x821C8E
 extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x82391510  the network time as text
 
 
-// Not decompiled.
-extern void pongPlayer_3A68_g(pongPlayer* player, float left, float right, float up, float down);   // @ 0x82193A68
-
 namespace {
 
 constexpr float kStickHoldTime  = 0.65f;            // @ 0x825C8110
 constexpr float kFrameTime      = 1.0f / 60.0f;     // @ 0x825CAF0C
-constexpr float kFullIntensity  = 10.0f;            // @ 0x825C8098
 constexpr float kMeterScale     = 0.001f;           // the meter goes up to 1000
 constexpr float kSecondsPerTick = 2.0050125e-08f;   // of the time base
 
@@ -52,11 +49,6 @@ const void* CharacterStats(const pongPlayer* player) {
 
 float WholePart(float value) {
     return static_cast<float>(static_cast<int64_t>(static_cast<int32_t>(value)));
-}
-
-/** Hit zones that are treated alike; what they have in common is not established. */
-bool IsZoneOfGroup(int32_t zone) {
-    return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
 }
 
 /** Speed of a shot with that force: 1 without force and for negative force, m_unk104 with all of it. */
@@ -279,7 +271,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     if (hasHit)
         PostGameMessage(0x1015, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    pongSyncRecord* const record = SyncRecord(player);
+    plrSwingLogic* const record = SwingLogic(player);
     player->m_unk1860 = 0;
     player->m_unk1862 = 0;
     player->m_unk1900 = 0.0f;
@@ -446,9 +438,9 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
         player->m_unk19C3 = 1;
 
     if (!isServe) {
-        pongPlayer_3A68_g(player, left, right, up, down);
+        pongPlayer_ChargeSwing(player, left, right, up, down);
     } else if (player->m_unk19C0 || player->m_unk19C1 || player->m_unk19C2 || player->m_unk19C3) {
-        pongPlayer_3A68_g(player, player->m_unk18D0, player->m_unk18D4, player->m_unk18D8, player->m_unk18DC);
+        pongPlayer_ChargeSwing(player, player->m_unk18D0, player->m_unk18D4, player->m_unk18D8, player->m_unk18DC);
     } else {
         player->m_unk19C5 = 1;
         return;
@@ -460,7 +452,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
  * pongPlayer_UpdateTiredness @ 0x82192AE0 | size: 0x1EC (was game_2AE0)
  *
  * Moves the two values at +0x1954 and +0x1958 after a swing: +0x1960 follows
- * how the intensity of the two players' feelings differs, +0x1964 sinks by an
+ * how much the last event changed the intensity of the point, +0x1964 sinks by an
  * amount that depends on the score. What the values stand for is not
  * established beyond that they weaken the shots.
  */
@@ -472,10 +464,11 @@ void pongPlayer_UpdateTiredness(pongPlayer* player, bool hasSwung) {
         : static_cast<float>(static_cast<int64_t>(score->m_points[1])) - static_cast<float>(static_cast<int64_t>(score->m_points[0]));
     const float leadFraction = std::fabs(lead) / static_cast<float>(static_cast<int64_t>(MatchSlots()->m_unk138));
 
-    const float first  = ClampToRange(FieldAt<float>(g_pIntensityMgr, 0x0C + 4 * slot), 0.0f, kFullIntensity);
-    const float second = ClampToRange(FieldAt<float>(g_pIntensityMgr, 0x1C + 4 * slot), 0.0f, kFullIntensity);
+    const plyrIntensityMgr* intensity = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
+    const float first  = ClampToRange(intensity->m_pointIntensity[slot], 0.0f, g_maxPointIntensity);
+    const float second = ClampToRange(intensity->m_previousPointIntensity[slot], 0.0f, g_maxPointIntensity);
     const void* stats = CharacterStats(player);
-    const float scale = 1.0f / kFullIntensity;
+    const float scale = 1.0f / g_maxPointIntensity;
     const float change = __builtin_fmaf(scale, first, -(scale * second));
     player->m_unk1960 = ClampToRange(__builtin_fmaf(change, FieldAt<float>(stats, 0x70), player->m_unk1960), 0.0f, 1.0f);
 
@@ -536,8 +529,8 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
         player->m_unk1898 = std::fabs(left);
         price = std::fabs(price - std::fabs(left));
     }
-    SyncRecord(player)->LowerValueA(price);
-    SyncRecord(player)->RequestCommit(true);
+    SwingLogic(player)->LowerValueA(price);
+    SwingLogic(player)->RequestCommit(true);
     player->m_unk19D6 = 1;
 }
 

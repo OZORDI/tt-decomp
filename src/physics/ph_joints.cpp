@@ -399,31 +399,7 @@ void phJoint3Dof_Constructor(void* self) {
     joint->m_unk340 = phSplat(0.0f);
 }
 
-// ── Containers named after joints ───────────────────────────────────────────
-
-/** Element of the next object's arrays. @ 0x8225E3F0 | size: 0x18 */
-static void ChainElement_Constructor(void* element) {
-    memset(static_cast<uint8_t*>(element) + 0x80, 0, 0x10);
-}
-
-/**
- * phJointChain_Constructor @ 0x8225DD70 | size: 0x74
- *
- * 16 lists of 20 elements of 0x90 bytes, each list followed by a word,
- * presumably its count. The class name
- * comes from an earlier pass and is not confirmed.
- */
-void phJointChain_Constructor(void* self) {
-    uint8_t* chain = static_cast<uint8_t*>(self);
-    *reinterpret_cast<uint32_t*>(chain) = 0x82050078;
-    for (int i = 0; i < 16; i++) {
-        uint8_t* list = chain + 0x8C + i * 0xBC8;
-        rage_ConstructArray(list, 0x90, 20, reinterpret_cast<void*>(ChainElement_Constructor));
-        *reinterpret_cast<uint32_t*>(list + 0xB40) = 0;
-    }
-    *reinterpret_cast<uint32_t*>(chain + 0xBC88) = 0;
-    chain[4] = 0;
-}
+// ── Not joints ──────────────────────────────────────────────────────────────
 
 /** Up to eight 0x40-byte entries. Not a joint; its class is not known. */
 struct EntryBlock {

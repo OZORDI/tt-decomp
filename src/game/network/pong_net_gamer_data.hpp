@@ -22,8 +22,8 @@ enum netGamerChange : uint32_t {
     kGamerCharacterChanged = 0x010,
     kGamerUnk21Changed = 0x020,
     kGamerUnk41Changed = 0x040,
-    kIsForfeiterChanged = 0x080,
-    kGamerUnk48Changed = 0x100,
+    kIsPlayingChanged = 0x080,
+    kTournamentMatchChanged = 0x100,
     kGamerStatisticsChanged = 0x2000,
 };
 
@@ -41,8 +41,8 @@ constexpr netGamerValue kGamerUnk21{21, 7, kGamerUnk21Changed};          // goes
 constexpr netGamerValue kSpectatorCount{31, 7, kSpectatorCountChanged};
 constexpr netGamerValue kGamerRole{38, 3, kGamerRoleChanged};            // see netGamerRole
 constexpr netGamerValue kGamerUnk41{41, 5, kGamerUnk41Changed};          // grows on the way from the lobby to the match
-constexpr netGamerValue kIsForfeiter{46, 2, kIsForfeiterChanged};
-constexpr netGamerValue kGamerUnk48{48, 6, kGamerUnk48Changed};          // -1, or a value of NextMatchMessage
+constexpr netGamerValue kIsPlaying{46, 2, kIsPlayingChanged};
+constexpr netGamerValue kTournamentMatch{48, 6, kTournamentMatchChanged};   // number of the present match, -1 without one
 
 /** The names follow from SetMatchPolicies and from the texts of the coordinators. */
 enum netGamerRole : int32_t {
@@ -50,6 +50,11 @@ enum netGamerRole : int32_t {
     kRoleSpectator = 1,       // of a match in a session that he belongs to
     kRoleSpectatorOnly = 2,   // connected to one player only, see IsLocalGamerWatching
 };
+
+/** The id of a gamer, at +0x60. */
+netGamerId& GamerId(void* gamer);
+/** Name of a gamer, at +0x4C. */
+const char* GamerName(void* gamer);
 
 int32_t GetGamerValue(void* gamer, const netGamerValue& value);   // inlined in the original
 /** Also marks the data as changed. Inlined in the original. */
@@ -59,14 +64,17 @@ int32_t GetGamerCharacter(void* gamer);         // @ 0x823B47B8
 int32_t GetGamerUnk21(void* gamer);         // @ 0x823B4810
 int32_t GetGamerRole(void* gamer);          // @ 0x823B4B48
 int32_t GetGamerUnk41(void* gamer);         // @ 0x823B4D28
-bool    IsForfeiter(void* gamer);           // @ 0x823B4E18
+bool    IsPlaying(void* gamer);           // @ 0x823B4E18
 int  GetSpectatorCount(void* gamer);        // @ 0x823B4C30
 /** Also chooses the connection settings that fit the role. @ 0x823B4A18 */
 void SetGamerRole(void* gamer, int32_t role);
-void SetForfeiter(void* gamer, bool isForfeiter);   // @ 0x823B4D80
-void SetGamerUnk48(void* gamer, int32_t value);     // @ 0x823B4E80
+void SetPlaying(void* gamer, bool isPlaying);   // @ 0x823B4D80
+void SetTournamentMatch(void* gamer, int32_t match);   // @ 0x823B4E80
+int32_t GetTournamentMatch(void* gamer);    // @ 0x823B4F20
 /** Role 0 or 1. @ 0x823B5748 */
 bool IsSessionGamer(void* gamer);
+/** Role 1 or 2. @ 0x823B57B8 */
+bool IsSpectator(void* gamer);
 /** Whether there is an open connection to the gamer. @ 0x823B49A0 */
 bool IsGamerConnected(void* gamer);
 /** Puts the values that have changed into a block for GamerUpdateMessage. @ 0x823B4F78 */
@@ -80,6 +88,8 @@ void RemoveOneSpectator();
 
 /** Gamer number `index` of a session, null without one. @ 0x823AD430 */
 void* GetSessionGamer(int session, int index);
+/** Also true for a player who has left but is still in a list of players. @ 0x823B2810 */
+bool IsKnownPlayer(int session, int index);
 /** Gamer of a session that this machine has the connection to. @ 0x823AD498 */
 void* FindSessionGamer(int session, int connection);
 /** The same in all sessions, the second one first. Inlined in the original. */
@@ -87,13 +97,15 @@ void* FindGamerWithConnection(int connection);
 /** The other player of the match, null without one. Inlined in the original. */
 void* GetOpponentGamer();
 /** Gamer with this id in a session, null without one. @ 0x823ACCF8 */
-void* FindSessionGamer(int session, netGamerId& id);
+void* FindSessionGamer(int session, const netGamerId& id);
 /** The gamer that a session belongs to, null without one. @ 0x823AD020 */
 void* GetSessionHost(int session);
 /** The local gamer has the role kRoleSpectatorOnly. @ 0x823B2BA8 */
 bool IsLocalGamerWatching();
 /** The local gamer is a member of the second session. @ 0x823B2C08 */
 bool IsLocalGamerInSpectatorSession();
+/** The first session was made for ranked matches, whose results are written. @ 0x823ACF10 */
+bool IsRankedMatch();
 /** Whether a gamer has a place in the first session. Inlined in the original. */
 bool IsMatchSessionMember(void* gamer);
 
