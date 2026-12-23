@@ -2,6 +2,7 @@
  * pong_reflections.cpp — Reflections of the players in the floor and in the table
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/ball/pong_ball.hpp"
 #include "game/pong_reflections.hpp"
 
 #include "game/creature/pong_creature.hpp"
@@ -305,9 +306,9 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             lights.m_ambient.f[i] *= kBallBrightness;
         }
         grcState_SetLightingGroup(lights);
-        void* const pBall = pongGetGraphicsManager()->m_pShadowMap->m_pBall;
+        gmBallNode* const pBall = pongGetGraphicsManager()->m_pShadowMap->m_pBall;
         if (pBall != nullptr && pShadowMap->m_bCastsShadow[kPlayerCount][g_phFrameCounter]) {
-            reinterpret_cast<pongRenderable*>(&Field<uint8_t>(pBall, 0x60))->Draw(0);
+            pBall->Draw(0);
         }
     }
     g_grmForcedVariant = -1;

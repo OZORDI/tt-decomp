@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "game/ball/pong_ball.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
@@ -586,7 +587,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&
         pongGetCurrentLevelIndex() != g_pLevelDataManager->m_frontEndLevel) {
-        m_pBall->DrawShadow(1, set == 0 ? 1.25f : 1.0f);
+        m_pBall->DrawShadow(true, set == 0 ? 1.25f : 1.0f);
     }
 }
 
@@ -791,7 +792,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
                     isDrawn[player] &&
                     g_pGameData->m_pPlayerMatrices[player]->m_aRows[3].z * side > 0.0f;
             }
-            if (isDrawn[2] && m_pBall->GetMatrix().m_aRows[3].y < g_shadowTableLimits.y - kPlaneDistance) {
+            if (isDrawn[2] && m_pBall->GetMatrix().row[3].y < g_shadowTableLimits.y - kPlaneDistance) {
                 m_accumulated[kTable + 2].m_center = cmVec4();
                 m_accumulated[kTable + 2].m_size = cmVec4();
                 isDrawn[2] = false;
