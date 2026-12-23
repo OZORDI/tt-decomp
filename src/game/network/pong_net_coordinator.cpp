@@ -79,7 +79,9 @@ bool IsPresent(Gamer* gamer, int index) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** PongNetGameModeCoordinator::PongNetGameModeCoordinator @ 0x8239E328 | size: 0x100 */
-PongNetGameModeCoordinator::PongNetGameModeCoordinator() : m_pRequester(new SessionMessageRequester) {
+PongNetGameModeCoordinator::PongNetGameModeCoordinator() {
+    Clear();
+    m_pRequester = new SessionMessageRequester;
     m_pRequester->Start(nullptr);
     m_messageHandler.Bind(this, &DispatchMessage);
 }
@@ -89,10 +91,11 @@ PongNetGameModeCoordinator::PongNetGameModeCoordinator() : m_pRequester(new Sess
  * As in the original, the requester is not deleted.
  */
 PongNetGameModeCoordinator::~PongNetGameModeCoordinator() {
-    if (m_isActive) {
-        m_state = NetworkClient::kNone;
-        m_isActive = false;
-    }
+    Clear();
+}
+
+void PongNetGameModeCoordinator::Clear() {
+    NetworkClient::Reset();
     for (SessionEntry& session : m_sessions) {
         session.m_state = SessionEntry::kNone;
     }
@@ -108,11 +111,7 @@ bool PongNetGameModeCoordinator::SetState(int state) {
     m_sessions[index].m_isListening = true;
     GetSession(index)->GetNotifier().Add(&m_sessionEvents);
 
-    if (!m_isActive) {
-        m_isActive = true;
-        m_state = state;
-    }
-    return m_isActive;
+    return NetworkClient::SetState(state);
 }
 
 /** PongNetGameModeCoordinator::TakeOver @ 0x8239E590 | size: 0x114 */
@@ -138,10 +137,7 @@ void PongNetGameModeCoordinator::Update() {
 /** PongNetGameModeCoordinator::Reset @ 0x8239E920 | size: 0xC8 */
 void PongNetGameModeCoordinator::Reset() {
     nop_8240E6D0("PongNetGameModeCoordinator::Reset()");
-    if (m_isActive) {
-        m_state = NetworkClient::kNone;
-        m_isActive = false;
-    }
+    NetworkClient::Reset();
     for (int i = 0; i < kSessionCount; ++i) {
         if (m_sessions[i].m_isListening) {
             GetSession(i)->GetNotifier().Remove(&m_sessionEvents);

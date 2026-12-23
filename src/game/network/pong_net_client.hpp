@@ -40,6 +40,7 @@ public:
     enum MessageResult : int { kNotHandled = 0, kHandled = 2 };
 
     virtual ~NetworkClient();                                  // [0] @ 0x8239A650, 0x8239A6A0
+    /** A state that is set stays until Reset. The body is shared by the derived classes. */
     virtual bool SetState(int state) = 0;                      // [1]
     virtual void Update() = 0;                                 // [2]
     virtual void Reset() = 0;                                  // [3]
@@ -62,6 +63,22 @@ public:
     bool    m_unk20 = false;       // +0x20  m_messageHandler is registered
     bool    m_isActive = false;    // +0x21  a state was set
 };
+
+// These two are inlined wherever the original uses them.
+inline bool NetworkClient::SetState(int state) {
+    if (!m_isActive) {
+        m_state = state;
+        m_isActive = true;
+    }
+    return m_isActive;
+}
+
+inline void NetworkClient::Reset() {
+    if (m_isActive) {
+        m_state = kNone;
+        m_isActive = false;
+    }
+}
 
 /**
  * LogicNetworkClient — vtable @ 0x8206C394
