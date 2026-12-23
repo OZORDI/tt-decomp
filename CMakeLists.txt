@@ -120,6 +120,9 @@ set(SOURCES
     src/rage/grmodel/grm_setup.cpp
     src/rage/rmcore/rmc_drawable.cpp
     src/rage/rmcore/rmc_type_file_parser.cpp
+    src/rage/rmptx/rm_ptx_birth.cpp
+    src/rage/rmptx/rm_ptx_emitter.cpp
+    src/rage/rmptx/rm_ptx_system.cpp
     src/rage/mesh/msh_mesh.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
@@ -689,6 +692,7 @@ set(SOURCES
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
     src/graphics/fx_reticle.cpp
+    src/graphics/fx_special_fx.cpp
     src/graphics/fx_strings.cpp
     src/graphics/grc_sprite.cpp
     src/graphics/fxl_effect.cpp

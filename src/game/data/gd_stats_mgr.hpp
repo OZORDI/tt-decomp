@@ -43,7 +43,7 @@ public:
     };
 
     gdStatsMgr();                                                           //     @ 0x821E15B0
-    ~gdStatsMgr() override;                                                 // [0] @ 0x821E17B0 (body 0x821E1800)
+    ~gdStatsMgr() override;                                                 // [0] @ 0x821E17B0 (body 0x821E1800; from mcFileSegment: 0x821CAD48)
     void OnMessage(const pongMessage* message) override;                    // [1] @ 0x821E22E0
 
     void StoreProfile(int controller) override;                             // segment [1] @ 0x821E6A30

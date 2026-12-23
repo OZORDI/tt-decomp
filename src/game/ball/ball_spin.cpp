@@ -391,7 +391,7 @@ void fxBallSpinTex::Draw(int bucket) {
     grcSetState(7, 0);
     grcSetState(grcsBlendSet, grcbsAdd);
     grcState_FlushIfNeeded();
-    g_grcSpriteFrames = g_grcDefaultSpriteFrames;
+    g_grcSpriteFrames = g_grcGridFrames[0];
     grcBindTexture(g_pBallTrailTexture);
     for (int arc = 0; arc < m_pData->m_arcCount; ++arc) {
         alignas(16) vec3 matrix[4];
