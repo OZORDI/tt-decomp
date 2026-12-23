@@ -103,10 +103,14 @@ template <class T> ServeList<T>::~ServeList() {
         rage_free(this->m_data);
 }
 
+ServeMemory::~ServeMemory() {
+    rage_free(m_data);
+}
+
 /** pcrServeBlender(map) @ 0x820DD568 | size: 0x388 */
 pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
     : m_serves(map), m_alternateServes(map), m_allServes(map), m_unk50{}, m_unk60{}, m_frame(map), m_blendFrame(map) {
-    rage::Relocate(m_unkB0, map);
+    rage::Relocate(m_unkB0.m_data, map);
     rage::Relocate(m_creature, map);
     xmlRoot::Restore(map, m_root);
 
@@ -131,6 +135,4 @@ pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
 }
 
 /** pcrServeBlender::~pcrServeBlender @ 0x820DCC60 | size: 0xC0 */
-pcrServeBlender::~pcrServeBlender() {
-    rage_free(m_unkB0);  // the original destroys m_tree first
-}
+pcrServeBlender::~pcrServeBlender() {}
