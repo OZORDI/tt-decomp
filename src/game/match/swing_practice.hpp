@@ -29,6 +29,7 @@ public:
         kStateCount = 8,
     };
     enum { kDrillCount = 11 };
+    enum DrillResult { RESULT_NONE = 0, RESULT_PASSED = 1, RESULT_FAILED = 2 };
 
     ~gmLogicSwingPractice() override;                       // [0]  @ 0x82101F80, body 0x82101FD0
     void CreateStates(void* argument) override;                           // [8]  @ 0x821020D8
@@ -41,6 +42,8 @@ public:
 
     /** Reads training_drills.xml and gives each drill its settings. */
     void LoadDrills();                                      // @ 0x82102F58
+    /** How the drill has ended. RESULT_NONE while it goes on. */
+    DrillResult GetDrillResult() const;                     // @ 0x82102D58
     /** Starts the drill that has been chosen in the menu. */
     void BeginDrill();                                      // @ 0x82102DF0
 

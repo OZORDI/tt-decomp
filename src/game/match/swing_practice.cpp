@@ -572,6 +572,17 @@ void gmLogicSwingPractice::OnMessage(const pongMessage* message) {
     }
 }
 
+/** gmLogicSwingPractice::GetDrillResult @ 0x82102D58 | size: 0x94 */
+gmLogicSwingPractice::DrillResult gmLogicSwingPractice::GetDrillResult() const {
+    if (m_drill != -1) {
+        uint8_t hasPassed = false;
+        if (m_pDrills[m_drill]->IsFinished(&hasPassed)) {
+            return hasPassed ? RESULT_PASSED : RESULT_FAILED;
+        }
+    }
+    return RESULT_NONE;
+}
+
 /** gmLogicSwingPractice::BeginDrill @ 0x82102DF0 | size: 0x168 */
 void gmLogicSwingPractice::BeginDrill() {
     GetMatchTiming()->Reset();

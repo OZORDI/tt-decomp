@@ -17,8 +17,6 @@
 #include "game/screen_transition.hpp"
 #include "hud_internal.hpp"
 
-extern void* g_pGameLogic;              // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
-
 namespace {
 
 const int kTextSize = hudTrainingPopUp::TEXT_SIZE;
@@ -153,7 +151,7 @@ const char* const kHelpTips[] = {
 };
 
 /** By pongDrillType. */
-const char* const kStatesBegin[TrainingLogic::DRILL_COUNT] = {
+const char* const kStatesBegin[gmLogicSwingPractice::kDrillCount] = {
     "TM_BEGIN_MOVEMENT", "TM_BEGIN_SERVE_METER", "TM_BEGIN_SERVING",    "TM_BEGIN_RETURNS",
     "TM_BEGIN_PLACEMENT", "TM_BEGIN_SOFT_SHOTS", "TM_BEGIN_CHARGING",   "TM_BEGIN_SPIN",
     "TM_BEGIN_FOCUS_SHOTS", "TM_BEGIN_COUNTERSPIN", "TM_BEGIN_SMASHES",
@@ -171,17 +169,6 @@ void ClearText(char (&text)[kSize]) {
 }
 
 }  // namespace
-
-/** TrainingLogic::GetDrillResult @ 0x82102D58 | size: 0x94 */
-TrainingLogic::DrillResult TrainingLogic::GetDrillResult() const {
-    if (m_drill != -1) {
-        uint8_t hasPassed = false;
-        if (m_pDrills[m_drill]->IsFinished(&hasPassed)) {
-            return hasPassed ? RESULT_PASSED : RESULT_FAILED;
-        }
-    }
-    return RESULT_NONE;
-}
 
 /** hudTrainingPopUp::hudTrainingPopUp @ 0x82317EB8 | size: 0x688 */
 hudTrainingPopUp::hudTrainingPopUp()
@@ -224,7 +211,7 @@ void hudTrainingPopUp::LoadHelpTip(int drill) {
 /** hudTrainingPopUp::OnEnter @ 0x823185B0 | size: 0x5D0 */
 void hudTrainingPopUp::OnEnter() {
     m_isFinished = false;
-    m_pLogic = static_cast<TrainingLogic*>(g_pGameLogic);
+    m_pLogic = static_cast<gmLogicSwingPractice*>(static_cast<gmLogic*>(g_pGameLogic));
     Advance(g_timeManager.m_realFrameTime);
     EnableControllers();
 
@@ -235,10 +222,10 @@ void hudTrainingPopUp::OnEnter() {
     movie->SetInt("ACTIVE_CONTROLLER", g_pInputDataMgr->m_activeIndex);
 
     switch (m_pLogic->GetDrillResult()) {
-    case TrainingLogic::RESULT_NONE:
+    case gmLogicSwingPractice::RESULT_NONE:
         movie->SetInt("STATE_CURRENT", m_stateMain);
         break;
-    case TrainingLogic::RESULT_PASSED: {
+    case gmLogicSwingPractice::RESULT_PASSED: {
         LoadHelpTip(m_pLogic->m_drill);
         movie->SetInt("STATE_CURRENT", strlen(m_helpTip) != 0 ? m_stateTipComplete : m_stateComplete);
 
@@ -252,7 +239,7 @@ void hudTrainingPopUp::OnEnter() {
         SendContextMessage(msgTraining::kDrillSuccessful, kMessageTargetsUi, 0, 0);
         break;
     }
-    case TrainingLogic::RESULT_FAILED:
+    case gmLogicSwingPractice::RESULT_FAILED:
         LoadHelpTip(m_pLogic->m_drill);
         movie->SetInt("STATE_CURRENT", strlen(m_helpTip) != 0 ? m_stateTipFail : m_stateFail);
         SendContextMessage(msgTraining::kDrillFailed, kMessageTargetsUi, 0, 0);
@@ -289,13 +276,13 @@ void hudTrainingPopUp::Update() {
         }
     } else {
         int drill = 0;
-        while (drill < TrainingLogic::DRILL_COUNT && state != m_statesBegin[drill]) {
+        while (drill < gmLogicSwingPractice::kDrillCount && state != m_statesBegin[drill]) {
             ++drill;
         }
-        if (drill < TrainingLogic::DRILL_COUNT) {
+        if (drill < gmLogicSwingPractice::kDrillCount) {
             m_pLogic->m_drill = drill;
         }
-        if (drill < TrainingLogic::DRILL_COUNT || state == m_stateRetry) {
+        if (drill < gmLogicSwingPractice::kDrillCount || state == m_stateRetry) {
             m_isFinished = true;
             isLeaving = true;
         }
@@ -358,7 +345,7 @@ void hudTrainingPopUp::Restart() {
 void hudTrainingPopUp::ReadStates() {
     rage::swfCONTEXT* const movie = GetFlashContext();
     ReadState(movie, "TM_BEGIN_EXIT", m_stateExit);
-    for (int i = 0; i < TrainingLogic::DRILL_COUNT; ++i) {
+    for (int i = 0; i < gmLogicSwingPractice::kDrillCount; ++i) {
         ReadState(movie, kStatesBegin[i], m_statesBegin[i]);
     }
     ReadState(movie, "TM_BEGIN_RETRY", m_stateRetry);
