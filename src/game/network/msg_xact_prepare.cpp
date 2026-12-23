@@ -83,7 +83,7 @@ Result RpcInstance::ObserveVariable(Cue* cue) {
     Result result = kOk;
     const uint16_t index = *m_pData;
     if ((m_pEngine->GetVariableData(index)->m_flags & kVariablePerCue) != 0) {
-        Variable* variable = nullptr;
+        Variable* variable = m_pVariable;
         result = cue->GetOrCreateVariable(index, &variable);
         m_pVariable = variable;
         if (result < 0) {
