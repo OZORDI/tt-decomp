@@ -24,21 +24,19 @@ void* rage_Alloc(unsigned int size) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Debug output. All of these are the empty function 0x8240E6D0 in the shipped
-// game; the host build prints what goes through the first and the third.
+// game. The CMake option TT_DEBUG_LOG makes the first one print.
 // ─────────────────────────────────────────────────────────────────────────────
 
-static void PrintLine(const char* format, va_list arguments) {
-    if (format != nullptr) {
+extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
+#ifdef TT_DEBUG_LOG
+    if (reinterpret_cast<uintptr_t>(format) > 0xFFFF) {    // one caller passes a number
+        va_list arguments;
+        va_start(arguments, format);
         std::vprintf(format, arguments);
+        va_end(arguments);
         std::printf("\n");
     }
-}
-
-extern "C" void rage_DebugLog(const char* format, ...) {
-    va_list arguments;
-    va_start(arguments, format);
-    PrintLine(format, arguments);
-    va_end(arguments);
+#endif
 }
 
 extern "C" void nop_8240E6D0(const char* /*format*/, ...) {}
@@ -56,12 +54,7 @@ extern "C" void nop_8240E6D0(const char* /*format*/, ...) {}
     }
 }
 
-void rage_debugLog(const char* format, ...) {
-    va_list arguments;
-    va_start(arguments, format);
-    PrintLine(format, arguments);
-    va_end(arguments);
-}
+void rage_debugLog(const char* /*format*/, ...) {}
 
 void rage_debugLog(const void* /*format*/, ...) {}
 
