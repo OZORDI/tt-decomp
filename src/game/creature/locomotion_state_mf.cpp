@@ -16,6 +16,7 @@
 #include "rage/animation/motion_clip_factory.hpp"
 #include "rage/animation/registered_playback.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/io/fiSerialize.hpp"
 
@@ -26,10 +27,6 @@
 struct phMat44;
 extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;  // @ 0x825D0080
-extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                                     int unknown2);  // @ 0x822E3040
 
 namespace {
 
