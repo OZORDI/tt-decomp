@@ -11,6 +11,8 @@
 
 #include "game/creature/pong_mover.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "game/data/gd_shot_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_archetype.hpp"
 #include "rage/grc_setup_types.h"
@@ -110,11 +112,10 @@ void pongBallHitData::UpdateGravity(float inputPower) {
 void pongPlayer::UpdateSwingTrajectory() {
     const gdGameData* slots = MatchSlots();
     const int32_t slot = m_inputSlotIdx;
-    const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot));
-    const float recordValue = FieldAt<float>(ReadGuestPtr<void>(record, 0x28), 0x9C);
 
-    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0), recordValue,
-                      m_playMode == 4, slots->m_unk40[slot], ShotEntry(slot)->m_swingType == 3);
+    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0),
+                               GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == 4,
+                               slots->m_unk40[slot], ShotEntry(slot)->m_swingType == 3);
     m_pSwingTracker->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
@@ -137,25 +138,23 @@ void pongPlayer::InitMovementAndContact() {
 }
 
 /**
- * pongPlayer::UpdateServeSpeed @ 0x8218CD48 | size: 0xB8
+ * pongPlayer::UpdateAlpha @ 0x8218CD48 | size: 0xB8
  *
- * Writes the opponent's serve speed. It comes from the entry after the current
- * one in the match state's list, which has a value for each player. It is 1
- * when there is no such entry or byte 6 of the match configuration is 0.
+ * How solid the body is drawn. The view of the current camera shot has one value
+ * for the player near the camera and one for the other. It is 1 when no shot is
+ * shown or the camera has no sides.
  */
-void pongPlayer::UpdateServeSpeed() {
-    const int32_t current = FieldAt<int32_t>(g_pCamShotMgr, 0x1C);
-    const int32_t count   = FieldAt<int32_t>(g_pCamShotMgr, 0x08);
+void pongPlayer::UpdateAlpha() {
+    const camShotMgr* const shots = static_cast<const camShotMgr*>(g_pCamShotMgr);
+    const int32_t current = shots->m_shotIndex;
 
-    float speed = g_kFloatOne;
-    if (current >= 0 && current < count - 1 && static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
-        const uint32_t* entries = ReadGuestPtr<uint32_t>(g_pCamShotMgr, 0x0C);
-        const void* values = ReadGuestPtr<void>(
-            ReadGuestPtr<void>(GuestPtr<void>(entries[current + 1]), 0x08), 0x28);
+    float alpha = g_kFloatOne;
+    if (current >= 0 && current < shots->m_stateCount - 1 && static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
+        const gdViewData& view = *static_cast<const camShot*>(shots->m_pStates[current + 1])->m_pDefinition->m_pView;
         const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
-        speed = FieldAt<float>(values, firstPlayer == m_inputSlotIdx ? 0x18 : 0x1C);
+        alpha = firstPlayer == m_inputSlotIdx ? view.m_nearAlpha : view.m_farAlpha;
     }
-    m_creature->m_serveSpeed = speed;
+    m_creature->m_alpha = alpha;
 }
 
 /**
@@ -312,7 +311,7 @@ void pongPlayer_HitBall(pongPlayer* player) {
 
     if (!g_unk8260642E)
         return;
-    player->m_hitLogTime = FieldAt<float>(g_pongMatchTiming, 0x30);
+    player->m_hitLogTime = GetMatchTiming()->m_time;
     nop_8240E6D0("Player ID %d just hit the ball at time %f sec", player->m_inputSlotIdx,
                  static_cast<double>(player->m_hitLogTime));
     nop_8240E6D0("The elapsed time between anticipation and hit for player%d is %f ms", player->m_inputSlotIdx,

@@ -4,6 +4,9 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_anim_events.hpp"
+#include "game/pong_shell.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/fx_cloth.hpp"
@@ -114,7 +117,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     const int32_t index = creature->m_playerIndex;
     creature->m_mover->m_creature = creature;
     creature->m_mover->m_playerIndex = index;
-    FieldAt<int32_t>(creature->m_animObserver, 0x04) = index;
+    creature->m_animObserver->m_playerIndex = index;
     if (pongLookAtController* const lookAt = creature->m_lookAtController) {
         lookAt->m_reactions.m_playerIndex = index;
         lookAt->m_driver->m_unk08 = index;
@@ -122,7 +125,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
             wanderer->m_playerIndex = index;
     }
     player->m_pReticle->m_slot = player->m_inputSlotIdx;
-    FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
+    ShotHeader(player->m_inputSlotIdx)->m_slot = player->m_inputSlotIdx;
 
     aiPlayer* const ai = player->m_pActionState;
     player->m_unk1C0 = FieldAt<uint32_t>(g_gameBallStatePtr, 0);
@@ -160,8 +163,10 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
         const AnimSkeleton* const skeleton = player->m_creature->m_skeleton;
         if (!skeleton)
             continue;
-        if (const void* bone = AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0))
-            player->m_limbBones[i] = FieldAt<uint16_t>(bone, 0x14);
+        const auto* const bone =
+            static_cast<const AnimBone*>(AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0));
+        if (bone != nullptr)
+            player->m_limbBones[i] = bone->m_index;
     }
     for (fxTrail* trail : player->m_pTrails) {
         if (trail)
@@ -343,7 +348,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_pMessageHandler->Reset();
     phUpdateObject& object = *player->m_creature;
     object.Reset(rage::phLevel_Current(), rage::phSimulator_Current());
-    player->UpdateServeSpeed();
+    player->UpdateAlpha();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     shot->Unlock();
@@ -355,7 +360,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->m_unk22 = 0;
 
     player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
-    FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = 1;
+    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = 1;
 
     if (player->m_unk18B8 || player->m_creature->m_isSwingQueued) {
         player->m_unk18B8 = 0;
@@ -446,7 +451,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19C2 = 0;
     player->m_unk19C3 = 0;
     player->m_unk18FC = 0;
-    if (!FieldAt<uint8_t>(g_pShell, 0x240))
+    if (!static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         pongPlayer_SetSide(player, MatchSlots()->m_unk40[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_deferredCall.Flush();

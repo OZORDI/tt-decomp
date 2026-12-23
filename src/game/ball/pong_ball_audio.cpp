@@ -10,6 +10,8 @@
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/player/ai_player.hpp"
+#include "game/player/player_char_data.hpp"
+#include "game/player/plyr_intensity_mgr.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/audio/aud_driver.hpp"
 #include "rage/audio/aud_text_file.hpp"
@@ -33,7 +35,6 @@ float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more sp
 
 extern bool  IsOfflineMatch();                                                                // @ 0x822823E0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);                 // @ 0x821DC2A0  a level
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);              // @ 0x821C9C00
 extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
 extern void  audControl_SetVolume(rage::audControl* pControl, float volume);           // @ 0x82162218
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);      // @ 0x820C0B40
@@ -325,9 +326,8 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     m_contactFrame  = 0;
     m_netFrame      = 0;
     m_playerFrame   = 0;
-    const float rally = ClampToRange(FieldAt<float>(g_pIntensityMgr, 0x88), 0.0f, 1.0f);
-    void* const character    = plrPlayerMgr_GetCharData(g_pGameData, slot);
-    const int32_t paddleType = FieldAt<int32_t>(ReadGuestPtr<void>(character, 0x34), 0x1C);
+    const float rally = ClampToRange(static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_deepRally, 0.0f, 1.0f);
+    const int32_t paddleType = GetPlayerCharData(slot).m_pAudio->m_paddleSound;
 
     const pongBallHitData& hit = g_playerShots[slot].m_hit;
     const int32_t swingType = hit.m_swingType;

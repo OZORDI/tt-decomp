@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "anim/clip_player.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/camera/replay_data.hpp"
@@ -260,7 +261,7 @@ void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velo
     fade *= Clamp01(-((lowY - net.m_constraints[3] - y) * slopeY));
     m_hitVelocity = m_hitVelocity * fade;
 
-    const float hitTime = FieldAt<float>(g_pongMatchTiming, 0x34) + timeUntilHit;
+    const float hitTime = GetMatchTiming()->m_lastTime + timeUntilHit;
     const float before  = -std::fma(timeUntilHit, g_blendCurveOffset, -hitTime);
     m_timeSinceHit = 0.0f;
     const pongLerpWords firstSample = {before, m_strength, 0.0f};
@@ -330,7 +331,7 @@ void lvlTable::UpdateStrength(float timeStep) {
         pongLerpWords sample;
         sample.m_strength = m_strength;
         sample.m_unk08    = m_timeSinceHit;
-        sample.m_time     = FieldAt<float>(g_pongMatchTiming, 0x34);
+        sample.m_time     = GetMatchTiming()->m_lastTime;
         if (replay.HasSamples()) {
             const float earliest = replay.GetEndTime() + kShortTime;
             sample.m_time = sample.m_time >= earliest ? sample.m_time : earliest;

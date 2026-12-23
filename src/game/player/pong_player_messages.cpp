@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "anim/clip_player.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -76,7 +77,7 @@ void SetVisible(pongPlayer* player, bool isVisible) {
     creature->m_isVisible = isVisible;
     if (g_optionNoPlayerDraw.IsSet())
         creature->m_isVisible = 0;
-    FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = isVisible;
+    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = isVisible;
 }
 
 /** Puts the body to where its physics instance is. */
@@ -256,7 +257,7 @@ void HandleServeClip(pongPlayer* player) {
 
     if (blender->m_unk084) {
         const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
-        const AnimClip* const clip = GuestPtr<ClipStack>(stacks[FieldAt<int32_t>(serve, 0x28)])->GetHeaviestClip();
+        const AnimClip* const clip = GuestPtr<ClipStack>(stacks[serve->m_transformIndex])->GetHeaviestClip();
         GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartServe(ReadGuestPtr<char>(clip, 0x20));
     }
 }
@@ -386,7 +387,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x837:
         pongPlayer_Reset(player, false);
         SetVisible(player, false);
-        FieldAt<uint8_t>(player, 0x18) = 1;
+        player->m_unk018 = 1;
         break;
     case 0x839:
     case 0x818:
@@ -426,7 +427,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x81C:
     case 0x81D:
-        player->UpdateServeSpeed();
+        player->UpdateAlpha();
         break;
     case 0x824:
         if (IntArgument(message) == 1 && g_currentInputSlot == slot) {

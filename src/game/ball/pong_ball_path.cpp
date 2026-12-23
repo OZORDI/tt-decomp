@@ -9,6 +9,8 @@
 
 #include "pong_ball_internal.hpp"
 #include "pong_ball_audio.hpp"
+#include "game/pong_shell.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net_message_data.hpp"
@@ -75,7 +77,7 @@ uint32_t& Outcome(gdBallPredictData* path) {
 }
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 pongShot* CurrentShot() {
     return &g_playerShots[g_currentInputSlot];
@@ -170,7 +172,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
     alignas(16) vec3 spin     = sample->m_angularVelocity;
     const vec3 acceleration = shot->GetAcceleration(&velocity, &spin);
 
-    float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(FieldAt<float>(g_pShell, 0x208) + 0.5f));
+    float stepTime   = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
     float sampleTime = State()->m_sampleTime;
     const bool wasNegative = std::signbit(velocity.z);
     velocity = AddScaled(velocity, acceleration, stepTime);
@@ -370,7 +372,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     const float paceFactor = g_pGameData->m_gamePaceFactor;
     const float timeFactor = paceShare <= 0.0f ? (paceFactor - 1.0f) * std::fabs(paceShare) + 1.0f
                                                : (1.0f / paceFactor - 1.0f) * paceShare + 1.0f;
-    State()->m_sampleTime = 1.0f / FieldAt<float>(g_pShell, 0x208) * timeFactor;
+    State()->m_sampleTime = 1.0f / static_cast<const pongShell*>(g_pShell)->m_fRefreshRate * timeFactor;
     CorrectedPath()->PushSample(first);
 
     if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
@@ -704,13 +706,13 @@ void BallPath_UpdateBall() {
 
     bool isHighest = false, fallsBelowTable = false, leavesTableEnd = false, hitsFloor = false, passesPlayer = false;
     int32_t slot = -1;
-    if (ring.m_count > 1 && ring.At(0).m_time < FieldAt<float>(g_pongMatchTiming, 0x34)) {
+    if (ring.m_count > 1 && ring.At(0).m_time < GetMatchTiming()->m_lastTime) {
         const vec3  extents = FieldAt<vec3>(TableDims(), 0x10);
         const float tableEnd    = extents.z * 0.5f + BallRadius();
         const float tableHeight = extents.y - BallRadius();
         alignas(16) pongLerpEntry before, now;
         before.Clear();
-        path->m_queue.SampleTo(FieldAt<float>(g_pongMatchTiming, 0x34), &before);
+        path->m_queue.SampleTo(GetMatchTiming()->m_lastTime, &before);
         now.CopyFrom(ring.At(ring.m_count - 1));
         if (ring.At(ring.m_count - 1).m_time >= MatchTime())
             path->m_queue.SampleTo(MatchTime(), &now);

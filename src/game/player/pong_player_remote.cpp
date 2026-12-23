@@ -188,7 +188,7 @@ void SetCallback(Synced& value, pongPlayer* player, bool isEnabled) {
 }
 
 gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
-    return FieldAt<gdGameData::NotifiedFlag>(player, 0x1978);
+    return reinterpret_cast<gdGameData::NotifiedFlag&>(player->m_deferredCall);
 }
 
 }  // namespace
@@ -274,14 +274,14 @@ bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time) {
  * The same, moved to the end of a frame while the match clock runs in steps.
  */
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time) {
-    if (FieldAt<int32_t>(g_pongMatchTiming, 0x38) == 0) {
+    if (GetMatchTiming()->m_unk38 == 0) {
         return pongPlayer_GetSwingHitTime(player, time);
     }
     const bool hasSwing = pongPlayer_GetSwingHitTime(player, time);
     if (hasSwing) {
-        const float now = FieldAt<float>(g_pongMatchTiming, 0x30);
+        const float now = GetMatchTiming()->m_time;
         const float frames = std::ceil(g_cm_frameRate * (*time - now));
-        *time = std::fma(frames, g_cm_frameTime, FieldAt<float>(g_pongMatchTiming, 0x30));
+        *time = std::fma(frames, g_cm_frameTime, GetMatchTiming()->m_time);
     }
     return hasSwing;
 }
@@ -317,7 +317,7 @@ float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unus
     if (delay == 0.0f) {
         delay = Field<FloatAverager<20>>(statistics, 0x000).m_average;
     }
-    const float timeLeft = hitTime - FieldAt<float>(g_pongMatchTiming, 0x30);
+    const float timeLeft = hitTime - GetMatchTiming()->m_time;
     const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
     const float now = pongnet::GetClock()->GetTime();
 
@@ -452,9 +452,9 @@ void pongPlayer_Serve(pongPlayer* player) {
     const pongRecoveryState* const serve = player->m_creature->m_animBlock->m_pRecoveryState;
     const int32_t frames = FieldAt<int32_t>(serve->m_pFollowAction, 0x1C);
     const float hitTime = serve->m_startTime + static_cast<float>(frames) * kSecondsPerFrame;
-    const float timeLeft = hitTime - FieldAt<float>(g_pongMatchTiming, 0x30);
-    FieldAt<float>(player, 0x18F0) = timeLeft;
-    FieldAt<float>(player, 0x18F4) = FieldAt<float>(g_pongMatchTiming, 0x30);
+    const float timeLeft = hitTime - GetMatchTiming()->m_time;
+    player->m_unk18F0 = timeLeft;
+    player->m_unk18F4 = GetMatchTiming()->m_time;
     pongPlayer_SetPlayMode(player, 4);
 
     // Depth of the target on the side of the other player.
@@ -469,11 +469,11 @@ void pongPlayer_Serve(pongPlayer* player) {
     } else if (std::fabs(targetZ) > ballZ) {
         targetZ = (quarterLength + ballZ) * side;
     }
-    FieldAt<float>(player, 0x1C8) = targetZ;
+    player->m_serveTargetZ = targetZ;
 
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
     pongnet::PostEvent(0x820, pongnet::EventPlayer(player->m_inputSlotIdx));
     pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
-    FieldAt<uint8_t>(player, 0x18BA) = 0;
+    player->m_unk18BA = 0;
 }

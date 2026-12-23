@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
+#include "game/pong_shell.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
@@ -64,7 +65,7 @@ bool pongPlayer_5B60_gen(const pongPlayer* player) {
  * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
 void pongPlayer::CheckButtonInput() {
-    if (FieldAt<int32_t>(g_pShell, 0x0C) == 10)
+    if (static_cast<const pongShell*>(g_pShell)->m_currentState == 10)
         return;
 
     const int32_t slot = m_inputSlotIdx;

@@ -276,7 +276,9 @@ struct pongPlayer {
     uint32_t            m_unk00C;            // +0x00C
     uint32_t*           m_pBody;             // +0x010  body/transform (float at +12 = speed)
     uint8_t             m_bActive;           // +0x014
-    uint8_t             _pad015[7];          // +0x015
+    uint8_t             _pad015[3];          // +0x015
+    uint8_t             m_unk018;            // +0x018  set when the player is hidden by message 0x837
+    uint8_t             _pad019[3];          // +0x019
     void*               m_pParent;           // +0x01C  (player state) owner passed to the animation nodes
     uint32_t            m_unk020;            // +0x020  (player state) start of an embedded animation list
     uint8_t             m_unk024;            // +0x024
@@ -309,7 +311,7 @@ struct pongPlayer {
     void*               m_pDrawData;         // +0x1BC (+444) draw/render data object
     uint32_t            m_unk1C0;            // +0x1C0  guest address of the ball object
     pongCreature*       m_creature;          // +0x1C4  the body of this player
-    uint32_t            m_unk1C8;            // +0x1C8
+    float               m_serveTargetZ;      // +0x1C8  set by pongPlayer_Serve; no reader is known
     int32_t             m_playMode;          // +0x1CC  written by pongPlayer_SetPlayMode; 2, 3 and 4 allow a swing
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
     int32_t             m_unk1D4;            // +0x1D4  -1 after a full reset; cleared by Deactivate
@@ -492,7 +494,7 @@ struct pongPlayer {
     // ── Shots and serves (pong_player_shot.cpp) ────────────────────────
     void UpdateSwingTrajectory();                         // @ 0x82192CD0
     void InitMovementAndContact();                        // @ 0x82195D50
-    void UpdateServeSpeed();                              // @ 0x8218CD48
+    void UpdateAlpha();                                   // @ 0x8218CD48
     void ResetServePosition();                            // @ 0x821936D8
     void UpdateOpponentSwingTiming(float swingDir, float swingPower); // @ 0x82193738
     void SendServeOrMovementMessage(vec3* targetVec,

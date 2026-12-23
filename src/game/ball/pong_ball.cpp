@@ -9,6 +9,7 @@
 #include "pong_ball_audio.hpp"
 #include "pong_ball_internal.hpp"
 
+#include "game/pong_shell.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/level/lvl_table.hpp"
@@ -227,7 +228,7 @@ void pongBallInstance::HandleNetCollision() {
         return;
 
     const float time = std::fabs(GetLastMatrix()->row[3].z / sum) * frameTime;
-    if (FieldAt<uint8_t>(g_pShell, 0x240))
+    if (static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         return;
     lvlTable* const table = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
     if (!table)
@@ -294,7 +295,7 @@ void pongBallInstance::OnMessage(const pongMessage* message) {
     case 0x2802:
     case 0x2803:
     case 0x86B:
-        if (FieldAt<uint8_t>(g_pShell, 0x242)) {
+        if (static_cast<const pongShell*>(g_pShell)->m_bClearStencil) {
             if (!isInactive())
                 rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
             hitFlags = 0xFFFFFFFF;

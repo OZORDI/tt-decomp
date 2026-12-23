@@ -12,6 +12,7 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "pong_player_internal.hpp"
@@ -68,8 +69,7 @@ float BallRadius() {
 }
 
 const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
-    const void* character = plrPlayerMgr_GetCharData(g_pGameData, blender->PlayerIndex());
-    return ReadGuestPtr<gdCrData>(character, 0x2C)->m_attachments[gdCrData::ATTACHMENT_BALL];
+    return GetPlayerCharData(blender->PlayerIndex()).m_pCreature->m_attachments[gdCrData::ATTACHMENT_BALL];
 }
 
 }  // namespace

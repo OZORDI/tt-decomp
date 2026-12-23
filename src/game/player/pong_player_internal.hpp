@@ -10,6 +10,7 @@
 #pragma once
 
 #include "game/data/gd_game_data.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/table_dims.hpp"
 #include "physics/ph_field_access.hpp"
 #include "platform/host_address.h"
@@ -257,7 +258,6 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongSwingTracker, m_position) == 0
 class gdReplayMgr;
 extern void*    g_pShell;                 // @ 0x825EAB30  state number at +0x0C
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
-extern void*    g_pongMatchTiming;        // @ 0x8271A2E8  match clock at +0x30
 extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern void*    g_pBallPredictManager;    // @ 0x8271A2F8

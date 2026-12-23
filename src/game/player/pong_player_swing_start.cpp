@@ -12,6 +12,7 @@
 
 #include "game/match/match_score.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
@@ -46,8 +47,8 @@ constexpr uint16_t kFlagCountMask   = 0x07FF;
 /** Swing types from 8 on are the ones that need the meter. */
 constexpr int32_t kFirstMeterSwing = 8;
 
-const void* CharacterStats(const pongPlayer* player) {
-    return ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, player->m_inputSlotIdx), 0x28);
+const gdPlyrAttr& CharacterStats(const pongPlayer* player) {
+    return *GetPlayerCharData(player->m_inputSlotIdx).m_pAttributes;
 }
 
 float WholePart(float value) {
@@ -63,7 +64,7 @@ float SpeedFactor(float force) {
 void LogAnticipation(pongPlayer* player) {
     if (!g_unk8260642E)
         return;
-    player->m_anticipationTime = FieldAt<float>(g_pongMatchTiming, 0x30);
+    player->m_anticipationTime = GetMatchTiming()->m_time;
     nop_8240E6D0("Player ID %d just reached anticipation at time %f sec", player->m_inputSlotIdx,
                  player->m_anticipationTime);
     nop_8240E6D0("The ellapsed time from button press to anticipation for player%d is %f ms",
@@ -222,12 +223,12 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
         player->m_pActionState->MixUpAim();
     pongPlayer_SpendMeterForSwing(player, shot->m_hitZone);
 
-    const void* stats = CharacterStats(player);
+    const gdPlyrAttr& stats = CharacterStats(player);
     const bool isShotType3 = shot->m_swingType == 3;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
     pongSwingTracker* const tracker = player->m_pSwingTracker;
-    tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0), FieldAt<float>(stats, 0x9C),
+    tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0), stats.m_approachRate,
                        player->m_playMode == 4, MatchSlots()->m_unk40[player->m_inputSlotIdx], isShotType3);
     tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
     tracker->AddAimError();
@@ -470,10 +471,10 @@ void pongPlayer_UpdateTiredness(pongPlayer* player, bool hasSwung) {
     const plyrIntensityMgr* intensity = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
     const float first  = ClampToRange(intensity->m_pointIntensity[slot], 0.0f, g_maxPointIntensity);
     const float second = ClampToRange(intensity->m_previousPointIntensity[slot], 0.0f, g_maxPointIntensity);
-    const void* stats = CharacterStats(player);
+    const gdPlyrAttr& stats = CharacterStats(player);
     const float scale = 1.0f / g_maxPointIntensity;
     const float change = __builtin_fmaf(scale, first, -(scale * second));
-    player->m_unk1960 = ClampToRange(__builtin_fmaf(change, FieldAt<float>(stats, 0x70), player->m_unk1960), 0.0f, 1.0f);
+    player->m_unk1960 = ClampToRange(__builtin_fmaf(change, stats.m_momentum, player->m_unk1960), 0.0f, 1.0f);
 
     const float rested = player->m_unk1964;
     if (player->m_unk1960 > rested) {

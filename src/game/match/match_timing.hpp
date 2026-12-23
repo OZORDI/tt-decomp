@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-/** The class name is not known. 0x38 bytes, object at *0x8271A2E8. */
+/** The class name is not known. 0x3C bytes, object at *0x8271A2E8. */
 class pongMatchTiming {
 public:
     /** Who may set the speed of the game. The first one that asks for it wins. */
@@ -39,6 +39,7 @@ public:
     float m_realTime;                   // +0x2C  the same, at normal speed
     float m_time;                       // +0x30  the time of the match
     float m_lastTime;                   // +0x34  m_time one frame ago
+    int32_t m_unk38;                    // +0x38  not 0: pongPlayer_GetHitTime rounds up to whole frames
 };
 
 extern void* g_pongMatchTiming;         // @ 0x8271A2E8

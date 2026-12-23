@@ -8,6 +8,7 @@
  */
 
 #include "rage/data/bit_set.hpp"
+#include "game/pong_shell.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
@@ -43,7 +44,7 @@ constexpr float kRacketThickness = 0.006f;   // @ 0x825D30BC
 constexpr float kTableMargin     = 0.1f;     // @ 0x8202CFE8
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** Radius of the ball's bound, 0 when there is no ball. */
@@ -266,7 +267,7 @@ bool gdBallPredictData::HasHitSinceLastFrame() {
         const pongLerpEntry& sample = ring.At(i);
         if (!(now >= sample.m_time))
             return false;
-        if (FieldAt<float>(g_pongMatchTiming, 0x34) < sample.m_time && sample.m_unk09)
+        if (GetMatchTiming()->m_lastTime < sample.m_time && sample.m_unk09)
             return true;
     }
     return false;
@@ -591,7 +592,7 @@ void BallFudge_MoveTimes(pongLerpEntry* contact, int32_t index, bool wholeFrames
     const float contactTime = contact->m_time;
     float remaining = contactTime - now;
     if (wholeFrames) {
-        const int32_t rate = static_cast<int32_t>(FieldAt<float>(g_pShell, 0x208) + 0.5f);
+        const int32_t rate = static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f);
         const float frame = 1.0f / static_cast<float>(rate);
         const float frames = remaining / frame;
         const int32_t rounded = static_cast<int32_t>(frames < 0.0f ? frames - 0.5f : frames + 0.5f);

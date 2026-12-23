@@ -10,6 +10,8 @@
 
 #include "physics/ph_world.hpp"
 #include "pong_ball_internal.hpp"
+#include "game/pong_shell.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/data/gd_game_data.hpp"
 
 #include <cfloat>
@@ -234,7 +236,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
     vec3 acceleration = {};
     float time = 0.0f;
 
-    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(FieldAt<float>(g_pShell, 0x208) + 0.5f));
+    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
     const pongTableDims* const table = TableDims();
     const float halfX  = table->m_extentX * 0.5f;
     const float halfZ  = table->m_extentZ * 0.5f;
@@ -553,7 +555,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
 /** pongShot::OnHit @ 0x82282758 | size: 0x90 (was pg_2758_w) */
 void pongShot::OnHit() {
     g_currentInputSlot = m_slot;
-    lbl_82606574 = FieldAt<float>(g_pongMatchTiming, 0x30);
+    lbl_82606574 = GetMatchTiming()->m_time;
     float time = -1.0f;  // @ 0x825C5938
     if (g_ballHitTime < 0.0f) {
         time = g_ballHitTime + lbl_82606574;

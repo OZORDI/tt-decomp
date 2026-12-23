@@ -113,7 +113,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     uint8_t               m_padC6[2];        // +0x0C6
     int32_t               m_playMode;        // +0x0C8  see pongCreature_SetPlayMode
     int32_t               m_playerIndex;     // +0x0CC
-    float                 m_serveSpeed;      // +0x0D0  see pongPlayer::UpdateServeSpeed
+    float                 m_alpha;           // +0x0D0  see pongPlayer::UpdateAlpha
     uint8_t               m_isVisible;       // +0x0D4
     bool                  m_drawsSilhouette;  // +0x0D5  only its shape, in one color
     uint8_t               m_padD6[2];        // +0x0D6
