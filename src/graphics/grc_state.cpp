@@ -185,6 +185,21 @@ void grcState_Flush() {
 
 grcLightGroup g_grcLightingGroup;
 
+/** grcLightGroup::Reset @ 0x82154628 | size: 0xB0 — w of the three vectors is not set in the original */
+void grcLightGroup::Reset(int /*unused*/) {
+    for (int i = 0; i < m_count; ++i) {
+        grcLight& light = m_lights[i];
+        light.m_direction = {{0.0f, -1.0f, 0.0f, 0.0f}};
+        light.m_position = {{0.0f, 0.0f, 0.0f, 0.0f}};
+        light.m_color = {{0.0f, 0.0f, 0.0f, 0.0f}};
+        light.m_intensity = 1.0f;
+        light.m_falloff = 100.0f;
+        light.m_unk39 = true;
+        light.m_bIsNegative = false;
+    }
+    m_ambient = {{0.25f, 0.25f, 0.25f, 1.0f}};
+}
+
 /** grcLightGroup::operator= @ 0x8213E0A8 | size: 0x68 — the lights are copied by 0x8213E110. */
 grcLightGroup& grcLightGroup::operator=(const grcLightGroup& other) {
     for (int i = 0; i < kMaxLights; ++i) {

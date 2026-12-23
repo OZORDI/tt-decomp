@@ -145,14 +145,14 @@ struct grcLight {
 };
 static_assert(sizeof(grcLight) == 0x40, "grcLight size");
 
-/** Gives the used lights and the ambient light their defaults. @ 0x82154628, in physics/ph_joints.cpp */
-void EntryBlock_Reset(void* pLightGroup, int unused);
-
 struct grcLightGroup {
     static constexpr int kMaxLights = 8;
 
     /** Inlined in the original. */
-    grcLightGroup() : m_count(3), m_unk212(3) { EntryBlock_Reset(this, -1); }
+    grcLightGroup() : m_count(3), m_unk212(3) { Reset(-1); }
+
+    /** Gives the used lights and the ambient light their defaults; the types of the lights stay. */
+    void Reset(int unused);                                  // @ 0x82154628
 
     grcLight    m_lights[kMaxLights];  // +0x000
     FXLConstant m_ambient;             // +0x200

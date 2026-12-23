@@ -630,7 +630,6 @@ set(SOURCES
     src/physics/ph_joint_1dof.cpp
     src/physics/ph_joint_3dof.cpp
     src/physics/ph_joint_3dof_solver.cpp
-    src/physics/ph_joint_misnamed.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/environment_cloth.cpp

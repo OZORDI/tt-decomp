@@ -360,8 +360,7 @@ phVec4 BodyBuilder::JointPosition(const fragBoneLayout* bone, int sourceLink) co
     alignas(16) phVec4 position;
     if (m_from != nullptr) {
         const phArticulatedBody* source = phGuestPtr<const phArticulatedBody>(m_from->m_pBody);
-        const uint32_t frames = phGuestVCall<15, uint32_t>(source->Joint(sourceLink - 1));
-        position = phGuestPtr<const phJointFrames>(frames)->m_parentAnchor;
+        position = source->Joint(sourceLink - 1)->GetFrames()->m_parentAnchor;
         const phMat44& parent = source->Link(source->m_parentLink[sourceLink - 1])->m_matrix;
         alignas(16) phMat44 matrix;
         phTransposeRotation(&matrix, parent);
@@ -411,13 +410,10 @@ phJoint* BodyBuilder::CreateJoint1Dof(const fragTypeChildLayout* child, int bone
     GetJointAxes(child, boneIndex, &jointAxes);
     axis = phToWorld(m_objectAxes, phToWorld(jointAxes, axis));
 
-    phJoint1Dof* joint = static_cast<phJoint1Dof*>(rage_Alloc(sizeof(phJoint1Dof)));
-    if (joint != nullptr) {
-        phJoint1Dof_Constructor(joint);
-    }
+    phJoint1Dof* joint = new phJoint1Dof;
     alignas(16) phVec4 point = position;
-    phGuestVCall<13>(joint, AddressOf(&point), AddressOf(&axis), AddressOf(parent), AddressOf(link));  // SetFrames
-    phGuestVCall<14>(joint, low, high);                                                                // SetLimits
+    joint->SetAxis(&point, &axis, parent, link);
+    joint->SetLimits(low, high);
 
     const fragTypeGroupLayout* group = Group(child->m_groupIndex);
     if (group->m_rotationSpeed != 0.0f && group->m_rotationStrength != 0.0f) {
@@ -444,10 +440,7 @@ phJoint* BodyBuilder::CreateJoint3Dof(const fragTypeChildLayout* child, int bone
             twistLimit = FLT_MAX;
         }
     }
-    phJoint3Dof* joint = static_cast<phJoint3Dof*>(rage_Alloc(sizeof(phJoint3Dof)));
-    if (joint != nullptr) {
-        phJoint3Dof_Constructor(joint);
-    }
+    phJoint3Dof* joint = new phJoint3Dof;
 
     // The third axis is the one that the part twists about, or cannot turn about.
     phVec4 third, first;

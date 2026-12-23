@@ -124,7 +124,7 @@ struct phArticulatedCollider : phCollider {
 
 private:
     phArticulatedLink* ComponentLink(int component) const { return Body()->Link(LinkOfComponent(component)); }
-    void* DofJoint(int index) const { return Body()->Joint(m_dofJoint[index]); }
+    phJoint* DofJoint(int index) const { return Body()->Joint(m_dofJoint[index]); }
 };
 static_assert(sizeof(void*) != 4 || sizeof(phArticulatedCollider) == 0x318, "phArticulatedCollider");
 

@@ -46,9 +46,9 @@ inline void UpdateTurns(const phSpatialMatrix& inertia, float stiffness, phMat44
 }
 
 /** Inertia that remains when the turn is free or against the joint's stiffness. */
-inline void GetPassedInertia(phJoint3Dof* joint, const phSpatialMatrix& inertia, const phMat44& perLinear,
+inline void GetPassedInertia(const phJoint3Dof* joint, const phSpatialMatrix& inertia, const phMat44& perLinear,
                              const phMat44& perAngular, phSpatialMatrix* out) {
-    if (phGuestVCall<33, bool>(joint)) {
+    if (joint->IsFree()) {
         // No moment passes: only the mass seen at the anchor is left.
         out->m_upper = perLinear;
         alignas(16) const phMat44 turns = out->m_upper;
@@ -91,13 +91,6 @@ inline void PassMotion(const phVec4& anchor, const phMat44& perLinear, const phM
     phAdd3(&out->m_linear, phCross3(anchor, out->m_angular));
 }
 
-/** Lets virtual slot `Slot` write to a local and adds that to `inOut`. */
-template <int Slot, class Vector> inline void AddSlotResult(phJoint3Dof* joint, const Vector* in, Vector* inOut) {
-    Vector passed;
-    phGuestVCall<Slot>(joint, in, &passed);
-    *inOut = *inOut + passed;
-}
-
 } // namespace
 
 // ── Inertia ─────────────────────────────────────────────────────────────────
@@ -108,7 +101,7 @@ void phJoint3Dof::UpdateChildFactor() {
     m_anchor = phToLocal(Child()->m_matrix, m_anchor);
     m_anchor = m_anchor + Child()->m_matrix.row[3];
     m_childInertia.GetTranslated(&m_childInertiaAtAnchor, &m_anchor);
-    if (phGuestVCall<32, bool>(this)) {
+    if (IsRigid()) {
         ClearRows3(&m_childTurnPerAngular);
         ClearRows3(&m_childTurnPerLinear);
         return;
@@ -123,7 +116,7 @@ void phJoint3Dof::UpdateChildFactor() {
 /** phJoint3Dof::UpdateParentFactor @ 0x82253BB8 | size: 0x180 | slot 19 — after slot 20 */
 void phJoint3Dof::UpdateParentFactor() {
     m_parentInertia.GetTranslated(&m_parentInertiaAtAnchor, &m_anchor);
-    if (phGuestVCall<32, bool>(this)) {
+    if (IsRigid()) {
         ClearRows3(&m_parentTurnPerAngular);
         ClearRows3(&m_parentTurnPerLinear);
         return;
@@ -132,12 +125,12 @@ void phJoint3Dof::UpdateParentFactor() {
 }
 
 /** phJoint3Dof::GetInertiaForParent @ 0x82253D38 | size: 0x414 | slot 21 */
-void phJoint3Dof::GetInertiaForParent(phSpatialMatrix* out) {
+void phJoint3Dof::GetInertiaForParent(phSpatialMatrix* out) const {
     GetPassedInertia(this, m_childInertiaAtAnchor, m_childTurnPerLinear, m_childTurnPerAngular, out);
 }
 
 /** phJoint3Dof::GetInertiaForChild @ 0x82254150 | size: 0x414 | slot 22 */
-void phJoint3Dof::GetInertiaForChild(phSpatialMatrix* out) {
+void phJoint3Dof::GetInertiaForChild(phSpatialMatrix* out) const {
     GetPassedInertia(this, m_parentInertiaAtAnchor, m_parentTurnPerLinear, m_parentTurnPerAngular, out);
 }
 
@@ -170,14 +163,18 @@ void phJoint3Dof::PassForceToChild(const phLinkForce* in, phLinkForce* out) cons
     PassForce(m_anchor, m_parentTurnPerLinear, m_parentTurnPerAngular, in, out);
 }
 
-/** phJoint3Dof::AddForceToParent @ 0x82254D28 | size: 0x68 | slot 25 — adds the result of slot 24 */
-void phJoint3Dof::AddForceToParent(const phLinkForce* in, phLinkForce* inOut) {
-    AddSlotResult<24>(this, in, inOut);
+/** phJoint3Dof::AddForceToParent @ 0x82254D28 | size: 0x68 | slot 25 */
+void phJoint3Dof::AddForceToParent(const phLinkForce* in, phLinkForce* inOut) const {
+    phLinkForce passed;
+    PassForceToParent(in, &passed);
+    *inOut = *inOut + passed;
 }
 
-/** phJoint3Dof::AddForceToChild @ 0x82254D90 | size: 0x68 | slot 26 — adds the result of slot 23 */
-void phJoint3Dof::AddForceToChild(const phLinkForce* in, phLinkForce* inOut) {
-    AddSlotResult<23>(this, in, inOut);
+/** phJoint3Dof::AddForceToChild @ 0x82254D90 | size: 0x68 | slot 26 */
+void phJoint3Dof::AddForceToChild(const phLinkForce* in, phLinkForce* inOut) const {
+    phLinkForce passed;
+    PassForceToChild(in, &passed);
+    *inOut = *inOut + passed;
 }
 
 /** phJoint3Dof::PassMotionToChild @ 0x82254DF8 | size: 0x180 | slot 28 */
@@ -190,14 +187,18 @@ void phJoint3Dof::PassMotionToParent(const phSpatialVector* in, phSpatialVector*
     PassMotion(m_anchor, m_parentTurnPerLinear, m_parentTurnPerAngular, in, out);
 }
 
-/** phJoint3Dof::AddMotionToChild @ 0x822550F8 | size: 0x68 | slot 29 — adds the result of slot 28 */
-void phJoint3Dof::AddMotionToChild(const phSpatialVector* in, phSpatialVector* inOut) {
-    AddSlotResult<28>(this, in, inOut);
+/** phJoint3Dof::AddMotionToChild @ 0x822550F8 | size: 0x68 | slot 29 */
+void phJoint3Dof::AddMotionToChild(const phSpatialVector* in, phSpatialVector* inOut) const {
+    phSpatialVector passed;
+    PassMotionToChild(in, &passed);
+    *inOut = *inOut + passed;
 }
 
-/** phJoint3Dof::AddMotionToParent @ 0x82255160 | size: 0x68 | slot 30 — adds the result of slot 27 */
-void phJoint3Dof::AddMotionToParent(const phSpatialVector* in, phSpatialVector* inOut) {
-    AddSlotResult<27>(this, in, inOut);
+/** phJoint3Dof::AddMotionToParent @ 0x82255160 | size: 0x68 | slot 30 */
+void phJoint3Dof::AddMotionToParent(const phSpatialVector* in, phSpatialVector* inOut) const {
+    phSpatialVector passed;
+    PassMotionToParent(in, &passed);
+    *inOut = *inOut + passed;
 }
 
 /** phJoint3Dof::UpdateResponses @ 0x82253920 | size: 0x88 | slot 31 */

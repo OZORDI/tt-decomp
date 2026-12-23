@@ -248,8 +248,8 @@ void gdLevelData::PostLoadChildren() {
 /** gdLevelData::gdLevelData @ 0x821DAA28 | size: 0x36C */
 gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
     for (int group = 0; group < kLightGroupCount; ++group) {
-        EntryBlock_Reset(&m_lights[group], -1);
-        EntryBlock_Reset(&m_onFireLights[group], -1);
+        m_lights[group].Reset(-1);
+        m_onFireLights[group].Reset(-1);
         m_onFireAmounts[group] = 0.0f;
         LightSettings& settings = m_lightSettings[group];
         for (int light = 0; light < kLightCount; ++light) {
