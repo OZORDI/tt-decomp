@@ -108,7 +108,7 @@ void phArticulatedLink::UpdateInertia() {
 
 /** phArticulatedLink::Rotate (phBoundCapsule_8FC0_g) @ 0x82258FC0 | size: 0x144 — the axes only; axis times angle */
 void phArticulatedLink::Rotate(const phVec4* rotation) {
-    phVec4 axis = *rotation;
+    alignas(16) phVec4 axis = *rotation;
     const float angleSq = phDot3(axis, axis);
     if (!(angleSq > kMinLengthSq)) {
         return;
@@ -116,7 +116,7 @@ void phArticulatedLink::Rotate(const phVec4* rotation) {
     const float angle = sqrtf(angleSq);
     axis = axis * (1.0f / angle);
     phTranspose3(&m_matrix);
-    phMat44 turn;
+    alignas(16) phMat44 turn;
     Matrix_FromUnitAxisAngle(&turn, &axis.x, angle);
     Matrix_MultiplyColumns(&m_matrix, &turn);
     phTranspose3(&m_matrix);

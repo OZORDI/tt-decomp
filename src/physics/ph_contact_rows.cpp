@@ -38,19 +38,19 @@ phVec4 Correction(const phHoldRow& row, const phVec4& velocity) {
 
 /** Body of `Solve` for the rows with friction, but for the relaxation. */
 template <class Row> void SolveContact(Row* row, const phVec4* relaxation) {
-    phVec4 total = Correction(*row, row->GetVelocity());
+    alignas(16) phVec4 total = Correction(*row, row->GetVelocity());
     if (relaxation != nullptr) {
         total = phScale(total, *relaxation);
     }
     total = total - row->m_impulse;
     row->LimitImpulse(&total);
-    const phVec4 change = total + row->m_impulse;
+    alignas(16) const phVec4 change = total + row->m_impulse;
     row->Apply(&change);
     row->m_impulse = row->m_impulse - change;
 }
 
 template <class Row> void SolveHold(Row* row) {
-    const phVec4 change = Correction(*row, row->GetVelocity());
+    alignas(16) const phVec4 change = Correction(*row, row->GetVelocity());
     row->Apply(&change);
     row->m_impulse = row->m_impulse - change;
 }
@@ -61,7 +61,7 @@ template <class Row> void SolveHold(Row* row) {
 
 /** phHoldRow::SetArm (phJoint3Dof_E680_2h) @ 0x822CE680 | size: 0x148 */
 void phHoldRow::SetArm(int side, const phVec4* point, const phVec4* center, const phMat44* axes) {
-    const phVec4 arm = *point - *center;
+    alignas(16) const phVec4 arm = *point - *center;
     for (int i = 0; i < 3; i++) {
         m_arms[side].row[i] = phCross3(arm, axes->row[i]);
     }
@@ -110,12 +110,12 @@ void phHoldRow::Apply(const phVec4* impulse) {
  * Change of the relative velocity for an impulse along each axis.
  */
 void phHoldRow::GetResponse(phMat44* out) const {
-    phMat44 turning[2];
-    phMat44 moved[2] = {m_arms[0], m_arms[1]};
+    alignas(16) phMat44 turning[2];
+    alignas(16) phMat44 moved[2] = {m_arms[0], m_arms[1]};
     Matrix_PreMultiply(&moved[0].row[0].x, &Body(0)->m_invInertia.row[0].x);
     Matrix_PreMultiply(&moved[1].row[0].x, &Body(1)->m_invInertia.row[0].x);
     for (int side = 0; side < 2; side++) {
-        phMat44 rows = m_arms[side];
+        alignas(16) phMat44 rows = m_arms[side];
         Transpose(&rows);
         phMatrix33_Multiply(&turning[side].row[0].x, &rows.row[0].x, &moved[side].row[0].x);
     }
@@ -138,12 +138,12 @@ void phHoldRow::Solve() {
  */
 void phContactRow::LimitImpulse(phVec4* impulse) const {
     const float normal = phDot3(*impulse, m_normalResponse);
-    const phVec4 tangential = {0.0f, impulse->y, impulse->z, 0.0f};
+    alignas(16) const phVec4 tangential = {0.0f, impulse->y, impulse->z, 0.0f};
     const float length = sqrtf(phDot3(tangential, tangential));
 
-    phVec4 outward = tangential;  // of the cone
+    alignas(16) phVec4 outward = tangential;  // of the cone
     outward.x = -(length * m_friction.x);
-    phVec4 slide = *impulse;
+    alignas(16) phVec4 slide = *impulse;
     slide.x -= normal;
     const float excess = phDot3(outward, *impulse);
     if (excess > 0.0f) {
@@ -166,7 +166,7 @@ void phContactRow::Solve(const phVec4* relaxation) {
 void phNormalRow::UpdateResponse() {
     float response = Body(0)->m_invMass.x + Body(1)->m_invMass.x;
     for (int side = 0; side < 2; side++) {
-        const phVec4 moment = phCross3(m_arm[side], m_normal);
+        alignas(16) const phVec4 moment = phCross3(m_arm[side], m_normal);
         response += phDot3(moment, phToWorld(Body(side)->m_invInertia, moment));
     }
     const float inverse = -(1.0f / response);
@@ -175,7 +175,7 @@ void phNormalRow::UpdateResponse() {
 
 /** phNormalRow::Apply (phSimulator_7420_2hr) @ 0x822D7420 | size: 0x158 */
 void phNormalRow::Apply(const phVec4* impulse) {
-    const phVec4 vector = phScale(*impulse, m_normal);
+    alignas(16) const phVec4 vector = phScale(*impulse, m_normal);
     phSolverBody* a = Body(0);
     phSolverBody* b = Body(1);
     a->m_velocity = a->m_velocity + phScale(a->m_invMass, vector);
@@ -196,7 +196,7 @@ void phNormalRow::Solve() {
         change = m_impulse;
     }
     change.w = m_impulse.w;
-    const phVec4 impulse = Splat(change.x);
+    alignas(16) const phVec4 impulse = Splat(change.x);
     Apply(&impulse);
     m_impulse = m_impulse - change;
 }
@@ -206,7 +206,7 @@ void phNormalRow::Solve() {
 /** phLink_AddImpulseAt (phSimulator_7BA8) @ 0x822D7BA8 | size: 0x5C | `position` is relative to the collider's. */
 void phLink_AddImpulseAt(const phArticulatedCollider* collider, int32_t part, const phVec4* position,
                          const phVec4* impulse) {
-    const phLinkForce force = {*impulse, phCross3(*position, *impulse)};
+    alignas(16) const phLinkForce force = {*impulse, phCross3(*position, *impulse)};
     collider->Body()->AddTestImpulse(part, &force);
 }
 
@@ -238,11 +238,11 @@ void ApplyToOther(phHoldRow* row, const phVec4& impulse) {
 
 /** m_invResponse = inverse of (linkResponse + that of the second object). */
 void SumResponses(phHoldRow* row, const phMat44& linkResponse, const phVec4& invMass) {
-    phMat44 moved = row->m_arms[1];
+    alignas(16) phMat44 moved = row->m_arms[1];
     Matrix_PreMultiply(&moved.row[0].x, &row->Body(1)->m_invInertia.row[0].x);
-    phMat44 rows = row->m_arms[1];
+    alignas(16) phMat44 rows = row->m_arms[1];
     Transpose(&rows);
-    phMat44 turning;
+    alignas(16) phMat44 turning;
     phMatrix33_Multiply(&turning.row[0].x, &rows.row[0].x, &moved.row[0].x);
     for (int i = 0; i < 3; i++) {
         row->m_invResponse.row[i] = phScale(g_phUnitAxes[i], invMass) + turning.row[i] + linkResponse.row[i];
@@ -253,7 +253,7 @@ void SumResponses(phHoldRow* row, const phMat44& linkResponse, const phVec4& inv
 
 /** phLinkContactRow::GetVelocity (phSimulator_97D0) @ 0x822D97D0 | size: 0x14C */
 phVec4 phLinkContactRow::GetVelocity() const {
-    phVec4 velocity;
+    alignas(16) phVec4 velocity;
     phLink_GetVelocityAt(Collider(0), m_part, &m_position, &velocity);
     return phToWorld(m_axes, velocity) - OtherVelocity(*this) - OtherTurning(*this);
 }
@@ -261,7 +261,7 @@ phVec4 phLinkContactRow::GetVelocity() const {
 /** phLinkContactRow::Apply (phSimulator_9920) @ 0x822D9920 | size: 0x174 */
 void phLinkContactRow::Apply(const phVec4* impulse) {
     ApplyToOther(this, *impulse);
-    const phVec4 vector = phToLocal(m_axes, *impulse);
+    alignas(16) const phVec4 vector = phToLocal(m_axes, *impulse);
     phLink_AddImpulseAt(Collider(0), m_part, &m_position, &vector);
 }
 
@@ -279,7 +279,7 @@ void phLinkContactRow::Solve() {
 
 /** phLinkPairRow::GetVelocity (phSimulator_9CB0) @ 0x822D9CB0 | size: 0x104 */
 phVec4 phLinkPairRow::GetVelocity() const {
-    phVec4 velocity[2];
+    alignas(16) phVec4 velocity[2];
     for (int side = 0; side < 2; side++) {
         phLink_GetVelocityAt(Collider(side), m_part[side], &m_position[side], &velocity[side]);
     }
@@ -288,9 +288,9 @@ phVec4 phLinkPairRow::GetVelocity() const {
 
 /** phLinkPairRow::Apply (phSimulator_9DB8) @ 0x822D9DB8 | size: 0x108 */
 void phLinkPairRow::Apply(const phVec4* impulse) {
-    const phVec4 vector = phToLocal(m_axes, *impulse);
+    alignas(16) const phVec4 vector = phToLocal(m_axes, *impulse);
     phLink_AddImpulseAt(Collider(0), m_part[0], &m_position[0], &vector);
-    const phVec4 opposite = Negate(vector);
+    alignas(16) const phVec4 opposite = Negate(vector);
     phLink_AddImpulseAt(Collider(1), m_part[1], &m_position[1], &opposite);
 }
 
@@ -301,7 +301,7 @@ void phLinkPairRow::Solve() {
 
 /** phLinkHoldRow::GetVelocity (phSimulator_A120) @ 0x822DA120 | size: 0x1AC */
 phVec4 phLinkHoldRow::GetVelocity() const {
-    phVec4 velocity;
+    alignas(16) phVec4 velocity;
     if (m_isAngular) {
         phArticulatedBody* body = Collider(0)->Body();
         body->PassTestImpulses(m_part);
@@ -318,10 +318,10 @@ phVec4 phLinkHoldRow::GetVelocity() const {
 void phLinkHoldRow::Apply(const phVec4* impulse) {
     ApplyToOther(this, *impulse);
     if (m_isAngular) {
-        const phLinkForce force = {kZero, *impulse};
+        alignas(16) const phLinkForce force = {kZero, *impulse};
         Collider(0)->Body()->AddTestImpulse(m_part, &force);
     } else {
-        const phVec4 vector = phToLocal(m_axes, *impulse);
+        alignas(16) const phVec4 vector = phToLocal(m_axes, *impulse);
         phLink_AddImpulseAt(Collider(0), m_part, &m_position, &vector);
     }
 }
@@ -511,7 +511,7 @@ template <class Row> void SolveAll(const phGuestArray<Row>& rows) {
 void phContactSweeps::Solve(int /*unused*/, float relaxation) {
     enum { SWEEP_COUNT = 16 };
 
-    const phVec4 relaxations = {relaxation, relaxation, relaxation, 0.0f};
+    alignas(16) const phVec4 relaxations = {relaxation, relaxation, relaxation, 0.0f};
     ClearImpulses();
     for (int sweep = 0; sweep < SWEEP_COUNT; sweep++) {
         SolveAll(m_holds);

@@ -61,7 +61,7 @@ void phJoint3Dof::SetFrames(const phVec4* point, const phVec4* third, const phVe
                             phArticulatedLink* parent, phArticulatedLink* child) {
     m_pParent = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(parent));
     m_pChild = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
-    const phMat44 frame = {{{first->x, second->x, third->x, 0.0f},
+    alignas(16) const phMat44 frame = {{{first->x, second->x, third->x, 0.0f},
                             {first->y, second->y, third->y, 0.0f},
                             {first->z, second->z, third->z, 0.0f},
                             {0.0f, 0.0f, 0.0f, 0.0f}}};
@@ -77,7 +77,7 @@ void phJoint3Dof::SetFrames(const phVec4* point, const phVec4* third, const phVe
 void phJoint3Dof::SetFramesAndLimits(const phVec4* point, const phVec4* third, phArticulatedLink* parent,
                                      phArticulatedLink* child, const phVec4* first, float swingLimitY,
                                      float swingLimitX, float twistLimit) {
-    const phVec4 second = phCross3(*third, *first);
+    alignas(16) const phVec4 second = phCross3(*third, *first);
     SetFrames(point, third, first, &second, parent, child);
     m_swingLimitY = m_softSwingLimitY = swingLimitY;
     m_swingLimitX = m_softSwingLimitX = swingLimitX;
@@ -92,7 +92,7 @@ void phJoint3Dof::SetFramesAndLimits(const phVec4* point, const phVec4* third, p
  */
 void phJoint3Dof::SetAxis(const phVec4* point, const phVec4* axis, phArticulatedLink* parent,
                           phArticulatedLink* child) {
-    phVec4 first = phSplat(0.0f), second;  // w of `first` is not set in the original and has no effect
+    alignas(16) phVec4 first = phSplat(0.0f), second;  // w of `first` is not set in the original and has no effect
     Vector_GetPerpendicularPair(axis, &first, &second);
     SetFrames(point, axis, &first, &second, parent, child);
 }
@@ -121,7 +121,7 @@ void phJoint3Dof::PlaceChild() {
     const phArticulatedLink* parent = Parent();
     phArticulatedLink* child = Child();
     const phVec4 anchor = phToLocal(parent->m_matrix, m_frames.m_parentAnchor) + parent->m_matrix.row[3];
-    const phVec4 childArm = phToLocal(child->m_matrix, m_frames.m_childAnchor);
+    alignas(16) const phVec4 childArm = phToLocal(child->m_matrix, m_frames.m_childAnchor);
     child->m_matrix.row[3] = anchor - childArm;
     child->UpdateMotion();  // with the old velocity
     child->m_velocity = phCross3(parent->m_angVelocity, anchor - parent->m_matrix.row[3]) + parent->m_velocity -
@@ -137,8 +137,8 @@ float phJoint3Dof::UpdateAxes() {
     Matrix_MultiplyColumns(&m_worldFrame, &m_frames.m_parentFrame);
 
     // w of the third axes is not set in the original; it only reaches w of the stored axes.
-    const phVec4 parentThird = ColumnZ(m_worldFrame);
-    const phVec4 childThird = phToLocal(Child()->m_matrix, ColumnZ(m_frames.m_childFrame));
+    alignas(16) const phVec4 parentThird = ColumnZ(m_worldFrame);
+    alignas(16) const phVec4 childThird = phToLocal(Child()->m_matrix, ColumnZ(m_frames.m_childFrame));
 
     m_swingAxis = phCross3(parentThird, childThird);
     const float sineSq = phDot3(m_swingAxis, m_swingAxis);
@@ -175,8 +175,8 @@ float phJoint3Dof::UpdateAxes() {
 void phJoint3Dof::UpdateAxesAndTwist() {
     m_worldFrame = Parent()->m_matrix;
     Matrix_MultiplyColumns(&m_worldFrame, &m_frames.m_parentFrame);
-    const phVec4 parentThird = ColumnZ(m_worldFrame);
-    const phVec4 childThird = phToLocal(Child()->m_matrix, ColumnZ(m_frames.m_childFrame));
+    alignas(16) const phVec4 parentThird = ColumnZ(m_worldFrame);
+    alignas(16) const phVec4 childThird = phToLocal(Child()->m_matrix, ColumnZ(m_frames.m_childFrame));
 
     m_swingAxis = phCross3(parentThird, childThird);
     const float sineSq = phDot3(m_swingAxis, m_swingAxis);
@@ -186,7 +186,7 @@ void phJoint3Dof::UpdateAxesAndTwist() {
         m_twistAxis = parentThird;
         m_twistAxisScale = 1.0f;
         m_sideAxis = phCross3(m_swingAxis, parentThird);
-        const phVec4 childFirst = phToLocal(Child()->m_matrix, ColumnX(m_frames.m_childFrame));
+        alignas(16) const phVec4 childFirst = phToLocal(Child()->m_matrix, ColumnX(m_frames.m_childFrame));
         m_twistAngle = atan2f(phDot3(childFirst, ColumnY(m_worldFrame)), phDot3(childFirst, ColumnX(m_worldFrame)));
         return;
     }
@@ -209,14 +209,14 @@ void phJoint3Dof::UpdateAxesAndTwist() {
     m_twistAxis = m_twistAxis * (m_twistAxisScale * 0.5f);
     m_sideAxis = phCross3(m_swingAxis, m_twistAxis);
 
-    const phVec4 childFirst = phToLocal(Child()->m_matrix, ColumnX(m_frames.m_childFrame));
+    alignas(16) const phVec4 childFirst = phToLocal(Child()->m_matrix, ColumnX(m_frames.m_childFrame));
     const float alongTwist = phDot3(m_twistAxis, childFirst);
     const float alongSide = phDot3(m_sideAxis, childFirst);
     const float c = cosf(m_swingAngle);
     const float s = sinf(m_swingAngle);
     const float twistChange = alongSide * s + alongTwist * c - alongTwist;
     const float sideChange = alongSide * c - alongTwist * s - alongSide;
-    const phVec4 first = childFirst + m_twistAxis * twistChange + m_sideAxis * sideChange;
+    alignas(16) const phVec4 first = childFirst + m_twistAxis * twistChange + m_sideAxis * sideChange;
     const float x = phDot3(first, ColumnX(m_worldFrame));
     m_twistAngle = atan2f(phDot3(first, ColumnY(m_worldFrame)), x);
 }
@@ -395,7 +395,7 @@ void phJoint3Dof::UpdateLimitResponse(phArticulatedBody* body, int joint, int ax
             body->UpdateJointResponse(joint, &m_twistAxis);
             break;
         case PH_JOINT_MIN_TWIST: {
-            const phVec4 lower = Negated(m_twistAxis);
+            alignas(16) const phVec4 lower = Negated(m_twistAxis);
             body->UpdateJointResponse(joint, &lower);
             break;
         }
@@ -583,7 +583,7 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
         }
     }
 
-    phVec4 sideAxis = phSplat(0.0f);
+    alignas(16) phVec4 sideAxis = phSplat(0.0f);
     float sideSpeed = 0.0f;
     float swingChange = 0.0f;
     if ((active & kSwing) != 0) {
@@ -603,11 +603,11 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
             GetLimitCorrection(twistSpeed, pastTwist, pastSoftTwist, timeStep, kTwist, &active) / m_twistAxisScale;
     }
 
-    phVec4 impulse = phSplat(0.0f);
+    alignas(16) phVec4 impulse = phSplat(0.0f);
     if (active == kTwist) {
         impulse = twistAxis * (1.0f / GetAxisResponse(&twistAxis) * twistChange);
     } else if (active == kSwing) {
-        phVec4 response;
+        alignas(16) phVec4 response;
         GetAxisResponseVector(&swingAxis, &response);
         const float swingPerSwing = phDot3(swingAxis, response);
         const float sidePerSwing = phDot3(sideAxis, response);
@@ -620,16 +620,16 @@ bool phJoint3Dof::ApplyLimits(float timeStep) {
         impulse = sideAxis * aboutSide + swingAxis * aboutSwing;
     } else if (active == (kSwing | kTwist)) {
         const phVec4* axes[3] = {&swingAxis, &sideAxis, &twistAxis};
-        phMat44 matrix;  // w and row 3 are not set in the original
+        alignas(16) phMat44 matrix;  // w and row 3 are not set in the original
         for (int column = 0; column < 3; column++) {
-            phVec4 response;
+            alignas(16) phVec4 response;
             GetAxisResponseVector(axes[column], &response);
             for (int row = 0; row < 3; row++) {
                 (&matrix.row[row].x)[column] = phDot3(*axes[row], response);
             }
         }
-        const phVec4 wanted = {swingChange, -sideSpeed, twistChange, 0.0f};
-        phVec4 amounts;
+        alignas(16) const phVec4 wanted = {swingChange, -sideSpeed, twistChange, 0.0f};
+        alignas(16) phVec4 amounts;
         phMatrix33_SolveRows(&matrix, &wanted, &amounts);
         impulse = twistAxis * amounts.z + (sideAxis * amounts.y + swingAxis * amounts.x);
     }
@@ -655,7 +655,7 @@ void phJoint3Dof::ApplyDrive() {
 
     phVec4 fromAngles = phSplat(0.0f);
     if (DrivesAngle()) {
-        phVec4 error = m_targetAngles;
+        alignas(16) phVec4 error = m_targetAngles;
         error.x -= m_swingAngle * swingY;
         error.y -= m_swingAngle * swingX;
         error.z -= m_twistAngle;
@@ -670,15 +670,15 @@ void phJoint3Dof::ApplyDrive() {
     }
     phVec4 fromSpeeds = phSplat(0.0f);
     if (DrivesSpeed()) {
-        phVec4 error = m_targetSpeeds;
+        alignas(16) phVec4 error = m_targetSpeeds;
         error.x -= swingX * sideSpeed + m_swingSpeed * swingY;
         error.y -= m_swingSpeed * swingX - swingY * sideSpeed;
         error.z -= m_twistSpeed;
         fromSpeeds = phScale(error, m_speedGain);
     }
 
-    const phVec4 wanted = fromAngles + fromSpeeds;
-    phVec4 torque;
+    alignas(16) const phVec4 wanted = fromAngles + fromSpeeds;
+    alignas(16) phVec4 torque;
     GetDriveTorque(&wanted, swingY, swingX, &torque);
     Child()->m_force.m_angular = Child()->m_force.m_angular + torque;
     Parent()->m_force.m_angular = Parent()->m_force.m_angular + Negated(torque);

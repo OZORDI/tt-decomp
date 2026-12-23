@@ -51,7 +51,7 @@ inline void GetPassedInertia(phJoint3Dof* joint, const phSpatialMatrix& inertia,
     if (phGuestVCall<33, bool>(joint)) {
         // No moment passes: only the mass seen at the anchor is left.
         out->m_upper = perLinear;
-        const phMat44 turns = out->m_upper;
+        alignas(16) const phMat44 turns = out->m_upper;
         phTransposeRotation(&out->m_upper, inertia.m_cross);
         Matrix_MultiplyColumns(&out->m_upper, &turns);
         SubtractFrom3(&out->m_upper, inertia.m_upper);
@@ -59,7 +59,7 @@ inline void GetPassedInertia(phJoint3Dof* joint, const phSpatialMatrix& inertia,
         return;
     }
 
-    phSpatialMatrix passed;
+    alignas(16) phSpatialMatrix passed;
     phTransposeRotation(&passed.m_upper, inertia.m_cross);
     Matrix_MultiplyColumns(&passed.m_upper, &perLinear);
     SubtractFrom3(&passed.m_upper, inertia.m_upper);
@@ -69,13 +69,13 @@ inline void GetPassedInertia(phJoint3Dof* joint, const phSpatialMatrix& inertia,
     passed.m_cross = inertia.m_lower;
     Matrix_MultiplyColumns(&passed.m_cross, &perLinear);
     SubtractFrom3(&passed.m_cross, inertia.m_cross);
-    const phVec4 toOrigin = phSplat(0.0f) - joint->m_anchor;
+    alignas(16) const phVec4 toOrigin = phSplat(0.0f) - joint->m_anchor;
     passed.GetTranslated(out, &toOrigin);
 }
 
 inline void PassForce(const phVec4& anchor, const phMat44& perLinear, const phMat44& perAngular,
                       const phLinkForce* in, phLinkForce* out) {
-    phVec4 moment = in->m_angular;
+    alignas(16) phVec4 moment = in->m_angular;
     phAdd3(&moment, phCross3(in->m_linear, anchor));
     out->m_angular = phSplat(0.0f) - phToWorld(perAngular, moment) + moment;
     out->m_linear = phSplat(0.0f) - phToWorld(perLinear, moment) + in->m_linear;
@@ -151,7 +151,7 @@ void phJoint3Dof::MoveInertiaFromAnchor(phSpatialMatrix* inOut) const {
 
     inOut->m_cross = lower;
     Matrix_MultiplyColumns(&inOut->m_cross, &inOut->m_upper);
-    const phMat44 arm = lower;
+    alignas(16) const phMat44 arm = lower;
     phMatrix33_Multiply(&lower.row[0].x, &inOut->m_cross.row[0].x, &arm.row[0].x);
     for (int i = 0; i < 3; i++) {
         lower.row[i] = phSplat(0.0f) - lower.row[i];

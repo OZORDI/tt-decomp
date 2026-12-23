@@ -266,8 +266,8 @@ int32_t phSimulator::SkipDuplicates(void* /*unused*/, phImpactList* impacts, int
             if (other.m_isContact) {
                 continue;
             }
-            const phVec4 differenceA = kept.m_position[0] - other.m_position[0];
-            const phVec4 differenceB = kept.m_position[1] - other.m_position[1];
+            alignas(16) const phVec4 differenceA = kept.m_position[0] - other.m_position[0];
+            alignas(16) const phVec4 differenceB = kept.m_position[1] - other.m_position[1];
             if (phDot3(differenceA, differenceA) < kSamePositionDistanceSq ||
                 phDot3(differenceB, differenceB) < kSamePositionDistanceSq) {
                 skipped++;
@@ -288,7 +288,7 @@ int32_t phSimulator::SkipDuplicates(void* /*unused*/, phImpactList* impacts, int
  */
 bool ImpactFriction_Solve(const phVec4* tangent, float tangentSq, const phVec4* relativeVelocity, const phVec4* normal,
                           float friction, const phMat44* response, phVec4* impulse) {
-    phVec4 direction = *normal;
+    alignas(16) phVec4 direction = *normal;
     if (tangentSq > kMinTangentSq) {
         direction = *tangent * (1.0f / sqrtf(tangentSq) * friction) + direction;
     }
@@ -311,8 +311,8 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
     phImpact* impact = &impacts->m_impacts[index];
     impact->m_isContact = 0;
 
-    phMat44 response;
-    phMat44 responseB;
+    alignas(16) phMat44 response;
+    alignas(16) phMat44 responseB;
     impacts->GetInvMassMatrix(impact, &response, true, 0);
     impacts->GetInvMassMatrix(impact, &responseB, false, 0);
     for (int i = 0; i < 3; i++) {
@@ -324,8 +324,8 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
         return;
     }
 
-    const phVec4 change = kZero - impact->m_relativeVelocity;
-    phVec4 impulse;
+    alignas(16) const phVec4 change = kZero - impact->m_relativeVelocity;
+    alignas(16) phVec4 impulse;
     if (!phMatrix33_SolveRows(&response, &change, &impulse)) {
         impulse.x = kUnsolvedImpulse;
         impulse.y = kUnsolvedImpulse;
@@ -333,7 +333,7 @@ void phSimulator::ComputeImpulse(void* /*unused*/, phImpactList* impacts, int32_
     }
 
     const float normalPart = phDot3(impulse, impact->m_normal);
-    const phVec4 tangent = impulse - impact->m_normal * normalPart;
+    alignas(16) const phVec4 tangent = impulse - impact->m_normal * normalPart;
     const float tangentSq = phDot3(tangent, tangent);
     const float limit = normalPart * impact->m_friction;
     if (tangentSq > limit * limit) {

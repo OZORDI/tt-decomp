@@ -299,7 +299,7 @@ phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
  */
 void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound, float density) {
     float mass = 1.0f;
-    phVec4 inertia;  // w is only written for a sphere or composite
+    alignas(16) phVec4 inertia;  // w is only written for a sphere or composite
     inertia.x = inertia.y = inertia.z = 1.0f;
 
     switch (bound != nullptr ? static_cast<const phBoundLayout*>(bound)->m_type : uint8_t(PH_BOUND_UNSET)) {
@@ -341,7 +341,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
     }
     case PH_BOUND_COMPOSITE: {
         mass = phGuestVCall<8, float>(const_cast<void*>(bound)) * density * kWaterDensity;
-        phVec4 result;
+        alignas(16) phVec4 result;
         memcpy(&inertia, phBound_CalcInertia(bound, mass, &result.x), sizeof inertia);
         break;
     }

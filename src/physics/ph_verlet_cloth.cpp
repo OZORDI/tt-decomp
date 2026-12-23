@@ -25,7 +25,7 @@ const phVec4 kOne3 = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 const int    kEdgeGroup = 8;
 
 float DistanceSq(const phVec4& a, const phVec4& b) {
-    const phVec4 difference = a - b;
+    alignas(16) const phVec4 difference = a - b;
     return phDot3(difference, difference);
 }
 
@@ -53,14 +53,14 @@ void phVerletEdges_Solve(int count, phVec4* positions, phVec4* lastPositions, co
             const phVec4& lastA = lastPositions[edge.m_vertex[0]];
             const phVec4& lastB = lastPositions[edge.m_vertex[1]];
 
-            const phVec4 difference = a - b;
+            alignas(16) const phVec4 difference = a - b;
             const float  lengthSq = phDot3(difference, difference);
             const float  inverseLength = 1.0f / sqrtf(lengthSq);
-            const phVec4 direction = difference * inverseLength;
-            const phVec4 weight = edge.m_restLengthSq > lengthSq ? phSplat(edge.m_compressWeight) : stretchWeight;
+            alignas(16) const phVec4 direction = difference * inverseLength;
+            alignas(16) const phVec4 weight = edge.m_restLengthSq > lengthSq ? phSplat(edge.m_compressWeight) : stretchWeight;
             const float  excess = 1.0f / inverseLength - sqrtf(edge.m_restLengthSq);
-            const phVec4 shareA = kZero - phSplat(edge.m_share);
-            const phVec4 shareB = kOne3 - phSplat(edge.m_share);
+            alignas(16) const phVec4 shareA = kZero - phSplat(edge.m_share);
+            alignas(16) const phVec4 shareB = kOne3 - phSplat(edge.m_share);
 
             const float speed = phDot3((lastA - a) - (lastB - b), direction) * damping;
             position[i][0] = a + phScale(direction, phScale(shareA, weight) * excess);
@@ -85,7 +85,7 @@ void phVerletEdges_Relax(int count, phVec4* positions, const phVerletEdge* edges
             const phVerletEdge& edge = edges[first + i];
             const phVec4& a = positions[edge.m_vertex[0]];
             const phVec4& b = positions[edge.m_vertex[1]];
-            const phVec4 difference = a - b;
+            alignas(16) const phVec4 difference = a - b;
             const float  lengthSq = phDot3(difference, difference);
             const float  weight = edge.m_restLengthSq > lengthSq ? edge.m_compressWeight : 1.0f;
             const float  excess =
@@ -115,11 +115,11 @@ float phVerletCloth::BeginStep(float timeStep) {
 /** Part of Update and UpdateAttached. */
 void phVerletCloth::Integrate(float timeStep) {
     const phVec4 gravity = {g_unk825CBCE0[0], g_unk825CBCE0[1], g_unk825CBCE0[2], g_unk825CBCE0[3]};
-    const phVec4 fall = gravity * timeStep * timeStep;
+    alignas(16) const phVec4 fall = gravity * timeStep * timeStep;
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     phVec4* lastPositions = phGuestPtr<phVec4>(m_pLastPositions);
     for (int i = m_firstFree; i < m_simulatedCount; i++) {
-        const phVec4 last = lastPositions[i];
+        alignas(16) const phVec4 last = lastPositions[i];
         lastPositions[i] = positions[i];
         // w stays; the original adds an undefined amount to it.
         phAdd3(&positions[i], (positions[i] - last) * m_keptVelocity + fall);
@@ -137,8 +137,8 @@ void phVerletCloth::FollowInstance() {
         return;
     }
     const phVec4& lastPosition = m_lastInstMatrix.row[3];
-    const phVec4 movement = InstMatrix(m_pInst)->row[3] - lastPosition;
-    const phVec4 change = movement - (lastPosition - m_lastInstPosition);
+    alignas(16) const phVec4 movement = InstMatrix(m_pInst)->row[3] - lastPosition;
+    alignas(16) const phVec4 change = movement - (lastPosition - m_lastInstPosition);
     const float brake = phSelect(phDot3(change, movement), -(m_instBrakeShare * m_instMotionShare), 0.0f);
     m_instShift = movement * m_instMotionShare + change * brake;
 
@@ -269,8 +269,8 @@ void phVerletCloth::ResetToStart() {
 void phVerletCloth::UpdateSphere() {
     const phVec4* positions = phGuestPtr<const phVec4>(m_pPositions);
     phVec4 sum = kZero;
-    phVec4 smallest = {FLT_MAX, FLT_MAX, FLT_MAX, 0.0f};
-    phVec4 largest = {-FLT_MAX, -FLT_MAX, -FLT_MAX, 0.0f};
+    alignas(16) phVec4 smallest = {FLT_MAX, FLT_MAX, FLT_MAX, 0.0f};
+    alignas(16) phVec4 largest = {-FLT_MAX, -FLT_MAX, -FLT_MAX, 0.0f};
     for (int i = 0; i < m_vertexCount; i++) {
         const phVec4& position = positions[i];
         sum = sum + position;

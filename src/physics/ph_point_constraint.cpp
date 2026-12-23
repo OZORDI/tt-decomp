@@ -70,7 +70,7 @@ phVec4 GetAngVelocity(const phCollider* collider, uint32_t instance) {
     if (collider != nullptr) {
         return collider->m_angVelocity;
     }
-    phVec4 velocity;
+    alignas(16) phVec4 velocity;
     phGuestVCall<5>(phGuestPtr(instance), &velocity);
     return velocity;
 }
@@ -131,7 +131,7 @@ float GetTurn(const phPointConstraint& constraint, phVec4* axis) {
     constraint.GetRotation(phGuestPtr(constraint.m_pInst[0]), constraint.m_part[0], &rotation);
     constraint.GetRotation(phGuestPtr(constraint.m_pInst[1]), constraint.m_part[1], &otherRotation);
 
-    phVec4 wanted;
+    alignas(16) phVec4 wanted;
     Quat_Multiply(&wanted.x, &otherRotation.x, &constraint.m_rotation.x);
     if (rotation.x * wanted.x + rotation.y * wanted.y + rotation.z * wanted.z + rotation.w * wanted.w < 0.0f) {
         wanted = {-wanted.x, -wanted.y, -wanted.z, -wanted.w};
@@ -203,14 +203,14 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     }
 
     // Where the points are and how fast they move.
-    phVec4 pointA;
-    phVec4 pointB = m_target;
+    alignas(16) phVec4 pointA;
+    alignas(16) phVec4 pointB = m_target;
     GetWorldPoint(&m_localPoint, phGuestPtr(m_pInst[0]), m_part[0], &pointA);
     if (m_pInst[1] != 0) {
         GetWorldPoint(&m_target, phGuestPtr(m_pInst[1]), m_part[1], &pointB);
     }
-    phVec4 velocityA;
-    phVec4 velocityB;
+    alignas(16) phVec4 velocityA;
+    alignas(16) phVec4 velocityB;
     if (m_pInst[1] != 0) {
         GetVelocityAt(colliderB, m_pInst[1], &pointB, &velocityB, m_part[1]);
     } else {
@@ -218,7 +218,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     }
     const float wakeLength = m_length + kLengthSlack;
     if (colliderA == nullptr) {
-        const phVec4 difference = pointA - pointB;
+        alignas(16) const phVec4 difference = pointA - pointB;
         if (!(phDot3(difference, difference) > wakeLength * wakeLength)) {
             return 0;
         }
@@ -226,7 +226,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     }
     GetVelocityAt(colliderA, m_pInst[0], &pointA, &velocityA, m_part[0]);
     if (m_pInst[1] != 0 && colliderB == nullptr) {
-        const phVec4 difference = pointA - pointB;
+        alignas(16) const phVec4 difference = pointA - pointB;
         if (!(phDot3(difference, difference) > wakeLength * wakeLength)) {
             return 0;
         }
@@ -238,7 +238,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     alignas(16) phVec4 relativeVelocity = velocityA - velocityB;
     Vector_ClampLength(reinterpret_cast<vec3*>(&relativeVelocity), 0.0f, m_maxSpeed);
 
-    phVec4 direction = pointB - pointA;
+    alignas(16) phVec4 direction = pointB - pointA;
     const float distanceSq = phDot3(direction, direction);
     float distance = 0.0f;
     if (distanceSq > kMinLengthSq) {
@@ -266,7 +266,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
             }
             type = m_length < kLengthSlack ? phContact::TYPE_HOLD : phContact::TYPE_LIMIT;
         } else if (m_mode == MODE_SPRING) {
-            phVec4 force = direction * (m_stiffness * excess) - relativeVelocity * m_damping;
+            alignas(16) phVec4 force = direction * (m_stiffness * excess) - relativeVelocity * m_damping;
             ApplyForce(colliderA, m_pInst[0], force, &pointA);
             if (m_pInst[1] != 0) {
                 force = kZero - force;
@@ -297,7 +297,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     } else if (m_angMode == MODE_SPRING) {
         alignas(16) phVec4 axis;
         const float angle = GetTurn(*this, &axis);
-        phVec4 acceleration = axis * (m_angStiffness * angle);
+        alignas(16) phVec4 acceleration = axis * (m_angStiffness * angle);
         phVec4 relativeAngVelocity = m_pInst[1] != 0 ? GetAngVelocity(colliderB, m_pInst[1]) : kZero;
         relativeAngVelocity = relativeAngVelocity - GetAngVelocity(colliderA, m_pInst[0]);
         acceleration = acceleration + relativeAngVelocity * m_angDamping;
@@ -317,7 +317,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
         } else if (colliderB != nullptr) {
             phGuestVCall<13>(colliderB, &inertia, 0);
         }
-        phVec4 torque = phToWorld(inertia, acceleration);
+        alignas(16) phVec4 torque = phToWorld(inertia, acceleration);
         ApplyTorque(colliderA, m_pInst[0], torque);
         if (m_pInst[1] != 0) {
             torque = kZero - torque;
@@ -330,7 +330,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
 
 /** phPointConstraint::GetWorldPoint (phSimulator_8C90_p39) @ 0x822D8C90 | size: 0xF8 — the opposite of phInst_ToPartSpace */
 void phPointConstraint::GetWorldPoint(const phVec4* point, const void* instance, int32_t part, phVec4* out) const {
-    phVec4 world = *point;
+    alignas(16) phVec4 world = *point;
     if (const phMat44* partMatrix = PartMatrix(instance, part)) {
         world = PointToWorld(*partMatrix, world);
     }
@@ -365,8 +365,8 @@ void phPointConstraint::PushTogether(phCollider* a, phCollider* b, const phVec4*
     if (a != nullptr && b != nullptr) {
         GetShares(Square(a->m_invMass), Square(b->m_invMass), &shareA, &shareB);
     }
-    const phVec4 pushA = *direction * (shareA * distance);
-    const phVec4 pushB = *direction * -(shareB * distance);
+    alignas(16) const phVec4 pushA = *direction * (shareA * distance);
+    alignas(16) const phVec4 pushB = *direction * -(shareB * distance);
     if (a != nullptr) {
         phGuestVCall<24>(a, &pushA, &kZero, 0);  // AccumulatePush
     }
@@ -383,8 +383,8 @@ void phPointConstraint::TurnTogether(phCollider* a, phCollider* b, const phVec4*
         GetShares(Square(phDot3(phToLocal(a->m_matrix, *axis), a->m_invAngInertia)),
                   Square(phDot3(phToLocal(b->m_matrix, *axis), b->m_invAngInertia)), &shareA, &shareB);
     }
-    const phVec4 turnA = *axis * (shareA * angle);
-    const phVec4 turnB = *axis * -(shareB * angle);
+    alignas(16) const phVec4 turnA = *axis * (shareA * angle);
+    alignas(16) const phVec4 turnB = *axis * -(shareB * angle);
     if (a != nullptr) {
         phGuestVCall<25>(a, &turnA);  // AccumulateTurn
     }

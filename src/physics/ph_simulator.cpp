@@ -513,7 +513,7 @@ void phSimulator::PostUpdate(float timeStep) {
  */
 void phSimulator::GrowSphere(void* /*unused*/, const void* instance, const phCollider* collider, float* radius,
                              phVec4* centre) {
-    const phVec4 move = FieldAt<phVec4>(instance, 0x40) - collider->m_lastMatrix.row[3];
+    alignas(16) const phVec4 move = FieldAt<phVec4>(instance, 0x40) - collider->m_lastMatrix.row[3];
     *radius += sqrtf(phDot3(move, move)) * 0.5f;
     *centre = *centre - move * 0.5f;
 }
@@ -539,7 +539,7 @@ void phSimulator::TestActive() {
         }
         phInst* instance = phGuestPtr<phInst>(collider->m_pInstance);
         const uint32_t instanceIndex = FieldAt<uint16_t>(instance, 0x08);
-        phVec4 centre;
+        alignas(16) phVec4 centre;
         float radius;
         GetBoundSphere(instance, &centre, &radius);
         GrowSphere(this, instance, collider, &radius, &centre);
@@ -561,13 +561,13 @@ void phSimulator::TestActive() {
             if (!CanCollide(Archetype(otherInstance), Archetype(instance))) {
                 continue;
             }
-            phVec4 otherCentre;
+            alignas(16) phVec4 otherCentre;
             float otherRadius;
             GetBoundSphere(otherInstance, &otherCentre, &otherRadius);
             if (isActive) {
                 GrowSphere(this, otherInstance, otherCollider, &otherRadius, &otherCentre);
             }
-            const phVec4 difference = centre - otherCentre;
+            alignas(16) const phVec4 difference = centre - otherCentre;
             const float distance = otherRadius + radius;
             if (phDot3(difference, difference) < distance * distance) {
                 DoCollision(instance, otherInstance);

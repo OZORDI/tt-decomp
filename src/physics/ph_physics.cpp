@@ -258,7 +258,7 @@ extern "C" void ResetViewBound(void* /*unused*/, const float* angle) {
             object = PointerAt(PointerAt(list, 0x14), i * 4u);
         }
 
-        phMat44 matrix = {};
+        alignas(16) phMat44 matrix = {};
         matrix.row[0].x = 1.0f;
         matrix.row[1].y = 1.0f;
         matrix.row[2].z = 1.0f;
@@ -311,4 +311,3 @@ extern "C" void fragDrawable_0AA0_2h(void* table, void* owner, uint32_t value, v
     recordCount++;
     records[recordIndex] = { value, static_cast<uint16_t>(AddressOf(tag)), 0 };
 }
-

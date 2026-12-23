@@ -17,11 +17,11 @@ namespace rage {
 static phVec4 GetRelativeResponse(phJoint* joint, const phVec4* axis) {
     const phSpatialMatrix& child = joint->Child()->m_invChainInertia;
     const phSpatialMatrix& parent = joint->Parent()->m_invChainInertia;
-    phSpatialVector childChange = {phToLocal(child.m_upper, *axis), phToLocal(child.m_cross, *axis)};
+    alignas(16) phSpatialVector childChange = {phToLocal(child.m_upper, *axis), phToLocal(child.m_cross, *axis)};
     const phVec4 zero = phSplat(0.0f);
-    const phSpatialVector parentChange = {zero - phToLocal(parent.m_upper, *axis),
+    alignas(16) const phSpatialVector parentChange = {zero - phToLocal(parent.m_upper, *axis),
                                           zero - phToLocal(parent.m_cross, *axis)};
-    phSpatialVector passed;
+    alignas(16) phSpatialVector passed;
     phGuestVCall<27>(joint, &childChange, &passed);
     phGuestVCall<29>(joint, &parentChange, &childChange);
     return childChange.m_angular - (parentChange.m_angular + passed.m_angular);

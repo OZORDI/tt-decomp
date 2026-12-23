@@ -53,7 +53,7 @@ bool IsNegative(float value) {
 
 /** Unit vector along `axis`, or against it. */
 phVec4 AxisVector(int axis, float sign) {
-    phVec4 v = kZero;
+    alignas(16) phVec4 v = kZero;
     (&v.x)[axis] = sign;
     return v;
 }
@@ -79,8 +79,8 @@ void Constrain(phVec4* v, int32_t freedom, const phVec4& axis) {
  * the first three components of conjugate(rest) * rotation.
  */
 phVec4 AxisFromRest(const float* rotation, const float* rest) {
-    const phVec4 a = {rotation[0], rotation[1], rotation[2], 0.0f};
-    const phVec4 b = {rest[0], rest[1], rest[2], 0.0f};
+    alignas(16) const phVec4 a = {rotation[0], rotation[1], rotation[2], 0.0f};
+    alignas(16) const phVec4 b = {rest[0], rest[1], rest[2], 0.0f};
     return a * rest[3] - b * rotation[3] + phCross3(a, b);
 }
 
@@ -330,7 +330,7 @@ bool phConstrainedCollider::CanTurn(const phVec4* push, const phVec4* offset) co
                 result = phDot3(phCross3(*offset, *push), AxisFromRest(rotation, m_restRotation)) > 0.0f;
             }
         } else if (m_turnFreedom == FREEDOM_ACROSS_AXIS) {
-            const phVec4 axis = phToWorld(m_matrix, m_turnAxis);
+            alignas(16) const phVec4 axis = phToWorld(m_matrix, m_turnAxis);
             if (AngleBetweenUnits(m_turnAxis, axis) > m_maxAngle.x) {
                 result = phDot3(phCross3(*offset, *push), phCross3(axis, m_turnAxis)) > 0.0f;
             }
@@ -397,7 +397,7 @@ void phConstrainedCollider::KeepRotationInLimits() {
                 BounceTurn(&fromRest);
             }
         } else if (m_turnFreedom == FREEDOM_ACROSS_AXIS) {
-            const phVec4 axis = phToWorld(m_matrix, m_turnAxis);
+            alignas(16) const phVec4 axis = phToWorld(m_matrix, m_turnAxis);
             const float angle = AngleBetweenUnits(m_turnAxis, axis);
             if (angle > m_maxAngle.x) {
                 alignas(16) const phVec4 back = phNormalize3(phCross3(axis, m_turnAxis));
@@ -490,7 +490,7 @@ void phConstrainedCollider::GetTurnResponse(phMat44* out, const phVec4* pointA, 
         out->row[3] = kZero;
         return;
     }
-    const phVec4 offsetB = pointB != nullptr ? *pointB - m_matrix.row[3] : offsetA;
+    alignas(16) const phVec4 offsetB = pointB != nullptr ? *pointB - m_matrix.row[3] : offsetA;
 
     if (m_turnFreedom == FREEDOM_ALL) {
         phGetInvInertiaAt(out, *this, offsetA, offsetB);
@@ -546,8 +546,8 @@ void phConstrainedCollider::ApplyPush(float scale, const phVec4* push, const phV
     m_push = m_push + phToWorld(response, *push) * scale;
 
     GetTurnResponse(&response, point, nullptr, 0, 0, &direction);
-    const phVec4 displacement = phToWorld(response, *push);
-    const phVec4 offset = *point - m_matrix.row[3];
+    alignas(16) const phVec4 displacement = phToWorld(response, *push);
+    alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     const float distanceSq = phDot3(offset, offset);
     if (distanceSq > kMinLengthSq) {
         m_turn = m_turn + phCross3(offset, displacement) * (scale / distanceSq);
@@ -559,7 +559,7 @@ phVec4 phConstrainedCollider::GetPointForceVelocity(const phVec4* point, float t
     alignas(16) phVec4 velocity = m_force * (m_invMass * timeStep);
     ConstrainPush(&velocity);
     if (phAnyNonZero3(m_torque)) {
-        const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
+        alignas(16) const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
         alignas(16) phVec4 angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
         ConstrainTurn(&angVelocity);
         phAdd3(&velocity, phCross3(angVelocity, *point - m_matrix.row[3]));
@@ -572,7 +572,7 @@ phVec4 phConstrainedCollider::GetForceAngVelocity(float timeStep) const {
     if (!phAnyNonZero3(m_torque)) {
         return kZero;
     }
-    const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
+    alignas(16) const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
     alignas(16) phVec4 angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
     ConstrainTurn(&angVelocity);
     return angVelocity;
@@ -585,13 +585,13 @@ phVec4 phConstrainedCollider::GetForceAngVelocity(float timeStep) const {
  * for an object that turns about one axis.
  */
 void phConstrainedCollider::GetPointAcceleration(const phVec4* point, phVec4* out) const {
-    const phVec4 offset = *point - m_matrix.row[3];
+    alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     *out = phCross3(m_angVelocity, phCross3(m_angVelocity, offset));
     alignas(16) phVec4 force = m_force;
     ConstrainPush(&force);
     *out = force * m_invMass + *out;
 
-    phVec4 torque;
+    alignas(16) phVec4 torque;
     if (m_turnFreedom == FREEDOM_ALONG_AXIS) {
         torque = m_torque;
     } else if (m_turnFreedom == FREEDOM_ACROSS_AXIS || m_turnFreedom == FREEDOM_ALL) {
@@ -600,7 +600,7 @@ void phConstrainedCollider::GetPointAcceleration(const phVec4* point, phVec4* ou
         return;
     }
     const phVec4 local = phScale(phToLocal(m_matrix, torque), m_invAngInertia);
-    const phVec4 angAcceleration = m_matrix.row[0] * local.x + m_matrix.row[1] * local.y + m_matrix.row[2] * local.z;
+    alignas(16) const phVec4 angAcceleration = m_matrix.row[0] * local.x + m_matrix.row[1] * local.y + m_matrix.row[2] * local.z;
     *out = *out + phCross3(angAcceleration, offset);
 }
 

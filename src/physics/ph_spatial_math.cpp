@@ -48,7 +48,7 @@ namespace rage {
  * force the result is one too.
  */
 void phSpatialVector_Cross(phSpatialVector* inOut, const phVec4* other) {
-    const phVec4 angular = inOut->m_angular;
+    alignas(16) const phVec4 angular = inOut->m_angular;
     inOut->m_linear = phCross3(inOut->m_linear, other[0]);
     phAdd3(&inOut->m_linear, phCross3(angular, other[1]));
     inOut->m_angular = phCross3(angular, other[0]);
@@ -110,7 +110,7 @@ void phSpatialMatrix::SetOuterProduct(const phLinkForce& force, float scale) {
  */
 void phSpatialMatrix::GetTranslated(phSpatialMatrix* out, const phVec4* offset) const {
     const phVec4& p = *offset;
-    const phMat44 transposed = {
+    alignas(16) const phMat44 transposed = {
         {{0.0f, -p.z, p.y, 0.0f}, {p.z, 0.0f, -p.x, 0.0f}, {-p.y, p.x, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
 
     out->m_upper = m_upper;
@@ -135,12 +135,12 @@ void phSpatialMatrix::GetTranslated(phSpatialMatrix* out, const phVec4* offset) 
  * answers a force with a linear velocity and m_upper a moment with an angular one.
  */
 void phSpatialMatrix::GetInverse(phSpatialMatrix* out) const {
-    phMat44 invLower;
+    alignas(16) phMat44 invLower;
     phMatrix33_InvertSymmetric(&m_lower, &invLower);
-    phMat44 crossTransposed = m_cross;
+    alignas(16) phMat44 crossTransposed = m_cross;
     phTranspose3(&crossTransposed);
 
-    phMat44 elimination;  // transpose(m_cross) / m_lower
+    alignas(16) phMat44 elimination;  // transpose(m_cross) / m_lower
     Multiply3(&elimination, crossTransposed, invLower);
 
     out->m_lower = elimination;
@@ -155,7 +155,7 @@ void phSpatialMatrix::GetInverse(phSpatialMatrix* out) const {
     out->m_upper.row[0].x += 1.0f;
     out->m_upper.row[1].y += 1.0f;
     out->m_upper.row[2].z += 1.0f;
-    const phMat44 sum = out->m_upper;
+    alignas(16) const phMat44 sum = out->m_upper;
     Multiply3(&out->m_upper, invLower, sum);
 
     Negate3(&out->m_cross);
@@ -226,7 +226,7 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
  * need not have unit length. Parallel vectors give the identity, opposite ones too.
  */
 void Matrix_RotationBetween(phMat44* out, const phVec4* from, const phVec4* to) {
-    phVec4 axis = phCross3(*from, *to);
+    alignas(16) phVec4 axis = phCross3(*from, *to);
     const float axisSq = phDot3(axis, axis);
     const float axisLength = axisSq == 0.0f ? 0.0f : sqrtf(axisSq);
     if (axisLength < 1.0e-12f) {  // @ 0x82079C58
@@ -350,7 +350,7 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
     if (largestCofactor > toleranceSq) {
         // Two independent rows: solve in their plane.
         const phVec4& normal = cofactors[cofactorRow];
-        const phVec4 inPlane = *target - normal * (phDot3(*target, normal) / phDot3(normal, normal));
+        alignas(16) const phVec4 inPlane = *target - normal * (phDot3(*target, normal) / phDot3(normal, normal));
         const int row1 = (cofactorRow + 1) % 3, row2 = (cofactorRow + 2) % 3;
         const int dropped = cofactorColumn[cofactorRow];
         const int column1 = (dropped + 1) % 3, column2 = (dropped + 2) % 3;
@@ -365,7 +365,7 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
             -((Lane(a, column2) * Lane(inPlane, column1) - Lane(a, column1) * Lane(inPlane, column2)) * invDeterminant);
 
         // Remove the part that has no effect.
-        const phVec4 null = phCross3(Column(m, column1), Column(m, column2));
+        alignas(16) const phVec4 null = phCross3(Column(m, column1), Column(m, column2));
         *out = *out - null * (phDot3(*out, null) / phDot3(null, null));
 
         // The target has to depend on the same combination of columns.
@@ -395,8 +395,8 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
 
     // All rows are parallel.
     const phVec4& pivot = m.row[pivotRow];
-    const phVec4 along = pivot * (phDot3(*target, pivot) / phDot3(pivot, pivot));
-    const phVec4 column = Column(m, pivotColumn);
+    alignas(16) const phVec4 along = pivot * (phDot3(*target, pivot) / phDot3(pivot, pivot));
+    alignas(16) const phVec4 column = Column(m, pivotColumn);
     *out = column * (Lane(along, pivotColumn) / phDot3(column, column));
     return fabsf(target->y * pivot.x - target->x * pivot.y) <= toleranceSq &&
            fabsf(target->z * pivot.x - target->x * pivot.z) <= toleranceSq;

@@ -219,7 +219,7 @@ void phCollider::Update(float timeStep) {
 /** phCollider::Move @ 0x822CB070 | size: 0x70 | slot 6 */
 void phCollider::Move(float timeStep) {
     m_matrix.row[3] = m_matrix.row[3] + m_velocity * timeStep;
-    const phVec4 turn = m_angVelocity * timeStep;
+    alignas(16) const phVec4 turn = m_angVelocity * timeStep;
     Rotate(&turn);
 }
 
@@ -233,8 +233,8 @@ void phCollider::Rotate(const phVec4* turn) {
     const float angleSq = phDot3(*turn, *turn);
     if (angleSq > FLT_MIN) {
         const float angle = sqrtf(angleSq);
-        const phVec4 axis = *turn * (1.0f / angle);
-        phMat44 rotation;
+        alignas(16) const phVec4 axis = *turn * (1.0f / angle);
+        alignas(16) phMat44 rotation;
         Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);
         phGuestVCall<65>(this);
@@ -257,7 +257,7 @@ void phCollider::UpdateNearlyStill(float timeStep) {
                   (reachY + reachZ) * fabsf(m_angVelocity.x);
 
     const float invTimeStep = timeStep == 0.0f ? FLT_MAX : 1.0f / timeStep;
-    const phVec4 velocity = m_totalPush * invTimeStep + m_velocity;
+    alignas(16) const phVec4 velocity = m_totalPush * invTimeStep + m_velocity;
     const float speedSq = phDot3(velocity, velocity);
     if (speedSq > 0.0f) {
         speed += sqrtf(speedSq);
@@ -302,7 +302,7 @@ void phCollider::ApplyPushAndTurn() {
         m_lastTurn = m_turn;
         const float angle = sqrtf(angleSq);
         m_turn = m_turn * (1.0f / angle);
-        phMat44 rotation;
+        alignas(16) phMat44 rotation;
         Matrix_FromUnitAxisAngle(&rotation, &m_turn.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);
         m_turn = kZero;
@@ -365,7 +365,7 @@ void phCollider::GetInvInertiaMatrix(phMat44* out) const {
  * both points are `pointA`.
  */
 void phCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB) const {
-    const phVec4 center = m_matrix.row[3];
+    alignas(16) const phVec4 center = m_matrix.row[3];
     phGetInvInertiaAt(out, *this, *pointA - center, *(pointB != nullptr ? pointB : pointA) - center);
     out->row[0].x += m_invMass;
     out->row[1].y += m_invMass;
@@ -376,7 +376,7 @@ void phCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVe
 /** phCollider::GetInvInertiaCrossMatrix @ 0x822CB998 | size: 0x98 | slot 16 — rows cross the point's offset */
 void phCollider::GetInvInertiaCrossMatrix(phMat44* out, const phVec4* point) const {
     phMatrix33_ScaleInFrame(&m_matrix.row[0].x, &m_invAngInertia.x, &out->row[0].x);
-    const phVec4 offset = *point - m_matrix.row[3];
+    alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     for (int i = 0; i < 3; i++) {
         out->row[i] = phCross3(out->row[i], offset);
     }
@@ -395,10 +395,10 @@ void phCollider::GetPointVelocity(const phVec4* point, phVec4* out) const {
  * Velocity that the collected force and torque give a point in one step.
  */
 phVec4 phCollider::GetPointForceVelocity(const phVec4* point, float timeStep) const {
-    phVec4 velocity = m_force * (m_invMass * timeStep);
+    alignas(16) phVec4 velocity = m_force * (m_invMass * timeStep);
     if (phAnyNonZero3(m_torque)) {
-        const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
-        const phVec4 angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
+        alignas(16) const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
+        alignas(16) const phVec4 angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
         phAdd3(&velocity, phCross3(angVelocity, *point - m_matrix.row[3]));
     }
     return velocity;
@@ -409,17 +409,17 @@ phVec4 phCollider::GetForceAngVelocity(float timeStep) const {
     if (!phAnyNonZero3(m_torque)) {
         return kZero;
     }
-    const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
+    alignas(16) const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
     return phToWorld(m_matrix, phScale(local, m_invAngInertia));
 }
 
 /** phCollider::GetPointAcceleration @ 0x822CBF30 | size: 0x150 | slot 21 */
 void phCollider::GetPointAcceleration(const phVec4* point, phVec4* out) const {
-    const phVec4 offset = *point - m_matrix.row[3];
+    alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     const phVec4 centripetal = phCross3(m_angVelocity, phCross3(m_angVelocity, offset));
-    const phVec4 torque = phCross3(m_angMomentum, m_angVelocity) + m_torque;
-    const phVec4 local = phToLocal(m_matrix, torque);
-    const phVec4 angAcceleration = phToWorld(m_matrix, phScale(local, m_invAngInertia));
+    alignas(16) const phVec4 torque = phCross3(m_angMomentum, m_angVelocity) + m_torque;
+    alignas(16) const phVec4 local = phToLocal(m_matrix, torque);
+    alignas(16) const phVec4 angAcceleration = phToWorld(m_matrix, phScale(local, m_invAngInertia));
     *out = m_force * m_invMass + centripetal + phCross3(angAcceleration, offset);
 }
 
@@ -438,15 +438,15 @@ void phCollider::AccumulateTurn(const phVec4* turn) {
 /** phCollider::ApplyPush @ 0x822CC978 | size: 0x138 | slot 36 — moves the object as an impulse would */
 void phCollider::ApplyPush(float scale, const phVec4* push, const phVec4* point) {
     m_push = m_push + *push * (m_invMass * scale);
-    const phVec4 torque = phCross3(*point - m_matrix.row[3], *push);
-    phMat44 invInertia;
+    alignas(16) const phVec4 torque = phCross3(*point - m_matrix.row[3], *push);
+    alignas(16) phMat44 invInertia;
     phGuestVCall<14>(this, &invInertia, 0);
     m_turn = m_turn + phToWorld(invInertia, torque) * scale;
 }
 
 /** phCollider::ApplyTurn @ 0x822CCAB0 | size: 0xD4 | slot 37 */
 void phCollider::ApplyTurn(float scale, const phVec4* turn) {
-    phMat44 invInertia;
+    alignas(16) phMat44 invInertia;
     phGuestVCall<14>(this, &invInertia, 0);
     m_turn = m_turn + phToWorld(invInertia, *turn) * scale;
 }
@@ -480,7 +480,7 @@ void phCollider::ApplyImpulses() {
 void phCollider::ApplyLevelGravity() {
     const phVec4 gravity = {g_unk825CBCE0[0], g_unk825CBCE0[1], g_unk825CBCE0[2], g_unk825CBCE0[3]};
     const float factor = phGuestVCall<12, float>(PointerAt(phGuestPtr(m_pInstance), 4));
-    const phVec4 force = gravity * factor * m_mass;
+    alignas(16) const phVec4 force = gravity * factor * m_mass;
     phGuestVCall<32>(this, &force);
 }
 
@@ -493,25 +493,25 @@ void phCollider::ApplyDamping(float timeStep) {
     const phArchetypeDamp* damping = static_cast<const phArchetypeDamp*>(archetype);
 
     const phVec4 slowing = phDampingAcceleration(damping, 0, phToLocal(m_matrix, m_velocity), timeStep);
-    const phVec4 force = phToWorld(m_matrix, slowing * -m_mass);
+    alignas(16) const phVec4 force = phToWorld(m_matrix, slowing * -m_mass);
     phGuestVCall<32>(this, &force);
 
-    const phVec4 angSlowing = phDampingAcceleration(damping, 3, phToLocal(m_matrix, m_angVelocity), timeStep);
-    const phVec4 torque = phToWorld(m_matrix, kZero - phScale(angSlowing, m_angInertia));
+    alignas(16) const phVec4 angSlowing = phDampingAcceleration(damping, 3, phToLocal(m_matrix, m_angVelocity), timeStep);
+    alignas(16) const phVec4 torque = phToWorld(m_matrix, kZero - phScale(angSlowing, m_angInertia));
     phGuestVCall<33>(this, &torque);
 }
 
 /** phCollider::ApplyAngAcceleration @ 0x822CC7B8 | size: 0xC4 | slot 26 */
 void phCollider::ApplyAngAcceleration(const phVec4* acceleration) {
-    phMat44 inertia;
+    alignas(16) phMat44 inertia;
     phGuestVCall<13>(this, &inertia, 0);
-    const phVec4 torque = phToWorld(inertia, *acceleration);
+    alignas(16) const phVec4 torque = phToWorld(inertia, *acceleration);
     phGuestVCall<33>(this, &torque);
 }
 
 /** phCollider::ApplyGravity @ 0x8224FD58 | size: 0x4C | slot 27 */
 void phCollider::ApplyGravity(float gravity) {
-    phVec4 force;  // w is not set
+    alignas(16) phVec4 force;  // w is not set
     force.x = 0.0f;
     force.y = m_mass * gravity;
     force.z = 0.0f;
@@ -603,7 +603,7 @@ void phCollider::SetMomentum(const phVec4* momentum) {
 /** phCollider::SetAngVelocity @ 0x822CCD28 | size: 0xB4 | slot 42 */
 void phCollider::SetAngVelocity(const phVec4* angVelocity) {
     m_angVelocity = *angVelocity;
-    phMat44 inertia;
+    alignas(16) phMat44 inertia;
     phGuestVCall<13>(this, &inertia, 0);
     m_angMomentum = phToWorld(inertia, m_angVelocity);
 }
@@ -616,7 +616,7 @@ void phCollider::SetAngMomentum(const phVec4* angMomentum) {
 
 /** phCollider::ApplyImpulseNow (phBoundCapsule_CBB8) @ 0x822CCBB8 | size: 0x90 — without waiting for the next step */
 void phCollider::ApplyImpulseNow(const phVec4* impulse, const phVec4* point) {
-    const phVec4 momentum = m_momentum + *impulse;
+    alignas(16) const phVec4 momentum = m_momentum + *impulse;
     phGuestVCall<41>(this, &momentum);
     m_angMomentum = m_angMomentum + phCross3(*point - m_matrix.row[3], *impulse);
     UpdateAngVelocityFromMomentum();
@@ -631,7 +631,7 @@ void phCollider::UpdateVelocityFromMomentum() {
 
 /** phCollider::UpdateAngVelocityFromMomentum (game_CE58) @ 0x822CCE58 | size: 0xDC */
 void phCollider::UpdateAngVelocityFromMomentum() {
-    const phVec4 local = phToLocal(m_matrix, m_angMomentum);
+    alignas(16) const phVec4 local = phToLocal(m_matrix, m_angMomentum);
     m_angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
     phGuestVCall<68>(this);
     reinterpret_cast<pongPhysCollider*>(this)->ClampAngularVelocity();

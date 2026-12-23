@@ -55,7 +55,7 @@ void phJoint1Dof::SetFrames(const phVec4* point, const phVec4* axis, phArticulat
     m_pChild = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
     phVec4 first, second;
     Vector_GetPerpendicularPair(axis, &first, &second);
-    const phMat44 frame = {{{first.x, second.x, axis->x, 0.0f},
+    alignas(16) const phMat44 frame = {{{first.x, second.x, axis->x, 0.0f},
                             {first.y, second.y, axis->y, 0.0f},
                             {first.z, second.z, axis->z, 0.0f},
                             {0.0f, 0.0f, 0.0f, 0.0f}}};
@@ -93,18 +93,18 @@ void phJoint1Dof::ClearMotions() {
 void phJoint1Dof::PlaceChild() {
     phArticulatedLink* parent = Parent();
     phArticulatedLink* child = Child();
-    const phVec4 axis = phToLocal(parent->m_matrix, ThirdAxis(m_frames.m_parentFrame));
-    const phVec4 childAxis = phToLocal(child->m_matrix, ThirdAxis(m_frames.m_childFrame));
-    phMat44 rotation;
+    alignas(16) const phVec4 axis = phToLocal(parent->m_matrix, ThirdAxis(m_frames.m_parentFrame));
+    alignas(16) const phVec4 childAxis = phToLocal(child->m_matrix, ThirdAxis(m_frames.m_childFrame));
+    alignas(16) phMat44 rotation;
     Matrix_RotationBetween(&rotation, &childAxis, &axis);
-    const phMat44 oldMatrix = child->m_matrix;
+    alignas(16) const phMat44 oldMatrix = child->m_matrix;
     Matrix_MultiplyColumns(&rotation, &oldMatrix);
     for (int i = 0; i < 3; i++) {
         child->m_matrix.row[i] = rotation.row[i];
     }
 
     const phVec4 anchor = phToLocal(parent->m_matrix, m_frames.m_parentAnchor) + parent->m_matrix.row[3];
-    const phVec4 childArm = phToLocal(child->m_matrix, m_frames.m_childAnchor);
+    alignas(16) const phVec4 childArm = phToLocal(child->m_matrix, m_frames.m_childAnchor);
     child->m_matrix.row[3] = anchor - childArm;
 
     const float speed = phDot3(axis, child->m_angVelocity) - phDot3(axis, parent->m_angVelocity);
@@ -121,8 +121,8 @@ void phJoint1Dof::GetWorldAnchor(phVec4* out) const {
 
 /** phJoint1Dof::UpdateAngle (96C0) @ 0x822596C0 | size: 0x11C — of the first axes about m_axis */
 void phJoint1Dof::UpdateAngle() {
-    const phVec4 parentFirst = phToLocal(Parent()->m_matrix, FirstAxis(m_frames.m_parentFrame));
-    const phVec4 childFirst = phToLocal(Child()->m_matrix, FirstAxis(m_frames.m_childFrame));
+    alignas(16) const phVec4 parentFirst = phToLocal(Parent()->m_matrix, FirstAxis(m_frames.m_parentFrame));
+    alignas(16) const phVec4 childFirst = phToLocal(Child()->m_matrix, FirstAxis(m_frames.m_childFrame));
     const float cosine = phDot3(childFirst, parentFirst);
     m_angle = atan2f(phDot3(childFirst, phCross3(m_axis.m_angular, parentFirst)), cosine);
 }
@@ -195,7 +195,7 @@ void phJoint1Dof::UpdateLimitResponse(phArticulatedBody* body, int joint) const 
     if (m_limitSide == 1) {
         body->UpdateJointResponse(joint, &m_axis.m_angular);
     } else {
-        const phVec4 axis = Negated(m_axis.m_angular);
+        alignas(16) const phVec4 axis = Negated(m_axis.m_angular);
         body->UpdateJointResponse(joint, &axis);
     }
 }
@@ -315,7 +315,7 @@ void phJoint1Dof::ApplyDrive() {
     float torque = (fromSpeed + fromAngle) / response;
     torque = phSelect(torque - m_minDrive, torque, m_minDrive);
     torque = phSelect(torque - m_maxDrive, m_maxDrive, torque);
-    const phVec4 moment = m_axis.m_angular * torque;
+    alignas(16) const phVec4 moment = m_axis.m_angular * torque;
     Child()->m_force.m_angular = Child()->m_force.m_angular + moment;
     Parent()->m_force.m_angular = Parent()->m_force.m_angular + Negated(moment);
 }
@@ -336,7 +336,7 @@ void phJoint1Dof::UpdateResponses() {
 void phJoint1Dof::UpdateChildFactor() {
     const phArticulatedLink* child = Child();
     m_axis.m_angular = phToLocal(child->m_matrix, ThirdAxis(m_frames.m_childFrame));
-    const phVec4 anchor = phToLocal(child->m_matrix, m_frames.m_childAnchor) + child->m_matrix.row[3];
+    alignas(16) const phVec4 anchor = phToLocal(child->m_matrix, m_frames.m_childAnchor) + child->m_matrix.row[3];
     m_axis.m_linear = phCross3(anchor, m_axis.m_angular);
 
     m_childInertia.Transform(m_axis, &m_childAxisForce);

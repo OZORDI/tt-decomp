@@ -253,7 +253,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
     alignas(16) phVec4 impulses[MAX_CONTACTS_PER_GROUP + 1];
     phContact* contact = first;
     for (int32_t i = 0; i < count; i++) {
-        const phVec4 along = {solution[i * 3], solution[i * 3 + 1], solution[i * 3 + 2], 0.0f};
+        alignas(16) const phVec4 along = {solution[i * 3], solution[i * 3 + 1], solution[i * 3 + 2], 0.0f};
         impulses[i] = contact->m_type == phContact::TYPE_ANGULAR ? along : phToWorld(*problem->Axes(i), along);
         if (contact->m_type == phContact::TYPE_IMPACT) {
             impulses[i] = impulses[i] * problem->m_impulseScale;
@@ -359,7 +359,7 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
             if (!isFirst && best != contact->m_pInst[1]) {
                 continue;
             }
-            const phVec4 breaking = *impulse * bestPart;
+            alignas(16) const phVec4 breaking = *impulse * bestPart;
             ApplyImpulseTo(*contact, best, collider, breaking);
             const int other = isFirst ? 1 : 0;
             phCollider* otherCollider = phContact_GetCollider(*contact, other);
@@ -379,7 +379,7 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
 /** Part of BreakInstances. */
 void phContactGroups::ApplyImpulseTo(const phContact& contact, uint32_t instance, phCollider* collider,
                                      const phVec4& impulse) {
-    const phVec4 position = phContact_PositionOn(contact, instance);
+    alignas(16) const phVec4 position = phContact_PositionOn(contact, instance);
     if (collider != nullptr) {
         collider->ApplyImpulseNow(&impulse, &position);
     } else {
@@ -487,13 +487,13 @@ int32_t PreparePushRows(phContact* first, int32_t count, phContactProblem* probl
             row++;
         } else {
             if (contact->m_type == phContact::TYPE_ANGULAR) {
-                const phVec4 velocity = HoldPushVelocity(*contact, contact->m_normal, invTimeStep);
+                alignas(16) const phVec4 velocity = HoldPushVelocity(*contact, contact->m_normal, invTimeStep);
                 rightSide[row] = velocity.x;
                 rightSide[row + 1] = velocity.y;
                 rightSide[row + 2] = velocity.z;
             } else {
                 const phMat44& axes = *problem->Axes(i);
-                const phVec4 velocity = HoldPushVelocity(*contact, axes.row[0], invTimeStep);
+                alignas(16) const phVec4 velocity = HoldPushVelocity(*contact, axes.row[0], invTimeStep);
                 rightSide[row] = phDot3(velocity, axes.row[0]);
                 rightSide[row + 1] = phDot3(velocity, axes.row[1]);
                 rightSide[row + 2] = phDot3(velocity, axes.row[2]);
@@ -561,7 +561,7 @@ void PreparePushSweeps(phContact* first, int32_t count, phContactProblem* proble
         if (IsHold(*contact)) {
             // Rows for two links are not among those of the sweeps.
             if (!isLink || !isOtherLink) {
-                const phVec4 normal = contact->m_type == phContact::TYPE_ANGULAR
+                alignas(16) const phVec4 normal = contact->m_type == phContact::TYPE_ANGULAR
                                           ? contact->m_normal
                                           : phToLocal(*problem->Axes(i), contact->m_normal);
                 phHoldRow& hold = isLink || isOtherLink ? sweeps.m_linkHolds[linkHoldCount++] : sweeps.m_holds[holdCount++];
@@ -658,7 +658,7 @@ void phContactGroups::SolvePushes(float timeStep, phContactProblem* problems) {
         for (int32_t i = 0; i < count; i++) {
             const float* solution = phGuestPtr<float>(problem->m_rows.m_pSolution) + row;
             const phMat44& axes = *problem->Axes(i);
-            phVec4 push = axes.row[0] * solution[0];
+            alignas(16) phVec4 push = axes.row[0] * solution[0];
             if (phGuestPtr<int32_t>(problem->m_rows.m_pRowKind)[row] == PH_ROW_UNILATERAL) {
                 row++;
             } else {

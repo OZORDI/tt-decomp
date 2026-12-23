@@ -242,7 +242,7 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
             }
             phBoundLayout* bound = phLevel_GetBound(instance);
             const phVec4 boundCentre = phLevel_GetCentre(instance);
-            const phVec4 offset = *centre - boundCentre;
+            alignas(16) const phVec4 offset = *centre - boundCentre;
             const float distance = bound->m_radiusAboutCentroid + radius;
             if (!(phDot3(offset, offset) < distance * distance)) {
                 continue;

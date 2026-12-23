@@ -29,8 +29,8 @@ bool CanVisit(const phLevelIterator* iterator, const phLevelNode* node) {
 
 /** phBox_TouchesSegment (phLevelNew_E648_wrh) @ 0x8223E648 | size: 0x130 — separating axes; NaN gives true */
 bool phBox_TouchesSegment(const phVec4* start, const phVec4* end, const phVec4* halfSize) {
-    const phVec4 middle = (*end + *start) * 0.5f;
-    const phVec4 half = (*end - *start) * 0.5f;
+    alignas(16) const phVec4 middle = (*end + *start) * 0.5f;
+    alignas(16) const phVec4 half = (*end - *start) * 0.5f;
     const float boxX = halfSize->x + 1e-6f;
     const float boxY = halfSize->y + 1e-6f;
     const float boxZ = halfSize->z + 1e-6f;
@@ -70,8 +70,8 @@ bool phLevelNode::TouchesSegment(const phVec4* start, const phVec4* end) const {
             return false;
         }
     }
-    const phVec4 delta = *end - *start;
-    const phVec4 offset = *start - m_centre;
+    alignas(16) const phVec4 delta = *end - *start;
+    alignas(16) const phVec4 offset = *start - m_centre;
     const phVec4 cross = phCross3(offset, delta);
     return !(fabsf(cross.x) > (fabsf(delta.y) + fabsf(delta.z)) * half ||
              fabsf(cross.y) > (fabsf(delta.x) + fabsf(delta.z)) * half ||
@@ -86,7 +86,7 @@ bool phLevelNode::TouchesSegment(const phVec4* start, const phVec4* end) const {
  */
 bool phLevelIterator_AcceptsNode(const phLevelNode* node, const phLevelIterator* iterator) {
     const float reach = node->m_halfWidth + node->m_largestRadius;
-    const phVec4 offset = iterator->m_start - node->m_centre;
+    alignas(16) const phVec4 offset = iterator->m_start - node->m_centre;
     switch (iterator->m_shape) {
     case PH_LEVEL_SPHERE: {
         const float cornerDistance = reach * kSqrt3 + iterator->m_radius;
@@ -135,7 +135,7 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
 
     switch (m_shape) {
     case PH_LEVEL_SPHERE: {
-        const phVec4 offset = m_start - centre;
+        alignas(16) const phVec4 offset = m_start - centre;
         const float distance = m_radius + boundRadius;
         return phDot3(offset, offset) < distance * distance;
     }
@@ -155,12 +155,12 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
         } else if (along >= m_length) {
             along = m_length;
         }
-        const phVec4 offset = m_start + m_direction * along - centre;
+        alignas(16) const phVec4 offset = m_start + m_direction * along - centre;
         const float distance = m_capsuleRadius + boundRadius;
         return phDot3(offset, offset) < distance * distance;
     }
     default: {  // PH_LEVEL_POINT
-        const phVec4 offset = m_start - centre;
+        alignas(16) const phVec4 offset = m_start - centre;
         return phDot3(offset, offset) < boundRadius * boundRadius;
     }
     }

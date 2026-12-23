@@ -161,14 +161,14 @@ void phContact::ApplyImpulse() const {
     phContact_ApplyImpulse(this, ActiveCollider(LevelIndex(phGuestPtr(m_pInst[0]))), phGuestPtr(m_pInst[0]),
                            &m_impulse, &m_position[0], m_part[0]);
     if (m_pInst[1] != 0) {
-        const phVec4 opposite = kZero - m_impulse;
+        alignas(16) const phVec4 opposite = kZero - m_impulse;
         phContact_ApplyImpulse(this, SecondCollider(), phGuestPtr(m_pInst[1]), &opposite, &m_position[1], m_part[1]);
     }
 }
 
 /** phContact::ApplyPush (phSimulator_EC28_2h) @ 0x822DEC28 | size: 0x198 | Moves the objects that have a collider. */
 void phContact::ApplyPush(float timeStep, const phVec4* push) const {
-    const phVec4 opposite = kZero - *push;
+    alignas(16) const phVec4 opposite = kZero - *push;
     for (int side = 0; side < 2; side++) {
         if (side == 1 && m_pInst[1] == 0) {
             continue;
@@ -536,7 +536,7 @@ phPointConstraint* phContactGroups::AddPointConstraint(const phVec4* target, con
     if (constraint == nullptr) {
         return nullptr;
     }
-    const phVec4 difference = *target - *point;
+    alignas(16) const phVec4 difference = *target - *point;
     constraint->m_pInst[0] = AddressOf(instance);
     constraint->m_part[0] = 0;
     phInst_ToPartSpace(constraint, point, instance, 0, &constraint->m_localPoint);

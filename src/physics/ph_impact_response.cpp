@@ -229,7 +229,7 @@ void phImpactList::Apply(uint32_t, uint32_t, uint32_t, bool) {
     const int targets[2] = {GetTarget(m_pInst[0], m_pCollider[0]), GetTarget(m_pInst[1], m_pCollider[1])};
     for (int i = 0; i < m_count; i++) {
         const phImpact& impact = m_impacts[i];
-        const phVec4 impulses[2] = {impact.m_impulse, kZero - impact.m_impulse};
+        alignas(16) const phVec4 impulses[2] = {impact.m_impulse, kZero - impact.m_impulse};
         for (int side = 0; side < 2; side++) {
             if (impact.m_isContact) {
                 phImpactList_ApplyForce(this, &impulses[side], &impact.m_position[side], impact.m_part[side],
@@ -279,7 +279,7 @@ void phImpactList::ApplyScaledImpulses(const phInst* instance, float scale) {
         }
         for (int side = 0; side < 2; side++) {
             const bool usesCollider = impact.m_pInst[side] != m_pInst[side] || m_pCollider[side] != 0;
-            const phVec4 signedImpulse = side == 0 ? impulse : kZero - impulse;
+            alignas(16) const phVec4 signedImpulse = side == 0 ? impulse : kZero - impulse;
             phImpactList_ApplyImpulseNow(this, &signedImpulse, &impact.m_position[side], impact.m_part[side],
                                          phGuestPtr(impact.m_pInst[side]), usesCollider);
         }

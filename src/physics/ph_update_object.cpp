@@ -166,7 +166,7 @@ void phDemoObject::DrawShadow(void* pass, float scale) {
     if (m_pDrawable == 0) {
         return;
     }
-    phMat44 matrix = *FrameMatrix(this, g_phFrameCounter);
+    alignas(16) phMat44 matrix = *FrameMatrix(this, g_phFrameCounter);
     for (int i = 0; i < 3; i++) {
         matrix.row[i] = matrix.row[i] * scale;
     }
@@ -196,7 +196,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, uint32_t pass) {
         return;
     }
 
-    phMat44 drawMatrix = *matrix;
+    alignas(16) phMat44 drawMatrix = *matrix;
     if (FieldAt<uint8_t>(g_animState, 0x18) != 0) {
         Matrix_PostMultiply(&drawMatrix, SubObject(g_animState, 0x20));
     }
