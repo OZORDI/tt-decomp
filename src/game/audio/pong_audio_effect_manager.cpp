@@ -38,6 +38,16 @@ void SetEffectParameter(uint32_t effect, uint32_t parameter, float value) {
     rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetEffectParameter, aParams, 3);
 }
 
+/** Expanded inline in the original. */
+void InitSound(rage::audControl* pControl, const char* pName, rage::audControlGroup* pGroup) {
+    constexpr uint32_t kDriverValue = 4;
+
+    pControl->SetSound(pName);
+    audControl_SetGroup(pControl, pGroup);
+    pControl->m_unk38 = kDriverValue;
+    audControl_SetVolume(pControl, 1.0f);
+}
+
 bool IsEnabled() {
     return static_cast<const pongAudioManager*>(g_pAudioManager)->m_isEnabled;
 }
@@ -69,17 +79,10 @@ pongAudioEffectManager::pongAudioEffectManager() {
 
 /** pongAudioEffectManager::InitSounds @ 0x821B7710 | size: 0x108 */
 void pongAudioEffectManager::InitSounds() {
-    constexpr uint32_t kDriverValue = 4;
-
-    m_heartbeat.SetSound("HUD:HEARTBEAT_LP");
-    audControl_SetGroup(&m_heartbeat, static_cast<pongAudioManager*>(g_pAudioManager)->m_pHudGroup);
-    m_heartbeat.m_unk38 = kDriverValue;
-    audControl_SetVolume(&m_heartbeat, 1.0f);
+    InitSound(&m_heartbeat, "HUD:HEARTBEAT_LP", static_cast<pongAudioManager*>(g_pAudioManager)->m_pHudGroup);
     for (rage::audControl& tone : m_deepRallyTones) {
-        tone.SetSound("HUD:DEEPRALLY_TONE_LP");
-        audControl_SetGroup(&tone, static_cast<pongAudioManager*>(g_pAudioManager)->m_pRallyEffectsGroup);
-        tone.m_unk38 = kDriverValue;
-        audControl_SetVolume(&tone, 1.0f);
+        InitSound(&tone, "HUD:DEEPRALLY_TONE_LP",
+                  static_cast<pongAudioManager*>(g_pAudioManager)->m_pRallyEffectsGroup);
     }
     m_masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_unk1C;
     SetMasteringEffect();
