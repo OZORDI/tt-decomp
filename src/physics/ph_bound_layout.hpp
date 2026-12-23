@@ -15,13 +15,15 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "platform/host_address.h"
+
 #define PH_CHECK_OFFSET(type, member, offset) \
     static_assert(offsetof(type, member) == (offset), #type "::" #member)
 
 // ── Guest pointers ──────────────────────────────────────────────────────────
 
 template <class T = void> inline T* phGuestPtr(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
+    return static_cast<T*>(HostPointer(address));
 }
 
 inline uint32_t phGuestAddress(const void* pointer) {

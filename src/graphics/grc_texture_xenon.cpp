@@ -9,12 +9,13 @@
 #include <cstring>
 #include <new>
 
+#include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
 
 extern "C" char* rage_strDuplicate(const char* text);                // @ 0x820C29E0
 extern "C" void  rage_free(void* memory);                            // @ 0x820C00C0
 extern "C" void  nop_8240E6D0(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
-extern "C" void* sysMemAllocator_Allocate(void* size, size_t alignment);  // @ 0x821861A0
+extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
 extern "C" void  sysMemAllocator_Free(void* memory);                 // @ 0x82186228
 extern "C" int   ke_KeGetCurrentProcessType_5E9C();                  // @ 0x82585E9C
 extern "C" void* _crt_tls_fiber_setup(void);                         // @ 0x82566B78  returns the current thread id
@@ -82,7 +83,7 @@ void grcDevice_SetRenderTarget(uint32_t index, D3DResource* pSurface) {
 }
 
 static inline void ClearAllocation(uint32_t address) {
-    void* const pMemory = reinterpret_cast<void*>(static_cast<uintptr_t>(address));
+    void* const pMemory = HostPointer(address);
     if (pMemory != nullptr) {
         memset(pMemory, 0, MmQueryAllocationSize(pMemory));
     }
@@ -111,8 +112,7 @@ int32_t grcDevice_CreateTexture(int width, int height, int depth, int levels, ui
             XGSetTextureHeader(width, height, levels, 0, format, 1, 0, 0xFFFFFFFF, 0, pTexture, &baseSize, &mipSize);
         }
         (*ppTexture)->m_common |= D3DResource::kPhysicalMemory;
-        void* const pMemory =
-            sysMemAllocator_Allocate(reinterpret_cast<void*>(static_cast<uintptr_t>(baseSize + mipSize)), 0x1000);
+        void* const pMemory = sysMemAllocator_Allocate(baseSize + mipSize, 0x1000);
         XGOffsetResourceAddress(*ppTexture, pMemory);
         return 0;
     }
@@ -157,7 +157,7 @@ void grcDevice_ReleaseTexture(D3DResource** ppTexture) {
     if (fence != 0) {
         D3DDevice_BlockOnFence(pDevice, &fence);
     }
-    sysMemAllocator_Free(reinterpret_cast<void*>(static_cast<uintptr_t>((*ppTexture)->GetAddress())));
+    sysMemAllocator_Free(HostPointer((*ppTexture)->GetAddress()));
     rage_free(*ppTexture);
     *ppTexture = nullptr;
 }

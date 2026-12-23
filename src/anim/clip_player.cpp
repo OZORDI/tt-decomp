@@ -7,6 +7,7 @@
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/player/pong_player.hpp"
+#include "platform/host_address.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
 
@@ -56,7 +57,7 @@ constexpr uint32_t kPlaybackSpeedOffset = 0x68CEC;
 
 template <typename T>
 const T* GuestPtr(uint32_t address) {
-    return (const T*)(uintptr_t)address;
+    return static_cast<const T*>(HostPointer(address));
 }
 
 /** Value of the curve now, or 0 when it is off or over. */

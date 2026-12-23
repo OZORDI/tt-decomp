@@ -16,6 +16,7 @@
 #include "crt/crt_internal.h"
 #include "rage/fiStreamBuf.h"
 #include "rage/spin_lock.h"
+#include "platform/host_address.h"
 
 #include <cstring>
 
@@ -66,7 +67,7 @@ constexpr uint32_t kGranularity = 16;
 constexpr uint32_t kAllocIdLimit = 0x04000000;  // does not fit in the flags any more
 
 Node* ToNode(uint32_t address) {
-    return reinterpret_cast<Node*>(static_cast<uintptr_t>(address));
+    return static_cast<Node*>(HostPointer(address));
 }
 
 uint32_t ToAddress(const void* pointer) {
@@ -230,7 +231,7 @@ void sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void*
 void sysMemSimpleAllocator_Destroy(sysMemSimpleAllocator* heap) {
     heap->m_vtable = kVtable;
     if ((heap->m_flags & kOwnsMemory) != 0) {
-        MmFreePhysicalMemory(0, reinterpret_cast<void*>(static_cast<uintptr_t>(heap->m_allocation)));
+        MmFreePhysicalMemory(0, HostPointer(heap->m_allocation));
     }
     heap->m_vtable = kBaseVtable;
 }
@@ -479,7 +480,7 @@ void sysMemSimpleAllocator_BeginLogging(sysMemSimpleAllocator* heap, const char*
 /** EndLogging @ 0x82187958 | size: 0x60 */
 void sysMemSimpleAllocator_EndLogging(sysMemSimpleAllocator* heap) {
     if (heap->m_logStream != 0) {
-        fiStreamBuf_Close(reinterpret_cast<fiStreamBuf*>(static_cast<uintptr_t>(heap->m_logStream)));
+        fiStreamBuf_Close(static_cast<fiStreamBuf*>(HostPointer(heap->m_logStream)));
         heap->m_logStream = 0;
     }
     if (heap->m_isLogCounted != 0) {
