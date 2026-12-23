@@ -61,7 +61,7 @@ static_assert(sizeof(FloatAverager<60>) == 0x204, "FloatAverager is overlaid on 
  */
 class TimeDifferenceHistory : public FloatAverager<20> {
 public:
-    TimeDifferenceHistory() { SetDefaultWeights(); }   // @ 0x823D2E88
+    TimeDifferenceHistory();                           // @ 0x823D2E88
 
     void  Reset();                                     // @ 0x823D2F28
     float GetWeightedAverage() const;                  // @ 0x823D3088
@@ -69,8 +69,8 @@ public:
 private:
     static constexpr int kCapacity = 20;
 
-    void SetDefaultWeights();                          // @ 0x823D2FC0
-    static void NormalizeWeights(float* weights, int count);   // @ 0x823D3320
+    void SetWeights(const float (&weights)[kCapacity]);        // @ 0x823D2FC0
+    static void NormalizeWeights(uint32_t count, float* weights);   // @ 0x823D3320
 };
 
 /** FrameTimeEstimate — vtable @ 0x82071660, 0x218 bytes */
