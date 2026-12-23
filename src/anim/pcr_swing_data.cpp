@@ -6,7 +6,7 @@
 #include "anim/pcr_swing.hpp"
 
 #include "anim_library.hpp"
-#include "court_region.hpp"
+#include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "game/player/pong_player_internal.hpp"
 
@@ -15,12 +15,7 @@
 
 using namespace pongGuest;
 
-struct CourtRegionOwner {
-    uint8_t            m_pad00[0x14];  // +0x00
-    const CourtRegion* m_region;       // +0x14
-};
-
-extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
+extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 extern void*  g_pGameLogic;                  // @ 0x8260639C  network coordinator
 
 extern "C" void* atFreeList_Alloc(void* array, int growBy);  // @ 0x822665C0  new entry of an AnimArray
@@ -533,7 +528,7 @@ bool pcrSwingMissData::IsStartBlocked(const vec3* creatureMatrix) const {
         if (x < m_minStartX || x > m_maxStartX)
             return true;
     }
-    return !m_path->IsInside(&creatureMatrix->x, g_pMotionRangeMgr->m_region);
+    return !m_path->IsInside(&creatureMatrix->x, g_pMotionRangeMgr->m_pFirst);
 }
 
 /** pcrSwingMissData::FillPlan @ 0x820E80C0 | size: 0x198 */
