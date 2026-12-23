@@ -29,7 +29,6 @@ rage::parStructure* g_pProfileOptionsValuesStructure;   // @ 0x826064D8
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern "C" uint32_t XGetLanguage();                                             // @ 0x82585CFC
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 /** The gamer's choice in the settings of the console. @ 0x82369F18 */
 
 namespace {
@@ -178,7 +177,7 @@ void gdOptionsData::OnMessage(const pongMessage* message) {
         return;
     }
     const pongLiveManager::Gamer* const gamer = &g_pLiveManager->m_gamers[controller];
-    if (gamer == nullptr || !pongLiveManager_IsGamerSignedIn(gamer)) {
+    if (gamer == nullptr || !gamer->IsSignedIn()) {
         return;
     }
     const bool vibration = gamer->m_settings.IsVibrationWanted();

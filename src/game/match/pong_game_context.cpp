@@ -24,6 +24,7 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/dialog/dialog_manager.hpp"
 #include "game/drill/help_tips.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_modes.hpp"
@@ -322,7 +323,7 @@ void pongGameContext::vfn_22() {
 /** pongGameContext::Quit @ 0x823D6B40 | size: 0x90 (was pg_6B40_w) */
 void pongGameContext::Quit(int reason) {
     g_pGameData->m_quitReason = reason;
-    PostGameMessage(pongnet::IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kSendNow, 0,
+    PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kSendNow, 0,
                     nullptr);
     g_pGameData->m_bQuitRequested = true;
 }
@@ -388,11 +389,11 @@ void pongGameContext::AskToJoin() {
         request.m_unk34 = false;
         pongnet::PongNetGameModeCoordinator* const coordinator =
             pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
-        if (pongnet::IsLocalGamerWatching()) {
+        if (g_pLiveManager->IsLocalGamerWatching()) {
             request.m_dialogId = DIALOG_JOIN_LEAVES_SPECTATING;
         } else if (coordinator != nullptr && coordinator->IsFinished()) {
             request.m_dialogId = DIALOG_JOIN_LEAVES_ONLINE_MATCH;
-        } else if (pongnet::IsRankedMatch()) {
+        } else if (g_pLiveManager->IsRankedMatch()) {
             request.m_dialogId = DIALOG_JOIN_LEAVES_RANKED_MATCH;
         } else {
             request.m_dialogId = DIALOG_JOIN_LEAVES_UNRANKED_MATCH;
@@ -444,7 +445,7 @@ void pongGameContext::OnMessage(const pongMessage* message) {
                 m_pState->m_bGoToFrontEnd = true;
             }
         } else if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT && g_pGameData->m_unk18[0] == 0
-                   && (lbl_825C9A2C != GAME_LOGIC_SPECTATOR || pongnet::IsLocalGamerWatching())) {
+                   && (lbl_825C9A2C != GAME_LOGIC_SPECTATOR || g_pLiveManager->IsLocalGamerWatching())) {
             m_pState->m_bGoToFrontEnd = true;
         }
         break;

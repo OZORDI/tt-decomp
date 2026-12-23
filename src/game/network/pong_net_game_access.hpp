@@ -21,6 +21,7 @@ struct pongPlayer;
 namespace rage { class snSession; }
 
 class Gamer;
+class gdGameData;
 
 namespace pongnet {
 
@@ -122,7 +123,7 @@ void UnlockServe(void* player);
 // ── match ───────────────────────────────────────────────────────────────────
 
 void* GetMatch();                         // 0x825EAB2C
-void* GetMatchSettings();                 // 0x825EAB28
+gdGameData* GetMatchSettings();                 // 0x825EAB28
 inline int MatchServesThisGame() { return Field<int32_t>(GetMatch(), 0x14); }
 inline int MatchGameCount() {
     return Field<int32_t>(GetMatch(), 0x1C) + Field<int32_t>(GetMatch(), 0x20);
@@ -133,7 +134,6 @@ void ApplyMatchSetup(const netMatchSetup& setup);
 
 // ── session ─────────────────────────────────────────────────────────────────
 
-void* GetSessionManager();                // 0x8271A7B0
 int GetLocalGamerIndex();                 // 0x8271A31C -> +4
 constexpr int kMaxLocalGamers = 4;
 /** Entry of a gamer of this console in the session manager, null if there is none. */
@@ -141,9 +141,6 @@ Gamer* GetLocalGamer(int index);
 Gamer* GetLocalGamer();   // the one that plays
 /** Session 0 or 1, null if there are not that many. */
 rage::snSession* GetSession(int index);
-bool IsGamerInSession(void* session, const netGamerId& gamer);
-/** Entry of a gamer in a session, null if it is not a member. */
-void* FindGamerInSession(void* session, const netGamerId& gamer);
 
 // ── time formatting ─────────────────────────────────────────────────────────
 

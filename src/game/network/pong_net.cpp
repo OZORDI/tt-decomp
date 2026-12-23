@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/match/spectator_match.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -37,10 +38,9 @@ namespace pongnet {
 namespace {
 
 constexpr int kWaitForever = -1;
-constexpr int kNetworkIsReady = 0x14C;   // in the match settings, bool
 
 bool& IsNetworkReady() {
-    return Field<bool>(GetMatchSettings(), kNetworkIsReady);
+    return GetMatchSettings()->m_unk14C;
 }
 
 bool s_hasMessageIds;      // @ 0x82606561
@@ -201,7 +201,7 @@ void PongNet::Init() {
         netBallHitRecord::s_pPool = new netBallHitRecord::Pool;
     }
     if (g_pLiveManager != nullptr) {
-        SetMemberPolicies(g_pLiveManager);
+        g_pLiveManager->SetMemberPolicies();
     }
     m_pGameModes = new PongNetGameModeManager;
     m_pClients[kSingles] = new SinglesNetworkClient;
@@ -368,7 +368,7 @@ void PongNet::WaitForLoading() {
 /** PongNet::OnPoliciesChanged @ 0x82391AB8 | size: 0x30 */
 void PongNet::OnPoliciesChanged(PongNet* /*net*/) {
     if (g_pLiveManager != nullptr) {
-        SetMemberPolicies(g_pLiveManager);
+        g_pLiveManager->SetMemberPolicies();
     }
 }
 

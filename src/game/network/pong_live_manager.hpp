@@ -15,8 +15,10 @@
 #include "rage/network/rl_schema.hpp"
 #include "rage/network/rl_session_finder.hpp"
 #include "rage/network/rl_stats_reader.hpp"
+#include "rage/network/rl_stats_writer.hpp"
 #include "rage/network/sn_session.hpp"
 #include "rage/network/sn_session_finder.hpp"
+#include "rage/network/sn_session_manager.hpp"
 
 class SessionMessageRequester;
 struct pongMatchProperties;
@@ -55,6 +57,22 @@ public:
         int32_t m_count;                // +0x08
     };
 
+    /** pongLiveManager::SessionManager, vtable @ 0x8206E65C, 0x17D4 bytes. The gamers are of the class Gamer. */
+    class SessionManager final : public rage::snSessionManager {
+    public:
+        SessionManager();                       // @ 0x823A9C60, TODO: not decompiled
+        ~SessionManager() override;             // [0] @ 0x823AA048, TODO: not decompiled
+
+    private:
+        rage::snGamer* NewGamer(const netGamerId& id, const char* name, const rage::rlPeerAddress& address,
+                                const rage::netBitBuffer* data) override;   // [1] @ 0x823A9E88, TODO: not decompiled
+        void DeleteGamer(rage::snGamer* gamer) override;                    // [2] @ 0x823A9F80, TODO: not decompiled
+
+        uint32_t m_unk2E4[3];                   // +0x02E4
+        uint8_t m_memory[0x1400];               // +0x02F0  for the sessions
+        uint8_t m_allocator[0xC4];              // +0x16F0  a sysMemSimpleAllocator for m_memory
+        uint32_t m_unk17B4[8];                  // +0x17B4  two functions of the live manager
+    };
     struct Session {
         uint32_t m_unk00;               // +0x00
         int32_t m_ownPlayer;            // +0x04
@@ -129,6 +147,48 @@ public:
     /** Gives the users in m_pOnlineCheck the opportunity to sign in. @ 0x823AE468 */
     void ShowSignIn() const;
 
+    // ── gamers of the sessions, see pong_live_gamers.cpp ──
+    /** @ 0x823ACBE0 */
+    int GetMemberCount(int session) const;
+    /** Null when he is not of the class of the game, or there are not that many. @ 0x823ACC18 */
+    Gamer* GetMember(int session, int index) const;
+    /** Null without one. @ 0x823ACCF8 */
+    Gamer* FindGamer(int session, const netGamerId& id) const;
+    /** The one that this machine has the connection to. @ 0x823AD498 */
+    Gamer* FindGamer(int session, int connection) const;
+    /** The same in all sessions, the second one first. Inlined in the original. */
+    Gamer* FindGamerWithConnection(int connection) const;
+    /** The gamer that a session belongs to, null without one. @ 0x823AD020 */
+    Gamer* GetHost(int session);
+    /** The other player of the match, null without one. Inlined in the original. */
+    Gamer* GetOpponentGamer() const;
+    /** Id of the other player, also if he has left. Null without one. @ 0x823ACF68 */
+    const netGamerId* GetOpponentId() const;
+    /** What the player with a number in the first session has chosen, also if he has left. @ 0x823B26C0, 0x823B2768 */
+    int32_t GetPlayerCharacter(int index) const;
+    int32_t GetPlayerVariation(int index) const;
+    /** Also true for a player who has left but is still in a list of players. @ 0x823B2810 */
+    bool IsKnownPlayer(int session, int index) const;
+    /** The active user has the role kRoleSpectatorOnly. @ 0x823B2BA8 */
+    bool IsLocalGamerWatching();
+    /** The active user is a member of the second session. @ 0x823B2C08 */
+    bool IsLocalGamerInSpectatorSession();
+    /** The first session was made for ranked matches, whose results are written. @ 0x823ACF10 */
+    bool IsRankedMatch() const;
+    /** The properties of the session that the gamer is in. False if there is none. @ 0x823ACD80 */
+    bool GetMatchProperties(pongMatchProperties* properties);
+    /** A pongMatchProperties::GameType. False if there is no session. @ 0x823ACE90 */
+    bool GetGameType(int32_t* gameType);
+
+    /** The console is told in Update(). Only for users who have signed in. @ 0x823ACB68 */
+    void AwardAchievement(int controller, int achievementId);
+
+    /** How much of the match is sent to the members of both sessions. @ 0x823B2FD8 */
+    void SetMemberPolicies();
+    void SetMatchPolicies();                    // @ 0x823B3180
+    void SetSpectatedPolicies();                // @ 0x823B3068
+    void SetSpectatorPolicies();                // @ 0x823B3320
+
     /** For the clock that runs in the lobby. Inlined in the original. */
     void ResetLobbyClock();
 
@@ -141,10 +201,8 @@ public:
         return gamer == nullptr || !gamer->m_sessions[session].m_isMember;
     }
 
-    uint8_t m_unk00004[0x34];
-    rage::snSession* m_pNetSessions;            // +0x00038
-    int32_t m_netSessionCount;                  // +0x0003C
-    uint8_t m_connections[0x17C8];              // +0x00040  the connection manager, see pongnet::GetConnections
+    rage::snSession::Notifier::NotifyHandler m_sessionHandlers[2];   // +0x00004
+    SessionManager m_sessionManager;            // +0x00034
     OnlineCheck* m_pOnlineCheck;                // +0x01808
     uint8_t m_unk0180C[4];
     rage::snSessionFinder m_finder;             // +0x01810
@@ -162,7 +220,8 @@ public:
     PendingPictures m_pendingPictures[4];       // +0x1C680
     uint8_t m_unk1C6B0[0x18];
     int32_t m_unk1C6C8;                         // +0x1C6C8  1 before the leaderboards are shown
-    uint8_t m_unk1C6CC[0x1D9F0 - 0x1C6CC];
+    uint8_t m_unk1C6CC[0x1CD20 - 0x1C6CC];
+    rage::rlStatsWriter m_statsWriter;          // +0x1CD20
     StatsReadView m_statsViews[kStatsReadCount];   // +0x1D9F0  see StatsRead in pongLiveManager.cpp
     uint8_t m_unk1DB70[0x48];
     Session m_sessions[2];                      // +0x1DBB8  of the match, and of those who watch
@@ -173,25 +232,27 @@ public:
     pongPresence m_presence;                    // +0x1F490  what friends see of the users
     int32_t m_opponentPlayer;                   // +0x1F4B4  number in the first session, -1 without one
     JoinRequest m_joinRequest;                  // +0x1F4B8
-    TimeDifferenceHistory m_unk1F520;           // +0x1F520
+    TimeDifferenceHistory m_roundTrips;         // +0x1F520  of the messages that set the lobby clock
     bool m_hasJoinRequest;                      // +0x1F5E4
-    bool m_unk1F5E5;                            // +0x1F5E5
+    bool m_hasSessionTime;                      // +0x1F5E5  the lobby clock is that of the host
     SessionMessageRequester* m_pRequester;      // +0x1F5E8  asks for the state of the tournament
 
     /** Null when there is no such session. Expanded inline in the original. */
     rage::snSession* GetNetSession(int index) const {
-        return index >= 0 && index < m_netSessionCount ? &m_pNetSessions[index] : nullptr;
+        return m_sessionManager.FindSession(index);
     }
     /** Null without a controller. Expanded inline in the original. */
     Gamer* GetGamer(int controller) {
         return static_cast<uint32_t>(controller) < 4 ? &m_gamers[controller] : nullptr;
     }
-    /** The gamer who has a number in a session. Expanded inline in the original. */
-    Gamer* GetSessionGamer(int session, int number) {
+    /** The gamer who has a number in a session, null without one. @ 0x823AD430, mostly inlined */
+    Gamer* GetSessionGamer(int session, int number) const {
         return static_cast<uint32_t>(number) < 32 ? m_sessions[session].m_pGamers[number] : nullptr;
     }
 };
 #if defined(__SIZEOF_POINTER__) && __SIZEOF_POINTER__ == 4
+static_assert(offsetof(pongLiveManager, m_pOnlineCheck) == 0x1808, "pongLiveManager layout");
+static_assert(offsetof(pongLiveManager, m_statsViews) == 0x1D9F0, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_gamers) == 0x18DA0, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_joinRequest) == 0x1F4B8, "pongLiveManager layout");
 static_assert(offsetof(pongLiveManager, m_pRequester) == 0x1F5E8, "pongLiveManager layout");

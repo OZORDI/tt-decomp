@@ -4,6 +4,8 @@
  */
 #include "game/network/pong_net_spectate_request.hpp"
 
+#include "game/data/gd_game_data.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -14,15 +16,8 @@
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-// Type descriptors for rlEvent_Init
-extern const uint8_t lbl_825DEE1C[];          // @ 0x825DEE1C — LogicNetworkClient
-extern const uint8_t lbl_825DEE40[];          // @ 0x825DEE40 — SpectatorNetworkClient
 }
 extern void* g_pShell;                        // @ 0x825EAB30  the game loop
-
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);
 
 namespace pongnet {
 
@@ -34,7 +29,7 @@ namespace {
 /** Tells a player that this machine wants to watch his match. @ 0x823A8290 */
 void SendConnectRequest(int session, int index) {
     const PooledMessage<SpectatorConnectRequest> message;
-    if (void* gamer = GetSessionGamer(session, index)) {
+    if (Gamer* gamer = g_pLiveManager->GetSessionGamer(session, index)) {
         SendReliableMessage(FindGamerConnection(gamer), *message);
     }
 }
@@ -77,9 +72,7 @@ bool SpectateRequest::IsTimedOut(uint32_t now) {
 }
 
 SpectatorNetworkClient* UseSpectatorClient() {
-    return static_cast<SpectatorNetworkClient*>(rlEvent_Init(
-        PongNet::Get()->SetClient(PongNet::kSpectator), 0, const_cast<uint8_t*>(lbl_825DEE1C),
-        const_cast<uint8_t*>(lbl_825DEE40), 0));
+    return dynamic_cast<SpectatorNetworkClient*>(PongNet::Get()->SetClient(PongNet::kSpectator));
 }
 
 bool IsWatchingPossible() {
@@ -93,8 +86,6 @@ bool IsWatchingPossible() {
 void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
                            const netRoundRobinData::Match* match, uint32_t now) {
     constexpr uint32_t kTimeoutMs = 10000;
-    constexpr int kWatchedPlayer = 0x1D0;        // in the local gamer: index of the player, -1 without one
-    constexpr int kUnk38 = 0x38, kUnk3C = 0x3C;  // in the match settings
     constexpr int kLoopState = 0x0C;
     // Events. The names are conclusions from the use here.
     constexpr int kUnk86D = 0x86D;
@@ -120,11 +111,11 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             state = SpectateRequest::kDenied;
         } else if (state == SpectateRequest::kNotAsked) {
             const int player = match != nullptr ? match->m_players[i] : i;
-            void* gamer = GetSessionGamer(session, player);
+            Gamer* gamer = g_pLiveManager->GetSessionGamer(session, player);
             if (gamer == nullptr || (isExternal && !IsGamerConnected(gamer))) {
                 continue;
             }
-            nop_8240E6D0("Requesting to spectate off gamer:\"%s\"", GamerName(gamer));
+            nop_8240E6D0("Requesting to spectate off gamer:\"%s\"", gamer->GetName());
             client->Connect(FindGamerConnection(gamer));
             SendConnectRequest(session, player);
             state = SpectateRequest::kAsked;
@@ -135,14 +126,14 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             if (client->m_connection != kNoConnection) {
                 client->m_unk3E4 = true;
             }
-            Field<int32_t>(GetMatchSettings(), kUnk38) = 2;
-            Field<int32_t>(GetMatchSettings(), kUnk3C) = 2;
+            GetMatchSettings()->m_controlModes[0] = 2;
+            GetMatchSettings()->m_controlModes[1] = 2;
             SetGamerRole(GetLocalGamer(), isExternal ? kRoleSpectatorOnly : kRoleSpectator);
             if (match != nullptr) {
                 SetTournamentMatch(GetLocalGamer(), request->m_match);
             }
             if (isExternal) {
-                Field<int32_t>(GetLocalGamer(), kWatchedPlayer) = match != nullptr ? match->m_players[i] : i;
+                GetLocalGamer()->m_watchedPlayer = match != nullptr ? match->m_players[i] : i;
             }
             SpectateRequest::End(request);
             PostEvent(kUnk86D, kEvent40, static_cast<int32_t>(2));
@@ -159,7 +150,7 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
     if (deniedCount >= SpectateRequest::kPlayerCount) {
         client->Connect(kNoConnection);
         if (isExternal) {
-            Field<int32_t>(GetLocalGamer(), kWatchedPlayer) = -1;
+            GetLocalGamer()->m_watchedPlayer = -1;
         }
         SpectateRequest::End(request);
         PostEvent(isExternal ? kExternalDenied : kInternalDenied, kEvent40);

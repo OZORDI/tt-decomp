@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/net_io_bit_buffer.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -22,15 +23,9 @@
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-// Type descriptors for rlEvent_Init
-extern const uint8_t lbl_825DEE1C[];          // @ 0x825DEE1C — LogicNetworkClient
-extern const uint8_t lbl_825E0A04[];          // @ 0x825E0A04 — SinglesNetworkClient
 }
 
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);
-void pongLiveManager_StartSession(void* coordinator);   // @ 0x8239FEB0
+
 
 using rage::netBitBuffer;
 
@@ -39,18 +34,8 @@ namespace pongnet {
 namespace {
 
 // ── In the session manager ──────────────────────────────────────────────────
-constexpr int kOwnIndex = 0x1DBBC;            // of this machine in the first session
-constexpr int kOwnSpectatorIndex = 0x1DC50;   // and in the second one
-constexpr int kPlayerCache = 0x1DCE0;
-constexpr int kOpponentIndex = 0x1F4B4;       // in the first session, -1 without one
-constexpr int kSessionRoundTrips = 0x1F520;   // TimeDifferenceHistory
-constexpr int kHasSessionTime = 0x1F5E5;
 
 // ── In a gamer ──────────────────────────────────────────────────────────────
-constexpr int kIsMember = 0x1C1;              // 3 bytes for each session, the second one is the next value
-constexpr int kHasQuit = 0x1C2;
-constexpr int kSessionFlagStride = 3;
-constexpr int kPendingInvitation = 0x1CC;     // a JoinSpectatorSessionMessage
 
 constexpr int kMatchSession = 0;
 constexpr int kSpectatorSession = 1;
@@ -64,8 +49,8 @@ constexpr int kUnk3838 = 0x3838;
 constexpr int kGameModeStarted = 0x813;
 constexpr int kLeaveSpectatorMode = 0x382F;   // a conclusion from the use
 
-bool& HasQuit(void* gamer, int session) {
-    return Field<bool>(gamer, kHasQuit + session * kSessionFlagStride);
+bool& HasQuit(Gamer* gamer, int session) {
+    return gamer->m_sessions[session].m_hasQuit;
 }
 
 /** Receives a message whose Use does all the work. */
@@ -82,9 +67,9 @@ float OneWaySeconds(uint16_t ping, uint16_t otherPing) {
 }
 
 /** Player of the first session whose connection is open. The own machine needs none. */
-bool IsPresent(void* gamer, int index) {
-    return gamer != nullptr && Field<bool>(gamer, kIsMember) &&
-           (IsGamerConnected(gamer) || Field<int32_t>(GetSessionManager(), kOwnIndex) == index);
+bool IsPresent(Gamer* gamer, int index) {
+    return gamer != nullptr && gamer->m_sessions[0].m_isMember &&
+           (IsGamerConnected(gamer) || g_pLiveManager->m_sessions[0].m_ownPlayer == index);
 }
 
 } // namespace
@@ -135,7 +120,7 @@ bool PongNetGameModeCoordinator::TakeOver(PongNetGameModeCoordinator& other) {
     for (int i = 0; i < kSessionCount; ++i) {
         m_sessions[i] = other.m_sessions[i];
     }
-    if (IsLocalGamerWatching()) {
+    if (g_pLiveManager->IsLocalGamerWatching()) {
         nop_8240E6D0("Requesting current copy of GameModeData");
         RequestGameModeData();
     }
@@ -167,9 +152,25 @@ void PongNetGameModeCoordinator::Reset() {
     m_hasWrittenStats = false;
 }
 
-/** PongNetGameModeCoordinator::StartSession @ 0x8239FEB0, see pongLiveManager.cpp */
+/** PongNetGameModeCoordinator::StartSession @ 0x8239FEB0 | size: 0x10C */
 void PongNetGameModeCoordinator::StartSession() {
-    pongLiveManager_StartSession(this);
+    if (g_pLiveManager->IsLocalGamerWatching()) {
+        m_sessions[kSpectatorSession].m_state = SessionEntry::kStarted;
+        return;
+    }
+    m_sessions[kMatchSession].m_state = SessionEntry::kStarted;
+    rage::snSession* const match = g_pLiveManager->GetNetSession(kMatchSession);
+    if (!match->IsHost()) {
+        return;
+    }
+    nop_8240E6D0("pongLiveManager::StartSession called..");
+
+    // Nobody can join a match that has begun.
+    match->ChangePresence(rage::rlSession::kNoMatchmaking | rage::rlSession::kNoInvites |
+                          rage::rlSession::kNoJoinViaPresence | rage::rlSession::kNoJoinInProgress);
+    match->Start();
+    g_pLiveManager->m_sessions[kMatchSession].m_unk8C = 1;
+    g_pLiveManager->m_sessions[kMatchSession].m_unk90 = 1;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -181,7 +182,7 @@ bool PongNetGameModeCoordinator::AreAllPlayersReady() const {
     constexpr int kFirst = 1, kLast = 5;   // of kGamerUnk41
     const int count = GetPlayerCount();
     for (int i = 0; i < count; ++i) {
-        void* gamer = GetSessionGamer(kMatchSession, i);
+        Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
         if (!IsPresent(gamer, i) || GetGamerUnk41(gamer) < kFirst || GetGamerUnk41(gamer) > kLast) {
             return false;
         }
@@ -193,7 +194,7 @@ bool PongNetGameModeCoordinator::AreAllPlayersReady() const {
 bool PongNetGameModeCoordinator::AreAllPlayersAt(int unk41) const {
     const int count = GetPlayerCount();
     for (int i = 0; i < count; ++i) {
-        void* gamer = GetSessionGamer(kMatchSession, i);
+        Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
         if (!IsPresent(gamer, i) || GetGamerUnk41(gamer) < unk41) {
             return false;
         }
@@ -203,15 +204,15 @@ bool PongNetGameModeCoordinator::AreAllPlayersAt(int unk41) const {
 
 /** PongNetGameModeCoordinator::HasPlayerLeft @ 0x8239FD78 | size: 0x84 */
 bool PongNetGameModeCoordinator::HasPlayerLeft(int index) const {
-    void* gamer = GetSessionGamer(kMatchSession, index);
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, index);
     return !IsPresent(gamer, index) || HasQuit(gamer, kMatchSession);
 }
 
 /** PongNetGameModeCoordinator::SendGamerUpdate @ 0x8239F718 | size: 0x104 */
 bool PongNetGameModeCoordinator::SendGamerUpdate(const netGamerId& gamer) {
     const auto find = [](const netGamerId& id) {
-        void* found = FindSessionGamer(kMatchSession, id);
-        return found != nullptr ? found : FindSessionGamer(kSpectatorSession, id);
+        Gamer* found = g_pLiveManager->FindGamer(kMatchSession, id);
+        return found != nullptr ? found : g_pLiveManager->FindGamer(kSpectatorSession, id);
     };
     if (find(gamer) == nullptr) {
         return false;
@@ -219,7 +220,7 @@ bool PongNetGameModeCoordinator::SendGamerUpdate(const netGamerId& gamer) {
     const PooledMessage<GamerUpdateMessage> message;
     message->m_gamer = gamer;
     message->m_data = {};
-    if (void* sender = find(message->m_gamer)) {
+    if (Gamer* sender = find(message->m_gamer)) {
         WriteGamerChanges(sender, message->m_data);
     }
     SendToAllMembers(*message);
@@ -237,34 +238,34 @@ void PongNetGameModeCoordinator::SendGamerReady(const netGamerId& gamer) {
 
 /** PongNetGameModeCoordinator::OnForfeit @ 0x8239FB40 | size: 0xF0 */
 void PongNetGameModeCoordinator::OnForfeit(ForfeitMatchMessage& message, bool /*isMessage*/) {
-    void* gamer = GetSessionGamer(kMatchSession, message.m_matchIndex);
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, message.m_matchIndex);
     if (gamer == nullptr || HasQuit(gamer, kMatchSession)) {
         return;
     }
     SetPlaying(gamer, false);
     HasQuit(gamer, kMatchSession) = true;
-    if (IsGamerInSession(GetSession(kSpectatorSession), GamerId(gamer))) {
+    if (GetSession(kSpectatorSession)->HasMember(gamer->GetId())) {
         HasQuit(gamer, kSpectatorSession) = true;
     }
     const int32_t spectatorIndex = GetGamerValue(gamer, kSpectatorIndex);
-    nop_8240E6D0("Got forfeit: Tagging player %s (%d,%d) as a quitter", GamerName(gamer),
+    nop_8240E6D0("Got forfeit: Tagging player %s (%d,%d) as a quitter", gamer->GetName(),
                  GetGamerValue(gamer, kMatchIndex), spectatorIndex);
 }
 
 /** PongNetGameModeCoordinator::OnSpectatorForfeit @ 0x8239FC30 | size: 0x6C */
-void PongNetGameModeCoordinator::OnSpectatorForfeit(void* gamer) {
+void PongNetGameModeCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     if (gamer == nullptr || HasQuit(gamer, kSpectatorSession)) {
         return;
     }
     HasQuit(gamer, kSpectatorSession) = true;
     nop_8240E6D0("Got forfeit: Tagging player %s %d as a quitter for spectator session",
-                 GamerName(gamer), GetGamerValue(gamer, kSpectatorIndex));
+                 gamer->GetName(), GetGamerValue(gamer, kSpectatorIndex));
 }
 
 /** PongNetGameModeCoordinator::QuitSpectating @ 0x8239FCA0 | size: 0xD4 */
 void PongNetGameModeCoordinator::QuitSpectating() {
-    void* gamer = GetLocalGamer();
-    nop_8240E6D0("Spectator Quitting: Tagging player %s %d as a quitter", GamerName(gamer),
+    Gamer* gamer = GetLocalGamer();
+    nop_8240E6D0("Spectator Quitting: Tagging player %s %d as a quitter", gamer->GetName(),
                  GetGamerValue(gamer, kSpectatorIndex));
     HasQuit(gamer, kSpectatorSession) = true;
 
@@ -274,7 +275,7 @@ void PongNetGameModeCoordinator::QuitSpectating() {
 }
 
 /** PongNetGameModeCoordinator::OnGamerLeft @ 0x8239FFC0 | size: 0x15C */
-void PongNetGameModeCoordinator::OnGamerLeft(void* session, void* gamer) {
+void PongNetGameModeCoordinator::OnGamerLeft(void* session, Gamer* gamer) {
     constexpr int kInMatch = 5, kMatchOver = 8;   // of kGamerUnk41; the names follow from the use
     if (session == nullptr || gamer == nullptr) {
         return;
@@ -318,31 +319,27 @@ void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::
 
 /** PongNetGameModeCoordinator::SendLevelConfig @ 0x8239F820 | size: 0xCC */
 void PongNetGameModeCoordinator::SendLevelConfig(int session, int gamerIndex) {
-    constexpr int kLevel = 0x28;   // in the match settings
-    const int32_t level = Field<int32_t>(GetMatchSettings(), kLevel);
+    const int32_t level = GetMatchSettings()->m_level;
     const PooledMessage<LevelConfigMessage> message;
     message->m_level = level;
     if (gamerIndex == kAllGamers) {
         SendToAllMembers(*message);
-    } else if (void* gamer = GetSessionGamer(session, gamerIndex)) {
+    } else if (Gamer* gamer = g_pLiveManager->GetSessionGamer(session, gamerIndex)) {
         SendReliableMessage(FindGamerConnection(gamer), *message);
     }
 }
 
 /** PongNetGameModeCoordinator::StartNextMatch @ 0x8239F8F0 | size: 0x1B4 */
 void PongNetGameModeCoordinator::StartNextMatch(bool isHost) {
-    void* opponent = GetSessionGamer(kMatchSession, Field<int32_t>(GetSessionManager(), kOpponentIndex));
+    Gamer* opponent = g_pLiveManager->GetSessionGamer(kMatchSession, g_pLiveManager->m_opponentPlayer);
     PongNet* net = PongNet::Get();
     LogicNetworkClient* client;
     if (GetGamerRole(GetLocalGamer()) == kRoleSpectator) {
-        void* gamer = GetLocalGamer();
+        Gamer* gamer = GetLocalGamer();
         const int32_t variation = GetGamerVariation(gamer);
         const int32_t character = GetGamerCharacter(gamer);
-        void* settings = GetMatchSettings();
-        Field<int32_t>(settings, 0x4C) = character;
-        Field<int32_t>(settings, 0x64) = character;
-        Field<int32_t>(settings, 0x50) = variation;
-        Field<int32_t>(settings, 0x68) = variation;
+        gdGameData* const settings = GetMatchSettings();
+        settings->SetCharacter(0, character, variation);
         SetGamerRole(gamer, kRolePlayer);
         PostEvent(kLeaveSpectatorMode, kEvent40 | kEventPlayer0);
         PostEvent(kGameModeStarted, kEvent40, 0);
@@ -353,8 +350,7 @@ void PongNetGameModeCoordinator::StartNextMatch(bool isHost) {
         client = net->GetClient();
     }
 
-    auto* singles = static_cast<SinglesNetworkClient*>(rlEvent_Init(
-        client, 0, const_cast<uint8_t*>(lbl_825DEE1C), const_cast<uint8_t*>(lbl_825E0A04), 0));
+    auto* singles = dynamic_cast<SinglesNetworkClient*>(client);
     if (!singles->HasGameLogic()) {
         net->AttachGameLogic();
     }
@@ -363,7 +359,7 @@ void PongNetGameModeCoordinator::StartNextMatch(bool isHost) {
 
 /** PongNetGameModeCoordinator::OnNextMatch @ 0x8239FAA8 | size: 0x94 */
 void PongNetGameModeCoordinator::OnNextMatch(NextMatchMessage& message) {
-    Field<int32_t>(GetSessionManager(), kOpponentIndex) = message.m_opponentIndex;
+    g_pLiveManager->m_opponentPlayer = message.m_opponentIndex;
     SetTournamentMatch(GetLocalGamer(), message.m_match);
     StartNextMatch(!message.m_isSenderHost);
 }
@@ -376,21 +372,20 @@ void PongNetGameModeCoordinator::OnNextMatch(NextMatchMessage& message) {
 bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
     switch (event.m_id) {
     case kForfeitMatch: {
-        if (!GetLocalGamer()->IsOnline() || IsLocalGamerWatching()) {
+        if (!GetLocalGamer()->IsOnline() || g_pLiveManager->IsLocalGamerWatching()) {
             break;
         }
-        void* manager = GetSessionManager();
         const PooledMessage<ForfeitMatchMessage> message;
-        message->m_matchIndex = Field<int32_t>(manager, kOwnIndex);
+        message->m_matchIndex = g_pLiveManager->m_sessions[0].m_ownPlayer;
         message->m_spectatorIndex =
-            IsLocalGamerInSpectatorSession() ? Field<int32_t>(manager, kOwnSpectatorIndex) : -1;
+            g_pLiveManager->IsLocalGamerInSpectatorSession() ? g_pLiveManager->m_sessions[1].m_ownPlayer : -1;
         message->m_time = GetFrameTime();
         SendToAllMembers(*message);
         OnForfeit(*message, true);
         break;
     }
     case kStopWatching:
-        if (GetLocalGamer()->IsOnline() && IsLocalGamerWatching()) {
+        if (GetLocalGamer()->IsOnline() && g_pLiveManager->IsLocalGamerWatching()) {
             QuitSpectating();
         }
         break;
@@ -411,12 +406,11 @@ bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
 
 /** The host passes the level on to everybody. */
 void PongNetGameModeCoordinator::OnLevelConfig(netBitBuffer& buffer) {
-    constexpr int kLevel = 0x28;   // in the match settings
     const PooledMessage<LevelConfigMessage> message;
     message->Read(buffer);
     message->Print();
     const int32_t level = message->m_level;
-    Field<int32_t>(GetMatchSettings(), kLevel) = level;
+    GetMatchSettings()->m_level = level;
     if (IsHost()) {
         const PooledMessage<LevelConfigMessage> copy;
         copy->m_level = level;
@@ -427,16 +421,15 @@ void PongNetGameModeCoordinator::OnLevelConfig(netBitBuffer& buffer) {
 /** An invitation waits for three seconds while the local gamer has no number in the first session. */
 void PongNetGameModeCoordinator::OnJoinSpectatorSession(netBitBuffer& buffer) {
     constexpr float kDelay = 3.0f;   // @ 0x825C2EA0
-    void* gamer = GetLocalGamer();
+    Gamer* gamer = GetLocalGamer();
     JoinSpectatorSessionMessage* message = JoinSpectatorSessionMessage::Allocate();
     message->Read(buffer);
     if (GetGamerValue(gamer, kMatchIndex) == -1) {
-        auto& pending = Field<uint32_t>(gamer, kPendingInvitation);
-        if (pending != 0) {
-            static_cast<PongNetMessage*>(FromGuest(pending))->ReturnToPool();
-            pending = 0;
+        if (gamer->m_pInvitation != nullptr) {
+            gamer->m_pInvitation->ReturnToPool();
+            gamer->m_pInvitation = nullptr;
         }
-        pending = ToGuest(message);
+        gamer->m_pInvitation = message;
         message->m_time = kDelay;
     } else {
         message->Use();
@@ -487,11 +480,11 @@ bool PongNetGameModeCoordinator::OnLobbyMessage(int32_t type, netBitBuffer& buff
 int PongNetGameModeCoordinator::OnRequestData(int connection, netBitBuffer& buffer) {
     const PooledMessage<RequestDataMessage> request;
     request->Read(buffer);
-    if (request->m_messageType != PlayerCacheMessage::s_type.m_id || IsLocalGamerWatching()) {
+    if (request->m_messageType != PlayerCacheMessage::s_type.m_id || g_pLiveManager->IsLocalGamerWatching()) {
         return kNotHandled;
     }
     const PooledMessage<PlayerCacheMessage> message;
-    message->m_cache.CopyFrom(Field<netPlayerCache>(GetSessionManager(), kPlayerCache));
+    message->m_cache.CopyFrom(g_pLiveManager->m_gamerCache);
     SendReliableMessage(connection, *message);
     return kHandled;
 }
@@ -534,7 +527,7 @@ void PongNetGameModeCoordinator::OnForceSessionTimeSync(int connection, netBitBu
     netClockTime time = message->m_senderTime;
     time.Add(OneWaySeconds(LogicNetworkClient::GetPing(connection), message->m_pingMs));
     SyncMatchTimer(time, true, kSessionClock);
-    Field<bool>(GetSessionManager(), kHasSessionTime) = true;
+    g_pLiveManager->m_hasSessionTime = true;
 }
 
 void PongNetGameModeCoordinator::OnSessionTimeSyncRequest(int connection, netBitBuffer& buffer) {
@@ -563,9 +556,8 @@ void PongNetGameModeCoordinator::OnSessionTimeSync(int connection, netBitBuffer&
     passed.Add(now.m_fraction - message->m_requestTime.m_fraction);
     const float roundTrip = passed.ToSeconds();
 
-    void* manager = GetSessionManager();
-    auto& roundTrips = Field<TimeDifferenceHistory>(manager, kSessionRoundTrips);
-    const bool hasTime = Field<bool>(manager, kHasSessionTime);
+    TimeDifferenceHistory& roundTrips = g_pLiveManager->m_roundTrips;
+    const bool hasTime = g_pLiveManager->m_hasSessionTime;
     roundTrips.AddSample(roundTrip);
 
     const float pings = static_cast<float>(static_cast<uint32_t>(LogicNetworkClient::GetPing(connection)) +
@@ -580,12 +572,12 @@ void PongNetGameModeCoordinator::OnSessionTimeSync(int connection, netBitBuffer&
     netClockTime time = message->m_senderTime;
     time.Add(pings * kHalf);
     SyncMatchTimer(time, !hasTime, kSessionClock);
-    Field<bool>(GetSessionManager(), kHasSessionTime) = true;
+    g_pLiveManager->m_hasSessionTime = true;
 }
 
 /** PongNetGameModeCoordinator::RequestSessionTimeSync @ 0x8239F610 | size: 0x104 */
 void PongNetGameModeCoordinator::RequestSessionTimeSync() {
-    void* host = GetSessionHost(IsLocalGamerWatching() ? kSpectatorSession : kMatchSession);
+    Gamer* host = g_pLiveManager->GetHost(g_pLiveManager->IsLocalGamerWatching() ? kSpectatorSession : kMatchSession);
     if (host == nullptr || FindGamerConnection(host) == kNoConnection) {
         return;
     }

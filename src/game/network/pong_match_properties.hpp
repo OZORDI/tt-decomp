@@ -158,10 +158,3 @@ class rlSchema;
 }
 /** Gives a list the values that another one has for the same ids. Returns how many there were. @ 0x82304D00 */
 int CopyMatchValues(pongMatchValues* target, const rage::rlSchema* source);
-
-/** The properties of the session that the gamer is in. False if there is none. @ 0x823ACD80 */
-bool pongLiveManager_GetMatchProperties(void* manager, pongMatchProperties* properties);
-/** A pongMatchProperties::GameType. False if there is no session. @ 0x823ACE90 */
-bool pongLiveManager_GetGameType(void* manager, int32_t* gameType);
-/** The session of the match counts for the ranking. @ 0x823ACF10 */
-bool pongLiveManager_IsRanked(void* manager);

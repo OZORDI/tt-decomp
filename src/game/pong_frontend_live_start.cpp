@@ -139,7 +139,7 @@ void pongFrontendLive::UpdateArbitration() {
     const pongLiveManager::Session& session = g_pLiveManager->m_sessions[kMatchSession];
     if (session.m_unk90 == kAgreed && session.m_unk8C == kAgreed) {
         const auto* const opponent = static_cast<const pongLiveManager::Gamer*>(
-            pongnet::GetSessionGamer(kMatchSession, g_pLiveManager->m_opponentPlayer));
+            g_pLiveManager->GetSessionGamer(kMatchSession, g_pLiveManager->m_opponentPlayer));
         const bool hasOpponent = opponent != nullptr && opponent->m_sessions[kMatchSession].m_isMember;
         if (hasOpponent && AreAllPlayersAt(STEP_ARBITRATION)) {
             rage_debugLog("EnterLobbyReady");
@@ -188,7 +188,7 @@ void pongFrontendLive::UpdateLobbyState() {
         UpdateJoining();
         break;
     case LOBBY_IN_LOBBY:
-        if (pongnet::IsLocalGamerWatching()) {
+        if (g_pLiveManager->IsLocalGamerWatching()) {
             UpdateSpectatorLobby();
         } else {
             UpdateLobby();
@@ -215,7 +215,7 @@ void pongFrontendLive::UpdateJoining() {
     const pongnet::PongNetGameModeManager* const modes = GetModes();
     const bool isProxy = modes->m_mode == pongnet::kProxy;
     const bool isHost = modes->IsHost();
-    const bool isWatching = pongnet::IsLocalGamerWatching();
+    const bool isWatching = g_pLiveManager->IsLocalGamerWatching();
     const pongnet::PongNetGameModeCoordinator* const coordinator = modes->m_pCoordinator;
     const int session = isWatching ? kSpectatorSession : kMatchSession;
 
@@ -235,7 +235,7 @@ void pongFrontendLive::UpdateJoining() {
             if (isOpen) {
                 // Now it is known what will be played.
                 pongMatchProperties properties;
-                pongLiveManager_GetMatchProperties(g_pLiveManager, &properties);
+                g_pLiveManager->GetMatchProperties(&properties);
                 ApplyProperties(properties, isProxy);
                 if (session == kSpectatorSession) {
                     PostGameMessage(msgNet::kSignalExternalSpectatorSessionJoin, kTargetGame, 0, nullptr);
@@ -285,9 +285,9 @@ void pongFrontendLive::UpdateStarting() {
         UpdateReady();
         break;
     default:
-        if (!pongnet::IsLocalGamerWatching()) {
+        if (!g_pLiveManager->IsLocalGamerWatching()) {
             rage_debugLog("Invalid LOBBY_STATE_STARTING gamer state (%d)!", step);
-        } else if (IsTournament() && pongnet::IsLocalGamerWatching()) {
+        } else if (IsTournament() && g_pLiveManager->IsLocalGamerWatching()) {
             // The match that he has chosen may go on already.
             const bool canStart = AreAllPlayersReady();
             m_pMovie->SetInt("GLOBAL_HOST_START_READY", canStart);

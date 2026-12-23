@@ -19,21 +19,6 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "game/network/pong_network_clients.hpp"
 
-bool UpdateSessionPings(void* self);                                          // @ 0x822FDDC0
-void SetMemberPolicies(void* manager);                                         // @ 0x823B2FD8
-
-namespace pongLiveManagerInner {
-
-// ── pongLiveManager::SessionManager  [vtable @ 0x8206E65C] ───
-struct SessionManager {
-    // ── virtual methods ──
-    virtual ~SessionManager();                  // [0] @ 0x823aa048
-    virtual void ScalarDtor(int flags); // [1] @ 0x823a9e88
-    virtual void vfn_2();  // [2] @ 0x823a9f80
-};
-
-} // namespace pongLiveManagerInner
-
 struct vec3;
 struct lfs_vec4 { float x, y, z, w; };
 

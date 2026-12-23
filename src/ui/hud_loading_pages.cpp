@@ -107,7 +107,7 @@ void hudLoadingScreen::SetUpTournament() {
 void hudLoadingScreen::SetUpRoundRobin() {
     rage::swfCONTEXT* const movie = GetFlashContext();
     const netRoundRobinData* const tournament = GetRoundRobin();
-    const int session = pongnet::IsLocalGamerWatching() ? kSessionWatchers : kSessionMatch;
+    const int session = g_pLiveManager->IsLocalGamerWatching() ? kSessionWatchers : kSessionMatch;
     const int round = tournament->m_round;
     const int playerCount = tournament->m_playerCount;
     movie->SetInt("LOADING_TYPE", round != 0 ? 4 : 3);
@@ -183,7 +183,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
                 ++line;
             }
         }
-        if (pongnet::IsLocalGamerWatching()) {
+        if (g_pLiveManager->IsLocalGamerWatching()) {
             movie->SetInt("playerRank", 0);
         }
     }
@@ -198,7 +198,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
         const netRoundRobinData::Match& match = tournament->m_matches[round * netRoundRobinData::kMaxMatchesPerRound + i];
         for (int side = 0; side < 2; ++side) {
             const int player = match.m_players[side];
-            const bool isPresent = pongnet::IsKnownPlayer(session, player);
+            const bool isPresent = g_pLiveManager->IsKnownPlayer(session, player);
             movie->SetArrayElement("tourneyGame_matchups", line, MakeString(isPresent ? m_gamerNames[player] : kQuitter));
             movie->SetArrayElement("matchup_portraits", line, MakeString(isPresent ? m_gamerCharacters[player] : kQuitter));
             const char* const position = round > 0 ? m_rankNames[tournament->FindPlayer(player)->m_rank] : "";

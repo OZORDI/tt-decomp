@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_connections.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/msg_xact.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
@@ -13,23 +14,14 @@ using rage::netBitBuffer;
 
 namespace pongnet {
 
-namespace {
-
-// In the session manager
-constexpr int kConnections = 0x40;
-
-} // namespace
-
 rage::snConnectionManager* GetConnections() {
-    void* manager = GetSessionManager();
-    return manager != nullptr ? &Field<rage::snConnectionManager>(manager, kConnections) : nullptr;
+    return g_pLiveManager != nullptr ? &g_pLiveManager->m_sessionManager.GetConnections() : nullptr;
 }
 
 /** FindGamerConnection @ 0x823B4928 | size: 0x74 */
-int FindGamerConnection(void* gamer) {
-    constexpr int kGamerAddress = 0x28;
+int FindGamerConnection(Gamer* gamer) {
     const rage::snConnection* connection =
-        GetConnections()->Find(Field<rage::rlPeerAddress>(gamer, kGamerAddress));
+        GetConnections()->Find(gamer->GetAddress());
     return connection != nullptr ? connection->GetId() : kNoConnection;
 }
 

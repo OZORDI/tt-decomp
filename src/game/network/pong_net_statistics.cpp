@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_statistics.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/live_leaderboard.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
@@ -15,35 +16,18 @@ namespace pongnet {
 
 namespace {
 
-constexpr int kStatsWriter = 0x1CD20;   // in the session manager
-constexpr int kSessionInfo = 0xE8;      // in a session: what the functions of Xbox Live need
-
-/** What a gamer has played before, at +0xACC. The names come from a debug text. */
-struct GamerRecord {
-    struct Period {
-        int32_t m_wins;
-        int32_t m_losses;
-    };
-    Period m_week;   // +0x00
-    Period m_year;   // +0x08
-};
-
-const GamerRecord& GetRecord(void* gamer) {
-    constexpr int kRecord = 0xACC;
-    return Field<GamerRecord>(gamer, kRecord);
-}
 
 /** Percentage of won matches, with the match that has just ended. */
-uint32_t WinPercentage(const GamerRecord::Period& period, bool isWinner) {
-    const float wins = static_cast<float>(period.m_wins);
-    const float losses = static_cast<float>(period.m_losses);
+uint32_t WinPercentage(int32_t winCount, int32_t lossCount, bool isWinner) {
+    const float wins = static_cast<float>(winCount);
+    const float losses = static_cast<float>(lossCount);
     return isWinner ? ComputePercentage(wins + 1.0f, losses) : ComputePercentage(wins, losses + 1.0f);
 }
 
 /** Number of a leaderboard and the time that its win percentage covers. */
 struct Leaderboard {
     uint32_t m_number;
-    GamerRecord::Period GamerRecord::* m_period;
+    bool m_isWeekly;    // or for the year
 };
 
 /** A row that belongs to a leaderboard. */
@@ -62,9 +46,9 @@ struct Row : rage::rlStatsRow {
 };
 
 template <int Count>
-void WriteRows(void* gamer, rage::rlStatsRow* const (&rows)[Count]) {
+void WriteRows(Gamer* gamer, rage::rlStatsRow* const (&rows)[Count]) {
     rage::rlStatsWriter& writer = GetStatsWriter();
-    writer.Write(&Field<uint8_t>(GetSession(0), kSessionInfo), GamerId(gamer), rows, Count);
+    writer.Write(&GetSession(0)->GetOnlineSession(), gamer->GetId(), rows, Count);
     while (writer.IsPending()) {
         writer.Update();
     }
@@ -73,7 +57,7 @@ void WriteRows(void* gamer, rage::rlStatsRow* const (&rows)[Count]) {
 } // namespace
 
 rage::rlStatsWriter& GetStatsWriter() {
-    return Field<rage::rlStatsWriter>(GetSessionManager(), kStatsWriter);
+    return g_pLiveManager->m_statsWriter;
 }
 
 /*
@@ -86,19 +70,22 @@ rage::rlStatsWriter& GetStatsWriter() {
  */
 
 /** Both halves of 0x823A46C8. */
-void WriteExhibitionResult(void* gamer, bool isWinner, bool hasQuit) {
+void WriteExhibitionResult(Gamer* gamer, bool isWinner, bool hasQuit) {
     static constexpr Leaderboard kLeaderboards[] = {
-        {7, &GamerRecord::m_year},  {8, &GamerRecord::m_year}, {11, &GamerRecord::m_year},
-        {5, &GamerRecord::m_week},  {4, &GamerRecord::m_week}, {12, &GamerRecord::m_week},
+        {7, false},  {8, false}, {11, false},
+        {5, true},  {4, true}, {12, true},
     };
     constexpr int kCount = 6;
     // Matches won, lost, percentage of won matches, quits
     static constexpr uint32_t kColumns[] = {0x20000019, 0x20000018, 0x2000001F, 0x20000020};
 
+    const Gamer::Totals& totals = gamer->m_totals;
     Row<4> rows[kCount];
     rage::rlStatsRow* pointers[kCount];
     for (int i = 0; i < kCount; ++i) {
-        const uint32_t percentage = WinPercentage(GetRecord(gamer).*kLeaderboards[i].m_period, isWinner);
+        const uint32_t percentage = kLeaderboards[i].m_isWeekly
+                                        ? WinPercentage(totals.m_weeklyWins, totals.m_weeklyLosses, isWinner)
+                                        : WinPercentage(totals.m_yearlyWins, totals.m_yearlyLosses, isWinner);
         rows[i].Init(kLeaderboards[i].m_number, kColumns,
                      {isWinner ? 1 : 0, isWinner ? 0 : 1, percentage, hasQuit ? 1 : 0});
         pointers[i] = &rows[i];
@@ -112,7 +99,7 @@ void WriteExhibitionResult(void* gamer, bool isWinner, bool hasQuit) {
  *   WonWithEightPlayers  @ 0x823A0F78 | size: 0x310
  *   Lost                 @ 0x823A1288 | size: 0x320
  */
-void WriteTournamentResult(void* gamer, TournamentResult result) {
+void WriteTournamentResult(Gamer* gamer, TournamentResult result) {
     // Tournaments won with four and eight players, lost, percentage of won ones, quits
     static constexpr uint32_t kColumns[] = {0x20000023, 0x20000024, 0x2000001C, 0x20000022, 0x20000021};
     static constexpr const char* kTexts[] = {
@@ -126,15 +113,15 @@ void WriteTournamentResult(void* gamer, TournamentResult result) {
     static constexpr uint32_t kWeek[] = {14, 16, 18, 18};
     constexpr uint32_t kQuittersYear = 21, kQuittersWeek = 22;
 
-    const GamerRecord& record = GetRecord(gamer);
-    const char* name = GamerName(gamer);
-    nop_8240E6D0("WriteStats - Gamer:%s - yrWin=%d yrLoss=%d wkWin=%d wkLoss=%d", name, record.m_year.m_wins,
-                 record.m_year.m_losses, record.m_week.m_wins, record.m_week.m_losses);
+    const Gamer::Totals& totals = gamer->m_totals;
+    const char* name = gamer->GetName();
+    nop_8240E6D0("WriteStats - Gamer:%s - yrWin=%d yrLoss=%d wkWin=%d wkLoss=%d", name,
+                 totals.m_yearlyWins, totals.m_yearlyLosses, totals.m_weeklyWins, totals.m_weeklyLosses);
 
     const bool hasQuit = result == TournamentResult::kQuit;
     const bool hasLost = hasQuit || result == TournamentResult::kLost;
-    const uint32_t year = WinPercentage(record.m_year, !hasLost);
-    const uint32_t week = WinPercentage(record.m_week, !hasLost);
+    const uint32_t year = WinPercentage(totals.m_yearlyWins, totals.m_yearlyLosses, !hasLost);
+    const uint32_t week = WinPercentage(totals.m_weeklyWins, totals.m_weeklyLosses, !hasLost);
     const int index = static_cast<int>(result);
     nop_8240E6D0(kTexts[index], name, year, week);
 
@@ -157,9 +144,9 @@ void WriteTournamentResult(void* gamer, TournamentResult result) {
     WriteRows(gamer, {&rows[0], &rows[1], &rows[2], &rows[3]});
 }
 
-void WriteRelativeScore(rage::rlStatsWriter& writer, void* gamer, int32_t score, int32_t team) {
-    writer.WriteRelativeScore(&Field<uint8_t>(GetSession(0), kSessionInfo), GamerId(gamer), score, team);
-    nop_8240E6D0("Relative score for %s (peerIndex=%d) is %d", GamerName(gamer), team, score);
+void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team) {
+    writer.WriteRelativeScore(&GetSession(0)->GetOnlineSession(), gamer->GetId(), score, team);
+    nop_8240E6D0("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), team, score);
 }
 
 } // namespace pongnet

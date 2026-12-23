@@ -20,7 +20,6 @@
 #include "ui/movies.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
-extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 
 namespace {
 
@@ -58,7 +57,7 @@ const char* GetGamerName(int gamer) {
         return nullptr;
     }
     const pongLiveManager::Gamer* const live = &g_pLiveManager->m_gamers[gamer];
-    if (live == nullptr || !pongLiveManager_IsGamerSignedIn(live)) {
+    if (live == nullptr || !live->IsSignedIn()) {
         return nullptr;
     }
     return strlen(live->GetName()) != 0 ? live->GetName() : nullptr;

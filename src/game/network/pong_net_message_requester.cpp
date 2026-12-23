@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_message_requester.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -80,17 +81,14 @@ private:
 
 /** Sends the request to the first member that has not been asked and can be reached. */
 bool StateRequestingMessage::AskNextMember() {
-    constexpr int kOwnIndex = 0x1DBBC, kSessionStride = 0x94;   // in the session manager
-    constexpr int kIsMember = 0x1C1, kFlagStride = 3;           // in a gamer
 
-    void* manager = pongnet::GetSessionManager();
     for (int i = 0; i < kMaxMembers; ++i) {
         if ((m_askedMembers & 1u << i) != 0 ||
-            Field<int32_t>(manager, kOwnIndex + m_session * kSessionStride) == i) {
+            g_pLiveManager->m_sessions[m_session].m_ownPlayer == i) {
             continue;
         }
-        void* gamer = pongnet::GetSessionGamer(m_session, i);
-        if (gamer == nullptr || Field<uint8_t>(gamer, kIsMember + m_session * kFlagStride) == 0) {
+        Gamer* gamer = g_pLiveManager->GetSessionGamer(m_session, i);
+        if (gamer == nullptr || !gamer->m_sessions[m_session].m_isMember) {
             continue;
         }
         nop_8240E6D0("SessionMessageRequester: Sending request to %d", i);

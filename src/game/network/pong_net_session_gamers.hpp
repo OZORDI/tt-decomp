@@ -7,27 +7,42 @@
  */
 #pragma once
 
-#include <cstdint>
-
 #include "game/network/pong_net_message.hpp"
+#include "rage/network/sn_session.hpp"
+
+class Gamer;
 
 namespace pongnet {
 
-/** Turns a member of a session (rage::snGamer) into a Gamer. Inlined in the original. */
-void* ToGamer(void* member);
+/** The class of the game for a member of a session, null for null. Inlined in the original. */
+Gamer* ToGamer(rage::snGamer* member);
 
-/** Node of the red-black tree of a session's members. */
-struct SessionGamerNode {
-    /** Null if the session has no members. Inlined in the original. */
-    static SessionGamerNode* First(void* session);
-    SessionGamerNode* Next();             // @ 0x8236C838
-    void* GetGamer() const;               // inlined in the original
+/**
+ * The members of a session, for range-based loops. Inlined in the original, which reads address 0xEAC
+ * without a session; here there are no members then.
+ */
+class SessionGamers {
+public:
+    class Iterator {
+    public:
+        explicit Iterator(const rage::snMember* member) : m_pMember(member) {}
+        Gamer* operator*() const;
+        Iterator& operator++() {
+            m_pMember = rage::snSession::MemberMap::Next(m_pMember);
+            return *this;
+        }
+        bool operator!=(const Iterator& other) const { return m_pMember != other.m_pMember; }
 
-    uint32_t m_pGamer;                    // +0x00
-    uint32_t m_unk04;                     // +0x04
-    uint32_t m_pLeft;                     // +0x08
-    uint32_t m_pRight;                    // +0x0C
-    uint32_t m_parentAndColor;            // +0x10  the color is in bit 0
+    private:
+        const rage::snMember* m_pMember;
+    };
+
+    explicit SessionGamers(const rage::snSession* session) : m_pSession(session) {}
+    Iterator begin() const { return Iterator(m_pSession != nullptr ? m_pSession->GetMembers().First() : nullptr); }
+    Iterator end() const { return Iterator(nullptr); }
+
+private:
+    const rage::snSession* m_pSession;
 };
 
 /** Sends to all members of the first session. */

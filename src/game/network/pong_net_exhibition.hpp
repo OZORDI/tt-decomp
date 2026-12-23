@@ -11,6 +11,8 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_spectate_request.hpp"
 
+class Gamer;
+
 namespace pongnet {
 
 /**
@@ -34,7 +36,7 @@ public:
     void StartSession() override;                              // [16] @ 0x823A4600
     void WriteStats() override;                                // [17] @ 0x823A46C8
     void OnForfeit(ForfeitMatchMessage& message, bool isMessage) override;   // [22] @ 0x823A5F18
-    void OnSpectatorForfeit(void* gamer) override;             // [23] @ 0x823A6030
+    void OnSpectatorForfeit(Gamer* gamer) override;             // [23] @ 0x823A6030
 
     // Numbers in the first session, -1 before the end of the match
     int GetWinner() const { return m_winner; }

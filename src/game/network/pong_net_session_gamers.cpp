@@ -4,77 +4,27 @@
  */
 #include "game/network/pong_net_session_gamers.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
-extern "C" {
-extern uint8_t lbl_825DEEB0[];        // type descriptor of rage::snGamer
-extern uint8_t lbl_825DEECC[];        // type descriptor of Gamer
-}
-
-// @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
-void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
-                   int isReference);
-
 namespace pongnet {
 
-namespace {
-
-SessionGamerNode* ToNode(uint32_t address) {
-    return static_cast<SessionGamerNode*>(FromGuest(address));
+Gamer* ToGamer(rage::snGamer* member) {
+    return dynamic_cast<Gamer*>(member);
 }
 
-SessionGamerNode* Leftmost(SessionGamerNode* node) {
-    while (node != nullptr && node->m_pLeft != 0) {
-        node = ToNode(node->m_pLeft);
-    }
-    return node;
-}
-
-SessionGamerNode* Parent(const SessionGamerNode* node) {
-    return ToNode(node->m_parentAndColor & ~1u);
-}
-
-} // namespace
-
-void* ToGamer(void* member) {
-    return rlEvent_Init(member, 0, lbl_825DEEB0, lbl_825DEECC, 0);
-}
-
-SessionGamerNode* SessionGamerNode::First(void* session) {
-    constexpr int kMembers = 0xEAC;
-    return Leftmost(ToNode(Field<uint32_t>(session, kMembers)));
-}
-
-/** SessionGamerNode::Next @ 0x8236C838 | size: 0x68 */
-SessionGamerNode* SessionGamerNode::Next() {
-    if (m_pRight != 0) {
-        return Leftmost(ToNode(m_pRight));
-    }
-    SessionGamerNode* node = this;
-    SessionGamerNode* parent = Parent(node);
-    while (parent != nullptr && ToNode(parent->m_pRight) == node) {
-        node = parent;
-        parent = Parent(node);
-    }
-    return parent;
-}
-
-void* SessionGamerNode::GetGamer() const {
-    return ToGamer(FromGuest(m_pGamer));
+Gamer* SessionGamers::Iterator::operator*() const {
+    return ToGamer(m_pMember->m_pGamer);
 }
 
 // ── Messages ────────────────────────────────────────────────────────────────
 
 namespace {
 
-/** The original reads address 0xEAC without a session. */
-void SendToMembers(void* session, PongNetMessage& message) {
-    if (session == nullptr) {
-        return;
-    }
-    for (SessionGamerNode* node = SessionGamerNode::First(session); node != nullptr; node = node->Next()) {
-        SendReliableMessage(FindGamerConnection(node->GetGamer()), message);
+void SendToMembers(const rage::snSession* session, PongNetMessage& message) {
+    for (Gamer* const gamer : SessionGamers(session)) {
+        SendReliableMessage(FindGamerConnection(gamer), message);
     }
 }
 
@@ -106,16 +56,9 @@ void SendToSpectatorMembers(PongNetMessage& message) {
  *   0x823A8A70  GamerUpdateMessage              0x823A9358  MatchScoreMessage
  */
 void SendToOtherSessionMembers(PongNetMessage& message) {
-    constexpr int kGamerId = 0x60;
-
-    void* match = GetSession(0);
-    void* session = GetSession(1);
-    if (session == nullptr) {
-        return;   // the original reads address 0xEAC
-    }
-    for (SessionGamerNode* node = SessionGamerNode::First(session); node != nullptr; node = node->Next()) {
-        void* gamer = node->GetGamer();
-        if (!IsGamerInSession(match, Field<netGamerId>(gamer, kGamerId))) {
+    const rage::snSession* const match = GetSession(0);
+    for (Gamer* const gamer : SessionGamers(GetSession(1))) {
+        if (!match->HasMember(gamer->GetId())) {
             SendReliableMessage(FindGamerConnection(gamer), message);
         }
     }

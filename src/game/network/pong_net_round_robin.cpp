@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_round_robin.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/match/match_score.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
@@ -36,14 +37,7 @@ constexpr int kMatchSession = 0;
 constexpr int kSpectatorSession = 1;
 
 // In the session manager
-constexpr int kOwnIndex = 0x1DBBC;       // of this machine in the first session
-constexpr int kOpponentIndex = 0x1F4B4;  // in the first session, -1 without one
 // In a gamer
-constexpr int kIsMember = 0x1C1;         // of the first session
-constexpr int kHasQuit = 0x1C2;
-constexpr int kSessionFlagStride = 3;
-constexpr int kIsReady = 0x1C6;          // from GamerReadyMessage
-constexpr int kWatchedPlayer = 0x1D0;    // number in the second session, -1 without one
 
 // Events. The names are conclusions from the use here.
 constexpr int kLocalPlayerWonTournament = 0x859;
@@ -57,11 +51,11 @@ constexpr int kWatchPeer = 0x3835;
 constexpr int kWatchOtherPeer = 0x3839;
 
 int32_t GetOwnIndex() {
-    return Field<int32_t>(GetSessionManager(), kOwnIndex);
+    return g_pLiveManager->m_sessions[0].m_ownPlayer;
 }
 
 int32_t& OpponentIndex() {
-    return Field<int32_t>(GetSessionManager(), kOpponentIndex);
+    return g_pLiveManager->m_opponentPlayer;
 }
 
 bool IsMatchOver() {
@@ -122,7 +116,7 @@ void PongNetRoundRobinCoordinator::Reset() {
 /** PongNetRoundRobinCoordinator::Update @ 0x823A1E98 | size: 0x380 */
 void PongNetRoundRobinCoordinator::Update() {
     PongNetGameModeCoordinator::Update();
-    if (IsLocalGamerWatching()) {
+    if (g_pLiveManager->IsLocalGamerWatching()) {
         UpdateExternalRequest(GetTickCount());
         return;
     }
@@ -132,20 +126,19 @@ void PongNetRoundRobinCoordinator::Update() {
     UpdateFinalize();
 
     // The next round begins when everybody who is left is ready for it.
-    void* session = GetSession(kMatchSession);
+    const rage::snSession* const session = GetSession(kMatchSession);
     bool isEverybodyReady = true;
-    for (SessionGamerNode* node = SessionGamerNode::First(session); node != nullptr; node = node->Next()) {
-        void* gamer = node->GetGamer();
-        if (gamer != nullptr && !Field<bool>(gamer, kIsReady) && Field<bool>(gamer, kIsMember) &&
-            !Field<bool>(gamer, kHasQuit)) {
+    for (Gamer* gamer : SessionGamers(session)) {
+        if (gamer != nullptr && !gamer->m_isReady && gamer->m_sessions[0].m_isMember &&
+            !gamer->m_sessions[0].m_hasQuit) {
             isEverybodyReady = false;
             break;
         }
     }
     if (isEverybodyReady) {
-        for (SessionGamerNode* node = SessionGamerNode::First(session); node != nullptr; node = node->Next()) {
-            if (void* gamer = node->GetGamer()) {
-                Field<bool>(gamer, kIsReady) = false;
+        for (Gamer* gamer : SessionGamers(session)) {
+            if (gamer != nullptr) {
+                gamer->m_isReady = false;
             }
         }
         while (m_pData->IsRoundFinished() && !m_pData->IsFinished()) {
@@ -175,7 +168,7 @@ void PongNetRoundRobinCoordinator::AnnounceWinner() {
     nop_8240E6D0("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
     const int32_t winner = m_pData->GetWinner();
     nop_8240E6D0("**** Round Robin Winner = %d %s ****", winner,
-                 IsKnownPlayer(kMatchSession, winner) ? GamerName(GetSessionGamer(kMatchSession, winner))
+                 g_pLiveManager->IsKnownPlayer(kMatchSession, winner) ? g_pLiveManager->GetSessionGamer(kMatchSession, winner)->GetName()
                                                       : "Nobody (tie)!!!");
     PostEvent(kTournamentOver, kEvent80, winner);
     if (winner == GetOwnIndex()) {
@@ -212,11 +205,11 @@ bool PongNetRoundRobinCoordinator::CanContinue() const {
     if (m_pData->m_round < m_pData->m_roundCount - 1) {
         return true;
     }
-    const int session = IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
+    const int session = g_pLiveManager->IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
     for (int i = 0; i < m_pData->m_playerCount; ++i) {
-        void* gamer = GetSessionGamer(session, i);
+        Gamer* gamer = g_pLiveManager->GetSessionGamer(session, i);
         if (gamer != nullptr && IsPlaying(gamer) &&
-            !Field<bool>(gamer, kHasQuit + session * kSessionFlagStride)) {
+            !gamer->m_sessions[session].m_hasQuit) {
             return true;
         }
     }
@@ -226,13 +219,13 @@ bool PongNetRoundRobinCoordinator::CanContinue() const {
 /** PongNetRoundRobinCoordinator::IsReadyToStart @ 0x823A09E8 | size: 0x160 */
 bool PongNetRoundRobinCoordinator::IsReadyToStart() {
     constexpr int kInMatch = 5, kMatchEnds = 7;   // of kGamerUnk41; the names follow from the use
-    if (!IsLocalGamerWatching()) {
+    if (!g_pLiveManager->IsLocalGamerWatching()) {
         return IsHost() && AreAllPlayersReady();
     }
     if (!IsWatchingPossible()) {
         return false;
     }
-    void* gamer = GetSessionGamer(kSpectatorSession, Field<int32_t>(GetLocalGamer(), kWatchedPlayer));
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, GetLocalGamer()->m_watchedPlayer);
     return gamer != nullptr && GetGamerUnk41(gamer) >= kInMatch && GetGamerUnk41(gamer) < kMatchEnds;
 }
 
@@ -286,7 +279,7 @@ void PongNetRoundRobinCoordinator::SendNextMatch(int player, int opponent, bool 
         OnNextMatch(*message);
         return;
     }
-    void* gamer = GetSessionGamer(kMatchSession, player);
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, player);
     if (gamer != nullptr && IsGamerConnected(gamer)) {
         SendReliableMessage(FindGamerConnection(gamer), *message);
     }
@@ -316,15 +309,13 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
 
     if (HasPlayerLeft(m_nextOpponent)) {
         nop_8240E6D0("Next opponent %d has forfeit, sitting out this round", m_nextOpponent);
-        SendGamerReady(GamerId(GetLocalGamer()));
+        SendGamerReady(GetLocalGamer()->GetId());
     } else {
-        void* settings = GetMatchSettings();
-        void* opponent = GetSessionGamer(kMatchSession, m_nextOpponent);
-        Field<int32_t>(settings, 0x58) = Field<int32_t>(settings, 0x70) = GetGamerCharacter(opponent);
-        Field<int32_t>(settings, 0x5C) = Field<int32_t>(settings, 0x74) = GetGamerVariation(opponent);
-        void* local = GetLocalGamer();
-        Field<int32_t>(settings, 0x4C) = Field<int32_t>(settings, 0x64) = GetGamerCharacter(local);
-        Field<int32_t>(settings, 0x50) = Field<int32_t>(settings, 0x68) = GetGamerVariation(local);
+        gdGameData* const settings = GetMatchSettings();
+        Gamer* opponent = g_pLiveManager->GetSessionGamer(kMatchSession, m_nextOpponent);
+        Gamer* const local = GetLocalGamer();
+        settings->SetCharacter(1, GetGamerCharacter(opponent), GetGamerVariation(opponent));
+        settings->SetCharacter(0, GetGamerCharacter(local), GetGamerVariation(local));
 
         StartNextMatch(!m_isNextSenderHost);
         nop_8240E6D0("Sending kTourneyNextMatchReady");
@@ -346,7 +337,7 @@ bool PongNetRoundRobinCoordinator::OnEvent(const pongGameEvent& event) {
     }
     switch (event.m_id) {
     case kMatchScoreChanged:
-        if (!IsLocalGamerWatching()) {
+        if (!g_pLiveManager->IsLocalGamerWatching()) {
             OnMatchScoreChanged(event.GetArgument() != 0);
         }
         return true;
@@ -379,22 +370,22 @@ void PongNetRoundRobinCoordinator::OnMatchScoreChanged(bool isFinal) {
         SendMatchScore(GetLocalMatchScore(isFinal));
     }
     if (isFinal) {
-        SendGamerReady(GamerId(GetLocalGamer()));
+        SendGamerReady(GetLocalGamer()->GetId());
     }
 }
 
 /** Leaves the player who is watched and looks for one in the match of another member of the second session. */
 void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
     nop_8240E6D0("Requesting to spectate off of peer:%d", spectatorIndex);
-    const int32_t watched = Field<int32_t>(GetLocalGamer(), kWatchedPlayer);
+    const int32_t watched = GetLocalGamer()->m_watchedPlayer;
     if (watched != -1) {
-        if (void* gamer = GetSessionGamer(kSpectatorSession, watched)) {
+        if (Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, watched)) {
             const PooledMessage<RemoveSpectatorMessage> message;
             SendReliableMessage(FindGamerConnection(gamer), *message);
         }
         UseSpectatorClient()->ResetPeerConnection(true, false);
     }
-    void* gamer = GetSessionGamer(kSpectatorSession, spectatorIndex);
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, spectatorIndex);
     if (gamer == nullptr) {
         return;
     }
@@ -476,8 +467,8 @@ void PongNetRoundRobinCoordinator::OnTournamentData(void* coordinator, bool isRe
 
 /** PongNetRoundRobinCoordinator::OnForfeit @ 0x823A31A0 | size: 0x140 */
 void PongNetRoundRobinCoordinator::OnForfeit(ForfeitMatchMessage& message, bool isMessage) {
-    if (IsLocalGamerWatching()) {
-        if (void* gamer = GetSessionGamer(kSpectatorSession, message.m_spectatorIndex)) {
+    if (g_pLiveManager->IsLocalGamerWatching()) {
+        if (Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, message.m_spectatorIndex)) {
             OnSpectatorForfeit(gamer);
         }
         return;
@@ -501,10 +492,10 @@ void PongNetRoundRobinCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
 }
 
 /** PongNetRoundRobinCoordinator::OnSpectatorForfeit @ 0x823A3808 | size: 0x138 */
-void PongNetRoundRobinCoordinator::OnSpectatorForfeit(void* gamer) {
+void PongNetRoundRobinCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     PongNetGameModeCoordinator::OnSpectatorForfeit(gamer);
     if (GetTournamentMatch(gamer) != GetTournamentMatch(GetLocalGamer())) {
-        nop_8240E6D0("player:\"%s\" quit -- but not from match we're spectating", GamerName(gamer));
+        nop_8240E6D0("player:\"%s\" quit -- but not from match we're spectating", gamer->GetName());
     } else if (!IsMatchOver()) {
         PostEvent(kWatchedPlayerLeft, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
     }
@@ -539,7 +530,7 @@ void PongNetRoundRobinCoordinator::UpdateExternalRequest(uint32_t now) {
         nop_8240E6D0("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
         const int32_t winner = m_pData->GetWinner();
         nop_8240E6D0("**** Round Robin Winner = %d %s ****", winner,
-                     IsKnownPlayer(kSpectatorSession, winner) ? GamerName(GetSessionGamer(kSpectatorSession, winner))
+                     g_pLiveManager->IsKnownPlayer(kSpectatorSession, winner) ? g_pLiveManager->GetSessionGamer(kSpectatorSession, winner)->GetName()
                                                               : "Nobody (tie)!!!");
     }
 }
@@ -590,16 +581,16 @@ void PongNetRoundRobinCoordinator::SetMatchScore(const netMatchScore& score) {
 }
 
 bool PongNetRoundRobinCoordinator::CanWriteStats() const {
-    void* local = GetLocalGamer();
+    Gamer* local = GetLocalGamer();
     if (local == nullptr) {
         nop_8240E6D0("WriteStats - done, stats not written because local user doesn't exist!!!");
         return false;
     }
-    if (!IsRankedMatch()) {
+    if (!g_pLiveManager->IsRankedMatch()) {
         nop_8240E6D0("WriteStats - done, stats not written because it's not a Ranked Match");
         return false;
     }
-    if (!IsGamerInSession(GetSession(kMatchSession), GamerId(local))) {
+    if (!GetSession(kMatchSession)->HasMember(local->GetId())) {
         nop_8240E6D0("WriteStats - done, stats not written because you're not a member of this session");
         return false;
     }
@@ -624,7 +615,7 @@ void PongNetRoundRobinCoordinator::WriteStats() {
         for (int i = 0; i < playerCount; ++i) {
             const bool hasLeft = HasPlayerLeft(i);
             const bool hasWon = m_pData->FindPlayer(i)->m_rank == 0;
-            void* gamer = GetSessionGamer(kMatchSession, i);
+            Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
             if (gamer != nullptr && !hasLeft) {
                 WriteTournamentResult(gamer, !hasWon     ? TournamentResult::kLost
                                              : isForFour ? TournamentResult::kWonWithFourPlayers
@@ -641,7 +632,7 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
     if (!CanWriteStats()) {
         return;
     }
-    void* gamer = GetSessionGamer(kMatchSession, player);
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, player);
     if (gamer == nullptr) {
         nop_8240E6D0("WriteStatsQuitter - invalid gamer, not writing");
         return;
@@ -652,13 +643,13 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
 
 /** PongNetRoundRobinCoordinator::WriteRelativeScores @ 0x823A3C38 | size: 0x3F4 */
 void PongNetRoundRobinCoordinator::WriteRelativeScores() {
-    if (Field<bool>(GetLocalGamer(), kHasQuit)) {
+    if (GetLocalGamer()->m_sessions[0].m_hasQuit) {
         nop_8240E6D0("WriteRelativeScore aborted -- local player already quit");
         return;
     }
     rage::rlStatsWriter writers[netRoundRobinData::kMaxPlayers];
     for (int i = 0; i < m_pData->m_playerCount; ++i) {
-        void* gamer = GetSessionGamer(kMatchSession, i);
+        Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
         const int32_t score = m_pData->m_playerCount - m_pData->FindPlayer(i)->m_rank - 1;
         if (HasPlayerLeft(i)) {
             // The original prints the name of the missing gamer, too.
@@ -682,11 +673,11 @@ void PongNetRoundRobinCoordinator::WriteRelativeScores() {
 
 /** PongNetRoundRobinCoordinator::WriteRelativeScoreOf @ 0x823A4030 | size: 0x198 */
 void PongNetRoundRobinCoordinator::WriteRelativeScoreOf(int player) {
-    if (Field<bool>(GetLocalGamer(), kHasQuit)) {
+    if (GetLocalGamer()->m_sessions[0].m_hasQuit) {
         nop_8240E6D0("WriteRelativeScore aborted -- local player already quit");
         return;
     }
-    void* gamer = GetSessionGamer(kMatchSession, player);
+    Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, player);
     if (gamer == nullptr) {
         return;
     }

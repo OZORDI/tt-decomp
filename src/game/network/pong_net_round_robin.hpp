@@ -11,6 +11,8 @@
 #include "game/network/pong_net_round_robin_data.hpp"
 #include "game/network/pong_net_spectate_request.hpp"
 
+class Gamer;
+
 namespace pongnet {
 
 /**
@@ -37,7 +39,7 @@ public:
     void WriteQuitterStats(int player) override;               // [18] @ 0x823A1868
     void OnNextMatch(NextMatchMessage& message) override;      // [20] @ 0x823A30D0
     void OnForfeit(ForfeitMatchMessage& message, bool isMessage) override;   // [22] @ 0x823A31A0
-    void OnSpectatorForfeit(void* gamer) override;             // [23] @ 0x823A3808
+    void OnSpectatorForfeit(Gamer* gamer) override;             // [23] @ 0x823A3808
 
     /** Forgets the last tournament and chooses the matches of a new one. Expanded inline in the original. */
     void Prepare(int playerCount) {

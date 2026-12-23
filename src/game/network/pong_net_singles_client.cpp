@@ -9,6 +9,7 @@
 
 #include <initializer_list>
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/singles_match.hpp"
@@ -27,7 +28,6 @@ using pongnet::PooledMessage;
 
 namespace {
 
-constexpr int kIsHost = 0x14D;               // in the match settings, bool
 
 /** Event for the code that shows who may serve; a conclusion from where it is posted. */
 constexpr int kEmoteAcknowledged = 0x3846;
@@ -69,7 +69,7 @@ void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
 /** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */
 bool SinglesNetworkClient::IsRankedSession() {
     constexpr int32_t kOnlineSession = 5;
-    return g_pGameData->IsOnlineMatch() && g_pGameData->m_gameType == kOnlineSession && pongnet::IsRankedMatch();
+    return g_pGameData->IsOnlineMatch() && g_pGameData->m_gameType == kOnlineSession && g_pLiveManager->IsRankedMatch();
 }
 
 // ── Messages that wait in the match clock ───────────────────────────────────
@@ -200,17 +200,17 @@ void SinglesNetworkClient::Connect(int connection, bool isHost) {
     m_connection = connection;
     ForgetStreams();
     static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->AttachClient();
-    Field<bool>(pongnet::GetMatchSettings(), kIsHost) = isHost;
+    pongnet::GetMatchSettings()->m_unk14D = isHost;
     m_state = isHost ? kHost : kClient;
     m_hasMatchTime = isHost;
 }
 
 /** SinglesNetworkClient::AddSpectatorConnection @ 0x82393F10 | size: 0x14C */
-void SinglesNetworkClient::AddSpectatorConnection(void* gamer) {
+void SinglesNetworkClient::AddSpectatorConnection(Gamer* gamer) {
     nop_8240E6D0("%s adding %d", "SinglesNetworkClient::AddSpectatorConnection",
                  pongnet::FindGamerConnection(gamer));
     m_spectators.Add(gamer);
-    void* localGamer = pongnet::GetLocalGamer();
+    Gamer* localGamer = pongnet::GetLocalGamer();
     SetGamerValue(localGamer, pongnet::kSpectatorCount, pongnet::GetSpectatorCount(localGamer) + 1);
 }
 

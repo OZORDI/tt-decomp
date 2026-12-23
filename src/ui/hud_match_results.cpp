@@ -195,7 +195,7 @@ void hudHUD::UpdateScoreCard() {
     const bool isMatchOver = GetScore()->IsMatchOver();
     movie->SetInt("finalGame", isMatchOver ? 1 : 0);
 
-    if (pongnet::IsLocalGamerWatching() && g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
+    if (g_pLiveManager->IsLocalGamerWatching() && g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
         movie->SetInt("maxGame", shownCount - 1);
         for (int i = 0; i < kPlayerCount; ++i) {
             SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores0"), i, playedCount, shownCount);

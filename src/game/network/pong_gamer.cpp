@@ -25,7 +25,7 @@ Gamer::~Gamer() {
 void Gamer::Update() {
     snGamer::Update();
 
-    if (m_changes != 0 && m_onChange.m_function != nullptr && m_onChange.m_function(m_onChange.m_object, GetId())) {
+    if (m_changes != 0 && m_onChange.m_pFunction != nullptr && m_onChange.m_pFunction(m_onChange.m_pManager, GetId())) {
         m_changes = 0;
     }
 
@@ -74,10 +74,8 @@ void Gamer::Reset() {
     m_isReady = false;
     m_changes = 0;
     m_friendCount = 0;
-    m_unk1D0 = -1;
+    m_watchedPlayer = -1;
     m_isShared = true;
-    for (int32_t& total : m_totals) {
-        total = 0;
-    }
+    m_totals = {};
     Shutdown();
 }

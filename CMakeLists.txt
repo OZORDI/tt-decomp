@@ -422,7 +422,6 @@ set(SOURCES
     src/game/misc/cal_object.cpp
     src/game/misc/pong_config.cpp
     src/game/misc/pong_save_file.cpp
-    src/game/network/pong_network.cpp
     src/game/network/pong_network_classes.cpp
     src/game/network/pong_network_io.cpp
     src/game/network/msg_msg_sink.cpp
@@ -444,6 +443,7 @@ set(SOURCES
     src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
     src/game/network/pongLiveManager.cpp
+    src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_sessions.cpp
     src/game/network/pong_gamer.cpp
     src/game/network/pong_net_ack.cpp

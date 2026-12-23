@@ -5,6 +5,8 @@
 #include <cstdio>
 
 #include "game/match/singles_match.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_data_transfer.hpp"
@@ -125,11 +127,10 @@ void SinglesNetworkClient::AddHitMessage(bool isHomePlayer, float hitTime) {
     }
 
     HitMessage* message = HitMessage::Allocate();
-    constexpr int kShortestFlight = 0x11C;   // in the match settings, seconds between two hits
     const auto* lastHit = pongnet::GetBallHitManager()->m_hits.m_pLast;
     if (lastHit != nullptr && lastHit->m_event.m_time != -1.0f) {
         const float soonest =
-            Field<float>(pongnet::GetMatchSettings(), kShortestFlight) + lastHit->m_event.m_time;
+            pongnet::GetMatchSettings()->m_fastestBallTravelTime + lastHit->m_event.m_time;
         if (hitTime < soonest) {
             nop_8240E6D0("ValidateHitTimeEstimate returnring soonest hit time %f, estimated %f",
                          static_cast<double>(soonest), static_cast<double>(hitTime));
@@ -379,21 +380,20 @@ void SinglesNetworkClient::OnLoadingStateResponse(netBitBuffer& buffer) {
 
 /** Tells the spectators what to load. Part of OnMessage. */
 void SinglesNetworkClient::OnLoadDataQuery() {
-    constexpr int kLevel = 0x28, kUnk50 = 0x50, kUnk5C = 0x5C, kIsHost = 0x14D;
 
     if (m_spectators.m_count == 0) {
         return;
     }
-    void* settings = pongnet::GetMatchSettings();
+    gdGameData* const settings = pongnet::GetMatchSettings();
     const PooledMessage<LoadDataQueryResponse> message;
     netMatchSetup& setup = message->m_setup;
     setup.m_players[0].m_character = static_cast<int8_t>(GetSlotCharacter(0));
-    setup.m_players[0].m_unk01 = static_cast<int8_t>(Field<int32_t>(settings, kUnk50));
+    setup.m_players[0].m_unk01 = static_cast<int8_t>(settings->m_players[0].m_variation);
     setup.m_players[1].m_character = static_cast<int8_t>(GetSlotCharacter(1));
-    setup.m_players[1].m_unk01 = static_cast<int8_t>(Field<int32_t>(settings, kUnk5C));
-    setup.m_level = static_cast<int8_t>(Field<int32_t>(settings, kLevel));
+    setup.m_players[1].m_unk01 = static_cast<int8_t>(settings->m_players[1].m_variation);
+    setup.m_level = static_cast<int8_t>(settings->m_level);
     setup.m_unk05 = static_cast<int8_t>(PongNet::Get()->m_loadingState);
-    setup.m_isHost = Field<bool>(settings, kIsHost);
+    setup.m_isHost = settings->m_unk14D;
     for (int i = 0; i < m_spectators.m_count; ++i) {
         const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
         if (connection != kNoConnection) {
@@ -459,7 +459,7 @@ void SinglesNetworkClient::UsePendingEmote() {
 
 /** SinglesNetworkClient::OnSpectatorConnectRequest @ 0x82395B40 | size: 0x250 */
 void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& /*buffer*/) {
-    void* gamer = pongnet::FindGamerWithConnection(connection);
+    Gamer* gamer = g_pLiveManager->FindGamerWithConnection(connection);
     if (gamer != nullptr && CanAddSpectator(gamer, connection)) {
         AddSpectatorConnection(gamer);
         const PooledMessage<AcceptSpectatorMessage> message;
@@ -481,7 +481,7 @@ void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerAddress* 
  * have any place, others only one of the first two. Of the two players, the one with
  * fewer spectators takes the next. Part of OnSpectatorConnectRequest.
  */
-bool SinglesNetworkClient::CanAddSpectator(void* gamer, int connection) const {
+bool SinglesNetworkClient::CanAddSpectator(Gamer* gamer, int connection) const {
     constexpr int kPlacesForOthers = 2;
 
     const int count = m_spectators.m_count;
@@ -492,7 +492,7 @@ bool SinglesNetworkClient::CanAddSpectator(void* gamer, int connection) const {
     if (count >= kPlacesForOthers && !pongnet::IsMatchSessionMember(gamer)) {
         return false;
     }
-    void* opponent = pongnet::GetOpponentGamer();
+    Gamer* opponent = g_pLiveManager->GetOpponentGamer();
     return opponent == nullptr ||
            pongnet::GetSpectatorCount(opponent) >= pongnet::GetSpectatorCount(pongnet::GetLocalGamer());
 }

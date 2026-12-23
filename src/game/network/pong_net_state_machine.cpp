@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_state_machine.hpp"
 
+#include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -285,12 +286,12 @@ enum SyncEvent : int {
 
 /** Byte +0x14F of the match settings: a synchronization is running. */
 bool& IsSyncRunning() {
-    return pongnet::Field<bool>(pongnet::GetMatchSettings(), 0x14F);
+    return pongnet::GetMatchSettings()->m_unk14F;
 }
 
 /** Byte +0x14D of the match settings, set on the machine that hosts the match. */
 bool IsHost() {
-    return pongnet::Field<uint8_t>(pongnet::GetMatchSettings(), 0x14D) != 0;
+    return pongnet::GetMatchSettings()->m_unk14D != 0;
 }
 
 /** NetStateSync::stateInit — vtable @ 0x82071404 */
@@ -479,13 +480,12 @@ void NetStateSync::onReset() {
 bool NetStateSync::StartSync(const netCallback& getCurrentState, const netCallback& getConnection,
                              int state, float extraTime, const char* stateName) {
     constexpr int kWaitEnded = 0x3806;      // game event
-    constexpr int kUnk14F = 0x14F;          // in the match settings
 
     if (m_currentState == kWaitTime) {
         nop_8240E6D0("StartBeforeSyncState %s, killing wait time", stateName);
         Reset();
         pongnet::PostEvent(kWaitEnded, pongnet::kEvent80);
-        pongnet::Field<bool>(pongnet::GetMatchSettings(), kUnk14F) = false;
+        pongnet::GetMatchSettings()->m_unk14F = false;
     } else if (m_unk3C == 0) {
         nop_8240E6D0("StartBeforeSyncState %s", stateName);
         Reset();

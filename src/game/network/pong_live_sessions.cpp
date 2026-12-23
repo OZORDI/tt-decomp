@@ -8,6 +8,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_match_properties.hpp"
 #include "game/network/pong_net.hpp"
+#include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_message_queue.hpp"
@@ -87,8 +88,8 @@ void pongLiveManager::ResetLobbyClock() {
     pongnet::NetTimedMessageSortedQueue* const clock = pongnet::PongNet::Get()->m_pClocks[pongnet::kSessionClock];
     clock->Reset();
     pongnet::PongNet::Get()->m_pClocks[pongnet::kSessionClock]->m_isLocked = true;
-    m_unk1F5E5 = false;
-    m_unk1F520.Reset();
+    m_hasSessionTime = false;
+    m_roundTrips.Reset();
 }
 
 /** pongLiveManager::HostSession @ 0x823AD608 | size: 0x128 */
@@ -203,10 +204,8 @@ bool pongLiveManager::HasOldSession() const {
 /** pongLiveManager::CacheGamers @ 0x823B2968 | size: 0x240 */
 void pongLiveManager::CacheGamers() {
     m_gamerCache.m_playerCount = 0;
-    const int session = pongnet::IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
-    pongnet::SessionGamerNode* node = pongnet::SessionGamerNode::First(GetNetSession(session));
-    for (; node != nullptr; node = node->Next()) {
-        auto* const gamer = static_cast<Gamer*>(node->GetGamer());
+    const int session = g_pLiveManager->IsLocalGamerWatching() ? kSpectatorSession : kMatchSession;
+    for (Gamer* const gamer : pongnet::SessionGamers(GetNetSession(session))) {
         const int32_t role = pongnet::GetGamerValue(gamer, pongnet::kGamerRole);
         if (role != pongnet::kRolePlayer && role != pongnet::kRoleSpectator) {
             continue;
@@ -235,4 +234,56 @@ void pongLiveManager::ShowSignIn() const {
         }
     }
     XamShowSigninUI(userCount, m_pOnlineCheck->m_needsLive ? kOnlineOnly : 0);
+}
+
+// ── how much is sent to the members ─────────────────────────────────────────
+
+namespace {
+
+void SetGamerPolicies(Gamer* gamer, bool isSpectator) {
+    const int connection = pongnet::FindGamerConnection(gamer);
+    if (connection != pongnet::kNoConnection) {
+        pongnet::PongNet::Get()->SetConnectionPolicies(connection, isSpectator);
+    }
+}
+
+} // namespace
+
+/** pongLiveManager::SetSpectatedPolicies @ 0x823B3068 | size: 0x118 — for all other members of session 1 */
+void pongLiveManager::SetSpectatedPolicies() {
+    const Gamer* const localGamer = GetGamer(pongnet::GetLocalGamerIndex());
+    for (Gamer* const gamer : pongnet::SessionGamers(GetNetSession(kSpectatorSession))) {
+        if (gamer != localGamer) {
+            SetGamerPolicies(gamer, true);
+        }
+    }
+}
+
+/** pongLiveManager::SetMatchPolicies @ 0x823B3180 | size: 0x1A0 — for all members of session 0 */
+void pongLiveManager::SetMatchPolicies() {
+    const Gamer* const localGamer = GetGamer(pongnet::GetLocalGamerIndex());
+    for (Gamer* const gamer : pongnet::SessionGamers(GetNetSession(kMatchSession))) {
+        const bool isPlayer = gamer != localGamer && pongnet::GetGamerValue(gamer, pongnet::kGamerRole) != pongnet::kRoleSpectator;
+        SetGamerPolicies(gamer, !isPlayer);
+    }
+}
+
+/** pongLiveManager::SetSpectatorPolicies @ 0x823B3320 | size: 0x158 — for members of session 1 that are not in session 0 */
+void pongLiveManager::SetSpectatorPolicies() {
+    const Gamer* const localGamer = GetGamer(pongnet::GetLocalGamerIndex());
+    for (Gamer* const gamer : pongnet::SessionGamers(GetNetSession(kSpectatorSession))) {
+        if (gamer != localGamer && !GetNetSession(kMatchSession)->HasMember(gamer->GetId())) {
+            SetGamerPolicies(gamer, true);
+        }
+    }
+}
+
+/** pongLiveManager::SetMemberPolicies @ 0x823B2FD8 | size: 0x90 */
+void pongLiveManager::SetMemberPolicies() {
+    if (pongnet::GetGamerValue(GetGamer(pongnet::GetLocalGamerIndex()), pongnet::kGamerRole) != pongnet::kRolePlayer) {
+        SetSpectatedPolicies();
+    } else {
+        SetMatchPolicies();
+        SetSpectatorPolicies();
+    }
 }
