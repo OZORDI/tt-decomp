@@ -821,6 +821,18 @@ struct phBoundComposite : phBound {
      * of the children; without them the mass of a child is its volume times `density`. @ 0x8228EF10
      */
     void SumInertia(phVec4* outInertia, float density, const float* masses, const phVec4* inertias) const;
+    /** Replaces a child and takes a reference to the new one. @ 0x8228E7B8 */
+    void SetChild(int index, phBound* child);
+
+    /** Computes the box and both radii. With `centred` the box is symmetric about the origin. @ 0x8228E828 */
+    void UpdateExtents(bool centred);
+    /** Puts the box around the boxes of the children, and the centroid in its middle. @ 0x8228E888 */
+    void FitBox();
+    /** Radius of a sphere about `centre` that has the spheres of all children inside. @ 0x8228ECB0 */
+    float CalculateRadius(const phMat44* matrices, const phVec4* centre) const;
+    /** Grows the box until it is symmetric about the origin. Both radii become half its diagonal. @ 0x8228F3E0 */
+    void MakeSymmetric();
+
     /** Number of components. @ 0x8228E750 */
     int CountComponents() const;
     /** The child that is a component or contains it; 0 if there is none. @ 0x8228F5C8 */
@@ -858,6 +870,16 @@ using rage::phBoundRibbon;
 using rage::phBoundSphere;
 using rage::phBoundSurface;
 using rage::phBoundTaperedCapsule;
+
+/**
+ * A pointer to a bound in an array or an object that can be part of a resource. The constructor makes it null, or,
+ * while the resource is loading, relocates it and makes the bound a live object. @ 0x823D8108
+ */
+struct phBoundRef {
+    phBoundRef();
+
+    uint32_t m_address;  // +0x00  phBound
+};
 
 /** Inertia of a solid capsule along y. `length` is the distance between the cap centres. @ 0x82411B78 */
 void phBound_CapsuleInertia(float mass, float radius, float length, phVec4* outInertia);
