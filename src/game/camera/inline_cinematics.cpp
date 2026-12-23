@@ -230,7 +230,7 @@ pongInlineCinematics::pongInlineCinematics() {
     g_pInlineCinematics = this;
 }
 
-/** pongInlineCinematics::~pongInlineCinematics @ 0x82169658 | size: 0x80 */
+/** pongInlineCinematics::~pongInlineCinematics @ 0x82169658 | size: 0x80. The entry of the message sink is 0x8216BBE8. */
 pongInlineCinematics::~pongInlineCinematics() {
     g_pInlineCinematics = nullptr;
 }

@@ -97,7 +97,12 @@ pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
 
 // ── One event file ──────────────────────────────────────────────────────────
 
-/** pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0 */
+/**
+ * pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0
+ *
+ * In the original the map is restored by 0x820CFA40, which gets a function for
+ * the keys and one for the values (0x820CF728).
+ */
 pcrAnimObserverHash::pcrAnimObserverHash(const rage::ResourceMap& map)
     : m_name(m_name), m_observedByClip(m_observedByClip), m_root(m_root) {
     Relocate(m_name, map);

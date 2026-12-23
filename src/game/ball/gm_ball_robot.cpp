@@ -79,7 +79,7 @@ gmBallRobot::gmBallRobot() {
     Reset();
 }
 
-/** gmBallRobot::~gmBallRobot @ 0x821120A8 | size: 0xB8 */
+/** gmBallRobot::~gmBallRobot @ 0x821120A8 | size: 0xB8. The entry of the message sink is 0x821129C8. */
 gmBallRobot::~gmBallRobot() {
     delete m_pFrame;
 }

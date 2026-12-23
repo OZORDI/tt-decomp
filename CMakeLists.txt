@@ -78,7 +78,6 @@ set(SOURCES
     src/xam/kernel_sync.c
     src/xam/kernel_file.c
     src/xam/voice_chat.c
-    src/xam/xe_factories.c
     
     # RAGE engine
     src/rage/animation/rage_anim.cpp

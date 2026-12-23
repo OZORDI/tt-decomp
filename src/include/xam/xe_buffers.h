@@ -1,5 +1,5 @@
 /**
- * xe_buffers.h - array allocation and object factories
+ * xe_buffers.h - array allocation
  * Rockstar Presents Table Tennis (Xbox 360)
  *
  * None of this belongs to the Xbox system libraries. The functions come from
@@ -45,15 +45,6 @@ void xe_5A70(XeBuffer* buffer, uint32_t newCapacity);                      /* @ 
 /* Copy constructors. */
 void CopyVec16Buffer(XeBuffer* dest, const XeBuffer* src);                 /* @ 0x82247E78 */
 void CopyU32Buffer(XeBuffer* dest, const XeBuffer* src);                   /* @ 0x820FD100 */
-
-/* ── xe_factories.c ──────────────────────────────────────────────────────── */
-
-void* AllocatePcrEmoteData(void);            /* @ 0x820EB958 */
-void* AllocateVtableTrackedStruct32(void);   /* @ 0x82101E48 */
-void* xe_D6F8(void);                         /* @ 0x820FD6F8 */
-void* gdUnlockConditionMultiBounce_Create(void);  /* @ 0x82213CA8 (was xe_3CA8) gdUnlockConditionMultiBounce */
-void* gdCSActionCharVisibleData_Create(void);  /* @ 0x823475F8 (was xe_75F8) gdCSActionCharVisibleData */
-void* InitStructWith10WordsZero(void* object);                  /* @ 0x8214C320 */
 
 #ifdef __cplusplus
 }

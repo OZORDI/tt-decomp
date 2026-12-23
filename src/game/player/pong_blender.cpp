@@ -74,7 +74,7 @@ const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
 
 // ── Set-up ──────────────────────────────────────────────────────────────────
 
-/** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0] */
+/** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0]. The entry of the base at +0x04 is 0x820CEB70. */
 pongPlayerState* pongBlender_Destroy(pongPlayerState* blender, int flags) {
     datBase_DestroyWithAnimFrames(reinterpret_cast<atSingleton*>(blender));
     if (flags & 1)

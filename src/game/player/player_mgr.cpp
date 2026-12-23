@@ -258,7 +258,7 @@ void plrPlayerMgr_ReleaseResourcePairs(plrPlayerMgr::CharacterStream* streams) {
     }
 }
 
-/** plrPlayerMgr::~plrPlayerMgr @ 0x82188D40 | size: 0x98 (was plrPlayerMgr_vfn_0) */
+/** plrPlayerMgr::~plrPlayerMgr @ 0x82188D40 | size: 0x98. The entry of the message sink is 0x8218B2D8. */
 plrPlayerMgr::~plrPlayerMgr() {
     g_pPlayerMgr = nullptr;
     for (int player = SLOT_COUNT - 1; player >= 0; --player) {

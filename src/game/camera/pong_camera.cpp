@@ -118,7 +118,7 @@ pongCameraMgr::pongCameraMgr() {
     g_pCameraMgr = this;
 }
 
-/** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80 */
+/** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80. The entry of the message sink is 0x82166DB8. */
 pongCameraMgr::~pongCameraMgr() {
     g_pCameraMgr = nullptr;
 }

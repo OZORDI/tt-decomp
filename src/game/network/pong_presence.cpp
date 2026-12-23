@@ -243,7 +243,7 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
     }
 }
 
-/** pongPresence::OnMessage @ 0x823C9560 | size: 0x1E0 */
+/** pongPresence::OnMessage @ 0x823C9560 | size: 0x1E0. Comparing the id is a function of its own, 0x820CB680. */
 void pongPresence::OnMessage(const pongMessage* message) {
     for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
         pongLiveManager::Gamer* const user = g_pLiveManager->GetGamer(g_pInputDataMgr->m_playerControllers[i]);
