@@ -27,8 +27,6 @@ extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
 extern uint8_t g_ballHitData[];                          // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern uint8_t lbl_825D2CB8[];                           // @ 0x825D2CB8  type descriptor of rage::phInst
-extern uint8_t lbl_825D2CD4[];                           // @ 0x825D2CD4  type descriptor of pongBallInstance
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
 extern pongBallInstance** g_gameBallStatePtr;            // @ 0x8271A2F4  points to a pointer to the ball
@@ -48,42 +46,6 @@ constexpr float kSecondsPerMinute = 60.0f;  // @ 0x825C4948
 constexpr float kNow = 0.0f;                // delays for pongAmbiencePlayer::React
 constexpr float kDefaultDelay = pongAmbiencePlayer::kDefaultDelay;
 constexpr int kCueNameSize = 0x80;
-
-/** pongBallInstance. */
-struct BallView {
-    struct Archetype {
-        uint8_t m_unk00[0x0C];
-        struct Bound {
-            uint8_t m_unk00[8];
-            float   m_radius;         // +0x08
-        }*      m_pBound;             // +0x0C
-    };
-    /** pongBallAudio */
-    struct Audio {
-        uint8_t          m_unk000[0x10];
-        rage::audControl m_soundE;    // +0x010
-        uint8_t          m_unk058[0x148];
-        rage::audControl m_soundB;    // +0x1A0
-        uint8_t          m_unk1E8[0x58];
-        rage::audControl m_soundC;    // +0x240
-    };
-
-    uint8_t         m_unk00[4];
-    Archetype*      m_pArchetype;     // +0x04
-    uint8_t         m_unk08[0x38];
-    rage::audVector m_unk40;          // +0x40
-    uint8_t         m_unk50[8];
-    Audio*          m_pAudio;         // +0x58
-};
-static_assert(offsetof(BallView::Audio, m_soundC) == 0x240 || sizeof(void*) != 4, "layout");
-
-/** rage::phInst */
-class PhysicsInstanceView {
-public:
-    virtual ~PhysicsInstanceView() {}
-    virtual void vfn_1() {}
-    virtual const rage::audMatrix* GetMatrix() const { return nullptr; }  // [2]
-};
 
 /** netPlayerHitRecord */
 struct HitRecordView {
@@ -144,8 +106,8 @@ pongAnnouncer& GetAnnouncer() {
     return *GetManager().m_pAnnouncer;
 }
 
-BallView* GetBall() {
-    return *reinterpret_cast<BallView**>(g_gameBallStatePtr);
+pongBallInstance* GetBall() {
+    return *g_gameBallStatePtr;
 }
 
 int32_t GetInlineCinematic() {
@@ -271,10 +233,9 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
             if (hit.m_unk0CC >= 9 && hit.m_unk0CC <= 11) {
                 GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, hit.m_position, 1.0f, player);
             }
-            BallView* const pBall = GetBall();
+            pongBallInstance* const pBall = GetBall();
             if (pBall->m_pAudio) {
-                reinterpret_cast<pongBallAudio*>(pBall->m_pAudio)->PlayPaddle(
-                    reinterpret_cast<const vec3*>(&pBall->m_unk40), player);
+                phGuestPtr<pongBallAudio>(pBall->m_pAudio)->PlayPaddle(&pBall->Position(), player);
             }
             m_unk2C = 0.0f;
             m_quietTime = 0.0f;
@@ -292,12 +253,11 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kBelowTable: {
             constexpr float kTolerance = 1.1f;  // @ 0x825C8050
 
-            const auto* const pInstance = static_cast<const PhysicsInstanceView*>(
-                rage_DynamicCast(GetBall(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
-            const rage::audVector& position = pInstance->GetMatrix()->m_position;
+            auto* const pInstance = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(GetBall()));
+            const phVec4& position = pInstance->GetLastMatrix()->row[3];
             const TableView& table = *static_cast<const TableView*>(g_pGlobalClock);
-            const BallView* const pBall = GetBall();
-            const float radius = pBall ? pBall->m_pArchetype->m_pBound->m_radius : 0.0f;
+            const pongBallInstance* const pBall = GetBall();
+            const float radius = pBall ? pBall->Bound()->m_radiusAboutCentroid : 0.0f;
             if (std::fabs(position.z) - table.m_length * 0.5f <= radius * kTolerance ||
                 std::fabs(position.x) - table.m_width * 0.5f <= radius * kTolerance) {
                 m_rally.m_wasCloseToTable = true;
@@ -555,10 +515,10 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             break;
         case msgGame::kEnterReplay:
             manager.m_isInReplay = true;
-            if (BallView::Audio* const pBallAudio = GetBall()->m_pAudio) {
-                pBallAudio->m_soundE.Stop();
-                pBallAudio->m_soundB.Stop();
-                pBallAudio->m_soundC.Stop();
+            if (auto* const pBallAudio = phGuestPtr<pongBallAudio>(GetBall()->m_pAudio)) {
+                reinterpret_cast<rage::audControl*>(pBallAudio->m_impactSound)->Stop();
+                reinterpret_cast<rage::audControl*>(pBallAudio->m_rollSound)->Stop();
+                reinterpret_cast<rage::audControl*>(pBallAudio->m_spinSound)->Stop();
             }
             if (!GetMusic().IsPlaying(kPongMusicGameEnd) && !GetMusic().IsPlaying(kPongMusicMatchEnd)) {
                 GetMusic().Play(kPongMusicReplay, -1);

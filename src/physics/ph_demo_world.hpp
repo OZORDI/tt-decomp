@@ -36,7 +36,7 @@ public:
     void MakeCurrent();                                                    // @ 0x8227E660
     bool AddToSimulation(phDemoObject* object, uint32_t stays);            // @ 0x8227F580
     phDemoObject* CreateObject(const char* name, const phMat44* matrix, uint32_t unused, uint32_t stays,
-                               void* instance);                            // @ 0x8227F5E8
+                               rage::phInst* instance);                         // @ 0x8227F5E8
 
     rage::phLevelNew* Level() const { return phGuestPtr<rage::phLevelNew>(m_pLevel); }
     rage::phSimulator* Simulator() const { return phGuestPtr<rage::phSimulator>(m_pSimulator); }

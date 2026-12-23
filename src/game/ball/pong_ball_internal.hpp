@@ -2,8 +2,8 @@
  * pong_ball_internal.hpp — physics objects used by the ball code
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Overlays of the engine's instance and impact list with the fields
- * the ball code needs. ph_physics.hpp declares the same classes for
+ * An overlay of the engine's impact list with the fields the ball code needs.
+ * ph_physics.hpp declares the same class for
  * src/physics. Pointers are 32-bit guest addresses.
  */
 #pragma once
@@ -16,19 +16,6 @@
 #include "physics/ph_material_mgr.hpp"
 #include "physics/ph_world.hpp"
 #include "pong_ball.hpp"
-
-/** rage::phInst */
-struct pongPhysInst {
-    uint32_t m_pVtable;            // +0x00
-    uint32_t m_pArchetype;         // +0x04
-    uint16_t m_levelIndex;         // +0x08
-    uint8_t  _pad0A[6];            // +0x0A
-    vec3     m_matrix[4];          // +0x10
-
-    uint32_t Bound() const {
-        return rage::phInst_GetArchetype(this)->m_pBound;
-    }
-};
 
 /** The same vector as the game's type. */
 inline const vec3& AsVec3(const phVec4& v) {
@@ -76,7 +63,7 @@ struct pongImpactList {
     void ComputeRelativeVelocity(pongImpact* impact);              // @ 0x822CDB30
 
     void SetCollider(int side, rage::phCollider* collider);
-    void SetInstance(int side, pongPhysInst* instance);
+    void SetInstance(int side, rage::phInst* instance);
 };
 static_assert(offsetof(pongImpactList, m_pInstanceMatrix) == 0x4210, "pongImpactList layout");
 static_assert(sizeof(pongImpactList) == 0x42B8, "pongImpactList size");
@@ -85,9 +72,9 @@ static_assert(sizeof(pongImpactList) == 0x42B8, "pongImpactList size");
 // they fill the global one.
 void pongImpactList_SetTwoColliders(void* unused, rage::phCollider* a, rage::phCollider* b);   // @ 0x822CD228
 void pongImpactList_SetColliderAndInstance(void* unused, rage::phCollider* collider,
-                                           pongPhysInst* instance);                             // @ 0x822CD3C0
-void pongImpactList_SetFirstInstance(void* unused, pongPhysInst* instance);                     // @ 0x822CD5F0
-void pongImpactList_SetSecondInstance(void* unused, pongPhysInst* instance);                    // @ 0x822CD690
+                                           rage::phInst* instance);                             // @ 0x822CD3C0
+void pongImpactList_SetFirstInstance(void* unused, rage::phInst* instance);                     // @ 0x822CD5F0
+void pongImpactList_SetSecondInstance(void* unused, rage::phInst* instance);                    // @ 0x822CD690
 
 // ── rage::phSimulator and its level ──────────────────────────────────────
 
@@ -103,14 +90,12 @@ inline rage::phCollider* ActiveCollider(uint16_t levelIndex) {
     return ActiveCollider(rage::phSimulator_Current(), levelIndex);
 }
 
-bool phSimulator_ActivateFor(void* context, pongPhysInst* instance);                            // @ 0x822D5400
+bool phSimulator_ActivateFor(void* context, rage::phInst* instance);                            // @ 0x822D5400
 
 /** Radius of the ball's bound, 0 without a ball. */
 inline float BallRadius() {
-    const pongBallInstance* const ball =
-        *g_gameBallStatePtr;
-    return ball != nullptr ? pongGuest::FieldAt<float>(pongGuest::ReadGuestPtr<void>(
-                                 pongGuest::GuestPtr<void>(ball->m_pArchetype), 0x0C), 0x08) : 0.0f;
+    const pongBallInstance* const ball = *g_gameBallStatePtr;
+    return ball != nullptr ? ball->Bound()->m_radiusAboutCentroid : 0.0f;
 }
 /** Y of the ball's middle when it lies on the table. */
 inline float BallRestHeight() {

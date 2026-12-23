@@ -10,6 +10,7 @@
 #include "ph_constrained_collider.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
+#include "ph_inst.hpp"
 #include "ph_spatial_math.hpp"
 
 #include "rage/animation/anim_math.hpp"
@@ -621,14 +622,14 @@ void phConstrainedCollider::MoveInstance() {
     ConstrainTurn(&m_turn);
     ApplyPushAndTurn();
     CopyMatrixToInstance();
-    phGuestVCall<28>(phGuestPtr(m_pInstance));
+    phGuestPtr<phInst>(m_pInstance)->PoseWasChanged();
     KeepPositionInLimits();
 }
 
 /** phConstrainedCollider::ApplyLevelGravity @ 0x822DCE68 | size: 0x124 | slot 22 — acts at m_gravityPoint */
 void phConstrainedCollider::ApplyLevelGravity() {
     alignas(16) phVec4 force = {g_gravity[0], g_gravity[1], g_gravity[2], g_gravity[3]};
-    const float factor = phInst_GetArchetype(phGuestPtr(m_pInstance))->GetGravityFactor();
+    const float factor = phGuestPtr<const phInst>(m_pInstance)->Archetype()->GetGravityFactor();
     force = force * (m_mass * factor);
     alignas(16) phVec4 point = phTransformPoint(m_matrix, m_gravityPoint);
     point.w = m_gravityPoint.x;  // left over in the original

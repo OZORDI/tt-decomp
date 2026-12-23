@@ -26,8 +26,6 @@ extern void phMorphGeometry_Update(void* mesh);                     // @ 0x82346
 
 namespace {
 
-constexpr uint16_t kNotInLevel = 0xFFFF;
-
 rage::phSimulator* Simulator() {
     return rage::phSimulator_Current();
 }
@@ -68,8 +66,7 @@ rage::phSpringAninmatedAttachment* rage::phSpringAninmatedAttachment::PlaceResou
     m_pVtable = 0x82065080;
     rage::Relocate(m_pInst, map);
     if (m_pInst != 0) {
-        Inst()->m_pVtable = 0x8205991C;
-        snListNode_Init(&Inst()->m_pArchetype);
+        new (Inst()) phInst(map);
     }
     m_pVtable = 0x8206AD20;
     return this;
@@ -129,11 +126,11 @@ void fxBoobSpring::Reset() {
     phVec4 position = m_target;
     position.y -= m_restLength;
     Inst()->m_matrix.row[3] = position;
-    if (Inst()->m_levelIndex != kNotInLevel) {
+    if (Inst()->m_levelIndex != rage::phInst::kNotInLevel) {
         rage::phLevel_Current()->UpdateLocation(Inst()->m_levelIndex);
     }
     m_lastTarget = m_target;
-    if (Inst()->m_levelIndex != kNotInLevel) {
+    if (Inst()->m_levelIndex != rage::phInst::kNotInLevel) {
         // The original does not test for an instance without a collider either.
         Simulator()->GetCollider(Inst()->m_levelIndex)->Reset();
     }

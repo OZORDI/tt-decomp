@@ -34,7 +34,6 @@ namespace {
 constexpr uint32_t kVtableDatBase = 0x820276C4;
 constexpr uint32_t kVtableFragType = 0x82032CA4;
 constexpr int      kGroupNameSize = 39;
-constexpr int      kAddToLevel = 48;  // virtual slot of fragInst
 
 void DeleteObject(uint32_t object) {
     if (object != 0) {
@@ -221,8 +220,8 @@ void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
     archetype->m_typeFlags = Manager()->m_typeFlags;
     archetype->m_includeFlags = Manager()->m_includeFlags;
     for (uint32_t inst = typeStub->m_instances.m_pLast; inst != 0;
-         inst = phGuestPtr<fragInstLayout>(inst)->m_links.m_pPrevious) {
-        phGuestVCall<kAddToLevel>(phGuestPtr(inst));
+         inst = phGuestPtr<fragInst>(inst)->m_links.m_pPrevious) {
+        phGuestPtr<fragInst>(inst)->AddToLevel();
     }
 }
 
