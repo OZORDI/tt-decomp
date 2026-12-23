@@ -4,8 +4,7 @@
  *
  * Loading a movie, advancing it, queueing it for drawing, and the semaphore
  * that keeps the game thread and the render thread out of the same movie.
- *
- * TODO: hudFlashBase::Draw(int), the drawing itself (0x822EB380, 0x890 bytes).
+ * The drawing itself is in hud_flash_draw.cpp.
  */
 
 #include "hud_internal.hpp"
@@ -15,8 +14,10 @@
 #include <new>
 
 #include "../game/match/pong_overlays.hpp"
+#include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
 #include "../game/pong_render.hpp"
+#include "../graphics/grc_texture.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/resource_memory.hpp"
@@ -28,43 +29,10 @@ extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash
 
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
-// Kernel object wrappers, bound by the labels pong_misc.cpp uses for them.
-extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
-extern "C" void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_sysIpcReleaseSema"); // @ 0x82566DC0
-
 extern uint8_t g_flashLoadUnk1C;                                                // @ 0x8260660D
 extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
 extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814
 extern rage::swfFILE* g_pSwfFile;                                               // @ 0x82602838
-
-struct datRefCounted {
-    virtual ~datRefCounted();
-    uint16_t m_unk04;       // +0x04
-    uint16_t m_refCount;    // +0x06
-};
-
-namespace {
-
-
-// The render thread object hangs off gameLoop+0x22C while it exists. Its
-// "flash sema" handle is at +0x34.
-struct RenderThreadView {
-    uint8_t m_unk00[0x34];
-    void* m_hFlashSemaphore;
-};
-
-RenderThreadView* GetRenderThread() {
-    return reinterpret_cast<RenderThreadView*>(static_cast<uintptr_t>(g_pShell->m_nUnknown556));
-}
-
-// rage_DecrefAndRelease @ 0x820C2E18
-void ReleaseReference(datRefCounted* object) {
-    if (object != nullptr && --object->m_refCount == 0) {
-        delete object;
-    }
-}
-
-}  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FlashMovieInfo
@@ -88,21 +56,21 @@ FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t stri
 
 /** hudFlashBase::hudFlashBase @ 0x822EAC88 | size: 0xAC */
 hudFlashBase::hudFlashBase()
-    : m_unk14{0, 0},
-      m_unk18{0, 0},
-      m_unk20{0, 0},
-      m_unk28{0, 0},
-      m_unk30{0, 0},
-      m_pUnk38(nullptr),
+    : m_bDrawsScene{false, false},
+      m_playerAlphaA{0.0f, 0.0f},
+      m_playerAlphaB{0.0f, 0.0f},
+      m_focus{0.0f, 0.0f},
+      m_depthOfField{0.0f, 0.0f},
+      m_pSceneTarget(nullptr),
       m_pUnk3C(nullptr),
       m_pMovieInfo(nullptr),
-      m_unk44(0),
-      m_unk48(1.0f),
+      m_bAntialiased(false),
+      m_backgroundBrightness(1.0f),
       m_unk4C(1.4f),
       m_unk50(0.0f),
       m_bUpdateControllers(0),
       m_bReportButtons(1),
-      m_unk56{0, 0},
+      m_bNoBackground{false, false},
       m_pMovieFile(nullptr),
       m_pFlashContext(nullptr) {
     m_sortKey = 0.0f;
@@ -117,8 +85,12 @@ hudFlashBase::hudFlashBase()
  * the derived screens.
  */
 hudFlashBase::~hudFlashBase() {
-    ReleaseReference(m_pUnk38);
-    ReleaseReference(m_pUnk3C);
+    if (m_pSceneTarget != nullptr) {
+        m_pSceneTarget->Release();
+    }
+    if (m_pUnk3C != nullptr) {
+        m_pUnk3C->Release();
+    }
 }
 
 /**
@@ -264,24 +236,24 @@ rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
 
 /** hudFlashBase::LockFlash @ 0x822EB2A8 | size: 0x78 */
 bool hudFlashBase::LockFlash() {
-    RenderThreadView* renderThread = GetRenderThread();
-    if (renderThread == nullptr || g_bNetworkDebugFlag) {
+    renderThread* const thread = GetRenderThread();
+    if (thread == nullptr || g_bNetworkDebugFlag) {
         return false;
     }
 
-    sysThread_WaitTimeout(renderThread->m_hFlashSemaphore, -1);
+    sysThread_WaitTimeout(thread->m_hFlashSemaphore, -1);
     g_bNetworkDebugFlag = 1;
     return true;
 }
 
 /** hudFlashBase::UnlockFlash @ 0x822EB320 | size: 0x60 */
 void hudFlashBase::UnlockFlash() {
-    RenderThreadView* renderThread = GetRenderThread();
-    if (renderThread == nullptr || !g_bNetworkDebugFlag) {
+    renderThread* const thread = GetRenderThread();
+    if (thread == nullptr || !g_bNetworkDebugFlag) {
         return;
     }
 
-    sysIpcReleaseSema(renderThread->m_hFlashSemaphore, 1, 0);
+    sysIpcReleaseSema(thread->m_hFlashSemaphore, 1, nullptr);
     g_bNetworkDebugFlag = 0;
 }
 

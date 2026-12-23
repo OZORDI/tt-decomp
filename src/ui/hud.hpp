@@ -59,7 +59,8 @@
 #include "rage/swf_definitions.hpp"
 
 /** Reference-counted object: virtual destructor, count at +0x06. */
-struct datRefCounted;
+class grcRenderTarget;
+class grcTexture;
 
 struct creditsData;       // game/match/pong_ui_data.hpp
 struct creditsSettings;   // game/match/pong_ui_data.hpp
@@ -131,25 +132,29 @@ public:
     void SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value);
 
     // pongRenderable, +0x04. The sort key is 0; screens set 1, 4 or 8.
-    void Draw(int pass) override;           // renderable [0] @ 0x822EB380  size 0x890, not lifted
+    void Draw(int pass) override;           // renderable [0] @ 0x822EB380
 
-    uint8_t m_unk14[2];                     // +0x14
-    uint32_t m_unk18[2];                    // +0x18
-    uint32_t m_unk20[2];                    // +0x20
-    uint32_t m_unk28[2];                    // +0x28
-    uint32_t m_unk30[2];                    // +0x30
-    datRefCounted* m_pUnk38;                // +0x38  reference released by the destructor
-    datRefCounted* m_pUnk3C;                // +0x3C  reference released by the destructor
+    // One value for each of the two frames that are in flight. See DrawScene.
+    bool m_bDrawsScene[2];                  // +0x14
+    float m_playerAlphaA[2];                // +0x18  for pongShadowMap and the post effects
+    float m_playerAlphaB[2];                // +0x20
+    float m_focus[2];                       // +0x28  names of pongPostEffects::DrawOnTarget
+    float m_depthOfField[2];                // +0x30
+    grcRenderTarget* m_pSceneTarget;        // +0x38  reference released by the destructor
+    grcTexture* m_pUnk3C;                   // +0x3C  reference released by the destructor
     FlashMovieInfo* m_pMovieInfo;           // +0x40  owned by the derived screen
-    uint8_t m_unk44;                        // +0x44
-    float m_unk48;                          // +0x48  1.0
+    bool m_bAntialiased;                    // +0x44  set: also while a match runs
+    float m_backgroundBrightness;           // +0x48  of the picture of the game behind the movie, 0 to 1
     float m_unk4C;                          // +0x4C  1.4
     float m_unk50;                          // +0x50  0.0; hudDialog sets 200.0
     uint8_t m_bUpdateControllers;           // +0x54
     uint8_t m_bReportButtons;               // +0x55  1; without it UpdateControllers sends "up" for all
-    uint8_t m_unk56[2];                     // +0x56
+    bool m_bNoBackground[2];                // +0x56  the movie is on black; cleared when the frame is drawn
     rage::swfFILE* m_pMovieFile;            // +0x58
     rage::swfCONTEXT* m_pFlashContext;      // +0x5C
+
+private:
+    void DrawScene(uint32_t frame);
 };
 
 
