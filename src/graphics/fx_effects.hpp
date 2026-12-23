@@ -158,39 +158,6 @@ struct fxBallTrailData {
     virtual void vfn_4();  // [4] @ 0x82380928
 };
 
-// ── fxBoneSpringAnim  [vtable @ 0x8206ADC8] ──────────────────────────
-struct fxBoneSpringAnim {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBoneSpringAnim();                  // [0] @ 0x823839e0
-};
-
-// ── fxBoneSpringAnimSpring  [vtable @ 0x8206ADD4] ──────────────────────────
-struct fxBoneSpringAnimSpring {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBoneSpringAnimSpring();                  // [0] @ 0x823836c8
-    virtual void vfn_5();  // [5] @ 0x82383bf8
-};
-
-// ── fxBoobSpring  [vtable @ 0x8206AD50] ──────────────────────────
-struct fxBoobSpring {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void ScalarDtor(int flags); // [1] @ 0x823838b0
-};
-
-// ── fxBoobs  [vtable @ 0x8206AD80] ──────────────────────────
-struct fxBoobs {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxBoobs();                  // [0] @ 0x823825a8
-};
-
 // ── fxCloth  [vtable @ 0x8202FF28] ──────────────────────────
 // Confirmed methods: CreateClothSim
 struct fxCloth {
@@ -371,14 +338,6 @@ struct fxSpecialFx {
     // Per-frame dispatch: ticks every live effect in the palette by
     // virtual-dispatching slot 5 on each entry's child list.
     void  Tick();                                    // @ 0x82427B28 (fxSpecialFx_rtti_9840_0)
-};
-
-// ── fxStringGroup  [vtable @ 0x8203A430] ──────────────────────────
-struct fxStringGroup {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxStringGroup();                  // [0] @ 0x8218b370
 };
 
 // ── fxTrail  [vtable @ 0x8206ACDC] ──────────────────────────

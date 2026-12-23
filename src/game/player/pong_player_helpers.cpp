@@ -89,52 +89,6 @@ extern "C" float pongPlayer_8E88_g(void* self) {
 }
 
 /**
- * pongPlayer_4510_wrh @ 0x82384510 | size: 0x78
- *
- * Resets a transition (see TransitionBlend) and calls virtual function 1 of
- * each object in its list.
- */
-extern "C" void pongPlayer_4510_wrh(void* self) {
-    TransitionBlend* blend = static_cast<TransitionBlend*>(self);
-    blend->m_duration = g_kFloatZero;
-    blend->m_value    = g_kFloatZero;
-    blend->m_reached  = 0;
-    blend->m_section  = 0;
-
-    // The count is read again after every call.
-    for (int32_t i = 0; i < blend->m_objectCount; ++i)
-        CallVirtual(GuestPtr<void>(GuestPtr<uint32_t>(blend->m_pObjects)[i]), 1);
-
-    blend->m_unk3E = 0;
-}
-
-/**
- * pongPlayer_4438_fw @ 0x82384438 | size: 0xD8
- *
- * Moves a transition towards 1 (section set) or 0 (section clear) over its
- * duration, or at once when the duration is not positive.
- */
-void pongPlayer_4438_fw(void* transition) {
-    TransitionBlend* blend = static_cast<TransitionBlend*>(transition);
-    if (blend->m_disabled)
-        return;
-
-    if (blend->m_section == blend->m_reached
-        && !(blend->m_value > g_kFloatZero && blend->m_value < g_kFloatOne))
-        return;
-
-    const float goal = blend->m_section ? g_kFloatOne : g_kFloatZero;
-    if (blend->m_duration > g_kFloatZero) {
-        if (pongPlayer_99B0_g(&blend->m_value, goal,
-                              g_kFloatOne / blend->m_duration, g_cm_frameTime))
-            blend->m_reached = blend->m_section;
-    } else {
-        blend->m_reached = blend->m_section;
-        blend->m_value   = goal;
-    }
-}
-
-/**
  * pongPlayer_6050_p46 @ 0x821D6050 | size: 0xB0
  *
  * True for the shot types 2, 3, 5, 7, 8 and the same types plus 8.

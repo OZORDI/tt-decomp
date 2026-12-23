@@ -10,6 +10,9 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_context.hpp"
 #include "graphics/fx_ball_trail_shader.hpp"
+#include "graphics/fx_body_springs.hpp"
+#include "graphics/fx_strings.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <initializer_list>
 
@@ -38,9 +41,6 @@ extern void game_A560(void* part, void* instance, void* skeleton, int32_t slot, 
 extern void game_AF28(void* part, int32_t slot, int which);     // @ 0x820FAF28  starts the thread of a simulated part
 extern void pg_B320_g(void* part);                              // @ 0x820FB320  stops it
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
-extern void game_3B78(void* accessory);                         // @ 0x82383B78  adds it to the physics level
-extern void game_2AE8(void* object);                            // @ 0x82382AE8
-extern void fxString_Init(void* string, void* skeleton);        // @ 0x82383070
 extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
 extern void game_F188(void* hair);                              // @ 0x820FF188
 extern void LocomotionStateAnim_FDC0_g(void* hairList, const void* frame, void* skeleton);  // @ 0x820FFDC0
@@ -69,29 +69,13 @@ struct UpdateList {
     uint16_t m_count;       // +0x2C
 };
 
-/** One point of a string. */
-struct StringPoint {
-    uint8_t _pad00[0x10];   // +0x00
-    vec3    m_unk10;        // +0x10
-    vec3    m_unk20;        // +0x20
-    uint8_t m_unk30;        // +0x30
-    float   m_unk34;        // +0x34
-};
-
-struct StringPart {
-    uint32_t m_pPoints;     // +0x00  guest array of guest pointers
-    uint16_t m_pointCount;  // +0x04
-    uint8_t  _pad06[2];     // +0x06
-    uint8_t  m_unk08;       // +0x08
-};
-
 template <typename T>
 T* ListEntry(uint32_t array, int32_t index) {
     return GuestPtr<T>(GuestPtr<uint32_t>(array)[index]);
 }
 
-TransitionBlend* Accessory(const pongPlayer* player, int32_t index) {
-    return GuestPtr<TransitionBlend>(static_cast<const uint32_t*>(player->m_pAccessories)[index]);
+fxBoneSpringAnim* Accessory(const pongPlayer* player, int32_t index) {
+    return GuestPtr<fxBoneSpringAnim>(player->m_pAccessories[index]);
 }
 
 /** One of the two simulated parts of the creature's model, null when absent. */
@@ -170,9 +154,9 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     // The creature's +0xAC is its skeleton here, not a swing result.
     void* const skeleton = creature ? ReadGuestPtr<void>(creature, 0xAC) : nullptr;
     if (skeleton) {
-        if (const pongPartList* strings = static_cast<const pongPartList*>(player->m_pClothes)) {
-            for (int32_t i = 0; i < strings->m_partCount; ++i)
-                fxString_Init(ListEntry<void>(strings->m_pParts, i), skeleton);
+        if (player->m_pStrings) {
+            for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
+                player->m_pStrings->String(i)->Init(static_cast<const AnimSkeleton*>(skeleton));
         }
         if (const pongPartList* hair = static_cast<const pongPartList*>(player->m_pHair)) {
             for (int32_t i = 0; i < hair->m_partCount; ++i)
@@ -245,15 +229,15 @@ void pongPlayer_StartCloth(pongPlayer* player) {
 void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section) {
     const float duration = player->m_playMode == 7 ? 0.0f : kAccessoryFadeTime;
     for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
-        TransitionBlend* const accessory = Accessory(player, i);
-        if (accessory->m_disabled)
+        fxBoneSpringAnim* const accessory = Accessory(player, i);
+        if (accessory->m_isConstant)
             continue;
         const uint8_t reached = accessory->m_reached;
         accessory->m_duration = duration;
         accessory->m_section  = section;
-        if (reached == 0 && section != 0 && accessory->m_value == 0.0f) {
-            for (int32_t j = 0; j < accessory->m_objectCount; ++j)
-                CallVirtual(ListEntry<void>(accessory->m_pObjects, j), 1);
+        if (reached == 0 && section != 0 && accessory->m_amount == 0.0f) {
+            for (int32_t j = 0; j < accessory->m_springCount; ++j)
+                CallVirtual(accessory->Spring(j), 1);
         }
     }
 }
@@ -322,13 +306,13 @@ void pongPlayer_Deactivate(pongPlayer* player) {
 void pongPlayer_AddToLevel(pongPlayer* player) {
     game_56B0(player->m_pOpponent);
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
-        game_3B78(Accessory(player, i));
+        Accessory(player, i)->AddToSimulator();
 
-    if (const void* object = player->m_unk181C) {
+    if (const fxBoobs* const boobs = player->m_pBoobs) {
         UpdateList* const updates = static_cast<UpdateList*>(g_phSimulatorPtr);
-        GuestPtr<uint32_t>(updates->m_pObjects)[updates->m_count] = FieldAt<uint32_t>(object, 0x30);
+        GuestPtr<uint32_t>(updates->m_pObjects)[updates->m_count] = boobs->m_pSpring;
         ++updates->m_count;
-        phSimulator_AddInstance(updates, ReadGuestPtr<void>(object, 0x38));
+        phSimulator_AddInstance(updates, GuestPtr<void>(boobs->m_pCollider));
     }
 }
 
@@ -340,10 +324,10 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
     FieldAt<uint32_t>(ReadGuestPtr<void>(creature, 0xAC), 0x08) = 0;
 
     for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
-        const TransitionBlend* const accessory = Accessory(player, i);
-        for (int32_t j = 0; j < accessory->m_objectCount; ++j) {
+        const fxBoneSpringAnim* const accessory = Accessory(player, i);
+        for (int32_t j = 0; j < accessory->m_springCount; ++j) {
             UpdateList* const updates = static_cast<UpdateList*>(g_phSimulatorPtr);
-            const uint32_t object = GuestPtr<uint32_t>(accessory->m_pObjects)[j];
+            const uint32_t object = GuestPtr<uint32_t>(accessory->m_pSprings)[j];
             uint32_t* const objects = GuestPtr<uint32_t>(updates->m_pObjects);
             for (int32_t k = 0; k < updates->m_count; ++k) {
                 if (objects[k] == object) {
@@ -352,14 +336,14 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
                     break;
                 }
             }
-            const void* instance = ReadGuestPtr<void>(ListEntry<void>(accessory->m_pObjects, j), 0x54);
-            phSimulator_RemoveInstance(updates, LevelIndex(ReadGuestPtr<void>(instance, 0x10)));
+            const void* const collider = GuestPtr<void>(accessory->Spring(j)->m_pCollider);
+            phSimulator_RemoveInstance(updates, LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
         }
     }
-    if (const void* object = player->m_unk181C) {
-        phSimulator_RemoveUpdateObject(g_phSimulatorPtr, ReadGuestPtr<void>(object, 0x30));
-        const void* instance = ReadGuestPtr<void>(object, 0x38);
-        phSimulator_RemoveInstance(g_phSimulatorPtr, LevelIndex(ReadGuestPtr<void>(instance, 0x10)));
+    if (const fxBoobs* const boobs = player->m_pBoobs) {
+        phSimulator_RemoveUpdateObject(g_phSimulatorPtr, GuestPtr<void>(boobs->m_pSpring));
+        const void* const collider = GuestPtr<void>(boobs->m_pCollider);
+        phSimulator_RemoveInstance(g_phSimulatorPtr, LevelIndex(ReadGuestPtr<void>(collider, 0x10)));
     }
 }
 
@@ -415,27 +399,18 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
 
     player->m_unk19C4 = 0;
     player->m_unk19C5 = 0;
-    if (const pongPartList* strings = static_cast<const pongPartList*>(player->m_pClothes)) {
-        for (int32_t i = 0; i < strings->m_partCount; ++i) {
-            StringPart* const string = ListEntry<StringPart>(strings->m_pParts, i);
-            string->m_unk08 = 1;
-            for (int32_t j = 0; j < string->m_pointCount; ++j) {
-                StringPoint* const point = ListEntry<StringPoint>(string->m_pPoints, j);
-                point->m_unk10 = {};
-                point->m_unk20 = {};
-                point->m_unk30 = 1;
-                point->m_unk34 = 0.0f;
-            }
-        }
+    if (player->m_pStrings) {
+        for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
+            player->m_pStrings->String(i)->Reset();
     }
     if (const pongPartList* hair = static_cast<const pongPartList*>(player->m_pHair)) {
         for (int32_t i = 0; i < hair->m_partCount; ++i)
             game_F188(ListEntry<void>(hair->m_pParts, i));
     }
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
-        pongPlayer_4510_wrh(Accessory(player, i));
-    if (player->m_unk181C)
-        game_2AE8(player->m_unk181C);
+        Accessory(player, i)->Reset();
+    if (player->m_pBoobs)
+        player->m_pBoobs->Reset();
     for (void* object : player->m_pCreatureSlots) {
         if (object)
             CallVirtual(object, 2);

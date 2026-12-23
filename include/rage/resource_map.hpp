@@ -29,6 +29,13 @@ public:
         }
     }
 
+    /** The same for a pointer that is kept as a 32-bit address. */
+    void FixAddress(uint32_t& address) const {
+        if (address != 0) {
+            address += static_cast<uint32_t>(m_offsets[(address - m_fileBase) / m_segmentSize]);
+        }
+    }
+
 private:
     void* m_pResource;              // +0x00
     uint32_t m_fileBase;            // +0x04  address the file was saved for

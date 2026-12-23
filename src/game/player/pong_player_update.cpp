@@ -13,6 +13,8 @@
 
 #include "game/data/gd_cr_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "graphics/fx_body_springs.hpp"
+#include "graphics/fx_strings.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/grc_setup_types.h"
@@ -47,10 +49,7 @@ extern void game_5E68(void* creature);                             // @ 0x820C5E
 extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
 extern void* pongPlayer_25C8_g(pongPlayer* player);                // @ 0x821925C8
 extern bool game_4CB0(pongPlayer* player, float* outTime);         // @ 0x82194CB0  match time of the hit
-extern void game_3338(void* stringList, float timeStep);           // @ 0x82383338
 extern void phBoundCapsule_F260_g(void* hair);                     // @ 0x820FF260
-extern void LocomotionStateAnim_3C58_g(void* accessory);           // @ 0x82383C58
-extern void game_27D8(void* object);                               // @ 0x823827D8
 extern void LocomotionStateAnim_BBA8_g(void* dof, float unused, void* skeleton);  // @ 0x8224BBA8
 extern void* pg_C2A0_g(void* levelDataManager, int32_t level);     // @ 0x821DC2A0
 extern void game_BC38(void* levelData, bool isFarSide);            // @ 0x821DBC38
@@ -349,8 +348,8 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         data->m_attachments[which]->GetPropMatrix(matrix, static_cast<const AnimSkeleton*>(blender->m_pParent));
     }
 
-    if (player->m_pClothes)
-        game_3338(player->m_pClothes, g_cm_frameTime);
+    if (player->m_pStrings)
+        player->m_pStrings->Update(g_cm_frameTime);
     const pongPartList* const hair = static_cast<const pongPartList*>(player->m_pHair);
     const bool hasHair = hair && g_optionNoPonytail[1] == nullptr;
     const bool hasAccessories = player->m_accessoryCount != 0;
@@ -359,9 +358,9 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
             phBoundCapsule_F260_g(GuestPtr<void>(GuestPtr<uint32_t>(hair->m_pParts)[i]));
     }
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
-        LocomotionStateAnim_3C58_g(GuestPtr<void>(static_cast<const uint32_t*>(player->m_pAccessories)[i]));
-    if (player->m_unk181C)
-        game_27D8(player->m_unk181C);
+        GuestPtr<fxBoneSpringAnim>(player->m_pAccessories[i])->Update();
+    if (player->m_pBoobs)
+        player->m_pBoobs->Update();
 
     if (hasAccessories && !hasHair) {
         // Reads the pose back from the skeleton.

@@ -62,6 +62,8 @@ struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
+struct fxBoobs;         // graphics/fx_body_springs.hpp
+struct fxStringGroup;   // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
 struct pongRecoveryState;
 struct pongAnimState;
@@ -356,13 +358,13 @@ struct pongPlayer {
     pongPlayerShaderParams* m_pShaderParams;  // +0x17F4
     uint8_t             m_unk17F8;           // +0x17F8  set while the spin stick is in its dead zone
     uint8_t             _pad17F9[3];         // +0x17F9
-    void*               m_pClothes;          // +0x17FC  pongPartList
+    fxStringGroup*      m_pStrings;          // +0x17FC
     void*               m_pHair;             // +0x1800  pongPartList
     void*               m_pCreatureSlots[4]; // +0x1804
-    void*               m_pAccessories;      // +0x1814  array of TransitionBlend pointers
+    uint32_t*           m_pAccessories;      // +0x1814  array of fxBoneSpringAnim pointers
     uint16_t            m_accessoryCount;    // +0x1818
     uint8_t             _pad181A[2];         // +0x181A
-    void*               m_unk181C;           // +0x181C  physics instance at +0x38, its phUpdateObject at +0x30
+    fxBoobs*            m_pBoobs;            // +0x181C
     int32_t             m_limbBones[8];      // +0x1820  bone indices of elbow_r, wrist_r, elbow_l, wrist_l, knee_r, ankle_r, knee_l, ankle_l
     void*               m_unk1840;           // +0x1840  +4 of this object is registered for debug drawing
     float               m_unk1844;           // +0x1844

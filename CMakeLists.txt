@@ -605,7 +605,9 @@ set(SOURCES
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
     src/graphics/fx_ball_trail_shader.cpp
+    src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
+    src/graphics/fx_strings.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_immediate.cpp
