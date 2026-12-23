@@ -17,6 +17,8 @@
 #include "rage/safe_list.hpp"
 #include "rage/safe_map.hpp"
 
+extern "C" uint32_t GetTickCount(void);   // @ 0x82566F98
+
 namespace rage {
 
 /** A random number for sessions and requests. @ 0x82416650 */
@@ -112,6 +114,15 @@ public:
     void Update();
     /** Sends the queues of all connections. @ 0x824143D8 */
     void SendAll();
+
+    /** For every frame: receives and sends everything. Inlined in the original. */
+    void UpdateAndSend() {
+        Update();
+        SendAll();
+        if (m_pListener != nullptr) {
+            m_pListener->OnUpdate(GetTickCount());
+        }
+    }
 
     void AddHandler(MessageHandler* handler);        // @ 0x82413840
     void RemoveHandler(MessageHandler* handler) {    // inlined in the original

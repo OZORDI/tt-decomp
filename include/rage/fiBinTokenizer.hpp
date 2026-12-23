@@ -17,6 +17,7 @@ namespace rage {
  */
 class fiBinTokenizer : public fiAsciiTokenizer {
 public:
+    bool  IsBinary() const override { return true; }                    // [0]  @ 0x8210CBD0
     int   GetByte() override;                                           // [2]  @ 0x822E6D18
     int   GetShort() override;                                          // [3]  @ 0x822E6D58, not signed
     int   GetInt() override;                                            // [4]  @ 0x822E6D98
@@ -26,7 +27,7 @@ public:
     void  GetVector4NoStage(float out[4]) override;                     // [8]  @ 0x822E6E48
     void  GetVector3NoStage(float out[3]) override;                     // [9]  @ 0x822E6E38
     void  GetVector2(float out[2]) override;                            // [10] @ 0x822E6E28
-    void  SkipToken() override {}                                       // [11] empty
+    void  SkipToken(const char* /*name*/) override {}                   // [11] empty
     int   MatchIntField(const char* name) override;                     // [12] @ 0x822E5E78
     float MatchFloatField(const char* name) override;                   // [13] @ 0x8212B088
     void  MatchVector4Field(const char* name, float out[4]) override;   // [14] @ 0x822E6EB8

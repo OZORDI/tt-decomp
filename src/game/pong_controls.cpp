@@ -6,7 +6,7 @@
 #include "pong_controls.hpp"
 
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C  not changed by slow motion
-extern void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
+extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -134,12 +134,12 @@ void ControllerSequences::SetSequences(ControllerSequenceSet* set) {
         if (m_pOwner == nullptr) {
             continue;
         }
-        if (sequence->m_minFrames < ControllerRecord::kButtonCount &&
-            sequence->m_maxFrames < ControllerRecord::kButtonCount) {
+        if (sequence->m_firstButton < ControllerRecord::kButtonCount &&
+            sequence->m_lastButton < ControllerRecord::kButtonCount) {
             entry.m_flags |= Entry::USABLE;
         } else {
             nop_8240E6D0("desired range for sequence %s is invalid - min: %d max: %d, got: %d", sequence->m_pName,
-                         sequence->m_minFrames, sequence->m_maxFrames, ControllerRecord::kButtonCount);
+                         sequence->m_firstButton, sequence->m_lastButton, ControllerRecord::kButtonCount);
         }
     }
 }
@@ -174,14 +174,14 @@ void ControllerSequences::Entry::Update(float seconds, const ControllerRecord& c
 
     const gdInputSeqStep& step = sequence->m_pSteps[m_step];
     m_time += seconds;
-    if (m_time > step.m_timeouts[1]) {
+    if (m_time > step.m_maxSeconds) {
         Restart();
         return;
     }
 
     bool isRightPressed = false;
     bool isOtherPressed = false;
-    for (int button = sequence->m_minFrames; button <= sequence->m_maxFrames; ++button) {
+    for (int button = sequence->m_firstButton; button <= sequence->m_lastButton; ++button) {
         if (button == step.m_button) {
             isRightPressed = CheckButtonPressed(&controller.m_pButtons[controller.RemapButton(button)]);
         } else if (!isOtherPressed) {
@@ -189,7 +189,7 @@ void ControllerSequences::Entry::Update(float seconds, const ControllerRecord& c
         }
     }
 
-    if (!(m_time >= step.m_timeouts[0])) {
+    if (!(m_time >= step.m_minSeconds)) {
         if (isRightPressed || isOtherPressed) {
             Restart();
         }

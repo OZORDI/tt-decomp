@@ -22,8 +22,8 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_tuning.hpp"
-#include "game/network/voice_manager.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_notify.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
@@ -358,17 +358,17 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
 
 /** Expanded inline in the original. */
 void pongLiveManager::AddSpectator(Gamer* gamer) {
-    for (int i = 0; i < m_spectatorCount; ++i) {
-        if (gamer->GetId() == m_spectators[i].m_gamer) {
+    for (int i = 0; i < m_spectatorCache.m_count; ++i) {
+        if (gamer->GetId() == m_spectatorCache.m_players[i].m_gamer) {
             return;
         }
     }
     const int number = GetSessionNumber(gamer, kSpectatorSession);
-    if (m_spectatorCount >= kMaxSpectators) {
+    if (m_spectatorCache.m_count >= kMaxSpectators) {
         nop_8240E6D0("Gamer cache is full! Could not add '%s'.", gamer->GetName());
         return;
     }
-    m_spectators[m_spectatorCount++].Set(gamer->GetId(), gamer->GetName(), number, -1, -1);
+    m_spectatorCache.m_players[m_spectatorCache.m_count++].Set(gamer->GetId(), gamer->GetName(), number, -1, -1);
 }
 
 /** Expanded inline in the original. */
@@ -391,9 +391,9 @@ void pongLiveManager::OnGamerRemoved(rage::snSession* session, const rage::snNot
             break;
         }
     }
-    VoiceManager* const voices = g_pVoiceManager;
-    if (voices->IsTalker(gamer)) {
-        voices->RemoveTalker(gamer->GetId());
+    rage::rlVoice* const voice = g_pVoice;
+    if (voice->IsTalker(gamer)) {
+        voice->RemoveTalker(gamer->GetId());
     }
     if (gamer->GetId() == GetGamer(g_pInputDataMgr->m_activeIndex)->GetId()) {
         m_sessions[index].m_ownPlayer = -1;
@@ -586,7 +586,7 @@ void pongLiveManager::OnGamerEvent(rage::rlGamer* gamer, rage::rlGamer::NotifyCo
     case rage::rlGamer::kSignedOffline:
         PostEvent(msgUI::kUserSignedOffline, kEvent80, controller);
         if (gamer == GetLocalGamer()) {
-            g_pVoiceManager->RemoveAllTalkers();
+            g_pVoice->RemoveAllTalkers();
             SetGamerUnk41(GetLocalGamer(), 0);
             if (IsGameRunning()) {
                 PongNet::Get()->m_pGameModes->Stop();
@@ -627,14 +627,14 @@ void pongLiveManager::UpdateTalkers() {
                 continue;
             }
             if (!CanHear(*user, *gamer)) {
-                VoiceManager* const voices = g_pVoiceManager;
-                if (voices->IsTalker(gamer)) {
-                    voices->RemoveTalker(gamer->GetId());
+                rage::rlVoice* const voice = g_pVoice;
+                if (voice->IsTalker(gamer)) {
+                    voice->RemoveTalker(gamer->GetId());
                 }
-            } else if (!g_pVoiceManager->IsTalker(gamer)) {
+            } else if (!g_pVoice->IsTalker(gamer)) {
                 rage::netAddress address;
                 if (g_pLiveManager->m_sessionManager.GetConnections().Resolve(gamer->GetAddress(), *session, address)) {
-                    g_pVoiceManager->AddTalker(gamer, address.m_ip);
+                    g_pVoice->AddTalker(gamer, address.m_ip);
                 }
             }
         }

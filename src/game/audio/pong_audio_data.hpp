@@ -9,7 +9,9 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../data/gd_level_data.hpp"
 #include "../match/match_score.hpp"
+#include "../player/plyr_intensity_mgr.hpp"
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 
@@ -180,7 +182,6 @@ struct pongAudioNetView {
 extern void* g_pPongNet;           // @ 0x8271A328
 extern void* g_pGameData;          // @ 0x825EAB28
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
-extern void* g_pLevelDataManager;  // @ 0x8271A310
 extern void* g_pCharDataMgr;       // @ 0x8271A2E4
 extern void* g_pOptionsData;       // @ 0x8271A364
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
@@ -203,6 +204,10 @@ inline const pongAudioMatchView* GetAudioMatch() {
 
 inline const MatchScore* GetAudioScore() {
     return static_cast<const MatchScore*>(g_pMatchData);
+}
+
+inline const plyrIntensityMgr* GetIntensityMgr() {
+    return static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
 }
 
 /** The level of the current match. */

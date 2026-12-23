@@ -28,6 +28,9 @@ struct alignas(16) netBallHitData : netBallHitState {
 
     // Leaves m_vec10, m_unk20, m_vec40 and m_unk78 uninitialised.
     netBallHitData();                                // @ 0x821D5128
+    netBallHitData(const netBallHitData&) = default;
+    /** Copies the fields without the padding, and three components of m_vec00. */
+    netBallHitData& operator=(const netBallHitData& other);     // @ 0x821E6470
 
     uint16_t RallyCount() const { return m_unkB0; }
     int16_t  ServesThisGame() const { return m_unkB2; }
@@ -199,6 +202,7 @@ struct netPlayerCache {
     netCachedPlayer m_players[kMaxPlayers];   // +0x000
     int32_t         m_playerCount = 0;        // +0x1C0
 
+    netPlayerCache() = default;                     // @ 0x823B35E0
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540

@@ -10,11 +10,13 @@
 #include <cstddef>
 #include <cstdio>
 
+#include "anim/pcr_swing.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/network/pong_network_props.hpp"
+#include "game/misc/asset_versions.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "graphics/grc_texture.hpp"
 #include "pong_player_internal.hpp"
@@ -55,8 +57,6 @@ extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x8256
 namespace rage { void ReleaseSingleton(void* object); } // @ 0x821A9420  rage::xmlNode destructor body
 extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
-extern uint32_t game_88C8(const char* characterName, int lod);                  // @ 0x822288C8, not decompiled
-extern void pcrPostPointBlender_4DA0_2hr();                                     // @ 0x820D4DA0, not decompiled
 extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);               // @ 0x8218E1E0
 /** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
 extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
@@ -89,7 +89,7 @@ struct CharacterData {
     uint8_t   m_unk00[0x2C];
     gdCrData* m_pBody;          // +0x2C
     uint8_t   m_unk30[0x30];
-    uint32_t  m_unk60[2];       // +0x60  by level of detail, see game_88C8
+    uint32_t  m_modelVersions[2];  // +0x60  by level of detail
 };
 
 /** Beginning of a loaded resource file. */
@@ -410,7 +410,7 @@ void plrPlayerMgr::Draw() {
 
 /** plrPlayerMgr::DrawDebug @ 0x82189AD0 | size: 0x4 (was plrPlayerMgr_vfn_30) */
 void plrPlayerMgr::DrawDebug() {
-    pcrPostPointBlender_4DA0_2hr();
+    pcrActivationCategory_DrawDebug();
 }
 
 void plrPlayerMgr::EndLoad(int slot) {
@@ -737,7 +737,7 @@ void plrPlayerMgr::StartLoad(int slot, int character, int variation, int lod) {
     stream.m_bReady  = 0;
 
     fiAssetManager_PushFolder(&g_assetManager, "$/characters");
-    const uint32_t size = game_88C8(names[0], lod);
+    const uint32_t version = assetVersions_GetCharacterVersion(names[0], lod);
     if (stream.m_character == character && stream.m_variation == variation) {
         nop_8240E6D0("already loaded character for player %d: %s", slot, fileName);
         PostLoaded(slot, stream.m_character);
@@ -755,7 +755,7 @@ void plrPlayerMgr::StartLoad(int slot, int character, int variation, int lod) {
     pgFileLoad_Start(path, stream.m_pLoad, stream.m_pBuffer);
     stream.m_bLoading = 1;
     nop_8240E6D0("started streaming player[%d] char[%d] var[%d] lod[%d]", slot, character, variation, lod);
-    data->m_unk60[lod] = size;
+    data->m_modelVersions[lod] = version;
     --g_assetManager.m_folderDepth;
 }
 

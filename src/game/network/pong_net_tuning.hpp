@@ -10,6 +10,7 @@
 
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/network/net_channel.hpp"
+#include "rage/parFileIO.hpp"
 
 /** Settings of a connection. */
 class snConnectionPolicies {
@@ -21,11 +22,15 @@ public:
     Values m_values;                         // +0x04
 };
 
+namespace rage {
+class datParser;
+}
+
 /** Connection settings of one part of the game — vtable @ 0x820710FC */
 class netPoliciesDerived : public snConnectionPolicies {
 public:
     explicit netPoliciesDerived(const char* name);   // @ 0x823D0A50
-    void RegisterFields(void* parser);               // @ 0x823D0AE8
+    void RegisterFields(rage::datParser& parser);     // @ 0x823D0AE8
     /** Sets the callback and calls it. Inlined in the original. */
     void SetOnChanged(const netCallback& callback);
 
@@ -35,28 +40,8 @@ public:
     netCallback m_onChanged;                 // +0x24
 };
 
-/**
- * Object whose values are read from <directory>/<name>, vtable @ 0x82037450. The
- * cameras and pongHairData derive from it as well. Its own name is not known.
- */
-class pongTuningFile {
-public:
-    virtual ~pongTuningFile();                       // [0] @ 0x82177630
-    virtual void Save();                             // [1] @ 0x82177688
-    virtual bool Load();                             // [2] @ 0x82177760
-    virtual void RegisterFields(void* parser) = 0;   // [3]
-    virtual void PostLoad() {}                       // [4]
-    virtual void PreSave() {}                        // [5]
-    virtual const char* GetDirectory() const = 0;    // [6]
-    virtual const char* GetFileType() const = 0;     // [7]
-
-    void SetName(const char* name);                  // inlined in the original
-
-    char* m_name = nullptr;                          // +0x04  "default" is used without one
-};
-
 /** NetTuningData — vtable @ 0x82071108 */
-class NetTuningData : public pongTuningFile {
+class NetTuningData : public rage::parFileIO {
 public:
     NetTuningData();                                 // @ 0x823D0C98
     ~NetTuningData() override = default;             // [0] @ 0x823D0E30

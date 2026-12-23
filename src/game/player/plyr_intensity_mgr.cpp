@@ -36,7 +36,7 @@ extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, 
 
 namespace rage {
 struct cmVec4;
-float AngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned
+float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned
 }
 
 // ── Tuning, read from $/tune/intensity/intensity.tune ───────────────────
@@ -471,7 +471,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     across.x = 1.0f;
     across.y = 0.0f;
     across.z = 0.0f;
-    const float angle = rage::AngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
+    const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
                                            reinterpret_cast<const rage::cmVec4&>(CallVirtual<const vec3*>(ball, 2)[3]));
     if (angle * 57.2957764f <= Factors(this, player).m_extremeAngleDegrees) {
         PostEvent(EVENT_EXTREME_ANGLE, target);
