@@ -110,9 +110,9 @@ bool aiPlayer::Reset() {
     m_serveMeterTarget = 90.0f;
     m_serveChargeTarget = 0.6f;
 
-    const pongMatchSlots* slots = MatchSlots();
+    const gdGameData* slots = MatchSlots();
     const float halfTable = TableDims()->m_extentZ * 0.5f;
-    m_positionRange = __builtin_fmaf(TableDims()->m_extentZ, 0.5f, halfTable) + slots->m_unk088 + slots->m_unk084;
+    m_positionRange = __builtin_fmaf(TableDims()->m_extentZ, 0.5f, halfTable) + slots->m_areaDistance + slots->m_areaLength;
     for (vec3& position : m_catchPositions)
         position = {};
 
@@ -202,7 +202,7 @@ void aiPlayer::Update() {
 
     if (m_pPlayer->CheckOpponentSwingApex()) {
         const pongPlayer* player = m_pPlayer;
-        if (MatchSlots()->m_controlMode[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
+        if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
             if (m_mustRepeatWalk)
                 WalkTo(&m_walkTarget, m_walkUnk18, 0.25f);
         }
@@ -352,7 +352,7 @@ bool aiPlayer::MustSwingNow() {
     float depth = m_catchPosition.z;
     const pongLerpEntry* ball = BallPath_FindNearestDepth(path, depth);
     const float minimumHeight = TableDims()->m_surfaceY * 0.1f;
-    const float step = MatchSlots()->m_side[m_pPlayer->m_inputSlotIdx] ? -0.2f : 0.2f;
+    const float step = MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx] ? -0.2f : 0.2f;
     float reach = 0.75f;
 
     const gdaiDataMgr* data = AiData();

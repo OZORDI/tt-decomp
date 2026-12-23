@@ -559,7 +559,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     } else {
         CallVirtual(GuestPtr<void>(Ball()->m_pArchetype), 15, m_hit.m_gravity / g_gravity[1]);
         g_unk82606580 = 0;
-        if (FieldAt<int32_t>(g_pGameData, 0x38 + m_slot * 4) == 2)
+        if (g_pGameData->m_controlModes[m_slot] == 2)
             spin = m_hit.m_spinVelocity;
         else
             pongBallHitData::GetAngularVelocity(&m_hit.m_spinAxis, &spin, &m_hit, true);

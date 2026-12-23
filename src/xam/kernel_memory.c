@@ -74,6 +74,17 @@ void MmFreePhysicalMemory(uint32_t dwFlags, void* pAddress)
     }
 }
 
+NTSTATUS NtFreeVirtualMemory(void** ppAddress, uint32_t* pdwSize, uint32_t dwFreeType, int32_t bDebugMemory)
+{
+    const NTSTATUS kMemoryNotAllocated = (NTSTATUS)0xC00000A0;
+
+    (void)ppAddress;
+    (void)pdwSize;
+    (void)dwFreeType;
+    (void)bDebugMemory;
+    return kMemoryNotAllocated;
+}
+
 uint32_t MmQueryAllocationSize(void* pAddress)
 {
     uint32_t size = 0;

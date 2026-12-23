@@ -9,6 +9,7 @@
  */
 
 #include "ph_bound_layout.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "ph_physics.hpp"
 
 void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
@@ -174,7 +175,6 @@ bool Vector2_ApplyDeadZone(const float* in, float* out) {
 
 extern void* g_pGlobalClock;     // @ 0x8271A304
 extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
-extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 
 /** Byte +0xC0 of the object at +0x30 of the camera machine. Its meaning is not known. */
 static bool GetCameraFlagC0() {
@@ -210,14 +210,13 @@ int Value_GetSideWithMargin(const float* value) {
  * @ 0x820D9730 | size: 0xB0 (was phBoundCapsule_InitFromTemplate)
  *
  * Matrix at the position +0x180 of `object`, turned half way round y unless
- * the flag at +0x40 of its record is set. +0x190 is the record's byte offset
- * from the object at 0x825EAB28.
+ * the player whose index is at +0x190 stands on the side of positive z.
  */
 void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     // Identity @ 0x825CB800
     *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
-    const uint32_t recordOffset = At<uint32_t>(object, 0x190);
-    if (At<uint8_t>(g_pGameData, recordOffset + 0x40) == 0) {
+    const uint32_t playerIndex = At<uint32_t>(object, 0x190);
+    if (!g_pGameData->m_unk40[playerIndex]) {
         ph_BuildRotationMatrixY(matrix, kPi);
     }
     matrix->row[3] = At<phVec4>(object, 0x180);
@@ -279,7 +278,6 @@ void Packed_Write20(int32_t value, uint8_t* base, void*, uint32_t index) {
 
 extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);           // @ 0x820C01B8 (was rage_01B8)
 extern "C" void XMemFree(void* memory, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register), releases a tagged block
-extern void  msgMsgSink_DispatchNested(void* sink);
 
 static const uint32_t kRuntimeHeapTag = 0x648A0018;
 
@@ -303,11 +301,3 @@ int32_t Runtime_SetHook2(uint32_t hook) { s_runtimeHooks[2] = hook; return 0; }
 int32_t Runtime_SetHook3(uint32_t hook) { s_runtimeHooks[3] = hook; return 0; }
 int32_t Runtime_SetHook4(uint32_t hook) { s_runtimeHooks[4] = hook; return 0; }
 int32_t Runtime_SetHook5(uint32_t hook) { s_runtimeHooks[5] = hook; return 0; }
-
-/** @ 0x82459C78 | size: 0x14 (was phBoundCapsule_ForwardToSink) */
-void Object_ForwardToSink(void* object) {
-    const uint32_t sink = At<uint32_t>(object, 0x18);
-    if (sink != 0) {
-        msgMsgSink_DispatchNested(phGuestPtr(sink));
-    }
-}

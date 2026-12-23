@@ -230,7 +230,7 @@ void plyrIntensityMgr::Reset() {
  * or a cut scene.
  */
 void plyrIntensityMgr::Update() {
-    if (MatchSlots()->m_unk014 > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
+    if (MatchSlots()->m_trainingType > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
         return;
 
     if (FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 0 && !FieldAt<uint8_t>(g_pCutScenePlayer, 0x08) &&
@@ -268,8 +268,8 @@ void plyrIntensityMgr::Update() {
     }
 
     // Both players have reached the third step of their meters.
-    pongMatchSlots* const slots = MatchSlots();
-    if (slots->TrackedColumns(0)[2].m_value && slots->TrackedColumns(1)[2].m_value)
+    gdGameData* const slots = MatchSlots();
+    if (slots->m_unkAC[0][2].m_isSet && slots->m_unkAC[1][2].m_isSet)
         Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_audRealFrameTime);
     else
         Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_audRealFrameTime);     // @ 0x825C8A50
@@ -298,11 +298,11 @@ int32_t plyrIntensityMgr::GetGameLevel() const {
  * can be.
  */
 float plyrIntensityMgr::GetMatchProgress() const {
-    const pongMatchSlots* const slots = MatchSlots();
-    if (slots->m_unk00C)
-        return ClampToRange(slots->m_unk090 / slots->m_unk010, 0.0f, 1.0f);
+    const gdGameData* const slots = MatchSlots();
+    if (slots->m_bTimedPoints)
+        return ClampToRange(slots->m_logicTime / slots->m_timeLimit, 0.0f, 1.0f);
 
-    const int32_t mostHalfGames = slots->m_unk130 == 0 ? 2 : slots->m_unk130 == 1 ? 6 : 10;
+    const int32_t mostHalfGames = slots->m_gamesSetting == 0 ? 2 : slots->m_gamesSetting == 1 ? 6 : 10;
     int32_t halfGames = 0;
     if (m_gameNumber != 0)
         halfGames = m_gameNumber * 2 - (m_isGameOver == 0 ? 1 : 0);
@@ -313,7 +313,7 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 /** plyrIntensityMgr::HandleMessage [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
 void plyrIntensityMgr::HandleMessage(const pongMessage* message) {
-    if (MatchSlots()->m_unk014 > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
+    if (MatchSlots()->m_trainingType > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
         return;
     DetectEvents(message);
     ApplyEvent(message);
@@ -347,19 +347,19 @@ void plyrIntensityMgr::HandlePointStart() {
 /** The later the game in the match, the higher the intensity it starts with. */
 void plyrIntensityMgr::HandleGameStart() {
     const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
-    const pongMatchSlots* const slots = MatchSlots();
+    const gdGameData* const slots = MatchSlots();
     m_isGameOver = 0;
     m_gameNumber = score->m_games[1] + score->m_games[0] + 1;
     const uint32_t game = static_cast<uint32_t>(m_gameNumber);
 
-    if (slots->m_unk00C || slots->m_unk130 == 2) {
+    if (slots->m_bTimedPoints || slots->m_gamesSetting == 2) {
         if (game <= 2)
             m_matchIntensity += g_startMatchIntensity;
         else if (game <= 4)
             m_matchIntensity += g_midMatchIntensity;
         else
             m_matchIntensity += g_endMatchIntensity;
-    } else if (slots->m_unk130 == 1 && game <= 3) {
+    } else if (slots->m_gamesSetting == 1 && game <= 3) {
         if (game <= 1)
             m_matchIntensity += g_startMatchIntensity;
         else if (game == 2)
@@ -615,7 +615,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case MESSAGE_GAME_POINT_PLAYER_1: {
         PostEvent(EVENT_GAME_POINT, id == MESSAGE_GAME_POINT_PLAYER_0 ? 1 : 2);
         const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
-        const int32_t pointsToWin = MatchSlots()->m_unk138;
+        const int32_t pointsToWin = MatchSlots()->m_pointsToWin;
         if (score->m_points[0] >= pointsToWin && score->m_points[1] >= pointsToWin)
             m_isShowForced = 1;
         break;
@@ -696,7 +696,7 @@ void plyrIntensityMgr::RaiseBoth(float plyrIntensityFactors::*factor) {
 /** After a point: an exciting one raises the intensity of the game, a dull one lowers it. */
 void plyrIntensityMgr::UpdateGameIntensities() {
     const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
-    const pongMatchSlots* const slots = MatchSlots();
+    const gdGameData* const slots = MatchSlots();
     for (int32_t i = 0; i < 2; ++i) {
         const plyrIntensityFactors& factors = Factors(this, i);
         const float share = 1.0f / g_maxPointIntensity * GetTotalPointIntensity();
@@ -713,14 +713,14 @@ void plyrIntensityMgr::UpdateGameIntensities() {
 
         // Some totals count more; which ones depends on the length of the game.
         bool isSpecial;
-        if (slots->m_unk00C || slots->m_unk12C == 0)
+        if (slots->m_bTimedPoints || slots->m_pointsSetting == 0)
             isSpecial = points == 2 || points == 3 || points == 4;
-        else if (slots->m_unk12C == 1)
+        else if (slots->m_pointsSetting == 1)
             isSpecial = points == 3 || points == 5 || points == 6;
-        else if (slots->m_unk12C == 2)
+        else if (slots->m_pointsSetting == 2)
             isSpecial = points == 5 || points == 8 || points == 10;
         else
-            isSpecial = slots->m_unk12C == 3 && (points == 8 || points == 14 || points == 19);
+            isSpecial = slots->m_pointsSetting == 3 && (points == 8 || points == 14 || points == 19);
         if (isSpecial)
             m_gameIntensity[i] += 2.0f;
     }
@@ -814,7 +814,7 @@ void plyrIntensityMgr::UpdateEmotion(int32_t winner) {
     m_emotion[0] = WeighIntensities(this, 0, m_emotePointFactor, m_emoteGameFactor, m_emoteMatchFactor);
     m_emotion[1] = WeighIntensities(this, 1, m_emotePointFactor, m_emoteGameFactor, m_emoteMatchFactor);
     m_emotion[winner == 0 ? 1 : 0] *= -1.0f;
-    if (MatchSlots()->TrackedColumns(winner)[2].m_value)
+    if (MatchSlots()->m_unkAC[winner][2].m_isSet)
         m_emotion[winner] = 1.0f;
 }
 

@@ -10,7 +10,6 @@
 #include "gd_level_data.hpp"
 #include "xml_enum_types.hpp"
 
-extern gdGameData* g_pGameData;                         // @ 0x825EAB28
 extern pongTableDims* g_pGlobalClock;                   // @ 0x8271A304
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 

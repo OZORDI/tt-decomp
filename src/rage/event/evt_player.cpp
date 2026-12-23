@@ -141,6 +141,38 @@ void evtSetPointer_ResourceConstruct(uint32_t* pointer) {
     }
 }
 
+/**
+ * The original does not set m_count to 0 first, so it writes past the array if the set has events already.
+ * @ 0x82220838 (was pongNetMessageHolder_0838_w) | size: 0x13C
+ */
+void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
+    const uint16_t capacity = from->m_count;
+    uint32_t* events = nullptr;
+    if (capacity != 0) {
+        events = static_cast<uint32_t*>(rage_Alloc(capacity * sizeof(uint32_t)));
+        for (int i = 0; events != nullptr && i < capacity; i++) {
+            evtInstancePointer_ResourceConstruct(&events[i]);
+        }
+    }
+    set->m_pEvents = phGuestAddress(events);
+    set->m_capacity = capacity;
+
+    typedef evtInstanceLayout* (*Create)(evtFunctionLayout*);
+    for (int i = 0; i < from->m_count; i++) {
+        const uint32_t* const source = &phGuestPtr<const uint32_t>(from->m_pEvents)[i];
+        evtTypeLayout* const type = phGuestPtr<evtTypeLayout>(phGuestPtr<const evtInstanceLayout>(*source)->m_pType);
+        const Create create = reinterpret_cast<Create>(static_cast<uintptr_t>(type->m_create.m_pFunction));
+        evtInstanceLayout* const event = create(&type->m_create);
+        event->m_pType = phGuestAddress(type);
+        event->m_typeNameHash = ComputeHash(type->m_name);
+        phGuestVCall<2>(event, phGuestPtr<const evtInstanceLayout>(*source));
+        phGuestPtr<uint32_t>(set->m_pEvents)[set->m_count++] = phGuestAddress(event);
+    }
+    set->m_unk0C = from->m_unk0C;
+    set->m_unk10 = from->m_unk10;
+    set->m_unk14 = from->m_unk14;
+}
+
 /** @ 0x82220A80 | size: 0xC8 */
 void evtSet_Destructor(evtSetLayout* set) {
     set->m_pVtable = kVtableEventSet;

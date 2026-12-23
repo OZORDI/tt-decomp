@@ -12,6 +12,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/replay_data.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_helpers.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -19,10 +20,13 @@
 
 #include <cmath>
 #include <new>
+#include <utility>
 
 using namespace pongGuest;
 
 extern void* g_pPongNet;                                      // @ 0x8271A328
+extern float lbl_82606574;                                    // @ 0x82606574  time of the hit
+extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
 extern uint32_t g_phSimulatorPtr;                             // @ 0x825F5BD0  guest address
 extern void* pongPlayer_1510_g(void* self);                   // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
@@ -498,7 +502,7 @@ void gdBallPredictData::AddBounce(int32_t index) {
     const pongLerpEntry& sample = m_queue.m_ring.At(index);
     pongPredictedBounce& bounce = m_bounces[m_bounceCount++];
     bounce.m_time = sample.m_time;
-    bounce.m_isServerSide = FieldAt<uint8_t>(g_pGameData, 0x40) == (sample.m_position.z > 0.0f ? 1 : 0);
+    bounce.m_isServerSide = g_pGameData->m_unk40[0] == (sample.m_position.z > 0.0f ? 1 : 0);
 }
 
 /** gdBallPredictData::CollectBounces @ 0x821D90B8 | size: 0x108 (was ballPredict_90B8_fw) */
@@ -649,6 +653,55 @@ void BallFudge_Copy(int32_t from, int32_t to) {
         BallFudge_MoveTimes(&contact, index, false, to);
         target->AppendRest();
     }
+}
+
+/** netPlayerHitRecord::MergeHit @ 0x82282A50 | size: 0x200 (was gdBallPredictData_2A50_g) */
+bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bool isBlended) {
+    auto* const state = static_cast<pongLerpCorrection*>(g_pBallPredictManager);
+    // The hit that the corrected path was made from.
+    const auto& known = *reinterpret_cast<const netBallHitData*>(Path(1)->m_hit + 0x10);
+    if (known.UpdateCount() == hit.UpdateCount() || netBallHitData_IsEqual(&hit, &known)) {
+        return false;
+    }
+
+    const bool wasLocked = m_isLockingEnabled && m_isLocked;
+    if (m_isLockingEnabled) {
+        m_isLocked = false;
+    } else {
+        nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+    }
+    m_hit = hit;
+    if (wasLocked) {
+        if (m_isLockingEnabled) {
+            m_isLocked = true;
+        } else {
+            nop_8240E6D0("Cannot Lock when Lock is not enabled");
+        }
+    }
+
+    const float hitTime = lbl_82606574;
+    GuestPtr<gdReplayMgr>(g_pReplayMgr)->PurgeReplaySampleBallAfterTime(hitTime);
+
+    // The path that was shown so far is what the new one is faded in from.
+    std::swap(state->m_pTarget, state->m_pCorrected);
+    auto& ring = Path(0)->m_queue.m_ring;
+    if (ring.m_count > 1) {
+        state->m_duration  = mergeTime;
+        state->m_rate      = 1.0f / mergeTime;
+        state->m_startTime = ring.At(1).m_time;
+    } else {
+        state->m_duration  = 0.0f;
+        state->m_rate      = 0.0f;
+        state->m_startTime = 0.0f;
+    }
+
+    const bool isLaunched = reinterpret_cast<pongShot*>(this)->Launch(hitTime, true, false, false);
+    BallFudge_Copy(0, 1);
+    BallPath_Advance(1, true);
+    if (isBlended) {
+        pongLerpQueue_BlendToTarget(g_pBallPredictManager);
+    }
+    return isLaunched;
 }
 
 /**

@@ -58,4 +58,3 @@ extern "C" void grmShaderGroup_ArrayDtor68(void* self)
         rage_free(countPtr);
     }
 }
-

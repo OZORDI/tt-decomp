@@ -61,7 +61,7 @@ pongBallInstance* GetBall() {
 }
 
 uint8_t GetCourtSide(int32_t playerId) {
-    return reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerId];
+    return g_pGameData->m_unk40[playerId];
 }
 
 /** The events know a player by the side of the table; 1 is positive Z. */

@@ -4,28 +4,34 @@
  */
 #include "game/network/pong_net_game_access.hpp"
 
+#include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/match_clock.hpp"
+#include "game/network/pong_net.hpp"
+#include "game/network/pong_remote_player.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/pong_controls.hpp"
+#include "game/pong_lerp_queue.hpp"
+#include "rage/game_loop_types.h"
+#include "rage/misc/rage_cm_types.hpp"
 #include "rage/network/sn_session.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
-#include <initializer_list>
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
-extern void* g_pMatchData;                    // @ 0x825EAB2C — match
-extern void* g_pShell;                        // @ 0x825EAB30 — game loop
-extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
-extern void* g_pBallPredictManager;           // @ 0x8271A2F8 — pongLerpCorrection
+extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchScore
+extern gameLoop* g_pShell;                    // @ 0x825EAB30
+extern void* g_pBallPredictManager;           // @ 0x8271A2F8  pongLerpCorrection
+extern void* g_pongMatchTiming;               // @ 0x8271A2E8  pongMatchClock
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
-extern void*   g_pGameLogic;                  // @ 0x8260639C
 }
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
@@ -56,20 +62,29 @@ void PostEvent(int eventId, int targets, float argument) {
 // ── network game ────────────────────────────────────────────────────────────
 
 NetTimedMessageSortedQueue* GetClock(ClockIndex index) {
-    return static_cast<NetTimedMessageSortedQueue*>(
-        Pointer(g_pPongNet, 0x0C + index * static_cast<int>(sizeof(uint32_t))));
+    return PongNet::Get()->m_pClocks[index];
 }
 
 NetTimer* GetMainClock() {
-    return static_cast<NetTimer*>(Pointer(g_pPongNet, 0x14));
+    return PongNet::Get()->m_pMainClock;
 }
 
 NetTuningData* GetNetworkTuning() {
-    return static_cast<NetTuningData*>(Pointer(g_pPongNet, 0x04));
+    return PongNet::Get()->m_pTuning;
 }
 
-void* GetBallPrediction() {
-    return Pointer(g_pBallPredictManager, 0x14);
+gdBallPredictData* GetBallPrediction() {
+    return static_cast<gdBallPredictData*>(
+        FromGuest(static_cast<const pongLerpCorrection*>(g_pBallPredictManager)->m_pCorrected));
+}
+
+netBallHitData& GetPredictedHit() {
+    constexpr int kDataOfHit = 0x10;
+    return *reinterpret_cast<netBallHitData*>(GetBallPrediction()->m_hit + kDataOfHit);
+}
+
+float GetGameTime() {
+    return static_cast<const pongMatchClock*>(g_pongMatchTiming)->m_time;
 }
 
 float GetFrameTime() {
@@ -136,26 +151,35 @@ bool HasPendingHit(int playerIndex) {
 }
 
 NetBallHitManager* GetBallHitManager() {
-    return static_cast<NetBallHitManager*>(Pointer(g_pPongNet, 0x18));
+    return PongNet::Get()->m_pBallHits;
 }
 
 int GetNetworkMode() {
     return g_gameLogicType;
 }
 
-void* GetNetworkCoordinator() {
-    return g_pGameLogic;
+gmLogic* GetGameLogic() {
+    return static_cast<gmLogic*>(g_pGameLogic);
+}
+
+int GetMatchLogicState() {
+    return g_gameLogicType == GAME_LOGIC_MATCH && g_pGameLogic != nullptr ? GetGameLogic()->m_currentState : -1;
 }
 
 /** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
 bool IsLoopInState8(bool includePrevious) {
-    if (Field<int32_t>(g_pShell, 0x0C) == 8) {
+    if (g_pShell->m_currentState == 8) {
         return true;
     }
-    return includePrevious && Field<int32_t>(g_pShell, 0x10) == 8;
+    return includePrevious && g_pShell->m_requestedState == 8;
 }
 
 // ── players ─────────────────────────────────────────────────────────────────
+
+/** The manager sees the players through a class of its own. */
+static pongPlayer* PlayerOfSlot(int slot) {
+    return reinterpret_cast<pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
+}
 
 /**
  * FindPlayer @ 0x823B58E8 | size: 0x88, with 0x8218A3E8 inlined for index 0
@@ -167,10 +191,10 @@ pongPlayer* FindPlayer(int networkIndex) {
     if (networkIndex != 0 && networkIndex != 1) {
         return nullptr;
     }
-    for (int offset : {0x74, 0x78}) {
-        void* player = Pointer(g_pPlayerMgr, offset);
-        if (Field<int32_t>(player, 0x1D8) == networkIndex) {
-            return static_cast<pongPlayer*>(player);
+    for (int index = 0; index < 2; ++index) {
+        pongPlayer* player = PlayerOfSlot(index);
+        if (player->m_unk1D8 == networkIndex) {
+            return player;
         }
     }
     nop_8240E6D0("No home player set");
@@ -178,34 +202,39 @@ pongPlayer* FindPlayer(int networkIndex) {
 }
 
 pongPlayer* GetPlayer(int playerIndex) {
-    constexpr int kPlayers = 0x74, kSlotOfPlayer = 0x84;
-    const auto slot = Field<int32_t>(g_pPlayerMgr, kSlotOfPlayer + playerIndex * 4);
-    return static_cast<pongPlayer*>(Pointer(g_pPlayerMgr, kPlayers + slot * 4));
+    return PlayerOfSlot(GetPlayerManager()->m_slotPlayers[playerIndex]);
 }
 
-netPlayerHitRecord& PlayerHitRecord(void* player) {
+netPlayerHitRecord& PlayerHitRecord(const pongPlayer* player) {
     return g_ballHitData[PlayerIndex(player)];
 }
 
-const float* PlayerPosition(void* player) {
-    const int entryOffset = (PlayerIndex(player) + 17) * 4;
-    return &Field<float>(Pointer(g_pGameData, entryOffset), 0x30);
+pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
+    return static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
 }
 
-void LockServe(void* player, int reason) {
-    Field<float>(player, 0x17E8) = FLT_MAX;
-    Field<int32_t>(player, 0x17EC) = reason;
+pongCreature* GetCreature(pongPlayer* player) {
+    return reinterpret_cast<pongCreature*>(player->m_pOpponent);
 }
 
-void UnlockServe(void* player) {
-    Field<float>(player, 0x17E8) = 0.0f;
-    Field<int32_t>(player, 0x17EC) = 0;
+const float* PlayerPosition(const pongPlayer* player) {
+    return &g_pGameData->m_pPlayerMatrices[PlayerIndex(player)]->m_aRows[3].x;
+}
+
+void LockServe(pongPlayer* player, int reason) {
+    player->m_unk17E8 = FLT_MAX;
+    player->m_unk17EC = static_cast<uint32_t>(reason);
+}
+
+void UnlockServe(pongPlayer* player) {
+    player->m_unk17E8 = 0.0f;
+    player->m_unk17EC = 0;
 }
 
 // ── match ───────────────────────────────────────────────────────────────────
 
-void* GetMatch() {
-    return g_pMatchData;
+MatchScore* GetMatch() {
+    return static_cast<MatchScore*>(g_pMatchData);
 }
 
 gdGameData* GetMatchSettings() {

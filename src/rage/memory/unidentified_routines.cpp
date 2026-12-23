@@ -7,7 +7,6 @@
 
 #include "memory_internal.hpp"
 
-#include "game/network/net_io_bit_buffer.hpp"
 
 extern int32_t atSingleton_BEF0_wrh(void* self, int32_t value);     // @ 0x824BBEF0
 extern void atSingleton_BA68_w(const void* target, int32_t value);  // @ 0x824BBA68
@@ -18,10 +17,6 @@ extern void datBase_SetState(void* self, int state);                 // @ 0x8244
 
 extern uint8_t* g_pDialogManager;  // @ 0x8271A33C
 extern uint8_t g_unk8262F378[];    // @ 0x8262F378 — 128-byte records
-extern uint8_t* g_pInputDataMgr;   // @ 0x8271A31C
-extern uint8_t* g_pNetworkBase;    // @ 0x8271A7B0
-extern uint8_t* g_pPlayerMgr;      // @ 0x82606430
-extern uint8_t* g_pMatchData;      // @ 0x825EAB2C
 
 namespace {
 
@@ -153,90 +148,6 @@ void atSingleton_2208_w(uint8_t* self) {
     if (table() != nullptr) {
         rage_FreePhysicalBlock(table());
         Field<uint32_t>(self, 0x224) = 0;
-    }
-}
-
-namespace {
-
-/** Record filled in by atSingleton_01B0_h; "home" is the player it reports first. */
-struct MatchResult {
-    uint32_t m_unk00;           // +0x00
-    int32_t m_total;            // +0x04 — sum of the two counts below
-    uint32_t m_homeHistory[8];  // +0x08
-    uint32_t m_awayHistory[8];  // +0x28
-    int32_t m_homeCount;        // +0x48
-    int32_t m_awayCount;        // +0x4C
-    uint16_t m_homeUnk50;       // +0x50
-    uint16_t m_awayUnk52;       // +0x52
-    uint32_t m_outcome;         // +0x54 — 0 none, 1 home side, 2 away side, 3 neither
-};
-static_assert(sizeof(MatchResult) == 0x58, "MatchResult size mismatch");
-
-/** Part of the object at g_pMatchData read here: two players' counts. */
-struct MatchCounts {
-    uint8_t m_pad00[0x1C];
-    int32_t m_count[2];        // +0x1C
-    uint32_t m_history[2][8];  // +0x24
-    uint8_t m_pad64[4];        // +0x64
-    int32_t m_unk68;           // +0x68 — 0 or 1 names a player
-};
-static_assert(sizeof(MatchCounts) == 0x6C, "MatchCounts size mismatch");
-
-}  // namespace
-
-/**
- * atSingleton_01B0_h @ 0x823A01B0 | size: 0x238
- *
- * Fills in a match result with the home player's figures first. With
- * `includeOutcome` it also says which side the word at +0x68 of the counts
- * names.
- */
-void atSingleton_01B0_h(uint8_t* out, uint32_t includeOutcome) {
-    auto* result = reinterpret_cast<MatchResult*>(out);
-
-    // The original computes the record address even for an index above 3,
-    // where it ends up at 0xA5C.
-    const uint32_t playerIndex = Field<uint32_t>(g_pInputDataMgr, 4);
-    uint8_t* player = playerIndex <= 3 ? g_pNetworkBase + playerIndex * 0xAE0 + 0x18DA0 : nullptr;
-    void* client = GuestPointer(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)) + 0xA5C);
-
-    int32_t value;
-    const uint32_t saved = Field<uint32_t>(client, 0x1C);
-    Field<uint32_t>(client, 0x1C) = 0x30;
-    static_cast<rage::netBitBuffer*>(client)->ReadS32(&value, 6);
-    Field<uint32_t>(client, 0x1C) = saved;
-    result->m_unk00 = static_cast<uint32_t>(value);
-
-    // The home player is the first of the two whose word at +0x1D8 is zero.
-    void* home = GuestPointer(Field<uint32_t>(g_pPlayerMgr, 0x74));
-    if (Field<int32_t>(home, 0x1D8) != 0) {
-        home = GuestPointer(Field<uint32_t>(g_pPlayerMgr, 0x78));
-        if (Field<int32_t>(home, 0x1D8) != 0) {
-            nop_8240E6D0("No home player set");
-            home = nullptr;  // read regardless
-        }
-    }
-    const int homeIndex = Field<uint32_t>(home, 0x1D4) == 0 ? 0 : 1;
-    const int awayIndex = 1 - homeIndex;
-
-    const auto* counts = reinterpret_cast<const MatchCounts*>(g_pMatchData);
-    result->m_total = counts->m_count[0] + counts->m_count[1];
-    memcpy(result->m_homeHistory, counts->m_history[homeIndex], sizeof(result->m_homeHistory));
-    memcpy(result->m_awayHistory, counts->m_history[awayIndex], sizeof(result->m_awayHistory));
-    result->m_homeCount = counts->m_count[homeIndex];
-    result->m_awayCount = counts->m_count[awayIndex];
-
-    constexpr uint32_t PLAYER_WORDS[2] = {0x1DBBC, 0x1F4B4};
-    result->m_homeUnk50 = static_cast<uint16_t>(Field<uint32_t>(g_pNetworkBase, PLAYER_WORDS[homeIndex]));
-    result->m_awayUnk52 = static_cast<uint16_t>(Field<uint32_t>(g_pNetworkBase, PLAYER_WORDS[awayIndex]));
-
-    result->m_outcome = 0;
-    if ((includeOutcome & 0xFF) != 0) {
-        if (counts->m_unk68 == 0 || counts->m_unk68 == 1) {
-            result->m_outcome = counts->m_unk68 == homeIndex ? 1 : 2;
-        } else {
-            result->m_outcome = 3;
-        }
     }
 }
 

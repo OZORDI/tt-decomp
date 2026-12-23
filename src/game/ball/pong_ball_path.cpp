@@ -368,7 +368,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     game_3860(g_pBallPredictManager, 1, "ballPredict::ProcessHit");
 
     const float paceShare  = ClampToRange(pace, -1.0f, 1.0f);
-    const float paceFactor = FieldAt<float>(g_pGameData, 0x104);
+    const float paceFactor = g_pGameData->m_gamePaceFactor;
     const float timeFactor = paceShare <= 0.0f ? (paceFactor - 1.0f) * std::fabs(paceShare) + 1.0f
                                                : (1.0f / paceFactor - 1.0f) * paceShare + 1.0f;
     State()->m_sampleTime = 1.0f / FieldAt<float>(g_pShell, 0x208) * timeFactor;
@@ -565,8 +565,7 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
         return;
     }
 
-    const bool isOtherSideNegative =
-        FieldAt<uint8_t>(g_pGameData, 0x40 + (g_currentInputSlot == 0 ? 1 : 0)) == 0;
+    const bool isOtherSideNegative = !g_pGameData->m_unk40[g_currentInputSlot == 0 ? 1 : 0];
     if (!path->MayStillReachSide(isOtherSideNegative)) {
         Outcome(path) |= gdBallPredictData::kOutcomeKnown;
         Outcome(path) |= gdBallPredictData::kOutcomeFault;
@@ -723,9 +722,8 @@ void BallPath_UpdateBall() {
         fallsBelowTable = std::fabs(from.y) >= tableHeight && std::fabs(to.y) < tableHeight;
         leavesTableEnd  = std::fabs(from.z) < tableEnd && std::fabs(to.z) >= tableEnd;
         hitsFloor       = from.y > BallRadius() && to.y <= BallRadius();
-        slot = (to.z > 0.0f ? 1 : 0) != FieldAt<uint8_t>(g_pGameData, 0x40) ? 1 : 0;
-        void* const player = ReadGuestPtr<void>(g_pGameData, 0x44 + slot * 4);
-        const float behindPlayer = std::fabs(FieldAt<float>(player, 0x38)) + 1.0f;
+        slot = (to.z > 0.0f ? 1 : 0) != g_pGameData->m_unk40[0] ? 1 : 0;
+        const float behindPlayer = std::fabs(g_pGameData->GetPlayerMatrix(slot)[14]) + 1.0f;
         passesPlayer = std::fabs(from.z) < behindPlayer && std::fabs(to.z) >= behindPlayer;
     }
 

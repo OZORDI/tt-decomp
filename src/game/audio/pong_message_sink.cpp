@@ -314,14 +314,14 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
 /** The music for the state of the match in an unlockable level. */
 static pongMusicType GetUnlockableMusic() {
     const float progress = GetIntensityMgr()->GetMatchProgress();
-    const pongAudioMatchView* const pMatch = GetAudioMatch();
-    if (!pMatch->m_isTimed && pMatch->m_gamesSetting == 0) {
+    const gdGameData* const pMatch = GetAudioMatch();
+    if (!pMatch->m_bTimedPoints && pMatch->m_gamesSetting == 0) {
         return kPongMusicUnlockableMedium;
     }
-    if (progress <= (pMatch->m_isTimed ? 0.33f : 0.34f)) {
+    if (progress <= (pMatch->m_bTimedPoints ? 0.33f : 0.34f)) {
         return kPongMusicUnlockableLow;
     }
-    return progress <= (pMatch->m_isTimed ? 0.66f : 0.67f) ? kPongMusicUnlockableMedium : kPongMusicUnlockableHigh;
+    return progress <= (pMatch->m_bTimedPoints ? 0.66f : 0.67f) ? kPongMusicUnlockableMedium : kPongMusicUnlockableHigh;
 }
 
 /** Part of audMsgSink::OnMessage. */
@@ -607,7 +607,7 @@ void audMsgSink::OnPlayerMessage(const pongMessage& message) {
             const int32_t player = GetPlayer(message);
             const int32_t pad = g_pInputDataMgr->m_playerControllers[player == 0 ? 0 : 1];
             if (pad == -1 || !static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_pads[pad].m_unk01 ||
-                GetAudioMatch()->m_unk14 > 0) {
+                GetAudioMatch()->m_trainingType > 0) {
                 PlayHudSound(player == 0 ? "HUD:METER_FULL_L" : "HUD:METER_FULL_R", 8);
             }
             break;
@@ -624,7 +624,7 @@ void audMsgSink::OnPlayerMessage(const pongMessage& message) {
                 PlayHudSound(player == 0 ? "HUD:METER_LEVEL2_L" : "HUD:METER_LEVEL2_R", 9);
             } else if (level == 2) {
                 g_pAudioEffectManager->m_deepRallyTones[player == 0 ? 0 : 1].Play();
-                if (GetAudioMatch()->m_players[GetOther(player)].m_unk00) {
+                if (GetAudioMatch()->m_unkAC[GetOther(player)][2].m_isSet) {
                     GetAmbience().ForcePriorityDrop(true);
                     GetAmbience().React(kDeepRallyCheer, 4, kNow);
                 }
@@ -820,7 +820,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             const int32_t points0 = pScore->m_points[0];
             const int32_t points1 = pScore->m_points[1];
             const int32_t threshold =
-                static_cast<int32_t>(static_cast<float>(GetAudioMatch()->m_pointsPerGame) * kNearEnd);
+                static_cast<int32_t>(static_cast<float>(GetAudioMatch()->m_pointsToWin) * kNearEnd);
             if (std::abs(points0 - points1) <= kMaximumLead && points0 > threshold && points1 > threshold &&
                 !GetAudioLevel()->m_bIsUnlockable) {
                 g_pAudioEffectManager->m_heartbeat.Play();
@@ -1204,7 +1204,7 @@ void audMsgSink::UpdateTimers() {
     const pongAudioTuning& tuning = *g_pAudioTuning;
     const ShellView* const pShell = static_cast<const ShellView*>(g_pShell);
     const bool isHeldUp = pShell->m_unk1ED || pShell->m_unk1EE;
-    const pongAudioMatchView* const pMatch = GetAudioMatch();
+    const gdGameData* const pMatch = GetAudioMatch();
 
     if (!manager.m_isBeforeGame && !manager.m_isPostMatchUi && !isHeldUp && !GetIntensityMgr()->m_isPointRunning) {
         m_unk2C += g_cm_frameTime;
@@ -1224,7 +1224,7 @@ void audMsgSink::UpdateTimers() {
         m_quietTime = 0.0f;
     }
     if (HasPassed(m_noiseDelay, g_cm_frameTime)) {
-        if (!pMatch->m_players[0].m_unk00 && !pMatch->m_players[1].m_unk00) {
+        if (!pMatch->m_unkAC[0][2].m_isSet && !pMatch->m_unkAC[1][2].m_isSet) {
             GetAmbience().PlayNoise();
         }
         m_noiseDelay = GetRandomInterval(tuning.m_noiseDelay);

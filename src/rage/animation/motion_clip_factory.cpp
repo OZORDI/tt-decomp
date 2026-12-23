@@ -9,21 +9,9 @@
 
 namespace rage {
 
-/** mfWorkBuffer::~mfWorkBuffer @ 0x82125D60 | size: 0x60 */
-mfWorkBuffer::~mfWorkBuffer() {
-    if ((m_flags & 0x80) != 0) {
-        ::operator delete(m_data);
-    }
-    m_data = nullptr;
-    m_unk04 = 0;
-    m_unk08 = 0;
-    m_unk10 = 0;
-    m_flags &= 0x7F;
-}
-
 /** mfWorkBuffers::~mfWorkBuffers @ 0x82237A60 | size: 0xDC. The original goes over the list twice. */
 mfWorkBuffers::~mfWorkBuffers() {
-    for (mfWorkBuffer*& buffer : m_buffers) {
+    for (atLargePool*& buffer : m_buffers) {
         delete buffer;
         buffer = nullptr;
     }
