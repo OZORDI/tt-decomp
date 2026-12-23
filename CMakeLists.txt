@@ -180,6 +180,7 @@ set(SOURCES
     src/game/cutscene/gd_cutscene.cpp
     src/game/cutscene/gd_cutscene_anims.cpp
     src/game/cutscene/cutscene_manager.cpp
+    src/game/data/gd_blend_targets.cpp
     src/game/data/gd_cr_data.cpp
     src/game/data/gd_data.cpp
     src/game/data/gd_data_strings.cpp
@@ -372,6 +373,7 @@ set(SOURCES
     src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
     src/anim/pcr_anim_events_resource.cpp
+    src/anim/pong_blend_shape_controller.cpp
     src/anim/pong_blender_resource.cpp
     src/anim/pcr_face_anim_blender.cpp
     src/anim/pcr_serve_blender.cpp
