@@ -55,7 +55,7 @@ struct xmlNodeStructSpecialty {
 
 /** pongBlender (two vtables) */
 struct pongBlender {
-    virtual ~pongBlender();  // [0] @ 0x820CB910
+    virtual ~pongBlender();  // [0] @ 0x820CB910, from the sink 0x820CEB70
 };
 
 /** pongPlayerShaderParams (vtable @ 0x8203A8F8) */

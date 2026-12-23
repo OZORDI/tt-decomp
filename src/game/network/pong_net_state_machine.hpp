@@ -50,7 +50,7 @@ public:
     virtual void Start(void* argument);           // [1]  @ 0x82222930
     virtual void Stop();                          // [2]  @ 0x822229C0
     virtual void Reset();                         // [3]  @ 0x82222A78
-    virtual void Update();                        // [4]  @ 0x82222B20
+    virtual void Update();                        // [4]  @ 0x82222B20, through 0x823D1AD0 in NetDataQuery and NetStateSync
     virtual bool CanEnter(int state);             // [5]  @ 0x82222BA0
     virtual bool IsValidState(int state) const;   // [6]  @ 0x82222BF0
     virtual void ApplyTransition();               // [7]  @ 0x82222C18
@@ -78,7 +78,7 @@ protected:
 
 } // namespace pongnet
 
-/** NetDataQuery — vtable @ 0x8207116C */
+/** NetDataQuery — vtable @ 0x8207116C, destructor @ 0x823D15C8 */
 class NetDataQuery final : public pongnet::StateMachine {
 public:
     enum StateIndex : int {
@@ -114,7 +114,7 @@ public:
     bool         m_wasRequested = false;      // +0x23C
 };
 
-/** NetStateSync — vtable @ 0x820713BC */
+/** NetStateSync — vtable @ 0x820713BC, destructor @ 0x823D1A70 */
 class NetStateSync final : public pongnet::StateMachine {
 public:
     enum StateIndex : int {

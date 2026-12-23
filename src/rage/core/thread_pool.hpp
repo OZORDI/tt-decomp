@@ -35,7 +35,7 @@ private:
     uint8_t m_isRunning : 1;                    //        0x40
 };
 
-/** The constructor of the only pool is 0x82375160, its destructor 0x82375248. */
+/** The constructor of the only pool is 0x82375160, its destructor 0x82375248 (deleting: 0x823752A8). */
 class sysThreadPoolBase {
 public:
     struct ThreadConfig {
@@ -94,7 +94,7 @@ private:
     volatile uint8_t m_isInitialized : 1 = 0;    //        0x40
 };
 
-/** vtable for two threads @ 0x82069EE0 */
+/** vtable for two threads @ 0x82069EE0, deleting destructor @ 0x823752A8 */
 template <int Count> class sysThreadPool final : public sysThreadPoolBase {
 public:
     sysThreadPool() : sysThreadPoolBase(m_threadStorage, Count) {}

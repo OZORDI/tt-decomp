@@ -23,7 +23,7 @@ class snGamer;
 /** The types of all events. @ 0x823EFAE0, AssignIds @ 0x823EF9A0 */
 netMessageTypeRegistry& GetEventTypes();
 
-/** rage::snEvent, vtable @ 0x82072878, size 0xC */
+/** rage::snEvent, vtable @ 0x82072878, size 0xC. Constructor @ 0x823DDA08 */
 class snEvent : public hsmEvent {};
 
 /** Number and name of an event. */
@@ -367,6 +367,7 @@ struct EvtLeaveDenied final : snEventType<EvtLeaveDenied> {
     static constexpr const char* kName = "EvtLeaveDenied";
 };
 
+/** Constructor @ 0x823DD770 */
 struct EvtChangePresence final : snEventType<EvtChangePresence> {
     static constexpr const char* kName = "EvtChangePresence";
     uint32_t m_flags = 0;       // +0x0C

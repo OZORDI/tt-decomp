@@ -37,7 +37,7 @@ struct evtTypeLayout {
 };
 static_assert(sizeof(evtTypeLayout) == 0x64, "evtTypeLayout");
 
-/** rage::evtInstance [vtable @ 0x8204DA90] */
+/** rage::evtInstance [vtable @ 0x8204DA90; slot 3, 0x82221E80, returns the type at *0x826064E8] */
 struct evtInstanceLayout {
     enum Flags : uint16_t { kPlaysForward = 1 << 0, kPlaysBackward = 1 << 1 };
 
