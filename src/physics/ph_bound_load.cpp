@@ -278,7 +278,7 @@ void phBound::Place(const rage::ResourceMap& map, phBound* bound) {
 }
 
 /** @ 0x823D8108 | size: 0x120 */
-phBoundRef::phBoundRef() {
+void phBoundRef::Init() {
     if (!phResource_IsLoading(&m_address)) {
         m_address = 0;
         return;

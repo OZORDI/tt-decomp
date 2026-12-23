@@ -425,13 +425,14 @@ struct phBoundPolyhedron : phBound {
     uint32_t m_pPolygons;           // +0x78  phPolygonLayout[]
     uint32_t m_pWorldPolygons;      // +0x7C  phPolygonLayout[], may be null
     bool     m_isCulled;            // +0x80  tests use only the listed polygons; true for an octree or quadtree
+    uint8_t  m_unk81[3];            // +0x81  not written by the constructors
     uint32_t m_listedPolygonCount;  // +0x84
     uint32_t m_pListedPolygons;     // +0x88  uint16_t[]
     uint32_t m_listedVertexCount;   // +0x8C  corners of the listed polygons
     uint32_t m_pListedVertices;     // +0x90  uint16_t[]
     uint32_t m_vertexCount;         // +0x94
     uint32_t m_polygonCount;        // +0x98
-    uint32_t m_unk9C;               // +0x9C  not written by the constructors
+    uint8_t  m_unk9C[4];            // +0x9C  not written by the constructors
 };
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_listedPolygonCount, 0x84);
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_vertexCount, 0x94);
@@ -916,12 +917,12 @@ using rage::phBoundSphere;
 using rage::phBoundSurface;
 using rage::phBoundTaperedCapsule;
 
-/**
- * A pointer to a bound in an array or an object that can be part of a resource. The constructor makes it null, or,
- * while the resource is loading, relocates it and makes the bound a live object. @ 0x823D8108
- */
+/** A pointer to a bound in an array or an object that can be part of a resource. */
 struct phBoundRef {
-    phBoundRef();
+    phBoundRef() { Init(); }
+
+    /** Null, or, while the resource is loading, relocated, and the bound becomes a live object. */
+    void Init();         // @ 0x823D8108
 
     uint32_t m_address;  // +0x00  phBound
 };
