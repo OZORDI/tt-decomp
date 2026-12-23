@@ -14,6 +14,7 @@
 #include "../match/pong_message_ids.hpp"
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
+#include "../screen_capture.hpp"
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
@@ -21,7 +22,6 @@
 
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern void* g_pOptionsData;                 // @ 0x8271A364
-extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -274,7 +274,7 @@ void pongInlineCinematics::Reset() {
 
 /** pongInlineCinematics::Update @ 0x82169818 | size: 0xB8 */
 void pongInlineCinematics::Update() {
-    const bool isPaused = FieldAt<bool>(g_pShell, 0x1EF) || FieldAt<bool>(g_pScreenCaptureMgr, 0x18);
+    const bool isPaused = FieldAt<bool>(g_pShell, 0x1EF) || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (!isPaused) {
         m_time += g_cm_frameTime;
     }
