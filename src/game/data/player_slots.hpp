@@ -102,7 +102,7 @@ struct plrPlayerMgr {
     CharacterRequest m_loaded[SLOT_COUNT];      // +0x114  what it has loaded
 
     plrPlayerMgr* Construct();                              // @ 0x82188BE8
-    plrPlayerMgr* DeletingDestructor(uint32_t flags);       // [0]  @ 0x82188D40, of the second base 0x8218B2D8
+    plrPlayerMgr* DeletingDestructor(uint32_t flags);       // [0]  @ 0x82188D40, from the sink 0x8218B2D8
     bool IsType(uint32_t typeId) const;                     // [20] @ 0x82188B38
     void RegisterFields();                                  // [21] @ 0x82189AD8
     const char* GetTypeName() const;                        // [22] @ 0x82188B70

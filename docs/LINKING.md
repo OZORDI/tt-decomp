@@ -65,14 +65,15 @@ classes that it creates (8245A698 to 8245FCD8) are missing. It would be used wit
 |CalObject8A48_ResetBase, CCalObject8A48::Shutdown, CalState_Free, CalState_Shutdown|8248BA30 and the ones in the file|src/game/misc/cal_library_misc.cpp|
 
 The cal_*.cpp files are a part of XMEDIA that was decompiled before it was known to be library code. A host that supplies the
-XMVPlayer functions does not need them: no other file uses them.
+XMVPlayer functions does not need them. Other files use only two functions of cal_movie_device.cpp, for the owner of the
+Direct3D device (8235EB30, 8235EB70; render_thread.cpp).
 
 ### System
 
 |Function|Address|Declared in|
 |-|-|-|
 |Refresh_7100_w: locks a texture and gives its memory to XAM (import 0x1D7)|82567100|src/ui/console_banner.cpp|
-|xam_ADB0_g: sends voice packets to an XAudio voice|8256ADB0|src/xam/voice_chat.c, itself library code that nothing calls|
+|xam_ADB0_g: sends voice packets to an XAudio voice|8256ADB0|src/xam/voice_chat.c, itself library code; of it only xam_D760_sp is used (xaudio_api.cpp)|
 
 The kernel, XAM and socket imports have bodies in src/xam and link. How much each of them does is written there.
 

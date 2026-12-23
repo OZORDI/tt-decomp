@@ -130,7 +130,7 @@ struct gdCSCharAnimData : public xmlDataNode {
     xmlArray<bool> m_isShotUsed;                   // +0x5C
 };
 
-/** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4] */
+/** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4, destructor 0x8240D280, deleting: 0x8240D230] */
 struct gdCSCharAnimNames : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B90;
 

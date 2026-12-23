@@ -320,7 +320,7 @@ void cmDiffTuningSet::Update(const cmVec4& position) {
  * cmDiffTuningSet::LoadDiff @ 0x82178DD8 | size: 0x4D8
  *
  * A file is a list of names and values. A name that starts with an underscore has no value: it
- * keeps the one of the set, whatever the diffs after this one say.
+ * keeps the one of the set, whatever the diffs after this one say. The arrays grow in 0x820FD028.
  */
 cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
     const uint32_t nameHash = cmHashName(pFileName, 0);

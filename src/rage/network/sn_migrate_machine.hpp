@@ -11,7 +11,10 @@
 
 namespace rage {
 
-/** rage::snMigrateMachine, vtable @ 0x820734AC, size 0x5A0 */
+/**
+ * rage::snMigrateMachine,
+ * vtable @ 0x820734AC, destructor @ 0x823E5F28, body @ 0x823E5B50, constructor @ 0x823E59F8, size 0x5A0
+ */
 class snMigrateMachine final : public snOperationState<snMigrateMachine> {
 public:
     using State = hsmState<snSession, snMigrateMachine>;
@@ -26,7 +29,7 @@ public:
     void OnNotify(rlSession* session, rlSession::NotifyCode code, void* argument);   // @ 0x823F25E8
 
 private:
-    /** This console becomes the host. vtable @ 0x820734F4 */
+    /** This console becomes the host. vtable @ 0x820734F4, destructor @ 0x823E6488 */
     class snAcquiringHost final : public State {
     public:
         static constexpr int kMaxGuests = 32;
@@ -49,7 +52,7 @@ private:
             void OnEvent(const hsmEvent& event, bool& isHandled) override;       // [12] @ 0x823E1CE8
             void OnEnter() override;                                             // [14] @ 0x823E1C78
         };
-        /** vtable @ 0x82073584 */
+        /** vtable @ 0x82073584, destructor @ 0x823E6700, body @ 0x823E6558 */
         class snNotifyingGuests final : public snMessageState<snMigrateMachine> {
         public:
             const char* GetName() const override { return "NotifyingGuests"; }   // [2] @ 0x823E1DE8
@@ -62,13 +65,13 @@ private:
         };
 
         rlPeerAddress m_guests[kMaxGuests];               // +0x018  those that have not answered
-        int32_t m_guestCount = 0;                         // +0x498
-        int32_t m_attempts = 0;                           // +0x49C
+        int32_t m_guestCount;                             // +0x498
+        int32_t m_attempts;                               // +0x49C
         snMigrating m_migrating;                          // +0x4A0
         snNotifyingGuests m_notifyingGuests;              // +0x4B8
     };
 
-    /** Another console becomes the host. vtable @ 0x820735CC */
+    /** Another console becomes the host. vtable @ 0x820735CC, destructor @ 0x823E64F0 */
     class snMigratingAsGuest final : public State {
     public:
         bool HasChildren() const override { return true; }                         // [1] @ 0x8210CBD0
@@ -86,7 +89,7 @@ private:
             uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823F2E10
 
         private:
-            uint8_t m_hasMessage : 1 = 0;                 // +0x30  bit 7
+            uint8_t m_hasMessage : 1;                     // +0x30  bit 7
         };
         /** vtable @ 0x8207365C */
         class snMigrating final : public State {
