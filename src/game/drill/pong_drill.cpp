@@ -79,7 +79,7 @@ void pongTrainingDrill::Begin() {
     SetUnkFlag220(GetUnk19());
     g_pTableTargets->m_wasHit = false;
     g_pTableTargets->m_isOnTable = true;
-    g_pTableTargets->m_unk16 = true;
+    g_pTableTargets->m_showsAreas = true;
     g_pTableTargets->m_isVisible = HasTableTargets();
 
     if (!g_pScreenTransitions->IsRunning()) {
