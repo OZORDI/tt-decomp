@@ -178,6 +178,17 @@ void phVec4Array_Allocate(uint32_t* array, int count) {
     reinterpret_cast<uint16_t*>(array)[3] = static_cast<uint16_t>(count);
 }
 
+/** Slot 0 of cvCurve @ 0x822A2B98 | size: 0x70 */
+void phCurve_Delete(phCurveLayout* self, uint32_t flags) {
+    self->m_pVtable = 0x82058A84;
+    if (self->m_capacity != 0) {
+        rage_free(phGuestPtr<void>(self->m_pPoints));
+    }
+    if ((flags & 1) != 0) {
+        rage_free(self);
+    }
+}
+
 /** @ 0x822A2948 | size: 0x198. Text form: name[count] open|closed { x y z ... } */
 void phCurve_Load(phCurveLayout* self, void* tokenizer) {
     char name[128];
