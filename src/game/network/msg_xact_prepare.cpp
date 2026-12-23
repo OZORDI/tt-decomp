@@ -376,6 +376,7 @@ void Wave::Destroy() {
 /**
  * Wave::CancelEvents @ 0x82458C28 | size: 0xBC
  * Returns how many of the wave's own events were still to come.
+ * The original cancels through 0x82453C80 (8 bytes), a function of the sound that only passes the event on.
  */
 int32_t Wave::CancelEvents() {
     EngineLock lock(m_pEngine);
