@@ -25,7 +25,7 @@ public:
     /** Settings of one player for the coming match. */
     struct PlayerSetup {
         int32_t m_character;        // +0x00  -1 = none
-        int32_t m_unk04;            // +0x04
+        int32_t m_variation;        // +0x04  outfit of the character
         int32_t m_unk08;            // +0x08
     };
 
@@ -48,7 +48,7 @@ public:
     bool m_bRestartDrill;           // +0x1D
     bool m_unk1E;                   // +0x1E
     bool m_bShowTrainingMenu;       // +0x1F
-    int8_t m_playerCount;           // +0x20
+    uint8_t m_playerCount;          // +0x20
     int32_t m_unk24;                // +0x24
     int32_t m_level;                // +0x28
     bool m_bLevelForced;            // +0x2C  m_level comes from the command line

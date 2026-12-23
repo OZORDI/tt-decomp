@@ -5,7 +5,7 @@
  * Loading a movie, advancing it, queueing it for drawing, and the semaphore
  * that keeps the game thread and the render thread out of the same movie.
  *
- * TODO: hudFlashBase::Renderable::Draw, the drawing itself (0x822EB380, 0x890 bytes).
+ * TODO: hudFlashBase::Draw(int), the drawing itself (0x822EB380, 0x890 bytes).
  */
 
 #include "hud_internal.hpp"
@@ -288,9 +288,9 @@ void hudFlashBase::Draw() {
     pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
     if (buckets != nullptr && buckets->m_unk68 == 0) {
         PrepareQueuedDraw();
-        pongDrawBucket_AddEntry(buckets, &m_renderable, buckets->m_uiBucketMask);
+        pongDrawBucket_AddEntry(buckets, static_cast<hudRenderable*>(this), buckets->m_uiBucketMask);
     } else {
-        m_renderable.Draw(0);
+        static_cast<hudRenderable*>(this)->Draw(0);
     }
 }
 

@@ -110,55 +110,6 @@ hudFrontEnd::~hudFrontEnd() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudLoadingScreen
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudLoadingScreen::~hudLoadingScreen @ 0x8231B438 (scalar deleting wrapper at 0x8231E6E0) */
-hudLoadingScreen::~hudLoadingScreen() {
-    delete m_pMovieInfo;
-    for (Panel*& panel : m_pPanels) {
-        delete panel;
-        panel = nullptr;
-    }
-    if (m_unk1006 != 0 && m_pUnk1000 != nullptr && !rage::FindSingleton(m_pUnk1000)) {
-        ::operator delete(m_pUnk1000);
-    }
-}
-
-/** hudLoadingScreen::OnLoadComplete @ 0x8231CC58 | size: 0xC4 */
-void hudLoadingScreen::OnLoadComplete() {
-    {
-        FlashLock lock(this);
-        rage::swfCONTEXT* movie = GetFlashContext();
-        movie->SetInt("loadDone", 1);
-
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0) {
-            CopyLocalizedText("stxt_load_complete", m_loadingText, sizeof(m_loadingText));
-            movie->SetString("t_loading", m_loadingText);
-        }
-    }
-    sysIpcHandle_Close(m_hHandle1);
-    sysIpcHandle_Close(m_hHandle2);
-}
-
-/** hudLoadingScreen::IsFinished @ 0x8231CD20 | size: 0x1C */
-bool hudLoadingScreen::IsFinished() {
-    return m_phase == 3;
-}
-
-/** hudLoadingScreen::vfn_13 @ 0x8231CD40 | size: 0x1C */
-void hudLoadingScreen::vfn_13() {
-    if (m_activePanel == 0) {
-        m_pPanels[0]->m_unk14 = 1;
-    }
-}
-
-/** hudLoadingScreen::vfn_14 @ 0x8231B2B8 | size: 0x8 */
-uint8_t hudLoadingScreen::vfn_14() {
-    return m_unk1009;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Two functions that are not HUD code. They were filed here and are kept until
 // they are moved: the first belongs with the graphics device, the second with
 // rage::mfAnimationController in src/anim.

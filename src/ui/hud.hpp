@@ -53,6 +53,7 @@
 #include <stdint.h>
 
 #include "localized_text.hpp"
+#include "rage/dat_base.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
 
@@ -104,10 +105,10 @@ struct FlashMovieInfo {
 // Owns a loaded movie file and a running instance of it (the flash context).
 // Implementation: hud_flash_base.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
-class hudFlashBase {
+class hudFlashBase : public rage::datBase, public hudRenderable {
 public:
     hudFlashBase();                         //     @ 0x822EAC88
-    virtual ~hudFlashBase();                // [0] @ 0x822EAD38 (body 0x822EAD88)
+    ~hudFlashBase() override;               // [0] @ 0x822EAD38 (body 0x822EAD88)
     virtual void AdvanceOneFrame();         // [1] @ 0x822EAFC8  advance by one movie frame
     virtual void Update();                  // [2] @ 0x8231EFD0  advance by 1/60 second
     virtual void Advance(float seconds);    // [3] @ 0x822EB058
@@ -143,14 +144,9 @@ public:
     void GetElement(const rage::swfVALUE& array, int index, rage::swfVALUE& value);
     void SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value);
 
-    // The pongRenderable part at +0x04. Its Draw is the real movie drawing
-    // routine at 0x822EB380 (2,192 bytes, not lifted).
-    class Renderable : public hudRenderable {
-    public:
-        void Draw(int pass) override;       // @ 0x822EB380
-    };
+    // hudRenderable, +0x04
+    void Draw(int pass) override;           // renderable [0] @ 0x822EB380  size 0x890, not lifted
 
-    Renderable m_renderable;                // +0x04
     float m_unk08;                          // +0x08  0.0; screens set 1.0, 4.0 or 8.0
     uint32_t m_unk0C;                       // +0x0C  0
     int32_t m_unk10;                        // +0x10  -1
@@ -350,86 +346,6 @@ public:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudLoadingScreen — loading/transition screen  [2 vtables]
-//
-// Owns three optional interactive panels (interactiveStats / interactiveTips /
-// interactiveUnlocks) that can be shown while content streams in.
-// ─────────────────────────────────────────────────────────────────────────────
-class hudLoadingScreen : public hudFlashBase {
-public:
-    // The interactive panels are only known by their destructor slot here.
-    struct Panel {
-        virtual ~Panel();
-        uint32_t m_unk04[4];       // +0x04
-        uint8_t m_unk14;           // +0x14  set by slot 13
-    };
-
-    ~hudLoadingScreen() override;  // [0]  @ 0x8231E6E0 (body 0x8231B438)
-    void Update() override;        // [2]  @ 0x8231C748  (624 bytes, not lifted)
-    void OnEnter() override;       // [5]  @ 0x8231B6C8  not lifted
-    void Draw() override;          // [6]  @ 0x8231C9B8  not lifted
-    virtual void vfn_8() {}        // [8]  empty
-    virtual void vfn_9();          // [9]  @ 0x8231B5B0  (280 bytes, not lifted)
-    virtual void vfn_10();         // [10] @ 0x8231CA20  (52 bytes, not lifted)
-    virtual void OnLoadComplete(); // [11] @ 0x8231CC58
-    virtual bool IsFinished();     // [12] @ 0x8231CD20
-    virtual void vfn_13();         // [13] @ 0x8231CD40
-    virtual uint8_t vfn_14();      // [14] @ 0x8231B2B8
-
-    int32_t m_activePanel;         // +0x60   index into m_pPanels
-    Panel* m_pPanels[3];           // +0x64
-    uint8_t m_unk70[4];            // +0x70
-    void* m_hHandle1;              // +0x74   closed by OnLoadComplete
-    void* m_hHandle2;              // +0x78   closed by OnLoadComplete
-    uint8_t m_unk7C[0x5BD - 0x7C]; // +0x7C
-    char m_loadingText[0x40];      // +0x5BD  localized "stxt_load_complete"
-    uint8_t m_unk5FD[0x1000 - 0x5FD]; // +0x5FD
-    void* m_pUnk1000;              // +0x1000 heap block, freed when its capacity is non-zero
-    uint16_t m_unk1004;            // +0x1004
-    uint16_t m_unk1006;            // +0x1006 capacity of m_pUnk1000
-    uint8_t m_unk1008;             // +0x1008
-    uint8_t m_unk1009;             // +0x1009 returned by slot 14
-    uint8_t m_unk100A[0x1014 - 0x100A]; // +0x100A
-    int32_t m_phase;               // +0x1014 finished at 3
-
-    // ── Nested interactive panels shown during loading ──────────────────────
-
-    // interactiveStats — statistics panel  [vtable @ 0x82062218]
-    class interactiveStats {
-    public:
-        virtual void vfn_2();      // [2] @ 0x8231E530
-        virtual void vfn_3();      // [3] @ 0x8231E570
-        virtual void vfn_4();      // [4] @ 0x8231E5E8
-        virtual void vfn_5();      // [5] @ 0x8231E618
-        virtual void vfn_6();      // [6] @ 0x8231E6B0
-        virtual void vfn_7();      // [7] @ 0x8231E6C8
-    };
-
-    // interactiveTips — tips carousel panel  [vtable @ 0x820621C8]
-    class interactiveTips {
-    public:
-        virtual void ScalarDtor(); // [1] @ 0x8239CA28
-        virtual void vfn_2();      // [2] @ 0x8231DF60
-        virtual void vfn_3();      // [3] @ 0x8231DFF8
-        virtual void vfn_4();      // [4] @ 0x8231E010
-        virtual void vfn_5();      // [5] @ 0x8231E028
-        virtual void vfn_7();      // [7] @ 0x8231E080
-    };
-
-    // interactiveUnlocks — unlocks reveal panel  [vtable @ 0x820621F0]
-    class interactiveUnlocks {
-    public:
-        virtual void vfn_2();      // [2] @ 0x8231E2D0
-        virtual void vfn_3();      // [3] @ 0x8231E378
-        virtual void vfn_4();      // [4] @ 0x8231E440
-        virtual void vfn_5();      // [5] @ 0x8231E470
-        virtual void vfn_6();      // [6] @ 0x8231E480
-        virtual void vfn_7();      // [7] @ 0x8231E498
-    };
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
 // hudLogosScreen — publisher logo splash screen  [2 vtables]
 // ─────────────────────────────────────────────────────────────────────────────
 class hudLogosScreen : public hudFlashBase {
@@ -482,21 +398,6 @@ public:
 
     uint8_t m_unk60[0xCC - 0x60];   // +0x60  not identified
     float m_serveMeterTimer;        // +0xCC
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudTrainingLoadScreen — training-mode loading screen, derives from
-//   hudLoadingScreen (RTTI)  [2 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudTrainingLoadScreen : public hudLoadingScreen {
-public:
-    void Update() override;         // [2]  @ 0x8231E990  (76 bytes, not lifted)
-    void OnEnter() override;        // [5]  @ 0x8231E730  not lifted
-    void vfn_9() override;          // [9]  @ 0x8231ECA8  (196 bytes, not lifted)
-    void vfn_10() override;         // [10] @ 0x8231EA20  (148 bytes, not lifted)
-    void OnLoadComplete() override; // [11] @ 0x8231EBB0  (136 bytes, not lifted)
-    bool IsFinished() override;     // [12] @ 0x8231EC38  (112 bytes, not lifted)
 };
 
 

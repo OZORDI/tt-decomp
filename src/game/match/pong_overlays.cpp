@@ -59,7 +59,7 @@ void pongShellContext::OnDraw() {
 
 /** pongShellContext::vfn_20 @ 0x822FB3B8 | size: 0x20 */
 void pongShellContext::vfn_20() {
-    m_pHud->m_renderable.Draw(0);
+    static_cast<hudRenderable*>(m_pHud)->Draw(0);
 }
 
 /** pongShellContext::LoadMovie @ 0x822FB258 | size: 0x94 */
@@ -115,7 +115,7 @@ void pongControllerContext::OnDraw() {
 /** pongControllerContext::vfn_20 @ 0x82309AF8 | size: 0x48 */
 void pongControllerContext::vfn_20() {
     if (m_pHud != nullptr && m_bDraw[g_phFrameCounter]) {
-        m_pHud->m_renderable.Draw(0);
+        static_cast<hudRenderable*>(m_pHud)->Draw(0);
     }
 }
 

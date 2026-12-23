@@ -344,20 +344,43 @@ void netPlayerCache::Write(netBitBuffer& buffer) const {
  */
 netRoundRobinData::Match::Match() {
     for (int side = 0; side < 2; ++side) {
-        m_unk05[side] = -1;
-        std::memset(m_unk07[side], 0, sizeof(m_unk07[side]));
-        m_unk17[side] = 0;
+        m_players[side] = -1;
+        std::memset(m_scores[side], 0, sizeof(m_scores[side]));
+        m_gamesWon[side] = 0;
         m_unk19[side] = 0;
         m_unk1B[side] = 1;
     }
     m_flags &= 0x3F;
 }
 
+/** netRoundRobinData::Match::GetScores @ 0x82211200 | size: 0x98 */
+void netRoundRobinData::Match::GetScores(int player, int32_t (&scores)[kGamesPerMatch]) const {
+    const int8_t* const own = m_scores[FindSide(player)];
+    for (int game = 0; game < kGamesPerMatch; ++game) {
+        scores[game] = own[game];
+    }
+}
+
+/** netRoundRobinData::Match::GetGameCount @ 0x82211298 | size: 0x68 */
+int netRoundRobinData::Match::GetGameCount() const {
+    int count = 0;
+    for (int game = 0; game < kGamesPerMatch; ++game) {
+        if (m_scores[0][game] <= 0 && m_scores[1][game] <= 0) {
+            break;
+        }
+        ++count;
+    }
+    return count;
+}
+
 void netRoundRobinData::Player::Reset(int8_t index) {
     m_index = index;
-    m_unk01[0] = -1;
-    m_unk01[1] = -1;
-    std::memset(m_unk03, 0, sizeof(m_unk03));
+    m_unk01 = -1;
+    m_rank = -1;
+    m_wins = 0;
+    m_losses = 0;
+    m_ties = 0;
+    std::memset(m_unk06, 0, sizeof(m_unk06));
     m_flags &= 0x7F;
 }
 

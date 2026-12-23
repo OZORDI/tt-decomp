@@ -455,10 +455,14 @@ set(SOURCES
     src/ui/hud_flash_base.cpp
     src/ui/hud_legals.cpp
     src/ui/hud_list.cpp
+    src/ui/hud_loading.cpp
+    src/ui/hud_loading_pages.cpp
+    src/ui/hud_loading_panels.cpp
     src/ui/hud_pause.cpp
     src/ui/hud_shell.cpp
     src/ui/hud_unlocks.cpp
     src/ui/localized_text.cpp
+    src/ui/portraits.cpp
 )
 
 # Transition arithmetic preserves separate single-precision instructions.

@@ -151,6 +151,7 @@ uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
 int32_t g_legalScreenVersion = 0;  // @ 0x8260652C
 int32_t g_creditsScreenVersion = 0;  // @ 0x82606520
+int32_t g_loadingScreenVersion = 0;  // @ 0x8260651C
 int32_t g_pauseMenuVersion = 0;  // @ 0x82606510
 int32_t g_dialogMenuVersion = 0;  // @ 0x82606514
 int32_t g_shellHudVersion = 0;  // @ 0x8260654C

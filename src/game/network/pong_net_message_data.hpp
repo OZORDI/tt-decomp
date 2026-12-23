@@ -204,7 +204,7 @@ struct netPlayerCache {
 };
 
 /**
- * Schedule and results of a round robin tournament of eight players, 0x3B0 bytes.
+ * Schedule and results of a round robin tournament of up to eight players, 0x3B0 bytes.
  * The fields without a name are only known from the values they start with.
  */
 struct netRoundRobinData {
@@ -212,37 +212,66 @@ struct netRoundRobinData {
     static constexpr int kRoundCount = 7;
     static constexpr int kMatchesPerRound = kPlayerCount / 2;
     static constexpr int kMatchCount = kRoundCount * kMatchesPerRound;
+    static constexpr int kGamesPerMatch = 8;
 
     struct Match {
         Match();                            // @ 0x822110F8
 
+        /** The points of a player in all games. @ 0x82211200 */
+        void GetScores(int player, int32_t (&scores)[kGamesPerMatch]) const;
+        /** The games before the first one without points. @ 0x82211298 */
+        int GetGameCount() const;
+        /** Position of a player in the arrays, -1 if he is not in this match. */
+        int FindSide(int player) const {
+            for (int side = 0; side < 2; ++side) {
+                if (m_players[side] == player) {
+                    return side;
+                }
+            }
+            return -1;
+        }
+
         char    m_label[4];                 // +0x00  "round-match", for example "2-1"
         int8_t  m_index;                    // +0x04  0..27, -1 when unused
-        int8_t  m_unk05[2];                 // +0x05
-        uint8_t m_unk07[2][8];              // +0x07
-        uint8_t m_unk17[2];                 // +0x17
+        int8_t  m_players[2];               // +0x05  -1 = nobody yet
+        int8_t  m_scores[2][kGamesPerMatch];    // +0x07
+        int8_t  m_gamesWon[2];              // +0x17
         uint8_t m_unk19[2];                 // +0x19
         uint8_t m_unk1B[2];                 // +0x1B
-        uint8_t m_flags;                    // +0x1D  only bits 6 and 7 are cleared at first
+        uint8_t m_flags;                    // +0x1D  only bits 6 and 7 are cleared at first; bit 7: the result is final
     };
     struct Player {
         void Reset(int8_t index);
 
         int8_t  m_index;                    // +0x00  0..7, -1 when unused
-        int8_t  m_unk01[2];                 // +0x01
-        uint8_t m_unk03[6];                 // +0x03
+        int8_t  m_unk01;                    // +0x01
+        int8_t  m_rank;                     // +0x02  0 = first, -1 at the start
+        uint8_t m_wins;                     // +0x03
+        uint8_t m_losses;                   // +0x04
+        uint8_t m_ties;                     // +0x05
+        uint8_t m_unk06[3];                 // +0x06
         uint8_t m_flags;                    // +0x09  only bit 7 is cleared at first
     };
 
     netRoundRobinData();                    // @ 0x8220FC20
     ~netRoundRobinData();                   // @ 0x822100E0
 
+    /** Null if there is no such player. */
+    const Player* FindPlayer(int index) const {
+        for (int i = 0; i < m_playerCount; ++i) {
+            if (m_players[i].m_index == index) {
+                return &m_players[i];
+            }
+        }
+        return nullptr;
+    }
+
     Match   m_matches[kMatchCount];         // +0x000
     Player  m_players[kPlayerCount];        // +0x348
-    int32_t m_unk398 = 4;                   // +0x398
+    int32_t m_playerCount = 4;              // +0x398
     int32_t m_unk39C = -1;                  // +0x39C
-    int32_t m_unk3A0 = -1;                  // +0x3A0
-    int32_t m_unk3A4 = -1;                  // +0x3A4
+    int32_t m_matchesPerRound = -1;         // +0x3A0  of this tournament
+    int32_t m_currentRound = -1;            // +0x3A4
     int32_t m_unk3A8;                       // +0x3A8  not initialised
     int32_t m_unk3AC = 9;                   // +0x3AC
 };

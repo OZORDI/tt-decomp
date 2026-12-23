@@ -50,6 +50,7 @@ bool pongAudioTuning::Load() {
         ValueReader reader(pStream);
         reader.Read(m_numMenuSongs);
         reader.Read(m_streamBufferSizes);
+        reader.Read(m_loadFinishedDelay);
         reader.Read(m_announcerEffect);
         reader.Read(m_voiceEffect);
         reader.Read(m_focusEffects);
