@@ -203,6 +203,10 @@ public:
     FXLHANDLE m_kawaseScreenBlit;                 // +0x1F4
 
 private:
+    static constexpr uint32_t kWhite = 0xFFFFFFFF;
+    static constexpr int kColorChannels = 7;    // of the state grcsColorWrite
+    static constexpr int kAllChannels = 15;
+
     /** Fills a texture with a colour. @ 0x8213F500 */
     void Fill(grcRenderTarget* pTarget, const uint32_t& color);
     /** The picture may be smaller than the screen; tells the cameras. @ 0x82142198 */
