@@ -34,6 +34,13 @@ public:
     bool Start(const XNADDR& address, const XSESSION_INFO& session);
     /** Tells the handlers the result when it is there. @ 0x82426C98 */
     void Update();
+    /** Inlined in the original. */
+    void Cancel() {
+        if (IsPending()) {
+            XNetQosRelease(m_pResults);
+            m_pResults = nullptr;
+        }
+    }
 
 private:
     Notifier     m_notifier;             // +0x00

@@ -306,7 +306,7 @@ const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
                 return nullptr;
             }
             // The original uses a bad pointer without a controller.
-            gamer = player == 0 ? &g_pLiveManager->m_gamers[g_pInputDataMgr->m_activeIndex].m_id
+            gamer = player == 0 ? &g_pLiveManager->m_gamers[g_pInputDataMgr->m_activeIndex].GetId()
                                 : PongNetRoundRobinCoordinator_CF68_g(g_pLiveManager);
         }
         return gamer != nullptr ? FindGamerName(gamer->m_name) : nullptr;
@@ -316,9 +316,9 @@ const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
     case gdGameData::CONTROL_HUMAN: {
         const uint32_t controller = static_cast<uint32_t>(g_pInputDataMgr->m_playerControllers[player]);
         if (controller < static_cast<uint32_t>(kControllerCount)) {
-            const LiveManagerUnlocks::Gamer& gamer = g_pLiveManager->m_gamers[controller];
+            const pongLiveManager::Gamer& gamer = g_pLiveManager->m_gamers[controller];
             if (pongLiveManager_IsGamerSignedIn(&gamer)) {
-                return gamer.m_name;
+                return gamer.GetName();
             }
         }
         char format[kTextSize];

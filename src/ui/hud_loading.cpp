@@ -69,7 +69,7 @@ bool IsSignalled(void* event) {
 }
 
 /** A number that the gamer's console tells others; 1 and 2 are for gamers who are signed in. */
-bool HasNetworkState(LiveManagerUnlocks::Gamer* gamer, int32_t state) {
+bool HasNetworkState(pongLiveManager::Gamer* gamer, int32_t state) {
     const int kStateBit = 38;
     const int kStateBits = 3;
     rage::netBitBuffer& data = gamer->m_netData;
@@ -212,7 +212,7 @@ void hudLoadingScreen::OnEnter() {
 
         for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
             const int controller = g_pInputDataMgr->m_playerControllers[i];
-            LiveManagerUnlocks::Gamer* const gamer = controller >= 0 && controller < kControllerCount
+            pongLiveManager::Gamer* const gamer = controller >= 0 && controller < kControllerCount
                                                          ? &g_pLiveManager->m_gamers[controller]
                                                          : nullptr;
             const bool isHuman = g_pGameData->m_controlModes[i] == gdGameData::CONTROL_HUMAN;

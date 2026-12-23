@@ -20,6 +20,8 @@ extern "C" netPlayerHitRecord lbl_8261A3D0[2];   // @ 0x8261A3D0, by player inde
 struct pongPlayer;
 namespace rage { class snSession; }
 
+class Gamer;
+
 namespace pongnet {
 
 class NetBallHitManager;
@@ -135,8 +137,8 @@ void* GetSessionManager();                // 0x8271A7B0
 int GetLocalGamerIndex();                 // 0x8271A31C -> +4
 constexpr int kMaxLocalGamers = 4;
 /** Entry of a gamer of this console in the session manager, null if there is none. */
-void* GetLocalGamer(int index);
-void* GetLocalGamer();   // the one that plays
+Gamer* GetLocalGamer(int index);
+Gamer* GetLocalGamer();   // the one that plays
 /** Session 0 or 1, null if there are not that many. */
 rage::snSession* GetSession(int index);
 bool IsGamerInSession(void* session, const netGamerId& gamer);

@@ -17,47 +17,10 @@
 #include "network/pong_net_messages_session.hpp"
 #include "network/pong_net_session_gamers.hpp"
 #include "network/pong_net_singles_client.hpp"
+#include "network/voice_manager.hpp"
 #include "ui/localized_text.hpp"
 
 using namespace frontendLive;
-
-/** Functions of the interface for voices that are used here. The names are conclusions from the use. */
-class VoiceEngine {
-public:
-    virtual void vfn_00() = 0;
-    virtual void vfn_01() = 0;
-    virtual void vfn_02() = 0;
-    virtual void vfn_03() = 0;
-    virtual void vfn_04() = 0;
-    virtual void vfn_05() = 0;
-    virtual void vfn_06() = 0;
-    virtual void vfn_07() = 0;
-    virtual void vfn_08() = 0;
-    virtual void vfn_09() = 0;
-    virtual void vfn_10() = 0;
-    virtual void vfn_11() = 0;
-    virtual void vfn_12() = 0;
-    virtual void vfn_13() = 0;
-    virtual int IsLocalTalking(uint32_t userIndex) = 0;     // [14]
-    virtual int IsRemoteTalking(uint64_t xuid) = 0;         // [15]
-};
-
-/** Only what is needed here. The name is not known. */
-class VoiceManager {
-public:
-    /** The gamer is in the list of the local or of the other talkers. @ 0x8236B660 */
-    bool IsTalker(const LiveManagerUnlocks::Gamer* gamer);
-    /** @ 0x8236B6F0 */
-    bool IsMuted(const netGamerId& listener, const netGamerId& talker);
-
-    uint8_t m_unk00[0x48];
-    VoiceEngine* m_pEngine;         // +0x48
-    uint8_t m_unk4C[8];
-    uint8_t m_isRunning : 1;        // +0x54
-    uint8_t m_unk54 : 7;
-};
-
-extern VoiceManager* g_pVoiceManager;           // @ 0x8271A828
 
 namespace {
 
@@ -67,7 +30,7 @@ constexpr int kNextPage = 0;                    // given to the movie when the m
 enum VoiceIcon : int { VOICE_NONE = 0, VOICE_SILENT = 1, VOICE_TALKING = 2, VOICE_MUTED = 3 };
 
 /** The gamer who watches with a number in the second session. */
-LiveManagerUnlocks::Gamer* GetWatchedGamer(int number) {
+pongLiveManager::Gamer* GetWatchedGamer(int number) {
     return g_pLiveManager->GetSessionGamer(kSpectatorSession, number);
 }
 
@@ -153,9 +116,9 @@ void pongFrontendLive::UpdateLobby() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Fills in the names of a player, or a text for a free place. Expanded inline in the original. */
-inline void pongFrontendLive::ShowLobbyLine(int line, LiveManagerUnlocks::Gamer* gamer) {
+inline void pongFrontendLive::ShowLobbyLine(int line, pongLiveManager::Gamer* gamer) {
     if (gamer != nullptr && pongnet::GetGamerUnk41(gamer) >= STEP_IN_LOBBY) {
-        rage_snprintf(m_gamerTags[line], kTextSize, "%s", gamer->m_name);
+        rage_snprintf(m_gamerTags[line], kTextSize, "%s", gamer->GetName());
         const int character = pongnet::GetGamerCharacter(gamer);
         if (character >= 0) {
             SetCharacterName(line, character);
@@ -180,7 +143,7 @@ inline void pongFrontendLive::ShowSessionCard() {
     const int selection = ReadInt("currentLobbyTourneySelection");
     if (GetMember(selection) != nullptr) {
         if (const void* const gamer = pongnet::GetSessionGamer(kMatchSession, selection)) {
-            ShowGamerCard(static_cast<const LiveManagerUnlocks::Gamer*>(gamer)->m_id);
+            ShowGamerCard(static_cast<const pongLiveManager::Gamer*>(gamer)->GetId());
         }
     }
 }
@@ -213,7 +176,7 @@ void pongFrontendLive::ShowTournamentPlayers() {
 }
 
 /** pongFrontendLive::ShowConnection @ 0x822FFFF0 | size: 0xC8 */
-void pongFrontendLive::ShowConnection(int line, LiveManagerUnlocks::Gamer* gamer) {
+void pongFrontendLive::ShowConnection(int line, pongLiveManager::Gamer* gamer) {
     int icon = CONNECTION_NONE;
     if (gamer != nullptr && pongnet::IsGamerConnected(gamer)) {
         icon = GetConnectionIcon(LogicNetworkClient::GetPing(pongnet::FindGamerConnection(gamer)));
@@ -222,8 +185,8 @@ void pongFrontendLive::ShowConnection(int line, LiveManagerUnlocks::Gamer* gamer
 }
 
 /** pongFrontendLive::GetVoiceIcon @ 0x823000B8 | size: 0x168 */
-int pongFrontendLive::GetVoiceIcon(LiveManagerUnlocks::Gamer* gamer) {
-    const LiveManagerUnlocks::Gamer* const user = GetMenuGamer();
+int pongFrontendLive::GetVoiceIcon(pongLiveManager::Gamer* gamer) {
+    const pongLiveManager::Gamer* const user = GetMenuGamer();
     if (gamer == nullptr || (!pongnet::IsGamerConnected(gamer) && gamer != user)) {
         return VOICE_NONE;
     }
@@ -231,19 +194,19 @@ int pongFrontendLive::GetVoiceIcon(LiveManagerUnlocks::Gamer* gamer) {
     if (!voices->IsTalker(gamer)) {
         return VOICE_NONE;
     }
-    if (gamer != user && voices->IsMuted(user->m_id, gamer->m_id)) {
+    if (gamer != user && voices->IsMuted(user->GetId(), gamer->GetId())) {
         return VOICE_MUTED;
     }
     if (!voices->m_isRunning) {
         return VOICE_SILENT;
     }
-    const int isTalking = gamer->m_index >= 0 ? voices->m_pEngine->IsLocalTalking(static_cast<uint32_t>(gamer->m_index))
-                                              : voices->m_pEngine->IsRemoteTalking(gamer->m_id.m_id);
+    const int isTalking = gamer->GetLocalIndex() >= 0 ? voices->m_pEngine->IsLocalTalking(static_cast<uint32_t>(gamer->GetLocalIndex()))
+                                              : voices->m_pEngine->IsRemoteTalking(gamer->GetId().m_id);
     return isTalking != 0 ? VOICE_TALKING : VOICE_SILENT;
 }
 
 /** pongFrontendLive::ShowVoice @ 0x82300220 | size: 0x68 */
-void pongFrontendLive::ShowVoice(int line, LiveManagerUnlocks::Gamer* gamer) {
+void pongFrontendLive::ShowVoice(int line, pongLiveManager::Gamer* gamer) {
     if (m_pMovie->FindVariable("onlineVoiceIcons") != nullptr) {
         SetLine("onlineVoiceIcons", line, GetVoiceIcon(gamer));
     }
@@ -293,7 +256,7 @@ void pongFrontendLive::UpdateSpectatorLobby() {
 void pongFrontendLive::ShowWatchedExhibition() {
     ShowExhibitionScore(m_rows);
     for (int i = 0; i < kLobbySize; ++i) {
-        LiveManagerUnlocks::Gamer* const gamer = GetWatchedGamer(i);
+        pongLiveManager::Gamer* const gamer = GetWatchedGamer(i);
         const netCachedPlayer* const player = hudTournament::FindGamer(i);
         if (player == nullptr) {
             continue;
@@ -331,7 +294,7 @@ void pongFrontendLive::ShowWatchedTournament() {
         if (player == nullptr) {
             continue;
         }
-        LiveManagerUnlocks::Gamer* const gamer = GetWatchedGamer(player->m_unk28);
+        pongLiveManager::Gamer* const gamer = GetWatchedGamer(player->m_unk28);
         if (player->m_character >= 0) {
             SetCharacterName(i, player->m_character);
         } else {
@@ -368,7 +331,7 @@ void pongFrontendLive::ShowSpectatableMatches(int round) {
         const netRoundRobinData::Match& match = tournament->GetRound(round)[i];
         bool canWatch = !match.IsFinished();
         for (int side = 0; side < 2 && canWatch; ++side) {
-            LiveManagerUnlocks::Gamer* const gamer = GetWatchedGamer(match.m_players[side]);
+            pongLiveManager::Gamer* const gamer = GetWatchedGamer(match.m_players[side]);
             canWatch = gamer != nullptr && pongnet::IsPlaying(gamer) && !gamer->m_sessions[kSpectatorSession].m_hasQuit;
         }
         SetLine("spectatableMatch", i, static_cast<int32_t>(canWatch));
@@ -392,7 +355,7 @@ bool pongFrontendLive::WantsToWatch() {
     }
     int selection = 0;
     m_pMovie->ReadInt("currentLobbyTourneySelection", &selection);
-    const auto* const gamer = static_cast<const LiveManagerUnlocks::Gamer*>(pongnet::GetSessionGamer(kSpectatorSession, selection));
+    const auto* const gamer = static_cast<const pongLiveManager::Gamer*>(pongnet::GetSessionGamer(kSpectatorSession, selection));
     return gamer != nullptr && gamer->m_sessions[kSpectatorSession].m_isMember;
 }
 
@@ -482,8 +445,8 @@ void pongFrontendLive::UpdateVariation() {
 
 /** pongFrontendLive::UpdateLevel @ 0x822FFC28 | size: 0x3C8 — only the host may choose the level */
 void pongFrontendLive::UpdateLevel() {
-    const LiveManagerUnlocks::NetSession* const session = g_pLiveManager->GetNetSession(0);
-    const bool isHost = session->m_isHost;
+    const rage::snSession* const session = g_pLiveManager->GetNetSession(0);
+    const bool isHost = session->IsHost();
     m_pMovie->SetInt("canPickLevel", isHost && !pongnet::IsLocalGamerWatching());
 
     int level = g_pGameData->m_level;

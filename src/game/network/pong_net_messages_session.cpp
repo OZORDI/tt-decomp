@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_messages_session.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
@@ -23,8 +24,6 @@ extern uint8_t lbl_825DEE40[];                // @ 0x825DEE40 — SpectatorNetwo
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType,
                    int isReference);
-void SinglesNetworkClient_D910_g(void* sessionManager, void* sessionInfo,
-                                 int localGamerIndex, bool unk);       // @ 0x823AD910
 
 
 using pongnet::Field;
@@ -217,8 +216,7 @@ void JoinSpectatorSessionMessage::Write(Buffer& buffer) {
 
 /** JoinSpectatorSessionMessage::Use @ 0x823BBDB0 | size: 0x20 */
 void JoinSpectatorSessionMessage::Use() {
-    SinglesNetworkClient_D910_g(pongnet::GetSessionManager(), m_sessionInfo,
-                                pongnet::GetLocalGamerIndex(), true);
+    g_pLiveManager->JoinSpectatorSession(m_sessionInfo, pongnet::GetLocalGamerIndex(), true);
 }
 
 // ── LeaveSpectatorSessionMessage ────────────────────────────────────────────

@@ -6,6 +6,7 @@
 
 #include "game/match/singles_match.hpp"
 #include "game/match/spectator_match.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_clock.hpp"
 #include "game/network/pong_net_connections.hpp"
@@ -23,7 +24,6 @@
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
-extern void* g_pLiveManager;          // @ 0x8271A7B0 — session manager
 extern int32_t lbl_825C9014;          // 1 in the image, meaning unknown
 
 void sysMemAllocator_Free(void* block);                                                        // @ 0x82186228
@@ -31,13 +31,6 @@ void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, c
 uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
                              const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0
 }
-
-// The session manager, not decompiled yet.
-void* SinglesNetworkClient_A128_g(void* memory);     // @ 0x823AA128, base constructor
-void xe_B5A0(void* manager);                         // @ 0x823AB5A0, starts it
-void atSingleton_BFC0_g(void* manager);              // @ 0x823ABFC0, stops it
-void ref_WriteStats_AF98(void* manager);             // @ 0x823AAF98, base destructor
-void xam_C3E8_g(void* manager);                      // @ 0x823AC3E8, once per frame
 
 namespace pongnet {
 
@@ -59,23 +52,11 @@ bool HasSessions() {
     return IsNetworkReady() && GetConnections() != nullptr;
 }
 
-/** 0x1F5F0 bytes — vtable @ 0x8206BFD8, derives from pongLiveManager */
-class netSessionManager {
+/** netSessionManager — vtable @ 0x8206BFD8, the live manager with nothing added */
+class netSessionManager final : public pongLiveManager {
 public:
-    static constexpr uint32_t kSize = 0x1F5F0;
-
-    static void* Create() {
-        void* memory = rage_Alloc(kSize);
-        return memory != nullptr ? SinglesNetworkClient_A128_g(memory) : nullptr;
-    }
-
-    /** atSingleton_vfn_0 @ 0x82391D20 | size: 0x60 */
-    static void Delete(void* manager) {
-        ref_WriteStats_AF98(manager);
-        rage_free(manager);
-    }
+    ~netSessionManager() override = default;   // [0] @ 0x82391D20
 };
-
 } // namespace
 
 // ── NetLoadingThread ────────────────────────────────────────────────────────
@@ -151,7 +132,7 @@ void NetLoadingThread::Run() {
     do {
         sysThread_WaitTimeout(m_hStart, kWaitForever);
         if (PongNet::Get()->m_loadingThread.IsActive() && g_pLiveManager != nullptr) {
-            xam_C3E8_g(g_pLiveManager);
+            g_pLiveManager->Update();
             Sleep(1);
         }
         sysIpcReleaseSema(m_hStart, 1, nullptr);
@@ -206,8 +187,8 @@ void PongNet::Init() {
     constexpr uint32_t kMessageHeapSize = 0x100000;
 
     InitMessages(kMessageHeapSize);
-    g_pLiveManager = netSessionManager::Create();
-    xe_B5A0(g_pLiveManager);
+    g_pLiveManager = new netSessionManager;
+    g_pLiveManager->Init();
     if (IsNetworkReady()) {
         return;
     }
@@ -240,10 +221,8 @@ void PongNet::Init() {
 
 /** PongNet::Shutdown @ 0x82390EE0 | size: 0x1B8 */
 void PongNet::Shutdown() {
-    atSingleton_BFC0_g(g_pLiveManager);
-    if (g_pLiveManager != nullptr) {
-        netSessionManager::Delete(g_pLiveManager);
-    }
+    g_pLiveManager->Shutdown();
+    delete g_pLiveManager;
     g_pLiveManager = nullptr;
 
     if (IsNetworkReady()) {
@@ -294,7 +273,7 @@ void PongNet::Update() {
         return;
     }
     if (g_pLiveManager != nullptr) {
-        xam_C3E8_g(g_pLiveManager);
+        g_pLiveManager->Update();
     }
     if (!HasSessions()) {
         return;

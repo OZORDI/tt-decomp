@@ -51,6 +51,14 @@ public:
     /** Asks the members of a session. @ 0x823C99F8 */
     void StartRequest(int32_t messageType, int session, const Callback& callback);
 
+    /** Does not wait for the answer any more. Inlined in the original. */
+    void Cancel() {
+        if (m_status == kWaiting) {
+            m_status = kNoRequest;
+            Finish();
+        }
+    }
+
     int32_t          m_messageType;               // +0x14  not initialised
     Callback         m_callback;                  // +0x18
     Status           m_status = kNoRequest;       // +0x20

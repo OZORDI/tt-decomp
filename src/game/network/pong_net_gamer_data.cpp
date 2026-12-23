@@ -117,6 +117,29 @@ void SetGamerRole(void* gamer, int32_t role) {
     }
 }
 
+int32_t GetSessionNumber(void* gamer, int session) {
+    switch (session) {
+    case 0:
+        return GetGamerValue(gamer, kMatchIndex);
+    case 1:
+        return GetGamerValue(gamer, kSpectatorIndex);
+    default:
+        return -1;
+    }
+}
+
+/** SetSessionNumber @ 0x823B4560 | size: 0x12C */
+void SetSessionNumber(void* gamer, int session, int32_t number) {
+    if (GetSessionNumber(gamer, session) == number) {
+        return;
+    }
+    if (session == 0) {
+        SetGamerValue(gamer, kMatchIndex, number);
+    } else if (session == 1) {
+        SetGamerValue(gamer, kSpectatorIndex, number);
+    }
+}
+
 /** SetGamerCharacter @ 0x823B4690 | size: 0x128 */
 void SetGamerCharacter(void* gamer, int32_t character, int32_t variation) {
     if (GetGamerValue(gamer, kGamerCharacter) != character) {

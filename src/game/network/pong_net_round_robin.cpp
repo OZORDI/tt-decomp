@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_round_robin.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include "game/match/match_score.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net_connections.hpp"
@@ -196,7 +197,7 @@ void PongNetRoundRobinCoordinator::UpdateFinalize() {
         nop_8240E6D0("UpdateFinalize() -- Tournament outcome is known, write stats/scores!");
         WriteStats();
         WriteRelativeScores();
-        static_cast<pongLiveManager*>(GetSessionManager())->EndSession();
+        g_pLiveManager->EndSession();
         m_isFinalized = true;
         nop_8240E6D0("UpdateFinalize() -- Tournament finalized!!");
     }

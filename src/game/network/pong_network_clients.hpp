@@ -11,14 +11,6 @@
 
 #include <cstdint>
 
-// ── Gamer  [vtable @ 0x8206E7E0] ───
-struct Gamer {
-    // ── virtual methods ──
-    virtual ~Gamer();                  // [0] @ 0x823b40d8
-    virtual void vfn_4();  // [4] @ 0x823b4150
-    virtual void vfn_5();  // [5] @ 0x823b48c0
-};
-
 // ── PongNetExhibitionCoordinator  [vtable @ 0x8206D4FC] ───
 struct PongNetExhibitionCoordinator {
     // ── virtual methods ──

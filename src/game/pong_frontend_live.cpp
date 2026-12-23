@@ -14,8 +14,6 @@
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 extern "C" void pg_SleepYield(int milliseconds);            // @ 0x82566C80
-extern void xam_C3E8_g(void* manager);                      // @ 0x823AC3E8  updates the live manager
-extern void pongLiveManager_ShowSignIn(LiveManagerUnlocks* manager);    // @ 0x823AE468
 
 frontendLiveTexts g_liveTexts;                              // @ 0x82601E60
 
@@ -68,7 +66,7 @@ void ShowError(int32_t dialogId, int controller) {
 
 void SetAllPresencesToDefault() {
     for (int i = 0; i < kControllerCount; ++i) {
-        g_pLiveManager->m_presence.SetDefault(GetLiveGamer(g_pLiveManager->GetGamer(i)));
+        g_pLiveManager->m_presence.SetDefault(g_pLiveManager->GetGamer(i));
     }
 }
 
@@ -78,7 +76,7 @@ void SetAllPresencesToDefault() {
 pongFrontendLive::pongFrontendLive() {
     constexpr uint32_t kSelector = 0x90;    // see RegisterMessageSink
     RegisterMessageSink(this, kSelector);
-    m_pHudJoin = new LiveManagerUnlocks::JoinRequest();
+    m_pHudJoin = new pongLiveManager::JoinRequest();
 
     CopyLocalizedText("stxt_spectators_on", g_liveTexts.m_spectatorsOn, frontendLiveTexts::kSize);
     CopyLocalizedText("stxt_spectators_off", g_liveTexts.m_spectatorsOff, frontendLiveTexts::kSize);
@@ -146,7 +144,7 @@ void pongFrontendLive::Update(hudFrontEnd* hud) {
         }
     }
 
-    LiveManagerUnlocks* const live = g_pLiveManager;
+    pongLiveManager* const live = g_pLiveManager;
     if (live->m_hasJoinRequest) {
         rage_debugLog("Join from Hud -- Begin handling request");
         m_hudJoinStep = HUDJOIN_LEAVING;
@@ -223,20 +221,20 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
 
     case PAGE_EXHIBITION:
         checkOnline();
-        g_pLiveManager->m_presence.SetPreparingExhibition(GetLiveGamer(GetMenuGamer()));
+        g_pLiveManager->m_presence.SetPreparingExhibition(GetMenuGamer());
         g_pGameData->m_unk14E = false;
         g_pGameData->m_bTimedPoints = false;
         break;
 
     case PAGE_TOURNAMENT:
         checkOnline();
-        g_pLiveManager->m_presence.SetPreparingTournament(GetLiveGamer(GetMenuGamer()));
+        g_pLiveManager->m_presence.SetPreparingTournament(GetMenuGamer());
         g_pGameData->m_unk14E = false;
         g_pGameData->m_bTimedPoints = false;
         break;
 
     case PAGE_ONLINE_MENU:
-        g_pLiveManager->m_presence.SetPreparingOnlineMatch(GetLiveGamer(GetMenuGamer()));
+        g_pLiveManager->m_presence.SetPreparingOnlineMatch(GetMenuGamer());
         g_pGameData->m_unk14E = true;
         PublishCharacter();
         break;
@@ -304,7 +302,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     case PAGE_52:
     case PAGE_58:
         GetModes()->Stop();
-        pongLiveManager_LeaveSessions(g_pLiveManager);
+        g_pLiveManager->LeaveSessions();
         StopCountdown();
         m_lobbyState = LOBBY_NONE;
         break;
@@ -341,12 +339,12 @@ void pongFrontendLive::UpdateSignIn() {
     int32_t error;
 
     if (s_signInState == SIGNIN_NONE) {
-        LiveManagerUnlocks::OnlineCheck* const check = CheckOnly(controller);
+        pongLiveManager::OnlineCheck* const check = CheckOnly(controller);
         check->m_needsLive = true;
         if (!pongLiveManager_CheckOnline(check, &error)) {
             rage_debugLog("online NOT authorized, requesting signin ui (errorCode = %d)", error);
             s_signInState = SIGNIN_REQUESTED;
-            pongLiveManager_ShowSignIn(g_pLiveManager);
+            g_pLiveManager->ShowSignIn();
             return;
         }
     } else if (s_signInState == SIGNIN_REQUESTED) {
@@ -363,7 +361,7 @@ void pongFrontendLive::UpdateSignIn() {
         s_signInState = SIGNIN_NONE;
         s_signInDeadline = GetTickCount() + kSignInDelay;
         while (GetTickCount() < s_signInDeadline) {
-            xam_C3E8_g(g_pLiveManager);
+            g_pLiveManager->Update();
             pg_SleepYield(kSignInSleep);
         }
         if (!pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
@@ -403,7 +401,7 @@ void pongFrontendLive::AskToSignIn() {
 void pongFrontendLive::OnSignInAnswered() {
     int32_t error;
     if (g_pDialogManager->m_unk0C == kAnswerYes && !pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
-        pongLiveManager_ShowSignIn(g_pLiveManager);
+        g_pLiveManager->ShowSignIn();
     }
 }
 
@@ -415,7 +413,7 @@ void pongFrontendLive::UpdateHudJoin() {
         if (modes->m_mode != pongnet::kNoMode && modes->m_pCoordinator != nullptr) {
             rage_debugLog("Join from Hud -- Exiting old lobby");
             modes->Stop();
-            pongLiveManager_LeaveSessions(g_pLiveManager);
+            g_pLiveManager->LeaveSessions();
             StopCountdown();
         }
         rage_debugLog("Join From Hud -- Delay = %d", m_hudJoinDelay - 1);
@@ -426,7 +424,7 @@ void pongFrontendLive::UpdateHudJoin() {
         break;
     }
     case HUDJOIN_READY:
-        if (!pongLiveManager_HasSession(g_pLiveManager)) {
+        if (!g_pLiveManager->HasOldSession()) {
             rage_debugLog("Join from Hud -- Joining new session");
             JoinFromHud(m_pHudJoin->m_session, m_pHudJoin->m_controller, m_pHudJoin->m_unk64);
             m_hudJoinStep = HUDJOIN_JOINING;
@@ -467,14 +465,14 @@ void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int contr
     m_pMovie->SetInt("onlineSpectate", 0);
 
     pongnet::SetGamerRole(GetMenuGamer(), pongnet::kRolePlayer);
-    pongLiveManager_JoinSession(g_pLiveManager, session, controller, unk, false, nullptr);
+    g_pLiveManager->JoinSession(session, controller, unk, false);
     GetModes()->Start(pongnet::kProxy, NetworkClient::kClient);
     for (int i = 0; i < kControllerCount; ++i) {
-        LiveManagerUnlocks::Gamer* const gamer = g_pLiveManager->GetGamer(i);
+        pongLiveManager::Gamer* const gamer = g_pLiveManager->GetGamer(i);
         if (i == controller) {
-            g_pLiveManager->m_presence.SetPreparingOnlineMatch(GetLiveGamer(gamer));
+            g_pLiveManager->m_presence.SetPreparingOnlineMatch(gamer);
         } else {
-            g_pLiveManager->m_presence.SetDefault(GetLiveGamer(gamer));
+            g_pLiveManager->m_presence.SetDefault(gamer);
         }
     }
 }

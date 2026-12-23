@@ -98,7 +98,7 @@ private:
         FAILURE_STARTING = 4,
         FAILURE_MATCH_OVER = 5,         // for somebody who watches
     };
-    enum { kMaxFound = LiveManagerUnlocks::kMaxFound, kMaxRows = 16, kMaxScreens = 8, kTextSize = 0x40 };
+    enum { kMaxFound = pongLiveManager::kMaxFound, kMaxRows = 16, kMaxScreens = 8, kTextSize = 0x40 };
     static constexpr int kNoPing = 999999;
 
     /** A session that has been found. */
@@ -171,9 +171,9 @@ private:
     void UpdateCharacter();                         // @ 0x822FF6D0
     void UpdateVariation();                         // @ 0x822FF958
     void UpdateLevel();                             // @ 0x822FFC28
-    void ShowConnection(int line, LiveManagerUnlocks::Gamer* gamer);    // @ 0x822FFFF0
-    static int GetVoiceIcon(LiveManagerUnlocks::Gamer* gamer);          // @ 0x823000B8
-    void ShowVoice(int line, LiveManagerUnlocks::Gamer* gamer);         // @ 0x82300220
+    void ShowConnection(int line, pongLiveManager::Gamer* gamer);    // @ 0x822FFFF0
+    static int GetVoiceIcon(pongLiveManager::Gamer* gamer);          // @ 0x823000B8
+    void ShowVoice(int line, pongLiveManager::Gamer* gamer);         // @ 0x82300220
     void SetCharacterName(int line, int character);     // @ 0x82300288
     bool WantsGamerCard();                          // @ 0x82300E68
     bool WantsToWatch();                            // @ 0x82300EC8
@@ -222,7 +222,7 @@ private:
     static void HideStatus();
     void StopCountdown();
     void SetPreviousPage(int32_t page);
-    void ShowLobbyLine(int line, LiveManagerUnlocks::Gamer* gamer);
+    void ShowLobbyLine(int line, pongLiveManager::Gamer* gamer);
     void ShowSessionCard();
 
     int32_t m_searchState = SEARCH_NONE;            // +0x0004
@@ -236,7 +236,7 @@ private:
     bool m_isCountdownRunning = false;              // +0x0020
     float m_countdownStart = 0.0f;                  // +0x0024  on the clock of the session
     int32_t m_hudJoinStep = HUDJOIN_NONE;           // +0x0028
-    LiveManagerUnlocks::JoinRequest* m_pHudJoin;    // +0x002C  somebody wants to join another match from the HUD
+    pongLiveManager::JoinRequest* m_pHudJoin;    // +0x002C  somebody wants to join another match from the HUD
     int32_t m_hudJoinDelay = 0;                     // +0x0030  frames
     char m_foundNames[kMaxFound][kTextSize];        // +0x0034
     char m_characterNames[kMaxRows][kTextSize];     // +0x0CB4  the movie keeps these and the next ones

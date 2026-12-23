@@ -94,7 +94,7 @@ const char* const kExhibitionColumnNames[kExhibitionColumns] = {
 };  // @ 0x825C46F0
 
 /** The gamer who controls the menus, null without a controller. */
-const LiveManagerUnlocks::Gamer* GetMenuGamer() {
+const pongLiveManager::Gamer* GetMenuGamer() {
     const auto controller = static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex);
     return controller < 4 ? &g_pLiveManager->m_gamers[controller] : nullptr;
 }
@@ -671,11 +671,11 @@ void hudLeaderboard::SetHeadings() {
 
 /** hudLeaderboard::StartRead @ 0x8232FA00 | size: 0x208 */
 void hudLeaderboard::StartRead(int rankOffset, rlStatsView* const* views, uint8_t* buffer, int32_t bufferSize) {
-    const LiveManagerUnlocks::Gamer* const user = GetMenuGamer();
+    const pongLiveManager::Gamer* const user = GetMenuGamer();
     if (m_filter == FILTER_WORLD || user == nullptr || (m_filter == FILTER_YOU && !g_findLeaderboardUser)) {
         m_reader.ReadFromRank(rankOffset, views, 1, buffer, bufferSize);
     } else if (m_filter == FILTER_YOU) {
-        m_reader.ReadAroundGamer(user->m_id, views, 1, buffer, bufferSize);
+        m_reader.ReadAroundGamer(user->GetId(), views, 1, buffer, bufferSize);
         g_findLeaderboardUser = false;
     } else if (m_filter == FILTER_FRIENDS) {
         netGamerId gamers[kPageRows];
@@ -693,7 +693,7 @@ void hudLeaderboard::StartRead(int rankOffset, rlStatsView* const* views, uint8_
             }
         }
         g_hasNoFriends = count == 0;
-        gamers[count] = user->m_id;
+        gamers[count] = user->GetId();
         m_reader.ReadGamers(gamers, count + 1, views, 1, buffer, static_cast<uint32_t>(bufferSize));
     }
 }
@@ -887,8 +887,8 @@ template <class Values> void hudLeaderboard::ShowRowsOf(const Description& board
 
         netGamerId gamer;
         sortedView.ReadGamer(rowIndex, &gamer);
-        const LiveManagerUnlocks::Gamer* const user = GetMenuGamer();   // the original reads address 0x70 without one
-        if (user != nullptr && gamer.m_id == user->m_id.m_id) {
+        const pongLiveManager::Gamer* const user = GetMenuGamer();   // the original reads address 0x70 without one
+        if (user != nullptr && gamer.m_id == user->GetId().m_id) {
             m_selection = rowIndex + 1;     // not the line of the table if that is sorted here
         }
         for (int k = 0; k < m_columnCount && k < columnCount; ++k) {

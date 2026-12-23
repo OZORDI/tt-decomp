@@ -177,7 +177,7 @@ void gdOptionsData::OnMessage(const pongMessage* message) {
     if (static_cast<uint32_t>(controller) >= kProfileCount) {
         return;
     }
-    const LiveManagerUnlocks::Gamer* const gamer = &g_pLiveManager->m_gamers[controller];
+    const pongLiveManager::Gamer* const gamer = &g_pLiveManager->m_gamers[controller];
     if (gamer == nullptr || !pongLiveManager_IsGamerSignedIn(gamer)) {
         return;
     }

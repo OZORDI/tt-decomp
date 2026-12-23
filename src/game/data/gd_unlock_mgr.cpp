@@ -16,7 +16,7 @@
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 /** Tells the console that a gamer has an achievement. False when nobody is signed in there. */
-extern bool pongLiveManager_AwardAchievement(LiveManagerUnlocks* manager, int controller, int achievementId);   // @ 0x823ACB68
+extern bool pongLiveManager_AwardAchievement(pongLiveManager* manager, int controller, int achievementId);   // @ 0x823ACB68
 extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 
 // Descriptions of the saved classes for rage::par, made when the game starts.
@@ -378,13 +378,13 @@ void gdUnlockMgr::UpdateGroup(int event, int controller, int player, gdUnlockGro
         if (group->m_bNotifyUser) {
             PostGameMessage(MESSAGE_ITEM_UNLOCKED, kMessageTargets, 0, nullptr);
         }
-        LiveManagerUnlocks* const live = g_pLiveManager;
+        pongLiveManager* const live = g_pLiveManager;
         if (item->m_achievementId >= 0) {
             pongLiveManager_AwardAchievement(live, controller, item->m_achievementId);
         }
         if (item->m_gamerPictureId >= 0) {
             if (pongLiveManager_IsGamerSignedIn(&live->m_gamers[controller])) {
-                LiveManagerUnlocks::PendingPictures& pictures = live->m_pendingPictures[controller];
+                pongLiveManager::PendingPictures& pictures = live->m_pendingPictures[controller];
                 pictures.m_ids[pictures.m_count++] = item->m_gamerPictureId;
             }
             int argument = controller;
@@ -617,12 +617,12 @@ void gdUnlockMgr::OnAchievementsLoaded(int controller) {
         ACHIEVEMENT_ALL_VIEWER = 23,
     };
 
-    const LiveManagerUnlocks::AchievementList& list = g_pLiveManager->m_achievements[controller];
+    const pongLiveManager::AchievementList& list = g_pLiveManager->m_achievements[controller];
     const int count = list.m_count;
     for (int i = 0; i < count; ++i) {
-        const LiveManagerUnlocks::Achievement* const achievement =
+        const pongLiveManager::Achievement* const achievement =
             i < list.m_count ? &list.m_pAchievements[i] : nullptr;
-        if (achievement == nullptr || (achievement->m_flags & LiveManagerUnlocks::Achievement::FLAG_ACHIEVED) == 0) {
+        if (achievement == nullptr || (achievement->m_flags & pongLiveManager::Achievement::FLAG_ACHIEVED) == 0) {
             continue;
         }
 

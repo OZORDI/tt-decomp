@@ -7,6 +7,7 @@
 #pragma once
 
 #include "game/network/pong_net_message.hpp"
+#include "rage/network/rl_session.hpp"
 
 // ── connecting ──────────────────────────────────────────────────────────────
 
@@ -137,7 +138,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BBD98
     void Use() override;                    // @ 0x823BBDB0
 
-    alignas(4) uint8_t m_sessionInfo[0x60] = {};   // +0x08  passed to 0x823AD910
+    rage::rlSessionInfo m_sessionInfo;   // +0x08
 };
 
 /** LeaveSpectatorSessionMessage — vtable @ 0x8206FD0C */
