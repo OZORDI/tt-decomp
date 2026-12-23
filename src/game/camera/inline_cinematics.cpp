@@ -10,6 +10,7 @@
 #include "../../anim/pcr_swing_blender.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../creature/pong_creature_inst.hpp"
+#include "../match/gm_logic.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
@@ -21,7 +22,6 @@
 extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern void* g_pOptionsData;                 // @ 0x8271A364
 extern void* g_pScreenCaptureMgr;            // @ 0x8271A344
-extern int32_t g_gameLogicType;              // @ 0x825C9A2C  network mode, -1 without a network
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0

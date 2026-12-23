@@ -35,7 +35,6 @@ extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
 extern uint32_t g_phFrameIndex;          // @ 0x826065DC
-extern int32_t g_gameLogicType;          // @ 0x825C9A2C  network mode, -1 without a network
 }
 
 extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr

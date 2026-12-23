@@ -10,8 +10,6 @@
 #include "spectator_match.hpp"
 #include "swing_practice.hpp"
 
-extern int32_t g_gameLogicType;                 // @ 0x825C9A2C  a gameLogicType, that of the running logic
-
 static gmLogic* GetRunningLogic() {
     return static_cast<gmLogic*>(g_pGameLogic);
 }

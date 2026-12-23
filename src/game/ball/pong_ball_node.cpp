@@ -24,6 +24,7 @@
 #include "rage/audio/aud_control.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/match/gm_logic.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -35,7 +36,6 @@ extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern void*    g_pLevelDataManager;           // @ 0x8271A310
-extern int32_t  g_gameLogicType;               // @ 0x825C9A2C  1 in training, 2 for a spectator
 extern uint8_t  g_phBoundTypeDescriptor[];     // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t  g_type_phBoundSphere[];        // @ 0x825DE100  type descriptor of rage::phBoundSphere
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440

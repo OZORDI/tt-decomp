@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "../drill/drill_internal.hpp"
+#include "../match/gm_logic.hpp"
 #include "../match/match_score.hpp"
 #include "gd_game_data.hpp"
 #include "gd_options_data.hpp"
@@ -19,7 +20,6 @@
 
 extern MatchScore* g_pMatchData;            // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                  // @ 0x82606430
-extern int32_t g_gameLogicType;             // @ 0x825C9A2C  2 while the match of others is watched
 
 // Enumerations of the attributes.
 extern void* g_difficultyFieldType;         // @ 0x825CB66C

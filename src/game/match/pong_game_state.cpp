@@ -30,7 +30,6 @@
 #include "ui/hud_training.hpp"
 
 extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
-extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern void* g_pGameLogic;                  // @ 0x8260639C  the logic of the match, see GameLogic
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
