@@ -62,10 +62,12 @@ void ReleaseSingleton(void* pObject);                   // @ 0x821A9420  destruc
 // Creation
 // ─────────────────────────────────────────────────────────────────────────────
 
+gmBallRobot::Shot::~Shot() {
+    rage::ReleaseSingleton(this);
+}
+
 /** gmBallRobot::gmBallRobot @ 0x82111F50 | size: 0x158 */
 gmBallRobot::gmBallRobot() {
-    m_shot.Construct();
-
     // The end of the table
     const rage::audVector position = {0.0f, TableDims()->m_surfaceY, -(TableDims()->m_extentZ * 0.5f), 0.0f};
     m_motorSound.SetSound("LS_LVL_TRAINING:ROBOPONG_MOTOR_LP");
@@ -80,7 +82,6 @@ gmBallRobot::gmBallRobot() {
 /** gmBallRobot::~gmBallRobot @ 0x821120A8 | size: 0xB8 */
 gmBallRobot::~gmBallRobot() {
     delete m_pFrame;
-    rage::ReleaseSingleton(&m_shot);
 }
 
 /** gmBallRobot::OnMessage @ 0x82112160 | size: 0x20C [slot 1 of pongMessageSink] */
