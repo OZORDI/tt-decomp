@@ -246,4 +246,5 @@ enum pongGameStateIndex {
     GAME_STATE_CREDITS = 11,
     GAME_STATE_DIALOG = 12,
     GAME_STATE_TRAINING_UI = 13,
+    GAME_STATE_COUNT = 14,
 };

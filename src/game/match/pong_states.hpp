@@ -61,56 +61,20 @@ public:
     pongCreditsContext* m_pContext = nullptr;       // +0x08
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// pongAttractState  [vtable @ 0x8205E0AC]
-//
-// Older declaration with only some of the slots; char_view.hpp has another one.
-// ─────────────────────────────────────────────────────────────────────────────
-struct pongAttractState {
-    void**      vtable;           // +0x00
+/** The first state of the game after shInit.  [vtable @ 0x82059684] */
+class pongBootState : public pongStateBase {
+public:
+    ~pongBootState() override {}                    // [0]
+    void onCreate(void* /*argument*/) override {}   // [7]
+    void onDestroy() override {}                    // [8]
+    void onEnterState(int previousState) override;  // [11] @ 0x822C1220
+    void onExitState(int /*nextState*/) override {}     // [12]
+    const char* GetName() const override;           // [13] @ 0x822C1210
+    void Init() override {}                         // [14]
 
-    // ── virtual methods ──
-    virtual void onCreate();  // [7] @ 0x823057e8 (was Reset)
-    virtual void onDestroy();  // [8] @ 0x82306ea8 (was Shutdown)
-    virtual void onEnterState();  // [11] @ 0x823058e0 (was OnEnter)
-    virtual void onExitState();  // [12] @ 0x823059a8 (was OnExit)
-    virtual void GetName();  // [13] @ 0x82305a60
-    virtual void ProcessInput();  // [14] @ 0x82305800
-};
-
-// ── hsmState  [7 vtables — template/MI] ──────────────────────────
-struct hsmState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~hsmState();                  // [0] @ 0x823b3d30
-    virtual void vfn_2();  // [2] @ 0x823ed280
-    virtual void Start();  // [3] @ 0x823ed290
-    virtual void Stop();  // [4] @ 0x823e8d58
-    virtual void OnExit();  // [12] @ 0x823ed3a0
-
-    // Non-virtual methods
-    void GetFullStatePath(char* buf, unsigned int bufSize) const;
-    void Reset();
-};
-
-// ── pongAttractContext  [2 vtables — template/MI] ──────────────────────────
-struct pongAttractContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongAttractContext();                  // [0] @ 0x823055a0
-    virtual void OnEnterCredits();  // [16] @ 0x82305600
-    virtual void OnExitCredits();  // [18] @ 0x82305790
-};
-
-// ── pongBootState  [vtable @ 0x82059684] ──────────────────────────
-struct pongBootState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void onEnterState();  // [11] @ 0x822c1220 (was OnEnter)
-    virtual void GetName();  // [13] @ 0x822c1210
+private:
+    /** Loads what the options of the command line ask for, then goes to the front end. @ 0x822C0EE8 */
+    void LoadForTest();
 };
 
 // pongCharViewContext and pongCharViewState moved to include/game/char_view.hpp

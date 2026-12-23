@@ -55,5 +55,7 @@ extern "C" phMaterialLayout* pongSurface_Construct(phMaterialLayout* material); 
 
 /** Makes the material manager at 0x826066E4, with only the material "default". Inlined in shShell::Start. */
 void phMaterialMgrImpl_Create();
+/** Slot 1 @ 0x8222A040 — loads all materials of the current folder. */
+void phMaterialMgrImpl_LoadAll(void* self, int extraCount);
 /** Slot 2 @ 0x82229E90 — deletes the material manager. */
 void phMaterialMgrImpl_Shutdown(void* self);

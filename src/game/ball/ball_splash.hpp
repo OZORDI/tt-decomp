@@ -50,6 +50,8 @@ public:
 
     fxBallSplash2D() { Reset(); }
 
+    /** Forgets the looks and the textures. Inlined in pongShell::CreateManagers. */
+    static void ResetLooks();
     /** Reads the looks and the textures. @ 0x82389AC8 */
     static void LoadTuning();
 

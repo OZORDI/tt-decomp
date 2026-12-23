@@ -28,6 +28,12 @@ void sgSceneGraph_Destructor(void* self) {
     atArray_Clear(self);
 }
 
+void sgSceneGraph_Create() {
+    sgSceneGraphLayout* const graph = new sgSceneGraphLayout();     // zeroes
+    graph->m_pVtable = 0x82059254;      // gmSceneGraph, the class that the game derives
+    g_pSceneGraph = graph;
+}
+
 /** @ 0x823D9AA8 | size: 0x50 */
 void* sgSceneGraph_ScalarDtor(void* self, uint32_t flags) {
     sgSceneGraph_Destructor(self);
