@@ -31,13 +31,6 @@ struct pongGammaControl {
     void**      vtable;           // +0x00
 };
 
-// ── pongRenderThread  [vtable @ 0x820581D8] ──────────────────────────
-// No virtual methods; real work lives in non-virtual pongRenderThread__Thread state machine. Dtor 0x822C05D8 is non-virtual.
-struct pongRenderThread {
-    void**      vtable;           // +0x00
-};
-
-
 // ── pongSurface  [vtable @ 0x8204F70C] ──────────────────────────
 // VERIFY render-vs-physics: vfn_1 callees land in ph* namespace — may be collision surface not grcRenderTarget wrapper.
 struct pongSurface {

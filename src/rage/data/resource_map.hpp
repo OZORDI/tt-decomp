@@ -128,6 +128,7 @@ void RelocateHashMap(Node**& buckets, uint32_t bucketCount, const ResourceMap& m
  * The vector that was saved at the place of `saved`; to be used as the
  * initialiser of that same member. The original's vector, like that of the
  * port, consists of the pointers to begin, end and end of the storage.
+ * @ 0x8222CCF8 | size: 0xA0
  */
 template <typename T>
 std::vector<T> RestoreVector(const std::vector<T>& saved, const ResourceMap& map) {

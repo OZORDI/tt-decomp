@@ -32,6 +32,15 @@ void grmShaderPreset::Allocate(uint32_t count) {
     // The original also sets 0x8260636C and 0x82606370 to 0, which nothing reads.
 }
 
+void grmShaderPreset::Release() {
+    delete[] g_shaderPresetArray;
+    g_shaderPresetArray = nullptr;
+    g_shaderPresetCount = 0;
+    s_presetCapacity = 0;
+    rage_free(const_cast<char*>(g_shaderPresetFolder));
+    g_shaderPresetFolder = nullptr;
+}
+
 /** grmShaderPreset::Find @ 0x820F5FC0 | size: 0x80 */
 int32_t grmShaderPreset::Find(const char* pName) {
     char name[0x400];

@@ -61,7 +61,6 @@ extern "C" void PostPageGroupMessage_C(int a, int b, int c, int d) {
     (void)a; (void)b; (void)c; (void)d;
 }
 
-void InitializePageGroup(void* a) { (void)a; }
 void SetPageGroupVisible(void* a) { (void)a; }
 
 uint8_t Dialog_IsComplete(void* a) { (void)a; return 0; }

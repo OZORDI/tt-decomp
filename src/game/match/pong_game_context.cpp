@@ -94,7 +94,7 @@ bool IsSystemOrDialogOpen() {
 
 /** A match is running, or is about to. */
 bool IsMatchState() {
-    return g_pShell->m_bClearStencil || g_pShell->_unk00C == GAME_STATE_LOADING;
+    return g_pShell->m_bClearStencil || g_pShell->m_currentState == GAME_STATE_LOADING;
 }
 
 template <typename T>

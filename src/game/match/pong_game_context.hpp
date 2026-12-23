@@ -76,7 +76,7 @@ private:
 class pongGameState : public pongStateBase {
 public:
     ~pongGameState() override;                              // [0]  @ 0x823D6BF8
-    void onCreate(int) override { ActivateContext(m_pContext); }    // [7]  @ 0x823057E8
+    void onCreate(void*) override { ActivateContext(m_pContext); }    // [7]  @ 0x823057E8
     void onDestroy() override { DestroyContext(m_pContext); }       // [8]  @ 0x82306EA8
     void vfn_10() override;                                 // [10] @ 0x823D6C80  once per frame
     void onEnterState(int previousState) override;          // [11] @ 0x823D6EC8 (was OnEnter)

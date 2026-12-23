@@ -315,6 +315,7 @@ struct SoundBank {
     // Size in bytes of the DSP table of a sound, 0 without one.
     uint16_t GetSoundDspTableSize(const uint8_t* soundData);              // @ 0x8244F490
     void PostNotification(NotificationType type);                         // @ 0x8244F828
+    void ForgetWaveBank(const WaveBank* bank);                            // @ 0x82450128
     void DestroyBase();                                                   // @ 0x8244F8B8
     void Destruct();                                                      // @ 0x824506D8
 };

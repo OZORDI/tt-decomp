@@ -14,7 +14,7 @@
 #include "hud.hpp"
 #include "rage/audio/aud_string_map.hpp"
 
-class cameraViewport;
+struct cameraViewport;
 struct fiStreamBuf;
 
 /** The names are those of movies.xml. */

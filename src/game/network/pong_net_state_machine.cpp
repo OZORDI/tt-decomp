@@ -33,7 +33,7 @@ State* StateMachine::GetCurrentState() const {
 /** StateMachine::Start @ 0x82222930 | size: 0x90 */
 void StateMachine::Start(void* argument) {
     m_requestedState = kNoState;
-    CreateStates();
+    CreateStates(argument);
     for (int i = 0; i < m_stateCount; ++i) {
         m_pStates[i]->Create(this, argument);
     }
@@ -225,7 +225,7 @@ void QueryStateFinish::OnEnter(int /*previousState*/) {
 NetDataQuery::NetDataQuery() = default;
 
 /** NetDataQuery::CreateStates @ 0x823D1628 | size: 0x19C */
-void NetDataQuery::CreateStates() {
+void NetDataQuery::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
     m_pStates[kInit] = new QueryStateInit(this);
@@ -452,7 +452,7 @@ void SyncStateWaitTime::OnUpdate() {
 } // namespace
 
 /** NetStateSync::CreateStates @ 0x823D1AD8 | size: 0x294 */
-void NetStateSync::CreateStates() {
+void NetStateSync::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
     m_pStates[kInit] = new SyncStateInit(this);

@@ -67,7 +67,7 @@ public:
     using Notifier = rlNotifier<rlGamer, NotifyCode, void>;
     static constexpr int kMaxLocalGamers = 4;
 
-    rlGamer();                                                        // inlined in the original
+    rlGamer();                                                        // @ 0x82368DA0
     virtual ~rlGamer();                                               // [0] @ 0x82368EA8
     /** Makes this the gamer that uses a controller. */
     virtual bool InitLocal(int localIndex);                           // [1] @ 0x82368F78

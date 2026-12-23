@@ -50,6 +50,7 @@ void UnregisterMessageSink(pongMessageSink* sink) {
 
 /**
  * msgEventHandler::~msgEventHandler @ 0x8225EB50 | size: 0x80
+ * (for the second base at +0x10: 0x8225EE50)
  * The events themselves are children and are deleted by the base class.
  */
 msgEventHandler::~msgEventHandler() {

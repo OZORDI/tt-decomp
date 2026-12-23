@@ -179,7 +179,7 @@ void AnimClip::CopyFrom(const AnimClip* other) {
     CreateOwned(m_tracks, other->m_tracks.GetCount());
     for (int i = 0; i < other->m_tracks.GetCount(); ++i) {
         AnimTrack* track = new AnimTrack(*other->m_tracks[i]);
-        m_tracks.Append(16) = track;
+        m_tracks.Append(16) = track;  // @ 0x8224A5A8
     }
 }
 

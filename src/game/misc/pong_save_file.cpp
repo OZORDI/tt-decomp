@@ -10,6 +10,11 @@
 
 #include <cstring>
 
+#include "game/data/gd_options_data.hpp"
+#include "game/data/gd_save_values.hpp"
+#include "game/data/gd_stats_mgr.hpp"
+#include "game/data/gd_stats_profile.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/dialog/dialog_manager.hpp"
 #include "game/match/pong_overlays.hpp"
 #include "game/misc/pong_config.hpp"
@@ -162,6 +167,33 @@ bool pongSaveFile::HasWork() const {
         }
     }
     return false;
+}
+
+/** pongSaveFile::AddGameData @ 0x822BC440 | size: 0x150 (was atSingleton_C440_g) */
+void pongSaveFile::AddGameData() {
+    gdOptionsValues::RegisterStructure();
+    gdProfileOptionsValues::RegisterStructure();
+    gdStatsProfileNamedGroup::RegisterStructure();
+    gdStatsProfileGroup::RegisterStructure();
+    gdStatsProfile::RegisterStructure();
+    gdUnlockProfileRule::RegisterStructure();
+    gdUnlockProfileItem::RegisterStructure();
+    gdUnlockProfile::RegisterStructure();
+    gdTourneySaveValues::RegisterStructure();
+    gdTrainingSaveValues::RegisterStructure();
+
+    mcFileSegment* const segments[] = {g_pOptionsData, g_pStatsMgr, g_pUnlockMgr, g_pTourneySaveData,
+                                       g_pTrainingSaveData};
+    for (mcFileSegment* const segment : segments) {
+        m_segments.Append(16) = segment;
+    }
+    for (int slot = 0; slot < SLOT_COUNT; ++slot) {
+        rage::parRTStructure& structure = m_slots[slot].m_structure;
+        structure.m_name = "SAVEDATA";
+        for (int i = 0; i < m_segments.GetCount(); ++i) {
+            m_segments[i]->AddProfileTo(&structure, slot);
+        }
+    }
 }
 
 /** pongSaveFile::Update @ 0x821C52F0 | size: 0x538 */

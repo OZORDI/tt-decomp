@@ -49,14 +49,14 @@ bool FormatName(char* out, const char* pattern, const char* name, int number, ch
         escaped = false;
         switch (c) {
             case 's':
-                out += std::sprintf(out, "%s", name);
+                out += sprintf(out, "%s", name);
                 break;
             case 'd':
-                out += std::sprintf(out, "%d", number);
+                out += sprintf(out, "%d", number);
                 usesNumber = true;
                 break;
             case 'D':
-                out += std::sprintf(out, "%02d", number);
+                out += sprintf(out, "%02d", number);
                 usesNumber = true;
                 break;
             case 'l':
@@ -69,7 +69,7 @@ bool FormatName(char* out, const char* pattern, const char* name, int number, ch
                 if (side == 0) {
                     return false;
                 }
-                out += std::sprintf(out, "%s", tolower(side) == 'l' ? "left" : "right");
+                out += sprintf(out, "%s", tolower(side) == 'l' ? "left" : "right");
                 break;
             default:
                 *out++ = c;

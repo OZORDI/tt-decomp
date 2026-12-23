@@ -27,10 +27,6 @@ extern uint32_t g_grmWriteFrame;  // @ 0x82606348
 
 /** Stores the vertices the way a shader writes them to memory. @ 0x821576E0 */
 extern void grcVertexBuffer_ConvertToMemExport(grcVertexBuffer* vertices);
-/** After two points have changed places. The original passes a jump to it @ 0x820FD1A0. @ 0x820FBB58 */
-extern void fxCloth_SwapPoints(fxCloth* cloth, int a, int b);
-/** Makes the edges between points that are two edges apart. The mesh is not used. @ 0x820FCA88 */
-extern void fxCloth_BuildSecondEdges(fxCloth* cloth, const mshMesh* mesh);
 
 namespace {
 
@@ -146,7 +142,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
         ReadOrDelete(m_compressWeights, mesh, kCompressWeight, 0.25f);
     }
     FixPoints(mesh);
-    fxCloth_BuildSecondEdges(this, &mesh);
+    BuildSecondEdges();
 
     for (int i = 0; i < 3; ++i) {
         m_unkE0[i][0] = m_unkE0[i][1] = m_unkE0[i][2] = 0.0f;
@@ -437,7 +433,7 @@ void fxCloth::FixPoints(const mshMesh& mesh) {
     const uint16_t pointCount = static_cast<uint16_t>(m_fixedVertexCount);
     rage::phClothArray list = {phGuestAddress(fixedPoints), pointCount, pointCount};
     const rage::phClothSwapCallback callback = {phGuestAddress(this),
-                                                phGuestAddress(reinterpret_cast<const void*>(&fxCloth_SwapPoints))};
+                                                phGuestAddress(reinterpret_cast<const void*>(&fxCloth::SwapPoints))};
     phVerletCloth_FixVertices(m_simulation->AsVerletCloth(), &list, m_topology, &callback, compressWeights);
 
     for (int i = 0; i < m_fixedVertexCount; ++i) {
@@ -477,4 +473,58 @@ void fxCloth::AllocateBoneNames(int count) {
 void fxCloth::AddBoneName(const char* name) {
     AlternateAllocatorScope usesTemporaryMemory;
     m_boneNames[m_boneNameCount++] = rage_strDuplicate(name);
+}
+
+/**
+ * fxCloth::SwapPoints @ 0x820FBB58 | size: 0xD0 (was pongShadowMap_BB58_p44)
+ *
+ * Called after two points of the simulation have changed places. The original passes a jump to it (0x820FD1A0).
+ */
+void fxCloth::SwapPoints(fxCloth* cloth, int a, int b) {
+    const int vertexCount = cloth->GetVertices().m_count;
+    for (int i = 0; i < vertexCount; ++i) {
+        int32_t& point = cloth->m_pointOfVertex[i];
+        if (point == a) {
+            point = b;
+        } else if (point == b) {
+            point = a;
+        }
+    }
+    Exchange(cloth->m_vertexOfPoint[a], cloth->m_vertexOfPoint[b]);
+}
+
+// ---------------------------------------------------------------------------
+// Second edges
+// ---------------------------------------------------------------------------
+
+/** Like CopyToPoints. If the vertices have no numbers, the array for the points is deleted. */
+void fxCloth::CopyToPointsOrDelete(const float* ofVertices, float*& ofPoints) const {
+    if (ofVertices != nullptr) {
+        CopyToPoints(ofVertices, ofPoints);
+    } else {
+        AlternateAllocatorScope usesTemporaryMemory;
+        delete[] ofPoints;
+        ofPoints = nullptr;
+    }
+}
+
+/**
+ * fxCloth::BuildSecondEdges @ 0x820FCA88 | size: 0x298 (was xe_CA88)
+ *
+ * Makes the edges between points that are two edges apart. The caller also passes the mesh, which is not used.
+ */
+void fxCloth::BuildSecondEdges() {
+    float* lengthScales;
+    float* compressWeights;
+    {
+        AlternateAllocatorScope usesTemporaryMemory;
+        lengthScales = new float[m_simulation->m_points.m_count];
+        compressWeights = new float[m_simulation->m_points.m_count];
+    }
+    CopyToPointsOrDelete(m_secondLengthScales, lengthScales);
+    CopyToPointsOrDelete(m_secondCompressWeights, compressWeights);
+    phVerletCloth_BuildSecondEdges(m_simulation->AsVerletCloth(), m_topology, compressWeights, lengthScales);
+    AlternateAllocatorScope usesTemporaryMemory;
+    delete[] lengthScales;
+    delete[] compressWeights;
 }

@@ -673,7 +673,7 @@ pongCharViewState::~pongCharViewState() {
     DestroyContext(m_pContext);
 }
 
-void pongCharViewState::onCreate(int) {
+void pongCharViewState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

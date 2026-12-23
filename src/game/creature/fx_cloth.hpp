@@ -104,6 +104,7 @@ private:
     static void RunThread(void* cloth);           // @ 0x820FAE38
     static void MoveFixedPoints(fxCloth* cloth);  // @ 0x820FB028
     void PushOutward(const atArray<int32_t>& points);  // @ 0x820FA628
+    void UpdateVertices();                        // @ 0x820FCD20
 
     // fx_cloth_build.cpp
     phBoundGeometryLayout* CreateBound() const;                       // @ 0x820FB3C8
@@ -117,6 +118,9 @@ private:
     void InvertPointOfVertex();
     int  ReadPulls(const mshMesh& mesh, int* fixedVertices);
     int  RemoveSamePoints(int* list, int count) const;
+    static void SwapPoints(fxCloth* cloth, int a, int b);             // @ 0x820FBB58
+    void CopyToPointsOrDelete(const float* ofVertices, float*& ofPoints) const;
+    void BuildSecondEdges();                                          // @ 0x820FCA88
     void MoveVertexToFront(int vertex, int place);
     grcIndexBuffer& GetIndices() const;
 
