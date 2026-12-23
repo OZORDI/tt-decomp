@@ -1424,9 +1424,6 @@ struct atSingleton {
     void ConditionalVirtualDispatch();
     int HandleStateTransition(int transitionType);
     int InitializeFlags();
-    void Constructor();
-    void InitializeSubStructure(void* basePtr);
-    void InitializeLargeSubStructure(void* basePtr);
     void ReadBits48();
     int ReadBits8();
     int InsertAtPosition(void* data, int position);

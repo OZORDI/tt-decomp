@@ -167,7 +167,7 @@ void HandleReplayStart(pongPlayer* player) {
     const uint32_t entryCount = !FieldAt<uint8_t>(replay, 0x68CFE) && list ? FieldAt<uint16_t>(list, 0x04) : 0;
     if (FieldAt<int32_t>(replay, 0xE8E8) >= 2) {
         const float last = FieldAt<float>(ReadGuestPtr<uint8_t>(list, 0x00) + (entryCount << 4) - 0x10, 0x00);
-        const float first = static_cast<const replayData*>(replay)->GetStartTime();
+        const float first = static_cast<const gdReplayMgr*>(replay)->GetStartTime();
         const float time = last - first >= 0.0f ? last : first;
         FieldAt<float>(replay, 0x68CE4) = time;
         FieldAt<float>(replay, 0x68CE8) = time;

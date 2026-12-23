@@ -124,11 +124,14 @@ void cmRemap<N>::EvaluateFloat(float* pOut) {
 
 // ── Instantiations ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-// cmCond and cmLookup with two and three choices are defined in src/game/misc/cm_condition.cpp and cm_operators.cpp.
+template class cmCond<2>;
+template class cmCond<3>;
 template class cmCond<4>;
 template class cmCond<5>;
 template class cmCond<6>;
 
+template class cmLookup<2>;
+template class cmLookup<3>;
 template class cmLookup<4>;
 template class cmLookup<5>;
 template class cmLookup<6>;

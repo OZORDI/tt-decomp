@@ -1,12 +1,9 @@
 /**
- * rage_dat.cpp — text parser records, bit-buffer allocators, debug text and
- * the buttons of the polar camera
+ * rage_dat.cpp — bit-buffer allocators and debug text
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include "rage_dat.hpp"
-
-#include "game/camera/dcam_polar_cam.hpp"
 
 #include "graphics/grc_font.hpp"
 #include <math.h>
@@ -16,9 +13,6 @@
 extern "C" void sysMemAllocator_InitMainThread(void);
 extern "C" void rage_free(void* ptr);
 extern "C" std::uint32_t* g_sda_base;
-
-// Reads the pads into the input state of the camera
-void SinglesNetworkClient_F090(void* inputState);  // @ 0x8221F090
 
 namespace {
 
@@ -94,139 +88,3 @@ int DrawDebugText(int x, int y, const char* text, std::uint32_t color) {
 
     return y + static_cast<int>(static_cast<float>(font->m_charHeight) * font->m_scale) + 2;
 }
-
-namespace rage {
-
-namespace {
-
-// Buttons of the polar camera, four bytes each from +0x418
-enum PolarCamButton {
-    kMoveAway = 0,
-    kMoveCloser = 1,
-    kTurnLeft = 2,
-    kTurnRight = 3,
-    kTiltUp = 4,
-    kTiltDown = 5,
-    kPanMode = 6,
-    kFast = 7,
-    kFaster = 8,
-    kRaiseTarget = 9,
-    kLowerTarget = 10,
-};
-
-// The input state follows the members that dcamPolarCam declares.
-constexpr std::size_t kInputStateOffset = 0x110;
-constexpr std::size_t kButtonsOffset = 0x418;
-
-bool IsActive(::dcamPolarCam* camera, PolarCamButton button) {
-    const std::uint8_t* state = reinterpret_cast<std::uint8_t*>(camera) + kButtonsOffset + button * 4;
-    return ((state[3] ^ state[0]) & 0xFF) > 0x7F;
-}
-
-/** vector += direction * amount, all four components */
-void AddScaled(cmVec4& vector, const cmVec4& direction, float amount) {
-    vector.x += direction.x * amount;
-    vector.y += direction.y * amount;
-    vector.z += direction.z * amount;
-    vector.w += direction.w * amount;
-}
-
-}  // namespace
-
-/**
- * dcamPolarCam_ProcessInput @ 0x823F7128 | size: 0x5D8
- *
- * Normally the buttons turn, tilt and zoom the camera and raise its target.
- * In pan mode they move the target instead: sideways along the x axis of the
- * camera, up and down, and forwards along its z axis made horizontal.
- */
-bool dcamPolarCam_ProcessInput(::dcamPolarCam* camera, float deltaTime) {
-    float turn = camera->m_turnSpeed * deltaTime;
-    float move = camera->m_moveSpeed * deltaTime;
-
-    SinglesNetworkClient_F090(reinterpret_cast<std::uint8_t*>(camera) + kInputStateOffset);
-
-    if (IsActive(camera, kFast)) {
-        turn *= 2.0f;
-        move *= 10.0f;
-    } else if (IsActive(camera, kFaster)) {
-        turn *= 4.0f;
-        move *= 100.0f;
-    }
-
-    bool changed = false;
-    float& targetHeight = camera->m_zUp ? camera->m_target.z : camera->m_target.y;
-
-    if (IsActive(camera, kPanMode)) {
-        if (IsActive(camera, kTurnLeft)) {
-            AddScaled(camera->m_target, camera->m_matrix.m_aRows[0], -move);
-            changed = true;
-        }
-        if (IsActive(camera, kTurnRight)) {
-            AddScaled(camera->m_target, camera->m_matrix.m_aRows[0], move);
-            changed = true;
-        }
-        if (IsActive(camera, kTiltUp)) {
-            targetHeight += move;
-            changed = true;
-        }
-        if (IsActive(camera, kTiltDown)) {
-            targetHeight -= move;
-            changed = true;
-        }
-        if (!IsActive(camera, kMoveCloser) && !IsActive(camera, kMoveAway)) {
-            return changed;
-        }
-
-        // y is cleared even when z is up. The original guards the reciprocal
-        // square root of a zero length with constants set at run time
-        // (0x82606750, 0x82619BF0), taken here to leave the direction zero.
-        cmVec4 direction = camera->m_matrix.m_aRows[2];
-        direction.y = 0.0f;
-        const float lengthSquared = direction.x * direction.x + direction.z * direction.z;
-        const float scale = lengthSquared != 0.0f ? 1.0f / sqrtf(lengthSquared) : 0.0f;
-        const float amount = IsActive(camera, kMoveCloser) ? -move : move;
-        direction.x *= scale;
-        direction.y *= scale;
-        direction.z *= scale;
-        direction.w *= scale;
-        AddScaled(camera->m_target, direction, amount);
-        return true;
-    }
-
-    if (IsActive(camera, kRaiseTarget)) {
-        targetHeight += move;
-        changed = true;
-    }
-    if (IsActive(camera, kLowerTarget)) {
-        targetHeight -= move;
-        changed = true;
-    }
-    if (IsActive(camera, kMoveAway)) {
-        camera->m_distance += move;
-        changed = true;
-    }
-    if (IsActive(camera, kMoveCloser)) {
-        camera->m_distance -= move;
-        changed = true;
-    }
-    if (IsActive(camera, kTurnLeft)) {
-        camera->m_azimuth -= turn;
-        changed = true;
-    }
-    if (IsActive(camera, kTurnRight)) {
-        camera->m_azimuth += turn;
-        changed = true;
-    }
-    if (IsActive(camera, kTiltUp)) {
-        camera->m_incline += turn;
-        changed = true;
-    }
-    if (IsActive(camera, kTiltDown)) {
-        camera->m_incline -= turn;
-        changed = true;
-    }
-    return changed;
-}
-
-}  // namespace rage
