@@ -166,8 +166,7 @@ void cmCachedOperatorList::StoreLastValues() {
 /** cmCachedOperatorList::Restart @ 0x82271B60 | size: 0x38C */
 void cmCachedOperatorList::Restart() {
     const int count = m_operators.GetCount();
-    atArray<bool> restarts;     // on the stack in the original
-    restarts.Resize(count);
+    bool* const restarts = static_cast<bool*>(__builtin_alloca(count * sizeof(bool)));
     bool isAnyRestarted = false;
     for (int i = 0; i < count; ++i) {
         const cmNodePort& condition = m_restartConditions[i];
