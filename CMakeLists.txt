@@ -426,6 +426,8 @@ set(SOURCES
     src/graphics/grc_device.cpp
     src/graphics/gamma_control.cpp
     src/graphics/grc_draw.cpp
+    src/graphics/grc_vertex_format.cpp
+    src/graphics/grc_vertex_buffer.cpp
     src/graphics/grc_effect.cpp
     src/graphics/grc_font.cpp
     src/graphics/grc_image.cpp
