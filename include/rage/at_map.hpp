@@ -147,8 +147,7 @@ public:
         m_buckets = new Entry*[m_bucketCount]();
     }
 
-private:
-
+    /** Moves the entries to a new array of buckets. */
     void Rehash(uint16_t bucketCount) {
         Entry** const buckets = new Entry*[bucketCount]();
         for (uint32_t i = 0; i < m_bucketCount; ++i) {
@@ -165,6 +164,7 @@ private:
         m_buckets = buckets;
     }
 
+private:
     Entry** m_buckets = nullptr;    // +0x00
     uint16_t m_bucketCount = 0;     // +0x04
     uint16_t m_count = 0;           // +0x06

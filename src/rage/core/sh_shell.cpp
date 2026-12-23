@@ -32,7 +32,6 @@ extern uint8_t g_bInitComplete;                 // @ 0x825EE296
 extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 }
-extern void* g_display_obj_ptr;                 // @ 0x826066E4  the material manager
 extern sysParam PARAM_nographics;               // @ 0x825CA8B8
 
 static sysParam s_widthOption("width");         // @ 0x825CB6F8
@@ -138,7 +137,7 @@ void shShell::Start(void* argument) {
     m_nDisplayModeIdx = FindAspectMode(IsWideScreen() ? 16.0f / 9.0f : 4.0f / 3.0f);
     DrawBlackFrame();
     g_bInitComplete = 1;
-    phMaterialMgrImpl_Create();
+    rage::phMaterialMgrImpl::Create();
     if (params.m_demoText != nullptr) {
         m_demoText = params.m_demoText;
         g_onUnauthorizedDemo = DrawDemoText;
@@ -154,7 +153,7 @@ void shShell::Start(void* argument) {
 
 /** shShell::Stop @ 0x822294B8 | size: 0x180 (was gameLoop_Shutdown_94B8) */
 void shShell::Stop() {
-    phMaterialMgrImpl_Shutdown(g_display_obj_ptr);
+    g_pMaterialMgr->Destroy();
     grmShaderPreset::Release();
     StateMachine::Stop();
     delete GetContextManager();

@@ -261,11 +261,11 @@ uint32_t phBound_LoadMaterial(void* tokenizer) {
     }
     fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "mtl", 1);
     phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
-    const int32_t materialId = phGuestVCall<6, int32_t>(g_display_obj_ptr, static_cast<const char*>(name));
+    const int32_t materialId = g_pMaterialMgr->FindMaterialId(name);
     if (fiAsciiTokenizer_CheckToken(tokenizer, "{", true)) {
         fiAsciiTokenizer_SkipBlock(tokenizer);
     }
-    if (materialId == -1) {
+    if (materialId == rage::phMaterialMgr::kInvalidId) {
         if (HasDebugOutput(0x200)) {
             nop_8240E6D0("Bound %s uses material %s that was not in the materials list",
                          phTokenizer_GetFileName(tokenizer), name);

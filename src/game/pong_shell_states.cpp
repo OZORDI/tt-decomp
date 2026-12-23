@@ -76,7 +76,6 @@ extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayer
 extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;                       // @ 0x8271A308  a plyrIntensityMgr
 extern void* g_pHudOverlay;                         // @ 0x825EBAA0  the current cameraViewport
-extern void* g_display_obj_ptr;                     // @ 0x826066E4  the material manager
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  a gdShotDataMgr
 extern int32_t g_cutSceneShotSetIndex;              // @ 0x825C46C4
 extern uint8_t g_canSkipCutScenes;                  // @ 0x825C2CDB
@@ -269,7 +268,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     g_pConfig->Init();
     {
         AssetFolder folder("$/tune/materials");
-        phMaterialMgrImpl_LoadAll(g_display_obj_ptr, 0);
+        g_pMaterialMgr->Load(0);
     }
 
     plyrIntensityMgr::Create();

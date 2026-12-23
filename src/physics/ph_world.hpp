@@ -17,16 +17,6 @@ struct phCollider;
 struct phContact;
 struct phInst;
 
-// ── rage::phMaterialMgr  [vtable @ 0x8204EA3C] ───────────────────────────────
-struct phMaterialMgr {
-    void**      vtable;           // +0x00
-
-    virtual ~phMaterialMgr();                     // [0] @ 0x82228BE8
-    virtual void GetMaterialName();               // [7] @ 0x82410900
-    virtual void LoadMaterial();                  // [14] @ 0x824109A0
-    virtual void SaveMaterial();                  // [15] @ 0x82410AF0
-};
-
 // ── Impacts between two objects ──────────────────────────────────────────────
 //
 // The same memory as pongImpactList in the ball code. Side 0 is object A.

@@ -26,7 +26,7 @@ void* g_pMatchData = NULL;
 // Display System
 // ============================================================================
 
-void* g_display_obj_ptr = NULL;
+void* g_pMaterialMgr = NULL;
 
 // ============================================================================
 // UI System
