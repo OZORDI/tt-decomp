@@ -1104,3 +1104,45 @@ void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4
         out[i].w = 0.0f;
     }
 }
+
+/**
+ * phSegment_MakeCapsuleFrame @ 0x82411410 | size: 0x240
+ *
+ * Frame of a capsule from `start` to `end`: the y axis along the segment and the
+ * position in its middle. Also returns the vector and its length. Without a
+ * length the axes are those of the world.
+ */
+void phSegment_MakeCapsuleFrame(const phVec4* start, const phVec4* end, phMat44* outFrame, phVec4* outDelta,
+                                float* outLength) {
+    outFrame->row[3] = (*end + *start) * 0.5f;
+    outFrame->row[3].w = 0.0f;
+    *outDelta = *end - *start;
+    *outLength = phDot3(*outDelta, *outDelta);
+    phVec4& side = outFrame->row[0];
+    phVec4& along = outFrame->row[1];
+    phVec4& front = outFrame->row[2];
+    if (!(*outLength > 0.0f)) {
+        // The w lanes keep their old values.
+        side.x = 1.0f;
+        side.y = side.z = 0.0f;
+        along.y = 1.0f;
+        along.x = along.z = 0.0f;
+        front.z = 1.0f;
+        front.x = front.y = 0.0f;
+        return;
+    }
+    *outLength = sqrtf(*outLength);
+    along = phScale3(*outDelta, 1.0f / *outLength);
+    // The part of the x axis that is perpendicular to the segment, or of the y axis if that is too short.
+    if (fabsf(along.x) < 0.9f) {
+        side.x = 1.0f - along.x * along.x;
+        side.y = -(along.y * along.x);
+        side.z = -(along.z * along.x);
+    } else {
+        side.y = 1.0f - along.y * along.y;
+        side.x = -(along.y * along.x);
+        side.z = -(along.z * along.y);
+    }
+    side = phNormalize3(side);
+    front = phCross3(side, along);
+}

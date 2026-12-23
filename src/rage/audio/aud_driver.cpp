@@ -276,33 +276,38 @@ void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, int3
 
 // Sends the "play a bank entry" command of a class.
 static void SendPlay(uint8_t commandClass, uint16_t commandId, const audVoiceRef* pRef, int32_t bank, int32_t sound,
-                     const audPlayParams& params) {
+                     float volume, float reverbVolume,
+                     float effectVolume, float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
     const uint32_t aParams[] = {
         pRef->m_handle,
         static_cast<uint32_t>(bank),
         static_cast<uint32_t>(sound),
-        audLevelToDriver(params.m_volume),
-        audLevelToDriver(params.m_reverbVolume),
-        audLevelToDriver(params.m_effectVolume),
-        audOctavesToCents(params.m_pitch),
-        params.m_is3d,
-        params.m_unk,
-        params.m_useGlobalEffects,
+        audLevelToDriver(volume),
+        audLevelToDriver(reverbVolume),
+        audLevelToDriver(effectVolume),
+        audOctavesToCents(pitch),
+        is3d,
+        unk,
+        useGlobalEffects,
     };
     audDriver_Send(commandClass, commandId, aParams, 10);
 }
 
 /** audStream_Play @ 0x821AB148 | size: 0x14C */
-void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params) {
+void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
+                    float effectVolume, float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
     WarnIfPlaying(*pRef);
-    SendPlay(kAudCommandStream, kAudStreamPlay, pRef, bank, sound, params);
+    SendPlay(kAudCommandStream, kAudStreamPlay, pRef, bank, sound, volume, reverbVolume, effectVolume, pitch, is3d, unk,
+             useGlobalEffects);
     pRef->m_state = kAudStreamRequested;
 }
 
 /** audSfx_Play @ 0x821AB328 | size: 0x108 — does nothing unless the bank is loaded. */
-void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params) {
+void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
+                 float effectVolume, float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
     if (g_audDriverStatus->m_aBankStates[bank] == kAudBankLoaded) {
-        SendPlay(kAudCommandSfx, kAudSfxPlay, pRef, bank, sound, params);
+        SendPlay(kAudCommandSfx, kAudSfxPlay, pRef, bank, sound, volume, reverbVolume, effectVolume, pitch, is3d, unk,
+                 useGlobalEffects);
         pRef->m_state = kAudSfxRequested;
     }
 }

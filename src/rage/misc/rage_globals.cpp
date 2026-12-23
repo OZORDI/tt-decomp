@@ -15,7 +15,6 @@ namespace rage {
 // ============================================================================
 
 float g_cm_timeScale = 1.0f;                  // @ 0x825C4958  multiplies g_cm_frameTime in the stateful operators
-float g_cm_unwarpedFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C  frame time of the timers that ignore the scale
 
 bool g_cm_localRestart = false;  // @ 0x82606563  value of the cmLocalRestart operator
 

@@ -14,7 +14,6 @@
 #include <cstdio>
 #include <strings.h>
 
-extern void* g_vectorFieldType;                                    // @ 0x825CAF9C
 
 extern void rage_debugLog(const void* fmt, ...);                   // @ 0x8240E6D0, no-op in the shipped game
 extern "C" void rage_free(void* memory);                           // @ 0x820C00C0
@@ -166,8 +165,6 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
 
 /** gdCrData::gdCrData @ 0x821D01D0 | size: 0x1EC (was ph_ctor_01D0) */
 gdCrData::gdCrData() {
-    constexpr uint32_t kXmlTreeVtable = 0x8203A928;
-
     for (auto& names : m_modelNames) {
         for (char*& name : names)
             name = nullptr;
@@ -177,8 +174,6 @@ gdCrData::gdCrData() {
     for (int i = 0; i < kMaxVariations; ++i) {
         m_modelColors[i] = { -1.0f, -1.0f, -1.0f, -1.0f };
         m_blendShapes[i] = nullptr;
-        m_blendTargets[i] = { reinterpret_cast<void*>(static_cast<uintptr_t>(kXmlTreeVtable)),
-                              nullptr, nullptr, 0, 0 };
     }
     m_paddleAssetName = nullptr;
     m_skelScale = 1.0f;
@@ -206,7 +201,8 @@ gdCrData::gdCrData() {
         attachment = nullptr;
 }
 
-/** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0 (was rage_0410). Slot 0 is the deleting form at 0x821D03C0. */
+/** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0 (was rage_0410). Slot 0 is the deleting form at 0x821D03C0. The
+    trees of m_blendTargets are destroyed after this body. */
 gdCrData::~gdCrData() {
     rage_free(m_readyFaceLookAtPoses);
     rage_free(m_readyHeadLookAtPoses);
@@ -216,8 +212,6 @@ gdCrData::~gdCrData() {
     rage_free(m_feReadyAnim);
     rage_free(m_feIdleAnim);
     rage_free(m_paddleAssetName);
-    for (int i = kMaxVariations - 1; i >= 0; --i)
-        xmlTree_Destroy(&m_blendTargets[i]);
     for (int i = kMaxVariations - 1; i >= 0; --i)
         rage_free(m_blendShapes[i]);
     for (int lod = kLodCount - 1; lod >= 0; --lod) {
@@ -281,7 +275,7 @@ void gdCrData::PostLoadChildren() {
     static const char* const kPropNames[ATTACHMENT_COUNT] = {
         "paddle", "ball", "head", "neck", "ankle_l", "ankle_r", "toe_l", "toe_r",
     };
-    for (xmlDataNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (!child->IsType(TYPE_CR_ATTACHMENT_DATA))
             continue;
         gdCrAttachmentData* const attachment = static_cast<gdCrAttachmentData*>(child);

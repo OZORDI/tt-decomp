@@ -236,7 +236,7 @@ void aiPlayer::CorrectAim() {
             return;
         if (!m_pPlayer->m_unk19E1)
             return;
-        m_aimHoldTime = kTargetFrameTime + m_aimHoldTime;
+        m_aimHoldTime = g_timeManager.m_realFrameTime + m_aimHoldTime;
         if (!(m_aimHoldTime > m_aimHoldLimit))
             return;
         if (m_unk758 || ShotEntry(slot)->m_unk150[0]) {

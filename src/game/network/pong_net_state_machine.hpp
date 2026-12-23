@@ -35,7 +35,8 @@ public:
     virtual void OnEnter(int /*previousState*/) {}              // [11]
     virtual void OnExit(int /*nextState*/) {}                   // [12]
     virtual const char* GetName() const = 0;                    // [13]
-    virtual bool CanTransitionTo(int nextState) const = 0;      // [14]
+    /** The states of mcMemcardControl have no such function. */
+    virtual bool CanTransitionTo(int /*nextState*/) const { return true; }   // [14]
 
     StateMachine* m_pMachine = nullptr;   // +0x04
 };
@@ -77,7 +78,7 @@ protected:
 
 } // namespace pongnet
 
-/** NetDataQuery — vtable @ 0x8207116C, constructor @ 0x823D1530 */
+/** NetDataQuery — vtable @ 0x8207116C */
 class NetDataQuery final : public pongnet::StateMachine {
 public:
     enum StateIndex : int {
@@ -94,6 +95,8 @@ public:
         kReceived = 2,   // m_onReceived is called
         kFailed = 3,     // the name is a guess from what happens: m_onFailed is called
     };
+
+    NetDataQuery();                           // @ 0x823D1530
 
     void CreateStates() override;             // @ 0x823D1628
     void onReset() override;                  // @ 0x823D17C8 (was OnReset)
@@ -124,6 +127,13 @@ public:
     void CreateStates() override;             // @ 0x823D1AD8
     void onReset() override;                  // @ 0x823D1D70 (was OnReset)
     bool onIsStateChangeOK(int state) override;  // @ 0x823D1DD0 (was CanTransition)
+
+    /**
+     * Brings the other machine to `state`, too, `extraTime` seconds later. False if
+     * the machines are being synchronised already. Another wait ends. @ 0x823D1E38
+     */
+    bool StartSync(const netCallback& getCurrentState, const netCallback& getConnection, int state,
+                   float extraTime, const char* stateName);
 
     /** Seconds to stay in kWaitTime; also sent to the other machine. */
     float GetWaitTime() const { return m_hasExtraTime ? m_extraTime + m_waitTime : m_waitTime; }

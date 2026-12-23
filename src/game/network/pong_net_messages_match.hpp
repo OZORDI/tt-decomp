@@ -145,7 +145,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BC150
     void Use() override {}
 
-    alignas(4) uint8_t m_unk08[4];          // +0x08  sent as raw bytes, not initialised
+    int32_t m_messageType;                  // +0x08  class wanted; sent as raw bytes, not initialised
 };
 
 /** DataRequestMessage — vtable @ 0x8206F7E0 */
@@ -278,7 +278,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BC150
     void Use() override {}
 
-    alignas(4) uint8_t m_unk08[4];          // +0x08  sent as raw bytes, not initialised
+    int32_t m_level;                        // +0x08  sent as raw bytes, not initialised
 };
 
 /** NextMatchMessage — vtable @ 0x8206F948 */
@@ -291,9 +291,9 @@ public:
     void Use() override {}
 
     // None of these is initialised. All are sent as raw bytes.
-    alignas(4) uint8_t m_unk08[4];          // +0x08
-    alignas(4) uint8_t m_unk0C[4];          // +0x0C
-    uint8_t m_unk10;                        // +0x10
+    int32_t m_unk08;                        // +0x08  becomes kGamerUnk48 of the local gamer
+    int32_t m_opponentIndex;                // +0x0C  in the first session
+    bool    m_isSenderHost;                 // +0x10
 };
 
 /**
@@ -337,8 +337,8 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BDCA0
     void Use() override {}
 
-    int32_t m_unk08 = -1;                   // +0x08  sent as raw bytes
-    int32_t m_unk0C = -1;                   // +0x0C  sent as raw bytes
+    int32_t m_matchIndex = -1;              // +0x08  of the sender in the first session; sent as raw bytes
+    int32_t m_spectatorIndex = -1;          // +0x0C  in the second session; sent as raw bytes
 };
 
 /** TerminateRallyMessage — vtable @ 0x8206FE4C */

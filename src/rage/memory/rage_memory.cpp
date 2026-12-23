@@ -1,10 +1,6 @@
 /**
- * rage_memory.cpp — RAGE Engine Memory Management (C++ namespace wrappers)
- * Rockstar Presents Table Tennis (Xbox 360)
- *
- * This file provides C++ namespace wrappers for the C-based memory functions
- * implemented in src/crt/heap.c. The linker expects rage:: namespaced symbols
- * when C++ code calls these functions.
+ * rage_memory.cpp — small functions on arrays and objects whose classes are not known yet
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include <cstddef>
@@ -14,129 +10,13 @@
 // Forward declarations of C functions from heap.c
 extern "C" {
     void rage_free(void* ptr);
-    void* sysMemAllocator_Allocate(void* ptr, size_t size);
-    uint8_t rage_FindSingleton(void* ptr);
 }
 
 extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 
-// Forward declarations for functions defined in stubs.cpp
-void SinglesNetworkClient_4FB0_g(void* a);
-void jumptable_5C20(void* a);
-void hsmContext_5BC8_fw(void* a);
-void hsmContext_5B40_w(void* a);
+// Not decompiled.
 void atSingleton_2038(void* a, uint32_t b);
 void atSingleton_22B0(void* arrayDesc, int32_t newCapacity);
-
-namespace rage {
-
-struct grcTexture;
-
-/**
- * rage_free @ 0x820C00C0 | size: 0x60
- * 
- * C++ namespace wrapper for the canonical RAGE heap free function.
- * Delegates to the C implementation in heap.c.
- */
-void rage_free(void* ptr) {
-    ::rage_free(ptr);
-}
-
-/**
- * rage_alloc_aligned
- * 
- * Allocate aligned memory from the RAGE heap.
- * Delegates to sysMemAllocator_Allocate.
- * 
- * @param size      Size in bytes to allocate
- * @param alignment Alignment requirement (power of 2)
- * @return          Aligned pointer, or nullptr on failure
- */
-void* rage_alloc_aligned(uint32_t size, uint32_t alignment) {
-    // sysMemAllocator_Allocate uses the first parameter as alignment hint
-    return sysMemAllocator_Allocate((void*)(uintptr_t)alignment, size);
-}
-
-// ============================================================================
-// Singleton Management Functions
-// ============================================================================
-
-/**
- * FindSingleton
- * 
- * Check if a pointer is owned by a registered singleton.
- * Delegates to the C implementation.
- */
-uint8_t FindSingleton(void* ptr) {
-    return ::rage_FindSingleton(ptr);
-}
-
-/**
- * UnregisterSingleton @ 0x820C29E0 | size: 0x74
- *
- * Despite the name this duplicates a string (see string_duplicate.cpp). Some
- * callers declare it as returning void and others as returning the copy.
- */
-void* UnregisterSingleton(void const* ptr) {
-    return rage_strDuplicate(static_cast<const char*>(ptr));
-}
-
-/**
- * NotifyObservers @ 0x8225E998 | size: 0xD0
- *
- * Stand-in that does nothing. The original is a message argument reader,
- * Message_ReadArguments() in src/game/match/pong_context.cpp, and callers
- * should use that instead.
- */
-void NotifyObservers(void* obj, void* event, unsigned int* eventType) {
-    (void)obj;
-    (void)event;
-    (void)eventType;
-}
-
-/**
- * Release @ 0x8246BC00 | size: 0x58
- *
- * Drops one reference from the count at +0x04 and, when it reaches zero,
- * calls virtual slot 3 (+0x0C). The original also returns the remaining count
- * (0 after the slot 3 call); the callers' declaration discards it.
- */
-void Release(grcTexture* texture) {
-    struct RefCounted {
-        void**  vtable;      // +0x00
-        int32_t m_refCount;  // +0x04
-    };
-    auto* object = reinterpret_cast<RefCounted*>(texture);
-    if (--object->m_refCount == 0) {
-        using OnZeroFn = void (*)(void*);
-        reinterpret_cast<OnZeroFn>(object->vtable[3])(object);
-    }
-}
-
-} // namespace rage
-
-// ═══════════════════════════════════════════════════════════════════════════
-// atSingleton Template Functions
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * atSingleton_6F38_p33 @ 0x821C6F38 | size: 0x14
- * 
- * Clears a specific flag field and jumps to network client initialization.
- * Sets field at offset 0x127EC (75756) to zero.
- * 
- * @param obj    Pointer to singleton object
- */
-void atSingleton_6F38_p33(void* obj) {
-    // Calculate offset: (1 << 16) | 75756 = 0x127EC = 75756
-    const uint32_t offset = 0x127EC;
-    
-    // Clear the flag field
-    *(uint32_t*)((char*)obj + offset) = 0;
-    
-    // Continue to network client initialization
-    SinglesNetworkClient_4FB0_g(obj);
-}
 
 /**
  * atSingleton_4D18_w @ 0x82244D18 | size: 0x20
@@ -158,33 +38,6 @@ uint8_t atSingleton_4D18_w(void* obj) {
 }
 
 /**
- * atSingleton_vfn_6 @ 0x82222BF0 | size: 0x24
- * 
- * Validates that an index is within valid range.
- * Checks if index is non-negative and less than count stored at offset +4.
- * 
- * @param obj      Pointer to singleton object
- * @param index    Index to validate
- * @return         1 if index is valid, 0 otherwise
- */
-uint8_t atSingleton_vfn_6(void* obj, int32_t index) {
-    // Check if index is negative
-    if (index < 0) {
-        return 0;
-    }
-    
-    // Load count from object
-    uint32_t count = *(uint32_t*)((char*)obj + 4);
-    
-    // Check if index is within bounds
-    if (index < (int32_t)count) {
-        return 1;
-    }
-    
-    return 0;
-}
-
-/**
  * atSingleton_EB38_p @ 0x8225EB38 | size: 0x18
  * 
  * Indirect function call wrapper.
@@ -201,70 +54,6 @@ extern "C" void atSingleton_EB38_p(void* wrapper, void* arg1, void* arg2) {
     
     // Call function with arguments
     func(arg1, arg2);
-}
-
-/**
- * atSingleton_6BC0_w @ 0x821C6BC0 | size: 0x38
- * 
- * Conditional state machine dispatcher based on game mode.
- * Routes to different handlers based on mode value at offset +12.
- * 
- * @param obj    Pointer to game state object
- */
-void atSingleton_6BC0_w(void* obj) {
-    // Load global game state pointer
-    uint32_t* globalState = *(uint32_t**)0x8271A33C;
-    
-    // Load mode from global state
-    int32_t mode = *(int32_t*)((char*)globalState + 12);
-    
-    if (mode == 1) {
-        // Mode 1: Jump table handler
-        jumptable_5C20(obj);
-        return;
-    }
-    
-    if (mode == 3) {
-        // Mode 3: HSM context handler
-        hsmContext_5BC8_fw(obj);
-        return;
-    }
-    
-    // Default: Clear flag at offset 0x127EC
-    const uint32_t offset = 0x127EC;  // (1 << 16) | 75756
-    *(uint32_t*)((char*)obj + offset) = 0;
-}
-
-/**
- * atSingleton_6108_p33 @ 0x821C6108 | size: 0x38
- * 
- * Similar to atSingleton_6BC0_w but routes to different handler for mode 3.
- * Conditional state machine dispatcher with alternate mode 3 handler.
- * 
- * @param obj    Pointer to game state object
- */
-void atSingleton_6108_p33(void* obj) {
-    // Load global game state pointer
-    uint32_t* globalState = *(uint32_t**)0x8271A33C;
-    
-    // Load mode from global state
-    int32_t mode = *(int32_t*)((char*)globalState + 12);
-    
-    if (mode == 1) {
-        // Mode 1: Jump table handler
-        jumptable_5C20(obj);
-        return;
-    }
-    
-    if (mode == 3) {
-        // Mode 3: Alternate HSM context handler
-        hsmContext_5B40_w(obj);
-        return;
-    }
-    
-    // Default: Clear flag at offset 0x127EC
-    const uint32_t offset = 0x127EC;  // (1 << 16) | 75756
-    *(uint32_t*)((char*)obj + offset) = 0;
 }
 
 /**
@@ -504,53 +293,6 @@ void atSingleton_8620(void* data) {
 
     // Free allocation base
     rage_free(header);
-}
-
-/**
- * atSingleton_5F48_2h @ 0x82125F48 | size: 0x74 (116 bytes)
- *
- * Finds the last (rightmost) node in a binary tree by following the right
- * child pointer chain. If the initial right child is null, walks up the
- * parent chain to find the nearest ancestor where we came from the left.
- *
- * @param unused  Unused first parameter
- * @param node    Starting tree node with parent at +52, right child at +56, left child at +60
- * @return        Pointer to the found node, or nullptr if tree is empty
- */
-void* atSingleton_5F48_2h(void* unused, void* node) {
-    (void)unused;
-    uint8_t* current = (uint8_t*)node;
-
-    // Check right child first (offset +60)
-    void* rightChild = *(void**)((char*)current + 60);
-    if (rightChild != nullptr) {
-        // Follow right child's left-child chain to find in-order successor
-        uint8_t* cursor = (uint8_t*)rightChild;
-        void* next = *(void**)(cursor + 56);
-        while (next != nullptr) {
-            cursor = (uint8_t*)next;
-            next = *(void**)(cursor + 56);
-        }
-        return cursor;
-    }
-
-    // No right child - walk up parent chain
-    while (true) {
-        void* parent = *(void**)((char*)current + 52);
-        if (parent == nullptr) {
-            break;
-        }
-
-        // Check if current is the right child of parent
-        void* parentRight = *(void**)((char*)parent + 56);
-        if (parentRight == current) {
-            return (void*)parent;
-        }
-
-        current = (uint8_t*)parent;
-    }
-
-    return nullptr;
 }
 
 /**

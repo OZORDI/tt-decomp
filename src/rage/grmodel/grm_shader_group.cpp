@@ -176,7 +176,7 @@ static void ReadVarFile(char (&text)[0x400]) {
     if (pStream == nullptr) {
         return;
     }
-    const int32_t size = pStream->m_pDevice->m_pDispatch->m_getSize(pStream->m_pDevice, pStream->m_handle);
+    const int32_t size = pStream->m_pDevice->Size(pStream->m_handle);
     if (size > static_cast<int32_t>(sizeof(text)) - 1) {
         nop_8240E6D0("Tuning data '%s' too long!", text);
         fiStreamBuf_Close(pStream);
@@ -301,7 +301,7 @@ grmShaderGroup::grmShaderGroup(const grcResourceMap& map)
         char fileName[0x40];
         char* arguments[1] = {fileName};
         const char* const pText = m_varTexts[i].m_pText;
-        _snprintf(fileName, sizeof(fileName), "memory:$%p,%d,%d:%s", pText, static_cast<int>(strlen(pText)), 0,
+        rage_snprintf(fileName, sizeof(fileName), "memory:$%p,%d,%d:%s", pText, static_cast<int>(strlen(pText)), 0,
                   "tuningData");
         const char* pTemplateName = m_sources[i].m_pText;
         const grmShaderPreset* pPreset = nullptr;

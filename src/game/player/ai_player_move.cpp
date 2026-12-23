@@ -246,7 +246,7 @@ void aiPlayer::ReconsiderReadyPosition() {
     }
 
     if (m_readyTimeLeft > 0.0f) {
-        m_readyTimeLeft -= kTargetFrameTime;
+        m_readyTimeLeft -= g_timeManager.m_realFrameTime;
         return;
     }
     const float random = NextRandomFraction();

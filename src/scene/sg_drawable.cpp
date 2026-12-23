@@ -1,13 +1,10 @@
 #include "sg_drawable.hpp"
+#include "../rage/data/xml_field_types.hpp"
 
 extern "C" void rage_free(void* memory);  // @ 0x820C00C0
 
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
-extern "C" void RegisterSerializationField(void* object, const char* name, void* field, void* type, int flags);
-
-// Parsers for the two attribute types. The variables are the objects.
-extern "C" void* g_resourceFieldType;  // @ 0x825CAF88
-extern "C" void* g_matrixFieldType;    // @ 0x825CAFA4
+extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
 /** @ 0x823D8E30 | size: 0x74 */
 void* sgRMDrawable_ScalarDtor(void* self, uint32_t flags) {
@@ -37,7 +34,7 @@ bool sgRMDrawable_IsType(const void* self, uint32_t typeId) {
 /** @ 0x823D8F18 | size: 0x64 */
 void sgRMDrawable_RegisterFields(void* self) {
     sgRMDrawableLayout* node = static_cast<sgRMDrawableLayout*>(self);
-    RegisterSerializationField(self, "name", &node->m_pName, &g_resourceFieldType, 0);
+    RegisterSerializationField(self, "name", &node->m_pName, &g_stringFieldType, 0);
     RegisterSerializationField(self, "matrix", &node->m_matrix, &g_matrixFieldType, 0);
 }
 

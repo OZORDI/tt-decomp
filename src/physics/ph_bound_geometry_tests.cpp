@@ -232,7 +232,7 @@ int phBoundGeometry_TestSegmentBothWays(void* self, const phSegment* segment, ph
                 SetHit(first, crossing.m_t, crossing.m_depth, index, crossing.m_feature, crossing.m_startsOutside,
                        crossing.m_position, crossing.m_normal);
                 first->m_unk3C = crossing.m_unk3C;
-                first->m_unk46 = crossing.m_unk46;
+                first->m_compositePart = crossing.m_compositePart;
                 first->m_materialId = phGuestVCall<12, uint32_t>(self, crossing.m_materialId);
                 firstT = crossing.m_t;
             }
@@ -243,7 +243,7 @@ int phBoundGeometry_TestSegmentBothWays(void* self, const phSegment* segment, ph
                 SetHit(last, crossing.m_t, crossing.m_depth, index, crossing.m_feature, crossing.m_startsOutside,
                        crossing.m_position, crossing.m_normal);
                 last->m_unk3C = crossing.m_unk3C;
-                last->m_unk46 = crossing.m_unk46;
+                last->m_compositePart = crossing.m_compositePart;
                 last->m_materialId = phGuestVCall<12, uint32_t>(self, crossing.m_materialId);
                 lastT = crossing.m_t;
             }
@@ -373,7 +373,7 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundGeometry
             if (crossing.m_depth > hit->m_depth) {
                 SetHit(hit, crossing.m_t, crossing.m_depth, crossing.m_part, crossing.m_feature,
                        crossing.m_startsOutside, crossing.m_position, crossing.m_normal);
-                hit->m_unk46 = crossing.m_unk46;
+                hit->m_compositePart = crossing.m_compositePart;
                 hit->m_materialId = crossing.m_materialId;
                 hit->m_unk3C = crossing.m_unk3C;
                 found = true;

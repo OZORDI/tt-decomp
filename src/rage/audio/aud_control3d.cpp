@@ -55,7 +55,8 @@ void audListener::Reset() {
  *
  * Adds a listener for this frame; a fifth one starts again at the first. The position, which replaces that of the
  * matrix for distances, is optional. The original has a third parameter that it does not use, and compares the matrix
- * with the copy it has just stored, which has no effect unless it contains NaN.
+ * with the copy it has just stored. That comparison @ 0x82160698 (size: 0xC8) is true only when all four rows differ,
+ * so it has no effect unless every row contains NaN, and is left out here.
  */
 void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
     if (!audIsEnabled()) {

@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-#include "rage/data/dat_callback.hpp"
+#include "rage/net_callback.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 
 /** [vtable @ 0x82050078] */
@@ -31,7 +31,7 @@ public:
     virtual ~rmcTypeFileParser() {}            // [0] @ 0x823083F8
 
     /** The entity "all" stands for those without a function of their own. unused is always null. @ 0x8225DDE8 */
-    void RegisterLoader(const char* pSection, const char* pEntity, datCallback loader, void* unused = nullptr);
+    void RegisterLoader(const char* pSection, const char* pEntity, netCallback loader, void* unused = nullptr);
     /** Forgets the functions of all sections, then the sections. Inlined in the original. */
     void Reset();
     /** Reads up to the end of the file, or, if isInBraces, up to the closing brace. Returns true. @ 0x8225DF50 */
@@ -42,7 +42,7 @@ public:
 private:
     struct Entity {
         char        m_name[kNameSize];    // +0x00
-        datCallback m_loader;             // +0x80
+        netCallback m_loader;             // +0x80
     };
     struct Section {
         char    m_name[kNameSize];           // +0x000

@@ -17,7 +17,7 @@ struct creditsData : public xmlDataNode {
     // +0x10..+0x17 not identified
     uint8_t m_bNoGap;               // +0x18  "NoGap"
     int32_t m_flags;                // +0x1C  "Flags"
-    xmlDataNode** m_ppCells = nullptr;         // +0x20  the children that are cellData nodes
+    xmlNode** m_ppCells = nullptr;             // +0x20  the children that are cellData nodes
     uint16_t m_cellCount = 0;          // +0x24
     uint16_t m_cellCapacity = 0;       // +0x26
 

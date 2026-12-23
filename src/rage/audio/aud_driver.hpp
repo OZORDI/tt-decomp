@@ -151,7 +151,7 @@ struct audDriverSettings {
     bool   m_handlesAttenuation;  // +0x01  volume over distance
     bool   m_handlesDoppler;      // +0x02
     bool   m_handlesGroups;       // +0x03  volume and pause state of control groups
-    int8_t m_numListeners;        // +0x04  with more listeners than this, positions are sent relative to the nearest one
+    int8_t m_numListeners;        // +0x04  with more listeners, positions are sent relative to the nearest one
 };
 extern audDriverSettings g_audDriverSettings;  // @ 0x825EDD38
 
@@ -170,22 +170,20 @@ void audDriver_Send(uint8_t commandClass, uint16_t commandId, const uint32_t* pP
 void audDriver_EnableEffect(uint32_t effect, bool enable);                    // @ 0x821AAF58
 void audDriver_SetEffectLevels(uint32_t effect, float level, float reverbLevel);  // @ 0x821AAFB0
 
-/** Parameters shared by the two "play a bank entry" commands. */
-struct audPlayParams {
-    float    m_volume;            // 0 to 1
-    float    m_reverbVolume;      // 0 to 1
-    float    m_effectVolume;      // 0 to 1
-    float    m_pitch;             // octaves
-    bool     m_is3d;              // the control has a position
-    uint32_t m_unk;               // the caller passes +0x38 of the control
-    bool     m_useGlobalEffects;  // "UseGlobalEffects" of the control group
-};
-
 void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, int32_t,
                         bool is3d);  // @ 0x821AB020
-void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params);  // @ 0x821AB148
+/**
+ * Plays an entry of a bank. The volumes are 0 to 1, the pitch is in octaves. is3d: the control has a position.
+ * unk: the caller passes +0x38 of the control. useGlobalEffects: "UseGlobalEffects" of the control group.
+ */
+void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
+                    float effectVolume, float pitch, bool is3d, uint32_t unk,
+                    bool useGlobalEffects);  // @ 0x821AB148
 void audStream_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);    // @ 0x821AB298
-void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, const audPlayParams& params);     // @ 0x821AB328
+/** Likewise. */
+void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
+                 float effectVolume, float pitch, bool is3d, uint32_t unk,
+                 bool useGlobalEffects);     // @ 0x821AB328
 void audSfx_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);       // @ 0x821AB430
 
 /** Converts a level from 0 to 1 to the driver's unit; full level is 0 and silence -5000. Inlined in the original. */

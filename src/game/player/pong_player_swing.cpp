@@ -8,10 +8,12 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/creature/pong_mover.hpp"
+
 using namespace pongGuest;
 
-extern void game_AF18(vec3* outDelta, void* physicsBound,
-                      const vec3* velocity, const vec3* position);          // @ 0x820CAF18
+vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const vec3* fromVelocity,
+                                       const vec3* toVelocity);              // @ 0x820CAF18
 
 extern bool AnimPlayer_PlayClip(void* blender, const void* clipDesc, uint32_t flags);  // @ 0x8224CDF0 (was util_CDF0), false if locked
 
@@ -134,7 +136,7 @@ void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
  * pongPlayer_GetRacketPosition @ 0x820CAB48 | size: 0x130
  *
  * Position of the bound's owner, clamped to the player's side of the court.
- * With no swing in progress, adds the offset that game_AF18 derives from the
+ * With no swing in progress, adds the way it needs to stop, from the
  * bound's X/Z velocity at +0x30/+0x34.
  */
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound) {
@@ -153,7 +155,7 @@ void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound) {
                                FieldAt<float>(physicsBound, 0x34), 0.0f};
         const vec3 origin = {};
         vec3 delta;
-        game_AF18(&delta, physicsBound, &velocity, &origin);
+        pongMover_GetSpeedChangeDistance(&delta, static_cast<const pongMover*>(physicsBound), &velocity, &origin);
 
         out->x    = position.x    + delta.x;
         out->y    = position.y    + delta.y;

@@ -26,8 +26,6 @@ constexpr uint32_t kVtableVariationCueLink  = 0x8200442C;
 constexpr uint32_t kVtableCueObservable     = 0x82004F58;
 constexpr uint32_t kVtableCueObserver       = 0x8200431C;
 constexpr uint32_t kVtableCueFade           = 0x82004F4C;
-constexpr uint32_t kVtableSelector          = 0x820054B8;
-constexpr uint32_t kVtableTransitionTable   = 0x820054BC;
 
 constexpr uint32_t kMemTagSelector        = 0x20848017;
 constexpr uint32_t kMemTagTransitionTable = 0x2084802D;
@@ -68,7 +66,7 @@ Result TransitionCue::Play() {
         return kInstanceLimit;
     }
     if (limit != kLimitQueued) {
-        m_playTick = static_cast<int32_t>(GetTickCountMs());
+        m_playTick = static_cast<int32_t>(GetTickCount());
         ObserveVariable();
         m_state = kCuePlaying;
         CallSlot(this, kSlotOnStarted);
@@ -122,7 +120,7 @@ int32_t TransitionCue::GetPlayTime() {
     if (m_playTick == 0) {
         return 0;
     }
-    const auto now = static_cast<int32_t>(GetTickCountMs());
+    const auto now = static_cast<int32_t>(GetTickCount());
     const int32_t currentPause = m_pauseTick > 0 ? now - m_pauseTick : 0;
     return now - m_pausedTime - currentPause - m_playTick;
 }
@@ -185,7 +183,7 @@ void TransitionCue::Update() {
         case kPhaseIntermediate: {
             const TransitionData* transition = m_pTransition;
             if (m_fadeNext != 0) {
-                const auto now = static_cast<int32_t>(GetTickCountMs());
+                const auto now = static_cast<int32_t>(GetTickCount());
                 const auto endTime = CallSlot<int32_t>(m_pIntermediate, kSlotSoundGetEndTime);
                 if (now >= endTime - transition->m_fadeInTime) {
                     m_pIntermediate->m_fade.Start(Fade::kOut, transition->m_fadeInTime,
@@ -360,8 +358,7 @@ Result TransitionCue::ChooseNextSound(float value, int32_t* found) {
     if (nextEntry == m_currentEntry) {
         return result;
     }
-    result = RtlEnterCriticalSection_B540_2h(m_pTransitions, m_currentEntry, nextEntry,
-                                             &m_pTransition);
+    result = m_pTransitions->GetTransition(m_currentEntry, nextEntry, &m_pTransition);
     if (result < 0) {
         return result;
     }
@@ -484,97 +481,6 @@ Result TransitionCue::CreateNextSound(uint32_t soundOffset, Sound** result) {
         default:
             return kOk;
     }
-}
-
-/** VariationSelector::Construct @ 0x8245B110 | size: 0xE0 */
-VariationSelector* VariationSelector::Construct(Engine* engine, void* table) {
-    // The table starts with a word: entry count in the low half, selection
-    // mode in bits 16..18 and entry layout in bits 19..21.
-    const uint32_t header = *static_cast<const uint32_t*>(table);
-    m_pEngine = engine;
-    m_pTable = table;
-    m_totalWeight = 0;
-    m_vtable = kVtableSelector;
-    const uint32_t layout = (header >> 19) & 7;
-    const uint32_t mode = (header >> 16) & 7;
-    if (layout == 3 || (mode != 2 && mode != 3)) {
-        return this;
-    }
-    const auto* entries = static_cast<const uint8_t*>(table) + 8;
-    const auto count = static_cast<uint16_t>(header);
-    for (uint16_t i = 0; i < count; ++i) {
-        const uint8_t weight = layout == 0 ? entries[i * 5 + 4] : entries[i * 6 + 5];
-        m_totalWeight += weight + 1;
-    }
-    return this;
-}
-
-/**
- * VariationSelector::Select @ 0x8245B3E0 | size: 0x70
- * The original has an error path (0x8AC70014) for "nothing selected", but it
- * compares the zero-extended index with -1, so it is never taken.
- */
-Result VariationSelector::Select(uint32_t* soundOffset) {
-    const auto index = static_cast<uint16_t>(msgMsgSink_B1F0_w(this));
-    const auto* entry = static_cast<const uint8_t*>(m_pTable.Get()) + 8 + index * 6;
-    *soundOffset = *reinterpret_cast<const uint32_t*>(entry);
-    return kOk;
-}
-
-/**
- * VariationSelector::EntryMatches @ 0x8245AC18 | size: 0x58
- * Whether an entry is still a valid choice for the value. Entries without
- * m_stayInRange always ask for a new choice.
- */
-bool VariationSelector::EntryMatches(uint16_t index, float value) {
-    const VariationRange& entry = Ranges()[index];
-    return entry.m_stayInRange != 0 && value >= entry.m_min && value <= entry.m_max;
-}
-
-/**
- * VariationSelector::SelectByValue @ 0x8245AAC8 | size: 0x150
- * Picks one of the entries whose range contains the value at random. Without
- * a match both outputs are set to -1.
- */
-Result VariationSelector::SelectByValue(float value, uint16_t* index, uint32_t* soundOffset) {
-    *soundOffset = 0xFFFFFFFF;
-    *index = kInvalidIndex;
-    const auto count = static_cast<uint16_t>(*static_cast<const uint32_t*>(m_pTable.Get()));
-    auto* matches = static_cast<uint16_t*>(rage_Alloc(count * sizeof(uint16_t)));
-    if (matches == nullptr) {
-        return kOutOfMemory;
-    }
-    const VariationRange* ranges = Ranges();
-    uint16_t matchCount = 0;
-    for (uint16_t i = 0; i < count; ++i) {
-        if (ranges[i].m_min <= value && ranges[i].m_max >= value) {
-            matches[matchCount++] = i;
-        }
-    }
-    if (matchCount != 0) {
-        const uint16_t chosen = matches[m_pEngine->Random(0, matchCount - 1)];
-        *soundOffset = ranges[chosen].m_soundOffset;
-        *index = chosen;
-    }
-    thunk_rage_free(matches);
-    return kOk;
-}
-
-/** TransitionTable::Construct @ 0x8245B450 | size: 0x18 */
-TransitionTable* TransitionTable::Construct(void* data, uint16_t rowCount) {
-    m_pData = data;
-    m_rowCount = rowCount;
-    m_vtable = kVtableTransitionTable;
-    return this;
-}
-
-/** DeleteTransitionTable @ 0x8245B468 | size: 0x50 */
-TransitionTable* DeleteTransitionTable(TransitionTable* table, uint32_t flags) {
-    table->m_vtable = kVtableTransitionTable;
-    if ((flags & 1) != 0) {
-        XMemFree(table, kMemTagTransitionTable);
-    }
-    return table;
 }
 
 // ── preparation ─────────────────────────────────────────────────────────────
@@ -728,7 +634,7 @@ void TransitionCue::OnLeaveMarkerReached() {
 
 /** TransitionCue::UsesWaveBank @ 0x82456F28 | size: 0x18 */
 bool TransitionCue::UsesWaveBank(const WaveBank* bank) {
-    return atSingleton_B0E8_sp(m_pVariation, m_pBank, bank) != 0;
+    return m_pVariation->UsesWaveBank(m_pBank, bank);
 }
 
 // Inlined in Stop and ReleaseFinished.

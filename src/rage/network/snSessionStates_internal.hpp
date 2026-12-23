@@ -209,6 +209,10 @@ inline snNotifierList* XamSessionHandlers(void* xamSession) {
 
 // Defined in snSessionHelpers.cpp
 void hsmEvent_Init(hsmEventData* event);
+const char* hsmState_GetName(const hsmStateBase* state);
+char* hsmState_GetPath(hsmStateBase* state, char* buffer, int32_t size);
+void hsmState_Reset(hsmStateBase* state);
+void hsmStateBase_Reset(hsmStateBase* state);
 void hsmState_AttachChild(hsmStateBase* parent, hsmStateBase* childState);
 void snHsmContext_SetMaxTransitions(hsmStateBase* state, int32_t milliseconds);
 void snLinkedList_InsertNode(void* xamSession, snNotifier* node);

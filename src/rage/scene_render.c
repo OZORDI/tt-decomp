@@ -46,13 +46,9 @@ extern void    pgRenderThread_completeFrame(void* pPageObj, char flag);
 /* Assert / debug log — no-op in release @ 0x8240E6D0 */
 extern void    rage_DebugLog(const char* msg, ...);
 
-/* pgStreamer — cancel/start profiling bracket @ 0x8242C3B8
- * mode=0: start, mode=-1: cancel */
-extern void    pgStreamer_cancelBracket(void* pPgObj, int32_t mode);
-
-/* pgStreamer — signal render event @ 0x82566C40
- * Calls NtSetEvent to wake the streaming thread. */
-extern void    pgStreamer_signalEvent(void* pStream);
+/* WaitForSingleObject @ 0x8242C3B8 and SetEvent @ 0x82566C40 */
+extern uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds);
+extern int32_t sysIpcSetEvent(void* event);
 
 /* gameLoop struct defined in render_loop.c / rage_system.hpp */
 #include "rage/game_loop_types.h"
@@ -317,7 +313,7 @@ void rage_render_default(void)
  *   +0x00  vtable*
  *   +0x04  uint8_t  m_bInitialized   — must be 1; abort if 0
  *   +0x07  uint8_t  m_bSkipRender    — when 1, skip this frame entirely
- *   +0x14  void*    m_pStream        — stream handle for pgStreamer_signalEvent
+ *   +0x14  void*    m_pStream        — stream handle for sysIpcSetEvent
  *   +0x18  void*    m_pPgObj         — pgStreamer object for profiling
  * ═══════════════════════════════════════════════════════════════════════════ */
 typedef struct {
@@ -326,7 +322,7 @@ typedef struct {
     uint8_t  _pad0[2];
     uint8_t  m_bSkipRender;   /* +0x07 — skip this frame when set */
     uint8_t  _pad1[12];
-    void*    m_pStream;       /* +0x14 — stream handle for pgStreamer_signalEvent */
+    void*    m_pStream;       /* +0x14 — stream handle for sysIpcSetEvent */
     void*    m_pPgObj;        /* +0x18 — pgStreamer profiling object */
 } rageSceneRenderCtx;
 
@@ -347,14 +343,14 @@ void rage_render_scene(rageSceneRenderCtx* pThis)
     uint64_t tStart = __mftb();
 
     /* 4. pgStreamer profiling bracket.
-     *    The assembly calls pgStreamer_cancelBracket twice: once with mode=0 (start) and,
+     *    The assembly calls sysThread_WaitTimeout twice: once with mode=0 (start) and,
      *    if the result indicates failure (cntlzw idiom returns 0), again
      *    with mode=-1 (cancel).  g_bProfilingActive is the shared gate. */
     if (!g_bProfilingActive) {
-        pgStreamer_cancelBracket(pThis->m_pPgObj, 0);  /* attempt to start profiling */
+        sysThread_WaitTimeout(pThis->m_pPgObj, 0);  /* attempt to start profiling */
         if (!g_bProfilingActive) {
             /* Profiling start failed or gate cleared — cancel the bracket. */
-            pgStreamer_cancelBracket(pThis->m_pPgObj, -1);
+            sysThread_WaitTimeout(pThis->m_pPgObj, 0xFFFFFFFFu);
         }
     }
 
@@ -383,7 +379,7 @@ void rage_render_scene(rageSceneRenderCtx* pThis)
     }
 
     /* 8. Finalise / flush the render stream. */
-    pgStreamer_signalEvent(pThis->m_pStream);
+    sysIpcSetEvent(pThis->m_pStream);
 }
 
 
@@ -397,8 +393,6 @@ void rage_render_scene(rageSceneRenderCtx* pThis)
 // Called at the end of each frame after rendering completes.
 // ─────────────────────────────────────────────────────────────────────────────
 void rage_scene_cleanup(void* sceneState) {
-    extern void sysIpcSetEvent(void* streamer);      // @ 0x82566C40 (was pg_6C40_g) — flush streaming buffer
-    extern void pgBase_AcquireRef(void* obj, int param);     // @ 0x8242C3B8 — reset profiling bracket
     extern void* _crt_tls_fiber_setup();             // @ 0x82566B78 — get/create fiber context
     extern void game_FrameSyncSignal(void* obj, int param);     // @ 0x82227868 — frame sync
     extern void rage_DebugLog(const char* msg, ...);
@@ -428,10 +422,10 @@ void rage_scene_cleanup(void* sceneState) {
 
     // Reset profiling brackets
     void* profBracket1 = *(void**)((char*)sceneState + 40);
-    pgBase_AcquireRef(profBracket1, -1);
+    sysThread_WaitTimeout(profBracket1, 0xFFFFFFFFu);
 
     void* profBracket2 = *(void**)((char*)sceneState + 24);
-    pgBase_AcquireRef(profBracket2, 0);
+    sysThread_WaitTimeout(profBracket2, 0);
 
     // Copy 16-byte identity/reset matrix from global @ 0x8261A0C0 to +60
     extern uint32_t g_sceneResetMatrix[4];  // @ 0x8261A0C0

@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../camera/inline_cinematics.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 
@@ -17,8 +18,6 @@ extern "C" int32_t lbl_825C9A2C;                         // @ 0x825C9A2C
 extern void* g_pCameraMgr;                               // @ 0x8260641C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 
-/** Whether an inline cinematic is running @ 0x8216EA00. */
-bool pongInlineCinematics_IsRunning(const void* pInlineCinematics);
 
 /** Part of the class in game/camera/camera_viewport.hpp. */
 class cameraViewport {
@@ -29,7 +28,7 @@ private:
     uint8_t m_unk000[0x390];
 };
 
-const char*     g_optionForceSpectator[4] = {"forcespectator"};  // @ 0x825D1768
+extern const char* g_optionForceSpectator[4];  // @ 0x825D1768
 rage::audMatrix g_audListenerMatrix;                              // @ 0x82619880
 
 static constexpr float kPlayer3dMinimumDistance = 150.0f;
@@ -67,7 +66,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
     if (lbl_825C9A2C != 2 && !g_optionForceSpectator[1]) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
-        if (pongInlineCinematics_IsRunning(g_pInlineCinematics)) {
+        if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
             listener.m_position = AddScaled(cameraPosition, backwards, 1.0f);
         } else if (pActiveCamera->m_isBehindPlayer) {
             const rage::audVector& mouth = GetAudioPlayer(GetAudioMatch()->m_unk40 ^ pActiveCamera->m_unk05)->m_mouth;
@@ -138,7 +137,7 @@ void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGr
 
 /** pongAudioManager::Play3dSound @ 0x821B5FC0 | size: 0x154 — player is -1 for sounds that belong to nobody. */
 void pongAudioManager::Play3dSound(const char* pName, rage::audControlGroup* pGroup, const rage::audVector& position,
-                                   int32_t unused, int32_t player) {
+                                   float unusedVolume, int32_t player) {
     rage::audControlPool* const pPool = GetManager()->m_pControlPool;
     auto* const pControl = pPool ? static_cast<rage::audControl3d*>(pPool->Get(true, true)) : nullptr;
     if (!pControl) {
@@ -158,8 +157,8 @@ void pongAudioManager::Play3dSound(const char* pName, rage::audControlGroup* pGr
 
 /** pongAudioManager::PlayPlayerSound @ 0x821B6118 | size: 0x90 — a sound that moves along with a player. */
 void pongAudioManager::PlayPlayerSound(const char* pName, int32_t player, rage::audControlGroup* pGroup,
-                                       pongSoundPoint point) {
-    if (m_unk4D || m_unk4E || m_unk55) {
+                                       pongSoundPoint point, float unusedVolume) {
+    if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi) {
         return;
     }
     if (!m_onlyVisiblePlayers || pongAudio_IsPlayerVisible(player)) {
@@ -174,8 +173,8 @@ static float GetLength(const rage::audVector& vector) {
 }
 
 /** pongAudioManager::PlayFootstep @ 0x821B61A8 | size: 0x25C — the volume only matters for walking. */
-void pongAudioManager::PlayFootstep(int32_t player, int32_t unused, const rage::audVector& velocity, int32_t message,
-                                    float volume) {
+void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::audVector& velocity,
+                                    int32_t message) {
     constexpr int32_t kMessageRun = 0x180E;
     constexpr int32_t kMessageWalk = 0x180F;
     constexpr int32_t kMessageStomp = 0x1810;
@@ -183,7 +182,8 @@ void pongAudioManager::PlayFootstep(int32_t player, int32_t unused, const rage::
     constexpr int32_t kMessageIdle = 0x1813;
     constexpr float kSlowestSpeed = 0.0001f;
 
-    if (m_unk4D || m_unk4E || m_unk55 || (m_onlyVisiblePlayers && !pongAudio_IsPlayerVisible(player))) {
+    if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi ||
+        (m_onlyVisiblePlayers && !pongAudio_IsPlayerVisible(player))) {
         return;
     }
 

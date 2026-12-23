@@ -6,6 +6,8 @@
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
+#include "game/network/net_io_bit_buffer.hpp"
+#include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 
@@ -15,8 +17,6 @@ using namespace pongGuest;
 
 extern uint8_t g_unk8260648C;                          // @ 0x8260648C  zero in the image
 
-extern void pongLerpQueue_DCE8_g(void* cameraData);    // @ 0x821CDCE8
-extern void pongCameraMgr_8C10(void* graphSet);        // @ 0x82168C10
 
 namespace {
 
@@ -49,6 +49,52 @@ void pongLerpEntry::CopyFrom(const pongLerpEntry& source) {
     m_angularVelocity = source.m_angularVelocity;
     for (int i = 0; i < 4; ++i)
         m_rotation[i] = source.m_rotation[i];
+}
+
+namespace {
+
+// The two flags of a snapshot as they are sent.
+enum SnapshotBits : uint8_t { kSnapshotUnk09 = 1 << 0, kSnapshotUnk0A = 1 << 1 };
+
+void AppendVector(rage::netBitBuffer* buffer, const vec3& vector) {
+    buffer->AppendFloat(vector.x);
+    buffer->AppendFloat(vector.y);
+    buffer->AppendFloat(vector.z);
+}
+
+}  // namespace
+
+/** pongLerpEntry::ReadFrom @ 0x821D6F40 | size: 0xD0 (was SinglesNetworkClient_6F40) */
+void pongLerpEntry::ReadFrom(rage::netBitBuffer* buffer) {
+    buffer->ReadFloat(&m_time);
+    buffer->ReadFloat(&m_unk04);
+    uint8_t bits = 0;
+    buffer->ReadU8(&bits, 8);
+    ReadVector3FromNetwork(buffer, &m_position);
+    ReadVector3FromNetwork(buffer, &m_velocity);
+    ReadVector3FromNetwork(buffer, &m_angularVelocity);
+    buffer->ReadBytes(m_rotation, sizeof(m_rotation));
+    m_unk08 = 0;
+    m_unk09 = (bits & kSnapshotUnk09) != 0;
+    m_unk0A = (bits & kSnapshotUnk0A) != 0;
+}
+
+/** pongLerpEntry::WriteTo @ 0x821D7010 | size: 0xE8 (was SinglesNetworkClient_7010_g) */
+void pongLerpEntry::WriteTo(rage::netBitBuffer* buffer) const {
+    uint8_t bits = 0;
+    if (m_unk09 != 0) {
+        bits |= kSnapshotUnk09;
+    }
+    if (m_unk0A != 0) {
+        bits |= kSnapshotUnk0A;
+    }
+    buffer->AppendFloat(m_time);
+    buffer->AppendFloat(m_unk04);
+    buffer->AppendUnsigned(bits, 8);
+    AppendVector(buffer, m_position);
+    AppendVector(buffer, m_velocity);
+    AppendVector(buffer, m_angularVelocity);
+    buffer->AppendBytes(m_rotation, sizeof(m_rotation));
 }
 
 /**
@@ -211,25 +257,6 @@ void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
         state->m_flags |= 0x02;
     else
         state->m_flags &= 0xFD;
-}
-
-/**
- * pongLerpQueue_ProcessCamera @ 0x82167110 | size: 0x6C
- *
- * Restarts the camera graph set at +0x10 of the object. Its float at +0x08
- * becomes the camera data value at +0x68CE4, but at least minimumValue.
- */
-void pongLerpQueue_ProcessCamera(void* object, float minimumValue) {
-    uint8_t* cameraData = GuestPtr<uint8_t>(g_pReplayMgr);
-    pongLerpQueue_DCE8_g(cameraData);
-
-    void* graphSet = ReadGuestPtr<void>(object, 0x10);
-    const float value = FieldAt<float>(cameraData, 0x68CE4);
-    FieldAt<float>(graphSet, 0x0C) = 0.0f;
-    FieldAt<float>(graphSet, 0x08) = value - minimumValue >= 0.0f ? value : minimumValue;
-    pongCameraMgr_8C10(graphSet);
-
-    FieldAt<float>(GuestPtr<void>(g_pReplayMgr), 0x68D04) = 0.8f;     // @ 0x8202C4E4
 }
 
 /**

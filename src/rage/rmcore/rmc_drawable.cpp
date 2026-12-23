@@ -348,7 +348,7 @@ bool rmcDrawable::Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pPa
     const int version = tokenizer.GetInt();
     if (version != kVersion) {
         nop_8240E6D0("Shader (%s) has unsupported version (%i)",
-                     reinterpret_cast<const char*>(static_cast<uintptr_t>(tokenizer.m_objectFlags)), version);
+                     tokenizer.m_pFileName, version);
         return false;
     }
     return LoadSections(tokenizer, pParser, registersLoaders);
@@ -356,13 +356,13 @@ bool rmcDrawable::Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pPa
 
 /** Lets a parser call a method of a drawable. */
 template <void (rmcDrawable::*kMethod)(const rmcTypeFileParser::Arguments&)>
-static datCallback MakeLoader(rmcDrawable* pDrawable) {
-    datCallback loader;
+static netCallback MakeLoader(rmcDrawable* pDrawable) {
+    netCallback loader;
     loader.m_object = pDrawable;
     loader.m_function = reinterpret_cast<void*>(+[](void* pObject, void* pArguments) {
         (static_cast<rmcDrawable*>(pObject)->*kMethod)(*static_cast<rmcTypeFileParser::Arguments*>(pArguments));
     });
-    loader.m_kind = datCallback::kWithEvent;
+    loader.m_kind = netCallback::kWithEvent;
     return loader;
 }
 

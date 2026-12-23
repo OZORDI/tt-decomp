@@ -35,7 +35,7 @@ rmcTypeFileParser::Section* rmcTypeFileParser::FindSection(const char* pName) {
 }
 
 /** rmcTypeFileParser::RegisterLoader @ 0x8225DDE8 | size: 0x164 */
-void rmcTypeFileParser::RegisterLoader(const char* pSection, const char* pEntity, datCallback loader, void*) {
+void rmcTypeFileParser::RegisterLoader(const char* pSection, const char* pEntity, netCallback loader, void*) {
     char name[kNameSize];
     phNormalizePath(name, pSection, sizeof(name));
     Section* pFound = FindSection(name);
@@ -61,7 +61,7 @@ bool rmcTypeFileParser::Parse(rage::fiAsciiTokenizer& tokenizer, bool isInBraces
     const auto isNext = [&tokenizer](const char* pToken) {
         return fiAsciiTokenizer_CheckToken(&tokenizer, pToken, false);
     };
-    const char* const pFile = reinterpret_cast<const char*>(static_cast<uintptr_t>(tokenizer.m_objectFlags));
+    const char* const pFile = tokenizer.m_pFileName;
 
     Arguments arguments = {nullptr, nullptr};
     for (int i = 0; i < m_sectionCount; ++i) {

@@ -24,6 +24,7 @@
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -435,8 +436,7 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* fram
 
 /** Hands an attachment the new pose and starts its next simulation step. */
 static void StartAttachment(pongCreature* creature, CreatureAttachment* attachment) {
-    constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
-    attachment->m_timeStep = kFrameTime;
+    attachment->m_timeStep = g_timeManager.m_realFrameTime;
     attachment->m_skeleton = creature->m_skeleton;
     sysIpcSetEvent(attachment->m_startEvent);
     attachment->m_isRunning = 1;

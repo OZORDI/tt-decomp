@@ -64,27 +64,17 @@ bool IsCutSceneDebugEnabled() {
     return g_noCutSceneDebugOption.m_pValue == nullptr;
 }
 
-/** @ 0x821DD298 | size: 0x80 — position of a shot in a shot set, or -1. */
-int32_t FindShotInSet(const gdShotSet* set, const char* shotName) {
-    for (int32_t i = 0; i < set->m_shotNameCount; ++i) {
-        if (std::strcmp(shotName, set->m_ppShotNames[i]->m_pName) == 0) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 /** Stores the children that are of type Node. Expanded inline in the original. */
 template <typename Node>
-void CollectChildren(xmlDataNode* parent, gdCSArray<Node*>& children) {
+void CollectChildren(xmlNode* parent, xmlArray<Node*>& children) {
     uint32_t count = 0;
-    for (const xmlDataNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (const xmlNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(Node::kTypeId)) {
             ++count;
         }
     }
     children.Allocate(count);
-    for (xmlDataNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = parent->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(Node::kTypeId)) {
             children.Append(static_cast<Node*>(child));
         }
@@ -92,7 +82,7 @@ void CollectChildren(xmlDataNode* parent, gdCSArray<Node*>& children) {
 }
 
 /** Makes one flag for each entry of another array. */
-void InitFlags(gdCSArray<bool>& flags, int count, bool value) {
+void InitFlags(xmlArray<bool>& flags, int count, bool value) {
     flags.Allocate(count);
     for (int i = 0; i < count; ++i) {
         flags.Append(value);
@@ -106,7 +96,7 @@ void InitFlags(gdCSArray<bool>& flags, int count, bool value) {
  * A total weight of 0 is a division by zero, as in the original.
  */
 template <typename Shot>
-Shot* PickRandomShot(gdCSArray<Shot*>& shots, gdCSArray<bool>& isUsed, bool noRepeat) {
+Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepeat) {
     bool areAllUsed = true;
     for (int i = 0; i < isUsed.m_count && areAllUsed; ++i) {
         areAllUsed = isUsed[i] || !shots[i]->m_isEnabled;
@@ -167,11 +157,11 @@ void gdCSCharCamShotName::PostLoadProperties() {
     static const char kShotNotFound[] =
         "gdCSCharCamShotName::PostLoadProperties() - shot name '%s' does not exist in set '%s'";
     const gdShotSet* const set = GetCutSceneShotSet();
-    m_shotPosZ = FindShotInSet(set, m_shotNamePosZ);
+    m_shotPosZ = set->FindPosition(m_shotNamePosZ);
     if (m_shotPosZ == -1) {
         rage_debugLog(kShotNotFound, m_shotNamePosZ, "CutScene");
     }
-    m_shotNegZ = FindShotInSet(set, m_shotNameNegZ);
+    m_shotNegZ = set->FindPosition(m_shotNameNegZ);
     if (m_shotNegZ == -1) {
         rage_debugLog(kShotNotFound, m_shotNameNegZ, "CutScene");
     }
@@ -239,7 +229,7 @@ void gdCSCamAnimShotName::PostLoadProperties() {
     if (m_timeOffset < 0.0f) {
         rage_debugLog(g_str_gdCSCamAnimShotName_negTimeOffset);
     }
-    m_shot = FindShotInSet(GetCutSceneShotSet(), m_shotName);
+    m_shot = GetCutSceneShotSet()->FindPosition(m_shotName);
     if (m_shot == -1) {
         rage_debugLog(g_str_gdCSCamAnimShotName_shotNotFound, m_shotName, "CutScene");
     }
@@ -339,7 +329,7 @@ void gdCSCharAnimData::PostLoadProperties() {
 
 /** gdCSCharAnimData::PostLoadChildren @ 0x8240CDE8 | size: 0x148 */
 void gdCSCharAnimData::PostLoadChildren() {
-    for (const xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (const xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (!child->IsType(gdCSCharCamShotName::kTypeId)) {
             rage_debugLog(g_str_gdCSCharAnimData_unknownNode, GetName(), child->GetName());
         }
@@ -353,7 +343,6 @@ bool gdCSCharAnimData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-extern void* g_vectorFieldType;     // @ 0x825CAF9C
 
 /** gdCSCharAnimData::RegisterFields @ 0x8240CBD0 | size: 0x130 */
 void gdCSCharAnimData::RegisterFields() {
@@ -534,18 +523,17 @@ void ResetLastCharacterAnimation() {
 
 /** xe_64D0 @ 0x823464D0 | size: 0x434 */
 bool LoadCutSceneAnimation(const char* fileName) {
-    XmlTree* const tree = new XmlTree(MakeXmlTree());
-    AddXmlNodeType<gdCSCamAnimNames>(*tree, "gdCSCamAnimNames");                // creates at 0x8240E1A8
-    AddXmlNodeType<gdCSCamAnimShotNameSeq>(*tree, "gdCSCamAnimShotNameSeq");    // 0x8240DF20
-    AddXmlNodeType<gdCSCamAnimShotName>(*tree, "gdCSCamAnimShotName");          // 0x8240DC18
-    AddXmlNodeType<gdCSCharAnimNames>(*tree, "gdCSCharAnimNames");              // 0x8240D188
-    AddXmlNodeType<gdCSCharAnimData>(*tree, "gdCSCharAnimData");                // 0x8240C9E8
-    AddXmlNodeType<gdCSCharCamShotNameSeq>(*tree, "gdCSCharCamShotNameSeq");    // 0x8240C758
-    AddXmlNodeType<gdCSCharCamShotName>(*tree, "gdCSCharCamShotName");          // 0x8240C478
+    XmlTree* const tree = new XmlTree;
+    tree->AddNodeType<gdCSCamAnimNames>("gdCSCamAnimNames");                // creates at 0x8240E1A8
+    tree->AddNodeType<gdCSCamAnimShotNameSeq>("gdCSCamAnimShotNameSeq");    // 0x8240DF20
+    tree->AddNodeType<gdCSCamAnimShotName>("gdCSCamAnimShotName");          // 0x8240DC18
+    tree->AddNodeType<gdCSCharAnimNames>("gdCSCharAnimNames");              // 0x8240D188
+    tree->AddNodeType<gdCSCharAnimData>("gdCSCharAnimData");                // 0x8240C9E8
+    tree->AddNodeType<gdCSCharCamShotNameSeq>("gdCSCharCamShotNameSeq");    // 0x8240C758
+    tree->AddNodeType<gdCSCharCamShotName>("gdCSCharCamShotName");          // 0x8240C478
 
-    // The third argument is 1 here and 0 for the other files; what it does is
-    // not known. As in the original, the tree is lost when the file is missing.
-    if (!xmlTree_Load(tree, fileName, reinterpret_cast<void*>(1), 1)) {
+    // As in the original, the tree is lost when the file is missing.
+    if (!tree->Load(fileName, 1, 1)) {
         return false;
     }
     g_cutSceneAnimations.Insert(fileName, tree);

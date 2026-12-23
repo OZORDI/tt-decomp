@@ -6,10 +6,10 @@
 
 #include <algorithm>
 
+#include "rage/resource_memory.hpp"
+
 extern uint32_t g_phFrameIndex;                                    // @ 0x826065DC, frame being updated
-void* game_8FB0(int32_t size);                                     // @ 0x820F8FB0, physical memory
-void rage_UntrackMemory(void* memory);                             // @ 0x820F8EE8 (was datResourceMgr_RemoveEntry)
-extern "C" void sysMemAllocator_PlatformFree(void* memory, unsigned int flags);   // @ 0x82566C20
+extern "C" void XMemFreeDefault(void* memory, unsigned int flags);   // @ 0x82566C20
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
@@ -53,9 +53,9 @@ const char* plrPropMgr::GetTypeName() const {
 
 /** plrPropMgr::Initialize @ 0x823D47A0 | size: 0x58 */
 void plrPropMgr::Initialize() {
-    m_pBallBuffer = game_8FB0(m_ballBufferSize);
+    m_pBallBuffer = rage_AllocateResourceMemory(m_ballBufferSize);
     for (void*& buffer : m_pPaddleBuffers) {
-        buffer = game_8FB0(m_paddleBufferSize);
+        buffer = rage_AllocateResourceMemory(m_paddleBufferSize);
     }
     g_pPlrPropMgr = this;
 }
@@ -64,7 +64,7 @@ static void FreeBuffer(void*& buffer) {
     constexpr unsigned int kPhysicalMemory = 0xE0010000;
     if (buffer != nullptr) {
         rage_UntrackMemory(buffer);
-        sysMemAllocator_PlatformFree(buffer, kPhysicalMemory);
+        XMemFreeDefault(buffer, kPhysicalMemory);
         buffer = nullptr;
     }
 }

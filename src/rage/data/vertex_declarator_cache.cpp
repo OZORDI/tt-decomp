@@ -11,10 +11,10 @@
 #include "rage/memory/alternate_allocator.hpp"
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 extern "C" {
-extern "C" int  fiAsciiTokenizer_0030_g(char* text, const char* format, ...);  // @ 0x82430030  sprintf
 extern "C" void rage_free(void* ptr);                                 // @ 0x820C00C0 — operator delete
 extern "C" char* rage_strDuplicate(const char* str);                  // @ 0x820C29E0
 uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
@@ -309,7 +309,7 @@ D3DVertexDeclaration* grmGetDeclaration(const grcFvf* pFormat0, const grcFvf* pF
         if (formats[stream] != nullptr) {
             pEnd += formats[stream]->WriteName(pEnd);
         } else {
-            fiAsciiTokenizer_0030_g(pEnd, "no%d", stream);
+            std::sprintf(pEnd, "no%d", stream);
             pEnd += 3;
         }
     }

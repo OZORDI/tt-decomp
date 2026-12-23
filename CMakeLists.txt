@@ -25,6 +25,7 @@ endif()
 find_package(SDL2 REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(GLEW REQUIRED)
+find_package(ZLIB REQUIRED)
 
 # Include directories
 include_directories(${SDL2_INCLUDE_DIRS})
@@ -49,16 +50,21 @@ set(SOURCES
     src/crt/startup.c
     src/crt/string.c
     src/crt/xe_tls.c
+    src/crt/xapi_thread.c
+    src/crt/xapi_content.c
+    src/crt/xapi_file.c
     src/crt/version.c
     src/globals.c
     src/globals_shared.c
 
     # XAM (Xbox Application Model)
     src/xam/audio.c
+    src/xam/content.c
     src/xam/input.c
     src/xam/kernel.c
     src/xam/kernel_shims.c
     src/xam/network.c
+    src/xam/winsock.c
     src/xam/video.c
     src/xam/voice.c
     src/xam/xam_shims.c
@@ -68,13 +74,13 @@ set(SOURCES
     src/xam/xe_graphics.c
     src/xam/kernel_memory.c
     src/xam/kernel_sync.c
+    src/xam/kernel_file.c
     src/xam/voice_chat.c
     src/xam/xe_factories.c
     
     # RAGE engine
     src/rage/animation/rage_anim.cpp
     src/rage/audio/aud_control_pool.cpp
-    src/rage/audio/rage_audio.cpp
     src/rage/audio/aud_driver.cpp
     src/rage/audio/xact2_bank.cpp
     src/rage/audio/xact2_effect_buses.cpp
@@ -82,6 +88,7 @@ set(SOURCES
     src/rage/audio/xact2_sound.cpp
     src/rage/audio/xact2_system.cpp
     src/rage/audio/xact_api.cpp
+    src/rage/audio/xaudio_api.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
@@ -89,11 +96,14 @@ set(SOURCES
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
     src/rage/audio/aud_voice.cpp
-    src/rage/core/fsmMachine.c
-    src/rage/core/game_loop.c
-    src/rage/core/hsm.cpp
+    src/rage/core/fsm_machine.cpp
     src/rage/core/io_input.cpp
-    src/rage/core/main.c
+    src/rage/core/archives.cpp
+    src/rage/core/main.cpp
+    src/rage/core/sys_param.cpp
+    src/rage/core/spin_lock.c
+    src/rage/core/sys_thread.cpp
+    src/rage/core/time_manager.cpp
     src/rage/rage_grm.cpp
     src/rage/grmodel/grm_shader.cpp
     src/rage/grmodel/grm_shader_var.cpp
@@ -110,36 +120,62 @@ set(SOURCES
     src/rage/rmcore/rmc_type_file_parser.cpp
     src/rage/mesh/msh_mesh.cpp
     src/rage/data/rage_dat.cpp
-    src/rage/data/rage_xml.cpp
+    src/rage/data/xml_field_types.cpp
+    src/rage/data/dat_parser.cpp
     src/rage/data/at_types.cpp
-    src/rage/data/par_xml_types.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
     src/rage/data/xml_node.cpp
+    src/rage/data/xml_tree.cpp
+    src/rage/data/asset_loading.cpp
+    src/rage/data/at_array.cpp
+    src/rage/data/at_string.cpp
+    src/rage/data/at_string_map.cpp
+    src/rage/memory.cpp
+    src/rage/memory/dat_containers.cpp
+    src/rage/memory/unidentified_routines.cpp
     src/rage/memory/rage_memory.cpp
+    src/rage/memory/resource_memory.cpp
+    src/rage/memory/aligned_alloc.cpp
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
     src/rage/memory/bit_reader.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
-    src/rage/io/rage_par.cpp
     src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
+    src/rage/io/fiBinTokenizer.cpp
+    src/rage/io/parFileIO.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
+    src/rage/io/dirty_disc.cpp
+    src/rage/io/disk_cache.cpp
+    src/rage/io/fiAssetManager.cpp
+    src/rage/io/fiDevice.cpp
+    src/rage/io/fiDeviceLocal.cpp
+    src/rage/io/fiDeviceTcpIp.cpp
+    src/rage/io/fiStream.cpp
+    src/rage/io/fiPackfile.cpp
     src/rage/io/fiStreamBuf.cpp
-    src/rage/io/cmOperatorAttributes.cpp
-    src/rage/io/cmOperatorTree.cpp
-    src/rage/io/parMemberArray.cpp
-    src/rage/io/parMemberSimple.cpp
-    src/rage/io/parMemberString.cpp
-    src/rage/io/parMemberStruct.cpp
+    src/rage/io/pgStreamer.cpp
+    src/rage/io/save_game.cpp
     src/rage/io/token_stream_fields.cpp
+    src/rage/parser/par_element.cpp
+    src/rage/parser/par_manager.cpp
+    src/rage/parser/par_member.cpp
+    src/rage/parser/par_member_array.cpp
+    src/rage/parser/par_member_struct.cpp
+    src/rage/parser/par_stream_in_rbf.cpp
+    src/rage/parser/par_stream_in_xml.cpp
+    src/rage/parser/par_stream_out_rbf.cpp
+    src/rage/parser/par_stream_out_xml.cpp
+    src/rage/parser/par_structure.cpp
+    src/rage/parser/par_tree.cpp
     src/rage/render_loop.c
     src/rage/scene_render.c
+    src/rage/network/netBBAllocator.cpp
     src/rage/network/session_events.cpp
     src/rage/network/snSessionStates.cpp
     src/rage/network/snSessionHelpers.cpp
-    src/rage/core/subsystem_init.c
     src/rage/swf.cpp
     src/rage/core/timer.cpp
     src/rage/core/rage_core_utils.cpp
@@ -158,7 +194,18 @@ set(SOURCES
     src/rage/misc/rage_cm_logic.cpp
     src/rage/misc/rage_cm_probe.cpp
     src/rage/misc/rage_cm_state.cpp
+    src/rage/misc/rage_cm_reporter.cpp
+    src/rage/misc/rage_cm_operator_list.cpp
+    src/rage/misc/rage_cm_operator_set.cpp
+    src/rage/misc/rage_cm_animation.cpp
+    src/rage/misc/rage_cm_block.cpp
+    src/rage/misc/rage_cm_action.cpp
+    src/rage/misc/rage_cm_machine.cpp
+    src/rage/misc/rage_cm_compiled_bank.cpp
+    src/rage/misc/rage_cm_motor_plant.cpp
+    src/rage/misc/rage_cm_runner.cpp
     src/rage/misc/rage_cm_value_set.cpp
+    src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
     src/rage/rage_engine_dtors.cpp
 
@@ -182,9 +229,13 @@ set(SOURCES
     src/game/data/gd_ai_data_mgr.cpp
     src/game/data/gd_ai_logic.cpp
     src/game/data/gd_shot_set.cpp
+    src/game/data/gd_shot_data.cpp
+    src/game/data/gd_clip_data.cpp
+    src/game/random_order.cpp
     src/game/data/gd_stats.cpp
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp
+    src/game/data/xml_enum_types.cpp
     src/game/debug_strings.cpp
     src/game/dialog_strings.cpp
     src/game/dialog/dialog_validation.cpp
@@ -192,6 +243,7 @@ set(SOURCES
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
+    src/game/audio/pong_ambience_player.cpp
     src/game/audio/pong_announcer.cpp
     src/game/audio/pong_audio_effect_manager.cpp
     src/game/audio/pong_audio_effects.cpp
@@ -211,12 +263,22 @@ set(SOURCES
     src/game/ball/pong_ball_node.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
+    src/game/camera/camera_bounds.cpp
+    src/game/camera/inline_cinematics.cpp
+    src/game/camera/match_camera.cpp
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
     src/game/camera/pong_camera_helpers.cpp
+    src/game/camera/camera_shake.cpp
     src/game/camera/camera_viewport.cpp
     src/game/camera/cm_cam_actions.cpp
+    src/game/camera/cm_cam_machine_bank.cpp
+    src/game/camera/cm_cam_motor_plant.cpp
+    src/game/camera/cm_cam_parameters.cpp
+    src/game/camera/pong_cm_camera.cpp
+    src/game/camera/replay_data.cpp
     src/game/camera/dcam_polar_cam.cpp
+    src/game/camera/gd_pattern_bank.cpp
     src/game/camera/gd_pattern_set.cpp
     src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp
@@ -238,18 +300,15 @@ set(SOURCES
     src/game/drill/training_hud_values.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
-    src/game/misc/cm_animation_factories.cpp
     src/game/misc/cm_camera_factories.cpp
-    src/game/misc/cm_logic_factories.cpp
-    src/game/misc/cm_math_factories.cpp
     src/game/misc/cm_object_factories.cpp
-    src/game/misc/cm_signal_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
     src/game/misc/cal_movie_threads.cpp
     src/game/misc/cal_object.cpp
+    src/game/misc/pong_config.cpp
     src/game/misc/pong_save_file.cpp
     src/game/network/pong_network.cpp
     src/game/network/pong_network_classes.cpp
@@ -261,6 +320,8 @@ set(SOURCES
     src/game/network/msg_xact_bank.cpp
     src/game/network/msg_xact_cue.cpp
     src/game/network/msg_xact_engine.cpp
+    src/game/network/msg_xact_prepare.cpp
+    src/game/network/msg_xact_selector.cpp
     src/game/network/msg_xact_sound.cpp
     src/game/network/msg_xact_transition.cpp
     src/game/network/msg_xact_wave.cpp
@@ -276,7 +337,23 @@ set(SOURCES
     src/game/network/pongLiveManager.cpp
     src/game/network/pong_net_ack.cpp
     src/game/network/pong_net_averager.cpp
+    src/game/network/pong_net.cpp
+    src/game/network/pong_net_ball_hits.cpp
+    src/game/network/pong_net_ball_owner.cpp
+    src/game/network/pong_net_connections.cpp
+    src/game/network/pong_net_gamer_data.cpp
+    src/game/network/pong_net_singles_client.cpp
+    src/game/network/pong_net_singles_events.cpp
+    src/game/network/pong_net_singles_messages.cpp
+    src/game/network/pong_net_clock.cpp
+    src/game/network/pong_net_message_queue.cpp
+    src/game/network/pong_net_tuning.cpp
+    src/game/network/pong_net_data_transfer.cpp
     src/game/network/pong_net_events.cpp
+    src/game/network/pong_net_session_gamers.cpp
+    src/game/network/pong_net_message_requester.cpp
+    src/game/network/pong_net_spectator_client.cpp
+    src/game/network/pong_net_spectator_messages.cpp
     src/game/network/pong_net_game_access.cpp
     src/game/network/pong_net_message.cpp
     src/game/network/pong_net_message_data.cpp
@@ -284,6 +361,8 @@ set(SOURCES
     src/game/network/pong_net_message_registry.cpp
     src/game/network/pong_net_messages_match.cpp
     src/game/network/pong_net_messages_rally.cpp
+    src/game/network/pong_net_messages_swing.cpp
+    src/game/network/pong_remote_player.cpp
     src/game/network/pong_net_messages_session.cpp
     src/game/network/pong_net_messages_timing.cpp
     src/game/network/pong_net_state_machine.cpp
@@ -303,10 +382,13 @@ set(SOURCES
     src/game/player/pong_player_move.cpp
     src/game/player/pong_player_physics.cpp
     src/game/player/pong_player_recovery.cpp
+    src/game/player/pong_player_remote.cpp
     src/game/player/pong_player_setup.cpp
     src/game/player/pong_hit_timing.cpp
     src/game/player/pong_player_update.cpp
+    src/game/player/pong_player_swing_start.cpp
     src/game/player/pong_serve_meter.cpp
+    src/game/player/pong_swing_aim.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp
@@ -323,6 +405,7 @@ set(SOURCES
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/pong_scrn_trans_crossfade.cpp
     src/game/gd_data.cpp
+    src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
     src/game/pong_frontend_state.cpp
@@ -359,6 +442,7 @@ set(SOURCES
     src/anim/court_region.cpp
     src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/anim_library.cpp
     src/anim/pcr_face_anim_blender.cpp
     src/anim/pcr_swing_blender.cpp
     src/anim/pcr_swing_data.cpp
@@ -367,17 +451,23 @@ set(SOURCES
     src/anim/resource_fixup.cpp
 
     # Physics
+    src/physics/ph_octree.cpp
     src/physics/ph_physics.cpp
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp
+    src/physics/ph_bound_geometry_capsule.cpp
     src/physics/ph_bound_geometry_impacts.cpp
     src/physics/ph_bound_geometry_load.cpp
     src/physics/ph_bound_geometry_tests.cpp
     src/physics/ph_mesh_cuts.cpp
+    src/physics/ph_mesh_edge_impacts.cpp
     src/physics/ph_mesh_inertia.cpp
+    src/physics/ph_mesh_vertex_impacts.cpp
     src/physics/ph_bound_octree.cpp
+    src/physics/ph_bound_otgrid.cpp
     src/physics/ph_bound_primitives.cpp
+    src/physics/ph_bound_quadtree.cpp
     src/physics/ph_instances.cpp
     src/physics/ph_joints.cpp
     src/physics/ph_object.cpp
@@ -389,12 +479,14 @@ set(SOURCES
     src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_composite_tests.cpp
     src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_bound_sphere.cpp
     src/physics/ph_impact_list.cpp
+    src/physics/ph_quadtree.cpp
     src/physics/ph_segment_tests.cpp
     src/physics/ph_sphere_sweep.cpp
     src/physics/ph_polygon_overlap.cpp
@@ -468,6 +560,7 @@ target_link_libraries(${PROJECT_NAME}
     ${SDL2_LIBRARIES}
     ${OPENGL_LIBRARIES}
     GLEW::GLEW
+    ZLIB::ZLIB
     pthread  # For POSIX threads on Linux/macOS
 )
 

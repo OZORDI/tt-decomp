@@ -27,15 +27,10 @@ public:
 
     charViewCS();                                   //      @ 0x8216BC48
     ~charViewCS() override = default;               // [0]  @ 0x8216BD20
-    virtual void RegisterFields(void* pParser);     // [3]  @ 0x8216DBB8
-    virtual void PostLoad();                        // [4]  @ 0x8216DCB0 (was ApplyFields)
-    virtual const char* GetDirectory() const;       // [6]  @ 0x8216DB00
-    virtual const char* GetFileType() const;        // [7]  @ 0x82177840 (was GetName)
     void Reset() override {}                        // [8]  empty
     void Update() override;                         // [9]  @ 0x8216C200
     // Slot 10 moves the camera here; the name is that of the base class.
     void ApplyToViewport() override;                // [10] @ 0x8216BED0
-    virtual void Translate(const rage::cmVec4* pOffset);    // [11] @ 0x8216DB88
 
     using camBaseCS::SetView;
     /** Starts a view, with every value at its start value. @ 0x8216BD88 */
@@ -44,11 +39,6 @@ public:
     /** Starts moving to the near or far view. @ 0x8216C178 */
     void StartTransition(View view);
 
-    // The next two belong to the base class, which only reserves the space.
-    rage::cmMatrix34        m_matrix50;                 // +0x50  second matrix, moved along by Translate
-    const rage::cmMatrix34* m_pTarget = nullptr;        // +0x90  its translation is added to the position
-    float                   m_unkB0 = 0.0f;             // +0xB0
-    bool                    m_isTimeWarpIgnored = true; // +0xB4  "IgnoreTimeWarp"
     float                   m_values[CHAR_VIEW_AXIS_COUNT] = {};        // +0xC0
     float                   m_startValues[CHAR_VIEW_AXIS_COUNT] = {};   // +0xDC  written by StartTransition
     charViewData*           m_pSettings = nullptr;      // +0xF8
@@ -62,7 +52,7 @@ private:
     float GetTimeStep() const;                          // expanded inline
     float GetZoomFraction() const;                      // expanded inline
     void ReadController(int controller);                // @ 0x8216BF18
-    void Accelerate(float input, int axis);             // @ 0x8216C100
+    void Accelerate(int axis, float input);             // @ 0x8216C100
     void UpdateValues(float timeStep);                  // part of Update
     void UpdateMatrix();                                // part of Update
     void UpdateSound();                                 // @ 0x8216C710

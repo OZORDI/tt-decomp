@@ -6,18 +6,11 @@
 
 #include <cstddef>
 
+#include "rage/pgStreamer.hpp"
+
 extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
-extern "C" int  _snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
-extern "C" void SetLastError(uint32_t error);                                 // @ 0x8242C388
-
-using pgStreamerCallback = void (*)(rage::xactOverlapped* context, void* buffer, uint32_t offset, uint32_t size);
-
-/** Opens a file for asynchronous reads and stores its size. Returns -1 when there is no such file. @ 0x820F8520 */
-int32_t pgStreamer_Open(const char* name, uint32_t* size, bool flag);
-/** Queues a read. The callback runs when it is done. @ 0x820F8318 */
-uint32_t pgStreamer_Read(int32_t file, void* buffer, uint32_t offset, uint32_t size, pgStreamerCallback callback,
-                         rage::xactOverlapped* context);
-void pgStreamer_Close(int32_t file);  // @ 0x820F88F8
+extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
+extern "C" void Crt_SetLastError(int32_t error);                              // @ 0x8242C318
 
 namespace rage {
 
@@ -69,25 +62,26 @@ static xactOverlapped* NewOverlapped() {
 // ── Files ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** xact2OnReadDone @ 0x821ACFE0 | size: 0x10 */
-void xact2OnReadDone(xactOverlapped* context, void*, uint32_t, uint32_t size) {
+void xact2OnReadDone(void* userData, void*, int32_t, int32_t size) {
+    auto* const context = static_cast<xactOverlapped*>(userData);
     context->m_bytesRead = size;
     context->m_status = 0;
 }
 
-static uint32_t StartRead(int32_t file, void* buffer, uint32_t size, xactOverlapped* overlapped) {
+static bool StartRead(int32_t file, void* buffer, uint32_t size, xactOverlapped* overlapped) {
     overlapped->m_status = kXactIoPending;
-    return pgStreamer_Read(file, buffer, overlapped->m_offset, size, xact2OnReadDone, overlapped);
+    return pgStreamer::Read(file, buffer, overlapped->m_offset, size, xact2OnReadDone, overlapped) != nullptr;
 }
 
 /** xact2ReadFile @ 0x821ACFF0 | size: 0x50 — replaces the system's ReadFile inside XACT. */
 int32_t xact2ReadFile(int32_t file, void* buffer, uint32_t size, uint32_t*, xactOverlapped* overlapped) {
-    return StartRead(file, buffer, size, overlapped) != 0;
+    return StartRead(file, buffer, size, overlapped);
 }
 
 /** xact2GetOverlappedResult @ 0x821AD040 | size: 0x58 — replaces the system's GetOverlappedResult inside XACT. */
 int32_t xact2GetOverlappedResult(int32_t, xactOverlapped* overlapped, uint32_t* bytesRead, bool) {
     if (overlapped->m_status == kXactIoPending) {
-        SetLastError(kErrorIoIncomplete);
+        Crt_SetLastError(kErrorIoIncomplete);
         return 0;
     }
     if (bytesRead != nullptr) {
@@ -110,15 +104,15 @@ void xact2Bank::Load(const char* pName, bool openFlag, int32_t streamBuffer) {
     bool isOk = true;
 
     char aSoundFileName[256];
-    _snprintf(aSoundFileName, sizeof(aSoundFileName), "%s.xsb", pName);
-    m_soundFile = pgStreamer_Open(aSoundFileName, &m_soundDataSize, openFlag);
+    rage_snprintf(aSoundFileName, sizeof(aSoundFileName), "%s.xsb", pName);
+    m_soundFile = pgStreamer::Open(aSoundFileName, &m_soundDataSize, openFlag);
     if (m_soundFile != kNoFile) {
         m_pSoundData = audSampleAlloc(m_soundDataSize, kNoAlignment, nullptr);
         m_pSoundRead = NewOverlapped();
 
         char aWaveFileName[256];
-        _snprintf(aWaveFileName, sizeof(aWaveFileName), "%s.xwb", pName);
-        m_waveFile = pgStreamer_Open(aWaveFileName, &m_waveDataSize, openFlag);
+        rage_snprintf(aWaveFileName, sizeof(aWaveFileName), "%s.xwb", pName);
+        m_waveFile = pgStreamer::Open(aWaveFileName, &m_waveDataSize, openFlag);
         if (m_waveFile == kNoFile) {
             rage_DebugLog("[xact2Bank] %s file not found", aWaveFileName);
             isOk = false;
@@ -174,7 +168,7 @@ void xact2Bank::FinishLoading() {
     }
 
     if (m_soundFile != kNoFile) {
-        pgStreamer_Close(m_soundFile);
+        pgStreamer::Close(m_soundFile);
         m_soundFile = kNoFile;
     }
     audSampleFree(m_pSoundRead);
@@ -189,7 +183,7 @@ void xact2Bank::FinishLoading() {
         isOk = false;
     } else if (!m_isStreaming) {
         if (m_waveFile != kNoFile) {
-            pgStreamer_Close(m_waveFile);
+            pgStreamer::Close(m_waveFile);
             m_waveFile = kNoFile;
         }
         if (m_pWaveRead != nullptr) {
@@ -221,7 +215,7 @@ void xact2Bank::UpdateUnloading() {
                 m_pSoundBank = nullptr;
             }
             if (m_soundFile != kNoFile) {
-                pgStreamer_Close(m_soundFile);
+                pgStreamer::Close(m_soundFile);
                 m_soundFile = kNoFile;
             }
             if (m_pSoundData != nullptr) {
@@ -245,7 +239,7 @@ void xact2Bank::UpdateUnloading() {
             }
             if (m_isStreaming) {
                 if (m_waveFile != kNoFile) {
-                    pgStreamer_Close(m_waveFile);
+                    pgStreamer::Close(m_waveFile);
                     m_waveFile = kNoFile;
                 }
                 if (m_pWaveRead != nullptr) {

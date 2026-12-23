@@ -207,18 +207,6 @@ uint32_t XamShowPlayerReviewUI(uint32_t dwUserIndex, uint64_t xuid)
     return FailScreen(__func__);
 }
 
-uint32_t XamShowDeviceSelectorUI(uint32_t dwUserIndex, uint32_t dwContentType,
-                                 uint32_t dwContentFlags, uint64_t qwTotalRequested,
-                                 void* pDeviceID)
-{
-    (void)dwUserIndex;
-    (void)dwContentType;
-    (void)dwContentFlags;
-    (void)qwTotalRequested;
-    (void)pDeviceID;
-    return FailScreen(__func__);
-}
-
 uint32_t XamShowDirtyDiscErrorUI(uint32_t dwUserIndex)
 {
     (void)dwUserIndex;

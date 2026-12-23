@@ -22,15 +22,17 @@
 #include <cstdint>
 
 #include "game/match/match_score.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" void gmLogic_vfn_3(void* self);                // @ 0x82222A78 — base reset
-extern "C" void gmLogic_vfn_4(void* self);                // @ 0x82222B20 — base teardown
+extern "C" void fsmMachine_Reset(void* machine);          // @ 0x82222A78
+extern "C" void fsmMachine_Update(void* machine);         // @ 0x82222B20
 extern "C" void atSingleton_CF10_g(void* self, uint32_t arg);  // @ 0x8238CF10
 extern "C" void PostPageGroupMessage(int msgCode, int mask, int paramCount,
                                      void* params);       // @ 0x8225E6E0 (was pg_E6E0) — PostGameMessage
 
 extern void* g_pGameData;       // @ 0x825EAB28 — match settings
 extern void* g_pMatchData;      // @ 0x825EAB2C — match score
+extern void* g_pOptionsData;    // @ 0x8271A364
 
 namespace {
 
@@ -69,7 +71,6 @@ struct SpectatorLogic {
     int32_t           spectatorModeActive;  // +0x38
 };
 
-constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C
 
 // Calls a virtual method by slot index.
 template <typename Ret = void, typename... Args>
@@ -83,7 +84,7 @@ Ret CallVirtual(void* object, size_t slot, Args... args) {
 // gmLogicSpectator vtable slot 3 @ 0x8238C860 | size: 0x88
 // Resets the base logic, the score and the snapshot.
 extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
-    gmLogic_vfn_3(self);
+    fsmMachine_Reset(self);
 
     uint8_t* score = static_cast<uint8_t*>(g_pMatchData);
     *reinterpret_cast<int32_t*>(score + 292) = -1;
@@ -98,7 +99,7 @@ extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
 extern "C" void gmLogicSpectator_vfn_4_impl(void* self) {
     void* gameObject = static_cast<SpectatorLogic*>(self)->gameObject;
     if (gameObject) CallVirtual(gameObject, 2);
-    gmLogic_vfn_4(self);
+    fsmMachine_Update(self);
 }
 
 // gmLogicSpectator vtable slot 11 @ 0x8238C0E8 | size: 0xB4
@@ -109,7 +110,7 @@ extern "C" void gmLogicSpectator_vfn_4_impl(void* self) {
 // match is over, or spectator mode is active.
 extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
     SpectatorLogic* logic = static_cast<SpectatorLogic*>(self);
-    logic->elapsedTime += kFrameTime;
+    logic->elapsedTime += g_timeManager.m_realFrameTime;
 
     uint8_t* context = static_cast<uint8_t*>(g_pGameData);
     *reinterpret_cast<float*>(context + 144) = logic->elapsedTime;
@@ -177,4 +178,38 @@ extern "C" void gmLogicSpectator_vfn_20_impl(void* self) {
 extern "C" void gmLogicSpectator_D550_p46_impl(void* self, const void* snapshot) {
     static_cast<SpectatorLogic*>(self)->snapshot = *static_cast<const SpectatorSnapshot*>(snapshot);
     PostPageGroupMessage(14376, 64, 0, nullptr);
+}
+
+/**
+ * gmLogicSpectator_FindServingPlayer @ 0x8238CE10 | size: 0xFC (was game_CE10)
+ *
+ * Works out who serves from the score that has just arrived with the match data. The
+ * serve changes after a number of points and with every game. Which of the two players
+ * began depends on which one this machine calls the host.
+ */
+void gmLogicSpectator_FindServingPlayer(void* self) {
+    constexpr int kMatchDataKind = 0xF00;   // SpectatorNetworkClient
+    constexpr int kWithScore = 2;
+    constexpr int kMatchLength = 0x18;      // in the options
+    constexpr int kIsHost = 0x14D;          // in the match settings, bool
+    constexpr int kServingPlayer = 0x128;   // in the match
+
+    auto* client = static_cast<const uint8_t*>(static_cast<SpectatorLogic*>(self)->gameObject);
+    if (client == nullptr || *reinterpret_cast<const int32_t*>(client + kMatchDataKind) != kWithScore) {
+        return;
+    }
+    const auto* score = static_cast<const MatchScore*>(g_pMatchData);
+    const int points = score->m_points[0] + score->m_points[1];
+    const int games = score->m_games[0] + score->m_games[1];
+    const auto matchLength = *reinterpret_cast<const uint32_t*>(
+        static_cast<const uint8_t*>(g_pOptionsData) + kMatchLength);
+    const int servesPerTurn = matchLength == 1 ? 5 : 2;
+
+    const bool isFirstTurn = points / servesPerTurn % 2 == 0;
+    const bool isFirstGame = games % 2 == 0;
+    bool isBeginner = isFirstTurn == isFirstGame;
+    if (*(static_cast<const uint8_t*>(g_pGameData) + kIsHost) == 0) {
+        isBeginner = !isBeginner;
+    }
+    *reinterpret_cast<int32_t*>(static_cast<uint8_t*>(g_pMatchData) + kServingPlayer) = isBeginner ? 0 : 1;
 }

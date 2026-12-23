@@ -12,7 +12,7 @@
 
 using rage::cmVec4;
 
-extern "C" void rage_DebugLog(const char* fmt, ...);  // @ 0x8240E6D0, empty in this build
+extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
 
 static constexpr float kPi     = 3.1415927f;
 static constexpr float kHalfPi = 1.5707964f;
@@ -53,29 +53,14 @@ extern "C" float WrapValueInRange(float value, float min, float max) {
     return value;
 }
 
+void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
+void Vector_RotateY(float* vector, float angle);  // @ 0x8223AB70
+
 static float Length(const cmVec4& v) { return std::sqrt(cmDot3(v, v)); }
 
 static cmVec4 Normalize(const cmVec4& v) {
     const float length = Length(v);
     return length != 0.0f ? v * (1.0f / length) : cmVec4{};
-}
-
-/** RotateX @ 0x8223AB00 | size: 0x6C */
-static void RotateX(cmVec4& v, float angle) {
-    const float sine = std::sin(angle);
-    const float cosine = std::cos(angle);
-    const float y = v.y;
-    v.y = y * cosine - v.z * sine;
-    v.z = v.z * cosine + y * sine;
-}
-
-/** RotateY @ 0x8223AB70 | size: 0x6C */
-static void RotateY(cmVec4& v, float angle) {
-    const float sine = std::sin(angle);
-    const float cosine = std::cos(angle);
-    const float x = v.x;
-    v.x = x * cosine + v.z * sine;
-    v.z = v.z * cosine - x * sine;
 }
 
 /**
@@ -94,24 +79,11 @@ static cmVec4 RotateAboutAxis(const cmVec4& v, cmVec4 axis, float angle) {
     return v * cosine + cross * sine + axis * (cmDot3(axis, v) * (1.0f - cosine));
 }
 
-/** AngleBetween @ 0x8223ABE0 | size: 0xCC — unsigned; 0 if either vector has no length. */
-static float AngleBetween(const cmVec4& a, const cmVec4& b) {
-    const float lengths = std::sqrt(cmDot3(b, b) * cmDot3(a, a));
-    if (lengths == 0.0f) {
-        return 0.0f;
-    }
-    const float cosine = cmDot3(a, b) / lengths;
-    if (cosine > 0.9999999f) {
-        return 0.0f;
-    }
-    return cosine < -1.0f ? kPi : std::acos(cosine);
-}
-
 /** GetYawTo @ 0x82179668 | size: 0xBC — yaw that faces from one point to another. */
 static float GetYawTo(const cmVec4& from, const cmVec4& to) {
     cmVec4 direction = to - from;
     direction.y = 0.0f;
-    const float angle = AngleBetween(direction, {0.0f, 0.0f, -1.0f, 0.0f});
+    const float angle = cmAngleBetween(direction, {0.0f, 0.0f, -1.0f, 0.0f});
     return direction.x > 0.0f ? -angle : angle;
 }
 
@@ -145,8 +117,8 @@ static LookAtAngles GetLookAtAngles(const cmVec4& from, const cmVec4& to, const 
     angles.m_roll = 0.0f;
     if (pUp != nullptr) {
         cmVec4 up = *pUp;
-        RotateX(up, -angles.m_pitch);
-        RotateY(up, -angles.m_yaw);
+        Vector_RotateX(&up.x, -angles.m_pitch);
+        Vector_RotateY(&up.x, -angles.m_yaw);
         up.z = 0.0f;
         up = Normalize(up);
         angles.m_roll = std::atan2(up.x, up.y);
@@ -172,18 +144,10 @@ static bool Approach(float* pValue, float target, float rate, float time) {
 
 // ── Reading and writing slots ────────────────────────────────────────────────
 
-/** cmAction::ReadPortFloat @ 0x822610B8 | size: 0x8C */
-float cmAction::ReadPortFloat(int index) const {
-    return GetPort(index).GetFloat();
-}
+namespace rage::cmSampleCamActions {
 
-/** cmAction::ReadPortVector @ 0x82261148 | size: 0x88 */
-cmVec4 cmAction::ReadPortVector(int index) const {
-    return GetPort(index).GetVector();
-}
-
-static float GetFloatSlot(const cmCamState* pState, int slot) {
-    return *static_cast<const float*>(pState->m_pParams->GetSlot(slot));
+static float GetFloatSlot(const cmDofState* pState, int slot) {
+    return pState->m_pValues->GetValue(slot)->m_float;
 }
 
 /**
@@ -191,191 +155,191 @@ static float GetFloatSlot(const cmCamState* pState, int slot) {
  *
  * An action sees its own output in the slots that it writes, and the input state in the others.
  */
-static float ReadSlot(const cmCamSample* pSample, int slot, const cmAction* pAction) {
+static float ReadSlot(const cmBlockUpdateData* pSample, int slot, const cmAction* pAction) {
     const bool isOwn = (pAction->m_slotMask & CamSlotBit(slot)) != 0;
     return GetFloatSlot(isOwn ? pSample->m_pOutput : pSample->m_pInput, slot);
 }
 
 /** WriteSlot @ 0x82275CC8 | size: 0x6C */
-static void WriteSlot(cmCamSample* pSample, int slot, float value) {
-    *static_cast<float*>(pSample->m_pOutput->m_pParams->GetSlot(slot)) = value;
+void WriteSlot(cmDofState* pState, int slot, float value) {
+    pState->m_pValues->GetValue(slot)->m_float = value;
+    pState->MarkWritten(CamSlotBit(slot));
+}
+
+static void WriteVectorSlot(cmBlockUpdateData* pSample, int slot, const cmVec4& value) {
+    pSample->m_pOutput->m_pValues->GetValue(slot)->m_vector = value;
     pSample->m_pOutput->MarkWritten(CamSlotBit(slot));
 }
 
-static void WriteVectorSlot(cmCamSample* pSample, int slot, const cmVec4& value) {
-    *static_cast<cmVec4*>(pSample->m_pOutput->m_pParams->GetSlot(slot)) = value;
-    pSample->m_pOutput->MarkWritten(CamSlotBit(slot));
+static void WriteOffset(cmBlockUpdateData* pSample, const cmVec4& offset) {
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_X, offset.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_Y, offset.y);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_Z, offset.z);
 }
 
-static void WriteOffset(cmCamSample* pSample, const cmVec4& offset) {
-    WriteSlot(pSample, CAM_SLOT_OFFSET_X, offset.x);
-    WriteSlot(pSample, CAM_SLOT_OFFSET_Y, offset.y);
-    WriteSlot(pSample, CAM_SLOT_OFFSET_Z, offset.z);
-}
-
-static void WritePlatform(cmCamSample* pSample, const cmVec4& position, float bearing) {
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_Y, position.y);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, bearing);
+static void WritePlatform(cmBlockUpdateData* pSample, const cmVec4& position, float bearing) {
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_X, position.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Y, position.y);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
 }
 
 /** GetPlatformPosition @ 0x82183378 | size: 0xB4 — from the input state. */
-static cmVec4 GetPlatformPosition(const cmCamSample* pSample) {
+cmVec4 GetPlatformPosition(const cmBlockUpdateData* pSample) {
     return {GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_Y),
             GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_Z), 0.0f};
 }
 
 /** GetCameraPosition @ 0x82183220 | size: 0x154 — world position of the camera in the input state. */
-static cmVec4 GetCameraPosition(const cmCamSample* pSample) {
-    cmVec4 offset = {GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_Y),
-                     GetFloatSlot(pSample->m_pInput, CAM_SLOT_OFFSET_Z), 0.0f};
-    RotateY(offset, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
+static cmVec4 GetCameraPosition(const cmBlockUpdateData* pSample) {
+    cmVec4 offset = {GetFloatSlot(pSample->m_pInput, CAM_SLOT_CRANE_X), GetFloatSlot(pSample->m_pInput, CAM_SLOT_CRANE_Y),
+                     GetFloatSlot(pSample->m_pInput, CAM_SLOT_CRANE_Z), 0.0f};
+    Vector_RotateY(&offset.x, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
     return offset + GetPlatformPosition(pSample);
 }
 
 // ── Set actions ──────────────────────────────────────────────────────────────
 
-/** CamSample_DoNothing @ 0x82179728 | size: 0x18 — the DoNothing actions. Leaves the slots as they are but claims them. */
-void CamSample_DoNothing(cmCamSample* pSample, const cmAction* pAction) {
+/** Safe_DoNothing @ 0x82179728 | size: 0x18 — the DoNothing actions. Leaves the slots as they are but claims them. */
+void Safe_DoNothing(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     pSample->m_pOutput->MarkWritten(pAction->m_slotMask);
 }
 
-/** CamSample_SetDepth @ 0x82179740 | size: 0xB8 — D_Set. */
-void CamSample_SetDepth(cmCamSample* pSample, const cmAction* pAction) {
-    const cmVec4 depthA = pAction->ReadPortVector(0);
-    const cmVec4 depthB = pAction->ReadPortVector(1);
-    WriteVectorSlot(pSample, CAM_SLOT_DEPTH_A, depthA);
-    WriteVectorSlot(pSample, CAM_SLOT_DEPTH_B, depthB);
+/** D_Set @ 0x82179740 | size: 0xB8 — D_Set. */
+void D_Set(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
+    const cmVec4 position = pAction->ReadPortVector(0);
+    const cmVec4 orientation = pAction->ReadPortVector(1);
+    WriteVectorSlot(pSample, CAM_SLOT_DEBUG_HEAD_POSITION, position);
+    WriteVectorSlot(pSample, CAM_SLOT_DEBUG_HEAD_ORIENTATION, orientation);
 }
 
 static bool OwnsWholeFilm(const cmAction* pAction) {
-    constexpr uint32_t kFilm = CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE) | CamSlotBit(CAM_SLOT_VERTIGO);
+    constexpr uint32_t kFilm = CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) | CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT);
     return (pAction->m_slotMask & kFilm) == kFilm;
 }
 
-/** CamSample_SetDistanceEdge @ 0x821797F8 | size: 0xAC — F_Set and F_SetDistanceEdgeOnly. */
-void CamSample_SetDistanceEdge(cmCamSample* pSample, const cmAction* pAction) {
+/** F_Set @ 0x821797F8 | size: 0xAC — F_Set and F_SetDistanceEdgeOnly. */
+void F_Set(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float distance = pAction->ReadPortFloat(0);
     const float edge = pAction->ReadPortFloat(1);
     if (OwnsWholeFilm(pAction)) {
-        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_VERTIGO));
+        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));
     }
-    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
-    WriteSlot(pSample, CAM_SLOT_EDGE, edge);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_DISTANCE, distance);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_EDGE, edge);
 }
 
-/** CamSample_SetVertigo @ 0x821798A8 | size: 0x70 — F_SetVertigo and F_SetVertigoOnly. */
-void CamSample_SetVertigo(cmCamSample* pSample, const cmAction* pAction) {
+/** F_SetVertigo @ 0x821798A8 | size: 0x70 — F_SetVertigo and F_SetVertigoOnly. */
+void F_SetVertigo(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float vertigo = pAction->ReadPortFloat(0);
     if (OwnsWholeFilm(pAction)) {
-        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE));
+        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE));
     }
-    WriteSlot(pSample, CAM_SLOT_VERTIGO, vertigo);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_VERTIGO_SHIFT, vertigo);
 }
 
-/** CamSample_SetFilm @ 0x82179918 | size: 0xB8 — F_SetAll. */
-void CamSample_SetFilm(cmCamSample* pSample, const cmAction* pAction) {
+/** F_SetAll @ 0x82179918 | size: 0xB8 — F_SetAll. */
+void F_SetAll(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float distance = pAction->ReadPortFloat(0);
     const float edge = pAction->ReadPortFloat(1);
     const float vertigo = pAction->ReadPortFloat(2);
-    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
-    WriteSlot(pSample, CAM_SLOT_EDGE, edge);
-    WriteSlot(pSample, CAM_SLOT_VERTIGO, vertigo);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_DISTANCE, distance);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_EDGE, edge);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_VERTIGO_SHIFT, vertigo);
 }
 
-/** CamSample_SetHeading @ 0x821799D0 | size: 0xB8 — H_Set. Ports: roll, pitch, yaw. */
-void CamSample_SetHeading(cmCamSample* pSample, const cmAction* pAction) {
+/** H_Set @ 0x821799D0 | size: 0xB8 — H_Set. Ports: roll, pitch, yaw. */
+void H_Set(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float roll = pAction->ReadPortFloat(0);
     const float pitch = pAction->ReadPortFloat(1);
     const float yaw = pAction->ReadPortFloat(2);
-    WriteSlot(pSample, CAM_SLOT_ROLL, roll);
-    WriteSlot(pSample, CAM_SLOT_PITCH, pitch);
-    WriteSlot(pSample, CAM_SLOT_YAW, yaw);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, roll);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, pitch);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, yaw);
 }
 
-/** CamSample_SetCamera @ 0x82179A88 | size: 0xA8 — C_Set. */
-void CamSample_SetCamera(cmCamSample* pSample, const cmAction* pAction) {
+/** C_Set @ 0x82179A88 | size: 0xA8 — C_Set. */
+void C_Set(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 offset = pAction->ReadPortVector(0);
     const float value = pAction->ReadPortFloat(1);
     WriteOffset(pSample, offset);
-    WriteSlot(pSample, CAM_SLOT_9, value);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_BEARING, value);
 }
 
-/** CamSample_SetPlatform @ 0x82179B30 | size: 0xA8 — P_Set. */
-void CamSample_SetPlatform(cmCamSample* pSample, const cmAction* pAction) {
+/** P_Set @ 0x82179B30 | size: 0xA8 — P_Set. */
+void P_Set(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 position = pAction->ReadPortVector(0);
     const float bearing = pAction->ReadPortFloat(1);
     WritePlatform(pSample, position, bearing);
 }
 
 /**
- * CamSample_SetAll @ 0x8217A060 | size: 0x1D8 — All_SetDofs.
+ * All_SetDofs @ 0x8217A060 | size: 0x1D8 — All_SetDofs.
  *
  * Ports: platform position and bearing, camera offset and slot 9, angles as
  * (pitch, yaw, roll), then the three film values.
  */
-void CamSample_SetAll(cmCamSample* pSample, const cmAction* pAction) {
+void All_SetDofs(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 platform = pAction->ReadPortVector(0);
     const float bearing = pAction->ReadPortFloat(1);
     const cmVec4 offset = pAction->ReadPortVector(2);
-    const float slot9 = pAction->ReadPortFloat(3);
+    const float craneBearing = pAction->ReadPortFloat(3);
     const cmVec4 angles = pAction->ReadPortVector(4);
     const float distance = pAction->ReadPortFloat(5);
     const float edge = pAction->ReadPortFloat(6);
     const float vertigo = pAction->ReadPortFloat(7);
 
-    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
-    WriteSlot(pSample, CAM_SLOT_EDGE, edge);
-    WriteSlot(pSample, CAM_SLOT_VERTIGO, vertigo);
-    WriteSlot(pSample, CAM_SLOT_PITCH, angles.x);
-    WriteSlot(pSample, CAM_SLOT_YAW, angles.y);
-    WriteSlot(pSample, CAM_SLOT_ROLL, angles.z);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_DISTANCE, distance);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_EDGE, edge);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_VERTIGO_SHIFT, vertigo);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, angles.y);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, angles.z);
     WriteOffset(pSample, offset);
-    WriteSlot(pSample, CAM_SLOT_9, slot9);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_BEARING, craneBearing);
     WritePlatform(pSample, platform, bearing);
 }
 
 // ── Look-at actions ──────────────────────────────────────────────────────────
 
 /**
- * CamSample_LookAt @ 0x82179BD8 | size: 0x1A4
+ * H_LookAt @ 0x82179BD8 | size: 0x1A4
  *
  * H_LookAt, H_LookAtWithUp and H_LookAtWithRoll. Ports: camera position, target
  * position, then an up vector or a roll. Without the third port the roll slot is
  * only marked as written.
  */
-void CamSample_LookAt(cmCamSample* pSample, const cmAction* pAction) {
+void H_LookAt(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 position = pAction->ReadPortVector(0);
     const cmVec4 target = pAction->ReadPortVector(1);
 
-    int32_t rollSource = rage::CM_DIM_NONE;
-    if ((pAction->m_slotMask & CamSlotBit(CAM_SLOT_ROLL)) != 0 && pAction->m_pPorts->m_count > 2) {
-        rollSource = pAction->GetPort(2).GetDim();
+    int32_t rollSource = CM_DIM_NONE;
+    if ((pAction->m_slotMask & CamSlotBit(CAM_SLOT_HEAD_ROLL)) != 0 && pAction->m_pPorts->GetCount() > 2) {
+        rollSource = (*pAction->m_pPorts)[2].GetDim();
     }
 
     cmVec4 up;
-    if (rollSource == rage::CM_DIM_VECTOR) {
-        up = pAction->GetPort(2).GetVector();
+    if (rollSource == CM_DIM_VECTOR) {
+        up = (*pAction->m_pPorts)[2].GetVector();
     }
-    const LookAtAngles angles = GetLookAtAngles(position, target, rollSource == rage::CM_DIM_VECTOR ? &up : nullptr);
+    const LookAtAngles angles = GetLookAtAngles(position, target, rollSource == CM_DIM_VECTOR ? &up : nullptr);
 
-    WriteSlot(pSample, CAM_SLOT_YAW, angles.m_yaw - ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction));
-    WriteSlot(pSample, CAM_SLOT_PITCH, angles.m_pitch);
-    if (rollSource == rage::CM_DIM_VECTOR) {
-        WriteSlot(pSample, CAM_SLOT_ROLL, angles.m_roll);
-    } else if (rollSource == rage::CM_DIM_FLOAT) {
-        WriteSlot(pSample, CAM_SLOT_ROLL, pAction->GetPort(2).GetFloat());
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, angles.m_yaw - ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.m_pitch);
+    if (rollSource == CM_DIM_VECTOR) {
+        WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, angles.m_roll);
+    } else if (rollSource == CM_DIM_FLOAT) {
+        WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, (*pAction->m_pPorts)[2].GetFloat());
     } else {
-        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_ROLL));
+        pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_HEAD_ROLL));
     }
 }
 
 /** Angles from the camera to a target, relative to the platform. A target at the camera is moved along z. */
-static LookAtAngles GetAnglesFromCamera(const cmCamSample* pSample, const cmAction* pAction, cmVec4 target) {
+static LookAtAngles GetAnglesFromCamera(const cmBlockUpdateData* pSample, const cmAction* pAction, cmVec4 target) {
     const cmVec4 position = GetCameraPosition(pSample);
     if (target.x == position.x && target.y == position.y && target.z == position.z) {
-        rage_DebugLog("Warning: target == camera in h_smoothlookat");
+        nop_8240E6D0("Warning: target == camera in h_smoothlookat");
         target.z += 0.2f;
     }
     LookAtAngles angles = GetLookAtAngles(position, target, nullptr);
@@ -395,37 +359,37 @@ static float BlendAngle(float from, float to, float t) {
     return from + (to - from) * t;
 }
 
-static void WriteBlendedAngles(cmCamSample* pSample, const LookAtAngles& from, const LookAtAngles& to, float t) {
-    WriteSlot(pSample, CAM_SLOT_PITCH, BlendAngle(from.m_pitch, to.m_pitch, t));
-    WriteSlot(pSample, CAM_SLOT_YAW, BlendAngle(from.m_yaw, to.m_yaw, t));
-    WriteSlot(pSample, CAM_SLOT_ROLL, BlendAngle(from.m_roll, to.m_roll, t));
+static void WriteBlendedAngles(cmBlockUpdateData* pSample, const LookAtAngles& from, const LookAtAngles& to, float t) {
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, BlendAngle(from.m_pitch, to.m_pitch, t));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, BlendAngle(from.m_yaw, to.m_yaw, t));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, BlendAngle(from.m_roll, to.m_roll, t));
 }
 
-/** CamSample_SmoothLookAt @ 0x82179D80 | size: 0x2E0 — H_SmoothLookAt. Ports: blend factor, target position. */
-void CamSample_SmoothLookAt(cmCamSample* pSample, const cmAction* pAction) {
+/** H_SmoothLookAt @ 0x82179D80 | size: 0x2E0 — H_SmoothLookAt. Ports: blend factor, target position. */
+void H_SmoothLookAt(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float t = rage::cmSaturate(pAction->ReadPortFloat(0));
     const LookAtAngles wanted = GetAnglesFromCamera(pSample, pAction, pAction->ReadPortVector(1));
 
     LookAtAngles current;
-    current.m_pitch = ReadSlot(pSample, CAM_SLOT_PITCH, pAction);
-    current.m_yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
-    current.m_roll = ReadSlot(pSample, CAM_SLOT_ROLL, pAction);
+    current.m_pitch = ReadSlot(pSample, CAM_SLOT_HEAD_TILT, pAction);
+    current.m_yaw = ReadSlot(pSample, CAM_SLOT_HEAD_BEARING, pAction);
+    current.m_roll = ReadSlot(pSample, CAM_SLOT_HEAD_ROLL, pAction);
     WriteBlendedAngles(pSample, current, wanted, t);
 }
 
-/** cmSmoothLookAtLimitedTiltAction::OnBeginSample @ 0x8217B550 | size: 0x14 */
-void cmSmoothLookAtLimitedTiltAction::OnBeginSample(cmCamSample* /*pSample*/) {
+/** H_SmoothLookAt_LimitedTilt::OnBeginSample @ 0x8217B550 | size: 0x14 */
+void H_SmoothLookAt_LimitedTilt::OnBeginSample(cmBlockUpdateData* /*pSample*/) {
     m_tilt = 0.0f;
     m_tiltSpeed = 0.0f;
 }
 
 /**
- * cmSmoothLookAtLimitedTiltAction::OnSample @ 0x8217B1D8 | size: 0x378
+ * H_SmoothLookAt_LimitedTilt::OnSample @ 0x8217B1D8 | size: 0x378
  *
  * As H_SmoothLookAt, but the pitch is not blended: it follows the target
  * directly, plus a tilt that the ports steer between two limits.
  */
-void cmSmoothLookAtLimitedTiltAction::OnSample(cmCamSample* pSample) {
+void H_SmoothLookAt_LimitedTilt::OnSample(cmBlockUpdateData* pSample) {
     const float t = rage::cmSaturate(ReadPortFloat(0));
     const cmVec4 target = ReadPortVector(1);
     float wantedTiltSpeed = ReadPortFloat(2);
@@ -444,58 +408,58 @@ void cmSmoothLookAtLimitedTiltAction::OnSample(cmCamSample* pSample) {
 
     LookAtAngles current;
     current.m_pitch = wanted.m_pitch;
-    current.m_yaw = ReadSlot(pSample, CAM_SLOT_YAW, this);
-    current.m_roll = ReadSlot(pSample, CAM_SLOT_ROLL, this);
+    current.m_yaw = ReadSlot(pSample, CAM_SLOT_HEAD_BEARING, this);
+    current.m_roll = ReadSlot(pSample, CAM_SLOT_HEAD_ROLL, this);
 
-    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE));
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE));
     WriteBlendedAngles(pSample, current, wanted, t);
 }
 
 // ── Whole-camera actions ─────────────────────────────────────────────────────
 
 /**
- * CamSample_StartBehindPlayer @ 0x8217A238 | size: 0x24C — All_StartBehindPlayer.
+ * All_StartBehindPlayer @ 0x8217A238 | size: 0x24C — All_StartBehindPlayer.
  *
  * Ports: a point whose height the platform takes, target position, camera
  * position, field of view. The platform is put under the camera.
  */
-void CamSample_StartBehindPlayer(cmCamSample* pSample, const cmAction* pAction) {
+void All_StartBehindPlayer(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 base = pAction->ReadPortVector(0);
     const cmVec4 target = pAction->ReadPortVector(1);
     const cmVec4 position = pAction->ReadPortVector(2);
     const float fieldOfView = pAction->ReadPortFloat(3);
 
     const float distance = Length(target - position);
-    WriteSlot(pSample, CAM_SLOT_DISTANCE, distance);
-    WriteSlot(pSample, CAM_SLOT_EDGE, std::tan(fieldOfView * 0.5f) * distance * 2.0f);
-    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_VERTIGO));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_DISTANCE, distance);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_FOCUS_EDGE, std::tan(fieldOfView * 0.5f) * distance * 2.0f);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));
 
     const LookAtAngles angles = GetLookAtAngles(position, target, nullptr);
-    WriteSlot(pSample, CAM_SLOT_PITCH, angles.m_pitch);
-    WriteSlot(pSample, CAM_SLOT_YAW, 0.0f);
-    WriteSlot(pSample, CAM_SLOT_ROLL, angles.m_roll);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.m_pitch);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, angles.m_roll);
     WriteOffset(pSample, {0.0f, position.y - base.y, 0.0f, 0.0f});
-    WriteSlot(pSample, CAM_SLOT_9, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_BEARING, 0.0f);
     WritePlatform(pSample, {position.x, base.y, position.z, 0.0f}, angles.m_yaw);
 
     pSample->m_flags |= 1;
 }
 
 /**
- * CamSample_TwoPointAlignment @ 0x8217A488 | size: 0x330 — All_TwoPointAlignment.
+ * All_TwoPointAlignment @ 0x8217A488 | size: 0x330 — All_TwoPointAlignment.
  *
  * Ports: platform position, a near point relative to it, the position of a far
  * point, a pitch, a distance. The camera is put on a line through the near
  * point: the line to the far point, turned about the horizontal axis by the pitch.
  */
-void CamSample_TwoPointAlignment(cmCamSample* pSample, const cmAction* pAction) {
+void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 platform = pAction->ReadPortVector(0);
     cmVec4 nearPoint = pAction->ReadPortVector(1);
     const cmVec4 farPoint = pAction->ReadPortVector(2);
     const float pitch = pAction->ReadPortFloat(3);
     const float distance = pAction->ReadPortFloat(4);
 
-    RotateY(nearPoint, GetYawTo(platform, farPoint));
+    Vector_RotateY(&nearPoint.x, GetYawTo(platform, farPoint));
     nearPoint = nearPoint + platform;
 
     const cmVec4 toFar = farPoint - nearPoint;
@@ -504,29 +468,29 @@ void CamSample_TwoPointAlignment(cmCamSample* pSample, const cmAction* pAction) 
     const cmVec4 position = nearPoint + Normalize(line) * distance;
     const LookAtAngles angles = GetLookAtAngles(position, nearPoint + line, nullptr);
 
-    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE) |
-                                    CamSlotBit(CAM_SLOT_VERTIGO));
-    WriteSlot(pSample, CAM_SLOT_PITCH, angles.m_pitch - pitch);
-    WriteSlot(pSample, CAM_SLOT_YAW, angles.m_yaw);
-    WriteSlot(pSample, CAM_SLOT_ROLL, angles.m_roll);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) |
+                                    CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_TILT, angles.m_pitch - pitch);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, angles.m_yaw);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, angles.m_roll);
     WriteOffset(pSample, position - platform);
-    WriteSlot(pSample, CAM_SLOT_9, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_BEARING, 0.0f);
     WritePlatform(pSample, platform, 0.0f);
 }
 
 // ── Platform actions ─────────────────────────────────────────────────────────
 
 /** Platform position that the action sees, without its height. */
-static cmVec4 ReadFlatPlatform(const cmCamSample* pSample, const cmAction* pAction) {
+static cmVec4 ReadFlatPlatform(const cmBlockUpdateData* pSample, const cmAction* pAction) {
     return {ReadSlot(pSample, CAM_SLOT_PLATFORM_X, pAction), 0.0f, ReadSlot(pSample, CAM_SLOT_PLATFORM_Z, pAction), 0.0f};
 }
 
 /**
- * CamSample_FollowSimple @ 0x8217A7B8 | size: 0x1B0 — P_FollowSimple.
+ * P_FollowSimple @ 0x8217A7B8 | size: 0x1B0 — P_FollowSimple.
  *
  * Ports: distance, target position. Keeps the platform at that distance and at the target's height.
  */
-void CamSample_FollowSimple(cmCamSample* pSample, const cmAction* pAction) {
+void P_FollowSimple(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float distance = pAction->ReadPortFloat(0);
     const cmVec4 target = pAction->ReadPortVector(1);
 
@@ -536,8 +500,8 @@ void CamSample_FollowSimple(cmCamSample* pSample, const cmAction* pAction) {
     WritePlatform(pSample, {offset.x + target.x, target.y, offset.z + target.z, 0.0f}, std::atan2(offset.x, offset.z));
 }
 
-/** CamSample_Drive @ 0x8217A968 | size: 0x1E4 — P_Drive. Ports: forward speed, turning speed. */
-void CamSample_Drive(cmCamSample* pSample, const cmAction* pAction) {
+/** P_Drive @ 0x8217A968 | size: 0x1E4 — P_Drive. Ports: forward speed, turning speed. */
+void P_Drive(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     constexpr float kMoveScale = 5.0f;  // @ 0x8202C504
 
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_Y));
@@ -548,21 +512,21 @@ void CamSample_Drive(cmCamSample* pSample, const cmAction* pAction) {
     // The turning speed scales with the forward speed.
     const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction) + time * turn * speed;
     cmVec4 forward = {0.0f, 0.0f, 1.0f, 0.0f};
-    RotateY(forward, bearing);
+    Vector_RotateY(&forward.x, bearing);
     const cmVec4 position = ReadFlatPlatform(pSample, pAction) + forward * (time * speed * kMoveScale);
 
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, bearing);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_X, position.x);
 }
 
 /**
- * CamSample_Pivot @ 0x8217AB50 | size: 0x17C — P_Pivot.
+ * P_Pivot @ 0x8217AB50 | size: 0x17C — P_Pivot.
  *
  * Ports: a factor, the pivot position, an angle. Turns the platform about the
  * pivot by angle * factor. The bearing written is the one before the turn.
  */
-void CamSample_Pivot(cmCamSample* pSample, const cmAction* pAction) {
+void P_Pivot(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const float factor = pAction->ReadPortFloat(0);
     cmVec4 pivot = pAction->ReadPortVector(1);
     const float angle = pAction->ReadPortFloat(2);
@@ -570,23 +534,23 @@ void CamSample_Pivot(cmCamSample* pSample, const cmAction* pAction) {
 
     cmVec4 offset = ReadFlatPlatform(pSample, pAction) - pivot;
     const float bearing = std::atan2(offset.x, offset.z);
-    RotateY(offset, angle * factor);
+    Vector_RotateY(&offset.x, angle * factor);
     const cmVec4 position = offset + pivot;
 
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, bearing);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_X, position.x);
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_Y));
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
 }
 
-/** cmVelocityFollowAction::ShiftOrigin @ 0x8217B188 | size: 0x4C */
-void cmVelocityFollowAction::ShiftOrigin(const cmVec4& shift) {
+/** P_VelocityFollow::ShiftOrigin @ 0x8217B188 | size: 0x4C */
+void P_VelocityFollow::ShiftOrigin(const cmVec4& shift) {
     cmAction::ShiftOrigin(shift);
     m_lastTarget = m_lastTarget - shift;
 }
 
-/** cmVelocityFollowAction::OnBeginSample @ 0x8217ACD0 | size: 0x110 */
-void cmVelocityFollowAction::OnBeginSample(cmCamSample* pSample) {
+/** P_VelocityFollow::OnBeginSample @ 0x8217ACD0 | size: 0x110 */
+void P_VelocityFollow::OnBeginSample(cmBlockUpdateData* pSample) {
     const cmVec4 target = ReadPortVector(3);
     const cmVec4 offset = ReadFlatPlatform(pSample, this) - target;
     m_bearingOffset = static_cast<float>(std::atan2(offset.x, offset.z)) -
@@ -595,8 +559,8 @@ void cmVelocityFollowAction::OnBeginSample(cmCamSample* pSample) {
     m_height = ReadSlot(pSample, CAM_SLOT_PLATFORM_Y, this);
 }
 
-/** cmVelocityFollowAction::OnSample @ 0x8217ADE0 | size: 0x3A4 */
-void cmVelocityFollowAction::OnSample(cmCamSample* pSample) {
+/** P_VelocityFollow::OnSample @ 0x8217ADE0 | size: 0x3A4 */
+void P_VelocityFollow::OnSample(cmBlockUpdateData* pSample) {
     constexpr float kSoftZone = 0.2f;    // @ 0x825C8084  part of the range at each end
     constexpr float kHeightSpeed = 5.0f;  // @ 0x8202C504
     constexpr float kSettleRate = 3.0f;   // @ 0x825C2EA0
@@ -660,110 +624,110 @@ void cmVelocityFollowAction::OnSample(cmCamSample* pSample) {
 // not blend; the machine does that between actions.
 
 static constexpr uint32_t kFilmSlots =
-    CamSlotBit(CAM_SLOT_DISTANCE) | CamSlotBit(CAM_SLOT_EDGE) | CamSlotBit(CAM_SLOT_VERTIGO);
+    CamSlotBit(CAM_SLOT_FOCUS_DISTANCE) | CamSlotBit(CAM_SLOT_FOCUS_EDGE) | CamSlotBit(CAM_SLOT_FOCUS_VERTIGO_SHIFT);
 static constexpr uint32_t kAllFloatSlots = 0x3FFF;
 
 /**
- * CamSample_ToPlatform @ 0x8217B568 | size: 0x1B0 — All_TransToPlatAttach.
+ * All_TransToPlatAttach @ 0x8217B568 | size: 0x1B0 — All_TransToPlatAttach.
  *
  * Ports: platform position, yaw. Turns the platform so that the camera is
  * straight behind it, on its -z side.
  */
-void CamSample_ToPlatform(cmCamSample* pSample, const cmAction* pAction) {
+void All_TransToPlatAttach(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 platform = pAction->ReadPortVector(0);
     const float yaw = pAction->ReadPortFloat(1);
     const cmVec4 position = GetCameraPosition(pSample);
     const float yawToPlatform = GetYawTo(position, platform);
     const cmVec4 offset = position - platform;
 
-    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_PITCH));
-    WriteSlot(pSample, CAM_SLOT_ROLL, 0.0f);
-    WriteSlot(pSample, CAM_SLOT_YAW, kPi - yawToPlatform + yaw);
+    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_HEAD_TILT));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, kPi - yawToPlatform + yaw);
     WritePlatform(pSample, platform, WrapValueInRange(yawToPlatform + kPi, 0.0f, kTwoPi));
     WriteOffset(pSample, {0.0f, offset.y, -std::sqrt(offset.z * offset.z + offset.x * offset.x), 0.0f});
-    WriteSlot(pSample, CAM_SLOT_9, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_BEARING, 0.0f);
 }
 
-/** CamSample_ToZeroBearingPlatform @ 0x8217B718 | size: 0x178 — All_TransToZeroBearingPlatAttach. Port: platform position. */
-void CamSample_ToZeroBearingPlatform(cmCamSample* pSample, const cmAction* pAction) {
+/** All_TransToZeroBearingPlatAttach @ 0x8217B718 | size: 0x178 — All_TransToZeroBearingPlatAttach. Port: platform position. */
+void All_TransToZeroBearingPlatAttach(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 platform = pAction->ReadPortVector(0);
     const cmVec4 position = GetCameraPosition(pSample);
-    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_HEAD_BEARING, pAction);
     const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
 
-    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_PITCH) | CamSlotBit(CAM_SLOT_9));
-    WriteSlot(pSample, CAM_SLOT_ROLL, 0.0f);
-    WriteSlot(pSample, CAM_SLOT_YAW, bearing + yaw);
+    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_HEAD_TILT) | CamSlotBit(CAM_SLOT_CRANE_BEARING));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_ROLL, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, bearing + yaw);
     WriteOffset(pSample, position - platform);
     WritePlatform(pSample, platform, 0.0f);
 }
 
 /**
- * CamSample_FromPlatform @ 0x8217B890 | size: 0x170 — All_TransFromPlatAttach.
+ * All_TransFromPlatAttach @ 0x8217B890 | size: 0x170 — All_TransFromPlatAttach.
  *
  * Ports: target position, world yaw. Puts the platform under the camera, at the
  * target's height and facing the target.
  */
-void CamSample_FromPlatform(cmCamSample* pSample, const cmAction* pAction) {
+void All_TransFromPlatAttach(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 target = pAction->ReadPortVector(0);
     const float yaw = pAction->ReadPortFloat(1);
     const cmVec4 position = GetCameraPosition(pSample);
     const float bearing = GetYawTo(position, target);
 
-    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_PITCH) | CamSlotBit(CAM_SLOT_ROLL) |
-                                    CamSlotBit(CAM_SLOT_9));
-    WriteSlot(pSample, CAM_SLOT_YAW, yaw - bearing);
+    pSample->m_pOutput->MarkWritten(kFilmSlots | CamSlotBit(CAM_SLOT_HEAD_TILT) | CamSlotBit(CAM_SLOT_HEAD_ROLL) |
+                                    CamSlotBit(CAM_SLOT_CRANE_BEARING));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, yaw - bearing);
     WritePlatform(pSample, {position.x, target.y, position.z, 0.0f}, bearing);
     WriteOffset(pSample, {0.0f, position.y - target.y, 0.0f, 0.0f});
 }
 
-static void WriteTurnedOffset(cmCamSample* pSample, const cmAction* pAction, float angle) {
-    cmVec4 offset = {ReadSlot(pSample, CAM_SLOT_OFFSET_X, pAction), 0.0f,
-                     ReadSlot(pSample, CAM_SLOT_OFFSET_Z, pAction), 0.0f};
-    RotateY(offset, angle);
-    WriteSlot(pSample, CAM_SLOT_OFFSET_X, offset.x);
-    WriteSlot(pSample, CAM_SLOT_OFFSET_Z, offset.z);
+static void WriteTurnedOffset(cmBlockUpdateData* pSample, const cmAction* pAction, float angle) {
+    cmVec4 offset = {ReadSlot(pSample, CAM_SLOT_CRANE_X, pAction), 0.0f,
+                     ReadSlot(pSample, CAM_SLOT_CRANE_Z, pAction), 0.0f};
+    Vector_RotateY(&offset.x, angle);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_X, offset.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_Z, offset.z);
 }
 
-/** CamSample_BearingToPlatform @ 0x8217BA00 | size: 0x120 — All_TransBearingToPlatform. Moves the yaw into the bearing. */
-void CamSample_BearingToPlatform(cmCamSample* pSample, const cmAction* pAction) {
+/** All_TransBearingToPlatform @ 0x8217BA00 | size: 0x120 — All_TransBearingToPlatform. Moves the yaw into the bearing. */
+void All_TransBearingToPlatform(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     pSample->m_pOutput->MarkWritten(kAllFloatSlots);
     const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
-    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_HEAD_BEARING, pAction);
     WriteTurnedOffset(pSample, pAction, -yaw);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, WrapValueInRange(yaw + bearing, 0.0f, kTwoPi));
-    WriteSlot(pSample, CAM_SLOT_YAW, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, WrapValueInRange(yaw + bearing, 0.0f, kTwoPi));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, 0.0f);
 }
 
-/** CamSample_BearingToHead @ 0x8217BB20 | size: 0x120 — All_TransBearingToHead. Moves the bearing into the yaw. */
-void CamSample_BearingToHead(cmCamSample* pSample, const cmAction* pAction) {
+/** All_TransBearingToHead @ 0x8217BB20 | size: 0x120 — All_TransBearingToHead. Moves the bearing into the yaw. */
+void All_TransBearingToHead(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     pSample->m_pOutput->MarkWritten(kAllFloatSlots);
     const float bearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
-    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_HEAD_BEARING, pAction);
     WriteTurnedOffset(pSample, pAction, bearing);
-    WriteSlot(pSample, CAM_SLOT_YAW, WrapValueInRange(yaw + bearing, 0.0f, kTwoPi));
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_BEARING, 0.0f);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, WrapValueInRange(yaw + bearing, 0.0f, kTwoPi));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, 0.0f);
 }
 
 /**
- * CamSample_BearingToHeadMovePlatform @ 0x8217BC40 | size: 0x1A0 — All_TransBearingToHead_MovePlatform.
+ * All_TransBearingToHead_MovePlatform @ 0x8217BC40 | size: 0x1A0 — All_TransBearingToHead_MovePlatform.
  *
  * Ports: target position, camera position. Puts the platform under the camera,
  * at the target's height and facing the target, and keeps the view direction.
  */
-void CamSample_BearingToHeadMovePlatform(cmCamSample* pSample, const cmAction* pAction) {
+void All_TransBearingToHead_MovePlatform(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 target = pAction->ReadPortVector(0);
     const cmVec4 position = pAction->ReadPortVector(1);
     pSample->m_pOutput->MarkWritten(kAllFloatSlots);
     const float oldBearing = ReadSlot(pSample, CAM_SLOT_PLATFORM_BEARING, pAction);
-    const float yaw = ReadSlot(pSample, CAM_SLOT_YAW, pAction);
+    const float yaw = ReadSlot(pSample, CAM_SLOT_HEAD_BEARING, pAction);
 
-    const cmCamTunable* pHeightOffset = cmCamTunables_Find(pSample->m_pTunables, "cr_offset");
-    const float heightOffset = pHeightOffset != nullptr ? pHeightOffset->m_value : 0.0f;
+    const cmReporter* const pHeightOffset = pSample->m_pReporters->Find("cr_offset");
+    const float heightOffset = pHeightOffset != nullptr ? pHeightOffset->m_value.m_float : 0.0f;
     WriteOffset(pSample, {0.0f, position.y - target.y - heightOffset, 0.0f, 0.0f});
 
     const float bearing = GetYawTo(position, target);
-    WriteSlot(pSample, CAM_SLOT_YAW, WrapValueInRange(yaw + oldBearing - bearing, 0.0f, kTwoPi));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_HEAD_BEARING, WrapValueInRange(yaw + oldBearing - bearing, 0.0f, kTwoPi));
     WritePlatform(pSample, {position.x, target.y, position.z, 0.0f}, bearing);
 
     pSample->m_flags |= 2;
@@ -771,71 +735,21 @@ void CamSample_BearingToHeadMovePlatform(cmCamSample* pSample, const cmAction* p
 
 // ── Cut actions ──────────────────────────────────────────────────────────────
 
-/** CamSample_CutCamera @ 0x8217BDE0 | size: 0x8C — C_SwingCut. Centres the camera on its platform. */
-void CamSample_CutCamera(cmCamSample* pSample, const cmAction* /*pAction*/) {
-    WriteSlot(pSample, CAM_SLOT_OFFSET_X, 0.0f);
-    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_OFFSET_Y));
-    WriteSlot(pSample, CAM_SLOT_OFFSET_Z, 0.0f);
-    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_9));
+/** C_SwingCut @ 0x8217BDE0 | size: 0x8C — C_SwingCut. Centres the camera on its platform. */
+void C_SwingCut(cmBlockUpdateData* pSample, cmSimpleAction* /*pAction*/) {
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_X, 0.0f);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_CRANE_Y));
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_CRANE_Z, 0.0f);
+    pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_CRANE_BEARING));
 }
 
-/** CamSample_CutPlatform @ 0x8217BE70 | size: 0x88 — P_SwingCut. Moves the platform under the camera. */
-void CamSample_CutPlatform(cmCamSample* pSample, const cmAction* /*pAction*/) {
+/** P_SwingCut @ 0x8217BE70 | size: 0x88 — P_SwingCut. Moves the platform under the camera. */
+void P_SwingCut(cmBlockUpdateData* pSample, cmSimpleAction* /*pAction*/) {
     const cmVec4 position = GetCameraPosition(pSample);
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_Y));
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_X, position.x);
-    WriteSlot(pSample, CAM_SLOT_PLATFORM_Z, position.z);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_X, position.x);
+    WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
     pSample->m_pOutput->MarkWritten(CamSlotBit(CAM_SLOT_PLATFORM_BEARING));
 }
 
-// ── cmAction ─────────────────────────────────────────────────────────────────
-
-/** cmAction::End @ 0x82260F40 | size: 0x4C */
-void cmAction::End() {
-    m_pPorts = nullptr;
-    if (m_pUnk1C != nullptr) {
-        m_pUnk1C->Reset();
-    }
-    OnEnd();
-}
-
-/** cmAction::Begin @ 0x82260F90 | size: 0xA0 — switches to the fallback if the action cannot run. */
-void cmAction::Begin() {
-    OnBegin();
-    if (CanRun()) {
-        return;
-    }
-    if (m_pFallback != nullptr) {
-        m_useFallback = true;
-        rage_DebugLog("Warning: Can't run action '%s'. Using '%s' as a fallback", m_pName, m_pFallback->m_pName);
-    } else {
-        rage_DebugLog("Warning: Can't run action '%s'", m_pName);
-    }
-}
-
-/** cmAction::SetPorts @ 0x82261030 | size: 0x24 */
-void cmAction::SetPorts(const cmPortArray* pPorts) {
-    if (m_useFallback) {
-        m_pFallback->SetPorts(pPorts);
-    } else {
-        SetBlockPorts(pPorts);
-    }
-}
-
-/** cmAction::BeginSample @ 0x82261058 | size: 0x30 */
-void cmAction::BeginSample(cmCamSample* pSample) {
-    if (m_useFallback) {
-        m_pFallback->OnBeginSample(pSample);  // slot 13, unlike Sample below
-    } else {
-        OnBeginSample(pSample);
-    }
-}
-
-/** cmAction::Sample @ 0x82261088 | size: 0x30 */
-void cmAction::Sample(cmCamSample* pSample) {
-    if (m_useFallback) {
-        m_pFallback->Sample(pSample);
-    } else {
-        OnSample(pSample);
-    }
-}
+}  // namespace rage::cmSampleCamActions

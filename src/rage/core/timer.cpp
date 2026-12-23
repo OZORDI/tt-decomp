@@ -13,8 +13,9 @@ TimerAlert::TimerAlert() : m_triggerTime(0.0f), m_flags(0) {
     std::memset(m_callbackPayload.m_aWords, 0, sizeof(m_callbackPayload.m_aWords));
 }
 
+/** Timer::SetAlert @ 0x821DC7A0 | size: 0xE0 */
 void Timer::SetAlert(const TimerAlert* pAlert) {
-    if (m_numQueuedAlerts >= kMaxAlerts) {
+    if (m_numQueuedAlerts == kMaxAlerts) {
         rage_DebugLog(kAlertQueueFullMessage);
         return;
     }

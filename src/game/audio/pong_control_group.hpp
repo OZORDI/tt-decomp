@@ -56,7 +56,8 @@ struct pongVolumeFade {
 class pongControlGroup : public rage::audControlGroup {
 public:
     /** @ 0x821B3CC8 */
-    static pongControlGroup* Create(bool muteOnPause, const char* pName, pongControlGroupId id, pongVolumeOption option);
+    static pongControlGroup* Create(bool muteOnPause, const char* pName, pongControlGroupId id,
+                                    pongVolumeOption option);
 
     void PostLoad() override;                          // [4] @ 0x821B6748
     float GetMasterVolume() const override;            // [8] @ 0x821B6800
@@ -86,7 +87,8 @@ private:
 };
 static_assert(sizeof(pongVolumeFade) == 0x18, "layout");
 
-// What has happened in this frame. pongAudioManager and others set these flags; pongControlGroup::UpdateAll clears them.
+// What has happened in this frame. pongAudioManager and others set these flags;
+// pongControlGroup::UpdateAll clears them.
 extern bool g_audIsEmoteActive;      // @ 0x82606471  with the next but two: the music and the crowd fade
 extern bool g_audIsSlowMotion;     // @ 0x82606472
 extern bool g_audUnk82606473;      // @ 0x82606473  the rally effects fade
