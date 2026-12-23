@@ -29,7 +29,7 @@ extern uint8_t lbl_8261A3D0[];                           // @ 0x8261A3D0  netPla
 extern uint8_t lbl_825D2CB8[];                           // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t lbl_825D2CD4[];                           // @ 0x825D2CD4  type descriptor of pongBallInstance
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
-extern int32_t g_selectedCharacterIndex;                 // @ 0x825C76B8  the player who won the point, despite the name
+extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
 extern void* g_gameBallStatePtr;                         // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCutScenePlayer;                          // @ 0x8271A340
 extern void* g_pGlobalClock;                             // @ 0x8271A304  measures of the table, despite the name
@@ -847,7 +847,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             const int32_t shownPlayer = static_cast<const CutScenePlayerView*>(g_pCutScenePlayer)->m_player;
             if (shownPlayer != -1) {
                 GetAmbience().OnPostPointScene(message.m_id == msgCS::kPlayCSPostGame,
-                                               message.m_id == msgCS::kPlayCSPostMatch, g_selectedCharacterIndex,
+                                               message.m_id == msgCS::kPlayCSPostMatch, g_lastPointWinner,
                                                shownPlayer);
             }
             break;

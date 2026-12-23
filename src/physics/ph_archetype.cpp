@@ -433,6 +433,25 @@ phArchetypeDamp* phArchetypeDamp::Construct(void* memory) {
     return self;
 }
 
+/**
+ * phArchetype_ResourceConstruct @ 0x822CA700 | size: 0xD4
+ * Constructor for an archetype in a resource. An unknown type stays as it is.
+ */
+void phArchetype_ResourceConstruct(const ResourceMap* /*map*/, phArchetype* archetype) {
+    const uint32_t type = static_cast<uint32_t>(archetype->m_type);
+    if (type > PH_ARCHETYPE_DAMP) {
+        return;
+    }
+    archetype->m_pVtable = kVtableArchetype;
+    snListNode_Init(&archetype->m_unk08);
+    phBoundRef_Construct(&archetype->m_pBound);
+    if (type == PH_ARCHETYPE_DAMP) {
+        archetype->m_pVtable = kVtableDamp;
+    } else if (type == PH_ARCHETYPE_PHYS) {
+        archetype->m_pVtable = kVtablePhys;
+    }
+}
+
 /** phArchetypeDamp::GetTypeName @ 0x822C9600 | size: 0xC | slot 2 */
 const char* phArchetypeDamp::GetTypeName() {
     return "DAMP";

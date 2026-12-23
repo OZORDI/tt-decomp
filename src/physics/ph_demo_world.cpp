@@ -325,6 +325,43 @@ void phDemoWorld::MakeCurrent() {
     lbl_826065E4 = Level();
 }
 
+/** Deletes the objects that belong to the world, and the array. */
+static void DeleteObjects(int32_t count, uint32_t objects) {
+    if (objects == 0) {
+        return;
+    }
+    for (int i = 0; i < count; i++) {
+        auto* const object = phGuestPtr<phDemoObject>(phGuestPtr<uint32_t>(objects)[i]);
+        if (object != nullptr && object->m_unk84) {
+            phGuestVCall<2>(object, 1);
+        }
+    }
+    phHeap_Free(objects);
+}
+
+/** phDemoWorld::~phDemoWorld (atSingleton_ECE0_h) @ 0x8227ECE0 | size: 0x24C — not virtual; the caller frees the memory */
+void phDemoWorld::Destruct() {
+    if (m_isCurrent) {
+        m_isCurrent = 0;
+        g_physicsSystem = nullptr;
+    }
+    rage_free(phGuestPtr(m_unkE4[2]));
+    m_unkE4[2] = 0;
+    g_phConstraintSolver.Destruct();
+
+    phGuestVCall<3>(Level());
+    if (m_pLevel != 0) {
+        phGuestVCall<0>(Level(), 1);
+    }
+    m_pLevel = 0;
+    if (m_pSimulator != 0) {
+        phGuestVCall<0>(Simulator(), 1);
+    }
+    m_pSimulator = 0;
+    DeleteObjects(m_objectCount, m_pObjects);
+    DeleteObjects(m_updateObjectCount, m_pUpdateObjects);
+}
+
 /** phDemoWorld::Reset (phDemoWorld_vfn_1) @ 0x8227E810 | size: 0x10C | slot 1 — puts all objects back to where they were */
 void phDemoWorld::Reset() {
     phGuestVCall<1>(Level());

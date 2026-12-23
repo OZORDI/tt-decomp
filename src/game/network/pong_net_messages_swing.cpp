@@ -26,8 +26,6 @@ void* pongPlayer_E3F0_p45(pongPlayer* playerState, uint32_t slot);        // @ 0
 
 // The swing plan. Its own code is in the player and animation areas.
 bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
-void SinglesNetworkClient_74F8_h(void* plan, rage::netBitBuffer* buffer);    // @ 0x820D74F8
-void SinglesNetworkClient_7688_g(void* plan, rage::netBitBuffer* buffer);    // @ 0x820D7688
 
 void pongPlayer_6D90_p46(void* bits, const void* sourceBits);             // @ 0x821D6D90
 bool gdBallPredictData_2A50_g(netPlayerHitRecord* record, float mergeTime,
@@ -97,7 +95,7 @@ bool netSwingPlan::IsReady() {
 }
 
 void netSwingPlan::Read(PongNetMessage::Buffer& buffer) {
-    SinglesNetworkClient_74F8_h(m_plan, &buffer);
+    reinterpret_cast<SwingPlan*>(m_plan)->ReadFrom(&buffer);
     buffer.ReadBytes(m_clipIndices, sizeof(m_clipIndices));
     uint32_t isSwinging = 0;
     buffer.ReadU32(&isSwinging, 1);
@@ -105,7 +103,7 @@ void netSwingPlan::Read(PongNetMessage::Buffer& buffer) {
 }
 
 void netSwingPlan::Write(PongNetMessage::Buffer& buffer) {
-    SinglesNetworkClient_7688_g(m_plan, &buffer);
+    reinterpret_cast<const SwingPlan*>(m_plan)->WriteTo(&buffer);
     buffer.AppendBytes(m_clipIndices, sizeof(m_clipIndices));
     buffer.AppendBool(m_isSwinging);
 }

@@ -7,6 +7,7 @@
 
 #include <cstdint>
 
+#include "rage/io_mapper.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 struct dcamSphere {
@@ -15,15 +16,12 @@ struct dcamSphere {
 };
 
 /**
- * dcamPolarCam — vtable @ 0x82056E04.
- *
- * rage/data/rage_dat.hpp has a class of the same name in namespace rage, without
- * members. Its ProcessPolarInput (0x823F7128) works on this layout.
+ * dcamPolarCam — vtable @ 0x82056E04, 0x450 bytes.
  */
 class dcamPolarCam {
 public:
     dcamPolarCam();                                                                   // @ 0x8227DFD8
-    virtual ~dcamPolarCam();                                                          // [0]  @ 0x8227E148
+    virtual ~dcamPolarCam() = default;                                                // [0]  @ 0x8227E148
     virtual void LookAt(const rage::cmVec4* pPosition, const rage::cmVec4* pTarget);  // [1]  @ 0x823F6FA0
     virtual void vfn_2() {}                                                           // [2]
     virtual bool Update(float deltaTime);                                             // [3]  @ 0x823F7700
@@ -52,17 +50,36 @@ public:
     float               m_followRate;      // +0x4C
     rage::cmVec4        m_target;          // +0x50
     const rage::cmVec4* m_pTrackPosition;  // +0x60  the matrix position is relative to this, if set
-    bool                m_unk64;           // +0x64
+    bool                m_isTargetTurning; // +0x64  the target turns with the camera
     const rage::cmVec4* m_pFollowAxis;     // +0x68
     float               m_defaultDistance; // +0x6C
     float               m_defaultAzimuth;  // +0x70
     float               m_defaultIncline;  // +0x74
     rage::cmVec4        m_defaultTarget;   // +0x80
-    uint8_t             m_unk90[0x40];
+    float               m_view[4][4];      // +0x90   the inverse of m_matrix
     rage::cmMatrix34    m_matrix;          // +0xD0
-    uint32_t            m_unk110;          // +0x110  from here on: state of the buttons and sticks
-    uint32_t            m_unk114;          // +0x114
-    uint8_t             m_unk118[0x300];
-    uint8_t             m_buttons[11][4];  // +0x418
-    uint8_t             m_unk444[0x0C];
+    rage::ioMapper      m_mapper;          // +0x110
+    ButtonState         m_buttons[11];     // +0x418  Button
+
+private:
+    enum Button {
+        kMoveAway,
+        kMoveCloser,
+        kTurnLeft,
+        kTurnRight,
+        kTiltUp,
+        kTiltDown,
+        kPanMode,
+        kFast,
+        kFaster,
+        kRaiseTarget,
+        kLowerTarget,
+    };
+
+    bool IsActive(Button button) const;
+    /** Moves the camera by its buttons. Returns true if anything changed. @ 0x823F7128 */
+    bool ProcessInput(float deltaTime);
+    /** The matrix of a camera that looks at the origin. @ 0x823F7A10 */
+    void BuildMatrix(float distance, float azimuth, float incline, rage::cmMatrix34* pMatrix) const;
+    void UpdateMatrix();                   // @ 0x823F7880
 };

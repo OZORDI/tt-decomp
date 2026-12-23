@@ -20,11 +20,11 @@ namespace {
 
 // gameLoop +0x1ED, set while a dialog is open.
 bool IsDialogOpen() {
-    return g_pShell->_pad2[0] != 0;
+    return g_pShell->m_bDialogOpen != 0;
 }
 
 void SetDialogOpen(bool isOpen) {
-    g_pShell->_pad2[0] = isOpen;
+    g_pShell->m_bDialogOpen = isOpen;
 }
 
 }  // namespace

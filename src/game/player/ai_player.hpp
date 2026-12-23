@@ -10,6 +10,7 @@
 #include "pong_player_internal.hpp"
 
 #include "game/data/gd_ai_data_mgr.hpp"
+#include "rage/data/resource_map.hpp"
 #include "rage/time_manager.hpp"
 
 struct aiPlayer;
@@ -229,7 +230,7 @@ struct aiPlayer {
     aiShotMemory m_memory;              // +0x780
 
     // ai_player.cpp
-    aiPlayer* PlaceResource(const uint32_t* relocation);    // @ 0x821A5FC8
+    aiPlayer* PlaceResource(const rage::ResourceMap& map);  // @ 0x821A5FC8
     void Destroy(uint32_t flags);       // vtable slot 0 @ 0x821A02F0
     bool Reset();                       // @ 0x821A0A10
     void Update();                      // @ 0x821A0388

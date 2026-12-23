@@ -43,7 +43,6 @@ extern void* g_pLiveManager;
 extern void* g_pCtxManager;
 extern void* g_pScreenCaptureMgr;
 extern void* g_pCharDataMgr;  /* game data manager slot */
-extern void* lbl_8271A2F0;  /* char view data slot */
 extern void* lbl_8271A378;  /* locomotion anim instance slot */
 extern void* g_pVibMgr;     /* vibration manager slot */
 
@@ -526,8 +525,6 @@ uint8_t  g_poiInFrustumPPBA      = 0;         // @ 0x825EE294
 uint8_t g_bNetworkDebugFlag = 0;           // @ 0x826065EB
 
 // Character view system
-uint32_t g_charViewSelectCounter  = 0;     // @ 0x82606490
-uint32_t g_charViewSelectFlag     = 0;     // @ 0x82606494
 uint32_t g_charViewTypeId         = 0;     // @ 0x825C2BC4
 uint32_t g_character_type_id      = 0;     // @ 0x825C2BC0
 uint32_t g_character_type_id_2    = 0;     // @ 0x825C803C
@@ -590,7 +587,6 @@ uint32_t g_gdVibEvent_typeId     = 0;      // @ 0x825C5DF4
 // Global streamer
 
 // UI state
-uint32_t* g_pTourneySaveData = NULL;       // @ 0x8271A348
 
 // HUD
 void* g_hudFlashBase   = NULL;            // @ 0x82606454
@@ -642,7 +638,7 @@ const float   g_msgSinkInitFloat     = -1.0f;     // @ 0x825C5938
 // Network globals
 uint32_t  g_netMessageHolderCount = 0;     // @ 0x826066A4
 int32_t   g_networkMode           = 0;
-void*     g_networkStatePtr       = NULL;  // @ 0x8271A36C
+void*     g_pFragTuning           = NULL;  // @ 0x8271A36C  rage::fragTuning
 uint32_t  g_networkTimestamp      = 0;
 
 // Network pointer globals
@@ -709,7 +705,6 @@ void* g_pPlayerMgr  = NULL;                // @ 0x82606430
 // Scene reset matrix
 
 // Selected character index
-int32_t g_selectedCharacterIndex = -1;     // @ 0x825C76B8
 
 // Scene graph type IDs
 uint32_t g_sgNode_typeId       = 0;        // @ 0x825C93D0

@@ -9,10 +9,13 @@
 #include <cmath>
 #include <initializer_list>
 
+#include "anim/pcr_serve_blender.hpp"
 #include "game/ball/pong_ball_internal.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
+#include "game/player/pong_blender.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "physics/ph_collider.hpp"
 
 extern float g_unk825CBCE0[];             // @ 0x825CBCE0 — element 1 is the gravity, -9.8
 extern void* g_pPlayerMgr;                // @ 0x82606430
@@ -20,10 +23,6 @@ extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);              // @ 0x820CE000
 void game_3860(void* gameState, int unused, const char* caller);          // @ 0x821D3860
-void game_E090(void* playerState, vec3* matrix);                          // @ 0x820CE090 — matrix of the ball in the hand
-vec3 game_D1C0(void* recoveryState, float time);                          // @ 0x820DD1C0 — position of the ball in a serve
-void phSimulator_CBB8_g(pongPhysCollider* collider, const vec3* impulse,
-                        const vec3* position, int unk);                   // @ 0x822CCBB8
 
 using pongGuest::CallVirtual;
 using pongGuest::FieldAt;
@@ -350,7 +349,7 @@ pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player) {
 /** pongPlayer_PlaceBallInHand @ 0x8218EAA8 | size: 0xF8 */
 void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider) {
     alignas(16) vec3 matrix[4];
-    game_E090(player->m_pOpponent->m_pPlayerState, matrix);
+    pongBlender_GetHeldBallMatrix(player->m_pOpponent->m_pPlayerState, reinterpret_cast<phMat44*>(matrix));
     pongPhysInst* ball = GetBall(player);
     CallVirtual(ball, 3, &ball->m_matrix[0]);
 
@@ -400,8 +399,8 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
  */
 void pongPlayer_ThrowBall(pongPlayer* player, pongPhysCollider* collider, float time) {
     const float halfGravity = g_unk825CBCE0[1] * 0.5f;
-    void* recoveryState = ReadGuestPtr<void>(player->m_pOpponent->m_pPlayerState, 0x80);
-    alignas(16) const vec3 target = game_D1C0(recoveryState, time);
+    const auto* serves = ReadGuestPtr<pcrServeBlender>(player->m_pOpponent->m_pPlayerState, 0x80);
+    alignas(16) const vec3 target = serves->GetBallContactPosition();
     const vec3& position = FieldAt<vec3>(collider, 0xD0);
     const float mass = collider->m_unk064;
 
@@ -410,7 +409,8 @@ void pongPlayer_ThrowBall(pongPlayer* player, pongPhysCollider* collider, float 
     alignas(16) const vec3 impulse = {(target.x - position.x) * scale * mass, velocityY * mass,
                                       (target.z - position.z) * scale * mass, 0.0f};
     CallVirtual(collider, 1);
-    phSimulator_CBB8_g(collider, &impulse, &position, 0);
+    reinterpret_cast<rage::phCollider*>(collider)->ApplyImpulseNow(reinterpret_cast<const phVec4*>(&impulse),
+                                                            reinterpret_cast<const phVec4*>(&position));
 }
 
 /**

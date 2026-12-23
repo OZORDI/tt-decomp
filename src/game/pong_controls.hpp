@@ -20,15 +20,25 @@ struct ButtonState {
     float GetAxis() const;
 };
 
-/** Eight entries of a controller, see plrSwingLogic::CheckItzButtons. */
+/** Series of buttons that are looked for on a controller, see player_mgr.cpp. The first eight are for the zone. */
 struct ControllerUnk324 {
+    enum { kMaxEntries = 32, ENTERED = 8 };
     struct Entry {
         uint8_t  m_unk00[12];
         uint32_t m_flags;       // +0x0C
     };
     uint8_t m_unk00[0x10];      // +0x00
-    Entry   m_entries[8];       // +0x10
+    Entry   m_entries[kMaxEntries];     // +0x10
 };
+
+/** The meaning of the source numbers is not established: 6 goes with one bit, 8 and 9 with a number. */
+struct ButtonBinding {
+    int32_t  m_source;
+    uint32_t m_code;
+    int32_t  m_button;      // index into ControllerRecord::m_pButtons, -1 ends the list
+};
+enum { kButtonLayoutCount = 6 };
+extern const ButtonBinding g_buttonLayouts[kButtonLayoutCount][65];     // @ 0x825C6298, 0x310 bytes each
 
 /** Record of one controller, 0x328 bytes in the original. */
 struct ControllerRecord {
@@ -50,8 +60,21 @@ struct ControllerRecord {
 
     int RemapButton(int button) const;      // @ 0x821E0270
     bool IsButtonDown(int button) const;    // @ 0x821E04B0
+    /** Makes the list of bindings from a layout. Expanded inline in the original. */
+    void SetBindings(int layout);
     void ApplyLayout(uint8_t side, uint8_t setting);    // @ 0x821E05A8
 };
+
+inline void ControllerRecord::SetBindings(int layout) {
+    m_bindingCount = 0;
+    for (const ButtonBinding* binding = g_buttonLayouts[layout]; binding->m_button != -1; ++binding) {
+        const int32_t index = m_bindingCount;
+        m_bindingSources[index] = binding->m_source;
+        m_bindingCodes[index] = binding->m_code | 0xFF000000u;
+        m_pBindingButtons[index] = m_pButtons + binding->m_button;
+        ++m_bindingCount;
+    }
+}
 
 struct ControllerRecords {
     uint32_t m_unk00;               // +0x00

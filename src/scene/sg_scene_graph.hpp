@@ -8,6 +8,7 @@
  */
 
 #include "sg_node.hpp"
+#include "../physics/ph_bound_layout.hpp"
 
 struct sgSceneGraphLayout {
     uint32_t m_pVtable;       // +0x00
@@ -27,9 +28,26 @@ static_assert(sizeof(sgSceneGraphLayout) == 0x34, "sgSceneGraphLayout");
 
 /** Pre-order walk of the nodes below and including the root. */
 struct sgIterator {
+    explicit sgIterator(uint32_t root) : m_pRoot(root), m_pCurrent(root) { SkipOtherNodes(); }
+
+    /** Goes back to the root. Expanded inline in the original. */
+    void Restart() {
+        m_pCurrent = m_pRoot;
+        SkipOtherNodes();
+    }
+    void Next();                                // @ 0x823D9FD0 (was pongGameContext_9FD0_w)
+    /** Moves to the next node that is an sgNode, starting with the current one. @ 0x823DA070 */
+    void SkipOtherNodes();
+
     uint32_t m_pRoot;     // +0x00
     uint32_t m_pCurrent;  // +0x04  null at the end
+
+private:
+    /** The node that follows a node's subtree. @ 0x823DA0F8 */
+    uint32_t FindAfter(uint32_t node) const;
 };
+
+extern void* g_pSceneGraph;     // @ 0x8271A820  the sgSceneGraph of the game
 
 void* sgSceneGraph_ScalarDtor(void* self, uint32_t flags);  // slot 0
 void  sgSceneGraph_Destructor(void* self);
@@ -37,6 +55,13 @@ void  sgSceneGraph_CreateVisitors(void* self);              // slot 13
 
 /** Slot 0 of all eight visitors. */
 void sgTraverse_Run(void* visitor, sgIterator* iterator);
+
+/** Has a visitor of g_pSceneGraph handle all nodes. */
+inline void sgSceneGraph_Visit(uint32_t sgSceneGraphLayout::* visitor) {
+    const sgSceneGraphLayout* const graph = static_cast<const sgSceneGraphLayout*>(g_pSceneGraph);
+    sgIterator iterator(graph->m_pRoot);
+    phGuestVCall<0>(phGuestPtr(graph->*visitor), &iterator);
+}
 
 // Slot 1 of each visitor.
 void sgTraverseInitialize_Apply(void* visitor, void* node);

@@ -15,7 +15,9 @@
 #include "char_view_internal.hpp"
 #include "char_view_types.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/data/gd_char_emotion.hpp"
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
@@ -26,21 +28,14 @@ extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
-extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
-extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
 
-extern uint32_t g_charViewSelectCounter;    // @ 0x82606490
-extern uint32_t g_charViewSelectFlag;       // @ 0x82606494
-extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8
 
 extern "C" {
 extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 extern "C" void rage_free(void* block);                // @ 0x820C00C0
-void gdGameData_CalculateVariation(void* gdData, uint32_t playerIndex, uint32_t character, uint32_t variant,
-                                   int32_t costume);    // @ 0x821C95A8
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);     // @ 0x8225E408
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
@@ -68,24 +63,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-/** Only what the viewer reads of the picked characters. */
-struct PickedCharactersView {
-    uint8_t m_unk00[0x4C];
-    int32_t m_character;                    // +0x4C  of the first player
-};
-
-/** What the first word of g_charViewData_ptr's object is for is not known. 0x34 bytes are used here. */
-struct MatchFlowView {
-    uint32_t m_unk00;
-    struct Player {
-        int32_t m_unk00[2];
-        float   m_unk08;                    // +0x0C of the object for the first player
-        float   m_unk0C;
-    } m_players[2];                         // +0x04
-    float m_unk24[4];                       // +0x24
-};
-static_assert(sizeof(MatchFlowView) == 0x34, "MatchFlowView");
 
 struct BackgroundsView {
     uint8_t m_unk00[0x40];
@@ -171,43 +148,12 @@ void ClearPlayerFlags(PlayerView* player) {
     }
 }
 
-/**
- * SinglesNetworkClient_82F0_g @ 0x821882F0 | size: 0xBC
- *
- * Whether a character is loaded into a stream of a slot, in the given costume.
- */
-bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character, int costume, int stream) {
-    if (!IsPlayerStreamReady(manager, slot, stream)) {
-        return false;
-    }
-    const PlayerManagerView::CharacterStream& entry = manager->m_streams[manager->m_slotPlayers[slot]][stream];
-    return entry.m_character == character && entry.m_variation == costume;
-}
-
 xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
     return new charViewData;
 }
 
 xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
     return new charViewCharData;
-}
-
-/**
- * pongCharViewState_A570 @ 0x8240A570 | size: 0x8C
- *
- * Resets the object at 0x8271A2F0, except for its first word, and what is
- * remembered about the last selection. The original writes every field twice.
- */
-void ResetSelection(MatchFlowView* flow) {
-    for (MatchFlowView::Player& player : flow->m_players) {
-        player = {};
-    }
-    for (float& value : flow->m_unk24) {
-        value = 0.0f;
-    }
-    g_charViewSelectCounter = 0;
-    g_charViewSelectFlag = 0;
-    g_selectedCharacterIndex = -1;
 }
 
 }  // namespace
@@ -402,7 +348,7 @@ void pongCharViewContext::Enter() {
     m_slotStates[0] = SLOT_EMPTY;
     m_slotStates[1] = SLOT_EMPTY;
     m_musicCharacter = -1;
-    m_character = static_cast<const PickedCharactersView*>(g_pGameData)->m_character - 1;
+    m_character = g_pGameData->m_players[0].m_character - 1;
     ChangeSelection(1, false, true);
 
     m_pHud->SetArrowsHidden(FindCharacter(1) == m_character);
@@ -615,7 +561,7 @@ void pongCharViewContext::UpdateLoadTimers() {
         return;
     }
     m_pHud->SetPartShown("CMD_SHOW_LOADING", true);
-    gdGameData_CalculateVariation(g_pGameData, slot, m_character, stream, m_costume);
+    g_pGameData->CalculateVariation(slot, m_character, stream, m_costume);
     PostGameMessagef(kMessageCharacterRequested, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
                      m_character, m_costume, stream);
 }
@@ -667,7 +613,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearPlayerFlags(GetSlotPlayer(slot));
 
-    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
+    g_pCharEmotionManager->m_players[slot].m_sweat = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);
@@ -752,7 +698,7 @@ void pongCharViewState::onEnterState(int previousState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
-        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
+        g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 1;
         SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
         break;
@@ -773,7 +719,7 @@ void pongCharViewState::onExitState(int nextState) {
         StopAllCharacterLoad(GetPlayerManager());
         static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
-        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
+        g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;
         SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
         break;

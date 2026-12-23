@@ -45,6 +45,8 @@ public:
     void DrawMemExport(int pass, const grmShaderGroup& group, const grmMatrixSet* pMatrices, int matrixCount,
                        uint32_t bucket, int unused) const;
 
+    bool IsSkinned() const { return m_bSkinned; }    // @ 0x820C5358
+
     enum Flags : uint8_t {
         kMeshIsSkinned = 1,
         kIsInResource = 2,

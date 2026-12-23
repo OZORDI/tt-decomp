@@ -17,11 +17,6 @@ void xe_7C20(void* array, int count);  // sets the count of a vector array and a
 
 namespace rage {
 
-/** Adds an element of 16 bytes; a full array grows by `growBy`. */
-uint32_t phVec4Array_Append(void* array, int growBy);                          // @ 0x82341F48
-void phClothMesh_Allocate(phClothMesh* mesh, int vertexCount, int edgeCount);  // @ 0x82339D98
-void phClothMesh_Place(phClothMesh* mesh, const grcResourceMap* map);          // @ 0x82339BC0
-
 namespace {
 
 constexpr float kFillLengthSq = 1.0e8f;  // rest length of the edges that only fill up a group
@@ -133,6 +128,27 @@ void phIntTripleArray_SetCount(phClothArray* array, int count) {
 // Mesh
 // =============================================================================
 
+/**
+ * xe_1F48 @ 0x82341F48 | size: 0x114
+ *
+ * Adds an element of 16 bytes and returns its address. A full array gets room for 16 more, whatever `growBy` is.
+ */
+uint32_t phVec4Array_Append(phClothArray* array, int /*growBy*/) {
+    constexpr uint32_t kElementSize = 16;
+    if (array->m_count == array->m_capacity) {
+        array->m_capacity = static_cast<uint16_t>(array->m_capacity + 16);
+        const uint32_t elements = phGuestAddress(rage_Alloc(ArraySize(array->m_capacity, kElementSize)));
+        for (int i = 0; i < array->m_count; i++) {
+            Elements<phVec4>({elements, 0, 0})[i] = Elements<phVec4>(*array)[i];
+        }
+        if (array->m_pElements != 0) {
+            phHeap_Free(array->m_pElements);
+        }
+        array->m_pElements = elements;
+    }
+    return array->m_pElements + kElementSize * array->m_count++;
+}
+
 /** phBoundTaperedCapsule_02B8_p44 @ 0x823402B8 | size: 0x90 — each edge once; the polygons are triangles */
 int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
     int edgeCount = 0;
@@ -196,6 +212,40 @@ void phClothMesh_ConstructPolygonMap(uint32_t* pointer) {
 // =============================================================================
 // Topology
 // =============================================================================
+
+/** ke_9BC0 @ 0x82339BC0 | size: 0x104 — relocates the arrays after loading */
+void phClothMesh_Place(phClothMesh* mesh, const grcResourceMap* map) {
+    phResource_Fixup(&mesh->m_edges.m_pElements, map);
+    phResource_Fixup(&mesh->m_startPositions.m_pElements, map);
+    phResource_Fixup(&mesh->m_positions.m_pElements, map);
+    phResource_Fixup(&mesh->m_lastPositions.m_pElements, map);
+    phClothMesh_ConstructPolygonMap(&mesh->m_pPolygonOfVertex);
+}
+
+/**
+ * xe_9D98 @ 0x82339D98 | size: 0xDC
+ *
+ * The positions, now and one step before, get room for two more vertices, which are not counted: the origin twice,
+ * but the second one is now at x = 1.
+ */
+void phClothMesh_Allocate(phClothMesh* mesh, int vertexCount, int edgeCount) {
+    const auto setPosition = [](const phClothArray& array, int index, float x) {
+        phVec4& position = Elements<phVec4>(array)[index];
+        position.x = x;
+        position.y = 0.0f;
+        position.z = 0.0f;
+    };
+    xe_7C20(&mesh->m_startPositions, vertexCount);
+    xe_7C20(&mesh->m_lastPositions, vertexCount + 2);
+    setPosition(mesh->m_lastPositions, vertexCount, 0.0f);
+    setPosition(mesh->m_lastPositions, vertexCount + 1, 0.0f);
+    xe_7C20(&mesh->m_positions, vertexCount + 2);
+    setPosition(mesh->m_positions, vertexCount, 0.0f);
+    setPosition(mesh->m_positions, vertexCount + 1, 1.0f);
+    xe_7C20(&mesh->m_positions, vertexCount);
+    xe_7C20(&mesh->m_lastPositions, vertexCount);
+    phIntPairArray_SetCount(&mesh->m_edges, edgeCount);
+}
 
 /** xe_E920 @ 0x8233E920 | size: 0xC0 */
 void phClothTopology_Allocate(phClothTopology* topology, int vertexCount, int edgeCount, int polygonCount) {

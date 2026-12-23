@@ -8,7 +8,6 @@
 #include "ai_player.hpp"
 
 #include "anim/pcr_swing.hpp"
-#include "anim/resource_fixup.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_lerp_queue.hpp"
 
@@ -40,19 +39,16 @@ float MatchTime() {
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
 /** aiPlayer::PlaceResource @ 0x821A5FC8 | size: 0xB4. Relocates an aiPlayer that was loaded with its resource. */
-aiPlayer* aiPlayer::PlaceResource(const uint32_t* relocation) {
+aiPlayer* aiPlayer::PlaceResource(const rage::ResourceMap& map) {
     constexpr uint32_t kVtable = 0x8203A83C;
     constexpr uint32_t kSpinVtable = 0x8203A904;
     m_pVtable = kVtable;
     m_memory.Reset();
-    uint32_t& servePlan = FieldAt<uint32_t>(this, 0x34);
-    if (servePlan)
-        servePlan = RelocateAddress(servePlan, relocation);
+    rage::Relocate(FieldAt<uint32_t>(this, 0x34), map);     // m_pServePlan
     uint32_t& spin = FieldAt<uint32_t>(this, 0x38);
+    rage::Relocate(spin, map);
     if (spin) {
-        spin = RelocateAddress(spin, relocation);
-        if (spin)
-            GuestPtr<aiSpin>(spin)->m_pVtable = kSpinVtable;
+        GuestPtr<aiSpin>(spin)->m_pVtable = kSpinVtable;
     }
     return this;
 }

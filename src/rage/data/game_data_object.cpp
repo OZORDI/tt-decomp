@@ -12,7 +12,6 @@ extern void* g_pLevelDataManager;  // @ 0x8271A310
 
 extern void gdGameData_EnumerateResources(void* gameData);    // @ 0x821DC0D8
 extern void atSingleton_vfn_0_AA28_1(atSingleton* obj);       // @ 0x821CAA28
-extern void* parMember_LoadByName(void* registry, const char* name, void* type);  // @ 0x8234D6E8
 
 /** gdGameData_Destructor @ 0x821C7900 | size: 0x48 (vtable slot 0) — returns `obj`. */
 void* gdGameData_Destructor(atSingleton* obj, int deleteFlag) {
@@ -27,25 +26,6 @@ void* gdGameData_Destructor(atSingleton* obj, int deleteFlag) {
 void gdGameData_LoadProperties(atSingleton* obj) {
     (void)obj;
     gdGameData_EnumerateResources(g_pLevelDataManager);
-}
-
-/**
- * gdGameData_ReplaceLoadedProperty @ 0x821E8430 | size: 0x80 (vtable slot 3)
- *
- * Loads one of the four 0x7C-byte entries at +8 from the "TOURNEY" node. The
- * entry's virtual slot 0 returns the type to load; the entry's address is
- * then stored in the loaded node's record. Always returns 0.
- */
-uint32_t gdGameData_ReplaceLoadedProperty(atSingleton* obj, void* registry, uint32_t slotIndex) {
-    if (slotIndex <= 3) {
-        void* entry = reinterpret_cast<uint8_t*>(obj) + slotIndex * 0x7C + 8;
-        using GetTypeFn = void* (*)(void* self);
-        void* type = GuestVirtual<GetTypeFn>(entry, 0)(entry);
-        void* node = parMember_LoadByName(registry, "TOURNEY", type);
-        void* record = GuestPointer(Field<uint32_t>(node, 4));
-        Field<uint32_t>(record, 4) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(entry));
-    }
-    return 0;
 }
 
 /** gdGameData_ClearLoadedFlag @ 0x821F0400 | size: 0x10 (vtable slot 4) */

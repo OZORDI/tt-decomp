@@ -22,7 +22,6 @@ extern void* lbl_826065E4;      // @ 0x826065E4, the physics level
 namespace rage {
 namespace {
 
-constexpr uint32_t kRopeVtable = 0x820650B0;
 constexpr uint32_t kBehaviorVtable = 0x82065080;
 constexpr int32_t  kMaxParts = 128;            // room for part numbers in Init
 constexpr float    kContactSlack = 0.001f;     // depth that a contact may keep
@@ -94,7 +93,7 @@ phBoundCapsuleLayout* phRopeLayout::Capsule(int32_t part) const {
 
 /** phRope destructor (rage_2A88) @ 0x82342A88 | size: 0x60. The base vtable is left installed. */
 void phRopeLayout::Destruct() {
-    m_pVtable = kRopeVtable;
+    m_pVtable = phRopeLayout::VTABLE;
     rage_free(phGuestPtr(m_pOwnLastMatrices));
     rage_free(phGuestPtr(m_pOwnMatrices));
     rage_free(phGuestPtr(m_pVertices));

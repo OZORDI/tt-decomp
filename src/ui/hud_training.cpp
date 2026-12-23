@@ -17,6 +17,7 @@
 #include "game/match/pong_states_internal.hpp"
 #include "game/player/pong_player.hpp"
 #include "game/pong_controls.hpp"
+#include "graphics/fx_reticle.hpp"
 #include "hud_internal.hpp"
 #include "rage/time_manager.hpp"
 
@@ -166,10 +167,8 @@ void hudTrainingHUD::Update() {
 void hudTrainingHUD::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kStartServeMeter:
-        if (pongServeMeter* const meter = static_cast<pongServeMeter*>(GetActivePlayer()->m_unk1840)) {
-            meter->m_unk20 = 0;     // cleared as one word
-            meter->m_unk21 = 0;
-            meter->m_unk22 = 0;
+        if (fxReticle* const reticle = GetActivePlayer()->m_pReticle) {
+            reticle->m_usesGridA = 0;
         }
         ShowServeMeter(true, 0.0f);
         break;

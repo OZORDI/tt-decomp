@@ -110,13 +110,22 @@ struct phFunctor {
 
 struct phContactGroups;
 
-/** Tells an instance the impulses that it got; argument of phSimulator::m_onImpulses. */
+/** Tells an instance the impulses that it got, and goes through them; argument of phSimulator::m_onImpulses. */
 struct phImpulseReport {
     uint32_t m_ppContacts;        // +0x00 — phContact*[m_count], if they come from the contact solver
     uint32_t m_pImpacts;          // +0x04 — phImpactList, if they were applied at once
     uint32_t m_pInst;             // +0x08
-    uint32_t m_unk0C;             // +0x0C — always 0
+    int32_t  m_index;             // +0x0C — 0 at the start
     int32_t  m_count;             // +0x10 — contacts or impacts
+
+    // ph_simulator_impacts.cpp
+    bool     IsAtEnd() const;          // @ 0x8211CF90
+    uint32_t GetOtherInst() const;     // @ 0x8211CFB0
+    float    GetDepth() const;         // @ 0x8211D010
+
+    // The current one, seen from m_pInst. Inlined in the original.
+    const phContact* Contact() const { return phGuestPtr<const phContact>(phGuestPtr<const uint32_t>(m_ppContacts)[m_index]); }
+    const phImpact*  Impact() const { return &phGuestPtr<const phImpactList>(m_pImpacts)->m_impacts[m_index]; }
 };
 
 /** Slots are called through m_pVtable, so the methods are declared non-virtual. */

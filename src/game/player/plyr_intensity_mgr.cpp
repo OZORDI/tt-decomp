@@ -30,7 +30,6 @@ extern uint8_t lbl_825D2CD4[];               // @ 0x825D2CD4  type descriptor of
 
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);  // @ 0x8225E408
 extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
-extern "C" void fiStreamBuf_Close_stub(void* stream);  // @ 0x822E3B38
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 extern void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
@@ -874,6 +873,6 @@ void plyrIntensityMgr::LoadTuning() {
     readFloat("PointIntensityCutsceneThresh", g_cutsceneThreshold);
     readFloat("MiniEmotePointIntensityThresh", g_miniEmoteThreshold);
 
-    fiStreamBuf_Close_stub(stream);
+    fiStreamBuf_Close(stream);
     --g_assetManager.m_folderDepth;
 }

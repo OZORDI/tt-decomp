@@ -27,9 +27,9 @@ public:
     /** Called when the object is added to buckets. */
     virtual void OnAdded() {}             // [1]
 
-    float   m_sortKey;       // +0x04  distance from the camera
-    uint32_t m_unk08;        // +0x08
-    int32_t m_lightGroup;    // +0x0C  the lights of the level it is drawn with; negative = the default lights
+    float   m_sortKey = 0.0f;    // +0x04  distance from the camera
+    uint32_t m_unk08 = 0;        // +0x08
+    int32_t m_lightGroup = -1;   // +0x0C  the lights of the level it is drawn with; negative = the default lights
 };
 
 /** One bucket. 472 bytes. */

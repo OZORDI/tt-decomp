@@ -1,0 +1,84 @@
+/**
+ * gd_net_data.hpp — the nets of the tables and the props of the players
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include "game/player/pong_player.hpp"
+#include "gd_asset_data.hpp"
+
+/** How the net of a table moves; m_pAssetName is the name of the table.  [vtable @ 0x820424CC], 0x90 bytes */
+struct gdNetData : public gdAssetData {
+    uint8_t m_unk1C[4];                             // +0x1C  alignment
+    float m_constraints[4] = {0.0f, 0.001f, 0.0f, 0.01f};   // +0x20  "NetConstraints": low X, low Y, high X, high Y
+    vec3 m_upperLeft;                               // +0x30  "NetUpperLeft"
+    vec3 m_lowerRight;                              // +0x40  "NetLowerRight"
+    vec3 m_initialDampVector;                       // +0x50  "NetInitialDampVector"
+    float m_looseSize[2] = {1.0f, 1.0f};            // +0x60  "NetLooseSize"
+    float m_impactTowardsCenterRate = 0.1f;         // +0x68  "NetImpactTowardsCenterRate"
+    float m_initialImpact = 0.7f;                   // +0x6C  "NetInitialImpact"
+    float m_swingFrequency = 15.0f;                 // +0x70  "NetSwingFrequency"
+    float m_dampening = 0.6f;                       // +0x74  "NetDampening"
+    float m_ballFriction = 0.2f;                    // +0x78  "NetBallFriction"
+    float m_ballElasticity = 0.25f;                 // +0x7C  "NetBallElasticity"
+    float m_unk80 = 0.05f;                          // +0x80  not in the file
+    float m_unk84 = 0.2f;                           // +0x84  not in the file
+
+    gdNetData();                                    //      @ 0x821EFEC8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EFFC8
+    void RegisterFields() override;                 // [21] @ 0x821F0098
+    const char* GetTypeName() const override;       // [22] @ 0x821F0020
+};
+
+/** [vtable @ 0x8204255C], 0x2C bytes */
+class gdNetDataFile : public gdAssetDataFile {
+public:
+    ~gdNetDataFile() override {}                    // [0] @ 0x821F0200
+    void AddNodeTypes() override;                   // [1] @ 0x821F0260
+    void OnLoaded() override;                       // [3] @ 0x821F02D8
+};
+
+/** rage::atSingleton<gdNetDataMgr>, object at *0x8271A7D4  [vtable @ 0x82042534] */
+class gdNetDataMgr : public gdAssetDataMgr {
+public:
+    gdNetDataMgr() : gdAssetDataMgr("gdNetDataMgr") {}
+    ~gdNetDataMgr() override {}                     // [0] @ 0x821CA660
+    void Init() override;                           // [3] @ 0x821F0370
+    void Shutdown() override;                       // [4] @ 0x821F0400
+    gdAssetDataFile* CreateFile() override;         // [5] @ 0x821F04C8
+
+    /** Gives the table the net of the current level. @ 0x821F0410 */
+    void SelectNet() const;
+};
+
+/** Something that the players hold.  [vtable @ 0x8204A364], 0x20 bytes */
+struct gdPropData : public gdAssetData {
+    enum PropType : int32_t { PROP_NONE = -1, PROP_PADDLE = 0, PROP_BALL = 1 };
+
+    int32_t m_propType = PROP_NONE;                 // +0x1C  "PropType"
+
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x82211380
+    void RegisterFields() override;                 // [21] @ 0x82211478
+    const char* GetTypeName() const override;       // [22] @ 0x822113D8
+};
+
+/** [vtable @ 0x8204A3F4], 0x2C bytes */
+class gdPropDataFile : public gdAssetDataFile {
+public:
+    ~gdPropDataFile() override {}                   // [0] @ 0x822114C8
+    void AddNodeTypes() override;                   // [1] @ 0x82211528
+    void OnLoaded() override;                       // [3] @ 0x822115A0
+};
+
+/** rage::atSingleton<gdPropDataMgr>, object at *0x8271A7D0  [vtable @ 0x8203CED4] */
+class gdPropDataMgr : public gdAssetDataMgr {
+public:
+    gdPropDataMgr() : gdAssetDataMgr("gdPropDataMgr") {}
+    ~gdPropDataMgr() override {}
+    void Init() override;                           // [3] @ 0x82211638
+    void Shutdown() override;                       // [4] @ 0x821F0400, shared code
+    gdAssetDataFile* CreateFile() override;         // [5] @ 0x822116B0
+};
+
+extern gdNetDataMgr* g_pNetDataMgr;         // @ 0x8271A7D4
+extern gdPropDataMgr* g_pPropDataMgr;       // @ 0x8271A7D0

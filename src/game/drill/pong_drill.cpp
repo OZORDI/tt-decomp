@@ -79,7 +79,7 @@ void pongTrainingDrill::Begin() {
     SetUnkFlag220(GetUnk19());
     g_pTableTargets->m_wasHit = false;
     g_pTableTargets->m_isOnTable = true;
-    g_pTableTargets->m_unk16 = true;
+    g_pTableTargets->m_showsAreas = true;
     g_pTableTargets->m_isVisible = HasTableTargets();
 
     if (!g_pScreenTransitions->IsRunning()) {
@@ -185,9 +185,9 @@ void pongTrainingDrill::UpdateRating(bool save) {
 
 void pongTrainingDrill::SaveRatingIfBetter() {
     const int controller = g_pInputDataMgr->m_activeIndex;
-    auto& ratings = static_cast<drillRatingTable*>(g_pTrainingSaveData)->m_ratings[controller];
-    if (ratings[GetType()] < m_rating) {
-        ratings[GetType()] = m_rating;
+    int32_t (&ranks)[gdTrainingSaveValues::kDrillCount] = g_pTrainingSaveData->m_values[controller].m_highestRanks;
+    if (ranks[GetType()] < m_rating) {
+        ranks[GetType()] = m_rating;
         SendDrillMessage(MESSAGE_BEST_RATING);
     }
 }

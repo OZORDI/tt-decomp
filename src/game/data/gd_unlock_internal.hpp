@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "../network/net_io_bit_buffer.hpp"
+#include "../network/pong_gamer_settings.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "../pong_controls.hpp"
 #include "rage/game_loop_types.h"
@@ -17,7 +18,8 @@ struct LiveManagerUnlocks {
         uint8_t m_unk000[0x4C];
         char m_name[0x10];              // +0x04C  the size is that of XUSER_NAME_SIZE
         uint8_t m_unk05C[0x1D4 - 0x5C];
-        uint8_t m_settings[0xA5C - 0x1D4];  // +0x1D4  the gamer's settings of the console
+        GamerSettings m_settings;           // +0x1D4
+        uint8_t m_unk1E0[0xA5C - 0x1E0];
         rage::netBitBuffer m_netData;   // +0xA5C
         uint8_t m_unkA84[0xAC4 - 0xA84];
         int32_t m_skills[2];            // +0xAC4  two leaderboards; which is which is not known
@@ -59,9 +61,13 @@ struct LiveManagerUnlocks {
     AchievementList m_achievements[4];          // +0x1BFE0
     uint8_t m_unk1C140[0x540];
     PendingPictures m_pendingPictures[4];       // +0x1C680
-    uint8_t m_unk1C6B0[0x1DBB8 - 0x1C6B0];
+    uint8_t m_unk1C6B0[0x18];
+    int32_t m_unk1C6C8;                         // +0x1C6C8  1 before the leaderboards are shown
+    uint8_t m_unk1C6CC[0x1DBB8 - 0x1C6CC];
     Session m_sessions[2];                      // +0x1DBB8  of the match, and of those who watch
     netPlayerCache m_gamerCache;                // +0x1DCE0
+    uint8_t m_unk1DEA4[0x1F4B4 - 0x1DEA4];
+    int32_t m_opponentPlayer;                   // +0x1F4B4  number in the first session, -1 without one
 };
 
 extern LiveManagerUnlocks* g_pLiveManager;      // @ 0x8271A7B0

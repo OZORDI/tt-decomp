@@ -34,9 +34,6 @@ using pongnet::Pointer;
 using pongnet::SessionGamerNode;
 using rage::netBitBuffer;
 
-extern "C" {
-extern void* g_pPongNet;              // PONGNET @ 0x8271A328
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sessions

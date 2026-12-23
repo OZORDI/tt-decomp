@@ -181,31 +181,6 @@ void TimedBitSet::SetFromByte(uint8_t bits) {
     }
 }
 
-/**
- * @ 0x82118BB0 | size: 0xA8 — called by 0x821190A0 and 0x8211B750
- *
- * The capacity becomes the next power of two above the count. The original does
- * not free the old arrays, and neither does this.
- */
-void SetCount(BytePairArray& arrays, uint8_t count) {
-    if (count > arrays.m_capacity) {
-        uint32_t mask = count;
-        mask |= mask >> 1;
-        mask |= mask >> 2;
-        mask |= mask >> 4;
-        const auto capacity = static_cast<uint8_t>(mask + 1);   // 0 above 127, as in the original
-
-        auto* first = new uint8_t[capacity];
-        auto* second = new uint8_t[capacity];
-        std::memcpy(first, arrays.m_pUnkD0, arrays.m_count);
-        std::memcpy(second, arrays.m_pUnkD4, arrays.m_count);
-        arrays.m_pUnkD0 = first;
-        arrays.m_pUnkD4 = second;
-        arrays.m_capacity = capacity;
-    }
-    arrays.m_count = count;
-}
-
 /** SampleHistory::SampleHistory @ 0x821D7668 | size: 0xE4 — every value is in the declaration */
 SampleHistory::SampleHistory() = default;
 

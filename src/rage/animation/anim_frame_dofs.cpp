@@ -192,10 +192,10 @@ void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skelet
     const AnimBone* bone = skeleton->m_bones;
     for (int i = 0; i < boneCount; ++i, ++bone) {
         if (bone != nullptr) {
-            if (bone->m_hasRotationDof) {
+            if (bone->m_rotationAxisCount != 0) {
                 ++dofCount;
             }
-            if (bone->m_hasTranslationDof) {
+            if (bone->m_translationAxisCount != 0) {
                 ++dofCount;
             }
         }
@@ -215,7 +215,7 @@ void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skelet
     } else {
         for (int i = 0; i < boneCount; ++i) {
             bone = &skeleton->m_bones[i];
-            if (bone != nullptr && bone->m_hasTranslationDof) {
+            if (bone != nullptr && bone->m_translationAxisCount != 0) {
                 AnimSkeletonData_GetBoneId(skeleton, static_cast<uint16_t>(i), &id);
                 isSorted = isSorted && static_cast<uint16_t>(i) == id;
                 AppendDof(frame, kAnimDofVector, kAnimDofTranslation, id);
@@ -223,7 +223,7 @@ void AnimFrame_InitFromSkeleton(AnimFrame* frame, const AnimSkeletonData* skelet
         }
         for (int i = 0; i < boneCount; ++i) {
             bone = &skeleton->m_bones[i];
-            if (bone != nullptr && bone->m_hasRotationDof) {
+            if (bone != nullptr && bone->m_rotationAxisCount != 0) {
                 AnimSkeletonData_GetBoneId(skeleton, static_cast<uint16_t>(i), &id);
                 isSorted = isSorted && static_cast<uint16_t>(i) == id;
                 AppendDof(frame, kAnimDofQuaternion, kAnimDofRotation, id);

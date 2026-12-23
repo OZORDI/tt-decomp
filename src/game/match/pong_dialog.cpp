@@ -36,7 +36,7 @@ bool CanDialogCover(int state) {
 
 // gameLoop +0x1ED, set while a dialog is open.
 uint8_t& IsDialogOpen() {
-    return g_pShell->_pad2[0];
+    return g_pShell->m_bDialogOpen;
 }
 
 }  // namespace

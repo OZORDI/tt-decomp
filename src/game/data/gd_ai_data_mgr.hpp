@@ -63,6 +63,11 @@ public:
 
     /** @param setting 0 to 3, see gdaiData::GetDifficulty. @ 0x821EADE8 */
     void SetDifficulty(int gameMode, int setting, int unused);
+    /** Goes back to the settings of the level. Expanded inline in the original. */
+    void ForgetLearned() {
+        m_unk34 = m_defPosLearned = m_shotSelectionLearned = m_meterLogicLearned = 0.0f;
+        m_shotTimingLearned = m_unk44 = 0.0f;
+    }
     void SetDifficultyOffset(float offset);         // written out in 0x821EA4B8
     const gdaiDifficulty* GetLevel(float difficulty) const;     // @ 0x821EB1E0
 

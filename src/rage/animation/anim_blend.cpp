@@ -192,7 +192,7 @@ void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const v
  * AnimFrame_BlendMany @ 0x8224BA28 | size: 0x170
  */
 void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
-                         const void*, const AnimArray<float>& weights, AnimDofBlendFn, int) {
+                         const void*, const AnimArray<float>& weights, int, AnimDofBlendFn, int) {
     const int count = weights.m_count;
     float sum = 0.0f;
     for (int i = 0; i < count; i++) {

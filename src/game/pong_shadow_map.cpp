@@ -36,7 +36,8 @@ extern void* g_pGameData;     // @ 0x825EAB28
 extern void* g_pPlayerMgr;    // @ 0x82606430
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused2,
                                 unsigned int unused3);             // @ 0x8214B8D8
-const grcLightGroup& pongPlayer_GetLights(void* pPlayer);          // @ 0x8218E640  not written yet
+struct pongPlayer;
+const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 
 sysParam PARAM_noshadowdraw("noshadowdraw");      // @ 0x825CA3D8
 sysParam PARAM_noselfshadows("noselfshadows");    // @ 0x825CA3EC
@@ -414,11 +415,11 @@ void pongShadowMap::UpdatePlayerLights() {
         if (pPlayer == nullptr) {
             continue;
         }
-        const grcLightGroup& lights = pongPlayer_GetLights(pPlayer);
+        const grcLightGroup& lights = pongPlayer_GetLights(static_cast<pongPlayer*>(pPlayer));
         for (int light = 0; light < kLightCount; ++light) {
-            const FXLConstant& direction = lights.m_lights[light].m_direction;
+            const FXLConstant& position = lights.m_lights[light].m_position;
             m_pLevel->m_casters[pongShadowLevel::GetPlayerCaster(player, light)].m_camera.m_aRows[3] = {
-                direction.f[0], direction.f[1], direction.f[2], direction.f[3]};
+                position.f[0], position.f[1], position.f[2], position.f[3]};
         }
         for (int light = 0; light < kLightCount; ++light) {
             if (lights.m_lights[light].m_intensity < kMinIntensity) {

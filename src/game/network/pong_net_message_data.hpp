@@ -184,13 +184,13 @@ struct netCachedPlayer {
     netGamerId m_gamer;          // +0x00
     char       m_name[16];       // +0x18  only the first byte is cleared
     int32_t    m_unk28 = -1;     // +0x28  number in a session, compared in 0x823B2810
-    int32_t    m_unk2C = -1;     // +0x2C
-    int32_t    m_unk30 = -1;     // +0x30
+    int32_t    m_character = -1; // +0x2C
+    int32_t    m_variation = -1; // +0x30  outfit of the character
 
     netCachedPlayer() { m_name[0] = '\0'; }
 
     // Copies at most 15 characters of the name.  @ 0x823B3F08
-    void Set(const netGamerId& gamer, const char* name, int32_t unk28, int32_t unk2C, int32_t unk30);
+    void Set(const netGamerId& gamer, const char* name, int32_t unk28, int32_t character, int32_t variation);
 };
 static_assert(sizeof(netCachedPlayer) == 0x38, "wrong netCachedPlayer layout");
 

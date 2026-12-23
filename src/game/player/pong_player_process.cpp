@@ -9,7 +9,10 @@
 
 #include "ai_player.hpp"
 #include "../camera/match_camera.hpp"
+#include "game/camera/inline_cinematics.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "pong_player_internal.hpp"
+#include "graphics/fx_reticle.hpp"
 
 #include "../audio/pong_audio_manager.hpp"
 #include "../match/match_score.hpp"
@@ -26,7 +29,7 @@ extern void*       lbl_8260639C;             // @ 0x8260639C  network coordinato
 extern void*       g_pAudioManager;          // @ 0x82606410
 extern void*       g_pCameraMgr;             // @ 0x8260641C
 extern void*       g_pInlineCinematics;      // @ 0x82606424
-extern uint8_t     g_unk8260642E;            // @ 0x8260642E  log the time from the button press to the end of the swing
+uint8_t            g_unk8260642E = 0;        // @ 0x8260642E  log the time from the button press to the end of the swing
 extern uint8_t     g_unk8260642F;            // @ 0x8260642F
 extern void*       g_pMatchHud;              // @ 0x82606610
 extern void*       g_pTrainingHud;           // @ 0x82606614
@@ -35,9 +38,7 @@ extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each play
 extern void*       g_pOptionsData;           // @ 0x8271A364
 extern void*       g_pPongNet;               // @ 0x8271A328
 
-extern bool pongInlineCinematics_IsRunning(const void* cinematics);               // @ 0x8216EA00
 extern int32_t phBoundCapsule_7D90_g(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
-extern void pg_7BD0_g(void* activeCamera, int32_t shot);                          // @ 0x821E7BD0  changes to a camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
@@ -162,7 +163,7 @@ int32_t NextCameraShot(int32_t shot) {
 /** pongPlayer_CanChangeCamera @ 0x82195A70 | size: 0xF0 (was pg_5A70_g) */
 bool pongPlayer_CanChangeCamera(const pongPlayer* player) {
     const bool isSpectating = IsSpectating();
-    const bool isRunning = pongInlineCinematics_IsRunning(g_pInlineCinematics);
+    const bool isRunning = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning();
     const bool isOver = static_cast<const MatchScore*>(g_pMatchData)->IsMatchOver();
     return !(isOver || isRunning || isSpectating || player->m_playMode == 3 || player->m_playMode == 4
              || player->m_playMode == 7);
@@ -203,14 +204,14 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
     bool isPlayerShot = IsPlayerShot(shot);
     if (shot == 2) {
         if (setting == 0)
-            pg_7BD0_g(g_pMatchConfig, 0);
+            static_cast<const ActiveCamera*>(g_pMatchConfig)->SelectShot(0);
     } else if (shot == 0 && setting == 1) {
-        pg_7BD0_g(g_pMatchConfig, 2);
+        static_cast<const ActiveCamera*>(g_pMatchConfig)->SelectShot(2);
     }
 
     if (pongPlayer_IsCameraChangePressed(player)) {
         shot = NextCameraShot(shot);
-        pg_7BD0_g(g_pMatchConfig, shot);
+        static_cast<const ActiveCamera*>(g_pMatchConfig)->SelectShot(shot);
         reinterpret_cast<CMtoCSAdapter::Tilt*>(static_cast<uint8_t*>(ReadGuestPtr<void>(g_pCameraMgr, 0x30)) + 0x1190)
             ->LoadValues();
         pongAudioManager* const audio = static_cast<pongAudioManager*>(g_pAudioManager);
@@ -523,8 +524,8 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     }
 
     const bool isSoft = shot->m_swingType == 3;
-    if (player->m_unk1840)
-        FieldAt<uint32_t>(player->m_unk1840, 0x20) = isSoft ? 1 : 0;
+    if (player->m_pReticle)
+        player->m_pReticle->m_usesGridA = isSoft ? 1 : 0;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);

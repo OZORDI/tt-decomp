@@ -41,7 +41,7 @@ public:
     void AddCondition(gdPatternCondition condition);  // @ 0x821F99D0
 
     /** Whether the conditions are met. The conditions move the time of the query. @ 0x821F9A28 */
-    bool Test(EventQuery* pQuery, void* pTimeline) const;
+    bool Test(EventQuery* pQuery, gdTimeline* pTimeline) const;
 
     static constexpr float kNoOffset = 99999.0f;      // @ 0x82079B4C
 

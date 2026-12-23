@@ -15,7 +15,7 @@
 #include "../pong_controls.hpp"
 #include "pong_overlays.hpp"
 #include "pong_states_internal.hpp"
-#include "game/save/save_file_requests.hpp"
+#include "game/misc/pong_save_file.hpp"
 
 extern int g_pauseMenuVersion;                  // @ 0x82606510  "PauseMenu" in versions.xml
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
@@ -62,9 +62,9 @@ void pongPauseContext::SaveUnlocks() {
     for (int i = 0; i < g_pGameData->m_playerCount; ++i) {
         if (g_pGameData->m_controlModes[i] == gdGameData::CONTROL_HUMAN) {
             const int controller = g_pInputDataMgr->m_playerControllers[i];
-            g_pSaveFile->m_slots[controller].m_request = g_pUnlockMgr->GetUpdateCount(controller) > 0
-                                                             ? SaveFileRequests::REQUEST_SAVE
-                                                             : SaveFileRequests::REQUEST_SAVE_IF_LOADED;
+            g_pSaveFile->SetRequest(controller, g_pUnlockMgr->GetUpdateCount(controller) > 0
+                                                    ? pongSaveFile::REQUEST_SAVE
+                                                    : pongSaveFile::REQUEST_SAVE_IF_LOADED);
         }
     }
 }
@@ -83,7 +83,7 @@ void pongPauseContext::OnUpdate() {
             SaveUnlocks();
         }
     }
-    if (m_bDone && !IsSaveFileBusy(*g_pSaveFile) && !g_pShellContext->IsOverlayVisible()) {
+    if (m_bDone && !g_pSaveFile->HasWork() && !g_pShellContext->IsOverlayVisible()) {
         m_pHud->Leave();
         fsmMachine_SetNextState(g_pShell, GAME_STATE_GAME);
     }
@@ -98,11 +98,11 @@ void pongPauseContext::SaveChangedOptions() {
     const gdProfileOptionsValues& profile = g_pOptionsData->m_profiles[controller];
     if (!g_pGameData->IsOnlineMatch()) {
         if (m_pHud->HaveOptionsChanged()) {
-            g_pSaveFile->m_slots[SaveFileRequests::SLOT_SETTINGS].m_request = SaveFileRequests::REQUEST_SAVE;
+            g_pSaveFile->SetRequest(pongSaveFile::SLOT_SETTINGS, pongSaveFile::REQUEST_SAVE);
         }
         if (m_pHud->m_controllerConfig != profile.m_controllerConfig ||
             m_pHud->m_gameSelection[hudPause::OPTION_AUTO_FOCUS] != profile.m_bAutoFocus) {
-            g_pSaveFile->m_slots[controller].m_request = SaveFileRequests::REQUEST_SAVE_IF_LOADED;
+            g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_SAVE_IF_LOADED);
         }
     }
     if (m_pHud->m_gameSelection[hudPause::OPTION_VIBRATION] != profile.m_bVibration) {

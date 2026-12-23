@@ -4,6 +4,7 @@
  */
 
 #include "pong_match_internal.hpp"
+#include "game/drill/practice_target.hpp"
 
 // ═════════════════════════════════════════════════════════════════════════════
 // gmLogicSwingPractice::stateMainMenu — HSM state for swing practice main menu
@@ -99,7 +100,6 @@ void stateMainMenu_OnEvent(void* self, void* event) { // @ 0x82103820
 // ═════════════════════════════════════════════════════════════════════════════
 
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
-extern "C" void gmPracticeTarget_3A98_p46(void* target, int unk);           // @ 0x82113A98
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 extern float lbl_825CAEB8[];            // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
@@ -110,16 +110,6 @@ namespace {
 
 const int kPracticeModeCount = 11;
 const float kPi = 3.14159274f;
-
-struct PracticeTarget {
-    void** m_pVtable;
-    uint8_t m_unk04[0x12];
-    uint8_t m_unk16;                    // +0x16
-    uint8_t m_unk17;                    // +0x17
-    uint8_t m_unk18[0x48];
-    float m_angle;                      // +0x60  turns once a second
-    uint8_t m_bStopped;                 // +0x64
-};
 
 struct SwingPracticeView {
     void** m_pVtable;
@@ -136,7 +126,7 @@ struct SwingPracticeView {
     float m_unk70[3];                   // +0x70
     uint8_t m_unk7C[0x18];
     void* m_pUnk94;                     // +0x94
-    PracticeTarget* m_pTarget;          // +0x98
+    gmPracticeTarget* m_pTarget;          // +0x98
     uint8_t m_bKeepMode;                // +0x9C  between messages 0x500C and 0x500D
 
     void* GetCurrentMode() const {
@@ -161,9 +151,9 @@ enum {
     MESSAGE_AIM_ENTERED = 0x83C,
 };
 
-void RearmTarget(PracticeTarget* target) {
-    target->m_bStopped = 0;
-    target->m_unk17 = 1;
+void RearmTarget(gmPracticeTarget* target) {
+    target->m_wasHit = false;
+    target->m_isOnTable = true;
 }
 
 }  // namespace
@@ -180,7 +170,7 @@ void gmLogicSwingPractice_Destructor(void* self, uint32_t flags) {
 void gmLogicSwingPractice_ResetAim(void* self) {
     SwingPracticeView* const logic = static_cast<SwingPracticeView*>(self);
     RearmTarget(logic->m_pTarget);
-    logic->m_pTarget->m_unk16 = 0;
+    logic->m_pTarget->m_showsAreas = false;
     if (!logic->m_bKeepMode) {
         logic->m_currentMode = -1;
     }
@@ -191,8 +181,8 @@ void gmLogicSwingPractice_Tick(void* self) {
     SwingPracticeView* const logic = static_cast<SwingPracticeView*>(self);
     const float frameTime = lbl_825CAEB8[2];
 
-    PracticeTarget* const target = logic->m_pTarget;
-    if (logic->m_bShowTarget && target != nullptr && !target->m_bStopped) {
+    gmPracticeTarget* const target = logic->m_pTarget;
+    if (logic->m_bShowTarget && target != nullptr && !target->m_wasHit) {
         target->m_angle = WrapValueInRange(target->m_angle + frameTime * (2.0f * kPi), -kPi, kPi);
     }
     if (logic->m_pUnk94 != nullptr) {
@@ -226,7 +216,7 @@ bool gmLogicSwingPractice_CanTransitionTo(void* self, int32_t stateIndex) {
 void gmLogicSwingPractice_OnChildExit(void* self) {
     const SwingPracticeView* const logic = static_cast<SwingPracticeView*>(self);
     if (logic->m_bShowTarget && logic->m_pTarget != nullptr) {
-        VCALL_SLOT(logic->m_pTarget, 2);
+        logic->m_pTarget->Show();
     }
 }
 
@@ -268,7 +258,7 @@ void gmLogicSwingPractice_stateAim_OnEnterState(void* self) {
     SwingPracticeView* const logic = state->m_pLogic;
     if (lbl_8260637A) {
         RearmTarget(logic->m_pTarget);
-        gmPracticeTarget_3A98_p46(logic->m_pTarget, 1);
+        logic->m_pTarget->SetRandomPosition(1);
         lbl_8260637A = 0;
     }
 
