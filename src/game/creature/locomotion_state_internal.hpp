@@ -6,15 +6,11 @@
 
 #include <cstring>
 
+#include "rage/fiAsciiTokenizer.hpp"
+
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 /** Consumes the next token and returns non-zero if it equals name, else leaves it unread. */
 extern int fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
-/** Reads a word; returns its length, 0 for an empty one. */
-extern "C" int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
-
-namespace rage {
-class fiAsciiTokenizer;
-}
 
 inline void SetIdentity(float* matrix) {
     std::memset(matrix, 0, 16 * sizeof(float));
@@ -30,7 +26,7 @@ inline bool MatchToken(rage::fiAsciiTokenizer* tokenizer, const char* name) {
 }
 
 inline void ReadName(rage::fiAsciiTokenizer* tokenizer, char (&name)[256]) {
-    while (util_5A70(tokenizer, name, 255, '\n', 1) == 0) {
+    while (tokenizer->ReadLine(name, 255, '\n', true) == 0) {
     }
 }
 

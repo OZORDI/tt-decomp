@@ -41,8 +41,6 @@ bool IsBlank(int character) {
 // Token access
 // ─────────────────────────────────────────────────────────────────────────────
 
-fiAsciiTokenizer::~fiAsciiTokenizer() = default;
-
 /** GetToken @ 0x822E5550 — the scanner itself is in fiAsciiTokenizerState. */
 int fiAsciiTokenizer::GetToken(char* out, int outSize) {
     return reinterpret_cast<fiAsciiTokenizerState*>(this)->ReadToken(out, outSize);
@@ -113,7 +111,7 @@ int fiAsciiTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool s
 }
 
 /** SkipToken @ 0x822E6260 | size: 0x40 */
-void fiAsciiTokenizer::SkipToken() {
+void fiAsciiTokenizer::SkipToken(const char* /*name*/) {
     char token[64];
     token[0] = '\0';
     GetToken(token, sizeof(token));

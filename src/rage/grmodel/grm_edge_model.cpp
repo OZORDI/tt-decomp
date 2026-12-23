@@ -242,7 +242,7 @@ void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
         atArray<Edge> edges;
         for (int i = 0; i < edgeCount; ++i) {
             Edge& edge = edges.Append(kGrowBy);
-            tokenizer.SkipToken();
+            tokenizer.SkipToken("e");
             edge.m_vertices[0] = static_cast<int16_t>(tokenizer.GetInt());
             edge.m_vertices[1] = static_cast<int16_t>(tokenizer.GetInt());
             edge.m_triangles[0] = static_cast<int16_t>(tokenizer.GetInt());

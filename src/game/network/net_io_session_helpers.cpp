@@ -51,22 +51,6 @@ uint32_t HashStringUppercase(const char* text) {
 }
 
 /**
- * ContainsName @ 0x8236A0F8 | size: 0x80
- * Looks for the text among the 24-byte entries at +0x50, whose number is at
- * +0xB0.
- */
-bool ContainsName(void* object, const char* text) {
-    constexpr uint32_t kEntrySize = 0x18;
-    const auto count = FieldAt<int32_t>(object, 0xB0);
-    for (int32_t i = 0; i < count; ++i) {
-        if (std::strcmp(text, &FieldAt<char>(object, 0x50 + i * kEntrySize)) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/**
  * PeekGamerField @ 0x823B4508 | size: 0x54
  * Reads a signed value from the bit buffer at +0xA5C of a gamer. The upper half
  * of `field` is the position, the lower half the number of bits.
@@ -74,17 +58,4 @@ bool ContainsName(void* object, const char* text) {
 int32_t PeekGamerField(void* gamer, uint32_t field) {
     return PeekSigned(FieldAt<netBitBuffer>(gamer, 0xA5C), static_cast<int32_t>(field >> 16),
                       static_cast<int32_t>(field & 0xFFFF));
-}
-
-/**
- * PeekMessageField16 @ 0x8236A3A0 | size: 0x50
- * The 16 bits at bit 16 of a message.
- */
-uint32_t PeekMessageField16(netBitBuffer* message) {
-    const int32_t savedCursor = message->m_readBit;
-    message->m_readBit = 16;
-    uint32_t value = 0;  // the original leaves it uninitialised if the read fails
-    message->ReadU32(&value, 16);
-    message->m_readBit = savedCursor;
-    return value;
 }

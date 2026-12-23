@@ -22,7 +22,8 @@ struct rlStatsRow {
 };
 
 /**
- * rage::rlStatsWriter — vtable @ 0x82079220, that of its list of handlers, 0xCD0 bytes
+ * rage::rlStatsWriter — vtable @ 0x82079220, that of its list of handlers (its destructor is 0x82424550 with
+ * the body 0x824244F0, that of its base class 0x824245B0), 0xCD0 bytes
  * Runs one write at a time and tells its handlers when the status changes.
  */
 class rlStatsWriter {

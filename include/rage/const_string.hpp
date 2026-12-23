@@ -21,7 +21,7 @@ public:
         m_pText = pCopy;
         return *this;
     }
-    ConstString& operator=(const ConstString&) = delete;
+    ConstString& operator=(const ConstString& other) { return *this = other.m_pText; }
 
     char* m_pText = nullptr;
 };

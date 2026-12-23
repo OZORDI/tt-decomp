@@ -44,7 +44,7 @@ struct PlayerView {
 struct pgFileLoad;
 struct pongMessage;
 class grcTexture;
-struct gdInputSeq;
+class gdInputSeq;
 
 /**
  * plrPlayerMgr — a node of the scene graph [vtable @ 0x82039A24], 0x12C bytes; player_mgr.cpp

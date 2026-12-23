@@ -12,17 +12,11 @@
 
 #include <cstdint>
 
+#include "rage/data/bit_set.hpp"
+
 namespace pongnet_misc {
 
 // ── arrays ──────────────────────────────────────────────────────────────────
-
-/** Array with 32-bit counters. */
-template <class T>
-struct CountedArray {
-    T*      m_pData = nullptr;   // +0x00
-    int32_t m_count = 0;         // +0x04
-    int32_t m_capacity = 0;      // +0x08
-};
 
 /** Array with 16-bit counters. */
 template <class T>
@@ -32,60 +26,16 @@ struct SmallArray {
     uint16_t m_capacity = 0;      // +0x06
 };
 
-/** 16-byte element of 0x8212E498. Its fields are not known. */
-struct Block16 {
-    uint32_t m_unk00[4];
-};
-
-/** Element of 0x8212F1F0. */
-struct Block64 {
-    uint32_t m_unk00[13] = {};
-    uint32_t m_unk34 = 32;        // +0x34
-    uint32_t m_unk38[2] = {};
-};
-
-/** Element of 0x8212DD90 and 0x8212FCB0: a number and a list of 16-bit values. */
-struct IndexListEntry {
-    uint32_t               m_unk00;   // +0x00  not initialised
-    uint16_t               m_unk04;   // +0x04  not initialised
-    CountedArray<uint16_t> m_indices; // +0x08
-};
-
-/** Element of 0x82132790: m_count records of m_stride words. */
-struct WordTable {
-    uint32_t  m_unk00 = 0;            // +0x00
-    uint32_t* m_pWords = nullptr;     // +0x04
-    int32_t   m_count = 0;            // +0x08
-    int32_t   m_stride = 0;           // +0x0C
-};
-
-void SetCapacity(CountedArray<Block16>& array, int capacity);    // @ 0x8212D2E8
-void SetCapacity(CountedArray<uint32_t>& array, int capacity);   // @ 0x82133EB8
-void SetCapacity(CountedArray<Block64>& array, int capacity);    // @ 0x8212D1D8
-
-void Copy(CountedArray<uint16_t>& to, const CountedArray<uint16_t>& from);   // @ 0x8212FE60
-void Copy(WordTable& to, const WordTable& from);                             // @ 0x8212B690
-void InitCopy(CountedArray<IndexListEntry>& to, const CountedArray<IndexListEntry>& from);   // @ 0x8212FF30
-void Reallocate(CountedArray<IndexListEntry>& array, int capacity);          // @ 0x8212F698
-void Reallocate(CountedArray<WordTable>& array, int capacity);               // @ 0x821321A8
-
 // ── bit set ─────────────────────────────────────────────────────────────────
 
-/** Bits in 32-bit words, followed by a time. */
-struct TimedBitSet {
+/** A set of bits followed by a time. */
+struct TimedBitSet : rage::BitSet {
     static constexpr int kBitCount = 5;
 
-    uint32_t* m_pWords = nullptr;   // +0x00
-    uint16_t  m_wordCount = 0;      // +0x04
-    uint16_t  m_bitCount = 0;       // +0x06
     float     m_unk08 = -1.0f;      // +0x08
 
     TimedBitSet();                  // @ 0x821D6D08
-    ~TimedBitSet() { delete[] m_pWords; }
-    TimedBitSet(const TimedBitSet&) = delete;
-    TimedBitSet& operator=(const TimedBitSet&) = delete;
 
-    void Resize(int bitCount);      // @ 0x821268E0
     uint8_t ToByte() const;         // @ 0x821D6E18  bit 0 first; more than 8 bits are lost
     void SetFromByte(uint8_t bits); // @ 0x821D6E90
 };

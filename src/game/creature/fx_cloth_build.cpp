@@ -55,7 +55,7 @@ bool IsNear(float a, float b) {
 }
 
 float Read(const mshChannel& channel, int vertex) {
-    return static_cast<const float*>(channel.m_pData)[channel.m_stride * vertex];
+    return reinterpret_cast<const float&>(channel.At(vertex, 0));
 }
 
 int GetIndex(grcIndexBuffer& indices, int position) {

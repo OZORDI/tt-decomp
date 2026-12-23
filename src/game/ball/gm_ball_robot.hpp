@@ -34,7 +34,13 @@ public:
     /** Whether the last turn is over. */
     bool HasTurned() const;
 
-    alignas(16) pongBallHitData m_shot;                     // +0x010
+    /** pongBallHitData has no constructor and destructor of its own yet. */
+    struct Shot : pongBallHitData {
+        Shot() { Construct(); }
+        ~Shot();
+    };
+
+    alignas(16) Shot m_shot;                                // +0x010
     alignas(16) rage::audControl3d m_motorSound;            // +0x180
     bool m_isActive = true;                                 // +0x220
 

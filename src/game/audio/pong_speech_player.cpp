@@ -8,7 +8,6 @@
 #include <cstdio>
 
 #include "../match/pong_context.hpp"
-#include "../player/plyr_intensity_mgr.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -20,7 +19,6 @@ extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not ch
 void PostGameMessagef(int messageId, int targets, const char* format, ...);          // @ 0x8225E480
 void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0
 /** A value of the level for a character, from a list of names; 0 if the name is missing or there is no crowd. */
-extern "C" int32_t gdLevelData_BCC0(const void* pLevel, const char* pName);          // @ 0x821DBCC0
 
 namespace {
 
@@ -39,7 +37,7 @@ const char* GetFansName(int32_t player) {
 /** Probability of a callout in this part of the match. */
 float GetFanProbability() {
     constexpr float kSteps[4] = {0.2f, 0.4f, 0.6f, 0.8f};
-    const float progress = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->GetMatchProgress();
+    const float progress = GetIntensityMgr()->GetMatchProgress();
     int32_t step = 0;
     while (step < 4 && !(progress <= kSteps[step])) {
         ++step;
@@ -232,7 +230,7 @@ bool pongSpeechPlayer::CanHeckle(int32_t player) const {
     const bool isBehind = player == 0 ? points0 < points1 : points1 < points0;
 
     const auto* const pCharacter = GetAudioCharacter(player);
-    const int32_t support = gdLevelData_BCC0(GetAudioLevel(), pCharacter->m_pUnk2C->m_pName);
+    const int32_t support = reinterpret_cast<const gdLevelData*>(GetAudioLevel())->GetRegionalBias(pCharacter->m_pUnk2C->m_pName);
     const float probability =
         LimitToUnit(tuning.m_heckleProbability - static_cast<float>(support) * 0.2f * tuning.m_heckleSupportFactor);
     const bool isChosen = NextRandomFraction() <= probability;

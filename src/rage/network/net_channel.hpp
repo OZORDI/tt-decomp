@@ -75,7 +75,7 @@ public:
     virtual void vfn_2() = 0;                                                 // [2]
     virtual void vfn_3() = 0;                                                 // [3]
     virtual void OnListenerSet(int channel, uint32_t time) = 0;               // [4]
-    virtual void vfn_5() = 0;                                                 // [5]
+    virtual void OnUpdate(uint32_t time) = 0;                                 // [5]
     virtual void vfn_6() = 0;                                                 // [6]
     virtual void OnPacketReceived(int channel, const netPacket& packet) = 0;  // [7]
     virtual void OnPacketSent(int channel, const netPacket& packet) = 0;      // [8]

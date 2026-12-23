@@ -18,7 +18,7 @@
 #include <new>
 
 namespace rage {
-float AngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0
+float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0
 }
 void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
@@ -251,7 +251,7 @@ void pongBlendLookAtDriver::GetAimMatrix(phMat44* out, bool isFace) const {
     out->row[3] = WorldMatrix(m_skeleton, m_bentBones[2])->row[3];
 
     const phVec4 up = {0.0f, 1.0f, 0.0f, 0.0f};
-    const float angle = rage::AngleBetween(reinterpret_cast<const rage::cmVec4&>(out->row[1]),
+    const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(out->row[1]),
                                            reinterpret_cast<const rage::cmVec4&>(up));
     if (angle > 0.001f) {  // @ 0x8202D168
         const phVec4 axis = phCross3(out->row[1], up);

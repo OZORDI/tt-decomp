@@ -23,12 +23,6 @@ uint32_t XamEnumerate(void* enumerator, uint32_t flags, void* buffer, uint32_t b
                       uint32_t* itemCount, void* overlapped);
 void XamLoaderLaunchTitle(const char* path, uint32_t flags);
 
-/** rlGamerProfileReader_IsPending @ 0x82425FF8 (was xam_5FF8_w) | size: 0x1C - another class. */
-bool rlGamerProfileReader_IsPending(const void* object)
-{
-    return *(const int32_t*)((const uint8_t*)object + 0x24) == 1;
-}
-
 /* ── XAM library ─────────────────────────────────────────────────────────── */
 
 /** XEnumerate @ 0x82567948 | size: 0x18 */

@@ -202,9 +202,9 @@ void fragTypeChild_LoadParentBoneIndex(fragTypeChildLayout* child, const fragLoa
 /** Reads "{ object }" with the parser. */
 static void LoadEventSet(uint32_t* pointer, const fragLoaderArguments* arguments) {
     fiAsciiTokenizer_CheckToken(phGuestPtr<void>(arguments->m_pTokenizer), "{", true);
-    const phTokenizerStorage* tokenizer = phGuestPtr<phTokenizerStorage>(arguments->m_pTokenizer);
+    const auto* tokenizer = phGuestPtr<const rage::fiAsciiTokenizer>(arguments->m_pTokenizer);
     void* set = phGuestPtr<void>(*pointer);
-    g_parManager->LoadObject(phGuestPtr<fiStreamBuf>(tokenizer->m_pStream), &set);
+    g_parManager->LoadObject(tokenizer->m_pStream, &set);
     *pointer = phGuestAddress(set);
     fiAsciiTokenizer_CheckToken(phGuestPtr<void>(arguments->m_pTokenizer), "}", true);
 }
