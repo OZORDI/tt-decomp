@@ -16,7 +16,7 @@ namespace pongnet_misc {
 /** @ 0x821D6D08 | size: 0x84 — called by 0x821D75B0 and the SwingStartedMessage constructor */
 TimedBitSet::TimedBitSet() {
     Resize(kBitCount);
-    Clear();
+    Reset();
 }
 
 /** TimedBitSet::ToByte @ 0x821D6E18 | size: 0x74 */

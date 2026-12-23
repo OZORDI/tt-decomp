@@ -167,7 +167,7 @@ void pongCameraMgr::ChangeShake(const pongMessage* pMessage) {
         const int32_t type = GetInlineCinematics()->m_camera.m_request.m_type;
         pTuning->m_chosenDiffs.m_items[kShakeTuning] = pCamera->m_inlineShakeTuning[type].m_pContinuous;
     }
-    static const cmVec4 kOrigin;                     // the shared zero vector @ 0x82606740
+    static const cmVec4 kOrigin = {};                 // the shared zero vector @ 0x82606740
     pTuning->Update(kOrigin);
 
     cameraShake& shake = m_pMatchCamera->m_shakes[0];

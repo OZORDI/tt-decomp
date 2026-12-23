@@ -58,7 +58,7 @@ public:
     float            m_farClip = 150.0f;             // +0xAC
     float            m_unkB0 = 0.0f;                 // +0xB0
     bool             m_isTimeWarpIgnored = false;    // +0xB4  "IgnoreTimeWarp"
-    uint8_t          m_padB5[0x0B] = {};             // +0xB5  derived classes start at +0xC0
+    uint8_t          m_padB5[0x0B];                  // +0xB5  derived classes start at +0xC0
 };
 
 /** A camera that moves from one camera to another. Its original class name is not known. */

@@ -28,16 +28,16 @@ struct TimedBitSet : rage::BitSet {
 
     TimedBitSet();                  // @ 0x821D6D08
 
-    uint8_t ToByte() const;         // @ 0x821D6E18  bit 0 first; more than 8 bits are lost
-    void SetFromByte(uint8_t bits); // @ 0x821D6E90
-
-    /** As after the constructor. Expanded inline. */
-    void Clear() {
+    /** Clears the bits and the time; inlined in the original. */
+    void Reset() {
         for (int word = 0; word < m_wordCount; ++word) {
             m_pWords[word] = 0;
         }
         m_time = -1.0f;
     }
+
+    uint8_t ToByte() const;         // @ 0x821D6E18  bit 0 first; more than 8 bits are lost
+    void SetFromByte(uint8_t bits); // @ 0x821D6E90
 };
 
 // ── other classes ───────────────────────────────────────────────────────────

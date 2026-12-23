@@ -149,7 +149,7 @@ void gdBallPredictData::Reset(const char* caller) {
     m_queue.m_ring.m_count = 0;
     m_queue.m_ring.m_readIndex = 0;
     m_queue.m_ring.m_writeIndex = 0;
-    m_outcome.Clear();
+    m_outcome.Reset();
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
     m_initialAngularVelocity = {};
