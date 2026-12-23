@@ -151,7 +151,7 @@ fiDevice* fiDevice::GetDevice(const char* name, bool isReadOnly) {
     return isReadOnly || s_mounts[found].m_isReadOnly == 0 ? device : nullptr;
 }
 
-/** fiDevice::Mount @ 0x822E14E8 | size: 0x2C8 */
+/** fiDevice::Mount @ 0x822E14E8 | size: 0x2C8. The array grows in 0x822E20C0. */
 bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     if (strcmp(path, "default") == 0) {
         if (s_defaultDevice != nullptr) {

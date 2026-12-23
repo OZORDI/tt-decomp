@@ -3,7 +3,8 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The counterpart of SafeList: the map knows its iterators, and an iterator whose element is
- * removed moves to the next one. The name is ours.
+ * removed moves to the next one. rage::atSafeInBinTree<Key, Element, offset, atLess<Key>, 1> in the
+ * original, with the base class atSafeContainer<Element, atInBinTree<...>>.
  */
 #pragma once
 
@@ -56,7 +57,7 @@ public:
     SafeMap() = default;
     SafeMap(const SafeMap&) = delete;
     SafeMap& operator=(const SafeMap&) = delete;
-    virtual ~SafeMap() {   // body @ 0x82415B38
+    virtual ~SafeMap() {   // body @ 0x82415B38, deleting destructors @ 0x82415DF0 and 0x82415E50
         while (m_iterators.First() != nullptr) {
             m_iterators.First()->Stop();
         }

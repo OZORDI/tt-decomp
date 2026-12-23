@@ -341,7 +341,14 @@ static void CreateFragmentManager() {
     rage::Manager()->m_pPageHeap->AddPool(0x1C000, 64);
 }
 
-/** pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0) */
+/**
+ * pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0)
+ *
+ * The managers are objects of classes atSingleton<Manager> in the original. The compiler has made these destructors
+ * for them: pongSaveFile 0x822BFF90 (from its sink 0x822C0368), mcMemcardControl 0x822BFFF8, gmSceneGraph 0x822C0060,
+ * pongCutSceneManager 0x822C00C0, fxBallSpinDataMgr 0x822C0120, fxTrailDataMgr 0x822C0180, PongNet 0x822C01E0; and for
+ * the sinks of helpTipsManager 0x822C0358 and pongUnlockContext 0x822C0360. 0x822DEF88 is that of std::exception.
+ */
 void pongShell::CreateManagers(const shShellParams& /*params*/) {
     CreateVoice();
     g_pVoice->Init(0x20, 0x3E9, true);
