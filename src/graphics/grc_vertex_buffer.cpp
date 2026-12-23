@@ -359,7 +359,7 @@ void grcVertexBuffer::ConvertToMemExport() {
         const uint32_t size = m_count * stride;
         void* const pMemory = sysMemAllocator_Allocate(PointerTo(size), 16);
         XGSetVertexBufferHeader(size, 4, 1, 0, pBuffer);
-        pBuffer->m_common |= D3DResource::kD3DCreated;
+        pBuffer->m_common |= D3DResource::kPhysicalMemory;
         XGOffsetResourceAddress(pBuffer->AsResource(), pMemory);
     } else {
         pBuffer = D3DDevice_CreateVertexBuffer(m_count * stride, usage);
