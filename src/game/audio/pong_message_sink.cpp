@@ -12,6 +12,7 @@
 #include "../match/pong_message_ids.hpp"
 #include "../pong_controls.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/inline_cinematics.hpp"
 #include "game/random_order.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
@@ -101,11 +102,6 @@ struct TableView {
     float   m_length;                 // +0x18
 };
 
-struct InlineCinematicsView {
-    uint8_t m_unk00[0xF8];
-    int32_t m_unkF8;                  // +0xF8  number of the current one
-};
-
 struct CutScenePlayerView {
     uint8_t m_unk00[0x0C];
     int32_t m_player;                 // +0x0C  the player that is shown, or -1
@@ -153,7 +149,7 @@ BallView* GetBall() {
 }
 
 int32_t GetInlineCinematic() {
-    return static_cast<const InlineCinematicsView*>(g_pInlineCinematics)->m_unkF8;
+    return static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->m_camera.m_request.m_type;
 }
 
 int32_t GetOther(int32_t player) {
