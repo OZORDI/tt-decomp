@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Elements of aidata.xml, see gd_ai_data_mgr.hpp. The names of the fields are
- * those of the attributes. Included by gd_data.hpp.
+ * those of the attributes.
  */
 #pragma once
 

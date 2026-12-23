@@ -277,7 +277,6 @@ set(SOURCES
     src/game/cutscene/cutscene_manager.cpp
     src/game/data/gd_blend_targets.cpp
     src/game/data/gd_cr_data.cpp
-    src/game/data/gd_data.cpp
     src/game/data/gd_hit_tuning.cpp
     src/game/data/gd_game_data.cpp
     src/game/data/gd_game_data_managers.cpp
@@ -288,6 +287,7 @@ set(SOURCES
     src/game/data/gd_char_emotion.cpp
     src/game/data/gd_level_data.cpp
     src/game/data/gd_unlock_data.cpp
+    src/game/data/gd_unlock_group.cpp
     src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
@@ -546,7 +546,6 @@ set(SOURCES
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/screen_capture.cpp
     src/game/screen_transition.cpp
-    src/game/gd_data.cpp
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
