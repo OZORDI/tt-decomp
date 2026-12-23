@@ -46,6 +46,10 @@ void ConstructInResource(grmModel* pModel, const grcResourceMap& map) {
     new (static_cast<grmModelGeom*>(pModel)) grmModelGeom(map);
 }
 
+void ConstructInResource(rmcLod* pLod, const grcResourceMap& map) {
+    new (pLod) rmcLod(map, true);
+}
+
 void PlaceElement(grmModel*& pModel) {
     new (&pModel) rage::ResourceOwner<grmModel>;
 }
@@ -232,12 +236,12 @@ rmcDrawable::rmcDrawable()
 
 /** rmcDrawable::rmcDrawable @ 0x8225CAC0 | size: 0xA4 */
 rmcDrawable::rmcDrawable(const grcResourceMap& map)
-    : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
+    : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map, true), m_pBoneBuffers(), m_pBoneMemory() {
     PlaceSkeleton(m_pSkeleton);
 }
 
 rmcDrawable::rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
-    : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
+    : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map, true), m_pBoneBuffers(), m_pBoneMemory() {
     PlaceSkeleton(m_pSkeleton);
 }
 

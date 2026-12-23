@@ -37,6 +37,7 @@ void ConstructInResource(grmModel* pModel, const grcResourceMap& map);
 void PlaceElement(grmModel*& pModel);
 
 typedef atArray<grmModel*> rmcLod;
+void ConstructInResource(rmcLod* pLod, const grcResourceMap& map);
 
 /** The models for each level of detail, and what encloses them. */
 class rmcLodGroup {

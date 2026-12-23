@@ -47,7 +47,7 @@ struct grbMorphable {
     static constexpr int kBufferCount = 2;
 
     grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokenizer);    // @ 0x8241ED40
-    explicit grbMorphable(const grcResourceMap& map) : m_targets(map) {}
+    explicit grbMorphable(const grcResourceMap& map) : m_targets(map, true) {}
     ~grbMorphable();                                                          // @ 0x8241EEC0
 
     /** Creates the vertex buffers, with those channels of a format that can be blended. @ 0x8241F0C0 */
@@ -65,7 +65,7 @@ struct grbMorphable {
 /** The shapes of a model. 144 bytes. */
 struct grbBlendShape {
     explicit grbBlendShape(rage::fiAsciiTokenizer& tokenizer);    // @ 0x8241F578
-    explicit grbBlendShape(const grcResourceMap& map) : m_morphables(map) {}
+    explicit grbBlendShape(const grcResourceMap& map) : m_morphables(map, true) {}
     ~grbBlendShape();
 
     char                                       m_name[128];     // +0x00

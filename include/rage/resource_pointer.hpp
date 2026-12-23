@@ -62,12 +62,4 @@ private:
     T* m_pObject;
 };
 
-/** For the elements of an atArray that was loaded. */
-template <class T> void PlaceElement(ResourcePointer<T>& element) {
-    new (&element) ResourcePointer<T>;
-}
-template <class T> void PlaceElement(ResourceOwner<T>& element) {
-    new (&element) ResourceOwner<T>;
-}
-
 }  // namespace rage

@@ -5,9 +5,12 @@
 #pragma once
 
 #include <cstdint>
+#include <new>
 
-/** Elements of a loaded array stay as they are, except for the pointers in rage/resource_pointer.hpp. */
-template <class T> void PlaceElement(T&) {}
+/** Calls the default constructor over an element that was loaded, for types like those in rage/resource_pointer.hpp. */
+template <class T> void PlaceElement(T& element) {
+    new (&element) T;
+}
 
 /** The original is 8 bytes: data +0x00, count +0x04, capacity +0x06. */
 template <class T> class atArray {
@@ -15,9 +18,12 @@ public:
     atArray() : m_data(nullptr), m_count(0), m_capacity(0) {}
     explicit atArray(uint16_t capacity)
         : m_data(capacity != 0 ? new T[capacity] : nullptr), m_count(0), m_capacity(capacity) {}
-    /** For an array in a loaded resource. */
+    /** For an array in a loaded resource: only moves the pointer. */
     template <class ResourceMap> explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
+    }
+    /** Also places the elements. The original passes true and does not use it. Copies: 0x8225CB68 and 0x8225DA88. */
+    template <class ResourceMap> atArray(const ResourceMap& map, bool /*placesElements*/) : atArray(map) {
         for (int i = 0; i < m_count; ++i) {
             PlaceElement(m_data[i]);
         }
