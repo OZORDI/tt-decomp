@@ -12,16 +12,10 @@
 
 struct pongCreature;
 
-/** An animation frame followed by one more pointer, which it owns. */
-/** First base of the blenders (vtable @ 0x820276C4). */
-struct pcrBlenderBase {
-    virtual ~pcrBlenderBase() = default;  // [0]
-};
-
 extern uint8_t  g_swingInFlightFlag;  // @ 0x8260633C
 extern uint32_t g_swingCountFlag;     // @ 0x82606340
 
-/** Second base (vtable @ 0x82027B34). The second slot is empty in pcrSwingBlender. */
+/** Second base of the blenders (vtable @ 0x82027B34). The second slot is empty in pcrSwingBlender. */
 struct pcrBlenderBase2 {
     virtual ~pcrBlenderBase2() = default;  // [0]
     virtual void vfn_1() = 0;              // [1]
@@ -31,7 +25,7 @@ struct pcrBlenderBase2 {
  * Plays a SwingPlan so that the contact frame falls on the contact time
  * (vtables @ 0x820289DC and 0x820289E8). Phases are fractions of the clip.
  */
-struct pcrSwingBlender : pcrBlenderBase, pcrBlenderBase2 {
+struct pcrSwingBlender : rage::datBase, pcrBlenderBase2 {
     pongCreature*     m_creature;           // +0x08
     float             m_contactTime;        // +0x0C  match clock
     float             m_anticipationTime;   // +0x10  match clock

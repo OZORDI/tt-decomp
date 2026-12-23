@@ -13,6 +13,8 @@
 #include "game/data/xml_tree.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pcr_anim_blenders.hpp"
+#include "rage/const_string.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
 
@@ -321,10 +323,9 @@ struct SwingPlan {
 };
 
 /** Chooses among the swings of one kind (vtable @ 0x82028964). */
-struct pcrSwingSolver {
-    void**    vtable;                // +0x000
-    char*     m_unk004;              // +0x004  owned
-    char*     m_unk008;              // +0x008  owned
+struct pcrSwingSolver : rage::datBase {
+    ConstString m_unk004;            // +0x004
+    ConstString m_unk008;            // +0x008
     XmlTree   m_tree;                // +0x00C  empty after loading from a resource
     xmlNode*  m_root;                // +0x01C  the parent of all sets
     SwingPlan m_plan;                // +0x020
@@ -345,7 +346,7 @@ struct pcrSwingSolver {
     SwingPlan m_unk1C0[2];           // +0x1C0
 
     explicit pcrSwingSolver(const rage::ResourceMap& map);  // @ 0x820D9E70
-    pcrSwingSolver* DeletingDestructor(int flags);           // [0] @ 0x820D7E68
+    ~pcrSwingSolver() override;                              // [0] @ 0x820D7E68
     /** Makes the sets the children of m_root. @ 0x820D9C70 */
     void LinkSets();
 

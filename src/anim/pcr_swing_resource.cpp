@@ -19,8 +19,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty i
 
 namespace {
 
-constexpr uint32_t kSolverVtable = 0x82028964;
-
 /** Finds the entries again and constructs them. */
 template <class T> void RestoreEntries(AnimArray<T*>& entries, const rage::ResourceMap& map) {
     for (int i = 0; i < entries.m_count; ++i) {
@@ -99,10 +97,7 @@ pcrSwingAbortSet::pcrSwingAbortSet(const rage::ResourceMap& map) : m_aborts(map)
 
 /** pcrSwingSolver::pcrSwingSolver @ 0x820D9E70 | size: 0x2FC (was ph_9E70) */
 pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
-    vtable(reinterpret_cast<void**>(static_cast<uintptr_t>(kSolverVtable))), m_sets(map), m_missSets(map),
-    m_abortSets(map) {
-    Relocate(m_unk004, map);
-    Relocate(m_unk008, map);
+    m_unk004(map), m_unk008(map), m_sets(map), m_missSets(map), m_abortSets(map) {
     m_plan.Construct();
     for (SwingPlan& plan : m_unk1C0) {
         plan.Construct();
@@ -123,19 +118,12 @@ pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
  * The original also destroys the three plans; they are XML nodes without links,
  * so nothing happens.
  */
-pcrSwingSolver* pcrSwingSolver::DeletingDestructor(int flags) {
+pcrSwingSolver::~pcrSwingSolver() {
     for (void* const array : {static_cast<void*>(m_abortSets.m_capacity != 0 ? m_abortSets.m_data : nullptr),
                               static_cast<void*>(m_missSets.m_capacity != 0 ? m_missSets.m_data : nullptr),
                               static_cast<void*>(m_sets.m_capacity != 0 ? m_sets.m_data : nullptr)}) {
         rage_free(array);
     }
-    m_tree.~XmlTree();
-    rage_free(m_unk008);
-    rage_free(m_unk004);
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
 }
 
 /** pcrSwingSolver::LinkSets @ 0x820D9C70 | size: 0x1FC (was LocomotionStateAnim_9C70_p46) */
