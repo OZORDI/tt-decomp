@@ -635,7 +635,7 @@ bool Sound::PlaysEventType3() {
 ScheduledMarker* Sound::FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                            uint32_t maxMarker) {
     const auto now = static_cast<int32_t>(GetTickCount());
-    ScheduledEvent* markers[256];
+    ScheduledEvent* markers[256] = {};
     int32_t count = 0;
     for (ListNode* link = m_scheduled.m_pNext; link != &m_scheduled; link = link->m_pNext) {
         ScheduledEvent* event = EventFromLink(link);
