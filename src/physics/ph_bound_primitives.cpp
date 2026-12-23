@@ -218,7 +218,7 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
             callerHit->m_part = hit.m_part;
             callerHit->m_feature = hit.m_feature;
             callerHit->m_startsOutside = hit.m_startsOutside;
-            callerHit->m_unk46 = hit.m_unk46;
+            callerHit->m_compositePart = hit.m_compositePart;
         }
     }
     return query->m_hitCount > 0;

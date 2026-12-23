@@ -368,19 +368,11 @@ void phBoundGeometry_CalculateCentre(const void* self, phVec4* outCentre) {
 
 // ── Neighbours ──────────────────────────────────────────────────────────────
 
-extern "C" uint8_t rage_FindSingleton(void* block);  // @ 0x820F90D0, whether the address registry owns a block
-
 /** Entry of the list of polygons that use a vertex. */
 struct PolygonUse {
     uint32_t m_polygon;  // +0x00
     uint32_t m_pNext;    // +0x04  PolygonUse
 };
-
-static void FreeToHeap(uint32_t block) {
-    if (rage_FindSingleton(phGuestPtr(block)) == 0) {
-        phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
-    }
-}
 
 /**
  * phBoundGeometry_FindNeighbours @ 0x822B02A0 | size: 0x3F0
@@ -454,11 +446,11 @@ void phBoundGeometry_FindNeighbours(void* self, const char* fileName) {
     for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
         for (uint32_t address = usesOfVertex[i]; address != 0;) {
             const uint32_t next = phGuestPtr<PolygonUse>(address)->m_pNext;
-            FreeToHeap(address);
+            phHeap_Free(address);
             address = next;
         }
     }
     if (usesOfVertex != nullptr) {
-        FreeToHeap(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
+        phHeap_Free(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
     }
 }

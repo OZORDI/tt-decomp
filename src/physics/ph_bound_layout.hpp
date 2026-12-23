@@ -289,9 +289,9 @@ static_assert(sizeof(phBoundBoxLayout) == 0x200, "phBoundBoxLayout");
 
 struct phBoundCompositeLayout : phBoundLayout {  // vtable 0x82057FD4
     uint32_t m_pChildren;       // +0x70  phBound* []
-    uint32_t m_unk74;           // +0x74
+    uint32_t m_pOwnMatrices;    // +0x74  phMat44[], null if somebody else has the matrices
     uint32_t m_pChildMatrices;  // +0x78  phMat44[]
-    uint32_t m_unk7C;           // +0x7C
+    uint32_t m_pLastChildMatrices;  // +0x7C  phMat44[] at the start of the step; may be the same array
     uint16_t m_maxChildren;     // +0x80
     uint16_t m_childCount;      // +0x82
     uint32_t m_unk84[3];        // +0x84
@@ -337,11 +337,11 @@ struct phSegmentHit {
     uint16_t m_feature;        // +0x42  phPolygonFeature; 2 for a sphere or capsule
     uint8_t  m_startsOutside;  // +0x44  1 if the probe started outside the surface
     uint8_t  m_unk45;          // +0x45
-    uint16_t m_unk46;          // +0x46  0
+    uint16_t m_compositePart;  // +0x46  part of a composite (phBoundComposite_FindPart), else 0
     uint8_t  m_unk48[8];       // +0x48
 };
 PH_CHECK_OFFSET(phSegmentHit, m_t, 0x30);
-PH_CHECK_OFFSET(phSegmentHit, m_unk46, 0x46);
+PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
 
 /** Default values of a hit; +0x04 to +0x0F stay as they are. */
 inline void phSegmentHit_Reset(phSegmentHit* hit) {
@@ -355,7 +355,7 @@ inline void phSegmentHit_Reset(phSegmentHit* hit) {
     hit->m_part = 0xFFFF;
     hit->m_feature = 0;
     hit->m_startsOutside = 0;
-    hit->m_unk46 = 0;
+    hit->m_compositePart = 0;
 }
 
 /** Fields that every shape with one material sets the same way. */
@@ -368,7 +368,7 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
     hit->m_part = part;
     hit->m_feature = 2;
     hit->m_startsOutside = startsOutside;
-    hit->m_unk46 = 0;
+    hit->m_compositePart = 0;
 }
 
 // ── Constructors (each returns nothing; `bound` is raw storage) ─────────────

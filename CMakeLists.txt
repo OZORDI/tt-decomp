@@ -377,6 +377,7 @@ set(SOURCES
     src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_composite_tests.cpp
     src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
