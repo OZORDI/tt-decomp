@@ -21,8 +21,12 @@ enum phObjectUpdateMode {
     PH_UPDATE_ACTIVE = 4,  // set when a demo object is created
 };
 
-/** phDemoObject  [vtable @ 0x82056C3C], 0x90 bytes. Pointers in it are 32-bit addresses. */
-class phDemoObject : public pongRenderable {
+/**
+ * phDemoObject  [vtable @ 0x82056C3C], 0x90 bytes. Pointers in it are 32-bit addresses.
+ * Its matrix makes it 16-byte aligned: as the second base of pongCreature it starts at +0x10
+ * (0x820C8150, 0x820C8618), right after a first base of 4 bytes.
+ */
+class alignas(16) phDemoObject : public pongRenderable {
 public:
     phDemoObject();                                                          // @ 0x8227CDC8
     /** For an object that was loaded as a resource. @ 0x8227DB78 */
