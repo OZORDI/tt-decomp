@@ -214,9 +214,14 @@ void PongNet::Init() {
     for (LogicNetworkClient* client : m_pClients) {
         client->SetCallbacks(onActive, onReset);
     }
-    GetConnections()->SetPolicies(m_pTuning->m_initialPolicies.m_values);
+    ApplyInitialPolicies();
     m_pUnk50 = rage_Alloc(1);
     IsNetworkReady() = true;
+}
+
+/** PongNet::ApplyInitialPolicies @ 0x82391C30 | size: 0xF0 */
+void PongNet::ApplyInitialPolicies() {
+    GetConnections()->SetPolicies(m_pTuning->m_initialPolicies.m_values);
 }
 
 /** PongNet::Shutdown @ 0x82390EE0 | size: 0x1B8 */
@@ -355,7 +360,7 @@ void PongNet::WaitForLoading() {
     if (client != m_pClients[kSingles]) {
         return;
     }
-    client->vfn_9();
+    client->QueryLoadingState();
     m_loadingState = kLoadingWaiting;
     do {
         // The original also measures intervals of 1.5 seconds here, without a use.

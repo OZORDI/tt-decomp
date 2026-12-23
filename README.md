@@ -1,44 +1,76 @@
 # Rockstar Table Tennis Decompilation
 
-AI-assisted decompilation of **Rockstar Presents Table Tennis** (Xbox 360, 2006) using Claude and the Model Context Protocol (MCP).
+A decompilation of **Rockstar Presents Table Tennis** (Xbox 360, 2006) into readable C++, done with Claude and an MCP server that gives it access to the original code.
 
-## Project Status
+The goal is source code that does exactly what the original does and reads as if its developers had written it. The game runs on RAGE, the engine Rockstar later used for GTA IV.
 
-- **13,545 functions** in the binary
-- **3,413 functions** decompiled (**25.2%** complete)
-- **8,263 functions** documented with addresses (61.0% coverage)
-- **PowerPC → C++** translation using AI-assisted workflow
-- **Cross-platform** target: Windows, macOS, Linux (SDL2 + OpenGL 3.3)
+## Status
 
-## How to Contribute
+As of 23 December 2026. The image holds 16,653 functions. 11,884 of them belong to the game and the engine; the rest are Microsoft and RAD libraries, which are not decompiled ([list](docs/LIBRARY_CODE.md)).
 
-This project uses an **MCP server** to give AI models (Claude recommended) direct access to decompilation data and tools. Contributors work with Claude to lift functions from assembly into clean C++.
+|Game and engine functions|Count|
+|-|-|
+|With code of their own|9,446 (79.5%, or 89.3% by size)|
+|Without own code, checked: made by the compiler, by a template or identical to another|about 1,250|
+|Without own code, probably covered, proof still weak|about 320|
+|Not settled: covered by shared code or still missing|about 860|
 
-### Prerequisites
+**What works**
 
-1. **Claude Desktop** (or any MCP-compatible IDE)
-2. **Node.js** (for the MCP server)
-3. **Your own copy** of Rockstar Table Tennis (Xbox 360)
+- The whole program compiles and links on macOS (Apple Silicon) without undefined names.
+- It runs through its start-up: managers, physics, all 14 game states and the front end.
 
-### Setup
+**What does not work yet**
 
-1. Clone this repository:
+- **It is not playable.** It stops in the first frame, and there is no picture or sound: the host versions of Direct3D, XAudio and Bink mostly do nothing ([details](docs/LINKING.md)).
+- **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. In the last full test about 4,250 of 9,745 results matched and about 5,500 were not proven: real bugs, tests that ran too little of the code, and false alarms. Many have been fixed since, and a new count with a better tester is under way.
+- The original game files are in Xbox 360 format and cannot be loaded yet.
+- Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
+
+## Building
+
+Tested on macOS with Apple Silicon only. You need the Xcode command line tools and these packages:
+
 ```bash
-git clone https://github.com/yourusername/tt-decomp.git
-cd tt-decomp
+brew install cmake ninja sdl2 glew
 ```
 
-2. Install the MCP server:
+```bash
+git clone https://github.com/OZORDI/tt-decomp.git
+cd tt-decomp
+cmake -G Ninja -S . -B build -DSDL2_DIR="$(brew --prefix)/lib/cmake/SDL2"
+ninja -C build
+```
+
+The program is then `build/bin/RockstarTableTennis`. If the linker reports undefined `_SDL_` names, CMake has found an Intel version of SDL2: delete `build` and check `SDL2_DIR`.
+
+## How the Work Is Done
+
+1. **Read the original.** The PowerPC disassembly is the only authority. Pseudocode and recompiled code only help to read it.
+2. **Find out what it is for,** from its callers, strings, RTTI and virtual tables, before writing anything.
+3. **Write it as C++,** not as a translation of the instructions.
+4. **Test it.** The function and the original run on the same inputs, and results, memory and calls are compared. Code that was only read is not called proven.
+5. **Keep the address.** Every function names its address and size in the original, so anyone can check it.
+
+Names come from the binary where possible (RTTI, strings, debug texts). Where it has none, the name is chosen to fit what the code does.
+
+## Contributing
+
+You need Node.js, an MCP client such as Claude Desktop or Claude Code, and **your own copy** of the game. The extracted image belongs in `orig/434C4803/basefile_extracted`; `orig/` is ignored by git.
+
+1. Install the server:
+
 ```bash
 cd tools/mcp-decomp
 npm install
 ```
 
-3. Configure Claude Desktop by adding to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+2. Add it to your client. For Claude Desktop on macOS the file is `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
 ```json
 {
   "mcpServers": {
-    "tt-decomp-phase5": {
+    "tt-decomp": {
       "command": "node",
       "args": ["/absolute/path/to/tt-decomp/tools/mcp-decomp/server.js"]
     }
@@ -46,68 +78,51 @@ npm install
 }
 ```
 
-4. Restart Claude Desktop
+3. Restart the client and ask, for example: "Decompile `pongPlayer_Update`".
 
-### The AI-Assisted Workflow
+The most useful of its 15 tools:
 
-Once configured, Claude has access to 9 specialized tools:
+|Tool|Purpose|
+|-|-|
+|`get_function_info`|Address, size, class and source file of a function|
+|`get_class_context`|Virtual table, fields and methods of a class|
+|`get_function_recomp`|Recompiled code of a function|
+|`get_function_pseudocode`|Pseudocode of a function|
+|`find_callers`, `find_callees`|Who calls it, and what it calls|
+|`search_symbols`|Search the symbols by name|
+|`get_existing_source`|Code that is already decompiled|
+|`suggest_unimplemented_func`|A function that still needs code|
+|`write_source_file`|Write the finished C++|
 
-| Tool | Purpose |
-|------|---------|
-| `get_function_info` | Get function metadata (address, size, source file, class) |
-| `get_class_context` | Get class vtable, struct fields, and methods |
-| `get_function_recomp` | Get raw static-recomp scaffold code |
-| `get_function_pseudocode` | Get IDA Hex-Rays pseudocode (cleaner view) |
-| `find_callers` | See what calls this function |
-| `find_callees` | See what this function calls |
-| `search_symbols` | Search 52,691 symbols by name |
-| `get_existing_source` | Read current lifted code |
-| `write_source_file` | Write finished C++ to src/ |
+The prompts for [decompiling](tools/mcp-decomp/SYSTEM_PROMPT.md), [naming](tools/mcp-decomp/SYSTEM_PROMPT_NAMING.md) and [code quality](tools/mcp-decomp/SYSTEM_PROMPT_QUALITY.md) are in `tools/mcp-decomp/`.
 
-**Typical workflow:**
-1. Ask Claude: "Lift function `pongPlayer_Update`"
-2. Claude uses the tools to understand the function
-3. Claude writes clean, idiomatic C++ to `src/`
-4. You review, test, and commit
-
-### What Makes a Good Contribution
-
-- **Clean C++**: No raw offsets, no register names, structured control flow
-- **Meaningful names**: `player->recoveryTimer` not `*(ptr + 0x1C)`
-- **Proper types**: Use structs, not `void*` everywhere
-- **Comments**: Explain what the code does, reference original address
-- **ABI preservation**: Match original calling conventions and struct layouts
-
-See `CODING_STYLE.md` for detailed guidelines.
+**A good contribution** has clear names and real types, no raw offsets or register names, no virtual calls by slot number, the address of each function, and a test against the original. The rules are in [CODING_STYLE.md](CODING_STYLE.md).
 
 ## Project Structure
 
 ```
 tt-decomp/
-├── src/              # Decompiled C++ source code
-├── include/          # Header files
-├── config/434C4803/  # Symbol maps, vtables, struct data
-├── tools/mcp-decomp/ # MCP server for AI assistance
-├── CMakeLists.txt    # Build configuration
-└── CODING_STYLE.md   # Contribution guidelines
+├── src/
+│   ├── game/          # Table Tennis itself: players, ball, matches, cameras, drills, network
+│   ├── rage/          # The RAGE engine: memory, animation, audio, network, models
+│   ├── physics/       # Collision, rigid bodies, breakable objects, cloth
+│   ├── graphics/      # Rendering and effects
+│   ├── ui/            # Front end, HUD and movies
+│   ├── anim/          # Animation of the players
+│   ├── platform/      # Host versions of Direct3D, sound and movies
+│   └── xam/           # Host versions of Xbox system functions
+├── include/           # Shared headers
+├── config/434C4803/   # Symbols, virtual tables and class data of the original
+├── docs/              # Linking, library code and research notes
+├── tools/mcp-decomp/  # The MCP server and the prompts
+└── CMakeLists.txt
 ```
 
-## Building
-
-```bash
-mkdir build && cd build
-cmake ..
-ninja
-```
-
-## Resources
-
-- **MCP Server**: `tools/mcp-decomp/` - AI decompilation assistant
-- **Coding Style**: `CODING_STYLE.md` - Code quality standards
-- **Reference Projects**: [re3](https://github.com/GTAmodding/re3), [reVC](https://github.com/GTAmodding/re-VC) - Similar decompilation efforts
+Many files in `docs/` are notes from earlier stages and no longer match the code. The current ones are [LINKING.md](docs/LINKING.md) and [LIBRARY_CODE.md](docs/LIBRARY_CODE.md).
 
 ## Community
 
+- **Similar projects**: [re3](https://github.com/GTAmodding/re3), [reVC](https://github.com/GTAmodding/re-VC)
 - **Discord**: [GC/Wii Decompilation](https://discord.gg/hKx3FJJgrV) (PowerPC architecture discussion)
 - **Tools**: [objdiff](https://github.com/encounter/objdiff), [decomp.me](https://decomp.me)
 

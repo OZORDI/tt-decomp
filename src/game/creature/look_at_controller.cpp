@@ -304,7 +304,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case MESSAGE_UNK845:
         m_isServing =
-            static_cast<const uint8_t*>(GetPlayer(m_playerIndex)->m_creature->m_animBlock)[0x13] != 0;  // see pongBlender_PrepareServe
+            reinterpret_cast<const uint8_t*>(GetPlayer(m_playerIndex)->m_creature->m_animBlock)[0x13] != 0;  // see pongBlender_PrepareServe
         if (!driver->IsActive()) {
             driver->Start(true);
             m_mode = MODE_OPPONENT;
