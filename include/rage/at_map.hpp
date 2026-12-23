@@ -146,6 +146,24 @@ public:
         return bucket;
     }
 
+    /** Deletes the first entry with this key. Returns whether there was one. */
+    template <class Name> bool Remove(const Name& key) {
+        if (m_bucketCount == 0) {
+            return false;
+        }
+        for (Entry** link = &m_buckets[KeyTraits::Hash(key) % m_bucketCount]; *link != nullptr;
+             link = &(*link)->m_next) {
+            if (KeyTraits::AreEqual(key, (*link)->m_key)) {
+                Entry* const entry = *link;
+                *link = entry->m_next;
+                delete entry;
+                --m_count;
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The value of a key; a new entry has the value 0. */
     Value& operator[](Key key) {
         Value* const value = Find(key);
