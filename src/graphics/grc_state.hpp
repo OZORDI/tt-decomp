@@ -79,6 +79,8 @@ extern grcTextureStage g_grcDefaultTextureStages[kGrcTextureStageCount];  // @ 0
 extern grcTextureStage g_grcTextureStages[kGrcTextureStageCount];         // @ 0x825EBB20
 extern grcTextureStage g_grcDeviceTextureStages[kGrcTextureStageCount];   // @ 0x825EBAB8
 extern uint32_t g_grmShaderFx_forceResetFlag;          // @ 0x825EBAB4  four bits per stage, one per member
+/** Sets one member of a stage: 0 is the texture, which is all that the game sets. @ 0x820F76F8 */
+void grcState_SetTexture(int stage, int member, void* value);
 }
 extern int32_t g_grcMaxLighting;    // @ 0x825C8F54
 extern bool    g_bTexturesEnabled;  // @ 0x825C89E5  false = everything is drawn with the texture "none"

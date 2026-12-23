@@ -95,7 +95,7 @@ grmShaderGroup* grmShaderFactoryStandard::LoadGroup(const char* pFileName) {
 grmShaderGroup* grmShaderFactoryStandard::LoadGroup(rage::fiAsciiTokenizer& tokenizer) {
     const bool hasBraces = (fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, "shadinggroup", 1) & 0xFF) != 0;
     if (hasBraces) {
-        tokenizer.SkipToken();
+        tokenizer.SkipToken("{");
     }
     if (fiAsciiTokenizer_CheckToken(&tokenizer, "Count", true)) {
         char count[8];
@@ -104,7 +104,7 @@ grmShaderGroup* grmShaderFactoryStandard::LoadGroup(rage::fiAsciiTokenizer& toke
     grmShaderGroup* const pGroup = CreateGroup();
     pGroup->Load(tokenizer);
     if (hasBraces) {
-        tokenizer.SkipToken();
+        tokenizer.SkipToken("}");
     }
     return pGroup;
 }

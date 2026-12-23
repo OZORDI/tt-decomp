@@ -7,6 +7,7 @@
 
 #include "ph_material_mgr.hpp"
 #include "ph_tokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 
 extern "C" {
 void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88
@@ -19,17 +20,9 @@ void     atHashMap_Rehash(void* map, uint16_t bucketCount);       // @ 0x8241D94
 uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);        // @ 0x8223A710
 /** Returns the new entry, which begins with the address of its copy of the key. */
 void*    atHashMap_InsertPointer(void* map, const char* key, const uint32_t* value);  // @ 0x821E7550
-void*    fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                             int unknown2);                       // @ 0x822E3040
-int      fiStreamBuf_Reset(void* stream, int position);           // @ 0x822E3AC8
-int      fiStreamBuf_Close(void* stream);                         // @ 0x822E3B38
 void*    fiDevice_GetDevice(const char* path, int isReadOnly);    // @ 0x822E12A0
 int      _stricmp(const char* left, const char* right);           // @ 0x82433A40
 }
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;                             // @ 0x825D0080
-void fiAssetManager_BuildPath(fiAssetManager* manager, char* path, int pathSize, const char* name,
-                              const char* extension, int root);   // @ 0x822E2B50
 
 void phNormalizePath(char* out, const char* path, int size);      // @ 0x820F0908
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                 // @ 0x822E5CC8
@@ -69,20 +62,20 @@ bool HasExtension(const char* fileName) {
 }
 
 inline void PutText(void* tokenizer, const char* text) {
-    phGuestVCall<37>(tokenizer, text);
+    phTokenizer(tokenizer).WriteString(text);
 }
 
 /** Writes `text` followed by a number of tabs. */
 inline void PutTextAndTabs(void* tokenizer, const char* text, int tabCount) {
-    phGuestVCall<36>(tokenizer, text, tabCount);
+    phTokenizer(tokenizer).WriteStringPadded(text, tabCount);
 }
 
 inline void PutInt(void* tokenizer, int value) {
-    phGuestVCall<35>(tokenizer, value);
+    phTokenizer(tokenizer).WriteInt(value);
 }
 
 inline void PutFloat(void* tokenizer, float value) {
-    phGuestVCall<34>(tokenizer, value);
+    phTokenizer(tokenizer).WriteFloat(value);
 }
 
 inline void SaveFloat(void* tokenizer, const char* label, float value) {
@@ -292,9 +285,9 @@ void phMaterialMgr_LoadMaterial(void* /*self*/, void* material, void* tokenizer)
 
 /** Slot 15 @ 0x82410AF0 | size: 0x78 — writes the material as a block, without its name */
 void phMaterialMgr_SaveMaterial(void* /*self*/, void* material, void* tokenizer) {
-    phGuestVCall<26>(tokenizer);
+    phTokenizer(tokenizer).WriteBlockOpen();
     phGuestVCall<2>(material, tokenizer);
-    phGuestVCall<27>(tokenizer);
+    phTokenizer(tokenizer).WriteBlockClose();
 }
 
 // =============================================================================
@@ -350,9 +343,9 @@ void phMaterialMgrImpl_Delete(void* self, uint32_t flags) {
 }
 
 /** Fills the default material or a new one from an open file. @ 0x8222AA18 | size: 0xE0 (phMaterialMgrImpl_AA18_wrh) */
-void phMaterialMgrImpl_LoadFile(void* self, void* stream, const char* name) {
-    phTokenizerStorage tokenizer;
-    tokenizer.Init(name, stream);
+void phMaterialMgrImpl_LoadFile(void* self, fiStreamBuf* stream, const char* name) {
+    rage::fiAsciiTokenizer tokenizer;
+    tokenizer.Start(name, stream);
     void* material;
     if (_stricmp(name, "default") == 0) {
         material = &Layout(self)->m_default;
@@ -388,20 +381,20 @@ void phMaterialMgrImpl_LoadAll(void* self, int extraCount) {
     mgr->m_pFolder = phGuestAddress(folderCopy);
 
     int count = extraCount;
-    void* const list = fiStreamBuf_OpenAll(&g_assetManager, "materials", "list", 1, 1);
+    fiStreamBuf* const list = fiStreamBuf_OpenAll(&g_assetManager, "materials", "list", 1, true);
     if (list != nullptr) {
-        phTokenizerStorage tokenizer;
+        rage::fiAsciiTokenizer tokenizer;
         char name[kNameSize];
-        tokenizer.Init("materials", list);
+        tokenizer.Start("materials", list);
         while (phTokenizer_GetToken(&tokenizer, name, sizeof name) != 0) {
             count++;
         }
         phMaterialMgrImpl_Reserve(mgr, count);
 
         fiStreamBuf_Reset(list, 0);
-        tokenizer.Init("materials", list);
+        tokenizer.Start("materials", list);
         while (phTokenizer_GetToken(&tokenizer, name, sizeof name) != 0) {
-            void* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, kExtension, 0, 1);
+            fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, kExtension, 0, true);
             if (stream != nullptr) {
                 phMaterialMgrImpl_LoadFile(self, stream, name);
                 fiStreamBuf_Close(stream);
@@ -434,7 +427,7 @@ void phMaterialMgrImpl_LoadAll(void* self, int extraCount) {
     // Files of other kinds are tried here too, although they were not counted.
     search = phGuestVCall<15, int32_t>(device, static_cast<const char*>(folder), &entry);
     do {
-        void* const stream = fiStreamBuf_OpenAll(&g_assetManager, entry.m_name, kExtension, 1, 1);
+        fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, entry.m_name, kExtension, 1, true);
         if (stream != nullptr) {
             char name[0x100];
             const int length = static_cast<int>(strlen(entry.m_name)) - 4;  // without ".mtl"

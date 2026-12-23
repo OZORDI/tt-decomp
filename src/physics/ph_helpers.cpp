@@ -30,7 +30,7 @@ bool MatchToken(void* tokenizer, const char* name, bool consume, Compare equal) 
     char token[kTokenSize];
     token[0] = '\0';
 
-    int32_t& currentChar = FieldAt<int32_t>(tokenizer, 0x10);
+    int32_t& currentChar = phTokenizer(tokenizer).m_currentChar;
     const int32_t savedChar = currentChar;
     const int length = phTokenizer_GetToken(tokenizer, token, kTokenSize);
     const bool matched = length != 0 && equal(name, token);

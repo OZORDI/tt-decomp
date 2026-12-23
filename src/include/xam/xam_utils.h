@@ -15,8 +15,6 @@
 extern "C" {
 #endif
 
-bool rlGamerProfileReader_IsPending(const void* object);     /* @ 0x82425FF8 (was xam_5FF8_w) */
-
 /* ── XAM library ─────────────────────────────────────────────────────────── */
 
 /** XEnumerate. @ 0x82567948 */

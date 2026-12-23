@@ -37,7 +37,7 @@ struct fxEffectTable {
     fxEffect* Find(const char* pName) const;
 
     atArray<void*>               m_unk00;     // +0x00  always empty
-    rage::cmNameTable<fxEffect*> m_effects;   // +0x08  its Insert is 0x82427C40
+    rage::cmNameTable<fxEffect*> m_effects;   // +0x08  its Insert is 0x82427C40, its comparison of keys 0x82427E28
 };
 
 /**
@@ -54,7 +54,7 @@ struct fxSpecialFx : sgNodeLayout {
     uint32_t               m_unk18;                      // +0x18
     int32_t                m_lightGroup;                 // +0x1C
     fxEffectTable          m_table;                      // +0x20
-    atArray<rmPtxEmitter*> m_levelEmitters[kMaxLevels];  // +0x34  of each level
+    atArray<rmPtxEmitter*> m_levelEmitters[kMaxLevels];  // +0x34  of each level; destructor of the array: 0x82427DB0
     int32_t                m_levelCount;                 // +0xE4
     int32_t                m_level;                      // +0xE8  that is being played
     bool                   m_isLocked;                   // +0xEC  no more effects can be loaded; nothing sets it

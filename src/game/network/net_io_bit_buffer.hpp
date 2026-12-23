@@ -9,8 +9,6 @@
  * The buffer is a view over a ref-counted, copy-on-write heap block. Bits are
  * packed most-significant first. Buffers that carry network messages start
  * with a 48-bit header, see the "message header" section below.
- *
- * Older code in this directory passes the buffer around as `void* client`.
  */
 #pragma once
 
@@ -27,24 +25,30 @@ struct netBitBufferBlock {
 };
 
 struct netBitBuffer {
-    // 32-bit guest addresses, so that the layout matches the raw offsets used
-    // by the code that embeds this buffer in larger objects.
-    uint32_t m_pBlock;       // +0x00  netBitBufferBlock*, null for external memory
-    uint32_t m_pReadData;    // +0x04  uint8_t*
-    uint32_t m_pWriteData;   // +0x08  uint8_t*
+    netBitBufferBlock* m_pBlock;   // +0x00  null for memory of somebody else
+    const uint8_t* m_pReadData;    // +0x04
+    uint8_t* m_pWriteData;         // +0x08
     int32_t  m_capacityBits; // +0x0C  bits available in m_pBlock
     int32_t  m_numBits;      // +0x10  bits written so far
     int32_t  m_maxBits;      // +0x14  hard limit on m_numBits
     int32_t  m_baseBit;      // +0x18  bit offset of the view inside the data
     int32_t  m_readBit;      // +0x1C  read cursor
     int32_t  m_writeBit;     // +0x20  write cursor
-    uint32_t m_pAllocator;   // +0x24  datBitBuffer::Allocator*
+    datBitBuffer::Allocator* m_pAllocator;   // +0x24
 
     // ── lifetime ──
     netBitBuffer* InitForMessage();                      // @ 0x82238678
     netBitBuffer* InitCopy(const netBitBuffer* other);   // @ 0x82260128
     netBitBuffer* Assign(const netBitBuffer* other);     // @ 0x82260188
     void Clear();                                        // @ 0x82260268
+    /** Makes an empty buffer work in memory of its owner. Inlined in the original. */
+    void SetStorage(uint8_t* storage, int maxBits) {
+        m_pWriteData = storage;
+        m_pReadData = storage;
+        m_baseBit = 0;
+        m_maxBits = maxBits;
+        m_capacityBits = maxBits;
+    }
 
     // ── size ──
     bool Truncate(int numBits);                          // @ 0x822602E8
@@ -103,8 +107,6 @@ struct netBitBuffer {
         return ReadU32(reinterpret_cast<uint32_t*>(output), 32);
     }
 };
-
-static_assert(sizeof(netBitBuffer) == 0x28, "netBitBuffer is overlaid on guest memory");
 
 // Allocator given to message buffers. @ 0x825F33CC
 extern datBitBuffer::Allocator* g_pNetMessageBufferAllocator;

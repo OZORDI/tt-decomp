@@ -11,6 +11,8 @@
 
 #include "../match/pong_message_ids.hpp"
 #include "../pong_controls.hpp"
+#include "game/ball/pong_ball.hpp"
+#include "game/random_order.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
 #include "pong_audio_manager.hpp"
@@ -22,8 +24,6 @@ extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern "C" int io_Input_poll_9D68(void* pMatch);         // @ 0x821C9D68
-extern "C" float pongIntensityMgr_A448(const void* pIntensityMgr);    // @ 0x8219A448  progress of the match, 0 to 1
-extern "C" int32_t pongIntensityMgr_A3B0(const void* pIntensityMgr);  // @ 0x8219A3B0  0 to 4
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
 extern uint8_t g_ballHitData[];                          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint8_t lbl_825D2CB8[];                           // @ 0x825D2CB8  type descriptor of rage::phInst
@@ -39,8 +39,6 @@ extern void* g_pShell;                                   // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
-float game_0BF0(uint32_t* pGenerator, float minimum, float maximum);                 // @ 0x820C0BF0  random number
-void pg_B6D0_g(void* pBallAudio, const rage::audVector* pVelocity, int32_t player);  // @ 0x8228B6D0  sound of a hit
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 namespace {
@@ -283,7 +281,8 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
             }
             BallView* const pBall = GetBall();
             if (pBall->m_pAudio) {
-                pg_B6D0_g(pBall->m_pAudio, &pBall->m_unk40, player);
+                reinterpret_cast<pongBallAudio*>(pBall->m_pAudio)->PlayPaddle(
+                    reinterpret_cast<const vec3*>(&pBall->m_unk40), player);
             }
             m_unk2C = 0.0f;
             m_quietTime = 0.0f;
@@ -318,7 +317,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
 
 /** The music for the state of the match in an unlockable level. */
 static pongMusicType GetUnlockableMusic() {
-    const float progress = pongIntensityMgr_A448(g_pIntensityMgr);
+    const float progress = GetIntensityMgr()->GetMatchProgress();
     const pongAudioMatchView* const pMatch = GetAudioMatch();
     if (!pMatch->m_isTimed && pMatch->m_gamesSetting == 0) {
         return kPongMusicUnlockableMedium;
@@ -395,15 +394,11 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             manager.m_isLoading = false;
             break;
         case msgGame::kEnterGameState: {
-            struct LevelListView {
-                uint8_t m_unk00[0x1C];
-                int32_t m_trainingLevel;  // +0x1C
-            };
             if (!GetAmbience().m_isStarted) {
                 GetAmbience().Start();
             }
             GetSpeech().PlaceFans();
-            if (GetAudioMatch()->m_level == static_cast<const LevelListView*>(g_pLevelDataManager)->m_trainingLevel) {
+            if (GetAudioMatch()->m_level == g_pLevelDataManager->m_trainingLevel) {
                 if (!g_pPlayerMgr) {
                     rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
                 }
@@ -686,12 +681,12 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
 
         case msgAudio::kBoredomCallout: {
             const pongAudioTuning& tuning = *g_pAudioTuning;
-            if (!(game_0BF0(g_prngState, 0.0f, 1.0f) <= tuning.m_boredomProbability)) {
+            if (!(NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_boredomProbability)) {
                 break;
             }
             const MatchScore* const pScore = GetAudioScore();
             if (pScore->m_points[0] + pScore->m_points[1] > 0 &&
-                game_0BF0(g_prngState, 0.0f, 1.0f) <= tuning.m_announcerBoredomProbability) {
+                NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_announcerBoredomProbability) {
                 GetAnnouncer().SayBoredom(-1);
             } else {
                 GetSpeech().CalloutBoredom(-1, -1);
@@ -882,7 +877,7 @@ void audMsgSink::OnIntensityMessage(const pongMessage& message) {
             break;
         case msgIntensity::kExtremeAngleRet: {
             constexpr int32_t kReactions[] = {kApplauseSmall, kCheerSmall, kApplauseMedium, kCheerMedium, kCheerLarge};
-            const int32_t level = pongIntensityMgr_A3B0(g_pIntensityMgr);
+            const int32_t level = GetIntensityMgr()->GetGameLevel();
             if (level >= 0 && level <= 4) {
                 ambience.React(kReactions[level], 2, kDefaultDelay);
             }

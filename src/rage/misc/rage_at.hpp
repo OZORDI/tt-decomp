@@ -1421,7 +1421,6 @@ struct atSingleton {
     virtual void vfn_74();  // [74] @ 0x824601a0
     virtual void vfn_79();  // [79] @ 0x8245fe98
 
-    void ConditionalVirtualDispatch();
     int HandleStateTransition(int transitionType);
     int InitializeFlags();
     void ReadBits48();

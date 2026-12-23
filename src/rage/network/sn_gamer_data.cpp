@@ -13,10 +13,6 @@ constexpr int kDataSizeBits = 10;
 constexpr int kSlotCountBits = 16;
 constexpr int kSessionTypeBits = 4;
 
-template <class T> T* FromGuest(uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
-}
-
 bool ReadBool(netBitBuffer& buffer, bool& value) {
     uint32_t bit;
     const bool isRead = buffer.ReadU32(&bit, 1);
@@ -45,14 +41,9 @@ bool ReadSlotType(netBitBuffer& buffer, int32_t& slotType) {
 
 /** snGamerData::snGamerData @ 0x823B3FD8 | size: 0x70 */
 snGamerData::snGamerData() : netBitBuffer{} {
-    m_pAllocator = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&g_netDefaultBufferAllocator));
+    m_pAllocator = &g_netDefaultBufferAllocator;
     Clear();
-    const auto storage = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(m_storage));
-    m_pWriteData = storage;
-    m_pReadData = storage;
-    m_baseBit = 0;
-    m_maxBits = kMaxBits;
-    m_capacityBits = kMaxBits;
+    SetStorage(m_storage, kMaxBits);
 }
 
 /** snGamerData::snGamerData @ 0x823EC008 | size: 0x60. The copy of the buffer has its bits on the heap. */
@@ -71,7 +62,7 @@ snGamerData& snGamerData::operator=(const snGamerData& other) {
 void snGamerData::Set(const netBitBuffer* data) {
     SetNumBits(0);
     if (data != nullptr) {
-        WriteBitRange(FromGuest<const void>(data->m_pReadData), data->m_baseBit, data->m_numBits);
+        WriteBitRange(data->m_pReadData, data->m_baseBit, data->m_numBits);
     }
 }
 
@@ -131,7 +122,7 @@ bool ReadGamerId(netBitBuffer& buffer, netGamerId& id) {
 bool AppendGamerData(netBitBuffer& buffer, const snGamerData& data) {
     const int numBits = data.m_numBits;
     return buffer.AppendUnsigned(static_cast<uint32_t>(numBits), kDataSizeBits) &&
-           buffer.AppendBits(FromGuest<const void>(data.m_pReadData), data.m_baseBit, numBits) == numBits;
+           buffer.AppendBits(data.m_pReadData, data.m_baseBit, numBits) == numBits;
 }
 
 /** ReadGamerData @ 0x823E9348 | size: 0x88 */

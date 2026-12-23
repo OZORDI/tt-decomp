@@ -16,6 +16,12 @@ struct netGamerId {
 
     netGamerId() { m_name[0] = '\0'; }
 
+    /** A guest of a gamer who has signed in; the Xbox libraries mark such ids. Inlined in the original. */
+    bool IsGuest() const {
+        const uint32_t kind = static_cast<uint32_t>(m_id >> 48);
+        return (kind & 0xF) == 9 && (kind & 0xC0) != 0;
+    }
+
     /** Only the names count. Inlined in the original. */
     bool operator==(const netGamerId& other) const { return std::strcmp(m_name, other.m_name) == 0; }
     bool operator<(const netGamerId& other) const { return std::strcmp(m_name, other.m_name) < 0; }

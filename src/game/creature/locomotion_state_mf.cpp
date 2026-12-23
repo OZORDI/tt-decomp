@@ -182,7 +182,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
     }
 
     m_weights = new std::vector<float>;
-    m_weights->resize((size_t)clipCount, 0.0f);
+    m_weights->resize((size_t)clipCount, 0.0f);     // @ 0x820E7298, with 0x820E7740, 0x820E7838 and 0x822331A8
     m_playback = new rage::mfRegisteredPlayback(m_curve, &m_clips->m_clips);
     m_playback->m_isLooping = m_looping;
 
