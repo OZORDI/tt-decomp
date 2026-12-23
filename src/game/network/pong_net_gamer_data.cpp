@@ -5,6 +5,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 
 #include <cstring>
+#include <initializer_list>
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net.hpp"
