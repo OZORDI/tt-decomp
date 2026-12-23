@@ -28,12 +28,12 @@ void fragDrawable_CopyData48(atSingleton* dest, void* nameSource, void* sourceDa
 }
 
 /**
- * fragDrawable_LoadDamageShape @ 0x82124EF0 | size: 0x80
+ * fragDrawable_LoadSkeletonType @ 0x82124EF0 | size: 0x80
  *
  * Reads a name from the tokenizer at +0x04 of the descriptor (virtual slot 1)
  * and, unless it is "none", stores a copy at +0x120.
  */
-void fragDrawable_LoadDamageShape(uint8_t* drawable, void* shapeDesc) {
+void fragDrawable_LoadSkeletonType(uint8_t* drawable, void* shapeDesc) {
     char name[128];
     void* tokenizer = GuestPointer(Field<uint32_t>(shapeDesc, 4));
     using ReadTokenFn = void (*)(void* self, char* text, int32_t capacity);

@@ -6,10 +6,7 @@ extern "C" {
 extern "C" void  rage_free(void* memory);      // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new
-
-// sgIterator, in match/scene_iterator.cpp
-void sgIter_SkipNonSgNodes(void* iterator);   // @ 0x823DA070 (was pongGameContext_A070), skips nodes that are not an sgNode
-void sgIter_Next(void* iterator);             // @ 0x823D9FD0 (was pongGameContext_9FD0_w), moves to the next node
+extern "C" void  nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, prints a debug message
 }
 
 void atArray_Clear(void* tree);  // @ 0x821A8070, rage::xmlTree's destructor
@@ -80,11 +77,10 @@ bool sgSceneGraph_Load(void* self) {
 
 /** @ 0x823D9E90 | size: 0x7C */
 void sgTraverse_Run(void* visitor, sgIterator* iterator) {
-    iterator->m_pCurrent = iterator->m_pRoot;
-    sgIter_SkipNonSgNodes(iterator);
+    iterator->Restart();
     while (iterator->m_pCurrent != 0) {
         phGuestVCall<1, void, void*>(visitor, phGuestPtr(iterator->m_pCurrent));
-        sgIter_Next(iterator);
+        iterator->Next();
     }
 }
 
@@ -111,3 +107,43 @@ void sgTraverseDrawDebug_Apply(void*, void* node) { phGuestVCall<30>(node); }
 
 /** @ 0x823D9FB8 | size: 0x14 */
 void sgTraverseTerminate_Apply(void*, void* node) { phGuestVCall<24>(node); }
+
+/** sgIterator::FindAfter @ 0x823DA0F8 | size: 0x40 (was pongGameContext_A0F8_h) */
+uint32_t sgIterator::FindAfter(uint32_t node) const {
+    for (uint32_t parent = phGuestPtr<sgNodeLayout>(node)->m_pParent; parent != 0 && parent != m_pRoot;
+         parent = phGuestPtr<sgNodeLayout>(parent)->m_pParent) {
+        const uint32_t sibling = phGuestPtr<sgNodeLayout>(parent)->m_pNextSibling;
+        if (sibling != 0) {
+            return sibling;
+        }
+    }
+    return 0;
+}
+
+/** sgIterator::Next @ 0x823D9FD0 | size: 0x9C (was pongGameContext_9FD0_w) */
+void sgIterator::Next() {
+    uint32_t next = 0;
+    if (m_pCurrent != 0) {
+        const sgNodeLayout* const node = phGuestPtr<sgNodeLayout>(m_pCurrent);
+        if (node->m_pFirstChild != 0) {
+            next = node->m_pFirstChild;
+        } else if (m_pCurrent != m_pRoot) {
+            // The first step of FindAfter is expanded inline in the original.
+            next = node->m_pNextSibling != 0 ? node->m_pNextSibling : FindAfter(m_pCurrent);
+        }
+    }
+    m_pCurrent = next;
+    SkipOtherNodes();
+}
+
+/** sgIterator::SkipOtherNodes @ 0x823DA070 | size: 0x88 (was pongGameContext_A070) */
+void sgIterator::SkipOtherNodes() {
+    if (m_pCurrent == 0) {
+        return;
+    }
+    void* const node = phGuestPtr(m_pCurrent);
+    if (!phGuestVCall<20, bool>(node, g_sgNode_typeId)) {
+        nop_8240E6D0("sgIter - Skipping non-sgNode '%s'", phGuestVCall<19, const char*>(node));
+        Next();
+    }
+}

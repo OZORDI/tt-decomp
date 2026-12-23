@@ -29,6 +29,15 @@ public:
     void Shuffle();                                                     // @ 0x821B2B28
     int32_t Next();                                                     // @ 0x821B2C08
 
+    /** Starts again with the numbers below count, or with all for -1. Expanded inline in the original. */
+    void SetCount(int32_t count) {
+        m_count = count == -1 ? m_capacity : count;
+        for (int32_t i = 0; i < m_capacity; ++i) {
+            m_pItems[i] = i;
+        }
+        Shuffle();
+    }
+
     int32_t* m_pItems = nullptr;        // +0x00
     int32_t  m_count = 0;               // +0x04
     int32_t  m_capacity = 0;            // +0x08

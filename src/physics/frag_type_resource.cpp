@@ -5,24 +5,18 @@
  */
 #include "frag_type_child.hpp"
 
+#include "frag_cache_internal.hpp"
 #include "ph_archetype.hpp"
 #include "ph_resource.hpp"
 
-extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-int   phBound_Release(void* bound, int destroyAtZero);                  // @ 0x8228CEE0
 void  phBoundComposite_CalculateCentreOfGravity(void* self);            // @ 0x8228F098
 void  phBoundComposite_CalculateCentroid(void* self);                   // @ 0x8228F250
 void  util_E888(phBoundCompositeLayout* composite);                     // @ 0x8228E888  the box and what follows from it
 float util_ECB0(const phBoundCompositeLayout* composite, const phMat44* matrices, const phVec4* centre);  // @ 0x8228ECB0
 void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float density, const float* masses,
                                   const phVec4* inertias);              // @ 0x8228EF10
-
-/** Constructs an archetype in a resource, depending on its type. The map is not used. @ 0x822CA700 */
-void phArchetype_ResourceConstruct(const grcResourceMap* map, rage::phArchetype* archetype);
-/** Places a pointer to an AnimSkeleton and the skeleton, or makes it null. @ 0x8211CB18 */
-void AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer);
 
 namespace rage {
 
@@ -32,7 +26,6 @@ void* fragDrawable_ResourceConstruct(void* drawable, const grcResourceMap* map);
 namespace {
 
 constexpr uint32_t kVtableFragType = 0x82032CA4;
-constexpr uint8_t  kKeepsCentreOfFirstChild = 1 << 1;  // in fragTypeLayout::m_flags
 
 /**
  * Stands in for m_pChildMatrices. The rows have three numbers here, although the code that uses the pointer
@@ -70,20 +63,8 @@ void phArchetypePointer_ResourceConstruct(uint32_t* pointer) {
     phArchetype_ResourceConstruct(grcResourceMap::GetCurrent(), phGuestPtr<phArchetype>(*pointer));
 }
 
-fragTypeChildLayout* GetChild(const fragTypeLayout* type, int index) {
-    return phGuestPtr<fragTypeChildLayout>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
-}
-
-/** The composite bound counts the reference and gives up the one that it had. */
-void SetPart(phBoundCompositeLayout* composite, int index, uint32_t bound) {
-    if (bound != 0 && g_phBoundRefCounting != 0) {
-        phGuestPtr<phBoundLayout>(bound)->m_refCount++;
-    }
-    const uint32_t oldBound = phGuestPtr<const uint32_t>(composite->m_pChildren)[index];
-    if (oldBound != 0) {
-        phBound_Release(phGuestPtr<void>(oldBound), 1);
-    }
-    phGuestPtr<uint32_t>(composite->m_pChildren)[index] = bound;
+fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {
+    return const_cast<fragTypeChildLayout*>(GetChild(type, index));
 }
 
 /**
@@ -121,16 +102,16 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
             PlacePointer(phGuestPtr<uint32_t>(type->m_pGroups) + i);
         }
     }
-    phResource_Fixup(&type->m_unk0AC, map);
+    phResource_Fixup(&type->m_pGroupNames, map);
     for (int i = 0; i < type->m_groupCount; ++i) {
-        phResource_Fixup(phGuestPtr<uint32_t>(type->m_unk0AC) + i, map);
+        phResource_Fixup(phGuestPtr<uint32_t>(type->m_pGroupNames) + i, map);
     }
     phResource_Fixup(&type->m_pName, map);
 
     phResource_Fixup(&type->m_pChildren, map);
     for (int i = 0; i < type->m_childCount; ++i) {
         phResource_Fixup(phGuestPtr<uint32_t>(type->m_pChildren) + i, map);
-        fragTypeChildLayout* const child = GetChild(type, i);
+        fragTypeChildLayout* const child = ChildAt(type, i);
         if (isShared) {
             child->m_pDrawable = 0;
             child->m_pContinuousEvents = 0;
@@ -163,7 +144,7 @@ float CollectParts(fragTypeLayout* type) {
                     "when breaking!",
                     phGuestPtr<const char>(type->m_pName));
             }
-            SetPart(composite, i, bound);
+            SetChildBound(composite, i, bound);
         }
         mass += child->m_pristineMass;
     }
@@ -173,7 +154,7 @@ float CollectParts(fragTypeLayout* type) {
 /** The centre of gravity of the bound: that of the first part, or the one of all parts. */
 void SetCentreOfGravity(fragTypeLayout* type) {
     phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
-    if ((type->m_flags & kKeepsCentreOfFirstChild) == 0) {
+    if ((type->m_flags & fragTypeLayout::kHasTurningChildren) == 0) {
         phBoundComposite_CalculateCentreOfGravity(composite);
         return;
     }

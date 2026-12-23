@@ -12,7 +12,7 @@
 extern void* g_pMatchData;                   // @ 0x825EAB2C  MatchScore
 extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 extern void* lbl_8260639C;                   // @ 0x8260639C  network coordinator
-extern int32_t g_selectedCharacterIndex;     // @ 0x825C76B8  here the player who won the point, despite the name
+extern int32_t g_lastPointWinner;     // @ 0x825C76B8  the player who won the last point
 extern uint32_t g_prngState[2];              // @ 0x825CA2C8  value, carry
 
 int  WrapInclusive(int value, int low, int high);    // @ 0x820DC4E8
@@ -30,7 +30,7 @@ void postPointCutsceneState::DecideEmote() {
 
     int32_t player = -1;
     if (isChosen) {
-        const int32_t winner = g_selectedCharacterIndex;
+        const int32_t winner = g_lastPointWinner;
         if (!isOver && !(NextRandomFraction(g_prngState) < kWinnerOrLoserLimit)) {
             player = 1 - winner;
         } else if (!pScore->IsMatchOver()) {

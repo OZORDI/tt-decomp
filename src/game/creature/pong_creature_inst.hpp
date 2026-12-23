@@ -91,23 +91,6 @@ struct pongCreatureInst {
     void Detach();                                     // @ 0x8211D470
 };
 
-/**
- * Cursor used by slot 26, over records that each name two instances. They are
- * held either as pointers or as an array of 0xB0-byte records. The names here
- * describe what the code does; the original ones are not known.
- */
-struct ContactIterator {
-    uint32_t m_entries;    // +0x00  guest address of a pointer array, or 0
-    uint32_t m_records;    // +0x04  guest address of the records, used when m_entries is 0
-    uint32_t m_instance;   // +0x08  guest address of the instance being looked at
-    int32_t  m_index;      // +0x0C
-    int32_t  m_count;      // +0x10
-
-    bool IsAtEnd() const;                              // @ 0x8211CF90
-    uint32_t GetOtherInstance() const;                 // @ 0x8211CFB0
-    float GetWeight() const;                           // @ 0x8211D010
-};
-
 /** Doubly linked list whose links are inside the nodes. */
 struct FragNode {
     uint8_t   m_pad000[0x1C0];  // +0x000
@@ -133,10 +116,10 @@ void pongCreatureInst_CC68_p42(void* object);
 void pongCreatureInst_CC78_p33(void* object);
 
 /** Removes the first match from a pointer array and closes the gap. @ 0x822C9420 */
-void pongCreatureInst_9420_h(void** array, const void* element, int32_t* count);
+void pongCreatureInst_9420_h(uint32_t* array, const void* element, int32_t* count);
 
 /** True while a network session object exists. @ 0x8211C9C8 */
-bool pongCreatureInst_C9C8_w();
+bool fragTuning_IsSet();
 
 /** Reads one bone matrix, calculating it if the skeleton keeps none. @ 0x821183B0 */
 void pongCreatureInst_83B0(const AnimSkeleton* skeleton, int boneIndex, float* matrix);

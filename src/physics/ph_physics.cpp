@@ -11,6 +11,7 @@
 
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
+#include "ph_heap.hpp"
 #include "ph_physics_internal.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 
@@ -119,6 +120,18 @@ void* sgNode_PlaceConstructor(void* node, void* resource) {
     ph_AdvanceSegmentedPtr(resource, SubObject(node, 0x8));
     ph_AdvanceSegmentedPtr(resource, SubObject(node, 0xC));
     FieldAt<uint32_t>(node, 0x0) = 0x8203338C;
+    return node;
+}
+
+/** sgNode_Create @ 0x8212B2B0 | size: 0x7C. The function that makes a node for its name in an XML file. */
+void* sgNode_Create() {
+    uint32_t* node = phGuestPtr<uint32_t>(phHeap_Allocate(0x10));
+    if (node != nullptr) {
+        node[0] = 0x8203338C;
+        node[1] = 0;
+        node[2] = 0;
+        node[3] = 0;
+    }
     return node;
 }
 

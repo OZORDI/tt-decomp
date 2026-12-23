@@ -272,6 +272,19 @@ void Matrix_GetEulersXYZ(const float* matrix, float* eulers) {
 }
 
 /**
+ * Matrix_GetEulersZYX @ 0x8211CE98 (was phBoundCapsule_CE98_g) | size: 0xF8
+ */
+void Matrix_GetEulersZYX(const float* matrix, float* eulers) {
+    alignas(16) float basis[16];
+    memcpy(basis, matrix, sizeof(basis));
+    Matrix_Orthonormalize(basis);
+
+    eulers[2] = SafeAtan2(-basis[4], basis[0]);
+    eulers[1] = asinf(basis[8]);
+    eulers[0] = SafeAtan2(-basis[9], basis[10]);
+}
+
+/**
  * Matrix_GetEulersXZY @ 0x82234360 | size: 0xF0
  */
 void Matrix_GetEulersXZY(const float* matrix, float* eulers) {

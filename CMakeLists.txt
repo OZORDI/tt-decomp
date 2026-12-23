@@ -124,6 +124,7 @@ set(SOURCES
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/dat_parser.cpp
+    src/rage/data/bit_set.cpp
     src/rage/data/at_pool.cpp
     src/rage/data/at_types.cpp
     src/rage/data/resource_map.cpp
@@ -258,6 +259,7 @@ set(SOURCES
     src/game/data/gd_game_data.cpp
     src/game/data/gd_unlock_conditions.cpp
     src/game/data/gd_char_data.cpp
+    src/game/data/gd_char_emotion.cpp
     src/game/data/gd_level_data.cpp
     src/game/data/gd_unlock_data.cpp
     src/game/data/gd_unlock_mgr.cpp
@@ -378,7 +380,7 @@ set(SOURCES
     src/game/drill/drill_movement.cpp
     src/game/drill/drill_shots.cpp
     src/game/drill/drill_spin.cpp
-    src/game/drill/table_targets.cpp
+    src/game/drill/practice_target.cpp
     src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
@@ -522,8 +524,8 @@ set(SOURCES
     src/game/match/match_score.cpp
     src/game/match/pong_context.cpp
     src/game/match/pong_dialog.cpp
-    src/game/match/pong_game.cpp
-    src/game/match/pong_game_messages.cpp
+    src/game/match/pong_game_context.cpp
+    src/game/match/pong_game_state.cpp
     src/game/match/pong_legals.cpp
     src/game/match/pong_overlays.cpp
     src/game/match/pong_ladder.cpp
@@ -535,7 +537,6 @@ set(SOURCES
     src/game/match/post_game_states.cpp
     src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
-    src/game/match/scene_iterator.cpp
     src/game/match/spectator_states.cpp
     src/game/match/swing_practice.cpp
     src/rage/rtti_class_strings.cpp
@@ -604,8 +605,17 @@ set(SOURCES
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/frag_cache.cpp
+    src/physics/frag_cache_body.cpp
+    src/physics/frag_cache_setup.cpp
+    src/physics/frag_events.cpp
+    src/physics/frag_heap.cpp
+    src/physics/frag_inst.cpp
     src/physics/frag_inst_activate.cpp
+    src/physics/frag_inst_break.cpp
+    src/physics/frag_inst_damage.cpp
+    src/physics/frag_type.cpp
     src/physics/frag_type_child.cpp
+    src/physics/frag_type_load.cpp
     src/physics/frag_type_resource.cpp
     src/rage/event/evt_player.cpp
     src/rage/spatialdata/spd_shaft.cpp

@@ -18,6 +18,7 @@
 #include "graphics/fx_body_springs.hpp"
 #include "graphics/fx_strings.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "game/data/gd_char_emotion.hpp"
 
 #include <initializer_list>
 
@@ -34,7 +35,6 @@ extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern uint32_t g_messageSinks[];          // @ 0x825F3868
 extern const char* g_optionNoPlayerDraw[]; // @ 0x825C9F28
 extern const char* g_optionNoPonytail[];       // @ 0x825CAF68
-extern void*    g_charViewData_ptr;        // @ 0x8271A2F0
 extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
 
 extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
@@ -517,6 +517,6 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
                                 reinterpret_cast<const rage::cmVec4*>(
                                     static_cast<const uint8_t*>(creature->m_pPhysicsBody) + 0x40),
                                 reinterpret_cast<const AnimFrame*>(&creature->m_pPlayerState->m_unk020),
-                                static_cast<const float*>(g_charViewData_ptr)[slot * 4 + 3]);
+                                g_pCharEmotionManager->m_players[slot].m_sweat);
     }
 }

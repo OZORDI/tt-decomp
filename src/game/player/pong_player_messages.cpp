@@ -16,6 +16,7 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/data/gd_char_emotion.hpp"
 
 #include <cmath>
 
@@ -25,7 +26,6 @@ extern int32_t g_currentInputSlot;            // @ 0x82606578  slot of the playe
 extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
 extern uint8_t g_unk825C5F20;                 // @ 0x825C5F20
 extern void*   g_pCameraMgr;                  // @ 0x8260641C
-extern void*   g_charViewData_ptr;            // @ 0x8271A2F0
 extern float   g_gameTime;                    // @ 0x825CAECC  seconds
 extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
 const char* g_optionServeMeter[4] = {"servemeter"};  // @ 0x825CAF54
@@ -405,8 +405,8 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x849: pongCreature_ReplayStarting_5780(creature, 0); break;
     case 0x84A: HandleReplayStart(player); break;
     case 0x84B: {
-        float* const values = &FieldAt<float>(g_charViewData_ptr, 0x0C + 16 * slot);
-        values[0] = values[1];
+        gdCharEmotionManager::Player& emotion = g_pCharEmotionManager->m_players[slot];
+        emotion.m_sweat = emotion.m_sweatBeforeReplay;
         break;
     }
 

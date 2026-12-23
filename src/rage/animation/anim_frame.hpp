@@ -538,11 +538,17 @@ void AnimSkeleton_Delete(AnimSkeleton* skeleton);
 /** Works out all bone matrices from the local pose. @ 0x8214C8F8 */
 void AnimSkeleton_CalcBoneMatrices(void* skeleton);
 
+/** The reverse of AnimSkeleton_CalcBoneMatrices. @ 0x8214CAA0 */
+void AnimSkeleton_CalcLocalMatrices(void* skeleton);
+
 /** Same for a bone and everything below it; the matrix of its parent has to be right. @ 0x8214C9C8 */
 void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone);
 
 /** The reverse for one bone and those below it: local matrices from the bone matrices. @ 0x8214CC28 */
 void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone);
+
+/** Local matrix of a bone that gives this matrix with its extra rotations. @ 0x8214D170 */
+void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix);
 
 /** Puts every local matrix back to the rest pose. @ 0x8214C880 */
 void AnimSkeleton_ResetLocalMatrices(void* skeleton);

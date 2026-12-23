@@ -16,6 +16,7 @@
 
 namespace rage {
 
+struct ResourceMap;
 struct phArchetypeMgr;
 
 enum phArchetypeType : int32_t {
@@ -104,6 +105,9 @@ struct phArchetypeDamp : phArchetypePhys {
     void  CopyFrom(const phArchetype* source);              // [5] @ 0x822CA680
 };
 static_assert(sizeof(phArchetypeDamp) == 0xC0, "phArchetypeDamp");
+
+/** Constructor for an archetype of any type in a resource. The map is not used. @ 0x822CA700 */
+void phArchetype_ResourceConstruct(const ResourceMap* map, phArchetype* archetype);
 
 /** rage::phArchetypeMgr, vtable @ 0x82059F18 — archetypes by name. */
 struct phArchetypeMgr {

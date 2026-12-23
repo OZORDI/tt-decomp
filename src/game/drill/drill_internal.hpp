@@ -9,7 +9,7 @@
 
 #include "game/data/gd_save_values.hpp"
 #include "game/drill/pong_drill.hpp"
-#include "game/drill/table_targets.hpp"
+#include "game/drill/practice_target.hpp"
 #include "ui/hud_training.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"

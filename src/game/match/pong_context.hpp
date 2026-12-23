@@ -115,7 +115,11 @@ public:
     void ShowContext(int index);            // @ 0x8222AD40
     void HideContext(int index);            // @ 0x8222ADB0
 
-    void Push(pongContextBase* context);    // expanded inline by the states
+    void Push(pongContextBase* context) {
+        ++m_top;
+        m_ppContexts[m_top] = context;
+        ShowContext(m_top);
+    }
     void Pop();                             // @ 0x8222AAF8
 
     // What the states do instead of Push and Pop.

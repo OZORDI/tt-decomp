@@ -174,12 +174,6 @@ void ctxManager::HideContext(int index) {
     m_ppContexts[index]->m_pLeaveTransition = transition;
 }
 
-void ctxManager::Push(pongContextBase* context) {
-    ++m_top;
-    m_ppContexts[m_top] = context;
-    ShowContext(m_top);
-}
-
 /** ctxManager::Pop @ 0x8222AAF8 | size: 0x50. Callers pass two more arguments, both 0 and unread. */
 void ctxManager::Pop() {
     HideContext(m_top);
