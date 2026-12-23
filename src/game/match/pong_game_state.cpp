@@ -22,6 +22,7 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_post_effects.hpp"
+#include "graphics/pong_light_glow.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "scene/sg_scene_graph.hpp"
@@ -35,7 +36,6 @@ extern void* lbl_8260639C;                  // @ 0x8260639C  the logic of the ma
 extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pLightShaftMgr;              // @ 0x82606684
-extern void* lbl_82606688;                  // @ 0x82606688  fxAmbientMgr
 extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
 extern uint8_t g_canSkipCutScenes;          // @ 0x825C2CDB
 extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
@@ -78,7 +78,7 @@ void SetMatchEffects(bool enabled) {
         static_cast<pongPostEffects*>(g_renderContext)->m_bHasDepthOfField = enabled;
     }
     FieldAt<bool>(g_pLightShaftMgr, 0x64) = enabled;
-    FieldAt<bool>(lbl_82606688, 0x0C) = false;
+    g_pLightGlowMgr->m_bEnabled = false;
 }
 
 void CrossFade() {

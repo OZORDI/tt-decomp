@@ -17,6 +17,7 @@
 #include "graphics/fx_light_shaft.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_effect.hpp"
+#include "graphics/pong_light_glow.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -31,7 +32,6 @@ extern const float g_identityMatrixRef[16];    // @ 0x825CB800
 extern void* g_pCutScenePlayer;                // @ 0x8271A340
 extern void* g_pDrawBucketManager;             // @ 0x826064F4
 extern void* g_pLightShaftMgr;                 // @ 0x82606684  the fxLightShaftMgr
-extern void* lbl_82606688;                     // @ 0x82606688  an effect that is drawn after the match
 
 int32_t g_defaultPixelRegisters = 80;    // @ 0x825C9340
 FXLConstant g_groundFog;                 // @ 0x82606700
@@ -118,12 +118,8 @@ pongGraphicsManager::~pongGraphicsManager() {
     }
     delete static_cast<fxLightShaftMgr*>(g_pLightShaftMgr);
     g_pLightShaftMgr = nullptr;
-    if (lbl_82606688 != nullptr) {
-        // Virtual function 0 is the destructor, which also frees the memory.
-        typedef void (*Destructor)(void*, int);
-        (**static_cast<Destructor**>(lbl_82606688))(lbl_82606688, 1);
-    }
-    lbl_82606688 = nullptr;
+    delete g_pLightGlowMgr;
+    g_pLightGlowMgr = nullptr;
     delete m_pGammaControl;
     m_pGammaControl = nullptr;
     delete g_pShadowDepthShader;
