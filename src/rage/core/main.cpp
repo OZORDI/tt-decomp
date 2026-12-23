@@ -72,7 +72,7 @@ static sysParam s_noDoubleBufferOption("nodbcb");                   // @ 0x825C9
 static sysParam s_ringBufferSizeOption("cbsize");                   // @ 0x825C9E88  in megabytes
 static sysParam s_ringBufferSegmentsOption("cbsegs");               // @ 0x825C9E9C
 static sysParam s_noFaceBlinkOption("nofaceblink");                 // @ 0x825C9EC4
-static sysParam s_clothNetOption("clothnet");                       // @ 0x825CB958
+extern sysParam g_clothNetOption;                                   // @ 0x825CB958
 
 static sysParam s_widthOption("width");                             // @ 0x825CB6F8
 static sysParam s_heightOption("height");                           // @ 0x825CB70C
@@ -224,7 +224,7 @@ static int GameMain() {
     g_prngState[1] = (seed >> 16 | seed << 16) ^ seed;
 
     if (!s_noClothNetOption.IsSet()) {
-        s_clothNetOption.Set("");
+        g_clothNetOption.Set("");
     }
     s_noFaceBlinkOption.Set("");
 

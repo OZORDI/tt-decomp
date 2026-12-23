@@ -18,7 +18,7 @@ extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...)
 extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
 extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern void* g_pLevelMgr;                                // @ 0x82606564
-extern uint8_t* lbl_826064F8;                           // @ 0x826064F8  not identified
+extern int32_t g_levelVersion;                          // @ 0x826064F8
 
 namespace {
 
@@ -242,7 +242,7 @@ void gdLevelData::PostLoadChildren() {
 }
 
 /** gdLevelData::gdLevelData @ 0x821DAA28 | size: 0x36C */
-gdLevelData::gdLevelData() : m_unk1720(lbl_826064F8 + 0x90) {
+gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
     for (int group = 0; group < kLightGroupCount; ++group) {
         EntryBlock_Reset(&m_lights[group], -1);
         EntryBlock_Reset(&m_onFireLights[group], -1);

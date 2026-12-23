@@ -161,7 +161,7 @@ struct gdLevelData : public xmlDataNode {
     bool m_bPostChoose10bit = true;                     // +0x1706  "PostChoose10bit"
     uint8_t m_unk1707[9];                               // +0x1707  alignment
     FXLConstant m_ballColor = {{1.0f, 1.0f, 1.0f, 1.0f}};// +0x1710  "BallColor"
-    void* m_unk1720;                                    // +0x1720  into the object at *0x826064F8
+    int32_t m_version;                                  // +0x1720  of the resource files of the level
     uint8_t m_unk1724[0xC];                             // +0x1724  alignment
 
     gdLevelData();                                  //      @ 0x821DAA28

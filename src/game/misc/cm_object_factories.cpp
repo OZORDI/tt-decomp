@@ -8,10 +8,10 @@
 
 #include "game/ball/pong_ball.hpp"
 #include "game/drill/drill_config.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 // Constructors that belong to other modules.
 extern "C" {
-void* ph_ctor_FB70(void* mem);
 void* atSingleton_B358_p46(void* mem);
 void* ph_ctor_97F0(void* mem);
 }
@@ -41,7 +41,7 @@ void* cmOperatorCtor_plrPlayerMgr() {
 void* cmOperatorCtor_lvlLevelMgr() {
     void* mem = cmOperatorCtor_Allocate(100);
     if (mem != nullptr) {
-        return ph_ctor_FB70(mem);
+        return static_cast<lvlLevelMgr*>(mem)->Construct();
     }
     return nullptr;
 }

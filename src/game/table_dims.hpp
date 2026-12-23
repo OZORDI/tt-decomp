@@ -13,7 +13,8 @@ struct gdNetData;       // game/data/gd_net_data.hpp
 /** Object at *0x8271A304. */
 struct pongTableDims {
     const gdNetData* m_pNet;       // +0x00  the net of the current level
-    uint8_t _pad04[12];            // +0x04
+    float   m_friction;            // +0x04  of the top of the table
+    uint8_t _pad08[8];             // +0x08
     float   m_extentX;             // +0x10  scaled by the factors below to give corner X
     float   m_surfaceY;            // +0x14  corner Y
     float   m_extentZ;             // +0x18  Z ranges are fractions of half of this

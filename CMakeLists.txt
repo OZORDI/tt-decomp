@@ -385,6 +385,9 @@ set(SOURCES
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
     src/game/misc/cm_camera_factories.cpp
+    src/game/level/lvl_level.cpp
+    src/game/level/lvl_level_mgr.cpp
+    src/game/level/lvl_table.cpp
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
