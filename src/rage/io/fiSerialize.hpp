@@ -93,7 +93,9 @@ inline int fiStreamBuf_ReadShorts(::fiStreamBuf* stream, void* values, int count
 }
 
 /** Writes 32-bit numbers in little-endian order; returns how many. @ 0x822E3DC0 */
-int fiStreamBuf_WriteInts(::fiStreamBuf* stream, const void* values, int count);
+inline int fiStreamBuf_WriteInts(::fiStreamBuf* stream, const void* values, int count) {
+    return ::fiStreamBuf_WriteInts(stream, static_cast<const uint32_t*>(values), count);
+}
 
 /** Text to serialize. With m_owner nullptr the buffer is fixed and its size is not stored. */
 struct datSerializeText {
