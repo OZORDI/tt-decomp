@@ -341,8 +341,7 @@ struct pongPlayer {
     uint8_t             m_unk1DE;            // +0x1DE
     uint8_t             m_unk1DF;            // +0x1DF
     uint8_t             m_unk1E0;            // +0x1E0
-    uint8_t             m_unk1E1;            // +0x1E1
-    uint8_t             m_unk1E2;            // +0x1E2
+    uint8_t             m_isPoseNew[2];      // +0x1E1  for each frame: the last pose does not count for the motion blur
     uint8_t             _pad1E3[1];          // +0x1E3
     float               m_unk1E4;            // +0x1E4  compared with the target of a shot, like m_unk1E8
     float               m_unk1E8;            // +0x1E8

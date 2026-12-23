@@ -523,8 +523,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19D8 = 0;
     player->m_unk19F8 = -1;
     FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) |= 1;
-    player->m_unk1E1 = 1;
-    player->m_unk1E2 = 1;
+    player->m_isPoseNew[0] = 1;
+    player->m_isPoseNew[1] = 1;
 }
 
 /** pongPlayer_PostUpdate @ 0x8218CE00 | size: 0x104. Drives the hair and stores the pose for a replay. */
